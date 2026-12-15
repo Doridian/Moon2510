@@ -14,4 +14,4 @@ when it comes in.
 
 | Component | Where it is | Terms |
 | --- | --- | --- |
-| (none yet) | | |
+| zlib 1.1.3 (Jean-loup Gailly, Mark Adler) | not in the repository: `tools/zlib_check.py` and `tools/wd.py` download it (pinned sha256) into `build/zlib/` and compile it there | the zlib license |

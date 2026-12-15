@@ -33,20 +33,21 @@ FILES = ["adler32", "deflate", "infblock", "infcodes", "inffast", "inflate",
 FLAGS = "/nologo /c /W3 /O2 /Oy- /Gz /DZLIB_DLL /D_WINDOWS /DWIN32"
 
 
-def fetch(dest):
+def fetch(dest, who="zlib-check"):
+    """zlib 1.1.3's source in dest/zlib-1.1.3, downloaded once and checked."""
     src = dest / "zlib-1.1.3"
     if src.is_dir():
         return src
     dest.mkdir(parents=True, exist_ok=True)
     tgz = dest / "zlib-1.1.3.tar.gz"
     if not tgz.exists():
-        print(f"zlib-check: fetching {URL}")
+        print(f"{who}: fetching {URL}")
         # curl first: it uses the system's certificates where Python's may not find them
         if subprocess.run(["curl", "-sSfL", "-o", str(tgz), URL]).returncode:
             urllib.request.urlretrieve(URL, tgz)
     if hashlib.sha256(tgz.read_bytes()).hexdigest() != SHA256:
         tgz.unlink()
-        raise SystemExit("zlib-check: the download's sha256 is wrong")
+        raise SystemExit(f"{who}: the download's sha256 is wrong")
     with tarfile.open(tgz) as t:
         t.extractall(dest, filter="data")
     return src

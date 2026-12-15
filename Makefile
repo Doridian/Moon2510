@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract
 
 all: check
 
@@ -66,6 +66,14 @@ classes-check:
 # the toolchain's test: zlib 1.1.3 built with VC6 matches the game's copy (tools/get_vc6.sh first)
 zlib-check:
 	$(PY) tools/zlib_check.py $(if $(V),-v)
+
+# every .wd archive in orig/ rebuilt by tools/wd.py and compared byte for byte (docs/FORMATS.md)
+wd-check:
+	$(PY) tools/wd.py check
+
+# every .wd archive's members into dump/wd/ (ignored), with a manifest each for tools/wd.py build
+wd-extract:
+	$(PY) tools/wd.py extract orig/WDFiles/*.wd
 
 # the script VM's natives: build/map/script_bindings.tsv (docs/SCRIPTS.md); PROPOSE=1 prints new names
 script-bindings:

@@ -1,0 +1,144 @@
+# Formats
+
+The game's file formats, each from the code that reads it. Tools that read
+and write them live in `tools/`. Their output, which is the game's data,
+goes in ignored directories (`dump/`, `build/`), never in the repository
+(CLAUDE.md, "Nothing of the game").
+
+So far: the streams every file goes through, and the `.wd` archives.
+
+## Streams
+
+The game reads and writes every file through one small family of stream
+classes (0x6f3db0–0x6f5bf0, in the file layer of docs/SUBSYSTEMS.md). None
+has a name with evidence yet, so they go by their vtables:
+
+| vtable | what | its fields after the base's |
+| --- | --- | --- |
+| 0x73d078 | the base: buffered, optionally zlib | |
+| 0x73d08c | a file (`CreateFileA` at 0x6f4c80) | `HANDLE` |
+| 0x73d0a0 | memory: a growable buffer (0x6f5250) | buffer, size, limit, growth step |
+| 0x73d0b4 | a file that is added to the index when it is closed (0x6f5bf0) | its path |
+| 0x73cfb0 | a stream over another stream (0x6eeed0) | the inner stream, ... |
+
+The base (0x6f3e20 sets it up, 0x6f3f60 finishes it) holds a mode, a
+status, a 0x200-byte buffer, the count consumed so far, a length limit and
+a start offset. The mode is a set of bits, of which these are understood
+(0x6f3e20 refuses a mode that is both read and write, or neither):
+
+| bits | meaning |
+| --- | --- |
+| 0x0001 | read |
+| 0x0002 | write |
+| 0xf000 | a zlib level: when it is non-zero, reads inflate (0x6f4030) and writes deflate at that level |
+
+The archives use mode 0x6001 for compressed data (read, level 6) and 1
+for stored data. A subclass fills the buffer through the vtable's third
+slot. 0x6f4590 reads n bytes and is what the rest of the game calls (182
+callers).
+
+## The `.wd` archives
+
+`WDFiles/*.wd`, 21 archives in the Steam install. 0x6f8570 reads one into
+the game's index of files, and 0x6f59d0 opens a file through that index:
+from the archive that holds it, or from the disk. The archives are found
+by a directory search at start-up (docs/SUBSYSTEMS.md, "Files and the
+`.wd` archives"). `tools/wd.py` lists,
+extracts and rebuilds them, and `make wd-check` rebuilds every archive in
+`orig/` and compares it with the original byte for byte.
+
+All integers are little-endian. A string is a u8 length and that many
+bytes, with no terminator: a Windows path in the game's 8-bit codepage.
+
+### Layout
+
+| part | what |
+| --- | --- |
+| header | a zlib stream when the header's flag 0x01 is set, else the bytes as they are |
+| members | each entry's data, one after another in directory order: a zlib stream when the entry's flag 0x01 is set, else the bytes as they are |
+| directory | a zlib stream when the header's flag 0x01 is set |
+| trailer | u32: the directory's distance from the end of the file, these four bytes included |
+
+0x6f8570 opens the file inflating first and looks for the header's tag.
+When the tag isn't there it opens the file again without inflating. The
+header's flag 0x01 has to agree with how it was opened. To find the
+directory it seeks to 4 bytes before the end, reads the trailer, and opens
+the file again at the directory's offset.
+
+### Header
+
+| field | type | |
+| --- | --- | --- |
+| tag | 3 bytes | `ff a1 d0`, compared as `(u32 & 0xffffff) == 0xd0a1ff` |
+| flags | u8 | |
+| name | string | if flags & 0x08 |
+| value | u32 | if flags & 0x10. An archive's is `0x02004457` (`"WD"`, 0, 2), compared at 0x6f8570; anything else is refused |
+| id | 16 bytes | if flags & 0x20 |
+
+Every archive in the install has flags 0x31: compressed, a value and an
+id, but no name.
+
+### Directory
+
+| field | type | |
+| --- | --- | --- |
+| stamp | u64 | kept with the archive in the index |
+| count | u16 | |
+| entries | count × entry | |
+
+Each entry:
+
+| field | type | |
+| --- | --- | --- |
+| path | string | the name the game asks for, `Directory\file.ext` |
+| flags | u8 | |
+| offset | u32 | of the member, from the start of the file |
+| stored size | u32 | the member's bytes in the archive |
+| size | u32 | its bytes once inflated |
+| name | string | if flags & 0x08 |
+| value | u32 | if flags & 0x10 |
+| id | 16 bytes | if flags & 0x20 |
+| archive | string | if flags & 0x40: another archive's name, which holds the data. The reader looks it up among the archives it knows and adds it if it isn't there |
+
+The entries' flags in the install are 0x00, 0x01, 0x03, 0x05, 0x09, 0x11,
+0x19, 0x21, 0x2b, 0x31, 0x39 and 0x3b. Neither 0x6f8570 nor 0x6f59d0 reads
+bits 0x02 or 0x04. No archive in the install uses 0x40.
+
+When a path is already in the index, 0x6f8570 compares the two archives'
+stamps as 64-bit numbers, and the two entries' ids, to decide which entry
+stays. The exact rule waits for the function's decompilation. Read as a
+Windows `FILETIME`, every archive's stamp falls between September 1999
+and August 2000, but nothing in the reader treats it as a time.
+
+Most ids read as version-1 GUIDs from 1999–2000. Some of the update
+archives' ids don't.
+
+### Compression
+
+Members, headers and directories are zlib streams (`78 9c`) made by zlib
+1.1.3 at level 6, the copy linked into the game (`make zlib-check`). zlib
+1.1.3's `compress2` at level 6 gives every one of them back byte for byte.
+Modern zlib gives back only a few of them, so `tools/wd.py` builds 1.1.3
+from its pinned source (the one `tools/zlib_check.py` fetches) with the
+system's C compiler.
+
+One archive (`Update001.wd`) holds three paths twice, with the same data
+each time. `tools/wd.py extract` writes such a file once. When a path
+repeats with different data, the second copy goes in `.dup/<entry>/`, and
+the manifest names it.
+
+### Using `tools/wd.py`
+
+```
+tools/wd.py list orig/WDFiles/Parameters.wd    # the header and the directory
+make wd-extract                                # every archive into dump/wd/<archive>/, with dump/wd/<archive>.json
+tools/wd.py build dump/wd/Scripts.wd.json -o build/Scripts.wd   # an archive again, from that tree
+make wd-check                                  # every archive in orig/ rebuilt in memory and compared
+```
+
+The manifest (`<archive>.json`) keeps what the tree can't: the header,
+the stamp, and each entry's order, flags and optional fields. `build`
+works out the offsets and sizes. An edited or added member therefore
+needs only the file and its line in the manifest. A rebuilt archive with
+changed members is no longer the original, but it is laid out the way the
+game's reader expects.

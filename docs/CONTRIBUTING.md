@@ -48,11 +48,12 @@ range or class), so two people don't do the same work:
   500 report a borrowed name, which isn't evidence. Establish what they are
   by other means, or wait for the `.eco` imports (phase 2), which should
   name them by registration order. Start from `make script-bindings`.
-- **The `.wd` reader and the renderer interface.** docs/SUBSYSTEMS.md has
-  the blocks: the file and stream layer and its zlib callers
-  (0x6eed30-0x6f8570), the three renderer backends, and the calls into
-  them from outside. Run `make subsystems` before naming anything near the
-  platform layer.
+- **The renderer interface.** docs/SUBSYSTEMS.md has the blocks: the three
+  renderer backends and the calls into them from outside. Run
+  `make subsystems` before naming anything near the platform layer. The
+  `.wd` archives and the stream classes under them are worked out
+  (docs/FORMATS.md). What's left there is the archive reader's rule for
+  which archive wins a path.
 - **The DirectPlay seam.** Its 11 functions and their callers: what the
   game sends and when, so it can be cut cleanly (docs/ROADMAP.md,
   "Multiplayer").

@@ -66,6 +66,8 @@ make compare OBJ=x.obj V=1   # our compiled functions against the original's
 tools/get_vc6.sh DISC.iso    # once: VC6 from your Visual C++ 6 disc into $VC6_DIR (outside the repo)
 tools/vc6.sh /c /O2 /Oy- /Gz x.cpp   # cl under Wine; `vc6.sh link ...` for the others
 make zlib-check     # the toolchain's test: zlib 1.1.3 built with VC6 matches the game's
+make wd-check       # every .wd archive rebuilt by tools/wd.py, byte for byte (docs/FORMATS.md)
+make wd-extract     # the archives' members into dump/wd/ (ignored), with a manifest each
 make script-bindings  # the script natives' registrations, build/map/script_bindings.tsv
 make classes        # config/classes.tsv regenerated from the project (keeps names); classes-check verifies it
 make subsystems     # functions tagged by API family, build/map/subsystems.tsv
@@ -131,6 +133,8 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
   the comparer.
 - docs/SCRIPTS.md, docs/CLASSES.md, docs/SUBSYSTEMS.md: the map's script
   interface, classes, subsystems and objects.
+- docs/FORMATS.md: the game's file formats, from the code that reads them
+  (the streams, the `.wd` archives), and their tools.
 - docs/DECOMPILING.md: VC6 (which disc, `get_vc6.sh`, `vc6.sh`), the
   flags and how zlib proves them, how the comparer reads VC6's objects.
 - docs/LAYOUT.md: the install, the archives, the executable (sections,

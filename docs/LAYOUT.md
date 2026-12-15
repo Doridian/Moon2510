@@ -24,7 +24,7 @@ later targets (docs/ROADMAP.md, phase 8).
 | `Earth2150.exe` | the game | 3.5 MB, PE32 i386, see below |
 | `ijl10.dll` | Intel JPEG Library 1.0 | third-party; the port replaces it with stb_image |
 | `Setup.exe` | settings launcher | writes the registry; the port puts these settings in its own config file |
-| `WDFiles/*.wd` | the data archives | 14 archives, 255 MB. Each starts with a zlib stream (`78 9C`), and more zlib streams follow, so the directory and the entries are probably compressed one by one. Format to be worked out from the loader (phase 2) |
+| `WDFiles/*.wd` | the data archives | 21 archives, 255 MB: a header, the members (zlib streams, or stored), and a directory at the end. The format is in docs/FORMATS.md, and `tools/wd.py` lists, extracts and rebuilds them |
 | `Video/*.wd1` | cutscenes | 58 files, 447 MB, MPEG-1 program streams (`00 00 01 BA`) under another extension |
 | `Music/*.mp2` | music | 31 files, 61 MB, MPEG-1 Layer II audio, per faction (ED, LC, UCS) and mood (day, night, war, ambient, stat) |
 | `ReadMe.txt` | the publisher's readme | |

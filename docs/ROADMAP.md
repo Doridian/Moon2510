@@ -99,7 +99,7 @@ Lost Souls come after (phase 8).
         boundaries go in as decompiled files prove them (phase 3).
 - The map goes on as long as the project does (docs/CONTRIBUTING.md):
   the other ~930 script natives (from the `.eco` imports in phase 2),
-  class names, the `.wd` reader, the renderer interface, objects, and
+  class names, the renderer interface, objects, and
   types in `config/types/`.
 
 ## Phase 2: the engine's spine
@@ -109,6 +109,12 @@ What everything else stands on, in an order that lets us see and test it:
 - [ ] **The archives (`.wd`)**: the loader decompiled, and `tools/wd.py`
       to list and extract them to `dump/` (ignored), plus a writer that
       rebuilds them byte for byte. Mods and tests need it.
+      - [x] The format, from the reader (0x6f8570) and the opener
+            (0x6f59d0): docs/FORMATS.md.
+      - [x] `tools/wd.py`: list, extract, build. `make wd-check` rebuilds
+            all 21 archives byte for byte with the game's zlib 1.1.3.
+      - [ ] The reader and the stream classes decompiled (with the hook
+            DLL), and the override rule between archives settled.
 - [ ] **The formats**: textures (`.tex`), meshes (`.msh`), terrains and
       levels, parameters (the units' and research's tables), language
       tables, sounds, each from the code that reads it. Viewers and
