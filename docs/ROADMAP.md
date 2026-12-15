@@ -52,9 +52,11 @@ Lost Souls come after (phase 8).
       39 functions byte for byte, and they're named in `config/symbols.tsv`.
       The other 14 differ the way a newer compiler differs, consistent with
       the Rich header's 12.00.8447 (a service-pack build).
-- [ ] **12.00.8447**, the exact build, if a copy turns up (SP3 or SP4 of
-      Visual Studio 6, no longer distributed). Until then, the functions it
-      lays out differently are matched as equivalents and labelled.
+- Not needed: **12.00.8447**, the exact build (a Visual Studio 6 service
+  pack, no longer distributed). Exact matches aren't the goal: 8168 matches
+  most code, and where 8447 laid a function out differently, an
+  equivalent function is enough (marked as such). A copy would only turn
+  more of those into exact matches.
 - [ ] **The game's own flags**: zlib's are pinned. The game's C++ may add
       `/GX` (exceptions), `/Gy` or inlining settings; the first decompiled
       functions settle them.

@@ -24,8 +24,9 @@ and is never committed. It needs `7z` or `bsdtar` for an ISO. Then
 
 12.00.8447 is a later build, from one of the Visual Studio 6 service
 packs. Microsoft no longer offers the service packs, and archives keep
-only SP5 and SP6. If a copy of 8447 turns up, `get_vc6.sh` takes it the
-same way.
+only SP5 and SP6. We don't need it: exact matches aren't the goal, and
+8168 is close enough that a function either matches or shows plainly where
+it's equivalent. If a copy turns up, `get_vc6.sh` takes it the same way.
 
 ### The flags, from zlib
 
@@ -48,8 +49,8 @@ With these, **25 of zlib's 39 functions match byte for byte under
 `fill_window`, `deflateInit2_`, ...) the code is the same but laid out
 differently: other register choices, a different frame size, longer code.
 That's what a newer compiler does, so it's 8447's work. 8168 will be exact
-for most of the game, and the rest is a known, labelled gap until 8447 is
-found.
+for most of the game. For the rest, an equivalent function, marked as
+such, is all we need.
 
 The game's own C++ may have been built with other flags than zlib's
 (`/GX` for exceptions, `/Gy`, `/Ob`). The first decompiled game functions

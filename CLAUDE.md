@@ -23,8 +23,9 @@ against the call graph), the map is in `build/map/`, names travel through
 `config/symbols.tsv` with their evidence, and `tools/fcompare.py` compares
 compiled functions with the original's. The compiler is VC6 12.00.8168
 under Wine with `/O2 /Oy- /Gz`, proven on zlib (`make zlib-check`, 25
-functions byte for byte; docs/DECOMPILING.md). Still open: the exact
-build (12.00.8447) if a copy turns up, the game's own flags, and the map's
+functions byte for byte; docs/DECOMPILING.md). The exact build
+(12.00.8447) isn't needed: equivalent code is fine where 8168 can't match.
+Still open: the game's own flags, and the map's
 classes, objects and names, which is work for many hands
 (docs/CONTRIBUTING.md).
 
