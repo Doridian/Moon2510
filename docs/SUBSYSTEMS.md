@@ -117,7 +117,8 @@ The game's assets are reached by relative path through this layer.
 0x6f8570 reads a `.wd` archive into the game's index of files, and
 0x6f59d0 opens a path through that index, from an archive or from the
 disk. The archives are found by searching, which is why no function
-refers to a `.wd` name. At start-up, 0x6f6940 reads the registry and the
+refers to a `.wd` name. At start-up, 0x6f6940 reads the registry
+(`FileSystem\DataPath`, whose syntax is in docs/RUNNING.md) and the
 executable's path (`GetModuleFileNameA`) and passes directory and pattern
 pairs to 0x6f7e70. A plain name goes straight to 0x6f8570. A pattern with
 `*`, `?` or `>` (the code treats `>` like the other two) goes through

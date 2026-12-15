@@ -138,6 +138,10 @@ What everything else stands on, in an order that lets us see and test it:
             The compiler's subset is 25 instructions, so a translator
             that runs over the player's own files at install time is
             within reach.
+- [x] **The original, running**: under Wine on a hidden display, driven
+      by keys and the mouse, with screenshots (`tools/run.py`,
+      docs/RUNNING.md). The registry values come from the code that reads
+      them.
 - [ ] **The hook DLL**: a loader that starts `Earth2150.exe` with our
       DLL, which patches each replaced function's entry with a jump to
       ours. A function is enabled by a line in a table, so a regression
