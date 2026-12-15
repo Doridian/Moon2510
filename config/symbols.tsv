@@ -6,6 +6,191 @@
 # graph. Library functions Ghidra's Function ID names already aren't listed here.
 # tools/analyze.py applies this file to the Ghidra project; tools/symbols.py --check
 # keeps it sorted and well-formed.
+005868e0	func	AddMoney	script native #476 (registered in ScriptNatives_RegisterAll); reports itself as 'AddMoney' to ReportScriptError_*, the only function to do so
+00586910	func	SetMoney	script native #475 (registered in ScriptNatives_RegisterAll); reports itself as 'SetMoney' to ReportScriptError_*, the only function to do so
+00586940	func	GetMoney	script native #474 (registered in ScriptNatives_RegisterAll); reports itself as 'GetMoney' to ReportScriptError_*, the only function to do so
+00586970	func	GetMoneyCollectedByNow	script native #442 (registered in ScriptNatives_RegisterAll); reports itself as 'GetMoneyCollectedByNow' to ReportScriptError_*, the only function to do so
+005869a0	func	GetMoneySentToBase	script native #441 (registered in ScriptNatives_RegisterAll); reports itself as 'GetMoneySentToBase' to ReportScriptError_*, the only function to do so
+00586a30	func	EnableSendingToBase	script native #439 (registered in ScriptNatives_RegisterAll); reports itself as 'EnableSendingToBase' to ReportScriptError_*, the only function to do so
+00586a60	func	EnableMilitaryUnitsLimit	script native #438 (registered in ScriptNatives_RegisterAll); reports itself as 'EnableMilitaryUnitsLimit' to ReportScriptError_*, the only function to do so
+00586a90	func	SetMilitaryUnitsLimit	script native #437 (registered in ScriptNatives_RegisterAll); reports itself as 'SetMilitaryUnitsLimit' to ReportScriptError_*, the only function to do so
+00586ac0	func	GetMilitaryUnitsLimit	script native #436 (registered in ScriptNatives_RegisterAll); reports itself as 'GetMilitaryUnitsLimit' to ReportScriptError_*, the only function to do so
+00586b80	func	SetAlly	script native #471 (registered in ScriptNatives_RegisterAll); reports itself as 'SetAlly' to ReportScriptError_*, the only function to do so
+00586ca0	func	SetScriptData	script native #470 (registered in ScriptNatives_RegisterAll); reports itself as 'SetScriptData' to ReportScriptError_*, the only function to do so
+00586ce0	func	GetScriptData	script native #469 (registered in ScriptNatives_RegisterAll); reports itself as 'GetScriptData' to ReportScriptError_*, the only function to do so
+005871f0	func	GiveTo	script native #462 (registered in ScriptNatives_RegisterAll); reports itself as 'GiveTo' to ReportScriptError_*, the only function to do so
+005879b0	func	AIEnable	script native #455 (registered in ScriptNatives_RegisterAll); reports itself as 'AIEnable' to ReportScriptError_*, the only function to do so
+00587a90	func	AIEnableFeatures2	script native #453 (registered in ScriptNatives_RegisterAll); reports itself as 'AIEnableFeatures2' to ReportScriptError_*, the only function to do so
+00587b00	func	GetStartingPointX	script native #452 (registered in ScriptNatives_RegisterAll); reports itself as 'GetStartingPointX' to ReportScriptError_*, the only function to do so
+00587b60	func	GetStartingPointY	script native #451 (registered in ScriptNatives_RegisterAll); reports itself as 'GetStartingPointY' to ReportScriptError_*, the only function to do so
+00587bc0	func	GetHP	script native #999 (registered in ScriptNatives_RegisterAll); reports itself as 'GetHP' to ReportScriptError_*, the only function to do so
+00587bf0	func	GetMaxHP	script native #998 (registered in ScriptNatives_RegisterAll); reports itself as 'GetMaxHP' to ReportScriptError_*, the only function to do so
+00587c20	func	RegenerateHP	script native #997 (registered in ScriptNatives_RegisterAll); reports itself as 'RegenerateHP' to ReportScriptError_*, the only function to do so
+00587c60	func	GetAmmo	script native #996 (registered in ScriptNatives_RegisterAll); reports itself as 'GetAmmo' to ReportScriptError_*, the only function to do so
+00587c90	func	GetMaxAmmo	script native #995 (registered in ScriptNatives_RegisterAll); reports itself as 'GetMaxAmmo' to ReportScriptError_*, the only function to do so
+00587cc0	func	RegenerateAmmo	script native #994 (registered in ScriptNatives_RegisterAll); reports itself as 'RegenerateAmmo' to ReportScriptError_*, the only function to do so
+00587d00	func	GetShield	script native #993 (registered in ScriptNatives_RegisterAll); reports itself as 'GetShield' to ReportScriptError_*, the only function to do so
+00587d30	func	GetMaxShield	script native #992 (registered in ScriptNatives_RegisterAll); reports itself as 'GetMaxShield' to ReportScriptError_*, the only function to do so
+00587d60	func	RegenerateShield	script native #991 (registered in ScriptNatives_RegisterAll); reports itself as 'RegenerateShield' to ReportScriptError_*, the only function to do so
+00587da0	func	GetElectronics	script native #990 (registered in ScriptNatives_RegisterAll); reports itself as 'GetElectronics' to ReportScriptError_*, the only function to do so
+00587dd0	func	GetMaxElectronics	script native #989 (registered in ScriptNatives_RegisterAll); reports itself as 'GetMaxElectronics' to ReportScriptError_*, the only function to do so
+00587e00	func	RegenerateElectronics	script native #988 (registered in ScriptNatives_RegisterAll); reports itself as 'RegenerateElectronics' to ReportScriptError_*, the only function to do so
+00587e40	func	GetTemperature	script native #987 (registered in ScriptNatives_RegisterAll); reports itself as 'GetTemperature' to ReportScriptError_*, the only function to do so
+00587e70	func	GetMaxTemperature	script native #986 (registered in ScriptNatives_RegisterAll); reports itself as 'GetMaxTemperature' to ReportScriptError_*, the only function to do so
+00587ea0	func	IsInWorld	script native #984 (registered in ScriptNatives_RegisterAll); reports itself as 'IsInWorld' to ReportScriptError_*, the only function to do so
+00587f20	func	RegenerateTemperature	script native #985 (registered in ScriptNatives_RegisterAll); reports itself as 'RegenerateTemperature' to ReportScriptError_*, the only function to do so
+00587f60	func	ChangePlayer	script native #983 (registered in ScriptNatives_RegisterAll); reports itself as 'ChangePlayer' to ReportScriptError_*, the only function to do so
+00587fb0	func	Repaint	script native #982 (registered in ScriptNatives_RegisterAll); reports itself as 'Repaint' to ReportScriptError_*, the only function to do so
+00588260	func	Defeat	script native #448 (registered in ScriptNatives_RegisterAll); reports itself as 'Defeat' to ReportScriptError_*, the only function to do so
+005883c0	func	Victory	script native #447 (registered in ScriptNatives_RegisterAll); reports itself as 'Victory' to ReportScriptError_*, the only function to do so
+00588580	func	SetName	script native #444 (registered in ScriptNatives_RegisterAll); reports itself as 'SetName' to ReportScriptError_*, the only function to do so
+005885c0	func	GetName	script native #443 (registered in ScriptNatives_RegisterAll); reports itself as 'GetName' to ReportScriptError_*, the only function to do so
+00588b50	func	SetPointToAssemble	script native #435 (registered in ScriptNatives_RegisterAll); reports itself as 'SetPointToAssemble' to ReportScriptError_*, the only function to do so
+00588da0	func	SetPointToGuard	script native #434 (registered in ScriptNatives_RegisterAll); reports itself as 'SetPointToGuard' to ReportScriptError_*, the only function to do so
+00588ff0	func	SetPointToQuarter	script native #432 (registered in ScriptNatives_RegisterAll); reports itself as 'SetPointToQuarter' to ReportScriptError_*, the only function to do so
+00589240	func	SetPointToAvoid	script native #433 (registered in ScriptNatives_RegisterAll); reports itself as 'SetPointToAvoid' to ReportScriptError_*, the only function to do so
+00589490	func	GetIFF	script native #431 (registered in ScriptNatives_RegisterAll); reports itself as 'GetIFF' to ReportScriptError_*, the only function to do so
+005894c0	func	GetNumber	script native #430 (registered in ScriptNatives_RegisterAll); reports itself as 'GetNumber' to ReportScriptError_*, the only function to do so
+005894f0	func	EnableResearch	script native #429 (registered in ScriptNatives_RegisterAll); reports itself as 'EnableResearch' to ReportScriptError_*, the only function to do so
+00589520	func	AddResearch	script native #428 (registered in ScriptNatives_RegisterAll); reports itself as 'AddResearch' to ReportScriptError_*, the only function to do so
+00589580	func	EnableBuilding	script native #427 (registered in ScriptNatives_RegisterAll); reports itself as 'EnableBuilding' to ReportScriptError_*, the only function to do so
+005895b0	func	CreateDefaultUnit	script native #424 (registered in ScriptNatives_RegisterAll); reports itself as 'CreateDefaultUnit' to ReportScriptError_*, the only function to do so
+00589670	func	GetRace	script native #425 (registered in ScriptNatives_RegisterAll); reports itself as 'GetRace' to ReportScriptError_*, the only function to do so
+005896a0	func	ChooseEnemy	script native #419 (registered in ScriptNatives_RegisterAll); reports itself as 'ChooseEnemy' to ReportScriptError_*, the only function to do so
+005896f0	func	CommandStop	script native #981 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandStop' to ReportScriptError_*, the only function to do so
+00589770	func	CommandLand	script native #980 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandLand' to ReportScriptError_*, the only function to do so
+005897f0	func	CommandMove	script native #979 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandMove' to ReportScriptError_*, the only function to do so
+00589890	func	CommandAttack	script native #978 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandAttack' to ReportScriptError_*, the only function to do so
+00589950	func	CommandAttackOnPoint	script native #977 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandAttackOnPoint' to ReportScriptError_*, the only function to do so
+005899f0	func	CommandEscort	script native #976 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandEscort' to ReportScriptError_*, the only function to do so
+00589ab0	func	CommandHoldPosition	script native #975 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandHoldPosition' to ReportScriptError_*, the only function to do so
+00589b30	func	CommandPatrol	script native #974 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandPatrol' to ReportScriptError_*, the only function to do so
+00589bd0	func	CommandSetHarvestPoint	script native #973 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandSetHarvestPoint' to ReportScriptError_*, the only function to do so
+00589c70	func	CommandRepair	script native #972 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandRepair' to ReportScriptError_*, the only function to do so
+00589d30	func	CommandConvert	script native #971 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandConvert' to ReportScriptError_*, the only function to do so
+00589df0	func	CommandRepaint	script native #970 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandRepaint' to ReportScriptError_*, the only function to do so
+00589eb0	func	CommandUpgrade	script native #969 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUpgrade' to ReportScriptError_*, the only function to do so
+00589f70	func	CommandSetContainerSource	script native #968 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandSetContainerSource' to ReportScriptError_*, the only function to do so
+0058a030	func	CommandGetSingleContainer	script native #967 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandGetSingleContainer' to ReportScriptError_*, the only function to do so
+0058a0f0	func	CommandSetContainerDestination	script native #966 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandSetContainerDestination' to ReportScriptError_*, the only function to do so
+0058a1b0	func	CommandEnter	script native #965 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandEnter' to ReportScriptError_*, the only function to do so
+0058a270	func	CommandSendSupplyRequest	script native #964 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandSendSupplyRequest' to ReportScriptError_*, the only function to do so
+0058a2f0	func	CommandFlyForSupply	script native #963 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandFlyForSupply' to ReportScriptError_*, the only function to do so
+0058a370	func	CommandSetTransporterSupplyCenter	script native #962 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandSetTransporterSupplyCenter' to ReportScriptError_*, the only function to do so
+0058a430	func	CommandMoveToSupplyCenterForLoading	script native #961 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandMoveToSupplyCenterForLoading' to ReportScriptError_*, the only function to do so
+0058a4b0	func	CommandUserNoParam0	script native #960 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserNoParam0' to ReportScriptError_*, the only function to do so
+0058a530	func	CommandUserNoParam1	script native #959 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserNoParam1' to ReportScriptError_*, the only function to do so
+0058a5b0	func	CommandUserNoParam2	script native #958 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserNoParam2' to ReportScriptError_*, the only function to do so
+0058a630	func	CommandUserNoParam3	script native #957 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserNoParam3' to ReportScriptError_*, the only function to do so
+0058a6b0	func	CommandUserNoParam4	script native #956 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserNoParam4' to ReportScriptError_*, the only function to do so
+0058a730	func	CommandUserNoParam5	script native #955 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserNoParam5' to ReportScriptError_*, the only function to do so
+0058a7b0	func	CommandUserNoParam6	script native #954 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserNoParam6' to ReportScriptError_*, the only function to do so
+0058a830	func	CommandUserNoParam7	script native #953 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserNoParam7' to ReportScriptError_*, the only function to do so
+0058a8b0	func	CommandUserNoParam8	script native #952 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserNoParam8' to ReportScriptError_*, the only function to do so
+0058a930	func	CommandUserNoParam9	script native #951 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserNoParam9' to ReportScriptError_*, the only function to do so
+0058a9b0	func	CommandUserObject0	script native #950 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserObject0' to ReportScriptError_*, the only function to do so
+0058aa70	func	CommandUserObject1	script native #949 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserObject1' to ReportScriptError_*, the only function to do so
+0058ab30	func	CommandUserObject2	script native #948 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserObject2' to ReportScriptError_*, the only function to do so
+0058abf0	func	CommandUserObject3	script native #947 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserObject3' to ReportScriptError_*, the only function to do so
+0058acb0	func	CommandUserObject4	script native #946 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserObject4' to ReportScriptError_*, the only function to do so
+0058ad70	func	CommandUserObject5	script native #945 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserObject5' to ReportScriptError_*, the only function to do so
+0058ae30	func	CommandUserObject6	script native #944 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserObject6' to ReportScriptError_*, the only function to do so
+0058aef0	func	CommandUserObject7	script native #943 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserObject7' to ReportScriptError_*, the only function to do so
+0058afb0	func	CommandUserObject8	script native #942 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserObject8' to ReportScriptError_*, the only function to do so
+0058b070	func	CommandUserObject9	script native #941 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserObject9' to ReportScriptError_*, the only function to do so
+0058b130	func	CommandUserPoint0	script native #940 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserPoint0' to ReportScriptError_*, the only function to do so
+0058b1d0	func	CommandUserPoint1	script native #939 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserPoint1' to ReportScriptError_*, the only function to do so
+0058b270	func	CommandUserPoint2	script native #938 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserPoint2' to ReportScriptError_*, the only function to do so
+0058b310	func	CommandUserPoint3	script native #937 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserPoint3' to ReportScriptError_*, the only function to do so
+0058b3b0	func	CommandUserPoint4	script native #936 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserPoint4' to ReportScriptError_*, the only function to do so
+0058b450	func	CommandUserPoint5	script native #935 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserPoint5' to ReportScriptError_*, the only function to do so
+0058b4f0	func	CommandUserPoint6	script native #934 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserPoint6' to ReportScriptError_*, the only function to do so
+0058b590	func	CommandUserPoint7	script native #933 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserPoint7' to ReportScriptError_*, the only function to do so
+0058b630	func	CommandUserPoint8	script native #932 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserPoint8' to ReportScriptError_*, the only function to do so
+0058b6d0	func	CommandUserPoint9	script native #931 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserPoint9' to ReportScriptError_*, the only function to do so
+0058b770	func	CommandUserLine0	script native #930 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserLine0' to ReportScriptError_*, the only function to do so
+0058b820	func	CommandUserLine1	script native #929 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserLine1' to ReportScriptError_*, the only function to do so
+0058b8d0	func	CommandUserLine2	script native #928 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserLine2' to ReportScriptError_*, the only function to do so
+0058b980	func	CommandUserLine3	script native #927 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserLine3' to ReportScriptError_*, the only function to do so
+0058ba30	func	CommandUserLine4	script native #926 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserLine4' to ReportScriptError_*, the only function to do so
+0058bae0	func	CommandUserLine5	script native #925 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserLine5' to ReportScriptError_*, the only function to do so
+0058bb90	func	CommandUserLine6	script native #924 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserLine6' to ReportScriptError_*, the only function to do so
+0058bc40	func	CommandUserLine7	script native #923 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserLine7' to ReportScriptError_*, the only function to do so
+0058bcf0	func	CommandUserLine8	script native #922 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserLine8' to ReportScriptError_*, the only function to do so
+0058bda0	func	CommandUserLine9	script native #921 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserLine9' to ReportScriptError_*, the only function to do so
+0058be50	func	CommandUserDoubleLine0	script native #920 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserDoubleLine0' to ReportScriptError_*, the only function to do so
+0058bf00	func	CommandUserDoubleLine1	script native #919 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserDoubleLine1' to ReportScriptError_*, the only function to do so
+0058bfb0	func	CommandUserDoubleLine2	script native #918 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserDoubleLine2' to ReportScriptError_*, the only function to do so
+0058c060	func	CommandUserDoubleLine3	script native #917 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserDoubleLine3' to ReportScriptError_*, the only function to do so
+0058c110	func	CommandUserDoubleLine4	script native #916 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserDoubleLine4' to ReportScriptError_*, the only function to do so
+0058c1c0	func	CommandUserDoubleLine5	script native #915 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserDoubleLine5' to ReportScriptError_*, the only function to do so
+0058c270	func	CommandUserDoubleLine6	script native #914 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserDoubleLine6' to ReportScriptError_*, the only function to do so
+0058c320	func	CommandUserDoubleLine7	script native #913 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserDoubleLine7' to ReportScriptError_*, the only function to do so
+0058c3d0	func	CommandUserDoubleLine8	script native #912 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserDoubleLine8' to ReportScriptError_*, the only function to do so
+0058c480	func	CommandUserDoubleLine9	script native #911 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserDoubleLine9' to ReportScriptError_*, the only function to do so
+0058c530	func	CommandUserArea0	script native #910 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserArea0' to ReportScriptError_*, the only function to do so
+0058c5e0	func	CommandUserArea1	script native #909 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserArea1' to ReportScriptError_*, the only function to do so
+0058c690	func	CommandUserArea2	script native #908 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserArea2' to ReportScriptError_*, the only function to do so
+0058c740	func	CommandUserArea3	script native #907 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserArea3' to ReportScriptError_*, the only function to do so
+0058c7f0	func	CommandUserArea4	script native #906 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserArea4' to ReportScriptError_*, the only function to do so
+0058c8a0	func	CommandUserArea5	script native #905 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserArea5' to ReportScriptError_*, the only function to do so
+0058c950	func	CommandUserArea6	script native #904 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserArea6' to ReportScriptError_*, the only function to do so
+0058ca00	func	CommandUserArea7	script native #903 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserArea7' to ReportScriptError_*, the only function to do so
+0058cab0	func	CommandUserArea8	script native #902 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserArea8' to ReportScriptError_*, the only function to do so
+0058cb60	func	CommandUserArea9	script native #901 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandUserArea9' to ReportScriptError_*, the only function to do so
+005906f0	func	GetWorldNum	script native #899 (registered in ScriptNatives_RegisterAll); reports itself as 'GetWorldNum' to ReportScriptError_*, the only function to do so
+00590760	func	SetTimer	script native #897 (registered in ScriptNatives_RegisterAll); reports itself as 'SetTimer' to ReportScriptError_*, the only function to do so
+005907b0	func	EndMission	script native #896 (registered in ScriptNatives_RegisterAll); reports itself as 'EndMission' to ReportScriptError_*, the only function to do so
+005907e0	func	GetPlayer	script native #894 (registered in ScriptNatives_RegisterAll); reports itself as 'GetPlayer' to ReportScriptError_*, the only function to do so
+00590810	func	GetMissionTime	script native #895 (registered in ScriptNatives_RegisterAll); reports itself as 'GetMissionTime' to ReportScriptError_*, the only function to do so
+00590930	func	EnableGoal	script native #893 (registered in ScriptNatives_RegisterAll); reports itself as 'EnableGoal' to ReportScriptError_*, the only function to do so
+005909c0	func	SetGoalState	script native #892 (registered in ScriptNatives_RegisterAll); reports itself as 'SetGoalState' to ReportScriptError_*, the only function to do so
+00590a50	func	GetGoalState	script native #891 (registered in ScriptNatives_RegisterAll); reports itself as 'GetGoalState' to ReportScriptError_*, the only function to do so
+00590ad0	func	Rain	script native #890 (registered in ScriptNatives_RegisterAll); reports itself as 'Rain' to ReportScriptError_*, the only function to do so
+00590b30	func	Snow	script native #889 (registered in ScriptNatives_RegisterAll); reports itself as 'Snow' to ReportScriptError_*, the only function to do so
+00590b90	func	Storm	script native #888 (registered in ScriptNatives_RegisterAll); reports itself as 'Storm' to ReportScriptError_*, the only function to do so
+00590c00	func	MeteorRain	script native #887 (registered in ScriptNatives_RegisterAll); reports itself as 'MeteorRain' to ReportScriptError_*, the only function to do so
+00590c70	func	Wind	script native #886 (registered in ScriptNatives_RegisterAll); reports itself as 'Wind' to ReportScriptError_*, the only function to do so
+00590cc0	func	Lighting	script native #885 (registered in ScriptNatives_RegisterAll); reports itself as 'Lighting' to ReportScriptError_*, the only function to do so
+00590d00	func	Meteor	script native #884 (registered in ScriptNatives_RegisterAll); reports itself as 'Meteor' to ReportScriptError_*, the only function to do so
+00590d40	func	KillArea	script native #883 (registered in ScriptNatives_RegisterAll); reports itself as 'KillArea' to ReportScriptError_*, the only function to do so
+00590dc0	func	DamageArea	script native #882 (registered in ScriptNatives_RegisterAll); reports itself as 'DamageArea' to ReportScriptError_*, the only function to do so
+00590e50	func	ShowArea	script native #881 (registered in ScriptNatives_RegisterAll); reports itself as 'ShowArea' to ReportScriptError_*, the only function to do so
+00590ed0	func	HideArea	script native #880 (registered in ScriptNatives_RegisterAll); reports itself as 'HideArea' to ReportScriptError_*, the only function to do so
+00591080	func	GetLeft	script native #877 (registered in ScriptNatives_RegisterAll); reports itself as 'GetLeft' to ReportScriptError_*, the only function to do so
+005910b0	func	GetRight	script native #876 (registered in ScriptNatives_RegisterAll); reports itself as 'GetRight' to ReportScriptError_*, the only function to do so
+005910e0	func	GetTop	script native #875 (registered in ScriptNatives_RegisterAll); reports itself as 'GetTop' to ReportScriptError_*, the only function to do so
+00591110	func	GetBottom	script native #874 (registered in ScriptNatives_RegisterAll); reports itself as 'GetBottom' to ReportScriptError_*, the only function to do so
+005911d0	func	EnableMissionGoalsButton	script native #871 (registered in ScriptNatives_RegisterAll); reports itself as 'EnableMissionGoalsButton' to ReportScriptError_*, the only function to do so
+00591210	func	IsGoalEnabled	script native #870 (registered in ScriptNatives_RegisterAll); reports itself as 'IsGoalEnabled' to ReportScriptError_*, the only function to do so
+00591290	func	CallCamera	script native #869 (registered in ScriptNatives_RegisterAll); reports itself as 'CallCamera' to ReportScriptError_*, the only function to do so
+005b5150	func	PointExist	script native #867 (registered in ScriptNatives_RegisterAll); reports itself as 'PointExist' to ReportScriptError_*, the only function to do so
+005b51a0	func	GetPointX	script native #866 (registered in ScriptNatives_RegisterAll); reports itself as 'GetPointX' to ReportScriptError_*, the only function to do so
+005b5220	func	GetPointY	script native #865 (registered in ScriptNatives_RegisterAll); reports itself as 'GetPointY' to ReportScriptError_*, the only function to do so
+005b52a0	func	GetPointZ	script native #864 (registered in ScriptNatives_RegisterAll); reports itself as 'GetPointZ' to ReportScriptError_*, the only function to do so
+005b5310	func	ResourcesLeftInMoney	script native #863 (registered in ScriptNatives_RegisterAll); reports itself as 'ResourcesLeftInMoney' to ReportScriptError_*, the only function to do so
+005b5350	func	CreateArtefact	script native #861 (registered in ScriptNatives_RegisterAll); reports itself as 'CreateArtefact' to ReportScriptError_*, the only function to do so
+005b53b0	func	CreateArtefact2	script native #1235 (registered in ScriptNatives_RegisterAll); reports itself as 'CreateArtefact2' to ReportScriptError_*, the only function to do so
+005b5410	func	SetConsoleText	script native #480 (registered in ScriptNatives_RegisterAll); reports itself as 'SetConsoleText' to ReportScriptError_*, the only function to do so
+005b5480	func	SetConsoleTextCol	script native #1008 (registered in ScriptNatives_RegisterAll); reports itself as 'SetConsoleTextCol' to ReportScriptError_*, the only function to do so
+006cdef0	func	ReportScriptError_IS	formats the script-error message at 0075488c (object, the native's name, then %d and %s arguments); called by natives with their own name
+006cdf20	func	ReportScriptError_S	formats the script-error message at 007548b4 (object, name, one %s argument)
+006cdf40	func	ReportScriptError_I	formats the script-error message at 007548dc (object, name, one %d argument)
+006cdf60	func	ReportScriptError_V	formats the script-error message at 00754900 (object, name, no arguments)
+006cdf80	func	ReportScriptError_II	formats the script-error message at 00754924 (object, name, two %d arguments)
+006cdfb0	func	ReportScriptError_III	formats the script-error message at 0075494c (object, name, three %d arguments)
+006cdfe0	func	ReportScriptError_IIIII	formats the script-error message at 00754978 (object, name, five %d arguments)
+006ce010	func	ReportScriptError_IIIIII	formats the script-error message at 007549a8 (object, name, six %d arguments)
+006ce050	func	ReportScriptError_IIIIIII	formats the script-error message at 007549dc (object, name, seven %d arguments)
+006ce090	func	ReportScriptError_IIIIIIII	formats the script-error message at 00754a14 (object, name, eight %d arguments)
+006ce0d0	func	ReportScriptError_IIIIIIIII	formats the script-error message at 00754a4c (object, name, nine %d arguments)
+006ce110	func	ReportScriptError_X	formats the script-error message at 00754a88 (object, name, one %08X argument)
+006ce130	func	ReportScriptError_X2	formats the same script-error message at 00754a88 as ReportScriptError_X (one %08X argument), in a longer body
+006ce160	func	ReportScriptError_XX	formats the script-error message at 00754ab0 (object, name, two %08X arguments)
+006ce190	func	ReportScriptError_SI	formats the script-error message at 00754adc (object, name, a %s and a %d argument)
+006ce1c0	func	ReportScriptError_SIIIII	formats the script-error message at 00754b04 (object, name, a %s and five %d arguments)
+006d13b0	func	ScriptNative::ScriptNative	constructor of the 0x3c-byte native descriptor: stores the native's address, copies a name, takes a refcounted return type and a 0-terminated list of argument types; called 1240 times, all from ScriptNatives_RegisterAll
+006d1f60	func	ScriptNatives_RegisterAll	makes the script VM's 1240 native-function descriptors, one ScriptNative::ScriptNative call each with a native's address and its type objects; the only caller of it (tools/script_bindings.py)
 00701030	func	adler32	zlib 1.1.3 adler32.c, matches byte for byte (make zlib-check)
 00701170	func	deflateInit_	zlib 1.1.3 deflate.c, matches byte for byte (make zlib-check)
 007011a0	func	deflateInit2_	zlib 1.1.3 deflate.c: the only callee of deflateInit_, calls deflateEnd and zcalloc and _tr_init; near match 78%, newer compiler's layout, not byte for byte (make zlib-check)
