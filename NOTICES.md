@@ -9,8 +9,8 @@ Nothing of Microsoft's, Intel's or 3dfx's is here either: the compiler,
 the C runtime's objects, `ijl10.dll` and Glide stay on the player's or
 developer's machine.
 
-Third-party code and anything adapted from the author's other ports gets
-an entry here, with where it is and on what terms, when it comes in.
+Third-party code gets an entry here, with where it is and on what terms,
+when it comes in.
 
 | Component | Where it is | Terms |
 | --- | --- | --- |

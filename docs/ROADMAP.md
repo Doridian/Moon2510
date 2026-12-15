@@ -6,9 +6,7 @@ the Blue Planet, built from a decompilation of its executable. It runs on
 game from the player's own install, and has modern multiplayer in place of
 DirectPlay.
 
-The decompilation is how we get there. The sibling projects
-(`../FutureTankSR`, `../DozerEncore`, `../Fuse64`) are console games,
-rebuilt byte for byte from their discs. This is a PC game: a 3.5 MB
+The decompilation is how we get there. This is a PC game: a 3.5 MB
 MSVC 6 C++ executable that runs under Wine and on Windows today. So the
 method is the one PC decompilations use (LEGO Island's isledecomp and
 isle-portable, re3/reVC, OpenRCT2):
@@ -125,8 +123,8 @@ What everything else stands on, in an order that lets us see and test it:
 - [ ] **A replay harness**: the game run headless(ish) under Wine with
       scripted input and a fixed seed, its simulation state hashed every
       tick. The same run with and without our functions has to give the
-      same hashes. This is our equivalent of the siblings' shift check,
-      and the regression test for the rest of the project.
+      same hashes. This is the regression test for the rest of the
+      project.
 
 ## Phase 3: decompilation
 
@@ -184,8 +182,8 @@ engine asks of its renderers and devices. Nothing of DirectX goes in it.
       input gives the same simulation hashes as the original. This keeps
       the port honest and is the foundation multiplayer needs.
 - [ ] Packages: an AppImage, a Windows zip, built by CI for each release
-      (the siblings' `build.yml`, `appimage.py` and zig cross toolchains
-      are the starting point). They contain only our code and the
+      (linuxdeploy for the AppImage, MinGW or zig cross toolchains for
+      Windows). They contain only our code and the
       libraries' (NOTICES.md); the player points them at their own
       install.
 
@@ -203,8 +201,7 @@ of its time did), when, and how it checks that the players agree.
       (docs/NETPLAY.md). DirectPlay's side stubbed.
 - [ ] Phase 6: **a modern connector** behind that seam. Deterministic
       lockstep over a pluggable transport: first a direct UDP or WebRTC
-      session (the siblings' libdatachannel session and signaling server
-      are ready to adapt), with a lobby or invite codes; desyncs detected
+      session (libdatachannel is a candidate), with a lobby or invite codes; desyncs detected
       by the same state hashes the replay harness uses. Steam networking
       or others can be added as more transports. The original's
       multiplayer isn't wire-compatible with this, and isn't meant to be.
@@ -228,6 +225,6 @@ code for it is there.
 The Moon Project and Lost Souls are separate Steam apps on the same
 engine, later versions of it. Once 2150 is done, each gets imported and
 hashed like this one, and their executables are compared with ours to
-find what changed. They become versions of the same source, the way the
-siblings handle regional releases (`#if`s), if the differences allow.
+find what changed. They become versions of the same source, with `#if`s
+where they differ, if the differences allow.
 Other targets (macOS, arm64) can come in here too.
