@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check script-usage
 
 all: check
 
@@ -75,7 +75,15 @@ wd-check:
 wd-extract:
 	$(PY) tools/wd.py extract orig/WDFiles/*.wd
 
-# the script VM's natives: build/map/script_bindings.tsv (docs/SCRIPTS.md); PROPOSE=1 prints new names
+# every .eco script in orig/'s archives parsed, its relocations checked, written back byte for byte
+eco-check:
+	$(PY) tools/eco.py check
+
+# every native's call sites across all scripts: build/map/script_usage.tsv (make script-bindings first, for names)
+script-usage:
+	$(PY) tools/eco.py natives -o build/map/script_usage.tsv
+
+# the scripts' natives: build/map/script_bindings.tsv (docs/SCRIPTS.md); PROPOSE=1 prints new names
 script-bindings:
 	$(PY) tools/script_bindings.py $(if $(PROPOSE),--propose)
 

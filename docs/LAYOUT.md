@@ -95,7 +95,8 @@ strings and the script interface.
 
 Campaigns, missions and the AI players are scripts, compiled to `.eco`
 files in `Scripts.wd`. The executable runs them and reports their errors
-by function name and arguments (`Error in script -> ...`). The
-interpreter, and the native functions it exposes, are among the first
-things to understand (phase 2): much of the game's logic lives in the
-scripts, and the port runs the original `.eco` files as they are.
+by function name and arguments (`Error in script -> ...`). An `.eco`
+file is i386 machine code with relocation tables, linked against the
+game's natives when it loads (docs/FORMATS.md). Much of the game's logic
+lives in the scripts, so the port has to run the original `.eco` files:
+translated to C or interpreted, because it can't call 32-bit code.

@@ -5,7 +5,8 @@ and write them live in `tools/`. Their output, which is the game's data,
 goes in ignored directories (`dump/`, `build/`), never in the repository
 (CLAUDE.md, "Nothing of the game").
 
-So far: the streams every file goes through, and the `.wd` archives.
+So far: the streams every file goes through, the `.wd` archives, and the
+compiled scripts (`.eco`).
 
 ## Streams
 
@@ -142,3 +143,69 @@ works out the offsets and sizes. An edited or added member therefore
 needs only the file and its line in the manifest. A rebuilt archive with
 changed members is no longer the original, but it is laid out the way the
 game's reader expects.
+
+## The compiled scripts (`.eco`)
+
+279 files in `Scripts.wd` and `Update001.wd`: missions, units and AI
+players. **A script is i386 machine code**, made by the developers'
+script compiler and linked when it is loaded. There is no bytecode and
+no interpreter. 0x6d0520 reads a script and 0x6d0310 writes one. 0x6cf060
+and 0x6cf5b0 load and link one, and keep it in a table keyed by a 16-byte
+id, so a script is loaded once. 0x6cfea0 writes a script after a u32 and
+its id, and 0x6cfc00 reads that back and links it.
+`tools/eco.py` parses, disassembles and counts them. `make eco-check`
+parses all 279 and writes each back byte for byte.
+
+All integers are little-endian u32s.
+
+| field | what | linked by |
+| --- | --- | --- |
+| magic | `ECO\0` (`0x004f4345`) | |
+| version | 1, the only one the reader takes | |
+| header | a u32, kept at +0xc0 of the script object. Between 8 and 88 in the install, meaning not established | |
+| strings | a count, then that many bytes: NUL-terminated strings, addressed by their offset | |
+| string relocations | a count, then u32 code offsets: each is an imm32 that gets the strings' address added | the loaders, 0x6cfc00 |
+| native calls | a count, then (u32 code offset, u32 native index) pairs: each offset is the rel32 of an `e8` call, set to the native's address | 0x6d02d0 |
+| entries | a count, then u32 code offsets of functions, every one relocated. Each starts `push ebp; mov ebp, esp` | 0x6cf580 |
+| handlers | a count, then 20-byte slots: a code offset (0 for an empty slot, relocated otherwise), a u32 whose meaning isn't established, and three u32s that are always 0 | the loaders, 0x6cfc00 |
+| table | a count, then u32 code offsets, relocated where non-zero | 0x6cf540 |
+| code | a count, then the machine code | |
+
+A native index is the native's **registration index**: `ScriptNative`'s
+constructor (0x6d13b0) appends each native to the table at `0x00a66ce4`
+and keeps its position in the descriptor, and 0x6d02d0 links a call as
+`rel32 = table[index] - (site + 4)`. docs/SCRIPTS.md has what this says
+about the natives.
+
+The handler table's length depends on the kind of script: 10 slots in
+the 202 mission scripts, 125 in the 48 unit scripts, and 3 in the 29 AI
+player scripts.
+
+### The code
+
+The compiler uses only 25 instructions in 70 operand forms across all
+234,708 instructions (`mov`, `push`, `pop`, `call`, `ret`, `jmp`, the
+conditional jumps, `cmp`, `and`, `or`, `xor`, `add`, `sub`, `neg`,
+`lea`, `cdq`, `mul`, `imul`, `div`, `idiv`). Every function has an EBP
+frame. Natives and the scripts' own functions remove their arguments
+themselves (`ret n`), and nothing cleans up after a call.
+
+An x86-64 port can't call into this code as it is. The subset is small
+enough to translate each script to C once, from the player's own files,
+or to interpret. Either way the native calls go through the same index
+table (docs/ROADMAP.md, phase 4).
+
+### Using `tools/eco.py`
+
+```
+tools/eco.py info dump/wd/Scripts.wd/Scripts/units/AdvancedTank.eco   # the blocks
+tools/eco.py dis  dump/wd/Scripts.wd/Scripts/units/AdvancedTank.eco   # the code, annotated
+make script-usage     # every native's call sites across all scripts, build/map/script_usage.tsv
+make eco-check        # all 279 scripts parse, link inside their code, and write back byte for byte
+```
+
+`dis` labels entries and handler slots, shows each string a relocation
+points at, and names each native call by its index, its address and its
+name where `config/symbols.tsv` has one. That takes
+`build/map/script_bindings.tsv` (`make script-bindings`). Its output
+quotes the game's strings, so it stays out of the repository.
