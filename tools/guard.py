@@ -65,7 +65,7 @@ def main():
     bad = []
     for path in git_files(tracked):
         low = path.lower()
-        if any(low.startswith(d) or f"/{d}" in low for d in BANNED_DIRS):
+        if any(low.startswith(d) or f"/{d}" in low or low == d.rstrip("/") for d in BANNED_DIRS):
             bad.append((path, "in a directory that is never committed"))
             continue
         if Path(low).suffix in BANNED_EXT:

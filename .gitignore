@@ -1,9 +1,12 @@
 # The player's own game (tools/import.sh) and anything derived from it.
 # tools/guard.py checks commits as well; this is the first line, not the only one.
 /orig/
+/orig
 /dump/
 /ghidra/
+/ghidra
 /build/
+/build
 /scratch/
 
 # The game's kinds of file, wherever they turn up
@@ -31,5 +34,6 @@
 
 __pycache__/
 .env/
+/.env
 .vscode/
 .claude/worktrees/
