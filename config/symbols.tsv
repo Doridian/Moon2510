@@ -6,6 +6,10 @@
 # graph. Library functions Ghidra's Function ID names already aren't listed here.
 # tools/analyze.py applies this file to the Ghidra project; tools/symbols.py --check
 # keeps it sorted and well-formed.
+00409920	func	WinMain	called by entry (the CRT's WinMainCRTStartup) after the CRT's startup, as WinMain is; registers and creates the window, CoInitialize/CoUninitialize, the message loop's callers
+0040a720	func	RegisterWindowClass	the only caller of RegisterClassA: fills a WNDCLASS with lpfnWndProc = WindowProc (0040b0b0), LoadIconA, LoadCursorA
+0040a790	func	CreateMainWindow	the only caller of CreateWindowExA; stores its HWND in g_hMainWindow
+0040b0b0	func	WindowProc	the lpfnWndProc RegisterWindowClass registers; the only caller of DefWindowProcA
 005868e0	func	AddMoney	script native #476 (registered in ScriptNatives_RegisterAll); reports itself as 'AddMoney' to ReportScriptError_*, the only function to do so
 00586910	func	SetMoney	script native #475 (registered in ScriptNatives_RegisterAll); reports itself as 'SetMoney' to ReportScriptError_*, the only function to do so
 00586940	func	GetMoney	script native #474 (registered in ScriptNatives_RegisterAll); reports itself as 'GetMoney' to ReportScriptError_*, the only function to do so
@@ -173,6 +177,18 @@
 005b53b0	func	CreateArtefact2	script native #1235 (registered in ScriptNatives_RegisterAll); reports itself as 'CreateArtefact2' to ReportScriptError_*, the only function to do so
 005b5410	func	SetConsoleText	script native #480 (registered in ScriptNatives_RegisterAll); reports itself as 'SetConsoleText' to ReportScriptError_*, the only function to do so
 005b5480	func	SetConsoleTextCol	script native #1008 (registered in ScriptNatives_RegisterAll); reports itself as 'SetConsoleTextCol' to ReportScriptError_*, the only function to do so
+005c14b0	func	EnumerateDirectDrawDrivers	loads DDRAW.DLL and resolves DirectDrawEnumerateExA, else calls the imported DirectDrawEnumerateA (make subsystems: ddraw)
+005c2730	func	UnloadOpenGL	FreeLibrary on g_hOpenGL, the module LoadOpenGL loads
+005c2750	func	LoadOpenGL	LoadLibraryExA on its argument into g_hOpenGL, then GetProcAddress for every (name, slot) pair of g_OpenGLProcs (glGetString, glAccum, ...)
+005c27b0	func	UnloadGlide	FreeLibrary on g_hGlide, the module LoadGlide loads, then clears it
+005c27d0	func	LoadGlide	LoadLibraryExA on its argument into g_hGlide, then GetProcAddress for every (name, slot) pair of g_GlideProcs (_grDrawLine@8, _grDrawPoint@4, ...)
+005c2830	func	UnloadIjl	FreeLibrary on g_hIjl, the module LoadIjl loads
+005c2860	func	LoadIjl	LoadLibraryExA on its argument into g_hIjl, then GetProcAddress for every (name, slot) pair of g_IjlProcs (ijlInit, ijlFree, ijlRead, ...)
+005ffd60	func	LoadMultiMonitorApi	LoadLibraryA on user32.dll, GetProcAddress for GetMonitorInfoA and EnumDisplayMonitors, FreeLibrary if they're missing
+0066e4e0	func	InitDirectInput	the only caller of DirectInputCreateA; uses GUID_SysKeyboard and GUID_SysMouse (make subsystems: dinput)
+0067bea0	func	LoadOleAut32Procs	LoadLibraryExA on its argument into g_hOleAut32, then GetProcAddress for each entry of the zero-terminated (name, slot) table g_OleAut32Procs (VariantTimeToSystemTime)
+0067bf30	func	LoadShell32Procs	LoadLibraryExA on its argument into g_hShell32, then GetProcAddress for each entry of the zero-terminated (name, slot) table g_Shell32Procs (ShellExecuteA)
+0067bfc0	func	LoadWinsockProcs	LoadLibraryExA on its argument into g_hWinsock, then GetProcAddress for each entry of the zero-terminated (name, slot) table g_WinsockProcs (accept, bind, ..., WSAStartup)
 006cdef0	func	ReportScriptError_IS	formats the script-error message at 0075488c (object, the native's name, then %d and %s arguments); called by natives with their own name
 006cdf20	func	ReportScriptError_S	formats the script-error message at 007548b4 (object, name, one %s argument)
 006cdf40	func	ReportScriptError_I	formats the script-error message at 007548dc (object, name, one %d argument)
@@ -191,6 +207,7 @@
 006ce1c0	func	ReportScriptError_SIIIII	formats the script-error message at 00754b04 (object, name, a %s and five %d arguments)
 006d13b0	func	ScriptNative::ScriptNative	constructor of the 0x3c-byte native descriptor: stores the native's address, copies a name, takes a refcounted return type and a 0-terminated list of argument types; called 1240 times, all from ScriptNatives_RegisterAll
 006d1f60	func	ScriptNatives_RegisterAll	makes the script VM's 1240 native-function descriptors, one ScriptNative::ScriptNative call each with a native's address and its type objects; the only caller of it (tools/script_bindings.py)
+00700ef0	func	CallSetThreadExecutionState	LoadLibraryA on kernel32.dll, GetProcAddress for SetThreadExecutionState, calls it with its argument if present, FreeLibrary
 00701030	func	adler32	zlib 1.1.3 adler32.c, matches byte for byte (make zlib-check)
 00701170	func	deflateInit_	zlib 1.1.3 deflate.c, matches byte for byte (make zlib-check)
 007011a0	func	deflateInit2_	zlib 1.1.3 deflate.c: the only callee of deflateInit_, calls deflateEnd and zcalloc and _tr_init; near match 78%, newer compiler's layout, not byte for byte (make zlib-check)
@@ -232,3 +249,16 @@
 00706bb0	func	zcfree	zlib 1.1.3 zutil.c, matches byte for byte (make zlib-check)
 0071ea10	func	_except_handler3	the handler every one of the game's 32 SEH frames registers (pushed before its fs:[0] link); 189 bytes in the CRT region, the size and shape of VC6's _except_handler3; no C++ EH in the binary
 00720ba3	func	entry	the PE header's AddressOfEntryPoint (the CRT's WinMainCRTStartup)
+0074cca0	data	g_OpenGLProcs	(name, slot) pairs up to 0074d7bc that LoadOpenGL walks: gl* and wgl* entry points
+0074ebd0	data	g_GlideProcs	(name, slot) pairs up to 0074ee74 that LoadGlide walks: Glide's _gr* entry points
+0074f558	data	g_IjlProcs	(name, slot) pairs up to 0074f58c that LoadIjl walks: ijl* entry points
+00752a00	data	g_OleAut32Procs	the zero-terminated (name, slot) table LoadOleAut32Procs walks
+00752a28	data	g_Shell32Procs	the zero-terminated (name, slot) table LoadShell32Procs walks
+00752a48	data	g_WinsockProcs	the zero-terminated (name, slot) table LoadWinsockProcs walks: ws2_32's socket functions
+00759f34	data	g_hMainWindow	CreateWindowExA's result, stored by CreateMainWindow
+009dab78	data	g_hOpenGL	LoadLibraryExA's result in LoadOpenGL; freed by UnloadOpenGL
+009db104	data	g_hGlide	LoadLibraryExA's result in LoadGlide; freed and cleared by UnloadGlide
+009db270	data	g_hIjl	LoadLibraryExA's result in LoadIjl; freed by UnloadIjl
+00a3e474	data	g_hOleAut32	LoadLibraryExA's result in LoadOleAut32Procs
+00a3e47c	data	g_hShell32	LoadLibraryExA's result in LoadShell32Procs
+00a3e484	data	g_hWinsock	LoadLibraryExA's result in LoadWinsockProcs

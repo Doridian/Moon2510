@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check
 
 all: check
 
@@ -37,6 +37,17 @@ regions-check:
 symbols-check:
 	python3 -I tools/symbols.py
 
+# functions tagged by the APIs they reach (imports, run-time GetProcAddress, COM GUIDs), into build/map/
+subsystems:
+	$(PY) tools/subsystems.py
+
+# candidate object boundaries from data order, into build/map/ (not proof: docs/SUBSYSTEMS.md)
+objects:
+	$(PY) tools/objects.py
+
+objects-check:
+	python3 -I tools/objects.py --check
+
 # names given in the Ghidra GUI, into config/symbols.tsv (evidence TODO until written)
 export-names:
 	$(PY) tools/export_names.py
@@ -65,6 +76,6 @@ guard:
 	python3 -I tools/guard.py --tracked
 
 # the checks CI runs (no game files needed)
-selftest: guard symbols-check
+selftest: guard symbols-check objects-check
 	for f in tools/*.sh; do sh -n $$f; done
 	python3 -I -m py_compile tools/*.py

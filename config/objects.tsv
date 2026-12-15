@@ -1,0 +1,5 @@
+# The game's objects (source files) in .text: [start, end), sorted, no overlap,
+# inside the game region. Only boundaries that evidence proves go here; the
+# data-order candidates tools/objects.py writes to build/map/ aren't proof on
+# their own (docs/SUBSYSTEMS.md, "Objects"). tools/objects.py --check checks it.
+# Columns: start	end	name	evidence (name: the source file's, if known, else obj_<start>)
