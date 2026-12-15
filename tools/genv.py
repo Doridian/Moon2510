@@ -16,7 +16,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ORIG_EXE = ROOT / "orig" / "Earth2150.exe"
-PROJECT_DIR = ROOT / "ghidra"
+# $E2150_GHIDRA_DIR: another project directory, e.g. a copy for a git worktree
+# (Ghidra refuses paths with a component starting with a dot, like .claude/)
+PROJECT_DIR = Path(os.environ["E2150_GHIDRA_DIR"]) if os.environ.get("E2150_GHIDRA_DIR") else ROOT / "ghidra"
 PROJECT_NAME = "e2150"
 PROGRAM_PATH = "/Earth2150.exe"
 MAP_DIR = ROOT / "build" / "map"

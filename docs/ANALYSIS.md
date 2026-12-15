@@ -27,13 +27,15 @@ are ignored, and rebuilt by `make analyze`.
    false positives: MFC and WIA names on the game's functions.
 4. Applies `config/symbols.tsv`: functions created where it says, our
    names set.
-5. Writes the map (`tools/map.py`, also `make map` alone):
+5. Labels each vtable in `config/classes.tsv` `<class>::vftable`
+   ([CLASSES.md](CLASSES.md)).
+6. Writes the map (`tools/map.py`, also `make map` alone):
    `build/map/functions.tsv` (address, size, region, name, where the
    name comes from, class, callers, callees), `vtables.tsv` (candidates:
    address, slots, the functions that store it, the slots' targets) and
    `summary.txt`.
 
-Steps 2 to 5 run again on the existing project with a plain `make
+Steps 2 to 6 run again on the existing project with a plain `make
 analyze` (a few seconds), so pull, `make analyze`, and the project has
 everyone's names. Close the Ghidra GUI first: a project can't be opened
 twice.
@@ -44,6 +46,7 @@ twice.
 | --- | --- | --- |
 | `regions.tsv` | `.text` cut into game, zlib, asm, imports, crt, each range with its evidence | `make symbols-check` (it's well-formed, covers `.text`), `make regions-check` (libraries never call the game) |
 | `symbols.tsv` | our names: address, kind (`func`, `data`, `vtable`), name, evidence; one line each, sorted | `make symbols-check`, in CI |
+| `classes.tsv` | the classes from the vtables: base, slots, size, constructors, destructors; generated except the name and evidence columns ([CLASSES.md](CLASSES.md)) | `make classes-check` (needs the game) |
 
 More files will join it as phase 1 goes on: types (`config/types/`),
 classes and their vtables, object boundaries.
