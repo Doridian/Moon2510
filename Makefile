@@ -16,7 +16,7 @@ setup:
 
 # copy the Steam install (or GAME=/path/to/dir) into orig/ and check it
 import:
-	tools/import.sh $(GAME)
+	tools/import.sh $(if $(GAME),"$(GAME)")
 
 # orig/ is there and matches e2150.sha1
 check:

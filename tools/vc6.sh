@@ -14,10 +14,15 @@ dir=${VC6_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/moon2510/vc6}
 vc=$dir/vc98
 [ -f "$vc/bin/cl.exe" ] || { echo "vc6: no $vc/bin/cl.exe: run tools/get_vc6.sh with your Visual Studio 6 disc" >&2; exit 1; }
 
-export WINEPREFIX="$dir/prefix" WINEARCH=win32 WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
+export WINEPREFIX="$dir/prefix" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
 export DISPLAY= WAYLAND_DISPLAY=
 if [ ! -f "$WINEPREFIX/system.reg" ]; then
-	wineboot -i >/dev/null 2>&1 || true
+	# a 32-bit prefix where Wine can make one; WoW64 builds (Wine 9 on)
+	# refuse win32 and run 32-bit programs in their default prefix
+	if ! WINEARCH=win32 wineboot -i >/dev/null 2>&1 || [ ! -f "$WINEPREFIX/system.reg" ]; then
+		rm -rf "$WINEPREFIX"
+		wineboot -i >/dev/null 2>&1 || true
+	fi
 fi
 
 winpath() { winepath -w "$1" 2>/dev/null; }
