@@ -1,0 +1,51 @@
+#!/bin/sh
+# Copy the player's own Earth 2150 install into orig/ (ignored by git) and
+# check every file against e2150.sha1.
+#
+#   tools/import.sh                 # find the Steam install (app 253880) by itself
+#   tools/import.sh /path/to/game   # or name the directory that holds Earth2150.exe
+#
+# Nothing copied here may ever be committed: tools/guard.py refuses it.
+set -eu
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+dest="$root/orig"
+appid=253880
+
+find_steam() {
+	for lib in "$HOME/.local/share/Steam" "$HOME/.steam/steam" "$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam"; do
+		vdf="$lib/steamapps/libraryfolders.vdf"
+		[ -f "$vdf" ] || continue
+		# every library path listed, the default one included
+		sed -n 's/^[[:space:]]*"path"[[:space:]]*"\(.*\)"/\1/p' "$vdf" | while read -r p; do
+			m="$p/steamapps/appmanifest_$appid.acf"
+			[ -f "$m" ] || continue
+			dir=$(sed -n 's/^[[:space:]]*"installdir"[[:space:]]*"\(.*\)"/\1/p' "$m")
+			[ -f "$p/steamapps/common/$dir/Earth2150.exe" ] && { echo "$p/steamapps/common/$dir"; return 0; }
+		done
+	done
+	return 1
+}
+
+src=${1:-}
+if [ -z "$src" ]; then
+	src=$(find_steam | head -n 1) || true
+	[ -n "$src" ] || { echo "import: no Steam install of app $appid found; pass the game's directory" >&2; exit 1; }
+fi
+[ -f "$src/Earth2150.exe" ] || { echo "import: $src has no Earth2150.exe" >&2; exit 1; }
+
+echo "import: $src -> $dest"
+mkdir -p "$dest"
+grep -v '^#' "$root/e2150.sha1" | while read -r sum path; do
+	mkdir -p "$dest/$(dirname "$path")"
+	cp -p "$src/$path" "$dest/$path"
+done
+
+cd "$dest"
+if grep -v '^#' "$root/e2150.sha1" | sha1sum -c --quiet; then
+	echo "import: all $(grep -vc '^#' "$root/e2150.sha1") files match e2150.sha1"
+	touch "$dest/.ok"
+else
+	echo "import: files differ from e2150.sha1 (another version or a damaged install)" >&2
+	exit 1
+fi

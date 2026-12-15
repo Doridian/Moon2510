@@ -1,0 +1,197 @@
+# Roadmap
+
+The goal is **Moon2510**: a modern native port of Earth 2150: Escape from
+the Blue Planet, built from a decompilation of its executable. It runs on
+**Linux and Windows, x86-64 first** (other targets later), plays the whole
+game from the player's own install, and has modern multiplayer in place of
+DirectPlay.
+
+The decompilation is how we get there. The sibling projects
+(`../FutureTankSR`, `../DozerEncore`, `../Fuse64`) are console games,
+rebuilt byte for byte from their discs. This is a PC game: a 3.5 MB
+MSVC 6 C++ executable that runs under Wine and on Windows today. So the
+method is the one PC decompilations use (LEGO Island's isledecomp and
+isle-portable, re3/reVC, OpenRCT2):
+
+- **The arbiter is per function.** Each function we write is compiled by
+  the original compiler (VC6) and compared with the original's code
+  (reccmp's accuracy, or our own comparer). Matching code is the target.
+  An equivalent function that doesn't match is allowed, marked, and
+  counted, so we can move on.
+- **The game stays playable at every step.** Our functions are built into
+  a DLL that the original executable loads, and they replace the
+  original's functions at their entry points (hooks). Every function
+  replaced gets played, under Wine on Linux and on Windows.
+- **Then the port.** Once the game's own code is all ours, the same C++
+  is built a second way: 64-bit, with a modern compiler, on a platform
+  layer (SDL3) in place of DirectX, Glide, the registry and Win32.
+
+Versions: one, Steam's 2.8.7.1 (docs/LAYOUT.md). The Moon Project and
+Lost Souls come after (phase 8).
+
+## Phase 0: scaffolding (this commit)
+
+- [x] Repo, AGPL-3.0, docs, CI.
+- [x] `tools/import.sh` (`make import`): the Steam install (app 253880,
+      found through Steam's library list) or any directory, copied into
+      `orig/` and checked against `e2150.sha1` (113 files).
+- [x] `tools/guard.py`: nothing of the game can be committed. Its sha1s,
+      its file types, `orig/` and the other derived directories, and
+      anything over 512 KB are refused by the pre-commit hook
+      (`make setup`) and by CI (`make selftest`).
+- [x] docs/LAYOUT.md: the install and the executable as far as the
+      headers and strings show them.
+
+## Phase 1: the toolchain and the map of the executable
+
+- [ ] **The compiler.** Pin the VC6 service pack from the Rich header's
+      builds (12.00.8447 for C++, 12.00.8168 for C) and confirm it by
+      matching a few small functions byte for byte, with the flags
+      (`/O2`? `/Ox`? `/Gy`? frame pointers?). VC6 runs under Wine. It's
+      Microsoft's, so it never goes in the repository: `make setup` finds
+      the player's own copy, or fetches one where a licence allows.
+- [ ] **The analysis project**: Ghidra headless (installed here), scripted
+      so the database is rebuilt from the executable and our symbol files.
+      `ghidra/` is ignored, and the names and types live in text files
+      under `config/`, which we commit.
+- [ ] **The libraries identified and set aside**: the MSVC 6 CRT (FLIRT
+      signatures or our own builds of the CRT objects), zlib 1.1.3 (built
+      from its source and matched), and the import thunks. None of them is
+      the game's code. The port uses the system's CRT and zlib.
+- [ ] **The map**: functions, vtables and the classes behind them (no RTTI,
+      so from constructors and vtable layout), and the source files'
+      boundaries from link order and the debug strings. Written as
+      `config/functions.csv` (address, size, name, class, status) and
+      `config/types/*.h`.
+- [ ] **The comparer**: reccmp (isledecomp/reccmp) set up for this binary,
+      or a small one of our own. It needs to compile one function, find it
+      in the original, diff it with relocations masked, and report
+      accuracy. Plus `make progress`.
+
+## Phase 2: the engine's spine
+
+What everything else stands on, in an order that lets us see and test it:
+
+- [ ] **The archives (`.wd`)**: the loader decompiled, and `tools/wd.py`
+      to list and extract them to `dump/` (ignored), plus a writer that
+      rebuilds them byte for byte. Mods and tests need it.
+- [ ] **The formats**: textures (`.tex`), meshes (`.msh`), terrains and
+      levels, parameters (the units' and research's tables), language
+      tables, sounds, each from the code that reads it. Viewers and
+      converters under `tools/`. These are what the port's renderer and
+      the resource packs need.
+- [ ] **The script VM**: the `.eco` loader, the interpreter, the native
+      functions it calls. A disassembler for `.eco` (`tools/eco.py`).
+- [ ] **The hook DLL**: a loader that starts `Earth2150.exe` with our
+      DLL, which patches each replaced function's entry with a jump to
+      ours. A function is enabled by a line in a table, so a regression
+      can be bisected function by function.
+- [ ] **A replay harness**: the game run headless(ish) under Wine with
+      scripted input and a fixed seed, its simulation state hashed every
+      tick. The same run with and without our functions has to give the
+      same hashes. This is our equivalent of the siblings' shift check,
+      and the regression test for the rest of the project.
+
+## Phase 3: decompilation
+
+All of the game's own code as C++, in `src/`, one source file at a time,
+leaves first. Each file is compiled by VC6, compared, and its functions
+switched on in the hook DLL and played.
+
+Rules for the C++ from the start, so it ports (CLAUDE.md, "Rules"):
+
+- **No addresses** in the C++. The original's globals are `extern`s
+  bound by the hook DLL's symbol table, not casts of numbers.
+- **Everything typed.** Classes with their real fields, vtables as
+  virtual functions, no `*(int *)(this + 0x1C)`. Each type defined once.
+- **Sizes and layout are explicit where the disk depends on them.** Save
+  games, `.wd` records and script data are read as fixed-layout records
+  (`int32_t`, packed, little-endian) through explicit readers, never by
+  `fread` into a struct that holds pointers. That's what makes the
+  64-bit port possible.
+- **Names from evidence**: debug strings, script function names, the
+  classes' own strings. Everything else is `FUN_`/`DAT_` by address.
+- **Port-only code is `#ifdef PORT`**, and the VC6 build keeps matching.
+- **The multiplayer code is not decompiled** beyond what's needed to cut
+  it off cleanly (see below).
+
+## Phase 4: the platform layer
+
+The port's own code, in `port/`, written against what the decompiled
+engine asks of its renderers and devices. Nothing of DirectX goes in it.
+
+- [ ] **Build**: CMake, clang or GCC on Linux, MSVC or clang-cl (and
+      MinGW cross builds) for Windows, x86-64. `-m32` builds kept working
+      early on, to separate 64-bit bugs from port bugs.
+- [ ] **Window, input, timing**: SDL3. Keyboard, mouse, the original's
+      bindings; the registry replaced by a config file in the user's
+      config directory.
+- [ ] **Renderer**: one modern backend in place of the four. OpenGL 3.3
+      core first (the original's OpenGL renderer is the closest model),
+      SDL_GPU or Vulkan later if needed. Any resolution, widescreen (an
+      RTS camera mostly just shows more), and the UI scaled.
+- [ ] **Sound and music**: SDL3 audio with our own mixer for what
+      DirectSound did. The MP2 music through minimp3 (Layer II included)
+      in place of ACM.
+- [ ] **Video**: the MPEG-1 cutscenes through pl_mpeg (MIT, one header).
+- [ ] **JPEG and zlib**: stb_image and the system's zlib (or miniz), in
+      place of `ijl10.dll` and the static zlib.
+- [ ] **Files**: case-insensitive lookup over the player's install
+      (Linux), the install found the way `tools/import.sh` finds it, or
+      picked in a dialog. Saves and settings in the user's directories.
+
+## Phase 5: the native port
+
+- [ ] The decompiled code built 64-bit on the platform layer: Linux and
+      Windows x86-64, the whole campaign playable on all three sides.
+- [ ] The replay harness from phase 2, run on the port too: the same
+      input gives the same simulation hashes as the original. This keeps
+      the port honest and is the foundation multiplayer needs.
+- [ ] Packages: an AppImage, a Windows zip, built by CI for each release
+      (the siblings' `build.yml`, `appimage.py` and zig cross toolchains
+      are the starting point). They contain only our code and the
+      libraries' (NOTICES.md); the player points them at their own
+      install.
+
+## Multiplayer
+
+The original's multiplayer runs on DirectPlay (through COM) and
+Winsock. We **don't port it**: its sessions, lobbies and transports are
+left out of the decompilation, and the code that calls them is cut at a
+small interface of our own. What we keep is the game's side: what it
+sends each tick (commands, most likely, if it runs in lockstep, as RTSes
+of its time did), when, and how it checks that the players agree.
+
+- [ ] Phase 3: find the seam. The game's network messages, the
+      command stream, and the sync check, decompiled and documented
+      (docs/NETPLAY.md). DirectPlay's side stubbed.
+- [ ] Phase 6: **a modern connector** behind that seam. Deterministic
+      lockstep over a pluggable transport: first a direct UDP or WebRTC
+      session (the siblings' libdatachannel session and signaling server
+      are ready to adapt), with a lobby or invite codes; desyncs detected
+      by the same state hashes the replay harness uses. Steam networking
+      or others can be added as more transports. The original's
+      multiplayer isn't wire-compatible with this, and isn't meant to be.
+
+## Phase 6: modern multiplayer
+
+As above: the connector, a lobby or invite flow, skirmish and the
+multiplayer maps, desync reports, and replays saved from the command
+stream.
+
+## Phase 7: enhancements
+
+Once it plays: higher resolutions and widescreen done properly (UI
+layout, camera limits), higher frame rates by interpolating between
+simulation ticks, better texture filtering, resource packs, modern
+controls (camera, edge scrolling, rebinding), and the map editor if the
+code for it is there.
+
+## Phase 8: the rest of the trilogy
+
+The Moon Project and Lost Souls are separate Steam apps on the same
+engine, later versions of it. Once 2150 is done, each gets imported and
+hashed like this one, and their executables are compared with ours to
+find what changed. They become versions of the same source, the way the
+siblings handle regional releases (`#if`s), if the differences allow.
+Other targets (macOS, arm64) can come in here too.

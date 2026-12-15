@@ -1,0 +1,35 @@
+# The player's own game (tools/import.sh) and anything derived from it.
+# tools/guard.py checks commits as well; this is the first line, not the only one.
+/orig/
+/dump/
+/ghidra/
+/build/
+/scratch/
+
+# The game's kinds of file, wherever they turn up
+*.exe
+*.dll
+*.wd
+*.wd1
+*.mp2
+*.EXE
+*.DLL
+*.WD
+*.WD1
+*.MP2
+# Toolchain and analysis output
+*.obj
+*.lib
+*.pdb
+*.ilk
+*.map
+*.gzf
+*.gpr
+*.rep/
+*.idb
+*.i64
+
+__pycache__/
+.env/
+.vscode/
+.claude/worktrees/
