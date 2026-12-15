@@ -1,0 +1,84 @@
+# The hook DLL
+
+Our decompiled functions run inside the original game: the hook DLL
+points each one's original at ours, so the game keeps working while
+it's replaced function by function (docs/ROADMAP.md, phases 2 and 3).
+
+```
+make hook                       # build/hook/e2150hook.dll and e2150load.exe (VC6 under Wine)
+make compare OBJ=build/hook/obj/src/winmain.obj   # our functions against the original's
+tools/run.py start --hook       # the game through the loader (docs/RUNNING.md)
+tools/run.py start --hook --hooks-off FUN_0040b060   # one function left the original's
+```
+
+## The pieces
+
+- **`src/`**: our C++ for the game's own functions, compiled as the game
+  was (`/O2 /Oy-`, `__cdecl` unless a function says otherwise; the
+  original's `ret N` tells). It defines no global of the original:
+  `src/globals.h` declares the ones our code uses, each once.
+- **`config/hooks.tsv`**: the functions the DLL replaces, one line each,
+  with their status. `match` means VC6 compiles ours to the original's
+  bytes (`make compare`). `equiv` means it doesn't but behaves the same,
+  with the reason in the note. Every function `src/` defines is listed,
+  and every listed one is in `src/` (`make hooks-check`).
+- **`hook/hook.cpp`**: the DLL. At load it checks the executable's time
+  stamp and writes a `jmp` to ours over the first five bytes of each
+  listed function. `E2150_HOOKS_OFF` (names, comma-separated, or `*`)
+  leaves those the original's, to bisect a regression one function at a
+  time. `hook.log`, in the game's directory, lists what was done.
+- **`hook/load.cpp`**: `e2150load.exe [ARGS]` starts `Earth2150.exe`
+  beside it, suspended, loads the DLL into it from a thread of its own,
+  then lets it run. It waits for the game and returns its exit code.
+- **`tools/hook.py`**: compiles `src/` and `hook/` with VC6
+  (`tools/vc6.sh`), writes two objects of its own, and links.
+
+## Binding to the original
+
+Our code calls the original's functions, reads its globals and calls
+Windows the way the original does, by name. `tools/hook.py` binds each
+name the `src/` objects leave undefined to an address, in
+`build/hook/obj/orig.obj`, as COFF absolute symbols:
+
+- `__imp__F@N` (a call into Windows) is the executable's own import slot
+  for `F`. Our functions call through the game's import table, as the
+  originals do, and the DLL needs no import library for them.
+- A name in `config/symbols.tsv` is its address there.
+- A `FUN_`/`DAT_`-style name is the address it ends with.
+
+Anything else stops the build. There are no addresses in `src/`: they
+live in `config/`.
+
+The original's C runtime is the only one: the DLL links no CRT
+(`/NODEFAULTLIB`), so `malloc`, the string functions and the compiler's
+helpers (`__ftol`) are the game's, bound like any other function. The
+heap is shared. `hook/` itself uses only Windows.
+
+Calls from our code to absolute addresses can't be relocated, so the DLL
+has a fixed base (0x20000000) and no relocations. If something else held
+that range, the load would fail and the loader would say so. A function's
+jump needs five bytes, so a shorter function can't be listed. The
+executable has no relocations either: it always loads at 0x400000.
+
+Our functions call each other directly, not through the original's
+entry. So `E2150_HOOKS_OFF` turns a function off for the game's callers
+only, not for ours.
+
+## The first two
+
+`FUN_0040b060` (the message pump WinMain runs every frame) and
+`FUN_0040a950` (`ShowWindow` and `UpdateWindow` on `g_hMainWindow`; a
+`__stdcall`, as its `ret 4` says) match byte for byte. Through the hook
+DLL the game starts, reaches its menus and takes input. A temporary marker
+in our pump confirmed that ours is the one that runs.
+
+## Not yet
+
+- The comparer and the table know nothing of C++ classes yet: a method's
+  decorated name pairs with `Class::method` in `config/symbols.tsv`
+  (`fcompare.plain`), but no class has been written. CLAUDE.md's rules
+  for them (real fields, virtual functions, each type once) apply from
+  the first one.
+- The replay harness (docs/ROADMAP.md) will be what proves a replaced
+  function plays the same. Until it exists, playing through the hook DLL
+  means `tools/run.py` and looking.

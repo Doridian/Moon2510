@@ -22,6 +22,8 @@ The prefix is `~/.local/share/moon2510/wine-game`, or
 touches nothing else. `build/run/` links the player's files from `orig/`,
 and the game writes its own files to `build/run/out/` (players, saves and
 its crash log, `<computer>-Errors.txt`, with registers and a call stack).
+`start --hook` runs the game through the hook DLL (docs/HOOK.md), and
+`--hooks-off NAMES` leaves those functions the original's.
 `start --visible` runs on `$DISPLAY` instead of a fresh Xvfb, and
 `--debug +relay,-heap` sets `WINEDEBUG` (the log is `build/run/wine.log`).
 Relay traces grow fast: about 4 GB a minute in the menu.

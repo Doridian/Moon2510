@@ -77,6 +77,8 @@ make subsystems     # functions tagged by API family, build/map/subsystems.tsv
 make objects        # object-boundary candidates in build/; objects-check checks config/objects.tsv
 make selftest       # the checks CI runs
 tools/run.py start  # the original under Wine on a hidden display (docs/RUNNING.md); shot, key, move, click, stop
+make hook           # src/ and the hook DLL with VC6: build/hook/ (docs/HOOK.md); hooks-check: config/hooks.tsv
+tools/run.py start --hook   # the game with our functions in it (--hooks-off NAMES to bisect)
 ```
 
 Scripts that read the project use `tools/genv.py`: `with genv.Program() as
@@ -142,6 +144,8 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
   textures), and their tools.
 - docs/RUNNING.md: the original under Wine and Xvfb with `tools/run.py`,
   the registry values the game needs and the code that reads them.
+- docs/HOOK.md: the hook DLL and its loader, `src/`, `config/hooks.tsv`,
+  and how our code binds to the original's names and imports.
 - docs/DECOMPILING.md: VC6 (which disc, `get_vc6.sh`, `vc6.sh`), the
   flags and how zlib proves them, how the comparer reads VC6's objects.
 - docs/LAYOUT.md: the install, the archives, the executable (sections,

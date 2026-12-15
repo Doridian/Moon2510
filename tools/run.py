@@ -3,9 +3,12 @@
 
   run.py setup                  the Wine prefix, build/run/ and the registry
   run.py start [--visible] [--music] [--debug CHANNELS] [--timeout S]
+               [--hook] [--hooks-off NAMES]
                                 setup, then the game in a Wine desktop on a fresh
                                 Xvfb display (--visible: on $DISPLAY instead);
-                                returns once its window is up
+                                returns once its window is up. --hook: through
+                                the hook DLL (tools/hook.py build, docs/HOOK.md),
+                                with NAMES (comma-separated, or *) left original
   run.py shot [FILE]            a screenshot (default build/run/shot.png)
   run.py key KEY...             keys, by X keysym names (Return, Escape, s, ...)
   run.py type TEXT              text, typed
@@ -41,8 +44,10 @@ TITLE = "Earth 2150"   # the main window's title (CreateMainWindow, 0x40a790)
 KEY = r"Software\Topware\Earth 2150\BaseGame"
 
 
-def env(display=None, music=False, debug=None):
+def env(display=None, music=False, debug=None, hooks_off=None):
     e = dict(os.environ)
+    if hooks_off is not None:
+        e["E2150_HOOKS_OFF"] = hooks_off
     e["WINEPREFIX"] = str(PREFIX)
     e["WINEDEBUG"] = debug or "-all"
     # no Mono/Gecko prompts; without --music, no DirectShow: the music thread
@@ -181,14 +186,25 @@ def cmd_start(args):
             raise SystemExit("run: --visible needs $DISPLAY")
     else:
         display, xvfb = start_xvfb()
+    RUN.mkdir(parents=True, exist_ok=True)
     STATE.write_text(json.dumps({"display": display, "xvfb": xvfb}))
     cmd_setup(display=display)
+    program = "Earth2150.exe"
+    if args.hook:
+        for name in ("e2150hook.dll", "e2150load.exe"):
+            built = ROOT / "build" / "hook" / name
+            if not built.exists():
+                raise SystemExit("run: no hook DLL (tools/hook.py build)")
+            (RUN / name).unlink(missing_ok=True)
+            (RUN / name).symlink_to(built)
+        program = "e2150load.exe"
+        (RUN / "hook.log").unlink(missing_ok=True)
     log = open(RUN / "wine.log", "w")
     # a Wine desktop: with no window manager, Wine never makes the game the
     # foreground window by itself, and DirectInput then sees no input
     subprocess.Popen(["wine", "explorer", f"/desktop=E2150,{WIDTH}x{HEIGHT}",
-                      winpath(RUN / "Earth2150.exe")],
-                     cwd=RUN, env=env(display, args.music, args.debug),
+                      winpath(RUN / program)],
+                     cwd=RUN, env=env(display, args.music, args.debug, args.hooks_off),
                      stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
     deadline = time.time() + args.timeout
     while time.time() < deadline:
@@ -231,6 +247,8 @@ def main():
     s.add_argument("--music", action="store_true")
     s.add_argument("--debug", metavar="CHANNELS", help="WINEDEBUG, e.g. +relay,-heap")
     s.add_argument("--timeout", type=int, default=120)
+    s.add_argument("--hook", action="store_true")
+    s.add_argument("--hooks-off", metavar="NAMES")
     s = sub.add_parser("shot")
     s.add_argument("file", nargs="?")
     s = sub.add_parser("key")

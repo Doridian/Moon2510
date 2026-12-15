@@ -142,10 +142,12 @@ What everything else stands on, in an order that lets us see and test it:
       by keys and the mouse, with screenshots (`tools/run.py`,
       docs/RUNNING.md). The registry values come from the code that reads
       them.
-- [ ] **The hook DLL**: a loader that starts `Earth2150.exe` with our
+- [x] **The hook DLL**: a loader that starts `Earth2150.exe` with our
       DLL, which patches each replaced function's entry with a jump to
       ours. A function is enabled by a line in a table, so a regression
-      can be bisected function by function.
+      can be bisected function by function. `make hook`,
+      `config/hooks.tsv`, `tools/run.py start --hook` (docs/HOOK.md); the
+      first two functions match and play.
 - [ ] **A replay harness**: the game run headless(ish) under Wine with
       scripted input and a fixed seed, its simulation state hashed every
       tick. The same run with and without our functions has to give the

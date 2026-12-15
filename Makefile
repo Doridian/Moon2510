@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check script-usage tex-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check script-usage tex-check hook hooks-check
 
 all: check
 
@@ -87,6 +87,13 @@ script-usage:
 tex-check:
 	$(PY) tools/tex.py check
 
+# the hook DLL and its loader, build/hook/ (docs/HOOK.md); the table's check
+hook:
+	$(PY) tools/hook.py build
+
+hooks-check:
+	$(PY) tools/hook.py check
+
 # the scripts' natives: build/map/script_bindings.tsv (docs/SCRIPTS.md); PROPOSE=1 prints new names
 script-bindings:
 	$(PY) tools/script_bindings.py $(if $(PROPOSE),--propose)
@@ -96,6 +103,6 @@ guard:
 	python3 -I tools/guard.py --tracked
 
 # the checks CI runs (no game files needed)
-selftest: guard symbols-check objects-check
+selftest: guard symbols-check objects-check hooks-check
 	for f in tools/*.sh; do sh -n $$f; done
 	python3 -I -m py_compile tools/*.py

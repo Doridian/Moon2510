@@ -64,9 +64,10 @@ range or class), so two people don't do the same work:
   initializer table") gives the order, not the cuts.
 
 Phase 2 is under way: the `.wd` archives and the `.eco` format are done
-(docs/FORMATS.md), and the original runs under Wine on a hidden display
-(docs/RUNNING.md). The other formats, what calls into the scripts, the
-hook DLL and the replay harness are open.
+(docs/FORMATS.md), the original runs under Wine on a hidden display
+(docs/RUNNING.md), and the hook DLL puts our functions into it
+(docs/HOOK.md). The other formats, what calls into the scripts and the
+replay harness are open.
 
 
 ## Making a change

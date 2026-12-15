@@ -2,7 +2,7 @@
 """Compare our compiled functions with the original's (make compare).
 
   tools/fcompare.py OBJ                       every function in OBJ whose name is
-                                              in config/symbols.tsv
+                                              in config/symbols.tsv, or a FUN_ name
   tools/fcompare.py OBJ SYMBOL ADDRESS        one function, by its symbol in OBJ
                                               and the original's address
   -v                                          the instructions side by side
@@ -129,6 +129,13 @@ class Exe:
                 self.names[a] = c[3]
         for s in symbols.load():
             self.names[s.address] = s.name
+        # the import table's slots, by the name VC6 gives them (__imp__F@N,
+        # which plain() makes _imp__F)
+        self.pe.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_IMPORT"]])
+        for dll in getattr(self.pe, "DIRECTORY_ENTRY_IMPORT", []):
+            for imp in dll.imports:
+                if imp.name:
+                    self.names[imp.address] = "_imp__" + imp.name.decode()
 
     def read(self, addr, size):
         return self.pe.get_data(addr - self.pe.OPTIONAL_HEADER.ImageBase, size)
@@ -303,6 +310,9 @@ def main():
         by_name = {s.name: s.address for s in symbols.load() if s.kind == "func"}
         for fn in fns:
             a = by_name.get(plain(fn[0]))
+            m = re.fullmatch(r"FUN_([0-9a-f]{8})", plain(fn[0]))
+            if a is None and m:
+                a = int(m.group(1), 16)   # an address name: the address is in it
             if a is None:
                 print(f"     -            {plain(fn[0])} (not in config/symbols.tsv)")
                 continue
