@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check script-usage
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check script-usage tex-check
 
 all: check
 
@@ -82,6 +82,10 @@ eco-check:
 # every native's call sites across all scripts: build/map/script_usage.tsv (make script-bindings first, for names)
 script-usage:
 	$(PY) tools/eco.py natives -o build/map/script_usage.tsv
+
+# every .tex in orig/'s archives parsed and written back byte for byte
+tex-check:
+	$(PY) tools/tex.py check
 
 # the scripts' natives: build/map/script_bindings.tsv (docs/SCRIPTS.md); PROPOSE=1 prints new names
 script-bindings:

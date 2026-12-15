@@ -5,8 +5,8 @@ and write them live in `tools/`. Their output, which is the game's data,
 goes in ignored directories (`dump/`, `build/`), never in the repository
 (CLAUDE.md, "Nothing of the game").
 
-So far: the streams every file goes through, the `.wd` archives, and the
-compiled scripts (`.eco`).
+So far: the streams every file goes through, the `.wd` archives, the
+compiled scripts (`.eco`), and the textures (`.tex`).
 
 ## Streams
 
@@ -209,3 +209,53 @@ points at, and names each native call by its index, its address and its
 name where `config/symbols.tsv` has one. That takes
 `build/map/script_bindings.tsv` (`make script-bindings`). Its output
 quotes the game's strings, so it stays out of the repository.
+
+## Textures (`.tex`)
+
+581 files, mostly in `Textures.wd` and the interface archives. 0x619e40
+reads one file, and 0x61a2b0 reads each image in it. `tools/tex.py`
+parses them and exports PNGs. `make tex-check` parses all 581 (5,655
+images) and writes each back byte for byte.
+
+All integers are little-endian u32s.
+
+| field | | |
+| --- | --- | --- |
+| magic | `TEX\0` (`0x00584554`) | |
+| version | 1 | |
+| flags | | |
+| count a | if flags & 0x80000000 | |
+| count b | if flags & 0x40000000 | |
+| count c | if flags & 0x10000000 | |
+| images | one image when a × b × c is less than 2, read with the file's flags; else a × b × c of them, each after its own magic, version and flags | |
+
+The counts' meanings aren't established. In the install they are
+(a, 1, 1) with a from 2 to 512, or (1, 2, 1) and (1, 4, 1).
+
+Each image:
+
+| field | | |
+| --- | --- | --- |
+| format | the pixel format | |
+| width | if flags & 0x01000000, else 1 | |
+| height | if flags & 0x02000000, else 1 | |
+| mips | if flags & 0x04, else 1: the levels that follow, each a quarter of the one before | |
+| four words | one each if flags & 0x10000, 0x20000, 0x40000, 0x80000. Meaning not established | |
+| pixels | width × height, then each smaller level | |
+
+An image must have flag 0x02, or 0x61a2b0 refuses it. The formats it
+reads are 0x8 (one byte per pixel), 0x8888 (four bytes per pixel) and
+0x20000888 (a u32 size, then a blob that 0x61ae50 decodes). Every image
+in the install is 0x8888. Bits 0x20 and 0x400 occur in image flags but
+0x61a2b0 doesn't read them.
+
+The 0x8888 bytes are **R, G, B, A** in that order. That's read from the
+textures, not yet from the code that uploads them. Lava comes out red
+and fire orange in that order, and both would be blue the other way
+round.
+
+```
+tools/tex.py info dump/wd/Textures.wd/Textures/fire.tex   # flags, counts, images
+tools/tex.py png  dump/wd/Textures.wd/Textures/*.tex      # PNGs into dump/tex/
+make tex-check                                            # all of them, byte for byte
+```

@@ -121,6 +121,9 @@ What everything else stands on, in an order that lets us see and test it:
       tables, sounds, each from the code that reads it. Viewers and
       converters under `tools/`. These are what the port's renderer and
       the resource packs need.
+      - [x] Textures: `tools/tex.py`, `make tex-check` (docs/FORMATS.md).
+      - [ ] Meshes (0x5efb40), parameters (0x4ba160), language
+            (0x6ee0e0), `.wpk` (0x677000), levels and terrains.
 - [ ] **The scripts**: the `.eco` loader, the code that runs scripts, the
       native functions they call. A disassembler for `.eco` (`tools/eco.py`).
       - [x] The format and the linker: scripts are i386 machine code that
