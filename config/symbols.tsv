@@ -247,8 +247,11 @@
 00706b00	func	bi_windup	zlib 1.1.3 trees.c, matches byte for byte (make zlib-check)
 00706b90	func	zcalloc	zlib 1.1.3 zutil.c, matches byte for byte (make zlib-check)
 00706bb0	func	zcfree	zlib 1.1.3 zutil.c, matches byte for byte (make zlib-check)
+0071e8fe	func	_initterm	called by the CRT startup with the bounds of each initializer table (__xc_a..__xc_z and three others), and calls every entry
 0071ea10	func	_except_handler3	the handler every one of the game's 32 SEH frames registers (pushed before its fs:[0] link); 189 bytes in the CRT region, the size and shape of VC6's _except_handler3; no C++ EH in the binary
 00720ba3	func	entry	the PE header's AddressOfEntryPoint (the CRT's WinMainCRTStartup)
+00740000	data	__xc_a	the start of the table the CRT startup (0071e7f8) passes to _initterm: 515 C++ dynamic initializers
+00740824	data	__xc_z	the end of that table, the other bound passed to _initterm
 0074cca0	data	g_OpenGLProcs	(name, slot) pairs up to 0074d7bc that LoadOpenGL walks: gl* and wgl* entry points
 0074ebd0	data	g_GlideProcs	(name, slot) pairs up to 0074ee74 that LoadGlide walks: Glide's _gr* entry points
 0074f558	data	g_IjlProcs	(name, slot) pairs up to 0074f58c that LoadIjl walks: ijl* entry points

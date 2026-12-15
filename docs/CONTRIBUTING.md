@@ -33,33 +33,35 @@ refuses the game's files and kinds of file. Don't bypass it.
 
 ## What to work on now
 
-Phase 1 (docs/ROADMAP.md) is the map. These can proceed in parallel
-without a compiler. Open an issue saying which one you're taking (and
-which address range or class), so two people don't do the same work:
+Phase 1 (docs/ROADMAP.md) built the tools and a first pass of the map.
+The map keeps growing, and these can proceed in parallel without a
+compiler. Open an issue saying which one you're taking (and which address
+range or class), so two people don't do the same work:
 
-- **Classes from vtables.** `build/map/vtables.tsv` has 429 candidates and
-  the functions that store each one (constructors and destructors). Group
-  them into classes, find base classes (a constructor that calls another
-  constructor before storing its own vtable), name the ones the evidence
-  names.
-- **The script interface.** The script VM reports errors by function name.
-  Find the table that binds the scripts' function names to native
-  functions, and name both sides. This names hundreds of game functions
-  at once.
-- **Subsystems by their imports.** The renderers (DirectDraw/Direct3D,
-  OpenGL, Glide, software), DirectSound and the ACM, DirectInput, the
-  registry, file I/O and the `.wd` archives, DirectPlay: each is a cluster
-  of functions around its API. Name the clusters and their entry points.
-- **Object boundaries.** Where one source file's functions end and the
-  next one's begin (link order: shared statics, strings in `.rdata` in
-  the same order as the code that uses them).
-- **zlib's last 14 functions**: 25 are named by matching. The other 14
-  are compiled by a newer VC6 than ours, so they don't match byte for byte.
-  Name them from zlib 1.1.3's source (their size, strings, call graph and
-  near-match). This is an easy first task.
+- **Name classes.** `config/classes.tsv` has 386 classes with their
+  bases, constructors, destructors and sizes, all `Class_<vtable>` so far.
+  Follow docs/CLASSES.md, "Naming a class". Edit only the `name` and
+  `evidence` columns (the rest is generated) and run `make classes-check`.
+  A `?` after a base means the evidence conflicts: check it with
+  `tools/classes.py --explain`.
+- **More script natives.** 167 of 1240 are named (docs/SCRIPTS.md). About
+  500 report a borrowed name, which isn't evidence. Establish what they are
+  by other means, or wait for the `.eco` imports (phase 2), which should
+  name them by registration order. Start from `make script-bindings`.
+- **The `.wd` reader and the renderer interface.** docs/SUBSYSTEMS.md has
+  the blocks: the file and stream layer and its zlib callers
+  (0x6eed30-0x6f8570), the three renderer backends, and the calls into
+  them from outside. Run `make subsystems` before naming anything near the
+  platform layer.
+- **The DirectPlay seam.** Its 11 functions and their callers: what the
+  game sends and when, so it can be cut cleanly (docs/ROADMAP.md,
+  "Multiplayer").
+- **Objects.** A boundary goes in `config/objects.tsv` only with evidence
+  for both ends. The initializer table (docs/SUBSYSTEMS.md, "The
+  initializer table") gives the order, not the cuts.
 
-Phase 2 (formats, the `.wd` archives, the script VM) can start whenever
-the code that reads them is mapped.
+Phase 2 (the `.wd` archives, the formats, the script VM) can start now.
+
 
 ## Making a change
 

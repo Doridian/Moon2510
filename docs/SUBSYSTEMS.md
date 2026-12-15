@@ -154,9 +154,23 @@ The evidence that would prove a boundary:
 - a class's vtable together with its methods, the methods' RTTI or
   `__FILE__`-style asserts (none have been seen so far);
 - per-object static constructors and destructors listed in the CRT's
-  initializer table (`__xc_a`..`__xc_z`). Each entry is one object's
-  `$E` function, in link order. These are the strongest mechanical lead,
-  and the next thing to try.
+  initializer table (`__xc_a`..`__xc_z`, below).
+
+### The initializer table: link order
+
+The CRT's startup (`0071e7f8`) runs `_initterm` (`0071e8fe`) over
+`__xc_a`..`__xc_z` (`00740000`..`00740824`): 515 C++ dynamic
+initializers, from `00401030` to `006fe320`. They follow the code's order
+almost exactly (one step backwards in 515; the longest increasing run is
+502), as `.CRT$XCU` is laid out in object order. So each initializer is a
+point inside some object, and the points are in object order across the
+whole game region.
+
+That's a skeleton, not boundaries: an object can contribute several
+initializers, and nothing yet says where one object's code ends. A
+boundary goes in `config/objects.tsv` when a decompiled file shows its own
+extent (phase 3), as FutureTankSR found its objects: decompiling a file is
+what proves where it splits.
 
 An entry goes in like this:
 

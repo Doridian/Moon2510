@@ -42,7 +42,7 @@ Lost Souls come after (phase 8).
 - [x] docs/LAYOUT.md: the install and the executable as far as the
       headers and strings show them.
 
-## Phase 1: the toolchain and the map of the executable (mostly done)
+## Phase 1: the toolchain and the map of the executable (done)
 
 - [x] **The compiler** (docs/DECOMPILING.md): VC6 12.00.8168 from the
       player's own Visual C++ 6 disc (`tools/get_vc6.sh`, into `$VC6_DIR`
@@ -57,9 +57,10 @@ Lost Souls come after (phase 8).
   most code, and where 8447 laid a function out differently, an
   equivalent function is enough (marked as such). A copy would only turn
   more of those into exact matches.
-- [ ] **The game's own flags**: zlib's are pinned. The game's C++ may add
-      `/GX` (exceptions), `/Gy` or inlining settings; the first decompiled
-      functions settle them.
+- [x] **The game's own flags** (docs/DECOMPILING.md): `/O2 /Oy-` with the
+      default `__cdecl`, no `/GX` (no C++ exceptions; 32 SEH frames). Two
+      small game functions written in C++ match byte for byte with them.
+      All 39 of zlib's functions are named: 25 byte for byte, 14 equivalents.
 - [x] **The analysis project** (docs/ANALYSIS.md): `make analyze` imports
       the executable into Ghidra headless (`ghidra/`, ignored), makes
       functions at every pointer into `.text`, drops Function ID's false
@@ -81,10 +82,27 @@ Lost Souls come after (phase 8).
       replace it if it gets too limited.
 - [x] **Ready for contributors**: docs/CONTRIBUTING.md (setup, the open
       tasks, pull requests), CI on every pull request.
-- [ ] **The map**, open to everyone (docs/CONTRIBUTING.md, "What to work on
-      now"): classes from the 429 candidate vtables, the script
-      interface's bindings, the subsystems around their imports, the
-      objects' boundaries, zlib's names. Then types, in `config/types/`.
+- [x] **The map's first pass**, all of it reproducible from the project:
+      - the script interface (docs/SCRIPTS.md, `make script-bindings`):
+        one routine registers 1240 natives through `ScriptNative`'s
+        constructor, anonymously (likely bound by order); 16 error
+        reporters; 167 natives named by the name they report;
+      - classes (docs/CLASSES.md, `config/classes.tsv`, `make classes`,
+        `make classes-check`): 386 vtables of 429 candidates, bases,
+        constructors, destructors, 88 sizes; one family of 178 subclasses
+        under `Class_0072b394`. Names wait for evidence;
+      - subsystems (docs/SUBSYSTEMS.md, `make subsystems`): functions
+        tagged by import, by 482 `GetProcAddress` slots and by COM GUID;
+        the renderers' blocks (DirectDraw/Direct3D, Glide, OpenGL), the
+        DirectPlay seam (11 functions in three places), 29 entry points
+        named (`WinMain`, `WindowProc`, the loaders, ...);
+      - objects (`config/objects.tsv`, `make objects-check`): the CRT's
+        515 static initializers give the link order across the whole game;
+        boundaries go in as decompiled files prove them (phase 3).
+- The map goes on as long as the project does (docs/CONTRIBUTING.md):
+  the other ~930 script natives (from the `.eco` imports in phase 2),
+  class names, the `.wd` reader, the renderer interface, objects, and
+  types in `config/types/`.
 
 ## Phase 2: the engine's spine
 

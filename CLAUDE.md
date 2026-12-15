@@ -16,7 +16,7 @@ matching with VC6 and a hook DLL that keeps the game playable at every
 step (docs/ROADMAP.md).
 
 docs/ROADMAP.md has the phases. Phase 0 is done: the install imports and
-checks, and the repository is guarded. Phase 1 is mostly done: the Ghidra
+checks, and the repository is guarded. Phase 1 is done: the Ghidra
 project is rebuilt from the executable and `config/` (`make analyze`),
 `.text` is cut into its regions (game, zlib, asm, imports, crt; checked
 against the call graph), the map is in `build/map/`, names travel through
@@ -25,9 +25,11 @@ compiled functions with the original's. The compiler is VC6 12.00.8168
 under Wine with `/O2 /Oy- /Gz`, proven on zlib (`make zlib-check`, 25
 functions byte for byte; docs/DECOMPILING.md). The exact build
 (12.00.8447) isn't needed: equivalent code is fine where 8168 can't match.
-Still open: the game's own flags, and the map's
-classes, objects and names, which is work for many hands
-(docs/CONTRIBUTING.md).
+The game's own code is `/O2 /Oy-`, `__cdecl`, no `/GX`. The map's first
+pass is in: the script natives (docs/SCRIPTS.md), 386 classes
+(`config/classes.tsv`, docs/CLASSES.md), the subsystems and the DirectPlay
+seam (docs/SUBSYSTEMS.md). Phase 2 is next. The map keeps growing, which
+is work for many hands (docs/CONTRIBUTING.md).
 
 Other people, and their agents, work on this too: docs/CONTRIBUTING.md is
 what they read first, and pull requests are how their work comes in.
@@ -66,6 +68,10 @@ make compare OBJ=x.obj V=1   # our compiled functions against the original's
 tools/get_vc6.sh DISC.iso    # once: VC6 from your Visual C++ 6 disc into $VC6_DIR (outside the repo)
 tools/vc6.sh /c /O2 /Oy- /Gz x.cpp   # cl under Wine; `vc6.sh link ...` for the others
 make zlib-check     # the toolchain's test: zlib 1.1.3 built with VC6 matches the game's
+make script-bindings  # the script natives' registrations, build/map/script_bindings.tsv
+make classes        # config/classes.tsv regenerated from the project (keeps names); classes-check verifies it
+make subsystems     # functions tagged by API family, build/map/subsystems.tsv
+make objects        # object-boundary candidates in build/; objects-check checks config/objects.tsv
 make selftest       # the checks CI runs
 ```
 
@@ -103,6 +109,11 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
 - **Multiplayer: the game's side only.** DirectPlay and Winsock aren't
   decompiled or ported. They're cut at an interface of ours, for a modern
   connector (docs/ROADMAP.md, "Multiplayer").
+- **Generated configs keep their generated columns.** `config/classes.tsv`
+  is written by `tools/classes.py`; only its `name` and `evidence` columns
+  are edited by hand. A `?` after a base means the evidence conflicts.
+- **In a git worktree**, Ghidra refuses project paths under `.claude/`:
+  copy the project outside it and point `E2150_GHIDRA_DIR` at the copy.
 - **Configs are shared, projects aren't.** `config/` is the source of
   truth for names, regions and (later) types. `ghidra/` and `build/` are
   rebuilt from it. A name that only exists in someone's Ghidra project
@@ -120,6 +131,8 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
 - docs/CONTRIBUTING.md: setup for newcomers, the open tasks, pull requests.
 - docs/ANALYSIS.md: the Ghidra project, `config/`, naming and evidence,
   the comparer.
+- docs/SCRIPTS.md, docs/CLASSES.md, docs/SUBSYSTEMS.md: the map's script
+  interface, classes, subsystems and objects.
 - docs/DECOMPILING.md: VC6 (which disc, `get_vc6.sh`, `vc6.sh`), the
   flags and how zlib proves them, how the comparer reads VC6's objects.
 - docs/LAYOUT.md: the install, the archives, the executable (sections,
