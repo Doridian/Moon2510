@@ -29,7 +29,7 @@ isle-portable, re3/reVC, OpenRCT2):
 Versions: one, Steam's 2.8.7.1 (docs/LAYOUT.md). The Moon Project and
 Lost Souls come after (phase 8).
 
-## Phase 0: scaffolding (this commit)
+## Phase 0: scaffolding (done)
 
 - [x] Repo, AGPL-3.0, docs, CI.
 - [x] `tools/import.sh` (`make import`): the Steam install (app 253880,
@@ -42,31 +42,40 @@ Lost Souls come after (phase 8).
 - [x] docs/LAYOUT.md: the install and the executable as far as the
       headers and strings show them.
 
-## Phase 1: the toolchain and the map of the executable
+## Phase 1: the toolchain and the map of the executable (mostly done)
 
 - [ ] **The compiler.** Pin the VC6 service pack from the Rich header's
-      builds (12.00.8447 for C++, 12.00.8168 for C) and confirm it by
-      matching a few small functions byte for byte, with the flags
-      (`/O2`? `/Ox`? `/Gy`? frame pointers?). VC6 runs under Wine. It's
-      Microsoft's, so it never goes in the repository: `make setup` finds
-      the player's own copy, or fetches one where a licence allows.
-- [ ] **The analysis project**: Ghidra headless (installed here), scripted
-      so the database is rebuilt from the executable and our symbol files.
-      `ghidra/` is ignored, and the names and types live in text files
-      under `config/`, which we commit.
-- [ ] **The libraries identified and set aside**: the MSVC 6 CRT (FLIRT
-      signatures or our own builds of the CRT objects), zlib 1.1.3 (built
-      from its source and matched), and the import thunks. None of them is
-      the game's code. The port uses the system's CRT and zlib.
-- [ ] **The map**: functions, vtables and the classes behind them (no RTTI,
-      so from constructors and vtable layout), and the source files'
-      boundaries from link order and the debug strings. Written as
-      `config/functions.csv` (address, size, name, class, status) and
-      `config/types/*.h`.
-- [ ] **The comparer**: reccmp (isledecomp/reccmp) set up for this binary,
-      or a small one of our own. It needs to compile one function, find it
-      in the original, diff it with relocations masked, and report
-      accuracy. Plus `make progress`.
+      builds (12.00.8447 for the game's C++ and zlib, 12.00.8168 for the
+      CRT's C, linker 6.00) and confirm it by matching small functions
+      byte for byte, with the flags (`/O2`? `/Ox`? `/Gy`? frame
+      pointers?). VC6 runs under Wine. It's Microsoft's, so it never goes
+      in the repository: each developer supplies their own (`VC6_DIR`).
+      **Waiting on a copy of VC6.**
+- [x] **The analysis project** (docs/ANALYSIS.md): `make analyze` imports
+      the executable into Ghidra headless (`ghidra/`, ignored), makes
+      functions at every pointer into `.text`, drops Function ID's false
+      positives in the game's code, applies `config/symbols.tsv`, and
+      writes the map to `build/map/`. `tools/genv.py` finds Ghidra and
+      its JDK, and opens the project from Python (pyghidra).
+- [x] **The libraries set aside** (docs/LAYOUT.md, ".text"):
+      `config/regions.tsv` cuts `.text` into game (8411 functions), zlib
+      1.1.3 (39, built with the game's compiler, so matchable), the
+      hand-written MMX asm (134), import thunks (12) and the CRT (311, 38
+      named by Function ID). `make regions-check` proves that no library
+      calls the game.
+- [x] **Names, shared**: `config/symbols.tsv`, one line per address with
+      its evidence, checked in CI (`make symbols-check`); `make
+      export-names` brings names given in the Ghidra GUI back into it.
+- [x] **The comparer**: `tools/fcompare.py` (`make compare`), our COFF
+      objects against the original, addresses compared by what they name.
+      Tested with clang's i686 MSVC target. reccmp (isledecomp) can
+      replace it if it gets too limited.
+- [x] **Ready for contributors**: docs/CONTRIBUTING.md (setup, the open
+      tasks, pull requests), CI on every pull request.
+- [ ] **The map**, open to everyone (docs/CONTRIBUTING.md, "What to work on
+      now"): classes from the 429 candidate vtables, the script
+      interface's bindings, the subsystems around their imports, the
+      objects' boundaries, zlib's names. Then types, in `config/types/`.
 
 ## Phase 2: the engine's spine
 

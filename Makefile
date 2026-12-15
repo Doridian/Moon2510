@@ -1,14 +1,18 @@
 # Moon2510: a port of Earth 2150 built from its decompilation.
-# Phase 0: the player's files imported and checked; the repo guarded.
 
-.PHONY: all setup import check guard selftest
+PY := .env/bin/python -I
+
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare
 
 all: check
 
-# once: the commit hook that keeps the game out of the repo
+# once: the commit hook that keeps the game out of the repo, and the tools' venv
 setup:
 	git config core.hooksPath tools/hooks
-	chmod +x tools/hooks/pre-commit tools/import.sh tools/guard.py
+	chmod +x tools/hooks/pre-commit tools/import.sh tools/*.py
+	@if command -v uv >/dev/null; then uv venv -q --allow-existing .env --python 3.12 && VIRTUAL_ENV=.env uv pip install -q -r requirements.txt; \
+	else python3 -m venv .env && .env/bin/pip install -q -r requirements.txt; fi
+	@$(PY) -c 'import sys; sys.path.insert(0, "tools"); import genv; g = genv.ghidra_dir(); print("setup: Ghidra", g); print("setup: JDK", genv.java_home(g))'
 
 # copy the Steam install (or GAME=/path/to/dir) into orig/ and check it
 import:
@@ -19,11 +23,33 @@ check:
 	@test -f orig/.ok || { echo "no orig/: run make import" >&2; exit 1; }
 	@cd orig && grep -v '^#' ../e2150.sha1 | sha1sum -c --quiet && echo "orig/: every file matches e2150.sha1"
 
+# the Ghidra project from orig/ and config/, and the map in build/map/ (FRESH=1 re-imports)
+analyze:
+	$(PY) tools/analyze.py $(if $(FRESH),--fresh)
+
+map:
+	$(PY) tools/map.py
+
+# config/regions.tsv holds up against the call graph
+regions-check:
+	$(PY) tools/regions.py
+
+symbols-check:
+	python3 -I tools/symbols.py
+
+# names given in the Ghidra GUI, into config/symbols.tsv (evidence TODO until written)
+export-names:
+	$(PY) tools/export_names.py
+
+# our compiled functions against the original's: make compare OBJ=build/obj/foo.obj
+compare:
+	$(PY) tools/fcompare.py $(OBJ) $(if $(V),-v)
+
 # every tracked file passes tools/guard.py
 guard:
 	python3 -I tools/guard.py --tracked
 
 # the checks CI runs (no game files needed)
-selftest: guard
+selftest: guard symbols-check
 	sh -n tools/import.sh
-	python3 -I -m py_compile tools/guard.py
+	python3 -I -m py_compile tools/*.py

@@ -16,7 +16,17 @@ matching with VC6 and a hook DLL that keeps the game playable at every
 step (docs/ROADMAP.md).
 
 docs/ROADMAP.md has the phases. Phase 0 is done: the install imports and
-checks, and the repository is guarded.
+checks, and the repository is guarded. Phase 1 is mostly done: the Ghidra
+project is rebuilt from the executable and `config/` (`make analyze`),
+`.text` is cut into its regions (game, zlib, asm, imports, crt; checked
+against the call graph), the map is in `build/map/`, names travel through
+`config/symbols.tsv` with their evidence, and `tools/fcompare.py` compares
+compiled functions with the original's. Still open: VC6 itself (the
+compiler isn't here yet), and the map's classes, objects and names, which
+is work for many hands (docs/CONTRIBUTING.md).
+
+Other people, and their agents, work on this too: docs/CONTRIBUTING.md is
+what they read first, and pull requests are how their work comes in.
 
 ## Nothing of the game
 
@@ -39,11 +49,24 @@ The repository is public. Only our own work goes in it.
 ## Build
 
 ```
-make setup      # once: the pre-commit hook
-make import     # orig/ from the Steam install, sha1-checked
-make check      # orig/ still matches
-make selftest   # the checks CI runs
+make setup          # once: the pre-commit hook, the venv (.env/), finds Ghidra and its JDK
+make import         # orig/ from the Steam install, sha1-checked
+make check          # orig/ still matches
+make analyze        # ghidra/e2150 from orig/ + config/, then build/map/ (FRESH=1: re-import, ~3 min)
+make map            # build/map/ again from the project
+make regions-check  # no library region calls the game
+make symbols-check  # config/ well-formed, sorted, every name with evidence (CI)
+make export-names   # names given in the Ghidra GUI into config/symbols.tsv (evidence TODO)
+make compare OBJ=x.obj V=1   # our compiled functions against the original's
+make selftest       # the checks CI runs
 ```
+
+Scripts that read the project use `tools/genv.py`: `with genv.Program() as
+prog:` (or `Program(write=True)`), and import `ghidra.*` only inside the
+`with`, because the JVM starts there. JPype prints harmless tracebacks
+(`Java slot is null`) while starting with some JDKs, so filter your own
+output with a prefix. Close the Ghidra GUI before running anything: the
+project can't be open twice.
 
 Run long or heavy commands (Wine, Ghidra headless, builds) under
 `nice -n 10`, headless.
@@ -72,12 +95,23 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
 - **Multiplayer: the game's side only.** DirectPlay and Winsock aren't
   decompiled or ported. They're cut at an interface of ours, for a modern
   connector (docs/ROADMAP.md, "Multiplayer").
-- **Work goes directly on `main`** (GitHub, `Doridian/Moon2510`) while the
-  project is young, like the siblings. Agents work in worktree branches,
-  merged once their checks pass.
+- **Configs are shared, projects aren't.** `config/` is the source of
+  truth for names, regions and (later) types. `ghidra/` and `build/` are
+  rebuilt from it. A name that only exists in someone's Ghidra project
+  doesn't exist: `make export-names` it, write its evidence, commit it.
+- **Quote identifiers, not the game's text.** Evidence can cite the name
+  a string gives a function, or a string's address, but never paste the
+  game's messages, dialogue or data into the repository.
+- **The owner works directly on `main`** (GitHub, `Doridian/Moon2510`)
+  while the project is young, like the siblings. Agents work in worktree
+  branches, merged once their checks pass. Everyone else sends pull
+  requests (docs/CONTRIBUTING.md), one topic each.
 
 ## Pointers
 
+- docs/CONTRIBUTING.md: setup for newcomers, the open tasks, pull requests.
+- docs/ANALYSIS.md: the Ghidra project, `config/`, naming and evidence,
+  the comparer.
 - docs/LAYOUT.md: the install, the archives, the executable (sections,
-  compiler, imports, renderers, scripts).
+  compiler, imports, renderers, scripts, `.text`'s regions).
 - docs/ROADMAP.md: phases 0-8, multiplayer.

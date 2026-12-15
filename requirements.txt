@@ -1,0 +1,4 @@
+# Python deps for the tools (make setup puts them in .env/, Python 3.12+).
+pyghidra==3.2.0
+capstone==5.0.7
+pefile==2024.8.26

@@ -49,6 +49,30 @@ are the names inside them.
 | C++ | classes and virtual calls, no RTTI (compiled without `/GR`); about 135 `Class::member` strings, from the script interface and the debug output |
 | Static libraries | the MSVC 6 C runtime; zlib 1.1.3 (its copyright strings) |
 
+### .text, cut by what made it
+
+`config/regions.tsv` has the ranges and their evidence. `make
+regions-check` confirms that no library code calls into the game's, which
+is what fixes the first boundary. The counts are from `make analyze`
+(build/map/summary.txt):
+
+| range | region | functions | what |
+| --- | --- | --- | --- |
+| `00401000`-`00701030` | game | 8411 | the developers' C++, 3.0 MB: everything we decompile |
+| `00701030`-`00706bd0` | zlib | 39 | zlib 1.1.3, built from source with the game's compiler (adler32 first); linked as the project's own objects, so it can be matched like the game |
+| `00706bd0`-`0071d204` | asm | 134 | hand-written MMX routines (38 MASM objects), entered through a table of 132 pointers that one game function fills: probably the software renderer's span drawers. The port replaces the software renderer, so these are likely never decompiled |
+| `0071d204`-`0071e2bc` | imports | 12 | jmp thunks for DirectDraw, DirectInput, ACM and VERSION, from their import libraries |
+| `0071e2bc`-`0072a92a` | crt | 311 | the MSVC 6 C runtime (RTM's static library, 12.00.8168); 38 named by Ghidra's Function ID. The port uses the platform's C library |
+
+The link order is the game's objects, zlib's, the asm, then the libraries.
+Within the game region the objects are still in link order, so a source
+file's functions sit together. The boundaries between objects are still to
+be found (phase 1, "the map").
+
+Ghidra also finds 429 candidate vtables (build/map/vtables.tsv). There's
+no RTTI, so the classes have to be named from their constructors, their
+strings and the script interface.
+
 ### What it imports
 
 - **Graphics**: `DDRAW` (DirectDraw, and Direct3D through its COM

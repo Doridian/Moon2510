@@ -1,0 +1,9 @@
+# Our names for the executable's functions and data: one line per address, sorted.
+# Columns: address	kind	name	evidence
+# kind: func (a function starts here), data (a label), vtable (a class's table of
+# virtual functions; name it Class::vftable).
+# Names need evidence (CLAUDE.md, "Don't guess names"): a string, an API, the call
+# graph. Library functions Ghidra's Function ID names already aren't listed here.
+# tools/analyze.py applies this file to the Ghidra project; tools/symbols.py --check
+# keeps it sorted and well-formed.
+00720ba3	func	entry	the PE header's AddressOfEntryPoint (the CRT's WinMainCRTStartup)

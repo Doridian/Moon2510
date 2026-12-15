@@ -9,9 +9,13 @@ multiplayer in place of the original's DirectPlay.
 253880). None of the game's code or data is in this repository, and none
 ever will be: the port reads the player's own install.
 
-Status: **phase 0**. The repository is set up, the player's files import
-and check, and nothing of the game can be committed. Nothing is decompiled
-yet. docs/ROADMAP.md has the plan.
+Status: **phase 1**, mapping the executable. The player's files import and
+check, nothing of the game can be committed, a Ghidra project is rebuilt
+from the executable and our shared names (`make analyze`), `.text` is
+cut into the game's code and its libraries, and compiled functions can
+be compared with the original's. Nothing is decompiled yet.
+docs/ROADMAP.md has the plan; **docs/CONTRIBUTING.md has what you can do
+now**, with or without an AI agent.
 
 ## Setup
 
@@ -20,7 +24,8 @@ make setup     # once: the pre-commit hook that keeps the game out of git
 make import    # copy the Steam install into orig/ and check every file's sha1
 make import GAME=/path/to/Earth2150   # or from any directory with Earth2150.exe
 make check     # orig/ still matches e2150.sha1
-make selftest  # what CI runs: nothing of the game tracked, the tools parse
+make analyze   # the Ghidra project (ghidra/) and the map (build/map/), needs Ghidra 11.4+
+make selftest  # what CI runs: nothing of the game tracked, config/ well-formed
 ```
 
 `orig/` is ignored by git, and `tools/guard.py` refuses any commit that
@@ -35,6 +40,16 @@ under the derived directories, or anything over 512 KB.
 | `tools/import.sh` | finds the Steam install and copies it to `orig/`, checked |
 | `tools/guard.py`, `tools/hooks/pre-commit` | nothing of the game committed |
 | `orig/` | the player's install (ignored) |
+| `config/regions.tsv` | `.text` cut into game, zlib, asm, imports, crt, with evidence |
+| `config/symbols.tsv` | our names for the executable's functions and data, with evidence |
+| `tools/analyze.py`, `tools/map.py` | the Ghidra project from the executable and `config/`; the map |
+| `tools/symbols.py`, `tools/regions.py` | `config/` checked: well-formed, and against the call graph |
+| `tools/export_names.py` | names given in the Ghidra GUI into `config/symbols.tsv` |
+| `tools/fcompare.py` | compiled functions compared with the original's |
+| `tools/genv.py` | finds Ghidra and its JDK; opens the project from Python |
+| `ghidra/`, `build/` | the project and the map (ignored, rebuilt) |
+| `docs/CONTRIBUTING.md` | setup, what to work on, pull requests |
+| `docs/ANALYSIS.md` | the project, `config/`, naming, the comparer |
 | `docs/LAYOUT.md` | the install and the executable: what is known |
 | `docs/ROADMAP.md` | the phases, from the decompilation to the port |
 
