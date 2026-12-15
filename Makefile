@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check
 
 all: check
 
@@ -44,6 +44,13 @@ export-names:
 # our compiled functions against the original's: make compare OBJ=build/obj/foo.obj
 compare:
 	$(PY) tools/fcompare.py $(OBJ) $(if $(V),-v)
+
+# config/classes.tsv from the vtables (names and evidence kept); and the check that it agrees
+classes:
+	$(PY) tools/classes.py
+
+classes-check:
+	$(PY) tools/classes.py --check
 
 # the toolchain's test: zlib 1.1.3 built with VC6 matches the game's copy (tools/get_vc6.sh first)
 zlib-check:

@@ -7,7 +7,8 @@
    asm's table and the game's callbacks (--no-pointers skips it).
 3. Function ID's names inside the game region dropped (false positives),
    then config/symbols.tsv applied: functions created, our names set.
-4. The map written to build/map/ (tools/map.py).
+4. Each vtable in config/classes.tsv labelled `<class>::vftable`.
+5. The map written to build/map/ (tools/map.py).
 
 ghidra/ and build/ are ignored by git: anyone with the game rebuilds them,
 and only config/ (our names, with evidence) is shared.
@@ -122,6 +123,29 @@ def apply_symbols(prog):
     return n
 
 
+def apply_classes(prog):
+    """Each vtable in config/classes.tsv labelled `<name>::vftable`. These are
+    analysis labels, not ours: export-names leaves them alone, and the
+    classes' names travel in config/classes.tsv."""
+    path = genv.CONFIG / "classes.tsv"
+    if not path.exists():
+        return 0
+    from ghidra.program.model.symbol import SourceType
+    sp = prog.getAddressFactory().getDefaultAddressSpace()
+    st = prog.getSymbolTable()
+    n = 0
+    for line in path.read_text().splitlines():
+        if not line or line.startswith("#") or line.startswith("vtable\t"):
+            continue
+        c = line.split("\t")
+        a = sp.getAddress(int(c[0], 16))
+        if st.getPrimarySymbol(a) is not None and st.getPrimarySymbol(a).getSource() == SourceType.USER_DEFINED:
+            continue  # named in config/symbols.tsv: that wins
+        st.createLabel(a, f"{c[1]}::vftable", SourceType.ANALYSIS).setPrimary()
+        n += 1
+    return n
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--fresh", action="store_true", help="import and analyse again from scratch")
@@ -137,6 +161,7 @@ def main():
             print(f"analyze: {pointer_functions(prog)} functions made at pointers into .text")
         print(f"analyze: {drop_fid_in_game(prog)} Function ID names dropped from the game's code")
         print(f"analyze: {apply_symbols(prog)} names from config/symbols.tsv")
+        print(f"analyze: {apply_classes(prog)} vtables labelled from config/classes.tsv")
         from ghidra.app.script import GhidraScriptUtil  # noqa: F401  (keeps the classpath warm)
         from ghidra.program.flatapi import FlatProgramAPI
         FlatProgramAPI(prog).analyzeChanges(prog)
