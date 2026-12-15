@@ -7,13 +7,11 @@ packages, docs/PORT.md once it exists) say Moon2510, introduced as a port
 of Earth 2150. The game, its files and the decompilation keep Earth 2150's
 name (`e2150` in file names).
 
-The siblings in `..` (FutureTankSR, DozerEncore, Fuse64, ...) have the
-same goals and rules, and their tools and port code (SDL host, packaging,
-netplay) are the first place to look before writing something new, with
-an entry in NOTICES.md when something is adapted. They are console games
-with byte-matching builds. This is a PC game, so the method is per-function
-matching with VC6 and a hook DLL that keeps the game playable at every
-step (docs/ROADMAP.md).
+This repository is self-contained: everything it needs is in it, fetched
+by its tools, or supplied by the player (the game, VC6). It's a PC game,
+so the method is per-function matching with VC6 and a hook DLL that keeps
+the game playable at every step (docs/ROADMAP.md). Third-party code that
+comes in gets an entry in NOTICES.md.
 
 docs/ROADMAP.md has the phases. Phase 0 is done: the install imports and
 checks, and the repository is guarded. Phase 1 is done: the Ghidra
@@ -122,7 +120,7 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
   a string gives a function, or a string's address, but never paste the
   game's messages, dialogue or data into the repository.
 - **The owner works directly on `main`** (GitHub, `Doridian/Moon2510`)
-  while the project is young, like the siblings. Agents work in worktree
+  while the project is young. Agents work in worktree
   branches, merged once their checks pass. Everyone else sends pull
   requests (docs/CONTRIBUTING.md), one topic each.
 

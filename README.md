@@ -64,10 +64,8 @@ under the derived directories, or anything over 512 KB.
 
 ## Credits
 
-The structure and rules follow the author's other decompilations,
-FutureTankSR (Steel Reign), DozerEncore (Blast Corps) and Fuse64
-(Bomberman 64). The method for a PC game follows LEGO Island's
-isledecomp/isle-portable, re3 and OpenRCT2.
+The method for a PC game follows LEGO Island's isledecomp/isle-portable,
+re3 and OpenRCT2.
 
 Earth 2150 is a trademark of its owners. This project isn't affiliated
 with or endorsed by them.

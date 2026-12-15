@@ -169,8 +169,7 @@ whole game region.
 That's a skeleton, not boundaries: an object can contribute several
 initializers, and nothing yet says where one object's code ends. A
 boundary goes in `config/objects.tsv` when a decompiled file shows its own
-extent (phase 3), as FutureTankSR found its objects: decompiling a file is
-what proves where it splits.
+extent (phase 3): decompiling a file is what proves where it splits.
 
 An entry goes in like this:
 
