@@ -21,9 +21,12 @@ project is rebuilt from the executable and `config/` (`make analyze`),
 `.text` is cut into its regions (game, zlib, asm, imports, crt; checked
 against the call graph), the map is in `build/map/`, names travel through
 `config/symbols.tsv` with their evidence, and `tools/fcompare.py` compares
-compiled functions with the original's. Still open: VC6 itself (the
-compiler isn't here yet), and the map's classes, objects and names, which
-is work for many hands (docs/CONTRIBUTING.md).
+compiled functions with the original's. The compiler is VC6 12.00.8168
+under Wine with `/O2 /Oy- /Gz`, proven on zlib (`make zlib-check`, 25
+functions byte for byte; docs/DECOMPILING.md). Still open: the exact
+build (12.00.8447) if a copy turns up, the game's own flags, and the map's
+classes, objects and names, which is work for many hands
+(docs/CONTRIBUTING.md).
 
 Other people, and their agents, work on this too: docs/CONTRIBUTING.md is
 what they read first, and pull requests are how their work comes in.
@@ -39,7 +42,8 @@ The repository is public. Only our own work goes in it.
   archives), `ghidra/` (the analysis database), `build/`, `scratch/`.
 - No disassembly, decompiler output pasted wholesale, extracted assets,
   text from the game or its readme, or Microsoft/Intel/3dfx binaries
-  (VC6, the CRT's objects, `ijl10.dll`, Glide) in the repository.
+  (VC6, the CRT's objects, `ijl10.dll`, Glide) in the repository. VC6
+  lives in `$VC6_DIR`, outside the tree.
   Our written C++, our names and types, and our docs are what go in.
 - `tools/guard.py` (the pre-commit hook from `make setup`, and CI) refuses
   the game's files by sha1, its kinds of file, the derived directories and
@@ -58,6 +62,9 @@ make regions-check  # no library region calls the game
 make symbols-check  # config/ well-formed, sorted, every name with evidence (CI)
 make export-names   # names given in the Ghidra GUI into config/symbols.tsv (evidence TODO)
 make compare OBJ=x.obj V=1   # our compiled functions against the original's
+tools/get_vc6.sh DISC.iso    # once: VC6 from your Visual C++ 6 disc into $VC6_DIR (outside the repo)
+tools/vc6.sh /c /O2 /Oy- /Gz x.cpp   # cl under Wine; `vc6.sh link ...` for the others
+make zlib-check     # the toolchain's test: zlib 1.1.3 built with VC6 matches the game's
 make selftest       # the checks CI runs
 ```
 
@@ -112,6 +119,8 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
 - docs/CONTRIBUTING.md: setup for newcomers, the open tasks, pull requests.
 - docs/ANALYSIS.md: the Ghidra project, `config/`, naming and evidence,
   the comparer.
+- docs/DECOMPILING.md: VC6 (which disc, `get_vc6.sh`, `vc6.sh`), the
+  flags and how zlib proves them, how the comparer reads VC6's objects.
 - docs/LAYOUT.md: the install, the archives, the executable (sections,
   compiler, imports, renderers, scripts, `.text`'s regions).
 - docs/ROADMAP.md: phases 0-8, multiplayer.

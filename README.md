@@ -13,7 +13,9 @@ Status: **phase 1**, mapping the executable. The player's files import and
 check, nothing of the game can be committed, a Ghidra project is rebuilt
 from the executable and our shared names (`make analyze`), `.text` is
 cut into the game's code and its libraries, and compiled functions can
-be compared with the original's. Nothing is decompiled yet.
+be compared with the original's, compiled by VC6 under Wine with flags
+that zlib proves (`make zlib-check`). Nothing of the game is decompiled
+yet.
 docs/ROADMAP.md has the plan; **docs/CONTRIBUTING.md has what you can do
 now**, with or without an AI agent.
 
@@ -46,6 +48,9 @@ under the derived directories, or anything over 512 KB.
 | `tools/symbols.py`, `tools/regions.py` | `config/` checked: well-formed, and against the call graph |
 | `tools/export_names.py` | names given in the Ghidra GUI into `config/symbols.tsv` |
 | `tools/fcompare.py` | compiled functions compared with the original's |
+| `tools/get_vc6.sh`, `tools/vc6.sh` | VC6 from your own disc (outside the repo); `cl` under Wine |
+| `tools/zlib_check.py` | the toolchain's test: zlib 1.1.3 built with VC6 against the game's |
+| `docs/DECOMPILING.md` | the compiler and its flags |
 | `tools/genv.py` | finds Ghidra and its JDK; opens the project from Python |
 | `ghidra/`, `build/` | the project and the map (ignored, rebuilt) |
 | `docs/CONTRIBUTING.md` | setup, what to work on, pull requests |

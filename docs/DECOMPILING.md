@@ -1,0 +1,74 @@
+# Decompiling
+
+How our C++ is compiled and checked against the original. The loop for
+decompiling a source file comes with phase 3 (docs/ROADMAP.md). For now
+this is the compiler.
+
+## The compiler
+
+The game was built with Visual C++ 6 (Rich header, docs/LAYOUT.md): its
+C++ and zlib with **12.00.8447**, the C runtime's objects with
+**12.00.8168**. Discs of Visual Studio 6 carry different builds:
+
+| disc | `VC98/BIN/CL.EXE` |
+| --- | --- |
+| Visual C++ 6.0 (the standalone product's disc) | 12.00.8168, the release build: use this |
+| Visual Studio 6.0 Enterprise, disc 1 | 12.00.8141, an earlier build |
+
+`tools/get_vc6.sh DISC.iso` (or a mounted disc's directory) copies `VC98`
+and the DLLs it loads to `$VC6_DIR` (default
+`~/.local/share/moon2510/vc6`), outside the repository: it's Microsoft's
+and is never committed. It needs `7z` or `bsdtar` for an ISO. Then
+`tools/vc6.sh` runs `cl` (or `vc6.sh link ...`) under Wine, in its own
+32-bit prefix under `$VC6_DIR`, headless.
+
+12.00.8447 is a later build, from one of the Visual Studio 6 service
+packs. Microsoft no longer offers the service packs, and archives keep
+only SP5 and SP6. If a copy of 8447 turns up, `get_vc6.sh` takes it the
+same way.
+
+### The flags, from zlib
+
+zlib 1.1.3 is open source and the game built it with its own compiler and
+settings, so it pins the flags: `make zlib-check` (`tools/zlib_check.py`)
+fetches it (sha256-pinned, into `build/zlib/`), compiles it through
+`vc6.sh`, and compares every zlib function `config/symbols.tsv` names.
+
+- `/O2 /Oy-`: optimised for speed, frame pointers kept. Without `/Oy-`
+  half of each function differs. `/O1`, `/Ox` and `/G5`/`/G6` were tried
+  and don't match.
+- `/Gz`: `__stdcall` by default. zlib's internal `local` functions return
+  with `ret N` in the game, so the whole project was built this way. This
+  matters for the game's own free functions too. Its member functions are
+  `__thiscall` either way.
+- `ZLIB_DLL` and `_WINDOWS`: zlib's exports declared `WINAPI`.
+
+With these, **25 of zlib's 39 functions match byte for byte under
+12.00.8168**. In the other 14 (`deflate`, `deflate_slow`,
+`fill_window`, `deflateInit2_`, ...) the code is the same but laid out
+differently: other register choices, a different frame size, longer code.
+That's what a newer compiler does, so it's 8447's work. 8168 will be exact
+for most of the game, and the rest is a known, labelled gap until 8447 is
+found.
+
+The game's own C++ may have been built with other flags than zlib's
+(`/GX` for exceptions, `/Gy`, `/Ob`). The first decompiled game functions
+will settle that, the same way.
+
+## The comparer
+
+`tools/fcompare.py` (docs/ANALYSIS.md, "The comparer") reads VC6's COFF
+objects as they are:
+
+- static functions start functions too: VC6 doesn't mark them as functions
+  in the symbol table;
+- a function ends where its switch jump tables begin (VC6 puts them after
+  the function's code, as runs of absolute relocations), and the padding
+  before them (`mov edi, edi`, `lea` no-ops, `int3`, `nop`) isn't part of
+  it;
+- calls to a static function in the same object have no relocation and are
+  named from the object's symbol table;
+- the compiler's anonymous symbols (`$L` jump tables, `??_C@` string
+  literals) pair with addresses the original hasn't named yet. A named
+  function on our side that pairs with an unnamed one in the original is a
+  name to add (`-v` lists them), with the match as its evidence.

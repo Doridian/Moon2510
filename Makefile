@@ -2,14 +2,14 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check
 
 all: check
 
 # once: the commit hook that keeps the game out of the repo, and the tools' venv
 setup:
 	git config core.hooksPath tools/hooks
-	chmod +x tools/hooks/pre-commit tools/import.sh tools/*.py
+	chmod +x tools/hooks/pre-commit tools/*.sh tools/*.py
 	@if command -v uv >/dev/null; then uv venv -q --allow-existing .env --python 3.12 && VIRTUAL_ENV=.env uv pip install -q -r requirements.txt; \
 	else python3 -m venv .env && .env/bin/pip install -q -r requirements.txt; fi
 	@$(PY) -c 'import sys; sys.path.insert(0, "tools"); import genv; g = genv.ghidra_dir(); print("setup: Ghidra", g); print("setup: JDK", genv.java_home(g))'
@@ -45,11 +45,15 @@ export-names:
 compare:
 	$(PY) tools/fcompare.py $(OBJ) $(if $(V),-v)
 
+# the toolchain's test: zlib 1.1.3 built with VC6 matches the game's copy (tools/get_vc6.sh first)
+zlib-check:
+	$(PY) tools/zlib_check.py $(if $(V),-v)
+
 # every tracked file passes tools/guard.py
 guard:
 	python3 -I tools/guard.py --tracked
 
 # the checks CI runs (no game files needed)
 selftest: guard symbols-check
-	sh -n tools/import.sh
+	for f in tools/*.sh; do sh -n $$f; done
 	python3 -I -m py_compile tools/*.py

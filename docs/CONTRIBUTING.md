@@ -11,8 +11,9 @@ reads CLAUDE.md, which has the rules; point any other agent at it too).
 - Linux (Windows through WSL should work but is untested), `make`,
   Python 3.12+, Ghidra 11.4+ with a JDK 21+ (docs/ANALYSIS.md,
   "Requirements"), `git`.
-- Later, for compiling and comparing: Wine and Visual C++ 6
-  (docs/ROADMAP.md, phase 1). Not needed for naming and mapping.
+- For compiling and comparing: Wine and your own Visual C++ 6 disc
+  (`tools/get_vc6.sh`, docs/DECOMPILING.md). `make zlib-check` tells you
+  it works. Not needed for naming and mapping.
 
 ```
 git clone https://github.com/Doridian/Moon2510 && cd Moon2510
@@ -52,8 +53,10 @@ which address range or class), so two people don't do the same work:
 - **Object boundaries.** Where one source file's functions end and the
   next one's begin (link order: shared statics, strings in `.rdata` in
   the same order as the code that uses them).
-- **zlib**: name zlib 1.1.3's 39 functions from its source (their sizes,
-  strings and call graph). This is an easy first task.
+- **zlib's last 14 functions**: 25 are named by matching. The other 14
+  are compiled by a newer VC6 than ours, so they don't match byte for byte.
+  Name them from zlib 1.1.3's source (their size, strings, call graph and
+  near-match). This is an easy first task.
 
 Phase 2 (formats, the `.wd` archives, the script VM) can start whenever
 the code that reads them is mapped.

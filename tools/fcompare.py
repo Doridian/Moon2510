@@ -13,10 +13,13 @@ build/map/functions.tsv), and every operand that is an address is replaced
 by what it points at: in ours the relocation's symbol, in the original the
 name config/symbols.tsv or the map gives the target. Then:
 
-  match      same instructions, same bytes, every address naming the same thing
-  reloc      same instructions and bytes, but some addresses name something
-             else, or something we can't name on one side (a data label not
-             named yet): check them
+  match      same bytes, and every address names the same thing, or something
+             the original hasn't named yet (-v lists those: names to add to
+             config/symbols.tsv, with the match as their evidence); the
+             compiler's anonymous symbols (jump tables, string literals)
+             pair with the original's unnamed addresses
+  reloc      same bytes, but an address names one thing in ours and another
+             in the original: check it
   NN%        the instructions' similarity (difflib), for a near miss
 """
 import argparse
@@ -79,11 +82,21 @@ class Coff:
         for sec_i, sec in enumerate(self.sections, 1):
             if not sec["code"]:
                 continue
+            # external (2) and static (3) symbols in a code section start
+            # functions: VC6 doesn't mark statics as functions in their type
             syms = sorted({(s["value"], s["name"]) for s in self.symbols.values()
-                           if s["sec"] == sec_i and s["cls"] in (2, 3) and not s["name"].startswith((".", "$"))
-                           and (s["func"] or s["cls"] == 2)})
+                           if s["sec"] == sec_i and s["cls"] in (2, 3) and not s["name"].startswith((".", "$"))})
+            # data in the section (switch jump tables, which VC6 puts after
+            # their function's code): where absolute relocations point into it
+            # a table is a run of 4-byte absolute relocations to code labels in
+            # this section; it starts where the run starts
+            sites = sorted(off for off, (si, typ) in sec["relocs"].items()
+                           if typ == 6 and self.symbols.get(si, {}).get("sec") == sec_i)
+            tables = [o for i, o in enumerate(sites)
+                      if i + 1 < len(sites) and sites[i + 1] == o + 4 and (i == 0 or sites[i - 1] != o - 4)]
             for k, (v, n) in enumerate(syms):
                 end = syms[k + 1][0] if k + 1 < len(syms) else len(sec["data"])
+                end = min([t for t in tables if v < t < end] + [end])
                 out.append((n, sec_i, v, end))
         return out
 
@@ -128,37 +141,80 @@ class Exe:
 
 # --- comparing --------------------------------------------------------------------
 
-def disasm(code, base, addr_name):
+def disasm(code, base, addr_name, has_reloc=lambda off: False):
     """[(bytes with addresses masked, text with addresses named)].
-    addr_name(offset, value, is_rel) names the address an operand at `offset`
-    of the function holds, or returns None if the operand isn't an address."""
+
+    Branches (jumps and calls with a target) inside the function become
+    `+offset` from its start on both sides, whatever their encoding's size.
+    Other branches, and every 4-byte displacement or immediate, go through
+    addr_name(offset_in_function, value, is_branch), which names what the
+    operand points at, or returns None if it isn't an address."""
     import capstone
+    from capstone import x86
     md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
     md.detail = True
+    end = base + len(code)
     out = []
     for ins in md.disasm(code, base):
         b = bytearray(ins.bytes)
-        text = f"{ins.mnemonic} {ins.op_str}".strip()
         off = ins.address - base
-        # operand positions: displacement and immediate fields
-        fields = []
-        if ins.disp_size == 4:
-            fields.append((ins.disp_offset, False))
-        if ins.imm_size == 4 and ins.imm_offset:
-            rel = ins.group(capstone.x86.X86_GRP_BRANCH_RELATIVE)
-            fields.append((ins.imm_offset, rel))
-        for fo, rel in fields:
-            val = struct.unpack_from("<I", b, fo)[0]
-            nm = addr_name(off + fo, (ins.address + ins.size + val) & 0xFFFFFFFF if rel else val, rel)
-            if nm is None:
-                continue
-            b[fo:fo + 4] = b"\0\0\0\0"
-            for v in {val, (ins.address + ins.size + val) & 0xFFFFFFFF}:
-                # capstone writes values under 10 in decimal
-                lit = rf"\b0x{v:x}\b" if v >= 10 else rf"(?<![\w+-]){v}\b"
-                text = re.sub(lit, f"<{nm}>", text)
+        ops = []
+        is_branch = ins.group(x86.X86_GRP_BRANCH_RELATIVE)
+        for op in ins.operands:
+            if op.type == x86.X86_OP_IMM:
+                if is_branch:
+                    t = op.imm & 0xFFFFFFFF
+                    size = ins.imm_size or (ins.size - ins.imm_offset)
+                    fo = ins.size - size
+                    b[fo:] = b"\0" * size
+                    if base <= t < end and not has_reloc(off + fo):
+                        ops.append(f"+{t - base:x}")
+                    else:
+                        nm = addr_name(off + fo, t, True)
+                        ops.append(f"<{nm}>")
+                    continue
+                v = op.imm & 0xFFFFFFFF
+                nm = addr_name(off + ins.imm_offset, v, False) if ins.imm_size == 4 else None
+                if nm is not None:
+                    b[ins.imm_offset:ins.imm_offset + 4] = b"\0\0\0\0"
+                    ops.append(f"<{nm}>")
+                else:
+                    ops.append(f"{op.imm:#x}")
+            elif op.type == x86.X86_OP_MEM:
+                m = op.mem
+                parts = []
+                if m.base:
+                    parts.append(ins.reg_name(m.base))
+                if m.index:
+                    parts.append(f"{ins.reg_name(m.index)}*{m.scale}")
+                disp = m.disp & 0xFFFFFFFF
+                nm = addr_name(off + ins.disp_offset, disp, False) if ins.disp_size == 4 else None
+                if nm is not None:
+                    b[ins.disp_offset:ins.disp_offset + 4] = b"\0\0\0\0"
+                    parts.append(f"<{nm}>")
+                elif m.disp or not parts:
+                    parts.append(f"{m.disp:#x}")
+                seg = f"{ins.reg_name(m.segment)}:" if m.segment else ""
+                ops.append(f"{op.size * 8}:{seg}[{'+'.join(parts)}]")
+            elif op.type == x86.X86_OP_REG:
+                ops.append(ins.reg_name(op.reg))
+        text = f"{' '.join(ins.prefix_names) if hasattr(ins, 'prefix_names') else ''}{ins.mnemonic} {', '.join(ops)}".strip()
         out.append((bytes(b), text))
     return out
+
+
+PADDING = {"90", "cc", "8bff", "8bc0", "8bc9", "8bd2", "8bdb", "8bf6", "8d4900", "8d642400",
+           "8da42400000000", "8d9b00000000", "8da4240000000000", "8d4000", "8d7600", "8dbf00000000"}
+
+
+def anonymous(n):
+    """The compiler's own symbols: jump tables and labels ($L), string literals
+    (??_C@), floating-point constants (__real@), static data ($S, $SG)."""
+    return bool(re.match(r"^(\$L|\$S|\$SG|::.*\?_C|\?\?_C@|__real@|[0-9a-f]{8}$)", n))
+
+
+def unnamed(n):
+    return bool(re.match(r"^(DAT|FUN|LAB|switchD|caseD)_[0-9a-f]+$", n))
 
 
 def compare(obj, fn, exe, addr, verbose=False):
@@ -166,10 +222,15 @@ def compare(obj, fn, exe, addr, verbose=False):
     sec = obj.sections[sec_i - 1]
     ours_code = sec["data"][start:end]
 
-    def ours_name(off, val, rel):
+    def ours_name(off, val, branch):
         r = sec["relocs"].get(start + off)
         if r is None:
-            return None if not rel else f"{(val - 0) & 0xFFFFFFFF:08x}?"
+            if branch:  # a call to a function in the same section: no relocation
+                for s_ in obj.symbols.values():
+                    if s_["sec"] == sec_i and s_["value"] == start + val and s_["cls"] in (2, 3):
+                        return plain(s_["name"])
+                return f"{val:08x}"
+            return None
         return plain(obj.symbols[r[0]]["name"])
 
     size = exe.sizes.get(addr)
@@ -180,26 +241,39 @@ def compare(obj, fn, exe, addr, verbose=False):
         note = ""
     orig_code = exe.read(addr, size)
 
-    def orig_name(off, val, rel):
-        if rel or IMAGE[0] <= val < IMAGE[1]:
+    def orig_name(off, val, branch):
+        if branch or IMAGE[0] <= val < IMAGE[1]:
             return exe.name(val)
         return None
 
-    a = disasm(ours_code, 0, ours_name)
+    a = disasm(ours_code, 0, ours_name, lambda off: start + off in sec["relocs"])
     # the compiler's padding to the next function isn't part of this one
-    while a and re.fullmatch(r"(nop|int3)\b.*", a[-1][1]) and len(a) > 1:
+    # (nop, int3, and the no-op moves and leas VC6 aligns jump tables with)
+    while len(a) > 1 and a[-1][0].hex() in PADDING:
         a.pop()
     b = disasm(orig_code, addr, orig_name)
-    # our own relative branches inside the function: compare by offset
-    a = [(x, re.sub(r"<([0-9a-f]{8})\?>", lambda m: f"+{int(m.group(1), 16):x}", t)) for x, t in a]
-    b = [(x, re.sub(r"<([0-9a-f]{8})>", lambda m: f"+{int(m.group(1), 16) - addr:x}"
-                    if addr <= int(m.group(1), 16) < addr + size else m.group(0), t)) for x, t in b]
     same_bytes = [x for x, _ in a] == [x for x, _ in b]
-    same_text = [t for _, t in a] == [t for _, t in b]
+    proposals, conflicts = {}, set()
+    if same_bytes:
+        for (_, ta), (_, tb) in zip(a, b):
+            na, nb = re.findall(r"<([^>]*)>", ta), re.findall(r"<([^>]*)>", tb)
+            for x, y in zip(na, nb):
+                if x == y or (anonymous(x) and unnamed(y)):
+                    continue
+                if unnamed(y):
+                    proposals[y] = x  # ours names what the original doesn't yet
+                else:
+                    conflicts.add((y, x))
     ratio = difflib.SequenceMatcher(None, [x for x, _ in a], [x for x, _ in b], autojunk=False).ratio()
-    status = "match" if same_bytes and same_text else "reloc" if same_bytes else f"{ratio * 100:.0f}%"
+    status = ("match" if not conflicts else "reloc") if same_bytes else f"{ratio * 100:.0f}%"
     print(f"{status:>6}  {addr:08x}  {plain(name)}{note}")
-    if verbose and status != "match":
+    if verbose and proposals:
+        for y, x in sorted(proposals.items()):
+            print(f"        name: {y} is {x}")
+    if verbose and conflicts:
+        for y, x in sorted(conflicts):
+            print(f"        differs: the original's {y}, ours {x}")
+    if verbose and not same_bytes:
         ta = [t for _, t in a]
         tb = [t for _, t in b]
         for line in difflib.unified_diff(tb, ta, "original", "ours", lineterm="", n=3):

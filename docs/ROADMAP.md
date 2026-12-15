@@ -44,13 +44,20 @@ Lost Souls come after (phase 8).
 
 ## Phase 1: the toolchain and the map of the executable (mostly done)
 
-- [ ] **The compiler.** Pin the VC6 service pack from the Rich header's
-      builds (12.00.8447 for the game's C++ and zlib, 12.00.8168 for the
-      CRT's C, linker 6.00) and confirm it by matching small functions
-      byte for byte, with the flags (`/O2`? `/Ox`? `/Gy`? frame
-      pointers?). VC6 runs under Wine. It's Microsoft's, so it never goes
-      in the repository: each developer supplies their own (`VC6_DIR`).
-      **Waiting on a copy of VC6.**
+- [x] **The compiler** (docs/DECOMPILING.md): VC6 12.00.8168 from the
+      player's own Visual C++ 6 disc (`tools/get_vc6.sh`, into `$VC6_DIR`
+      outside the repository), run under Wine (`tools/vc6.sh`). The flags
+      come from zlib, which the game built with its own settings: `/O2
+      /Oy- /Gz`. `make zlib-check` fetches zlib 1.1.3 and matches 25 of its
+      39 functions byte for byte, and they're named in `config/symbols.tsv`.
+      The other 14 differ the way a newer compiler differs, consistent with
+      the Rich header's 12.00.8447 (a service-pack build).
+- [ ] **12.00.8447**, the exact build, if a copy turns up (SP3 or SP4 of
+      Visual Studio 6, no longer distributed). Until then, the functions it
+      lays out differently are matched as equivalents and labelled.
+- [ ] **The game's own flags**: zlib's are pinned. The game's C++ may add
+      `/GX` (exceptions), `/Gy` or inlining settings; the first decompiled
+      functions settle them.
 - [x] **The analysis project** (docs/ANALYSIS.md): `make analyze` imports
       the executable into Ghidra headless (`ghidra/`, ignored), makes
       functions at every pointer into `.text`, drops Function ID's false
