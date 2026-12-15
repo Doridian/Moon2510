@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings
 
 all: check
 
@@ -48,6 +48,10 @@ compare:
 # the toolchain's test: zlib 1.1.3 built with VC6 matches the game's copy (tools/get_vc6.sh first)
 zlib-check:
 	$(PY) tools/zlib_check.py $(if $(V),-v)
+
+# the script VM's natives: build/map/script_bindings.tsv (docs/SCRIPTS.md); PROPOSE=1 prints new names
+script-bindings:
+	$(PY) tools/script_bindings.py $(if $(PROPOSE),--propose)
 
 # every tracked file passes tools/guard.py
 guard:
