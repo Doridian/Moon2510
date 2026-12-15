@@ -5,7 +5,9 @@ The game links zlib 1.1.3 built from source with its own compiler
 (config/regions.tsv). zlib is open source, so this is the toolchain's test:
 fetch it (pinned sha256) into build/zlib/, compile each file with the flags
 below through tools/vc6.sh, and compare every function config/symbols.tsv
-names in the zlib region (tools/fcompare.py). Every one must match.
+names in the zlib region (tools/fcompare.py). Every one whose evidence
+says "matches byte for byte" must match; the others are the newer
+compiler's layouts (12.00.8447) and are reported as equivalents.
 
   --flags "..."   other cl flags, to try alternatives
 """
@@ -72,7 +74,10 @@ def main():
             sys.stdout.write(r.stdout + r.stderr)
             raise SystemExit(f"zlib-check: {f}.c didn't compile")
 
-    bad = 0
+    # names whose evidence says "byte for byte" must match; the rest are the
+    # newer compiler's layouts, reported as equivalents
+    exact = {s.name for s in named if "matches byte for byte" in s.evidence}
+    bad = equiv = 0
     for f in FILES:
         cmd = [sys.executable, "-I", str(ROOT / "tools" / "fcompare.py"), str(objdir / f"{f}.obj")]
         if args.verbose:
@@ -81,12 +86,18 @@ def main():
         for line in r.stdout.splitlines():
             if "not in config/symbols.tsv" in line and not args.verbose:
                 continue
-            print(line)
-            st = line.split()[0] if line.split() else ""
-            if st not in ("match", "-") and not line.startswith(" " * 8):
+            parts = line.split()
+            st = parts[0] if parts else ""
+            if line.startswith(" " * 8) or st in ("match", "-"):
+                print(line)
+            elif parts[-1] in exact:
+                print(line + "   <- should match")
                 bad += 1
-    print("zlib-check: every named zlib function matches" if not bad
-          else f"zlib-check: {bad} named functions don't match")
+            else:
+                print(line + "   (equivalent: newer compiler's layout)")
+                equiv += 1
+    print(f"zlib-check: {len(exact) - bad} match byte for byte, {equiv} equivalents"
+          + ("" if not bad else f", {bad} that should match don't"))
     return 1 if bad else 0
 
 

@@ -39,9 +39,8 @@ fetches it (sha256-pinned, into `build/zlib/`), compiles it through
   half of each function differs. `/O1`, `/Ox` and `/G5`/`/G6` were tried
   and don't match.
 - `/Gz`: `__stdcall` by default. zlib's internal `local` functions return
-  with `ret N` in the game, so the whole project was built this way. This
-  matters for the game's own free functions too. Its member functions are
-  `__thiscall` either way.
+  with `ret N` in the game, so all of zlib was built this way. The game's
+  own code wasn't (below).
 - `ZLIB_DLL` and `_WINDOWS`: zlib's exports declared `WINAPI`.
 
 With these, **25 of zlib's 39 functions match byte for byte under
@@ -52,9 +51,34 @@ That's what a newer compiler does, so it's 8447's work. 8168 will be exact
 for most of the game. For the rest, an equivalent function, marked as
 such, is all we need.
 
-The game's own C++ may have been built with other flags than zlib's
-(`/GX` for exceptions, `/Gy`, `/Ob`). The first decompiled game functions
-will settle that, the same way.
+### The game's own flags
+
+**`cl /O2 /Oy-`**, with the default calling convention (`/Gd`), and no
+`/GX`. The evidence:
+
+- Calling convention: about 12,000 of the game's call sites clean the
+  stack after the call (`call; add esp, N`), so free functions are
+  `__cdecl`. Its `ret N` functions are member functions (`__thiscall`).
+  `/Gz` was zlib's own setting.
+- Frame pointers: every game function that touches its stack has an `ebp`
+  frame. The ~2,200 without one are leaf functions that never touch the
+  stack (VC6 builds no frame for those even with `/Oy-`); only 2 address
+  locals through `esp`.
+- Exceptions: no C++ exception handling (no `__CxxFrameHandler`, no
+  throw, no RTTI). The 32 exception frames are SEH (`__try`) frames, all
+  registering `_except_handler3`.
+- Optimisation: three small game functions written in C++ and compiled
+  with VC6 (a reference-count release that deletes through a virtual
+  destructor at 0040bb50, a member setter dispatching on its argument at
+  00410bf0, a table lookup at 00403080). With `/O2 /Oy-`, the first two
+  match byte for byte. Without `/Oy-` the setter differs; with `/O1`
+  both do. `/Ox` gives the same code here, and `/O2` is VC6's release
+  default. The table lookup has the same instructions with registers and
+  blocks swapped, which comes from how the C++ is written, not from the
+  flags.
+
+Per-file differences are possible (a file built with other settings), and
+will show up as a file whose functions all miss the same way.
 
 ## The comparer
 
