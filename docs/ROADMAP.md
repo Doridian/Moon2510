@@ -154,7 +154,9 @@ What everything else stands on, in an order that lets us see and test it:
       same hashes. This is the regression test for the rest of the
       project. Started: a probe on the world tick writes a trace of the
       tick counters and the random generators' states, and
-      `tools/trace.py diff` compares two (docs/HOOK.md, "Probes").
+      `make replay-check` plays a skirmish with our functions and
+      without and compares the two (docs/HOOK.md, "Probes"). Orders by
+      tick and more state per tick are next.
 
 ## Phase 3: decompilation
 

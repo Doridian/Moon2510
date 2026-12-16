@@ -79,6 +79,7 @@ make selftest       # the checks CI runs
 tools/run.py start  # the original under Wine on a hidden display (docs/RUNNING.md); shot, key, move, click, stop
 make hook           # src/ and the hook DLL with VC6: build/hook/ (docs/HOOK.md); hooks-check: config/hooks.tsv
 tools/run.py start --hook   # the game with our functions in it (--hooks-off NAMES to bisect)
+make replay-check   # a skirmish with our functions and without, traced tick for tick (~8 min)
 ```
 
 Scripts that read the project use `tools/genv.py`: `with genv.Program() as
