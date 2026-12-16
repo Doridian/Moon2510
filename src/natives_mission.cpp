@@ -25,18 +25,6 @@ extern "C" const char DAT_0074a65c[];   // EnableEndMissionButton
 extern "C" void FUN_005722f0();         // sets DAT_009d08dc and clears DAT_009d08d8
 extern "C" void __stdcall FUN_005722c0(int a, int b);
 
-// The goals up to this one, the new ones' words cleared: each goal native
-// has this inline
-static inline void grow_goals(Class_0073ac24 *mission, int goal)
-{
-    int count = mission->field_50.field_8, size = goal + 1;
-    mission->field_50.FUN_005b5870(count < size ? size : count, -1, 1);
-    for (int i = count; i < mission->field_50.field_8; i++) {
-        mission->field_50.field_4[i].field_4 = 0;
-        mission->field_50.field_4[i].field_8 = 0;
-    }
-}
-
 // Its level's index; 0 with no level
 extern "C" int __stdcall GetWorldNum(Class_0073ac24 *mission)
 {
@@ -320,4 +308,18 @@ extern "C" void __stdcall FUN_00572280(int a, int b, int c)
         if (b < DAT_009d0920 && b >= 0)
             FUN_00571f70(a, b, c);
     }
+}
+
+extern "C" const char DAT_0074a580[];   // RegisterGoal
+extern "C" const char *__stdcall FUN_006eda90(const char *key);    // the text kept for a key
+
+extern "C" void __stdcall RegisterGoal_862(Class_0073ac24 *mission, int goal, const char *key)
+{
+    if (!mission || goal < 0) {
+        ReportScriptError_IS(DAT_0074a580, mission, goal, key);
+        return;
+    }
+    grow_goals(mission, goal);
+    Type_006fe590 &text = mission->field_50.field_4[goal].field_0;
+    text.assign(FUN_006eda90(key));
 }

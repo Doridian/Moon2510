@@ -5,6 +5,7 @@
 #define E2150_MISSION_H
 
 #include "player.h"
+#include "string.h"
 
 // The goals' array (0x14 bytes, embedded): elements of 12 bytes, which
 // FUN_005b5870 resizes. Each starts with a counted string (0x75a028's
@@ -21,7 +22,7 @@ public:
     void FUN_005b5870(int size, int grow, int release);
 
     struct {
-        BYTE unknown_0[4];
+        Type_006fe590 field_0;          // its text: RegisterGoal's
         int field_4;                    // a goal's state: SetGoalState's, 0 to 2
         int field_8;                    // EnableGoal's
     } *field_4;                         // the elements
@@ -50,5 +51,17 @@ public:
     BYTE unknown_80[0x94 - 0x80];
     int field_94[8];                    // the timers: SetTimer's, 0x7fffffff for none
 };
+
+// The goals up to this one, the new ones' words cleared: each goal native
+// has this inline
+inline void grow_goals(Class_0073ac24 *mission, int goal)
+{
+    int count = mission->field_50.field_8, size = goal + 1;
+    mission->field_50.FUN_005b5870(count < size ? size : count, -1, 1);
+    for (int i = count; i < mission->field_50.field_8; i++) {
+        mission->field_50.field_4[i].field_4 = 0;
+        mission->field_50.field_4[i].field_8 = 0;
+    }
+}
 
 #endif

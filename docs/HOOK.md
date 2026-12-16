@@ -324,6 +324,41 @@ natives (`GetPlayer` 714 times, `EnableResearch` 10, `EnableBuilding` 8, `GetNum
 below, on the original's addresses, so a method ours calls directly isn't
 counted) and agrees over its 1200 ticks with all of them the original's.
 
+### The game's string
+
+`Type_006fe590` (`src/string.h`) is one pointer to a counted buffer: the
+references at +0, the room at +4, the length at +8, then the characters
+and a 0. Copies share a buffer until one is written: assigning text gets
+a buffer of its own first if this one is shared or too small. The game
+has the assignment inline wherever it assigns. 0x6fe590, 0x6fe5c0 and
+0x6fe660 make the buffers, and 0x71e2bc frees the last reference's. A
+string made in a function starts as a reference to the empty one at
+`DAT_0075a028` (`init`) and is let go at the end (`release`). These are
+explicit calls, not a constructor and destructor, because a goal (an
+element of an unnamed struct) holds one.
+
+### The goals
+
+The 127 `RegisterGoal` overloads set a goal's text.
+- `RegisterGoal_862` takes a key and looks its text up (0x6eda90).
+- The other 126 format theirs, and a script generated them from their
+  bindings (`src/natives_goals.cpp`). Each takes a format string and one
+  to six more arguments, every one of them a string or an integer: all
+  2 + 4 + ... + 64 combinations are registered.
+- 0x6fead0 joins the format, looked up in the language table, and the
+  arguments, up to a 0, into a local string. The integers are written in
+  decimal first (0x729dab, radix 10) into 12-byte buffers.
+- The goals grow to hold the goal, and the new ones are cleared, inline
+  (`grow_goals`, `src/mission.h`).
+
+All 126 compile to the original's code except the order of two operands:
+the loop clearing the new goals stores to `[index+base]`, ours to
+`[base+index]`. Seven ways of writing it didn't change that, so they're
+listed as equivalents. `RegisterGoal_862`, written with the same
+`grow_goals`, matches. The other three families of the same shape
+(`AddBriefing`, `SetConsoleText2`, `SetConsoleTextCol2`) do more than
+store the text, and aren't written yet.
+
 ### The clock (a fix)
 
 The game reads its clock only through `FUN_006f3060` (`rdtsc; ret`, three

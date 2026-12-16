@@ -368,6 +368,7 @@
 005907b0	EndMission	match
 005907e0	GetPlayer	match
 00590810	GetMissionTime	match
+00590840	RegisterGoal_862	match
 00590930	EnableGoal	match
 005909c0	SetGoalState	match
 00590a50	GetGoalState	match
@@ -375,6 +376,132 @@
 00591140	EnableEndMissionButton_873	match
 00591180	EnableEndMissionButton_872	match
 005912e0	FUN_005912e0	match
+0059e560	RegisterGoal_859	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059e6a0	RegisterGoal_858	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059e7d0	RegisterGoal_857	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059e920	RegisterGoal_856	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059ea60	RegisterGoal_855	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059eba0	RegisterGoal_854	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059ecd0	RegisterGoal_853	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059ee30	RegisterGoal_852	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059ef80	RegisterGoal_851	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059f0d0	RegisterGoal_850	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059f210	RegisterGoal_849	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059f360	RegisterGoal_848	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059f4a0	RegisterGoal_847	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059f5e0	RegisterGoal_846	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059f710	RegisterGoal_845	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059f880	RegisterGoal_844	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059f9f0	RegisterGoal_843	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059fb60	RegisterGoal_842	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059fcc0	RegisterGoal_841	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059fe30	RegisterGoal_840	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059ff90	RegisterGoal_839	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a00f0	RegisterGoal_838	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a0240	RegisterGoal_837	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a03b0	RegisterGoal_836	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a0510	RegisterGoal_835	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a0670	RegisterGoal_834	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a07c0	RegisterGoal_833	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a0920	RegisterGoal_832	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a0a70	RegisterGoal_831	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a0bc0	RegisterGoal_830	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a0cf0	RegisterGoal_829	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a0e80	RegisterGoal_828	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a1000	RegisterGoal_827	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a1180	RegisterGoal_826	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a12f0	RegisterGoal_825	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a1470	RegisterGoal_824	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a15e0	RegisterGoal_823	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a1750	RegisterGoal_822	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a18b0	RegisterGoal_821	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a1a30	RegisterGoal_820	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a1ba0	RegisterGoal_819	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a1d10	RegisterGoal_818	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a1e70	RegisterGoal_817	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a1fe0	RegisterGoal_816	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a2140	RegisterGoal_815	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a22a0	RegisterGoal_814	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a23f0	RegisterGoal_813	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a2570	RegisterGoal_812	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a26e0	RegisterGoal_811	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a2850	RegisterGoal_810	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a29b0	RegisterGoal_809	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a2b20	RegisterGoal_808	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a2c80	RegisterGoal_807	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a2de0	RegisterGoal_806	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a2f30	RegisterGoal_805	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a30a0	RegisterGoal_804	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a3200	RegisterGoal_803	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a3360	RegisterGoal_802	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a34b0	RegisterGoal_801	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a3610	RegisterGoal_800	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a3760	RegisterGoal_799	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a38b0	RegisterGoal_798	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a39f0	RegisterGoal_797	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a3b90	RegisterGoal_796	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a3d20	RegisterGoal_795	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a3eb0	RegisterGoal_794	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a4030	RegisterGoal_793	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a41c0	RegisterGoal_792	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a4340	RegisterGoal_791	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a44c0	RegisterGoal_790	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a4630	RegisterGoal_789	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a47c0	RegisterGoal_788	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a4940	RegisterGoal_787	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a4ac0	RegisterGoal_786	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a4c30	RegisterGoal_785	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a4db0	RegisterGoal_784	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a4f20	RegisterGoal_783	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a5090	RegisterGoal_782	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a51f0	RegisterGoal_781	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a5380	RegisterGoal_780	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a5500	RegisterGoal_779	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a5680	RegisterGoal_778	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a57f0	RegisterGoal_777	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a5970	RegisterGoal_776	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a5ae0	RegisterGoal_775	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a5c50	RegisterGoal_774	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a5db0	RegisterGoal_773	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a5f30	RegisterGoal_772	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a60a0	RegisterGoal_771	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a6210	RegisterGoal_770	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a6370	RegisterGoal_769	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a64e0	RegisterGoal_768	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a6640	RegisterGoal_767	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a67a0	RegisterGoal_766	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a68f0	RegisterGoal_765	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a6a80	RegisterGoal_764	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a6c00	RegisterGoal_763	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a6d80	RegisterGoal_762	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a6ef0	RegisterGoal_761	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a7070	RegisterGoal_760	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a71e0	RegisterGoal_759	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a7350	RegisterGoal_758	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a74b0	RegisterGoal_757	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a7630	RegisterGoal_756	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a77a0	RegisterGoal_755	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a7910	RegisterGoal_754	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a7a70	RegisterGoal_753	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a7be0	RegisterGoal_752	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a7d40	RegisterGoal_751	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a7ea0	RegisterGoal_750	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a7ff0	RegisterGoal_749	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a8170	RegisterGoal_748	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a82e0	RegisterGoal_747	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a8450	RegisterGoal_746	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a85b0	RegisterGoal_745	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a8720	RegisterGoal_744	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a8880	RegisterGoal_743	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a89e0	RegisterGoal_742	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a8b30	RegisterGoal_741	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a8ca0	RegisterGoal_740	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a8e00	RegisterGoal_739	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a8f60	RegisterGoal_738	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a90b0	RegisterGoal_737	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a9210	RegisterGoal_736	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a9360	RegisterGoal_735	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a94b0	RegisterGoal_734	equiv	the order of two operands only: the loop clearing the new goals stores to [index+base], ours to [base+index] (tried: a reference to the array, a pointer to it, the index added first, one store of both, a while loop, the goal code written out, out of line)
 005b5150	PointExist	match
 005b51a0	GetPointX	match
 005b5220	GetPointY	match
