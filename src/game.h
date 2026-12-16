@@ -62,7 +62,9 @@ public:
     Class_00733b90 *FUN_0047e0a0();     // a player's part, its +8: 0x5884b0 acts for it alone
     void FUN_00489990(const Type_006fe590 &text);   // 0x5723f0's
 
-    BYTE unknown_8[0x81c - 8];
+    BYTE unknown_8[0x2e0 - 8];
+    int field_2e0;                      // while set, Defeat says nothing of other players
+    BYTE unknown_2e4[0x81c - 0x2e4];
 };
 
 extern "C" Class_00730f90 *DAT_00767a68;

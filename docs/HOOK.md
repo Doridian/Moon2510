@@ -302,6 +302,12 @@ Four more named ones, each with what it settles:
 - 0x58d340 and 0x58d400: hand one of the AI's five arrays (at +0x14c and
   +0x188, `Class_00733c60`, another of the counted arrays) and an index
   below 32 to the AI's 0x579230.
+- `Defeat`: works once per player, through the AI's bit 0 at +0x1c4. For
+  the part the game object gives, it clears its mission's +0x78 (the
+  level's +0x1c is its mission, made by 0x590300) and shows a text from the
+  language table (the function pointer `DAT_00757544`). For other players
+  it shows a text with the player's name. Each branch has its own string;
+  VC6 merges their releases, as in the original.
 - 0x5723f0: makes a game string of its text, inline as the game's
   constructor from text does (`Type_006fe590::make`), and hands it to the
   game object (0x489990).

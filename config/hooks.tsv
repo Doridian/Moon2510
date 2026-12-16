@@ -280,6 +280,7 @@
 00587ea0	IsInWorld	match
 00587f60	ChangePlayer	match
 005880a0	IsPointLocated_450	match
+00588260	Defeat	match
 005884b0	FUN_005884b0	match
 00588580	SetName	match
 005885c0	GetName	match

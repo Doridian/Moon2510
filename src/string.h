@@ -80,6 +80,10 @@ inline void Type_006fe590::release()
     }
 }
 
+// A string's text from the language table, by its key (the pointer's
+// function, set elsewhere)
+extern "C" void (__stdcall *DAT_00757544)(Type_006fe590 *out, const char *key);
+
 // Text to a string: the first through the language table (0x757544's
 // function), the others after it as they are, up to a 0
 extern "C" void __cdecl FUN_006fead0(Type_006fe590 *out, const char *first, ...);

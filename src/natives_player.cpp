@@ -7,6 +7,7 @@
 #include "scripterror.h"
 #include "array.h"
 #include "game.h"
+#include "mission.h"
 
 // The natives' names, the original's strings, which their reports give
 extern "C" const char DAT_00749aa4[];   // AddMoney
@@ -445,4 +446,48 @@ extern "C" void __stdcall FUN_0058d400(Class_00733b90 *player, int index)
 {
     if (player && index >= 0 && index < 32)
         player->FUN_004c8ff0()->FUN_00579230(&player->FUN_004c8ff0()->field_188, index);
+}
+
+extern "C" const char DAT_00749d80[];   // Defeat
+extern "C" const char DAT_00749d88[];   // the key of the text Defeat shows its own player
+extern "C" const char DAT_00749d64[];   // the key of the text Defeat shows the others
+extern "C" int DAT_00745420;            // 2: Defeat shows its text with 0x699970
+extern "C" void __stdcall FUN_006958c0(int a);
+extern "C" void __stdcall FUN_00699970(const char *text);
+extern "C" void __stdcall FUN_00657b80(const char *text);
+extern "C" void __stdcall FUN_006279d0(const char *text, int a, int b, int c, int d, int e, int f);
+
+// The player defeated, once (the AI's bit 0 at +0x1c4): for the part the
+// game object gives, its mission's +0x78 cleared and a text shown; for the
+// others, a text with the player's name
+extern "C" void __stdcall Defeat(Class_00733b90 *player)
+{
+    if (player && (player->FUN_004c8ff0()->field_1c4 & 1)) {
+        player->FUN_004c8ff0()->field_1c4 &= ~1;
+        if (DAT_00767a68->FUN_0047e0a0() == player) {
+            player->FUN_004c82b0()->field_1c->field_78 = 0;
+            Type_006fe590 text;
+            text.init();
+            DAT_00757544(&text, DAT_00749d88);
+            if (player->FUN_004c8ff0()->field_1c8 & 0x80000000) {
+                player->FUN_004c8ff0()->field_1c8 &= 0x7fffffff;
+                FUN_006958c0(0);
+            }
+            if (DAT_00745420 == 2)
+                FUN_00699970(text.field_0->field_c);
+            else
+                FUN_00657b80(text.field_0->field_c);
+            text.release();
+        } else {
+            Class_00730a1c *owner = player->field_8;
+            if (owner && !DAT_00767a68->field_2e0) {
+                Type_006fe590 text;
+                text.init();
+                FUN_006fead0(&text, DAT_00749d64, owner->FUN_0046de30(), 0);
+                FUN_006279d0(text.field_0->field_c, 0, 0, 0, 0, 0, 1);
+                text.release();
+            }
+        }
+    } else
+        ReportScriptError_V(DAT_00749d80, player);
 }

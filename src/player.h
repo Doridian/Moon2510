@@ -10,6 +10,7 @@
 
 class Class_00733b90;
 class Class_0073d150;
+class Class_0073ac24;
 
 // A player (0x22c bytes; constructor 0x46b990, config/classes.tsv)
 class Class_00730a1c {
@@ -70,7 +71,9 @@ public:
     BYTE unknown_04[4];
     RECT field_8;                       // its edges, in tiles: a RECT, as
                                         // IsPointLocated_450 hands it to PtInRect
-    BYTE unknown_18[0x3c - 0x18];
+    BYTE unknown_18[4];
+    Class_0073ac24 *field_1c;           // its mission (0x590300, given the level), counted
+    BYTE unknown_20[0x3c - 0x20];
     int field_3c;                       // GetMissionTime's
     BYTE unknown_40[0x5c - 0x40];
     int field_5c;                       // the resources left: ResourcesLeftInMoney scales it
@@ -128,7 +131,8 @@ public:
     BYTE unknown_1b0[0x1c4 - 0x1b0];
     unsigned field_1c4;                 // features: AIEnableFeatures sets and clears its bits
                                         // but 0, 2 and 3
-    BYTE unknown_1c8[0x2cc - 0x1c8];
+    unsigned field_1c8;                 // bit 31: Defeat clears it, and calls 0x6958c0
+    BYTE unknown_1cc[0x2cc - 0x1cc];
 };
 
 class Class_0072dd94;
