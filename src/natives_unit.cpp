@@ -4,6 +4,8 @@
 // slots' types in src/unit.h come from the natives' bindings.
 #include <windows.h>
 #include "unit.h"
+#include "player.h"
+#include "scripterror.h"
 
 extern "C" void __stdcall FUN_0044a5c0(Class_00730aec *unit)
 {
@@ -1493,4 +1495,29 @@ extern "C" int __stdcall FUN_004b6020(Class_00730aec *unit)
     if (!unit)
         return 0;
     return unit->field_2c >> 13;
+}
+
+extern "C" const char DAT_00749d18[];   // IsInWorld
+extern "C" const char DAT_00749d3c[];   // ChangePlayer
+
+// Whether the unit is in the level of this index
+extern "C" int __stdcall IsInWorld(Class_00730aec *unit, int level)
+{
+    if (unit) {
+        if ((unit->FUN_00404110() & 0x101) == 0x101 && unit->FUN_00477690())
+            return level_index(unit->FUN_00477690()->FUN_004c82b0()) == level;
+    } else {
+        ReportScriptError_V(DAT_00749d18, 0);
+    }
+    return 0;
+}
+
+extern "C" void __stdcall ChangePlayer(Class_0072b6fc *unit, Class_00733b90 *player)
+{
+    if (unit && player) {
+        if ((unit->FUN_00404110() & 0x40101) != 0x40101)
+            unit->FUN_00410030(player, 1);
+        return;
+    }
+    ReportScriptError_X(DAT_00749d3c, unit, (unsigned)player);
 }

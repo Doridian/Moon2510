@@ -250,6 +250,7 @@
 00586a90	SetMilitaryUnitsLimit	match
 00586ac0	GetMilitaryUnitsLimit	match
 00586af0	SetEnemy	match
+00586b80	SetAlly	match
 00586c10	SetNeutral	match
 00586ca0	SetScriptData	match
 00586ce0	GetScriptData	match
@@ -261,6 +262,8 @@
 00587a20	AIEnableFeatures	match
 00587b00	GetStartingPointX	match
 00587b60	GetStartingPointY	match
+00587ea0	IsInWorld	match
+00587f60	ChangePlayer	match
 00588580	SetName	match
 005885c0	GetName	match
 00589490	GetIFF	match
@@ -362,6 +365,7 @@
 00590930	EnableGoal	match
 005909c0	SetGoalState	match
 00590a50	GetGoalState	match
+00590b30	Snow	match
 00591140	EnableEndMissionButton_873	match
 00591180	EnableEndMissionButton_872	match
 005912e0	FUN_005912e0	match

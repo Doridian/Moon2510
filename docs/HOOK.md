@@ -264,6 +264,14 @@ Nine small natives elsewhere read or set one field or global:
 - Three registered without the script's object (flag 1): one returns a
   global, two set one.
 
+Four more named ones, each with what it settles:
+- `SetAlly`: the diplomacy command as `SetEnemy`'s, with type 0x11f.
+- `ChangePlayer`: slot 360 of `Class_0072b6fc` takes the new player's
+  part (and 1).
+- `IsInWorld`: compares the unit's level's index with its argument.
+  `level_index`, the inline loop over the levels, moves to `src/player.h`.
+- `Snow`: hands its seven integers to its level's 0x567f10.
+
 - The goals are an array class of the game's, `Class_0073ac34`, embedded
   at +0x50: its elements (+4), their count (+8), the room for them (+0xc)
   and the step it grows by (+0x10); `FUN_005b5870` sizes it (133

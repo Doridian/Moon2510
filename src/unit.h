@@ -387,7 +387,7 @@ public:
     virtual int FUN_00410720(int a, int b);
     virtual int FUN_00410690(int a);
     virtual int FUN_00410640(int a, int b);
-    virtual int FUN_00410030(int a, int b);
+    virtual int FUN_00410030(Class_00733b90 *player, int b);   // ChangePlayer's (b 1)
     virtual int FUN_00547ac0_s361(int a);
     virtual int FUN_00630160_s362(int a, int b);
 };

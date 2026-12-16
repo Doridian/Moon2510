@@ -37,16 +37,6 @@ static inline void grow_goals(Class_0073ac24 *mission, int goal)
     }
 }
 
-// A level's index in DAT_00767aac, or -1: inline here, in 0x4c8270 and in
-// 0x5903d0
-static inline int level_index(const Class_0073a940 *level)
-{
-    for (int i = 0; i < 4; i++)
-        if (DAT_00767aac[i] == level)
-            return i;
-    return -1;
-}
-
 // Its level's index; 0 with no level
 extern "C" int __stdcall GetWorldNum(Class_0073ac24 *mission)
 {
@@ -263,4 +253,15 @@ extern "C" void __stdcall FUN_00572a30(int a)
 extern "C" void __stdcall FUN_005912e0(int a)
 {
     DAT_0074119c = a;
+}
+
+extern "C" const char DAT_0074a5c4[];   // Snow
+
+extern "C" void __stdcall Snow(Class_0073ac24 *mission, int a, int b, int c, int d, int e, int f, int g)
+{
+    if (mission) {
+        mission->field_4c->FUN_00567f10(a, b, c, d, e, f, g);
+        return;
+    }
+    ReportScriptError_IIIIIII(DAT_0074a5c4, 0, a, b, c, d, e, f, g);
 }

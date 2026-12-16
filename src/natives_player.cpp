@@ -26,6 +26,7 @@ extern "C" const char DAT_00749c2c[];   // GetStartingPointY
 extern "C" const char DAT_00749e74[];   // ChooseEnemy
 extern "C" const char DAT_00749a8c[];   // SetEnemy
 extern "C" const char DAT_00749a98[];   // SetNeutral
+extern "C" const char DAT_00749b68[];   // SetAlly
 extern "C" const char DAT_007498a8[];   // AIEnableFeatures
 
 extern "C" int DAT_00749874;            // AIEnableFeatures does nothing while it's 0
@@ -267,6 +268,15 @@ extern "C" void __stdcall SetEnemy(Class_00733b90 *player, Class_00733b90 *enemy
         return;
     }
     ReportScriptError_X(DAT_00749a8c, player, (unsigned)enemy);
+}
+
+extern "C" void __stdcall SetAlly(Class_00733b90 *player, Class_00733b90 *ally)
+{
+    if (player && ally) {
+        diplomacy(0x11f, player, ally);
+        return;
+    }
+    ReportScriptError_X(DAT_00749b68, player, (unsigned)ally);
 }
 
 extern "C" void __stdcall SetNeutral(Class_00733b90 *player, Class_00733b90 *other)

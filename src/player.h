@@ -86,10 +86,21 @@ public:
     // A point by its number: its x and y (in tiles), its bit 16 and its bits
     // from 17, from the table at +0x178; 0 if there's no such point
     int FUN_00562890(unsigned point, int *x, int *y, unsigned *z, WORD *w);
+    void FUN_00567f10(int a, int b, int c, int d, int e, int f, int g);    // Snow's
 };
 
 // The levels: the surface and the tunnels (0x469000 fills it)
 extern "C" Class_0073a940 *DAT_00767aac[4];
+
+// A level's index in DAT_00767aac, or -1: inline in GetWorldNum, IsInWorld,
+// 0x4c8270, 0x5884b0 and 0x5903d0
+static inline int level_index(const Class_0073a940 *level)
+{
+    for (int i = 0; i < 4; i++)
+        if (DAT_00767aac[i] == level)
+            return i;
+    return -1;
+}
 
 // What a player's part in a level makes at +0x12c (0x2cc bytes;
 // constructor 0x579570, given the part)
