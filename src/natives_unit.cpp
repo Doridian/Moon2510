@@ -1581,3 +1581,143 @@ extern "C" int __stdcall FUN_00537110(int x1, int y1, int x2, int y2)
 {
     return FUN_00537650(FUN_00537630(x1 - x2), FUN_00537630(y1 - y2));
 }
+
+// The natives on Class_00733594 and its list
+
+extern "C" int __stdcall FUN_004c6ae0(Class_00733594 *unit)
+{
+    if (unit)
+        return unit->field_154 & 7;
+    return 0;
+}
+
+extern "C" void __stdcall FUN_004c40e0(Class_00733594 *unit, int bits)
+{
+    unit->FUN_004c6b00(bits & 0xe0);
+}
+
+// Bits 28 to 30 set or cleared
+extern "C" void __stdcall FUN_004c6920(Class_00733594 *unit, unsigned bits, int set)
+{
+    if (unit) {
+        if (set)
+            unit->field_154 |= bits & 0x70000000;
+        else
+            unit->field_154 &= ~(bits & 0x70000000);
+    }
+}
+
+// Whether the object is in the list
+extern "C" int __stdcall FUN_004c68e0(Class_00733594 *unit, Class_0073d150 *object)
+{
+    if (unit)
+        for (int i = 0; i < unit->field_11c; i++)
+            if (unit->field_118[i].field_0 == object)
+                return 1;
+    return 0;
+}
+
+extern "C" void __stdcall FUN_004c68b0(Class_00733594 *unit, int index)
+{
+    if (unit && index >= 0 && index < unit->field_11c)
+        unit->FUN_004c23d0(index);
+}
+
+extern "C" int __stdcall FUN_004c6870(Class_00733594 *unit, int index)
+{
+    if (unit && index >= 0 && index < unit->field_11c)
+        return unit->field_118[index].field_6;
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004c6830(Class_00733594 *unit, int index)
+{
+    if (unit && index >= 0 && index < unit->field_11c)
+        return unit->field_118[index].field_4;
+    return 0;
+}
+
+extern "C" void __stdcall FUN_004c67e0(Class_00733594 *unit, int index, int a, int b)
+{
+    if (unit && index >= 0 && index < unit->field_11c) {
+        unit->field_118[index].field_4 = a;
+        unit->field_118[index].field_6 = b;
+    }
+}
+
+extern "C" Class_00730aec *__stdcall FUN_004c67b0(Class_00733594 *unit, int index)
+{
+    if (unit && index >= 0 && index < unit->field_11c)
+        return unit->field_118[index].field_0;
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004c6790(Class_00733594 *unit)
+{
+    if (unit)
+        return unit->field_11c;
+    return 0;
+}
+
+// Slot 142 of a unit in the list
+extern "C" int __stdcall FUN_004c6500(Class_00733594 *unit, int index, int a, int b, int c, int d)
+{
+    if (unit && index < unit->field_11c && index >= 0)
+        unit->field_118[index].field_0->FUN_00478720_s142(a, b, c, d);
+    return 0;
+}
+
+// Slot 141 of a unit in the list
+extern "C" int __stdcall FUN_004c6550(Class_00733594 *unit, int index, int a, Class_0073d150 *b)
+{
+    if (unit && index < unit->field_11c && index >= 0)
+        unit->field_118[index].field_0->FUN_00630160_s141(a, b);
+    return 0;
+}
+
+// The first unit's position words (src/unit.h); without one, the unit's
+// own +0x138 to +0x140, read even without the object
+extern "C" int __stdcall FUN_004c6340(Class_00733594 *unit)
+{
+    if (unit && unit->field_11c)
+        return unit->field_118[0].field_0->field_28.field_4 >> 13;
+    return unit->field_140;
+}
+
+extern "C" int __stdcall FUN_004c6300(Class_00733594 *unit)
+{
+    if (unit && unit->field_11c)
+        return unit->field_118[0].field_0->field_28.field_2 >> 8;
+    return unit->field_13c;
+}
+
+extern "C" int __stdcall FUN_004c62c0(Class_00733594 *unit)
+{
+    if (unit && unit->field_11c)
+        return unit->field_118[0].field_0->field_28.field_0 >> 8;
+    return unit->field_138;
+}
+
+// Does nothing
+extern "C" void __stdcall FUN_004c62b0(Class_00733594 *, int, int)
+{
+}
+
+extern "C" void __stdcall FUN_004c6290(Class_00733594 *unit)
+{
+    if (unit && unit->field_11c)
+        unit->FUN_004a7da0_s106();
+}
+
+extern "C" int __stdcall FUN_004c6260(Class_00733594 *unit)
+{
+    if (unit && unit->field_11c)
+        return unit->FUN_0049bd90_s110();
+    return 0;
+}
+
+extern "C" void __stdcall FUN_004c6220(Class_00733594 *unit, int a, int b, int c)
+{
+    if (unit && (unit->FUN_00404110() & 0x20101) == 0x20101)
+        unit->FUN_004c3840(a, b, c);
+}

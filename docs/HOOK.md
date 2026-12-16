@@ -440,6 +440,21 @@ The natives on them, in `src/natives_view.cpp` and
 
 All 128 match.
 
+### A unit with a list
+
+The natives registered after the type at -0x21c (285 to 310) get a
+`Class_00733594`, a kind of unit (0x160 bytes, constructor 0x4c12d0) with
+a list of other units (`Type_004c25a0`, 0x18 bytes each: the unit, counted,
+and two shorts the natives read and set). 19 of them read the list, a
+unit in it, or bits of +0x154, or call one of the class's methods or
+slots. All 19 match. Three return the first unit's position (its
+`Type_004127b0`). With an empty list they return the class's own +0x138,
++0x13c or +0x140, and they read it even when they have no object.
+
+Left are the ones that copy elements: the counted unit in an element is
+copied with its references taken and given back inline (0x4c6970 swaps
+two elements).
+
 ### The clock (a fix)
 
 The game reads its clock only through `FUN_006f3060` (`rdtsc; ret`, three
