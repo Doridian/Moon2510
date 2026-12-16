@@ -9,6 +9,8 @@
 0040b060	FUN_0040b060	match
 00473510	Class_00730a1c::FUN_00473510	match
 00473520	Class_00730a1c::FUN_00473520	match
+004c82b0	Class_00733b90::FUN_004c82b0	match
+004c8ff0	Class_00733b90::FUN_004c8ff0	match
 004c9220	Class_00733b90::FUN_004c9220	match
 004c9250	Class_00733b90::FUN_004c9250	match
 004cf920	Class_00733b90::FUN_004cf920	match
@@ -24,11 +26,14 @@
 00586ac0	GetMilitaryUnitsLimit	match
 00586ca0	SetScriptData	match
 00586ce0	GetScriptData	match
+00587b00	GetStartingPointX	match
+00587b60	GetStartingPointY	match
 00589490	GetIFF	match
 005894c0	GetNumber	match
 005894f0	EnableResearch	match
 00589580	EnableBuilding	match
 00589670	GetRace	match
+005896a0	ChooseEnemy	match
 006320b0	Class_00730a1c::FUN_006320b0	match
 006cdef0	ReportScriptError_IS	match
 006cdf20	ReportScriptError_S	match

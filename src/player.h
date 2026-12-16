@@ -1,7 +1,8 @@
 // The players. Class_00730a1c is a player for the whole game; for each
-// level (DAT_00767aac) it makes a Class_00733b90, its part in that level,
-// which is the object the script natives for players get. Only what our
-// code reads is a field; the bytes between are unknown_, by offset.
+// level (DAT_00767aac, Class_0073a940) it makes a Class_00733b90, its part
+// in that level, which is the object the script natives for players get.
+// Only what our code reads is a field; the bytes between are unknown_, by
+// offset.
 #ifndef E2150_PLAYER_H
 #define E2150_PLAYER_H
 
@@ -42,6 +43,46 @@ public:
     BYTE unknown_1d4[0x22c - 0x1d4];
 };
 
+// A level (0x1c0 bytes; constructor 0x55bae0, which 0x468bf0 calls before
+// 0x469000 puts it in DAT_00767aac)
+class Class_0073a940 {
+public:
+    virtual int FUN_0045ca40();
+    virtual int FUN_0055d340(int a);
+    virtual int FUN_0055dde0(int a);
+    virtual Class_0073a940 *FUN_0055bdd0(unsigned flags);  // the deleting destructor
+    virtual void FUN_006ffb70();
+    virtual void FUN_0055cdb0();
+
+    BYTE unknown_04[4];
+    int field_8;                        // its left edge, in tiles
+    int field_c;                        // its top edge, in tiles
+    BYTE unknown_10[0x68 - 0x10];
+    struct {
+        BYTE field_0;                   // x, from the left edge: GetStartingPointX's
+        BYTE field_1;                   // y, from the top edge: GetStartingPointY's
+        BYTE unknown_2[2];
+        BYTE field_4;                   // bit 0: the point is set
+        BYTE unknown_5[3];
+    } field_68[16];                     // the players' starting points, by number
+    BYTE unknown_e8[0x1c0 - 0xe8];
+};
+
+// What a player's part in a level makes at +0x12c (0x2cc bytes;
+// constructor 0x579570, given the part)
+class Class_0073ab3c {
+public:
+    virtual int FUN_0045cb90();
+    virtual int FUN_0057a710(int a);
+    virtual int FUN_0057aa60(int a);
+    virtual Class_0073ab3c *FUN_00578e90(unsigned flags);  // the deleting destructor
+    virtual int FUN_0057a430();
+
+    BYTE unknown_04[0xec - 4];
+    int field_ec;                       // a player's number, ChooseEnemy's; -1 at first
+    BYTE unknown_f0[0x2cc - 0xf0];
+};
+
 // A player's part in one level (0x288 bytes; constructor 0x4c73b0)
 class Class_00733b90 {
 public:
@@ -61,16 +102,21 @@ public:
     void FUN_004cf920(const char *name, int enabled);   // EnableBuilding's
     void FUN_004cf940(const char *name, int enabled);   // EnableResearch's
     void FUN_004cf960(int enabled);     // EnableSendingToBase's
+    Class_0073a940 *FUN_004c82b0();     // its level (+0xc)
+    Class_0073ab3c *FUN_004c8ff0();     // +0x12c
 
     BYTE unknown_04[4];
     Class_00730a1c *field_8;            // its player (FUN_004c8150)
-    BYTE unknown_0c[4];
-    int field_10;                       // EnableBuilding passes it on
+    Class_0073a940 *field_c;            // its level (FUN_004c8270)
+    int field_10;                       // its level's index in DAT_00767aac, or -1
+                                        // (FUN_004c8270); EnableBuilding passes it on
     BYTE unknown_14[8];
     int field_1c;                       // the player's number: GetNumber's (FUN_004c8150)
     BYTE unknown_20[0x28];
     int field_48;                       // money
-    BYTE unknown_4c[0x134 - 0x4c];
+    BYTE unknown_4c[0x12c - 0x4c];
+    Class_0073ab3c *field_12c;          // made by the constructor
+    BYTE unknown_130[4];
     int field_134;                      // money collected by now
     BYTE unknown_138[4];
     int field_13c;                      // money: AddMoney and SetMoney both add to it
@@ -78,5 +124,8 @@ public:
     int field_16c;                      // money sent to base
     BYTE unknown_170[0x288 - 0x170];
 };
+
+// The players, by number (FUN_0046fe00 reads their bits, +0x30, and masks)
+extern "C" Class_00730a1c *DAT_00767a6c[16];
 
 #endif
