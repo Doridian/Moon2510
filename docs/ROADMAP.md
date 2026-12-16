@@ -126,8 +126,9 @@ What everything else stands on, in an order that lets us see and test it:
             records describe their own fields; what each field means is
             still to come, from the code that reads them.
       - [x] Language: `tools/lan.py`, `make lan-check`.
-      - [ ] Meshes (0x5efb40), the parameters' meanings, `.wpk`
-            (0x677000), levels and terrains.
+      - [x] Sound packs: `tools/wpk.py`, `make wpk-check`.
+      - [ ] Meshes (0x5efb40), the parameters' meanings, levels and
+            terrains.
 - [ ] **The scripts**: the `.eco` loader, the code that runs scripts, the
       native functions they call. A disassembler for `.eco` (`tools/eco.py`).
       - [x] The format and the linker: scripts are i386 machine code that

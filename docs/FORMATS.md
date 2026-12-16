@@ -7,7 +7,7 @@ goes in ignored directories (`dump/`, `build/`), never in the repository
 
 So far: the streams every file goes through, the `.wd` archives, the
 compiled scripts (`.eco`), the textures (`.tex`), the parameters
-(`.par`), and the language table (`.lan`).
+(`.par`), the language table (`.lan`), and the sound packs (`.wpk`).
 
 ## Streams
 
@@ -333,4 +333,30 @@ length, then the characters and a terminator, which isn't in the file.
 tools/lan.py info dump/wd/Language.wd/Language/language.lan   # the pairs
 tools/lan.py dump dump/wd/Language.wd/Language/language.lan   # JSON into dump/lan/
 make lan-check                                                # byte for byte
+```
+
+## Sound packs (`.wpk`)
+
+566 files, 283 in `Sounds.wd` and the same names again in
+`Update002.wd`. 0x677000 opens one by name (the `sounds` directory, the
+name, `.wpk`) and reads it. `tools/wpk.py` parses them and lists their
+entries. `make wpk-check` parses all 566 (4,000 entries) and writes each
+back byte for byte.
+
+| field | | |
+| --- | --- | --- |
+| magic | `WPK\0` (`0x004B5057`) | |
+| version | 0 | 0x677000 refuses any other magic or version |
+| counts a, b, c | three u32s, kept at +0x1c, +0x20 and +0x24 | (a, 0, 0) in 350 packs, all three non-zero in 216 |
+| size | a u32: the bytes after the header | |
+| entries | a + b + c of them | |
+
+Each entry is a u32, then a sound's path ending in a zero byte. 0x677000
+keeps the word and hands the path to 0x6762a0, which loads the sound. The
+word is 100 in 3,892 of the 4,000 entries. What the counts and the word
+mean isn't established.
+
+```
+tools/wpk.py info dump/wd/Sounds.wd/Sounds/BS_Build.wpk   # counts and entries
+make wpk-check                                            # all of them, byte for byte
 ```

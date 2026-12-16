@@ -73,6 +73,7 @@ make script-usage   # natives' call sites across all scripts, build/map/script_u
 make tex-check      # every .tex parsed and written back byte for byte (tools/tex.py png: PNGs to dump/)
 make par-check      # both .par parsed and written back byte for byte (tools/par.py dump: JSON to dump/)
 make lan-check      # the .lan parsed and written back byte for byte (tools/lan.py dump: JSON to dump/)
+make wpk-check      # every .wpk sound pack parsed and written back byte for byte
 make script-bindings  # the script natives' registrations, build/map/script_bindings.tsv
 make classes        # config/classes.tsv regenerated from the project (keeps names); classes-check verifies it
 make subsystems     # functions tagged by API family, build/map/subsystems.tsv
@@ -144,8 +145,8 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
   interface, classes, subsystems and objects.
 - docs/FORMATS.md: the game's file formats, from the code that reads them
   (the streams, the `.wd` archives, the `.eco` scripts, the `.tex`
-  textures, the `.par` parameters, the `.lan` language table), and their
-  tools.
+  textures, the `.par` parameters, the `.lan` language table, the `.wpk`
+  sound packs), and their tools.
 - docs/RUNNING.md: the original under Wine and Xvfb with `tools/run.py`,
   the registry values the game needs and the code that reads them.
 - docs/HOOK.md: the hook DLL and its loader, `src/`, `config/hooks.tsv`,
