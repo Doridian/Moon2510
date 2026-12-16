@@ -223,3 +223,44 @@ Class_00733b90 *Class_00730a1c::FUN_0046ded0(int level)
 {
     return field_8[level];
 }
+
+extern "C" const char DAT_0074a570[];   // GetMissionTime
+extern "C" const char DAT_0074a70c[];   // ResourcesLeftInMoney
+extern "C" int DAT_0074119c;            // ResourcesLeftInMoney divides by it; 0x5912e0 sets it
+extern "C" int DAT_007411a0;            // ResourcesLeftInMoney multiplies by it
+extern "C" int DAT_009d0910;            // 0x572a00 returns it
+extern "C" int DAT_009d092c;            // 0x572a30 sets it, 0 to 255
+
+extern "C" int __stdcall GetMissionTime(Class_0073ac24 *mission)
+{
+    if (mission)
+        return mission->field_4c->field_3c;
+    ReportScriptError_V(DAT_0074a570, 0);
+    return 0;
+}
+
+extern "C" int __stdcall ResourcesLeftInMoney(Class_0073ac24 *mission)
+{
+    if (mission)
+        return mission->field_4c->field_5c * DAT_007411a0 / DAT_0074119c;
+    ReportScriptError_V(DAT_0074a70c, 0);
+    return 0;
+}
+
+// These three are registered without the script's object (flag 1)
+
+extern "C" int __stdcall FUN_00572a00()
+{
+    return DAT_009d0910;
+}
+
+extern "C" void __stdcall FUN_00572a30(int a)
+{
+    if (a >= 0 && a < 256)
+        DAT_009d092c = a;
+}
+
+extern "C" void __stdcall FUN_005912e0(int a)
+{
+    DAT_0074119c = a;
+}

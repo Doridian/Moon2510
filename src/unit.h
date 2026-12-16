@@ -302,6 +302,13 @@ public:
     virtual int FUN_0049bd90_s287();
     virtual int FUN_0049bd90_s288();
     virtual int FUN_0049bd90_s289();
+
+    BYTE unknown_c[0x28 - 0xc];
+    WORD field_28;                      // 0 at first (0x4767c0): 0x4b5fe0 reads its high byte
+    WORD field_2a;                      // 0 at first: 0x4b6000 reads its high byte
+    WORD field_2c;                      // 0 at first: 0x4b6020 reads its top 3 bits
+    BYTE unknown_2e[0x44 - 0x2e];       // the constructor's fields go to +0x40; where
+                                        // this class's own end isn't known
 };
 
 class Class_007372b8 : public Class_00730aec {

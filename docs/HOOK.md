@@ -249,8 +249,20 @@ binding, by a script kept outside the repository. Five needed a variant:
   keeps that order;
 - 0x4b5c80 also tests its object argument.
 
-They're 4,000 of the scripts' call sites, but which of them a skirmish
-runs isn't counted: the watchpoints take four addresses at a time.
+Five more of the unit's natives read its own fields: bits of `field_4`,
+and three 16-bit fields the constructor (0x4767c0) clears, at +0x28,
++0x2a and +0x2c. That puts the unit's first fields in `Class_00730aec`,
+to +0x2e. The constructor's stores go on to +0x40, but where the class's
+own fields end and its derived classes' begin isn't known yet, so the
+building's padding starts after +0x44.
+
+Nine small natives elsewhere read or set one field or global:
+- `GetMoneySentToOrbit_440`: the player's +0x84.
+- `GetMissionTime` and `ResourcesLeftInMoney`: the mission's level's +0x3c,
+  and its +0x5c scaled by two globals.
+- Three of the player's: its +0x130, and its AI's +0x140 and +0x1c4.
+- Three registered without the script's object (flag 1): one returns a
+  global, two set one.
 
 - The goals are an array class of the game's, `Class_0073ac34`, embedded
   at +0x50: its elements (+4), their count (+8), the room for them (+0xc)

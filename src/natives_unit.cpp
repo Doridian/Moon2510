@@ -1457,3 +1457,40 @@ extern "C" Class_0073d150 *__stdcall FUN_0054f040(Class_00730aec *unit)
         return unit->FUN_0049bd90_s269();
     return 0;
 }
+
+// The others that read the unit's own fields
+
+extern "C" int __stdcall FUN_004b5f30(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->field_4 & 2;
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b5f50(Class_00730aec *unit)
+{
+    if (unit && (unit->FUN_00404110() & 0x101) == 0x101)
+        return unit->field_4 & 8;
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b5fe0(Class_00730aec *unit)
+{
+    if (!unit)
+        return 0;
+    return unit->field_28 >> 8;
+}
+
+extern "C" int __stdcall FUN_004b6000(Class_00730aec *unit)
+{
+    if (!unit)
+        return 0;
+    return unit->field_2a >> 8;
+}
+
+extern "C" int __stdcall FUN_004b6020(Class_00730aec *unit)
+{
+    if (!unit)
+        return 0;
+    return unit->field_2c >> 13;
+}

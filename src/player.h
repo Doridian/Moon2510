@@ -45,7 +45,9 @@ public:
     BYTE unknown_32[0x2e];
     int field_60;                       // EnableMilitaryUnitsLimit's
     int field_64;                       // SetMilitaryUnitsLimit's
-    BYTE unknown_68[0x184 - 0x68];
+    BYTE unknown_68[0x84 - 0x68];
+    int field_84;                       // GetMoneySentToOrbit_440's
+    BYTE unknown_88[0x184 - 0x88];
     int field_184[20];                  // the scripts' data (GetScriptData, SetScriptData);
                                         // the constructor clears 20, the loader reads 20
     BYTE unknown_1d4[0x22c - 0x1d4];
@@ -67,7 +69,11 @@ public:
     int field_c;                        // its top edge, in tiles
     int field_10;                       // its right edge, in tiles
     int field_14;                       // its bottom edge, in tiles
-    BYTE unknown_18[0x68 - 0x18];
+    BYTE unknown_18[0x3c - 0x18];
+    int field_3c;                       // GetMissionTime's
+    BYTE unknown_40[0x5c - 0x40];
+    int field_5c;                       // the resources left: ResourcesLeftInMoney scales it
+    BYTE unknown_60[0x68 - 0x60];
     struct {
         BYTE field_0;                   // x, from the left edge: GetStartingPointX's
         BYTE field_1;                   // y, from the top edge: GetStartingPointY's
@@ -97,7 +103,9 @@ public:
 
     BYTE unknown_04[0xec - 4];
     int field_ec;                       // a player's number, ChooseEnemy's; -1 at first
-    BYTE unknown_f0[0x1c4 - 0xf0];
+    BYTE unknown_f0[0x140 - 0xf0];
+    int field_140;                      // 0 to 31: 0x58d2b0 sets it
+    BYTE unknown_144[0x1c4 - 0x144];
     unsigned field_1c4;                 // features: AIEnableFeatures sets and clears its bits
                                         // but 0, 2 and 3
     BYTE unknown_1c8[0x2cc - 0x1c8];
@@ -140,7 +148,7 @@ public:
     int field_48;                       // money
     BYTE unknown_4c[0x12c - 0x4c];
     Class_0073ab3c *field_12c;          // made by the constructor
-    BYTE unknown_130[4];
+    int field_130;                      // 0x58db20 sets it
     int field_134;                      // money collected by now
     BYTE unknown_138[4];
     int field_13c;                      // money: AddMoney and SetMoney both add to it

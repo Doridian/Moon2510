@@ -341,3 +341,32 @@ Class_0073ab3c *Class_00733b90::FUN_004c8ff0()
 {
     return field_12c;
 }
+
+extern "C" const char DAT_00749af4[];   // GetMoneySentToOrbit
+
+extern "C" int __stdcall GetMoneySentToOrbit_440(Class_00733b90 *player)
+{
+    if (player)
+        return player->field_8->field_84;
+    ReportScriptError_V(DAT_00749af4, 0);
+    return 0;
+}
+
+extern "C" void __stdcall FUN_0058db20(Class_00733b90 *player, int a)
+{
+    if (player)
+        player->field_130 = a;
+}
+
+extern "C" void __stdcall FUN_0058d2b0(Class_00733b90 *player, int a)
+{
+    if (player && a >= 0 && a < 32)
+        player->FUN_004c8ff0()->field_140 = a;
+}
+
+extern "C" int __stdcall FUN_0058e180(Class_00733b90 *player)
+{
+    if (player)
+        return player->FUN_004c8ff0()->field_1c4 & 1;
+    return 0;
+}
