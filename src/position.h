@@ -10,13 +10,7 @@
 // neighbours).
 class Type_004127b0 {
 public:
-    // Inline: the game calls 0x4127b0 where VC6 didn't inline it
-    Type_004127b0()
-    {
-        field_0 = 0;
-        field_2 = 0;
-        field_4 = 0;
-    }
+    Type_004127b0();
 
     WORD field_0;
     WORD field_2;

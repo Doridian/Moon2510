@@ -5,6 +5,7 @@
 #include <windows.h>
 #include "unit.h"
 #include "player.h"
+#include "game.h"
 #include "scripterror.h"
 
 extern "C" void __stdcall FUN_0044a5c0(Class_00730aec *unit)
@@ -1786,9 +1787,12 @@ extern "C" void __stdcall FUN_004c6020(Class_00733594 *unit, int index, int a, i
 // Slot 67 of a unit in the list, with what slot 39 of the first gives
 extern "C" int __stdcall FUN_004c4ed0(Class_00733594 *unit, int index, int a, int b, int c, int d)
 {
-    if (unit && index < unit->field_11c && index >= 0)
-        return unit->field_118[index].field_0->FUN_0049bd80_s67(
-            a, b, c, d, unit->field_118[0].field_0->FUN_0049bd90());
+    if (unit && index < unit->field_11c && index >= 0) {
+        Type_004c25a0 *list = unit->field_118;
+        Class_00730aec *first = list[0].field_0;
+        Class_00730aec *target = list[index].field_0;
+        return target->FUN_0049bd80_s67(a, b, c, d, first->FUN_0049bd90());
+    }
     return 0;
 }
 
