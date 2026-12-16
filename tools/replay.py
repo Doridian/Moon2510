@@ -1,27 +1,39 @@
 #!/usr/bin/env python3
-"""The replay harness (docs/HOOK.md, "Probes"): the same skirmish played
-with our functions and without, tick for tick.
+"""The replay harness (docs/HOOK.md, "Probes"): the same game played with
+our functions and without, tick for tick.
 
-  replay.py play TRACE [--ticks N] [--hooks-off NAMES] [--orders TSV] [--calls TSV]
+  replay.py play TRACE [--game G] [--ticks N] [--hooks-off NAMES] [--orders TSV] [--calls TSV]
                     the game through the hook DLL with its probes on, a new
-                    player, a skirmish with the sides chosen, until N world
-                    ticks are in TRACE; then the game is stopped. --orders:
-                    the orders in TSV given by tick (default none); --calls:
-                    each of ours's calls counted into TSV (docs/HOOK.md)
-  replay.py check [--ticks N]
-                    play twice, with config/replay.tsv's orders: once with
+                    player, game G (below), until N world ticks are in TRACE;
+                    then the game is stopped. --orders: the orders in TSV
+                    given by tick (default none); --calls: each of ours's
+                    calls counted into TSV (docs/HOOK.md)
+  replay.py check [--game G] [--ticks N]
+                    play each game (or G) twice, with its orders: once with
                     every function of config/hooks.tsv ours, once with all
                     but the fixes the original's; the two traces must agree
                     (tools/trace.py diff). The first run counts the calls to
-                    ours (build/replay/calls.tsv): how many the game ran
+                    ours (build/replay/<game>.calls.tsv): how many the game
+                    ran
   replay.py record TRACE ORDERS
                     play, giving the orders this script gives through the
                     interface, and write them to ORDERS (binary)
   replay.py orders ORDERS
                     a binary orders file as config/replay.tsv's lines
 
-The skirmish takes the menu's defaults (the first map, one vehicle each),
-with the sides set: ours the first in the list, the computer's the second.
+The games:
+
+  skirmish  the menu's defaults (the first map, one vehicle each), with the
+            sides set: ours the first in the list, the computer's the
+            second; config/replay.tsv's orders
+  lc        a new Lunar Corporation campaign, in its main base, with no
+            orders: its script runs the mission natives (goals, briefings,
+            the camera, a unit sent to the starting point). Each briefing
+            pauses the game; once the trace stops growing, Return closes it.
+            Paused, the game runs no ticks, so when that happens doesn't
+            matter
+
+
 A side left to chance is drawn from the menu thread's rand(), which differs
 from run to run. Our orders come from config/replay.tsv, given by the hook
 DLL at their tick (docs/HOOK.md, "Orders"); `record` made them, through the
@@ -31,10 +43,11 @@ The menus are driven with tools/run.py (xdotool on the hidden display). The
 game reads the mouse through DirectInput, relatively, so each position is
 reached from the top left corner, where the cursor stops. The moves below
 are in pointer units; the game's cursor moves about 1.6 pixels for each.
-A click can still miss and start another game: the first tick's setup (each
-player's race, the level's cells; tools/trace.py) must be SETUP, or the game
-is played again, up to ATTEMPTS times in all, so a game set up differently
-is never taken for one that plays differently.
+A click can still miss and start another game, or none: the first tick's
+setup (each player's race, the level's cells; tools/trace.py) must be
+SETUP's, and come within three minutes, or the game is played again, up to
+ATTEMPTS times in all, so a game set up differently is never taken for one
+that plays differently.
 """
 from __future__ import annotations
 
@@ -71,9 +84,16 @@ VEHICLE = (31, -67)
 GROUND = (-112, -61)
 HOLD = "0.25"                   # DirectInput misses a quicker click
 
-# The setup the menus are driven to: player 0 the first side's race, player
-# 1 the second's, on the first map's cells (as a run's first tick shows it)
-SETUP = "players=0:1,1:2 cells=0,0-24,24"
+# The setup the menus are driven to, as a run's first tick shows it. The
+# skirmish: player 0 the first side's race, player 1 the second's, on the
+# first map's cells. The campaign: its base's three players and cells
+SETUP = {
+    "skirmish": "players=0:1,1:2 cells=0,0-24,24",
+    "lc": "players=1:1,2:2,3:3 cells=0,40-16,60",
+}
+GAMES = tuple(SETUP)
+START_NEW = (187, 59)           # a campaign's menu: Start new game
+PAUSED = 8                      # seconds without a tick: a briefing is up
 ATTEMPTS = 3
 
 ORDERS_MAGIC = b"E2OR"
@@ -174,7 +194,7 @@ def nudge(dx: int, dy: int) -> None:
 
 
 class SetupError(ReplayError):
-    """The menus set up another game than SETUP."""
+    """The menus set up another game than SETUP's, or none."""
 
 
 def records(path: Path) -> int:
@@ -192,12 +212,13 @@ def first_setup(path: Path) -> str:
     return gs[-1][0].setup()
 
 
-def play(path: Path, ticks: int, hooks_off: str | None, orders: list[Order] | None = None,
-         record: Path | None = None, calls: Path | None = None) -> None:
+def play(game: str, path: Path, ticks: int, hooks_off: str | None,
+         orders: list[Order] | None = None, record: Path | None = None,
+         calls: Path | None = None) -> None:
     """play_once, again while the menus set up another game."""
     for attempt in range(1, ATTEMPTS + 1):
         try:
-            play_once(path, ticks, hooks_off, orders, record, calls)
+            play_once(game, path, ticks, hooks_off, orders, record, calls)
             return
         except SetupError as e:
             if attempt == ATTEMPTS:
@@ -205,8 +226,37 @@ def play(path: Path, ticks: int, hooks_off: str | None, orders: list[Order] | No
             print(f"replay: {e}; again ({attempt + 1} of {ATTEMPTS})")
 
 
-def play_once(path: Path, ticks: int, hooks_off: str | None, orders: list[Order] | None = None,
-              record: Path | None = None, calls: Path | None = None) -> None:
+def skirmish_menus() -> None:
+    """From the main menu to a skirmish, with the sides set, started."""
+    run("key", "s")
+    time.sleep(6)
+    at(*NEW_PLAYER)
+    run("type", "replay")
+    run("key", "Return")
+    time.sleep(8)
+    at(*OUR_SIDE)
+    nudge(*SIDE_FIRST)
+    at(*COMPUTER_SIDE)
+    nudge(*SIDE_SECOND)
+    run("shot", str(OUT / "setup.png"))
+    at(*START)
+
+
+def campaign_menus(key: str) -> None:
+    """From the main menu to a new campaign of the side KEY opens."""
+    run("key", key)
+    time.sleep(6)
+    at(*NEW_PLAYER)
+    run("type", "replay")
+    run("key", "Return")
+    time.sleep(10)
+    run("shot", str(OUT / "setup.png"))
+    at(*START_NEW)
+
+
+def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
+              orders: list[Order] | None = None, record: Path | None = None,
+              calls: Path | None = None) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     shot = OUT / "shot.png"
     path.unlink(missing_ok=True)
@@ -230,26 +280,19 @@ def play_once(path: Path, ticks: int, hooks_off: str | None, orders: list[Order]
         else:
             raise ReplayError(f"no menu after three minutes ({shot})")
         time.sleep(3)
-        run("key", "s")                 # skirmish
-        time.sleep(6)
-        at(*NEW_PLAYER)
-        run("type", "replay")
-        run("key", "Return")
-        time.sleep(8)
-        at(*OUR_SIDE)
-        nudge(*SIDE_FIRST)
-        at(*COMPUTER_SIDE)
-        nudge(*SIDE_SECOND)
-        run("shot", str(OUT / "setup.png"))
-        at(*START)
+        if game == "skirmish":
+            skirmish_menus()
+        else:
+            campaign_menus("l")
         deadline = time.monotonic() + 180
         while records(path) < 1:            # the map is up
             if time.monotonic() > deadline:
                 brightness(shot)
-                raise ReplayError(f"no game after three minutes ({shot}, {OUT / 'setup.png'})")
+                # a click missed: the menus are still up
+                raise SetupError(f"no game after three minutes ({shot}, {OUT / 'setup.png'})")
             time.sleep(1)
         got = first_setup(path)
-        if got != SETUP:
+        if got != SETUP[game]:
             raise SetupError(f"set up {got}, not {SETUP} ({OUT / 'setup.png'})")
         if record:
             while records(path) < 20:      # the map is up
@@ -262,10 +305,15 @@ def play_once(path: Path, ticks: int, hooks_off: str | None, orders: list[Order]
                 time.sleep(2)
         deadline = time.monotonic() + 180 + 3 * ticks / TICK_RATE
         last, last_change = 0, time.monotonic()
+        closed = 0
         while (n := records(path)) < ticks:
             now = time.monotonic()
             if n != last:
                 last, last_change = n, now
+            elif game != "skirmish" and now - last_change > PAUSED and closed < 20:
+                run("key", "Return")        # a briefing: closed
+                closed += 1
+                last_change = now
             if now > deadline or (n and now - last_change > 60):
                 brightness(shot)
                 raise ReplayError(f"{n} of {ticks} ticks traced ({shot}, {OUT / 'setup.png'})")
@@ -291,7 +339,7 @@ def originals() -> list[str]:
 def cmd_play(args: argparse.Namespace) -> int:
     orders = read_tsv(Path(args.orders)) if args.orders else None
     calls = Path(args.calls).resolve() if args.calls else None
-    play(Path(args.trace).resolve(), args.ticks, args.hooks_off, orders, calls=calls)
+    play(args.game, Path(args.trace).resolve(), args.ticks, args.hooks_off, orders, calls=calls)
     return 0
 
 
@@ -306,7 +354,7 @@ def read_calls(path: Path) -> dict[str, int]:
 
 def cmd_record(args: argparse.Namespace) -> int:
     out = Path(args.orders).resolve()
-    play(Path(args.trace).resolve(), args.ticks, None, record=out)
+    play("skirmish", Path(args.trace).resolve(), args.ticks, None, record=out)
     for o in read_orders(out):
         print(tsv_line(o))
     return 0
@@ -319,27 +367,43 @@ def cmd_orders(args: argparse.Namespace) -> int:
 
 
 def cmd_check(args: argparse.Namespace) -> int:
-    ours, orig = OUT / "ours.trace", OUT / "original.trace"
+    games = [args.game] if args.game else list(GAMES)
+    ran: set[str] = set()
+    counted: dict[str, int] = {}
+    for game in games:
+        if check_game(game, args.ticks, ran):
+            return 1
+        counted = read_calls(OUT / f"{game}.calls.tsv")
+    if len(games) > 1:
+        print(f"replay: the games called {len(ran)} of the {len(counted)} in all")
+    return 0
+
+
+def check_game(game: str, ticks: int, ran: set[str]) -> int:
+    """One game played with ours and with the original's; 1 if they differ.
+    The functions it called are added to RAN."""
+    ours, orig = OUT / f"{game}.ours.trace", OUT / f"{game}.original.trace"
     off = originals()
-    orders = read_tsv(ORDERS)
-    calls = OUT / "calls.tsv"
-    play(ours, args.ticks, None, orders, calls=calls)
-    play(orig, args.ticks, ",".join(off) if off else None, orders)
+    orders = read_tsv(ORDERS) if game == "skirmish" else []
+    calls = OUT / f"{game}.calls.tsv"
+    play(game, ours, ticks, None, orders, calls=calls)
+    play(game, orig, ticks, ",".join(off) if off else None, orders)
     a, b = trace.games(trace.load(ours)), trace.games(trace.load(orig))
     if not a or not b:
         raise ReplayError("no game in a trace")
-    ga, gb = a[-1][:args.ticks], b[-1][:args.ticks]
+    ga, gb = a[-1][:ticks], b[-1][:ticks]
     for i, (x, y) in enumerate(zip(ga, gb)):
         if x != y:
-            print(f"replay: differ at game tick {i + 1}, with {len(off)} functions the original's:\n"
-                  f"  ours:     {x}\n  original: {y}")
+            print(f"replay: {game}: differ at game tick {i + 1}, with {len(off)} functions the"
+                  f" original's:\n  ours:     {x}\n  original: {y}")
             return 1
-    print(f"replay: agree over {min(len(ga), len(gb))} ticks and {len(orders)} orders, with"
-          f" {len(off)} functions the original's in one ({', '.join(off) or 'none'})")
+    print(f"replay: {game}: agree over {min(len(ga), len(gb))} ticks and {len(orders)} orders,"
+          f" with {len(off)} functions the original's in one ({', '.join(off) or 'none'})")
     counted = read_calls(calls) if calls.exists() else {}
-    ran = sum(1 for n in counted.values() if n)
-    print(f"replay: the game called {ran} of the {len(counted)} through their address"
-          f" ({calls}: the calls to each)")
+    called = {name for name, n in counted.items() if n}
+    ran |= called
+    print(f"replay: {game}: the game called {len(called)} of the {len(counted)} through their"
+          f" address ({calls}: the calls to each)")
     return 0
 
 
@@ -348,11 +412,13 @@ def main() -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("play")
     s.add_argument("trace")
+    s.add_argument("--game", choices=GAMES, default="skirmish")
     s.add_argument("--ticks", type=int, default=TICKS)
     s.add_argument("--hooks-off", metavar="NAMES")
     s.add_argument("--orders", metavar="TSV")
     s.add_argument("--calls", metavar="TSV")
     s = sub.add_parser("check")
+    s.add_argument("--game", choices=GAMES)
     s.add_argument("--ticks", type=int, default=TICKS)
     s = sub.add_parser("record")
     s.add_argument("trace")

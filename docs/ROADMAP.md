@@ -162,9 +162,9 @@ What everything else stands on, in an order that lets us see and test it:
       project. Started: a probe on the world tick writes a trace of the
       tick counters, the random generators' states and a hash of the
       objects in the level's grid, and
-      `make replay-check` plays a skirmish with our functions and
-      without and compares the two (docs/HOOK.md, "Probes"). Orders by
-      tick and more state per tick are next.
+      `make replay-check` plays a skirmish, with orders by tick, and a
+      campaign's base with our functions and without and compares the
+      two (docs/HOOK.md, "Probes"). More state per tick is next.
 
 ## Phase 3: decompilation
 
