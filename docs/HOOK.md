@@ -434,6 +434,23 @@ address twice, then the return address, the caller. The
 threads there at load are armed from the loader's thread, the later ones
 arm themselves. It works under Wine here even with ptrace restricted.
 
+## Counting calls
+
+Whether a replay runs one of ours is what makes it evidence for that
+function. `E2150_CALLS` (`run.py start --calls FILE`, `replay.py play
+--calls TSV`) counts the calls to every function in the table, with no
+limit like the watchpoints' four:
+- The jump the DLL writes at the original's address goes through a stub
+  that counts first (`lock inc`), then jumps to ours.
+- The counts go to the file every 20 world ticks while tracing. A replay
+  stops the game by killing it, so nothing would run at exit.
+- Only calls through the original's address are counted: the game's, and
+  ours that go through a thunk. A call from one of ours to another in
+  `src/` goes straight there.
+
+`replay.py check` counts in its run with ours (`build/replay/calls.tsv`)
+and says how many of the table's functions the game called.
+
 ## Not yet
 
 - The comparer and the table know nothing of C++ classes yet: a method's

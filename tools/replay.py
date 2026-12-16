@@ -2,16 +2,18 @@
 """The replay harness (docs/HOOK.md, "Probes"): the same skirmish played
 with our functions and without, tick for tick.
 
-  replay.py play TRACE [--ticks N] [--hooks-off NAMES] [--orders TSV]
+  replay.py play TRACE [--ticks N] [--hooks-off NAMES] [--orders TSV] [--calls TSV]
                     the game through the hook DLL with its probes on, a new
                     player, a skirmish with the sides chosen, until N world
                     ticks are in TRACE; then the game is stopped. --orders:
-                    the orders in TSV given by tick (default none)
+                    the orders in TSV given by tick (default none); --calls:
+                    each of ours's calls counted into TSV (docs/HOOK.md)
   replay.py check [--ticks N]
                     play twice, with config/replay.tsv's orders: once with
                     every function of config/hooks.tsv ours, once with all
                     but the fixes the original's; the two traces must agree
-                    (tools/trace.py diff)
+                    (tools/trace.py diff). The first run counts the calls to
+                    ours (build/replay/calls.tsv): how many the game ran
   replay.py record TRACE ORDERS
                     play, giving the orders this script gives through the
                     interface, and write them to ORDERS (binary)
@@ -191,11 +193,11 @@ def first_setup(path: Path) -> str:
 
 
 def play(path: Path, ticks: int, hooks_off: str | None, orders: list[Order] | None = None,
-         record: Path | None = None) -> None:
+         record: Path | None = None, calls: Path | None = None) -> None:
     """play_once, again while the menus set up another game."""
     for attempt in range(1, ATTEMPTS + 1):
         try:
-            play_once(path, ticks, hooks_off, orders, record)
+            play_once(path, ticks, hooks_off, orders, record, calls)
             return
         except SetupError as e:
             if attempt == ATTEMPTS:
@@ -204,7 +206,7 @@ def play(path: Path, ticks: int, hooks_off: str | None, orders: list[Order] | No
 
 
 def play_once(path: Path, ticks: int, hooks_off: str | None, orders: list[Order] | None = None,
-              record: Path | None = None) -> None:
+              record: Path | None = None, calls: Path | None = None) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     shot = OUT / "shot.png"
     path.unlink(missing_ok=True)
@@ -216,6 +218,8 @@ def play_once(path: Path, ticks: int, hooks_off: str | None, orders: list[Order]
         start += ["--orders", str(OUT / "orders.bin")]
     if record:
         start += ["--record", str(record)]
+    if calls:
+        start += ["--calls", str(calls)]
     run(*start)
     try:
         # the main menu: the screen stops being black
@@ -286,8 +290,18 @@ def originals() -> list[str]:
 
 def cmd_play(args: argparse.Namespace) -> int:
     orders = read_tsv(Path(args.orders)) if args.orders else None
-    play(Path(args.trace).resolve(), args.ticks, args.hooks_off, orders)
+    calls = Path(args.calls).resolve() if args.calls else None
+    play(Path(args.trace).resolve(), args.ticks, args.hooks_off, orders, calls=calls)
     return 0
+
+
+def read_calls(path: Path) -> dict[str, int]:
+    """hook.cpp's counts: a line per function, its address, name and calls."""
+    out: dict[str, int] = {}
+    for line in path.read_text().splitlines():
+        address, name, n = line.split("\t")
+        out[name] = int(n)
+    return out
 
 
 def cmd_record(args: argparse.Namespace) -> int:
@@ -308,7 +322,8 @@ def cmd_check(args: argparse.Namespace) -> int:
     ours, orig = OUT / "ours.trace", OUT / "original.trace"
     off = originals()
     orders = read_tsv(ORDERS)
-    play(ours, args.ticks, None, orders)
+    calls = OUT / "calls.tsv"
+    play(ours, args.ticks, None, orders, calls=calls)
     play(orig, args.ticks, ",".join(off) if off else None, orders)
     a, b = trace.games(trace.load(ours)), trace.games(trace.load(orig))
     if not a or not b:
@@ -321,6 +336,10 @@ def cmd_check(args: argparse.Namespace) -> int:
             return 1
     print(f"replay: agree over {min(len(ga), len(gb))} ticks and {len(orders)} orders, with"
           f" {len(off)} functions the original's in one ({', '.join(off) or 'none'})")
+    counted = read_calls(calls) if calls.exists() else {}
+    ran = sum(1 for n in counted.values() if n)
+    print(f"replay: the game called {ran} of the {len(counted)} through their address"
+          f" ({calls}: the calls to each)")
     return 0
 
 
@@ -332,6 +351,7 @@ def main() -> int:
     s.add_argument("--ticks", type=int, default=TICKS)
     s.add_argument("--hooks-off", metavar="NAMES")
     s.add_argument("--orders", metavar="TSV")
+    s.add_argument("--calls", metavar="TSV")
     s = sub.add_parser("check")
     s.add_argument("--ticks", type=int, default=TICKS)
     s = sub.add_parser("record")

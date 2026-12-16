@@ -98,6 +98,7 @@ static void setup(TickRecord &r)
 extern "C" int __stdcall probe_world_tick(unsigned flags)
 {
     orders_before_tick();
+    calls_tick();
     int result = FUN_00469610(flags);
     TickRecord r;
     r.worldTicks = DAT_00767a50;

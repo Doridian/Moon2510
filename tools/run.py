@@ -4,7 +4,7 @@
   run.py setup                  the Wine prefix, build/run/ and the registry
   run.py start [--visible] [--music] [--debug CHANNELS] [--timeout S]
                [--hook] [--hooks-off NAMES] [--trace FILE]
-               [--orders FILE | --record FILE]
+               [--orders FILE | --record FILE] [--calls FILE]
                                 setup, then the game in a Wine desktop on a fresh
                                 Xvfb display (--visible: on $DISPLAY instead);
                                 returns once its window is up. --hook: through
@@ -13,7 +13,9 @@
                                 --trace: the probes on, their trace to FILE
                                 (tools/trace.py reads it); with it, --orders
                                 gives the orders FILE holds by tick, --record
-                                writes the interface's there (docs/HOOK.md)
+                                writes the interface's there (docs/HOOK.md);
+                                --calls: each of ours's calls counted, to FILE
+                                (written every 20 traced ticks)
   run.py shot [FILE]            a screenshot (default build/run/shot.png)
   run.py key KEY...             keys, by X keysym names (Return, Escape, s, ...)
   run.py type TEXT              text, typed
@@ -51,8 +53,11 @@ TITLE = "Earth 2150"   # the main window's title (CreateMainWindow, 0x40a790)
 KEY = r"Software\Topware\Earth 2150\BaseGame"
 
 
-def env(display=None, music=False, debug=None, hooks_off=None, trace=None, orders=None, record=None):
+def env(display=None, music=False, debug=None, hooks_off=None, trace=None, orders=None, record=None,
+        calls=None):
     e = dict(os.environ)
+    if calls:
+        e["E2150_CALLS"] = winpath(Path(calls).resolve())
     if trace:
         e["E2150_TRACE"] = winpath(Path(trace).resolve())
     if orders:
@@ -229,6 +234,8 @@ def cmd_start(args):
         raise SystemExit("run: --orders and --record need --trace")
     if args.orders and args.record:
         raise SystemExit("run: --orders or --record, not both")
+    if args.calls and not args.trace:
+        raise SystemExit("run: --calls needs --trace")
     if args.hook:
         for name in ("e2150hook.dll", "e2150load.exe"):
             built = ROOT / "build" / "hook" / name
@@ -244,7 +251,7 @@ def cmd_start(args):
     subprocess.Popen(["wine", "explorer", f"/desktop=E2150,{WIDTH}x{HEIGHT}",
                       winpath(RUN / program)],
                      cwd=RUN, env=env(display, args.music, args.debug, args.hooks_off, args.trace,
-                             args.orders, args.record),
+                             args.orders, args.record, args.calls),
                      stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
     deadline = time.time() + args.timeout
     while time.time() < deadline:
@@ -292,6 +299,7 @@ def main():
     s.add_argument("--trace", metavar="FILE")
     s.add_argument("--orders", metavar="FILE")
     s.add_argument("--record", metavar="FILE")
+    s.add_argument("--calls", metavar="FILE")
     s = sub.add_parser("shot")
     s.add_argument("file", nargs="?")
     s = sub.add_parser("key")
