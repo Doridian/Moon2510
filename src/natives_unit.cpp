@@ -2202,3 +2202,30 @@ extern "C" int __stdcall FUN_00537220(Class_0073d150 *object)
         return 1;
     return 0;
 }
+
+// Slot 128 of one unit in the list, or of all of them (-1)
+extern "C" void __stdcall FUN_004c60b0(Class_00733594 *unit, int index, int a)
+{
+    if (unit && index_or_all(unit, index)) {
+        if (index == -1) {
+            for (int i = 0; i < unit->field_11c; i++)
+                unit->field_118[i].field_0->FUN_00547ac0_s128(a);
+        } else
+            unit->field_118[index].field_0->FUN_00547ac0_s128(a);
+    }
+}
+
+// Slot 119 of one unit in the list, or its sum over all of them (-1)
+extern "C" int __stdcall FUN_004c5d00(Class_00733594 *unit, int index)
+{
+    if (unit && index_or_all(unit, index)) {
+        if (index == -1) {
+            int sum = 0;
+            for (int i = 0; i < unit->field_11c; i++)
+                sum += unit->field_118[i].field_0->FUN_0049bd90_s119();
+            return sum;
+        }
+        return unit->field_118[index].field_0->FUN_0049bd90_s119();
+    }
+    return 0;
+}

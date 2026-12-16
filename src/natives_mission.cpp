@@ -378,6 +378,27 @@ extern "C" void __stdcall FUN_004d1800(Class_0073a940 *level, int a, int x, int 
 
 AREA_NATIVE(HideArea, DAT_0074a620, FUN_004d1800)
 
+extern "C" const char DAT_0074a608[];   // DamageArea
+extern "C" void __stdcall FUN_004d0ef0(Class_0073a940 *level, int a, int x, int y, int layer,
+                                       int b, int c);
+
+// As the area natives, with an amount from 0 to 100
+extern "C" void __stdcall DamageArea(Class_0073ac24 *mission, unsigned a, int x, int y,
+                                     int layer, int b, int c)
+{
+    if (mission && !(a & 0xffff0000)) {
+        POINT pt;
+        pt.x = x;
+        pt.y = y;
+        if (PtInRect(&mission->field_4c->field_8, pt) && (layer == 0 || layer == 1)
+            && c >= 0 && c <= 100) {
+            FUN_004d0ef0(mission->field_4c, a, x, y, layer, b, c);
+            return;
+        }
+    }
+    ReportScriptError_IIIIII(DAT_0074a608, mission, a, x, y, layer, b, c);
+}
+
 extern "C" int DAT_009d0908;            // 0x572550 sets it
 
 extern "C" void __stdcall FUN_00572550(int a)

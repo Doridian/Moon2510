@@ -1046,3 +1046,28 @@ extern "C" int __stdcall FUN_0058e100(Class_00733b90 *player, Class_00733b90 *ot
         return player->field_8->field_44 & other->field_8->field_30;
     return 0;
 }
+
+// The AI's chosen player's part in the same level, if its AI has feature
+// bit 0; else 0
+extern "C" Class_00733b90 *__stdcall FUN_0058e1b0(Class_00733b90 *player)
+{
+    if (player) {
+        Class_0073ab3c *ai = player->FUN_004c8ff0();
+        if (ai->field_ec >= 0) {
+            Class_0073a940 *level = player->FUN_004c82b0();
+            Class_00730a1c *chosen = DAT_00767a6c[ai->field_ec];
+            if (chosen) {
+                int index;
+                for (index = 0; index < 4; index++)
+                    if (DAT_00767aac[index] == level)
+                        goto found;
+                index = -1;
+            found:
+                Class_00733b90 *part = chosen->FUN_0046ded0(index);
+                if (part && part->FUN_004c8ff0()->field_1c4 & 1)
+                    return part;
+            }
+        }
+    }
+    return 0;
+}
