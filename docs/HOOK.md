@@ -192,8 +192,10 @@ the probes and opens the trace; without it, nothing changes.
 The one probe so far is on the tick thread's call of the world tick
 (0x40ac5e, `FUN_00469610`, a `__stdcall`): after each tick it writes a
 record of the tick counters, the game's state, the three random
-generators' states, and the objects in the current level's grid, counted
-and hashed (`hook/trace.h`).
+generators' states, the objects in the current level's grid, counted
+and hashed, and the game's setup: each player's race, by number
+(`DAT_00767a6c`, the race at +0x2c of `Class_00730a1c`, `src/player.h`),
+and the current level's cells (`hook/trace.h`).
 
 The grid is `DAT_009cc8b8`: 64 cells a row, a cell four tiles each way,
 each null or a list of the objects in it (items at +4, count at +8). The
@@ -223,6 +225,14 @@ traces must agree tick for tick. `replay.py play TRACE` plays one.
 Each run starts a fresh player, takes the menu's defaults and sets the
 sides, then runs 1200 ticks, a minute of game time, with the orders of
 `config/replay.tsv` given at their ticks ("Orders" below).
+
+The menus are driven through `xdotool`, and a click can miss: once, a run
+started another game, whose trace differed from the first tick. So the
+first tick's setup must be the one the drive intends (`SETUP` in
+`tools/replay.py`: player 0 race 1, player 1 race 2, on cells 0,0 to
+24,24), or the game is stopped and played again, three times at most. A
+check that fails is then a game that plays differently, not one set up
+differently.
 
 What the traces have shown so far:
 

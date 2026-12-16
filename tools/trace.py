@@ -7,8 +7,9 @@
                                 differ, tick by tick, or that they agree
 
 A record per world tick, written only in a game: the tick counters, the
-game's state, the three random generators' states, and the objects in the
-current level's grid, counted and hashed (hook/trace.h). The
+game's state, the three random generators' states, the objects in the
+current level's grid, counted and hashed, and the game's setup: each
+player's race and the level's cells (hook/trace.h). The
 world tick counter runs on from one game to the next, so a game is a run of
 records whose counter goes up by one.
 """
@@ -21,8 +22,9 @@ from pathlib import Path
 from typing import NamedTuple
 
 MAGIC = b"E2TR"
-VERSION = 2
-RECORD = struct.Struct("<IIiIIIII")
+VERSION = 3
+RECORD = struct.Struct("<IIiIIIII16s4s")
+NO_PLAYER = 0xFF
 
 
 class Tick(NamedTuple):
@@ -34,11 +36,19 @@ class Tick(NamedTuple):
     random2: int        # DAT_0075713c
     objects: int        # the live objects in the current level's grid
     object_hash: int    # FNV-1a over their cells and classes (vtables), cell by cell
+    races: bytes        # each player's race, by number (DAT_00767a6c); NO_PLAYER for none
+    cells: bytes        # the current level's cells: x0, y0, x1, y1
+
+    def setup(self) -> str:
+        """Who plays which race, on which cells: number:race, then x0,y0-x1,y1."""
+        players = ",".join(f"{n}:{r}" for n, r in enumerate(self.races) if r != NO_PLAYER)
+        c = self.cells
+        return f"players={players or '-'} cells={c[0]},{c[1]}-{c[2]},{c[3]}"
 
     def __str__(self) -> str:
         return (f"world={self.world} other={self.other} state={self.state} "
                 f"random={self.random0:08x},{self.random1:08x},{self.random2:08x} "
-                f"objects={self.objects} hash={self.object_hash:08x}")
+                f"objects={self.objects} hash={self.object_hash:08x} {self.setup()}")
 
 
 def load(path: str | Path) -> list[Tick]:

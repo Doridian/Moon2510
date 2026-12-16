@@ -5,6 +5,7 @@
 #include "trace.h"
 #include "orders.h"
 #include "world.h"
+#include "../src/player.h"
 
 extern "C" int __stdcall FUN_00469610(unsigned flags);  // the world tick
 extern "C" DWORD DAT_00767a50;
@@ -78,6 +79,21 @@ void trace_install()
     }
 }
 
+// Who plays which race, on which cells: what the menus set up, so the
+// harness can tell a game set up differently from one that plays differently.
+static void setup(TickRecord &r)
+{
+    for (int i = 0; i < 16; i++)
+        r.races[i] = DAT_00767a6c[i] ? (BYTE)DAT_00767a6c[i]->field_2c : 0xFF;
+    int x0, y0, x1, y1;
+    if (!grid_bounds(x0, y0, x1, y1))
+        x0 = y0 = x1 = y1 = 0xFF;
+    r.cells[0] = (BYTE)x0;
+    r.cells[1] = (BYTE)y0;
+    r.cells[2] = (BYTE)x1;
+    r.cells[3] = (BYTE)y1;
+}
+
 // The tick thread's call of the world tick.
 extern "C" int __stdcall probe_world_tick(unsigned flags)
 {
@@ -91,6 +107,7 @@ extern "C" int __stdcall probe_world_tick(unsigned flags)
     r.random[1] = DAT_00757138;
     r.random[2] = DAT_0075713c;
     hash_grid(r);
+    setup(r);
     trace_write(&r, sizeof r);
     return result;
 }
