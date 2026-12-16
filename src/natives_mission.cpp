@@ -6,6 +6,7 @@
 #include <windows.h>
 #undef SetTimer
 #include "mission.h"
+#include "counted.h"
 #include "scripterror.h"
 
 // The natives' names, for their error reports
@@ -330,7 +331,7 @@ extern "C" void __stdcall FUN_005488c0(int x, int y, int layer, Class_0073d150 *
 
 // The object at the point, or 0. Its reference is given back before it's
 // returned. There's no test of the mission.
-extern "C" Class_0073d150 *__stdcall GetUnit(Class_0073ac24 *mission, int x, int y, int layer)
+extern "C" Class_0073d150 *__stdcall GetUnit_878(Class_0073ac24 *mission, int x, int y, int layer)
 {
     if (layer == 0 || layer == 1) {
         POINT pt;

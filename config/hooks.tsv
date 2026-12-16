@@ -276,6 +276,7 @@
 00587ea0	IsInWorld	match
 00587f60	ChangePlayer	match
 005880a0	IsPointLocated_450	match
+005884b0	FUN_005884b0	match
 00588580	SetName	match
 005885c0	GetName	match
 00589490	GetIFF	match
@@ -379,9 +380,9 @@
 005909c0	SetGoalState	match
 00590a50	GetGoalState	match
 00590b30	Snow	match
-00590d40	KillArea	match
-00590e50	ShowArea	match
-00590fe0	GetUnit	match
+00590d40	KillArea	equiv	registers only, as ShowArea's
+00590e50	ShowArea	equiv	registers only: the original keeps x and y in registers, ours y and the layer (tried: the point built four ways, the checks nested)
+00590fe0	GetUnit_878	equiv	the release's second test of the object only: the original's is a delete through the virtual destructor, which our slot 3 (called by name, as everywhere else) can't be, so VC6 drops the test
 00591140	EnableEndMissionButton_873	match
 00591180	EnableEndMissionButton_872	match
 005912e0	FUN_005912e0	match

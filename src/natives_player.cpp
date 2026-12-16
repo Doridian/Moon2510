@@ -6,6 +6,7 @@
 #include "command.h"
 #include "scripterror.h"
 #include "array.h"
+#include "game.h"
 
 // The natives' names, the original's strings, which their reports give
 extern "C" const char DAT_00749aa4[];   // AddMoney
@@ -410,4 +411,24 @@ extern "C" Class_0073d150 *__stdcall GetScriptUnit_467(Class_00733b90 *player, i
     }
     ReportScriptError_I(DAT_00749b90, 0, number);
     return 0;
+}
+
+extern "C" void __stdcall FUN_005725c0(int a, int b, int c, int d, int e, int f, int level);
+
+// The player's level's index, the level asked for each time round
+static inline int level_index_of(Class_00733b90 *player)
+{
+    for (int i = 0; i < 4; i++)
+        if (DAT_00767aac[i] == player->FUN_004c82b0())
+            return i;
+    return -1;
+}
+
+// Only for the part 0x47e0a0 gives: its arguments and its level's index to
+// 0x5725c0
+extern "C" void __stdcall FUN_005884b0(Class_00733b90 *player, int a, int b, int c, int d, int e,
+                                       int f)
+{
+    if (player == DAT_00767a68->FUN_0047e0a0())
+        FUN_005725c0(a, b, c, d, e, f, level_index_of(player));
 }

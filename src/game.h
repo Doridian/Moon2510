@@ -7,6 +7,7 @@
 #include <windows.h>
 
 class Class_0073a940;
+class Class_00733b90;
 
 // Its base: the vtable and one word (constructor 0x6ffb60). The counted
 // base, Class_0073d150, shares four of its six slots.
@@ -57,6 +58,7 @@ public:
     // SetConsoleTextCol2's
     void FUN_0048e460(Class_0073a940 *level, const char *text);
     void FUN_0048e840(Class_0073a940 *level, int colour, const char *text);
+    Class_00733b90 *FUN_0047e0a0();     // a player's part, its +8: 0x5884b0 acts for it alone
 
     BYTE unknown_8[0x81c - 8];
 };

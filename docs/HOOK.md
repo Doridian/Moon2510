@@ -283,13 +283,17 @@ Four more named ones, each with what it settles:
   (0 or 1).
 - `CreateArtefact`: takes a layer, 0 or 1, as well, and hands its
   arguments to 0x4165d0.
-- `GetUnit`: returns the object at a point in a layer, from 0x5488c0. It
-  gives back the reference it got before returning the pointer. That
+- `GetUnit_878`: returns the object at a point in a layer, from 0x5488c0.
+  It gives back the reference it got before returning the pointer. That
   release tests the object again before the deleting destructor, as
-  `delete` would (`release_deleting`, `src/counted.h`).
+  `delete` would. VC6 drops our second test, so it's an equivalent
+  (`release_deleting`, `src/counted.h`).
 - `ShowArea` and `KillArea`: check a point in the mission's level and a
-  layer, and hand them to 0x4d1560 and 0x4d0920 with the level.
+  layer, and hand them to 0x4d1560 and 0x4d0920 with the level. They're
+  equivalents that differ in registers.
 - `GetScriptUnit_467`: asks the player (0x4735b0).
+- 0x5884b0: acts only for the player's part that `DAT_00767a68` gives
+  (0x47e0a0), and hands its arguments and its level's index to 0x5725c0.
 - Two more registered without the script's object: one sets a global, one
   calls 0x5718c0 with its last two arguments fixed.
 
