@@ -983,3 +983,26 @@ extern "C" void __stdcall RussianAttack_420(Class_00733b90 *player, Class_0073d1
     }
     ReportScriptError_X(DAT_0074a518, player, (unsigned)target);
 }
+
+// An object made from its names (0x588800) put at a point through its slot
+// 13; returned if its bit 2 at +4 is then set, else 0. As 0x588630, it's an
+// equivalent for the reference taken and given back at once.
+extern "C" Class_0073d150 *__stdcall FUN_00588740(Class_00733b90 *player, int x, int y, int a,
+                                                  const char *s1, const char *s2,
+                                                  const char *s3, const char *s4,
+                                                  const char *s5, const char *s6)
+{
+    Class_00730aec *object =
+        static_cast<Class_00730aec *>(FUN_00588800(player, s1, s2, s3, s4, s5, s6, -1));
+    if (!object)
+        return 0;
+    object->field_8++;
+    release(object);
+    object->FUN_0049bd80(x, y, a, 0, 1);
+    if (object->field_4 & 4) {
+        release(object);
+        return object;
+    }
+    release(object);
+    return 0;
+}
