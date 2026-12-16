@@ -38,7 +38,7 @@ The map keeps growing, and these can proceed in parallel without a
 compiler. Open an issue saying which one you're taking (and which address
 range or class), so two people don't do the same work:
 
-- **Name classes.** `config/classes.tsv` has 386 classes with their
+- **Name classes.** `config/classes.tsv` has 401 classes with their
   bases, constructors, destructors and sizes, all `Class_<vtable>` so far.
   Follow docs/CLASSES.md, "Naming a class". Edit only the `name` and
   `evidence` columns (the rest is generated) and run `make classes-check`.

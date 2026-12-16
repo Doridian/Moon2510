@@ -15,7 +15,7 @@ from the executable and our shared names (`make analyze`), `.text` is
 cut into the game's code and its libraries, and compiled functions can
 be compared with the original's, compiled by VC6 under Wine with flags
 that zlib proves (`make zlib-check`). The map has its first pass: the
-script interface's natives, 386 classes, the subsystems and the
+script interface's natives, 401 classes, the subsystems and the
 DirectPlay seam. Nothing of the game is decompiled yet.
 docs/ROADMAP.md has the plan; **docs/CONTRIBUTING.md has what you can do
 now**, with or without an AI agent.

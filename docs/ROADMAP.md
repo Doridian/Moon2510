@@ -86,8 +86,8 @@ Lost Souls come after (phase 8).
         constructor, anonymously (likely bound by order); 16 error
         reporters; 167 natives named by the name they report;
       - classes (docs/CLASSES.md, `config/classes.tsv`, `make classes`,
-        `make classes-check`): 386 vtables of 429 candidates, bases,
-        constructors, destructors, 88 sizes; one family of 178 subclasses
+        `make classes-check`): 401 vtables of 412 candidates, bases,
+        constructors, destructors, 97 sizes; one family of 178 subclasses
         under `Class_0072b394`. Names wait for evidence;
       - subsystems (docs/SUBSYSTEMS.md, `make subsystems`): functions
         tagged by import, by 482 `GetProcAddress` slots and by COM GUID;
