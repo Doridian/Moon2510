@@ -331,7 +331,9 @@
 00586ce0	GetScriptData	match
 00586d20	GetScriptUnit_468	match
 00586d60	GetScriptUnit_467	match
+00586d90	GiveAllUnitsTo_466	equiv	registers only, in the walk over a cell: as GetNumberOfUnits_461's; and the release there tests the object again, which VC6 8168 drops
 00586f90	GiveAllUnitsTo_465	match
+00586fc0	GiveAllBuildingsTo_464	equiv	registers only, in the walk over a cell: as GetNumberOfUnits_461's; and the release there tests the object again, which VC6 8168 drops
 005871c0	GiveAllBuildingsTo_463	match
 005871f0	GiveTo	match
 00587250	GetNumberOfBuildings_458	match
