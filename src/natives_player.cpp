@@ -432,3 +432,17 @@ extern "C" void __stdcall FUN_005884b0(Class_00733b90 *player, int a, int b, int
     if (player == DAT_00767a68->FUN_0047e0a0())
         FUN_005725c0(a, b, c, d, e, f, level_index_of(player));
 }
+
+// The player's AI's arrays at +0x14c and +0x188, with an index below 32, to
+// the AI's 0x579230 (which acts only while its player's +0x48 is 2)
+extern "C" void __stdcall FUN_0058d340(Class_00733b90 *player, int index)
+{
+    if (player && index >= 0 && index < 32)
+        player->FUN_004c8ff0()->FUN_00579230(&player->FUN_004c8ff0()->field_14c, index);
+}
+
+extern "C" void __stdcall FUN_0058d400(Class_00733b90 *player, int index)
+{
+    if (player && index >= 0 && index < 32)
+        player->FUN_004c8ff0()->FUN_00579230(&player->FUN_004c8ff0()->field_188, index);
+}

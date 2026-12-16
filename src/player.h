@@ -6,9 +6,10 @@
 #ifndef E2150_PLAYER_H
 #define E2150_PLAYER_H
 
+#include "array.h"
+
 class Class_00733b90;
 class Class_0073d150;
-class Class_0072bcd4;
 
 // A player (0x22c bytes; constructor 0x46b990, config/classes.tsv)
 class Class_00730a1c {
@@ -112,11 +113,19 @@ public:
     virtual Class_0073ab3c *FUN_00578e90(unsigned flags);  // the deleting destructor
     virtual int FUN_0057a430();
 
+    void FUN_00579230(Class_00733c60 *array, int index);
+
     BYTE unknown_04[0xec - 4];
     int field_ec;                       // a player's number, ChooseEnemy's; -1 at first
     BYTE unknown_f0[0x140 - 0xf0];
     int field_140;                      // 0 to 31: 0x58d2b0 sets it
-    BYTE unknown_144[0x1c4 - 0x144];
+    BYTE unknown_144[0x14c - 0x144];
+    Class_00733c60 field_14c;           // 0x58d340 hands one to 0x579230
+    Class_00733c60 field_160;
+    Class_00733c60 field_174;
+    Class_00733c60 field_188;           // 0x58d400 hands one to 0x579230
+    Class_00733c60 field_19c;
+    BYTE unknown_1b0[0x1c4 - 0x1b0];
     unsigned field_1c4;                 // features: AIEnableFeatures sets and clears its bits
                                         // but 0, 2 and 3
     BYTE unknown_1c8[0x2cc - 0x1c8];

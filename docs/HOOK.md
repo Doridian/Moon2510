@@ -299,6 +299,9 @@ Four more named ones, each with what it settles:
 - 0x537110: the distance between two points, as 0x537650 counts it: the
   larger difference and half the smaller, each through 0x537630, taken by
   reference.
+- 0x58d340 and 0x58d400: hand one of the AI's five arrays (at +0x14c and
+  +0x188, `Class_00733c60`, another of the counted arrays) and an index
+  below 32 to the AI's 0x579230.
 - 0x5723f0: makes a game string of its text, inline as the game's
   constructor from text does (`Type_006fe590::make`), and hands it to the
   game object (0x489990).

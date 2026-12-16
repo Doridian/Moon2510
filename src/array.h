@@ -8,6 +8,19 @@
 #include <string.h>
 #include "counted.h"
 
+// Another of the arrays (0x14 bytes; vtable 0x733c60, its first three slots
+// Class_0072bcd4's): the AI's five at +0x14c (0x579570 stores the vtable
+// inline). What it holds isn't known yet.
+class Class_00733c60 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_004159c0(int a);
+    virtual int FUN_00474150(int a);
+    virtual Class_00733c60 *FUN_004d2160(unsigned flags);  // the deleting destructor
+
+    BYTE unknown_4[0x14 - 4];
+};
+
 // An element let go of: its object released, out of line (__thiscall on the
 // element; called as __fastcall, the element in ECX)
 extern "C" void __fastcall FUN_00497010(Class_0073d150 **element);
