@@ -1721,3 +1721,18 @@ extern "C" void __stdcall FUN_004c6220(Class_00733594 *unit, int a, int b, int c
     if (unit && (unit->FUN_00404110() & 0x20101) == 0x20101)
         unit->FUN_004c3840(a, b, c);
 }
+
+// Slot 68 with three arguments and what slot 39 gives
+extern "C" void __stdcall FUN_004b7370(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        unit->FUN_004786d0_s68(a, b, c, unit->FUN_0049bd90());
+}
+
+extern "C" int __stdcall FUN_0044af20(Class_00730aec *unit, int a, int b, int c, int d, int e,
+                                      int f)
+{
+    if (unit)
+        return unit->FUN_00478730_s281(a, b, c, d, e, f);
+    return 0;
+}
