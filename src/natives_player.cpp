@@ -583,3 +583,42 @@ extern "C" void __stdcall FUN_00588510(Class_00733b90 *player, int a, int b, int
     if (player == DAT_00767a68->FUN_0047e0a0())
         FUN_005727c0(a, b, c, d, e, f, level_index_of(player), g, h);
 }
+
+// An object made from its names (0x588800), or 0
+extern "C" Class_0073d150 *__stdcall FUN_00588800(Class_00733b90 *player, const char *a,
+                                                  const char *b, const char *c, const char *d,
+                                                  const char *e, const char *f, int g);
+
+// An object made from its names and put on the map for the player's AI;
+// returned if that worked and its bit 2 at +4 is set, else 0
+extern "C" Class_0073d150 *__stdcall FUN_00588630(Class_00733b90 *player, int x, int y, int a,
+                                                  const char *s1, const char *s2,
+                                                  const char *s3, const char *s4,
+                                                  const char *s5, const char *s6, int g)
+{
+    Class_0073d150 *object = FUN_00588800(player, s1, s2, s3, s4, s5, s6, g);
+    if (!object)
+        return 0;
+    object->field_8++;
+    release(object);
+    int b, c;
+    if (!player->FUN_004c8ff0()->FUN_00583620(object, a, x, y, &b, &c)
+        && !player->FUN_004c8ff0()->FUN_00583620(object, a, x, y, &b, &c)) {
+        release(object);
+        return 0;
+    }
+    if (object->field_4 & 4) {
+        release(object);
+        return object;
+    }
+    release(object);
+    return 0;
+}
+
+extern "C" Class_0073d150 *__stdcall FUN_005885f0(Class_00733b90 *player, int x, int y, int a,
+                                                  const char *s1, const char *s2,
+                                                  const char *s3, const char *s4,
+                                                  const char *s5, const char *s6)
+{
+    return FUN_00588630(player, x, y, a, s1, s2, s3, s4, s5, s6, -1);
+}

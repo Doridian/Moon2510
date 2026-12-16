@@ -308,6 +308,8 @@
 00588510	FUN_00588510	match
 00588580	SetName	match
 005885c0	GetName	match
+005885f0	FUN_005885f0	match
+00588630	FUN_00588630	equiv	the reference taken on the made object and given back at once: the original stores the count twice, VC6 8168 folds the two into a test; and it reads +4 once where the original tests it per release
 00589490	GetIFF	match
 005894c0	GetNumber	match
 005894f0	EnableResearch	match

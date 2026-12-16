@@ -317,6 +317,12 @@ Four more named ones, each with what it settles:
 - `IsGoalEnabled`: grows the goals as `RegisterGoal` does and reads the
   goal's word that `EnableGoal` sets.
 - 0x588510: as 0x5884b0, with eight arguments, to 0x5727c0.
+- 0x588630 makes an object from six names (0x588800) and has the player's
+  AI put it on the map at a point (0x583620, tried twice). It returns the
+  object if that worked and the object's bit 2 at +4 is set. It's an
+  equivalent: the original takes a reference on the new object and gives
+  it back at once with two stores, which VC6 8168 folds into one test.
+  0x5885f0 calls it with -1 as the last argument.
 - 0x58d4c0 (700 call sites): gives the player's AI a script to run. It
   builds the path from the AI players' directory, the name and the
   extension, with the string's inline assignment and appending

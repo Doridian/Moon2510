@@ -118,6 +118,9 @@ public:
     virtual int FUN_0057a430();
 
     void FUN_00579230(Class_00733c60 *array, int index);
+    // The object put on the map at a point, for the AI's player; 0 if it
+    // couldn't be (0x588630 tries twice)
+    int FUN_00583620(Class_0073d150 *object, int a, int x, int y, int *b, int *c);
 
     BYTE unknown_04[0x44 - 4];
     Class_00733b90 *field_44;           // its part (the constructor's argument)
