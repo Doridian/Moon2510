@@ -15,6 +15,11 @@ extern "C" const char DAT_00749b08[];   // EnableSendingToBase
 extern "C" const char DAT_00749b1c[];   // EnableMilitaryUnitsLimit
 extern "C" const char DAT_00749b38[];   // SetMilitaryUnitsLimit
 extern "C" const char DAT_00749b50[];   // GetMilitaryUnitsLimit
+extern "C" const char DAT_00749b70[];   // SetScriptData
+extern "C" const char DAT_00749b80[];   // GetScriptData
+extern "C" const char DAT_00749e18[];   // GetIFF
+extern "C" const char DAT_00749e2c[];   // EnableResearch
+extern "C" const char DAT_00749e48[];   // EnableBuilding
 extern "C" const char DAT_00749e20[];   // GetNumber
 extern "C" const char DAT_00749e6c[];   // GetRace
 
@@ -111,6 +116,49 @@ extern "C" int __stdcall GetRace(Class_00733b90 *player)
     return 0;
 }
 
+extern "C" int __stdcall GetIFF(Class_00733b90 *player)
+{
+    if (player)
+        return player->field_8->field_30;
+    ReportScriptError_V(DAT_00749e18, 0);
+    return 0;
+}
+
+extern "C" int __stdcall GetScriptData(Class_00733b90 *player, int index)
+{
+    if (player)
+        return player->field_8->field_184[index];
+    ReportScriptError_I(DAT_00749b80, 0, index);
+    return 0;
+}
+
+extern "C" void __stdcall SetScriptData(Class_00733b90 *player, int index, int value)
+{
+    if (player) {
+        player->field_8->field_184[index] = value;
+        return;
+    }
+    ReportScriptError_II(DAT_00749b70, 0, index, value);
+}
+
+extern "C" void __stdcall EnableResearch(Class_00733b90 *player, const char *name, int enabled)
+{
+    if (player) {
+        player->FUN_004cf940(name, enabled);
+        return;
+    }
+    ReportScriptError_SI(DAT_00749e2c, 0, name, enabled);
+}
+
+extern "C" void __stdcall EnableBuilding(Class_00733b90 *player, const char *name, int enabled)
+{
+    if (player) {
+        player->FUN_004cf920(name, enabled);
+        return;
+    }
+    ReportScriptError_SI(DAT_00749e48, 0, name, enabled);
+}
+
 // The methods behind them
 
 void Class_00733b90::FUN_004c9220(int amount)
@@ -140,4 +188,14 @@ void Class_00730a1c::FUN_00473520(int limit)
 int Class_00730a1c::FUN_006320b0()
 {
     return field_64;
+}
+
+void Class_00733b90::FUN_004cf920(const char *name, int enabled)
+{
+    field_8->FUN_004733d0(field_10, name, enabled);
+}
+
+void Class_00733b90::FUN_004cf940(const char *name, int enabled)
+{
+    field_8->FUN_00473380(name, enabled);
 }

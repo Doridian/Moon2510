@@ -11,6 +11,8 @@
 00473520	Class_00730a1c::FUN_00473520	match
 004c9220	Class_00733b90::FUN_004c9220	match
 004c9250	Class_00733b90::FUN_004c9250	match
+004cf920	Class_00733b90::FUN_004cf920	match
+004cf940	Class_00733b90::FUN_004cf940	match
 005868e0	AddMoney	match
 00586910	SetMoney	match
 00586940	GetMoney	match
@@ -20,7 +22,12 @@
 00586a60	EnableMilitaryUnitsLimit	match
 00586a90	SetMilitaryUnitsLimit	match
 00586ac0	GetMilitaryUnitsLimit	match
+00586ca0	SetScriptData	match
+00586ce0	GetScriptData	match
+00589490	GetIFF	match
 005894c0	GetNumber	match
+005894f0	EnableResearch	match
+00589580	EnableBuilding	match
 00589670	GetRace	match
 006320b0	Class_00730a1c::FUN_006320b0	match
 006cdef0	ReportScriptError_IS	match
