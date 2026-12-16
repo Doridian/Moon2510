@@ -6,8 +6,8 @@ goes in ignored directories (`dump/`, `build/`), never in the repository
 (CLAUDE.md, "Nothing of the game").
 
 So far: the streams every file goes through, the `.wd` archives, the
-compiled scripts (`.eco`), the textures (`.tex`), and the parameters
-(`.par`).
+compiled scripts (`.eco`), the textures (`.tex`), the parameters
+(`.par`), and the language table (`.lan`).
 
 ## Streams
 
@@ -309,4 +309,28 @@ to two in the install). Their meanings aren't established either.
 tools/par.py info dump/wd/Parameters.wd/Parameters/EARTH2150.par   # counts, the groups' pairs
 tools/par.py dump dump/wd/Parameters.wd/Parameters/EARTH2150.par   # JSON into dump/par/
 make par-check                                                     # both, byte for byte
+```
+
+## The language table (`.lan`)
+
+One file, in `Language.wd`. 0x6ee0e0 reads it, and puts each pair in the
+game's table of strings by key, the same table 0x6eda90 looks strings up
+in. `tools/lan.py` parses it and dumps the pairs as JSON. `make
+lan-check` parses it and writes it back byte for byte.
+
+| field | | |
+| --- | --- | --- |
+| magic | `LAN\0` (`0x004E414C`) | anything else and 0x6ee0e0 gives up |
+| version | 1, the only one 0x6ee0e0 reads | |
+| count | the pairs | 3,309 in the install, every key different |
+| pairs | a key, then its text | |
+
+Each string is read by 0x6ff0e0: a u32 length, then that many bytes. It
+makes the game's string buffer: a reference count (1), the capacity, the
+length, then the characters and a terminator, which isn't in the file.
+
+```
+tools/lan.py info dump/wd/Language.wd/Language/language.lan   # the pairs
+tools/lan.py dump dump/wd/Language.wd/Language/language.lan   # JSON into dump/lan/
+make lan-check                                                # byte for byte
 ```

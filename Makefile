@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check script-usage tex-check par-check hook hooks-check replay-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check script-usage tex-check par-check lan-check hook hooks-check replay-check
 
 all: check
 
@@ -89,6 +89,9 @@ tex-check:
 
 par-check:
 	$(PY) tools/par.py check
+
+lan-check:
+	$(PY) tools/lan.py check
 
 # the hook DLL and its loader, build/hook/ (docs/HOOK.md); the table's check
 hook:
