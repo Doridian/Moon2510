@@ -396,6 +396,7 @@ public:
 
     int FUN_0040def0();                 // its +0x74 (0x537480)
     int FUN_00537280();                 // 0x5372f0's
+    void FUN_00410bf0(BYTE a);          // its +0xce set (0x4c5bf0's)
 };
 
 // An element of Class_00733594's list (0x18 bytes; 0x4c25a0 adds one): a
@@ -423,6 +424,7 @@ public:
     void FUN_004c23d0(int index);       // 0x4c68b0's
     void FUN_004c3840(int a, int b, int c);   // 0x4c6220's
     void FUN_004107b0(int a, int b);    // 0x4c5bc0's, with 14 and 0
+    void FUN_004c25a0(Class_0073d150 *unit, int a, int b, int c);   // a unit added to the list
 
     BYTE unknown_44[0x118 - 0x44];
     Type_004c25a0 *field_118;           // the list

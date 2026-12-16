@@ -1825,3 +1825,72 @@ SLOT_NATIVE(FUN_00534420, FUN_00478730)
 SLOT_NATIVE(FUN_005344e0, FUN_00478730_s163)
 SLOT_NATIVE(FUN_005345a0, FUN_00478730_s164)
 SLOT_NATIVE(FUN_00534660, FUN_00478730_s165)
+
+// An index into a unit's list, or -1 for all of it: valid?
+static inline int index_or_all(Class_00733594 *unit, int index)
+{
+    return index < unit->field_11c && index >= 0 || index == -1;
+}
+
+// Slot 116 of one unit in the list, or of all of them (-1), the holder's
+// +0xce set first then
+extern "C" void __stdcall FUN_004c5bf0(Class_00733594 *unit, int index, int a)
+{
+    if (unit && index_or_all(unit, index)) {
+        if (index == -1) {
+            unit->FUN_00410bf0((BYTE)a);
+            for (int i = 0; i < unit->field_11c; i++)
+                unit->field_118[i].field_0->FUN_00547ac0_s116(a);
+        } else
+            unit->field_118[index].field_0->FUN_00547ac0_s116(a);
+    }
+}
+
+// Slot 118 of one unit in the list, or of all of them (-1)
+extern "C" void __stdcall FUN_004c5c80(Class_00733594 *unit, int index)
+{
+    if (unit && index_or_all(unit, index)) {
+        if (index == -1) {
+            for (int i = 0; i < unit->field_11c; i++)
+                unit->field_118[i].field_0->FUN_004a7da0_s118();
+        } else
+            unit->field_118[index].field_0->FUN_004a7da0_s118();
+    }
+}
+
+// Slot 125 of one unit in the list; 0 if there's none at the index
+extern "C" int __stdcall FUN_004c5f80(Class_00733594 *unit, int index, int a, Class_0073d150 *b)
+{
+    if (unit && index < unit->field_11c && index >= 0)
+        return unit->field_118[index].field_0->FUN_00630160_s125(a, b);
+    return 0;
+}
+
+// Slot 126 of one unit in the list; 0 if there's none at the index
+extern "C" int __stdcall FUN_004c5fd0(Class_00733594 *unit, int index, int a, int b, int c, int d)
+{
+    if (unit && index < unit->field_11c && index >= 0)
+        return unit->field_118[index].field_0->FUN_00478720(a, b, c, d);
+    return 0;
+}
+
+// A unit of the kind 0xc00101 that's the holder's own put in its list
+extern "C" void __stdcall FUN_004c61d0(Class_00733594 *unit, Class_0073d150 *object)
+{
+    if (unit && object && (object->FUN_00404110() & 0xc00101) == 0xc00101
+        && static_cast<Class_0072b6fc *>(object)->FUN_0040def0() == (int)unit)
+        unit->FUN_004c25a0(object, 0, 0, 0);
+}
+
+// Whether slot 78 of any unit in the list says so (a unit of the kind
+// 0x20101 only)
+extern "C" int __stdcall FUN_004c6380(Class_00733594 *unit)
+{
+    if (unit && (unit->FUN_00404110() & 0x20101) == 0x20101) {
+        for (int i = 0; i < unit->field_11c; i++)
+            if (unit->field_118[i].field_0->FUN_0049bd90_s78())
+                return 1;
+        return 0;
+    }
+    return 0;
+}

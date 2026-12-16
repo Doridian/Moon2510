@@ -161,7 +161,12 @@
 004c4d00	FUN_004c4d00	match
 004c4ed0	FUN_004c4ed0	match
 004c5bc0	FUN_004c5bc0	match
+004c5bf0	FUN_004c5bf0	equiv	the test of the index or -1: VC6 8168 repeats the return where the original jumps into the loop, and swaps the loop's address operands
+004c5c80	FUN_004c5c80	equiv	the test of the index or -1: VC6 8168 repeats the return where the original jumps into the loop, and swaps the loop's address operands
+004c5f80	FUN_004c5f80	match
+004c5fd0	FUN_004c5fd0	match
 004c6020	FUN_004c6020	match
+004c61d0	FUN_004c61d0	match
 004c6220	FUN_004c6220	match
 004c6260	FUN_004c6260	match
 004c6290	FUN_004c6290	match
@@ -169,6 +174,7 @@
 004c62c0	FUN_004c62c0	match
 004c6300	FUN_004c6300	match
 004c6340	FUN_004c6340	match
+004c6380	FUN_004c6380	equiv	registers only: the original saves ebx and edi after the kind test, VC6 8168 at the start
 004c6500	FUN_004c6500	match
 004c6550	FUN_004c6550	match
 004c6790	FUN_004c6790	match
