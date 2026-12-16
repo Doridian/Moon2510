@@ -7,7 +7,8 @@ goes in ignored directories (`dump/`, `build/`), never in the repository
 
 So far: the streams every file goes through, the `.wd` archives, the
 compiled scripts (`.eco`), the textures (`.tex`), the parameters
-(`.par`), the language table (`.lan`), and the sound packs (`.wpk`).
+(`.par`), the language table (`.lan`), the sound packs (`.wpk`), and
+the meshes (`.msh`).
 
 ## Streams
 
@@ -359,4 +360,43 @@ mean isn't established.
 ```
 tools/wpk.py info dump/wd/Sounds.wd/Sounds/BS_Build.wpk   # counts and entries
 make wpk-check                                            # all of them, byte for byte
+```
+
+## Meshes (`.msh`)
+
+1,179 files, almost all in `Meshes.wd`. `tools/msh.py` parses them and
+describes their nodes. `make msh-check` parses all of them and writes each
+back byte for byte.
+
+Every mesh starts with the header 0x5efb40 reads: `MESH`
+(`0x4853454D`), version 1 (0x5efb40 refuses anything else), four words,
+then blocks of 0x30, 0xc0, 0x70, 0x20, 0x10, 0x10, 0x20, 0x188 and 8
+bytes. That's 872 bytes. The object has four bytes between the second 0x10
+block and the next one that the file doesn't fill. The header's first word
+says which class reads the rest:
+
+- **0, geometry** (983 files; 0x6080a0, then 0x607910): a word, then a
+  chain of nodes. A node:
+
+  | field | | |
+  | --- | --- | --- |
+  | vertices | a u32, the count | |
+  | blocks | a u32 count, then that many 0xa0-byte blocks | four vertices each, ten fields of four floats; the reader scales the seventh and eighth fields by `DAT_009dd0c0` |
+  | word | a u32 (+0x28) | |
+  | texture | a string, the name 0x5ece90 is given | |
+  | arrays | four: each a u32 count, then elements of 8, 12, 12 and 64 bytes | |
+  | word, 12 bytes, a byte | +0x80, +0x84, +0x90 | |
+  | more | a u32: if it isn't zero, another node follows | |
+
+- **1, tree** (196 files; 0x5c9470, `Class_0073acf0`): 0x9c bytes of
+  fixed fields, two strings (the second given to 0x5ece90), then a count
+  and that many child meshes. Each child is a whole mesh with its own
+  header, read by the same function (the child class's slot 4).
+
+A string here is a u32 length, then that many bytes. What the header's
+blocks and the arrays hold isn't established beyond their sizes.
+
+```
+tools/msh.py info dump/wd/Meshes.wd/meshes/disable.msh   # the kind and the nodes
+make msh-check                                           # all of them, byte for byte
 ```
