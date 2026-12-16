@@ -20,6 +20,9 @@ extern "C" const char DAT_00749b80[];   // GetScriptData
 extern "C" const char DAT_00749e18[];   // GetIFF
 extern "C" const char DAT_00749e2c[];   // EnableResearch
 extern "C" const char DAT_00749e48[];   // EnableBuilding
+extern "C" const char DAT_00749c18[];   // GetStartingPointX
+extern "C" const char DAT_00749c2c[];   // GetStartingPointY
+extern "C" const char DAT_00749e74[];   // ChooseEnemy
 extern "C" const char DAT_00749e20[];   // GetNumber
 extern "C" const char DAT_00749e6c[];   // GetRace
 
@@ -159,6 +162,53 @@ extern "C" void __stdcall EnableBuilding(Class_00733b90 *player, const char *nam
     ReportScriptError_SI(DAT_00749e48, 0, name, enabled);
 }
 
+// -1 if the player's starting point isn't set
+extern "C" int __stdcall GetStartingPointX(Class_00733b90 *player)
+{
+    if (player) {
+        Class_0073a940 *level = player->FUN_004c82b0();
+        if (level) {
+            int n = player->field_1c;
+            int x = !(level->field_68[n].field_4 & 1) ? -1 : level->field_68[n].field_0;
+            if (x >= 0)
+                x += level->field_8;
+            return x;
+        }
+        return 0;
+    }
+    ReportScriptError_V(DAT_00749c18, 0);
+    return 0;
+}
+
+extern "C" int __stdcall GetStartingPointY(Class_00733b90 *player)
+{
+    if (player) {
+        Class_0073a940 *level = player->FUN_004c82b0();
+        if (level) {
+            int n = player->field_1c;
+            int y = !(level->field_68[n].field_4 & 1) ? -1 : level->field_68[n].field_1;
+            if (y >= 0)
+                y += level->field_c;
+            return y;
+        }
+        return 0;
+    }
+    ReportScriptError_V(DAT_00749c2c, 0);
+    return 0;
+}
+
+extern "C" void __stdcall ChooseEnemy(Class_00733b90 *player, Class_00733b90 *enemy)
+{
+    if (player && enemy && player != enemy) {
+        int number = enemy->field_1c;
+        if (DAT_00767a6c[number])
+            player->FUN_004c8ff0()->field_ec = number;
+        return;
+    }
+    // the message prints the enemy as a 32-bit word, as the original does
+    ReportScriptError_X(DAT_00749e74, player, (unsigned)enemy);
+}
+
 // The methods behind them
 
 void Class_00733b90::FUN_004c9220(int amount)
@@ -198,4 +248,14 @@ void Class_00733b90::FUN_004cf920(const char *name, int enabled)
 void Class_00733b90::FUN_004cf940(const char *name, int enabled)
 {
     field_8->FUN_00473380(name, enabled);
+}
+
+Class_0073a940 *Class_00733b90::FUN_004c82b0()
+{
+    return field_c;
+}
+
+Class_0073ab3c *Class_00733b90::FUN_004c8ff0()
+{
+    return field_12c;
 }

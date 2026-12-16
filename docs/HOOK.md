@@ -111,10 +111,10 @@ match byte for byte. The replay check doesn't run them: with a watchpoint
 on the console's write position (`DAT_00a3c8d0`), the only write in 1200
 ticks was the console's reset.
 
-`src/natives_player.cpp`: 16 natives for players (`AddMoney`, `GetMoney`,
+`src/natives_player.cpp`: 19 natives for players (`AddMoney`, `GetMoney`,
 `GetRace`, `GetNumber`, the military units limit, the scripts' data,
-`EnableResearch`, `EnableBuilding`, ...) and the 7 methods behind them
-that are a line each. They're the first code typed on the
+`EnableResearch`, `EnableBuilding`, the starting points, `ChooseEnemy`,
+...) and the 9 methods behind them that are a line each. They're the first code typed on the
 game's classes (`src/player.h`):
 
 - `Class_00730a1c` is a player for the whole game (0x22c bytes). Its slot
@@ -124,6 +124,16 @@ game's classes (`src/player.h`):
   object the player natives get. `FUN_004c8150` gives it its player (+8)
   and the player's number (+0x1c, `GetNumber`'s); `AddMoney`'s method
   (0x4c9220) sits among its constructor and vtable slots.
+  `FUN_004c8270` gives it its level (+0xc) and that level's index
+  (+0x10).
+- `Class_0073a940` is a level (0x1c0 bytes; 0x468bf0 makes one with
+  `FUN_0055bae0` and 0x469000 puts it in `DAT_00767aac`). Its +8 and +0xc
+  are its left and top edges, and from +0x68 the players' 16 starting
+  points, 8 bytes each (`GetStartingPointX` and `Y`).
+- `Class_0073ab3c` is what the part's constructor makes at +0x12c (0x2cc
+  bytes, `FUN_00579570`). `ChooseEnemy` sets its +0xec to a player's
+  number.
+- `DAT_00767a6c` holds the 16 players by number.
 
 A class in `src/` keeps its `Class_<vtable>` name and declares its
 vtable's slots as virtual functions named by the functions in them (their
@@ -132,13 +142,13 @@ methods are address-named members, which `tools/hook.py` binds and
 `tools/fcompare.py` places by the address in the name. Only the fields
 our code reads are fields, the bytes between `unknown_<offset>`.
 
-All 23 match byte for byte. The replay check's skirmish calls 9 of the
+All 28 match byte for byte. The replay check's skirmish calls 11 of the
 natives (`EnableResearch` 10 times, `EnableBuilding` 8, `GetNumber` 7,
-`GetMoney` 4, `AddMoney` 3, `GetRace` 3, `SetMoney` 2,
-`SetMilitaryUnitsLimit` 2, `EnableMilitaryUnitsLimit` 1; counted with run
-watchpoints, "Watchpoints" below, on the original's addresses, so a method
-ours calls directly isn't counted) and agrees over its 1200 ticks with all
-of them the original's.
+`GetMoney` 4, `GetStartingPointX` 4, `GetStartingPointY` 4, `AddMoney` 3,
+`GetRace` 3, `SetMoney` 2, `SetMilitaryUnitsLimit` 2,
+`EnableMilitaryUnitsLimit` 1; counted with run watchpoints, "Watchpoints"
+below, on the original's addresses, so a method ours calls directly isn't
+counted) and agrees over its 1200 ticks with all of them the original's.
 
 ### The clock (a fix)
 

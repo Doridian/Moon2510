@@ -97,3 +97,29 @@ objects as they are:
   literals) pair with addresses the original hasn't named yet. A named
   function on our side that pairs with an unnamed one in the original is a
   name to add (`-v` lists them), with the match as its evidence.
+
+## Matching
+
+What has made VC6's output match so far (`src/`, docs/HOOK.md):
+
+- **The calling convention is in the `ret`.** A free function ending in
+  `ret N` is `__stdcall` (the script natives and their error reports), a
+  member function's is `__thiscall`. Everything else is `__cdecl`.
+- **Blocks come out in the source's order.** `if (p) { ...; return x; }
+  report(); return 0;` and `if (!p) { report(); return 0; } ...` compile
+  to the same instructions with the blocks swapped. Write the `if` the way
+  the original lays its blocks out: what falls through comes first.
+- **A conditional whose result is tested again** (`x = !set ? -1 :
+  point.x; if (x >= 0) x += left;`) gives a jump-threaded `-1` path and a
+  test VC6 can't drop, where two `return`s wouldn't.
+- **Locals change register allocation.** The same expression with an
+  index read once into a local (`int n = player->field_1c;`) or read
+  twice from the object can compile with different registers; try both
+  (0x587b60 matched only with the local).
+- **A method is a member function** of its class, named by its address
+  (`Class_00733b90::FUN_004c9220`). `tools/hook.py` binds it and
+  `tools/fcompare.py` places it by the address in the name.
+
+To try variants of one function quickly, put it alone in a file with its
+headers, compile it with `tools/vc6.sh /nologo /c /O2 /Oy- /W3`, and run
+`tools/fcompare.py` on the object.
