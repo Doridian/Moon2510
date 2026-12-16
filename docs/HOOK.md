@@ -142,6 +142,28 @@ game's classes (`src/player.h`):
   number.
 - `DAT_00767a6c` holds the 16 players by number.
 
+`src/natives_mission.cpp`: 12 natives on what a level's script gets as its
+own object, `Class_0073ac24` (0xb4 bytes, `src/mission.h`; constructors
+0x590150 and 0x590300): `GetPlayer` (the parts of its level's players, by
+number, from +8), `GetWorldNum` (its level's index), `SetTimer` (eight
+timers from +0x94), `EndMission`, the goals (`EnableGoal`,
+`SetGoalState`, `GetGoalState`) and the points (`PointExist`,
+`GetPointX`, `Y`, `Z`), and one native with no name that passes its
+arguments on (0x590740). Also the player's part by level
+(`Class_00730a1c::FUN_0046ded0`, 61 callers).
+
+- The goals are an array class of the game's, `Class_0073ac34`, embedded
+  at +0x50: its elements (+4), their count (+8), the room for them (+0xc)
+  and the step it grows by (+0x10); `FUN_005b5870` sizes it (133
+  callers). An element is 12 bytes: a counted string, then the goal's
+  state and whether it's enabled. Each goal native grows the array to the
+  goal and clears the new elements' words inline.
+- The points are in the level's table at +0x178. `FUN_00562890` finds one
+  by number and unpacks its x and y (from the level's edges), its bit 16
+  (`GetPointZ`) and its bits from 17. Without the point, `GetPointX` and
+  `Y` give the level's middle, which needs the level's right and bottom
+  edges (+0x10, +0x14).
+
 A class in `src/` keeps its `Class_<vtable>` name and declares its
 vtable's slots as virtual functions named by the functions in them (their
 parameters by size only, until known), so the layout comes out right; its
@@ -149,11 +171,11 @@ methods are address-named members, which `tools/hook.py` binds and
 `tools/fcompare.py` places by the address in the name. Only the fields
 our code reads are fields, the bytes between `unknown_<offset>`.
 
-All 28 match byte for byte. The replay check's skirmish calls 11 of the
-natives (`EnableResearch` 10 times, `EnableBuilding` 8, `GetNumber` 7,
+All 41 match byte for byte. The replay check's skirmish calls 13 of the
+natives (`GetPlayer` 714 times, `EnableResearch` 10, `EnableBuilding` 8, `GetNumber` 7,
 `GetMoney` 4, `GetStartingPointX` 4, `GetStartingPointY` 4, `AddMoney` 3,
-`GetRace` 3, `SetMoney` 2, `SetMilitaryUnitsLimit` 2,
-`EnableMilitaryUnitsLimit` 1; counted with run watchpoints, "Watchpoints"
+`GetRace` 3, `SetMoney` 2, `SetMilitaryUnitsLimit` 2, `SetTimer` 2,
+`EnableMilitaryUnitsLimit` 1; and `FUN_0046ded0` 93 times; counted with run watchpoints, "Watchpoints"
 below, on the original's addresses, so a method ours calls directly isn't
 counted) and agrees over its 1200 ticks with all of them the original's.
 

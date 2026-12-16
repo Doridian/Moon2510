@@ -115,7 +115,16 @@ What has made VC6's output match so far (`src/`, docs/HOOK.md):
 - **Locals change register allocation.** The same expression with an
   index read once into a local (`int n = player->field_1c;`) or read
   twice from the object can compile with different registers; try both
-  (0x587b60 matched only with the local).
+  (0x587b60 matched only with the local; 0x5909c0 only with `goal + 1` in
+  a local, which changed the order of an address's two registers).
+- **A signed compare on a pointer is an `int` loop.** VC6 turns `for (i =
+  0; i < 4; i++) if (a[i] == x) ...` into a pointer walking `a`, compared
+  with `jl` against the array's end; a loop over a pointer compares with
+  `jb`. When the index is then moved into `eax` at a separate exit, the
+  loop was an inline function returning it (0x5906f0's level lookup,
+  which 0x4c8270 and 0x5903d0 inline too). The comparer names the
+  array's end by the address after it (`DAT_00767abc` for the end of
+  `DAT_00767aac[4]`), which is the same address.
 - **A method is a member function** of its class, named by its address
   (`Class_00733b90::FUN_004c9220`). `tools/hook.py` binds it and
   `tools/fcompare.py` places it by the address in the name.
