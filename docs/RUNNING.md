@@ -97,9 +97,10 @@ under HKLM and the player's under HKCU, as Steam and `Setup.exe` do.
   and the music and the sounds are skipped cleanly. `start --music` keeps
   them, for a system with gst-plugins-good; it hasn't been tried here.
 
-## Not established
+## Fast CPUs
 
-- In a skirmish ("No way out", one vehicle each, default settings) the
-  player was defeated as soon as the map came up, twice. It's not yet
-  known whether this is the game's rule for that setup or something about
-  running it here (the timer, the missing sounds).
+On a CPU whose time stamp counter runs at 4.295 GHz or more, the original
+runs its simulation as fast as it can: the day passes in seconds and a
+skirmish is lost before it's seen. It's a 32-bit overflow in the game's
+tick interval, not Wine (docs/HOOK.md, "The clock"). `start --hook` runs
+with the fix.

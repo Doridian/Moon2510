@@ -8,4 +8,7 @@
 
 extern "C" HWND g_hMainWindow;
 
+// The clock's rate in kHz (src/clock.cpp)
+extern "C" int DAT_00a66d74;
+
 #endif

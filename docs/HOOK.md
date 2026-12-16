@@ -20,7 +20,9 @@ tools/run.py start --hook --hooks-off FUN_0040b060   # one function left the ori
 - **`config/hooks.tsv`**: the functions the DLL replaces, one line each,
   with their status. `match` means VC6 compiles ours to the original's
   bytes (`make compare`). `equiv` means it doesn't but behaves the same,
-  with the reason in the note. Every function `src/` defines is listed,
+  with the reason in the note. `fix` means ours deliberately differs, to
+  fix a bug in the original that the port has to fix too; the note says
+  which. Every function `src/` defines is listed,
   and every listed one is in `src/` (`make hooks-check`).
 - **`hook/hook.cpp`**: the DLL. At load it checks the executable's time
   stamp and writes a `jmp` to ours over the first five bytes of each
@@ -57,20 +59,43 @@ heap is shared. `hook/` itself uses only Windows.
 Calls from our code to absolute addresses can't be relocated, so the DLL
 has a fixed base (0x20000000) and no relocations. If something else held
 that range, the load would fail and the loader would say so. A function's
-jump needs five bytes, so a shorter function can't be listed. The
+jump needs five bytes, so a shorter function can be listed only when
+padding (`nop`, `int3`) follows it. The
 executable has no relocations either: it always loads at 0x400000.
 
 Our functions call each other directly, not through the original's
 entry. So `E2150_HOOKS_OFF` turns a function off for the game's callers
 only, not for ours.
 
-## The first two
+## So far
 
 `FUN_0040b060` (the message pump WinMain runs every frame) and
 `FUN_0040a950` (`ShowWindow` and `UpdateWindow` on `g_hMainWindow`; a
 `__stdcall`, as its `ret 4` says) match byte for byte. Through the hook
 DLL the game starts, reaches its menus and takes input. A temporary marker
 in our pump confirmed that ours is the one that runs.
+
+### The clock (a fix)
+
+The game reads its clock only through `FUN_006f3060` (`rdtsc; ret`, three
+bytes and padding) and measures the clock's rate, in kHz, in
+`FUN_006f3070`. The rate goes in `DAT_00a66d74`, and the CPU's TSC flag
+(CPUID 1, EDX bit 4, read by 0x6f2f30) decides whether it's measured at
+all. The tick thread (0x40ab40) runs the simulation at
+`DAT_00740f20` = 20 ticks a second, one tick every
+`DAT_00a66d74 * 1000 / 20` counts. That product is computed in 32 bits. With
+a TSC at 4.295 GHz or more it wraps: at 4.29997 GHz (a Ryzen 9 9950X3D) it
+comes to 5.0 MHz, the interval is 860 times too short, and the simulation
+runs as fast as the machine can. In a skirmish the in-game day passed in
+about 27 seconds, money came in at 27 times the rate set, and the player
+was defeated before the map had finished appearing.
+
+Ours (`src/clock.cpp`, status `fix`) is the performance counter, and its
+rate is the one Windows gives (`QueryPerformanceFrequency`, a few MHz).
+Through the hook DLL the same skirmish keeps real time: one payment a
+minute, as set, and no defeat. The port needs the same clock. The
+original's behaviour on a slower CPU, where nothing wraps, is the same
+apart from the counter's resolution.
 
 ## Not yet
 
