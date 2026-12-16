@@ -160,6 +160,7 @@
 004c4ca0	FUN_004c4ca0	match
 004c4d00	FUN_004c4d00	match
 004c4ed0	FUN_004c4ed0	match
+004c5540	FUN_004c5540	match
 004c5bc0	FUN_004c5bc0	match
 004c5bf0	FUN_004c5bf0	equiv	the test of the index or -1: VC6 8168 repeats the return where the original jumps into the loop, and swaps the loop's address operands
 004c5c80	FUN_004c5c80	equiv	the test of the index or -1: VC6 8168 repeats the return where the original jumps into the loop, and swaps the loop's address operands
@@ -267,6 +268,7 @@
 005372f0	FUN_005372f0	match
 00537480	FUN_00537480	match
 00537500	FUN_00537500	match
+00537520	FUN_00537520	match
 00547ac0	FUN_00547ac0	match
 0054e710	FUN_0054e710	match
 0054e740	FUN_0054e740	match
@@ -308,6 +310,7 @@
 00571e20	FUN_00571e20	match
 00571e70	FUN_00571e70	match
 00571ec0	FUN_00571ec0	match
+00571f00	FUN_00571f00	match
 00571f20	FUN_00571f20	match
 00571f40	FUN_00571f40	match
 00571f60	FUN_00571f60	match
@@ -319,11 +322,16 @@
 005724d0	FUN_005724d0	match
 00572540	FUN_00572540	match
 00572550	FUN_00572550	match
+00572560	FUN_00572560	match
+00572570	FUN_00572570	match
+00572580	FUN_00572580	match
+005725a0	FUN_005725a0	match
 005725c0	FUN_005725c0	match
 005729d0	FUN_005729d0	match
 00572a00	FUN_00572a00	match
 00572a10	FUN_00572a10	match
 00572a30	FUN_00572a30	match
+00572a50	FUN_00572a50	match
 00572a90	FUN_00572a90	match
 00572ae0	FUN_00572ae0	match
 00572b10	FUN_00572b10	match
@@ -491,7 +499,9 @@
 0058e0d0	FUN_0058e0d0	match
 0058e180	FUN_0058e180	match
 0058e230	FUN_0058e230	match
+0058e250	FUN_0058e250	match
 0058e280	FUN_0058e280	match
+0058e2a0	FUN_0058e2a0	match
 005906f0	GetWorldNum	match
 00590740	FUN_00590740	match
 00590760	SetTimer	match
@@ -516,6 +526,7 @@
 00591210	IsGoalEnabled	match
 00591290	CallCamera	match
 005912e0	FUN_005912e0	match
+005912f0	FUN_005912f0	match
 00591310	FUN_00591310	match
 00591330	AddBriefing_733	match
 00591460	AddBriefing_732	match

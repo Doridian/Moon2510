@@ -305,6 +305,7 @@ public:
     virtual int FUN_0049bd90_s289();
 
     void FUN_00536f20(Type_004127b0 *position);  // its words at +0x28 copied out
+    BYTE *FUN_00537540();               // its byte at +0x2e
     int FUN_00536f50();                 // whether +0x10's +0x7c is 0x10
     int FUN_00536f60();                 // whether +0x10's +0x7c is 0x19
 
@@ -429,6 +430,7 @@ public:
     void FUN_004c3840(int a, int b, int c);   // 0x4c6220's
     void FUN_004107b0(int a, int b);    // 0x4c5bc0's, with 14 and 0
     void FUN_004c25a0(Class_0073d150 *unit, int a, int b, int c);   // a unit added to the list
+    int FUN_004c54b0(int a);            // 0x4c5540's
 
     BYTE unknown_44[0x118 - 0x44];
     Type_004c25a0 *field_118;           // the list

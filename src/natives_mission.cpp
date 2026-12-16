@@ -712,3 +712,24 @@ extern "C" void __stdcall FUN_00572b10(int n, int a, int b, int c, int d)
                 FUN_006ce430(DAT_00767aac[i]->field_1c->field_48, n + 14, a, b, c, d);
     }
 }
+
+extern "C" int __stdcall FUN_00572a50()
+{
+    return DAT_009d092c;
+}
+
+extern "C" int DAT_00748e9c;            // 0x5912f0 sets it, above 0 only
+
+extern "C" void __stdcall FUN_005912f0(int a)
+{
+    if (a > 0)
+        DAT_00748e9c = a;
+}
+
+extern "C" int DAT_009d08e0[8];         // 0x571f00 sets one
+
+extern "C" void __stdcall FUN_00571f00(int index, int a)
+{
+    if (index < 8)
+        DAT_009d08e0[index] = a;
+}

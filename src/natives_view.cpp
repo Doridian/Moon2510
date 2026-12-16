@@ -54,3 +54,26 @@ extern "C" void __stdcall FUN_005725c0(int x, int y, int z, int a, int b, int c,
                      b * DAT_0073d12c / 128, -1);
     }
 }
+
+// 0x5fc800 and 0x5fc5e0 for the current view, or for a view by its index
+extern "C" void __stdcall FUN_00572570()
+{
+    FUN_005fc800(-1);
+}
+
+extern "C" void __stdcall FUN_00572560()
+{
+    FUN_005fc5e0(-1);
+}
+
+extern "C" void __stdcall FUN_005725a0(int view)
+{
+    if (view >= -1 && view < 3)
+        FUN_005fc800(view);
+}
+
+extern "C" void __stdcall FUN_00572580(int view)
+{
+    if (view >= -1 && view < 3)
+        FUN_005fc5e0(view);
+}

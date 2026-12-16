@@ -1961,3 +1961,16 @@ extern "C" void __stdcall FUN_004c6130(Class_00733594 *unit, Class_0073d150 *obj
             unit->FUN_00477690()->FUN_004c8260()->FUN_004895e0(unit, object);
     }
 }
+
+extern "C" int __stdcall FUN_004c5540(Class_00733594 *unit, int a)
+{
+    return unit->FUN_004c54b0(a);
+}
+
+// The unit's byte at +0x2e
+extern "C" int __stdcall FUN_00537520(Class_00730aec *unit)
+{
+    if (unit)
+        return *unit->FUN_00537540();
+    return 0;
+}

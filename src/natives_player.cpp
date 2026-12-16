@@ -1006,3 +1006,17 @@ extern "C" Class_0073d150 *__stdcall FUN_00588740(Class_00733b90 *player, int x,
     release(object);
     return 0;
 }
+
+extern "C" int __stdcall FUN_0058e250(Class_00733b90 *player)
+{
+    if (player && player->field_8)
+        return player->field_8->field_224;
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0058e2a0(Class_00733b90 *player)
+{
+    if (player && player->field_8)
+        return player->field_8->field_228;
+    return 0;
+}

@@ -84,6 +84,8 @@ extern "C" int __stdcall FUN_006544c0(int a, Class_0073c828 *view, int b);   // 
 
 // The camera (0x5fca20, 0x5fc1e0: the current view's record in 0x9dc7e4)
 extern "C" void __stdcall FUN_005fca20(int a);
+extern "C" void __stdcall FUN_005fc800(int view);     // -1 for the current one
+extern "C" void __stdcall FUN_005fc5e0(int view);
 extern "C" void __stdcall FUN_005fc1e0(float x, float y, float z, float a, float b, int c);
 
 #endif
