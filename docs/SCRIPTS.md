@@ -127,11 +127,21 @@ and the code agrees:
   default of 37 of the units' slots.
 
 The other three (0x6d1e60, the first of each three; 0x6d1ed0, index 5,
-1,762 call sites; 0x6d1e30, index 477) branch on bit 0 of +4 of the object
-at `00a66d1c` and call functions not mapped yet, so what they're for isn't
-established. 0x6d1e00, 0x6d1dd0 and 0x547ac0 are in `src/natives_runtime.cpp`,
-with two flag 1 natives beside them (indices 9 and 7, 582 call sites)
-that hand a string or an integer to 0x619740 with a `%s` or `%d` format.
+1,762 call sites; 0x6d1e30, index 477) save and load a script's
+variables. `00a66d1c` is the stream a script's state goes through:
+0x6ce550 (which reads) and 0x6ce5e0 (which writes) set it with 0x6d1e20.
+Each helper gets a variable's address. While the stream's mode has its
+read bit (docs/FORMATS.md, "The streams"), the helper reads the variable,
+and otherwise it writes it:
+- 0x6d1ed0, the integers': 4 bytes (0x6f4590, 0x6f4990).
+- 0x6d1e30, the players': an object (0x6ef240 reads one into the variable,
+  0x6ef0b0 writes one).
+- 0x6d1e60, the counted types': as the players', but before it reads, it
+  releases the object the variable holds.
+
+All six are in `src/natives_runtime.cpp`, with two flag 1 natives beside
+them (indices 9 and 7, 582 call sites) that hand a string or an integer to
+0x619740 with a `%s` or `%d` format.
 
 ## The natives' objects
 
