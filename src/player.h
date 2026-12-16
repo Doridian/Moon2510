@@ -84,7 +84,10 @@ public:
     BYTE unknown_18[0x14];
     int field_2c;                       // the race: GetRace's
     WORD field_30;                      // the player's bit (0x46ce50 sets it): GetIFF's
-    BYTE unknown_32[0x48 - 0x32];
+    BYTE unknown_32[0x42 - 0x32];
+    WORD field_42;                      // players' bits, as their +0x30: 0x58e140 tests
+    WORD field_44;                      // another's against them; 0x58e100 this one
+    BYTE unknown_46[2];
     int field_48;                       // 2 at first; AddResearch and 0x58db40 update
                                         // +0x58 only while it's 2
     BYTE unknown_4c[0x58 - 0x4c];

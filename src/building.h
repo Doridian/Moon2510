@@ -9,6 +9,8 @@
 
 class Class_0072c744 : public Class_0072b6fc {
 public:
+    int FUN_005374f0();                 // its kind (+0xfc)
+
     BYTE unknown_44[0xfc - 0x44];
     int field_fc;                       // its kind: GetNumberOfBuildings counts by it
     BYTE unknown_100[0x158 - 0x100];

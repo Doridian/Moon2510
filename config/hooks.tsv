@@ -136,6 +136,7 @@
 004b7410	FUN_004b7410	match
 004b7430	FUN_004b7430	match
 004b7450	FUN_004b7450	match
+004b7480	FUN_004b7480	match
 004b74b0	FUN_004b74b0	match
 004b74e0	FUN_004b74e0	match
 004b7660	FUN_004b7660	match
@@ -150,6 +151,7 @@
 004b7a80	FUN_004b7a80	match
 004c40e0	FUN_004c40e0	match
 004c4950	FUN_004c4950	match
+004c4970	FUN_004c4970	match
 004c49a0	FUN_004c49a0	match
 004c4a20	FUN_004c4a20	match
 004c4aa0	FUN_004c4aa0	match
@@ -160,6 +162,11 @@
 004c4ca0	FUN_004c4ca0	match
 004c4d00	FUN_004c4d00	match
 004c4ed0	FUN_004c4ed0	match
+004c4f80	FUN_004c4f80	match
+004c4fc0	FUN_004c4fc0	match
+004c5000	FUN_004c5000	match
+004c5040	FUN_004c5040	match
+004c5080	FUN_004c5080	match
 004c5540	FUN_004c5540	match
 004c5bc0	FUN_004c5bc0	match
 004c5bf0	FUN_004c5bf0	equiv	the test of the index or -1: VC6 8168 repeats the return where the original jumps into the loop, and swaps the loop's address operands
@@ -265,8 +272,18 @@
 005370f0	FUN_005370f0	match
 00537110	FUN_00537110	match
 005371a0	FUN_005371a0	match
+005371f0	FUN_005371f0	match
+005372b0	FUN_005372b0	match
 005372f0	FUN_005372f0	match
+00537330	FUN_00537330	match
+00537360	FUN_00537360	match
+00537390	FUN_00537390	match
+005373c0	FUN_005373c0	match
+005373f0	FUN_005373f0	match
+00537420	FUN_00537420	match
+00537450	FUN_00537450	match
 00537480	FUN_00537480	match
+005374c0	FUN_005374c0	match
 00537500	FUN_00537500	match
 00537520	FUN_00537520	match
 00547ac0	FUN_00547ac0	match
@@ -332,6 +349,7 @@
 00572a10	FUN_00572a10	match
 00572a30	FUN_00572a30	match
 00572a50	FUN_00572a50	match
+00572a60	FUN_00572a60	match
 00572a90	FUN_00572a90	match
 00572ae0	FUN_00572ae0	match
 00572b10	FUN_00572b10	match
@@ -369,7 +387,22 @@
 00587a90	AIEnableFeatures2	match
 00587b00	GetStartingPointX	match
 00587b60	GetStartingPointY	match
+00587bc0	GetHP	match
+00587bf0	GetMaxHP	match
+00587c20	RegenerateHP	match
+00587c60	GetAmmo	match
+00587c90	GetMaxAmmo	match
+00587cc0	RegenerateAmmo	match
+00587d00	GetShield	match
+00587d30	GetMaxShield	match
+00587d60	RegenerateShield	match
+00587da0	GetElectronics	match
+00587dd0	GetMaxElectronics	match
+00587e00	RegenerateElectronics	match
+00587e40	GetTemperature	match
+00587e70	GetMaxTemperature	match
 00587ea0	IsInWorld	match
+00587f20	RegenerateTemperature	match
 00587f60	ChangePlayer	match
 005880a0	IsPointLocated_450	match
 00588130	IsPointLocated_449	match
@@ -497,6 +530,8 @@
 0058dfc0	FUN_0058dfc0	match
 0058dff0	FUN_0058dff0	match
 0058e0d0	FUN_0058e0d0	match
+0058e100	FUN_0058e100	match
+0058e140	FUN_0058e140	match
 0058e180	FUN_0058e180	match
 0058e230	FUN_0058e230	match
 0058e250	FUN_0058e250	match
@@ -523,6 +558,7 @@
 00591110	GetBottom	match
 00591140	EnableEndMissionButton_873	match
 00591180	EnableEndMissionButton_872	match
+005911d0	EnableMissionGoalsButton	match
 00591210	IsGoalEnabled	match
 00591290	CallCamera	match
 005912e0	FUN_005912e0	match

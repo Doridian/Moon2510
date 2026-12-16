@@ -1020,3 +1020,29 @@ extern "C" int __stdcall FUN_0058e2a0(Class_00733b90 *player)
         return player->field_8->field_228;
     return 0;
 }
+
+// The first player whose +0x48 is 1: its +0x84, or 0
+extern "C" int __stdcall FUN_00572a60()
+{
+    for (int i = 0; i < 16; i++) {
+        Class_00730a1c *player = DAT_00767a6c[i];
+        if (player && player->field_48 == 1)
+            return player->field_84;
+    }
+    return 0;
+}
+
+// The other player's bit in this one's +0x42 or +0x44
+extern "C" int __stdcall FUN_0058e140(Class_00733b90 *player, Class_00733b90 *other)
+{
+    if (player && other)
+        return player->field_8->field_42 & other->field_8->field_30;
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0058e100(Class_00733b90 *player, Class_00733b90 *other)
+{
+    if (player && other)
+        return player->field_8->field_44 & other->field_8->field_30;
+    return 0;
+}

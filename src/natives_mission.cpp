@@ -733,3 +733,18 @@ extern "C" void __stdcall FUN_00571f00(int index, int a)
     if (index < 8)
         DAT_009d08e0[index] = a;
 }
+
+extern "C" const char DAT_0074a674[];   // EnableMissionGoalsButton
+
+// The mission's +0x7c bit 1
+extern "C" void __stdcall EnableMissionGoalsButton(Class_0073ac24 *mission, int enable)
+{
+    if (mission) {
+        if (enable)
+            mission->field_7c |= 2;
+        else
+            mission->field_7c &= ~2;
+        return;
+    }
+    ReportScriptError_I(DAT_0074a674, 0, enable);
+}

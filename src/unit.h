@@ -63,13 +63,13 @@ public:
     virtual int FUN_00477680();
     virtual WORD FUN_005463b0();
     virtual WORD FUN_005463b0_s49();
-    virtual int FUN_005463b0_s50();
+    virtual WORD FUN_005463b0_s50();
     virtual int FUN_005463b0_s51();
     virtual int FUN_005463b0_s52();
     virtual int FUN_005463b0_s53();
-    virtual int FUN_005463b0_s54();
+    virtual WORD FUN_005463b0_s54();
     virtual int FUN_005463b0_s55();
-    virtual int FUN_005463b0_s56();
+    virtual WORD FUN_005463b0_s56();
     virtual int FUN_005463b0_s57();
     virtual WORD FUN_005463b0_s58();
     virtual int FUN_005463b0_s59();
@@ -402,6 +402,11 @@ public:
     int FUN_0040def0();                 // its +0x74 (0x537480)
     int FUN_00537280();                 // 0x5372f0's
     void FUN_00410bf0(BYTE a);          // its +0xce set (0x4c5bf0's)
+    void FUN_004152f0();                // RegenerateHP's
+    void FUN_00415310();                // RegenerateTemperature's
+    void FUN_00415340();                // RegenerateElectronics'
+    void FUN_00415370();                // RegenerateShield's
+    void FUN_004153b0();                // RegenerateAmmo's
 };
 
 // An element of Class_00733594's list (0x18 bytes; 0x4c25a0 adds one): a
