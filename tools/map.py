@@ -57,11 +57,30 @@ def export(prog, out):
 
     # vtables: 2+ consecutive pointers to function entries in non-executable
     # memory, the first referenced from code (a constructor storing it).
+    # Only an instruction that carries the address itself counts: Ghidra's
+    # constant propagation also refers to a slot that a call reads through
+    # a known vtable (`call [eax+4]`), which would cut that vtable short
+    # at the slot.
+    from ghidra.program.model.address import Address
+    from ghidra.program.model.scalar import Scalar
+
+    def carries(ins, target):
+        for op in range(ins.getNumOperands()):
+            for o in ins.getOpObjects(op):
+                if isinstance(o, Scalar) and o.getUnsignedValue() == target:
+                    return True
+                if isinstance(o, Address) and o.getOffset() == target:
+                    return True
+        return False
+
     def code_refs(a):
         out_ = []
         for r in rm.getReferencesTo(a):
             b = mem.getBlock(r.getFromAddress())
-            if b is not None and b.isExecute():
+            if b is None or not b.isExecute():
+                continue
+            ins = lst.getInstructionAt(r.getFromAddress())
+            if ins is not None and carries(ins, a.getOffset()):
                 out_.append(r.getFromAddress())
         return out_
 

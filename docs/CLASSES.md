@@ -58,23 +58,29 @@ them. Run `make classes-check` before you commit a change to the file.
 
 ## Criteria for rejecting a candidate
 
-The map has 429 candidates. The 43 that no instruction ever stores into an
-object are rejected. They're only loaded or called through, so they're
+The map has 412 candidates. A candidate runs from a pointer to a function
+that some instruction carries as its operand (a constructor's `mov [reg],
+VT`) to the next such pointer. Ghidra's constant propagation also refers
+to a slot that a call reads through a known vtable (`call [eax+4]`), and
+counting those references cut 15 vtables short at their slot 1 (the array
+of counted references `Class_0072bcd4`, 25 stores, among them) and left
+others with fewer slots than their own subclasses. The 11 that no
+instruction ever stores into an object are rejected. They're only loaded or called through, so they're
 tables of function pointers, or switch and jump tables, not vtables.
 
 ## Counts (the Earth2150.exe `make import` checks)
 
 | | |
 | --- | --- |
-| vtables | 386 (of 429 candidates) |
-| scalar deleting destructors | 331 |
-| roots | 94: 6 with subclasses (`0072b394`, `0073c8d0`, `0073d078`, `0073d138`, `0073d150`, `0073d16c`), 88 alone |
-| classes with a base | 292 |
+| vtables | 401 (of 412 candidates) |
+| scalar deleting destructors | 333 |
+| roots | 108: 7 with subclasses (`0072b394`, `0073c8d0`, `0073cbd4`, `0073d078`, `0073d138`, `0073d150`, `0073d16c`), 101 alone |
+| classes with a base | 293 |
 | deepest | 6 bases above a class |
 | most direct subclasses | `0072b394`, 178 |
 | others with many children | `0073b1bc` (18), `0073c8d0` (13), `0073badc` (11), `00733da8` (7) |
-| with constructors / destructor / size | 138 / 287 / 88 |
-| with parts | 45 |
+| with constructors / destructor / size | 146 / 288 / 97 |
+| with parts | 51 |
 | base flagged `?` | 14 |
 
 `tools/classes.py --stats` prints these figures.

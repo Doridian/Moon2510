@@ -69,7 +69,7 @@ Within the game region the objects are still in link order, so a source
 file's functions sit together. The boundaries between objects are still to
 be found (phase 1, "the map").
 
-Ghidra also finds 429 candidate vtables (build/map/vtables.tsv). There's
+Ghidra also finds 412 candidate vtables (build/map/vtables.tsv). There's
 no RTTI, so the classes have to be named from their constructors, their
 strings and the script interface.
 

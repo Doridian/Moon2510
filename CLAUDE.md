@@ -24,7 +24,7 @@ under Wine with `/O2 /Oy- /Gz`, proven on zlib (`make zlib-check`, 25
 functions byte for byte; docs/DECOMPILING.md). The exact build
 (12.00.8447) isn't needed: equivalent code is fine where 8168 can't match.
 The game's own code is `/O2 /Oy-`, `__cdecl`, no `/GX`. The map's first
-pass is in: the script natives (docs/SCRIPTS.md), 386 classes
+pass is in: the script natives (docs/SCRIPTS.md), 401 classes
 (`config/classes.tsv`, docs/CLASSES.md), the subsystems and the DirectPlay
 seam (docs/SUBSYSTEMS.md). Phase 2 is next. The map keeps growing, which
 is work for many hands (docs/CONTRIBUTING.md).
