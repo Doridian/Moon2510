@@ -50,11 +50,11 @@ static void hash_grid(TickRecord &r)
                            FILE_ATTRIBUTE_NORMAL, NULL);
     for (int y = y0; y < y1; y++) {
         for (int x = x0; x < x1; x++) {
-            const GridList *list = grid_cell(y * GRID_WIDTH + x);
+            const Class_00733c70 *list = grid_cell(y * GRID_WIDTH + x);
             if (!list)
                 continue;
-            for (int i = 0; i < list->count; i++) {
-                const GridObject *o = list->items[i];
+            for (int i = 0; i < list->field_8; i++) {
+                const GridObject *o = static_cast<const GridObject *>(list->field_4[i]);
                 if (!o || !(o->field_4 & 1))
                     continue;
                 r.objects++;
