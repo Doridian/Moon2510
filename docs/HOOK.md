@@ -125,8 +125,27 @@ the probes and opens the trace; without it, nothing changes.
 
 The one probe so far is on the tick thread's call of the world tick
 (0x40ac5e, `FUN_00469610`, a `__stdcall`): after each tick it writes a
-record of the tick counters, the game's state and the three random
-generators' states (`hook/trace.h`). The world tick runs only in a game,
+record of the tick counters, the game's state, the three random
+generators' states, and the objects in the current level's grid, counted
+and hashed (`hook/trace.h`).
+
+The grid is `DAT_009cc8b8`: 64 cells a row, a cell four tiles each way,
+each null or a list of the objects in it (items at +4, count at +8). The
+world tick walks up to four levels (`DAT_00767aac`; the game has a surface
+and tunnels), each with the tiles it covers at +8 to +0x14, and each
+level's tick (0x561460) walks its cells and ticks every object whose bit 0
+at +4 is set, dropping the others from the list. After the world tick
+`DAT_00767abc` holds the current level (0x4c82b0's). The hash is FNV-1a
+over each live object's cell and class (its vtable). It sees an object
+appear, go, or cross a cell, not a move within one. `E2150_GRID_DUMP=N`
+writes the objects at world tick N to `grid.dump` (cell, +0x6c, vtable).
+
+An object's +0x6c is what the multiplayer encoder (0x491f80) sends to
+name a unit, but not every class keeps an ID there: one object of class
+0x739ec0, appearing about 600 ticks into the skirmish, holds a value that
+differs from run to run (it reads as a float), with the generators and
+every other object the same. Whether that value matters to the simulation
+is open. The world tick runs only in a game,
 20 times a second. `tools/trace.py show` lists a trace's games and
 records; `trace.py diff A B` finds the first tick where two games differ.
 
@@ -172,4 +191,5 @@ arm themselves. It works under Wine here even with ptrace restricted.
   function plays the same. It has its first probe, its traces and
   `make replay-check`; still to come are orders fed in by tick through
   the DLL (today nobody gives one, so the computer player is what's
-  tested), and more of the state in each record.
+  tested), the other levels' grids, and finer state (positions within a
+  cell, hit points, money) once those fields are known.

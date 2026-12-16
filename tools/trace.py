@@ -7,7 +7,8 @@
                                 differ, tick by tick, or that they agree
 
 A record per world tick, written only in a game: the tick counters, the
-game's state, and the three random generators' states (hook/trace.h). The
+game's state, the three random generators' states, and the objects in the
+current level's grid, counted and hashed (hook/trace.h). The
 world tick counter runs on from one game to the next, so a game is a run of
 records whose counter goes up by one.
 """
@@ -20,8 +21,8 @@ from pathlib import Path
 from typing import NamedTuple
 
 MAGIC = b"E2TR"
-VERSION = 1
-RECORD = struct.Struct("<IIiIII")
+VERSION = 2
+RECORD = struct.Struct("<IIiIIIII")
 
 
 class Tick(NamedTuple):
@@ -31,10 +32,13 @@ class Tick(NamedTuple):
     random0: int        # DAT_00757134
     random1: int        # DAT_00757138
     random2: int        # DAT_0075713c
+    objects: int        # the live objects in the current level's grid
+    object_hash: int    # FNV-1a over their cells and classes (vtables), cell by cell
 
     def __str__(self) -> str:
         return (f"world={self.world} other={self.other} state={self.state} "
-                f"random={self.random0:08x},{self.random1:08x},{self.random2:08x}")
+                f"random={self.random0:08x},{self.random1:08x},{self.random2:08x} "
+                f"objects={self.objects} hash={self.object_hash:08x}")
 
 
 def load(path: str | Path) -> list[Tick]:
