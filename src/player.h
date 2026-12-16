@@ -177,7 +177,9 @@ public:
     unsigned field_1c8;                 // bit 31: Defeat clears it, and calls 0x6958c0
     BYTE unknown_1cc[0x2a4 - 0x1cc];
     int field_2a4;                      // 0x58dfc0 sets it, above 200 only
-    BYTE unknown_2a8[0x2c8 - 0x2a8];
+    BYTE unknown_2a8[0x2b0 - 0x2a8];
+    Class_0072b6a0 field_2b0;           // 0x58d980 adds to it, 0x58dad0 empties it
+    BYTE unknown_2c4[4];
     Type_006ce670 *field_2c8;           // its script, running: 0x58d4c0 sets it
 };
 

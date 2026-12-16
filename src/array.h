@@ -6,7 +6,9 @@
 #define E2150_ARRAY_H
 
 #include <string.h>
+#include <new.h>
 #include "counted.h"
+#include "string.h"
 
 // Another of the arrays (0x14 bytes; vtable 0x733c60, its first three slots
 // Class_0072bcd4's): the AI's six at +0x14c (0x579570 stores the vtable
@@ -122,6 +124,82 @@ private:
         for (; count--; elements++)
             release(*elements);
     }
+};
+
+// MFC's CArray<TYPE>::SetSize, which the game has inline wherever it
+// resizes an array of plain elements (VC6's afxtempl.h): new elements
+// zeroed, the step 0 for an eighth of the size (4 to 1024). The array
+// class names its element type Element.
+// MFC's ConstructElements for plain elements: zeroed
+template <class T>
+inline void construct_elements(T *elements, int count)
+{
+    memset((void *)elements, 0, count * sizeof(T));
+    for (; count--; elements++)
+        ::new ((void *)elements) T;
+}
+
+template <class A>
+inline void array_set_size(A *array, int new_size)
+{
+    typedef typename A::Element T;
+    if (new_size == 0) {
+        if (array->field_4) {
+            FUN_0071e2bc(array->field_4);
+            array->field_4 = 0;
+        }
+        array->field_8 = array->field_c = 0;
+    } else if (!array->field_4) {
+        array->field_4 = (T *)FUN_006f32e0(new_size * sizeof(T));
+        construct_elements(array->field_4, new_size);
+        array->field_8 = array->field_c = new_size;
+    } else if (new_size <= array->field_c) {
+        if (new_size > array->field_8)
+            construct_elements(&array->field_4[array->field_8], new_size - array->field_8);
+        array->field_8 = new_size;
+    } else {
+        int grow = array->field_10;
+        if (grow == 0) {
+            grow = array->field_8 / 8;
+            grow = grow < 4 ? 4 : grow > 1024 ? 1024 : grow;
+        }
+        int new_room = new_size < array->field_c + grow ? array->field_c + grow : new_size;
+        T *data = (T *)FUN_006f32e0(new_room * sizeof(T));
+        memcpy(data, array->field_4, array->field_8 * sizeof(T));
+        construct_elements(&data[array->field_8], new_size - array->field_8);
+        FUN_0071e2bc(array->field_4);
+        array->field_4 = data;
+        array->field_8 = new_size;
+        array->field_c = new_room;
+    }
+}
+
+// An array of words (0x14 bytes; vtable 0x72b6a0, constructor 0x431550):
+// the AI's +0x2b0, which 0x58d980 adds to and 0x58dad0 empties
+class Class_0072b6a0 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00409470(int a);
+    virtual int FUN_00409530(int a);
+    virtual Class_0072b6a0 *FUN_00438a10(unsigned flags);  // the deleting destructor
+
+    typedef int Element;
+    void set_size(int size)
+    {
+        array_set_size(this, size);
+    }
+    // MFC's Add, inline
+    void add(int value)
+    {
+        int index = field_8;
+        set_size(index + 1);
+        field_4[index] = value;
+    }
+
+    int *field_4;                       // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
 };
 
 // The map's grid: 64 by 64 cells of four tiles each way, each an array of

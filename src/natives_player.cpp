@@ -779,3 +779,22 @@ extern "C" void __stdcall CreateDefaultUnit(Class_00733b90 *player, int x, int y
     } else
         ReportScriptError_III(DAT_00749e58, 0, x, y, a);
 }
+
+extern "C" int __stdcall FUN_0058dff0(Class_00733b90 *player)
+{
+    if (player)
+        return player->FUN_004c8ff0()->field_2a4;
+    return 0;
+}
+
+extern "C" void __stdcall FUN_0058d980(Class_00733b90 *player, int value)
+{
+    if (player)
+        player->FUN_004c8ff0()->field_2b0.add(value);
+}
+
+extern "C" void __stdcall FUN_0058dad0(Class_00733b90 *player)
+{
+    if (player)
+        player->FUN_004c8ff0()->field_2b0.set_size(0);
+}

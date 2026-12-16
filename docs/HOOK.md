@@ -451,6 +451,16 @@ The natives on them, in `src/natives_view.cpp` and
 
 All 128 match.
 
+### MFC's SetSize, inline
+
+Where the game resizes an array of plain elements it has MFC's
+`CArray::SetSize` inline (VC6's afxtempl.h), with `ConstructElements`
+zeroing the new elements: a memset and then an empty loop of placement
+news. That loop matters: without it VC6 8168 doesn't know the memset's
+length is a multiple of four and adds a byte tail. `array_set_size` in
+src/array.h is that code for any array class that names its `Element`;
+0x58d980 (an `Add` on the AI's array of words) matches with it.
+
 ### The table of flag 1 natives
 
 A global array object (vtable 0x73aa3c, made at 0x570a20) holds entries of
