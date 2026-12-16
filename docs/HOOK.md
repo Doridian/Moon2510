@@ -30,7 +30,11 @@ E2150_WATCH=757134 tools/run.py start --hook         # who writes a global: buil
   stamp and writes a `jmp` to ours over the first five bytes of each
   listed function. `E2150_HOOKS_OFF` (names, comma-separated, or `*`)
   leaves those the original's, to bisect a regression one function at a
-  time. `hook.log`, in the game's directory, lists what was done.
+  time; `!NAME` keeps one ours even so (`*,!FUN_006f3060`). The DLL reads
+  up to 1023 characters of it: a longer list turns nothing off, and
+  `hook.log` says so. `hook.log`, in the game's directory, lists what was
+  done, and how many functions are ours. `E2150_SPEED=N` runs the game's
+  time N times as fast ("Probes" below).
 - **`hook/load.cpp`**: `e2150load.exe [ARGS]` starts `Earth2150.exe`
   beside it, suspended, loads the DLL into it from a thread of its own,
   then lets it run. It waits for the game and returns its exit code.
@@ -590,7 +594,25 @@ function of `config/hooks.tsv` ours and once with all but the `fix`es the
 original's (the clock fix stays, or the game would race on a fast CPU),
 and the two traces must agree tick for tick. `replay.py play TRACE
 [--game G]` plays one. Each run starts a fresh player and runs 1200
-ticks, a minute of game time. The games:
+ticks, a minute of game time.
+
+The original's runs turn every function off with `*` and keep the fixes
+with `!NAME`. Until this was found, they named every function, a list
+that outgrew what the DLL reads once the table passed about 70
+functions, so they ran with all of ours: the check compared ours with
+ours. Each run now reads `hook.log`'s count of the functions made ours
+and stops if it isn't the one intended.
+
+The check's four runs (two games, ours and the original's) play side by
+side, each a `run.py` instance of its own (`E2150_RUN`, docs/RUNNING.md),
+and at four times the game's speed (`--speed`, default 4): the DLL sets
+the clock's rate (`DAT_00a66d74`, in kHz) four times too low before the
+game measures it, and every reader measures it only while it's 0, so every
+interval the game times is four times shorter, the tick thread's among
+them. The traces compare tick by tick and a paused game runs no ticks, so
+the speed changes only how long a run takes: the campaign base at 4 and 8
+times agreed with it at 1 over all 1200 ticks. The check takes about two
+minutes. `--jobs N` plays N at a time. The games:
 
 - `skirmish`: the menu's defaults with the sides set, and the orders of
   `config/replay.tsv` given at their ticks ("Orders" below).

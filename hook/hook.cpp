@@ -3,7 +3,9 @@
 // bytes become a jump. No CRT: the game's own is the one our functions use.
 //
 // E2150_HOOKS_OFF, a list of names (or *), leaves those functions the
-// original's, to bisect a regression. E2150_TRACE, a file name, turns the
+// original's, to bisect a regression; a name after ! stays ours even so
+// (*,!FUN_006f3060: all but that one the original's). A list too long to
+// read turns nothing off and says so. E2150_TRACE, a file name, turns the
 // probes on and writes their trace there. E2150_CALLS, a file name, counts
 // the calls to each of ours that come through the original's address: the
 // jump goes through a stub that counts (lock inc) first, and the counts are
@@ -15,6 +17,7 @@
 #include "trace.h"
 #include "watch.h"
 #include "orders.h"
+#include "../src/globals.h"
 
 struct Hook {
     DWORD original;     // the function's address in the executable
@@ -97,9 +100,11 @@ static void say(const char *text)
 }
 
 // Is name in the list (names separated by commas or spaces; * is all)?
+// Whether the list turns the function off: named or *, and not !named.
 static bool listed(const char *list, const char *name)
 {
     char word[128];
+    bool off = false;
     while (*list) {
         int n = 0;
         while (*list == ',' || *list == ' ')
@@ -107,10 +112,12 @@ static bool listed(const char *list, const char *name)
         while (*list && *list != ',' && *list != ' ' && n < (int)sizeof word - 1)
             word[n++] = *list++;
         word[n] = 0;
+        if (word[0] == '!' && lstrcmpiA(word + 1, name) == 0)
+            return false;
         if (n && (lstrcmpA(word, "*") == 0 || lstrcmpiA(word, name) == 0))
-            return true;
+            off = true;
     }
-    return false;
+    return off;
 }
 
 static bool patch(DWORD at, void *to, BYTE opcode = 0xE9)
@@ -124,6 +131,30 @@ static bool patch(DWORD at, void *to, BYTE opcode = 0xE9)
     VirtualProtect(p, 5, old, &old);
     FlushInstructionCache(GetCurrentProcess(), p, 5);
     return true;
+}
+
+// E2150_SPEED=N: the game's time N times as fast. Every reader of the
+// clock's rate (in kHz, DAT_00a66d74) measures it only while it's 0
+// (FUN_006f3070), so a rate N times too low, set first, makes every
+// interval the game times N times shorter: the tick thread's 20 ticks a
+// second among them. A replay compares tick by tick, and a paused game runs
+// none, so only how long it takes changes.
+static void speed_install()
+{
+    char text[16];
+    if (!GetEnvironmentVariableA("E2150_SPEED", text, sizeof text))
+        return;
+    DWORD n = 0;
+    for (const char *p = text; *p >= '0' && *p <= '9'; p++)
+        n = n * 10 + (*p - '0');
+    if (n < 2)
+        return;
+    LARGE_INTEGER rate;
+    QueryPerformanceFrequency(&rate);
+    DAT_00a66d74 = (int)(rate.LowPart / 1000 / n);
+    char line[64];
+    wsprintfA(line, "hook: time %lu times as fast\r\n", n);
+    say(line);
 }
 
 static void install()
@@ -141,8 +172,13 @@ static void install()
         return;
     }
 
-    if (!GetEnvironmentVariableA("E2150_HOOKS_OFF", off, sizeof off))
+    DWORD length = GetEnvironmentVariableA("E2150_HOOKS_OFF", off, sizeof off);
+    if (length >= sizeof off) {
         off[0] = 0;
+        say("hook: E2150_HOOKS_OFF too long, nothing turned off (use * and !NAME)\r\n");
+    } else if (!length) {
+        off[0] = 0;
+    }
     char calls[MAX_PATH];
     if (GetEnvironmentVariableA("E2150_CALLS", calls, sizeof calls)) {
         g_counts = (DWORD *)VirtualAlloc(NULL, g_hookCount * sizeof(DWORD), MEM_COMMIT, PAGE_READWRITE);
@@ -165,6 +201,7 @@ static void install()
     }
     wsprintfA(line, "hook: %lu of %lu functions ours\r\n", on, g_hookCount);
     say(line);
+    speed_install();
 
     char trace[MAX_PATH];
     if (!GetEnvironmentVariableA("E2150_TRACE", trace, sizeof trace))

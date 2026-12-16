@@ -8,13 +8,15 @@ our functions and without, tick for tick.
                     then the game is stopped. --orders: the orders in TSV
                     given by tick (default none); --calls: each of ours's
                     calls counted into TSV (docs/HOOK.md)
-  replay.py check [--game G] [--ticks N]
+  replay.py check [--game G] [--ticks N] [--jobs N]
                     play each game (or G) twice, with its orders: once with
                     every function of config/hooks.tsv ours, once with all
                     but the fixes the original's; the two traces must agree
-                    (tools/trace.py diff). The first run counts the calls to
-                    ours (build/replay/<game>.calls.tsv): how many the game
-                    ran
+                    (tools/trace.py diff). The run with ours counts the calls
+                    to ours (build/replay/<game>.calls.tsv): how many the
+                    game ran. The runs play side by side, N at a time
+                    (default all), each a run.py instance of its own
+                    (E2150_RUN, tools/run.py)
   replay.py record TRACE ORDERS
                     play, giving the orders this script gives through the
                     interface, and write them to ORDERS (binary)
@@ -52,7 +54,10 @@ that plays differently.
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
+import threading
+from concurrent.futures import ThreadPoolExecutor
 import sys
 import time
 import struct
@@ -69,6 +74,10 @@ HOOKS = ROOT / "config" / "hooks.tsv"
 ORDERS = ROOT / "config" / "replay.tsv"
 TICKS = 1200            # a minute of game time
 TICK_RATE = 20
+# how many times as fast the game's time runs (run.py start --speed): set
+# from --speed
+SPEED = [1]
+CHECK_SPEED = 4
 
 # (dx, dy) from the top left corner, for the 1024x768 screen run.py sets up
 NEW_PLAYER = (186, 209)         # the players screen: the new player's name
@@ -161,8 +170,26 @@ class ReplayError(Exception):
     pass
 
 
+# The run.py instance this thread drives (E2150_RUN; "": the default one),
+# so that check can play its games side by side; otherwise $E2150_RUN's
+_local = threading.local()
+
+
+def instance() -> str:
+    return getattr(_local, "name", "") or os.environ.get("E2150_RUN", "")
+
+
+def scratch(name: str) -> Path:
+    """A file of this thread's run in build/replay/ (screenshots, orders)."""
+    return OUT / (f"{instance()}.{name}" if instance() else name)
+
+
 def run(*args: str) -> str:
-    r = subprocess.run([sys.executable, "-I", str(RUN_PY), *args], capture_output=True, text=True)
+    e = dict(os.environ)
+    if instance():
+        e["E2150_RUN"] = instance()
+    r = subprocess.run([sys.executable, "-I", str(RUN_PY), *args], capture_output=True, text=True,
+                       env=e)
     if r.returncode:
         raise ReplayError(f"run.py {' '.join(args)}: {(r.stderr or r.stdout).strip()}")
     return r.stdout
@@ -238,7 +265,7 @@ def skirmish_menus() -> None:
     nudge(*SIDE_FIRST)
     at(*COMPUTER_SIDE)
     nudge(*SIDE_SECOND)
-    run("shot", str(OUT / "setup.png"))
+    run("shot", str(scratch("setup.png")))
     at(*START)
 
 
@@ -250,7 +277,7 @@ def campaign_menus(key: str) -> None:
     run("type", "replay")
     run("key", "Return")
     time.sleep(10)
-    run("shot", str(OUT / "setup.png"))
+    run("shot", str(scratch("setup.png")))
     at(*START_NEW)
 
 
@@ -258,20 +285,23 @@ def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
               orders: list[Order] | None = None, record: Path | None = None,
               calls: Path | None = None) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    shot = OUT / "shot.png"
+    shot = scratch("shot.png")
     path.unlink(missing_ok=True)
     start = ["start", "--hook", "--trace", str(path)]
+    if SPEED[0] > 1:
+        start += ["--speed", str(SPEED[0])]
     if hooks_off:
         start += ["--hooks-off", hooks_off]
     if orders:
-        write_orders(orders, OUT / "orders.bin")
-        start += ["--orders", str(OUT / "orders.bin")]
+        write_orders(orders, scratch("orders.bin"))
+        start += ["--orders", str(scratch("orders.bin"))]
     if record:
         start += ["--record", str(record)]
     if calls:
         start += ["--calls", str(calls)]
     run(*start)
     try:
+        check_hook_log(hooks_off)
         # the main menu: the screen stops being black
         for _ in range(90):
             if brightness(shot) > 0:
@@ -289,11 +319,11 @@ def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
             if time.monotonic() > deadline:
                 brightness(shot)
                 # a click missed: the menus are still up
-                raise SetupError(f"no game after three minutes ({shot}, {OUT / 'setup.png'})")
+                raise SetupError(f"no game after three minutes ({shot}, {scratch('setup.png')})")
             time.sleep(1)
         got = first_setup(path)
         if got != SETUP[game]:
-            raise SetupError(f"set up {got}, not {SETUP} ({OUT / 'setup.png'})")
+            raise SetupError(f"set up {got}, not {SETUP} ({scratch('setup.png')})")
         if record:
             while records(path) < 20:      # the map is up
                 time.sleep(1)
@@ -316,24 +346,61 @@ def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
                 last_change = now
             if now > deadline or (n and now - last_change > 60):
                 brightness(shot)
-                raise ReplayError(f"{n} of {ticks} ticks traced ({shot}, {OUT / 'setup.png'})")
+                raise ReplayError(f"{n} of {ticks} ticks traced ({shot}, {scratch('setup.png')})")
             time.sleep(2)
     finally:
         run("stop")
     print(f"replay: {path}: {records(path)} ticks")
 
 
-def originals() -> list[str]:
-    """The functions of config/hooks.tsv to leave the original's: all but the
-    fixes, which the game needs to play at all on some machines."""
-    names = []
+def table() -> list[tuple[str, str]]:
+    """config/hooks.tsv's functions: (name, status)."""
+    rows = []
     for line in HOOKS.read_text().splitlines():
         c = line.split("\t")
         if line.startswith("#") or len(c) < 3:
             continue
-        if c[2] != "fix":
-            names.append(c[1])
-    return names
+        rows.append((c[1], c[2]))
+    return rows
+
+
+def originals() -> list[str]:
+    """The functions of config/hooks.tsv to leave the original's: all but the
+    fixes, which the game needs to play at all on some machines."""
+    return [name for name, status in table() if status != "fix"]
+
+
+def originals_list() -> str:
+    """E2150_HOOKS_OFF for originals(): every function, but the fixes (a list
+    of names would outgrow what the DLL reads)."""
+    return ",".join(["*"] + [f"!{name}" for name, status in table() if status == "fix"])
+
+
+def hooks_on(hooks_off: str | None) -> int | None:
+    """How many functions are ours with this E2150_HOOKS_OFF, where the
+    harness knows: all of them, or with * only the !NAMEs."""
+    if not hooks_off:
+        return len(table())
+    words = [w for w in hooks_off.split(",") if w]
+    if "*" in words:
+        return sum(1 for w in words if w.startswith("!"))
+    return None
+
+
+def check_hook_log(hooks_off: str | None) -> None:
+    """The DLL's log (in run.py's run directory) says it made as many of the
+    table's functions ours as hooks_off means, or the run proves nothing."""
+    want = hooks_on(hooks_off)
+    if want is None:
+        return
+    log = ROOT / "build" / (f"run-{instance()}" if instance() else "run") / "hook.log"
+    for line in log.read_text(errors="replace").splitlines():
+        words = line.split()
+        if line.startswith("hook: ") and line.endswith("functions ours") and len(words) >= 5:
+            if int(words[1]) != want:
+                raise ReplayError(f"{log}: {words[1]} functions ours, not {want}")
+            return
+    raise ReplayError(f"{log}: no count of the functions made ours")
 
 
 def cmd_play(args: argparse.Namespace) -> int:
@@ -368,10 +435,28 @@ def cmd_orders(args: argparse.Namespace) -> int:
 
 def cmd_check(args: argparse.Namespace) -> int:
     games = [args.game] if args.game else list(GAMES)
+    off = originals()
+    off_list = originals_list()
+    # every run at once, each a run.py instance of its own: (game, ours?)
+    runs = [(game, ours) for game in games for ours in (True, False)]
+
+    def one(job: tuple[str, bool]) -> None:
+        game, ours = job
+        _local.name = f"{game}-{'ours' if ours else 'original'}"
+        orders = read_tsv(ORDERS) if game == "skirmish" else []
+        if ours:
+            play(game, OUT / f"{game}.ours.trace", args.ticks, None, orders,
+                 calls=OUT / f"{game}.calls.tsv")
+        else:
+            play(game, OUT / f"{game}.original.trace", args.ticks, off_list, orders)
+
+    with ThreadPoolExecutor(max_workers=args.jobs or len(runs)) as pool:
+        for f in [pool.submit(one, job) for job in runs]:
+            f.result()
     ran: set[str] = set()
     counted: dict[str, int] = {}
     for game in games:
-        if check_game(game, args.ticks, ran):
+        if compare_game(game, args.ticks, off, ran):
             return 1
         counted = read_calls(OUT / f"{game}.calls.tsv")
     if len(games) > 1:
@@ -379,15 +464,12 @@ def cmd_check(args: argparse.Namespace) -> int:
     return 0
 
 
-def check_game(game: str, ticks: int, ran: set[str]) -> int:
-    """One game played with ours and with the original's; 1 if they differ.
-    The functions it called are added to RAN."""
+def compare_game(game: str, ticks: int, off: list[str], ran: set[str]) -> int:
+    """A game's two traces, with ours and with the original's; 1 if they
+    differ. The functions it called are added to RAN."""
     ours, orig = OUT / f"{game}.ours.trace", OUT / f"{game}.original.trace"
-    off = originals()
     orders = read_tsv(ORDERS) if game == "skirmish" else []
     calls = OUT / f"{game}.calls.tsv"
-    play(game, ours, ticks, None, orders, calls=calls)
-    play(game, orig, ticks, ",".join(off) if off else None, orders)
     a, b = trace.games(trace.load(ours)), trace.games(trace.load(orig))
     if not a or not b:
         raise ReplayError("no game in a trace")
@@ -398,7 +480,7 @@ def check_game(game: str, ticks: int, ran: set[str]) -> int:
                   f" original's:\n  ours:     {x}\n  original: {y}")
             return 1
     print(f"replay: {game}: agree over {min(len(ga), len(gb))} ticks and {len(orders)} orders,"
-          f" with {len(off)} functions the original's in one ({', '.join(off) or 'none'})")
+          f" with {len(off)} functions the original's in one (all but the fixes)")
     counted = read_calls(calls) if calls.exists() else {}
     called = {name for name, n in counted.items() if n}
     ran |= called
@@ -417,8 +499,11 @@ def main() -> int:
     s.add_argument("--hooks-off", metavar="NAMES")
     s.add_argument("--orders", metavar="TSV")
     s.add_argument("--calls", metavar="TSV")
+    s.add_argument("--speed", type=int, default=1, metavar="N")
     s = sub.add_parser("check")
+    s.add_argument("--speed", type=int, default=CHECK_SPEED, metavar="N")
     s.add_argument("--game", choices=GAMES)
+    s.add_argument("--jobs", type=int, default=0, metavar="N")
     s.add_argument("--ticks", type=int, default=TICKS)
     s = sub.add_parser("record")
     s.add_argument("trace")
@@ -427,6 +512,7 @@ def main() -> int:
     s = sub.add_parser("orders")
     s.add_argument("orders")
     args = ap.parse_args()
+    SPEED[0] = getattr(args, "speed", 1)
     try:
         return {"play": cmd_play, "check": cmd_check, "record": cmd_record,
                 "orders": cmd_orders}[args.cmd](args)
