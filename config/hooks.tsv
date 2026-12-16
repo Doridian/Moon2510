@@ -27,6 +27,8 @@
 00586ac0	GetMilitaryUnitsLimit	match
 00586ca0	SetScriptData	match
 00586ce0	GetScriptData	match
+005873a0	GetNumberOfBuildings_456	match
+00587980	GetNumberOfUnits_459	match
 00587b00	GetStartingPointX	match
 00587b60	GetStartingPointY	match
 00589490	GetIFF	match
@@ -43,6 +45,8 @@
 00590930	EnableGoal	match
 005909c0	SetGoalState	match
 00590a50	GetGoalState	match
+00591140	EnableEndMissionButton_873	match
+00591180	EnableEndMissionButton_872	match
 005b5150	PointExist	match
 005b51a0	GetPointX	match
 005b5220	GetPointY	match
