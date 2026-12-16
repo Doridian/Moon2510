@@ -879,20 +879,13 @@ extern "C" int __stdcall IsPointLocated_449(Class_00733b90 *player, int x, int y
     return 0;
 }
 
-// A command to each of the AI's units with a list in its first three
-// arrays that has units in its list (slot 346), as Attack has it inline
-static inline void give_to_groups(Class_0073ab3c *ai, Class_0072dd94 *command)
+// A command to each unit with a list in one of the AI's arrays that has
+// units in its list (slot 346), as Attack and RussianAttack have it inline
+static inline void give_to_groups(Class_00733c60 &groups, Class_0072dd94 *command)
 {
-    int i;
-    for (i = 0; i < ai->field_14c.field_8; i++)
-        if (ai->field_14c.field_4[i]->field_11c)
-            ai->field_14c.field_4[i]->FUN_005463a0_s346(command);
-    for (i = 0; i < ai->field_160.field_8; i++)
-        if (ai->field_160.field_4[i]->field_11c)
-            ai->field_160.field_4[i]->FUN_005463a0_s346(command);
-    for (i = 0; i < ai->field_174.field_8; i++)
-        if (ai->field_174.field_4[i]->field_11c)
-            ai->field_174.field_4[i]->FUN_005463a0_s346(command);
+    for (int i = 0; i < groups.field_8; i++)
+        if (groups.field_4[i]->field_11c)
+            groups.field_4[i]->FUN_005463a0_s346(command);
 }
 
 extern "C" const char DAT_0074a510[];   // Attack
@@ -911,7 +904,9 @@ extern "C" void __stdcall Attack_422(Class_00733b90 *player, int x, int y, int l
             command->field_10[0] = (BYTE)x;
             command->field_10[1] = (BYTE)y;
             command->field_10[2] = (BYTE)layer;
-            give_to_groups(ai, command);
+            give_to_groups(ai->field_14c, command);
+            give_to_groups(ai->field_160, command);
+            give_to_groups(ai->field_174, command);
             release(command);
             return;
         }
@@ -929,9 +924,62 @@ extern "C" void __stdcall Attack_421(Class_00733b90 *player, Class_0073d150 *tar
         command->field_10[1] = 0;
         command->field_10[2] = 0;
         hold(command->field_24, target);
-        give_to_groups(ai, command);
+        give_to_groups(ai->field_14c, command);
+        give_to_groups(ai->field_160, command);
+        give_to_groups(ai->field_174, command);
         release(command);
         return;
     }
     ReportScriptError_X(DAT_0074a510, player, (unsigned)target);
+}
+
+extern "C" const char DAT_0074a518[];   // RussianAttack
+
+// As Attack_422, to all six of the AI's arrays
+extern "C" void __stdcall RussianAttack_423(Class_00733b90 *player, int x, int y, int layer)
+{
+    if (player) {
+        RECT *edges = &player->FUN_004c82b0()->field_8;
+        POINT pt;
+        pt.x = x;
+        pt.y = y;
+        if (PtInRect(edges, pt) && (layer == 0 || layer == 1)) {
+            Class_0073ab3c *ai = player->FUN_004c8ff0();
+            Class_0072dd94 *command = make_command(7);
+            command->field_10[0] = (BYTE)x;
+            command->field_10[1] = (BYTE)y;
+            command->field_10[2] = (BYTE)layer;
+            give_to_groups(ai->field_14c, command);
+            give_to_groups(ai->field_160, command);
+            give_to_groups(ai->field_174, command);
+            give_to_groups(ai->field_188, command);
+            give_to_groups(ai->field_19c, command);
+            give_to_groups(ai->field_1b0, command);
+            release(command);
+            return;
+        }
+    }
+    ReportScriptError_III(DAT_0074a518, player, x, y, layer);
+}
+
+// As Attack_421, to all six
+extern "C" void __stdcall RussianAttack_420(Class_00733b90 *player, Class_0073d150 *target)
+{
+    if (player && target) {
+        Class_0073ab3c *ai = player->FUN_004c8ff0();
+        Class_0072dd94 *command = make_command(8);
+        command->field_10[0] = 0;
+        command->field_10[1] = 0;
+        command->field_10[2] = 0;
+        hold(command->field_24, target);
+        give_to_groups(ai->field_14c, command);
+        give_to_groups(ai->field_160, command);
+        give_to_groups(ai->field_174, command);
+        give_to_groups(ai->field_188, command);
+        give_to_groups(ai->field_19c, command);
+        give_to_groups(ai->field_1b0, command);
+        release(command);
+        return;
+    }
+    ReportScriptError_X(DAT_0074a518, player, (unsigned)target);
 }
