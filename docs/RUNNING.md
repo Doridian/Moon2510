@@ -17,13 +17,19 @@ Under Xvfb, Direct3D goes through Wine's OpenGL to Mesa's software
 renderer (llvmpipe): it works, but slowly. The main menu takes 30 s or
 more to come up, so wait for it (`shot`) before sending keys.
 
+Several games run side by side as instances: with `E2150_RUN=NAME`, every
+`run.py` command works on its own run directory, `build/run-NAME/`, and
+its own prefix, the default one's path with `-NAME` after it (made the
+first time it's used). Each instance has its own Xvfb display.
+
 The prefix is `~/.local/share/moon2510/wine-game`, or
 `$E2150_WINEPREFIX`. It holds only this game, so `stop`'s `wineserver -k`
 touches nothing else. `build/run/` links the player's files from `orig/`,
 and the game writes its own files to `build/run/out/` (players, saves and
 its crash log, `<computer>-Errors.txt`, with registers and a call stack).
 `start --hook` runs the game through the hook DLL (docs/HOOK.md),
-`--hooks-off NAMES` leaves those functions the original's, and
+`--hooks-off NAMES` leaves those functions the original's (`*,!NAME`: all
+but NAME), `--speed N` runs the game's time N times as fast, and
 `--trace FILE` turns the harness's probes on, their trace in FILE, and
 with it `--orders FILE` gives recorded orders by tick and `--record FILE`
 records the interface's (docs/HOOK.md, "Orders"). In a game, hold a click

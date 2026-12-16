@@ -4,7 +4,7 @@
   run.py setup                  the Wine prefix, build/run/ and the registry
   run.py start [--visible] [--music] [--debug CHANNELS] [--timeout S]
                [--hook] [--hooks-off NAMES] [--trace FILE]
-               [--orders FILE | --record FILE] [--calls FILE]
+               [--orders FILE | --record FILE] [--calls FILE] [--speed N]
                                 setup, then the game in a Wine desktop on a fresh
                                 Xvfb display (--visible: on $DISPLAY instead);
                                 returns once its window is up. --hook: through
@@ -15,8 +15,10 @@
                                 gives the orders FILE holds by tick, --record
                                 writes the interface's there (docs/HOOK.md);
                                 --calls: each of ours's calls counted, to FILE
-                                (written every 20 traced ticks)
-  run.py shot [FILE]            a screenshot (default build/run/shot.png)
+                                (written every 20 traced ticks); --speed: the
+                                game's time N times as fast (docs/HOOK.md)
+  run.py shot [FILE]            a screenshot (default build/run/shot.png, or the
+                                instance's run directory)
   run.py key KEY...             keys, by X keysym names (Return, Escape, s, ...)
   run.py type TEXT              text, typed
   run.py move DX DY             the mouse, relatively (the game reads DirectInput's
@@ -29,7 +31,12 @@
 The prefix is $E2150_WINEPREFIX, or ~/.local/share/moon2510/wine-game. It
 holds nothing but this game, so stop's `wineserver -k` touches nothing else.
 build/run/ links the player's files from orig/; the game writes its own
-files (players, saves) to build/run/out/. The registry values are those the
+files (players, saves) to build/run/out/.
+
+Several games run side by side as instances: with $E2150_RUN=NAME, every
+command works on its own run directory, build/run-NAME/, and its own prefix,
+the default one's path with -NAME after it (made the first time, about a
+minute). One prefix serves one game at a time, so each instance has one. The registry values are those the
 game's code reads (docs/RUNNING.md has each with its reader).
 """
 import argparse
@@ -43,10 +50,14 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-RUN = ROOT / "build" / "run"
+INSTANCE = os.environ.get("E2150_RUN", "")
+if INSTANCE and not INSTANCE.replace("-", "").replace("_", "").isalnum():
+    raise SystemExit(f"run: E2150_RUN={INSTANCE!r}: letters, digits, - and _ only")
+SUFFIX = f"-{INSTANCE}" if INSTANCE else ""
+RUN = ROOT / "build" / f"run{SUFFIX}"
 STATE = RUN / "state.json"
-PREFIX = Path(os.environ.get("E2150_WINEPREFIX")
-              or Path.home() / ".local" / "share" / "moon2510" / "wine-game")
+PREFIX = Path(str(Path(os.environ.get("E2150_WINEPREFIX")
+                       or Path.home() / ".local" / "share" / "moon2510" / "wine-game")) + SUFFIX)
 LINKS = ("Earth2150.exe", "ijl10.dll", "Setup.exe", "WDFiles", "Music", "Video")
 WIDTH, HEIGHT = 1024, 768
 TITLE = "Earth 2150"   # the main window's title (CreateMainWindow, 0x40a790)
@@ -54,8 +65,10 @@ KEY = r"Software\Topware\Earth 2150\BaseGame"
 
 
 def env(display=None, music=False, debug=None, hooks_off=None, trace=None, orders=None, record=None,
-        calls=None):
+        calls=None, speed=None):
     e = dict(os.environ)
+    if speed:
+        e["E2150_SPEED"] = str(speed)
     if calls:
         e["E2150_CALLS"] = winpath(Path(calls).resolve())
     if trace:
@@ -236,6 +249,8 @@ def cmd_start(args):
         raise SystemExit("run: --orders or --record, not both")
     if args.calls and not args.trace:
         raise SystemExit("run: --calls needs --trace")
+    if args.speed and not args.hook:
+        raise SystemExit("run: --speed needs --hook")
     if args.hook:
         for name in ("e2150hook.dll", "e2150load.exe"):
             built = ROOT / "build" / "hook" / name
@@ -251,7 +266,7 @@ def cmd_start(args):
     subprocess.Popen(["wine", "explorer", f"/desktop=E2150,{WIDTH}x{HEIGHT}",
                       winpath(RUN / program)],
                      cwd=RUN, env=env(display, args.music, args.debug, args.hooks_off, args.trace,
-                             args.orders, args.record, args.calls),
+                             args.orders, args.record, args.calls, args.speed),
                      stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
     deadline = time.time() + args.timeout
     while time.time() < deadline:
@@ -259,7 +274,7 @@ def cmd_start(args):
             print(f"run: up on {display}")
             return
         time.sleep(1)
-    raise SystemExit(f"run: no window after {args.timeout}s (build/run/wine.log)")
+    raise SystemExit(f"run: no window after {args.timeout}s ({RUN / 'wine.log'})")
 
 
 def cmd_shot(args):
@@ -300,6 +315,7 @@ def main():
     s.add_argument("--orders", metavar="FILE")
     s.add_argument("--record", metavar="FILE")
     s.add_argument("--calls", metavar="FILE")
+    s.add_argument("--speed", type=int, metavar="N")
     s = sub.add_parser("shot")
     s.add_argument("file", nargs="?")
     s = sub.add_parser("key")
