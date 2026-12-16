@@ -38,6 +38,33 @@ ScriptNative::ScriptNative(desc, native, flag, name, return_type, arg_type..., 0
 - `return_type`, `arg_type...`: refcounted type objects loaded from
   globals (`00a66d0c`, `00a66d18`, ...), the list ending in 0.
 
+The type objects are all of one class (vtable `0073cf38`, 0x60 bytes,
+made at the routine's start), each with a kind number at +8 and its size,
+4, at +0xc. What the natives do with them settles four:
+
+| type object | kind | | registrations | evidence |
+| --- | --- | --- | --- | --- |
+| `00a66d18` | 1 | an integer | 288 return it, 2571 arguments | `GetNumber` returns the player's number with it; `SetMoney`'s amount |
+| `00a66d0c` | 2 | a string | 1839 arguments | `EnableResearch`'s and `EnableBuilding`'s name, passed on as one |
+| a local at -8 | | nothing | 919 returns | the return type of the natives that return nothing (`SetMoney`, `SetTimer`, `ChooseEnemy`) |
+| a local at -0x70 | | a player | 2 returns, 18 arguments | `GetPlayer` returns a player's part, `ChooseEnemy` and `GiveTo` take one |
+
+The others are locals of the routine too: -0xc (26 returns, 93
+arguments: `GiveTo`'s second, the `CommandUserObject` natives' first),
+-0x228 (what `GetUnit` returns), and about 15 more with a few uses each.
+
+**Natives share names.** 530 natives report a name that one to 126 other
+natives report too, each registered with other argument types: overloads.
+`GetNumberOfBuildings` is registered with one, two and four integers;
+`RegisterGoal`, `AddBriefing`, `SetConsoleText2` and
+`SetConsoleTextCol2` about 126 times each, for the combinations of their
+arguments' types. The two `GetMoneySentToOrbit` share their types too.
+An overload is named by its script name and its registration index
+(`GetNumberOfBuildings_456`, `_457`, `_458`; `RegisterGoal_734`, ...),
+which is unique, needs no knowledge of the types, and leaves the types in
+`build/map/script_bindings.tsv`; `tools/script_bindings.py --propose`
+writes them.
+
 `ScriptNative::ScriptNative` (`006d13b0`) is the descriptor's constructor
 (vtable `0073cf5c`): it copies the name, stores the native, takes a
 reference on the return type and appends each argument type. The class
@@ -97,8 +124,8 @@ native. The first known:
 
 ## Not established yet
 
-- Which type object is which script type, and the meaning of the `.eco`
+- The type objects beyond the four above, and the meaning of the `.eco`
   header word and of the handler slots' second field.
 - The six natives whose `ret` doesn't fit their flag (above).
-- The natives that report no name (399) or a borrowed one (~500). They
-  need evidence from their own code.
+- The natives that report no name (399), which need evidence from their
+  own code.
