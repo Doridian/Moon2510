@@ -4,19 +4,24 @@
   run.py setup                  the Wine prefix, build/run/ and the registry
   run.py start [--visible] [--music] [--debug CHANNELS] [--timeout S]
                [--hook] [--hooks-off NAMES] [--trace FILE]
+               [--orders FILE | --record FILE]
                                 setup, then the game in a Wine desktop on a fresh
                                 Xvfb display (--visible: on $DISPLAY instead);
                                 returns once its window is up. --hook: through
                                 the hook DLL (tools/hook.py build, docs/HOOK.md),
                                 with NAMES (comma-separated, or *) left original;
                                 --trace: the probes on, their trace to FILE
-                                (tools/trace.py reads it)
+                                (tools/trace.py reads it); with it, --orders
+                                gives the orders FILE holds by tick, --record
+                                writes the interface's there (docs/HOOK.md)
   run.py shot [FILE]            a screenshot (default build/run/shot.png)
   run.py key KEY...             keys, by X keysym names (Return, Escape, s, ...)
   run.py type TEXT              text, typed
   run.py move DX DY             the mouse, relatively (the game reads DirectInput's
                                 deltas, so absolute positions don't map 1:1)
-  run.py click [BUTTON]         a mouse click (default 1)
+  run.py click [BUTTON] [--hold S]
+                                a mouse click (default 1); in a game, hold it
+                                (0.25 s): DirectInput misses a quick one
   run.py stop                   the game, the prefix's Wine processes and our Xvfb
 
 The prefix is $E2150_WINEPREFIX, or ~/.local/share/moon2510/wine-game. It
@@ -46,10 +51,14 @@ TITLE = "Earth 2150"   # the main window's title (CreateMainWindow, 0x40a790)
 KEY = r"Software\Topware\Earth 2150\BaseGame"
 
 
-def env(display=None, music=False, debug=None, hooks_off=None, trace=None):
+def env(display=None, music=False, debug=None, hooks_off=None, trace=None, orders=None, record=None):
     e = dict(os.environ)
     if trace:
         e["E2150_TRACE"] = winpath(Path(trace).resolve())
+    if orders:
+        e["E2150_ORDERS_IN"] = winpath(Path(orders).resolve())
+    if record:
+        e["E2150_ORDERS_OUT"] = winpath(Path(record).resolve())
     if hooks_off is not None:
         e["E2150_HOOKS_OFF"] = hooks_off
     e["WINEPREFIX"] = str(PREFIX)
@@ -216,6 +225,10 @@ def cmd_start(args):
     program = "Earth2150.exe"
     if args.trace and not args.hook:
         raise SystemExit("run: --trace needs --hook")
+    if (args.orders or args.record) and not args.trace:
+        raise SystemExit("run: --orders and --record need --trace")
+    if args.orders and args.record:
+        raise SystemExit("run: --orders or --record, not both")
     if args.hook:
         for name in ("e2150hook.dll", "e2150load.exe"):
             built = ROOT / "build" / "hook" / name
@@ -230,7 +243,8 @@ def cmd_start(args):
     # foreground window by itself, and DirectInput then sees no input
     subprocess.Popen(["wine", "explorer", f"/desktop=E2150,{WIDTH}x{HEIGHT}",
                       winpath(RUN / program)],
-                     cwd=RUN, env=env(display, args.music, args.debug, args.hooks_off, args.trace),
+                     cwd=RUN, env=env(display, args.music, args.debug, args.hooks_off, args.trace,
+                             args.orders, args.record),
                      stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
     deadline = time.time() + args.timeout
     while time.time() < deadline:
@@ -276,6 +290,8 @@ def main():
     s.add_argument("--hook", action="store_true")
     s.add_argument("--hooks-off", metavar="NAMES")
     s.add_argument("--trace", metavar="FILE")
+    s.add_argument("--orders", metavar="FILE")
+    s.add_argument("--record", metavar="FILE")
     s = sub.add_parser("shot")
     s.add_argument("file", nargs="?")
     s = sub.add_parser("key")
@@ -287,6 +303,7 @@ def main():
     s.add_argument("dy", type=int)
     s = sub.add_parser("click")
     s.add_argument("button", nargs="?", default="1")
+    s.add_argument("--hold", type=float, default=0, metavar="S")
     sub.add_parser("stop")
     args = ap.parse_args()
     if args.cmd == "key":
@@ -296,7 +313,12 @@ def main():
     elif args.cmd == "move":
         xdotool("mousemove_relative", "--", str(args.dx), str(args.dy))
     elif args.cmd == "click":
-        xdotool("click", args.button)
+        if args.hold:
+            xdotool("mousedown", args.button)
+            time.sleep(args.hold)
+            xdotool("mouseup", args.button)
+        else:
+            xdotool("click", args.button)
     else:
         {"setup": cmd_setup, "start": cmd_start, "shot": cmd_shot, "stop": cmd_stop}[args.cmd](args)
 

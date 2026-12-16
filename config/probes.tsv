@@ -3,3 +3,4 @@
 # call to CALLEE) at PROBE, from hook/, which calls CALLEE and records.
 # Columns: address	callee	probe	note
 0040ac5e	FUN_00469610	probe_world_tick	the tick thread (0x40ab40) running the world tick
+0049178e	FUN_004c9fb0	probe_order	the interface applying an order in a single-player game (0x491770); orders by tick (hook/orders.cpp)

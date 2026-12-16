@@ -24,7 +24,12 @@ and the game writes its own files to `build/run/out/` (players, saves and
 its crash log, `<computer>-Errors.txt`, with registers and a call stack).
 `start --hook` runs the game through the hook DLL (docs/HOOK.md),
 `--hooks-off NAMES` leaves those functions the original's, and
-`--trace FILE` turns the harness's probes on, their trace in FILE.
+`--trace FILE` turns the harness's probes on, their trace in FILE, and
+with it `--orders FILE` gives recorded orders by tick and `--record FILE`
+records the interface's (docs/HOOK.md, "Orders"). In a game, hold a click
+(`click --hold 0.25`): the game reads the mouse through DirectInput, which
+misses a quick one, and moving the cursor to the screen's edge scrolls the
+map.
 `start --visible` runs on `$DISPLAY` instead of a fresh Xvfb, and
 `--debug +relay,-heap` sets `WINEDEBUG` (the log is `build/run/wine.log`).
 Relay traces grow fast: about 4 GB a minute in the menu.

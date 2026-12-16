@@ -3,36 +3,8 @@
 // what the harness compares.
 #include <windows.h>
 #include "trace.h"
-
-// The harness's view of the world's grid; only what it reads. The grid,
-// DAT_009cc8b8, has 64 cells a row, each null or a list of the objects in
-// it, which the level's tick (0x561460) walks, ticking each object.
-struct GridObject {
-    void *vtable;
-    DWORD flags;            // bit 0: live; without it the tick drops it from its list
-    BYTE unknown_08[0x64];
-    DWORD field_6c;         // what the multiplayer encoder (0x491f80) sends for a unit;
-                            // in other classes other things, some not the same from run to run
-};
-
-struct GridList {
-    void *unknown_00;
-    GridObject **items;
-    int count;
-};
-
-// A level (the world tick walks four, DAT_00767aac): the tiles it covers,
-// x from field_8 to field_10 and y from field_c to field_14, a cell being
-// four tiles each way.
-struct Level {
-    BYTE unknown_00[8];
-    int field_8;
-    int field_c;
-    int field_10;
-    int field_14;
-};
-
-const int GRID_WIDTH = 64;
+#include "orders.h"
+#include "world.h"
 
 extern "C" int __stdcall FUN_00469610(unsigned flags);  // the world tick
 extern "C" DWORD DAT_00767a50;
@@ -41,8 +13,6 @@ extern "C" int DAT_00745420;
 extern "C" DWORD DAT_00757134;
 extern "C" DWORD DAT_00757138;
 extern "C" DWORD DAT_0075713c;
-extern "C" GridList *DAT_009cc8b8[];
-extern "C" Level *DAT_00767abc;     // the current level; after the tick, 0x4c82b0's
 
 static DWORD fnv(DWORD hash, DWORD value)
 {
@@ -68,28 +38,18 @@ static void dump_line(HANDLE f, int cell, const GridObject *o)
 
 static void hash_grid(TickRecord &r)
 {
+    r.objects = 0;
+    r.objectHash = 2166136261u;
+    int x0, y0, x1, y1;
+    if (!grid_bounds(x0, y0, x1, y1))
+        return;     // no level, or not one we know how to read
     HANDLE dump = INVALID_HANDLE_VALUE;
     if (DAT_00767a50 == g_dumpTick)
         dump = CreateFileA("grid.dump", GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS,
                            FILE_ATTRIBUTE_NORMAL, NULL);
-    r.objects = 0;
-    r.objectHash = 2166136261u;
-    const Level *level = DAT_00767abc;
-    if (!level) {
-        if (dump != INVALID_HANDLE_VALUE)
-            CloseHandle(dump);
-        return;
-    }
-    int x0 = level->field_8 >> 2, x1 = level->field_10 >> 2;
-    int y0 = level->field_c >> 2, y1 = level->field_14 >> 2;
-    if (x0 < 0 || y0 < 0 || x1 > GRID_WIDTH || y1 > GRID_WIDTH) {
-        if (dump != INVALID_HANDLE_VALUE)
-            CloseHandle(dump);
-        return;     // not a level we know how to read
-    }
     for (int y = y0; y < y1; y++) {
         for (int x = x0; x < x1; x++) {
-            const GridList *list = DAT_009cc8b8[y * GRID_WIDTH + x];
+            const GridList *list = grid_cell(y * GRID_WIDTH + x);
             if (!list)
                 continue;
             for (int i = 0; i < list->count; i++) {
@@ -121,6 +81,7 @@ void trace_install()
 // The tick thread's call of the world tick.
 extern "C" int __stdcall probe_world_tick(unsigned flags)
 {
+    orders_before_tick();
     int result = FUN_00469610(flags);
     TickRecord r;
     r.worldTicks = DAT_00767a50;

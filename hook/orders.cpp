@@ -1,0 +1,187 @@
+// Orders by tick, for the replay harness (docs/HOOK.md, "Orders").
+//
+// In a single-player game the interface applies an order to the selection
+// as soon as it's given (0x491770 calls 0x4c9fb0), from its own thread, at
+// no particular point of a tick. The multiplayer encoding (0x491f80) can't
+// carry it either: it names units by an ID they only have in a multiplayer
+// game. The harness gives orders its own way, at a tick boundary, on the
+// tick thread, as a script native does: a command for each unit, through
+// the unit's vtable +0x568.
+//
+// - E2150_ORDERS_OUT=FILE: the probe on 0x491770's call of 0x4c9fb0 takes
+//   the order (its type, its parameters, and the units, each held) instead
+//   of applying it. Before the next world tick the order is written to
+//   FILE, with the units by their place in the grid, and given.
+// - E2150_ORDERS_IN=FILE: before each world tick, the orders FILE has for
+//   that tick are given, the units found by their place in the grid. The
+//   interface's own orders are applied as the game does.
+//
+// The file: OrderFileHeader, then for each order an OrderRecord and its
+// units, a UnitRef each. Orders whose parameters point at an object (an
+// attack on a unit, say) aren't carried yet: only their bytes are.
+#include <windows.h>
+#include "orders.h"
+#include "world.h"
+
+struct Selection {
+    void *unknown_00;
+    GridObject **items;
+    int count;
+};
+
+extern "C" DWORD DAT_00767a50;      // the world tick counter
+
+// __thiscall, called as __fastcall: the object in ECX, nothing in EDX
+extern "C" void __fastcall FUN_004c9fb0(void *controller, int, Command *command, Selection **units);
+
+const DWORD QUEUE = 32;             // orders given in one tick
+const DWORD UNITS = 64;             // units an order is for
+
+struct Pending {
+    WORD type;
+    BYTE params[sizeof(((Command *)0)->params)];
+    DWORD count;
+    GridObject *units[UNITS];
+};
+
+static CRITICAL_SECTION g_lock;
+static Pending g_queue[QUEUE];
+static DWORD g_queued;
+static HANDLE g_out = INVALID_HANDLE_VALUE;
+
+static BYTE *g_in;                  // the orders to give, read whole
+static DWORD g_inSize;
+static DWORD g_inAt;
+
+// No CRT here: CopyMemory would be its memcpy.
+static void copy(void *to, const void *from, DWORD size)
+{
+    BYTE *d = (BYTE *)to;
+    const BYTE *f = (const BYTE *)from;
+    while (size--)
+        *d++ = *f++;
+}
+
+// 0x49178e: the interface's call of 0x4c9fb0 in a single-player game.
+extern "C" void __fastcall probe_order(void *controller, int, Command *command, Selection **units)
+{
+    if (g_out == INVALID_HANDLE_VALUE || !command || !units || !*units) {
+        FUN_004c9fb0(controller, 0, command, units);
+        return;
+    }
+    const Selection *s = *units;
+    EnterCriticalSection(&g_lock);
+    if (g_queued < QUEUE) {
+        Pending &p = g_queue[g_queued++];
+        p.type = command->type;
+        copy(p.params, command->params, sizeof p.params);
+        p.count = 0;
+        for (int i = 0; i < s->count && p.count < UNITS; i++) {
+            GridObject *o = s->items[i];
+            if (o && (o->flags & 1)) {
+                InterlockedIncrement((LONG *)&o->refs);
+                p.units[p.count++] = o;
+            }
+        }
+    }
+    LeaveCriticalSection(&g_lock);
+}
+
+static void give(WORD type, const BYTE *params, GridObject *unit)
+{
+    Command *c = new_command(type, params);
+    if (!c)
+        return;
+    give_command(unit, c);
+    release(c);
+}
+
+void orders_before_tick()
+{
+    if (g_out != INVALID_HANDLE_VALUE) {
+        static Pending now[QUEUE];
+        EnterCriticalSection(&g_lock);
+        DWORD count = g_queued;
+        copy(now, g_queue, count * sizeof(Pending));
+        g_queued = 0;
+        LeaveCriticalSection(&g_lock);
+        for (DWORD i = 0; i < count; i++) {
+            const Pending &p = now[i];
+            UnitRef refs[UNITS];
+            WORD n = 0;
+            for (DWORD u = 0; u < p.count; u++)
+                if (grid_find(p.units[u], refs[n].cell, refs[n].rank))
+                    n++;
+            OrderRecord r;
+            r.tick = DAT_00767a50;
+            r.type = p.type;
+            r.units = n;
+            copy(r.params, p.params, sizeof r.params);
+            DWORD written;
+            WriteFile(g_out, &r, sizeof r, &written, NULL);
+            WriteFile(g_out, refs, n * sizeof(UnitRef), &written, NULL);
+            for (WORD k = 0; k < n; k++)
+                give(r.type, r.params, grid_at(refs[k].cell, refs[k].rank));
+            for (DWORD h = 0; h < p.count; h++)
+                release(p.units[h]);
+        }
+    }
+    while (g_in && g_inAt + sizeof(OrderRecord) <= g_inSize) {
+        const OrderRecord *r = (const OrderRecord *)(g_in + g_inAt);
+        DWORD end = g_inAt + sizeof(OrderRecord) + r->units * sizeof(UnitRef);
+        if (r->tick > DAT_00767a50 || end > g_inSize)
+            break;
+        if (r->tick == DAT_00767a50) {
+            const UnitRef *refs = (const UnitRef *)(r + 1);
+            for (WORD k = 0; k < r->units; k++) {
+                GridObject *unit = grid_at(refs[k].cell, refs[k].rank);
+                if (unit)
+                    give(r->type, r->params, unit);
+            }
+        }
+        g_inAt = end;
+    }
+}
+
+const char *orders_install()
+{
+    InitializeCriticalSection(&g_lock);
+    char path[MAX_PATH];
+    if (GetEnvironmentVariableA("E2150_ORDERS_OUT", path, sizeof path)) {
+        g_out = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS,
+                            FILE_ATTRIBUTE_NORMAL, NULL);
+        if (g_out == INVALID_HANDLE_VALUE)
+            return "orders: can't write the orders\r\n";
+        OrderFileHeader h = { { 'E', '2', 'O', 'R' }, ORDERS_VERSION };
+        DWORD n;
+        WriteFile(g_out, &h, sizeof h, &n, NULL);
+        return "orders: recording\r\n";
+    }
+    if (GetEnvironmentVariableA("E2150_ORDERS_IN", path, sizeof path)) {
+        HANDLE f = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
+                               FILE_ATTRIBUTE_NORMAL, NULL);
+        if (f == INVALID_HANDLE_VALUE)
+            return "orders: can't read the orders\r\n";
+        DWORD size = GetFileSize(f, NULL), n = 0;
+        g_in = (BYTE *)VirtualAlloc(NULL, size + 1, MEM_COMMIT, PAGE_READWRITE);
+        if (g_in)
+            ReadFile(f, g_in, size, &n, NULL);
+        CloseHandle(f);
+        const OrderFileHeader *h = (const OrderFileHeader *)g_in;
+        if (!g_in || n != size || size < sizeof *h || h->magic[0] != 'E' || h->magic[1] != '2'
+            || h->magic[2] != 'O' || h->magic[3] != 'R' || h->version != ORDERS_VERSION) {
+            g_in = NULL;
+            return "orders: not an orders file\r\n";
+        }
+        g_inSize = size;
+        g_inAt = sizeof *h;
+        return "orders: replaying\r\n";
+    }
+    return NULL;
+}
+
+void orders_close()
+{
+    if (g_out != INVALID_HANDLE_VALUE)
+        CloseHandle(g_out);
+}
