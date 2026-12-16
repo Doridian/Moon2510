@@ -94,8 +94,13 @@ public:
 
     BYTE unknown_04[0xec - 4];
     int field_ec;                       // a player's number, ChooseEnemy's; -1 at first
-    BYTE unknown_f0[0x2cc - 0xf0];
+    BYTE unknown_f0[0x1c4 - 0xf0];
+    unsigned field_1c4;                 // features: AIEnableFeatures sets and clears its bits
+                                        // but 0, 2 and 3
+    BYTE unknown_1c8[0x2cc - 0x1c8];
 };
+
+class Class_0072dd94;
 
 // A player's part in one level (0x288 bytes; constructor 0x4c73b0)
 class Class_00733b90 {
@@ -118,6 +123,7 @@ public:
     void FUN_004cf960(int enabled);     // EnableSendingToBase's
     Class_0073a940 *FUN_004c82b0();     // its level (+0xc)
     Class_0073ab3c *FUN_004c8ff0();     // +0x12c
+    int FUN_004c96e0(Class_0072dd94 *command);  // carries out a player's command, by type
 
     BYTE unknown_04[4];
     Class_00730a1c *field_8;            // its player (FUN_004c8150)
