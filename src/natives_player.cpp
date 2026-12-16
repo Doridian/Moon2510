@@ -125,6 +125,34 @@ extern "C" int __stdcall GetRace(Class_00733b90 *player)
     return 0;
 }
 
+extern "C" const char DAT_00749dc0[];   // SetName
+extern "C" const char DAT_00749dc8[];   // GetName
+
+// The string table's copy of a text (DAT_00a66d2c: added if it isn't there)
+extern "C" const char *__stdcall FUN_006eda90(const char *text);
+
+extern "C" void __stdcall SetName(Class_00733b90 *player, const char *name)
+{
+    if (player && name) {
+        Class_00730a1c *whole = player->field_8;
+        if (whole)
+            whole->FUN_0046ddc0(FUN_006eda90(name));
+        return;
+    }
+    ReportScriptError_S(DAT_00749dc0, player, name);
+}
+
+extern "C" const char *__stdcall GetName(Class_00733b90 *player)
+{
+    if (player) {
+        if (player->field_8)
+            return player->field_8->FUN_0046de30();
+    } else {
+        ReportScriptError_V(DAT_00749dc8, 0);
+    }
+    return 0;
+}
+
 extern "C" int __stdcall GetIFF(Class_00733b90 *player)
 {
     if (player)
