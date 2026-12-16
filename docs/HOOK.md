@@ -579,19 +579,30 @@ is open. The world tick runs only in a game,
 records; `trace.py diff A B` finds the first tick where two games differ.
 
 `make replay-check` (`tools/replay.py check`) is the harness's test: it
-plays a skirmish twice through the hook DLL, once with every function of
-`config/hooks.tsv` ours and once with all but the `fix`es the original's
-(the clock fix stays, or the game would race on a fast CPU), and the two
-traces must agree tick for tick. `replay.py play TRACE` plays one.
-Each run starts a fresh player, takes the menu's defaults and sets the
-sides, then runs 1200 ticks, a minute of game time, with the orders of
-`config/replay.tsv` given at their ticks ("Orders" below).
+plays each of its games twice through the hook DLL, once with every
+function of `config/hooks.tsv` ours and once with all but the `fix`es the
+original's (the clock fix stays, or the game would race on a fast CPU),
+and the two traces must agree tick for tick. `replay.py play TRACE
+[--game G]` plays one. Each run starts a fresh player and runs 1200
+ticks, a minute of game time. The games:
+
+- `skirmish`: the menu's defaults with the sides set, and the orders of
+  `config/replay.tsv` given at their ticks ("Orders" below).
+- `lc`: a new Lunar Corporation campaign, in its main base, with no
+  orders. It runs 85 of our functions the skirmish never does, all of
+  them natives: goals, briefings, the camera, a timer, the research and
+  buildings allowed, a unit sent to the starting point (`CommandMove`).
+  The two together call 144 of the table's 1132. Each briefing pauses the game; when the trace
+  has stopped growing for a few seconds, the harness presses Return,
+  which closes it. A paused game runs no ticks, so the moment doesn't
+  matter.
 
 The menus are driven through `xdotool`, and a click can miss: once, a run
 started another game, whose trace differed from the first tick. So the
 first tick's setup must be the one the drive intends (`SETUP` in
-`tools/replay.py`: player 0 race 1, player 1 race 2, on cells 0,0 to
-24,24), or the game is stopped and played again, three times at most. A
+`tools/replay.py`; the skirmish's player 0 race 1 and player 1 race 2,
+on cells 0,0 to 24,24), or the game is stopped and played again, three
+times at most. A
 check that fails is then a game that plays differently, not one set up
 differently.
 
@@ -673,8 +684,9 @@ limit like the watchpoints' four:
   ours that go through a thunk. A call from one of ours to another in
   `src/` goes straight there.
 
-`replay.py check` counts in its run with ours (`build/replay/calls.tsv`)
-and says how many of the table's functions the game called.
+`replay.py check` counts in each game's run with ours
+(`build/replay/<game>.calls.tsv`) and says how many of the table's
+functions each game called, and both together.
 
 ## Not yet
 
@@ -685,7 +697,8 @@ and says how many of the table's functions the game called.
   the first one.
 - The replay harness (docs/ROADMAP.md) will be what proves a replaced
   function plays the same. It has its first probe, its traces and
-  `make replay-check`, with orders by tick; still to come are orders
+  `make replay-check`, with orders by tick and a campaign's base; still
+  to come are a campaign's missions, orders
   that point at objects, the other levels' grids, and finer state
   (positions within a cell, hit points, money) once those fields are
   known.
