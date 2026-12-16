@@ -6,6 +6,8 @@
 #ifndef E2150_PLAYER_H
 #define E2150_PLAYER_H
 
+class Class_00733b90;
+
 // A player (0x22c bytes; constructor 0x46b990, config/classes.tsv)
 class Class_00730a1c {
 public:
@@ -30,8 +32,11 @@ public:
     void FUN_00473510(int enabled);     // the military units limit on or off (+0x60)
     void FUN_00473520(int limit);       // the military units limit (+0x64)
     int FUN_006320b0();                 // the military units limit (+0x64)
+    Class_00733b90 *FUN_0046ded0(int level);    // its part in a level, by the level's index
 
-    BYTE unknown_04[0x28];
+    BYTE unknown_04[4];
+    Class_00733b90 *field_8[4];         // its parts, by level (0x46ce50 makes them)
+    BYTE unknown_18[0x14];
     int field_2c;                       // the race: GetRace's
     WORD field_30;                      // the player's bit (0x46ce50 sets it): GetIFF's
     BYTE unknown_32[0x2e];
@@ -57,7 +62,9 @@ public:
     BYTE unknown_04[4];
     int field_8;                        // its left edge, in tiles
     int field_c;                        // its top edge, in tiles
-    BYTE unknown_10[0x68 - 0x10];
+    int field_10;                       // its right edge, in tiles
+    int field_14;                       // its bottom edge, in tiles
+    BYTE unknown_18[0x68 - 0x18];
     struct {
         BYTE field_0;                   // x, from the left edge: GetStartingPointX's
         BYTE field_1;                   // y, from the top edge: GetStartingPointY's
@@ -66,7 +73,14 @@ public:
         BYTE unknown_5[3];
     } field_68[16];                     // the players' starting points, by number
     BYTE unknown_e8[0x1c0 - 0xe8];
+
+    // A point by its number: its x and y (in tiles), its bit 16 and its bits
+    // from 17, from the table at +0x178; 0 if there's no such point
+    int FUN_00562890(unsigned point, int *x, int *y, unsigned *z, WORD *w);
 };
+
+// The levels: the surface and the tunnels (0x469000 fills it)
+extern "C" Class_0073a940 *DAT_00767aac[4];
 
 // What a player's part in a level makes at +0x12c (0x2cc bytes;
 // constructor 0x579570, given the part)

@@ -7,6 +7,7 @@
 # Either way it has been played through the hook DLL before it's listed.
 0040a950	FUN_0040a950	match
 0040b060	FUN_0040b060	match
+0046ded0	Class_00730a1c::FUN_0046ded0	match
 00473510	Class_00730a1c::FUN_00473510	match
 00473520	Class_00730a1c::FUN_00473520	match
 004c82b0	Class_00733b90::FUN_004c82b0	match
@@ -34,6 +35,18 @@
 00589580	EnableBuilding	match
 00589670	GetRace	match
 005896a0	ChooseEnemy	match
+005906f0	GetWorldNum	match
+00590740	FUN_00590740	match
+00590760	SetTimer	match
+005907b0	EndMission	match
+005907e0	GetPlayer	match
+00590930	EnableGoal	match
+005909c0	SetGoalState	match
+00590a50	GetGoalState	match
+005b5150	PointExist	match
+005b51a0	GetPointX	match
+005b5220	GetPointY	match
+005b52a0	GetPointZ	match
 006320b0	Class_00730a1c::FUN_006320b0	match
 006cdef0	ReportScriptError_IS	match
 006cdf20	ReportScriptError_S	match

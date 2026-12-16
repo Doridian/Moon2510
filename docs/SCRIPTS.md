@@ -91,9 +91,17 @@ native. The first known:
   `Class_00733b90`. Their methods sit among that class's constructor and
   vtable slots, and +8 is its player, `Class_00730a1c` (docs/HOOK.md, "The
   script natives"; `src/player.h`).
+- The mission natives (`GetPlayer`, `SetTimer`, `EndMission`, the goals,
+  the points, ...) get a level's mission, `Class_0073ac24`
+  (`src/mission.h`). `GetPlayer` reads the players' parts from +8, which
+  that class's own methods fill (0x5903d0, 0x590430), and only the
+  campaigns' mission scripts and the game types' scripts call these
+  natives (`eco.py natives`, by script): a script has one object, so the
+  point and goal natives those scripts call get the same one.
 - `GetLeft`, `GetTop`, `GetRight` and `GetBottom` read +0x4c's +8, +0xc,
-  +0x10 and +0x14, which have the same layout as a level's bounds in tiles
-  (the harness's `Level`). Which class their object is isn't established.
+  +0x10 and +0x14: a level's edges (`Class_0073a940`), as in the mission,
+  whose level is at +0x4c. No script calls them, so whose object they get
+  isn't established.
 
 ## Not established yet
 

@@ -1,0 +1,196 @@
+// The script natives for the mission (docs/HOOK.md, "The script natives"):
+// what a level's script gets as its own object, Class_0073ac24.
+// The native SetTimer is the game's name; Windows' SetTimer, which this
+// file doesn't call, is declared under another while windows.h is read
+#define SetTimer Win32_SetTimer
+#include <windows.h>
+#undef SetTimer
+#include "mission.h"
+#include "scripterror.h"
+
+// The natives' names, for their error reports
+extern "C" const char DAT_0074a540[];   // GetWorldNum
+extern "C" const char DAT_0074a54c[];   // SetTimer
+extern "C" const char DAT_0074a558[];   // EndMission
+extern "C" const char DAT_0074a564[];   // GetPlayer
+extern "C" const char DAT_0074a590[];   // EnableGoal
+extern "C" const char DAT_0074a59c[];   // SetGoalState
+extern "C" const char DAT_0074a5ac[];   // GetGoalState
+extern "C" const char DAT_0074a6dc[];   // PointExist
+extern "C" const char DAT_0074a6e8[];   // GetPointX
+extern "C" const char DAT_0074a6f4[];   // GetPointY
+extern "C" const char DAT_0074a700[];   // GetPointZ
+
+extern "C" void FUN_005722f0();         // sets DAT_009d08dc and clears DAT_009d08d8
+extern "C" void __stdcall FUN_005722c0(int a, int b);
+
+// The goals up to this one, the new ones' words cleared: each goal native
+// has this inline
+static inline void grow_goals(Class_0073ac24 *mission, int goal)
+{
+    int count = mission->field_50.field_8, size = goal + 1;
+    mission->field_50.FUN_005b5870(count < size ? size : count, -1, 1);
+    for (int i = count; i < mission->field_50.field_8; i++) {
+        mission->field_50.field_4[i].field_4 = 0;
+        mission->field_50.field_4[i].field_8 = 0;
+    }
+}
+
+// A level's index in DAT_00767aac, or -1: inline here, in 0x4c8270 and in
+// 0x5903d0
+static inline int level_index(const Class_0073a940 *level)
+{
+    for (int i = 0; i < 4; i++)
+        if (DAT_00767aac[i] == level)
+            return i;
+    return -1;
+}
+
+// Its level's index; 0 with no level
+extern "C" int __stdcall GetWorldNum(Class_0073ac24 *mission)
+{
+    if (mission) {
+        if (mission->field_4c)
+            return level_index(mission->field_4c);
+    } else {
+        ReportScriptError_V(DAT_0074a540, 0);
+    }
+    return 0;
+}
+
+// Timer 0 to 7; 0 ticks turns it off
+extern "C" void __stdcall SetTimer(Class_0073ac24 *mission, int timer, int ticks)
+{
+    if (mission && timer < 8 && ticks >= 0) {
+        if (ticks == 0) {
+            mission->field_94[timer] = 0x7fffffff;
+            return;
+        }
+        mission->field_94[timer] = ticks;
+        return;
+    }
+    ReportScriptError_II(DAT_0074a54c, mission, timer, ticks);
+}
+
+extern "C" void __stdcall EndMission(Class_0073ac24 *mission, int value)
+{
+    if (mission) {
+        mission->field_78 = value;
+        FUN_005722f0();
+        return;
+    }
+    ReportScriptError_I(DAT_0074a558, 0, value);
+}
+
+extern "C" Class_00733b90 *__stdcall GetPlayer(Class_0073ac24 *mission, int number)
+{
+    if (mission)
+        return mission->field_8[number];
+    ReportScriptError_I(DAT_0074a564, 0, number);
+    return 0;
+}
+
+// An unnamed native: passes its two words on
+extern "C" void __stdcall FUN_00590740(int a, int b)
+{
+    FUN_005722c0(a, b);
+}
+
+extern "C" void __stdcall EnableGoal(Class_0073ac24 *mission, int goal, int enabled)
+{
+    if (mission && goal >= 0) {
+        grow_goals(mission, goal);
+        mission->field_50.field_4[goal].field_8 = enabled;
+        return;
+    }
+    ReportScriptError_II(DAT_0074a590, mission, goal, enabled);
+}
+
+// State 0 to 2
+extern "C" void __stdcall SetGoalState(Class_0073ac24 *mission, int goal, int state)
+{
+    if (mission && goal >= 0 && state >= 0 && state <= 2) {
+        grow_goals(mission, goal);
+        mission->field_50.field_4[goal].field_4 = state;
+        return;
+    }
+    ReportScriptError_II(DAT_0074a59c, mission, goal, state);
+}
+
+extern "C" int __stdcall GetGoalState(Class_0073ac24 *mission, int goal)
+{
+    if (mission && goal >= 0) {
+        grow_goals(mission, goal);
+        return mission->field_50.field_4[goal].field_4;
+    }
+    ReportScriptError_I(DAT_0074a5ac, mission, goal);
+    return 0;
+}
+
+extern "C" int __stdcall PointExist(Class_0073ac24 *mission, unsigned point)
+{
+    if (mission) {
+        int x, y;
+        unsigned z;
+        WORD w;
+        return mission->field_4c->FUN_00562890(point, &x, &y, &z, &w);
+    }
+    ReportScriptError_I(DAT_0074a6dc, 0, point);
+    return 0;
+}
+
+// A point's x; the level's middle if there's no such point
+extern "C" int __stdcall GetPointX(Class_0073ac24 *mission, unsigned point)
+{
+    if (mission) {
+        int x, y;
+        unsigned z;
+        WORD w;
+        if (mission->field_4c->FUN_00562890(point, &x, &y, &z, &w))
+            return x;
+        ReportScriptError_I(DAT_0074a6e8, mission, point);
+        Class_0073a940 *level = mission->field_4c;
+        return (level->field_10 + level->field_8) / 2;
+    }
+    ReportScriptError_I(DAT_0074a6e8, 0, point);
+    return 0;
+}
+
+extern "C" int __stdcall GetPointY(Class_0073ac24 *mission, unsigned point)
+{
+    if (mission) {
+        int x, y;
+        unsigned z;
+        WORD w;
+        if (mission->field_4c->FUN_00562890(point, &x, &y, &z, &w))
+            return y;
+        ReportScriptError_I(DAT_0074a6f4, mission, point);
+        Class_0073a940 *level = mission->field_4c;
+        return (level->field_14 + level->field_c) / 2;
+    }
+    ReportScriptError_I(DAT_0074a6f4, 0, point);
+    return 0;
+}
+
+// A point's bit 16
+extern "C" unsigned __stdcall GetPointZ(Class_0073ac24 *mission, unsigned point)
+{
+    if (mission) {
+        int x, y;
+        unsigned z;
+        WORD w;
+        if (mission->field_4c->FUN_00562890(point, &x, &y, &z, &w))
+            return z;
+        ReportScriptError_I(DAT_0074a700, mission, point);
+        return 0;
+    }
+    ReportScriptError_I(DAT_0074a700, 0, point);
+    return 0;
+}
+
+// The methods behind them
+
+Class_00733b90 *Class_00730a1c::FUN_0046ded0(int level)
+{
+    return field_8[level];
+}
