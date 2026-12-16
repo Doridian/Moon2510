@@ -565,8 +565,14 @@ and tunnels), each with the tiles it covers at +8 to +0x14, and each
 level's tick (0x561460) walks its cells and ticks every object whose bit 0
 at +4 is set, dropping the others from the list. After the world tick
 `DAT_00767abc` holds the current level (0x4c82b0's). The hash is FNV-1a
-over each live object's cell and class (its vtable). It sees an object
-appear, go, or cross a cell, not a move within one. `E2150_GRID_DUMP=N`
+over each live object's cell, class (its vtable) and hit points. It sees
+an object appear, go, cross a cell or take damage, not a move within a
+cell. Every class seen in the grid is a map object (`Class_00730aec`), and
+the probe reads the hit points through its slot 48, `GetHP`'s, which in
+all of them reads a word and nothing else (0x54b690, the word at +0x44;
+the base's 0x5463b0 returns 0). Money isn't hashed: `GetMoney`'s
+0x4c9280 drops the dead buildings from the player's list as it counts, so
+calling it would change the game. `E2150_GRID_DUMP=N`
 writes the objects at world tick N to `grid.dump` (cell, +0x6c, vtable).
 
 An object's +0x6c is what the multiplayer encoder (0x491f80) sends to
@@ -700,5 +706,5 @@ functions each game called, and both together.
   `make replay-check`, with orders by tick and a campaign's base; still
   to come are a campaign's missions, orders
   that point at objects, the other levels' grids, and finer state
-  (positions within a cell, hit points, money) once those fields are
+  (positions within a cell, money) once those fields are
   known.
