@@ -19,11 +19,14 @@
 00586a60	func	EnableMilitaryUnitsLimit	script native #438 (registered in ScriptNatives_RegisterAll); reports itself as 'EnableMilitaryUnitsLimit' to ReportScriptError_*, the only function to do so
 00586a90	func	SetMilitaryUnitsLimit	script native #437 (registered in ScriptNatives_RegisterAll); reports itself as 'SetMilitaryUnitsLimit' to ReportScriptError_*, the only function to do so
 00586ac0	func	GetMilitaryUnitsLimit	script native #436 (registered in ScriptNatives_RegisterAll); reports itself as 'GetMilitaryUnitsLimit' to ReportScriptError_*, the only function to do so
+00586af0	func	SetEnemy	script native #473 (registered in ScriptNatives_RegisterAll); reports itself as 'SetEnemy' to ReportScriptError_*, the only native to do so (also 0057e850, not a native)
 00586b80	func	SetAlly	script native #471 (registered in ScriptNatives_RegisterAll); reports itself as 'SetAlly' to ReportScriptError_*, the only function to do so
+00586c10	func	SetNeutral	script native #472 (registered in ScriptNatives_RegisterAll); reports itself as 'SetNeutral' to ReportScriptError_*, the only native to do so (also 0057e850, not a native)
 00586ca0	func	SetScriptData	script native #470 (registered in ScriptNatives_RegisterAll); reports itself as 'SetScriptData' to ReportScriptError_*, the only function to do so
 00586ce0	func	GetScriptData	script native #469 (registered in ScriptNatives_RegisterAll); reports itself as 'GetScriptData' to ReportScriptError_*, the only function to do so
 005871f0	func	GiveTo	script native #462 (registered in ScriptNatives_RegisterAll); reports itself as 'GiveTo' to ReportScriptError_*, the only function to do so
 005879b0	func	AIEnable	script native #455 (registered in ScriptNatives_RegisterAll); reports itself as 'AIEnable' to ReportScriptError_*, the only function to do so
+00587a20	func	AIEnableFeatures	script native #454 (registered in ScriptNatives_RegisterAll); reports itself as 'AIEnableFeatures' to ReportScriptError_*, the only native to do so (also 005783a0, not a native)
 00587a90	func	AIEnableFeatures2	script native #453 (registered in ScriptNatives_RegisterAll); reports itself as 'AIEnableFeatures2' to ReportScriptError_*, the only function to do so
 00587b00	func	GetStartingPointX	script native #452 (registered in ScriptNatives_RegisterAll); reports itself as 'GetStartingPointX' to ReportScriptError_*, the only function to do so
 00587b60	func	GetStartingPointY	script native #451 (registered in ScriptNatives_RegisterAll); reports itself as 'GetStartingPointY' to ReportScriptError_*, the only function to do so
