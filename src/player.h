@@ -26,13 +26,20 @@ public:
     BYTE unknown_04[0xd8 - 4];
 };
 
-// The global at 0x767ac0 (constructor 0x4b9930, a static's; 0x4b9d40
-// loads it). It has no vtable; our code only looks entries up by name.
-class Type_004b9930 {
+// The parameter database, the global at 0x767ac0 (constructor 0x4b9930, a
+// static's; 0x4b9d40 loads it, through slot 1, from the .par file): the
+// groups (Class_00730f78) in an array at +4, each with its entries
+// (Class_00738318). Our code only looks entries up by name.
+class Class_00732cd4 {
 public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_004ba160(int a);    // the .par file read from a stream
+    virtual int FUN_004ba360(int a);
+    virtual Class_00732cd4 *FUN_004b99d0(unsigned flags);   // the deleting destructor
+
     int FUN_004ba6b0(const char *name); // an entry's index by its name, or -1
 };
-extern "C" Type_004b9930 DAT_00767ac0;
+extern "C" Class_00732cd4 DAT_00767ac0;
 class Class_0073d150;
 class Class_0073ac24;
 class Type_006ce670;

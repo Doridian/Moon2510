@@ -308,7 +308,11 @@ public:
     int FUN_00536f50();                 // whether +0x10's +0x7c is 0x10
     int FUN_00536f60();                 // whether +0x10's +0x7c is 0x19
 
-    BYTE unknown_c[0x28 - 0xc];
+    unsigned field_c;                   // its parameter entry: the group's index in the
+                                        // high word, the entry's in the low (0x4768f0)
+    DWORD *field_10;                    // that entry's values (Class_00738318's), one a
+                                        // field: a word, or a string by the entry's kinds
+    BYTE unknown_14[0x28 - 0x14];
     Type_004127b0 field_28;             // cleared by the constructor (0x4767c0)
     BYTE unknown_2e[0x44 - 0x2e];       // the constructor's fields go to +0x40; where
                                         // this class's own end isn't known
