@@ -1946,3 +1946,18 @@ extern "C" Class_0073d150 *__stdcall FUN_004c63f0(Class_00733594 *unit, int inde
     }
     return 0;
 }
+
+// A unit of the kind 0xc00101 and of the same player handed to the game
+// with the unit with a list (0x4895e0), if the unit takes it (slot 344),
+// the holder says slot 295, and the game shows that player
+extern "C" void __stdcall FUN_004c6130(Class_00733594 *unit, Class_0073d150 *object)
+{
+    if (unit && object && (object->FUN_00404110() & 0xc00101) == 0xc00101) {
+        Class_0072b6fc *other = static_cast<Class_0072b6fc *>(object);
+        if (other->FUN_00477690() == unit->FUN_00477690()
+            && other->FUN_0040df00(unit, 1)
+            && unit->FUN_0049bd90_s295()
+            && unit->FUN_00477690()->FUN_004c8260())
+            unit->FUN_00477690()->FUN_004c8260()->FUN_004895e0(unit, object);
+    }
+}

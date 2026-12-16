@@ -41,6 +41,7 @@ public:
 };
 extern "C" Class_00732cd4 DAT_00767ac0;
 class Class_0073d150;
+class Class_00730f90;
 class Class_0073ac24;
 class Type_006ce670;
 
@@ -219,6 +220,7 @@ public:
     void FUN_004cf960(int enabled);     // EnableSendingToBase's
     Class_0073a940 *FUN_004c82b0();     // its level (+0xc)
     Class_0073ab3c *FUN_004c8ff0();     // +0x12c
+    Class_00730f90 *FUN_004c8260();     // +0x14
     int FUN_004c96e0(Class_0072dd94 *command);  // carries out a player's command, by type
     Class_0072bcd4 **FUN_004cb610();    // its buildings (+0x2c; 0 until the first is added)
 
@@ -229,7 +231,9 @@ public:
     Class_0073a940 *field_c;            // its level (FUN_004c8270)
     int field_10;                       // its level's index in DAT_00767aac, or -1
                                         // (FUN_004c8270); EnableBuilding passes it on
-    BYTE unknown_14[8];
+    Class_00730f90 *field_14;           // the game (DAT_00767a68) while it shows this
+                                        // part, else 0 (0x47d650, through 0x4c8230)
+    BYTE unknown_18[4];
     int field_1c;                       // the player's number: GetNumber's (FUN_004c8150)
     BYTE unknown_20[4];
     WORD field_24;                      // the players' bits (as their +0x30) 0x58e0d0 tests

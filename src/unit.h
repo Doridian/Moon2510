@@ -378,7 +378,7 @@ public:
     virtual int FUN_00630160_s341(int a, int b);
     virtual int FUN_005463a0_s342(int a);
     virtual int FUN_00414ea0(int a);
-    virtual int FUN_0040df00(int a, int b);
+    virtual int FUN_0040df00(Class_0073d150 *a, int b);   // 0x4c6130's, a unit and 1
     virtual int FUN_0040df50(int a);
     virtual void FUN_005463a0_s346(Class_0072dd94 *command);  // a command given: the Command* natives'
     virtual int FUN_0049bd90_s347();
