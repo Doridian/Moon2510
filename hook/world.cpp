@@ -5,8 +5,6 @@
 extern "C" GridList *DAT_009cc8b8[];
 extern "C" Level *DAT_00767abc;     // the current level; after the world tick, 0x4c82b0's
 
-typedef int (__fastcall *GiveMethod)(void *self, int, Class_0072dd94 *command);
-
 bool grid_bounds(int &x0, int &y0, int &x1, int &y1)
 {
     const Level *level = DAT_00767abc;
@@ -69,6 +67,19 @@ GridObject *grid_at(WORD cell, WORD rank)
     return NULL;
 }
 
+static DWORD dword_at(const BYTE *b)
+{
+    return b[0] | (DWORD)b[1] << 8 | (DWORD)b[2] << 16 | (DWORD)b[3] << 24;
+}
+
+static void put_dword(BYTE *b, DWORD v)
+{
+    b[0] = (BYTE)v;
+    b[1] = (BYTE)(v >> 8);
+    b[2] = (BYTE)(v >> 16);
+    b[3] = (BYTE)(v >> 24);
+}
+
 Class_0072dd94 *new_command(WORD type, const BYTE *params)
 {
     Class_0072dd94 *c = (Class_0072dd94 *)FUN_004614b0(sizeof(Class_0072dd94));
@@ -77,10 +88,27 @@ Class_0072dd94 *new_command(WORD type, const BYTE *params)
     c = c->FUN_00455b50(type);
     for (int i = 0; i < (int)sizeof c->field_10; i++)
         c->field_10[i] = params[i];
+    c->field_16[0] = params[6];
+    c->field_16[1] = params[7];
+    c->field_18 = dword_at(params + 8);
+    c->field_1c = (int)dword_at(params + 12);
+    c->field_20 = (int)dword_at(params + 16);
     return c;
+}
+
+void command_params(const Class_0072dd94 *c, BYTE *params)
+{
+    for (int i = 0; i < (int)sizeof c->field_10; i++)
+        params[i] = c->field_10[i];
+    params[6] = c->field_16[0];
+    params[7] = c->field_16[1];
+    put_dword(params + 8, c->field_18);
+    put_dword(params + 12, (DWORD)c->field_1c);
+    put_dword(params + 16, (DWORD)c->field_20);
+    put_dword(params + 20, 0);
 }
 
 void give_command(GridObject *object, Class_0072dd94 *command)
 {
-    ((GiveMethod)(*(void ***)object)[0x568 / 4])(object, 0, command);
+    static_cast<Class_0072b6fc *>(static_cast<Class_0073d150 *>(object))->FUN_005463a0_s346(command);
 }

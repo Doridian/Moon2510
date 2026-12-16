@@ -8,7 +8,7 @@
 // functions in these slots are called through the base's names.
 class Class_0073d150 {
 public:
-    virtual void FUN_00404110();
+    virtual unsigned FUN_00404110();    // the kind, bits: 0x101 a unit (the base's: 0)
     virtual int FUN_006ffc00(int a);
     virtual int FUN_006ffc40(int a);
     virtual Class_0073d150 *FUN_006ef080(unsigned flags);  // the deleting destructor

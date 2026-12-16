@@ -17,8 +17,8 @@
 //   interface's own orders are applied as the game does.
 //
 // The file: OrderFileHeader, then for each order an OrderRecord and its
-// units, a UnitRef each. Orders whose parameters point at an object (an
-// attack on a unit, say) aren't carried yet: only their bytes are.
+// units, a UnitRef each. An order's target (an attack's unit, say) isn't
+// carried yet: it's given without one (world.h, PARAMS).
 #include <windows.h>
 #include "orders.h"
 #include "world.h"
@@ -39,7 +39,7 @@ const DWORD UNITS = 64;             // units an order is for
 
 struct Pending {
     WORD type;
-    BYTE params[sizeof(((Class_0072dd94 *)0)->field_10)];
+    BYTE params[PARAMS];
     DWORD count;
     GridObject *units[UNITS];
 };
@@ -74,7 +74,7 @@ extern "C" void __fastcall probe_order(void *controller, int, Class_0072dd94 *co
     if (g_queued < QUEUE) {
         Pending &p = g_queue[g_queued++];
         p.type = command->field_c;
-        copy(p.params, command->field_10, sizeof p.params);
+        command_params(command, p.params);
         p.count = 0;
         for (int i = 0; i < s->count && p.count < UNITS; i++) {
             GridObject *o = s->items[i];
