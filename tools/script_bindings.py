@@ -15,8 +15,12 @@ This tool reads both, from the addresses config/symbols.tsv names:
                                   the type objects, the names it reports
   --propose                       symbols.tsv lines for natives whose
                                   reported name is theirs alone (reported
-                                  by no other function, and the only name
-                                  they report), not yet in symbols.tsv
+                                  by no other native, and the only name
+                                  they report), not yet in symbols.tsv; a
+                                  function that isn't a native and reports
+                                  the name too (0x5783a0 does
+                                  AIEnableFeatures' work from a string of
+                                  three numbers) is cited in the evidence
 """
 import argparse
 import os
@@ -154,11 +158,15 @@ def main():
             if len(names) != 1 or n in have:
                 continue
             name = next(iter(names))
-            if reporters_of[name] != {n} or name in taken:
+            if reporters_of[name] & natives != {n} or name in taken:
                 continue
             idx = [i for i, r in enumerate(regs) if r["native"] == n]
+            others = sorted(reporters_of[name] - {n})
+            alone = ("the only function to do so" if not others else
+                     "the only native to do so (also " + ", ".join(f"{a:08x}" for a in others)
+                     + ", not a native)")
             print(f"{n:08x}\tfunc\t{name}\tscript native #{idx[0]} (registered in {REGISTER_ALL}); "
-                  f"reports itself as '{name}' to ReportScriptError_*, the only function to do so")
+                  f"reports itself as '{name}' to ReportScriptError_*, {alone}")
 
 
 if __name__ == "__main__":
