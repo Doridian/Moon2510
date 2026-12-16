@@ -383,7 +383,10 @@ def cmd_build(args):
 
     stamp, imports, named = original_addresses()
     absolutes, missing = {}, []
-    for name in sorted(undefined):
+    # hook/ defines a few names src/ needs from a C runtime it isn't linked
+    # with (_fltused)
+    hook_defined, hook_undefined = defined_and_undefined(dll_objs)
+    for name in sorted(undefined - set(hook_defined)):
         a = resolve(name, imports, named)
         if a is None:
             missing.append(name)
@@ -392,7 +395,6 @@ def cmd_build(args):
     if missing:
         raise HookError("no address for: " + ", ".join(missing))
     # hook/ uses the original's names too (probes); its Windows calls are its own
-    hook_defined, hook_undefined = defined_and_undefined(dll_objs)
     for name in sorted(hook_undefined - set(defined)):
         if not name.startswith("__imp_"):
             a = resolve(name, {}, named)

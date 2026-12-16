@@ -77,7 +77,10 @@ pointer, which only matters to code comparing function pointers.
 The original's C runtime is the only one: the DLL links no CRT
 (`/NODEFAULTLIB`), so `malloc`, the string functions and the compiler's
 helpers (`__ftol`) are the game's, bound like any other function. The
-heap is shared. `hook/` itself uses only Windows.
+heap is shared. `hook/` itself uses only Windows. The one name a runtime
+would define that isn't a function is `_fltused`, the mark VC6 leaves on
+code with floating point; `hook/hook.cpp` defines it, since the FPU is
+already set up by the game's runtime.
 
 Calls from our code to absolute addresses can't be relocated, so the DLL
 has a fixed base (0x20000000) and no relocations. If something else held
