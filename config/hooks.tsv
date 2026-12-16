@@ -356,6 +356,7 @@
 00572580	FUN_00572580	match
 005725a0	FUN_005725a0	match
 005725c0	FUN_005725c0	match
+005727c0	FUN_005727c0	match
 005729d0	FUN_005729d0	match
 00572a00	FUN_00572a00	match
 00572a10	FUN_00572a10	match
@@ -572,6 +573,7 @@
 00590dc0	DamageArea	equiv	as ShowArea: registers only
 00590e50	ShowArea	equiv	registers only: the original keeps x and y in registers, ours y and the layer (tried: the point built four ways, the checks nested)
 00590ed0	HideArea	equiv	as ShowArea: registers only
+00590f50	GetUnit_879	equiv	as GetUnit_878: the release's second null test, which VC6 8168 drops
 00590fe0	GetUnit_878	equiv	the release's second null test of the object only, which VC6 8168 drops even from a delete through a virtual destructor (tried)
 00591080	GetLeft	match
 005910b0	GetRight	match

@@ -77,3 +77,16 @@ extern "C" void __stdcall FUN_00572580(int view)
     if (view >= -1 && view < 3)
         FUN_005fc5e0(view);
 }
+
+// As 0x5725c0, through 0x5fc2c0 with two more arguments
+extern "C" void __stdcall FUN_005727c0(int x, int y, int z, int a, int b, int c, int level,
+                                       int d, int e)
+{
+    if (level >= 0 && level < 4 && DAT_00767aac[level] && current_view()
+        && FUN_00654380(DAT_00767aac[level], current_view(), 0)) {
+        if (current_view())
+            FUN_006544c0(c == 0, current_view(), 0);
+        FUN_005fc2c0(d, (float)x, (float)y, (float)z, a * DAT_0073d12c / 128,
+                     b * DAT_0073d12c / 128, e, -1);
+    }
+}

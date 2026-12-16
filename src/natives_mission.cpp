@@ -348,6 +348,25 @@ extern "C" Class_0073d150 *__stdcall GetUnit_878(Class_0073ac24 *mission, int x,
     return 0;
 }
 
+
+// The object at a point of the level, in layer 0, or 0: as GetUnit_878
+extern "C" Class_0073d150 *__stdcall GetUnit_879(Class_0073ac24 *mission, int x, int y)
+{
+    if (mission) {
+        POINT pt;
+        pt.x = x;
+        pt.y = y;
+        if (PtInRect(&mission->field_4c->field_8, pt)) {
+            Class_0073d150 *object = 0;
+            FUN_005488c0(x, y, 0, &object);
+            release_deleting(object);
+            return object;
+        }
+    }
+    ReportScriptError_II(DAT_0074a62c, mission, x, y);
+    return 0;
+}
+
 extern "C" const char DAT_0074a614[];   // ShowArea
 extern "C" const char DAT_0074a5fc[];   // KillArea
 extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, int a, int x, int y, int layer, int b);

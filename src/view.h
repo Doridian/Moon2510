@@ -87,5 +87,7 @@ extern "C" void __stdcall FUN_005fca20(int a);
 extern "C" void __stdcall FUN_005fc800(int view);     // -1 for the current one
 extern "C" void __stdcall FUN_005fc5e0(int view);
 extern "C" void __stdcall FUN_005fc1e0(float x, float y, float z, float a, float b, int c);
+extern "C" void __stdcall FUN_005fc2c0(int a, float x, float y, float z, float b, float c, int d,
+                                       int e);
 
 #endif
