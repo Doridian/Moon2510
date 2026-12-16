@@ -153,7 +153,8 @@ What everything else stands on, in an order that lets us see and test it:
       tick. The same run with and without our functions has to give the
       same hashes. This is the regression test for the rest of the
       project. Started: a probe on the world tick writes a trace of the
-      tick counters and the random generators' states, and
+      tick counters, the random generators' states and a hash of the
+      objects in the level's grid, and
       `make replay-check` plays a skirmish with our functions and
       without and compares the two (docs/HOOK.md, "Probes"). Orders by
       tick and more state per tick are next.

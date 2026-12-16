@@ -117,6 +117,7 @@ static void install()
         say("hook: can't write the trace, no probes\r\n");
         return;
     }
+    trace_install();
     TraceHeader header = { { 'E', '2', 'T', 'R' }, TRACE_VERSION, sizeof(TickRecord) };
     trace_write(&header, sizeof header);
     for (i = 0; i < g_probeCount; i++) {
