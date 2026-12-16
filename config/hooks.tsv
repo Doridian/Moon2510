@@ -163,6 +163,8 @@
 004c5bc0	FUN_004c5bc0	match
 004c5bf0	FUN_004c5bf0	equiv	the test of the index or -1: VC6 8168 repeats the return where the original jumps into the loop, and swaps the loop's address operands
 004c5c80	FUN_004c5c80	equiv	the test of the index or -1: VC6 8168 repeats the return where the original jumps into the loop, and swaps the loop's address operands
+004c5e50	FUN_004c5e50	equiv	the test of the index or -1: VC6 8168 repeats the return where the original jumps into the loop, and swaps the loop's address operands
+004c5ee0	FUN_004c5ee0	equiv	the test of the index or -1: VC6 8168 repeats the return where the original jumps into the loop, and swaps the loop's address operands
 004c5f80	FUN_004c5f80	match
 004c5fd0	FUN_004c5fd0	match
 004c6020	FUN_004c6020	match

@@ -1894,3 +1894,27 @@ extern "C" int __stdcall FUN_004c6380(Class_00733594 *unit)
     }
     return 0;
 }
+
+// Slot 123 of one unit in the list, or of all of them (-1)
+extern "C" void __stdcall FUN_004c5e50(Class_00733594 *unit, int index, int a, Class_0073d150 *b, int c)
+{
+    if (unit && index_or_all(unit, index)) {
+        if (index == -1) {
+            for (int i = 0; i < unit->field_11c; i++)
+                unit->field_118[i].field_0->FUN_004c62b0_s123(a, b, c);
+        } else
+            unit->field_118[index].field_0->FUN_004c62b0_s123(a, b, c);
+    }
+}
+
+// Slot 124 of one unit in the list, or of all of them (-1)
+extern "C" void __stdcall FUN_004c5ee0(Class_00733594 *unit, int index, int a, int b, int c, int d, int e)
+{
+    if (unit && index_or_all(unit, index)) {
+        if (index == -1) {
+            for (int i = 0; i < unit->field_11c; i++)
+                unit->field_118[i].field_0->FUN_0054b720(a, b, c, d, e);
+        } else
+            unit->field_118[index].field_0->FUN_0054b720(a, b, c, d, e);
+    }
+}
