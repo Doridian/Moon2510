@@ -9,6 +9,7 @@
 #include "game.h"
 #include "counted.h"
 #include "scripterror.h"
+#include "script.h"
 
 // The natives' names, for their error reports
 extern "C" const char DAT_0074a540[];   // GetWorldNum
@@ -693,4 +694,21 @@ extern "C" void __stdcall FUN_005724d0(const char *name)
         }
     }
     FUN_00657b80(0);
+}
+
+// A running copy of a script with no owner (0x570c60 loads it and keeps it
+// here)
+extern "C" Type_006ce670 *DAT_009d0944;
+
+// Event n (0 to 8) to the scripts: function 11 + n of the copy at 0x9d0944,
+// and 14 + n of each level's mission's script
+extern "C" void __stdcall FUN_00572b10(int n, int a, int b, int c, int d)
+{
+    if (n >= 0 && n <= 8) {
+        if (DAT_009d0944)
+            FUN_006ce430(DAT_009d0944, n + 11, a, b, c, d);
+        for (int i = 0; i < 4; i++)
+            if (DAT_00767aac[i] && DAT_00767aac[i]->field_1c->field_48)
+                FUN_006ce430(DAT_00767aac[i]->field_1c->field_48, n + 14, a, b, c, d);
+    }
 }

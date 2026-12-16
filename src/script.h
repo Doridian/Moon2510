@@ -34,5 +34,8 @@ extern "C" Class_0073ceec *__stdcall FUN_006cf060(const char *path);
 extern "C" Type_006ce670 *__stdcall FUN_006ce670(Class_0073ceec *script, Class_00733b90 *owner);
 // One tick of a running copy: its entry called, unless it's still waiting
 extern "C" void __stdcall FUN_006ce4f0(Type_006ce670 *copy);
+// A running copy's function by its index in the script called, if it has
+// one, with four arguments
+extern "C" void __stdcall FUN_006ce430(Type_006ce670 *copy, int index, int a, int b, int c, int d);
 
 #endif

@@ -325,6 +325,7 @@
 00572a30	FUN_00572a30	match
 00572a90	FUN_00572a90	match
 00572ae0	FUN_00572ae0	match
+00572b10	FUN_00572b10	match
 005868e0	AddMoney	match
 00586910	SetMoney	match
 00586940	GetMoney	match
