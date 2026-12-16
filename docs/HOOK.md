@@ -37,7 +37,8 @@ E2150_WATCH=757134 tools/run.py start --hook         # who writes a global: buil
 - **`config/probes.tsv`** and **`hook/trace.cpp`**: the replay harness's
   probes ("Probes" below); **`hook/orders.cpp`** gives orders by tick
   ("Orders"), and **`hook/world.h`** is the harness's view of the world's
-  grid and commands, only what the probes read or call.
+  grid, only what the probes read or call. Its commands and counted
+  objects are `src/`'s (`src/command.h`, `src/counted.h`).
 - **`hook/watch.cpp`**: watchpoints, for finding who writes a global
   ("Watchpoints" below).
 - **`tools/hook.py`**: compiles `src/` and `hook/` with VC6
@@ -118,10 +119,10 @@ match byte for byte. The replay check doesn't run them: with a watchpoint
 on the console's write position (`DAT_00a3c8d0`), the only write in 1200
 ticks was the console's reset.
 
-`src/natives_player.cpp`: 19 natives for players (`AddMoney`, `GetMoney`,
+`src/natives_player.cpp`: 22 natives for players (`AddMoney`, `GetMoney`,
 `GetRace`, `GetNumber`, the military units limit, the scripts' data,
 `EnableResearch`, `EnableBuilding`, the starting points, `ChooseEnemy`,
-...) and the 9 methods behind them that are a line each. They're the first code typed on the
+`SetEnemy`, `SetNeutral`, `AIEnableFeatures`, ...) and the 9 methods behind them that are a line each. They're the first code typed on the
 game's classes (`src/player.h`):
 
 - `Class_00730a1c` is a player for the whole game (0x22c bytes). Its slot
@@ -141,6 +142,20 @@ game's classes (`src/player.h`):
   bytes, `FUN_00579570`). `ChooseEnemy` sets its +0xec to a player's
   number.
 - `DAT_00767a6c` holds the 16 players by number.
+- `SetEnemy` and `SetNeutral` make a command (`Class_0072dd94`,
+  `src/command.h`: from the commands' pool, 0x4614b0, constructed by
+  0x455b50 with its type, 0x11d or 0x11e) holding the two players'
+  numbers, have the player's part carry it out (`FUN_004c96e0`, which
+  dispatches on the type), and release it. The command derives from the
+  game's counted base, `Class_0073d150` (`src/counted.h`: its bits at +4,
+  its references at +8), whose release the game has inline everywhere:
+  the last calls slot 5 while bit 0 is set, then the deleting destructor.
+  A class deriving from it declares only the slots after the base's,
+  since its own functions in the base's slots are called through the
+  base's names.
+- `AIEnableFeatures` sets or clears bits of +0x1c4 of the AI object
+  (`Class_0073ab3c`), all but bits 0, 2 and 3, while `DAT_00749874` is
+  set.
 
 `src/natives_mission.cpp`: 12 natives on what a level's script gets as its
 own object, `Class_0073ac24` (0xb4 bytes, `src/mission.h`; constructors
@@ -171,11 +186,11 @@ methods are address-named members, which `tools/hook.py` binds and
 `tools/fcompare.py` places by the address in the name. Only the fields
 our code reads are fields, the bytes between `unknown_<offset>`.
 
-All 41 match byte for byte. The replay check's skirmish calls 13 of the
+All 44 match byte for byte. The replay check's skirmish calls 13 of the
 natives (`GetPlayer` 714 times, `EnableResearch` 10, `EnableBuilding` 8, `GetNumber` 7,
 `GetMoney` 4, `GetStartingPointX` 4, `GetStartingPointY` 4, `AddMoney` 3,
 `GetRace` 3, `SetMoney` 2, `SetMilitaryUnitsLimit` 2, `SetTimer` 2,
-`EnableMilitaryUnitsLimit` 1; and `FUN_0046ded0` 93 times; counted with run watchpoints, "Watchpoints"
+`EnableMilitaryUnitsLimit` 1, `AIEnableFeatures` 4; and `FUN_0046ded0` 93 times; counted with run watchpoints, "Watchpoints"
 below, on the original's addresses, so a method ours calls directly isn't
 counted) and agrees over its 1200 ticks with all of them the original's.
 
