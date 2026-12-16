@@ -52,6 +52,9 @@ name the `src/` and `hook/` objects leave undefined to an address, in
   for `F`. Our functions call through the game's import table, as the
   originals do, and the DLL needs no import library for them.
 - A name in `config/symbols.tsv` is its address there.
+- A C runtime or zlib function (`malloc`, `memcpy`, ...) is where
+  Ghidra's Function ID found it, from `build/map/functions.tsv` (`make
+  map`): `config/symbols.tsv` leaves those names out.
 - A `FUN_`/`DAT_`-style name is the address it ends with.
 
 Anything else stops the build. There are no addresses in `src/`: they
@@ -90,6 +93,10 @@ only, not for ours.
 `__stdcall`, as its `ret 4` says) match byte for byte. Through the hook
 DLL the game starts, reaches its menus and takes input. A temporary marker
 in our pump confirmed that ours is the one that runs.
+
+`FUN_006f32e0` (`src/memory.cpp`), the game's allocator over the C
+runtime's `malloc`, which clears what it allocates and has 628 callers,
+matches byte for byte and plays the same (`make replay-check`).
 
 ### The clock (a fix)
 

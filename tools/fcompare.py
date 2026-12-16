@@ -265,7 +265,8 @@ def compare(obj, fn, exe, addr, verbose=False):
         for (_, ta), (_, tb) in zip(a, b):
             na, nb = re.findall(r"<([^>]*)>", ta), re.findall(r"<([^>]*)>", tb)
             for x, y in zip(na, nb):
-                if x == y or (anonymous(x) and unnamed(y)):
+                # the map keeps library names as the linker spells them (_malloc)
+                if x == y or x == plain(y) or (anonymous(x) and unnamed(y)):
                     continue
                 if unnamed(y):
                     proposals[y] = x  # ours names what the original doesn't yet
