@@ -545,3 +545,41 @@ extern "C" void __stdcall FUN_0058dfc0(Class_00733b90 *player, int value)
     if (player && value > 200)
         player->FUN_004c8ff0()->field_2a4 = value;
 }
+
+extern "C" const char DAT_00749da0[];   // Victory
+extern "C" const char DAT_00749da8[];   // the key of the text Victory shows
+
+// The player's victory, for the part the game object gives: its mission's
+// +0x78 set and a text shown (the AI's bit 0 at +0x1c4 is only tested)
+extern "C" void __stdcall Victory(Class_00733b90 *player)
+{
+    if (player && (player->FUN_004c8ff0()->field_1c4 & 1)) {
+        if (DAT_00767a68->FUN_0047e0a0() == player) {
+            player->FUN_004c82b0()->field_1c->field_78 = 1;
+            Type_006fe590 text;
+            text.init();
+            DAT_00757544(&text, DAT_00749da8);
+            if (player->FUN_004c8ff0()->field_1c8 & 0x80000000) {
+                player->FUN_004c8ff0()->field_1c8 &= 0x7fffffff;
+                FUN_006958c0(1);
+            }
+            if (DAT_00745420 == 2)
+                FUN_00699970(text.field_0->field_c);
+            else
+                FUN_00657b80(text.field_0->field_c);
+            text.release();
+        }
+    } else
+        ReportScriptError_V(DAT_00749da0, player);
+}
+
+extern "C" void __stdcall FUN_005727c0(int a, int b, int c, int d, int e, int f, int level, int g,
+                                       int h);
+
+// As 0x5884b0, with eight arguments, to 0x5727c0
+extern "C" void __stdcall FUN_00588510(Class_00733b90 *player, int a, int b, int c, int d, int e,
+                                       int f, int g, int h)
+{
+    if (player == DAT_00767a68->FUN_0047e0a0())
+        FUN_005727c0(a, b, c, d, e, f, level_index_of(player), g, h);
+}

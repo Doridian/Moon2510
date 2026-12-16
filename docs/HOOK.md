@@ -312,6 +312,11 @@ Four more named ones, each with what it settles:
   language table (the function pointer `DAT_00757544`). For other players
   it shows a text with the player's name. Each branch has its own string;
   VC6 merges their releases, as in the original.
+- `Victory`: as `Defeat`, for the part the game object gives only. It sets
+  the mission's +0x78 and only tests the AI's bit.
+- `IsGoalEnabled`: grows the goals as `RegisterGoal` does and reads the
+  goal's word that `EnableGoal` sets.
+- 0x588510: as 0x5884b0, with eight arguments, to 0x5727c0.
 - 0x58d4c0 (700 call sites): gives the player's AI a script to run. It
   builds the path from the AI players' directory, the name and the
   extension, with the string's inline assignment and appending

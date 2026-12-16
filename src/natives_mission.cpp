@@ -403,3 +403,15 @@ extern "C" void __stdcall FUN_00572540(int a)
 {
     DAT_009d0914 = a;
 }
+
+extern "C" const char DAT_0074a690[];   // IsGoalEnabled
+
+extern "C" int __stdcall IsGoalEnabled(Class_0073ac24 *mission, int goal)
+{
+    if (!mission || goal < 0) {
+        ReportScriptError_I(DAT_0074a690, mission, goal);
+        return 0;
+    }
+    grow_goals(mission, goal);
+    return mission->field_50.field_4[goal].field_8;
+}

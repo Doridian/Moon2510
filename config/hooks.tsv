@@ -303,7 +303,9 @@
 00587f60	ChangePlayer	match
 005880a0	IsPointLocated_450	match
 00588260	Defeat	match
+005883c0	Victory	match
 005884b0	FUN_005884b0	match
+00588510	FUN_00588510	match
 00588580	SetName	match
 005885c0	GetName	match
 00589490	GetIFF	match
@@ -420,6 +422,7 @@
 00590fe0	GetUnit_878	equiv	the release's second null test of the object only, which VC6 8168 drops even from a delete through a virtual destructor (tried)
 00591140	EnableEndMissionButton_873	match
 00591180	EnableEndMissionButton_872	match
+00591210	IsGoalEnabled	match
 00591290	CallCamera	match
 005912e0	FUN_005912e0	match
 00591330	AddBriefing_733	match
