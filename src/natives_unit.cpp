@@ -1770,3 +1770,54 @@ extern "C" void __stdcall FUN_005b55a0(Class_0073d150 *object, int set)
             DAT_00767a68->FUN_0047fe00(object);
     }
 }
+
+// Slot 127 of a unit in the list, or of each with -1
+extern "C" void __stdcall FUN_004c6020(Class_00733594 *unit, int index, int a, int b)
+{
+    if (unit && (index < unit->field_11c && index >= 0 || index == -1)) {
+        if (index == -1) {
+            for (int i = 0; i < unit->field_11c; i++)
+                unit->field_118[i].field_0->FUN_005e4480_s127(a, b);
+        } else
+            unit->field_118[index].field_0->FUN_005e4480_s127(a, b);
+    }
+}
+
+// Slot 67 of a unit in the list, with what slot 39 of the first gives
+extern "C" int __stdcall FUN_004c4ed0(Class_00733594 *unit, int index, int a, int b, int c, int d)
+{
+    if (unit && index < unit->field_11c && index >= 0)
+        return unit->field_118[index].field_0->FUN_0049bd80_s67(
+            a, b, c, d, unit->field_118[0].field_0->FUN_0049bd90());
+    return 0;
+}
+
+extern "C" void __stdcall FUN_004c5bc0(Class_00733594 *unit)
+{
+    if (unit) {
+        unit->FUN_004107b0(14, 0);
+        unit->field_4 &= ~2;
+    }
+}
+
+extern "C" int __stdcall FUN_004c4d00(Class_00733594 *unit, int a, int b)
+{
+    if (unit && unit->field_11c)
+        return unit->FUN_00630160_s95(a, b);
+    return 0;
+}
+
+#define SLOT_NATIVE(name, slot)                                                         \
+    extern "C" int __stdcall name(Class_00730aec *unit, int a, int b, int c, int d, int e,   \
+                                  int f)                                                \
+    {                                                                                   \
+        if (unit)                                                                       \
+            return unit->slot(a, b, c, d, e, f);                                        \
+        return 0;                                                                       \
+    }
+
+// Slots 162 to 165
+SLOT_NATIVE(FUN_00534420, FUN_00478730)
+SLOT_NATIVE(FUN_005344e0, FUN_00478730_s163)
+SLOT_NATIVE(FUN_005345a0, FUN_00478730_s164)
+SLOT_NATIVE(FUN_00534660, FUN_00478730_s165)

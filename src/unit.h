@@ -434,6 +434,7 @@ public:
     void FUN_004c6b00(int bits);        // 0x4c40e0 hands it bits 5 to 7
     void FUN_004c23d0(int index);       // 0x4c68b0's
     void FUN_004c3840(int a, int b, int c);   // 0x4c6220's
+    void FUN_004107b0(int a, int b);    // 0x4c5bc0's, with 14 and 0
 
     BYTE unknown_44[0x118 - 0x44];
     Type_004c25a0 *field_118;           // the list

@@ -625,3 +625,42 @@ extern "C" void __stdcall FUN_00572a10(int a)
     if (a >= 0 && a <= 0x3fff)
         FUN_00469930(a);
 }
+
+extern "C" const char DAT_0074a744[];   // SetConsoleText
+
+// A text by its key to the console of the mission's level
+extern "C" void __stdcall SetConsoleText(Class_0073ac24 *mission, const char *key)
+{
+    if (mission) {
+        Type_006fe590 text;
+        text.init();
+        DAT_00757544(&text, key);
+        DAT_00767a68->FUN_0048e690(mission->field_4c, text);
+        text.release();
+    } else
+        ReportScriptError_V(DAT_0074a744, 0);
+}
+
+extern "C" const char DAT_0074a5bc[];   // Rain
+
+extern "C" void __stdcall Rain(Class_0073ac24 *mission, int a, int b, int c, int d, int e, int f, int g)
+{
+    if (mission) {
+        mission->field_4c->FUN_00567ee0(a, b, c, d, e, f, g);
+        return;
+    }
+    ReportScriptError_IIIIIII(DAT_0074a5bc, 0, a, b, c, d, e, f, g);
+}
+
+extern "C" const char DAT_0074a734[];   // CreateArtefact2
+
+// As CreateArtefact, with its own last argument; the mission is only tested
+extern "C" void __stdcall CreateArtefact2(Class_0073ac24 *mission, const char *name, int a, int b,
+                                          int layer, int c, int d, int e)
+{
+    if (mission && (layer == 0 || layer == 1)) {
+        FUN_004165d0(name, a, b, layer, c, d, e);
+        return;
+    }
+    ReportScriptError_SIIIII(DAT_0074a734, mission, name, a, b, layer, c, d);
+}

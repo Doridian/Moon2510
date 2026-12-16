@@ -158,6 +158,10 @@
 004c4be0	FUN_004c4be0	match
 004c4c40	FUN_004c4c40	match
 004c4ca0	FUN_004c4ca0	match
+004c4d00	FUN_004c4d00	match
+004c4ed0	FUN_004c4ed0	match
+004c5bc0	FUN_004c5bc0	match
+004c6020	FUN_004c6020	match
 004c6220	FUN_004c6220	match
 004c6260	FUN_004c6260	match
 004c6290	FUN_004c6290	match
@@ -214,6 +218,10 @@
 00534350	FUN_00534350	match
 00534380	FUN_00534380	match
 005343b0	FUN_005343b0	match
+00534420	FUN_00534420	match
+005344e0	FUN_005344e0	match
+005345a0	FUN_005345a0	match
+00534660	FUN_00534660	match
 00534af0	FUN_00534af0	match
 00534e30	FUN_00534e30	match
 00534e90	FUN_00534e90	match
@@ -327,7 +335,9 @@
 005873a0	GetNumberOfBuildings_456	match
 005873d0	GetNumberOfUnits_461	equiv	registers only, in the walk over a cell: as GetNumberOfBuildings_457's
 00587980	GetNumberOfUnits_459	match
+005879b0	AIEnable	match
 00587a20	AIEnableFeatures	match
+00587a90	AIEnableFeatures2	match
 00587b00	GetStartingPointX	match
 00587b60	GetStartingPointY	match
 00587ea0	IsInWorld	match
@@ -346,6 +356,7 @@
 005894f0	EnableResearch	match
 00589520	AddResearch	match
 00589580	EnableBuilding	match
+005895b0	CreateDefaultUnit	match
 00589670	GetRace	match
 005896a0	ChooseEnemy	match
 005896f0	CommandStop	match
@@ -456,6 +467,7 @@
 00590930	EnableGoal	match
 005909c0	SetGoalState	match
 00590a50	GetGoalState	match
+00590ad0	Rain	match
 00590b30	Snow	match
 00590d40	KillArea	equiv	registers only, as ShowArea's
 00590e50	ShowArea	equiv	registers only: the original keeps x and y in registers, ours y and the layer (tried: the point built four ways, the checks nested)
@@ -980,6 +992,8 @@
 005b52a0	GetPointZ	match
 005b5310	ResourcesLeftInMoney	match
 005b5350	CreateArtefact	match
+005b53b0	CreateArtefact2	match
+005b5410	SetConsoleText	match
 005b55a0	FUN_005b55a0	match
 006320b0	Class_00730a1c::FUN_006320b0	match
 006cdef0	ReportScriptError_IS	match

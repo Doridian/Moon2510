@@ -723,3 +723,59 @@ extern "C" void __stdcall FUN_0058db40(Class_00733b90 *player, Class_00733b90 *o
             player->field_8->FUN_0046def0()->FUN_00576e90();
     }
 }
+
+extern "C" const char DAT_00749bf8[];   // AIEnable
+extern "C" const char DAT_00749c04[];   // AIEnableFeatures2
+
+// The AI's bit 20 at +0x1c4
+extern "C" void __stdcall AIEnable(Class_00733b90 *player, int enable)
+{
+    if (player && DAT_00749874) {
+        if (enable) {
+            player->FUN_004c8ff0()->field_1c4 |= 0x100000;
+            return;
+        }
+        player->FUN_004c8ff0()->field_1c4 &= ~0x100000;
+        return;
+    }
+    ReportScriptError_I(DAT_00749bf8, player, enable);
+}
+
+// As AIEnableFeatures, for the AI's +0x1c8 (bits 1 to 30)
+extern "C" void __stdcall AIEnableFeatures2(Class_00733b90 *player, unsigned features, int enable)
+{
+    if (player && DAT_00749874) {
+        if (enable) {
+            player->FUN_004c8ff0()->field_1c8 |= features & 0x7ffffffe;
+            return;
+        }
+        player->FUN_004c8ff0()->field_1c8 &= ~(features & 0xfffffffe);
+        return;
+    }
+    ReportScriptError_I(DAT_00749c04, player, features);
+}
+
+extern "C" const char DAT_00749e58[];   // CreateDefaultUnit
+extern "C" const char DAT_007498dc[];   // the names CreateDefaultUnit makes from, by race
+extern "C" const char DAT_007498e4[];
+extern "C" const char DAT_007498ec[];
+extern "C" const char DAT_007498f4[];
+
+// An object of the player's race made at a point (0x588630)
+extern "C" void __stdcall CreateDefaultUnit(Class_00733b90 *player, int x, int y, int a)
+{
+    if (player) {
+        switch (player->field_8->field_2c) {
+        case 1:
+            FUN_00588630(player, x, y, a, 0, DAT_007498ec, 0, 0, 0, 0, -1);
+            break;
+        case 2:
+            FUN_00588630(player, x, y, a, 0, DAT_007498f4, 0, 0, 0, 0, -1);
+            break;
+        case 3:
+            FUN_00588630(player, x, y, a, 0, DAT_007498dc, DAT_007498e4, 0, 0, 0, -1);
+            break;
+        }
+    } else
+        ReportScriptError_III(DAT_00749e58, 0, x, y, a);
+}
