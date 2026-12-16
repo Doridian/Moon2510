@@ -513,3 +513,35 @@ extern "C" void __stdcall FUN_0058d4c0(Class_00733b90 *player, const char *name)
         path.release();
     }
 }
+
+// The other four of the AI's arrays, as 0x58d340's
+extern "C" void __stdcall FUN_0058d380(Class_00733b90 *player, int index)
+{
+    if (player && index >= 0 && index < 32)
+        player->FUN_004c8ff0()->FUN_00579230(&player->FUN_004c8ff0()->field_174, index);
+}
+
+extern "C" void __stdcall FUN_0058d3c0(Class_00733b90 *player, int index)
+{
+    if (player && index >= 0 && index < 32)
+        player->FUN_004c8ff0()->FUN_00579230(&player->FUN_004c8ff0()->field_160, index);
+}
+
+extern "C" void __stdcall FUN_0058d440(Class_00733b90 *player, int index)
+{
+    if (player && index >= 0 && index < 32)
+        player->FUN_004c8ff0()->FUN_00579230(&player->FUN_004c8ff0()->field_1b0, index);
+}
+
+extern "C" void __stdcall FUN_0058d480(Class_00733b90 *player, int index)
+{
+    if (player && index >= 0 && index < 32)
+        player->FUN_004c8ff0()->FUN_00579230(&player->FUN_004c8ff0()->field_19c, index);
+}
+
+// The AI's +0x2a4, when above 200
+extern "C" void __stdcall FUN_0058dfc0(Class_00733b90 *player, int value)
+{
+    if (player && value > 200)
+        player->FUN_004c8ff0()->field_2a4 = value;
+}

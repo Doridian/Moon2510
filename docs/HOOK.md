@@ -300,9 +300,12 @@ Four more named ones, each with what it settles:
 - 0x537110: the distance between two points, as 0x537650 counts it: the
   larger difference and half the smaller, each through 0x537630, taken by
   reference.
-- 0x58d340 and 0x58d400: hand one of the AI's five arrays (at +0x14c and
-  +0x188, `Class_00733c60`, another of the counted arrays) and an index
-  below 32 to the AI's 0x579230.
+- 0x58d340, 0x58d3c0, 0x58d380, 0x58d400, 0x58d480 and 0x58d440: each
+  hands one of the AI's six arrays and an index below 32 to the AI's
+  0x579230. The arrays are at +0x14c to +0x1b0, every 0x14 bytes
+  (`Class_00733c60`, another of the counted arrays).
+- 0x58dfc0: sets the AI's +0x2a4 to a value above 200. 0x572540 sets a
+  global.
 - `Defeat`: works once per player, through the AI's bit 0 at +0x1c4. For
   the part the game object gives, it clears its mission's +0x78 (the
   level's +0x1c is its mission, made by 0x590300) and shows a text from the

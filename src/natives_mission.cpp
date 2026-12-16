@@ -396,3 +396,10 @@ extern "C" void __stdcall FUN_005723f0(const char *text)
         string.release();
     }
 }
+
+extern "C" int DAT_009d0914;            // 0x572540 sets it
+
+extern "C" void __stdcall FUN_00572540(int a)
+{
+    DAT_009d0914 = a;
+}

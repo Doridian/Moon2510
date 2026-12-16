@@ -127,15 +127,17 @@ public:
     int field_140;                      // 0 to 31: 0x58d2b0 sets it
     BYTE unknown_144[0x14c - 0x144];
     Class_00733c60 field_14c;           // 0x58d340 hands one to 0x579230
-    Class_00733c60 field_160;
-    Class_00733c60 field_174;
+    Class_00733c60 field_160;           // 0x58d3c0's
+    Class_00733c60 field_174;           // 0x58d380's
     Class_00733c60 field_188;           // 0x58d400 hands one to 0x579230
-    Class_00733c60 field_19c;
-    BYTE unknown_1b0[0x1c4 - 0x1b0];
+    Class_00733c60 field_19c;           // 0x58d480's
+    Class_00733c60 field_1b0;           // 0x58d440's
     unsigned field_1c4;                 // features: AIEnableFeatures sets and clears its bits
                                         // but 0, 2 and 3
     unsigned field_1c8;                 // bit 31: Defeat clears it, and calls 0x6958c0
-    BYTE unknown_1cc[0x2c8 - 0x1cc];
+    BYTE unknown_1cc[0x2a4 - 0x1cc];
+    int field_2a4;                      // 0x58dfc0 sets it, above 200 only
+    BYTE unknown_2a8[0x2c8 - 0x2a8];
     Type_006ce670 *field_2c8;           // its script, running: 0x58d4c0 sets it
 };
 
