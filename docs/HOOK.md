@@ -130,6 +130,14 @@ generators' states (`hook/trace.h`). The world tick runs only in a game,
 20 times a second. `tools/trace.py show` lists a trace's games and
 records; `trace.py diff A B` finds the first tick where two games differ.
 
+`make replay-check` (`tools/replay.py check`) is the harness's test: it
+plays a skirmish twice through the hook DLL, once with every function of
+`config/hooks.tsv` ours and once with all but the `fix`es the original's
+(the clock fix stays, or the game would race on a fast CPU), and the two
+traces must agree tick for tick. `replay.py play TRACE` plays one.
+Each run starts a fresh player, takes the menu's defaults and sets the
+sides, then runs 1200 ticks, a minute of game time.
+
 What the traces have shown so far:
 
 - The simulation's random numbers are three LCGs (MSVC's constants,
@@ -161,8 +169,7 @@ arm themselves. It works under Wine here even with ptrace restricted.
   for them (real fields, virtual functions, each type once) apply from
   the first one.
 - The replay harness (docs/ROADMAP.md) will be what proves a replaced
-  function plays the same. It has its first probe and its traces; still
-  to come are input fed in through the DLL by tick (today it's `xdotool`
-  from the menu on, and a game takes none), more of the state in each
-  record, and a `make` target that plays a recorded game with and
-  without our functions and compares.
+  function plays the same. It has its first probe, its traces and
+  `make replay-check`; still to come are orders fed in by tick through
+  the DLL (today nobody gives one, so the computer player is what's
+  tested), and more of the state in each record.
