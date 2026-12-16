@@ -387,6 +387,8 @@
 006ce160	ReportScriptError_XX	match
 006ce190	ReportScriptError_SI	match
 006ce1c0	ReportScriptError_SIIIII	match
+006d1d90	FUN_006d1d90	match
+006d1db0	FUN_006d1db0	match
 006d1dd0	FUN_006d1dd0	match
 006d1e00	FUN_006d1e00	match
 006f3060	FUN_006f3060	fix	the clock: the performance counter, not rdtsc (src/clock.cpp)

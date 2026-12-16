@@ -129,7 +129,9 @@ and the code agrees:
 The other three (0x6d1e60, the first of each three; 0x6d1ed0, index 5,
 1,762 call sites; 0x6d1e30, index 477) branch on bit 0 of +4 of the object
 at `00a66d1c` and call functions not mapped yet, so what they're for isn't
-established. 0x6d1e00, 0x6d1dd0 and 0x547ac0 are in `src/natives_runtime.cpp`.
+established. 0x6d1e00, 0x6d1dd0 and 0x547ac0 are in `src/natives_runtime.cpp`,
+with two flag 1 natives beside them (indices 9 and 7, 582 call sites)
+that hand a string or an integer to 0x619740 with a `%s` or `%d` format.
 
 ## The natives' objects
 
