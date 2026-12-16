@@ -181,8 +181,27 @@ def original_addresses():
     pe.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_IMPORT"]])
     imports = {imp.name.decode(): imp.address
                for dll in getattr(pe, "DIRECTORY_ENTRY_IMPORT", []) for imp in dll.imports if imp.name}
-    named = {s.name: s.address for s in symbols.load()}
+    named = library_names()
+    named.update({s.name: s.address for s in symbols.load()})
     return pe.FILE_HEADER.TimeDateStamp, imports, named
+
+
+LIBRARIES = ("crt", "zlib")    # regions whose names Ghidra's Function ID gives (config/regions.tsv)
+
+
+def library_names() -> dict[str, int]:
+    """The C runtime's and zlib's functions by name (malloc, memcpy, ...), as
+    Ghidra's Function ID named them in build/map/functions.tsv (make map):
+    config/symbols.tsv leaves those out."""
+    path = ROOT / "build" / "map" / "functions.tsv"
+    if not path.exists():
+        raise HookError(f"{path.relative_to(ROOT)} is missing: make map")
+    names: dict[str, int] = {}
+    for line in path.read_text().splitlines()[1:]:
+        c = line.split("\t")
+        if len(c) > 4 and c[2] in LIBRARIES and c[4] == "fid":
+            names.setdefault(fcompare.plain(c[3]), int(c[0], 16))
+    return names
 
 
 def resolve(name, imports, named):
