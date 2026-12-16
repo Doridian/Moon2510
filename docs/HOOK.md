@@ -411,8 +411,31 @@ formats its text the same way, then hands it, with
 - `Class_00730f90`, in `src/game.h`, is made as a game starts.
 - Its base, `Class_0073d138`, has a vtable and one word.
 
-All 252 match. `AddBriefing`'s 127 also move the view to the mission's
-level, and need the views (`Class_0073c828`, `DAT_00a3d22c`) typed first.
+All 252 match.
+
+### The views
+
+`src/view.h` holds the views and their cameras:
+- `DAT_00a3d22c` holds up to three views (`Class_0073c828`, made by
+  0x65b080), and `DAT_009dc90c` is the current one's index. 0x403080 gives
+  a view by its index, with -1 for the current one.
+- Each view has four cameras (`Class_0073c824`) and the index of its
+  current one. A camera is a counted handle (`Class_0073d168`, a root
+  with its references at +4) on a record in the array at `DAT_009dc7e0`.
+  The record (`Type_005fb9b0`, 0xcc bytes) holds the camera's level.
+
+The natives on them, in `src/natives_view.cpp` and
+`src/natives_briefing.cpp`:
+- `CallCamera` brings the current view to the mission's level (0x654380).
+- `AddBriefing_733` takes a key. It adds the key's text to the mission's
+  briefings (`Class_00734fac`, an array of game strings at +0x64). Unless
+  the current view's camera already looks at the mission's level, it
+  brings the view there.
+- The other 126 `AddBriefing` overloads format their text as the console
+  natives do and add it the same way. They get the view through 0x403080.
+  A script wrote them from their bindings, as it did the console's.
+
+All 128 match.
 
 ### The clock (a fix)
 

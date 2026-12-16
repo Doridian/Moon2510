@@ -31,6 +31,25 @@ public:
     int field_10;                       // the step: 0 for an eighth of the size, 4 to 1024
 };
 
+// The briefings' array (0x14 bytes, embedded; vtable 0x734fac): game
+// strings, which FUN_004095a0 resizes
+class Class_00734fac {
+public:
+    virtual void FUN_00404110();
+    virtual int FUN_005246a0(int a);
+    virtual int FUN_0046a820(int a);
+    virtual Class_00734fac *FUN_00520900(unsigned flags);  // the deleting destructor
+
+    // The size; grow, unless -1, the step it grows by; release as the
+    // goals' array's
+    void FUN_004095a0(int size, int grow, int release);
+
+    Type_006fe590 *field_4;             // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step
+};
+
 // A mission (0xb4 bytes; constructors 0x590150 and 0x590300)
 class Class_0073ac24 {
 public:
@@ -45,7 +64,7 @@ public:
     BYTE unknown_48[4];
     Class_0073a940 *field_4c;           // its level
     Class_0073ac34 field_50;            // the goals
-    BYTE unknown_64[0x78 - 0x64];
+    Class_00734fac field_64;            // the briefings: AddBriefing's
     int field_78;                       // EndMission's, EnableEndMissionButton_872's; 1 at first
     unsigned field_7c;                  // bit 0: EnableEndMissionButton's
     BYTE unknown_80[0x94 - 0x80];

@@ -313,7 +313,6 @@ extern "C" void __stdcall FUN_00572280(int a, int b, int c)
 }
 
 extern "C" const char DAT_0074a580[];   // RegisterGoal
-extern "C" const char *__stdcall FUN_006eda90(const char *key);    // the text kept for a key
 
 extern "C" void __stdcall RegisterGoal_862(Class_0073ac24 *mission, int goal, const char *key)
 {

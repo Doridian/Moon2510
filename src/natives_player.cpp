@@ -134,7 +134,6 @@ extern "C" const char DAT_00749dc0[];   // SetName
 extern "C" const char DAT_00749dc8[];   // GetName
 
 // The string table's copy of a text (DAT_00a66d2c: added if it isn't there)
-extern "C" const char *__stdcall FUN_006eda90(const char *text);
 
 extern "C" void __stdcall SetName(Class_00733b90 *player, const char *name)
 {

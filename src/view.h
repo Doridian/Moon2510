@@ -1,0 +1,84 @@
+// The views: up to three (DAT_00a3d22c, the current one by DAT_009dc90c),
+// each with four cameras, the current one by its index. A camera is a
+// counted handle on a record in DAT_009dc7e0, which holds where it looks.
+#ifndef E2150_VIEW_H
+#define E2150_VIEW_H
+
+#include "player.h"
+#include "string.h"
+
+// A counted object's root with its references at +4 (vtable 0x73d168, one
+// slot; constructor 0x6ffc90)
+class Class_0073d168 {
+public:
+    virtual Class_0073d168 *FUN_006ffca0(unsigned flags);  // the deleting destructor
+
+    int field_4;                        // the references: 1 at first
+};
+
+// A camera (0x10 bytes; vtable 0x73c824, one slot; 0x658a79 makes them and
+// 0x65af10 sets one up, with a record of its own)
+class Class_0073c824 : public Class_0073d168 {
+public:
+    int field_8;                        // its record's index in DAT_009dc7e0
+    Type_006fe590 field_c;              // its name
+};
+
+// A view (0x30 bytes; vtable 0x73c828, one slot; constructor 0x65b080)
+class Class_0073c828 {
+public:
+    virtual Class_0073c828 *FUN_0065b1a0(unsigned flags);  // the deleting destructor
+
+    BYTE unknown_4[0x1c - 4];
+    int field_1c;                       // the current camera's index
+    Class_0073c824 *field_20[4];        // the cameras, counted
+};
+
+// A camera's record (0xcc bytes; 0x5fb9b0 fills one: the level, where it looks)
+struct Type_005fb9b0 {
+    BYTE unknown_0[0x88];
+    int field_88;                       // its level's index in DAT_00767aac
+    BYTE unknown_8c[0xcc - 0x8c];
+};
+
+// The cameras' records (vtable 0x73aec8; the array at DAT_009dc7e0, which
+// 0x5fcc20 resizes)
+class Class_0073aec8 {
+public:
+    virtual void FUN_00404110();
+    virtual void FUN_00404120();
+    virtual void FUN_00404120_s2();
+    virtual Class_0073aec8 *FUN_005fd000(unsigned flags);  // the deleting destructor
+
+    Type_005fb9b0 *field_4;             // the records
+    int field_8;                        // how many
+};
+
+extern "C" Class_0073c828 *DAT_00a3d22c[3];
+extern "C" int DAT_009dc90c;            // the current view's index
+extern "C" Class_0073aec8 DAT_009dc7e0;
+
+// The current view, or 0
+inline Class_0073c828 *current_view()
+{
+    if (DAT_009dc90c < 0 || DAT_009dc90c > 2)
+        return 0;
+    return DAT_00a3d22c[DAT_009dc90c];
+}
+
+// The level the current view's camera looks at, or 0 without a view
+inline Class_0073a940 *current_view_level()
+{
+    Class_0073c828 *view = current_view();
+    if (view)
+        return DAT_00767aac[DAT_009dc7e0.field_4[view->field_20[view->field_1c]->field_8].field_88];
+    return 0;
+}
+
+// A view by its index, -1 for the current one; 0 if there's none
+extern "C" Class_0073c828 *__stdcall FUN_00403080(int index);
+
+// The view brought to the level (0x654380)
+extern "C" void __stdcall FUN_00654380(Class_0073a940 *level, Class_0073c828 *view, int a);
+
+#endif
