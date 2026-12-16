@@ -37,8 +37,9 @@ E2150_WATCH=757134 tools/run.py start --hook         # who writes a global: buil
 - **`config/probes.tsv`** and **`hook/trace.cpp`**: the replay harness's
   probes ("Probes" below); **`hook/orders.cpp`** gives orders by tick
   ("Orders"), and **`hook/world.h`** is the harness's view of the world's
-  grid, only what the probes read or call. Its commands, counted objects
-  and units are `src/`'s (`src/command.h`, `src/counted.h`, `src/unit.h`).
+  grid, only what the probes read or call. Its commands, counted objects,
+  units, levels and grid are `src/`'s (`src/command.h`, `src/counted.h`,
+  `src/unit.h`, `src/player.h`, `src/array.h`).
 - **`hook/watch.cpp`**: watchpoints, for finding who writes a global
   ("Watchpoints" below).
 - **`tools/hook.py`**: compiles `src/` and `hook/` with VC6
@@ -190,8 +191,18 @@ no longer live as it meets them: `next_live`, and inside it `remove_at`
 0x497010, out of line, then the rest moved down). The buildings are
 `Class_0072c744` (`src/building.h`, 0x2f0 bytes, deriving from the units'
 `Class_0072b6fc`): their kind at +0xfc, the buildings they carry in an
-array of their own at +0x158. The `GetNumberOfUnits` overloads that are
-left walk the grid and wait for it.
+array of their own at +0x158.
+
+`GetNumberOfUnits_461` counts the player's units on the grid. It visits
+the cells the player's level covers, skips the ones where the player's
+byte in `DAT_0088a0a0` (by cell, 16 players) is 0, and walks each
+remaining cell's array (`DAT_009cc8b8`, 64 by 64). It counts the objects
+whose kind (slot 0) has the bits 0xc00101 and whose slot 37
+(`FUN_00477690`) gives the player's part; the original tests the kind
+again after the owner. The cells' arrays are `Class_00733c70`, the same
+template as the buildings' with another element type, and their users
+have the release inline. It's an equivalent like `_457`, for the same
+reason. `_460`, with two integers, is left.
 
 `src/natives_command.cpp`: the 81 `Command*` natives, written by one
 template in four forms. Each checks that the object it's given is a unit

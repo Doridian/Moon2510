@@ -64,3 +64,35 @@ extern "C" int __stdcall GetNumberOfBuildings_457(Class_00733b90 *player, int ki
     ReportScriptError_I(DAT_00749bcc, 0, kind);
     return 0;
 }
+
+// How many units the player has: the objects of the grid's cells the player
+// has a stake in, within the player's level, that are units (kind bits
+// 0xc00101) and the player's. The walk lets go of objects no longer live.
+extern "C" int __stdcall GetNumberOfUnits_461(Class_00733b90 *player)
+{
+    if (player) {
+        Class_0073a940 *level = player->FUN_004c82b0();
+        unsigned right = (level->field_10 + 3) >> 2;
+        unsigned top = level->field_c >> 2;
+        unsigned bottom = (level->field_14 + 3) >> 2;
+        int count = 0;
+        for (unsigned x = level->field_8 >> 2; x < right; x++) {
+            for (unsigned y = top; y < bottom; y++) {
+                if (!DAT_0088a0a0[y * GRID_WIDTH + x][player->field_1c])
+                    continue;
+                Class_00733c70 **cell = &DAT_009cc8b8[y * GRID_WIDTH + x];
+                int i = -1;
+                while (Class_00733c70::next_live(cell, i)) {
+                    Class_00730aec *object = static_cast<Class_00730aec *>((*cell)->field_4[i]);
+                    if ((object->FUN_00404110() & 0xc00101) == 0xc00101
+                        && object->FUN_00477690() == player
+                        && (object->FUN_00404110() & 0xc00101) == 0xc00101)
+                        count++;
+                }
+            }
+        }
+        return count;
+    }
+    ReportScriptError_V(DAT_00749be4, 0);
+    return 0;
+}

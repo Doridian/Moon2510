@@ -14,6 +14,8 @@
 
 #include "command.h"
 
+class Class_00733b90;
+
 class Class_00730aec : public Class_0073d150 {
 public:
     virtual int FUN_004768f0(int a);
@@ -47,7 +49,7 @@ public:
     virtual int FUN_00630160_s34(int a, int b);
     virtual int FUN_005463a0_s35(int a);
     virtual int FUN_00630160_s36(int a, int b);
-    virtual int FUN_00477690();
+    virtual Class_00733b90 *FUN_00477690();  // its player's part: GetNumberOfUnits'
     virtual int FUN_004776b0(int a);
     virtual int FUN_0049bd90();
     virtual int FUN_004776d0(int a);

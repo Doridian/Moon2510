@@ -65,4 +65,59 @@ private:
     }
 };
 
+// The grid's cells' arrays (Class_00733c70, 0x14 bytes; constructor 0x56cbb0):
+// the same template with another element type. Its users have the release
+// inline where Class_0072bcd4's call 0x497010.
+class Class_00733c70 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_004159c0(int a);
+    virtual int FUN_00474150(int a);
+    virtual Class_00733c70 *FUN_004d0e60(unsigned flags);  // the deleting destructor
+
+    void remove_at(int index)
+    {
+        int move = field_8 - (index + 1);
+        let_go(&field_4[index], 1);
+        if (move)
+            memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
+        field_8--;
+    }
+
+    static bool next_live(Class_00733c70 **slot, int &index)
+    {
+        Class_00733c70 *array = *slot;
+        if (!array || index >= array->field_8 || ++index >= array->field_8)
+            return false;
+        while (!(array->field_4[index]->field_4 & 1)) {
+            array->remove_at(index);
+            array = *slot;
+            if (index >= array->field_8)
+                return false;
+        }
+        return true;
+    }
+
+    Class_0073d150 **field_4;           // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+
+private:
+    static void let_go(Class_0073d150 **elements, int count)
+    {
+        for (; count--; elements++)
+            release(*elements);
+    }
+};
+
+// The map's grid: 64 by 64 cells of four tiles each way, each an array of
+// the objects in it (0 while it has none); by y * 64 + x
+const int GRID_WIDTH = 64;
+extern "C" Class_00733c70 *DAT_009cc8b8[GRID_WIDTH * GRID_WIDTH];
+
+// By cell, a byte for each of the 16 players: whether the player has a
+// stake in the cell (GetNumberOfUnits counts only those cells)
+extern "C" BYTE DAT_0088a0a0[GRID_WIDTH * GRID_WIDTH][16];
+
 #endif
