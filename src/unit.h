@@ -407,6 +407,7 @@ public:
     virtual int FUN_00630160_s362(int a, int b);
 
     int FUN_0040def0();                 // its +0x74 (0x537480)
+    int FUN_00537280();                 // 0x5372f0's
 };
 
 // An element of Class_00733594's list (0x18 bytes; 0x4c25a0 adds one): a

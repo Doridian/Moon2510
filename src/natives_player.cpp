@@ -622,3 +622,80 @@ extern "C" Class_0073d150 *__stdcall FUN_005885f0(Class_00733b90 *player, int x,
 {
     return FUN_00588630(player, x, y, a, s1, s2, s3, s4, s5, s6, -1);
 }
+
+extern "C" void __stdcall FUN_0058d2e0(Class_00733b90 *player, int a)
+{
+    if (player && a >= 0 && a < 32)
+        player->FUN_004c8ff0()->field_144 = a;
+}
+
+extern "C" void __stdcall FUN_0058d310(Class_00733b90 *player, int a)
+{
+    if (player && a >= 0 && a < 32)
+        player->FUN_004c8ff0()->field_148 = a;
+}
+
+// The other player's bit among this part's
+extern "C" int __stdcall FUN_0058e0d0(Class_00733b90 *player, Class_00733b90 *other)
+{
+    if (player && other)
+        return other->field_8->field_30 & player->field_24;
+    return 0;
+}
+
+extern "C" void __stdcall FUN_0058e230(Class_00733b90 *player, int a)
+{
+    if (player && player->field_8)
+        player->field_8->field_224 = a;
+}
+
+extern "C" void __stdcall FUN_0058e280(Class_00733b90 *player, int a)
+{
+    if (player && player->field_8)
+        player->field_8->field_228 = a;
+}
+
+extern "C" int __stdcall GetMoneySentToOrbit_1003(Class_00733b90 *player)
+{
+    if (player)
+        return player->field_8->FUN_004739b0();
+    ReportScriptError_V(DAT_00749af4, 0);
+    return 0;
+}
+
+extern "C" int __cdecl FUN_005370a0()
+{
+    return player_count();
+}
+
+extern "C" Class_00730a1c *__stdcall FUN_005370f0(int number)
+{
+    return DAT_00767a6c[number];
+}
+
+// Registered without the script's object: the highest player number taken
+extern "C" int __stdcall FUN_00537090()
+{
+    return FUN_005370a0() - 1;
+}
+
+// Whether there's a player of this number
+extern "C" int __stdcall FUN_005370c0(int number)
+{
+    if (number >= 0 && number < 16)
+        return FUN_005370f0(number) != 0;
+    return 0;
+}
+
+extern "C" void __stdcall FUN_004695b0(Class_00730a1c *player, int level);
+
+// The player of this number to 0x4695b0 for the level, if both are there;
+// else the first player, for level 1
+extern "C" void __stdcall FUN_00572340(int number, int level)
+{
+    if (DAT_00767aac[level] && number < player_count() && DAT_00767a6c[number]) {
+        FUN_004695b0(DAT_00767a6c[number], level);
+        return;
+    }
+    FUN_004695b0(DAT_00767a6c[0], 1);
+}

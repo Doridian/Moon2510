@@ -1736,3 +1736,37 @@ extern "C" int __stdcall FUN_0044af20(Class_00730aec *unit, int a, int b, int c,
         return unit->FUN_00478730_s281(a, b, c, d, e, f);
     return 0;
 }
+
+// Slot 74 of what slot 39 gives
+extern "C" int __stdcall FUN_004b7450(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_005463a0_s74(unit->FUN_0049bd90());
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b7330(Class_00730aec *unit, int a, int b, int c, int d)
+{
+    if (unit)
+        return unit->FUN_0049bd80_s67(a, b, c, d, unit->FUN_0049bd90());
+    return 0;
+}
+
+extern "C" int __stdcall FUN_005372f0(Class_0072b6fc *unit)
+{
+    if (unit && (unit->FUN_00404110() & 0xc00101) == 0xc00101 && unit->FUN_00537280())
+        return 1;
+    return 0;
+}
+
+// The object to the game object's 0x47fe50 or 0x47fe00 (registered without
+// the script's object)
+extern "C" void __stdcall FUN_005b55a0(Class_0073d150 *object, int set)
+{
+    if (object && (object->FUN_00404110() & 0x101) == 0x101 && DAT_00767a68) {
+        if (set)
+            DAT_00767a68->FUN_0047fe50(object);
+        else
+            DAT_00767a68->FUN_0047fe00(object);
+    }
+}

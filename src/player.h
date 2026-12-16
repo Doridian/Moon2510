@@ -41,6 +41,7 @@ public:
     const char *FUN_0046de30();         // its name's characters (+0x18's, from +0xc)
     void FUN_0046ddc0(const char *name);    // its name: SetName's
     Class_0073d150 *FUN_004735b0(int number);   // GetScriptUnit_467's
+    int FUN_004739b0();                 // GetMoneySentToOrbit_1003's
 
     BYTE unknown_04[4];
     Class_00733b90 *field_8[4];         // its parts, by level (0x46ce50 makes them)
@@ -55,7 +56,9 @@ public:
     BYTE unknown_88[0x184 - 0x88];
     int field_184[20];                  // the scripts' data (GetScriptData, SetScriptData);
                                         // the constructor clears 20, the loader reads 20
-    BYTE unknown_1d4[0x22c - 0x1d4];
+    BYTE unknown_1d4[0x224 - 0x1d4];
+    int field_224;                      // 0x58e230 sets it
+    int field_228;                      // 0x58e280 sets it
 };
 
 // A level (0x1c0 bytes; constructor 0x55bae0, which 0x468bf0 calls before
@@ -128,7 +131,8 @@ public:
     int field_ec;                       // a player's number, ChooseEnemy's; -1 at first
     BYTE unknown_f0[0x140 - 0xf0];
     int field_140;                      // 0 to 31: 0x58d2b0 sets it
-    BYTE unknown_144[0x14c - 0x144];
+    int field_144;                      // 0 to 31: 0x58d2e0 sets it
+    int field_148;                      // 0 to 31: 0x58d310 sets it
     Class_00733c60 field_14c;           // 0x58d340 hands one to 0x579230
     Class_00733c60 field_160;           // 0x58d3c0's
     Class_00733c60 field_174;           // 0x58d380's
@@ -179,7 +183,9 @@ public:
                                         // (FUN_004c8270); EnableBuilding passes it on
     BYTE unknown_14[8];
     int field_1c;                       // the player's number: GetNumber's (FUN_004c8150)
-    BYTE unknown_20[0x28];
+    BYTE unknown_20[4];
+    WORD field_24;                      // the players' bits (as their +0x30) 0x58e0d0 tests
+    BYTE unknown_26[0x48 - 0x26];
     int field_48;                       // money
     BYTE unknown_4c[0x12c - 0x4c];
     Class_0073ab3c *field_12c;          // made by the constructor
@@ -194,5 +200,16 @@ public:
 
 // The players, by number (FUN_0046fe00 reads their bits, +0x30, and masks)
 extern "C" Class_00730a1c *DAT_00767a6c[16];
+
+// How many players there are: the highest number taken, and one; inline in
+// 0x572340, a function of its own at 0x5370a0
+inline int player_count()
+{
+    int last = -1;
+    for (int i = 0; i < 16; i++)
+        if (DAT_00767a6c[i])
+            last = i;
+    return last + 1;
+}
 
 #endif

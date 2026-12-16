@@ -83,4 +83,38 @@ inline void grow_goals(Class_0073ac24 *mission, int goal)
     }
 }
 
+// An entry of the table at 0x9d0918 (0x3c bytes; 0x5718c0 sets one, the
+// table grown to it by 0x5715d0). Flag 1 natives set and test its bits.
+struct Type_005718c0 {
+    Type_006fe590 field_0;
+    Type_006fe590 field_4;
+    Type_006fe590 field_8;              // a text by its key (0x757544's function)
+    unsigned field_c;                   // bits 0 to 3 (0x572a90's), 4 and 5
+    unsigned field_10;                  // the bits the natives match against a mask
+    int field_14;
+    int field_18;
+    BYTE unknown_1c[4];
+    int field_20;
+    int field_24;
+    int field_28;
+    int field_2c[4];                    // 0x571ec0's
+};
+
+// The table (an array object, vtable 0x73aa3c, made at 0x570a20): its
+// elements and how many
+extern "C" Type_005718c0 *DAT_009d091c;
+extern "C" int DAT_009d0920;
+
+// Bits of an entry set or cleared, if there's one at the index: inline in
+// the flag 1 natives
+inline void set_entry_bits(int index, unsigned bits, int set)
+{
+    if (index < DAT_009d0920) {
+        if (set)
+            DAT_009d091c[index].field_c |= bits;
+        else
+            DAT_009d091c[index].field_c &= ~bits;
+    }
+}
+
 #endif

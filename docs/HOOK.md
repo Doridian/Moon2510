@@ -451,6 +451,17 @@ The natives on them, in `src/natives_view.cpp` and
 
 All 128 match.
 
+### The table of flag 1 natives
+
+A global array object (vtable 0x73aa3c, made at 0x570a20) holds entries of
+0x3c bytes (`Type_005718c0`): two strings, a text by key, a word of bits,
+a mask, and ten words. 0x5718c0 sets an entry, growing the table to it
+first (0x5715d0). 18 natives registered without the script's object set
+and test the entry's bits 4 and 5 (by index, or for every entry whose
+mask matches) and read its other words. They all match, except the four
+that loop over the entries setting a bit: VC6 8168 allocates their
+registers differently in every form we tried, so they're equivalents.
+
 ### A unit with a list
 
 The natives registered after the type at -0x21c (285 to 310) get a
