@@ -171,6 +171,20 @@ methods are address-named members, which `tools/hook.py` binds and
 `tools/fcompare.py` places by the address in the name. Only the fields
 our code reads are fields, the bytes between `unknown_<offset>`.
 
+A class deriving from another declares only the slots after its base's,
+since its own functions in the base's slots are reached through the
+base's names, and the same name again would override a slot instead of
+adding one. For a deep chain, `tools/vtable.py CLASS ROOT` writes the
+declarations from the executable: each class from ROOT down to CLASS with
+the slots it adds, their arguments counted from each function's `ret N`
+(an `int` each until known), and a function that fills several slots
+named again with `_s<slot>`. The units' chain is 363 slots deep with 72
+distinct functions in the 357 after the counted base's (`tools/vtable.py
+0072b6fc 0073d150 --base 00730aec=0073d150`: `classes.tsv` doubts that
+base, but `Class_00730aec`'s constructor 0x4767c0 starts by calling the
+counted base's, 0x6ffbe0). Types are refined by hand for the slots our
+code calls.
+
 All 41 match byte for byte. The replay check's skirmish calls 13 of the
 natives (`GetPlayer` 714 times, `EnableResearch` 10, `EnableBuilding` 8, `GetNumber` 7,
 `GetMoney` 4, `GetStartingPointX` 4, `GetStartingPointY` 4, `AddMoney` 3,
