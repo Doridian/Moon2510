@@ -278,6 +278,11 @@ Four more named ones, each with what it settles:
 - `CreateArtefact`: takes a layer, 0 or 1, as well, and hands its
   arguments to 0x4165d0.
 
+Five unnamed ones pass their arguments on: four registered without the
+script's object (0x5718c0 with the last three or four fixed at -1, 0x469510
+and 0x571f70 behind range checks), and one of the unit's that calls slot 76
+with its argument and slot 39's value.
+
 - The goals are an array class of the game's, `Class_0073ac34`, embedded
   at +0x50: its elements (+4), their count (+8), the room for them (+0xc)
   and the step it grows by (+0x10); `FUN_005b5870` sizes it (133

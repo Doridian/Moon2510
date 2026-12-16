@@ -88,7 +88,7 @@ public:
     virtual int FUN_004a7da0_s73();
     virtual int FUN_005463a0_s74(int a);
     virtual int FUN_00630160_s75(int a, int b);
-    virtual int FUN_00630160_s76(int a, int b);
+    virtual Class_0073d150 *FUN_00630160_s76(int a, int b);  // 0x4b74b0's
     virtual int FUN_00547ac0_s77(int a);
     virtual int FUN_0049bd90_s78();
     virtual int FUN_00547ac0_s79(int a);

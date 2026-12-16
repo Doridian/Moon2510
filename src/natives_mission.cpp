@@ -279,3 +279,45 @@ extern "C" void __stdcall CreateArtefact(Class_0073ac24 *mission, const char *na
     }
     ReportScriptError_SIIIII(DAT_0074a724, mission, name, a, b, layer, c, d);
 }
+
+// Registered without the script's object (flag 1): 0x5718c0 and 0x469510
+// with some of their arguments fixed
+
+extern "C" void __stdcall FUN_005718c0(int a, const char *b, const char *c, const char *d, int e,
+                                       int f, int g, int h, int i, int j, int k, int l, int m,
+                                       int n);
+
+extern "C" void __stdcall FUN_00571b20(int a, const char *b, const char *c, const char *d, int e,
+                                       int f, int g, int h, int i, int j)
+{
+    FUN_005718c0(a, b, c, d, e, f, g, h, i, j, -1, -1, -1, -1);
+}
+
+extern "C" void __stdcall FUN_00571ae0(int a, const char *b, const char *c, const char *d, int e,
+                                       int f, int g, int h, int i, int j, int k)
+{
+    FUN_005718c0(a, b, c, d, e, f, g, h, i, j, k, -1, -1, -1);
+}
+
+extern "C" void __stdcall FUN_00469510(int a, int b, int c, int d, int e, int f);
+
+// a 0 to 14, b 1 to 3; the string isn't used
+extern "C" void __stdcall FUN_005723a0(int a, int b, int c, const char *)
+{
+    if ((b == 1 || b == 2 || b == 3) && a >= 0 && a < 15)
+        FUN_00469510(a, b, c ? 0x10 : 0, c == 0, 1, 0);
+}
+
+extern "C" int DAT_009d0900;            // 0x572280 sets it from b when a is 0
+extern "C" int DAT_009d0920;            // 0x572280 takes b only below it
+extern "C" void __stdcall FUN_00571f70(int a, int b, int c);
+
+extern "C" void __stdcall FUN_00572280(int a, int b, int c)
+{
+    if (a >= 0 && a < 4) {
+        if (a == 0)
+            DAT_009d0900 = b;
+        if (b < DAT_009d0920 && b >= 0)
+            FUN_00571f70(a, b, c);
+    }
+}

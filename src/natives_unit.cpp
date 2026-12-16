@@ -1521,3 +1521,11 @@ extern "C" void __stdcall ChangePlayer(Class_0072b6fc *unit, Class_00733b90 *pla
     }
     ReportScriptError_X(DAT_00749d3c, unit, (unsigned)player);
 }
+
+// Slot 76 with its argument and what slot 39 returns
+extern "C" Class_0073d150 *__stdcall FUN_004b74b0(Class_00730aec *unit, int a)
+{
+    if (unit)
+        return unit->FUN_00630160_s76(a, unit->FUN_0049bd90());
+    return 0;
+}
