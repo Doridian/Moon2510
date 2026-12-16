@@ -92,7 +92,7 @@ hook:
 	$(PY) tools/hook.py build
 
 hooks-check:
-	$(PY) tools/hook.py check
+	python3 -I tools/hook.py check
 
 # the scripts' natives: build/map/script_bindings.tsv (docs/SCRIPTS.md); PROPOSE=1 prints new names
 script-bindings:
