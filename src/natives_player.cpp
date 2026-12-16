@@ -399,3 +399,15 @@ extern "C" int __stdcall IsPointLocated_450(Class_00733b90 *player, int x, int y
     ReportScriptError_III(DAT_00749d54, player, x, y, layer);
     return 0;
 }
+
+extern "C" const char DAT_00749b90[];   // GetScriptUnit
+
+extern "C" Class_0073d150 *__stdcall GetScriptUnit_467(Class_00733b90 *player, int number)
+{
+    if (player) {
+        Class_00730a1c *owner = player->field_8;
+        return owner->FUN_004735b0(number);
+    }
+    ReportScriptError_I(DAT_00749b90, 0, number);
+    return 0;
+}

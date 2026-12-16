@@ -346,3 +346,41 @@ extern "C" Class_0073d150 *__stdcall GetUnit(Class_0073ac24 *mission, int x, int
     ReportScriptError_III(DAT_0074a62c, mission, x, y, layer);
     return 0;
 }
+
+extern "C" const char DAT_0074a614[];   // ShowArea
+extern "C" const char DAT_0074a5fc[];   // KillArea
+extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, int a, int x, int y, int layer, int b);
+extern "C" void __stdcall FUN_004d0920(Class_0073a940 *level, int a, int x, int y, int layer, int b);
+
+// a below 0x10000; the point (in tiles) in the level, in layer 0 or 1
+#define AREA_NATIVE(name, report, function)                                 \
+    extern "C" void __stdcall name(Class_0073ac24 *mission, unsigned a, int x, int y,   \
+                                   int layer, int b)                         \
+    {                                                                        \
+        if (mission && !(a & 0xffff0000)) {                                  \
+            POINT pt;                                                        \
+            pt.x = x;                                                        \
+            pt.y = y;                                                        \
+            if (PtInRect(&mission->field_4c->field_8, pt) && (layer == 0 || layer == 1)) { \
+                function(mission->field_4c, a, x, y, layer, b);              \
+                return;                                                      \
+            }                                                                \
+        }                                                                    \
+        ReportScriptError_IIIII(report, mission, a, x, y, layer, b);         \
+    }
+
+AREA_NATIVE(ShowArea, DAT_0074a614, FUN_004d1560)
+AREA_NATIVE(KillArea, DAT_0074a5fc, FUN_004d0920)
+
+extern "C" int DAT_009d0908;            // 0x572550 sets it
+
+extern "C" void __stdcall FUN_00572550(int a)
+{
+    DAT_009d0908 = a;
+}
+
+extern "C" void __stdcall FUN_00571aa0(int a, const char *b, const char *c, const char *d, int e,
+                                       int f, int g, int h, int i, int j, int k, int l)
+{
+    FUN_005718c0(a, b, c, d, e, f, g, h, i, j, k, l, -1, -1);
+}

@@ -287,6 +287,11 @@ Four more named ones, each with what it settles:
   gives back the reference it got before returning the pointer. That
   release tests the object again before the deleting destructor, as
   `delete` would (`release_deleting`, `src/counted.h`).
+- `ShowArea` and `KillArea`: check a point in the mission's level and a
+  layer, and hand them to 0x4d1560 and 0x4d0920 with the level.
+- `GetScriptUnit_467`: asks the player (0x4735b0).
+- Two more registered without the script's object: one sets a global, one
+  calls 0x5718c0 with its last two arguments fixed.
 
 Five unnamed ones pass their arguments on: four registered without the
 script's object (0x5718c0 with the last three or four fixed at -1, 0x469510

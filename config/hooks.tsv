@@ -241,10 +241,12 @@
 0054ef10	FUN_0054ef10	match
 0054ef50	FUN_0054ef50	match
 0054f040	FUN_0054f040	match
+00571aa0	FUN_00571aa0	match
 00571ae0	FUN_00571ae0	match
 00571b20	FUN_00571b20	match
 00572280	FUN_00572280	match
 005723a0	FUN_005723a0	match
+00572550	FUN_00572550	match
 00572a00	FUN_00572a00	match
 00572a30	FUN_00572a30	match
 005868e0	AddMoney	match
@@ -262,6 +264,7 @@
 00586c10	SetNeutral	match
 00586ca0	SetScriptData	match
 00586ce0	GetScriptData	match
+00586d60	GetScriptUnit_467	match
 00587250	GetNumberOfBuildings_458	match
 00587280	GetNumberOfBuildings_457	equiv	registers only: the original keeps the array in ebx and the index in memory, ours the index in ebx and the fields' addresses (tried: the walk inline, a next-live helper)
 005873a0	GetNumberOfBuildings_456	match
@@ -376,6 +379,8 @@
 005909c0	SetGoalState	match
 00590a50	GetGoalState	match
 00590b30	Snow	match
+00590d40	KillArea	match
+00590e50	ShowArea	match
 00590fe0	GetUnit	match
 00591140	EnableEndMissionButton_873	match
 00591180	EnableEndMissionButton_872	match

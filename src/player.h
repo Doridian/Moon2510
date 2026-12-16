@@ -7,6 +7,7 @@
 #define E2150_PLAYER_H
 
 class Class_00733b90;
+class Class_0073d150;
 class Class_0072bcd4;
 
 // A player (0x22c bytes; constructor 0x46b990, config/classes.tsv)
@@ -36,6 +37,7 @@ public:
     Class_00733b90 *FUN_0046ded0(int level);    // its part in a level, by the level's index
     const char *FUN_0046de30();         // its name's characters (+0x18's, from +0xc)
     void FUN_0046ddc0(const char *name);    // its name: SetName's
+    Class_0073d150 *FUN_004735b0(int number);   // GetScriptUnit_467's
 
     BYTE unknown_04[4];
     Class_00733b90 *field_8[4];         // its parts, by level (0x46ce50 makes them)
