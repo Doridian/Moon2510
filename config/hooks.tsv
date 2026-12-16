@@ -29,6 +29,8 @@
 00586c10	SetNeutral	match
 00586ca0	SetScriptData	match
 00586ce0	GetScriptData	match
+00587250	GetNumberOfBuildings_458	match
+00587280	GetNumberOfBuildings_457	equiv	registers only: the original keeps the array in ebx and the index in memory, ours the index in ebx and the fields' addresses (tried: the walk inline, a next-live helper)
 005873a0	GetNumberOfBuildings_456	match
 00587980	GetNumberOfUnits_459	match
 00587a20	AIEnableFeatures	match

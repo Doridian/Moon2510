@@ -7,6 +7,7 @@
 #define E2150_PLAYER_H
 
 class Class_00733b90;
+class Class_0072bcd4;
 
 // A player (0x22c bytes; constructor 0x46b990, config/classes.tsv)
 class Class_00730a1c {
@@ -126,6 +127,7 @@ public:
     Class_0073a940 *FUN_004c82b0();     // its level (+0xc)
     Class_0073ab3c *FUN_004c8ff0();     // +0x12c
     int FUN_004c96e0(Class_0072dd94 *command);  // carries out a player's command, by type
+    Class_0072bcd4 **FUN_004cb610();    // its buildings (+0x2c; 0 until the first is added)
 
     BYTE unknown_04[4];
     Class_00730a1c *field_8;            // its player (FUN_004c8150)

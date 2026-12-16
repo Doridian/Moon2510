@@ -173,9 +173,25 @@ that passes its arguments on (0x590740). Also the player's part by level
 
 `src/natives_count.cpp`: the overloads of `GetNumberOfBuildings` and
 `GetNumberOfUnits` with three integers (`_456`, `_459`), which count
-nothing: they report a missing player and return 0. The other overloads
-walk a list of the part's (+0x2c, a pointer filled after construction)
-and the grid, calling units' slots, and wait for those types.
+nothing: they report a missing player and return 0. Also the two that count
+a player's buildings:
+- `_458` returns how many buildings the part's list (+0x2c, through
+  `FUN_004cb610`) holds.
+- `_457` counts the buildings of one kind, and the buildings each one
+  carries. It's an equivalent, not a match: VC6 8168 puts different values
+  in registers (`config/hooks.tsv` has the details).
+
+The list is `Class_0072bcd4` (`src/array.h`). It's the game's array of
+counted references, the shape of MFC's `CArray`: elements (+4), count
+(+8), room (+0xc) and step (+0x10). The part makes it when it adds its
+first building (0x4cbae0). A walk over it lets go of the elements that are
+no longer live as it meets them: `next_live`, and inside it `remove_at`
+(MFC's `RemoveAt` with a count of one: each element released by
+0x497010, out of line, then the rest moved down). The buildings are
+`Class_0072c744` (`src/building.h`, 0x2f0 bytes, deriving from the units'
+`Class_0072b6fc`): their kind at +0xfc, the buildings they carry in an
+array of their own at +0x158. The `GetNumberOfUnits` overloads that are
+left walk the grid and wait for it.
 
 `src/natives_command.cpp`: the 81 `Command*` natives, written by one
 template in four forms. Each checks that the object it's given is a unit
