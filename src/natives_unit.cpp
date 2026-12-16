@@ -2101,3 +2101,47 @@ extern "C" int __stdcall FUN_004b7480(Class_00730aec *unit, int a)
         return unit->FUN_00630160_s75(a, unit->FUN_0049bd90());
     return 0;
 }
+
+// Slots 120 to 122 of a unit in the list; 0 if there's none at the index
+#define LIST_SLOT_NATIVE(name, slot)                                        \
+    extern "C" int __stdcall name(Class_00733594 *unit, int index, int a)   \
+    {                                                                       \
+        if (unit && index < unit->field_11c && index >= 0)                  \
+            return unit->field_118[index].field_0->slot(a);                 \
+        return 0;                                                           \
+    }
+
+LIST_SLOT_NATIVE(FUN_004c5d90, FUN_005463a0_s120)
+LIST_SLOT_NATIVE(FUN_004c5dd0, FUN_005463a0_s121)
+LIST_SLOT_NATIVE(FUN_004c5e10, FUN_005463a0_s122)
+
+// The word 0x536ad0 gives for the object's player's part
+extern "C" int __stdcall FUN_00537160(Class_0073d150 *object)
+{
+    if (object && (object->FUN_00404110() & 0x101) == 0x101)
+        return static_cast<Class_00730aec *>(object)->FUN_00477690()->FUN_00536ad0();
+    return 0;
+}
+
+extern "C" const char DAT_00749d4c[];   // Repaint
+
+// A unit or building painted in a player's colours (its number)
+extern "C" void __stdcall Repaint(Class_0073d150 *object, Class_00733b90 *player)
+{
+    if (object && player && (object->FUN_00404110() & 0x101) == 0x101) {
+        static_cast<Class_0072b6fc *>(object)->FUN_0040deb0(player->field_1c);
+        return;
+    }
+    ReportScriptError_X(DAT_00749d4c, object, (unsigned)player);
+}
+
+// Natives the game leaves empty: 0 for anything (also slots of the units')
+extern "C" int __stdcall FUN_00630160(int a, int b)
+{
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00667c90(int a, int b, int c)
+{
+    return 0;
+}

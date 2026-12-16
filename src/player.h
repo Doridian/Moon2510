@@ -139,6 +139,8 @@ public:
     // from 17, from the table at +0x178; 0 if there's no such point
     int FUN_00562890(unsigned point, int *x, int *y, unsigned *z, WORD *w);
     void FUN_00567f10(int a, int b, int c, int d, int e, int f, int g);    // Snow's
+    void FUN_00568050(int a, int b, int c);   // Lighting's
+    void FUN_00568070(int a, int b, int c);   // Meteor's
     void FUN_00567ee0(int a, int b, int c, int d, int e, int f, int g);    // Rain's
 };
 
@@ -224,6 +226,7 @@ public:
     Class_0073a940 *FUN_004c82b0();     // its level (+0xc)
     Class_0073ab3c *FUN_004c8ff0();     // +0x12c
     Class_00730f90 *FUN_004c8260();     // +0x14
+    WORD FUN_00536ad0();                // 0x537160's
     int FUN_004c96e0(Class_0072dd94 *command);  // carries out a player's command, by type
     Class_0072bcd4 **FUN_004cb610();    // its buildings (+0x2c; 0 until the first is added)
 

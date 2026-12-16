@@ -402,6 +402,7 @@ public:
     int FUN_0040def0();                 // its +0x74 (0x537480)
     int FUN_00537280();                 // 0x5372f0's
     void FUN_00410bf0(BYTE a);          // its +0xce set (0x4c5bf0's)
+    void FUN_0040deb0(int player);      // Repaint's, with a player's number
     void FUN_004152f0();                // RegenerateHP's
     void FUN_00415310();                // RegenerateTemperature's
     void FUN_00415340();                // RegenerateElectronics'

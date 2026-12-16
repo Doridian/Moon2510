@@ -171,6 +171,9 @@
 004c5bc0	FUN_004c5bc0	match
 004c5bf0	FUN_004c5bf0	equiv	the test of the index or -1: VC6 8168 repeats the return where the original jumps into the loop, and swaps the loop's address operands
 004c5c80	FUN_004c5c80	equiv	the test of the index or -1: VC6 8168 repeats the return where the original jumps into the loop, and swaps the loop's address operands
+004c5d90	FUN_004c5d90	match
+004c5dd0	FUN_004c5dd0	match
+004c5e10	FUN_004c5e10	match
 004c5e50	FUN_004c5e50	equiv	the test of the index or -1: VC6 8168 repeats the return where the original jumps into the loop, and swaps the loop's address operands
 004c5ee0	FUN_004c5ee0	equiv	the test of the index or -1: VC6 8168 repeats the return where the original jumps into the loop, and swaps the loop's address operands
 004c5f80	FUN_004c5f80	match
@@ -271,6 +274,7 @@
 005370c0	FUN_005370c0	match
 005370f0	FUN_005370f0	match
 00537110	FUN_00537110	match
+00537160	FUN_00537160	match
 005371a0	FUN_005371a0	match
 005371f0	FUN_005371f0	match
 005372b0	FUN_005372b0	match
@@ -404,6 +408,7 @@
 00587ea0	IsInWorld	match
 00587f20	RegenerateTemperature	match
 00587f60	ChangePlayer	match
+00587fb0	Repaint	match
 005880a0	IsPointLocated_450	match
 00588130	IsPointLocated_449	match
 00588260	Defeat	match
@@ -549,6 +554,8 @@
 00590a50	GetGoalState	match
 00590ad0	Rain	match
 00590b30	Snow	match
+00590cc0	Lighting	match
+00590d00	Meteor	match
 00590d40	KillArea	equiv	registers only, as ShowArea's
 00590e50	ShowArea	equiv	registers only: the original keeps x and y in registers, ours y and the layer (tried: the point built four ways, the checks nested)
 00590fe0	GetUnit_878	equiv	the release's second null test of the object only, which VC6 8168 drops even from a delete through a virtual destructor (tried)
@@ -1078,7 +1085,9 @@
 005b53b0	CreateArtefact2	match
 005b5410	SetConsoleText	match
 005b55a0	FUN_005b55a0	match
+00630160	FUN_00630160	match
 006320b0	Class_00730a1c::FUN_006320b0	match
+00667c90	FUN_00667c90	match
 006cdef0	ReportScriptError_IS	match
 006cdf20	ReportScriptError_S	match
 006cdf40	ReportScriptError_I	match
@@ -1102,6 +1111,7 @@
 006d1e30	FUN_006d1e30	match
 006d1e60	FUN_006d1e60	equiv	the release's second null test, as GetUnit_878's; the stream in ebx from the start, where the original copies it there from ecx
 006d1ed0	FUN_006d1ed0	equiv	the original stores each call's result in the argument's slot, which is dead; VC6 8168 drops the store in every form tried (a kept result, the parameter reused, inline get and put)
+006d1f10	FUN_006d1f10	match
 006f3060	FUN_006f3060	fix	the clock: the performance counter, not rdtsc (src/clock.cpp)
 006f3070	FUN_006f3070	fix	the clock's rate exactly, not a calibration whose use wraps at a 4.295 GHz TSC
 006f32e0	FUN_006f32e0	match
