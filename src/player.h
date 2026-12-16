@@ -9,6 +9,30 @@
 #include "array.h"
 
 class Class_00733b90;
+
+// What a player makes at +0x58 (0xd8 bytes; constructor 0x573920, given
+// the player): counted, references at +4. AddResearch and 0x58db40 call
+// 0x576e90 on it after a change.
+class Class_0073aa64 {
+public:
+    virtual int FUN_0045cab0();
+    virtual int FUN_00574360(int a);
+    virtual int FUN_00574460(int a);
+    virtual Class_0073aa64 *FUN_005736e0(unsigned flags);  // the deleting destructor
+    virtual int FUN_00573a20(int a);
+
+    void FUN_00576e90();                // 0x5759f0 for each of its 14
+
+    BYTE unknown_04[0xd8 - 4];
+};
+
+// The global at 0x767ac0 (constructor 0x4b9930, a static's; 0x4b9d40
+// loads it). It has no vtable; our code only looks entries up by name.
+class Type_004b9930 {
+public:
+    int FUN_004ba6b0(const char *name); // an entry's index by its name, or -1
+};
+extern "C" Type_004b9930 DAT_00767ac0;
 class Class_0073d150;
 class Class_0073ac24;
 class Type_006ce670;
@@ -42,13 +66,21 @@ public:
     void FUN_0046ddc0(const char *name);    // its name: SetName's
     Class_0073d150 *FUN_004735b0(int number);   // GetScriptUnit_467's
     int FUN_004739b0();                 // GetMoneySentToOrbit_1003's
+    Class_0073aa64 *FUN_0046def0();     // its +0x58
+    void FUN_0046e170(int index);       // AddResearch's, with the entry's index (0x767ac0)
+    void FUN_0046f960(Class_00730a1c *other);   // 0x58db40's
 
     BYTE unknown_04[4];
     Class_00733b90 *field_8[4];         // its parts, by level (0x46ce50 makes them)
     BYTE unknown_18[0x14];
     int field_2c;                       // the race: GetRace's
     WORD field_30;                      // the player's bit (0x46ce50 sets it): GetIFF's
-    BYTE unknown_32[0x2e];
+    BYTE unknown_32[0x48 - 0x32];
+    int field_48;                       // 2 at first; AddResearch and 0x58db40 update
+                                        // +0x58 only while it's 2
+    BYTE unknown_4c[0x58 - 0x4c];
+    Class_0073aa64 *field_58;           // made by the constructor (0x46b990), counted
+    BYTE unknown_5c[4];
     int field_60;                       // EnableMilitaryUnitsLimit's
     int field_64;                       // SetMilitaryUnitsLimit's
     BYTE unknown_68[0x84 - 0x68];

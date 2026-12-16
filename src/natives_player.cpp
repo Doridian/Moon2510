@@ -699,3 +699,27 @@ extern "C" void __stdcall FUN_00572340(int number, int level)
     }
     FUN_004695b0(DAT_00767a6c[0], 1);
 }
+
+extern "C" const char DAT_00749e3c[];   // AddResearch
+
+extern "C" void __stdcall AddResearch(Class_00733b90 *player, const char *name)
+{
+    if (player) {
+        int index = DAT_00767ac0.FUN_004ba6b0(name);
+        if (index != -1) {
+            player->field_8->FUN_0046e170(index);
+            if (player->field_8->field_48 == 2)
+                player->field_8->FUN_0046def0()->FUN_00576e90();
+        }
+    } else
+        ReportScriptError_S(DAT_00749e3c, 0, name);
+}
+
+extern "C" void __stdcall FUN_0058db40(Class_00733b90 *player, Class_00733b90 *other)
+{
+    if (player && other) {
+        player->field_8->FUN_0046f960(other->field_8);
+        if (player->field_8->field_48 == 2)
+            player->field_8->FUN_0046def0()->FUN_00576e90();
+    }
+}
