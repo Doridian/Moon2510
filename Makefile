@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check script-usage tex-check hook hooks-check
 
 all: check
 
@@ -16,7 +16,7 @@ setup:
 
 # copy the Steam install (or GAME=/path/to/dir) into orig/ and check it
 import:
-	tools/import.sh $(GAME)
+	tools/import.sh $(if $(GAME),"$(GAME)")
 
 # orig/ is there and matches e2150.sha1
 check:
@@ -67,7 +67,34 @@ classes-check:
 zlib-check:
 	$(PY) tools/zlib_check.py $(if $(V),-v)
 
-# the script VM's natives: build/map/script_bindings.tsv (docs/SCRIPTS.md); PROPOSE=1 prints new names
+# every .wd archive in orig/ rebuilt by tools/wd.py and compared byte for byte (docs/FORMATS.md)
+wd-check:
+	$(PY) tools/wd.py check
+
+# every .wd archive's members into dump/wd/ (ignored), with a manifest each for tools/wd.py build
+wd-extract:
+	$(PY) tools/wd.py extract orig/WDFiles/*.wd
+
+# every .eco script in orig/'s archives parsed, its relocations checked, written back byte for byte
+eco-check:
+	$(PY) tools/eco.py check
+
+# every native's call sites across all scripts: build/map/script_usage.tsv (make script-bindings first, for names)
+script-usage:
+	$(PY) tools/eco.py natives -o build/map/script_usage.tsv
+
+# every .tex in orig/'s archives parsed and written back byte for byte
+tex-check:
+	$(PY) tools/tex.py check
+
+# the hook DLL and its loader, build/hook/ (docs/HOOK.md); the table's check
+hook:
+	$(PY) tools/hook.py build
+
+hooks-check:
+	python3 -I tools/hook.py check
+
+# the scripts' natives: build/map/script_bindings.tsv (docs/SCRIPTS.md); PROPOSE=1 prints new names
 script-bindings:
 	$(PY) tools/script_bindings.py $(if $(PROPOSE),--propose)
 
@@ -76,6 +103,6 @@ guard:
 	python3 -I tools/guard.py --tracked
 
 # the checks CI runs (no game files needed)
-selftest: guard symbols-check objects-check
+selftest: guard symbols-check objects-check hooks-check
 	for f in tools/*.sh; do sh -n $$f; done
 	python3 -I -m py_compile tools/*.py

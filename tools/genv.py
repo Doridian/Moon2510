@@ -42,6 +42,10 @@ def ghidra_dir():
         for d in (real.parent, real.parent.parent, real.parent.parent / "lib" / "ghidra"):
             if (d / "Ghidra").is_dir() and (d / "support").is_dir():
                 return d
+    # packages whose launcher is a wrapper script rather than a link (Arch's)
+    for d in (Path("/opt/ghidra"), Path("/usr/share/ghidra"), Path("/usr/lib/ghidra")):
+        if (d / "Ghidra").is_dir() and (d / "support").is_dir():
+            return d
     die("no Ghidra found: install Ghidra 11.4 or later, or set GHIDRA_INSTALL_DIR")
 
 

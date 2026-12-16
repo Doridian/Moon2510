@@ -85,12 +85,14 @@ Two ways to add names:
 `tools/fcompare.py` (`make compare OBJ=... V=1`) compares the functions
 of an i386 COFF object (what `cl /c` writes) with the original's:
 
-- each function in the object whose name is in `symbols.tsv`, or one
-  given as `fcompare.py OBJ SYMBOL ADDRESS`;
+- each function in the object whose name is in `symbols.tsv` or is a
+  `FUN_xxxxxxxx` name, or one given as `fcompare.py OBJ SYMBOL ADDRESS`;
 - both disassembled (capstone), every operand that's an address replaced
   by what it names: our relocation's symbol, or the original target's
   name from `symbols.tsv` and the map. Unnamed data is `DAT_xxxxxxxx`, so
-  our C can declare `extern int DAT_00767b28;` and still compare equal;
+  our C can declare `extern int DAT_00767b28;` and still compare equal.
+  The executable's import slots are named `_imp__F`, as VC6's
+  `__imp__F@N` is;
 - `match` (same bytes and same names), `reloc` (same bytes, but an
   address names something else: check it), or the similarity, with `-v`
   for the diff.

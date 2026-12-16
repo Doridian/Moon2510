@@ -1,0 +1,278 @@
+#!/usr/bin/env python3
+"""The original game, run under Wine on a hidden X display (docs/RUNNING.md).
+
+  run.py setup                  the Wine prefix, build/run/ and the registry
+  run.py start [--visible] [--music] [--debug CHANNELS] [--timeout S]
+               [--hook] [--hooks-off NAMES]
+                                setup, then the game in a Wine desktop on a fresh
+                                Xvfb display (--visible: on $DISPLAY instead);
+                                returns once its window is up. --hook: through
+                                the hook DLL (tools/hook.py build, docs/HOOK.md),
+                                with NAMES (comma-separated, or *) left original
+  run.py shot [FILE]            a screenshot (default build/run/shot.png)
+  run.py key KEY...             keys, by X keysym names (Return, Escape, s, ...)
+  run.py type TEXT              text, typed
+  run.py move DX DY             the mouse, relatively (the game reads DirectInput's
+                                deltas, so absolute positions don't map 1:1)
+  run.py click [BUTTON]         a mouse click (default 1)
+  run.py stop                   the game, the prefix's Wine processes and our Xvfb
+
+The prefix is $E2150_WINEPREFIX, or ~/.local/share/moon2510/wine-game. It
+holds nothing but this game, so stop's `wineserver -k` touches nothing else.
+build/run/ links the player's files from orig/; the game writes its own
+files (players, saves) to build/run/out/. The registry values are those the
+game's code reads (docs/RUNNING.md has each with its reader).
+"""
+import argparse
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+RUN = ROOT / "build" / "run"
+STATE = RUN / "state.json"
+PREFIX = Path(os.environ.get("E2150_WINEPREFIX")
+              or Path.home() / ".local" / "share" / "moon2510" / "wine-game")
+LINKS = ("Earth2150.exe", "ijl10.dll", "Setup.exe", "WDFiles", "Music", "Video")
+WIDTH, HEIGHT = 1024, 768
+TITLE = "Earth 2150"   # the main window's title (CreateMainWindow, 0x40a790)
+KEY = r"Software\Topware\Earth 2150\BaseGame"
+
+
+def env(display=None, music=False, debug=None, hooks_off=None):
+    e = dict(os.environ)
+    if hooks_off is not None:
+        e["E2150_HOOKS_OFF"] = hooks_off
+    e["WINEPREFIX"] = str(PREFIX)
+    e["WINEDEBUG"] = debug or "-all"
+    # no Mono/Gecko prompts; without --music, no DirectShow: the music thread
+    # retries a graph it can't build and stalls the game (docs/RUNNING.md)
+    e["WINEDLLOVERRIDES"] = "mscoree,mshtml=" + ("" if music else ";amstream,quartz=")
+    e.pop("WAYLAND_DISPLAY", None)
+    if display:
+        e["DISPLAY"] = display
+    return e
+
+
+def winpath(path):
+    # Wine maps / to Z:
+    return "Z:" + str(path).replace("/", "\\")
+
+
+def need(*tools):
+    missing = [t for t in tools if not shutil.which(t)]
+    if missing:
+        raise SystemExit(f"run: missing {', '.join(missing)} (docs/RUNNING.md)")
+
+
+def registry():
+    """REGEDIT4 text for the values the game needs. The 32-bit regedit writes
+    HKLM\\Software into Wow6432Node, where the 32-bit game reads it."""
+    data = winpath(RUN) + "/>"   # "<directory>/<pattern>", ';'-separated (0x6f6940)
+    out = winpath(RUN / "out")
+
+    def esc(s):
+        return s.replace("\\", "\\\\").replace('"', '\\"')
+
+    def dword(v):
+        return f"dword:{v:08x}"
+
+    keys = [
+        (f"HKEY_LOCAL_MACHINE\\{KEY}", {"version": '"2.8.7.1"'}),
+        (f"HKEY_LOCAL_MACHINE\\{KEY}\\FileSystem",
+         {"DataPath": f'"{esc(data)}"', "OutputDir": f'"{esc(out)}"'}),
+        (f"HKEY_LOCAL_MACHINE\\{KEY}\\Graphics\\Enumeration",
+         {"Glide": dword(0), "OpenGL": dword(1), "Direct3D": dword(1),
+          "Hardware": dword(1), "Software": dword(0)}),
+        (f"HKEY_CURRENT_USER\\{KEY}\\Graphics\\Default",
+         {"RendererType": dword(3), "Renderer": '"display Direct3D HAL"',
+          "Width": dword(WIDTH), "Height": dword(HEIGHT), "BitDepth": dword(32),
+          "FullScreen": dword(1)}),
+        (f"HKEY_CURRENT_USER\\{KEY}\\Intro", {"ShowOnStart": dword(0)}),
+        # the rest as Setup.exe saves them by default; without them a click's
+        # sound goes through 0x677800 and fails there
+        (f"HKEY_CURRENT_USER\\{KEY}\\Graphics", {"GammaCorrection": dword(1)}),
+        (f"HKEY_CURRENT_USER\\{KEY}\\Graphics\\Direct3D", {"UseTrueColorTextures": dword(0)}),
+        (f"HKEY_CURRENT_USER\\{KEY}\\Graphics\\Textures", {"ManualAdjust": dword(0)}),
+        (f"HKEY_CURRENT_USER\\{KEY}\\Interface",
+         {"AllFontsAtStart": dword(1), "Charset": dword(1), "TranslateNumKeys": dword(1)}),
+        (f"HKEY_CURRENT_USER\\{KEY}\\Processor", {"Katmai": dword(1)}),
+        (f"HKEY_CURRENT_USER\\{KEY}\\Sound",
+         {"EnumerateEmulatedDrivers": dword(1), "Frequency": dword(22050),
+          "HardwareChannels": dword(16), "SoftwareChannels": dword(16),
+          "MixerType": dword(0), "SoundType": dword(2)}),
+    ]
+    lines = ["REGEDIT4", ""]
+    for key, values in keys:
+        lines.append(f"[{key}]")
+        lines += [f'"{name}"={value}' for name, value in values.items()]
+        lines.append("")
+    return "\r\n".join(lines) + "\r\n"
+
+
+def cmd_setup(args=None, display=None):
+    """Runs Wine on DISPLAY (none: no display), and waits for it to end: a
+    Wine session started on another display keeps that display's size."""
+    need("wine", "wineboot", "wineserver")
+    if not (ROOT / "orig" / "Earth2150.exe").exists():
+        raise SystemExit("run: no orig/ (make import)")
+    (RUN / "out").mkdir(parents=True, exist_ok=True)
+    for name in LINKS:
+        link = RUN / name
+        if link.is_symlink() or link.exists():
+            link.unlink()
+        link.symlink_to(ROOT / "orig" / name)
+    e = env(display)
+    if not display:
+        e.pop("DISPLAY", None)
+    if not (PREFIX / "system.reg").exists():
+        PREFIX.parent.mkdir(parents=True, exist_ok=True)
+        print(f"run: new Wine prefix {PREFIX}")
+        subprocess.run(["wineboot", "-i"], env=e, check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    reg = RUN / "e2150.reg"
+    reg.write_text(registry(), newline="")
+    regedit = "C:\\windows\\syswow64\\regedit.exe"
+    if not (PREFIX / "drive_c" / "windows" / "syswow64").exists():
+        regedit = "regedit"   # a 32-bit prefix
+    subprocess.run(["wine", regedit, "/S", winpath(reg)], env=e, check=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(["wineserver", "-w"], env=e, check=False)
+
+
+def load_state():
+    try:
+        return json.loads(STATE.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def xdotool(*args, check=True):
+    st = load_state()
+    if "display" not in st:
+        raise SystemExit("run: not started (run.py start)")
+    return subprocess.run(["xdotool", *args], env={**os.environ, "DISPLAY": st["display"]},
+                          check=check, capture_output=True, text=True).stdout
+
+
+def start_xvfb():
+    need("Xvfb")
+    r, w = os.pipe()
+    proc = subprocess.Popen(["Xvfb", "-displayfd", str(w), "-screen", "0",
+                             f"{WIDTH}x{HEIGHT}x24", "-nolisten", "tcp"],
+                            pass_fds=(w,), stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL, start_new_session=True)
+    os.close(w)
+    with os.fdopen(r) as f:
+        number = f.readline().strip()
+    if not number:
+        proc.kill()
+        raise SystemExit("run: Xvfb didn't start")
+    return f":{number}", proc.pid
+
+
+def cmd_start(args):
+    need("xdotool")
+    if load_state().get("display"):
+        raise SystemExit("run: already started (run.py stop)")
+    if args.visible:
+        display, xvfb = os.environ.get("DISPLAY"), None
+        if not display:
+            raise SystemExit("run: --visible needs $DISPLAY")
+    else:
+        display, xvfb = start_xvfb()
+    RUN.mkdir(parents=True, exist_ok=True)
+    STATE.write_text(json.dumps({"display": display, "xvfb": xvfb}))
+    cmd_setup(display=display)
+    program = "Earth2150.exe"
+    if args.hook:
+        for name in ("e2150hook.dll", "e2150load.exe"):
+            built = ROOT / "build" / "hook" / name
+            if not built.exists():
+                raise SystemExit("run: no hook DLL (tools/hook.py build)")
+            (RUN / name).unlink(missing_ok=True)
+            (RUN / name).symlink_to(built)
+        program = "e2150load.exe"
+        (RUN / "hook.log").unlink(missing_ok=True)
+    log = open(RUN / "wine.log", "w")
+    # a Wine desktop: with no window manager, Wine never makes the game the
+    # foreground window by itself, and DirectInput then sees no input
+    subprocess.Popen(["wine", "explorer", f"/desktop=E2150,{WIDTH}x{HEIGHT}",
+                      winpath(RUN / program)],
+                     cwd=RUN, env=env(display, args.music, args.debug, args.hooks_off),
+                     stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+    deadline = time.time() + args.timeout
+    while time.time() < deadline:
+        if xdotool("search", "--name", f"^{TITLE}$", check=False).strip():
+            print(f"run: up on {display}")
+            return
+        time.sleep(1)
+    raise SystemExit(f"run: no window after {args.timeout}s (build/run/wine.log)")
+
+
+def cmd_shot(args):
+    need("import")
+    path = Path(args.file or RUN / "shot.png")
+    st = load_state()
+    if "display" not in st:
+        raise SystemExit("run: not started (run.py start)")
+    subprocess.run(["import", "-window", "root", str(path)],
+                   env={**os.environ, "DISPLAY": st["display"]}, check=True)
+    print(path)
+
+
+def cmd_stop(args):
+    st = load_state()
+    subprocess.run(["wineserver", "-k"], env=env(), check=False,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if st.get("xvfb"):
+        try:
+            os.kill(st["xvfb"], signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+    STATE.unlink(missing_ok=True)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("setup")
+    s = sub.add_parser("start")
+    s.add_argument("--visible", action="store_true")
+    s.add_argument("--music", action="store_true")
+    s.add_argument("--debug", metavar="CHANNELS", help="WINEDEBUG, e.g. +relay,-heap")
+    s.add_argument("--timeout", type=int, default=120)
+    s.add_argument("--hook", action="store_true")
+    s.add_argument("--hooks-off", metavar="NAMES")
+    s = sub.add_parser("shot")
+    s.add_argument("file", nargs="?")
+    s = sub.add_parser("key")
+    s.add_argument("keys", nargs="+")
+    s = sub.add_parser("type")
+    s.add_argument("text")
+    s = sub.add_parser("move")
+    s.add_argument("dx", type=int)
+    s.add_argument("dy", type=int)
+    s = sub.add_parser("click")
+    s.add_argument("button", nargs="?", default="1")
+    sub.add_parser("stop")
+    args = ap.parse_args()
+    if args.cmd == "key":
+        xdotool("key", "--delay", "100", *args.keys)
+    elif args.cmd == "type":
+        xdotool("type", "--delay", "120", args.text)
+    elif args.cmd == "move":
+        xdotool("mousemove_relative", "--", str(args.dx), str(args.dy))
+    elif args.cmd == "click":
+        xdotool("click", args.button)
+    else:
+        {"setup": cmd_setup, "start": cmd_start, "shot": cmd_shot, "stop": cmd_stop}[args.cmd](args)
+
+
+if __name__ == "__main__":
+    main()

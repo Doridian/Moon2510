@@ -19,12 +19,22 @@ ScriptNative::ScriptNative(desc, native, flag, name, return_type, arg_type..., 0
 ```
 
 - `native`: the C++ function the script calls.
-- `flag`: 0 or 1, meaning not established yet.
+- `flag`: 0 or 1. A native registered with 0 takes one argument more
+  than its types list, first, before the listed ones. Scripts push it
+  last, from the script's own frame. The evidence is the natives' own
+  code: they remove their arguments themselves, and 1194 of the 1240
+  registrations end in `ret 4 * (arguments + 1 - flag)`. The other 46 are
+  six natives (0x547ac0, 0x6d1dd0, 0x6d1e00, 0x6d1e30, 0x6d1e60,
+  0x6d1ed0), each registered with flag 0 and one argument but ending in
+  `ret 4`. They're registered for many types and aren't explained yet.
 - `name`: always the same empty string (`00759e7c`). Names aren't
   attached here, and the routine references no native's name at all
-  (its only strings are about 60 event and constant names). So the scripts
-  most likely bind natives by their registration order, not by name.
-  That needs confirming from an `.eco` file's import table (phase 2).
+  (its only strings are about 60 event and constant names). **Scripts
+  call natives by their registration index**: the constructor appends
+  each native to the table at `0x00a66ce4` and keeps its index, and a
+  script's native calls are (code offset, index) pairs linked against
+  that table (docs/FORMATS.md, "The compiled scripts"). The highest
+  index any script uses is 1239, the last registration.
 - `return_type`, `arg_type...`: refcounted type objects loaded from
   globals (`00a66d0c`, `00a66d18`, ...), the list ending in 0.
 
@@ -54,12 +64,27 @@ This is the evidence for natives' names:
 `make script-bindings PROPOSE=1` prints symbols.tsv lines for any native
 whose reported name has become unique and isn't in the file yet.
 
+## What the scripts use
+
+The scripts are compiled machine code that calls natives directly, so
+there is no VM and nothing looks a native up by name at run time.
+`.eco` files carry indices, not names, so they can't name the natives.
+What they do give:
+
+- **Which natives matter.** `make script-usage` writes
+  `build/map/script_usage.tsv`: per registration, the native, its name if
+  known, its flag, and its call sites and scripts. 365 distinct indices
+  are called, 29,838 times, from the 279 scripts. Naming those first
+  covers what the game's content uses.
+- **How each is called.** `tools/eco.py dis` shows every call with its
+  arguments as the script computes them. The code around a call is
+  context for finding evidence, but it isn't evidence for a name by
+  itself (CLAUDE.md, "Don't guess names").
+
 ## Not established yet
 
-- The `.eco` format and the interpreter: where the VM looks a native up
-  and calls it (through the descriptor's vtable, `0073cf5c`), and how a
-  script names one (registration order is the leading guess).
-- What `flag` means, and which type object is which script type.
-- The natives that report no name (399) or a borrowed one (~500). Their
-  registration index plus the `.eco` files' import names would name them
-  all, once the format is read.
+- Which type object is which script type, and the meaning of the `.eco`
+  header word and of the handler slots' second field.
+- The six natives whose `ret` doesn't fit their flag (above).
+- The natives that report no name (399) or a borrowed one (~500). They
+  need evidence from their own code.

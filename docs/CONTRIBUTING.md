@@ -46,13 +46,16 @@ range or class), so two people don't do the same work:
   `tools/classes.py --explain`.
 - **More script natives.** 167 of 1240 are named (docs/SCRIPTS.md). About
   500 report a borrowed name, which isn't evidence. Establish what they are
-  by other means, or wait for the `.eco` imports (phase 2), which should
-  name them by registration order. Start from `make script-bindings`.
-- **The `.wd` reader and the renderer interface.** docs/SUBSYSTEMS.md has
-  the blocks: the file and stream layer and its zlib callers
-  (0x6eed30-0x6f8570), the three renderer backends, and the calls into
-  them from outside. Run `make subsystems` before naming anything near the
-  platform layer.
+  by other means. `.eco` files call natives by index and carry no names
+  (docs/SCRIPTS.md). `make script-usage` lists the 365 natives the
+  scripts call, most-used first if you sort it. Start from
+  `make script-bindings`.
+- **The renderer interface.** docs/SUBSYSTEMS.md has the blocks: the three
+  renderer backends and the calls into them from outside. Run
+  `make subsystems` before naming anything near the platform layer. The
+  `.wd` archives and the stream classes under them are worked out
+  (docs/FORMATS.md). What's left there is the archive reader's rule for
+  which archive wins a path.
 - **The DirectPlay seam.** Its 11 functions and their callers: what the
   game sends and when, so it can be cut cleanly (docs/ROADMAP.md,
   "Multiplayer").
@@ -60,7 +63,11 @@ range or class), so two people don't do the same work:
   for both ends. The initializer table (docs/SUBSYSTEMS.md, "The
   initializer table") gives the order, not the cuts.
 
-Phase 2 (the `.wd` archives, the formats, the script VM) can start now.
+Phase 2 is under way: the `.wd` archives and the `.eco` format are done
+(docs/FORMATS.md), the original runs under Wine on a hidden display
+(docs/RUNNING.md), and the hook DLL puts our functions into it
+(docs/HOOK.md). The other formats, what calls into the scripts and the
+replay harness are open.
 
 
 ## Making a change

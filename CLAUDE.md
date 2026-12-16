@@ -66,11 +66,19 @@ make compare OBJ=x.obj V=1   # our compiled functions against the original's
 tools/get_vc6.sh DISC.iso    # once: VC6 from your Visual C++ 6 disc into $VC6_DIR (outside the repo)
 tools/vc6.sh /c /O2 /Oy- /Gz x.cpp   # cl under Wine; `vc6.sh link ...` for the others
 make zlib-check     # the toolchain's test: zlib 1.1.3 built with VC6 matches the game's
+make wd-check       # every .wd archive rebuilt by tools/wd.py, byte for byte (docs/FORMATS.md)
+make wd-extract     # the archives' members into dump/wd/ (ignored), with a manifest each
+make eco-check      # every .eco script parsed, its relocations checked, written back byte for byte
+make script-usage   # natives' call sites across all scripts, build/map/script_usage.tsv
+make tex-check      # every .tex parsed and written back byte for byte (tools/tex.py png: PNGs to dump/)
 make script-bindings  # the script natives' registrations, build/map/script_bindings.tsv
 make classes        # config/classes.tsv regenerated from the project (keeps names); classes-check verifies it
 make subsystems     # functions tagged by API family, build/map/subsystems.tsv
 make objects        # object-boundary candidates in build/; objects-check checks config/objects.tsv
 make selftest       # the checks CI runs
+tools/run.py start  # the original under Wine on a hidden display (docs/RUNNING.md); shot, key, move, click, stop
+make hook           # src/ and the hook DLL with VC6: build/hook/ (docs/HOOK.md); hooks-check: config/hooks.tsv
+tools/run.py start --hook   # the game with our functions in it (--hooks-off NAMES to bisect)
 ```
 
 Scripts that read the project use `tools/genv.py`: `with genv.Program() as
@@ -131,6 +139,13 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
   the comparer.
 - docs/SCRIPTS.md, docs/CLASSES.md, docs/SUBSYSTEMS.md: the map's script
   interface, classes, subsystems and objects.
+- docs/FORMATS.md: the game's file formats, from the code that reads them
+  (the streams, the `.wd` archives, the `.eco` scripts, the `.tex`
+  textures), and their tools.
+- docs/RUNNING.md: the original under Wine and Xvfb with `tools/run.py`,
+  the registry values the game needs and the code that reads them.
+- docs/HOOK.md: the hook DLL and its loader, `src/`, `config/hooks.tsv`,
+  and how our code binds to the original's names and imports.
 - docs/DECOMPILING.md: VC6 (which disc, `get_vc6.sh`, `vc6.sh`), the
   flags and how zlib proves them, how the comparer reads VC6's objects.
 - docs/LAYOUT.md: the install, the archives, the executable (sections,

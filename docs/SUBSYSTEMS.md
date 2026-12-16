@@ -113,12 +113,22 @@ The zlib callers sit inside this layer:
 - 0x6f4190, 0x6f4200, 0x6f4370 and 0x6f4590 read through 0x6f4030, and
   game code calls them.
 
-The game's assets are reached by relative path through this layer. The
-`.wd` reader itself is **not identified yet**: no function refers to a
-`.wd` name, so it is most likely built at run time or comes from a table.
-The best lead is the open functions above, together with
-`FindFirstFileA`. Nothing in the layer is named, because the evidence
-doesn't yet support a name.
+The game's assets are reached by relative path through this layer.
+0x6f8570 reads a `.wd` archive into the game's index of files, and
+0x6f59d0 opens a path through that index, from an archive or from the
+disk. The archives are found by searching, which is why no function
+refers to a `.wd` name. At start-up, 0x6f6940 reads the registry
+(`FileSystem\DataPath`, whose syntax is in docs/RUNNING.md) and the
+executable's path (`GetModuleFileNameA`) and passes directory and pattern
+pairs to 0x6f7e70. A plain name goes straight to 0x6f8570. A pattern with
+`*`, `?` or `>` (the code treats `>` like the other two) goes through
+0x6f8120, which searches with `FindFirstFileA`/`FindNextFileA`, skips `.`
+and `..`, and hands each match back. The `.wd` names in the executable's
+string-table resources belong to the install check at 0x700870, which
+looks names up through the index (0x6f7530, as the opener does) and
+compares the 16-byte ids it gets back with a table at 0x7574d8.
+docs/FORMATS.md has the stream classes and the archive format. Nothing in
+the layer is named, because the evidence doesn't yet support a name.
 
 ## Objects
 

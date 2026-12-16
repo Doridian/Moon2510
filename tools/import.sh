@@ -21,7 +21,10 @@ find_steam() {
 			m="$p/steamapps/appmanifest_$appid.acf"
 			[ -f "$m" ] || continue
 			dir=$(sed -n 's/^[[:space:]]*"installdir"[[:space:]]*"\(.*\)"/\1/p' "$m")
-			[ -f "$p/steamapps/common/$dir/Earth2150.exe" ] && { echo "$p/steamapps/common/$dir"; return 0; }
+			# the plain install, or the one Steam's Linux wrapper nests under Game/
+			for g in "$p/steamapps/common/$dir" "$p/steamapps/common/$dir/Game/Earth Universe/Earth 2150"; do
+				[ -f "$g/Earth2150.exe" ] && { echo "$g"; return 0; }
+			done
 		done
 	done
 	return 1

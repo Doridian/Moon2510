@@ -98,8 +98,9 @@ Lost Souls come after (phase 8).
         515 static initializers give the link order across the whole game;
         boundaries go in as decompiled files prove them (phase 3).
 - The map goes on as long as the project does (docs/CONTRIBUTING.md):
-  the other ~930 script natives (from the `.eco` imports in phase 2),
-  class names, the `.wd` reader, the renderer interface, objects, and
+  the other ~930 script natives (`make script-usage` says which the
+  scripts call),
+  class names, the renderer interface, objects, and
   types in `config/types/`.
 
 ## Phase 2: the engine's spine
@@ -109,17 +110,44 @@ What everything else stands on, in an order that lets us see and test it:
 - [ ] **The archives (`.wd`)**: the loader decompiled, and `tools/wd.py`
       to list and extract them to `dump/` (ignored), plus a writer that
       rebuilds them byte for byte. Mods and tests need it.
+      - [x] The format, from the reader (0x6f8570) and the opener
+            (0x6f59d0): docs/FORMATS.md.
+      - [x] `tools/wd.py`: list, extract, build. `make wd-check` rebuilds
+            all 21 archives byte for byte with the game's zlib 1.1.3.
+      - [ ] The reader and the stream classes decompiled (with the hook
+            DLL), and the override rule between archives settled.
 - [ ] **The formats**: textures (`.tex`), meshes (`.msh`), terrains and
       levels, parameters (the units' and research's tables), language
       tables, sounds, each from the code that reads it. Viewers and
       converters under `tools/`. These are what the port's renderer and
       the resource packs need.
-- [ ] **The script VM**: the `.eco` loader, the interpreter, the native
-      functions it calls. A disassembler for `.eco` (`tools/eco.py`).
-- [ ] **The hook DLL**: a loader that starts `Earth2150.exe` with our
+      - [x] Textures: `tools/tex.py`, `make tex-check` (docs/FORMATS.md).
+      - [ ] Meshes (0x5efb40), parameters (0x4ba160), language
+            (0x6ee0e0), `.wpk` (0x677000), levels and terrains.
+- [ ] **The scripts**: the `.eco` loader, the code that runs scripts, the
+      native functions they call. A disassembler for `.eco` (`tools/eco.py`).
+      - [x] The format and the linker: scripts are i386 machine code that
+            calls natives by registration index (docs/FORMATS.md).
+            `tools/eco.py` parses, disassembles and counts them, and
+            `make eco-check` round-trips all 279.
+      - [x] The registration flag: flag 0 natives take one hidden first
+            argument (docs/SCRIPTS.md).
+      - [ ] What calls into a script, with what arguments; the handler
+            slots per kind of script.
+      - [ ] For the port: the scripts translated to C (or interpreted).
+            The compiler's subset is 25 instructions, so a translator
+            that runs over the player's own files at install time is
+            within reach.
+- [x] **The original, running**: under Wine on a hidden display, driven
+      by keys and the mouse, with screenshots (`tools/run.py`,
+      docs/RUNNING.md). The registry values come from the code that reads
+      them.
+- [x] **The hook DLL**: a loader that starts `Earth2150.exe` with our
       DLL, which patches each replaced function's entry with a jump to
       ours. A function is enabled by a line in a table, so a regression
-      can be bisected function by function.
+      can be bisected function by function. `make hook`,
+      `config/hooks.tsv`, `tools/run.py start --hook` (docs/HOOK.md); the
+      first two functions match and play.
 - [ ] **A replay harness**: the game run headless(ish) under Wine with
       scripted input and a fixed seed, its simulation state hashed every
       tick. The same run with and without our functions has to give the
