@@ -145,6 +145,23 @@ def cmd_setup(args=None, display=None):
     subprocess.run(["wineserver", "-w"], env=e, check=False)
 
 
+def prefix_busy():
+    """The pid of a wineserver already serving our prefix (another checkout's
+    run, say): a second game would open its window on that one's display."""
+    for proc in Path("/proc").iterdir():
+        if not proc.name.isdigit():
+            continue
+        try:
+            if (proc / "comm").read_text().strip() != "wineserver":
+                continue
+            environ = (proc / "environ").read_bytes().split(b"\0")
+        except OSError:
+            continue
+        if f"WINEPREFIX={PREFIX}".encode() in environ:
+            return int(proc.name)
+    return None
+
+
 def load_state():
     try:
         return json.loads(STATE.read_text())
@@ -180,6 +197,9 @@ def cmd_start(args):
     need("xdotool")
     if load_state().get("display"):
         raise SystemExit("run: already started (run.py stop)")
+    busy = prefix_busy()
+    if busy:
+        raise SystemExit(f"run: {PREFIX} is in use (wineserver {busy}): stop that run first")
     if args.visible:
         display, xvfb = os.environ.get("DISPLAY"), None
         if not display:

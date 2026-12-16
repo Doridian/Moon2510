@@ -1,8 +1,11 @@
 # The functions the hook DLL replaces with ours (docs/HOOK.md): one line each, sorted.
 # Columns: address	name	status	note
 # name: the function's name in config/symbols.tsv, or its FUN_ name; src/ defines it.
-# status: match (VC6 compiles it to the original's bytes: make compare) or
-# equiv (equivalent but not matching; the note says why). Either way it has been
-# played through the hook DLL before it's listed.
+# status: match (VC6 compiles it to the original's bytes: make compare),
+# equiv (equivalent but not matching; the note says why), or fix (deliberately
+# not the original: a bug in it, which the port fixes too; the note says which).
+# Either way it has been played through the hook DLL before it's listed.
 0040a950	FUN_0040a950	match
 0040b060	FUN_0040b060	match
+006f3060	FUN_006f3060	fix	the clock: the performance counter, not rdtsc (src/clock.cpp)
+006f3070	FUN_006f3070	fix	the clock's rate exactly, not a calibration whose use wraps at a 4.295 GHz TSC

@@ -38,7 +38,7 @@ GAME_FLAGS = ["/O2", "/Oy-"]      # the game's (CLAUDE.md); __cdecl by default
 OUR_FLAGS = ["/O1"]
 BASE = 0x20000000                 # the DLL's fixed base
 LIBS = ["kernel32.lib", "user32.lib"]
-STATUS = ("match", "equiv")
+STATUS = ("match", "equiv", "fix")
 
 
 class HookError(Exception):
@@ -63,8 +63,8 @@ def load_table():
             raise HookError(f"{TABLE.name}:{n}: not sorted")
         if c[2] not in STATUS:
             raise HookError(f"{TABLE.name}:{n}: status is one of {', '.join(STATUS)}")
-        if c[2] == "equiv" and (len(c) < 4 or not c[3].strip()):
-            raise HookError(f"{TABLE.name}:{n}: an equivalent needs its reason in the note")
+        if c[2] in ("equiv", "fix") and (len(c) < 4 or not c[3].strip()):
+            raise HookError(f"{TABLE.name}:{n}: {c[2]} needs its reason in the note")
         last = addr
         rows.append((addr, c[1], c[2]))
     return rows
@@ -236,13 +236,15 @@ def link(args):
 
 def check(rows, ours):
     """Every function in src/ is in the table, and every one there is in src/."""
-    sizes = fcompare.Exe().sizes
+    exe = fcompare.Exe()
     listed = {name for _, name, _ in rows}
     for addr, name, _ in rows:
         if name not in ours:
             raise HookError(f"{TABLE.name}: {name} isn't defined in src/")
-        if sizes.get(addr, 5) < 5:
-            raise HookError(f"{TABLE.name}: {name} is under 5 bytes, too short for a jump")
+        size = exe.sizes.get(addr, 5)
+        # the jump is five bytes: a shorter function needs padding after it
+        if size < 5 and any(b not in (0x90, 0xCC) for b in exe.read(addr + size, 5 - size)):
+            raise HookError(f"{TABLE.name}: {name} is under 5 bytes, with no padding after it for a jump")
     stray = sorted(set(ours) - listed)
     if stray:
         raise HookError(f"src/ defines functions {TABLE.name} doesn't list: {', '.join(stray)}")
