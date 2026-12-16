@@ -100,6 +100,46 @@ in our pump confirmed that ours is the one that runs.
 runtime's `malloc`, which clears what it allocates and has 628 callers,
 matches byte for byte and plays the same (`make replay-check`).
 
+### The script natives
+
+`src/scripterror.cpp`: the 16 `ReportScriptError_*` functions, through
+which a native reports being called without its object. Each prints one
+of the original's messages on the game's console (`FUN_00619740`), and
+they're `__stdcall`. `ReportScriptError_X2` is given three more arguments
+than its message prints and passes them on, which matching keeps. All 16
+match byte for byte. The replay check doesn't run them: with a watchpoint
+on the console's write position (`DAT_00a3c8d0`), the only write in 1200
+ticks was the console's reset.
+
+`src/natives_player.cpp`: 16 natives for players (`AddMoney`, `GetMoney`,
+`GetRace`, `GetNumber`, the military units limit, the scripts' data,
+`EnableResearch`, `EnableBuilding`, ...) and the 7 methods behind them
+that are a line each. They're the first code typed on the
+game's classes (`src/player.h`):
+
+- `Class_00730a1c` is a player for the whole game (0x22c bytes). Its slot
+  6 (0x46ce50) sets its number, race and name and makes, for each of the
+  four levels, a `Class_00733b90`.
+- `Class_00733b90` is a player's part in one level (0x288 bytes), the
+  object the player natives get. `FUN_004c8150` gives it its player (+8)
+  and the player's number (+0x1c, `GetNumber`'s); `AddMoney`'s method
+  (0x4c9220) sits among its constructor and vtable slots.
+
+A class in `src/` keeps its `Class_<vtable>` name and declares its
+vtable's slots as virtual functions named by the functions in them (their
+parameters by size only, until known), so the layout comes out right; its
+methods are address-named members, which `tools/hook.py` binds and
+`tools/fcompare.py` places by the address in the name. Only the fields
+our code reads are fields, the bytes between `unknown_<offset>`.
+
+All 23 match byte for byte. The replay check's skirmish calls 9 of the
+natives (`EnableResearch` 10 times, `EnableBuilding` 8, `GetNumber` 7,
+`GetMoney` 4, `AddMoney` 3, `GetRace` 3, `SetMoney` 2,
+`SetMilitaryUnitsLimit` 2, `EnableMilitaryUnitsLimit` 1; counted with run
+watchpoints, "Watchpoints" below, on the original's addresses, so a method
+ours calls directly isn't counted) and agrees over its 1200 ticks with all
+of them the original's.
+
 ### The clock (a fix)
 
 The game reads its clock only through `FUN_006f3060` (`rdtsc; ret`, three
@@ -220,7 +260,10 @@ order's parameters are copied as bytes, so one that points at an object
 `E2150_WATCH` set to up to four addresses (hex, comma-separated) makes the
 DLL watch each for 4-byte writes in every thread, with the debug
 registers, and write a line to `watch.log` for each write: the thread, the
-address, the instruction after the writing one, and the value. The
+address, the instruction after the writing one, and the value. An
+address ending in `x` (`E2150_WATCH=5868e0x`) is watched for being run
+instead, which tells whether a function is called: its line has the
+address twice, then the return address, the caller. The
 threads there at load are armed from the loader's thread, the later ones
 arm themselves. It works under Wine here even with ptrace restricted.
 

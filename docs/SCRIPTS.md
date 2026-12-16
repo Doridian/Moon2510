@@ -81,6 +81,20 @@ What they do give:
   context for finding evidence, but it isn't evidence for a name by
   itself (CLAUDE.md, "Don't guess names").
 
+## The natives' objects
+
+What a flag 0 native gets as its hidden first argument depends on the
+native. The first known:
+
+- The player natives (`AddMoney`, `GetMoney`, `GetRace`, `GetNumber`, the
+  military units limit, ...) get a player's part in the current level,
+  `Class_00733b90`. Their methods sit among that class's constructor and
+  vtable slots, and +8 is its player, `Class_00730a1c` (docs/HOOK.md, "The
+  script natives"; `src/player.h`).
+- `GetLeft`, `GetTop`, `GetRight` and `GetBottom` read +0x4c's +8, +0xc,
+  +0x10 and +0x14, which have the same layout as a level's bounds in tiles
+  (the harness's `Level`). Which class their object is isn't established.
+
 ## Not established yet
 
 - Which type object is which script type, and the meaning of the `.eco`
