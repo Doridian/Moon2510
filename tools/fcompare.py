@@ -265,8 +265,10 @@ def compare(obj, fn, exe, addr, verbose=False):
         for (_, ta), (_, tb) in zip(a, b):
             na, nb = re.findall(r"<([^>]*)>", ta), re.findall(r"<([^>]*)>", tb)
             for x, y in zip(na, nb):
-                # the map keeps library names as the linker spells them (_malloc)
-                if x == y or x == plain(y) or (anonymous(x) and unnamed(y)):
+                # the map keeps library names as the linker spells them (_malloc),
+                # and a method by its address name alone (FUN_x for Class::FUN_x)
+                if (x == y or x == plain(y) or x.endswith("::" + y)
+                        or (anonymous(x) and unnamed(y))):
                     continue
                 if unnamed(y):
                     proposals[y] = x  # ours names what the original doesn't yet
@@ -311,7 +313,7 @@ def main():
         by_name = {s.name: s.address for s in symbols.load() if s.kind == "func"}
         for fn in fns:
             a = by_name.get(plain(fn[0]))
-            m = re.fullmatch(r"FUN_([0-9a-f]{8})", plain(fn[0]))
+            m = re.fullmatch(r"(?:\w+::)?FUN_([0-9a-f]{8})", plain(fn[0]))
             if a is None and m:
                 a = int(m.group(1), 16)   # an address name: the address is in it
             if a is None:

@@ -7,6 +7,38 @@
 # Either way it has been played through the hook DLL before it's listed.
 0040a950	FUN_0040a950	match
 0040b060	FUN_0040b060	match
+00473510	Class_00730a1c::FUN_00473510	match
+00473520	Class_00730a1c::FUN_00473520	match
+004c9220	Class_00733b90::FUN_004c9220	match
+004c9250	Class_00733b90::FUN_004c9250	match
+005868e0	AddMoney	match
+00586910	SetMoney	match
+00586940	GetMoney	match
+00586970	GetMoneyCollectedByNow	match
+005869a0	GetMoneySentToBase	match
+00586a30	EnableSendingToBase	match
+00586a60	EnableMilitaryUnitsLimit	match
+00586a90	SetMilitaryUnitsLimit	match
+00586ac0	GetMilitaryUnitsLimit	match
+005894c0	GetNumber	match
+00589670	GetRace	match
+006320b0	Class_00730a1c::FUN_006320b0	match
+006cdef0	ReportScriptError_IS	match
+006cdf20	ReportScriptError_S	match
+006cdf40	ReportScriptError_I	match
+006cdf60	ReportScriptError_V	match
+006cdf80	ReportScriptError_II	match
+006cdfb0	ReportScriptError_III	match
+006cdfe0	ReportScriptError_IIIII	match
+006ce010	ReportScriptError_IIIIII	match
+006ce050	ReportScriptError_IIIIIII	match
+006ce090	ReportScriptError_IIIIIIII	match
+006ce0d0	ReportScriptError_IIIIIIIII	match
+006ce110	ReportScriptError_X	match
+006ce130	ReportScriptError_X2	match
+006ce160	ReportScriptError_XX	match
+006ce190	ReportScriptError_SI	match
+006ce1c0	ReportScriptError_SIIIII	match
 006f3060	FUN_006f3060	fix	the clock: the performance counter, not rdtsc (src/clock.cpp)
 006f3070	FUN_006f3070	fix	the clock's rate exactly, not a calibration whose use wraps at a 4.295 GHz TSC
 006f32e0	FUN_006f32e0	match
