@@ -213,6 +213,9 @@
 00536920	FUN_00536920	match
 005369b0	FUN_005369b0	match
 00536e00	FUN_00536e00	match
+00536e90	FUN_00536e90	match
+00536f70	FUN_00536f70	match
+00537000	FUN_00537000	match
 00537500	FUN_00537500	match
 00547ac0	FUN_00547ac0	match
 0054e710	FUN_0054e710	match
@@ -373,6 +376,7 @@
 005909c0	SetGoalState	match
 00590a50	GetGoalState	match
 00590b30	Snow	match
+00590fe0	GetUnit	match
 00591140	EnableEndMissionButton_873	match
 00591180	EnableEndMissionButton_872	match
 005912e0	FUN_005912e0	match

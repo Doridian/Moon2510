@@ -16,6 +16,19 @@
 
 class Class_00733b90;
 
+// Three words (constructor 0x4127b0, which clears them): a unit's at +0x28,
+// which 0x536f20 copies out. The scripts read each one's high byte, and the
+// third's top 3 bits (0x4b5fe0, 0x4b6000, 0x4b6020, 0x536e90 and its two
+// neighbours).
+class Type_004127b0 {
+public:
+    Type_004127b0();
+
+    WORD field_0;
+    WORD field_2;
+    WORD field_4;
+};
+
 class Class_00730aec : public Class_0073d150 {
 public:
     virtual int FUN_004768f0(int a);
@@ -303,10 +316,12 @@ public:
     virtual int FUN_0049bd90_s288();
     virtual int FUN_0049bd90_s289();
 
+    void FUN_00536f20(Type_004127b0 *position);  // its words at +0x28 copied out
+    int FUN_00536f50();                 // whether +0x10's +0x7c is 0x10
+    int FUN_00536f60();                 // whether +0x10's +0x7c is 0x19
+
     BYTE unknown_c[0x28 - 0xc];
-    WORD field_28;                      // 0 at first (0x4767c0): 0x4b5fe0 reads its high byte
-    WORD field_2a;                      // 0 at first: 0x4b6000 reads its high byte
-    WORD field_2c;                      // 0 at first: 0x4b6020 reads its top 3 bits
+    Type_004127b0 field_28;             // cleared by the constructor (0x4767c0)
     BYTE unknown_2e[0x44 - 0x2e];       // the constructor's fields go to +0x40; where
                                         // this class's own end isn't known
 };
@@ -357,7 +372,7 @@ public:
     virtual int FUN_004c62b0_s327(int a, int b, int c);
     virtual int FUN_005e4480_s328(int a, int b);
     virtual int FUN_005e4480_s329(int a, int b);
-    virtual int FUN_00410c40(int a, int b);
+    virtual int FUN_00410c40(Type_004127b0 *position, int *b);  // 0x536e90's
     virtual int FUN_005e4480_s331(int a, int b);
     virtual int FUN_00547ac0_s332(int a);
     virtual int FUN_00547ac0_s333(int a);

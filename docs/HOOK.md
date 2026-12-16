@@ -250,9 +250,15 @@ binding, by a script kept outside the repository. Five needed a variant:
 - 0x4b5c80 also tests its object argument.
 
 Five more of the unit's natives read its own fields: bits of `field_4`,
-and three 16-bit fields the constructor (0x4767c0) clears, at +0x28,
-+0x2a and +0x2c. That puts the unit's first fields in `Class_00730aec`,
-to +0x2e. The constructor's stores go on to +0x40, but where the class's
+and three 16-bit words the constructor (0x4767c0) clears, at +0x28. The
+words are one object, `Type_004127b0`, after its constructor, which clears
+them:
+- 0x536f20 copies a unit's into one.
+- Three natives (0x536e90, 0x536f70, 0x537000) get them from slot 330 for
+  some units, otherwise from 0x536f20, and return one part each, as the
+  first three do.
+
+That puts the unit's first fields in `Class_00730aec`, to +0x2e. The constructor's stores go on to +0x40, but where the class's
 own fields end and its derived classes' begin isn't known yet, so the
 building's padding starts after +0x44.
 
@@ -277,6 +283,10 @@ Four more named ones, each with what it settles:
   (0 or 1).
 - `CreateArtefact`: takes a layer, 0 or 1, as well, and hands its
   arguments to 0x4165d0.
+- `GetUnit`: returns the object at a point in a layer, from 0x5488c0. It
+  gives back the reference it got before returning the pointer. That
+  release tests the object again before the deleting destructor, as
+  `delete` would (`release_deleting`, `src/counted.h`).
 
 Five unnamed ones pass their arguments on: four registered without the
 script's object (0x5718c0 with the last three or four fixed at -1, 0x469510

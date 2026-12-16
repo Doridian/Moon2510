@@ -1480,21 +1480,21 @@ extern "C" int __stdcall FUN_004b5fe0(Class_00730aec *unit)
 {
     if (!unit)
         return 0;
-    return unit->field_28 >> 8;
+    return unit->field_28.field_0 >> 8;
 }
 
 extern "C" int __stdcall FUN_004b6000(Class_00730aec *unit)
 {
     if (!unit)
         return 0;
-    return unit->field_2a >> 8;
+    return unit->field_28.field_2 >> 8;
 }
 
 extern "C" int __stdcall FUN_004b6020(Class_00730aec *unit)
 {
     if (!unit)
         return 0;
-    return unit->field_2c >> 13;
+    return unit->field_28.field_4 >> 13;
 }
 
 extern "C" const char DAT_00749d18[];   // IsInWorld
@@ -1529,3 +1529,29 @@ extern "C" Class_0073d150 *__stdcall FUN_004b74b0(Class_00730aec *unit, int a)
         return unit->FUN_00630160_s76(a, unit->FUN_0049bd90());
     return 0;
 }
+
+// A unit's position words: from slot 330 when 0x536f50 or 0x536f60 says so,
+// else its own (0x536f20). The three natives (registered without the
+// script's object) each return one part.
+#define POSITION_NATIVE(name, part)                                         \
+    extern "C" int __stdcall name(Class_0072b6fc *unit)                     \
+    {                                                                       \
+        if (unit) {                                                         \
+            if ((unit->FUN_00404110() & 0x10101) == 0x10101                 \
+                && (unit->FUN_00536f50() || unit->FUN_00536f60())) {        \
+                Type_004127b0 position;                                     \
+                int b;                                                      \
+                unit->FUN_00410c40(&position, &b);                          \
+                return part;                                                \
+            } else {                                                        \
+                Type_004127b0 position;                                     \
+                unit->FUN_00536f20(&position);                              \
+                return part;                                                \
+            }                                                               \
+        }                                                                   \
+        return 0;                                                           \
+    }
+
+POSITION_NATIVE(FUN_00536e90, position.field_0 >> 8)
+POSITION_NATIVE(FUN_00536f70, position.field_2 >> 8)
+POSITION_NATIVE(FUN_00537000, position.field_4 >> 13)

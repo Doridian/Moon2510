@@ -323,3 +323,26 @@ extern "C" void __stdcall RegisterGoal_862(Class_0073ac24 *mission, int goal, co
     Type_006fe590 &text = mission->field_50.field_4[goal].field_0;
     text.assign(FUN_006eda90(key));
 }
+
+extern "C" const char DAT_0074a62c[];   // GetUnit
+// The object at a point (in tiles, in layer 0 or 1), a reference taken
+extern "C" void __stdcall FUN_005488c0(int x, int y, int layer, Class_0073d150 **object);
+
+// The object at the point, or 0. Its reference is given back before it's
+// returned. There's no test of the mission.
+extern "C" Class_0073d150 *__stdcall GetUnit(Class_0073ac24 *mission, int x, int y, int layer)
+{
+    if (layer == 0 || layer == 1) {
+        POINT pt;
+        pt.x = x;
+        pt.y = y;
+        if (PtInRect(&mission->field_4c->field_8, pt)) {
+            Class_0073d150 *object = 0;
+            FUN_005488c0(x, y, layer, &object);
+            release_deleting(object);
+            return object;
+        }
+    }
+    ReportScriptError_III(DAT_0074a62c, mission, x, y, layer);
+    return 0;
+}
