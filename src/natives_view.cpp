@@ -90,3 +90,31 @@ extern "C" void __stdcall FUN_005727c0(int x, int y, int z, int a, int b, int c,
                      b * DAT_0073d12c / 128, e, -1);
     }
 }
+
+// As 0x5725c0 and 0x5727c0, for a view by its index (-1 the current one)
+extern "C" void __stdcall FUN_005726a0(int x, int y, int z, int a, int b, int c, int level,
+                                       int view)
+{
+    if (level >= 0 && level < 4 && DAT_00767aac[level] && view >= -1 && view < 3
+        && view_by_index(view)
+        && FUN_00654380(DAT_00767aac[level], view_by_index(view), 0)) {
+        if (current_view())
+            FUN_006544c0(c == 0, current_view(), 0);
+        FUN_005fca20(view);
+        FUN_005fc1e0((float)x, (float)y, (float)z, a * DAT_0073d12c / 128,
+                     b * DAT_0073d12c / 128, view);
+    }
+}
+
+extern "C" void __stdcall FUN_005728a0(int x, int y, int z, int a, int b, int c, int level,
+                                       int d, int e, int view)
+{
+    if (level >= 0 && level < 4 && DAT_00767aac[level] && view >= -1 && view < 3
+        && view_by_index(view)
+        && FUN_00654380(DAT_00767aac[level], view_by_index(view), 0)) {
+        if (current_view())
+            FUN_006544c0(c == 0, current_view(), 0);
+        FUN_005fc2c0(d, (float)x, (float)y, (float)z, a * DAT_0073d12c / 128,
+                     b * DAT_0073d12c / 128, e, view);
+    }
+}

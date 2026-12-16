@@ -356,7 +356,9 @@
 00572580	FUN_00572580	match
 005725a0	FUN_005725a0	match
 005725c0	FUN_005725c0	match
+005726a0	FUN_005726a0	equiv	the view by index, inline: the original returns at once where it knows there's no view, VC6 8168 jumps to the shared failure
 005727c0	FUN_005727c0	match
+005728a0	FUN_005728a0	equiv	the view by index, inline: the original returns at once where it knows there's no view, VC6 8168 jumps to the shared failure
 005729d0	FUN_005729d0	match
 00572a00	FUN_00572a00	match
 00572a10	FUN_00572a10	match

@@ -66,6 +66,20 @@ inline Class_0073c828 *current_view()
     return DAT_00a3d22c[DAT_009dc90c];
 }
 
+// A view by its index, -1 for the current one (0 if there's none), as
+// FUN_00403080 has it, inline
+inline Class_0073c828 *view_by_index(int index)
+{
+    if (index == -1) {
+        if (DAT_009dc90c < 0 || DAT_009dc90c > 2)
+            return 0;
+        return DAT_00a3d22c[DAT_009dc90c];
+    }
+    if (index >= 0)
+        return DAT_00a3d22c[index];
+    return DAT_00a3d22c[DAT_009dc90c];
+}
+
 // The level the current view's camera looks at, or 0 without a view
 inline Class_0073a940 *current_view_level()
 {
