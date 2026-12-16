@@ -409,4 +409,42 @@ public:
     int FUN_0040def0();                 // its +0x74 (0x537480)
 };
 
+// An element of Class_00733594's list (0x18 bytes; 0x4c25a0 adds one): a
+// unit, counted, and what goes with it
+struct Type_004c25a0 {
+    Class_00730aec *field_0;            // the unit
+    short field_4;                      // 0x4c6830's; 0x4c67e0 sets it
+    short field_6;                      // 0x4c6870's; 0x4c67e0 sets it
+    short field_8;
+    BYTE unknown_a[2];
+    int field_c;
+    int field_10;
+    int field_14;
+};
+
+// A kind of unit with a list of others (0x160 bytes; constructor 0x4c12d0).
+// The natives registered after the type at -0x21c get one (285 to 310).
+// The slots are written by tools/vtable.py (00733594 0072b6fc).
+class Class_00733594 : public Class_0072b6fc {
+public:
+    virtual int FUN_004c1520(int a, int b);
+    virtual int FUN_004c14c0(int a);
+
+    void FUN_004c6b00(int bits);        // 0x4c40e0 hands it bits 5 to 7
+    void FUN_004c23d0(int index);       // 0x4c68b0's
+    void FUN_004c3840(int a, int b, int c);   // 0x4c6220's
+
+    BYTE unknown_44[0x118 - 0x44];
+    Type_004c25a0 *field_118;           // the list
+    int field_11c;                      // how many
+    BYTE unknown_120[0x138 - 0x120];
+    int field_138;                      // with an empty list, what 0x4c62c0,
+    int field_13c;                      // 0x4c6300 and 0x4c6340 return in place
+    int field_140;                      // of the first unit's position
+    BYTE unknown_144[0x154 - 0x144];
+    unsigned field_154;                 // bits 0 to 2 and 28 to 30 read and set by natives;
+                                        // 8 at first
+    BYTE unknown_158[0x160 - 0x158];
+};
+
 #endif

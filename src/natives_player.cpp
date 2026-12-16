@@ -134,7 +134,6 @@ extern "C" const char DAT_00749dc0[];   // SetName
 extern "C" const char DAT_00749dc8[];   // GetName
 
 // The string table's copy of a text (DAT_00a66d2c: added if it isn't there)
-extern "C" const char *__stdcall FUN_006eda90(const char *text);
 
 extern "C" void __stdcall SetName(Class_00733b90 *player, const char *name)
 {
@@ -513,4 +512,113 @@ extern "C" void __stdcall FUN_0058d4c0(Class_00733b90 *player, const char *name)
             script->FUN_006cef40();
         path.release();
     }
+}
+
+// The other four of the AI's arrays, as 0x58d340's
+extern "C" void __stdcall FUN_0058d380(Class_00733b90 *player, int index)
+{
+    if (player && index >= 0 && index < 32)
+        player->FUN_004c8ff0()->FUN_00579230(&player->FUN_004c8ff0()->field_174, index);
+}
+
+extern "C" void __stdcall FUN_0058d3c0(Class_00733b90 *player, int index)
+{
+    if (player && index >= 0 && index < 32)
+        player->FUN_004c8ff0()->FUN_00579230(&player->FUN_004c8ff0()->field_160, index);
+}
+
+extern "C" void __stdcall FUN_0058d440(Class_00733b90 *player, int index)
+{
+    if (player && index >= 0 && index < 32)
+        player->FUN_004c8ff0()->FUN_00579230(&player->FUN_004c8ff0()->field_1b0, index);
+}
+
+extern "C" void __stdcall FUN_0058d480(Class_00733b90 *player, int index)
+{
+    if (player && index >= 0 && index < 32)
+        player->FUN_004c8ff0()->FUN_00579230(&player->FUN_004c8ff0()->field_19c, index);
+}
+
+// The AI's +0x2a4, when above 200
+extern "C" void __stdcall FUN_0058dfc0(Class_00733b90 *player, int value)
+{
+    if (player && value > 200)
+        player->FUN_004c8ff0()->field_2a4 = value;
+}
+
+extern "C" const char DAT_00749da0[];   // Victory
+extern "C" const char DAT_00749da8[];   // the key of the text Victory shows
+
+// The player's victory, for the part the game object gives: its mission's
+// +0x78 set and a text shown (the AI's bit 0 at +0x1c4 is only tested)
+extern "C" void __stdcall Victory(Class_00733b90 *player)
+{
+    if (player && (player->FUN_004c8ff0()->field_1c4 & 1)) {
+        if (DAT_00767a68->FUN_0047e0a0() == player) {
+            player->FUN_004c82b0()->field_1c->field_78 = 1;
+            Type_006fe590 text;
+            text.init();
+            DAT_00757544(&text, DAT_00749da8);
+            if (player->FUN_004c8ff0()->field_1c8 & 0x80000000) {
+                player->FUN_004c8ff0()->field_1c8 &= 0x7fffffff;
+                FUN_006958c0(1);
+            }
+            if (DAT_00745420 == 2)
+                FUN_00699970(text.field_0->field_c);
+            else
+                FUN_00657b80(text.field_0->field_c);
+            text.release();
+        }
+    } else
+        ReportScriptError_V(DAT_00749da0, player);
+}
+
+extern "C" void __stdcall FUN_005727c0(int a, int b, int c, int d, int e, int f, int level, int g,
+                                       int h);
+
+// As 0x5884b0, with eight arguments, to 0x5727c0
+extern "C" void __stdcall FUN_00588510(Class_00733b90 *player, int a, int b, int c, int d, int e,
+                                       int f, int g, int h)
+{
+    if (player == DAT_00767a68->FUN_0047e0a0())
+        FUN_005727c0(a, b, c, d, e, f, level_index_of(player), g, h);
+}
+
+// An object made from its names (0x588800), or 0
+extern "C" Class_0073d150 *__stdcall FUN_00588800(Class_00733b90 *player, const char *a,
+                                                  const char *b, const char *c, const char *d,
+                                                  const char *e, const char *f, int g);
+
+// An object made from its names and put on the map for the player's AI;
+// returned if that worked and its bit 2 at +4 is set, else 0
+extern "C" Class_0073d150 *__stdcall FUN_00588630(Class_00733b90 *player, int x, int y, int a,
+                                                  const char *s1, const char *s2,
+                                                  const char *s3, const char *s4,
+                                                  const char *s5, const char *s6, int g)
+{
+    Class_0073d150 *object = FUN_00588800(player, s1, s2, s3, s4, s5, s6, g);
+    if (!object)
+        return 0;
+    object->field_8++;
+    release(object);
+    int b, c;
+    if (!player->FUN_004c8ff0()->FUN_00583620(object, a, x, y, &b, &c)
+        && !player->FUN_004c8ff0()->FUN_00583620(object, a, x, y, &b, &c)) {
+        release(object);
+        return 0;
+    }
+    if (object->field_4 & 4) {
+        release(object);
+        return object;
+    }
+    release(object);
+    return 0;
+}
+
+extern "C" Class_0073d150 *__stdcall FUN_005885f0(Class_00733b90 *player, int x, int y, int a,
+                                                  const char *s1, const char *s2,
+                                                  const char *s3, const char *s4,
+                                                  const char *s5, const char *s6)
+{
+    return FUN_00588630(player, x, y, a, s1, s2, s3, s4, s5, s6, -1);
 }

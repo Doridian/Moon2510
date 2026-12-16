@@ -9,7 +9,7 @@
 #include "counted.h"
 
 // Another of the arrays (0x14 bytes; vtable 0x733c60, its first three slots
-// Class_0072bcd4's): the AI's five at +0x14c (0x579570 stores the vtable
+// Class_0072bcd4's): the AI's six at +0x14c (0x579570 stores the vtable
 // inline). What it holds isn't known yet.
 class Class_00733c60 {
 public:

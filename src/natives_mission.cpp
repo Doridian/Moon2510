@@ -313,7 +313,6 @@ extern "C" void __stdcall FUN_00572280(int a, int b, int c)
 }
 
 extern "C" const char DAT_0074a580[];   // RegisterGoal
-extern "C" const char *__stdcall FUN_006eda90(const char *key);    // the text kept for a key
 
 extern "C" void __stdcall RegisterGoal_862(Class_0073ac24 *mission, int goal, const char *key)
 {
@@ -396,4 +395,23 @@ extern "C" void __stdcall FUN_005723f0(const char *text)
         DAT_00767a68->FUN_00489990(string);
         string.release();
     }
+}
+
+extern "C" int DAT_009d0914;            // 0x572540 sets it
+
+extern "C" void __stdcall FUN_00572540(int a)
+{
+    DAT_009d0914 = a;
+}
+
+extern "C" const char DAT_0074a690[];   // IsGoalEnabled
+
+extern "C" int __stdcall IsGoalEnabled(Class_0073ac24 *mission, int goal)
+{
+    if (!mission || goal < 0) {
+        ReportScriptError_I(DAT_0074a690, mission, goal);
+        return 0;
+    }
+    grow_goals(mission, goal);
+    return mission->field_50.field_4[goal].field_8;
 }

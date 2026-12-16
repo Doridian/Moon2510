@@ -300,15 +300,29 @@ Four more named ones, each with what it settles:
 - 0x537110: the distance between two points, as 0x537650 counts it: the
   larger difference and half the smaller, each through 0x537630, taken by
   reference.
-- 0x58d340 and 0x58d400: hand one of the AI's five arrays (at +0x14c and
-  +0x188, `Class_00733c60`, another of the counted arrays) and an index
-  below 32 to the AI's 0x579230.
+- 0x58d340, 0x58d3c0, 0x58d380, 0x58d400, 0x58d480 and 0x58d440: each
+  hands one of the AI's six arrays and an index below 32 to the AI's
+  0x579230. The arrays are at +0x14c to +0x1b0, every 0x14 bytes
+  (`Class_00733c60`, another of the counted arrays).
+- 0x58dfc0: sets the AI's +0x2a4 to a value above 200. 0x572540 sets a
+  global.
 - `Defeat`: works once per player, through the AI's bit 0 at +0x1c4. For
   the part the game object gives, it clears its mission's +0x78 (the
   level's +0x1c is its mission, made by 0x590300) and shows a text from the
   language table (the function pointer `DAT_00757544`). For other players
   it shows a text with the player's name. Each branch has its own string;
   VC6 merges their releases, as in the original.
+- `Victory`: as `Defeat`, for the part the game object gives only. It sets
+  the mission's +0x78 and only tests the AI's bit.
+- `IsGoalEnabled`: grows the goals as `RegisterGoal` does and reads the
+  goal's word that `EnableGoal` sets.
+- 0x588510: as 0x5884b0, with eight arguments, to 0x5727c0.
+- 0x588630 makes an object from six names (0x588800) and has the player's
+  AI put it on the map at a point (0x583620, tried twice). It returns the
+  object if that worked and the object's bit 2 at +4 is set. It's an
+  equivalent: the original takes a reference on the new object and gives
+  it back at once with two stores, which VC6 8168 folds into one test.
+  0x5885f0 calls it with -1 as the last argument.
 - 0x58d4c0 (700 call sites): gives the player's AI a script to run. It
   builds the path from the AI players' directory, the name and the
   extension, with the string's inline assignment and appending
@@ -411,8 +425,46 @@ formats its text the same way, then hands it, with
 - `Class_00730f90`, in `src/game.h`, is made as a game starts.
 - Its base, `Class_0073d138`, has a vtable and one word.
 
-All 252 match. `AddBriefing`'s 127 also move the view to the mission's
-level, and need the views (`Class_0073c828`, `DAT_00a3d22c`) typed first.
+All 252 match.
+
+### The views
+
+`src/view.h` holds the views and their cameras:
+- `DAT_00a3d22c` holds up to three views (`Class_0073c828`, made by
+  0x65b080), and `DAT_009dc90c` is the current one's index. 0x403080 gives
+  a view by its index, with -1 for the current one.
+- Each view has four cameras (`Class_0073c824`) and the index of its
+  current one. A camera is a counted handle (`Class_0073d168`, a root
+  with its references at +4) on a record in the array at `DAT_009dc7e0`.
+  The record (`Type_005fb9b0`, 0xcc bytes) holds the camera's level.
+
+The natives on them, in `src/natives_view.cpp` and
+`src/natives_briefing.cpp`:
+- `CallCamera` brings the current view to the mission's level (0x654380).
+- `AddBriefing_733` takes a key. It adds the key's text to the mission's
+  briefings (`Class_00734fac`, an array of game strings at +0x64). Unless
+  the current view's camera already looks at the mission's level, it
+  brings the view there.
+- The other 126 `AddBriefing` overloads format their text as the console
+  natives do and add it the same way. They get the view through 0x403080.
+  A script wrote them from their bindings, as it did the console's.
+
+All 128 match.
+
+### A unit with a list
+
+The natives registered after the type at -0x21c (285 to 310) get a
+`Class_00733594`, a kind of unit (0x160 bytes, constructor 0x4c12d0) with
+a list of other units (`Type_004c25a0`, 0x18 bytes each: the unit, counted,
+and two shorts the natives read and set). 19 of them read the list, a
+unit in it, or bits of +0x154, or call one of the class's methods or
+slots. All 19 match. Three return the first unit's position (its
+`Type_004127b0`). With an empty list they return the class's own +0x138,
++0x13c or +0x140, and they read it even when they have no object.
+
+Left are the ones that copy elements: the counted unit in an element is
+copied with its references taken and given back inline (0x4c6970 swaps
+two elements).
 
 ### The clock (a fix)
 
