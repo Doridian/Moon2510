@@ -141,7 +141,7 @@ extern "C" int __stdcall GetPointX(Class_0073ac24 *mission, unsigned point)
             return x;
         ReportScriptError_I(DAT_0074a6e8, mission, point);
         Class_0073a940 *level = mission->field_4c;
-        return (level->field_10 + level->field_8) / 2;
+        return (level->field_8.right + level->field_8.left) / 2;
     }
     ReportScriptError_I(DAT_0074a6e8, 0, point);
     return 0;
@@ -157,7 +157,7 @@ extern "C" int __stdcall GetPointY(Class_0073ac24 *mission, unsigned point)
             return y;
         ReportScriptError_I(DAT_0074a6f4, mission, point);
         Class_0073a940 *level = mission->field_4c;
-        return (level->field_14 + level->field_c) / 2;
+        return (level->field_8.bottom + level->field_8.top) / 2;
     }
     ReportScriptError_I(DAT_0074a6f4, 0, point);
     return 0;
@@ -264,4 +264,18 @@ extern "C" void __stdcall Snow(Class_0073ac24 *mission, int a, int b, int c, int
         return;
     }
     ReportScriptError_IIIIIII(DAT_0074a5c4, 0, a, b, c, d, e, f, g);
+}
+
+extern "C" const char DAT_0074a724[];   // CreateArtefact
+extern "C" void __stdcall FUN_004165d0(const char *name, int a, int b, int layer, int c, int d, int e);
+
+// Its arguments, and -1, to 0x4165d0; the layer is 0 or 1
+extern "C" void __stdcall CreateArtefact(Class_0073ac24 *mission, const char *name, int a, int b,
+                                         int layer, int c, int d)
+{
+    if (mission && (layer == 0 || layer == 1)) {
+        FUN_004165d0(name, a, b, layer, c, d, -1);
+        return;
+    }
+    ReportScriptError_SIIIII(DAT_0074a724, mission, name, a, b, layer, c, d);
 }

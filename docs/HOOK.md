@@ -271,6 +271,12 @@ Four more named ones, each with what it settles:
 - `IsInWorld`: compares the unit's level's index with its argument.
   `level_index`, the inline loop over the levels, moves to `src/player.h`.
 - `Snow`: hands its seven integers to its level's 0x567f10.
+- `IsPointLocated_450`: hands the level's +8 to `PtInRect`, so the
+  level's edges (+8 to +0x14) are a `RECT`. It then tests a cell of a
+  per-cell table of players' bits, `DAT_00767f70`, in one of two layers
+  (0 or 1).
+- `CreateArtefact`: takes a layer, 0 or 1, as well, and hands its
+  arguments to 0x4165d0.
 
 - The goals are an array class of the game's, `Class_0073ac34`, embedded
   at +0x50: its elements (+4), their count (+8), the room for them (+0xc)

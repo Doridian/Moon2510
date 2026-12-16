@@ -65,10 +65,8 @@ public:
     virtual void FUN_0055cdb0();
 
     BYTE unknown_04[4];
-    int field_8;                        // its left edge, in tiles
-    int field_c;                        // its top edge, in tiles
-    int field_10;                       // its right edge, in tiles
-    int field_14;                       // its bottom edge, in tiles
+    RECT field_8;                       // its edges, in tiles: a RECT, as
+                                        // IsPointLocated_450 hands it to PtInRect
     BYTE unknown_18[0x3c - 0x18];
     int field_3c;                       // GetMissionTime's
     BYTE unknown_40[0x5c - 0x40];

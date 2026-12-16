@@ -264,6 +264,7 @@
 00587b60	GetStartingPointY	match
 00587ea0	IsInWorld	match
 00587f60	ChangePlayer	match
+005880a0	IsPointLocated_450	match
 00588580	SetName	match
 005885c0	GetName	match
 00589490	GetIFF	match
@@ -374,6 +375,7 @@
 005b5220	GetPointY	match
 005b52a0	GetPointZ	match
 005b5310	ResourcesLeftInMoney	match
+005b5350	CreateArtefact	match
 006320b0	Class_00730a1c::FUN_006320b0	match
 006cdef0	ReportScriptError_IS	match
 006cdf20	ReportScriptError_S	match

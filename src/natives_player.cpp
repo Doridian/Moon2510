@@ -5,6 +5,7 @@
 #include "player.h"
 #include "command.h"
 #include "scripterror.h"
+#include "array.h"
 
 // The natives' names, the original's strings, which their reports give
 extern "C" const char DAT_00749aa4[];   // AddMoney
@@ -206,7 +207,7 @@ extern "C" int __stdcall GetStartingPointX(Class_00733b90 *player)
             int n = player->field_1c;
             int x = !(level->field_68[n].field_4 & 1) ? -1 : level->field_68[n].field_0;
             if (x >= 0)
-                x += level->field_8;
+                x += level->field_8.left;
             return x;
         }
         return 0;
@@ -223,7 +224,7 @@ extern "C" int __stdcall GetStartingPointY(Class_00733b90 *player)
             int n = player->field_1c;
             int y = !(level->field_68[n].field_4 & 1) ? -1 : level->field_68[n].field_1;
             if (y >= 0)
-                y += level->field_c;
+                y += level->field_8.top;
             return y;
         }
         return 0;
@@ -378,5 +379,23 @@ extern "C" int __stdcall FUN_0058e180(Class_00733b90 *player)
 {
     if (player)
         return player->FUN_004c8ff0()->field_1c4 & 1;
+    return 0;
+}
+
+extern "C" const char DAT_00749d54[];   // IsPointLocated
+
+// Whether the point (in tiles, in layer 0 or 1) is in the level and not
+// marked with the player's bit
+extern "C" int __stdcall IsPointLocated_450(Class_00733b90 *player, int x, int y, int layer)
+{
+    if (player && (layer == 0 || layer == 1)) {
+        RECT *edges = &player->FUN_004c82b0()->field_8;
+        POINT pt;
+        pt.x = x;
+        pt.y = y;
+        if (PtInRect(edges, pt))
+            return (DAT_00767f70[layer][y / 4][x / 4] & player->field_8->field_30) == 0;
+    }
+    ReportScriptError_III(DAT_00749d54, player, x, y, layer);
     return 0;
 }

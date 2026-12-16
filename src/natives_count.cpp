@@ -72,11 +72,11 @@ extern "C" int __stdcall GetNumberOfUnits_461(Class_00733b90 *player)
 {
     if (player) {
         Class_0073a940 *level = player->FUN_004c82b0();
-        unsigned right = (level->field_10 + 3) >> 2;
-        unsigned top = level->field_c >> 2;
-        unsigned bottom = (level->field_14 + 3) >> 2;
+        unsigned right = (level->field_8.right + 3) >> 2;
+        unsigned top = level->field_8.top >> 2;
+        unsigned bottom = (level->field_8.bottom + 3) >> 2;
         int count = 0;
-        for (unsigned x = level->field_8 >> 2; x < right; x++) {
+        for (unsigned x = level->field_8.left >> 2; x < right; x++) {
             for (unsigned y = top; y < bottom; y++) {
                 if (!DAT_0088a0a0[y * GRID_WIDTH + x][player->field_1c])
                     continue;
