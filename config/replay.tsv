@@ -1,0 +1,4 @@
+# The replay check's orders (tools/replay.py check; docs/HOOK.md, "Orders"), in tick order.
+# Made with tools/replay.py record: our vehicle selected and sent up and to the left.
+# Columns: tick (the world tick counter, before that tick)	type	params (0x18 bytes, hex)	units (cell:rank,...)
+6307	0x7	191a00000000000000000000ffffffffffffffff00000000	454:0
