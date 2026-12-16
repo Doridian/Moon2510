@@ -6,7 +6,8 @@ goes in ignored directories (`dump/`, `build/`), never in the repository
 (CLAUDE.md, "Nothing of the game").
 
 So far: the streams every file goes through, the `.wd` archives, the
-compiled scripts (`.eco`), and the textures (`.tex`).
+compiled scripts (`.eco`), the textures (`.tex`), the parameters
+(`.par`), the language table (`.lan`), and the sound packs (`.wpk`).
 
 ## Streams
 
@@ -258,4 +259,104 @@ round.
 tools/tex.py info dump/wd/Textures.wd/Textures/fire.tex   # flags, counts, images
 tools/tex.py png  dump/wd/Textures.wd/Textures/*.tex      # PNGs into dump/tex/
 make tex-check                                            # all of them, byte for byte
+```
+
+## Parameters (`.par`)
+
+Two files, one in `Parameters.wd` and the update's in `Update001.wd`,
+each beside text files the reader doesn't use. 0x4ba160 reads one, and
+each kind of record has its own reader, a virtual function of the class
+it loads into. `tools/par.py` parses them and dumps them as JSON. `make
+par-check` parses both and writes each back byte for byte.
+
+All integers are little-endian u32s. A string is a length, then that many
+bytes, with no terminator.
+
+| field | | |
+| --- | --- | --- |
+| magic | `PAR\0` (`0x00524150`) | anything else and 0x4ba160 gives up |
+| word | read, then not used by 0x4ba160 | 0x99 in both |
+| groups | a collection (0x4ba7d0) of groups | |
+| items | a collection (0x4ba940) of items | |
+
+A collection is a count, a word (kept by the collection unless it's -1;
+0 in both files), then that many records, each loaded by its class's
+slot 1.
+
+A group (`Class_00730f78`, 0x47af00) is two words, then a count of
+entries and the entries. An entry (`Class_00738318`, 0x550230) describes
+itself:
+
+| field | | |
+| --- | --- | --- |
+| name | a string | |
+| words | a count, then that many words | none or one in the install |
+| kinds | a count, then that many bytes | |
+| values | one per kind: a word if its kind is 0, else a string | the kinds in the install are 0 and 1 |
+
+So the file can be read and rebuilt without knowing what a field means.
+The meanings are in the code that reads an entry's values once loaded,
+not in the file. The groups' two words take 24 pairs of values (the first
+0 to 3, the second 1 to 10). Most pairs have one layout of kinds for all
+their entries, some up to ten, and a group holds 1 to 55 entries. What
+the words mean isn't established.
+
+An item (`Class_00735bb0`, 0x531910) has fixed fields: six words, two
+strings, a word, a string, a word, then a count and that many words (none
+to two in the install). Their meanings aren't established either.
+
+```
+tools/par.py info dump/wd/Parameters.wd/Parameters/EARTH2150.par   # counts, the groups' pairs
+tools/par.py dump dump/wd/Parameters.wd/Parameters/EARTH2150.par   # JSON into dump/par/
+make par-check                                                     # both, byte for byte
+```
+
+## The language table (`.lan`)
+
+One file, in `Language.wd`. 0x6ee0e0 reads it, and puts each pair in the
+game's table of strings by key, the same table 0x6eda90 looks strings up
+in. `tools/lan.py` parses it and dumps the pairs as JSON. `make
+lan-check` parses it and writes it back byte for byte.
+
+| field | | |
+| --- | --- | --- |
+| magic | `LAN\0` (`0x004E414C`) | anything else and 0x6ee0e0 gives up |
+| version | 1, the only one 0x6ee0e0 reads | |
+| count | the pairs | 3,309 in the install, every key different |
+| pairs | a key, then its text | |
+
+Each string is read by 0x6ff0e0: a u32 length, then that many bytes. It
+makes the game's string buffer: a reference count (1), the capacity, the
+length, then the characters and a terminator, which isn't in the file.
+
+```
+tools/lan.py info dump/wd/Language.wd/Language/language.lan   # the pairs
+tools/lan.py dump dump/wd/Language.wd/Language/language.lan   # JSON into dump/lan/
+make lan-check                                                # byte for byte
+```
+
+## Sound packs (`.wpk`)
+
+566 files, 283 in `Sounds.wd` and the same names again in
+`Update002.wd`. 0x677000 opens one by name (the `sounds` directory, the
+name, `.wpk`) and reads it. `tools/wpk.py` parses them and lists their
+entries. `make wpk-check` parses all 566 (4,000 entries) and writes each
+back byte for byte.
+
+| field | | |
+| --- | --- | --- |
+| magic | `WPK\0` (`0x004B5057`) | |
+| version | 0 | 0x677000 refuses any other magic or version |
+| counts a, b, c | three u32s, kept at +0x1c, +0x20 and +0x24 | (a, 0, 0) in 350 packs, all three non-zero in 216 |
+| size | a u32: the bytes after the header | |
+| entries | a + b + c of them | |
+
+Each entry is a u32, then a sound's path ending in a zero byte. 0x677000
+keeps the word and hands the path to 0x6762a0, which loads the sound. The
+word is 100 in 3,892 of the 4,000 entries. What the counts and the word
+mean isn't established.
+
+```
+tools/wpk.py info dump/wd/Sounds.wd/Sounds/BS_Build.wpk   # counts and entries
+make wpk-check                                            # all of them, byte for byte
 ```
