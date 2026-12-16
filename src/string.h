@@ -27,6 +27,7 @@ public:
     void release();
 
     void FUN_006fe590(unsigned length);     // a buffer of this length: only while there's none
+    void make(const char *text);            // a string of the text, made inline (below)
     void FUN_006fe5c0(unsigned room);       // a buffer with this room, the characters kept
     void FUN_006fe660(unsigned room);       // an empty buffer with this room, the old one let go
 
@@ -47,6 +48,18 @@ public:
 
     Buffer *field_0;
 };
+
+// A new string of the text: the game's inline constructor from text, which
+// makes its buffer at once (0x5723f0)
+inline void Type_006fe590::make(const char *text)
+{
+    unsigned length = strlen(text);
+    FUN_006fe590(length);
+    Buffer *buffer = field_0;
+    memcpy(buffer->field_c, text, length);
+    buffer->field_8 = length;
+    buffer->field_c[length] = 0;
+}
 
 // The empty string, which new ones share
 extern "C" Type_006fe590 DAT_0075a028;

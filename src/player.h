@@ -148,6 +148,8 @@ public:
     int FUN_004c96e0(Class_0072dd94 *command);  // carries out a player's command, by type
     Class_0072bcd4 **FUN_004cb610();    // its buildings (+0x2c; 0 until the first is added)
 
+    int FUN_005371e0();                 // its +0x1c, the player's number (0x5371a0)
+
     BYTE unknown_04[4];
     Class_00730a1c *field_8;            // its player (FUN_004c8150)
     Class_0073a940 *field_c;            // its level (FUN_004c8270)

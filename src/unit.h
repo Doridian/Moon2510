@@ -405,6 +405,8 @@ public:
     virtual int FUN_00410030(Class_00733b90 *player, int b);   // ChangePlayer's (b 1)
     virtual int FUN_00547ac0_s361(int a);
     virtual int FUN_00630160_s362(int a, int b);
+
+    int FUN_0040def0();                 // its +0x74 (0x537480)
 };
 
 #endif

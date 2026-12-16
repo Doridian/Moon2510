@@ -5,6 +5,7 @@
 #define E2150_GAME_H
 
 #include <windows.h>
+#include "string.h"
 
 class Class_0073a940;
 class Class_00733b90;
@@ -59,6 +60,7 @@ public:
     void FUN_0048e460(Class_0073a940 *level, const char *text);
     void FUN_0048e840(Class_0073a940 *level, int colour, const char *text);
     Class_00733b90 *FUN_0047e0a0();     // a player's part, its +8: 0x5884b0 acts for it alone
+    void FUN_00489990(const Type_006fe590 &text);   // 0x5723f0's
 
     BYTE unknown_8[0x81c - 8];
 };

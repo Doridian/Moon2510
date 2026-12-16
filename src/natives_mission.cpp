@@ -6,6 +6,7 @@
 #include <windows.h>
 #undef SetTimer
 #include "mission.h"
+#include "game.h"
 #include "counted.h"
 #include "scripterror.h"
 
@@ -384,4 +385,15 @@ extern "C" void __stdcall FUN_00571aa0(int a, const char *b, const char *c, cons
                                        int f, int g, int h, int i, int j, int k, int l)
 {
     FUN_005718c0(a, b, c, d, e, f, g, h, i, j, k, l, -1, -1);
+}
+
+// The text, as a string of the game's, to the game object (0x489990)
+extern "C" void __stdcall FUN_005723f0(const char *text)
+{
+    if (text && DAT_00767a68) {
+        Type_006fe590 string;
+        string.make(text);
+        DAT_00767a68->FUN_00489990(string);
+        string.release();
+    }
 }

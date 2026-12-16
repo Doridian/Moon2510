@@ -294,6 +294,14 @@ Four more named ones, each with what it settles:
 - `GetScriptUnit_467`: asks the player (0x4735b0).
 - 0x5884b0: acts only for the player's part that `DAT_00767a68` gives
   (0x47e0a0), and hands its arguments and its level's index to 0x5725c0.
+- 0x5371a0 and 0x537480: a unit's player's number (from the part, 0x5371e0)
+  and whether its +0x74 is set.
+- 0x537110: the distance between two points, as 0x537650 counts it: the
+  larger difference and half the smaller, each through 0x537630, taken by
+  reference.
+- 0x5723f0: makes a game string of its text, inline as the game's
+  constructor from text does (`Type_006fe590::make`), and hands it to the
+  game object (0x489990).
 - Two more registered without the script's object: one sets a global, one
   calls 0x5718c0 with its last two arguments fixed.
 

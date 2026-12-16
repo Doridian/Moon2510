@@ -1555,3 +1555,29 @@ extern "C" Class_0073d150 *__stdcall FUN_004b74b0(Class_00730aec *unit, int a)
 POSITION_NATIVE(FUN_00536e90, position.field_0 >> 8)
 POSITION_NATIVE(FUN_00536f70, position.field_2 >> 8)
 POSITION_NATIVE(FUN_00537000, position.field_4 >> 13)
+
+// The unit's player's number, or -1
+extern "C" int __stdcall FUN_005371a0(Class_0072b6fc *unit)
+{
+    if (unit && (unit->FUN_00404110() & 0x101) == 0x101)
+        return unit->FUN_00477690()->FUN_005371e0();
+    return -1;
+}
+
+// Whether the unit's +0x74 is set
+extern "C" int __stdcall FUN_00537480(Class_0072b6fc *unit)
+{
+    if (unit && (unit->FUN_00404110() & 0x101) == 0x101 && unit->FUN_0040def0())
+        return 1;
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00537630(const int &value);            // its size
+extern "C" int __stdcall FUN_00537650(const int &a, const int &b);  // the larger and half the smaller
+
+// The distance between two points, as 0x537650 counts it (registered
+// without the script's object)
+extern "C" int __stdcall FUN_00537110(int x1, int y1, int x2, int y2)
+{
+    return FUN_00537650(FUN_00537630(x1 - x2), FUN_00537630(y1 - y2));
+}
