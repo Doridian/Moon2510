@@ -100,6 +100,13 @@ in our pump confirmed that ours is the one that runs.
 runtime's `malloc`, which clears what it allocates and has 628 callers,
 matches byte for byte and plays the same (`make replay-check`).
 
+`FUN_006ffde0` (`src/strings.cpp`) is the hash of the game's table of
+strings by key (`DAT_00a66d2c`, where 0x6ee0e0 puts the language table's
+texts and 0x6eda90 looks them up): each character lowercased by the C
+runtime's `tolower` (0x71f80b, now named in `config/symbols.tsv`) and
+added to 33 times the hash so far. It's `__stdcall` (`ret 4`), matches
+byte for byte, and plays the same.
+
 ### The script natives
 
 `src/scripterror.cpp`: the 16 `ReportScriptError_*` functions, through
