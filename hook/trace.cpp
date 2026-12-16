@@ -61,6 +61,7 @@ static void hash_grid(TickRecord &r)
                     continue;
                 r.objects++;
                 r.objectHash = fnv(fnv(r.objectHash, y * GRID_WIDTH + x), class_of(o));
+                r.objectHash = fnv(r.objectHash, const_cast<GridObject *>(o)->FUN_005463b0());
                 if (dump != INVALID_HANDLE_VALUE)
                     dump_line(dump, y * GRID_WIDTH + x, o);
             }

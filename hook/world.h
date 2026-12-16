@@ -8,10 +8,12 @@
 #include "../src/array.h"
 #include "../src/player.h"
 
-// An object on the map, in the grid: one of many classes on the counted
-// base (src/counted.h), which the harness tells apart by their vtables.
-struct GridObject : Class_0073d150 {
-    BYTE unknown_0c[0x60];
+// An object on the map, in the grid: one of many classes, all on the map
+// object (Class_00730aec, src/unit.h), which the harness tells apart by
+// their vtables. Its slot 48 (GetHP's) reads a word and nothing else in
+// every class seen in the grid (0x54b690: +0x44; the base's 0x5463b0: 0).
+struct GridObject : Class_00730aec {
+    BYTE unknown_28[0x6c - 0x28];
     DWORD field_6c;         // what the multiplayer encoder (0x491f80) sends for a unit; -1 in
                             // a single-player game, and in some classes other things
 };
