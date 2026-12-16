@@ -7,28 +7,268 @@
 # Either way it has been played through the hook DLL before it's listed.
 0040a950	FUN_0040a950	match
 0040b060	FUN_0040b060	match
+0044a5c0	FUN_0044a5c0	match
+0044a5f0	FUN_0044a5f0	match
+0044a620	FUN_0044a620	match
+0044a680	FUN_0044a680	match
+0044a860	FUN_0044a860	match
+0044a8b0	FUN_0044a8b0	match
+0044a8e0	FUN_0044a8e0	match
+0044a930	FUN_0044a930	match
+0044aa00	FUN_0044aa00	match
+0044aec0	FUN_0044aec0	match
+0044aef0	FUN_0044aef0	match
+0044b870	FUN_0044b870	match
+0044ba80	FUN_0044ba80	match
+0044bbb0	FUN_0044bbb0	match
+0044bbf0	FUN_0044bbf0	match
+0044bcf0	FUN_0044bcf0	match
+0044bdf0	FUN_0044bdf0	match
+0044bea0	FUN_0044bea0	match
+0044bf40	FUN_0044bf40	match
+0045b6a0	FUN_0045b6a0	match
+0045b6d0	FUN_0045b6d0	match
+0045b700	FUN_0045b700	match
+0045b770	FUN_0045b770	match
+0045b7d0	FUN_0045b7d0	match
+0045b830	FUN_0045b830	match
+0045b860	FUN_0045b860	match
+0045b8e0	FUN_0045b8e0	match
+0045b960	FUN_0045b960	match
+0045b9a0	FUN_0045b9a0	match
+0045b9e0	FUN_0045b9e0	match
+0045ba20	FUN_0045ba20	match
+0045baa0	FUN_0045baa0	match
+0045bb20	FUN_0045bb20	match
+0045bb60	FUN_0045bb60	match
+0045bba0	FUN_0045bba0	match
+0045bbe0	FUN_0045bbe0	match
+0045bd30	FUN_0045bd30	match
+0045bd90	FUN_0045bd90	match
+0045bdf0	FUN_0045bdf0	match
+0045be30	FUN_0045be30	match
+0045be70	FUN_0045be70	match
+0045beb0	FUN_0045beb0	match
 0046ded0	Class_00730a1c::FUN_0046ded0	match
 00473510	Class_00730a1c::FUN_00473510	match
 00473520	Class_00730a1c::FUN_00473520	match
+0049b460	FUN_0049b460	match
+0049b490	FUN_0049b490	match
+0049b4c0	FUN_0049b4c0	match
+0049b510	FUN_0049b510	match
+0049b570	FUN_0049b570	match
+0049b640	FUN_0049b640	match
+0049b6c0	FUN_0049b6c0	match
+0049b730	FUN_0049b730	match
+0049b760	FUN_0049b760	match
+0049b7a0	FUN_0049b7a0	match
+0049b7e0	FUN_0049b7e0	match
+0049b820	FUN_0049b820	match
+0049b860	FUN_0049b860	match
+0049b890	FUN_0049b890	match
+0049b920	FUN_0049b920	match
+0049b950	FUN_0049b950	match
+0049b980	FUN_0049b980	match
+0049b9b0	FUN_0049b9b0	match
+0049b9f0	FUN_0049b9f0	match
+004b5900	FUN_004b5900	match
+004b5970	FUN_004b5970	match
+004b59e0	FUN_004b59e0	match
+004b5a50	FUN_004b5a50	match
+004b5ac0	FUN_004b5ac0	match
+004b5b30	FUN_004b5b30	match
+004b5ba0	FUN_004b5ba0	match
+004b5c10	FUN_004b5c10	match
+004b5c80	FUN_004b5c80	match
+004b5df0	FUN_004b5df0	match
+004b5e20	FUN_004b5e20	match
+004b5e50	FUN_004b5e50	match
+004b5e90	FUN_004b5e90	match
+004b5ec0	FUN_004b5ec0	match
+004b5ef0	FUN_004b5ef0	match
+004b5f30	FUN_004b5f30	match
+004b5f50	FUN_004b5f50	match
+004b5f80	FUN_004b5f80	match
+004b5fb0	FUN_004b5fb0	match
+004b5fe0	FUN_004b5fe0	match
+004b6000	FUN_004b6000	match
+004b6020	FUN_004b6020	match
+004b6040	FUN_004b6040	match
+004b6080	FUN_004b6080	match
+004b60b0	FUN_004b60b0	match
+004b60e0	FUN_004b60e0	match
+004b6110	FUN_004b6110	match
+004b6150	FUN_004b6150	match
+004b62c0	FUN_004b62c0	match
+004b6320	FUN_004b6320	match
+004b63b0	FUN_004b63b0	match
+004b6400	FUN_004b6400	match
+004b6450	FUN_004b6450	match
+004b64a0	FUN_004b64a0	match
+004b6590	FUN_004b6590	match
+004b66b0	FUN_004b66b0	match
+004b6710	FUN_004b6710	match
+004b6790	FUN_004b6790	match
+004b6850	FUN_004b6850	match
+004b6900	FUN_004b6900	match
+004b69c0	FUN_004b69c0	match
+004b6a80	FUN_004b6a80	match
+004b6b10	FUN_004b6b10	match
+004b6ba0	FUN_004b6ba0	match
+004b6c30	FUN_004b6c30	match
+004b6cc0	FUN_004b6cc0	match
+004b6cf0	FUN_004b6cf0	match
+004b6d60	FUN_004b6d60	match
+004b6dd0	FUN_004b6dd0	match
+004b6e10	FUN_004b6e10	match
+004b6fd0	FUN_004b6fd0	match
+004b7190	FUN_004b7190	match
+004b71f0	FUN_004b71f0	match
+004b72a0	FUN_004b72a0	match
+004b72e0	FUN_004b72e0	match
+004b7300	FUN_004b7300	match
+004b73b0	FUN_004b73b0	match
+004b73d0	FUN_004b73d0	match
+004b73f0	FUN_004b73f0	match
+004b7410	FUN_004b7410	match
+004b7430	FUN_004b7430	match
+004b74b0	FUN_004b74b0	match
+004b74e0	FUN_004b74e0	match
+004b7660	FUN_004b7660	match
+004b7690	FUN_004b7690	match
+004b7760	FUN_004b7760	match
+004b7790	FUN_004b7790	match
+004b77c0	FUN_004b77c0	match
+004b77f0	FUN_004b77f0	match
+004b7920	FUN_004b7920	match
+004b7950	FUN_004b7950	match
+004b7980	FUN_004b7980	match
+004b7a80	FUN_004b7a80	match
+004c4950	FUN_004c4950	match
+004c49a0	FUN_004c49a0	match
+004c4a20	FUN_004c4a20	match
+004c4aa0	FUN_004c4aa0	match
+004c4b20	FUN_004c4b20	match
+004c4b80	FUN_004c4b80	match
+004c4be0	FUN_004c4be0	match
+004c4c40	FUN_004c4c40	match
+004c4ca0	FUN_004c4ca0	match
 004c82b0	Class_00733b90::FUN_004c82b0	match
 004c8ff0	Class_00733b90::FUN_004c8ff0	match
 004c9220	Class_00733b90::FUN_004c9220	match
 004c9250	Class_00733b90::FUN_004c9250	match
 004cf920	Class_00733b90::FUN_004cf920	match
 004cf940	Class_00733b90::FUN_004cf940	match
+00530ca0	FUN_00530ca0	match
+00530ce0	FUN_00530ce0	match
+00530d20	FUN_00530d20	match
+00530d60	FUN_00530d60	match
+00530da0	FUN_00530da0	match
+00530e00	FUN_00530e00	match
+00530e60	FUN_00530e60	match
+00530ec0	FUN_00530ec0	match
+00530f20	FUN_00530f20	match
+00530f50	FUN_00530f50	match
+00530f80	FUN_00530f80	match
+00530fb0	FUN_00530fb0	match
+00530fe0	FUN_00530fe0	match
+00531010	FUN_00531010	match
+00531040	FUN_00531040	match
+00531140	FUN_00531140	match
+00531260	FUN_00531260	match
+00531310	FUN_00531310	match
+005313f0	FUN_005313f0	match
+00531470	FUN_00531470	match
+00531500	FUN_00531500	match
+00531650	FUN_00531650	match
+00531680	FUN_00531680	match
+005316b0	FUN_005316b0	match
+00531730	FUN_00531730	match
+00531780	FUN_00531780	match
+005317d0	FUN_005317d0	match
+005342d0	FUN_005342d0	match
+00534300	FUN_00534300	match
+00534350	FUN_00534350	match
+00534380	FUN_00534380	match
+005343b0	FUN_005343b0	match
+00534af0	FUN_00534af0	match
+00534e30	FUN_00534e30	match
+00534e90	FUN_00534e90	match
+00534ec0	FUN_00534ec0	match
+00534f20	FUN_00534f20	match
+00534f90	FUN_00534f90	match
+00535000	FUN_00535000	match
+00535090	FUN_00535090	match
+005350d0	FUN_005350d0	match
+00535100	FUN_00535100	match
+00535130	FUN_00535130	match
+00535160	FUN_00535160	match
+00536670	FUN_00536670	match
+005366b0	FUN_005366b0	match
+00536720	FUN_00536720	match
+00536750	FUN_00536750	match
+00536770	FUN_00536770	match
+005367b0	FUN_005367b0	match
+00536870	FUN_00536870	match
+00536920	FUN_00536920	match
+005369b0	FUN_005369b0	match
+00536e00	FUN_00536e00	match
+00536e90	FUN_00536e90	match
+00536f70	FUN_00536f70	match
+00537000	FUN_00537000	match
+00537110	FUN_00537110	match
+005371a0	FUN_005371a0	match
+00537480	FUN_00537480	match
+00537500	FUN_00537500	match
+00547ac0	FUN_00547ac0	match
+0054e710	FUN_0054e710	match
+0054e740	FUN_0054e740	match
+0054e770	FUN_0054e770	match
+0054e7c0	FUN_0054e7c0	match
+0054e820	FUN_0054e820	match
+0054e880	FUN_0054e880	match
+0054e8c0	FUN_0054e8c0	match
+0054e8e0	FUN_0054e8e0	match
+0054e940	FUN_0054e940	match
+0054e970	FUN_0054e970	match
+0054e9a0	FUN_0054e9a0	match
+0054ea10	FUN_0054ea10	match
+0054ea40	FUN_0054ea40	match
+0054ea70	FUN_0054ea70	match
+0054eac0	FUN_0054eac0	match
+0054ebc0	FUN_0054ebc0	match
+0054ec20	FUN_0054ec20	match
+0054ed50	FUN_0054ed50	match
+0054eeb0	FUN_0054eeb0	match
+0054eee0	FUN_0054eee0	match
+0054ef10	FUN_0054ef10	match
+0054ef50	FUN_0054ef50	match
+0054f040	FUN_0054f040	match
+00571aa0	FUN_00571aa0	match
+00571ae0	FUN_00571ae0	match
+00571b20	FUN_00571b20	match
+00572280	FUN_00572280	match
+005723a0	FUN_005723a0	match
+005723f0	FUN_005723f0	match
+00572550	FUN_00572550	match
+00572a00	FUN_00572a00	match
+00572a30	FUN_00572a30	match
 005868e0	AddMoney	match
 00586910	SetMoney	match
 00586940	GetMoney	match
 00586970	GetMoneyCollectedByNow	match
 005869a0	GetMoneySentToBase	match
+005869d0	GetMoneySentToOrbit_440	match
 00586a30	EnableSendingToBase	match
 00586a60	EnableMilitaryUnitsLimit	match
 00586a90	SetMilitaryUnitsLimit	match
 00586ac0	GetMilitaryUnitsLimit	match
 00586af0	SetEnemy	match
+00586b80	SetAlly	match
 00586c10	SetNeutral	match
 00586ca0	SetScriptData	match
 00586ce0	GetScriptData	match
+00586d60	GetScriptUnit_467	match
 00587250	GetNumberOfBuildings_458	match
 00587280	GetNumberOfBuildings_457	equiv	registers only: the original keeps the array in ebx and the index in memory, ours the index in ebx and the fields' addresses (tried: the walk inline, a next-live helper)
 005873a0	GetNumberOfBuildings_456	match
@@ -37,6 +277,11 @@
 00587a20	AIEnableFeatures	match
 00587b00	GetStartingPointX	match
 00587b60	GetStartingPointY	match
+00587ea0	IsInWorld	match
+00587f60	ChangePlayer	match
+005880a0	IsPointLocated_450	match
+00588260	Defeat	match
+005884b0	FUN_005884b0	match
 00588580	SetName	match
 005885c0	GetName	match
 00589490	GetIFF	match
@@ -126,20 +371,413 @@
 0058ca00	CommandUserArea7	match
 0058cab0	CommandUserArea8	match
 0058cb60	CommandUserArea9	match
+0058d2b0	FUN_0058d2b0	match
+0058d340	FUN_0058d340	match
+0058d400	FUN_0058d400	match
+0058d4c0	FUN_0058d4c0	match
+0058db20	FUN_0058db20	match
+0058e180	FUN_0058e180	match
 005906f0	GetWorldNum	match
 00590740	FUN_00590740	match
 00590760	SetTimer	match
 005907b0	EndMission	match
 005907e0	GetPlayer	match
+00590810	GetMissionTime	match
+00590840	RegisterGoal_862	match
 00590930	EnableGoal	match
 005909c0	SetGoalState	match
 00590a50	GetGoalState	match
+00590b30	Snow	match
+00590d40	KillArea	equiv	registers only, as ShowArea's
+00590e50	ShowArea	equiv	registers only: the original keeps x and y in registers, ours y and the layer (tried: the point built four ways, the checks nested)
+00590fe0	GetUnit_878	equiv	the release's second null test of the object only, which VC6 8168 drops even from a delete through a virtual destructor (tried)
 00591140	EnableEndMissionButton_873	match
 00591180	EnableEndMissionButton_872	match
+005912e0	FUN_005912e0	match
+0059e560	RegisterGoal_859	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059e6a0	RegisterGoal_858	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059e7d0	RegisterGoal_857	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059e920	RegisterGoal_856	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059ea60	RegisterGoal_855	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059eba0	RegisterGoal_854	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059ecd0	RegisterGoal_853	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059ee30	RegisterGoal_852	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059ef80	RegisterGoal_851	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059f0d0	RegisterGoal_850	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059f210	RegisterGoal_849	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059f360	RegisterGoal_848	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059f4a0	RegisterGoal_847	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059f5e0	RegisterGoal_846	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059f710	RegisterGoal_845	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059f880	RegisterGoal_844	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059f9f0	RegisterGoal_843	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059fb60	RegisterGoal_842	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059fcc0	RegisterGoal_841	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059fe30	RegisterGoal_840	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+0059ff90	RegisterGoal_839	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a00f0	RegisterGoal_838	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a0240	RegisterGoal_837	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a03b0	RegisterGoal_836	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a0510	RegisterGoal_835	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a0670	RegisterGoal_834	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a07c0	RegisterGoal_833	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a0920	RegisterGoal_832	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a0a70	RegisterGoal_831	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a0bc0	RegisterGoal_830	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a0cf0	RegisterGoal_829	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a0e80	RegisterGoal_828	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a1000	RegisterGoal_827	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a1180	RegisterGoal_826	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a12f0	RegisterGoal_825	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a1470	RegisterGoal_824	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a15e0	RegisterGoal_823	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a1750	RegisterGoal_822	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a18b0	RegisterGoal_821	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a1a30	RegisterGoal_820	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a1ba0	RegisterGoal_819	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a1d10	RegisterGoal_818	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a1e70	RegisterGoal_817	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a1fe0	RegisterGoal_816	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a2140	RegisterGoal_815	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a22a0	RegisterGoal_814	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a23f0	RegisterGoal_813	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a2570	RegisterGoal_812	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a26e0	RegisterGoal_811	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a2850	RegisterGoal_810	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a29b0	RegisterGoal_809	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a2b20	RegisterGoal_808	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a2c80	RegisterGoal_807	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a2de0	RegisterGoal_806	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a2f30	RegisterGoal_805	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a30a0	RegisterGoal_804	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a3200	RegisterGoal_803	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a3360	RegisterGoal_802	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a34b0	RegisterGoal_801	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a3610	RegisterGoal_800	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a3760	RegisterGoal_799	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a38b0	RegisterGoal_798	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a39f0	RegisterGoal_797	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a3b90	RegisterGoal_796	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a3d20	RegisterGoal_795	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a3eb0	RegisterGoal_794	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a4030	RegisterGoal_793	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a41c0	RegisterGoal_792	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a4340	RegisterGoal_791	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a44c0	RegisterGoal_790	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a4630	RegisterGoal_789	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a47c0	RegisterGoal_788	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a4940	RegisterGoal_787	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a4ac0	RegisterGoal_786	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a4c30	RegisterGoal_785	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a4db0	RegisterGoal_784	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a4f20	RegisterGoal_783	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a5090	RegisterGoal_782	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a51f0	RegisterGoal_781	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a5380	RegisterGoal_780	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a5500	RegisterGoal_779	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a5680	RegisterGoal_778	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a57f0	RegisterGoal_777	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a5970	RegisterGoal_776	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a5ae0	RegisterGoal_775	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a5c50	RegisterGoal_774	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a5db0	RegisterGoal_773	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a5f30	RegisterGoal_772	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a60a0	RegisterGoal_771	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a6210	RegisterGoal_770	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a6370	RegisterGoal_769	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a64e0	RegisterGoal_768	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a6640	RegisterGoal_767	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a67a0	RegisterGoal_766	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a68f0	RegisterGoal_765	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a6a80	RegisterGoal_764	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a6c00	RegisterGoal_763	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a6d80	RegisterGoal_762	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a6ef0	RegisterGoal_761	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a7070	RegisterGoal_760	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a71e0	RegisterGoal_759	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a7350	RegisterGoal_758	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a74b0	RegisterGoal_757	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a7630	RegisterGoal_756	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a77a0	RegisterGoal_755	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a7910	RegisterGoal_754	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a7a70	RegisterGoal_753	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a7be0	RegisterGoal_752	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a7d40	RegisterGoal_751	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a7ea0	RegisterGoal_750	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a7ff0	RegisterGoal_749	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a8170	RegisterGoal_748	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a82e0	RegisterGoal_747	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a8450	RegisterGoal_746	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a85b0	RegisterGoal_745	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a8720	RegisterGoal_744	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a8880	RegisterGoal_743	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a89e0	RegisterGoal_742	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a8b30	RegisterGoal_741	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a8ca0	RegisterGoal_740	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a8e00	RegisterGoal_739	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a8f60	RegisterGoal_738	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a90b0	RegisterGoal_737	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a9210	RegisterGoal_736	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a9360	RegisterGoal_735	equiv	as RegisterGoal_734's: the clearing loop's two stores' operand order only
+005a94b0	RegisterGoal_734	equiv	the order of two operands only: the loop clearing the new goals stores to [index+base], ours to [base+index] (tried: a reference to the array, a pointer to it, the index added first, one store of both, a while loop, the goal code written out, out of line)
+005a95f0	SetConsoleText2_606	match
+005a9680	SetConsoleText2_605	match
+005a9700	SetConsoleText2_604	match
+005a97b0	SetConsoleText2_603	match
+005a9840	SetConsoleText2_602	match
+005a98d0	SetConsoleText2_601	match
+005a9950	SetConsoleText2_600	match
+005a9a10	SetConsoleText2_599	match
+005a9ac0	SetConsoleText2_598	match
+005a9b70	SetConsoleText2_597	match
+005a9c10	SetConsoleText2_596	match
+005a9cc0	SetConsoleText2_595	match
+005a9d60	SetConsoleText2_594	match
+005a9e00	SetConsoleText2_593	match
+005a9e80	SetConsoleText2_592	match
+005a9f50	SetConsoleText2_591	match
+005aa010	SetConsoleText2_590	match
+005aa0d0	SetConsoleText2_589	match
+005aa180	SetConsoleText2_588	match
+005aa240	SetConsoleText2_587	match
+005aa2f0	SetConsoleText2_586	match
+005aa3a0	SetConsoleText2_585	match
+005aa440	SetConsoleText2_584	match
+005aa500	SetConsoleText2_583	match
+005aa5b0	SetConsoleText2_582	match
+005aa660	SetConsoleText2_581	match
+005aa700	SetConsoleText2_580	match
+005aa7b0	SetConsoleText2_579	match
+005aa850	SetConsoleText2_578	match
+005aa8f0	SetConsoleText2_577	match
+005aa970	SetConsoleText2_576	match
+005aaa50	SetConsoleText2_575	match
+005aab20	SetConsoleText2_574	match
+005aabf0	SetConsoleText2_573	match
+005aacb0	SetConsoleText2_572	match
+005aad80	SetConsoleText2_571	match
+005aae40	SetConsoleText2_570	match
+005aaf00	SetConsoleText2_569	match
+005aafb0	SetConsoleText2_568	match
+005ab080	SetConsoleText2_567	match
+005ab140	SetConsoleText2_566	match
+005ab200	SetConsoleText2_565	match
+005ab2b0	SetConsoleText2_564	match
+005ab370	SetConsoleText2_563	match
+005ab420	SetConsoleText2_562	match
+005ab4d0	SetConsoleText2_561	match
+005ab570	SetConsoleText2_560	match
+005ab640	SetConsoleText2_559	match
+005ab700	SetConsoleText2_558	match
+005ab7c0	SetConsoleText2_557	match
+005ab870	SetConsoleText2_556	match
+005ab930	SetConsoleText2_555	match
+005ab9e0	SetConsoleText2_554	match
+005aba90	SetConsoleText2_553	match
+005abb30	SetConsoleText2_552	match
+005abbf0	SetConsoleText2_551	match
+005abca0	SetConsoleText2_550	match
+005abd50	SetConsoleText2_549	match
+005abdf0	SetConsoleText2_548	match
+005abea0	SetConsoleText2_547	match
+005abf40	SetConsoleText2_546	match
+005abfe0	SetConsoleText2_545	match
+005ac070	SetConsoleText2_544	match
+005ac160	SetConsoleText2_543	match
+005ac240	SetConsoleText2_542	match
+005ac320	SetConsoleText2_541	match
+005ac3f0	SetConsoleText2_540	match
+005ac4d0	SetConsoleText2_539	match
+005ac5a0	SetConsoleText2_538	match
+005ac670	SetConsoleText2_537	match
+005ac730	SetConsoleText2_536	match
+005ac810	SetConsoleText2_535	match
+005ac8e0	SetConsoleText2_534	match
+005ac9b0	SetConsoleText2_533	match
+005aca70	SetConsoleText2_532	match
+005acb40	SetConsoleText2_531	match
+005acc00	SetConsoleText2_530	match
+005accc0	SetConsoleText2_529	match
+005acd80	SetConsoleText2_528	match
+005ace60	SetConsoleText2_527	match
+005acf30	SetConsoleText2_526	match
+005ad000	SetConsoleText2_525	match
+005ad0c0	SetConsoleText2_524	match
+005ad190	SetConsoleText2_523	match
+005ad250	SetConsoleText2_522	match
+005ad310	SetConsoleText2_521	match
+005ad3d0	SetConsoleText2_520	match
+005ad4a0	SetConsoleText2_519	match
+005ad560	SetConsoleText2_518	match
+005ad620	SetConsoleText2_517	match
+005ad6e0	SetConsoleText2_516	match
+005ad7a0	SetConsoleText2_515	match
+005ad860	SetConsoleText2_514	match
+005ad920	SetConsoleText2_513	match
+005ad9d0	SetConsoleText2_512	match
+005adab0	SetConsoleText2_511	match
+005adb80	SetConsoleText2_510	match
+005adc50	SetConsoleText2_509	match
+005add10	SetConsoleText2_508	match
+005adde0	SetConsoleText2_507	match
+005adea0	SetConsoleText2_506	match
+005adf60	SetConsoleText2_505	match
+005ae020	SetConsoleText2_504	match
+005ae0f0	SetConsoleText2_503	match
+005ae1b0	SetConsoleText2_502	match
+005ae270	SetConsoleText2_501	match
+005ae330	SetConsoleText2_500	match
+005ae3f0	SetConsoleText2_499	match
+005ae4b0	SetConsoleText2_498	match
+005ae570	SetConsoleText2_497	match
+005ae620	SetConsoleText2_496	match
+005ae6f0	SetConsoleText2_495	match
+005ae7b0	SetConsoleText2_494	match
+005ae870	SetConsoleText2_493	match
+005ae930	SetConsoleText2_492	match
+005ae9f0	SetConsoleText2_491	match
+005aeab0	SetConsoleText2_490	match
+005aeb70	SetConsoleText2_489	match
+005aec20	SetConsoleText2_488	match
+005aece0	SetConsoleText2_487	match
+005aeda0	SetConsoleText2_486	match
+005aee60	SetConsoleText2_485	match
+005aef10	SetConsoleText2_484	match
+005aefd0	SetConsoleText2_483	match
+005af080	SetConsoleText2_482	match
+005af130	SetConsoleText2_481	match
+005af1c0	SetConsoleTextCol2_1134	match
+005af250	SetConsoleTextCol2_1133	match
+005af2d0	SetConsoleTextCol2_1132	match
+005af380	SetConsoleTextCol2_1131	match
+005af420	SetConsoleTextCol2_1130	match
+005af4c0	SetConsoleTextCol2_1129	match
+005af540	SetConsoleTextCol2_1128	match
+005af600	SetConsoleTextCol2_1127	match
+005af6b0	SetConsoleTextCol2_1126	match
+005af760	SetConsoleTextCol2_1125	match
+005af800	SetConsoleTextCol2_1124	match
+005af8b0	SetConsoleTextCol2_1123	match
+005af950	SetConsoleTextCol2_1122	match
+005af9f0	SetConsoleTextCol2_1121	match
+005afa70	SetConsoleTextCol2_1120	match
+005afb40	SetConsoleTextCol2_1119	match
+005afc00	SetConsoleTextCol2_1118	match
+005afcc0	SetConsoleTextCol2_1117	match
+005afd70	SetConsoleTextCol2_1116	match
+005afe30	SetConsoleTextCol2_1115	match
+005afee0	SetConsoleTextCol2_1114	match
+005aff90	SetConsoleTextCol2_1113	match
+005b0030	SetConsoleTextCol2_1112	match
+005b00f0	SetConsoleTextCol2_1111	match
+005b01a0	SetConsoleTextCol2_1110	match
+005b0250	SetConsoleTextCol2_1109	match
+005b02f0	SetConsoleTextCol2_1108	match
+005b03a0	SetConsoleTextCol2_1107	match
+005b0440	SetConsoleTextCol2_1106	match
+005b04e0	SetConsoleTextCol2_1105	match
+005b0570	SetConsoleTextCol2_1104	match
+005b0650	SetConsoleTextCol2_1103	match
+005b0720	SetConsoleTextCol2_1102	match
+005b07f0	SetConsoleTextCol2_1101	match
+005b08b0	SetConsoleTextCol2_1100	match
+005b0980	SetConsoleTextCol2_1099	match
+005b0a40	SetConsoleTextCol2_1098	match
+005b0b00	SetConsoleTextCol2_1097	match
+005b0bc0	SetConsoleTextCol2_1096	match
+005b0c90	SetConsoleTextCol2_1095	match
+005b0d50	SetConsoleTextCol2_1094	match
+005b0e10	SetConsoleTextCol2_1093	match
+005b0ed0	SetConsoleTextCol2_1092	match
+005b0f90	SetConsoleTextCol2_1091	match
+005b1050	SetConsoleTextCol2_1090	match
+005b1110	SetConsoleTextCol2_1089	match
+005b11c0	SetConsoleTextCol2_1088	match
+005b1290	SetConsoleTextCol2_1087	match
+005b1350	SetConsoleTextCol2_1086	match
+005b1410	SetConsoleTextCol2_1085	match
+005b14d0	SetConsoleTextCol2_1084	match
+005b1590	SetConsoleTextCol2_1083	match
+005b1650	SetConsoleTextCol2_1082	match
+005b1710	SetConsoleTextCol2_1081	match
+005b17c0	SetConsoleTextCol2_1080	match
+005b1880	SetConsoleTextCol2_1079	match
+005b1940	SetConsoleTextCol2_1078	match
+005b1a00	SetConsoleTextCol2_1077	match
+005b1ab0	SetConsoleTextCol2_1076	match
+005b1b70	SetConsoleTextCol2_1075	match
+005b1c20	SetConsoleTextCol2_1074	match
+005b1cd0	SetConsoleTextCol2_1073	match
+005b1d60	SetConsoleTextCol2_1072	match
+005b1e60	SetConsoleTextCol2_1071	match
+005b1f50	SetConsoleTextCol2_1070	match
+005b2040	SetConsoleTextCol2_1069	match
+005b2120	SetConsoleTextCol2_1068	match
+005b2210	SetConsoleTextCol2_1067	match
+005b22f0	SetConsoleTextCol2_1066	match
+005b23d0	SetConsoleTextCol2_1065	match
+005b24a0	SetConsoleTextCol2_1064	match
+005b2590	SetConsoleTextCol2_1063	match
+005b2670	SetConsoleTextCol2_1062	match
+005b2750	SetConsoleTextCol2_1061	match
+005b2820	SetConsoleTextCol2_1060	match
+005b2900	SetConsoleTextCol2_1059	match
+005b29d0	SetConsoleTextCol2_1058	match
+005b2aa0	SetConsoleTextCol2_1057	match
+005b2b60	SetConsoleTextCol2_1056	match
+005b2c50	SetConsoleTextCol2_1055	match
+005b2d30	SetConsoleTextCol2_1054	match
+005b2e10	SetConsoleTextCol2_1053	match
+005b2ee0	SetConsoleTextCol2_1052	match
+005b2fc0	SetConsoleTextCol2_1051	match
+005b3090	SetConsoleTextCol2_1050	match
+005b3160	SetConsoleTextCol2_1049	match
+005b3220	SetConsoleTextCol2_1048	match
+005b3300	SetConsoleTextCol2_1047	match
+005b33d0	SetConsoleTextCol2_1046	match
+005b34a0	SetConsoleTextCol2_1045	match
+005b3560	SetConsoleTextCol2_1044	match
+005b3630	SetConsoleTextCol2_1043	match
+005b36f0	SetConsoleTextCol2_1042	match
+005b37b0	SetConsoleTextCol2_1041	match
+005b3860	SetConsoleTextCol2_1040	match
+005b3950	SetConsoleTextCol2_1039	match
+005b3a30	SetConsoleTextCol2_1038	match
+005b3b10	SetConsoleTextCol2_1037	match
+005b3be0	SetConsoleTextCol2_1036	match
+005b3cc0	SetConsoleTextCol2_1035	match
+005b3d90	SetConsoleTextCol2_1034	match
+005b3e60	SetConsoleTextCol2_1033	match
+005b3f20	SetConsoleTextCol2_1032	match
+005b4000	SetConsoleTextCol2_1031	match
+005b40d0	SetConsoleTextCol2_1030	match
+005b41a0	SetConsoleTextCol2_1029	match
+005b4260	SetConsoleTextCol2_1028	match
+005b4330	SetConsoleTextCol2_1027	match
+005b43f0	SetConsoleTextCol2_1026	match
+005b44b0	SetConsoleTextCol2_1025	match
+005b4560	SetConsoleTextCol2_1024	match
+005b4640	SetConsoleTextCol2_1023	match
+005b4710	SetConsoleTextCol2_1022	match
+005b47e0	SetConsoleTextCol2_1021	match
+005b48a0	SetConsoleTextCol2_1020	match
+005b4970	SetConsoleTextCol2_1019	match
+005b4a30	SetConsoleTextCol2_1018	match
+005b4af0	SetConsoleTextCol2_1017	match
+005b4ba0	SetConsoleTextCol2_1016	match
+005b4c70	SetConsoleTextCol2_1015	match
+005b4d30	SetConsoleTextCol2_1014	match
+005b4df0	SetConsoleTextCol2_1013	match
+005b4ea0	SetConsoleTextCol2_1012	match
+005b4f60	SetConsoleTextCol2_1011	match
+005b5010	SetConsoleTextCol2_1010	match
+005b50c0	SetConsoleTextCol2_1009	match
 005b5150	PointExist	match
 005b51a0	GetPointX	match
 005b5220	GetPointY	match
 005b52a0	GetPointZ	match
+005b5310	ResourcesLeftInMoney	match
+005b5350	CreateArtefact	match
 006320b0	Class_00730a1c::FUN_006320b0	match
 006cdef0	ReportScriptError_IS	match
 006cdf20	ReportScriptError_S	match
@@ -157,6 +795,13 @@
 006ce160	ReportScriptError_XX	match
 006ce190	ReportScriptError_SI	match
 006ce1c0	ReportScriptError_SIIIII	match
+006d1d90	FUN_006d1d90	match
+006d1db0	FUN_006d1db0	match
+006d1dd0	FUN_006d1dd0	match
+006d1e00	FUN_006d1e00	match
+006d1e30	FUN_006d1e30	match
+006d1e60	FUN_006d1e60	equiv	the release's second null test, as GetUnit_878's; the stream in ebx from the start, where the original copies it there from ecx
+006d1ed0	FUN_006d1ed0	equiv	the original stores each call's result in the argument's slot, which is dead; VC6 8168 drops the store in every form tried (a kept result, the parameter reused, inline get and put)
 006f3060	FUN_006f3060	fix	the clock: the performance counter, not rdtsc (src/clock.cpp)
 006f3070	FUN_006f3070	fix	the clock's rate exactly, not a calibration whose use wraps at a 4.295 GHz TSC
 006f32e0	FUN_006f32e0	match

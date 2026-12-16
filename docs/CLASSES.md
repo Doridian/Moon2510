@@ -125,3 +125,12 @@ Every class is `Class_<vtable>` until evidence names it. To name one:
 
 No class has been named yet. Not one of the classes' own functions refers
 to a string that looks like a class name (`C[A-Z]…`).
+
+### Classes without a vtable
+
+A class with no virtual functions has no vtable to name it after, and
+`config/classes.tsv` doesn't list it. Until evidence names one, it's
+`Type_<address>`, after the function that best defines it, given in the
+header where it's declared. The first is the game's string,
+`Type_006fe590` (`src/string.h`), after the function that makes its
+buffer. The same evidence as for a class names one.

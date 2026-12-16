@@ -26,7 +26,8 @@ ScriptNative::ScriptNative(desc, native, flag, name, return_type, arg_type..., 0
   registrations end in `ret 4 * (arguments + 1 - flag)`. The other 46 are
   six natives (0x547ac0, 0x6d1dd0, 0x6d1e00, 0x6d1e30, 0x6d1e60,
   0x6d1ed0), each registered with flag 0 and one argument but ending in
-  `ret 4`. They're registered for many types and aren't explained yet.
+  `ret 4`: the compiler's own helpers, which take no hidden argument
+  ("The type helpers", below).
 - `name`: always the same empty string (`00759e7c`). Names aren't
   attached here, and the routine references no native's name at all
   (its only strings are about 60 event and constant names). **Scripts
@@ -108,6 +109,40 @@ What they do give:
   context for finding evidence, but it isn't evidence for a name by
   itself (CLAUDE.md, "Don't guess names").
 
+## The type helpers
+
+The six natives whose `ret` doesn't fit their flag are registered once
+per type, mostly in threes with consecutive indices (105-107 for the type
+at -0xc, 1000-1002 for -0x228's, ...), and scripts call them where they
+copy or drop a value. Assigning an object to a variable compiles to the
+value pushed twice, a call to the type's 0x6d1e00 (it pops one copy), the
+variable's old value pushed and a call to 0x6d1dd0, then the remaining copy
+popped into the variable. So the scripts call them with the value alone,
+and the code agrees:
+- 0x6d1e00 takes a reference on the object (+8, as the counted base,
+  `src/counted.h`).
+- 0x6d1dd0 releases one, as the game does inline elsewhere.
+- 0x547ac0 does nothing, for the types that need nothing done (the
+  integers' 8 and 10; 478 and 479, 2,282 call sites). It's also the
+  default of 37 of the units' slots.
+
+The other three (0x6d1e60, the first of each three; 0x6d1ed0, index 5,
+1,762 call sites; 0x6d1e30, index 477) save and load a script's
+variables. `00a66d1c` is the stream a script's state goes through:
+0x6ce550 (which reads) and 0x6ce5e0 (which writes) set it with 0x6d1e20.
+Each helper gets a variable's address. While the stream's mode has its
+read bit (docs/FORMATS.md, "The streams"), the helper reads the variable,
+and otherwise it writes it:
+- 0x6d1ed0, the integers': 4 bytes (0x6f4590, 0x6f4990).
+- 0x6d1e30, the players': an object (0x6ef240 reads one into the variable,
+  0x6ef0b0 writes one).
+- 0x6d1e60, the counted types': as the players', but before it reads, it
+  releases the object the variable holds.
+
+All six are in `src/natives_runtime.cpp`, with two flag 1 natives beside
+them (indices 9 and 7, 582 call sites) that hand a string or an integer to
+0x619740 with a `%s` or `%d` format.
+
 ## The natives' objects
 
 What a flag 0 native gets as its hidden first argument depends on the
@@ -134,6 +169,7 @@ native. The first known:
 
 - The type objects beyond the four above, and the meaning of the `.eco`
   header word and of the handler slots' second field.
-- The six natives whose `ret` doesn't fit their flag (above).
+- Three of the type helpers (0x6d1e60, 0x6d1ed0, 0x6d1e30), and what the
+  registration flag means for the helpers.
 - The natives that report no name (399), which need evidence from their
   own code.

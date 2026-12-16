@@ -9,10 +9,10 @@ bool grid_bounds(int &x0, int &y0, int &x1, int &y1)
     const Class_0073a940 *level = DAT_00767abc;
     if (!level)
         return false;
-    x0 = level->field_8 >> 2;
-    x1 = level->field_10 >> 2;
-    y0 = level->field_c >> 2;
-    y1 = level->field_14 >> 2;
+    x0 = level->field_8.left >> 2;
+    x1 = level->field_8.right >> 2;
+    y0 = level->field_8.top >> 2;
+    y1 = level->field_8.bottom >> 2;
     return x0 >= 0 && y0 >= 0 && x1 <= GRID_WIDTH && y1 <= GRID_WIDTH;
 }
 

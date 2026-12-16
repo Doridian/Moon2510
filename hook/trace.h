@@ -7,6 +7,7 @@
 // Appends to the trace file; nothing when tracing is off.
 void trace_write(const void *data, DWORD size);
 void trace_install();   // the probes' settings from the environment
+void calls_tick();      // each world tick: the call counts written now and then (hook.cpp)
 
 // The file starts with TraceHeader, then one record per world tick.
 struct TraceHeader {

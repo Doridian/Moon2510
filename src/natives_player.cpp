@@ -5,6 +5,10 @@
 #include "player.h"
 #include "command.h"
 #include "scripterror.h"
+#include "array.h"
+#include "game.h"
+#include "mission.h"
+#include "script.h"
 
 // The natives' names, the original's strings, which their reports give
 extern "C" const char DAT_00749aa4[];   // AddMoney
@@ -26,6 +30,7 @@ extern "C" const char DAT_00749c2c[];   // GetStartingPointY
 extern "C" const char DAT_00749e74[];   // ChooseEnemy
 extern "C" const char DAT_00749a8c[];   // SetEnemy
 extern "C" const char DAT_00749a98[];   // SetNeutral
+extern "C" const char DAT_00749b68[];   // SetAlly
 extern "C" const char DAT_007498a8[];   // AIEnableFeatures
 
 extern "C" int DAT_00749874;            // AIEnableFeatures does nothing while it's 0
@@ -205,7 +210,7 @@ extern "C" int __stdcall GetStartingPointX(Class_00733b90 *player)
             int n = player->field_1c;
             int x = !(level->field_68[n].field_4 & 1) ? -1 : level->field_68[n].field_0;
             if (x >= 0)
-                x += level->field_8;
+                x += level->field_8.left;
             return x;
         }
         return 0;
@@ -222,7 +227,7 @@ extern "C" int __stdcall GetStartingPointY(Class_00733b90 *player)
             int n = player->field_1c;
             int y = !(level->field_68[n].field_4 & 1) ? -1 : level->field_68[n].field_1;
             if (y >= 0)
-                y += level->field_c;
+                y += level->field_8.top;
             return y;
         }
         return 0;
@@ -267,6 +272,15 @@ extern "C" void __stdcall SetEnemy(Class_00733b90 *player, Class_00733b90 *enemy
         return;
     }
     ReportScriptError_X(DAT_00749a8c, player, (unsigned)enemy);
+}
+
+extern "C" void __stdcall SetAlly(Class_00733b90 *player, Class_00733b90 *ally)
+{
+    if (player && ally) {
+        diplomacy(0x11f, player, ally);
+        return;
+    }
+    ReportScriptError_X(DAT_00749b68, player, (unsigned)ally);
 }
 
 extern "C" void __stdcall SetNeutral(Class_00733b90 *player, Class_00733b90 *other)
@@ -340,4 +354,163 @@ Class_0073a940 *Class_00733b90::FUN_004c82b0()
 Class_0073ab3c *Class_00733b90::FUN_004c8ff0()
 {
     return field_12c;
+}
+
+extern "C" const char DAT_00749af4[];   // GetMoneySentToOrbit
+
+extern "C" int __stdcall GetMoneySentToOrbit_440(Class_00733b90 *player)
+{
+    if (player)
+        return player->field_8->field_84;
+    ReportScriptError_V(DAT_00749af4, 0);
+    return 0;
+}
+
+extern "C" void __stdcall FUN_0058db20(Class_00733b90 *player, int a)
+{
+    if (player)
+        player->field_130 = a;
+}
+
+extern "C" void __stdcall FUN_0058d2b0(Class_00733b90 *player, int a)
+{
+    if (player && a >= 0 && a < 32)
+        player->FUN_004c8ff0()->field_140 = a;
+}
+
+extern "C" int __stdcall FUN_0058e180(Class_00733b90 *player)
+{
+    if (player)
+        return player->FUN_004c8ff0()->field_1c4 & 1;
+    return 0;
+}
+
+extern "C" const char DAT_00749d54[];   // IsPointLocated
+
+// Whether the point (in tiles, in layer 0 or 1) is in the level and not
+// marked with the player's bit
+extern "C" int __stdcall IsPointLocated_450(Class_00733b90 *player, int x, int y, int layer)
+{
+    if (player && (layer == 0 || layer == 1)) {
+        RECT *edges = &player->FUN_004c82b0()->field_8;
+        POINT pt;
+        pt.x = x;
+        pt.y = y;
+        if (PtInRect(edges, pt))
+            return (DAT_00767f70[layer][y / 4][x / 4] & player->field_8->field_30) == 0;
+    }
+    ReportScriptError_III(DAT_00749d54, player, x, y, layer);
+    return 0;
+}
+
+extern "C" const char DAT_00749b90[];   // GetScriptUnit
+
+extern "C" Class_0073d150 *__stdcall GetScriptUnit_467(Class_00733b90 *player, int number)
+{
+    if (player) {
+        Class_00730a1c *owner = player->field_8;
+        return owner->FUN_004735b0(number);
+    }
+    ReportScriptError_I(DAT_00749b90, 0, number);
+    return 0;
+}
+
+extern "C" void __stdcall FUN_005725c0(int a, int b, int c, int d, int e, int f, int level);
+
+// The player's level's index, the level asked for each time round
+static inline int level_index_of(Class_00733b90 *player)
+{
+    for (int i = 0; i < 4; i++)
+        if (DAT_00767aac[i] == player->FUN_004c82b0())
+            return i;
+    return -1;
+}
+
+// Only for the part 0x47e0a0 gives: its arguments and its level's index to
+// 0x5725c0
+extern "C" void __stdcall FUN_005884b0(Class_00733b90 *player, int a, int b, int c, int d, int e,
+                                       int f)
+{
+    if (player == DAT_00767a68->FUN_0047e0a0())
+        FUN_005725c0(a, b, c, d, e, f, level_index_of(player));
+}
+
+// The player's AI's arrays at +0x14c and +0x188, with an index below 32, to
+// the AI's 0x579230 (which acts only while its player's +0x48 is 2)
+extern "C" void __stdcall FUN_0058d340(Class_00733b90 *player, int index)
+{
+    if (player && index >= 0 && index < 32)
+        player->FUN_004c8ff0()->FUN_00579230(&player->FUN_004c8ff0()->field_14c, index);
+}
+
+extern "C" void __stdcall FUN_0058d400(Class_00733b90 *player, int index)
+{
+    if (player && index >= 0 && index < 32)
+        player->FUN_004c8ff0()->FUN_00579230(&player->FUN_004c8ff0()->field_188, index);
+}
+
+extern "C" const char DAT_00749d80[];   // Defeat
+extern "C" const char DAT_00749d88[];   // the key of the text Defeat shows its own player
+extern "C" const char DAT_00749d64[];   // the key of the text Defeat shows the others
+extern "C" int DAT_00745420;            // 2: Defeat shows its text with 0x699970
+extern "C" void __stdcall FUN_006958c0(int a);
+extern "C" void __stdcall FUN_00699970(const char *text);
+extern "C" void __stdcall FUN_00657b80(const char *text);
+extern "C" void __stdcall FUN_006279d0(const char *text, int a, int b, int c, int d, int e, int f);
+
+// The player defeated, once (the AI's bit 0 at +0x1c4): for the part the
+// game object gives, its mission's +0x78 cleared and a text shown; for the
+// others, a text with the player's name
+extern "C" void __stdcall Defeat(Class_00733b90 *player)
+{
+    if (player && (player->FUN_004c8ff0()->field_1c4 & 1)) {
+        player->FUN_004c8ff0()->field_1c4 &= ~1;
+        if (DAT_00767a68->FUN_0047e0a0() == player) {
+            player->FUN_004c82b0()->field_1c->field_78 = 0;
+            Type_006fe590 text;
+            text.init();
+            DAT_00757544(&text, DAT_00749d88);
+            if (player->FUN_004c8ff0()->field_1c8 & 0x80000000) {
+                player->FUN_004c8ff0()->field_1c8 &= 0x7fffffff;
+                FUN_006958c0(0);
+            }
+            if (DAT_00745420 == 2)
+                FUN_00699970(text.field_0->field_c);
+            else
+                FUN_00657b80(text.field_0->field_c);
+            text.release();
+        } else {
+            Class_00730a1c *owner = player->field_8;
+            if (owner && !DAT_00767a68->field_2e0) {
+                Type_006fe590 text;
+                text.init();
+                FUN_006fead0(&text, DAT_00749d64, owner->FUN_0046de30(), 0);
+                FUN_006279d0(text.field_0->field_c, 0, 0, 0, 0, 0, 1);
+                text.release();
+            }
+        }
+    } else
+        ReportScriptError_V(DAT_00749d80, player);
+}
+
+extern "C" const char DAT_007498c8[];   // the AI players' scripts' directory
+extern "C" const char DAT_00745498[];   // the scripts' extension
+
+// The player's AI given a script, by its name, to run
+extern "C" void __stdcall FUN_0058d4c0(Class_00733b90 *player, const char *name)
+{
+    if (player && name) {
+        Class_0073ab3c *ai = player->FUN_004c8ff0();
+        Type_006fe590 path;
+        path.init();
+        path.assign(DAT_007498c8);
+        path.append(name);
+        path.append(DAT_00745498);
+        Class_0073ceec *script = FUN_006cf060(path.field_0->field_c);
+        ai->field_2c8 = FUN_006ce670(script, ai->field_44);
+        FUN_006ce4f0(ai->field_2c8);
+        if (script)
+            script->FUN_006cef40();
+        path.release();
+    }
 }

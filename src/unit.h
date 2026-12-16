@@ -16,6 +16,19 @@
 
 class Class_00733b90;
 
+// Three words (constructor 0x4127b0, which clears them): a unit's at +0x28,
+// which 0x536f20 copies out. The scripts read each one's high byte, and the
+// third's top 3 bits (0x4b5fe0, 0x4b6000, 0x4b6020, 0x536e90 and its two
+// neighbours).
+class Type_004127b0 {
+public:
+    Type_004127b0();
+
+    WORD field_0;
+    WORD field_2;
+    WORD field_4;
+};
+
 class Class_00730aec : public Class_0073d150 {
 public:
     virtual int FUN_004768f0(int a);
@@ -60,8 +73,8 @@ public:
     virtual int FUN_0049bd90_s45();
     virtual int FUN_0049bd90_s46();
     virtual int FUN_00477680();
-    virtual int FUN_005463b0();
-    virtual int FUN_005463b0_s49();
+    virtual WORD FUN_005463b0();
+    virtual WORD FUN_005463b0_s49();
     virtual int FUN_005463b0_s50();
     virtual int FUN_005463b0_s51();
     virtual int FUN_005463b0_s52();
@@ -70,7 +83,7 @@ public:
     virtual int FUN_005463b0_s55();
     virtual int FUN_005463b0_s56();
     virtual int FUN_005463b0_s57();
-    virtual int FUN_005463b0_s58();
+    virtual WORD FUN_005463b0_s58();
     virtual int FUN_005463b0_s59();
     virtual int FUN_004778c0(int a, int b, int c, int d, int e, int f, int g);
     virtual int FUN_004a7da0_s61();
@@ -84,11 +97,11 @@ public:
     virtual int FUN_004a7da0_s69();
     virtual int FUN_0049bd90_s70();
     virtual int FUN_0049bd90_s71();
-    virtual int FUN_0049bd90_s72();
+    virtual Class_0073d150 *FUN_0049bd90_s72();
     virtual int FUN_004a7da0_s73();
     virtual int FUN_005463a0_s74(int a);
     virtual int FUN_00630160_s75(int a, int b);
-    virtual int FUN_00630160_s76(int a, int b);
+    virtual Class_0073d150 *FUN_00630160_s76(int a, int b);  // 0x4b74b0's
     virtual int FUN_00547ac0_s77(int a);
     virtual int FUN_0049bd90_s78();
     virtual int FUN_00547ac0_s79(int a);
@@ -99,10 +112,10 @@ public:
     virtual int FUN_00667c90_s84(int a, int b, int c);
     virtual int FUN_00667c90_s85(int a, int b, int c);
     virtual int FUN_00667c90_s86(int a, int b, int c);
-    virtual int FUN_005463a0_s87(int a);
-    virtual int FUN_005463a0_s88(int a);
-    virtual int FUN_005463a0_s89(int a);
-    virtual int FUN_005463a0_s90(int a);
+    virtual int FUN_005463a0_s87(Class_0073d150 *a);
+    virtual int FUN_005463a0_s88(Class_0073d150 *a);
+    virtual int FUN_005463a0_s89(Class_0073d150 *a);
+    virtual int FUN_005463a0_s90(Class_0073d150 *a);
     virtual int FUN_0049bd90_s91();
     virtual int FUN_0049bd90_s92();
     virtual int FUN_0049bd90_s93();
@@ -117,7 +130,7 @@ public:
     virtual int FUN_004c62b0_s102(int a, int b, int c);
     virtual int FUN_004c62b0_s103(int a, int b, int c);
     virtual int FUN_004786d0_s104(int a, int b, int c, int d);
-    virtual int FUN_00547ac0_s105(int a);
+    virtual int FUN_00547ac0_s105(Class_0073d150 *a);
     virtual int FUN_004a7da0_s106();
     virtual int FUN_004a7da0_s107();
     virtual int FUN_00547ac0_s108(int a);
@@ -135,9 +148,9 @@ public:
     virtual int FUN_005463a0_s120(int a);
     virtual int FUN_005463a0_s121(int a);
     virtual int FUN_005463a0_s122(int a);
-    virtual int FUN_004c62b0_s123(int a, int b, int c);
+    virtual int FUN_004c62b0_s123(int a, Class_0073d150 *b, int c);
     virtual int FUN_0054b720(int a, int b, int c, int d, int e);
-    virtual int FUN_00630160_s125(int a, int b);
+    virtual int FUN_00630160_s125(int a, Class_0073d150 *b);
     virtual int FUN_00478720(int a, int b, int c, int d);
     virtual int FUN_005e4480_s127(int a, int b);
     virtual int FUN_00547ac0_s128(int a);
@@ -147,13 +160,13 @@ public:
     virtual int FUN_0049bd90_s132();
     virtual int FUN_0049bd90_s133();
     virtual int FUN_0049bd90_s134();
-    virtual int FUN_0049bd90_s135();
+    virtual Class_0073d150 *FUN_0049bd90_s135();
     virtual int FUN_004a7da0_s136();
-    virtual int FUN_00547ac0_s137(int a);
+    virtual int FUN_00547ac0_s137(Class_0073d150 *a);
     virtual int FUN_00547ac0_s138(int a);
-    virtual int FUN_005463a0_s139(int a);
+    virtual int FUN_005463a0_s139(Class_0073d150 *a);
     virtual int FUN_00667c90_s140(int a, int b, int c);
-    virtual int FUN_00630160_s141(int a, int b);
+    virtual int FUN_00630160_s141(int a, Class_0073d150 *b);
     virtual int FUN_00478720_s142(int a, int b, int c, int d);
     virtual int FUN_005463a0_s143(int a);
     virtual int FUN_0049bd90_s144();
@@ -194,8 +207,8 @@ public:
     virtual int FUN_004a7da0_s179();
     virtual int FUN_0049bd90_s180();
     virtual int FUN_0049bd90_s181();
-    virtual int FUN_005463a0_s182(int a);
-    virtual int FUN_0049bd90_s183();
+    virtual int FUN_005463a0_s182(Class_0073d150 *a);
+    virtual Class_0073d150 *FUN_0049bd90_s183();
     virtual int FUN_004c62b0_s184(int a, int b, int c);
     virtual int FUN_004a7da0_s185();
     virtual int FUN_0049bd90_s186();
@@ -207,35 +220,35 @@ public:
     virtual int FUN_0049bd90_s192();
     virtual int FUN_0049bd90_s193();
     virtual int FUN_0049bd90_s194();
-    virtual int FUN_0049bd90_s195();
-    virtual int FUN_0049bd90_s196();
+    virtual Class_0073d150 *FUN_0049bd90_s195();
+    virtual Class_0073d150 *FUN_0049bd90_s196();
     virtual int FUN_004a7da0_s197();
     virtual int FUN_004a7da0_s198();
     virtual int FUN_004c62b0_s199(int a, int b, int c);
     virtual int FUN_0049bd90_s200();
     virtual int FUN_0049bd90_s201();
     virtual int FUN_0049bd90_s202();
-    virtual int FUN_005463a0_s203(int a);
-    virtual int FUN_0049bd90_s204();
+    virtual int FUN_005463a0_s203(Class_0073d150 *a);
+    virtual Class_0073d150 *FUN_0049bd90_s204();
     virtual int FUN_0049bd90_s205();
     virtual int FUN_0049bd90_s206();
     virtual int FUN_0049bd90_s207();
-    virtual int FUN_005463a0_s208(int a);
-    virtual int FUN_0049bd90_s209();
+    virtual int FUN_005463a0_s208(Class_0073d150 *a);
+    virtual Class_0073d150 *FUN_0049bd90_s209();
     virtual int FUN_0049bd90_s210();
     virtual int FUN_0049bd90_s211();
     virtual int FUN_0049bd90_s212();
     virtual int FUN_00667c90_s213(int a, int b, int c);
     virtual int FUN_00667c90_s214(int a, int b, int c);
     virtual int FUN_00667c90_s215(int a, int b, int c);
-    virtual int FUN_0049bd90_s216();
-    virtual int FUN_0049bd90_s217();
-    virtual int FUN_0049bd90_s218();
-    virtual int FUN_0049bd90_s219();
-    virtual int FUN_00547ac0_s220(int a);
-    virtual int FUN_00547ac0_s221(int a);
-    virtual int FUN_005e4480_s222(int a, int b);
-    virtual int FUN_00547ac0_s223(int a);
+    virtual Class_0073d150 *FUN_0049bd90_s216();
+    virtual Class_0073d150 *FUN_0049bd90_s217();
+    virtual Class_0073d150 *FUN_0049bd90_s218();
+    virtual Class_0073d150 *FUN_0049bd90_s219();
+    virtual int FUN_00547ac0_s220(Class_0073d150 *a);
+    virtual int FUN_00547ac0_s221(Class_0073d150 *a);
+    virtual int FUN_005e4480_s222(Class_0073d150 *a, int b);
+    virtual int FUN_00547ac0_s223(Class_0073d150 *a);
     virtual int FUN_0049bd90_s224();
     virtual int FUN_0049bd90_s225();
     virtual int FUN_0049bd90_s226();
@@ -246,15 +259,15 @@ public:
     virtual int FUN_0049bd90_s231();
     virtual int FUN_0049bd90_s232();
     virtual int FUN_0049bd90_s233();
-    virtual int FUN_005463a0_s234(int a);
-    virtual int FUN_005463a0_s235(int a);
-    virtual int FUN_005463a0_s236(int a);
-    virtual int FUN_005463a0_s237(int a);
-    virtual int FUN_005463a0_s238(int a);
-    virtual int FUN_00478720_s239(int a, int b, int c, int d);
-    virtual int FUN_005463a0_s240(int a);
-    virtual int FUN_005463a0_s241(int a);
-    virtual int FUN_005463a0_s242(int a);
+    virtual int FUN_005463a0_s234(Class_0073d150 *a);
+    virtual int FUN_005463a0_s235(Class_0073d150 *a);
+    virtual int FUN_005463a0_s236(Class_0073d150 *a);
+    virtual int FUN_005463a0_s237(Class_0073d150 *a);
+    virtual int FUN_005463a0_s238(Class_0073d150 *a);
+    virtual int FUN_00478720_s239(Class_0073d150 *a, int b, int c, int d);
+    virtual int FUN_005463a0_s240(Class_0073d150 *a);
+    virtual int FUN_005463a0_s241(Class_0073d150 *a);
+    virtual int FUN_005463a0_s242(Class_0073d150 *a);
     virtual int FUN_005463a0_s243(int a);
     virtual int FUN_00547ac0_s244(int a);
     virtual int FUN_00547ac0_s245(int a);
@@ -264,15 +277,15 @@ public:
     virtual int FUN_0049bd90_s249();
     virtual int FUN_0049bd90_s250();
     virtual int FUN_0049bd90_s251();
-    virtual int FUN_005463a0_s252(int a);
-    virtual int FUN_0049bd90_s253();
+    virtual int FUN_005463a0_s252(Class_0073d150 *a);
+    virtual Class_0073d150 *FUN_0049bd90_s253();
     virtual int FUN_0049bd90_s254();
     virtual int FUN_0049bd90_s255();
     virtual int FUN_0049bd90_s256();
     virtual int FUN_0049bd90_s257();
     virtual int FUN_0049bd90_s258();
     virtual int FUN_0049bd90_s259();
-    virtual int FUN_0049bd90_s260();
+    virtual Class_0073d150 *FUN_0049bd90_s260();
     virtual int FUN_0049bd90_s261();
     virtual int FUN_0049bd90_s262();
     virtual int FUN_0049bd90_s263();
@@ -281,7 +294,7 @@ public:
     virtual int FUN_0049bd90_s266();
     virtual int FUN_0049bd90_s267();
     virtual int FUN_004a7da0_s268();
-    virtual int FUN_0049bd90_s269();
+    virtual Class_0073d150 *FUN_0049bd90_s269();
     virtual int FUN_004a7da0_s270();
     virtual int FUN_004a7da0_s271();
     virtual int FUN_0049bd90_s272();
@@ -302,6 +315,15 @@ public:
     virtual int FUN_0049bd90_s287();
     virtual int FUN_0049bd90_s288();
     virtual int FUN_0049bd90_s289();
+
+    void FUN_00536f20(Type_004127b0 *position);  // its words at +0x28 copied out
+    int FUN_00536f50();                 // whether +0x10's +0x7c is 0x10
+    int FUN_00536f60();                 // whether +0x10's +0x7c is 0x19
+
+    BYTE unknown_c[0x28 - 0xc];
+    Type_004127b0 field_28;             // cleared by the constructor (0x4767c0)
+    BYTE unknown_2e[0x44 - 0x2e];       // the constructor's fields go to +0x40; where
+                                        // this class's own end isn't known
 };
 
 class Class_007372b8 : public Class_00730aec {
@@ -350,7 +372,7 @@ public:
     virtual int FUN_004c62b0_s327(int a, int b, int c);
     virtual int FUN_005e4480_s328(int a, int b);
     virtual int FUN_005e4480_s329(int a, int b);
-    virtual int FUN_00410c40(int a, int b);
+    virtual int FUN_00410c40(Type_004127b0 *position, int *b);  // 0x536e90's
     virtual int FUN_005e4480_s331(int a, int b);
     virtual int FUN_00547ac0_s332(int a);
     virtual int FUN_00547ac0_s333(int a);
@@ -380,9 +402,11 @@ public:
     virtual int FUN_00410720(int a, int b);
     virtual int FUN_00410690(int a);
     virtual int FUN_00410640(int a, int b);
-    virtual int FUN_00410030(int a, int b);
+    virtual int FUN_00410030(Class_00733b90 *player, int b);   // ChangePlayer's (b 1)
     virtual int FUN_00547ac0_s361(int a);
     virtual int FUN_00630160_s362(int a, int b);
+
+    int FUN_0040def0();                 // its +0x74 (0x537480)
 };
 
 #endif

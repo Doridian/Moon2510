@@ -6,8 +6,12 @@
 #ifndef E2150_PLAYER_H
 #define E2150_PLAYER_H
 
+#include "array.h"
+
 class Class_00733b90;
-class Class_0072bcd4;
+class Class_0073d150;
+class Class_0073ac24;
+class Type_006ce670;
 
 // A player (0x22c bytes; constructor 0x46b990, config/classes.tsv)
 class Class_00730a1c {
@@ -36,6 +40,7 @@ public:
     Class_00733b90 *FUN_0046ded0(int level);    // its part in a level, by the level's index
     const char *FUN_0046de30();         // its name's characters (+0x18's, from +0xc)
     void FUN_0046ddc0(const char *name);    // its name: SetName's
+    Class_0073d150 *FUN_004735b0(int number);   // GetScriptUnit_467's
 
     BYTE unknown_04[4];
     Class_00733b90 *field_8[4];         // its parts, by level (0x46ce50 makes them)
@@ -45,7 +50,9 @@ public:
     BYTE unknown_32[0x2e];
     int field_60;                       // EnableMilitaryUnitsLimit's
     int field_64;                       // SetMilitaryUnitsLimit's
-    BYTE unknown_68[0x184 - 0x68];
+    BYTE unknown_68[0x84 - 0x68];
+    int field_84;                       // GetMoneySentToOrbit_440's
+    BYTE unknown_88[0x184 - 0x88];
     int field_184[20];                  // the scripts' data (GetScriptData, SetScriptData);
                                         // the constructor clears 20, the loader reads 20
     BYTE unknown_1d4[0x22c - 0x1d4];
@@ -63,11 +70,15 @@ public:
     virtual void FUN_0055cdb0();
 
     BYTE unknown_04[4];
-    int field_8;                        // its left edge, in tiles
-    int field_c;                        // its top edge, in tiles
-    int field_10;                       // its right edge, in tiles
-    int field_14;                       // its bottom edge, in tiles
-    BYTE unknown_18[0x68 - 0x18];
+    RECT field_8;                       // its edges, in tiles: a RECT, as
+                                        // IsPointLocated_450 hands it to PtInRect
+    BYTE unknown_18[4];
+    Class_0073ac24 *field_1c;           // its mission (0x590300, given the level), counted
+    BYTE unknown_20[0x3c - 0x20];
+    int field_3c;                       // GetMissionTime's
+    BYTE unknown_40[0x5c - 0x40];
+    int field_5c;                       // the resources left: ResourcesLeftInMoney scales it
+    BYTE unknown_60[0x68 - 0x60];
     struct {
         BYTE field_0;                   // x, from the left edge: GetStartingPointX's
         BYTE field_1;                   // y, from the top edge: GetStartingPointY's
@@ -80,10 +91,21 @@ public:
     // A point by its number: its x and y (in tiles), its bit 16 and its bits
     // from 17, from the table at +0x178; 0 if there's no such point
     int FUN_00562890(unsigned point, int *x, int *y, unsigned *z, WORD *w);
+    void FUN_00567f10(int a, int b, int c, int d, int e, int f, int g);    // Snow's
 };
 
 // The levels: the surface and the tunnels (0x469000 fills it)
 extern "C" Class_0073a940 *DAT_00767aac[4];
+
+// A level's index in DAT_00767aac, or -1: inline in GetWorldNum, IsInWorld,
+// 0x4c8270, 0x5884b0 and 0x5903d0
+static inline int level_index(const Class_0073a940 *level)
+{
+    for (int i = 0; i < 4; i++)
+        if (DAT_00767aac[i] == level)
+            return i;
+    return -1;
+}
 
 // What a player's part in a level makes at +0x12c (0x2cc bytes;
 // constructor 0x579570, given the part)
@@ -95,12 +117,26 @@ public:
     virtual Class_0073ab3c *FUN_00578e90(unsigned flags);  // the deleting destructor
     virtual int FUN_0057a430();
 
-    BYTE unknown_04[0xec - 4];
+    void FUN_00579230(Class_00733c60 *array, int index);
+
+    BYTE unknown_04[0x44 - 4];
+    Class_00733b90 *field_44;           // its part (the constructor's argument)
+    BYTE unknown_48[0xec - 0x48];
     int field_ec;                       // a player's number, ChooseEnemy's; -1 at first
-    BYTE unknown_f0[0x1c4 - 0xf0];
+    BYTE unknown_f0[0x140 - 0xf0];
+    int field_140;                      // 0 to 31: 0x58d2b0 sets it
+    BYTE unknown_144[0x14c - 0x144];
+    Class_00733c60 field_14c;           // 0x58d340 hands one to 0x579230
+    Class_00733c60 field_160;
+    Class_00733c60 field_174;
+    Class_00733c60 field_188;           // 0x58d400 hands one to 0x579230
+    Class_00733c60 field_19c;
+    BYTE unknown_1b0[0x1c4 - 0x1b0];
     unsigned field_1c4;                 // features: AIEnableFeatures sets and clears its bits
                                         // but 0, 2 and 3
-    BYTE unknown_1c8[0x2cc - 0x1c8];
+    unsigned field_1c8;                 // bit 31: Defeat clears it, and calls 0x6958c0
+    BYTE unknown_1cc[0x2c8 - 0x1cc];
+    Type_006ce670 *field_2c8;           // its script, running: 0x58d4c0 sets it
 };
 
 class Class_0072dd94;
@@ -129,6 +165,8 @@ public:
     int FUN_004c96e0(Class_0072dd94 *command);  // carries out a player's command, by type
     Class_0072bcd4 **FUN_004cb610();    // its buildings (+0x2c; 0 until the first is added)
 
+    int FUN_005371e0();                 // its +0x1c, the player's number (0x5371a0)
+
     BYTE unknown_04[4];
     Class_00730a1c *field_8;            // its player (FUN_004c8150)
     Class_0073a940 *field_c;            // its level (FUN_004c8270)
@@ -140,7 +178,7 @@ public:
     int field_48;                       // money
     BYTE unknown_4c[0x12c - 0x4c];
     Class_0073ab3c *field_12c;          // made by the constructor
-    BYTE unknown_130[4];
+    int field_130;                      // 0x58db20 sets it
     int field_134;                      // money collected by now
     BYTE unknown_138[4];
     int field_13c;                      // money: AddMoney and SetMoney both add to it

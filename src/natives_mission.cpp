@@ -6,6 +6,8 @@
 #include <windows.h>
 #undef SetTimer
 #include "mission.h"
+#include "game.h"
+#include "counted.h"
 #include "scripterror.h"
 
 // The natives' names, for their error reports
@@ -24,28 +26,6 @@ extern "C" const char DAT_0074a65c[];   // EnableEndMissionButton
 
 extern "C" void FUN_005722f0();         // sets DAT_009d08dc and clears DAT_009d08d8
 extern "C" void __stdcall FUN_005722c0(int a, int b);
-
-// The goals up to this one, the new ones' words cleared: each goal native
-// has this inline
-static inline void grow_goals(Class_0073ac24 *mission, int goal)
-{
-    int count = mission->field_50.field_8, size = goal + 1;
-    mission->field_50.FUN_005b5870(count < size ? size : count, -1, 1);
-    for (int i = count; i < mission->field_50.field_8; i++) {
-        mission->field_50.field_4[i].field_4 = 0;
-        mission->field_50.field_4[i].field_8 = 0;
-    }
-}
-
-// A level's index in DAT_00767aac, or -1: inline here, in 0x4c8270 and in
-// 0x5903d0
-static inline int level_index(const Class_0073a940 *level)
-{
-    for (int i = 0; i < 4; i++)
-        if (DAT_00767aac[i] == level)
-            return i;
-    return -1;
-}
 
 // Its level's index; 0 with no level
 extern "C" int __stdcall GetWorldNum(Class_0073ac24 *mission)
@@ -151,7 +131,7 @@ extern "C" int __stdcall GetPointX(Class_0073ac24 *mission, unsigned point)
             return x;
         ReportScriptError_I(DAT_0074a6e8, mission, point);
         Class_0073a940 *level = mission->field_4c;
-        return (level->field_10 + level->field_8) / 2;
+        return (level->field_8.right + level->field_8.left) / 2;
     }
     ReportScriptError_I(DAT_0074a6e8, 0, point);
     return 0;
@@ -167,7 +147,7 @@ extern "C" int __stdcall GetPointY(Class_0073ac24 *mission, unsigned point)
             return y;
         ReportScriptError_I(DAT_0074a6f4, mission, point);
         Class_0073a940 *level = mission->field_4c;
-        return (level->field_14 + level->field_c) / 2;
+        return (level->field_8.bottom + level->field_8.top) / 2;
     }
     ReportScriptError_I(DAT_0074a6f4, 0, point);
     return 0;
@@ -222,4 +202,198 @@ extern "C" void __stdcall EnableEndMissionButton_872(Class_0073ac24 *mission, in
 Class_00733b90 *Class_00730a1c::FUN_0046ded0(int level)
 {
     return field_8[level];
+}
+
+extern "C" const char DAT_0074a570[];   // GetMissionTime
+extern "C" const char DAT_0074a70c[];   // ResourcesLeftInMoney
+extern "C" int DAT_0074119c;            // ResourcesLeftInMoney divides by it; 0x5912e0 sets it
+extern "C" int DAT_007411a0;            // ResourcesLeftInMoney multiplies by it
+extern "C" int DAT_009d0910;            // 0x572a00 returns it
+extern "C" int DAT_009d092c;            // 0x572a30 sets it, 0 to 255
+
+extern "C" int __stdcall GetMissionTime(Class_0073ac24 *mission)
+{
+    if (mission)
+        return mission->field_4c->field_3c;
+    ReportScriptError_V(DAT_0074a570, 0);
+    return 0;
+}
+
+extern "C" int __stdcall ResourcesLeftInMoney(Class_0073ac24 *mission)
+{
+    if (mission)
+        return mission->field_4c->field_5c * DAT_007411a0 / DAT_0074119c;
+    ReportScriptError_V(DAT_0074a70c, 0);
+    return 0;
+}
+
+// These three are registered without the script's object (flag 1)
+
+extern "C" int __stdcall FUN_00572a00()
+{
+    return DAT_009d0910;
+}
+
+extern "C" void __stdcall FUN_00572a30(int a)
+{
+    if (a >= 0 && a < 256)
+        DAT_009d092c = a;
+}
+
+extern "C" void __stdcall FUN_005912e0(int a)
+{
+    DAT_0074119c = a;
+}
+
+extern "C" const char DAT_0074a5c4[];   // Snow
+
+extern "C" void __stdcall Snow(Class_0073ac24 *mission, int a, int b, int c, int d, int e, int f, int g)
+{
+    if (mission) {
+        mission->field_4c->FUN_00567f10(a, b, c, d, e, f, g);
+        return;
+    }
+    ReportScriptError_IIIIIII(DAT_0074a5c4, 0, a, b, c, d, e, f, g);
+}
+
+extern "C" const char DAT_0074a724[];   // CreateArtefact
+extern "C" void __stdcall FUN_004165d0(const char *name, int a, int b, int layer, int c, int d, int e);
+
+// Its arguments, and -1, to 0x4165d0; the layer is 0 or 1
+extern "C" void __stdcall CreateArtefact(Class_0073ac24 *mission, const char *name, int a, int b,
+                                         int layer, int c, int d)
+{
+    if (mission && (layer == 0 || layer == 1)) {
+        FUN_004165d0(name, a, b, layer, c, d, -1);
+        return;
+    }
+    ReportScriptError_SIIIII(DAT_0074a724, mission, name, a, b, layer, c, d);
+}
+
+// Registered without the script's object (flag 1): 0x5718c0 and 0x469510
+// with some of their arguments fixed
+
+extern "C" void __stdcall FUN_005718c0(int a, const char *b, const char *c, const char *d, int e,
+                                       int f, int g, int h, int i, int j, int k, int l, int m,
+                                       int n);
+
+extern "C" void __stdcall FUN_00571b20(int a, const char *b, const char *c, const char *d, int e,
+                                       int f, int g, int h, int i, int j)
+{
+    FUN_005718c0(a, b, c, d, e, f, g, h, i, j, -1, -1, -1, -1);
+}
+
+extern "C" void __stdcall FUN_00571ae0(int a, const char *b, const char *c, const char *d, int e,
+                                       int f, int g, int h, int i, int j, int k)
+{
+    FUN_005718c0(a, b, c, d, e, f, g, h, i, j, k, -1, -1, -1);
+}
+
+extern "C" void __stdcall FUN_00469510(int a, int b, int c, int d, int e, int f);
+
+// a 0 to 14, b 1 to 3; the string isn't used
+extern "C" void __stdcall FUN_005723a0(int a, int b, int c, const char *)
+{
+    if ((b == 1 || b == 2 || b == 3) && a >= 0 && a < 15)
+        FUN_00469510(a, b, c ? 0x10 : 0, c == 0, 1, 0);
+}
+
+extern "C" int DAT_009d0900;            // 0x572280 sets it from b when a is 0
+extern "C" int DAT_009d0920;            // 0x572280 takes b only below it
+extern "C" void __stdcall FUN_00571f70(int a, int b, int c);
+
+extern "C" void __stdcall FUN_00572280(int a, int b, int c)
+{
+    if (a >= 0 && a < 4) {
+        if (a == 0)
+            DAT_009d0900 = b;
+        if (b < DAT_009d0920 && b >= 0)
+            FUN_00571f70(a, b, c);
+    }
+}
+
+extern "C" const char DAT_0074a580[];   // RegisterGoal
+extern "C" const char *__stdcall FUN_006eda90(const char *key);    // the text kept for a key
+
+extern "C" void __stdcall RegisterGoal_862(Class_0073ac24 *mission, int goal, const char *key)
+{
+    if (!mission || goal < 0) {
+        ReportScriptError_IS(DAT_0074a580, mission, goal, key);
+        return;
+    }
+    grow_goals(mission, goal);
+    Type_006fe590 &text = mission->field_50.field_4[goal].field_0;
+    text.assign(FUN_006eda90(key));
+}
+
+extern "C" const char DAT_0074a62c[];   // GetUnit
+// The object at a point (in tiles, in layer 0 or 1), a reference taken
+extern "C" void __stdcall FUN_005488c0(int x, int y, int layer, Class_0073d150 **object);
+
+// The object at the point, or 0. Its reference is given back before it's
+// returned. There's no test of the mission.
+extern "C" Class_0073d150 *__stdcall GetUnit_878(Class_0073ac24 *mission, int x, int y, int layer)
+{
+    if (layer == 0 || layer == 1) {
+        POINT pt;
+        pt.x = x;
+        pt.y = y;
+        if (PtInRect(&mission->field_4c->field_8, pt)) {
+            Class_0073d150 *object = 0;
+            FUN_005488c0(x, y, layer, &object);
+            release_deleting(object);
+            return object;
+        }
+    }
+    ReportScriptError_III(DAT_0074a62c, mission, x, y, layer);
+    return 0;
+}
+
+extern "C" const char DAT_0074a614[];   // ShowArea
+extern "C" const char DAT_0074a5fc[];   // KillArea
+extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, int a, int x, int y, int layer, int b);
+extern "C" void __stdcall FUN_004d0920(Class_0073a940 *level, int a, int x, int y, int layer, int b);
+
+// a below 0x10000; the point (in tiles) in the level, in layer 0 or 1
+#define AREA_NATIVE(name, report, function)                                 \
+    extern "C" void __stdcall name(Class_0073ac24 *mission, unsigned a, int x, int y,   \
+                                   int layer, int b)                         \
+    {                                                                        \
+        if (mission && !(a & 0xffff0000)) {                                  \
+            POINT pt;                                                        \
+            pt.x = x;                                                        \
+            pt.y = y;                                                        \
+            if (PtInRect(&mission->field_4c->field_8, pt) && (layer == 0 || layer == 1)) { \
+                function(mission->field_4c, a, x, y, layer, b);              \
+                return;                                                      \
+            }                                                                \
+        }                                                                    \
+        ReportScriptError_IIIII(report, mission, a, x, y, layer, b);         \
+    }
+
+AREA_NATIVE(ShowArea, DAT_0074a614, FUN_004d1560)
+AREA_NATIVE(KillArea, DAT_0074a5fc, FUN_004d0920)
+
+extern "C" int DAT_009d0908;            // 0x572550 sets it
+
+extern "C" void __stdcall FUN_00572550(int a)
+{
+    DAT_009d0908 = a;
+}
+
+extern "C" void __stdcall FUN_00571aa0(int a, const char *b, const char *c, const char *d, int e,
+                                       int f, int g, int h, int i, int j, int k, int l)
+{
+    FUN_005718c0(a, b, c, d, e, f, g, h, i, j, k, l, -1, -1);
+}
+
+// The text, as a string of the game's, to the game object (0x489990)
+extern "C" void __stdcall FUN_005723f0(const char *text)
+{
+    if (text && DAT_00767a68) {
+        Type_006fe590 string;
+        string.make(text);
+        DAT_00767a68->FUN_00489990(string);
+        string.release();
+    }
 }

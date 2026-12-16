@@ -4,8 +4,12 @@
 //
 // E2150_HOOKS_OFF, a list of names (or *), leaves those functions the
 // original's, to bisect a regression. E2150_TRACE, a file name, turns the
-// probes on and writes their trace there. hook.log, in the working
-// directory, says what was done.
+// probes on and writes their trace there. E2150_CALLS, a file name, counts
+// the calls to each of ours that come through the original's address: the
+// jump goes through a stub that counts (lock inc) first, and the counts are
+// written there every 20 world ticks while tracing (calls_tick). Calls from
+// one of ours to another in src/ go straight there and aren't counted.
+// hook.log, in the working directory, says what was done.
 
 #include <windows.h>
 #include "trace.h"
@@ -35,6 +39,43 @@ extern "C" const DWORD g_exeTimeStamp;  // the executable's PE header, to refuse
 
 static HANDLE g_log = INVALID_HANDLE_VALUE;
 static HANDLE g_trace = INVALID_HANDLE_VALUE;
+static HANDLE g_calls = INVALID_HANDLE_VALUE;
+static DWORD *g_counts;     // by hook
+static BYTE *g_stubs;       // 16 bytes a hook: lock inc [count]; jmp ours
+static DWORD g_ticks;
+
+const DWORD STUB = 16;
+
+// The jump target for hook i: a stub counting its calls, then ours
+static void *counting(DWORD i, void *ours)
+{
+    BYTE *s = g_stubs + STUB * i;
+    s[0] = 0xF0;    // lock
+    s[1] = 0xFF;    // inc dword ptr [count]
+    s[2] = 0x05;
+    *(DWORD *)(s + 3) = (DWORD)&g_counts[i];
+    s[7] = 0xE9;    // jmp rel32
+    *(DWORD *)(s + 8) = (DWORD)ours - ((DWORD)s + 12);
+    return s;
+}
+
+static void calls_write()
+{
+    char line[192];
+    DWORD n;
+    SetFilePointer(g_calls, 0, NULL, FILE_BEGIN);
+    for (DWORD i = 0; i < g_hookCount; i++) {
+        wsprintfA(line, "%08lx\t%s\t%lu\r\n", g_hooks[i].original, g_hooks[i].name, g_counts[i]);
+        WriteFile(g_calls, line, lstrlenA(line), &n, NULL);
+    }
+    SetEndOfFile(g_calls);
+}
+
+void calls_tick()
+{
+    if (g_calls != INVALID_HANDLE_VALUE && ++g_ticks % 20 == 0)
+        calls_write();
+}
 
 void trace_write(const void *data, DWORD size)
 {
@@ -97,12 +138,23 @@ static void install()
 
     if (!GetEnvironmentVariableA("E2150_HOOKS_OFF", off, sizeof off))
         off[0] = 0;
+    char calls[MAX_PATH];
+    if (GetEnvironmentVariableA("E2150_CALLS", calls, sizeof calls)) {
+        g_counts = (DWORD *)VirtualAlloc(NULL, g_hookCount * sizeof(DWORD), MEM_COMMIT, PAGE_READWRITE);
+        g_stubs = (BYTE *)VirtualAlloc(NULL, g_hookCount * STUB, MEM_COMMIT, PAGE_EXECUTE_READWRITE);
+        if (g_counts && g_stubs)
+            g_calls = CreateFileA(calls, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS,
+                                  FILE_ATTRIBUTE_NORMAL, NULL);
+        say(g_calls != INVALID_HANDLE_VALUE ? "hook: counting calls\r\n"
+                                            : "hook: can't count calls\r\n");
+    }
     DWORD on = 0, i;
     for (i = 0; i < g_hookCount; i++) {
         const Hook &h = g_hooks[i];
         const char *what = "off";
         if (!listed(off, h.name))
-            what = patch(h.original, h.ours) ? (on++, "on") : "FAILED";
+            what = patch(h.original, g_calls != INVALID_HANDLE_VALUE ? counting(i, h.ours) : h.ours)
+                   ? (on++, "on") : "FAILED";
         wsprintfA(line, "%08lx %s %s\r\n", h.original, what, h.name);
         say(line);
     }

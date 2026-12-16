@@ -1,0 +1,1583 @@
+// The unit scripts' natives that call one slot of the script's unit, their
+// hidden first argument (docs/HOOK.md, "The script natives"): nothing if the
+// unit is 0, else the slot with the arguments, its value returned. Their
+// slots' types in src/unit.h come from the natives' bindings.
+#include <windows.h>
+#include "unit.h"
+#include "player.h"
+#include "scripterror.h"
+
+extern "C" void __stdcall FUN_0044a5c0(Class_00730aec *unit)
+{
+    if (unit)
+        unit->FUN_004a7da0_s270();
+}
+
+extern "C" void __stdcall FUN_0044a5f0(Class_00730aec *unit)
+{
+    if (unit)
+        unit->FUN_004a7da0_s271();
+}
+
+extern "C" int __stdcall FUN_0044a620(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s272();
+    return 0;
+}
+
+extern "C" void __stdcall FUN_0044a680(Class_00730aec *unit, int a, int b, int c, int d, int e)
+{
+    if (unit)
+        unit->FUN_0054b720_s273(a, b, c, d, e);
+}
+
+extern "C" void __stdcall FUN_0044a860(Class_00730aec *unit, int a)
+{
+    if (unit)
+        unit->FUN_00547ac0_s274(a);
+}
+
+extern "C" int __stdcall FUN_0044a8b0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s275();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0044a8e0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s276();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0044a930(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        return unit->FUN_00667c90_s277(a, b, c);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0044aa00(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s278();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0044aec0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s279();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0044aef0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s280();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0044b870(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        return unit->FUN_00667c90_s282(a, b, c);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0044ba80(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        return unit->FUN_00667c90_s283(a, b, c);
+    return 0;
+}
+
+extern "C" void __stdcall FUN_0044bbb0(Class_00730aec *unit)
+{
+    if (unit)
+        unit->FUN_004a7da0_s284();
+}
+
+extern "C" int __stdcall FUN_0044bbf0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s285();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0044bcf0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s286();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0044bdf0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s287();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0044bea0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s288();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0044bf40(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s289();
+    return 0;
+}
+
+extern "C" void __stdcall FUN_0045b6a0(Class_00730aec *unit)
+{
+    if (unit)
+        unit->FUN_004a7da0_s197();
+}
+
+extern "C" void __stdcall FUN_0045b6d0(Class_00730aec *unit)
+{
+    if (unit)
+        unit->FUN_004a7da0_s198();
+}
+
+extern "C" void __stdcall FUN_0045b700(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        unit->FUN_004c62b0_s199(a, b, c);
+}
+
+extern "C" int __stdcall FUN_0045b770(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s200();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0045b7d0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s201();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0045b830(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s202();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0045b860(Class_00730aec *unit, Class_0073d150 *a)
+{
+    if (unit)
+        return unit->FUN_005463a0_s203(a);
+    return 0;
+}
+
+extern "C" Class_0073d150 *__stdcall FUN_0045b8e0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s204();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0045b960(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s205();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0045b9a0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s206();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0045b9e0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s207();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0045ba20(Class_00730aec *unit, Class_0073d150 *a)
+{
+    if (unit)
+        return unit->FUN_005463a0_s208(a);
+    return 0;
+}
+
+extern "C" Class_0073d150 *__stdcall FUN_0045baa0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s209();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0045bb20(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s210();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0045bb60(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s211();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0045bba0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s212();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0045bbe0(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        return unit->FUN_00667c90_s213(a, b, c);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0045bd30(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        return unit->FUN_00667c90_s214(a, b, c);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0045bd90(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        return unit->FUN_00667c90_s215(a, b, c);
+    return 0;
+}
+
+extern "C" Class_0073d150 *__stdcall FUN_0045bdf0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s216();
+    return 0;
+}
+
+extern "C" Class_0073d150 *__stdcall FUN_0045be30(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s217();
+    return 0;
+}
+
+extern "C" Class_0073d150 *__stdcall FUN_0045be70(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s218();
+    return 0;
+}
+
+extern "C" Class_0073d150 *__stdcall FUN_0045beb0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s219();
+    return 0;
+}
+
+extern "C" void __stdcall FUN_0049b460(Class_00730aec *unit)
+{
+    if (unit)
+        unit->FUN_004a7da0_s178();
+}
+
+extern "C" void __stdcall FUN_0049b490(Class_00730aec *unit)
+{
+    if (unit)
+        unit->FUN_004a7da0_s179();
+}
+
+extern "C" int __stdcall FUN_0049b4c0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s180();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0049b510(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s181();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0049b570(Class_00730aec *unit, Class_0073d150 *a)
+{
+    if (unit)
+        return unit->FUN_005463a0_s182(a);
+    return 0;
+}
+
+extern "C" Class_0073d150 *__stdcall FUN_0049b640(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s183();
+    return 0;
+}
+
+extern "C" void __stdcall FUN_0049b6c0(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        unit->FUN_004c62b0_s184(a, b, c);
+}
+
+extern "C" void __stdcall FUN_0049b730(Class_00730aec *unit)
+{
+    if (unit)
+        unit->FUN_004a7da0_s185();
+}
+
+extern "C" int __stdcall FUN_0049b760(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s186();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0049b7a0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s187();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0049b7e0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s188();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0049b820(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s189();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0049b860(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s190();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0049b890(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s191();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0049b920(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s192();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0049b950(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s193();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0049b980(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s194();
+    return 0;
+}
+
+extern "C" Class_0073d150 *__stdcall FUN_0049b9b0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s195();
+    return 0;
+}
+
+extern "C" Class_0073d150 *__stdcall FUN_0049b9f0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s196();
+    return 0;
+}
+
+extern "C" void __stdcall FUN_004b5900(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        unit->FUN_004c62b0_s97(a, b, c);
+}
+
+extern "C" void __stdcall FUN_004b5970(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        unit->FUN_004c62b0_s98(a, b, c);
+}
+
+extern "C" void __stdcall FUN_004b59e0(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        unit->FUN_004c62b0_s99(a, b, c);
+}
+
+extern "C" void __stdcall FUN_004b5a50(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        unit->FUN_004c62b0_s100(a, b, c);
+}
+
+extern "C" void __stdcall FUN_004b5ac0(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        unit->FUN_004c62b0_s101(a, b, c);
+}
+
+extern "C" void __stdcall FUN_004b5b30(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        unit->FUN_004c62b0_s102(a, b, c);
+}
+
+extern "C" void __stdcall FUN_004b5ba0(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        unit->FUN_004c62b0_s103(a, b, c);
+}
+
+extern "C" void __stdcall FUN_004b5c10(Class_00730aec *unit, int a, int b, int c, int d)
+{
+    if (unit)
+        unit->FUN_004786d0_s104(a, b, c, d);
+}
+
+extern "C" void __stdcall FUN_004b5c80(Class_00730aec *unit, Class_0073d150 *a)
+{
+    if (unit && a)
+        unit->FUN_00547ac0_s105(a);
+}
+
+extern "C" void __stdcall FUN_004b5df0(Class_00730aec *unit)
+{
+    if (unit)
+        unit->FUN_004a7da0_s106();
+}
+
+extern "C" void __stdcall FUN_004b5e20(Class_00730aec *unit)
+{
+    if (unit)
+        unit->FUN_004a7da0_s107();
+}
+
+extern "C" void __stdcall FUN_004b5e50(Class_00730aec *unit, int a)
+{
+    if (unit)
+        unit->FUN_00547ac0_s108(a);
+}
+
+extern "C" void __stdcall FUN_004b5e90(Class_00730aec *unit)
+{
+    if (unit)
+        unit->FUN_004a7da0_s109();
+}
+
+extern "C" int __stdcall FUN_004b5ec0(Class_00730aec *unit)
+{
+    if (!unit)
+        return 0;
+    return unit->FUN_0049bd90_s110();
+}
+
+extern "C" int __stdcall FUN_004b5ef0(Class_00730aec *unit)
+{
+    if (!unit)
+        return 0;
+    return unit->FUN_0049bd90_s111();
+}
+
+extern "C" int __stdcall FUN_004b5f80(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_005463b0();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b5fb0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_005463b0_s49();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b6040(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_004786e0();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b6080(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_004786f0();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b60b0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_00478700();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b60e0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_00478710();
+    return 0;
+}
+
+extern "C" void __stdcall FUN_004b6110(Class_00730aec *unit, int a)
+{
+    if (unit)
+        unit->FUN_00547ac0_s116(a);
+}
+
+extern "C" int __stdcall FUN_004b6150(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        return unit->FUN_00667c90_s117(a, b, c);
+    return 0;
+}
+
+extern "C" void __stdcall FUN_004b62c0(Class_00730aec *unit)
+{
+    if (unit)
+        unit->FUN_004a7da0_s118();
+}
+
+extern "C" int __stdcall FUN_004b6320(Class_00730aec *unit)
+{
+    if (!unit)
+        return 0;
+    return unit->FUN_0049bd90_s119();
+}
+
+extern "C" int __stdcall FUN_004b63b0(Class_00730aec *unit, int a)
+{
+    if (!unit)
+        return 0;
+    return unit->FUN_005463a0_s120(a);
+}
+
+extern "C" int __stdcall FUN_004b6400(Class_00730aec *unit, int a)
+{
+    if (unit)
+        return unit->FUN_005463a0_s121(a);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b6450(Class_00730aec *unit, int a)
+{
+    if (unit)
+        return unit->FUN_005463a0_s122(a);
+    return 0;
+}
+
+extern "C" void __stdcall FUN_004b64a0(Class_00730aec *unit, int a, Class_0073d150 *b, int c)
+{
+    if (unit)
+        unit->FUN_004c62b0_s123(a, b, c);
+}
+
+extern "C" void __stdcall FUN_004b6590(Class_00730aec *unit, int a, int b, int c, int d, int e)
+{
+    if (unit)
+        unit->FUN_0054b720(a, b, c, d, e);
+}
+
+extern "C" int __stdcall FUN_004b66b0(Class_00730aec *unit, int a, Class_0073d150 *b)
+{
+    if (unit)
+        return unit->FUN_00630160_s125(a, b);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b6710(Class_00730aec *unit, int a, int b, int c, int d)
+{
+    if (unit)
+        return unit->FUN_00478720(a, b, c, d);
+    return 0;
+}
+
+extern "C" void __stdcall FUN_004b6790(Class_00730aec *unit, int a, int b)
+{
+    if (unit)
+        unit->FUN_005e4480_s127(a, b);
+}
+
+extern "C" void __stdcall FUN_004b6850(Class_00730aec *unit, int a)
+{
+    if (unit)
+        unit->FUN_00547ac0_s128(a);
+}
+
+extern "C" int __stdcall FUN_004b6900(Class_00730aec *unit, int a)
+{
+    if (unit)
+        return unit->FUN_005463a0_s129(a);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b69c0(Class_00730aec *unit, int a)
+{
+    if (unit)
+        return unit->FUN_005463a0_s130(a);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b6a80(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s131();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b6b10(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s132();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b6ba0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s133();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b6c30(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s134();
+    return 0;
+}
+
+extern "C" Class_0073d150 *__stdcall FUN_004b6cc0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s135();
+    return 0;
+}
+
+extern "C" void __stdcall FUN_004b6cf0(Class_00730aec *unit)
+{
+    if (unit)
+        unit->FUN_004a7da0_s136();
+}
+
+extern "C" void __stdcall FUN_004b6d60(Class_00730aec *unit, Class_0073d150 *a)
+{
+    if (unit)
+        unit->FUN_00547ac0_s137(a);
+}
+
+extern "C" void __stdcall FUN_004b6dd0(Class_00730aec *unit, int a)
+{
+    if (unit)
+        unit->FUN_00547ac0_s138(a);
+}
+
+extern "C" int __stdcall FUN_004b6e10(Class_00730aec *unit, Class_0073d150 *a)
+{
+    if (unit)
+        return unit->FUN_005463a0_s139(a);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b6fd0(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        return unit->FUN_00667c90_s140(a, b, c);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b7190(Class_00730aec *unit, int a, Class_0073d150 *b)
+{
+    if (unit)
+        return unit->FUN_00630160_s141(a, b);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b71f0(Class_00730aec *unit, int a, int b, int c, int d)
+{
+    if (unit)
+        return unit->FUN_00478720_s142(a, b, c, d);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b72a0(Class_00730aec *unit, int a)
+{
+    if (unit)
+        return unit->FUN_005463a0_s143(a);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b72e0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s144();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b7300(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_005463b0_s58();
+    return 0;
+}
+
+extern "C" void __stdcall FUN_004b73b0(Class_00730aec *unit)
+{
+    if (unit)
+        unit->FUN_004a7da0_s69();
+}
+
+extern "C" int __stdcall FUN_004b73d0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s70();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b73f0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s71();
+    return 0;
+}
+
+extern "C" Class_0073d150 *__stdcall FUN_004b7410(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s72();
+    return 0;
+}
+
+extern "C" void __stdcall FUN_004b7430(Class_00730aec *unit)
+{
+    if (unit)
+        unit->FUN_004a7da0_s73();
+}
+
+extern "C" void __stdcall FUN_004b74e0(Class_00730aec *unit, int a)
+{
+    if (unit)
+        unit->FUN_00547ac0_s146(a);
+}
+
+extern "C" int __stdcall FUN_004b7660(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s147();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b7690(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s148();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b7760(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s149();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b7790(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s150();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b77c0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s151();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b77f0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s152();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b7920(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s153();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b7950(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s154();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b7980(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s155();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b7a80(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        return unit->FUN_00667c90_s156(a, b, c);
+    return 0;
+}
+
+extern "C" void __stdcall FUN_004c4950(Class_00730aec *unit, int a)
+{
+    if (unit)
+        unit->FUN_00547ac0_s79(a);
+}
+
+extern "C" int __stdcall FUN_004c49a0(Class_00730aec *unit, Class_0073d150 *a)
+{
+    if (unit)
+        return unit->FUN_005463a0_s87(a);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004c4a20(Class_00730aec *unit, Class_0073d150 *a)
+{
+    if (unit)
+        return unit->FUN_005463a0_s88(a);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004c4aa0(Class_00730aec *unit, Class_0073d150 *a)
+{
+    if (unit)
+        return unit->FUN_005463a0_s89(a);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004c4b20(Class_00730aec *unit, Class_0073d150 *a)
+{
+    if (unit)
+        return unit->FUN_005463a0_s90(a);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004c4b80(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s91();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004c4be0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s92();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004c4c40(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s93();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004c4ca0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s94();
+    return 0;
+}
+
+extern "C" void __stdcall FUN_00530ca0(Class_00730aec *unit, Class_0073d150 *a)
+{
+    if (unit)
+        unit->FUN_00547ac0_s220(a);
+}
+
+extern "C" void __stdcall FUN_00530ce0(Class_00730aec *unit, Class_0073d150 *a)
+{
+    if (unit)
+        unit->FUN_00547ac0_s221(a);
+}
+
+extern "C" void __stdcall FUN_00530d20(Class_00730aec *unit, Class_0073d150 *a, int b)
+{
+    if (unit)
+        unit->FUN_005e4480_s222(a, b);
+}
+
+extern "C" void __stdcall FUN_00530d60(Class_00730aec *unit, Class_0073d150 *a)
+{
+    if (unit)
+        unit->FUN_00547ac0_s223(a);
+}
+
+extern "C" int __stdcall FUN_00530da0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s224();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00530e00(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s225();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00530e60(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s226();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00530ec0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s227();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00530f20(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s228();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00530f50(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s229();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00530f80(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s230();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00530fb0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s231();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00530fe0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s232();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00531010(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s233();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00531040(Class_00730aec *unit, Class_0073d150 *a)
+{
+    if (unit)
+        return unit->FUN_005463a0_s234(a);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00531140(Class_00730aec *unit, Class_0073d150 *a)
+{
+    if (unit)
+        return unit->FUN_005463a0_s235(a);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00531260(Class_00730aec *unit, Class_0073d150 *a)
+{
+    if (unit)
+        return unit->FUN_005463a0_s236(a);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00531310(Class_00730aec *unit, Class_0073d150 *a)
+{
+    if (unit)
+        return unit->FUN_005463a0_s237(a);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_005313f0(Class_00730aec *unit, Class_0073d150 *a)
+{
+    if (unit)
+        return unit->FUN_005463a0_s238(a);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00531470(Class_00730aec *unit, Class_0073d150 *a, int b, int c, int d)
+{
+    if (unit)
+        return unit->FUN_00478720_s239(a, b, c, d);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00531500(Class_00730aec *unit, Class_0073d150 *a)
+{
+    if (unit)
+        return unit->FUN_005463a0_s240(a);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00531650(Class_00730aec *unit, Class_0073d150 *a)
+{
+    if (unit)
+        return unit->FUN_005463a0_s241(a);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00531680(Class_00730aec *unit, Class_0073d150 *a)
+{
+    if (unit)
+        return unit->FUN_005463a0_s242(a);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_005316b0(Class_00730aec *unit, int a)
+{
+    if (unit)
+        return unit->FUN_005463a0_s243(a);
+    return 0;
+}
+
+extern "C" void __stdcall FUN_00531730(Class_00730aec *unit, int a)
+{
+    if (unit)
+        unit->FUN_00547ac0_s244(a);
+}
+
+extern "C" void __stdcall FUN_00531780(Class_00730aec *unit, int a)
+{
+    if (unit)
+        unit->FUN_00547ac0_s245(a);
+}
+
+extern "C" void __stdcall FUN_005317d0(Class_00730aec *unit, int a)
+{
+    if (unit)
+        unit->FUN_00547ac0_s246(a);
+}
+
+extern "C" void __stdcall FUN_005342d0(Class_00730aec *unit)
+{
+    if (unit)
+        unit->FUN_004a7da0_s157();
+}
+
+extern "C" int __stdcall FUN_00534300(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s158();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00534350(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s159();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00534380(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s160();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_005343b0(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        return unit->FUN_00667c90_s161(a, b, c);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00534af0(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        return unit->FUN_00667c90_s166(a, b, c);
+    return 0;
+}
+
+extern "C" void __stdcall FUN_00534e30(Class_00730aec *unit)
+{
+    if (unit)
+        unit->FUN_004a7da0_s167();
+}
+
+extern "C" int __stdcall FUN_00534e90(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s168();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00534ec0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s169();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00534f20(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s170();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00534f90(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s171();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00535000(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s172();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00535090(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s173();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_005350d0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s174();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00535100(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s175();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00535130(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s176();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00535160(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s177();
+    return 0;
+}
+
+extern "C" void __stdcall FUN_00536670(Class_00730aec *unit, int a)
+{
+    if (unit)
+        unit->FUN_00547ac0_s77(a);
+}
+
+extern "C" int __stdcall FUN_005366b0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s78();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00536720(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s80();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00536750(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s81();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00536770(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s82();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_005367b0(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        return unit->FUN_00667c90_s83(a, b, c);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00536870(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        return unit->FUN_00667c90_s84(a, b, c);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00536920(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        return unit->FUN_00667c90_s85(a, b, c);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_005369b0(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        return unit->FUN_00667c90_s86(a, b, c);
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00536e00(Class_00730aec *unit, int a, int b)
+{
+    if (unit)
+        return unit->FUN_00630160_s95(a, b);
+    return 0;
+}
+
+extern "C" void __stdcall FUN_00537500(Class_00730aec *unit)
+{
+    if (unit)
+        unit->FUN_004a7da0_s96();
+}
+
+extern "C" void __stdcall FUN_0054e710(Class_00730aec *unit)
+{
+    if (unit)
+        unit->FUN_004a7da0_s247();
+}
+
+extern "C" void __stdcall FUN_0054e740(Class_00730aec *unit)
+{
+    if (unit)
+        unit->FUN_004a7da0_s248();
+}
+
+extern "C" int __stdcall FUN_0054e770(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s249();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0054e7c0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s250();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0054e820(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s251();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0054e880(Class_00730aec *unit, Class_0073d150 *a)
+{
+    if (unit)
+        return unit->FUN_005463a0_s252(a);
+    return 0;
+}
+
+extern "C" Class_0073d150 *__stdcall FUN_0054e8c0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s253();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0054e8e0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s254();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0054e940(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s255();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0054e970(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s256();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0054e9a0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s257();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0054ea10(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s258();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0054ea40(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s259();
+    return 0;
+}
+
+extern "C" Class_0073d150 *__stdcall FUN_0054ea70(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s260();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0054eac0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s261();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0054ebc0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s262();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0054ec20(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s263();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0054ed50(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s264();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0054eeb0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s265();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0054eee0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s266();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0054ef10(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s267();
+    return 0;
+}
+
+extern "C" void __stdcall FUN_0054ef50(Class_00730aec *unit)
+{
+    if (unit)
+        unit->FUN_004a7da0_s268();
+}
+
+extern "C" Class_0073d150 *__stdcall FUN_0054f040(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s269();
+    return 0;
+}
+
+// The others that read the unit's own fields
+
+extern "C" int __stdcall FUN_004b5f30(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->field_4 & 2;
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b5f50(Class_00730aec *unit)
+{
+    if (unit && (unit->FUN_00404110() & 0x101) == 0x101)
+        return unit->field_4 & 8;
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b5fe0(Class_00730aec *unit)
+{
+    if (!unit)
+        return 0;
+    return unit->field_28.field_0 >> 8;
+}
+
+extern "C" int __stdcall FUN_004b6000(Class_00730aec *unit)
+{
+    if (!unit)
+        return 0;
+    return unit->field_28.field_2 >> 8;
+}
+
+extern "C" int __stdcall FUN_004b6020(Class_00730aec *unit)
+{
+    if (!unit)
+        return 0;
+    return unit->field_28.field_4 >> 13;
+}
+
+extern "C" const char DAT_00749d18[];   // IsInWorld
+extern "C" const char DAT_00749d3c[];   // ChangePlayer
+
+// Whether the unit is in the level of this index
+extern "C" int __stdcall IsInWorld(Class_00730aec *unit, int level)
+{
+    if (unit) {
+        if ((unit->FUN_00404110() & 0x101) == 0x101 && unit->FUN_00477690())
+            return level_index(unit->FUN_00477690()->FUN_004c82b0()) == level;
+    } else {
+        ReportScriptError_V(DAT_00749d18, 0);
+    }
+    return 0;
+}
+
+extern "C" void __stdcall ChangePlayer(Class_0072b6fc *unit, Class_00733b90 *player)
+{
+    if (unit && player) {
+        if ((unit->FUN_00404110() & 0x40101) != 0x40101)
+            unit->FUN_00410030(player, 1);
+        return;
+    }
+    ReportScriptError_X(DAT_00749d3c, unit, (unsigned)player);
+}
+
+// Slot 76 with its argument and what slot 39 returns
+extern "C" Class_0073d150 *__stdcall FUN_004b74b0(Class_00730aec *unit, int a)
+{
+    if (unit)
+        return unit->FUN_00630160_s76(a, unit->FUN_0049bd90());
+    return 0;
+}
+
+// A unit's position words: from slot 330 when 0x536f50 or 0x536f60 says so,
+// else its own (0x536f20). The three natives (registered without the
+// script's object) each return one part.
+#define POSITION_NATIVE(name, part)                                         \
+    extern "C" int __stdcall name(Class_0072b6fc *unit)                     \
+    {                                                                       \
+        if (unit) {                                                         \
+            if ((unit->FUN_00404110() & 0x10101) == 0x10101                 \
+                && (unit->FUN_00536f50() || unit->FUN_00536f60())) {        \
+                Type_004127b0 position;                                     \
+                int b;                                                      \
+                unit->FUN_00410c40(&position, &b);                          \
+                return part;                                                \
+            } else {                                                        \
+                Type_004127b0 position;                                     \
+                unit->FUN_00536f20(&position);                              \
+                return part;                                                \
+            }                                                               \
+        }                                                                   \
+        return 0;                                                           \
+    }
+
+POSITION_NATIVE(FUN_00536e90, position.field_0 >> 8)
+POSITION_NATIVE(FUN_00536f70, position.field_2 >> 8)
+POSITION_NATIVE(FUN_00537000, position.field_4 >> 13)
+
+// The unit's player's number, or -1
+extern "C" int __stdcall FUN_005371a0(Class_0072b6fc *unit)
+{
+    if (unit && (unit->FUN_00404110() & 0x101) == 0x101)
+        return unit->FUN_00477690()->FUN_005371e0();
+    return -1;
+}
+
+// Whether the unit's +0x74 is set
+extern "C" int __stdcall FUN_00537480(Class_0072b6fc *unit)
+{
+    if (unit && (unit->FUN_00404110() & 0x101) == 0x101 && unit->FUN_0040def0())
+        return 1;
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00537630(const int &value);            // its size
+extern "C" int __stdcall FUN_00537650(const int &a, const int &b);  // the larger and half the smaller
+
+// The distance between two points, as 0x537650 counts it (registered
+// without the script's object)
+extern "C" int __stdcall FUN_00537110(int x1, int y1, int x2, int y2)
+{
+    return FUN_00537650(FUN_00537630(x1 - x2), FUN_00537630(y1 - y2));
+}
