@@ -79,4 +79,7 @@ public:
     BYTE unknown_170[0x288 - 0x170];
 };
 
+// The players, by number (FUN_0046fe00 reads their bits, +0x30, and masks)
+extern "C" Class_00730a1c *DAT_00767a6c[16];
+
 #endif

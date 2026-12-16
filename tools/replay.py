@@ -29,6 +29,10 @@ The menus are driven with tools/run.py (xdotool on the hidden display). The
 game reads the mouse through DirectInput, relatively, so each position is
 reached from the top left corner, where the cursor stops. The moves below
 are in pointer units; the game's cursor moves about 1.6 pixels for each.
+A click can still miss and start another game: the first tick's setup (each
+player's race, the level's cells; tools/trace.py) must be SETUP, or the game
+is played again, up to ATTEMPTS times in all, so a game set up differently
+is never taken for one that plays differently.
 """
 from __future__ import annotations
 
@@ -64,6 +68,11 @@ START = (330, 312)              # the button starting the game
 VEHICLE = (31, -67)
 GROUND = (-112, -61)
 HOLD = "0.25"                   # DirectInput misses a quicker click
+
+# The setup the menus are driven to: player 0 the first side's race, player
+# 1 the second's, on the first map's cells (as a run's first tick shows it)
+SETUP = "players=0:1,1:2 cells=0,0-24,24"
+ATTEMPTS = 3
 
 ORDERS_MAGIC = b"E2OR"
 ORDERS_VERSION = 1
@@ -162,6 +171,10 @@ def nudge(dx: int, dy: int) -> None:
     time.sleep(2)
 
 
+class SetupError(ReplayError):
+    """The menus set up another game than SETUP."""
+
+
 def records(path: Path) -> int:
     try:
         return max(0, (path.stat().st_size - 12) // trace.RECORD.size)
@@ -169,8 +182,29 @@ def records(path: Path) -> int:
         return 0
 
 
+def first_setup(path: Path) -> str:
+    """The setup at the first traced tick of the game in the trace."""
+    gs = trace.games(trace.load(path))
+    if not gs:
+        raise ReplayError(f"{path}: no game traced")
+    return gs[-1][0].setup()
+
+
 def play(path: Path, ticks: int, hooks_off: str | None, orders: list[Order] | None = None,
          record: Path | None = None) -> None:
+    """play_once, again while the menus set up another game."""
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            play_once(path, ticks, hooks_off, orders, record)
+            return
+        except SetupError as e:
+            if attempt == ATTEMPTS:
+                raise
+            print(f"replay: {e}; again ({attempt + 1} of {ATTEMPTS})")
+
+
+def play_once(path: Path, ticks: int, hooks_off: str | None, orders: list[Order] | None = None,
+              record: Path | None = None) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     shot = OUT / "shot.png"
     path.unlink(missing_ok=True)
@@ -204,6 +238,15 @@ def play(path: Path, ticks: int, hooks_off: str | None, orders: list[Order] | No
         nudge(*SIDE_SECOND)
         run("shot", str(OUT / "setup.png"))
         at(*START)
+        deadline = time.monotonic() + 180
+        while records(path) < 1:            # the map is up
+            if time.monotonic() > deadline:
+                brightness(shot)
+                raise ReplayError(f"no game after three minutes ({shot}, {OUT / 'setup.png'})")
+            time.sleep(1)
+        got = first_setup(path)
+        if got != SETUP:
+            raise SetupError(f"set up {got}, not {SETUP} ({OUT / 'setup.png'})")
         if record:
             while records(path) < 20:      # the map is up
                 time.sleep(1)
