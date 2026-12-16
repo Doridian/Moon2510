@@ -286,7 +286,8 @@ Four more named ones, each with what it settles:
 - `GetUnit_878`: returns the object at a point in a layer, from 0x5488c0.
   It gives back the reference it got before returning the pointer. That
   release tests the object again before the deleting destructor, as
-  `delete` would. VC6 drops our second test, so it's an equivalent
+  `delete` would. VC6 8168 drops that second test, even from a real
+  `delete` through a virtual destructor, so it's an equivalent
   (`release_deleting`, `src/counted.h`).
 - `ShowArea` and `KillArea`: check a point in the mission's level and a
   layer, and hand them to 0x4d1560 and 0x4d0920 with the level. They're

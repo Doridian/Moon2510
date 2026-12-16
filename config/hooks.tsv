@@ -390,7 +390,7 @@
 00590b30	Snow	match
 00590d40	KillArea	equiv	registers only, as ShowArea's
 00590e50	ShowArea	equiv	registers only: the original keeps x and y in registers, ours y and the layer (tried: the point built four ways, the checks nested)
-00590fe0	GetUnit_878	equiv	the release's second test of the object only: the original's is a delete through the virtual destructor, which our slot 3 (called by name, as everywhere else) can't be, so VC6 drops the test
+00590fe0	GetUnit_878	equiv	the release's second null test of the object only, which VC6 8168 drops even from a delete through a virtual destructor (tried)
 00591140	EnableEndMissionButton_873	match
 00591180	EnableEndMissionButton_872	match
 005912e0	FUN_005912e0	match
@@ -800,7 +800,7 @@
 006d1dd0	FUN_006d1dd0	match
 006d1e00	FUN_006d1e00	match
 006d1e30	FUN_006d1e30	match
-006d1e60	FUN_006d1e60	equiv	the release's second test of the object, as GetUnit_878's; the stream in ebx from the start, where the original copies it there from ecx
+006d1e60	FUN_006d1e60	equiv	the release's second null test, as GetUnit_878's; the stream in ebx from the start, where the original copies it there from ecx
 006d1ed0	FUN_006d1ed0	equiv	the original stores each call's result in the argument's slot, which is dead; VC6 8168 drops the store in every form tried (a kept result, the parameter reused, inline get and put)
 006f3060	FUN_006f3060	fix	the clock: the performance counter, not rdtsc (src/clock.cpp)
 006f3070	FUN_006f3070	fix	the clock's rate exactly, not a calibration whose use wraps at a 4.295 GHz TSC
