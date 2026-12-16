@@ -878,3 +878,60 @@ extern "C" int __stdcall IsPointLocated_449(Class_00733b90 *player, int x, int y
     ReportScriptError_III(DAT_00749d54, player, x, y, 0);
     return 0;
 }
+
+// A command to each of the AI's units with a list in its first three
+// arrays that has units in its list (slot 346), as Attack has it inline
+static inline void give_to_groups(Class_0073ab3c *ai, Class_0072dd94 *command)
+{
+    int i;
+    for (i = 0; i < ai->field_14c.field_8; i++)
+        if (ai->field_14c.field_4[i]->field_11c)
+            ai->field_14c.field_4[i]->FUN_005463a0_s346(command);
+    for (i = 0; i < ai->field_160.field_8; i++)
+        if (ai->field_160.field_4[i]->field_11c)
+            ai->field_160.field_4[i]->FUN_005463a0_s346(command);
+    for (i = 0; i < ai->field_174.field_8; i++)
+        if (ai->field_174.field_4[i]->field_11c)
+            ai->field_174.field_4[i]->FUN_005463a0_s346(command);
+}
+
+extern "C" const char DAT_0074a510[];   // Attack
+
+// The AI's groups sent to a point (a move, type 7)
+extern "C" void __stdcall Attack_422(Class_00733b90 *player, int x, int y, int layer)
+{
+    if (player) {
+        RECT *edges = &player->FUN_004c82b0()->field_8;
+        POINT pt;
+        pt.x = x;
+        pt.y = y;
+        if (PtInRect(edges, pt) && (layer == 0 || layer == 1)) {
+            Class_0073ab3c *ai = player->FUN_004c8ff0();
+            Class_0072dd94 *command = make_command(7);
+            command->field_10[0] = (BYTE)x;
+            command->field_10[1] = (BYTE)y;
+            command->field_10[2] = (BYTE)layer;
+            give_to_groups(ai, command);
+            release(command);
+            return;
+        }
+    }
+    ReportScriptError_III(DAT_0074a510, player, x, y, layer);
+}
+
+// The AI's groups sent to attack an object (type 8)
+extern "C" void __stdcall Attack_421(Class_00733b90 *player, Class_0073d150 *target)
+{
+    if (player && target) {
+        Class_0073ab3c *ai = player->FUN_004c8ff0();
+        Class_0072dd94 *command = make_command(8);
+        command->field_10[0] = 0;
+        command->field_10[1] = 0;
+        command->field_10[2] = 0;
+        hold(command->field_24, target);
+        give_to_groups(ai, command);
+        release(command);
+        return;
+    }
+    ReportScriptError_X(DAT_0074a510, player, (unsigned)target);
+}

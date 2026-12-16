@@ -451,6 +451,8 @@
 0058ca00	CommandUserArea7	match
 0058cab0	CommandUserArea8	match
 0058cb60	CommandUserArea9	match
+0058cc10	Attack_422	match
+0058cd70	Attack_421	match
 0058d2b0	FUN_0058d2b0	match
 0058d2e0	FUN_0058d2e0	match
 0058d310	FUN_0058d310	match

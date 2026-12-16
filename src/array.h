@@ -11,9 +11,11 @@
 #include "string.h"
 #include "position.h"
 
+class Class_00733594;
+
 // Another of the arrays (0x14 bytes; vtable 0x733c60, its first three slots
 // Class_0072bcd4's): the AI's six at +0x14c (0x579570 stores the vtable
-// inline). What it holds isn't known yet.
+// inline), of units with lists (src/unit.h): Attack gives each a command
 class Class_00733c60 {
 public:
     virtual unsigned FUN_00404110();
@@ -21,7 +23,10 @@ public:
     virtual int FUN_00474150(int a);
     virtual Class_00733c60 *FUN_004d2160(unsigned flags);  // the deleting destructor
 
-    BYTE unknown_4[0x14 - 4];
+    Class_00733594 **field_4;           // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
 };
 
 // An element let go of: its object released, out of line (__thiscall on the
