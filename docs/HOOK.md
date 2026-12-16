@@ -35,7 +35,9 @@ E2150_WATCH=757134 tools/run.py start --hook         # who writes a global: buil
   beside it, suspended, loads the DLL into it from a thread of its own,
   then lets it run. It waits for the game and returns its exit code.
 - **`config/probes.tsv`** and **`hook/trace.cpp`**: the replay harness's
-  probes ("Probes" below).
+  probes ("Probes" below); **`hook/orders.cpp`** gives orders by tick
+  ("Orders"), and **`hook/world.h`** is the harness's view of the world's
+  grid and commands, only what the probes read or call.
 - **`hook/watch.cpp`**: watchpoints, for finding who writes a global
   ("Watchpoints" below).
 - **`tools/hook.py`**: compiles `src/` and `hook/` with VC6
@@ -155,7 +157,8 @@ plays a skirmish twice through the hook DLL, once with every function of
 (the clock fix stays, or the game would race on a fast CPU), and the two
 traces must agree tick for tick. `replay.py play TRACE` plays one.
 Each run starts a fresh player, takes the menu's defaults and sets the
-sides, then runs 1200 ticks, a minute of game time.
+sides, then runs 1200 ticks, a minute of game time, with the orders of
+`config/replay.tsv` given at their ticks ("Orders" below).
 
 What the traces have shown so far:
 
@@ -170,6 +173,40 @@ What the traces have shown so far:
   thread, but the menu thread draws from it a varying number of times. Two
   runs with sides left to chance can start different games, so the
   harness picks the sides.
+
+## Orders
+
+A replay needs the player's orders given at the same tick every time. The
+game gives them two ways. In a single-player game the interface applies an
+order to the selection as soon as it's given (0x491770 calls
+`FUN_004c9fb0`), from its own thread, at no particular point of a tick. In
+a multiplayer game it encodes the order (0x491f80) and the tick thread
+decodes and applies it before a world tick (0x4925a0, 0x492700), but the
+encoding names units by an ID (+0x6c) that's -1 in a single-player game.
+
+So the harness gives orders its own way (`hook/orders.cpp`), at a tick
+boundary, on the tick thread, as a script native does (`CommandMove`,
+0x5897f0): a new command (`FUN_004614b0`'s pool, `FUN_00455b50(type)`)
+for each unit, given through the unit's vtable +0x568, then released.
+Units are named by their place in the grid at that boundary, their cell
+and their rank among the cell's live objects, which is the same from run
+to run while the grid hash agrees.
+
+- `run.py start --hook --trace T --record FILE`: the probe on 0x49178e
+  (the interface's call of `FUN_004c9fb0`) takes each order instead of
+  applying it, holding its units; before the next world tick it's written
+  to FILE and given.
+- `run.py start --hook --trace T --orders FILE`: before each world tick
+  the orders FILE has for it are given.
+
+`config/replay.tsv` holds the replay check's orders, one a line: the
+world tick counter, the command's type, its 0x18 bytes of parameters, and
+its units as `cell:rank`. `replay.py record` made them, selecting our
+vehicle and sending it somewhere through the interface (`run.py click
+--hold`: in a game the mouse is DirectInput's, which misses a quick
+click); `replay.py orders FILE` prints a recording as those lines. An
+order's parameters are copied as bytes, so one that points at an object
+(an attack on a unit) can't be carried yet; a move can.
 
 ## Watchpoints
 
@@ -189,7 +226,7 @@ arm themselves. It works under Wine here even with ptrace restricted.
   the first one.
 - The replay harness (docs/ROADMAP.md) will be what proves a replaced
   function plays the same. It has its first probe, its traces and
-  `make replay-check`; still to come are orders fed in by tick through
-  the DLL (today nobody gives one, so the computer player is what's
-  tested), the other levels' grids, and finer state (positions within a
-  cell, hit points, money) once those fields are known.
+  `make replay-check`, with orders by tick; still to come are orders
+  that point at objects, the other levels' grids, and finer state
+  (positions within a cell, hit points, money) once those fields are
+  known.

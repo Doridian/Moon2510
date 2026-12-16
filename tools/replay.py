@@ -2,20 +2,28 @@
 """The replay harness (docs/HOOK.md, "Probes"): the same skirmish played
 with our functions and without, tick for tick.
 
-  replay.py play TRACE [--ticks N] [--hooks-off NAMES]
+  replay.py play TRACE [--ticks N] [--hooks-off NAMES] [--orders TSV]
                     the game through the hook DLL with its probes on, a new
                     player, a skirmish with the sides chosen, until N world
-                    ticks are in TRACE; then the game is stopped
+                    ticks are in TRACE; then the game is stopped. --orders:
+                    the orders in TSV given by tick (default none)
   replay.py check [--ticks N]
-                    play twice: once with every function of config/hooks.tsv
-                    ours, once with all but the fixes the original's; the
-                    two traces must agree (tools/trace.py diff)
+                    play twice, with config/replay.tsv's orders: once with
+                    every function of config/hooks.tsv ours, once with all
+                    but the fixes the original's; the two traces must agree
+                    (tools/trace.py diff)
+  replay.py record TRACE ORDERS
+                    play, giving the orders this script gives through the
+                    interface, and write them to ORDERS (binary)
+  replay.py orders ORDERS
+                    a binary orders file as config/replay.tsv's lines
 
 The skirmish takes the menu's defaults (the first map, one vehicle each),
 with the sides set: ours the first in the list, the computer's the second.
 A side left to chance is drawn from the menu thread's rand(), which differs
-from run to run. Nobody gives an order in the game yet, so what moves is
-the computer player and the world.
+from run to run. Our orders come from config/replay.tsv, given by the hook
+DLL at their tick (docs/HOOK.md, "Orders"); `record` made them, through the
+interface, which `check` doesn't touch once the game has started.
 
 The menus are driven with tools/run.py (xdotool on the hidden display). The
 game reads the mouse through DirectInput, relatively, so each position is
@@ -28,7 +36,9 @@ import argparse
 import subprocess
 import sys
 import time
+import struct
 from pathlib import Path
+from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import trace  # noqa: E402
@@ -37,6 +47,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RUN_PY = ROOT / "tools" / "run.py"
 OUT = ROOT / "build" / "replay"
 HOOKS = ROOT / "config" / "hooks.tsv"
+ORDERS = ROOT / "config" / "replay.tsv"
 TICKS = 1200            # a minute of game time
 TICK_RATE = 20
 
@@ -47,6 +58,72 @@ COMPUTER_SIDE = (559, 89)       # the same for the computer
 SIDE_FIRST = (-51, 22)          # from a side's button: the list's first side
 SIDE_SECOND = (-57, 32)         # and its second
 START = (330, 312)              # the button starting the game
+
+# In the game, from where the cursor is when the map comes up (the corner
+# would scroll the map): the vehicle, then the ground to send it to.
+VEHICLE = (31, -67)
+GROUND = (-112, -61)
+HOLD = "0.25"                   # DirectInput misses a quicker click
+
+ORDERS_MAGIC = b"E2OR"
+ORDERS_VERSION = 1
+ORDER = struct.Struct("<IHH24s")    # hook/orders.h: OrderRecord
+UNIT = struct.Struct("<HH")         # UnitRef
+
+
+class Order(NamedTuple):
+    tick: int                   # the world tick counter, before that tick runs
+    type: int                   # the command's type
+    params: bytes               # its 0x18 bytes of parameters
+    units: list[tuple[int, int]]    # (cell, rank among the cell's live objects)
+
+
+def read_orders(path: Path) -> list[Order]:
+    """A binary orders file, as hook/orders.cpp writes it."""
+    d = path.read_bytes()
+    if d[:4] != ORDERS_MAGIC or struct.unpack_from("<I", d, 4)[0] != ORDERS_VERSION:
+        raise ReplayError(f"{path}: not an orders file")
+    out, at = [], 8
+    while at + ORDER.size <= len(d):
+        tick, typ, n, params = ORDER.unpack_from(d, at)
+        at += ORDER.size
+        units = [UNIT.unpack_from(d, at + i * UNIT.size) for i in range(n)]
+        at += n * UNIT.size
+        out.append(Order(tick, typ, params, units))
+    return out
+
+
+def write_orders(orders: list[Order], path: Path) -> None:
+    d = ORDERS_MAGIC + struct.pack("<I", ORDERS_VERSION)
+    for o in orders:
+        d += ORDER.pack(o.tick, o.type, len(o.units), o.params)
+        d += b"".join(UNIT.pack(c, r) for c, r in o.units)
+    path.write_bytes(d)
+
+
+def tsv_line(o: Order) -> str:
+    return "\t".join((str(o.tick), f"{o.type:#x}", o.params.hex(),
+                      ",".join(f"{c}:{r}" for c, r in o.units)))
+
+
+def read_tsv(path: Path) -> list[Order]:
+    out: list[Order] = []
+    for n, line in enumerate(path.read_text().splitlines(), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        c = line.split("\t")
+        try:
+            params = bytes.fromhex(c[2])
+            units = [(int(u.split(":")[0]), int(u.split(":")[1])) for u in c[3].split(",") if u]
+            order = Order(int(c[0]), int(c[1], 0), params, units)
+        except (IndexError, ValueError):
+            raise ReplayError(f"{path.name}:{n}: want tick, type, params (hex), units (cell:rank,...)")
+        if len(params) != 0x18:
+            raise ReplayError(f"{path.name}:{n}: params are 0x18 bytes")
+        if out and order.tick < out[-1].tick:
+            raise ReplayError(f"{path.name}:{n}: not in tick order")
+        out.append(order)
+    return out
 
 
 class ReplayError(Exception):
@@ -92,13 +169,19 @@ def records(path: Path) -> int:
         return 0
 
 
-def play(path: Path, ticks: int, hooks_off: str | None) -> None:
+def play(path: Path, ticks: int, hooks_off: str | None, orders: list[Order] | None = None,
+         record: Path | None = None) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     shot = OUT / "shot.png"
     path.unlink(missing_ok=True)
     start = ["start", "--hook", "--trace", str(path)]
     if hooks_off:
         start += ["--hooks-off", hooks_off]
+    if orders:
+        write_orders(orders, OUT / "orders.bin")
+        start += ["--orders", str(OUT / "orders.bin")]
+    if record:
+        start += ["--record", str(record)]
     run(*start)
     try:
         # the main menu: the screen stops being black
@@ -121,6 +204,15 @@ def play(path: Path, ticks: int, hooks_off: str | None) -> None:
         nudge(*SIDE_SECOND)
         run("shot", str(OUT / "setup.png"))
         at(*START)
+        if record:
+            while records(path) < 20:      # the map is up
+                time.sleep(1)
+            time.sleep(2)
+            for step in (VEHICLE, GROUND):
+                run("move", "--", str(step[0]), str(step[1]))
+                time.sleep(1)
+                run("click", "--hold", HOLD)
+                time.sleep(2)
         deadline = time.monotonic() + 180 + 3 * ticks / TICK_RATE
         last, last_change = 0, time.monotonic()
         while (n := records(path)) < ticks:
@@ -150,15 +242,31 @@ def originals() -> list[str]:
 
 
 def cmd_play(args: argparse.Namespace) -> int:
-    play(Path(args.trace).resolve(), args.ticks, args.hooks_off)
+    orders = read_tsv(Path(args.orders)) if args.orders else None
+    play(Path(args.trace).resolve(), args.ticks, args.hooks_off, orders)
+    return 0
+
+
+def cmd_record(args: argparse.Namespace) -> int:
+    out = Path(args.orders).resolve()
+    play(Path(args.trace).resolve(), args.ticks, None, record=out)
+    for o in read_orders(out):
+        print(tsv_line(o))
+    return 0
+
+
+def cmd_orders(args: argparse.Namespace) -> int:
+    for o in read_orders(Path(args.orders)):
+        print(tsv_line(o))
     return 0
 
 
 def cmd_check(args: argparse.Namespace) -> int:
     ours, orig = OUT / "ours.trace", OUT / "original.trace"
     off = originals()
-    play(ours, args.ticks, None)
-    play(orig, args.ticks, ",".join(off) if off else None)
+    orders = read_tsv(ORDERS)
+    play(ours, args.ticks, None, orders)
+    play(orig, args.ticks, ",".join(off) if off else None, orders)
     a, b = trace.games(trace.load(ours)), trace.games(trace.load(orig))
     if not a or not b:
         raise ReplayError("no game in a trace")
@@ -168,8 +276,8 @@ def cmd_check(args: argparse.Namespace) -> int:
             print(f"replay: differ at game tick {i + 1}, with {len(off)} functions the original's:\n"
                   f"  ours:     {x}\n  original: {y}")
             return 1
-    print(f"replay: agree over {min(len(ga), len(gb))} ticks, with {len(off)} functions"
-          f" the original's in one ({', '.join(off) or 'none'})")
+    print(f"replay: agree over {min(len(ga), len(gb))} ticks and {len(orders)} orders, with"
+          f" {len(off)} functions the original's in one ({', '.join(off) or 'none'})")
     return 0
 
 
@@ -180,11 +288,19 @@ def main() -> int:
     s.add_argument("trace")
     s.add_argument("--ticks", type=int, default=TICKS)
     s.add_argument("--hooks-off", metavar="NAMES")
+    s.add_argument("--orders", metavar="TSV")
     s = sub.add_parser("check")
     s.add_argument("--ticks", type=int, default=TICKS)
+    s = sub.add_parser("record")
+    s.add_argument("trace")
+    s.add_argument("orders")
+    s.add_argument("--ticks", type=int, default=TICKS)
+    s = sub.add_parser("orders")
+    s.add_argument("orders")
     args = ap.parse_args()
     try:
-        return {"play": cmd_play, "check": cmd_check}[args.cmd](args)
+        return {"play": cmd_play, "check": cmd_check, "record": cmd_record,
+                "orders": cmd_orders}[args.cmd](args)
     except ReplayError as e:
         print(f"replay: {e}", file=sys.stderr)
         return 1

@@ -10,6 +10,7 @@
 #include <windows.h>
 #include "trace.h"
 #include "watch.h"
+#include "orders.h"
 
 struct Hook {
     DWORD original;     // the function's address in the executable
@@ -118,6 +119,9 @@ static void install()
         return;
     }
     trace_install();
+    const char *o = orders_install();
+    if (o)
+        say(o);
     TraceHeader header = { { 'E', '2', 'T', 'R' }, TRACE_VERSION, sizeof(TickRecord) };
     trace_write(&header, sizeof header);
     for (i = 0; i < g_probeCount; i++) {
@@ -147,6 +151,7 @@ extern "C" BOOL WINAPI DllMain(HINSTANCE, DWORD reason, LPVOID)
             CloseHandle(g_log);
         if (g_trace != INVALID_HANDLE_VALUE)
             CloseHandle(g_trace);
+        orders_close();
     }
     return TRUE;
 }
