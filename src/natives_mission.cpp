@@ -373,6 +373,11 @@ extern "C" void __stdcall FUN_004d0920(Class_0073a940 *level, int a, int x, int 
 AREA_NATIVE(ShowArea, DAT_0074a614, FUN_004d1560)
 AREA_NATIVE(KillArea, DAT_0074a5fc, FUN_004d0920)
 
+extern "C" const char DAT_0074a620[];   // HideArea
+extern "C" void __stdcall FUN_004d1800(Class_0073a940 *level, int a, int x, int y, int layer, int b);
+
+AREA_NATIVE(HideArea, DAT_0074a620, FUN_004d1800)
+
 extern "C" int DAT_009d0908;            // 0x572550 sets it
 
 extern "C" void __stdcall FUN_00572550(int a)
@@ -804,4 +809,42 @@ extern "C" void __stdcall FUN_00572470(const char *key)
     DAT_00757544(&text, key);
     FUN_006279d0(text.field_0->field_c, 0, 0, 0, 0, 0, 0);
     text.release();
+}
+
+extern "C" const char DAT_0074a5d4[];   // MeteorRain
+extern "C" const char DAT_0074a5cc[];   // Storm
+
+extern "C" void __stdcall MeteorRain(Class_0073ac24 *mission, int a, int b, int c, int d, int e,
+                                     int f, int g, int h)
+{
+    if (mission) {
+        mission->field_4c->FUN_00567fc0(a, b, c, d, e, f, g, h, -1, -1);
+        return;
+    }
+    ReportScriptError_IIIIIIII(DAT_0074a5d4, 0, a, b, c, d, e, f, g, h);
+}
+
+extern "C" void __stdcall Storm(Class_0073ac24 *mission, int a, int b, int c, int d, int e,
+                                int f, int g, int h, int i)
+{
+    if (mission) {
+        mission->field_4c->FUN_00567f80(a, b, c, d, e, f, g, h, i);
+        return;
+    }
+    ReportScriptError_IIIIIIIII(DAT_0074a5cc, 0, a, b, c, d, e, f, g, h, i);
+}
+
+extern "C" const char DAT_0074a754[];   // SetConsoleTextCol
+
+// As SetConsoleText, in a colour
+extern "C" void __stdcall SetConsoleTextCol(Class_0073ac24 *mission, int colour, const char *key)
+{
+    if (mission) {
+        Type_006fe590 text;
+        text.init();
+        DAT_00757544(&text, key);
+        DAT_00767a68->FUN_0048e990(mission->field_4c, colour, text);
+        text.release();
+    } else
+        ReportScriptError_V(DAT_0074a754, 0);
 }
