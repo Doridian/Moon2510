@@ -59,6 +59,11 @@ natives report too, each registered with other argument types: overloads.
 `RegisterGoal`, `AddBriefing`, `SetConsoleText2` and
 `SetConsoleTextCol2` about 126 times each, for the combinations of their
 arguments' types. The two `GetMoneySentToOrbit` share their types too.
+An overload is named by its script name and its registration index
+(`GetNumberOfBuildings_456`, `_457`, `_458`; `RegisterGoal_734`, ...),
+which is unique, needs no knowledge of the types, and leaves the types in
+`build/map/script_bindings.tsv`; `tools/script_bindings.py --propose`
+writes them.
 
 `ScriptNative::ScriptNative` (`006d13b0`) is the descriptor's constructor
 (vtable `0073cf5c`): it copies the name, stores the native, takes a
@@ -123,4 +128,4 @@ native. The first known:
   header word and of the handler slots' second field.
 - The six natives whose `ret` doesn't fit their flag (above).
 - The natives that report no name (399), which need evidence from their
-  own code, and a convention for the overloads' names (above).
+  own code.

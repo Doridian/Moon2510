@@ -20,7 +20,11 @@ This tool reads both, from the addresses config/symbols.tsv names:
                                   function that isn't a native and reports
                                   the name too (0x5783a0 does
                                   AIEnableFeatures' work from a string of
-                                  three numbers) is cited in the evidence
+                                  three numbers) is cited in the evidence.
+                                  Natives that report the same name are
+                                  overloads, registered with other argument
+                                  types: each is named NAME_INDEX, by its
+                                  first registration (docs/SCRIPTS.md)
 """
 import argparse
 import os
@@ -151,6 +155,11 @@ def main():
           f"{out.relative_to(genv.ROOT)}")
 
     if args.propose:
+        first = {}
+        types = {}
+        for i, r in enumerate(regs):
+            if r["native"] is not None and r["native"] not in first:
+                first[r["native"]], types[r["native"]] = i, r["types"]
         have = {s.address for s in symbols.load()}
         taken = {s.name for s in symbols.load()}
         for n in sorted(natives):
@@ -158,15 +167,28 @@ def main():
             if len(names) != 1 or n in have:
                 continue
             name = next(iter(names))
-            if reporters_of[name] & natives != {n} or name in taken:
-                continue
             idx = [i for i, r in enumerate(regs) if r["native"] == n]
-            others = sorted(reporters_of[name] - {n})
-            alone = ("the only function to do so" if not others else
-                     "the only native to do so (also " + ", ".join(f"{a:08x}" for a in others)
-                     + ", not a native)")
-            print(f"{n:08x}\tfunc\t{name}\tscript native #{idx[0]} (registered in {REGISTER_ALL}); "
-                  f"reports itself as '{name}' to ReportScriptError_*, {alone}")
+            others = sorted(reporters_of[name] - natives)
+            also = "" if not others else (" (also " + ", ".join(f"{a:08x}" for a in others)
+                                          + ", not a native)")
+            overloads = sorted(reporters_of[name] & natives - {n})
+            if overloads:
+                symbol = f"{name}_{idx[0]}"
+                same = [first[o] for o in overloads if types[o] == types[n]]
+                how = ("other argument types" if not same else
+                       "the same types as #" + ", #".join(str(i) for i in same))
+                count = ("another native" if len(overloads) == 1
+                         else f"{len(overloads)} other natives")
+                evidence = (f"as {'does' if len(overloads) == 1 else 'do'} {count}{also}, "
+                            f"registered with {how}: an overload, named by its registration")
+            else:
+                symbol = name
+                evidence = ("the only function to do so" if not others
+                            else "the only native to do so" + also)
+            if symbol in taken:
+                continue
+            print(f"{n:08x}\tfunc\t{symbol}\tscript native #{idx[0]} (registered in {REGISTER_ALL}); "
+                  f"reports itself as '{name}' to ReportScriptError_*, {evidence}")
 
 
 if __name__ == "__main__":
