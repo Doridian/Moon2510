@@ -157,15 +157,22 @@ game's classes (`src/player.h`):
   (`Class_0073ab3c`), all but bits 0, 2 and 3, while `DAT_00749874` is
   set.
 
-`src/natives_mission.cpp`: 12 natives on what a level's script gets as its
+`src/natives_mission.cpp`: 14 natives on what a level's script gets as its
 own object, `Class_0073ac24` (0xb4 bytes, `src/mission.h`; constructors
 0x590150 and 0x590300): `GetPlayer` (the parts of its level's players, by
 number, from +8), `GetWorldNum` (its level's index), `SetTimer` (eight
 timers from +0x94), `EndMission`, the goals (`EnableGoal`,
 `SetGoalState`, `GetGoalState`) and the points (`PointExist`,
-`GetPointX`, `Y`, `Z`), and one native with no name that passes its
-arguments on (0x590740). Also the player's part by level
+`GetPointX`, `Y`, `Z`), the two `EnableEndMissionButton` (bit 0 of
++0x7c; `_872` also sets `EndMission`'s word), and one native with no name
+that passes its arguments on (0x590740). Also the player's part by level
 (`Class_00730a1c::FUN_0046ded0`, 61 callers).
+
+`src/natives_count.cpp`: the overloads of `GetNumberOfBuildings` and
+`GetNumberOfUnits` with three integers (`_456`, `_459`), which count
+nothing: they report a missing player and return 0. The other overloads
+walk a list of the part's (+0x2c, a pointer filled after construction)
+and the grid, calling units' slots, and wait for those types.
 
 - The goals are an array class of the game's, `Class_0073ac34`, embedded
   at +0x50: its elements (+4), their count (+8), the room for them (+0xc)

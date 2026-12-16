@@ -45,8 +45,9 @@ public:
     Class_0073a940 *field_4c;           // its level
     Class_0073ac34 field_50;            // the goals
     BYTE unknown_64[0x78 - 0x64];
-    int field_78;                       // EndMission's; 1 at first
-    BYTE unknown_7c[0x94 - 0x7c];
+    int field_78;                       // EndMission's, EnableEndMissionButton_872's; 1 at first
+    unsigned field_7c;                  // bit 0: EnableEndMissionButton's
+    BYTE unknown_80[0x94 - 0x80];
     int field_94[8];                    // the timers: SetTimer's, 0x7fffffff for none
 };
 

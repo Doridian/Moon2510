@@ -20,6 +20,7 @@ extern "C" const char DAT_0074a6dc[];   // PointExist
 extern "C" const char DAT_0074a6e8[];   // GetPointX
 extern "C" const char DAT_0074a6f4[];   // GetPointY
 extern "C" const char DAT_0074a700[];   // GetPointZ
+extern "C" const char DAT_0074a65c[];   // EnableEndMissionButton
 
 extern "C" void FUN_005722f0();         // sets DAT_009d08dc and clears DAT_009d08d8
 extern "C" void __stdcall FUN_005722c0(int a, int b);
@@ -186,6 +187,34 @@ extern "C" unsigned __stdcall GetPointZ(Class_0073ac24 *mission, unsigned point)
     }
     ReportScriptError_I(DAT_0074a700, 0, point);
     return 0;
+}
+
+extern "C" void __stdcall EnableEndMissionButton_873(Class_0073ac24 *mission, int enable)
+{
+    if (mission) {
+        if (enable) {
+            mission->field_7c |= 1;
+            return;
+        }
+        mission->field_7c &= ~1;
+        return;
+    }
+    ReportScriptError_I(DAT_0074a65c, 0, enable);
+}
+
+// The same, and EndMission's word
+extern "C" void __stdcall EnableEndMissionButton_872(Class_0073ac24 *mission, int enable, int value)
+{
+    if (mission) {
+        mission->field_78 = value;
+        if (enable) {
+            mission->field_7c |= 1;
+            return;
+        }
+        mission->field_7c &= ~1;
+        return;
+    }
+    ReportScriptError_I(DAT_0074a65c, 0, enable);
 }
 
 // The methods behind them
