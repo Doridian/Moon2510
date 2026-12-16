@@ -461,6 +461,12 @@ length is a multiple of four and adds a byte tail. `array_set_size` in
 src/array.h is that code for any array class that names its `Element`;
 0x58d980 (an `Add` on the AI's array of words) matches with it.
 
+The four `SetPointTo` natives grow the AI's arrays of positions
+(`Type_004127b0`, now in src/position.h with its constructor inline) the
+same way. They're equivalents: the original calls the constructor
+(0x4127b0) in two of SetSize's three places and inlines it in the third,
+where VC6 8168 inlines it in all three.
+
 ### The table of flag 1 natives
 
 A global array object (vtable 0x73aa3c, made at 0x570a20) holds entries of

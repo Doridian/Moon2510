@@ -798,3 +798,23 @@ extern "C" void __stdcall FUN_0058dad0(Class_00733b90 *player)
     if (player)
         player->FUN_004c8ff0()->field_2b0.set_size(0);
 }
+
+// A point of the AI's, by its index: the array grown to it first
+#define SET_POINT_NATIVE(name, string, array)                                           \
+    extern "C" const char string[];                                                     \
+    extern "C" void __stdcall name(Class_00733b90 *player, int index, int x, int y, int z)    \
+    {                                                                                   \
+        if (player) {                                                                   \
+            if (player->FUN_004c8ff0()->array.field_8 < index + 1)                      \
+                player->FUN_004c8ff0()->array.set_size(index + 1);                      \
+            player->FUN_004c8ff0()->array.field_4[index].field_0 = x;                   \
+            player->FUN_004c8ff0()->array.field_4[index].field_2 = y;                   \
+            player->FUN_004c8ff0()->array.field_4[index].field_4 = z;                   \
+        } else                                                                          \
+            ReportScriptError_V(string, 0);                                             \
+    }
+
+SET_POINT_NATIVE(SetPointToAssemble, DAT_00749dd0, field_f0)
+SET_POINT_NATIVE(SetPointToGuard, DAT_00749de4, field_104)
+SET_POINT_NATIVE(SetPointToQuarter, DAT_00749df4, field_118)
+SET_POINT_NATIVE(SetPointToAvoid, DAT_00749e08, field_12c)

@@ -9,6 +9,7 @@
 #include <new.h>
 #include "counted.h"
 #include "string.h"
+#include "position.h"
 
 // Another of the arrays (0x14 bytes; vtable 0x733c60, its first three slots
 // Class_0072bcd4's): the AI's six at +0x14c (0x579570 stores the vtable
@@ -197,6 +198,27 @@ public:
     }
 
     int *field_4;                       // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
+// An array of positions (0x14 bytes; vtable 0x72cd10, constructor
+// 0x53ff70): the AI's four at +0xf0, which the SetPointTo natives fill
+class Class_0072cd10 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00438790(int a);
+    virtual int FUN_00438870(int a);
+    virtual Class_0072cd10 *FUN_00417640(unsigned flags);  // the deleting destructor
+
+    typedef Type_004127b0 Element;
+    void set_size(int size)
+    {
+        array_set_size(this, size);
+    }
+
+    Type_004127b0 *field_4;             // the elements
     int field_8;                        // how many
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by

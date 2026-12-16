@@ -162,7 +162,10 @@ public:
     Class_00733b90 *field_44;           // its part (the constructor's argument)
     BYTE unknown_48[0xec - 0x48];
     int field_ec;                       // a player's number, ChooseEnemy's; -1 at first
-    BYTE unknown_f0[0x140 - 0xf0];
+    Class_0072cd10 field_f0;            // SetPointToAssemble's points
+    Class_0072cd10 field_104;           // SetPointToGuard's
+    Class_0072cd10 field_118;           // SetPointToQuarter's
+    Class_0072cd10 field_12c;           // SetPointToAvoid's
     int field_140;                      // 0 to 31: 0x58d2b0 sets it
     int field_144;                      // 0 to 31: 0x58d2e0 sets it
     int field_148;                      // 0 to 31: 0x58d310 sets it
