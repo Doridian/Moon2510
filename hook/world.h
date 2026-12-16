@@ -4,21 +4,11 @@
 #define E2150_WORLD_H
 
 #include <windows.h>
+#include "../src/command.h"
 
-// The game's reference-counted base: the command objects and the objects
-// on the map share it. A release at zero calls +0x14 when bit 0 of flags
-// is set, then the deleting destructor at +0xc (as the script natives do,
-// CommandMove at 0x5897f0).
-struct Counted {
-    void **vtable;
-    DWORD flags;            // bit 0: live; a map object without it is dropped from its list
-    int refs;
-};
-
-void release(Counted *object);
-
-// An object on the map, in the grid.
-struct GridObject : Counted {
+// An object on the map, in the grid: one of many classes on the counted
+// base (src/counted.h), which the harness tells apart by their vtables.
+struct GridObject : Class_0073d150 {
     BYTE unknown_0c[0x60];
     DWORD field_6c;         // what the multiplayer encoder (0x491f80) sends for a unit; -1 in
                             // a single-player game, and in some classes other things
@@ -41,13 +31,6 @@ struct Level {
     int field_14;
 };
 
-// An order (0x455b50 constructs one, 0x28 bytes, from 0x4614b0's pool).
-struct Command : Counted {
-    WORD type;
-    WORD unknown_0e;
-    BYTE params[0x18];      // by type: a move's three bytes at the start (CommandMove)
-};
-
 const int GRID_WIDTH = 64;  // cells a row of DAT_009cc8b8
 
 // The cells the current level covers, or false.
@@ -59,10 +42,18 @@ GridList *grid_cell(int cell);
 bool grid_find(const GridObject *object, WORD &cell, WORD &rank);
 GridObject *grid_at(WORD cell, WORD rank);
 
-// A new command of the type, with its parameters.
-Command *new_command(WORD type, const BYTE *params);
+// An object's class: its vtable's address.
+inline DWORD class_of(const GridObject *object)
+{
+    return *(const DWORD *)object;
+}
 
-// Gives the command to the object, as a script native does (vtable +0x568).
-void give_command(GridObject *object, Command *command);
+// A new command of the type, with its parameters.
+Class_0072dd94 *new_command(WORD type, const BYTE *params);
+
+// Gives the command to the object, as a script native does: the units'
+// slot 346 (vtable +0x568), which the harness calls through the vtable
+// until the units' classes are declared.
+void give_command(GridObject *object, Class_0072dd94 *command);
 
 #endif

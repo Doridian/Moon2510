@@ -32,14 +32,14 @@ struct Selection {
 extern "C" DWORD DAT_00767a50;      // the world tick counter
 
 // __thiscall, called as __fastcall: the object in ECX, nothing in EDX
-extern "C" void __fastcall FUN_004c9fb0(void *controller, int, Command *command, Selection **units);
+extern "C" void __fastcall FUN_004c9fb0(void *controller, int, Class_0072dd94 *command, Selection **units);
 
 const DWORD QUEUE = 32;             // orders given in one tick
 const DWORD UNITS = 64;             // units an order is for
 
 struct Pending {
     WORD type;
-    BYTE params[sizeof(((Command *)0)->params)];
+    BYTE params[sizeof(((Class_0072dd94 *)0)->field_10)];
     DWORD count;
     GridObject *units[UNITS];
 };
@@ -63,7 +63,7 @@ static void copy(void *to, const void *from, DWORD size)
 }
 
 // 0x49178e: the interface's call of 0x4c9fb0 in a single-player game.
-extern "C" void __fastcall probe_order(void *controller, int, Command *command, Selection **units)
+extern "C" void __fastcall probe_order(void *controller, int, Class_0072dd94 *command, Selection **units)
 {
     if (g_out == INVALID_HANDLE_VALUE || !command || !units || !*units) {
         FUN_004c9fb0(controller, 0, command, units);
@@ -73,13 +73,13 @@ extern "C" void __fastcall probe_order(void *controller, int, Command *command, 
     EnterCriticalSection(&g_lock);
     if (g_queued < QUEUE) {
         Pending &p = g_queue[g_queued++];
-        p.type = command->type;
-        copy(p.params, command->params, sizeof p.params);
+        p.type = command->field_c;
+        copy(p.params, command->field_10, sizeof p.params);
         p.count = 0;
         for (int i = 0; i < s->count && p.count < UNITS; i++) {
             GridObject *o = s->items[i];
-            if (o && (o->flags & 1)) {
-                InterlockedIncrement((LONG *)&o->refs);
+            if (o && (o->field_4 & 1)) {
+                InterlockedIncrement((LONG *)&o->field_8);
                 p.units[p.count++] = o;
             }
         }
@@ -89,7 +89,7 @@ extern "C" void __fastcall probe_order(void *controller, int, Command *command, 
 
 static void give(WORD type, const BYTE *params, GridObject *unit)
 {
-    Command *c = new_command(type, params);
+    Class_0072dd94 *c = new_command(type, params);
     if (!c)
         return;
     give_command(unit, c);

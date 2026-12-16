@@ -33,7 +33,7 @@ static void dump_line(HANDLE f, int cell, const GridObject *o)
 {
     char line[48];
     DWORD n;
-    wsprintfA(line, "%d %08lx %08lx\r\n", cell, o->field_6c, (DWORD)o->vtable);
+    wsprintfA(line, "%d %08lx %08lx\r\n", cell, o->field_6c, class_of(o));
     WriteFile(f, line, lstrlenA(line), &n, NULL);
 }
 
@@ -55,10 +55,10 @@ static void hash_grid(TickRecord &r)
                 continue;
             for (int i = 0; i < list->count; i++) {
                 const GridObject *o = list->items[i];
-                if (!o || !(o->flags & 1))
+                if (!o || !(o->field_4 & 1))
                     continue;
                 r.objects++;
-                r.objectHash = fnv(fnv(r.objectHash, y * GRID_WIDTH + x), (DWORD)o->vtable);
+                r.objectHash = fnv(fnv(r.objectHash, y * GRID_WIDTH + x), class_of(o));
                 if (dump != INVALID_HANDLE_VALUE)
                     dump_line(dump, y * GRID_WIDTH + x, o);
             }

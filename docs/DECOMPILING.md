@@ -117,6 +117,10 @@ What has made VC6's output match so far (`src/`, docs/HOOK.md):
   twice from the object can compile with different registers; try both
   (0x587b60 matched only with the local; 0x5909c0 only with `goal + 1` in
   a local, which changed the order of an address's two registers).
+- **A whole-word load before a byte store is an `int` in between.**
+  0x586af0 loads a player's number (`int`) as a word and stores its low
+  byte; `(BYTE)player->field_1c` loads only the byte. It matched with the
+  number read through an inline function returning `int`.
 - **A signed compare on a pointer is an `int` loop.** VC6 turns `for (i =
   0; i < 4; i++) if (a[i] == x) ...` into a pointer walking `a`, compared
   with `jl` against the array's end; a loop over a pointer compares with

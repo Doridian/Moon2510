@@ -5,22 +5,7 @@
 extern "C" GridList *DAT_009cc8b8[];
 extern "C" Level *DAT_00767abc;     // the current level; after the world tick, 0x4c82b0's
 
-extern "C" void *__stdcall FUN_004614b0(unsigned size);                 // the commands' pool
-// __thiscall, called as __fastcall: the object in ECX, nothing in EDX
-extern "C" Command *__fastcall FUN_00455b50(void *memory, int, int type);  // a command
-
-typedef void (__fastcall *Method)(void *self, int);
-typedef void (__fastcall *Method1)(void *self, int, int argument);
-typedef int (__fastcall *GiveMethod)(void *self, int, Command *command);
-
-void release(Counted *object)
-{
-    if (!object || --object->refs != 0)
-        return;
-    if (object->flags & 1)
-        ((Method)object->vtable[0x14 / 4])(object, 0);
-    ((Method1)object->vtable[0xc / 4])(object, 0, 1);
-}
+typedef int (__fastcall *GiveMethod)(void *self, int, Class_0072dd94 *command);
 
 bool grid_bounds(int &x0, int &y0, int &x1, int &y1)
 {
@@ -52,7 +37,7 @@ bool grid_find(const GridObject *object, WORD &cell, WORD &rank)
             WORD live = 0;
             for (int i = 0; i < list->count; i++) {
                 const GridObject *o = list->items[i];
-                if (!o || !(o->flags & 1))
+                if (!o || !(o->field_4 & 1))
                     continue;
                 if (o == object) {
                     cell = (WORD)(y * GRID_WIDTH + x);
@@ -76,7 +61,7 @@ GridObject *grid_at(WORD cell, WORD rank)
     WORD live = 0;
     for (int i = 0; i < list->count; i++) {
         GridObject *o = list->items[i];
-        if (!o || !(o->flags & 1))
+        if (!o || !(o->field_4 & 1))
             continue;
         if (live++ == rank)
             return o;
@@ -84,18 +69,18 @@ GridObject *grid_at(WORD cell, WORD rank)
     return NULL;
 }
 
-Command *new_command(WORD type, const BYTE *params)
+Class_0072dd94 *new_command(WORD type, const BYTE *params)
 {
-    void *memory = FUN_004614b0(sizeof(Command));
-    if (!memory)
+    Class_0072dd94 *c = (Class_0072dd94 *)FUN_004614b0(sizeof(Class_0072dd94));
+    if (!c)
         return NULL;
-    Command *c = FUN_00455b50(memory, 0, type);
-    for (int i = 0; i < (int)sizeof c->params; i++)
-        c->params[i] = params[i];
+    c = c->FUN_00455b50(type);
+    for (int i = 0; i < (int)sizeof c->field_10; i++)
+        c->field_10[i] = params[i];
     return c;
 }
 
-void give_command(GridObject *object, Command *command)
+void give_command(GridObject *object, Class_0072dd94 *command)
 {
-    ((GiveMethod)object->vtable[0x568 / 4])(object, 0, command);
+    ((GiveMethod)(*(void ***)object)[0x568 / 4])(object, 0, command);
 }

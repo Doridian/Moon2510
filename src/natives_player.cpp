@@ -3,6 +3,7 @@
 // without one. __stdcall, as every native is.
 #include <windows.h>
 #include "player.h"
+#include "command.h"
 #include "scripterror.h"
 
 // The natives' names, the original's strings, which their reports give
@@ -23,6 +24,11 @@ extern "C" const char DAT_00749e48[];   // EnableBuilding
 extern "C" const char DAT_00749c18[];   // GetStartingPointX
 extern "C" const char DAT_00749c2c[];   // GetStartingPointY
 extern "C" const char DAT_00749e74[];   // ChooseEnemy
+extern "C" const char DAT_00749a8c[];   // SetEnemy
+extern "C" const char DAT_00749a98[];   // SetNeutral
+extern "C" const char DAT_007498a8[];   // AIEnableFeatures
+
+extern "C" int DAT_00749874;            // AIEnableFeatures does nothing while it's 0
 extern "C" const char DAT_00749e20[];   // GetNumber
 extern "C" const char DAT_00749e6c[];   // GetRace
 
@@ -207,6 +213,54 @@ extern "C" void __stdcall ChooseEnemy(Class_00733b90 *player, Class_00733b90 *en
     }
     // the message prints the enemy as a 32-bit word, as the original does
     ReportScriptError_X(DAT_00749e74, player, (unsigned)enemy);
+}
+
+static inline int number_of(const Class_00733b90 *player)
+{
+    return player->field_1c;
+}
+
+// The player's command of this type about the other player, carried out
+// at once (FUN_004c96e0)
+static inline void diplomacy(WORD type, Class_00733b90 *player, Class_00733b90 *other)
+{
+    Class_0072dd94 *command = (Class_0072dd94 *)FUN_004614b0(sizeof(Class_0072dd94));
+    command = command ? command->FUN_00455b50(type) : 0;
+    command->field_10[0] = (BYTE)number_of(player);
+    command->field_10[1] = (BYTE)number_of(other);
+    player->FUN_004c96e0(command);
+    release(command);
+}
+
+extern "C" void __stdcall SetEnemy(Class_00733b90 *player, Class_00733b90 *enemy)
+{
+    if (player && enemy) {
+        diplomacy(0x11d, player, enemy);
+        return;
+    }
+    ReportScriptError_X(DAT_00749a8c, player, (unsigned)enemy);
+}
+
+extern "C" void __stdcall SetNeutral(Class_00733b90 *player, Class_00733b90 *other)
+{
+    if (player && other) {
+        diplomacy(0x11e, player, other);
+        return;
+    }
+    ReportScriptError_X(DAT_00749a98, player, (unsigned)other);
+}
+
+extern "C" void __stdcall AIEnableFeatures(Class_00733b90 *player, unsigned features, int enable)
+{
+    if (player && DAT_00749874) {
+        if (enable) {
+            player->FUN_004c8ff0()->field_1c4 |= features & 0xfffffff2;
+            return;
+        }
+        player->FUN_004c8ff0()->field_1c4 &= ~(features & 0xfffffff2);
+        return;
+    }
+    ReportScriptError_I(DAT_007498a8, player, features);
 }
 
 // The methods behind them

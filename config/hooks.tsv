@@ -25,8 +25,11 @@
 00586a60	EnableMilitaryUnitsLimit	match
 00586a90	SetMilitaryUnitsLimit	match
 00586ac0	GetMilitaryUnitsLimit	match
+00586af0	SetEnemy	match
+00586c10	SetNeutral	match
 00586ca0	SetScriptData	match
 00586ce0	GetScriptData	match
+00587a20	AIEnableFeatures	match
 00587b00	GetStartingPointX	match
 00587b60	GetStartingPointY	match
 00589490	GetIFF	match
