@@ -54,3 +54,4 @@
 006f3060	FUN_006f3060	fix	the clock: the performance counter, not rdtsc (src/clock.cpp)
 006f3070	FUN_006f3070	fix	the clock's rate exactly, not a calibration whose use wraps at a 4.295 GHz TSC
 006f32e0	FUN_006f32e0	match
+006ffde0	FUN_006ffde0	match
