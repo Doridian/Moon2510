@@ -37,8 +37,8 @@ E2150_WATCH=757134 tools/run.py start --hook         # who writes a global: buil
 - **`config/probes.tsv`** and **`hook/trace.cpp`**: the replay harness's
   probes ("Probes" below); **`hook/orders.cpp`** gives orders by tick
   ("Orders"), and **`hook/world.h`** is the harness's view of the world's
-  grid, only what the probes read or call. Its commands and counted
-  objects are `src/`'s (`src/command.h`, `src/counted.h`).
+  grid, only what the probes read or call. Its commands, counted objects
+  and units are `src/`'s (`src/command.h`, `src/counted.h`, `src/unit.h`).
 - **`hook/watch.cpp`**: watchpoints, for finding who writes a global
   ("Watchpoints" below).
 - **`tools/hook.py`**: compiles `src/` and `hook/` with VC6
@@ -177,6 +177,32 @@ nothing: they report a missing player and return 0. The other overloads
 walk a list of the part's (+0x2c, a pointer filled after construction)
 and the grid, calling units' slots, and wait for those types.
 
+`src/natives_command.cpp`: the 81 `Command*` natives, written by one
+template in four forms. Each checks that the object it's given is a unit
+(the counted base's slot 0 gives an object's kind, and a unit's has the
+bits 0x101), makes a command of its type, puts its parameters in, gives it
+to the unit through slot 346 and releases it. The forms:
+- no parameters (`CommandStop`, the `CommandUserNoParam`s);
+- a point, its x, y and z as the command's first three bytes
+  (`CommandMove`, the `CommandUserPoint`s);
+- a target, held at the command's +0x24 (`CommandAttack`, `CommandEnter`,
+  the `CommandUserObject`s);
+- six integers, of which only the last three are kept, as a point (the
+  `CommandUserLine`s, `DoubleLine`s and `Area`s).
+
+They're the first code on the units:
+- `src/unit.h` declares the chain from the counted base to
+  `Class_0072b6fc`, the class that adds slot 346, with
+  `tools/vtable.py`. Only `Class_0072b6fc` and the classes deriving from
+  it have that slot.
+- The command's layout is from its constructor (0x455b50) and destructor
+  (0x455af0): six parameter bytes from +0x10, a dword at +0x18, two words
+  set to -1 at +0x1c and +0x20, and the target at +0x24, released by the
+  destructor.
+- Storing a counted reference (`hold`, `src/command.h`) is inline in the
+  game, like releasing one: the new reference is held, then the old one
+  released.
+
 - The goals are an array class of the game's, `Class_0073ac34`, embedded
   at +0x50: its elements (+4), their count (+8), the room for them (+0xc)
   and the step it grows by (+0x10); `FUN_005b5870` sizes it (133
@@ -210,7 +236,7 @@ base, but `Class_00730aec`'s constructor 0x4767c0 starts by calling the
 counted base's, 0x6ffbe0). Types are refined by hand for the slots our
 code calls.
 
-All 44 match byte for byte. The replay check's skirmish calls 13 of the
+All of them match byte for byte. The replay check's skirmish calls 13 of the
 natives (`GetPlayer` 714 times, `EnableResearch` 10, `EnableBuilding` 8, `GetNumber` 7,
 `GetMoney` 4, `GetStartingPointX` 4, `GetStartingPointY` 4, `AddMoney` 3,
 `GetRace` 3, `SetMoney` 2, `SetMilitaryUnitsLimit` 2, `SetTimer` 2,
@@ -322,7 +348,8 @@ encoding names units by an ID (+0x6c) that's -1 in a single-player game.
 So the harness gives orders its own way (`hook/orders.cpp`), at a tick
 boundary, on the tick thread, as a script native does (`CommandMove`,
 0x5897f0): a new command (`FUN_004614b0`'s pool, `FUN_00455b50(type)`)
-for each unit, given through the unit's vtable +0x568, then released.
+for each unit, given through the unit's slot 346 (`src/unit.h`), then
+released.
 Units are named by their place in the grid at that boundary, their cell
 and their rank among the cell's live objects, which is the same from run
 to run while the grid hash agrees.
@@ -335,13 +362,16 @@ to run while the grid hash agrees.
   the orders FILE has for it are given.
 
 `config/replay.tsv` holds the replay check's orders, one a line: the
-world tick counter, the command's type, its 0x18 bytes of parameters, and
+world tick counter, the command's type, its 0x18 bytes of parameters (the
+command's fields from +0x10 to +0x20, little-endian, then four zero bytes
+for the target: `hook/world.h`, `PARAMS`), and
 its units as `cell:rank`. `replay.py record` made them, selecting our
 vehicle and sending it somewhere through the interface (`run.py click
 --hold`: in a game the mouse is DirectInput's, which misses a quick
 click); `replay.py orders FILE` prints a recording as those lines. An
-order's parameters are copied as bytes, so one that points at an object
-(an attack on a unit) can't be carried yet; a move can.
+order's target (an attack's unit) isn't carried yet: a pointer means
+nothing in another run, so such an order is given without one. A move
+has none.
 
 ## Watchpoints
 

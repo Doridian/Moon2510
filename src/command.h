@@ -13,10 +13,26 @@ public:
 
     WORD field_c;                       // the type: 7 a move, 0x11d SetEnemy's, ...
     WORD unknown_e;
-    BYTE field_10[0x18];                // the parameters, as the type has them: a move's x, y
-                                        // and z bytes; the diplomacy natives' two players'
-                                        // numbers; words at +0x18 to +0x24 for others
+    BYTE field_10[6];                   // the parameters, as the type has them: a move's x, y
+                                        // and z; the diplomacy natives' two players' numbers
+    BYTE field_16[2];                   // not set by the constructor
+    DWORD field_18;                     // 0 at first
+    int field_1c;                       // -1 at first
+    int field_20;                       // -1 at first
+    Class_0073d150 *field_24;           // the target, held (an attack's, an escort's, ...);
+                                        // the destructor 0x455af0 releases it
 };
+
+// A counted reference stored: the new one held, the old one released, as
+// the game has it inline (0x455b50, the Command* natives with a target).
+inline void hold(Class_0073d150 *&slot, Class_0073d150 *object)
+{
+    Class_0073d150 *old = slot;
+    slot = object;
+    if (object)
+        ++object->field_8;
+    release(old);
+}
 
 // A block from the commands' pool (0x4614b0; __stdcall, ret 4)
 extern "C" void *__stdcall FUN_004614b0(unsigned size);

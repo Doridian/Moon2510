@@ -13,7 +13,7 @@ struct OrderRecord {
     DWORD tick;         // the world tick counter when it's given, before that tick runs
     WORD type;          // the command's type
     WORD units;         // how many UnitRefs follow
-    BYTE params[0x18];  // the command's parameters, as they were
+    BYTE params[0x18];  // the command's parameters: world.h, PARAMS
 };
 
 // A unit by its place in the grid at that tick boundary.

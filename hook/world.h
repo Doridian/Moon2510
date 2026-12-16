@@ -4,7 +4,7 @@
 #define E2150_WORLD_H
 
 #include <windows.h>
-#include "../src/command.h"
+#include "../src/unit.h"
 
 // An object on the map, in the grid: one of many classes on the counted
 // base (src/counted.h), which the harness tells apart by their vtables.
@@ -48,12 +48,19 @@ inline DWORD class_of(const GridObject *object)
     return *(const DWORD *)object;
 }
 
-// A new command of the type, with its parameters.
+// A command's parameters as an orders file carries them (OrderRecord):
+// field_10 to field_20, little-endian, then four zero bytes where the
+// target (field_24) is, which isn't carried: a pointer means nothing in
+// another run.
+const int PARAMS = 0x18;
+void command_params(const Class_0072dd94 *command, BYTE *params);
+
+// A new command of the type, with its parameters (PARAMS bytes) and no
+// target.
 Class_0072dd94 *new_command(WORD type, const BYTE *params);
 
 // Gives the command to the object, as a script native does: the units'
-// slot 346 (vtable +0x568), which the harness calls through the vtable
-// until the units' classes are declared.
+// slot 346 (src/unit.h).
 void give_command(GridObject *object, Class_0072dd94 *command);
 
 #endif
