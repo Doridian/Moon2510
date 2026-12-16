@@ -61,6 +61,14 @@ public:
         buffer->field_c[length] = 0;
     }
 
+    // Whether it has no characters, inline
+    int is_empty()
+    {
+        if (field_0 && field_0->field_8)
+            return 0;
+        return 1;
+    }
+
     Buffer *field_0;
 };
 

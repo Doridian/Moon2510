@@ -672,3 +672,25 @@ extern "C" void __stdcall FUN_00591310(int a)
     if (a > 0)
         DAT_00748e98 = a;
 }
+
+// A file looked up by its name: its path, or the empty string (out
+// returned; __stdcall)
+extern "C" Type_006fe590 *__stdcall FUN_006f5fb0(Type_006fe590 *out, const char *name);
+extern "C" void __stdcall FUN_005d9c30(const char *name);
+extern "C" void __stdcall FUN_00657bf0(int a);
+extern "C" void __stdcall FUN_00657b80(const char *text);
+
+// The file to 0x5d9c30 if it's found; 0x657b80 either way
+extern "C" void __stdcall FUN_005724d0(const char *name)
+{
+    if (name) {
+        Type_006fe590 path;
+        bool found = !FUN_006f5fb0(&path, name)->is_empty();
+        path.release();
+        if (found) {
+            FUN_005d9c30(name);
+            FUN_00657bf0(0);
+        }
+    }
+    FUN_00657b80(0);
+}
