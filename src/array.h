@@ -138,7 +138,7 @@ private:
 // class names its element type Element.
 // MFC's ConstructElements for plain elements: zeroed
 template <class T>
-inline void construct_elements(T *elements, int count)
+__forceinline void construct_elements(T *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof(T));
     for (; count--; elements++)
