@@ -539,6 +539,7 @@
 0058d440	FUN_0058d440	match
 0058d480	FUN_0058d480	match
 0058d4c0	FUN_0058d4c0	match
+0058d690	FUN_0058d690	equiv	MFC's SetSize for the array's counted elements: the original's elements are a class whose destructor (0x404820) the size-0 path calls; ours are pointers, released inline, and VC6 8168 calls the construction and release helpers out of line
 0058d8f0	FUN_0058d8f0	equiv	MFC's RemoveAll inline, each element released as delete would: VC6 8168 drops the second null test (as in GetUnit_878), and keeps the array's data in another register
 0058d980	FUN_0058d980	match
 0058dad0	FUN_0058dad0	match

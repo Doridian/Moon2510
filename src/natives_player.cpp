@@ -1071,3 +1071,14 @@ extern "C" Class_00733b90 *__stdcall FUN_0058e1b0(Class_00733b90 *player)
     }
     return 0;
 }
+
+// An object added to the AI's array at +0x20c, held
+extern "C" void __stdcall FUN_0058d690(Class_00733b90 *player, Class_0073d150 *object)
+{
+    if (player && object) {
+        Class_0073ab50 *objects = &player->FUN_004c8ff0()->field_20c;
+        int index = objects->field_8;
+        objects->set_size(index + 1);
+        hold(objects->field_4[index], object);
+    }
+}
