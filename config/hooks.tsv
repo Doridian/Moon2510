@@ -128,12 +128,14 @@
 004b72a0	FUN_004b72a0	match
 004b72e0	FUN_004b72e0	match
 004b7300	FUN_004b7300	match
+004b7330	FUN_004b7330	match
 004b7370	FUN_004b7370	match
 004b73b0	FUN_004b73b0	match
 004b73d0	FUN_004b73d0	match
 004b73f0	FUN_004b73f0	match
 004b7410	FUN_004b7410	match
 004b7430	FUN_004b7430	match
+004b7450	FUN_004b7450	match
 004b74b0	FUN_004b74b0	match
 004b74e0	FUN_004b74e0	match
 004b7660	FUN_004b7660	match
@@ -156,6 +158,17 @@
 004c4be0	FUN_004c4be0	match
 004c4c40	FUN_004c4c40	match
 004c4ca0	FUN_004c4ca0	match
+004c4d00	FUN_004c4d00	match
+004c4ed0	FUN_004c4ed0	match
+004c5bc0	FUN_004c5bc0	match
+004c5bf0	FUN_004c5bf0	equiv	the test of the index or -1: VC6 8168 repeats the return where the original jumps into the loop, and swaps the loop's address operands
+004c5c80	FUN_004c5c80	equiv	the test of the index or -1: VC6 8168 repeats the return where the original jumps into the loop, and swaps the loop's address operands
+004c5e50	FUN_004c5e50	equiv	the test of the index or -1: VC6 8168 repeats the return where the original jumps into the loop, and swaps the loop's address operands
+004c5ee0	FUN_004c5ee0	equiv	the test of the index or -1: VC6 8168 repeats the return where the original jumps into the loop, and swaps the loop's address operands
+004c5f80	FUN_004c5f80	match
+004c5fd0	FUN_004c5fd0	match
+004c6020	FUN_004c6020	match
+004c61d0	FUN_004c61d0	match
 004c6220	FUN_004c6220	match
 004c6260	FUN_004c6260	match
 004c6290	FUN_004c6290	match
@@ -163,6 +176,9 @@
 004c62c0	FUN_004c62c0	match
 004c6300	FUN_004c6300	match
 004c6340	FUN_004c6340	match
+004c6380	FUN_004c6380	equiv	registers only: the original saves ebx and edi after the kind test, VC6 8168 at the start
+004c63f0	FUN_004c63f0	equiv	registers only: the original saves ebx and esi after the index test, VC6 8168 at the start
+004c6490	FUN_004c6490	match
 004c6500	FUN_004c6500	match
 004c6550	FUN_004c6550	match
 004c6790	FUN_004c6790	match
@@ -212,6 +228,10 @@
 00534350	FUN_00534350	match
 00534380	FUN_00534380	match
 005343b0	FUN_005343b0	match
+00534420	FUN_00534420	match
+005344e0	FUN_005344e0	match
+005345a0	FUN_005345a0	match
+00534660	FUN_00534660	match
 00534af0	FUN_00534af0	match
 00534e30	FUN_00534e30	match
 00534e90	FUN_00534e90	match
@@ -237,8 +257,13 @@
 00536e90	FUN_00536e90	match
 00536f70	FUN_00536f70	match
 00537000	FUN_00537000	match
+00537090	FUN_00537090	match
+005370a0	FUN_005370a0	match
+005370c0	FUN_005370c0	match
+005370f0	FUN_005370f0	match
 00537110	FUN_00537110	match
 005371a0	FUN_005371a0	match
+005372f0	FUN_005372f0	match
 00537480	FUN_00537480	match
 00537500	FUN_00537500	match
 00547ac0	FUN_00547ac0	match
@@ -265,22 +290,48 @@
 0054ef10	FUN_0054ef10	match
 0054ef50	FUN_0054ef50	match
 0054f040	FUN_0054f040	match
+005715c0	FUN_005715c0	match
+005718c0	FUN_005718c0	match
+00571a50	FUN_00571a50	match
 00571aa0	FUN_00571aa0	match
 00571ae0	FUN_00571ae0	match
 00571b20	FUN_00571b20	match
+00571b60	FUN_00571b60	match
+00571bb0	FUN_00571bb0	match
+00571c00	FUN_00571c00	equiv	registers only: the original keeps the count in ecx and reaches the entry's bits through a pointer it computes in ecx; no form tried (an if, a pointer, a reference, a conditional, a bit-field) gives VC6 8168 that allocation without breaking 0x571b60, which matches
+00571c70	FUN_00571c70	equiv	registers only: the original keeps the count in ecx and reaches the entry's bits through a pointer it computes in ecx; no form tried (an if, a pointer, a reference, a conditional, a bit-field) gives VC6 8168 that allocation without breaking 0x571b60, which matches
+00571cd0	FUN_00571cd0	equiv	registers only: the original keeps the count in ecx and reaches the entry's bits through a pointer it computes in ecx; no form tried (an if, a pointer, a reference, a conditional, a bit-field) gives VC6 8168 that allocation without breaking 0x571b60, which matches
+00571d40	FUN_00571d40	equiv	registers only: the original keeps the count in ecx and reaches the entry's bits through a pointer it computes in ecx; no form tried (an if, a pointer, a reference, a conditional, a bit-field) gives VC6 8168 that allocation without breaking 0x571b60, which matches
+00571da0	FUN_00571da0	match
+00571de0	FUN_00571de0	match
+00571e20	FUN_00571e20	match
+00571e70	FUN_00571e70	match
+00571ec0	FUN_00571ec0	match
+00571f20	FUN_00571f20	match
+00571f40	FUN_00571f40	match
+00571f60	FUN_00571f60	match
+00572240	FUN_00572240	match
 00572280	FUN_00572280	match
+00572340	FUN_00572340	match
 005723a0	FUN_005723a0	match
 005723f0	FUN_005723f0	match
+005724d0	FUN_005724d0	match
 00572540	FUN_00572540	match
 00572550	FUN_00572550	match
+005725c0	FUN_005725c0	match
+005729d0	FUN_005729d0	match
 00572a00	FUN_00572a00	match
+00572a10	FUN_00572a10	match
 00572a30	FUN_00572a30	match
+00572a90	FUN_00572a90	match
+00572ae0	FUN_00572ae0	match
 005868e0	AddMoney	match
 00586910	SetMoney	match
 00586940	GetMoney	match
 00586970	GetMoneyCollectedByNow	match
 005869a0	GetMoneySentToBase	match
 005869d0	GetMoneySentToOrbit_440	match
+00586a00	GetMoneySentToOrbit_1003	match
 00586a30	EnableSendingToBase	match
 00586a60	EnableMilitaryUnitsLimit	match
 00586a90	SetMilitaryUnitsLimit	match
@@ -290,18 +341,27 @@
 00586c10	SetNeutral	match
 00586ca0	SetScriptData	match
 00586ce0	GetScriptData	match
+00586d20	GetScriptUnit_468	match
 00586d60	GetScriptUnit_467	match
+00586d90	GiveAllUnitsTo_466	equiv	registers only, in the walk over a cell: as GetNumberOfUnits_461's; and the release there tests the object again, which VC6 8168 drops
+00586f90	GiveAllUnitsTo_465	match
+00586fc0	GiveAllBuildingsTo_464	equiv	registers only, in the walk over a cell: as GetNumberOfUnits_461's; and the release there tests the object again, which VC6 8168 drops
+005871c0	GiveAllBuildingsTo_463	match
+005871f0	GiveTo	match
 00587250	GetNumberOfBuildings_458	match
 00587280	GetNumberOfBuildings_457	equiv	registers only: the original keeps the array in ebx and the index in memory, ours the index in ebx and the fields' addresses (tried: the walk inline, a next-live helper)
 005873a0	GetNumberOfBuildings_456	match
 005873d0	GetNumberOfUnits_461	equiv	registers only, in the walk over a cell: as GetNumberOfBuildings_457's
 00587980	GetNumberOfUnits_459	match
+005879b0	AIEnable	match
 00587a20	AIEnableFeatures	match
+00587a90	AIEnableFeatures2	match
 00587b00	GetStartingPointX	match
 00587b60	GetStartingPointY	match
 00587ea0	IsInWorld	match
 00587f60	ChangePlayer	match
 005880a0	IsPointLocated_450	match
+00588130	IsPointLocated_449	match
 00588260	Defeat	match
 005883c0	Victory	match
 005884b0	FUN_005884b0	match
@@ -310,10 +370,17 @@
 005885c0	GetName	match
 005885f0	FUN_005885f0	match
 00588630	FUN_00588630	equiv	the reference taken on the made object and given back at once: the original stores the count twice, VC6 8168 folds the two into a test; and it reads +4 once where the original tests it per release
+00588740	FUN_00588740	equiv	as 0x588630: the reference taken on the made object and given back at once, the count stored twice in the original, folded into a test by VC6 8168; and +4 read once
+00588b50	SetPointToAssemble	equiv	MFC's SetSize inline with the position's constructor: the original calls it (0x4127b0) where the array is made or fits and inlines it where it grows; ours calls it in all three, as the position natives need. Otherwise the same
+00588da0	SetPointToGuard	equiv	MFC's SetSize inline with the position's constructor: the original calls it (0x4127b0) where the array is made or fits and inlines it where it grows; ours calls it in all three, as the position natives need. Otherwise the same
+00588ff0	SetPointToQuarter	equiv	MFC's SetSize inline with the position's constructor: the original calls it (0x4127b0) where the array is made or fits and inlines it where it grows; ours calls it in all three, as the position natives need. Otherwise the same
+00589240	SetPointToAvoid	equiv	MFC's SetSize inline with the position's constructor: the original calls it (0x4127b0) where the array is made or fits and inlines it where it grows; ours calls it in all three, as the position natives need. Otherwise the same
 00589490	GetIFF	match
 005894c0	GetNumber	match
 005894f0	EnableResearch	match
+00589520	AddResearch	match
 00589580	EnableBuilding	match
+005895b0	CreateDefaultUnit	match
 00589670	GetRace	match
 005896a0	ChooseEnemy	match
 005896f0	CommandStop	match
@@ -397,7 +464,13 @@
 0058ca00	CommandUserArea7	match
 0058cab0	CommandUserArea8	match
 0058cb60	CommandUserArea9	match
+0058cc10	Attack_422	match
+0058cd70	Attack_421	match
+0058ced0	RussianAttack_423	match
+0058d0c0	RussianAttack_420	match
 0058d2b0	FUN_0058d2b0	match
+0058d2e0	FUN_0058d2e0	match
+0058d310	FUN_0058d310	match
 0058d340	FUN_0058d340	match
 0058d380	FUN_0058d380	match
 0058d3c0	FUN_0058d3c0	match
@@ -405,9 +478,17 @@
 0058d440	FUN_0058d440	match
 0058d480	FUN_0058d480	match
 0058d4c0	FUN_0058d4c0	match
+0058d8f0	FUN_0058d8f0	equiv	MFC's RemoveAll inline, each element released as delete would: VC6 8168 drops the second null test (as in GetUnit_878), and keeps the array's data in another register
+0058d980	FUN_0058d980	match
+0058dad0	FUN_0058dad0	match
 0058db20	FUN_0058db20	match
+0058db40	FUN_0058db40	match
 0058dfc0	FUN_0058dfc0	match
+0058dff0	FUN_0058dff0	match
+0058e0d0	FUN_0058e0d0	match
 0058e180	FUN_0058e180	match
+0058e230	FUN_0058e230	match
+0058e280	FUN_0058e280	match
 005906f0	GetWorldNum	match
 00590740	FUN_00590740	match
 00590760	SetTimer	match
@@ -418,15 +499,21 @@
 00590930	EnableGoal	match
 005909c0	SetGoalState	match
 00590a50	GetGoalState	match
+00590ad0	Rain	match
 00590b30	Snow	match
 00590d40	KillArea	equiv	registers only, as ShowArea's
 00590e50	ShowArea	equiv	registers only: the original keeps x and y in registers, ours y and the layer (tried: the point built four ways, the checks nested)
 00590fe0	GetUnit_878	equiv	the release's second null test of the object only, which VC6 8168 drops even from a delete through a virtual destructor (tried)
+00591080	GetLeft	match
+005910b0	GetRight	match
+005910e0	GetTop	match
+00591110	GetBottom	match
 00591140	EnableEndMissionButton_873	match
 00591180	EnableEndMissionButton_872	match
 00591210	IsGoalEnabled	match
 00591290	CallCamera	match
 005912e0	FUN_005912e0	match
+00591310	FUN_00591310	match
 00591330	AddBriefing_733	match
 00591460	AddBriefing_732	match
 005915e0	AddBriefing_731	match
@@ -938,6 +1025,9 @@
 005b52a0	GetPointZ	match
 005b5310	ResourcesLeftInMoney	match
 005b5350	CreateArtefact	match
+005b53b0	CreateArtefact2	match
+005b5410	SetConsoleText	match
+005b55a0	FUN_005b55a0	match
 006320b0	Class_00730a1c::FUN_006320b0	match
 006cdef0	ReportScriptError_IS	match
 006cdf20	ReportScriptError_S	match

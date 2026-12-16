@@ -299,7 +299,6 @@ extern "C" void __stdcall FUN_005723a0(int a, int b, int c, const char *)
 }
 
 extern "C" int DAT_009d0900;            // 0x572280 sets it from b when a is 0
-extern "C" int DAT_009d0920;            // 0x572280 takes b only below it
 extern "C" void __stdcall FUN_00571f70(int a, int b, int c);
 
 extern "C" void __stdcall FUN_00572280(int a, int b, int c)
@@ -414,4 +413,284 @@ extern "C" int __stdcall IsGoalEnabled(Class_0073ac24 *mission, int goal)
     }
     grow_goals(mission, goal);
     return mission->field_50.field_4[goal].field_8;
+}
+
+// The table at 0x9d0918 (src/mission.h): flag 1 natives
+
+extern "C" void __stdcall FUN_005715d0(int index);  // the table grown to the index
+
+extern "C" void __stdcall FUN_005718c0(int a, const char *b, const char *c, const char *d, int e,
+                                       int f, int g, int h, int i, int j, int k, int l, int m,
+                                       int n)
+{
+    FUN_005715d0(a);
+    DAT_009d091c[a].field_c = 0;
+    DAT_009d091c[a].field_0.assign(c);
+    DAT_009d091c[a].field_4.assign(b);
+    DAT_00757544(&DAT_009d091c[a].field_8, d);
+    DAT_009d091c[a].field_10 = e;
+    DAT_009d091c[a].field_14 = f;
+    DAT_009d091c[a].field_18 = g;
+    DAT_009d091c[a].field_20 = h;
+    DAT_009d091c[a].field_24 = i;
+    DAT_009d091c[a].field_28 = j;
+    DAT_009d091c[a].field_2c[0] = k;
+    DAT_009d091c[a].field_2c[1] = l;
+    DAT_009d091c[a].field_2c[2] = m;
+    DAT_009d091c[a].field_2c[3] = n;
+}
+
+extern "C" void __stdcall FUN_00571a50(int a, const char *b, const char *c, const char *d, int e,
+                                       int f, int g, int h, int i, int j, int k, int l, int m)
+{
+    FUN_005718c0(a, b, c, d, e, f, g, h, i, j, k, l, m, -1);
+}
+
+extern "C" void __stdcall FUN_00571b60(int index, int set)
+{
+    set_entry_bits(index, 0x20, set);
+}
+
+extern "C" void __stdcall FUN_00571bb0(int index, int set)
+{
+    set_entry_bits(index, 0x10, set);
+}
+
+// Bit 5 of every entry whose bits under the mask are these
+extern "C" void __stdcall FUN_00571c00(unsigned mask, unsigned bits, int set)
+{
+    for (int i = 0; i < DAT_009d0920; i++)
+        if ((DAT_009d091c[i].field_10 & mask) == bits)
+            set_entry_bits(i, 0x20, set);
+}
+
+// Bit 5 of every entry with any bit of the mask
+extern "C" void __stdcall FUN_00571c70(unsigned mask, int set)
+{
+    for (int i = 0; i < DAT_009d0920; i++)
+        if (DAT_009d091c[i].field_10 & mask)
+            set_entry_bits(i, 0x20, set);
+}
+
+extern "C" void __stdcall FUN_00571cd0(unsigned mask, unsigned bits, int set)
+{
+    for (int i = 0; i < DAT_009d0920; i++)
+        if ((DAT_009d091c[i].field_10 & mask) == bits)
+            set_entry_bits(i, 0x10, set);
+}
+
+extern "C" void __stdcall FUN_00571d40(unsigned mask, int set)
+{
+    for (int i = 0; i < DAT_009d0920; i++)
+        if (DAT_009d091c[i].field_10 & mask)
+            set_entry_bits(i, 0x10, set);
+}
+
+// Whether an entry with any bit of the mask has bit 4
+extern "C" int __stdcall FUN_00571da0(unsigned mask)
+{
+    for (int i = 0; i < DAT_009d0920; i++)
+        if ((DAT_009d091c[i].field_10 & mask) && (DAT_009d091c[i].field_c & 0x10))
+            return 1;
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00571de0(unsigned mask)
+{
+    for (int i = 0; i < DAT_009d0920; i++)
+        if ((DAT_009d091c[i].field_10 & mask) && (DAT_009d091c[i].field_c & 0x20))
+            return 1;
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00571e20(unsigned mask, unsigned bits)
+{
+    for (int i = 0; i < DAT_009d0920; i++)
+        if ((DAT_009d091c[i].field_10 & mask) == bits && (DAT_009d091c[i].field_c & 0x10))
+            return 1;
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00571e70(unsigned mask, unsigned bits)
+{
+    for (int i = 0; i < DAT_009d0920; i++)
+        if ((DAT_009d091c[i].field_10 & mask) == bits && (DAT_009d091c[i].field_c & 0x20))
+            return 1;
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00571ec0(int index, int which)
+{
+    if (index < DAT_009d0920 && which < 4)
+        return DAT_009d091c[index].field_2c[which];
+    return -1;
+}
+
+// No check of the index
+extern "C" int __stdcall FUN_00571f20(int index)
+{
+    return DAT_009d091c[index].field_c & 0x10;
+}
+
+extern "C" int __stdcall FUN_00571f40(int index)
+{
+    return DAT_009d091c[index].field_c & 0x20;
+}
+
+extern "C" int __stdcall FUN_00571f60()
+{
+    return DAT_009d0900;
+}
+
+// Bits 0 to 3
+extern "C" void __stdcall FUN_00572a90(int index, unsigned value)
+{
+    if (index < DAT_009d0920 && !(value & ~0xf)) {
+        DAT_009d091c[index].field_c &= ~0xf;
+        DAT_009d091c[index].field_c |= value;
+    }
+}
+
+extern "C" int __stdcall FUN_00572ae0(int index)
+{
+    if (index < DAT_009d0920)
+        return DAT_009d091c[index].field_c & 0xf;
+    return 0;
+}
+
+// As 0x572280, with -1
+extern "C" void __stdcall FUN_00572240(int a, int b)
+{
+    if (a >= 0 && a < 4) {
+        if (a == 0)
+            DAT_009d0900 = b;
+        if (b < DAT_009d0920 && b >= 0)
+            FUN_00571f70(a, b, -1);
+    }
+}
+
+extern "C" int __stdcall FUN_005729d0()
+{
+    return DAT_009d0908;
+}
+
+extern "C" const char DAT_0074a634[];   // GetLeft
+extern "C" const char DAT_0074a648[];   // GetTop
+extern "C" const char DAT_0074a63c[];   // GetRight
+extern "C" const char DAT_0074a650[];   // GetBottom
+
+// The edges of the mission's level, in tiles
+extern "C" int __stdcall GetLeft(Class_0073ac24 *mission)
+{
+    if (mission)
+        return mission->field_4c->field_8.left;
+    ReportScriptError_V(DAT_0074a634, 0);
+    return 0;
+}
+
+extern "C" int __stdcall GetTop(Class_0073ac24 *mission)
+{
+    if (mission)
+        return mission->field_4c->field_8.top;
+    ReportScriptError_V(DAT_0074a648, 0);
+    return 0;
+}
+
+extern "C" int __stdcall GetRight(Class_0073ac24 *mission)
+{
+    if (mission)
+        return mission->field_4c->field_8.right;
+    ReportScriptError_V(DAT_0074a63c, 0);
+    return 0;
+}
+
+extern "C" int __stdcall GetBottom(Class_0073ac24 *mission)
+{
+    if (mission)
+        return mission->field_4c->field_8.bottom;
+    ReportScriptError_V(DAT_0074a650, 0);
+    return 0;
+}
+
+extern "C" unsigned DAT_00767a50;       // 0x469930 sets its low 14 bits
+extern "C" void __stdcall FUN_00469930(int a);
+
+extern "C" unsigned __stdcall FUN_005715c0()
+{
+    return DAT_00767a50;
+}
+
+extern "C" void __stdcall FUN_00572a10(int a)
+{
+    if (a >= 0 && a <= 0x3fff)
+        FUN_00469930(a);
+}
+
+extern "C" const char DAT_0074a744[];   // SetConsoleText
+
+// A text by its key to the console of the mission's level
+extern "C" void __stdcall SetConsoleText(Class_0073ac24 *mission, const char *key)
+{
+    if (mission) {
+        Type_006fe590 text;
+        text.init();
+        DAT_00757544(&text, key);
+        DAT_00767a68->FUN_0048e690(mission->field_4c, text);
+        text.release();
+    } else
+        ReportScriptError_V(DAT_0074a744, 0);
+}
+
+extern "C" const char DAT_0074a5bc[];   // Rain
+
+extern "C" void __stdcall Rain(Class_0073ac24 *mission, int a, int b, int c, int d, int e, int f, int g)
+{
+    if (mission) {
+        mission->field_4c->FUN_00567ee0(a, b, c, d, e, f, g);
+        return;
+    }
+    ReportScriptError_IIIIIII(DAT_0074a5bc, 0, a, b, c, d, e, f, g);
+}
+
+extern "C" const char DAT_0074a734[];   // CreateArtefact2
+
+// As CreateArtefact, with its own last argument; the mission is only tested
+extern "C" void __stdcall CreateArtefact2(Class_0073ac24 *mission, const char *name, int a, int b,
+                                          int layer, int c, int d, int e)
+{
+    if (mission && (layer == 0 || layer == 1)) {
+        FUN_004165d0(name, a, b, layer, c, d, e);
+        return;
+    }
+    ReportScriptError_SIIIII(DAT_0074a734, mission, name, a, b, layer, c, d);
+}
+
+extern "C" int DAT_00748e98;            // 0x591310 sets it, above 0 only
+
+extern "C" void __stdcall FUN_00591310(int a)
+{
+    if (a > 0)
+        DAT_00748e98 = a;
+}
+
+// A file looked up by its name: its path, or the empty string (out
+// returned; __stdcall)
+extern "C" Type_006fe590 *__stdcall FUN_006f5fb0(Type_006fe590 *out, const char *name);
+extern "C" void __stdcall FUN_005d9c30(const char *name);
+extern "C" void __stdcall FUN_00657bf0(int a);
+extern "C" void __stdcall FUN_00657b80(const char *text);
+
+// The file to 0x5d9c30 if it's found; 0x657b80 either way
+extern "C" void __stdcall FUN_005724d0(const char *name)
+{
+    if (name) {
+        Type_006fe590 path;
+        bool found = !FUN_006f5fb0(&path, name)->is_empty();
+        path.release();
+        if (found) {
+            FUN_005d9c30(name);
+            FUN_00657bf0(0);
+        }
+    }
+    FUN_00657b80(0);
 }

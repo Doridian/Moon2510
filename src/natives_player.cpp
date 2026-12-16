@@ -3,6 +3,7 @@
 // without one. __stdcall, as every native is.
 #include <windows.h>
 #include "player.h"
+#include "unit.h"
 #include "command.h"
 #include "scripterror.h"
 #include "array.h"
@@ -621,4 +622,387 @@ extern "C" Class_0073d150 *__stdcall FUN_005885f0(Class_00733b90 *player, int x,
                                                   const char *s5, const char *s6)
 {
     return FUN_00588630(player, x, y, a, s1, s2, s3, s4, s5, s6, -1);
+}
+
+extern "C" void __stdcall FUN_0058d2e0(Class_00733b90 *player, int a)
+{
+    if (player && a >= 0 && a < 32)
+        player->FUN_004c8ff0()->field_144 = a;
+}
+
+extern "C" void __stdcall FUN_0058d310(Class_00733b90 *player, int a)
+{
+    if (player && a >= 0 && a < 32)
+        player->FUN_004c8ff0()->field_148 = a;
+}
+
+// The other player's bit among this part's
+extern "C" int __stdcall FUN_0058e0d0(Class_00733b90 *player, Class_00733b90 *other)
+{
+    if (player && other)
+        return other->field_8->field_30 & player->field_24;
+    return 0;
+}
+
+extern "C" void __stdcall FUN_0058e230(Class_00733b90 *player, int a)
+{
+    if (player && player->field_8)
+        player->field_8->field_224 = a;
+}
+
+extern "C" void __stdcall FUN_0058e280(Class_00733b90 *player, int a)
+{
+    if (player && player->field_8)
+        player->field_8->field_228 = a;
+}
+
+extern "C" int __stdcall GetMoneySentToOrbit_1003(Class_00733b90 *player)
+{
+    if (player)
+        return player->field_8->FUN_004739b0();
+    ReportScriptError_V(DAT_00749af4, 0);
+    return 0;
+}
+
+extern "C" int __cdecl FUN_005370a0()
+{
+    return player_count();
+}
+
+extern "C" Class_00730a1c *__stdcall FUN_005370f0(int number)
+{
+    return DAT_00767a6c[number];
+}
+
+// Registered without the script's object: the highest player number taken
+extern "C" int __stdcall FUN_00537090()
+{
+    return FUN_005370a0() - 1;
+}
+
+// Whether there's a player of this number
+extern "C" int __stdcall FUN_005370c0(int number)
+{
+    if (number >= 0 && number < 16)
+        return FUN_005370f0(number) != 0;
+    return 0;
+}
+
+extern "C" void __stdcall FUN_004695b0(Class_00730a1c *player, int level);
+
+// The player of this number to 0x4695b0 for the level, if both are there;
+// else the first player, for level 1
+extern "C" void __stdcall FUN_00572340(int number, int level)
+{
+    if (DAT_00767aac[level] && number < player_count() && DAT_00767a6c[number]) {
+        FUN_004695b0(DAT_00767a6c[number], level);
+        return;
+    }
+    FUN_004695b0(DAT_00767a6c[0], 1);
+}
+
+extern "C" const char DAT_00749e3c[];   // AddResearch
+
+extern "C" void __stdcall AddResearch(Class_00733b90 *player, const char *name)
+{
+    if (player) {
+        int index = DAT_00767ac0.FUN_004ba6b0(name);
+        if (index != -1) {
+            player->field_8->FUN_0046e170(index);
+            if (player->field_8->field_48 == 2)
+                player->field_8->FUN_0046def0()->FUN_00576e90();
+        }
+    } else
+        ReportScriptError_S(DAT_00749e3c, 0, name);
+}
+
+extern "C" void __stdcall FUN_0058db40(Class_00733b90 *player, Class_00733b90 *other)
+{
+    if (player && other) {
+        player->field_8->FUN_0046f960(other->field_8);
+        if (player->field_8->field_48 == 2)
+            player->field_8->FUN_0046def0()->FUN_00576e90();
+    }
+}
+
+extern "C" const char DAT_00749bf8[];   // AIEnable
+extern "C" const char DAT_00749c04[];   // AIEnableFeatures2
+
+// The AI's bit 20 at +0x1c4
+extern "C" void __stdcall AIEnable(Class_00733b90 *player, int enable)
+{
+    if (player && DAT_00749874) {
+        if (enable) {
+            player->FUN_004c8ff0()->field_1c4 |= 0x100000;
+            return;
+        }
+        player->FUN_004c8ff0()->field_1c4 &= ~0x100000;
+        return;
+    }
+    ReportScriptError_I(DAT_00749bf8, player, enable);
+}
+
+// As AIEnableFeatures, for the AI's +0x1c8 (bits 1 to 30)
+extern "C" void __stdcall AIEnableFeatures2(Class_00733b90 *player, unsigned features, int enable)
+{
+    if (player && DAT_00749874) {
+        if (enable) {
+            player->FUN_004c8ff0()->field_1c8 |= features & 0x7ffffffe;
+            return;
+        }
+        player->FUN_004c8ff0()->field_1c8 &= ~(features & 0xfffffffe);
+        return;
+    }
+    ReportScriptError_I(DAT_00749c04, player, features);
+}
+
+extern "C" const char DAT_00749e58[];   // CreateDefaultUnit
+extern "C" const char DAT_007498dc[];   // the names CreateDefaultUnit makes from, by race
+extern "C" const char DAT_007498e4[];
+extern "C" const char DAT_007498ec[];
+extern "C" const char DAT_007498f4[];
+
+// An object of the player's race made at a point (0x588630)
+extern "C" void __stdcall CreateDefaultUnit(Class_00733b90 *player, int x, int y, int a)
+{
+    if (player) {
+        switch (player->field_8->field_2c) {
+        case 1:
+            FUN_00588630(player, x, y, a, 0, DAT_007498ec, 0, 0, 0, 0, -1);
+            break;
+        case 2:
+            FUN_00588630(player, x, y, a, 0, DAT_007498f4, 0, 0, 0, 0, -1);
+            break;
+        case 3:
+            FUN_00588630(player, x, y, a, 0, DAT_007498dc, DAT_007498e4, 0, 0, 0, -1);
+            break;
+        }
+    } else
+        ReportScriptError_III(DAT_00749e58, 0, x, y, a);
+}
+
+extern "C" int __stdcall FUN_0058dff0(Class_00733b90 *player)
+{
+    if (player)
+        return player->FUN_004c8ff0()->field_2a4;
+    return 0;
+}
+
+extern "C" void __stdcall FUN_0058d980(Class_00733b90 *player, int value)
+{
+    if (player)
+        player->FUN_004c8ff0()->field_2b0.add(value);
+}
+
+extern "C" void __stdcall FUN_0058dad0(Class_00733b90 *player)
+{
+    if (player)
+        player->FUN_004c8ff0()->field_2b0.set_size(0);
+}
+
+// A point of the AI's, by its index: the array grown to it first
+#define SET_POINT_NATIVE(name, string, array)                                           \
+    extern "C" const char string[];                                                     \
+    extern "C" void __stdcall name(Class_00733b90 *player, int index, int x, int y, int z)    \
+    {                                                                                   \
+        if (player) {                                                                   \
+            if (player->FUN_004c8ff0()->array.field_8 < index + 1)                      \
+                player->FUN_004c8ff0()->array.set_size(index + 1);                      \
+            player->FUN_004c8ff0()->array.field_4[index].field_0 = x;                   \
+            player->FUN_004c8ff0()->array.field_4[index].field_2 = y;                   \
+            player->FUN_004c8ff0()->array.field_4[index].field_4 = z;                   \
+        } else                                                                          \
+            ReportScriptError_V(string, 0);                                             \
+    }
+
+SET_POINT_NATIVE(SetPointToAssemble, DAT_00749dd0, field_f0)
+SET_POINT_NATIVE(SetPointToGuard, DAT_00749de4, field_104)
+SET_POINT_NATIVE(SetPointToQuarter, DAT_00749df4, field_118)
+SET_POINT_NATIVE(SetPointToAvoid, DAT_00749e08, field_12c)
+
+extern "C" void __stdcall FUN_0058d8f0(Class_00733b90 *player)
+{
+    if (player)
+        player->FUN_004c8ff0()->field_20c.remove_all();
+}
+
+extern "C" void __stdcall GetScriptUnit_468(Class_00733b90 *player, int number, Class_0073d150 *object)
+{
+    if (player) {
+        player->field_8->FUN_00473530(number, object);
+        return;
+    }
+    ReportScriptError_I(DAT_00749b90, 0, number);
+}
+
+extern "C" const char DAT_00749ba0[];   // GiveAllUnitsTo
+extern "C" const char DAT_00749bb0[];   // GiveAllBuildingsTo
+extern "C" const char DAT_00749bc4[];   // GiveTo
+
+// These two overloads only report a missing player
+extern "C" void __stdcall GiveAllUnitsTo_465(Class_00733b90 *player, Class_00733b90 *other, int a,
+                                             int b, int c)
+{
+    if (!player || !other)
+        ReportScriptError_X2(DAT_00749ba0, player, (unsigned)other, a, b, c);
+}
+
+extern "C" void __stdcall GiveAllBuildingsTo_463(Class_00733b90 *player, Class_00733b90 *other,
+                                                 int a, int b, int c)
+{
+    if (!player || !other)
+        ReportScriptError_X2(DAT_00749bb0, player, (unsigned)other, a, b, c);
+}
+
+// A unit to the other player (slot 360, ChangePlayer's)
+extern "C" void __stdcall GiveTo(Class_00733b90 *player, Class_00733b90 *other, Class_0072b6fc *unit)
+{
+    if (player && other && unit && (unit->FUN_00404110() & 0x101) == 0x101) {
+        unit->FUN_00410030(other, 1);
+        return;
+    }
+    ReportScriptError_XX(DAT_00749bc4, player, (unsigned)other, (unsigned)unit);
+}
+
+// As IsPointLocated_450, in layer 0
+extern "C" int __stdcall IsPointLocated_449(Class_00733b90 *player, int x, int y)
+{
+    if (player) {
+        RECT *edges = &player->FUN_004c82b0()->field_8;
+        POINT pt;
+        pt.x = x;
+        pt.y = y;
+        if (PtInRect(edges, pt))
+            return (DAT_00767f70[0][y / 4][x / 4] & player->field_8->field_30) == 0;
+    }
+    ReportScriptError_III(DAT_00749d54, player, x, y, 0);
+    return 0;
+}
+
+// A command to each unit with a list in one of the AI's arrays that has
+// units in its list (slot 346), as Attack and RussianAttack have it inline
+static inline void give_to_groups(Class_00733c60 &groups, Class_0072dd94 *command)
+{
+    for (int i = 0; i < groups.field_8; i++)
+        if (groups.field_4[i]->field_11c)
+            groups.field_4[i]->FUN_005463a0_s346(command);
+}
+
+extern "C" const char DAT_0074a510[];   // Attack
+
+// The AI's groups sent to a point (a move, type 7)
+extern "C" void __stdcall Attack_422(Class_00733b90 *player, int x, int y, int layer)
+{
+    if (player) {
+        RECT *edges = &player->FUN_004c82b0()->field_8;
+        POINT pt;
+        pt.x = x;
+        pt.y = y;
+        if (PtInRect(edges, pt) && (layer == 0 || layer == 1)) {
+            Class_0073ab3c *ai = player->FUN_004c8ff0();
+            Class_0072dd94 *command = make_command(7);
+            command->field_10[0] = (BYTE)x;
+            command->field_10[1] = (BYTE)y;
+            command->field_10[2] = (BYTE)layer;
+            give_to_groups(ai->field_14c, command);
+            give_to_groups(ai->field_160, command);
+            give_to_groups(ai->field_174, command);
+            release(command);
+            return;
+        }
+    }
+    ReportScriptError_III(DAT_0074a510, player, x, y, layer);
+}
+
+// The AI's groups sent to attack an object (type 8)
+extern "C" void __stdcall Attack_421(Class_00733b90 *player, Class_0073d150 *target)
+{
+    if (player && target) {
+        Class_0073ab3c *ai = player->FUN_004c8ff0();
+        Class_0072dd94 *command = make_command(8);
+        command->field_10[0] = 0;
+        command->field_10[1] = 0;
+        command->field_10[2] = 0;
+        hold(command->field_24, target);
+        give_to_groups(ai->field_14c, command);
+        give_to_groups(ai->field_160, command);
+        give_to_groups(ai->field_174, command);
+        release(command);
+        return;
+    }
+    ReportScriptError_X(DAT_0074a510, player, (unsigned)target);
+}
+
+extern "C" const char DAT_0074a518[];   // RussianAttack
+
+// As Attack_422, to all six of the AI's arrays
+extern "C" void __stdcall RussianAttack_423(Class_00733b90 *player, int x, int y, int layer)
+{
+    if (player) {
+        RECT *edges = &player->FUN_004c82b0()->field_8;
+        POINT pt;
+        pt.x = x;
+        pt.y = y;
+        if (PtInRect(edges, pt) && (layer == 0 || layer == 1)) {
+            Class_0073ab3c *ai = player->FUN_004c8ff0();
+            Class_0072dd94 *command = make_command(7);
+            command->field_10[0] = (BYTE)x;
+            command->field_10[1] = (BYTE)y;
+            command->field_10[2] = (BYTE)layer;
+            give_to_groups(ai->field_14c, command);
+            give_to_groups(ai->field_160, command);
+            give_to_groups(ai->field_174, command);
+            give_to_groups(ai->field_188, command);
+            give_to_groups(ai->field_19c, command);
+            give_to_groups(ai->field_1b0, command);
+            release(command);
+            return;
+        }
+    }
+    ReportScriptError_III(DAT_0074a518, player, x, y, layer);
+}
+
+// As Attack_421, to all six
+extern "C" void __stdcall RussianAttack_420(Class_00733b90 *player, Class_0073d150 *target)
+{
+    if (player && target) {
+        Class_0073ab3c *ai = player->FUN_004c8ff0();
+        Class_0072dd94 *command = make_command(8);
+        command->field_10[0] = 0;
+        command->field_10[1] = 0;
+        command->field_10[2] = 0;
+        hold(command->field_24, target);
+        give_to_groups(ai->field_14c, command);
+        give_to_groups(ai->field_160, command);
+        give_to_groups(ai->field_174, command);
+        give_to_groups(ai->field_188, command);
+        give_to_groups(ai->field_19c, command);
+        give_to_groups(ai->field_1b0, command);
+        release(command);
+        return;
+    }
+    ReportScriptError_X(DAT_0074a518, player, (unsigned)target);
+}
+
+// An object made from its names (0x588800) put at a point through its slot
+// 13; returned if its bit 2 at +4 is then set, else 0. As 0x588630, it's an
+// equivalent for the reference taken and given back at once.
+extern "C" Class_0073d150 *__stdcall FUN_00588740(Class_00733b90 *player, int x, int y, int a,
+                                                  const char *s1, const char *s2,
+                                                  const char *s3, const char *s4,
+                                                  const char *s5, const char *s6)
+{
+    Class_00730aec *object =
+        static_cast<Class_00730aec *>(FUN_00588800(player, s1, s2, s3, s4, s5, s6, -1));
+    if (!object)
+        return 0;
+    object->field_8++;
+    release(object);
+    object->FUN_0049bd80(x, y, a, 0, 1);
+    if (object->field_4 & 4) {
+        release(object);
+        return object;
+    }
+    release(object);
+    return 0;
 }

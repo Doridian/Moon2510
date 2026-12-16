@@ -5,6 +5,7 @@
 #include <windows.h>
 #include "unit.h"
 #include "player.h"
+#include "game.h"
 #include "scripterror.h"
 
 extern "C" void __stdcall FUN_0044a5c0(Class_00730aec *unit)
@@ -1734,5 +1735,214 @@ extern "C" int __stdcall FUN_0044af20(Class_00730aec *unit, int a, int b, int c,
 {
     if (unit)
         return unit->FUN_00478730_s281(a, b, c, d, e, f);
+    return 0;
+}
+
+// Slot 74 of what slot 39 gives
+extern "C" int __stdcall FUN_004b7450(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_005463a0_s74(unit->FUN_0049bd90());
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004b7330(Class_00730aec *unit, int a, int b, int c, int d)
+{
+    if (unit)
+        return unit->FUN_0049bd80_s67(a, b, c, d, unit->FUN_0049bd90());
+    return 0;
+}
+
+extern "C" int __stdcall FUN_005372f0(Class_0072b6fc *unit)
+{
+    if (unit && (unit->FUN_00404110() & 0xc00101) == 0xc00101 && unit->FUN_00537280())
+        return 1;
+    return 0;
+}
+
+// The object to the game object's 0x47fe50 or 0x47fe00 (registered without
+// the script's object)
+extern "C" void __stdcall FUN_005b55a0(Class_0073d150 *object, int set)
+{
+    if (object && (object->FUN_00404110() & 0x101) == 0x101 && DAT_00767a68) {
+        if (set)
+            DAT_00767a68->FUN_0047fe50(object);
+        else
+            DAT_00767a68->FUN_0047fe00(object);
+    }
+}
+
+// Slot 127 of a unit in the list, or of each with -1
+extern "C" void __stdcall FUN_004c6020(Class_00733594 *unit, int index, int a, int b)
+{
+    if (unit && (index < unit->field_11c && index >= 0 || index == -1)) {
+        if (index == -1) {
+            for (int i = 0; i < unit->field_11c; i++)
+                unit->field_118[i].field_0->FUN_005e4480_s127(a, b);
+        } else
+            unit->field_118[index].field_0->FUN_005e4480_s127(a, b);
+    }
+}
+
+// Slot 67 of a unit in the list, with what slot 39 of the first gives
+extern "C" int __stdcall FUN_004c4ed0(Class_00733594 *unit, int index, int a, int b, int c, int d)
+{
+    if (unit && index < unit->field_11c && index >= 0) {
+        Type_004c25a0 *list = unit->field_118;
+        Class_00730aec *first = list[0].field_0;
+        Class_00730aec *target = list[index].field_0;
+        return target->FUN_0049bd80_s67(a, b, c, d, first->FUN_0049bd90());
+    }
+    return 0;
+}
+
+extern "C" void __stdcall FUN_004c5bc0(Class_00733594 *unit)
+{
+    if (unit) {
+        unit->FUN_004107b0(14, 0);
+        unit->field_4 &= ~2;
+    }
+}
+
+extern "C" int __stdcall FUN_004c4d00(Class_00733594 *unit, int a, int b)
+{
+    if (unit && unit->field_11c)
+        return unit->FUN_00630160_s95(a, b);
+    return 0;
+}
+
+#define SLOT_NATIVE(name, slot)                                                         \
+    extern "C" int __stdcall name(Class_00730aec *unit, int a, int b, int c, int d, int e,   \
+                                  int f)                                                \
+    {                                                                                   \
+        if (unit)                                                                       \
+            return unit->slot(a, b, c, d, e, f);                                        \
+        return 0;                                                                       \
+    }
+
+// Slots 162 to 165
+SLOT_NATIVE(FUN_00534420, FUN_00478730)
+SLOT_NATIVE(FUN_005344e0, FUN_00478730_s163)
+SLOT_NATIVE(FUN_005345a0, FUN_00478730_s164)
+SLOT_NATIVE(FUN_00534660, FUN_00478730_s165)
+
+// An index into a unit's list, or -1 for all of it: valid?
+static inline int index_or_all(Class_00733594 *unit, int index)
+{
+    return index < unit->field_11c && index >= 0 || index == -1;
+}
+
+// Slot 116 of one unit in the list, or of all of them (-1), the holder's
+// +0xce set first then
+extern "C" void __stdcall FUN_004c5bf0(Class_00733594 *unit, int index, int a)
+{
+    if (unit && index_or_all(unit, index)) {
+        if (index == -1) {
+            unit->FUN_00410bf0((BYTE)a);
+            for (int i = 0; i < unit->field_11c; i++)
+                unit->field_118[i].field_0->FUN_00547ac0_s116(a);
+        } else
+            unit->field_118[index].field_0->FUN_00547ac0_s116(a);
+    }
+}
+
+// Slot 118 of one unit in the list, or of all of them (-1)
+extern "C" void __stdcall FUN_004c5c80(Class_00733594 *unit, int index)
+{
+    if (unit && index_or_all(unit, index)) {
+        if (index == -1) {
+            for (int i = 0; i < unit->field_11c; i++)
+                unit->field_118[i].field_0->FUN_004a7da0_s118();
+        } else
+            unit->field_118[index].field_0->FUN_004a7da0_s118();
+    }
+}
+
+// Slot 125 of one unit in the list; 0 if there's none at the index
+extern "C" int __stdcall FUN_004c5f80(Class_00733594 *unit, int index, int a, Class_0073d150 *b)
+{
+    if (unit && index < unit->field_11c && index >= 0)
+        return unit->field_118[index].field_0->FUN_00630160_s125(a, b);
+    return 0;
+}
+
+// Slot 126 of one unit in the list; 0 if there's none at the index
+extern "C" int __stdcall FUN_004c5fd0(Class_00733594 *unit, int index, int a, int b, int c, int d)
+{
+    if (unit && index < unit->field_11c && index >= 0)
+        return unit->field_118[index].field_0->FUN_00478720(a, b, c, d);
+    return 0;
+}
+
+// A unit of the kind 0xc00101 that's the holder's own put in its list
+extern "C" void __stdcall FUN_004c61d0(Class_00733594 *unit, Class_0073d150 *object)
+{
+    if (unit && object && (object->FUN_00404110() & 0xc00101) == 0xc00101
+        && static_cast<Class_0072b6fc *>(object)->FUN_0040def0() == (int)unit)
+        unit->FUN_004c25a0(object, 0, 0, 0);
+}
+
+// Whether slot 78 of any unit in the list says so (a unit of the kind
+// 0x20101 only)
+extern "C" int __stdcall FUN_004c6380(Class_00733594 *unit)
+{
+    if (unit && (unit->FUN_00404110() & 0x20101) == 0x20101) {
+        for (int i = 0; i < unit->field_11c; i++)
+            if (unit->field_118[i].field_0->FUN_0049bd90_s78())
+                return 1;
+        return 0;
+    }
+    return 0;
+}
+
+// Slot 123 of one unit in the list, or of all of them (-1)
+extern "C" void __stdcall FUN_004c5e50(Class_00733594 *unit, int index, int a, Class_0073d150 *b, int c)
+{
+    if (unit && index_or_all(unit, index)) {
+        if (index == -1) {
+            for (int i = 0; i < unit->field_11c; i++)
+                unit->field_118[i].field_0->FUN_004c62b0_s123(a, b, c);
+        } else
+            unit->field_118[index].field_0->FUN_004c62b0_s123(a, b, c);
+    }
+}
+
+// Slot 124 of one unit in the list, or of all of them (-1)
+extern "C" void __stdcall FUN_004c5ee0(Class_00733594 *unit, int index, int a, int b, int c, int d, int e)
+{
+    if (unit && index_or_all(unit, index)) {
+        if (index == -1) {
+            for (int i = 0; i < unit->field_11c; i++)
+                unit->field_118[i].field_0->FUN_0054b720(a, b, c, d, e);
+        } else
+            unit->field_118[index].field_0->FUN_0054b720(a, b, c, d, e);
+    }
+}
+
+// Slot 136 of one unit in the list, or of all of them for -1; but the index
+// is tested against the list first, so -1 never gets that far
+extern "C" void __stdcall FUN_004c6490(Class_00733594 *unit, int index)
+{
+    if (unit && index < unit->field_11c && index >= 0) {
+        if (index == -1) {
+            for (int i = 0; i < unit->field_11c; i++)
+                unit->field_118[i].field_0->FUN_004a7da0_s136();
+        } else
+            unit->field_118[index].field_0->FUN_004a7da0_s136();
+    }
+}
+
+// Slot 135 of a unit in the list: for -1 (never, as 0x4c6490), the first
+// that has one, asked again; for an index it's asked, and 0 returned
+extern "C" Class_0073d150 *__stdcall FUN_004c63f0(Class_00733594 *unit, int index)
+{
+    if (unit && index < unit->field_11c && index >= 0) {
+        if (index == -1) {
+            for (int i = 0; i < unit->field_11c; i++)
+                if (unit->field_118[i].field_0->FUN_0049bd90_s135())
+                    return unit->field_118[i].field_0->FUN_0049bd90_s135();
+        } else
+            unit->field_118[index].field_0->FUN_0049bd90_s135();
+    }
     return 0;
 }

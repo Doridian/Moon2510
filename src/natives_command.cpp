@@ -11,12 +11,6 @@ static inline int is_unit(Class_0073d150 *object)
     return (object->FUN_00404110() & 0x101) == 0x101;
 }
 
-static inline Class_0072dd94 *make(WORD type)
-{
-    Class_0072dd94 *command = (Class_0072dd94 *)FUN_004614b0(sizeof(Class_0072dd94));
-    return command ? command->FUN_00455b50(type) : 0;
-}
-
 static inline void give(Class_0073d150 *unit, Class_0072dd94 *command)
 {
     static_cast<Class_0072b6fc *>(unit)->FUN_005463a0_s346(command);
@@ -112,7 +106,7 @@ extern "C" const char DAT_0074a4fc[];   // CommandUserArea9
 extern "C" void __stdcall CommandStop(Class_0073d150 *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make(0x5));
+        give(unit, make_command(0x5));
         return;
     }
     ReportScriptError_V(DAT_00749e80, unit);
@@ -121,7 +115,7 @@ extern "C" void __stdcall CommandStop(Class_0073d150 *unit)
 extern "C" void __stdcall CommandLand(Class_0073d150 *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make(0x6));
+        give(unit, make_command(0x6));
         return;
     }
     ReportScriptError_V(DAT_00749e8c, unit);
@@ -130,7 +124,7 @@ extern "C" void __stdcall CommandLand(Class_0073d150 *unit)
 extern "C" void __stdcall CommandMove(Class_0073d150 *unit, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x7);
+        Class_0072dd94 *command = make_command(0x7);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -143,7 +137,7 @@ extern "C" void __stdcall CommandMove(Class_0073d150 *unit, int x, int y, int z)
 extern "C" void __stdcall CommandAttack(Class_0073d150 *unit, Class_0073d150 *target)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x8);
+        Class_0072dd94 *command = make_command(0x8);
         hold(command->field_24, target);
         give(unit, command);
         return;
@@ -154,7 +148,7 @@ extern "C" void __stdcall CommandAttack(Class_0073d150 *unit, Class_0073d150 *ta
 extern "C" void __stdcall CommandAttackOnPoint(Class_0073d150 *unit, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x9);
+        Class_0072dd94 *command = make_command(0x9);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -167,7 +161,7 @@ extern "C" void __stdcall CommandAttackOnPoint(Class_0073d150 *unit, int x, int 
 extern "C" void __stdcall CommandEscort(Class_0073d150 *unit, Class_0073d150 *target)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0xa);
+        Class_0072dd94 *command = make_command(0xa);
         hold(command->field_24, target);
         give(unit, command);
         return;
@@ -178,7 +172,7 @@ extern "C" void __stdcall CommandEscort(Class_0073d150 *unit, Class_0073d150 *ta
 extern "C" void __stdcall CommandHoldPosition(Class_0073d150 *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make(0xb));
+        give(unit, make_command(0xb));
         return;
     }
     ReportScriptError_V(DAT_00749edc, unit);
@@ -187,7 +181,7 @@ extern "C" void __stdcall CommandHoldPosition(Class_0073d150 *unit)
 extern "C" void __stdcall CommandPatrol(Class_0073d150 *unit, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0xc);
+        Class_0072dd94 *command = make_command(0xc);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -200,7 +194,7 @@ extern "C" void __stdcall CommandPatrol(Class_0073d150 *unit, int x, int y, int 
 extern "C" void __stdcall CommandSetHarvestPoint(Class_0073d150 *unit, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0xd);
+        Class_0072dd94 *command = make_command(0xd);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -213,7 +207,7 @@ extern "C" void __stdcall CommandSetHarvestPoint(Class_0073d150 *unit, int x, in
 extern "C" void __stdcall CommandRepair(Class_0073d150 *unit, Class_0073d150 *target)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0xe);
+        Class_0072dd94 *command = make_command(0xe);
         hold(command->field_24, target);
         give(unit, command);
         return;
@@ -224,7 +218,7 @@ extern "C" void __stdcall CommandRepair(Class_0073d150 *unit, Class_0073d150 *ta
 extern "C" void __stdcall CommandConvert(Class_0073d150 *unit, Class_0073d150 *target)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0xf);
+        Class_0072dd94 *command = make_command(0xf);
         hold(command->field_24, target);
         give(unit, command);
         return;
@@ -235,7 +229,7 @@ extern "C" void __stdcall CommandConvert(Class_0073d150 *unit, Class_0073d150 *t
 extern "C" void __stdcall CommandRepaint(Class_0073d150 *unit, Class_0073d150 *target)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x10);
+        Class_0072dd94 *command = make_command(0x10);
         hold(command->field_24, target);
         give(unit, command);
         return;
@@ -246,7 +240,7 @@ extern "C" void __stdcall CommandRepaint(Class_0073d150 *unit, Class_0073d150 *t
 extern "C" void __stdcall CommandUpgrade(Class_0073d150 *unit, Class_0073d150 *target)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x11);
+        Class_0072dd94 *command = make_command(0x11);
         hold(command->field_24, target);
         give(unit, command);
         return;
@@ -257,7 +251,7 @@ extern "C" void __stdcall CommandUpgrade(Class_0073d150 *unit, Class_0073d150 *t
 extern "C" void __stdcall CommandSetContainerSource(Class_0073d150 *unit, Class_0073d150 *target)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x16);
+        Class_0072dd94 *command = make_command(0x16);
         hold(command->field_24, target);
         give(unit, command);
         return;
@@ -268,7 +262,7 @@ extern "C" void __stdcall CommandSetContainerSource(Class_0073d150 *unit, Class_
 extern "C" void __stdcall CommandGetSingleContainer(Class_0073d150 *unit, Class_0073d150 *target)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x17);
+        Class_0072dd94 *command = make_command(0x17);
         hold(command->field_24, target);
         give(unit, command);
         return;
@@ -279,7 +273,7 @@ extern "C" void __stdcall CommandGetSingleContainer(Class_0073d150 *unit, Class_
 extern "C" void __stdcall CommandSetContainerDestination(Class_0073d150 *unit, Class_0073d150 *target)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x18);
+        Class_0072dd94 *command = make_command(0x18);
         hold(command->field_24, target);
         give(unit, command);
         return;
@@ -290,7 +284,7 @@ extern "C" void __stdcall CommandSetContainerDestination(Class_0073d150 *unit, C
 extern "C" void __stdcall CommandEnter(Class_0073d150 *unit, Class_0073d150 *target)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x19);
+        Class_0072dd94 *command = make_command(0x19);
         hold(command->field_24, target);
         give(unit, command);
         return;
@@ -301,7 +295,7 @@ extern "C" void __stdcall CommandEnter(Class_0073d150 *unit, Class_0073d150 *tar
 extern "C" void __stdcall CommandSendSupplyRequest(Class_0073d150 *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make(0x1a));
+        give(unit, make_command(0x1a));
         return;
     }
     ReportScriptError_V(DAT_00749fc0, unit);
@@ -310,7 +304,7 @@ extern "C" void __stdcall CommandSendSupplyRequest(Class_0073d150 *unit)
 extern "C" void __stdcall CommandFlyForSupply(Class_0073d150 *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make(0x1b));
+        give(unit, make_command(0x1b));
         return;
     }
     ReportScriptError_V(DAT_00749fdc, unit);
@@ -319,7 +313,7 @@ extern "C" void __stdcall CommandFlyForSupply(Class_0073d150 *unit)
 extern "C" void __stdcall CommandSetTransporterSupplyCenter(Class_0073d150 *unit, Class_0073d150 *target)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x29);
+        Class_0072dd94 *command = make_command(0x29);
         hold(command->field_24, target);
         give(unit, command);
         return;
@@ -330,7 +324,7 @@ extern "C" void __stdcall CommandSetTransporterSupplyCenter(Class_0073d150 *unit
 extern "C" void __stdcall CommandMoveToSupplyCenterForLoading(Class_0073d150 *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make(0x2a));
+        give(unit, make_command(0x2a));
         return;
     }
     ReportScriptError_V(DAT_0074a014, unit);
@@ -339,7 +333,7 @@ extern "C" void __stdcall CommandMoveToSupplyCenterForLoading(Class_0073d150 *un
 extern "C" void __stdcall CommandUserNoParam0(Class_0073d150 *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make(0x34));
+        give(unit, make_command(0x34));
         return;
     }
     ReportScriptError_V(DAT_0074a038, unit);
@@ -348,7 +342,7 @@ extern "C" void __stdcall CommandUserNoParam0(Class_0073d150 *unit)
 extern "C" void __stdcall CommandUserNoParam1(Class_0073d150 *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make(0x35));
+        give(unit, make_command(0x35));
         return;
     }
     ReportScriptError_V(DAT_0074a04c, unit);
@@ -357,7 +351,7 @@ extern "C" void __stdcall CommandUserNoParam1(Class_0073d150 *unit)
 extern "C" void __stdcall CommandUserNoParam2(Class_0073d150 *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make(0x36));
+        give(unit, make_command(0x36));
         return;
     }
     ReportScriptError_V(DAT_0074a060, unit);
@@ -366,7 +360,7 @@ extern "C" void __stdcall CommandUserNoParam2(Class_0073d150 *unit)
 extern "C" void __stdcall CommandUserNoParam3(Class_0073d150 *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make(0x37));
+        give(unit, make_command(0x37));
         return;
     }
     ReportScriptError_V(DAT_0074a074, unit);
@@ -375,7 +369,7 @@ extern "C" void __stdcall CommandUserNoParam3(Class_0073d150 *unit)
 extern "C" void __stdcall CommandUserNoParam4(Class_0073d150 *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make(0x38));
+        give(unit, make_command(0x38));
         return;
     }
     ReportScriptError_V(DAT_0074a088, unit);
@@ -384,7 +378,7 @@ extern "C" void __stdcall CommandUserNoParam4(Class_0073d150 *unit)
 extern "C" void __stdcall CommandUserNoParam5(Class_0073d150 *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make(0x39));
+        give(unit, make_command(0x39));
         return;
     }
     ReportScriptError_V(DAT_0074a09c, unit);
@@ -393,7 +387,7 @@ extern "C" void __stdcall CommandUserNoParam5(Class_0073d150 *unit)
 extern "C" void __stdcall CommandUserNoParam6(Class_0073d150 *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make(0x3a));
+        give(unit, make_command(0x3a));
         return;
     }
     ReportScriptError_V(DAT_0074a0b0, unit);
@@ -402,7 +396,7 @@ extern "C" void __stdcall CommandUserNoParam6(Class_0073d150 *unit)
 extern "C" void __stdcall CommandUserNoParam7(Class_0073d150 *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make(0x3b));
+        give(unit, make_command(0x3b));
         return;
     }
     ReportScriptError_V(DAT_0074a0c4, unit);
@@ -411,7 +405,7 @@ extern "C" void __stdcall CommandUserNoParam7(Class_0073d150 *unit)
 extern "C" void __stdcall CommandUserNoParam8(Class_0073d150 *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make(0x3c));
+        give(unit, make_command(0x3c));
         return;
     }
     ReportScriptError_V(DAT_0074a0d8, unit);
@@ -420,7 +414,7 @@ extern "C" void __stdcall CommandUserNoParam8(Class_0073d150 *unit)
 extern "C" void __stdcall CommandUserNoParam9(Class_0073d150 *unit)
 {
     if (unit && is_unit(unit)) {
-        give(unit, make(0x3d));
+        give(unit, make_command(0x3d));
         return;
     }
     ReportScriptError_V(DAT_0074a0ec, unit);
@@ -429,7 +423,7 @@ extern "C" void __stdcall CommandUserNoParam9(Class_0073d150 *unit)
 extern "C" void __stdcall CommandUserObject0(Class_0073d150 *unit, Class_0073d150 *target)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x48);
+        Class_0072dd94 *command = make_command(0x48);
         hold(command->field_24, target);
         give(unit, command);
         return;
@@ -440,7 +434,7 @@ extern "C" void __stdcall CommandUserObject0(Class_0073d150 *unit, Class_0073d15
 extern "C" void __stdcall CommandUserObject1(Class_0073d150 *unit, Class_0073d150 *target)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x49);
+        Class_0072dd94 *command = make_command(0x49);
         hold(command->field_24, target);
         give(unit, command);
         return;
@@ -451,7 +445,7 @@ extern "C" void __stdcall CommandUserObject1(Class_0073d150 *unit, Class_0073d15
 extern "C" void __stdcall CommandUserObject2(Class_0073d150 *unit, Class_0073d150 *target)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x4a);
+        Class_0072dd94 *command = make_command(0x4a);
         hold(command->field_24, target);
         give(unit, command);
         return;
@@ -462,7 +456,7 @@ extern "C" void __stdcall CommandUserObject2(Class_0073d150 *unit, Class_0073d15
 extern "C" void __stdcall CommandUserObject3(Class_0073d150 *unit, Class_0073d150 *target)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x4b);
+        Class_0072dd94 *command = make_command(0x4b);
         hold(command->field_24, target);
         give(unit, command);
         return;
@@ -473,7 +467,7 @@ extern "C" void __stdcall CommandUserObject3(Class_0073d150 *unit, Class_0073d15
 extern "C" void __stdcall CommandUserObject4(Class_0073d150 *unit, Class_0073d150 *target)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x4c);
+        Class_0072dd94 *command = make_command(0x4c);
         hold(command->field_24, target);
         give(unit, command);
         return;
@@ -484,7 +478,7 @@ extern "C" void __stdcall CommandUserObject4(Class_0073d150 *unit, Class_0073d15
 extern "C" void __stdcall CommandUserObject5(Class_0073d150 *unit, Class_0073d150 *target)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x4d);
+        Class_0072dd94 *command = make_command(0x4d);
         hold(command->field_24, target);
         give(unit, command);
         return;
@@ -495,7 +489,7 @@ extern "C" void __stdcall CommandUserObject5(Class_0073d150 *unit, Class_0073d15
 extern "C" void __stdcall CommandUserObject6(Class_0073d150 *unit, Class_0073d150 *target)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x4e);
+        Class_0072dd94 *command = make_command(0x4e);
         hold(command->field_24, target);
         give(unit, command);
         return;
@@ -506,7 +500,7 @@ extern "C" void __stdcall CommandUserObject6(Class_0073d150 *unit, Class_0073d15
 extern "C" void __stdcall CommandUserObject7(Class_0073d150 *unit, Class_0073d150 *target)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x4f);
+        Class_0072dd94 *command = make_command(0x4f);
         hold(command->field_24, target);
         give(unit, command);
         return;
@@ -517,7 +511,7 @@ extern "C" void __stdcall CommandUserObject7(Class_0073d150 *unit, Class_0073d15
 extern "C" void __stdcall CommandUserObject8(Class_0073d150 *unit, Class_0073d150 *target)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x50);
+        Class_0072dd94 *command = make_command(0x50);
         hold(command->field_24, target);
         give(unit, command);
         return;
@@ -528,7 +522,7 @@ extern "C" void __stdcall CommandUserObject8(Class_0073d150 *unit, Class_0073d15
 extern "C" void __stdcall CommandUserObject9(Class_0073d150 *unit, Class_0073d150 *target)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x51);
+        Class_0072dd94 *command = make_command(0x51);
         hold(command->field_24, target);
         give(unit, command);
         return;
@@ -539,7 +533,7 @@ extern "C" void __stdcall CommandUserObject9(Class_0073d150 *unit, Class_0073d15
 extern "C" void __stdcall CommandUserPoint0(Class_0073d150 *unit, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x52);
+        Class_0072dd94 *command = make_command(0x52);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -552,7 +546,7 @@ extern "C" void __stdcall CommandUserPoint0(Class_0073d150 *unit, int x, int y, 
 extern "C" void __stdcall CommandUserPoint1(Class_0073d150 *unit, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x53);
+        Class_0072dd94 *command = make_command(0x53);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -565,7 +559,7 @@ extern "C" void __stdcall CommandUserPoint1(Class_0073d150 *unit, int x, int y, 
 extern "C" void __stdcall CommandUserPoint2(Class_0073d150 *unit, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x54);
+        Class_0072dd94 *command = make_command(0x54);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -578,7 +572,7 @@ extern "C" void __stdcall CommandUserPoint2(Class_0073d150 *unit, int x, int y, 
 extern "C" void __stdcall CommandUserPoint3(Class_0073d150 *unit, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x55);
+        Class_0072dd94 *command = make_command(0x55);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -591,7 +585,7 @@ extern "C" void __stdcall CommandUserPoint3(Class_0073d150 *unit, int x, int y, 
 extern "C" void __stdcall CommandUserPoint4(Class_0073d150 *unit, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x56);
+        Class_0072dd94 *command = make_command(0x56);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -604,7 +598,7 @@ extern "C" void __stdcall CommandUserPoint4(Class_0073d150 *unit, int x, int y, 
 extern "C" void __stdcall CommandUserPoint5(Class_0073d150 *unit, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x57);
+        Class_0072dd94 *command = make_command(0x57);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -617,7 +611,7 @@ extern "C" void __stdcall CommandUserPoint5(Class_0073d150 *unit, int x, int y, 
 extern "C" void __stdcall CommandUserPoint6(Class_0073d150 *unit, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x58);
+        Class_0072dd94 *command = make_command(0x58);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -630,7 +624,7 @@ extern "C" void __stdcall CommandUserPoint6(Class_0073d150 *unit, int x, int y, 
 extern "C" void __stdcall CommandUserPoint7(Class_0073d150 *unit, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x59);
+        Class_0072dd94 *command = make_command(0x59);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -643,7 +637,7 @@ extern "C" void __stdcall CommandUserPoint7(Class_0073d150 *unit, int x, int y, 
 extern "C" void __stdcall CommandUserPoint8(Class_0073d150 *unit, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x5a);
+        Class_0072dd94 *command = make_command(0x5a);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -656,7 +650,7 @@ extern "C" void __stdcall CommandUserPoint8(Class_0073d150 *unit, int x, int y, 
 extern "C" void __stdcall CommandUserPoint9(Class_0073d150 *unit, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x5b);
+        Class_0072dd94 *command = make_command(0x5b);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -669,7 +663,7 @@ extern "C" void __stdcall CommandUserPoint9(Class_0073d150 *unit, int x, int y, 
 extern "C" void __stdcall CommandUserLine0(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x5c);
+        Class_0072dd94 *command = make_command(0x5c);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -682,7 +676,7 @@ extern "C" void __stdcall CommandUserLine0(Class_0073d150 *unit, int a, int b, i
 extern "C" void __stdcall CommandUserLine1(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x5d);
+        Class_0072dd94 *command = make_command(0x5d);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -695,7 +689,7 @@ extern "C" void __stdcall CommandUserLine1(Class_0073d150 *unit, int a, int b, i
 extern "C" void __stdcall CommandUserLine2(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x5e);
+        Class_0072dd94 *command = make_command(0x5e);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -708,7 +702,7 @@ extern "C" void __stdcall CommandUserLine2(Class_0073d150 *unit, int a, int b, i
 extern "C" void __stdcall CommandUserLine3(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x5f);
+        Class_0072dd94 *command = make_command(0x5f);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -721,7 +715,7 @@ extern "C" void __stdcall CommandUserLine3(Class_0073d150 *unit, int a, int b, i
 extern "C" void __stdcall CommandUserLine4(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x60);
+        Class_0072dd94 *command = make_command(0x60);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -734,7 +728,7 @@ extern "C" void __stdcall CommandUserLine4(Class_0073d150 *unit, int a, int b, i
 extern "C" void __stdcall CommandUserLine5(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x61);
+        Class_0072dd94 *command = make_command(0x61);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -747,7 +741,7 @@ extern "C" void __stdcall CommandUserLine5(Class_0073d150 *unit, int a, int b, i
 extern "C" void __stdcall CommandUserLine6(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x62);
+        Class_0072dd94 *command = make_command(0x62);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -760,7 +754,7 @@ extern "C" void __stdcall CommandUserLine6(Class_0073d150 *unit, int a, int b, i
 extern "C" void __stdcall CommandUserLine7(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x63);
+        Class_0072dd94 *command = make_command(0x63);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -773,7 +767,7 @@ extern "C" void __stdcall CommandUserLine7(Class_0073d150 *unit, int a, int b, i
 extern "C" void __stdcall CommandUserLine8(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x64);
+        Class_0072dd94 *command = make_command(0x64);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -786,7 +780,7 @@ extern "C" void __stdcall CommandUserLine8(Class_0073d150 *unit, int a, int b, i
 extern "C" void __stdcall CommandUserLine9(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x65);
+        Class_0072dd94 *command = make_command(0x65);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -799,7 +793,7 @@ extern "C" void __stdcall CommandUserLine9(Class_0073d150 *unit, int a, int b, i
 extern "C" void __stdcall CommandUserDoubleLine0(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x66);
+        Class_0072dd94 *command = make_command(0x66);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -812,7 +806,7 @@ extern "C" void __stdcall CommandUserDoubleLine0(Class_0073d150 *unit, int a, in
 extern "C" void __stdcall CommandUserDoubleLine1(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x67);
+        Class_0072dd94 *command = make_command(0x67);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -825,7 +819,7 @@ extern "C" void __stdcall CommandUserDoubleLine1(Class_0073d150 *unit, int a, in
 extern "C" void __stdcall CommandUserDoubleLine2(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x68);
+        Class_0072dd94 *command = make_command(0x68);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -838,7 +832,7 @@ extern "C" void __stdcall CommandUserDoubleLine2(Class_0073d150 *unit, int a, in
 extern "C" void __stdcall CommandUserDoubleLine3(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x69);
+        Class_0072dd94 *command = make_command(0x69);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -851,7 +845,7 @@ extern "C" void __stdcall CommandUserDoubleLine3(Class_0073d150 *unit, int a, in
 extern "C" void __stdcall CommandUserDoubleLine4(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x6a);
+        Class_0072dd94 *command = make_command(0x6a);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -864,7 +858,7 @@ extern "C" void __stdcall CommandUserDoubleLine4(Class_0073d150 *unit, int a, in
 extern "C" void __stdcall CommandUserDoubleLine5(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x6b);
+        Class_0072dd94 *command = make_command(0x6b);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -877,7 +871,7 @@ extern "C" void __stdcall CommandUserDoubleLine5(Class_0073d150 *unit, int a, in
 extern "C" void __stdcall CommandUserDoubleLine6(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x6c);
+        Class_0072dd94 *command = make_command(0x6c);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -890,7 +884,7 @@ extern "C" void __stdcall CommandUserDoubleLine6(Class_0073d150 *unit, int a, in
 extern "C" void __stdcall CommandUserDoubleLine7(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x6d);
+        Class_0072dd94 *command = make_command(0x6d);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -903,7 +897,7 @@ extern "C" void __stdcall CommandUserDoubleLine7(Class_0073d150 *unit, int a, in
 extern "C" void __stdcall CommandUserDoubleLine8(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x6e);
+        Class_0072dd94 *command = make_command(0x6e);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -916,7 +910,7 @@ extern "C" void __stdcall CommandUserDoubleLine8(Class_0073d150 *unit, int a, in
 extern "C" void __stdcall CommandUserDoubleLine9(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x6f);
+        Class_0072dd94 *command = make_command(0x6f);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -929,7 +923,7 @@ extern "C" void __stdcall CommandUserDoubleLine9(Class_0073d150 *unit, int a, in
 extern "C" void __stdcall CommandUserArea0(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x70);
+        Class_0072dd94 *command = make_command(0x70);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -942,7 +936,7 @@ extern "C" void __stdcall CommandUserArea0(Class_0073d150 *unit, int a, int b, i
 extern "C" void __stdcall CommandUserArea1(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x71);
+        Class_0072dd94 *command = make_command(0x71);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -955,7 +949,7 @@ extern "C" void __stdcall CommandUserArea1(Class_0073d150 *unit, int a, int b, i
 extern "C" void __stdcall CommandUserArea2(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x72);
+        Class_0072dd94 *command = make_command(0x72);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -968,7 +962,7 @@ extern "C" void __stdcall CommandUserArea2(Class_0073d150 *unit, int a, int b, i
 extern "C" void __stdcall CommandUserArea3(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x73);
+        Class_0072dd94 *command = make_command(0x73);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -981,7 +975,7 @@ extern "C" void __stdcall CommandUserArea3(Class_0073d150 *unit, int a, int b, i
 extern "C" void __stdcall CommandUserArea4(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x74);
+        Class_0072dd94 *command = make_command(0x74);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -994,7 +988,7 @@ extern "C" void __stdcall CommandUserArea4(Class_0073d150 *unit, int a, int b, i
 extern "C" void __stdcall CommandUserArea5(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x75);
+        Class_0072dd94 *command = make_command(0x75);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -1007,7 +1001,7 @@ extern "C" void __stdcall CommandUserArea5(Class_0073d150 *unit, int a, int b, i
 extern "C" void __stdcall CommandUserArea6(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x76);
+        Class_0072dd94 *command = make_command(0x76);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -1020,7 +1014,7 @@ extern "C" void __stdcall CommandUserArea6(Class_0073d150 *unit, int a, int b, i
 extern "C" void __stdcall CommandUserArea7(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x77);
+        Class_0072dd94 *command = make_command(0x77);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -1033,7 +1027,7 @@ extern "C" void __stdcall CommandUserArea7(Class_0073d150 *unit, int a, int b, i
 extern "C" void __stdcall CommandUserArea8(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x78);
+        Class_0072dd94 *command = make_command(0x78);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;
@@ -1046,7 +1040,7 @@ extern "C" void __stdcall CommandUserArea8(Class_0073d150 *unit, int a, int b, i
 extern "C" void __stdcall CommandUserArea9(Class_0073d150 *unit, int a, int b, int c, int x, int y, int z)
 {
     if (unit && is_unit(unit)) {
-        Class_0072dd94 *command = make(0x79);
+        Class_0072dd94 *command = make_command(0x79);
         command->field_10[0] = (BYTE)x;
         command->field_10[1] = (BYTE)y;
         command->field_10[2] = (BYTE)z;

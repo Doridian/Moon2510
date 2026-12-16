@@ -37,3 +37,20 @@ extern "C" void __stdcall AddBriefing_733(Class_0073ac24 *mission, const char *k
     } else
         ReportScriptError_S(DAT_0074a6ac, mission, key);
 }
+
+extern "C" const float DAT_0073d12c;    // pi, as a float (3.1415925), a global of the
+                                        // engine's
+
+// The camera of the current view, brought to the level of this index, put
+// at a point; the last two are angles (in 128ths of pi)
+extern "C" void __stdcall FUN_005725c0(int x, int y, int z, int a, int b, int c, int level)
+{
+    if (level >= 0 && level < 4 && DAT_00767aac[level] && current_view()
+        && FUN_00654380(DAT_00767aac[level], current_view(), 0)) {
+        if (current_view())
+            FUN_006544c0(c == 0, current_view(), 0);
+        FUN_005fca20(-1);
+        FUN_005fc1e0((float)x, (float)y, (float)z, a * DAT_0073d12c / 128,
+                     b * DAT_0073d12c / 128, -1);
+    }
+}

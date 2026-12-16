@@ -77,7 +77,10 @@ pointer, which only matters to code comparing function pointers.
 The original's C runtime is the only one: the DLL links no CRT
 (`/NODEFAULTLIB`), so `malloc`, the string functions and the compiler's
 helpers (`__ftol`) are the game's, bound like any other function. The
-heap is shared. `hook/` itself uses only Windows.
+heap is shared. `hook/` itself uses only Windows. The one name a runtime
+would define that isn't a function is `_fltused`, the mark VC6 leaves on
+code with floating point; `hook/hook.cpp` defines it, since the FPU is
+already set up by the game's runtime.
 
 Calls from our code to absolute addresses can't be relocated, so the DLL
 has a fixed base (0x20000000) and no relocations. If something else held
@@ -450,6 +453,34 @@ The natives on them, in `src/natives_view.cpp` and
   A script wrote them from their bindings, as it did the console's.
 
 All 128 match.
+
+### MFC's SetSize, inline
+
+Where the game resizes an array of plain elements it has MFC's
+`CArray::SetSize` inline (VC6's afxtempl.h), with `ConstructElements`
+zeroing the new elements: a memset and then an empty loop of placement
+news. That loop matters: without it VC6 8168 doesn't know the memset's
+length is a multiple of four and adds a byte tail. `array_set_size` in
+src/array.h is that code for any array class that names its `Element`;
+0x58d980 (an `Add` on the AI's array of words) matches with it.
+
+The four `SetPointTo` natives grow the AI's arrays of positions
+(`Type_004127b0`, now in src/position.h) the same way. They're
+equivalents: the original calls the constructor (0x4127b0) in two of
+SetSize's three places and inlines it in the third. Ours calls it in all
+three: with the constructor inline, VC6 8168 inlines it everywhere,
+including the position natives, which call it in the original.
+
+### The table of flag 1 natives
+
+A global array object (vtable 0x73aa3c, made at 0x570a20) holds entries of
+0x3c bytes (`Type_005718c0`): two strings, a text by key, a word of bits,
+a mask, and ten words. 0x5718c0 sets an entry, growing the table to it
+first (0x5715d0). 18 natives registered without the script's object set
+and test the entry's bits 4 and 5 (by index, or for every entry whose
+mask matches) and read its other words. They all match, except the four
+that loop over the entries setting a bit: VC6 8168 allocates their
+registers differently in every form we tried, so they're equivalents.
 
 ### A unit with a list
 

@@ -96,3 +96,38 @@ extern "C" int __stdcall GetNumberOfUnits_461(Class_00733b90 *player)
     ReportScriptError_V(DAT_00749be4, 0);
     return 0;
 }
+
+// Every unit (kind bits 0xc00101) or building (0x10101) of the player's,
+// within its level, given to the other player (slot 360, ChangePlayer's),
+// in the same walk as GetNumberOfUnits_461's
+#define GIVE_ALL_NATIVE(name, string, kind)                                             \
+    extern "C" const char string[];                                                     \
+    extern "C" void __stdcall name(Class_00733b90 *player, Class_00733b90 *other)       \
+    {                                                                                   \
+        if (player && other) {                                                          \
+            Class_0073a940 *level = player->FUN_004c82b0();                             \
+            unsigned right = (level->field_8.right + 3) >> 2;                           \
+            unsigned top = level->field_8.top >> 2;                                     \
+            unsigned bottom = (level->field_8.bottom + 3) >> 2;                         \
+            for (unsigned x = level->field_8.left >> 2; x < right; x++) {               \
+                for (unsigned y = top; y < bottom; y++) {                               \
+                    if (!DAT_0088a0a0[y * GRID_WIDTH + x][player->field_1c])            \
+                        continue;                                                       \
+                    Class_00733c70 **cell = &DAT_009cc8b8[y * GRID_WIDTH + x];          \
+                    int i = -1;                                                         \
+                    while (Class_00733c70::next_live(cell, i)) {                        \
+                        Class_0072b6fc *object =                                        \
+                            static_cast<Class_0072b6fc *>((*cell)->field_4[i]);         \
+                        if ((object->FUN_00404110() & kind) == kind                     \
+                            && object->FUN_00477690() == player)                        \
+                            object->FUN_00410030(other, 1);                             \
+                    }                                                                   \
+                }                                                                       \
+            }                                                                           \
+            return;                                                                     \
+        }                                                                               \
+        ReportScriptError_X(string, player, (unsigned)other);                           \
+    }
+
+GIVE_ALL_NATIVE(GiveAllUnitsTo_466, DAT_00749ba0, 0xc00101)
+GIVE_ALL_NATIVE(GiveAllBuildingsTo_464, DAT_00749bb0, 0x10101)

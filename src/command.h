@@ -37,4 +37,11 @@ inline void hold(Class_0073d150 *&slot, Class_0073d150 *object)
 // A block from the commands' pool (0x4614b0; __stdcall, ret 4)
 extern "C" void *__stdcall FUN_004614b0(unsigned size);
 
+// A new command of the type, as the game makes one inline
+inline Class_0072dd94 *make_command(WORD type)
+{
+    Class_0072dd94 *command = (Class_0072dd94 *)FUN_004614b0(sizeof(Class_0072dd94));
+    return command ? command->FUN_00455b50(type) : 0;
+}
+
 #endif

@@ -13,21 +13,9 @@
 #define E2150_UNIT_H
 
 #include "command.h"
+#include "position.h"
 
 class Class_00733b90;
-
-// Three words (constructor 0x4127b0, which clears them): a unit's at +0x28,
-// which 0x536f20 copies out. The scripts read each one's high byte, and the
-// third's top 3 bits (0x4b5fe0, 0x4b6000, 0x4b6020, 0x536e90 and its two
-// neighbours).
-class Type_004127b0 {
-public:
-    Type_004127b0();
-
-    WORD field_0;
-    WORD field_2;
-    WORD field_4;
-};
 
 class Class_00730aec : public Class_0073d150 {
 public:
@@ -407,6 +395,8 @@ public:
     virtual int FUN_00630160_s362(int a, int b);
 
     int FUN_0040def0();                 // its +0x74 (0x537480)
+    int FUN_00537280();                 // 0x5372f0's
+    void FUN_00410bf0(BYTE a);          // its +0xce set (0x4c5bf0's)
 };
 
 // An element of Class_00733594's list (0x18 bytes; 0x4c25a0 adds one): a
@@ -433,6 +423,8 @@ public:
     void FUN_004c6b00(int bits);        // 0x4c40e0 hands it bits 5 to 7
     void FUN_004c23d0(int index);       // 0x4c68b0's
     void FUN_004c3840(int a, int b, int c);   // 0x4c6220's
+    void FUN_004107b0(int a, int b);    // 0x4c5bc0's, with 14 and 0
+    void FUN_004c25a0(Class_0073d150 *unit, int a, int b, int c);   // a unit added to the list
 
     BYTE unknown_44[0x118 - 0x44];
     Type_004c25a0 *field_118;           // the list

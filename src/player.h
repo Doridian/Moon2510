@@ -9,6 +9,30 @@
 #include "array.h"
 
 class Class_00733b90;
+
+// What a player makes at +0x58 (0xd8 bytes; constructor 0x573920, given
+// the player): counted, references at +4. AddResearch and 0x58db40 call
+// 0x576e90 on it after a change.
+class Class_0073aa64 {
+public:
+    virtual int FUN_0045cab0();
+    virtual int FUN_00574360(int a);
+    virtual int FUN_00574460(int a);
+    virtual Class_0073aa64 *FUN_005736e0(unsigned flags);  // the deleting destructor
+    virtual int FUN_00573a20(int a);
+
+    void FUN_00576e90();                // 0x5759f0 for each of its 14
+
+    BYTE unknown_04[0xd8 - 4];
+};
+
+// The global at 0x767ac0 (constructor 0x4b9930, a static's; 0x4b9d40
+// loads it). It has no vtable; our code only looks entries up by name.
+class Type_004b9930 {
+public:
+    int FUN_004ba6b0(const char *name); // an entry's index by its name, or -1
+};
+extern "C" Type_004b9930 DAT_00767ac0;
 class Class_0073d150;
 class Class_0073ac24;
 class Type_006ce670;
@@ -41,13 +65,23 @@ public:
     const char *FUN_0046de30();         // its name's characters (+0x18's, from +0xc)
     void FUN_0046ddc0(const char *name);    // its name: SetName's
     Class_0073d150 *FUN_004735b0(int number);   // GetScriptUnit_467's
+    void FUN_00473530(int number, Class_0073d150 *object);  // GetScriptUnit_468's
+    int FUN_004739b0();                 // GetMoneySentToOrbit_1003's
+    Class_0073aa64 *FUN_0046def0();     // its +0x58
+    void FUN_0046e170(int index);       // AddResearch's, with the entry's index (0x767ac0)
+    void FUN_0046f960(Class_00730a1c *other);   // 0x58db40's
 
     BYTE unknown_04[4];
     Class_00733b90 *field_8[4];         // its parts, by level (0x46ce50 makes them)
     BYTE unknown_18[0x14];
     int field_2c;                       // the race: GetRace's
     WORD field_30;                      // the player's bit (0x46ce50 sets it): GetIFF's
-    BYTE unknown_32[0x2e];
+    BYTE unknown_32[0x48 - 0x32];
+    int field_48;                       // 2 at first; AddResearch and 0x58db40 update
+                                        // +0x58 only while it's 2
+    BYTE unknown_4c[0x58 - 0x4c];
+    Class_0073aa64 *field_58;           // made by the constructor (0x46b990), counted
+    BYTE unknown_5c[4];
     int field_60;                       // EnableMilitaryUnitsLimit's
     int field_64;                       // SetMilitaryUnitsLimit's
     BYTE unknown_68[0x84 - 0x68];
@@ -55,7 +89,9 @@ public:
     BYTE unknown_88[0x184 - 0x88];
     int field_184[20];                  // the scripts' data (GetScriptData, SetScriptData);
                                         // the constructor clears 20, the loader reads 20
-    BYTE unknown_1d4[0x22c - 0x1d4];
+    BYTE unknown_1d4[0x224 - 0x1d4];
+    int field_224;                      // 0x58e230 sets it
+    int field_228;                      // 0x58e280 sets it
 };
 
 // A level (0x1c0 bytes; constructor 0x55bae0, which 0x468bf0 calls before
@@ -92,6 +128,7 @@ public:
     // from 17, from the table at +0x178; 0 if there's no such point
     int FUN_00562890(unsigned point, int *x, int *y, unsigned *z, WORD *w);
     void FUN_00567f10(int a, int b, int c, int d, int e, int f, int g);    // Snow's
+    void FUN_00567ee0(int a, int b, int c, int d, int e, int f, int g);    // Rain's
 };
 
 // The levels: the surface and the tunnels (0x469000 fills it)
@@ -126,9 +163,13 @@ public:
     Class_00733b90 *field_44;           // its part (the constructor's argument)
     BYTE unknown_48[0xec - 0x48];
     int field_ec;                       // a player's number, ChooseEnemy's; -1 at first
-    BYTE unknown_f0[0x140 - 0xf0];
+    Class_0072cd10 field_f0;            // SetPointToAssemble's points
+    Class_0072cd10 field_104;           // SetPointToGuard's
+    Class_0072cd10 field_118;           // SetPointToQuarter's
+    Class_0072cd10 field_12c;           // SetPointToAvoid's
     int field_140;                      // 0 to 31: 0x58d2b0 sets it
-    BYTE unknown_144[0x14c - 0x144];
+    int field_144;                      // 0 to 31: 0x58d2e0 sets it
+    int field_148;                      // 0 to 31: 0x58d310 sets it
     Class_00733c60 field_14c;           // 0x58d340 hands one to 0x579230
     Class_00733c60 field_160;           // 0x58d3c0's
     Class_00733c60 field_174;           // 0x58d380's
@@ -138,9 +179,13 @@ public:
     unsigned field_1c4;                 // features: AIEnableFeatures sets and clears its bits
                                         // but 0, 2 and 3
     unsigned field_1c8;                 // bit 31: Defeat clears it, and calls 0x6958c0
-    BYTE unknown_1cc[0x2a4 - 0x1cc];
+    BYTE unknown_1cc[0x20c - 0x1cc];
+    Class_0073ab50 field_20c;           // 0x58d8f0 empties it
+    BYTE unknown_220[0x2a4 - 0x220];
     int field_2a4;                      // 0x58dfc0 sets it, above 200 only
-    BYTE unknown_2a8[0x2c8 - 0x2a8];
+    BYTE unknown_2a8[0x2b0 - 0x2a8];
+    Class_0072b6a0 field_2b0;           // 0x58d980 adds to it, 0x58dad0 empties it
+    BYTE unknown_2c4[4];
     Type_006ce670 *field_2c8;           // its script, running: 0x58d4c0 sets it
 };
 
@@ -179,7 +224,9 @@ public:
                                         // (FUN_004c8270); EnableBuilding passes it on
     BYTE unknown_14[8];
     int field_1c;                       // the player's number: GetNumber's (FUN_004c8150)
-    BYTE unknown_20[0x28];
+    BYTE unknown_20[4];
+    WORD field_24;                      // the players' bits (as their +0x30) 0x58e0d0 tests
+    BYTE unknown_26[0x48 - 0x26];
     int field_48;                       // money
     BYTE unknown_4c[0x12c - 0x4c];
     Class_0073ab3c *field_12c;          // made by the constructor
@@ -194,5 +241,16 @@ public:
 
 // The players, by number (FUN_0046fe00 reads their bits, +0x30, and masks)
 extern "C" Class_00730a1c *DAT_00767a6c[16];
+
+// How many players there are: the highest number taken, and one; inline in
+// 0x572340, a function of its own at 0x5370a0
+inline int player_count()
+{
+    int last = -1;
+    for (int i = 0; i < 16; i++)
+        if (DAT_00767a6c[i])
+            last = i;
+    return last + 1;
+}
 
 #endif

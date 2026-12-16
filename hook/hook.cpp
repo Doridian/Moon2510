@@ -31,6 +31,11 @@ struct Probe {
 
 // build/hook/table.obj, written by tools/hook.py from config/hooks.tsv and
 // config/probes.tsv
+// VC6 marks code with floating point by a reference to _fltused, which a C
+// runtime defines; the DLL has none. Our floating point is the FPU's own
+// instructions, in the state the game's runtime set it up in.
+extern "C" int _fltused = 0x9875;
+
 extern "C" const Hook g_hooks[];
 extern "C" const DWORD g_hookCount;
 extern "C" const Probe g_probes[];
