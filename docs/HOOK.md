@@ -111,9 +111,10 @@ match byte for byte. The replay check doesn't run them: with a watchpoint
 on the console's write position (`DAT_00a3c8d0`), the only write in 1200
 ticks was the console's reset.
 
-`src/natives_player.cpp`: 11 natives for players (`AddMoney`, `GetMoney`,
-`GetRace`, `GetNumber`, the military units limit, ...) and the 5 methods
-behind them that are a line each. They're the first code typed on the
+`src/natives_player.cpp`: 16 natives for players (`AddMoney`, `GetMoney`,
+`GetRace`, `GetNumber`, the military units limit, the scripts' data,
+`EnableResearch`, `EnableBuilding`, ...) and the 7 methods behind them
+that are a line each. They're the first code typed on the
 game's classes (`src/player.h`):
 
 - `Class_00730a1c` is a player for the whole game (0x22c bytes). Its slot
@@ -131,12 +132,13 @@ methods are address-named members, which `tools/hook.py` binds and
 `tools/fcompare.py` places by the address in the name. Only the fields
 our code reads are fields, the bytes between `unknown_<offset>`.
 
-All 16 match byte for byte. The replay check's skirmish calls 7 of the
-natives (`AddMoney` 3 times, `SetMoney` 2, `GetMoney` 4, `GetNumber` 7,
-`GetRace` 3, `EnableMilitaryUnitsLimit` 1, `SetMilitaryUnitsLimit` 2,
-counted with run watchpoints, "Watchpoints" below) and 4 of the 5 methods
-through them (`FUN_006320b0`, `GetMilitaryUnitsLimit`'s, isn't called),
-and agrees over its 1200 ticks with all of them the original's.
+All 23 match byte for byte. The replay check's skirmish calls 9 of the
+natives (`EnableResearch` 10 times, `EnableBuilding` 8, `GetNumber` 7,
+`GetMoney` 4, `AddMoney` 3, `GetRace` 3, `SetMoney` 2,
+`SetMilitaryUnitsLimit` 2, `EnableMilitaryUnitsLimit` 1; counted with run
+watchpoints, "Watchpoints" below, on the original's addresses, so a method
+ours calls directly isn't counted) and agrees over its 1200 ticks with all
+of them the original's.
 
 ### The clock (a fix)
 
