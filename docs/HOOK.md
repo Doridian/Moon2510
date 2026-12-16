@@ -308,6 +308,13 @@ Four more named ones, each with what it settles:
   language table (the function pointer `DAT_00757544`). For other players
   it shows a text with the player's name. Each branch has its own string;
   VC6 merges their releases, as in the original.
+- 0x58d4c0 (700 call sites): gives the player's AI a script to run. It
+  builds the path from the AI players' directory, the name and the
+  extension, with the string's inline assignment and appending
+  (`Type_006fe590::append`). It loads the script (0x6cf060), makes a
+  running copy for the AI's part (0x6ce670), keeps the copy at the AI's
+  +0x2c8 and runs its first tick (0x6ce4f0). The script classes are in
+  `src/script.h`.
 - 0x5723f0: makes a game string of its text, inline as the game's
   constructor from text does (`Type_006fe590::make`), and hands it to the
   game object (0x489990).

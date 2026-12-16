@@ -28,6 +28,21 @@ public:
 
     void FUN_006fe590(unsigned length);     // a buffer of this length: only while there's none
     void make(const char *text);            // a string of the text, made inline (below)
+
+    // The text added at the end, inline wherever the game does it: a buffer
+    // of its own with room first if this one is shared or too small
+    void append(const char *text)
+    {
+        unsigned length = strlen(text);
+        if (!field_0)
+            FUN_006fe5c0(length);
+        else if (field_0->field_0 > 1 || field_0->field_4 < field_0->field_8 + length)
+            FUN_006fe5c0(field_0->field_8 + length);
+        Buffer *buffer = field_0;
+        memcpy(buffer->field_c + buffer->field_8, text, length);
+        buffer->field_c[buffer->field_8 + length] = 0;
+        buffer->field_8 += length;
+    }
     void FUN_006fe5c0(unsigned room);       // a buffer with this room, the characters kept
     void FUN_006fe660(unsigned room);       // an empty buffer with this room, the old one let go
 

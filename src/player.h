@@ -11,6 +11,7 @@
 class Class_00733b90;
 class Class_0073d150;
 class Class_0073ac24;
+class Type_006ce670;
 
 // A player (0x22c bytes; constructor 0x46b990, config/classes.tsv)
 class Class_00730a1c {
@@ -118,7 +119,9 @@ public:
 
     void FUN_00579230(Class_00733c60 *array, int index);
 
-    BYTE unknown_04[0xec - 4];
+    BYTE unknown_04[0x44 - 4];
+    Class_00733b90 *field_44;           // its part (the constructor's argument)
+    BYTE unknown_48[0xec - 0x48];
     int field_ec;                       // a player's number, ChooseEnemy's; -1 at first
     BYTE unknown_f0[0x140 - 0xf0];
     int field_140;                      // 0 to 31: 0x58d2b0 sets it
@@ -132,7 +135,8 @@ public:
     unsigned field_1c4;                 // features: AIEnableFeatures sets and clears its bits
                                         // but 0, 2 and 3
     unsigned field_1c8;                 // bit 31: Defeat clears it, and calls 0x6958c0
-    BYTE unknown_1cc[0x2cc - 0x1cc];
+    BYTE unknown_1cc[0x2c8 - 0x1cc];
+    Type_006ce670 *field_2c8;           // its script, running: 0x58d4c0 sets it
 };
 
 class Class_0072dd94;
