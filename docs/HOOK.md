@@ -463,6 +463,12 @@ news. That loop matters: without it VC6 8168 doesn't know the memset's
 length is a multiple of four and adds a byte tail. `array_set_size` in
 src/array.h is that code for any array class that names its `Element`;
 0x58d980 (an `Add` on the AI's array of words) matches with it.
+`DestructElements` is `destruct_elements`: nothing for plain elements, so
+their arrays compile as before, and a release for each counted reference
+the array drops. The original's counted elements are a class of their
+own, whose destructor (0x404820) its SetSize calls when emptying the
+array; ours are pointers, so 0x58d690, an `Add` on the AI's array at
++0x20c, is an equivalent.
 
 The four `SetPointTo` natives grow the AI's arrays of positions
 (`Type_004127b0`, now in src/position.h) the same way. They're
@@ -493,9 +499,24 @@ slots. All 19 match. Three return the first unit's position (its
 `Type_004127b0`). With an empty list they return the class's own +0x138,
 +0x13c or +0x140, and they read it even when they have no object.
 
-Left are the ones that copy elements: the counted unit in an element is
-copied with its references taken and given back inline (0x4c6970 swaps
-two elements).
+The rest of its natives (slots 68 to 75, 81, 116 to 128 and 135 of a unit
+in the list, by index or for all of it) followed. Those that take an
+index or -1 for all of them test both inline, and VC6 8168 repeats the
+return where the original jumps into the loop, so they're equivalents.
+Two (0x4c6490, 0x4c63f0) test the index against the list before -1, so
+their branch for all of it is never taken; they're written as the game
+has them. An element copies and assigns with its unit held and releases
+it when done (`Type_004c25a0`'s copy, assignment and destructor, inline):
+0x4c6970 swaps two.
+
+### Every native
+
+With these, every script native is in src/ but one: 0x4a7da0, an empty
+`ret` registered as native 6, a byte long, which has no room for the
+jump. The equivalents among them are listed with their reasons in
+`config/hooks.tsv`. The two other empty natives (0x630160, 0x667c90,
+`xor eax, eax` and a return) are also slots of the units' vtables, so
+ours run there too.
 
 ### The clock (a fix)
 

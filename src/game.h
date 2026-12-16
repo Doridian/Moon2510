@@ -9,6 +9,8 @@
 
 class Class_0073a940;
 class Class_00733b90;
+class Class_00733594;
+class Class_0073d150;
 
 // Its base: the vtable and one word (constructor 0x6ffb60). The counted
 // base, Class_0073d150, shares four of its six slots.
@@ -62,6 +64,8 @@ public:
     Class_00733b90 *FUN_0047e0a0();     // a player's part, its +8: 0x5884b0 acts for it alone
     void FUN_00489990(const Type_006fe590 &text);   // 0x5723f0's
     void FUN_0048e690(Class_0073a940 *level, const Type_006fe590 &text);    // SetConsoleText's
+    void FUN_0048e990(Class_0073a940 *level, int colour, const Type_006fe590 &text);  // SetConsoleTextCol's
+    void FUN_004895e0(Class_00733594 *unit, Class_0073d150 *object);   // 0x4c6130's
     void FUN_0047fe50(Class_0073d150 *object);      // 0x5b55a0's, with its flag set
     void FUN_0047fe00(Class_0073d150 *object);      // 0x5b55a0's, with it clear
 

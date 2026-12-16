@@ -9,6 +9,7 @@
 #include "game.h"
 #include "counted.h"
 #include "scripterror.h"
+#include "script.h"
 
 // The natives' names, for their error reports
 extern "C" const char DAT_0074a540[];   // GetWorldNum
@@ -347,6 +348,25 @@ extern "C" Class_0073d150 *__stdcall GetUnit_878(Class_0073ac24 *mission, int x,
     return 0;
 }
 
+
+// The object at a point of the level, in layer 0, or 0: as GetUnit_878
+extern "C" Class_0073d150 *__stdcall GetUnit_879(Class_0073ac24 *mission, int x, int y)
+{
+    if (mission) {
+        POINT pt;
+        pt.x = x;
+        pt.y = y;
+        if (PtInRect(&mission->field_4c->field_8, pt)) {
+            Class_0073d150 *object = 0;
+            FUN_005488c0(x, y, 0, &object);
+            release_deleting(object);
+            return object;
+        }
+    }
+    ReportScriptError_II(DAT_0074a62c, mission, x, y);
+    return 0;
+}
+
 extern "C" const char DAT_0074a614[];   // ShowArea
 extern "C" const char DAT_0074a5fc[];   // KillArea
 extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, int a, int x, int y, int layer, int b);
@@ -371,6 +391,32 @@ extern "C" void __stdcall FUN_004d0920(Class_0073a940 *level, int a, int x, int 
 
 AREA_NATIVE(ShowArea, DAT_0074a614, FUN_004d1560)
 AREA_NATIVE(KillArea, DAT_0074a5fc, FUN_004d0920)
+
+extern "C" const char DAT_0074a620[];   // HideArea
+extern "C" void __stdcall FUN_004d1800(Class_0073a940 *level, int a, int x, int y, int layer, int b);
+
+AREA_NATIVE(HideArea, DAT_0074a620, FUN_004d1800)
+
+extern "C" const char DAT_0074a608[];   // DamageArea
+extern "C" void __stdcall FUN_004d0ef0(Class_0073a940 *level, int a, int x, int y, int layer,
+                                       int b, int c);
+
+// As the area natives, with an amount from 0 to 100
+extern "C" void __stdcall DamageArea(Class_0073ac24 *mission, unsigned a, int x, int y,
+                                     int layer, int b, int c)
+{
+    if (mission && !(a & 0xffff0000)) {
+        POINT pt;
+        pt.x = x;
+        pt.y = y;
+        if (PtInRect(&mission->field_4c->field_8, pt) && (layer == 0 || layer == 1)
+            && c >= 0 && c <= 100) {
+            FUN_004d0ef0(mission->field_4c, a, x, y, layer, b, c);
+            return;
+        }
+    }
+    ReportScriptError_IIIIII(DAT_0074a608, mission, a, x, y, layer, b, c);
+}
 
 extern "C" int DAT_009d0908;            // 0x572550 sets it
 
@@ -693,4 +739,152 @@ extern "C" void __stdcall FUN_005724d0(const char *name)
         }
     }
     FUN_00657b80(0);
+}
+
+// A running copy of a script with no owner (0x570c60 loads it and keeps it
+// here)
+extern "C" Type_006ce670 *DAT_009d0944;
+
+// Event n (0 to 8) to the scripts: function 11 + n of the copy at 0x9d0944,
+// and 14 + n of each level's mission's script
+extern "C" void __stdcall FUN_00572b10(int n, int a, int b, int c, int d)
+{
+    if (n >= 0 && n <= 8) {
+        if (DAT_009d0944)
+            FUN_006ce430(DAT_009d0944, n + 11, a, b, c, d);
+        for (int i = 0; i < 4; i++)
+            if (DAT_00767aac[i] && DAT_00767aac[i]->field_1c->field_48)
+                FUN_006ce430(DAT_00767aac[i]->field_1c->field_48, n + 14, a, b, c, d);
+    }
+}
+
+extern "C" int __stdcall FUN_00572a50()
+{
+    return DAT_009d092c;
+}
+
+extern "C" int DAT_00748e9c;            // 0x5912f0 sets it, above 0 only
+
+extern "C" void __stdcall FUN_005912f0(int a)
+{
+    if (a > 0)
+        DAT_00748e9c = a;
+}
+
+extern "C" int DAT_009d08e0[8];         // 0x571f00 sets one
+
+extern "C" void __stdcall FUN_00571f00(int index, int a)
+{
+    if (index < 8)
+        DAT_009d08e0[index] = a;
+}
+
+extern "C" const char DAT_0074a674[];   // EnableMissionGoalsButton
+
+// The mission's +0x7c bit 1
+extern "C" void __stdcall EnableMissionGoalsButton(Class_0073ac24 *mission, int enable)
+{
+    if (mission) {
+        if (enable)
+            mission->field_7c |= 2;
+        else
+            mission->field_7c &= ~2;
+        return;
+    }
+    ReportScriptError_I(DAT_0074a674, 0, enable);
+}
+
+extern "C" const char DAT_0074a5e8[];   // Lighting
+extern "C" const char DAT_0074a5f4[];   // Meteor
+
+extern "C" void __stdcall Lighting(Class_0073ac24 *mission, int x, int y, int z)
+{
+    if (mission) {
+        mission->field_4c->FUN_00568050(x, y, z);
+        return;
+    }
+    ReportScriptError_III(DAT_0074a5e8, 0, x, y, z);
+}
+
+extern "C" void __stdcall Meteor(Class_0073ac24 *mission, int x, int y, int z)
+{
+    if (mission) {
+        mission->field_4c->FUN_00568070(x, y, z);
+        return;
+    }
+    ReportScriptError_III(DAT_0074a5f4, 0, x, y, z);
+}
+
+extern "C" int DAT_00757134;            // the first of the simulation's generators
+
+// A random number below n (0 for none), from the simulation's first
+// generator: the C runtime's rand(), inline on the game's own state
+extern "C" int __stdcall FUN_006d1f10(int n)
+{
+    if (n > 0) {
+        DAT_00757134 = DAT_00757134 * 214013 + 2531011;
+        return ((DAT_00757134 >> 16) & 0x7fff) % n;
+    }
+    return 0;
+}
+
+extern "C" const char DAT_0074a5e0[];   // Wind
+
+extern "C" void __stdcall Wind(Class_0073ac24 *mission, int a, int b, int c, int d, int e)
+{
+    if (mission) {
+        mission->field_4c->FUN_00568000(a, b, c, d, e);
+        return;
+    }
+    ReportScriptError_IIIII(DAT_0074a5e0, 0, a, b, c, d, e);
+}
+
+extern "C" void __stdcall FUN_006279d0(const char *text, int a, int b, int c, int d, int e, int f);
+
+// A text by its key to 0x6279d0
+extern "C" void __stdcall FUN_00572470(const char *key)
+{
+    Type_006fe590 text;
+    text.init();
+    DAT_00757544(&text, key);
+    FUN_006279d0(text.field_0->field_c, 0, 0, 0, 0, 0, 0);
+    text.release();
+}
+
+extern "C" const char DAT_0074a5d4[];   // MeteorRain
+extern "C" const char DAT_0074a5cc[];   // Storm
+
+extern "C" void __stdcall MeteorRain(Class_0073ac24 *mission, int a, int b, int c, int d, int e,
+                                     int f, int g, int h)
+{
+    if (mission) {
+        mission->field_4c->FUN_00567fc0(a, b, c, d, e, f, g, h, -1, -1);
+        return;
+    }
+    ReportScriptError_IIIIIIII(DAT_0074a5d4, 0, a, b, c, d, e, f, g, h);
+}
+
+extern "C" void __stdcall Storm(Class_0073ac24 *mission, int a, int b, int c, int d, int e,
+                                int f, int g, int h, int i)
+{
+    if (mission) {
+        mission->field_4c->FUN_00567f80(a, b, c, d, e, f, g, h, i);
+        return;
+    }
+    ReportScriptError_IIIIIIIII(DAT_0074a5cc, 0, a, b, c, d, e, f, g, h, i);
+}
+
+extern "C" const char DAT_0074a754[];   // SetConsoleTextCol
+
+// As SetConsoleText, in a colour
+extern "C" void __stdcall SetConsoleTextCol(Class_0073ac24 *mission, int colour, const char *key)
+{
+    if (mission) {
+        Type_006fe590 text;
+        text.init();
+        DAT_00757544(&text, key);
+        DAT_00767a68->FUN_0048e990(mission->field_4c, colour, text);
+        text.release();
+    } else
+        ReportScriptError_V(DAT_0074a754, 0);
 }

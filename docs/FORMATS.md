@@ -302,6 +302,16 @@ not in the file. The groups' two words take 24 pairs of values (the first
 their entries, some up to ten, and a group holds 1 to 55 entries. What
 the words mean isn't established.
 
+Once loaded, the database is the global at 0x767ac0 (`Class_00732cd4`,
+loaded by 0x4b9d40 through its slot 1, 0x4ba160): its groups are an array
+at +4, each with its entries at +0x10, 0x1c bytes apart. An entry keeps
+its name at +4, its words at +0xc, its kinds at +0x14 and its values at
++0x18 (0x550230). A map object names its entry by a word at +0xc, the
+group's index in the high half and the entry's in the low, and keeps a
+pointer to the entry's values at +0x10 (0x4768f0). So the code reads a
+unit's parameters as values by their index: `GetNumberOfUnits_460` reads
+the 38th, bits 3 to 5 of which sort the units into four kinds.
+
 An item (`Class_00735bb0`, 0x531910) has fixed fields: six words, two
 strings, a word, a string, a word, then a count and that many words (none
 to two in the install). Their meanings aren't established either.

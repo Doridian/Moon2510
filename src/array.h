@@ -138,11 +138,24 @@ private:
 // class names its element type Element.
 // MFC's ConstructElements for plain elements: zeroed
 template <class T>
-inline void construct_elements(T *elements, int count)
+__forceinline void construct_elements(T *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof(T));
     for (; count--; elements++)
         ::new ((void *)elements) T;
+}
+
+// MFC's DestructElements: nothing for plain elements; counted references
+// released
+template <class T>
+inline void destruct_elements(T *elements, int count)
+{
+}
+
+inline void destruct_elements(Class_0073d150 **elements, int count)
+{
+    for (; count--; elements++)
+        release_deleting(*elements);
 }
 
 template <class A>
@@ -151,6 +164,7 @@ inline void array_set_size(A *array, int new_size)
     typedef typename A::Element T;
     if (new_size == 0) {
         if (array->field_4) {
+            destruct_elements(array->field_4, array->field_8);
             FUN_0071e2bc(array->field_4);
             array->field_4 = 0;
         }
@@ -162,6 +176,8 @@ inline void array_set_size(A *array, int new_size)
     } else if (new_size <= array->field_c) {
         if (new_size > array->field_8)
             construct_elements(&array->field_4[array->field_8], new_size - array->field_8);
+        else if (array->field_8 > new_size)
+            destruct_elements(&array->field_4[new_size], array->field_8 - new_size);
         array->field_8 = new_size;
     } else {
         int grow = array->field_10;
@@ -238,6 +254,12 @@ public:
     virtual int FUN_004159c0(int a);
     virtual int FUN_00474150(int a);
     virtual Class_0073ab50 *FUN_005791a0(unsigned flags);  // the deleting destructor
+
+    typedef Class_0073d150 *Element;
+    void set_size(int size)
+    {
+        array_set_size(this, size);
+    }
 
     // MFC's RemoveAll (SetSize(0)), the elements released inline
     void remove_all()

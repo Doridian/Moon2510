@@ -34,7 +34,7 @@ inline void release(Class_0073d150 *object)
 
 // The same with the object tested again before the deleting destructor,
 // as `delete` on it would: the game's other inline form (GetUnit, 0x6d1e60)
-inline void release_deleting(Class_0073d150 *object)
+__forceinline void release_deleting(Class_0073d150 *object)
 {
     if (object && --object->field_8 == 0) {
         if (object->field_4 & 1)

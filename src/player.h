@@ -26,14 +26,22 @@ public:
     BYTE unknown_04[0xd8 - 4];
 };
 
-// The global at 0x767ac0 (constructor 0x4b9930, a static's; 0x4b9d40
-// loads it). It has no vtable; our code only looks entries up by name.
-class Type_004b9930 {
+// The parameter database, the global at 0x767ac0 (constructor 0x4b9930, a
+// static's; 0x4b9d40 loads it, through slot 1, from the .par file): the
+// groups (Class_00730f78) in an array at +4, each with its entries
+// (Class_00738318). Our code only looks entries up by name.
+class Class_00732cd4 {
 public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_004ba160(int a);    // the .par file read from a stream
+    virtual int FUN_004ba360(int a);
+    virtual Class_00732cd4 *FUN_004b99d0(unsigned flags);   // the deleting destructor
+
     int FUN_004ba6b0(const char *name); // an entry's index by its name, or -1
 };
-extern "C" Type_004b9930 DAT_00767ac0;
+extern "C" Class_00732cd4 DAT_00767ac0;
 class Class_0073d150;
+class Class_00730f90;
 class Class_0073ac24;
 class Type_006ce670;
 
@@ -76,7 +84,10 @@ public:
     BYTE unknown_18[0x14];
     int field_2c;                       // the race: GetRace's
     WORD field_30;                      // the player's bit (0x46ce50 sets it): GetIFF's
-    BYTE unknown_32[0x48 - 0x32];
+    BYTE unknown_32[0x42 - 0x32];
+    WORD field_42;                      // players' bits, as their +0x30: 0x58e140 tests
+    WORD field_44;                      // another's against them; 0x58e100 this one
+    BYTE unknown_46[2];
     int field_48;                       // 2 at first; AddResearch and 0x58db40 update
                                         // +0x58 only while it's 2
     BYTE unknown_4c[0x58 - 0x4c];
@@ -128,6 +139,12 @@ public:
     // from 17, from the table at +0x178; 0 if there's no such point
     int FUN_00562890(unsigned point, int *x, int *y, unsigned *z, WORD *w);
     void FUN_00567f10(int a, int b, int c, int d, int e, int f, int g);    // Snow's
+    void FUN_00567f80(int a, int b, int c, int d, int e, int f, int g, int h, int i);  // Storm's
+    void FUN_00567fc0(int a, int b, int c, int d, int e, int f, int g, int h,
+                      int i, int j);    // MeteorRain's, the last two -1
+    void FUN_00568000(int a, int b, int c, int d, int e);   // Wind's
+    void FUN_00568050(int a, int b, int c);   // Lighting's
+    void FUN_00568070(int a, int b, int c);   // Meteor's
     void FUN_00567ee0(int a, int b, int c, int d, int e, int f, int g);    // Rain's
 };
 
@@ -212,6 +229,8 @@ public:
     void FUN_004cf960(int enabled);     // EnableSendingToBase's
     Class_0073a940 *FUN_004c82b0();     // its level (+0xc)
     Class_0073ab3c *FUN_004c8ff0();     // +0x12c
+    Class_00730f90 *FUN_004c8260();     // +0x14
+    WORD FUN_00536ad0();                // 0x537160's
     int FUN_004c96e0(Class_0072dd94 *command);  // carries out a player's command, by type
     Class_0072bcd4 **FUN_004cb610();    // its buildings (+0x2c; 0 until the first is added)
 
@@ -222,7 +241,9 @@ public:
     Class_0073a940 *field_c;            // its level (FUN_004c8270)
     int field_10;                       // its level's index in DAT_00767aac, or -1
                                         // (FUN_004c8270); EnableBuilding passes it on
-    BYTE unknown_14[8];
+    Class_00730f90 *field_14;           // the game (DAT_00767a68) while it shows this
+                                        // part, else 0 (0x47d650, through 0x4c8230)
+    BYTE unknown_18[4];
     int field_1c;                       // the player's number: GetNumber's (FUN_004c8150)
     BYTE unknown_20[4];
     WORD field_24;                      // the players' bits (as their +0x30) 0x58e0d0 tests

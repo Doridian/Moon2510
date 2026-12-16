@@ -63,13 +63,13 @@ public:
     virtual int FUN_00477680();
     virtual WORD FUN_005463b0();
     virtual WORD FUN_005463b0_s49();
-    virtual int FUN_005463b0_s50();
+    virtual WORD FUN_005463b0_s50();
     virtual int FUN_005463b0_s51();
     virtual int FUN_005463b0_s52();
     virtual int FUN_005463b0_s53();
-    virtual int FUN_005463b0_s54();
+    virtual WORD FUN_005463b0_s54();
     virtual int FUN_005463b0_s55();
-    virtual int FUN_005463b0_s56();
+    virtual WORD FUN_005463b0_s56();
     virtual int FUN_005463b0_s57();
     virtual WORD FUN_005463b0_s58();
     virtual int FUN_005463b0_s59();
@@ -305,10 +305,15 @@ public:
     virtual int FUN_0049bd90_s289();
 
     void FUN_00536f20(Type_004127b0 *position);  // its words at +0x28 copied out
+    BYTE *FUN_00537540();               // its byte at +0x2e
     int FUN_00536f50();                 // whether +0x10's +0x7c is 0x10
     int FUN_00536f60();                 // whether +0x10's +0x7c is 0x19
 
-    BYTE unknown_c[0x28 - 0xc];
+    unsigned field_c;                   // its parameter entry: the group's index in the
+                                        // high word, the entry's in the low (0x4768f0)
+    DWORD *field_10;                    // that entry's values (Class_00738318's), one a
+                                        // field: a word, or a string by the entry's kinds
+    BYTE unknown_14[0x28 - 0x14];
     Type_004127b0 field_28;             // cleared by the constructor (0x4767c0)
     BYTE unknown_2e[0x44 - 0x2e];       // the constructor's fields go to +0x40; where
                                         // this class's own end isn't known
@@ -374,7 +379,7 @@ public:
     virtual int FUN_00630160_s341(int a, int b);
     virtual int FUN_005463a0_s342(int a);
     virtual int FUN_00414ea0(int a);
-    virtual int FUN_0040df00(int a, int b);
+    virtual int FUN_0040df00(Class_0073d150 *a, int b);   // 0x4c6130's, a unit and 1
     virtual int FUN_0040df50(int a);
     virtual void FUN_005463a0_s346(Class_0072dd94 *command);  // a command given: the Command* natives'
     virtual int FUN_0049bd90_s347();
@@ -397,12 +402,52 @@ public:
     int FUN_0040def0();                 // its +0x74 (0x537480)
     int FUN_00537280();                 // 0x5372f0's
     void FUN_00410bf0(BYTE a);          // its +0xce set (0x4c5bf0's)
+    void FUN_0040deb0(int player);      // Repaint's, with a player's number
+    void FUN_004152f0();                // RegenerateHP's
+    void FUN_00415310();                // RegenerateTemperature's
+    void FUN_00415340();                // RegenerateElectronics'
+    void FUN_00415370();                // RegenerateShield's
+    void FUN_004153b0();                // RegenerateAmmo's
 };
 
 // An element of Class_00733594's list (0x18 bytes; 0x4c25a0 adds one): a
 // unit, counted, and what goes with it
 struct Type_004c25a0 {
-    Class_00730aec *field_0;            // the unit
+    // Copied and assigned with its unit held, and released when done, as
+    // the game has it inline (0x4c6970 swaps two)
+    Type_004c25a0(const Type_004c25a0 &other)
+    {
+        field_0 = other.field_0;
+        if (field_0)
+            ++field_0->field_8;
+        field_4 = other.field_4;
+        field_6 = other.field_6;
+        field_8 = other.field_8;
+        field_c = other.field_c;
+        field_10 = other.field_10;
+        field_14 = other.field_14;
+    }
+    Type_004c25a0 &operator=(const Type_004c25a0 &other)
+    {
+        Class_00730aec *old = field_0;
+        field_0 = other.field_0;
+        if (field_0)
+            ++field_0->field_8;
+        release(old);
+        field_4 = other.field_4;
+        field_6 = other.field_6;
+        field_8 = other.field_8;
+        field_c = other.field_c;
+        field_10 = other.field_10;
+        field_14 = other.field_14;
+        return *this;
+    }
+    ~Type_004c25a0()
+    {
+        release(field_0);
+    }
+
+    Class_00730aec *field_0;            // the unit, held
     short field_4;                      // 0x4c6830's; 0x4c67e0 sets it
     short field_6;                      // 0x4c6870's; 0x4c67e0 sets it
     short field_8;
@@ -425,6 +470,7 @@ public:
     void FUN_004c3840(int a, int b, int c);   // 0x4c6220's
     void FUN_004107b0(int a, int b);    // 0x4c5bc0's, with 14 and 0
     void FUN_004c25a0(Class_0073d150 *unit, int a, int b, int c);   // a unit added to the list
+    int FUN_004c54b0(int a);            // 0x4c5540's
 
     BYTE unknown_44[0x118 - 0x44];
     Type_004c25a0 *field_118;           // the list

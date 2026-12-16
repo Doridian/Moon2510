@@ -1006,3 +1006,79 @@ extern "C" Class_0073d150 *__stdcall FUN_00588740(Class_00733b90 *player, int x,
     release(object);
     return 0;
 }
+
+extern "C" int __stdcall FUN_0058e250(Class_00733b90 *player)
+{
+    if (player && player->field_8)
+        return player->field_8->field_224;
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0058e2a0(Class_00733b90 *player)
+{
+    if (player && player->field_8)
+        return player->field_8->field_228;
+    return 0;
+}
+
+// The first player whose +0x48 is 1: its +0x84, or 0
+extern "C" int __stdcall FUN_00572a60()
+{
+    for (int i = 0; i < 16; i++) {
+        Class_00730a1c *player = DAT_00767a6c[i];
+        if (player && player->field_48 == 1)
+            return player->field_84;
+    }
+    return 0;
+}
+
+// The other player's bit in this one's +0x42 or +0x44
+extern "C" int __stdcall FUN_0058e140(Class_00733b90 *player, Class_00733b90 *other)
+{
+    if (player && other)
+        return player->field_8->field_42 & other->field_8->field_30;
+    return 0;
+}
+
+extern "C" int __stdcall FUN_0058e100(Class_00733b90 *player, Class_00733b90 *other)
+{
+    if (player && other)
+        return player->field_8->field_44 & other->field_8->field_30;
+    return 0;
+}
+
+// The AI's chosen player's part in the same level, if its AI has feature
+// bit 0; else 0
+extern "C" Class_00733b90 *__stdcall FUN_0058e1b0(Class_00733b90 *player)
+{
+    if (player) {
+        Class_0073ab3c *ai = player->FUN_004c8ff0();
+        if (ai->field_ec >= 0) {
+            Class_0073a940 *level = player->FUN_004c82b0();
+            Class_00730a1c *chosen = DAT_00767a6c[ai->field_ec];
+            if (chosen) {
+                int index;
+                for (index = 0; index < 4; index++)
+                    if (DAT_00767aac[index] == level)
+                        goto found;
+                index = -1;
+            found:
+                Class_00733b90 *part = chosen->FUN_0046ded0(index);
+                if (part && part->FUN_004c8ff0()->field_1c4 & 1)
+                    return part;
+            }
+        }
+    }
+    return 0;
+}
+
+// An object added to the AI's array at +0x20c, held
+extern "C" void __stdcall FUN_0058d690(Class_00733b90 *player, Class_0073d150 *object)
+{
+    if (player && object) {
+        Class_0073ab50 *objects = &player->FUN_004c8ff0()->field_20c;
+        int index = objects->field_8;
+        objects->set_size(index + 1);
+        hold(objects->field_4[index], object);
+    }
+}

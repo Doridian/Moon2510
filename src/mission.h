@@ -61,7 +61,8 @@ public:
     BYTE unknown_04[4];
     Class_00733b90 *field_8[16];        // the players' parts in its level, by number
                                         // (0x5903d0, 0x590430)
-    BYTE unknown_48[4];
+    Type_006ce670 *field_48;            // its script, running: ticked by 0x590690,
+                                        // destroyed with the mission (0x5901d0)
     Class_0073a940 *field_4c;           // its level
     Class_0073ac34 field_50;            // the goals
     Class_00734fac field_64;            // the briefings: AddBriefing's

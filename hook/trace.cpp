@@ -11,9 +11,11 @@ extern "C" int __stdcall FUN_00469610(unsigned flags);  // the world tick
 extern "C" DWORD DAT_00767a50;
 extern "C" DWORD DAT_00767b3c;
 extern "C" int DAT_00745420;
-extern "C" DWORD DAT_00757134;
-extern "C" DWORD DAT_00757138;
-extern "C" DWORD DAT_0075713c;
+// The generators' states: signed, as the game shifts them arithmetically
+// (0x6d1f10)
+extern "C" int DAT_00757134;
+extern "C" int DAT_00757138;
+extern "C" int DAT_0075713c;
 
 static DWORD fnv(DWORD hash, DWORD value)
 {

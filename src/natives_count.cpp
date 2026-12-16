@@ -131,3 +131,83 @@ extern "C" int __stdcall GetNumberOfUnits_461(Class_00733b90 *player)
 
 GIVE_ALL_NATIVE(GiveAllUnitsTo_466, DAT_00749ba0, 0xc00101)
 GIVE_ALL_NATIVE(GiveAllBuildingsTo_464, DAT_00749bb0, 0x10101)
+
+// How many of the player's units there are of the kinds the mask asks for:
+// the walk of GetNumberOfUnits_461, each unit's class tested against the
+// mask's bits 8 to 18, then its parameter entry's field 38 (bits 3 to 5)
+// against bits 0 to 3
+extern "C" int __stdcall GetNumberOfUnits_460(Class_00733b90 *player, int mask)
+{
+    if (player) {
+        Class_0073a940 *level = player->FUN_004c82b0();
+        unsigned right = (level->field_8.right + 3) >> 2;
+        unsigned top = level->field_8.top >> 2;
+        unsigned bottom = (level->field_8.bottom + 3) >> 2;
+        int count = 0;
+        for (unsigned x = level->field_8.left >> 2; x < right; x++) {
+            for (unsigned y = top; y < bottom; y++) {
+                if (!DAT_0088a0a0[y * GRID_WIDTH + x][player->field_1c])
+                    continue;
+                Class_00733c70 **cell = &DAT_009cc8b8[y * GRID_WIDTH + x];
+                int i = -1;
+                while (Class_00733c70::next_live(cell, i)) {
+                    Class_00730aec *object = static_cast<Class_00730aec *>((*cell)->field_4[i]);
+                    if ((object->FUN_00404110() & 0xc00101) != 0xc00101
+                        || object->FUN_00477690() != player)
+                        continue;
+                    int asked;
+                    if ((object->FUN_00404110() & 0x8c00101) == 0x8c00101)
+                        asked = mask & 0x100;
+                    else if ((object->FUN_00404110() & 0x2c00101) == 0x2c00101)
+                        asked = mask & 0x200;
+                    else if ((object->FUN_00404110() & 0x4c00101) == 0x4c00101)
+                        asked = mask & 0x400;
+                    else if ((object->FUN_00404110() & 0x1c00101) == 0x1c00101)
+                        asked = mask & 0x800;
+                    else if ((object->FUN_00404110() & 0x10c00101) == 0x10c00101)
+                        asked = mask & 0x20000;
+                    else if ((object->FUN_00404110() & 0x20c00101) == 0x20c00101)
+                        asked = mask & 0x40000;
+                    else if ((object->FUN_00404110() & 0xc00101) == 0xc00101) {
+                        if (object->FUN_0049bd90_s133())
+                            asked = mask & 0x8000;
+                        else if (object->FUN_0049bd90_s134())
+                            asked = mask & 0x4000;
+                        else if (object->FUN_0049bd90_s132())
+                            asked = mask & 0x10000;
+                        else if (object->FUN_0049bd90_s119())
+                            asked = mask & 0x2000;
+                        else
+                            asked = mask & 0x1000;
+                    } else
+                        continue;
+                    if (!asked)
+                        continue;
+                    switch ((object->field_10[38] >> 3) & 7) {
+                    case 0:
+                        if (mask & 1)
+                            count++;
+                        break;
+                    case 1:
+                        if (mask & 2)
+                            count++;
+                        break;
+                    case 2:
+                        if (mask & 4)
+                            count++;
+                        break;
+                    case 3:
+                    case 4:
+                    case 5:
+                        if (mask & 8)
+                            count++;
+                        break;
+                    }
+                }
+            }
+        }
+        return count;
+    }
+    ReportScriptError_I(DAT_00749be4, 0, mask);
+    return 0;
+}

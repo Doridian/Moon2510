@@ -4,6 +4,7 @@
 // slots' types in src/unit.h come from the natives' bindings.
 #include <windows.h>
 #include "unit.h"
+#include "building.h"
 #include "player.h"
 #include "game.h"
 #include "scripterror.h"
@@ -1945,4 +1946,298 @@ extern "C" Class_0073d150 *__stdcall FUN_004c63f0(Class_00733594 *unit, int inde
             unit->field_118[index].field_0->FUN_0049bd90_s135();
     }
     return 0;
+}
+
+// A unit of the kind 0xc00101 and of the same player handed to the game
+// with the unit with a list (0x4895e0), if the unit takes it (slot 344),
+// the holder says slot 295, and the game shows that player
+extern "C" void __stdcall FUN_004c6130(Class_00733594 *unit, Class_0073d150 *object)
+{
+    if (unit && object && (object->FUN_00404110() & 0xc00101) == 0xc00101) {
+        Class_0072b6fc *other = static_cast<Class_0072b6fc *>(object);
+        if (other->FUN_00477690() == unit->FUN_00477690()
+            && other->FUN_0040df00(unit, 1)
+            && unit->FUN_0049bd90_s295()
+            && unit->FUN_00477690()->FUN_004c8260())
+            unit->FUN_00477690()->FUN_004c8260()->FUN_004895e0(unit, object);
+    }
+}
+
+extern "C" int __stdcall FUN_004c5540(Class_00733594 *unit, int a)
+{
+    return unit->FUN_004c54b0(a);
+}
+
+// The unit's byte at +0x2e
+extern "C" int __stdcall FUN_00537520(Class_00730aec *unit)
+{
+    if (unit)
+        return *unit->FUN_00537540();
+    return 0;
+}
+
+// Whether the object is of a kind, by its bits (slot 0)
+#define KIND_NATIVE(name, bits)                                             \
+    extern "C" int __stdcall name(Class_0073d150 *object)                   \
+    {                                                                       \
+        if (object && (object->FUN_00404110() & bits) == bits)              \
+            return 1;                                                       \
+        return 0;                                                           \
+    }
+
+KIND_NATIVE(FUN_00537450, 0x201)
+KIND_NATIVE(FUN_00537420, 0x1c00101)
+KIND_NATIVE(FUN_005373f0, 0x8c00101)
+KIND_NATIVE(FUN_005373c0, 0x20c00101)
+KIND_NATIVE(FUN_00537390, 0x4c00101)
+KIND_NATIVE(FUN_00537360, 0x10c00101)
+KIND_NATIVE(FUN_00537330, 0x2c00101)
+KIND_NATIVE(FUN_005371f0, 0x10101)
+
+// A unit (0xc00101) for which 0x537280 says no
+extern "C" int __stdcall FUN_005372b0(Class_0073d150 *object)
+{
+    if (object && (object->FUN_00404110() & 0xc00101) == 0xc00101
+        && !static_cast<Class_0072b6fc *>(object)->FUN_00537280())
+        return 1;
+    return 0;
+}
+
+// A building's kind (+0xfc), or 0
+extern "C" int __stdcall FUN_005374c0(Class_0073d150 *object)
+{
+    if (object && (object->FUN_00404110() & 0x10101) == 0x10101)
+        return static_cast<Class_0072c744 *>(object)->FUN_005374f0();
+    return 0;
+}
+
+// The Get natives: a slot's word. Each Max one calls the same slot as its
+// plain one.
+#define GET_WORD_NATIVE(name, slot, text)                                   \
+    extern "C" const char text[];                                           \
+    extern "C" int __stdcall name(Class_00730aec *unit)                     \
+    {                                                                       \
+        if (unit)                                                           \
+            return unit->slot();                                            \
+        ReportScriptError_V(text, 0);                                       \
+        return 0;                                                           \
+    }
+
+GET_WORD_NATIVE(GetHP, FUN_005463b0, DAT_00749c40)
+GET_WORD_NATIVE(GetMaxHP, FUN_005463b0, DAT_00749c48)
+GET_WORD_NATIVE(GetAmmo, FUN_005463b0_s58, DAT_00749c64)
+GET_WORD_NATIVE(GetMaxAmmo, FUN_005463b0_s58, DAT_00749c6c)
+GET_WORD_NATIVE(GetShield, FUN_005463b0_s50, DAT_00749c88)
+GET_WORD_NATIVE(GetMaxShield, FUN_005463b0_s50, DAT_00749c94)
+GET_WORD_NATIVE(GetElectronics, FUN_005463b0_s56, DAT_00749cb8)
+GET_WORD_NATIVE(GetMaxElectronics, FUN_005463b0_s56, DAT_00749cc8)
+GET_WORD_NATIVE(GetTemperature, FUN_005463b0_s54, DAT_00749cf4)
+GET_WORD_NATIVE(GetMaxTemperature, FUN_005463b0_s54, DAT_00749d04)
+
+// The Regenerate natives: a unit's or building's (0x101) method
+#define REGENERATE_NATIVE(name, method, text)                               \
+    extern "C" const char text[];                                           \
+    extern "C" void __stdcall name(Class_0073d150 *object)                  \
+    {                                                                       \
+        if (object && (object->FUN_00404110() & 0x101) == 0x101) {          \
+            static_cast<Class_0072b6fc *>(object)->method();                \
+            return;                                                         \
+        }                                                                   \
+        ReportScriptError_V(text, object);                                  \
+    }
+
+REGENERATE_NATIVE(RegenerateHP, FUN_004152f0, DAT_00749c54)
+REGENERATE_NATIVE(RegenerateAmmo, FUN_004153b0, DAT_00749c78)
+REGENERATE_NATIVE(RegenerateShield, FUN_00415370, DAT_00749ca4)
+REGENERATE_NATIVE(RegenerateElectronics, FUN_00415340, DAT_00749cdc)
+REGENERATE_NATIVE(RegenerateTemperature, FUN_00415310, DAT_00749d24)
+
+// Slots 69 to 73 of a unit in the list
+extern "C" void __stdcall FUN_004c4f80(Class_00733594 *unit, int index)
+{
+    if (unit && index < unit->field_11c && index >= 0)
+        unit->field_118[index].field_0->FUN_004a7da0_s69();
+}
+
+extern "C" int __stdcall FUN_004c4fc0(Class_00733594 *unit, int index)
+{
+    if (unit && index < unit->field_11c && index >= 0)
+        return unit->field_118[index].field_0->FUN_0049bd90_s70();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004c5000(Class_00733594 *unit, int index)
+{
+    if (unit && index < unit->field_11c && index >= 0)
+        return unit->field_118[index].field_0->FUN_0049bd90_s71();
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004c5040(Class_00733594 *unit, int index)
+{
+    if (unit && index < unit->field_11c && index >= 0)
+        unit->field_118[index].field_0->FUN_0049bd90_s72();
+    return 0;
+}
+
+extern "C" void __stdcall FUN_004c5080(Class_00733594 *unit, int index)
+{
+    if (unit && index < unit->field_11c && index >= 0)
+        unit->field_118[index].field_0->FUN_004a7da0_s73();
+}
+
+// Slot 81 of the first unit in the list, or 0
+extern "C" int __stdcall FUN_004c4970(Class_00733594 *unit)
+{
+    if (unit && unit->field_11c)
+        return unit->field_118[0].field_0->FUN_0049bd90_s81();
+    return 0;
+}
+
+// Slot 75 of the unit, with slot 39's answer
+extern "C" int __stdcall FUN_004b7480(Class_00730aec *unit, int a)
+{
+    if (unit)
+        return unit->FUN_00630160_s75(a, unit->FUN_0049bd90());
+    return 0;
+}
+
+// Slots 120 to 122 of a unit in the list; 0 if there's none at the index
+#define LIST_SLOT_NATIVE(name, slot)                                        \
+    extern "C" int __stdcall name(Class_00733594 *unit, int index, int a)   \
+    {                                                                       \
+        if (unit && index < unit->field_11c && index >= 0)                  \
+            return unit->field_118[index].field_0->slot(a);                 \
+        return 0;                                                           \
+    }
+
+LIST_SLOT_NATIVE(FUN_004c5d90, FUN_005463a0_s120)
+LIST_SLOT_NATIVE(FUN_004c5dd0, FUN_005463a0_s121)
+LIST_SLOT_NATIVE(FUN_004c5e10, FUN_005463a0_s122)
+
+// The word 0x536ad0 gives for the object's player's part
+extern "C" int __stdcall FUN_00537160(Class_0073d150 *object)
+{
+    if (object && (object->FUN_00404110() & 0x101) == 0x101)
+        return static_cast<Class_00730aec *>(object)->FUN_00477690()->FUN_00536ad0();
+    return 0;
+}
+
+extern "C" const char DAT_00749d4c[];   // Repaint
+
+// A unit or building painted in a player's colours (its number)
+extern "C" void __stdcall Repaint(Class_0073d150 *object, Class_00733b90 *player)
+{
+    if (object && player && (object->FUN_00404110() & 0x101) == 0x101) {
+        static_cast<Class_0072b6fc *>(object)->FUN_0040deb0(player->field_1c);
+        return;
+    }
+    ReportScriptError_X(DAT_00749d4c, object, (unsigned)player);
+}
+
+// Natives the game leaves empty: 0 for anything (also slots of the units')
+extern "C" int __stdcall FUN_00630160(int a, int b)
+{
+    return 0;
+}
+
+extern "C" int __stdcall FUN_00667c90(int a, int b, int c)
+{
+    return 0;
+}
+
+// Slot 123 of each unit in the list, with the object between two -1s
+extern "C" void __stdcall FUN_004c4100(Class_00733594 *unit, Class_0073d150 *object)
+{
+    if (unit)
+        for (int i = 0; i < unit->field_11c; i++)
+            unit->field_118[i].field_0->FUN_004c62b0_s123(-1, object, -1);
+}
+
+// Slots 74, 75 and 68 of a unit in the list, given slot 39 of the list's
+// first unit; 0 (or nothing) if there's none at the index
+extern "C" int __stdcall FUN_004c50c0(Class_00733594 *unit, int index)
+{
+    if (unit && index < unit->field_11c && index >= 0)
+    {
+        Type_004c25a0 *list = unit->field_118;
+        Class_00730aec *first = list[0].field_0;
+        Class_00730aec *target = list[index].field_0;
+        return target->FUN_005463a0_s74(first->FUN_0049bd90());
+    }
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004c5110(Class_00733594 *unit, int index, int a)
+{
+    if (unit && index < unit->field_11c && index >= 0)
+    {
+        Type_004c25a0 *list = unit->field_118;
+        Class_00730aec *first = list[0].field_0;
+        Class_00730aec *target = list[index].field_0;
+        return target->FUN_00630160_s75(a, first->FUN_0049bd90());
+    }
+    return 0;
+}
+
+extern "C" void __stdcall FUN_004c4f30(Class_00733594 *unit, int index, int a, int b, int c)
+{
+    if (unit && index < unit->field_11c && index >= 0)
+    {
+        Type_004c25a0 *list = unit->field_118;
+        Class_00730aec *first = list[0].field_0;
+        Class_00730aec *target = list[index].field_0;
+        target->FUN_004786d0_s68(a, b, c, first->FUN_0049bd90());
+    }
+}
+
+// A unit that 0x537280 says no to, a building, or a 0x201
+extern "C" int __stdcall FUN_00537220(Class_0073d150 *object)
+{
+    if (object
+        && ((object->FUN_00404110() & 0xc00101) == 0xc00101
+                && !static_cast<Class_0072b6fc *>(object)->FUN_00537280()
+            || (object->FUN_00404110() & 0x10101) == 0x10101
+            || (object->FUN_00404110() & 0x201) == 0x201))
+        return 1;
+    return 0;
+}
+
+// Slot 128 of one unit in the list, or of all of them (-1)
+extern "C" void __stdcall FUN_004c60b0(Class_00733594 *unit, int index, int a)
+{
+    if (unit && index_or_all(unit, index)) {
+        if (index == -1) {
+            for (int i = 0; i < unit->field_11c; i++)
+                unit->field_118[i].field_0->FUN_00547ac0_s128(a);
+        } else
+            unit->field_118[index].field_0->FUN_00547ac0_s128(a);
+    }
+}
+
+// Slot 119 of one unit in the list, or its sum over all of them (-1)
+extern "C" int __stdcall FUN_004c5d00(Class_00733594 *unit, int index)
+{
+    if (unit && index_or_all(unit, index)) {
+        if (index == -1) {
+            int sum = 0;
+            for (int i = 0; i < unit->field_11c; i++)
+                sum += unit->field_118[i].field_0->FUN_0049bd90_s119();
+            return sum;
+        }
+        return unit->field_118[index].field_0->FUN_0049bd90_s119();
+    }
+    return 0;
+}
+
+// Two units of the list swapped, by their indices
+extern "C" void __stdcall FUN_004c6970(Class_00733594 *unit, int a, int b)
+{
+    if (unit && a >= 0 && a < unit->field_11c && b >= 0 && b < unit->field_11c) {
+        Type_004c25a0 *first = &unit->field_118[a];
+        Type_004c25a0 *second = &unit->field_118[b];
+        Type_004c25a0 kept(*first);
+        *first = *second;
+        *second = kept;
+    }
 }
