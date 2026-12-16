@@ -6,7 +6,8 @@ goes in ignored directories (`dump/`, `build/`), never in the repository
 (CLAUDE.md, "Nothing of the game").
 
 So far: the streams every file goes through, the `.wd` archives, the
-compiled scripts (`.eco`), and the textures (`.tex`).
+compiled scripts (`.eco`), the textures (`.tex`), and the parameters
+(`.par`).
 
 ## Streams
 
@@ -258,4 +259,54 @@ round.
 tools/tex.py info dump/wd/Textures.wd/Textures/fire.tex   # flags, counts, images
 tools/tex.py png  dump/wd/Textures.wd/Textures/*.tex      # PNGs into dump/tex/
 make tex-check                                            # all of them, byte for byte
+```
+
+## Parameters (`.par`)
+
+Two files, one in `Parameters.wd` and the update's in `Update001.wd`,
+each beside text files the reader doesn't use. 0x4ba160 reads one, and
+each kind of record has its own reader, a virtual function of the class
+it loads into. `tools/par.py` parses them and dumps them as JSON. `make
+par-check` parses both and writes each back byte for byte.
+
+All integers are little-endian u32s. A string is a length, then that many
+bytes, with no terminator.
+
+| field | | |
+| --- | --- | --- |
+| magic | `PAR\0` (`0x00524150`) | anything else and 0x4ba160 gives up |
+| word | read, then not used by 0x4ba160 | 0x99 in both |
+| groups | a collection (0x4ba7d0) of groups | |
+| items | a collection (0x4ba940) of items | |
+
+A collection is a count, a word (kept by the collection unless it's -1;
+0 in both files), then that many records, each loaded by its class's
+slot 1.
+
+A group (`Class_00730f78`, 0x47af00) is two words, then a count of
+entries and the entries. An entry (`Class_00738318`, 0x550230) describes
+itself:
+
+| field | | |
+| --- | --- | --- |
+| name | a string | |
+| words | a count, then that many words | none or one in the install |
+| kinds | a count, then that many bytes | |
+| values | one per kind: a word if its kind is 0, else a string | the kinds in the install are 0 and 1 |
+
+So the file can be read and rebuilt without knowing what a field means.
+The meanings are in the code that reads an entry's values once loaded,
+not in the file. The groups' two words take 24 pairs of values (the first
+0 to 3, the second 1 to 10). Most pairs have one layout of kinds for all
+their entries, some up to ten, and a group holds 1 to 55 entries. What
+the words mean isn't established.
+
+An item (`Class_00735bb0`, 0x531910) has fixed fields: six words, two
+strings, a word, a string, a word, then a count and that many words (none
+to two in the install). Their meanings aren't established either.
+
+```
+tools/par.py info dump/wd/Parameters.wd/Parameters/EARTH2150.par   # counts, the groups' pairs
+tools/par.py dump dump/wd/Parameters.wd/Parameters/EARTH2150.par   # JSON into dump/par/
+make par-check                                                     # both, byte for byte
 ```
