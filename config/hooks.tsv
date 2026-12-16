@@ -34,6 +34,8 @@
 00587a20	AIEnableFeatures	match
 00587b00	GetStartingPointX	match
 00587b60	GetStartingPointY	match
+00588580	SetName	match
+005885c0	GetName	match
 00589490	GetIFF	match
 005894c0	GetNumber	match
 005894f0	EnableResearch	match

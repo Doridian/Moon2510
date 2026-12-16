@@ -127,7 +127,10 @@ game's classes (`src/player.h`):
 
 - `Class_00730a1c` is a player for the whole game (0x22c bytes). Its slot
   6 (0x46ce50) sets its number, race and name and makes, for each of the
-  four levels, a `Class_00733b90`.
+  four levels, a `Class_00733b90`. `GetName` gives its name's characters
+  (`FUN_0046de30`: +0x18's text, from +0xc) and `SetName` sets it
+  (`FUN_0046ddc0`) to the string table's copy of the script's text
+  (0x6eda90, which adds a text it doesn't hold yet).
 - `Class_00733b90` is a player's part in one level (0x288 bytes), the
   object the player natives get. `FUN_004c8150` gives it its player (+8)
   and the player's number (+0x1c, `GetNumber`'s); `AddMoney`'s method

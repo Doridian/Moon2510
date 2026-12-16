@@ -33,6 +33,8 @@ public:
     void FUN_00473520(int limit);       // the military units limit (+0x64)
     int FUN_006320b0();                 // the military units limit (+0x64)
     Class_00733b90 *FUN_0046ded0(int level);    // its part in a level, by the level's index
+    const char *FUN_0046de30();         // its name's characters (+0x18's, from +0xc)
+    void FUN_0046ddc0(const char *name);    // its name: SetName's
 
     BYTE unknown_04[4];
     Class_00733b90 *field_8[4];         // its parts, by level (0x46ce50 makes them)
