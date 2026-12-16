@@ -1918,3 +1918,31 @@ extern "C" void __stdcall FUN_004c5ee0(Class_00733594 *unit, int index, int a, i
             unit->field_118[index].field_0->FUN_0054b720(a, b, c, d, e);
     }
 }
+
+// Slot 136 of one unit in the list, or of all of them for -1; but the index
+// is tested against the list first, so -1 never gets that far
+extern "C" void __stdcall FUN_004c6490(Class_00733594 *unit, int index)
+{
+    if (unit && index < unit->field_11c && index >= 0) {
+        if (index == -1) {
+            for (int i = 0; i < unit->field_11c; i++)
+                unit->field_118[i].field_0->FUN_004a7da0_s136();
+        } else
+            unit->field_118[index].field_0->FUN_004a7da0_s136();
+    }
+}
+
+// Slot 135 of a unit in the list: for -1 (never, as 0x4c6490), the first
+// that has one, asked again; for an index it's asked, and 0 returned
+extern "C" Class_0073d150 *__stdcall FUN_004c63f0(Class_00733594 *unit, int index)
+{
+    if (unit && index < unit->field_11c && index >= 0) {
+        if (index == -1) {
+            for (int i = 0; i < unit->field_11c; i++)
+                if (unit->field_118[i].field_0->FUN_0049bd90_s135())
+                    return unit->field_118[i].field_0->FUN_0049bd90_s135();
+        } else
+            unit->field_118[index].field_0->FUN_0049bd90_s135();
+    }
+    return 0;
+}

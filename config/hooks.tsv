@@ -177,6 +177,8 @@
 004c6300	FUN_004c6300	match
 004c6340	FUN_004c6340	match
 004c6380	FUN_004c6380	equiv	registers only: the original saves ebx and edi after the kind test, VC6 8168 at the start
+004c63f0	FUN_004c63f0	equiv	registers only: the original saves ebx and esi after the index test, VC6 8168 at the start
+004c6490	FUN_004c6490	match
 004c6500	FUN_004c6500	match
 004c6550	FUN_004c6550	match
 004c6790	FUN_004c6790	match
