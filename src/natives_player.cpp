@@ -3,6 +3,7 @@
 // without one. __stdcall, as every native is.
 #include <windows.h>
 #include "player.h"
+#include "unit.h"
 #include "command.h"
 #include "scripterror.h"
 #include "array.h"
@@ -818,3 +819,62 @@ SET_POINT_NATIVE(SetPointToAssemble, DAT_00749dd0, field_f0)
 SET_POINT_NATIVE(SetPointToGuard, DAT_00749de4, field_104)
 SET_POINT_NATIVE(SetPointToQuarter, DAT_00749df4, field_118)
 SET_POINT_NATIVE(SetPointToAvoid, DAT_00749e08, field_12c)
+
+extern "C" void __stdcall FUN_0058d8f0(Class_00733b90 *player)
+{
+    if (player)
+        player->FUN_004c8ff0()->field_20c.remove_all();
+}
+
+extern "C" void __stdcall GetScriptUnit_468(Class_00733b90 *player, int number, Class_0073d150 *object)
+{
+    if (player) {
+        player->field_8->FUN_00473530(number, object);
+        return;
+    }
+    ReportScriptError_I(DAT_00749b90, 0, number);
+}
+
+extern "C" const char DAT_00749ba0[];   // GiveAllUnitsTo
+extern "C" const char DAT_00749bb0[];   // GiveAllBuildingsTo
+extern "C" const char DAT_00749bc4[];   // GiveTo
+
+// These two overloads only report a missing player
+extern "C" void __stdcall GiveAllUnitsTo_465(Class_00733b90 *player, Class_00733b90 *other, int a,
+                                             int b, int c)
+{
+    if (!player || !other)
+        ReportScriptError_X2(DAT_00749ba0, player, (unsigned)other, a, b, c);
+}
+
+extern "C" void __stdcall GiveAllBuildingsTo_463(Class_00733b90 *player, Class_00733b90 *other,
+                                                 int a, int b, int c)
+{
+    if (!player || !other)
+        ReportScriptError_X2(DAT_00749bb0, player, (unsigned)other, a, b, c);
+}
+
+// A unit to the other player (slot 360, ChangePlayer's)
+extern "C" void __stdcall GiveTo(Class_00733b90 *player, Class_00733b90 *other, Class_0072b6fc *unit)
+{
+    if (player && other && unit && (unit->FUN_00404110() & 0x101) == 0x101) {
+        unit->FUN_00410030(other, 1);
+        return;
+    }
+    ReportScriptError_XX(DAT_00749bc4, player, (unsigned)other, (unsigned)unit);
+}
+
+// As IsPointLocated_450, in layer 0
+extern "C" int __stdcall IsPointLocated_449(Class_00733b90 *player, int x, int y)
+{
+    if (player) {
+        RECT *edges = &player->FUN_004c82b0()->field_8;
+        POINT pt;
+        pt.x = x;
+        pt.y = y;
+        if (PtInRect(edges, pt))
+            return (DAT_00767f70[0][y / 4][x / 4] & player->field_8->field_30) == 0;
+    }
+    ReportScriptError_III(DAT_00749d54, player, x, y, 0);
+    return 0;
+}

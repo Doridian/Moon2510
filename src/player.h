@@ -65,6 +65,7 @@ public:
     const char *FUN_0046de30();         // its name's characters (+0x18's, from +0xc)
     void FUN_0046ddc0(const char *name);    // its name: SetName's
     Class_0073d150 *FUN_004735b0(int number);   // GetScriptUnit_467's
+    void FUN_00473530(int number, Class_0073d150 *object);  // GetScriptUnit_468's
     int FUN_004739b0();                 // GetMoneySentToOrbit_1003's
     Class_0073aa64 *FUN_0046def0();     // its +0x58
     void FUN_0046e170(int index);       // AddResearch's, with the entry's index (0x767ac0)
@@ -178,7 +179,9 @@ public:
     unsigned field_1c4;                 // features: AIEnableFeatures sets and clears its bits
                                         // but 0, 2 and 3
     unsigned field_1c8;                 // bit 31: Defeat clears it, and calls 0x6958c0
-    BYTE unknown_1cc[0x2a4 - 0x1cc];
+    BYTE unknown_1cc[0x20c - 0x1cc];
+    Class_0073ab50 field_20c;           // 0x58d8f0 empties it
+    BYTE unknown_220[0x2a4 - 0x220];
     int field_2a4;                      // 0x58dfc0 sets it, above 200 only
     BYTE unknown_2a8[0x2b0 - 0x2a8];
     Class_0072b6a0 field_2b0;           // 0x58d980 adds to it, 0x58dad0 empties it

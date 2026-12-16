@@ -224,6 +224,35 @@ public:
     int field_10;                       // the step it grows by
 };
 
+// An array of counted references (0x14 bytes; vtable 0x73ab50, its first
+// three slots Class_0072bcd4's; the AI's constructor stores it inline): the
+// AI's +0x20c
+class Class_0073ab50 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_004159c0(int a);
+    virtual int FUN_00474150(int a);
+    virtual Class_0073ab50 *FUN_005791a0(unsigned flags);  // the deleting destructor
+
+    // MFC's RemoveAll (SetSize(0)), the elements released inline
+    void remove_all()
+    {
+        if (field_4) {
+            Class_0073d150 **element = field_4;
+            for (int count = field_8; count--; element++)
+                release_deleting(*element);
+            FUN_0071e2bc(field_4);
+            field_4 = 0;
+        }
+        field_8 = field_c = 0;
+    }
+
+    Class_0073d150 **field_4;           // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
 // The map's grid: 64 by 64 cells of four tiles each way, each an array of
 // the objects in it (0 while it has none); by y * 64 + x
 const int GRID_WIDTH = 64;

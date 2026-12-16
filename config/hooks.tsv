@@ -329,7 +329,11 @@
 00586c10	SetNeutral	match
 00586ca0	SetScriptData	match
 00586ce0	GetScriptData	match
+00586d20	GetScriptUnit_468	match
 00586d60	GetScriptUnit_467	match
+00586f90	GiveAllUnitsTo_465	match
+005871c0	GiveAllBuildingsTo_463	match
+005871f0	GiveTo	match
 00587250	GetNumberOfBuildings_458	match
 00587280	GetNumberOfBuildings_457	equiv	registers only: the original keeps the array in ebx and the index in memory, ours the index in ebx and the fields' addresses (tried: the walk inline, a next-live helper)
 005873a0	GetNumberOfBuildings_456	match
@@ -343,6 +347,7 @@
 00587ea0	IsInWorld	match
 00587f60	ChangePlayer	match
 005880a0	IsPointLocated_450	match
+00588130	IsPointLocated_449	match
 00588260	Defeat	match
 005883c0	Victory	match
 005884b0	FUN_005884b0	match
@@ -454,6 +459,7 @@
 0058d440	FUN_0058d440	match
 0058d480	FUN_0058d480	match
 0058d4c0	FUN_0058d4c0	match
+0058d8f0	FUN_0058d8f0	equiv	MFC's RemoveAll inline, each element released as delete would: VC6 8168 drops the second null test (as in GetUnit_878), and keeps the array's data in another register
 0058d980	FUN_0058d980	match
 0058dad0	FUN_0058dad0	match
 0058db20	FUN_0058db20	match
