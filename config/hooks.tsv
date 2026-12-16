@@ -207,6 +207,7 @@
 004c68b0	FUN_004c68b0	match
 004c68e0	FUN_004c68e0	match
 004c6920	FUN_004c6920	match
+004c6970	FUN_004c6970	equiv	the kept copy's words read in another order, and registers
 004c6ae0	FUN_004c6ae0	match
 004c82b0	Class_00733b90::FUN_004c82b0	match
 004c8ff0	Class_00733b90::FUN_004c8ff0	match

@@ -413,7 +413,41 @@ public:
 // An element of Class_00733594's list (0x18 bytes; 0x4c25a0 adds one): a
 // unit, counted, and what goes with it
 struct Type_004c25a0 {
-    Class_00730aec *field_0;            // the unit
+    // Copied and assigned with its unit held, and released when done, as
+    // the game has it inline (0x4c6970 swaps two)
+    Type_004c25a0(const Type_004c25a0 &other)
+    {
+        field_0 = other.field_0;
+        if (field_0)
+            ++field_0->field_8;
+        field_4 = other.field_4;
+        field_6 = other.field_6;
+        field_8 = other.field_8;
+        field_c = other.field_c;
+        field_10 = other.field_10;
+        field_14 = other.field_14;
+    }
+    Type_004c25a0 &operator=(const Type_004c25a0 &other)
+    {
+        Class_00730aec *old = field_0;
+        field_0 = other.field_0;
+        if (field_0)
+            ++field_0->field_8;
+        release(old);
+        field_4 = other.field_4;
+        field_6 = other.field_6;
+        field_8 = other.field_8;
+        field_c = other.field_c;
+        field_10 = other.field_10;
+        field_14 = other.field_14;
+        return *this;
+    }
+    ~Type_004c25a0()
+    {
+        release(field_0);
+    }
+
+    Class_00730aec *field_0;            // the unit, held
     short field_4;                      // 0x4c6830's; 0x4c67e0 sets it
     short field_6;                      // 0x4c6870's; 0x4c67e0 sets it
     short field_8;

@@ -2229,3 +2229,15 @@ extern "C" int __stdcall FUN_004c5d00(Class_00733594 *unit, int index)
     }
     return 0;
 }
+
+// Two units of the list swapped, by their indices
+extern "C" void __stdcall FUN_004c6970(Class_00733594 *unit, int a, int b)
+{
+    if (unit && a >= 0 && a < unit->field_11c && b >= 0 && b < unit->field_11c) {
+        Type_004c25a0 *first = &unit->field_118[a];
+        Type_004c25a0 *second = &unit->field_118[b];
+        Type_004c25a0 kept(*first);
+        *first = *second;
+        *second = kept;
+    }
+}
