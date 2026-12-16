@@ -1,0 +1,5 @@
+# The harness's probes (docs/HOOK.md, "Probes"): one line per call site, sorted.
+# With E2150_TRACE set, the hook DLL points the call at ADDRESS (which must be a
+# call to CALLEE) at PROBE, from hook/, which calls CALLEE and records.
+# Columns: address	callee	probe	note
+0040ac5e	FUN_00469610	probe_world_tick	the tick thread (0x40ab40) running the world tick

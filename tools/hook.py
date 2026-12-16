@@ -2,19 +2,26 @@
 """The hook DLL and its loader, built with VC6 (docs/HOOK.md).
 
   hook.py build     src/ compiled with the game's flags, hook/ with ours, the
-                    table from config/hooks.tsv, and the original's symbols,
-                    linked: build/hook/e2150hook.dll and build/hook/e2150load.exe
-  hook.py check     config/hooks.tsv well-formed; with build's objects, also
-                    each function in src/ listed and each listed one in src/
+                    table from config/hooks.tsv and config/probes.tsv, and the
+                    original's symbols, linked: build/hook/e2150hook.dll and
+                    build/hook/e2150load.exe
+  hook.py check     config/hooks.tsv and config/probes.tsv well-formed; with
+                    build's objects, also each function in src/ listed and
+                    each listed one in src/
 
 Our functions use the original's functions, globals and imports by name.
 build binds every name src/'s objects leave undefined to an address: the
 executable's import slot for __imp__F (so we call through the game's own
 import table), config/symbols.tsv's address for its names, the address in a
 FUN_/DAT_-style name for the rest. Those go into build/hook/orig.obj as
-absolute symbols. The DLL links no CRT (the game's is ours too) and loads at
-a fixed base, since calls to absolute addresses aren't relocated.
+absolute symbols, except the ones our code calls (a relative relocation, which
+VC6's linker resolves to an absolute symbol plus the image base): those get a
+thunk there, push and ret to the original's address. The DLL links no CRT (the
+game's is ours too) and loads at a fixed base, since calls to absolute
+addresses aren't relocated.
 """
+from __future__ import annotations
+
 import argparse
 import os
 import re
@@ -33,6 +40,7 @@ HOOK = ROOT / "hook"
 OUT = ROOT / "build" / "hook"
 OBJ = OUT / "obj"
 TABLE = ROOT / "config" / "hooks.tsv"
+PROBES = ROOT / "config" / "probes.tsv"
 VC6 = ROOT / "tools" / "vc6.sh"
 GAME_FLAGS = ["/O2", "/Oy-"]      # the game's (CLAUDE.md); __cdecl by default
 OUR_FLAGS = ["/O1"]
@@ -70,6 +78,40 @@ def load_table():
     return rows
 
 
+def load_probes() -> list[tuple[int, str, str]]:
+    """(call site, callee, probe) from config/probes.tsv."""
+    rows, last = [], -1
+    for n, line in enumerate(PROBES.read_text().splitlines(), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        c = line.split("\t")
+        if len(c) != 4 or not c[3].strip():
+            raise HookError(f"{PROBES.name}:{n}: want address, callee, probe, note")
+        try:
+            addr = int(c[0], 16)
+        except ValueError:
+            raise HookError(f"{PROBES.name}:{n}: bad address {c[0]!r}")
+        if addr <= last:
+            raise HookError(f"{PROBES.name}:{n}: not sorted")
+        last = addr
+        rows.append((addr, c[1], c[2]))
+    return rows
+
+
+def check_probes(probes: list[tuple[int, str, str]], exe: fcompare.Exe,
+                 named: dict[str, int], ours: dict[str, str]) -> None:
+    """Each site is a call (E8 rel32) to its callee, and the probe is ours."""
+    for site, callee, probe in probes:
+        target = resolve("_" + callee, {}, named)
+        code = exe.read(site, 5)
+        if target is None:
+            raise HookError(f"{PROBES.name}: no address for {callee}")
+        if code[0] != 0xE8 or site + 5 + struct.unpack("<i", code[1:])[0] != target:
+            raise HookError(f"{PROBES.name}: {site:08x} isn't a call to {callee}")
+        if probe not in ours:
+            raise HookError(f"{PROBES.name}: {probe} isn't defined in hook/")
+
+
 # --- compiling ------------------------------------------------------------------
 
 def compile_dir(srcdir, flags, outdir):
@@ -93,6 +135,21 @@ def compile_dir(srcdir, flags, outdir):
             obj.unlink(missing_ok=True)
             raise HookError(f"{cpp.relative_to(ROOT)} doesn't compile")
     return objs
+
+
+REL32 = 0x14     # IMAGE_REL_I386_REL32
+
+
+def called_relative(objs: list[Path]) -> set[str]:
+    """The symbols objs reach by a relative relocation (a call or a jump)."""
+    names = set()
+    for obj in objs:
+        coff = fcompare.Coff(obj)
+        for sec in coff.sections:
+            for si, typ in sec["relocs"].values():
+                if typ == REL32 and si in coff.symbols:
+                    names.add(coff.symbols[si]["name"])
+    return names
 
 
 def defined_and_undefined(objs):
@@ -146,12 +203,14 @@ def resolve(name, imports, named):
 # --- COFF objects we write ------------------------------------------------------
 
 class CoffWriter:
-    """An i386 COFF object with at most one data section."""
+    """An i386 COFF object with at most one section: data, or with code set,
+    code."""
 
-    def __init__(self):
-        self.symbols = []       # (name, value, section, type, class, aux bytes)
+    def __init__(self, code: bool = False) -> None:
+        self.symbols: list[tuple[str, int, int, int, int, bytes]] = []  # name, value, section, type, class, aux
         self.data = b""
-        self.relocs = []        # (offset, symbol index)
+        self.relocs: list[tuple[int, int]] = []    # (offset, symbol index), DIR32
+        self.code = code
 
     def symbol(self, name, value=0, section=0, typ=0, cls=2, aux=b""):
         self.symbols.append((name, value, section, typ, cls, aux))
@@ -177,9 +236,11 @@ class CoffWriter:
         nsym = len(syms) // 18
         out = struct.pack("<HHIIIHH", 0x14C, nsec, 0, symoff, nsym, 0, 0)
         if nsec:
-            # .data: initialized, 4-byte aligned, read/write
-            out += struct.pack("<8sIIIIIIHHI", b".data", 0, 0, len(self.data), raw, rel, 0,
-                               len(self.relocs), 0, 0xC0300040)
+            # .text: code, 16-byte aligned, execute/read; .data: initialized,
+            # 4-byte aligned, read/write
+            name, chars = (b".text", 0x60500020) if self.code else (b".data", 0xC0300040)
+            out += struct.pack("<8sIIIIIIHHI", name, 0, 0, len(self.data), raw, rel, 0,
+                               len(self.relocs), 0, chars)
             out += self.data
             for off, si in self.relocs:
                 out += struct.pack("<IIH", off, si, 6)   # IMAGE_REL_I386_DIR32
@@ -187,37 +248,77 @@ class CoffWriter:
         Path(path).write_bytes(out)
 
 
-def write_table(path, rows, decorated, stamp):
-    """g_hooks[] (address, ours, name), g_hookCount, g_exeTimeStamp."""
+def write_table(path: Path, rows: list[tuple[int, str, str]], probes: list[tuple[int, str, str]],
+                decorated: dict[str, str], stamp: int) -> None:
+    """g_hooks[] (address, ours, name), g_probes[] (call site, callee, ours,
+    name), g_hookCount, g_probeCount, g_exeTimeStamp."""
     w = CoffWriter()
-    n = len(rows)
-    strings_at = 12 * n + 8
+    n, m = len(rows), len(probes)
+    at_probes = 12 * n
+    at_counts = at_probes + 16 * m
+    strings_at = at_counts + 12
     strings = b""
-    name_offsets = []
-    for _, name, _ in rows:
-        name_offsets.append(strings_at + len(strings))
-        strings += name.encode() + b"\0"
+
+    def string(s: str) -> int:
+        nonlocal strings
+        off = strings_at + len(strings)
+        strings += s.encode() + b"\0"
+        return off
+
     data = b""
-    for (addr, _, _), off in zip(rows, name_offsets):
-        data += struct.pack("<III", addr, 0, off)
-    data += struct.pack("<II", n, stamp) + strings
+    refs: list[tuple[int, str | None]] = []    # (offset, symbol name, or None for a string)
+    for addr, name, _ in rows:
+        refs += [(len(data) + 4, decorated[name]), (len(data) + 8, None)]
+        data += struct.pack("<III", addr, 0, string(name))
+    for site, callee, probe in probes:
+        refs += [(len(data) + 8, decorated[probe]), (len(data) + 12, None)]
+        data += struct.pack("<IIII", site, resolve_named(callee), 0, string(probe))
+    data += struct.pack("<III", n, m, stamp) + strings
     w.data = data
     sec = w.symbol(".data", section=1, cls=3,
-                   aux=struct.pack("<IHHIHB3x", len(data), 2 * n, 0, 0, 0, 0))
+                   aux=struct.pack("<IHHIHB3x", len(data), len(refs), 0, 0, 0, 0))
     w.symbol("_g_hooks", 0, 1)
-    w.symbol("_g_hookCount", 12 * n, 1)
-    w.symbol("_g_exeTimeStamp", 12 * n + 4, 1)
-    for i, (_, name, _) in enumerate(rows):
-        si = w.symbol(decorated[name])
-        w.relocs.append((12 * i + 4, si))
-        w.relocs.append((12 * i + 8, sec))
+    w.symbol("_g_probes", at_probes, 1)
+    w.symbol("_g_hookCount", at_counts, 1)
+    w.symbol("_g_probeCount", at_counts + 4, 1)
+    w.symbol("_g_exeTimeStamp", at_counts + 8, 1)
+    syms: dict[str, int] = {}
+    for off, target in refs:
+        if target is None:
+            w.relocs.append((off, sec))
+        else:
+            if target not in syms:
+                syms[target] = w.symbol(target)
+            w.relocs.append((off, syms[target]))
     w.write(path)
 
 
-def write_absolutes(path, addresses):
+def resolve_named(name: str) -> int:
+    a = resolve("_" + name, {}, {s.name: s.address for s in symbols.load()})
+    if a is None:
+        raise HookError(f"no address for {name}")
+    return a
+
+
+def write_absolutes(path: Path, addresses: dict[str, int]) -> None:
     w = CoffWriter()
     for name, addr in sorted(addresses.items()):
         w.symbol(name, addr, -1)    # IMAGE_SYM_ABSOLUTE
+    w.write(path)
+
+
+THUNK = 6   # push imm32; ret
+
+
+def write_thunks(path: Path, addresses: dict[str, int]) -> None:
+    """A thunk named for each, to the original's address: no relocation (the
+    address is the executable's, which doesn't move) and no register touched."""
+    w = CoffWriter(code=True)
+    names = sorted(addresses)
+    w.data = b"".join(b"\x68" + struct.pack("<I", addresses[n]) + b"\xC3" for n in names)
+    w.symbol(".text", section=1, cls=3, aux=struct.pack("<IHHIHB3x", len(w.data), 0, 0, 0, 0, 0))
+    for i, name in enumerate(names):
+        w.symbol(name, THUNK * i, 1, typ=0x20)
     w.write(path)
 
 
@@ -252,8 +353,11 @@ def check(rows, ours):
 
 def cmd_build(args):
     rows = load_table()
+    probes = load_probes()
     src_objs = compile_dir(SRC, GAME_FLAGS, OBJ / "src")
     hook_objs = compile_dir(HOOK, OUR_FLAGS, OBJ / "hook")
+    load = OBJ / "hook" / "load.obj"
+    dll_objs = [o for o in hook_objs if o != load]
     defined, undefined = defined_and_undefined(src_objs)
     ours = functions(defined)
     check(rows, ours)
@@ -268,21 +372,31 @@ def cmd_build(args):
             absolutes[name] = a
     if missing:
         raise HookError("no address for: " + ", ".join(missing))
-    write_absolutes(OBJ / "orig.obj", absolutes)
-    write_table(OBJ / "table.obj", rows, ours, stamp)
+    # hook/ uses the original's names too (probes); its Windows calls are its own
+    hook_defined, hook_undefined = defined_and_undefined(dll_objs)
+    for name in sorted(hook_undefined - set(defined)):
+        if not name.startswith("__imp_"):
+            a = resolve(name, {}, named)
+            if a is not None:
+                absolutes.setdefault(name, a)
+    check_probes(probes, fcompare.Exe(), named, functions(hook_defined))
+    called = called_relative(src_objs + dll_objs)
+    write_absolutes(OBJ / "orig.obj", {n: a for n, a in absolutes.items() if n not in called})
+    write_thunks(OBJ / "thunks.obj", {n: a for n, a in absolutes.items() if n in called})
+    write_table(OBJ / "table.obj", rows, probes, {**ours, **functions(hook_defined)}, stamp)
 
-    hook = OBJ / "hook" / "hook.obj"
-    load = OBJ / "hook" / "load.obj"
     link(["/DLL", "/NODEFAULTLIB", "/ENTRY:DllMain", f"/BASE:{BASE:#x}", "/FIXED",
-          "/SUBSYSTEM:WINDOWS", "/OUT:e2150hook.dll", hook, OBJ / "table.obj", OBJ / "orig.obj",
-          *src_objs, *LIBS])
+          "/SUBSYSTEM:WINDOWS", "/OUT:e2150hook.dll", *dll_objs, OBJ / "table.obj", OBJ / "orig.obj",
+          OBJ / "thunks.obj", *src_objs, *LIBS])
     link(["/NODEFAULTLIB", "/ENTRY:start", "/SUBSYSTEM:WINDOWS", "/OUT:e2150load.exe", load, *LIBS])
-    print(f"hook: {len(rows)} functions, {len(absolutes)} of the original's names bound;"
+    print(f"hook: {len(rows)} functions, {len(probes)} probes, {len(absolutes)} of the original's names bound"
+          f" ({len(called & set(absolutes))} called, through thunks);"
           f" build/hook/e2150hook.dll, build/hook/e2150load.exe")
 
 
 def cmd_check(args):
     rows = load_table()
+    load_probes()
     objs = sorted((OBJ / "src").glob("*.obj"))
     if objs:
         defined, _ = defined_and_undefined(objs)

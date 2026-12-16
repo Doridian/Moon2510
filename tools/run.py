@@ -3,12 +3,14 @@
 
   run.py setup                  the Wine prefix, build/run/ and the registry
   run.py start [--visible] [--music] [--debug CHANNELS] [--timeout S]
-               [--hook] [--hooks-off NAMES]
+               [--hook] [--hooks-off NAMES] [--trace FILE]
                                 setup, then the game in a Wine desktop on a fresh
                                 Xvfb display (--visible: on $DISPLAY instead);
                                 returns once its window is up. --hook: through
                                 the hook DLL (tools/hook.py build, docs/HOOK.md),
-                                with NAMES (comma-separated, or *) left original
+                                with NAMES (comma-separated, or *) left original;
+                                --trace: the probes on, their trace to FILE
+                                (tools/trace.py reads it)
   run.py shot [FILE]            a screenshot (default build/run/shot.png)
   run.py key KEY...             keys, by X keysym names (Return, Escape, s, ...)
   run.py type TEXT              text, typed
@@ -44,8 +46,10 @@ TITLE = "Earth 2150"   # the main window's title (CreateMainWindow, 0x40a790)
 KEY = r"Software\Topware\Earth 2150\BaseGame"
 
 
-def env(display=None, music=False, debug=None, hooks_off=None):
+def env(display=None, music=False, debug=None, hooks_off=None, trace=None):
     e = dict(os.environ)
+    if trace:
+        e["E2150_TRACE"] = winpath(Path(trace).resolve())
     if hooks_off is not None:
         e["E2150_HOOKS_OFF"] = hooks_off
     e["WINEPREFIX"] = str(PREFIX)
@@ -210,6 +214,8 @@ def cmd_start(args):
     STATE.write_text(json.dumps({"display": display, "xvfb": xvfb}))
     cmd_setup(display=display)
     program = "Earth2150.exe"
+    if args.trace and not args.hook:
+        raise SystemExit("run: --trace needs --hook")
     if args.hook:
         for name in ("e2150hook.dll", "e2150load.exe"):
             built = ROOT / "build" / "hook" / name
@@ -224,7 +230,7 @@ def cmd_start(args):
     # foreground window by itself, and DirectInput then sees no input
     subprocess.Popen(["wine", "explorer", f"/desktop=E2150,{WIDTH}x{HEIGHT}",
                       winpath(RUN / program)],
-                     cwd=RUN, env=env(display, args.music, args.debug, args.hooks_off),
+                     cwd=RUN, env=env(display, args.music, args.debug, args.hooks_off, args.trace),
                      stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
     deadline = time.time() + args.timeout
     while time.time() < deadline:
@@ -269,6 +275,7 @@ def main():
     s.add_argument("--timeout", type=int, default=120)
     s.add_argument("--hook", action="store_true")
     s.add_argument("--hooks-off", metavar="NAMES")
+    s.add_argument("--trace", metavar="FILE")
     s = sub.add_parser("shot")
     s.add_argument("file", nargs="?")
     s = sub.add_parser("key")
