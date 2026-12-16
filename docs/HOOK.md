@@ -9,6 +9,8 @@ make hook                       # build/hook/e2150hook.dll and e2150load.exe (VC
 make compare OBJ=build/hook/obj/src/winmain.obj   # our functions against the original's
 tools/run.py start --hook       # the game through the loader (docs/RUNNING.md)
 tools/run.py start --hook --hooks-off FUN_0040b060   # one function left the original's
+tools/run.py start --hook --trace build/run/a.trace  # the probes on (tools/trace.py reads it)
+E2150_WATCH=757134 tools/run.py start --hook         # who writes a global: build/run/watch.log
 ```
 
 ## The pieces
@@ -32,14 +34,18 @@ tools/run.py start --hook --hooks-off FUN_0040b060   # one function left the ori
 - **`hook/load.cpp`**: `e2150load.exe [ARGS]` starts `Earth2150.exe`
   beside it, suspended, loads the DLL into it from a thread of its own,
   then lets it run. It waits for the game and returns its exit code.
+- **`config/probes.tsv`** and **`hook/trace.cpp`**: the replay harness's
+  probes ("Probes" below).
+- **`hook/watch.cpp`**: watchpoints, for finding who writes a global
+  ("Watchpoints" below).
 - **`tools/hook.py`**: compiles `src/` and `hook/` with VC6
-  (`tools/vc6.sh`), writes two objects of its own, and links.
+  (`tools/vc6.sh`), writes three objects of its own, and links.
 
 ## Binding to the original
 
 Our code calls the original's functions, reads its globals and calls
 Windows the way the original does, by name. `tools/hook.py` binds each
-name the `src/` objects leave undefined to an address, in
+name the `src/` and `hook/` objects leave undefined to an address, in
 `build/hook/obj/orig.obj`, as COFF absolute symbols:
 
 - `__imp__F@N` (a call into Windows) is the executable's own import slot
@@ -50,6 +56,16 @@ name the `src/` objects leave undefined to an address, in
 
 Anything else stops the build. There are no addresses in `src/`: they
 live in `config/`.
+
+A call to one of the original's functions is a relative relocation, and
+VC6's linker resolves one to an absolute symbol as if the symbol were
+relative to the image base: the call lands 0x20000000 too far. So a name
+our code calls gets a thunk instead, in `build/hook/obj/thunks.obj`: six
+bytes, `push` the original's address and `ret`, with no relocation and no
+register touched. Names only read, written or pointed at (data, and
+function pointers in tables) stay absolute symbols. A function our code
+both calls and takes the address of gets the thunk's address as its
+pointer, which only matters to code comparing function pointers.
 
 The original's C runtime is the only one: the DLL links no CRT
 (`/NODEFAULTLIB`), so `malloc`, the string functions and the compiler's
@@ -97,6 +113,46 @@ minute, as set, and no defeat. The port needs the same clock. The
 original's behaviour on a slower CPU, where nothing wraps, is the same
 apart from the counter's resolution.
 
+## Probes
+
+The replay harness (docs/ROADMAP.md, phase 2) records the game's state as
+it plays, to compare a run with our functions against one without. A probe
+is ours, called in place of one of the original's calls: one line of
+`config/probes.tsv` names the call site (an `E8` call, which the build
+checks), its callee, and the probe in `hook/`. With `E2150_TRACE` set to a
+file (`run.py start --hook --trace FILE`), the DLL points those calls at
+the probes and opens the trace; without it, nothing changes.
+
+The one probe so far is on the tick thread's call of the world tick
+(0x40ac5e, `FUN_00469610`, a `__stdcall`): after each tick it writes a
+record of the tick counters, the game's state and the three random
+generators' states (`hook/trace.h`). The world tick runs only in a game,
+20 times a second. `tools/trace.py show` lists a trace's games and
+records; `trace.py diff A B` finds the first tick where two games differ.
+
+What the traces have shown so far:
+
+- The simulation's random numbers are three LCGs (MSVC's constants,
+  inlined at 92 sites), in `DAT_00757134`, `DAT_00757138` and
+  `DAT_0075713c`. 0x63cc90 sets all three to 1 when a game starts, so a
+  game's random numbers depend only on what happens in it.
+- In a skirmish, every write to the first comes from the tick thread
+  (a watchpoint on it, below), so the frame rate doesn't move it.
+- A skirmish side left to chance is drawn with the C runtime's `rand()`
+  in the menu (0x6405d0). It's never seeded, so 1 at the start of each
+  thread, but the menu thread draws from it a varying number of times. Two
+  runs with sides left to chance can start different games, so the
+  harness picks the sides.
+
+## Watchpoints
+
+`E2150_WATCH` set to up to four addresses (hex, comma-separated) makes the
+DLL watch each for 4-byte writes in every thread, with the debug
+registers, and write a line to `watch.log` for each write: the thread, the
+address, the instruction after the writing one, and the value. The
+threads there at load are armed from the loader's thread, the later ones
+arm themselves. It works under Wine here even with ptrace restricted.
+
 ## Not yet
 
 - The comparer and the table know nothing of C++ classes yet: a method's
@@ -105,5 +161,8 @@ apart from the counter's resolution.
   for them (real fields, virtual functions, each type once) apply from
   the first one.
 - The replay harness (docs/ROADMAP.md) will be what proves a replaced
-  function plays the same. Until it exists, playing through the hook DLL
-  means `tools/run.py` and looking.
+  function plays the same. It has its first probe and its traces; still
+  to come are input fed in through the DLL by tick (today it's `xdotool`
+  from the menu on, and a game takes none), more of the state in each
+  record, and a `make` target that plays a recorded game with and
+  without our functions and compares.

@@ -152,7 +152,9 @@ What everything else stands on, in an order that lets us see and test it:
       scripted input and a fixed seed, its simulation state hashed every
       tick. The same run with and without our functions has to give the
       same hashes. This is the regression test for the rest of the
-      project.
+      project. Started: a probe on the world tick writes a trace of the
+      tick counters and the random generators' states, and
+      `tools/trace.py diff` compares two (docs/HOOK.md, "Probes").
 
 ## Phase 3: decompilation
 
