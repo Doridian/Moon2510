@@ -78,7 +78,12 @@ inline Class_0073a940 *current_view_level()
 // A view by its index, -1 for the current one; 0 if there's none
 extern "C" Class_0073c828 *__stdcall FUN_00403080(int index);
 
-// The view brought to the level (0x654380)
-extern "C" void __stdcall FUN_00654380(Class_0073a940 *level, Class_0073c828 *view, int a);
+// The view brought to the level (0x654380); 0 if it wasn't
+extern "C" int __stdcall FUN_00654380(Class_0073a940 *level, Class_0073c828 *view, int a);
+extern "C" int __stdcall FUN_006544c0(int a, Class_0073c828 *view, int b);   // 0x5725c0's
+
+// The camera (0x5fca20, 0x5fc1e0: the current view's record in 0x9dc7e4)
+extern "C" void __stdcall FUN_005fca20(int a);
+extern "C" void __stdcall FUN_005fc1e0(float x, float y, float z, float a, float b, int c);
 
 #endif

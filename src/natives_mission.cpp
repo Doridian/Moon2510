@@ -664,3 +664,11 @@ extern "C" void __stdcall CreateArtefact2(Class_0073ac24 *mission, const char *n
     }
     ReportScriptError_SIIIII(DAT_0074a734, mission, name, a, b, layer, c, d);
 }
+
+extern "C" int DAT_00748e98;            // 0x591310 sets it, above 0 only
+
+extern "C" void __stdcall FUN_00591310(int a)
+{
+    if (a > 0)
+        DAT_00748e98 = a;
+}
