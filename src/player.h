@@ -139,6 +139,7 @@ public:
     // from 17, from the table at +0x178; 0 if there's no such point
     int FUN_00562890(unsigned point, int *x, int *y, unsigned *z, WORD *w);
     void FUN_00567f10(int a, int b, int c, int d, int e, int f, int g);    // Snow's
+    void FUN_00568000(int a, int b, int c, int d, int e);   // Wind's
     void FUN_00568050(int a, int b, int c);   // Lighting's
     void FUN_00568070(int a, int b, int c);   // Meteor's
     void FUN_00567ee0(int a, int b, int c, int d, int e, int f, int g);    // Rain's

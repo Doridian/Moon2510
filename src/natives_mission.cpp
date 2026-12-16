@@ -782,3 +782,26 @@ extern "C" int __stdcall FUN_006d1f10(int n)
     }
     return 0;
 }
+
+extern "C" const char DAT_0074a5e0[];   // Wind
+
+extern "C" void __stdcall Wind(Class_0073ac24 *mission, int a, int b, int c, int d, int e)
+{
+    if (mission) {
+        mission->field_4c->FUN_00568000(a, b, c, d, e);
+        return;
+    }
+    ReportScriptError_IIIII(DAT_0074a5e0, 0, a, b, c, d, e);
+}
+
+extern "C" void __stdcall FUN_006279d0(const char *text, int a, int b, int c, int d, int e, int f);
+
+// A text by its key to 0x6279d0
+extern "C" void __stdcall FUN_00572470(const char *key)
+{
+    Type_006fe590 text;
+    text.init();
+    DAT_00757544(&text, key);
+    FUN_006279d0(text.field_0->field_c, 0, 0, 0, 0, 0, 0);
+    text.release();
+}

@@ -150,6 +150,7 @@
 004b7980	FUN_004b7980	match
 004b7a80	FUN_004b7a80	match
 004c40e0	FUN_004c40e0	match
+004c4100	FUN_004c4100	match
 004c4950	FUN_004c4950	match
 004c4970	FUN_004c4970	match
 004c49a0	FUN_004c49a0	match
@@ -162,11 +163,14 @@
 004c4ca0	FUN_004c4ca0	match
 004c4d00	FUN_004c4d00	match
 004c4ed0	FUN_004c4ed0	match
+004c4f30	FUN_004c4f30	match
 004c4f80	FUN_004c4f80	match
 004c4fc0	FUN_004c4fc0	match
 004c5000	FUN_004c5000	match
 004c5040	FUN_004c5040	match
 004c5080	FUN_004c5080	match
+004c50c0	FUN_004c50c0	match
+004c5110	FUN_004c5110	match
 004c5540	FUN_004c5540	match
 004c5bc0	FUN_004c5bc0	match
 004c5bf0	FUN_004c5bf0	equiv	the test of the index or -1: VC6 8168 repeats the return where the original jumps into the loop, and swaps the loop's address operands
@@ -277,6 +281,7 @@
 00537160	FUN_00537160	match
 005371a0	FUN_005371a0	match
 005371f0	FUN_005371f0	match
+00537220	FUN_00537220	match
 005372b0	FUN_005372b0	match
 005372f0	FUN_005372f0	match
 00537330	FUN_00537330	match
@@ -340,6 +345,7 @@
 00572340	FUN_00572340	match
 005723a0	FUN_005723a0	match
 005723f0	FUN_005723f0	match
+00572470	FUN_00572470	match
 005724d0	FUN_005724d0	match
 00572540	FUN_00572540	match
 00572550	FUN_00572550	match
@@ -554,6 +560,7 @@
 00590a50	GetGoalState	match
 00590ad0	Rain	match
 00590b30	Snow	match
+00590c70	Wind	match
 00590cc0	Lighting	match
 00590d00	Meteor	match
 00590d40	KillArea	equiv	registers only, as ShowArea's

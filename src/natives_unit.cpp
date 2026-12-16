@@ -2145,3 +2145,60 @@ extern "C" int __stdcall FUN_00667c90(int a, int b, int c)
 {
     return 0;
 }
+
+// Slot 123 of each unit in the list, with the object between two -1s
+extern "C" void __stdcall FUN_004c4100(Class_00733594 *unit, Class_0073d150 *object)
+{
+    if (unit)
+        for (int i = 0; i < unit->field_11c; i++)
+            unit->field_118[i].field_0->FUN_004c62b0_s123(-1, object, -1);
+}
+
+// Slots 74, 75 and 68 of a unit in the list, given slot 39 of the list's
+// first unit; 0 (or nothing) if there's none at the index
+extern "C" int __stdcall FUN_004c50c0(Class_00733594 *unit, int index)
+{
+    if (unit && index < unit->field_11c && index >= 0)
+    {
+        Type_004c25a0 *list = unit->field_118;
+        Class_00730aec *first = list[0].field_0;
+        Class_00730aec *target = list[index].field_0;
+        return target->FUN_005463a0_s74(first->FUN_0049bd90());
+    }
+    return 0;
+}
+
+extern "C" int __stdcall FUN_004c5110(Class_00733594 *unit, int index, int a)
+{
+    if (unit && index < unit->field_11c && index >= 0)
+    {
+        Type_004c25a0 *list = unit->field_118;
+        Class_00730aec *first = list[0].field_0;
+        Class_00730aec *target = list[index].field_0;
+        return target->FUN_00630160_s75(a, first->FUN_0049bd90());
+    }
+    return 0;
+}
+
+extern "C" void __stdcall FUN_004c4f30(Class_00733594 *unit, int index, int a, int b, int c)
+{
+    if (unit && index < unit->field_11c && index >= 0)
+    {
+        Type_004c25a0 *list = unit->field_118;
+        Class_00730aec *first = list[0].field_0;
+        Class_00730aec *target = list[index].field_0;
+        target->FUN_004786d0_s68(a, b, c, first->FUN_0049bd90());
+    }
+}
+
+// A unit that 0x537280 says no to, a building, or a 0x201
+extern "C" int __stdcall FUN_00537220(Class_0073d150 *object)
+{
+    if (object
+        && ((object->FUN_00404110() & 0xc00101) == 0xc00101
+                && !static_cast<Class_0072b6fc *>(object)->FUN_00537280()
+            || (object->FUN_00404110() & 0x10101) == 0x10101
+            || (object->FUN_00404110() & 0x201) == 0x201))
+        return 1;
+    return 0;
+}
