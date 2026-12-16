@@ -1,0 +1,66 @@
+// The object at DAT_00767a68 (Class_00730f90, 0x81c bytes; constructor
+// 0x47b4b0), made as a game starts (0x46328d, 0x464725, 0x4695dc) and
+// destroyed as it ends. Only what our code calls or reads is declared.
+#ifndef E2150_GAME_H
+#define E2150_GAME_H
+
+#include <windows.h>
+
+class Class_0073a940;
+
+// Its base: the vtable and one word (constructor 0x6ffb60). The counted
+// base, Class_0073d150, shares four of its six slots.
+class Class_0073d138 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_006ffb90(int a);
+    virtual int FUN_006ffbb0(int a);
+    virtual Class_0073d138 *FUN_006ef080(unsigned flags);  // the deleting destructor
+    virtual void FUN_006ffb70();
+    virtual void FUN_006ffb80();
+
+    DWORD field_4;                      // 0 at first
+};
+
+// The slots are written by tools/vtable.py (00730f90 0073d138)
+class Class_00730f90 : public Class_0073d138 {
+public:
+    virtual int FUN_0047cfa0();
+    virtual int FUN_0047e0b0(int a);
+    virtual int FUN_0047d950(int a);
+    virtual int FUN_0047d9a0(int a, int b);
+    virtual int FUN_00482ac0(int a);
+    virtual int FUN_004827c0(int a, int b);
+    virtual int FUN_004834b0();
+    virtual int FUN_00483980(int a, int b);
+    virtual int FUN_00483cc0(int a);
+    virtual int FUN_00487c60(int a, int b);
+    virtual int FUN_00487c80(int a, int b, int c);
+    virtual int FUN_00487e70(int a, int b);
+    virtual int FUN_00487f10(int a, int b);
+    virtual int FUN_00488410(int a, int b);
+    virtual int FUN_00488420(int a, int b);
+    virtual int FUN_00488430(int a, int b);
+    virtual int FUN_004880f0(int a, int b);
+    virtual int FUN_004882c0(int a, int b);
+    virtual int FUN_0048a3a0(int a, int b, int c, int d);
+    virtual int FUN_00481a20();  // arguments unknown
+    virtual int FUN_004834d0(int a, int b);
+    virtual int FUN_00488d60();  // arguments unknown
+    virtual int FUN_004889f0(int a, int b);
+    virtual int FUN_004834c0();  // arguments unknown
+    virtual int FUN_00481e10(int a);
+    virtual int FUN_00481c60();  // arguments unknown
+    virtual int FUN_0048a390();
+
+    // Text to the console in a level: SetConsoleText2's, and with a colour,
+    // SetConsoleTextCol2's
+    void FUN_0048e460(Class_0073a940 *level, const char *text);
+    void FUN_0048e840(Class_0073a940 *level, int colour, const char *text);
+
+    BYTE unknown_8[0x81c - 8];
+};
+
+extern "C" Class_00730f90 *DAT_00767a68;
+
+#endif

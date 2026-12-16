@@ -355,9 +355,20 @@ All 126 compile to the original's code except the order of two operands:
 the loop clearing the new goals stores to `[index+base]`, ours to
 `[base+index]`. Seven ways of writing it didn't change that, so they're
 listed as equivalents. `RegisterGoal_862`, written with the same
-`grow_goals`, matches. The other three families of the same shape
-(`AddBriefing`, `SetConsoleText2`, `SetConsoleTextCol2`) do more than
-store the text, and aren't written yet.
+`grow_goals`, matches.
+
+### The formatted texts
+
+`SetConsoleText2` and `SetConsoleTextCol2` have the same 126 overloads
+each, and the same script writes them (`src/natives_console.cpp`). Each
+formats its text the same way, then hands it, with
+`SetConsoleTextCol2`'s colour, to a method of the object at
+`DAT_00767a68` with the mission's level:
+- `Class_00730f90`, in `src/game.h`, is made as a game starts.
+- Its base, `Class_0073d138`, has a vtable and one word.
+
+All 252 match. `AddBriefing`'s 127 also move the view to the mission's
+level, and need the views (`Class_0073c828`, `DAT_00a3d22c`) typed first.
 
 ### The clock (a fix)
 
