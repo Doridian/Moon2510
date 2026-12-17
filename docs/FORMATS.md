@@ -434,7 +434,12 @@ An item (`Class_00735bb0`, 0x531910) has fixed fields: six words, two
 strings, a word, a string, a word, then a count and that many words (none
 to two in the install). `AddResearch` looks its name up among them
 (0x4ba6b0 compares the first string, case blind), so they're the research
-the players can have; what the other fields mean isn't established.
+the players can have. The count and words at the end are the items it
+needs: 0x46e880, which queues an item for research, queues each of them
+the player hasn't got first. The first word is the item's own index; the
+second is 1, 2 or 3 for most items, the race of the side whose names
+they carry (the players' races, `Class_00730a1c` +0x2c), which no code
+read so far confirms. What the other fields mean isn't established.
 
 ### What the values are
 

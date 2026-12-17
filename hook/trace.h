@@ -45,11 +45,15 @@ struct PlayerRecord {
     int field_13c;      // +0x13c: AddMoney and SetMoney add to it
     int sentToBase;     // +0x16c: GetMoneySentToBase's
     // and its player's research and production (Class_00730a1c +0x54,
-    // src/research.h), the same in each of the player's parts
+    // src/research.h), and its research queue (+0x114), the same in each
+    // of the player's parts
     WORD researched;    // the research items it has (field_c's count)
     WORD records;       // its production records, in all four arrays
-    DWORD research;     // FNV-1a over every sorted array's words and each
-                        // record's id, entry and bits (records hold pointers)
+    WORD queued;        // the items in its research queue
+    short current;      // the queue's entry being researched (+0x128), or -1
+    DWORD research;     // FNV-1a over the queue and its current entry, every
+                        // sorted array's words and each record's id, entry
+                        // and bits (records hold pointers)
 };
 
 // An object in the grid (Class_00730aec, src/unit.h). The fields after
@@ -75,6 +79,6 @@ struct ObjectRecord {
     int money;          // a building's +0x218, in the kinds that hold money (0xb, 0x1f)
 };
 
-#define TRACE_VERSION 5
+#define TRACE_VERSION 6
 
 #endif

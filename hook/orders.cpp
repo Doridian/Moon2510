@@ -18,7 +18,8 @@
 //
 // The file: OrderFileHeader, then for each order an OrderRecord and its
 // units, a UnitRef each. An order's target (an attack's unit, say) is
-// carried the same way, by its place in the grid.
+// carried the same way, by its place in the grid. A UnitRef can name a
+// player instead (PLAYER_CELL), whose part carries the order out.
 #include <windows.h>
 #include "orders.h"
 #include "world.h"
@@ -100,6 +101,17 @@ static void give(WORD type, const BYTE *params, GridObject *target, GridObject *
     release(c);
 }
 
+// An order for a player, carried out by its part at once (PLAYER_CELL)
+static void give_player(WORD type, const BYTE *params, WORD number)
+{
+    Class_00733b90 *part = player_part(number);
+    Class_0072dd94 *c = part ? new_command(type, params, NULL) : NULL;
+    if (!c)
+        return;
+    part->FUN_004c96e0(c);
+    release(c);
+}
+
 // An order's target, found by its place in the grid now, or none
 static GridObject *target_of(const OrderRecord &r)
 {
@@ -151,6 +163,10 @@ void orders_before_tick()
             const UnitRef *refs = (const UnitRef *)(r + 1);
             GridObject *target = target_of(*r);
             for (WORD k = 0; k < r->units; k++) {
+                if (refs[k].cell == PLAYER_CELL) {
+                    give_player(r->type, r->params, refs[k].rank);
+                    continue;
+                }
                 GridObject *unit = grid_at(refs[k].cell, refs[k].rank);
                 if (unit)
                     give(r->type, r->params, target, unit);

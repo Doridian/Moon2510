@@ -49,4 +49,7 @@ Class_0072dd94 *new_command(WORD type, const BYTE *params, GridObject *target);
 // slot 346 (src/unit.h).
 void give_command(GridObject *object, Class_0072dd94 *command);
 
+// A player's part in the current level, by the player's number, or none.
+Class_00733b90 *player_part(WORD number);
+
 #endif

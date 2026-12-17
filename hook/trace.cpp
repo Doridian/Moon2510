@@ -112,11 +112,16 @@ static void dump_printf(HANDLE f, const char *format, int a, int b, int c, unsig
 }
 
 // A player's research and production: the counts, and the hash over them
-static void read_research(int number, const Class_00735134 *r, WORD &researched,
-                          WORD &records, DWORD &hash, HANDLE dump)
+static void read_research(int number, const Class_00730a1c *player, WORD &researched,
+                          WORD &records, WORD &queued, DWORD &hash, HANDLE dump)
 {
     researched = records = 0;
-    hash = 2166136261u;
+    const Class_00730a48 &queue = player->field_114;
+    queued = (WORD)queue.field_8;
+    hash = fnv_bytes(2166136261u, &player->field_128, sizeof player->field_128);
+    hash = fnv_bytes(hash, &queue.field_8, sizeof queue.field_8);
+    hash = fnv_bytes(hash, queue.field_4, queue.field_8 * sizeof *queue.field_4);
+    const Class_00735134 *r = player->field_54;
     if (!r)
         return;
     const Class_0072cd70 *sorted[] = {
@@ -148,6 +153,10 @@ static void read_research(int number, const Class_00735134 *r, WORD &researched,
         }
     }
     if (dump != INVALID_HANDLE_VALUE)
+        for (j = 0; j < queue.field_8; j++)
+            dump_printf(dump, "%d queued %d: number %d\r\n", number, queue.field_4[j].field_0,
+                        queue.field_4[j].field_28, 0, 0);
+    if (dump != INVALID_HANDLE_VALUE)
         for (j = 0; j < r->field_c.field_8; j++)
             dump_printf(dump, "%d researched %d\r\n", number, r->field_c.field_4[j], 0, 0, 0);
 }
@@ -163,9 +172,9 @@ static void read_players(TickRecord &r)
         const Class_00730a1c *player = DAT_00767a6c[n];
         if (!player)
             continue;
-        WORD researched, records;
+        WORD researched, records, queued;
         DWORD research;
-        read_research(n, player->field_54, researched, records, research, dump);
+        read_research(n, player, researched, records, queued, research, dump);
         for (int level = 0; level < 4; level++) {
             const Class_00733b90 *part = player->field_8[level];
             if (!DAT_00767aac[level] || !part)
@@ -180,6 +189,8 @@ static void read_players(TickRecord &r)
             p.sentToBase = part->field_16c;
             p.researched = researched;
             p.records = records;
+            p.queued = queued;
+            p.current = (short)player->field_128;
             p.research = research;
         }
     }
