@@ -299,7 +299,6 @@ extern "C" void __stdcall FUN_005723a0(int a, int b, int c, const char *)
         FUN_00469510(a, b, c ? 0x10 : 0, c == 0, 1, 0);
 }
 
-extern "C" int DAT_009d0900;            // 0x572280 sets it from b when a is 0
 extern "C" void __stdcall FUN_00571f70(int a, int b, int c);
 
 extern "C" void __stdcall FUN_00572280(int a, int b, int c)
@@ -658,7 +657,6 @@ extern "C" int __stdcall GetBottom(Class_0073ac24 *mission)
     return 0;
 }
 
-extern "C" unsigned DAT_00767a50;       // 0x469930 sets its low 14 bits
 extern "C" void __stdcall FUN_00469930(int a);
 
 extern "C" unsigned __stdcall FUN_005715c0()
@@ -741,10 +739,6 @@ extern "C" void __stdcall FUN_005724d0(const char *name)
     FUN_00657b80(0);
 }
 
-// A running copy of a script with no owner (0x570c60 loads it and keeps it
-// here)
-extern "C" Type_006ce670 *DAT_009d0944;
-
 // Event n (0 to 8) to the scripts: function 11 + n of the copy at 0x9d0944,
 // and 14 + n of each level's mission's script
 extern "C" void __stdcall FUN_00572b10(int n, int a, int b, int c, int d)
@@ -770,8 +764,6 @@ extern "C" void __stdcall FUN_005912f0(int a)
     if (a > 0)
         DAT_00748e9c = a;
 }
-
-extern "C" int DAT_009d08e0[8];         // 0x571f00 sets one
 
 extern "C" void __stdcall FUN_00571f00(int index, int a)
 {

@@ -1,8 +1,8 @@
 # Scripts: the VM's native functions
 
-Campaigns, missions and AI players are compiled scripts (`.eco`, in
-`Scripts.wd`). This is what is known so far about how the executable
-exposes its functions to them. `make script-bindings`
+Campaigns, missions, game types, units and AI players are compiled
+scripts (`.eco`, in `Scripts.wd`). This is what is known so far about how
+the executable exposes its functions to them, and how it calls them. `make script-bindings`
 (`tools/script_bindings.py`) regenerates every number here from the
 Ghidra project, into `build/map/script_bindings.tsv`.
 
@@ -165,10 +165,163 @@ native. The first known:
   whose level is at +0x4c. No script calls them, so whose object they get
   isn't established.
 
+## Entering a script
+
+What the engine calls in a script, when, with what, and what it does with
+the answer. Every count below holds for all 279 scripts (`tools/eco.py
+kinds` and `check`); the code is in `src/script.cpp`.
+
+### A script and its running copies
+
+A loaded script is a `Class_0073ceec` (0x19c bytes): its linked image
+(`Class_0073cf04`: the code, the data block, the native calls, the string
+relocations, the handler slots, the events and the states, and the size
+of the variables at +0xc0), a reference count at +0xc4, the 16-byte id the
+archive's index gives the file at +0xc8, and at +0xd8 a second image as
+read from the file, not linked, which a save game stores (0x6cfea0) and a
+load links again (0x6cfc00). The loaded scripts are kept in a map from id
+to script (MFC's `CMap` shape, `Class_0073cedc`, at 0xa66cb8; 17 buckets,
+hashed by 0x700500), so a script is loaded once: 0x6cf060 by path,
+0x6cf5b0 by id, both taking a reference, and 0x6cef40 gives one back and
+removes the script from the map at 0.
+
+A script runs as a **running copy** (`Type_006ce670`, made by 0x6ce670):
+one block of memory holding
+
+| offset | what |
+| --- | --- |
+| -0xc | the owner, the object the natives get as their hidden argument (0 for a campaign or a game type) |
+| -8 | ticks left to wait |
+| -4 | the script, counted |
+| +0 | the current state, an index into the states (the `.eco` file's entries) |
+| +4 | the loop budget: 200, or 0x10000 for missions and campaigns (0x6ce660) |
+| +8 | the script's variables, header - 8 bytes |
+
+The engine passes the address of +0, "the variables", to every function it
+calls. The `.eco` header word is the size of this block from +0, budget
+and state included (every script's slot 1 saves exactly header / 4 words).
+0x6ce670 zeroes it, so every script starts in state 0.
+
+The loop budget: each function of a script that loops loads the budget
+into `edi`, and each backward jump first does `sub edi, 1` and leaves the
+function when it reaches 0. A runaway loop ends after 200 (or 65536)
+turns instead of hanging the game.
+
+### The calling convention
+
+Every function the engine calls (states, events, slots) is `__stdcall`
+with the variables first: it pops its arguments (`ret 4 * (1 + n)`) and
+returns its answer in `eax`. It keeps `ebx`, `esi`, `edi` and `ebp`. On
+entry it pushes `esi`, `ebx` and `ecx`, sets `esi` to the variables and
+`ebx` to the owner (`[esi - 0xc]`), and calls the natives with `ebx` as
+the hidden first argument of flag 0 natives. The script's own functions,
+called from these, only save `ebp` and share the caller's `esi`, `ebx`
+and `edi`. Argument counts below are the script's, without the
+variables; they're what the original pushes, and every script's `ret`
+agrees.
+
+### The tick and the states
+
+0x6ce4f0 is a copy's tick. If ticks are left to wait it counts one down;
+otherwise it calls the current state's function, which sets the next
+state at +0 and returns the ticks to wait before it (the game ticks 20
+times a second). A state function takes no arguments.
+
+### The events
+
+The `.eco` file's table is the script's events: 0x6ce3a0, 0x6ce4b0,
+0x6ce470, 0x6ce3f0 and 0x6ce430 call event n with 0, 1, 2, 3 and 4
+arguments. An empty entry is not called, and the caller gets 0; otherwise
+it gets the function's `eax`.
+
+### The handler slots
+
+0x6ce230, 0x6ce280, 0x6ce2c0, 0x6ce300 and 0x6ce350 call slot n with 0,
+1, 3, 5 and 6 arguments, with the same rule for an empty slot. Two slots
+are the same in every kind:
+
+- Slot 0 releases what the variables hold: the copy's destructor
+  (0x6ce200) calls it before giving the script back.
+- Slot 1 reads or writes the variables, through the stream 0x6d1e20 set
+  before it: the copy's load (0x6ce550) and save (0x6ce5e0) call it.
+
+A slot's second word is 0, or the offset of a descriptor in the data
+block (docs/FORMATS.md, "The compiled scripts"): a choice the player can
+make, its name and its options' names as keys in the language table, and
+where in the variables the choice is kept. The game reads descriptors
+with 0x6cfa00 to 0x6cfbd0; the lobby and the units use them.
+
+### By kind
+
+The kind of a script shows in its counts of slots and events:
+
+| kind | slots | events | scripts | owner | where the copy lives |
+| --- | --- | --- | --- | --- | --- |
+| AI player | 3 | 0 | 13 | the player's part (`Class_00733b90`) | the AI, `Class_0073ab3c` +0x2c8 (0x58d4c0, 0x58db80) |
+| campaign | 3 | 19 | 16 | none | 0x9d0944 (0x570c60) |
+| mission | 10 | 22 | 188 | the mission (`Class_0073ac24`) | the mission +0x48 (0x590300) |
+| game type | 10 | 22 | 14 | none in the lobby, the mission in a game | the lobby's +0xe4; the mission |
+| unit | 125 | 9 or 0 | 48 | the unit (`Class_0073619c`, `Class_00733594`) | the unit +0xf4 (0x535880, 0x4c1390) |
+
+**AI player.** States only, ticked by the AI's tick (0x582160). Slots 0
+and 1.
+
+**Campaign.** Ticked by 0x571440 from the world's tick (0x469610):
+
+- events 3 to 10: timers, every so many world ticks (0x571f00 sets one,
+  0x7fffffff for none);
+- event 0 (1 argument): a number 0x572320 leaves at 0x7497ec, once;
+- event 1 (2 arguments: the number 0x572280 keeps at 0x9d0900, and the
+  mission's end value that `EndMission` set): when a mission has ended
+  (0x571440);
+- event 2 (3 arguments: that number and two words): from the mission
+  native 0x590740, through 0x5722c0;
+- events 11 to 18 (4 arguments): from the native 0x572b10, whose n is
+  0 to 8: n = 8 reads past the table, an off-by-one in the original.
+
+**Mission and game type.** A level's mission (`Class_0073ac24`) runs a
+mission script, or a game type's in a skirmish. Its tick (0x5906a0, from
+the level's tick 0x561460) calls the state, then events 0 to 7: timer i
+fires when the level's tick count is a multiple of its period (`SetTimer`,
+0x7fffffff for none). Then:
+
+- event 10 (2 arguments: a number a map object carries at +0x78 and a
+  player's part in the mission's level): from 0x416710, a slot of a map
+  object's class, when the object's flags (+0x60) have bit 15 set, through
+  0x5b54f0. A non-zero answer counts as the object having been used.
+- events 11 and 12 (1 argument, an object): from the player's AI, as it
+  drops the object from its lists (0x585ed0, 0x585ab0 through 0x5b5560,
+  0x5b5580).
+- event 13: as a mission ends (0x571440, through 0x5b5550).
+- events 14 to 21 (4 arguments): from 0x572b10, as for a campaign
+  (n = 8 reads past these too).
+
+In the lobby a game type has no owner. After making its copy the lobby
+calls slot 2 (0x63d070, 0x63e7f0, 0x63f8d0), then for slots 4 to 9 with a
+descriptor shows the choice and calls the slot with the option chosen
+(1 argument); events 9 and 8 (no arguments) decide what the lobby allows,
+by their answers.
+
+**Unit.** A unit class's slot 9 (0x535880 in the vehicles') makes the
+copy, and its slot 40 (0x5358c0) ticks the copy after the unit's own
+tick. The script's slot 3 (no arguments) is called by the class's slot 8
+(0x5358a0), and its slot 4 (no arguments) by 0x5356e0, 0x535700 and
+0x535750. Slots 5 to 124 are the **commands**: a
+command of type t (its `+0xc`) given to a unit with a script goes to slot
+t (0x5359e0; `Class_00733594`: 0x4c2020), with the command's argument
+after the variables, in a shape the command type's table (0x75e3b0)
+gives: none, a signed or unsigned byte, an object, three bytes, four
+bytes and a word, or six bytes. A slot that returns 0 refuses the
+command. The events come from the vehicles' vtables (0x4b7b80 to
+0x4b7c30, 0x4b32c0) and 0x535850, 0x54dd60, 0x5323b0: 0, 6, 7 and 8 with
+no arguments, 1, 2 and 5 with one, 3 and 4 with two.
+
 ## Not established yet
 
-- The type objects beyond the four above, and the meaning of the `.eco`
-  header word and of the handler slots' second field.
+- The type objects beyond the four above.
+- What each unit event and command slot means for the unit, and what the
+  game types' slot 3 and the units' slots 3 and 4 are for: their callers
+  are known, their meaning isn't.
 - Three of the type helpers (0x6d1e60, 0x6d1ed0, 0x6d1e30), and what the
   registration flag means for the helpers.
 - The natives that report no name (399), which need evidence from their

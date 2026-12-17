@@ -1,41 +1,341 @@
-// The scripts (docs/FORMATS.md, "The compiled scripts"): a loaded script,
-// and a running copy of one with its variables.
+// The scripts (docs/FORMATS.md, "The compiled scripts"; docs/SCRIPTS.md,
+// "Entering a script"): a loaded script, its blocks, and a running copy of
+// one with its variables, through which the game calls the script's code.
 #ifndef E2150_SCRIPT_H
 #define E2150_SCRIPT_H
 
+#include <string.h>
 #include "game.h"
+#include "string.h"
 
+class Class_0073ac24;
 class Class_00733b90;
+class Class_0072b6fc;
+class Class_0073ceec;
 
-// A loaded script (0x19c bytes; 0x6cf060 makes one; config/classes.tsv). The
-// slots are written by tools/vtable.py (0073ceec 0073d138): none past the
-// root's.
+// A running copy's variables (Type_006ce670's +0xc), the block every
+// function of the script gets as its first argument. The script's own
+// variables follow these two words, to the script's size (the .eco header
+// word, Class_0073cf04's field_c0): its handler 1 saves and loads all of
+// them, a word each.
+struct Type_006ce670_c {
+    int field_0;                        // the state: the index of the function the next
+                                        // tick calls; the state functions set it
+    int field_4;                        // the loop budget: each function with a loop copies
+                                        // it to EDI and leaves when a loop's back edge has
+                                        // counted it down to 0; 200 (0x6ce670), 0x10000 for
+                                        // the missions and the campaign (0x6ce660)
+};
+
+// A function of a script's, linked: __stdcall, the variables first, then
+// the arguments the call site gives. A state function returns the ticks to
+// wait; what the others return is whatever the code left in EAX.
+typedef int (__stdcall *Type_006ce670_f)(Type_006ce670_c *variables);
+typedef int (__stdcall *Type_006ce670_f1)(Type_006ce670_c *variables, int a);
+typedef int (__stdcall *Type_006ce670_f2)(Type_006ce670_c *variables, int a, int b);
+typedef int (__stdcall *Type_006ce670_f3)(Type_006ce670_c *variables, int a, int b, int c);
+typedef int (__stdcall *Type_006ce670_f4)(Type_006ce670_c *variables, int a, int b, int c,
+                                          int d);
+typedef int (__stdcall *Type_006ce670_f5)(Type_006ce670_c *variables, int a, int b, int c,
+                                          int d, int e);
+typedef int (__stdcall *Type_006ce670_f6)(Type_006ce670_c *variables, int a, int b, int c,
+                                          int d, int e, int f);
+
+// A handler slot (20 bytes; the .eco's handlers block)
+struct Type_00751cf0 {
+    Type_006ce670_f field_0;            // its function, or 0
+    unsigned field_4;                   // its descriptor's offset in the data block, or 0
+                                        // (docs/FORMATS.md)
+    unsigned field_8[3];                // 0 in every script
+};
+
+// A native call to link: where its rel32 is in the code, and the native's
+// registration index
+struct Type_00751d00 {
+    unsigned field_0;
+    unsigned field_4;
+};
+
+// The image's arrays: the shape of MFC's CArray (vtable, elements, size,
+// room, step), one class for each element type
+class Class_00751cc0 {                  // bytes: the code, the data block
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_00751cc0 *FUN_0061b4c0(unsigned flags);  // the deleting destructor
+
+    BYTE *field_4;
+    int field_8;
+    int field_c;
+    int field_10;
+};
+
+class Class_00731084 {                  // words: the string relocations
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_00731084 *FUN_00495fa0(unsigned flags);  // the deleting destructor
+
+    unsigned *field_4;
+    int field_8;
+    int field_c;
+    int field_10;
+};
+
+class Class_00751cb0 {                  // pairs of a word and a counted object
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_00751cb0 *FUN_0061b500(unsigned flags);  // the deleting destructor
+
+    BYTE *field_4;
+    int field_8;
+    int field_c;
+    int field_10;
+};
+
+class Class_00751d00 {                  // the native calls
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_00751d00 *FUN_0061b540(unsigned flags);  // the deleting destructor
+
+    Type_00751d00 *field_4;
+    int field_8;
+    int field_c;
+    int field_10;
+};
+
+class Class_00751cf0 {                  // the handler slots
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_00751cf0 *FUN_0061b580(unsigned flags);  // the deleting destructor
+
+    Type_00751cf0 *FUN_005376a0(int index);     // an element (out of line)
+
+    Type_00751cf0 *field_4;
+    int field_8;
+    int field_c;
+    int field_10;
+};
+
+class Class_00751ce0 {                  // the events: functions, or 0
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_00751ce0 *FUN_0061b5c0(unsigned flags);  // the deleting destructor
+
+    Type_006ce670_f *FUN_004961d0(int index);   // an element (out of line)
+
+    Type_006ce670_f *field_4;
+    int field_8;
+    int field_c;
+    int field_10;
+};
+
+class Class_00751cd0 {                  // the states: functions
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_00751cd0 *FUN_0061b600(unsigned flags);  // the deleting destructor
+
+    Type_006ce670_f *FUN_004961d0(int index);   // as the events' (the same code)
+
+    Type_006ce670_f *field_4;
+    int field_8;
+    int field_c;
+    int field_10;
+};
+
+// A script's image: its blocks, as the .eco has them (0x6d0520 reads one,
+// 0x6d0310 writes one). The slots are written by tools/vtable.py
+// (0073ceec 0073d138): none past the root's.
 class Class_0073cf1c : public Class_0073d138 {
 public:
+    Class_00751cc0 field_8;             // the code
+    Class_00731084 field_1c;            // not read by the loaders
+    Class_00751cb0 field_30;            // not read by the loaders
 };
 
 class Class_0073cf04 : public Class_0073cf1c {
 public:
+    // A handler slot's function, an event's, a state's: 0 for none
+    Type_006ce670_f FUN_006ce260(int slot);
+    Type_006ce670_f FUN_006ce3d0(int event);
+    Type_006ce670_f FUN_006ce530(int state);
+    unsigned FUN_006ce650();            // the variables' size
+
+    // The links: the native calls (to the natives' table), the events', the
+    // states'
+    void FUN_006d02d0(void *const *natives);
+    void FUN_006cf540();
+    void FUN_006cf580();
+
+    BYTE unknown_44[4];
+    Class_00751cc0 field_48;            // the data block: the strings, the descriptors
+    Class_00751d00 field_5c;            // the native calls
+    Class_00731084 field_70;            // the string relocations
+    Class_00751cf0 field_84;            // the handler slots
+    Class_00751ce0 field_98;            // the events (the .eco's table)
+    Class_00751cd0 field_ac;            // the states (the .eco's entries)
+    unsigned field_c0;                  // the variables' size: the .eco's header word
 };
 
+// A loaded script (0x19c bytes; 0x6cf060 and 0x6cf5b0 make one; config/
+// classes.tsv): its image, linked, then as it was read, which a save keeps
 class Class_0073ceec : public Class_0073cf04 {
 public:
-    void FUN_006cef40();                // done with: 0x58d4c0 calls it once it has a copy
+    int FUN_006cef40();                 // a reference given up (the last unloads it)
+    int FUN_006ce760();                 // one taken
+
+    int field_c4;                       // the references
+    GUID field_c8;                      // the file's id, its key in the loaded scripts
+    Class_0073cf04 field_d8;            // the image as read, unlinked
 };
 
-// A running copy of a script (0x6ce670 makes it: its owner, a count of
-// ticks to wait, the script, then the script's variables). Our code reads
-// none of it yet.
-class Type_006ce670;
+// The blocks a table's entries come from (MFC's CPlex shape): each block
+// a link, then its entries
+struct Type_006ffe20 {
+    Type_006ffe20 *field_0;             // the next block
+
+    void FUN_006ffe50();                // the chain given back, from this block on
+};
+
+// A new block of count entries of size bytes, linked first in the chain
+// (__stdcall)
+extern "C" Type_006ffe20 *__stdcall FUN_006ffe20(Type_006ffe20 **chain, unsigned count,
+                                                 unsigned size);
+
+// The key's hash: 33 times the hash so far plus each byte (__stdcall, the
+// key by value)
+extern "C" unsigned __stdcall FUN_00700500(GUID key);
+
+// An entry of the loaded scripts (0x1c bytes)
+struct Type_0073cedc {
+    Type_0073cedc *field_0;             // the next in its bucket, or in the free list
+    unsigned field_4;                   // its hash
+    GUID field_8;                       // the key: a file's id
+    Class_0073ceec *field_18;           // the script
+};
+
+// The loaded scripts by their file's id (the shape of MFC's CMap; the
+// static at 0x00a66cb8, made by 0x6ce7d0 with 17 buckets and blocks of 10)
+class Class_0073cedc {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_0073cedc *FUN_006d0160(unsigned flags);  // the deleting destructor
+
+    // A script's entry taken out (inline in 0x6cef40, as MFC's RemoveKey)
+    void remove(const GUID &key)
+    {
+        if (!field_4)
+            return;
+        Type_0073cedc **previous = &field_4[FUN_00700500(key) % field_8];
+        for (Type_0073cedc *entry = *previous; entry; entry = entry->field_0) {
+            if (!memcmp(&entry->field_8, &key, sizeof key)) {
+                *previous = entry->field_0;
+                entry->field_0 = field_10;
+                field_10 = entry;
+                if (--field_c == 0)
+                    remove_all();
+                return;
+            }
+            previous = &entry->field_0;
+        }
+    }
+
+    // Every entry given back, and the buckets (MFC's RemoveAll)
+    void remove_all()
+    {
+        if (field_4) {
+            for (unsigned i = 0; i < field_8; i++)
+                for (Type_0073cedc *entry = field_4[i]; entry; entry = entry->field_0)
+                    ;
+            FUN_0071e2bc(field_4);
+        }
+        field_4 = 0;
+        field_c = 0;
+        field_10 = 0;
+        field_14->FUN_006ffe50();
+        field_14 = 0;
+    }
+
+    Type_0073cedc **field_4;            // the buckets
+    unsigned field_8;                   // how many
+    int field_c;                        // the entries
+    Type_0073cedc *field_10;            // the free entries
+    Type_006ffe20 *field_14;            // the blocks
+    int field_18;                       // entries to a block
+};
+extern "C" Class_0073cedc DAT_00a66cb8;
+
+// A reference to a loaded script, held (4 bytes; the same template as the
+// counted references, out of line)
+class Type_006ce730 {
+public:
+    Class_0073ceec *FUN_004a5110();     // the script
+    Type_006ce730 *FUN_006ce730(Class_0073ceec *script);   // another held
+    Type_006ce730 *FUN_006ce7b0();      // let go of
+    Type_006ce730 *FUN_00537560(Class_0073ceec *script);   // another, its reference taken over
+    void FUN_00537550();                // the destructor: let go of
+
+    Class_0073ceec *field_0;
+};
+
+// What a running copy belongs to: the hidden first argument of its natives
+// (registration flag 0), by the kind of script, or none (the campaign's,
+// the game types')
+union Type_006ce670_0 {
+    Class_0073ac24 *mission;            // a mission's script
+    Class_00733b90 *player;             // an AI player's: the player's part
+    Class_0072b6fc *unit;               // a unit's
+};
+
+// A running copy of a script (0xc bytes and its variables; 0x6ce670 makes
+// one, 0x6ce6e0 one to load into)
+class Type_006ce670 {
+public:
+    void FUN_006ce200();                // done with: handler 0, the script let go of
+    void FUN_006ce660(int budget);      // the loop budget set
+
+    Type_006ce670_0 field_0;            // what it belongs to
+    int field_4;                        // the ticks still to wait
+    Type_006ce730 field_8;              // the script
+    Type_006ce670_c field_c;            // the variables, to the script's size
+};
 
 // A script by its path, loaded and linked once (FORMATS.md), or 0
 extern "C" Class_0073ceec *__stdcall FUN_006cf060(const char *path);
-// A running copy of the script, for its owner
-extern "C" Type_006ce670 *__stdcall FUN_006ce670(Class_0073ceec *script, Class_00733b90 *owner);
-// One tick of a running copy: its entry called, unless it's still waiting
+// A running copy of the script, for its owner, its variables cleared
+extern "C" Type_006ce670 *__stdcall FUN_006ce670(Class_0073ceec *script, Type_006ce670_0 owner);
+// One tick of a running copy: its state's function called, unless it's
+// still waiting
 extern "C" void __stdcall FUN_006ce4f0(Type_006ce670 *copy);
-// A running copy's function by its index in the script called, if it has
-// one, with four arguments
-extern "C" void __stdcall FUN_006ce430(Type_006ce670 *copy, int index, int a, int b, int c, int d);
+// A handler slot's function called, if the script has one, with 0, 1, 3,
+// 5 or 6 arguments: what it returns, or 0
+extern "C" int __stdcall FUN_006ce230(Type_006ce670 *copy, int slot);
+extern "C" int __stdcall FUN_006ce280(Type_006ce670 *copy, int slot, int a);
+extern "C" int __stdcall FUN_006ce2c0(Type_006ce670 *copy, int slot, int a, int b, int c);
+extern "C" int __stdcall FUN_006ce300(Type_006ce670 *copy, int slot, int a, int b, int c, int d,
+                                      int e);
+extern "C" int __stdcall FUN_006ce350(Type_006ce670 *copy, int slot, int a, int b, int c, int d,
+                                      int e, int f);
+// An event's function called, if the script has one, with 0 to 4
+// arguments: what it returns, or 0
+extern "C" int __stdcall FUN_006ce3a0(Type_006ce670 *copy, int event);
+extern "C" int __stdcall FUN_006ce4b0(Type_006ce670 *copy, int event, int a);
+extern "C" int __stdcall FUN_006ce470(Type_006ce670 *copy, int event, int a, int b);
+extern "C" int __stdcall FUN_006ce3f0(Type_006ce670 *copy, int event, int a, int b, int c);
+extern "C" int __stdcall FUN_006ce430(Type_006ce670 *copy, int event, int a, int b, int c, int d);
 
 #endif

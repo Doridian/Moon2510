@@ -544,6 +544,27 @@ minute, as set, and no defeat. The port needs the same clock. The
 original's behaviour on a slower CPU, where nothing wraps, is the same
 apart from the counter's resolution.
 
+### Entering scripts
+
+`src/script.cpp`: what runs a script (docs/SCRIPTS.md, "Entering a
+script"), 40 functions, all matching. The script's image and its arrays
+(MFC's `CArray` shape, with their out-of-line `ElementAt`s, 0x5376a0 and
+0x4961d0), the linker's native calls (0x6d02d0), events and states
+(0x6cf540, 0x6cf580), the reference count (0x6ce760, 0x6cef40, which
+removes the script from the map of loaded scripts with MFC's `RemoveKey`
+inline), the running copy (0x6ce670, 0x6ce6e0, 0x6ce660, 0x6ce200) and its
+counted reference (0x6ce730, 0x6ce7b0), the tick (0x6ce4f0), and the
+calls of slots and events with 0 to 6 arguments (0x6ce230 to 0x6ce4b0).
+On the owners' side: the mission's tick (0x5906a0) and events
+(0x5b54f0 to 0x5b5580), the campaign's tick (0x571440) and event 2
+(0x5722c0), and the unit's copy, tick and events (`Class_0073619c`,
+0x535880 to 0x5359c0).
+
+The loaders (0x6cf060, 0x6cf5b0, 0x6cfc00, 0x6d0520) and the copies' load
+and save (0x6ce550, 0x6ce5e0) read and write streams and the archives'
+index, which come with the streams' decompilation; the descriptors'
+readers (0x6cfa00 to 0x6cfbd0) are still the original's.
+
 ## Probes
 
 The replay harness (docs/ROADMAP.md, phase 2) records the game's state as
