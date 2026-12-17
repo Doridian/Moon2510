@@ -631,6 +631,33 @@ releases its buffer twice when the search list is empty.
 `_stricmp`, `toupper` and `sscanf` are the C runtime's, named in
 `config/symbols.tsv` from their code.
 
+### The research queue
+
+`src/research.cpp`: a player's research queue (`Class_00730a1c` +0x114,
+the shape of MFC's `CArray`, its entries `Type_0046e880`), 12 functions,
+11 matching and one equivalent. The player's commands 0x116 to 0x118
+(`FUN_004c96e0`) queue an item after what it needs (0x46e880), take one
+out with what each of the player's parts paid for it given back and the
+queued items that need it after it (0x46ea90, 0x46ee30), and hold one or
+let it go on (0x46ec50); `AddResearch` takes the item researched out
+(0x46e170). An entry waits, is held, or is being researched (+4); the
+queue numbers the ones not held from 1 (+0x28). The entry being
+researched (the player's +0x128) is begun by 0x46f0f0, which spreads
+what's left to pay over the twentieths of its time; a change in the
+number of labs (+0x130) changes the rate times are taken at (0x46ef20,
+a table of four by the labs).
+
+The game has the pieces inline in each of them: the search for an
+item's entry, the first entry ready to begin, the renumbering, and MFC's
+`Add` and `RemoveAt` (`Class_00730a48::add`, `remove_at`). `RemoveAt`
+keeps its `DestructElements` loop, empty for these entries: without it
+VC6 8168 computes the removed entry's address after the count instead
+of before. 0x46e880 is the equivalent: in its inline search for the
+first entry ready, the original addresses an entry as offset plus data,
+where VC6 8168 has data plus offset. The search for an item the player
+has (`Class_0072cd70::index_of`) is a binary search with the items'
+comparison, `__stdcall` (0x4389c0, `ret 8`).
+
 ## Probes
 
 The replay harness (docs/ROADMAP.md, phase 2) records the game's state as
@@ -876,7 +903,9 @@ by its index at +0x18, in the player's research queue, with the ones it
 needs that the player hasn't got (0x46e880). The research centre then
 researches it, paying as it goes. The items are the parameters' items
 (docs/FORMATS.md). The fourth order has player 0 research item 5, one
-of ED's that needs no other.
+of ED's that needs no other. Then it's held and let go on (0x118, twice),
+taken out of the queue (0x117) and queued again, which plays the queue's
+code in `src/research.cpp`.
 
 A campaign's mission is chosen in its base on the globe (0x66be30, the
 dialog): when the dialog closes it leaves the mission's number for the

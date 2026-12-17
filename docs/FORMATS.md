@@ -439,8 +439,12 @@ the players can have. The count and words at the end are the items it
 needs: 0x46e880, which queues an item for research, queues each of them
 the player hasn't got first. The first word is the item's own index; the
 second is 1, 2 or 3 for most items, the race of the side whose names
-they carry (the players' races, `Class_00730a1c` +0x2c), which no code
-read so far confirms. What the other fields mean isn't established.
+they carry, or 0: 0x46ee30 compares it with the player's race
+(`Class_00730a1c` +0x2c), taking 0 for any. The next four are its cost
+and its time, each a campaign's and then a skirmish's: 0x531eb0 and
+0x531f20 take the skirmish's where fewer than two levels are loaded,
+and divide the cost by 0x748e9c's value and multiply the time by 1200
+over 0x748e98's (src/params.h). What the rest mean isn't established.
 
 ### What the values are
 

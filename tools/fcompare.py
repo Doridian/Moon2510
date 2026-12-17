@@ -209,7 +209,7 @@ def disasm(code: bytes, base: int, addr_name: Callable[[int, int, bool], str | N
                         ops.append(f"+{t - base:x}")
                     else:
                         nm = addr_name(off + fo, t, True)
-                        ops.append(f"<{nm}>")
+                        ops.append(nm if nm and nm.startswith("+") else f"<{nm}>")
                     continue
                 v = op.imm & 0xFFFFFFFF
                 nm = addr_name(off + ins.imm_offset, v, False) if ins.imm_size == 4 else None
@@ -270,7 +270,10 @@ def compare(obj: Coff, fn: Function, exe: Exe, addr: int, verbose: bool = False)
                         return plain(s_.name)
                 return f"{val:08x}"
             return None
-        sym = plain(obj.symbols[r[0]].name)
+        target = obj.symbols[r[0]]
+        if branch and target.sec == sec_i and target.value == start:
+            return "+0"     # a call to itself, as the original's side shows one
+        sym = plain(target.name)
         # a field of a global known by its address name (DAT_x.field): the
         # address it reaches, named as the original's side names it
         m = re.fullmatch(r"DAT_([0-9a-f]{8})", sym)

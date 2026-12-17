@@ -51,6 +51,18 @@
 0045be70	FUN_0045be70	match
 0045beb0	FUN_0045beb0	match
 0046ded0	Class_00730a1c::FUN_0046ded0	match
+0046e170	Class_00730a1c::FUN_0046e170	match
+0046e880	Class_00730a1c::FUN_0046e880	equiv	the search for the first entry ready, inline, addresses an entry as [offset+data] where VC6 8168 gives [data+offset] (the same address)
+0046ea90	Class_00730a1c::FUN_0046ea90	match
+0046ec50	Class_00730a1c::FUN_0046ec50	match
+0046ee30	Class_00730a1c::FUN_0046ee30	match
+0046eef0	Class_00730a1c::FUN_0046eef0	match
+0046ef00	Class_00730a1c::FUN_0046ef00	match
+0046ef10	Class_00730a1c::FUN_0046ef10	match
+0046ef20	Class_00730a1c::FUN_0046ef20	match
+0046f0a0	Class_00730a1c::FUN_0046f0a0	match
+0046f0d0	Class_00730a1c::FUN_0046f0d0	match
+0046f0f0	Class_00730a1c::FUN_0046f0f0	match
 00473510	Class_00730a1c::FUN_00473510	match
 00473520	Class_00730a1c::FUN_00473520	match
 0049b460	FUN_0049b460	match

@@ -24,6 +24,7 @@ public:
     virtual int FUN_00573a20(int a);
 
     void FUN_00576e90();                // 0x5759f0 for each of its 14
+    void FUN_00576eb0(int item);        // a research item the player now has
 
     BYTE unknown_04[0xd8 - 4];
 };
@@ -65,8 +66,52 @@ public:
     void FUN_00473530(int number, Class_0073d150 *object);  // GetScriptUnit_468's
     int FUN_004739b0();                 // GetMoneySentToOrbit_1003's
     Class_0073aa64 *FUN_0046def0();     // its +0x58
-    void FUN_0046e170(int index);       // AddResearch's, with the entry's index (0x767ac0)
     void FUN_0046f960(Class_00730a1c *other);   // 0x58db40's
+
+    // The research queue (src/research.cpp)
+    void FUN_0046e170(int item);        // the item researched (AddResearch's): out of the queue
+    void FUN_0046e880(int item);        // the item queued, after the ones it needs (0x116)
+    void FUN_0046ea90(int item);        // the item out of the queue, paid back, and what needs it
+    void FUN_0046ec50(int item);        // the item held, or let go on
+    void FUN_0046ee30(int item);        // the items that need it out of the queue
+    void FUN_0046ef20();                // the number of labs changed: the rate and times again
+    int FUN_0046f0a0(int item);         // the item's entry in the queue, or -1
+    int FUN_0046f0d0(int time);         // a time at the player's rate (rate(), out of line)
+    __forceinline int rate(int time) { return (int)(time * field_144); }
+    void FUN_0046f0f0();                // the entry chosen (field_128) begun, if it can be
+    Class_0072cd70 *FUN_0046eef0();     // its research's field_24
+    Class_00730a48 *FUN_0046ef00();     // its queue
+    int FUN_0046ef10();                 // how many in its queue
+
+    // Whether the entry's item has what it needs
+    __forceinline int ready(int i)
+    {
+        Class_00735134 *research = field_54;
+        return research->FUN_0052df60(field_114.field_4[i].field_0);
+    }
+    // The first entry not held whose item has what it needs, or -1
+    __forceinline int first_ready()
+    {
+        int count = field_114.field_8;
+        for (int i = 0; i < count; i++) {
+            BYTE state = field_114.field_4[i].field_4;
+            if ((state == 0 || state == 2) && ready(i))
+                return i;
+        }
+        return -1;
+    }
+    // The entries numbered from 1, the held ones -1
+    __forceinline void renumber()
+    {
+        int count = field_114.field_8;
+        int number = 1;
+        for (int i = 0; i < count; i++) {
+            if (field_114.field_4[i].field_4 != 1)
+                field_114.field_4[i].field_28 = number++;
+            else
+                field_114.field_4[i].field_28 = -1;
+        }
+    }
 
     BYTE unknown_04[4];
     Class_00733b90 *field_8[4];         // its parts, by level (0x46ce50 makes them)
@@ -93,7 +138,17 @@ public:
                                         // (FUN_004c96e0's 0x46e880)
     int field_128;                      // the queue's entry being researched, or -1
                                         // (0x46e170)
-    BYTE unknown_12c[0x184 - 0x12c];
+    BYTE unknown_12c[4];
+    int field_130;                      // its labs: none, and nothing is researched
+                                        // (0x46ef20); the rate is 0x7455a4's by it
+    BYTE unknown_134[0x144 - 0x134];
+    float field_144;                    // the rate research takes time at (0x46ef20)
+    int field_148;                      // 0 as an entry is begun (0x46f0f0)
+    BYTE unknown_14c[4];
+    int field_150;                      // what's left to pay for the entry being researched
+                                        // over the twentieths of its time (0x46ef20; 0x46f0f0
+                                        // divides it by the labs too)
+    BYTE unknown_154[0x184 - 0x154];
     int field_184[20];                  // the scripts' data (GetScriptData, SetScriptData);
                                         // the constructor clears 20, the loader reads 20
     BYTE unknown_1d4[0x224 - 0x1d4];
@@ -246,6 +301,8 @@ public:
     Class_0073ab3c *FUN_004c8ff0();     // +0x12c
     Class_00730f90 *FUN_004c8260();     // +0x14
     WORD FUN_00536ad0();                // 0x537160's
+    void FUN_004c90d0(int amount, int reason);   // money in (+0x48)
+    void FUN_004cd800(int item, int a); // a research item the player now has
     int FUN_004c96e0(Class_0072dd94 *command);  // carries out a player's command, by type
     Class_0072bcd4 **FUN_004cb610();    // its buildings (+0x2c; 0 until the first is added)
 
