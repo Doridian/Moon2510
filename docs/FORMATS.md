@@ -148,13 +148,15 @@ game's reader expects.
 
 ## The compiled scripts (`.eco`)
 
-279 files in `Scripts.wd` and `Update001.wd`: missions, units and AI
-players. **A script is i386 machine code**, made by the developers'
+279 files in `Scripts.wd` and `Update001.wd`: campaigns, missions, game
+types, units and AI players. **A script is i386 machine code**, made by the developers'
 script compiler and linked when it is loaded. There is no bytecode and
 no interpreter. 0x6d0520 reads a script and 0x6d0310 writes one. 0x6cf060
 and 0x6cf5b0 load and link one, and keep it in a table keyed by a 16-byte
 id, so a script is loaded once. 0x6cfea0 writes a script after a u32 and
-its id, and 0x6cfc00 reads that back and links it.
+its id, and 0x6cfc00 reads that back and links it: a save game holds the
+script as the file had it, unlinked. What calls into a script, and with
+what, is in docs/SCRIPTS.md, "Entering a script".
 `tools/eco.py` parses, disassembles and counts them. `make eco-check`
 parses all 279 and writes each back byte for byte.
 
@@ -164,13 +166,13 @@ All integers are little-endian u32s.
 | --- | --- | --- |
 | magic | `ECO\0` (`0x004f4345`) | |
 | version | 1, the only one the reader takes | |
-| header | a u32, kept at +0xc0 of the script object. Between 8 and 88 in the install, meaning not established | |
+| header | the size in bytes of a running copy's variables, the state and the loop budget included (+0xc0 of the script object). Between 8 and 96 in the install | |
 | strings | a count, then that many bytes: NUL-terminated strings, addressed by their offset | |
 | string relocations | a count, then u32 code offsets: each is an imm32 that gets the strings' address added | the loaders, 0x6cfc00 |
 | native calls | a count, then (u32 code offset, u32 native index) pairs: each offset is the rel32 of an `e8` call, set to the native's address | 0x6d02d0 |
-| entries | a count, then u32 code offsets of functions, every one relocated. Each starts `push ebp; mov ebp, esp` | 0x6cf580 |
-| handlers | a count, then 20-byte slots: a code offset (0 for an empty slot, relocated otherwise), a u32 whose meaning isn't established, and three u32s that are always 0 | the loaders, 0x6cfc00 |
-| table | a count, then u32 code offsets, relocated where non-zero | 0x6cf540 |
+| entries | the states: a count, then u32 code offsets of functions, every one relocated. Each starts `push ebp; mov ebp, esp` | 0x6cf580 |
+| handlers | a count, then 20-byte slots: a code offset (0 for an empty slot, relocated otherwise), the offset of the slot's descriptor in the strings block or 0, and three u32s that are always 0 | the loaders, 0x6cfc00 |
+| table | the events: a count, then u32 code offsets, relocated where non-zero | 0x6cf540 |
 | code | a count, then the machine code | |
 
 A native index is the native's **registration index**: `ScriptNative`'s
@@ -180,8 +182,25 @@ and keeps its position in the descriptor, and 0x6d02d0 links a call as
 about the natives.
 
 The handler table's length depends on the kind of script: 10 slots in
-the 202 mission scripts, 125 in the 48 unit scripts, and 3 in the 29 AI
-player scripts.
+the 202 mission and game type scripts, 125 in the 48 unit scripts, and 3
+in the 29 AI player and campaign scripts. The events: 22 for missions and
+game types, 19 for campaigns, 9 or none for units, none for AI players.
+
+The strings block holds more than strings: each string is preceded by a
+zero u32, and a slot's descriptor (read by 0x6cfa00 to 0x6cfbd0) is u32s
+in the same block:
+
+| offset | what |
+| --- | --- |
+| +0 | the number of options |
+| +4 | the offset in the variables of the option chosen |
+| +8 | a word the game reads with 0x6cfba0, 128 where there's none |
+| +0xc | flags, bits 0 and 1, read with 0x6cfbd0 |
+| +0x10 | the name's key: a string's offset, less 4 |
+| +0x14 | the options' keys, one u32 each |
+
+A key is looked up in the language table (0x6eda90). Only slots 4 to 9 of
+the game types and some of the units' command slots have one.
 
 ### The code
 
@@ -202,11 +221,20 @@ table (docs/ROADMAP.md, phase 4).
 ```
 tools/eco.py info dump/wd/Scripts.wd/Scripts/units/AdvancedTank.eco   # the blocks
 tools/eco.py dis  dump/wd/Scripts.wd/Scripts/units/AdvancedTank.eco   # the code, annotated
+tools/eco.py kinds    # per kind of script, the states, events and slots filled, and their arguments
 make script-usage     # every native's call sites across all scripts, build/map/script_usage.tsv
 make eco-check        # all 279 scripts parse, link inside their code, and write back byte for byte
 ```
 
-`dis` labels entries and handler slots, shows each string a relocation
+`make eco-check` also checks docs/SCRIPTS.md's account of entering a
+script against every script: its kind from its counts of slots and
+events, the arguments each state, event and known slot pops (its `ret`),
+each descriptor inside the strings block, and slot 1 saving header / 4
+words.
+
+`dis` labels the states, the events (with the arguments the engine
+passes) and the handler slots (by meaning where it's known, with their
+descriptors' offsets), shows each string a relocation
 points at, and names each native call by its index, its address and its
 name where `config/symbols.tsv` has one. That takes
 `build/map/script_bindings.tsv` (`make script-bindings`). Its output

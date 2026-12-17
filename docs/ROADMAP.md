@@ -139,8 +139,11 @@ What everything else stands on, in an order that lets us see and test it:
             `make eco-check` round-trips all 279.
       - [x] The registration flag: flag 0 natives take one hidden first
             argument (docs/SCRIPTS.md).
-      - [ ] What calls into a script, with what arguments; the handler
-            slots per kind of script.
+      - [x] What calls into a script, with what arguments; the handler
+            slots per kind of script (docs/SCRIPTS.md, "Entering a
+            script"; `make eco-check` checks it against every script).
+            The running copies, the tick, the slots' and events' callers
+            and the owners' calls are in `src/script.cpp`.
       - [ ] For the port: the scripts translated to C (or interpreted).
             The compiler's subset is 25 instructions, so a translator
             that runs over the player's own files at install time is
