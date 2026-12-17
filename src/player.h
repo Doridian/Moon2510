@@ -79,6 +79,8 @@ public:
     int FUN_0046f0d0(int time);         // a time at the player's rate (rate(), out of line)
     __forceinline int rate(int time) { return (int)(time * field_144); }
     void FUN_0046f0f0();                // the entry chosen (field_128) begun, if it can be
+    void FUN_0046f200();                // the research of a tick (the player's tick, 0x46df20)
+    int FUN_0046f5c0(int amount, Type_0046e880 *entry); // the amount paid for the entry
     Class_0072cd70 *FUN_0046eef0();     // its research's field_24
     Class_00730a48 *FUN_0046ef00();     // its queue
     int FUN_0046ef10();                 // how many in its queue
@@ -141,14 +143,19 @@ public:
     BYTE unknown_12c[4];
     int field_130;                      // its labs: none, and nothing is researched
                                         // (0x46ef20); the rate is 0x7455a4's by it
-    BYTE unknown_134[0x144 - 0x134];
+    int field_134[4];                   // its labs by level: 0x46f5c0 shares a payment
+                                        // among the parts by them, over field_130
     float field_144;                    // the rate research takes time at (0x46ef20)
-    int field_148;                      // 0 as an entry is begun (0x46f0f0)
-    BYTE unknown_14c[4];
+    int field_148;                      // the ticks to the next payment, from 20 (0x46f200);
+                                        // 0 as an entry is begun (0x46f0f0)
+    int field_14c;                      // 1 while a payment is short: the entry waits for
+                                        // the next (0x46f200)
     int field_150;                      // what's left to pay for the entry being researched
                                         // over the twentieths of its time (0x46ef20; 0x46f0f0
                                         // divides it by the labs too)
-    BYTE unknown_154[0x184 - 0x154];
+    int field_154;                      // flipped at each payment: 0, the parts pay from
+                                        // the last level down, else from the first (0x46f5c0)
+    BYTE unknown_158[0x184 - 0x158];
     int field_184[20];                  // the scripts' data (GetScriptData, SetScriptData);
                                         // the constructor clears 20, the loader reads 20
     BYTE unknown_1d4[0x224 - 0x1d4];
@@ -302,6 +309,8 @@ public:
     Class_00730f90 *FUN_004c8260();     // +0x14
     WORD FUN_00536ad0();                // 0x537160's
     void FUN_004c90d0(int amount, int reason);   // money in (+0x48)
+    void FUN_004c9110(int amount, int reason);   // money out (+0x48), summed by reason
+    void FUN_004cb420(int message, int a);       // a message, by its number (0x749010's)
     void FUN_004cd800(int item, int a); // a research item the player now has
     int FUN_004c96e0(Class_0072dd94 *command);  // carries out a player's command, by type
     Class_0072bcd4 **FUN_004cb610();    // its buildings (+0x2c; 0 until the first is added)
@@ -319,7 +328,8 @@ public:
     int field_1c;                       // the player's number: GetNumber's (FUN_004c8150)
     BYTE unknown_20[4];
     WORD field_24;                      // the players' bits (as their +0x30) 0x58e0d0 tests
-    BYTE unknown_26[0x48 - 0x26];
+    BYTE field_26;                      // 1: 0x46f5c0's message, short of money, is 5, else 4
+    BYTE unknown_27[0x48 - 0x27];
     int field_48;                       // money
     BYTE unknown_4c[0x12c - 0x4c];
     Class_0073ab3c *field_12c;          // made by the constructor

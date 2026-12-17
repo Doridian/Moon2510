@@ -634,8 +634,8 @@ releases its buffer twice when the search list is empty.
 ### The research queue
 
 `src/research.cpp`: a player's research queue (`Class_00730a1c` +0x114,
-the shape of MFC's `CArray`, its entries `Type_0046e880`), 12 functions,
-11 matching and one equivalent. The player's commands 0x116 to 0x118
+the shape of MFC's `CArray`, its entries `Type_0046e880`), and its
+research of a tick: 14 functions, 12 matching and two equivalent. The player's commands 0x116 to 0x118
 (`FUN_004c96e0`) queue an item after what it needs (0x46e880), take one
 out with what each of the player's parts paid for it given back and the
 queued items that need it after it (0x46ea90, 0x46ee30), and hold one or
@@ -647,6 +647,16 @@ what's left to pay over the twentieths of its time; a change in the
 number of labs (+0x130) changes the rate times are taken at (0x46ef20,
 a table of four by the labs).
 
+Each tick (0x46f200, from the player's tick 0x46df20) the entry being
+researched pays every 20 ticks and its time goes down by one; once the
+time is out and it's paid for, it's done, and the next one ready begins.
+A payment (0x46f5c0) comes from the player's parts in shares by their
+labs on each level (+0x134), in rounds while some part pays its share in
+full, from the last level down or the first up by turns (+0x154). A part
+short of money pays what it has, with a message, and the entry waits
+for the next payment (+0x14c). Two console variables (0x4012d0 and
+0x401340 register them) have research done at once instead.
+
 The game has the pieces inline in each of them: the search for an
 item's entry, the first entry ready to begin, the renumbering, and MFC's
 `Add` and `RemoveAt` (`Class_00730a48::add`, `remove_at`). `RemoveAt`
@@ -654,7 +664,9 @@ keeps its `DestructElements` loop, empty for these entries: without it
 VC6 8168 computes the removed entry's address after the count instead
 of before. 0x46e880 is the equivalent: in its inline search for the
 first entry ready, the original addresses an entry as offset plus data,
-where VC6 8168 has data plus offset. The search for an item the player
+where VC6 8168 has data plus offset. 0x46f200 is the other: VC6 8168
+loads the queue's data pointer ahead of a store to the player before it,
+the original after. The search for an item the player
 has (`Class_0072cd70::index_of`) is a binary search with the items'
 comparison, `__stdcall` (0x4389c0, `ret 8`).
 
