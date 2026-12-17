@@ -123,11 +123,12 @@ def read_orders(path: Path) -> list[Order]:
     d = path.read_bytes()
     if d[:4] != ORDERS_MAGIC or struct.unpack_from("<I", d, 4)[0] != ORDERS_VERSION:
         raise ReplayError(f"{path}: not an orders file")
-    out, at = [], 8
+    out: list[Order] = []
+    at = 8
     while at + ORDER.size <= len(d):
         tick, typ, n, params = ORDER.unpack_from(d, at)
         at += ORDER.size
-        units = [UNIT.unpack_from(d, at + i * UNIT.size) for i in range(n)]
+        units: list[tuple[int, int]] = [UNIT.unpack_from(d, at + i * UNIT.size) for i in range(n)]
         at += n * UNIT.size
         out.append(Order(tick, typ, params, units))
     return out
@@ -355,7 +356,7 @@ def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
 
 def table() -> list[tuple[str, str]]:
     """config/hooks.tsv's functions: (name, status)."""
-    rows = []
+    rows: list[tuple[str, str]] = []
     for line in HOOKS.read_text().splitlines():
         c = line.split("\t")
         if line.startswith("#") or len(c) < 3:

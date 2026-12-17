@@ -65,8 +65,8 @@ def packs_in_archives() -> Iterator[tuple[str, str, bytes]]:
     for p in sorted((ROOT / "orig" / "WDFiles").glob("*.wd")):
         arc = wd.parse(p.read_bytes(), str(p))
         for e in arc.entries:
-            if e.path.lower().endswith(b".wpk") and not e.flags & wd.ARCHIVE:
-                yield p.name, e.path.decode("latin-1"), arc.member(e)
+            if e.path.lower().endswith(b".wpk") and (data := arc.member(e)) is not None:
+                yield p.name, e.path.decode("latin-1"), data
 
 
 def cmd_info(args: argparse.Namespace) -> None:

@@ -26,20 +26,35 @@ This tool reads both, from the addresses config/symbols.tsv names:
                                   types: each is named NAME_INDEX, by its
                                   first registration (docs/SCRIPTS.md)
 """
+from __future__ import annotations
+
 import argparse
 import os
 import sys
+from typing import TYPE_CHECKING, TypedDict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import genv  # noqa: E402
 import symbols  # noqa: E402
+
+if TYPE_CHECKING:
+    from ghidra.program.model.address import Address
+    from ghidra.program.model.listing import Program
+    from ghidra.program.model.mem import Memory
 
 REGISTER_ALL = "ScriptNatives_RegisterAll"
 CTOR = "ScriptNative::ScriptNative"
 REPORTER_PREFIX = "ReportScriptError_"
 
 
-def cstring(mem, addr, limit=64):
+class Registration(TypedDict):
+    site: int
+    native: int | None
+    flag: str
+    types: list[str]
+
+
+def cstring(mem: Memory, addr: Address, limit: int = 64) -> str | None:
     out = bytearray()
     a = addr
     for _ in range(limit):
@@ -56,7 +71,7 @@ def cstring(mem, addr, limit=64):
     return out.decode() if out else None
 
 
-def scan(prog):
+def scan(prog: Program) -> tuple[list[Registration], dict[int, set[str]], dict[str, set[int]]]:
     syms = {s.name: s.address for s in symbols.load()}
     for need in (REGISTER_ALL, CTOR):
         if need not in syms:
@@ -69,9 +84,10 @@ def scan(prog):
     mem = prog.getMemory()
 
     # registrations, in order, with a little register tracking for the pushed values
-    regs = []
+    regs: list[Registration] = []
     f = fm.getFunctionAt(sp.getAddress(syms[REGISTER_ALL]))
-    pushes, regval = [], {}
+    pushes: list[str] = []
+    regval: dict[str, str] = {}
     for ins in lst.getInstructions(f.getBody(), True):
         m = ins.getMnemonicString()
         if m == "MOV" and ins.getNumOperands() == 2:
@@ -98,13 +114,13 @@ def scan(prog):
                 types = args[4:]
                 if types and types[-1] == "0":
                     types = types[:-1]
-                regs.append(dict(site=ins.getAddress().getOffset(), native=native,
-                                 flag=args[2] if len(args) > 2 else "?", types=types))
+                regs.append(Registration(site=ins.getAddress().getOffset(), native=native,
+                                         flag=args[2] if len(args) > 2 else "?", types=types))
             pushes = []
 
     # names reported: the first argument of each call to a reporter
-    reported = {}   # function -> {name}
-    reporters_of = {}  # name -> {function}
+    reported: dict[int, set[str]] = {}   # function -> {name}
+    reporters_of: dict[str, set[int]] = {}  # name -> {function}
     for ra in reporters:
         for r in rm.getReferencesTo(sp.getAddress(ra)):
             if not r.getReferenceType().isCall():
@@ -132,7 +148,7 @@ def scan(prog):
     return regs, reported, reporters_of
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--propose", action="store_true")
     args = ap.parse_args()
@@ -155,8 +171,8 @@ def main():
           f"{out.relative_to(genv.ROOT)}")
 
     if args.propose:
-        first = {}
-        types = {}
+        first: dict[int, int] = {}
+        types: dict[int, list[str]] = {}
         for i, r in enumerate(regs):
             if r["native"] is not None and r["native"] not in first:
                 first[r["native"]], types[r["native"]] = i, r["types"]

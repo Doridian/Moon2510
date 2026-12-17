@@ -1,0 +1,32 @@
+# The tools' Python (tools/), not a package: make setup syncs it into .env/
+# with uv (uv.lock), or with pip 25.1+ from the groups below.
+[project]
+name = "moon2510-tools"
+version = "0"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+tools = [
+    "pyghidra==3.2.0",
+    "capstone==5.0.9",
+    "pefile==2024.8.26",
+]
+dev = [
+    "ty==1.4.0",
+]
+
+[tool.uv]
+package = false
+default-groups = "all"
+
+# make typecheck. Ghidra's packages exist only once pyghidra starts the JVM.
+[tool.ty.environment]
+python = ".env"
+extra-paths = ["tools"]
+
+[tool.ty.analysis]
+allowed-unresolved-imports = ["ghidra.**", "java.**", "jpype.**"]
+
+[tool.ty.src]
+include = ["tools"]

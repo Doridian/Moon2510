@@ -22,6 +22,8 @@ last address, and the runs they form in link order).
 
   --family NAME   list that family's functions and evidence
 """
+from __future__ import annotations
+
 import argparse
 import os
 import re
@@ -29,14 +31,20 @@ import shutil
 import struct
 import sys
 from collections import defaultdict
+from collections.abc import Iterable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import genv  # noqa: E402
 import symbols  # noqa: E402
 
+if TYPE_CHECKING:
+    from ghidra.program.model.address import Address
+    from ghidra.program.model.listing import Program
+
 # imports by DLL, or (DLL, name pattern)
-IMPORT_FAMILIES = [
+IMPORT_FAMILIES: list[tuple[str, str | None, str]] = [
     ("DDRAW.DLL", None, "ddraw"),
     ("DINPUT.DLL", None, "dinput"),
     ("DSOUND.DLL", None, "dsound"),
@@ -65,7 +73,7 @@ IMPORT_FAMILIES = [
 ]
 
 # names resolved at run time, by pattern
-DYNAMIC_FAMILIES = [
+DYNAMIC_FAMILIES: list[tuple[str, str]] = [
     (r"^(gl|wgl)[A-Z]", "opengl"),
     (r"^_?gr[A-Z]|^_?gu[A-Z]", "glide"),
     (r"^ijl", "jpeg"),
@@ -79,7 +87,7 @@ DYNAMIC_FAMILIES = [
 ]
 
 # SDK headers by family, for GUIDs
-HEADER_FAMILIES = [
+HEADER_FAMILIES: list[tuple[str, str]] = [
     (r"^(ddraw|ddrawex|dvp|d3d\w*|d3drm\w*)\.h$", "ddraw"),
     (r"^dsound\.h$", "dsound"),
     (r"^dinput\.h$", "dinput"),
@@ -94,9 +102,12 @@ UUIDS_RE = re.compile(
     r"OUR_GUID_ENTRY\s*\(\s*(\w+)\s*,\s*(0x[0-9A-Fa-f]+)\s*,\s*(0x[0-9A-Fa-f]+)\s*,\s*(0x[0-9A-Fa-f]+)\s*,"
     r"\s*((?:0x[0-9A-Fa-f]+\s*,\s*){7}0x[0-9A-Fa-f]+)\s*\)")
 
+# a tagged function: entry, size, name, family -> the names it rests on
+Row = tuple[int, int, str, dict[str, list[str]]]
 
-def header_dirs():
-    out = []
+
+def header_dirs() -> list[Path]:
+    out: list[Path] = []
     vc = Path(os.environ.get("VC6_DIR", Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share"))
                               / "moon2510" / "vc6")) / "vc98" / "include"
     if vc.is_dir():
@@ -109,9 +120,9 @@ def header_dirs():
     return out
 
 
-def guid_table():
+def guid_table() -> dict[bytes, tuple[str, str]]:
     """{16 bytes: (name, family)} from the SDK headers found."""
-    table = {}
+    table: dict[bytes, tuple[str, str]] = {}
     for d in header_dirs():
         for h in d.iterdir():
             fam = next((f for pat, f in HEADER_FAMILIES if re.match(pat, h.name.lower())), None)
@@ -128,21 +139,21 @@ def guid_table():
     return table
 
 
-def family_of_import(dll, name):
+def family_of_import(dll: str, name: str) -> str | None:
     for d, pat, fam in IMPORT_FAMILIES:
         if d == dll.upper() and (pat is None or re.search(pat, name)):
             return fam
     return None
 
 
-def family_of_dynamic(name):
+def family_of_dynamic(name: str) -> str | None:
     for pat, fam in DYNAMIC_FAMILIES:
         if re.search(pat, name):
             return fam
     return None
 
 
-def analyse(prog):
+def analyse(prog: Program) -> tuple[list[Row], int, int]:
     fm = prog.getFunctionManager()
     rm = prog.getReferenceManager()
     st = prog.getSymbolTable()
@@ -150,15 +161,15 @@ def analyse(prog):
     mem = prog.getMemory()
     sp = prog.getAddressFactory().getDefaultAddressSpace()
     regions = symbols.load_regions()
-    tags = defaultdict(lambda: defaultdict(set))  # entry -> family -> evidence
+    tags: defaultdict[int, defaultdict[str, set[str]]] = defaultdict(lambda: defaultdict(set))  # entry -> family -> evidence
 
-    def entry_of(a):
+    def entry_of(a: Address) -> int | None:
         f = fm.getFunctionContaining(a)
         if f is None or f.isThunk():
             return None
         return f.getEntryPoint().getOffset()
 
-    def cstr(addr):
+    def cstr(addr: int) -> str | None:
         bs = bytearray()
         try:
             for i in range(96):
@@ -173,7 +184,7 @@ def analyse(prog):
         return bs.decode() if len(bs) >= 2 else None
 
     # 1. imports, through thunks and pointers to the IAT
-    gpa_users = set()
+    gpa_users: set[int] = set()
     for sym in st.getExternalSymbols():
         dll = sym.getParentNamespace().getName()
         name = sym.getName()
@@ -197,17 +208,17 @@ def analyse(prog):
                 e = f.getEntryPoint().getOffset()
                 if is_gpa:
                     gpa_users.add(e)
-                else:
+                elif fam is not None:  # always: only GetProcAddress has none
                     tags[e][fam].add(name)
             e = entry_of(a) if a != sym.getAddress() else None
             if e is not None:
                 if is_gpa:
                     gpa_users.add(e)
-                else:
+                elif fam is not None:
                     tags[e][fam].add(name)
 
     # 2. run-time entry points: globals that receive GetProcAddress's result
-    slots = {}  # global address -> name
+    slots: dict[int, str] = {}  # global address -> name
     # 2a. tables of (char *name, void **slot) pairs in initialized data
     data_lo, data_hi = 0x0072B000, 0x00A6D000
     for blk in mem.getBlocks():
@@ -215,7 +226,7 @@ def analyse(prog):
             continue
         a = blk.getStart().getOffset()
         end = blk.getEnd().getOffset() - 7
-        run = []
+        run: list[tuple[str, int]] = []
         while a <= end:
             p, q = mem.getInt(sp.getAddress(a)) & 0xFFFFFFFF, mem.getInt(sp.getAddress(a + 4)) & 0xFFFFFFFF
             s = cstr(p) if data_lo <= p < data_hi else None
@@ -254,6 +265,7 @@ def analyse(prog):
             pass
     for q, s in slots.items():
         fam = family_of_dynamic(s)
+        assert fam is not None  # slots only take names with a family
         for r in rm.getReferencesTo(sp.getAddress(q)):
             e = entry_of(r.getFromAddress())
             if e is not None:
@@ -288,7 +300,7 @@ def analyse(prog):
             if c is not None and symbols.region_of(regions, c) == "game":
                 tags[c]["zlib"].add(f.getName())
 
-    rows = []
+    rows: list[Row] = []
     for f in fm.getFunctions(True):
         e = f.getEntryPoint().getOffset()
         if e not in tags or symbols.region_of(regions, e) != "game":
@@ -298,11 +310,11 @@ def analyse(prog):
     return rows, len(table), len(slots)
 
 
-def runs(addrs, all_entries, max_gap=8):
+def runs(addrs: Iterable[int], all_entries: list[int], max_gap: int = 8) -> list[list[int]]:
     """Runs of tagged functions in link order, allowing max_gap untagged
     functions between members."""
     idx = {a: i for i, a in enumerate(all_entries)}
-    out = []
+    out: list[list[int]] = []
     for a in sorted(addrs):
         if out and idx[a] - idx[out[-1][-1]] <= max_gap + 1:
             out[-1].append(a)
@@ -311,7 +323,7 @@ def runs(addrs, all_entries, max_gap=8):
     return out
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--family")
     args = ap.parse_args()
@@ -326,7 +338,7 @@ def main():
         for e, size, name, t in rows:
             ev = "; ".join(f"{k}: {','.join(v[:6])}{',...' if len(v) > 6 else ''}" for k, v in sorted(t.items()))
             w.write(f"{e:08x}\t{size}\t{name}\t{','.join(sorted(t))}\t{ev}\n")
-    fams = defaultdict(list)
+    fams: defaultdict[str, list[int]] = defaultdict(list)
     for e, _, _, t in rows:
         for k in t:
             fams[k].append(e)

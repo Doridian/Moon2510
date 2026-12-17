@@ -11,6 +11,8 @@ the review step, and what a pull request is judged by.
 Names under a class namespace are written Class::name. A data label whose
 name ends in `vftable` is kind `vtable`.
 """
+from __future__ import annotations
+
 import os
 import sys
 
@@ -19,9 +21,9 @@ import genv  # noqa: E402
 import symbols  # noqa: E402
 
 
-def main():
+def main() -> None:
     have = {s.address: s for s in symbols.load()}
-    found = {}
+    found: dict[int, tuple[str, str]] = {}
     with genv.Program() as prog:
         from ghidra.program.model.symbol import SourceType, SymbolType
         st = prog.getSymbolTable()

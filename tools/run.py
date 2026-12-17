@@ -39,6 +39,8 @@ the default one's path with -NAME after it (made the first time, about a
 minute). One prefix serves one game at a time, so each instance has one. The registry values are those the
 game's code reads (docs/RUNNING.md has each with its reader).
 """
+from __future__ import annotations
+
 import argparse
 import json
 import os
@@ -48,6 +50,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import TypedDict
 
 ROOT = Path(__file__).resolve().parent.parent
 INSTANCE = os.environ.get("E2150_RUN", "")
@@ -64,8 +67,15 @@ TITLE = "Earth 2150"   # the main window's title (CreateMainWindow, 0x40a790)
 KEY = r"Software\Topware\Earth 2150\BaseGame"
 
 
-def env(display=None, music=False, debug=None, hooks_off=None, trace=None, orders=None, record=None,
-        calls=None, speed=None):
+class State(TypedDict, total=False):
+    """state.json: a started game's display, and our Xvfb's pid (None: --visible)."""
+    display: str
+    xvfb: int | None
+
+
+def env(display: str | None = None, music: bool = False, debug: str | None = None,
+        hooks_off: str | None = None, trace: str | None = None, orders: str | None = None,
+        record: str | None = None, calls: str | None = None, speed: int | None = None) -> dict[str, str]:
     e = dict(os.environ)
     if speed:
         e["E2150_SPEED"] = str(speed)
@@ -90,30 +100,30 @@ def env(display=None, music=False, debug=None, hooks_off=None, trace=None, order
     return e
 
 
-def winpath(path):
+def winpath(path: str | Path) -> str:
     # Wine maps / to Z:
     return "Z:" + str(path).replace("/", "\\")
 
 
-def need(*tools):
+def need(*tools: str) -> None:
     missing = [t for t in tools if not shutil.which(t)]
     if missing:
         raise SystemExit(f"run: missing {', '.join(missing)} (docs/RUNNING.md)")
 
 
-def registry():
+def registry() -> str:
     """REGEDIT4 text for the values the game needs. The 32-bit regedit writes
     HKLM\\Software into Wow6432Node, where the 32-bit game reads it."""
     data = winpath(RUN) + "/>"   # "<directory>/<pattern>", ';'-separated (0x6f6940)
     out = winpath(RUN / "out")
 
-    def esc(s):
+    def esc(s: str) -> str:
         return s.replace("\\", "\\\\").replace('"', '\\"')
 
-    def dword(v):
+    def dword(v: int) -> str:
         return f"dword:{v:08x}"
 
-    keys = [
+    keys: list[tuple[str, dict[str, str]]] = [
         (f"HKEY_LOCAL_MACHINE\\{KEY}", {"version": '"2.8.7.1"'}),
         (f"HKEY_LOCAL_MACHINE\\{KEY}\\FileSystem",
          {"DataPath": f'"{esc(data)}"', "OutputDir": f'"{esc(out)}"'}),
@@ -146,7 +156,7 @@ def registry():
     return "\r\n".join(lines) + "\r\n"
 
 
-def cmd_setup(args=None, display=None):
+def cmd_setup(args: argparse.Namespace | None = None, display: str | None = None) -> None:
     """Runs Wine on DISPLAY (none: no display), and waits for it to end: a
     Wine session started on another display keeps that display's size."""
     need("wine", "wineboot", "wineserver")
@@ -176,7 +186,7 @@ def cmd_setup(args=None, display=None):
     subprocess.run(["wineserver", "-w"], env=e, check=False)
 
 
-def prefix_busy():
+def prefix_busy() -> int | None:
     """The pid of a wineserver already serving our prefix (another checkout's
     run, say): a second game would open its window on that one's display."""
     for proc in Path("/proc").iterdir():
@@ -193,14 +203,14 @@ def prefix_busy():
     return None
 
 
-def load_state():
+def load_state() -> State:
     try:
         return json.loads(STATE.read_text())
     except (OSError, ValueError):
         return {}
 
 
-def xdotool(*args, check=True):
+def xdotool(*args: str, check: bool = True) -> str:
     st = load_state()
     if "display" not in st:
         raise SystemExit("run: not started (run.py start)")
@@ -208,7 +218,7 @@ def xdotool(*args, check=True):
                           check=check, capture_output=True, text=True).stdout
 
 
-def start_xvfb():
+def start_xvfb() -> tuple[str, int]:
     need("Xvfb")
     r, w = os.pipe()
     proc = subprocess.Popen(["Xvfb", "-displayfd", str(w), "-screen", "0",
@@ -224,13 +234,15 @@ def start_xvfb():
     return f":{number}", proc.pid
 
 
-def cmd_start(args):
+def cmd_start(args: argparse.Namespace) -> None:
     need("xdotool")
     if load_state().get("display"):
         raise SystemExit("run: already started (run.py stop)")
     busy = prefix_busy()
     if busy:
         raise SystemExit(f"run: {PREFIX} is in use (wineserver {busy}): stop that run first")
+    display: str | None
+    xvfb: int | None
     if args.visible:
         display, xvfb = os.environ.get("DISPLAY"), None
         if not display:
@@ -277,7 +289,7 @@ def cmd_start(args):
     raise SystemExit(f"run: no window after {args.timeout}s ({RUN / 'wine.log'})")
 
 
-def cmd_shot(args):
+def cmd_shot(args: argparse.Namespace) -> None:
     need("import")
     path = Path(args.file or RUN / "shot.png")
     st = load_state()
@@ -288,19 +300,20 @@ def cmd_shot(args):
     print(path)
 
 
-def cmd_stop(args):
+def cmd_stop(args: argparse.Namespace) -> None:
     st = load_state()
     subprocess.run(["wineserver", "-k"], env=env(), check=False,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    if st.get("xvfb"):
+    xvfb = st.get("xvfb")
+    if xvfb:
         try:
-            os.kill(st["xvfb"], signal.SIGTERM)
+            os.kill(xvfb, signal.SIGTERM)
         except ProcessLookupError:
             pass
     STATE.unlink(missing_ok=True)
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("setup")

@@ -2,16 +2,17 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check hook hooks-check replay-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check hook hooks-check replay-check typecheck
 
 all: check
 
 # once: the commit hook that keeps the game out of the repo, and the tools' venv
+# (pyproject.toml, uv.lock; uv lock after changing a dependency)
 setup:
 	git config core.hooksPath tools/hooks
 	chmod +x tools/hooks/pre-commit tools/*.sh tools/*.py
-	@if command -v uv >/dev/null; then uv venv -q --allow-existing .env --python 3.12 && VIRTUAL_ENV=.env uv pip install -q -r requirements.txt; \
-	else python3 -m venv .env && .env/bin/pip install -q -r requirements.txt; fi
+	@if command -v uv >/dev/null; then UV_PROJECT_ENVIRONMENT=.env uv sync -q --locked; \
+	else python3 -m venv .env && .env/bin/pip install -q 'pip>=25.1' && .env/bin/pip install -q --group tools --group dev; fi
 	@$(PY) -c 'import sys; sys.path.insert(0, "tools"); import genv; g = genv.ghidra_dir(); print("setup: Ghidra", g); print("setup: JDK", genv.java_home(g))'
 
 # copy the Steam install (or GAME=/path/to/dir) into orig/ and check it
@@ -118,6 +119,10 @@ replay-check: hook
 # the scripts' natives: build/map/script_bindings.tsv (docs/SCRIPTS.md); PROPOSE=1 prints new names
 script-bindings:
 	$(PY) tools/script_bindings.py $(if $(PROPOSE),--propose)
+
+# the tools' type annotations, checked by ty (pyproject.toml, [tool.ty])
+typecheck:
+	.env/bin/ty check
 
 # every tracked file passes tools/guard.py
 guard:

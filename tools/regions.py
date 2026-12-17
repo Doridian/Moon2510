@@ -7,6 +7,8 @@ for the ones listed in ALLOWED (the CRT's entry point calls WinMain). And the
 game region must end where the libraries begin: its last functions call
 into the game, or are only called from it.
 """
+from __future__ import annotations
+
 import os
 import sys
 
@@ -17,7 +19,7 @@ import symbols  # noqa: E402
 ALLOWED = {0x00720BA3}  # entry (WinMainCRTStartup) -> WinMain
 
 
-def main():
+def main() -> int:
     regions = symbols.load_regions()
     bad = 0
     with genv.Program() as prog:

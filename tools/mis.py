@@ -129,7 +129,7 @@ def parse(data: bytes, value: int | None = None, what: str = ".mis") -> Mission:
     return m
 
 
-def as_json(m: Mission) -> dict:
+def as_json(m: Mission) -> dict[str, object]:
     return {
         "version": m.version, "magic_in_file": m.in_file,
         "name": m.name.decode("latin-1"),

@@ -11,8 +11,12 @@ are ignored, and rebuilt by `make analyze`.
   `GHIDRA_INSTALL_DIR` or `ghidraRun`/`analyzeHeadless` on PATH.
 - A JDK 21 or later, through `JAVA_HOME`, `java` on PATH, or the one
   Ghidra's package wraps (Nix).
-- Python 3.12 or later; `make setup` makes the venv `.env/` (with `uv` if
-  it's there) and prints the Ghidra and JDK it found.
+- Python 3.12 or later; `make setup` makes the venv `.env/` from
+  `pyproject.toml` and `uv.lock` (with `uv` if it's there, else pip 25.1+)
+  and prints the Ghidra and JDK it found. After changing a dependency,
+  `uv lock`.
+- The tools are type-annotated: `make typecheck` runs ty over `tools/`
+  (CI does too). Annotate what you add.
 
 ## make analyze
 

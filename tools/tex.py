@@ -10,11 +10,14 @@ The layout is 0x619e40's and 0x61a2b0's. The pixel byte order (R, G, B, A)
 is read from the textures themselves, not yet from the code that uploads
 them (docs/FORMATS.md). Exported images are the game's: they stay in dump/.
 """
+from __future__ import annotations
+
 import argparse
 import os
 import struct
 import sys
 import zlib
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -49,10 +52,10 @@ class Image:
     width: int = 1
     height: int = 1
     mips: int = 1
-    extra: dict = field(default_factory=dict)
+    extra: dict[int, int] = field(default_factory=dict)
     data: bytes = b""
 
-    def pixels(self):
+    def pixels(self) -> int:
         """Pixels in all mip levels: each level a quarter of the one before (0x61a2b0)."""
         n = total = self.width * self.height
         for _ in range(self.mips - 1):
@@ -60,7 +63,7 @@ class Image:
             total += n
         return total
 
-    def pack(self):
+    def pack(self) -> bytes:
         out = bytearray(struct.pack("<I", self.format))
         if self.flags & WIDTH:
             out += struct.pack("<I", self.width)
@@ -79,10 +82,10 @@ class Image:
 @dataclass
 class Texture:
     flags: int
-    counts: tuple = (1, 1, 1)
-    images: list = field(default_factory=list)
+    counts: tuple[int, ...] = (1, 1, 1)
+    images: list[Image] = field(default_factory=list)
 
-    def pack(self):
+    def pack(self) -> bytes:
         out = bytearray(struct.pack("<III", MAGIC, VERSION, self.flags))
         for bit, n in zip(COUNTS, self.counts):
             if self.flags & bit:
@@ -94,36 +97,36 @@ class Texture:
         return bytes(out)
 
 
-def _product(c):
+def _product(c: tuple[int, ...]) -> int:
     return c[0] * c[1] * c[2]
 
 
 class _Reader:
-    def __init__(self, data, what):
+    def __init__(self, data: bytes, what: str) -> None:
         self.data, self.pos, self.what = data, 0, what
 
-    def u32(self):
+    def u32(self) -> int:
         if self.pos + 4 > len(self.data):
             raise FormatError(f"{self.what}: ends at {self.pos}")
         v = struct.unpack_from("<I", self.data, self.pos)[0]
         self.pos += 4
         return v
 
-    def take(self, n):
+    def take(self, n: int) -> bytes:
         if self.pos + n > len(self.data):
             raise FormatError(f"{self.what}: pixels run past the end")
         b = self.data[self.pos:self.pos + n]
         self.pos += n
         return b
 
-    def header(self):
+    def header(self) -> int:
         if self.u32() != MAGIC:
             raise FormatError(f"{self.what}: not a .tex")
         if (v := self.u32()) != VERSION:
             raise FormatError(f"{self.what}: version {v}")
         return self.u32()
 
-    def image(self, flags):
+    def image(self, flags: int) -> Image:
         if not flags & IMAGE:
             raise FormatError(f"{self.what}: image flags {flags:#x} without 0x02")
         im = Image(flags, self.u32())
@@ -147,7 +150,7 @@ class _Reader:
         return im
 
 
-def parse(data, what="texture"):
+def parse(data: bytes, what: str = "texture") -> Texture:
     r = _Reader(data, what)
     flags = r.header()
     counts = tuple(r.u32() if flags & bit else 1 for bit in COUNTS)
@@ -163,25 +166,25 @@ def parse(data, what="texture"):
     return t
 
 
-def png(width, height, rgba):
+def png(width: int, height: int, rgba: bytes) -> bytes:
     """A plain RGBA PNG."""
     rows = b"".join(b"\0" + rgba[y * width * 4:(y + 1) * width * 4] for y in range(height))
 
-    def chunk(kind, body):
+    def chunk(kind: bytes, body: bytes) -> bytes:
         return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
     return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
             + chunk(b"IDAT", zlib.compress(rows, 6)) + chunk(b"IEND", b""))
 
 
-def textures_in_archives():
+def textures_in_archives() -> Iterator[tuple[str, str, bytes]]:
     for p in sorted((ROOT / "orig" / "WDFiles").glob("*.wd")):
         arc = wd.parse(p.read_bytes(), str(p))
         for e in arc.entries:
-            if e.path.lower().endswith(b".tex") and not e.flags & wd.ARCHIVE:
-                yield p.name, e.path.decode("latin-1"), arc.member(e)
+            if e.path.lower().endswith(b".tex") and (data := arc.member(e)) is not None:
+                yield p.name, e.path.decode("latin-1"), data
 
 
-def cmd_info(args):
+def cmd_info(args: argparse.Namespace) -> None:
     for p in args.files:
         t = parse(Path(p).read_bytes(), p)
         print(f"{p}: flags {t.flags:#010x}, counts {t.counts}, {len(t.images)} images")
@@ -190,7 +193,7 @@ def cmd_info(args):
             print(f"  {i:4}: flags {im.flags:#010x} format {im.format:#x} {im.width}x{im.height} mips {im.mips} {extra}".rstrip())
 
 
-def cmd_png(args):
+def cmd_png(args: argparse.Namespace) -> None:
     out = Path(args.output)
     out.mkdir(parents=True, exist_ok=True)
     for p in args.files:
@@ -205,7 +208,7 @@ def cmd_png(args):
         print(f"tex: {p}: {len(t.images)} images to {out}/")
 
 
-def cmd_check(args):
+def cmd_check(args: argparse.Namespace) -> None:
     n = images = 0
     for arc, path, data in textures_in_archives():
         t = parse(data, f"{arc}:{path}")
@@ -218,7 +221,7 @@ def cmd_check(args):
     print(f"tex-check: {n} textures, {images} images, parse exactly and write back byte for byte")
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("info")

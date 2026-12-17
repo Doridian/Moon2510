@@ -188,11 +188,11 @@ def params_in_archives() -> Iterator[tuple[str, str, bytes]]:
     for p in sorted((ROOT / "orig" / "WDFiles").glob("*.wd")):
         arc = wd.parse(p.read_bytes(), str(p))
         for e in arc.entries:
-            if e.path.lower().endswith(b".par") and not e.flags & wd.ARCHIVE:
-                yield p.name, e.path.decode("latin-1"), arc.member(e)
+            if e.path.lower().endswith(b".par") and (data := arc.member(e)) is not None:
+                yield p.name, e.path.decode("latin-1"), data
 
 
-def as_json(p: Params) -> dict:
+def as_json(p: Params) -> dict[str, object]:
     def plain(v: object) -> object:
         if isinstance(v, bytes):
             return v.decode("latin-1")

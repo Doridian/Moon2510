@@ -28,6 +28,7 @@ import re
 import struct
 import subprocess
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -55,8 +56,10 @@ class HookError(Exception):
 
 # --- config/hooks.tsv -----------------------------------------------------------
 
-def load_table():
-    rows, last = [], -1
+def load_table() -> list[tuple[int, str, str]]:
+    """(address, name, status) from config/hooks.tsv."""
+    rows: list[tuple[int, str, str]] = []
+    last = -1
     for n, line in enumerate(TABLE.read_text().splitlines(), 1):
         if not line.strip() or line.startswith("#"):
             continue
@@ -80,7 +83,8 @@ def load_table():
 
 def load_probes() -> list[tuple[int, str, str]]:
     """(call site, callee, probe) from config/probes.tsv."""
-    rows, last = [], -1
+    rows: list[tuple[int, str, str]] = []
+    last = -1
     for n, line in enumerate(PROBES.read_text().splitlines(), 1):
         if not line.strip() or line.startswith("#"):
             continue
@@ -114,12 +118,12 @@ def check_probes(probes: list[tuple[int, str, str]], exe: fcompare.Exe,
 
 # --- compiling ------------------------------------------------------------------
 
-def compile_dir(srcdir, flags, outdir):
+def compile_dir(srcdir: Path, flags: list[str], outdir: Path) -> list[Path]:
     """Each .cpp in srcdir to outdir/NAME.obj, when the object is older than
     it or than any header beside it."""
     outdir.mkdir(parents=True, exist_ok=True)
     headers = max((h.stat().st_mtime for h in srcdir.glob("*.h")), default=0)
-    objs = []
+    objs: list[Path] = []
     for cpp in sorted(srcdir.glob("*.cpp")):
         obj = outdir / (cpp.stem + ".obj")
         objs.append(obj)
@@ -142,44 +146,47 @@ REL32 = 0x14     # IMAGE_REL_I386_REL32
 
 def called_relative(objs: list[Path]) -> set[str]:
     """The symbols objs reach by a relative relocation (a call or a jump)."""
-    names = set()
+    names: set[str] = set()
     for obj in objs:
         coff = fcompare.Coff(obj)
         for sec in coff.sections:
-            for si, typ in sec["relocs"].values():
+            for si, typ in sec.relocs.values():
                 if typ == REL32 and si in coff.symbols:
-                    names.add(coff.symbols[si]["name"])
+                    names.add(coff.symbols[si].name)
     return names
 
 
-def defined_and_undefined(objs):
+def defined_and_undefined(objs: list[Path]) -> tuple[dict[str, bool], set[str]]:
     """{symbol: is code} for the external symbols objs define, and the set of
     those they use without defining."""
-    defined, undefined = {}, set()
+    defined: dict[str, bool] = {}
+    undefined: set[str] = set()
     for obj in objs:
         coff = fcompare.Coff(obj)
         for s in coff.symbols.values():
-            if s["cls"] != 2:
+            if s.cls != 2:
                 continue
-            if s["sec"] > 0:
-                defined[s["name"]] = coff.sections[s["sec"] - 1]["code"]
-            elif s["sec"] == 0 and s["value"] == 0:
-                undefined.add(s["name"])
+            if s.sec > 0:
+                defined[s.name] = coff.sections[s.sec - 1].code
+            elif s.sec == 0 and s.value == 0:
+                undefined.add(s.name)
     return defined, undefined - set(defined)
 
 
-def functions(defined):
+def functions(defined: dict[str, bool]) -> dict[str, str]:
     """{plain name: symbol} for the functions defined."""
     return {fcompare.plain(sym): sym for sym, code in defined.items() if code}
 
 
 # --- the original's addresses ---------------------------------------------------
 
-def original_addresses():
+def original_addresses() -> tuple[int, dict[str, int], dict[str, int]]:
+    """The executable's timestamp, its import slots by name and the
+    original's addresses by name."""
     import pefile
     pe = pefile.PE(str(fcompare.EXE), fast_load=True)
     pe.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_IMPORT"]])
-    imports = {imp.name.decode(): imp.address
+    imports: dict[str, int] = {imp.name.decode(): imp.address
                for dll in getattr(pe, "DIRECTORY_ENTRY_IMPORT", []) for imp in dll.imports if imp.name}
     named = library_names()
     named.update({s.name: s.address for s in symbols.load()})
@@ -204,7 +211,7 @@ def library_names() -> dict[str, int]:
     return names
 
 
-def resolve(name, imports, named):
+def resolve(name: str, imports: dict[str, int], named: dict[str, int]) -> int | None:
     """The original's address for an undefined COFF symbol, or None."""
     if name.startswith("__imp_"):
         return imports.get(fcompare.plain(name[6:]))
@@ -231,11 +238,12 @@ class CoffWriter:
         self.relocs: list[tuple[int, int]] = []    # (offset, symbol index), DIR32
         self.code = code
 
-    def symbol(self, name, value=0, section=0, typ=0, cls=2, aux=b""):
+    def symbol(self, name: str, value: int = 0, section: int = 0, typ: int = 0, cls: int = 2,
+               aux: bytes = b"") -> int:
         self.symbols.append((name, value, section, typ, cls, aux))
         return sum(1 + len(s[5]) // 18 for s in self.symbols[:-1])
 
-    def write(self, path):
+    def write(self, path: Path) -> None:
         nsec = 1 if self.data else 0
         hdr = 20
         sec_hdr = hdr
@@ -343,7 +351,7 @@ def write_thunks(path: Path, addresses: dict[str, int]) -> None:
 
 # --- linking --------------------------------------------------------------------
 
-def link(args):
+def link(args: Sequence[str | Path]) -> None:
     rel = [os.path.relpath(a, OUT) if isinstance(a, Path) else a for a in args]
     r = subprocess.run(["nice", "-n", "10", str(VC6), "link", "/nologo", "/MACHINE:I386", *rel],
                        cwd=OUT, capture_output=True, text=True)
@@ -354,7 +362,7 @@ def link(args):
         raise HookError("link failed")
 
 
-def check(rows, ours):
+def check(rows: list[tuple[int, str, str]], ours: dict[str, str]) -> None:
     """Every function in src/ is in the table, and every one there is in src/."""
     exe = fcompare.Exe()
     listed = {name for _, name, _ in rows}
@@ -370,7 +378,7 @@ def check(rows, ours):
         raise HookError(f"src/ defines functions {TABLE.name} doesn't list: {', '.join(stray)}")
 
 
-def cmd_build(args):
+def cmd_build(args: argparse.Namespace) -> None:
     rows = load_table()
     probes = load_probes()
     src_objs = compile_dir(SRC, GAME_FLAGS, OBJ / "src")
@@ -382,7 +390,8 @@ def cmd_build(args):
     check(rows, ours)
 
     stamp, imports, named = original_addresses()
-    absolutes, missing = {}, []
+    absolutes: dict[str, int] = {}
+    missing: list[str] = []
     # hook/ defines a few names src/ needs from a C runtime it isn't linked
     # with (_fltused)
     hook_defined, hook_undefined = defined_and_undefined(dll_objs)
@@ -415,7 +424,7 @@ def cmd_build(args):
           f" build/hook/e2150hook.dll, build/hook/e2150load.exe")
 
 
-def cmd_check(args):
+def cmd_check(args: argparse.Namespace) -> None:
     rows = load_table()
     load_probes()
     objs = sorted((OBJ / "src").glob("*.obj"))
@@ -425,7 +434,7 @@ def cmd_check(args):
     print(f"hooks: {len(rows)} functions, ok" + ("" if objs else " (the table; no objects to check it against)"))
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("build")

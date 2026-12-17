@@ -44,7 +44,7 @@ def parse(data: bytes, what: str = "language") -> list[tuple[bytes, bytes]]:
         raise FormatError(f"{what}: version {u32(4)}, 0x6ee0e0 reads only {VERSION}")
     at, pairs = 12, []
     for _ in range(u32(8)):
-        pair = []
+        pair: list[bytes] = []
         for _ in range(2):
             n = u32(at)
             if at + 4 + n > len(data):
@@ -68,8 +68,8 @@ def languages_in_archives() -> Iterator[tuple[str, str, bytes]]:
     for p in sorted((ROOT / "orig" / "WDFiles").glob("*.wd")):
         arc = wd.parse(p.read_bytes(), str(p))
         for e in arc.entries:
-            if e.path.lower().endswith(b".lan") and not e.flags & wd.ARCHIVE:
-                yield p.name, e.path.decode("latin-1"), arc.member(e)
+            if e.path.lower().endswith(b".lan") and (data := arc.member(e)) is not None:
+                yield p.name, e.path.decode("latin-1"), data
 
 
 def cmd_info(args: argparse.Namespace) -> None:
