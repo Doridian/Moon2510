@@ -796,6 +796,7 @@
 0071e8fe	func	_initterm	called by the CRT startup with the bounds of each initializer table (__xc_a..__xc_z and three others), and calls every entry
 0071ea10	func	_except_handler3	the handler every one of the game's 32 SEH frames registers (pushed before its fs:[0] link); 189 bytes in the CRT region, the size and shape of VC6's _except_handler3; no C++ EH in the binary
 0071f80b	func	tolower	the multithreaded VC6 CRT's tolower.c: with the C locale (__lc_handle[LC_CTYPE] at 00a6a350 zero) adds 0x20 to A-Z; otherwise takes _SETLOCALE_LOCK (0x13) around the locale-aware version (0071f87a); Function ID left it unnamed
+0071fdf7	func	isspace	the VC6 CRT's isspace (function form of the ctype macro): with __mb_cur_max (007593b0) over 1 calls _isctype(c, _SPACE=8) (00722b73), else _pctype[c] (007591a4) & 8; Function ID left it unnamed
 00720ba3	func	entry	the PE header's AddressOfEntryPoint (the CRT's WinMainCRTStartup)
 00740000	data	__xc_a	the start of the table the CRT startup (0071e7f8) passes to _initterm: 515 C++ dynamic initializers
 00740824	data	__xc_z	the end of that table, the other bound passed to _initterm

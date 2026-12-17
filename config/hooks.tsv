@@ -1176,4 +1176,44 @@
 006f3060	FUN_006f3060	fix	the clock: the performance counter, not rdtsc (src/clock.cpp)
 006f3070	FUN_006f3070	fix	the clock's rate exactly, not a calibration whose use wraps at a 4.295 GHz TSC
 006f32e0	FUN_006f32e0	match
+006f3da0	Class_0073d070::FUN_006f3da0	equiv	the same bytes: the map has no size for it, so the comparer counts the padding after its ret
+006f3db0	Class_0073d078::FUN_006f3db0	match
+006f3dd0	Class_0073d078::FUN_006f3dd0	match
+006f3e00	Class_0073d078::FUN_006f3e00	match
+006f3e20	Class_0073d078::FUN_006f3e20	equiv	VC6 8168 puts the failure exit after the returns, where the original puts it between the read and write arms of the buffer's end
+006f3f60	Class_0073d078::FUN_006f3f60	match
+006f4030	Class_0073d078::FUN_006f4030	match
+006f4190	Class_0073d078::FUN_006f4190	match
+006f4200	Class_0073d078::FUN_006f4200	equiv	VC6 8168 keeps the count in a register where the original keeps it on the stack, and swaps the copy's address operands
+006f4370	Class_0073d078::FUN_006f4370	equiv	block order and register choice in the line reader's state machine (the original jumps between its newline and character arms); the same tests in the same order
+006f4590	Class_0073d078::FUN_006f4590	match
+006f4660	Class_0073d078::FUN_006f4660	equiv	VC6 8168 keeps this in ecx and the position in eax; the original moves this to eax and clears the position first
+006f46f0	Class_0073d078::FUN_006f46f0	equiv	register choice around the zlib arm's room (the original keeps it in eax across the write loop)
+006f4910	Class_0073d078::FUN_006f4910	match
+006f4990	Class_0073d078::FUN_006f4990	match
+006f4a60	Class_0073d078::FUN_006f4a60	match
+006f4b70	Class_0073d08c::FUN_006f4b70	match
+006f4ba0	Class_0073d08c::FUN_006f4ba0	match
+006f4bf0	Class_0073d08c::FUN_006f4bf0	match
+006f4c40	Class_0073d08c::FUN_006f4c40	match
+006f4c80	Class_0073d08c::FUN_006f4c80	equiv	VC6 8168 places the open-existing arm and the success return in the other order
+006f4d80	Class_0073d08c::FUN_006f4d80	match
+006f4dc0	Class_0073d08c::FUN_006f4dc0	match
+006f4f40	Class_0073d08c::FUN_006f4f40	equiv	block order: VC6 8168 places the failure exits and the plain write differently
+006f5100	Class_0073d08c::FUN_006f5100	match
+006f5120	FUN_006f5120	equiv	VC6 8168 steps past the separator after the copy where the original steps before it
+006f5210	Class_0073d0a0::FUN_006f5210	match
+006f5250	Class_0073d0a0::FUN_006f5250	equiv	register choice: VC6 8168 keeps the step on the stack and drops the test of the open's result the original keeps
+006f52f0	Class_0073d0a0::FUN_006f52f0	match
+006f5320	Class_0073d0a0::FUN_006f5320	equiv	register choice and order of the argument checks' loads; the result is the same 0 or 1
+006f53a0	Class_0073d0a0::FUN_006f53a0	match
+006f53b0	Class_0073d0a0::FUN_006f53b0	match
+006f5410	Class_0073d0a0::FUN_006f5410	match
+006f54f0	Class_0073d0b4::FUN_006f54f0	match
+006f5530	Class_0073d0b4::FUN_006f5530	equiv	VC6 8168 schedules one move of this before the name's clearing
+006f5730	Class_0073d0b4::FUN_006f5730	match
+006f5910	Class_0073d0b4::FUN_006f5910	equiv	VC6 8168 schedules one move of this before the name's clearing
+006f59d0	Class_0073d0b4::FUN_006f59d0	equiv	register choice around the index entry's release and the joined path
+006f5bf0	Class_0073d0b4::FUN_006f5bf0	equiv	register choice around the data directory's copy
+006f71f0	Class_0073d070::FUN_006f71f0	match
 006ffde0	FUN_006ffde0	match
