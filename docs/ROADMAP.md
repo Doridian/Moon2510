@@ -146,7 +146,13 @@ What everything else stands on, in an order that lets us see and test it:
             its tiles. Left: bit 7 of the terrain grid, bit 13 of the
             water grid, the tile set's first byte, a few object-line
             numbers, and what the tunnels' points shape.
-      - [ ] The parameters' meanings.
+      - [ ] The parameters' meanings. Started: the schema the game checks
+            them against once loaded (docs/FORMATS.md, "What the values
+            are"): value 0 is the kind of object, the class whose slot 0
+            returns it, with its struct's size and the words that name
+            other entries; the data groups' structs by the game's names;
+            the mesh and the hit points. `make par-check` checks both
+            files against it. Left: what most words mean.
 - [ ] **The scripts**: the `.eco` loader, the code that runs scripts, the
       native functions they call. A disassembler for `.eco` (`tools/eco.py`).
       - [x] The format and the linker: scripts are i386 machine code that

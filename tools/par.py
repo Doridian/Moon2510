@@ -3,8 +3,11 @@
 
   par.py info FILE.par...        the header and each collection's counts
   par.py dump FILE.par [-o FILE] every record as JSON (default dump/par/<name>.json)
-  par.py check                   every .par in orig/'s archives parsed and written
-                                 back byte for byte (make par-check)
+  par.py schema FILE.par...      the entries by kind, the class each kind makes and
+                                 its words, and whether the file meets the schema
+  par.py check                   every .par in orig/'s archives parsed, checked
+                                 against the schema, and written back byte for
+                                 byte (make par-check)
 
 The layout is the reader's, 0x4ba160: a magic, a word, then two collections,
 each a count, a word and that many records. A record of the first
@@ -14,6 +17,11 @@ or a string as a kind byte says. A record of the second (Class_00735bb0,
 0x531910) has fixed fields. What the fields mean is in the code that reads
 the records once loaded, not in the file. Dumps are the game's data: they
 stay in dump/.
+
+Once loaded, the game checks the entries against a schema that static
+objects register before WinMain runs (SCHEMA below, docs/FORMATS.md): an
+entry's value 0 is the kind of object it makes, and each kind has a struct
+of so many words, some of which name other entries.
 """
 import argparse
 import json
@@ -30,6 +38,92 @@ import wd  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 MAGIC = 0x00524150   # "PAR\0", 0x4ba160 compares it
 NO_INDEX = 0xFFFFFFFF    # a collection's word: kept unless it's this (0x4ba7d0)
+
+
+# The schema (docs/FORMATS.md, "What the values are"), from the static
+# registrations at 0x4bb180-0x4bccf0. 0x4bd4e0 checks the loaded entries
+# against it, at the end of 0x4b9d40, and the load fails if one doesn't meet
+# it.
+#
+# KIND_SIZES (0x4bcda0: kind, size): an entry whose value 0 has all of a
+# kind's bits makes an object of a class on that kind (the class whose slot 0
+# returns it), and has the struct's words: exactly as many for the kind
+# itself, at least as many for one built on it (0x4bd6b0). The kinds are the
+# classes' slot 0 constants; a class's bits include its base's.
+KIND_SIZES: dict[int, int] = {
+    0x0: 0x38, 0x1: 0x54, 0x2: 0x4c, 0x101: 0x7c, 0x102: 0x94, 0x201: 0x60, 0x202: 0xb0,
+    0x401: 0x54, 0x402: 0x5c, 0x801: 0x60, 0x802: 0x64, 0x1002: 0x4c, 0x10004: 0xe4,
+    0x10101: 0x148, 0x10201: 0x60, 0x10401: 0x90, 0x20201: 0x60, 0x20401: 0x5c,
+    0x40101: 0x84, 0x40401: 0x98, 0x80101: 0x80, 0x80401: 0x84, 0x100401: 0x54,
+    0xc00101: 0xc4, 0x1020201: 0x6c, 0x1020401: 0x5c, 0x1040101: 0x8c, 0x1100401: 0x54,
+    0x1c00101: 0xd8, 0x2040101: 0x94, 0x2100401: 0x54, 0x2c00101: 0x144,
+    0x4040101: 0xac, 0x4c00101: 0xf0, 0x8c00101: 0xec, 0x80000000: 0x38,
+}
+# KIND_REFS (0x4bd150: kind, the name's offset, the id's): in an entry of
+# the kind, the string at the offset names another entry (or is empty), and
+# the word after it, -1 in the file, gets that entry's id when loaded
+# (0x4bd790; 0x4ba660 looks the name up). Every registration puts the id
+# right after the name, so only the names' offsets are kept.
+KIND_REFS: dict[int, tuple[int, ...]] = {
+    0x0: (0x18, 0x20, 0x28, 0x30),
+    0x101: (0x58, 0x60),
+    0x102: (0x60, 0x8c),
+    0x201: (0x58,),
+    0x10004: (0x44, 0x58, 0x6c, 0x80, 0x94, 0xa8, 0xbc, 0xd0),
+    0x10101: (0x88, 0x90, 0x98, 0xa0, 0xa8, 0xb4, 0xbc, 0xc4, 0xcc, 0xd8, 0xfc, 0x10c,
+              0x114, 0x120, 0x12c, 0x13c),
+    0x10401: (0x60, 0x88),
+    0x40401: (0x58, 0x64, 0x70, 0x7c),
+    0xc00101: (0x9c, 0xa4, 0xac, 0xb4, 0xbc),
+    0x1040101: (0x84,),
+    0x2c00101: (0xc4, 0xcc, 0x13c),
+    0x4c00101: (0xe8,),
+    0x8c00101: (0xc8, 0xe4),
+}
+# The kinds' classes: the class whose slot 0 returns the kind
+# (config/classes.tsv). Kind 0 is the map object's, whose slot 0 returns 0.
+KIND_CLASSES: dict[int, str] = {
+    0x0: "00730aec", 0x1: "007372b8", 0x2: "0072f50c", 0x101: "0072b6fc", 0x102: "0072d8d4",
+    0x201: "00733060", 0x202: "00735148", 0x401: "0072eabc", 0x402: "0072e3d8",
+    0x801: "00731624", 0x802: "0073118c", 0x1002: "0073832c", 0x10004: "00732c88",
+    0x10101: "0072c744", 0x10201: "0072cdc4", 0x10401: "00732114", 0x20101: "00733594",
+    0x20201: "00737df8",
+    0x20401: "0072f9b0", 0x40101: "007387c8", 0x40401: "00730438", 0x80101: "00736cf8",
+    0x80401: "007367d0", 0x100401: "0072efe0", 0xc00101: "00732688", 0x1020201: "0072bcf8",
+    0x1020401: "0072fed8", 0x1040101: "00738d7c", 0x1100401: "0073a350",
+    0x1c00101: "007377f4", 0x2040101: "0073933c", 0x2100401: "0072c21c",
+    0x2c00101: "0072d2e4", 0x4040101: "007398f0", 0x4c00101: "00731b44",
+    0x8c00101: "00735bc4", 0x80000000: "00739ec0",
+}
+# Groups of these types (a group's second word) hold data, not objects: the
+# kinds' checks skip them (0x4bd6b0, 0x4bd790).
+DATA_TYPES = (7, 8, 9, 10)
+# TYPE_SIZES (0x4bcf90: the struct's name, a group type, size): every entry
+# of a group of the type has the struct's words. 0x4bd4e0 checks types 7 and
+# 9 only: 8 and 10 hold several structs. The names are the game's (the
+# strings each registration passes).
+TYPE_SIZES: tuple[tuple[str, int, int], ...] = (
+    ("CShieldGeneratorData", 7, 0x14),
+    ("CSoundPackData", 8, 0x20),
+    ("CTalkPackData", 8, 0x1c),
+    ("CPlayerTalkPackData", 8, 0x5c),
+    ("CTalkPackDelaysData", 10, 0x1c),
+    ("CPlayerTalkPackDelaysData", 10, 0x5c),
+    ("CMusicPackData", 10, 0x4c),
+    ("CMeshButtonData", 10, 0x14),
+    ("CPlayerInterfaceMeshesData", 10, 0x40),
+    ("CSpecialMeshData", 10, 0x8),
+    ("CExperienceLevelData", 10, 0x18),
+    ("CSpecialUpdateLinkData", 9, 0x8),
+    ("CSpecialNameData", 10, 0x4),
+)
+CHECKED_TYPES = (7, 9)
+# TYPE_REFS (0x4bd310: the struct's name, a group type, the name's offset,
+# the id's): as KIND_REFS, for every entry of a group of the type (0x4bd890).
+TYPE_REFS: tuple[tuple[str, int, int], ...] = (
+    ("CSpecialUpdateLinkData", 9, 0x0),
+)
+NO_ID = 0xFFFFFFFF      # an id the loader fills in, in the file
 
 
 class FormatError(Exception):
@@ -184,6 +278,61 @@ def parse(data: bytes, what: str = "parameters") -> Params:
     return p
 
 
+def schema_problems(p: Params) -> list[str]:
+    """Where the entries don't meet the schema, as 0x4bd4e0 checks it (and
+    0x4ba3d0 before it: names unique), and with the id after each name -1,
+    as the file holds it."""
+    problems: list[str] = []
+    names: set[bytes] = set()
+    for g in p.groups:
+        for e in g.entries:
+            if e.name in names:
+                problems.append(f"{e.name!r}: a second entry of the name")
+            names.add(e.name)
+
+    def ref(e: Entry, at: int, what: str) -> None:
+        i = at // 4
+        if i + 1 >= len(e.values):
+            problems.append(f"{e.name!r}: no word {i + 1} for {what}")
+            return
+        name, id_ = e.values[i], e.values[i + 1]
+        if not isinstance(name, bytes) or id_ != NO_ID:
+            problems.append(f"{e.name!r}: words {i}, {i + 1} aren't a name and -1 ({what})")
+        elif name and name not in names:
+            problems.append(f"{e.name!r}: word {i} names no entry ({what})")
+
+    for g in p.groups:
+        if g.b in DATA_TYPES:
+            continue
+        for e in g.entries:
+            if not e.values or not isinstance(e.values[0], int):
+                problems.append(f"{e.name!r}: no kind in word 0")
+                continue
+            kind = e.values[0]
+            for k, size in KIND_SIZES.items():
+                if kind & k == k:
+                    n, want = len(e.values), size // 4
+                    if n != want if kind == k else n < want:
+                        problems.append(f"{e.name!r}: {n} words, kind {k:#x}'s struct has {want}")
+            for k, offsets in KIND_REFS.items():
+                if kind & k == k:
+                    for at in offsets:
+                        ref(e, at, f"kind {k:#x}")
+    for name, t, size in TYPE_SIZES:
+        if t not in CHECKED_TYPES:
+            continue
+        for g in p.groups:
+            if g.b == t:
+                problems += [f"{e.name!r}: {len(e.values)} words, {name} has {size // 4}"
+                             for e in g.entries if len(e.values) != size // 4]
+    for name, t, at in TYPE_REFS:
+        for g in p.groups:
+            if g.b == t:
+                for e in g.entries:
+                    ref(e, at, name)
+    return problems
+
+
 def params_in_archives() -> Iterator[tuple[str, str, bytes]]:
     for p in sorted((ROOT / "orig" / "WDFiles").glob("*.wd")):
         arc = wd.parse(p.read_bytes(), str(p))
@@ -226,17 +375,43 @@ def cmd_dump(args: argparse.Namespace) -> None:
     print(out)
 
 
+def cmd_schema(args: argparse.Namespace) -> None:
+    for f in args.files:
+        p = parse(Path(f).read_bytes(), f)
+        by_kind: dict[int, int] = {}
+        for g in p.groups:
+            if g.b not in DATA_TYPES:
+                for e in g.entries:
+                    if e.values and isinstance(e.values[0], int):
+                        by_kind[e.values[0]] = by_kind.get(e.values[0], 0) + 1
+        print(f"{f}:")
+        for kind, n in sorted(by_kind.items()):
+            size = KIND_SIZES.get(kind)
+            words = f"{size // 4} words" if size is not None else "no struct of its own"
+            cls = KIND_CLASSES.get(kind, "?")
+            print(f"  kind {kind:#010x}: {n:4} entries, class {cls}, {words}")
+        problems = schema_problems(p)
+        for problem in problems:
+            print(f"  {problem}")
+        print(f"  {'meets the schema' if not problems else f'{len(problems)} problems'}")
+
+
 def cmd_check(args: argparse.Namespace) -> None:
     n = records = 0
     for arc, path, data in params_in_archives():
         p = parse(data, f"{arc}:{path}")
         if p.pack() != data:
             raise SystemExit(f"par-check: {arc}:{path} doesn't write back byte for byte")
+        problems = schema_problems(p)
+        if problems:
+            raise SystemExit(f"par-check: {arc}:{path} doesn't meet the schema: {problems[0]}"
+                             f" ({len(problems)} in all)")
         n += 1
         records += len(p.groups) + len(p.items)
     if not n:
         raise SystemExit("par-check: no parameters (make import first)")
-    print(f"par-check: {n} files, {records} records, parse exactly and write back byte for byte")
+    print(f"par-check: {n} files, {records} records, parse exactly, meet the schema and write"
+          f" back byte for byte")
 
 
 def main() -> None:
@@ -247,10 +422,13 @@ def main() -> None:
     s = sub.add_parser("dump")
     s.add_argument("file")
     s.add_argument("-o", "--output")
+    s = sub.add_parser("schema")
+    s.add_argument("files", nargs="+")
     sub.add_parser("check")
     args = ap.parse_args()
     try:
-        {"info": cmd_info, "dump": cmd_dump, "check": cmd_check}[args.cmd](args)
+        {"info": cmd_info, "dump": cmd_dump, "schema": cmd_schema,
+         "check": cmd_check}[args.cmd](args)
     except (FormatError, wd.FormatError) as e:
         raise SystemExit(f"par: {e}")
 
