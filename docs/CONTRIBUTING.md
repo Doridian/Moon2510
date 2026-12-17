@@ -44,12 +44,14 @@ range or class), so two people don't do the same work:
   `evidence` columns (the rest is generated) and run `make classes-check`.
   A `?` after a base means the evidence conflicts: check it with
   `tools/classes.py --explain`.
-- **More script natives.** 167 of 1240 are named (docs/SCRIPTS.md). About
-  500 report a borrowed name, which isn't evidence. Establish what they are
-  by other means. `.eco` files call natives by index and carry no names
-  (docs/SCRIPTS.md). `make script-usage` lists the 365 natives the
-  scripts call, most-used first if you sort it. Start from
-  `make script-bindings`.
+- **Name the remaining script natives.** Every native is decompiled in
+  `src/natives_*.cpp` and played (docs/HOOK.md), but about 400 of the
+  functions in `config/hooks.tsv` still carry their `FUN_` name: they
+  report no name, or a borrowed one, which isn't evidence
+  (docs/SCRIPTS.md, "Errors and names"). Establish what they are from
+  their own code. `.eco` files call natives by index and carry no names.
+  `make script-usage` lists the 365 natives the scripts call, most-used
+  first if you sort it.
 - **The renderer interface.** docs/SUBSYSTEMS.md has the blocks: the three
   renderer backends and the calls into them from outside. Run
   `make subsystems` before naming anything near the platform layer. The
@@ -65,10 +67,11 @@ range or class), so two people don't do the same work:
 
 Phase 2 is under way: the `.wd` archives and the `.eco` format are done
 (docs/FORMATS.md), the original runs under Wine on a hidden display
-(docs/RUNNING.md), and the hook DLL puts our functions into it
-(docs/HOOK.md), and the replay harness has begun (`make replay-check`).
-The other formats, what calls into the scripts, and the harness's orders
-and state are open.
+(docs/RUNNING.md), the hook DLL puts our functions into it (docs/HOOK.md),
+over 1100 of them so far, all the script natives included, and the replay
+harness plays a skirmish and a campaign's base with ours and without
+(`make replay-check`). The levels and terrains, what calls into the
+scripts, and the harness's orders and finer state are open.
 
 
 ## Making a change
