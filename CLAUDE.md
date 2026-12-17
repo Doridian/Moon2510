@@ -71,6 +71,8 @@ make wd-check       # every .wd archive rebuilt by tools/wd.py, byte for byte (d
 make wd-extract     # the archives' members into dump/wd/ (ignored), with a manifest each
 make eco-check      # every .eco script parsed, its relocations checked, written back byte for byte
 make script-usage   # natives' call sites across all scripts, build/map/script_usage.tsv
+make eco-c          # the scripts translated to C for the port, build/eco/, each compiled (tools/eco_c.py)
+make eco-c-test     # each translation run beside the script's original code and compared (cc -m32)
 make tex-check      # every .tex parsed and written back byte for byte (tools/tex.py png: PNGs to dump/)
 make par-check      # both .par parsed and written back byte for byte (tools/par.py dump: JSON to dump/)
 make lan-check      # the .lan parsed and written back byte for byte (tools/lan.py dump: JSON to dump/)
