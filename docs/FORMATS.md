@@ -434,10 +434,85 @@ An item (`Class_00735bb0`, 0x531910) has fixed fields: six words, two
 strings, a word, a string, a word, then a count and that many words (none
 to two in the install). Their meanings aren't established either.
 
+### What the values are
+
+An entry's values are a C struct, read by offset: a word is 4 bytes, and a
+string is held as a pointer, so value *n* is at offset 4*n*. Which struct
+it is comes from the entry itself, and the game checks it once the file is
+loaded: at the end of 0x4b9d40, 0x4ba3d0 indexes the entries by name (a
+name used twice fails the load) and 0x4bd4e0 checks them against a schema
+that static objects register before WinMain (their initializers are at
+0x4bb180–0x4bccf0). A load that fails the check fails.
+
+**Value 0 is the kind of object the entry makes.** Each kind is the
+constant that slot 0 of one class returns, and a class's kind has its
+base's bits: kind 0 is the map object (`Class_00730aec`, whose slot 0
+returns 0), kind 1 `Class_007372b8` on it, 0x101 `Class_0072b6fc` on that,
+0x10101 the building (`Class_0072c744`) on that. A registration (0x4bcda0)
+gives a kind's struct size: an entry of exactly that kind has that many
+words, and one of a kind built on it at least as many (0x4bd6b0). Another
+(0x4bd150) marks a string in a kind's struct as the name of another entry
+(or empty). The word after it is -1 in the file, and the loader puts the
+named entry's id there (0x4bd790, through 0x4ba660's lookup by name), so
+the code follows it without searching. Groups of types 7 to 10 (a group's
+second word) hold data, not objects, and these checks skip them.
+
+| kind | class | words | names of other entries at |
+| --- | --- | --- | --- |
+| 0 | `Class_00730aec` | 14 | 6, 8, 10, 12 |
+| 0x1 | `Class_007372b8` | 21 | |
+| 0x2 | `Class_0072f50c` | 19 | |
+| 0x101 | `Class_0072b6fc` | 31 | 22, 24 |
+| 0x102 | `Class_0072d8d4` | 37 | 24, 35 |
+| 0x201 | `Class_00733060` | 24 | 22 |
+| 0x10101 | `Class_0072c744` (the building) | 82 | 16 values from 34 to 79 |
+| 0x20101 | `Class_00733594` (the unit with a list) | none of its own | |
+| 0xc00101 | `Class_00732688` | 49 | 39, 41, 43, 45, 47 |
+| 0x10004 | `Class_00732c88` (on the counted base, not a map object) | 57 | 17 to 52, every fifth |
+
+`tools/par.py` holds the whole schema (36 kinds, `KIND_SIZES`,
+`KIND_REFS`, `KIND_CLASSES`). Every registered kind is the slot 0 constant
+of exactly one class in `config/classes.tsv`, and the classes' bases agree
+with the bits.
+
+What the base's words are, from the code that reads them:
+
+- Value 1 is the object's mesh. The map object's slot 6 (0x4768f0), which
+  sets an object's entry, passes it to 0x5ef7a0, which caches meshes by
+  name and loads one with 0x5eebd0. That formats the name with the string
+  resources 0x1201 and 0x1202, the name with `.msh` and with `.aod`, and
+  opens them.
+- Value 7, the id that value 6 names, is the entry 0x4768f0 gives
+  0x675a30, whose result the object keeps at +0x18.
+- Value 14, in a kind 1 struct (`Class_007372b8`'s), is the object's hit
+  points when made. That class's slot 6 (0x546620) sets +0x44 and +0x46 to
+  it, and +0x44 is what `GetHP` returns (slot 48, 0x54b690).
+- Value 38 of a unit, bits 3 to 5, sort the units in
+  `GetNumberOfUnits_460`.
+
+The data groups' entries are structs the game names in its registrations
+(0x4bcf90, 0x4bd310; the names are strings it passes). 0x4bd4e0 checks the
+sizes of types 7 and 9 only: types 8 and 10 hold several structs, which
+it doesn't tell apart there.
+
+| type | structs (words) |
+| --- | --- |
+| 7 | `CShieldGeneratorData` (5) |
+| 8 | `CSoundPackData` (8), `CTalkPackData` (7), `CPlayerTalkPackData` (23) |
+| 9 | `CSpecialUpdateLinkData` (2): value 0 names an entry, its id in value 1 |
+| 10 | `CTalkPackDelaysData` (7), `CPlayerTalkPackDelaysData` (23), `CMusicPackData` (19), `CMeshButtonData` (5), `CPlayerInterfaceMeshesData` (16), `CSpecialMeshData` (2), `CExperienceLevelData` (6), `CSpecialNameData` (1) |
+
+A group's first word is 0 to 3. The entries of groups 1, 2 and 3 have
+names that start with the three sides' (ED, UCS, LC), the same numbers
+the players' races have (+0x2c of `Class_00730a1c`); those of group 0
+don't. What the second word means beyond 7 to 10 isn't established; the
+kinds show what each group holds (`tools/par.py schema`).
+
 ```
 tools/par.py info dump/wd/Parameters.wd/Parameters/EARTH2150.par   # counts, the groups' pairs
 tools/par.py dump dump/wd/Parameters.wd/Parameters/EARTH2150.par   # JSON into dump/par/
-make par-check                                                     # both, byte for byte
+tools/par.py schema dump/wd/Parameters.wd/Parameters/EARTH2150.par # entries by kind, and the check
+make par-check                                                     # both: byte for byte, and the schema
 ```
 
 ## The language table (`.lan`)
