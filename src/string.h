@@ -23,15 +23,15 @@ public:
     // can't have them. A string made in a function is set up with init (a
     // reference to the empty one) and let go with release, as the game does
     // inline.
-    void init();
-    void release();
+    __forceinline void init();
+    __forceinline void release();
 
     void FUN_006fe590(unsigned length);     // a buffer of this length: only while there's none
-    void make(const char *text);            // a string of the text, made inline (below)
+    __forceinline void make(const char *text);  // a string of the text, made inline (below)
 
     // The text added at the end, inline wherever the game does it: a buffer
     // of its own with room first if this one is shared or too small
-    void append(const char *text)
+    __forceinline void append(const char *text)
     {
         unsigned length = strlen(text);
         if (!field_0)
@@ -45,10 +45,11 @@ public:
     }
     void FUN_006fe5c0(unsigned room);       // a buffer with this room, the characters kept
     void FUN_006fe660(unsigned room);       // an empty buffer with this room, the old one let go
+    int FUN_006ff580(char c, int start);    // the last c after start: its index, or -1
 
     // The text copied in, inline wherever the game assigns one: a buffer of
     // its own first if this one is shared or too small
-    void assign(const char *text)
+    __forceinline void assign(const char *text)
     {
         unsigned length = strlen(text);
         if (!field_0)
@@ -59,6 +60,16 @@ public:
         memcpy(buffer->field_c, text, length);
         buffer->field_8 = length;
         buffer->field_c[length] = 0;
+    }
+
+    // The characters, made its own first if the buffer is shared: inline
+    // wherever the game takes one to write (the operator [] that isn't
+    // const)
+    char *own()
+    {
+        if (field_0->field_0 > 1)
+            FUN_006fe5c0(field_0->field_8);
+        return field_0->field_c;
     }
 
     // Whether it has no characters, inline
@@ -74,7 +85,7 @@ public:
 
 // A new string of the text: the game's inline constructor from text, which
 // makes its buffer at once (0x5723f0)
-inline void Type_006fe590::make(const char *text)
+__forceinline void Type_006fe590::make(const char *text)
 {
     unsigned length = strlen(text);
     FUN_006fe590(length);
@@ -87,13 +98,13 @@ inline void Type_006fe590::make(const char *text)
 // The empty string, which new ones share
 extern "C" Type_006fe590 DAT_0075a028;
 
-inline void Type_006fe590::init()
+__forceinline void Type_006fe590::init()
 {
     field_0 = DAT_0075a028.field_0;
     field_0->field_0++;
 }
 
-inline void Type_006fe590::release()
+__forceinline void Type_006fe590::release()
 {
     Buffer *buffer = field_0;
     if (buffer) {

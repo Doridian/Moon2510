@@ -3,9 +3,6 @@
 #include <string.h>
 #include "stream.h"
 
-// Moves size bytes, which may overlap (the C runtime's memmove, by its code)
-extern "C" void *__cdecl FUN_0071eb10(void *to, const void *from, unsigned size);
-
 Class_0073d070 *Class_0073d070::FUN_006f71f0(unsigned flags)
 {
     destruct();

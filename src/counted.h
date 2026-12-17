@@ -3,6 +3,18 @@
 #ifndef E2150_COUNTED_H
 #define E2150_COUNTED_H
 
+// A vtable of the game's: only ever pointed at
+struct Vftable;
+
+// The vtable pointer, which the compiler keeps at +0 of an object with
+// virtual functions. The game's constructors and destructors store their
+// class's table there; ours store the same one, the original's, by its
+// address (Class_<vtable>::vftable, which tools/hook.py binds).
+inline void set_vftable(void *object, const Vftable *table)
+{
+    *(const Vftable **)object = table;
+}
+
 // The base (constructor 0x6ffbe0: the vtable, field_4 0, field_8 1). A
 // class deriving from it declares only the slots after these: its own
 // functions in these slots are called through the base's names.
@@ -43,5 +55,20 @@ __forceinline void release_deleting(Class_0073d150 *object)
             object->FUN_006ef080(1);
     }
 }
+
+// A counted object's root with its references at +4 (vtable 0x73d168, one
+// slot; constructor inline, 0x6ffc90 out of line): an archive's id, a
+// camera
+class Class_0073d168 {
+public:
+    virtual Class_0073d168 *FUN_006ffca0(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    Class_0073d168 *FUN_006ffc90();     // the constructor: 1 reference
+    int FUN_00462c20();                 // a reference given up: the last deletes it; how many are left
+
+    int field_4;                        // the references: 1 at first
+};
 
 #endif

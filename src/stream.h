@@ -3,7 +3,7 @@
 // and through zlib when its mode has a level; its subclasses fill and empty
 // the buffer through the slots it leaves pure: a file (0x73d08c), memory
 // (0x73d0a0), and a file found through the game's index of names (0x73d0b4,
-// src/files.h).
+// src/index.h).
 //
 // The game's constructors and destructors are inline in its code. Ours are
 // too: construct() and destruct(), which store the game's own vtables as the
@@ -18,19 +18,8 @@
 #include "counted.h"
 #include "string.h"
 #include "zlib.h"
+#include "index.h"
 
-
-// A vtable of the game's: only ever pointed at
-struct Vftable;
-
-// The vtable pointer, which the compiler keeps at +0 of an object with
-// virtual functions. The game's constructors and destructors store their
-// class's table there; ours store the same one, the original's, by its
-// address (Class_<vtable>::vftable, which tools/hook.py binds).
-inline void set_vftable(void *object, const Vftable *table)
-{
-    *(const Vftable **)object = table;
-}
 
 // The modes' bits (0x6f3e20)
 enum {
@@ -74,15 +63,17 @@ public:
     // pure here (the C runtime's _purecall, 0x71f1df, in all three slots):
     // the subclass's own reading and writing of a block, at an offset when
     // the mode has MODE_SEEK (else -1), its size in and out; and its flush.
-    // Each returns a status.
-    virtual int FUN_0071f1df(void *data, int *size, int offset) = 0;
-    virtual int FUN_0071f1df_s3(const void *data, int *size, int offset) = 0;
-    virtual int FUN_0071f1df_s4() = 0;
+    // Each returns a status. Not declared pure, so that a subclass can be
+    // made on the stack (the archives' reader, 0x6f8570, has a file and a
+    // memory stream there): the class has no vtable of ours to fill.
+    virtual int FUN_0071f1df(void *data, int *size, int offset);
+    virtual int FUN_0071f1df_s3(const void *data, int *size, int offset);
+    virtual int FUN_0071f1df_s4();
 
     static const Vftable vftable;
 
     // The constructor, inline; 0x6f3db0 is the game's out-of-line copy
-    void construct()
+    __forceinline void construct()
     {
         field_8 = 0;
         field_4 = 0;
@@ -122,6 +113,20 @@ public:
     Class_0073d078 *FUN_006f4990(const void *data, unsigned size);  // writes
     int FUN_006ef240(Class_0073d150 **object);  // an object read, into its variable
     int FUN_006ef0b0(Class_0073d150 *object);   // an object written
+    // A header written (docs/FORMATS.md, ".wd"): the tag and flags, then
+    // the name, value and id there are (none of them: nothing); with
+    // restart, zlib started again after it
+    Class_0073d078 *FUN_006f5d30(const GUID *id, const char *name, int value, int restart);
+
+    // Inline: where it is, reading without zlib; 0 with zlib, -1 writing
+    int tell()
+    {
+        if (!(field_4 & MODE_READ))
+            return -1;
+        if (field_4 & MODE_LEVEL)
+            return 0;
+        return field_1c + field_18;
+    }
 
     // Inline: whether it's open (for reading or writing) and nothing failed
     bool good()
@@ -183,7 +188,7 @@ public:
     // constructed and opened (0x6f4c80)
     Class_0073d08c *FUN_006f4bf0(const char *path, unsigned mode, int offset, int length);
 
-    void destruct()
+    __forceinline void destruct()
     {
         set_vftable(this, &vftable);
         Class_0073d078::FUN_006f3f60();
@@ -226,6 +231,14 @@ class __declspec(novtable) Class_0073d0a0 : public Class_0073d078 {
 public:
     static const Vftable vftable;
 
+    // The constructor, inline (the base's out of line)
+    void construct()
+    {
+        FUN_006f3db0();
+        field_30 = 0;
+        field_34 = 0;
+        set_vftable(this, &vftable);
+    }
     // constructed and opened (0x6f5320)
     Class_0073d0a0 *FUN_006f5250(unsigned char **data, int *size, unsigned mode, int length, int step);
 
@@ -270,59 +283,6 @@ public:
     int field_3c;                       // the step it grows by
 };
 
-// --- the index -------------------------------------------------------------
-
-// An archive's id (vtable 0x73d0c8), counted
-class Class_0073d0c8 {
-public:
-    virtual Class_0073d0c8 *FUN_006f7220(unsigned flags);  // the deleting destructor
-
-    int field_4;                        // the references
-    GUID field_8;                       // the id (docs/FORMATS.md, ".wd")
-};
-
-// What the index holds for a name (0x1c bytes; constructor inline, 0x6f67d0
-// out of line): where its data is
-struct Type_006f67d0 {
-    BYTE field_0;                       // 1: compressed (zlib), 0x40: kept under ">" and an id
-    int field_4;                        // the offset in the archive (0 for a file of its own)
-    int field_8;                        // the size (-1: all of a file of its own)
-    Type_006fe590 field_c;              // the name
-    int field_10;
-    Class_0073d0c8 *field_14;           // the archive's id, or 0
-    int field_18;                       // the archive, in the index's list (+0x38)
-
-    void init()
-    {
-        field_c.field_0 = 0;
-        field_c.init();
-        field_14 = 0;
-    }
-    void release()
-    {
-        if (field_14 && --field_14->field_4 == 0 && field_14)
-            field_14->FUN_006f7220(1);
-        field_c.release();
-    }
-};
-
-// The game's index of the names in its archives and data directory
-// (DAT_00759f58; built by 0x6f6940; docs/FORMATS.md, "The index"). Its
-// fields (a map of names at +0, of ids at +0x1c, the archives at +0x38) are
-// only used by the functions below, which stay the original's.
-class Type_006f6940 {
-public:
-    // The file holding a name (an archive, or the file itself) and where in
-    // it, or 0
-    const char *FUN_006f7530(const char *name, Type_006f67d0 *entry);
-    // A file of the directory added: an archive's members, or the file
-    void FUN_006f8570(const char *directory, const char *name);
-};
-extern "C" Type_006f6940 DAT_00759f58;
-
-// The data directory, which files are written to (with a "\\" after it)
-extern "C" Type_006fe590 DAT_00759fb8;
-
 // Two strings joined, into out (the string's operator +)
 extern "C" Type_006fe590 *__stdcall FUN_006ff5c0(Type_006fe590 *out, const Type_006fe590 *a, const Type_006fe590 *b);
 
@@ -341,6 +301,13 @@ public:
     }
     Class_0073d0b4 *FUN_006f54f0();     // the constructor, out of line
     Class_0073d0b4 *FUN_006f5730(const char *name, unsigned mode);  // constructed and opened
+    // constructed and opened for reading, the name formatted from two
+    // string resources: the id's with its low byte cleared, the format, and
+    // the id's own
+    Class_0073d0b4 *FUN_006f55b0(unsigned id);
+    // constructed and opened, the name the index's ids give the id (none:
+    // the empty one)
+    Class_0073d0b4 *FUN_006f5780(const GUID *id, unsigned mode);
 
     void destruct()
     {

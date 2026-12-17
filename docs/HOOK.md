@@ -580,8 +580,7 @@ and the directories it makes, 0x6f5120, a `__stdcall`), memory (0x73d0a0,
 0x6f5210 to 0x6f5410) and the file found through the index (0x73d0b4:
 the constructors 0x6f54f0 and 0x6f5730, the destructors, the opener
 0x6f59d0 and the close 0x6f5bf0 that adds what it wrote to the index).
-zlib (`src/zlib.h`) and the index's lookup (0x6f7530) and reader
-(0x6f8570) stay the original's.
+zlib (`src/zlib.h`) stays the original's; the index is the next section's.
 
 The game's constructors and destructors are inline everywhere, and an
 object the game makes must hold the game's vtables. So the classes are
@@ -596,6 +595,41 @@ The equivalents differ in block order and register choice; each one's
 reason is in `config/hooks.tsv`. The file's read keeps the original's
 slip: after a block it looks at the byte past the last one read for a
 `'\r'` whose `'\n'` is in the next block.
+
+### The index
+
+`src/index.h`, `src/index.cpp`, `src/collection.h`: the index of names
+every file is opened through (docs/FORMATS.md, "The index"), 13
+functions, 5 matching and 8 equivalent. The object at `DAT_00759f58`
+(`Type_006f6940`, 0x78 bytes) is its builder's (0x6f6940): the names
+(+0, `Class_0073d10c`), the ids (+0x1c, `Class_0073d0fc`), the files
+that hold them (+0x38, `Class_0073d0ec`), two arrays nothing fills
+(+0x4c, +0x64) and the data directory (+0x60). The maps and arrays are
+MFC's `CMap` and `CArray`, inline wherever the game uses them (their
+`Lookup`, `RemoveKey`, `GetNextAssoc`, `operator[]`, `RemoveAt` are the
+classes' inline members); the out-of-line pieces are MFC's helpers,
+`__stdcall` as `AFXAPI` makes them (`HashKey`, `CompareElements`,
+`ConstructElements`, `DestructElements`, `CPlex::Create`, in
+`src/collection.h`), and three members the game calls: `SetAt` with
+its value by value (0x6fd8c0), the ids' `NewAssoc` (0x6fe250) and the
+files' `Add` (0x6fdbc0, still the original's). A name's entry
+(`Type_006f67d0`) holds its id by a counted reference
+(`Class_0073d0c8`, on `Class_0073d168` in `src/counted.h`).
+
+Decompiled: the builder (0x6f6940: the registry's data directory and
+search list, the program's own entry), the search (0x6f7e70, 0x6f8120,
+and the pattern match 0x6f8320, a member that doesn't use `this`), the
+reader (0x6f8570), the lookup (0x6f7530), an entry's assignment
+(0x6f6890), the id's text and back (0x6fcb80, 0x6fcc20, `__stdcall`
+with the result through a hidden pointer; `sprintf` and `sscanf`) and
+the two constructors of a file found through the index by a resource
+string or an id (0x6f55b0, 0x6f5780). The reader keeps the original's
+quirks: when a file's header names an archive the index already has
+(flag 0x40), or the file is read again, the stamp it is compared by is
+never set (the stack's, in the original as in ours), and the builder
+releases its buffer twice when the search list is empty.
+`_stricmp`, `toupper` and `sscanf` are the C runtime's, named in
+`config/symbols.tsv` from their code.
 
 ## Probes
 

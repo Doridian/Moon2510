@@ -107,7 +107,7 @@ Lost Souls come after (phase 8).
 
 What everything else stands on, in an order that lets us see and test it:
 
-- [ ] **The archives (`.wd`)**: the loader decompiled, and `tools/wd.py`
+- [x] **The archives (`.wd`)**: the loader decompiled, and `tools/wd.py`
       to list and extract them to `dump/` (ignored), plus a writer that
       rebuilds them byte for byte. Mods and tests need it.
       - [x] The format, from the reader (0x6f8570) and the opener
@@ -120,8 +120,9 @@ What everything else stands on, in an order that lets us see and test it:
       - [x] The stream classes decompiled, with the opener (0x6f59d0)
             and the close that adds a written file to the index (0x6f5bf0):
             docs/HOOK.md, "The streams".
-      - [ ] The index's lookup (0x6f7530) and the archive reader
-            (0x6f8570, which builds the index), still the original's.
+      - [x] The index (0x6f6940), its search, its lookup (0x6f7530)
+            and the archive reader (0x6f8570, which builds it):
+            docs/HOOK.md, "The index".
 - [ ] **The formats**: textures (`.tex`), meshes (`.msh`), terrains and
       levels, parameters (the units' and research's tables), language
       tables, sounds, each from the code that reads it. Viewers and

@@ -7,15 +7,6 @@
 #include "player.h"
 #include "string.h"
 
-// A counted object's root with its references at +4 (vtable 0x73d168, one
-// slot; constructor 0x6ffc90)
-class Class_0073d168 {
-public:
-    virtual Class_0073d168 *FUN_006ffca0(unsigned flags);  // the deleting destructor
-
-    int field_4;                        // the references: 1 at first
-};
-
 // A camera (0x10 bytes; vtable 0x73c824, one slot; 0x658a79 makes them and
 // 0x65af10 sets one up, with a record of its own)
 class Class_0073c824 : public Class_0073d168 {

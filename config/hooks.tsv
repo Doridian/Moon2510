@@ -1211,9 +1211,22 @@
 006f5410	Class_0073d0a0::FUN_006f5410	match
 006f54f0	Class_0073d0b4::FUN_006f54f0	match
 006f5530	Class_0073d0b4::FUN_006f5530	equiv	VC6 8168 schedules one move of this before the name's clearing
+006f55b0	Class_0073d0b4::FUN_006f55b0	match
 006f5730	Class_0073d0b4::FUN_006f5730	match
+006f5780	Class_0073d0b4::FUN_006f5780	equiv	block order: the original puts the branch for an id it found right after the ids' search, VC6 8168 after the empty name's
 006f5910	Class_0073d0b4::FUN_006f5910	equiv	VC6 8168 schedules one move of this before the name's clearing
 006f59d0	Class_0073d0b4::FUN_006f59d0	equiv	register choice around the index entry's release and the joined path
 006f5bf0	Class_0073d0b4::FUN_006f5bf0	equiv	register choice around the data directory's copy
+006f6890	Type_006f67d0::FUN_006f6890	equiv	the order of the name's release and the id's: VC6 8168 loads the old id before the new one's reference, the original after
+006f6940	Type_006f6940::FUN_006f6940	equiv	the builder: register choice and stack slots across the inline maps, arrays and strings, and VC6 8168 lays out the search list's loop with its tests in another order; the original's double release when a value is missing is kept
 006f71f0	Class_0073d070::FUN_006f71f0	match
+006f7530	Type_006f6940::FUN_006f7530	equiv	register choice around the archive's copy and the id parsed from its name; the same calls in the same order
+006f7e70	Type_006f6940::FUN_006f7e70	match
+006f8120	Type_006f6940::FUN_006f8120	match
+006f8320	Type_006f6940::FUN_006f8320	equiv	VC6 8168 loads the pattern's character where the original loads the name's first, and keeps the count in a register where the original keeps it on the stack; the same tests in the same order
+006f8570	Type_006f6940::FUN_006f8570	equiv	the reader, about 6 KB inline: register choice and stack slots throughout, and VC6 8168 merges the failure exits the original repeats with their releases; the same reads, lookups and changes to the index in the same order, the stamp of an archive found by name left as the original leaves it
+006fcb80	FUN_006fcb80	match
+006fcc20	FUN_006fcc20	match
+006fd8c0	Class_0073d10c::FUN_006fd8c0	equiv	register choice: VC6 8168 keeps this in esi and the key on the stack where the original keeps this in ebx and copies the key
+006fe250	Class_0073d0fc::FUN_006fe250	equiv	VC6 8168 counts the entry before clearing its id, where the original clears the id between the count and the value
 006ffde0	FUN_006ffde0	match

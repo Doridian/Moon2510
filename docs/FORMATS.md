@@ -78,6 +78,7 @@ the file again at the directory's offset.
 | name | string | if flags & 0x08 |
 | value | u32 | if flags & 0x10. An archive's is `0x02004457` (`"WD"`, 0, 2), compared at 0x6f8570; anything else is refused |
 | id | 16 bytes | if flags & 0x20 |
+| archive | string | if flags & 0x40: the archive that holds the file, as for an entry (below) |
 
 Every archive in the install has flags 0x31: compressed, a value and an
 id, but no name.
@@ -158,6 +159,23 @@ id when it has a header (a loose file can be stored compressed behind
 one), and then, when the header's value is the archive's, each member.
 0x6f59d0, the opener, looks a name up (0x6f7530), and opens the file that
 holds it at the member's offset, inflating when its flag 0x01 is set.
+
+A file's own entry starts after its header: the header's size as read
+(the tag, and each field its flags have), or for a compressed header
+the size it takes deflated again, which the reader finds by writing the
+header to memory through a deflating stream (0x6f5d30). That only
+agrees with the file when it was made by the same zlib at the same
+level.
+
+An entry whose flag 0x40 names another archive is held there: the
+lookup (0x6f7530) follows it. When that archive's name starts with `>`,
+the rest is an id, and the ids' table gives the name to look up instead;
+otherwise the archive's name is looked up as a name. Either way the
+lookup goes on until it reaches an entry without the flag.
+
+When the reader reads a file it already has, it first takes out every
+name that file held (and their ids), so a file read again replaces what
+it held.
 
 ### Which copy wins
 

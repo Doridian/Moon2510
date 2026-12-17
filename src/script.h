@@ -7,6 +7,7 @@
 #include <string.h>
 #include "game.h"
 #include "string.h"
+#include "collection.h"
 
 class Class_0073ac24;
 class Class_00733b90;
@@ -200,23 +201,6 @@ public:
     GUID field_c8;                      // the file's id, its key in the loaded scripts
     Class_0073cf04 field_d8;            // the image as read, unlinked
 };
-
-// The blocks a table's entries come from (MFC's CPlex shape): each block
-// a link, then its entries
-struct Type_006ffe20 {
-    Type_006ffe20 *field_0;             // the next block
-
-    void FUN_006ffe50();                // the chain given back, from this block on
-};
-
-// A new block of count entries of size bytes, linked first in the chain
-// (__stdcall)
-extern "C" Type_006ffe20 *__stdcall FUN_006ffe20(Type_006ffe20 **chain, unsigned count,
-                                                 unsigned size);
-
-// The key's hash: 33 times the hash so far plus each byte (__stdcall, the
-// key by value)
-extern "C" unsigned __stdcall FUN_00700500(GUID key);
 
 // An entry of the loaded scripts (0x1c bytes)
 struct Type_0073cedc {
