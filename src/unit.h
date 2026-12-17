@@ -314,9 +314,12 @@ public:
     DWORD *field_10;                    // that entry's values (Class_00738318's), one a
                                         // field: a word, or a string by the entry's kinds
     BYTE unknown_14[0x28 - 0x14];
-    Type_004127b0 field_28;             // cleared by the constructor (0x4767c0)
-    BYTE unknown_2e[0x44 - 0x2e];       // the constructor's fields go to +0x40; where
-                                        // this class's own end isn't known
+    Type_004127b0 field_28;             // its position: cleared by the constructor (0x4767c0)
+    BYTE field_2e;                      // 0x537520 returns it (through 0x537540); the
+    BYTE field_2f;                      // constructor clears the three
+    BYTE field_30;
+    BYTE unknown_31[0x44 - 0x31];       // the constructor's fields go to +0x40; objects
+                                        // of this class alone are 0x44 bytes (0x739ec0's)
 };
 
 class Class_007372b8 : public Class_00730aec {
@@ -358,6 +361,11 @@ public:
     virtual int FUN_0049bd90_s324();
     virtual int FUN_00547ac0_s325(int a);
     virtual int FUN_00547380(int a, int b, int c, int d, int e);
+
+    WORD field_44;                      // the hit points: slot 48 (0x54b690), GetHP's
+    BYTE unknown_46[0x6c - 0x46];
+    DWORD field_6c;                     // -1 from the constructor (0x546520); what the
+                                        // multiplayer encoder (0x491f80) sends for a unit
 };
 
 class Class_0072b6fc : public Class_007372b8 {
@@ -408,6 +416,28 @@ public:
     void FUN_00415340();                // RegenerateElectronics'
     void FUN_00415370();                // RegenerateShield's
     void FUN_004153b0();                // RegenerateAmmo's
+
+    BYTE unknown_70[0x78 - 0x70];
+    Class_00730aec *field_78[4];        // counted (the constructor 0x40bb80 sets each to
+                                        // 0x72b6d8's): the ammunition, slot 58 (0x410320),
+                                        // is the sum of their slot 58s
+    Class_00730aec *field_88[4];        // set and counted the same way
+    BYTE unknown_98[0xa2 - 0x98];
+    WORD field_a2;                      // the electronics: slot 56 (0x410300), GetElectronics'
+    BYTE unknown_a4[2];
+    WORD field_a6;                      // the temperature: slot 54 (0x4102e0), GetTemperature's
+    BYTE unknown_a8[0xac - 0xa8];
+    int field_ac;                       // while 0, the shield (slot 50, 0x410260) reads 0
+    BYTE unknown_b0[0xb4 - 0xb0];
+    WORD field_b4;                      // the shield, while +0xac isn't 0: GetShield's
+    BYTE unknown_b6[0xd4 - 0xb6];
+    Class_0072dd94 *field_d4;           // the command it's carrying out, held: 0x40e4b0
+                                        // takes the next from +0xdc's
+    unsigned field_d8;                  // bit 2: carrying out +0xdc's commands; bit 3: they
+                                        // repeat, each kept once done (0x40e4b0)
+    Class_0072bca8 field_dc;            // its commands, in turn (0x40e4b0)
+    int field_f0;                       // the one of them being carried out: -1 none, -2
+                                        // the first next (0x40e4b0)
 };
 
 // An element of Class_00733594's list (0x18 bytes; 0x4c25a0 adds one): a
@@ -472,7 +502,7 @@ public:
     void FUN_004c25a0(Class_0073d150 *unit, int a, int b, int c);   // a unit added to the list
     int FUN_004c54b0(int a);            // 0x4c5540's
 
-    BYTE unknown_44[0x118 - 0x44];
+    BYTE unknown_f4[0x118 - 0xf4];
     Type_004c25a0 *field_118;           // the list
     int field_11c;                      // how many
     BYTE unknown_120[0x138 - 0x120];

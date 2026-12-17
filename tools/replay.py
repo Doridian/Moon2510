@@ -25,21 +25,27 @@ our functions and without, tick for tick.
 
 The games:
 
-  skirmish  the menu's defaults (the first map, one vehicle each), with the
-            sides set: ours the first in the list, the computer's the
-            second; config/replay.tsv's orders
+  skirmish  the menu's first map, with its own starting conditions ("Map
+            default": each side's base and units, and its race, ED ours
+            and UCS the computer's); config/replay.tsv's orders
   lc        a new Lunar Corporation campaign, in its main base, with no
             orders: its script runs the mission natives (goals, briefings,
             the camera, a unit sent to the starting point). Each briefing
             pauses the game; once the trace stops growing, Return closes it.
             Paused, the game runs no ticks, so when that happens doesn't
             matter
+  tutorial  the Lunar Corporation's tutorial, a mission of its own (its map,
+            three units, a script that briefs and waits on the player), with
+            no orders; its briefings closed the same way
 
 
 A side left to chance is drawn from the menu thread's rand(), which differs
-from run to run. Our orders come from config/replay.tsv, given by the hook
-DLL at their tick (docs/HOOK.md, "Orders"); `record` made them, through the
-interface, which `check` doesn't touch once the game has started.
+from run to run; the map's starting conditions set the sides. Our orders
+come from config/replay.tsv, given by the hook DLL at their tick
+(docs/HOOK.md, "Orders"), written from a trace; `check` doesn't touch the
+interface once the game has started. `record` records orders through the
+interface, but its clicks (VEHICLE, GROUND) were placed for the menu's
+default skirmish, one vehicle a side.
 
 The menus are driven with tools/run.py (xdotool on the hidden display). The
 game reads the mouse through DirectInput, relatively, so each position is
@@ -72,7 +78,7 @@ RUN_PY = ROOT / "tools" / "run.py"
 OUT = ROOT / "build" / "replay"
 HOOKS = ROOT / "config" / "hooks.tsv"
 ORDERS = ROOT / "config" / "replay.tsv"
-TICKS = 1200            # a minute of game time
+TICKS = 2400            # two minutes of game time
 TICK_RATE = 20
 # how many times as fast the game's time runs (run.py start --speed): set
 # from --speed
@@ -81,10 +87,8 @@ CHECK_SPEED = 4
 
 # (dx, dy) from the top left corner, for the 1024x768 screen run.py sets up
 NEW_PLAYER = (186, 209)         # the players screen: the new player's name
-OUR_SIDE = (559, 70)            # skirmish setup: the button opening our side's list
-COMPUTER_SIDE = (559, 89)       # the same for the computer
-SIDE_FIRST = (-51, 22)          # from a side's button: the list's first side
-SIDE_SECOND = (-57, 32)         # and its second
+STARTING = (359, 209)           # skirmish setup: the button opening the starting conditions
+MAP_DEFAULT = (-72, 13)         # from it: the list's first, the map's own
 START = (330, 312)              # the button starting the game
 
 # In the game, from where the cursor is when the map comes up (the corner
@@ -94,27 +98,34 @@ GROUND = (-112, -61)
 HOLD = "0.25"                   # DirectInput misses a quicker click
 
 # The setup the menus are driven to, as a run's first tick shows it. The
-# skirmish: player 0 the first side's race, player 1 the second's, on the
-# first map's cells. The campaign: its base's three players and cells
+# skirmish: the first map's races (player 0 ED, player 1 UCS; the menu's
+# own are the other way round) and cells. The campaign: its base's three
+# players and cells
 SETUP = {
-    "skirmish": "players=0:1,1:2 cells=0,0-24,24",
+    "skirmish": "players=0:2,1:1 cells=0,0-24,24",
     "lc": "players=1:1,2:2,3:3 cells=0,40-16,60",
+    "tutorial": "players=1:1,3:3 cells=0,0-40,40",
 }
 GAMES = tuple(SETUP)
 START_NEW = (187, 59)           # a campaign's menu: Start new game
+TUTORIAL = (187, 117)           # and Tutorial
 PAUSED = 8                      # seconds without a tick: a briefing is up
+MENU_SETTLE = 15                # seconds from the menu showing until it takes input reliably
 ATTEMPTS = 3
 
 ORDERS_MAGIC = b"E2OR"
-ORDERS_VERSION = 1
-ORDER = struct.Struct("<IHH24s")    # hook/orders.h: OrderRecord
+ORDERS_VERSION = 2
+ORDER = struct.Struct("<IHH20sHH")  # hook/orders.h: OrderRecord
 UNIT = struct.Struct("<HH")         # UnitRef
+NO_CELL = 0xFFFF
+PARAMS = 0x14
 
 
 class Order(NamedTuple):
     tick: int                   # the world tick counter, before that tick runs
     type: int                   # the command's type
-    params: bytes               # its 0x18 bytes of parameters
+    params: bytes               # its 0x14 bytes of parameters
+    target: tuple[int, int] | None  # its target (cell, rank), or none
     units: list[tuple[int, int]]    # (cell, rank among the cell's live objects)
 
 
@@ -125,25 +136,37 @@ def read_orders(path: Path) -> list[Order]:
         raise ReplayError(f"{path}: not an orders file")
     out, at = [], 8
     while at + ORDER.size <= len(d):
-        tick, typ, n, params = ORDER.unpack_from(d, at)
+        tick, typ, n, params, cell, rank = ORDER.unpack_from(d, at)
         at += ORDER.size
         units = [UNIT.unpack_from(d, at + i * UNIT.size) for i in range(n)]
         at += n * UNIT.size
-        out.append(Order(tick, typ, params, units))
+        out.append(Order(tick, typ, params, None if cell == NO_CELL else (cell, rank), units))
     return out
 
 
 def write_orders(orders: list[Order], path: Path) -> None:
     d = ORDERS_MAGIC + struct.pack("<I", ORDERS_VERSION)
     for o in orders:
-        d += ORDER.pack(o.tick, o.type, len(o.units), o.params)
+        d += ORDER.pack(o.tick, o.type, len(o.units), o.params, *(o.target or (NO_CELL, 0)))
         d += b"".join(UNIT.pack(c, r) for c, r in o.units)
     path.write_bytes(d)
 
 
 def tsv_line(o: Order) -> str:
-    return "\t".join((str(o.tick), f"{o.type:#x}", o.params.hex(),
-                      ",".join(f"{c}:{r}" for c, r in o.units)))
+    return "\t".join((str(o.tick), f"{o.type:#x}", o.params.hex(), ref(o.target),
+                      ",".join(ref(u) for u in o.units)))
+
+
+def ref(unit: tuple[int, int] | None) -> str:
+    """A unit by its place in the grid, cell:rank, or - for none."""
+    return f"{unit[0]}:{unit[1]}" if unit else "-"
+
+
+def parse_ref(text: str) -> tuple[int, int] | None:
+    if text == "-":
+        return None
+    cell, rank = text.split(":")
+    return int(cell), int(rank)
 
 
 def read_tsv(path: Path) -> list[Order]:
@@ -154,12 +177,13 @@ def read_tsv(path: Path) -> list[Order]:
         c = line.split("\t")
         try:
             params = bytes.fromhex(c[2])
-            units = [(int(u.split(":")[0]), int(u.split(":")[1])) for u in c[3].split(",") if u]
-            order = Order(int(c[0]), int(c[1], 0), params, units)
+            units = [parse_ref(u) for u in c[4].split(",") if u]
+            order = Order(int(c[0]), int(c[1], 0), params, parse_ref(c[3]), units)
         except (IndexError, ValueError):
-            raise ReplayError(f"{path.name}:{n}: want tick, type, params (hex), units (cell:rank,...)")
-        if len(params) != 0x18:
-            raise ReplayError(f"{path.name}:{n}: params are 0x18 bytes")
+            raise ReplayError(f"{path.name}:{n}: want tick, type, params (hex), target"
+                              " (cell:rank or -), units (cell:rank,...)")
+        if len(params) != PARAMS or None in units:
+            raise ReplayError(f"{path.name}:{n}: params are {PARAMS:#x} bytes, units cell:rank")
         if out and order.tick < out[-1].tick:
             raise ReplayError(f"{path.name}:{n}: not in tick order")
         out.append(order)
@@ -224,16 +248,24 @@ class SetupError(ReplayError):
     """The menus set up another game than SETUP's, or none."""
 
 
+_counters: dict[Path, trace.Counter] = {}
+
+
 def records(path: Path) -> int:
+    """How many records the trace has so far (counted as it grows; a new
+    trace at the same path starts a new count)."""
+    c = _counters.get(path)
     try:
-        return max(0, (path.stat().st_size - 12) // trace.RECORD.size)
+        if c is None or path.stat().st_size < c.at:
+            c = _counters[path] = trace.Counter(path)
     except OSError:
         return 0
+    return c.count()
 
 
 def first_setup(path: Path) -> str:
     """The setup at the first traced tick of the game in the trace."""
-    gs = trace.games(trace.load(path))
+    gs = trace.games(trace.load(path, details=False))
     if not gs:
         raise ReplayError(f"{path}: no game traced")
     return gs[-1][0].setup()
@@ -254,23 +286,23 @@ def play(game: str, path: Path, ticks: int, hooks_off: str | None,
 
 
 def skirmish_menus() -> None:
-    """From the main menu to a skirmish, with the sides set, started."""
+    """From the main menu to a skirmish on the map's own starting
+    conditions, started."""
     run("key", "s")
     time.sleep(6)
     at(*NEW_PLAYER)
     run("type", "replay")
     run("key", "Return")
     time.sleep(8)
-    at(*OUR_SIDE)
-    nudge(*SIDE_FIRST)
-    at(*COMPUTER_SIDE)
-    nudge(*SIDE_SECOND)
+    at(*STARTING)
+    nudge(*MAP_DEFAULT)
     run("shot", str(scratch("setup.png")))
     at(*START)
 
 
-def campaign_menus(key: str) -> None:
-    """From the main menu to a new campaign of the side KEY opens."""
+def campaign_menus(key: str, button: tuple[int, int] = START_NEW) -> None:
+    """From the main menu to a new campaign of the side KEY opens, or the
+    campaign menu's other BUTTON."""
     run("key", key)
     time.sleep(6)
     at(*NEW_PLAYER)
@@ -278,7 +310,7 @@ def campaign_menus(key: str) -> None:
     run("key", "Return")
     time.sleep(10)
     run("shot", str(scratch("setup.png")))
-    at(*START_NEW)
+    at(*button)
 
 
 def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
@@ -287,6 +319,7 @@ def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
     OUT.mkdir(parents=True, exist_ok=True)
     shot = scratch("shot.png")
     path.unlink(missing_ok=True)
+    _counters.pop(path, None)
     start = ["start", "--hook", "--trace", str(path)]
     if SPEED[0] > 1:
         start += ["--speed", str(SPEED[0])]
@@ -309,11 +342,11 @@ def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
             time.sleep(2)
         else:
             raise ReplayError(f"no menu after three minutes ({shot})")
-        time.sleep(3)
+        time.sleep(MENU_SETTLE)
         if game == "skirmish":
             skirmish_menus()
         else:
-            campaign_menus("l")
+            campaign_menus("l", TUTORIAL if game == "tutorial" else START_NEW)
         deadline = time.monotonic() + 180
         while records(path) < 1:            # the map is up
             if time.monotonic() > deadline:
@@ -474,11 +507,14 @@ def compare_game(game: str, ticks: int, off: list[str], ran: set[str]) -> int:
     if not a or not b:
         raise ReplayError("no game in a trace")
     ga, gb = a[-1][:ticks], b[-1][:ticks]
-    for i, (x, y) in enumerate(zip(ga, gb)):
-        if x != y:
-            print(f"replay: {game}: differ at game tick {i + 1}, with {len(off)} functions the"
-                  f" original's:\n  ours:     {x}\n  original: {y}")
-            return 1
+    d = trace.first_difference(ga, gb)
+    if d:
+        i, what = d
+        print(f"replay: {game}: differ at game tick {i}, with {len(off)} functions the"
+              f" original's:\n  ours:     {ga[i - 1]}\n  original: {gb[i - 1]}")
+        for w in what:
+            print(f"  {w} (ours / original)")
+        return 1
     print(f"replay: {game}: agree over {min(len(ga), len(gb))} ticks and {len(orders)} orders,"
           f" with {len(off)} functions the original's in one (all but the fixes)")
     counted = read_calls(calls) if calls.exists() else {}

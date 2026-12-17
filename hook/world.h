@@ -7,19 +7,18 @@
 #include "../src/unit.h"
 #include "../src/array.h"
 #include "../src/player.h"
+#include "../src/building.h"
 
 // An object on the map, in the grid: one of many classes, all on the map
 // object (Class_00730aec, src/unit.h), which the harness tells apart by
-// their vtables. Its slot 48 (GetHP's) reads a word and nothing else in
-// every class seen in the grid (0x54b690: +0x44; the base's 0x5463b0: 0).
-struct GridObject : Class_00730aec {
-    BYTE unknown_28[0x6c - 0x28];
-    DWORD field_6c;         // what the multiplayer encoder (0x491f80) sends for a unit; -1 in
-                            // a single-player game, and in some classes other things
-};
+// their vtables. The units and buildings (slot 0's bits 0x101) are all on
+// Class_0072b6fc.
+typedef Class_00730aec GridObject;
 
-
-
+inline bool is_unit(const GridObject *object)
+{
+    return (const_cast<GridObject *>(object)->FUN_00404110() & 0x101) == 0x101;
+}
 
 // The cells the current level covers, or false.
 bool grid_bounds(int &x0, int &y0, int &x1, int &y1);
@@ -37,15 +36,14 @@ inline DWORD class_of(const GridObject *object)
 }
 
 // A command's parameters as an orders file carries them (OrderRecord):
-// field_10 to field_20, little-endian, then four zero bytes where the
-// target (field_24) is, which isn't carried: a pointer means nothing in
-// another run.
-const int PARAMS = 0x18;
+// field_10 to field_20, little-endian. Its target (field_24) is carried
+// apart, by its place in the grid: a pointer means nothing in another run.
+const int PARAMS = 0x14;
 void command_params(const Class_0072dd94 *command, BYTE *params);
 
-// A new command of the type, with its parameters (PARAMS bytes) and no
-// target.
-Class_0072dd94 *new_command(WORD type, const BYTE *params);
+// A new command of the type, with its parameters (PARAMS bytes) and its
+// target, held, or none.
+Class_0072dd94 *new_command(WORD type, const BYTE *params, GridObject *target);
 
 // Gives the command to the object, as a script native does: the units'
 // slot 346 (src/unit.h).

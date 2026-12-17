@@ -1,4 +1,9 @@
 # The replay check's orders (tools/replay.py check; docs/HOOK.md, "Orders"), in tick order.
-# Made with tools/replay.py record: our vehicle selected and sent up and to the left.
-# Columns: tick (the world tick counter, before that tick)	type	params (0x18 bytes, hex)	units (cell:rank,...)
-6307	0x7	191a00000000000000000000ffffffffffffffff00000000	454:0
+# Written from a trace of the skirmish (tools/trace.py show -v): each unit and
+# target by its place in the grid at that tick, in a run with the orders before it.
+# Our first vehicle (Class_0072de08) sent towards the computer's base; the
+# computer's first tank (Class_00732688) told to attack our turret at 6,8, on its
+# way meeting the vehicle, which it shoots until it's destroyed (about tick 7900).
+# Columns: tick (the world tick counter, before that tick)	type	params (0x14 bytes, hex)	target (cell:rank, or -)	units (cell:rank,...)
+6200	0x7	303800000000000000000000ffffffffffffffff	-	326:1
+7400	0x8	000000000000000000000000ffffffffffffffff	518:0	1166:2
