@@ -108,11 +108,9 @@ The entries' flags in the install are 0x00, 0x01, 0x03, 0x05, 0x09, 0x11,
 0x19, 0x21, 0x2b, 0x31, 0x39 and 0x3b. Neither 0x6f8570 nor 0x6f59d0 reads
 bits 0x02 or 0x04. No archive in the install uses 0x40.
 
-When a path is already in the index, 0x6f8570 compares the two archives'
-stamps as 64-bit numbers, and the two entries' ids, to decide which entry
-stays. The exact rule waits for the function's decompilation. Read as a
-Windows `FILETIME`, every archive's stamp falls between September 1999
-and August 2000, but nothing in the reader treats it as a time.
+The stamp is a Windows `FILETIME`: the reader compares it with the
+last-write times of loose files ("Which copy wins" below). Every
+archive's falls between September 1999 and August 2000.
 
 Most ids read as version-1 GUIDs from 1999–2000. Some of the update
 archives' ids don't.
@@ -131,12 +129,85 @@ each time. `tools/wd.py extract` writes such a file once. When a path
 repeats with different data, the second copy goes in `.dup/<entry>/`, and
 the manifest names it.
 
+### The index
+
+The archives aren't mounted as such: every file the start-up search finds
+goes into one index of names (the object at `DAT_00759f58`, made by
+0x6f6940), and an archive's members are added to it as names of their own.
+Steam's `DataPath` is `<install>/>`, and `>` matches any path, across
+directories (0x6f8320), so the search (0x6f7e70, 0x6f8120) hands 0x6f8570
+every file under the install. In each directory it takes first the
+subdirectories, recursively, then the directory's own files, each in
+`FindFirstFileA`'s order. A file's name in the index is its path below the
+searched directory (`WDFiles\Levels.wd`), a member's is its path in the
+directory (`Levels\!351.lnd`).
+
+The index holds:
+
+- the names, a hash table keyed by text with case ignored (the hash is
+  0x6ffde0's, the comparison the C runtime's `_stricmp`): each name's
+  flags, offset, size, the entry's name and value, its id, and which file
+  holds it;
+- the files that hold them (+0x38): each one's full path and stamp, the
+  directory's stamp for an archive and the last-write time for a loose
+  file;
+- the ids (+0x1c): a hash table from an id to the name that has it.
+
+For each file 0x6f8570 adds the file itself, with its header's flags and
+id when it has a header (a loose file can be stored compressed behind
+one), and then, when the header's value is the archive's, each member.
+0x6f59d0, the opener, looks a name up (0x6f7530), and opens the file that
+holds it at the member's offset, inflating when its flag 0x01 is set.
+
+### Which copy wins
+
+When a name is already in the index, 0x6f8570 compares the stamps of the
+two files that hold it, as 64-bit numbers (0x6fb021 for an archive's
+members, 0x6f952e for a file on its own):
+
+- **The newer copy wins.** The new one replaces the name only if its
+  file's stamp is strictly greater. On an equal stamp the copy added
+  first stays: in the install that only decides between the paths
+  `Update001.wd` holds twice, and there the first entry wins.
+- **A losing copy with an id of its own** is kept under another name:
+  `>` and its id as text (0x6fcb80, lowercase, `8-4-4-4-12` digits), and
+  the ids' table points that id there. This happens when both copies have
+  ids (flag 0x20) and they differ. Otherwise the loser is dropped. A
+  newer copy moves the old one to its `>` name. An older one goes to its
+  own `>` name, unless a copy there is at least as new.
+- **The order of the search** only matters for equal stamps. So
+  `FindFirstFileA`'s order, which differs between file systems (Wine on
+  Linux lists in the directory's own order), doesn't change the result
+  for the install.
+
+Because loose files are dated by their last-write time, a loose file with
+a member's path (`Parameters\Earth.par` under the install) is newer than
+any archive and wins: the game's data can be replaced without rebuilding
+an archive.
+
+In the Steam install, 599 names are held more than once, and the newer
+copy is always in an update archive. `Update001.wd` replaces members of
+`Scripts.wd`, `Meshes.wd`, `Levels.wd`, `Interface.wd`, `InterfaceEx.wd`,
+`Textures.wd` and `Parameters.wd`, and `Update002.wd` those of
+`Sounds.wd`. Of the replaced copies, 249 stay reachable by their ids and
+358 are dropped. The number in an update's name decides nothing: of the
+seven archives holding `Sounds\waveloop.inf`, `Update002.wd`'s copy wins,
+since `Update003.wd` to `Update007.wd` are a day older. All seven copies
+are the same.
+
+`tools/wd.py resolve NAME...` says which file the game opens a name from,
+and `tools/wd.py overrides` lists every name held more than once with the
+copy that wins. Both apply this rule to the install in `orig/` (or
+`--root DIR`), searched in NTFS's order.
+
 ### Using `tools/wd.py`
 
 ```
 tools/wd.py list orig/WDFiles/Parameters.wd    # the header and the directory
 make wd-extract                                # every archive into dump/wd/<archive>/, with dump/wd/<archive>.json
 tools/wd.py build dump/wd/Scripts.wd.json -o build/Scripts.wd   # an archive again, from that tree
+tools/wd.py resolve 'Sounds\waveloop.inf'      # which archive the game opens a name from
+tools/wd.py overrides                          # every name held more than once, and the copy that wins
 make wd-check                                  # every archive in orig/ rebuilt in memory and compared
 ```
 
