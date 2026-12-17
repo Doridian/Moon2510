@@ -4,17 +4,20 @@
   mis.py info FILE.mis...         the header and the counts
   mis.py dump FILE.mis [-o FILE]  everything as JSON (default dump/mis/<name>.json)
   mis.py check                    every .mis in orig/'s archives parsed and written
-                                  back byte for byte, and each one's .lnd found
-                                  with the size its header gives (make mis-check)
+                                  back byte for byte, each one's .lnd found with
+                                  the size and the resources' total its header
+                                  gives, each object line read (make mis-check)
 
 0x468060 loads a level: the .mis, then the .lnd its header names
-(tools/lnd.py). The header is 0x568b70's: a name, the .lnd (its name at
-version 6, its id in the index at version 7), a byte, a word, the
-width and height as u16s, a word, and 16 slots of a word and two bytes.
-The rest is 0x55eb20's: a u16 and, when it isn't zero, changes to the
-.lnd's grids; a u16 count of word pairs; then, as 0x468060 has it, the
-level's objects as lines of text, each parsed by 0x479420, up to an
-empty one. The writers are 0x568e10 and 0x55f7d0.
+(tools/lnd.py). The header is 0x568b70's, which the level's constructor
+(0x55bae0) copies to the level's +0x44: a name, the .lnd (its name at
+version 6, its id in the index at version 7), whether the level's water
+is water or lava, the resources' total, the width and height, a word, and
+the 16 players' starting points with their flags. The rest is 0x55eb20's:
+a u16 and, when it isn't zero, changes to the .lnd's grids; the level's
+points (GetPointX's); then, as 0x468060 has it, the level's objects as
+lines of text, each parsed by 0x479420, up to an empty one. The writers
+are 0x568e10 and 0x55f7d0.
 
 The magic (`MD`, 0, version) is in the file at version 6. At version 7
 it isn't: the archive's entry holds it as its value (tools/lnd.py says
@@ -25,6 +28,7 @@ they stay in dump/.
 import argparse
 import json
 import os
+import re
 import struct
 import sys
 from dataclasses import dataclass, field
@@ -38,27 +42,60 @@ from lnd import FormatError, Reader, guid, in_archives, magic_of, put_string  # 
 ROOT = lnd.ROOT
 MIS6 = 0x0600444D   # "MD", 0, 6: in the file; the .lnd by name (string resource 0x1301, %s.lnd)
 MIS7 = 0x0700444D   # "MD", 0, 7: the archive entry's value; the .lnd by its id
-SLOTS = 16          # 0x568b70; 0x468060 makes a player of each slot whose word has bit 0
+SLOTS = 16          # 0x568b70; 0x468060 makes a player of each slot whose flags have bit 0
+LAVA = 2            # the header's water byte (the level's +0x58): 0x615a90 draws the water
+                    # grid with Terrains\Lava.tex when it's 2, 0x612f30 with Water.tex at 0 or 1
 
 
 @dataclass
 class Slot:
-    word: int       # +4 of each 8-byte slot from +0x24
-    a: int          # +0
-    b: int          # +1
+    """A player's slot, the level's +0x68 + 8 n (player.h): read flags, x,
+    y; kept x, y, two bytes, flags."""
+    flags: int      # +4: bit 0 there's a player (0x468060 makes it, mask 1 << n) and the
+                    # starting point is set (GetStartingPointX, 0x587b00); bits 2-3 its race
+                    # (0x468060 passes them to the player's 0x46ce50, GetRace's)
+    x: int          # +0: the starting point's x from the level's left edge (GetStartingPointX)
+    y: int          # +1: its y from the top edge (GetStartingPointY, 0x587b60)
+
+    @property
+    def race(self) -> int:
+        return self.flags >> 2 & 3
+
+
+@dataclass
+class Point:
+    """A level's point (0x55eb20 hashes them at the level's +0x178), as
+    0x562890 reads it for PointExist, GetPointX, GetPointY and GetPointZ."""
+    number: int     # the scripts' point number
+    value: int      # bits 0-7 x from the left edge, 8-15 y from the top, bit 16 the level's
+                    # layer (GetPointZ: 0 the surface, 1 the tunnels), from bit 17 a word
+                    # 0x562890 hands out masked with 0x8fff, which no native returns
+
+    @property
+    def x(self) -> int:
+        return self.value & 0xFF
+
+    @property
+    def y(self) -> int:
+        return self.value >> 8 & 0xFF
+
+    @property
+    def z(self) -> int:
+        return self.value >> 16 & 1
 
 
 @dataclass
 class Changes:
-    """0x55eb20, when the u16 before them isn't zero: the .lnd's grids again,
-    grid a, b, c and d as differences added to the .lnd's, the word and
-    grid e as they are (0x55e070 and 0x55f7d0 write them)."""
-    grid_a: bytes
-    grid_b: bytes
-    grid_c: bytes
-    grid_d: bytes
-    word: int
-    grid_e: bytes
+    """0x55eb20, when the u16 before them isn't zero: the .lnd's grids again
+    (tools/lnd.py), the heights, tunnels, terrain and resources as
+    differences added to the .lnd's, the map's base height and the water as
+    they are (0x55e070 and 0x55f7d0 write them)."""
+    heights: bytes
+    tunnels: bytes
+    terrain: bytes
+    resources: bytes
+    map_height: int
+    water: bytes
 
 
 @dataclass
@@ -68,16 +105,19 @@ class Mission:
     name: bytes                 # +0
     land: bytes                 # version 6: the .lnd's name
     land_id: bytes              # version 7: the .lnd's id (+4, 16 bytes)
-    byte: int                   # +0x14
-    word1: int                  # +0x18
+    water: int                  # +0x14: 0 or 1 water, 2 (LAVA) lava; 0x56a730 colours the map's
+                                # water by it (0x78b068), and 0 and 1 by the depth
+    resources: int              # +0x18: the resources' total, the level's +0x5c, which
+                                # ResourcesLeftInMoney (0x5b5310) scales; 0x55eb20 sets it to
+                                # the .lnd's resources grid's sum again (equal in every file)
     width: int                  # +0x1c: 0x468060 wants the .lnd's
     height: int                 # +0x1e
-    word2: int                  # +0x20
+    flags: int                  # +0x20: bit 0 the size and the .lnd are known (0x55bf50 sets it)
     slots: list[Slot] = field(default_factory=list)
     flag: int = 0               # the u16 before the changes
     changes: Changes | None = None
-    pairs: list[tuple[int, int]] = field(default_factory=list)  # into the hash at +0x178
-    lines: list[bytes] = field(default_factory=list)            # each to 0x479420
+    points: list[Point] = field(default_factory=list)
+    lines: list[bytes] = field(default_factory=list)            # each to 0x479420 (parse_object)
 
     @property
     def version(self) -> int:
@@ -90,16 +130,16 @@ class Mission:
             put_string(out, self.land)
         else:
             out += self.land_id
-        out += struct.pack("<BIHHI", self.byte, self.word1, self.width, self.height, self.word2)
+        out += struct.pack("<BIHHI", self.water, self.resources, self.width, self.height, self.flags)
         for s in self.slots:
-            out += struct.pack("<IBB", s.word, s.a, s.b)
+            out += struct.pack("<IBB", s.flags, s.x, s.y)
         out += struct.pack("<H", self.flag)
         if self.changes:
             c = self.changes
-            out += c.grid_a + c.grid_b + c.grid_c + c.grid_d + struct.pack("<I", c.word) + c.grid_e
-        out += struct.pack("<H", len(self.pairs))
-        for p in self.pairs:
-            out += struct.pack("<II", *p)
+            out += c.heights + c.tunnels + c.terrain + c.resources + struct.pack("<I", c.map_height) + c.water
+        out += struct.pack("<H", len(self.points))
+        for p in self.points:
+            out += struct.pack("<II", p.number, p.value)
         for line in self.lines:
             put_string(out, line)
         put_string(out, b"")
@@ -115,18 +155,90 @@ def parse(data: bytes, value: int | None = None, what: str = ".mis") -> Mission:
         r.u32()
     name = r.string()
     land, land_id = (r.string(), b"") if magic >> 24 == 6 else (b"", r.take(16))
-    byte, word1, w, h, word2 = struct.unpack("<BIHHI", r.take(13))
-    m = Mission(magic, in_file, name, land, land_id, byte, word1, w, h, word2)
+    water, resources, w, h, flags = struct.unpack("<BIHHI", r.take(13))
+    m = Mission(magic, in_file, name, land, land_id, water, resources, w, h, flags)
     m.slots = [Slot(*struct.unpack("<IBB", r.take(6))) for _ in range(SLOTS)]
     m.flag = r.u16()
     if m.flag:
         n = w * h
         m.changes = Changes(r.take(2 * n), r.take(n), r.take(n), r.take(n), r.u32(), r.take(2 * n))
-    m.pairs = [(r.u32(), r.u32()) for _ in range(r.u16())]
+    m.points = [Point(r.u32(), r.u32()) for _ in range(r.u16())]
     while line := r.string():
         m.lines.append(line)
     r.done()
     return m
+
+
+def _scan(fmt: str, line: str) -> list:
+    """sscanf, as far as 0x479420's formats need: `%d`, `%s` (up to a
+    blank), literal characters and blanks (any run of blank, or none). The
+    fields matched until the first that doesn't."""
+    out: list = []
+    i = 0
+    toks = re.findall(r"%d|%s|\s+|[^%\s]", fmt)
+    for t in toks:
+        if t.isspace():
+            while i < len(line) and line[i].isspace():
+                i += 1
+            continue
+        if t in ("%d", "%s"):
+            while i < len(line) and line[i].isspace():
+                i += 1
+            m = re.compile(r"[-+]?\d+" if t == "%d" else r"\S+").match(line, i)
+            if not m:
+                break
+            out.append(int(m.group()) if t == "%d" else m.group())
+            i = m.end()
+            continue
+        if i < len(line) and line[i] == t:
+            i += 1
+        else:
+            break
+    return out
+
+
+BRIDGE = "bridge %s %d, %d, %d, %d, %d"                                         # 0x745698
+OBJECT13 = "%d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d %s # %s %s %s %s"  # 0x745654
+OBJECT9 = "%d, %d, %d, %d, %d, %d, %d, %d, %d %s # %s %s %s %s"                  # 0x745620
+
+
+def parse_object(line: bytes) -> dict | None:
+    """An object line as 0x479420 reads it: a bridge, or an object by its
+    parameters entry. Positions are from the level's left and top edges
+    (0x479420 adds the level's +8 and +0xc). The clamps are 0x479420's;
+    names are what the entries' names are, and fields whose use isn't
+    established keep the place they have in the line. None: no format
+    matches."""
+    text = line.decode("latin-1")
+    v = _scan(BRIDGE, text)
+    if len(v) == 6:     # to 0x4bdae0's object, through slot 6 and 0x4be510
+        return {"bridge": v[0], "x": v[1], "y": v[2], "n3": v[3], "n4": v[4], "n5": v[5]}
+    v = _scan(OBJECT13, text)
+    if len(v) < 14:
+        v = _scan(OBJECT9, text)
+        if len(v) < 10:
+            return None
+        v = v[:9] + [-1, -1, -1, -1] + v[9:]
+    names = v[13:]
+    return {
+        "x": v[0], "y": v[1],
+        "layer": min(v[2], 1),          # 0 the surface, 1 the tunnels: slot 13's third, the
+                                        # position's height's top bits (0x5466c0)
+        "n4": v[3],                     # slot 13's fourth, a byte beside the position (0x5466c0)
+        "player": v[4],                 # 0 to 15, else the line is dropped: the player's slot
+        "hp": max(0, min(v[5], 100)),   # percent of the object's +0x44, GetHP's (slot 48)
+        "n7": max(0, min(v[6], 0x3FC)),  # into the object's +0xc0
+        "electronics": max(0, min(v[7], 100)),  # percent, as 1024ths into +0xa2, GetElectronics'
+                                                # (slot 56, 0x410300)
+        "n9": max(-1, min(v[8], 2)),    # given to the unit's making (0x474d90) when its entry's
+                                        # +0x68 isn't negative
+        "link1": None if v[9] == -1 else [v[9], v[10]],     # positions of objects 0x479420
+        "link2": None if v[11] == -1 else [v[11], v[12]],   # joins to it (0x42d6a0) when both are
+                                                            # of the kind 0x1b (entry +0x7c)
+        "entry": names[0],              # the parameters entry it's made from (0x4ba660)
+        "parts": names[1:],             # up to four more entries, each `a` or `a@b`, into its
+                                        # four slots when the entry leaves them free (-1)
+    }
 
 
 def as_json(m: Mission) -> dict:
@@ -134,14 +246,16 @@ def as_json(m: Mission) -> dict:
         "version": m.version, "magic_in_file": m.in_file,
         "name": m.name.decode("latin-1"),
         "land": m.land.decode("latin-1") if m.version == 6 else guid(m.land_id),
-        "byte": m.byte, "word1": m.word1, "width": m.width, "height": m.height, "word2": m.word2,
-        "slots": [[s.word, s.a, s.b] for s in m.slots],
+        "water": "lava" if m.water == LAVA else f"water {m.water}", "resources": m.resources,
+        "width": m.width, "height": m.height, "flags": m.flags,
+        "slots": [{"flags": s.flags, "race": s.race, "x": s.x, "y": s.y} for s in m.slots],
         "flag": m.flag,
         "changes": None if not m.changes else {
-            k: getattr(m.changes, k).hex() if k != "word" else m.changes.word
-            for k in ("grid_a", "grid_b", "grid_c", "grid_d", "word", "grid_e")},
-        "pairs": [list(p) for p in m.pairs],
-        "lines": [x.decode("latin-1") for x in m.lines],
+            k: getattr(m.changes, k).hex() if k != "map_height" else m.changes.map_height
+            for k in ("heights", "tunnels", "terrain", "resources", "map_height", "water")},
+        "points": [{"number": p.number, "x": p.x, "y": p.y, "z": p.z, "rest": p.value >> 17}
+                   for p in m.points],
+        "objects": [parse_object(x) or {"line": x.decode("latin-1")} for x in m.lines],
     }
 
 
@@ -149,11 +263,14 @@ def cmd_info(args: argparse.Namespace) -> None:
     for f in args.files:
         m = parse(Path(f).read_bytes(), None, f)
         land = repr(m.land.decode("latin-1")) if m.version == 6 else guid(m.land_id)
-        used = sum(1 for s in m.slots if s.word & 1)
+        players = [f"{n}: race {s.race} at {s.x},{s.y}" for n, s in enumerate(m.slots) if s.flags & 1]
+        objects = [parse_object(x) for x in m.lines]
         print(f"{f}: .mis version {m.version}{'' if m.in_file else ' (magic from the archive)'}, "
-              f".lnd {land}, {m.width} x {m.height}, byte {m.byte}, words {m.word1:#x} {m.word2:#x}, "
-              f"{used} slots with bit 0, changes {'yes' if m.changes else 'none'}, "
-              f"{len(m.pairs)} pairs, {len(m.lines)} lines")
+              f".lnd {land}, {m.width} x {m.height}, {'lava' if m.water == LAVA else 'water'} ({m.water}), "
+              f"resources {m.resources}, flags {m.flags:#x}, changes {'yes' if m.changes else 'none'}")
+        print(f"  players {'; '.join(players) or 'none'}")
+        print(f"  {len(m.points)} points ({sum(p.z for p in m.points)} in the tunnels), "
+              f"{len(m.lines)} objects ({sum(1 for o in objects if o and 'bridge' in o)} bridges)")
 
 
 def cmd_dump(args: argparse.Namespace) -> None:
@@ -166,11 +283,14 @@ def cmd_dump(args: argparse.Namespace) -> None:
 
 def cmd_check(args: argparse.Namespace) -> None:
     sizes: dict[bytes, tuple[int, int]] = {}    # .lnd by id and by lower-case path
+    lands: dict[bytes, lnd.Land] = {}
     for arc, e, data in in_archives(lambda p: p.lower().endswith(b".lnd")):
         land = lnd.parse_lnd(data, e.value, f"{arc}:{e.path.decode('latin-1')}")
         sizes[e.path.lower()] = (land.width, land.height)
+        lands[e.path.lower()] = land
         if e.id:
             sizes[e.id] = (land.width, land.height)
+            lands[e.id] = land
     n = lines = 0
     versions: dict[int, int] = {}
     for arc, e, data in in_archives(lambda p: p.lower().endswith(b".mis")):
@@ -181,6 +301,11 @@ def cmd_check(args: argparse.Namespace) -> None:
         key = m.land_id if m.version == 7 else b"levels\\" + m.land.lower() + b".lnd"
         if sizes.get(key) != (m.width, m.height):
             raise SystemExit(f"mis-check: {what}: no .lnd of {m.width} x {m.height} for its header")
+        if m.resources != sum(lands[key].resources):
+            raise SystemExit(f"mis-check: {what}: resources {m.resources}, not its .lnd's sum")
+        for line in m.lines:
+            if parse_object(line) is None:
+                raise SystemExit(f"mis-check: {what}: an object line none of 0x479420's formats reads")
         versions[m.version] = versions.get(m.version, 0) + 1
         n += 1
         lines += len(m.lines)
@@ -188,7 +313,8 @@ def cmd_check(args: argparse.Namespace) -> None:
         raise SystemExit("mis-check: no missions (make import first)")
     v = ", ".join(f"{c} at version {k}" for k, c in sorted(versions.items()))
     print(f"mis-check: {n} .mis ({v}), {lines} object lines, parse exactly, write back byte for byte, "
-          "and each one's .lnd is there with its size")
+          "each one's .lnd is there with its size and its resources' sum, and each object line "
+          "reads with one of 0x479420's formats")
 
 
 def main() -> None:

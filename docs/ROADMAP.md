@@ -133,8 +133,12 @@ What everything else stands on, in an order that lets us see and test it:
             terrains' tile sets, `make lnd-check`) and `tools/mis.py`
             (`.mis`, `make mis-check`). The readers are found through
             the magics the archives' entries hold (docs/FORMATS.md).
-      - [ ] What the `.lnd`'s grids and the `.mis`'s fields and object
-            lines mean, from the code that uses them; `Tunnels.atd`.
+      - [x] What the `.lnd`'s grids and the `.mis`'s fields and object
+            lines mean, from the code that uses them; `Tunnels.atd`
+            (docs/FORMATS.md). `tools/lnd.py preview` draws a level from
+            its tiles. Left: bit 7 of the terrain grid, bit 13 of the
+            water grid, the tile set's first byte, a few object-line
+            numbers, and what the tunnels' points shape.
       - [ ] The parameters' meanings.
 - [ ] **The scripts**: the `.eco` loader, the code that runs scripts, the
       native functions they call. A disassembler for `.eco` (`tools/eco.py`).
