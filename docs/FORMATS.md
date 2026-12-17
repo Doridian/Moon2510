@@ -484,11 +484,41 @@ What the base's words are, from the code that reads them:
   opens them.
 - Value 7, the id that value 6 names, is the entry 0x4768f0 gives
   0x675a30, whose result the object keeps at +0x18.
-- Value 14, in a kind 1 struct (`Class_007372b8`'s), is the object's hit
-  points when made. That class's slot 6 (0x546620) sets +0x44 and +0x46 to
-  it, and +0x44 is what `GetHP` returns (slot 48, 0x54b690).
+- Value 14, in a kind 1 struct (`Class_007372b8`'s), is the object's most
+  hit points. That class's slot 6 (0x546620) sets both +0x44 and +0x46 to
+  it: +0x44 is what `GetHP` returns (slot 48, 0x54b690), and +0x46 is
+  slot 49's (0x54b6a0), to which `RegenerateHP`'s 0x4152f0 raises +0x44.
+- Value 31 of a building is its kind among buildings: 0x417cb0, the
+  building's slot 6, copies it to +0xfc, which `GetNumberOfBuildings_457`
+  compares with its argument.
 - Value 38 of a unit, bits 3 to 5, sort the units in
   `GetNumberOfUnits_460`.
+
+The words that name entries name the same sort of entry throughout the
+install (`tools/par.py refs`):
+
+| kind | word | names |
+| --- | --- | --- |
+| 0 | 6 | a type 8 entry (sounds and talk: `CSoundPackData`, ...), which 0x4768f0 gives 0x675a30 by its id (value 7) |
+| 0 | 8, 10, 12 | entries of kinds 0x80401, 0x20401, 0x10004, 0x40401, 0x20201, 0x201 |
+| 0x101 | 22 | a type 8 entry |
+| 0x101 | 24 | a type 7 entry: a `CShieldGeneratorData`, the only struct of type 7 |
+| 0x102 | 24 | a kind 0x10401 entry, for every 0x102 |
+| 0xc00101 | 39, 41, 43, 45 | kind 0x80401 entries |
+| 0xc00101 | 47 | a kind 0x20401 entry |
+| 0x10101 | 42, 54 | another building |
+
+And each group type holds the entries of a few kinds only, in both files:
+
+| type | kinds |
+| --- | --- |
+| 1 | 0xc00101 and the four built on it (`Class_00732688`'s) |
+| 2 | 0x102 |
+| 3 | 0x10401 |
+| 4 | 0x10101 (buildings) |
+| 5 | the other kinds on 0x1 (on 0x101, 0x201, 0x401 and 0x801), 0x1002 (on 0x2) and 0x10004 |
+| 6 | 0x2, 0x202, 0x402, 0x802 |
+| 7 to 10 | data |
 
 The data groups' entries are structs the game names in its registrations
 (0x4bcf90, 0x4bd310; the names are strings it passes). 0x4bd4e0 checks the
@@ -512,6 +542,7 @@ kinds show what each group holds (`tools/par.py schema`).
 tools/par.py info dump/wd/Parameters.wd/Parameters/EARTH2150.par   # counts, the groups' pairs
 tools/par.py dump dump/wd/Parameters.wd/Parameters/EARTH2150.par   # JSON into dump/par/
 tools/par.py schema dump/wd/Parameters.wd/Parameters/EARTH2150.par # entries by kind, and the check
+tools/par.py refs dump/wd/Parameters.wd/Parameters/EARTH2150.par   # what the names name
 make par-check                                                     # both: byte for byte, and the schema
 ```
 

@@ -5,6 +5,8 @@
   par.py dump FILE.par [-o FILE] every record as JSON (default dump/par/<name>.json)
   par.py schema FILE.par...      the entries by kind, the class each kind makes and
                                  its words, and whether the file meets the schema
+  par.py refs FILE.par...        for each word that names another entry, what the
+                                 named entries are (kinds, or data types)
   par.py check                   every .par in orig/'s archives parsed, checked
                                  against the schema, and written back byte for
                                  byte (make par-check)
@@ -396,6 +398,54 @@ def cmd_schema(args: argparse.Namespace) -> None:
         print(f"  {'meets the schema' if not problems else f'{len(problems)} problems'}")
 
 
+def named_targets(p: Params) -> dict[tuple[str, int], dict[str, int]]:
+    """For each word that names another entry ((kind or struct, word) as
+    KIND_REFS and TYPE_REFS give it), what the named entries are: their
+    kind, or the data type of their group, and how many name each."""
+    where: dict[bytes, tuple[Group, Entry]] = {}
+    for g in p.groups:
+        for e in g.entries:
+            where[e.name] = (g, e)
+
+    def what(name: bytes) -> str:
+        g, e = where[name]
+        if g.b in DATA_TYPES:
+            return f"type {g.b}"
+        kind = e.values[0]
+        return f"kind {kind:#x}" if isinstance(kind, int) else "?"
+
+    out: dict[tuple[str, int], dict[str, int]] = {}
+
+    def count(key: tuple[str, int], name: int | bytes) -> None:
+        if isinstance(name, bytes) and name in where:
+            c = out.setdefault(key, {})
+            c[what(name)] = c.get(what(name), 0) + 1
+
+    for g in p.groups:
+        for e in g.entries:
+            kind = e.values[0] if e.values else None
+            if g.b in DATA_TYPES or not isinstance(kind, int):
+                continue
+            for k, offsets in KIND_REFS.items():
+                if kind & k == k:
+                    for at in offsets:
+                        count((f"kind {k:#x}", at // 4), e.values[at // 4])
+    for name, t, at in TYPE_REFS:
+        for g in p.groups:
+            if g.b == t:
+                for e in g.entries:
+                    count((name, at // 4), e.values[at // 4])
+    return out
+
+
+def cmd_refs(args: argparse.Namespace) -> None:
+    for f in args.files:
+        print(f"{f}:")
+        for (owner, word), targets in named_targets(parse(Path(f).read_bytes(), f)).items():
+            named = ", ".join(f"{t} ({n})" for t, n in sorted(targets.items(), key=lambda x: -x[1]))
+            print(f"  {owner}, word {word}: {named}")
+
+
 def cmd_check(args: argparse.Namespace) -> None:
     n = records = 0
     for arc, path, data in params_in_archives():
@@ -424,10 +474,12 @@ def main() -> None:
     s.add_argument("-o", "--output")
     s = sub.add_parser("schema")
     s.add_argument("files", nargs="+")
+    s = sub.add_parser("refs")
+    s.add_argument("files", nargs="+")
     sub.add_parser("check")
     args = ap.parse_args()
     try:
-        {"info": cmd_info, "dump": cmd_dump, "schema": cmd_schema,
+        {"info": cmd_info, "dump": cmd_dump, "schema": cmd_schema, "refs": cmd_refs,
          "check": cmd_check}[args.cmd](args)
     except (FormatError, wd.FormatError) as e:
         raise SystemExit(f"par: {e}")
