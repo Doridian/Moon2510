@@ -24,6 +24,11 @@ inline bool is_unit(const GridObject *object)
 bool grid_bounds(int &x0, int &y0, int &x1, int &y1);
 Class_00733c70 *grid_cell(int cell);
 
+// The cells every level covers (DAT_00767aac: they share the grid, each in
+// a region of its own), level by level, row by row, each cell once: their
+// number, at most GRID_WIDTH * GRID_WIDTH, and the cells in CELLS.
+int grid_cells(WORD *cells);
+
 // An object by its place in the grid now: its cell and its rank among the
 // cell's live objects. Both the same from run to run at a tick boundary.
 bool grid_find(const GridObject *object, WORD &cell, WORD &rank);

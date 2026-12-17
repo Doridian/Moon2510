@@ -12,10 +12,10 @@ A record per world tick, written only in a game: the tick counters, the
 game's state, the three random generators' states and the game's setup
 (each player's race, the level's cells), then each player's part in each
 level (its money, its research and production) and each live object in
-the current level's grid, cell by cell (its class, cell, position, hit
-points and the other Get natives' values, its commands), with a hash over
-those (hook/trace.h). The world
-tick counter runs on from one game to the next, so a game is a run of
+every level's cells, cell by cell (its class, cell, position, hit points
+and the other Get natives' values, its commands), with a hash over those
+(hook/trace.h). The world tick counter runs on from one game to the
+next, so a game is a run of
 records whose counter goes up by one.
 """
 from __future__ import annotations
@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 MAGIC = b"E2TR"
-VERSION = 6
+VERSION = 7
 HEADER = struct.Struct("<4sIIII")
 RECORD = struct.Struct("<IIiIIIIII16s4s")
 PLAYER = struct.Struct("<BBHiiiiHHHhI")
@@ -89,7 +89,7 @@ class Tick(NamedTuple):
     random1: int        # DAT_00757138
     random2: int        # DAT_0075713c
     n_players: int
-    n_objects: int      # the live objects in the current level's grid
+    n_objects: int      # the live objects in every level's cells
     object_hash: int    # FNV-1a over the players' and objects' records
     races: bytes        # each player's race, by number (DAT_00767a6c); NO_PLAYER for none
     cells: bytes        # the current level's cells: x0, y0, x1, y1

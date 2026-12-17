@@ -31,6 +31,7 @@ struct Selection {
 };
 
 extern "C" DWORD DAT_00767a50;      // the world tick counter
+extern "C" void __stdcall FUN_00572320(int mission);    // MISSION_ORDER's
 
 // __thiscall, called as __fastcall: the object in ECX, nothing in EDX
 extern "C" void __fastcall FUN_004c9fb0(void *controller, int, Class_0072dd94 *command, Selection **units);
@@ -159,7 +160,9 @@ void orders_before_tick()
         DWORD end = g_inAt + sizeof(OrderRecord) + r->units * sizeof(UnitRef);
         if (r->tick > DAT_00767a50 || end > g_inSize)
             break;
-        if (r->tick == DAT_00767a50) {
+        if (r->tick == DAT_00767a50 && r->type == MISSION_ORDER) {
+            FUN_00572320(*(const int *)r->params);
+        } else if (r->tick == DAT_00767a50) {
             const UnitRef *refs = (const UnitRef *)(r + 1);
             GridObject *target = target_of(*r);
             for (WORD k = 0; k < r->units; k++) {
