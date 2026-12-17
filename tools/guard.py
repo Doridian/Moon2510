@@ -14,6 +14,8 @@ tracked file) and fails if one is any of:
 Run by the pre-commit hook (tools/hooks/pre-commit, `make setup` installs
 it) and by CI (`--tracked`).
 """
+from __future__ import annotations
+
 import hashlib
 import subprocess
 import sys
@@ -35,15 +37,15 @@ BANNED_EXT = {
 BANNED_DIRS = ("orig/", "build/", "scratch/", "ghidra/", "dump/")
 
 
-def known_hashes():
-    sums = set()
+def known_hashes() -> set[str]:
+    sums: set[str] = set()
     for line in (ROOT / "e2150.sha1").read_text().splitlines():
         if line and not line.startswith("#"):
             sums.add(line.split()[0].lower())
     return sums
 
 
-def git_files(tracked):
+def git_files(tracked: bool) -> list[str]:
     if tracked:
         cmd = ["git", "ls-files", "-z"]
     else:
@@ -52,17 +54,17 @@ def git_files(tracked):
     return [p for p in out.decode().split("\0") if p]
 
 
-def blob(path, tracked):
+def blob(path: str, tracked: bool) -> bytes:
     # what would be committed: the index's copy, not the working tree's
     spec = f":{path}"
     return subprocess.run(["git", "show", spec], cwd=ROOT, check=True,
                           capture_output=True).stdout
 
 
-def main():
+def main() -> int:
     tracked = "--tracked" in sys.argv[1:]
     sums = known_hashes()
-    bad = []
+    bad: list[tuple[str, str]] = []
     for path in git_files(tracked):
         low = path.lower()
         if any(low.startswith(d) or f"/{d}" in low or low == d.rstrip("/") for d in BANNED_DIRS):

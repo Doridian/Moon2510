@@ -38,15 +38,23 @@ are ours: they're kept when it's regenerated. Every class is named
   tools/classes.py            write config/classes.tsv (names kept)
   tools/classes.py --check    the file agrees with the project (CI-free: needs the game)
 """
+from __future__ import annotations
+
 import argparse
 import os
 import sys
 from collections import Counter, defaultdict
+from collections.abc import Mapping
 from pathlib import Path
+from typing import TYPE_CHECKING, Literal, NamedTuple, TypedDict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import genv  # noqa: E402
 import symbols  # noqa: E402
+
+if TYPE_CHECKING:
+    from ghidra.program.model.address import Address
+    from ghidra.program.model.listing import Instruction, Program
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "config" / "classes.tsv"
@@ -64,11 +72,43 @@ HEADER = """# The game's classes, from their vtables (tools/classes.py; docs/CLA
 """
 
 
-def h(x):
+class Store(NamedTuple):
+    """A vtable stored at [reg+disp]; this: reg holds `this`."""
+    reg: str
+    disp: int
+    vt: int
+    this: bool
+
+
+class Call(NamedTuple):
+    """A call; this: ecx holds `this`."""
+    target: int | None
+    this: bool
+
+
+# (instruction address, kind, what)
+Event = tuple[int, Literal["store"], Store] | tuple[int, Literal["call"], Call]
+Role = Literal["ctor", "dtor"]
+Row = dict[str, str]
+
+
+class Info(TypedDict):
+    why: defaultdict[int, list[str]]
+    candidates: int
+    vtables: int
+    rejected: list[int]
+    op_new: int | None
+    op_delete: int | None
+    deleting: int
+    conflicts: dict[int, Counter[int]]
+    base: dict[int, int]
+
+
+def h(x: int) -> str:
     return f"{x:08x}"
 
 
-def analyse(prog):
+def analyse(prog: Program) -> tuple[list[Row], Info]:
     from ghidra.program.model.lang import OperandType, Register
     from ghidra.program.model.scalar import Scalar
 
@@ -79,28 +119,28 @@ def analyse(prog):
     sp = prog.getAddressFactory().getDefaultAddressSpace()
     regions = symbols.load_regions()
 
-    cand = {}
+    cand: dict[int, list[int]] = {}
     for line in (genv.MAP_DIR / "vtables.tsv").read_text().splitlines()[1:]:
         c = line.split("\t")
         cand[int(c[0], 16)] = [int(x, 16) for x in c[3].split(",")]
 
-    def fstart(addr):
+    def fstart(addr: Address) -> int | None:
         f = fm.getFunctionContaining(addr)
         return f.getEntryPoint().getOffset() if f else None
 
     # --- 1. every instruction that stores a candidate into memory, per function
     # events[f] = [(ins addr, kind, data)] in address order:
     #   ("store", (base reg name, disp, vt)), ("call", target), ("thisreg", reg)
-    stored = set()
-    writers = defaultdict(set)
-    funcs = set()
+    stored: set[int] = set()
+    writers: defaultdict[int, set[int]] = defaultdict(set)
+    funcs: set[int] = set()
     for vt in cand:
         for ref in rm.getReferencesTo(sp.getAddress(vt)):
             f = fstart(ref.getFromAddress())
             if f is not None and symbols.region_of(regions, f) == "game":
                 funcs.add(f)
 
-    def mem_operand(ins, i):
+    def mem_operand(ins: Instruction, i: int) -> tuple[str, int] | None:
         """(base register name, displacement) of a [reg+disp] operand, or None."""
         if not (ins.getOperandType(i) & OperandType.DYNAMIC):
             return None
@@ -111,11 +151,11 @@ def analyse(prog):
             return None
         return regs[0].getName(), (scal[0].getSignedValue() if scal else 0)
 
-    events = {}
+    events: dict[int, list[Event]] = {}
     for f in sorted(funcs):
         fn = fm.getFunctionAt(sp.getAddress(f))
-        ev = []
-        regval = {}  # register -> vtable it holds
+        ev: list[Event] = []
+        regval: dict[str, int] = {}  # register -> vtable it holds
         this = {"ECX"}  # registers that hold `this` (ecx at entry, and copies of it)
         for ins in lst.getInstructions(fn.getBody(), True):
             m = ins.getMnemonicString()
@@ -143,7 +183,7 @@ def analyse(prog):
                         vt = regval[src[0].getName()]
                     if vt is not None:
                         stored.add(vt)
-                        ev.append((a, "store", (dmem[0], dmem[1], vt, dmem[0] in this)))
+                        ev.append((a, "store", Store(dmem[0], dmem[1], vt, dmem[0] in this)))
                         if dmem[1] == 0:
                             writers[vt].add(f)
                 continue
@@ -153,7 +193,7 @@ def analyse(prog):
                     if ref.getReferenceType().isCall():
                         t = ref.getToAddress().getOffset()
                 # who `this` is for the call: ecx's last setter
-                ev.append((a, "call", (t, "ECX" in this)))
+                ev.append((a, "call", Call(t, "ECX" in this)))
                 # calls clobber eax, ecx, edx
                 for r in ("EAX", "ECX", "EDX"):
                     regval.pop(r, None)
@@ -186,12 +226,12 @@ def analyse(prog):
     rejected = sorted(set(cand) - stored)
 
     # --- 2. scalar deleting destructors, operator delete, destructors
-    def ins_list(f):
+    def ins_list(f: int) -> list[Instruction]:
         fn = fm.getFunctionAt(sp.getAddress(f))
         return list(lst.getInstructions(fn.getBody(), True)) if fn else []
 
-    sdd_like = {}
-    last_calls = Counter()
+    sdd_like: dict[int, tuple[int | None, int | None]] = {}
+    last_calls: Counter[int | None] = Counter()
     # every vtable slot, and every function that stores a vtable (a deleting
     # destructor with the destructor inlined stores them itself)
     for slot in sorted({x for vt in vtables for x in cand[vt]} | set(events)):
@@ -206,7 +246,7 @@ def analyse(prog):
             # bit 0 of the first stack argument tested: `test byte ptr [ebp+8], 1`
             # (or [esp+N]), or `mov al, byte ptr [ebp+8]` ... `test al, 1`
             arg = ("[EBP + 0x8]", "[ESP + 0x4]", "[ESP + 0x8]", "[ESP + 0xc]", "[ESP + 0x10]")
-            flag = []
+            flag: list[int] = []
             for k, t in enumerate(texts):
                 if not (t.startswith("TEST ") and t.endswith(",0x1")):
                     continue
@@ -237,7 +277,7 @@ def analyse(prog):
 
     # MSVC's constructors return `this` in eax; destructors return nothing.
     # A writer no deleting destructor reaches is a destructor if it doesn't.
-    def returns_this(f):
+    def returns_this(f: int) -> bool:
         """eax holds `this` at every return: set from ecx (or a copy of it)
         anywhere before, and not written since (calls clobber it)."""
         texts = [str(i) for i in ins_list(f)]
@@ -271,26 +311,26 @@ def analyse(prog):
     writers_ = sorted(f for f, ev in events.items()
                       if any(e[1] == "store" and e[2][1] == 0 and e[2][3] for e in ev))
 
-    def this_seq(f):
+    def this_seq(f: int) -> list[int]:
         return [e[2][2] for e in events[f] if e[1] == "store" and e[2][1] == 0 and e[2][3]]
 
-    def call_target(i):
+    def call_target(i: Instruction) -> int | None:
         return next((r.getToAddress().getOffset() for r in i.getReferencesFrom()
                      if r.getReferenceType().isCall()), None)
 
-    def resolve(base_votes):
+    def resolve(base_votes: Mapping[int, Counter[int]]) -> tuple[dict[int, int], dict[int, Counter[int]]]:
         """Each class's base from its votes. A writer that inlines two levels
         votes for the grandparent too: among a class's candidates, the base is
         the one the others are ancestors of. Ties go to the candidate with a
         known base of its own, then the lower address. A conflict is left only
         where the candidates aren't related (flagged `?` in the file)."""
-        base = {}
+        base: dict[int, int] = {}
         for vt, votes in base_votes.items():
             ranked = sorted(votes.items(), key=lambda kv: (-kv[1], kv[0] not in base_votes, kv[0]))
             base[vt] = ranked[0][0]
 
-        def ancestors(v):
-            seen = []
+        def ancestors(v: int) -> list[int]:
+            seen: list[int] = []
             while v in base and base[v] not in seen and base[v] != v:
                 v = base[v]
                 seen.append(v)
@@ -306,7 +346,7 @@ def analyse(prog):
                     changed = True
             if not changed:
                 break
-        conflicts = {}
+        conflicts: dict[int, Counter[int]] = {}
         for vt, votes in base_votes.items():
             cands = [b for b in votes if b != vt]
             if len(cands) > 1 and not all(o == base[vt] or o in ancestors(base[vt]) for o in cands):
@@ -314,7 +354,7 @@ def analyse(prog):
         return base, conflicts
 
     # --- operator new: what's called last before a vtable is stored into eax
-    new_votes = Counter()
+    new_votes: Counter[int] = Counter()
     for f, ev in events.items():
         last = None
         for e in ev:
@@ -327,9 +367,9 @@ def analyse(prog):
     # --- objects made by `push N; call new`: stores into the pointer new
     # returned (eax and its copies) are construction, base vtables first; a
     # call on it (ecx) to a writer is a call to a constructor
-    sizes = defaultdict(Counter)
-    new_chains = []        # (call site, size, vtables stored in order)
-    new_ctor_calls = []    # (call site, size, constructor)
+    sizes: defaultdict[int, Counter[int]] = defaultdict(Counter)
+    new_chains: list[tuple[int, int | None, list[int]]] = []  # (call site, size, vtables stored in order)
+    new_ctor_calls: list[tuple[int, int | None, int]] = []  # (call site, size, constructor)
     if op_new is not None:
         for ref in rm.getReferencesTo(sp.getAddress(op_new)):
             if not ref.getReferenceType().isCall():
@@ -342,7 +382,7 @@ def analyse(prog):
             o = p.getOpObjects(0) if p is not None and p.getMnemonicString() == "PUSH" else []
             size = o[0].getUnsignedValue() if len(o) == 1 and isinstance(o[0], Scalar) else None
             regs = {"EAX"}
-            seq = []
+            seq: list[int] = []
             q = ins.getNext()
             for _ in range(40):
                 if q is None:
@@ -381,17 +421,17 @@ def analyse(prog):
 
     # --- roles. Certain: what's called on a new object is a constructor; the
     # deleting destructors and the destructors they call are destructors.
-    certain = {}
+    certain: dict[int, Role] = {}
     for _, _, c in new_ctor_calls:
         certain[c] = "ctor"
     for f in dtor_funcs:
         certain[f] = "dtor"
 
-    def chain_of(seq, role):
+    def chain_of(seq: list[int], role: Role) -> list[int]:
         return list(dict.fromkeys(seq if role == "dtor" else reversed(seq)))  # most derived first
 
-    def votes_from(roles, include_new=True):
-        votes = defaultdict(Counter)
+    def votes_from(roles: Mapping[int, Role], include_new: bool = True) -> defaultdict[int, Counter[int]]:
+        votes: defaultdict[int, Counter[int]] = defaultdict(Counter)
         for f, role in roles.items():
             ch = chain_of(this_seq(f), role)
             for d_, b_ in zip(ch, ch[1:]):
@@ -405,8 +445,8 @@ def analyse(prog):
 
     base_c, _ = resolve(votes_from({f: r for f, r in certain.items() if f in events and this_seq(f)}))
 
-    def anc(v, base):
-        seen = []
+    def anc(v: int, base: dict[int, int]) -> list[int]:
+        seen: list[int] = []
         while v in base and base[v] not in seen and base[v] != v:
             v = base[v]
             seen.append(v)
@@ -414,8 +454,8 @@ def analyse(prog):
 
     # the others: the order that agrees with the certain bases, else whether
     # it returns `this` (constructors do, destructors don't)
-    roles = {}
-    how = {}
+    roles: dict[int, Role] = {}
+    how: dict[int, str] = {}
     for f in writers_:
         if f in certain:
             roles[f], how[f] = certain[f], "certain"
@@ -429,11 +469,11 @@ def analyse(prog):
             roles[f], how[f] = ("ctor" if returns_this(f) else "dtor"), "returns"
 
     # --- 3. each writer's class and the chain of bases it shows
-    own = {}           # writer -> its class's vtable
-    why = defaultdict(list)  # vtable -> the evidence lines, for --explain
-    parts = defaultdict(set)
-    ctors = defaultdict(set)
-    dtors = defaultdict(set)
+    own: dict[int, int] = {}  # writer -> its class's vtable
+    why: defaultdict[int, list[str]] = defaultdict(list)  # vtable -> the evidence lines, for --explain
+    parts: defaultdict[int, set[tuple[int, int]]] = defaultdict(set)
+    ctors: defaultdict[int, set[int]] = defaultdict(set)
+    dtors: defaultdict[int, set[int]] = defaultdict(set)
     base_votes = votes_from(roles)
     for f in writers_:
         role = roles[f]
@@ -499,7 +539,7 @@ def analyse(prog):
     base, conflicts = resolve(base_votes)
 
     # --- 4. rows
-    rows = []
+    rows: list[Row] = []
     for vt in vtables:
         slots = cand[vt]
         b = base.get(vt)
@@ -520,13 +560,13 @@ def analyse(prog):
             "deleting": ",".join(h(x) for x in dels) or "-",
             "parts": ",".join(f"{h(p)}@+{d:x}" for p, d in sorted(parts[vt], key=lambda x: (x[1], x[0]))) or "-",
         })
-    info = dict(why=why, candidates=len(cand), vtables=len(vtables), rejected=rejected, op_new=op_new,
+    info = Info(why=why, candidates=len(cand), vtables=len(vtables), rejected=rejected, op_new=op_new,
                 op_delete=op_delete, deleting=len(deleting), conflicts=conflicts, base=base)
     return rows, info
 
 
-def read_existing():
-    keep = {}
+def read_existing() -> dict[str, tuple[str, str]]:
+    keep: dict[str, tuple[str, str]] = {}
     if OUT.exists():
         for line in OUT.read_text().splitlines():
             if not line or line.startswith("#") or line.startswith("vtable\t"):
@@ -537,7 +577,7 @@ def read_existing():
     return keep
 
 
-def render(rows, keep):
+def render(rows: list[Row], keep: dict[str, tuple[str, str]]) -> str:
     out = [HEADER.rstrip("\n"), "\t".join(COLUMNS)]
     for r in rows:
         name, ev = keep.get(r["vtable"], (f"Class_{r['vtable']}", "-"))
@@ -546,11 +586,11 @@ def render(rows, keep):
     return "\n".join(out) + "\n"
 
 
-def stats(rows, info):
+def stats(rows: list[Row], info: Info) -> list[str]:
     by = {r["vtable"]: r for r in rows}
-    depth = {}
+    depth: dict[str, int] = {}
 
-    def d(v, seen=()):
+    def d(v: str, seen: tuple[str, ...] = ()) -> int:
         if v in depth:
             return depth[v]
         b = by[v]["base"].rstrip("?")
@@ -577,7 +617,7 @@ def stats(rows, info):
     return lines
 
 
-def main():
+def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--stats", action="store_true", help="print the counts and the conflicts")

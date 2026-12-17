@@ -134,11 +134,12 @@ def read_orders(path: Path) -> list[Order]:
     d = path.read_bytes()
     if d[:4] != ORDERS_MAGIC or struct.unpack_from("<I", d, 4)[0] != ORDERS_VERSION:
         raise ReplayError(f"{path}: not an orders file")
-    out, at = [], 8
+    out: list[Order] = []
+    at = 8
     while at + ORDER.size <= len(d):
         tick, typ, n, params, cell, rank = ORDER.unpack_from(d, at)
         at += ORDER.size
-        units = [UNIT.unpack_from(d, at + i * UNIT.size) for i in range(n)]
+        units: list[tuple[int, int]] = [UNIT.unpack_from(d, at + i * UNIT.size) for i in range(n)]
         at += n * UNIT.size
         out.append(Order(tick, typ, params, None if cell == NO_CELL else (cell, rank), units))
     return out
@@ -177,13 +178,15 @@ def read_tsv(path: Path) -> list[Order]:
         c = line.split("\t")
         try:
             params = bytes.fromhex(c[2])
-            units = [parse_ref(u) for u in c[4].split(",") if u]
-            order = Order(int(c[0]), int(c[1], 0), params, parse_ref(c[3]), units)
+            refs = [parse_ref(u) for u in c[4].split(",") if u]
+            tick, typ, target = int(c[0]), int(c[1], 0), parse_ref(c[3])
         except (IndexError, ValueError):
             raise ReplayError(f"{path.name}:{n}: want tick, type, params (hex), target"
                               " (cell:rank or -), units (cell:rank,...)")
-        if len(params) != PARAMS or None in units:
+        units = [u for u in refs if u is not None]
+        if len(params) != PARAMS or len(units) != len(refs):
             raise ReplayError(f"{path.name}:{n}: params are {PARAMS:#x} bytes, units cell:rank")
+        order = Order(tick, typ, params, target, units)
         if out and order.tick < out[-1].tick:
             raise ReplayError(f"{path.name}:{n}: not in tick order")
         out.append(order)
@@ -388,7 +391,7 @@ def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
 
 def table() -> list[tuple[str, str]]:
     """config/hooks.tsv's functions: (name, status)."""
-    rows = []
+    rows: list[tuple[str, str]] = []
     for line in HOOKS.read_text().splitlines():
         c = line.split("\t")
         if line.startswith("#") or len(c) < 3:

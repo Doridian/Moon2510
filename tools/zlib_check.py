@@ -11,6 +11,8 @@ compiler's layouts (12.00.8447) and are reported as equivalents.
 
   --flags "..."   other cl flags, to try alternatives
 """
+from __future__ import annotations
+
 import argparse
 import hashlib
 import os
@@ -33,7 +35,7 @@ FILES = ["adler32", "deflate", "infblock", "infcodes", "inffast", "inflate",
 FLAGS = "/nologo /c /W3 /O2 /Oy- /Gz /DZLIB_DLL /D_WINDOWS /DWIN32"
 
 
-def fetch(dest, who="zlib-check"):
+def fetch(dest: Path, who: str = "zlib-check") -> Path:
     """zlib 1.1.3's source in dest/zlib-1.1.3, downloaded once and checked."""
     src = dest / "zlib-1.1.3"
     if src.is_dir():
@@ -53,7 +55,7 @@ def fetch(dest, who="zlib-check"):
     return src
 
 
-def main():
+def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--flags", default=FLAGS)
     ap.add_argument("-v", "--verbose", action="store_true")

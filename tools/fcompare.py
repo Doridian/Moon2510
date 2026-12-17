@@ -22,13 +22,18 @@ name config/symbols.tsv or the map gives the target. Then:
              in the original: check it
   NN%        the instructions' similarity (difflib), for a near miss
 """
+from __future__ import annotations
+
 import argparse
 import difflib
 import os
 import re
 import struct
 import sys
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
+from typing import NamedTuple
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import symbols  # noqa: E402
@@ -41,27 +46,51 @@ IMAGE = (0x00400000, 0x00A7E000)
 
 # --- COFF objects -------------------------------------------------------------
 
+@dataclass
+class Section:
+    name: str
+    data: bytes
+    relocs: dict[int, tuple[int, int]]     # offset: (symbol index, type)
+    code: bool
+
+
+@dataclass
+class Symbol:
+    name: str
+    value: int
+    sec: int        # section number from 1; 0 undefined, -1 absolute
+    func: bool
+    cls: int        # storage class: 2 external, 3 static
+
+
+class Function(NamedTuple):
+    name: str
+    sec: int        # section number, from 1
+    start: int
+    end: int
+
+
 class Coff:
-    def __init__(self, path):
+    def __init__(self, path: str | Path) -> None:
         d = Path(path).read_bytes()
         machine, nsec, _, symoff, nsym, optsz, _ = struct.unpack_from("<HHIIIHH", d, 0)
         if machine != 0x14C:
             raise SystemExit(f"fcompare: {path}: not an i386 COFF object (machine {machine:#x})")
         strtab = symoff + 18 * nsym
-        self.sections = []
+        self.sections: list[Section] = []
         for i in range(nsec):
             o = 20 + optsz + 40 * i
             name = d[o:o + 8].rstrip(b"\0").decode("latin-1")
             if name.startswith("/"):
                 name = self._str(d, strtab + int(name[1:]))
             size, rawoff, reloff, _, nrel, _, chars = struct.unpack_from("<IIIIHHI", d, o + 16)
-            relocs = {}
+            relocs: dict[int, tuple[int, int]] = {}
             for k in range(nrel):
                 va, si, typ = struct.unpack_from("<IIH", d, reloff + 10 * k)
                 relocs[va] = (si, typ)
-            self.sections.append(dict(name=name, data=d[rawoff:rawoff + size] if rawoff else b"\0" * size,
-                                      relocs=relocs, code=bool(chars & 0x20)))
-        self.symbols = {}
+            self.sections.append(Section(name=name, data=d[rawoff:rawoff + size] if rawoff else b"\0" * size,
+                                         relocs=relocs, code=bool(chars & 0x20)))
+        self.symbols: dict[int, Symbol] = {}
         i = 0
         while i < nsym:
             o = symoff + 18 * i
@@ -69,39 +98,39 @@ class Coff:
             name = self._str(d, strtab + struct.unpack_from("<I", raw, 4)[0]) if raw[:4] == b"\0\0\0\0" \
                 else raw.rstrip(b"\0").decode("latin-1")
             value, secno, typ, cls, aux = struct.unpack_from("<IhHBB", d, o + 8)
-            self.symbols[i] = dict(name=name, value=value, sec=secno, func=(typ >> 4) == 2, cls=cls)
+            self.symbols[i] = Symbol(name=name, value=value, sec=secno, func=(typ >> 4) == 2, cls=cls)
             i += 1 + aux
 
     @staticmethod
-    def _str(d, o):
+    def _str(d: bytes, o: int) -> str:
         return d[o:d.index(b"\0", o)].decode("latin-1")
 
-    def functions(self):
+    def functions(self) -> list[Function]:
         """(name, section index, start, end) for each function defined here."""
-        out = []
+        out: list[Function] = []
         for sec_i, sec in enumerate(self.sections, 1):
-            if not sec["code"]:
+            if not sec.code:
                 continue
             # external (2) and static (3) symbols in a code section start
             # functions: VC6 doesn't mark statics as functions in their type
-            syms = sorted({(s["value"], s["name"]) for s in self.symbols.values()
-                           if s["sec"] == sec_i and s["cls"] in (2, 3) and not s["name"].startswith((".", "$"))})
+            syms = sorted({(s.value, s.name) for s in self.symbols.values()
+                           if s.sec == sec_i and s.cls in (2, 3) and not s.name.startswith((".", "$"))})
             # data in the section (switch jump tables, which VC6 puts after
             # their function's code): where absolute relocations point into it
             # a table is a run of 4-byte absolute relocations to code labels in
             # this section; it starts where the run starts
-            sites = sorted(off for off, (si, typ) in sec["relocs"].items()
-                           if typ == 6 and self.symbols.get(si, {}).get("sec") == sec_i)
+            sites = sorted(off for off, (si, typ) in sec.relocs.items()
+                           if typ == 6 and si in self.symbols and self.symbols[si].sec == sec_i)
             tables = [o for i, o in enumerate(sites)
                       if i + 1 < len(sites) and sites[i + 1] == o + 4 and (i == 0 or sites[i - 1] != o - 4)]
             for k, (v, n) in enumerate(syms):
-                end = syms[k + 1][0] if k + 1 < len(syms) else len(sec["data"])
+                end = syms[k + 1][0] if k + 1 < len(syms) else len(sec.data)
                 end = min([t for t in tables if v < t < end] + [end])
-                out.append((n, sec_i, v, end))
+                out.append(Function(n, sec_i, v, end))
         return out
 
 
-def plain(name):
+def plain(name: str) -> str:
     """A COFF symbol as the name config/symbols.tsv uses: _f -> f, @f@8 -> f,
     _f@8 -> f, ?f@Class@@... -> Class::f, ??0Class@@... -> Class::Class."""
     if name.startswith("??0") or name.startswith("??1"):
@@ -117,10 +146,11 @@ def plain(name):
 # --- the original ---------------------------------------------------------------
 
 class Exe:
-    def __init__(self):
+    def __init__(self) -> None:
         import pefile
         self.pe = pefile.PE(str(EXE), fast_load=True)
-        self.sizes, self.names = {}, {}
+        self.sizes: dict[int, int] = {}
+        self.names: dict[int, str] = {}
         if MAP.exists():
             for line in MAP.read_text().splitlines()[1:]:
                 c = line.split("\t")
@@ -137,10 +167,10 @@ class Exe:
                 if imp.name:
                     self.names[imp.address] = "_imp__" + imp.name.decode()
 
-    def read(self, addr, size):
+    def read(self, addr: int, size: int) -> bytes:
         return self.pe.get_data(addr - self.pe.OPTIONAL_HEADER.ImageBase, size)
 
-    def name(self, addr):
+    def name(self, addr: int) -> str:
         # Ghidra's default names for what nobody has named yet, so our C can
         # declare `extern int DAT_00767b28;` and still compare equal
         return self.names.get(addr, f"DAT_{addr:08x}")
@@ -148,7 +178,8 @@ class Exe:
 
 # --- comparing --------------------------------------------------------------------
 
-def disasm(code, base, addr_name, has_reloc=lambda off: False):
+def disasm(code: bytes, base: int, addr_name: Callable[[int, int, bool], str | None],
+           has_reloc: Callable[[int], bool] = lambda off: False) -> list[tuple[bytes, str]]:
     """[(bytes with addresses masked, text with addresses named)].
 
     Branches (jumps and calls with a target) inside the function become
@@ -161,11 +192,11 @@ def disasm(code, base, addr_name, has_reloc=lambda off: False):
     md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
     md.detail = True
     end = base + len(code)
-    out = []
+    out: list[tuple[bytes, str]] = []
     for ins in md.disasm(code, base):
         b = bytearray(ins.bytes)
         off = ins.address - base
-        ops = []
+        ops: list[str] = []
         is_branch = ins.group(x86.X86_GRP_BRANCH_RELATIVE)
         for op in ins.operands:
             if op.type == x86.X86_OP_IMM:
@@ -189,7 +220,7 @@ def disasm(code, base, addr_name, has_reloc=lambda off: False):
                     ops.append(f"{op.imm:#x}")
             elif op.type == x86.X86_OP_MEM:
                 m = op.mem
-                parts = []
+                parts: list[str] = []
                 if m.base:
                     parts.append(ins.reg_name(m.base))
                 if m.index:
@@ -214,32 +245,32 @@ PADDING = {"90", "cc", "8bff", "8bc0", "8bc9", "8bd2", "8bdb", "8bf6", "8d4900",
            "8da42400000000", "8d9b00000000", "8da4240000000000", "8d4000", "8d7600", "8dbf00000000"}
 
 
-def anonymous(n):
+def anonymous(n: str) -> bool:
     """The compiler's own symbols: jump tables and labels ($L), string literals
     (??_C@), floating-point constants (__real@), static data ($S, $SG)."""
     return bool(re.match(r"^(\$L|\$S|\$SG|::.*\?_C|\?\?_C@|__real@|[0-9a-f]{8}$)", n))
 
 
-def unnamed(n):
+def unnamed(n: str) -> bool:
     # Ghidra's own names, thunk_FUN_x for a function that only jumps to x among them
     return bool(re.match(r"^(thunk_)?(DAT|FUN|LAB|switchD|caseD)_[0-9a-f]+$", n))
 
 
-def compare(obj, fn, exe, addr, verbose=False):
+def compare(obj: Coff, fn: Function, exe: Exe, addr: int, verbose: bool = False) -> str:
     name, sec_i, start, end = fn
     sec = obj.sections[sec_i - 1]
-    ours_code = sec["data"][start:end]
+    ours_code = sec.data[start:end]
 
-    def ours_name(off, val, branch):
-        r = sec["relocs"].get(start + off)
+    def ours_name(off: int, val: int, branch: bool) -> str | None:
+        r = sec.relocs.get(start + off)
         if r is None:
             if branch:  # a call to a function in the same section: no relocation
                 for s_ in obj.symbols.values():
-                    if s_["sec"] == sec_i and s_["value"] == start + val and s_["cls"] in (2, 3):
-                        return plain(s_["name"])
+                    if s_.sec == sec_i and s_.value == start + val and s_.cls in (2, 3):
+                        return plain(s_.name)
                 return f"{val:08x}"
             return None
-        return plain(obj.symbols[r[0]]["name"])
+        return plain(obj.symbols[r[0]].name)
 
     size = exe.sizes.get(addr)
     if size is None:
@@ -249,19 +280,20 @@ def compare(obj, fn, exe, addr, verbose=False):
         note = ""
     orig_code = exe.read(addr, size)
 
-    def orig_name(off, val, branch):
+    def orig_name(off: int, val: int, branch: bool) -> str | None:
         if branch or IMAGE[0] <= val < IMAGE[1]:
             return exe.name(val)
         return None
 
-    a = disasm(ours_code, 0, ours_name, lambda off: start + off in sec["relocs"])
+    a = disasm(ours_code, 0, ours_name, lambda off: start + off in sec.relocs)
     # the compiler's padding to the next function isn't part of this one
     # (nop, int3, and the no-op moves and leas VC6 aligns jump tables with)
     while len(a) > 1 and a[-1][0].hex() in PADDING:
         a.pop()
     b = disasm(orig_code, addr, orig_name)
     same_bytes = [x for x, _ in a] == [x for x, _ in b]
-    proposals, conflicts = {}, set()
+    proposals: dict[str, str] = {}
+    conflicts: set[tuple[str, str]] = set()
     if same_bytes:
         for (_, ta), (_, tb) in zip(a, b):
             na, nb = re.findall(r"<([^>]*)>", ta), re.findall(r"<([^>]*)>", tb)
@@ -292,7 +324,7 @@ def compare(obj, fn, exe, addr, verbose=False):
     return status
 
 
-def main():
+def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("obj")
     ap.add_argument("symbol", nargs="?")
@@ -304,7 +336,7 @@ def main():
     obj = Coff(args.obj)
     exe = Exe()
     fns = obj.functions()
-    results = []
+    results: list[str] = []
     if args.symbol:
         fn = [f for f in fns if f[0] == args.symbol or plain(f[0]) == args.symbol]
         if not fn:

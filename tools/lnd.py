@@ -42,7 +42,7 @@ import sys
 import zlib
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterator
+from typing import Callable, Iterator
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wd  # noqa: E402
@@ -235,12 +235,12 @@ def is_tile_set(path: bytes) -> bool:
     return p.startswith(b"terrains\\") and p.endswith(b".dat")
 
 
-def in_archives(want) -> Iterator[tuple[str, wd.Entry, bytes]]:
+def in_archives(want: Callable[[bytes], bool]) -> Iterator[tuple[str, wd.Entry, bytes]]:
     for p in sorted((ROOT / "orig" / "WDFiles").glob("*.wd")):
         arc = wd.parse(p.read_bytes(), str(p))
         for e in arc.entries:
-            if want(e.path) and not e.flags & wd.ARCHIVE:
-                yield p.name, e, arc.member(e)
+            if want(e.path) and (data := arc.member(e)) is not None:
+                yield p.name, e, data
 
 
 def guid(b: bytes) -> str:

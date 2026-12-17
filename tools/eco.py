@@ -21,13 +21,17 @@ name a native by its index, its address (from build/map/script_bindings.tsv,
 orig/WDFiles (tools/wd.py). Like everything from the game, what they print
 stays out of the repository.
 """
+from __future__ import annotations
+
 import argparse
 import os
 import struct
 import sys
 from collections import Counter, defaultdict
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TypedDict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import symbols  # noqa: E402
@@ -66,11 +70,11 @@ SLOT_ARGS = {
 }
 
 
-def kind(s):
+def kind(s: Script) -> str | None:
     return KINDS.get((len(s.handlers), len(s.table)))
 
 
-def slot_label(k, i):
+def slot_label(k: str | None, i: int) -> str:
     if i == 0:
         return "slot_0 (release)"
     if i == 1:
@@ -85,21 +89,21 @@ class Handler:
     """One 20-byte slot of the handler table. Only `code` is relocated (0x6cfc00)."""
     code: int          # offset into the code, 0 for an empty slot
     value: int         # offset of its descriptor in the strings block, or 0
-    rest: tuple = (0, 0, 0)  # always 0 in the install
+    rest: tuple[int, ...] = (0, 0, 0)  # always 0 in the install
 
 
 @dataclass
 class Script:
     header: int                                    # the variables' size in bytes, kept at +0xc0
     strings: bytes = b""                           # NUL-terminated strings, addressed by offset
-    string_relocs: list = field(default_factory=list)   # code offsets of imm32s that get the strings' base added
-    native_relocs: list = field(default_factory=list)   # (code offset of a call's rel32, native index)
-    entries: list = field(default_factory=list)          # the states: code offsets, all relocated
-    handlers: list = field(default_factory=list)         # Handler per slot
-    table: list = field(default_factory=list)            # the events: code offsets, relocated where non-zero
+    string_relocs: list[int] = field(default_factory=list)   # code offsets of imm32s that get the strings' base added
+    native_relocs: list[tuple[int, int]] = field(default_factory=list)   # (code offset of a call's rel32, native index)
+    entries: list[int] = field(default_factory=list)          # the states: code offsets, all relocated
+    handlers: list[Handler] = field(default_factory=list)         # Handler per slot
+    table: list[int] = field(default_factory=list)            # the events: code offsets, relocated where non-zero
     code: bytes = b""
 
-    def pack(self):
+    def pack(self) -> bytes:
         out = bytearray(struct.pack("<III", MAGIC, VERSION, self.header))
         out += struct.pack("<I", len(self.strings)) + self.strings
         out += struct.pack(f"<I{len(self.string_relocs)}I", len(self.string_relocs), *self.string_relocs)
@@ -114,16 +118,16 @@ class Script:
         out += struct.pack("<I", len(self.code)) + self.code
         return bytes(out)
 
-    def string_at(self, off):
+    def string_at(self, off: int) -> bytes:
         end = self.strings.find(b"\0", off)
         return self.strings[off:end if end >= 0 else len(self.strings)]
 
 
-def parse(data, what="script"):
+def parse(data: bytes, what: str = "script") -> Script:
     """The blocks in the order 0x6d0520 reads them."""
     pos = 0
 
-    def u32():
+    def u32() -> int:
         nonlocal pos
         if pos + 4 > len(data):
             raise FormatError(f"{what}: ends at {pos}")
@@ -131,7 +135,7 @@ def parse(data, what="script"):
         pos += 4
         return v
 
-    def array(n, unit):
+    def array(n: int, unit: int) -> bytes:
         nonlocal pos
         if pos + n * unit > len(data):
             raise FormatError(f"{what}: a block runs past the end")
@@ -164,7 +168,7 @@ def parse(data, what="script"):
     return s
 
 
-def validate(s, what):
+def validate(s: Script, what: str) -> None:
     """What the loader assumes, checked: every relocation lands inside the code."""
     n = len(s.code)
     for off in s.string_relocs:
@@ -180,22 +184,22 @@ def validate(s, what):
             raise FormatError(f"{what}: code offset {off} outside the code")
 
 
-def scripts_in_archives():
+def scripts_in_archives() -> Iterator[tuple[str, str, bytes]]:
     """(archive, member path, bytes) for every .eco in orig/WDFiles."""
     for p in sorted((ROOT / "orig" / "WDFiles").glob("*.wd")):
         arc = wd.parse(p.read_bytes(), str(p))
         for e in arc.entries:
-            if e.path.lower().endswith(b".eco") and not e.flags & wd.ARCHIVE:
-                yield p.name, e.path.decode("latin-1"), arc.member(e)
+            if e.path.lower().endswith(b".eco") and (data := arc.member(e)) is not None:
+                yield p.name, e.path.decode("latin-1"), data
 
 
-def load_natives():
+def load_natives() -> dict[int, tuple[int, int, str, str | None]]:
     """Registration index -> (native address, flag, types, name or None), if make script-bindings has run."""
     tsv = ROOT / "build" / "map" / "script_bindings.tsv"
     if not tsv.exists():
         return {}
     names = {s.address: s.name for s in symbols.load()}
-    out = {}
+    out: dict[int, tuple[int, int, str, str | None]] = {}
     for line in tsv.read_text().splitlines()[1:]:
         c = line.split("\t")
         addr = int(c[2], 16)
@@ -203,7 +207,7 @@ def load_natives():
     return out
 
 
-def native_label(idx, natives):
+def native_label(idx: int, natives: dict[int, tuple[int, int, str, str | None]]) -> str:
     if idx not in natives:
         return f"native #{idx}"
     addr, flag, types, name = natives[idx]
@@ -212,7 +216,7 @@ def native_label(idx, natives):
     return f"native #{idx} {name or f'FUN_{addr:08x}'} ({args} args{hidden})"
 
 
-def cmd_info(args):
+def cmd_info(args: argparse.Namespace) -> None:
     for p in args.files:
         s = parse(Path(p).read_bytes(), p)
         print(f"{p}: header {s.header}, strings {len(s.strings)} bytes, {len(s.string_relocs)} string relocations, "
@@ -220,13 +224,13 @@ def cmd_info(args):
               f"({sum(1 for h in s.handlers if h.code)} used), table {len(s.table)}, code {len(s.code)} bytes")
 
 
-def cmd_dis(args):
+def cmd_dis(args: argparse.Namespace) -> None:
     import capstone
     natives = load_natives()
     for p in args.files:
         s = parse(Path(p).read_bytes(), p)
         validate(s, p)
-        labels = defaultdict(list)
+        labels: defaultdict[int, list[str]] = defaultdict(list)
         k = kind(s)
         for i, off in enumerate(s.entries):
             labels[off].append(f"state_{i}")
@@ -258,9 +262,10 @@ def cmd_dis(args):
             print(f"  {ins.address:06x}  {ins.bytes.hex():20} {text}{note}")
 
 
-def cmd_natives(args):
+def cmd_natives(args: argparse.Namespace) -> None:
     natives = load_natives()
-    sites, files = Counter(), defaultdict(set)
+    sites: Counter[int] = Counter()
+    files: defaultdict[int, set[str]] = defaultdict(set)
     total = 0
     for arc, path, data in scripts_in_archives():
         s = parse(data, path)
@@ -281,7 +286,7 @@ def cmd_natives(args):
         sys.stdout.write(text)
 
 
-def ret_args(code, off):
+def ret_args(code: bytes, off: int) -> int | None:
     """The arguments a function pops, after the variables (its first ret)."""
     import capstone
     md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
@@ -291,7 +296,7 @@ def ret_args(code, off):
     return None
 
 
-def saved_words(s):
+def saved_words(s: Script) -> int:
     """The words slot 1 hands the stream: one `lea eax, [esi + n]` each."""
     import capstone
     import re
@@ -305,7 +310,7 @@ def saved_words(s):
     return n
 
 
-def check_entering(s, what):
+def check_entering(s: Script, what: str) -> str:
     """docs/SCRIPTS.md's account of entering a script, against one script."""
     k = kind(s)
     if k is None:
@@ -327,9 +332,17 @@ def check_entering(s, what):
     return k
 
 
-def cmd_kinds(args):
-    seen = defaultdict(lambda: {"n": 0, "states": Counter(), "events": defaultdict(Counter),
-                                "slots": defaultdict(Counter)})
+class KindTally(TypedDict):
+    """cmd_kinds' counts for one kind: scripts, states, each event's and slot's arguments."""
+    n: int
+    states: Counter[int]
+    events: defaultdict[int, Counter[int | None]]
+    slots: defaultdict[int, Counter[int | None]]
+
+
+def cmd_kinds(args: argparse.Namespace) -> None:
+    seen: defaultdict[str, KindTally] = defaultdict(
+        lambda: KindTally(n=0, states=Counter(), events=defaultdict(Counter), slots=defaultdict(Counter)))
     for arc, path, data in scripts_in_archives():
         s = parse(data, path)
         k = seen[kind(s) or f"{len(s.handlers)} slots, {len(s.table)} events"]
@@ -345,13 +358,13 @@ def cmd_kinds(args):
         print(f"{name}: {k['n']} scripts, states {dict(sorted(k['states'].items()))}")
         for what in ("events", "slots"):
             for i, c in sorted(k[what].items()):
-                args = ", ".join(f"{a} args in {n}" for a, n in sorted(c.items()))
-                print(f"  {what[:-1]} {i}: {args}")
+                counts = ", ".join(f"{a} args in {n}" for a, n in sorted(c.items()))
+                print(f"  {what[:-1]} {i}: {counts}")
 
 
-def cmd_check(args):
+def cmd_check(args: argparse.Namespace) -> None:
     n = 0
-    kinds = Counter()
+    kinds: Counter[str] = Counter()
     for arc, path, data in scripts_in_archives():
         s = parse(data, f"{arc}:{path}")
         validate(s, f"{arc}:{path}")
@@ -370,7 +383,7 @@ def cmd_check(args):
           "with its kind's arguments to its states, events and slots, and slot 1 saving its variables")
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("dis", "info"):

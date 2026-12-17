@@ -21,6 +21,8 @@ deflate the same data differently.
 Everything extracted is the game's: it stays in dump/ (or another ignored
 directory), never in the repository.
 """
+from __future__ import annotations
+
 import argparse
 import ctypes
 import hashlib
@@ -30,8 +32,10 @@ import struct
 import subprocess
 import sys
 import zlib
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any, overload
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import zlib_check  # noqa: E402
@@ -57,32 +61,32 @@ class FormatError(Exception):
 
 
 class Reader:
-    def __init__(self, data, what):
+    def __init__(self, data: bytes, what: str) -> None:
         self.data, self.pos, self.what = data, 0, what
 
-    def take(self, n):
+    def take(self, n: int) -> bytes:
         if self.pos + n > len(self.data):
             raise FormatError(f"{self.what}: ends inside a field at {self.pos}")
         b = self.data[self.pos:self.pos + n]
         self.pos += n
         return b
 
-    def u8(self):
+    def u8(self) -> int:
         return self.take(1)[0]
 
-    def u16(self):
+    def u16(self) -> int:
         return struct.unpack("<H", self.take(2))[0]
 
-    def u32(self):
+    def u32(self) -> int:
         return struct.unpack("<I", self.take(4))[0]
 
-    def u64(self):
+    def u64(self) -> int:
         return struct.unpack("<Q", self.take(8))[0]
 
-    def string(self):
+    def string(self) -> bytes:
         return self.take(self.u8())
 
-    def done(self):
+    def done(self) -> None:
         if self.pos != len(self.data):
             raise FormatError(f"{self.what}: {len(self.data) - self.pos} bytes left over")
 
@@ -94,7 +98,7 @@ class Header:
     value: int | None = None
     id: bytes | None = None
 
-    def pack(self):
+    def pack(self) -> bytes:
         out = bytearray(TAG + bytes([self.flags]))
         _pack_optional(out, self.flags, self.name, self.value, self.id)
         return bytes(out)
@@ -112,12 +116,13 @@ class Entry:
     id: bytes | None = None
     archive: bytes | None = None
 
-    def pack(self):
+    def pack(self) -> bytes:
         out = bytearray([len(self.path)]) + self.path + bytes([self.flags])
         out += struct.pack("<III", self.offset, self.csize, self.size)
         _pack_optional(out, self.flags, self.name, self.value, self.id)
         if self.flags & ARCHIVE:
-            out += bytes([len(self.archive)]) + self.archive
+            archive = _given(self.archive, "an archive name")
+            out += bytes([len(archive)]) + archive
         return bytes(out)
 
 
@@ -125,10 +130,10 @@ class Entry:
 class Archive:
     header: Header
     stamp: int
-    entries: list = field(default_factory=list)
+    entries: list[Entry] = field(default_factory=list)
     data: bytes = b""
 
-    def member(self, e):
+    def member(self, e: Entry) -> bytes | None:
         """An entry's contents (None for one whose data is in another archive)."""
         if e.flags & ARCHIVE:
             return None
@@ -141,23 +146,31 @@ class Archive:
         return out
 
 
-def _pack_optional(out, flags, name, value, id_):
+def _given[T](v: T | None, what: str) -> T:
+    """A field its flags say is there."""
+    if v is None:
+        raise FormatError(f"flagged with {what} but has none")
+    return v
+
+
+def _pack_optional(out: bytearray, flags: int, name: bytes | None, value: int | None, id_: bytes | None) -> None:
     if flags & NAME:
+        name = _given(name, "a name")
         out += bytes([len(name)]) + name
     if flags & VALUE:
         out += struct.pack("<I", value)
     if flags & ID:
-        out += id_
+        out += _given(id_, "an id")
 
 
-def _read_optional(r, flags):
+def _read_optional(r: Reader, flags: int) -> tuple[bytes | None, int | None, bytes | None]:
     name = r.string() if flags & NAME else None
     value = r.u32() if flags & VALUE else None
     id_ = r.take(16) if flags & ID else None
     return name, value, id_
 
 
-def _inflate(raw, what):
+def _inflate(raw: bytes, what: str) -> bytes:
     """One whole zlib stream, which must fill raw exactly."""
     d = zlib.decompressobj()
     try:
@@ -169,7 +182,7 @@ def _inflate(raw, what):
     return out
 
 
-def read_header(data, what="archive"):
+def read_header(data: bytes, what: str = "archive") -> tuple[Header, int] | None:
     """(header, where the data after it starts), or None when the file has no
     header tag: the reader opens a file inflating first, and again raw when
     the tag isn't there."""
@@ -198,7 +211,7 @@ def read_header(data, what="archive"):
     return header, body_start
 
 
-def parse(data, what="archive"):
+def parse(data: bytes, what: str = "archive") -> Archive:
     got = read_header(data, what)
     if got is None:
         raise FormatError(f"{what}: no header tag")
@@ -229,7 +242,7 @@ def parse(data, what="archive"):
 class Deflate113:
     """zlib 1.1.3's compress2, built once into build/zlib/."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         work = ROOT / "build" / "zlib"
         lib = work / "libz113.so"
         if not lib.exists():
@@ -243,7 +256,7 @@ class Deflate113:
         self.z.compress2.argtypes = [ctypes.c_char_p, ctypes.POINTER(ctypes.c_ulong),
                                      ctypes.c_char_p, ctypes.c_ulong, ctypes.c_int]
 
-    def __call__(self, data):
+    def __call__(self, data: bytes) -> bytes:
         n = ctypes.c_ulong(len(data) + len(data) // 100 + 64)
         out = ctypes.create_string_buffer(n.value)
         if self.z.compress2(out, ctypes.byref(n), data, len(data), LEVEL):
@@ -251,7 +264,8 @@ class Deflate113:
         return out.raw[:n.value]
 
 
-def build(header, stamp, entries, contents, deflate):
+def build(header: Header, stamp: int, entries: list[Entry], contents: list[bytes | None],
+          deflate: Callable[[bytes], bytes]) -> bytes:
     """An archive's bytes. entries: Entry list (offsets and sizes are filled in);
     contents: each entry's data (None where it is in another archive)."""
     out = bytearray()
@@ -260,6 +274,8 @@ def build(header, stamp, entries, contents, deflate):
     for e, data in zip(entries, contents):
         if e.flags & ARCHIVE:
             continue
+        if data is None:
+            raise FormatError(f"{e.path!r}: no data, and not in another archive")
         stored = deflate(data) if e.flags & COMPRESSED else data
         e.offset, e.csize, e.size = len(out), len(stored), len(data)
         out += stored
@@ -270,21 +286,29 @@ def build(header, stamp, entries, contents, deflate):
 
 
 # names in the archives are Windows paths in the game's 8-bit codepage; latin-1 keeps every byte
-def _s(b):
+@overload
+def _s(b: bytes) -> str: ...
+@overload
+def _s(b: bytes | None) -> str | None: ...
+def _s(b: bytes | None) -> str | None:
     return None if b is None else b.decode("latin-1")
 
 
-def _b(s):
+@overload
+def _b(s: str) -> bytes: ...
+@overload
+def _b(s: str | None) -> bytes | None: ...
+def _b(s: str | None) -> bytes | None:
     return None if s is None else s.encode("latin-1")
 
 
-def _guid(b):
+def _guid(b: bytes) -> str:
     """16 bytes as a GUID's text, the way most of these read (docs/FORMATS.md)."""
     a, b2, c = struct.unpack_from("<IHH", b)
     return f"{a:08x}-{b2:04x}-{c:04x}-{b[8:10].hex()}-{b[10:].hex()}"
 
 
-def _local(path):
+def _local(path: bytes) -> Path:
     """A member's path under the extraction directory, refusing anything that escapes it."""
     parts = _s(path).replace("\\", "/").split("/")
     if not parts or any(p in ("", ".", "..") or ":" in p for p in parts):
@@ -292,14 +316,14 @@ def _local(path):
     return Path(*parts)
 
 
-def cmd_list(args):
+def cmd_list(args: argparse.Namespace) -> None:
     for p in args.archives:
         arc = parse(Path(p).read_bytes(), p)
         h = arc.header
         print(f"{p}: header flags {h.flags:#04x}" + (f" name {_s(h.name)!r}" if h.name is not None else "")
               + (f" id {_guid(h.id)}" if h.id else "") + f", stamp {arc.stamp:#018x}, {len(arc.entries)} entries")
         for e in arc.entries:
-            extra = []
+            extra: list[str] = []
             if e.name is not None:
                 extra.append(f"name={_s(e.name)!r}")
             if e.value is not None:
@@ -311,19 +335,19 @@ def cmd_list(args):
             print(f"  {e.flags:#04x} {e.offset:10} {e.csize:10} {e.size:10}  {_s(e.path)}  {' '.join(extra)}".rstrip())
 
 
-def cmd_extract(args):
+def cmd_extract(args: argparse.Namespace) -> None:
     out = Path(args.output)
     for p in args.archives:
         arc = parse(Path(p).read_bytes(), p)
         stem = Path(p).name
         base = out / stem
-        written = {}  # member path -> its data's sha1: a path can occur twice (Update001.wd)
-        manifest = {"archive": stem, "stamp": arc.stamp,
+        written: dict[str, str] = {}  # member path -> its data's sha1: a path can occur twice (Update001.wd)
+        manifest: dict[str, Any] = {"archive": stem, "stamp": arc.stamp,
                     "header": {"flags": arc.header.flags, "name": _s(arc.header.name),
                                "value": arc.header.value, "id": arc.header.id.hex() if arc.header.id else None},
                     "entries": []}
         for e in arc.entries:
-            m = {"path": _s(e.path), "flags": e.flags, "name": _s(e.name), "value": e.value,
+            m: dict[str, str | int | None] = {"path": _s(e.path), "flags": e.flags, "name": _s(e.name), "value": e.value,
                  "id": e.id.hex() if e.id else None, "archive": _s(e.archive)}
             data = arc.member(e)
             if data is not None:
@@ -343,13 +367,14 @@ def cmd_extract(args):
         print(f"wd: {p}: {len(arc.entries)} entries to {base}/")
 
 
-def cmd_build(args):
+def cmd_build(args: argparse.Namespace) -> None:
     mpath = Path(args.manifest)
     m = json.loads(mpath.read_text())
     base = mpath.parent / m["archive"]
     h = m["header"]
     header = Header(h["flags"], _b(h.get("name")), h.get("value"), bytes.fromhex(h["id"]) if h.get("id") else None)
-    entries, contents = [], []
+    entries: list[Entry] = []
+    contents: list[bytes | None] = []
     for x in m["entries"]:
         e = Entry(_b(x["path"]), x["flags"], name=_b(x.get("name")), value=x.get("value"),
                   id=bytes.fromhex(x["id"]) if x.get("id") else None, archive=_b(x.get("archive")))
@@ -361,7 +386,7 @@ def cmd_build(args):
     print(f"wd: {args.output}: {len(entries)} entries, {len(data)} bytes")
 
 
-def cmd_check(args):
+def cmd_check(args: argparse.Namespace) -> None:
     paths = args.archives or sorted(str(p) for p in (ROOT / "orig" / "WDFiles").glob("*.wd"))
     if not paths:
         raise SystemExit("wd: no archives (make import first)")
@@ -394,11 +419,11 @@ class Source:
     entry: Entry | None = None
 
 
-def _filetime(path):
+def _filetime(path: Path) -> int:
     return int(path.stat().st_mtime * 10_000_000) + 116444736000000000
 
 
-def _search(root):
+def _search(root: Path) -> Iterator[Path]:
     """The files under root in the order the game's search finds them for the
     pattern `>` (0x6f7e70, 0x6f8120): in each directory first every
     subdirectory, recursively, then the directory's own files, each in
@@ -416,12 +441,12 @@ class Index:
     """The rule 0x6f8570 applies to each name it adds, kept by name with case
     ignored (the index hashes and compares names that way)."""
 
-    def __init__(self):
-        self.names = {}       # lowercased key -> Source
-        self.ids = {}         # id -> the key it's kept under
-        self.lost = []        # (Source dropped, Source that kept the name)
+    def __init__(self) -> None:
+        self.names: dict[str, Source] = {}       # lowercased key -> Source
+        self.ids: dict[bytes, str] = {}          # id -> the key it's kept under
+        self.lost: list[tuple[Source, Source]] = []  # (Source dropped, Source that kept the name)
 
-    def add(self, src):
+    def add(self, src: Source) -> None:
         key = src.key.lower()
         old = self.names.get(key)
         if old is not None and src.stamp <= old.stamp:
@@ -446,12 +471,12 @@ class Index:
                 self.lost.append((old, src))
         self._set(src)
 
-    def _set(self, src):
+    def _set(self, src: Source) -> None:
         self.names[src.key.lower()] = src
         if src.id:
             self.ids[src.id] = src.key
 
-    def add_file(self, root, path):
+    def add_file(self, root: Path, path: Path) -> None:
         """One file the search found: its own entry, and an archive's members."""
         data = path.read_bytes()
         key = str(path.relative_to(root)).replace("/", "\\")
@@ -468,18 +493,18 @@ class Index:
             self.add(Source(_s(e.path), path, arc.stamp, e.id, e))
 
 
-def load_index(root):
+def load_index(root: Path) -> Index:
     index = Index()
     for path in _search(root):
         index.add_file(root, path)
     return index
 
 
-def _where(src):
+def _where(src: Source) -> str:
     return f"{src.file.name}" + (f" (stamp {src.stamp:#018x})" if src.entry else " (on its own)")
 
 
-def cmd_resolve(args):
+def cmd_resolve(args: argparse.Namespace) -> None:
     root = Path(args.root)
     index = load_index(root)
     for name in args.names:
@@ -487,10 +512,10 @@ def cmd_resolve(args):
         print(f"{name}: " + (_where(src) if src else "not in the index"))
 
 
-def cmd_overrides(args):
+def cmd_overrides(args: argparse.Namespace) -> None:
     root = Path(args.root)
     index = load_index(root)
-    held = {}
+    held: dict[str, list[tuple[str, Source]]] = {}
     for src in index.names.values():
         held.setdefault(src.key.lower(), []).append(("kept", src))
     for lost, by in index.lost:
@@ -510,7 +535,7 @@ def cmd_overrides(args):
           f"{len(index.lost)} dropped")
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("list")

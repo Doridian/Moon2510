@@ -33,6 +33,7 @@ import struct
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lnd  # noqa: E402
@@ -169,11 +170,11 @@ def parse(data: bytes, value: int | None = None, what: str = ".mis") -> Mission:
     return m
 
 
-def _scan(fmt: str, line: str) -> list:
+def _scan(fmt: str, line: str) -> list[Any]:
     """sscanf, as far as 0x479420's formats need: `%d`, `%s` (up to a
     blank), literal characters and blanks (any run of blank, or none). The
     fields matched until the first that doesn't."""
-    out: list = []
+    out: list[Any] = []   # ints for %d, strs for %s
     i = 0
     toks = re.findall(r"%d|%s|\s+|[^%\s]", fmt)
     for t in toks:
@@ -202,7 +203,7 @@ OBJECT13 = "%d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d %s # %s %s %s %s"
 OBJECT9 = "%d, %d, %d, %d, %d, %d, %d, %d, %d %s # %s %s %s %s"                  # 0x745620
 
 
-def parse_object(line: bytes) -> dict | None:
+def parse_object(line: bytes) -> dict[str, Any] | None:
     """An object line as 0x479420 reads it: a bridge, or an object by its
     parameters entry. Positions are from the level's left and top edges
     (0x479420 adds the level's +8 and +0xc). The clamps are 0x479420's;
@@ -241,7 +242,7 @@ def parse_object(line: bytes) -> dict | None:
     }
 
 
-def as_json(m: Mission) -> dict:
+def as_json(m: Mission) -> dict[str, object]:
     return {
         "version": m.version, "magic_in_file": m.in_file,
         "name": m.name.decode("latin-1"),

@@ -7,12 +7,21 @@ so distribution packages such as Nix's work).
 JDK (21 or later): $JAVA_HOME, else `java` on PATH, else the JDK that
 Ghidra's own launcher is wrapped with (Nix).
 """
+from __future__ import annotations
+
 import os
 import re
 import shutil
 import subprocess
 import sys
+from contextlib import AbstractContextManager
 from pathlib import Path
+from types import ModuleType, TracebackType
+from typing import TYPE_CHECKING, Any, NoReturn
+
+if TYPE_CHECKING:
+    from ghidra.framework.model import Project
+    from ghidra.program.model.listing import Program as GhidraProgram
 
 ROOT = Path(__file__).resolve().parent.parent
 ORIG_EXE = ROOT / "orig" / "Earth2150.exe"
@@ -25,12 +34,12 @@ MAP_DIR = ROOT / "build" / "map"
 CONFIG = ROOT / "config"
 
 
-def die(msg):
+def die(msg: str) -> NoReturn:
     print(f"genv: {msg}", file=sys.stderr)
     sys.exit(1)
 
 
-def ghidra_dir():
+def ghidra_dir() -> Path:
     env = os.environ.get("GHIDRA_INSTALL_DIR")
     if env:
         return Path(env)
@@ -49,7 +58,7 @@ def ghidra_dir():
     die("no Ghidra found: install Ghidra 11.4 or later, or set GHIDRA_INSTALL_DIR")
 
 
-def java_home(gdir=None):
+def java_home(gdir: Path | None = None) -> Path:
     env = os.environ.get("JAVA_HOME")
     if env:
         return Path(env)
@@ -68,20 +77,20 @@ def java_home(gdir=None):
     die("no JDK found: install a JDK 21 or later, or set JAVA_HOME")
 
 
-def setup_env():
+def setup_env() -> Path:
     g = ghidra_dir()
     os.environ["GHIDRA_INSTALL_DIR"] = str(g)
     os.environ["JAVA_HOME"] = str(java_home(g))
     return g
 
 
-def headless():
+def headless() -> str:
     g = setup_env()
     exe = g / "support" / "analyzeHeadless"
     return str(exe)
 
 
-def start():
+def start() -> ModuleType:
     """Start pyghidra quietly; returns the pyghidra module."""
     setup_env()
     import logging
@@ -102,21 +111,22 @@ def start():
 class Program:
     """with Program() as prog: the analysed executable in ghidra/ (make analyze)."""
 
-    def __init__(self, write=False):
+    def __init__(self, write: bool = False) -> None:
         self.write = write
 
-    def __enter__(self):
+    def __enter__(self) -> GhidraProgram:
         if not (PROJECT_DIR / f"{PROJECT_NAME}.gpr").exists():
             die("no Ghidra project: run make analyze")
         pg = start()
-        self._proj = pg.open_project(str(PROJECT_DIR), PROJECT_NAME)
-        self._pcm = pg.program_context(self._proj.__enter__(), PROGRAM_PATH)
+        self._proj: Project = pg.open_project(str(PROJECT_DIR), PROJECT_NAME)
+        self._pcm: AbstractContextManager[GhidraProgram] = pg.program_context(self._proj.__enter__(), PROGRAM_PATH)
         self.prog = self._pcm.__enter__()
         if self.write:
-            self._tx = self.prog.startTransaction("moon2510")
+            self._tx: int = self.prog.startTransaction("moon2510")
         return self.prog
 
-    def __exit__(self, et, ev, tb):
+    def __exit__(self, et: type[BaseException] | None, ev: BaseException | None,
+                 tb: TracebackType | None) -> bool:
         if self.write:
             self.prog.endTransaction(self._tx, et is None)
             if et is None:
@@ -127,6 +137,6 @@ class Program:
         return False
 
 
-def run(cmd, **kw):
+def run(cmd: list[str], **kw: Any) -> subprocess.CompletedProcess[Any]:
     print("+", " ".join(cmd), file=sys.stderr)
     return subprocess.run(cmd, check=True, **kw)

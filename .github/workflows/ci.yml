@@ -14,3 +14,13 @@ jobs:
       - uses: actions/checkout@v7
       - name: Nothing of the game in the repository, the tools parse
         run: make selftest
+
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: The tools' venv from uv.lock, the tools' types
+        run: |
+          UV_PROJECT_ENVIRONMENT=.env uv sync --locked
+          make typecheck

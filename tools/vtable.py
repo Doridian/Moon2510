@@ -90,7 +90,7 @@ def chain(target: int, root: int, classes: dict[int, tuple[int | None, int]],
 
 
 def declarations(exe: Exe, vt: int, first: int, slots: int, taken: set[str]) -> list[str]:
-    lines = []
+    lines: list[str] = []
     for slot in range(first, slots):
         fn = exe.dword(vt + 4 * slot)
         name = f"FUN_{fn:08x}"

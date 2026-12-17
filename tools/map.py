@@ -10,16 +10,24 @@
 
 Run by make analyze; `make map` alone redoes it from the project.
 """
+from __future__ import annotations
+
 import os
 import sys
 from collections import Counter
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import genv  # noqa: E402
 import symbols  # noqa: E402
 
+if TYPE_CHECKING:
+    from ghidra.program.model.address import Address
+    from ghidra.program.model.listing import Instruction, Program
 
-def export(prog, out):
+
+def export(prog: Program, out: Path) -> None:
     from ghidra.program.model.symbol import SourceType
     out.mkdir(parents=True, exist_ok=True)
     regions = symbols.load_regions()
@@ -29,8 +37,8 @@ def export(prog, out):
     lst = prog.getListing()
     mem = prog.getMemory()
 
-    stats = Counter()
-    rows = []
+    stats: Counter[tuple[str, str]] = Counter()
+    rows: list[str] = []
     for f in fm.getFunctions(True):
         if f.isExternal():
             continue
@@ -64,7 +72,7 @@ def export(prog, out):
     from ghidra.program.model.address import Address
     from ghidra.program.model.scalar import Scalar
 
-    def carries(ins, target):
+    def carries(ins: Instruction, target: int) -> bool:
         for op in range(ins.getNumOperands()):
             for o in ins.getOpObjects(op):
                 if isinstance(o, Scalar) and o.getUnsignedValue() == target:
@@ -73,8 +81,8 @@ def export(prog, out):
                     return True
         return False
 
-    def code_refs(a):
-        out_ = []
+    def code_refs(a: Address) -> list[Address]:
+        out_: list[Address] = []
         for r in rm.getReferencesTo(a):
             b = mem.getBlock(r.getFromAddress())
             if b is None or not b.isExecute():
@@ -84,14 +92,14 @@ def export(prog, out):
                 out_.append(r.getFromAddress())
         return out_
 
-    vrows = []
+    vrows: list[str] = []
     for blk in mem.getBlocks():
         if blk.isExecute() or not blk.isInitialized():
             continue
         a = blk.getStart()
         end = blk.getEnd().getOffset() - 3
         while a.getOffset() <= end:
-            slots = []
+            slots: list[int] = []
             p = a
             while p.getOffset() <= end:
                 f = fm.getFunctionAt(p.getNewAddress(mem.getInt(p) & 0xFFFFFFFF))
@@ -120,7 +128,7 @@ def export(prog, out):
     print("\n".join(lines))
 
 
-def main(argv=None):
+def main(argv: list[str] | None = None) -> None:
     with genv.Program() as prog:
         export(prog, genv.MAP_DIR)
     print(f"map: written to {genv.MAP_DIR.relative_to(genv.ROOT)}/")

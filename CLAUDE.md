@@ -55,6 +55,7 @@ The repository is public. Only our own work goes in it.
 
 ```
 make setup          # once: the pre-commit hook, the venv (.env/), finds Ghidra and its JDK
+make typecheck      # ty over tools/ (CI); every function annotated
 make import         # orig/ from the Steam install, sha1-checked
 make check          # orig/ still matches
 make analyze        # ghidra/e2150 from orig/ + config/, then build/map/ (FRESH=1: re-import, ~3 min)

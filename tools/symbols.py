@@ -6,10 +6,13 @@
                              (CI runs it; no game needed)
   tools/symbols.py --sort    sort symbols.tsv in place (after a merge)
 """
+from __future__ import annotations
+
 import re
 import sys
-from collections import namedtuple
+from collections.abc import Iterator
 from pathlib import Path
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parent.parent
 SYMBOLS = ROOT / "config" / "symbols.tsv"
@@ -19,19 +22,32 @@ NAME = re.compile(r"^[A-Za-z_?$@][A-Za-z0-9_?$@<>:~,]*$")
 TEXT = (0x00401000, 0x0072A92A)
 IMAGE = (0x00400000, 0x00A7E000)
 
-Symbol = namedtuple("Symbol", "address kind name evidence line")
-Region = namedtuple("Region", "start end region evidence line")
+
+class Symbol(NamedTuple):
+    address: int
+    kind: str
+    name: str
+    evidence: str
+    line: int
 
 
-def _rows(path):
+class Region(NamedTuple):
+    start: int
+    end: int
+    region: str
+    evidence: str
+    line: int
+
+
+def _rows(path: Path) -> Iterator[tuple[int, list[str]]]:
     for i, raw in enumerate(path.read_text().splitlines(), 1):
         if not raw.strip() or raw.startswith("#"):
             continue
         yield i, raw.split("\t")
 
 
-def load(errors=None):
-    out = []
+def load(errors: list[str] | None = None) -> list[Symbol]:
+    out: list[Symbol] = []
     for i, cols in _rows(SYMBOLS):
         if len(cols) != 4:
             (errors if errors is not None else []).append(f"symbols.tsv:{i}: want 4 tab-separated columns")
@@ -45,8 +61,8 @@ def load(errors=None):
     return out
 
 
-def load_regions(errors=None):
-    out = []
+def load_regions(errors: list[str] | None = None) -> list[Region]:
+    out: list[Region] = []
     for i, cols in _rows(REGIONS):
         if len(cols) != 4:
             (errors if errors is not None else []).append(f"regions.tsv:{i}: want 4 tab-separated columns")
@@ -55,17 +71,18 @@ def load_regions(errors=None):
     return out
 
 
-def region_of(regions, addr):
+def region_of(regions: list[Region], addr: int) -> str:
     for r in regions:
         if r.start <= addr < r.end:
             return r.region
     return ""
 
 
-def check(fatal=False):
-    err = []
+def check(fatal: bool = False) -> bool:
+    err: list[str] = []
     syms = load(err)
-    seen_a, seen_n = {}, {}
+    seen_a: dict[int, int] = {}
+    seen_n: dict[str, int] = {}
     prev = -1
     for s in syms:
         where = f"symbols.tsv:{s.line}"
@@ -106,7 +123,7 @@ def check(fatal=False):
     return not err
 
 
-def sort():
+def sort() -> None:
     lines = SYMBOLS.read_text().splitlines()
     head = [l for l in lines if l.startswith("#") or not l.strip()]
     body = [l for l in lines if l.strip() and not l.startswith("#")]

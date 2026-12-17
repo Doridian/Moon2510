@@ -28,6 +28,8 @@ proves them go in config/objects.tsv:
 
   start   end   name   evidence      (game region, [start, end), sorted, no overlap)
 """
+from __future__ import annotations
+
 import argparse
 import os
 import statistics
@@ -39,8 +41,8 @@ import symbols  # noqa: E402
 OBJECTS = symbols.ROOT / "config" / "objects.tsv"
 
 
-def check():
-    err = []
+def check() -> int:
+    err: list[str] = []
     regions = symbols.load_regions()
     prev_end = 0
     for i, raw in enumerate(OBJECTS.read_text().splitlines(), 1):
@@ -70,7 +72,7 @@ def check():
     return 0 if not err else 1
 
 
-def candidates(span, window):
+def candidates(span: int, window: int) -> None:
     import genv
     with genv.Program() as prog:
         fm = prog.getFunctionManager()
@@ -80,7 +82,7 @@ def candidates(span, window):
         funcs = [f for f in fm.getFunctions(True) if not f.isExternal()
                  and symbols.region_of(regions, f.getEntryPoint().getOffset()) == "game"]
         entries = [f.getEntryPoint().getOffset() for f in funcs]
-        refs = {}
+        refs: dict[tuple[str, int], set[int]] = {}
         for f in funcs:
             e = f.getEntryPoint().getOffset()
             for ins in lst.getInstructions(f.getBody(), True):
@@ -92,7 +94,7 @@ def candidates(span, window):
                     refs.setdefault((b.getName(), t.getOffset()), set()).add(e)
     local = {k: v for k, v in refs.items() if max(v) - min(v) <= span}
     idx = {e: i for i, e in enumerate(entries)}
-    per = {}
+    per: dict[int, dict[str, list[int]]] = {}
     for (sec, a), fs in local.items():
         for e in fs:
             per.setdefault(idx[e], {}).setdefault(sec, []).append(a)
@@ -107,11 +109,12 @@ def candidates(span, window):
             d2 = sum((ra[i] - rb[i]) ** 2 for i, _ in xs)
             report.append(f"{s}: {m} functions use local data; rank correlation with code order {1 - 6 * d2 / (m * (m * m - 1)):.3f}")
     n = len(entries)
-    cuts = []
+    cuts: list[tuple[int, str]] = []
     for i in range(n - 1):
         left = range(max(0, i - window + 1), i + 1)
         right = range(i + 1, min(n, i + 1 + window))
-        ok, seen = True, []
+        ok = True
+        seen: list[str] = []
         for s in secs:
             L = [a for j in left for a in per.get(j, {}).get(s, [])]
             R = [a for j in right for a in per.get(j, {}).get(s, [])]
@@ -133,7 +136,7 @@ def candidates(span, window):
     print("objects: candidates in build/map/objects-candidates.tsv (not evidence of a boundary on their own)")
 
 
-def main():
+def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--span", type=lambda s: int(s, 0), default=0x4000)

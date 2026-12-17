@@ -13,17 +13,23 @@
 ghidra/ and build/ are ignored by git: anyone with the game rebuilds them,
 and only config/ (our names, with evidence) is shared.
 """
+from __future__ import annotations
+
 import argparse
 import os
 import shutil
 import sys
+from typing import TYPE_CHECKING
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import genv  # noqa: E402
 import symbols  # noqa: E402
 
+if TYPE_CHECKING:
+    from ghidra.program.model.listing import Program
 
-def import_and_analyze():
+
+def import_and_analyze() -> None:
     if not genv.ORIG_EXE.exists():
         genv.die("no orig/Earth2150.exe: run make import")
     if genv.PROJECT_DIR.exists():
@@ -39,7 +45,7 @@ def import_and_analyze():
     print(f"analyze: imported and analysed (log: {log.relative_to(genv.ROOT)})")
 
 
-def pointer_functions(prog):
+def pointer_functions(prog: Program) -> int:
     """A function at each pointer into .text (a 4-byte value in data, or an
     instruction's operand used as data) that lands on an instruction no
     function covers."""
@@ -80,7 +86,7 @@ def pointer_functions(prog):
     return made
 
 
-def drop_fid_in_game(prog):
+def drop_fid_in_game(prog: Program) -> int:
     """Function ID's library names inside the game's own code are false
     positives (its MFC/WIA names on game functions): back to default names."""
     from ghidra.program.model.symbol import SourceType
@@ -98,7 +104,7 @@ def drop_fid_in_game(prog):
     return n
 
 
-def apply_symbols(prog):
+def apply_symbols(prog: Program) -> int:
     from ghidra.app.cmd.function import CreateFunctionCmd
     from ghidra.program.model.symbol import SourceType
     from ghidra.util.task import TaskMonitor
@@ -123,7 +129,7 @@ def apply_symbols(prog):
     return n
 
 
-def apply_classes(prog):
+def apply_classes(prog: Program) -> int:
     """Each vtable in config/classes.tsv labelled `<name>::vftable`. These are
     analysis labels, not ours: export-names leaves them alone, and the
     classes' names travel in config/classes.tsv."""
@@ -146,7 +152,7 @@ def apply_classes(prog):
     return n
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--fresh", action="store_true", help="import and analyse again from scratch")
     ap.add_argument("--no-pointers", action="store_true")
