@@ -302,9 +302,10 @@ frame. Natives and the scripts' own functions remove their arguments
 themselves (`ret n`), and nothing cleans up after a call.
 
 An x86-64 port can't call into this code as it is. The subset is small
-enough to translate each script to C once, from the player's own files,
-or to interpret. Either way the native calls go through the same index
-table (docs/ROADMAP.md, phase 4).
+enough to translate each script to C once, from the player's own files:
+`tools/eco_c.py` does, and runs every translation beside the original's
+code to compare them (docs/SCRIPTS.md, "Translated to C"). The native
+calls go through the same index table (docs/ROADMAP.md, phase 4).
 
 ### Using `tools/eco.py`
 

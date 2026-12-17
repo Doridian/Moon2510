@@ -316,6 +316,60 @@ command. The events come from the vehicles' vtables (0x4b7b80 to
 0x4b7c30, 0x4b32c0) and 0x535850, 0x54dd60, 0x5323b0: 0, 6, 7 and 8 with
 no arguments, 1, 2 and 5 with one, 3 and 4 with two.
 
+## Translated to C
+
+The port can't run the scripts' i386 code, so `tools/eco_c.py` translates
+each to C (`make eco-c`), from the player's own files into `build/eco/`,
+like everything else made from them. The compiler's subset makes that a
+translation instruction by instruction, checked as it goes:
+
+- Every memory operand is a variable (`[esi + n]`, the copy's words below
+  them at `[esi - n]`) or the frame (`[ebp - n]`, the arguments at
+  `[ebp + n]`); there's no computed address.
+- Every function has an EBP frame, and its stack is as deep at each
+  instruction whichever path reaches it. The frame becomes an array, word
+  n at `[ebp - 4n]`, pushes and locals alike, and a call takes its
+  arguments from its top (the natives' counts from their registrations,
+  the helpers one, the script's own functions their `ret`'s).
+- `esi`, `ebx` and `edi` (the variables, the owner, the loop budget) are
+  shared by the script's functions ("The calling convention"), so they're
+  a context every function gets. `eax`, `ecx` and `edx` are each
+  function's own: each must be set on every path before it's read, a call
+  setting `eax` and clobbering the other two. A function whose `eax`
+  isn't set on every path to its return has no answer: slot 0 of the
+  units pushes and pops the engine's `eax`, so it gives back whatever the
+  engine had there.
+- A conditional jump's condition is the instruction before it that sets
+  the flags, with no jump target between them: a `cmp`, an `and eax, eax`,
+  `sub edi, 1` for the loop budget.
+
+Words are `eco_word`, as wide as a pointer, since variables hold strings
+and objects; arithmetic is 32-bit, as the original's. Natives are called
+through `eco_native(index, argc, argv)`, first argument first, and each
+script is an `eco_script` of its states, slots (with their descriptors)
+and events, entered with the variables and the engine's arguments. The
+declarations are `build/eco/eco.h`, which the tool writes; the port's
+runtime will define them. 143 scripts are the copies the game loads (of
+279 in the archives, where the update archives replace some: docs/FORMATS.md,
+"Which copy wins"), about 148,000 lines of C, and all of them compile with
+`-Wall -Wextra -Werror`.
+
+`make eco-c-test` checks the translations against the original's code.
+`tools/eco_c_harness.c`, built 32-bit (`cc -m32`) for each script with
+its translation, maps the script's code at a fixed address with its
+relocations applied and its native calls sent to stubs, then calls every
+state, event and slot both ways from the same variables and arguments,
+for 32 seeds each. The fake natives answer small numbers, and now and
+then larger ones, from the seed and the calls before, so that the
+scripts' comparisons go both ways. Each run compares the natives called
+and with what (a string or a variable's address by its offset), the
+answer, and the variables after; a division that faults has to fault
+both ways. All 279 agree: about 115,000 runs and a million native calls,
+reaching 85% of the translations' blocks. The rest sit behind particular
+values, a variable's case or a native's answer. Two deliberate mistakes
+in the translator (`jl` as `<=`, a product off by one) each make dozens
+of scripts differ.
+
 ## Not established yet
 
 - The type objects beyond the four above.

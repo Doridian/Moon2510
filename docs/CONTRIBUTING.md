@@ -71,8 +71,10 @@ Phase 2 is under way: the `.wd` archives and the `.eco` format are done
 over 1100 of them so far, all the script natives included, and the replay
 harness plays a skirmish that fights, builds, produces and researches,
 a campaign's base, its tutorial and one of its missions with ours and
-without, object by object (`make replay-check`). The levels and
-terrains and what calls into the scripts are open.
+without, object by object (`make replay-check`), and the scripts are
+translated to C for the port and checked against their original code
+(`make eco-c-test`). What the parameters' words mean is what's left
+of it.
 
 
 ## Making a change

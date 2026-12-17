@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hooks-check replay-check typecheck
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hooks-check replay-check typecheck
 
 all: check
 
@@ -79,6 +79,14 @@ wd-extract:
 # every .eco script in orig/'s archives parsed, its relocations checked, written back byte for byte
 eco-check:
 	$(PY) tools/eco.py check
+
+# the scripts the game loads translated to C for the port, each compiled by cc: build/eco/ (docs/SCRIPTS.md)
+eco-c:
+	$(PY) tools/eco_c.py check
+
+# every script's translation run beside its original code and compared, built 32-bit (cc -m32)
+eco-c-test:
+	$(PY) tools/eco_c.py test
 
 # every native's call sites across all scripts: build/map/script_usage.tsv (make script-bindings first, for names)
 script-usage:

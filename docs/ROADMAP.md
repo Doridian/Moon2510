@@ -157,7 +157,7 @@ What everything else stands on, in an order that lets us see and test it:
             map objects' reads of their values, and the fields they go
             to, are listed by `make par-reads`. Left: what most words
             mean, through those fields.
-- [ ] **The scripts**: the `.eco` loader, the code that runs scripts, the
+- [x] **The scripts**: the `.eco` loader, the code that runs scripts, the
       native functions they call. A disassembler for `.eco` (`tools/eco.py`).
       - [x] The format and the linker: scripts are i386 machine code that
             calls natives by registration index (docs/FORMATS.md).
@@ -170,10 +170,11 @@ What everything else stands on, in an order that lets us see and test it:
             script"; `make eco-check` checks it against every script).
             The running copies, the tick, the slots' and events' callers
             and the owners' calls are in `src/script.cpp`.
-      - [ ] For the port: the scripts translated to C (or interpreted).
-            The compiler's subset is 25 instructions, so a translator
-            that runs over the player's own files at install time is
-            within reach.
+      - [x] For the port: the scripts translated to C, from the player's
+            own files (`tools/eco_c.py`, `make eco-c`), and every
+            translation run beside the original's code and compared
+            (`make eco-c-test`; docs/SCRIPTS.md, "Translated to C"). The
+            runtime they call, the natives by index, is the port's.
 - [x] **The original, running**: under Wine on a hidden display, driven
       by keys and the mouse, with screenshots (`tools/run.py`,
       docs/RUNNING.md). The registry values come from the code that reads
@@ -184,11 +185,11 @@ What everything else stands on, in an order that lets us see and test it:
       can be bisected function by function. `make hook`,
       `config/hooks.tsv`, `tools/run.py start --hook` (docs/HOOK.md); the
       first two functions match and play.
-- [ ] **A replay harness**: the game run headless(ish) under Wine with
+- [x] **A replay harness**: the game run headless(ish) under Wine with
       scripted input and a fixed seed, its simulation state hashed every
       tick. The same run with and without our functions has to give the
       same hashes. This is the regression test for the rest of the
-      project. Started: a probe on the world tick writes a trace of the
+      project. A probe on the world tick writes a trace of the
       tick counters, the random generators' states, the players' money
       and each object in the level's grid (position, heading, hit points
       and the Get natives' other values, its commands), and
