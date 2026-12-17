@@ -75,6 +75,8 @@ make par-check      # both .par parsed and written back byte for byte (tools/par
 make lan-check      # the .lan parsed and written back byte for byte (tools/lan.py dump: JSON to dump/)
 make wpk-check      # every .wpk sound pack parsed and written back byte for byte
 make msh-check      # every .msh mesh parsed and written back byte for byte (tools/msh.py info)
+make lnd-check      # every .lnd and terrain tile set parsed and written back byte for byte (tools/lnd.py png)
+make mis-check      # every .mis mission parsed and written back byte for byte, its .lnd found (tools/mis.py dump)
 make script-bindings  # the script natives' registrations, build/map/script_bindings.tsv
 make classes        # config/classes.tsv regenerated from the project (keeps names); classes-check verifies it
 make subsystems     # functions tagged by API family, build/map/subsystems.tsv

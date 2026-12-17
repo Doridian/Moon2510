@@ -10,6 +10,18 @@
 0040a720	func	RegisterWindowClass	the only caller of RegisterClassA: fills a WNDCLASS with lpfnWndProc = WindowProc (0040b0b0), LoadIconA, LoadCursorA
 0040a790	func	CreateMainWindow	the only caller of CreateWindowExA; stores its HWND in g_hMainWindow
 0040b0b0	func	WindowProc	the lpfnWndProc RegisterWindowClass registers; the only caller of DefWindowProcA
+00468060	func	LoadMisAndLnd	opens a .mis (magic 0x0700444d from its index entry, or 0x0600444d in the file) and the .lnd its header names (0x0400444c / 0x0300444c), checks the .lnd's size against the header; calls ReadMisHeader, ReadLnd and ReadMisBody (docs/FORMATS.md, levels)
+00468830	func	SaveMisAndLnd	opens a file by string resource 0x1302 (%s.mis) with mode 0x6002 and adds it to the index with the value 0x0700444d; calls SaveLnd, then WriteMisBody
+00468bf0	func	LoadLnd	opens a .lnd alone (magic 0x0400444c from its index entry, or 0x0300444c in the file), reads its size and calls ReadLnd
+00479420	func	ParseMisObjectLine	parses each line of a .mis's objects (ReadMisBody's loop) with the formats 'bridge %s %d, %d, %d, %d, %d' (00745698) and '%d, %d, ... %s # %s %s %s %s' (00745654, 00745620)
+0055bf50	func	ReadLnd	the .lnd's reader after its magic and size, called by LoadMisAndLnd and LoadLnd: the name, the tile set (by id at version 4, else by string resource 0x1104, %s.dat) given to LoadTerrainDat, then the grids SaveLnd writes
+0055c8c0	func	SaveLnd	opens a file by string resource 0x1301 (%s.lnd) with mode 0x6002 and adds it to the index with the value 0x0400444c; writes what ReadLnd reads
+0055eb20	func	ReadMisBody	called by LoadMisAndLnd after ReadLnd: the changes to the .lnd's grids, word pairs, then the object lines given to ParseMisObjectLine; WriteMisBody writes the same
+0055f7d0	func	WriteMisBody	called by SaveMisAndLnd: WriteMisHeader, then what ReadMisBody reads
+005602e0	func	ReadMisAndLndHeaders	opens a .mis (magic 0x0700444d / 0x0600444d) and reads its header with ReadMisHeader, then the .lnd's header (0x0400444c / 0x0300444c) and the first byte of its tile set (0x05004454); reads no grids
+00562030	func	LoadTerrainDat	reads a Terrains .dat, the tile set ReadLnd names by string resource 0x1104 (%s.dat, under 0x1100 Terrains) or by id; ReadLnd falls back to 'Terrains\Teren1.dat' (00749460): magic 0x05004454 from the index entry, or 0x04004454 in the file
+00568b70	func	ReadMisHeader	the .mis's header for both versions (0x06000000: the .lnd by name through string resource 0x1301, %s.lnd; 0x07000000: by id), called by LoadMisAndLnd and ReadMisAndLndHeaders
+00568e10	func	WriteMisHeader	writes what ReadMisHeader reads at version 7; called by WriteMisBody
 005868e0	func	AddMoney	script native #476 (registered in ScriptNatives_RegisterAll); reports itself as 'AddMoney' to ReportScriptError_*, the only function to do so
 00586910	func	SetMoney	script native #475 (registered in ScriptNatives_RegisterAll); reports itself as 'SetMoney' to ReportScriptError_*, the only function to do so
 00586940	func	GetMoney	script native #474 (registered in ScriptNatives_RegisterAll); reports itself as 'GetMoney' to ReportScriptError_*, the only function to do so
@@ -718,6 +730,7 @@
 005c2830	func	UnloadIjl	FreeLibrary on g_hIjl, the module LoadIjl loads
 005c2860	func	LoadIjl	LoadLibraryExA on its argument into g_hIjl, then GetProcAddress for every (name, slot) pair of g_IjlProcs (ijlInit, ijlFree, ijlRead, ...)
 005ffd60	func	LoadMultiMonitorApi	LoadLibraryA on user32.dll, GetProcAddress for GetMonitorInfoA and EnumDisplayMonitors, FreeLibrary if they're missing
+0060d380	func	LoadTunnelsAtd	opens 'Terrains\Tunnels.atd' (00751bc0) and parses its 'Tunnels', 'Tunnel', 'Point', 'Light1' and 'Light2' keywords
 0066e4e0	func	InitDirectInput	the only caller of DirectInputCreateA; uses GUID_SysKeyboard and GUID_SysMouse (make subsystems: dinput)
 0067bea0	func	LoadOleAut32Procs	LoadLibraryExA on its argument into g_hOleAut32, then GetProcAddress for each entry of the zero-terminated (name, slot) table g_OleAut32Procs (VariantTimeToSystemTime)
 0067bf30	func	LoadShell32Procs	LoadLibraryExA on its argument into g_hShell32, then GetProcAddress for each entry of the zero-terminated (name, slot) table g_Shell32Procs (ShellExecuteA)

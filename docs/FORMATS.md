@@ -7,8 +7,9 @@ goes in ignored directories (`dump/`, `build/`), never in the repository
 
 So far: the streams every file goes through, the `.wd` archives, the
 compiled scripts (`.eco`), the textures (`.tex`), the parameters
-(`.par`), the language table (`.lan`), the sound packs (`.wpk`), and
-the meshes (`.msh`).
+(`.par`), the language table (`.lan`), the sound packs (`.wpk`), the
+meshes (`.msh`), and the levels and terrains (`.lnd`, `.mis`, the
+terrains' `.dat`).
 
 ## Streams
 
@@ -99,7 +100,7 @@ Each entry:
 | stored size | u32 | the member's bytes in the archive |
 | size | u32 | its bytes once inflated |
 | name | string | if flags & 0x08 |
-| value | u32 | if flags & 0x10 |
+| value | u32 | if flags & 0x10. When its high half isn't zero, the game takes it as the member's magic, and the member doesn't hold one ([levels](#levels-and-terrains-lnd-mis-dat)) |
 | id | 16 bytes | if flags & 0x20 |
 | archive | string | if flags & 0x40: another archive's name, which holds the data. The reader looks it up among the archives it knows and adds it if it isn't there |
 
@@ -410,3 +411,135 @@ blocks and the arrays hold isn't established beyond their sizes.
 tools/msh.py info dump/wd/Meshes.wd/meshes/disable.msh   # the kind and the nodes
 make msh-check                                           # all of them, byte for byte
 ```
+
+## Levels and terrains (`.lnd`, `.mis`, `.dat`)
+
+What the archives hold of them:
+
+| archive | members |
+| --- | --- |
+| `Levels.wd` | 107 `.lnd`, 107 `.mis` |
+| `Update001.wd` | 17 `.lnd`, 17 `.mis` (one pair twice), among its other members |
+| `Terrains.wd` | 7 `.dat` (the tile sets below), 1 `.atd` |
+| `TerrainsEx.wd` | 9 `.tex`: textures, which `make tex-check` covers |
+
+The other update archives hold none. `Update001.wd`'s other `.dat` files
+are the interface's, of another kind (value `0x01004449`).
+
+A level is a pair: the `.lnd` holds the terrain, the `.mis` the mission
+on it. Their paths aren't strings in `.rdata`: 0x462c40 and 0x465e80
+build them from the executable's string table (`LoadStringA`), a
+directory and a pattern: resources 0x1300 and 0x1301 (`Levels`,
+`%s.lnd`), 0x1302 (`%s.mis`), 0x1100 and 0x1104 (`Terrains`, `%s.dat`).
+The readers were found by their magics instead.
+
+**The magic.** Each of these files starts with a magic, two letters, a
+zero and a version: `LD` for the `.lnd` (`0x0300444c`, version 3), `MD`
+for the `.mis` (`0x0600444d`), `TD` for the tile sets (`0x04004454`).
+The readers (0x468060, 0x468bf0, 0x5602e0, 0x562030) first look the
+path up in the index (0x6f7530) and take the entry's value. When the
+value's high half isn't zero it is the magic, and the file doesn't hold
+one. That's the next version: `0x0400444c`, `0x0700444d`, `0x05004454`.
+The writers (0x55c8c0, 0x468830) make that version, and give the magic
+to 0x6f5d30, which adds the file to the index with it. In the install, 31
+levels are at the lower version and 93 at the higher; all 7 tile sets at
+the higher. A file found by its id opens through 0x6f5780, and 0x6f7a70
+turns an id into the entry's path.
+
+All integers are little-endian. A string is 0x6ff0e0's: a u32 length,
+then that many bytes, with no terminator.
+
+### `.lnd`
+
+0x468060 (a level: the `.mis`, then its `.lnd`) and 0x468bf0 (a `.lnd`
+alone) read the magic, the width and the height, and 0x55bf50 reads the
+rest. 0x55c8c0 writes it all. 0x55d5b0 and 0x55e070 read it again, from
+the id the level keeps at +0x48.
+
+| field | | |
+| --- | --- | --- |
+| magic | `0x0300444c`, or none: the entry's value | |
+| width, height | u32s | 1 to 256 and multiples of 16, or 0x55bf50 refuses them. 0x468060 wants the `.mis` header's |
+| border | u32, at +0x30 | at least 0, and less than half the width and half the height (0x55bf50). 16 in all but one file |
+| name | string, into +0x18 | a key of the language table in every file (`translate...`) |
+| tile set | version 3: a string, the name for resource 0x1104 (`%s.dat`); version 4: 16 bytes, the tile set's id in the index | 0x55bf50 loads it with 0x562030 |
+| grid a | width × height u16s, row by row | into 0x99c8b8 (rows of 256), copied to 0x95c8b8 |
+| grid b | width × height bytes | into 0x7b00a0. 0x55bf50 fills 0x97c8b8 with `0x0a00` beside it |
+| grid c | width × height bytes | into 0x8780a0 |
+| grid d | width × height bytes | into 0x9bc8b8 |
+| word | u32, at +0x28 | |
+| grid e | width × height u16s | into 0x8180a0, two bytes at a time |
+
+What the grids hold isn't established by the code yet. Seen in the files,
+grid a is a smooth field (768 to 6,719), like a height map, and grid c
+varies from one cell to the next (0 to 159). The word ranges from 914 to
+5,573.
+
+### The tile sets (`Terrains\*.dat`)
+
+The `.lnd` names one of these. Their entries' names in `Terrains.wd` are
+language keys ending in `TileSet`, hence the name here. 0x562030 reads
+one:
+
+| field | | |
+| --- | --- | --- |
+| magic | `0x04004454` and a string (the name), or none: the entry's value, and the entry's name | |
+| byte | into 0x78b098 | 0 to 6, one per file. 0x55bf50 picks a pair of words from 0x73a8d0 by it, 0x5602e0 keeps it |
+| entries | u16s, up to 0x201 of them, ended by `0xffff` when there are fewer | 0x562030 hashes each by its value, with its index. 492 in every file |
+| texture | string | the name for resource 0x1103 (`%s.tex`), loaded by 0x5ce270: the matching `TerrainsEx.wd` texture |
+| 32 bytes | into 0x78b074 | |
+
+`Terrains\Tunnels.atd` is text, which 0x60d380 parses by its keywords
+(`Tunnels`, `Tunnel`, `Point`, `Light1`, `Light2`); it has no tool yet.
+
+### `.mis`
+
+0x568b70 reads the header, the same in both versions but for the `.lnd`.
+0x568e10 writes it (version 7).
+
+| field | | |
+| --- | --- | --- |
+| magic | `0x0600444d`, or none: the entry's value | |
+| name | string, at +0 | empty in the install |
+| `.lnd` | version 6: a string, the name for resource 0x1301 (`%s.lnd`); version 7: 16 bytes, the `.lnd`'s id | at +4 as an id either way |
+| byte | +0x14 | 0, 1 or 2 |
+| word | u32, +0x18 | |
+| width, height | u16s, +0x1c, +0x1e | the `.lnd`'s |
+| word | u32, +0x20 | 1 in every file |
+| slots | 16 × (u32, u8, u8), from +0x24, 8 bytes apart in memory | 0x468060 makes a player of slot *n* (mask `1 << n`) when its word has bit 0 and its first byte isn't `0xff`, with the word's bits 2 and 3 as an argument |
+
+0x55eb20 reads the rest, after the `.lnd` (0x55f7d0 writes it):
+
+| field | | |
+| --- | --- | --- |
+| changes | u16: when it isn't zero, the `.lnd`'s grids follow again: grids a to d as differences added to the `.lnd`'s, the word and grid e as they are | 0 in every file |
+| pairs | u16 count, then that many (u32, u32) | into a hash at +0x178 by the first word |
+| objects | strings, up to an empty one | |
+
+When 0x468060 or 0x468830 runs it (the flag at 0x767b28 set), each
+object is a line of text, parsed by 0x479420 and written by 0x479d50.
+0x479420 tries `bridge %s %d, %d, %d, %d, %d` (0x745698), then thirteen
+numbers, a name, `#` and four more names (0x745654), then nine numbers
+and the same names (0x745620). The first two numbers are a position,
+which it moves by the level's origin, as it does the tenth and
+eleventh, and the twelfth and thirteenth. The fifth must be 0 to 15, a
+player's slot (0x767a6c). The sixth is clamped to 0 to 100, and scales
+the object's +0x44 in percent. The fourth goes to the object's slot
+0x34 with the position. Others are clamped to fixed ranges. The
+first name is a parameters entry's, looked up by 0x4ba660, and the four
+after `#` too, each optionally `a@b`. What else the numbers mean isn't
+established. Without the flag, the objects are binary, by cells of 4 ×
+4 (0x56d370), which no file in the install uses.
+
+```
+tools/lnd.py info dump/wd/Levels.wd/Levels/!111.lnd dump/wd/Terrains.wd/Terrains/TEREN1.dat
+tools/lnd.py png dump/wd/Levels.wd/Levels/!111.lnd    # each grid as a grey PNG into dump/lnd/!111/
+tools/mis.py info dump/wd/Levels.wd/Levels/!111.mis   # the header and the counts
+tools/mis.py dump dump/wd/Levels.wd/Levels/!111.mis   # JSON into dump/mis/
+make lnd-check    # all 124 .lnd and 7 tile sets, byte for byte, each .lnd's tile set found
+make mis-check    # all 124 .mis, byte for byte, each one's .lnd found with its size
+```
+
+A file extracted from an archive has lost its entry's value. The tools
+read it as the higher version when its first word isn't the lower
+version's magic, which is what the install holds.
