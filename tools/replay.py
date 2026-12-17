@@ -178,13 +178,15 @@ def read_tsv(path: Path) -> list[Order]:
         c = line.split("\t")
         try:
             params = bytes.fromhex(c[2])
-            units = [parse_ref(u) for u in c[4].split(",") if u]
-            order = Order(int(c[0]), int(c[1], 0), params, parse_ref(c[3]), units)
+            refs = [parse_ref(u) for u in c[4].split(",") if u]
+            tick, typ, target = int(c[0]), int(c[1], 0), parse_ref(c[3])
         except (IndexError, ValueError):
             raise ReplayError(f"{path.name}:{n}: want tick, type, params (hex), target"
                               " (cell:rank or -), units (cell:rank,...)")
-        if len(params) != PARAMS or None in units:
+        units = [u for u in refs if u is not None]
+        if len(params) != PARAMS or len(units) != len(refs):
             raise ReplayError(f"{path.name}:{n}: params are {PARAMS:#x} bytes, units cell:rank")
+        order = Order(tick, typ, params, target, units)
         if out and order.tick < out[-1].tick:
             raise ReplayError(f"{path.name}:{n}: not in tick order")
         out.append(order)
