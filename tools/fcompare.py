@@ -270,7 +270,13 @@ def compare(obj: Coff, fn: Function, exe: Exe, addr: int, verbose: bool = False)
                         return plain(s_.name)
                 return f"{val:08x}"
             return None
-        return plain(obj.symbols[r[0]].name)
+        sym = plain(obj.symbols[r[0]].name)
+        # a field of a global known by its address name (DAT_x.field): the
+        # address it reaches, named as the original's side names it
+        m = re.fullmatch(r"DAT_([0-9a-f]{8})", sym)
+        if m and val and not branch:
+            return exe.name(int(m.group(1), 16) + val)
+        return sym
 
     size = exe.sizes.get(addr)
     if size is None:
