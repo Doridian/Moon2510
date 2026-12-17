@@ -17,8 +17,8 @@
 //   interface's own orders are applied as the game does.
 //
 // The file: OrderFileHeader, then for each order an OrderRecord and its
-// units, a UnitRef each. An order's target (an attack's unit, say) isn't
-// carried yet: it's given without one (world.h, PARAMS).
+// units, a UnitRef each. An order's target (an attack's unit, say) is
+// carried the same way, by its place in the grid.
 #include <windows.h>
 #include "orders.h"
 #include "world.h"
@@ -40,6 +40,7 @@ const DWORD UNITS = 64;             // units an order is for
 struct Pending {
     WORD type;
     BYTE params[PARAMS];
+    GridObject *target;             // held
     DWORD count;
     GridObject *units[UNITS];
 };
@@ -75,6 +76,9 @@ extern "C" void __fastcall probe_order(void *controller, int, Class_0072dd94 *co
         Pending &p = g_queue[g_queued++];
         p.type = command->field_c;
         command_params(command, p.params);
+        p.target = static_cast<GridObject *>(command->field_24);
+        if (p.target)
+            InterlockedIncrement((LONG *)&p.target->field_8);
         p.count = 0;
         for (int i = 0; i < s->count && p.count < UNITS; i++) {
             GridObject *o = s->items[i];
@@ -87,13 +91,19 @@ extern "C" void __fastcall probe_order(void *controller, int, Class_0072dd94 *co
     LeaveCriticalSection(&g_lock);
 }
 
-static void give(WORD type, const BYTE *params, GridObject *unit)
+static void give(WORD type, const BYTE *params, GridObject *target, GridObject *unit)
 {
-    Class_0072dd94 *c = new_command(type, params);
+    Class_0072dd94 *c = new_command(type, params, target);
     if (!c)
         return;
     give_command(unit, c);
     release(c);
+}
+
+// An order's target, found by its place in the grid now, or none
+static GridObject *target_of(const OrderRecord &r)
+{
+    return r.target.cell == NO_CELL ? NULL : grid_at(r.target.cell, r.target.rank);
 }
 
 void orders_before_tick()
@@ -113,6 +123,10 @@ void orders_before_tick()
                 if (grid_find(p.units[u], refs[n].cell, refs[n].rank))
                     n++;
             OrderRecord r;
+            r.target.cell = NO_CELL;
+            r.target.rank = 0;
+            if (p.target && !grid_find(p.target, r.target.cell, r.target.rank))
+                r.target.cell = NO_CELL;
             r.tick = DAT_00767a50;
             r.type = p.type;
             r.units = n;
@@ -120,10 +134,12 @@ void orders_before_tick()
             DWORD written;
             WriteFile(g_out, &r, sizeof r, &written, NULL);
             WriteFile(g_out, refs, n * sizeof(UnitRef), &written, NULL);
+            GridObject *target = target_of(r);
             for (WORD k = 0; k < n; k++)
-                give(r.type, r.params, grid_at(refs[k].cell, refs[k].rank));
+                give(r.type, r.params, target, grid_at(refs[k].cell, refs[k].rank));
             for (DWORD h = 0; h < p.count; h++)
                 release(p.units[h]);
+            release(p.target);
         }
     }
     while (g_in && g_inAt + sizeof(OrderRecord) <= g_inSize) {
@@ -133,10 +149,11 @@ void orders_before_tick()
             break;
         if (r->tick == DAT_00767a50) {
             const UnitRef *refs = (const UnitRef *)(r + 1);
+            GridObject *target = target_of(*r);
             for (WORD k = 0; k < r->units; k++) {
                 GridObject *unit = grid_at(refs[k].cell, refs[k].rank);
                 if (unit)
-                    give(r->type, r->params, unit);
+                    give(r->type, r->params, target, unit);
             }
         }
         g_inAt = end;

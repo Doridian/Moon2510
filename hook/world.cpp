@@ -79,7 +79,7 @@ static void put_dword(BYTE *b, DWORD v)
     b[3] = (BYTE)(v >> 24);
 }
 
-Class_0072dd94 *new_command(WORD type, const BYTE *params)
+Class_0072dd94 *new_command(WORD type, const BYTE *params, GridObject *target)
 {
     Class_0072dd94 *c = (Class_0072dd94 *)FUN_004614b0(sizeof(Class_0072dd94));
     if (!c)
@@ -92,6 +92,7 @@ Class_0072dd94 *new_command(WORD type, const BYTE *params)
     c->field_18 = dword_at(params + 8);
     c->field_1c = (int)dword_at(params + 12);
     c->field_20 = (int)dword_at(params + 16);
+    hold(c->field_24, target);
     return c;
 }
 
@@ -104,7 +105,6 @@ void command_params(const Class_0072dd94 *c, BYTE *params)
     put_dword(params + 8, c->field_18);
     put_dword(params + 12, (DWORD)c->field_1c);
     put_dword(params + 16, (DWORD)c->field_20);
-    put_dword(params + 20, 0);
 }
 
 void give_command(GridObject *object, Class_0072dd94 *command)

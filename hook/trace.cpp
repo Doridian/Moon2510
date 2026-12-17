@@ -17,32 +17,106 @@ extern "C" int DAT_00757134;
 extern "C" int DAT_00757138;
 extern "C" int DAT_0075713c;
 
-static DWORD fnv(DWORD hash, DWORD value)
+// The records of a tick, built before they're written: the players' parts,
+// then the objects
+const DWORD MAX_RECORDS = 16384;
+static PlayerRecord g_players[16 * 4];
+static ObjectRecord g_objects[MAX_RECORDS];
+
+static DWORD fnv_bytes(DWORD hash, const void *data, DWORD size)
 {
-    for (int i = 0; i < 4; i++) {
-        hash ^= value & 0xFF;
+    const BYTE *b = (const BYTE *)data;
+    while (size--) {
+        hash ^= *b++;
         hash *= 16777619;
-        value >>= 8;
     }
     return hash;
 }
 
-// E2150_GRID_DUMP=N: at world tick N, each live object's cell, field_6c and
-// vtable, a line each, in grid.dump (a diagnostic for the hash).
+static void zero(void *data, DWORD size)
+{
+    BYTE *b = (BYTE *)data;
+    while (size--)
+        *b++ = 0;
+}
+
+// E2150_GRID_DUMP=N: at world tick N, each live object's cell, field_6c (a
+// unit's) and vtable, a line each, in grid.dump (a diagnostic).
 static DWORD g_dumpTick = 0xFFFFFFFF;
 
 static void dump_line(HANDLE f, int cell, const GridObject *o)
 {
     char line[48];
     DWORD n;
-    wsprintfA(line, "%d %08lx %08lx\r\n", cell, o->field_6c, class_of(o));
+    DWORD id = is_unit(o) ? static_cast<const Class_007372b8 *>(o)->field_6c : 0xFFFFFFFF;
+    wsprintfA(line, "%d %08lx %08lx\r\n", cell, id, class_of(o));
     WriteFile(f, line, lstrlenA(line), &n, NULL);
 }
 
-static void hash_grid(TickRecord &r)
+// What the harness compares of an object: its fields, and the slots the Get
+// natives read, which in every class on the map object read fields and call
+// nothing but other objects' same slot (docs/HOOK.md, "Probes")
+static void read_object(ObjectRecord &r, int cell, const GridObject *object)
+{
+    GridObject *o = const_cast<GridObject *>(object);
+    zero(&r, sizeof r);
+    r.vtable = class_of(o);
+    r.cell = (WORD)cell;
+    r.position[0] = o->field_28.field_0;
+    r.position[1] = o->field_28.field_2;
+    r.position[2] = o->field_28.field_4;
+    r.field_2e = o->field_2e;
+    r.field_2f = o->field_2f;
+    r.field_30 = o->field_30;
+    r.hp = o->FUN_005463b0();
+    r.shield = o->FUN_005463b0_s50();
+    r.temperature = o->FUN_005463b0_s54();
+    r.electronics = o->FUN_005463b0_s56();
+    r.ammo = o->FUN_005463b0_s58();
+    r.command = 0xFFFF;
+    unsigned kind = o->FUN_00404110();
+    if ((kind & 0x101) != 0x101)
+        return;
+    const Class_0072b6fc *u = static_cast<const Class_0072b6fc *>(o);
+    r.unit = 1;
+    if (u->field_d4)
+        r.command = u->field_d4->field_c;
+    r.commands = (WORD)u->field_dc.field_8;
+    r.commandBits = u->field_d8;
+    r.commandAt = u->field_f0;
+    if ((kind & 0x10101) == 0x10101) {
+        const Class_0072c744 *b = static_cast<const Class_0072c744 *>(u);
+        if (b->field_fc == 0xb || b->field_fc == 0x1f)
+            r.money = b->field_218;
+    }
+}
+
+static void read_players(TickRecord &r)
+{
+    r.players = 0;
+    for (int n = 0; n < 16; n++) {
+        const Class_00730a1c *player = DAT_00767a6c[n];
+        if (!player)
+            continue;
+        for (int level = 0; level < 4; level++) {
+            const Class_00733b90 *part = player->field_8[level];
+            if (!DAT_00767aac[level] || !part)
+                continue;
+            PlayerRecord &p = g_players[r.players++];
+            p.number = (BYTE)n;
+            p.level = (BYTE)level;
+            p.unused = 0;
+            p.money = part->field_48;
+            p.collected = part->field_134;
+            p.field_13c = part->field_13c;
+            p.sentToBase = part->field_16c;
+        }
+    }
+}
+
+static void read_grid(TickRecord &r)
 {
     r.objects = 0;
-    r.objectHash = 2166136261u;
     int x0, y0, x1, y1;
     if (!grid_bounds(x0, y0, x1, y1))
         return;     // no level, or not one we know how to read
@@ -57,11 +131,9 @@ static void hash_grid(TickRecord &r)
                 continue;
             for (int i = 0; i < list->field_8; i++) {
                 const GridObject *o = static_cast<const GridObject *>(list->field_4[i]);
-                if (!o || !(o->field_4 & 1))
+                if (!o || !(o->field_4 & 1) || r.objects >= MAX_RECORDS)
                     continue;
-                r.objects++;
-                r.objectHash = fnv(fnv(r.objectHash, y * GRID_WIDTH + x), class_of(o));
-                r.objectHash = fnv(r.objectHash, const_cast<GridObject *>(o)->FUN_005463b0());
+                read_object(g_objects[r.objects++], y * GRID_WIDTH + x, o);
                 if (dump != INVALID_HANDLE_VALUE)
                     dump_line(dump, y * GRID_WIDTH + x, o);
             }
@@ -110,8 +182,13 @@ extern "C" int __stdcall probe_world_tick(unsigned flags)
     r.random[0] = DAT_00757134;
     r.random[1] = DAT_00757138;
     r.random[2] = DAT_0075713c;
-    hash_grid(r);
+    read_players(r);
+    read_grid(r);
+    r.hash = fnv_bytes(fnv_bytes(2166136261u, g_players, r.players * sizeof(PlayerRecord)),
+                       g_objects, r.objects * sizeof(ObjectRecord));
     setup(r);
     trace_write(&r, sizeof r);
+    trace_write(g_players, r.players * sizeof(PlayerRecord));
+    trace_write(g_objects, r.objects * sizeof(ObjectRecord));
     return result;
 }

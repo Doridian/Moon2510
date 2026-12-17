@@ -610,10 +610,11 @@ the probes and opens the trace; without it, nothing changes.
 The one probe so far is on the tick thread's call of the world tick
 (0x40ac5e, `FUN_00469610`, a `__stdcall`): after each tick it writes a
 record of the tick counters, the game's state, the three random
-generators' states, the objects in the current level's grid, counted
-and hashed, and the game's setup: each player's race, by number
-(`DAT_00767a6c`, the race at +0x2c of `Class_00730a1c`, `src/player.h`),
-and the current level's cells (`hook/trace.h`).
+generators' states and the game's setup (each player's race, by number:
+`DAT_00767a6c`, the race at +0x2c of `Class_00730a1c`, `src/player.h`; the
+current level's cells), then a record of each player's part in each level
+and of each live object in the current level's grid, and a hash over
+those (`hook/trace.h`).
 
 The grid is `DAT_009cc8b8`: 64 cells a row, a cell four tiles each way,
 each null or a list of the objects in it (items at +4, count at +8). The
@@ -621,33 +622,66 @@ world tick walks up to four levels (`DAT_00767aac`; the game has a surface
 and tunnels), each with the tiles it covers at +8 to +0x14, and each
 level's tick (0x561460) walks its cells and ticks every object whose bit 0
 at +4 is set, dropping the others from the list. After the world tick
-`DAT_00767abc` holds the current level (0x4c82b0's). The hash is FNV-1a
-over each live object's cell, class (its vtable) and hit points. It sees
-an object appear, go, cross a cell or take damage, not a move within a
-cell. Every class seen in the grid is a map object (`Class_00730aec`), and
-the probe reads the hit points through its slot 48, `GetHP`'s, which in
-all of them reads a word and nothing else (0x54b690, the word at +0x44;
-the base's 0x5463b0 returns 0). Money isn't hashed: `GetMoney`'s
-0x4c9280 drops the dead buildings from the player's list as it counts, so
-calling it would change the game. `E2150_GRID_DUMP=N`
-writes the objects at world tick N to `grid.dump` (cell, +0x6c, vtable).
+`DAT_00767abc` holds the current level (0x4c82b0's). The objects go into
+the trace cell by cell, in each cell's order. Every class seen in the grid
+is a map object (`Class_00730aec`, `src/unit.h`), and an object's record
+holds:
 
-An object's +0x6c is what the multiplayer encoder (0x491f80) sends to
-name a unit, but not every class keeps an ID there: one object of class
-0x739ec0, appearing about 600 ticks into the skirmish, holds a value that
-differs from run to run (it reads as a float), with the generators and
-every other object the same. Whether that value matters to the simulation
-is open. The world tick runs only in a game,
-20 times a second. `tools/trace.py show` lists a trace's games and
-records; `trace.py diff A B` finds the first tick where two games differ.
+- its class (its vtable) and cell;
+- its position, the three words at +0x28 (x and y in 256ths of a tile,
+  z's top three bits the layer: the position natives read their high
+  bytes, `src/natives_unit.cpp`), and the bytes at +0x2e to +0x30. The
+  byte at +0x2e is the heading: in the skirmish's trace it turns as a
+  vehicle does, 0 going up the map (y falling), 224 up and to the left;
+- what the Get natives return, through the slots they call: hit points
+  (slot 48), shield (50), temperature (54), electronics (56) and
+  ammunition (58). In all 39 classes on the map object these read fields
+  and nothing else, but ammunition, which in the units is the sum of the
+  slot 58s of the four objects at +0x78 (0x410320; in 0x735bc4 plus
+  +0x198): their classes haven't been checked one by one, but in the 39
+  that slot reads too;
+- for a unit or a building (slot 0's bits 0x101; all 16 such classes are
+  on `Class_0072b6fc`): the type of the command it's carrying out (+0xd4),
+  how many it has in turn (the array at +0xdc), the bits at +0xd8 and the
+  index at +0xf0 that 0x40e4b0 steps through them with; and for a
+  building of the kinds that hold money (+0xfc 0xb or 0x1f), the money it
+  holds (+0x218), which `GetMoney`'s 0x4c9280 adds to the player's.
+
+A player's record is its part's money fields (`Class_00733b90`: +0x48,
++0x134, +0x13c, +0x16c), read directly: `GetMoney`'s 0x4c9280 drops the
+dead buildings from the part's list as it counts, so calling it would
+change the game. The objects' slots are virtual calls, but every one
+reads and returns; slot 0 returns a constant in every class.
+
+A move given to a unit doesn't show at +0xd4: the units' slot 346 hands
+it to the unit's own script (0x535910, 0x5359e0, by the command's kind of
+parameters), and +0xd4 is the command from the unit's list. What a
+unit's script holds isn't traced: its variables include objects'
+addresses, which needn't be the same from run to run.
+
+An object's +0x6c, -1 from `Class_007372b8`'s constructor, is what the
+multiplayer encoder (0x491f80) sends to name a unit. The earlier probe
+read it from every object, and one of class 0x739ec0 held a value that
+differed from run to run: that class is the map object alone, 0x44
+bytes, so +0x6c was past its end. `E2150_GRID_DUMP=N` writes the objects
+at world tick N to `grid.dump` (cell, a unit's +0x6c, vtable). The world
+tick runs only in a game, 20 times a second.
+
+`tools/trace.py show [-v]` lists a trace's games and records (with `-v`,
+each one's players and objects); `trace.py diff A B` finds the first tick
+where two games differ and says what differs there: the tick's own fields,
+then the first player or object whose record differs, by its class and
+cell, and each of its fields that differs. `replay.py check` says the same
+when a game's two traces differ. A trace is about 5.5 KB a tick in the
+skirmish (120 objects), 14 MB for a run.
 
 `make replay-check` (`tools/replay.py check`) is the harness's test: it
 plays each of its games twice through the hook DLL, once with every
 function of `config/hooks.tsv` ours and once with all but the `fix`es the
 original's (the clock fix stays, or the game would race on a fast CPU),
 and the two traces must agree tick for tick. `replay.py play TRACE
-[--game G]` plays one. Each run starts a fresh player and runs 1200
-ticks, a minute of game time.
+[--game G]` plays one. Each run starts a fresh player and runs 2400
+ticks, two minutes of game time.
 
 The original's runs turn every function off with `*` and keep the fixes
 with `!NAME`. Until this was found, they named every function, a list
@@ -656,7 +690,7 @@ functions, so they ran with all of ours: the check compared ours with
 ours. Each run now reads `hook.log`'s count of the functions made ours
 and stops if it isn't the one intended.
 
-The check's four runs (two games, ours and the original's) play side by
+The check's six runs (three games, ours and the original's) play side by
 side, each a `run.py` instance of its own (`E2150_RUN`, docs/RUNNING.md),
 and at four times the game's speed (`--speed`, default 4): the DLL sets
 the clock's rate (`DAT_00a66d74`, in kHz) four times too low before the
@@ -664,28 +698,43 @@ game measures it, and every reader measures it only while it's 0, so every
 interval the game times is four times shorter, the tick thread's among
 them. The traces compare tick by tick and a paused game runs no ticks, so
 the speed changes only how long a run takes: the campaign base at 4 and 8
-times agreed with it at 1 over all 1200 ticks. The check takes about two
-minutes. `--jobs N` plays N at a time. The games:
+times agreed with it at 1 over all 1200 ticks. The check takes three and
+a half minutes here: a minute or so of menus and briefings, then the
+2400 ticks, which six games side by side play at about 20 a second each,
+not 80. `--jobs N` plays N at a time. The games:
 
-- `skirmish`: the menu's defaults with the sides set, and the orders of
-  `config/replay.tsv` given at their ticks ("Orders" below).
+- `skirmish`: the menu's first map on its own starting conditions ("Map
+  default"): each side's base, turrets and a few vehicles, ED ours and UCS
+  the computer's. The computer builds, spends and produces tanks, and the
+  orders of `config/replay.tsv` ("Orders" below) send one of our vehicles
+  towards its base and tell the computer's first tank to attack our
+  turret; on the way the tank meets the vehicle and shoots it until it's
+  destroyed, about 1800 ticks in. The menu's default, one vehicle a side,
+  did little in a minute: a vehicle moved.
 - `lc`: a new Lunar Corporation campaign, in its main base, with no
-  orders. It runs 85 of our functions the skirmish never does, all of
-  them natives: goals, briefings, the camera, a timer, the research and
-  buildings allowed, a unit sent to the starting point (`CommandMove`).
-  The two together call 144 of the table's 1132. Each briefing pauses the game; when the trace
-  has stopped growing for a few seconds, the harness presses Return,
+  orders. Its script runs the mission natives: goals, briefings, the
+  camera, a timer, the research and buildings allowed, a unit sent to the
+  starting point (`CommandMove`). Each briefing pauses the game; when the
+  trace has stopped growing for a few seconds, the harness presses Return,
   which closes it. A paused game runs no ticks, so the moment doesn't
   matter.
+- `tutorial`: the Lunar Corporation's tutorial, a mission with its own
+  map, three units and a script that briefs and then waits on the
+  player, with no orders; its briefings are closed the same way.
+
+The three call 169 of the table's 1132 (the skirmish 94, the base 131, the
+tutorial 49), where the two before called 143.
 
 The menus are driven through `xdotool`, and a click can miss: once, a run
 started another game, whose trace differed from the first tick. So the
 first tick's setup must be the one the drive intends (`SETUP` in
-`tools/replay.py`; the skirmish's player 0 race 1 and player 1 race 2,
-on cells 0,0 to 24,24), or the game is stopped and played again, three
-times at most. A
-check that fails is then a game that plays differently, not one set up
-differently.
+`tools/replay.py`; the skirmish's player 0 race 2 and player 1 race 1,
+the map's and not the menu's, on cells 0,0 to 24,24), or the game is
+stopped and played again, three times at most. A check that fails is then
+a game that plays differently, not one set up differently. The menus are
+given 15 seconds once they show before the first key: with three, keys
+and clicks sent sooner were lost often enough that every attempt of a
+game could fail.
 
 What the traces have shown so far:
 
@@ -699,7 +748,10 @@ What the traces have shown so far:
   in the menu (0x6405d0). It's never seeded, so 1 at the start of each
   thread, but the menu thread draws from it a varying number of times. Two
   runs with sides left to chance can start different games, so the
-  harness picks the sides.
+  harness plays a map whose starting conditions set the sides.
+- With every object's position, heading, hit points, the Get natives'
+  values and its commands, and the players' money, the original agrees
+  with itself and with ours over the 2400 ticks of all three games.
 
 ## Orders
 
@@ -727,17 +779,22 @@ to run while the grid hash agrees.
 - `run.py start --hook --trace T --orders FILE`: before each world tick
   the orders FILE has for it are given.
 
+An order's target (an attack's unit, an escort's, `field_24` of the
+command, `src/command.h`) is named the same way, and held while the
+command is, as `CommandAttack` holds it.
+
 `config/replay.tsv` holds the replay check's orders, one a line: the
-world tick counter, the command's type, its 0x18 bytes of parameters (the
-command's fields from +0x10 to +0x20, little-endian, then four zero bytes
-for the target: `hook/world.h`, `PARAMS`), and
-its units as `cell:rank`. `replay.py record` made them, selecting our
-vehicle and sending it somewhere through the interface (`run.py click
---hold`: in a game the mouse is DirectInput's, which misses a quick
-click); `replay.py orders FILE` prints a recording as those lines. An
-order's target (an attack's unit) isn't carried yet: a pointer means
-nothing in another run, so such an order is given without one. A move
-has none.
+world tick counter, the command's type, its 0x14 bytes of parameters (the
+command's fields from +0x10 to +0x20, little-endian: `hook/world.h`,
+`PARAMS`), its target as `cell:rank` or `-`, and its units as
+`cell:rank`. The check's two were written from a trace (`trace.py show
+-v`): each unit and target where the trace has it at that tick, in a run
+with the orders before it. An order whose unit isn't there is given to
+none, which the trace shows as nothing happening. `replay.py record`
+records orders through the interface instead (`run.py click --hold`: in a
+game the mouse is DirectInput's, which misses a quick click), but its
+clicks were placed for the menu's default skirmish; `replay.py orders
+FILE` prints a recording as those lines.
 
 ## Watchpoints
 
@@ -777,9 +834,10 @@ functions each game called, and both together.
   for them (real fields, virtual functions, each type once) apply from
   the first one.
 - The replay harness (docs/ROADMAP.md) will be what proves a replaced
-  function plays the same. It has its first probe, its traces and
-  `make replay-check`, with orders by tick and a campaign's base; still
-  to come are a campaign's missions, orders
-  that point at objects, the other levels' grids, and finer state
-  (positions within a cell, money) once those fields are
-  known.
+  function plays the same. It has its first probe, its traces with each
+  object's state and the players' money, `make replay-check` with a
+  skirmish that fights, a campaign's base and its tutorial, and orders by
+  tick with targets. Still to come: the other levels' grids, the
+  campaign's missions proper (picked in the base's interface), orders
+  that build and research, and more of each object's state as its
+  fields become known (a unit's script's state, research).

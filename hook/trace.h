@@ -9,11 +9,15 @@ void trace_write(const void *data, DWORD size);
 void trace_install();   // the probes' settings from the environment
 void calls_tick();      // each world tick: the call counts written now and then (hook.cpp)
 
-// The file starts with TraceHeader, then one record per world tick.
+// The file starts with TraceHeader, then for each world tick a TickRecord,
+// its PlayerRecords and its ObjectRecords. All little-endian, packed as
+// declared (every field on its own size's boundary).
 struct TraceHeader {
     char magic[4];      // "E2TR"
     DWORD version;
-    DWORD recordSize;
+    DWORD recordSize;   // sizeof(TickRecord)
+    DWORD playerSize;   // sizeof(PlayerRecord)
+    DWORD objectSize;   // sizeof(ObjectRecord)
 };
 
 struct TickRecord {
@@ -21,13 +25,50 @@ struct TickRecord {
     DWORD otherTicks;   // DAT_00767b3c: counted instead when the state is above 2
     int state;          // DAT_00745420
     DWORD random[3];    // DAT_00757134, DAT_00757138, DAT_0075713c: the generators' states
-    DWORD objects;      // the live objects in the current level's grid
-    DWORD objectHash;   // FNV-1a over each one's cell and class (its vtable), cell by cell
+    DWORD players;      // the PlayerRecords that follow
+    DWORD objects;      // the ObjectRecords after them: the live objects in the current
+                        // level's grid, cell by cell, in each cell's order
+    DWORD hash;         // FNV-1a over those records
     BYTE races[16];     // the game's setup: each player's race, by number (DAT_00767a6c);
                         // 0xFF where there's no player
     BYTE cells[4];      // and the current level's cells: x0, y0, x1, y1 (grid_bounds)
 };
 
-#define TRACE_VERSION 3
+// A player's part in a level (Class_00733b90, src/player.h), read from its
+// fields: GetMoney's 0x4c9280 would drop dead buildings from the part's list.
+struct PlayerRecord {
+    BYTE number;        // the player's (DAT_00767a6c)
+    BYTE level;         // the level's index (DAT_00767aac)
+    WORD unused;
+    int money;          // +0x48
+    int collected;      // +0x134: GetMoneyCollectedByNow's
+    int field_13c;      // +0x13c: AddMoney and SetMoney add to it
+    int sentToBase;     // +0x16c: GetMoneySentToBase's
+};
+
+// An object in the grid (Class_00730aec, src/unit.h). The fields after
+// `unit` are a unit's or a building's (Class_0072b6fc), 0 for the others.
+struct ObjectRecord {
+    DWORD vtable;       // its class
+    WORD cell;          // y * 64 + x
+    WORD position[3];   // +0x28: x and y in 256ths of a tile, z's top 3 bits the layer
+    BYTE field_2e;      // +0x2e to +0x30
+    BYTE field_2f;
+    BYTE field_30;
+    BYTE unit;          // 1: a unit or a building (slot 0's bits 0x101)
+    WORD hp;            // slot 48: GetHP's
+    WORD shield;        // slot 50: GetShield's
+    WORD temperature;   // slot 54: GetTemperature's
+    WORD electronics;   // slot 56: GetElectronics'
+    WORD ammo;          // slot 58: GetAmmo's
+    WORD command;       // the type of the command it's carrying out (+0xd4), 0xFFFF none
+    WORD commands;      // the commands it has in turn (+0xdc's count)
+    WORD unused;
+    DWORD commandBits;  // +0xd8
+    int commandAt;      // +0xf0: the one of them it's carrying out
+    int money;          // a building's +0x218, in the kinds that hold money (0xb, 0x1f)
+};
+
+#define TRACE_VERSION 4
 
 #endif

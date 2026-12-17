@@ -216,7 +216,8 @@ static void install()
     const char *o = orders_install();
     if (o)
         say(o);
-    TraceHeader header = { { 'E', '2', 'T', 'R' }, TRACE_VERSION, sizeof(TickRecord) };
+    TraceHeader header = { { 'E', '2', 'T', 'R' }, TRACE_VERSION, sizeof(TickRecord),
+                           sizeof(PlayerRecord), sizeof(ObjectRecord) };
     trace_write(&header, sizeof header);
     for (i = 0; i < g_probeCount; i++) {
         const Probe &p = g_probes[i];

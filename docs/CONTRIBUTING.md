@@ -69,9 +69,10 @@ Phase 2 is under way: the `.wd` archives and the `.eco` format are done
 (docs/FORMATS.md), the original runs under Wine on a hidden display
 (docs/RUNNING.md), the hook DLL puts our functions into it (docs/HOOK.md),
 over 1100 of them so far, all the script natives included, and the replay
-harness plays a skirmish and a campaign's base with ours and without
-(`make replay-check`). The levels and terrains, what calls into the
-scripts, and the harness's orders and finer state are open.
+harness plays a skirmish, a campaign's base and its tutorial with ours
+and without, object by object (`make replay-check`). The levels and
+terrains, what calls into the scripts, and the harness's orders that
+build and research and the campaign's missions are open.
 
 
 ## Making a change
