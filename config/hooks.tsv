@@ -149,6 +149,12 @@
 004b7950	FUN_004b7950	match
 004b7980	FUN_004b7980	match
 004b7a80	FUN_004b7a80	match
+004ba660	Class_00732cd4::FUN_004ba660	match
+004ba6b0	Class_00732cd4::FUN_004ba6b0	match
+004bd4e0	FUN_004bd4e0	equiv	VC6 8168 sign-extends the group index cast to short with movsx, where the original has shl/sar 16 (the same value); and registers allocated differently
+004bd6b0	FUN_004bd6b0	equiv	VC6 8168 sign-extends the group index cast to short with movsx, where the original has shl/sar 16 (the same value)
+004bd790	FUN_004bd790	equiv	VC6 8168 sign-extends the group index cast to short with movsx, where the original has shl/sar 16 (the same value)
+004bd890	FUN_004bd890	equiv	VC6 8168 sign-extends the group index cast to short with movsx, where the original has shl/sar 16 (the same value)
 004c40e0	FUN_004c40e0	match
 004c4100	FUN_004c4100	match
 004c4950	FUN_004c4950	match

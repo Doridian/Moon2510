@@ -432,7 +432,9 @@ the 38th, bits 3 to 5 of which sort the units into four kinds.
 
 An item (`Class_00735bb0`, 0x531910) has fixed fields: six words, two
 strings, a word, a string, a word, then a count and that many words (none
-to two in the install). Their meanings aren't established either.
+to two in the install). `AddResearch` looks its name up among them
+(0x4ba6b0 compares the first string, case blind), so they're the research
+the players can have; what the other fields mean isn't established.
 
 ### What the values are
 
@@ -470,6 +472,9 @@ second word) hold data, not objects, and these checks skip them.
 | 0xc00101 | `Class_00732688` | 49 | 39, 41, 43, 45, 47 |
 | 0x10004 | `Class_00732c88` (on the counted base, not a map object) | 57 | 17 to 52, every fifth |
 
+The check (0x4bd4e0, with 0x4bd6b0, 0x4bd790, 0x4bd890) and the lookups
+by name (0x4ba660 for an entry's id, 0x4ba6b0 for an item's index) are
+decompiled in `src/params.cpp`, the database's types in `src/params.h`.
 `tools/par.py` holds the whole schema (36 kinds, `KIND_SIZES`,
 `KIND_REFS`, `KIND_CLASSES`). Every registered kind is the slot 0 constant
 of exactly one class in `config/classes.tsv`, and the classes' bases agree
