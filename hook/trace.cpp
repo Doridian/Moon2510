@@ -198,29 +198,28 @@ static void read_players(TickRecord &r)
         CloseHandle(dump);
 }
 
+// Every level's objects (grid_cells): the current level's and the others',
+// a campaign's base and its mission at once
 static void read_grid(TickRecord &r)
 {
+    static WORD cells[GRID_WIDTH * GRID_WIDTH];
     r.objects = 0;
-    int x0, y0, x1, y1;
-    if (!grid_bounds(x0, y0, x1, y1))
-        return;     // no level, or not one we know how to read
+    int n = grid_cells(cells);
     HANDLE dump = INVALID_HANDLE_VALUE;
     if (DAT_00767a50 == g_dumpTick)
         dump = CreateFileA("grid.dump", GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS,
                            FILE_ATTRIBUTE_NORMAL, NULL);
-    for (int y = y0; y < y1; y++) {
-        for (int x = x0; x < x1; x++) {
-            const Class_00733c70 *list = grid_cell(y * GRID_WIDTH + x);
-            if (!list)
+    for (int c = 0; c < n; c++) {
+        const Class_00733c70 *list = grid_cell(cells[c]);
+        if (!list)
+            continue;
+        for (int i = 0; i < list->field_8; i++) {
+            const GridObject *o = static_cast<const GridObject *>(list->field_4[i]);
+            if (!o || !(o->field_4 & 1) || r.objects >= MAX_RECORDS)
                 continue;
-            for (int i = 0; i < list->field_8; i++) {
-                const GridObject *o = static_cast<const GridObject *>(list->field_4[i]);
-                if (!o || !(o->field_4 & 1) || r.objects >= MAX_RECORDS)
-                    continue;
-                read_object(g_objects[r.objects++], y * GRID_WIDTH + x, o);
-                if (dump != INVALID_HANDLE_VALUE)
-                    dump_line(dump, y * GRID_WIDTH + x, o);
-            }
+            read_object(g_objects[r.objects++], cells[c], o);
+            if (dump != INVALID_HANDLE_VALUE)
+                dump_line(dump, cells[c], o);
         }
     }
     if (dump != INVALID_HANDLE_VALUE)

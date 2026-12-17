@@ -1,4 +1,4 @@
-# The replay check's orders (tools/replay.py check; docs/HOOK.md, "Orders"), in tick order.
+# The skirmish's orders (tools/replay.py check; docs/HOOK.md, "Orders"), in tick order.
 # Written from a trace of the skirmish (tools/trace.py show -v): each unit and
 # target by its place in the grid at that tick, in a run with the orders before it.
 # Our first vehicle (Class_0072de08) sent towards the computer's base; the

@@ -647,8 +647,8 @@ record of the tick counters, the game's state, the three random
 generators' states and the game's setup (each player's race, by number:
 `DAT_00767a6c`, the race at +0x2c of `Class_00730a1c`, `src/player.h`; the
 current level's cells), then a record of each player's part in each level
-and of each live object in the current level's grid, and a hash over
-those (`hook/trace.h`).
+and of each live object in every level's cells, and a hash over those
+(`hook/trace.h`).
 
 The grid is `DAT_009cc8b8`: 64 cells a row, a cell four tiles each way,
 each null or a list of the objects in it (items at +4, count at +8). The
@@ -656,8 +656,13 @@ world tick walks up to four levels (`DAT_00767aac`; the game has a surface
 and tunnels), each with the tiles it covers at +8 to +0x14, and each
 level's tick (0x561460) walks its cells and ticks every object whose bit 0
 at +4 is set, dropping the others from the list. After the world tick
-`DAT_00767abc` holds the current level (0x4c82b0's). The objects go into
-the trace cell by cell, in each cell's order. Every class seen in the grid
+`DAT_00767abc` holds the current level (0x4c82b0's). The levels share the
+grid, each in a region of its own: a campaign's base at cells 0,40 to
+16,60, its mission's level beside it. The objects go into the trace level
+by level (the order of `DAT_00767aac`), cell by cell, in each cell's order,
+each cell once (`grid_cells`, `hook/world.h`), so a mission is traced while
+the view is still on the base. Units are found by their cell in the same
+cells. Every class seen in the grid
 is a map object (`Class_00730aec`, `src/unit.h`), and an object's record
 holds:
 
@@ -736,7 +741,7 @@ functions, so they ran with all of ours: the check compared ours with
 ours. Each run now reads `hook.log`'s count of the functions made ours
 and stops if it isn't the one intended.
 
-The check's six runs (three games, ours and the original's) play side by
+The check's eight runs (four games, ours and the original's) play side by
 side, each a `run.py` instance of its own (`E2150_RUN`, docs/RUNNING.md),
 and at four times the game's speed (`--speed`, default 4): the DLL sets
 the clock's rate (`DAT_00a66d74`, in kHz) four times too low before the
@@ -746,13 +751,13 @@ them. The traces compare tick by tick and a paused game runs no ticks, so
 the speed changes only how long a run takes: the campaign base at 4 and 8
 times agreed with it at 1 over all 1200 ticks. The check takes three and
 a half minutes here: a minute or so of menus and briefings, then the
-2400 ticks, which six games side by side play at about 20 a second each,
+2400 ticks, which the games side by side play at about 20 a second each,
 not 80. `--jobs N` plays N at a time. The games:
 
 - `skirmish`: the menu's first map on its own starting conditions ("Map
   default"): each side's base, turrets and a few vehicles, ED ours and UCS
   the computer's. The computer builds, spends and produces tanks, and the
-  orders of `config/replay.tsv` ("Orders" below) send one of our vehicles
+  orders of `config/replay/skirmish.tsv` ("Orders" below) send one of our vehicles
   towards its base and tell the computer's first tank to attack our
   turret; on the way the tank meets the vehicle and shoots it until it's
   destroyed, about 1800 ticks in. The menu's default, one vehicle a side,
@@ -767,6 +772,10 @@ not 80. `--jobs N` plays N at a time. The games:
 - `tutorial`: the Lunar Corporation's tutorial, a mission with its own
   map, three units and a script that briefs and then waits on the
   player, with no orders; its briefings are closed the same way.
+- `mission`: the same campaign's base, and at tick 6445 its mission 0,
+  chosen by the harness (`config/replay/mission.tsv`, "Orders" below).
+  Its level loads beside the base's at the next tick, its script and its
+  units run, and the trace holds both levels.
 
 The three call 169 of the table's 1132 (the skirmish 94, the base 131, the
 tutorial 49), where the two before called 143.
@@ -798,7 +807,7 @@ What the traces have shown so far:
 - With every object's position, heading, hit points, the Get natives'
   values and its commands, and the players' money, research and
   production, the original agrees
-  with itself and with ours over the 2400 ticks of all three games.
+  with itself and with ours over the 2400 ticks of all the games.
 
 ## Orders
 
@@ -830,7 +839,7 @@ An order's target (an attack's unit, an escort's, `field_24` of the
 command, `src/command.h`) is named the same way, and held while the
 command is, as `CommandAttack` holds it.
 
-`config/replay.tsv` holds the replay check's orders, one a line: the
+`config/replay/GAME.tsv` holds a game's orders, one a line: the
 world tick counter, the command's type, its 0x14 bytes of parameters (the
 command's fields from +0x10 to +0x20, little-endian: `hook/world.h`,
 `PARAMS`), its target as `cell:rank` or `-`, and its units as
@@ -868,6 +877,16 @@ needs that the player hasn't got (0x46e880). The research centre then
 researches it, paying as it goes. The items are the parameters' items
 (docs/FORMATS.md). The fourth order has player 0 research item 5, one
 of ED's that needs no other.
+
+A campaign's mission is chosen in its base on the globe (0x66be30, the
+dialog): when the dialog closes it leaves the mission's number for the
+campaign's next tick (0x572320), which hands it to the campaign script's
+event 0 (`src/script.cpp`), and the script loads the mission's level. The
+click comes at no particular tick, and the world ticks on while the
+dialog is open. So the harness has an order of its own, type 0xffff
+(`MISSION_ORDER`, `hook/orders.h`): before its tick it makes the dialog's
+call, with the number in the parameters' first word, and the mission
+starts at a tick that's the same in every run.
 
 `replay.py record`
 records orders through the interface instead (`run.py click --hold`: in a
@@ -916,8 +935,7 @@ functions each game called, and both together.
   function plays the same. It has its first probe, its traces with each
   object's state and the players' money, research and production,
   `make replay-check` with a skirmish that fights, builds, produces and
-  researches, a campaign's base and its tutorial, and orders by tick
-  with targets, to units or players. Still to come: the other levels'
-  grids, the campaign's missions proper (picked in the base's
-  interface), and more of each object's state as its fields become
-  known (a unit's script's state).
+  researches, a campaign's base, its tutorial and a mission from the
+  base, every level's grid, and orders by tick with targets, to units or
+  players. Still to come: more of each object's state as its fields
+  become known (a unit's script's state).

@@ -26,8 +26,8 @@ struct TickRecord {
     int state;          // DAT_00745420
     DWORD random[3];    // DAT_00757134, DAT_00757138, DAT_0075713c: the generators' states
     DWORD players;      // the PlayerRecords that follow
-    DWORD objects;      // the ObjectRecords after them: the live objects in the current
-                        // level's grid, cell by cell, in each cell's order
+    DWORD objects;      // the ObjectRecords after them: the live objects in every
+                        // level's cells (grid_cells), cell by cell, in each cell's order
     DWORD hash;         // FNV-1a over those records
     BYTE races[16];     // the game's setup: each player's race, by number (DAT_00767a6c);
                         // 0xFF where there's no player
@@ -79,6 +79,6 @@ struct ObjectRecord {
     int money;          // a building's +0x218, in the kinds that hold money (0xb, 0x1f)
 };
 
-#define TRACE_VERSION 6
+#define TRACE_VERSION 7
 
 #endif

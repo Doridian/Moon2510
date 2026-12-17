@@ -4,9 +4,9 @@
 
 extern "C" Class_0073a940 *DAT_00767abc;     // the current level; after the world tick, 0x4c82b0's
 
-bool grid_bounds(int &x0, int &y0, int &x1, int &y1)
+// A level's cells, from the tiles it covers (+8 to +0x14), or false
+static bool level_bounds(const Class_0073a940 *level, int &x0, int &y0, int &x1, int &y1)
 {
-    const Class_0073a940 *level = DAT_00767abc;
     if (!level)
         return false;
     x0 = level->field_8.left >> 2;
@@ -16,33 +16,57 @@ bool grid_bounds(int &x0, int &y0, int &x1, int &y1)
     return x0 >= 0 && y0 >= 0 && x1 <= GRID_WIDTH && y1 <= GRID_WIDTH;
 }
 
+bool grid_bounds(int &x0, int &y0, int &x1, int &y1)
+{
+    return level_bounds(DAT_00767abc, x0, y0, x1, y1);
+}
+
 Class_00733c70 *grid_cell(int cell)
 {
     return DAT_009cc8b8[cell];
 }
 
+int grid_cells(WORD *cells)
+{
+    static BYTE seen[GRID_WIDTH * GRID_WIDTH];
+    int n = 0, i;
+    for (i = 0; i < GRID_WIDTH * GRID_WIDTH; i++)
+        seen[i] = 0;
+    for (int level = 0; level < 4; level++) {
+        int x0, y0, x1, y1;
+        if (!level_bounds(DAT_00767aac[level], x0, y0, x1, y1))
+            continue;
+        for (int y = y0; y < y1; y++)
+            for (int x = x0; x < x1; x++) {
+                int cell = y * GRID_WIDTH + x;
+                if (!seen[cell]) {
+                    seen[cell] = 1;
+                    cells[n++] = (WORD)cell;
+                }
+            }
+    }
+    return n;
+}
+
 bool grid_find(const GridObject *object, WORD &cell, WORD &rank)
 {
-    int x0, y0, x1, y1;
-    if (!grid_bounds(x0, y0, x1, y1))
-        return false;
-    for (int y = y0; y < y1; y++) {
-        for (int x = x0; x < x1; x++) {
-            const Class_00733c70 *list = grid_cell(y * GRID_WIDTH + x);
-            if (!list)
+    static WORD cells[GRID_WIDTH * GRID_WIDTH];
+    int n = grid_cells(cells);
+    for (int c = 0; c < n; c++) {
+        const Class_00733c70 *list = grid_cell(cells[c]);
+        if (!list)
+            continue;
+        WORD live = 0;
+        for (int i = 0; i < list->field_8; i++) {
+            const GridObject *o = static_cast<const GridObject *>(list->field_4[i]);
+            if (!o || !(o->field_4 & 1))
                 continue;
-            WORD live = 0;
-            for (int i = 0; i < list->field_8; i++) {
-                const GridObject *o = static_cast<const GridObject *>(list->field_4[i]);
-                if (!o || !(o->field_4 & 1))
-                    continue;
-                if (o == object) {
-                    cell = (WORD)(y * GRID_WIDTH + x);
-                    rank = live;
-                    return true;
-                }
-                live++;
+            if (o == object) {
+                cell = cells[c];
+                rank = live;
+                return true;
             }
+            live++;
         }
     }
     return false;

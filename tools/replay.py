@@ -21,13 +21,13 @@ our functions and without, tick for tick.
                     play, giving the orders this script gives through the
                     interface, and write them to ORDERS (binary)
   replay.py orders ORDERS
-                    a binary orders file as config/replay.tsv's lines
+                    a binary orders file as config/replay/GAME.tsv's lines
 
 The games:
 
   skirmish  the menu's first map, with its own starting conditions ("Map
             default": each side's base and units, and its race, ED ours
-            and UCS the computer's); config/replay.tsv's orders
+            and UCS the computer's); config/replay/skirmish.tsv's orders
   lc        a new Lunar Corporation campaign, in its main base, with no
             orders: its script runs the mission natives (goals, briefings,
             the camera, a unit sent to the starting point). Each briefing
@@ -37,11 +37,14 @@ The games:
   tutorial  the Lunar Corporation's tutorial, a mission of its own (its map,
             three units, a script that briefs and waits on the player), with
             no orders; its briefings closed the same way
+  mission   the campaign's base, then its mission 0, chosen at a tick by
+            config/replay/mission.tsv's order (docs/HOOK.md, "Orders"); the
+            trace holds both levels
 
 
 A side left to chance is drawn from the menu thread's rand(), which differs
 from run to run; the map's starting conditions set the sides. Our orders
-come from config/replay.tsv, given by the hook DLL at their tick
+come from config/replay/GAME.tsv, given by the hook DLL at their tick
 (docs/HOOK.md, "Orders"), written from a trace; `check` doesn't touch the
 interface once the game has started. `record` records orders through the
 interface, but its clicks (VEHICLE, GROUND) were placed for the menu's
@@ -77,7 +80,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RUN_PY = ROOT / "tools" / "run.py"
 OUT = ROOT / "build" / "replay"
 HOOKS = ROOT / "config" / "hooks.tsv"
-ORDERS = ROOT / "config" / "replay.tsv"
+ORDERS = ROOT / "config" / "replay"     # <game>.tsv: a game's orders, if it has any
 TICKS = 2400            # two minutes of game time
 TICK_RATE = 20
 # how many times as fast the game's time runs (run.py start --speed): set
@@ -105,6 +108,7 @@ SETUP = {
     "skirmish": "players=0:2,1:1 cells=0,0-24,24",
     "lc": "players=1:1,2:2,3:3 cells=0,40-16,60",
     "tutorial": "players=1:1,3:3 cells=0,0-40,40",
+    "mission": "players=1:1,2:2,3:3 cells=0,40-16,60",
 }
 GAMES = tuple(SETUP)
 START_NEW = (187, 59)           # a campaign's menu: Start new game
@@ -198,6 +202,12 @@ def read_tsv(path: Path) -> list[Order]:
             raise ReplayError(f"{path.name}:{n}: not in tick order")
         out.append(order)
     return out
+
+
+def game_orders(game: str) -> list[Order]:
+    """The orders config/replay/GAME.tsv gives the game, or none."""
+    path = ORDERS / f"{game}.tsv"
+    return read_tsv(path) if path.exists() else []
 
 
 class ReplayError(Exception):
@@ -486,7 +496,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     def one(job: tuple[str, bool]) -> None:
         game, ours = job
         _local.name = f"{game}-{'ours' if ours else 'original'}"
-        orders = read_tsv(ORDERS) if game == "skirmish" else []
+        orders = game_orders(game)
         if ours:
             play(game, OUT / f"{game}.ours.trace", args.ticks, None, orders,
                  calls=OUT / f"{game}.calls.tsv")
@@ -511,7 +521,7 @@ def compare_game(game: str, ticks: int, off: list[str], ran: set[str]) -> int:
     """A game's two traces, with ours and with the original's; 1 if they
     differ. The functions it called are added to RAN."""
     ours, orig = OUT / f"{game}.ours.trace", OUT / f"{game}.original.trace"
-    orders = read_tsv(ORDERS) if game == "skirmish" else []
+    orders = game_orders(game)
     calls = OUT / f"{game}.calls.tsv"
     a, b = trace.games(trace.load(ours)), trace.games(trace.load(orig))
     if not a or not b:

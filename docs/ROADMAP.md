@@ -192,11 +192,11 @@ What everything else stands on, in an order that lets us see and test it:
       and the Get natives' other values, its commands), and
       `make replay-check` plays a skirmish that fights, builds, produces
       and researches, with orders by tick (targets too) to units and
-      players, a campaign's base and its tutorial with our functions and
-      without, and compares them, naming the first object and field that
-      differ (docs/HOOK.md, "Probes"); the players' research, its queue
-      and production are in the hash. The campaign's missions proper and
-      the other levels' grids are next.
+      players, a campaign's base, its tutorial and a mission chosen in
+      the base, with our functions and without, and compares them,
+      naming the first object and field that differ (docs/HOOK.md,
+      "Probes"); every level's objects and the players' research, its
+      queue and production are in the hash.
 
 ## Phase 3: decompilation
 
