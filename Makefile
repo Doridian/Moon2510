@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check hook hooks-check replay-check typecheck
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hooks-check replay-check typecheck
 
 all: check
 
@@ -115,6 +115,10 @@ hooks-check:
 
 replay-check: hook
 	$(PY) tools/replay.py check
+
+# where the map objects' vtables read their parameter values: build/map/par_reads.tsv (docs/FORMATS.md)
+par-reads:
+	$(PY) tools/par_reads.py
 
 # the scripts' natives: build/map/script_bindings.tsv (docs/SCRIPTS.md); PROPOSE=1 prints new names
 script-bindings:
