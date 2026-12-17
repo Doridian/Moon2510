@@ -23,6 +23,22 @@ public:
                                         // the destructor 0x455af0 releases it
 };
 
+// A unit's commands, in turn (0x14 bytes, a member at the unit's +0xdc,
+// src/unit.h; its first three slots the arrays', src/array.h): the shape of
+// the game's arrays, its elements commands
+class Class_0072bca8 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_004159c0(int a);
+    virtual int FUN_00474150(int a);
+    virtual Class_0072bca8 *FUN_00416220(unsigned flags);  // the deleting destructor
+
+    Class_0072dd94 **field_4;           // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
 // A counted reference stored: the new one held, the old one released, as
 // the game has it inline (0x455b50, the Command* natives with a target).
 inline void hold(Class_0073d150 *&slot, Class_0073d150 *object)

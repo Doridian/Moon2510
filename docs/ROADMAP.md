@@ -178,11 +178,15 @@ What everything else stands on, in an order that lets us see and test it:
       tick. The same run with and without our functions has to give the
       same hashes. This is the regression test for the rest of the
       project. Started: a probe on the world tick writes a trace of the
-      tick counters, the random generators' states and a hash of the
-      objects in the level's grid, and
-      `make replay-check` plays a skirmish, with orders by tick, and a
-      campaign's base with our functions and without and compares the
-      two (docs/HOOK.md, "Probes"). More state per tick is next.
+      tick counters, the random generators' states, the players' money
+      and each object in the level's grid (position, heading, hit points
+      and the Get natives' other values, its commands), and
+      `make replay-check` plays a skirmish that fights, with orders by
+      tick (targets too), a campaign's base and its tutorial with our
+      functions and without, and compares them, naming the first object
+      and field that differ (docs/HOOK.md, "Probes"). The campaign's
+      missions proper, orders that build and research, and the other
+      levels' grids are next.
 
 ## Phase 3: decompilation
 

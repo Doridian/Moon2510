@@ -86,7 +86,7 @@ tools/run.py start  # the original under Wine on a hidden display (docs/RUNNING.
 make hook           # src/ and the hook DLL with VC6: build/hook/ (docs/HOOK.md); hooks-check: config/hooks.tsv
 tools/vtable.py CLASS ROOT  # C++ declarations of a class chain's vtable slots, from the executable
 tools/run.py start --hook   # the game with our functions in it (--hooks-off NAMES to bisect)
-make replay-check   # a skirmish with our functions and without, traced tick for tick (~8 min)
+make replay-check   # three games with our functions and without, traced tick for tick (~4 min)
 ```
 
 Scripts that read the project use `tools/genv.py`: `with genv.Program() as
