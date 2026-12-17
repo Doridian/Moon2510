@@ -158,14 +158,21 @@ def tsv_line(o: Order) -> str:
                       ",".join(ref(u) for u in o.units)))
 
 
+PLAYER_CELL = 0xFFFE    # hook/orders.h: a player, by its number, not a unit
+
+
 def ref(unit: tuple[int, int] | None) -> str:
-    """A unit by its place in the grid, cell:rank, or - for none."""
-    return f"{unit[0]}:{unit[1]}" if unit else "-"
+    """A unit by its place in the grid, cell:rank; a player, pN; or - for none."""
+    if not unit:
+        return "-"
+    return f"p{unit[1]}" if unit[0] == PLAYER_CELL else f"{unit[0]}:{unit[1]}"
 
 
 def parse_ref(text: str) -> tuple[int, int] | None:
     if text == "-":
         return None
+    if text.startswith("p"):
+        return PLAYER_CELL, int(text[1:])
     cell, rank = text.split(":")
     return int(cell), int(rank)
 
@@ -182,7 +189,7 @@ def read_tsv(path: Path) -> list[Order]:
             tick, typ, target = int(c[0]), int(c[1], 0), parse_ref(c[3])
         except (IndexError, ValueError):
             raise ReplayError(f"{path.name}:{n}: want tick, type, params (hex), target"
-                              " (cell:rank or -), units (cell:rank,...)")
+                              " (cell:rank or -), units (cell:rank or pN for a player,...)")
         units = [u for u in refs if u is not None]
         if len(params) != PARAMS or len(units) != len(refs):
             raise ReplayError(f"{path.name}:{n}: params are {PARAMS:#x} bytes, units cell:rank")

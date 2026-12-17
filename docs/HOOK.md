@@ -689,9 +689,15 @@ change the game. Then its player's research and production
 research items it has (the sorted array at +0xc, which `AddResearch`'s
 0x529640 adds to), how many production records, and a hash over all 24
 sorted arrays' words and each record's id, entry and bits (a record's
-other fields include pointers). `E2150_RESEARCH_DUMP=N` writes each
-player's records and research items at world tick N to `research.dump`. The objects' slots are virtual calls, but every one
-reads and returns; slot 0 returns a constant in every class.
+other fields include pointers), with the player's research queue folded
+into it: the array at +0x114 (`Class_00730a48`, entries of 0x2c bytes,
+each an item's index, its state and its progress) and the entry being
+researched (+0x128), whose counts the record also carries.
+`E2150_RESEARCH_DUMP=N` writes each player's records, queue and research
+items at world tick N to `research.dump`.
+
+The objects' slots are virtual calls, but every one reads and returns;
+slot 0 returns a constant in every class.
 
 A move given to a unit doesn't show at +0xd4: the units' slot 346 hands
 it to the unit's own script (0x535910, 0x5359e0, by the command's kind of
@@ -828,11 +834,12 @@ command is, as `CommandAttack` holds it.
 world tick counter, the command's type, its 0x14 bytes of parameters (the
 command's fields from +0x10 to +0x20, little-endian: `hook/world.h`,
 `PARAMS`), its target as `cell:rank` or `-`, and its units as
-`cell:rank`. The check's four were written from a trace (`trace.py show
--v`): each unit and target where the trace has it at that tick, in a run
-with the orders before it.
+`cell:rank`, or `pN` for player N. The check's five were written from a
+trace (`trace.py show -v`): each unit and target where the trace has it
+at that tick, in a run with the orders before it. An order whose unit
+isn't there is given to none, which the trace shows as nothing happening.
 
-The third has our builder build a power plant. The parameters of a type
+The second has our builder build a research centre. The parameters of a type
 are what the code that makes such a command sets, and the computer
 player's AI makes the build order (0x1c, 0x57adf0) for a builder: the
 tile's x and y at +0x10 and +0x11, 0 at +0x12, the building's turn at
@@ -846,11 +853,23 @@ looks it up). A record's bits say which buildings make it (0x20 those
 of kind 5 or 0x20, 2 of kind 7, neither of kind 6 or 0x20: a building's
 kind is its entry's value 31, docs/FORMATS.md) and its +8 is the entry it
 makes. The records are made in the game; `E2150_RESEARCH_DUMP` lists
-them. The fourth order has our base (`EDBBA`, kind 5) make record 1, a
+them. The third order has our base (`EDBBA`, kind 5) make record 1, a
 harvester (`EDUOH1`). `tools/mis.py dump` gives the level's starting
 objects by their entries' names, and so which object in the trace is
-which. An order whose unit isn't there is given to
-none, which the trace shows as nothing happening. `replay.py record`
+which.
+
+Some commands are a player's, not a unit's: the types 0x116 to 0x126
+that the player's part carries out at once (`FUN_004c96e0`), as the
+diplomacy natives give theirs. An order for `pN` is given that way, to
+player N's part in the current level (`hook/orders.h`, `PLAYER_CELL`).
+0x116, which the research dialog makes (0x48d330), puts a research item,
+by its index at +0x18, in the player's research queue, with the ones it
+needs that the player hasn't got (0x46e880). The research centre then
+researches it, paying as it goes. The items are the parameters' items
+(docs/FORMATS.md). The fourth order has player 0 research item 5, one
+of ED's that needs no other.
+
+`replay.py record`
 records orders through the interface instead (`run.py click --hold`: in a
 game the mouse is DirectInput's, which misses a quick click), but its
 clicks were placed for the menu's default skirmish; `replay.py orders
@@ -896,9 +915,9 @@ functions each game called, and both together.
 - The replay harness (docs/ROADMAP.md) will be what proves a replaced
   function plays the same. It has its first probe, its traces with each
   object's state and the players' money, research and production,
-  `make replay-check` with a skirmish that fights, builds and produces, a
-  campaign's base and its tutorial, and orders by tick with targets.
-  Still to come: the other levels' grids, the campaign's missions proper
-  (picked in the base's interface), an order that researches, and more
-  of each object's state as its fields become known (a unit's script's
-  state).
+  `make replay-check` with a skirmish that fights, builds, produces and
+  researches, a campaign's base and its tutorial, and orders by tick
+  with targets, to units or players. Still to come: the other levels'
+  grids, the campaign's missions proper (picked in the base's
+  interface), and more of each object's state as its fields become
+  known (a unit's script's state).

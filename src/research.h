@@ -68,4 +68,33 @@ public:
     Class_00735110 field_260[4];        // the production records (0x52d3a0 searches them)
 };
 
+// An entry of a player's research queue (0x2c bytes; 0x46e880 makes one)
+struct Type_0046e880 {
+    int field_0;                        // the research item, by its index
+    BYTE field_4;                       // 1: not numbered (field_28 -1); 0 and 2 are
+                                        // what 0x46e170 looks for to go on with
+    BYTE unknown_5[3];
+    int field_8[5];                     // 0 at first
+    int field_1c;                       // 0x531eb0's at first
+    int field_20;                       // 0x46e880 computes it (__ftol)
+    int field_24;
+    int field_28;                       // its number in the queue from 1 (0x46e170), or -1
+};
+
+// A player's research queue (the shape of MFC's CArray, vtable 0x730a48;
+// the player's +0x114): 0x46e880 adds an item and the ones it needs,
+// AddResearch's 0x46e170 takes one out
+class Class_00730a48 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00473dc0(int a);
+    virtual int FUN_00473f60(int a);
+    virtual Class_00730a48 *FUN_0046bd70(unsigned flags);  // the deleting destructor
+
+    Type_0046e880 *field_4;             // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
 #endif

@@ -27,10 +27,10 @@ from pathlib import Path
 from typing import NamedTuple
 
 MAGIC = b"E2TR"
-VERSION = 5
+VERSION = 6
 HEADER = struct.Struct("<4sIIII")
 RECORD = struct.Struct("<IIiIIIIII16s4s")
-PLAYER = struct.Struct("<BBHiiiiHHI")
+PLAYER = struct.Struct("<BBHiiiiHHHhI")
 OBJECT = struct.Struct("<IH3HBBBB5HHHHIii")
 NO_PLAYER = 0xFF
 
@@ -46,6 +46,8 @@ class Player(NamedTuple):
     sent_to_base: int   # +0x16c
     researched: int     # its player's research items (+0x54, src/research.h)
     records: int        # and production records
+    queued: int         # the items in its research queue (+0x114)
+    current: int        # the one being researched, or -1 (+0x128)
     research: int       # a hash over its player's research and production
 
     def key(self) -> str:
@@ -222,7 +224,8 @@ def cmd_show(args: argparse.Namespace) -> int:
         for p in t.players:
             print(f"  {p.key()}: money {p.money}, collected {p.collected},"
                   f" +0x13c {p.field_13c}, sent to base {p.sent_to_base},"
-                  f" research {p.researched} items, {p.records} records ({p.research:08x})")
+                  f" research {p.researched} items, {p.records} records, {p.queued} queued,"
+                  f" at {p.current} ({p.research:08x})")
         for o in t.objects:
             print(f"  {o.key()}: at {o.x:#06x},{o.y:#06x},{o.z:#06x}"
                   f" {o.field_2e:02x}{o.field_2f:02x}{o.field_30:02x} hp {o.hp}"

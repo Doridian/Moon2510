@@ -7,6 +7,7 @@
 #define E2150_PLAYER_H
 
 #include "array.h"
+#include "research.h"
 #include "params.h"
 
 class Class_00733b90;
@@ -28,7 +29,6 @@ public:
 };
 
 class Class_0073d150;
-class Class_00735134;
 class Class_00730f90;
 class Class_0073ac24;
 class Type_006ce670;
@@ -88,7 +88,12 @@ public:
     int field_64;                       // SetMilitaryUnitsLimit's
     BYTE unknown_68[0x84 - 0x68];
     int field_84;                       // GetMoneySentToOrbit_440's
-    BYTE unknown_88[0x184 - 0x88];
+    BYTE unknown_88[0x114 - 0x88];
+    Class_00730a48 field_114;           // its research queue: the order 0x116 adds to it
+                                        // (FUN_004c96e0's 0x46e880)
+    int field_128;                      // the queue's entry being researched, or -1
+                                        // (0x46e170)
+    BYTE unknown_12c[0x184 - 0x12c];
     int field_184[20];                  // the scripts' data (GetScriptData, SetScriptData);
                                         // the constructor clears 20, the loader reads 20
     BYTE unknown_1d4[0x224 - 0x1d4];

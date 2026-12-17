@@ -111,3 +111,14 @@ void give_command(GridObject *object, Class_0072dd94 *command)
 {
     static_cast<Class_0072b6fc *>(static_cast<Class_0073d150 *>(object))->FUN_005463a0_s346(command);
 }
+
+Class_00733b90 *player_part(WORD number)
+{
+    const Class_0073a940 *level = DAT_00767abc;
+    if (number >= 16 || !DAT_00767a6c[number] || !level)
+        return NULL;
+    for (int i = 0; i < 4; i++)
+        if (DAT_00767aac[i] == level)
+            return DAT_00767a6c[number]->field_8[i];
+    return NULL;
+}
