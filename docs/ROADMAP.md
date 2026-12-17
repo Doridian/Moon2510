@@ -153,8 +153,10 @@ What everything else stands on, in an order that lets us see and test it:
             other entries; the data groups' structs by the game's names;
             the mesh and the hit points; the items are the research.
             `make par-check` checks both files against it, and the
-            game's own check is decompiled (`src/params.cpp`). Left: what
-            most words mean.
+            game's own check is decompiled (`src/params.cpp`). The
+            map objects' reads of their values, and the fields they go
+            to, are listed by `make par-reads`. Left: what most words
+            mean, through those fields.
 - [ ] **The scripts**: the `.eco` loader, the code that runs scripts, the
       native functions they call. A disassembler for `.eco` (`tools/eco.py`).
       - [x] The format and the linker: scripts are i386 machine code that

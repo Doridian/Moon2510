@@ -504,6 +504,20 @@ What the base's words are, from the code that reads them:
 - Value 38 of a unit, bits 3 to 5, sort the units in
   `GetNumberOfUnits_460`.
 
+`make par-reads` (`tools/par_reads.py`) finds the rest of these reads: it
+decompiles every function in the vtables of the map object's classes
+(870 of them, 39 classes) and lists, from Ghidra's p-code, each load of a
+value through the object's +0x10, with the kinds whose classes hold the
+function, and what becomes of the value: the field of the object it's
+stored in, the constant it's compared with or masked by, the call it's
+passed to (`build/map/par_reads.tsv`). It finds 75 reads, most of them in
+a class's slot 6, which copies what the class needs into its fields when
+the object gets its entry: those fields are where the rest of the code
+finds a value, so a field's meaning is the value's. Value 14 to +0x44 and
++0x46 and a building's value 31 to +0xfc are among them. Reads outside
+the vtables (natives that read another object's values, the interface)
+aren't covered.
+
 The words that name entries name the same sort of entry throughout the
 install (`tools/par.py refs`):
 
