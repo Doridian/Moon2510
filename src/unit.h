@@ -16,6 +16,8 @@
 #include "position.h"
 
 class Class_00733b90;
+class Class_0073ceec;
+class Type_006ce670;
 
 class Class_00730aec : public Class_0073d150 {
 public:
@@ -408,6 +410,34 @@ public:
     void FUN_00415340();                // RegenerateElectronics'
     void FUN_00415370();                // RegenerateShield's
     void FUN_004153b0();                // RegenerateAmmo's
+    int FUN_0040c7a0();                 // its slot 8 (the base's own call of it)
+    int FUN_0040e800(int a);            // its slot 40 (the base's own call of it)
+};
+
+// A unit with a script (0x11c bytes; constructor 0x535190): the base of the
+// vehicles' classes (Class_00732688 and the five deriving from it). The
+// slots are written by tools/vtable.py (0073619c 0072b6fc).
+class Class_0073619c : public Class_0072b6fc {
+public:
+    virtual int FUN_004a7da0_s363();
+    virtual int FUN_00535c00();
+    virtual int FUN_00535c60();
+    virtual int FUN_00535dd0();
+    virtual int FUN_00536610(int a);
+
+    // Its own functions in the base's slots 9 (its script given), 8 and 40
+    // (its tick), and its script's events with 0 to 2 arguments
+    void FUN_00535880(Class_0073ceec *script);
+    void FUN_005358a0();
+    int FUN_005358c0(int a);
+    void FUN_00535960(int event);
+    void FUN_00535980(int event, int a);
+    void FUN_005359a0(int event, int a, int b);
+    void FUN_005359c0(int event, int a, int b);
+
+    BYTE unknown_44[0xf4 - 0x44];
+    Type_006ce670 *field_f4;            // its script, running
+    BYTE unknown_f8[0x11c - 0xf8];
 };
 
 // An element of Class_00733594's list (0x18 bytes; 0x4c25a0 adds one): a
