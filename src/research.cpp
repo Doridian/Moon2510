@@ -9,6 +9,12 @@
 // to 3; more than 3 take 3's
 extern "C" const float DAT_007455a4[4];
 
+// Console variables (0x4012d0 and 0x401340 register them through 0x6f0ec0;
+// 0x4027d0 clears both): research done at once, for every player or for
+// those whose +0x48 is 1
+extern "C" int DAT_0076bf70;
+extern "C" int DAT_0076bf74;
+
 // An entry out of the queue: the next one ready begun if it was the one
 // being researched, the ones after it renumbered (inline in 0x46e170 and
 // 0x46ea90)
@@ -230,4 +236,132 @@ Class_00730a48 *Class_00730a1c::FUN_0046ef00()
 int Class_00730a1c::FUN_0046ef10()
 {
     return field_114.field_8;
+}
+
+// The entry being researched done: out of the queue, into the player's
+// research, each of its parts and its +0x58 told, and the next one ready
+// begun (inline twice in 0x46f200)
+static __forceinline void finish(Class_00730a1c *player)
+{
+    int item = player->field_114.field_4[player->field_128].field_0;
+    player->field_114.remove_at(player->field_128);
+    player->field_54->FUN_00529640(item);
+    for (int level = 0; level < 4; level++)
+        if (player->field_8[level])
+            player->field_8[level]->FUN_004cd800(item, 0);
+    player->field_58->FUN_00576eb0(item);
+    player->field_128 = player->first_ready();
+    if (player->field_128 != -1)
+        player->FUN_0046f0f0();
+    player->renumber();
+}
+
+// The research of a tick, while an entry is being researched and there are
+// labs. Every 20 ticks a payment (field_150, no more than what's left; all
+// that's left in the entry's last 20 ticks); while one is short the entry
+// waits. Then its time goes down by one, and when it's out and the entry
+// is paid for the entry is done.
+void Class_00730a1c::FUN_0046f200()
+{
+    if (field_128 == -1 || field_130 <= 0)
+        return;
+    if (!DAT_0076bf70 && !(DAT_0076bf74 && field_48 == 1)) {
+        if (field_148-- <= 0) {
+            field_154 = !field_154;
+            field_148 = 20;
+            Type_0046e880 *entry = &field_114.field_4[field_128];
+            if (entry->field_8 < entry->field_1c) {
+                int amount = field_150;
+                if (entry->field_8 + amount > entry->field_1c)
+                    amount = entry->field_1c - entry->field_8;
+                if (!FUN_0046f5c0(amount, entry))
+                    goto short_of;
+                field_14c = 0;
+                entry = &field_114.field_4[field_128];
+                if (entry->field_20 < field_148 - 1) {
+                    int left;
+                    left = entry->field_1c - entry->field_8;
+                    if (left > 0) {
+                        if (FUN_0046f5c0(left, entry))
+                            field_14c = 0;
+                        else {
+                        short_of:
+                            field_14c = 1;
+                            return;
+                        }
+                    }
+                }
+            } else
+                field_14c = 0;
+        } else if (field_14c)
+            return;
+        field_114.field_4[field_128].field_20--;
+        Type_0046e880 *done = &field_114.field_4[field_128];
+        if (done->field_20 < 0) {
+            if (done->field_8 >= done->field_1c)
+                finish(this);
+            else
+                done->field_20 = 0;
+        }
+    } else
+        finish(this);
+}
+
+// One part's share of a round of a payment, by its labs: all its money if
+// that's less, with a message the first time (inline in 0x46f5c0)
+static __forceinline void pay_share(Class_00730a1c *player, int level, int round,
+                                    int &amount, Type_0046e880 *entry,
+                                    int &short_of, int &paid_in_full)
+{
+    if (player->field_134[level] > 0 && player->field_8[level]) {
+        int share = player->field_134[level] * round / player->field_130;
+        if (share == 0)
+            share = 1;
+        int money = player->field_8[level]->field_48;
+        if (money >= share) {
+            paid_in_full = 1;
+            player->field_8[level]->FUN_004c9110(share, 8);
+            amount -= share;
+            entry->field_8 += share;
+            entry->field_c[level] += share;
+        } else {
+            player->field_8[level]->FUN_004c9110(money, 8);
+            amount -= money;
+            entry->field_8 += money;
+            entry->field_c[level] += money;
+            if (!short_of) {
+                short_of = 1;
+                if (player->field_8[level]) {
+                    if (player->field_8[level]->field_26 == 1)
+                        player->field_8[level]->FUN_004cb420(5, 0);
+                    else
+                        player->field_8[level]->FUN_004cb420(4, 0);
+                }
+            }
+        }
+    }
+}
+
+// The amount paid for the entry by the player's parts, in shares by their
+// labs, in rounds while some part pays its share in full (10 at most);
+// whether it was all paid
+int Class_00730a1c::FUN_0046f5c0(int amount, Type_0046e880 *entry)
+{
+    int short_of = 0;
+    int rounds = 10;
+    for (;;) {
+        rounds--;
+        int paid_in_full = 0;
+        int round = amount;
+        int level;
+        if (field_154) {
+            for (level = 0; level < 4 && amount > 0 && round > 0; level++)
+                pay_share(this, level, round, amount, entry, short_of, paid_in_full);
+        } else {
+            for (level = 3; level >= 0 && amount > 0 && round > 0; level--)
+                pay_share(this, level, round, amount, entry, short_of, paid_in_full);
+        }
+        if (amount <= 0 || !paid_in_full || rounds <= 0)
+            return amount == 0;
+    }
 }
