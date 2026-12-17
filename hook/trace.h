@@ -44,6 +44,12 @@ struct PlayerRecord {
     int collected;      // +0x134: GetMoneyCollectedByNow's
     int field_13c;      // +0x13c: AddMoney and SetMoney add to it
     int sentToBase;     // +0x16c: GetMoneySentToBase's
+    // and its player's research and production (Class_00730a1c +0x54,
+    // src/research.h), the same in each of the player's parts
+    WORD researched;    // the research items it has (field_c's count)
+    WORD records;       // its production records, in all four arrays
+    DWORD research;     // FNV-1a over every sorted array's words and each
+                        // record's id, entry and bits (records hold pointers)
 };
 
 // An object in the grid (Class_00730aec, src/unit.h). The fields after
@@ -69,6 +75,6 @@ struct ObjectRecord {
     int money;          // a building's +0x218, in the kinds that hold money (0xb, 0x1f)
 };
 
-#define TRACE_VERSION 4
+#define TRACE_VERSION 5
 
 #endif

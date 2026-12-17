@@ -11,9 +11,10 @@
 A record per world tick, written only in a game: the tick counters, the
 game's state, the three random generators' states and the game's setup
 (each player's race, the level's cells), then each player's part in each
-level (its money) and each live object in the current level's grid, cell by
-cell (its class, cell, position, hit points and the other Get natives'
-values, its commands), with a hash over those (hook/trace.h). The world
+level (its money, its research and production) and each live object in
+the current level's grid, cell by cell (its class, cell, position, hit
+points and the other Get natives' values, its commands), with a hash over
+those (hook/trace.h). The world
 tick counter runs on from one game to the next, so a game is a run of
 records whose counter goes up by one.
 """
@@ -26,10 +27,10 @@ from pathlib import Path
 from typing import NamedTuple
 
 MAGIC = b"E2TR"
-VERSION = 4
+VERSION = 5
 HEADER = struct.Struct("<4sIIII")
 RECORD = struct.Struct("<IIiIIIIII16s4s")
-PLAYER = struct.Struct("<BBHiiii")
+PLAYER = struct.Struct("<BBHiiiiHHI")
 OBJECT = struct.Struct("<IH3HBBBB5HHHHIii")
 NO_PLAYER = 0xFF
 
@@ -43,6 +44,9 @@ class Player(NamedTuple):
     collected: int      # +0x134
     field_13c: int
     sent_to_base: int   # +0x16c
+    researched: int     # its player's research items (+0x54, src/research.h)
+    records: int        # and production records
+    research: int       # a hash over its player's research and production
 
     def key(self) -> str:
         return f"player {self.number} in level {self.level}"
@@ -217,7 +221,8 @@ def cmd_show(args: argparse.Namespace) -> int:
         print(t)
         for p in t.players:
             print(f"  {p.key()}: money {p.money}, collected {p.collected},"
-                  f" +0x13c {p.field_13c}, sent to base {p.sent_to_base}")
+                  f" +0x13c {p.field_13c}, sent to base {p.sent_to_base},"
+                  f" research {p.researched} items, {p.records} records ({p.research:08x})")
         for o in t.objects:
             print(f"  {o.key()}: at {o.x:#06x},{o.y:#06x},{o.z:#06x}"
                   f" {o.field_2e:02x}{o.field_2f:02x}{o.field_30:02x} hp {o.hp}"

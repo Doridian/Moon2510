@@ -6,6 +6,7 @@
 #include "orders.h"
 #include "world.h"
 #include "../src/player.h"
+#include "../src/research.h"
 
 extern "C" int __stdcall FUN_00469610(unsigned flags);  // the world tick
 extern "C" DWORD DAT_00767a50;
@@ -43,6 +44,10 @@ static void zero(void *data, DWORD size)
 // E2150_GRID_DUMP=N: at world tick N, each live object's cell, field_6c (a
 // unit's) and vtable, a line each, in grid.dump (a diagnostic).
 static DWORD g_dumpTick = 0xFFFFFFFF;
+// E2150_RESEARCH_DUMP=N: at world tick N, each player's research items and
+// production records, a line each, in research.dump: what an order needs to
+// name one (docs/HOOK.md, "Orders")
+static DWORD g_researchTick = 0xFFFFFFFF;
 
 static void dump_line(HANDLE f, int cell, const GridObject *o)
 {
@@ -91,13 +96,76 @@ static void read_object(ObjectRecord &r, int cell, const GridObject *object)
     }
 }
 
+static DWORD hash_words(DWORD hash, const Class_0072b6a0 &array)
+{
+    hash = fnv_bytes(hash, &array.field_8, sizeof array.field_8);
+    return fnv_bytes(hash, array.field_4, array.field_8 * sizeof *array.field_4);
+}
+
+static void dump_printf(HANDLE f, const char *format, int a, int b, int c, unsigned d,
+                        unsigned e)
+{
+    char line[80];
+    DWORD n;
+    wsprintfA(line, format, a, b, c, d, e);
+    WriteFile(f, line, lstrlenA(line), &n, NULL);
+}
+
+// A player's research and production: the counts, and the hash over them
+static void read_research(int number, const Class_00735134 *r, WORD &researched,
+                          WORD &records, DWORD &hash, HANDLE dump)
+{
+    researched = records = 0;
+    hash = 2166136261u;
+    if (!r)
+        return;
+    const Class_0072cd70 *sorted[] = {
+        &r->field_c, &r->field_24, &r->field_3c, &r->field_54, &r->field_6c,
+    };
+    int i, j;
+    for (i = 0; i < 5; i++)
+        hash = hash_words(hash, *sorted[i]);
+    for (i = 0; i < 4; i++) {
+        hash = hash_words(hash, r->field_94[i]);
+        hash = hash_words(hash, r->field_f4[i]);
+        hash = hash_words(hash, r->field_154[i]);
+    }
+    for (i = 0; i < 7; i++)
+        hash = hash_words(hash, r->field_1b4[i]);
+    researched = (WORD)r->field_c.field_8;
+    for (i = 0; i < 4; i++) {
+        const Class_00735110 &list = r->field_260[i];
+        hash = fnv_bytes(hash, &list.field_8, sizeof list.field_8);
+        records = (WORD)(records + list.field_8);
+        for (j = 0; j < list.field_8; j++) {
+            const Type_0052d3a0 &record = list.field_4[j];
+            hash = fnv_bytes(hash, &record.field_4, sizeof record.field_4);
+            hash = fnv_bytes(hash, &record.field_8, sizeof record.field_8);
+            hash = fnv_bytes(hash, &record.field_c, sizeof record.field_c);
+            if (dump != INVALID_HANDLE_VALUE)
+                dump_printf(dump, "%d record %d %d entry %08x bits %08x\r\n", number, i,
+                            record.field_4, record.field_8, record.field_c);
+        }
+    }
+    if (dump != INVALID_HANDLE_VALUE)
+        for (j = 0; j < r->field_c.field_8; j++)
+            dump_printf(dump, "%d researched %d\r\n", number, r->field_c.field_4[j], 0, 0, 0);
+}
+
 static void read_players(TickRecord &r)
 {
     r.players = 0;
+    HANDLE dump = INVALID_HANDLE_VALUE;
+    if (DAT_00767a50 == g_researchTick)
+        dump = CreateFileA("research.dump", GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS,
+                           FILE_ATTRIBUTE_NORMAL, NULL);
     for (int n = 0; n < 16; n++) {
         const Class_00730a1c *player = DAT_00767a6c[n];
         if (!player)
             continue;
+        WORD researched, records;
+        DWORD research;
+        read_research(n, player->field_54, researched, records, research, dump);
         for (int level = 0; level < 4; level++) {
             const Class_00733b90 *part = player->field_8[level];
             if (!DAT_00767aac[level] || !part)
@@ -110,8 +178,13 @@ static void read_players(TickRecord &r)
             p.collected = part->field_134;
             p.field_13c = part->field_13c;
             p.sentToBase = part->field_16c;
+            p.researched = researched;
+            p.records = records;
+            p.research = research;
         }
     }
+    if (dump != INVALID_HANDLE_VALUE)
+        CloseHandle(dump);
 }
 
 static void read_grid(TickRecord &r)
@@ -143,15 +216,22 @@ static void read_grid(TickRecord &r)
         CloseHandle(dump);
 }
 
-void trace_install()
+// A tick from the environment, or none
+static DWORD env_tick(const char *name)
 {
     char tick[16];
-    if (GetEnvironmentVariableA("E2150_GRID_DUMP", tick, sizeof tick)) {
-        DWORD n = 0;
-        for (const char *p = tick; *p >= '0' && *p <= '9'; p++)
-            n = n * 10 + (*p - '0');
-        g_dumpTick = n;
-    }
+    if (!GetEnvironmentVariableA(name, tick, sizeof tick))
+        return 0xFFFFFFFF;
+    DWORD n = 0;
+    for (const char *p = tick; *p >= '0' && *p <= '9'; p++)
+        n = n * 10 + (*p - '0');
+    return n;
+}
+
+void trace_install()
+{
+    g_dumpTick = env_tick("E2150_GRID_DUMP");
+    g_researchTick = env_tick("E2150_RESEARCH_DUMP");
 }
 
 // Who plays which race, on which cells: what the menus set up, so the

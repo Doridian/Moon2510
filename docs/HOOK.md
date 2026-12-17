@@ -684,7 +684,13 @@ holds:
 A player's record is its part's money fields (`Class_00733b90`: +0x48,
 +0x134, +0x13c, +0x16c), read directly: `GetMoney`'s 0x4c9280 drops the
 dead buildings from the part's list as it counts, so calling it would
-change the game. The objects' slots are virtual calls, but every one
+change the game. Then its player's research and production
+(`Class_00735134`, the player's +0x54, `src/research.h`): how many
+research items it has (the sorted array at +0xc, which `AddResearch`'s
+0x529640 adds to), how many production records, and a hash over all 24
+sorted arrays' words and each record's id, entry and bits (a record's
+other fields include pointers). `E2150_RESEARCH_DUMP=N` writes each
+player's records and research items at world tick N to `research.dump`. The objects' slots are virtual calls, but every one
 reads and returns; slot 0 returns a constant in every class.
 
 A move given to a unit doesn't show at +0xd4: the units' slot 346 hands
@@ -784,7 +790,8 @@ What the traces have shown so far:
   runs with sides left to chance can start different games, so the
   harness plays a map whose starting conditions set the sides.
 - With every object's position, heading, hit points, the Get natives'
-  values and its commands, and the players' money, the original agrees
+  values and its commands, and the players' money, research and
+  production, the original agrees
   with itself and with ours over the 2400 ticks of all three games.
 
 ## Orders
@@ -821,7 +828,7 @@ command is, as `CommandAttack` holds it.
 world tick counter, the command's type, its 0x14 bytes of parameters (the
 command's fields from +0x10 to +0x20, little-endian: `hook/world.h`,
 `PARAMS`), its target as `cell:rank` or `-`, and its units as
-`cell:rank`. The check's three were written from a trace (`trace.py show
+`cell:rank`. The check's four were written from a trace (`trace.py show
 -v`): each unit and target where the trace has it at that tick, in a run
 with the orders before it.
 
@@ -833,10 +840,14 @@ tile's x and y at +0x10 and +0x11, 0 at +0x12, the building's turn at
 parameters (its group's index << 16 and its own, as 0x4ba660 gives it:
 `tools/par.py dump`). The Lunar Corporation's buildings are ordered
 another way, through the player (0x124, 0x57b1c0). The AI's
-0x105 (0x57b690) has a factory or a research centre make an item: 1 at
-+0x10 and +0x11, and at +0x18 the id of one of the player's production
-records (0x52d3a0 looks it up). Those ids are made in the game, so the
-replay doesn't order one yet. `tools/mis.py dump` gives the level's starting
+0x105 (0x57b690) has a building make something: 1 at +0x10 and +0x11, and
+at +0x18 the id of one of the player's production records (0x52d3a0
+looks it up). A record's bits say which buildings make it (0x20 those
+of kind 5 or 0x20, 2 of kind 7, neither of kind 6 or 0x20: a building's
+kind is its entry's value 31, docs/FORMATS.md) and its +8 is the entry it
+makes. The records are made in the game; `E2150_RESEARCH_DUMP` lists
+them. The fourth order has our base (`EDBBA`, kind 5) make record 1, a
+harvester (`EDUOH1`). `tools/mis.py dump` gives the level's starting
 objects by their entries' names, and so which object in the trace is
 which. An order whose unit isn't there is given to
 none, which the trace shows as nothing happening. `replay.py record`
@@ -884,9 +895,10 @@ functions each game called, and both together.
   the first one.
 - The replay harness (docs/ROADMAP.md) will be what proves a replaced
   function plays the same. It has its first probe, its traces with each
-  object's state and the players' money, `make replay-check` with a
-  skirmish that fights, a campaign's base and its tutorial, and orders by
-  tick with targets. Still to come: the other levels' grids, the
-  campaign's missions proper (picked in the base's interface), orders
-  that build and research, and more of each object's state as its
-  fields become known (a unit's script's state, research).
+  object's state and the players' money, research and production,
+  `make replay-check` with a skirmish that fights, builds and produces, a
+  campaign's base and its tutorial, and orders by tick with targets.
+  Still to come: the other levels' grids, the campaign's missions proper
+  (picked in the base's interface), an order that researches, and more
+  of each object's state as its fields become known (a unit's script's
+  state).

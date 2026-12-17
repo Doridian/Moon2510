@@ -28,6 +28,7 @@ public:
 };
 
 class Class_0073d150;
+class Class_00735134;
 class Class_00730f90;
 class Class_0073ac24;
 class Type_006ce670;
@@ -78,7 +79,9 @@ public:
     BYTE unknown_46[2];
     int field_48;                       // 2 at first; AddResearch and 0x58db40 update
                                         // +0x58 only while it's 2
-    BYTE unknown_4c[0x58 - 0x4c];
+    BYTE unknown_4c[0x54 - 0x4c];
+    Class_00735134 *field_54;           // its research and production (src/research.h),
+                                        // made by the constructor (0x46b990)
     Class_0073aa64 *field_58;           // made by the constructor (0x46b990), counted
     BYTE unknown_5c[4];
     int field_60;                       // EnableMilitaryUnitsLimit's

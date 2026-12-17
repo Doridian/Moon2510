@@ -190,13 +190,13 @@ What everything else stands on, in an order that lets us see and test it:
       tick counters, the random generators' states, the players' money
       and each object in the level's grid (position, heading, hit points
       and the Get natives' other values, its commands), and
-      `make replay-check` plays a skirmish that fights and builds, with
-      orders by tick (targets too), a campaign's base and its tutorial
-      with our functions and without, and compares them, naming the first
-      object and field that differ (docs/HOOK.md, "Probes"). The
-      campaign's missions proper, orders that produce and research (the
-      AI's 0x105, docs/HOOK.md, "Orders") and the other levels' grids are
-      next.
+      `make replay-check` plays a skirmish that fights, builds and
+      produces, with orders by tick (targets too), a campaign's base and
+      its tutorial with our functions and without, and compares them,
+      naming the first object and field that differ (docs/HOOK.md,
+      "Probes"); the players' research and production are in the hash.
+      The campaign's missions proper, an order that researches and the
+      other levels' grids are next.
 
 ## Phase 3: decompilation
 
