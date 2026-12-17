@@ -821,9 +821,24 @@ command is, as `CommandAttack` holds it.
 world tick counter, the command's type, its 0x14 bytes of parameters (the
 command's fields from +0x10 to +0x20, little-endian: `hook/world.h`,
 `PARAMS`), its target as `cell:rank` or `-`, and its units as
-`cell:rank`. The check's two were written from a trace (`trace.py show
+`cell:rank`. The check's three were written from a trace (`trace.py show
 -v`): each unit and target where the trace has it at that tick, in a run
-with the orders before it. An order whose unit isn't there is given to
+with the orders before it.
+
+The third has our builder build a power plant. The parameters of a type
+are what the code that makes such a command sets, and the computer
+player's AI makes the build order (0x1c, 0x57adf0) for a builder: the
+tile's x and y at +0x10 and +0x11, 0 at +0x12, the building's turn at
++0x13 (the global 0x9da990), and at +0x1c the building's entry id in the
+parameters (its group's index << 16 and its own, as 0x4ba660 gives it:
+`tools/par.py dump`). The Lunar Corporation's buildings are ordered
+another way, through the player (0x124, 0x57b1c0). The AI's
+0x105 (0x57b690) has a factory or a research centre make an item: 1 at
++0x10 and +0x11, and at +0x18 the id of one of the player's production
+records (0x52d3a0 looks it up). Those ids are made in the game, so the
+replay doesn't order one yet. `tools/mis.py dump` gives the level's starting
+objects by their entries' names, and so which object in the trace is
+which. An order whose unit isn't there is given to
 none, which the trace shows as nothing happening. `replay.py record`
 records orders through the interface instead (`run.py click --hold`: in a
 game the mouse is DirectInput's, which misses a quick click), but its

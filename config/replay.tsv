@@ -4,6 +4,10 @@
 # Our first vehicle (Class_0072de08) sent towards the computer's base; the
 # computer's first tank (Class_00732688) told to attack our turret at 6,8, on its
 # way meeting the vehicle, which it shoots until it's destroyed (about tick 7900).
+# Our builder (Class_0072d2e4, the level's EDUBU1) told to build a power plant
+# (EDBPP, entry id 0x430000) at tile 28,26, as the AI's 0x57adf0 gives it: it
+# drives there and builds it, and the money goes down.
 # Columns: tick (the world tick counter, before that tick)	type	params (0x14 bytes, hex)	target (cell:rank, or -)	units (cell:rank,...)
 6200	0x7	303800000000000000000000ffffffffffffffff	-	326:1
+6300	0x1c	1c1a0000000000000000000000004300ffffffff	-	453:1
 7400	0x8	000000000000000000000000ffffffffffffffff	518:0	1166:2
