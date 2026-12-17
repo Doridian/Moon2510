@@ -63,7 +63,8 @@ name the `src/` and `hook/` objects leave undefined to an address, in
 - A C runtime or zlib function (`malloc`, `memcpy`, ...) is where
   Ghidra's Function ID found it, from `build/map/functions.tsv` (`make
   map`): `config/symbols.tsv` leaves those names out.
-- A `FUN_`/`DAT_`-style name is the address it ends with.
+- A `FUN_`/`DAT_`-style name is the address it ends with, and
+  `Class_<address>::vftable` is that class's vtable, at its address.
 
 Anything else stops the build. There are no addresses in `src/`: they
 live in `config/`.
@@ -543,6 +544,58 @@ Through the hook DLL the same skirmish keeps real time: one payment a
 minute, as set, and no defeat. The port needs the same clock. The
 original's behaviour on a slower CPU, where nothing wraps, is the same
 apart from the counter's resolution.
+
+### Entering scripts
+
+`src/script.cpp`: what runs a script (docs/SCRIPTS.md, "Entering a
+script"), 40 functions, all matching. The script's image and its arrays
+(MFC's `CArray` shape, with their out-of-line `ElementAt`s, 0x5376a0 and
+0x4961d0), the linker's native calls (0x6d02d0), events and states
+(0x6cf540, 0x6cf580), the reference count (0x6ce760, 0x6cef40, which
+removes the script from the map of loaded scripts with MFC's `RemoveKey`
+inline), the running copy (0x6ce670, 0x6ce6e0, 0x6ce660, 0x6ce200) and its
+counted reference (0x6ce730, 0x6ce7b0), the tick (0x6ce4f0), and the
+calls of slots and events with 0 to 6 arguments (0x6ce230 to 0x6ce4b0).
+On the owners' side: the mission's tick (0x5906a0) and events
+(0x5b54f0 to 0x5b5580), the campaign's tick (0x571440) and event 2
+(0x5722c0), and the unit's copy, tick and events (`Class_0073619c`,
+0x535880 to 0x5359c0).
+
+The loaders (0x6cf060, 0x6cf5b0, 0x6cfc00, 0x6d0520) and the copies' load
+and save (0x6ce550, 0x6ce5e0) read and write streams and the archives'
+index, which come with the streams' decompilation; the descriptors'
+readers (0x6cfa00 to 0x6cfbd0) are still the original's.
+
+### The streams
+
+`src/stream.h`, `src/stream.cpp`: the streams every file goes through
+(docs/FORMATS.md, "Streams"), 40 functions, 25 matching and 15
+equivalent. The root (vtable 0x73d070, its deleting destructor 0x6f71f0
+and close 0x6f3da0), the buffered base with its zlib arm (0x73d078:
+open 0x6f3e20, close 0x6f3f60, fill 0x6f4030, empty 0x6f46f0, seek
+0x6f4660, zlib started again 0x6f4a60, and the reads and writes 0x6f4190
+to 0x6f4990), the file (0x73d08c: CreateFileA, ReadFile with its
+`"\r\n"` handling, WriteFile, FlushFileBuffers, 0x6f4b70 to 0x6f5100,
+and the directories it makes, 0x6f5120, a `__stdcall`), memory (0x73d0a0,
+0x6f5210 to 0x6f5410) and the file found through the index (0x73d0b4:
+the constructors 0x6f54f0 and 0x6f5730, the destructors, the opener
+0x6f59d0 and the close 0x6f5bf0 that adds what it wrote to the index).
+zlib (`src/zlib.h`) and the index's lookup (0x6f7530) and reader
+(0x6f8570) stay the original's.
+
+The game's constructors and destructors are inline everywhere, and an
+object the game makes must hold the game's vtables. So the classes are
+`__declspec(novtable)`: VC6 makes no vtable of ours, and the inline
+`construct()` and `destruct()` store the original's
+(`set_vftable(this, &Class_0073d078::vftable)`), which VC6 schedules as
+it would its own. The out-of-line copies (0x6f3db0, 0x6f4b70, ...) call
+them. The slots a subclass fills are plain members named by their
+addresses: the game's vtables call them.
+
+The equivalents differ in block order and register choice; each one's
+reason is in `config/hooks.tsv`. The file's read keeps the original's
+slip: after a block it looks at the byte past the last one read for a
+`'\r'` whose `'\n'` is in the next block.
 
 ## Probes
 

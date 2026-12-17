@@ -218,7 +218,8 @@ def resolve(name: str, imports: dict[str, int], named: dict[str, int]) -> int | 
     plain = fcompare.plain(name)
     if plain in named:
         return named[plain]
-    m = re.search(r"_([0-9a-fA-F]{8})$", plain)
+    # FUN_/DAT_ names, and Class_<vtable>::vftable: the class's vtable itself
+    m = re.search(r"_([0-9a-fA-F]{8})(?:::vftable)?$", plain)
     if m:
         a = int(m.group(1), 16)
         if fcompare.IMAGE[0] <= a < fcompare.IMAGE[1]:

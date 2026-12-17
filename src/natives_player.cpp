@@ -507,7 +507,9 @@ extern "C" void __stdcall FUN_0058d4c0(Class_00733b90 *player, const char *name)
         path.append(name);
         path.append(DAT_00745498);
         Class_0073ceec *script = FUN_006cf060(path.field_0->field_c);
-        ai->field_2c8 = FUN_006ce670(script, ai->field_44);
+        Type_006ce670_0 owner;
+        owner.player = ai->field_44;
+        ai->field_2c8 = FUN_006ce670(script, owner);
         FUN_006ce4f0(ai->field_2c8);
         if (script)
             script->FUN_006cef40();

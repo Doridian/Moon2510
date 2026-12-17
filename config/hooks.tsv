@@ -263,6 +263,13 @@
 00535100	FUN_00535100	match
 00535130	FUN_00535130	match
 00535160	FUN_00535160	match
+00535880	Class_0073619c::FUN_00535880	match
+005358a0	Class_0073619c::FUN_005358a0	match
+005358c0	Class_0073619c::FUN_005358c0	match
+00535960	Class_0073619c::FUN_00535960	match
+00535980	Class_0073619c::FUN_00535980	match
+005359a0	Class_0073619c::FUN_005359a0	match
+005359c0	Class_0073619c::FUN_005359c0	match
 00536670	FUN_00536670	match
 005366b0	FUN_005366b0	match
 00536720	FUN_00536720	match
@@ -322,6 +329,7 @@
 0054ef10	FUN_0054ef10	match
 0054ef50	FUN_0054ef50	match
 0054f040	FUN_0054f040	match
+00571440	FUN_00571440	match
 005715c0	FUN_005715c0	match
 005718c0	FUN_005718c0	match
 00571a50	FUN_00571a50	match
@@ -345,6 +353,7 @@
 00571f60	FUN_00571f60	match
 00572240	FUN_00572240	match
 00572280	FUN_00572280	match
+005722c0	FUN_005722c0	match
 00572340	FUN_00572340	match
 005723a0	FUN_005723a0	match
 005723f0	FUN_005723f0	match
@@ -556,6 +565,7 @@
 0058e250	FUN_0058e250	match
 0058e280	FUN_0058e280	match
 0058e2a0	FUN_0058e2a0	match
+005906a0	Class_0073ac24::FUN_005906a0	match
 005906f0	GetWorldNum	match
 00590740	FUN_00590740	match
 00590760	SetTimer	match
@@ -1105,6 +1115,10 @@
 005b53b0	CreateArtefact2	match
 005b5410	SetConsoleText	match
 005b5480	SetConsoleTextCol	match
+005b54f0	Class_0073ac24::FUN_005b54f0	match
+005b5550	Class_0073ac24::FUN_005b5550	match
+005b5560	Class_0073ac24::FUN_005b5560	match
+005b5580	Class_0073ac24::FUN_005b5580	match
 005b55a0	FUN_005b55a0	match
 00630160	FUN_00630160	match
 006320b0	Class_00730a1c::FUN_006320b0	match
@@ -1125,6 +1139,32 @@
 006ce160	ReportScriptError_XX	match
 006ce190	ReportScriptError_SI	match
 006ce1c0	ReportScriptError_SIIIII	match
+006ce200	Type_006ce670::FUN_006ce200	match
+006ce230	FUN_006ce230	match
+006ce260	Class_0073cf04::FUN_006ce260	match
+006ce280	FUN_006ce280	match
+006ce2c0	FUN_006ce2c0	match
+006ce300	FUN_006ce300	match
+006ce350	FUN_006ce350	match
+006ce3a0	FUN_006ce3a0	match
+006ce3d0	Class_0073cf04::FUN_006ce3d0	match
+006ce3f0	FUN_006ce3f0	match
+006ce430	FUN_006ce430	match
+006ce470	FUN_006ce470	match
+006ce4b0	FUN_006ce4b0	match
+006ce4f0	FUN_006ce4f0	match
+006ce530	Class_0073cf04::FUN_006ce530	match
+006ce650	Class_0073cf04::FUN_006ce650	match
+006ce660	Type_006ce670::FUN_006ce660	match
+006ce670	FUN_006ce670	match
+006ce6e0	FUN_006ce6e0	match
+006ce730	Type_006ce730::FUN_006ce730	match
+006ce760	Class_0073ceec::FUN_006ce760	match
+006ce7b0	Type_006ce730::FUN_006ce7b0	match
+006cef40	Class_0073ceec::FUN_006cef40	match
+006cf540	Class_0073cf04::FUN_006cf540	match
+006cf580	Class_0073cf04::FUN_006cf580	match
+006d02d0	Class_0073cf04::FUN_006d02d0	match
 006d1d90	FUN_006d1d90	match
 006d1db0	FUN_006d1db0	match
 006d1dd0	FUN_006d1dd0	match
@@ -1136,4 +1176,44 @@
 006f3060	FUN_006f3060	fix	the clock: the performance counter, not rdtsc (src/clock.cpp)
 006f3070	FUN_006f3070	fix	the clock's rate exactly, not a calibration whose use wraps at a 4.295 GHz TSC
 006f32e0	FUN_006f32e0	match
+006f3da0	Class_0073d070::FUN_006f3da0	equiv	the same bytes: the map has no size for it, so the comparer counts the padding after its ret
+006f3db0	Class_0073d078::FUN_006f3db0	match
+006f3dd0	Class_0073d078::FUN_006f3dd0	match
+006f3e00	Class_0073d078::FUN_006f3e00	match
+006f3e20	Class_0073d078::FUN_006f3e20	equiv	VC6 8168 puts the failure exit after the returns, where the original puts it between the read and write arms of the buffer's end
+006f3f60	Class_0073d078::FUN_006f3f60	match
+006f4030	Class_0073d078::FUN_006f4030	match
+006f4190	Class_0073d078::FUN_006f4190	match
+006f4200	Class_0073d078::FUN_006f4200	equiv	VC6 8168 keeps the count in a register where the original keeps it on the stack, and swaps the copy's address operands
+006f4370	Class_0073d078::FUN_006f4370	equiv	block order and register choice in the line reader's state machine (the original jumps between its newline and character arms); the same tests in the same order
+006f4590	Class_0073d078::FUN_006f4590	match
+006f4660	Class_0073d078::FUN_006f4660	equiv	VC6 8168 keeps this in ecx and the position in eax; the original moves this to eax and clears the position first
+006f46f0	Class_0073d078::FUN_006f46f0	equiv	register choice around the zlib arm's room (the original keeps it in eax across the write loop)
+006f4910	Class_0073d078::FUN_006f4910	match
+006f4990	Class_0073d078::FUN_006f4990	match
+006f4a60	Class_0073d078::FUN_006f4a60	match
+006f4b70	Class_0073d08c::FUN_006f4b70	match
+006f4ba0	Class_0073d08c::FUN_006f4ba0	match
+006f4bf0	Class_0073d08c::FUN_006f4bf0	match
+006f4c40	Class_0073d08c::FUN_006f4c40	match
+006f4c80	Class_0073d08c::FUN_006f4c80	equiv	VC6 8168 places the open-existing arm and the success return in the other order
+006f4d80	Class_0073d08c::FUN_006f4d80	match
+006f4dc0	Class_0073d08c::FUN_006f4dc0	match
+006f4f40	Class_0073d08c::FUN_006f4f40	equiv	block order: VC6 8168 places the failure exits and the plain write differently
+006f5100	Class_0073d08c::FUN_006f5100	match
+006f5120	FUN_006f5120	equiv	VC6 8168 steps past the separator after the copy where the original steps before it
+006f5210	Class_0073d0a0::FUN_006f5210	match
+006f5250	Class_0073d0a0::FUN_006f5250	equiv	register choice: VC6 8168 keeps the step on the stack and drops the test of the open's result the original keeps
+006f52f0	Class_0073d0a0::FUN_006f52f0	match
+006f5320	Class_0073d0a0::FUN_006f5320	equiv	register choice and order of the argument checks' loads; the result is the same 0 or 1
+006f53a0	Class_0073d0a0::FUN_006f53a0	match
+006f53b0	Class_0073d0a0::FUN_006f53b0	match
+006f5410	Class_0073d0a0::FUN_006f5410	match
+006f54f0	Class_0073d0b4::FUN_006f54f0	match
+006f5530	Class_0073d0b4::FUN_006f5530	equiv	VC6 8168 schedules one move of this before the name's clearing
+006f5730	Class_0073d0b4::FUN_006f5730	match
+006f5910	Class_0073d0b4::FUN_006f5910	equiv	VC6 8168 schedules one move of this before the name's clearing
+006f59d0	Class_0073d0b4::FUN_006f59d0	equiv	register choice around the index entry's release and the joined path
+006f5bf0	Class_0073d0b4::FUN_006f5bf0	equiv	register choice around the data directory's copy
+006f71f0	Class_0073d070::FUN_006f71f0	match
 006ffde0	FUN_006ffde0	match

@@ -7,6 +7,10 @@
   wd.py build DIR/<archive>.json -o OUT   an archive again, from an extracted tree
   wd.py check [ARCHIVE...]                rebuild each in memory and compare, byte for byte
                                           (default: every orig/WDFiles/*.wd; make wd-check)
+  wd.py resolve NAME... [--root DIR]      which archive (or loose file) the game opens NAME from,
+                                          by its rule for names held more than once
+  wd.py overrides [--root DIR]            every name held more than once, and which copy wins
+                                          (DIR: the directory the game searches, default orig/)
 
 Archives are read with Python's zlib. They are written with zlib 1.1.3 at
 level 6, the game's own copy and settings, built here with the system's C
@@ -28,7 +32,7 @@ import struct
 import subprocess
 import sys
 import zlib
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, overload
@@ -178,8 +182,10 @@ def _inflate(raw: bytes, what: str) -> bytes:
     return out
 
 
-def parse(data: bytes, what: str = "archive") -> Archive:
-    # the reader opens the file inflating first, and again raw when the tag isn't there
+def read_header(data: bytes, what: str = "archive") -> tuple[Header, int] | None:
+    """(header, where the data after it starts), or None when the file has no
+    header tag: the reader opens a file inflating first, and again raw when
+    the tag isn't there."""
     d = zlib.decompressobj()
     try:
         head = d.decompress(data[:4096])
@@ -191,7 +197,7 @@ def parse(data: bytes, what: str = "archive") -> Archive:
     else:
         head = data
     if not head.startswith(TAG):
-        raise FormatError(f"{what}: no header tag")
+        return None
     r = Reader(head, f"{what}: header")
     r.take(3)
     flags = r.u8()
@@ -202,6 +208,14 @@ def parse(data: bytes, what: str = "archive") -> Archive:
         body_start = r.pos
     if bool(flags & COMPRESSED) != compressed:
         raise FormatError(f"{what}: the header's compressed flag doesn't match the file")
+    return header, body_start
+
+
+def parse(data: bytes, what: str = "archive") -> Archive:
+    got = read_header(data, what)
+    if got is None:
+        raise FormatError(f"{what}: no header tag")
+    header, body_start = got
     if header.value != MAGIC:
         raise FormatError(f"{what}: not an archive (value {header.value})")
 
@@ -211,7 +225,7 @@ def parse(data: bytes, what: str = "archive") -> Archive:
     if not body_start <= start <= len(data) - 4:
         raise FormatError(f"{what}: the directory's position is out of range")
     raw = data[start:-4]
-    r = Reader(_inflate(raw, f"{what}: directory") if compressed else raw, f"{what}: directory")
+    r = Reader(_inflate(raw, f"{what}: directory") if header.flags & COMPRESSED else raw, f"{what}: directory")
     arc = Archive(header, r.u64(), data=data)
     for _ in range(r.u16()):
         path = r.string()
@@ -392,6 +406,135 @@ def cmd_check(args: argparse.Namespace) -> None:
     print(f"wd-check: all {len(paths)} archives rebuild byte for byte")
 
 
+# --- the game's index of files (docs/FORMATS.md, "Which copy wins") --------------
+
+@dataclass
+class Source:
+    """Where the index sends a name: a member of an archive, or a file on its own."""
+    key: str                  # the name it's kept under
+    file: Path                # the file opened: the archive, or the loose file
+    stamp: int                # its archive's directory stamp, or the loose file's
+                              # last-write time (both FILETIMEs)
+    id: bytes | None = None
+    entry: Entry | None = None
+
+
+def _filetime(path: Path) -> int:
+    return int(path.stat().st_mtime * 10_000_000) + 116444736000000000
+
+
+def _search(root: Path) -> Iterator[Path]:
+    """The files under root in the order the game's search finds them for the
+    pattern `>` (0x6f7e70, 0x6f8120): in each directory first every
+    subdirectory, recursively, then the directory's own files, each in
+    FindFirstFileA's order (NTFS's: by name, case ignored)."""
+    names = sorted(os.listdir(root), key=str.upper)
+    for n in names:
+        if (root / n).is_dir():
+            yield from _search(root / n)
+    for n in names:
+        if (root / n).is_file():
+            yield root / n
+
+
+class Index:
+    """The rule 0x6f8570 applies to each name it adds, kept by name with case
+    ignored (the index hashes and compares names that way)."""
+
+    def __init__(self) -> None:
+        self.names: dict[str, Source] = {}       # lowercased key -> Source
+        self.ids: dict[bytes, str] = {}          # id -> the key it's kept under
+        self.lost: list[tuple[Source, Source]] = []  # (Source dropped, Source that kept the name)
+
+    def add(self, src: Source) -> None:
+        key = src.key.lower()
+        old = self.names.get(key)
+        if old is not None and src.stamp <= old.stamp:
+            # not newer: the name stays the first one's. A copy with an id of
+            # its own, other than that one's, is kept under ">" and its id
+            # instead, unless one there is as new
+            if src.id and old.id and src.id != old.id:
+                alt = ">" + _guid(src.id)
+                there = self.names.get(alt)
+                if there is None or src.stamp > there.stamp:
+                    self._set(Source(alt, src.file, src.stamp, src.id, src.entry))
+                    return
+            self.lost.append((src, old))
+            return
+        if old is not None:
+            # newer: the old copy goes, or moves to ">" and its id when the
+            # two ids differ
+            if src.id and old.id and src.id != old.id:
+                self._set(Source(">" + _guid(old.id), old.file, old.stamp, old.id, old.entry))
+            else:
+                self.ids.pop(old.id, None)
+                self.lost.append((old, src))
+        self._set(src)
+
+    def _set(self, src: Source) -> None:
+        self.names[src.key.lower()] = src
+        if src.id:
+            self.ids[src.id] = src.key
+
+    def add_file(self, root: Path, path: Path) -> None:
+        """One file the search found: its own entry, and an archive's members."""
+        data = path.read_bytes()
+        key = str(path.relative_to(root)).replace("/", "\\")
+        stamp = _filetime(path)
+        got = read_header(data, str(path))
+        header = got[0] if got else None
+        self.add(Source(key, path, stamp, header.id if header else None))
+        if header is None or header.value != MAGIC:
+            return
+        arc = parse(data, str(path))
+        for e in arc.entries:
+            # members are dated by the directory's stamp; 0x40 (another
+            # archive) occurs nowhere in the install and isn't modelled
+            self.add(Source(_s(e.path), path, arc.stamp, e.id, e))
+
+
+def load_index(root: Path) -> Index:
+    index = Index()
+    for path in _search(root):
+        index.add_file(root, path)
+    return index
+
+
+def _where(src: Source) -> str:
+    return f"{src.file.name}" + (f" (stamp {src.stamp:#018x})" if src.entry else " (on its own)")
+
+
+def cmd_resolve(args: argparse.Namespace) -> None:
+    root = Path(args.root)
+    index = load_index(root)
+    for name in args.names:
+        src = index.names.get(name.replace("/", "\\").lower())
+        print(f"{name}: " + (_where(src) if src else "not in the index"))
+
+
+def cmd_overrides(args: argparse.Namespace) -> None:
+    root = Path(args.root)
+    index = load_index(root)
+    held: dict[str, list[tuple[str, Source]]] = {}
+    for src in index.names.values():
+        held.setdefault(src.key.lower(), []).append(("kept", src))
+    for lost, by in index.lost:
+        held.setdefault(lost.key.lower(), []).append(("dropped", lost))
+    moved = [s for s in index.names.values() if s.key.startswith(">")]
+    for s in moved:
+        k = _s(s.entry.path).lower() if s.entry else s.key.lower()
+        held.setdefault(k, []).append((f"kept as {s.key}", s))
+    shared = {k: v for k, v in held.items() if len(v) > 1 and not k.startswith(">")}
+    for k in sorted(shared):
+        win = index.names[k]
+        print(f"{win.key}: {_where(win)}")
+        for how, s in shared[k]:
+            if s is not win:
+                print(f"    {how}: {_where(s)}")
+    print(f"wd: {len(shared)} names held more than once; {len(moved)} copies kept by id, "
+          f"{len(index.lost)} dropped")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -405,9 +548,15 @@ def main() -> None:
     s.add_argument("-o", "--output", required=True)
     s = sub.add_parser("check")
     s.add_argument("archives", nargs="*")
+    s = sub.add_parser("resolve")
+    s.add_argument("names", nargs="+")
+    s.add_argument("--root", default=str(ROOT / "orig"))
+    s = sub.add_parser("overrides")
+    s.add_argument("--root", default=str(ROOT / "orig"))
     args = ap.parse_args()
     try:
-        {"list": cmd_list, "extract": cmd_extract, "build": cmd_build, "check": cmd_check}[args.cmd](args)
+        {"list": cmd_list, "extract": cmd_extract, "build": cmd_build, "check": cmd_check,
+         "resolve": cmd_resolve, "overrides": cmd_overrides}[args.cmd](args)
     except FormatError as e:
         raise SystemExit(f"wd: {e}")
 

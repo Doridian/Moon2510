@@ -70,6 +70,7 @@ public:
     void FUN_00473520(int limit);       // the military units limit (+0x64)
     int FUN_006320b0();                 // the military units limit (+0x64)
     Class_00733b90 *FUN_0046ded0(int level);    // its part in a level, by the level's index
+    void FUN_00473630();                // 0x571440's, for every player, as a mission ends
     const char *FUN_0046de30();         // its name's characters (+0x18's, from +0xc)
     void FUN_0046ddc0(const char *name);    // its name: SetName's
     Class_0073d150 *FUN_004735b0(int number);   // GetScriptUnit_467's
@@ -119,21 +120,40 @@ public:
     BYTE unknown_04[4];
     RECT field_8;                       // its edges, in tiles: a RECT, as
                                         // IsPointLocated_450 hands it to PtInRect
-    BYTE unknown_18[4];
+    Type_006fe590 field_18;             // its name: the .lnd's (0x55bf50), a language key
     Class_0073ac24 *field_1c;           // its mission (0x590300, given the level), counted
-    BYTE unknown_20[0x3c - 0x20];
+    BYTE unknown_20[0x28 - 0x20];
+    int field_28;                       // the .lnd's map base height: the height 0x56a730's
+                                        // height colours count from; 0x800 at first
+    int field_2c;                       // the height per one of those colours; 0x10 at first
+    int field_30;                       // the .lnd's border, in tiles (0x560c60 walls it off)
+    BYTE unknown_34[0x3c - 0x34];
     int field_3c;                       // GetMissionTime's
-    BYTE unknown_40[0x5c - 0x40];
-    int field_5c;                       // the resources left: ResourcesLeftInMoney scales it
-    BYTE unknown_60[0x68 - 0x60];
+    BYTE unknown_40[4];
+    // From here to +0xe8, the .mis header as 0x568b70 reads it (the
+    // constructor, 0x55bae0, copies it; docs/FORMATS.md)
+    Type_006fe590 field_44;             // the .mis's name
+    DWORD field_48[4];                  // the .lnd's id in the index (0x55bf50 checks it)
+    BYTE field_58;                      // 0 or 1 water, 2 lava: what 0x612f30 and 0x615a90
+                                        // draw the water grid as
+    BYTE unknown_59[3];
+    int field_5c;                       // the resources left: ResourcesLeftInMoney scales it.
+                                        // The resources grid's sum at first (0x55eb20), less
+                                        // what's mined (0x4993f0)
+    WORD field_60;                      // the .lnd's width and height (0x55bf50 checks them)
+    WORD field_62;
+    DWORD field_64;                     // bit 0: those and +0x48 are known (0x55bf50 sets it)
     struct {
         BYTE field_0;                   // x, from the left edge: GetStartingPointX's
         BYTE field_1;                   // y, from the top edge: GetStartingPointY's
         BYTE unknown_2[2];
-        BYTE field_4;                   // bit 0: the point is set
+        BYTE field_4;                   // bit 0: the point is set and there's a player;
+                                        // bits 2-3: its race (0x468060)
         BYTE unknown_5[3];
     } field_68[16];                     // the players' starting points, by number
-    BYTE unknown_e8[0x1c0 - 0xe8];
+    int field_e8;                       // between the tile set's pair of words at 0x73a8d0,
+                                        // by the world tick's low 14 bits (0x55bf50, 0x568340)
+    BYTE unknown_ec[0x1c0 - 0xec];
 
     // A point by its number: its x and y (in tiles), its bit 16 and its bits
     // from 17, from the table at +0x178; 0 if there's no such point

@@ -58,10 +58,20 @@ public:
     virtual int FUN_005905b0(int a);
     virtual Class_0073ac24 *FUN_005901d0(unsigned flags);  // the deleting destructor
 
+    // Its script's tick (the level's tick, 0x561460, calls it): the state's
+    // function, then the timers' events (docs/SCRIPTS.md, "Entering a script")
+    int FUN_005906a0(int a);
+    // Its script's events: 13 (0x571440, as the mission ends), 11 and 12
+    // with an object (the player's AI), 10 with a number and a player's part
+    void FUN_005b5550();
+    void FUN_005b5560(int a);
+    void FUN_005b5580(int a);
+    int FUN_005b54f0(int a, int player);
+
     BYTE unknown_04[4];
     Class_00733b90 *field_8[16];        // the players' parts in its level, by number
                                         // (0x5903d0, 0x590430)
-    Type_006ce670 *field_48;            // its script, running: ticked by 0x590690,
+    Type_006ce670 *field_48;            // its script, running: ticked by 0x5906a0,
                                         // destroyed with the mission (0x5901d0)
     Class_0073a940 *field_4c;           // its level
     Class_0073ac34 field_50;            // the goals
@@ -100,6 +110,18 @@ struct Type_005718c0 {
     int field_28;
     int field_2c[4];                    // 0x571ec0's
 };
+
+// The campaign's script, running, with no owner (0x570c60 loads it from
+// the campaigns' directory and keeps it here; 0x571440 ticks it)
+extern "C" Type_006ce670 *DAT_009d0944;
+// A number 0x572280 sets from its b when its a is 0, which the campaign's
+// events 1 and 2 get first
+extern "C" int DAT_009d0900;
+// The campaign's timers: its events 3 to 10 every so many world ticks
+// (0x571f00 sets one; 0x7fffffff for none)
+extern "C" int DAT_009d08e0[8];
+// The world ticks so far (0x469930 sets its low 14 bits)
+extern "C" unsigned DAT_00767a50;
 
 // The table (an array object, vtable 0x73aa3c, made at 0x570a20): its
 // elements and how many

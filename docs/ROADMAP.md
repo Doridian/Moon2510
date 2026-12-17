@@ -114,8 +114,14 @@ What everything else stands on, in an order that lets us see and test it:
             (0x6f59d0): docs/FORMATS.md.
       - [x] `tools/wd.py`: list, extract, build. `make wd-check` rebuilds
             all 21 archives byte for byte with the game's zlib 1.1.3.
-      - [ ] The reader and the stream classes decompiled (with the hook
-            DLL), and the override rule between archives settled.
+      - [x] The override rule between archives settled: the newer copy
+            wins (docs/FORMATS.md, "Which copy wins"; `wd.py resolve`,
+            `wd.py overrides`).
+      - [x] The stream classes decompiled, with the opener (0x6f59d0)
+            and the close that adds a written file to the index (0x6f5bf0):
+            docs/HOOK.md, "The streams".
+      - [ ] The index's lookup (0x6f7530) and the archive reader
+            (0x6f8570, which builds the index), still the original's.
 - [ ] **The formats**: textures (`.tex`), meshes (`.msh`), terrains and
       levels, parameters (the units' and research's tables), language
       tables, sounds, each from the code that reads it. Viewers and
@@ -133,8 +139,12 @@ What everything else stands on, in an order that lets us see and test it:
             terrains' tile sets, `make lnd-check`) and `tools/mis.py`
             (`.mis`, `make mis-check`). The readers are found through
             the magics the archives' entries hold (docs/FORMATS.md).
-      - [ ] What the `.lnd`'s grids and the `.mis`'s fields and object
-            lines mean, from the code that uses them; `Tunnels.atd`.
+      - [x] What the `.lnd`'s grids and the `.mis`'s fields and object
+            lines mean, from the code that uses them; `Tunnels.atd`
+            (docs/FORMATS.md). `tools/lnd.py preview` draws a level from
+            its tiles. Left: bit 7 of the terrain grid, bit 13 of the
+            water grid, the tile set's first byte, a few object-line
+            numbers, and what the tunnels' points shape.
       - [ ] The parameters' meanings.
 - [ ] **The scripts**: the `.eco` loader, the code that runs scripts, the
       native functions they call. A disassembler for `.eco` (`tools/eco.py`).
@@ -144,8 +154,11 @@ What everything else stands on, in an order that lets us see and test it:
             `make eco-check` round-trips all 279.
       - [x] The registration flag: flag 0 natives take one hidden first
             argument (docs/SCRIPTS.md).
-      - [ ] What calls into a script, with what arguments; the handler
-            slots per kind of script.
+      - [x] What calls into a script, with what arguments; the handler
+            slots per kind of script (docs/SCRIPTS.md, "Entering a
+            script"; `make eco-check` checks it against every script).
+            The running copies, the tick, the slots' and events' callers
+            and the owners' calls are in `src/script.cpp`.
       - [ ] For the port: the scripts translated to C (or interpreted).
             The compiler's subset is 25 instructions, so a translator
             that runs over the player's own files at install time is

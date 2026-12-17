@@ -252,7 +252,8 @@ def anonymous(n: str) -> bool:
 
 
 def unnamed(n: str) -> bool:
-    return bool(re.match(r"^(DAT|FUN|LAB|switchD|caseD)_[0-9a-f]+$", n))
+    # Ghidra's own names, thunk_FUN_x for a function that only jumps to x among them
+    return bool(re.match(r"^(thunk_)?(DAT|FUN|LAB|switchD|caseD)_[0-9a-f]+$", n))
 
 
 def compare(obj: Coff, fn: Function, exe: Exe, addr: int, verbose: bool = False) -> str:

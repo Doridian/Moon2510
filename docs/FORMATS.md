@@ -108,11 +108,9 @@ The entries' flags in the install are 0x00, 0x01, 0x03, 0x05, 0x09, 0x11,
 0x19, 0x21, 0x2b, 0x31, 0x39 and 0x3b. Neither 0x6f8570 nor 0x6f59d0 reads
 bits 0x02 or 0x04. No archive in the install uses 0x40.
 
-When a path is already in the index, 0x6f8570 compares the two archives'
-stamps as 64-bit numbers, and the two entries' ids, to decide which entry
-stays. The exact rule waits for the function's decompilation. Read as a
-Windows `FILETIME`, every archive's stamp falls between September 1999
-and August 2000, but nothing in the reader treats it as a time.
+The stamp is a Windows `FILETIME`: the reader compares it with the
+last-write times of loose files ("Which copy wins" below). Every
+archive's falls between September 1999 and August 2000.
 
 Most ids read as version-1 GUIDs from 1999–2000. Some of the update
 archives' ids don't.
@@ -131,12 +129,85 @@ each time. `tools/wd.py extract` writes such a file once. When a path
 repeats with different data, the second copy goes in `.dup/<entry>/`, and
 the manifest names it.
 
+### The index
+
+The archives aren't mounted as such: every file the start-up search finds
+goes into one index of names (the object at `DAT_00759f58`, made by
+0x6f6940), and an archive's members are added to it as names of their own.
+Steam's `DataPath` is `<install>/>`, and `>` matches any path, across
+directories (0x6f8320), so the search (0x6f7e70, 0x6f8120) hands 0x6f8570
+every file under the install. In each directory it takes first the
+subdirectories, recursively, then the directory's own files, each in
+`FindFirstFileA`'s order. A file's name in the index is its path below the
+searched directory (`WDFiles\Levels.wd`), a member's is its path in the
+directory (`Levels\!351.lnd`).
+
+The index holds:
+
+- the names, a hash table keyed by text with case ignored (the hash is
+  0x6ffde0's, the comparison the C runtime's `_stricmp`): each name's
+  flags, offset, size, the entry's name and value, its id, and which file
+  holds it;
+- the files that hold them (+0x38): each one's full path and stamp, the
+  directory's stamp for an archive and the last-write time for a loose
+  file;
+- the ids (+0x1c): a hash table from an id to the name that has it.
+
+For each file 0x6f8570 adds the file itself, with its header's flags and
+id when it has a header (a loose file can be stored compressed behind
+one), and then, when the header's value is the archive's, each member.
+0x6f59d0, the opener, looks a name up (0x6f7530), and opens the file that
+holds it at the member's offset, inflating when its flag 0x01 is set.
+
+### Which copy wins
+
+When a name is already in the index, 0x6f8570 compares the stamps of the
+two files that hold it, as 64-bit numbers (0x6fb021 for an archive's
+members, 0x6f952e for a file on its own):
+
+- **The newer copy wins.** The new one replaces the name only if its
+  file's stamp is strictly greater. On an equal stamp the copy added
+  first stays: in the install that only decides between the paths
+  `Update001.wd` holds twice, and there the first entry wins.
+- **A losing copy with an id of its own** is kept under another name:
+  `>` and its id as text (0x6fcb80, lowercase, `8-4-4-4-12` digits), and
+  the ids' table points that id there. This happens when both copies have
+  ids (flag 0x20) and they differ. Otherwise the loser is dropped. A
+  newer copy moves the old one to its `>` name. An older one goes to its
+  own `>` name, unless a copy there is at least as new.
+- **The order of the search** only matters for equal stamps. So
+  `FindFirstFileA`'s order, which differs between file systems (Wine on
+  Linux lists in the directory's own order), doesn't change the result
+  for the install.
+
+Because loose files are dated by their last-write time, a loose file with
+a member's path (`Parameters\Earth.par` under the install) is newer than
+any archive and wins: the game's data can be replaced without rebuilding
+an archive.
+
+In the Steam install, 599 names are held more than once, and the newer
+copy is always in an update archive. `Update001.wd` replaces members of
+`Scripts.wd`, `Meshes.wd`, `Levels.wd`, `Interface.wd`, `InterfaceEx.wd`,
+`Textures.wd` and `Parameters.wd`, and `Update002.wd` those of
+`Sounds.wd`. Of the replaced copies, 249 stay reachable by their ids and
+358 are dropped. The number in an update's name decides nothing: of the
+seven archives holding `Sounds\waveloop.inf`, `Update002.wd`'s copy wins,
+since `Update003.wd` to `Update007.wd` are a day older. All seven copies
+are the same.
+
+`tools/wd.py resolve NAME...` says which file the game opens a name from,
+and `tools/wd.py overrides` lists every name held more than once with the
+copy that wins. Both apply this rule to the install in `orig/` (or
+`--root DIR`), searched in NTFS's order.
+
 ### Using `tools/wd.py`
 
 ```
 tools/wd.py list orig/WDFiles/Parameters.wd    # the header and the directory
 make wd-extract                                # every archive into dump/wd/<archive>/, with dump/wd/<archive>.json
 tools/wd.py build dump/wd/Scripts.wd.json -o build/Scripts.wd   # an archive again, from that tree
+tools/wd.py resolve 'Sounds\waveloop.inf'      # which archive the game opens a name from
+tools/wd.py overrides                          # every name held more than once, and the copy that wins
 make wd-check                                  # every archive in orig/ rebuilt in memory and compared
 ```
 
@@ -149,13 +220,15 @@ game's reader expects.
 
 ## The compiled scripts (`.eco`)
 
-279 files in `Scripts.wd` and `Update001.wd`: missions, units and AI
-players. **A script is i386 machine code**, made by the developers'
+279 files in `Scripts.wd` and `Update001.wd`: campaigns, missions, game
+types, units and AI players. **A script is i386 machine code**, made by the developers'
 script compiler and linked when it is loaded. There is no bytecode and
 no interpreter. 0x6d0520 reads a script and 0x6d0310 writes one. 0x6cf060
 and 0x6cf5b0 load and link one, and keep it in a table keyed by a 16-byte
 id, so a script is loaded once. 0x6cfea0 writes a script after a u32 and
-its id, and 0x6cfc00 reads that back and links it.
+its id, and 0x6cfc00 reads that back and links it: a save game holds the
+script as the file had it, unlinked. What calls into a script, and with
+what, is in docs/SCRIPTS.md, "Entering a script".
 `tools/eco.py` parses, disassembles and counts them. `make eco-check`
 parses all 279 and writes each back byte for byte.
 
@@ -165,13 +238,13 @@ All integers are little-endian u32s.
 | --- | --- | --- |
 | magic | `ECO\0` (`0x004f4345`) | |
 | version | 1, the only one the reader takes | |
-| header | a u32, kept at +0xc0 of the script object. Between 8 and 88 in the install, meaning not established | |
+| header | the size in bytes of a running copy's variables, the state and the loop budget included (+0xc0 of the script object). Between 8 and 96 in the install | |
 | strings | a count, then that many bytes: NUL-terminated strings, addressed by their offset | |
 | string relocations | a count, then u32 code offsets: each is an imm32 that gets the strings' address added | the loaders, 0x6cfc00 |
 | native calls | a count, then (u32 code offset, u32 native index) pairs: each offset is the rel32 of an `e8` call, set to the native's address | 0x6d02d0 |
-| entries | a count, then u32 code offsets of functions, every one relocated. Each starts `push ebp; mov ebp, esp` | 0x6cf580 |
-| handlers | a count, then 20-byte slots: a code offset (0 for an empty slot, relocated otherwise), a u32 whose meaning isn't established, and three u32s that are always 0 | the loaders, 0x6cfc00 |
-| table | a count, then u32 code offsets, relocated where non-zero | 0x6cf540 |
+| entries | the states: a count, then u32 code offsets of functions, every one relocated. Each starts `push ebp; mov ebp, esp` | 0x6cf580 |
+| handlers | a count, then 20-byte slots: a code offset (0 for an empty slot, relocated otherwise), the offset of the slot's descriptor in the strings block or 0, and three u32s that are always 0 | the loaders, 0x6cfc00 |
+| table | the events: a count, then u32 code offsets, relocated where non-zero | 0x6cf540 |
 | code | a count, then the machine code | |
 
 A native index is the native's **registration index**: `ScriptNative`'s
@@ -181,8 +254,25 @@ and keeps its position in the descriptor, and 0x6d02d0 links a call as
 about the natives.
 
 The handler table's length depends on the kind of script: 10 slots in
-the 202 mission scripts, 125 in the 48 unit scripts, and 3 in the 29 AI
-player scripts.
+the 202 mission and game type scripts, 125 in the 48 unit scripts, and 3
+in the 29 AI player and campaign scripts. The events: 22 for missions and
+game types, 19 for campaigns, 9 or none for units, none for AI players.
+
+The strings block holds more than strings: each string is preceded by a
+zero u32, and a slot's descriptor (read by 0x6cfa00 to 0x6cfbd0) is u32s
+in the same block:
+
+| offset | what |
+| --- | --- |
+| +0 | the number of options |
+| +4 | the offset in the variables of the option chosen |
+| +8 | a word the game reads with 0x6cfba0, 128 where there's none |
+| +0xc | flags, bits 0 and 1, read with 0x6cfbd0 |
+| +0x10 | the name's key: a string's offset, less 4 |
+| +0x14 | the options' keys, one u32 each |
+
+A key is looked up in the language table (0x6eda90). Only slots 4 to 9 of
+the game types and some of the units' command slots have one.
 
 ### The code
 
@@ -203,11 +293,20 @@ table (docs/ROADMAP.md, phase 4).
 ```
 tools/eco.py info dump/wd/Scripts.wd/Scripts/units/AdvancedTank.eco   # the blocks
 tools/eco.py dis  dump/wd/Scripts.wd/Scripts/units/AdvancedTank.eco   # the code, annotated
+tools/eco.py kinds    # per kind of script, the states, events and slots filled, and their arguments
 make script-usage     # every native's call sites across all scripts, build/map/script_usage.tsv
 make eco-check        # all 279 scripts parse, link inside their code, and write back byte for byte
 ```
 
-`dis` labels entries and handler slots, shows each string a relocation
+`make eco-check` also checks docs/SCRIPTS.md's account of entering a
+script against every script: its kind from its counts of slots and
+events, the arguments each state, event and known slot pops (its `ret`),
+each descriptor inside the strings block, and slot 1 saving header / 4
+words.
+
+`dis` labels the states, the events (with the arguments the engine
+passes) and the handler slots (by meaning where it's known, with their
+descriptors' offsets), shows each string a relocation
 points at, and names each native call by its index, its address and its
 name where `config/symbols.tsv` has one. That takes
 `build/map/script_bindings.tsv` (`make script-bindings`). Its output
@@ -453,27 +552,38 @@ then that many bytes, with no terminator.
 
 0x468060 (a level: the `.mis`, then its `.lnd`) and 0x468bf0 (a `.lnd`
 alone) read the magic, the width and the height, and 0x55bf50 reads the
-rest. 0x55c8c0 writes it all. 0x55d5b0 and 0x55e070 read it again, from
-the id the level keeps at +0x48.
+rest into the level (Class_0073a940, src/player.h) and the grids below.
+0x55c8c0 writes it all. 0x55d5b0 and 0x55e070 read it again, from the id
+the level keeps at +0x48.
 
-| field | | |
+The grids hold a value per point of the level, row by row: the cells'
+corners, as 0x6abd00 takes a cell's four, (x, y), (x+1, y), (x+1, y+1)
+and (x, y+1). In memory each is 256 × 256, the level at its place in it.
+
+| field | | meaning |
 | --- | --- | --- |
 | magic | `0x0300444c`, or none: the entry's value | |
 | width, height | u32s | 1 to 256 and multiples of 16, or 0x55bf50 refuses them. 0x468060 wants the `.mis` header's |
-| border | u32, at +0x30 | at least 0, and less than half the width and half the height (0x55bf50). 16 in all but one file |
+| border | u32, at +0x30 | at least 0, and less than half the width and half the height (0x55bf50). 16 in all but one file. 0x560c60 walls that many rows and columns off at each edge: height 0x1fff and class 0xff (0x8dc8a0) |
 | name | string, into +0x18 | a key of the language table in every file (`translate...`) |
 | tile set | version 3: a string, the name for resource 0x1104 (`%s.dat`); version 4: 16 bytes, the tile set's id in the index | 0x55bf50 loads it with 0x562030 |
-| grid a | width × height u16s, row by row | into 0x99c8b8 (rows of 256), copied to 0x95c8b8 |
-| grid b | width × height bytes | into 0x7b00a0. 0x55bf50 fills 0x97c8b8 with `0x0a00` beside it |
-| grid c | width × height bytes | into 0x8780a0 |
-| grid d | width × height bytes | into 0x9bc8b8 |
-| word | u32, at +0x28 | |
-| grid e | width × height u16s | into 0x8180a0, two bytes at a time |
+| heights | u16s, into 0x99c8b8 and 0x95c8b8 | the ground's height. An object put on the surface takes it as its position's third word (0x4397c0, 0x498030, through slot 13); in the tunnels the word is 0x2000 × layer + 0x800 instead. 0x95c8b8 is the height by layer, 0x10000 points each: the surface's from this grid, the tunnels' (0x97c8b8) 0x800 where there's a tunnel and 0xa00 elsewhere (0x560c60) |
+| tunnels | bytes, into 0x7b00a0 | below 0x40 the point is in a tunnel, and the value is the tunnel's kind in `Tunnels.atd`: 0x560c60 marks those points (bit 19 of 0x8dc8a0, which 0x4a2f70 reads for layer 1) and 0x60d7a0 draws the tunnels with the kind's points and lights. 0x40: no tunnel (0x55c5d0's default). 0x41: forbidden: 0x443ce0 won't dig there, and 0x60d7a0 draws those points when the console variable `Graph.Tunnels.Forbidden` (0x751a2c) is on |
+| terrain | bytes, into 0x8780a0 | bits 0 to 2 the point's terrain kind, which picks the cells' tiles (below). The editor's texture buttons are controls 0x4d8 + kind (0x6c16e0 hands 0x6a7890 the kind), its brush writes the kind here (0x6b51c0), and the table at 0x753bc0 pairs each control with its language key, `translateEditorTexture` and the kind's name: 0 `Soil2`, 1 `Rock1`, 2 `Rock2`, 3 `Soil1`, 4 `Grass1`, 5 `Sand1`, 6 `Sand2`, 7 `Grass2`. Bit 3 goes into the tile key (0x6abd00 passes it to 0x562620). Bit 7 picks, in 0x6c3d80, between two numbers for each of the cell's sides; it isn't established what for (the diagonal that halves the cell, perhaps). Bits 5 and 6 are 0 in the install, bit 4 set at some points |
+| resources | bytes, into 0x9bc8b8 | what there is to mine at the point. 0x4993f0 (slot 364 of Class_00731b44) takes up to 0x74119c's worth from it and the same from the level's +0x5c, which ResourcesLeftInMoney (0x5b5310) returns scaled; +0x5c starts as this grid's sum (the `.mis` header's resources, 0x55eb20), and 0x4d0640 sums the grid too, scaled the same way. Multiples of 5 in the install |
+| map's base height | u32, at +0x28 | the height the map's height colours count from: 0x56a730 (the map's picture) takes (height − it) / +0x2c as the colour's index. 914 to 5,573 |
+| water | u16s, into 0x8180a0 | bits 0 to 12 the water's height, 0 where there's none: 0x612f30 draws it with `Terrains\Water.tex` (or 0x615a90 with `Terrains\Lava.tex`, by the `.mis`) where it's above the ground, 0x56a730 colours the map there, and 0x4a2f70 gives it as the height to stand on where it's higher, for some of the cells' classes (0x73a894). Bits 13 to 15 aren't read, and the editor (0x6b1f60) keeps them when it drains a point; bit 13 is set at some points in the install |
 
-What the grids hold isn't established by the code yet. Seen in the files,
-grid a is a smooth field (768 to 6,719), like a height map, and grid c
-varies from one cell to the next (0 to 159). The word ranges from 914 to
-5,573.
+0x8dc8a0, beside them, isn't in the file: a word per point, whose bits 0
+to 3 0x6abbd0 makes from the four corners' kinds. 0x91c8b8 neither: each
+cell's tile, which 0x6abd00 picks.
+
+`tools/lnd.py info` names the grids' contents, `png` writes each grid
+(the heights at 16 bits), and `preview` draws a level from the install
+into `dump/`, as the map does (`map.png`, the tile set's colour of each
+point's kind, water in blue) and with each cell's tile from its texture
+(`tiles.png`). The tiles' edges meet, which checks the tile keys and the
+terrain kinds.
 
 ### The tile sets (`Terrains\*.dat`)
 
@@ -481,63 +591,99 @@ The `.lnd` names one of these. Their entries' names in `Terrains.wd` are
 language keys ending in `TileSet`, hence the name here. 0x562030 reads
 one:
 
-| field | | |
+| field | | meaning |
 | --- | --- | --- |
 | magic | `0x04004454` and a string (the name), or none: the entry's value, and the entry's name | |
-| byte | into 0x78b098 | 0 to 6, one per file. 0x55bf50 picks a pair of words from 0x73a8d0 by it, 0x5602e0 keeps it |
-| entries | u16s, up to 0x201 of them, ended by `0xffff` when there are fewer | 0x562030 hashes each by its value, with its index. 492 in every file |
-| texture | string | the name for resource 0x1103 (`%s.tex`), loaded by 0x5ce270: the matching `TerrainsEx.wd` texture |
-| 32 bytes | into 0x78b074 | |
+| byte | into 0x78b098 | 0 to 6, one per file. It picks a pair of words at 0x73a8d0, between which 0x568340 (and 0x55bf50, into the level's +0xe8) moves as the world tick's low 14 bits go round (scripts set them through 0x572a10). 0x568150, 0x568160, 0x568180 and 0x5681a0 test it against 0, 1 to 3, 5 to 7 and 7 |
+| tile keys | u16s, up to 0x201 of them, ended by `0xffff` when there are fewer | tile *n*'s key. 492 in every file |
+| texture | string | the name for resource 0x1103 (`%s.tex`), loaded by 0x5ce270: the matching `TerrainsEx.wd` texture, whose image *n* (64 × 64) is tile *n* |
+| map colours | 8 × 4 bytes, into 0x78b074 | each terrain kind's colour on the map: 0x56a730 sums the first three bytes of the kinds of a block's points, one by one, and the fourth is 0xff. That the order is R, G, B is the data's look, not the code's |
 
-`Terrains\Tunnels.atd` is text, which 0x60d380 parses by its keywords
-(`Tunnels`, `Tunnel`, `Point`, `Light1`, `Light2`); it has no tool yet.
+A cell's key is its corners' kinds, 3 bits each from bit 9 down in the
+order above, and 0x1000 for the first corner's bit 3 (0x562620). 0x562790
+turns a key to its least form among the four turns of its corners and
+the four of their mirror image, and gives the turn (bits 0 to 1) and the
+mirror (bit 2). 0x562030 hashes the tiles by their keys' least forms;
+0x562620 gives a cell's candidates, each with the turn and mirror to draw
+it with (bits 9 to 11 beside the tile's number), and 0x6abd00 picks one of
+them.
+
+`Terrains\Tunnels.atd` is text, which 0x60d380 reads line by line
+through 0x60d2f0 (blanks before and control characters after dropped,
+lines starting with `//` skipped). It starts with `Tunnels` and `{` and
+ends at `}`; in between, a line starting with `Tunnel` opens the block of
+the kind its number gives, which `{` follows and `}` ends. In a block,
+`Point` lines (an index, then five numbers: `%d,%f,%f,%f,%f,%f`) and
+`Light1` and `Light2` lines (five numbers) fill the kind's 0xc0 bytes at
+0x9dd1a0: point *i* at 0x18 × *i* (the first four numbers, then the fifth
+scaled by 0x9dd0bc at +0x14), the lights at +0x90 and +0xa8, each a flag
+that it's there and its five numbers. Points 0 to 5 that a block leaves
+out are the one before's (point 0: 0, 0, 0, 1 and a constant), and the
+kinds no block gives are the kind before's. Kinds are the tunnels grid's
+values: 0x60d7a0 takes the kind of each point in a tunnel and, where a
+neighbour has no tunnel, raises three of the corner's vertex floats to at
+least each light's last three numbers (a colour, as it looks). What the
+points' numbers do in the tunnels' shape isn't traced yet.
+`make lnd-check` reads it as 0x60d380 does and checks every line is used.
 
 ### `.mis`
 
 0x568b70 reads the header, the same in both versions but for the `.lnd`.
-0x568e10 writes it (version 7).
+0x568e10 writes it (version 7). The level's constructor (0x55bae0) copies
+it to the level's +0x44, so each field's offset there is +0x44 more.
 
-| field | | |
+| field | | meaning |
 | --- | --- | --- |
 | magic | `0x0600444d`, or none: the entry's value | |
 | name | string, at +0 | empty in the install |
-| `.lnd` | version 6: a string, the name for resource 0x1301 (`%s.lnd`); version 7: 16 bytes, the `.lnd`'s id | at +4 as an id either way |
-| byte | +0x14 | 0, 1 or 2 |
-| word | u32, +0x18 | |
+| `.lnd` | version 6: a string, the name for resource 0x1301 (`%s.lnd`); version 7: 16 bytes, the `.lnd`'s id | at +4 as an id either way; 0x55bf50 checks the `.lnd` against it |
+| water | byte, +0x14 | 0 or 1: the water grid is water (0x612f30 draws it); 2: lava (0x615a90, with `Terrains\Lava.tex`). 0x56a730 colours the map's water by it (0x78b068), by the depth when it's 0 or 1. 66, 36 and 22 files |
+| resources | u32, +0x18 | the resources' total: the level's +0x5c, what ResourcesLeftInMoney scales. In every file it is the resources grid's sum. Unless the low 4 bits of 0x55eb20's last argument are 15, 0x55eb20 scales the grid by them in fifteenths and sets +0x5c to its new sum |
 | width, height | u16s, +0x1c, +0x1e | the `.lnd`'s |
-| word | u32, +0x20 | 1 in every file |
-| slots | 16 × (u32, u8, u8), from +0x24, 8 bytes apart in memory | 0x468060 makes a player of slot *n* (mask `1 << n`) when its word has bit 0 and its first byte isn't `0xff`, with the word's bits 2 and 3 as an argument |
+| flags | u32, +0x20 | bit 0: the size and the `.lnd` are known, so 0x55bf50 checks them (it sets the bit). 1 in every file |
+| players | 16 × (u32, u8, u8), from +0x24, 8 bytes apart in memory (the bytes at +0, the word at +4) | each player's slot: the bytes are its starting point's x and y from the level's left and top edges (GetStartingPointX and GetStartingPointY, 0x587b00 and 0x587b60, read them at the level's +0x68). The word's bit 0 says the point is set (those natives test it) and 0x468060 makes the player (mask `1 << n`), when the first byte isn't `0xff`, with the word's bits 2 and 3 as its race (0x46ce50's argument, GetRace's). 1 to 3 in the install. Bit 1 isn't established |
 
 0x55eb20 reads the rest, after the `.lnd` (0x55f7d0 writes it):
 
-| field | | |
+| field | | meaning |
 | --- | --- | --- |
-| changes | u16: when it isn't zero, the `.lnd`'s grids follow again: grids a to d as differences added to the `.lnd`'s, the word and grid e as they are | 0 in every file |
-| pairs | u16 count, then that many (u32, u32) | into a hash at +0x178 by the first word |
+| changes | u16: when it isn't zero, the `.lnd`'s grids follow again: the heights, tunnels, terrain and resources as differences added to the `.lnd`'s, the map's base height and the water as they are | 0 in every file |
+| points | u16 count, then that many (u32, u32) | the level's points, which the scripts name by number: hashed at the level's +0x178 by the first word, and read by 0x562890 for PointExist, GetPointX, GetPointY and GetPointZ (0x5b5150 to 0x5b52a0). The second word's bits 0 to 7 are x and 8 to 15 y, from the level's left and top edges; bit 16 is GetPointZ's, the layer (0 the surface, 1 the tunnels, as units' positions have it); from bit 17, a word 0x562890 hands out masked with 0x8fff, which no native returns (0 in the install) |
 | objects | strings, up to an empty one | |
 
 When 0x468060 or 0x468830 runs it (the flag at 0x767b28 set), each
 object is a line of text, parsed by 0x479420 and written by 0x479d50.
 0x479420 tries `bridge %s %d, %d, %d, %d, %d` (0x745698), then thirteen
 numbers, a name, `#` and four more names (0x745654), then nine numbers
-and the same names (0x745620). The first two numbers are a position,
-which it moves by the level's origin, as it does the tenth and
-eleventh, and the twelfth and thirteenth. The fifth must be 0 to 15, a
-player's slot (0x767a6c). The sixth is clamped to 0 to 100, and scales
-the object's +0x44 in percent. The fourth goes to the object's slot
-0x34 with the position. Others are clamped to fixed ranges. The
-first name is a parameters entry's, looked up by 0x4ba660, and the four
-after `#` too, each optionally `a@b`. What else the numbers mean isn't
-established. Without the flag, the objects are binary, by cells of 4 ×
-4 (0x56d370), which no file in the install uses.
+and the same names (0x745620). A bridge is a parameters entry's name, its
+position and three numbers 0x4be510 takes. For the others, by place:
+
+| number | | meaning |
+| --- | --- | --- |
+| 1, 2 | x, y | from the level's left and top edges (0x479420 adds the level's +8 and +0xc) |
+| 3 | layer, at most 1 | slot 13's third: 0 the surface, 1 the tunnels (0x5466c0 makes it the position's height's top bits) |
+| 4 | | slot 13's fourth, a byte 0x5466c0 puts beside the position. 0, 64, 128 or 192 in the install: a direction, as it looks |
+| 5 | player, 0 to 15 | the slot of the player it belongs to (0x767a6c); the line is dropped otherwise |
+| 6 | hit points, 0 to 100 | percent of the object's +0x44, GetHP's (slot 48, 0x54b690) |
+| 7 | 0 to 0x3fc | into the object's +0xc0 |
+| 8 | electronics, 0 to 100 | percent, as 1024ths into +0xa2, GetElectronics' (slot 56, 0x410300); over the entry's +0x48, slot 355 is called |
+| 9 | −1 to 2 | given to the unit's making (0x474d90) when its entry's +0x68 isn't negative |
+| 10, 11 and 12, 13 | positions, −1 for none | of objects that 0x42d6a0 joins to this one when both are of the kind 0x1b (the entry's +0x7c), moved by the level's origin |
+
+The first name is the parameters entry the object is made from, looked
+up by 0x4ba660; the four after `#` too, each optionally `a@b` (two
+entries), into the object's four slots when its entry leaves them free
+(−1). Without the flag, the objects are binary, by cells of 4 × 4
+(0x56d370), which no file in the install uses.
 
 ```
 tools/lnd.py info dump/wd/Levels.wd/Levels/!111.lnd dump/wd/Terrains.wd/Terrains/TEREN1.dat
 tools/lnd.py png dump/wd/Levels.wd/Levels/!111.lnd    # each grid as a grey PNG into dump/lnd/!111/
-tools/mis.py info dump/wd/Levels.wd/Levels/!111.mis   # the header and the counts
-tools/mis.py dump dump/wd/Levels.wd/Levels/!111.mis   # JSON into dump/mis/
-make lnd-check    # all 124 .lnd and 7 tile sets, byte for byte, each .lnd's tile set found
-make mis-check    # all 124 .mis, byte for byte, each one's .lnd found with its size
+tools/lnd.py preview !111                             # map.png and tiles.png into dump/lnd/!111/
+tools/mis.py info dump/wd/Levels.wd/Levels/!111.mis   # the header, the players, the counts
+tools/mis.py dump dump/wd/Levels.wd/Levels/!111.mis   # JSON into dump/mis/, the object lines read
+make lnd-check    # all 124 .lnd, 7 tile sets and Tunnels.atd
+make mis-check    # all 124 .mis, byte for byte, each one's .lnd found with its size and resources
 ```
 
 A file extracted from an archive has lost its entry's value. The tools
