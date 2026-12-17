@@ -129,8 +129,13 @@ What everything else stands on, in an order that lets us see and test it:
       - [x] Sound packs: `tools/wpk.py`, `make wpk-check`.
       - [x] Meshes' layout: `tools/msh.py`, `make msh-check`. What the
             vertex fields and arrays hold is still to come.
-      - [ ] The parameters' meanings, levels and terrains (`.lnd`,
-            `.mis`: no reader found by name yet).
+      - [x] Levels' and terrains' layout: `tools/lnd.py` (`.lnd` and the
+            terrains' tile sets, `make lnd-check`) and `tools/mis.py`
+            (`.mis`, `make mis-check`). The readers are found through
+            the magics the archives' entries hold (docs/FORMATS.md).
+      - [ ] What the `.lnd`'s grids and the `.mis`'s fields and object
+            lines mean, from the code that uses them; `Tunnels.atd`.
+      - [ ] The parameters' meanings.
 - [ ] **The scripts**: the `.eco` loader, the code that runs scripts, the
       native functions they call. A disassembler for `.eco` (`tools/eco.py`).
       - [x] The format and the linker: scripts are i386 machine code that
