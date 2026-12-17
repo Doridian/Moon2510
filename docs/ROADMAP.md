@@ -151,7 +151,8 @@ What everything else stands on, in an order that lets us see and test it:
             are"): value 0 is the kind of object, the class whose slot 0
             returns it, with its struct's size and the words that name
             other entries; the data groups' structs by the game's names;
-            the mesh and the hit points; the items are the research.
+            the mesh and the hit points; the items are the research,
+            with their race, cost and time (`src/research.cpp`).
             `make par-check` checks both files against it, and the
             game's own check is decompiled (`src/params.cpp`). The
             map objects' reads of their values, and the fields they go

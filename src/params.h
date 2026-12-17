@@ -63,9 +63,22 @@ public:
     virtual int FUN_00531b00(int a);
     virtual Class_00735bb0 *FUN_00531840(unsigned flags);   // the deleting destructor
 
-    unsigned field_4[6];
+    // Its cost and its time where fewer than two levels are loaded (a
+    // skirmish) and where more are (a campaign's base and a mission)
+    int FUN_00531eb0();                 // its cost: field_10 or field_c, / 0x748e9c
+    int FUN_00531f20();                 // its time: field_18 or field_14, * 1200 / 0x748e98
+
+    int field_4;                        // its own index
+    int field_8;                        // the race whose it is, or 0 for any: 0x46ee30
+                                        // compares it with the player's (+0x2c)
+    int field_c;                        // its cost in a campaign (0x531eb0)
+    int field_10;                       // its cost in a skirmish
+    int field_14;                       // its time in a campaign (0x531f20)
+    int field_18;                       // its time in a skirmish
     char *field_1c;                     // the name
-    BYTE unknown_20[0x38 - 0x20];
+    BYTE unknown_20[0x30 - 0x20];
+    int field_30;                       // how many items it needs
+    int *field_34;                      // the items it needs, by index
 };
 
 // The groups (the shape of MFC's CArray, vtable 0x732d04)

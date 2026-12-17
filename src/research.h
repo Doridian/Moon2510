@@ -10,7 +10,26 @@
 // the order its binary searches use (0x529640's, 0x529b80's)
 class Class_0072cd70 : public Class_0072b6a0 {
 public:
-    int (*field_14)(const int *element, int value);    // true while element < value
+    // True while element < value; __stdcall, as its callers don't pop
+    // the arguments (0x4389c0, the items', ends ret 8)
+    int (__stdcall *field_14)(const int *element, int value);
+
+    // The value's index, or -1: a binary search (inline in 0x46e880 and
+    // 0x52df60)
+    __forceinline int index_of(int value)
+    {
+        int low = 0, high = field_8;
+        while (low < high) {
+            int middle = (low + high) / 2;
+            if (field_14(&field_4[middle], value))
+                low = middle + 1;
+            else
+                high = middle;
+        }
+        if (low >= field_8 || field_14(&value, field_4[low]))
+            return -1;
+        return low;
+    }
 };
 
 // A production record (0x50 bytes): what 0x52d3a0 finds by its id, and the
@@ -49,6 +68,9 @@ public:
     virtual int FUN_005287c0(int a);
     virtual Class_00735134 *FUN_005283f0(unsigned flags);  // the deleting destructor
 
+    int FUN_0052df60(int item);         // whether it has every item the item needs
+    void FUN_00529640(int item);        // the item researched: into field_c
+
     int field_4;
     int field_8;
     // The research items it has, by their index (0x767ac0's items):
@@ -71,14 +93,28 @@ public:
 // An entry of a player's research queue (0x2c bytes; 0x46e880 makes one)
 struct Type_0046e880 {
     int field_0;                        // the research item, by its index
-    BYTE field_4;                       // 1: not numbered (field_28 -1); 0 and 2 are
-                                        // what 0x46e170 looks for to go on with
+    BYTE field_4;                       // 0 waiting, 1 held (0x46ec50 toggles it; not
+                                        // numbered), 2 being researched (0x46f0f0)
     BYTE unknown_5[3];
-    int field_8[5];                     // 0 at first
-    int field_1c;                       // 0x531eb0's at first
-    int field_20;                       // 0x46e880 computes it (__ftol)
-    int field_24;
-    int field_28;                       // its number in the queue from 1 (0x46e170), or -1
+    int field_8;                        // what's been paid for it: its cost less this is
+                                        // what's left (0x46f0f0)
+    int field_c[4];                     // what each of the player's parts paid: 0x46ea90
+                                        // gives it back to each part there is
+    int field_1c;                       // its cost (the item's 0x531eb0)
+    int field_20;                       // its time at the player's rate (0x46f0d0); the
+                                        // rate's change scales it (0x46ef20)
+    int field_24;                       // the same, scaled the same
+    int field_28;                       // its number in the queue from 1, or -1 if held
+
+    // Inline in 0x46e880, which then clears field_c again itself
+    Type_0046e880()
+    {
+        for (int i = 0; i < 4; i++)
+            field_c[i] = 0;
+        field_4 = 0;
+        field_8 = 0;
+        field_28 = -1;
+    }
 };
 
 // A player's research queue (the shape of MFC's CArray, vtable 0x730a48;
@@ -90,6 +126,28 @@ public:
     virtual int FUN_00473dc0(int a);
     virtual int FUN_00473f60(int a);
     virtual Class_00730a48 *FUN_0046bd70(unsigned flags);  // the deleting destructor
+
+    void FUN_00474800(int size, int grow, int a);   // MFC's SetSize
+    // MFC's Add, inline
+    __forceinline void add(const Type_0046e880 &entry)
+    {
+        int n = field_8;
+        FUN_00474800(n + 1, -1, 1);
+        field_4[n] = entry;
+    }
+    // MFC's RemoveAt with a count of one, inline; its DestructElements
+    // loop does nothing for these elements, but VC6 still takes the
+    // element's address before the copy, as the original does
+    __forceinline void remove_at(int index)
+    {
+        int move = field_8 - (index + 1);
+        Type_0046e880 *gone = &field_4[index];
+        for (int n = 1; n--; gone++)
+            ;
+        if (move)
+            memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
+        field_8 -= 1;
+    }
 
     Type_0046e880 *field_4;             // the elements
     int field_8;                        // how many
