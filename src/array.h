@@ -159,7 +159,7 @@ inline void destruct_elements(Class_0073d150 **elements, int count)
 }
 
 template <class A>
-inline void array_set_size(A *array, int new_size)
+__forceinline void array_set_size(A *array, int new_size)
 {
     typedef typename A::Element T;
     if (new_size == 0) {

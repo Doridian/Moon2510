@@ -471,7 +471,8 @@ news. That loop matters: without it VC6 8168 doesn't know the memset's
 length is a multiple of four and adds a byte tail. `array_set_size` in
 src/array.h is that code for any array class that names its `Element`;
 0x58d980 (an `Add` on the AI's array of words) matches with it.
-`DestructElements` is `destruct_elements`: nothing for plain elements, so
+It's `__forceinline`: VC6 8168 calls it out of line from a function that
+has it three times (0x607910). `DestructElements` is `destruct_elements`: nothing for plain elements, so
 their arrays compile as before, and a release for each counted reference
 the array drops. The original's counted elements are a class of their
 own, whose destructor (0x404820) its SetSize calls when emptying the
@@ -682,6 +683,26 @@ loads the queue's data pointer ahead of a store to the player before it,
 the original after. The search for an item the player
 has (`Class_0072cd70::index_of`) is a binary search with the items'
 comparison, `__stdcall` (0x4389c0, `ret 8`).
+
+### The meshes' readers
+
+`src/mesh.cpp`: the header every `.msh` starts with
+(`Class_0073ae94::ReadMeshHeader`, 0x5efb40, the meshes' base's slot 4),
+a geometry mesh (0x6080a0, `Class_0073af5c`'s slot 4) and its chain of
+nodes (0x607910, `Class_0073af84`); src/mesh.h has the header's and the
+node's fields (docs/FORMATS.md, "Meshes"). The first two match. The
+header's blocks are read as the game reads them, a block at a time into
+fields of fixed width that hold no pointers. The node reads its vertex
+count and blocks in an inline function of their own (with the three
+returns in one, as the original has them), the faces' and the keys'
+arrays through MFC's SetSize inline (`array_set_size`) or out of line
+(0x608100, 0x608380), and one variable for the name's length and the
+four counts. It's an equivalent: after the faces, VC6 8168 puts the
+count's address in edx where the original has eax, three times. The
+four replays agree; each game reads 42 to 115 geometry meshes through
+0x6080a0 and 11 to 58 headers through the original's address (the
+trees' reader, 0x5c9470, calls it). 0x607910 counts none: only ours call
+it, 0x6080a0 and itself for the next node, straight.
 
 ## Probes
 

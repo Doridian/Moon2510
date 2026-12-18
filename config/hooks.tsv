@@ -1152,6 +1152,9 @@
 005b5560	Class_0073ac24::FUN_005b5560	match
 005b5580	Class_0073ac24::FUN_005b5580	match
 005b55a0	FUN_005b55a0	match
+005efb40	Class_0073ae94::ReadMeshHeader	match
+00607910	Class_0073af84::FUN_00607910	equiv	VC6 8168 takes edx where the original takes eax for the address of the count it reads, after the faces (three times), and eax for ecx once (the same values)
+006080a0	Class_0073af5c::FUN_006080a0	match
 00630160	FUN_00630160	match
 006320b0	Class_00730a1c::FUN_006320b0	match
 00667c90	FUN_00667c90	match
