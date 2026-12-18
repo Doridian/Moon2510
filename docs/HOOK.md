@@ -262,9 +262,10 @@ and three 16-bit words the constructor (0x4767c0) clears, at +0x28. The
 words are one object, `Type_004127b0`, after its constructor, which clears
 them:
 - 0x536f20 copies a unit's into one.
-- Three natives (0x536e90, 0x536f70, 0x537000) get them from slot 330 for
-  some units, otherwise from 0x536f20, and return one part each, as the
-  first three do.
+- Three natives (`GetPositionX_4`, `GetPositionY_3`, `GetPositionZ_2`)
+  get them from slot 330 for some units, otherwise from 0x536f20, and
+  return one part each, as the first three (`GetPositionX_53`, `_Y_52`,
+  `_Z_51`) do.
 
 That puts the unit's first fields in `Class_00730aec`, to +0x2e. The constructor's stores go on to +0x40, but where the class's
 own fields end and its derived classes' begin isn't known yet, so the
@@ -303,11 +304,13 @@ Four more named ones, each with what it settles:
 - `GetScriptUnit_467`: asks the player (0x4735b0).
 - 0x5884b0: acts only for the player's part that `DAT_00767a68` gives
   (0x47e0a0), and hands its arguments and its level's index to 0x5725c0.
-- 0x5371a0 and 0x537480: a unit's player's number (from the part, 0x5371e0)
-  and whether its +0x74 is set.
-- 0x537110: the distance between two points, as 0x537650 counts it: the
-  larger difference and half the smaller, each through 0x537630, taken by
-  reference.
+- `GetUnitPlayerNumber` and 0x537480: a unit's player's number (from the
+  part, 0x5371e0) and whether its +0x74 is set.
+- `Distance`: between two points, as 0x537650 counts it: the larger
+  difference and half the smaller, each through 0x537630, taken by
+  reference. `DistanceTo` calls a unit's slot 95, the same measure from
+  its position (0x536e30; a unit with a list's, 0x4c4d30, from its first
+  unit's).
 - 0x58d340, 0x58d3c0, 0x58d380, 0x58d400, 0x58d480 and 0x58d440: each
   hands one of the AI's six arrays and an index below 32 to the AI's
   0x579230. The arrays are at +0x14c to +0x1b0, every 0x14 bytes
@@ -331,9 +334,9 @@ Four more named ones, each with what it settles:
   equivalent: the original takes a reference on the new object and gives
   it back at once with two stores, which VC6 8168 folds into one test.
   0x5885f0 calls it with -1 as the last argument.
-- 0x58d4c0 (700 call sites): gives the player's AI a script to run. It
-  builds the path from the AI players' directory, the name and the
-  extension, with the string's inline assignment and appending
+- `SetAIScript` (0x58d4c0, 700 call sites): gives the player's AI a
+  script to run. It builds the path from the AI players' directory, the
+  name and the extension, with the string's inline assignment and appending
   (`Type_006fe590::append`). It loads the script (0x6cf060), makes a
   running copy for the AI's part (0x6ce670), keeps the copy at the AI's
   +0x2c8 and runs its first tick (0x6ce4f0). The script classes are in
@@ -512,7 +515,7 @@ Two (0x4c6490, 0x4c63f0) test the index against the list before -1, so
 their branch for all of it is never taken; they're written as the game
 has them. An element copies and assigns with its unit held and releases
 it when done (`Type_004c25a0`'s copy, assignment and destructor, inline):
-0x4c6970 swaps two.
+`SwapListUnits` swaps two.
 
 ### Every native
 

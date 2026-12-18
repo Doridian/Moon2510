@@ -14,6 +14,30 @@
 00468830	func	SaveMisAndLnd	opens a file by string resource 0x1302 (%s.mis) with mode 0x6002 and adds it to the index with the value 0x0700444d; calls SaveLnd, then WriteMisBody
 00468bf0	func	LoadLnd	opens a .lnd alone (magic 0x0400444c from its index entry, or 0x0300444c in the file), reads its size and calls ReadLnd
 00479420	func	ParseMisObjectLine	parses each line of a .mis's objects (ReadMisBody's loop) with the formats 'bridge %s %d, %d, %d, %d, %d' (00745698) and '%d, %d, ... %s # %s %s %s %s' (00745654, 00745620)
+004b5f80	func	GetHP_55	script native #55, reports no name: calls the unit's slot 48 (the hit points at +0x44 through 0x54b690, as GetHP does) without GetHP's report; named after it by its registration
+004b5fb0	func	GetMaxHP_54	script native #54, reports no name: calls the unit's slot 49 (0x410220 in the units), the value RegenerateHP's 0x4152f0 raises the hit points (+0x44) to; named by its registration
+004b5fe0	func	GetPositionX_53	script native #53, reports no name: the high byte of the unit's first position word (+0x28; x in 256ths of a tile, docs/HOOK.md); the scripts pass it where they pass GetPointX and GetStartingPointX (Distance's and CommandMove's x); named by its registration, as the other position natives
+004b6000	func	GetPositionY_52	script native #52, reports no name: the high byte of the unit's second position word (+0x2a; y), passed where GetPointY and GetStartingPointY go; named by its registration
+004b6020	func	GetPositionZ_51	script native #51, reports no name: the top three bits of the unit's third position word (+0x2c; z, the layer), passed as CommandMove's z; named by its registration
+004b7300	func	GetAmmo_111	script native #111, reports no name: calls the unit's slot 58 (the ammunition, 0x410320), as GetAmmo does, without its report; named by its registration
+004c62c0	func	GetPositionX_303	script native #303, reports no name: x of the first unit in a Class_00733594's list (+0x28's high byte, as GetPositionX_53), or the object's +0x138 with an empty list; named by its registration
+004c6300	func	GetPositionY_302	script native #302, reports no name: y of the first unit in a Class_00733594's list (+0x2a's high byte), or +0x13c with an empty list; named by its registration
+004c6340	func	GetPositionZ_301	script native #301, reports no name: z of the first unit in a Class_00733594's list (+0x2c's top three bits), or +0x140 with an empty list; named by its registration
+004c6790	func	GetListSize	script native #295, reports no name: a Class_00733594's count of units in its list (+0x11c)
+004c67b0	func	GetListUnit	script native #294, reports no name: the unit at an index of a Class_00733594's list (+0x118's elements' +0), 0 outside it
+004c68e0	func	IsInList	script native #289, reports no name: whether an object is one of the units in a Class_00733594's list
+004c6970	func	SwapListUnits	script native #286, reports no name: two elements of a Class_00733594's list swapped, by their indices
+00536e00	func	DistanceTo	script native #73, reports no name: calls the unit's slot 95, which in the units is 0x536e30 (Distance's measure, 0x537650 of 0x537630s, from the unit's position bytes +0x29/+0x2b to the arguments) and in Class_00733594 0x4c4d30 (the same from its first unit's)
+00536e90	func	GetPositionX_4	script native #4, reports no name: x (the high byte of the first position word) of an object given as its argument, a building of kinds 0x10 or 0x19 through its slot 330, else its own (+0x28); named by its registration
+00536f70	func	GetPositionY_3	script native #3, reports no name: y (the second word's high byte) as GetPositionX_4; named by its registration
+00537000	func	GetPositionZ_2	script native #2, reports no name: z (the third word's top three bits) as GetPositionX_4; named by its registration
+00537090	func	GetHighestPlayerNumber	script native #1, reports no name: the highest index of the player table at 00767a6c (16 entries) that holds a player (0x5370a0's count, less one)
+005370c0	func	IsPlayer	script native #1236, reports no name: whether the player table at 00767a6c holds a player at this number (0 to 15)
+00537110	func	Distance	script native #0, reports no name: between two points, the larger of |x1-x2| and |y1-y2| (0x537630) plus half the smaller (0x537650); the scripts pass it GetPositionX_53/Y_52 and GetPointX/Y
+005371a0	func	GetUnitPlayerNumber	script native #103, reports no name: for a unit or building (slot 0's bits 0x101), its player's part's +0x1c (0x5371e0), the number GetNumber returns; -1 otherwise
+005371f0	func	IsBuilding	script native #102, reports no name: whether the object's kind (slot 0) has the bits 0x10101, Class_0072c744's, the buildings GetNumberOfBuildings_458 counts (docs/FORMATS.md)
+005374c0	func	GetBuildingKind	script native #1234, reports no name: for a building (0x10101) its +0xfc (0x5374f0), the kind GetNumberOfBuildings_457 counts by (a building's value 31); 0 otherwise
+00537520	func	GetHeading	script native #1237, reports no name: the unit's byte at +0x2e (0x537540), the heading (docs/HOOK.md, the replay's record: it turns as a vehicle does)
 0055bf50	func	ReadLnd	the .lnd's reader after its magic and size, called by LoadMisAndLnd and LoadLnd: the name, the tile set (by id at version 4, else by string resource 0x1104, %s.dat) given to LoadTerrainDat, then the grids SaveLnd writes
 0055c8c0	func	SaveLnd	opens a file by string resource 0x1301 (%s.lnd) with mode 0x6002 and adds it to the index with the value 0x0400444c; writes what ReadLnd reads
 0055eb20	func	ReadMisBody	called by LoadMisAndLnd after ReadLnd: the changes to the .lnd's grids, word pairs, then the object lines given to ParseMisObjectLine; WriteMisBody writes the same
@@ -177,6 +201,10 @@
 0058cd70	func	Attack_421	script native #421 (registered in ScriptNatives_RegisterAll); reports itself as 'Attack' to ReportScriptError_*, as does another native, registered with other argument types: an overload, named by its registration
 0058ced0	func	RussianAttack_423	script native #423 (registered in ScriptNatives_RegisterAll); reports itself as 'RussianAttack' to ReportScriptError_*, as does another native, registered with other argument types: an overload, named by its registration
 0058d0c0	func	RussianAttack_420	script native #420 (registered in ScriptNatives_RegisterAll); reports itself as 'RussianAttack' to ReportScriptError_*, as does another native, registered with other argument types: an overload, named by its registration
+0058d4c0	func	SetAIScript	script native #409, reports no name: the player's AI given a script by name: the AI players' scripts directory (007498c8), the name and the scripts' extension (00745498) loaded with 0x6cf060, instantiated for the AI's player (0x6ce670) into the AI's +0x2c8 and started (0x6ce4f0)
+0058e0d0	func	IsAlly	script native #1005, reports no name: the other player's bit (+0x30) tested against the part's +0x24, which 0x46fce0 (SetAlly's command 0x11f, through 0x470000) fills from the player's +0x3e: its allies (+0x3c) and itself
+0058e100	func	IsEnemy	script native #1006, reports no name: the other player's bit tested against the player's +0x44, which 0x46fda0 (SetEnemy's command 0x11d, through 0x46fe00) sets and SetAlly's and SetNeutral's clear
+0058e140	func	IsNeutral	script native #1004, reports no name: the other player's bit tested against the player's +0x42, which 0x46fd40 (SetNeutral's command 0x11e, through 0x46ff00) sets and SetAlly's and SetEnemy's clear
 005906f0	func	GetWorldNum	script native #899 (registered in ScriptNatives_RegisterAll); reports itself as 'GetWorldNum' to ReportScriptError_*, the only function to do so
 00590760	func	SetTimer	script native #897 (registered in ScriptNatives_RegisterAll); reports itself as 'SetTimer' to ReportScriptError_*, the only function to do so
 005907b0	func	EndMission	script native #896 (registered in ScriptNatives_RegisterAll); reports itself as 'EndMission' to ReportScriptError_*, the only function to do so
@@ -752,6 +780,14 @@
 006ce190	func	ReportScriptError_SI	formats the script-error message at 00754adc (object, name, a %s and a %d argument)
 006ce1c0	func	ReportScriptError_SIIIII	formats the script-error message at 00754b04 (object, name, a %s and five %d arguments)
 006d13b0	func	ScriptNative::ScriptNative	constructor of the 0x3c-byte native descriptor: stores the native's address, copies a name, takes a refcounted return type and a 0-terminated list of argument types; called 1240 times, all from ScriptNatives_RegisterAll
+006d1d90	func	PrintString	script native #9, reports no name: its string formatted with '%s' (00754e48) by 0x619740, which writes it into the scrolling text at 00a308d0 (lines of 256 bytes, newlines and tabs handled); the scripts pass it string constants
+006d1db0	func	PrintNumber	script native #7, reports no name: its integer formatted with '%d' (00740cb0) by 0x619740, as PrintString
+006d1dd0	func	ScriptHelper_Release	the type helper registered 13 times (#13, #107, ... #1221), one per counted type, that scripts call when they drop a value: gives up a reference (release, src/counted.h); docs/SCRIPTS.md, The type helpers
+006d1e00	func	ScriptHelper_Hold	the type helper registered 13 times (#12, #106, ... #1220), one per counted type, that scripts call when they copy a value: takes a reference (+8 of the counted base); docs/SCRIPTS.md, The type helpers
+006d1e30	func	ScriptHelper_SerializePlayer	the type helper registered as #477: a player variable read from the script-state stream (00a66d1c) while its mode has the read bit (0x6ef240), else written (0x6ef0b0); docs/SCRIPTS.md, The type helpers
+006d1e60	func	ScriptHelper_SerializeCounted	the type helper registered 14 times (#11, #105, ... #1219): a counted variable read from the script-state stream (00a66d1c) while its mode has the read bit, the object it held released first, else written; docs/SCRIPTS.md, The type helpers
+006d1ed0	func	ScriptHelper_SerializeInt	the type helper registered as #5: an integer variable read from the script-state stream (00a66d1c, 4 bytes by 0x6f4590) while its mode has the read bit, else written (0x6f4990); docs/SCRIPTS.md, The type helpers
+006d1f10	func	Random	script native #1137, reports no name: a number below its argument (0 for none) from the C runtime's rand() step (x * 214013 + 2531011, bits 16-30) on the game's state at 00757134
 006d1f60	func	ScriptNatives_RegisterAll	makes the script VM's 1240 native-function descriptors, one ScriptNative::ScriptNative call each with a native's address and its type objects; the only caller of it (tools/script_bindings.py)
 00700ef0	func	CallSetThreadExecutionState	LoadLibraryA on kernel32.dll, GetProcAddress for SetThreadExecutionState, calls it with its argument if present, FreeLibrary
 00701030	func	adler32	zlib 1.1.3 adler32.c, matches byte for byte (make zlib-check)

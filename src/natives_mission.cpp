@@ -811,7 +811,7 @@ extern "C" int DAT_00757134;            // the first of the simulation's generat
 
 // A random number below n (0 for none), from the simulation's first
 // generator: the C runtime's rand(), inline on the game's own state
-extern "C" int __stdcall FUN_006d1f10(int n)
+extern "C" int __stdcall Random(int n)
 {
     if (n > 0) {
         DAT_00757134 = DAT_00757134 * 214013 + 2531011;

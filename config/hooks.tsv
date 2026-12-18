@@ -103,11 +103,11 @@
 004b5ef0	FUN_004b5ef0	match
 004b5f30	FUN_004b5f30	match
 004b5f50	FUN_004b5f50	match
-004b5f80	FUN_004b5f80	match
-004b5fb0	FUN_004b5fb0	match
-004b5fe0	FUN_004b5fe0	match
-004b6000	FUN_004b6000	match
-004b6020	FUN_004b6020	match
+004b5f80	GetHP_55	match
+004b5fb0	GetMaxHP_54	match
+004b5fe0	GetPositionX_53	match
+004b6000	GetPositionY_52	match
+004b6020	GetPositionZ_51	match
 004b6040	FUN_004b6040	match
 004b6080	FUN_004b6080	match
 004b60b0	FUN_004b60b0	match
@@ -141,7 +141,7 @@
 004b71f0	FUN_004b71f0	match
 004b72a0	FUN_004b72a0	match
 004b72e0	FUN_004b72e0	match
-004b7300	FUN_004b7300	match
+004b7300	GetAmmo_111	match
 004b7330	FUN_004b7330	match
 004b7370	FUN_004b7370	match
 004b73b0	FUN_004b73b0	match
@@ -211,23 +211,23 @@
 004c6260	FUN_004c6260	match
 004c6290	FUN_004c6290	match
 004c62b0	FUN_004c62b0	match
-004c62c0	FUN_004c62c0	match
-004c6300	FUN_004c6300	match
-004c6340	FUN_004c6340	match
+004c62c0	GetPositionX_303	match
+004c6300	GetPositionY_302	match
+004c6340	GetPositionZ_301	match
 004c6380	FUN_004c6380	equiv	registers only: the original saves ebx and edi after the kind test, VC6 8168 at the start
 004c63f0	FUN_004c63f0	equiv	registers only: the original saves ebx and esi after the index test, VC6 8168 at the start
 004c6490	FUN_004c6490	match
 004c6500	FUN_004c6500	match
 004c6550	FUN_004c6550	match
-004c6790	FUN_004c6790	match
-004c67b0	FUN_004c67b0	match
+004c6790	GetListSize	match
+004c67b0	GetListUnit	match
 004c67e0	FUN_004c67e0	match
 004c6830	FUN_004c6830	match
 004c6870	FUN_004c6870	match
 004c68b0	FUN_004c68b0	match
-004c68e0	FUN_004c68e0	match
+004c68e0	IsInList	match
 004c6920	FUN_004c6920	match
-004c6970	FUN_004c6970	equiv	the kept copy's words read in another order, and registers
+004c6970	SwapListUnits	equiv	the kept copy's words read in another order, and registers
 004c6ae0	FUN_004c6ae0	match
 004c82b0	Class_00733b90::FUN_004c82b0	match
 004c8ff0	Class_00733b90::FUN_004c8ff0	match
@@ -299,18 +299,18 @@
 00536870	FUN_00536870	match
 00536920	FUN_00536920	match
 005369b0	FUN_005369b0	match
-00536e00	FUN_00536e00	match
-00536e90	FUN_00536e90	match
-00536f70	FUN_00536f70	match
-00537000	FUN_00537000	match
-00537090	FUN_00537090	match
+00536e00	DistanceTo	match
+00536e90	GetPositionX_4	match
+00536f70	GetPositionY_3	match
+00537000	GetPositionZ_2	match
+00537090	GetHighestPlayerNumber	match
 005370a0	FUN_005370a0	match
-005370c0	FUN_005370c0	match
+005370c0	IsPlayer	match
 005370f0	FUN_005370f0	match
-00537110	FUN_00537110	match
+00537110	Distance	match
 00537160	FUN_00537160	match
-005371a0	FUN_005371a0	match
-005371f0	FUN_005371f0	match
+005371a0	GetUnitPlayerNumber	match
+005371f0	IsBuilding	match
 00537220	FUN_00537220	match
 005372b0	FUN_005372b0	match
 005372f0	FUN_005372f0	match
@@ -322,9 +322,9 @@
 00537420	FUN_00537420	match
 00537450	FUN_00537450	match
 00537480	FUN_00537480	match
-005374c0	FUN_005374c0	match
+005374c0	GetBuildingKind	match
 00537500	FUN_00537500	match
-00537520	FUN_00537520	match
+00537520	GetHeading	match
 00547ac0	FUN_00547ac0	match
 0054e710	FUN_0054e710	match
 0054e740	FUN_0054e740	match
@@ -567,7 +567,7 @@
 0058d400	FUN_0058d400	match
 0058d440	FUN_0058d440	match
 0058d480	FUN_0058d480	match
-0058d4c0	FUN_0058d4c0	match
+0058d4c0	SetAIScript	match
 0058d690	FUN_0058d690	equiv	MFC's SetSize for the array's counted elements: the original's elements are a class whose destructor (0x404820) the size-0 path calls; ours are pointers, released inline, and VC6 8168 calls the construction and release helpers out of line
 0058d8f0	FUN_0058d8f0	equiv	MFC's RemoveAll inline, each element released as delete would: VC6 8168 drops the second null test (as in GetUnit_878), and keeps the array's data in another register
 0058d980	FUN_0058d980	match
@@ -576,9 +576,9 @@
 0058db40	FUN_0058db40	match
 0058dfc0	FUN_0058dfc0	match
 0058dff0	FUN_0058dff0	match
-0058e0d0	FUN_0058e0d0	match
-0058e100	FUN_0058e100	match
-0058e140	FUN_0058e140	match
+0058e0d0	IsAlly	match
+0058e100	IsEnemy	match
+0058e140	IsNeutral	match
 0058e180	FUN_0058e180	match
 0058e1b0	FUN_0058e1b0	match
 0058e230	FUN_0058e230	match
@@ -1185,14 +1185,14 @@
 006cf540	Class_0073cf04::FUN_006cf540	match
 006cf580	Class_0073cf04::FUN_006cf580	match
 006d02d0	Class_0073cf04::FUN_006d02d0	match
-006d1d90	FUN_006d1d90	match
-006d1db0	FUN_006d1db0	match
-006d1dd0	FUN_006d1dd0	match
-006d1e00	FUN_006d1e00	match
-006d1e30	FUN_006d1e30	match
-006d1e60	FUN_006d1e60	equiv	the release's second null test, as GetUnit_878's; the stream in ebx from the start, where the original copies it there from ecx
-006d1ed0	FUN_006d1ed0	equiv	the original stores each call's result in the argument's slot, which is dead; VC6 8168 drops the store in every form tried (a kept result, the parameter reused, inline get and put)
-006d1f10	FUN_006d1f10	match
+006d1d90	PrintString	match
+006d1db0	PrintNumber	match
+006d1dd0	ScriptHelper_Release	match
+006d1e00	ScriptHelper_Hold	match
+006d1e30	ScriptHelper_SerializePlayer	match
+006d1e60	ScriptHelper_SerializeCounted	equiv	the release's second null test, as GetUnit_878's; the stream in ebx from the start, where the original copies it there from ecx
+006d1ed0	ScriptHelper_SerializeInt	equiv	the original stores each call's result in the argument's slot, which is dead; VC6 8168 drops the store in every form tried (a kept result, the parameter reused, inline get and put)
+006d1f10	Random	match
 006f3060	FUN_006f3060	fix	the clock: the performance counter, not rdtsc (src/clock.cpp)
 006f3070	FUN_006f3070	fix	the clock's rate exactly, not a calibration whose use wraps at a 4.295 GHz TSC
 006f32e0	FUN_006f32e0	match

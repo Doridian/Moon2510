@@ -516,14 +516,14 @@ extern "C" int __stdcall FUN_004b5ef0(Class_00730aec *unit)
     return unit->FUN_0049bd90_s111();
 }
 
-extern "C" int __stdcall FUN_004b5f80(Class_00730aec *unit)
+extern "C" int __stdcall GetHP_55(Class_00730aec *unit)
 {
     if (unit)
         return unit->FUN_005463b0();
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b5fb0(Class_00730aec *unit)
+extern "C" int __stdcall GetMaxHP_54(Class_00730aec *unit)
 {
     if (unit)
         return unit->FUN_005463b0_s49();
@@ -752,7 +752,7 @@ extern "C" int __stdcall FUN_004b72e0(Class_00730aec *unit)
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b7300(Class_00730aec *unit)
+extern "C" int __stdcall GetAmmo_111(Class_00730aec *unit)
 {
     if (unit)
         return unit->FUN_005463b0_s58();
@@ -1291,7 +1291,7 @@ extern "C" int __stdcall FUN_005369b0(Class_00730aec *unit, int a, int b, int c)
     return 0;
 }
 
-extern "C" int __stdcall FUN_00536e00(Class_00730aec *unit, int a, int b)
+extern "C" int __stdcall DistanceTo(Class_00730aec *unit, int a, int b)
 {
     if (unit)
         return unit->FUN_00630160_s95(a, b);
@@ -1478,21 +1478,21 @@ extern "C" int __stdcall FUN_004b5f50(Class_00730aec *unit)
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b5fe0(Class_00730aec *unit)
+extern "C" int __stdcall GetPositionX_53(Class_00730aec *unit)
 {
     if (!unit)
         return 0;
     return unit->field_28.field_0 >> 8;
 }
 
-extern "C" int __stdcall FUN_004b6000(Class_00730aec *unit)
+extern "C" int __stdcall GetPositionY_52(Class_00730aec *unit)
 {
     if (!unit)
         return 0;
     return unit->field_28.field_2 >> 8;
 }
 
-extern "C" int __stdcall FUN_004b6020(Class_00730aec *unit)
+extern "C" int __stdcall GetPositionZ_51(Class_00730aec *unit)
 {
     if (!unit)
         return 0;
@@ -1554,12 +1554,12 @@ extern "C" Class_0073d150 *__stdcall FUN_004b74b0(Class_00730aec *unit, int a)
         return 0;                                                           \
     }
 
-POSITION_NATIVE(FUN_00536e90, position.field_0 >> 8)
-POSITION_NATIVE(FUN_00536f70, position.field_2 >> 8)
-POSITION_NATIVE(FUN_00537000, position.field_4 >> 13)
+POSITION_NATIVE(GetPositionX_4, position.field_0 >> 8)
+POSITION_NATIVE(GetPositionY_3, position.field_2 >> 8)
+POSITION_NATIVE(GetPositionZ_2, position.field_4 >> 13)
 
 // The unit's player's number, or -1
-extern "C" int __stdcall FUN_005371a0(Class_0072b6fc *unit)
+extern "C" int __stdcall GetUnitPlayerNumber(Class_0072b6fc *unit)
 {
     if (unit && (unit->FUN_00404110() & 0x101) == 0x101)
         return unit->FUN_00477690()->FUN_005371e0();
@@ -1579,7 +1579,7 @@ extern "C" int __stdcall FUN_00537650(const int &a, const int &b);  // the large
 
 // The distance between two points, as 0x537650 counts it (registered
 // without the script's object)
-extern "C" int __stdcall FUN_00537110(int x1, int y1, int x2, int y2)
+extern "C" int __stdcall Distance(int x1, int y1, int x2, int y2)
 {
     return FUN_00537650(FUN_00537630(x1 - x2), FUN_00537630(y1 - y2));
 }
@@ -1610,7 +1610,7 @@ extern "C" void __stdcall FUN_004c6920(Class_00733594 *unit, unsigned bits, int 
 }
 
 // Whether the object is in the list
-extern "C" int __stdcall FUN_004c68e0(Class_00733594 *unit, Class_0073d150 *object)
+extern "C" int __stdcall IsInList(Class_00733594 *unit, Class_0073d150 *object)
 {
     if (unit)
         for (int i = 0; i < unit->field_11c; i++)
@@ -1647,14 +1647,14 @@ extern "C" void __stdcall FUN_004c67e0(Class_00733594 *unit, int index, int a, i
     }
 }
 
-extern "C" Class_00730aec *__stdcall FUN_004c67b0(Class_00733594 *unit, int index)
+extern "C" Class_00730aec *__stdcall GetListUnit(Class_00733594 *unit, int index)
 {
     if (unit && index >= 0 && index < unit->field_11c)
         return unit->field_118[index].field_0;
     return 0;
 }
 
-extern "C" int __stdcall FUN_004c6790(Class_00733594 *unit)
+extern "C" int __stdcall GetListSize(Class_00733594 *unit)
 {
     if (unit)
         return unit->field_11c;
@@ -1679,21 +1679,21 @@ extern "C" int __stdcall FUN_004c6550(Class_00733594 *unit, int index, int a, Cl
 
 // The first unit's position words (src/unit.h); without one, the unit's
 // own +0x138 to +0x140, read even without the object
-extern "C" int __stdcall FUN_004c6340(Class_00733594 *unit)
+extern "C" int __stdcall GetPositionZ_301(Class_00733594 *unit)
 {
     if (unit && unit->field_11c)
         return unit->field_118[0].field_0->field_28.field_4 >> 13;
     return unit->field_140;
 }
 
-extern "C" int __stdcall FUN_004c6300(Class_00733594 *unit)
+extern "C" int __stdcall GetPositionY_302(Class_00733594 *unit)
 {
     if (unit && unit->field_11c)
         return unit->field_118[0].field_0->field_28.field_2 >> 8;
     return unit->field_13c;
 }
 
-extern "C" int __stdcall FUN_004c62c0(Class_00733594 *unit)
+extern "C" int __stdcall GetPositionX_303(Class_00733594 *unit)
 {
     if (unit && unit->field_11c)
         return unit->field_118[0].field_0->field_28.field_0 >> 8;
@@ -1969,7 +1969,7 @@ extern "C" int __stdcall FUN_004c5540(Class_00733594 *unit, int a)
 }
 
 // The unit's byte at +0x2e
-extern "C" int __stdcall FUN_00537520(Class_00730aec *unit)
+extern "C" int __stdcall GetHeading(Class_00730aec *unit)
 {
     if (unit)
         return *unit->FUN_00537540();
@@ -1992,7 +1992,7 @@ KIND_NATIVE(FUN_005373c0, 0x20c00101)
 KIND_NATIVE(FUN_00537390, 0x4c00101)
 KIND_NATIVE(FUN_00537360, 0x10c00101)
 KIND_NATIVE(FUN_00537330, 0x2c00101)
-KIND_NATIVE(FUN_005371f0, 0x10101)
+KIND_NATIVE(IsBuilding, 0x10101)
 
 // A unit (0xc00101) for which 0x537280 says no
 extern "C" int __stdcall FUN_005372b0(Class_0073d150 *object)
@@ -2004,7 +2004,7 @@ extern "C" int __stdcall FUN_005372b0(Class_0073d150 *object)
 }
 
 // A building's kind (+0xfc), or 0
-extern "C" int __stdcall FUN_005374c0(Class_0073d150 *object)
+extern "C" int __stdcall GetBuildingKind(Class_0073d150 *object)
 {
     if (object && (object->FUN_00404110() & 0x10101) == 0x10101)
         return static_cast<Class_0072c744 *>(object)->FUN_005374f0();
@@ -2231,7 +2231,7 @@ extern "C" int __stdcall FUN_004c5d00(Class_00733594 *unit, int index)
 }
 
 // Two units of the list swapped, by their indices
-extern "C" void __stdcall FUN_004c6970(Class_00733594 *unit, int a, int b)
+extern "C" void __stdcall SwapListUnits(Class_00733594 *unit, int a, int b)
 {
     if (unit && a >= 0 && a < unit->field_11c && b >= 0 && b < unit->field_11c) {
         Type_004c25a0 *first = &unit->field_118[a];

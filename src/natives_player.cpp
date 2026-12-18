@@ -497,7 +497,7 @@ extern "C" const char DAT_007498c8[];   // the AI players' scripts' directory
 extern "C" const char DAT_00745498[];   // the scripts' extension
 
 // The player's AI given a script, by its name, to run
-extern "C" void __stdcall FUN_0058d4c0(Class_00733b90 *player, const char *name)
+extern "C" void __stdcall SetAIScript(Class_00733b90 *player, const char *name)
 {
     if (player && name) {
         Class_0073ab3c *ai = player->FUN_004c8ff0();
@@ -639,7 +639,7 @@ extern "C" void __stdcall FUN_0058d310(Class_00733b90 *player, int a)
 }
 
 // The other player's bit among this part's
-extern "C" int __stdcall FUN_0058e0d0(Class_00733b90 *player, Class_00733b90 *other)
+extern "C" int __stdcall IsAlly(Class_00733b90 *player, Class_00733b90 *other)
 {
     if (player && other)
         return other->field_8->field_30 & player->field_24;
@@ -677,13 +677,13 @@ extern "C" Class_00730a1c *__stdcall FUN_005370f0(int number)
 }
 
 // Registered without the script's object: the highest player number taken
-extern "C" int __stdcall FUN_00537090()
+extern "C" int __stdcall GetHighestPlayerNumber()
 {
     return FUN_005370a0() - 1;
 }
 
 // Whether there's a player of this number
-extern "C" int __stdcall FUN_005370c0(int number)
+extern "C" int __stdcall IsPlayer(int number)
 {
     if (number >= 0 && number < 16)
         return FUN_005370f0(number) != 0;
@@ -1035,14 +1035,14 @@ extern "C" int __stdcall FUN_00572a60()
 }
 
 // The other player's bit in this one's +0x42 or +0x44
-extern "C" int __stdcall FUN_0058e140(Class_00733b90 *player, Class_00733b90 *other)
+extern "C" int __stdcall IsNeutral(Class_00733b90 *player, Class_00733b90 *other)
 {
     if (player && other)
         return player->field_8->field_42 & other->field_8->field_30;
     return 0;
 }
 
-extern "C" int __stdcall FUN_0058e100(Class_00733b90 *player, Class_00733b90 *other)
+extern "C" int __stdcall IsEnemy(Class_00733b90 *player, Class_00733b90 *other)
 {
     if (player && other)
         return player->field_8->field_44 & other->field_8->field_30;

@@ -45,11 +45,10 @@ range or class), so two people don't do the same work:
   A `?` after a base means the evidence conflicts: check it with
   `tools/classes.py --explain`.
 - **Name the remaining script natives.** Every native is decompiled in
-  `src/natives_*.cpp` and played (docs/HOOK.md), but about 400 of the
-  functions in `config/hooks.tsv` still carry their `FUN_` name: they
-  report no name, or a borrowed one, which isn't evidence
-  (docs/SCRIPTS.md, "Errors and names"). Establish what they are from
-  their own code. `.eco` files call natives by index and carry no names.
+  `src/natives_*.cpp` and played (docs/HOOK.md), but 363 of them still
+  carry their `FUN_` name: they report no name, or a borrowed one, which
+  isn't evidence (docs/SCRIPTS.md, "Errors and names"). Establish what
+  they are from their own code, as the first 36 were. `.eco` files call natives by index and carry no names.
   `make script-usage` lists the 365 natives the scripts call, most-used
   first if you sort it.
 - **The renderer interface.** docs/SUBSYSTEMS.md has the blocks: the three

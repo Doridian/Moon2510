@@ -7,13 +7,13 @@
 #include "counted.h"
 #include "stream.h"
 
-extern "C" void __stdcall FUN_006d1e00(Class_0073d150 *object)
+extern "C" void __stdcall ScriptHelper_Hold(Class_0073d150 *object)
 {
     if (object)
         object->field_8++;
 }
 
-extern "C" void __stdcall FUN_006d1dd0(Class_0073d150 *object)
+extern "C" void __stdcall ScriptHelper_Release(Class_0073d150 *object)
 {
     release(object);
 }
@@ -32,12 +32,12 @@ extern "C" int __cdecl FUN_00619740(const char *format, ...);
 extern "C" const char DAT_00754e48[];
 extern "C" const char DAT_00740cb0[];
 
-extern "C" int __stdcall FUN_006d1d90(const char *text)
+extern "C" int __stdcall PrintString(const char *text)
 {
     return FUN_00619740(DAT_00754e48, text);
 }
 
-extern "C" int __stdcall FUN_006d1db0(int value)
+extern "C" int __stdcall PrintNumber(int value)
 {
     return FUN_00619740(DAT_00740cb0, value);
 }
@@ -48,7 +48,7 @@ extern "C" int __stdcall FUN_006d1db0(int value)
 extern "C" Class_0073d078 *DAT_00a66d1c;
 
 // An integer variable
-extern "C" void __stdcall FUN_006d1ed0(int *variable)
+extern "C" void __stdcall ScriptHelper_SerializeInt(int *variable)
 {
     if (DAT_00a66d1c->field_4 & 1) {
         DAT_00a66d1c->FUN_006f4590(variable, 4);
@@ -59,7 +59,7 @@ extern "C" void __stdcall FUN_006d1ed0(int *variable)
 }
 
 // A player variable: players aren't counted, so the one read replaces it
-extern "C" void __stdcall FUN_006d1e30(Class_0073d150 **variable)
+extern "C" void __stdcall ScriptHelper_SerializePlayer(Class_0073d150 **variable)
 {
     if (DAT_00a66d1c->field_4 & 1)
         DAT_00a66d1c->FUN_006ef240(variable);
@@ -69,7 +69,7 @@ extern "C" void __stdcall FUN_006d1e30(Class_0073d150 **variable)
 
 // A variable of a counted type: the object it holds let go of before one is
 // read into it
-extern "C" void __stdcall FUN_006d1e60(Class_0073d150 **variable)
+extern "C" void __stdcall ScriptHelper_SerializeCounted(Class_0073d150 **variable)
 {
     Class_0073d078 *stream = DAT_00a66d1c;
     if (stream->field_4 & 1) {

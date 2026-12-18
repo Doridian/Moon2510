@@ -92,6 +92,22 @@ This is the evidence for natives' names:
 `make script-bindings PROPOSE=1` prints symbols.tsv lines for any native
 whose reported name has become unique and isn't in the file yet.
 
+The 399 natives that report no name are named from their own code, where
+it says what they are: the fields they read and the functions that set
+those fields (`IsAlly`, `IsEnemy` and `IsNeutral` read the bits that
+`SetAlly`'s, `SetEnemy`'s and `SetNeutral`'s commands set), the strings
+they use (`SetAIScript`'s directory), what the scripts pass them and do
+with their results (`GetPositionX_53` goes where `GetPointX` goes), and
+for the units' natives, the function in the slot they call in the
+classes that fill it (`GetMaxHP_54`'s slot 49 is what `RegenerateHP`
+raises the hit points to). A native that does what a named one does
+under another registration, or one of a family (the position natives),
+is named by its registration as the overloads are. 36 are named so far;
+the rest keep their address names. Most of those call a unit's slot
+whose functions (many beside the natives, 0x4b5930 to 0x4b7780) pass a
+number to 0x535e10, 0x535e40 or 0x535ef0, or read fields that aren't
+worked out yet.
+
 ## What the scripts use
 
 The scripts are compiled machine code that calls natives directly, so
@@ -119,9 +135,10 @@ value pushed twice, a call to the type's 0x6d1e00 (it pops one copy), the
 variable's old value pushed and a call to 0x6d1dd0, then the remaining copy
 popped into the variable. So the scripts call them with the value alone,
 and the code agrees:
-- 0x6d1e00 takes a reference on the object (+8, as the counted base,
-  `src/counted.h`).
-- 0x6d1dd0 releases one, as the game does inline elsewhere.
+- 0x6d1e00, `ScriptHelper_Hold`, takes a reference on the object (+8, as
+  the counted base, `src/counted.h`).
+- 0x6d1dd0, `ScriptHelper_Release`, releases one, as the game does inline
+  elsewhere.
 - 0x547ac0 does nothing, for the types that need nothing done (the
   integers' 8 and 10; 478 and 479, 2,282 call sites). It's also the
   default of 37 of the units' slots.
@@ -133,10 +150,12 @@ variables. `00a66d1c` is the stream a script's state goes through:
 Each helper gets a variable's address. While the stream's mode has its
 read bit (docs/FORMATS.md, "The streams"), the helper reads the variable,
 and otherwise it writes it:
-- 0x6d1ed0, the integers': 4 bytes (0x6f4590, 0x6f4990).
-- 0x6d1e30, the players': an object (0x6ef240 reads one into the variable,
+- 0x6d1ed0, `ScriptHelper_SerializeInt`, the integers': 4 bytes (0x6f4590,
+  0x6f4990).
+- 0x6d1e30, `ScriptHelper_SerializePlayer`, the players': an object (0x6ef240 reads one into the variable,
   0x6ef0b0 writes one).
-- 0x6d1e60, the counted types': as the players', but before it reads, it
+- 0x6d1e60, `ScriptHelper_SerializeCounted`, the counted types': as the
+  players', but before it reads, it
   releases the object the variable holds.
 
 All six are in `src/natives_runtime.cpp`, with two flag 1 natives beside
