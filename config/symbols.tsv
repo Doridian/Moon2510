@@ -766,7 +766,18 @@
 005c27d0	func	LoadGlide	LoadLibraryExA on its argument into g_hGlide, then GetProcAddress for every (name, slot) pair of g_GlideProcs (_grDrawLine@8, _grDrawPoint@4, ...)
 005c2830	func	UnloadIjl	FreeLibrary on g_hIjl, the module LoadIjl loads
 005c2860	func	LoadIjl	LoadLibraryExA on its argument into g_hIjl, then GetProcAddress for every (name, slot) pair of g_IjlProcs (ijlInit, ijlFree, ijlRead, ...)
+005eebd0	func	LoadMesh	formats the name with string resource 0x1201 (the .msh) and opens it, else 0x1202 (the text source); falls back to 'XXDEFAULT' (00750f6c); a text source whose first line is 'Dynamic' (0074f5f4) goes to the geometry class's text reader; called by 0x5ef7a0, which caches meshes by name (docs/FORMATS.md, meshes)
+005efb40	func	ReadMeshHeader	compares the magic 'MESH' (0x4853454d) and version 1, then reads the header's words and blocks; slot 4 of the meshes' base class (vtable 0073ae94), called first by both kinds' readers (0x6080a0, 0x5c9470)
 005ffd60	func	LoadMultiMonitorApi	LoadLibraryA on user32.dll, GetProcAddress for GetMonitorInfoA and EnumDisplayMonitors, FreeLibrary if they're missing
+006015f0	func	ParseMeshVertexList	reads a mesh text source's 'Vertex' lines ('%f,%f,%f') after the 'VertexList' keyword ParseMeshObject dispatches on
+00601830	func	ParseMeshUVVertexList	reads 'UVVertex' lines ('%f,%f') after the 'UVVertexList' keyword ParseMeshObject dispatches on
+00601a50	func	ParseMeshNormalList	reads 'Normal' lines ('%f,%f,%f') after the 'NormalList' keyword ParseMeshObject dispatches on
+00601c90	func	ParseMeshFaceList	reads 'Face' lines (ten or seven '%d') after the 'FaceList' keyword ParseMeshObject dispatches on
+00601f30	func	ParseMeshBoxes	reads 'Box' lines ('%f,%f,%f,%d,%d,%d,%d') after the 'Boxes' keyword ParseMeshObject dispatches on
+00602090	func	ParseMeshSlots	reads 'Slot' lines ('%c%c,%d,%f,...') after the 'Slots' keyword ParseMeshObject dispatches on; the two letters looked up in the table at 00751538
+00602340	func	ParseMeshLights	reads 'Light' and 'Omni' lines after the 'Lights' keyword ParseMeshObject dispatches on
+006027a0	func	ParseMeshAnimation	reads the 'TcbRotation', 'Translation' and 'TcbScale' keys after the 'Animation' keyword ParseMeshObject dispatches on
+00603300	func	ParseMeshObject	parses an 'Object' block of a mesh's text source: the keywords 'Position', 'Barrel', 'ViewerFaced', 'Rotor', 'VertexList', 'Lights', 'UVVertexList', 'NormalList', 'FaceList', 'Boxes', 'Slots', 'Animation' and nested 'Object's, into a geometry node (Class_0073af84)
 0060d380	func	LoadTunnelsAtd	opens 'Terrains\Tunnels.atd' (00751bc0) and parses its 'Tunnels', 'Tunnel', 'Point', 'Light1' and 'Light2' keywords
 0066e4e0	func	InitDirectInput	the only caller of DirectInputCreateA; uses GUID_SysKeyboard and GUID_SysMouse (make subsystems: dinput)
 0067bea0	func	LoadOleAut32Procs	LoadLibraryExA on its argument into g_hOleAut32, then GetProcAddress for each entry of the zero-terminated (name, slot) table g_OleAut32Procs (VariantTimeToSystemTime)

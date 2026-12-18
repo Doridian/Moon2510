@@ -134,8 +134,12 @@ What everything else stands on, in an order that lets us see and test it:
             still to come, from the code that reads them.
       - [x] Language: `tools/lan.py`, `make lan-check`.
       - [x] Sound packs: `tools/wpk.py`, `make wpk-check`.
-      - [x] Meshes' layout: `tools/msh.py`, `make msh-check`. What the
-            vertex fields and arrays hold is still to come.
+      - [x] Meshes' layout: `tools/msh.py`, `make msh-check`.
+      - [x] What the meshes' fields hold, from their readers, the
+            renderer and the reader of their text source: the vertices,
+            faces, animation keys, node hierarchy, lights, slots and
+            footprint; `tools/msh.py obj` (docs/FORMATS.md). Most slot
+            codes' meanings are still open.
       - [x] Levels' and terrains' layout: `tools/lnd.py` (`.lnd` and the
             terrains' tile sets, `make lnd-check`) and `tools/mis.py`
             (`.mis`, `make mis-check`). The readers are found through

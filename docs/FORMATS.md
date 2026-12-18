@@ -628,41 +628,217 @@ make wpk-check                                            # all of them, byte fo
 ## Meshes (`.msh`)
 
 1,179 files, almost all in `Meshes.wd`. `tools/msh.py` parses them and
-describes their nodes. `make msh-check` parses all of them and writes each
-back byte for byte.
-
-Every mesh starts with the header 0x5efb40 reads: `MESH`
-(`0x4853454D`), version 1 (0x5efb40 refuses anything else), four words,
-then blocks of 0x30, 0xc0, 0x70, 0x20, 0x10, 0x10, 0x20, 0x188 and 8
-bytes. That's 872 bytes. The object has four bytes between the second 0x10
-block and the next one that the file doesn't fill. The header's first word
-says which class reads the rest:
-
-- **0, geometry** (983 files; 0x6080a0, then 0x607910): a word, then a
-  chain of nodes. A node:
-
-  | field | | |
-  | --- | --- | --- |
-  | vertices | a u32, the count | |
-  | blocks | a u32 count, then that many 0xa0-byte blocks | four vertices each, ten fields of four floats; the reader scales the seventh and eighth fields by `DAT_009dd0c0` |
-  | word | a u32 (+0x28) | |
-  | texture | a string, the name 0x5ece90 is given | |
-  | arrays | four: each a u32 count, then elements of 8, 12, 12 and 64 bytes | |
-  | word, 12 bytes, a byte | +0x80, +0x84, +0x90 | |
-  | more | a u32: if it isn't zero, another node follows | |
-
-- **1, tree** (196 files; 0x5c9470, `Class_0073acf0`): 0x9c bytes of
-  fixed fields, two strings (the second given to 0x5ece90), then a count
-  and that many child meshes. Each child is a whole mesh with its own
-  header, read by the same function (the child class's slot 4).
-
-A string here is a u32 length, then that many bytes. What the header's
-blocks and the arrays hold isn't established beyond their sizes.
+names their fields, `make msh-check` parses all of them, recomputes the
+header fields the game derives from others and writes each back byte for
+byte, and `tools/msh.py obj` writes a mesh's geometry as Wavefront OBJ.
 
 ```
-tools/msh.py info dump/wd/Meshes.wd/meshes/disable.msh   # the kind and the nodes
-make msh-check                                           # all of them, byte for byte
+tools/msh.py info -v dump/wd/Meshes.wd/meshes/UCSBBA.msh   # the header's fields and the nodes'
+tools/msh.py obj dump/wd/Meshes.wd/meshes/UCSBBA.msh -f 99 # to dump/msh/, each animation at its last frame
+make msh-check                                             # all of them, byte for byte
 ```
+
+### Loading
+
+0x5ef7a0 keeps the meshes in a table by name and loads a missing one with
+`LoadMesh` (0x5eebd0). That opens the name with string resource 0x1201
+(the `.msh`) and, failing that, 0x1202 (a text source, `.aod`), and falls
+back to `XXDEFAULT`. A `.msh` gets its class from the value of its index
+entry: 1 (the 196 trees) the tree, `Class_0073acf0` (0x430 bytes), none
+the geometry, `Class_0073af5c` (0x670). Both derive from
+`Class_0073ae94`, whose slot 4 is `ReadMeshHeader` (0x5efb40) and slot 5
+its writer (0x5efdc0). The class's slot 4 reads the rest: 0x6080a0 the
+geometry, 0x5c9470 the tree.
+
+The archives hold one text source (`Update001.wd`, `meshes\UCSBBA.aod`,
+beside its `.msh`). The game's reader of them, for a source whose first
+line is `Dynamic` (0x600c60, then `ParseMeshObject`, 0x603300) or a tree
+(0x5c8710), fills the same fields as the `.msh` readers, and its keywords
+are where the fields' names below come from. The text's y is negated as
+it's read; a `.msh` holds the game's coordinates. For geometry it also
+computes the header's derived fields (0x607220, 0x6070e0), which a `.msh`
+holds already. Comparing UCSBBA's two, the `.msh`'s x and y are the
+source's moved by -0.5.
+
+Coordinates: z is up, and the footprint's cells (below) are 1.0 wide.
+Fixed-point values are in 1/256 (0x736190 and 0x73ac98 convert).
+
+### The header
+
+Every mesh starts with the header `ReadMeshHeader` reads: `MESH`
+(`0x4853454D`), version 1 (anything else refused), then the fields below,
+read into the object from +0xc. The file has no room for +0x1bc..+0x1c0.
+File offset = object offset - 4 up to +0x1bc, - 8 after.
+
+| object | size | field | |
+| --- | --- | --- | --- |
+| +0xc | 4 | kind | 0 geometry, 1 tree |
+| +0x10 | 4 | footprint | the cells of a 4x4 grid the object stands on: cell x + 4y is bit 15 - (x + 4y) |
+| +0x14 | 4 | frames | the frame counts of four animations, animation a in byte 3 - a (`Animation a, n` in the source) |
+| +0x18 | 4 | frame | the current frame of each animation, likewise; 0 in the files. 0x604410 reads it for every node |
+| +0x1c | 0x30 | points | slots 1 to 4 again, as floats (x, y, z); (-0.5, -0.5, 0) when unused |
+| +0x4c | 0xc0 | spot lights 1 to 4 | 0x30 each, below |
+| +0x10c | 0x70 | omni lights 1 to 4 | 0x1c each, below |
+| +0x17c | 0x20 | heights | an i16 per footprint cell: its height in 1/256 |
+| +0x19c | 0x10 | cell flags | a byte per cell, four flags (the four integers of its `Box` line) |
+| +0x1ac | 0x10 | facings | the footprint turned to each of four facings (0x607220): the low 16 bits the cells, the top byte four 2-bit numbers from their extent |
+| +0x1c0 | 0x20 | facing flags | a u64 per facing: the cells' flags turned likewise, four bits a cell |
+| +0x1e0 | 0x188 | slots 1 to 49 | 8 bytes each, below (the object's +0x1d8 + 8n) |
+| +0x368 | 8 | extent | four u16: the top level's vertices' \|max y\|, \|min y\|, \|max x\|, \|min x\| in 1/256 (0x6070e0). 0x547e30, on the map's grid, reads them |
+
+The footprint comes from the source's `Box x, y, z, f1, f2, f3, f4` lines
+(`ParseMeshBoxes`, 0x601f30): the cell from x and y, the height from z, the
+flags from f1 to f4 (bits 0 to 3). `make msh-check` turns every footprint
+as 0x607220 does and compares the facings' low bits, and recomputes the
+extent.
+
+**Slots** (`ParseMeshSlots`, 0x602090): points where things go. Each is
+three i16, x, y, z in 1/256 (`0x8000` each when the mesh has no such
+slot), a byte, the direction from the line's first point to its second
+(256 to a turn), and a byte from its tenth value (0x80 when it has none).
+A source names a slot with two letters and a number, and the table at
+0x751538 gives each code its slots:
+
+| slots | code | | slots | code |
+| --- | --- | --- | --- | --- |
+| 1-4 | `BC`, `SC` (also the floats at +0x1c) | | 33-36 | `WT` |
+| 5-8 | `MI` (the node it's given in gets bit 0x1000 << (n - 1)) | | 37-38 | `CH` |
+| 9-12 | `SS` | | 39-40 | `ST` |
+| 13-16 | the spot lights' positions | | 41-42 | `SE` |
+| 17-20 | the omni lights' positions | | 43-44 | `SK` |
+| 21-24 | `TR` | | 45 | `IN` |
+| 25-28 | `HT` | | 46 | `CE` |
+| 29-32 | `SM` | | 47, 48, 49 | `PR`, `MV`, `LN` |
+
+What the codes stand for isn't established beyond `MI` and `BC`: the
+renderer (0x604410) asks the object drawn (its slot 0x84, with i from 0
+to 3) for what's attached to it, draws attachment i at slot 5 + i in the
+node that has bit 0x1000 << i, and the attachment's own attachments at the
+attachment mesh's points (+0x1c). 0x605f50 gives slot 5 + i's position the
+same way, for 0x44cab0 and 0x44e700.
+
+**Lights** (`ParseMeshLights`, 0x602340), from `Light n, ...` (twelve
+floats: a point, a second point, three values, and a colour) and `Omni n,
+...` (seven: a point, a value, a colour). The positions go to the slots
+above as well. A spot light, 0x30 bytes:
+
+| | field | from |
+| --- | --- | --- |
+| +0 | x, y, z | the first point |
+| +0xc | r, g, b | the last three values |
+| +0x18 | reach | the distance to the second point (an octagonal estimate) |
+| +0x1c | heading | the direction to the second point in x, y, 0 to 255 (a u32) |
+| +0x20 | | tan(the seventh value / 2): the cone |
+| +0x24 | | the eighth value × reach / 2 |
+| +0x28 | | the second point's height over the first, per unit across |
+| +0x2c | | the ninth value |
+
+An omni light, 0x1c bytes: x, y, z, r, g, b, then its value. Only two
+meshes have one.
+
+### Geometry (kind 0)
+
+After the header, 0x6080a0 reads a u32 (+0x5d4) and then the first node,
+which is embedded in the mesh at +0x5d8 (`Class_0073af84`, 0x94 bytes,
+read by 0x607910). A node:
+
+| node | field | | |
+| --- | --- | --- | --- |
+| +0x14 | vertices | u32 | the count |
+| +0x4 | vertex blocks | u32 count, then 0xa0 bytes each | four vertices each, below |
+| +0x28 | flags | u32 | below |
+| +0x2c | texture | a string | the name, given to 0x5ece90, which keeps the textures by name and falls back to `Textures\Default.tex` (00750e24) |
+| +0x34 | faces | u32 count, 8 bytes each | three u16 vertex indices, a u16 of flags |
+| +0x48 | scales | u32 count, 12 bytes each | x, y, z: one per frame of the node's animation (`TcbScale` keys, interpolated) |
+| +0x5c | translations | u32 count, 12 bytes each | the node's position at each frame (`Translation`) |
+| +0x70 | rotations | u32 count, 64 bytes each | a 4x4 matrix per frame (`TcbRotation`) |
+| +0x80 | animation | u32 | which of the four animations the keys follow (0 to 3) |
+| +0x84 | position | 3 floats | the node's place when it has no translations (`Position`) |
+| +0x90 | barrel | u8 | the barrel's number, with flag 0x200 (`Barrel`) |
+| +0x24 | more | u32 | not zero: another node follows (read into a new one) |
+
+The vertex blocks are four vertices side by side: field k of a block is
+four floats at +0x10k, one per vertex (vertex i is lane i % 4 of block
+i / 4):
+
+| field | | |
+| --- | --- | --- |
+| 0, 1, 2 | position x, y, z | `VertexList` |
+| 3, 4, 5 | normal x, y, z | `NormalList`; unit length in every file |
+| 6, 7 | u, v | `UVVertexList`, v as 1 - the source's. The reader multiplies both by 0x9dd0c0, which the renderer sets: 256 under Glide (0x5da010), 1 under Direct3D (0x5b67e0) and OpenGL (0x5f0530) |
+| 8 | | 0 in every file (the text reader writes 0) |
+| 9 | two u16 per vertex | at +0x90 + 2·lane an earlier vertex with the same normal, at +0x98 + 2·lane one at the same position; 0xffff if none |
+
+A face is three of the node's vertices; the source's faces name a
+position, a texture coordinate and a normal each, and the reader makes a
+vertex per distinct combination (0x6012c0). Bit 0 of the flags is always
+set; bit 1 when the face's normal points up (its z over 0.5). Faces are
+clockwise in the game's coordinates seen from the front.
+
+Each array of keys has one element per frame of the node's animation (the
+header's `frames`); an empty one leaves the node static. Every rotation in
+the files is orthonormal, with no translation.
+
+The flags:
+
+| bits | | |
+| --- | --- | --- |
+| 0-7 | levels closed | how many levels end before this node |
+| 0x100 | `ViewerFaced` | turned to face the viewer |
+| 0x200 | `Barrel` | turned by an angle the drawing sets (0x9dcd98, from the attached object's +0x2f) |
+| 0x400 | `Rotor` | turned about z by another (0x9dcd9c) |
+| 0x800 | child | opens a level: the node has its own transform under the current one (a nested `Object`) |
+| 0x1000 << i | | holds attachment i (`MI` slot i + 1, above) |
+
+The nodes are a tree written as a chain. The renderer (0x604410, the
+geometry class's slot 6) keeps a stack of matrices: for each node it pops
+as many as the low byte says; a node with 0x800 pushes the current one and
+builds its own on it: the translation for the current frame (else the
+position), the barrel's and rotor's turns, the rotation for the frame,
+the scale for the frame, each applied before the ones above (row vectors:
+0x5ee050 multiplies M × current). A node without 0x800 is drawn with the
+current one. The u32 at +0x5d4 is the count of levels closed after the
+last node. The frame is the header's byte for the node's animation.
+`tools/msh.py obj -f N` places the nodes this way at frame N (or each
+animation's last), barrel and rotor at rest, and writes y negated, as the
+source had it, so that the faces are counter-clockwise.
+
+The buildings' first animation (EDBBAB's, for one) raises their parts
+from below the ground: frame 0 is the building not yet built.
+
+### Trees (kind 1)
+
+0x5c9470 (`Class_0073acf0`'s slot 4) reads 0x9c bytes of fields after the
+header, two strings, then a count and that many child meshes, each a
+whole mesh with its own header, read by its class's slot 4 (all 251 in the
+files are trees). The fields, with the keywords of their text reader
+(0x5c8710):
+
+| object | field | |
+| --- | --- | --- |
+| +0x370 | effect | the kind after `Object`: 1 `Explosion`, 2 `Track`, 3 `ScaleableObject`, 4 `MappedExplosion`, 5 `FlatExplosion`, 6 `Laser`, 7 `LaserWall`, 8 `Shockwave`, 9 `line`, 10 `Sphere`, 11 `ElectricalCannon`, 12 `Lighting`, 13 `Smoke`, 14 `Kilwater`; 0 none |
+| +0x374 | `LightType` | 0 `Const`, 1 `Pyramid`, 2 `Trapezium`, 3 `Random` |
+| +0x378 | `Frames` | five i32: the first frame, the count (last - first + 1), the fourth value, the fifth, the third |
+| +0x38c | | two floats: 1 / the fourth and 1 / the fifth |
+| +0x394 | `Size` | a rectangle, x0, y0, x1, y1 (`Width w`: ±w/2) |
+| +0x3a4 | `Size2` | another; `Size` and `Width` set it too |
+| +0x3b4 | | `Size`'s fifth value, then half its width |
+| +0x3c0 | `Additive` | i32 |
+| +0x3c4 | `Light` | r, g, b, times the fourth value |
+| +0x3d0 | `Color` | four floats |
+| +0x3e0 | `Alpha` | its integer, then its two floats in reverse |
+| +0x3ec | `Scale` | two floats in reverse |
+| +0x3f4 | `Position` | x, y, z (sets `Position2` too) |
+| +0x400 | `Position2` | x, y, z |
+
+The strings: the name (`Mesh`, +0x410) and a texture (`Texture`, +0x414,
+given to 0x5ece90). A string is a u32 length, then that many bytes.
+
+### What's left
+
+The meaning of most slot codes, of the lights' three plain values and the
+facings' top byte; where the barrel's and rotor's angles come from; the mesh-level arrays at +0x608..+0x658,
+which no reader fills; the tree's third, fourth and fifth `Frames` values.
 
 ## Levels and terrains (`.lnd`, `.mis`, `.dat`)
 
