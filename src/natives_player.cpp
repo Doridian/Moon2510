@@ -860,7 +860,7 @@ extern "C" void __stdcall GiveAllBuildingsTo_463(Class_00733b90 *player, Class_0
 extern "C" void __stdcall GiveTo(Class_00733b90 *player, Class_00733b90 *other, Class_0072b6fc *unit)
 {
     if (player && other && unit && (unit->FUN_00404110() & 0x101) == 0x101) {
-        unit->FUN_00410030(other, 1);
+        unit->ChangePlayer(other, 1);
         return;
     }
     ReportScriptError_XX(DAT_00749bc4, player, (unsigned)other, (unsigned)unit);

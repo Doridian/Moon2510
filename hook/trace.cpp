@@ -73,11 +73,11 @@ static void read_object(ObjectRecord &r, int cell, const GridObject *object)
     r.field_2e = o->field_2e;
     r.field_2f = o->field_2f;
     r.field_30 = o->field_30;
-    r.hp = o->FUN_005463b0();
-    r.shield = o->FUN_005463b0_s50();
-    r.temperature = o->FUN_005463b0_s54();
-    r.electronics = o->FUN_005463b0_s56();
-    r.ammo = o->FUN_005463b0_s58();
+    r.hp = o->GetHP();
+    r.shield = o->GetShield();
+    r.temperature = o->GetTemperature();
+    r.electronics = o->GetElectronics();
+    r.ammo = o->GetAmmo();
     r.command = 0xFFFF;
     unsigned kind = o->FUN_00404110();
     if ((kind & 0x101) != 0x101)

@@ -424,10 +424,10 @@ extern "C" Class_0073d150 *__stdcall FUN_0049b9f0(Class_00730aec *unit)
     return 0;
 }
 
-extern "C" void __stdcall FUN_004b5900(Class_00730aec *unit, int a, int b, int c)
+extern "C" void __stdcall MoveToPoint(Class_00730aec *unit, int a, int b, int c)
 {
     if (unit)
-        unit->FUN_004c62b0_s97(a, b, c);
+        unit->MoveToPoint(a, b, c);
 }
 
 extern "C" void __stdcall FUN_004b5970(Class_00730aec *unit, int a, int b, int c)
@@ -472,22 +472,22 @@ extern "C" void __stdcall FUN_004b5c10(Class_00730aec *unit, int a, int b, int c
         unit->FUN_004786d0_s104(a, b, c, d);
 }
 
-extern "C" void __stdcall FUN_004b5c80(Class_00730aec *unit, Class_0073d150 *a)
+extern "C" void __stdcall MoveToObject(Class_00730aec *unit, Class_0073d150 *a)
 {
     if (unit && a)
-        unit->FUN_00547ac0_s105(a);
+        unit->MoveToObject(a);
 }
 
-extern "C" void __stdcall FUN_004b5df0(Class_00730aec *unit)
+extern "C" void __stdcall StopMoving_63(Class_00730aec *unit)
 {
     if (unit)
-        unit->FUN_004a7da0_s106();
+        unit->StopMoving();
 }
 
-extern "C" void __stdcall FUN_004b5e20(Class_00730aec *unit)
+extern "C" void __stdcall Land(Class_00730aec *unit)
 {
     if (unit)
-        unit->FUN_004a7da0_s107();
+        unit->Land();
 }
 
 extern "C" void __stdcall FUN_004b5e50(Class_00730aec *unit, int a)
@@ -502,11 +502,11 @@ extern "C" void __stdcall FUN_004b5e90(Class_00730aec *unit)
         unit->FUN_004a7da0_s109();
 }
 
-extern "C" int __stdcall FUN_004b5ec0(Class_00730aec *unit)
+extern "C" int __stdcall IsMoving_59(Class_00730aec *unit)
 {
     if (!unit)
         return 0;
-    return unit->FUN_0049bd90_s110();
+    return unit->IsMoving();
 }
 
 extern "C" int __stdcall FUN_004b5ef0(Class_00730aec *unit)
@@ -519,7 +519,7 @@ extern "C" int __stdcall FUN_004b5ef0(Class_00730aec *unit)
 extern "C" int __stdcall GetHP_55(Class_00730aec *unit)
 {
     if (unit)
-        return unit->FUN_005463b0();
+        return unit->GetHP();
     return 0;
 }
 
@@ -755,7 +755,7 @@ extern "C" int __stdcall FUN_004b72e0(Class_00730aec *unit)
 extern "C" int __stdcall GetAmmo_111(Class_00730aec *unit)
 {
     if (unit)
-        return unit->FUN_005463b0_s58();
+        return unit->GetAmmo();
     return 0;
 }
 
@@ -1229,16 +1229,16 @@ extern "C" int __stdcall FUN_00535160(Class_00730aec *unit)
     return 0;
 }
 
-extern "C" void __stdcall FUN_00536670(Class_00730aec *unit, int a)
+extern "C" void __stdcall Wait(Class_00730aec *unit, int a)
 {
     if (unit)
-        unit->FUN_00547ac0_s77(a);
+        unit->Wait(a);
 }
 
-extern "C" int __stdcall FUN_005366b0(Class_00730aec *unit)
+extern "C" int __stdcall IsWaiting(Class_00730aec *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s78();
+        return unit->IsWaiting();
     return 0;
 }
 
@@ -1294,7 +1294,7 @@ extern "C" int __stdcall FUN_005369b0(Class_00730aec *unit, int a, int b, int c)
 extern "C" int __stdcall DistanceTo(Class_00730aec *unit, int a, int b)
 {
     if (unit)
-        return unit->FUN_00630160_s95(a, b);
+        return unit->DistanceTo(a, b);
     return 0;
 }
 
@@ -1518,7 +1518,7 @@ extern "C" void __stdcall ChangePlayer(Class_0072b6fc *unit, Class_00733b90 *pla
 {
     if (unit && player) {
         if ((unit->FUN_00404110() & 0x40101) != 0x40101)
-            unit->FUN_00410030(player, 1);
+            unit->ChangePlayer(player, 1);
         return;
     }
     ReportScriptError_X(DAT_00749d3c, unit, (unsigned)player);
@@ -1705,16 +1705,16 @@ extern "C" void __stdcall FUN_004c62b0(Class_00733594 *, int, int)
 {
 }
 
-extern "C" void __stdcall FUN_004c6290(Class_00733594 *unit)
+extern "C" void __stdcall StopMoving_305(Class_00733594 *unit)
 {
     if (unit && unit->field_11c)
-        unit->FUN_004a7da0_s106();
+        unit->StopMoving();
 }
 
-extern "C" int __stdcall FUN_004c6260(Class_00733594 *unit)
+extern "C" int __stdcall IsMoving_306(Class_00733594 *unit)
 {
     if (unit && unit->field_11c)
-        return unit->FUN_0049bd90_s110();
+        return unit->IsMoving();
     return 0;
 }
 
@@ -1808,7 +1808,7 @@ extern "C" void __stdcall FUN_004c5bc0(Class_00733594 *unit)
 extern "C" int __stdcall FUN_004c4d00(Class_00733594 *unit, int a, int b)
 {
     if (unit && unit->field_11c)
-        return unit->FUN_00630160_s95(a, b);
+        return unit->DistanceTo(a, b);
     return 0;
 }
 
@@ -1889,7 +1889,7 @@ extern "C" int __stdcall FUN_004c6380(Class_00733594 *unit)
 {
     if (unit && (unit->FUN_00404110() & 0x20101) == 0x20101) {
         for (int i = 0; i < unit->field_11c; i++)
-            if (unit->field_118[i].field_0->FUN_0049bd90_s78())
+            if (unit->field_118[i].field_0->IsWaiting())
                 return 1;
         return 0;
     }
@@ -2023,16 +2023,16 @@ extern "C" int __stdcall GetBuildingKind(Class_0073d150 *object)
         return 0;                                                           \
     }
 
-GET_WORD_NATIVE(GetHP, FUN_005463b0, DAT_00749c40)
-GET_WORD_NATIVE(GetMaxHP, FUN_005463b0, DAT_00749c48)
-GET_WORD_NATIVE(GetAmmo, FUN_005463b0_s58, DAT_00749c64)
-GET_WORD_NATIVE(GetMaxAmmo, FUN_005463b0_s58, DAT_00749c6c)
-GET_WORD_NATIVE(GetShield, FUN_005463b0_s50, DAT_00749c88)
-GET_WORD_NATIVE(GetMaxShield, FUN_005463b0_s50, DAT_00749c94)
-GET_WORD_NATIVE(GetElectronics, FUN_005463b0_s56, DAT_00749cb8)
-GET_WORD_NATIVE(GetMaxElectronics, FUN_005463b0_s56, DAT_00749cc8)
-GET_WORD_NATIVE(GetTemperature, FUN_005463b0_s54, DAT_00749cf4)
-GET_WORD_NATIVE(GetMaxTemperature, FUN_005463b0_s54, DAT_00749d04)
+GET_WORD_NATIVE(GetHP, GetHP, DAT_00749c40)
+GET_WORD_NATIVE(GetMaxHP, GetHP, DAT_00749c48)
+GET_WORD_NATIVE(GetAmmo, GetAmmo, DAT_00749c64)
+GET_WORD_NATIVE(GetMaxAmmo, GetAmmo, DAT_00749c6c)
+GET_WORD_NATIVE(GetShield, GetShield, DAT_00749c88)
+GET_WORD_NATIVE(GetMaxShield, GetShield, DAT_00749c94)
+GET_WORD_NATIVE(GetElectronics, GetElectronics, DAT_00749cb8)
+GET_WORD_NATIVE(GetMaxElectronics, GetElectronics, DAT_00749cc8)
+GET_WORD_NATIVE(GetTemperature, GetTemperature, DAT_00749cf4)
+GET_WORD_NATIVE(GetMaxTemperature, GetTemperature, DAT_00749d04)
 
 // The Regenerate natives: a unit's or building's (0x101) method
 #define REGENERATE_NATIVE(name, method, text)                               \

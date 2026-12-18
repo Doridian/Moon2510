@@ -120,7 +120,7 @@ extern "C" int __stdcall GetNumberOfUnits_461(Class_00733b90 *player)
                             static_cast<Class_0072b6fc *>((*cell)->field_4[i]);         \
                         if ((object->FUN_00404110() & kind) == kind                     \
                             && object->FUN_00477690() == player)                        \
-                            object->FUN_00410030(other, 1);                             \
+                            object->ChangePlayer(other, 1);                             \
                     }                                                                   \
                 }                                                                       \
             }                                                                           \

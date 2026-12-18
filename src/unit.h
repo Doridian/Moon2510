@@ -8,7 +8,10 @@
 // function in its own vtable, arguments counted from that function's ret N.
 // Most hold default stubs (0x49bd90 fills 121, 0x547ac0 37, 0x5463a0 37),
 // named again with _s<slot> where they repeat. Types are ours where our code
-// calls the slot; the rest are ints until known.
+// calls the slot; the rest are ints until known. A slot whose function is
+// worked out has the name of what it does: the script native that calls it
+// and reports that name (GetHP), or the native named from it
+// (docs/SCRIPTS.md, "The units' slots").
 #ifndef E2150_UNIT_H
 #define E2150_UNIT_H
 
@@ -63,17 +66,17 @@ public:
     virtual int FUN_0049bd90_s45();
     virtual int FUN_0049bd90_s46();
     virtual int FUN_00477680();
-    virtual WORD FUN_005463b0();
+    virtual WORD GetHP();               // GetHP's and GetMaxHP's (+0x44 in Class_007372b8)
     virtual WORD FUN_005463b0_s49();
-    virtual WORD FUN_005463b0_s50();
+    virtual WORD GetShield();           // GetShield's and GetMaxShield's
     virtual int FUN_005463b0_s51();
     virtual int FUN_005463b0_s52();
     virtual int FUN_005463b0_s53();
-    virtual WORD FUN_005463b0_s54();
+    virtual WORD GetTemperature();      // GetTemperature's and GetMaxTemperature's
     virtual int FUN_005463b0_s55();
-    virtual WORD FUN_005463b0_s56();
+    virtual WORD GetElectronics();      // GetElectronics' and GetMaxElectronics'
     virtual int FUN_005463b0_s57();
-    virtual WORD FUN_005463b0_s58();
+    virtual WORD GetAmmo();             // GetAmmo's and GetMaxAmmo's
     virtual int FUN_005463b0_s59();
     virtual int FUN_004778c0(int a, int b, int c, int d, int e, int f, int g);
     virtual int FUN_004a7da0_s61();
@@ -92,8 +95,8 @@ public:
     virtual int FUN_005463a0_s74(int a);
     virtual int FUN_00630160_s75(int a, int b);
     virtual Class_0073d150 *FUN_00630160_s76(int a, int b);  // 0x4b74b0's
-    virtual int FUN_00547ac0_s77(int a);
-    virtual int FUN_0049bd90_s78();
+    virtual int Wait(int a);            // so many ticks: Class_0073619c's action 1 (0x536690)
+    virtual int IsWaiting();            // in action 1's state (0x5366d0)
     virtual int FUN_00547ac0_s79(int a);
     virtual int FUN_0049bd90_s80();
     virtual int FUN_0049bd90_s81();
@@ -110,9 +113,9 @@ public:
     virtual int FUN_0049bd90_s92();
     virtual int FUN_0049bd90_s93();
     virtual int FUN_0049bd90_s94();
-    virtual int FUN_00630160_s95(int a, int b);
+    virtual int DistanceTo(int a, int b);   // to a point (0x536e30)
     virtual int FUN_004a7da0_s96();
-    virtual int FUN_004c62b0_s97(int a, int b, int c);
+    virtual int MoveToPoint(int a, int b, int c);   // the vehicles' action 2 (0x4b5930)
     virtual int FUN_004c62b0_s98(int a, int b, int c);
     virtual int FUN_004c62b0_s99(int a, int b, int c);
     virtual int FUN_004c62b0_s100(int a, int b, int c);
@@ -120,12 +123,12 @@ public:
     virtual int FUN_004c62b0_s102(int a, int b, int c);
     virtual int FUN_004c62b0_s103(int a, int b, int c);
     virtual int FUN_004786d0_s104(int a, int b, int c, int d);
-    virtual int FUN_00547ac0_s105(Class_0073d150 *a);
-    virtual int FUN_004a7da0_s106();
-    virtual int FUN_004a7da0_s107();
+    virtual int MoveToObject(Class_0073d150 *a);    // its point as action 2, 3 or 5 (0x4b5ca0)
+    virtual int StopMoving();           // the vehicles' action 10 (0x4b5e10)
+    virtual int Land();                 // the vehicles' action 11 (0x4b5e40)
     virtual int FUN_00547ac0_s108(int a);
     virtual int FUN_004a7da0_s109();
-    virtual int FUN_0049bd90_s110();
+    virtual int IsMoving();             // the vehicles' +4 bit 0x1000 (0x4b5ee0)
     virtual int FUN_0049bd90_s111();
     virtual int FUN_004786e0();
     virtual int FUN_004786f0();
@@ -405,7 +408,7 @@ public:
     virtual int FUN_00410720(int a, int b);
     virtual int FUN_00410690(int a);
     virtual int FUN_00410640(int a, int b);
-    virtual int FUN_00410030(Class_00733b90 *player, int b);   // ChangePlayer's (b 1)
+    virtual int ChangePlayer(Class_00733b90 *player, int b);   // ChangePlayer's and GiveTo's (b 1)
     virtual int FUN_00547ac0_s361(int a);
     virtual int FUN_00630160_s362(int a, int b);
 
@@ -444,16 +447,48 @@ public:
                                         // the first next (0x40e4b0)
 };
 
+// A counted object held: its constructor (0x5fff60) clears it, its
+// destructor (0x497010) releases it as the game does inline
+struct Type_00537590 {
+    Type_00537590 *FUN_00537590(Class_0073d150 *object);  // the old one released
+                                        // (0x40bb50), the new one stored, not held
+
+    Class_0073d150 *field_0;
+};
+
+// The null object the game stores in a Type_00537590 it clears: 0, in .rdata
+extern "C" Class_0073d150 *const DAT_00736198;
+
+// What a unit with a script is asked to do next (0x14 bytes; constructor
+// 0x535210, destructor 0x535270): an action, by its number. The base's
+// setters (0x535e10, 0x535e40, 0x535ef0, 0x535f40) take the number and the
+// words each needs; the vehicles' slot 365 (0x4a8980) takes up actions 2 to
+// 12 and the base's (0x535c60) action 1.
+struct Type_00535210 {
+    WORD field_0;                       // the action; 0 none
+    WORD field_2;                       // a point: x, y and z (tiles; z the layer,
+    WORD field_4;                       // 0 or 1), as 0x414dc0 checks them; the
+    WORD field_6;                       // vehicles' destination (0x4a8a40)
+    WORD field_8;
+    WORD field_a;
+    WORD field_c;
+    WORD field_e;                       // action 1's ticks; action 9's one word
+    Type_00537590 field_10;             // an object (0x535cf0 holds it)
+};
+
 // A unit with a script (0x11c bytes; constructor 0x535190): the base of the
 // vehicles' classes (Class_00732688 and the five deriving from it). The
 // slots are written by tools/vtable.py (0073619c 0072b6fc).
 class Class_0073619c : public Class_0072b6fc {
 public:
     virtual int FUN_004a7da0_s363();
-    virtual int FUN_00535c00();
-    virtual int FUN_00535c60();
+    virtual int FUN_00535c00();         // its action's tick: 1 while it waits (state 1)
+                                        // or does nothing (0); the vehicles' 0x4a7ef0
+                                        // carries out the rest
+    virtual int FUN_00535c60();         // the action asked for taken up (0x535db0)
     virtual int FUN_00535dd0();
-    virtual int FUN_00536610(int a);
+    virtual int FUN_00536610(int a);    // 0 as it starts waiting, 1 as it's done: the
+                                        // bit 0x800000 of +4 set and cleared
 
     // Its own functions in the base's slots 9 (its script given), 8 and 40
     // (its tick), and its script's events with 0 to 2 arguments
@@ -465,8 +500,30 @@ public:
     void FUN_005359a0(int event, int a, int b);
     void FUN_005359c0(int event, int a, int b);
 
+    // Its own functions in the base's slots 77 (Wait), 78 (IsWaiting) and
+    // 80 (whether no action is asked for)
+    void FUN_00536690(int ticks);
+    int FUN_005366d0();
+    int FUN_00536740();
+
+    // Its action: one asked for with what it needs, the state it's in
+    void FUN_00535e10(WORD action);
+    void FUN_00535e40(WORD action, WORD e);
+    void FUN_00535ef0(WORD action, WORD x, WORD y, WORD z);
+    void FUN_00535f40(WORD action, WORD x, WORD y, WORD z, WORD e);
+    void FUN_00535db0();                // taken up at once while it's in state 0
+    int FUN_00535be0();                 // whether one is asked for
+    void FUN_00535bf0(int state);
+    int FUN_00535c50();                 // the state
+    int FUN_00535c90();                 // the action asked for
+
     Type_006ce670 *field_f4;            // its script, running
-    BYTE unknown_f8[0x11c - 0xf8];
+    int field_f8;                       // its action's state: 0 none, 1 waiting
+                                        // (action 1), 2 to 7 the vehicles' (0x4a7ef0)
+    BYTE unknown_fc[0x100 - 0xfc];
+    Type_00535210 field_100;            // the action asked for, until it's taken up
+    int field_114;                      // ticks left to wait (0x535c00)
+    BYTE unknown_118[0x11c - 0x118];
 };
 
 // An element of Class_00733594's list (0x18 bytes; 0x4c25a0 adds one): a

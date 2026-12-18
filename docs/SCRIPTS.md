@@ -102,11 +102,62 @@ for the units' natives, the function in the slot they call in the
 classes that fill it (`GetMaxHP_54`'s slot 49 is what `RegenerateHP`
 raises the hit points to). A native that does what a named one does
 under another registration, or one of a family (the position natives),
-is named by its registration as the overloads are. 36 are named so far;
+is named by its registration as the overloads are. 45 are named so far;
 the rest keep their address names. Most of those call a unit's slot
-whose functions (many beside the natives, 0x4b5930 to 0x4b7780) pass a
-number to 0x535e10, 0x535e40 or 0x535ef0, or read fields that aren't
-worked out yet.
+whose functions (many beside the natives, 0x4b5930 to 0x4b7780) ask the
+unit for an action ("The units' slots", below), or read fields that
+aren't worked out yet.
+
+## The units' slots
+
+Most unnamed natives call one slot of their unit (`src/natives_unit.cpp`),
+so they're named as their slot's functions are worked out, and the slot
+in `src/unit.h` takes the name too. A slot that a native reporting its
+name calls has that name: `GetHP`, `GetShield`, `GetTemperature`,
+`GetElectronics` and `GetAmmo` (slots 48, 50, 54, 56 and 58, each also
+its Max native's), `ChangePlayer` (360, also `GiveTo`'s).
+
+Many of the vehicles' slots (`Class_00732688`'s, 97 to 156, beside their
+natives at 0x4b5900 to 0x4b7b70) ask the unit for an **action**. Their
+base, the unit with a script (`Class_0073619c`, `src/unit.cpp`), keeps
+the action asked for at +0x100 (`Type_00535210`: its number, a point,
+a word and an object) and the state it's in at +0xf8. The setters
+(0x535e10 with the number alone, 0x535e40 with a word, 0x535ef0 with a
+point, 0x535f40 with both) store it and, while the state is 0, have slot
+365 take it up at once (0x535db0); otherwise the unit's tick does when
+the state goes back to 0 (0x535bb0). Slot 364 is the action's tick.
+- Action 1 is the base's: slot 365 (0x535c60, through 0x535ca0) moves
+  its word into +0x114 and goes to state 1, and slot 364 (0x535c00)
+  counts that down a tick at a time, then calls slot 367 with 1 and goes
+  back to 0. Slot 367 (0x536610) sets the bit 0x800000 of +4 with 0 and
+  clears it with 1. `Wait` asks for it (slot 77, 0x536690), `IsWaiting`
+  tells state 1 (slot 78, 0x5366d0).
+- Actions 2 to 12 are the vehicles' (slot 365, 0x4a8980, through
+  0x4a8a40). 2 to 8 take a point as the vehicle's destination (0x4b2800,
+  +0x11c to +0x11e: x, y, then z with other bits by the action), 9 a word
+  there, 10 the tile it's on (0x4b29a0), and go to state 2 (9 to 3, 12
+  to 4). In states 2 and 3 the vehicles' slot 364 (0x4a7ef0) moves them
+  (0x4a9330, or for the units whose value 38 has bits 3 to 5 at 3 to 5,
+  0x4ad420 and 0x4b1e30)
+  while the bit 0x1000 of +4 is set, and goes back to 0 once it isn't.
+  11 and 12 are only for those units. `MoveToPoint` asks for 2 (slot 97,
+  0x4b5930), `MoveToObject` for 2, 3 or 5 with an object's point (slot
+  105, 0x4b5ca0), `StopMoving_63` for 10 (slot 106), `Land` for 11 (slot
+  107), and `IsMoving_59` reads the bit (slot 110). Slots 98 to 104 ask
+  for 3 to 8 the same way, with other bits at +0x11e: what those bits do
+  isn't established, so their natives (0x4b5970, 0x4b59e0, ...) keep their
+  address names.
+- The vehicles' classes add actions of their own, 13 and up, asked for
+  by their own slots (0x19 and 0x1a by `Class_0072d2e4`'s 270 and 271,
+  0xe and 0xf by `Class_00731b44`'s 178 and 179, ...).
+
+The unit scripts are what tie these to the commands: a command of type t
+goes to the script's slot t ("By kind", below), and the script's slot
+for `CommandMove`'s type (7) passes its x, y and z straight to
+`MoveToPoint`, `CommandStop`'s calls `StopMoving_63`, `CommandLand`'s
+calls `Land` and `CommandEnter`'s passes its target to `MoveToObject`.
+The script then waits in a state of its own while `IsMoving_59` is set,
+or after `Wait` while `IsWaiting` is.
 
 ## What the scripts use
 
@@ -397,5 +448,6 @@ of scripts differ.
   are known, their meaning isn't.
 - Three of the type helpers (0x6d1e60, 0x6d1ed0, 0x6d1e30), and what the
   registration flag means for the helpers.
-- The natives that report no name (399), which need evidence from their
-  own code.
+- The natives that report no name (354 of 399 still unnamed), which need
+  evidence from their own code; most call the vehicles' slots 98 to 156,
+  whose actions and fields aren't worked out.
