@@ -89,4 +89,18 @@ public:
     int FUN_006ffaf0(Class_0073d078 *stream);   // written to one; 1
 };
 
+// A position handed over by value: the original's copy constructor (0x42cb30)
+// makes it where it's pushed; ours has none, so that VC6 copies it itself
+struct Type_0042cb30 {
+    const Type_004127b0 *position() const { return (const Type_004127b0 *)this; }
+
+    WORD field_0;
+    WORD field_2;
+    WORD field_4;
+};
+static __forceinline const Type_0042cb30 &by_value(const Type_004127b0 &position)
+{
+    return *(const Type_0042cb30 *)&position;
+}
+
 #endif

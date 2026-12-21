@@ -1131,16 +1131,16 @@ int Class_00732688::FUN_004b6920(int weapon)
             Class_00730aec *mount = FUN_005463a0(i);
             if (!mount)
                 continue;
-            if (is_weapon(mount) && ((Class_0072d8d4 *)mount)->field_78_bytes[1] & 1)
+            if (is_weapon(mount) && ((Class_0072d8d4 *)mount)->field_79 & 1)
                 return 1;
             mount = mount->FUN_005463a0(0);
-            if (mount && is_weapon(mount) && ((Class_0072d8d4 *)mount)->field_78_bytes[1] & 1)
+            if (mount && is_weapon(mount) && ((Class_0072d8d4 *)mount)->field_79 & 1)
                 return 1;
         }
     } else {
         Class_0072d8d4 *mount = FUN_004b5770(weapon);
         if (mount)
-            return mount->field_78_bytes[1] & 1;
+            return mount->field_79 & 1;
     }
     return 0;
 }
@@ -1152,16 +1152,16 @@ int Class_00732688::FUN_004b69e0(int weapon)
             Class_00730aec *mount = FUN_005463a0(i);
             if (!mount)
                 continue;
-            if (is_weapon(mount) && ((Class_0072d8d4 *)mount)->field_78_bytes[1] & 2)
+            if (is_weapon(mount) && ((Class_0072d8d4 *)mount)->field_79 & 2)
                 return 1;
             mount = mount->FUN_005463a0(0);
-            if (mount && is_weapon(mount) && ((Class_0072d8d4 *)mount)->field_78_bytes[1] & 2)
+            if (mount && is_weapon(mount) && ((Class_0072d8d4 *)mount)->field_79 & 2)
                 return 1;
         }
     } else {
         Class_0072d8d4 *mount = FUN_004b5770(weapon);
         if (mount)
-            return mount->field_78_bytes[1] & 2;
+            return mount->field_79 & 2;
     }
     return 0;
 }

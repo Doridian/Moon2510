@@ -230,6 +230,7 @@
 00415640	Class_0072b6fc::FUN_00415640	match
 00415750	Class_0072b6fc::FUN_00415750	match
 004157b0	Class_0072b6fc::FUN_004157b0	match
+00416040	Class_0072cd10::FUN_00416040	match
 00417cb0	Class_0072c744::FUN_00417cb0	match
 00418d30	Type_004127b0::FUN_00418d30	match
 0041a3f0	Class_0072c744::FUN_0041a3f0	match
@@ -401,26 +402,117 @@
 004388f0	Class_0072cd50::FUN_004388f0	match
 00438910	Class_0072cd60::FUN_00438910	match
 004389c0	FUN_004389c0	match
+0043a340	Class_0072d2e4::FUN_0043a340	match
+0043a3b0	Class_0072d2e4::FUN_0043a3b0	match
+0043a540	Class_0072d2e4::FUN_0043a540	match
+0043a730	Class_0072d2e4::FUN_0043a730	match
+0043ae70	Class_0072d2e4::FUN_0043ae70	match
+0043ae80	Class_0072d2e4::FUN_0043ae80	match
+0043aed0	Class_0072d2e4::FUN_0043aed0	match
+0043af70	Class_0072d2e4::FUN_0043af70	match
+0043b860	Class_0072d2e4::FUN_0043b860	match
+0043bce0	Class_0072d2e4::FUN_0043bce0	match
+0043bf60	Class_0072d2e4::FUN_0043bf60	match
+0043bf80	Class_0072d2e4::FUN_0043bf80	match
+0043c0d0	Class_0072d2e4::FUN_0043c0d0	match
+0043c240	Class_0072d2e4::FUN_0043c240	match
+0043f570	Class_0072d2e4::FUN_0043f570	equiv	where one of the jumps to a shared return 1 goes: to another copy of it than the original's
+0043f8a0	Class_0072d2e4::FUN_0043f8a0	equiv	the order of the work 3's rectangle: its bottom is worked out before its top, the original's top first; registers
+0043fa50	Class_0072d2e4::FUN_0043fa50	equiv	the two positions are handed over by value copied inline, the original's by 0x42cb30, which leaves the two bytes after each unset; registers
+0043fae0	FUN_0043fae0	match
+0043fbe0	FUN_0043fbe0	equiv	the two positions as in 0x43fa50; registers
+0043fc90	FUN_0043fc90	equiv	the blocks' order: the original has the work 4's test before the work 2's; two compares are of the low byte of a register just masked with 15, the original's of all of it, and its other bits are 0
+0044a2c0	Class_0072d2e4::FUN_0044a2c0	match
+0044a350	Class_0072d2e4::FUN_0044a350	equiv	registers and stack slots: the position and the point are the other way round, and the direction is read before the mesh
 0044a5c0	FUN_0044a5c0	match
+0044a5e0	Class_0072d2e4::FUN_0044a5e0	match
 0044a5f0	FUN_0044a5f0	match
+0044a610	Class_0072d2e4::FUN_0044a610	match
 0044a620	FUN_0044a620	match
+0044a640	Class_0072d2e4::FUN_0044a640	match
 0044a680	FUN_0044a680	match
+0044a6b0	Class_0072d2e4::FUN_0044a6b0	equiv	a register: the original has the building in eax as well as in ebx once it's stored
 0044a860	FUN_0044a860	match
+0044a880	Class_0072d2e4::FUN_0044a880	match
 0044a8b0	FUN_0044a8b0	match
+0044a8d0	Class_0072d2e4::FUN_0044a8d0	match
 0044a8e0	FUN_0044a8e0	match
+0044a900	Class_0072d2e4::FUN_0044a900	match
 0044a930	FUN_0044a930	match
+0044a960	Class_0072d2e4::FUN_0044a960	match
 0044aa00	FUN_0044aa00	match
 0044aec0	FUN_0044aec0	match
+0044aee0	Class_0072d2e4::FUN_0044aee0	match
 0044aef0	FUN_0044aef0	match
+0044af10	Class_0072d2e4::FUN_0044af10	match
 0044af20	FUN_0044af20	match
 0044b870	FUN_0044b870	match
+0044b8a0	Class_0072d2e4::FUN_0044b8a0	equiv	registers and stack slots: the original keeps the point's third word and the index in memory, ours in ebx
 0044ba80	FUN_0044ba80	match
+0044bab0	Class_0072d2e4::FUN_0044bab0	equiv	the first two returns of 0: the original has the second in full, ours jumps to a shared one
 0044bbb0	FUN_0044bbb0	match
+0044bbd0	Class_0072d2e4::FUN_0044bbd0	match
 0044bbf0	FUN_0044bbf0	match
+0044bc10	Class_0072d2e4::FUN_0044bc10	match
 0044bcf0	FUN_0044bcf0	match
+0044bd10	Class_0072d2e4::FUN_0044bd10	match
 0044bdf0	FUN_0044bdf0	match
+0044be10	Class_0072d2e4::FUN_0044be10	equiv	two jumps go to the return of 0 the works 2, 3, 4 and 9 use, ours to the works 5 and 6's own, the same two instructions
 0044bea0	FUN_0044bea0	match
+0044bec0	Class_0072d2e4::FUN_0044bec0	match
 0044bf40	FUN_0044bf40	match
+0044bf60	Class_0072d2e4::FUN_0044bf60	equiv	the returns of 0: the original has each in full, ours jumps to a shared one; and the walk's end is read again each time
+0044c290	Class_0072d8b0::FUN_0044c290	equiv	what the stream returns is stored after each read; the original takes the bit 0 of its state, and nothing looks at either
+0044c400	Class_0072d8b0::FUN_0044c400	equiv	the store of what the stream returns is a step earlier or later than the original's; registers
+0044c530	Class_0072d8b0::FUN_0044c530	match
+0044c760	Class_0072d8d4::FUN_0044c760	match
+0044c840	Class_0072d8d4::FUN_0044c840	match
+0044c910	Class_0072d8d4::FUN_0044c910	match
+0044cab0	Class_0072d8d4::FUN_0044cab0	match
+0044ccf0	Class_0072d8d4::FUN_0044ccf0	match
+0044cfb0	Class_0072d8d4::FUN_0044cfb0	match
+0044d070	Class_0072d8d4::FUN_0044d070	match
+0044d160	Class_0072d8d4::FUN_0044d160	match
+0044d2c0	Class_0072d8d4::FUN_0044d2c0	match
+0044d4e0	Class_0072d8d4::FUN_0044d4e0	equiv	what the stream returns is stored at once after each read, in a local of its own; the original stores it, where the next read's arguments are pushed, in its argument's slot
+0044d890	Class_0072d8d4::FUN_0044d890	equiv	what the stream returns is stored at once after each write, in a local of its own; the original stores it in its argument's slot, where the next value goes too
+0044dc30	Class_0072d8d4::FUN_0044dc30	match
+0044dc40	Class_0072d8d4::FUN_0044dc40	equiv	registers and stack slots, and the order the two ends' words are read in
+0044df20	Class_0072d8d4::FUN_0044df20	equiv	the blocks' order: the original has the kinds 6 and 9 first, and calls 0x44e4b0 at each of the angle's nine ends, ours once; it reads the barrel's limits where they're compared
+0044e4b0	Class_0072d8d4::FUN_0044e4b0	equiv	registers: the difference is in al where the original has it in cl, and the last comparison is a setle, the original's a jump to a shared return
+0044e650	Class_0072d8d4::FUN_0044e650	match
+0044e700	Class_0072d8d4::FUN_0044e700	equiv	stack slots: the original keeps the four products and the sine and cosine in others, and adds the place's two words in another order
+0044e900	Class_0072d8d4::FUN_0044e900	match
+0044e970	Class_0072d8d4::FUN_0044e970	match
+0044ea00	Class_0072d8d4::FUN_0044ea00	match
+0044eb10	Class_0072d8d4::FUN_0044eb10	match
+0044ed30	Class_0072d8d4::FUN_0044ed30	match
+0044ef20	Class_0072d8d4::FUN_0044ef20	equiv	the walk's index is set to -1 once; the original stores it before the state is tested as well, with no call between the two, and has two registers the other way round after it
+0044f290	Class_0072d8d4::FUN_0044f290	equiv	the walk's index as in 0x44ef20, and the position given to 0x453ce0 is copied inline, the original's by 0x42cb30
+00450b40	Class_0072d8d4::FUN_00450b40	equiv	the ends of the first two branches: the original has them in full, ours jumps to the last one's
+004526f0	Class_0072d8d4::FUN_004526f0	match
+00452990	Class_0072d8d4::FUN_00452990	equiv	the walk's index as in 0x44ef20: the original stores its -1 before the state is tested as well, with no call between
+00452b90	Class_0072d8d4::FUN_00452b90	match
+00453200	Class_0072d8d4::FUN_00453200	match
+004533e0	Class_0072d8d4::FUN_004533e0	match
+00453580	Class_0072d8d4::FUN_00453580	match
+00453bf0	Class_0072d8d4::FUN_00453bf0	match
+00453ce0	Class_0072d8d4::FUN_00453ce0	match
+00453dd0	Class_0072d8d4::FUN_00453dd0	match
+004552f0	Class_0072d8d4::FUN_004552f0	match
+00455410	Class_0072d8d4::FUN_00455410	match
+00455430	Class_0072d8d4::FUN_00455430	match
+00455450	Class_0072d8d4::FUN_00455450	match
+00455490	Class_0072d8d4::FUN_00455490	match
+004554c0	Class_0072d8d4::FUN_004554c0	match
+00455560	Class_0072d8d4::FUN_00455560	match
+00455580	Class_0072d8d4::FUN_00455580	equiv	registers: the ammunition's values are in ecx, the original's in edx, and the unit is read after them
+00455670	Class_0072d8d4::FUN_00455670	match
+00455750	FUN_00455750	match
+00455890	Type_00455890::FUN_00455890	match
+00455980	Class_0072dd6c::FUN_00455980	match
+004559a0	Type_004559a0::FUN_004559a0	match
+004559d0	Class_0072dd6c::FUN_004559d0	match
 00455a60	Class_0072dd94::FUN_00455a60	match
 00455af0	Class_0072dd94::FUN_00455af0	match
 00455b50	Class_0072dd94::FUN_00455b50	match
@@ -1129,6 +1221,7 @@
 0049b980	FUN_0049b980	match
 0049b9b0	FUN_0049b9b0	match
 0049b9f0	FUN_0049b9f0	match
+0049e670	Class_00732114::FUN_0049e670	match
 004a5ca0	Class_00732688::FUN_004a5ca0	match
 004a5f90	Class_00732688::FUN_004a5f90	match
 004a5ff0	Class_00732688::FUN_004a5ff0	match

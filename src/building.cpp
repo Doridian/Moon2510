@@ -3248,7 +3248,7 @@ void Class_0072c744::FUN_0042e010(Class_00733b90 *player, int b)
 static __forceinline int lacks(Class_00730aec *object)
 {
     return (object->FUN_00404110() & 0x102) == 0x102
-        && (((Class_0072d8d4 *)object)->field_78_bytes[1] & 1)
+        && (((Class_0072d8d4 *)object)->field_79 & 1)
         && object->field_10[0x88 / 4] - ((Class_0072d8d4 *)object)->field_84;
 }
 

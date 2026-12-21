@@ -325,6 +325,9 @@ public:
     virtual Class_0072cd10 *FUN_00417640(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
+    // The size; grow, unless -1, the step it grows by; release: its room
+    // given back at 0
+    void FUN_00416040(int size, int grow, int release);
 
     typedef Type_004127b0 Element;
     void set_size(int size)

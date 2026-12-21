@@ -1,0 +1,182 @@
+// The vehicles that build (Class_0072d2e4): put down buildings, and change
+// the ground, along a list of points
+#ifndef E2150_BUILDER_H
+#define E2150_BUILDER_H
+
+#include "vehicle.h"
+#include "array.h"
+#include "effects.h"
+
+// What its second array holds (0x10 bytes)
+struct Type_0044c530 {
+    Type_0044c530()
+    {
+        field_0 = field_1 = 0;
+        field_2 = 0;
+        field_3 = 0;
+        field_4 = field_8 = 0;
+        field_c = 0;
+    }
+
+    BYTE field_0;
+    BYTE field_1;
+    BYTE field_2;
+    BYTE field_3;
+    int field_4;
+    int field_8;
+    int field_c;
+};
+
+// That array (0x14 bytes; vtable 0x72d8b0)
+class Class_0072d8b0 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_0044c290(Class_0073d078 *stream);   // read, and
+    virtual int FUN_0044c400(Class_0073d078 *stream);   // written: 1
+    virtual Class_0072d8b0 *FUN_0044c720(unsigned flags);  // the deleting destructor
+
+    // The size; grow, unless -1, the step it grows by; release: its room
+    // given back at 0
+    void FUN_0044c530(int size, int grow, int release);
+
+    typedef Type_0044c530 Element;
+
+    Type_0044c530 *field_4;             // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
+// A builder's parameters, what its code reads of them (+0x10's). The pairs
+// from +0xf4 are the first and last frames of its mesh's third animation,
+// by its work: for the works 1 and 2, 7 to 9, and 3 and 4; three each, as it
+// starts, goes on and ends
+struct Type_0043bf80 {
+    BYTE unknown_0[0xc8];
+    int field_c8;                       // an entry: a kind with 0x10101 sets its +0x1b8
+    BYTE unknown_cc[0xf4 - 0xcc];
+    int field_f4;
+    int field_f8;
+    int field_fc;
+    int field_100;
+    int field_104;
+    int field_108;
+    int field_10c;
+    int field_110;
+    int field_114;
+    int field_118;
+    int field_11c;
+    int field_120;
+    int field_124;
+    int field_128;
+    int field_12c;
+    int field_130;
+    int field_134;
+    int field_138;
+    BYTE unknown_13c[4];
+    int field_140;                      // the effect its two slots 0x24 and 0x25 have, or -1
+};
+
+// A vehicle that builds (0x238 bytes; constructor 0x43a0d0)
+class Class_0072d2e4 : public Class_00732688 {
+public:
+    // Its own functions in the base's slots
+    int FUN_0043a340(int entry) ;       // 6: made from a parameter entry
+    void FUN_0043a3b0();                // 14 and 15: let go of by a level
+    void FUN_0043a540(Class_0073a940 *level);
+    void FUN_0043a730(int a);           // 16
+    void FUN_0043ae70(int *cursors);    // 350
+    void FUN_0043ae80(Class_00733b90 *part, int b);     // 360, ChangePlayer
+    void FUN_0043aed0();                // 355
+    void FUN_0043af70();                // 356
+    void FUN_0043b860();                // 365: the action asked for taken up
+    void FUN_0043bf60();                // 366: stopped
+    void FUN_0044a5e0();                // 270 and 271: the actions 0x19 and 0x1a
+    void FUN_0044a610();
+    int FUN_0044a640();                 // 272: whether it's at work
+    void FUN_0044a6b0(int x, int y, int z, int facing, int entry);  // 273: a building to
+                                        // put at a tile
+    void FUN_0044a880(int work);        // 274: a work to do, 2 to 9
+    int FUN_0044a8d0();                 // 275: which
+    int FUN_0044a900();                 // 276: slot 277 for the tile it's on
+    int FUN_0044a960(int x, int y, int z);  // 277: whether it can do it from a tile
+    int FUN_0044aee0();                 // 279 and 280
+    int FUN_0044af10();
+    int FUN_0044b8a0(int x, int y, int z);  // 282: a point added to its list
+    int FUN_0044bab0(int x, int y, int z);  // 283: whether it's one that can be
+    void FUN_0044bbd0();                // 284: the list and the rest cleared, the work kept
+    int FUN_0044bc10();                 // 285 to 287: the point it's at in the list, or the
+    int FUN_0044bd10();                 // tile it's on
+    int FUN_0044be10();
+    int FUN_0044bec0();                 // 288: whether there's a point left
+    int FUN_0044bf60();                 // 289: on to the next
+
+    // Its other functions
+    Class_0072d2e4 *FUN_0043a0d0();     // the constructor
+    void FUN_0043b8b0();                // the actions 0x19 and 0x1a taken up
+    void FUN_0043bce0(int all);         // its work stopped, and with all forgotten
+    void FUN_0043bf80();                // the frames as its work starts,
+    void FUN_0043c0d0();                // as it goes on,
+    void FUN_0043c240();                // and as it ends
+    int FUN_0043f570(int x, int y, int z);  // whether a tile is beside the point it's at
+    void FUN_0043f8a0();                // the ground it was changing shown
+    void FUN_0043fa50(Class_0072cd10 *list, int x, int y, int z, int to_x, int to_y, int to_z);
+                                        // the points from one to another listed
+    int FUN_00440040();
+    int FUN_0044a2c0(Type_004127b0 *out);   // the point it's at in the list
+    void FUN_0044a350();                // its two effects made
+    void FUN_00445750();
+
+    Type_0043bf80 *values() { return (Type_0043bf80 *)field_10; }
+
+    // The point it's at, by index; -1 none
+    __forceinline int current()
+    {
+        if (field_198 == 2 || field_198 == 3 || field_198 == 4 || field_198 == 9)
+            return 0;
+        if (field_198 == 5 || field_198 == 6 || field_198 == 7 || field_198 == 8) {
+            if (field_224 != -1)
+                return field_224;
+        }
+        return -1;
+    }
+
+    WORD field_198;                     // its work: 0 none, 1 a building, 2 to 9 the ground
+    Class_00730aec *field_19c;          // the building to put down, made, held;
+    Class_00730aec *field_1a0;          // and the one its entry's +0xac names, or the same
+    BYTE field_1a4;                     // where: x, y and z in tiles, and the facing (its
+    BYTE field_1a5;                     // high bits)
+    BYTE field_1a6;
+    BYTE field_1a7;
+    BYTE field_1a8;                     // the tile it's changing with the works 5 and 6:
+    BYTE field_1a9;                     // x, y
+    BYTE field_1aa;
+    BYTE field_1ab;
+    int field_1ac;                      // frames left of the animation
+    signed char field_1b0;              // and the way it goes, 1 or -1
+    int field_1b4;                      // -1: none
+    BYTE field_1b8;                     // its values' +0xc8 has the kind 0x10101
+    Class_0072cd10 field_1bc;           // the points, in tiles; the third word whether one
+                                        // is any good
+    Type_004127b0 field_1d0;            // the last point it did,
+    Type_004127b0 field_1d6;            // and the one before
+    Class_0072d8b0 field_1dc;
+    Class_00730aec *field_1f0;          // held
+    Class_00730aec *field_1f4;
+    int field_1f8;
+    int field_1fc;
+    int field_200;
+    int field_204;                      // with either, the works 5 and 6 are at +0x1a8
+    int field_208;
+    int field_20c;
+    int field_210;
+    RECT field_214;                     // the tiles the works 5 and 6 change
+    int field_224;                      // the point it's at, by index; -1 none
+    int field_228;
+    BYTE field_22c;
+    BYTE field_22d;
+    Class_007367d0 *field_230;          // the effects at its slots 0x24 and 0x25, held
+    Class_007367d0 *field_234;
+};
+
+#endif
