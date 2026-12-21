@@ -9,6 +9,7 @@
 #include "player.h"
 #include "unitbase.h"
 #include "weapon.h"
+#include "resize.h"
 
 // The null object the vehicles store in a slot they clear: 0, in .rdata
 extern "C" Class_0073d150 *const DAT_00732684;
@@ -1451,4 +1452,12 @@ void Class_00732688::FUN_004b7c00(Class_0073d150 *weapon, int a)
 void Class_00732688::FUN_004b7c30(int a)
 {
     FUN_00535980(5, a);
+}
+
+Class_00732c54 *Class_00732c54::FUN_004b7c50(unsigned flags)
+{
+    destruct_array(this, &vftable, field_4);
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
 }

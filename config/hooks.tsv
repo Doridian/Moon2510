@@ -871,6 +871,7 @@
 00475970	FUN_00475970	match
 00476690	FUN_00476690	match
 004767c0	Class_00730aec::FUN_004767c0	match
+00476860	Class_00730aec::FUN_00476860	match
 004768b0	Class_00730aec::FUN_004768b0	match
 004768f0	Class_00730aec::FUN_004768f0	equiv	the test of the argument against the smallest integer is scheduled at another place among the stores (the same comparison and stores)
 004769d0	Class_00730aec::FUN_004769d0	match
@@ -1256,6 +1257,14 @@
 004b7bd0	Class_00732688::FUN_004b7bd0	match
 004b7c00	Class_00732688::FUN_004b7c00	match
 004b7c30	Class_00732688::FUN_004b7c30	match
+004b7c50	Class_00732c54::FUN_004b7c50	match
+004b7cd0	Class_00732c88::FUN_004b7cd0	match
+004b7d00	Class_00732c88::FUN_004b7d00	match
+004b7d30	Class_00732c88::FUN_004b7d30	match
+004b7de0	Class_00732c88::FUN_004b7de0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+004b7ea0	Class_00732c88::FUN_004b7ea0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+004b7f40	Class_00732c88::FUN_004b7f40	match
+004b8470	Class_00732c88::FUN_004b8470	match
 004b9140	Class_00732cc0::FUN_004b9140	match
 004b91c0	Class_00732cc0::FUN_004b91c0	match
 004b9210	Class_00732cc0::FUN_004b9210	match
@@ -2059,20 +2068,55 @@
 00558a00	Class_007398f0::FUN_00558a00	match
 00558b70	Class_007398f0::FUN_00558b70	match
 00558cf0	Class_007398f0::FUN_00558cf0	equiv	register choice, 2 kept in a register for the state's test and store, and the index formed from the position's copy
+0055b000	Class_0073a350::FUN_0055b000	equiv	VC6 8168 stores the vtable before the two fields after it, the original after them; the same stores
+0055b030	Class_0073a350::FUN_0055b030	match
+0055b0c0	Class_0073a350::FUN_0055b0c0	match
+0055b170	Class_0073a350::FUN_0055b170	match
+0055b1c0	Class_0073a350::FUN_0055b1c0	match
+0055b3f0	Class_0073a350::FUN_0055b3f0	match
+0055b400	Class_0073a350::FUN_0055b400	match
 0055b450	FUN_0055b450	equiv	three identical copies of the return end the function; VC6 8168 sends three of the five tests to another copy than the original does (the same tests in the same order, the same value returned)
+0055b640	FUN_0055b640	match
+0055b660	FUN_0055b660	match
+0055b6a0	FUN_0055b6a0	match
+0055b6e0	FUN_0055b6e0	match
+0055b770	FUN_0055b770	match
+0055b7b0	FUN_0055b7b0	match
+0055b860	FUN_0055b860	match
+0055b880	FUN_0055b880	match
+0055b8c0	FUN_0055b8c0	match
+0055b8e0	FUN_0055b8e0	match
+0055b910	FUN_0055b910	match
+0055b940	FUN_0055b940	match
+0055b990	FUN_0055b990	match
+0055b9c0	FUN_0055b9c0	match
+0055ba10	FUN_0055ba10	match
+0055ba50	FUN_0055ba50	match
+0055baa0	FUN_0055baa0	match
+0055bac0	FUN_0055bac0	match
+0055bdd0	Class_0073a940::FUN_0055bdd0	match
 0055d300	Class_0073a940::FUN_0055d300	match
 0055d320	Class_0073a940::FUN_0055d320	match
+0055dc00	Class_0073a940::FUN_0055dc00	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+0055e520	Class_0073a940::FUN_0055e520	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
 00561440	Class_0073a940::FUN_00561440	match
 00561450	Class_0073a940::FUN_00561450	match
 00561460	Class_0073a940::FUN_00561460	equiv	registers and stack slots only, in the walks over the cells: the original reads the cell's array from the grid again at each use, VC6 8168 keeps it (nothing between changes it)
 00561850	FUN_00561850	match
 00561e90	FUN_00561e90	equiv	the original shifts the position's layer out of its third word before testing it and stores it in a stack slot nothing reads, VC6 8168 tests its bits in place (the same heights read, interpolated and returned)
 00561f70	FUN_00561f70	match
+005625f0	FUN_005625f0	match
+00562620	FUN_00562620	equiv	VC6 8168 puts the first tile, the flag and the shifted word in other registers, and jumps into the loop past a reload; the same operations
+00562790	FUN_00562790	match
 00562860	FUN_00562860	match
 00562890	Class_0073a940::FUN_00562890	match
 00562920	Class_0073a940::FUN_00562920	match
 00562a70	Class_0073a940::FUN_00562a70	match
 00562a80	Class_0073a940::FUN_00562a80	match
+00566600	FUN_00566600	match
+00566690	FUN_00566690	equiv	VC6 8168 puts the edges and the layer in other registers and reloads other locals in the loop; the same operations
+005677a0	FUN_005677a0	equiv	VC6 8168 copies the count with mov where the original has lea; the same loop
+00567820	FUN_00567820	equiv	the map ends the original at its first return, at 0x56783f, and has the rest as 0x567840; against both, VC6 8168 enters by another jump and stores the last 1 as a constant; the same operations; run beside the original (docs/HOOK.md)
 00567ee0	Class_0073a940::FUN_00567ee0	match
 00567f10	Class_0073a940::FUN_00567f10	match
 00567f40	Class_0073a940::FUN_00567f40	match
@@ -2098,6 +2142,8 @@
 00568470	Class_0073a940::FUN_00568470	equiv	in the array's SetSize, inline, the original goes on with the count and data pointer it read first, VC6 8168 reads them from memory again (the same values)
 005686e0	Class_0073a940::FUN_005686e0	equiv	VC6 8168 loads the array's data pointer into a register before adding the offset, the original adds the offset to it (the same address)
 005687b0	Class_0073a940::FUN_005687b0	match
+00569510	FUN_00569510	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+005695a0	FUN_005695a0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
 00569ab0	FUN_00569ab0	match
 00569ad0	FUN_00569ad0	match
 00569b90	FUN_00569b90	match
@@ -2105,8 +2151,18 @@
 00569c70	FUN_00569c70	match
 00569c90	FUN_00569c90	match
 00569d50	FUN_00569d50	match
+00569de0	FUN_00569de0	equiv	VC6 8168 puts the two rectangles' edges in other registers and saves the registers before the null tests; the same divisions, comparisons and calls
 0056ace0	FUN_0056ace0	match
 0056aec0	FUN_0056aec0	match
+0056bf40	FUN_0056bf40	match
+0056c0a0	FUN_0056c0a0	match
+0056c310	FUN_0056c310	match
+0056c600	Class_0073a978::FUN_0056c600	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores; a value that no read stored is the stack's in both
+0056c770	Class_0073a978::FUN_0056c770	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+0056c800	Class_0073a968::FUN_0056c800	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores (the original loads the stream's mode and masks its bit 0 instead, unused)
+0056c950	Class_0073a968::FUN_0056c950	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+0056ca70	Class_0073a9b8::FUN_0056ca70	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores (the original loads the stream's mode and masks its bit 0 instead, unused)
+0056cb30	Class_0073a9b8::FUN_0056cb30	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
 0056cbb0	Class_00733c70::FUN_0056cbb0	match
 0056cbd0	FUN_0056cbd0	match
 0056cbf0	Type_00455890::FUN_0056cbf0	match
@@ -2114,9 +2170,24 @@
 0056cce0	Class_0073a968::FUN_0056cce0	match
 0056cee0	Class_0072bcd4::FUN_0056cee0	match
 0056d130	FUN_0056d130	match
+0056d150	Class_0073a910::FUN_0056d150	match
+0056d1e0	Class_0073a978::FUN_0056d1e0	match
+0056d260	Class_0073a968::FUN_0056d260	match
+0056d2a0	Class_0073a958::FUN_0056d2a0	match
+0056d330	Class_0073a920::FUN_0056d330	match
+0056d370	Type_0056d370::FUN_0056d370	match
+0056d3e0	Class_0073a910::FUN_0056d3e0	match
 0056d440	Class_0073a978::FUN_0056d440	match
+0056d4a0	Class_0073a9f0::FUN_0056d4a0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+0056d620	Class_0073a9f0::FUN_0056d620	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+0056d820	Class_0073a9fc::FUN_0056d820	match
+0056d8d0	Class_0073a9fc::FUN_0056d8d0	match
+0056d950	Class_0073a9fc::FUN_0056d950	match
+0056d9b0	Class_0073a9fc::FUN_0056d9b0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+0056db40	Class_0073a9fc::FUN_0056db40	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
 0056dcf0	Class_0073a9fc::FUN_0056dcf0	match
 0056dd30	Class_0073a9fc::FUN_0056dd30	match
+0056dd40	Class_0073a9fc::FUN_0056dd40	equiv	VC6 8168 puts the effect and the wind in other registers and schedules the loads otherwise; the same operations and calls in the same order
 0056e270	Class_0073a9fc::FUN_0056e270	match
 0056e3f0	Class_0073a9fc::FUN_0056e3f0	match
 0056e550	Class_0073a9fc::FUN_0056e550	match
@@ -2133,6 +2204,18 @@
 0056ee40	Class_0073a9fc::FUN_0056ee40	match
 0056efe0	Class_0073a9fc::FUN_0056efe0	match
 0056f0a0	Class_0073a9fc::FUN_0056f0a0	equiv	the original counts the outer loop's effects by an offset from the entry, VC6 8168 from the field the distance is taken from, and registers differ (the same tests and stores)
+0056f1b0	Class_0073a9fc::FUN_0056f1b0	equiv	VC6 8168 puts the edges and the counters in other registers and lays the loops out otherwise; the same operations and calls
+0056f3d0	Class_0073a9fc::FUN_0056f3d0	equiv	VC6 8168 puts the edges and the counters in other registers and lays the loops out otherwise; the same operations and calls
+0056f5c0	Class_0073a9fc::FUN_0056f5c0	equiv	VC6 8168 puts the effect and the position in other registers and schedules the arithmetic otherwise; the same operations and calls
+0056f8d0	Class_0073a9fc::FUN_0056f8d0	equiv	VC6 8168 takes other registers for two loads and orders them otherwise; the same operations
+0056fab0	Class_0073a9fc::FUN_0056fab0	equiv	VC6 8168 takes other registers and orders some loads otherwise; the same operations and calls
+00570120	Class_0073a9fc::FUN_00570120	match
+00570260	Class_0073a9fc::FUN_00570260	match
+00570350	Class_0073aa14::FUN_00570350	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+00570440	Class_0073aa14::FUN_00570440	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+005704c0	Class_0073aa14::FUN_005704c0	match
+00570720	Class_0073aa14::FUN_00570720	match
+00570790	Class_0073a9f0::FUN_00570790	match
 00571440	FUN_00571440	match
 005715c0	FUN_005715c0	match
 005718c0	FUN_005718c0	match

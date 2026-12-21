@@ -119,6 +119,24 @@ public:
     Type_004127b0 field_78;
 };
 
+// Between two others, held: seen while both are (vtable 0x73a350; a
+// building's +0x26c, 0x42c0d0)
+class Class_0073a350 : public Class_0072efe0 {
+public:
+    static const Vftable vftable;
+
+    Class_0073a350 *FUN_0055b000();     // the constructor
+    Class_0073a350 *FUN_0055b030(unsigned flags);   // slot 3, the deleting destructor
+    int FUN_0055b0c0(Class_0073d078 *stream);   // slot 1: read
+    int FUN_0055b170(Class_0073d078 *stream);   // slot 2: written
+    int FUN_0055b1c0(int a);            // slot 40, a tick: 1, its ticks over and over
+    void FUN_0055b3f0();
+    int FUN_0055b400(WORD bits);        // slot 304: whether players see both
+
+    Class_007372b8 *field_80;
+    Class_007372b8 *field_84;
+};
+
 // Those from a pool (src/pool.cpp), kind 0x20401: a mark left on the ground
 // (the bits of DAT_008080a0)
 class Class_0072f9b0 : public Class_0072eabc {

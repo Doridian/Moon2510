@@ -637,3 +637,17 @@ extern "C" int __stdcall FUN_004774e0(Class_0073d078 *stream, const Type_004127b
         stream->field_8 = STATUS_MISUSE;
     return 1;
 }
+
+Class_00730aec *Class_00730aec::FUN_00476860(unsigned flags)
+{
+    set_vftable(this, &vftable);
+    DAT_0076bf90--;
+    if (field_18)
+        field_18->FUN_00675910();
+    if (field_14)
+        field_14->FUN_005efa20();
+    FUN_0054f920();
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
