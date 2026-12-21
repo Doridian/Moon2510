@@ -8,6 +8,7 @@
 #include "game.h"
 #include "string.h"
 #include "collection.h"
+#include "counted.h"
 
 struct Vftable;
 class Class_0073ac24;
@@ -84,6 +85,8 @@ public:
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
     virtual Class_00731084 *FUN_00495fa0(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
 
     unsigned *field_4;
     int field_8;

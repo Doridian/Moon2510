@@ -82,7 +82,7 @@ public:
     virtual WORD GetHP();               // GetHP's and GetMaxHP's (+0x44 in Class_007372b8)
     virtual WORD FUN_005463b0_s49();
     virtual WORD GetShield();           // GetShield's and GetMaxShield's
-    virtual int FUN_005463b0_s51();
+    virtual WORD FUN_005463b0_s51();
     virtual int FUN_005463b0_s52();
     virtual int FUN_005463b0_s53();
     virtual WORD GetTemperature();      // GetTemperature's and GetMaxTemperature's

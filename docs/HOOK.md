@@ -1180,6 +1180,64 @@ the fields instead of after), and register choices or a block's place.
 Not in: 0x550920, the ticks 0x555100, 0x555b30, 0x557ac0 and 0x558ef0,
 0x5575b0 (it has a `__try`), and 0x558a20, which needs the vehicles' class.
 
+### The panels' pages (src/window.h, src/pages.h, src/pages.cpp)
+
+0x4d3000 to 0x4f7990 is what's drawn in the panels during a game: the page
+of what's selected, the pages of items (buildings to place, buildings,
+units with lists, vehicles, what a lab or a factory makes, what an object
+can build), and the two panels that hold them. The dialogs come after it,
+from 0x4f79b0. The window library they're all built on is at 0x626000 to
+0x66a000.
+
+The hierarchy, from the constructors and the vtables:
+
+```
+Class_0073d168                  counted, its references at +4
+  Class_0073c8d0                the root: a rectangle at +0x20
+    Class_0073b1bc              a window with children; slot 34 gives its kind
+      Class_0073c5d0            a page of tabs; slot 6 its tabs
+        Class_00733ce4          1, what's selected: picture, bars, commands, orders
+        Class_00733da8          the base of the pages of items (66 slots)
+          Class_00733ed4        2, the buildings that can be placed
+          Class_00733fdc        3, the buildings
+          Class_007340e4        4, the units with lists
+          Class_007341ec        5, the vehicles, by one of twelve sorts
+          Class_00734448        8, what a lab or a factory makes
+          Class_00734550        9, what an object can build
+      Class_007342f8            6, the panel of the game's pages
+      Class_007343b0            7, the panel of what's made (pages 8 or 9)
+      the dialogs               10 to 24
+    Class_0073badc              the controls: label, button (and the one that
+                                draws meshes), bar, list, combo box, tabs
+    Class_0073c668              a tip
+```
+
+A page of items keeps its items as parallel arrays (names, texts, the two
+bars' values, nine meshes each) and makes controls only for those shown.
+What an item is comes from the virtual slots 40 to 65: 52 is it pressed,
+53 pressed with the right button, 55 its meshes, 56 its colour, 58 and 59
+whether the bars are shown.
+
+src/pages.cpp has 145 functions, 137 of them matching. The eight others do
+the same operations: three have two registers swapped or two loads in the
+other order in how an entry's meshes are made (0x4e4bd0, 0x4e4e50,
+0x4e4f30); a vehicle added to and removed from the page's sorts (0x4f18e0,
+0x4f1ae0) differ in two loads' order and in how an address is added up;
+the panel's update, its choice of a building and the place it had
+(0x4f2c40, 0x4f3350, 0x4f3900) in what's kept in which register.
+
+A quirk kept: 0x4e47c0, for a record without a design, clears the first of
+the nine meshes nine times.
+
+What the code told of VC6 here:
+
+- An array's `Add` is MFC's `SetAtGrow(m_nSize, x)`: the test it makes is
+  optimized away, but decides which field a loop's pointer is based on.
+- `DestructElements` for plain elements leaves nothing but its count,
+  stored to a slot nobody reads.
+- A pointer set through a reference to it is tested again after an inline
+  that gives 0; set directly, VC6 jumps past the test.
+
 ### The meshes' readers
 
 `src/mesh.cpp`: the header every `.msh` starts with
