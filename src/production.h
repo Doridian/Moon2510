@@ -13,23 +13,6 @@
 
 class Class_00732cc0;
 
-// A mount (0x88 bytes; constructor 0x5507a0, kind 0x1002): what's in a place
-// of a unit, holding up to two things itself. Its own base is Class_0072f50c,
-// which nothing of ours has needed yet.
-class Class_0073832c : public Class_00730aec {
-public:
-    int FUN_00550f10();                 // the entry of the first thing it holds, or -1
-    int FUN_00550f50();                 // and of the second
-
-    BYTE unknown_44[0x70 - 0x44];
-    int field_70;                       // 2: what it holds is in its slot 27, not its entries
-    BYTE unknown_74[4];
-    unsigned field_78;                  // bits: 1 it has the first of its entries, 2 the second
-    int field_7c;                       // the entries of what it was made with (0x550f10,
-    int field_80;                       // 0x550f50)
-    BYTE unknown_84[4];
-};
-
 // A string read from a stream, into a buffer of its own
 extern "C" Class_0073d078 *__stdcall FUN_006ff0e0(Class_0073d078 *stream, Type_006fe590 *out);
 

@@ -6,6 +6,7 @@
 #include <windows.h>
 #include <string.h>
 #include "production.h"
+#include "effects.h"
 #include "params.h"
 #include "player.h"
 

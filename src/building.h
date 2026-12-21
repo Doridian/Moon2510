@@ -241,6 +241,7 @@ public:
     void FUN_0041d550();                // switched on
     void FUN_0041d6a0(int on);
     int FUN_0041ea40();                 // whether there's room for one more carried
+    BYTE FUN_0041e4c0(Class_0072c744 *building, int x, int y, int layer, int a, int b);
     void FUN_0041eae0(int x, int y);    // a building it was to carry gone from +0x13c
     void FUN_0041ec10(Class_0072c744 *building);    // one carried
     void FUN_0041ee30(Class_0072c744 *building);    // and no more

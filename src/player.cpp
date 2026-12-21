@@ -583,7 +583,8 @@ void Class_00730a1c::FUN_00470d00(Class_0072c744 *building)
             field_9c = new_array(field_9c);
         add(field_9c, building);
         int entry = building->field_10[0x110 / 4];
-        Class_007398f0 *vehicle = FUN_00475550(entry, building->FUN_00477690(), 1);
+        Class_0073933c *vehicle =
+            (Class_0073933c *)(Class_0072b6fc *)FUN_00475550(entry, building->FUN_00477690(), 1);
         vehicle->FUN_0054b6f0(building->FUN_00477df0());
         vehicle->FUN_00556bb0(building);
         DAT_00767abc = level;
@@ -602,7 +603,8 @@ void Class_00730a1c::FUN_004710c0()
         DAT_00767abc = field_94->FUN_00477690()->FUN_004c82b0();
         field_bc = 1;
         int entry = field_94->field_10[0x110 / 4];
-        Class_007398f0 *vehicle = FUN_00475550(entry, field_94->FUN_00477690(), 1);
+        Class_0073933c *vehicle =
+            (Class_0073933c *)(Class_0072b6fc *)FUN_00475550(entry, field_94->FUN_00477690(), 1);
         vehicle->FUN_0054b6f0(field_94->FUN_00477df0());
         vehicle->FUN_00556bb0(field_94);
         DAT_00767abc = level;
@@ -629,7 +631,7 @@ void Class_00730a1c::FUN_00471660()
 {
     int i = -1;
     while (List<ByDeleting>::next_live(field_b8, i)) {
-        Class_007398f0 *vehicle = static_cast<Class_007398f0 *>(field_b8->field_4[i]);
+        Class_0073933c *vehicle = static_cast<Class_0073933c *>(field_b8->field_4[i]);
         if (vehicle)
             ++vehicle->field_8;
         if (vehicle->FUN_004776d0(0) && !field_b4) {

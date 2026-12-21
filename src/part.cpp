@@ -605,9 +605,9 @@ void Class_00733b90::FUN_004ce240(Class_0072b6fc *a, Class_0072c744 *b, int c)
     field_8->FUN_004706b0(a, b, c);
 }
 
-void Class_00733b90::FUN_004ce260(Class_0072c744 *building)
+void Class_00733b90::FUN_004ce260(Class_0072b6fc *a)
 {
-    field_8->FUN_004709e0(building);
+    field_8->FUN_004709e0(a);
 }
 
 void Class_00733b90::FUN_004ce280(Class_0072b6fc *a)

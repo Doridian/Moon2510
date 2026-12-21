@@ -59,9 +59,9 @@ public:
                                         // unit's weapons, 0 to 3), or 0: 0x4cba20 counts it
     virtual int FUN_00667c90(Class_00730aec *object, int index, int c);  // one put in its place
     virtual int FUN_005463a0_s29(int a);
-    virtual int FUN_00630160(int a, int b);
-    virtual int FUN_005e4480_s31(int a, int b);
-    virtual int FUN_004c62b0(int a, int b, int c);
+    virtual int FUN_00630160(Class_00730aec *part, int b);  // a part of it (its +0x38) goes: b -1
+    virtual int FUN_005e4480_s31(Class_00730aec *part, Type_004127b0 *position);  // where a part is on it
+    virtual int FUN_004c62b0(Class_00730aec *part, BYTE *a, BYTE *b);
     virtual Class_00730aec *FUN_005463a0_s33(int a);     // another's, taken off it by s35
                                         // and put there by s34 (0x423670)
     virtual int FUN_00630160_s34(Class_00730aec *a, int b);
@@ -335,6 +335,7 @@ public:
     BYTE *FUN_00537540();               // its byte at +0x2e
     void FUN_004778a0(BYTE bits);       // +0x1c's set
     void FUN_0045ea60(BYTE direction);  // and set
+    void FUN_00477830(BYTE bits);       // bits of +0x1c set, at the tick at +0x24
     Class_00730aec *FUN_004767c0();     // the constructor
     void FUN_004768b0();                // the destructor
     int FUN_00536f50();                 // whether +0x10's +0x7c is 0x10

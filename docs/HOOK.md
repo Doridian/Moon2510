@@ -1143,6 +1143,43 @@ name (0x494040, 0x494330) and use its 16-byte id; the dialogs opened (0x484c40, 
 production records' messages (0x492230, 0x491e60, 0x491ef0), which need
 `src/production.h`.
 
+### Puffs, a proximity charge, a weapon's change, and the transports
+
+`src/effects.cpp` has 42 functions of four classes on the map's object base,
+`src/transport.cpp` 55 of the transports, units that fly.
+
+`src/effects.h`:
+- `Class_007367d0` leaves puffs behind it, or behind what it follows: each
+  one of three meshes its entry names, for so many ticks, taken by the wind
+  unless bit 4 of +0x7c keeps them where they are. It goes through three
+  states with times in its entry, then waits for its last puff to be gone.
+  A save has the puffs' links as addresses, which only say whether another
+  puff follows.
+- `Class_00737df8` looks every 11 ticks for an object on its tile, or one
+  within 0xc0 of it if that has a footprint of one tile, tells its slot 327
+  and is destroyed. Its base `Class_00733060` (0x4bdae0) isn't decompiled.
+- `Class_0073832c` stands in for a weapon while it's changed into another.
+  Its tick (0x550920) isn't in: what it makes is.
+- `Class_00736cf8` is a unit shown at its tile as 0x50.
+
+`src/transport.h`: the base `Class_007387c8` keeps bit 15 of `DAT_007e80a0`
+on the tile it's over, and has the way up and down, to 0x1f00 at most.
+- `Class_0073933c` goes between buildings with money or an object, by the
+  kind in its entry (+0x84): 0x556690 is its whole tick.
+- `Class_00738d7c` comes with a building to put up, up to two more with it.
+  Destroyed, it has the building ordered again and sends the others off.
+- `Class_007398f0` is the one between base and mission. It holds vehicles
+  (+0x12c) and up to 5000 money (the commands 0x113 and 0x114, on and off),
+  and leaves on 0x111 and 0x112.
+
+67 match. The 30 equivalents, with their reasons in `config/hooks.tsv`:
+the readers and writers (a stream call's unused result stored earlier or
+later, as in `src/serial.h`), three constructors (the vtable stored before
+the fields instead of after), and register choices or a block's place.
+
+Not in: 0x550920, the ticks 0x555100, 0x555b30, 0x557ac0 and 0x558ef0,
+0x5575b0 (it has a `__try`), and 0x558a20, which needs the vehicles' class.
+
 ### The meshes' readers
 
 `src/mesh.cpp`: the header every `.msh` starts with
