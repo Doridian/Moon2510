@@ -809,7 +809,8 @@ public:
     Type_006ce670 *field_f4;            // its script, running
     int field_f8;                       // its action's state: 0 none, 1 waiting
                                         // (action 1), 2 to 7 the vehicles' (0x4a7ef0)
-    Type_00537590 field_fc;             // the command it's carrying out for its script
+    Type_00537590 field_fc;             // the command it's carrying out for its script; the AI gives
+                                        // new work only while it's none (0x580070)
     Type_00535210 field_100;            // the action asked for, until it's taken up
     int field_114;                      // ticks left to wait (0x535c00)
     Type_006fe590 field_118;            // its name (0x535630 takes the parameters')

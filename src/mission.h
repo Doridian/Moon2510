@@ -64,8 +64,8 @@ public:
     // Its script's events: 13 (0x571440, as the mission ends), 11 and 12
     // with an object (the player's AI), 10 with a number and a player's part
     void FUN_005b5550();
-    void FUN_005b5560(int a);
-    void FUN_005b5580(int a);
+    void FUN_005b5560(Class_00730aec *a);
+    void FUN_005b5580(Class_00730aec *a);
     int FUN_005b54f0(int a, int player);
 
     BYTE unknown_04[4];

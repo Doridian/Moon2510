@@ -12,6 +12,7 @@
 #include "position.h"
 
 class Class_00733594;
+class Class_0073d078;
 
 // The arrays' root, known by its vtable: their destructors end with it
 struct Class_0072b394 {
@@ -24,8 +25,8 @@ struct Class_0072b394 {
 class Class_00733c60 {
 public:
     virtual unsigned FUN_00404110();
-    virtual int FUN_004159c0(int a);
-    virtual int FUN_00474150(int a);
+    virtual int FUN_004159c0(Class_0073d078 *stream);
+    virtual int FUN_00474150(Class_0073d078 *stream);
     virtual Class_00733c60 *FUN_004d2160(unsigned flags);  // the deleting destructor
 
     Class_00733c60 *FUN_004d2140();     // the constructor: empty
@@ -168,8 +169,8 @@ __forceinline void array_set_size(A *array, int new_size)
 class Class_0072b6a0 {
 public:
     virtual unsigned FUN_00404110();
-    virtual int FUN_00409470(int a);
-    virtual int FUN_00409530(int a);
+    virtual int FUN_00409470(Class_0073d078 *stream);
+    virtual int FUN_00409530(Class_0073d078 *stream);
     virtual Class_0072b6a0 *FUN_00438a10(unsigned flags);  // the deleting destructor
 
     Class_0072b6a0 *FUN_00431550();     // the constructor: empty (src/building.cpp)
@@ -222,9 +223,11 @@ public:
 class Class_0072cd10 {
 public:
     virtual unsigned FUN_00404110();
-    virtual int FUN_00438790(int a);
-    virtual int FUN_00438870(int a);
+    virtual int FUN_00438790(Class_0073d078 *stream);
+    virtual int FUN_00438870(Class_0073d078 *stream);
     virtual Class_0072cd10 *FUN_00417640(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
 
     typedef Type_004127b0 Element;
     void set_size(int size)
@@ -244,9 +247,11 @@ public:
 class Class_0073ab50 {
 public:
     virtual unsigned FUN_00404110();
-    virtual int FUN_004159c0(int a);
-    virtual int FUN_00474150(int a);
+    virtual int FUN_004159c0(Class_0073d078 *stream);
+    virtual int FUN_00474150(Class_0073d078 *stream);
     virtual Class_0073ab50 *FUN_005791a0(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
 
     typedef Class_0073d150 *Element;
     void set_size(int size)

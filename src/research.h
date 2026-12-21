@@ -41,6 +41,11 @@ public:
 // A production record (0x50 bytes): what 0x52d3a0 finds by its id, and the
 // computer player's production order (0x105, 0x57b690) names
 struct Type_0052d3a0 {
+    Type_0052d3a0 *FUN_004b9140();      // the constructor: no parts, no id
+    void FUN_004b9460();                // the destructor
+    int FUN_004b9680(const Type_0052d3a0 *other) const;     // whether it makes the same:
+                                        // field_8, field_18, field_1c and the parts
+
     BYTE unknown_0[4];
     int field_4;                        // its id
     unsigned field_8;                   // what it makes: a parameter entry's id
@@ -49,7 +54,12 @@ struct Type_0052d3a0 {
                                         // 5, 2 in one of kind 7, neither in one
                                         // of kind 6 or 0x20 (0x57b690)
     int field_10;                       // what its maker counts +0x1a0 up to (0x42ee40)
-    BYTE unknown_14[0x50 - 0x14];
+    BYTE unknown_14[4];
+    int field_18;                       // -1 at first; 0x576920 sets it from 0x52d690
+    GUID field_1c;                      // the script it's given: 0x5759f0's choose one of two,
+                                        // by whether the computer plays (GUID_NULL at first)
+    unsigned field_2c[4][2];            // what's put on it, by slot: entries' ids, or -1
+    Type_006fe590 field_4c;
 };
 
 // The records (the shape of MFC's CArray, vtable 0x735110)
@@ -100,6 +110,7 @@ public:
     Type_0052d3a0 *FUN_0052d2b0(int id);
     Type_0052d3a0 *FUN_0052d300(int id);
     Type_0052d3a0 *FUN_0052d350(int id);
+    Type_0052d3a0 *FUN_0052d3a0(int id);    // the record with the id, or 0
     void FUN_0052c9e0(int id);          // one gone: moved to field_260[3]
     void FUN_0052cd30(int id, int other);   // one moved to the other's place
     void FUN_0052d750(int level, const char *name, int enabled);    // EnableBuilding's

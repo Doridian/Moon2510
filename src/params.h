@@ -8,6 +8,8 @@
 #include "string.h"
 #include "collection.h"
 
+class Class_0073d078;
+
 // A value of an entry: a word, or a string the file held (Class_00738318's
 // reader, 0x550230, chooses by the value's kind byte). Code reads them by
 // byte offset into the values, as the schema gives them: 4 bytes a value.
@@ -46,6 +48,9 @@ public:
     virtual int FUN_0047b050(int a);
     virtual Class_00730f78 *FUN_0047aea0(unsigned flags);   // the deleting destructor
 
+    int FUN_0047b230(unsigned id);      // three bits of an entry's +0x98 (>> 3), if its
+                                        // +0 has 0xc00101; else 0
+
     int field_4;                        // the side, 0 to 3, by the entries' names
     int field_8;                        // the type: 7 to 10 hold data, the others objects
     int field_c;                        // how many entries
@@ -66,6 +71,7 @@ public:
     // Its cost and its time where fewer than two levels are loaded (a
     // skirmish) and where more are (a campaign's base and a mission)
     int FUN_00531eb0();                 // its cost: field_10 or field_c, / 0x748e9c
+    int FUN_00531ef0();                 // its time as it's written: field_18 or field_14
     int FUN_00531f20();                 // its time: field_18 or field_14, * 1200 / 0x748e98
 
     int field_4;                        // its own index
@@ -232,5 +238,9 @@ public:
 extern "C" Class_00732d48 DAT_0076ceb0;
 
 extern "C" int DAT_0076cedc;            // the schema checked: it's checked once
+
+// An entry's name read from a stream, as its id (-1 for none), and written
+extern "C" void __stdcall FUN_00476ea0(Class_0073d078 *stream, int *id);
+extern "C" void __stdcall FUN_00476f40(Class_0073d078 *stream, int id);
 
 #endif

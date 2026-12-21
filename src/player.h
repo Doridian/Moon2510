@@ -11,32 +11,11 @@
 #include "research.h"
 #include "params.h"
 #include "part.h"
+#include "ai.h"
 
 class Class_00733b90;
 class Class_0073a940;
-
-// What a player makes at +0x58 (0xd8 bytes; constructor 0x573920, given
-// the player): counted, references at +4. AddResearch and 0x58db40 call
-// 0x576e90 on it after a change.
-class Class_0073aa64 {
-public:
-    virtual int FUN_0045cab0();
-    virtual int FUN_00574360(int a);
-    virtual int FUN_00574460(int a);
-    virtual Class_0073aa64 *FUN_005736e0(unsigned flags);  // the deleting destructor
-    virtual int FUN_00573a20(int a);
-
-    void FUN_00576e90();                // 0x5759f0 for each of its 14
-    void FUN_00576eb0(int item);        // a research item the player now has
-    int FUN_0046c620();                 // a reference given up: how many are left
-    void FUN_005759c0(int id);          // a production record gone: its 14 at +0x10
-                                        // that name it set to -1
-    int FUN_00576ee0(int player);       // whether it takes the player's offer of an
-                                        // alliance (0x470000, SetAlly's)
-
-    int field_4;                        // the references
-    BYTE unknown_08[0xd8 - 8];
-};
+class Class_0072dd94;
 
 class Class_0073d150;
 class Class_00730f90;
@@ -45,7 +24,6 @@ class Class_00730aec;
 class Type_006ce670;
 class Class_0072c744;
 class Class_0072b6fc;
-class Class_0072dd94;
 class Class_0073d08c;
 class Class_007398f0;
 
@@ -145,7 +123,7 @@ public:
     void FUN_00470d00(Class_0072c744 *building);    // a vehicle sent for a building, or the
                                         // building kept waiting
     void FUN_00471660();                // the vehicles waiting, of a tick
-    void FUN_0046d000(int a);           // for its first part's AI
+    void FUN_0046d000(Type_006ce670 *script);   // for its first part's AI
     int FUN_0046c660(Class_0073d08c *stream);   // its bits of the cells (DAT_00767f70) read
     int FUN_0046cda0(Class_0073d08c *stream);   // and written
     void FUN_00472bf0(Class_0072b6fc *a);
@@ -401,61 +379,6 @@ static inline int level_index(const Class_0073a940 *level)
     return -1;
 }
 
-// What a player's part in a level makes at +0x12c (0x2cc bytes;
-// constructor 0x579570, given the part)
-class Class_0073ab3c {
-public:
-    virtual int FUN_0045cb90();
-    virtual int FUN_0057a710(int a);
-    virtual int FUN_0057aa60(int a);
-    virtual Class_0073ab3c *FUN_00578e90(unsigned flags);  // the deleting destructor
-    virtual int FUN_0057a430();
-
-    void FUN_00579230(Class_00733c60 *array, int index);
-    void FUN_00583fd0(Class_0072b6fc *vehicle, int a);      // a vehicle of its part's added
-    void FUN_00585ed0(Class_0072b6fc *vehicle);     // and removed
-    void FUN_00585110(Class_0072c744 *building);    // a building added
-    void FUN_00585ab0(Class_0072c744 *building);    // and removed
-    void FUN_00586120(Class_0072c744 *a, Class_0072c744 *building);    // one of +0x30's added
-    void FUN_00585140(int a, int b, int c, int d, int e, int f);
-    void FUN_00579c80(int a);           // 0x46d000's
-    void FUN_0058e010(int bits, int set);   // bits of its +0x1c4 (AIEnableFeatures')
-    void FUN_005881b0();
-    // The object put on the map at a point, for the AI's player; 0 if it
-    // couldn't be (0x588630 tries twice)
-    int FUN_00583620(Class_0073d150 *object, int a, int x, int y, int *b, int *c);
-
-    BYTE unknown_04[0x44 - 4];
-    Class_00733b90 *field_44;           // its part (the constructor's argument)
-    BYTE unknown_48[0xec - 0x48];
-    int field_ec;                       // a player's number, ChooseEnemy's; -1 at first
-    Class_0072cd10 field_f0;            // SetPointToAssemble's points
-    Class_0072cd10 field_104;           // SetPointToGuard's
-    Class_0072cd10 field_118;           // SetPointToQuarter's
-    Class_0072cd10 field_12c;           // SetPointToAvoid's
-    int field_140;                      // 0 to 31: 0x58d2b0 sets it
-    int field_144;                      // 0 to 31: 0x58d2e0 sets it
-    int field_148;                      // 0 to 31: 0x58d310 sets it
-    Class_00733c60 field_14c;           // 0x58d340 hands one to 0x579230
-    Class_00733c60 field_160;           // 0x58d3c0's
-    Class_00733c60 field_174;           // 0x58d380's
-    Class_00733c60 field_188;           // 0x58d400 hands one to 0x579230
-    Class_00733c60 field_19c;           // 0x58d480's
-    Class_00733c60 field_1b0;           // 0x58d440's
-    unsigned field_1c4;                 // features: AIEnableFeatures sets and clears its bits
-                                        // but 0, 2 and 3
-    unsigned field_1c8;                 // bit 31: Defeat clears it, and calls 0x6958c0
-    BYTE unknown_1cc[0x20c - 0x1cc];
-    Class_0073ab50 field_20c;           // 0x58d8f0 empties it
-    BYTE unknown_220[0x2a4 - 0x220];
-    int field_2a4;                      // 0x58dfc0 sets it, above 200 only
-    BYTE unknown_2a8[0x2b0 - 0x2a8];
-    Class_0072b6a0 field_2b0;           // 0x58d980 adds to it, 0x58dad0 empties it
-    BYTE unknown_2c4[4];
-    Type_006ce670 *field_2c8;           // its script, running: 0x58d4c0 sets it
-};
-
-
 // Values sorted, for the entries of a parameter group (0x20 bytes; 0x4c77c0
 // reads a part's from a saved game)
 struct Type_004ce070 {
@@ -704,6 +627,16 @@ inline int player_count()
         if (DAT_00767a6c[i])
             last = i;
     return last + 1;
+}
+
+// The names of two of the diplomacy natives, for their errors
+extern "C" const char DAT_00749a8c[];   // SetEnemy
+extern "C" const char DAT_00749a98[];   // SetNeutral
+
+// A part's player's number
+static inline int number_of(const Class_00733b90 *player)
+{
+    return player->field_1c;
 }
 
 #endif

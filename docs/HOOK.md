@@ -972,6 +972,57 @@ three bytes after an entry's state. 0x46e880 builds the entry on its
 stack, writes only the state's byte there and copies all 0x2c bytes into
 the queue, so those three hold whatever the stack did.
 
+### The computer player
+
+101 functions of the computer player's two classes (`src/ai.h`,
+`src/ai.cpp`), 87 matching and 14 equivalents.
+
+- `Class_0073aa64`, a player's (+0x58) for the whole game, 0x573000 to
+  0x577800. It keeps seven arrays of what its player could research: an
+  entry's id, how long it would take, and the values it's compared by. `FUN_00575620`
+  fills them again, and `FUN_00573ed0`, while the research queue is
+  empty, chooses from each and queues the first entry the choice
+  needs (0x5749d0). It also keeps 14 production records by role (+0x10):
+  `FUN_005759f0` chooses one again and gives its id. Its arrays' streams,
+  destructors and `SetSize` are in too.
+- `Class_0073ab3c`, a player's part's in a level (+0x12c), 0x577800 to
+  0x586000. Its layout is whole: what's been ordered (+0x8, +0x1c,
+  +0x30), its builders and vehicles, its groups (+0x14c to +0x1b0), its
+  features (+0x1c4), its enemy (+0xec). In so far: the constructors and
+  streams; the buildings it orders (0x57adf0, 0x57b1c0, 0x5855a0) and
+  units (0x57b690, command 0x105); a building added (0x585110), numbered
+  by its kind (0x5857b0) and removed (0x585ab0); a unit removed
+  (0x585ed0); its enemy chosen (0x57e850: the `SetNeutral` and `SetEnemy`
+  natives' own code, inline); the vehicles at +0x70 sent about at random
+  (0x580070); vehicles put into groups (0x583aa0 to 0x583e10).
+
+What it showed about the code:
+
+- The second test of an object before its deleting destructor, which
+  `release_deleting` loses, comes out when the slot itself is read each
+  time: `if (slot) slot->give_up();`, with `give_up` a member that tests
+  `this` (`src/counted.h`).
+- The lists' walk matches written on the slot throughout, with `++index`
+  before a `while` on the size, not on a copy of the array's pointer.
+- 0x57b290 gives a building's parameter entry by its kind, 1 to 30, and
+  the player's race, 1 to 3: a `switch` in a `switch`.
+
+The equivalents:
+
+- registers and stack slots only: 0x573c50, 0x5751d0, 0x5760e0, 0x5762b0,
+  0x576480, 0x576f50, 0x5786b0 and 0x58fff0;
+- 0x573ed0: the original keeps 0 in a register for its first tests, and
+  two address sums have their operands swapped, as the one in 0x585ed0;
+- 0x575620: the original keeps the size in a register in an inline
+  `SetSize`, and works out a count nothing uses;
+- 0x57ae90 and 0x5855a0: a store and the release's first test the other
+  way round;
+- 0x57b690: its three searches are laid out in another order.
+
+Not yet: its tick (0x57a430) and what it calls (0x57d390, 0x57afd0,
+0x57cbd0, 0x582160, 0x586280), the destructor (0x579900), 0x576620 and
+0x576920, and the element arrays' streams (0x58e2d0 to 0x58eca0).
+
 ### The meshes' readers
 
 `src/mesh.cpp`: the header every `.msh` starts with

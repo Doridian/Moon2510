@@ -215,4 +215,7 @@ extern "C" const char *__stdcall FUN_006eda90(const char *key);
 // function), the others after it as they are, up to a 0
 extern "C" void __cdecl FUN_006fead0(Type_006fe590 *out, const char *first, ...);
 
+// A string formatted (the string's Format: printf's)
+extern "C" void __cdecl FUN_00408c50(Type_006fe590 *out, const char *format, ...);
+
 #endif

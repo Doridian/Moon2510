@@ -29,8 +29,6 @@ extern "C" const char DAT_00749e48[];   // EnableBuilding
 extern "C" const char DAT_00749c18[];   // GetStartingPointX
 extern "C" const char DAT_00749c2c[];   // GetStartingPointY
 extern "C" const char DAT_00749e74[];   // ChooseEnemy
-extern "C" const char DAT_00749a8c[];   // SetEnemy
-extern "C" const char DAT_00749a98[];   // SetNeutral
 extern "C" const char DAT_00749b68[];   // SetAlly
 extern "C" const char DAT_007498a8[];   // AIEnableFeatures
 
@@ -246,11 +244,6 @@ extern "C" void __stdcall ChooseEnemy(Class_00733b90 *player, Class_00733b90 *en
     }
     // the message prints the enemy as a 32-bit word, as the original does
     ReportScriptError_X(DAT_00749e74, player, (unsigned)enemy);
-}
-
-static inline int number_of(const Class_00733b90 *player)
-{
-    return player->field_1c;
 }
 
 // The player's command of this type about the other player, carried out

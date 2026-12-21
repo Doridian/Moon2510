@@ -9,25 +9,6 @@
 class Class_00733b90;
 class Class_0072dd94;
 
-// The vehicles' array (0x14 bytes; vtable 0x733c50, its first three slots
-// Class_0072bcd4's): a part's +0x40, which 0x4cb670 adds one to
-class Class_00733c50 {
-public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_004159c0(int a);
-    virtual int FUN_00474150(int a);
-    virtual Class_00733c50 *FUN_004d2710(unsigned flags);  // the deleting destructor
-
-    static const Vftable vftable;
-
-    void FUN_0056cee0(int size, int grow, int release);     // Class_0072bcd4's
-
-    Class_0073d150 **field_4;           // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
-};
-
 struct Type_0046ae60 {
     int field_0;                        // the message
     int field_4;                        // the ticks until it's said
@@ -52,22 +33,6 @@ public:
     }
 
     Type_0046ae60 *field_4;             // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
-};
-
-// Orders' objects (vtable 0x72b384; a part's +0xf4)
-class Class_0072b384 {
-public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_004159c0(int a);
-    virtual int FUN_00474150(int a);
-    virtual Class_0072b384 *FUN_00404790(unsigned flags);  // the deleting destructor
-
-    void FUN_0056cee0(int size, int grow, int release);     // Class_0072bcd4's
-
-    Class_0073d150 **field_4;           // the elements
     int field_8;                        // how many
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
