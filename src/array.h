@@ -164,6 +164,68 @@ __forceinline void array_set_size(A *array, int new_size)
     }
 }
 
+// MFC's SetSize with its step (-1 to keep it), as the game has it out of
+// line: with free, a size of 0 gives the elements back
+template <class A>
+__forceinline void array_set_size_step(A *array, int new_size, int step, int free)
+{
+    typedef typename A::Element T;
+    if (step != -1)
+        array->field_10 = step;
+    if (new_size == 0 && free) {
+        if (array->field_4) {
+            destruct_elements(array->field_4, array->field_8);
+            FUN_0071e2bc(array->field_4);
+            array->field_4 = 0;
+        }
+        array->field_8 = array->field_c = 0;
+    } else if (!array->field_4) {
+        array->field_4 = (T *)FUN_006f32e0(new_size * sizeof(T));
+        construct_elements(array->field_4, new_size);
+        array->field_8 = array->field_c = new_size;
+    } else if (new_size <= array->field_c) {
+        if (new_size > array->field_8)
+            construct_elements(&array->field_4[array->field_8], new_size - array->field_8);
+        else if (array->field_8 > new_size)
+            destruct_elements(&array->field_4[new_size], array->field_8 - new_size);
+        array->field_8 = new_size;
+    } else {
+        int grow = array->field_10;
+        if (grow == 0) {
+            grow = array->field_8 / 8;
+            grow = grow < 4 ? 4 : grow > 1024 ? 1024 : grow;
+        }
+        int new_room = new_size < array->field_c + grow ? array->field_c + grow : new_size;
+        T *data = (T *)FUN_006f32e0(new_room * sizeof(T));
+        memcpy(data, array->field_4, array->field_8 * sizeof(T));
+        construct_elements(&data[array->field_8], new_size - array->field_8);
+        FUN_0071e2bc(array->field_4);
+        array->field_4 = data;
+        array->field_8 = new_size;
+        array->field_c = new_room;
+    }
+}
+
+// An array of plain elements as its destructor leaves it, and as its
+// constructor (field_10 last or first, by the class)
+template <class A>
+__forceinline void array_destruct(A *array)
+{
+    set_vftable(array, &A::vftable);
+    if (array->field_4) {
+        FUN_0071e2bc(array->field_4);
+        array->field_4 = 0;
+    }
+    set_vftable(array, &Class_0072b394::vftable);
+}
+
+template <class A>
+__forceinline void array_construct(A *array)
+{
+    array->field_4 = 0;
+    array->field_8 = array->field_c = array->field_10 = 0;
+}
+
 // An array of words (0x14 bytes; vtable 0x72b6a0, constructor 0x431550):
 // the AI's +0x2b0, which 0x58d980 adds to and 0x58dad0 empties
 class Class_0072b6a0 {

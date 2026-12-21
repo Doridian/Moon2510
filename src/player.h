@@ -285,6 +285,10 @@ public:
     virtual void FUN_006ffb70();
     virtual void FUN_0055cdb0();
 
+    // The ground's normals (DAT_008380a0) after a change in a rectangle
+    // (src/terrain.cpp)
+    int FUN_00618500(const RECT *edges, int skip);
+
     BYTE unknown_04[4];
     RECT field_8;                       // its edges, in tiles: a RECT, as
                                         // IsPointLocated_450 hands it to PtInRect

@@ -1023,6 +1023,45 @@ Not yet: its tick (0x57a430) and what it calls (0x57d390, 0x57afd0,
 0x57cbd0, 0x582160, 0x586280), the destructor (0x579900), 0x576620 and
 0x576920, and the element arrays' streams (0x58e2d0 to 0x58eca0).
 
+### The terrain, the lights, the meshes
+
+The scene above the renderers (0x600000 to 0x61b9ff), 82 functions, 59
+matching and 23 equivalent. None of them calls a backend: the functions
+that do wait for `src/renderer.h`.
+
+`src/terrain.cpp`, 26 functions:
+- the lights: what's put on each cell in sight, for the surface and the
+  tunnels (0x617320 to 0x617aa0), and the arrays of what's drawn on cells;
+- the cells in sight (0x609d70, 0x60a2b0): from a first one the camera
+  sees, each looked at from the one beside it, marked in 0xa20474;
+- the ground's normals (0x618500), the settings the console's `Graph.`
+  variables name (0x618870 to 0x618a60), and `Terrains\Tunnels.atd`'s
+  reader, `LoadTunnelsAtd`.
+
+`src/geometry.cpp`, 26: a mesh's nodes made, let go of and written, turned
+from the middle of a cell to its corner (0x604010), its lights put on the
+terrain (0x606fc0, 0x6060e0), its extent (0x6070e0) and its footprint
+turned to the four facings (0x607220), and its shadow's dots (0x605270,
+0x605350). `src/meshtext.cpp`, 16, reads a mesh's other form, its text
+source, a block for each of its vertices, faces, boxes and slots.
+`src/screen.cpp`, 4, is the page of text that `Display.Show` draws, and
+`src/scriptarray.cpp`, 10, the destructors of the script image's arrays.
+
+The equivalents: 0x61b4c0 to 0x61b960 come from another compiler than
+VC6, which aligns the stack for its calls. In most of the others, VC6
+picks other registers or stack slots, or loads x87 operands in another
+order. Seven of them, those whose code differs most (0x604010, 0x605350,
+0x605f50, 0x6041c0, 0x607220, 0x609d70, 0x60a2b0), were also run beside
+the original's code, as VC6 compiled them, on 3000 to 200000 random
+inputs each. All results are the same bit for bit but one: the farthest
+depth 0x609d70 and 0x60a2b0 keep, which is rounded in another place. With
+the x87 at 24 bits it's the same; at 53, it differs in about one
+run in nine, by at most 1.2e-7 of it, the float's last bit. The cells
+they mark are the same in every run.
+
+Left out: whatever draws, the frame's culling (0x60a630), the terrain's
+drawing (0x60bb70 to 0x617cc0) and the water grid (0x612f30, 0x615a90).
+
 ### The meshes' readers
 
 `src/mesh.cpp`: the header every `.msh` starts with

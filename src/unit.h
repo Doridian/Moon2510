@@ -359,7 +359,9 @@ public:
     Class_00730aec *field_38;           // the object it's on or part of (0x45e1b0; a
                                         // weapon's unit), or 0
     BYTE field_3c[4];                   // the current frames of the mesh's four animations
-    BYTE field_40;                      // slot 20's argument (0x410bb0): 0 or 0xff
+    BYTE field_40;                      // the mesh's lights that shine: spots, then omnis, a bit
+                                        // each (0x6060e0, 0x606fc0); slot 20's argument
+                                        // (0x410bb0) sets it: 0 or 0xff
     BYTE unknown_41[0x44 - 0x41];       // the constructor's fields go to +0x40; objects
                                         // of this class alone are 0x44 bytes (0x739ec0's)
 };

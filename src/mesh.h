@@ -12,26 +12,78 @@
 // A texture, kept by name (0x5ece90 makes or finds one; 0x60 bytes)
 class Class_0073ae70 {
 public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_0073ae70 *FUN_005eca20(unsigned flags);  // the deleting destructor
+
     void FUN_005ed2c0();                // a reference given up
+    void FUN_005ed3a0();                // each of its images let go of by the renderer (0x61aaf0)
+    const char *name() const { return field_5c.field_0->field_c; }
+
+    int field_4;                        // the references
+    BYTE unknown_8[0x5c - 0x8];
+    Type_006fe590 field_5c;             // its name
 };
+
+// A slot that holds a texture given another (0 for none); the reference
+// passes to the slot
+inline void set_texture(Class_0073ae70 *&slot, Class_0073ae70 *texture)
+{
+    if (slot)
+        slot->FUN_005ed2c0();
+    slot = texture;
+}
 
 extern "C" Class_0073ae70 *__stdcall FUN_005ece90(const char *name);
 
+// The textures there are (vtable 0x73ae20)
+class Class_0073ae20 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_005eda90(int a);
+    virtual int FUN_00474150(int a);
+    virtual Class_0073ae20 *FUN_005ec6e0(unsigned flags);  // the deleting destructor
+
+    Class_0073ae70 **field_4;           // the elements
+    int field_8;                        // how many
+};
+extern "C" Class_0073ae20 DAT_009dc3a0;
+
 // The renderer's scale for texture coordinates (256 under Glide, else 1)
 extern "C" float DAT_009dd0c0;
+
+// A light's colour (the game's class gives its parts through inline
+// functions, as src/renderer.h's points and colours)
+struct Type_00617880 {
+    float red() const { return field_0[0]; }
+    float green() const { return field_0[1]; }
+    float blue() const { return field_0[2]; }
+    __forceinline void add(const Type_00617880 &other)
+    {
+        field_0[0] += other.field_0[0];
+        field_0[1] += other.field_0[1];
+        field_0[2] += other.field_0[2];
+    }
+
+    float field_0[3];
+};
 
 // A slot (ParseMeshSlots): where something goes, in 1/256; 0x8000 each
 // when the mesh has no such slot
 struct Type_00602090 {
     short field_0[3];                   // x, y, z
     BYTE field_6;                       // the direction from its first point to its second
-    BYTE field_7;                       // the line's tenth value, else 0x80
+    BYTE field_7;                       // the line's tenth value, an angle, 256 a turn; else 0x80
 };
 
 // A spot light (ParseMeshLights, 'Light')
 struct Type_00602340 {
+    float x() const { return field_0[0]; }
+    float y() const { return field_0[1]; }
+
     float field_0[3];                   // its point
-    float field_c[3];                   // its colour
+    Type_00617880 field_c;              // its colour
     float field_18;                     // the reach: how far its second point is
     DWORD field_1c;                     // the direction to the second point, 0 to 255
     float field_20;                     // tan(half the cone)
@@ -39,6 +91,33 @@ struct Type_00602340 {
     float field_28;                     // the second point's rise per unit across
     float field_2c;                     // the ninth value
 };
+
+// An omni light (ParseMeshLights, 'Omni')
+struct Type_0073ae94_omni {
+    float x() const { return field_0[0]; }
+    float y() const { return field_0[1]; }
+
+    float field_0[3];                   // its point
+    Type_00617880 field_c;              // its colour
+    float field_18;                     // how bright
+};
+
+class Class_00730aec;
+
+// A place, as 0x605f50 gives it: x, y, z in 1/256, 0x8000 each for none
+struct Type_00605f50 {
+    short field_0;
+    short field_2;
+    short field_4;
+};
+
+// Four bits for each of a footprint's cells: a 64-bit number, kept where it
+// needn't be aligned to 8 bytes
+#pragma pack(push, 4)
+struct Type_00607220 {
+    unsigned __int64 field_0;
+};
+#pragma pack(pop)
 
 // The meshes' base (vtable 0x73ae94, constructor 0x5ee8b0; 0x370 bytes of
 // its own): the header. Its slots 4 and 5 read and write it.
@@ -50,11 +129,23 @@ public:
     virtual Class_0073ae94 *FUN_005ee9a0(unsigned flags);  // the deleting destructor
     virtual int ReadMeshHeader(Class_0073d078 *stream);
     virtual int FUN_005efdc0(Class_0073d078 *stream);      // writes it
+    // The two kinds' own: drawn, for the object; its omni lights and its
+    // spots put into the terrain's; its shadow drawn (0x5c8370's among the
+    // trees')
+    virtual unsigned FUN_00604410(Class_00730aec *object) = 0;
+    virtual void FUN_00606fc0(const Class_00730aec *object) = 0;
+    virtual void FUN_006060e0(const Class_00730aec *object) = 0;
+    virtual void FUN_00606290(int a) = 0;
 
     int FUN_005efa20();                 // a reference given up: how many are left
     // A slot's point (its index in field_1e0), turned to a direction
     int FUN_005f0100(int slot, int direction, Type_004127b0 *point);
     int FUN_005f0030(int slot, int direction, Type_004127b0 *point);
+    // A slot by its number, 1 to 49
+    Type_00602090 &slot(int number) { return field_1e0[number - 1]; }
+    Class_0073ae94 *FUN_005ee8b0();     // the constructor
+    void FUN_005ee9f0();                // the destructor
+
     // An animation's frame count, at least 1
     __forceinline int frames(int animation) const
     {
@@ -70,16 +161,14 @@ public:
     DWORD field_18;                     // their current frames, likewise
     float field_1c[4][3];               // slots 1 to 4 again, as floats
     Type_00602340 field_4c[4];          // the spot lights
-    struct {                            // the omni lights (ParseMeshLights, 'Omni')
-        float field_0[3];               // its point
-        float field_c[3];               // its colour
-        float field_18;                 // its value
-    } field_10c[4];
+    Type_0073ae94_omni field_10c[4];    // the omni lights
     short field_17c[16];                // each footprint cell's height, in 1/256
     BYTE field_19c[16];                 // each cell's four flags
-    DWORD field_1ac[4];                 // the footprint turned to each facing (0x607220)
+    DWORD field_1ac[4];                 // the footprint turned to each facing (0x607220), and its
+                                        // corner and size in the top byte
     BYTE unknown_1bc[4];
-    DWORD field_1c0[4][2];              // the cells' flags turned likewise, four bits a cell
+    Type_00607220 field_1c0[4];         // the cells' flags turned likewise, four bits a cell, the
+                                        // first cell's on top; 0xf outside the footprint
     Type_00602090 field_1e0[49];        // the slots, 1 to 49 (the game's +0x1d8 + 8n)
     WORD field_368[4];                  // the top level's extent, in 1/256 (0x6070e0)
 };
@@ -96,6 +185,8 @@ struct Type_00603300 {
 // Four vertices side by side (0xa0 bytes): each field four floats, a
 // vertex's in lane i % 4
 struct Type_00608100 {
+    Type_00608100() { memset(this, 0, sizeof *this); }
+
     float field_0[3][4];                // the positions
     float field_30[3][4];               // the normals
     float field_60[4];                  // u
@@ -105,12 +196,39 @@ struct Type_00608100 {
     WORD field_98[4];                   // an earlier vertex at the same position, or 0xffff
 };
 
+// A shadow: 32 by 32 dots, each of the 32 lines a word, and what they
+// cover, in tiles from the mesh's middle
+struct Type_00605270 {
+    // The triangle's dots set: given in tiles, and in dots
+    void FUN_00605270(float x1, float y1, float x2, float y2, float x3, float y3);
+    void FUN_00605350(int x1, int y1, int x2, int y2, int x3, int y3);
+
+    DWORD field_0[32];
+    float field_80;                     // left
+    float field_84;                     // right
+    float field_88;                     // top
+    float field_8c;                     // bottom
+};
+
+// A mesh's shadow by the sun as it faces one way
+struct Type_006055d0 {
+    Type_00605270 field_0;
+    int field_90;                       // the sun's place it was made for (0x5d17b0 gives
+                                        // DAT_009db894)
+};
+
 // The arrays of a node: faces, vectors (scales and translations, one a
 // frame) and matrices (rotations), the shape of MFC's CArray
 class Class_0073afa4 {
 public:
     virtual unsigned FUN_00404110();
     virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_0073afa4 *FUN_006085b0(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    void FUN_00608320();                // the destructor
 
     typedef Type_00603300 Element;
     void set_size(int size)
@@ -125,6 +243,16 @@ public:
 };
 
 struct Type_0073afb4 {
+    float x() const { return field_0[0]; }
+    float y() const { return field_0[1]; }
+    float z() const { return field_0[2]; }
+    void set(float x, float y, float z)
+    {
+        field_0[0] = x;
+        field_0[1] = y;
+        field_0[2] = z;
+    }
+
     float field_0[3];
 };
 
@@ -132,6 +260,12 @@ class Class_0073afb4 {
 public:
     virtual unsigned FUN_00404110();
     virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_0073afb4 *FUN_006085f0(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    void FUN_00608350();                // the destructor
 
     typedef Type_0073afb4 Element;
     void set_size(int size)
@@ -153,7 +287,12 @@ class Class_0073af94 {
 public:
     virtual unsigned FUN_00404110();
     virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_0073af94 *FUN_00608630(unsigned flags);  // the deleting destructor
 
+    static const Vftable vftable;
+
+    typedef Type_00608380 Element;
     // The size (MFC's SetSize with its step, -1 to keep it), out of line;
     // free: the elements given back when the size is 0
     void FUN_00608380(int size, int grow, int free);
@@ -164,29 +303,61 @@ public:
     int field_10;
 };
 
-// A node of a geometry mesh (vtable 0x73af84, constructor 0x603f90, 0x94
-// bytes): its base the array of its vertex blocks (vtable 0x73afc4)
-class Class_0073af84 {
+// The array of a node's vertex blocks
+class Class_0073afc4 {
 public:
     virtual unsigned FUN_00404110();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
-    virtual Class_0073af84 *FUN_00600a90(unsigned flags);  // the deleting destructor
+    virtual Class_0073afc4 *FUN_00608570(unsigned flags);  // the deleting destructor
 
-    Class_0073af84 *FUN_00603f90();     // the constructor
-    // The vertex blocks' size, as Class_0073af94's
-    void FUN_00608100(int size, int grow, int free);
-    int FUN_00607910(Class_0073d078 *stream);  // reads it and the nodes after it
-    __forceinline bool read_vertices(Class_0073d078 *stream);
+    static const Vftable vftable;
+
+    void FUN_006082f0();                // the destructor
+
+    typedef Type_00608100 Element;
+    // The size, as Class_0073af94's
+    void FUN_00608100(int size, int step, int free);
 
     Type_00608100 *field_4;             // the vertex blocks
     int field_8;                        // how many
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
+};
+
+// The same with the count of vertices in the blocks (vtable 0x73b020; the
+// text's reader 0x603300 has one of its own)
+class Class_0073b020 : public Class_0073afc4 {
+public:
+    static const Vftable vftable;
+
+    Class_0073b020 *FUN_00603f70();     // the constructor
+
+    unsigned field_14;                  // the vertices
+};
+
+// A node of a geometry mesh (vtable 0x73af84, constructor 0x603f90, 0x94
+// bytes)
+class Class_0073af84 : public Class_0073afc4 {
+public:
+    static const Vftable vftable;
+
+    Class_0073af84 *FUN_00603f90();     // the constructor
+    __forceinline void construct();
+    __forceinline void destruct();
+    Class_0073af84 *FUN_00600a90(unsigned flags);  // the deleting destructor: with the
+                                        // nodes after it
+    int FUN_00607910(Class_0073d078 *stream);  // reads it and the nodes after it
+    __forceinline bool read_vertices(Class_0073d078 *stream);
+    int FUN_00607590(Class_0073d078 *stream);  // writes them
+    __forceinline bool write_vertices(Class_0073d078 *stream);
+
     unsigned field_14;                  // the vertices
     BYTE unknown_18[0x24 - 0x18];
     Class_0073af84 *field_24;           // the next node, or 0
-    DWORD field_28;                     // levels closed (the low byte), and bits
+    DWORD field_28;                     // the levels closed before it (the low byte), and bits:
+                                        // 0x200 the barrel, 0x800 it opens a level, 0x1000 << n
+                                        // the spot n is on it
     Class_0073ae70 *field_2c;           // the texture
     Class_0073afa4 field_30;            // the faces
     Class_0073afb4 field_44;            // the scales, one a frame
@@ -200,9 +371,41 @@ public:
 // A geometry mesh (vtable 0x73af5c, constructor 0x600980, 0x670 bytes)
 class Class_0073af5c : public Class_0073ae94 {
 public:
+    Class_0073af5c *FUN_00600b80(unsigned flags);  // the deleting destructor
     int FUN_006080a0(Class_0073d078 *stream);  // its slot 4: reads it
+    int FUN_006078b0(Class_0073d078 *stream);  // its slot 5: writes it
+    unsigned FUN_00604410(Class_00730aec *object);
+    void FUN_00606fc0(const Class_00730aec *object);
+    void FUN_006060e0(const Class_00730aec *object);
+    void FUN_00606290(int a);
 
-    BYTE unknown_370[0x5d4 - 0x370];
+    static const Vftable vftable;
+
+    Class_0073af5c *FUN_00600980();     // the constructor
+    // Its text source's footprint: the Boxes, one a cell (src/meshtext.cpp)
+    int FUN_00601f30(Class_0073d078 *stream);
+    // Its text source's origin, a corner of its cell, made its middle
+    void FUN_00604010();
+    // The barrel's number, or 0 (an argument it doesn't use)
+    BYTE FUN_00605f20(int a);
+    // A spot light's place, where the barrel it's on is turned to a
+    // direction
+    void FUN_00605f50(Type_00605f50 *place, int spot, int direction);
+    void FUN_006070e0();                // the top level's extent (field_368)
+    // and its slots: the Lines, for a node
+    int FUN_00602090(Class_0073d078 *stream, Class_0073af84 *node);
+    double FUN_006041c0();              // its top's height: the highest vertex
+    void FUN_00607220();                // the footprint turned to each facing, and the extent
+    // The shadow by the sun as it faces one way, made if it isn't yet or
+    // the sun has moved: a reference and what it covers; 0 without one
+    Class_0073ae70 *FUN_006055d0(int facing, int sun, float *left, float *right, float *top,
+                                 float *bottom);
+    void FUN_00605700(int facing, int sun);     // that shadow made
+    void FUN_00605bd0();                // the shadow under it, from above
+
+    Class_0073ae70 *field_370;          // the shadow from above, or 0
+    Class_0073ae70 *field_374[4];       // the sun's, by facing, or 0
+    Type_006055d0 field_384[4];
     DWORD field_5d4;                    // the levels closed after the last node
     Class_0073af84 field_5d8;           // the first node
 };
