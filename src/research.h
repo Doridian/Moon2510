@@ -81,6 +81,18 @@ public:
     void FUN_005289b0(int level);       // a level it has a part in (0x46d030)
     void FUN_005294e0();
     void FUN_005296d0(Class_00730a1c *other);   // the other player's (0x46f960)
+    // The best it has of an entry's group (weapons' ammunition, shields,
+    // weapons, units), or -1: the group by the id's high word
+    int FUN_0052bff0(unsigned id);
+    int FUN_0052c060(unsigned id);
+    int FUN_0052c0d0(unsigned id);
+    int FUN_0052c1a0(unsigned id);
+    // The four by what a unit has: a shield's and ammunition's by its own
+    // and its weapon's values, a part's, a kind's
+    __forceinline int better_shield(DWORD *values) { return FUN_0052c060(values[0x64 / 4]); }
+    __forceinline int better_ammunition(DWORD *values) { return FUN_0052bff0(values[0x64 / 4]); }
+    __forceinline int better_part(unsigned id) { return FUN_0052c0d0(id); }
+    __forceinline int better_kind(unsigned id) { return FUN_0052c1a0(id); }
     int FUN_0052c2f0(Type_0052d3a0 *record);    // a production record added: its id, or
                                         // the id of the one like it there is
     int FUN_0052c320(Type_0052d3a0 *record);    // one changed: what 0x4cda70 is told

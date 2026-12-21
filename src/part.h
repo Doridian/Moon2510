@@ -180,7 +180,7 @@ public:
 // entry): counted elsewhere, only passed on here
 class Type_00675a30 {
 public:
-    int FUN_00675910();                 // let go of
+    int FUN_00675910();                 // a reference given up: how many are left
 };
 
 extern "C" Type_00675a30 *__stdcall FUN_00675a30(int entry);
@@ -201,7 +201,8 @@ struct Type_004c93a0 {
                                         // went out, 8 research, 13 given to other players, 14
                                         // sent to the base (0x4c9090, 0x4c90d0, 0x4c9110)
     int field_3c;
-    BYTE unknown_40[0x50 - 0x40];
+    BYTE unknown_40[0x4c - 0x40];
+    int field_4c;                       // the shields its units got (0x411b30)
     int field_50;                       // the research done (0x4cd800)
     int field_54;                       // the vehicles added, by 0x4cb670's kinds 0 and 1,
     int field_58;                       // 2
@@ -209,8 +210,9 @@ struct Type_004c93a0 {
     int field_60;                       // the vehicles removed, by 0x4cb810's kinds 0,
     int field_64;                       // 1
     int field_68;                       // and 2
-    int field_6c[16];                   // counts by player's number, summed in field_114
-    int field_ac[16];                   // and more, summed in field_118
+    int field_6c[16];                   // the buildings its units destroyed, by player's
+                                        // number (0x4109a0), summed in field_114
+    int field_ac[16];                   // and the vehicles, summed in field_118
     int field_ec[9];                    // the vehicles by their byte at +0xc2
     int field_110;                      // the score (0x4c9540)
     int field_114;

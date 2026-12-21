@@ -1879,7 +1879,7 @@ extern "C" int __stdcall FUN_004c5fd0(Class_00733594 *unit, int index, int a, in
 extern "C" void __stdcall FUN_004c61d0(Class_00733594 *unit, Class_0073d150 *object)
 {
     if (unit && object && (object->FUN_00404110() & 0xc00101) == 0xc00101
-        && static_cast<Class_0072b6fc *>(object)->FUN_0040def0() == (int)unit)
+        && static_cast<Class_0072b6fc *>(object)->FUN_0040def0() == unit)
         unit->FUN_004c25a0(object, 0, 0, 0);
 }
 

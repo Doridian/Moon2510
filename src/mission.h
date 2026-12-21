@@ -122,6 +122,8 @@ extern "C" int DAT_009d0900;
 extern "C" int DAT_009d08e0[8];
 // The world ticks so far (0x469930 sets its low 14 bits)
 extern "C" unsigned DAT_00767a50;
+// The first of the simulation's random generators (Random's)
+extern "C" int DAT_00757134;
 
 // The table (an array object, vtable 0x73aa3c, made at 0x570a20): its
 // elements and how many

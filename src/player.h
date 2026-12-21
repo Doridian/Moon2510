@@ -230,7 +230,8 @@ public:
     int field_48;                       // 2 at first; AddResearch and 0x58db40 update
                                         // +0x58 only while it's 2
     BYTE unknown_4c[4];
-    int field_50;                       // 1 while the game shows one of its parts (0x4c8230)
+    int field_50;                       // 1 while the game shows one of its parts (0x4c8230):
+                                        // only then its units get a voice (0x40c260)
     Class_00735134 *field_54;           // its research and production (src/research.h),
                                         // made by the constructor (0x46b990)
     Class_0073aa64 *field_58;           // made by the constructor (0x46b990), counted
@@ -483,6 +484,19 @@ public:
     void FUN_004c90d0(int amount, int reason);   // money in (+0x48)
     void FUN_004c9110(int amount, int reason);   // money out (+0x48), summed by reason
     void FUN_004cb420(int message, int a);       // a message, by its number (0x749010's)
+    // Whether another part is one of a friend's, of an enemy's; 0 for none
+    __forceinline int is_friend(Class_00733b90 *other)
+    {
+        if (!other)
+            return 0;
+        return other->field_8->field_30 & field_24;
+    }
+    __forceinline int is_enemy(Class_00733b90 *other)
+    {
+        if (!other)
+            return 0;
+        return field_8->field_44 & other->field_8->field_30;
+    }
     void FUN_004cd800(int item, int a); // a research item the player now has
     void FUN_004cdb90(int id);          // a production record added
     void FUN_004cda70(int id, int other, int change);   // one gone (0), changed (1, 2) or
@@ -549,7 +563,8 @@ public:
     Class_00733c50 **FUN_004cd390();    // +0x40
     void FUN_004cd3a0(Class_00733594 *unit);    // a unit with a list added
     void FUN_004cd620(Class_00733594 *unit);    // and removed
-    void FUN_004cdbb0(int a, int b);    // the game's 0x489aa0
+    void FUN_004cdbb0(Class_0072b6fc *unit, int a);     // the game's 0x489aa0: with 3 after
+                                        // a shield (0x411b30)
     void FUN_004cdbd0();                // the player's labs changed
     void FUN_004ce070(Class_00730aec *object, int value);   // a value out of the sorted words
                                         // of the object's parameter group
@@ -644,6 +659,14 @@ extern "C" int __stdcall FUN_004cba20(Class_0072b6fc *unit);
 
 // The players, by number (FUN_0046fe00 reads their bits, +0x30, and masks)
 extern "C" Class_00730a1c *DAT_00767a6c[16];
+
+// Players' bits, whose view is shown: 0x46fbc0 calls 0x46fa20 for the cells
+// they had
+extern "C" WORD DAT_0078b094;
+extern "C" WORD DAT_0078b096;
+// The level shown and the player whose view it is
+extern "C" Class_0073a940 *DAT_009d08c4;
+extern "C" Class_00730a1c *DAT_009d08c8;
 
 // The players' commands 0x11d to 0x120 (FUN_004c96e0), by the two players'
 // numbers (src/diplomacy.cpp)

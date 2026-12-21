@@ -10,8 +10,8 @@
 class Class_0073a940;
 class Class_00733b90;
 class Class_00733594;
-class Class_0073d150;
 class Class_0072b6fc;
+class Class_0073d150;
 class Class_0072c744;
 
 // Its base: the vtable and one word (constructor 0x6ffb60). The counted
@@ -74,6 +74,7 @@ public:
     void FUN_0048e990(Class_0073a940 *level, int colour, const Type_006fe590 &text);  // SetConsoleTextCol's
     void FUN_004895e0(Class_00733594 *unit, Class_0073d150 *object);   // 0x4c6130's
     void FUN_0047d650(Class_00733b90 *part);        // 0x4030e0's: its +8 set
+    void FUN_0047f9e0(Class_0072b6fc *unit);        // 0x410030's: its level's bit in +0x2d4
     void FUN_0047fe50(Class_0073d150 *object);      // 0x5b55a0's, with its flag set
     void FUN_0047fe00(Class_0073d150 *object);      // 0x5b55a0's, with it clear
 
@@ -91,7 +92,7 @@ public:
     void FUN_00489840(int item, int a);             // a research item done
     void FUN_004899d0(int id, int other, int change);   // a production record changed
     void FUN_00489a40(int id);                      // and added
-    void FUN_00489aa0(int a, int b);
+    void FUN_00489aa0(Class_0072b6fc *unit, int a);
     void FUN_00489b50();                            // the player's labs changed
     void FUN_00489ba0(int entry, int enabled);      // a building enabled or not
     void FUN_005e4480(int item, int enabled);       // a research item: it does nothing

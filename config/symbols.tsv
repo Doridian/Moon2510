@@ -10,6 +10,8 @@
 0040a720	func	RegisterWindowClass	the only caller of RegisterClassA: fills a WNDCLASS with lpfnWndProc = WindowProc (0040b0b0), LoadIconA, LoadCursorA
 0040a790	func	CreateMainWindow	the only caller of CreateWindowExA; stores its HWND in g_hMainWindow
 0040b0b0	func	WindowProc	the lpfnWndProc RegisterWindowClass registers; the only caller of DefWindowProcA
+0040dbf0	func	Class_0072b6fc::Hit	its debug string 0x741084 names it CActive::Hit; slot 300 of the class (vtable 0072b6fc)
+0040dcd0	func	Class_0072b6fc::HitByLaserWall	its debug strings 0x7410ac and 0x7410f8 name it CActive::HitByLaserWall; slot 301 of the class (vtable 0072b6fc)
 00468060	func	LoadMisAndLnd	opens a .mis (magic 0x0700444d from its index entry, or 0x0600444d in the file) and the .lnd its header names (0x0400444c / 0x0300444c), checks the .lnd's size against the header; calls ReadMisHeader, ReadLnd and ReadMisBody (docs/FORMATS.md, levels)
 00468830	func	SaveMisAndLnd	opens a file by string resource 0x1302 (%s.mis) with mode 0x6002 and adds it to the index with the value 0x0700444d; calls SaveLnd, then WriteMisBody
 00468bf0	func	LoadLnd	opens a .lnd alone (magic 0x0400444c from its index entry, or 0x0300444c in the file), reads its size and calls ReadLnd

@@ -29,21 +29,26 @@ public:
     virtual void FUN_006ffb70();
     virtual void FUN_006ffb80();        // called on the last release while field_4's bit 0 is set
 
-    DWORD field_4;                      // bits; 0: live (a map object without it is dropped
-                                        // from its list)
-    int field_8;                        // the references: 1 at first
-
-    // A reference given up, as `delete this` on the last tests it again: the
-    // inline form where a slot holds the object (0x41ea40)
-    __forceinline void give_up()
+    // A reference given up: how many are left; and 0x40bb50, its copy out of
+    // line. The game's holders call it as `if (slot) slot->give_up();`. The
+    // slot has to be read as it is, not through a local copy: only then does
+    // VC6 keep the second test, which `delete this` makes.
+    __forceinline int give_up()
     {
         if (--field_8 == 0) {
             if (field_4 & 1)
                 FUN_006ffb80();
             if (this)
                 FUN_006ef080(1);
+            return 0;
         }
+        return field_8;
     }
+    int FUN_0040bb50();
+
+    DWORD field_4;                      // bits; 0: live (a map object without it is dropped
+                                        // from its list)
+    int field_8;                        // the references: 1 at first
 };
 
 // A reference given up; the last calls slot 5 while bit 0 is set, then the
