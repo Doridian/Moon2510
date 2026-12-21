@@ -847,6 +847,12 @@
 00473520	Class_00730a1c::FUN_00473520	match
 00473530	Class_00730a1c::FUN_00473530	match
 004735b0	Class_00730a1c::FUN_004735b0	equiv	the original reads the slot from memory again before each use and returns the null object from the branch that stores it, where VC6 8168 keeps the first read and joins the two returns (the same values)
+0047ae80	Class_00730f78::FUN_0047ae80	match
+0047aee0	Class_00730f78::FUN_0047aee0	match
+0047af00	Class_00730f78::FUN_0047af00	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops, with other registers in the inlined new[] and the loop after it (the same reads and calls)
+0047b050	Class_00730f78::FUN_0047b050	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops (the same writes in the same order)
+0047b0f0	Class_00730f78::FUN_0047b0f0	equiv	other registers in the inlined new[] (the same calls and copies)
+0047b1b0	Class_00730f78::FUN_0047b1b0	match
 0049b460	FUN_0049b460	match
 0049b490	FUN_0049b490	match
 0049b4c0	FUN_0049b4c0	match
@@ -1040,12 +1046,50 @@
 004b7bd0	Class_00732688::FUN_004b7bd0	match
 004b7c00	Class_00732688::FUN_004b7c00	match
 004b7c30	Class_00732688::FUN_004b7c30	match
+004b9140	Class_00732cc0::FUN_004b9140	match
+004b91c0	Class_00732cc0::FUN_004b91c0	match
+004b9210	Class_00732cc0::FUN_004b9210	match
+004b92c0	Class_00732cc0::FUN_004b92c0	match
+004b9460	Class_00732cc0::FUN_004b9460	match
+004b9490	Class_00732cc0::FUN_004b9490	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops (the same reads in the same order)
+004b9550	Class_00732cc0::FUN_004b9550	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops, and two returns share their code (the same writes in the same order)
+004b9680	Class_00732cc0::FUN_004b9680	match
+004b9700	Class_00732cc0::FUN_004b9700	match
+004b9770	Type_004b9770::FUN_004b9770	match
+004b97c0	Type_004b9770::FUN_004b97c0	match
+004b9930	Class_00732cd4::FUN_004b9930	equiv	the original reads the buckets' pointer again after zeroing it, and zeroes field_2c's words in another order (the same end state)
+004b9b20	Class_00732d04::FUN_004b9b20	match
+004b9b90	Class_00732cf4::FUN_004b9b90	match
+004b9c00	Class_00732cd4::FUN_004b9c00	match
+004ba160	Class_00732cd4::FUN_004ba160	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops, with other registers and stack slots after it (the same reads and calls in the same order)
+004ba360	Class_00732cd4::FUN_004ba360	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops (the same writes in the same order)
+004ba3d0	Class_00732cd4::FUN_004ba3d0	equiv	other stack slots and registers for the inlined map lookups (the same lookups, calls and stores)
 004ba660	Class_00732cd4::FUN_004ba660	match
 004ba6b0	Class_00732cd4::FUN_004ba6b0	match
+004ba710	Class_00732cd4::FUN_004ba710	match
+004ba750	Class_00732cd4::FUN_004ba750	match
+004ba790	Class_00732cd4::FUN_004ba790	match
+004ba7d0	Class_00732d04::FUN_004ba7d0	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops, with other registers after it (the same reads and calls)
+004ba8c0	Class_00732d04::FUN_004ba8c0	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops (the same writes in the same order)
+004ba940	Class_00732cf4::FUN_004ba940	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops, with other registers after it (the same reads and calls)
+004baa30	Class_00732cf4::FUN_004baa30	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops (the same writes in the same order)
+004baab0	Class_00732d04::FUN_004baab0	match
+004bacf0	Class_00732d04::FUN_004bacf0	match
+004bad40	Class_00732cf4::FUN_004bad40	match
+004bafb0	Class_00732cf4::FUN_004bafb0	match
+004bb000	Class_00732ce4::FUN_004bb000	match
+004bcd20	Class_00732d38::FUN_004bcd20	match
+004bcd60	Class_00732d48::FUN_004bcd60	match
+004bcda0	Class_00732d58::FUN_004bcda0	match
+004bcf60	Class_00732d58::FUN_004bcf60	match
+004bcf90	Class_00732d58::FUN_004bcf90	match
+004bd150	Class_00732d58::FUN_004bd150	match
+004bd310	Class_00732d58::FUN_004bd310	match
 004bd4e0	FUN_004bd4e0	equiv	VC6 8168 sign-extends the group index cast to short with movsx, where the original has shl/sar 16 (the same value); and registers allocated differently
 004bd6b0	FUN_004bd6b0	equiv	VC6 8168 sign-extends the group index cast to short with movsx, where the original has shl/sar 16 (the same value)
 004bd790	FUN_004bd790	equiv	VC6 8168 sign-extends the group index cast to short with movsx, where the original has shl/sar 16 (the same value)
 004bd890	FUN_004bd890	equiv	VC6 8168 sign-extends the group index cast to short with movsx, where the original has shl/sar 16 (the same value)
+004bd970	Class_00732d38::FUN_004bd970	match
 004c14c0	Class_00733594::FUN_004c14c0	match
 004c1520	Class_00733594::FUN_004c1520	match
 004c1560	Class_00733594::FUN_004c1560	match
@@ -1249,6 +1293,51 @@
 004d02c0	Class_00733b90::FUN_004d02c0	equiv	the list's walk with its shrinking inline (lists.h): VC6 8168 keeps the index times 4 in another register than the original, and the rest of the registers follow
 004d03f0	Class_00733b90::FUN_004d03f0	equiv	the list's walk with its shrinking inline (lists.h): VC6 8168 keeps the index times 4 in another register than the original, and the rest of the registers follow
 004d0520	Class_00733b90::FUN_004d0520	equiv	the list's walk with its shrinking inline (lists.h): VC6 8168 keeps the index times 4 in another register than the original, and the rest of the registers follow
+004d1fd0	Class_00732cc0::FUN_004d1fd0	match
+005273f0	FUN_005273f0	equiv	the operands of one address addition are the other way round
+00527460	FUN_00527460	match
+005277b0	Class_00735134::FUN_005277b0	equiv	the original walks the places with pointers kept in other registers and slots, and shares its failing returns (the same tests and calls in the same order)
+005279e0	FUN_005279e0	match
+00527d10	Class_00735110::FUN_00527d10	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops (the same reads in the same order)
+00527e90	Class_00735110::FUN_00527e90	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops (the same writes in the same order)
+00527f10	Class_00735110::FUN_00527f10	match
+00528150	Class_00735110::FUN_00528150	match
+005281c0	Class_00735134::FUN_005281c0	equiv	one register is restored a store later than in the original (scheduling; the same stores)
+005289b0	Class_00735134::FUN_005289b0	match
+00528a30	Class_00735134::FUN_00528a30	match
+005294e0	Class_00735134::FUN_005294e0	match
+00529640	Class_00735134::FUN_00529640	match
+005296d0	Class_00735134::FUN_005296d0	match
+00529b80	Class_00735134::FUN_00529b80	equiv	other stack slots and registers for the inlined binary searches (the same searches, order calls and SetSize calls in the same order)
+0052a570	Class_00735134::FUN_0052a570	match
+0052ab30	Class_00735134::FUN_0052ab30	equiv	other registers and stack slots in the three inlined InsertAt copies, and the switch's blocks in another order (the same calls in the same order)
+0052b1d0	Class_00735134::FUN_0052b1d0	equiv	other registers in the last sums (the same reads and additions)
+0052b390	Class_00735134::FUN_0052b390	match
+0052b570	Class_00735134::FUN_0052b570	equiv	the switch's comparisons and blocks are in another order (the same bits for each type)
+0052bf90	Class_00735134::FUN_0052bf90	match
+0052bff0	Class_00735134::FUN_0052bff0	match
+0052c060	Class_00735134::FUN_0052c060	match
+0052c0d0	Class_00735134::FUN_0052c0d0	equiv	the operands of one address addition are the other way round
+0052c1a0	Class_00735134::FUN_0052c1a0	equiv	the operands of the address additions are the other way round
+0052c2c0	FUN_0052c2c0	match
+0052c2f0	Class_00735134::FUN_0052c2f0	match
+0052c320	Class_00735134::FUN_0052c320	equiv	the original keeps the list in another register and jumps out of each search as soon as it finds the record, with the branches laid out in another order (the same searches, copies and calls in the same order)
+0052c9e0	Class_00735134::FUN_0052c9e0	equiv	other registers and scheduling in the inlined RemoveAt (the same calls and copies)
+0052cd30	Class_00735134::FUN_0052cd30	equiv	the original jumps out of each search as soon as it finds the record and keeps the indexes in other registers and slots (the same searches, copies and calls in the same order)
+0052d190	Class_00735134::FUN_0052d190	match
+0052d280	Class_00735134::FUN_0052d280	match
+0052d2b0	Class_00735134::FUN_0052d2b0	match
+0052d300	Class_00735134::FUN_0052d300	match
+0052d350	Class_00735134::FUN_0052d350	match
+0052d3a0	Class_00735134::FUN_0052d3a0	match
+0052d460	Class_00735134::FUN_0052d460	equiv	the original stores the emptied array's count in a slot nothing reads, which VC6 8168 drops
+0052d690	Class_00735134::FUN_0052d690	match
+0052d750	Class_00735134::FUN_0052d750	equiv	address additions with their operands the other way round, and scheduling around them (the same calls)
+0052db90	Class_00735134::FUN_0052db90	equiv	address additions with their operands the other way round, and scheduling around them (the same calls)
+0052df60	Class_00735134::FUN_0052df60	match
+0052e030	Class_0072cd70::FUN_0052e030	match
+0052e210	Class_0072cd70::FUN_0052e210	match
+0052e290	Class_00735110::FUN_0052e290	match
 00530ca0	FUN_00530ca0	match
 00530ce0	FUN_00530ce0	match
 00530d20	FUN_00530d20	match
@@ -1276,6 +1365,15 @@
 00531730	FUN_00531730	match
 00531780	FUN_00531780	match
 005317d0	FUN_005317d0	match
+00531820	Class_00735bb0::FUN_00531820	match
+00531840	Class_00735bb0::FUN_00531840	match
+005318b0	Class_00735bb0::FUN_005318b0	match
+00531910	Class_00735bb0::FUN_00531910	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops, with other registers after it (the same reads in the same order)
+00531b00	Class_00735bb0::FUN_00531b00	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops, with other registers after it (the same writes in the same order)
+00531d10	Class_00735bb0::FUN_00531d10	match
+00531eb0	Class_00735bb0::FUN_00531eb0	match
+00531ef0	Class_00735bb0::FUN_00531ef0	match
+00531f20	Class_00735bb0::FUN_00531f20	match
 005342d0	FUN_005342d0	match
 00534300	FUN_00534300	match
 00534350	FUN_00534350	match
@@ -1502,6 +1600,13 @@
 0054ef50	FUN_0054ef50	match
 0054f040	FUN_0054f040	match
 0054f920	Class_0073d150::FUN_0054f920	match
+00550180	Class_00738318::FUN_00550180	match
+005501a0	Class_00738318::FUN_005501a0	match
+00550230	Class_00738318::FUN_00550230	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops, with other registers after it (the same reads in the same order)
+00550400	Class_00738318::FUN_00550400	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops (the same writes in the same order)
+00550590	Class_00738318::FUN_00550590	match
+00550f10	Class_0073832c::FUN_00550f10	equiv	the same tests and returns, with the blocks laid out in another order
+00550f50	Class_0073832c::FUN_00550f50	match
 00571440	FUN_00571440	match
 005715c0	FUN_005715c0	match
 005718c0	FUN_005718c0	match

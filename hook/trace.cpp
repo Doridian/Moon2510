@@ -151,13 +151,26 @@ static void read_research(int number, const Class_00730a1c *player, WORD &resear
         hash = fnv_bytes(hash, &list.field_8, sizeof list.field_8);
         records = (WORD)(records + list.field_8);
         for (j = 0; j < list.field_8; j++) {
-            const Type_0052d3a0 &record = list.field_4[j];
+            const Class_00732cc0 &record = list.field_4[j];
             hash = fnv_bytes(hash, &record.field_4, sizeof record.field_4);
             hash = fnv_bytes(hash, &record.field_8, sizeof record.field_8);
             hash = fnv_bytes(hash, &record.field_c, sizeof record.field_c);
-            if (dump != INVALID_HANDLE_VALUE)
+            hash = fnv_bytes(hash, &record.field_10, sizeof record.field_10);
+            hash = fnv_bytes(hash, &record.field_14, sizeof record.field_14);
+            hash = fnv_bytes(hash, &record.field_18, sizeof record.field_18);
+            hash = fnv_bytes(hash, &record.field_1c, sizeof record.field_1c);
+            hash = fnv_bytes(hash, record.field_2c, sizeof record.field_2c);
+            const Type_006fe590 &name = record.field_4c;
+            hash = fnv_bytes(hash, name.field_0->field_c, name.field_0->field_8);
+            if (dump != INVALID_HANDLE_VALUE) {
                 dump_printf(dump, "%d record %d %d entry %08x bits %08x\r\n", number, i,
                             record.field_4, record.field_8, record.field_c);
+                for (int k = 0; k < 4; k++)
+                    if (record.field_2c[k].field_0 != -1)
+                        dump_printf(dump, "%d record %d place %d %08x %08x\r\n", number,
+                                    record.field_4, k, record.field_2c[k].field_0,
+                                    record.field_2c[k].field_4);
+            }
         }
     }
     if (dump != INVALID_HANDLE_VALUE)
@@ -287,7 +300,7 @@ extern "C" int __stdcall probe_world_tick(unsigned flags)
     r.random[2] = DAT_0075713c;
     read_players(r);
     read_grid(r);
-    r.hash = fnv_bytes(fnv_bytes(2166136261u, g_players, r.players * sizeof(PlayerRecord)),
+    r.hash = fnv_bytes(fnv_bytes(orders_hash(), g_players, r.players * sizeof(PlayerRecord)),
                        g_objects, r.objects * sizeof(ObjectRecord));
     setup(r);
     trace_write(&r, sizeof r);

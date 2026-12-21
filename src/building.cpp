@@ -581,9 +581,9 @@ int Class_0072c744::FUN_0042ea00()
     return field_fc == 6 || field_fc == 0x20 || field_fc == 5 || field_fc == 7;
 }
 
-Type_0052d3a0 *Class_0072c744::FUN_0042ec60(int id)
+Class_00732cc0 *Class_0072c744::FUN_0042ec60(int id)
 {
-    Type_0052d3a0 *record = 0;
+    Class_00732cc0 *record = 0;
     if (field_fc == 5 || field_fc == 0x20) {
         record = FUN_00477690()->field_8->field_54->FUN_0052d300(id);
         if (!record) {

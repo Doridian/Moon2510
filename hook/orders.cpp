@@ -23,6 +23,7 @@
 #include <windows.h>
 #include "orders.h"
 #include "world.h"
+#include "records.h"
 
 struct Selection {
     void *unknown_00;
@@ -102,11 +103,30 @@ static void give(WORD type, const BYTE *params, GridObject *target, GridObject *
     release(c);
 }
 
-// An order for a player, carried out by its part at once (PLAYER_CELL)
-static void give_player(WORD type, const BYTE *params, WORD number)
+static DWORD g_answers = 2166136261u;       // FNV-1a's start: no answers
+
+void orders_answer(const void *data, DWORD size)
 {
+    const BYTE *b = (const BYTE *)data;
+    while (size--) {
+        g_answers ^= *b++;
+        g_answers *= 16777619;
+    }
+}
+
+DWORD orders_hash()
+{
+    return g_answers;
+}
+
+// An order for a player, carried out by its part at once (PLAYER_CELL), or
+// one of the harness's own
+static void give_player(WORD type, const BYTE *params, WORD number, GridObject *target)
+{
+    if (record_order(type, params, number, target))
+        return;
     Class_00733b90 *part = player_part(number);
-    Class_0072dd94 *c = part ? new_command(type, params, NULL) : NULL;
+    Class_0072dd94 *c = part ? new_command(type, params, target) : NULL;
     if (!c)
         return;
     part->FUN_004c96e0(c);
@@ -167,7 +187,7 @@ void orders_before_tick()
             GridObject *target = target_of(*r);
             for (WORD k = 0; k < r->units; k++) {
                 if (refs[k].cell == PLAYER_CELL) {
-                    give_player(r->type, r->params, refs[k].rank);
+                    give_player(r->type, r->params, refs[k].rank, target);
                     continue;
                 }
                 GridObject *unit = grid_at(refs[k].cell, refs[k].rank);

@@ -63,8 +63,8 @@ public:
     // Its production records: one added (0x52c2f0), one changed (0x52c320),
     // one gone (0x52c9e0), one moved to another's place (0x52cd30), and
     // each of its parts told
-    void FUN_0046f830(Type_0052d3a0 *record);
-    void FUN_0046f870(Type_0052d3a0 *record);
+    void FUN_0046f830(Class_00732cc0 *record);
+    void FUN_0046f870(Class_00732cc0 *record);
     void FUN_0046f8c0(int id);
     void FUN_0046f910(int id, int other);
     void FUN_0046f990(Class_0073a940 *level);   // its bit in every cell of the level,

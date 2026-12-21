@@ -145,6 +145,34 @@ def compile_dir(srcdir: Path, flags: list[str], outdir: Path) -> list[Path]:
 REL32 = 0x14     # IMAGE_REL_I386_REL32
 
 
+def through_original(obj: Path, names: set[str], out: Path) -> Path:
+    """A copy of a hook/ object whose calls of our functions (names) go to the
+    original's address instead, as the game's own calls do: there the hook's
+    jump sends them on to ours, or doesn't when ours is off. Without it a run
+    of the original (--hooks-off '*') would carry out the harness's orders
+    with our code, and compare it with itself. Each name's first character is
+    changed to ORIGINAL, in place; thunks.obj defines the new names."""
+    d = bytearray(obj.read_bytes())
+    symoff, nsym = struct.unpack_from("<II", d, 8)
+    strtab = symoff + 18 * nsym
+    i = 0
+    while i < nsym:
+        o = symoff + 18 * i
+        long = d[o:o + 4] == bytes(4)
+        at = strtab + struct.unpack_from("<I", d, o + 4)[0] if long else o
+        end = d.index(0, at) if long else at + len(bytes(d[o:o + 8]).rstrip(bytes(1)))
+        sec, cls = struct.unpack_from("<h", d, o + 12)[0], d[o + 16]
+        if cls == 2 and sec == 0 and d[at:end].decode("latin-1") in names:
+            d[at:at + 1] = ORIGINAL.encode()
+        i += 1 + d[o + 17]
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(d)
+    return out
+
+
+ORIGINAL = "%"      # through_original's names: a character no C++ name starts with
+
+
 def called_relative(objs: list[Path]) -> set[str]:
     """The symbols objs reach by a relative relocation (a call or a jump)."""
     names: set[str] = set()
@@ -386,10 +414,12 @@ def cmd_build(args: argparse.Namespace) -> None:
     src_objs = compile_dir(SRC, GAME_FLAGS, OBJ / "src")
     hook_objs = compile_dir(HOOK, OUR_FLAGS, OBJ / "hook")
     load = OBJ / "hook" / "load.obj"
-    dll_objs = [o for o in hook_objs if o != load]
     defined, undefined = defined_and_undefined(src_objs)
     ours = functions(defined)
     check(rows, ours)
+    address = {ours[name]: addr for addr, name, _ in rows}
+    dll_objs = [through_original(o, set(address), OBJ / "bound" / o.name)
+                for o in hook_objs if o != load]
 
     stamp, imports, named = original_addresses()
     absolutes: dict[str, int] = {}
@@ -406,8 +436,11 @@ def cmd_build(args: argparse.Namespace) -> None:
     if missing:
         raise HookError("no address for: " + ", ".join(missing))
     # hook/ uses the original's names too (probes); its Windows calls are its own
+    for name, addr in address.items():
+        if ORIGINAL + name[1:] in hook_undefined:
+            absolutes[ORIGINAL + name[1:]] = addr
     for name in sorted(hook_undefined - set(defined)):
-        if not name.startswith("__imp_"):
+        if not name.startswith(("__imp_", ORIGINAL)):
             a = resolve(name, {}, named)
             if a is not None:
                 absolutes.setdefault(name, a)

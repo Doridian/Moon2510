@@ -5,6 +5,7 @@
 #include "ai.h"
 #include "scripterror.h"
 #include "player.h"
+#include "production.h"
 #include "stream.h"
 #include "unit.h"
 #include "building.h"
@@ -1142,7 +1143,7 @@ extern "C" const GUID DAT_00748e58, DAT_00748db8;
         record.FUN_004b9460();                                                              \
         return id;                                                                          \
     }                                                                                       \
-    Type_0052d3a0 *old = field_8->FUN_0046dee0()->FUN_0052d3a0(id);                         \
+    Class_00732cc0 *old = field_8->FUN_0046dee0()->FUN_0052d3a0(id);                        \
     if (old && !old->FUN_004b9680(&record))                                                 \
         id = field_8->FUN_0046dee0()->FUN_0052c2f0(&record);                                \
     record.FUN_004b9460();                                                                  \
@@ -1151,13 +1152,13 @@ extern "C" const GUID DAT_00748e58, DAT_00748db8;
 // The last vehicle there is of a kind (0x2c00101)
 int Class_0073aa64::FUN_00575b40(int id)
 {
-    Type_0052d3a0 record;
+    Class_00732cc0 record;
     record.FUN_004b9140();
     Class_0072cd70 *made = &field_8->FUN_0046dee0()->field_1b4[0];
     for (int i = made->field_8 - 1; i >= 0; i--) {
         if ((values_of(made->field_4[i])->word & 0x2c00101) == 0x2c00101) {
             record.field_8 = made->field_4[i];
-            record.field_2c[0][0] = 0xffffffff;
+            record.field_2c[0].field_0 = 0xffffffff;
             if (field_8->field_48 == 2)
                 record.field_1c = DAT_00748e18;
             else
@@ -1172,14 +1173,14 @@ int Class_0073aa64::FUN_00575b40(int id)
 // The first there is of two kinds (0x4c00101, 0x8c00101), and the last (0x1c00101)
 int Class_0073aa64::FUN_00575ca0(int id)
 {
-    Type_0052d3a0 record;
+    Class_00732cc0 record;
     record.FUN_004b9140();
     Class_0072cd70 *made = &field_8->FUN_0046dee0()->field_1b4[0];
     int count = made->field_8;
     for (int i = 0; i < count; i++) {
         if ((values_of(made->field_4[i])->word & 0x4c00101) == 0x4c00101) {
             record.field_8 = made->field_4[i];
-            record.field_2c[0][0] = 0xffffffff;
+            record.field_2c[0].field_0 = 0xffffffff;
             if (field_8->field_48 == 2)
                 record.field_1c = DAT_00748e28;
             else
@@ -1193,14 +1194,14 @@ int Class_0073aa64::FUN_00575ca0(int id)
 
 int Class_0073aa64::FUN_00575e10(int id)
 {
-    Type_0052d3a0 record;
+    Class_00732cc0 record;
     record.FUN_004b9140();
     Class_0072cd70 *made = &field_8->FUN_0046dee0()->field_1b4[0];
     int count = made->field_8;
     for (int i = 0; i < count; i++) {
         if ((values_of(made->field_4[i])->word & 0x8c00101) == 0x8c00101) {
             record.field_8 = made->field_4[i];
-            record.field_2c[0][0] = 0xffffffff;
+            record.field_2c[0].field_0 = 0xffffffff;
             if (field_8->field_48 == 2)
                 record.field_1c = DAT_00748e48;
             else
@@ -1214,13 +1215,13 @@ int Class_0073aa64::FUN_00575e10(int id)
 
 int Class_0073aa64::FUN_00575f80(int id)
 {
-    Type_0052d3a0 record;
+    Class_00732cc0 record;
     record.FUN_004b9140();
     Class_0072cd70 *made = &field_8->FUN_0046dee0()->field_1b4[2];
     for (int i = made->field_8 - 1; i >= 0; i--) {
         if ((values_of(made->field_4[i])->word & 0x1c00101) == 0x1c00101) {
             record.field_8 = made->field_4[i];
-            record.field_2c[0][0] = 0xffffffff;
+            record.field_2c[0].field_0 = 0xffffffff;
             if (field_8->field_48 == 2)
                 record.field_1c = DAT_00748e58;
             else
@@ -1248,7 +1249,7 @@ static __forceinline unsigned first_of(Class_0072cd70 *parts, unsigned kind, Typ
 // and of kind 0x802 whose +0x4c has one of the bits
 int Class_0073aa64::FUN_005760e0(int id)
 {
-    Type_0052d3a0 record;
+    Class_00732cc0 record;
     record.FUN_004b9140();
     Class_0072cd70 *parts = &field_8->FUN_0046dee0()->field_1b4[4];
     Class_0072cd70 *made = &field_8->FUN_0046dee0()->field_1b4[0];
@@ -1260,7 +1261,7 @@ int Class_0073aa64::FUN_005760e0(int id)
             unsigned mask = value(values_of(made->field_4[i]), 27);
             if (FUN_0052c2c0(mask, value(values, 15))) {
                 record.field_8 = made->field_4[i];
-                record.field_2c[0][0] = part;
+                record.field_2c[0].field_0 = part;
                 if (field_8->field_48 == 2)
                     record.field_1c = DAT_00748e08;
                 else
@@ -1275,7 +1276,7 @@ int Class_0073aa64::FUN_005760e0(int id)
 
 int Class_0073aa64::FUN_005762b0(int id)
 {
-    Type_0052d3a0 record;
+    Class_00732cc0 record;
     record.FUN_004b9140();
     Class_0072cd70 *parts = &field_8->FUN_0046dee0()->field_1b4[4];
     Class_0072cd70 *made = &field_8->FUN_0046dee0()->field_1b4[0];
@@ -1287,7 +1288,7 @@ int Class_0073aa64::FUN_005762b0(int id)
             unsigned mask = value(values_of(made->field_4[i]), 27);
             if (FUN_0052c2c0(mask, value(values, 15))) {
                 record.field_8 = made->field_4[i];
-                record.field_2c[0][0] = part;
+                record.field_2c[0].field_0 = part;
                 if (field_8->field_48 == 2)
                     record.field_1c = DAT_00748e38;
                 else
@@ -1302,7 +1303,7 @@ int Class_0073aa64::FUN_005762b0(int id)
 
 int Class_0073aa64::FUN_00576480(int id, unsigned kinds)
 {
-    Type_0052d3a0 record;
+    Class_00732cc0 record;
     record.FUN_004b9140();
     Class_0072cd70 *parts = &field_8->FUN_0046dee0()->field_1b4[4];
     Class_0072cd70 *made = &field_8->FUN_0046dee0()->field_1b4[0];
@@ -1316,7 +1317,7 @@ int Class_0073aa64::FUN_00576480(int id, unsigned kinds)
                 unsigned mask = value_of(made->field_4[j], 27);
                 if (FUN_0052c2c0(mask, value(values, 15))) {
                     record.field_8 = made->field_4[j];
-                    record.field_2c[0][0] = part;
+                    record.field_2c[0].field_0 = part;
                     RETURN_RECORDED
                 }
             }
@@ -2007,7 +2008,7 @@ int Class_0073ab3c::FUN_0057b690(int unused, int a, int role)
     int id = field_44->field_8->FUN_0046def0()->FUN_005759f0(role, 0);
     if (id == -1)
         return 0;
-    Type_0052d3a0 *record = field_44->field_8->field_54->FUN_0052d3a0(id);
+    Class_00732cc0 *record = field_44->field_8->field_54->FUN_0052d3a0(id);
     if (!record)
         return 0;
     Class_0072c744 *building;
