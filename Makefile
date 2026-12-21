@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hooks-check replay-check typecheck
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hooks-check replay-check typecheck progress
 
 all: check
 
@@ -120,6 +120,10 @@ hook:
 
 hooks-check:
 	python3 -I tools/hook.py check
+
+# how much of the game's own code is in config/hooks.tsv, by functions and bytes
+progress:
+	$(PY) tools/progress.py
 
 replay-check: hook
 	$(PY) tools/replay.py check
