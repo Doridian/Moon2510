@@ -204,7 +204,7 @@ What everything else stands on, in an order that lets us see and test it:
       the base, with our functions and without, and compares them,
       naming the first object and field that differ (docs/HOOK.md,
       "Probes"); every level's objects and the players' research, its
-      queue and production are in the hash.
+      queue, production and diplomacy are in the hash.
 
 ## Phase 3: decompilation
 

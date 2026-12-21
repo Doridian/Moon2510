@@ -60,6 +60,10 @@ public:
     // Text to the console in a level: SetConsoleText2's, and with a colour,
     // SetConsoleTextCol2's
     void FUN_0048e370();                // 0x571440's, as a mission ends
+    // The interface told of a change in diplomacy between two players, by
+    // number: 0 allied, 1 neutral, 2 enemies, 3 an alliance offered, 4 one
+    // refused (as src/diplomacy.cpp passes them)
+    void FUN_0048f790(int number, int other, int change);
     void FUN_0048e460(Class_0073a940 *level, const char *text);
     void FUN_0048e840(Class_0073a940 *level, int colour, const char *text);
     Class_00733b90 *FUN_0047e0a0();     // a player's part, its +8: 0x5884b0 acts for it alone

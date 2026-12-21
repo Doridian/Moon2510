@@ -65,6 +65,14 @@
 0046f0f0	Class_00730a1c::FUN_0046f0f0	match
 0046f200	Class_00730a1c::FUN_0046f200	equiv	VC6 8168 loads the queue's data pointer ahead of the store to the player's field before it (+0x148, +0x14c), the original after (twice; the same values)
 0046f5c0	Class_00730a1c::FUN_0046f5c0	match
+0046fce0	Class_00730a1c::FUN_0046fce0	match
+0046fd40	Class_00730a1c::FUN_0046fd40	match
+0046fda0	Class_00730a1c::FUN_0046fda0	match
+0046fe00	FUN_0046fe00	equiv	the offer's tests, inline, keep the other player's pointer in another register than the original (register allocation; the same operations)
+0046ff00	FUN_0046ff00	equiv	the offer's tests, inline, keep the other player's pointer in another register than the original (register allocation; the same operations)
+00470000	FUN_00470000	match
+00470130	FUN_00470130	equiv	the offer's tests, inline, keep the other player's pointer in another register than the original (register allocation; the same operations)
+004702b0	Class_00730a1c::FUN_004702b0	match
 00473510	Class_00730a1c::FUN_00473510	match
 00473520	Class_00730a1c::FUN_00473520	match
 0049b460	FUN_0049b460	match

@@ -205,6 +205,8 @@ public:
     virtual int FUN_00409530(int a);
     virtual Class_0072b6a0 *FUN_00438a10(unsigned flags);  // the deleting destructor
 
+    void FUN_006c5cd0(int size, int grow, int a);   // MFC's SetSize, out of line
+
     typedef int Element;
     void set_size(int size)
     {
@@ -216,6 +218,26 @@ public:
         int index = field_8;
         set_size(index + 1);
         field_4[index] = value;
+    }
+    // The same where the game calls SetSize (0x4702b0)
+    void add_sized(int value)
+    {
+        int index = field_8;
+        FUN_006c5cd0(index + 1, -1, 1);
+        field_4[index] = value;
+    }
+    // MFC's RemoveAt with a count of one, inline: its DestructElements
+    // loop does nothing for ints, but VC6 still takes the element's
+    // address before the move
+    void remove_at(int index)
+    {
+        int move = field_8 - (index + 1);
+        int *gone = &field_4[index];
+        for (int n = 1; n--; gone++)
+            ;
+        if (move)
+            memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
+        field_8--;
     }
 
     int *field_4;                       // the elements

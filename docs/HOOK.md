@@ -684,6 +684,28 @@ the original after. The search for an item the player
 has (`Class_0072cd70::index_of`) is a binary search with the items'
 comparison, `__stdcall` (0x4389c0, `ret 8`).
 
+### Diplomacy
+
+`src/diplomacy.cpp`: the players' commands 0x11d to 0x120
+(`FUN_004c96e0` carries them out) and what they change, 8 functions, five
+matching and three equivalent. A player (`Class_00730a1c`) keeps the
+others by their bits (+0x30): its allies (+0x3c), its friends (+0x3e,
+itself and its allies, copied into each of its parts at +0x24), the rest
+(+0x40), its neutrals (+0x42) and its enemies (+0x44). 0x46fce0, 0x46fd40
+and 0x46fda0 move players into the allies, the neutrals and the enemies.
+
+`SetEnemy`'s command (0x46fe00) and `SetNeutral`'s (0x46ff00) take back
+an offer of an alliance between the two, and if they were allies change
+the other's side too. `SetAlly`'s (0x470000) is an offer: a player whose
++0x48 is 2 (the computer's, in the skirmish) answers at once, any other
+has it waiting (+0x6c the players it has made offers to, +0x6e and the
+array at +0x70 those who have made it one, 0x4702b0) until 0x120
+(0x470130) accepts or refuses it. The interface is told of each change
+(0x48f790).
+
+The three equivalents have the offer's tests inline, where VC6 8168 keeps
+the other player's pointer in another register than the original.
+
 ### The meshes' readers
 
 `src/mesh.cpp`: the header every `.msh` starts with
@@ -770,7 +792,9 @@ sorted arrays' words and each record's id, entry and bits (a record's
 other fields include pointers), with the player's research queue folded
 into it: the array at +0x114 (`Class_00730a48`, entries of 0x2c bytes,
 each an item's index, its state and its progress) and the entry being
-researched (+0x128), whose counts the record also carries.
+researched (+0x128), whose counts the record also carries. The player's
+diplomacy ("Diplomacy" above) and the part's copy of its friends (+0x24)
+are in the same hash.
 `E2150_RESEARCH_DUMP=N` writes each player's records, queue and research
 items at world tick N to `research.dump`.
 
