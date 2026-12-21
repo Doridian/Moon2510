@@ -67,7 +67,7 @@ extern "C" int __stdcall GetMoney(Class_00733b90 *player)
 extern "C" int __stdcall GetMoneyCollectedByNow(Class_00733b90 *player)
 {
     if (player)
-        return player->field_134;
+        return player->field_134.field_0[0];
     ReportScriptError_V(DAT_00749ac8, 0);
     return 0;
 }
@@ -75,7 +75,7 @@ extern "C" int __stdcall GetMoneyCollectedByNow(Class_00733b90 *player)
 extern "C" int __stdcall GetMoneySentToBase(Class_00733b90 *player)
 {
     if (player)
-        return player->field_16c;
+        return player->field_134.field_0[14];
     ReportScriptError_V(DAT_00749ae0, 0);
     return 0;
 }
@@ -310,15 +310,15 @@ extern "C" void __stdcall AIEnableFeatures(Class_00733b90 *player, unsigned feat
 void Class_00733b90::FUN_004c9220(int amount)
 {
     field_48 += amount;
-    field_134 += amount;
-    field_13c += amount;
+    field_134.field_0[0] += amount;
+    field_134.field_0[2] += amount;
 }
 
 void Class_00733b90::FUN_004c9250(int amount)
 {
     field_48 = amount;
-    field_134 += amount;
-    field_13c += amount;
+    field_134.field_0[0] += amount;
+    field_134.field_0[2] += amount;
 }
 
 void Class_00730a1c::FUN_00473510(int enabled)

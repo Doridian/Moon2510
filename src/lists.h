@@ -1,0 +1,234 @@
+// The lists' code as a part, a player and a building have it inline
+// (src/part.cpp, src/player.cpp, src/building.cpp): arrays of counted
+// references (src/array.h) made as their first element is added, walked
+// past the elements no longer live, and given back once empty.
+#ifndef E2150_LISTS_H
+#define E2150_LISTS_H
+
+#include <string.h>
+#include "array.h"
+#include "collection.h"
+#include "command.h"
+#include "part.h"
+
+// An element of a list let go of, in the three forms the game's code has:
+// inline, by the element's destructor (0x497010), and by its deleting
+// destructor (0x404820, its flags 0)
+struct Inline {
+    Class_0073d150 *field_0;
+
+    __forceinline void destroy()
+    {
+        if (field_0)
+            field_0->give_up();
+    }
+    static __forceinline void let_go(Class_0073d150 **element)
+    {
+        ((Inline *)element)->destroy();
+    }
+};
+
+struct ByDestructor {
+    static __forceinline void let_go(Class_0073d150 **element)
+    {
+        FUN_00497010(element);
+    }
+};
+
+struct ByDeleting {
+    static __forceinline void let_go(Class_0073d150 **element)
+    {
+        ((Type_00404820 *)element)->FUN_00404820(0);
+    }
+};
+
+// An array and its elements given back
+static __forceinline void delete_array(Class_0072bcd4 *array)
+{
+    array->FUN_00416340(1);
+}
+
+static __forceinline void delete_array(Class_00733c50 *array)
+{
+    array->FUN_004d2710(1);
+}
+
+static __forceinline void delete_array(Class_00733c60 *array)
+{
+    array->FUN_004d2160(1);
+}
+
+// A list's array made as its first element is added, inline
+template <class A>
+static __forceinline A *new_array(A *)
+{
+    A *array = (A *)FUN_006f32e0(sizeof(A));
+    if (array) {
+        array->field_4 = 0;
+        array->field_10 = 0;
+        array->field_c = 0;
+        array->field_8 = 0;
+        set_vftable(array, &A::vftable);
+        return array;
+    }
+    return 0;
+}
+
+// MFC's Add
+template <class A>
+static __forceinline void add(A *array, Class_0073d150 *object)
+{
+    int index = array->field_8;
+    array->FUN_0056cee0(index + 1, -1, 1);
+    hold(((Class_0073d150 **)array->field_4)[index], object);
+}
+
+// An element as it's constructed: empty
+struct EmptySlot {
+    Class_0073d150 *field_0;
+
+    EmptySlot() : field_0(0) {}
+};
+
+// MFC's InsertAt with a count of one: the last of the elements is let go of
+// before the rest move up
+static __forceinline void insert_at(Class_00733c60 *array, int index, Class_0073d150 *object)
+{
+    int old_size = array->field_8;
+    if (index >= old_size)
+        array->FUN_0056cee0(index + 1, -1, 1);
+    else {
+        array->FUN_0056cee0(old_size + 1, -1, 1);
+        Class_0073d150 **gone = (Class_0073d150 **)&array->field_4[old_size];
+        int count;
+        for (count = 1; count--; gone++)
+            FUN_00497010(gone);
+        FUN_0071eb10(&array->field_4[index + 1], &array->field_4[index],
+                     (old_size - index) * sizeof *array->field_4);
+        construct_elements((EmptySlot *)&array->field_4[index], 1);
+    }
+    for (int n = 1; n--; index++)
+        hold(((Class_0073d150 **)array->field_4)[index], object);
+}
+
+// A list emptied and its array given back
+template <class A>
+static __forceinline void empty(A *&list)
+{
+    if (list) {
+        list->FUN_0056cee0(0, -1, 1);
+        if (list)
+            delete_array(list);
+        list = 0;
+    }
+}
+
+// A slot let go of and set to the null object
+template <class T>
+static __forceinline void clear(T *&slot, Class_0073d150 *none)
+{
+    ((Inline *)&slot)->destroy();
+    slot = (T *)none;
+}
+
+template <class Release>
+struct List {
+    template <class A>
+    static __forceinline void remove_at(A *array, int index)
+    {
+        int move = array->field_8 - (index + 1);
+        Class_0073d150 **gone = (Class_0073d150 **)&array->field_4[index];
+        for (int count = 1; count--; gone++)
+            Release::let_go(gone);
+        if (move)
+            memcpy(&array->field_4[index], &array->field_4[index + 1],
+                   move * sizeof *array->field_4);
+        array->field_8--;
+    }
+
+    // The next live element after index (the object's bit 0 set), the ones no
+    // longer live let go of on the way; false at the end
+    template <class A>
+    static __forceinline bool next_live(A *&list, int &index)
+    {
+        if (!list)
+            return false;
+        if (index >= list->field_8)
+            return false;
+        ++index;
+        while (index < list->field_8) {
+            if (list->field_4[index]->field_4 & 1)
+                return true;
+            remove_at(list, index);
+        }
+        return false;
+    }
+
+    // An element let go of, and the array once it's empty
+    template <class A>
+    static __forceinline void remove(A *&list, int index)
+    {
+        remove_at(list, index);
+        if (list->field_8 == 0 && list) {
+            delete_array(list);
+            list = 0;
+        }
+    }
+};
+
+static __forceinline void destruct_held(Class_0073d150 **elements, int count)
+{
+    for (; count--; elements++)
+        FUN_00497010(elements);
+}
+
+// MFC's SetSize for such an array, inline
+template <class A>
+static __forceinline void set_size(A *array, int size)
+{
+    if (size == 0) {
+        if (array->field_4) {
+            Type_00404820 *gone = (Type_00404820 *)array->field_4;
+            for (int count = array->field_8; count--; gone++)
+                gone->FUN_00404820(0);
+            FUN_0071e2bc(array->field_4);
+            array->field_4 = 0;
+        }
+        array->field_8 = array->field_c = 0;
+    } else if (!array->field_4) {
+        array->field_4 = (Class_0073d150 **)FUN_006f32e0(size * sizeof *array->field_4);
+        construct_elements((EmptySlot *)array->field_4, size);
+        array->field_8 = array->field_c = size;
+    } else if (size <= array->field_c) {
+        if (size > array->field_8)
+            construct_elements((EmptySlot *)&array->field_4[array->field_8], size - array->field_8);
+        else if (array->field_8 > size) {
+            destruct_held(&array->field_4[size], array->field_8 - size);
+        }
+        array->field_8 = size;
+    } else {
+        int grow = array->field_10;
+        if (grow == 0) {
+            grow = array->field_8 / 8;
+            grow = grow < 4 ? 4 : grow > 1024 ? 1024 : grow;
+        }
+        int room = size < array->field_c + grow ? array->field_c + grow : size;
+        Class_0073d150 **data = (Class_0073d150 **)FUN_006f32e0(room * sizeof *data);
+        memcpy(data, array->field_4, array->field_8 * sizeof *data);
+        construct_elements((EmptySlot *)&data[array->field_8], size - array->field_8);
+        FUN_0071e2bc(array->field_4);
+        array->field_4 = data;
+        array->field_8 = size;
+        array->field_c = room;
+    }
+}
+
+template <class A>
+static __forceinline void add_inline(A *array, Class_0073d150 *object)
+{
+    int index = array->field_8;
+    set_size(array, index + 1);
+    hold(array->field_4[index], object);
+}
+
+#endif

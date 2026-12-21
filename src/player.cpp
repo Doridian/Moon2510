@@ -9,6 +9,8 @@
 #include "building.h"
 #include "transport.h"
 #include "command.h"
+#include "lists.h"
+#include "stream.h"
 
 // The null objects the game stores in a slot it clears: 0, in .rdata
 extern "C" Class_0073d150 *const DAT_00730a14;
@@ -19,21 +21,49 @@ extern "C" WORD DAT_0078b094;
 // Ticks a second (20)
 extern "C" int DAT_00740f20;
 
-// A slot let go of and set to the null object, as the game has it inline
-// where the slot is a holder of its own
-template <class T>
-static __forceinline void let_go(T *&slot, Class_0073d150 *none)
-{
-    T *object = slot;
-    release_deleting(object);
-    slot = (T *)none;
-}
-
 // Whether a level is one of those in 0x9d0908's bits
 extern "C" unsigned __stdcall FUN_005729e0(BYTE level);
 
 // A cell drawn and its objects told, after its bits changed
 extern "C" void __stdcall FUN_0046fa20(int x, int y, int layer);
+extern "C" int __stdcall FUN_0056a730(unsigned a, unsigned x, unsigned y, unsigned layer);
+
+// The level whose part is in turn
+extern "C" Class_0073a940 *DAT_00767abc;
+
+// The name of a computer's player that's given none
+extern "C" Type_006fe590 DAT_00789db4;
+
+// A player's bits of the 128 by 64 cells of both layers, read and written as
+// one bit a cell (0x46c660, 0x46cda0)
+extern "C" unsigned DAT_00767b70[256];
+
+// A part of the player's by its level's place among them, or -1
+static __forceinline int part_index(Class_00730a1c *player, Class_00733b90 *part)
+{
+    for (int i = 0; i < 4; i++)
+        if (part == player->field_8[i])
+            return i;
+    return -1;
+}
+
+// A string set to share another's buffer, through a copy of it
+static __forceinline void share(Type_006fe590 &string, const Type_006fe590 &other)
+{
+    Type_006fe590 copy;
+    copy.field_0 = other.field_0;
+    copy.field_0->field_0++;
+    string.release();
+    string.field_0 = copy.field_0;
+    string.field_0->field_0++;
+    copy.release();
+}
+
+static __forceinline Class_00733b90 *new_part()
+{
+    Class_00733b90 *part = (Class_00733b90 *)FUN_006f32e0(sizeof(Class_00733b90));
+    return part ? part->FUN_004c73b0() : 0;
+}
 
 // Set as alliances change (0x469920 is all it does)
 extern "C" void FUN_00469920();
@@ -200,7 +230,7 @@ void Class_00730a1c::FUN_00470360(Class_0072c744 *building)
 void Class_00730a1c::FUN_004703b0(Class_0072c744 *building)
 {
     if (field_94 == building) {
-        let_go(field_94, DAT_00730a14);
+        clear(field_94, DAT_00730a14);
     }
 }
 
@@ -313,8 +343,420 @@ void Class_00730a1c::FUN_00473530(int number, Class_0073d150 *object)
 Class_0073d150 *Class_00730a1c::FUN_004735b0(int number)
 {
     if (field_1d4[number] && ((BYTE)~(field_1d4[number]->field_4 >> 1) & 1)) {
-        let_go(field_1d4[number], DAT_00730a14);
+        clear(field_1d4[number], DAT_00730a14);
         return field_1d4[number];
     }
     return field_1d4[number];
+}
+
+int Class_00730a1c::FUN_0046c660(Class_0073d08c *stream)
+{
+    stream->FUN_006f4590(DAT_00767b70, sizeof DAT_00767b70);
+    int bit = 0;
+    for (int layer = 0; layer < 2; layer++)
+        for (int y = 0; y < 64; y++)
+            for (int x = 0; x < 64; x++) {
+                WORD &cell = DAT_00767f70[layer][y][x];
+                if (DAT_00767b70[bit >> 5] & (1 << (bit & 31)))
+                    cell |= field_30;
+                else
+                    cell &= ~field_30;
+                bit++;
+            }
+    return 1;
+}
+
+int Class_00730a1c::FUN_0046cda0(Class_0073d08c *stream)
+{
+    int bit = 0;
+    memset(DAT_00767b70, 0, sizeof DAT_00767b70);
+    for (int layer = 0; layer < 2; layer++)
+        for (int y = 0; y < 64; y++)
+            for (int x = 0; x < 64; x++) {
+                if (DAT_00767f70[layer][y][x] & field_30)
+                    DAT_00767b70[bit >> 5] |= 1 << (bit & 31);
+                bit++;
+            }
+    stream->FUN_006f4990(DAT_00767b70, sizeof DAT_00767b70);
+    return 1;
+}
+
+void Class_00730a1c::FUN_0046ce30()
+{
+    for (int level = 0; level < 4; level++)
+        if (field_8[level])
+            field_8[level]->FUN_004c8000();
+}
+
+// Slot 6: the player set up, with a part in each level there is
+int Class_00730a1c::FUN_0046ce50(int bits, int race, int a, int shown, const char *name)
+{
+    field_30 = (WORD)bits;
+    field_34 = FUN_004c8120((WORD)bits);
+    field_38 = field_34;
+    field_50 = shown;
+    field_48 = a;
+    if (name)
+        field_18.assign(name);
+    else if (a == 1)
+        share(field_18, DAT_00789db4);
+    else
+        share(field_18, DAT_0075a028);
+    field_3e = field_30;
+    field_3c = 0;
+    field_40 = ~field_30;
+    field_44 = ~field_30;
+    field_42 = 0;
+    field_2c = race;
+    field_54->FUN_00528a90(this, race);
+    for (int level = 0; level < 4; level++)
+        if (DAT_00767aac[level]) {
+            Class_00733b90 *part = new_part();
+            part->FUN_004c8100();
+            field_8[level] = part;
+            part->FUN_004c8150(this);
+            part->FUN_004c8270(DAT_00767aac[level], 0);
+        }
+    return 1;
+}
+
+void Class_00730a1c::FUN_0046d000(int a)
+{
+    if (field_8[0] && field_8[0]->FUN_004c8ff0())
+        field_8[0]->FUN_004c8ff0()->FUN_00579c80(a);
+}
+
+// Slot 9: a part made for a level that's been added
+void Class_00730a1c::FUN_0046d030(Class_0073a940 *level, int base)
+{
+    field_54->FUN_005289b0(level_index(level));
+    Class_00733b90 *part = new_part();
+    part->FUN_004c8100();
+    field_8[level_index(level)] = part;
+    part->FUN_004c8150(this);
+    part->FUN_004c8270(level, (BYTE)base);
+    FUN_0046f990(level);
+}
+
+// Slot 7, its tick: its parts', the scripts' units no longer on the map let
+// go of, the vehicles that wait for its transport, its orders, its research,
+// the positions kept, and its +0x58's
+int Class_00730a1c::FUN_0046df20(int a)
+{
+    if (field_5c) {
+        field_5c = 0;
+        field_54->FUN_005294e0();
+    }
+    for (int level = 0; level < 4; level++)
+        if (field_8[level]) {
+            DAT_00767abc = DAT_00767aac[level];
+            field_8[level]->FUN_004c86b0(a);
+        }
+    for (int number = 0; number < 20; number++)
+        if (field_1d4[number] && ((BYTE)~(field_1d4[number]->field_4 >> 1) & 1)) {
+            clear(field_1d4[number], DAT_00730a14);
+        }
+    FUN_00471660();
+    int i = -1;
+    while (List<ByDeleting>::next_live(field_15c, i)) {
+        Class_007398f0 *transport = static_cast<Class_007398f0 *>(field_15c->field_4[i]);
+        if (transport)
+            ++transport->field_8;
+        if (transport->FUN_004776d0(0)) {
+            Class_0073a940 *level = DAT_00767abc;
+            if (transport->field_128)
+                DAT_00767abc = transport->field_128->FUN_004c82b0();
+            ((Type_00455890 *)&field_15c)->FUN_0056cbf0(i);
+            i--;
+            transport->FUN_00558b70();
+            DAT_00767abc = level;
+        }
+        release(transport);
+    }
+    FUN_00472760();
+    FUN_0046f200();
+    for (int k = 0; k < 3; k++)
+        if (field_174[k] > 0 && --field_174[k] == 0) {
+            field_160[k].field_0 = 0;
+            field_160[k].field_2 = 0;
+            field_160[k].field_4 = 0xffff;
+        }
+    FUN_004738c0();
+    field_58->FUN_00573a20(a);
+    return 1;
+}
+
+void Class_00730a1c::FUN_0046e2f0(Class_0072c744 *lab)
+{
+    int i = -1;
+    while (List<Inline>::next_live(field_12c, i))
+        if (field_12c->field_4[i] == lab)
+            return;
+    if (!field_12c)
+        field_12c = new_array(field_12c);
+    add_inline(field_12c, lab);
+    field_130++;
+    for (i = 0; i < 4; i++)
+        if (field_8[i] == lab->FUN_00477690())
+            break;
+    if (i < 4)
+        field_134[i]++;
+    FUN_0046ef20();
+    for (i = 0; i < 4; i++)
+        if (field_8[i])
+            field_8[i]->FUN_004cdbd0();
+}
+
+void Class_00730a1c::FUN_0046e680(Class_0072c744 *lab)
+{
+    int i = -1;
+    while (List<Inline>::next_live(field_12c, i))
+        if (field_12c->field_4[i] == lab) {
+            List<Inline>::remove(field_12c, i);
+            field_130--;
+            for (i = 0; i < 4; i++)
+                if (field_8[i] == lab->FUN_00477690())
+                    break;
+            if (i < 4)
+                field_134[i]--;
+            FUN_0046ef20();
+            for (i = 0; i < 4; i++)
+                if (field_8[i])
+                    field_8[i]->FUN_004cdbd0();
+            return;
+        }
+}
+
+// The 16 tiles of a cell drawn again, and slot 318 of the vehicles its
+// objects are
+extern "C" void __stdcall FUN_0046fa20(int x, int y, int layer)
+{
+    if (layer == 0) {
+        for (int tile_x = x * 4; tile_x < x * 4 + 4; tile_x++)
+            for (int tile_y = y * 4; tile_y < y * 4 + 4; tile_y++)
+                FUN_0056a730(0xf, tile_x, tile_y, 0);
+    } else {
+        for (int tile_x = x * 4; tile_x < x * 4 + 4; tile_x++)
+            for (int tile_y = y * 4; tile_y < y * 4 + 4; tile_y++)
+                FUN_0056a730(3, tile_x, tile_y, layer);
+    }
+    Class_00733c70 *&cell = DAT_009cc8b8[y * GRID_WIDTH + x];
+    int i = -1;
+    while (List<Inline>::next_live(cell, i))
+        static_cast<Class_00730aec *>(cell->field_4[i])->FUN_004775a0()->FUN_00547ac0_s318(1);
+}
+
+// --- the vehicles of the orbit ----------------------------------------------
+
+// A vehicle for a building, unless it's waiting or has one already
+void Class_00730a1c::FUN_00470410(Class_0072c744 *building)
+{
+    Class_0073d150 *held = 0;
+    int i = -1;
+    while (List<ByDestructor>::next_live(field_98, i)) {
+        hold(held, field_98->field_4[i]);
+        if (held == building) {
+            release(held);
+            return;
+        }
+    }
+    i = -1;
+    while (List<Inline>::next_live(field_9c, i)) {
+        hold(held, field_9c->field_4[i]);
+        if (held == building) {
+            release(held);
+            return;
+        }
+    }
+    FUN_00470d00(building);
+    release(held);
+}
+
+void Class_00730a1c::FUN_00470d00(Class_0072c744 *building)
+{
+    if (!field_94)
+        return;
+    if (field_a0 < 5) {
+        Class_0073a940 *level = DAT_00767abc;
+        DAT_00767abc = building->FUN_00477690()->FUN_004c82b0();
+        field_a0++;
+        field_a4[part_index(this, building->FUN_00477690())]++;
+        if (!field_9c)
+            field_9c = new_array(field_9c);
+        add(field_9c, building);
+        int entry = building->field_10[0x110 / 4];
+        Class_007398f0 *vehicle = FUN_00475550(entry, building->FUN_00477690(), 1);
+        vehicle->FUN_0054b6f0(building->FUN_00477df0());
+        vehicle->FUN_00556bb0(building);
+        DAT_00767abc = level;
+        release(vehicle);
+        return;
+    }
+    if (!field_98)
+        field_98 = new_array(field_98);
+    add_inline(field_98, building);
+}
+
+void Class_00730a1c::FUN_004710c0()
+{
+    if (!field_bc && field_94) {
+        Class_0073a940 *level = DAT_00767abc;
+        DAT_00767abc = field_94->FUN_00477690()->FUN_004c82b0();
+        field_bc = 1;
+        int entry = field_94->field_10[0x110 / 4];
+        Class_007398f0 *vehicle = FUN_00475550(entry, field_94->FUN_00477690(), 1);
+        vehicle->FUN_0054b6f0(field_94->FUN_00477df0());
+        vehicle->FUN_00556bb0(field_94);
+        DAT_00767abc = level;
+        release(vehicle);
+    }
+}
+
+void Class_00730a1c::FUN_00471430(Class_0072b6fc *vehicle)
+{
+    field_a0--;
+    field_a4[part_index(this, vehicle->FUN_00477690())]--;
+    field_b4 = 0;
+    FUN_00471190();
+}
+
+void Class_00730a1c::FUN_00471650(Class_0072c744 *)
+{
+    FUN_004710c0();
+}
+
+// The first of those waiting whose slot 40 returns 1 sent to the building of
+// kind 0x1c, one at a time
+void Class_00730a1c::FUN_00471660()
+{
+    int i = -1;
+    while (List<ByDeleting>::next_live(field_b8, i)) {
+        Class_007398f0 *vehicle = static_cast<Class_007398f0 *>(field_b8->field_4[i]);
+        if (vehicle)
+            ++vehicle->field_8;
+        if (vehicle->FUN_004776d0(0) && !field_b4) {
+            field_b4 = 1;
+            ((Type_00455890 *)&field_b8)->FUN_0056cbf0(i);
+            i--;
+            if (field_94) {
+                Class_0073a940 *level = DAT_00767abc;
+                DAT_00767abc = field_94->FUN_00477690()->FUN_004c82b0();
+                field_a4[part_index(this, field_94->FUN_00477690())]++;
+                vehicle->FUN_004776b0(field_94->FUN_00477690());
+                vehicle->FUN_0054b6f0(field_94->FUN_00477df0());
+                vehicle->FUN_00556bb0(field_94);
+                DAT_00767abc = level;
+            }
+        }
+        release(vehicle);
+    }
+}
+
+// The last order of a number for a level's part taken back, and paid back
+void Class_00730a1c::FUN_00472070(int level, int number)
+{
+    Class_00733b90 *part = field_8[level];
+    if (part)
+        for (int i = field_d4.field_8 - 1; i >= 0; i--)
+            if (field_d4.field_4[i].field_4->field_1c == number
+                && field_d4.field_4[i].field_8 == part) {
+                if (field_d4.field_4[i].field_18)
+                    field_d4.field_4[i].field_8->FUN_004c90d0(field_d4.field_4[i].field_14,
+                                                              field_d4.field_4[i].field_1c);
+                field_d4.remove_at(i);
+                return;
+            }
+}
+
+void Class_00730a1c::FUN_004725e0(Class_0072b6fc *vehicle, int count)
+{
+    field_fc -= count;
+    field_100[part_index(this, vehicle->FUN_00477690())] -= count;
+}
+
+void Class_00730a1c::FUN_00472650(int a, int x, int y, int z, int angle, int number,
+                                  Class_0073d150 *orderer)
+{
+    for (int i = 0; i < field_e8.field_8; i++) {
+        Type_0046b560 *order = &field_e8.field_4[i];
+        if (x == order->field_4->field_10[0] && y == order->field_4->field_10[1]
+            && z == order->field_4->field_10[2] && angle == order->field_4->field_10[3] << 6
+            && number == order->field_4->field_1c && orderer == order->field_c) {
+            field_e8.remove_at(i);
+            return;
+        }
+    }
+}
+
+// The orders of a tick: the ticks left of those paid for; then once a second
+// each paid for if its part can, and sent once its ticks are over and there's
+// room (7 in all). One whose orderer has gone is dropped, and paid back.
+void Class_00730a1c::FUN_00472760()
+{
+    int count = field_d4.field_8;
+    int i;
+    for (i = 0; i < count; i++) {
+        Type_0046b560 *order = &field_d4.field_4[i];
+        if (order->field_18 && order->field_20 > 0)
+            order->field_20--;
+    }
+    if (field_110 > 0) {
+        field_110--;
+        return;
+    }
+    field_110 = 20;
+    for (i = 0; i < count;) {
+        Type_0046b560 *order = &field_d4.field_4[i];
+        if (order->field_c && ((BYTE)~(order->field_c->field_4 >> 1) & 1)) {
+            if (order->field_18)
+                order->field_8->FUN_004c90d0(order->field_14, order->field_1c);
+            field_d4.remove_at(i);
+            count--;
+            continue;
+        }
+        if (!order->field_18 && order->field_8->field_48 >= order->field_14) {
+            order->field_8->FUN_004c9110(order->field_14, order->field_1c);
+            order->field_18 = 1;
+        }
+        if (order->field_18 && order->field_20 <= 0 && field_fc + order->field_10 <= 6) {
+            if (!FUN_00472340(order->field_4, order->field_8, order->field_c, order->field_24,
+                              order->field_28, order->field_2c, order->field_30))
+                order->field_8->FUN_004c90d0(order->field_14, order->field_1c);
+            field_d4.remove_at(i);
+            count--;
+            continue;
+        }
+        i++;
+    }
+}
+
+void Class_00730a1c::FUN_00472bf0(Class_0072b6fc *transport)
+{
+    if (!field_15c)
+        field_15c = new_array(field_15c);
+    add_inline(field_15c, transport);
+}
+
+// Whether the transport waits at the building or is on its way to it: the
+// building it's by, or one of its level whose place is the transport's
+int Class_00730a1c::FUN_00473090(Class_0072c744 *building)
+{
+    if (field_158) {
+        if ((field_158->field_110 == 0 || field_158->field_110 == 2)
+            && field_158->field_128 == building->FUN_00477690() && building->FUN_004346d0())
+            return 1;
+        Class_007398f0 *transport = field_158;
+        if (transport->field_110 == 1) {
+            Class_00733b90 *part = building->FUN_00477690();
+            if (transport->FUN_00477690() != part)
+                return 0;
+            Type_004127b0 position;
+            int a;
+            building->FUN_00434600(&position, &a);
+            if (((field_158->field_28.field_0 ^ position.field_0) & ~0xff) == 0
+                && ((field_158->field_28.field_2 ^ position.field_2) & ~0xff) == 0)
+                return 1;
+        }
+    }
+    return 0;
 }

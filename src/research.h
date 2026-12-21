@@ -77,6 +77,9 @@ public:
 
     int FUN_0052df60(int item);         // whether it has every item the item needs
     void FUN_00529640(int item);        // the item researched: into field_c
+    void FUN_00528a90(Class_00730a1c *player, int race);    // its player set (0x46ce50)
+    void FUN_005289b0(int level);       // a level it has a part in (0x46d030)
+    void FUN_005294e0();
     void FUN_005296d0(Class_00730a1c *other);   // the other player's (0x46f960)
     int FUN_0052c2f0(Type_0052d3a0 *record);    // a production record added: its id, or
                                         // the id of the one like it there is
