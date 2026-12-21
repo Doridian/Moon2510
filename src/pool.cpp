@@ -1,10 +1,9 @@
 // The game's 13 pools (src/pool.h): for each its constructor and its
 // destructor, which run as the program starts and ends, its operator new and
 // delete, and its deleting destructor.
+#include <stdlib.h>
 #include "pool.h"
 
-// The C runtime's atexit
-extern "C" int __cdecl FUN_0071e4c5(void (__cdecl *function)());
 
 #define POOL(pool, size, Class, clear, construct_, destruct_, new_, delete_, deleting) \
     class Class : public Pool<size> {                                                  \
@@ -21,7 +20,7 @@ extern "C" int __cdecl FUN_0071e4c5(void (__cdecl *function)());
     extern "C" void construct_()                                                       \
     {                                                                                  \
         pool.construct(&Class::vftable, clear);                                        \
-        FUN_0071e4c5(destruct_);                                                       \
+        atexit(destruct_);                                                       \
     }                                                                                  \
     extern "C" void *__stdcall new_(unsigned)                                          \
     {                                                                                  \

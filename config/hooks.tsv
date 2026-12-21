@@ -379,8 +379,8 @@
 00455af0	Class_0072dd94::FUN_00455af0	match
 00455b50	Class_0072dd94::FUN_00455b50	match
 00455be0	Class_0072dd94::FUN_00455be0	match
-00455c80	Class_0072dd94::FUN_00455c80	equiv	the original also keeps each read's or write's returned stream in a stack slot that nothing reads; VC6 8168 drops that store
-00455da0	Class_0072dd94::FUN_00455da0	equiv	the original also keeps each read's or write's returned stream in a stack slot that nothing reads; VC6 8168 drops that store
+00455c80	Class_0072dd94::FUN_00455c80	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+00455da0	Class_0072dd94::FUN_00455da0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
 00455ec0	Class_0072ddb0::FUN_00455ec0	match
 00455f50	FUN_00455f50	match
 00455f90	FUN_00455f90	match
@@ -396,9 +396,9 @@
 00458ad0	FUN_00458ad0	match
 00458b00	Class_0072ddb0::FUN_00458b00	match
 00458b20	Class_0072ddb0::FUN_00458b20	match
-00458b80	Class_0073d078::FUN_00458b80	equiv	the original also keeps each read's or write's returned stream in a stack slot that nothing reads; VC6 8168 drops that store
+00458b80	Class_0073d078::FUN_00458b80	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
 00458ba0	Class_0072ddb0::FUN_00458ba0	match
-00458bf0	Class_0073d078::FUN_00458bf0	equiv	the original also keeps each read's or write's returned stream in a stack slot that nothing reads; VC6 8168 drops that store
+00458bf0	Class_0073d078::FUN_00458bf0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
 00458c10	Class_0072ddb0::FUN_00458c10	match
 00458c40	FUN_00458c40	match
 00458c60	Class_0072ddb0::FUN_00458c60	match
@@ -413,9 +413,9 @@
 00458ec0	Class_0072ddb0::FUN_00458ec0	match
 00458f00	Class_0072ddb0::FUN_00458f00	match
 00458f60	FUN_00458f60	match
-00458f90	FUN_00458f90	equiv	the original also keeps each read's or write's returned stream in a stack slot that nothing reads; VC6 8168 drops that store
+00458f90	FUN_00458f90	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
 00459000	FUN_00459000	match
-00459020	FUN_00459020	equiv	the original also keeps each read's or write's returned stream in a stack slot that nothing reads; VC6 8168 drops that store
+00459020	FUN_00459020	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
 004590c0	Class_0072ddb0::FUN_004590c0	match
 004590f0	Class_0072ddb0::FUN_004590f0	match
 00459110	Class_0072ddb0::FUN_00459110	match
@@ -452,8 +452,8 @@
 0045beb0	FUN_0045beb0	match
 0045bef0	Class_0072e3d8::FUN_0045bef0	match
 0045bf10	Class_0072e3d8::FUN_0045bf10	match
-0045bf40	Class_0072e3d8::FUN_0045bf40	equiv	the original also keeps each read's or write's returned stream in a stack slot that nothing reads; VC6 8168 drops that store
-0045bf80	Class_0072e3d8::FUN_0045bf80	equiv	the original also keeps each read's or write's returned stream in a stack slot that nothing reads; VC6 8168 drops that store
+0045bf40	Class_0072e3d8::FUN_0045bf40	match
+0045bf80	Class_0072e3d8::FUN_0045bf80	match
 0045bfc0	Class_0072e3d8::FUN_0045bfc0	equiv	the same reads, tests and stores; the original reads the mesh's pointer again after the frame is set where ours keeps it in a register
 0045c000	Class_0072e3d8::FUN_0045c000	match
 0045c030	Class_0072e3d8::FUN_0045c030	match
@@ -462,16 +462,16 @@
 0045c0e0	Class_0072e3d8::FUN_0045c0e0	match
 0045c120	Class_0072e3d8::FUN_0045c120	match
 0045c1e0	Class_0072eaac::FUN_0045c1e0	match
-0045c200	Class_0072eaac::FUN_0045c200	equiv	the original also keeps each read's or write's returned stream in a stack slot that nothing reads; VC6 8168 drops that store
-0045c230	Class_0072eaac::FUN_0045c230	equiv	the original also keeps each read's or write's returned stream in a stack slot that nothing reads; VC6 8168 drops that store
+0045c200	Class_0072eaac::FUN_0045c200	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+0045c230	Class_0072eaac::FUN_0045c230	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
 0045c270	Class_0072eaac::FUN_0045c270	match
 0045c2b0	Class_0072eaac::FUN_0045c2b0	match
 0045c2d0	Class_0072eabc::FUN_0045c2d0	match
 0045c2f0	Class_0072eabc::FUN_0045c2f0	match
 0045c320	Class_0072eabc::FUN_0045c320	match
 0045c330	Class_0072eabc::FUN_0045c330	match
-0045c350	Class_0072eabc::FUN_0045c350	equiv	the original also keeps each read's or write's returned stream in a stack slot that nothing reads; VC6 8168 drops that store
-0045c3a0	Class_0072eabc::FUN_0045c3a0	equiv	the original also keeps each read's or write's returned stream in a stack slot that nothing reads; VC6 8168 drops that store
+0045c350	Class_0072eabc::FUN_0045c350	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+0045c3a0	Class_0072eabc::FUN_0045c3a0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
 0045c400	Class_0072eabc::FUN_0045c400	match
 0045c430	Class_0072eabc::FUN_0045c430	match
 0045c450	Class_0072efe0::FUN_0045c450	match
@@ -658,8 +658,8 @@
 0045eb40	Class_0072f9b0::FUN_0045eb40	match
 0045eb50	Class_0072f9b0::FUN_0045eb50	match
 0045ebd0	Class_0072f9b0::FUN_0045ebd0	equiv	the same bits set in the same cell; the original loads y before x and sets the second bit in memory, ours x first and through a register
-0045ec30	Class_0072f9b0::FUN_0045ec30	equiv	the original also keeps each read's or write's returned stream in a stack slot that nothing reads; VC6 8168 drops that store
-0045ec70	Class_0072f9b0::FUN_0045ec70	equiv	the original also keeps each read's or write's returned stream in a stack slot that nothing reads; VC6 8168 drops that store
+0045ec30	Class_0072f9b0::FUN_0045ec30	match
+0045ec70	Class_0072f9b0::FUN_0045ec70	match
 0045f480	FUN_0045f480	equiv	the same instructions; esi and edi swapped
 0045f550	FUN_0045f550	match
 0045f590	Class_0072f9b0::FUN_0045f590	match
@@ -734,7 +734,7 @@
 004620e0	Class_00730438::FUN_004620e0	match
 00462100	Class_00730438::FUN_00462100	match
 00462160	Class_00730438::FUN_00462160	match
-004621a0	Class_00730438::FUN_004621a0	equiv	the original also keeps each read's or write's returned stream in a stack slot that nothing reads; VC6 8168 drops that store
+004621a0	Class_00730438::FUN_004621a0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
 004623b0	Class_00730438::FUN_004623b0	match
 00462da0	FUN_00462da0	match
 00462df0	FUN_00462df0	match
@@ -846,7 +846,7 @@
 00473510	Class_00730a1c::FUN_00473510	match
 00473520	Class_00730a1c::FUN_00473520	match
 00473530	Class_00730a1c::FUN_00473530	match
-004735b0	Class_00730a1c::FUN_004735b0	equiv	the original reads the slot from memory again before each use and tests the released object against 0 again before its deleting destructor, where VC6 8168 keeps the first read and drops the test (the same values)
+004735b0	Class_00730a1c::FUN_004735b0	equiv	the original reads the slot from memory again before each use and returns the null object from the branch that stores it, where VC6 8168 keeps the first read and joins the two returns (the same values)
 0049b460	FUN_0049b460	match
 0049b490	FUN_0049b490	match
 0049b4c0	FUN_0049b4c0	match
@@ -1274,6 +1274,7 @@
 0054ef10	FUN_0054ef10	match
 0054ef50	FUN_0054ef50	match
 0054f040	FUN_0054f040	match
+0054f920	Class_0073d150::FUN_0054f920	match
 00571440	FUN_00571440	match
 005715c0	FUN_005715c0	match
 005718c0	FUN_005718c0	match
@@ -1341,16 +1342,16 @@
 00586ce0	GetScriptData	match
 00586d20	GetScriptUnit_468	match
 00586d60	GetScriptUnit_467	match
-00586d90	GiveAllUnitsTo_466	equiv	registers only, in the walk over a cell: as GetNumberOfUnits_461's; and the release there tests the object again, which VC6 8168 drops
+00586d90	GiveAllUnitsTo_466	equiv	registers only, in the walk over a cell
 00586f90	GiveAllUnitsTo_465	match
-00586fc0	GiveAllBuildingsTo_464	equiv	registers only, in the walk over a cell: as GetNumberOfUnits_461's; and the release there tests the object again, which VC6 8168 drops
+00586fc0	GiveAllBuildingsTo_464	equiv	registers only, in the walk over a cell: as GiveAllUnitsTo_466's
 005871c0	GiveAllBuildingsTo_463	match
 005871f0	GiveTo	match
 00587250	GetNumberOfBuildings_458	match
 00587280	GetNumberOfBuildings_457	equiv	registers only: the original keeps the array in ebx and the index in memory, ours the index in ebx and the fields' addresses (tried: the walk inline, a next-live helper)
 005873a0	GetNumberOfBuildings_456	match
-005873d0	GetNumberOfUnits_461	equiv	registers only, in the walk over a cell: as GetNumberOfBuildings_457's
-005875d0	GetNumberOfUnits_460	equiv	registers only, in the walk over a cell: as GetNumberOfUnits_461's
+005873d0	GetNumberOfUnits_461	equiv	registers only: one address's operands added in the other order, and the order of four loads
+005875d0	GetNumberOfUnits_460	match
 00587980	GetNumberOfUnits_459	match
 005879b0	AIEnable	match
 00587a20	AIEnableFeatures	match
@@ -1494,7 +1495,7 @@
 0058d480	FUN_0058d480	match
 0058d4c0	SetAIScript	match
 0058d690	FUN_0058d690	equiv	MFC's SetSize for the array's counted elements: the original's elements are a class whose destructor (0x404820) the size-0 path calls; ours are pointers, released inline, and VC6 8168 calls the construction and release helpers out of line
-0058d8f0	FUN_0058d8f0	equiv	MFC's RemoveAll inline, each element released as delete would: VC6 8168 drops the second null test (as in GetUnit_878), and keeps the array's data in another register
+0058d8f0	FUN_0058d8f0	match
 0058d980	FUN_0058d980	match
 0058dad0	FUN_0058dad0	match
 0058db20	FUN_0058db20	match
@@ -1528,12 +1529,12 @@
 00590c70	Wind	match
 00590cc0	Lighting	match
 00590d00	Meteor	match
-00590d40	KillArea	equiv	registers only, as ShowArea's
-00590dc0	DamageArea	equiv	as ShowArea: registers only
-00590e50	ShowArea	equiv	registers only: the original keeps x and y in registers, ours y and the layer (tried: the point built four ways, the checks nested)
-00590ed0	HideArea	equiv	as ShowArea: registers only
-00590f50	GetUnit_879	equiv	as GetUnit_878: the release's second null test, which VC6 8168 drops
-00590fe0	GetUnit_878	equiv	the release's second null test of the object only, which VC6 8168 drops even from a delete through a virtual destructor (tried)
+00590d40	KillArea	match
+00590dc0	DamageArea	match
+00590e50	ShowArea	match
+00590ed0	HideArea	match
+00590f50	GetUnit_879	match
+00590fe0	GetUnit_878	match
 00591080	GetLeft	match
 005910b0	GetRight	match
 005910e0	GetTop	match
@@ -2118,9 +2119,49 @@
 006d1dd0	ScriptHelper_Release	match
 006d1e00	ScriptHelper_Hold	match
 006d1e30	ScriptHelper_SerializePlayer	match
-006d1e60	ScriptHelper_SerializeCounted	equiv	the release's second null test, as GetUnit_878's; the stream in ebx from the start, where the original copies it there from ecx
+006d1e60	ScriptHelper_SerializeCounted	match
 006d1ed0	ScriptHelper_SerializeInt	equiv	the original stores each call's result in the argument's slot, which is dead; VC6 8168 drops the store in every form tried (a kept result, the parameter reused, inline get and put)
 006d1f10	Random	match
+006ef080	Class_0073d150::FUN_006ef080	match
+006f0090	Type_006f0090::FUN_006f0090	match
+006f0260	Type_006f0090::FUN_006f0260	match
+006f0430	Type_006f0090::FUN_006f0430	match
+006f0600	Type_006f0090::FUN_006f0600	match
+006f07c0	Type_006f0090::FUN_006f07c0	match
+006f0980	Type_006f0090::FUN_006f0980	match
+006f0b40	Type_006f0090::FUN_006f0b40	match
+006f0d00	Type_006f0090::FUN_006f0d00	match
+006f0ec0	Type_006f0090::FUN_006f0ec0	match
+006f1080	Type_006f0090::FUN_006f1080	match
+006f1240	Type_006f0090::FUN_006f1240	match
+006f1410	Type_006f0090::FUN_006f1410	match
+006f1430	Type_006f0090::FUN_006f1430	match
+006f1460	Type_006f0090::FUN_006f1460	match
+006f1480	Type_006f0090::FUN_006f1480	match
+006f15d0	Type_006f0090::FUN_006f15d0	match
+006f1650	Type_006f0090::FUN_006f1650	match
+006f1790	Type_006f0090::FUN_006f1790	match
+006f1910	Type_006f0090::FUN_006f1910	match
+006f1a60	Type_006f0090::FUN_006f1a60	equiv	VC6 8168 has this and the argument's kind in each other's registers and saves ebx at entry, the original later
+006f1d70	Class_0073d024::FUN_006f1d70	match
+006f1db0	Class_0073d024::FUN_006f1db0	equiv	one load of the name is scheduled before the store clearing the help
+006f1ed0	Class_0073d024::FUN_006f1ed0	match
+006f1f00	Class_0073d024::FUN_006f1f00	equiv	the operands of a name's append in other registers, and one copy of the loop's increment where the original has two
+006f2320	Class_0073d024::FUN_006f2320	match
+006f25b0	Class_0073d044::FUN_006f25b0	match
+006f2600	Class_0073d024::FUN_006f2600	match
+006f2790	FUN_006f2790	match
+006f27b0	Class_0073d024::FUN_006f27b0	match
+006f2800	Type_006f0090::FUN_006f2800	match
+006f2830	Class_0073d024::FUN_006f2830	match
+006f29a0	Class_0073d024::FUN_006f29a0	match
+006f29e0	FUN_006f29e0	match
+006f2ab0	FUN_006f2ab0	equiv	one address's operands added in the other order
+006f2c00	FUN_006f2c00	match
+006f2ca0	FUN_006f2ca0	equiv	VC6 8168 computes the element's address before the tests, the original after, and gives the release loop other registers
+006f2da0	FUN_006f2da0	match
+006f2e60	Class_0073d034::FUN_006f2e60	match
+006f2ef0	Class_0073d024::FUN_006f2ef0	match
 006f3060	FUN_006f3060	fix	the clock: the performance counter, not rdtsc (src/clock.cpp)
 006f3070	FUN_006f3070	fix	the clock's rate exactly, not a calibration whose use wraps at a 4.295 GHz TSC
 006f32e0	FUN_006f32e0	match
@@ -2163,12 +2204,23 @@
 006f5730	Class_0073d0b4::FUN_006f5730	match
 006f5780	Class_0073d0b4::FUN_006f5780	equiv	block order: the original puts the branch for an id it found right after the ids' search, VC6 8168 after the empty name's
 006f5910	Class_0073d0b4::FUN_006f5910	equiv	VC6 8168 schedules one move of this before the name's clearing
+006f5980	FUN_006f5980	match
 006f59d0	Class_0073d0b4::FUN_006f59d0	equiv	register choice around the index entry's release and the joined path
 006f5bf0	Class_0073d0b4::FUN_006f5bf0	equiv	register choice around the data directory's copy
-006f6890	Type_006f67d0::FUN_006f6890	equiv	the order of the name's release and the id's: VC6 8168 loads the old id before the new one's reference, the original after
+006f5d30	Class_0073d078::FUN_006f5d30	match
+006f5e50	FUN_006f5e50	match
+006f5fb0	FUN_006f5fb0	match
+006f6150	FUN_006f6150	match
+006f67d0	Type_006f67d0::FUN_006f67d0	match
+006f67f0	Type_006f67d0::FUN_006f67f0	equiv	the reference count in edx where the original has eax
+006f6890	Type_006f67d0::FUN_006f6890	equiv	VC6 8168 loads the old name before storing the size, the original after, and has the reference count in edx, not eax
 006f6940	Type_006f6940::FUN_006f6940	equiv	the builder: register choice and stack slots across the inline maps, arrays and strings, and VC6 8168 lays out the search list's loop with its tests in another order; the original's double release when a value is missing is kept
 006f71f0	Class_0073d070::FUN_006f71f0	match
+006f7220	Class_0073d0c8::FUN_006f7220	match
+006f7250	Class_0073d078::FUN_006f7250	match
+006f72b0	Class_0073d078::FUN_006f72b0	match
 006f7530	Type_006f6940::FUN_006f7530	equiv	register choice around the archive's copy and the id parsed from its name; the same calls in the same order
+006f7790	Type_0073d0ec::FUN_006f7790	match
 006f7e70	Type_006f6940::FUN_006f7e70	match
 006f8120	Type_006f6940::FUN_006f8120	match
 006f8320	Type_006f6940::FUN_006f8320	equiv	VC6 8168 loads the pattern's character where the original loads the name's first, and keeps the count in a register where the original keeps it on the stack; the same tests in the same order
@@ -2176,5 +2228,65 @@
 006fcb80	FUN_006fcb80	match
 006fcc20	FUN_006fcc20	match
 006fd8c0	Class_0073d10c::FUN_006fd8c0	equiv	register choice: VC6 8168 keeps this in esi and the key on the stack where the original keeps this in ebx and copies the key
+006fe1f0	Type_006fe590::FUN_006fe1f0	match
+006fe230	Type_006fe590::FUN_006fe230	match
 006fe250	Class_0073d0fc::FUN_006fe250	equiv	VC6 8168 counts the entry before clearing its id, where the original clears the id between the count and the value
+006fe460	Type_006fe590::FUN_006fe460	match
+006fe4a0	Type_006fe590::FUN_006fe4a0	match
+006fe4c0	FUN_006fe4c0	match
+006fe4d0	FUN_006fe4d0	match
+006fe590	Type_006fe590::FUN_006fe590	match
+006fe5c0	Type_006fe590::FUN_006fe5c0	match
+006fe660	Type_006fe590::FUN_006fe660	match
+006fe6e0	Type_006fe590::FUN_006fe6e0	match
+006ff0e0	FUN_006ff0e0	equiv	VC6 8168 stores the stream calls' results, which nothing reads, at other points and swaps two registers; the same calls and stores
+006ff1a0	Type_006fe590::FUN_006ff1a0	match
+006ff200	Type_006fe590::FUN_006ff200	match
+006ff270	Type_006fe590::FUN_006ff270	match
+006ff390	Type_006fe590::FUN_006ff390	match
+006ff3b0	Type_006fe590::FUN_006ff3b0	match
+006ff440	Type_006fe590::FUN_006ff440	match
+006ff4c0	Type_006fe590::FUN_006ff4c0	match
+006ff540	Type_006fe590::FUN_006ff540	match
+006ff580	Type_006fe590::FUN_006ff580	match
+006ff5c0	FUN_006ff5c0	equiv	two addresses' operands added in the other order and the length kept in another register
+006ff6a0	FUN_006ff6a0	equiv	two addresses' operands added in the other order
+006ff780	FUN_006ff780	equiv	one address's operands added in the other order
+006ff8e0	Type_004127b0::FUN_006ff8e0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+006ff930	Type_004127b0::FUN_006ff930	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+006ff990	Type_006ff990::FUN_006ff990	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+006ff9e0	Type_006ff9e0::FUN_006ff9e0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+006ffa30	Type_006ff9e0::FUN_006ffa30	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+006ffa90	Type_006ffa90::FUN_006ffa90	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+006ffaf0	Type_006ffa90::FUN_006ffaf0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+006ffb60	Class_0073d138::FUN_006ffb60	match
+006ffb70	Class_0073d150::FUN_006ffb70	match
+006ffb80	Class_0073d150::FUN_006ffb80	match
+006ffb90	Class_0073d138::FUN_006ffb90	match
+006ffbb0	Class_0073d138::FUN_006ffbb0	match
+006ffbe0	Class_0073d150::FUN_006ffbe0	match
+006ffc00	Class_0073d150::FUN_006ffc00	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+006ffc40	Class_0073d150::FUN_006ffc40	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+006ffc90	Class_0073d168::FUN_006ffc90	match
+006ffca0	Class_0073d168::FUN_006ffca0	match
+006ffcd0	Class_0073d168::FUN_006ffcd0	match
+006ffce0	Class_0073d16c::FUN_006ffce0	match
+006ffcf0	FUN_006ffcf0	match
+006ffd10	FUN_006ffd10	match
+006ffd50	FUN_006ffd50	match
+006ffdb0	FUN_006ffdb0	match
 006ffde0	FUN_006ffde0	match
+006ffe20	FUN_006ffe20	match
+006ffe50	Type_006ffe20::FUN_006ffe50	match
+006ffe70	FUN_006ffe70	match
+006ffee0	FUN_006ffee0	match
+006fff30	FUN_006fff30	match
+006fff60	Class_0073d17c::FUN_006fff60	match
+006fff80	Class_0073d17c::FUN_006fff80	match
+006fffd0	Class_0073d17c::FUN_006fffd0	match
+00700030	Class_0073d17c::FUN_00700030	equiv	the original stores its text parameter once more, dead; the rest is byte for byte
+007003d0	Class_0073d17c::FUN_007003d0	match
+00700400	Class_0073d17c::FUN_00700400	equiv	the original has a dead LEA of an element's address; the rest is byte for byte
+00700500	FUN_00700500	match
+00700530	FUN_00700530	match
+00700590	FUN_00700590	match

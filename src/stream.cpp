@@ -799,3 +799,33 @@ int Class_0073d0b4::FUN_006f5bf0()
     }
     return close();
 }
+
+int Class_0073d078::FUN_006f7250()
+{
+    if (!good())
+        return 0;
+    if (!(field_4 & MODE_READ)) {
+        field_8 = STATUS_MISUSE;
+        return 0;
+    }
+    if (field_18 == field_14)
+        FUN_006f4030(0);
+    if (!good())
+        return 0;
+    return 1;
+}
+
+int Class_0073d078::FUN_006f72b0()
+{
+    if (!good())
+        return 0;
+    if (!(field_4 & MODE_WRITE)) {
+        field_8 = STATUS_MISUSE;
+        return 0;
+    }
+    if (field_18 == field_14)
+        FUN_006f46f0(0);
+    if (!good())
+        return 0;
+    return 1;
+}

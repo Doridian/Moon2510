@@ -71,11 +71,11 @@ extern "C" void __stdcall ScriptHelper_SerializePlayer(Class_0073d150 **variable
 // read into it
 extern "C" void __stdcall ScriptHelper_SerializeCounted(Class_0073d150 **variable)
 {
-    Class_0073d078 *stream = DAT_00a66d1c;
-    if (stream->field_4 & 1) {
-        release_deleting(*variable);
+    if (DAT_00a66d1c->field_4 & 1) {
+        Class_0073d078 *stream = DAT_00a66d1c;
+        let_go(*variable);
         *variable = 0;
         stream->FUN_006ef240(variable);
     } else
-        stream->FUN_006ef0b0(*variable);
+        DAT_00a66d1c->FUN_006ef0b0(*variable);
 }

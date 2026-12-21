@@ -2,6 +2,7 @@
 // set up before a game and let go of after the last, and the pieces around
 // it: the saved games' version, saving under a name, and the static objects
 // of 0x463000 to 0x468000.
+#include <stdlib.h>
 #include <windows.h>
 #include <stdio.h>
 #include "player.h"
@@ -12,8 +13,6 @@
 #include "collection.h"
 #include "console.h"
 
-// The C runtime's atexit
-extern "C" int __cdecl FUN_0071e4c5(void (__cdecl *function)());
 
 // --- the static strings and arrays ------------------------------------------
 
@@ -173,7 +172,7 @@ extern "C" BYTE DAT_00759f04;
     extern "C" void made()                                                      \
     {                                                                           \
         handle.field_0 = 0;                                                     \
-        FUN_0071e4c5(destroyed);                                                \
+        atexit(destroyed);                                                \
     }
 
 HANDLE_OF(DAT_00759f28, 1, FUN_0040a570, FUN_0040a590)
@@ -227,7 +226,7 @@ extern "C" void FUN_00463120()
 extern "C" void FUN_00463100()
 {
     DAT_00767ac0.FUN_004b9930();
-    FUN_0071e4c5(FUN_00463120);
+    atexit(FUN_00463120);
 }
 
 // The object whose references are at +4, let go of as the program ends
@@ -258,7 +257,7 @@ extern "C" void FUN_00463240()
 extern "C" void FUN_00463220()
 {
     DAT_00767a28 = 0;
-    FUN_0071e4c5(FUN_00463240);
+    atexit(FUN_00463240);
 }
 
 extern "C" GUID DAT_00767a58;           // the campaign's or the map's id in the index

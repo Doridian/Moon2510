@@ -209,8 +209,9 @@ whose kind (slot 0) has the bits 0xc00101 and whose slot 37
 (`FUN_00477690`) gives the player's part; the original tests the kind
 again after the owner. The cells' arrays are `Class_00733c70`, the same
 template as the buildings' with another element type, and their users
-have the release inline. It's an equivalent like `_457`, for the same
-reason. `_460`, with two integers, is left.
+have the release inline. It's an equivalent: two loads and an address's
+operands are in another order. `_460`, with a mask of the kinds asked for,
+matches. The walks are `src/lists.h`'s.
 
 `src/natives_command.cpp`: the 81 `Command*` natives, written by one
 template in four forms. Each checks that the object it's given is a unit
@@ -295,12 +296,12 @@ Four more named ones, each with what it settles:
 - `GetUnit_878`: returns the object at a point in a layer, from 0x5488c0.
   It gives back the reference it got before returning the pointer. That
   release tests the object again before the deleting destructor, as
-  `delete` would. VC6 8168 drops that second test, even from a real
-  `delete` through a virtual destructor, so it's an equivalent
-  (`release_deleting`, `src/counted.h`).
+  `delete` would. VC6 8168 keeps that second test when the release is an
+  inline member called on the slot (`give_up`, `src/counted.h`), and the
+  function matches.
 - `ShowArea` and `KillArea`: check a point in the mission's level and a
-  layer, and hand them to 0x4d1560 and 0x4d0920 with the level. They're
-  equivalents that differ in registers.
+  layer, and hand them to 0x4d1560 and 0x4d0920 with the level. They match
+  with the `POINT` initialized as one and the level in a local.
 - `GetScriptUnit_467`: asks the player (0x4735b0).
 - 0x5884b0: acts only for the player's part that `DAT_00767a68` gives
   (0x47e0a0), and hands its arguments and its level's index to 0x5725c0.
@@ -799,7 +800,7 @@ Left out: the part's constructor (0x4c73b0), its loader and saver, its tick
 
 ### The commands, the console and the setup
 
-464 functions between 0x401000 and 0x467a00, 440 matching and 24
+464 functions between 0x401000 and 0x467a00, 444 matching and 20
 equivalent:
 - `src/command.cpp`: the commands (`Class_0072dd94`), made, copied, read,
   written and let go of; what the game knows of each type of command, a
@@ -810,7 +811,7 @@ equivalent:
 - `src/kinds.cpp`: the classes a saved game holds, each registered by its
   kind with a function that makes an empty one, and the classes' slot 0,
   which gives the kind.
-- `src/console.cpp`: the game's own console commands and variables
+- `src/console_commands.cpp`: the game's own console commands and variables
   (0x401030 to 0x4048a0), registered by static constructors, and what they
   do.
 - `src/objects.cpp`: the small map objects (0x45bef0 to 0x4623b0): what is
@@ -825,8 +826,8 @@ They go through `give_up`, whose test of `this` compiles to the original's
 second null test.
 
 The equivalents: in most, the original keeps the stream each read or write
-returns in a stack slot that nothing reads, which VC6 8168 drops in every
-form tried. The others differ in registers (0x45e3b0, 0x45f480), or in the
+returns in a stack slot that nothing reads, which ours stores at another
+point (`src/serial.h`). The others differ in registers (0x45e3b0, 0x45f480), or in the
 order of the same loads or stores (0x404200, 0x40a690, 0x40a6c0, 0x40a6f0,
 0x45bfc0, 0x45ebd0, 0x463280).
 
@@ -874,8 +875,55 @@ a slot is cleared, or a cell's place and the player's number. In four
 or two loads otherwise.
 
 A slot let go of and cleared goes through `src/counted.h`'s `clear` and
-`give_up`, on the slot itself: that keeps the second null test, which
-`release_deleting` loses.
+`give_up`, on the slot itself: that keeps the second null test, which a
+function given the pointer loses.
+
+### The core library
+
+What everything else calls, 112 functions, 91 matching.
+
+- `src/strings.cpp` (23): the string's functions out of line: its
+  constructor and destructor, the buffer to write to (0x6fe4a0 sets the
+  length afterwards), formatting, joining, finding a character, trimming,
+  taking parts, and a string read from a stream. `src/string.h` has the
+  same steps inline, as the game does.
+- `src/counted.cpp` (24): the counted bases (`Class_0073d150`,
+  `Class_0073d138`, `Class_0073d168`, `Class_0073d16c`), the list of the
+  classes a stream can make by their kind (`DAT_0075a030`; 0x6ffe70 writes
+  an object with its kind first, 0x6ffee0 makes one of the kind read), and
+  the small structures that save themselves: positions, `RECT`s.
+- `src/collection.cpp` (15): what the inline code of the arrays and maps
+  calls (strings made, let go of, copied and compared as elements, a map's
+  blocks of entries, a GUID's hash), and `Class_0073d17c`, an array of
+  strings: a text split at a character, sorted, copied.
+- `src/console.cpp` (39): the console. A command (`Type_006f0090`, 0x24
+  bytes) is a name, a help text, the kind of its argument (an int, an
+  unsigned, a float, a text or none) with its limits, and either a variable
+  or a function; eleven constructors make them. The console finds them by
+  name, runs a line or a file of lines, and holds back lines given a time,
+  sorted by it. The game's own are in `src/console_commands.cpp`. The first
+  three constructors take `va_start` of a reference: it's the
+  original's own mistake, kept, because it matches.
+- In `src/index.cpp` and `src/stream.cpp` (11): a file's path by its name
+  (0x6f5fb0), a file deleted by its name, a stream opened by a formatted
+  name, an archive's header written (0x6f5d30), and whether a stream has
+  more to read or room to write.
+
+The equivalents:
+
+- A stream call returns the stream, and the original leaves it in a local
+  nobody reads. `src/serial.h` keeps that store with a `volatile`
+  (`read_value`, `write_value`), which VC6 8168 sometimes schedules at
+  another point: 0x6ff0e0, seven of the structures' and 0x6ffc00, 0x6ffc40.
+- The strings joined (0x6ff5c0, 0x6ff6a0, 0x6ff780) and 0x6f2ab0: an
+  address's operands added in the other order. 0x6f67f0 and 0x6f1db0 differ
+  in a register and in one load's place.
+- 0x6f1a60, 0x6f1f00 and 0x6f2ca0 differ in registers and layout.
+- 0x700030 and 0x700400 lack one dead instruction of the original's.
+
+An id's reference (`Class_0073d168`) is let go of as `Class_0073d150`'s is,
+by an inline member that keeps the second test of the pointer (`less`,
+`src/counted.h`): 0x6f5fb0 and 0x6f6150 match with it.
 
 ### The meshes' readers
 

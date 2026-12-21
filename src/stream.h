@@ -120,6 +120,11 @@ public:
     // restart, zlib started again after it
     Class_0073d078 *FUN_006f5d30(const GUID *id, const char *name, int value, int restart);
 
+    // Whether there's more to read (the buffer filled if it's used up), and
+    // whether more can be written (the buffer emptied if it's full)
+    int FUN_006f7250();
+    int FUN_006f72b0();
+
     // Inline: where it is, reading without zlib; 0 with zlib, -1 writing
     int tell()
     {

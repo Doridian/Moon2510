@@ -5,6 +5,7 @@
 #define E2150_STRING_H
 
 #include <string.h>
+#include <stdarg.h>
 
 extern "C" void *FUN_006f32e0(unsigned int size);  // allocates, cleared (src/memory.cpp)
 extern "C" void __cdecl FUN_0071e2bc(void *block); // gives back what 0x6f32e0 allocated
@@ -17,6 +18,11 @@ public:
         unsigned field_4;               // the room, in characters
         unsigned field_8;               // the length
         char field_c[1];                // the characters, and a 0 after them
+
+        // A reference let go, and whether that was the last: the game's
+        // inline functions, where the code tests what it has just stored
+        void less() { --field_0; }
+        bool unused() const { return field_0 == 0; }
     };
 
     // No constructor or destructor of ours: an element of an unnamed struct
@@ -45,7 +51,37 @@ public:
     }
     void FUN_006fe5c0(unsigned room);       // a buffer with this room, the characters kept
     void FUN_006fe660(unsigned room);       // an empty buffer with this room, the old one let go
+    int FUN_006ff540(char c, int start);    // the first c after start: its index, or -1
     int FUN_006ff580(char c, int start);    // the last c after start: its index, or -1
+
+    // Out of line (src/strings.cpp)
+    Type_006fe590 *FUN_006fe230();          // the constructor: a reference to the empty string
+    Type_006fe590 *FUN_006fe1f0(unsigned flags);    // the deleting destructor
+    // The characters to write to, room for length of them, of its own (the
+    // string's GetBuffer); empty first if clear
+    char *FUN_006fe460(unsigned length, int clear);
+    void FUN_006fe4a0(int length);          // the length set after writing there, and the 0
+    void FUN_006fe6e0(const char *format, va_list arguments);  // formatted, as vsprintf (FormatV)
+    void FUN_006ff1a0();                    // the spaces at its end taken off
+    void FUN_006ff200();                    // the spaces at its start taken off
+    // The characters up to the first of any in ends, taken off it, into out
+    Type_006fe590 *FUN_006ff270(Type_006fe590 *out, const char *ends);
+    // A part of it, into out: from start to the end, count from start, the
+    // first count, the last count (each cut to what there is)
+    Type_006fe590 *FUN_006ff390(Type_006fe590 *out, int start);
+    Type_006fe590 *FUN_006ff3b0(Type_006fe590 *out, int start, int count);
+    Type_006fe590 *FUN_006ff440(Type_006fe590 *out, int count);
+    Type_006fe590 *FUN_006ff4c0(Type_006fe590 *out, int count);
+
+    __forceinline void make(const char *text, unsigned length); // the same of length characters
+    __forceinline void copy(const Type_006fe590 *other)     // a new one sharing the other's buffer
+    {
+        field_0 = other->field_0;
+        field_0->field_0++;
+    }
+    __forceinline void ref(const Type_006fe590 *other);     // set to share the other's buffer
+    __forceinline Type_006fe590 *give(Type_006fe590 *out);  // returned by value into out
+    __forceinline Type_006fe590 *give_part(Type_006fe590 *out); // the same, in the parts below
 
     // The text copied in, inline wherever the game assigns one: a buffer of
     // its own first if this one is shared or too small
@@ -95,6 +131,15 @@ __forceinline void Type_006fe590::make(const char *text)
     buffer->field_c[length] = 0;
 }
 
+__forceinline void Type_006fe590::make(const char *text, unsigned length)
+{
+    FUN_006fe590(length);
+    Buffer *buffer = field_0;
+    memcpy(buffer->field_c, text, length);
+    buffer->field_8 = length;
+    buffer->field_c[length] = 0;
+}
+
 // The empty string, which new ones share
 extern "C" Type_006fe590 DAT_0075a028;
 
@@ -114,9 +159,45 @@ __forceinline void Type_006fe590::release()
     }
 }
 
+__forceinline void Type_006fe590::ref(const Type_006fe590 *other)
+{
+    release();
+    copy(other);
+}
+
+// A local string returned: copied to the caller's, then let go of
+__forceinline Type_006fe590 *Type_006fe590::give(Type_006fe590 *out)
+{
+    out->field_0 = field_0;
+    out->field_0->field_0++;
+    release();
+    return out;
+}
+
+__forceinline Type_006fe590 *Type_006fe590::give_part(Type_006fe590 *out)
+{
+    out->field_0 = field_0;
+    out->field_0->field_0++;
+    if (field_0) {
+        field_0->less();
+        if (field_0->unused())
+            FUN_0071e2bc(field_0);
+    }
+    return out;
+}
+
 // A string's text from the language table, by its key (the pointer's
 // function, set elsewhere)
 extern "C" void (__stdcall *DAT_00757544)(Type_006fe590 *out, const char *key);
+
+// The function's own setting (0x6ee3e0 sets 0x6edd60 with it), and the one
+// before: the text is the key
+extern "C" void __stdcall FUN_006fe4c0(void (__stdcall *function)(Type_006fe590 *out, const char *key));
+extern "C" int __stdcall FUN_006fe4d0(Type_006fe590 *out, const char *key);
+
+// A string and a text joined, a text and a string (operator +), into out
+extern "C" Type_006fe590 *__stdcall FUN_006ff6a0(Type_006fe590 *out, const Type_006fe590 *a, const char *b);
+extern "C" Type_006fe590 *__stdcall FUN_006ff780(Type_006fe590 *out, const char *a, const Type_006fe590 *b);
 
 // The text kept for a key (the language table's, or the key itself)
 extern "C" const char *__stdcall FUN_006eda90(const char *key);

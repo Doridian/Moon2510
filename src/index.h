@@ -72,8 +72,8 @@ struct Type_006f67d0 {
     }
     __forceinline void release()
     {
-        if (field_14 && --field_14->field_4 == 0 && field_14)
-            field_14->FUN_006ffca0(1);
+        if (field_14)
+            field_14->less();
         field_c.release();
     }
 
@@ -102,12 +102,14 @@ struct Type_006f67d0 {
         if (Class_0073d0c8 *id = other->field_14) {
             Class_0073d0c8 *old = field_14;
             field_14 = id;
-            id->field_4++;
+            id->more();
             if (old && --old->field_4 == 0)
                 old->FUN_006ffca0(1);
         }
     }
 
+    Type_006f67d0 *FUN_006f67d0();      // the constructor, out of line
+    Type_006f67d0 *FUN_006f67f0(const Type_006f67d0 *other);    // the copy constructor
     Type_006f67d0 *FUN_006f6890(const Type_006f67d0 *other);    // assignment
 };
 
@@ -594,6 +596,20 @@ extern "C" Type_006f6940 DAT_00759f58;
 
 // The index's data directory (DAT_00759f58's field_60)
 extern "C" Type_006fe590 DAT_00759fb8;
+
+// The path of the file a name is, or empty: also when an archive holds it
+extern "C" Type_006fe590 *__stdcall FUN_006f5fb0(Type_006fe590 *out, const char *name);
+// A name's file deleted, if it's one of its own, and the name taken out of
+// the index; 0 if there's no such name
+extern "C" int __stdcall FUN_006f6150(const char *name);
+// A name formatted: the directory, a "\\" and the name, or the one that
+// isn't empty
+extern "C" Type_006fe590 *__stdcall FUN_006f5e50(Type_006fe590 *out, const char *directory,
+                                                 const char *name, va_list arguments);
+// The stream opened for reading by such a name, formatted
+class Class_0073d0b4;
+extern "C" int __cdecl FUN_006f5980(Class_0073d0b4 *stream, const char *directory,
+                                    const char *name, ...);
 
 // A GUID as text, lowercase, 8-4-4-4-12 digits (into out)
 extern "C" Type_006fe590 *__stdcall FUN_006fcb80(Type_006fe590 *out, const GUID *id);
