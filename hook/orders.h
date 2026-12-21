@@ -39,6 +39,10 @@ struct OrderRecord {
 
 const char *orders_install();   // from E2150_ORDERS_OUT or _IN; a line for hook.log, or NULL
 void orders_before_tick();      // on the tick thread, before each world tick
+// What orders of the harness's own (hook/records.h) read back, hashed into
+// every tick's hash after it
+void orders_answer(const void *data, DWORD size);
+DWORD orders_hash();
 void orders_close();
 
 #endif

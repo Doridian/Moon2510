@@ -46,7 +46,7 @@ static __forceinline int part_index(Class_00730a1c *player, Class_00733b90 *part
 }
 
 // A string set to share another's buffer, through a copy of it
-static __forceinline void share(Type_006fe590 &string, const Type_006fe590 &other)
+static __forceinline void share_copy(Type_006fe590 &string, const Type_006fe590 &other)
 {
     Type_006fe590 copy;
     copy.field_0 = other.field_0;
@@ -130,7 +130,7 @@ void Class_00730a1c::FUN_0046df00(int level)
         field_8[level]->FUN_004ca940();
 }
 
-void Class_00730a1c::FUN_0046f830(Type_0052d3a0 *record)
+void Class_00730a1c::FUN_0046f830(Class_00732cc0 *record)
 {
     int id = field_54->FUN_0052c2f0(record);
     for (int level = 0; level < 4; level++)
@@ -138,7 +138,7 @@ void Class_00730a1c::FUN_0046f830(Type_0052d3a0 *record)
             field_8[level]->FUN_004cdb90(id);
 }
 
-void Class_00730a1c::FUN_0046f870(Type_0052d3a0 *record)
+void Class_00730a1c::FUN_0046f870(Class_00732cc0 *record)
 {
     int change = field_54->FUN_0052c320(record);
     for (int level = 0; level < 4; level++)
@@ -397,9 +397,9 @@ int Class_00730a1c::FUN_0046ce50(int bits, int race, int a, int shown, const cha
     if (name)
         field_18.assign(name);
     else if (a == 1)
-        share(field_18, DAT_00789db4);
+        share_copy(field_18, DAT_00789db4);
     else
-        share(field_18, DAT_0075a028);
+        share_copy(field_18, DAT_0075a028);
     field_3e = field_30;
     field_3c = 0;
     field_40 = ~field_30;

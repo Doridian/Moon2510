@@ -1062,6 +1062,46 @@ they mark are the same in every run.
 Left out: whatever draws, the frame's culling (0x60a630), the terrain's
 drawing (0x60bb70 to 0x617cc0) and the water grid (0x612f30, 0x615a90).
 
+### Research, production records and the parameter database
+
+`src/production.cpp` has a player's research and production
+(Class_00735134) and the production record (Class_00732cc0, 0x50 bytes; it
+replaces the partial Type_0052d3a0). A record is something a player can
+have built, by the parameter entries it's put together from; a design
+(Type_004b9770) is what it's made from and turned back into. The player
+keeps its records in three lists (`field_260`), chosen by the bits
+0x52b570 works out from the entries, and the removed ones in a fourth.
+Records are added (0x52c2f0, unless there's one like it), changed
+(0x52c320), removed (0x52c9e0) and moved (0x52cd30). A researched item
+goes into a sorted array, and the items it was the last need of become
+available (0x529b80). `src/production.h` and `src/setsize.h` (MFC's
+SetSize for elements with constructors) are new.
+
+`src/paramfile.cpp` reads, writes and copies the parameter database's
+entries, groups and items and the map from an entry's name to its id.
+
+105 functions: 70 match and 35 are equivalents. Their reasons:
+
+- 16 are serializers. The original stores the stream each read or write
+  returns in a slot nothing reads, and VC6 8168 drops the store; some then
+  use other registers.
+- 5 only have an address addition's operands the other way round
+  (0x52c0d0, 0x52c1a0, 0x5273f0, and with scheduling 0x52d750, 0x52db90).
+- The large record functions (0x52ab30, 0x52c320, 0x52cd30, 0x5277b0) are
+  the furthest off, 51 to 79%: the inlined InsertAt and RemoveAt copies use
+  other registers and slots, and the branches are laid out in another
+  order. They were compared with the original operation by operation.
+- The rest are registers, stack slots, block order, scheduling or a dead
+  store.
+
+Few of them run by themselves in the replays' games, so the skirmish has
+orders for them ("Orders" below): designs added, changed within a list and
+from each list into another, moved, removed; items researched, a shield
+among them; and the harness's own for what only a dialog or a saved game
+does. A record made from a unit (0x4b92c0) keeps whatever was in memory at
++0x1c in the original too: left alone, the two runs
+differed there, so the harness clears it.
+
 ### The meshes' readers
 
 `src/mesh.cpp`: the header every `.msh` starts with
@@ -1151,6 +1191,7 @@ each an item's index, its state and its progress) and the entry being
 researched (+0x128), whose counts the record also carries. The player's
 diplomacy ("Diplomacy" above) and the part's copy of its friends (+0x24)
 are in the same hash.
+A record is in it whole: what it makes, its costs, its places and its name.
 `E2150_RESEARCH_DUMP=N` writes each player's records, queue and research
 items at world tick N to `research.dump`.
 
@@ -1332,6 +1373,25 @@ researches it, paying as it goes. The items are the parameters' items
 of ED's that needs no other. Then it's held and let go on (0x118, twice),
 taken out of the queue (0x117) and queued again, which plays the queue's
 code in `src/research.cpp`.
+
+The production records' orders go in three ways. The game's own 0x119 and
+0x11a remove a record and move one to another's place. A design finished or
+changed comes from the design dialog instead, through a queue the part's
+tick empties (0x4c86b0); the harness has orders of its own that make the
+same calls (`FUN_0046f830`, `FUN_0046f870`), with a design made from one of
+the player's records or from a unit: 0xfffe and 0xfffd. And some of the
+code only runs for a dialog, a script or a saved game: 0xfffc asks a
+record's questions (what a player could make of it, what fits it), 0xfffb
+writes the records and the parameter database to memory, reads them back
+and writes that, and 0xfffa enables or researches an item. What those three
+get back (every answer, every byte written) is hashed into each tick's hash
+from then on, so a wrong answer shows as a difference. `hook/records.h` has
+the parameters, and `config/replay/skirmish.tsv` the orders.
+
+The harness calls the game's functions through their own addresses, even
+those that are ours (`through_original`, `tools/hook.py`): the hook's jump
+is there when ours is on. Linked straight to ours, the original's run would
+carry out the orders with our code and agree with itself.
 
 A campaign's mission is chosen in its base on the globe (0x66be30, the
 dialog): when the dialog closes it leaves the mission's number for the

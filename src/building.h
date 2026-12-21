@@ -300,7 +300,7 @@ public:
     void FUN_0042d630(Type_004127b0 *point, int slot);
     void FUN_0042e7a0(Type_004127b0 *point, int *direction, int slot);
     int FUN_0042ea00();                 // whether it makes units (kinds 5, 6, 7 and 0x20)
-    Type_0052d3a0 *FUN_0042ec60(int id);    // a record of its production, by its id
+    Class_00732cc0 *FUN_0042ec60(int id);    // a record of its production, by its id
     int FUN_0042ed10();
     void FUN_0042ed20();
     Class_0073d150 *FUN_0042ed70();     // the vehicle it's letting out, or 0
