@@ -71,6 +71,9 @@ struct Type_00455890 {
     Class_0072bcd4 *field_0;
 
     int FUN_00455890(int *index);       // the next live element (as src/array.h has it inline)
+    void FUN_0056d130();                // the array given back, and the slot 0
+    void FUN_00495e80();                // the elements before the first live one let go of, and
+                                        // the array if none is left
     void FUN_0056cbf0(int index);       // the element let go of, and the array once it's empty
 };
 

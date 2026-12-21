@@ -452,6 +452,7 @@ public:
     virtual void FUN_00547380(int what, int x, int y, int layer, int facing);
 
     int FUN_00547c50(int x, int y, int layer);  // the height of the ground at a tile
+    int FUN_00637f40();                 // its +0x6c
 
     WORD field_44;                      // the hit points: slot 48 (0x54b690), GetHP's
     WORD field_46;                      // the most it can have, without its rank's (0x410220)

@@ -547,6 +547,8 @@ public:
     int FUN_00536bc0(Class_00733b90 *part); // (its friends) against the other's bit
     int FUN_00536c40(Class_00733b90 *part);
     int FUN_005371e0();                 // its +0x1c, the player's number (0x5371a0)
+    void FUN_004c9fb0(Class_0072dd94 *command, Type_00455890 *objects);     // a command given
+                                        // to objects, or carried out if it's the player's
 
     BYTE unknown_04[4];
     Class_00730a1c *field_8;            // its player (FUN_004c8150)
