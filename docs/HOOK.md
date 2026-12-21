@@ -722,6 +722,40 @@ with the command 0x112, whose first byte is the level.
 A slot holding a counted object and cleared to the null object
 (`DAT_00730a14`, 0) reads the null before it lets the old one go.
 
+### The buildings
+
+`src/building.cpp`: 125 functions (0x417cb0 to 0x4389c0) of the buildings
+(`Class_0072c744`, `src/building.h`: 0x2f0 bytes, its entry's values
+through `values()`) and of the arrays they use, 108 matching and 17
+equivalent:
+
+- Its points: those of its mesh's slots (0x41d0c0, 0x42ffd0, 0x4310b0),
+  and the nearest of four (0x41d1f0). The game's distance is the longer
+  side and half the shorter.
+- Adding it to its player's part and removing it, by its kind (0x41b990,
+  0x41baa0): kinds 0x14 to 0x17 are carried by another building (+0x154,
+  which has them at +0x158), and 0x1a, 0x22, 0x23 aren't listed.
+- Switching it on and off (0x41d550, 0x41d460, 0x41b8b0), and finding a
+  source that reaches it (0x41efa0, 0x4204b0, 0x420680) among the part's.
+- A mine's tile and the loads left within 3 tiles of it (0x423470,
+  0x423530), and its money: what's to go (+0x214), what it holds (+0x218)
+  and what's sent to base (0x423bc0).
+- Its production's queue (0x42edb0 to 0x42ee80, 0x42ec60) and units
+  (0x431170, 0x433000).
+
+A list's walk that drops the objects no longer live matches when the slot
+is read again at every use, with the live one returned from the middle of
+the loop (`next_live`); a copy of the array's pointer gives other
+registers. A slot's object let go of through a member (`give_up`,
+`src/counted.h`) keeps the second test of the pointer that `delete this`
+makes; a function given the pointer can lose it.
+
+The equivalents differ in registers (the walks: 0x4204b0, 0x420680,
+0x41f9e0, 0x423250, 0x433000; 0x41ee30, 0x41eae0, 0x41efa0), in the order
+of their blocks (0x41b8b0, 0x423850, 0x42ec60, 0x41d460), in the stack
+slots of two positions (0x41d1f0, 0x41d360), in where a `pop` goes
+(0x421990) and in an AND that changes nothing (0x42b000, 0x42b080).
+
 ### The meshes' readers
 
 `src/mesh.cpp`: the header every `.msh` starts with

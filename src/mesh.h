@@ -51,6 +51,15 @@ public:
     virtual int ReadMeshHeader(Class_0073d078 *stream);
     virtual int FUN_005efdc0(Class_0073d078 *stream);      // writes it
 
+    // A slot's point (its index in field_1e0), turned to a direction
+    int FUN_005f0100(int slot, int direction, Type_004127b0 *point);
+    // An animation's frame count, at least 1
+    __forceinline int frames(int animation) const
+    {
+        int count = field_14 >> (24 - animation * 8) & 0xff;
+        return count == 0 ? 1 : count;
+    }
+
     DWORD field_4;                      // 1
     Type_006fe590 field_8;              // the name
     DWORD field_c;                      // the kind: 0 geometry, 1 tree

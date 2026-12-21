@@ -11,6 +11,30 @@
 class Type_004127b0 {
 public:
     Type_004127b0();
+    // Cleared or set inline
+    Type_004127b0(WORD x, WORD y, WORD z) : field_0(x), field_2(y), field_4(z) {}
+
+    // Copied and added to, out of line where the game calls these and inline
+    // elsewhere (copy, add)
+    Type_004127b0 *FUN_0042cb30(const Type_004127b0 *other);
+    void FUN_00418d30(const Type_004127b0 *other);
+    __forceinline void copy(const Type_004127b0 &other)
+    {
+        field_0 = other.field_0;
+        field_2 = other.field_2;
+        field_4 = other.field_4;
+    }
+    __forceinline void add(const Type_004127b0 &other)
+    {
+        field_0 += other.field_0;
+        field_2 += other.field_2;
+        field_4 += other.field_4;
+    }
+
+    // The tile it's on, and its layer (0 the surface, 1 the tunnels)
+    int tile_x() const { return field_0 >> 8; }
+    int tile_y() const { return field_2 >> 8; }
+    int layer() const { return field_4 >> 13; }
 
     WORD field_0;
     WORD field_2;

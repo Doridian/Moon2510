@@ -110,6 +110,9 @@ public:
     int FUN_004734c0();                 // what's left of the military units limit
     void FUN_004734d0(int amount);      // more of it used
     void FUN_004734f0(int amount);      // and less
+    int FUN_0062f630();                 // its +0x60
+    int FUN_00473090(Class_0072c744 *building);     // 0x434680's
+    int FUN_00473190(Class_0072c744 *building);     // 0x4346a0's: ticks
     Class_0073d150 *FUN_004735b0(int number);   // GetScriptUnit_467's
     void FUN_00473530(int number, Class_0073d150 *object);  // GetScriptUnit_468's
     int FUN_004739b0();                 // GetMoneySentToOrbit_1003's
@@ -399,6 +402,23 @@ public:
     int FUN_004c96e0(Class_0072dd94 *command);  // carries out a player's command, by type
     Class_0072bcd4 **FUN_004cb610();    // its buildings (+0x2c; 0 until the first is added)
 
+    void FUN_004c91c0(int amount);      // 0x42ed20's: money back
+    // A building added and removed, by its kind (0x41b990, 0x41baa0)
+    int FUN_004cdc20(Class_0072c744 *building);     // a number for it
+    void FUN_004ce070(Class_0072c744 *building, int number);
+    void FUN_004cbae0(Class_0072c744 *building);
+    void FUN_004cbca0(Class_0072c744 *building);
+    void FUN_004cbf60(Class_0072c744 *carrier, Class_0072c744 *building, int a);
+    void FUN_004cc020(Class_0072c744 *carrier, Class_0072c744 *building);
+    void FUN_004cc640(Class_0072c744 *building);
+    void FUN_004cc6f0(Class_0072c744 *building);
+    void FUN_004ce220(Class_0072c744 *building);    // a building with money to send
+    int FUN_004ce360(Class_0073d150 *object, int a);    // 0x434b10's
+    int FUN_004cfa60(int number);       // 0x434a60's
+    int FUN_004cfa80(BYTE number, int a);
+    void FUN_004cfb30(int number, int a);
+    Class_0072bcd4 **FUN_004c82d0();    // its sources (+0x28)
+
     int FUN_005371e0();                 // its +0x1c, the player's number (0x5371a0)
 
     BYTE unknown_04[4];
@@ -418,13 +438,17 @@ public:
                                         // of money, is 5 for 1, else 4
     BYTE unknown_27[0x48 - 0x27];
     int field_48;                       // money
-    BYTE unknown_4c[0x12c - 0x4c];
+    BYTE unknown_4c[0x124 - 0x4c];
+    int field_124;                      // whether it can send money to base (0x423a00)
+    BYTE unknown_128[4];
     Class_0073ab3c *field_12c;          // made by the constructor
     int field_130;                      // 0x58db20 sets it
     int field_134;                      // money collected by now
     BYTE unknown_138[4];
     int field_13c;                      // money: AddMoney and SetMoney both add to it
-    BYTE unknown_140[0x16c - 0x140];
+    BYTE unknown_140[4];
+    int field_144;                      // money sent to base, as +0x16c (0x423bc0)
+    BYTE unknown_148[0x16c - 0x148];
     int field_16c;                      // money sent to base
     BYTE unknown_170[0x288 - 0x170];
 };

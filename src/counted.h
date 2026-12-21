@@ -30,6 +30,18 @@ public:
     DWORD field_4;                      // bits; 0: live (a map object without it is dropped
                                         // from its list)
     int field_8;                        // the references: 1 at first
+
+    // A reference given up, as `delete this` on the last tests it again: the
+    // inline form where a slot holds the object (0x41ea40)
+    __forceinline void give_up()
+    {
+        if (--field_8 == 0) {
+            if (field_4 & 1)
+                FUN_006ffb80();
+            if (this)
+                FUN_006ef080(1);
+        }
+    }
 };
 
 // A reference given up; the last calls slot 5 while bit 0 is set, then the
