@@ -1963,9 +1963,9 @@ extern "C" void __stdcall FUN_004c6130(Class_00733594 *unit, Class_0073d150 *obj
     }
 }
 
-extern "C" int __stdcall FUN_004c5540(Class_00733594 *unit, int a)
+extern "C" void __stdcall FUN_004c5540(Class_00733594 *unit, int a)
 {
-    return unit->FUN_004c54b0(a);
+    unit->FUN_004c54b0(a);
 }
 
 // The unit's byte at +0x2e

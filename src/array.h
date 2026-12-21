@@ -279,6 +279,9 @@ extern "C" Class_00733c70 *DAT_009cc8b8[GRID_WIDTH * GRID_WIDTH];
 // By cell, a byte for each of the 16 players: whether the player has a
 // stake in the cell (GetNumberOfUnits counts only those cells)
 extern "C" BYTE DAT_0088a0a0[GRID_WIDTH * GRID_WIDTH][16];
+
+// The resources in each of the map's tiles, y first
+extern "C" BYTE DAT_009bc8b8[256][256];
 // By cell, in the two layers (0 and 1, as IsPointLocated_450 and
 // CreateArtefact take them): players' bits (a player's at its +0x30)
 extern "C" WORD DAT_00767f70[2][GRID_WIDTH][GRID_WIDTH];

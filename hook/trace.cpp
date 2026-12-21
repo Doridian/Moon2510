@@ -120,7 +120,15 @@ static void read_research(int number, const Class_00730a1c *player, WORD &resear
     queued = (WORD)queue.field_8;
     hash = fnv_bytes(2166136261u, &player->field_128, sizeof player->field_128);
     hash = fnv_bytes(hash, &queue.field_8, sizeof queue.field_8);
-    hash = fnv_bytes(hash, queue.field_4, queue.field_8 * sizeof *queue.field_4);
+    // each entry but for the three bytes after its state, which are never set:
+    // 0x46e880 builds the entry on its stack, writes only the byte of the
+    // state there and copies all 0x2c bytes into the queue
+    for (int q = 0; q < queue.field_8; q++) {
+        const Type_0046e880 &entry = queue.field_4[q];
+        hash = fnv_bytes(hash, &entry, (const BYTE *)entry.unknown_5 - (const BYTE *)&entry);
+        hash = fnv_bytes(hash, &entry.field_8,
+                         sizeof entry - ((const BYTE *)&entry.field_8 - (const BYTE *)&entry));
+    }
     const Class_00735134 *r = player->field_54;
     if (!r)
         return;

@@ -9,6 +9,8 @@
 #include "mission.h"
 #include "objects.h"
 #include "params.h"
+#include "vehicle.h"
+#include "weapon.h"
 
 // The null objects the units store in a slot they clear: 0, in .rdata
 extern "C" Class_0073d150 *const DAT_0072b6d8;
@@ -34,38 +36,6 @@ public:
 
     Class_00739ec0 *FUN_0055ae50();     // the constructor
     void FUN_0055afe0();                // off the map, if it's on it
-};
-
-// A weapon (0x108 bytes; constructor 0x44c760): the kind 0x102
-class Class_0072d8d4 : public Class_0072f50c {
-public:
-    virtual int FUN_004554c0();
-
-    void FUN_0044ccf0(int id, int count);   // ammunition put in: its entry, how much
-    int FUN_00455580();                 // -1 with no ammunition
-    int FUN_00455670();
-
-    BYTE unknown_70[0x78 - 0x70];
-    union {
-        unsigned field_78;
-        BYTE field_78_bytes[4];         // the second's bit 0 as 0x414fe0 tests it
-    };
-    BYTE unknown_7c[4];
-    int field_80;                       // its ammunition's entry, or -1
-    int field_84;                       // its ammunition; its values' +0x88 the most
-    BYTE unknown_88[0x108 - 0x88];
-};
-
-// A vehicle of the kind 0x8c00101 (0x1d8 bytes; constructor 0x531f70). Its
-// base is the vehicles' Class_00732688 (0x198 bytes, on Class_0073619c),
-// which isn't declared yet: its fields are the unknown ones up to +0x198
-class Class_00735bc4 : public Class_0073619c {
-public:
-    void FUN_00533de0(int id, int count);   // ammunition put in; the entry isn't used
-
-    BYTE unknown_11c[0x198 - 0x11c];
-    int field_198;                      // its ammunition; its values' +0xd0 the most
-    BYTE unknown_19c[0x1d8 - 0x19c];
 };
 
 // The array the units look for others in (0x75e160; its elements 8 bytes):

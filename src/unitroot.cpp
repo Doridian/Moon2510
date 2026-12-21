@@ -13,7 +13,7 @@ extern "C" int DAT_00a3e154;
 
 // Shows something at a tile (0x547ad0's), for a player: its bits and a byte
 // of its own
-extern "C" int __stdcall FUN_0056a4b0(int a, WORD player, BYTE b, int x, int y, int layer, int c);
+extern "C" int __stdcall FUN_0056a4b0(BYTE a, WORD player, BYTE b, int x, int y, int layer, int c);
 
 extern "C" int FUN_00546500()
 {
@@ -107,7 +107,7 @@ void Class_007372b8::FUN_00547a70()
 
 // Shown at a tile, if the player whose view it is sees it and the tile's in
 // the level shown
-void Class_007372b8::FUN_00547ad0(int a, int x, int y, int layer, int b)
+void Class_007372b8::FUN_00547ad0(BYTE a, int x, int y, int layer, int b)
 {
     WORD bits;
     BYTE held;
