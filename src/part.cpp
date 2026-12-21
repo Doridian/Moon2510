@@ -23,9 +23,6 @@ extern "C" int DAT_00740f20;
 // this one isn't
 extern "C" int DAT_00749010[];
 
-// The resources in each of the map's tiles
-extern "C" BYTE DAT_009bc8b8[256][256];
-
 // --- the lists --------------------------------------------------------------
 
 static __forceinline Class_0072c744 *building_at(Class_0072bcd4 *list, int index)

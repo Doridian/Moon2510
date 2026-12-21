@@ -11,7 +11,6 @@
 #include "array.h"
 #include "stream.h"
 
-extern "C" const char DAT_00759e7c[];   // the empty text
 
 // The console's messages and formats, each a pointer to its text
 extern "C" const char *DAT_00756948;    // a key of the language table: no such command

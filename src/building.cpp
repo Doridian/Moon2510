@@ -16,8 +16,7 @@ extern "C" int DAT_00740f20;
 // The resources in a load, and what a load is worth
 extern "C" int DAT_0074119c;
 extern "C" int DAT_007411a0;
-// By tile, the resources in it, and the surface's height
-extern "C" BYTE DAT_009bc8b8[256][256];
+// By tile, the surface's height
 extern "C" WORD DAT_0099c8b8[256][256];
 
 // --- its points -------------------------------------------------------------

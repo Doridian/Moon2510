@@ -116,6 +116,12 @@ public:
         return 1;
     }
 
+    // Let go of, another's text shared, a text copied in, the characters
+    void FUN_0051a310();
+    Type_006fe590 *FUN_00535370(const Type_006fe590 *other);
+    Type_006fe590 *FUN_005365a0(const char *text);
+    const char *FUN_005354d0();
+
     Buffer *field_0;
 };
 
@@ -139,6 +145,9 @@ __forceinline void Type_006fe590::make(const char *text, unsigned length)
     buffer->field_8 = length;
     buffer->field_c[length] = 0;
 }
+
+// The empty text, which many of the game's strings are made from
+extern "C" const char DAT_00759e7c[];
 
 // The empty string, which new ones share
 extern "C" Type_006fe590 DAT_0075a028;

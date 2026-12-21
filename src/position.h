@@ -41,6 +41,12 @@ public:
 
     int FUN_006ff8e0(Class_0073d078 *stream);   // read from a stream; 1
     int FUN_006ff930(Class_0073d078 *stream);   // written to one; 1
+    // Left alone until its words are given; and 0x44b790, which gives them
+    enum Unset { unset };
+    Type_004127b0(Unset) {}
+    Type_004127b0(const Type_004127b0 &other)
+        : field_0(other.field_0), field_2(other.field_2), field_4(other.field_4) {}
+    Type_004127b0 *FUN_0044b790(WORD x, WORD y, WORD z);
 
     WORD field_0;
     WORD field_2;

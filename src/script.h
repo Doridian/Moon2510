@@ -10,6 +10,7 @@
 #include "collection.h"
 
 class Class_0073ac24;
+class Class_0073d078;
 class Class_00733b90;
 class Class_0072b6fc;
 class Class_0073ceec;
@@ -174,6 +175,19 @@ public:
     Type_006ce670_f FUN_006ce530(int state);
     unsigned FUN_006ce650();            // the variables' size
 
+    // Whether the script has a function in a handler slot, inline
+    int has(int slot)
+    {
+        return field_84.FUN_005376a0(slot)->field_0 != 0;
+    }
+
+    // A handler slot's texts, a value and flags, from the descriptors
+    const char *FUN_006cfa00(int slot, Type_006ce670_c *variables);
+    const char *FUN_006cfb20(int slot);
+    const char *FUN_006cfb60(int slot);
+    int FUN_006cfba0(int slot);
+    int FUN_006cfbd0(int slot);
+
     // The links: the native calls (to the natives' table), the events', the
     // states'
     void FUN_006d02d0(void *const *natives);
@@ -271,6 +285,8 @@ public:
     Type_006ce730 *FUN_006ce730(Class_0073ceec *script);   // another held
     Type_006ce730 *FUN_006ce7b0();      // let go of
     Type_006ce730 *FUN_00537560(Class_0073ceec *script);   // another, its reference taken over
+    void FUN_005fff60();                // the constructor: none
+    int FUN_005375f0(Class_0073ceec *script);   // whether it's another
     void FUN_00537550();                // the destructor: let go of
 
     Class_0073ceec *field_0;
@@ -290,13 +306,35 @@ union Type_006ce670_0 {
 class Type_006ce670 {
 public:
     void FUN_006ce200();                // done with: handler 0, the script let go of
+    Type_006ce670 *FUN_00535280(unsigned flags);    // the same, and with bit 0 the block given back
+    GUID FUN_005360e0();                // its script's id
+    const char *FUN_00536230(int slot); // a handler slot's text and more, or none if the
+    const char *FUN_00536270(int slot); // script has no function in it
+    const char *FUN_00536370(int slot);
+    int FUN_005362b0(int slot);
+    int FUN_005362f0(int slot);         // the slot's flags: bit 0, bit 1
+    int FUN_00536330(int slot);
     void FUN_006ce660(int budget);      // the loop budget set
+
+    Type_006ce670_c *variables()        // inline
+    {
+        return &field_c;
+    }
 
     Type_006ce670_0 field_0;            // what it belongs to
     int field_4;                        // the ticks still to wait
     Type_006ce730 field_8;              // the script
     Type_006ce670_c field_c;            // the variables, to the script's size
 };
+
+// A script's running copy read and written, with its owner (Type_006ce730's
+// reference written alone by 0x6ce790)
+extern "C" int __stdcall FUN_006ce550(Class_0073d078 *stream, Type_006ce670 **copy,
+                                      Type_006ce670_0 owner);
+extern "C" int __stdcall FUN_006ce5e0(Class_0073d078 *stream, Type_006ce670 *copy);
+
+// A script by its file's id, loaded once, held
+extern "C" Class_0073ceec *__stdcall FUN_006cf5b0(const GUID &id);
 
 // A script by its path, loaded and linked once (FORMATS.md), or 0
 extern "C" Class_0073ceec *__stdcall FUN_006cf060(const char *path);

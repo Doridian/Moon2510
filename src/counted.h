@@ -6,7 +6,6 @@
 // A vtable of the game's: only ever pointed at
 struct Vftable;
 
-class Class_0073d078;
 
 // The vtable pointer, which the compiler keeps at +0 of an object with
 // virtual functions. The game's constructors and destructors store their
@@ -37,6 +36,7 @@ public:
     Class_0073d150 *FUN_006ffbe0();     // the constructor
     void FUN_0054f920();                // the destructor
 
+    int FUN_00535da0();                 // a reference taken: how many there are
     // A reference given up: how many are left; and 0x40bb50, its copy out of
     // line. The game's holders call it as `if (slot) slot->give_up();`. The
     // slot has to be read as it is, not through a local copy: only then does
@@ -94,6 +94,44 @@ static __forceinline void clear(T *&slot, Class_0073d150 *none)
 {
     let_go(slot);
     slot = (T *)none;
+}
+
+// A counted object held: its constructor (0x5fff60) clears it, its
+// destructor (0x497010) releases it as the game does inline
+struct Type_00537590 {
+    void FUN_005fff60();                // the constructor: none
+    Class_0073d150 *FUN_004a5110();     // the object
+    Type_00537590 *FUN_00537590(Class_0073d150 *object);  // the old one released
+                                        // (0x40bb50), the new one stored, not held
+    Type_00537590 *FUN_005375c0(Class_0073d150 *object);  // the new one stored, held, then the
+                                        // old one released
+    int FUN_005375f0(Class_0073d150 *object);   // whether it's another object
+    void FUN_00497010();                // the destructor: released
+    // The two inline, where the game has them so
+    void assign(Class_0073d150 *object)
+    {
+        Class_0073d150 *old = field_0;
+        field_0 = object;
+        if (object)
+            object->FUN_00535da0();
+        if (old)
+            old->FUN_0040bb50();
+    }
+    void take(Class_0073d150 *object)
+    {
+        if (field_0)
+            field_0->FUN_0040bb50();
+        field_0 = object;
+    }
+    Class_0073d150 **FUN_00537680();    // emptied, to read one into
+
+    Class_0073d150 *field_0;
+};
+
+// A plain slot that holds an object, as the holder it is in the game
+inline Type_00537590 *holder(Class_0073d150 *&slot)
+{
+    return (Type_00537590 *)&slot;
 }
 
 // A counted object's root with its references at +4 (vtable 0x73d168, one

@@ -23,6 +23,11 @@ public:
     Class_0073d150 *FUN_006ffbe0();             // the base's constructor
     void FUN_0054f920();                        // the base's destructor
 
+    Class_0073d150 *target()
+    {
+        return ((Type_00537590 *)&field_24)->FUN_004a5110();
+    }
+
     WORD field_c;                       // the type: 7 a move, 0x11d SetEnemy's, ...
     WORD unknown_e;
     BYTE field_10[6];                   // the parameters, as the type has them: a move's x, y

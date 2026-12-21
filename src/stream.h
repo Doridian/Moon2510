@@ -113,6 +113,7 @@ public:
     Class_0073d078 *FUN_006f4990(const void *data, unsigned size);  // writes
     Class_0073d078 *FUN_00458b80(int &value);   // a number read, and
     Class_0073d078 *FUN_00458bf0(int value);    // one written (src/command.cpp)
+    Class_0073d078 *FUN_005354e0(const char *text);     // writes a text, its length first
     int FUN_006ef240(Class_0073d150 **object);  // an object read, into its variable
     int FUN_006ef0b0(Class_0073d150 *object);   // an object written
     // A header written (docs/FORMATS.md, ".wd"): the tag and flags, then

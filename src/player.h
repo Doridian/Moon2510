@@ -352,6 +352,12 @@ public:
     BYTE unknown_104[0x1c0 - 0x104];
 
     Class_0073a940 *FUN_0055bae0(int a, int b);     // the constructor
+    int FUN_00536cf0();                 // its edges: left, top, right, bottom
+    int FUN_00536d50();
+    int FUN_00536da0();
+    int FUN_00536df0();
+    int FUN_00536d00();                 // its border
+
     // A point by its number: its x and y (in tiles), its bit 16 and its bits
     // from 17, from the table at +0x178; 0 if there's no such point
     int FUN_00562890(unsigned point, int *x, int *y, unsigned *z, WORD *w);
@@ -484,7 +490,8 @@ public:
     void FUN_004c90d0(int amount, int reason);   // money in (+0x48)
     void FUN_004c9110(int amount, int reason);   // money out (+0x48), summed by reason
     void FUN_004cb420(int message, int a);       // a message, by its number (0x749010's)
-    // Whether another part is one of a friend's, of an enemy's; 0 for none
+    // Whether another part is one of a friend's, of an enemy's, of a neutral
+    // player's; 0 for none
     __forceinline int is_friend(Class_00733b90 *other)
     {
         if (!other)
@@ -496,6 +503,12 @@ public:
         if (!other)
             return 0;
         return field_8->field_44 & other->field_8->field_30;
+    }
+    __forceinline int is_neutral(Class_00733b90 *other)
+    {
+        if (!other)
+            return 0;
+        return field_8->field_42 & other->field_8->field_30;
     }
     void FUN_004cd800(int item, int a); // a research item the player now has
     void FUN_004cdb90(int id);          // a production record added
@@ -600,6 +613,12 @@ public:
     int FUN_004d0520();                 // and 0xb, 0x1f, their +0x110 and +0x114 set
 
     Class_00733b90 *FUN_004c73b0();     // the constructor
+
+    int FUN_005367a0();                 // its +0x20
+    int FUN_00536830(int x, int y, int z);  // whether its player sees the point's cell
+    int FUN_00536b40(Class_00733b90 *part); // its player's masks +0x44, +0x42 and +0x24
+    int FUN_00536bc0(Class_00733b90 *part); // (its friends) against the other's bit
+    int FUN_00536c40(Class_00733b90 *part);
     int FUN_005371e0();                 // its +0x1c, the player's number (0x5371a0)
 
     BYTE unknown_04[4];
@@ -612,7 +631,8 @@ public:
     WORD field_18;                      // its player's bit (FUN_004c8150)
     BYTE unknown_1a[2];
     int field_1c;                       // the player's number: GetNumber's (FUN_004c8150)
-    int field_20;                       // the same
+    int field_20;                       // slot 82's (0x536790); a unit's +0xa0 comes from
+                                        // it (0x40de70)
     WORD field_24;                      // its player's friends (its +0x3e), which 0x58e0d0
                                         // tests another player's bit against
     BYTE field_26;                      // 1 the base's part, 0 the mission's (0x558ef0

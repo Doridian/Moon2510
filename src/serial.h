@@ -21,6 +21,12 @@ static __forceinline Class_0073d078 *write_value(Class_0073d078 *stream, T value
     return stream;
 }
 
+// A block of bytes written, the same way
+static __forceinline void write_bytes(Class_0073d078 *stream, const void *data, unsigned size)
+{
+    Class_0073d078 *volatile result = stream->FUN_006f4990(data, size);
+}
+
 // The objects' classes a stream can make, by kind (src/counted.cpp): the
 // object written by its kind, and one made of the kind read
 extern "C" int __stdcall FUN_006ffe70(Class_0073d078 *stream, Class_0073d150 *object);
