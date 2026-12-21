@@ -5,7 +5,7 @@
 #include "mesh.h"
 #include "params.h"
 #include "stream.h"
-#include "save.h"
+#include "serial.h"
 
 // The null references, in .rdata: each class has its own
 extern "C" Class_0073d150 *const DAT_0072f508;
@@ -320,7 +320,7 @@ int Class_0072e3d8::FUN_0045bf40(Class_0073d078 *stream)
 {
     if (!FUN_0045df00(stream))
         return 0;
-    stream->FUN_006f4590(&field_70, 4);
+    read_value(stream, field_70);
     return 1;
 }
 
@@ -328,7 +328,7 @@ int Class_0072e3d8::FUN_0045bf80(Class_0073d078 *stream)
 {
     if (!FUN_0045e070(stream))
         return 0;
-    write(stream, field_70);
+    write_value(stream, field_70);
     return 1;
 }
 
@@ -409,14 +409,14 @@ Class_0072eaac *Class_0072eaac::FUN_0045c1e0()
 int Class_0072eaac::FUN_0045c200(Class_0073d078 *stream)
 {
     for (int i = 0; i < 51; i++)
-        stream->FUN_006f4590(&field_4.field_0[i], 4);
+        read_value(stream, field_4.field_0[i]);
     return 1;
 }
 
 int Class_0072eaac::FUN_0045c230(Class_0073d078 *stream)
 {
     for (int i = 0; i < 51; i++) {
-        write(stream, field_4.field_0[i]);
+        write_value(stream, field_4.field_0[i]);
     }
     return 1;
 }
@@ -469,8 +469,8 @@ int Class_0072eabc::FUN_0045c350(Class_0073d078 *stream)
 {
     if (!FUN_005469b0(stream))
         return 0;
-    stream->FUN_006f4590(&field_70, 4);
-    stream->FUN_006f4590(&field_74, 4);
+    read_value(stream, field_70);
+    read_value(stream, field_74);
     return 1;
 }
 
@@ -478,8 +478,8 @@ int Class_0072eabc::FUN_0045c3a0(Class_0073d078 *stream)
 {
     if (!FUN_00546ac0(stream))
         return 0;
-    write(stream, field_70);
-    write(stream, field_74);
+    write_value(stream, field_70);
+    write_value(stream, field_74);
     return 1;
 }
 
@@ -623,7 +623,7 @@ int Class_0072f9b0::FUN_0045ec30(Class_0073d078 *stream)
 {
     if (!FUN_0045c350(stream))
         return 0;
-    stream->FUN_006f4590(&field_78, 4);
+    read_value(stream, field_78);
     return 1;
 }
 
@@ -631,7 +631,7 @@ int Class_0072f9b0::FUN_0045ec70(Class_0073d078 *stream)
 {
     if (!FUN_0045c3a0(stream))
         return 0;
-    write(stream, field_78);
+    write_value(stream, field_78);
     return 1;
 }
 
@@ -725,12 +725,12 @@ int Class_00730438::FUN_004621a0(Class_0073d078 *stream)
 {
     if (!FUN_0045c350(stream))
         return 0;
-    stream->FUN_006f4590(&field_78, 4);
-    stream->FUN_006f4590(&field_7c, 4);
-    stream->FUN_006f4590(&field_80, 4);
-    stream->FUN_006f4590(&field_84, 4);
-    stream->FUN_006f4590(&field_88, 4);
-    stream->FUN_006f4590(&field_8c, 4);
+    read_value(stream, field_78);
+    read_value(stream, field_7c);
+    read_value(stream, field_80);
+    read_value(stream, field_84);
+    read_value(stream, field_88);
+    read_value(stream, field_8c);
     let_go(field_90);
     field_90 = 0;
     stream->FUN_006ef240(&field_90);

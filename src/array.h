@@ -70,24 +70,6 @@ public:
         field_8--;
     }
 
-    // The next live element after index (field_4's bit 0 set), the ones no
-    // longer live let go of on the way; false at the end. Inline in the
-    // game, on the slot that holds the array, which it reads again after
-    // each removal.
-    static bool next_live(Class_0072bcd4 **slot, int &index)
-    {
-        Class_0072bcd4 *array = *slot;
-        if (!array || index >= array->field_8 || ++index >= array->field_8)
-            return false;
-        while (!(array->field_4[index]->field_4 & 1)) {
-            array->remove_at(index);
-            array = *slot;
-            if (index >= array->field_8)
-                return false;
-        }
-        return true;
-    }
-
     Class_0073d150 **field_4;           // the elements
     int field_8;                        // how many
     int field_c;                        // room for how many
@@ -103,7 +85,7 @@ private:
 
 // The grid's cells' arrays (Class_00733c70, 0x14 bytes; constructor 0x56cbb0):
 // the same template with another element type. Its users have the release
-// inline where Class_0072bcd4's call 0x497010.
+// inline where Class_0072bcd4's call 0x497010 (src/lists.h's walks).
 class Class_00733c70 {
 public:
     virtual unsigned FUN_00404110();
@@ -111,40 +93,10 @@ public:
     virtual int FUN_00474150(int a);
     virtual Class_00733c70 *FUN_004d0e60(unsigned flags);  // the deleting destructor
 
-    void remove_at(int index)
-    {
-        int move = field_8 - (index + 1);
-        let_go(&field_4[index], 1);
-        if (move)
-            memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
-        field_8--;
-    }
-
-    static bool next_live(Class_00733c70 **slot, int &index)
-    {
-        Class_00733c70 *array = *slot;
-        if (!array || index >= array->field_8 || ++index >= array->field_8)
-            return false;
-        while (!(array->field_4[index]->field_4 & 1)) {
-            array->remove_at(index);
-            array = *slot;
-            if (index >= array->field_8)
-                return false;
-        }
-        return true;
-    }
-
     Class_0073d150 **field_4;           // the elements
     int field_8;                        // how many
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
-
-private:
-    static void let_go(Class_0073d150 **elements, int count)
-    {
-        for (; count--; elements++)
-            release(*elements);
-    }
 };
 
 // MFC's CArray<TYPE>::SetSize, which the game has inline wherever it
@@ -170,7 +122,7 @@ inline void destruct_elements(T *elements, int count)
 inline void destruct_elements(Class_0073d150 **elements, int count)
 {
     for (; count--; elements++)
-        release_deleting(*elements);
+        ::let_go(*elements);
 }
 
 template <class A>
@@ -306,9 +258,7 @@ public:
     void remove_all()
     {
         if (field_4) {
-            Class_0073d150 **element = field_4;
-            for (int count = field_8; count--; element++)
-                release_deleting(*element);
+            destruct_elements(field_4, field_8);
             FUN_0071e2bc(field_4);
             field_4 = 0;
         }

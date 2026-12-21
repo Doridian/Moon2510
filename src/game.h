@@ -13,17 +13,23 @@ class Class_00733594;
 class Class_0072b6fc;
 class Class_0073d150;
 class Class_0072c744;
+class Class_0073d078;
+struct Vftable;
 
 // Its base: the vtable and one word (constructor 0x6ffb60). The counted
 // base, Class_0073d150, shares four of its six slots.
 class Class_0073d138 {
 public:
     virtual unsigned FUN_00404110();
-    virtual int FUN_006ffb90(int a);
-    virtual int FUN_006ffbb0(int a);
+    virtual int FUN_006ffb90(Class_0073d078 *stream);   // read from a stream: field_4
+    virtual int FUN_006ffbb0(Class_0073d078 *stream);   // written to one
     virtual Class_0073d138 *FUN_006ef080(unsigned flags);  // the deleting destructor
     virtual void FUN_006ffb70();
     virtual void FUN_006ffb80();
+
+    static const Vftable vftable;
+
+    Class_0073d138 *FUN_006ffb60();     // the constructor
 
     DWORD field_4;                      // 0 at first
 };

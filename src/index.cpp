@@ -302,6 +302,35 @@ Class_0073d0b4 *Class_0073d0b4::FUN_006f5780(const GUID *id, unsigned mode)
 
 // --- the index's pieces -----------------------------------------------------
 
+Class_0073d0c8 *Class_0073d0c8::FUN_006f7220(unsigned flags)
+{
+    FUN_006ffcd0();
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
+Type_006f67d0 *Type_006f67d0::FUN_006f67d0()
+{
+    init();
+    return this;
+}
+
+Type_006f67d0 *Type_006f67d0::FUN_006f67f0(const Type_006f67d0 *other)
+{
+    copy(other);
+    return this;
+}
+
+Type_0073d0ec *Type_0073d0ec::FUN_006f7790(const Type_0073d0ec *other)
+{
+    field_0.field_0 = 0;
+    field_0.copy(&other->field_0);
+    field_4 = other->field_4;
+    field_8 = other->field_8;
+    return this;
+}
+
 Type_006f67d0 *Type_006f67d0::FUN_006f6890(const Type_006f67d0 *other)
 {
     field_0 = other->field_0;
@@ -315,13 +344,13 @@ Type_006f67d0 *Type_006f67d0::FUN_006f6890(const Type_006f67d0 *other)
     if (Class_0073d0c8 *id = other->field_14) {
         Class_0073d0c8 *old = field_14;
         field_14 = id;
-        id->field_4++;
+        id->more();
         if (old && --old->field_4 == 0)
             old->FUN_006ffca0(1);
     } else {
         Class_0073d0c8 *none = DAT_0073d06c;
-        if (field_14 && --field_14->field_4 == 0 && field_14)
-            field_14->FUN_006ffca0(1);
+        if (field_14)
+            field_14->less();
         field_14 = none;
     }
     return this;
@@ -912,4 +941,116 @@ done:
 forget:
     FUN_006fc3d0(name);
     goto done;
+}
+
+// --- by name ----------------------------------------------------------------
+
+extern "C" Type_006fe590 *__stdcall FUN_006f5fb0(Type_006fe590 *out, const char *name)
+{
+    Type_006f67d0 entry;
+    entry.init();
+    const char *path = DAT_00759f58.FUN_006f7530(name, &entry);
+    if (!path) {
+        out->make(DAT_00759e7c);
+        if (entry.field_14)
+            entry.field_14->FUN_00462c20();
+        entry.field_c.release();
+        return out;
+    }
+    if (entry.field_8 != -1) {
+        out->make(DAT_00759e7c);
+        entry.release();
+        return out;
+    }
+    out->make(path);
+    entry.release();
+    return out;
+}
+
+extern "C" int __stdcall FUN_006f6150(const char *name)
+{
+    Type_006f67d0 entry;
+    entry.init();
+    const char *path = DAT_00759f58.FUN_006f7530(name, &entry);
+    if (!path) {
+        entry.release();
+        return 0;
+    }
+    if (entry.field_8 == -1)
+        DeleteFileA(path);
+    DAT_00759f58.FUN_006fc3d0(name);
+    entry.release();
+    return 1;
+}
+
+extern "C" Type_006fe590 *__stdcall FUN_006f5e50(Type_006fe590 *out, const char *directory,
+                                                 const char *name, va_list arguments)
+{
+    Type_006fe590 path;
+    path.init();
+    if (directory && *directory) {
+        if (name && *name) {
+            Type_006fe590 text, separated, format;
+            text.make(directory);
+            Type_006fe590 *joined = FUN_006ff6a0(&format, FUN_006ff6a0(&separated, &text, "\\"),
+                                                 name);
+            path.FUN_006fe6e0(joined->field_0->field_c, arguments);
+            format.release();
+            format.field_0 = 0;
+            separated.release();
+            separated.field_0 = 0;
+            text.release();
+            text.field_0 = 0;
+        } else {
+            path.FUN_006fe6e0(directory, arguments);
+        }
+    } else if (name && *name) {
+        // The original gives the arguments' list as an argument here
+        FUN_00408c50(&path, name, arguments);
+    }
+    return path.give(out);
+}
+
+extern "C" int __cdecl FUN_006f5980(Class_0073d0b4 *stream, const char *directory,
+                                    const char *name, ...)
+{
+    va_list arguments;
+    va_start(arguments, name);
+    Type_006fe590 path;
+    Type_006fe590 *formatted = FUN_006f5e50(&path, directory, name, arguments);
+    int result = stream->FUN_006f59d0(formatted->field_0->field_c, MODE_READ);
+    path.release();
+    return result;
+}
+
+// --- an archive's header ----------------------------------------------------
+
+Class_0073d078 *Class_0073d078::FUN_006f5d30(const GUID *id, const char *name, int value, int restart)
+{
+    if (!good() || field_1c) {
+        field_8 = STATUS_FAILED;
+        return this;
+    }
+    if (name && !*name)
+        name = 0;
+    if (!name && !id && !value)
+        return this;
+    // zlib's two header bytes and "\xa1\xd0", the flags in the byte between;
+    // the original has it as one number
+    unsigned magic = ((((field_4 & MODE_LEVEL ? ENTRY_COMPRESSED : 0) | (id ? ENTRY_ID : 0)
+                        | (name ? ENTRY_NAME : 0) | (value ? ENTRY_VALUE : 0)) << 4
+                       | (field_4 & MODE_TEXT)) << 20) | 0xd0a1ff;
+    FUN_006f4990(&magic, 4);
+    if (name) {
+        BYTE length = (BYTE)strlen(name);
+        FUN_006f4990(&length, 1);
+        FUN_006f4990(name, length);
+    }
+    if (value)
+        FUN_006f4990(&value, 4);
+    if (id)
+        FUN_006f4990(id, sizeof *id);
+    if (restart)
+        FUN_006f4a60();
+    return this;
 }

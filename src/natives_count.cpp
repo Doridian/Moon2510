@@ -3,6 +3,7 @@
 #include <windows.h>
 #include "player.h"
 #include "building.h"
+#include "lists.h"
 #include "scripterror.h"
 
 extern "C" const char DAT_00749bcc[];   // GetNumberOfBuildings
@@ -45,7 +46,7 @@ extern "C" int __stdcall GetNumberOfBuildings_457(Class_00733b90 *player, int ki
         Class_0072bcd4 **list = player->FUN_004cb610();
         int count = 0;
         int i = -1;
-        while (Class_0072bcd4::next_live(list, i)) {
+        while (List<ByDestructor>::next_live(*list, i)) {
             Class_0072c744 *building = static_cast<Class_0072c744 *>((*list)->field_4[i]);
             if (building->field_fc == kind)
                 count++;
@@ -82,7 +83,7 @@ extern "C" int __stdcall GetNumberOfUnits_461(Class_00733b90 *player)
                     continue;
                 Class_00733c70 **cell = &DAT_009cc8b8[y * GRID_WIDTH + x];
                 int i = -1;
-                while (Class_00733c70::next_live(cell, i)) {
+                while (List<Inline>::next_live(*cell, i)) {
                     Class_00730aec *object = static_cast<Class_00730aec *>((*cell)->field_4[i]);
                     if ((object->FUN_00404110() & 0xc00101) == 0xc00101
                         && object->FUN_00477690() == player
@@ -115,12 +116,12 @@ extern "C" int __stdcall GetNumberOfUnits_461(Class_00733b90 *player)
                         continue;                                                       \
                     Class_00733c70 **cell = &DAT_009cc8b8[y * GRID_WIDTH + x];          \
                     int i = -1;                                                         \
-                    while (Class_00733c70::next_live(cell, i)) {                        \
-                        Class_0072b6fc *object =                                        \
-                            static_cast<Class_0072b6fc *>((*cell)->field_4[i]);         \
+                    while (List<Inline>::next_live(*cell, i)) {                        \
+                        Class_0073d150 **slot = &(*cell)->field_4[i];                   \
+                        Class_00730aec *object = static_cast<Class_00730aec *>(*slot);  \
                         if ((object->FUN_00404110() & kind) == kind                     \
                             && object->FUN_00477690() == player)                        \
-                            object->ChangePlayer(other, 1);                             \
+                            static_cast<Class_0072b6fc *>(object)->ChangePlayer(other, 1); \
                     }                                                                   \
                 }                                                                       \
             }                                                                           \
@@ -150,7 +151,7 @@ extern "C" int __stdcall GetNumberOfUnits_460(Class_00733b90 *player, int mask)
                     continue;
                 Class_00733c70 **cell = &DAT_009cc8b8[y * GRID_WIDTH + x];
                 int i = -1;
-                while (Class_00733c70::next_live(cell, i)) {
+                while (List<Inline>::next_live(*cell, i)) {
                     Class_00730aec *object = static_cast<Class_00730aec *>((*cell)->field_4[i]);
                     if ((object->FUN_00404110() & 0xc00101) != 0xc00101
                         || object->FUN_00477690() != player)

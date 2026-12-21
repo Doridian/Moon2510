@@ -1,12 +1,13 @@
 // The commands (Class_0072dd94, src/command.h): made, copied, read, written
 // and let go of; and what the game knows of each type of command, a sorted
 // array (DAT_0075e3b0) that 0x456050 fills.
+#include <stdlib.h>
 #include <windows.h>
 #include <string.h>
 #include "command.h"
 #include "array.h"
 #include "stream.h"
-#include "save.h"
+#include "serial.h"
 #include "collection.h"
 
 // An entry of the parameters by its id: read by its name, and written
@@ -94,17 +95,17 @@ int Class_0072dd94::FUN_00455c80(Class_0073d078 *stream)
 {
     if (!Class_0073d150::FUN_006ffc00(stream))
         return 0;
-    stream->FUN_006f4590(&field_c, 2);
+    read_value(stream, field_c);
     if (field_c == 0x123) {
         stream->FUN_006f4590(field_10, 0x10);
     } else {
-        stream->FUN_006f4590(&field_10[0], 1);
-        stream->FUN_006f4590(&field_10[1], 1);
-        stream->FUN_006f4590(&field_10[2], 1);
-        stream->FUN_006f4590(&field_10[3], 1);
-        stream->FUN_006f4590(&field_10[4], 1);
-        stream->FUN_006f4590(&field_10[5], 1);
-        stream->FUN_006f4590(&field_18, 4);
+        read_value(stream, field_10[0]);
+        read_value(stream, field_10[1]);
+        read_value(stream, field_10[2]);
+        read_value(stream, field_10[3]);
+        read_value(stream, field_10[4]);
+        read_value(stream, field_10[5]);
+        read_value(stream, field_18);
         FUN_00476ea0(stream, &field_1c);
         FUN_00476ea0(stream, &field_20);
     }
@@ -118,17 +119,17 @@ int Class_0072dd94::FUN_00455da0(Class_0073d078 *stream)
 {
     if (!Class_0073d150::FUN_006ffc40(stream))
         return 0;
-    write(stream, field_c);
+    write_value(stream, field_c);
     if (field_c == 0x123) {
         stream->FUN_006f4990(field_10, 0x10);
     } else {
-        write(stream, field_10[0]);
-        write(stream, field_10[1]);
-        write(stream, field_10[2]);
-        write(stream, field_10[3]);
-        write(stream, field_10[4]);
-        write(stream, field_10[5]);
-        write(stream, field_18);
+        write_value(stream, field_10[0]);
+        write_value(stream, field_10[1]);
+        write_value(stream, field_10[2]);
+        write_value(stream, field_10[3]);
+        write_value(stream, field_10[4]);
+        write_value(stream, field_10[5]);
+        write_value(stream, field_18);
         FUN_00476f40(stream, field_1c);
         FUN_00476f40(stream, field_20);
     }
@@ -142,8 +143,6 @@ int Class_0072dd94::FUN_00455da0(Class_0073d078 *stream)
 extern "C" Class_0072ddb0 DAT_0075e3b0;
 extern "C" BYTE DAT_0075e3a8;           // bit 0: it's been destroyed
 
-// The C runtime's atexit
-extern "C" int __cdecl FUN_0071e4c5(void (__cdecl *function)());
 
 extern "C" void __stdcall FUN_005f0340(Type_004589d0 *elements, int count); // DestructElements:
                                                                             // nothing
@@ -190,7 +189,7 @@ extern "C" void FUN_00455fa0()
 
 extern "C" void FUN_00455f90()
 {
-    FUN_0071e4c5(FUN_00455fa0);
+    atexit(FUN_00455fa0);
 }
 
 Class_0072ddb0 *Class_0072ddb0::FUN_00455fd0()
@@ -454,12 +453,12 @@ extern "C" void __stdcall FUN_00458f60(Class_0073d078 *stream, Class_0072ddb0 *a
 
 extern "C" Class_0073d078 *__stdcall FUN_00458f90(Class_0073d078 *stream, Type_004589d0 *element)
 {
-    stream->FUN_006f4590(&element->field_0, 4);
-    stream->FUN_006f4590(&element->field_4, 1);
-    stream->FUN_006f4590(&element->field_5, 1);
-    stream->FUN_006f4590(&element->field_6, 1);
-    stream->FUN_006f4590(&element->field_8, 4);
-    stream->FUN_006f4590(&element->field_c, 1);
+    read_value(stream, element->field_0);
+    read_value(stream, element->field_4);
+    read_value(stream, element->field_5);
+    read_value(stream, element->field_6);
+    read_value(stream, element->field_8);
+    read_value(stream, element->field_c);
     return stream;
 }
 
@@ -471,12 +470,12 @@ extern "C" void __stdcall FUN_00459000(Class_0073d078 *stream, Class_0072ddb0 *a
 extern "C" Class_0073d078 *__stdcall FUN_00459020(Class_0073d078 *stream,
                                                   const Type_004589d0 *element)
 {
-    write(stream, element->field_0);
-    write(stream, element->field_4);
-    write(stream, element->field_5);
-    write(stream, element->field_6);
-    write(stream, element->field_8);
-    write(stream, element->field_c);
+    write_value(stream, element->field_0);
+    write_value(stream, element->field_4);
+    write_value(stream, element->field_5);
+    write_value(stream, element->field_6);
+    write_value(stream, element->field_8);
+    write_value(stream, element->field_c);
     return stream;
 }
 

@@ -1,701 +1,836 @@
-// The console's commands and variables of the game's own (0x401030 to
-// 0x4048a0): each is registered by a static constructor as the program
-// starts, by a name (in .rdata) and the function that does it, and says
-// whether it was (its int at 0x759db0 on). The functions work only in a game
-// with 0x759e68 set, which the first command sets, and never while 0x745420
-// is 2.
+// The console (src/console.h): commands and variables by name, run from a
+// line of text, a file of lines, or a line waiting for its time.
 #include <windows.h>
+#include <ctype.h>
+#include <limits.h>
+#include <float.h>
 #include <stdio.h>
-#include <math.h>
-#include "player.h"
-#include "game.h"
-#include "view.h"
-#include "array.h"
-#include "string.h"
+#include <stdlib.h>
+#include <stdarg.h>
 #include "console.h"
+#include "array.h"
+#include "stream.h"
 
-// --- the registrations ------------------------------------------------------
+extern "C" const char DAT_00759e7c[];   // the empty text
 
-#define REGISTER(function, done, record, name, handler)                         \
-    extern "C" int done;                                                        \
-    extern "C" const char name[];                                               \
-    extern "C" void function()                                                  \
-    {                                                                           \
-        done = record(name, handler).FUN_006f1480();                            \
+// The console's messages and formats, each a pointer to its text
+extern "C" const char *DAT_00756948;    // a key of the language table: no such command
+extern "C" const char *DAT_0075694c;    // an argument is missing
+extern "C" const char *DAT_00756950;    // the argument is wrong
+extern "C" const char *DAT_00756954;    // it's outside the limits
+extern "C" const char *DAT_00756958;    // the format a variable is shown with
+extern "C" const char *DAT_0075695c;    // and a function's result
+extern "C" const char *DAT_00756960;    // the format a variable is described with
+extern "C" const char *DAT_00756964;    // and a function
+extern "C" const char *DAT_00756968;    // the head above several descriptions
+extern "C" const char *DAT_0075696c;    // a file of lines can't be opened
+extern "C" const char *DAT_00756970;    // it was read
+extern "C" const char *DAT_00756974;    // a line's time is past
+extern "C" const char *DAT_00756978[KIND_TEXT + 1];     // the kinds' names
+extern "C" const char *DAT_0075698c[KIND_TEXT + 1];     // and formats
+
+// Pieces of the description's format
+extern "C" const char DAT_00754e48[];
+extern "C" const char DAT_00756b10[];
+extern "C" const char DAT_00756b14[];
+extern "C" const char DAT_00756b18[];
+extern "C" const char DAT_00756b1c[];
+extern "C" const char DAT_00756b20[];
+extern "C" const char DAT_00756b28[];   // the format a waiting line is shown with
+extern "C" const char DAT_00745ccc[];   // what ends a message
+
+// --- making a command -------------------------------------------------------
+
+inline Type_00a66d44::Type_00a66d44()
+{
+    field_0[KIND_NONE - 1][0].field_0 = 0;
+    field_0[KIND_NONE - 1][1].field_0 = 0;
+    field_0[KIND_INT - 1][0].field_0 = INT_MIN;
+    field_0[KIND_INT - 1][1].field_0 = INT_MAX;
+    field_0[KIND_UNSIGNED - 1][0].field_0_unsigned = 0;
+    field_0[KIND_UNSIGNED - 1][1].field_0_unsigned = UINT_MAX;
+    field_0[KIND_FLOAT - 1][0].field_0_float = -FLT_MAX;
+    field_0[KIND_FLOAT - 1][1].field_0_float = FLT_MAX;
+    field_0[KIND_TEXT - 1][0].field_0_text = DAT_00759e7c;
+    field_0[KIND_TEXT - 1][1].field_0_text = DAT_00759e7c;
+}
+
+static inline Type_006f1910 *limits(int kind)
+{
+    static Type_00a66d44 all;
+    return all.field_0[kind - 1];
+}
+
+// The functions as they're kept: 0x6f1650 calls each with an argument
+typedef void (__stdcall *KEPT_run)(Type_006f1910 argument);
+typedef int (__stdcall *KEPT_run_int)(Type_006f1910 argument);
+
+// The rest of a constructor once the name is formatted: the kinds, the
+// limits of the argument's, where it goes
+#define SET_COMMAND(kind, bits, where, target)      \
+    field_0.assign(name_buffer);                    \
+    field_4.assign(DAT_00759e7c);                   \
+    const Type_006f1910 *limit = limits(kind);      \
+    field_c = limit[0];                             \
+    field_10 = limit[1];                            \
+    field_8 = bits;                                 \
+    field_1c.where = target;
+
+#define SET_VARIABLE(kind)                          \
+    char name_buffer[0x104];                        \
+    va_list arguments;                              \
+    construct();                                    \
+    va_start(arguments, variable);                  \
+    if (_vsnprintf(name_buffer, sizeof name_buffer, name, arguments) > 0) { \
+        field_0.assign(name_buffer);                \
+        field_4.assign(DAT_00759e7c);               \
+        field_8 |= COMMAND_NO_ARGUMENT;             \
+        const Type_006f1910 *limit = limits(kind);  \
+        field_c = limit[0];                         \
+        field_10 = limit[1];                        \
+        field_8 = kind;                             \
+        field_1c.variable = (Type_006f1910 *)&variable; \
+    }                                               \
+    return this;
+
+#define SET_FUNCTION(kind, bits, where)             \
+    char name_buffer[0x104];                        \
+    va_list arguments;                              \
+    construct();                                    \
+    field_20 = 0;                                   \
+    va_start(arguments, function);                  \
+    if (_vsnprintf(name_buffer, sizeof name_buffer, name, arguments) > 0) { \
+        SET_COMMAND(kind, (bits) | COMMAND_FUNCTION | kind, where, \
+                    (KEPT_##where)function)         \
+    }                                               \
+    return this;
+
+Type_006f0090 *__cdecl Type_006f0090::FUN_006f0090(const char *name, int &variable, ...)
+{
+    SET_VARIABLE(KIND_INT)
+}
+
+Type_006f0090 *__cdecl Type_006f0090::FUN_006f0260(const char *name, unsigned &variable, ...)
+{
+    SET_VARIABLE(KIND_UNSIGNED)
+}
+
+Type_006f0090 *__cdecl Type_006f0090::FUN_006f0430(const char *name, float &variable, ...)
+{
+    SET_VARIABLE(KIND_FLOAT)
+}
+
+Type_006f0090 *__cdecl Type_006f0090::FUN_006f0600(const char *name, void (__stdcall *function)(), ...)
+{
+    SET_FUNCTION(KIND_NONE, KIND_NONE << 4, run)
+}
+
+Type_006f0090 *__cdecl Type_006f0090::FUN_006f07c0(const char *name, void (__stdcall *function)(int), ...)
+{
+    SET_FUNCTION(KIND_INT, KIND_NONE << 4, run)
+}
+
+Type_006f0090 *__cdecl Type_006f0090::FUN_006f0980(const char *name, void (__stdcall *function)(unsigned), ...)
+{
+    SET_FUNCTION(KIND_UNSIGNED, KIND_NONE << 4, run)
+}
+
+Type_006f0090 *__cdecl Type_006f0090::FUN_006f0b40(const char *name, void (__stdcall *function)(const char *), ...)
+{
+    SET_FUNCTION(KIND_TEXT, KIND_NONE << 4, run)
+}
+
+Type_006f0090 *__cdecl Type_006f0090::FUN_006f0d00(const char *name, int (__stdcall *function)(), ...)
+{
+    SET_FUNCTION(KIND_NONE, KIND_INT << 4, run_int)
+}
+
+Type_006f0090 *__cdecl Type_006f0090::FUN_006f0ec0(const char *name, int (__stdcall *function)(int), ...)
+{
+    SET_FUNCTION(KIND_INT, KIND_INT << 4, run_int)
+}
+
+Type_006f0090 *__cdecl Type_006f0090::FUN_006f1080(const char *name, int (__stdcall *function)(const char *), ...)
+{
+    SET_FUNCTION(KIND_TEXT, KIND_INT << 4, run_int)
+}
+
+Type_006f0090 *__cdecl Type_006f0090::FUN_006f1240(const char *name, int (__stdcall *function)(Type_006f1910), ...)
+{
+    char name_buffer[0x104];
+    va_list arguments;
+    construct();
+    va_start(arguments, function);
+    field_20 = *(void **)arguments;
+    if (_vsnprintf(name_buffer, sizeof name_buffer, name, arguments) > 0) {
+        SET_COMMAND(KIND_TEXT, KIND_INT << 4 | COMMAND_FUNCTION | KIND_TEXT, run_int, function)
     }
-
-extern "C" void __stdcall FUN_004018f0();
-extern "C" void __stdcall FUN_00402420(int value);
-extern "C" int __stdcall FUN_00402590();
-extern "C" int __stdcall FUN_004027c0();
-extern "C" int __stdcall FUN_00402820(const char *text);
-extern "C" int __stdcall FUN_00402860(const char *text);
-extern "C" int __stdcall FUN_00402ca0();
-extern "C" int __stdcall FUN_00402e40();
-extern "C" int __stdcall FUN_004030e0(int value);
-extern "C" int __stdcall FUN_004031d0(const char *text);
-extern "C" int __stdcall FUN_00403280(int value);
-extern "C" int __stdcall FUN_004032c0(const char *text);
-extern "C" int __stdcall FUN_00403350(const char *text);
-extern "C" int __stdcall FUN_004033e0(const char *text);
-extern "C" int __stdcall FUN_00403480(const char *text);
-extern "C" int __stdcall FUN_00403530(const char *text);
-extern "C" int __stdcall FUN_004035e0(const char *text);
-extern "C" int __stdcall FUN_00403660(const char *text);
-extern "C" int __stdcall FUN_004036d0(const char *text);
-extern "C" int __stdcall FUN_00403780(const char *text);
-extern "C" int __stdcall FUN_00403820(const char *text);
-extern "C" int __stdcall FUN_00403890(const char *text);
-extern "C" int __stdcall FUN_00403910(const char *text);
-extern "C" int __stdcall FUN_00403990(const char *text);
-extern "C" int __stdcall FUN_004039f0(const char *text);
-extern "C" int __stdcall FUN_00403a50(int value);
-extern "C" int __stdcall FUN_00403a90(int value);
-extern "C" int __stdcall FUN_00403ad0();
-extern "C" int __stdcall FUN_00403b90();
-extern "C" int __stdcall FUN_00403c30();
-extern "C" int __stdcall FUN_00403da0();
-extern "C" int __stdcall FUN_00404200();
-extern "C" int __stdcall FUN_004042c0();
-extern "C" int __stdcall FUN_00404370();
-extern "C" int __stdcall FUN_00404400();
-extern "C" int __stdcall FUN_00404490();
-extern "C" int __stdcall FUN_00404540();
-extern "C" int __stdcall FUN_00404570();
-extern "C" int __stdcall FUN_004045a0();
-extern "C" void __stdcall FUN_00404910();
-extern "C" void __stdcall FUN_004b8930(int value);
-
-REGISTER(FUN_00401030, DAT_00759e64, FUN_006f0d00, DAT_00740860, FUN_004027c0)
-REGISTER(FUN_004010a0, DAT_00759e60, FUN_006f1080, DAT_00740870, FUN_00402820)
-REGISTER(FUN_00401110, DAT_00759e5c, FUN_006f0d00, DAT_00740880, FUN_00402ca0)
-REGISTER(FUN_00401180, DAT_00759e58, FUN_006f0d00, DAT_0074088c, FUN_00402e40)
-REGISTER(FUN_004011f0, DAT_00759e54, FUN_006f0ec0, DAT_00740898, FUN_00403280)
-REGISTER(FUN_00401260, DAT_00759e50, FUN_006f1080, DAT_007408ac, FUN_004039f0)
-REGISTER(FUN_004012d0, DAT_00759e4c, FUN_006f0ec0, DAT_007408bc, FUN_00403a50)
-REGISTER(FUN_00401340, DAT_00759e48, FUN_006f0ec0, DAT_007408c8, FUN_00403a90)
-REGISTER(FUN_004013b0, DAT_00759e44, FUN_006f0d00, DAT_007408dc, FUN_00404540)
-REGISTER(FUN_00401420, DAT_00759e40, FUN_006f0d00, DAT_007408f0, FUN_00404570)
-REGISTER(FUN_00401490, DAT_00759e3c, FUN_006f0d00, DAT_00740904, FUN_00403ad0)
-REGISTER(FUN_00401500, DAT_00759e38, FUN_006f0d00, DAT_00740918, FUN_00403b90)
-REGISTER(FUN_00401570, DAT_00759e34, FUN_006f0d00, DAT_00740924, FUN_00403c30)
-REGISTER(FUN_004015e0, DAT_00759e30, FUN_006f0d00, DAT_00740938, FUN_00403da0)
-REGISTER(FUN_00401650, DAT_00759e2c, FUN_006f0d00, DAT_00740950, FUN_00404200)
-REGISTER(FUN_004016c0, DAT_00759e28, FUN_006f0d00, DAT_00740964, FUN_004042c0)
-REGISTER(FUN_00401730, DAT_00759e24, FUN_006f0d00, DAT_00740970, FUN_00404490)
-REGISTER(FUN_004017a0, DAT_00759e20, FUN_006f0d00, DAT_00740980, FUN_004045a0)
-REGISTER(FUN_00401810, DAT_00759e1c, FUN_006f0d00, DAT_00740990, FUN_00404400)
-REGISTER(FUN_00401880, DAT_00759e18, FUN_006f0d00, DAT_007409a0, FUN_00404370)
-REGISTER(FUN_00401940, DAT_00759e14, FUN_006f0600, DAT_007409ac, FUN_004018f0)
-REGISTER(FUN_00401b60, DAT_00759e04, FUN_006f0d00, DAT_007409e0, FUN_00402590)
-REGISTER(FUN_00401bd0, DAT_00759e00, FUN_006f0ec0, DAT_007409fc, FUN_004030e0)
-REGISTER(FUN_00401c40, DAT_00759dfc, FUN_006f0ec0, DAT_00740a0c, FUN_004030e0)
-REGISTER(FUN_00401cb0, DAT_00759df8, FUN_006f1080, DAT_00740a18, FUN_00402860)
-REGISTER(FUN_00401d20, DAT_00759df4, FUN_006f1080, DAT_00740a24, FUN_004031d0)
-REGISTER(FUN_00401d90, DAT_00759df0, FUN_006f1080, DAT_00740a30, FUN_004032c0)
-REGISTER(FUN_00401e00, DAT_00759dec, FUN_006f1080, DAT_00740a40, FUN_00403350)
-REGISTER(FUN_00401e70, DAT_00759de8, FUN_006f1080, DAT_00740a50, FUN_004033e0)
-REGISTER(FUN_00401ee0, DAT_00759de4, FUN_006f1080, DAT_00740a64, FUN_00403480)
-REGISTER(FUN_00401f50, DAT_00759de0, FUN_006f1080, DAT_00740a7c, FUN_00403530)
-REGISTER(FUN_00401fc0, DAT_00759ddc, FUN_006f1080, DAT_00740a94, FUN_004035e0)
-REGISTER(FUN_00402030, DAT_00759dd8, FUN_006f1080, DAT_00740aa4, FUN_00403660)
-REGISTER(FUN_004020a0, DAT_00759dd4, FUN_006f1080, DAT_00740ab8, FUN_004036d0)
-REGISTER(FUN_00402110, DAT_00759dd0, FUN_006f1080, DAT_00740ac8, FUN_00403780)
-REGISTER(FUN_00402180, DAT_00759dcc, FUN_006f1080, DAT_00740ad8, FUN_00403820)
-REGISTER(FUN_004021f0, DAT_00759dc8, FUN_006f1080, DAT_00740aec, FUN_00403890)
-REGISTER(FUN_00402260, DAT_00759dc4, FUN_006f1080, DAT_00740afc, FUN_00403910)
-REGISTER(FUN_004022d0, DAT_00759dc0, FUN_006f1080, DAT_00740b0c, FUN_00403990)
-REGISTER(FUN_00402340, DAT_00759dbc, FUN_006f1080, DAT_00740b20, FUN_00402820)
-REGISTER(FUN_004023b0, DAT_00759db8, FUN_006f07c0, DAT_00740b28, FUN_00402420)
-REGISTER(FUN_00402520, DAT_00759db0, FUN_006f07c0, DAT_00740b7c, FUN_004b8930)
-REGISTER(FUN_004048a0, DAT_00759e6c, FUN_006f0600, DAT_00740cb4, FUN_00404910)
-
-// Two variables, the second only if the first was taken
-extern "C" int DAT_00759db4;
-extern "C" int DAT_0074119c;
-extern "C" int DAT_007411a0;
-extern "C" const char DAT_00740b5c[];
-extern "C" const char DAT_00740b40[];
-extern "C" void FUN_00402440()
-{
-    DAT_00759db4 = FUN_006f0090(DAT_00740b5c, &DAT_0074119c).FUN_006f1480()
-                   && FUN_006f0090(DAT_00740b40, &DAT_007411a0).FUN_006f1480();
+    return this;
 }
 
-// --- what they do -----------------------------------------------------------
-
-extern "C" int DAT_00745420;            // the game's state: in 2 they do nothing
-extern "C" int DAT_00759e68;            // set by the first command: the others work
-extern "C" Class_0073a940 *DAT_00767abc;    // the current level
-
-static __forceinline bool allowed()
+Type_006f0090 *Type_006f0090::FUN_006f1410(Type_006f1910 lowest, Type_006f1910 highest)
 {
-    return DAT_00745420 != 2 && DAT_00759e68 && DAT_00767a68;
+    field_c = lowest;
+    field_10 = highest;
+    return this;
 }
 
-extern "C" int DAT_00740f18;
-extern "C" int DAT_00740f1c;
-extern "C" int DAT_00740f20;            // ticks a second
-extern "C" void __stdcall FUN_0040b260(int rate);
-extern "C" void __stdcall FUN_0040b2c0(int a, int b);
-
-extern "C" void __stdcall FUN_004018f0()
+Type_006f0090 *Type_006f0090::FUN_006f1430(int bits)
 {
-    FUN_0040b260(DAT_00740f20);
+    field_c.field_0 = 0;
+    field_10.field_0 = 1;
+    field_8 |= COMMAND_BIT;
+    field_18 = bits;
+    return this;
 }
 
-extern "C" int __stdcall FUN_00401900(int value)
+Type_006f0090 *Type_006f0090::FUN_006f1460(Type_006f1910 value)
 {
-    FUN_0040b2c0(value, DAT_00740f1c);
-    return 1;
+    field_14 = value;
+    field_8 |= COMMAND_DEFAULT;
+    return this;
 }
 
-extern "C" int __stdcall FUN_00401920(int value)
+int Type_006f0090::FUN_006f1480()
 {
-    FUN_0040b2c0(DAT_00740f18, value);
-    return 1;
-}
-
-extern "C" int DAT_0074112c;            // artefactRespawnDivide
-
-extern "C" void __stdcall FUN_00402420(int value)
-{
-    if (value == 0)
-        value = 1;
-    DAT_0074112c = value;
-}
-
-extern "C" Class_00730f90 *FUN_004027b0()
-{
-    return DAT_00767a68;
-}
-
-extern "C" int __stdcall FUN_004027c0()
-{
-    DAT_00759e68 = 1;
-    return 1;
-}
-
-// What the commands changed set back, as a game starts or ends
-extern "C" int DAT_007518cc;
-extern "C" int DAT_0076bf70;            // research done at once (src/research.cpp)
-extern "C" int DAT_0076bf74;
-extern "C" int DAT_00748e98;
-extern "C" int DAT_00748e9c;
-extern "C" int DAT_009db8c4;
-extern "C" int DAT_009d08b8;
-extern "C" int DAT_00a30898;
-
-extern "C" void FUN_004027d0()
-{
-    DAT_00759e68 = 0;
-    DAT_0076bf70 = 0;
-    DAT_0076bf74 = 0;
-    DAT_00748e98 = 1;
-    DAT_00748e9c = 1;
-    if (DAT_007518cc == 0)
-        DAT_007518cc = 1;
-    DAT_009db8c4 = 0;
-    DAT_009d08b8 = 0;
-    DAT_00a30898 = 0;
-}
-
-extern "C" int __stdcall FUN_00478740(const char *text);
-
-extern "C" int __stdcall FUN_00402820(const char *text)
-{
-    if (allowed()) {
-        return FUN_00478740(text);
-    }
-    return 0;
-}
-
-// --- the views (src/view.h) -------------------------------------------------
-
-// A view by its index, -1 for the current one, or 0
-static __forceinline Class_0073c828 *view_of(int index)
-{
-    if (index == -1) {
-        if (DAT_009dc90c < 0 || DAT_009dc90c > 2)
-            return 0;
-    } else if (index >= 0) {
-        return DAT_00a3d22c[index];
-    }
-    return DAT_00a3d22c[DAT_009dc90c];
-}
-
-extern "C" Class_0073c828 *__stdcall FUN_00403080(int index)
-{
-    return view_of(index);
-}
-
-Class_0073c824 *Class_0073c828::FUN_004030c0(int index)
-{
-    if (index < 0)
-        index = field_1c;
-    return field_20[index];
-}
-
-// A camera's record, of a view's current camera
-static __forceinline Type_005fb9b0 *camera(Class_0073c828 *view)
-{
-    return &DAT_009dc7e0.field_4[view->field_20[view->field_1c]->field_8];
-}
-
-// Whether a view's camera looks at the surface; -1 for the current view
-extern "C" int __stdcall FUN_00404130(int index)
-{
-    if (index < -1 || index >= 3 || !view_of(index))
+    if (DAT_00759fe0.find(field_0.field_0->field_c) >= 0)
         return 0;
-    return camera(view_of(index))->field_84 == 0;
+    Type_006f0090 *block = (Type_006f0090 *)FUN_006f32e0(sizeof(Type_006f0090));
+    Type_006f0090 *command;
+    if (block) {
+        block->construct();
+        command = block;
+    } else {
+        command = 0;
+    }
+    command->copy(this);
+    return DAT_00759fe0.add(command);
 }
 
-// --- the game ---------------------------------------------------------------
-
-// The game's own player shown as another's part in the view's level, and
-// the interface told
-extern "C" void __stdcall FUN_00569c70(Class_00730a1c *player);
-extern "C" void __stdcall FUN_00569bb0(Class_00730a1c *player);
-extern "C" void __stdcall FUN_0056b430(int a, int b, int c, int d, int e, int f);
-
-extern "C" int __stdcall FUN_004030e0(int number)
+Type_006f0090 *Type_006f0090::FUN_006f15d0(const Type_006f0090 *other)
 {
-    if (allowed() && number >= 0 && number <= 15) {
-        Class_00730a1c *player = DAT_00767a6c[number];
-        if (player) {
-            int index = camera(view_of(-1))->field_88;
-            Class_00733b90 *part = player->FUN_0046ded0(index);
-            if (part) {
-                DAT_00767a68->FUN_0047fe00(0);
-                DAT_00767a68->FUN_0047d650(part);
-                if (DAT_009d08c8)
-                    FUN_00569c70(DAT_009d08c8);
-                FUN_00569bb0(player);
-                FUN_0056b430(-1, -1, -1, -1, -1, 1);
-                return 1;
+    copy(other);
+    return this;
+}
+
+Type_006f0090 *Type_006f0090::FUN_006f2800()
+{
+    construct();
+    return this;
+}
+
+// --- running one ------------------------------------------------------------
+
+int Type_006f0090::FUN_006f1650(const char *text)
+{
+    Type_006f1910 argument, result;
+    int given;
+    if (!FUN_006f1790(text, &argument, &given))
+        return 0;
+    if (!(field_8 & COMMAND_FUNCTION)) {
+        if (field_8 & COMMAND_BIT) {
+            if (given) {
+                Type_006f1910 *variable = field_1c.variable;
+                variable->field_0 = argument.field_0 ? field_18 | variable->field_0
+                                                     : ~field_18 & variable->field_0;
             }
+            result.field_0 = (field_1c.variable->field_0 & field_18) != 0;
+        } else {
+            if (given)
+                *field_1c.variable = argument;
+            result = *field_1c.variable;
+        }
+    } else if (!field_20) {
+        switch (field_8 >> 4 & 0xf) {
+        case KIND_NONE:
+            field_1c.run(argument);
+            break;
+        case KIND_INT:
+            result.field_0 = field_1c.run_int(argument);
+            break;
+        case KIND_UNSIGNED:
+            result.field_0 = field_1c.run_int(argument);
+            break;
+        case KIND_FLOAT:
+            result.field_0_float = field_1c.run_float(argument);
+            break;
+        case KIND_TEXT:
+            result.field_0 = field_1c.run_int(argument);
+            break;
+        }
+    } else {
+        switch (field_8 >> 4 & 0xf) {
+        case KIND_NONE:
+            field_1c.run(argument);     // the original leaves out the object here
+            break;
+        case KIND_INT:
+            result.field_0 = field_1c.run_object_int(field_20, argument);
+            break;
+        case KIND_UNSIGNED:
+            result.field_0 = field_1c.run_object_int(field_20, argument);
+            break;
+        case KIND_FLOAT:
+            result.field_0_float = field_1c.run_object_float(field_20, argument);
+            break;
+        case KIND_TEXT:
+            result.field_0 = field_1c.run_object_int(field_20, argument);
+            break;
         }
     }
-    return 0;
+    return FUN_006f1910(&result, &argument);
 }
 
-// Money, to a player by number and to the game's own
-extern "C" const char DAT_00740be4[];
-
-extern "C" int __stdcall FUN_004031d0(const char *text)
+int Type_006f0090::FUN_006f1790(const char *text, Type_006f1910 *argument, int *given)
 {
-    if (allowed()) {
-        int amount;
-        int number;
-        if (sscanf(text, DAT_00740be4, &amount, &number) == 2 && number >= 0 && number <= 15) {
-            Class_00730a1c *player = DAT_00767a6c[number];
-            if (player) {
-                Class_00733b90 *part = player->FUN_0046ded0(level_index(DAT_00767abc));
-                if (part) {
-                    part->FUN_004c9090(amount, 1);
-                    return 1;
-                }
-            }
+    *given = 1;
+    if (!*text) {
+        if ((field_8 & 0xf) == KIND_NONE)
+            return 1;
+        if (field_8 & COMMAND_DEFAULT) {
+            *argument = field_14;
+            return 1;
         }
-    }
-    return 0;
-}
-
-extern "C" int __stdcall FUN_00403280(int amount)
-{
-    if (allowed()) {
-        DAT_00767a68->FUN_0047e0a0()->FUN_004c9090(amount, 1);
+        if (field_8 & COMMAND_FUNCTION) {
+            DAT_00759fe0.FUN_006f27b0(DAT_0075694c);
+            return 0;
+        }
+        *given = 0;
         return 1;
     }
-    return 0;
-}
-
-// --- the weather (the natives' of src/natives_mission.cpp) ------------------
-
-extern "C" const char DAT_00740bec[];
-extern "C" const char DAT_00740c08[];
-extern "C" const char DAT_00740c28[];
-extern "C" const char DAT_00740c4c[];
-extern "C" const char DAT_00740c74[];
-extern "C" const char DAT_00740c88[];
-extern "C" const char DAT_00740c90[];
-extern "C" const char DAT_00740c9c[];
-extern "C" const char DAT_00740ca4[];
-extern "C" const char DAT_00740cb0[];
-
-extern "C" int __stdcall FUN_004032c0(const char *text)
-{
-    if (allowed()) {
-        int a, b, c, d, e, f, g;
-        if (sscanf(text, DAT_00740bec, &a, &b, &c, &d, &e, &f, &g) == 7) {
-            DAT_00767abc->FUN_00567ee0(a, b, c, d, e, f, g);
-            return 1;
+    if (field_8 & COMMAND_NO_ARGUMENT) {
+        DAT_00759fe0.FUN_006f27b0(DAT_00756950);
+        return 0;
+    }
+    char *end;
+    switch (field_8 & 0xf) {
+    case KIND_INT: {
+        int value = strtol(text, &end, 0);
+        if (*end) {
+            DAT_00759fe0.FUN_006f27b0(DAT_00756950);
+            return 0;
         }
-    }
-    return 0;
-}
-
-extern "C" int __stdcall FUN_00403350(const char *text)
-{
-    if (allowed()) {
-        int a, b, c, d, e, f, g;
-        if (sscanf(text, DAT_00740bec, &a, &b, &c, &d, &e, &f, &g) == 7) {
-            DAT_00767abc->FUN_00567f10(a, b, c, d, e, f, g);
-            return 1;
+        if (value < field_c.field_0 || value > field_10.field_0) {
+            DAT_00759fe0.FUN_006f27b0(DAT_00756954);
+            return 0;
         }
+        argument->field_0 = value;
+        break;
     }
-    return 0;
-}
-
-extern "C" int __stdcall FUN_004033e0(const char *text)
-{
-    if (allowed()) {
-        int a, b, c, d, e, f, g, h;
-        if (sscanf(text, DAT_00740c08, &a, &b, &c, &d, &e, &f, &g, &h) == 8) {
-            DAT_00767abc->FUN_00567f40(a, b, c, d, e, f, g, h);
-            return 1;
+    case KIND_UNSIGNED: {
+        unsigned value = strtoul(text, &end, 0);
+        if (*end) {
+            DAT_00759fe0.FUN_006f27b0(DAT_00756950);
+            return 0;
         }
-    }
-    return 0;
-}
-
-extern "C" int __stdcall FUN_00403480(const char *text)
-{
-    if (allowed()) {
-        int a, b, c, d, e, f, g, h, i;
-        if (sscanf(text, DAT_00740c28, &a, &b, &c, &d, &e, &f, &g, &h, &i) == 9) {
-            DAT_00767abc->FUN_00567f80(a, b, c, d, e, f, g, h, i);
-            return 1;
+        if (value < field_c.field_0_unsigned || value > field_10.field_0_unsigned) {
+            DAT_00759fe0.FUN_006f27b0(DAT_00756954);
+            return 0;
         }
+        argument->field_0_unsigned = value;
+        break;
     }
-    return 0;
-}
-
-extern "C" int __stdcall FUN_00403530(const char *text)
-{
-    if (allowed()) {
-        int a, b, c, d, e, f, g, h, i, j;
-        if (sscanf(text, DAT_00740c4c, &a, &b, &c, &d, &e, &f, &g, &h, &i, &j) == 10) {
-            DAT_00767abc->FUN_00567fc0(a, b, c, d, e, f, g, h, i, j);
-            return 1;
+    case KIND_FLOAT: {
+        double value = strtod(text, &end);
+        if (*end) {
+            DAT_00759fe0.FUN_006f27b0(DAT_00756950);
+            return 0;
         }
-    }
-    return 0;
-}
-
-extern "C" int __stdcall FUN_004035e0(const char *text)
-{
-    if (allowed()) {
-        int a, b, c, d, e;
-        if (sscanf(text, DAT_00740c74, &a, &b, &c, &d, &e) == 5) {
-            DAT_00767abc->FUN_00568000(a, b, c, d, e);
-            return 1;
+        if (value < field_c.field_0_float || value > field_10.field_0_float) {
+            DAT_00759fe0.FUN_006f27b0(DAT_00756954);
+            return 0;
         }
+        argument->field_0_float = (float)value;
+        break;
     }
-    return 0;
-}
-
-extern "C" int __stdcall FUN_00403660(const char *text)
-{
-    if (allowed()) {
-        int a, b;
-        if (sscanf(text, DAT_00740c88, &a, &b) == 2) {
-            DAT_00767abc->FUN_00568030(a, b);
-            return 1;
-        }
+    case KIND_TEXT:
+        argument->field_0_text = text;
+        break;
     }
-    return 0;
+    return 1;
 }
 
-// The wind set, and changed from what it was
-extern "C" int __stdcall FUN_004036d0(const char *text)
+int Type_006f0090::FUN_006f1910(const Type_006f1910 *result, const Type_006f1910 *argument)
 {
-    if (allowed()) {
-        int x, y;
-        if (sscanf(text, DAT_00740c88, &x, &y) == 2) {
-            DAT_00767abc->set_wind(x, y);
-            return 1;
-        }
+    char format[0x104];
+    int function = field_8 & COMMAND_FUNCTION;
+    int argument_kind, result_kind;
+    if (!function) {
+        argument_kind = KIND_NONE;
+        result_kind = field_8 & 0xf;
+    } else if (field_8 & COMMAND_NO_ARGUMENT) {
+        argument_kind = KIND_NONE;
+        result_kind = field_8 >> 4 & 0xf;
+    } else {
+        argument_kind = field_8 & 0xf;
+        result_kind = field_8 >> 4 & 0xf;
     }
-    return 0;
-}
-
-extern "C" int __stdcall FUN_00403780(const char *text)
-{
-    if (allowed()) {
-        int x, y;
-        if (sscanf(text, DAT_00740c88, &x, &y) == 2) {
-            DAT_00767abc->change_wind(x, y);
-            return 1;
-        }
-    }
-    return 0;
-}
-
-extern "C" int __stdcall FUN_00403820(const char *text)
-{
-    if (allowed()) {
-        int a, b, c;
-        if (sscanf(text, DAT_00740c90, &a, &b, &c) == 3) {
-            DAT_00767abc->FUN_00568070(a, b, c);
-            return 1;
-        }
-    }
-    return 0;
-}
-
-// --- the player -------------------------------------------------------------
-
-extern "C" int __stdcall FUN_00403890(const char *text)
-{
-    if (allowed()) {
-        char name[256];
-        int enabled;
-        if (sscanf(text, DAT_00740c9c, name, &enabled) == 2) {
-            Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-            part->field_8->FUN_00473380(name, enabled);
-            return 1;
-        }
-    }
-    return 0;
-}
-
-extern "C" int __stdcall FUN_00403910(const char *text)
-{
-    if (allowed()) {
-        int level;
-        char name[256];
-        int enabled;
-        if (sscanf(text, DAT_00740ca4, &level, name, &enabled) == 3) {
-            Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-            part->field_8->FUN_004733d0(level, name, enabled);
-            return 1;
-        }
-    }
-    return 0;
-}
-
-extern "C" int __stdcall FUN_00403990(const char *text)
-{
-    if (allowed()) {
-        int enabled;
-        if (sscanf(text, DAT_00740cb0, &enabled) == 1) {
-            Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-            part->field_8->FUN_00473510(enabled);
-            return 1;
-        }
-    }
-    return 0;
-}
-
-extern "C" int __stdcall FUN_004039f0(const char *text)
-{
-    if (allowed()) {
-        int limit;
-        if (sscanf(text, DAT_00740cb0, &limit) == 1) {
-            Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-            part->field_8->FUN_00473520(limit);
-            return 1;
-        }
-    }
-    return 0;
-}
-
-extern "C" int __stdcall FUN_00403a50(int value)
-{
-    if (allowed()) {
-        DAT_0076bf70 = value;
-        return 1;
-    }
-    return 0;
-}
-
-extern "C" int __stdcall FUN_00403a90(int value)
-{
-    if (allowed()) {
-        DAT_0076bf74 = value;
-        return 1;
-    }
-    return 0;
-}
-
-extern "C" int __stdcall FUN_00404540()
-{
-    if (allowed()) {
-        DAT_00748e98 = 10;
-        return 1;
-    }
-    return 0;
-}
-
-extern "C" int __stdcall FUN_00404570()
-{
-    if (allowed()) {
-        DAT_00748e9c = 10;
-        return 1;
-    }
-    return 0;
-}
-
-extern "C" int __stdcall FUN_004045a0()
-{
-    if (allowed()) {
-        DAT_009db8c4 = 1;
-        return 1;
-    }
-    return 0;
-}
-
-// --- at the point the camera looks at ---------------------------------------
-
-// The level a point is in, or 0
-extern "C" Class_0073a940 *__stdcall FUN_00469320(int x, int y);
-
-// KillArea's, ShowArea's (src/natives_mission.cpp), and two more: with the
-// players' bits, a point, a layer and a radius
-extern "C" void __stdcall FUN_004d0920(Class_0073a940 *level, WORD players, int x, int y,
-                                       int layer, int radius);
-extern "C" void __stdcall FUN_004d0ef0(Class_0073a940 *level, WORD players, int x, int y,
-                                       int layer, int radius, int a);
-extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, WORD players, int x, int y,
-                                       int layer, int radius);
-extern "C" void __stdcall FUN_004d1800(Class_0073a940 *level, WORD players, int x, int y,
-                                       int layer, int radius);
-
-extern "C" float DAT_009dc854;          // the point
-extern "C" float DAT_009dc858;
-
-static __forceinline int within(int value, int low, int high)
-{
-    return value < low ? low : value > high ? high : value;
-}
-
-extern "C" int __stdcall FUN_00403ad0()
-{
-    if (allowed()) {
-        int x = (int)DAT_009dc854;
-        int y = (int)DAT_009dc858;
-        int at_x = within(x, DAT_00767abc->field_8.left, DAT_00767abc->field_8.right - 1);
-        int at_y = within(y, DAT_00767abc->field_8.top, DAT_00767abc->field_8.bottom - 1);
-        Class_0073a940 *level = FUN_00469320(at_x, at_y);
-        if (level) {
-            WORD players = DAT_00767a68->FUN_0047e0a0()->field_24 | 0x8000;
-            FUN_004d0920(level, ~players, at_x, at_y, 0, 8);
-            return 1;
-        }
-    }
-    return 0;
-}
-
-extern "C" int __stdcall FUN_00403b90()
-{
-    if (allowed()) {
-        int x = (int)DAT_009dc854;
-        int y = (int)DAT_009dc858;
-        int at_x = within(x, DAT_00767abc->field_8.left, DAT_00767abc->field_8.right - 1);
-        int at_y = within(y, DAT_00767abc->field_8.top, DAT_00767abc->field_8.bottom - 1);
-        Class_0073a940 *level = FUN_00469320(at_x, at_y);
-        if (level) {
-            FUN_004d0920(level, 0xffff, at_x, at_y, 0, 8);
-            return 1;
-        }
-    }
-    return 0;
-}
-
-extern "C" int __stdcall FUN_00404200()
-{
-    if (allowed()) {
-        int x = (int)DAT_009dc854;
-        int y = (int)DAT_009dc858;
-        int at_x = within(x, DAT_00767abc->field_8.left, DAT_00767abc->field_8.right - 1);
-        int at_y = within(y, DAT_00767abc->field_8.top, DAT_00767abc->field_8.bottom - 1);
-        Class_0073a940 *level = FUN_00469320(at_x, at_y);
-        if (level) {
-            WORD players = DAT_00767a68->FUN_0047e0a0()->field_24 | 0x8000;
-            FUN_004d0ef0(level, ~players, at_x, at_y, 0, 8, 50);
-            return 1;
-        }
-    }
-    return 0;
-}
-
-extern "C" int __stdcall FUN_004042c0()
-{
-    if (allowed()) {
-        int x = (int)DAT_009dc854;
-        int y = (int)DAT_009dc858;
-        int at_x = within(x, DAT_00767abc->field_8.left, DAT_00767abc->field_8.right - 1);
-        int at_y = within(y, DAT_00767abc->field_8.top, DAT_00767abc->field_8.bottom - 1);
-        Class_0073a940 *level = FUN_00469320(at_x, at_y);
-        if (level) {
-            WORD players = DAT_00767a68->FUN_0047e0a0()->field_24;
-            FUN_004d1560(level, players, at_x, at_y, 0, 8);
-            return 1;
-        }
-    }
-    return 0;
-}
-
-extern "C" int __stdcall FUN_00404370()
-{
-    if (allowed()) {
-        int x = (int)DAT_009dc854;
-        int y = (int)DAT_009dc858;
-        int at_x = within(x, DAT_00767abc->field_8.left, DAT_00767abc->field_8.right - 1);
-        int at_y = within(y, DAT_00767abc->field_8.top, DAT_00767abc->field_8.bottom - 1);
-        DAT_00767abc->FUN_00567fc0(at_x, at_y, 12, 100, 500, 100, 10, 10, 32, 53);
-        return 1;
-    }
-    return 0;
-}
-
-// The cells the current view shows, forgotten by the player's friends
-extern "C" int __stdcall FUN_00404400()
-{
-    if (allowed()) {
-        int surface;
-        Class_0073c828 *view = current_view();
-        if (view)
-            surface = camera(view)->field_84 == 0;
+    _snprintf(format, sizeof format, function ? DAT_0075695c : DAT_00756958,
+              field_0.field_0->field_c, DAT_0075698c[argument_kind], DAT_0075698c[result_kind]);
+    if (argument_kind == KIND_FLOAT) {
+        if (result_kind == KIND_FLOAT)
+            return DAT_00759fe0.FUN_006f27b0(format, argument->field_0_float, result->field_0_float);
         else
-            surface = 0;
-        Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-        part->field_8->FUN_0046fbc0(part->field_c, !surface);
-        return 1;
+            return DAT_00759fe0.FUN_006f27b0(format, argument->field_0_float, result->field_0);
+    } else {
+        if (result_kind == KIND_FLOAT)
+            return DAT_00759fe0.FUN_006f27b0(format, argument->field_0, result->field_0_float);
+        else
+            return DAT_00759fe0.FUN_006f27b0(format, argument->field_0, result->field_0);
     }
-    return 0;
 }
 
-extern "C" int __stdcall FUN_00404490()
+void Type_006f0090::FUN_006f1a60()
 {
-    if (allowed()) {
-        int x = (int)DAT_009dc854;
-        int y = (int)DAT_009dc858;
-        int at_x = within(x, DAT_00767abc->field_8.left, DAT_00767abc->field_8.right - 1);
-        int at_y = within(y, DAT_00767abc->field_8.top, DAT_00767abc->field_8.bottom - 1);
-        Class_0073a940 *level = FUN_00469320(at_x, at_y);
-        if (level) {
-            WORD players = DAT_00767a68->FUN_0047e0a0()->field_24;
-            FUN_004d1800(level, players, at_x, at_y, 0, 8);
-            return 1;
+    char format[0x104];
+    int function = field_8 & COMMAND_FUNCTION;
+    int argument_kind, result_kind;
+    if (!function) {
+        argument_kind = field_8 & 0xf;
+        result_kind = argument_kind;
+    } else {
+        if (field_8 & COMMAND_NO_ARGUMENT)
+            argument_kind = KIND_NONE;
+        else
+            argument_kind = field_8 & 0xf;
+        result_kind = field_8 >> 4 & 0xf;
+    }
+    int has_default = field_8 & COMMAND_DEFAULT && !(field_8 & COMMAND_NO_ARGUMENT);
+    // A limit of the kind's own isn't shown
+    const Type_006f1910 *limit = limits(argument_kind);
+    int lowest_kind = limit[0].field_0 != field_c.field_0 ? argument_kind : KIND_NONE;
+    int highest_kind = limit[1].field_0 != field_10.field_0 ? argument_kind : KIND_NONE;
+    int limited = !(lowest_kind == KIND_NONE && highest_kind == KIND_NONE);
+    _snprintf(format, sizeof format, function ? DAT_00756964 : DAT_00756960,
+              DAT_00756978[result_kind], field_0.field_0->field_c, DAT_00756978[argument_kind],
+              has_default ? DAT_00756b10 : DAT_00759e7c,
+              has_default ? DAT_0075698c[argument_kind] : DAT_0075698c[KIND_NONE],
+              limited ? DAT_00756b14 : DAT_00759e7c, DAT_0075698c[lowest_kind],
+              limited ? DAT_00756b18 : DAT_00759e7c, DAT_0075698c[highest_kind],
+              limited ? DAT_00756b1c : DAT_00759e7c,
+              field_4.is_empty() ? DAT_00754e48 : DAT_00756b20);
+    if (argument_kind == KIND_FLOAT) {
+        if (has_default) {
+            if (limited)
+                DAT_00759fe0.FUN_006f27b0(format, field_14.field_0_float, field_c.field_0_float,
+                                          field_10.field_0_float, field_4.field_0->field_c);
+            else
+                DAT_00759fe0.FUN_006f27b0(format, field_14.field_0_float, DAT_00759e7c, DAT_00759e7c,
+                                          field_4.field_0->field_c);
+        } else {
+            if (limited)
+                DAT_00759fe0.FUN_006f27b0(format, DAT_00759e7c, field_c.field_0_float,
+                                          field_10.field_0_float, field_4.field_0->field_c);
+            else
+                DAT_00759fe0.FUN_006f27b0(format, DAT_00759e7c, DAT_00759e7c, DAT_00759e7c,
+                                          field_4.field_0->field_c);
+        }
+    } else {
+        DAT_00759fe0.FUN_006f27b0(format, field_14.field_0, field_c.field_0, field_10.field_0,
+                                  field_4.field_0->field_c);
+    }
+}
+
+// --- the console ------------------------------------------------------------
+
+// Whether the item goes after the element: its time isn't earlier
+extern "C" int __stdcall FUN_006f2790(Class_0073d044 *const *element, const Class_0073d044 *item)
+{
+    return (*element)->field_c <= item->field_c;
+}
+
+Class_0073d024 *Class_0073d024::FUN_006f1d70()
+{
+    set_vftable(this, &vftable);
+    field_4 = 0;
+    field_8 = field_c = field_10 = 0;
+    field_14.field_4 = 0;
+    field_14.field_8 = field_14.field_c = field_14.field_10 = 0;
+    field_14.field_14 = FUN_006f2790;
+    set_vftable(&field_14, &Class_0073d014::vftable);
+    field_34 = 0;
+    field_30 = 0;
+    field_2c = 0;
+    return this;
+}
+
+void Class_0073d024::FUN_006f1db0()
+{
+    for (int i = 0; i < field_8; i++) {
+        Type_006f0090 *command = field_4[i];
+        if (command) {
+            command->destruct();
+            FUN_0071e2bc(command);
         }
     }
-    return 0;
+    FUN_006c5cd0(0, -1, 1);
+    field_14.FUN_0056cee0(0, -1, 1);
+    field_34 = 0;
+
+    field_14.destruct();
+    destruct();
 }
 
-extern "C" void __stdcall FUN_00404910()
+int Class_0073d024::FUN_006f1ed0(void (__stdcall *write)(const char *text), const char *line)
 {
-    PostQuitMessage(0);
+    if (!write)
+        return 0;
+    field_34 = write;
+    if (line)
+        FUN_006f1f00(line);
+    return 1;
 }
 
-// An array of elements destroyed or made, by a function of theirs (the
-// compiler's vector iterators)
-extern "C" void __stdcall FUN_00401000(BYTE *elements, unsigned size, int count,
-                                       void (__fastcall *function)(BYTE *element))
+// Whether a line can have the character after a command's name
+static __forceinline int ends_name(char c)
 {
-    while (--count >= 0) {
-        function(elements);
-        elements += size;
+    // The original compares with a constant of two characters here, a slash
+    // and a t: never true
+    return c == ' ' || c == '/t' || c == '\n' || c == '(' || c == '=' || c == '\0';
+}
+
+int Class_0073d024::FUN_006f1f00(const char *line)
+{
+    char text[0x104];
+    int times[3];
+    times[0] = -1;
+    times[1] = 0;
+    times[2] = 0;
+    int inside = 0;                     // whether a "(" or "=" was taken off
+    int at = 0;
+    while (line[at] == ' ' || line[at] == '\t')
+        at++;
+    const char *start = line + at;
+    if (!*start)
+        return 1;
+    strcpy(text, start);
+
+    if (text[0] == '@') {
+        Class_0073d0b4 file;
+        file.FUN_006f5730(text + 1, 0x51);
+        if (!file.good()) {
+            FUN_006f27b0(DAT_0075696c, text + 1);
+            file.FUN_006f5910();
+            return 0;
+        }
+        while (file.FUN_006f4200(text, sizeof text, '\n')->good())
+            FUN_006f1f00(text);
+        if (!(file.field_8 & 1)) {
+            file.FUN_006f5910();
+            return 0;
+        }
+        FUN_006f27b0(DAT_00756970, start + 1);
+        file.FUN_006f5910();
+        return 1;
     }
+
+    if (text[0] >= '0' && text[0] <= '9' || text[0] == '+') {
+        int from = 0;
+        if (text[0] == '+') {
+            from = 1;
+            if (text[1] == '+')
+                from = 2;
+        }
+        char *colon = strchr(text + from, ':');
+        if (colon) {
+            *colon = 0;
+            if (*FUN_006f2da0(text + from, 3, times))
+                return 0;
+            if (times[0] < 0 || times[1] < 0 || times[2] < 0)
+                return 0;
+            return FUN_006f2320(times[0], times[1], times[2], from, colon + 1);
+        }
+    }
+
+    int length;
+    for (int i = field_8 - 1; i >= 0; i--) {
+        Type_006fe590::Buffer *name = field_4[i]->field_0.field_0;
+        length = name->field_8;
+        if (_memicmp(name->field_c, text, length) == 0 && ends_name(text[length]))
+            break;
+    }
+    if (i < 0) {
+        Type_006fe590 message;
+        message.init();
+        DAT_00757544(&message, DAT_00756948);
+        message.append(DAT_00745ccc);
+        FUN_006f27b0(message.field_0->field_c);
+        message.release();
+        return 0;
+    }
+    for (;; length = 0, inside = 1) {
+        // The spaces at both ends taken off, then one "(...)" of a
+        // function or "=" of a variable
+        while (text[length] == ' ' || text[length] == '\t')
+            ++length;
+        FUN_0071eb10(text, text + length, strlen(text + length) + 1);
+        int last = strlen(text);
+        do {
+            last--;
+        } while (text[last] == ' ' || text[last] == '\t');
+        text[last + 1] = 0;
+        if (text[0] == '(' && text[last] == ')' && !inside && field_4[i]->field_8 & COMMAND_FUNCTION) {
+            FUN_0071eb10(text, text + 1, last);
+            text[last - 1] = 0;
+        } else if (text[0] == '=' && !(field_4[i]->field_8 & COMMAND_FUNCTION) && !inside) {
+            FUN_0071eb10(text, text + 1, last);
+            text[last] = 0;
+        } else {
+            break;
+        }
+    }
+    return field_4[i]->FUN_006f1650(text);
+}
+
+int Class_0073d024::FUN_006f2320(unsigned time, int period, int count, int from, const char *line)
+{
+    if (from == 1)
+        time += field_2c;
+    else if (from == 2)
+        time += field_30;
+    if (time < field_2c) {
+        FUN_006f27b0(DAT_00756974);
+        return 0;
+    }
+    Class_0073d044 *block = (Class_0073d044 *)FUN_006f32e0(sizeof(Class_0073d044));
+    Class_0073d044 *item;
+    if (block) {
+        block->FUN_006ffbe0();
+        block->field_18.field_0 = 0;
+        block->field_18.init();
+        set_vftable(block, &Class_0073d044::vftable);
+        item = block;
+    } else {
+        item = 0;
+    }
+    field_30 = time;
+    item->field_c = time;
+    item->field_10 = period;
+    item->field_14 = count;
+    item->field_18.assign(line);
+    field_14.add_sorted(item);
+    item->give_up();
+    return 1;
+}
+
+int Class_0073d024::FUN_006f2600(int time)
+{
+    Class_0073d044 *line = 0;
+    if (time < 0)
+        time = field_2c + 1;
+    field_2c = time;
+    for (int i = 0; i < field_14.field_8; i++) {
+        Class_0073d044 *next = field_14.field_4[i];
+        if (next->field_c == field_2c) {
+            Class_0073d044 *old = line;
+            line = next;
+            if (line)
+                line->field_8++;
+            release(old);
+            if (next->field_10 && next->field_14 != 1)
+                FUN_006f2320(next->field_10 + field_2c, next->field_10,
+                             next->field_14 ? next->field_14 - 1 : 0, 0, next->field_18.field_0->field_c);
+            FUN_006f1f00(next->field_18.field_0->field_c);
+        } else if (next->field_c > field_2c) {
+            break;
+        }
+    }
+    int count;
+    for (count = 0; count < field_14.field_8; count++)
+        if (field_14.field_4[count]->field_c > field_2c)
+            break;
+    field_14.remove_at(0, count);
+    int any = count != 0;
+    release(line);
+    return any;
+}
+
+int __cdecl Class_0073d024::FUN_006f27b0(const char *format, ...)
+{
+    if (!field_34)
+        return 0;
+    char text[0x104];
+    va_list arguments;
+    va_start(arguments, format);
+    _vsnprintf(text, sizeof text - 1, format, arguments);
+    field_34(text);
+    return 1;
+}
+
+int Class_0073d024::FUN_006f2830(Type_006f0090 *command)
+{
+    for (int i = field_8 - 1; i >= 0; i--) {
+        const char *name = command->field_0.field_0->field_c;
+        Type_006f0090 *other = field_4[i];
+        if (_stricmp(other->field_0.field_0->field_c, name) == 0)
+            return 0;
+    }
+    int index = field_8;
+    array_set_size(this, index + 1);
+    field_4[index] = command;
+    return 1;
+}
+
+int Class_0073d024::FUN_006f29a0(const char *name)
+{
+    return find(name);
+}
+
+Class_0073d044 *Class_0073d044::FUN_006f25b0(unsigned flags)
+{
+    field_18.release();
+    field_18.field_0 = 0;
+    FUN_0054f920();
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
+Class_0073d034 *Class_0073d034::FUN_006f2e60(unsigned flags)
+{
+    destruct();
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
+Class_0073d024 *Class_0073d024::FUN_006f2ef0(unsigned flags)
+{
+    destruct();
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
+// --- its own commands -------------------------------------------------------
+
+extern "C" void __stdcall FUN_006f29e0(const char *pattern)
+{
+    int i;
+    if (pattern && *pattern) {
+        int count = 0;
+        for (i = 0; i < DAT_00759fe0.field_8; i++)
+            if (FUN_006f2ab0(pattern, DAT_00759fe0.field_4[i]->field_0.field_0->field_c) == 0)
+                count++;
+        if (count > 1)
+            DAT_00759fe0.FUN_006f27b0(DAT_00756968);
+        for (i = 0; i < DAT_00759fe0.field_8; i++)
+            if (FUN_006f2ab0(pattern, DAT_00759fe0.field_4[i]->field_0.field_0->field_c) == 0)
+                DAT_00759fe0.field_4[i]->FUN_006f1a60();
+    } else {
+        for (i = 0; i < DAT_00759fe0.field_8; i++)
+            DAT_00759fe0.field_4[i]->FUN_006f1a60();
+    }
+}
+
+extern "C" int __stdcall FUN_006f2ab0(const char *pattern, const char *text)
+{
+    int at = 0, start = 0;              // where they've been compared up to
+    for (;;) {
+        const char *rest = pattern + start;
+        const char *found = strchr(rest, '?');
+        int wild;
+        if (!found)
+            wild = -1;
+        else
+            wild = found - pattern;
+        found = strchr(rest, '*');
+        if (found) {
+            int star = found - pattern;
+            if (star < wild || wild == -1)
+                wild = star;
+        }
+        if (wild == -1)
+            return _stricmp(pattern + start, text + at);
+        if (_strnicmp(rest, text + at, wild - start) != 0)
+            return -1;
+        at += wild - start;
+        if (pattern[wild] == '?' && text[at]) {
+            start = wild + 1;
+            at++;
+            continue;
+        }
+
+        // A "*": the rest of the pattern tried from each place its first
+        // character, in either case, is at
+        pattern = &pattern[wild + 1];
+        if (*pattern) {
+            for (;;) {
+                int next = -1;
+                const char *rest = text + at;
+                const char *found = strchr(rest, *pattern);
+                if (found)
+                    next = found - text;
+                if (isalpha(*pattern)) {
+                    found = strchr(rest, *pattern ^ 0x20);
+                    if (found) {
+                        int other = found - text;
+                        if (other < next || next == -1)
+                            next = other;
+                    }
+                }
+                if (next == -1)
+                    return -1;
+                if (FUN_006f2ab0(pattern, text + next) == 0)
+                    break;
+                at = next + 1;
+            }
+        }
+        return 0;
+    }
+}
+
+extern "C" int __stdcall FUN_006f2c00(const char *times)
+{
+    int range[2];
+    range[0] = 0;
+    range[1] = INT_MAX;
+    if (*FUN_006f2da0(times, 2, range) || range[0] < 0 || range[1] < range[0])
+        return 0;
+    for (int i = 0; i < DAT_00759fe0.field_14.field_8; i++) {
+        Class_0073d044 *line = DAT_00759fe0.field_14.field_4[i];
+        if (line->field_c >= (unsigned)range[0] && line->field_c <= (unsigned)range[1])
+            DAT_00759fe0.FUN_006f27b0(DAT_00756b28, line->field_c, line->field_10, line->field_14,
+                                      line->field_18.field_0->field_c);
+    }
+    return 1;
+}
+
+extern "C" int __stdcall FUN_006f2ca0(const char *times)
+{
+    int range[2];
+    range[0] = 0;
+    range[1] = INT_MAX;
+    if (*FUN_006f2da0(times, 2, range) || range[0] < 0 || range[1] < range[0])
+        return 0;
+    for (int i = DAT_00759fe0.field_14.field_8 - 1; i >= 0; i--) {
+        if (DAT_00759fe0.field_14.field_4[i]->field_c >= (unsigned)range[0]
+            && DAT_00759fe0.field_14.field_4[i]->field_c <= (unsigned)range[1])
+            DAT_00759fe0.field_14.remove_at(i, 1);
+    }
+    return 1;
+}
+
+extern "C" const char *__stdcall FUN_006f2da0(const char *text, int count, int *numbers)
+{
+    int i = 0, at = 0;
+    for (; i != count; i++) {
+        const char *start = text + at;
+        if (!*start || (*start < '0' || *start > '9') && *start != ',')
+            break;
+        if (*start != ',') {
+            char *end;
+            int number = strtol(start, &end, 0);
+            at = end - text;
+            if (text[at] && text[at] != ' ' && text[at] != '\t' && text[at] != ',')
+                return start;
+            while (text[at] == ' ' || text[at] == '\t')
+                at++;
+            numbers[i] = number;
+        }
+        if (text[at++] != ',')
+            return text + at - 1;
+        while (text[at] == ' ' || text[at] == '\t')
+            at++;
+    }
+    return text + at;
 }

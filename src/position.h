@@ -39,12 +39,41 @@ public:
     int tile_y() const { return field_2 >> 8; }
     int layer() const { return field_4 >> 13; }
 
-    int FUN_006ff8e0(Class_0073d078 *stream);   // read, and
-    int FUN_006ff930(Class_0073d078 *stream);   // written: 1
+    int FUN_006ff8e0(Class_0073d078 *stream);   // read from a stream; 1
+    int FUN_006ff930(Class_0073d078 *stream);   // written to one; 1
 
     WORD field_0;
     WORD field_2;
     WORD field_4;
+};
+
+// Three words read by a function of their own: at a building's +0x84 and
+// +0x90 (0x416cf0) and in two other classes
+class Type_006ff990 {
+public:
+    int FUN_006ff990(Class_0073d078 *stream);   // read from a stream; 1
+
+    WORD field_0;
+    WORD field_2;
+    WORD field_4;
+};
+
+// Three bytes: a unit's at +0x2e, after its position (0x476a50)
+class Type_006ff9e0 {
+public:
+    int FUN_006ff9e0(Class_0073d078 *stream);   // read from a stream; 1
+    int FUN_006ffa30(Class_0073d078 *stream);   // written to one; 1
+
+    BYTE field_0;
+    BYTE field_1;
+    BYTE field_2;
+};
+
+// A RECT that saves itself: a level's edges (0x55d340)
+class Type_006ffa90 : public RECT {
+public:
+    int FUN_006ffa90(Class_0073d078 *stream);   // read from a stream; 1
+    int FUN_006ffaf0(Class_0073d078 *stream);   // written to one; 1
 };
 
 #endif

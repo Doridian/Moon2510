@@ -7,8 +7,8 @@
 #define E2150_COLLECTION_H
 
 #include <windows.h>
-
-class Type_006fe590;
+#include "counted.h"
+#include "string.h"
 
 // The blocks a table's entries come from (MFC's CPlex shape): each block
 // a link, then its entries
@@ -34,10 +34,74 @@ extern "C" void __stdcall FUN_006ffcf0(Type_006fe590 *elements, int count);
 // Strings let go of, count of them, each left 0 (DestructElements)
 extern "C" void __stdcall FUN_006ffd10(Type_006fe590 *elements, int count);
 
+// Strings copied, count of them, each then sharing its buffer (CopyElements)
+extern "C" void __stdcall FUN_006ffd50(Type_006fe590 *to, const Type_006fe590 *from, int count);
+
 // Moves size bytes, which may overlap (the C runtime's memmove, by its code)
 extern "C" void *__cdecl FUN_0071eb10(void *to, const void *from, unsigned size);
 
 // Whether a string is the text, case blind (CompareElements; _stricmp)
 extern "C" BOOL __stdcall FUN_006ffdb0(const Type_006fe590 *element, const char *const *key);
+
+// An array of strings with what the game does to one as a whole (0x14 bytes;
+// vtable 0x73d17c; its first three slots those of the other string arrays):
+// a text split at a character, sorted, copied
+class Class_0073d17c {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_005246a0(int a);
+    virtual int FUN_0046a820(int a);
+    virtual Class_0073d17c *FUN_006fff80(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    Class_0073d17c *FUN_006fff60();     // the constructors: empty, and of a text's parts
+    Class_0073d17c *FUN_006fffd0(Type_006fe590 text, char separator);
+
+    // The text's parts between the separators put in at index; how many
+    int FUN_00700030(int index, const char *text, char separator);
+    void FUN_007003d0(int exact);       // sorted: by case too, or case blind
+    Class_0073d17c *FUN_00700400(const Class_0073d17c *other);  // made a copy; itself
+
+    // The size; grow, unless -1, the step it grows by; release: all given
+    // back when the size is 0 (shared with the other string arrays)
+    void FUN_004095a0(int size, int grow, int release);
+
+    __forceinline void construct()
+    {
+        field_4 = 0;
+        field_8 = field_c = field_10 = 0;
+        set_vftable(this, &vftable);
+    }
+
+    // MFC's Add, of a string made of the text
+    __forceinline void add(const char *text)
+    {
+        int index = field_8;
+        FUN_004095a0(index + 1, -1, 1);
+        field_4[index].assign(text);
+    }
+
+    // MFC's InsertAt, of a string made of the text for each
+    __forceinline void insert_at(int index, const char *text, int count)
+    {
+        if (index >= field_8) {
+            FUN_004095a0(index + count, -1, 1);
+        } else {
+            int size = field_8;
+            FUN_004095a0(size + count, -1, 1);
+            FUN_006ffd10(&field_4[size], count);
+            FUN_0071eb10(&field_4[index + count], &field_4[index], (size - index) * sizeof *field_4);
+            FUN_006ffcf0(&field_4[index], count);
+        }
+        while (count--)
+            field_4[index++].assign(text);
+    }
+
+    Type_006fe590 *field_4;             // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step
+};
 
 #endif

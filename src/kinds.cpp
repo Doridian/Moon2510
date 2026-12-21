@@ -10,38 +10,6 @@
 #include "player.h"
 #include "mission.h"
 
-// The root of what is saved (vtable 0x73d16c, constructor 0x6ffce0)
-class Class_0073d16c {
-public:
-    virtual unsigned FUN_00404110();            // the kind
-    virtual int FUN_00404120(int stream);       // read: 1
-    virtual int FUN_00404120_s2(int stream);    // written: 1
-    virtual Class_0073d16c *FUN_006ef080(unsigned flags);  // the deleting destructor
-};
-
-typedef Class_0073d16c *(__cdecl *Maker)();
-
-struct Type_0075a030 {
-    __forceinline void add(unsigned kind, int size, Maker make);
-
-    Type_0075a030 *field_0;             // the next
-    unsigned field_4;                   // the kind
-    int field_8;                        // the object's size
-    Maker field_c;                      // makes one, empty
-};
-
-// The list, the last added first
-extern "C" Type_0075a030 *DAT_0075a030;
-
-__forceinline void Type_0075a030::add(unsigned kind, int size, Maker make)
-{
-    field_4 = kind;
-    field_0 = DAT_0075a030;
-    field_8 = size;
-    field_c = make;
-    DAT_0075a030 = this;
-}
-
 // Where the objects' room comes from: the heap (0x6f32e0), or a pool
 // (src/pool.cpp)
 #define HEAP(size) FUN_006f32e0(size)
@@ -61,11 +29,11 @@ FROM(FUN_00461700);
 // A class: the function that makes one, its constructor (without arguments;
 // a __thiscall, which __fastcall with one argument is) and its record
 #define MADE(kind, size, room, constructor, make, add_, record)                 \
-    extern "C" Class_0073d16c *__fastcall constructor(Class_0073d16c *object);  \
+    extern "C" Class_0073d150 *__fastcall constructor(Class_0073d150 *object);  \
     extern "C" Type_0075a030 record;                                            \
-    extern "C" Class_0073d16c *make()                                           \
+    extern "C" Class_0073d150 *make()                                           \
     {                                                                           \
-        Class_0073d16c *object = (Class_0073d16c *)room(size);                  \
+        Class_0073d150 *object = (Class_0073d150 *)room(size);                  \
         return object ? constructor(object) : 0;                                \
     }                                                                           \
     extern "C" void add_()                                                      \
@@ -123,10 +91,10 @@ int Class_0073a940::FUN_0045ca40()
 }
 // (its constructor, 0x55bae0, takes two arguments, both 0 here)
 extern "C" Type_0075a030 DAT_0075f5c0;
-extern "C" Class_0073d16c *FUN_0045ca20()
+extern "C" Class_0073d150 *FUN_0045ca20()
 {
     Class_0073a940 *object = (Class_0073a940 *)HEAP(0x1c0);
-    return (Class_0073d16c *)(object ? object->FUN_0055bae0(0, 0) : 0);
+    return (Class_0073d150 *)(object ? object->FUN_0055bae0(0, 0) : 0);
 }
 extern "C" void FUN_0045ca50()
 {

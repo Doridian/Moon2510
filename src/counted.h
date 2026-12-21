@@ -17,17 +17,25 @@ inline void set_vftable(void *object, const Vftable *table)
     *(const Vftable **)object = table;
 }
 
+class Class_0073d078;
+
 // The base (constructor 0x6ffbe0: the vtable, field_4 0, field_8 1). A
 // class deriving from it declares only the slots after these: its own
 // functions in these slots are called through the base's names.
 class Class_0073d150 {
 public:
     virtual unsigned FUN_00404110();    // the kind, bits: 0x101 a unit (the base's: 0)
-    virtual int FUN_006ffc00(Class_0073d078 *stream);   // read: 1 if it worked
-    virtual int FUN_006ffc40(Class_0073d078 *stream);   // written: the same
+    virtual int FUN_006ffc00(Class_0073d078 *stream);   // read from a stream: field_4 and field_8
+    virtual int FUN_006ffc40(Class_0073d078 *stream);   // written to one
     virtual Class_0073d150 *FUN_006ef080(unsigned flags);  // the deleting destructor
-    virtual void FUN_006ffb70();
-    virtual void FUN_006ffb80();        // called on the last release while field_4's bit 0 is set
+    virtual void FUN_006ffb70();        // field_4's bit 0 set
+    virtual void FUN_006ffb80();        // called on the last release while field_4's bit 0 is set:
+                                        // clears it
+
+    static const Vftable vftable;
+
+    Class_0073d150 *FUN_006ffbe0();     // the constructor
+    void FUN_0054f920();                // the destructor
 
     // A reference given up: how many are left; and 0x40bb50, its copy out of
     // line. The game's holders call it as `if (slot) slot->give_up();`. The
@@ -63,21 +71,9 @@ inline void release(Class_0073d150 *object)
     }
 }
 
-// The same with the object tested again before the deleting destructor,
-// as `delete` on it would: the game's other inline form (GetUnit, 0x6d1e60)
-__forceinline void release_deleting(Class_0073d150 *object)
-{
-    if (object && --object->field_8 == 0) {
-        if (object->field_4 & 1)
-            object->FUN_006ffb80();
-        if (object)
-            object->FUN_006ef080(1);
-    }
-}
-
 // A slot that holds an object, as its constructor makes it
 template <class T>
-__forceinline void start(T *&slot, Class_0073d150 *object)
+static __forceinline void start(T *&slot, Class_0073d150 *object)
 {
     slot = (T *)object;
     if (slot)
@@ -87,14 +83,14 @@ __forceinline void start(T *&slot, Class_0073d150 *object)
 // A slot that holds an object: let go of, and set to another whose reference
 // it takes over (the null object, which each file has its own of)
 template <class T>
-__forceinline void let_go(T *&slot)
+static __forceinline void let_go(T *&slot)
 {
     if (slot)
         ((Class_0073d150 *)slot)->give_up();
 }
 
 template <class T>
-__forceinline void clear(T *&slot, Class_0073d150 *none)
+static __forceinline void clear(T *&slot, Class_0073d150 *none)
 {
     let_go(slot);
     slot = (T *)none;
@@ -110,9 +106,58 @@ public:
     static const Vftable vftable;
 
     Class_0073d168 *FUN_006ffc90();     // the constructor: 1 reference
+    void FUN_006ffcd0();                // the destructor
     int FUN_00462c20();                 // a reference given up: the last deletes it; how many are left
+    __forceinline int more() { return ++field_4; }  // a reference taken
+    __forceinline int less()            // the same as 0x462c20, inline
+    {
+        int left = --field_4;
+        if (left == 0 && this)
+            FUN_006ffca0(1);
+        return left;
+    }
 
     int field_4;                        // the references: 1 at first
 };
+
+// The base of the AI's and the missions' classes (vtable 0x73d16c, four
+// slots; constructor 0x6ffce0): a word, 1 at first
+class Class_0073d16c {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_0073d16c *FUN_006ef080(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    Class_0073d16c *FUN_006ffce0();     // the constructor
+
+    int field_4;
+};
+
+// A class of objects a stream can make (0x10 bytes; each a static that a
+// constructor of its own adds to the list as the program starts,
+// src/kinds.cpp)
+struct Type_0075a030 {
+    __forceinline void add(unsigned kind, int size, Class_0073d150 *(__cdecl *make)());
+
+    Type_0075a030 *field_0;             // the next
+    unsigned field_4;                   // the kind (what slot 0 gives)
+    int field_8;                        // the object's size, which nothing here reads
+    Class_0073d150 *(__cdecl *field_c)();   // makes one, empty
+};
+
+// The list, the last added first
+extern "C" Type_0075a030 *DAT_0075a030;
+
+__forceinline void Type_0075a030::add(unsigned kind, int size, Class_0073d150 *(__cdecl *make)())
+{
+    field_4 = kind;
+    field_0 = DAT_0075a030;
+    field_8 = size;
+    field_c = make;
+    DAT_0075a030 = this;
+}
 
 #endif
