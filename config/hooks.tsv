@@ -50,7 +50,17 @@
 0045be30	FUN_0045be30	match
 0045be70	FUN_0045be70	match
 0045beb0	FUN_0045beb0	match
+0046c620	Class_0073aa64::FUN_0046c620	match
+0046c640	Class_0072bcd4::FUN_0046c640	match
+0046ddc0	Class_00730a1c::FUN_0046ddc0	match
+0046de30	Class_00730a1c::FUN_0046de30	match
+0046de40	Class_00730a1c::FUN_0046de40	match
+0046de70	Class_00730a1c::FUN_0046de70	match
+0046dea0	Class_00730a1c::FUN_0046dea0	match
 0046ded0	Class_00730a1c::FUN_0046ded0	match
+0046dee0	Class_00730a1c::FUN_0046dee0	match
+0046def0	Class_00730a1c::FUN_0046def0	match
+0046df00	Class_00730a1c::FUN_0046df00	match
 0046e170	Class_00730a1c::FUN_0046e170	match
 0046e880	Class_00730a1c::FUN_0046e880	equiv	the search for the first entry ready, inline, addresses an entry as [offset+data] where VC6 8168 gives [data+offset] (the same address)
 0046ea90	Class_00730a1c::FUN_0046ea90	match
@@ -65,6 +75,14 @@
 0046f0f0	Class_00730a1c::FUN_0046f0f0	match
 0046f200	Class_00730a1c::FUN_0046f200	equiv	VC6 8168 loads the queue's data pointer ahead of the store to the player's field before it (+0x148, +0x14c), the original after (twice; the same values)
 0046f5c0	Class_00730a1c::FUN_0046f5c0	match
+0046f830	Class_00730a1c::FUN_0046f830	match
+0046f870	Class_00730a1c::FUN_0046f870	match
+0046f8c0	Class_00730a1c::FUN_0046f8c0	match
+0046f910	Class_00730a1c::FUN_0046f910	match
+0046f960	Class_00730a1c::FUN_0046f960	match
+0046f990	Class_00730a1c::FUN_0046f990	match
+0046fbc0	Class_00730a1c::FUN_0046fbc0	equiv	VC6 8168 reads the level's edges in another order, tests the two masks in memory where the original ANDs them in a register, and allocates registers otherwise (the same tests and stores)
+0046fc70	Class_00730a1c::FUN_0046fc70	match
 0046fce0	Class_00730a1c::FUN_0046fce0	match
 0046fd40	Class_00730a1c::FUN_0046fd40	match
 0046fda0	Class_00730a1c::FUN_0046fda0	match
@@ -73,8 +91,25 @@
 00470000	FUN_00470000	match
 00470130	FUN_00470130	equiv	the offer's tests, inline, keep the other player's pointer in another register than the original (register allocation; the same operations)
 004702b0	Class_00730a1c::FUN_004702b0	match
+00470340	Class_00730a1c::FUN_00470340	match
+00470360	Class_00730a1c::FUN_00470360	match
+004703b0	Class_00730a1c::FUN_004703b0	equiv	the original tests the released object against 0 again before its deleting destructor, which VC6 8168 drops as known
+004729c0	Class_00730a1c::FUN_004729c0	match
+004729f0	Class_00730a1c::FUN_004729f0	match
+00472a20	Class_00730a1c::FUN_00472a20	match
+00472e40	Class_00730a1c::FUN_00472e40	match
+00472f60	Class_00730a1c::FUN_00472f60	equiv	the original keeps the transport and the object's part in other registers and copies the state before its last two tests (the same calls and tests in the same order)
+00472ff0	Class_00730a1c::FUN_00472ff0	match
+00473380	Class_00730a1c::FUN_00473380	match
+004733d0	Class_00730a1c::FUN_004733d0	match
+00473420	Class_00730a1c::FUN_00473420	match
+004734c0	Class_00730a1c::FUN_004734c0	match
+004734d0	Class_00730a1c::FUN_004734d0	match
+004734f0	Class_00730a1c::FUN_004734f0	match
 00473510	Class_00730a1c::FUN_00473510	match
 00473520	Class_00730a1c::FUN_00473520	match
+00473530	Class_00730a1c::FUN_00473530	match
+004735b0	Class_00730a1c::FUN_004735b0	equiv	the original reads the slot from memory again before each use and tests the released object against 0 again before its deleting destructor, where VC6 8168 keeps the first read and drops the test (the same values)
 0049b460	FUN_0049b460	match
 0049b490	FUN_0049b490	match
 0049b4c0	FUN_0049b4c0	match

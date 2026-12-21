@@ -706,6 +706,22 @@ array at +0x70 those who have made it one, 0x4702b0) until 0x120
 The three equivalents have the offer's tests inline, where VC6 8168 keeps
 the other player's pointer in another register than the original.
 
+### The player's own functions
+
+`src/player.cpp`: 35 of the player's small functions (0x46c620 to
+0x4735b0), 31 matching and four equivalent: its name, the production
+records' changes passed on to each of its parts (0x46f830 to 0x46f910),
+the map's cells it sees (`DAT_00767f70`, by its bit), the military units
+limit and how much of it is used (+0x64, +0x68), and the scripts' units
+(`GetScriptUnit_467` and `_468`, +0x1d4). A part's +0x26 says whether it
+is the base's (1) or the mission's (0): the transport's own code
+(0x558ef0) names its two commands so. The transport (`Class_007398f0`,
+`src/transport.h`) is the player's +0x158; 0x472ff0 calls it to a level
+with the command 0x112, whose first byte is the level.
+
+A slot holding a counted object and cleared to the null object
+(`DAT_00730a14`, 0) reads the null before it lets the old one go.
+
 ### The meshes' readers
 
 `src/mesh.cpp`: the header every `.msh` starts with
