@@ -16,7 +16,20 @@ class Class_00730a78 { public: static const Vftable vftable; };
 class Class_00730a88 { public: static const Vftable vftable; };
 class Class_00730a98 { public: static const Vftable vftable; };
 class Class_00733bd4 { public: static const Vftable vftable; };
-class Class_00733be4 { public: static const Vftable vftable; };
+class __declspec(novtable) Class_00733be4 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_00733be4 *FUN_004d2870(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    Type_004c99a0 *field_4;             // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
 class Class_00733c80 { public: static const Vftable vftable; };
 class Class_00733c90 { public: static const Vftable vftable; };
 
@@ -459,6 +472,11 @@ Type_004c99a0 *Type_004c99a0::FUN_004d2ad0(unsigned flags)
     return this;
 }
 
+Class_00733be4 *Class_00733be4::FUN_004d2870(unsigned flags)
+{
+    return delete_array(this, &Class_00733be4::vftable, field_4, flags);
+}
+
 void Class_00733bb4::FUN_004d2630()
 {
     destruct_array(this, &Class_00733be4::vftable, field_4);
@@ -470,7 +488,20 @@ extern "C" Class_00733bb4 DAT_0076cfc0;
 
 void __cdecl FUN_004c8f10()
 {
-    destruct_array(&DAT_0076cfc0, &Class_00733be4::vftable, DAT_0076cfc0.field_4);
+    set_vftable(&DAT_0076cfc0, &Class_00733be4::vftable);
+    if (DAT_0076cfc0.field_4) {
+        Type_004c99a0 *gone = DAT_0076cfc0.field_4;
+        int count = DAT_0076cfc0.field_8;
+        if (count)
+            for (; count--; gone++) {
+                gone->field_1c.FUN_004b9460();
+                destruct_array(&gone->field_8, &Class_0072b374::vftable, (Type_00404820 *)0);
+                let_go(gone->field_4);
+            }
+        FUN_0071e2bc(DAT_0076cfc0.field_4);
+        DAT_0076cfc0.field_4 = 0;
+    }
+    set_vftable(&DAT_0076cfc0, &Class_0072b394::vftable);
 }
 
 Class_00733bb4 *Class_00733bb4::FUN_004c7570(unsigned flags)

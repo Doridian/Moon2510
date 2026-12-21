@@ -440,6 +440,7 @@ public:
     virtual int FUN_00549f90(int a, int b);
     virtual int FUN_0054a070(const Type_004127b0 *position, int b);
     virtual int FUN_0054a1c0(const Type_004127b0 *position, int b, int amount, int kinds);
+                                        // hit at a position (DamageArea, 0x4d0ef0)
     virtual int FUN_0054a260(int amount);
     virtual int FUN_00546c50_s302();
     virtual int FUN_00547ac0_s303(int a);
@@ -476,7 +477,8 @@ public:
     WORD field_46;                      // the most it can have, without its rank's (0x410220)
     Class_00739ec0 *field_48[3];        // counted; each one's +0x38 is this object
     int field_54[2];                    // by 0x546be0: the last value it saw of a counter
-    int field_5c;                       // whether its footprint is one tile (0x40c020)
+    int field_5c;                       // whether its footprint is one tile (0x40c020): an
+                                        // order for one takes 1 of the room, else 3 (0x46b560)
     WORD field_60;                      // the players who see it, by bit; with +0xc4, a
                                         // building's +0x130 is the two together
     BYTE unknown_62[2];

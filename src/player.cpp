@@ -941,12 +941,18 @@ static __forceinline int level_of(Class_00733b90 *part)
     return -1;
 }
 
-// The time between two parts' levels, by the missions' table: the base's
-// level is 0
-static __forceinline int time_between(Class_00733b90 *from, Class_00733b90 *to)
+// A level's place among them, or -1
+static __forceinline int level_index(Class_0073a940 *level)
 {
-    int a = level_of(from);
-    int b = level_of(to);
+    for (int i = 0; i < 4; i++)
+        if (DAT_00767aac[i] == level)
+            return i;
+    return -1;
+}
+
+// The time between two levels, by the missions' table: the base's level is 0
+static __forceinline int time_between(int a, int b)
+{
     if (a == b)
         return 0;
     if (a == 0)
@@ -958,7 +964,9 @@ static __forceinline int time_between(Class_00733b90 *from, Class_00733b90 *to)
 
 int Class_00730a1c::FUN_00472e90(Class_00733b90 *from, Class_00733b90 *to)
 {
-    return time_between(from, to);
+    int a = level_of(from);
+    int b = level_of(to);
+    return time_between(a, b);
 }
 
 // The ground's height by tile
@@ -988,7 +996,9 @@ int Class_00730a1c::FUN_00473190(Class_0072c744 *building)
                     / transport->field_10[0x7c / 4];
             Class_00733b90 *to = building->FUN_00477690();
             Class_00733b90 *from = transport->FUN_00477690();
-            time += time_between(from, to);
+            int a = level_of(from);
+            int b = level_of(to);
+            time += time_between(a, b);
         }
         return time;
     }
@@ -1087,4 +1097,139 @@ Type_0046e880 *Type_0046e880::FUN_0046b960()
     field_24 = 0;
     field_28 = -1;
     return this;
+}
+
+// --- the vehicles between its buildings ----------------------------------------
+
+// The first of the buildings kept waiting (+0x98) that's to be served (bit 1)
+// taken out, and a vehicle sent for it; the ones before it that aren't any
+// more are dropped
+void Class_00730a1c::FUN_00471190()
+{
+    int i = -1;
+    int first = -1;
+    if (!field_98)
+        return;
+    if (!((Type_00455890 *)&field_98)->FUN_00455890(&first))
+        FUN_0056d130(&field_98);
+    if (!field_98)
+        return;
+    Class_0072c744 *building = 0;
+    while (List<ByDestructor>::next_live(field_98, i)) {
+        hold(building, static_cast<Class_0072c744 *>(field_98->field_4[i]));
+        if (building->field_4 & 2) {
+            List<ByDeleting>::remove(field_98, i);
+            break;
+        }
+        Class_0073d150 *none = DAT_00730a14;
+        release(building);
+        building = (Class_0072c744 *)none;
+        List<ByDeleting>::remove(field_98, i);
+        i--;
+    }
+    if (building) {
+        FUN_00470d00(building);
+        release(building);
+    }
+}
+
+// A vehicle back from a building, which is taken from those being served
+// (+0x9c): if it's with money it goes on to the building of kind 0x1c, once
+// the way there is over, else another can be sent
+void Class_00730a1c::FUN_004706b0(Class_0072b6fc *a, Class_0072c744 *building, int money)
+{
+    int i = -1;
+    while (List<ByDestructor>::next_live(field_9c, i)) {
+        if (field_9c->field_4[i] == building) {
+            Class_0072bcd4 *list = field_9c;
+            List<ByDeleting>::remove_at(list, i);
+            if (field_9c->field_8 == 0)
+                FUN_0056d130(&field_9c);
+            break;
+        }
+    }
+    field_a4[part_index(this, a->FUN_00477690())]--;
+    if (money && field_94) {
+        a->FUN_004776b0(field_94->FUN_00477690());
+        if (!field_b8)
+            field_b8 = (Class_0072bcd4 *)new_array((Class_00730ab8 *)0);
+        add(field_b8, a);
+        int ticks;
+        if (field_94) {
+            int from = level_index(field_94->FUN_00477690()->FUN_004c82b0());
+            int to = level_index(building->FUN_00477690()->FUN_004c82b0());
+            ticks = time_between(from, to);
+        } else {
+            ticks = 0;
+        }
+        static_cast<Class_0073933c *>(a)->FUN_00556d00(ticks);
+        if (building && building->field_4 & 2)
+            building->FUN_00423af0();
+        return;
+    }
+    field_a0--;
+    FUN_00471190();
+}
+
+// One of its vehicles destroyed, by its kind
+void Class_00730a1c::FUN_004709e0(Class_0072b6fc *a)
+{
+    Class_00730aec *object = a;
+    if ((object->FUN_00404110() & 0x1040101) == 0x1040101) {
+        // with a vehicle that was ordered
+        field_fc--;
+        field_100[part_index(this, object->FUN_00477690())]--;
+        return;
+    }
+    if ((object->FUN_00404110() & 0x2040101) == 0x2040101) {
+        Class_0073933c *vehicle = static_cast<Class_0073933c *>(a);
+        switch (vehicle->field_10[0x84 / 4]) {
+        case 1:
+            field_a0--;
+            field_a4[part_index(this, vehicle->FUN_00477690())]--;
+            if (vehicle->field_108 == 1 || vehicle->field_108 == 6 || vehicle->field_108 == 2) {
+                int i = -1;
+                while (List<ByDeleting>::next_live(field_9c, i))
+                    if (field_9c->field_4[i] == vehicle->field_110) {
+                        ((Type_00455890 *)&field_9c)->FUN_0056cbf0(i);
+                        break;
+                    }
+            }
+            if (vehicle->field_108 == 1 || vehicle->field_108 == 6) {
+                FUN_00470d00(vehicle->field_110);
+                return;
+            }
+            if (vehicle->field_108 == 2) {
+                FUN_00471190();
+                return;
+            }
+            if (vehicle->field_108 == 4 || vehicle->field_108 == 7 || vehicle->field_108 == 5) {
+                field_b4 = 0;
+                return;
+            }
+            FUN_00471190();
+            return;
+        case 3:
+        case 4:
+            field_bc = 0;
+            if (vehicle->field_108 == 4 || vehicle->field_108 == 9 || vehicle->field_108 == 7) {
+                FUN_004710c0();
+                return;
+            }
+        case 2:
+            if (field_94)
+                field_94->FUN_00423f50();
+            break;
+        }
+        return;
+    }
+    if ((object->FUN_00404110() & 0x4040101) == 0x4040101 && object == field_158) {
+        // the transport between the base and the mission: another made
+        clear(field_158, DAT_00730a14);
+        for (int i = 0; i < 4; i++)
+            if (field_8[i] && field_8[i]->field_26 == 1 && field_8[i]->FUN_004cf3d0()) {
+                field_8[i]->FUN_004cf8a0(field_8[i]->FUN_004cf3d0());
+                return;
+            }
+    }
 }

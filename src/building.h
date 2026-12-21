@@ -486,6 +486,8 @@ public:
     Held<Class_00730aec> FUN_00423e10(int *amount);
     int FUN_00423ed0();
     void FUN_00423f10(int amount);
+    BYTE FUN_00428600(const Type_004127b0 *position, int direction, int a);
+                                        // whether it can stand there
     void FUN_00423f50();
     int FUN_004240e0();
     void FUN_00425590();

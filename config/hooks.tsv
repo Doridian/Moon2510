@@ -921,14 +921,32 @@
 00469a00	FUN_00469a00	match
 00469a40	FUN_00469a40	match
 00469b20	FUN_00469b20	match
+0046a140	FUN_0046a140	match
+0046a1c0	FUN_0046a1c0	match
+0046a2b0	Type_0046a2b0::FUN_0046a2b0	match
+0046a3a0	Type_0046a2b0::FUN_0046a3a0	match
+0046a400	FUN_0046a400	match
 0046a430	Class_00730970::FUN_0046a430	equiv	the original leaves the stream each read returns in a local nobody reads, and the locals' slots follow
 0046a550	Class_00730970::FUN_0046a550	equiv	the original leaves the stream each write returns in a local nobody reads; the locals' slots and two registers follow
+0046a5d0	Class_007309d0::FUN_0046a5d0	equiv	the streams' mode, read back from what the calls return, isn't, nor is the stream they return kept
+0046a6a0	Class_007309d0::FUN_0046a6a0	equiv	the stream the writes return isn't kept in a local, and registers
+0046a720	Class_007309e0::FUN_0046a720	equiv	the stream the reads return isn't kept in a local
+0046a820	Class_007309e0::FUN_0046a820	equiv	the stream the writes return isn't kept in a local
+0046a900	Class_00730990::FUN_0046a900	equiv	the streams' mode, read back from what the calls return, isn't, nor is the stream they return kept, and the pair read is copied once less
+0046a9d0	Class_00730990::FUN_0046a9d0	equiv	the stream the writes return isn't kept in a local
+0046aa50	Class_007309b0::FUN_0046aa50	equiv	the streams' mode, read back from what the calls return, isn't, nor is the stream they return kept, and registers in the loop
+0046ab30	Class_007309b0::FUN_0046ab30	equiv	the stream the writes return isn't kept in a local, and registers in the loop
 0046abb0	Class_00730970::FUN_0046abb0	match
 0046ae60	Class_00733bc4::FUN_0046ae60	match
+0046afc0	Class_007309b0::FUN_0046afc0	match
+0046b1a0	Class_00730a00::FUN_0046b1a0	match
+0046b1f0	Class_007309a0::FUN_0046b1f0	match
+0046b230	Class_007309c0::FUN_0046b230	match
 0046b270	Type_004c93a0::FUN_0046b270	match
 0046b3e0	Type_004c93a0::FUN_0046b3e0	match
 0046b430	Type_0046b560::FUN_0046b430	equiv	the pointers just cleared aren't read back before they're let go of, and one local's place
 0046b4e0	Type_0046b560::FUN_0046b4e0	match
+0046b560	Type_0046b560::FUN_0046b560	equiv	a parameter is loaded one instruction later, and registers
 0046b730	FUN_0046b730	equiv	the original leaves the stream each write returns in a local nobody reads, and the loads after them are in another order
 0046b830	FUN_0046b830	equiv	the original leaves the stream each read returns in a local nobody reads
 0046b960	Type_0046e880::FUN_0046b960	match
@@ -959,7 +977,7 @@
 0046e170	Class_00730a1c::FUN_0046e170	match
 0046e2f0	Class_00730a1c::FUN_0046e2f0	match
 0046e680	Class_00730a1c::FUN_0046e680	equiv	at the end this goes through another register once the list is let go of
-0046e880	Class_00730a1c::FUN_0046e880	equiv	the search for the first entry ready, inline, addresses an entry as [offset+data] where VC6 8168 gives [data+offset] (the same address)
+0046e880	Class_00730a1c::FUN_0046e880	equiv	the entry's constructor stores two of its zeros as constants instead of from a register
 0046ea90	Class_00730a1c::FUN_0046ea90	match
 0046ec50	Class_00730a1c::FUN_0046ec50	match
 0046ee30	Class_00730a1c::FUN_0046ee30	match
@@ -993,12 +1011,20 @@
 00470360	Class_00730a1c::FUN_00470360	match
 004703b0	Class_00730a1c::FUN_004703b0	match
 00470410	Class_00730a1c::FUN_00470410	equiv	registers, and where the inline releases' ends are laid out
+004706b0	Class_00730a1c::FUN_004706b0	equiv	registers only, in the array's addition and the time between the levels
+004709e0	Class_00730a1c::FUN_004709e0	equiv	the returns' order, and registers
 00470d00	Class_00730a1c::FUN_00470d00	equiv	the array's shrinking, inline and never reached when one is added, calls 0x497010 on the slots where the original calls 0x404820(0): both release what the slot holds
 004710c0	Class_00730a1c::FUN_004710c0	match
+00471190	Class_00730a1c::FUN_00471190	equiv	one more local on the stack, and registers in the walk
 00471430	Class_00730a1c::FUN_00471430	match
+00471490	Class_00730a1c::FUN_00471490	equiv	an addition's operands are the other way round in one address (the same sum)
 00471650	Class_00730a1c::FUN_00471650	match
 00471660	Class_00730a1c::FUN_00471660	equiv	after the walk, this and the unit are in each other's registers, and the branch for a player with no transport left jumps to the loop's release where the original has a copy of it
+00471fb0	FUN_00471fb0	match
+00472030	FUN_00472030	match
 00472070	Class_00730a1c::FUN_00472070	equiv	the base and the index of an address the other way around ([ecx+eax] for [eax+ecx])
+00472170	Class_00730a1c::FUN_00472170	match
+00472340	Class_00730a1c::FUN_00472340	equiv	registers only: the player and the command swapped
 004725e0	Class_00730a1c::FUN_004725e0	match
 00472650	Class_00730a1c::FUN_00472650	equiv	two registers exchanged in an address's sum
 00472760	Class_00730a1c::FUN_00472760	equiv	the block for an order whose building is gone laid out in its place instead of after the others, and registers
@@ -1028,10 +1054,23 @@
 004739b0	Class_00730a1c::FUN_004739b0	match
 004739d0	Class_00730a58::FUN_004739d0	equiv	the original reads the returned stream's mode after each read and drops it
 00473ae0	Class_00730a58::FUN_00473ae0	equiv	the original leaves the stream each write returns in a local nobody reads; two loads and registers follow
+00473bc0	Class_00730a68::FUN_00473bc0	equiv	the stream the reads return isn't kept in a local
+00473d40	Class_00730a68::FUN_00473d40	equiv	the stream the writes return isn't kept in a local, and registers
+00473dc0	Class_00730a48::FUN_00473dc0	equiv	the streams' mode, read back from what the calls return, isn't, nor is the stream they return kept; the entry's clearing in another order, and registers
+00473f60	Class_00730a48::FUN_00473f60	equiv	the stream the writes return isn't kept in a local, and one load folded into its compare
+004740c0	Class_00730ab8::FUN_004740c0	match
+00474150	Class_0072bcd4::FUN_00474150	equiv	the stream the writes return isn't kept in a local
 004741c0	Class_00730a58::FUN_004741c0	match
 00474320	Class_00730a58::FUN_00474320	match
+00474350	Class_00730a68::FUN_00474350	equiv	where the constructor lets go of a pointer it has just cleared, the pointer isn't read back, and one local's place
 004747b0	Class_00730a68::FUN_004747b0	match
+00474800	Class_00730a48::FUN_00474800	match
 00474a60	Class_00730a48::FUN_00474a60	match
+00474a90	Class_00730a78::FUN_00474a90	match
+00474ad0	Class_00730a88::FUN_00474ad0	match
+00474b40	Class_00730ac8::FUN_00474b40	match
+00474bd0	Class_00730ad8::FUN_00474bd0	match
+00474cd0	Type_0046b560::FUN_00474cd0	match
 00475550	FUN_00475550	equiv	VC6 8168 folds the reference added and given back for the array's element into one store; the original stores the count after each (the same count tested)
 00475690	FUN_00475690	match
 00475870	FUN_00475870	equiv	the original saves ebx only once the object's kind is known and lays out the three returns separately; VC6 8168 saves it at the entry and shares one (the same tests, calls and results)
@@ -1640,7 +1679,7 @@
 004c82e0	Class_00733b90::FUN_004c82e0	match
 004c8520	Class_00733b90::FUN_004c8520	match
 004c86b0	Class_00733b90::FUN_004c86b0	equiv	a __try frame, where every local has a slot: the slots, and registers; the original's count-down loops start without copying their count, and it keeps the two players' numbers compared in locals
-004c8f10	FUN_004c8f10	equiv	the loop over the orders tests its count once instead of copying it, and registers
+004c8f10	FUN_004c8f10	equiv	the loop's count is decremented and incremented once where the original drops both, and registers
 004c8ff0	Class_00733b90::FUN_004c8ff0	match
 004c9000	Class_00733b90::FUN_004c9000	equiv	registers, and the order of a push and a move
 004c9090	Class_00733b90::FUN_004c9090	match
@@ -1713,6 +1752,7 @@
 004cdbd0	Class_00733b90::FUN_004cdbd0	match
 004cdbe0	Class_00733b90::FUN_004cdbe0	match
 004cdc00	Class_00733b90::FUN_004cdc00	match
+004cdc20	Class_00733b90::FUN_004cdc20	equiv	the numbers' array is addressed from its record in one place, and registers
 004ce070	Class_00733b90::FUN_004ce070	match
 004ce120	Class_00733b90::FUN_004ce120	match
 004ce220	Class_00733b90::FUN_004ce220	match
@@ -1733,6 +1773,7 @@
 004cf3e0	Class_00733b90::FUN_004cf3e0	match
 004cf5a0	Class_00733b90::FUN_004cf5a0	match
 004cf5c0	Class_00733b90::FUN_004cf5c0	match
+004cf5e0	Class_00733b90::FUN_004cf5e0	equiv	the level's edges aren't copied to the stack before they're used, and registers
 004cf8a0	Class_00733b90::FUN_004cf8a0	equiv	one register (eax for ecx) for the new entry
 004cf900	Class_00733b90::FUN_004cf900	match
 004cf920	Class_00733b90::FUN_004cf920	match
@@ -1742,25 +1783,44 @@
 004cfa80	Class_00733b90::FUN_004cfa80	match
 004cfb30	Class_00733b90::FUN_004cfb30	match
 004cfba0	Class_00733b90::FUN_004cfba0	equiv	the mask tested in memory where the original ands it in a register, and registers
+004cfcc0	Class_00733b90::FUN_004cfcc0	equiv	the count's zero stored before the kind instead of after, and registers in the count of the tiles
+004cffa0	FUN_004cffa0	match
 004cffe0	Class_00733b90::FUN_004cffe0	equiv	registers, and two locals that share a stack slot in one and not in the other
 004d0190	Class_00733b90::FUN_004d0190	match
 004d02c0	Class_00733b90::FUN_004d02c0	match
 004d03f0	Class_00733b90::FUN_004d03f0	match
 004d0520	Class_00733b90::FUN_004d0520	match
+004d0640	Class_00733b90::FUN_004d0640	equiv	the default's return shared differently, one load folded into its add, and registers
+004d0920	FUN_004d0920	equiv	the loops that let go of the cell's objects test the count once more, and registers
+004d0de0	FUN_004d0de0	match
 004d0e60	Class_00733c70::FUN_004d0e60	match
+004d0ef0	FUN_004d0ef0	equiv	the loops that let go of the cell's objects test the count once more, two locals' slots, and registers
+004d14a0	FUN_004d14a0	match
+004d14e0	FUN_004d14e0	match
+004d1560	FUN_004d1560	equiv	registers only, in the bounds and the loops
+004d1800	FUN_004d1800	match
 004d1ab0	FUN_004d1ab0	equiv	the level's edges read in another order: independent loads
 004d1bb0	Class_00733bc4::FUN_004d1bb0	equiv	the original reads the returned stream's mode after each read and drops it
 004d1c80	Class_00733bc4::FUN_004d1c80	equiv	the original leaves the stream each write returns in a local nobody reads, and the locals' slots follow
 004d1d20	Class_00733bb4::FUN_004d1d20	equiv	the original leaves the stream each read returns in a local nobody reads; the order read is let go of with the objects' deleting destructor called instead of inline, and the locals' slots and registers follow
 004d1fd0	Class_00732cc0::FUN_004d1fd0	match
 004d2070	Class_00733bb4::FUN_004d2070	equiv	the original leaves the stream each write returns in a local nobody reads; two loads and registers follow
+004d2140	Class_00733c60::FUN_004d2140	match
 004d2160	Class_00733c60::FUN_004d2160	match
 004d21f0	Class_0072b384::FUN_004d21f0	match
 004d2280	Class_00733bc4::FUN_004d2280	match
 004d22b0	Class_00733bb4::FUN_004d22b0	match
 004d2630	Class_00733bb4::FUN_004d2630	match
 004d2710	Class_00733c50::FUN_004d2710	match
+004d27a0	Class_00733c90::FUN_004d27a0	match
+004d2830	Class_00733bd4::FUN_004d2830	match
+004d2870	Class_00733be4::FUN_004d2870	match
+004d2960	Class_00733c80::FUN_004d2960	match
+004d29f0	Type_004d29f0::FUN_004d29f0	equiv	the stream the read returns isn't kept in a local
+004d2a60	Type_004d2a60::FUN_004d2a60	equiv	the stream the read returns isn't kept in a local
 004d2ad0	Type_004c99a0::FUN_004d2ad0	match
+004d2f90	FUN_004d2f90	match
+004d2fb0	FUN_004d2fb0	match
 004d3330	FUN_004d3330	match
 004d3340	FUN_004d3340	match
 004d3350	FUN_004d3350	match

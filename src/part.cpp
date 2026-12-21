@@ -13,6 +13,7 @@
 #include "game.h"
 #include "mission.h"
 #include "arrays.h"
+#include "params.h"
 
 // The null object a slot is set to as it's let go of: 0, in .rdata
 extern "C" Class_0073d150 *const DAT_00733b8c;
@@ -23,6 +24,11 @@ extern "C" int DAT_00740f20;
 // By message, whether it's said through the player's part that's shown when
 // this one isn't
 extern "C" int DAT_00749010[];
+
+// The resources of a tile in money
+extern "C" int DAT_0074119c;            // what ResourcesLeftInMoney divides by, and
+extern "C" int DAT_007411a0;            // multiplies by
+extern "C" int __cdecl FUN_0071e4c5(void (__cdecl *function)());   // the C runtime's atexit
 
 // --- the lists --------------------------------------------------------------
 
@@ -594,6 +600,116 @@ int Class_00733b90::FUN_004d0520()
     return count;
 }
 
+static __forceinline bool works(const Class_0072c744 *building)
+{
+    return building->field_110 && building->field_114;
+}
+
+static __forceinline bool is_refinery(const Class_0072c744 *building)
+{
+    return (building->field_fc == 0xb || building->field_fc == 0x1f) && works(building);
+}
+
+// How many of its buildings are refineries that work
+static __forceinline int refineries(Class_00733b90 *part)
+{
+    int count = 0;
+    int i = -1;
+    while (((Type_00455890 *)&part->field_2c)->FUN_00455890(&i))
+        if (is_refinery(building_at(part->field_2c, i)))
+            count++;
+    return count;
+}
+
+static __forceinline int mines(Class_00733b90 *part)
+{
+    int count = 0;
+    int i = -1;
+    while (((Type_00455890 *)&part->field_2c)->FUN_00455890(&i)) {
+        Class_0072c744 *building = building_at(part->field_2c, i);
+        if ((building->field_fc == 9 || building->field_fc == 0x1e || building->field_fc == 0x1f)
+            && works(building))
+            count++;
+    }
+    return count;
+}
+
+static __forceinline int harvesters(Class_00733b90 *part)
+{
+    int count = 0;
+    int i = -1;
+    while (((Type_00455890 *)&part->field_40)->FUN_00455890(&i))
+        if ((part->field_40->field_4[i]->FUN_00404110() & 0x4c00101) == 0x4c00101
+            && static_cast<Class_0072b6fc *>(part->field_40->field_4[i])->field_a2 != 0x400)
+            count++;
+    return count;
+}
+
+// Whether it has what mining takes, by its player's race
+static __forceinline int can_mine(Class_00733b90 *part)
+{
+    switch (part->field_8->field_2c) {
+    case 3:
+        return part->FUN_004d0520() > 0;
+    case 2:
+        if (refineries(part) > 0 && mines(part) > 0 && part->FUN_004d02c0() > 0)
+            return 1;
+        break;
+    case 1:
+        if (refineries(part) > 0 && harvesters(part) > 0)
+            return 1;
+        break;
+    }
+    return 0;
+}
+
+// What its refineries hold
+static __forceinline int held(Class_00733b90 *part)
+{
+    int sum = 0;
+    int i = -1;
+    while (((Type_00455890 *)&part->field_2c)->FUN_00455890(&i)) {
+        Class_0072c744 *building = building_at(part->field_2c, i);
+        if (is_refinery(building))
+            sum += building->field_214 + building->field_218;
+    }
+    return sum;
+}
+
+static __forceinline int worth(Class_00733b90 *part)
+{
+    int resources, count;
+    switch (part->field_8->field_2c) {
+    case 2:
+    case 3:
+        resources = part->FUN_004cfcc0(&count);
+        break;
+    default:
+        return 0;
+    case 1:
+        resources = part->FUN_004cfba0();
+        break;
+    }
+    int loads;
+    if (resources % DAT_0074119c)
+        loads = resources / DAT_0074119c + 1;
+    else
+        loads = resources / DAT_0074119c;
+    return DAT_007411a0 * loads + part->field_48 + held(part);
+}
+
+// Whether it has money to send, and how much: its own, what its refineries
+// hold, and what the resources left for it to mine are worth
+int Class_00733b90::FUN_004d0640(int *money)
+{
+    *money = 0;
+    if (!can_mine(this))
+        return 0;
+    int sum = worth(this);
+    *money = sum;
+    return sum > 0;
+}
+
 // --- the orbit's lists ------------------------------------------------------
 
 void Class_00733b90::FUN_004ce220(Class_0072c744 *building)
@@ -1059,6 +1175,87 @@ int Class_00733b90::FUN_004cfba0()
     return sum;
 }
 
+// 0x4cfcc0's: the tiles the mines can reach, kept between its calls
+extern "C" Class_007309b0 DAT_0076cf48;
+extern "C" BYTE DAT_0076cf5c;               // bit 0 once it's made
+extern "C" BYTE DAT_0078c0a0[256][256];     // the tiles counted already
+
+void __cdecl FUN_004cffa0()
+{
+    destruct_array(&DAT_0076cf48, &Class_007309c0::vftable, DAT_0076cf48.field_4);
+}
+
+// What's left for the mines its buildings have, and how many mines: each
+// one's own (0x423600) while there's one, else the resources within three
+// tiles of any, each tile counted once
+int Class_00733b90::FUN_004cfcc0(int *mines)
+{
+    if (!(DAT_0076cf5c & 1)) {
+        DAT_0076cf5c |= 1;
+        construct_array(&DAT_0076cf48);
+        FUN_0071e4c5(FUN_004cffa0);
+    }
+    if (DAT_0076cf48.field_8 > 0)
+        DAT_0076cf48.field_8 = 0;
+    Inline_006ffa90 near_it;
+    *mines = 0;
+    int kind;
+    switch (field_8->field_2c) {
+    case 1:
+        return 0;
+    case 2:
+        kind = 9;
+        break;
+    case 3:
+        kind = 0x1f;
+        break;
+    default:
+        return 0;
+    }
+    int sum = 0;
+    int i = -1;
+    while (List<ByDeleting>::next_live(field_2c, i)) {
+        Class_0072c744 *building = building_at(field_2c, i);
+        if (building->field_fc == kind && building->field_110 && building->field_114) {
+            int left_there = building->FUN_00423600();
+            if (left_there > 0) {
+                sum += left_there;
+                ++*mines;
+                Class_0073a940 *level = field_c;
+                int x = building->field_28.tile_x();
+                int y = building->field_28.tile_y();
+                near_it.left = x - 3;
+                if (near_it.left < level->field_8.left)
+                    near_it.left = level->field_8.left;
+                near_it.top = y - 3;
+                if (near_it.top < level->field_8.top)
+                    near_it.top = level->field_8.top;
+                near_it.right = x + 3;
+                if (near_it.right >= level->field_8.right)
+                    near_it.right = level->field_8.right - 1;
+                near_it.bottom = y + 3;
+                if (near_it.bottom >= level->field_8.bottom)
+                    near_it.bottom = level->field_8.bottom - 1;
+                int index = DAT_0076cf48.field_8;
+                DAT_0076cf48.FUN_0046afc0(index + 1, -1, 1);
+                DAT_0076cf48.field_4[index] = near_it;
+            }
+        }
+    }
+    if (*mines <= 1)
+        return sum;
+    memset(DAT_0078c0a0, 0, sizeof DAT_0078c0a0);
+    int resources = 0;
+    for (int k = 0; k < DAT_0076cf48.field_8; k++)
+        for (int y = DAT_0076cf48.field_4[k].top; y <= DAT_0076cf48.field_4[k].bottom; y++)
+            for (int x = DAT_0076cf48.field_4[k].left; x <= DAT_0076cf48.field_4[k].right; x++)
+                if (!DAT_0078c0a0[y][x]) {
+                    DAT_0078c0a0[y][x] = 1;
+                    resources += DAT_009bc8b8[y][x];
+                }
+    return resources;
+}
+
 int Class_00733b90::FUN_004cffe0()
 {
     for (int i = 0; i < 16; i++) {
@@ -1498,4 +1695,119 @@ void Class_00733b90::FUN_004ceff0(Class_0072c744 *, Class_0073d150 *object, int 
         return;
     }
     keep_waiting(this, object, (Inline *)0);
+}
+
+// --- numbers and places for its buildings ----------------------------------
+
+// Numbers for a group, none yet, as the game makes them inline
+static __forceinline Type_004ce070 *construct_numbers(Type_004ce070 *numbers)
+{
+    construct_array(&numbers->field_4);
+    numbers->field_4.field_14 = FUN_004389c0;
+    numbers->field_0 = -1;
+    return numbers;
+}
+
+static __forceinline Type_004ce070 *new_numbers()
+{
+    Type_004ce070 *numbers = (Type_004ce070 *)FUN_006f32e0(sizeof(Type_004ce070));
+    return numbers ? construct_numbers(numbers) : 0;
+}
+
+// The lowest number from 1 that no building of the entry's group has in this
+// part (+0x44): kept, and given
+int Class_00733b90::FUN_004cdc20(Class_0072c744 *building)
+{
+    Type_004ce070 *numbers;
+    for (numbers = field_44; numbers; numbers = numbers->field_1c)
+        if (!((building->field_c ^ numbers->field_0) & 0xffff0000))
+            break;
+    if (numbers) {
+        int count = numbers->field_4.field_8;
+        int last = 0;
+        int i;
+        for (i = 0; i < count; i++) {
+            int number = numbers->field_4.field_4[i];
+            if (last + 1 < number) {
+                if (i >= count)
+                    break;
+                last++;
+                numbers->field_4.insert(last);
+                return last;
+            }
+            last = number;
+        }
+        if (count > 0) {
+            int number = numbers->field_4.field_4[count - 1] + 1;
+            int index = numbers->field_4.field_8;
+            numbers->field_4.FUN_006c5cd0(index + 1, -1, 1);
+            numbers->field_4.field_4[index] = number;
+            return number;
+        }
+        numbers->field_4.insert(1);
+        return 1;
+    }
+    Type_004ce070 *made = new_numbers();
+    made->field_0 = building->field_c;
+    made->field_4.insert_grown(1);
+    made->field_1c = field_44;
+    field_44 = made;
+    return 1;
+}
+
+// Whether the building can stand at a place, and put there if so
+static __forceinline BYTE can_stand(Class_0072c744 *building, int x, int y)
+{
+    Type_004127b0 position(x, y, 0);
+    return building->FUN_00428600(&position, 0, 0);
+}
+
+// Its building of kind 0x1d (+0x120); if there's none, one made of the first
+// entry of that kind that the player can build in this level, by its starting
+// point if there's one, else at the first place within the level's edges; 0
+// if it has none, or no place
+Class_0072c744 *Class_00733b90::FUN_004cf5e0()
+{
+    if (field_120)
+        return field_120;
+    const Class_0072cd70 &entries = field_8->field_54->field_94[field_10];
+    int count = entries.field_8;
+    int i;
+    for (i = 0; i < count; i++)
+        if (DAT_00767ac0.values(entries.field_4[i])[0x7c / 4].word == 0x1d)
+            break;
+    if (i < count) {
+        Class_00730aec *made = FUN_00475550(entries.field_4[i], this, 1);
+        Class_0072c744 *building = static_cast<Class_0072c744 *>(made);
+        if (field_c->field_68[field_1c].field_4 & 1) {
+            int x = field_c->field_68[field_1c].field_0 + field_c->field_8.left;
+            int y = field_c->field_68[field_1c].field_1 + field_c->field_8.top;
+            if (can_stand(building, x, y)) {
+                building->FUN_0049bd80(x, y, 0, 0, 1);
+                release(building);
+                return building;
+            }
+            for (int by = y - 2; by < y + 2; by++)
+                for (int bx = x - 2; bx < x + 2; bx++)
+                    if ((bx != x || by != y) && can_stand(building, bx, by)) {
+                        building->FUN_0049bd80(bx, by, 0, 0, 1);
+                        release(building);
+                        return building;
+                    }
+        }
+        RECT edges = field_c->field_8;
+        int border = field_c->field_30;
+        int left = edges.left + border + 2;
+        int right = edges.right - border - 2;
+        int bottom = edges.bottom - border - 2;
+        for (int y = edges.top + border + 2; y < bottom; y++)
+            for (int x = left; x < right; x++)
+                if (can_stand(building, x, y)) {
+                    building->FUN_0049bd80(x, y, 0, 0, 1);
+                    release(building);
+                    return building;
+                }
+        release(building);
+    }
+    return 0;
 }

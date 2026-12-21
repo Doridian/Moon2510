@@ -1578,6 +1578,39 @@ that return 1, and each handler goes on with the next object, as ours do.
 So a fault in one object, an access violation included, is swallowed there.
 A port has no such frames: it needs to decide what replaces them.
 
+### Areas, the players' records, arrays and orders (`src/area.cpp`, `src/results.cpp`, `src/arraybases.cpp`, `src/orbit.cpp`)
+
+`src/area.cpp` has the four functions that go through the objects in a
+rectangle of cells for given players (0x4d0920, 0x4d0ef0, 0x4d1560,
+0x4d1800), with the arrays they keep between calls. `src/results.cpp` takes
+the players' records as a level ends (0x46a1c0) and has the windows' button
+table (0x46a2b0, 0x46a3a0). `src/arraybases.cpp` has the arrays' base
+destructors, and how the research queue, the strings, the rectangles and the
+plain records are read and written.
+
+`src/orbit.cpp` is the vehicles ordered from orbit: an order made (0x46b560:
+its cost, room and time, from the vehicle's entry), copied, kept, and sent by
+its carrier (0x472340). `src/player.cpp` gets the vehicles between buildings:
+sent to those that wait (0x471190), back from one (0x4706b0), destroyed
+(0x4709e0). `src/part.cpp` gets a building's number (0x4cdc20: the lowest its
+group has free), its building of kind 0x1d made (0x4cf5e0), and what its
+units and buildings are worth and can mine (0x4cfcc0, 0x4d0640).
+
+Of the 60 new functions 31 match. Of the 29 equivalents, the saved games'
+readers and writers leave out the stream each call returns and its mode,
+which the original loads and doesn't use; the rest are registers, stack slots
+and independent instructions in another order (`config/hooks.tsv`).
+
+What goes through the stream reads and writes a record whole where the game
+does (0x46a5d0, 0x46a900: words only, no pointers).
+
+The readers' and orders' equivalents (0x471190, 0x4706b0, 0x4709e0, 0x4cdc20,
+0x473dc0, 0x4cf5e0 and five of the arrays' readers) were run beside the
+original's code on 30,000 made-up states each, their calls recorded: same
+calls, results and memory.
+So were the part's tick and 0x4caaa0, with faults inside their `__try`
+blocks and the C runtime's exception handler modelled.
+
 ### The meshes' readers
 
 `src/mesh.cpp`: the header every `.msh` starts with
