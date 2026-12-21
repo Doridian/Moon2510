@@ -72,11 +72,10 @@ block between them:
 - Glide at 0x5da010–0x5ec3f0 and OpenGL at 0x5f03c0–0x5f8c60.
 
 Every backend makes its own registry calls, so each has its own settings.
-The renderer interface is the set of calls the rest of the game makes into
-these blocks. Telling it apart (most likely a vtable per backend) is the
-next step, and should start from the callers of the three blocks that sit
-outside them. For the port this is the seam: one modern backend replaces
-all three.
+The renderer's interface isn't a class but a table of global function
+pointers, 0x9dcfac to 0x9dd190, which the start of the chosen backend fills
+with its own functions. docs/RENDERER.md has it slot by slot. For the port
+this is the seam: one modern backend replaces all three.
 
 ### The DirectPlay seam
 

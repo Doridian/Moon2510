@@ -1828,6 +1828,64 @@ bits of +0x15a are none of 8 to 11; ours has what's in their slots then.
 The equivalents: 0x55dde0, 0x568b70 and 0x568e10 store the stream calls'
 unused results elsewhere; 0x55cdb0 walks the cells as 0x561460 does.
 
+### The renderer's interface and the OpenGL backend
+
+`src/renderer.h` is the renderer's interface (docs/RENDERER.md has it slot by
+slot), `src/opengl.cpp` the OpenGL backend, `src/openglprocs.h` the table of
+OpenGL's functions (`g_OpenGLProcs`): 51 functions, 32 matching.
+
+The interface isn't a class. It's a table of global function pointers,
+0x9dcfac to 0x9dd190, all `__stdcall`, which the start of each backend fills
+with its own (Direct3D 0x5b67e0, Glide 0x5da010, OpenGL 0x5f0530).
+
+- The devices found (0x5f4bf0, 0x5f3e20), the library loaded (0x5c2750),
+  the pixel format (0x5f03c0), the context and the table (0x5f0530).
+- The frame, textures, blending, depth and filter, and triangles with one
+  colour a vertex (0x5f0a20 to 0x5f2460), a rectangle (0x5f3cd0), a
+  film's frame (0x5f4fe0), the screen read back (0x5f6e30).
+- A node's faces, drawn or kept for the end of the frame (0x5f0b00,
+  0x5f3b20), and its vertices lit by the sun and the lights near it
+  (0x5f24d0), by the sun (0x5f3510) or all one colour (0x5f30e0).
+- The terrain (0x5f50d0), the arrows (0x5f8480) and what lies on a cell
+  (0x5f8c60), textures laid on it (0x5f7130, 0x5f7770, 0x5f7de0).
+
+What the original does that a port should know:
+
+- OpenGL never draws fog: its slot for it (0x5f50c0) always disables it,
+  and the triangles ignore their vertices' fog. Direct3D has it.
+- 0x5f0530 means to read OpenGL's version from its string, but calls
+  `scanf`, not `sscanf`. Its version number is the window's size instead,
+  so the code for OpenGL 1.0 (0x5f1190) never runs.
+- y goes up from the bottom for vertices under OpenGL and down from the
+  top under the others (`DAT_009dd034`'s sign); a rectangle's always goes
+  down.
+
+The sums of floats are in the original's order, and rounded where it rounds
+them: at the 53 bits the FPU has under OpenGL, another order moves a
+texture on the terrain by a last bit.
+
+`make replay-check` runs under Direct3D and calls none of this, so it was
+played with `tools/frames.py`: the skirmish (five frames, ticks 6200 to 7900),
+the mission and the tutorial (three each, up to tick 6240). With these
+functions ours and the rest the original's, each frame has the original's
+calls and pixels, and so does the skirmish with everything ours. In the
+mission everything ours differs, by the terrain's functions: 0x609d70 and
+0x60a630 keep a farthest depth that's off by a last bit at 53 bits, which
+moves the ground's vertices, and about 1200 pixels by 1 or 2 of 255. With
+those two the original's, it agrees.
+
+Not called in any of those games: 0x5f0960 (the stop), 0x5f1190, 0x5f17a0,
+0x5f1a40, 0x5f1cc0, 0x5f2140, 0x5f30e0, 0x5f4e90, 0x5f4fb0, 0x5f4fe0,
+0x5f6f20, 0x5f6fa0, 0x5f6fd0, 0x5f7de0 and 0x5f8480. Ten of them match, and
+the five equivalents (0x5f1190, 0x5f30e0, 0x5f6fd0, 0x5f7de0, 0x5f8480) were run
+beside the original in an emulator. Of 0x5f3e20, the devices without a driver
+weren't reached either way.
+0x5f03c0 (a match) runs only when the device has no pixel format of its own;
+whether it did wasn't counted.
+
+The equivalents are other registers, stack slots and loops' directions;
+config/hooks.tsv has each one's.
+
 ### The meshes' readers
 
 `src/mesh.cpp`: the header every `.msh` starts with

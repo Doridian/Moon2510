@@ -1,0 +1,2290 @@
+// The OpenGL renderer (0x5f03c0 to 0x5f8c60): the functions it puts in the
+// renderer's interface (src/renderer.h) and its start and stop. It draws in
+// immediate mode, in pixels, with everything already transformed.
+//
+// The replay check runs under Direct3D and calls none of it: tools/frames.py
+// plays it, and compares its frames with the original's.
+#include <windows.h>
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+#include "array.h"
+#include "game.h"
+#include "openglprocs.h"
+#include "player.h"
+#include "renderer.h"
+#include "terrain.h"
+#include "unitbase.h"
+#include "view.h"
+#include "globals.h"
+
+// Its names and slots, 355 of them
+struct Type_005c2750 {
+    const char *field_0;
+    FARPROC *field_4;
+};
+
+extern "C" Type_005c2750 g_OpenGLProcs[355];
+extern "C" HMODULE g_hOpenGL;
+
+extern "C" DWORD DAT_009dc56c;          // OpenGL's version, the major in the high word
+extern "C" unsigned DAT_009dc568;       // the next texture's name when glGenTextures gives 0
+extern "C" HGLRC DAT_009dc574;          // the context
+extern "C" HDC DAT_009dc578;            // the window's DC
+extern "C" HWND DAT_009dc57c;           // the window
+extern "C" float DAT_009dc564;          // 1 / half the width
+
+// The depth range: z * scale + offset
+extern "C" float DAT_00750f78;          // the scale
+extern "C" float DAT_009dc570;          // the offset
+
+// The mouse on the screen
+extern "C" float DAT_009dc7f8;
+extern "C" float DAT_009dc7f4;
+
+extern "C" void UnloadOpenGL()
+{
+    if (g_hOpenGL)
+        FreeLibrary(g_hOpenGL);
+}
+
+extern "C" int __stdcall LoadOpenGL(const char *name)
+{
+    g_hOpenGL = LoadLibraryExA(name, 0, 0);
+    if (!g_hOpenGL)
+        return 0;
+    for (int i = 0; i < 355; i++)
+        *g_OpenGLProcs[i].field_4 = GetProcAddress(g_hOpenGL, g_OpenGLProcs[i].field_0);
+    return 1;
+}
+
+// The depth range as a frame starts
+__forceinline void reset_depth_range()
+{
+    DAT_009dcfbc = 1;
+    DAT_009dcf48 = 0;
+    DAT_009dc570 = 0;
+    DAT_00750f78 = 1;
+}
+
+extern "C" int __stdcall FUN_005f0a20(const Type_005f0a20 *color, int clear)
+{
+    reset_depth_range();
+    g_glClearColor(color->red(), color->green(), color->blue(), color->alpha());
+    g_glClearDepth(1);
+    if (clear)
+        g_glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    if (DAT_00751238)
+        g_glShadeModel(GL_SMOOTH);
+    else
+        g_glShadeModel(GL_FLAT);
+    g_glEnable(GL_TEXTURE_2D);
+    g_glEnable(GL_COLOR_MATERIAL);
+    return 1;
+}
+
+extern "C" int __stdcall FUN_005f0ad0(int show)
+{
+    g_glFinish();
+    if (show)
+        return g_wglSwapBuffers(g_wglGetCurrentDC());
+    return 1;
+}
+
+// A vertex of DAT_009dcf68's or DAT_009dcf50's
+#define SEND(v) \
+    g_glTexCoord2fv((v).field_20); \
+    g_glColor3f((v).field_c.red(), (v).field_c.green(), (v).field_c.blue()); \
+    g_glVertex3fv((v).field_0.field_0)
+
+extern "C" void __stdcall FUN_005f0b00(Class_0073ae70 *texture, const Class_0073afa4 *faces, int mask)
+{
+    DAT_009dd0ac += faces->field_8;
+    if (!DAT_00751244 && (texture->field_44 & 0x40))
+        return;
+    if (texture->field_44 & 0x80) {
+        for (int i = 0; i < faces->field_8; i++) {
+            const Type_00603300 *face = &faces->field_4[i];
+            if (mask & face->field_6) {
+                const Type_005f3510 *b = &DAT_009dcf68.field_4[face->field_0[1]];
+                const Type_005f3510 *c = &DAT_009dcf68.field_4[face->field_0[2]];
+                const Type_005f3510 *a = &DAT_009dcf68.field_4[face->field_0[0]];
+                if ((c->field_0.y() - b->field_0.y()) * (b->field_0.x() - a->field_0.x())
+                        >= (b->field_0.y() - a->field_0.y()) * (c->field_0.x() - b->field_0.x())
+                    && !a->field_28 && !b->field_28 && !c->field_28) {
+                    DAT_009dcf50.field_4[DAT_009dcdb8 * 3] = DAT_009dcf68.field_4[face->field_0[0]];
+                    DAT_009dcf50.field_4[DAT_009dcdb8 * 3 + 1] = DAT_009dcf68.field_4[face->field_0[1]];
+                    DAT_009dcf50.field_4[DAT_009dcdb8 * 3 + 2] = DAT_009dcf68.field_4[face->field_0[2]];
+                    Class_0073ae70 **slot = &DAT_009dcdc0.field_4[DAT_009dcdb8].field_0;
+                    Class_0073ae70 *old = *slot;
+                    *slot = texture;
+                    if (texture)
+                        texture->field_4++;
+                    if (old)
+                        old->FUN_005ed2c0();
+                    DAT_009dcdc0.field_4[DAT_009dcdb8].field_4 = DAT_009dd094;
+                    DAT_009dcdb8++;
+                }
+            }
+        }
+    } else {
+        texture->FUN_005ed240(DAT_009dd094, 0x1000);
+        for (int i = 0; i < faces->field_8; i++) {
+            const Type_00603300 *face = &faces->field_4[i];
+            if (mask & face->field_6) {
+                const Type_005f3510 *c = &DAT_009dcf68.field_4[face->field_0[2]];
+                const Type_005f3510 *b = &DAT_009dcf68.field_4[face->field_0[1]];
+                const Type_005f3510 *a = &DAT_009dcf68.field_4[face->field_0[0]];
+                if ((c->field_0.y() - b->field_0.y()) * (b->field_0.x() - a->field_0.x())
+                        >= (b->field_0.y() - a->field_0.y()) * (c->field_0.x() - b->field_0.x())
+                    && !(a->field_28 | b->field_28 | c->field_28)) {
+                    DAT_009dd0b0++;
+                    int second = face->field_0[1];
+                    int first = face->field_0[0];
+                    int third = face->field_0[2];
+                    g_glBegin(GL_TRIANGLES);
+                    SEND(DAT_009dcf68.field_4[first]);
+                    SEND(DAT_009dcf68.field_4[third]);
+                    SEND(DAT_009dcf68.field_4[second]);
+                    g_glEnd();
+                }
+            }
+        }
+    }
+}
+
+extern "C" void __stdcall FUN_005f0e70(int on)
+{
+    if (on)
+        g_glEnable(GL_TEXTURE_2D);
+    else
+        g_glDisable(GL_TEXTURE_2D);
+}
+
+// The filter of the texture that's taken
+__forceinline void set_filter(float filter, float smaller)
+{
+    g_glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, smaller);
+    g_glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
+}
+
+__forceinline void set_wrap(float wrap)
+{
+    g_glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap);
+    g_glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap);
+}
+
+extern "C" void __stdcall FUN_005f0ea0(const Type_0061a5b0 *texture)
+{
+    g_glEnable(GL_TEXTURE_2D);
+    g_glBindTexture(GL_TEXTURE_2D, texture->field_30);
+    if (DAT_0075123c)
+        set_filter(GL_LINEAR, GL_LINEAR);
+    else
+        set_filter(GL_NEAREST, GL_NEAREST);
+    if (!(texture->field_4 & 0x70)) {
+        g_glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
+        g_glDisable(GL_BLEND);
+    } else {
+        g_glEnable(GL_BLEND);
+        g_glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
+        g_glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    }
+}
+
+extern "C" void __stdcall FUN_005f0f70(Type_0061a5b0 *texture)
+{
+    g_glDeleteTextures(1, &texture->field_30);
+    texture->field_58 = 0;
+    texture->field_30 = 0;
+}
+
+extern "C" int __stdcall FUN_005f0fa0(Type_0061a5b0 *texture)
+{
+    unsigned levels = texture->field_14;
+    int size = texture->field_28;
+    unsigned width = texture->field_c;
+    unsigned height = texture->field_10;
+    const DWORD *pixels = texture->field_2c;
+    unsigned skip = 0x1000 - texture->field_54;
+    for (unsigned i = 0; i != skip; i++) {
+        if (width <= 32 || levels <= 1)
+            break;
+        pixels += height * width;
+        size -= height * width;
+        width >>= 1;
+        height >>= 1;
+        levels--;
+    }
+    int components = 0;
+    if (!(texture->field_4 & 0x70))
+        components = GL_RGB;
+    else if (texture->field_4 & 0x10)
+        components = GL_RGBA;
+    else if (texture->field_4 & 0x60)
+        components = GL_RGBA;
+    g_glEnable(GL_TEXTURE_2D);
+    texture->field_30 = 0;
+    g_glGenTextures(1, &texture->field_30);
+    if (texture->field_30 == 0)
+        texture->field_30 = DAT_009dc568++;
+    if (texture->field_30 > 0)
+        g_glBindTexture(GL_TEXTURE_2D, texture->field_30);
+    for (unsigned level = 0; level < levels; level++) {
+        g_glTexImage2D(GL_TEXTURE_2D, level, components, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE,
+                       pixels);
+        pixels += height * width;
+        width >>= 1;
+        height >>= 1;
+    }
+    if (DAT_0075123c)
+        set_filter(GL_LINEAR, GL_LINEAR);
+    else
+        set_filter(GL_NEAREST, GL_NEAREST);
+    set_wrap(GL_REPEAT);
+    if (texture->field_30 > 0)
+        g_glBindTexture(GL_TEXTURE_2D, 0);
+    texture->field_58 = texture->field_54;
+    return texture->field_30 > 0;
+}
+
+// OpenGL 1.0's, without texture names: uploaded each time it's taken
+extern "C" int __stdcall FUN_005f1190(Type_0061a5b0 *texture)
+{
+    unsigned width = texture->field_c;
+    unsigned height = texture->field_10;
+    unsigned levels = texture->field_14;
+    int size = texture->field_28;
+    const DWORD *pixels = texture->field_2c;
+    unsigned skip = 0x1000 - texture->field_54;
+    for (unsigned i = 0; i != skip; i++) {
+        if (width <= 32 || levels <= 1)
+            break;
+        pixels += height * width;
+        size -= height * width;
+        width >>= 1;
+        height >>= 1;
+        levels--;
+    }
+    g_glEnable(GL_TEXTURE_2D);
+    texture->field_30 = 0;
+    for (unsigned level = 0; level < levels; level++) {
+        g_glTexImage2D(GL_TEXTURE_2D, level, 4, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+        pixels += height * width;
+        width >>= 1;
+        height >>= 1;
+    }
+    if (DAT_0075123c)
+        set_filter(GL_LINEAR, GL_LINEAR);
+    else
+        set_filter(GL_NEAREST, GL_NEAREST);
+    set_wrap(GL_REPEAT);
+    texture->field_58 = 0;
+    return 1;
+}
+
+// Whether a triangle's vertex can be drawn: not far off the screen, and in
+// depth
+#define INSIDE(p) \
+    ((p)->x() >= -2000 && (p)->x() <= 2000 && (p)->y() >= -2000 && (p)->y() <= 2000 \
+     && (p)->z() >= 0 && (p)->z() <= 1)
+
+#define VERTEX(p) g_glVertex3f((p)->x(), (p)->y(), (p)->z() * DAT_00750f78 + DAT_009dc570)
+
+// Whether it doesn't face away
+#define FACES(a, b, c) \
+    ((b->x() - a->x()) * (c->y() - b->y()) >= (c->x() - b->x()) * (b->y() - a->y()))
+
+extern "C" void __stdcall FUN_005f12e0(
+    const Type_005f12e0 *a, const Type_005f0a20 *a_color, float a_u, float a_v,
+    const Type_005f12e0 *b, const Type_005f0a20 *b_color, float b_u, float b_v,
+    const Type_005f12e0 *c, const Type_005f0a20 *c_color, float c_u, float c_v)
+{
+    DAT_009dd0ac++;
+    if (INSIDE(a) && INSIDE(b) && INSIDE(c)) {
+        DAT_009dd0b0++;
+        g_glBegin(GL_TRIANGLES);
+        g_glColor3fv(a_color->field_0);
+        g_glTexCoord2f(a_u, a_v);
+        VERTEX(a);
+        g_glColor3fv(b_color->field_0);
+        g_glTexCoord2f(b_u, b_v);
+        VERTEX(b);
+        g_glColor3fv(c_color->field_0);
+        g_glTexCoord2f(c_u, c_v);
+        VERTEX(c);
+        g_glEnd();
+    }
+}
+
+extern "C" void __stdcall FUN_005f1540(
+    const Type_005f12e0 *a, const Type_005f0a20 *a_color, float a_u, float a_v, float a_fog,
+    const Type_005f12e0 *b, const Type_005f0a20 *b_color, float b_u, float b_v, float b_fog,
+    const Type_005f12e0 *c, const Type_005f0a20 *c_color, float c_u, float c_v, float c_fog)
+{
+    DAT_009dd0ac++;
+    if (INSIDE(a) && INSIDE(b) && INSIDE(c)) {
+        DAT_009dd0b0++;
+        g_glBegin(GL_TRIANGLES);
+        g_glColor3fv(a_color->field_0);
+        g_glTexCoord2f(a_u, a_v);
+        VERTEX(a);
+        g_glColor3fv(b_color->field_0);
+        g_glTexCoord2f(b_u, b_v);
+        VERTEX(b);
+        g_glColor3fv(c_color->field_0);
+        g_glTexCoord2f(c_u, c_v);
+        VERTEX(c);
+        g_glEnd();
+    }
+}
+
+extern "C" void __stdcall FUN_005f17a0(
+    const Type_005f12e0 *a, const Type_005f0a20 *a_color, float a_u, float a_v, float a_fog,
+    const Type_005f12e0 *b, const Type_005f0a20 *b_color, float b_u, float b_v, float b_fog,
+    const Type_005f12e0 *c, const Type_005f0a20 *c_color, float c_u, float c_v, float c_fog, float alpha)
+{
+    DAT_009dd0ac++;
+    if (INSIDE(a) && INSIDE(b) && INSIDE(c)) {
+        DAT_009dd0b0++;
+        g_glBegin(GL_TRIANGLES);
+        g_glColor4f(a_color->red(), a_color->green(), a_color->blue(), alpha);
+        g_glTexCoord2f(a_u, a_v);
+        VERTEX(a);
+        g_glColor4f(b_color->red(), b_color->green(), b_color->blue(), alpha);
+        g_glTexCoord2f(b_u, b_v);
+        VERTEX(b);
+        g_glColor4f(c_color->red(), c_color->green(), c_color->blue(), alpha);
+        g_glTexCoord2f(c_u, c_v);
+        VERTEX(c);
+        g_glEnd();
+    }
+}
+
+extern "C" void __stdcall FUN_005f1a40(
+    const Type_005f12e0 *a, const Type_005f0a20 *a_color, float a_u, float a_v, float a_fog,
+    const Type_005f12e0 *b, const Type_005f0a20 *b_color, float b_u, float b_v, float b_fog,
+    const Type_005f12e0 *c, const Type_005f0a20 *c_color, float c_u, float c_v, float c_fog)
+{
+    DAT_009dd0ac++;
+    if (FACES(a, b, c) && INSIDE(a) && INSIDE(b) && INSIDE(c)) {
+        DAT_009dd0b0++;
+        g_glBegin(GL_TRIANGLES);
+        g_glColor3fv(a_color->field_0);
+        g_glTexCoord2f(a_u, a_v);
+        VERTEX(a);
+        g_glColor3fv(b_color->field_0);
+        g_glTexCoord2f(b_u, b_v);
+        VERTEX(b);
+        g_glColor3fv(c_color->field_0);
+        g_glTexCoord2f(c_u, c_v);
+        VERTEX(c);
+        g_glEnd();
+    }
+}
+
+extern "C" void __stdcall FUN_005f1cc0(
+    const Type_005f12e0 *a, const Type_005f0a20 *a_color, float a_u, float a_v,
+    const Type_005f12e0 *b, const Type_005f0a20 *b_color, float b_u, float b_v,
+    const Type_005f12e0 *c, const Type_005f0a20 *c_color, float c_u, float c_v)
+{
+    if (INSIDE(a) && INSIDE(b) && INSIDE(c)) {
+        g_glBegin(GL_TRIANGLES);
+        g_glColor4fv(a_color->field_0);
+        g_glTexCoord2f(a_u, a_v);
+        VERTEX(a);
+        g_glColor4fv(b_color->field_0);
+        g_glTexCoord2f(b_u, b_v);
+        VERTEX(b);
+        g_glColor4fv(c_color->field_0);
+        g_glTexCoord2f(c_u, c_v);
+        VERTEX(c);
+        g_glEnd();
+    }
+}
+
+extern "C" void __stdcall FUN_005f1f00(
+    const Type_005f12e0 *a, const Type_005f0a20 *a_color, float a_u, float a_v, float a_fog,
+    const Type_005f12e0 *b, const Type_005f0a20 *b_color, float b_u, float b_v, float b_fog,
+    const Type_005f12e0 *c, const Type_005f0a20 *c_color, float c_u, float c_v, float c_fog)
+{
+    if (INSIDE(a) && INSIDE(b) && INSIDE(c)) {
+        g_glBegin(GL_TRIANGLES);
+        g_glColor4fv(a_color->field_0);
+        g_glTexCoord2f(a_u, a_v);
+        VERTEX(a);
+        g_glColor4fv(b_color->field_0);
+        g_glTexCoord2f(b_u, b_v);
+        VERTEX(b);
+        g_glColor4fv(c_color->field_0);
+        g_glTexCoord2f(c_u, c_v);
+        VERTEX(c);
+        g_glEnd();
+    }
+}
+
+extern "C" void __stdcall FUN_005f2140(
+    const Type_005f12e0 *a, const Type_005f0a20 *a_color, float a_u, float a_v, float a_fog,
+    const Type_005f12e0 *b, const Type_005f0a20 *b_color, float b_u, float b_v, float b_fog,
+    const Type_005f12e0 *c, const Type_005f0a20 *c_color, float c_u, float c_v, float c_fog)
+{
+    if (INSIDE(a) && INSIDE(b) && INSIDE(c) && FACES(a, b, c)) {
+        g_glBegin(GL_TRIANGLES);
+        g_glColor4fv(a_color->field_0);
+        g_glTexCoord2f(a_u, a_v);
+        VERTEX(a);
+        g_glColor4fv(b_color->field_0);
+        g_glTexCoord2f(b_u, b_v);
+        VERTEX(b);
+        g_glColor4fv(c_color->field_0);
+        g_glTexCoord2f(c_u, c_v);
+        VERTEX(c);
+        g_glEnd();
+    }
+}
+
+extern "C" void __stdcall FUN_005f23b0()
+{
+    g_glDisable(GL_BLEND);
+}
+
+extern "C" void __stdcall FUN_005f23c0()
+{
+    g_glEnable(GL_BLEND);
+    g_glBlendFunc(GL_ONE, GL_ONE);
+}
+
+extern "C" void __stdcall FUN_005f23e0()
+{
+    g_glEnable(GL_BLEND);
+    g_glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
+    g_glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+}
+
+extern "C" void __stdcall FUN_005f2420(int on)
+{
+    g_glDepthMask(on);
+}
+
+extern "C" void __stdcall FUN_005f2440(int test)
+{
+    g_glDepthFunc(test ? GL_LEQUAL : GL_ALWAYS);
+}
+
+extern "C" void __stdcall FUN_005f2460(int repeat)
+{
+    if (repeat)
+        set_wrap(GL_REPEAT);
+    else
+        set_wrap(GL_CLAMP);
+}
+
+extern "C" int __stdcall FUN_005f3940(const Class_0073afa4 *faces)
+{
+    int count = faces->field_8;
+    for (int i = 0; i < count; i++) {
+        const Type_00603300 *face = &faces->field_4[i];
+        const Type_005f3510 *a = &DAT_009dcf68.field_4[face->field_0[0]];
+        if (a->field_28)
+            continue;
+        const Type_005f3510 *b = &DAT_009dcf68.field_4[face->field_0[1]];
+        if (b->field_28)
+            continue;
+        const Type_005f3510 *c = &DAT_009dcf68.field_4[face->field_0[2]];
+        if (c->field_28)
+            continue;
+        float ax = a->field_0.x(), ay = a->field_0.y();
+        float bx = b->field_0.x(), by = b->field_0.y();
+        float cx = c->field_0.x(), cy = c->field_0.y();
+        float x = DAT_009dc7f8, y = DAT_009dc7f4;
+        if ((cy - by) * (bx - ax) - (by - ay) * (cx - bx) > 0
+            && (by - ay) * (ax - x) - (ay - y) * (bx - ax) > 0
+            && (cy - by) * (bx - x) - (by - y) * (cx - bx) > 0
+            && (ay - cy) * (cx - x) - (cy - y) * (ax - cx) > 0)
+            return 1;
+    }
+    return 0;
+}
+
+extern "C" void __stdcall FUN_005f3b20(int unused)
+{
+    Class_0073ae70 *texture = 0;
+    int image = 0;
+    BOOL first = TRUE;
+    for (int i = 0; i < DAT_009dcdb8; i++) {
+        if (!DAT_009dcf50.field_4[i * 3].field_28 && !DAT_009dcf50.field_4[i * 3 + 1].field_28
+            && !DAT_009dcf50.field_4[i * 3 + 2].field_28) {
+            Type_005fff60 *kept = &DAT_009dcdc0.field_4[i];
+            if (kept->field_0 != texture || image != kept->field_4 || first) {
+                first = FALSE;
+                kept->field_0->FUN_005ed240(kept->field_4, 0x1000);
+            }
+            texture = kept->field_0;
+            image = kept->field_4;
+            DAT_009dd0b0++;
+            g_glBegin(GL_TRIANGLES);
+            int middle = i * 3 + 1;
+            SEND(DAT_009dcf50.field_4[middle - 1]);
+            SEND(DAT_009dcf50.field_4[middle + 1]);
+            SEND(DAT_009dcf50.field_4[middle]);
+            g_glEnd();
+        }
+    }
+}
+
+extern "C" void __stdcall FUN_005f3cd0(float left, float right, float top, float bottom, float u_left,
+                                       float u_right, float v_top, float v_bottom, DWORD color, float z)
+{
+    DAT_009dd0ac += 2;
+    DAT_009dd0b0 += 2;
+    top = DAT_009dd03c * 2 - top - 1;
+    bottom = DAT_009dd03c * 2 - bottom - 1;
+    g_glBegin(GL_TRIANGLE_FAN);
+    float a = (color >> 24) * (1 / 256.0f);
+    float b = (color >> 16 & 0xff) * (1 / 256.0f);
+    float g = (color >> 8 & 0xff) * (1 / 256.0f);
+    float r = (color & 0xff) * (1 / 256.0f);
+    g_glColor4f(r, g, b, a);
+    g_glTexCoord2f(u_right, v_top);
+    g_glVertex3f(right, top, z);
+    g_glTexCoord2f(u_left, v_top);
+    g_glVertex3f(left, top, z);
+    g_glTexCoord2f(u_left, v_bottom);
+    g_glVertex3f(left, bottom, z);
+    g_glTexCoord2f(u_right, v_bottom);
+    g_glVertex3f(right, bottom, z);
+    g_glEnd();
+}
+
+// Its settings: whether each backend is enumerated ("Graphics/Enumeration")
+
+extern "C" void FUN_005c1540();                                 // Direct3D's objects let go of
+extern "C" void FUN_0040a810();                                 // the window back in its place
+extern "C" int __stdcall FUN_0040a880(int width, int height);   // the window that large inside
+extern "C" int FUN_0040a910();                                  // the window over the whole screen
+extern "C" void __stdcall FUN_0040b4e0(int x, int y);           // the window moved there
+// The screen's mode set
+extern "C" int __stdcall FUN_005c21a0(int width, int height, int bits, int a);
+
+// OpenGL let go of
+__forceinline void stop()
+{
+    DAT_009dd09c = 0;
+    reset_depth_range();
+    g_wglMakeCurrent(0, 0);
+    g_wglDeleteContext(DAT_009dc574);
+    if (DAT_009dc578)
+        ReleaseDC(DAT_009dc57c, DAT_009dc578);
+    DAT_009dd120 = 0;
+    DAT_009dd124 = 0;
+    DAT_009dd128 = 0;
+    DAT_009dd130 = 0;
+    DAT_009dd134 = 0;
+    DAT_009dd138 = 0;
+    DAT_009dd13c = 0;
+    DAT_009dd15c = 0;
+    DAT_009dd100 = 0;
+    DAT_009dd104 = 0;
+    DAT_009dd108 = 0;
+    DAT_009dd064 = 0;
+    UnloadOpenGL();
+}
+
+extern "C" void __stdcall FUN_005f0960(int window)
+{
+    stop();
+    if (window) {
+        FUN_005c1540();
+        FUN_0040a810();
+    }
+}
+
+extern "C" BYTE DAT_009dc558;                       // DAT_00750f80 is filled (bit 0)
+extern "C" PIXELFORMATDESCRIPTOR DAT_00750f80;      // the format asked for
+extern "C" PIXELFORMATDESCRIPTOR DAT_009dc530;      // the last one the driver has
+
+// What a format the player chose doesn't settle: the closest one the driver
+// has to 16 bits of colour and of depth. The walk over all of them keeps
+// nothing.
+extern "C" BOOL __stdcall FUN_005f03c0(HDC dc, int fullscreen)
+{
+    if (!(DAT_009dc558 & 1)) {
+        DAT_009dc558 |= 1;
+        DAT_00750f80.dwFlags = (!fullscreen) << 2 | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER;
+        DAT_00750f80.iPixelType = PFD_TYPE_RGBA;
+        DAT_00750f80.cColorBits = 24;
+        DAT_00750f80.cRedBits = 8;
+        DAT_00750f80.cRedShift = 0;
+        DAT_00750f80.cGreenBits = 8;
+        DAT_00750f80.cGreenShift = 8;
+        DAT_00750f80.cBlueBits = 8;
+        DAT_00750f80.cBlueShift = 16;
+        DAT_00750f80.cAlphaBits = 0;
+        DAT_00750f80.cAlphaShift = 0;
+        DAT_00750f80.cAccumBits = 0;
+        DAT_00750f80.cAccumRedBits = 0;
+        DAT_00750f80.cAccumGreenBits = 0;
+        DAT_00750f80.cAccumBlueBits = 0;
+        DAT_00750f80.cAccumAlphaBits = 0;
+        DAT_00750f80.cDepthBits = 16;
+        DAT_00750f80.cStencilBits = 0;
+        DAT_00750f80.cAuxBuffers = 0;
+        DAT_00750f80.iLayerType = PFD_MAIN_PLANE;
+        DAT_00750f80.bReserved = 0;
+        DAT_00750f80.dwLayerMask = 0;
+        DAT_00750f80.dwVisibleMask = 0;
+        DAT_00750f80.dwDamageMask = 0;
+    }
+    int count = g_wglDescribePixelFormat(dc, 1, sizeof(PIXELFORMATDESCRIPTOR), &DAT_009dc530);
+    for (int i = 2; i < count; i++)
+        g_wglDescribePixelFormat(dc, i, sizeof(PIXELFORMATDESCRIPTOR), &DAT_009dc530);
+    memset(&DAT_00750f80, 0, sizeof(DAT_00750f80));
+    DAT_00750f80.nSize = sizeof(DAT_00750f80);
+    DAT_00750f80.dwFlags = (fullscreen ? 0 : PFD_DRAW_TO_WINDOW) | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER;
+    DAT_00750f80.cDepthBits = 16;
+    DAT_00750f80.cColorBits = 16;
+    int format = g_wglChoosePixelFormat(dc, &DAT_00750f80);
+    if (!format)
+        return FALSE;
+    return SetPixelFormat(dc, format, &DAT_00750f80) != 0;
+}
+
+extern "C" const char DAT_00750fe8[];   // two numbers with a dot between
+
+// The functions the table gets that come after its start, and two that
+// other backends share: FUN_0049bd90 returns 0 and FUN_00547ac0 does nothing
+extern "C" int __stdcall FUN_005f24d0(const Class_0073af84 *node);
+extern "C" int __stdcall FUN_005f30e0(const Class_0073af84 *node, const Type_005f0a20 *color, float unused);
+extern "C" int __stdcall FUN_005f3510(const Class_0073af84 *node);
+extern "C" int __stdcall FUN_00621cd0(const Class_0073af84 *node);
+extern "C" void __stdcall FUN_005f4e90(const Class_0073af84 *node, float u, float u_scale, float v,
+                                       float v_scale);
+extern "C" void __stdcall FUN_005f4f30(int linear, int levels);
+extern "C" void __stdcall FUN_005f4fb0(int on);
+extern "C" int __stdcall FUN_005f4fe0(const Type_0061a5b0 *texture, const DWORD *pixels);
+extern "C" void __stdcall FUN_005f5080(const Type_005f0a20 *color);
+extern "C" void __stdcall FUN_005f50c0(int on);
+extern "C" void __stdcall FUN_005f50d0(int a, int arrows, int terrains, int resources);
+extern "C" void __stdcall FUN_005f6e30(int left, int top, int right, int bottom, DWORD *pixels);
+extern "C" void __stdcall FUN_005f6fa0(float near_z, float far_z);
+extern "C" void __stdcall FUN_005f6fd0(float red, float green, float blue);
+extern "C" void __stdcall FUN_005f7130(int x1, int y1, int x2, int y2, float x, float y, int angle,
+                                       float left, float top, float right, float bottom);
+extern "C" void __stdcall FUN_005f7770(int x1, int y1, int x2, int y2, float x, float y, int angle,
+                                       float left, float top, float right, float bottom,
+                                       const Type_005f0a20 *color, int fogged);
+extern "C" void __stdcall FUN_005f7de0(int x1, int y1, int x2, int y2, float x, float y, int angle,
+                                       float left, float top, float right, float bottom,
+                                       float alpha, int fogged);
+extern "C" int __stdcall FUN_0049bd90();
+extern "C" void __stdcall FUN_00547ac0(Type_0061a5b0 *texture);
+
+extern "C" int __stdcall FUN_005f0530(const char *library, HWND window, int fullscreen, unsigned width,
+                                      unsigned height, int bits, int format)
+{
+    if (LoadOpenGL(library)) {
+        DAT_009dc57c = window;
+        DAT_009dc568 = 1;
+        if (fullscreen) {
+            if (!FUN_005c21a0(width, height, bits, 8))
+                return 0;
+            if (!FUN_0040a910())
+                return 0;
+        } else {
+            ShowWindow(window, SW_SHOWNORMAL);
+            if (!FUN_0040a880(width, height))
+                return 0;
+        }
+        DAT_009dc578 = GetDC(window);
+        if (format >= 0) {
+            PIXELFORMATDESCRIPTOR description;
+            memset(&description, 0, sizeof(description));
+            description.nSize = sizeof(description);
+            if (!g_wglDescribePixelFormat(DAT_009dc578, format, sizeof(description), &description))
+                return 0;
+            if (!SetPixelFormat(DAT_009dc578, format, &description))
+                return 0;
+        } else if (!FUN_005f03c0(DAT_009dc578, fullscreen))
+            return 0;
+        DAT_009dc574 = g_wglCreateContext(DAT_009dc578);
+        if (DAT_009dc574) {
+            DAT_009dd0d8 = 0;
+            if (g_wglMakeCurrent(DAT_009dc578, DAT_009dc574)) {
+                float half = (float)(width >> 1);
+                DAT_009dd038 = half;
+                DAT_009dd034 = half;
+                DAT_009dd040 = half;
+                DAT_009dd03c = (float)(height >> 1);
+                DAT_009dd0bc = 1;
+                DAT_009dd0c0 = 1;
+                DAT_009dd0c4 = 0;
+                DAT_009dc564 = 1 / half;
+                g_glEnable(GL_DEPTH_TEST);
+                g_glDepthFunc(GL_LEQUAL);
+                g_glShadeModel(GL_SMOOTH);
+                g_glEnable(GL_COLOR_MATERIAL);
+                g_glMatrixMode(GL_PROJECTION);
+                g_glLoadIdentity();
+                // A pixel a unit, y up from the bottom
+                g_glOrtho(0, width, 0, height, 0, -1);
+                g_glMatrixMode(GL_MODELVIEW);
+                g_glLoadIdentity();
+                g_glEnable(GL_DITHER);
+                DAT_009dd09c = 1;
+                // It means sscanf, but reads the version from the standard
+                // input, which the game hasn't got: width and height stay as
+                // they are, so the version is never 1.0 and FUN_005f1190
+                // never used
+                const GLubyte *version = g_glGetString(GL_VERSION);
+                scanf(DAT_00750fe8, version, &width, &height);
+                DAT_009dc56c = (width << 16) + height;
+                g_glGetString(GL_EXTENSIONS);
+                DAT_009dd120 = FUN_005f0a20;
+                DAT_009dd124 = FUN_005f0ad0;
+                DAT_009dd128 = FUN_005f0b00;
+                DAT_009dd130 = FUN_005f0e70;
+                DAT_009dd134 = FUN_005f0ea0;
+                DAT_009dd138 = FUN_005f0fa0;
+                DAT_009dd13c = FUN_005f0f70;
+                DAT_009dd15c = FUN_005f12e0;
+                DAT_009dd160 = FUN_005f1540;
+                DAT_009dd164 = FUN_005f17a0;
+                DAT_009dd168 = FUN_005f1a40;
+                DAT_009dd16c = FUN_005f1cc0;
+                DAT_009dd170 = FUN_005f1f00;
+                DAT_009dd174 = FUN_005f2140;
+                DAT_009dd180 = FUN_005f24d0;
+                DAT_009dd17c = FUN_005f30e0;
+                DAT_009dd184 = FUN_00621cd0;
+                DAT_009dd188 = FUN_005f3510;
+                DAT_009dd12c = FUN_005f3940;
+                DAT_009dd100 = FUN_005f23c0;
+                DAT_009dd104 = FUN_005f23b0;
+                DAT_009dd108 = FUN_005f23e0;
+                DAT_009dd118 = FUN_005f2460;
+                DAT_009dd110 = FUN_005f2420;
+                DAT_009dd114 = FUN_005f2440;
+                DAT_009dd18c = FUN_005f4e90;
+                DAT_009dd150 = FUN_005f4f30;
+                DAT_009dd154 = FUN_005f4fb0;
+                DAT_009dd068 = FUN_005f4fe0;
+                DAT_009dd070 = FUN_005f3b20;
+                DAT_009dd064 = FUN_005f3cd0;
+                DAT_009dd158 = FUN_005f5080;
+                DAT_009dd11c = FUN_005f50c0;
+                DAT_009dd054 = FUN_005f50d0;
+                DAT_009dd084 = FUN_005f6e30;
+                DAT_009dcfb8 = FUN_005f6fa0;
+                DAT_009dd06c = FUN_0049bd90;
+                DAT_009dd074 = FUN_005f6fd0;
+                DAT_009dcfb4 = FUN_005f7130;
+                DAT_009dcfb0 = FUN_005f7770;
+                DAT_009dcfac = FUN_005f7de0;
+                if (DAT_009dc56c < 0x10001) {
+                    DAT_009dd138 = FUN_005f1190;
+                    DAT_009dd13c = FUN_00547ac0;
+                }
+                return 1;
+            }
+            DAT_009dd09c = 0;
+        }
+    }
+    return 0;
+}
+
+extern "C" int __stdcall FUN_005f4d50(const Class_0073aec0 *device, HWND window)
+{
+    FUN_0040b4e0(0, 0);
+    if (device->field_1c) {
+        int monitor = FUN_005ffd30(device->field_1c);
+        if (monitor >= 0)
+            FUN_0040b4e0(DAT_009dcf9c[monitor].field_14, DAT_009dcf9c[monitor].field_18);
+    }
+    int started = FUN_005f0530(device->field_2c.field_0->field_c, window, device->field_18,
+                               device->field_14->field_c, device->field_14->field_10,
+                               device->field_14->field_14,
+                               device->field_20[(device->field_14->field_14 - 16) / 8]);
+    if (!started) {
+        stop();
+        FUN_005c1540();
+        FUN_0040a810();
+    }
+    return started;
+}
+
+extern "C" void __stdcall FUN_005f4e90(const Class_0073af84 *node, float u, float u_scale, float v,
+                                       float v_scale)
+{
+    float uo = u, uso = u_scale, vo = v, vso = v_scale;
+    float su = uso * DAT_009dd0c0;
+    float sv = vso * DAT_009dd0c0;
+    float ou = uo * DAT_009dd0c0;
+    float ov = vo * DAT_009dd0c0;
+    for (int i = 0; i < (int)node->field_14; i++) {
+        DAT_009dcf68.field_4[i].field_20[0] = node->field_4[i >> 2].x(i & 3) * su + ou;
+        DAT_009dcf68.field_4[i].field_20[1] = node->field_4[i >> 2].y(i & 3) * sv + ov;
+    }
+}
+
+extern "C" void __stdcall FUN_005f4f30(int linear, int levels)
+{
+    if (linear) {
+        if (levels)
+            g_glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_LINEAR);
+        else
+            g_glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        g_glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    } else
+        set_filter(GL_NEAREST, GL_NEAREST);
+}
+
+extern "C" void __stdcall FUN_005f4fb0(int on)
+{
+    if (on)
+        g_glEnable(GL_DITHER);
+    else
+        g_glDisable(GL_DITHER);
+}
+
+extern "C" int __stdcall FUN_005f4fe0(const Type_0061a5b0 *texture, const DWORD *pixels)
+{
+    DWORD *to = (DWORD *)FUN_006f32e0(texture->field_c * texture->field_10 * 4);
+    DWORD *rgba = to;
+    for (int i = 0; i < 256 * 192; i++) {
+        DWORD pixel = *pixels++;
+        *to++ = (pixel >> 16 & 0xff) | (pixel & 0xff) << 16 | (pixel & 0xff00ff00);
+    }
+    g_glTexImage2D(GL_TEXTURE_2D, 0, 4, texture->field_c, texture->field_10, 0, GL_RGBA,
+                   GL_UNSIGNED_BYTE, rgba);
+    FUN_0071e2bc(rgba);
+    return 1;
+}
+
+extern "C" void __stdcall FUN_005f5080(const Type_005f0a20 *color)
+{
+    float rgba[4];
+    rgba[0] = color->red();
+    rgba[1] = color->green();
+    rgba[2] = color->blue();
+    rgba[3] = 0;
+    g_glFogfv(GL_FOG_COLOR, rgba);
+}
+
+// The fog isn't drawn, whatever it's asked
+extern "C" void __stdcall FUN_005f50c0(int on)
+{
+    g_glDisable(GL_FOG);
+}
+
+extern "C" void __stdcall FUN_005f6e30(int left, int top, int right, int bottom, DWORD *pixels)
+{
+    g_glFinish();
+    int width = right - left + 1;
+    int height = bottom - top;
+    g_glReadPixels(left, DAT_009dcf3c - bottom - 2, width, height + 1, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+    // OpenGL reads from the bottom up: swap the rows
+    for (int y = top; y < (top + bottom) / 2; y++) {
+        for (int x = left; x <= right; x++) {
+            DWORD *a = pixels + (y - top) * width + (x - left);
+            DWORD *b = pixels + (height - (y - top)) * (right - left + 1) + (x - left);
+            DWORD pixel = *b;
+            *b = *a;
+            *a = pixel;
+        }
+    }
+}
+
+// The game's console: a line at a row and column
+extern "C" void __cdecl FUN_00619810(int column, int row, const char *format, ...);
+
+// Its formats
+extern "C" const char DAT_00751078[];
+extern "C" const char DAT_00751064[];
+extern "C" const char DAT_00751050[];
+extern "C" const char DAT_0075103c[];
+
+// The console command OpenGL.ShowInfo
+extern "C" void __cdecl FUN_005f6f20()
+{
+    FUN_00619810(0, 15, DAT_00751078, g_glGetString(GL_VENDOR));
+    FUN_00619810(0, 16, DAT_00751064, g_glGetString(GL_RENDERER));
+    FUN_00619810(0, 17, DAT_00751050, g_glGetString(GL_VERSION));
+    FUN_00619810(0, 18, DAT_0075103c, g_glGetString(GL_EXTENSIONS));
+}
+
+extern "C" void __stdcall FUN_005f6fa0(float near_z, float far_z)
+{
+    DAT_009dcfbc = far_z;
+    DAT_009dcf48 = near_z;
+    DAT_00750f78 = (far_z - near_z) * 1;
+    DAT_009dc570 = near_z;
+}
+
+__forceinline WORD gamma_level(float level, float gamma)
+{
+    float value = (float)pow(level, gamma) * 65535.0f;
+    if (value < 0.0f)
+        value = 0.0f;
+    else if (value > 65535.0f)
+        value = 65535.0f;
+    return (WORD)((int)value & 0xff00);
+}
+
+extern "C" void __stdcall FUN_005f6fd0(float red, float green, float blue)
+{
+    WORD ramp[3][256];
+    red = 1 / red;
+    green = 1 / green;
+    blue = 1 / blue;
+    for (int i = 0; i < 255; i++) {
+        float level = i * (1 / 255.0f);
+        ramp[0][i] = gamma_level(level, red);
+        ramp[1][i] = gamma_level(level, green);
+        ramp[2][i] = gamma_level(level, blue);
+    }
+    HDC dc = GetDC(g_hMainWindow);
+    SetDeviceGammaRamp(dc, ramp);
+}
+
+extern "C" const char DAT_00740ef0[];   // the settings' key
+extern "C" const char DAT_00751034[];   // the backend's value there
+extern "C" const char DAT_00751024[];   // the library
+extern "C" const char DAT_0074cc84[];   // whether software's are enumerated
+extern "C" const char DAT_0074cc78[];   // and hardware's
+extern "C" void __stdcall FUN_005f3e20(HWND window, const char *library, const char *prefix);
+
+// A key of the settings, the player's and the machine's
+struct Type_005f4bf0 {
+    __forceinline Type_005f4bf0(const char *name, DWORD *disposition)
+    {
+        field_0 = 0;
+        field_4 = 0;
+        RegCreateKeyExA(DAT_00a6a254, name, 0, 0, 0, KEY_READ, 0, &field_4, disposition);
+        RegCreateKeyExA(DAT_00a6a250, name, 0, 0, 0, KEY_ALL_ACCESS, 0, &field_0, disposition);
+    }
+
+    // (a root that is one of them is forgotten)
+    __forceinline ~Type_005f4bf0()
+    {
+        if (DAT_00a6a250 == field_0)
+            DAT_00a6a250 = 0;
+        if (DAT_00a6a254 == field_4)
+            DAT_00a6a254 = 0;
+        if (field_0)
+            RegCloseKey(field_0);
+        field_0 = 0;
+        if (field_4)
+            RegCloseKey(field_4);
+        field_4 = 0;
+    }
+
+    // Whether either has the value, the player's before the machine's
+    __forceinline BOOL read(const char *name, DWORD *value) const
+    {
+        DWORD type;
+        DWORD size = sizeof(*value);
+        return !RegQueryValueExA(field_0, name, 0, &type, (BYTE *)value, &size)
+            || !RegQueryValueExA(field_4, name, 0, &type, (BYTE *)value, &size);
+    }
+
+    // The value; with none, the one given, written for the player
+    __forceinline int read_or(const char *name, int otherwise) const
+    {
+        DWORD type;
+        DWORD value;
+        DWORD size = sizeof(value);
+        if (!RegQueryValueExA(field_0, name, 0, &type, (BYTE *)&value, &size))
+            return value;
+        if (!RegQueryValueExA(field_4, name, 0, &type, (BYTE *)&value, &size))
+            return value;
+        DWORD given = otherwise;
+        RegSetValueExA(field_0, name, 0, REG_DWORD, (const BYTE *)&given, sizeof(given));
+        return otherwise;
+    }
+
+    HKEY field_0;                       // the player's
+    HKEY field_4;                       // the machine's
+};
+
+// The modes a device is given: the width, the height, and whether it's the
+// one it draws in at first
+struct Type_00750fa8 {
+    int field_0;
+    int field_4;
+    int field_8;
+};
+extern "C" const Type_00750fa8 DAT_00750fa8[4];
+
+extern "C" const char DAT_00745534[];   // between a monitor's name and the device's
+extern "C" const char DAT_00751000[];   // the driver's own device's name,
+extern "C" const char DAT_00751010[];   // with a text before it,
+extern "C" const char DAT_00750ff0[];   // and Windows' own
+
+// A counted object put in a slot, and what was there given up
+template <class T>
+static __forceinline void put(T *&slot, T *object)
+{
+    T *old = slot;
+    slot = object;
+    if (object)
+        object->field_4++;
+    if (old && --old->field_4 == 0)
+        old->FUN_006ffca0(1);
+}
+
+template <class T>
+static __forceinline void drop(T *object)
+{
+    if (object && --object->field_4 == 0)
+        object->FUN_006ffca0(1);
+}
+
+// The pixel formats of one kind, for 16, 24 and 32 bits
+struct Type_005f3e20 {
+    int field_0[3];                     // the format
+    int field_c[3];                     // there is one
+};
+
+static __forceinline Class_0073aec0 *new_device(int monitors, int monitor)
+{
+    Class_0073aec0 *device = (Class_0073aec0 *)FUN_006f32e0(sizeof(Class_0073aec0));
+    if (device) {
+        device->FUN_005c20c0();
+        device->field_2c.field_0 = 0;
+        device->field_2c.init();
+        set_vftable(device, &Class_0073aec0::vftable);
+    }
+    device->field_20[0] = 0;
+    device->field_20[1] = 0;
+    device->field_20[2] = 0;
+    if (monitors) {
+        device->field_8.assign(DAT_009dcf9c[monitor].field_28);
+        device->field_8.append(DAT_00745534);
+        device->field_1c = DAT_009dcf9c[monitor].field_0;
+    }
+    return device;
+}
+
+static __forceinline Class_0073ac88 *new_mode(const Type_00750fa8 *size, int bits)
+{
+    Class_0073ac88 *mode = (Class_0073ac88 *)FUN_006f32e0(sizeof(Class_0073ac88));
+    if (mode)
+        mode->construct();
+    mode->field_c = size->field_0;
+    mode->field_10 = size->field_4;
+    mode->field_14 = bits;
+    mode->field_18 = 0;
+    return mode;
+}
+
+static __forceinline void add_device(Class_0073aec0 *device)
+{
+    int at = DAT_009dcfd0.field_8;
+    DAT_009dcfd0.FUN_0063b4f0(at + 1, -1, 1);
+    put(DAT_009dcfd0.field_4[at], (Class_0073d168 *)device);
+    drop(device);
+}
+
+// OpenGL's devices on each monitor: the graphics driver's own, and Windows'
+// in software, as the settings ask. (Each kind of depth starts the list of
+// modes again, so a device keeps those of the last it has.)
+extern "C" void __stdcall FUN_005f3e20(HWND window, const char *library, const char *prefix)
+{
+    DWORD disposition;
+    Type_005f4bf0 key(DAT_00740ef0, &disposition);
+    int software = key.read_or(DAT_0074cc84, 0);
+    int hardware = key.read_or(DAT_0074cc78, 1);
+    int monitors = 0;
+    if (DAT_009dcfa0 > 1)
+        monitors = 1;
+    for (int monitor = 0; monitor < (DAT_009dcfa0 < 1 ? 1 : DAT_009dcfa0); monitor++) {
+        FUN_0040b4e0(0, 0);
+        if (monitors)
+            FUN_0040b4e0(DAT_009dcf9c[monitor].field_14, DAT_009dcf9c[monitor].field_18);
+        if (!LoadOpenGL(library))
+            return;
+        HDC dc = GetDC(window);
+        PIXELFORMATDESCRIPTOR format;
+        memset(&format, 0, sizeof(format));
+        format.nSize = sizeof(format);
+        int count = g_wglDescribePixelFormat(dc, 1, sizeof(format), &format);
+        Type_005f3e20 windows, driver;
+        windows.field_c[0] = windows.field_c[1] = windows.field_c[2] = 0;
+        windows.field_0[0] = windows.field_0[1] = windows.field_0[2] = 0;
+        driver.field_c[0] = driver.field_c[1] = driver.field_c[2] = 0;
+        driver.field_0[0] = driver.field_0[1] = driver.field_0[2] = 0;
+        for (int i = 2; i < count || (count == 1 && i == 2); i++) {
+            if ((format.dwFlags & PFD_SUPPORT_OPENGL) && format.iPixelType == PFD_TYPE_RGBA
+                && !(format.dwFlags & PFD_NEED_SYSTEM_PALETTE) && (format.dwFlags & PFD_DOUBLEBUFFER)
+                && format.cDepthBits >= 16) {
+                switch (format.cColorBits) {
+                case 15:
+                case 16:
+                    if (!(format.dwFlags & PFD_GENERIC_ACCELERATED) && (format.dwFlags & PFD_GENERIC_FORMAT)) {
+                        windows.field_c[0] = 1;
+                        windows.field_0[0] = i - 1;
+                    } else {
+                        driver.field_c[0] = 1;
+                        driver.field_0[0] = i - 1;
+                    }
+                    break;
+                case 24:
+                    if (!(format.dwFlags & PFD_GENERIC_ACCELERATED) && (format.dwFlags & PFD_GENERIC_FORMAT)) {
+                        windows.field_c[1] = 1;
+                        windows.field_0[1] = i - 1;
+                    } else {
+                        driver.field_c[1] = 1;
+                        driver.field_0[1] = i - 1;
+                    }
+                    break;
+                case 32:
+                    if (!(format.dwFlags & PFD_GENERIC_ACCELERATED) && (format.dwFlags & PFD_GENERIC_FORMAT)) {
+                        windows.field_c[2] = 1;
+                        windows.field_0[2] = i - 1;
+                    } else {
+                        driver.field_c[2] = 1;
+                        driver.field_0[2] = i - 1;
+                    }
+                    break;
+                }
+            }
+            if (count > 1)
+                g_wglDescribePixelFormat(dc, i, sizeof(format), &format);
+        }
+        if ((driver.field_c[0] || driver.field_c[1] || driver.field_c[2]) && hardware) {
+            Class_0073aec0 *device = new_device(monitors, monitor);
+            if (prefix) {
+                char name[260];
+                sprintf(name, DAT_00751010, prefix);
+                device->field_8.append(name);
+            } else
+                device->field_8.append(DAT_00751000);
+            device->field_c = 1;
+            device->field_2c.assign(library);
+            for (int bits = 16; bits <= 32; bits += 8) {
+                if (driver.field_c[(bits - 16) / 8]) {
+                    device->field_20[(bits - 16) / 8] = driver.field_0[(bits - 16) / 8];
+                    Class_0073ac88 **next = &device->field_10;
+                    for (const Type_00750fa8 *size = DAT_00750fa8; size < DAT_00750fa8 + 4; size++) {
+                        Class_0073ac88 *mode = new_mode(size, bits);
+                        put(*next, mode);
+                        next = &mode->field_24;
+                        if (size->field_8)
+                            put(device->field_14, mode);
+                        drop(mode);
+                    }
+                }
+            }
+            add_device(device);
+        }
+        if ((windows.field_c[0] || windows.field_c[1] || windows.field_c[2]) && !prefix && software) {
+            Class_0073aec0 *device = new_device(monitors, monitor);
+            device->field_8.append(DAT_00750ff0);
+            device->field_c = 1;
+            device->field_2c.assign(library);
+            for (int bits = 16; bits <= 32; bits += 8) {
+                if (windows.field_c[(bits - 16) / 8]) {
+                    device->field_20[(bits - 16) / 8] = windows.field_0[(bits - 16) / 8];
+                    Class_0073ac88 **next = &device->field_10;
+                    for (const Type_00750fa8 *size = DAT_00750fa8; size < DAT_00750fa8 + 4; size++) {
+                        Class_0073ac88 *mode = new_mode(size, bits);
+                        put(*next, mode);
+                        next = &mode->field_24;
+                        drop(mode);
+                    }
+                }
+            }
+            add_device(device);
+        }
+        ReleaseDC(window, dc);
+        UnloadOpenGL();
+    }
+}
+
+extern "C" void __stdcall FUN_005f4bf0(HWND window)
+{
+    DWORD value;
+    Type_005f4bf0 key(DAT_00740ef0, &value);
+    DWORD size;
+    DWORD type;
+    DWORD on;
+    size = sizeof(value);
+    if (RegQueryValueExA(key.field_0, DAT_00751034, 0, &type, (BYTE *)&value, &size)
+        && RegQueryValueExA(key.field_4, DAT_00751034, 0, &type, (BYTE *)&value, &size)) {
+        on = 1;
+        RegSetValueExA(key.field_0, DAT_00751034, 0, REG_DWORD, (const BYTE *)&on, sizeof(on));
+    } else if (!value)
+        return;
+    FUN_005f3e20(window, DAT_00751024, 0);
+}
+
+// --- the transforms ----------------------------------------------------------
+
+// A matrix: a row is an axis' image, the last the translation
+struct Type_005f3510_matrix {
+    float field_0[4][4];
+};
+
+extern "C" Type_005f3510_matrix DAT_009dccd0;   // the node's to the map
+extern "C" Type_005f3510_matrix DAT_009dc800;   // the map's to the camera
+extern "C" float DAT_009dcd88;                  // pixels at depth 1
+extern "C" float DAT_009dcd1c;                  // the middle of the screen
+extern "C" float DAT_009dcd20;
+extern "C" int DAT_009dcfe4;                    // the clock the textures move by
+
+// The sun's colour (its direction is DAT_009dd048), and the light where it
+// doesn't reach
+extern "C" float DAT_009dd028[3];
+extern "C" float DAT_009dcff8[3];
+extern "C" const float DAT_00751248;            // 1: how bright textures of flags 0x40 are
+
+// The cells near a node: how many a row, and the first one's place
+extern "C" Class_0073b080 *DAT_009dcf80;
+extern "C" int DAT_009dcf7c;
+extern "C" int DAT_009dcf90;
+extern "C" int DAT_009dcf88;
+
+// A vertex on the screen, and whether it's off it: by 200 pixels, or its
+// depth outside near to 1. The camera never leans to a side, so x across
+// doesn't need z.
+#define PROJECT(v, x, y, z) \
+    float up = DAT_009dc800.field_0[0][1] * x + DAT_009dc800.field_0[1][1] * y \
+        + DAT_009dc800.field_0[2][1] * z + DAT_009dc800.field_0[3][1]; \
+    float depth = DAT_009dc800.field_0[0][2] * x + DAT_009dc800.field_0[1][2] * y \
+        + DAT_009dc800.field_0[2][2] * z + DAT_009dc800.field_0[3][2]; \
+    float scale = DAT_009dcd88 / depth; \
+    v->field_0.field_0[0] = (DAT_009dc800.field_0[0][0] * x + DAT_009dc800.field_0[1][0] * y \
+        + DAT_009dc800.field_0[3][0]) * scale + DAT_009dcd1c; \
+    v->field_0.field_0[1] = scale * up + DAT_009dcd20; \
+    v->field_0.field_0[2] = depth * DAT_00750f78 + DAT_009dc570
+
+// The vertex i of a node on the map: x, y, z. z is what the node has first,
+// then the map's, which decides what's kept on the FPU's stack.
+#define TO_MAP(v, x, y, z) \
+    v->field_0.field_0[0] = node->field_4[i >> 2].x(i & 3); \
+    v->field_0.field_0[1] = node->field_4[i >> 2].y(i & 3); \
+    float z = node->field_4[i >> 2].field_0[2][i & 3]; \
+    float x = ON_MAP(v, 0, z); \
+    float y = ON_MAP(v, 1, z); \
+    z = ON_MAP(v, 2, z)
+
+#define ON_MAP(v, axis, height) \
+    (DAT_009dccd0.field_0[0][axis] * v->field_0.field_0[0] \
+     + DAT_009dccd0.field_0[1][axis] * v->field_0.field_0[1] \
+     + DAT_009dccd0.field_0[2][axis] * height + DAT_009dccd0.field_0[3][axis])
+
+// The sun's light on the vertex i of a node: its normal, turned as the node is
+#define SUN(v) \
+    Type_005f12e0 normal, turned; \
+    normal.field_0[0] = node->field_4[i >> 2].field_30[0][i & 3]; \
+    normal.field_0[1] = node->field_4[i >> 2].field_30[1][i & 3]; \
+    normal.field_0[2] = node->field_4[i >> 2].field_30[2][i & 3]; \
+    turned.field_0[0] = TURNED(normal, 0); \
+    turned.field_0[1] = TURNED(normal, 1); \
+    turned.field_0[2] = TURNED(normal, 2); \
+    v->field_3c = turned.field_0[0] * DAT_009dd048.field_0[0] + turned.field_0[1] * DAT_009dd048.field_0[1] \
+        + turned.field_0[2] * DAT_009dd048.field_0[2]
+
+#define TURNED(normal, axis) \
+    (normal.field_0[0] * DAT_009dccd0.field_0[0][axis] + normal.field_0[1] * DAT_009dccd0.field_0[1][axis] \
+     + normal.field_0[2] * DAT_009dccd0.field_0[2][axis])
+
+#define CLIP(v, near_depth) \
+    if (v->field_0.field_0[0] < -200.0f || v->field_0.field_0[1] < -200.0f \
+        || DAT_009dcfc8 + 200.0f < v->field_0.field_0[0] \
+        || DAT_009dcfc4 + 200.0f < v->field_0.field_0[1] || depth > 1.0f || depth < near_depth) \
+        v->field_28 = 1; \
+    else \
+        v->field_28 = 0
+
+// A texture whose image moves: by a quarter each 8 ticks, and by a 64th
+#define MOVE_U \
+    float quarters = (DAT_009dcfe4 >> 3 & 3) * DAT_009dd0c0 * 0.25f; \
+    float steps = (DAT_009dcfe4 & 0x3f) * DAT_009dd0c0 * 0.015625f
+
+#define TEXTURE(v) \
+    { \
+        float u = node->field_4[i >> 2].field_60[i & 3]; \
+        v->field_20[1] = node->field_4[i >> 2].field_70[i & 3]; \
+        if (flags & 8) \
+            u += quarters; \
+        if (flags & 0x20) \
+            u += steps; \
+        v->field_20[0] = u; \
+    }
+
+// The nearest whole number, by the FPU (the original's code has it inline)
+__forceinline int nearest(float value)
+{
+    int whole;
+    int *at = &whole;
+    __asm {
+        fld value
+        mov eax, at
+        fistp dword ptr [eax]
+    }
+    return whole;
+}
+
+extern "C" int __stdcall FUN_005f3510(const Class_0073af84 *node)
+{
+    int count = node->field_14;
+    MOVE_U;
+    int i;
+    for (i = 0; i < count; i++) {
+        Type_005f3510 *v = &DAT_009dcf68.field_4[i];
+        TO_MAP(v, x, y, z);
+        PROJECT(v, x, y, z);
+        CLIP(v, 0.001f);
+        v->field_38 = DAT_009dd0bc;
+    }
+    for (i = 0; i < count; i++) {
+        Type_005f3510 *v = &DAT_009dcf68.field_4[i];
+        SUN(v);
+        if (v->field_3c < 0.0f)
+            v->field_3c = 0;
+        BYTE flags = (BYTE)node->field_2c->field_44;
+        if (flags & 0x40) {
+            v->field_c.field_0[0] = v->field_c.field_0[1] = v->field_c.field_0[2]
+                = DAT_009dd0bc * DAT_00751248;
+        } else {
+            float red = DAT_009dd028[0] * v->field_3c + DAT_009dcff8[0];
+            float green = DAT_009dd028[1] * v->field_3c + DAT_009dcff8[1];
+            float blue = DAT_009dd028[2] * v->field_3c + DAT_009dcff8[2];
+            if (red > 1.0f)
+                red = 1.0f;
+            if (green > 1.0f)
+                green = 1.0f;
+            if (blue > 1.0f)
+                blue = 1.0f;
+            if (red < 0.0f)
+                red = 0.0f;
+            if (green < 0.0f)
+                green = 0.0f;
+            if (blue < 0.0f)
+                blue = 0.0f;
+            v->field_c.field_0[0] = DAT_009dd0bc * red;
+            v->field_c.field_0[1] = DAT_009dd0bc * green;
+            v->field_c.field_0[2] = blue * DAT_009dd0bc;
+        }
+        if ((flags & 3) == 1)
+            TEXTURE(v)
+    }
+    return 1;
+}
+
+extern "C" int __stdcall FUN_005f30e0(const Class_0073af84 *node, const Type_005f0a20 *color, float unused)
+{
+    int count = node->field_14;
+    MOVE_U;
+    // The node's place, which nothing uses
+    int column = nearest(DAT_009dccd0.field_0[3][0]);
+    int row = nearest(DAT_009dccd0.field_0[3][1]);
+    int i;
+    for (i = 0; i < count; i++) {
+        Type_005f3510 *v = &DAT_009dcf68.field_4[i];
+        TO_MAP(v, x, y, z);
+        PROJECT(v, x, y, z);
+        column = nearest(x - 0.5f);
+        row = nearest(y - 0.5f);
+        int at = (row - DAT_009dcf88) * DAT_009dcf7c - DAT_009dcf90 + column;
+        if (at >= DAT_009dcf80->field_8)
+            at = DAT_009dcf80->field_8 - 1;
+        if (at < 0)
+            at = 0;
+        const Type_00612c80 *cells = DAT_009dcf80->field_4;
+        switch (cells[at].field_10) {
+        case 1: {
+            float part = y - row;
+            v->field_38 = (1.0f - part) * cells[at].field_c + part * cells[at + DAT_009dcf7c].field_c;
+            break;
+        }
+        case 2: {
+            float part = x - column;
+            v->field_38 = (1.0f - part) * cells[at].field_c + part * cells[at + 1].field_c;
+            break;
+        }
+        case 3: {
+            Type_00612c80 cell = cells[at];
+            v->field_38 = cell.field_c;
+            break;
+        }
+        default: {
+            float across = x - column;
+            float along = y - row;
+            float bright = cells[at + DAT_009dcf7c].field_c * (along * (1.0f - across));
+            bright += cells[at + 1].field_c * (across * (1.0f - along));
+            bright += cells[at].field_c * ((1.0f - across) * (1.0f - along));
+            bright += cells[at + DAT_009dcf7c + 1].field_c * (along * across);
+            v->field_38 = bright;
+            break;
+        }
+        }
+        CLIP(v, 0.0f);
+    }
+    for (i = 0; i < count; i++) {
+        Type_005f3510 *v = &DAT_009dcf68.field_4[i];
+        v->field_c.field_0[0] = color->red();
+        v->field_c.field_0[1] = color->green();
+        v->field_c.field_0[2] = color->blue();
+        v->field_c.field_0[3] = color->alpha();
+        BYTE flags = (BYTE)node->field_2c->field_44;
+        TEXTURE(v)
+    }
+    return 1;
+}
+
+// Under the water: the sun's colour and the light where it doesn't reach
+extern "C" float DAT_009dd018[3];
+extern "C" float DAT_009dd008[3];
+extern "C" float DAT_00751250;          // 0.5: how much of the map's lights a node takes
+
+__forceinline void clamp(float *red, float *green, float *blue)
+{
+    if (*red > 1.0f)
+        *red = 1.0f;
+    if (*green > 1.0f)
+        *green = 1.0f;
+    if (*blue > 1.0f)
+        *blue = 1.0f;
+    if (*red < 0.0f)
+        *red = 0.0f;
+    if (*green < 0.0f)
+        *green = 0.0f;
+    if (*blue < 0.0f)
+        *blue = 0.0f;
+}
+
+#define DIM(v) \
+    v->field_2c[0] *= DAT_00751250; \
+    v->field_2c[1] *= DAT_00751250; \
+    v->field_2c[2] *= DAT_00751250
+
+#define ACROSS(v, k, near_part, far_part, far_at) \
+    v->field_2c[k] = cells[far_at].field_0.field_0[k] * far_part + cells[at].field_0.field_0[k] * near_part
+
+// The transform with the lights near the node: the sun's, the map's, and
+// darker where the node goes under the water
+extern "C" int __stdcall FUN_005f24d0(const Class_0073af84 *node)
+{
+    int count = node->field_14;
+    int first = DAT_009dcf7c * DAT_009dcf88 + DAT_009dcf90;
+    float left = 10000.0f;
+    float right = -10000.0f;
+    float top = 10000.0f;
+    float bottom = -10000.0f;
+    int i;
+    for (i = 0; i < count; i++) {
+        Type_005f3510 *v = &DAT_009dcf68.field_4[i];
+        WORD same = node->field_4[i >> 2].field_98[i & 3];
+        if (same != 0xffff) {
+            *v = DAT_009dcf68.field_4[same];
+            continue;
+        }
+        v->field_0.field_0[0] = node->field_4[i >> 2].x(i & 3);
+        v->field_0.field_0[1] = node->field_4[i >> 2].y(i & 3);
+        float z = node->field_4[i >> 2].field_0[2][i & 3];
+        float x = ON_MAP(v, 0, z);
+        float y = DAT_009dccd0.field_0[0][1] * v->field_0.field_0[0] + DAT_009dccd0.field_0[2][1] * z;
+        y += DAT_009dccd0.field_0[1][1] * v->field_0.field_0[1];
+        y += DAT_009dccd0.field_0[3][1];
+        float d = DAT_009dccd0.field_0[0][2] * v->field_0.field_0[0] + DAT_009dccd0.field_0[2][2] * z;
+        d += DAT_009dccd0.field_0[1][2] * v->field_0.field_0[1];
+        z = d + DAT_009dccd0.field_0[3][2];
+        PROJECT(v, x, y, z);
+        int column = nearest(x - 0.5f);
+        int row = nearest(y - 0.5f);
+        int at = DAT_009dcf7c * row - first + column;
+        if (at >= DAT_009dcf80->field_8)
+            at = DAT_009dcf80->field_8 - 1;
+        if (at < 0)
+            at = 0;
+        const Type_00612c80 *cells = DAT_009dcf80->field_4;
+        switch (cells[at].field_10) {
+        case 1: {
+            float part = y - row;
+            float rest = 1.0f - part;
+            ACROSS(v, 0, rest, part, at + DAT_009dcf7c);
+            ACROSS(v, 1, rest, part, at + DAT_009dcf7c);
+            ACROSS(v, 2, rest, part, at + DAT_009dcf7c);
+            DIM(v);
+            v->field_38 = part * DAT_009dcf80->field_4[at + DAT_009dcf7c].field_c
+                + rest * DAT_009dcf80->field_4[at].field_c;
+            break;
+        }
+        case 2: {
+            float part = x - column;
+            float rest = 1.0f - part;
+            ACROSS(v, 0, rest, part, at + 1);
+            ACROSS(v, 1, rest, part, at + 1);
+            ACROSS(v, 2, rest, part, at + 1);
+            DIM(v);
+            v->field_38 = part * DAT_009dcf80->field_4[at + 1].field_c
+                + rest * DAT_009dcf80->field_4[at].field_c;
+            break;
+        }
+        case 3: {
+            Type_00612c80 cell = cells[at];
+            v->field_2c[0] = cell.field_0.field_0[0];
+            v->field_2c[1] = cell.field_0.field_0[1];
+            v->field_2c[2] = cell.field_0.field_0[2];
+            DIM(v);
+            v->field_38 = cell.field_c;
+            break;
+        }
+        default: {
+            float across = x - column;
+            float along = y - row;
+            const Type_00612c80 *b = &cells[at + 1];
+            const Type_00612c80 *c = &cells[at + DAT_009dcf7c];
+            const Type_00612c80 *d = &cells[at + DAT_009dcf7c + 1];
+            Type_005f0a20 part;
+            part.field_0[3] = along * across;
+            part.field_0[1] = across * (1.0f - along);
+            part.field_0[2] = along * (1.0f - across);
+            part.field_0[0] = (1.0f - across) * (1.0f - along);
+            float red = b->field_0.field_0[0] * part.field_0[1] + cells[at].field_0.field_0[0] * part.field_0[0];
+            red += d->field_0.field_0[0] * part.field_0[3];
+            v->field_2c[0] = red + c->field_0.field_0[0] * part.field_0[2];
+            v->field_2c[1] = cells[at].field_0.field_0[1] * part.field_0[0] + c->field_0.field_0[1] * part.field_0[2]
+                + d->field_0.field_0[1] * part.field_0[3] + b->field_0.field_0[1] * part.field_0[1];
+            v->field_2c[2] = c->field_0.field_0[2] * part.field_0[2] + cells[at].field_0.field_0[2] * part.field_0[0]
+                + d->field_0.field_0[2] * part.field_0[3] + b->field_0.field_0[2] * part.field_0[1];
+            DIM(v);
+            cells = DAT_009dcf80->field_4;
+            v->field_38 = part.field_0[2] * cells[at + DAT_009dcf7c].field_c
+                + part.field_0[3] * cells[at + DAT_009dcf7c + 1].field_c
+                + part.field_0[0] * cells[at].field_c + part.field_0[1] * cells[at + 1].field_c;
+            break;
+        }
+        }
+        CLIP(v, 0.001f);
+        if (left > v->field_0.field_0[0])
+            left = v->field_0.field_0[0];
+        else if (right < v->field_0.field_0[0])
+            right = v->field_0.field_0[0];
+        if (top > v->field_0.field_0[1])
+            top = v->field_0.field_0[1];
+        else if (bottom < v->field_0.field_0[1])
+            bottom = v->field_0.field_0[1];
+    }
+    BYTE flags = (BYTE)node->field_2c->field_44;
+    if (flags & 8) {
+        float moved = (DAT_009dcfe4 >> 3 & 3) * DAT_009dd0c0 * 0.25f;
+        for (i = 0; i < count; i++) {
+            Type_005f3510 *v = &DAT_009dcf68.field_4[i];
+            v->field_20[1] = node->field_4[i >> 2].field_70[i & 3];
+            v->field_20[0] = node->field_4[i >> 2].field_60[i & 3] + moved;
+        }
+    } else if (flags & 0x20) {
+        float moved = (DAT_009dcfe4 & 0x3f) * DAT_009dd0c0 * 0.015625f;
+        for (i = 0; i < count; i++) {
+            Type_005f3510 *v = &DAT_009dcf68.field_4[i];
+            v->field_20[1] = node->field_4[i >> 2].field_70[i & 3];
+            v->field_20[0] = node->field_4[i >> 2].field_60[i & 3] + moved;
+        }
+    } else {
+        for (i = 0; i < count; i++) {
+            Type_005f3510 *v = &DAT_009dcf68.field_4[i];
+            v->field_20[1] = node->field_4[i >> 2].field_70[i & 3];
+            v->field_20[0] = node->field_4[i >> 2].field_60[i & 3];
+        }
+    }
+    for (i = 0; i < count; i++) {
+        Type_005f3510 *v = &DAT_009dcf68.field_4[i];
+        WORD same = node->field_4[i >> 2].field_90[i & 3];
+        if (same == 0xffff) {
+            Type_005f12e0 normal, turned;
+            normal.field_0[0] = node->field_4[i >> 2].field_30[0][i & 3];
+            normal.field_0[1] = node->field_4[i >> 2].field_30[1][i & 3];
+            normal.field_0[2] = node->field_4[i >> 2].field_30[2][i & 3];
+            turned.field_0[0] = TURNED(normal, 0);
+            turned.field_0[1] = normal.field_0[0] * DAT_009dccd0.field_0[0][1]
+                + normal.field_0[1] * DAT_009dccd0.field_0[1][1];
+            turned.field_0[1] += normal.field_0[2] * DAT_009dccd0.field_0[2][1];
+            turned.field_0[2] = TURNED(normal, 2);
+            v->field_3c = turned.field_0[0] * DAT_009dd048.field_0[0] + turned.field_0[1] * DAT_009dd048.field_0[1]
+                + turned.field_0[2] * DAT_009dd048.field_0[2];
+            if (v->field_3c < 0.0f)
+                v->field_3c = 0;
+        } else
+            v->field_3c = DAT_009dcf68.field_4[same].field_3c;
+    }
+    // How high the water is above the node: a vertex below it is darker
+    int column = nearest(DAT_009dccd0.field_0[3][0]);
+    int row = nearest(DAT_009dccd0.field_0[3][1]);
+    float water = (DAT_008180a0[row][column] & 0x1fff) * 0.00390625f - DAT_009dccd0.field_0[3][2];
+    if (DAT_009dc7e0.field_4[DAT_009dcd6c[DAT_009dc90c].field_30].field_84)
+        water = -100.0f;
+    if (flags & 0x40) {
+        for (i = 0; i < count; i++) {
+            Type_005f3510 *v = &DAT_009dcf68.field_4[i];
+            float bright = v->field_38;
+            float below = water - node->field_4[i >> 2].field_0[2][i & 3];
+            if (below > 0.0f) {
+                below = (1.0f - below) * DAT_00751248;
+                if (below < 0.0f)
+                    below = 0.0f;
+                bright *= below;
+            } else
+                bright *= DAT_00751248;
+            v->field_c.field_0[0] = v->field_c.field_0[1] = v->field_c.field_0[2] = bright;
+        }
+    } else {
+        for (i = 0; i < count; i++) {
+            Type_005f3510 *v = &DAT_009dcf68.field_4[i];
+            float bright = v->field_38;
+            float below = water - node->field_4[i >> 2].field_0[2][i & 3];
+            float red, green, blue;
+            if (below > 0.0f) {
+                red = ((DAT_009dd018[0] - DAT_009dd028[0]) * below + DAT_009dd028[0]) * v->field_3c
+                    + (DAT_009dd008[0] - DAT_009dcff8[0]) * below;
+                red += DAT_009dcff8[0];
+                red += v->field_2c[0];
+                green = ((DAT_009dd018[1] - DAT_009dd028[1]) * below + DAT_009dd028[1]) * v->field_3c
+                    + (DAT_009dd008[1] - DAT_009dcff8[1]) * below;
+                green += DAT_009dcff8[1];
+                green += v->field_2c[1];
+                blue = ((DAT_009dd018[2] - DAT_009dd028[2]) * below + DAT_009dd028[2]) * v->field_3c
+                    + (DAT_009dd008[2] - DAT_009dcff8[2]) * below;
+                blue += DAT_009dcff8[2];
+                blue += v->field_2c[2];
+                clamp(&red, &green, &blue);
+                v->field_c.field_0[0] = red * bright;
+                v->field_c.field_0[1] = green * bright;
+                v->field_c.field_0[2] = blue * bright;
+            } else {
+                red = DAT_009dd028[0] * v->field_3c + DAT_009dcff8[0];
+                red += v->field_2c[0];
+                green = DAT_009dd028[1] * v->field_3c + DAT_009dcff8[1];
+                green += v->field_2c[1];
+                blue = DAT_009dd028[2] * v->field_3c + DAT_009dcff8[2];
+                blue += v->field_2c[2];
+                clamp(&red, &green, &blue);
+                v->field_c.field_0[0] = red * bright;
+                v->field_c.field_0[1] = green * bright;
+                v->field_c.field_0[2] = blue * bright;
+            }
+        }
+    }
+    return left <= DAT_009dc7f8 && DAT_009dc7f8 <= right && top <= DAT_009dc7f4
+        && DAT_009dc7f4 <= bottom;
+}
+
+// --- the terrain -------------------------------------------------------------
+
+// What each corner of the cells in sight has, beside src/terrain.h's
+struct Type_005f7130_corner {
+    float x() const { return field_0[0]; }
+    float y() const { return field_0[1]; }
+    float z() const { return field_0[2]; }
+
+    float field_0[3];                               // on the screen, the depth before the range
+    float field_c;
+};
+extern "C" Type_005f7130_corner *DAT_00a202c4;
+// The map's cells, by row and then column: 0x8000 the cell is cut from its
+// other corner
+extern "C" DWORD DAT_0091c8b8[256][256];
+// The image of what lies on the terrain (Textures\Symbolic.tex's)
+extern "C" int DAT_00a30470[];
+
+// The first 0x28 bytes of a vertex
+struct Type_005f8c60 {
+    Type_005f12e0 field_0;
+    Type_005f0a20 field_c;
+    BYTE unknown_1c[4];
+    float field_20[2];
+};
+
+// A cell's two triangles: its corners are 0, then 1 along x, 2 along y and
+// 3 both, cut from 1 to 2 or from 0 to 3
+#define CELL(cut, corners) \
+    if (cut) { \
+        g_glBegin(GL_TRIANGLES); \
+        SEND(corners[0]); \
+        SEND(corners[1]); \
+        SEND(corners[2]); \
+        SEND(corners[1]); \
+        SEND(corners[3]); \
+        SEND(corners[2]); \
+    } else { \
+        g_glBegin(GL_TRIANGLES); \
+        SEND(corners[0]); \
+        SEND(corners[3]); \
+        SEND(corners[2]); \
+        SEND(corners[1]); \
+        SEND(corners[3]); \
+        SEND(corners[0]); \
+    } \
+    g_glEnd(); \
+    DAT_009dd0ac += 2; \
+    DAT_009dd0b0 += 2
+
+extern "C" void __stdcall FUN_005f8c60(Type_005f8c60 *corners, int x, int y, int cut, int which)
+{
+    if (which) {
+        float high = DAT_009dd0c0 * 0.96875f;
+        float low = DAT_009dd0c0 * 0.03125f;
+        int at = (y - DAT_00751900) * DAT_00a2041c - DAT_007518f8 + x;
+        float a = DAT_00a20408.field_4[at].field_c;
+        float b = DAT_00a20408.field_4[at + 1].field_c;
+        float c = DAT_00a20408.field_4[at + DAT_00a2041c].field_c;
+        float d = DAT_00a20408.field_4[at + DAT_00a2041c + 1].field_c;
+        corners[0].field_c.set(a, a, a);
+        corners[1].field_c.set(b, b, b);
+        corners[2].field_c.set(c, c, c);
+        corners[3].field_c.set(d, d, d);
+        DAT_00a20368->FUN_005ed240(DAT_00a30470[which], 0x1000);
+        corners[0].field_20[0] = low;
+        corners[0].field_20[1] = low;
+        corners[1].field_20[0] = low;
+        corners[1].field_20[1] = high;
+        corners[2].field_20[0] = high;
+        corners[2].field_20[1] = low;
+        corners[3].field_20[0] = high;
+        corners[3].field_20[1] = high;
+        CELL(cut, corners);
+    }
+}
+
+// One of the arrows between two cells: whether the way out of x, y by the
+// direction is marked. A way is kept once, in the cell it's from or to
+// that's nearer the top (of the two rows' layers, each its four bits).
+__forceinline int arrow(int x, int y, int direction, char layer)
+{
+    int column = x;
+    if (direction == 1 || direction == 6)
+        column = x + 1;
+    if (direction == 7)
+        column--;
+    int row = y;
+    if (direction == 7 || direction == 2 || direction == 6)
+        row = y + 1;
+    return DAT_008dc8a0[row][column] & 1 << (direction % 2 + (direction / 4 + layer * 2 + 2) * 2);
+}
+
+extern "C" void __stdcall FUN_005f8480(Type_005f8c60 *corners, int x, int y, int cut, char layer)
+{
+    float high = DAT_009dd0c0 * 0.96875f;
+    float low = DAT_009dd0c0 * 0.03125f;
+    // The image's corners as it's turned, 45 degrees a step
+    static float u0[8] = {low, low, high, high, low, high, high, low};
+    static float u1[8] = {low, high, high, low, low, low, high, high};
+    static float u2[8] = {high, low, low, high, high, high, low, low};
+    static float u3[8] = {high, high, low, low, high, low, low, high};
+    static float v0[8] = {low, high, high, low, high, high, low, low};
+    static float v1[8] = {high, high, low, low, low, high, high, low};
+    static float v2[8] = {low, low, high, high, high, low, low, high};
+    static float v3[8] = {high, low, low, high, low, low, high, high};
+    int at = (y - DAT_00751900) * DAT_00a2041c - DAT_007518f8 + x;
+    float a = DAT_00a20408.field_4[at].field_c;
+    float b = DAT_00a20408.field_4[at + 1].field_c;
+    float c = DAT_00a20408.field_4[at + DAT_00a2041c].field_c;
+    float d = DAT_00a20408.field_4[at + DAT_00a2041c + 1].field_c;
+    corners[0].field_c.set(a, a, a);
+    corners[1].field_c.set(b, b, b);
+    corners[2].field_c.set(c, c, c);
+    corners[3].field_c.set(d, d, d);
+    for (int i = 0; i < 4; i += 2) {
+        int image = 0;
+        if (arrow(x, y, i, layer))
+            image = 1;
+        if (arrow(x, y, 3 - i, layer))
+            image |= 2;
+        if (arrow(x, y, i + 4, layer))
+            image |= 4;
+        if (arrow(x, y, i + 5, layer))
+            image |= 8;
+        if (image) {
+            DAT_00a2038c->FUN_005ed240(image, 0x1000);
+            corners[0].field_20[0] = u0[i];
+            corners[0].field_20[1] = v0[i];
+            corners[1].field_20[0] = u1[i];
+            corners[1].field_20[1] = v1[i];
+            corners[2].field_20[0] = u2[i];
+            corners[2].field_20[1] = v2[i];
+            corners[3].field_20[0] = u3[i];
+            corners[3].field_20[1] = v3[i];
+            CELL(cut, corners);
+        }
+    }
+}
+
+// Whether two of the cells in sight have the same light
+extern "C" int __stdcall FUN_005be4d0(const Type_00612c80 *a, const Type_00612c80 *b);
+// Whether a point is in a cell of the terrain on the screen and nearer than
+// what was found, which it sets: the corners' x, y and depth
+extern "C" int __stdcall FUN_005be520(float x, float y, float *nearest, float x0, float y0, float z0,
+                                      float x1, float y1, float z1, float x2, float y2, float z2,
+                                      float x3, float y3, float z3, int glide);
+// The image of Terrains.tex for a cell
+extern "C" int __stdcall FUN_0056c310(int x, int y, int layer);
+extern "C" int DAT_00a203f4;            // the corners in sight, all the rows
+extern "C" const float DAT_00751908;    // 15: what a cell's field_18 is divided by for its detail
+extern "C" Class_0073a940 *DAT_00767abc;    // the current level
+
+// The least and the most of four
+#define LEAST(a, b) ((a) < (b) ? (a) : (b))
+#define MOST(a, b) ((a) > (b) ? (a) : (b))
+
+// How high a corner is drawn: the ground, or 2 tiles under the water
+__forceinline int height_at(int x, int y)
+{
+    int height = DAT_0099c8b8[y][x];
+    int water = DAT_008180a0[y][x] & 0x1fff;
+    if (height + 0x200 < water)
+        height = water - 0x200;
+    return height;
+}
+
+__forceinline float in_range(float depth)
+{
+    if (depth < 0.0001f)
+        return 0.0001f;
+    if (depth > 0.9999f)
+        return 0.9999f;
+    return depth;
+}
+
+// A corner's place on the screen: kept from the cell before it, or worked
+// out and kept. (x, y, away) is the corner on the ground's plane before the
+// camera; the last depth worked out is what's tested against the mouse.
+#define PLACED(v, at) \
+    v.field_0.field_0[0] = DAT_00a202c4[at].field_0[0]; \
+    v.field_0.field_0[1] = DAT_00a202c4[at].field_0[1]; \
+    v.field_0.field_0[2] = DAT_00a202c4[at].field_0[2] * DAT_00750f78 + DAT_009dc570
+
+#define KEPT(v, at, mark) \
+    depth = in_range(depth); \
+    v.field_0.field_0[2] = depth * DAT_00750f78 + DAT_009dc570; \
+    DAT_00a202c4[at].field_0[0] = v.field_0.field_0[0]; \
+    DAT_00a202c4[at].field_0[1] = v.field_0.field_0[1]; \
+    DAT_00a202c4[at].field_0[2] = depth; \
+    mark |= 0x10
+
+// The corner itself, and the one below it
+#define PLACE(v, height) \
+    depth = camera.field_0[2][2] * height * 0.00390625f + across.field_0[2]; \
+    v.field_0.field_0[0] = DAT_009dcd88 / depth * across.field_0[0] + DAT_009dcd1c; \
+    v.field_0.field_0[1] = (camera.field_0[2][1] * height * 0.00390625f + across.field_0[1]) \
+        * (DAT_009dcd88 / depth) + DAT_009dcd20
+
+#define PLACE_BELOW(v, height) \
+    depth = camera.field_0[2][2] * height * 0.00390625f + camera.field_0[1][2] + across.field_0[2]; \
+    v.field_0.field_0[0] = (across.field_0[0] + camera.field_0[1][0]) * (DAT_009dcd88 / depth) \
+        + DAT_009dcd1c; \
+    v.field_0.field_0[1] = (camera.field_0[2][1] * height * 0.00390625f + camera.field_0[1][1] \
+                            + across.field_0[1]) \
+        * (DAT_009dcd88 / depth) + DAT_009dcd20
+
+#define NEXT_CELL \
+    across.field_0[0] += camera.field_0[0][0]; \
+    across.field_0[1] += camera.field_0[0][1]; \
+    across.field_0[2] += camera.field_0[0][2]
+
+// A corner sent in one colour
+#define SEND_IN(v, red, green, blue) \
+    v.field_c.set(red, green, blue); \
+    SEND(v)
+
+// The ground of the cells in sight. First what light each corner gets, and
+// which cells have the same at more corners; then the cells.
+extern "C" void __stdcall FUN_005f50d0(int a, int arrows, int terrains, int resources)
+{
+    Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
+    if (!part)
+        return;
+    if (!DAT_00767abc)
+        return;
+    DAT_009dd118(0);
+    int i = 0;
+    unsigned x, y;
+    for (y = DAT_00751900; y <= (unsigned)DAT_00751904; y++) {
+        for (x = DAT_007518f8; x <= (unsigned)DAT_007518fc; x++, i++) {
+            if (DAT_0099c8b8[y][x] < (DAT_008180a0[y][x] & 0x1fff)) {
+                // Lava lights the ground under it and beside it
+                if (DAT_00767abc->field_44.field_14 == 2) {
+                    DAT_00a203c8.field_4[i].field_0[0] += 0.3f;
+                    if (y > (unsigned)DAT_00751900)
+                        DAT_00a203c8.field_4[i - DAT_00a2041c].field_0[0] += 0.1f;
+                    if (y < (unsigned)DAT_00751904)
+                        DAT_00a203c8.field_4[i + DAT_00a2041c].field_0[0] += 0.1f;
+                    if (x > (unsigned)DAT_007518f8) {
+                        DAT_00a203c8.field_4[i - 1].field_0[0] += 0.1f;
+                        if (y > (unsigned)DAT_00751900)
+                            DAT_00a203c8.field_4[i - DAT_00a2041c - 1].field_0[0] += 0.1f;
+                        if (y < (unsigned)DAT_00751904)
+                            DAT_00a203c8.field_4[i + DAT_00a2041c - 1].field_0[0] += 0.1f;
+                    }
+                    if (x < (unsigned)DAT_007518fc) {
+                        DAT_00a203c8.field_4[i + 1].field_0[0] += 0.1f;
+                        if (y > (unsigned)DAT_00751900)
+                            DAT_00a203c8.field_4[i - DAT_00a2041c + 1].field_0[0] += 0.1f;
+                        if (y < (unsigned)DAT_00751904)
+                            DAT_00a203c8.field_4[i + DAT_00a2041c + 1].field_0[0] += 0.1f;
+                    }
+                }
+            } else
+                DAT_00a203c8.field_4[i].add(DAT_00a20408.field_4[i].field_0);
+            Type_00617880 *color = &DAT_00a203c8.field_4[i];
+            clamp(&color->field_0[0], &color->field_0[1], &color->field_0[2]);
+            float bright = DAT_00a20408.field_4[i].field_c;
+            color->field_0[0] *= bright;
+            color->field_0[1] *= bright;
+            color->field_0[2] *= bright;
+        }
+    }
+    for (i = 0; i < DAT_00a203f4 - DAT_00a2041c - 1; i++) {
+        Type_00612c80 *cell = &DAT_00a20408.field_4[i];
+        cell->field_10 = 0;
+        Type_00612c80 *beside = cell + 1;
+        Type_00612c80 *below = &DAT_00a20408.field_4[i + DAT_00a2041c];
+        Type_00612c80 *across = &DAT_00a20408.field_4[i + DAT_00a2041c + 1];
+        if (FUN_005be4d0(cell, beside)) {
+            if (FUN_005be4d0(below, across))
+                cell->field_10 = FUN_005be4d0(beside, below) ? 3 : 1;
+        } else if (FUN_005be4d0(cell, below) && FUN_005be4d0(beside, across))
+            cell->field_10 = 2;
+    }
+    for (i = DAT_00a203f4 - DAT_00a2041c; i < DAT_00a203f4; i++)
+        DAT_00a20408.field_4[i].field_10 = 2;
+    for (i = DAT_00a2041c - 1; i < DAT_00a203f4; i += DAT_00a2041c)
+        DAT_00a20408.field_4[i].field_10 = 1;
+    DAT_00a20408.field_4[DAT_00a203f4 - 1].field_10 = 3;
+
+    float high = DAT_009dd0c0 * 0.984375f;
+    float low = DAT_009dd0c0 * 0.015625f;
+    // The image's corners, by how the cell has it turned (4 to 7: mirrored)
+    float u0[8] = {low, low, high, high, low, high, high, low};
+    float u1[8] = {low, high, high, low, low, low, high, high};
+    float u2[8] = {high, low, low, high, high, high, low, low};
+    float u3[8] = {high, high, low, low, high, low, low, high};
+    float v0[8] = {low, high, high, low, high, high, low, low};
+    float v1[8] = {high, high, low, low, low, high, high, low};
+    float v2[8] = {low, low, high, high, high, low, low, high};
+    float v3[8] = {high, low, low, high, low, low, high, high};
+    float full = DAT_009dd0bc;
+    Type_005f3510_matrix camera = DAT_009dc800;
+    int width = DAT_007518fc - DAT_007518f8 + 1;
+    for (y = DAT_00751900; y < (unsigned)DAT_00751904; y++) {
+        Type_005f12e0 across;
+        across.field_0[0] = camera.field_0[1][0] * y + camera.field_0[0][0] * (unsigned)DAT_007518f8
+            + camera.field_0[3][0];
+        across.field_0[1] = camera.field_0[1][1] * y + camera.field_0[0][1] * (unsigned)DAT_007518f8
+            + camera.field_0[3][1];
+        across.field_0[2] = camera.field_0[1][2] * y + camera.field_0[0][2] * (unsigned)DAT_007518f8
+            + camera.field_0[3][2];
+        for (x = DAT_007518f8; x < (unsigned)DAT_007518fc; x++) {
+            int at = (y - DAT_00751900) * width - DAT_007518f8 + x;
+            BYTE &mark = DAT_00a20474[x][y];
+            BYTE &mark_below = DAT_00a20474[x][y + 1];
+            BYTE &mark_beside = DAT_00a20474[x + 1][y];
+            BYTE &mark_across = DAT_00a20474[x + 1][y + 1];
+            if (!((mark | mark_below | mark_across | mark_beside) & 2)) {
+                NEXT_CELL;
+                continue;
+            }
+            int beside = at + 1;
+            int below = at + width;
+            int opposite = at + 1 + width;
+            Type_005f8c60 corners[4];
+            float depth;
+            if (!(mark & 0x10)) {
+                int height = height_at(x, y);
+                PLACE(corners[0], height);
+                KEPT(corners[0], at, mark);
+            } else {
+                PLACED(corners[0], at);
+                depth = DAT_00a202c4[at].field_0[2];
+            }
+            if (!(mark_below & 0x10)) {
+                int height = height_at(x, y + 1);
+                PLACE_BELOW(corners[1], height);
+                KEPT(corners[1], below, mark_below);
+            } else {
+                PLACED(corners[1], below);
+            }
+            NEXT_CELL;
+            if (!(mark_beside & 0x10)) {
+                int height = height_at(x + 1, y);
+                PLACE(corners[2], height);
+                KEPT(corners[2], beside, mark_beside);
+            } else {
+                PLACED(corners[2], beside);
+            }
+            if (!(mark_across & 0x10)) {
+                int height = height_at(x + 1, y + 1);
+                PLACE_BELOW(corners[3], height);
+                KEPT(corners[3], opposite, mark_across);
+            } else {
+                PLACED(corners[3], opposite);
+            }
+            int cell = DAT_0091c8b8[y][x];
+            int image = cell & 0x1ff;
+            int turned = cell >> 9 & 7;
+            int cut = cell & 0x8000;
+            corners[0].field_20[0] = u0[turned];
+            corners[0].field_20[1] = v0[turned];
+            corners[1].field_20[0] = u1[turned];
+            corners[1].field_20[1] = v1[turned];
+            corners[2].field_20[0] = u2[turned];
+            corners[2].field_20[1] = v2[turned];
+            corners[3].field_20[0] = u3[turned];
+            corners[3].field_20[1] = v3[turned];
+            float right = MOST(MOST(corners[0].field_0.field_0[0], corners[1].field_0.field_0[0]),
+                               MOST(corners[2].field_0.field_0[0], corners[3].field_0.field_0[0]));
+            float left = LEAST(LEAST(corners[0].field_0.field_0[0], corners[1].field_0.field_0[0]),
+                               LEAST(corners[2].field_0.field_0[0], corners[3].field_0.field_0[0]));
+            float bottom = MOST(MOST(corners[0].field_0.field_0[1], corners[1].field_0.field_0[1]),
+                                MOST(corners[2].field_0.field_0[1], corners[3].field_0.field_0[1]));
+            float top = LEAST(LEAST(corners[0].field_0.field_0[1], corners[1].field_0.field_0[1]),
+                              LEAST(corners[2].field_0.field_0[1], corners[3].field_0.field_0[1]));
+            if (left < DAT_009dc7f8 && right > DAT_009dc7f8 && top < DAT_009dc7f4 && bottom > DAT_009dc7f4
+                && FUN_005be520(DAT_009dc7f8, DAT_009dc7f4, &DAT_00a308b8, corners[0].field_0.field_0[0],
+                                corners[0].field_0.field_0[1], depth, corners[1].field_0.field_0[0],
+                                corners[1].field_0.field_0[1], depth, corners[2].field_0.field_0[0],
+                                corners[2].field_0.field_0[1], depth, corners[3].field_0.field_0[0],
+                                corners[3].field_0.field_0[1], depth, DAT_009dd0c4)) {
+                DAT_009dcd8c = x;
+                DAT_009dcd90 = y;
+                DAT_009dcd94 = 0;
+            }
+            int less = (int)(DAT_00a20408.field_4[at].field_18 / DAT_00751908);
+            if (terrains)
+                DAT_00a20388->FUN_005ed240(FUN_0056c310(x, y, 0), 0x1000 - less - DAT_00a30880);
+            else
+                DAT_00a20398->FUN_005ed240(image, 0x1000 - less - DAT_00a30880);
+            if (a) {
+                corners[0].field_c.set(DAT_00a203c8.field_4[at].red(), DAT_00a203c8.field_4[at].green(),
+                                       DAT_00a203c8.field_4[at].blue());
+                corners[1].field_c.set(DAT_00a203c8.field_4[below].red(),
+                                       DAT_00a203c8.field_4[below].green(),
+                                       DAT_00a203c8.field_4[below].blue());
+                corners[2].field_c.set(DAT_00a203c8.field_4[beside].red(),
+                                       DAT_00a203c8.field_4[beside].green(),
+                                       DAT_00a203c8.field_4[beside].blue());
+                corners[3].field_c.set(DAT_00a203c8.field_4[opposite].red(),
+                                       DAT_00a203c8.field_4[opposite].green(),
+                                       DAT_00a203c8.field_4[opposite].blue());
+                CELL(cut, corners);
+            } else if (!cut) {
+                // Without light: a triangle in blue and one in green
+                g_glBegin(GL_TRIANGLES);
+                SEND_IN(corners[0], 0.0f, 0.0f, full);
+                SEND_IN(corners[1], 0.0f, 0.0f, full);
+                SEND_IN(corners[3], 0.0f, 0.0f, full);
+                g_glEnd();
+                g_glBegin(GL_TRIANGLES);
+                SEND_IN(corners[0], 0.0f, full, 0.0f);
+                SEND_IN(corners[2], 0.0f, full, 0.0f);
+                SEND_IN(corners[3], 0.0f, full, 0.0f);
+                g_glEnd();
+            } else {
+                g_glBegin(GL_TRIANGLES);
+                SEND_IN(corners[1], 0.0f, 0.0f, full);
+                SEND_IN(corners[2], 0.0f, 0.0f, full);
+                SEND_IN(corners[3], 0.0f, 0.0f, full);
+                g_glEnd();
+                g_glBegin(GL_TRIANGLES);
+                SEND_IN(corners[0], 0.0f, full, 0.0f);
+                SEND_IN(corners[1], 0.0f, full, 0.0f);
+                SEND_IN(corners[2], 0.0f, full, 0.0f);
+                g_glEnd();
+            }
+            if ((DAT_008180a0[y + 1][x + 1] & 0x1fff) <= DAT_0099c8b8[y + 1][x + 1]
+                && (DAT_008180a0[y + 1][x] & 0x1fff) <= DAT_0099c8b8[y + 1][x]
+                && (DAT_008180a0[y][x + 1] & 0x1fff) <= DAT_0099c8b8[y][x + 1]
+                && (DAT_008180a0[y][x] & 0x1fff) <= DAT_0099c8b8[y][x]) {
+                if (arrows)
+                    FUN_005f8480(corners, x, y, cut, 0);
+                FUN_005f8c60(corners, x, y, cut, DAT_008dc8a0[y][x] >> 22 & 0x1f);
+            }
+            if (resources) {
+                DAT_009dd118(0);
+                DAT_00a20384->FUN_005ed240(0, 0x1000);
+                int amount = DAT_009bc8b8[y][x];
+                if (amount && !(part->field_8->field_30 & DAT_00767f70[0][y >> 2][x >> 2])) {
+                    float reach = 32.0f / (amount + 16);
+                    float from = (0.5f - reach) * DAT_009dd0c0;
+                    float to = (reach + 0.5f) * DAT_009dd0c0;
+                    corners[0].field_c.set(full, full, full);
+                    corners[1].field_c.set(full, full, full);
+                    corners[2].field_c.set(full, full, full);
+                    corners[3].field_c.set(full, full, full);
+                    corners[0].field_20[0] = from;
+                    corners[0].field_20[1] = from;
+                    corners[1].field_20[0] = from;
+                    corners[1].field_20[1] = to;
+                    corners[2].field_20[0] = to;
+                    corners[2].field_20[1] = from;
+                    corners[3].field_20[0] = to;
+                    corners[3].field_20[1] = to;
+                    CELL(cut, corners);
+                }
+                DAT_009dd118(1);
+            }
+        }
+    }
+    DAT_009dd118(1);
+}
+
+// A corner of the cells in sight, where it's on the screen
+__forceinline void corner(Type_005f8c60 *v, int at)
+{
+    v->field_0.field_0[0] = DAT_00a202c4[at].x();
+    v->field_0.field_0[1] = DAT_00a202c4[at].y();
+    v->field_0.field_0[2] = DAT_00a202c4[at].z() * DAT_00750f78 + DAT_009dc570;
+}
+
+// The part of the cells asked for that's in sight
+#define IN_SIGHT(x1, y1, x2, y2) \
+    if (x1 < DAT_007518f8) \
+        x1 = DAT_007518f8; \
+    if (x2 >= DAT_007518fc) \
+        x2 = DAT_007518fc; \
+    if (y1 < DAT_00751900) \
+        y1 = DAT_00751900; \
+    if (y2 >= DAT_00751904) \
+        y2 = DAT_00751904
+
+#define SEEN(x, y) \
+    ((DAT_00a20474[x][y] | DAT_00a20474[x + 1][y + 1] | DAT_00a20474[x + 1][y] | DAT_00a20474[x][y + 1]) \
+     & 6)
+
+// The texture's size in cells and its angle, as what a cell takes of it
+// each way
+#define TURN(angle, left, top, right, bottom) \
+    float wide = -1.0f / (right - left); \
+    float u_x = DAT_00a69900[angle] * wide; \
+    u_x *= DAT_009dd0c0; \
+    float tall = -1.0f / (bottom - top); \
+    float v_y = DAT_00a69900[angle] * tall; \
+    v_y *= DAT_009dd0c0; \
+    float v_x = DAT_00a69d00[angle] * tall; \
+    v_x *= DAT_009dd0c0; \
+    float u_y = DAT_00a69d00[angle] * wide; \
+    u_y *= DAT_009dd0c0
+
+// What a texture lying on the terrain shows at a cell's corners, x and y cells
+// from its middle: SIDE takes its u as it is or from the far side. (Which
+// products are floats of their own, and what's written out twice, is what
+// makes VC6 round as the original does.)
+#define TURNED_UV(SIDE) \
+    float x_far = (float)i + 1.0f - x; \
+    float y_near = (float)j - y; \
+    float y_far = (float)j + 1.0f - y; \
+    float x_past = (float)i + 1.0f - x; \
+    float y_past = (float)j + 1.0f - y; \
+    float u_part = y_near * u_y; \
+    corners[2].field_20[0] = SIDE(x_far * u_x - u_part); \
+    corners[0].field_20[0] = SIDE(((float)i - x) * u_x - u_part); \
+    corners[3].field_20[0] = SIDE(x_past * u_x - y_past * u_y); \
+    corners[1].field_20[0] = SIDE(((float)i - x) * u_x - y_far * u_y); \
+    corners[3].field_20[1] = y_past * v_y + x_past * v_x; \
+    float v_part = y_near * v_y; \
+    corners[2].field_20[1] = x_far * v_x + v_part; \
+    corners[1].field_20[1] = y_far * v_y + ((float)i - x) * v_x; \
+    corners[0].field_20[1] = v_part + ((float)i - x) * v_x;
+
+#define AS_IS(u) (u)
+#define MIRRORED(u) (full - (u))
+
+extern "C" void __stdcall FUN_005f7130(int x1, int y1, int x2, int y2, float x, float y, int angle,
+                                       float left, float top, float right, float bottom)
+{
+    DAT_009dd118(0);
+    float wide = -1.0f / (right - left);
+    float tall = -1.0f / (bottom - top);
+    float u_x = DAT_00a69900[angle] * wide;
+    u_x *= DAT_009dd0c0;
+    float v_y = DAT_00a69900[angle] * tall;
+    v_y *= DAT_009dd0c0;
+    float v_x = DAT_00a69d00[angle] * wide;
+    v_x *= DAT_009dd0c0;
+    float u_y = DAT_00a69d00[angle] * tall;
+    u_y *= DAT_009dd0c0;
+    IN_SIGHT(x1, y1, x2, y2);
+    Type_005f8c60 corners[4];
+    corners[0].field_c.set(DAT_009dd0bc, DAT_009dd0bc, DAT_009dd0bc);
+    corners[1].field_c.set(DAT_009dd0bc, DAT_009dd0bc, DAT_009dd0bc);
+    corners[2].field_c.set(DAT_009dd0bc, DAT_009dd0bc, DAT_009dd0bc);
+    corners[3].field_c.set(DAT_009dd0bc, DAT_009dd0bc, DAT_009dd0bc);
+    for (int i = x1; i < x2; i++) {
+        for (int j = y1; j < y2; j++) {
+            if (SEEN(i, j)) {
+                int at = (j - DAT_00751900) * DAT_00a2041c - DAT_007518f8 + i;
+                corner(&corners[0], at);
+                corner(&corners[1], at + DAT_00a2041c);
+                corner(&corners[2], at + 1);
+                corner(&corners[3], at + DAT_00a2041c + 1);
+                TURNED_UV(AS_IS);
+                CELL(DAT_0091c8b8[j][i] & 0x8000, corners);
+            }
+        }
+    }
+    DAT_009dd118(1);
+}
+
+// The colour of a corner of the cells in sight, and an alpha
+#define LIT(v, at) \
+    v.field_c.set(DAT_00a203c8.field_4[at].red(), DAT_00a203c8.field_4[at].green(), DAT_00a203c8.field_4[at].blue()); \
+    v.field_c.field_0[3] = alpha
+
+extern "C" void __stdcall FUN_005f7770(int x1, int y1, int x2, int y2, float x, float y, int angle,
+                                       float left, float top, float right, float bottom,
+                                       const Type_005f0a20 *color, int fogged)
+{
+    DAT_009dd118(0);
+    float full = DAT_009dd0c0;
+    TURN(angle, left, top, right, bottom);
+    IN_SIGHT(x1, y1, x2, y2);
+    Type_005f8c60 corners[4];
+    corners[0].field_c = *color;
+    corners[1].field_c = *color;
+    corners[2].field_c = *color;
+    corners[3].field_c = *color;
+    for (int i = x1; i < x2; i++) {
+        for (int j = y1; j < y2; j++) {
+            if (SEEN(i, j)) {
+                int at = (j - DAT_00751900) * DAT_00a2041c - DAT_007518f8 + i;
+                corner(&corners[0], at);
+                corner(&corners[1], at + DAT_00a2041c);
+                corner(&corners[2], at + 1);
+                corner(&corners[3], at + DAT_00a2041c + 1);
+                TURNED_UV(MIRRORED);
+                CELL(DAT_0091c8b8[j][i] & 0x8000, corners);
+            }
+        }
+    }
+    DAT_009dd118(1);
+}
+
+extern "C" void __stdcall FUN_005f7de0(int x1, int y1, int x2, int y2, float x, float y, int angle,
+                                       float left, float top, float right, float bottom,
+                                       float alpha, int fogged)
+{
+    DAT_009dd118(0);
+    float full = DAT_009dd0c0;
+    TURN(angle, left, top, right, bottom);
+    IN_SIGHT(x1, y1, x2, y2);
+    for (int i = x1; i < x2; i++) {
+        for (int j = y1; j < y2; j++) {
+            if (SEEN(i, j)) {
+                int at = (j - DAT_00751900) * DAT_00a2041c - DAT_007518f8 + i;
+                Type_005f8c60 corners[4];
+                corner(&corners[0], at);
+                corner(&corners[1], at + DAT_00a2041c);
+                corner(&corners[2], at + 1);
+                corner(&corners[3], at + DAT_00a2041c + 1);
+                TURNED_UV(MIRRORED);
+                LIT(corners[0], at);
+                LIT(corners[1], at + DAT_00a2041c);
+                LIT(corners[2], at + 1);
+                LIT(corners[3], at + DAT_00a2041c + 1);
+                CELL(DAT_0091c8b8[j][i] & 0x8000, corners);
+            }
+        }
+    }
+    DAT_009dd118(1);
+}

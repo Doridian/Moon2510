@@ -10,6 +10,9 @@
 #include "renderer.h"
 #include "view.h"
 
+// The sine and the cosine of an angle, 256 to a turn
+extern "C" float DAT_00a69900[256];
+extern "C" float DAT_00a69d00[256];
 
 // What a view draws (0x48 bytes)
 struct Type_009dcd6c {
