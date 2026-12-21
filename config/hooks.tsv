@@ -2395,8 +2395,90 @@
 005b5580	Class_0073ac24::FUN_005b5580	match
 005b55a0	FUN_005b55a0	match
 005efb40	Class_0073ae94::ReadMeshHeader	match
+00600980	Class_0073af5c::FUN_00600980	equiv	stores the vtables of its second and fourth arrays in the other order; the same stores
+00600a90	Class_0073af84::FUN_00600a90	match
+00600b80	Class_0073af5c::FUN_00600b80	match
+006012a0	FUN_006012a0	match
+006012c0	FUN_006012c0	match
+006015f0	FUN_006015f0	match
+00601830	FUN_00601830	match
+00601a50	FUN_00601a50	match
+00601c90	FUN_00601c90	match
+00601f30	Class_0073af5c::FUN_00601f30	match
+00602090	Class_0073af5c::FUN_00602090	equiv	clears its two letters in the other order and ends its loop over the kinds with jl for jb, the bound a small positive number either way
+00603f70	Class_0073b020::FUN_00603f70	match
+00603f90	Class_0073af84::FUN_00603f90	match
+00604010	Class_0073af5c::FUN_00604010	equiv	halves each spot light's and slot's x and y one after the other, where the original loads all three coordinates first and stores z back unchanged; run beside the original on random input in 32-bit code, with the same results
+006041c0	Class_0073af5c::FUN_006041c0	equiv	computes the first node's address after the array's first resize, and has no count of the elements dropped, which the original stores and never reads; run beside the original on random input in 32-bit code, with the same results
+00605270	Type_00605270::FUN_00605270	match
+00605350	Type_00605270::FUN_00605350	equiv	keeps the points, errors and steps in other registers and stack slots throughout; the same scan, run beside the original on random input in 32-bit code, with the same results
+006055d0	Class_0073af5c::FUN_006055d0	match
+00605f20	Class_0073af5c::FUN_00605f20	match
+00605f50	Class_0073af5c::FUN_00605f50	equiv	other registers and the x87 operands loaded in another order; run beside the original on random input in 32-bit code, with the same results
+006060e0	Class_0073af5c::FUN_006060e0	equiv	multiplies the last product's two factors the other way round and loads one of them earlier
+00606fc0	Class_0073af5c::FUN_00606fc0	match
+006070e0	Class_0073af5c::FUN_006070e0	match
+00607220	Class_0073af5c::FUN_00607220	equiv	keeps the cell and the facing in other registers, and has the 64-bit or once in each branch where the original's branches share one; run beside the original on random input in 32-bit code, with the same results
+00607590	Class_0073af84::FUN_00607590	equiv	the faces' count and size are computed in another register before they're pushed; the same calls
+006078b0	Class_0073af5c::FUN_006078b0	match
 00607910	Class_0073af84::FUN_00607910	equiv	VC6 8168 takes edx where the original takes eax for the address of the count it reads, after the faces (three times), and eax for ecx once (the same values)
 006080a0	Class_0073af5c::FUN_006080a0	match
+00608100	Class_0073afc4::FUN_00608100	match
+006082f0	Class_0073afc4::FUN_006082f0	match
+00608320	Class_0073afa4::FUN_00608320	match
+00608350	Class_0073afb4::FUN_00608350	match
+00608380	Class_0073af94::FUN_00608380	match
+006084e0	Class_0073afe8::FUN_006084e0	match
+00608510	Class_0073b010::FUN_00608510	match
+00608540	Class_0073b000::FUN_00608540	match
+00608570	Class_0073afc4::FUN_00608570	match
+006085b0	Class_0073afa4::FUN_006085b0	match
+006085f0	Class_0073afb4::FUN_006085f0	match
+00608630	Class_0073af94::FUN_00608630	match
+00608670	Class_0073afe8::FUN_00608670	match
+006086b0	Class_0073b010::FUN_006086b0	match
+006086f0	Class_0073b000::FUN_006086f0	match
+00608730	Class_0073b030::FUN_00608730	match
+00609d70	FUN_00609d70	equiv	keeps the turned point in other stack slots and x87 registers, not rounded to 32 bits in the same places; run beside the original on 3000 random cameras, it marks the same cells and has the same bounds, count and sum of heights; the farthest depth is the same with the x87 at 24 bits, and at 53 differs in about one run in nine, by at most 1.2e-7 of it (its last bit)
+0060a2b0	FUN_0060a2b0	equiv	keeps the point's depth on the x87 stack where the original stores and reloads it, and loads two factors in the other order; run beside the original on 3000 random cameras, it marks the same cells and has the same bounds, count and sum of heights; the farthest depth is the same with the x87 at 24 bits, and at 53 differs in about one run in nine, by at most 1.2e-7 of it (its last bit)
+0060a5f0	FUN_0060a5f0	match
+0060a620	FUN_0060a620	match
+0060d2f0	FUN_0060d2f0	match
+0060d380	LoadTunnelsAtd	match
+00610ff0	FUN_00610ff0	match
+00617070	FUN_00617070	equiv	copies one float with mov where the original does with fld and fstp, and the first of the three colours' stores comes earlier
+006171b0	FUN_006171b0	match
+00617320	FUN_00617320	match
+00617610	FUN_00617610	equiv	the bottom edge is added to in its register where the original makes the sum in another with lea; the same value
+00617880	FUN_00617880	match
+00617aa0	FUN_00617aa0	match
+00618500	Class_0073a940::FUN_00618500	match
+006186d0	FUN_006186d0	match
+006187a0	FUN_006187a0	match
+006187d0	FUN_006187d0	match
+00618870	FUN_00618870	match
+006189a0	FUN_006189a0	match
+00618a60	FUN_00618a60	match
+00618b90	Class_0073b080::FUN_00618b90	match
+00618d20	Class_0073b060::FUN_00618d20	match
+00618d60	Class_0073b070::FUN_00618d60	match
+00618da0	Class_0073b080::FUN_00618da0	match
+00618de0	Class_0073b0a0::FUN_00618de0	match
+00618e20	Class_0073b090::FUN_00618e20	match
+006193b0	FUN_006193b0	match
+00619740	FUN_00619740	match
+00619810	FUN_00619810	match
+006198a0	FUN_006198a0	match
+0061b4c0	Class_00751cc0::FUN_0061b4c0	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same destructor, test and free
+0061b540	Class_00751d00::FUN_0061b540	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same destructor, test and free
+0061b580	Class_00751cf0::FUN_0061b580	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same destructor, test and free
+0061b5c0	Class_00751ce0::FUN_0061b5c0	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same destructor, test and free
+0061b600	Class_00751cd0::FUN_0061b600	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same destructor, test and free
+0061b7e0	Class_00751cc0::FUN_0061b7e0	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same test, free and two stores
+0061b8a0	Class_00751d00::FUN_0061b8a0	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same test, free and two stores
+0061b8e0	Class_00751cf0::FUN_0061b8e0	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same test, free and two stores
+0061b920	Class_00751ce0::FUN_0061b920	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same test, free and two stores
+0061b960	Class_00751cd0::FUN_0061b960	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same test, free and two stores
 00630160	FUN_00630160	match
 006320b0	Class_00730a1c::FUN_006320b0	match
 00667c90	FUN_00667c90	match

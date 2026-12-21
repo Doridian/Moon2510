@@ -9,6 +9,7 @@
 #include "string.h"
 #include "collection.h"
 
+struct Vftable;
 class Class_0073ac24;
 class Class_0073d078;
 class Class_00733b90;
@@ -67,6 +68,10 @@ public:
     virtual int FUN_00404120_s2(int a);
     virtual Class_00751cc0 *FUN_0061b4c0(unsigned flags);  // the deleting destructor
 
+    static const Vftable vftable;
+
+    void FUN_0061b7e0();                // the destructor
+
     BYTE *field_4;
     int field_8;
     int field_c;
@@ -106,6 +111,10 @@ public:
     virtual int FUN_00404120_s2(int a);
     virtual Class_00751d00 *FUN_0061b540(unsigned flags);  // the deleting destructor
 
+    static const Vftable vftable;
+
+    void FUN_0061b8a0();                // the destructor
+
     Type_00751d00 *field_4;
     int field_8;
     int field_c;
@@ -118,6 +127,10 @@ public:
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
     virtual Class_00751cf0 *FUN_0061b580(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    void FUN_0061b8e0();                // the destructor
 
     Type_00751cf0 *FUN_005376a0(int index);     // an element (out of line)
 
@@ -134,6 +147,10 @@ public:
     virtual int FUN_00404120_s2(int a);
     virtual Class_00751ce0 *FUN_0061b5c0(unsigned flags);  // the deleting destructor
 
+    static const Vftable vftable;
+
+    void FUN_0061b920();                // the destructor
+
     Type_006ce670_f *FUN_004961d0(int index);   // an element (out of line)
 
     Type_006ce670_f *field_4;
@@ -148,6 +165,10 @@ public:
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
     virtual Class_00751cd0 *FUN_0061b600(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    void FUN_0061b960();                // the destructor
 
     Type_006ce670_f *FUN_004961d0(int index);   // as the events' (the same code)
 

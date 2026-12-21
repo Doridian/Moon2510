@@ -29,8 +29,18 @@ public:
 
 // A camera's record (0xcc bytes; 0x5fb9b0 fills one: the level, where it looks)
 struct Type_005fb9b0 {
-    BYTE unknown_0[0x84];
-    int field_84;                       // 0: it shows the surface, layer 0 (0x404130)
+    float field_0[3];                   // what brings the map to where it looks: added to x and
+                                        // y; the depth is this z less the turned height and row
+    BYTE unknown_c[0x14 - 0xc];
+    float field_14[3];                  // where it is
+    BYTE unknown_20[0x58 - 0x20];
+    float field_58;                     // the scale at depth 1
+    float field_5c[2];                  // how x and y make the screen's x,
+    float field_64[2];                  // the row's distance ahead,
+    float field_6c[2];                  // the height and that distance the depth,
+    float field_74[2];                  // and the screen's y
+    BYTE unknown_7c[0x84 - 0x7c];
+    int field_84;                       // the layer it looks at: 0 the surface, else the tunnels
     int field_88;                       // its level's index in DAT_00767aac
     BYTE unknown_8c[0xcc - 0x8c];
 };
@@ -51,6 +61,7 @@ public:
 extern "C" Class_0073c828 *DAT_00a3d22c[3];
 extern "C" int DAT_009dc90c;            // the current view's index
 extern "C" Class_0073aec8 DAT_009dc7e0;
+extern "C" Type_005fb9b0 DAT_009dc840;  // the current camera's record, copied (0x5fba90)
 
 // The current view, or 0
 inline Class_0073c828 *current_view()
