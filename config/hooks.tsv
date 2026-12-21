@@ -32,7 +32,7 @@
 0041eae0	Class_0072c744::FUN_0041eae0	equiv	registers only, and the count kept from the loop instead of read again (nothing changes it between)
 0041ee30	Class_0072c744::FUN_0041ee30	equiv	registers only: the original keeps this in memory and the index in edi, ours this in ebx
 0041ef80	Class_0072c744::FUN_0041ef80	match
-0041efa0	Class_0072c744::FUN_0041efa0	equiv	registers only (the entry's kind read through ecx for eax), and two instructions swapped in the reference count's up and down
+0041efa0	Class_0072c744::FUN_0041efa0	equiv	the walk's index offset made by shl where the original has lea, two independent stores swapped, two instructions swapped in the reference count's up and down, and registers
 0041f150	Class_0072c744::FUN_0041f150	match
 0041f9e0	Class_0072c744::FUN_0041f9e0	equiv	registers only, in the walk that drops the buildings no longer live: eax and esi swapped
 004203c0	Class_0072c744::FUN_004203c0	match
@@ -43,7 +43,7 @@
 004225f0	Class_0072c744::FUN_004225f0	match
 00422d30	Class_0072c744::FUN_00422d30	match
 00422d70	Class_0072c744::FUN_00422d70	match
-00423250	Class_0072c744::FUN_00423250	equiv	registers only, in the walk that drops the buildings no longer live: the index's offset in eax, the original's in edi
+00423250	Class_0072c744::FUN_00423250	match
 004233c0	Class_0072c744::FUN_004233c0	match
 00423470	Class_0072c744::FUN_00423470	match
 00423530	Class_0072c744::FUN_00423530	match
@@ -111,7 +111,7 @@
 00431550	Class_0072b6a0::FUN_00431550	match
 004315d0	Class_0072c744::FUN_004315d0	match
 004318f0	Class_0072c744::FUN_004318f0	match
-00433000	Class_0072c744::FUN_00433000	equiv	registers only, in the walk that drops the buildings no longer live: this in memory from the start, the original's in edi too
+00433000	Class_0072c744::FUN_00433000	match
 00434580	Class_0072c744::FUN_00434580	match
 00434600	Class_0072c744::FUN_00434600	match
 00434680	Class_0072c744::FUN_00434680	match
@@ -177,6 +177,12 @@
 0045beb0	FUN_0045beb0	match
 0046c620	Class_0073aa64::FUN_0046c620	match
 0046c640	Class_0072bcd4::FUN_0046c640	match
+0046c660	Class_00730a1c::FUN_0046c660	equiv	registers only
+0046cda0	Class_00730a1c::FUN_0046cda0	equiv	registers only
+0046ce30	Class_00730a1c::FUN_0046ce30	match
+0046ce50	Class_00730a1c::FUN_0046ce50	equiv	the store of +0x50 comes after those of +0x34 and +0x38 instead of before (tried: the other orders of the three), and a register
+0046d000	Class_00730a1c::FUN_0046d000	match
+0046d030	Class_00730a1c::FUN_0046d030	equiv	the original masks the base with 0xff before it passes it on, where VC6 8168 pushes it as it came; FUN_004c8270 stores its low byte alone
 0046ddc0	Class_00730a1c::FUN_0046ddc0	match
 0046de30	Class_00730a1c::FUN_0046de30	match
 0046de40	Class_00730a1c::FUN_0046de40	match
@@ -186,7 +192,10 @@
 0046dee0	Class_00730a1c::FUN_0046dee0	match
 0046def0	Class_00730a1c::FUN_0046def0	match
 0046df00	Class_00730a1c::FUN_0046df00	match
+0046df20	Class_00730a1c::FUN_0046df20	equiv	the list's walk with its shrinking inline (lists.h): VC6 8168 keeps the index times 4 in another register than the original, and the rest of the registers follow
 0046e170	Class_00730a1c::FUN_0046e170	match
+0046e2f0	Class_00730a1c::FUN_0046e2f0	equiv	the list's walk with its shrinking inline (lists.h): VC6 8168 keeps the index times 4 in another register than the original, and the rest of the registers follow
+0046e680	Class_00730a1c::FUN_0046e680	equiv	the list's walk with its shrinking inline (lists.h): VC6 8168 keeps the index times 4 in another register than the original, and the rest of the registers follow; the end's this goes through another register too
 0046e880	Class_00730a1c::FUN_0046e880	equiv	the search for the first entry ready, inline, addresses an entry as [offset+data] where VC6 8168 gives [data+offset] (the same address)
 0046ea90	Class_00730a1c::FUN_0046ea90	match
 0046ec50	Class_00730a1c::FUN_0046ec50	match
@@ -206,6 +215,7 @@
 0046f910	Class_00730a1c::FUN_0046f910	match
 0046f960	Class_00730a1c::FUN_0046f960	match
 0046f990	Class_00730a1c::FUN_0046f990	match
+0046fa20	FUN_0046fa20	match
 0046fbc0	Class_00730a1c::FUN_0046fbc0	equiv	VC6 8168 reads the level's edges in another order, tests the two masks in memory where the original ANDs them in a register, and allocates registers otherwise (the same tests and stores)
 0046fc70	Class_00730a1c::FUN_0046fc70	match
 0046fce0	Class_00730a1c::FUN_0046fce0	match
@@ -218,13 +228,25 @@
 004702b0	Class_00730a1c::FUN_004702b0	match
 00470340	Class_00730a1c::FUN_00470340	match
 00470360	Class_00730a1c::FUN_00470360	match
-004703b0	Class_00730a1c::FUN_004703b0	equiv	the original tests the released object against 0 again before its deleting destructor, which VC6 8168 drops as known
+004703b0	Class_00730a1c::FUN_004703b0	match
+00470410	Class_00730a1c::FUN_00470410	equiv	registers, and where the inline releases' ends are laid out
+00470d00	Class_00730a1c::FUN_00470d00	equiv	the array's shrinking, inline and never reached when one is added, calls 0x497010 on the slots where the original calls 0x404820(0): both release what the slot holds
+004710c0	Class_00730a1c::FUN_004710c0	match
+00471430	Class_00730a1c::FUN_00471430	match
+00471650	Class_00730a1c::FUN_00471650	match
+00471660	Class_00730a1c::FUN_00471660	equiv	the list's walk with its shrinking inline (lists.h): VC6 8168 keeps the index times 4 in another register than the original, and the rest of the registers follow; the branch for a player with no transport left jumps to the loop's release where the original has a copy of it
+00472070	Class_00730a1c::FUN_00472070	equiv	the base and the index of an address the other way around ([ecx+eax] for [eax+ecx])
+004725e0	Class_00730a1c::FUN_004725e0	match
+00472650	Class_00730a1c::FUN_00472650	equiv	two registers exchanged in an address's sum
+00472760	Class_00730a1c::FUN_00472760	equiv	the block for an order whose building is gone laid out in its place instead of after the others, and registers
 004729c0	Class_00730a1c::FUN_004729c0	match
 004729f0	Class_00730a1c::FUN_004729f0	match
 00472a20	Class_00730a1c::FUN_00472a20	match
+00472bf0	Class_00730a1c::FUN_00472bf0	match
 00472e40	Class_00730a1c::FUN_00472e40	match
 00472f60	Class_00730a1c::FUN_00472f60	equiv	the original keeps the transport and the object's part in other registers and copies the state before its last two tests (the same calls and tests in the same order)
 00472ff0	Class_00730a1c::FUN_00472ff0	match
+00473090	Class_00730a1c::FUN_00473090	equiv	the other's +0x128 read after the slot 37 call instead of before it, and the position's constructor called where the original has it inline; the same tests
 00473380	Class_00730a1c::FUN_00473380	match
 004733d0	Class_00730a1c::FUN_004733d0	match
 00473420	Class_00730a1c::FUN_00473420	match
@@ -397,12 +419,108 @@
 004c6920	FUN_004c6920	match
 004c6970	SwapListUnits	equiv	the kept copy's words read in another order, and registers
 004c6ae0	FUN_004c6ae0	match
+004c8000	Class_00733b90::FUN_004c8000	equiv	the list's walk with its shrinking inline (lists.h): VC6 8168 keeps the index times 4 in another register than the original, and the rest of the registers follow
+004c8100	Class_00733b90::FUN_004c8100	match
+004c8120	FUN_004c8120	match
+004c8150	Class_00733b90::FUN_004c8150	match
+004c8230	Class_00733b90::FUN_004c8230	match
+004c8260	Class_00733b90::FUN_004c8260	match
+004c8270	Class_00733b90::FUN_004c8270	match
 004c82b0	Class_00733b90::FUN_004c82b0	match
+004c82c0	Class_00733b90::FUN_004c82c0	match
+004c82d0	Class_00733b90::FUN_004c82d0	match
+004c82e0	Class_00733b90::FUN_004c82e0	match
+004c8520	Class_00733b90::FUN_004c8520	equiv	the list's walk with its shrinking inline (lists.h): VC6 8168 keeps the index times 4 in another register than the original, and the rest of the registers follow
 004c8ff0	Class_00733b90::FUN_004c8ff0	match
+004c9000	Class_00733b90::FUN_004c9000	equiv	registers, and the order of a push and a move
+004c9090	Class_00733b90::FUN_004c9090	match
+004c90d0	Class_00733b90::FUN_004c90d0	match
+004c9110	Class_00733b90::FUN_004c9110	match
+004c9150	Class_00733b90::FUN_004c9150	match
+004c9170	Class_00733b90::FUN_004c9170	equiv	this and the parameter in each other's registers (esi and edi)
+004c91c0	Class_00733b90::FUN_004c91c0	match
+004c91f0	Class_00733b90::FUN_004c91f0	match
 004c9220	Class_00733b90::FUN_004c9220	match
 004c9250	Class_00733b90::FUN_004c9250	match
+004c9280	Class_00733b90::FUN_004c9280	equiv	the list's walk with its shrinking inline (lists.h): VC6 8168 keeps the index times 4 in another register than the original, and the rest of the registers follow
+004c93a0	Class_00733b90::FUN_004c93a0	equiv	the count goes up through a register, its address kept, where the original has one inc in memory; and other stack slots
+004c9540	Class_00733b90::FUN_004c9540	match
+004c95d0	Class_00733b90::FUN_004c95d0	equiv	the parameter in ecx instead of eax
+004c9660	Class_00733b90::FUN_004c9660	match
+004c9680	Class_00733b90::FUN_004c9680	match
+004c96a0	Class_00733b90::FUN_004c96a0	match
+004c96b0	Class_00733b90::FUN_004c96b0	match
+004c96c0	Class_00733b90::FUN_004c96c0	match
+004c96e0	Class_00733b90::FUN_004c96e0	match
+004c9910	Class_00733b90::FUN_004c9910	match
+004ca660	Class_00733b90::FUN_004ca660	equiv	the index in a register and the other player's part on the stack, the original the other way around
+004ca760	Class_00733b90::FUN_004ca760	equiv	registers, and the order the independent sums are loaded, added and stored in
+004ca820	Class_00733b90::FUN_004ca820	equiv	one register (ecx for eax) in the read of the array's data
+004ca940	Class_00733b90::FUN_004ca940	match
+004cb390	Class_00733b90::FUN_004cb390	match
+004cb3d0	Class_00733b90::FUN_004cb3d0	match
+004cb420	Class_00733b90::FUN_004cb420	match
+004cb510	Class_00733b90::FUN_004cb510	match
+004cb610	Class_00733b90::FUN_004cb610	match
+004cb620	Class_00733b90::FUN_004cb620	match
+004cb630	Class_00733b90::FUN_004cb630	match
+004cb640	Class_00733b90::FUN_004cb640	match
+004cb650	Class_00733b90::FUN_004cb650	match
+004cb660	Class_00733b90::FUN_004cb660	match
+004cb670	Class_00733b90::FUN_004cb670	match
+004cb810	Class_00733b90::FUN_004cb810	equiv	the list's walk with its shrinking inline (lists.h): VC6 8168 keeps the index times 4 in another register than the original, and the rest of the registers follow; and the count's address kept in a register
+004cba20	FUN_004cba20	match
+004cbae0	Class_00733b90::FUN_004cbae0	equiv	one register (eax for ecx) for the new entry
+004cbca0	Class_00733b90::FUN_004cbca0	equiv	registers only
+004cbf60	Class_00733b90::FUN_004cbf60	match
+004cc020	Class_00733b90::FUN_004cc020	equiv	the list's walk with its shrinking inline (lists.h): VC6 8168 keeps the index times 4 in another register than the original, and the rest of the registers follow
+004cc200	Class_00733b90::FUN_004cc200	match
+004cc440	Class_00733b90::FUN_004cc440	equiv	the list's walk with its shrinking inline (lists.h): VC6 8168 keeps the index times 4 in another register than the original, and the rest of the registers follow
+004cc640	Class_00733b90::FUN_004cc640	match
+004cc6f0	Class_00733b90::FUN_004cc6f0	equiv	the list's walk with its shrinking inline (lists.h): VC6 8168 keeps the index times 4 in another register than the original, and the rest of the registers follow
+004cc8e0	Class_00733b90::FUN_004cc8e0	match
+004cc910	Class_00733b90::FUN_004cc910	match
+004cc930	Class_00733b90::FUN_004cc930	match
+004cd390	Class_00733b90::FUN_004cd390	match
+004cd3a0	Class_00733b90::FUN_004cd3a0	equiv	the original tests +0x38 again after tests that settle it, which VC6 8168 drops; and registers
+004cd620	Class_00733b90::FUN_004cd620	equiv	the list's walk with its shrinking inline (lists.h): VC6 8168 keeps the index times 4 in another register than the original, and the rest of the registers follow
+004cd800	Class_00733b90::FUN_004cd800	equiv	the list's walk with its shrinking inline (lists.h): VC6 8168 keeps the index times 4 in another register than the original, and the rest of the registers follow, in the first and the third of its loops
+004cda70	Class_00733b90::FUN_004cda70	equiv	the list's walk with its shrinking inline (lists.h): VC6 8168 keeps the index times 4 in another register than the original, and the rest of the registers follow
+004cdb90	Class_00733b90::FUN_004cdb90	match
+004cdbb0	Class_00733b90::FUN_004cdbb0	match
+004cdbd0	Class_00733b90::FUN_004cdbd0	match
+004cdbe0	Class_00733b90::FUN_004cdbe0	match
+004cdc00	Class_00733b90::FUN_004cdc00	match
+004ce070	Class_00733b90::FUN_004ce070	match
+004ce120	Class_00733b90::FUN_004ce120	equiv	registers, and the return's tail duplicated
+004ce220	Class_00733b90::FUN_004ce220	match
+004ce240	Class_00733b90::FUN_004ce240	match
+004ce260	Class_00733b90::FUN_004ce260	match
+004ce280	Class_00733b90::FUN_004ce280	match
+004ce2a0	Class_00733b90::FUN_004ce2a0	match
+004ce2c0	Class_00733b90::FUN_004ce2c0	match
+004ce2e0	Class_00733b90::FUN_004ce2e0	match
+004ce310	Class_00733b90::FUN_004ce310	match
+004ce330	Class_00733b90::FUN_004ce330	match
+004cf2d0	Class_00733b90::FUN_004cf2d0	equiv	the list's walk with its shrinking inline (lists.h): VC6 8168 keeps the index times 4 in another register than the original, and the rest of the registers follow
+004cf3d0	Class_00733b90::FUN_004cf3d0	match
+004cf3e0	Class_00733b90::FUN_004cf3e0	match
+004cf5a0	Class_00733b90::FUN_004cf5a0	match
+004cf5c0	Class_00733b90::FUN_004cf5c0	match
+004cf8a0	Class_00733b90::FUN_004cf8a0	equiv	one register (eax for ecx) for the new entry
+004cf900	Class_00733b90::FUN_004cf900	match
 004cf920	Class_00733b90::FUN_004cf920	match
 004cf940	Class_00733b90::FUN_004cf940	match
+004cf960	Class_00733b90::FUN_004cf960	match
+004cfa60	Class_00733b90::FUN_004cfa60	match
+004cfa80	Class_00733b90::FUN_004cfa80	match
+004cfb30	Class_00733b90::FUN_004cfb30	match
+004cfba0	Class_00733b90::FUN_004cfba0	equiv	the mask tested in memory where the original ands it in a register, and registers
+004cffe0	Class_00733b90::FUN_004cffe0	equiv	registers, and two locals that share a stack slot in one and not in the other
+004d0190	Class_00733b90::FUN_004d0190	equiv	the list's walk with its shrinking inline (lists.h): VC6 8168 keeps the index times 4 in another register than the original, and the rest of the registers follow
+004d02c0	Class_00733b90::FUN_004d02c0	equiv	the list's walk with its shrinking inline (lists.h): VC6 8168 keeps the index times 4 in another register than the original, and the rest of the registers follow
+004d03f0	Class_00733b90::FUN_004d03f0	equiv	the list's walk with its shrinking inline (lists.h): VC6 8168 keeps the index times 4 in another register than the original, and the rest of the registers follow
+004d0520	Class_00733b90::FUN_004d0520	equiv	the list's walk with its shrinking inline (lists.h): VC6 8168 keeps the index times 4 in another register than the original, and the rest of the registers follow
 00530ca0	FUN_00530ca0	match
 00530ce0	FUN_00530ce0	match
 00530d20	FUN_00530d20	match

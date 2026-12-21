@@ -12,11 +12,17 @@ class Class_007387c8 : public Class_0072b6fc {
 public:
     virtual int FUN_005541d0(int a, int b);
 
+    void FUN_00556bb0(Class_0072b6fc *building);    // sent to a building
+
     BYTE unknown_f4[0x108 - 0xf4];
 };
 
 class Class_007398f0 : public Class_007387c8 {
 public:
+    void FUN_00558900(Class_0072b6fc *building);    // put at a building of kind 0x1d
+
+    int FUN_00558b70();                 // on its way (its slot 40 having returned 1)
+
     int waiting() { return field_110 == 1 || field_110 == 4; }
     int leaving() { return field_110 == 3 || field_110 == 5; }
 
@@ -27,5 +33,8 @@ public:
     Class_00733b90 *field_128;          // the part whose level it's going to (0x558cf0)
     BYTE unknown_12c[0x154 - 0x12c];
 };
+
+// A transport made of an entry, for a part (0x475550)
+extern "C" Class_007398f0 *__stdcall FUN_00475550(int entry, Class_00733b90 *part, int a);
 
 #endif

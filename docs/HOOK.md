@@ -726,7 +726,7 @@ A slot holding a counted object and cleared to the null object
 
 `src/building.cpp`: 125 functions (0x417cb0 to 0x4389c0) of the buildings
 (`Class_0072c744`, `src/building.h`: 0x2f0 bytes, its entry's values
-through `values()`) and of the arrays they use, 108 matching and 17
+through `values()`) and of the arrays they use, 110 matching and 15
 equivalent:
 
 - Its points: those of its mesh's slots (0x41d0c0, 0x42ffd0, 0x4310b0),
@@ -745,16 +745,57 @@ equivalent:
 
 A list's walk that drops the objects no longer live matches when the slot
 is read again at every use, with the live one returned from the middle of
-the loop (`next_live`); a copy of the array's pointer gives other
-registers. A slot's object let go of through a member (`give_up`,
+the loop (`next_live`, `src/lists.h`); a copy of the array's pointer gives
+other registers. A slot's object let go of through a member (`give_up`,
 `src/counted.h`) keeps the second test of the pointer that `delete this`
 makes; a function given the pointer can lose it.
 
 The equivalents differ in registers (the walks: 0x4204b0, 0x420680,
-0x41f9e0, 0x423250, 0x433000; 0x41ee30, 0x41eae0, 0x41efa0), in the order
+0x41f9e0, 0x41efa0; 0x41ee30, 0x41eae0), in the order
 of their blocks (0x41b8b0, 0x423850, 0x42ec60, 0x41d460), in the stack
 slots of two positions (0x41d1f0, 0x41d360), in where a `pop` goes
 (0x421990) and in an AND that changes nothing (0x42b000, 0x42b080).
+
+### A player's part in a level
+
+`src/part.cpp`: 96 functions of `Class_00733b90` (0x4c8000 to 0x4d0520),
+a player's part in one level, 67 matching and 29 equivalent:
+- its money (0x4c9090 to 0x4c9280): paid in and out by reason, each sum
+  counted in the record at +0x134, and what the buildings of the kinds
+  0xb and 0x1f hold added in;
+- the commands to a player it carries out (0x4c96e0): the research queue
+  (0x116 to 0x118), the production records (0x119, 0x11a), diplomacy
+  (0x11d to 0x120), money for an ally (0x122) and the transports' (0x124
+  to 0x126); those to several objects are 0x4c9910's;
+- its messages (0x4cb420, 0x4cb510), said if it's long enough since the
+  same one was, some through the player's part that's shown;
+- its buildings, vehicles and units with lists added and removed
+  (0x4cb670 to 0x4cd620), each told to the interface, the AI and the
+  player.
+
+`src/player.cpp` has 22 more of the player's, 8 matching: its tick
+(0x46df20), a part made for a level (0x46ce50, 0x46d030), its
+labs added and removed (0x46e2f0, 0x46e680), the vehicles sent to its
+buildings (0x470410 to 0x471660), and its orders, paid for and sent once a
+second when their ticks are over (0x472070 to 0x472bf0).
+
+`src/lists.h` has the lists' code both have inline, and the buildings:
+arrays of counted references, made with their first element and given back
+once empty, whose walk (`next_live`) lets go of the elements no longer live
+on its way. With its loop written as a `while` and the release nested
+inline, VC6 8168 keeps the original's second null test, so 0x4703b0 matches
+now.
+
+The equivalents: in most, the walk's index times 4 is in another register
+than the original's and the other registers follow. The rest are registers,
+the order of independent loads and stores, or a block laid out elsewhere;
+`config/hooks.tsv` says which. In 0x470d00 a shrinking never reached
+releases through 0x497010 instead of 0x404820(0). 0x46d030 passes the base
+on without masking it to a byte, and 0x4c8270 stores only its low byte.
+
+Left out: the part's constructor (0x4c73b0), its loader and saver, its tick
+(0x4c86b0), 0x4c99a0 to 0x4c9fb0, and the player's
+0x472e90 and 0x473190, which index a travel-time table by level pair.
 
 ### The meshes' readers
 

@@ -5,6 +5,7 @@
 // they use.
 #include <windows.h>
 #include "building.h"
+#include "lists.h"
 
 // The null objects the game stores in a slot it clears: 0, in .rdata
 extern "C" Class_0073d150 *const DAT_0072c740;
@@ -21,15 +22,6 @@ extern "C" BYTE DAT_009bc8b8[256][256];
 extern "C" WORD DAT_0099c8b8[256][256];
 // Players' bits: 0x46fbc0 calls 0x46fa20 for the cells they had
 extern "C" WORD DAT_0078b094;
-
-// A slot let go of and set to the null object, as the game has it inline
-template <class T>
-static __forceinline void let_go(T *&slot, Class_0073d150 *none)
-{
-    if (slot)
-        slot->give_up();
-    slot = (T *)none;
-}
 
 // --- its points -------------------------------------------------------------
 
@@ -268,7 +260,7 @@ int Class_0072c744::FUN_0041ea40()
         if (field_134->field_fc == 0x1a) {
             if (field_134->field_4 & 2)
                 return 0;
-            let_go(field_134, DAT_0072c740);
+            clear(field_134, DAT_0072c740);
             return 1;
         }
         return 1;
@@ -574,7 +566,7 @@ void Class_0072c744::FUN_00423f10(int amount)
 {
     int all = field_214 += amount;
     Class_00733b90 *part = FUN_00477690();
-    part->field_134 += all;
+    part->field_134.field_0[0] += all;
     FUN_00423f50();
 }
 
@@ -839,71 +831,7 @@ void Type_004127b0::FUN_00418d30(const Type_004127b0 *other)
     field_4 += other->field_4;
 }
 
-// --- arrays, as the game has them inline ------------------------------------
-
-// Let go of, an element at a time
-template <class T>
-static __forceinline void destruct(T **elements, int count)
-{
-    for (; count--; elements++)
-        if (*elements)
-            (*elements)->give_up();
-}
-
-// MFC's RemoveAt with a count of one, its elements let go of inline
-template <class A>
-static __forceinline void remove_at(A *array, int index)
-{
-    int move = array->field_8 - (index + 1);
-    destruct(&array->field_4[index], 1);
-    if (move)
-        memcpy(&array->field_4[index], &array->field_4[index + 1],
-               move * sizeof *array->field_4);
-    array->field_8--;
-}
-
-// The same, let go of out of line
-template <class A>
-static __forceinline void remove_at_call(A *array, int index)
-{
-    int move = array->field_8 - (index + 1);
-    Class_0073d150 **gone = (Class_0073d150 **)&array->field_4[index];
-    for (int count = 1; count--; gone++)
-        FUN_00497010(gone);
-    if (move)
-        memcpy(&array->field_4[index], &array->field_4[index + 1],
-               move * sizeof *array->field_4);
-    array->field_8--;
-}
-
-// Class_0072bcd4's next_live for the building's own arrays, either way
-template <class A>
-static __forceinline bool next_live(A **slot, int &index)
-{
-    if (!*slot || index >= (*slot)->field_8)
-        return false;
-    index++;
-    while (index < (*slot)->field_8) {
-        if ((*slot)->field_4[index]->field_4 & 1)
-            return true;
-        remove_at(*slot, index);
-    }
-    return false;
-}
-
-template <class A>
-static __forceinline bool next_live_call(A **slot, int &index)
-{
-    if (!*slot || index >= (*slot)->field_8)
-        return false;
-    index++;
-    while (index < (*slot)->field_8) {
-        if ((*slot)->field_4[index]->field_4 & 1)
-            return true;
-        remove_at_call(*slot, index);
-    }
-    return false;
-}
+// --- the arrays ------------------------------------------------------------
 
 Class_0072cd50 *Class_0072cd50::FUN_004388f0()
 {
@@ -1101,7 +1029,7 @@ void Class_0072c744::FUN_0041ee30(Class_0072c744 *building)
     for (int i = 0; i < field_158.field_8; i++) {
         if (field_158.field_4[i] == building) {
             FUN_0041d6a0(0);
-            remove_at(&field_158, i);
+            List<Inline>::remove_at(&field_158, i);
             if (building->field_fc == 0x16 || building->field_fc == 0x17) {
                 field_16c -= building->field_16c;
                 Class_0072c744 *source = field_174 ? this : field_10c;
@@ -1253,7 +1181,7 @@ int Class_0072c744::FUN_0041f9e0(int amount)
     if (field_18c >= amount)
         return 1;
     int i = -1;
-    while (next_live_call(&field_178, i)) {
+    while (List<ByDestructor>::next_live(field_178, i)) {
         Held<Class_0072c744> building(field_178->field_4[i]);
         if (building.field_0->field_fc == 4 && building.field_0->field_110
             && building.field_0->has_stock())
@@ -1268,7 +1196,7 @@ Held<Class_0072c744> Class_0072c744::FUN_0041efa0(int *index, const Type_004127b
         Class_0072bcd4 **sources = FUN_00477690()->FUN_004c82d0();
         int kind = values()->field_7c;
         int source = kind == 1 || kind == 2 || kind == 3;
-        while (next_live_call(sources, *index)) {
+        while (List<ByDestructor>::next_live(*sources, *index)) {
             Held<Class_0072c744> building((Class_0072c744 *)(*sources)->field_4[*index]);
             if ((source && building.field_0->FUN_004204b0(position))
                 || (!source && building.field_0->FUN_00420680(position)))
@@ -1286,7 +1214,7 @@ int Class_0072c744::FUN_004204b0(const Type_004127b0 *position)
         return 1;
     if (field_174) {
         int i = -1;
-        while (next_live_call(&field_178, i)) {
+        while (List<ByDestructor>::next_live(field_178, i)) {
             Held<Class_0072c744> building(field_178->field_4[i]);
             if (building.field_0 != this
                 && (building.field_0->field_fc == 1 || building.field_0->field_fc == 2
@@ -1306,7 +1234,7 @@ int Class_0072c744::FUN_00420680(const Type_004127b0 *position)
         return 1;
     if (field_174) {
         int i = -1;
-        while (next_live_call(&field_178, i)) {
+        while (List<ByDestructor>::next_live(field_178, i)) {
             Held<Class_0072c744> building(field_178->field_4[i]);
             if (building.field_0 != this && (field_fc == 1 || field_fc == 2 || field_fc == 3)
                 && building.field_0->FUN_00420680(position))
@@ -1322,7 +1250,7 @@ void Class_0072c744::FUN_00423250(int angle, int a)
 {
     if (field_174 && !a) {
         int i = -1;
-        while (next_live(&field_178, i))
+        while (List<Inline>::next_live(field_178, i))
             field_178->field_4[i]->FUN_00423250(angle, 1);
     }
     if (field_fc == 2) {
@@ -1402,7 +1330,7 @@ void Class_0072c744::FUN_00423850(int loads)
         if (!field_214)
             FUN_004157b0();
         field_214 += DAT_007411a0 * loads;
-        FUN_00477690()->field_134 += DAT_007411a0 * loads;
+        FUN_00477690()->field_134.field_0[0] += DAT_007411a0 * loads;
         field_150 = 0;
         if (field_214 + field_218 >= values()->field_108 && FUN_00477690()->field_124)
             FUN_00477690()->FUN_004ce220(this);
@@ -1412,8 +1340,8 @@ void Class_0072c744::FUN_00423850(int loads)
 __forceinline void Class_0072c744::count_sent(int amount)
 {
     Class_00733b90 *part = FUN_00477690();
-    part->field_16c += amount;
-    part->field_144 += amount;
+    part->field_134.field_0[14] += amount;
+    part->field_134.field_0[4] += amount;
 }
 
 int Class_0072c744::FUN_00423bc0()
@@ -1452,7 +1380,7 @@ void Class_0072c744::FUN_00433000(int *all, int *idle)
     *all = 0;
     *idle = 0;
     int i = -1;
-    while (next_live(&field_2a0, i)) {
+    while (List<Inline>::next_live(field_2a0, i)) {
         ++*all;
         if (!field_2a0->field_4[i]->FUN_0049bd90_s251())
             ++*idle;
@@ -1558,7 +1486,7 @@ void Class_0072c744::FUN_0042fab0()
 
 void Class_0072c744::FUN_00430400(int a)
 {
-    let_go(field_1cc, DAT_0072c740);
+    clear(field_1cc, DAT_0072c740);
     FUN_00430770();
     if (field_fc == 5 || field_fc == 0x20 || field_fc == 6 || field_fc == 7) {
         int count = field_14->field_14 >> 16 & 0xff;

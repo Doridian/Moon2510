@@ -21,6 +21,7 @@
 class Class_00733b90;
 class Class_0073ae94;
 class Class_0073ceec;
+class Class_0072b6fc;
 class Type_006ce670;
 
 class Class_00730aec : public Class_0073d150 {
@@ -44,9 +45,11 @@ public:
     virtual int FUN_004777a0(int a);
     virtual int FUN_004777d0(int a, int b);
     virtual int FUN_00477800(int a, int b);
-    virtual int FUN_004775a0();
+    virtual Class_0072b6fc *FUN_004775a0();     // the vehicle it is, or is part of (0x46fa20
+                                        // calls its slot 318)
     virtual int FUN_004775b0(int a);
-    virtual Class_00730aec *FUN_005463a0(int a);     // the object in one of its places
+    virtual Class_00730aec *FUN_005463a0(int a);    // what it carries, by its place (0 to 3),
+                                        // or 0: 0x4cba20 counts it
     virtual int FUN_00667c90(int a, int b, int c);
     virtual int FUN_005463a0_s29(int a);
     virtual int FUN_00630160(int a, int b);
@@ -58,7 +61,7 @@ public:
     virtual int FUN_005463a0_s35(int a);
     virtual int FUN_00630160_s36(int a, int b);
     virtual Class_00733b90 *FUN_00477690();  // its player's part: GetNumberOfUnits'
-    virtual int FUN_004776b0(int a);
+    virtual int FUN_004776b0(Class_00733b90 *part);     // its player's part set
     virtual int FUN_0049bd90();
     virtual int FUN_004776d0(int a);
     virtual int FUN_00477740(int a, int b, int c);
@@ -438,6 +441,9 @@ public:
     void FUN_00415340();                // RegenerateElectronics'
     void FUN_00415370();                // RegenerateShield's
     void FUN_004153b0();                // RegenerateAmmo's
+    int FUN_00535fa0(GUID script);      // the command 0x123's, for a vehicle
+    void FUN_00410d60(int a, int b, int c, int d);     // the command 0x11b's
+    void FUN_00411b30(int a);           // the command 0x11c's
     int FUN_0040c7a0();                 // its slot 8 (the base's own call of it)
     int FUN_0040e800(int a);            // its slot 40 (the base's own call of it)
 
@@ -453,9 +459,13 @@ public:
     WORD field_a6;                      // the temperature: slot 54 (0x4102e0), GetTemperature's
     BYTE unknown_a8[0xac - 0xa8];
     int field_ac;                       // while 0, the shield (slot 50, 0x410260) reads 0
-    BYTE unknown_b0[0xb4 - 0xb0];
+    int field_b0;                       // an entry of the group +0x10's +0x64 names, or -1
     WORD field_b4;                      // the shield, while +0xac isn't 0: GetShield's
-    BYTE unknown_b6[0xc4 - 0xb6];
+    BYTE unknown_b6[0xbc - 0xb6];
+    int field_bc;                       // 0x4cba20 takes it off that entry's value 0
+    BYTE unknown_c0[2];
+    BYTE field_c2;                      // 0 to 8: a part's record counts its vehicles by it
+    BYTE unknown_c3;
     WORD field_c4;                      // players' bits: +0x60's before (0x41b370)
     BYTE unknown_c6[0xcb - 0xc6];
     BYTE field_cb;                      // shifted left by 4 a tick (0x41b370)
@@ -609,6 +619,7 @@ public:
     void FUN_004107b0(int a, int b);    // 0x4c5bc0's, with 14 and 0
     void FUN_004c25a0(Class_0073d150 *unit, int a, int b, int c);   // a unit added to the list
     int FUN_004c54b0(int a);            // 0x4c5540's
+    int FUN_004c1880(GUID script);      // the command 0x123's
 
     BYTE unknown_f4[0x118 - 0xf4];
     Type_004c25a0 *field_118;           // the list
@@ -620,7 +631,8 @@ public:
     BYTE unknown_144[0x154 - 0x144];
     unsigned field_154;                 // bits 0 to 2 and 28 to 30 read and set by natives;
                                         // 8 at first
-    BYTE unknown_158[0x160 - 0x158];
+    int field_158;                      // a part sorts them by it (0x4cd3a0)
+    BYTE unknown_15c[0x160 - 0x15c];
 };
 
 #endif

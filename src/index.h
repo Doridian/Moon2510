@@ -558,6 +558,11 @@ public:
     // archive's name; one held under an id, through the ids.
     const char *FUN_006f7530(const char *name, Type_006f67d0 *entry);
 
+    // The name held under an id, into out; and what 0x6f77c0 finds for a
+    // name: 64 bits, 0 when there's none
+    Type_006fe590 *FUN_006f7a70(Type_006fe590 *out, const GUID *id);
+    __int64 FUN_006f77c0(const char *name);
+
     // The files matching pattern under directory, each added (0x6f8570):
     // "*", "?" and ">", which matches any path, across directories
     void FUN_006f7e70(const char *directory, const char *pattern);

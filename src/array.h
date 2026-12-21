@@ -23,6 +23,12 @@ public:
     virtual int FUN_00474150(int a);
     virtual Class_00733c60 *FUN_004d2160(unsigned flags);  // the deleting destructor
 
+    Class_00733c60 *FUN_004d2140();     // the constructor: empty
+
+    static const Vftable vftable;
+
+    void FUN_0056cee0(int size, int grow, int release);     // Class_0072bcd4's
+
     Class_00733594 **field_4;           // the elements
     int field_8;                        // how many
     int field_c;                        // room for how many

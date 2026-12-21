@@ -258,7 +258,7 @@ public:
     void FUN_00421990();
     void FUN_00422620(Class_0072c744 *building);
     void FUN_004229e0(int a, int b);
-    int FUN_00422d30();
+    int FUN_00422d30();                 // 0x4ce120 sums it over a part's +0x28
     int FUN_00422d70();
     void FUN_00423250(int angle, int a);
     void FUN_004233c0(int angle);
@@ -313,22 +313,26 @@ public:
     int FUN_0042efe0();                 // how many it carries
     int FUN_0042f3b0(int x, int y, int a);
     void FUN_0042f5b0(int a);
-    void FUN_0042f5e0(int a);   // a research item its player now has (0x4cd800)
+    void FUN_0042f5e0(int item);        // a research item its player now has (0x4cd800)
+    void FUN_0042f650(int id, int other, int change);   // a production record changed
     void FUN_0042ff80(Class_0072c744 *building);    // its +0x290 set, held
     Class_0072c744 *FUN_00430d00();     // and returned
     void FUN_00430770();
     void FUN_004310b0(Type_004127b0 *point, int *direction);
     void FUN_00431170(Class_0072b6fc *object);
+    void FUN_004313d0(Class_0073d150 *object, int tick, int a);     // an object to one of
+                                        // kind 8 (tick -1 for now)
     int FUN_004315d0(Class_0073d150 *object);
     void FUN_004318f0(int id, int count);
     void FUN_00431a80();
     void FUN_00433000(int *all, int *idle);
     void FUN_00434580(const Type_004127b0 *position, int direction, Type_004127b0 *point,
                       int *out);
-    void FUN_00434600(Type_004127b0 *point, int *direction);
+    void FUN_00434600(Type_004127b0 *point, int *direction);    // where the transport
+                                        // waits by it (0x473090)
     void FUN_00434680();
     int FUN_004346a0();
-    void FUN_004346c0(int a);
+    void FUN_004346c0(int set);         // its +0x2e4
     int FUN_004346d0();
     void FUN_004346e0(Type_004127b0 *position);
     __forceinline void tile_at(int slot, Type_004127b0 *point, int *direction);

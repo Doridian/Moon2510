@@ -9,6 +9,7 @@
 #include "array.h"
 #include "research.h"
 #include "params.h"
+#include "part.h"
 
 class Class_00733b90;
 class Class_0073a940;
@@ -42,12 +43,10 @@ class Class_0073ac24;
 class Class_00730aec;
 class Type_006ce670;
 class Class_0072c744;
+class Class_0072b6fc;
+class Class_0072dd94;
+class Class_0073d08c;
 class Class_007398f0;
-
-// Four words a player keeps at +0x1c, copied whole (0x46de70, 0x46dea0)
-struct Type_0046de70 {
-    int field_0[4];
-};
 
 // A player (0x22c bytes; constructor 0x46b990, config/classes.tsv)
 class Class_00730a1c {
@@ -65,13 +64,14 @@ public:
     virtual int FUN_0046ce50(int number, int race, int a, int b, const char *name);
     virtual int FUN_0046df20(int a);
     virtual void FUN_0046df00(int a);
-    virtual void FUN_0046d030(int a, int b);
+    virtual void FUN_0046d030(Class_0073a940 *level, int base);    // a part made for a level
     virtual void FUN_0046d0d0(int a, int b);
 
     void FUN_00473380(const char *name, int enabled);   // EnableResearch's
     void FUN_004733d0(int a, const char *name, int enabled);    // EnableBuilding's
     void FUN_00473510(int enabled);     // the military units limit on or off (+0x60)
     void FUN_00473520(int limit);       // the military units limit (+0x64)
+    int FUN_0062f630();                 // whether it's on (+0x60)
     int FUN_006320b0();                 // the military units limit (+0x64)
     Class_00733b90 *FUN_0046ded0(int level);    // its part in a level, by the level's index
     void FUN_00473630();                // 0x571440's, for every player, as a mission ends
@@ -110,14 +110,46 @@ public:
     int FUN_004734c0();                 // what's left of the military units limit
     void FUN_004734d0(int amount);      // more of it used
     void FUN_004734f0(int amount);      // and less
-    int FUN_0062f630();                 // its +0x60
-    int FUN_00473090(Class_0072c744 *building);     // 0x434680's
+    int FUN_00473090(Class_0072c744 *building);     // whether the transport is
+                                        // at it (0x434680's)
     int FUN_00473190(Class_0072c744 *building);     // 0x4346a0's: ticks
     Class_0073d150 *FUN_004735b0(int number);   // GetScriptUnit_467's
     void FUN_00473530(int number, Class_0073d150 *object);  // GetScriptUnit_468's
     int FUN_004739b0();                 // GetMoneySentToOrbit_1003's
     Class_0073aa64 *FUN_0046def0();     // its +0x58
     void FUN_0046f960(Class_00730a1c *other);   // 0x58db40's
+
+    void FUN_0046ce30();                // 0x4c8000 for each of its parts
+    void FUN_0046e2f0(Class_0072c744 *lab);     // a lab added (+0x12c)
+    void FUN_0046e680(Class_0072c744 *lab);     // and removed
+    // What its parts pass on (0x4ce220 to 0x4ce330, 0x4cf5a0, 0x4cf5c0)
+    void FUN_00470410(Class_0072c744 *building);
+    void FUN_004706b0(Class_0072b6fc *a, Class_0072c744 *b, int c);
+    void FUN_004709e0(Class_0072c744 *building);
+    void FUN_004710c0();
+    void FUN_00471190();
+    void FUN_00471430(Class_0072b6fc *a);
+    void FUN_00471490(Class_0072b6fc *a);
+    void FUN_00471650(Class_0072c744 *building);
+    void FUN_00471870(Class_0072dd94 *command, Class_00733b90 *part);   // 0x124's, 0x125's
+    void FUN_00472070(int level, int number);   // 0x126's: an order taken back
+    void FUN_00472170(Class_0072b6fc *a, int b, int c, int d, int e);
+    void FUN_004725e0(Class_0072b6fc *a, int count);
+    void FUN_00472650(int a, int x, int y, int z, int angle, int number,
+                      Class_0073d150 *orderer);     // one on its way arrived
+    int FUN_00472340(Class_0072dd94 *command, Class_00733b90 *part, Class_0073d150 *orderer,
+                     int a, int b, int c, int d);   // one sent: 0 if it couldn't be
+    void FUN_00472760();                // the orders of a tick
+    void FUN_004738c0();
+    void FUN_00470d00(Class_0072c744 *building);    // a vehicle sent for a building, or the
+                                        // building kept waiting
+    void FUN_00471660();                // the vehicles waiting, of a tick
+    void FUN_0046d000(int a);           // for its first part's AI
+    int FUN_0046c660(Class_0073d08c *stream);   // its bits of the cells (DAT_00767f70) read
+    int FUN_0046cda0(Class_0073d08c *stream);   // and written
+    void FUN_00472bf0(Class_0072b6fc *a);
+    int FUN_00472e90(Class_00733b90 *from, Class_00733b90 *to);     // the time from a
+                                        // part's level to another's
 
     // Diplomacy (src/diplomacy.cpp): the players by their bits made its
     // allies, neutrals or enemies, unless they include itself
@@ -180,7 +212,9 @@ public:
     Type_0046de70 field_1c;
     int field_2c;                       // the race: GetRace's
     WORD field_30;                      // the player's bit (0x46ce50 sets it): GetIFF's
-    BYTE unknown_32[0x3c - 0x32];
+    BYTE unknown_32[2];
+    int field_34;                       // its number
+    int field_38;                       // the same
     // Other players by their bits (+0x30), as diplomacy (src/diplomacy.cpp)
     // keeps them: its allies, its friends (itself and its allies; each of
     // its parts has a copy, +0x24), the rest, its neutrals and its enemies
@@ -194,11 +228,12 @@ public:
     BYTE unknown_46[2];
     int field_48;                       // 2 at first; AddResearch and 0x58db40 update
                                         // +0x58 only while it's 2
-    BYTE unknown_4c[0x54 - 0x4c];
+    BYTE unknown_4c[4];
+    int field_50;                       // 1 while the game shows one of its parts (0x4c8230)
     Class_00735134 *field_54;           // its research and production (src/research.h),
                                         // made by the constructor (0x46b990)
     Class_0073aa64 *field_58;           // made by the constructor (0x46b990), counted
-    BYTE unknown_5c[4];
+    int field_5c;                       // 0x5294e0 is called at the next tick
     int field_60;                       // EnableMilitaryUnitsLimit's
     int field_64;                       // SetMilitaryUnitsLimit's
     int field_68;                       // how much of the limit is used (0x4734c0)
@@ -209,12 +244,26 @@ public:
     BYTE unknown_88[0x94 - 0x88];
     Class_0072c744 *field_94;           // its building of kind 0x1c, held (0x4cbae0,
                                         // 0x4cbca0)
-    BYTE unknown_98[0x114 - 0x98];
+    Class_0072bcd4 *field_98;           // buildings waiting for a vehicle (0x470d00)
+    Class_0072bcd4 *field_9c;           // buildings (0x4706b0)
+    int field_a0;                       // how many of its vehicles are away for them, 5 at
+                                        // most (0x470d00),
+    int field_a4[4];                    // and by level
+    int field_b4;                       // 1 as one is sent, 0 once it's back (0x471430)
+    Class_0072bcd4 *field_b8;           // those waiting (0x471660)
+    int field_bc;                       // 1 while the building of kind 0x1c has one out
+                                        // (0x4710c0)
+    BYTE unknown_c0[0xd4 - 0xc0];
+    Class_00730a68 field_d4;            // the vehicles ordered (0x472760)
+    Class_00730a68 field_e8;            // and those on their way (0x472650)
+    int field_fc;                       // how many vehicles it waits for or has out,
+    int field_100[4];                   // and by level (0x4725e0)
+    int field_110;                      // the ticks until 0x472760 looks again, from 20
     Class_00730a48 field_114;           // its research queue: the order 0x116 adds to it
                                         // (FUN_004c96e0's 0x46e880)
     int field_128;                      // the queue's entry being researched, or -1
                                         // (0x46e170)
-    BYTE unknown_12c[4];
+    Class_0072bcd4 *field_12c;          // its labs (0x46e2f0)
     int field_130;                      // its labs: none, and nothing is researched
                                         // (0x46ef20); the rate is 0x7455a4's by it
     int field_134[4];                   // its labs by level: 0x46f5c0 shares a payment
@@ -232,7 +281,7 @@ public:
     Class_007398f0 *field_158;          // its transport between the base and the
                                         // mission, held (0x4cbae0 makes it with the
                                         // base's first building of kind 0x1d)
-    BYTE unknown_15c[4];
+    Class_0072bcd4 *field_15c;          // transports (0x472bf0)
     Type_004127b0 field_160[3];         // the last positions 0x473420 was given
     BYTE unknown_172[2];
     int field_174[3];                   // 30 seconds of ticks for each, as it's given
@@ -331,6 +380,15 @@ public:
     virtual int FUN_0057a430();
 
     void FUN_00579230(Class_00733c60 *array, int index);
+    void FUN_00583fd0(Class_0072b6fc *vehicle, int a);      // a vehicle of its part's added
+    void FUN_00585ed0(Class_0072b6fc *vehicle);     // and removed
+    void FUN_00585110(Class_0072c744 *building);    // a building added
+    void FUN_00585ab0(Class_0072c744 *building);    // and removed
+    void FUN_00586120(Class_0072c744 *a, Class_0072c744 *building);    // one of +0x30's added
+    void FUN_00585140(int a, int b, int c, int d, int e, int f);
+    void FUN_00579c80(int a);           // 0x46d000's
+    void FUN_0058e010(int bits, int set);   // bits of its +0x1c4 (AIEnableFeatures')
+    void FUN_005881b0();
     // The object put on the map at a point, for the AI's player; 0 if it
     // couldn't be (0x588630 tries twice)
     int FUN_00583620(Class_0073d150 *object, int a, int x, int y, int *b, int *c);
@@ -365,7 +423,14 @@ public:
     Type_006ce670 *field_2c8;           // its script, running: 0x58d4c0 sets it
 };
 
-class Class_0072dd94;
+
+// Values sorted, for the entries of a parameter group (0x20 bytes; 0x4c77c0
+// reads a part's from a saved game)
+struct Type_004ce070 {
+    unsigned field_0;                   // an entry's id: its group in the high word; -1 at first
+    Class_0072cd70 field_4;             // the values
+    Type_004ce070 *field_1c;            // the next
+};
 
 // A player's part in one level (0x288 bytes; constructor 0x4c73b0)
 class Class_00733b90 {
@@ -402,23 +467,99 @@ public:
     int FUN_004c96e0(Class_0072dd94 *command);  // carries out a player's command, by type
     Class_0072bcd4 **FUN_004cb610();    // its buildings (+0x2c; 0 until the first is added)
 
-    void FUN_004c91c0(int amount);      // 0x42ed20's: money back
-    // A building added and removed, by its kind (0x41b990, 0x41baa0)
-    int FUN_004cdc20(Class_0072c744 *building);     // a number for it
-    void FUN_004ce070(Class_0072c744 *building, int number);
-    void FUN_004cbae0(Class_0072c744 *building);
-    void FUN_004cbca0(Class_0072c744 *building);
-    void FUN_004cbf60(Class_0072c744 *carrier, Class_0072c744 *building, int a);
-    void FUN_004cc020(Class_0072c744 *carrier, Class_0072c744 *building);
-    void FUN_004cc640(Class_0072c744 *building);
-    void FUN_004cc6f0(Class_0072c744 *building);
+    // src/part.cpp's
+    void FUN_004c8150(Class_00730a1c *player);  // its player set
+    void FUN_004c8230(Class_00730f90 *game);    // shown, or no longer (0)
+    void FUN_004c8270(Class_0073a940 *level, BYTE base);    // its level set
+    int FUN_004c82c0();                 // its level's index
+    Class_0072bcd4 **FUN_004c82d0();    // +0x28
+    void FUN_004c82e0(Class_0072c744 *building);    // added to +0x28
+    void FUN_004c8520(Class_0072c744 *building);    // and removed
+    void FUN_004c8000();                // slot 291 of each unit with a list
+    int FUN_004c9000();                 // whether an ally's part here has the AI's bit 0
+    void FUN_004c9090(int amount, int reason);  // money in, summed by reason
+    void FUN_004c9150(int amount);      // money out, not summed
+    int FUN_004c9170(int amount);       // the amount taken of the military units limit:
+                                        // 0 if there's less left
+    void FUN_004c91c0(int amount);      // and given back
+    void FUN_004c91f0(int amount);      // AddMoney taken back
+    Type_004c93a0 *FUN_004c93a0();      // its record brought up to date
+    int FUN_004c9540();                 // the score
+    int FUN_004c95d0(int time);         // 0 to 100 by the time of day, 0 to 255
+    void FUN_004c9660(Class_0072c744 *lab);     // its player's 0x46e2f0
+    void FUN_004c9680(Class_0072c744 *lab);     // its player's 0x46e680
+    Class_0072cd70 *FUN_004c96a0();     // its player's 0x46eef0
+    Class_00730a48 *FUN_004c96b0();     // its player's research queue
+    int FUN_004c96c0(int time);         // its player's 0x46f0d0
+    int FUN_004c9910(Class_0072dd94 *command, Class_0072b384 *objects);     // carries out a
+                                        // command given to several objects
+    void FUN_004ca340(Class_0072b384 *objects);     // 0x115: a unit with a list made of them
+    void FUN_004ca660(int player, Class_0072b384 *objects);     // 0x121: given to an ally
+    void FUN_004ca760(int player, int amount);  // 0x122: money given to an ally
+    void FUN_004ca820(GUID script, Class_0072b384 *objects);    // 0x123: their script
+    void FUN_004cb390(Type_00675a30 *voice, int message, int a);    // a unit's message
+    void FUN_004cb3d0(Type_00675a30 *voice, int message, const Type_004127b0 *position,
+                      int a);           // the same, its position kept
+    void FUN_004cb510(int message, const Type_004127b0 *position, int a);   // 0x4cb420 with
+                                        // a position kept
+    Class_0072bcd4 **FUN_004cb620();    // +0x30
+    Class_0072bcd4 **FUN_004cb630();    // +0x34
+    Class_0072bcd4 **FUN_004cb640();    // +0x284
+    Class_00730a68 *FUN_004cb650();     // its player's +0xd4
+    void FUN_004cb660();                // the game's 0x489560
+    void FUN_004cb670(Class_0072b6fc *vehicle, int kind, int a);    // a vehicle added
+    void FUN_004cb810(Class_0072b6fc *vehicle, int kind);   // and removed
+    void FUN_004cbae0(Class_0072c744 *building);    // a building added
+    void FUN_004cbca0(Class_0072c744 *building);    // and removed
+    void FUN_004cbf60(Class_0072c744 *carrier, Class_0072c744 *building, int told);
+                                        // one carried by another (0x41b990) to +0x30
+    void FUN_004cc020(Class_0072c744 *carrier, Class_0072c744 *building);   // and from it
+    void FUN_004cc200(Class_0073d150 *object);  // to +0x34
+    void FUN_004cc440(Class_0073d150 *object);  // and from it
+    void FUN_004cc640(Class_0072c744 *building);    // to +0x284
+    void FUN_004cc6f0(Class_0072c744 *building);    // and from it
+    void FUN_004cc8e0(int a, int b, int c, int d, int e, int f);    // the AI's 0x585140
+    void FUN_004cc910(Class_0072c744 *building, int a);     // the game's 0x489510
+    Class_00733c60 **FUN_004cc930();    // +0x38
+    Class_00733c50 **FUN_004cd390();    // +0x40
+    void FUN_004cd3a0(Class_00733594 *unit);    // a unit with a list added
+    void FUN_004cd620(Class_00733594 *unit);    // and removed
+    void FUN_004cdbb0(int a, int b);    // the game's 0x489aa0
+    void FUN_004cdbd0();                // the player's labs changed
+    void FUN_004ce070(Class_00730aec *object, int value);   // a value out of the sorted words
+                                        // of the object's parameter group
+    int FUN_004cdc20(Class_0072c744 *building);     // a number for a building: its +0xf8
+    int FUN_004ce120();                 // the sum of 0x422d30 over +0x28
+    // Its player's functions, passed on
     void FUN_004ce220(Class_0072c744 *building);    // a building with money to send
+    void FUN_004ce240(Class_0072b6fc *a, Class_0072c744 *b, int c);
+    void FUN_004ce260(Class_0072c744 *building);
+    void FUN_004ce280(Class_0072b6fc *a);
+    void FUN_004ce2a0(Class_0072b6fc *a);
+    void FUN_004ce2c0(Class_0072c744 *building);
+    void FUN_004ce2e0(Class_0072b6fc *a, int b, int c, int d, int e);
+    void FUN_004ce310(Class_0072b6fc *a, int count);
+    void FUN_004ce330(int a, int x, int y, int z, int angle, int number,
+                      Class_0073d150 *orderer);
+    void FUN_004cf5a0(Class_0072b6fc *a);
+    int FUN_004cf5c0(Class_00733b90 *from, Class_00733b90 *to);
     int FUN_004ce360(Class_0073d150 *object, int a);    // 0x434b10's
-    int FUN_004cfa60(int number);       // 0x434a60's
-    int FUN_004cfa80(BYTE number, int a);
-    void FUN_004cfb30(int number, int a);
-    Class_0072bcd4 **FUN_004c82d0();    // its sources (+0x28)
+    int FUN_004cf2d0();                 // how many buildings of kind 0x1d it has
+    Class_0072c744 *FUN_004cf3d0();     // +0x120
+    int FUN_004cf3e0(Class_0072c744 *building, int chosen); // +0x120 set, or another found
+    void FUN_004cf8a0(Class_0072c744 *building);    // the player's transport made
+    Class_0072cd70 *FUN_004cf900();     // the research's sorted words for its level
+    int FUN_004cfa60(BYTE bits);       // whether +0x128 has the bits
+    int FUN_004cfa80(BYTE bit, int set);    // a bit of +0x128; clear, the AI is told
+    int FUN_004cfb30(BYTE bit, int a);  // the AI told of a bit
+    int FUN_004cfba0();                 // the resources left where its player hasn't seen
+    int FUN_004cffe0();                 // whether no enemy or neutral has anything here
+    int FUN_004d0190();                 // how many of its vehicles have the kind 0x4c00101
+    int FUN_004d02c0();                 // and 0x10c00101, their electronics not 0x400
+    int FUN_004d03f0();                 // how many of its buildings are kinds 9, 0x1e, 0x1f
+    int FUN_004d0520();                 // and 0xb, 0x1f, their +0x110 and +0x114 set
 
+    Class_00733b90 *FUN_004c73b0();     // the constructor
     int FUN_005371e0();                 // its +0x1c, the player's number (0x5371a0)
 
     BYTE unknown_04[4];
@@ -428,30 +569,53 @@ public:
                                         // (FUN_004c8270); EnableBuilding passes it on
     Class_00730f90 *field_14;           // the game (DAT_00767a68) while it shows this
                                         // part, else 0 (0x47d650, through 0x4c8230)
-    BYTE unknown_18[4];
+    WORD field_18;                      // its player's bit (FUN_004c8150)
+    BYTE unknown_1a[2];
     int field_1c;                       // the player's number: GetNumber's (FUN_004c8150)
-    BYTE unknown_20[4];
+    int field_20;                       // the same
     WORD field_24;                      // its player's friends (its +0x3e), which 0x58e0d0
                                         // tests another player's bit against
     BYTE field_26;                      // 1 the base's part, 0 the mission's (0x558ef0
                                         // names them so); 0x46f5c0's message, short
                                         // of money, is 5 for 1, else 4
-    BYTE unknown_27[0x48 - 0x27];
+    BYTE unknown_27;
+    // Its lists, each made as its first object is added
+    Class_0072bcd4 *field_28;           // buildings (0x4c82e0) whose 0x422d30s it sums
+    Class_0072bcd4 *field_2c;           // its buildings (0x4cbae0)
+    Class_0072bcd4 *field_30;           // more buildings (0x4cbf60): research is told to them
+    Class_0072bcd4 *field_34;           // more objects (0x4cc200)
+    Class_00733c60 *field_38;           // the units with lists (0x4cd3a0), sorted by their
+                                        // +0x158
+    BYTE unknown_3c[4];
+    Class_00733c50 *field_40;           // the vehicles (0x4cb670)
+    Type_004ce070 *field_44;            // sorted words by a parameter group, linked
     int field_48;                       // money
-    BYTE unknown_4c[0x124 - 0x4c];
-    int field_124;                      // whether it can send money to base (0x423a00)
-    BYTE unknown_128[4];
+    unsigned field_4c;                  // the world's ticks over 64, a byte (0x4c8100)
+    Class_00737de4 field_50;            // when each message was last said
+    Type_00675a30 *field_d8;            // what its messages are said with, by the race; 0
+                                        // unless its player has a part shown
+    unsigned field_dc;                  // the tick a message was last said at
+    Class_00733bc4 field_e0;            // the messages waiting to be said
+    Class_0072b384 field_f4;            // objects 0x4313d0 gives the first building of kind 8
+    int field_108;                      // 1 once an order waits (0x4c99a0)
+    Class_00733bb4 field_10c;           // the orders waiting
+    Class_0072c744 *field_120;          // a building of kind 0x1d, held: its +0x2e4 is 1
+    int field_124;                      // whether it can send money to base (0x423a00):
+                                        // EnableSendingToBase's
+    BYTE field_128;                     // bits 1, 2, 4 and 8 (0x4cfa80)
+    BYTE unknown_129[3];
     Class_0073ab3c *field_12c;          // made by the constructor
     int field_130;                      // 0x58db20 sets it
-    int field_134;                      // money collected by now
-    BYTE unknown_138[4];
-    int field_13c;                      // money: AddMoney and SetMoney both add to it
-    BYTE unknown_140[4];
-    int field_144;                      // money sent to base, as +0x16c (0x423bc0)
-    BYTE unknown_148[0x16c - 0x148];
-    int field_16c;                      // money sent to base
-    BYTE unknown_170[0x288 - 0x170];
+    Type_004c93a0 field_134;            // its record: money by reason, counts
+    BYTE unknown_280[4];
+    Class_0072bcd4 *field_284;          // more buildings (0x4cc640)
 };
+
+// The number of the lowest bit set, or 0 (__stdcall)
+extern "C" int __stdcall FUN_004c8120(WORD bits);
+
+// What a unit takes of the military units limit (__stdcall)
+extern "C" int __stdcall FUN_004cba20(Class_0072b6fc *unit);
 
 // The players, by number (FUN_0046fe00 reads their bits, +0x30, and masks)
 extern "C" Class_00730a1c *DAT_00767a6c[16];

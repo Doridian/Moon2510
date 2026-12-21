@@ -189,9 +189,9 @@ static void read_players(TickRecord &r)
             p.level = (BYTE)level;
             p.unused = 0;
             p.money = part->field_48;
-            p.collected = part->field_134;
-            p.field_13c = part->field_13c;
-            p.sentToBase = part->field_16c;
+            p.collected = part->field_134.field_0[0];
+            p.field_13c = part->field_134.field_0[2];
+            p.sentToBase = part->field_134.field_0[14];
             p.researched = researched;
             p.records = records;
             p.queued = queued;

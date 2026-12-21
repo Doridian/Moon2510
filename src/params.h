@@ -161,6 +161,8 @@ public:
     virtual Class_00732cd4 *FUN_004b99d0(unsigned flags);   // the deleting destructor
 
     int FUN_004ba660(const char *name); // an entry's id by its name, or -1
+    int FUN_004ba710(int number);       // an entry's id by a number (0xa to 0xc: the voices of
+                                        // the three races), or -1
     int FUN_004ba6b0(const char *name); // an item's index by its name, or -1
 
     Class_00732d04 field_4;             // the groups
