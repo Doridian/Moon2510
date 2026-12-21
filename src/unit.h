@@ -319,6 +319,8 @@ public:
     BYTE *FUN_00537540();               // its byte at +0x2e
     void FUN_004778a0(BYTE bits);       // +0x1c's set
     void FUN_0045ea60(BYTE direction);  // and set
+    Class_00730aec *FUN_004767c0();     // the constructor
+    void FUN_004768b0();                // the destructor
     int FUN_00536f50();                 // whether +0x10's +0x7c is 0x10
     int FUN_00536f60();                 // whether +0x10's +0x7c is 0x19
 
@@ -336,9 +338,11 @@ public:
     BYTE field_2e;                      // 0x537520 returns it (through 0x537540); the
     BYTE field_2f;                      // constructor clears the three
     BYTE field_30;
-    BYTE unknown_31[0x3c - 0x31];
+    BYTE unknown_31[0x38 - 0x31];
+    Class_00730aec *field_38;           // the object it's on (0x45e1b0), or 0
     BYTE field_3c[4];                   // the current frames of the mesh's four animations
-    BYTE unknown_40[0x44 - 0x40];       // the constructor's fields go to +0x40; objects
+    BYTE field_40;                      // slot 20 sets it
+    BYTE unknown_41[0x44 - 0x41];       // the constructor's fields go to +0x40; objects
                                         // of this class alone are 0x44 bytes (0x739ec0's)
 };
 
@@ -381,6 +385,12 @@ public:
     virtual int FUN_0049bd90_s324();
     virtual int FUN_00547ac0_s325(int a);
     virtual int FUN_00547380(int a, int b, int c, int d, int e);
+
+    Class_007372b8 *FUN_00546520();     // the constructor
+    void FUN_005465c0();                // the destructor
+    int FUN_00546620(unsigned entry);   // slot 6: made of an entry
+    int FUN_005469b0(Class_0073d078 *stream);   // slot 1: read
+    int FUN_00546ac0(Class_0073d078 *stream);   // slot 2: written
 
     WORD field_44;                      // the hit points: slot 48 (0x54b690), GetHP's
     BYTE unknown_46[0x60 - 0x46];

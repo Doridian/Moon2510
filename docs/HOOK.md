@@ -797,6 +797,43 @@ Left out: the part's constructor (0x4c73b0), its loader and saver, its tick
 (0x4c86b0), 0x4c99a0 to 0x4c9fb0, and the player's
 0x472e90 and 0x473190, which index a travel-time table by level pair.
 
+### The commands, the console and the setup
+
+464 functions between 0x401000 and 0x467a00, 440 matching and 24
+equivalent:
+- `src/command.cpp`: the commands (`Class_0072dd94`), made, copied, read,
+  written and let go of; what the game knows of each type of command, a
+  sorted array 0x456050 fills (`Class_0072ddb0`); and the keys given to
+  them (0x458a90 to 0x459360).
+- `src/pool.cpp`: the 13 pools the small objects' rooms come from, 512 at a
+  time, one template (`src/pool.h`) with a vtable for each size.
+- `src/kinds.cpp`: the classes a saved game holds, each registered by its
+  kind with a function that makes an empty one, and the classes' slot 0,
+  which gives the kind.
+- `src/console.cpp`: the game's own console commands and variables
+  (0x401030 to 0x4048a0), registered by static constructors, and what they
+  do.
+- `src/objects.cpp`: the small map objects (0x45bef0 to 0x4623b0): what is
+  put on another object, turns or runs for a time.
+- `src/setup.cpp`: the constructor and destructor of WinMain's object
+  (0x463280, 0x463300), saving under the last game's name, and the static
+  objects' destructors.
+
+A slot that holds an object has one idiom (`src/counted.h`): `start` as a
+constructor makes it, `let_go`, and `clear`, which sets it to the null object.
+They go through `give_up`, whose test of `this` compiles to the original's
+second null test.
+
+The equivalents: in most, the original keeps the stream each read or write
+returns in a stack slot that nothing reads, which VC6 8168 drops in every
+form tried. The others differ in registers (0x45e3b0, 0x45f480), or in the
+order of the same loads or stores (0x404200, 0x40a690, 0x40a6c0, 0x40a6f0,
+0x45bfc0, 0x45ebd0, 0x463280).
+
+The comparer now takes a value such as the kind 0x400101 for a constant when
+ours has the same bytes there without a relocation and nothing of the
+original's is at it; data always counts as an address.
+
 ### The meshes' readers
 
 `src/mesh.cpp`: the header every `.msh` starts with

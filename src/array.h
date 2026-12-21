@@ -13,6 +13,11 @@
 
 class Class_00733594;
 
+// The arrays' root, known by its vtable: their destructors end with it
+struct Class_0072b394 {
+    static const Vftable vftable;
+};
+
 // Another of the arrays (0x14 bytes; vtable 0x733c60, its first three slots
 // Class_0072bcd4's): the AI's six at +0x14c (0x579570 stores the vtable
 // inline), of units with lists (src/unit.h): Attack gives each a command

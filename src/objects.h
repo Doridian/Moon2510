@@ -1,0 +1,202 @@
+// The small map objects (src/kinds.cpp has their kinds): two families on
+// the map object. Class_0072f50c (kind 2) is on another object, and carries
+// up to five itself; Class_0072eabc (kind 0x401) lasts a number of ticks.
+#ifndef E2150_OBJECTS_H
+#define E2150_OBJECTS_H
+
+#include "unit.h"
+
+class Class_0072f50c : public Class_00730aec {
+public:
+    virtual Class_00733b90 *FUN_0045e630();
+    virtual int FUN_0045e810();
+    virtual int FUN_0045e980();
+
+    static const Vftable vftable;
+
+    Class_0072f50c *FUN_0045dac0();     // the constructor
+    void FUN_0045dba0();                // the destructor
+    Class_0072f50c *FUN_0045db00(unsigned flags);   // slot 3, the deleting destructor
+    int FUN_0045dc30(int entry);   // slot 6: made of an entry
+    void FUN_0045dcc0(int a);           // slot 7
+    void FUN_0045dd10();                // its place and angles on what it's on
+    int FUN_0045df00(Class_0073d078 *stream);   // slot 1: read
+    int FUN_0045e070(Class_0073d078 *stream);   // slot 2: written
+    Class_00730aec *FUN_0045e1a0(int a);    // slot 27: the first object on it
+    int FUN_0045e1b0(Class_00730aec *object, int a, int b); // slot 28: put on it
+    int FUN_0045e220(int a);            // slot 29: taken off it
+    void FUN_0045e210(int a, int b);    // slot 30: the same, by slot 29
+    Class_00730aec *FUN_0045e280(int place);    // slot 33: one of the four more
+    int FUN_0045e290(Class_00730aec *object, int place);    // slot 34: one of them put on it,
+                                        // in the first place free with -1
+    int FUN_0045e320(Class_00730aec *object, int place);    // slot 36: taken off
+    int FUN_0045e3b0(int place);        // slot 35: the same by its place, all with -1
+    void FUN_0045e480();                // slot 61
+    void FUN_0045e4a0();                // slot 63
+    BYTE FUN_0045e640();                // its heading, with what it's on's
+    BYTE FUN_0045e660();                // the heading of what it's on
+    BYTE FUN_0045e680(BYTE heading);    // the same with another for the last
+    int FUN_0045e770();                 // slot 39
+    void FUN_0045e790(int a);           // slot 17
+    void FUN_0045e7b0();                // slot 19
+    int FUN_0045e7d0(int a);            // slot 40
+    WORD FUN_0045ea70();                // slot 58, the first object's
+    WORD FUN_0045ea90();                // slot 59, likewise
+    void FUN_0045eab0(int a);           // slot 20
+    int FUN_0045eae0();                 // slot 44, of field_58's
+
+    Class_00730aec *field_44;           // the objects on it, held
+    Class_00730aec *field_48[4];
+    Class_00730aec *field_58;           // the unit or building it's on, through what's
+                                        // between (0x45dcc0)
+    BYTE field_5c;                      // how far it turns in a tick (0x45e980)
+    BYTE field_5d;
+    BYTE field_5e;                      // the middle of its turn
+    BYTE field_5f;                      // the heading it turns to
+    BYTE field_60;                      // how far it can turn: 0x80 all round
+    BYTE unknown_61[3];
+    int field_64;                       // whether it turns all round
+    BYTE field_68;
+    BYTE field_69;
+    WORD field_6a;                      // its place on what it's on
+    WORD field_6c;
+    WORD field_6e;
+};
+
+// One that has something of its own to do, step by step (kind 0x402)
+class Class_0072e3d8 : public Class_0072f50c {
+public:
+    static const Vftable vftable;
+
+    Class_0072e3d8 *FUN_0045bef0();     // the constructor
+    Class_0072e3d8 *FUN_0045bf10(unsigned flags);   // slot 3, the deleting destructor
+    int FUN_0045bf40(Class_0073d078 *stream);   // slot 1: read
+    int FUN_0045bf80(Class_0073d078 *stream);   // slot 2: written
+    // An animation begun, by the frames its entry gives, and a tick of one:
+    // 0 once it's over
+    void FUN_0045bfc0();
+    void FUN_0045c000();
+    int FUN_0045c030();
+    void FUN_0045c070();
+    void FUN_0045c0b0();
+    int FUN_0045c0e0();
+    int FUN_0045c120();                 // slot 202: whether there's an object in the first
+                                        // of the four places
+
+    int field_70;                       // the ticks left
+};
+
+class Class_0072eabc : public Class_007372b8 {
+public:
+    virtual int FUN_0045c430(int ticks);    // how long it lasts, set
+
+    static const Vftable vftable;
+
+    Class_0072eabc *FUN_0045c2d0();     // the constructor
+    void FUN_0045c320();                // the destructor
+    Class_0072eabc *FUN_0045c2f0(unsigned flags);   // slot 3, the deleting destructor
+    int FUN_0045c330(unsigned entry);   // slot 6: made of an entry
+    int FUN_0045c350(Class_0073d078 *stream);   // slot 1: read
+    int FUN_0045c3a0(Class_0073d078 *stream);   // slot 2: written
+    int FUN_0045c400(int a);            // slot 40, a tick: 0 once its time is up
+
+    int field_70;                       // the ticks left
+    int field_74;                       // of how many
+};
+
+// With a position more (kind 0x100401)
+class Class_0072efe0 : public Class_0072eabc {
+public:
+    static const Vftable vftable;
+
+    Class_0072efe0 *FUN_0045c450();     // the constructor
+    void FUN_0045c4b0();                // the destructor
+    Class_0072efe0 *FUN_0045c480(unsigned flags);   // slot 3, the deleting destructor
+    int FUN_0045c4c0(Class_0073d078 *stream);   // slot 1: read
+    int FUN_0045c500(Class_0073d078 *stream);   // slot 2: written
+    void FUN_0045c540(Type_004127b0 *position); // slot 321: its position more
+
+    Type_004127b0 field_78;
+};
+
+// Those from a pool (src/pool.cpp), kind 0x20401: a mark left on the ground
+// (the bits of DAT_008080a0)
+class Class_0072f9b0 : public Class_0072eabc {
+public:
+    virtual unsigned FUN_0045f590();    // the low four bits of its entry's flags
+
+    static const Vftable vftable;
+
+    Class_0072f9b0 *FUN_0045eaf0();     // the constructor
+    void FUN_0045eb40();                // the destructor
+    Class_0072f9b0 *FUN_0045eb10(unsigned flags);   // slot 3, the deleting destructor
+    int FUN_0045eb50(unsigned entry);   // slot 6: made of an entry
+    void FUN_0045ebd0();                // its cell marked
+    int FUN_0045ec30(Class_0073d078 *stream);   // slot 1: read
+    int FUN_0045ec70(Class_0073d078 *stream);   // slot 2: written
+    void FUN_0045ecb0();                // slot 291
+
+    int field_78;
+};
+
+// The same on another object, held (kind 0x1020401)
+class Class_0072fed8 : public Class_0072f9b0 {
+public:
+    static const Vftable vftable;
+
+    Class_0072fed8 *FUN_0045f5a0();     // the constructor
+    Class_0072fed8 *FUN_0045f5d0(unsigned flags);   // slot 3, the deleting destructor
+    void FUN_0045f7e0();                // slot 14
+
+    Class_00730aec *field_7c;           // the object
+    Type_004127b0 field_80;             // where it was
+    BYTE unknown_86[2];
+    int field_88;
+    BYTE field_8c;
+    BYTE field_8d;
+    WORD field_8e;
+    WORD field_90;
+};
+
+// Another with an object held (kind 0x40401)
+class Class_00730438 : public Class_0072eabc {
+public:
+    static const Vftable vftable;
+
+    Class_00730438 *FUN_004620e0();     // the constructor
+    Class_00730438 *FUN_00462100(unsigned flags);   // slot 3, the deleting destructor
+    int FUN_00462160(unsigned entry);   // slot 6: made of an entry
+    int FUN_004621a0(Class_0073d078 *stream);   // slot 1: read
+    void FUN_004623b0();                // slot 14
+
+    int field_78;
+    int field_7c;
+    int field_80;
+    int field_84;
+    int field_88;
+    int field_8c;
+    Class_0073d150 *field_90;           // the object
+};
+
+// 51 numbers (vtable 0x72eaac, 0xd0 bytes; two of the game's own, 0x47b4b0):
+// each an index of DAT_007452d0
+class Class_0072eaac {
+public:
+    static const Vftable vftable;
+
+    Class_0072eaac *FUN_0045c1e0();     // the constructor: as DAT_0072e9e0 has them
+    int FUN_0045c200(Class_0073d078 *stream);   // slot 1: read
+    int FUN_0045c230(Class_0073d078 *stream);   // slot 2: written
+    void FUN_0045c270(const Class_0072eaac *other); // another's where they're higher by
+                                                    // the table
+    void FUN_0045c2b0(int value);       // all set
+
+    struct Values {
+        int field_0[51];
+    };
+
+    Vftable *field_0;                   // the vtable
+    Values field_4;
+};
+
+#endif

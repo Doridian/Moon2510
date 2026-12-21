@@ -73,6 +73,7 @@ public:
     void FUN_0048e690(Class_0073a940 *level, const Type_006fe590 &text);    // SetConsoleText's
     void FUN_0048e990(Class_0073a940 *level, int colour, const Type_006fe590 &text);  // SetConsoleTextCol's
     void FUN_004895e0(Class_00733594 *unit, Class_0073d150 *object);   // 0x4c6130's
+    void FUN_0047d650(Class_00733b90 *part);        // 0x4030e0's: its +8 set
     void FUN_0047fe50(Class_0073d150 *object);      // 0x5b55a0's, with its flag set
     void FUN_0047fe00(Class_0073d150 *object);      // 0x5b55a0's, with it clear
 
