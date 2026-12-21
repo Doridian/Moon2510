@@ -13,13 +13,16 @@ build/map/functions.tsv), and every operand that is an address is replaced
 by what it points at: in ours the relocation's symbol, in the original the
 name config/symbols.tsv or the map gives the target. Then:
 
-  match      same bytes, and every address names the same thing, or something
-             the original hasn't named yet (-v lists those: names to add to
-             config/symbols.tsv, with the match as their evidence); the
-             compiler's anonymous symbols (jump tables, string literals)
-             pair with the original's unnamed addresses
-  reloc      same bytes, but an address names one thing in ours and another
-             in the original: check it
+  match      same bytes, and every address is the same thing, or something
+             the original hasn't named yet and nothing here can check (-v
+             lists those: names to add to config/symbols.tsv, with the match
+             as their evidence); the compiler's anonymous symbols (jump
+             tables, statics) pair with the original's unnamed addresses
+  reloc      same bytes, but an address isn't the same thing: a name of ours
+             that stands for another address (the one in it, or the one
+             config/hooks.tsv, config/symbols.tsv or the map give it), or a
+             constant of ours (a float, a string, a const table) that isn't
+             the bytes the original has there. A difference: never a match
   NN%        the instructions' similarity (difflib), for a near miss
 """
 from __future__ import annotations
@@ -41,6 +44,7 @@ import symbols  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 EXE = ROOT / "orig" / "Earth2150.exe"
 MAP = ROOT / "build" / "map" / "functions.tsv"
+HOOKS = ROOT / "config" / "hooks.tsv"
 IMAGE = (0x00400000, 0x00A7E000)
 
 
@@ -161,6 +165,16 @@ class Exe:
                 self.names[a] = c[3]
         for s in symbols.load():
             self.names[s.address] = s.name
+        # where each name is, the other way round; more than one address for
+        # some of the library's
+        self.places: dict[str, set[int]] = {}
+        for a, n in self.names.items():
+            self.places.setdefault(plain(n), set()).add(a)
+        if HOOKS.exists():
+            for line in HOOKS.read_text().splitlines():
+                c = line.split("\t")
+                if len(c) > 2 and re.fullmatch(r"[0-9a-f]{8}", c[0]):
+                    self.places.setdefault(c[1], set()).add(int(c[0], 16))
         # the import table's slots, by the name VC6 gives them (__imp__F@N,
         # which plain() makes _imp__F)
         self.pe.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_IMPORT"]])
@@ -171,6 +185,25 @@ class Exe:
 
     def read(self, addr: int, size: int) -> bytes:
         return self.pe.get_data(addr - self.pe.OPTIONAL_HEADER.ImageBase, size)
+
+    def data(self, addr: int, size: int) -> bytes:
+        """As loaded: zeros where the file has nothing (uninitialised data)."""
+        rva = addr - self.pe.OPTIONAL_HEADER.ImageBase
+        for s in self.pe.sections:
+            o = rva - s.VirtualAddress
+            if 0 <= o < max(s.Misc_VirtualSize or 0, s.SizeOfRawData or 0):
+                return s.get_data()[o:o + size].ljust(size, b"\0")
+        return b""
+
+    def addresses(self, symbol: str) -> set[int]:
+        """Where a COFF symbol of ours is in the original, by its name: the
+        address in it (FUN_x, DAT_x, Class::FUN_x, Class_x::vftable), or
+        those config/ and the map give the name. Empty: nothing says."""
+        m = re.match(r"\?\?_7\w+_([0-9a-f]{8})@@", symbol)   # a vtable of the compiler's
+        sym = plain(symbol)
+        m = m or re.fullmatch(r"(?:.*::)?(?:thunk_)?(?:FUN|DAT)_([0-9a-f]{8})", sym) \
+            or re.fullmatch(r"(?:.*::)?\w+_([0-9a-f]{8})::vftable", sym)
+        return {int(m.group(1), 16)} if m else self.places.get(sym, set())
 
     def name(self, addr: int) -> str:
         # Ghidra's default names for what nobody has named yet, so our C can
@@ -258,10 +291,43 @@ def unnamed(n: str) -> bool:
     return bool(re.match(r"^(thunk_)?(DAT|FUN|LAB|switchD|caseD)_[0-9a-f]+$", n))
 
 
+def same_data(obj: Coff, exe: Exe, sec_i: int, at: int, addr: int, literal: bool) -> bool:
+    """Whether our constant at `at` in a section is what the original has at
+    addr: up to the next symbol, without the padding (a string to its end)."""
+    sec = obj.sections[sec_i - 1]
+    end = min([s.value for s in obj.symbols.values() if s.sec == sec_i and s.value > at] + [len(sec.data)])
+    ours = sec.data[at:end]
+    used = len(ours.rstrip(b"\0"))
+    size = min(len(ours), used + 1 if literal else max(4, (used + 3) & ~3))
+    theirs = exe.data(addr, size)
+    if len(theirs) != size:
+        return False
+    k = 0
+    while k < size:
+        r = sec.relocs.get(at + k)
+        if r is None:
+            if ours[k] != theirs[k]:
+                return False
+            k += 1
+            continue
+        # a pointer in it: checked if its symbol's address is known
+        known = exe.addresses(obj.symbols[r[0]].name)
+        if known and k + 4 <= size:
+            add, = struct.unpack_from("<I", ours, k)
+            if struct.unpack_from("<I", theirs, k)[0] not in {a + add & 0xFFFFFFFF for a in known}:
+                return False
+        k += 4
+    return True
+
+
 def compare(obj: Coff, fn: Function, exe: Exe, addr: int, verbose: bool = False) -> str:
     name, sec_i, start, end = fn
     sec = obj.sections[sec_i - 1]
     ours_code = sec.data[start:end]
+    # what each operand is, by its offset: our symbol and what's added to it,
+    # and the original's address
+    ours_at: dict[int, tuple[Symbol, int]] = {}
+    orig_at: dict[int, int] = {}
 
     def ours_name(off: int, val: int, branch: bool) -> str | None:
         r = sec.relocs.get(start + off)
@@ -269,18 +335,20 @@ def compare(obj: Coff, fn: Function, exe: Exe, addr: int, verbose: bool = False)
             if branch:  # a call to a function in the same section: no relocation
                 for s_ in obj.symbols.values():
                     if s_.sec == sec_i and s_.value == start + val and s_.cls in (2, 3):
+                        ours_at[off] = (s_, 0)
                         return plain(s_.name)
                 return f"{val:08x}"
             return None
         target = obj.symbols[r[0]]
         if branch and target.sec == sec_i and target.value == start:
             return "+0"     # a call to itself, as the original's side shows one
+        ours_at[off] = (target, 0 if branch else val)
         sym = plain(target.name)
         # a field of a global known by its address name (DAT_x.field): the
         # address it reaches, named as the original's side names it
         m = re.fullmatch(r"DAT_([0-9a-f]{8})", sym)
         if m and val and not branch:
-            return exe.name(int(m.group(1), 16) + val)
+            return exe.name(int(m.group(1), 16) + val & 0xFFFFFFFF)
         return sym
 
     size = exe.sizes.get(addr)
@@ -295,13 +363,17 @@ def compare(obj: Coff, fn: Function, exe: Exe, addr: int, verbose: bool = False)
         """Whether a value in the image's range is a constant all the same (a
         kind such as 0x400101): ours has the same 4 bytes there, with no
         relocation, and the original has no function, named thing or data at
-        it. Data (after .text) always counts as an address, named or not."""
-        return (val < exe.code_end and val not in exe.names
+        it. Data (after .text) counts as an address, named or not, but for a
+        single bit: in the data's range that's 0x800000 alone, which the
+        original only ever has as a number (its 49 uses are immediates: masks,
+        and half a turn of an angle's 24 bits)."""
+        return ((val < exe.code_end or val & (val - 1) == 0) and val not in exe.names
                 and not any(start + k in sec.relocs for k in range(off - 3, off + 4))
                 and ours_code[off:off + 4] == struct.pack("<I", val))
 
     def orig_name(off: int, val: int, branch: bool) -> str | None:
         if branch or (IMAGE[0] <= val < IMAGE[1] and not constant(off, val)):
+            orig_at[off] = val
             return exe.name(val)
         return None
 
@@ -315,18 +387,32 @@ def compare(obj: Coff, fn: Function, exe: Exe, addr: int, verbose: bool = False)
     proposals: dict[str, str] = {}
     conflicts: set[tuple[str, str]] = set()
     if same_bytes:
-        for (_, ta), (_, tb) in zip(a, b):
-            na, nb = re.findall(r"<([^>]*)>", ta), re.findall(r"<([^>]*)>", tb)
-            for x, y in zip(na, nb):
-                # the map keeps library names as the linker spells them (_malloc),
-                # and a method by its address name alone (FUN_x for Class::FUN_x)
-                if (x == y or x == plain(y) or x.endswith("::" + y)
-                        or (anonymous(x) and unnamed(y))):
-                    continue
-                if unnamed(y):
-                    proposals[y] = x  # ours names what the original doesn't yet
-                else:
+        for off, (target, add) in ours_at.items():
+            if off not in orig_at:
+                continue        # the padding's, or a call to itself
+            at = orig_at[off]
+            x, y = plain(target.name), exe.name(at)
+            known = exe.addresses(target.name)
+            literal = target.name.startswith(("$SG", "??_C@"))
+            if add:     # a field of it, or past it (negative: before it)
+                x += f"{add - (1 << 32) if add >> 31 else add:+#x}"
+            if at in {a + add & 0xFFFFFFFF for a in known}:
+                continue
+            if target.sec > 0 and (literal or target.name.startswith("__real@")
+                                   or obj.sections[target.sec - 1].name.startswith(".rdata")):
+                if not same_data(obj, exe, target.sec, target.value + add, at, literal):
                     conflicts.add((y, x))
+                continue
+            # the map keeps library names as the linker spells them (_malloc),
+            # a method by its address name alone (FUN_x for Class::FUN_x), and
+            # each of a chain of thunks by the last's (thunk_FUN_x)
+            if x == y or x == plain(y) or x.endswith("::" + y):
+                continue
+            if known or not unnamed(y):
+                if not (anonymous(target.name) and unnamed(y)):
+                    conflicts.add((y, x))
+            elif not anonymous(target.name) and not anonymous(x):
+                proposals[y] = x  # ours names what the original doesn't yet
     ratio = difflib.SequenceMatcher(None, [x for x, _ in a], [x for x, _ in b], autojunk=False).ratio()
     status = ("match" if not conflicts else "reloc") if same_bytes else f"{ratio * 100:.0f}%"
     print(f"{status:>6}  {addr:08x}  {plain(name)}{note}")

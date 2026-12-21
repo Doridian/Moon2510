@@ -136,7 +136,7 @@ void Class_0072b6fc::FUN_0040c3d0()
 
 void Class_0072b6fc::FUN_0040cf00()
 {
-    FUN_0054c020();
+    Class_007372b8::FUN_00546bc0();     // slot 291's own: a jump to 0x54c020
     if (field_4 & 4)
         FUN_005474c0();
 }
