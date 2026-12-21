@@ -12,6 +12,7 @@
 #include "params.h"
 #include "part.h"
 #include "ai.h"
+#include "level.h"
 
 class Class_00733b90;
 class Class_0073a940;
@@ -40,15 +41,16 @@ public:
     virtual void FUN_006ffb80();
     // sets the number (+0x30), the race (+0x2c) and the name (+0x18), and
     // makes the parts in each level (Class_00733b90)
-    virtual int FUN_0046ce50(int number, int race, int a, int b, const char *name);
+    virtual int FUN_0046ce50(int bit, int race, int a, int b, const char *name);
     virtual int FUN_0046df20(int a);
     virtual void FUN_0046df00(int a);
     virtual void FUN_0046d030(Class_0073a940 *level, int base);    // a part made for a level
-    virtual void FUN_0046d0d0(int a, int b);
+    virtual void FUN_0046d0d0(Class_0073a940 *level, int a);    // and destroyed with it
 
     void FUN_00473380(const char *name, int enabled);   // EnableResearch's
     void FUN_004733d0(int a, const char *name, int enabled);    // EnableBuilding's
     void FUN_00473510(int enabled);     // the military units limit on or off (+0x60)
+    Class_00730a1c *FUN_0046b990();     // the constructor
     void FUN_00473520(int limit);       // the military units limit (+0x64)
     int FUN_0062f630();                 // whether it's on (+0x60)
     int FUN_006320b0();                 // the military units limit (+0x64)
@@ -192,7 +194,7 @@ public:
     int field_2c;                       // the race: GetRace's
     WORD field_30;                      // the player's bit (0x46ce50 sets it): GetIFF's
     BYTE unknown_32[2];
-    int field_34;                       // its number
+    int field_34;                       // its number: its place in DAT_00767a6c
     int field_38;                       // the same
     // Other players by their bits (+0x30), as diplomacy (src/diplomacy.cpp)
     // keeps them: its allies, its friends (itself and its allies; each of
@@ -207,7 +209,7 @@ public:
     BYTE unknown_46[2];
     int field_48;                       // 2 at first; AddResearch and 0x58db40 update
                                         // +0x58 only while it's 2
-    BYTE unknown_4c[4];
+    int field_4c;                       // 0, and it's destroyed with a level (0x469980)
     int field_50;                       // 1 while the game shows one of its parts (0x4c8230):
                                         // only then its units get a voice (0x40c260)
     Class_00735134 *field_54;           // its research and production (src/research.h),
@@ -294,7 +296,9 @@ public:
                                         // IsPointLocated_450 hands it to PtInRect
     Type_006fe590 field_18;             // its name: the .lnd's (0x55bf50), a language key
     Class_0073ac24 *field_1c;           // its mission (0x590300, given the level), counted
-    BYTE unknown_20[0x28 - 0x20];
+    int field_20;                       // what the map view shows of it (0x569f30)
+    unsigned field_24;                  // bits: 8 to 11, whose sight the map view shows:
+                                        // the player's own, its allies', neutrals', enemies'
     int field_28;                       // the .lnd's map base height: the height 0x56a730's
                                         // height colours count from; 0x800 at first
     int field_2c;                       // the height per one of those colours; 0x10 at first
@@ -326,12 +330,16 @@ public:
     int field_e8;                       // between the tile set's pair of words at 0x73a8d0,
                                         // by the world tick's low 14 bits (0x55bf50, 0x568340)
     int field_ec;                       // the wind: x, y and strength (0x4036d0 sets
-    int field_f0;                       // them), and what it
-    int field_f4;
+    int field_f0;                       // them), how far a tick moves the weather
+    int field_f4;                       // (0x56ee40), and what it
     int field_f8;                       // turns to
     int field_fc;
     int field_100;
-    BYTE unknown_104[0x1c0 - 0x104];
+    Class_0073a9fc field_104;           // its weather
+    Class_0073a978 field_174;           // its points by number
+    Class_0073a968 field_190;           // what 0x568470 has it make later
+    Class_0073a958 field_1a4;           // the objects 0x5687b0 gives it
+    BYTE unknown_1b8[0x1c0 - 0x1b8];
 
     Class_0073a940 *FUN_0055bae0(int a, int b);     // the constructor
     int FUN_00536cf0();                 // its edges: left, top, right, bottom
@@ -339,6 +347,38 @@ public:
     int FUN_00536da0();
     int FUN_00536df0();
     int FUN_00536d00();                 // its border
+    int FUN_0055c5d0(int width, int height, int x, int y);  // flat, of a size in tiles
+    void FUN_0055d300(Class_00730a1c *player);  // a player made: its mission told
+    void FUN_0055d320(Class_00730a1c *player);  // and destroyed
+    int FUN_00560c60(int a);
+    int FUN_00561460(unsigned bits);    // a tick (src/level.cpp)
+    void FUN_00561440();                // 0x5903d0 for its mission,
+    void FUN_00561450();                // and 0x5903b0
+    void FUN_00562920(unsigned point, int x, int y, int z, WORD w);     // a point set
+    void FUN_00567f40(int a, int b, int c, int d, int e, int f, int g, int h);  // what a
+                                        // storm has beside rain, alone
+    // Its points one after the other (MFC's GetStartPosition and
+    // GetNextAssoc)
+    Class_0073a978::Entry *FUN_00562a70();
+    Class_0073a978::Entry *FUN_00562a80(Class_0073a978::Entry *position, unsigned *point,
+                                        int *x, int *y, unsigned *z, WORD *w);
+    void FUN_00568030(int x, int y);
+    void FUN_00568090();                // its cells of DAT_0078b09c cleared
+    int FUN_00568100();
+    int FUN_00568110();
+    int FUN_00568120();
+    int FUN_00568130(int x, int y);
+    int FUN_00568150();                 // the tile set 0,
+    int FUN_00568160();                 // 1 to 3,
+    int FUN_00568180();                 // 5 to 7,
+    int FUN_005681a0();
+    void FUN_005681b0(int light);       // its light set, its objects told
+    int FUN_00568340();                 // the light for the time of day
+    int FUN_005683e0(int x, int y, int z);
+    int FUN_00568420(int x, int y, int z);
+    void FUN_00568470(int id, int b, int c, int d, int e, int f, int ticks);
+    void FUN_005686e0();
+    void FUN_005687b0(Class_0073d150 *object);
 
     // A point by its number: its x and y (in tiles), its bit 16 and its bits
     // from 17, from the table at +0x178; 0 if there's no such point
@@ -348,8 +388,6 @@ public:
     void FUN_00567fc0(int a, int b, int c, int d, int e, int f, int g, int h,
                       int i, int j);    // MeteorRain's, the last two -1
     void FUN_00568000(int a, int b, int c, int d, int e);   // Wind's
-    void FUN_00567f40(int a, int b, int c, int d, int e, int f, int g, int h);
-    void FUN_00568030(int a, int b);
     void FUN_00568050(int a, int b, int c);   // Lighting's
     void FUN_00568070(int a, int b, int c);   // Meteor's
     void FUN_00567ee0(int a, int b, int c, int d, int e, int f, int g);    // Rain's
@@ -612,8 +650,8 @@ extern "C" Class_00730a1c *DAT_00767a6c[16];
 
 // Players' bits, whose view is shown: 0x46fbc0 calls 0x46fa20 for the cells
 // they had
-extern "C" WORD DAT_0078b094;
-extern "C" WORD DAT_0078b096;
+extern "C" WORD DAT_0078b094;               // the player's bit
+extern "C" WORD DAT_0078b096;               // and those whose sight the map view shows
 // The level shown and the player whose view it is
 extern "C" Class_0073a940 *DAT_009d08c4;
 extern "C" Class_00730a1c *DAT_009d08c8;

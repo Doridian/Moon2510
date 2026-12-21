@@ -43,7 +43,7 @@ public:
     WORD FUN_0045ea70();                // slot 58, the first object's
     WORD FUN_0045ea90();                // slot 59, likewise
     void FUN_0045eab0(int a);           // slot 20
-    int FUN_0045eae0();                 // slot 44, of field_58's
+    WORD FUN_0045eae0();                // slot 44, of field_58's
 
     Class_00730aec *field_44;           // the objects on it, held
     Class_00730aec *field_48[4];

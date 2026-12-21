@@ -113,11 +113,27 @@ public:
     virtual int FUN_00474150(int a);
     virtual Class_00733c70 *FUN_004d0e60(unsigned flags);  // the deleting destructor
 
+    Class_00733c70 *FUN_0056cbb0();     // the constructor: empty
+    __forceinline Class_00733c70 *construct()
+    {
+        field_4 = 0;
+        field_10 = 0;
+        field_c = 0;
+        field_8 = 0;
+        set_vftable(this, &vftable);
+        return this;
+    }
+
+    static const Vftable vftable;
+
     Class_0073d150 **field_4;           // the elements
     int field_8;                        // how many
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
 };
+
+// A slot's array destroyed, the slot 0
+extern "C" void __stdcall FUN_0056d130(Class_0072bcd4 **slot);
 
 // MFC's CArray<TYPE>::SetSize, which the game has inline wherever it
 // resizes an array of plain elements (VC6's afxtempl.h): new elements

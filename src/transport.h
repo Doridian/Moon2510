@@ -221,7 +221,4 @@ public:
     int field_150;                      // the money it has, 5000 at most
 };
 
-// A transport made of an entry, for a part (0x475550)
-extern "C" Class_007398f0 *__stdcall FUN_00475550(int entry, Class_00733b90 *part, int a);
-
 #endif

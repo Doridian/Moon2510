@@ -6,6 +6,8 @@
 #include <windows.h>
 #include <stdio.h>
 #include "player.h"
+#include "levels.h"
+#include "mapview.h"
 #include "game.h"
 #include "mission.h"
 #include "params.h"
@@ -236,15 +238,13 @@ extern "C" void FUN_00463220()
     atexit(FUN_00463240);
 }
 
-extern "C" GUID DAT_00767a58;           // the campaign's or the map's id in the index
 
 extern "C" void FUN_00463200()
 {
-    DWORD *words = (DWORD *)&DAT_00767a58;
-    words[0] = 0;
-    words[1] = 0;
-    words[2] = 0;
-    words[3] = 0;
+    DAT_00767a58.left = 0;
+    DAT_00767a58.top = 0;
+    DAT_00767a58.right = 0;
+    DAT_00767a58.bottom = 0;
 }
 
 // Whether the version a game was saved by (the high word of DAT_00767a4c: the
@@ -264,7 +264,6 @@ extern "C" int __stdcall FUN_00464ae0(int major, int minor)
 
 // --- the console's ----------------------------------------------------------
 
-extern "C" Class_0073a940 *DAT_00767abc;    // the current level
 
 // A game loaded, and saved under a file name and a title
 extern "C" int __stdcall FUN_00464da0(const char *file, int a);
@@ -347,9 +346,6 @@ extern "C" void FUN_0040d030();
 
 extern "C" void FUN_00553750();
 extern "C" void FUN_0054bf50();
-extern "C" void FUN_00569460();
-extern "C" void __stdcall FUN_004691d0(int a, int b);
-extern "C" void __stdcall FUN_00468ee0(int a);
 extern "C" void FUN_00571090();
 extern "C" void FUN_00414210();
 extern "C" void FUN_006171b0();

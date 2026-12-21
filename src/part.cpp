@@ -784,7 +784,8 @@ void Class_00733b90::FUN_004cbae0(Class_0072c744 *building)
             field_120->FUN_004346c0(1);
         }
         if (field_26 == 1 && !field_8->field_158) {
-            Class_007398f0 *transport = FUN_00475550(building->field_10[0x110 / 4], this, 1);
+            Class_007398f0 *transport = static_cast<Class_007398f0 *>(
+                FUN_00475550(building->field_10[0x110 / 4], this, 1));
             transport->FUN_00558900(building);
             field_8->FUN_00472e40(transport);
             release(transport);
@@ -990,7 +991,8 @@ int Class_00733b90::FUN_004cf3e0(Class_0072c744 *building, int chosen)
 
 void Class_00733b90::FUN_004cf8a0(Class_0072c744 *building)
 {
-    Class_007398f0 *transport = FUN_00475550(building->field_10[0x110 / 4], this, 1);
+    Class_007398f0 *transport = static_cast<Class_007398f0 *>(
+                FUN_00475550(building->field_10[0x110 / 4], this, 1));
     transport->FUN_00558900(building);
     field_8->FUN_00472e40(transport);
     release(transport);

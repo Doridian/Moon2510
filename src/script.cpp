@@ -5,6 +5,7 @@
 #include "script.h"
 #include "string.h"
 #include "mission.h"
+#include "levels.h"
 #include "unit.h"
 
 // --- the image ---------------------------------------------------------------
@@ -290,7 +291,6 @@ extern "C" int DAT_009d08d0;            // EndMission's value, kept
 extern "C" int DAT_00767a40;
 extern "C" void __stdcall FUN_00657b80(const char *text);
 extern "C" void __stdcall FUN_0046a1c0(int a, int b);
-extern "C" void __stdcall FUN_004691d0(Class_0073a940 *level, int a);
 
 extern "C" int __stdcall FUN_00571440(int)
 {

@@ -17,7 +17,6 @@ extern "C" int DAT_00740f20;
 extern "C" int DAT_0074119c;
 extern "C" int DAT_007411a0;
 // By tile, the surface's height
-extern "C" WORD DAT_0099c8b8[256][256];
 
 // --- its points -------------------------------------------------------------
 

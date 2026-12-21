@@ -162,15 +162,16 @@ struct List {
     }
 };
 
-static __forceinline void destruct_held(Class_0073d150 **elements, int count)
+template <class Release>
+static __forceinline void destruct_held(Class_0073d150 **elements, int count, Release *)
 {
     for (; count--; elements++)
-        FUN_00497010(elements);
+        Release::let_go(elements);
 }
 
 // MFC's SetSize for such an array, inline
-template <class A>
-static __forceinline void set_size(A *array, int size)
+template <class A, class Release>
+static __forceinline void set_size(A *array, int size, Release *form)
 {
     if (size == 0) {
         if (array->field_4) {
@@ -189,7 +190,7 @@ static __forceinline void set_size(A *array, int size)
         if (size > array->field_8)
             construct_elements((EmptySlot *)&array->field_4[array->field_8], size - array->field_8);
         else if (array->field_8 > size) {
-            destruct_held(&array->field_4[size], array->field_8 - size);
+            destruct_held(&array->field_4[size], array->field_8 - size, form);
         }
         array->field_8 = size;
     } else {
@@ -209,12 +210,18 @@ static __forceinline void set_size(A *array, int size)
     }
 }
 
+template <class A, class Release>
+static __forceinline void add_inline(A *array, Class_0073d150 *object, Release *form)
+{
+    int index = array->field_8;
+    set_size(array, index + 1, form);
+    hold(array->field_4[index], object);
+}
+
 template <class A>
 static __forceinline void add_inline(A *array, Class_0073d150 *object)
 {
-    int index = array->field_8;
-    set_size(array, index + 1);
-    hold(array->field_4[index], object);
+    add_inline(array, object, (ByDestructor *)0);
 }
 
 #endif

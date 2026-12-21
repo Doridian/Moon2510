@@ -6,9 +6,9 @@
 #include <string.h>
 #include "player.h"
 #include "game.h"
+#include "levels.h"
 
 // Set as alliances change (0x469920 is all it does)
-extern "C" void FUN_00469920();
 
 // The players by their bits made its allies: its friends are itself and
 // them, and they're no longer its neutrals or enemies

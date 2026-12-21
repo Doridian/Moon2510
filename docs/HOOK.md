@@ -1287,6 +1287,46 @@ panels (0x64f300, 0x650240, 0x654da0). 0x63b7f0 to 0x64c990 is the network
 game's setup, which reads and writes the session: it goes with the
 multiplayer seam, not here.
 
+### The map's objects, its grid and its levels
+
+`src/mapobject.cpp`, `src/weather.cpp`, `src/grid.cpp`, `src/level.cpp`,
+`src/levels.cpp` and `src/mapview.cpp` have 141 functions, 126 matching:
+
+- `src/mapobject.cpp`: what every object on the map has (Class_00730aec,
+  `src/unit.h`): made from its parameters' entry, with its mesh; its
+  place, its tick, what it's a part of; what kind of vehicle it is, armed
+  or not (0x475870); and the ids, player's parts and positions a saved
+  object holds, read and written.
+- `src/weather.cpp`: a level's weather (Class_0073a9fc, `src/level.h`):
+  the effects the scripts make, which grow, stay and fade, and the bytes
+  by grid cell that say how much it rains or snows there.
+- `src/grid.cpp`: MFC's `CArray` and `CMap` as the grid's cells
+  (Class_00733c70) and the levels use them, out of line.
+- `src/level.cpp`: a level (Class_0073a940): its tick (0x561460), its
+  points by number, the heights and tiles at a position, the light by the
+  time of day, an object added to its cell (0x561850).
+- `src/levels.cpp`: the levels, the players and the game put in their
+  places (`DAT_00767aac`, `DAT_00767a6c`, `DAT_00767a68`) and destroyed,
+  and the game's state changed (0x469a40).
+- `src/mapview.cpp`: which level the map view shows, as which player, by
+  whose sight.
+
+Weather effects made on the stack are copied whole, the fields their kind
+has no use for with whatever the stack had, in the original as in ours
+(VC6's C4700 says so for ours).
+
+The equivalents:
+
+- The walks over the cells (0x561460, 0x5681b0): the original reads the
+  cell's array from the grid again at each use, 8168 keeps it.
+- 0x4692a0, and 0x469370 which has it inline: the level in another
+  register. 0x56ea30, 0x56f0a0, 0x561e90: registers and the loop's offsets.
+- 0x568470: a `SetSize` inline reads its count and data again. 0x5686e0,
+  0x476ea0: the two halves of an address added in the other order.
+- 0x475550: an object held and let go of at once, folded into one store.
+  0x475870, 0x476f40, 0x55b450: tests and returns laid out otherwise. 0x4768f0: one
+  comparison scheduled elsewhere.
+
 ### The meshes' readers
 
 `src/mesh.cpp`: the header every `.msh` starts with

@@ -765,6 +765,24 @@
 00466b70	Class_00730a00::FUN_00466b70	match
 00466cf0	FUN_00466cf0	match
 004679b0	FUN_004679b0	match
+00468ec0	FUN_00468ec0	match
+00468ed0	FUN_00468ed0	match
+00468ee0	FUN_00468ee0	match
+00468fd0	FUN_00468fd0	match
+00469000	FUN_00469000	match
+004691d0	FUN_004691d0	match
+004692a0	FUN_004692a0	equiv	VC6 8168 keeps the level of the walk in ecx, the object register of the call, where the original has it in eax and copies it (registers only; the same operations)
+00469320	FUN_00469320	match
+00469370	FUN_00469370	equiv	0x4692a0, inline, keeps the level of the walk in ecx where the original has it in eax and copies it (registers only; the same operations)
+00469510	FUN_00469510	match
+004695b0	FUN_004695b0	match
+00469880	FUN_00469880	match
+00469920	FUN_00469920	match
+00469930	FUN_00469930	match
+00469980	FUN_00469980	match
+00469a00	FUN_00469a00	match
+00469a40	FUN_00469a40	match
+00469b20	FUN_00469b20	match
 0046c620	Class_0073aa64::FUN_0046c620	match
 0046c640	Class_0072bcd4::FUN_0046c640	match
 0046c660	Class_00730a1c::FUN_0046c660	equiv	registers only
@@ -847,7 +865,56 @@
 00473520	Class_00730a1c::FUN_00473520	match
 00473530	Class_00730a1c::FUN_00473530	match
 004735b0	Class_00730a1c::FUN_004735b0	equiv	the original reads the slot from memory again before each use and returns the null object from the branch that stores it, where VC6 8168 keeps the first read and joins the two returns (the same values)
+00475550	FUN_00475550	equiv	VC6 8168 folds the reference added and given back for the array's element into one store; the original stores the count after each (the same count tested)
+00475690	FUN_00475690	match
+00475870	FUN_00475870	equiv	the original saves ebx only once the object's kind is known and lays out the three returns separately; VC6 8168 saves it at the entry and shares one (the same tests, calls and results)
+00475970	FUN_00475970	match
+00476690	FUN_00476690	match
+004767c0	Class_00730aec::FUN_004767c0	match
+004768b0	Class_00730aec::FUN_004768b0	match
+004768f0	Class_00730aec::FUN_004768f0	equiv	the test of the argument against the smallest integer is scheduled at another place among the stores (the same comparison and stores)
+004769d0	Class_00730aec::FUN_004769d0	match
+004769e0	Class_00730aec::FUN_004769e0	match
+00476a20	Class_00730aec::FUN_00476a20	match
+00476ea0	FUN_00476ea0	equiv	the ending 0 is written at [offset+data] in the original and [data+offset] here (the same address)
+00476f40	FUN_00476f40	equiv	VC6 8168 shares the entry's name read between the id's own entry and its group's first, where the original has each apart, and allocates registers otherwise (the same bounds tests, name and writes)
+00477350	FUN_00477350	match
+004773e0	FUN_004773e0	match
+00477450	FUN_00477450	match
+004774e0	FUN_004774e0	match
+004775a0	Class_00730aec::FUN_004775a0	match
+004775b0	Class_00730aec::FUN_004775b0	match
+004775d0	Class_00730aec::FUN_004775d0	match
+00477650	Class_00730aec::FUN_00477650	match
+00477680	Class_00730aec::FUN_00477680	match
+00477690	Class_00730aec::FUN_00477690	match
+004776b0	Class_00730aec::FUN_004776b0	match
+004776d0	Class_00730aec::FUN_004776d0	match
+00477700	Class_00730aec::FUN_00477700	match
+00477740	Class_00730aec::FUN_00477740	match
+00477770	Class_00730aec::FUN_00477770	match
+004777a0	Class_00730aec::FUN_004777a0	match
+004777d0	Class_00730aec::FUN_004777d0	match
+00477800	Class_00730aec::FUN_00477800	match
+00477830	Class_00730aec::FUN_00477830	match
+00477850	Class_00730aec::FUN_00477850	match
+00477880	Class_00730aec::FUN_00477880	match
+004778a0	Class_00730aec::FUN_004778a0	match
+004778c0	Class_00730aec::FUN_004778c0	match
+004778d0	Class_00730aec::FUN_004778d0	match
+00477900	Class_00730aec::FUN_00477900	match
+00477de0	Class_00730aec::FUN_00477de0	match
+00477df0	Class_00730aec::FUN_00477df0	match
 00477e00	Class_00731024::FUN_00477e00	match
+004786b0	Class_00730aec::FUN_004786b0	match
+004786c0	Class_00730aec::FUN_004786c0	match
+004786d0	Class_00730aec::FUN_004786d0	match
+004786e0	Class_00730aec::FUN_004786e0	match
+004786f0	Class_00730aec::FUN_004786f0	match
+00478700	Class_00730aec::FUN_00478700	match
+00478710	Class_00730aec::FUN_00478710	match
+00478720	Class_00730aec::FUN_00478720	match
+00478730	Class_00730aec::FUN_00478730	match
 0047ae80	Class_00730f78::FUN_0047ae80	match
 0047aee0	Class_00730f78::FUN_0047aee0	match
 0047af00	Class_00730f78::FUN_0047af00	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops, with other registers in the inlined new[] and the loop after it (the same reads and calls)
@@ -1992,6 +2059,80 @@
 00558a00	Class_007398f0::FUN_00558a00	match
 00558b70	Class_007398f0::FUN_00558b70	match
 00558cf0	Class_007398f0::FUN_00558cf0	equiv	register choice, 2 kept in a register for the state's test and store, and the index formed from the position's copy
+0055b450	FUN_0055b450	equiv	three identical copies of the return end the function; VC6 8168 sends three of the five tests to another copy than the original does (the same tests in the same order, the same value returned)
+0055d300	Class_0073a940::FUN_0055d300	match
+0055d320	Class_0073a940::FUN_0055d320	match
+00561440	Class_0073a940::FUN_00561440	match
+00561450	Class_0073a940::FUN_00561450	match
+00561460	Class_0073a940::FUN_00561460	equiv	registers and stack slots only, in the walks over the cells: the original reads the cell's array from the grid again at each use, VC6 8168 keeps it (nothing between changes it)
+00561850	FUN_00561850	match
+00561e90	FUN_00561e90	equiv	the original shifts the position's layer out of its third word before testing it and stores it in a stack slot nothing reads, VC6 8168 tests its bits in place (the same heights read, interpolated and returned)
+00561f70	FUN_00561f70	match
+00562860	FUN_00562860	match
+00562890	Class_0073a940::FUN_00562890	match
+00562920	Class_0073a940::FUN_00562920	match
+00562a70	Class_0073a940::FUN_00562a70	match
+00562a80	Class_0073a940::FUN_00562a80	match
+00567ee0	Class_0073a940::FUN_00567ee0	match
+00567f10	Class_0073a940::FUN_00567f10	match
+00567f40	Class_0073a940::FUN_00567f40	match
+00567f80	Class_0073a940::FUN_00567f80	match
+00567fc0	Class_0073a940::FUN_00567fc0	match
+00568000	Class_0073a940::FUN_00568000	match
+00568030	Class_0073a940::FUN_00568030	match
+00568050	Class_0073a940::FUN_00568050	match
+00568070	Class_0073a940::FUN_00568070	match
+00568090	Class_0073a940::FUN_00568090	match
+00568100	Class_0073a940::FUN_00568100	match
+00568110	Class_0073a940::FUN_00568110	match
+00568120	Class_0073a940::FUN_00568120	match
+00568130	Class_0073a940::FUN_00568130	match
+00568150	Class_0073a940::FUN_00568150	match
+00568160	Class_0073a940::FUN_00568160	match
+00568180	Class_0073a940::FUN_00568180	match
+005681a0	Class_0073a940::FUN_005681a0	match
+005681b0	Class_0073a940::FUN_005681b0	equiv	registers and stack slots only, in the walk over the cells: the original reads the cell's array from the grid again at each use, VC6 8168 keeps it (nothing between changes it)
+00568340	Class_0073a940::FUN_00568340	match
+005683e0	Class_0073a940::FUN_005683e0	match
+00568420	Class_0073a940::FUN_00568420	match
+00568470	Class_0073a940::FUN_00568470	equiv	in the array's SetSize, inline, the original goes on with the count and data pointer it read first, VC6 8168 reads them from memory again (the same values)
+005686e0	Class_0073a940::FUN_005686e0	equiv	VC6 8168 loads the array's data pointer into a register before adding the offset, the original adds the offset to it (the same address)
+005687b0	Class_0073a940::FUN_005687b0	match
+00569ab0	FUN_00569ab0	match
+00569ad0	FUN_00569ad0	match
+00569b90	FUN_00569b90	match
+00569bb0	FUN_00569bb0	match
+00569c70	FUN_00569c70	match
+00569c90	FUN_00569c90	match
+00569d50	FUN_00569d50	match
+0056ace0	FUN_0056ace0	match
+0056aec0	FUN_0056aec0	match
+0056cbb0	Class_00733c70::FUN_0056cbb0	match
+0056cbd0	FUN_0056cbd0	match
+0056cbf0	Type_00455890::FUN_0056cbf0	match
+0056ccb0	Class_0073a978::FUN_0056ccb0	match
+0056cce0	Class_0073a968::FUN_0056cce0	match
+0056cee0	Class_0072bcd4::FUN_0056cee0	match
+0056d130	FUN_0056d130	match
+0056d440	Class_0073a978::FUN_0056d440	match
+0056dcf0	Class_0073a9fc::FUN_0056dcf0	match
+0056dd30	Class_0073a9fc::FUN_0056dd30	match
+0056e270	Class_0073a9fc::FUN_0056e270	match
+0056e3f0	Class_0073a9fc::FUN_0056e3f0	match
+0056e550	Class_0073a9fc::FUN_0056e550	match
+0056e6a0	Class_0073a9fc::FUN_0056e6a0	match
+0056e710	Class_0073a9fc::FUN_0056e710	match
+0056e910	Class_0073a9fc::FUN_0056e910	match
+0056ea30	Class_0073a9fc::FUN_0056ea30	equiv	the original writes an effect's counters through other registers than VC6 8168 picks (register allocation; the same operations)
+0056ec00	Class_0073a9fc::FUN_0056ec00	match
+0056ec80	Class_0073a9fc::FUN_0056ec80	match
+0056ed40	Class_0073a9fc::FUN_0056ed40	match
+0056ed60	Class_0073a9fc::FUN_0056ed60	match
+0056ed70	Class_0073a9fc::FUN_0056ed70	match
+0056ed80	Class_0073a9fc::FUN_0056ed80	match
+0056ee40	Class_0073a9fc::FUN_0056ee40	match
+0056efe0	Class_0073a9fc::FUN_0056efe0	match
+0056f0a0	Class_0073a9fc::FUN_0056f0a0	equiv	the original counts the outer loop's effects by an offset from the entry, VC6 8168 from the field the distance is taken from, and registers differ (the same tests and stores)
 00571440	FUN_00571440	match
 005715c0	FUN_005715c0	match
 005718c0	FUN_005718c0	match

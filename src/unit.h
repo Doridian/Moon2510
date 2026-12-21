@@ -33,7 +33,7 @@ class Type_00675a30;
 
 class Class_00730aec : public Class_0073d150 {
 public:
-    virtual int FUN_004768f0(int a);
+    virtual int FUN_004768f0(unsigned a);   // its parameter entry given: 0 if it has no mesh
     virtual int FUN_00547ac0(int a);
     virtual int FUN_004a7da0();
     virtual int FUN_00547ac0_s9(int a);
@@ -43,15 +43,15 @@ public:
     virtual int FUN_0049bd80(int a, int b, int c, int d, int e);
     virtual int FUN_004a7da0_s14();
     virtual int FUN_00547ac0_s15(int a);
-    virtual int FUN_00476a20(int a);
+    virtual void FUN_00476a20(int a);
     virtual int FUN_00547ac0_s17(int a);
     virtual int FUN_005e4480(int a, int b);
     virtual int FUN_004a7da0_s19();
-    virtual int FUN_00477de0(int a);
-    virtual int FUN_00477770(int a, int b);
-    virtual int FUN_004777a0(int a);
-    virtual int FUN_004777d0(int a, int b);
-    virtual int FUN_00477800(int a, int b);
+    virtual void FUN_00477de0(BYTE a);  // its +0x40 set
+    virtual void FUN_00477770(int a, Type_004127b0 *position);  // its position, four times
+    virtual void FUN_004777a0(Type_004127b0 *position);
+    virtual int FUN_004777d0(int a, Type_004127b0 *position);
+    virtual int FUN_00477800(int a, Type_004127b0 *position);
     virtual Class_0072b6fc *FUN_004775a0();     // the vehicle it is, or is part of (0x46fa20
                                         // calls its slot 318)
     virtual int FUN_004775b0(int a);
@@ -71,14 +71,14 @@ public:
     virtual int FUN_004776b0(Class_00733b90 *part);     // its player's part set
     virtual int FUN_0049bd90();
     virtual int FUN_004776d0(int a);
-    virtual int FUN_00477740(int a, int b, int c);
+    virtual int FUN_00477740(WORD x, WORD y, BYTE a);   // moved by so much
     virtual int FUN_00477700(const Type_004127b0 *position, const BYTE *directions,
                              int a);    // put at a position, turned (0x41b270)
-    virtual int FUN_004786d0(int a, int b, int c, int d);
-    virtual int FUN_00477df0();
+    virtual void FUN_004786d0(int a, int b, int c, int d);
+    virtual WORD FUN_00477df0();
     virtual int FUN_0049bd90_s45();
     virtual int FUN_0049bd90_s46();
-    virtual int FUN_00477680();
+    virtual DWORD FUN_00477680();
     virtual WORD GetHP();               // GetHP's and GetMaxHP's (+0x44 in Class_007372b8)
     virtual WORD FUN_005463b0_s49();
     virtual WORD GetShield();           // GetShield's and GetMaxShield's
@@ -93,10 +93,10 @@ public:
     virtual int FUN_005463b0_s59();
     virtual int FUN_004778c0(int a, int b, int c, int d, int e, int f, int g);
     virtual int FUN_004a7da0_s61();
-    virtual int FUN_00477900(int a, int b);
-    virtual int FUN_00477960();
+    virtual void FUN_00477900(int a, int b);
+    virtual void FUN_00477960();
     virtual int FUN_00477b80(int a, int b);
-    virtual int FUN_004786b0();
+    virtual int FUN_004786b0();        // its position's x and y
     virtual int FUN_004786c0();
     virtual int FUN_0049bd80_s67(int a, int b, int c, int d, int e);
     virtual int FUN_004786d0_s68(int a, int b, int c, int d);
@@ -143,10 +143,10 @@ public:
     virtual int FUN_004a7da0_s109();
     virtual int IsMoving();             // the vehicles' +4 bit 0x1000 (0x4b5ee0)
     virtual int FUN_0049bd90_s111();
-    virtual int FUN_004786e0();
+    virtual int FUN_004786e0();        // and in tiles, with its layer
     virtual int FUN_004786f0();
     virtual int FUN_00478700();
-    virtual int FUN_00478710();
+    virtual int FUN_00478710();        // its +0x2e
     virtual int FUN_00547ac0_s116(int a);
     virtual int FUN_00667c90_s117(int a, int b, int c);
     virtual int FUN_004a7da0_s118();
@@ -323,21 +323,29 @@ public:
     virtual int FUN_0049bd90_s289();
 
     int FUN_00536ae0();                 // the bit 0x20 of +0x10's +0x54
-    void FUN_00536f20(Type_004127b0 *position);  // its words at +0x28 copied out
+    static const Vftable vftable;
+
     // Made part of an object, unless it's one's already
     __forceinline void set_owner(Class_00730aec *owner)
     {
         if (!owner || !field_38)
             field_38 = owner;
     }
-    void FUN_004769e0();                // its own slot 5
-    int FUN_004778d0(int a, int b);     // slots 61 and 62 called: destroyed
-    BYTE *FUN_00537540();               // its byte at +0x2e
-    void FUN_004778a0(BYTE bits);       // +0x1c's set
-    void FUN_0045ea60(BYTE direction);  // and set
-    void FUN_00477830(BYTE bits);       // bits of +0x1c set, at the tick at +0x24
     Class_00730aec *FUN_004767c0();     // the constructor
     void FUN_004768b0();                // the destructor
+    void FUN_004769e0();                // its own function in the base's slot 5
+    void FUN_004775d0(Type_004127b0 *position);  // its position on the map, with those of
+                                        // what it's a part of
+    void FUN_00477650(BYTE *a);         // its +0x2e and those of what it's a part of, summed
+    void FUN_00477830(BYTE bits);       // bits of +0x1c set, at the tick at +0x24
+    BYTE FUN_00477850();                // +0x1c, whose low four bits are read once
+    void FUN_00477880(BYTE bits);       // bits of +0x1c cleared
+    void FUN_004778a0(BYTE bits);       // bits of +0x1c set, at the tick at +0x20
+    void FUN_004778d0(int a, int b);    // slots 61 and 62
+
+    void FUN_00536f20(Type_004127b0 *position);  // its words at +0x28 copied out
+    BYTE *FUN_00537540();               // its byte at +0x2e
+    void FUN_0045ea60(BYTE direction);  // and set
     int FUN_00536f50();                 // whether +0x10's +0x7c is 0x10
     int FUN_00536f60();                 // whether +0x10's +0x7c is 0x19
 
@@ -345,26 +353,30 @@ public:
                                         // high word, the entry's in the low (0x4768f0)
     DWORD *field_10;                    // that entry's values (Class_00738318's), one a
                                         // field: a word, or a string by the entry's kinds
-    Class_0073ae94 *field_14;           // its mesh (0x5ef7a0, from its entry's value 1)
-    BYTE unknown_18[0x1c - 0x18];
-    BYTE field_1c;                      // bits (0x4778a0); its high four are kept in the
-                                        // unit's +0xcf while bit 3 of +4 is set (0x411e50)
+    Class_0073ae94 *field_14;           // its mesh, counted: the entry's value 1 names it
+    Type_00675a30 *field_18;            // made from the entry's value 7 unless that's -1, counted
+    BYTE field_1c;                      // bits; the low four last 20 ticks from +0x20
+                                        // (0x477850); its high four are kept in the unit's
+                                        // +0xcf while bit 3 of +4 is set (0x411e50)
     BYTE unknown_1d[3];
-    unsigned field_20;                  // the tick they were last set at
-    BYTE unknown_24[0x28 - 0x24];
+    unsigned field_20;                  // the tick 0x4778a0 set bits at
+    unsigned field_24;                  // the tick 0x477830 did
     Type_004127b0 field_28;             // its position: cleared by the constructor (0x4767c0)
     BYTE field_2e;                      // 0x537520 returns it (through 0x537540); the
     BYTE field_2f;                      // constructor clears the three
     BYTE field_30;
-    BYTE unknown_31[0x38 - 0x31];
-    Class_00730aec *field_38;           // the object it's on or part of (0x45e1b0; a
-                                        // weapon's unit), or 0
-    BYTE field_3c[4];                   // the current frames of the mesh's four animations
+    BYTE unknown_31[3];
+    float field_34;                     // 1 from the constructor
+    Class_00730aec *field_38;           // the object it's on or a part of (0x45e1b0), or 0
+    union {
+        BYTE field_3c[4];               // the current frames of the mesh's four animations
+        DWORD field_3c_all;
+    };
     BYTE field_40;                      // the mesh's lights that shine: spots, then omnis, a bit
                                         // each (0x6060e0, 0x606fc0); slot 20's argument
-                                        // (0x410bb0) sets it: 0 or 0xff
-    BYTE unknown_41[0x44 - 0x41];       // the constructor's fields go to +0x40; objects
-                                        // of this class alone are 0x44 bytes (0x739ec0's)
+                                        // (0x410bb0) sets it: 0 or 0xff; 0xff from the constructor
+    BYTE unknown_41[3];                 // objects of this class alone are 0x44 bytes
+                                        // (0x739ec0's)
 };
 
 // A point's height, from the ground's under it
@@ -950,5 +962,9 @@ public:
 
 // The object at a tile, held, or none
 extern "C" void __stdcall FUN_00549010(int x, int y, int layer, Class_0073d150 **out);
+
+// An object made of an entry, held; its part given (slot 38) unless it's 0,
+// and slot 7 called if a is set. 0 if it couldn't be
+extern "C" Class_00730aec *__stdcall FUN_00475550(int entry, Class_00733b90 *part, int a);
 
 #endif

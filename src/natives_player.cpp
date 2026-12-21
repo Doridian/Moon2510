@@ -8,6 +8,7 @@
 #include "scripterror.h"
 #include "array.h"
 #include "game.h"
+#include "levels.h"
 #include "mission.h"
 #include "script.h"
 
@@ -682,8 +683,6 @@ extern "C" int __stdcall IsPlayer(int number)
         return FUN_005370f0(number) != 0;
     return 0;
 }
-
-extern "C" void __stdcall FUN_004695b0(Class_00730a1c *player, int level);
 
 // The player of this number to 0x4695b0 for the level, if both are there;
 // else the first player, for level 1
