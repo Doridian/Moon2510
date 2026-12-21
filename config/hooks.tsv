@@ -1551,6 +1551,102 @@
 00572a90	FUN_00572a90	match
 00572ae0	FUN_00572ae0	match
 00572b10	FUN_00572b10	match
+005735f0	Class_0073aa64::FUN_005735f0	match
+005736e0	Class_0073aa64::FUN_005736e0	match
+00573820	Class_0073aab8::FUN_00573820	match
+00573860	Class_0073aaa8::FUN_00573860	match
+005738a0	Class_0073aa98::FUN_005738a0	match
+005738e0	Class_0073aa88::FUN_005738e0	match
+00573920	Class_0073aa64::FUN_00573920	match
+00573a20	Class_0073aa64::FUN_00573a20	match
+00573a90	Class_0073aa64::FUN_00573a90	match
+00573ae0	Class_0073aa64::FUN_00573ae0	match
+00573c50	Class_0073aa64::FUN_00573c50	equiv	stack slots only: this and the index chosen in each other's, and this read back from its slot at another place in the loop; the same tests in the same order
+00573d30	Class_0073aa64::FUN_00573d30	match
+00573db0	Class_0073aa64::FUN_00573db0	match
+00573ed0	Class_0073aa64::FUN_00573ed0	equiv	the original keeps 0 in ebx for its first tests and stores, where VC6 8168 uses immediates and saves ebx later; two sums' operands swapped, and the last worth copied from a register, not its slot
+00574360	Class_0073aa64::FUN_00574360	match
+00574460	Class_0073aa64::FUN_00574460	match
+00574580	Class_0073aa64::FUN_00574580	match
+00574830	Class_0073aa64::FUN_00574830	match
+005748e0	Class_0073aa64::FUN_005748e0	match
+005749d0	Class_0073aa64::FUN_005749d0	match
+00574b90	Class_0073aa64::FUN_00574b90	match
+00574ea0	Class_0073aa64::FUN_00574ea0	match
+005751d0	Class_0073aa64::FUN_005751d0	equiv	registers only: the first level plus one is in eax in the original and edx in ours, so +0x5c is multiplied by five before the division's edx is cleared, not after (both divisions)
+00575520	Class_0073aa64::FUN_00575520	match
+00575620	Class_0073aa64::FUN_00575620	equiv	in the last array's inline SetSize (elements of 12 bytes) the original keeps its size in a register, and the count to destroy, which nothing uses; VC6 8168 reads the size from memory and drops the count
+005759c0	Class_0073aa64::FUN_005759c0	match
+005759f0	Class_0073aa64::FUN_005759f0	match
+00575b40	Class_0073aa64::FUN_00575b40	match
+00575ca0	Class_0073aa64::FUN_00575ca0	match
+00575e10	Class_0073aa64::FUN_00575e10	match
+00575f80	Class_0073aa64::FUN_00575f80	match
+005760e0	Class_0073aa64::FUN_005760e0	equiv	registers and stack slots only: the part's id and the count in each other's slot, and the scratch registers taken in another turn from there
+005762b0	Class_0073aa64::FUN_005762b0	equiv	registers and stack slots only, as 0x5760e0's
+00576480	Class_0073aa64::FUN_00576480	equiv	registers only: a scratch register's turn in the call of 0x52c2c0 and after, the arguments pushed from others, and the outer loop's index reloaded before the branch, not at its target
+00576e90	Class_0073aa64::FUN_00576e90	match
+00576eb0	Class_0073aa64::FUN_00576eb0	match
+00576ee0	Class_0073aa64::FUN_00576ee0	match
+00576f50	Class_0073aa64::FUN_00576f50	equiv	registers only: this in ebx and the first result's address in edi in the original, the other way round in ours; the slot is read before the two stores there, after them here
+00577000	Class_0073aa64::FUN_00577000	match
+00577060	Class_0073aac8::FUN_00577060	match
+005771e0	Class_0073aac8::FUN_005771e0	match
+00577340	Class_0073aab8::FUN_00577340	match
+00577470	Class_0073aab8::FUN_00577470	match
+00577580	Class_0073aaa8::FUN_00577580	match
+005776f0	Class_0073aaa8::FUN_005776f0	match
+00577840	Class_0073aa98::FUN_00577840	match
+00577970	Class_0073aa98::FUN_00577970	match
+00577a80	Class_0073aa88::FUN_00577a80	match
+00577b70	Class_0073aa88::FUN_00577b70	match
+00577c30	Class_0073aac8::FUN_00577c30	match
+00577e10	Class_0073aab8::FUN_00577e10	match
+00577ff0	Class_0073aaa8::FUN_00577ff0	match
+005781d0	Class_0073aac8::FUN_005781d0	match
+00578210	Class_0073aa78::FUN_00578210	match
+005784a0	Class_0073ab3c::FUN_005784a0	match
+005785a0	Class_0073ab3c::FUN_005785a0	match
+005786b0	Class_0073ab3c::FUN_005786b0	equiv	registers only: the index times 4 in eax and the building in eax in the original, both in edi in ours, and the kind in ecx, not eax
+00578b10	Class_0073ab3c::FUN_00578b10	match
+00578e90	Class_0073ab3c::FUN_00578e90	match
+00578ec0	Class_0073aba0::FUN_00578ec0	match
+00578f50	Class_0073ab90::FUN_00578f50	match
+00579010	Class_0073ab80::FUN_00579010	match
+005790a0	Class_0073ab70::FUN_005790a0	match
+005790e0	Class_0073ab60::FUN_005790e0	match
+005791a0	Class_0073ab50::FUN_005791a0	match
+00579570	Class_0073ab3c::FUN_00579570	match
+00579c80	Class_0073ab3c::FUN_00579c80	match
+0057a420	Class_0073ab3c::FUN_0057a420	match
+0057a710	Class_0073ab3c::FUN_0057a710	match
+0057aa60	Class_0073ab3c::FUN_0057aa60	match
+0057adf0	Class_0073ab3c::FUN_0057adf0	match
+0057ae90	Class_0073ab3c::FUN_0057ae90	equiv	the released command is tested against 0 one store later in the original (the order's third word, 0, is stored before the test, not after)
+0057b1c0	Class_0073ab3c::FUN_0057b1c0	match
+0057b290	Class_0073ab3c::FUN_0057b290	match
+0057b690	Class_0073ab3c::FUN_0057b690	equiv	the code of the three searches is laid out in another order: the original returns 0 at the end of each and puts the third after the command is made; scratch registers follow. The same calls and tests in each
+0057d380	Type_0058f470::FUN_0057d380	match
+0057e850	Class_0073ab3c::FUN_0057e850	match
+00580070	Class_0073ab3c::FUN_00580070	match
+00580320	Class_0073ab3c::FUN_00580320	match
+00580650	Class_0073ab3c::FUN_00580650	match
+005806b0	Class_0073ab3c::FUN_005806b0	match
+00583aa0	Class_0073ab3c::FUN_00583aa0	match
+00583b40	Class_0073ab3c::FUN_00583b40	match
+00583bf0	Class_0073ab3c::FUN_00583bf0	match
+00583ca0	Class_0073ab3c::FUN_00583ca0	match
+00583e10	Class_0073ab3c::FUN_00583e10	match
+005850f0	FUN_005850f0	match
+00585110	Class_0073ab3c::FUN_00585110	match
+005855a0	Class_0073ab3c::FUN_005855a0	equiv	the released unit is tested against 0 one store later in the original (the order's third word, 0, is stored before the test, not after)
+005856a0	Class_0073ab3c::FUN_005856a0	match
+005857b0	Class_0073ab3c::FUN_005857b0	match
+00585ab0	Class_0073ab3c::FUN_00585ab0	match
+00585be0	Class_0073ab3c::FUN_00585be0	match
+00585ed0	Class_0073ab3c::FUN_00585ed0	equiv	one address's operands: the original reads [offset+data], VC6 8168 [data+offset] (the same address)
+00586120	Class_0073ab3c::FUN_00586120	match
+00586250	Class_0073ab3c::FUN_00586250	match
 005868e0	AddMoney	match
 00586910	SetMoney	match
 00586940	GetMoney	match
@@ -1738,6 +1834,11 @@
 0058e250	FUN_0058e250	match
 0058e280	FUN_0058e280	match
 0058e2a0	FUN_0058e2a0	match
+0058edd0	Class_0073aba0::FUN_0058edd0	match
+0058f070	Class_0073ab90::FUN_0058f070	match
+0058f470	Class_0073ab80::FUN_0058f470	match
+0058f7a0	Class_0073ab60::FUN_0058f7a0	match
+0058fff0	Type_0058f070::FUN_0058fff0	equiv	registers only: the other element in ebx and the old reference in edi in the original, the other way round in ours
 005906a0	Class_0073ac24::FUN_005906a0	match
 005906f0	GetWorldNum	match
 00590740	FUN_00590740	match

@@ -81,7 +81,7 @@ int Class_0073aa64::FUN_0046c620()
     if (--field_4 == 0) {
         Class_0073aa64 *self = this;
         if (self)
-            self->FUN_005736e0(1);
+            self->FUN_006ef080(1);
         return 0;
     }
     return field_4;
@@ -418,10 +418,10 @@ int Class_00730a1c::FUN_0046ce50(int bits, int race, int a, int shown, const cha
     return 1;
 }
 
-void Class_00730a1c::FUN_0046d000(int a)
+void Class_00730a1c::FUN_0046d000(Type_006ce670 *script)
 {
     if (field_8[0] && field_8[0]->FUN_004c8ff0())
-        field_8[0]->FUN_004c8ff0()->FUN_00579c80(a);
+        field_8[0]->FUN_004c8ff0()->FUN_00579c80(script);
 }
 
 // Slot 9: a part made for a level that's been added

@@ -134,6 +134,23 @@ inline Type_00537590 *holder(Class_0073d150 *&slot)
     return (Type_00537590 *)&slot;
 }
 
+// The root of the AI's and the missions' classes, counted at +4 (vtable
+// 0x73d16c, four slots; constructor 0x6ffce0)
+class Class_0073d16c {
+public:
+    virtual unsigned FUN_00404110();    // the kind
+    virtual int FUN_00404120(int a);    // read: 1
+    virtual int FUN_00404120_s2(int a); // written: 1
+    virtual Class_0073d16c *FUN_006ef080(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    Class_0073d16c *FUN_006ffce0();     // the constructor: one reference
+    void FUN_0054f920();                // the destructor: back to its root's vtable
+
+    int field_4;                        // the references
+};
+
 // A counted object's root with its references at +4 (vtable 0x73d168, one
 // slot; constructor inline, 0x6ffc90 out of line): an archive's id, a
 // camera
@@ -156,22 +173,6 @@ public:
     }
 
     int field_4;                        // the references: 1 at first
-};
-
-// The base of the AI's and the missions' classes (vtable 0x73d16c, four
-// slots; constructor 0x6ffce0): a word, 1 at first
-class Class_0073d16c {
-public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
-    virtual Class_0073d16c *FUN_006ef080(unsigned flags);  // the deleting destructor
-
-    static const Vftable vftable;
-
-    Class_0073d16c *FUN_006ffce0();     // the constructor
-
-    int field_4;
 };
 
 // A class of objects a stream can make (0x10 bytes; each a static that a

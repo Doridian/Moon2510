@@ -10,6 +10,7 @@
 #include "collection.h"
 #include "command.h"
 #include "part.h"
+#include "ai.h"
 
 // An element of a list let go of, in the three forms the game's code has:
 // inline, by the element's destructor (0x497010), and by its deleting

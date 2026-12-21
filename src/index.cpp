@@ -6,9 +6,6 @@
 
 // --- the ids as text --------------------------------------------------------
 
-// A string formatted (the string's Format: printf's)
-extern "C" void __cdecl FUN_00408c50(Type_006fe590 *out, const char *format, ...);
-
 extern "C" Type_006fe590 *__stdcall FUN_006fcb80(Type_006fe590 *out, const GUID *id)
 {
     Type_006fe590 text;

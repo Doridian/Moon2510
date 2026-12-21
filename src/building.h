@@ -492,7 +492,8 @@ public:
     int field_2e4;                      // 0x4cbae0 and 0x4cf3e0 set it
     BYTE field_2e8[3];                  // three bytes 0x434770 takes
     signed char field_2eb;              // 0x434a60's, or -1
-    int field_2ec;
+    int field_2ec;                      // the AI's number for it: a kind of its own in the
+                                        // high word (0x5857b0), its number of it in the low
 };
 
 #endif

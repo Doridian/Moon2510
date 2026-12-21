@@ -54,7 +54,8 @@ public:
 };
 
 // Three words read by a function of their own: at a building's +0x84 and
-// +0x90 (0x416cf0) and in two other classes
+// +0x90 (0x416cf0), at +0x2a8 of what the AI has in a level (0x57a710), which
+// writes them as Type_004127b0, and in another class
 class Type_006ff990 {
 public:
     int FUN_006ff990(Class_0073d078 *stream);   // read from a stream; 1

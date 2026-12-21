@@ -40,7 +40,8 @@ public:
 class Class_0073118c : public Class_0072f50c {
 public:
     BYTE unknown_70[0x74 - 0x70];
-    unsigned field_74;                  // bits 0 to 3: 0x4b6aa0's and the three after it
+    unsigned field_74;                  // bits 0 to 3: 0x4b6aa0's and the three after it;
+                                        // 8 what 0x583ca0 looks for, 2 and 4 0x583e10
     BYTE unknown_78[4];
 };
 

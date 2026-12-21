@@ -9,10 +9,7 @@
 #include "stream.h"
 #include "serial.h"
 #include "collection.h"
-
-// An entry of the parameters by its id: read by its name, and written
-extern "C" void __stdcall FUN_00476ea0(Class_0073d078 *stream, int *id);
-extern "C" void __stdcall FUN_00476f40(Class_0073d078 *stream, int id);
+#include "params.h"
 
 // A command's room given back to its pool (src/pool.cpp)
 extern "C" void __stdcall FUN_004615e0(void *object);

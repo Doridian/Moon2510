@@ -249,16 +249,16 @@ void Class_0073ac24::FUN_005b5550()
         FUN_006ce3a0(field_48, 13);
 }
 
-void Class_0073ac24::FUN_005b5560(int a)
+void Class_0073ac24::FUN_005b5560(Class_00730aec *a)
 {
     if (field_48)
-        FUN_006ce4b0(field_48, 11, a);
+        FUN_006ce4b0(field_48, 11, (int)a);
 }
 
-void Class_0073ac24::FUN_005b5580(int a)
+void Class_0073ac24::FUN_005b5580(Class_00730aec *a)
 {
     if (field_48)
-        FUN_006ce4b0(field_48, 12, a);
+        FUN_006ce4b0(field_48, 12, (int)a);
 }
 
 // The player's part in the mission's level, with a
