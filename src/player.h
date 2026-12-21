@@ -6,6 +6,7 @@
 #ifndef E2150_PLAYER_H
 #define E2150_PLAYER_H
 
+#include <math.h>
 #include "array.h"
 #include "research.h"
 #include "params.h"
@@ -341,8 +342,15 @@ public:
     } field_68[16];                     // the players' starting points, by number
     int field_e8;                       // between the tile set's pair of words at 0x73a8d0,
                                         // by the world tick's low 14 bits (0x55bf50, 0x568340)
-    BYTE unknown_ec[0x1c0 - 0xec];
+    int field_ec;                       // the wind: x, y and strength (0x4036d0 sets
+    int field_f0;                       // them), and what it
+    int field_f4;
+    int field_f8;                       // turns to
+    int field_fc;
+    int field_100;
+    BYTE unknown_104[0x1c0 - 0x104];
 
+    Class_0073a940 *FUN_0055bae0(int a, int b);     // the constructor
     // A point by its number: its x and y (in tiles), its bit 16 and its bits
     // from 17, from the table at +0x178; 0 if there's no such point
     int FUN_00562890(unsigned point, int *x, int *y, unsigned *z, WORD *w);
@@ -351,9 +359,26 @@ public:
     void FUN_00567fc0(int a, int b, int c, int d, int e, int f, int g, int h,
                       int i, int j);    // MeteorRain's, the last two -1
     void FUN_00568000(int a, int b, int c, int d, int e);   // Wind's
+    void FUN_00567f40(int a, int b, int c, int d, int e, int f, int g, int h);
+    void FUN_00568030(int a, int b);
     void FUN_00568050(int a, int b, int c);   // Lighting's
     void FUN_00568070(int a, int b, int c);   // Meteor's
     void FUN_00567ee0(int a, int b, int c, int d, int e, int f, int g);    // Rain's
+
+    // The wind set, and another it turns to, by how it changes: inline in
+    // the console's commands (0x4036d0, 0x403780)
+    __forceinline void set_wind(int x, int y)
+    {
+        field_f8 = field_ec = x;
+        field_fc = field_f0 = y;
+        field_100 = field_f4 = (int)sqrt((double)(x * x + y * y));
+    }
+    __forceinline void change_wind(int x, int y)
+    {
+        field_f8 = field_ec + x;
+        field_fc = field_f0 + y;
+        field_100 = (int)sqrt((double)(field_f8 * field_f8 + field_fc * field_fc));
+    }
 };
 
 // The levels: the surface and the tunnels (0x469000 fills it)

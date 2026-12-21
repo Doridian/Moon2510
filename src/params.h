@@ -160,6 +160,9 @@ public:
     virtual int FUN_004ba360(int a);
     virtual Class_00732cd4 *FUN_004b99d0(unsigned flags);   // the deleting destructor
 
+    Class_00732cd4 *FUN_004b9930();     // the constructor
+    void FUN_004b9c00();                // the destructor
+    void FUN_004b9d40();                // the .par file loaded
     int FUN_004ba660(const char *name); // an entry's id by its name, or -1
     int FUN_004ba710(int number);       // an entry's id by a number (0xa to 0xc: the voices of
                                         // the three races), or -1

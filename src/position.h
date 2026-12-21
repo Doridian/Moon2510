@@ -4,6 +4,8 @@
 
 #include <windows.h>
 
+class Class_0073d078;
+
 // Three words (constructor 0x4127b0, which clears them): a unit's at +0x28,
 // which 0x536f20 copies out. The scripts read each one's high byte, and the
 // third's top 3 bits (0x4b5fe0, 0x4b6000, 0x4b6020, 0x536e90 and its two
@@ -35,6 +37,9 @@ public:
     int tile_x() const { return field_0 >> 8; }
     int tile_y() const { return field_2 >> 8; }
     int layer() const { return field_4 >> 13; }
+
+    int FUN_006ff8e0(Class_0073d078 *stream);   // read, and
+    int FUN_006ff930(Class_0073d078 *stream);   // written: 1
 
     WORD field_0;
     WORD field_2;

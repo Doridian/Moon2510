@@ -149,6 +149,8 @@ class Exe:
     def __init__(self) -> None:
         import pefile
         self.pe = pefile.PE(str(EXE), fast_load=True)
+        text = self.pe.sections[0]
+        self.code_end = self.pe.OPTIONAL_HEADER.ImageBase + text.VirtualAddress + text.Misc_VirtualSize
         self.sizes: dict[int, int] = {}
         self.names: dict[int, str] = {}
         if MAP.exists():
@@ -289,8 +291,17 @@ def compare(obj: Coff, fn: Function, exe: Exe, addr: int, verbose: bool = False)
         note = ""
     orig_code = exe.read(addr, size)
 
+    def constant(off: int, val: int) -> bool:
+        """Whether a value in the image's range is a constant all the same (a
+        kind such as 0x400101): ours has the same 4 bytes there, with no
+        relocation, and the original has no function, named thing or data at
+        it. Data (after .text) always counts as an address, named or not."""
+        return (val < exe.code_end and val not in exe.names
+                and not any(start + k in sec.relocs for k in range(off - 3, off + 4))
+                and ours_code[off:off + 4] == struct.pack("<I", val))
+
     def orig_name(off: int, val: int, branch: bool) -> str | None:
-        if branch or IMAGE[0] <= val < IMAGE[1]:
+        if branch or (IMAGE[0] <= val < IMAGE[1] and not constant(off, val)):
             return exe.name(val)
         return None
 

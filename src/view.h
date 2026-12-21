@@ -20,6 +20,8 @@ class Class_0073c828 {
 public:
     virtual Class_0073c828 *FUN_0065b1a0(unsigned flags);  // the deleting destructor
 
+    Class_0073c824 *FUN_004030c0(int index);    // a camera, or the current one below 0
+
     BYTE unknown_4[0x1c - 4];
     int field_1c;                       // the current camera's index
     Class_0073c824 *field_20[4];        // the cameras, counted
@@ -27,7 +29,8 @@ public:
 
 // A camera's record (0xcc bytes; 0x5fb9b0 fills one: the level, where it looks)
 struct Type_005fb9b0 {
-    BYTE unknown_0[0x88];
+    BYTE unknown_0[0x84];
+    int field_84;                       // 0: it shows the surface, layer 0 (0x404130)
     int field_88;                       // its level's index in DAT_00767aac
     BYTE unknown_8c[0xcc - 0x8c];
 };

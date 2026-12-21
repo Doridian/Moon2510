@@ -15,16 +15,9 @@
 // inline, by the element's destructor (0x497010), and by its deleting
 // destructor (0x404820, its flags 0)
 struct Inline {
-    Class_0073d150 *field_0;
-
-    __forceinline void destroy()
-    {
-        if (field_0)
-            field_0->give_up();
-    }
     static __forceinline void let_go(Class_0073d150 **element)
     {
-        ((Inline *)element)->destroy();
+        ::let_go(*element);
     }
 };
 
@@ -121,14 +114,6 @@ static __forceinline void empty(A *&list)
             delete_array(list);
         list = 0;
     }
-}
-
-// A slot let go of and set to the null object
-template <class T>
-static __forceinline void clear(T *&slot, Class_0073d150 *none)
-{
-    ((Inline *)&slot)->destroy();
-    slot = (T *)none;
 }
 
 template <class Release>

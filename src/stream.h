@@ -111,6 +111,8 @@ public:
     Class_0073d078 *FUN_006f4590(void *data, unsigned size);  // reads (182 callers)
     Class_0073d078 *FUN_006f4910(char c);  // writes a byte
     Class_0073d078 *FUN_006f4990(const void *data, unsigned size);  // writes
+    Class_0073d078 *FUN_00458b80(int &value);   // a number read, and
+    Class_0073d078 *FUN_00458bf0(int value);    // one written (src/command.cpp)
     int FUN_006ef240(Class_0073d150 **object);  // an object read, into its variable
     int FUN_006ef0b0(Class_0073d150 *object);   // an object written
     // A header written (docs/FORMATS.md, ".wd"): the tag and flags, then
