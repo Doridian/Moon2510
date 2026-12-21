@@ -209,6 +209,10 @@ public:
     virtual int FUN_00409530(int a);
     virtual Class_0072b6a0 *FUN_00438a10(unsigned flags);  // the deleting destructor
 
+    Class_0072b6a0 *FUN_00431550();     // the constructor: empty (src/building.cpp)
+
+    static const Vftable vftable;
+
     void FUN_006c5cd0(int size, int grow, int a);   // MFC's SetSize, out of line
 
     typedef int Element;

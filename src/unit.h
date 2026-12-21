@@ -19,6 +19,7 @@
 #include "position.h"
 
 class Class_00733b90;
+class Class_0073ae94;
 class Class_0073ceec;
 class Type_006ce670;
 
@@ -45,14 +46,15 @@ public:
     virtual int FUN_00477800(int a, int b);
     virtual int FUN_004775a0();
     virtual int FUN_004775b0(int a);
-    virtual int FUN_005463a0(int a);
+    virtual Class_00730aec *FUN_005463a0(int a);     // the object in one of its places
     virtual int FUN_00667c90(int a, int b, int c);
     virtual int FUN_005463a0_s29(int a);
     virtual int FUN_00630160(int a, int b);
     virtual int FUN_005e4480_s31(int a, int b);
     virtual int FUN_004c62b0(int a, int b, int c);
-    virtual int FUN_005463a0_s33(int a);
-    virtual int FUN_00630160_s34(int a, int b);
+    virtual Class_00730aec *FUN_005463a0_s33(int a);     // another's, taken off it by s35
+                                        // and put there by s34 (0x423670)
+    virtual int FUN_00630160_s34(Class_00730aec *a, int b);
     virtual int FUN_005463a0_s35(int a);
     virtual int FUN_00630160_s36(int a, int b);
     virtual Class_00733b90 *FUN_00477690();  // its player's part: GetNumberOfUnits'
@@ -60,7 +62,8 @@ public:
     virtual int FUN_0049bd90();
     virtual int FUN_004776d0(int a);
     virtual int FUN_00477740(int a, int b, int c);
-    virtual int FUN_00477700(int a, int b, int c);
+    virtual int FUN_00477700(const Type_004127b0 *position, const BYTE *directions,
+                             int a);    // put at a position, turned (0x41b270)
     virtual int FUN_004786d0(int a, int b, int c, int d);
     virtual int FUN_00477df0();
     virtual int FUN_0049bd90_s45();
@@ -311,6 +314,8 @@ public:
 
     void FUN_00536f20(Type_004127b0 *position);  // its words at +0x28 copied out
     BYTE *FUN_00537540();               // its byte at +0x2e
+    void FUN_004778a0(BYTE bits);       // +0x1c's set
+    void FUN_0045ea60(BYTE direction);  // and set
     int FUN_00536f50();                 // whether +0x10's +0x7c is 0x10
     int FUN_00536f60();                 // whether +0x10's +0x7c is 0x19
 
@@ -318,12 +323,19 @@ public:
                                         // high word, the entry's in the low (0x4768f0)
     DWORD *field_10;                    // that entry's values (Class_00738318's), one a
                                         // field: a word, or a string by the entry's kinds
-    BYTE unknown_14[0x28 - 0x14];
+    Class_0073ae94 *field_14;           // its mesh (0x5ef7a0, from its entry's value 1)
+    BYTE unknown_18[0x1c - 0x18];
+    BYTE field_1c;                      // bits (0x4778a0)
+    BYTE unknown_1d[3];
+    unsigned field_20;                  // the tick they were last set at
+    BYTE unknown_24[0x28 - 0x24];
     Type_004127b0 field_28;             // its position: cleared by the constructor (0x4767c0)
     BYTE field_2e;                      // 0x537520 returns it (through 0x537540); the
     BYTE field_2f;                      // constructor clears the three
     BYTE field_30;
-    BYTE unknown_31[0x44 - 0x31];       // the constructor's fields go to +0x40; objects
+    BYTE unknown_31[0x3c - 0x31];
+    BYTE field_3c[4];                   // the current frames of the mesh's four animations
+    BYTE unknown_40[0x44 - 0x40];       // the constructor's fields go to +0x40; objects
                                         // of this class alone are 0x44 bytes (0x739ec0's)
 };
 
@@ -347,7 +359,7 @@ public:
     virtual int FUN_004be0c0(int a);
     virtual int FUN_005463a0_s306(int a);
     virtual int FUN_005463a0_s307(int a);
-    virtual int FUN_0054b6f0(int a);
+    virtual int FUN_0054b6f0(WORD players);     // a building's two objects' (0x41b440)
     virtual int FUN_00547ac0_s309(int a);
     virtual int FUN_00547ac0_s310(int a);
     virtual int FUN_00547ac0_s311(int a);
@@ -368,7 +380,12 @@ public:
     virtual int FUN_00547380(int a, int b, int c, int d, int e);
 
     WORD field_44;                      // the hit points: slot 48 (0x54b690), GetHP's
-    BYTE unknown_46[0x6c - 0x46];
+    BYTE unknown_46[0x60 - 0x46];
+    WORD field_60;                      // players' bits, with +0xc4: a building's +0x130
+                                        // is the two together (0x410520, 0x410560)
+    BYTE unknown_62[0x68 - 0x62];
+    BYTE field_68;                      // halved as it turns (0x4233c0)
+    BYTE unknown_69[3];
     DWORD field_6c;                     // -1 from the constructor (0x546520); what the
                                         // multiplayer encoder (0x491f80) sends for a unit
 };
@@ -424,7 +441,8 @@ public:
     int FUN_0040c7a0();                 // its slot 8 (the base's own call of it)
     int FUN_0040e800(int a);            // its slot 40 (the base's own call of it)
 
-    BYTE unknown_70[0x78 - 0x70];
+    int field_70;                       // while 0, a building looks for no source (0x41efa0)
+    BYTE unknown_74[0x78 - 0x74];
     Class_00730aec *field_78[4];        // counted (the constructor 0x40bb80 sets each to
                                         // 0x72b6d8's): the ammunition, slot 58 (0x410320),
                                         // is the sum of their slot 58s
@@ -437,7 +455,11 @@ public:
     int field_ac;                       // while 0, the shield (slot 50, 0x410260) reads 0
     BYTE unknown_b0[0xb4 - 0xb0];
     WORD field_b4;                      // the shield, while +0xac isn't 0: GetShield's
-    BYTE unknown_b6[0xd4 - 0xb6];
+    BYTE unknown_b6[0xc4 - 0xb6];
+    WORD field_c4;                      // players' bits: +0x60's before (0x41b370)
+    BYTE unknown_c6[0xcb - 0xc6];
+    BYTE field_cb;                      // shifted left by 4 a tick (0x41b370)
+    BYTE unknown_cc[0xd4 - 0xcc];
     Class_0072dd94 *field_d4;           // the command it's carrying out, held: 0x40e4b0
                                         // takes the next from +0xdc's
     unsigned field_d8;                  // bit 2: carrying out +0xdc's commands; bit 3: they

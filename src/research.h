@@ -12,6 +12,10 @@ class Class_00730a1c;
 // the order its binary searches use (0x529640's, 0x529b80's)
 class Class_0072cd70 : public Class_0072b6a0 {
 public:
+    Class_0072cd70 *FUN_004381b0();     // the constructor: empty (src/building.cpp)
+
+    static const Vftable vftable;
+
     // True while element < value; __stdcall, as its callers don't pop
     // the arguments (0x4389c0, the items', ends ret 8)
     int (__stdcall *field_14)(const int *element, int value);
@@ -44,7 +48,8 @@ struct Type_0052d3a0 {
     unsigned field_c;                   // bits: 0x20 made in a building of kind
                                         // 5, 2 in one of kind 7, neither in one
                                         // of kind 6 or 0x20 (0x57b690)
-    BYTE unknown_10[0x50 - 0x10];
+    int field_10;                       // what its maker counts +0x1a0 up to (0x42ee40)
+    BYTE unknown_14[0x50 - 0x14];
 };
 
 // The records (the shape of MFC's CArray, vtable 0x735110)
@@ -76,6 +81,10 @@ public:
     int FUN_0052c2f0(Type_0052d3a0 *record);    // a production record added: its id, or
                                         // the id of the one like it there is
     int FUN_0052c320(Type_0052d3a0 *record);    // one changed: what 0x4cda70 is told
+    // A record by its id, or 0: in field_260[0], [1] and [2]
+    Type_0052d3a0 *FUN_0052d2b0(int id);
+    Type_0052d3a0 *FUN_0052d300(int id);
+    Type_0052d3a0 *FUN_0052d350(int id);
     void FUN_0052c9e0(int id);          // one gone: moved to field_260[3]
     void FUN_0052cd30(int id, int other);   // one moved to the other's place
     void FUN_0052d750(int level, const char *name, int enabled);    // EnableBuilding's
