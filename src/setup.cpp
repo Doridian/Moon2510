@@ -363,7 +363,7 @@ extern "C" int DAT_00745420;            // the game's state
 
 extern "C" void FUN_00617070();
 extern "C" void __stdcall FUN_00569070(int a, int b);
-extern "C" void FUN_00546500();
+extern "C" int FUN_00546500();
 extern "C" void FUN_004b5430();
 extern "C" void ScriptNatives_RegisterAll();
 extern "C" void FUN_00456050();         // the commands' types (src/command.cpp)

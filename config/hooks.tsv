@@ -104,6 +104,132 @@
 0040a6f0	FUN_0040a6f0	equiv	the same instructions; the interval's high half, 0, stored after the low one, in ours before
 0040a950	FUN_0040a950	match
 0040b060	FUN_0040b060	match
+0040bb50	Class_0073d150::FUN_0040bb50	match
+0040c020	Class_0072b6fc::FUN_0040c020	match
+0040c260	Class_0072b6fc::FUN_0040c260	equiv	the same but for the registers the values' +0x5c goes through
+0040c300	Class_0072b6fc::FUN_0040c300	match
+0040c3d0	Class_0072b6fc::FUN_0040c3d0	match
+0040c7a0	Class_0072b6fc::FUN_0040c7a0	match
+0040cf00	Class_0072b6fc::FUN_0040cf00	match
+0040cf20	FUN_0040cf20	equiv	the table's address: the original adds its offset and its base apart, VC6 8168 folds them; the across taken with the opposite test
+0040d030	FUN_0040d030	equiv	register choice: the entry's id kept in edx and its parts worked out in eax, where VC6 8168 has eax and ecx
+0040d0a0	Class_0072b6fc::FUN_0040d0a0	match
+0040d0b0	Class_0072b6fc::FUN_0040d0b0	equiv	order of the blocks: the original has the end (whether it's a weapon) after the replaced case and jumps back to it from the other; ours has it after both
+0040d180	Class_0072b6fc::FUN_0040d180	match
+0040d210	Class_0072b6fc::FUN_0040d210	equiv	the same but for the register the null object goes through
+0040d2e0	Class_0072b6fc::FUN_0040d2e0	match
+0040d2f0	Class_0072b6fc::FUN_0040d2f0	match
+0040d300	Class_0072b6fc::FUN_0040d300	match
+0040d340	Class_0072b6fc::FUN_0040d340	match
+0040d390	Class_0072b6fc::FUN_0040d390	match
+0040d3e0	Class_0072b6fc::FUN_0040d3e0	match
+0040d400	Class_0072b6fc::FUN_0040d400	match
+0040d4a0	Class_0072b6fc::FUN_0040d4a0	match
+0040d540	Class_0072b6fc::FUN_0040d540	equiv	the same but for the register the null object goes through, as in 0x40d210
+0040d610	Class_0072b6fc::FUN_0040d610	match
+0040d6e0	Class_0072b6fc::FUN_0040d6e0	match
+0040d750	Class_0072b6fc::FUN_0040d750	match
+0040d780	Class_0072b6fc::FUN_0040d780	match
+0040d7d0	Class_0072b6fc::FUN_0040d7d0	match
+0040d860	Class_0072b6fc::FUN_0040d860	match
+0040d870	Class_0072b6fc::FUN_0040d870	match
+0040dbf0	Class_0072b6fc::Hit	match
+0040dcd0	Class_0072b6fc::HitByLaserWall	match
+0040dde0	Class_0072b6fc::FUN_0040dde0	match
+0040de10	Class_0072b6fc::FUN_0040de10	match
+0040de20	Class_0072b6fc::FUN_0040de20	match
+0040de70	Class_0072b6fc::FUN_0040de70	match
+0040deb0	Class_0072b6fc::FUN_0040deb0	match
+0040def0	Class_0072b6fc::FUN_0040def0	match
+0040df00	Class_0072b6fc::FUN_0040df00	match
+0040df50	Class_0072b6fc::FUN_0040df50	match
+0040e4b0	Class_0072b6fc::FUN_0040e4b0	equiv	twice, the array's elements read before +0xf0 is cleared, where the original reads them after
+0040e6e0	Class_0072b6fc::FUN_0040e6e0	match
+0040ed30	Class_0072b6fc::FUN_0040ed30	match
+0040fc20	Class_0072b6fc::FUN_0040fc20	equiv	register choice: ours keeps the point's column in a register beside its place in memory and the count in memory, and the two endings the other way round
+0040ff20	Class_0072b6fc::FUN_0040ff20	match
+00410030	Class_0072b6fc::FUN_00410030	equiv	the cell's place and the player's number in other registers (the count's address and the shift too), as in 0x5474c0, and -1 kept in one
+00410200	Class_0072b6fc::FUN_00410200	match
+00410220	Class_0072b6fc::FUN_00410220	match
+00410260	Class_0072b6fc::FUN_00410260	match
+00410280	Class_0072b6fc::FUN_00410280	match
+004102a0	Class_0072b6fc::FUN_004102a0	match
+004102d0	Class_0072b6fc::FUN_004102d0	match
+004102e0	Class_0072b6fc::FUN_004102e0	match
+004102f0	Class_0072b6fc::FUN_004102f0	match
+00410300	Class_0072b6fc::FUN_00410300	match
+00410310	Class_0072b6fc::FUN_00410310	match
+00410320	Class_0072b6fc::FUN_00410320	match
+00410350	Class_0072b6fc::FUN_00410350	match
+00410380	Class_0072b6fc::FUN_00410380	match
+004103e0	Class_0072b6fc::FUN_004103e0	match
+00410450	Class_0072b6fc::FUN_00410450	match
+00410480	Class_0072b6fc::FUN_00410480	match
+00410490	Class_0072b6fc::FUN_00410490	match
+004104c0	Class_0072b6fc::FUN_004104c0	match
+00410520	Class_0072b6fc::FUN_00410520	match
+00410560	Class_0072b6fc::FUN_00410560	match
+00410570	Class_0072b6fc::FUN_00410570	match
+00410590	Class_0072b6fc::FUN_00410590	match
+004105a0	Class_0072b6fc::FUN_004105a0	match
+004105d0	Class_0072b6fc::FUN_004105d0	match
+00410610	Class_0072b6fc::FUN_00410610	match
+00410640	Class_0072b6fc::FUN_00410640	match
+00410680	Class_0072b6fc::FUN_00410680	match
+00410690	Class_0072b6fc::FUN_00410690	equiv	the same but for the registers +0x9c and the argument go through
+00410720	Class_0072b6fc::FUN_00410720	equiv	the same but for the registers +0x9c and the arguments go through, as in 0x410690
+004107b0	Class_0072b6fc::FUN_004107b0	match
+004107d0	Class_0072b6fc::FUN_004107d0	match
+00410800	Class_0072b6fc::FUN_00410800	match
+00410840	Class_0072b6fc::FUN_00410840	match
+00410890	Class_0072b6fc::FUN_00410890	equiv	the second message's arguments pushed through other registers, and so in another order of loads
+004109a0	Class_0072b6fc::FUN_004109a0	match
+00410b20	Class_0072b6fc::FUN_00410b20	match
+00410b80	Class_0072b6fc::FUN_00410b80	match
+00410bb0	Class_0072b6fc::FUN_00410bb0	match
+00410bf0	Class_0072b6fc::FUN_00410bf0	match
+00410c30	Class_0072b6fc::FUN_00410c30	match
+00410c40	Class_0072b6fc::FUN_00410c40	equiv	the facing's low five bits taken from a byte of it, where the original reads it whole
+00410c90	Class_0072b6fc::FUN_00410c90	match
+00410cf0	Class_0072b6fc::FUN_00410cf0	match
+00411280	Class_0072b6fc::FUN_00411280	match
+00411330	Class_0072b6fc::FUN_00411330	match
+00411370	Class_0072b6fc::FUN_00411370	match
+00411b00	Class_0072b6fc::FUN_00411b00	match
+00411b10	Class_0072b6fc::FUN_00411b10	match
+00411b30	Class_0072b6fc::FUN_00411b30	equiv	the original joins the ends of all three branches from the part's lookup or its call on; VC6 8168 joins two of them, and so uses other registers
+00411ce0	Class_0072b6fc::FUN_00411ce0	equiv	the mesh stored after the next call's two loads, where the original stores it before them
+00411e20	Class_0072b6fc::FUN_00411e20	match
+00411e50	Class_0072b6fc::FUN_00411e50	match
+00411e70	Class_0072b6fc::FUN_00411e70	match
+00413220	Type_004127b0::FUN_00413220	match
+004141b0	Class_0072b6fc::FUN_004141b0	match
+004141c0	Class_0072b6fc::FUN_004141c0	match
+004141e0	Class_0072b6fc::FUN_004141e0	match
+00414210	Class_0072b6fc::FUN_00414210	match
+00414270	Class_0072b6fc::FUN_00414270	match
+00414290	Class_0072b6fc::FUN_00414290	match
+00414dc0	Class_0072b6fc::FUN_00414dc0	match
+00414e20	Class_0072b6fc::FUN_00414e20	match
+00414e40	Class_0072b6fc::FUN_00414e40	match
+00414ea0	Class_0072b6fc::FUN_00414ea0	match
+00414ec0	Class_0072b6fc::FUN_00414ec0	match
+00414f00	Class_0072b6fc::FUN_00414f00	match
+00414fe0	Class_0072b6fc::FUN_00414fe0	match
+00415060	Class_0072b6fc::FUN_00415060	match
+00415120	Class_0072b6fc::FUN_00415120	match
+004151b0	Class_0072b6fc::FUN_004151b0	match
+00415240	Class_0072b6fc::FUN_00415240	match
+004152c0	Class_0072b6fc::FUN_004152c0	match
+004152f0	Class_0072b6fc::FUN_004152f0	match
+00415310	Class_0072b6fc::FUN_00415310	match
+00415340	Class_0072b6fc::FUN_00415340	match
+00415370	Class_0072b6fc::FUN_00415370	match
+004153b0	Class_0072b6fc::FUN_004153b0	match
+004154f0	Class_0072b6fc::FUN_004154f0	match
+00415640	Class_0072b6fc::FUN_00415640	match
+00415750	Class_0072b6fc::FUN_00415750	match
+004157b0	Class_0072b6fc::FUN_004157b0	match
 00417cb0	Class_0072c744::FUN_00417cb0	match
 00418d30	Type_004127b0::FUN_00418d30	match
 0041a3f0	Class_0072c744::FUN_0041a3f0	match
@@ -1087,7 +1213,44 @@
 005374c0	GetBuildingKind	match
 00537500	FUN_00537500	match
 00537520	GetHeading	match
+00546500	FUN_00546500	match
+00546620	Class_007372b8::FUN_00546620	match
+005466c0	Class_007372b8::FUN_005466c0	match
+00546730	Class_007372b8::FUN_00546730	match
+00546bd0	Class_007372b8::FUN_00546bd0	match
+00546be0	Class_007372b8::FUN_00546be0	match
+00546c20	Class_007372b8::FUN_00546c20	match
+00547360	Class_007372b8::FUN_00547360	match
+00547380	Class_007372b8::FUN_00547380	equiv	register choice throughout: the original keeps the layer in esi and the row in edx, ours the other way round, and the footprint's parts in other places
+005474c0	Class_007372b8::FUN_005474c0	equiv	register choice: the player's number, which is a shift's count, in ecx in the original and in eax in ours, with the cell's place moved over by that
+00547a70	Class_007372b8::FUN_00547a70	match
 00547ac0	FUN_00547ac0	match
+00547ad0	Class_007372b8::FUN_00547ad0	match
+00547ba0	Class_007372b8::FUN_00547ba0	match
+00548450	FUN_00548450	match
+005484b0	Class_007372b8::FUN_005484b0	equiv	registers in the release of what the place held, and in the last call's arguments
+00548560	Class_007372b8::FUN_00548560	match
+005485f0	Class_007372b8::FUN_005485f0	equiv	the same but for the register the null object goes through, as in 0x40d210
+005486d0	Class_007372b8::FUN_005486d0	equiv	the sides kept in memory and the bit in a register; the original has them the other way round
+005487b0	Class_007372b8::FUN_005487b0	match
+00548850	Class_007372b8::FUN_00548850	match
+0054a000	Class_007372b8::FUN_0054a000	match
+0054a1c0	Class_007372b8::FUN_0054a1c0	match
+0054a260	Class_007372b8::FUN_0054a260	match
+0054a280	FUN_0054a280	match
+0054a2d0	FUN_0054a2d0	match
+0054a3e0	Class_007372b8::FUN_0054a3e0	match
+0054a5c0	Class_007372b8::FUN_0054a5c0	match
+0054a610	Class_007372b8::FUN_0054a610	match
+0054b2a0	Class_007372b8::FUN_0054b2a0	match
+0054b6a0	Class_007372b8::FUN_0054b6a0	match
+0054b6b0	Class_007372b8::FUN_0054b6b0	match
+0054b6c0	Class_007372b8::FUN_0054b6c0	match
+0054b6f0	Class_007372b8::FUN_0054b6f0	match
+0054b700	Class_007372b8::FUN_0054b700	match
+0054bcc0	Class_007372b8::FUN_0054bcc0	match
+0054be60	FUN_0054be60	match
+0054bf40	FUN_0054bf40	match
 0054e710	FUN_0054e710	match
 0054e740	FUN_0054e740	match
 0054e770	FUN_0054e770	match

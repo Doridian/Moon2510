@@ -807,8 +807,6 @@ extern "C" void __stdcall Meteor(Class_0073ac24 *mission, int x, int y, int z)
     ReportScriptError_III(DAT_0074a5f4, 0, x, y, z);
 }
 
-extern "C" int DAT_00757134;            // the first of the simulation's generators
-
 // A random number below n (0 for none), from the simulation's first
 // generator: the C runtime's rand(), inline on the game's own state
 extern "C" int __stdcall Random(int n)

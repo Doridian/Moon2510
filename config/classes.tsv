@@ -19,7 +19,7 @@ vtable	name	base	slots	new	size	ctors	dtor	deleting	parts	evidence
 0072b6b0	Class_0072b6b0	0072b394	4	1	-	-	00438a10,00438a50	00438a10	-	-
 0072b6c4	Class_0072b6c4	0072b394	4	1	-	-	0040a4f0,0040a520	0040a520	-	-
 0072b6ec	Class_0072b6ec	0072b394	4	1	-	-	00415b10,004162b0	004162b0	-	-
-0072b6fc	Class_0072b6fc	007372b8	363	116	0xf4	0040bb80	0040bd30,0040beb0	0040bd30	0072bca8@+dc	-
+0072b6fc	CActive	007372b8	363	116	0xf4	0040bb80	0040bd30,0040beb0	0040bd30	0072bca8@+dc	the debug strings of two functions in its slots name the class (0x741084 in slot 300's 0040dbf0, 0x7410ac and 0x7410f8 in slot 301's 0040dcd0)
 0072bca8	Class_0072bca8	-	4	4	-	-	-	00416220	-	-
 0072bcb8	Class_0072bcb8	0072b394	4	1	-	-	00416220	00416220	-	-
 0072bcd4	Class_0072bcd4	-	4	4	0x14	0046c640	-	00416340	-	-

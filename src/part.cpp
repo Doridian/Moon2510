@@ -11,12 +11,12 @@
 #include "lists.h"
 #include "index.h"
 #include "game.h"
+#include "mission.h"
 
 // The null object a slot is set to as it's let go of: 0, in .rdata
 extern "C" Class_0073d150 *const DAT_00733b8c;
 
-// The world's ticks so far (src/mission.h), and how many a second (20)
-extern "C" unsigned DAT_00767a50;
+// How many of the world's ticks a second has (20)
 extern "C" int DAT_00740f20;
 
 // By message, whether it's said through the player's part that's shown when
@@ -486,10 +486,10 @@ void Class_00733b90::FUN_004cdb90(int id)
         field_14->FUN_00489a40(id);
 }
 
-void Class_00733b90::FUN_004cdbb0(int a, int b)
+void Class_00733b90::FUN_004cdbb0(Class_0072b6fc *unit, int a)
 {
     if (field_14)
-        field_14->FUN_00489aa0(a, b);
+        field_14->FUN_00489aa0(unit, a);
 }
 
 void Class_00733b90::FUN_004cdbd0()

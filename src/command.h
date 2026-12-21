@@ -3,7 +3,9 @@
 #ifndef E2150_COMMAND_H
 #define E2150_COMMAND_H
 
+#include <string.h>
 #include "counted.h"
+#include "string.h"
 
 // A command (0x28 bytes, from the pool FUN_004614b0 allocates from;
 // constructed by FUN_00455b50, given its type)
@@ -108,6 +110,35 @@ public:
     virtual int FUN_004159c0(int a);
     virtual int FUN_00474150(int a);
     virtual Class_0072bca8 *FUN_00416220(unsigned flags);  // the deleting destructor
+
+    // The size (0x56cee0, which the counted arrays share); grow, unless -1,
+    // the step; release: the elements let go of
+    void FUN_0056cee0(int size, int grow, int release);
+
+    // MFC's RemoveAll and RemoveAt, inline
+    __forceinline void remove_all()
+    {
+        if (field_4) {
+            let_go(field_4, field_8);
+            FUN_0071e2bc(field_4);
+            field_4 = 0;
+        }
+        field_8 = field_c = 0;
+    }
+    __forceinline void remove_at(int index)
+    {
+        int move = field_8 - (index + 1);
+        let_go(&field_4[index], 1);
+        if (move)
+            memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
+        field_8--;
+    }
+    static __forceinline void let_go(Class_0072dd94 **elements, int count)
+    {
+        for (; count--; elements++)
+            if (*elements)
+                (*elements)->give_up();
+    }
 
     Class_0072dd94 **field_4;           // the elements
     int field_8;                        // how many

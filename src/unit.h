@@ -18,11 +18,14 @@
 #include "command.h"
 #include "position.h"
 
+class Class_00733594;
 class Class_00733b90;
+class Class_00739ec0;
 class Class_0073ae94;
 class Class_0073ceec;
 class Class_0072b6fc;
 class Type_006ce670;
+class Type_00675a30;
 
 class Class_00730aec : public Class_0073d150 {
 public:
@@ -48,9 +51,9 @@ public:
     virtual Class_0072b6fc *FUN_004775a0();     // the vehicle it is, or is part of (0x46fa20
                                         // calls its slot 318)
     virtual int FUN_004775b0(int a);
-    virtual Class_00730aec *FUN_005463a0(int a);    // what it carries, by its place (0 to 3),
-                                        // or 0: 0x4cba20 counts it
-    virtual int FUN_00667c90(int a, int b, int c);
+    virtual Class_00730aec *FUN_005463a0(int index);    // one of what it holds, by its place (a
+                                        // unit's weapons, 0 to 3), or 0: 0x4cba20 counts it
+    virtual int FUN_00667c90(Class_00730aec *object, int index, int c);  // one put in its place
     virtual int FUN_005463a0_s29(int a);
     virtual int FUN_00630160(int a, int b);
     virtual int FUN_005e4480_s31(int a, int b);
@@ -316,6 +319,14 @@ public:
     virtual int FUN_0049bd90_s289();
 
     void FUN_00536f20(Type_004127b0 *position);  // its words at +0x28 copied out
+    // Made part of an object, unless it's one's already
+    __forceinline void set_owner(Class_00730aec *owner)
+    {
+        if (!owner || !field_38)
+            field_38 = owner;
+    }
+    void FUN_004769e0();                // its own slot 5
+    int FUN_004778d0(int a, int b);     // slots 61 and 62 called: destroyed
     BYTE *FUN_00537540();               // its byte at +0x2e
     void FUN_004778a0(BYTE bits);       // +0x1c's set
     void FUN_0045ea60(BYTE direction);  // and set
@@ -330,7 +341,8 @@ public:
                                         // field: a word, or a string by the entry's kinds
     Class_0073ae94 *field_14;           // its mesh (0x5ef7a0, from its entry's value 1)
     BYTE unknown_18[0x1c - 0x18];
-    BYTE field_1c;                      // bits (0x4778a0)
+    BYTE field_1c;                      // bits (0x4778a0); its high four are kept in the
+                                        // unit's +0xcf while bit 3 of +4 is set (0x411e50)
     BYTE unknown_1d[3];
     unsigned field_20;                  // the tick they were last set at
     BYTE unknown_24[0x28 - 0x24];
@@ -339,15 +351,59 @@ public:
     BYTE field_2f;                      // constructor clears the three
     BYTE field_30;
     BYTE unknown_31[0x38 - 0x31];
-    Class_00730aec *field_38;           // the object it's on (0x45e1b0), or 0
+    Class_00730aec *field_38;           // the object it's on or part of (0x45e1b0; a
+                                        // weapon's unit), or 0
     BYTE field_3c[4];                   // the current frames of the mesh's four animations
-    BYTE field_40;                      // slot 20 sets it
+    BYTE field_40;                      // slot 20's argument (0x410bb0): 0 or 0xff
     BYTE unknown_41[0x44 - 0x41];       // the constructor's fields go to +0x40; objects
                                         // of this class alone are 0x44 bytes (0x739ec0's)
 };
 
+// A point's height, from the ground's under it
+typedef int (__stdcall *Type_00547ba0)(Type_004127b0 *position);
+
 class Class_007372b8 : public Class_00730aec {
 public:
+    // Its own functions in the base's slots (src/unitroot.cpp)
+    int FUN_00546620(unsigned entry);   // 6: made from a parameter entry
+    int FUN_005469b0(Class_0073d078 *stream);   // 1: read
+    int FUN_00546ac0(Class_0073d078 *stream);   // 2: written
+    void FUN_00546730();                // 5
+    int FUN_005466c0(WORD x, WORD y, WORD z, BYTE facing, int a);    // 13: at a tile
+    void FUN_005467b0(int a);           // 16
+    Class_007372b8 *FUN_00546bd0();     // 25: itself, while it's live
+    Class_007372b8 *FUN_00546be0(int which);    // 26
+    int FUN_00546c20(int facing);       // its footprint, at a facing
+    void FUN_00547360(int a, int b, int c);     // 41
+    WORD FUN_0054b6a0();                // 49: +0x46
+    void FUN_0054c020();                // 291's
+    void FUN_005474c0();                // its player counted in its cell
+    void FUN_00547ad0(int a, int x, int y, int layer, int b);
+    void FUN_00547e30(Type_004127b0 *position, BYTE *facing, int a, int b);
+
+    Class_007372b8 *FUN_00546520();     // the constructor
+    void FUN_005465c0();                // the destructor
+    int FUN_00548560(Class_00739ec0 *part, int index);  // one of +0x48 let go of
+    int FUN_005485f0(int index);        // one, or with -1 all of them
+    int FUN_005487b0(int x, int y, unsigned layer);     // whether it stands on the tile
+    int FUN_00548850(int x, int y);     // whether its footprint has the cell
+    int FUN_005484b0(int a, int b, int c);  // a part added, at the first free place
+    // Which sides of a footprint's tiles a tile is on, by bit
+    static BYTE __stdcall FUN_005486d0(DWORD footprint, int x, int y);
+    // The function that gives a point's height, by the kind of ground
+    Type_00547ba0 FUN_00547ba0(int kind);
+    int FUN_0054a000(int a, Type_004127b0 *position);   // its mesh's slot 28
+    // How far a point is from its footprint, turned: the first with its own
+    // place and facing put in
+    int FUN_0054a3e0(int a, int b, int c);
+    int FUN_0054a420(int x, int y, int layer, BYTE facing, int a, int b, int c);
+    int FUN_0054a5c0(int a, int b, int c);
+    int FUN_0054a610(int a, int b, int c, int d, int e, int f, int g);
+    int FUN_0054a660(int x, int y, int layer, BYTE facing, int a, int b, int c, int d, int e,
+                     int f, int g);
+    int FUN_0054b2a0(int a, int b, int c);
+    int FUN_0054b2e0(int x, int y, int layer, BYTE facing, int a, int b, int c);
+    void FUN_0054b6b0(WORD hp);         // the hit points set
     virtual int FUN_0054bcc0(int a, int b, int c, int d);
     virtual int FUN_00546bc0();
     virtual int FUN_005463a0_s292(int a);
@@ -357,16 +413,16 @@ public:
     virtual int FUN_00546c50();
     virtual int FUN_00546c50_s297();
     virtual int FUN_00549f90(int a, int b);
-    virtual int FUN_0054a070(int a, int b);
-    virtual int FUN_0054a1c0(int a, int b, int c, int d);
-    virtual int FUN_0054a260(int a);
+    virtual int FUN_0054a070(const Type_004127b0 *position, int b);
+    virtual int FUN_0054a1c0(const Type_004127b0 *position, int b, int amount, int kinds);
+    virtual int FUN_0054a260(int amount);
     virtual int FUN_00546c50_s302();
     virtual int FUN_00547ac0_s303(int a);
-    virtual int FUN_0054b6c0(int a);
+    virtual int FUN_0054b6c0(WORD a);
     virtual int FUN_004be0c0(int a);
     virtual int FUN_005463a0_s306(int a);
     virtual int FUN_005463a0_s307(int a);
-    virtual int FUN_0054b6f0(WORD players);     // a building's two objects' (0x41b440)
+    virtual void FUN_0054b6f0(WORD players);    // a building's two objects' (0x41b440)
     virtual int FUN_00547ac0_s309(int a);
     virtual int FUN_00547ac0_s310(int a);
     virtual int FUN_00547ac0_s311(int a);
@@ -378,25 +434,25 @@ public:
     virtual int FUN_0054b700();
     virtual int FUN_00547ac0_s318(int a);
     virtual int FUN_00547570();
-    virtual int FUN_00547a70();
+    virtual void FUN_00547a70();
     virtual int FUN_00547ac0_s321(int a);
     virtual int FUN_0054b720_s322(int a, int b, int c, int d, int e);
     virtual int FUN_0049bd90_s323();
     virtual int FUN_0049bd90_s324();
     virtual int FUN_00547ac0_s325(int a);
-    virtual int FUN_00547380(int a, int b, int c, int d, int e);
-
-    Class_007372b8 *FUN_00546520();     // the constructor
-    void FUN_005465c0();                // the destructor
-    int FUN_00546620(unsigned entry);   // slot 6: made of an entry
-    int FUN_005469b0(Class_0073d078 *stream);   // slot 1: read
-    int FUN_00546ac0(Class_0073d078 *stream);   // slot 2: written
+    // What stands on its footprint's tiles set; -1 where it stands, or as it
+    // faces
+    virtual void FUN_00547380(int what, int x, int y, int layer, int facing);
 
     WORD field_44;                      // the hit points: slot 48 (0x54b690), GetHP's
-    BYTE unknown_46[0x60 - 0x46];
-    WORD field_60;                      // players' bits, with +0xc4: a building's +0x130
-                                        // is the two together (0x410520, 0x410560)
-    BYTE unknown_62[0x68 - 0x62];
+    WORD field_46;                      // the most it can have, without its rank's (0x410220)
+    Class_00739ec0 *field_48[3];        // counted; each one's +0x38 is this object
+    int field_54[2];                    // by 0x546be0: the last value it saw of a counter
+    int field_5c;                       // whether its footprint is one tile (0x40c020)
+    WORD field_60;                      // the players who see it, by bit; with +0xc4, a
+                                        // building's +0x130 is the two together
+    BYTE unknown_62[2];
+    int field_64;
     BYTE field_68;                      // halved as it turns (0x4233c0)
     BYTE unknown_69[3];
     DWORD field_6c;                     // -1 from the constructor (0x546520); what the
@@ -408,78 +464,203 @@ public:
     virtual int FUN_004c62b0_s327(int a, int b, int c);
     virtual int FUN_005e4480_s328(int a, int b);
     virtual int FUN_005e4480_s329(int a, int b);
-    virtual int FUN_00410c40(Type_004127b0 *position, int *b);  // 0x536e90's
+    virtual void FUN_00410c40(Type_004127b0 *position, int *facing);  // 0x536e90's
     virtual int FUN_005e4480_s331(int a, int b);
     virtual int FUN_00547ac0_s332(int a);
     virtual int FUN_00547ac0_s333(int a);
     virtual int FUN_00547ac0_s334(int a);
     virtual int FUN_005463a0_s335(int a);
-    virtual int FUN_004152c0(int a, int b);
+    virtual void FUN_004152c0(Type_004127b0 *position, BYTE *facing);
     virtual int FUN_0049bd90_s337();
     virtual int FUN_005463a0_s338(int a);
     virtual int FUN_005463a0_s339(int a);
     virtual int FUN_00630160_s340(int a, int b);
     virtual int FUN_00630160_s341(int a, int b);
     virtual int FUN_005463a0_s342(int a);
-    virtual int FUN_00414ea0(int a);
-    virtual int FUN_0040df00(Class_0073d150 *a, int b);   // 0x4c6130's, a unit and 1
-    virtual int FUN_0040df50(int a);
+    virtual void FUN_00414ea0(int a);
+    virtual int FUN_0040df00(Class_00733594 *list, int b);   // 0x4c6130's, a unit and 1
+    virtual int FUN_0040df50(Class_00733594 *list);
     virtual void FUN_005463a0_s346(Class_0072dd94 *command);  // a command given: the Command* natives'
     virtual int FUN_0049bd90_s347();
     virtual int FUN_0040df70();  // arguments unknown
-    virtual int FUN_0040e4b0(int a, int b);
+    virtual void FUN_0040e4b0(Class_0072dd94 *command, int done);
     virtual int FUN_00547ac0_s350(int a);
     virtual int FUN_00415120();
     virtual int FUN_004151b0();
     virtual int FUN_00411b00(int a);
     virtual int FUN_004a7da0_s354();
-    virtual int FUN_00411e50();
-    virtual int FUN_00411e70();
-    virtual int FUN_00410720(int a, int b);
-    virtual int FUN_00410690(int a);
-    virtual int FUN_00410640(int a, int b);
+    virtual void FUN_00411e50();
+    virtual void FUN_00411e70();
+    virtual void FUN_00410720(int a, const Type_004127b0 *position);
+    virtual void FUN_00410690(int a);
+    virtual void FUN_00410640(int on, int told);
     virtual int ChangePlayer(Class_00733b90 *player, int b);   // ChangePlayer's and GiveTo's (b 1)
     virtual int FUN_00547ac0_s361(int a);
     virtual int FUN_00630160_s362(int a, int b);
 
-    int FUN_0040def0();                 // its +0x74 (0x537480)
+    // Its own functions in the base's slots (src/unitbase.cpp)
+    void FUN_0040c300();                // 5
+    int FUN_0040c020(int a);            // 6: made from a parameter entry
+    void FUN_0040c260(int a);           // 7
+    void FUN_0040d7d0(int shield);      // 10: its shield's entry chosen
+    void FUN_0040d860(int a);           // 11
+    int FUN_0040d870();                 // 12
+    void FUN_0040c3d0();                // 14
+    void FUN_0040d610(int a);           // 16
+    void FUN_0040dde0(int a);           // 17
+    void FUN_00411e20();                // 19
+    void FUN_00410bb0(int a);           // 20
+    Class_00730aec *FUN_0040d0a0(int index);    // 27: a weapon
+    int FUN_0040d0b0(Class_00730aec *weapon, int index, int b);     // 28: one put in place
+    int FUN_0040d210(int index);        // 29: one let go of, or with -1 all of them
+    int FUN_0040d180(Class_00730aec *weapon, int index);    // 30: that one
+    void FUN_0040d300(Class_00730aec *weapon, Type_004127b0 *out);  // 31
+    void FUN_0040d340(Class_00730aec *weapon, BYTE *a, BYTE *b);    // 32
+    Class_00730aec *FUN_0040d3e0(int index);    // 33 to 36: the same for +0x88
+    int FUN_0040d400(Class_00730aec *object, int index);
+    int FUN_0040d540(int index);
+    int FUN_0040d4a0(Class_00730aec *object, int index);
+    int FUN_0040de70(Class_00733b90 *part);     // 38: its player's part set
+    int FUN_0040ed30();                 // 39
+    WORD FUN_00410480();                // 44
+    WORD FUN_00410220();                // 49: the most hit points, with its rank's
+    WORD FUN_00410260();                // 50: the shield
+    WORD FUN_00410280();                // 51: the most shield
+    WORD FUN_004102a0();                // 52: the rank, with slot 313's
+    WORD FUN_004102d0();                // 53: the highest rank
+    WORD FUN_004102e0();                // 54: the temperature
+    WORD FUN_004102f0();                // 55: the most
+    WORD FUN_00410300();                // 56: the electronics
+    WORD FUN_00410310();                // 57: the most
+    WORD FUN_00410320();                // 58: the ammunition
+    WORD FUN_00410350();                // 59: the most
+    void FUN_0040d6e0();                // 61
+    void FUN_0040d750();                // 63
+    int FUN_0040d780(int a, int b);     // 64
+    int FUN_0040d2f0();                // 81: +0xa0
+    void FUN_004157b0();                // 96: bit 8 of +4 set
+    Class_0073d150 *FUN_0040de10();     // 135: +0xd0
+    void FUN_0040de20();                // 136: let go of
+    int FUN_00415060();                 // 144
+    void FUN_0040cf00();                // 291
+    BYTE FUN_0040d2e0();                // 294: +0xca
+    int FUN_00410680();                 // 295: bit 7 of +4
+    int Hit(const Type_004127b0 *position, int b, int amount, unsigned kinds);     // 300: hit
+    int HitByLaserWall(int amount);       // 301: hit by a laser wall
+    void FUN_004103e0(int a);           // 303
+    int FUN_00410450(WORD bits);       // 304
+    int FUN_00410490(WORD bits);       // 306
+    int FUN_004104c0(WORD bits);        // 307
+    void FUN_00410520(WORD bits);       // 309
+    void FUN_00410560(WORD bits);       // 310
+    void FUN_00410570(WORD bits);       // 311
+    void FUN_00410590();                // 312
+    void FUN_004105a0(BYTE a);          // 313
+    void FUN_004105d0(BYTE a);          // 314
+    void FUN_00410610(BYTE a);          // 315
+    void FUN_00410380(int a);           // 325: the temperature around it changed
+
+    // Its other functions
+    Class_0072b6fc *FUN_0040bb80();     // the constructor
+    int FUN_0040d390(Class_00730aec *weapon);   // a weapon's number: twice its index,
+                                        // one more for the weapon's own; -1 not its
+    void FUN_0040e6e0();                // its lights by the time of day
+    void FUN_0040ed90();                // 0x414ec0's, on the surface
+    void FUN_0040f650();                // and in a tunnel
+    // Whether each tile it samples on the straight line between two points has
+    // the bit 19: is dug
+    static int __stdcall FUN_0040fc20(int x, int y, int to_x, int to_y);
+    int FUN_0040ff20(WORD hp, int electronics, int both);   // repaired by so much
+    void FUN_00410200();                // the electronics whole again
+    void FUN_004107d0(int message, Type_004127b0 *position, int a);
+    void FUN_00410800();                // short of money: message 5 in the base, 4 in the mission
+    void FUN_00410840();                // the messages 7 and 6, the same way
+    void FUN_00410890(int x, int y);    // the message 0x15 at a cell, to its allies too
+    void FUN_004109a0(Class_0072b6fc *other);   // it has destroyed the other
+    void FUN_00410b20(int number, int a, int b);    // a weapon's slot 18, by number
+    int FUN_00410b80(int column);       // a value of its rank's (0x75e178)
+    int FUN_00410c30();                // +0xce
+    int FUN_00410c90();                 // whether its player has a better shield for it
+    int FUN_00410cf0();                 // that shield's entry, or -1
+    int FUN_00411280();                 // whether its player has a better weapon for it
+    int FUN_00411330();                 // whether its player has a better one of it
+    int FUN_00411370();                 // whether it has a weapon of the kind 0x1002
+    void FUN_00411b10();                // the better shield bought
+    void FUN_00411b30(int shield);      // a shield bought, or with -1 taken off
+    void FUN_00411ce0();                // made the better one of its player's
+    void FUN_00410030(Class_00733b90 *part, int b);     // 360: ChangePlayer's
+    int FUN_00414dc0(int x, int y, int layer);  // whether a point is in its level
+    int FUN_00414e20(int a);            // whether it's 0 to 3
+    int FUN_00414e40(int id);           // whether an entry is one of its race's kind 4
+    void FUN_00414ec0();
+    void FUN_00414f00(Type_004127b0 *position, int *facing);
+    int FUN_00414fe0();
+    int FUN_004141b0();                 // 69 to 74: those found (0x75e160), one by one,
+    int FUN_004141c0();                 // the first again, and all dropped
+    Class_0073d150 *FUN_004141e0();
+    void FUN_00414210();
+    int FUN_00414270(int a);            // 74 and 75: slot 67, with 1, 1, 15
+    int FUN_00414290(int a, int b);
+    int FUN_00415240();
+    int FUN_004154f0();                 // RegenerateAmmo's, for weapons with bit 8 of +0x78
+    int FUN_00415640();                 // and for those without it
+    int FUN_00415750(int shield);       // a shield given, up to the best it takes
+    Class_00733594 *FUN_0040def0();     // its +0x74 (0x537480)
     int FUN_00537280();                 // 0x5372f0's
     void FUN_00410bf0(BYTE a);          // its +0xce set (0x4c5bf0's)
     void FUN_0040deb0(int player);      // Repaint's, with a player's number
-    void FUN_004152f0();                // RegenerateHP's
-    void FUN_00415310();                // RegenerateTemperature's
-    void FUN_00415340();                // RegenerateElectronics'
-    void FUN_00415370();                // RegenerateShield's
-    void FUN_004153b0();                // RegenerateAmmo's
+    int FUN_004152f0();                 // RegenerateHP's
+    int FUN_00415310();                 // RegenerateTemperature's
+    int FUN_00415340();                 // RegenerateElectronics'
+    int FUN_00415370();                 // RegenerateShield's
+    int FUN_004153b0();                 // RegenerateAmmo's
+    void FUN_004107b0(int message, int a);  // its part's message (0x4cb420)
     int FUN_00535fa0(GUID script);      // the command 0x123's, for a vehicle
     void FUN_00410d60(int a, int b, int c, int d);     // the command 0x11b's
-    void FUN_00411b30(int a);           // the command 0x11c's
     int FUN_0040c7a0();                 // its slot 8 (the base's own call of it)
     int FUN_0040e800(int a);            // its slot 40 (the base's own call of it)
 
-    int field_70;                       // while 0, a building looks for no source (0x41efa0)
-    BYTE unknown_74[0x78 - 0x74];
+    Class_00733b90 *field_70;           // its player's part (slot 38, 0x40de70)
+    Class_00733594 *field_74;           // the unit whose list it's in, or 0 (0x40df00)
     Class_00730aec *field_78[4];        // counted (the constructor 0x40bb80 sets each to
                                         // 0x72b6d8's): the ammunition, slot 58 (0x410320),
                                         // is the sum of their slot 58s
     Class_00730aec *field_88[4];        // set and counted the same way
-    BYTE unknown_98[0xa2 - 0x98];
+    int field_98;                       // slots 11 and 12's
+    Type_00675a30 *field_9c;            // counted: by its values' +0x5c, if its player
+                                        // has any (+0x50, 0x40c260)
+    BYTE field_a0;                      // a player's number, as its part's +0x20 gives it
+                                        // (Repaint's, 0x40deb0)
+    BYTE unknown_a1;
     WORD field_a2;                      // the electronics: slot 56 (0x410300), GetElectronics'
-    BYTE unknown_a4[2];
+    WORD field_a4;                      // the most temperature it takes (its values' +0x44)
     WORD field_a6;                      // the temperature: slot 54 (0x4102e0), GetTemperature's
-    BYTE unknown_a8[0xac - 0xa8];
+    WORD field_a8;                      // the temperature around it, which +0xa6 is set to
+    BYTE field_aa;                      // 10 as it's hotter than that; 0 not
+    BYTE unknown_ab;
     int field_ac;                       // while 0, the shield (slot 50, 0x410260) reads 0
-    int field_b0;                       // an entry of the group +0x10's +0x64 names, or -1
+    int field_b0;                       // its shield's entry in the group its values' +0x64
+                                        // names, or -1 (0x40d7d0)
     WORD field_b4;                      // the shield, while +0xac isn't 0: GetShield's
-    BYTE unknown_b6[0xbc - 0xb6];
-    int field_bc;                       // 0x4cba20 takes it off that entry's value 0
-    BYTE unknown_c0[2];
-    BYTE field_c2;                      // 0 to 8: a part's record counts its vehicles by it
+    WORD field_b6;                      // the most shield it has
+    signed char field_b8;               // +0xb9 as the shield is hit, from its entry's +8
+    signed char field_b9;               // 0 while the shield is whole
+    BYTE unknown_ba[2];
+    int field_bc;                       // what its shields have cost (0x411b30); 0x4cba20
+                                        // takes it off its entry's value 0
+    WORD field_c0;                      // how many enemies it has destroyed (0x4109a0)
+    BYTE field_c2;                      // its rank by them, 0 to 8 (0x740fd0's)
     BYTE unknown_c3;
-    WORD field_c4;                      // players' bits: +0x60's before (0x41b370)
-    BYTE unknown_c6[0xcb - 0xc6];
-    BYTE field_cb;                      // shifted left by 4 a tick (0x41b370)
-    BYTE unknown_cc[0xd4 - 0xcc];
+    WORD field_c4;                      // +0x60 as it was before (0x4103e0)
+    WORD field_c6;                      // players by bit: slot 311 sets them
+    WORD field_c8;                      // +0xc6 as it was before
+    BYTE field_ca;                      // bit 0: it has a weapon (a 0x102 at +0x78)
+    BYTE field_cb;                      // bits 0 to 3 set by slots 312 to 315, moved to
+                                        // 4 to 7 by slot 303
+    WORD field_cc;                      // four bits each: slots 313, 314 and 315's
+    BYTE field_ce;                      // 1 or 2: slot 20 called with 0xff or 0 (0x410bf0)
+    BYTE field_cf;                      // +0x1c's high bits, kept (0x411e50)
+    Class_0073d150 *field_d0;           // an object, held (slots 135 and 136)
     Class_0072dd94 *field_d4;           // the command it's carrying out, held: 0x40e4b0
                                         // takes the next from +0xdc's
     unsigned field_d8;                  // bit 2: carrying out +0xdc's commands; bit 3: they
@@ -626,8 +807,9 @@ public:
     void FUN_004c6b00(int bits);        // 0x4c40e0 hands it bits 5 to 7
     void FUN_004c23d0(int index);       // 0x4c68b0's
     void FUN_004c3840(int a, int b, int c);   // 0x4c6220's
-    void FUN_004107b0(int a, int b);    // 0x4c5bc0's, with 14 and 0
-    void FUN_004c25a0(Class_0073d150 *unit, int a, int b, int c);   // a unit added to the list
+    int FUN_004c25a0(Class_0073d150 *unit, int a, int b, int c);    // a unit added to the list
+    void FUN_004c4150(Class_0072b6fc *unit);    // 0x40d610's, as a unit in it goes
+    int FUN_004c2a70(Class_0072b6fc *unit);     // 0x40df00's, as the unit joins it
     int FUN_004c54b0(int a);            // 0x4c5540's
     int FUN_004c1880(GUID script);      // the command 0x123's
 

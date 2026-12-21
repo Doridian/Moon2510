@@ -15,8 +15,6 @@
 // The null objects the game stores in a slot it clears: 0, in .rdata
 extern "C" Class_0073d150 *const DAT_00730a14;
 
-// Players' bits: 0x46fbc0 calls 0x46fa20 for the cells they had
-extern "C" WORD DAT_0078b094;
 
 // Ticks a second (20)
 extern "C" int DAT_00740f20;

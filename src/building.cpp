@@ -6,12 +6,11 @@
 #include <windows.h>
 #include "building.h"
 #include "lists.h"
+#include "mission.h"
 
 // The null objects the game stores in a slot it clears: 0, in .rdata
 extern "C" Class_0073d150 *const DAT_0072c740;
 
-// The world's tick
-extern "C" unsigned DAT_00767a50;
 // Ticks a second (20)
 extern "C" int DAT_00740f20;
 // The resources in a load, and what a load is worth
@@ -20,8 +19,6 @@ extern "C" int DAT_007411a0;
 // By tile, the resources in it, and the surface's height
 extern "C" BYTE DAT_009bc8b8[256][256];
 extern "C" WORD DAT_0099c8b8[256][256];
-// Players' bits: 0x46fbc0 calls 0x46fa20 for the cells they had
-extern "C" WORD DAT_0078b094;
 
 // --- its points -------------------------------------------------------------
 

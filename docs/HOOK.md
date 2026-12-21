@@ -834,6 +834,49 @@ The comparer now takes a value such as the kind 0x400101 for a constant when
 ours has the same bytes there without a relocation and nothing of the
 original's is at it; data always counts as an address.
 
+### The units' base class
+
+`src/unitbase.cpp` has 126 of the functions of `Class_0072b6fc`, which the
+buildings and the vehicles derive from (0x40bb50 to 0x4157b0), and
+`src/unitroot.cpp` 37 around its own base `Class_007372b8`, whatever stands
+on the map (0x546500 to 0x54bf40). `src/unitbase.h` has what they hold.
+Its strings (0x741084, 0x7410ac, 0x7410f8) call the unit's class `CActive`,
+and two of its functions `Hit` (0x40dbf0) and `HitByLaserWall` (0x40dcd0).
+
+What they do:
+- **Weapons**: four at +0x78 and four more objects at +0x88, put in place,
+  let go of and found by index or by object. A weapon can hold one itself
+  (its slot 27), so 0x40d390 numbers them by twice the place, one more for
+  the inner one. Taking one out by object with index -1 finds its place and
+  then uses -1 anyway (0x40d180, 0x40d4a0, and 0x548560 for the parts).
+- **State**: the shield, by an entry of the group its values' +0x64 names
+  (0x40d7d0, bought at 0x411b30 for the difference in cost); the
+  temperature, which starts at the level's share of the most it takes; the
+  electronics; the rank, from how many enemies it destroyed (0x4109a0, by
+  0x740fd0's steps), whose hundredths add to the hit points. The
+  Regenerate* natives' functions fill each up, the ammunition with the best
+  its player has.
+- **Damage**: a shield takes what it can (0x40dbf0), then the armour its
+  hundredths (0x54a1c0), then the hit points; a laser wall heats it.
+- **Commands**: 0x40e4b0 takes the next of the ones at +0xdc, over again
+  while bit 3 of +0xd8 is set.
+- **Players**: who sees it, by bits, this time and the last (0x4103e0); a
+  new player's part (0x410030, `ChangePlayer`), which moves its cell's
+  counts (0x88a0a0) over; the messages to its player.
+- **The map**: whether a tile is in its footprint, a mask of 16 cells with
+  its own corner in the top four bits (0x5487b0), and that footprint set on
+  the tiles (0x547380).
+
+143 match. The 20 equivalents, with their reasons in `config/hooks.tsv`,
+are mostly register choices: which register the null object goes through as
+a slot is cleared, or a cell's place and the player's number. In four
+(0x40d0b0, 0x411b30, 0x40e4b0, 0x411ce0) VC6 8168 orders blocks
+or two loads otherwise.
+
+A slot let go of and cleared goes through `src/counted.h`'s `clear` and
+`give_up`, on the slot itself: that keeps the second null test, which
+`release_deleting` loses.
+
 ### The meshes' readers
 
 `src/mesh.cpp`: the header every `.msh` starts with

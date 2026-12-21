@@ -51,8 +51,10 @@ public:
     virtual int ReadMeshHeader(Class_0073d078 *stream);
     virtual int FUN_005efdc0(Class_0073d078 *stream);      // writes it
 
+    int FUN_005efa20();                 // a reference given up: how many are left
     // A slot's point (its index in field_1e0), turned to a direction
     int FUN_005f0100(int slot, int direction, Type_004127b0 *point);
+    int FUN_005f0030(int slot, int direction, Type_004127b0 *point);
     // An animation's frame count, at least 1
     __forceinline int frames(int animation) const
     {
@@ -60,7 +62,7 @@ public:
         return count == 0 ? 1 : count;
     }
 
-    DWORD field_4;                      // 1
+    DWORD field_4;                      // the references: 1 at first
     Type_006fe590 field_8;              // the name
     DWORD field_c;                      // the kind: 0 geometry, 1 tree
     DWORD field_10;                     // the footprint: cell x + 4y is bit 15 - (x + 4y)
@@ -81,6 +83,9 @@ public:
     Type_00602090 field_1e0[49];        // the slots, 1 to 49 (the game's +0x1d8 + 8n)
     WORD field_368[4];                  // the top level's extent, in 1/256 (0x6070e0)
 };
+
+// A mesh by its file's name: found, or read
+extern "C" Class_0073ae94 *__stdcall FUN_005ef7a0(const char *name);
 
 // A face: three of its node's vertices, and flags (1; 2: it faces up)
 struct Type_00603300 {
