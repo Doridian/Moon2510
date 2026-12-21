@@ -53,7 +53,9 @@ struct PlayerRecord {
     short current;      // the queue's entry being researched (+0x128), or -1
     DWORD research;     // FNV-1a over the queue and its current entry, every
                         // sorted array's words and each record's id, entry
-                        // and bits (records hold pointers)
+                        // and bits (records hold pointers); then the player's
+                        // diplomacy (+0x3c to +0x44, its offers +0x6c to +0x84,
+                        // src/diplomacy.cpp) and this part's copy (+0x24)
 };
 
 // An object in the grid (Class_00730aec, src/unit.h). The fields after
@@ -79,6 +81,6 @@ struct ObjectRecord {
     int money;          // a building's +0x218, in the kinds that hold money (0xb, 0x1f)
 };
 
-#define TRACE_VERSION 7
+#define TRACE_VERSION 8
 
 #endif

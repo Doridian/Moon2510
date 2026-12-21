@@ -25,6 +25,8 @@ public:
 
     void FUN_00576e90();                // 0x5759f0 for each of its 14
     void FUN_00576eb0(int item);        // a research item the player now has
+    int FUN_00576ee0(int player);       // whether it takes the player's offer of an
+                                        // alliance (0x470000, SetAlly's)
 
     BYTE unknown_04[0xd8 - 4];
 };
@@ -67,6 +69,14 @@ public:
     int FUN_004739b0();                 // GetMoneySentToOrbit_1003's
     Class_0073aa64 *FUN_0046def0();     // its +0x58
     void FUN_0046f960(Class_00730a1c *other);   // 0x58db40's
+
+    // Diplomacy (src/diplomacy.cpp): the players by their bits made its
+    // allies, neutrals or enemies, unless they include itself
+    void FUN_0046fce0(WORD bits);
+    void FUN_0046fd40(WORD bits);
+    void FUN_0046fda0(WORD bits);
+    void FUN_004702b0(int player, int offered); // the player's offer of an alliance
+                                                // to it, made or taken back
 
     // The research queue (src/research.cpp)
     void FUN_0046e170(int item);        // the item researched (AddResearch's): out of the queue
@@ -120,9 +130,17 @@ public:
     BYTE unknown_18[0x14];
     int field_2c;                       // the race: GetRace's
     WORD field_30;                      // the player's bit (0x46ce50 sets it): GetIFF's
-    BYTE unknown_32[0x42 - 0x32];
-    WORD field_42;                      // players' bits, as their +0x30: 0x58e140 tests
-    WORD field_44;                      // another's against them; 0x58e100 this one
+    BYTE unknown_32[0x3c - 0x32];
+    // Other players by their bits (+0x30), as diplomacy (src/diplomacy.cpp)
+    // keeps them: its allies, its friends (itself and its allies; each of
+    // its parts has a copy, +0x24), the rest, its neutrals and its enemies
+    // (all but itself at first). 0x58e140 and 0x58e100 test another
+    // player's bit against the neutrals and the enemies.
+    WORD field_3c;
+    WORD field_3e;
+    WORD field_40;
+    WORD field_42;
+    WORD field_44;
     BYTE unknown_46[2];
     int field_48;                       // 2 at first; AddResearch and 0x58db40 update
                                         // +0x58 only while it's 2
@@ -133,7 +151,10 @@ public:
     BYTE unknown_5c[4];
     int field_60;                       // EnableMilitaryUnitsLimit's
     int field_64;                       // SetMilitaryUnitsLimit's
-    BYTE unknown_68[0x84 - 0x68];
+    BYTE unknown_68[4];
+    WORD field_6c;                      // the players it has offered an alliance, by bit
+    WORD field_6e;                      // the players who have offered it one, by bit,
+    Class_0072b6a0 field_70;            // and by number (0x4702b0)
     int field_84;                       // GetMoneySentToOrbit_440's
     BYTE unknown_88[0x114 - 0x88];
     Class_00730a48 field_114;           // its research queue: the order 0x116 adds to it
@@ -327,7 +348,8 @@ public:
     BYTE unknown_18[4];
     int field_1c;                       // the player's number: GetNumber's (FUN_004c8150)
     BYTE unknown_20[4];
-    WORD field_24;                      // the players' bits (as their +0x30) 0x58e0d0 tests
+    WORD field_24;                      // its player's friends (its +0x3e), which 0x58e0d0
+                                        // tests another player's bit against
     BYTE field_26;                      // 1: 0x46f5c0's message, short of money, is 5, else 4
     BYTE unknown_27[0x48 - 0x27];
     int field_48;                       // money
@@ -344,6 +366,13 @@ public:
 
 // The players, by number (FUN_0046fe00 reads their bits, +0x30, and masks)
 extern "C" Class_00730a1c *DAT_00767a6c[16];
+
+// The players' commands 0x11d to 0x120 (FUN_004c96e0), by the two players'
+// numbers (src/diplomacy.cpp)
+extern "C" void __stdcall FUN_0046fe00(int number, int other);  // SetEnemy's
+extern "C" void __stdcall FUN_0046ff00(int number, int other);  // SetNeutral's
+extern "C" void __stdcall FUN_00470000(int number, int other);  // SetAlly's
+extern "C" void __stdcall FUN_00470130(int number, int other, int accept);
 
 // How many players there are: the highest number taken, and one; inline in
 // 0x572340, a function of its own at 0x5370a0

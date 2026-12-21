@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 MAGIC = b"E2TR"
-VERSION = 7
+VERSION = 8
 HEADER = struct.Struct("<4sIIII")
 RECORD = struct.Struct("<IIiIIIIII16s4s")
 PLAYER = struct.Struct("<BBHiiiiHHHhI")
@@ -48,7 +48,7 @@ class Player(NamedTuple):
     records: int        # and production records
     queued: int         # the items in its research queue (+0x114)
     current: int        # the one being researched, or -1 (+0x128)
-    research: int       # a hash over its player's research and production
+    research: int       # a hash over its player's research, production and diplomacy
 
     def key(self) -> str:
         return f"player {self.number} in level {self.level}"

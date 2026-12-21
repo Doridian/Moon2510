@@ -175,6 +175,11 @@ static void read_players(TickRecord &r)
         WORD researched, records, queued;
         DWORD research;
         read_research(n, player, researched, records, queued, research, dump);
+        // its diplomacy: the players by their bits, the offers (src/diplomacy.cpp)
+        research = fnv_bytes(research, &player->field_3c, 5 * sizeof player->field_3c);
+        research = fnv_bytes(research, &player->field_6c, sizeof player->field_6c);
+        research = fnv_bytes(research, &player->field_6e, sizeof player->field_6e);
+        research = hash_words(research, player->field_70);
         for (int level = 0; level < 4; level++) {
             const Class_00733b90 *part = player->field_8[level];
             if (!DAT_00767aac[level] || !part)
@@ -191,7 +196,7 @@ static void read_players(TickRecord &r)
             p.records = records;
             p.queued = queued;
             p.current = (short)player->field_128;
-            p.research = research;
+            p.research = fnv_bytes(research, &part->field_24, sizeof part->field_24);
         }
     }
     if (dump != INVALID_HANDLE_VALUE)
