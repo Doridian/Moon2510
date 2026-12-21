@@ -40,6 +40,10 @@ public:
     virtual int FUN_00474150(int a);
     virtual Class_0072bcd4 *FUN_00416340(unsigned flags);  // the deleting destructor
 
+    Class_0072bcd4 *FUN_0046c640();     // the constructor: empty
+
+    static const Vftable vftable;
+
     // The size; grow, unless -1, the step it grows by; release: the
     // elements let go of when it shrinks (the part's 0x4cbae0 and 0x4ca940)
     void FUN_0056cee0(int size, int grow, int release);

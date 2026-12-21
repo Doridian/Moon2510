@@ -5,6 +5,8 @@
 
 #include "array.h"
 
+class Class_00730a1c;
+
 // An array of words kept sorted (0x18 bytes; constructor 0x4381b0, which
 // sets the order to 0x4389c0's): Class_0072b6a0's slots and fields, and
 // the order its binary searches use (0x529640's, 0x529b80's)
@@ -70,6 +72,14 @@ public:
 
     int FUN_0052df60(int item);         // whether it has every item the item needs
     void FUN_00529640(int item);        // the item researched: into field_c
+    void FUN_005296d0(Class_00730a1c *other);   // the other player's (0x46f960)
+    int FUN_0052c2f0(Type_0052d3a0 *record);    // a production record added: its id, or
+                                        // the id of the one like it there is
+    int FUN_0052c320(Type_0052d3a0 *record);    // one changed: what 0x4cda70 is told
+    void FUN_0052c9e0(int id);          // one gone: moved to field_260[3]
+    void FUN_0052cd30(int id, int other);   // one moved to the other's place
+    void FUN_0052d750(int level, const char *name, int enabled);    // EnableBuilding's
+    void FUN_0052db90(const char *name, int enabled);   // EnableResearch's
 
     int field_4;
     int field_8;

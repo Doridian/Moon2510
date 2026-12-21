@@ -11,6 +11,7 @@
 #include "params.h"
 
 class Class_00733b90;
+class Class_0073a940;
 
 // What a player makes at +0x58 (0xd8 bytes; constructor 0x573920, given
 // the player): counted, references at +4. AddResearch and 0x58db40 call
@@ -25,16 +26,28 @@ public:
 
     void FUN_00576e90();                // 0x5759f0 for each of its 14
     void FUN_00576eb0(int item);        // a research item the player now has
+    int FUN_0046c620();                 // a reference given up: how many are left
+    void FUN_005759c0(int id);          // a production record gone: its 14 at +0x10
+                                        // that name it set to -1
     int FUN_00576ee0(int player);       // whether it takes the player's offer of an
                                         // alliance (0x470000, SetAlly's)
 
-    BYTE unknown_04[0xd8 - 4];
+    int field_4;                        // the references
+    BYTE unknown_08[0xd8 - 8];
 };
 
 class Class_0073d150;
 class Class_00730f90;
 class Class_0073ac24;
+class Class_00730aec;
 class Type_006ce670;
+class Class_0072c744;
+class Class_007398f0;
+
+// Four words a player keeps at +0x1c, copied whole (0x46de70, 0x46dea0)
+struct Type_0046de70 {
+    int field_0[4];
+};
 
 // A player (0x22c bytes; constructor 0x46b990, config/classes.tsv)
 class Class_00730a1c {
@@ -64,6 +77,39 @@ public:
     void FUN_00473630();                // 0x571440's, for every player, as a mission ends
     const char *FUN_0046de30();         // its name's characters (+0x18's, from +0xc)
     void FUN_0046ddc0(const char *name);    // its name: SetName's
+    void FUN_0046de40(Type_006fe590 *out);  // its name, shared
+    void FUN_0046de70(const Type_0046de70 *from);   // its +0x1c set
+    Type_0046de70 FUN_0046dea0();       // and returned
+    Class_00735134 *FUN_0046dee0();     // its research and production (+0x54)
+    // Its production records: one added (0x52c2f0), one changed (0x52c320),
+    // one gone (0x52c9e0), one moved to another's place (0x52cd30), and
+    // each of its parts told
+    void FUN_0046f830(Type_0052d3a0 *record);
+    void FUN_0046f870(Type_0052d3a0 *record);
+    void FUN_0046f8c0(int id);
+    void FUN_0046f910(int id, int other);
+    void FUN_0046f990(Class_0073a940 *level);   // its bit in every cell of the level,
+                                                // in both layers (DAT_00767f70)
+    void FUN_0046fbc0(Class_0073a940 *level, int layer);    // its friends' bits out of
+                                                // the level's cells in a layer
+    void FUN_0046fc70(WORD bits);       // the players by their bits and it made allies
+    int FUN_00470340();                 // the first player whose offer it has, or -1
+    void FUN_00470360(Class_0072c744 *building);    // its +0x94 set, held
+    void FUN_004703b0(Class_0072c744 *building);    // let go of, if it's that one
+    int FUN_004729c0(int level);        // whether it has a part in the level that
+                                        // 0x5729e0 allows
+    Class_00733b90 *FUN_004729f0();     // its part in the mission, or 0
+    Class_00733b90 *FUN_00472a20();     // its part in the base, or 0
+    void FUN_00472e40(Class_007398f0 *transport);   // its transport (+0x158) set, held
+    int FUN_00472f60(Class_00730aec *object);   // whether the transport is on its way
+                                        // to or from the object's level
+    void FUN_00472ff0(Class_00730aec *object);  // the transport called to the object's
+                                        // level (the command 0x112)
+    void FUN_00473420(const Type_004127b0 *position);   // a position kept among the
+                                        // last three, unless it's the last one
+    int FUN_004734c0();                 // what's left of the military units limit
+    void FUN_004734d0(int amount);      // more of it used
+    void FUN_004734f0(int amount);      // and less
     Class_0073d150 *FUN_004735b0(int number);   // GetScriptUnit_467's
     void FUN_00473530(int number, Class_0073d150 *object);  // GetScriptUnit_468's
     int FUN_004739b0();                 // GetMoneySentToOrbit_1003's
@@ -127,7 +173,8 @@ public:
 
     BYTE unknown_04[4];
     Class_00733b90 *field_8[4];         // its parts, by level (0x46ce50 makes them)
-    BYTE unknown_18[0x14];
+    Type_006fe590 field_18;             // its name: SetName's
+    Type_0046de70 field_1c;
     int field_2c;                       // the race: GetRace's
     WORD field_30;                      // the player's bit (0x46ce50 sets it): GetIFF's
     BYTE unknown_32[0x3c - 0x32];
@@ -151,12 +198,15 @@ public:
     BYTE unknown_5c[4];
     int field_60;                       // EnableMilitaryUnitsLimit's
     int field_64;                       // SetMilitaryUnitsLimit's
-    BYTE unknown_68[4];
+    int field_68;                       // how much of the limit is used (0x4734c0)
     WORD field_6c;                      // the players it has offered an alliance, by bit
     WORD field_6e;                      // the players who have offered it one, by bit,
     Class_0072b6a0 field_70;            // and by number (0x4702b0)
     int field_84;                       // GetMoneySentToOrbit_440's
-    BYTE unknown_88[0x114 - 0x88];
+    BYTE unknown_88[0x94 - 0x88];
+    Class_0072c744 *field_94;           // its building of kind 0x1c, held (0x4cbae0,
+                                        // 0x4cbca0)
+    BYTE unknown_98[0x114 - 0x98];
     Class_00730a48 field_114;           // its research queue: the order 0x116 adds to it
                                         // (FUN_004c96e0's 0x46e880)
     int field_128;                      // the queue's entry being researched, or -1
@@ -176,10 +226,18 @@ public:
                                         // divides it by the labs too)
     int field_154;                      // flipped at each payment: 0, the parts pay from
                                         // the last level down, else from the first (0x46f5c0)
-    BYTE unknown_158[0x184 - 0x158];
+    Class_007398f0 *field_158;          // its transport between the base and the
+                                        // mission, held (0x4cbae0 makes it with the
+                                        // base's first building of kind 0x1d)
+    BYTE unknown_15c[4];
+    Type_004127b0 field_160[3];         // the last positions 0x473420 was given
+    BYTE unknown_172[2];
+    int field_174[3];                   // 30 seconds of ticks for each, as it's given
+    int field_180;                      // which of the three is next
     int field_184[20];                  // the scripts' data (GetScriptData, SetScriptData);
                                         // the constructor clears 20, the loader reads 20
-    BYTE unknown_1d4[0x224 - 0x1d4];
+    Class_0073d150 *field_1d4[20];      // the scripts' units (GetScriptUnit_467 and
+                                        // _468), held
     int field_224;                      // 0x58e230 sets it
     int field_228;                      // 0x58e280 sets it
 };
@@ -333,6 +391,11 @@ public:
     void FUN_004c9110(int amount, int reason);   // money out (+0x48), summed by reason
     void FUN_004cb420(int message, int a);       // a message, by its number (0x749010's)
     void FUN_004cd800(int item, int a); // a research item the player now has
+    void FUN_004cdb90(int id);          // a production record added
+    void FUN_004cda70(int id, int other, int change);   // one gone (0), changed (1, 2) or
+                                        // moved to the other's place (3)
+    void FUN_004cdbe0(int entry, int enabled);  // a building enabled or not
+    void FUN_004cdc00(int item, int enabled);   // a research item enabled or not
     int FUN_004c96e0(Class_0072dd94 *command);  // carries out a player's command, by type
     Class_0072bcd4 **FUN_004cb610();    // its buildings (+0x2c; 0 until the first is added)
 
@@ -350,7 +413,9 @@ public:
     BYTE unknown_20[4];
     WORD field_24;                      // its player's friends (its +0x3e), which 0x58e0d0
                                         // tests another player's bit against
-    BYTE field_26;                      // 1: 0x46f5c0's message, short of money, is 5, else 4
+    BYTE field_26;                      // 1 the base's part, 0 the mission's (0x558ef0
+                                        // names them so); 0x46f5c0's message, short
+                                        // of money, is 5 for 1, else 4
     BYTE unknown_27[0x48 - 0x27];
     int field_48;                       // money
     BYTE unknown_4c[0x12c - 0x4c];

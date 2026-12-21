@@ -50,6 +50,17 @@ inline void hold(Class_0073d150 *&slot, Class_0073d150 *object)
     release(old);
 }
 
+// The same for a slot of a class deriving from it
+template <class T>
+inline void hold(T *&slot, T *object)
+{
+    T *old = slot;
+    slot = object;
+    if (object)
+        ++object->field_8;
+    release(old);
+}
+
 // A block from the commands' pool (0x4614b0; __stdcall, ret 4)
 extern "C" void *__stdcall FUN_004614b0(unsigned size);
 
