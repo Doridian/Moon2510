@@ -120,9 +120,10 @@ def check_probes(probes: list[tuple[int, str, str]], exe: fcompare.Exe,
 
 def compile_dir(srcdir: Path, flags: list[str], outdir: Path) -> list[Path]:
     """Each .cpp in srcdir to outdir/NAME.obj, when the object is older than
-    it or than any header beside it."""
+    it or than any header in src/ or hook/ (hook/ includes src/'s)."""
     outdir.mkdir(parents=True, exist_ok=True)
-    headers = max((h.stat().st_mtime for h in srcdir.glob("*.h")), default=0)
+    headers = max((h.stat().st_mtime for d in (ROOT / "src", ROOT / "hook")
+                   for h in d.glob("*.h")), default=0)
     objs: list[Path] = []
     for cpp in sorted(srcdir.glob("*.cpp")):
         obj = outdir / (cpp.stem + ".obj")

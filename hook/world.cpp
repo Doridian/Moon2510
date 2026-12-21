@@ -116,7 +116,7 @@ Class_0072dd94 *new_command(WORD type, const BYTE *params, GridObject *target)
     c->field_18 = dword_at(params + 8);
     c->field_1c = (int)dword_at(params + 12);
     c->field_20 = (int)dword_at(params + 16);
-    hold(c->field_24, target);
+    hold(c->field_24, (Class_0073d150 *)target);
     return c;
 }
 
