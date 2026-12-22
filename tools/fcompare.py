@@ -373,7 +373,7 @@ def compare(obj: Coff, fn: Function, exe: Exe, addr: int, verbose: bool = False)
             return exe.name(at + val & 0xFFFFFFFF)
         # another game's side shows its own names: ours by the pairs
         known = exe.addresses(target.name) if game.THIS is not game.FIRST else set()
-        return exe.name(known.pop()) if len(known) == 1 else sym
+        return exe.name(min(known)) if len(known) == 1 else sym
 
     size = exe.sizes.get(addr)
     if size is None:
