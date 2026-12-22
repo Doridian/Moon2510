@@ -62,9 +62,9 @@ void Class_00730a1c::FUN_00471870(Class_0072dd94 *command, Class_00733b90 *part)
     case 0x124: {
         Type_0046b560 order;
         const Type_0046b560 *made = order.FUN_0046b560(command, part, 0, -1, -1, -1, -1, 0);
-        int index = field_d4.field_8;
-        array_set_size(&field_d4, index + 1);
-        field_d4.field_4[index].FUN_00474cd0(made);
+        int index = field_d8.field_8;
+        array_set_size(&field_d8, index + 1);
+        field_d8.field_4[index].FUN_00474cd0(made);
         destruct(&order);
         break;
     }
@@ -120,7 +120,7 @@ void Class_00730a1c::FUN_00471870(Class_0072dd94 *command, Class_00733b90 *part)
             release(one);
         }
         count = DAT_00767b40.field_8;
-        Class_00730a68 *orders = &field_d4;
+        Class_00730a68 *orders = &field_d8;
         for (int i = 0; i < count; i++) {
             // the tiles before and after it, -1 at the row's ends
             int before_x, before_y;

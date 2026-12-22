@@ -309,7 +309,7 @@ extern "C" void __stdcall FUN_00469980(Class_0073a940 *level, int a)
         if (DAT_00767a6c[i])
             DAT_00767a6c[i]->FUN_0046d0d0(level, a);
     for (i = 0; i < 16; i++)
-        if (DAT_00767a6c[i] && !DAT_00767a6c[i]->field_4c)
+        if (DAT_00767a6c[i] && !DAT_00767a6c[i]->field_50)
             FUN_00468ee0(DAT_00767a6c[i]);
 }
 

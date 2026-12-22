@@ -41,7 +41,7 @@ struct Class_0072dd80 {
 
 // A weapon's parameters, what its code reads of them (+0x10's)
 struct Type_0044c910 {
-    BYTE unknown_0[0x38];
+    BYTE unknown_00[0x38];
     int field_38;                       // its range: 0x455560 adds its unit's rank's
     unsigned field_3c;                  // bit 0: its barrel goes down from level, not up
     BYTE unknown_40[0x4c - 0x40];

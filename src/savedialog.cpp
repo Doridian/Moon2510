@@ -43,12 +43,12 @@ extern "C" int __stdcall FUN_006595b0(const char *text);    // a text to the con
 // The window behind closed, if it's open, and let go of
 static __forceinline void close_behind(Class_00734f14 *dialog)
 {
-    if (dialog->field_68 && dialog->field_68->FUN_00546c50_s3())
-        dialog->field_68->FUN_006278e0(-1);
+    if (dialog->field_90 && dialog->field_90->FUN_00546c50_s3())
+        dialog->field_90->FUN_006278e0(-1);
     Class_0073b1bc *none = *(Class_0073b1bc *const *)&DAT_00733cb0;
-    if (dialog->field_68)
-        dialog->field_68->give_up();
-    dialog->field_68 = none;
+    if (dialog->field_90)
+        dialog->field_90->give_up();
+    dialog->field_90 = none;
 }
 
 // A string's constructor: 0, then the empty string
@@ -68,15 +68,15 @@ static __forceinline void destruct(Type_006fe590 &text)
 Class_00734f14 *Class_00734f14::FUN_00520750()
 {
     FUN_00626d60();
-    field_68 = 0;
-    start_array(field_80);
-    start_array(field_94);
-    construct(field_ac);
-    construct(field_b0);
-    field_78 = 0;
-    field_6c = 0;
+    field_90 = 0;
+    start_array(field_a8);
+    start_array(field_bc);
+    construct(field_d4);
+    construct(field_d8);
+    field_a0 = 0;
+    field_94 = 0;
     set_vftable(this, &Class_00734f14::vftable);
-    field_7c = 1;
+    field_a4 = 1;
     return this;
 }
 
@@ -95,12 +95,12 @@ static __forceinline void destroy_strings(Class_00734fac &array)
 Class_00734f14 *Class_00734f14::FUN_005207f0(unsigned flags)
 {
     set_vftable(this, &Class_00734f14::vftable);
-    destruct(field_b0);
-    destruct(field_ac);
-    destroy_strings(field_94);
-    destroy_strings(field_80);
-    if (field_68)
-        field_68->give_up();
+    destruct(field_d8);
+    destruct(field_d4);
+    destroy_strings(field_bc);
+    destroy_strings(field_a8);
+    if (field_90)
+        field_90->give_up();
     FUN_00626e70();
     if (flags & 1)
         FUN_0071e2bc(this);
@@ -124,17 +124,17 @@ extern "C" Class_00734f14 *__stdcall FUN_00520950(int load, int number, Class_00
         dialog = dialog->FUN_00520750();
     else
         dialog = 0;
-    dialog->field_70 = load;
-    dialog->field_74 = number;
+    dialog->field_98 = load;
+    dialog->field_9c = number;
     if (over) {
-        Class_0073b1bc *behind = dialog->field_68;
-        dialog->field_68 = over;
+        Class_0073b1bc *behind = dialog->field_90;
+        dialog->field_90 = over;
         over->field_4++;
         if (behind && --behind->field_4 == 0)
             behind->FUN_006ffca0(1);
     } else
         close_behind(dialog);
-    if (!dialog->field_70)
+    if (!dialog->field_98)
         dialog->FUN_00627070(0x9d, 0);
     else
         dialog->FUN_00627070(0x3caa, 0);
@@ -162,21 +162,21 @@ extern "C" int __stdcall FUN_005221d0(Class_0073b1bc *window, unsigned message, 
         dialog->FUN_00522980();
         return 1;
     case 2:
-        if (dialog->field_6c && FUN_0040b030()) {
-            dialog->field_6c = 0;
+        if (dialog->field_94 && FUN_0040b030()) {
+            dialog->field_94 = 0;
             FUN_00652db0(0);
         }
-        if (dialog->field_70 == 1) {
-            if (!dialog->field_7c && dialog->field_b0.field_0->field_8 > 0
-                && FUN_00464da0(dialog->field_b0.field_0->field_c, 1)) {
+        if (dialog->field_98 == 1) {
+            if (!dialog->field_a4 && dialog->field_d8.field_0->field_8 > 0
+                && FUN_00464da0(dialog->field_d8.field_0->field_c, 1)) {
                 close_behind(dialog);
                 return 1;
             }
             close_behind(dialog);
             if (DAT_00745420 == 4) {
-                if (dialog->field_74 == -1)
-                    dialog->field_74 = 0;
-                FUN_0064f300(dialog->field_74);
+                if (dialog->field_9c == -1)
+                    dialog->field_9c = 0;
+                FUN_0064f300(dialog->field_9c);
                 return 1;
             }
         }
@@ -184,7 +184,7 @@ extern "C" int __stdcall FUN_005221d0(Class_0073b1bc *window, unsigned message, 
     case 0:
         switch ((unsigned)a) {
         case 2:
-            dialog->field_7c = 1;
+            dialog->field_a4 = 1;
             dialog->FUN_006278e0(-1);
             return 1;
         case 0x55a:
@@ -194,10 +194,10 @@ extern "C" int __stdcall FUN_005221d0(Class_0073b1bc *window, unsigned message, 
             dialog->FUN_00522bb0();
             return 1;
         case 0x9d95: {
-            int index = dialog->field_a8->selection();
+            int index = dialog->field_d0->selection();
             if (index != -1) {
-                dialog->field_b4 = index;
-                dialog->FUN_005231e0(2, &dialog->field_94.at(index));
+                dialog->field_dc = index;
+                dialog->FUN_005231e0(2, &dialog->field_bc.at(index));
                 return 1;
             }
             break;
@@ -205,8 +205,8 @@ extern "C" int __stdcall FUN_005221d0(Class_0073b1bc *window, unsigned message, 
         }
         return 1;
     case 0x203:
-        if (a == 0x559 && dialog->field_a8->selection() != -1) {
-            if (!dialog->field_70)
+        if (a == 0x559 && dialog->field_d0->selection() != -1) {
+            if (!dialog->field_98)
                 dialog->FUN_00522bb0();
             else
                 dialog->FUN_00522e10();
@@ -219,33 +219,33 @@ extern "C" int __stdcall FUN_005221d0(Class_0073b1bc *window, unsigned message, 
     case 0x101: {
         unsigned key = b & 0xff;
         if (key == 8) {
-            int index = dialog->field_a8->selection();
+            int index = dialog->field_d0->selection();
             int focus;
-            if (index != -1 && dialog->FUN_005463a0_s28(&focus) == dialog->field_a8) {
-                dialog->field_b4 = index;
-                dialog->FUN_005231e0(2, &dialog->field_94.at(index));
+            if (index != -1 && dialog->FUN_005463a0_s28(&focus) == dialog->field_d0) {
+                dialog->field_dc = index;
+                dialog->FUN_005231e0(2, &dialog->field_bc.at(index));
             }
         } else if (key == 0x1b) {
-            if (!dialog->field_70 && dialog->field_a8->selection() != -1) {
-                dialog->field_a8->FUN_00634dc0(-1);
+            if (!dialog->field_98 && dialog->field_d0->selection() != -1) {
+                dialog->field_d0->FUN_00634dc0(-1);
                 return 1;
             }
-            dialog->field_7c = 1;
+            dialog->field_a4 = 1;
             dialog->FUN_006278e0(-1);
         } else if (key == 13) {
-            if (!dialog->field_70)
+            if (!dialog->field_98)
                 dialog->FUN_00522bb0();
         } else
             FUN_00629760(dialog, 0x101, a, b);
         return 1;
     }
     case 0x11:
-        if (a == 0x559 && !dialog->field_70) {
-            int index = dialog->field_a8->selection();
+        if (a == 0x559 && !dialog->field_98) {
+            int index = dialog->field_d0->selection();
             if (index != -1) {
                 Class_0073badc *title = (Class_0073badc *)dialog->FUN_0062a140(0x499);
                 if (title)
-                    title->FUN_0062b8c0(&dialog->field_94.at(index));
+                    title->FUN_0062b8c0(&dialog->field_bc.at(index));
             }
         }
     default:
@@ -278,44 +278,44 @@ static __forceinline void remove_string(Class_00734fac &array, int index)
 
 int Class_00734f14::FUN_00522610()
 {
-    if (field_78) {
+    if (field_a0) {
     if (DAT_00780970 != -1) {
     if (DAT_00780970 == 6) {
-        int index = field_a8->selection();
-        if (index == field_b4) {
-            if (field_78 == 1) {
+        int index = field_d0->selection();
+        if (index == field_dc) {
+            if (field_a0 == 1) {
                 START_STATIC(DAT_00780920, DAT_00780924, 1, FUN_00522950)
                 Class_0073badc *title = (Class_0073badc *)FUN_0062a140(0x499);
                 title->FUN_0062b830(&DAT_00780920);
-                if (FUN_004655d0(field_80.at(index).field_0->field_c,
+                if (FUN_004655d0(field_a8.at(index).field_0->field_c,
                                  DAT_00780920.field_0->field_c, 1)) {
                     START_STATIC(DAT_0078091c, DAT_00780924, 2, FUN_00522920)
                     look_up(DAT_0078091c, "translateConsoleSaveMessage");
                     FUN_006595b0(DAT_0078091c.field_0->field_c);
                 }
-            } else if (field_78 == 2) {
-                if (FUN_004672a0(field_80.at(index).field_0->field_c)) {
-                    if (!field_70) {
+            } else if (field_a0 == 2) {
+                if (FUN_004672a0(field_a8.at(index).field_0->field_c)) {
+                    if (!field_98) {
                         Class_0073badc *title = (Class_0073badc *)FUN_0062a140(0x499);
                         if (title) {
                             START_STATIC(DAT_00780918, DAT_00780924, 4, FUN_005228f0)
                             title->FUN_0062b830(&DAT_00780918);
-                            if (is_text(DAT_00780918, field_94.at(index).field_0->field_c))
-                                title->FUN_0062b8c0(&field_ac);
+                            if (is_text(DAT_00780918, field_bc.at(index).field_0->field_c))
+                                title->FUN_0062b8c0(&field_d4);
                         }
                     }
-                    field_a8->FUN_006331e0(index);
-                    remove_string(field_80, index);
-                    remove_string(field_94, index);
+                    field_d0->FUN_006331e0(index);
+                    remove_string(field_a8, index);
+                    remove_string(field_bc, index);
                 }
-                field_78 = 0;
+                field_a0 = 0;
                 return 1;
             }
-            field_7c = 0;
+            field_a4 = 0;
             FUN_006278e0(-1);
         }
     }
-    field_78 = 0;
+    field_a0 = 0;
     }
     return 1;
     }
@@ -337,20 +337,20 @@ void Class_00734f14::FUN_00522980()
     if (DAT_00780900.field_8 > 0)
         DAT_00780900.field_8 = 0;
     memset(DAT_0076d07c, 0, sizeof DAT_0076d07c);
-    field_a8 = (Class_0073b8b0 *)FUN_0062a140(0x559);
-    FUN_00520a70(&field_80, &field_94, &DAT_00780900, DAT_0076d07c);
-    FUN_005210b0(&field_80, &field_94, &DAT_00780900, DAT_0076d07c);
+    field_d0 = (Class_0073b8b0 *)FUN_0062a140(0x559);
+    FUN_00520a70(&field_a8, &field_bc, &DAT_00780900, DAT_0076d07c);
+    FUN_005210b0(&field_a8, &field_bc, &DAT_00780900, DAT_0076d07c);
     // The last saved is the one chosen to load
-    int count = field_94.field_8;
+    int count = field_bc.field_8;
     int last = -1;
     FILETIME latest;
     latest.dwLowDateTime = 0;
     latest.dwHighDateTime = 0;
     for (int i = 0; i < count; i++) {
-        field_a8->add_last(field_94.at(i).field_0->field_c);
+        field_d0->add_last(field_bc.at(i).field_0->field_c);
         SYSTEMTIME time;
         FILETIME saved;
-        FUN_00466d30(field_80.at(i).field_0->field_c, &time);
+        FUN_00466d30(field_a8.at(i).field_0->field_c, &time);
         SystemTimeToFileTime(&time, &saved);
         if (saved.dwHighDateTime > latest.dwHighDateTime
             || (saved.dwHighDateTime == latest.dwHighDateTime
@@ -359,22 +359,22 @@ void Class_00734f14::FUN_00522980()
             last = i;
         }
     }
-    if (!field_70) {
-        FUN_004674a0(&field_ac);
+    if (!field_98) {
+        FUN_004674a0(&field_d4);
         Class_0073badc *title = (Class_0073badc *)FUN_0062a140(0x499);
         if (title)
-            title->FUN_0062b8c0(&field_ac);
+            title->FUN_0062b8c0(&field_d4);
     } else {
-        FUN_00521530(&field_80, &field_94, &DAT_00780900);
-        if (last != -1 && last < field_a8->field_54.field_8) {
-            field_a8->FUN_00634dc0(last);
-            field_a8->FUN_00633b60(last);
+        FUN_00521530(&field_a8, &field_bc, &DAT_00780900);
+        if (last != -1 && last < field_d0->field_78.field_8) {
+            field_d0->FUN_00634dc0(last);
+            field_d0->FUN_00633b60(last);
         }
     }
-    FUN_005e4480(field_a8, 0);
+    FUN_005e4480(field_d0, 0);
     if (!FUN_0040b030()) {
         FUN_00652db0(1);
-        field_6c = 1;
+        field_94 = 1;
     }
     if (DAT_00780900.field_8 > 0)
         DAT_00780900.field_8 = 0;
@@ -386,23 +386,23 @@ STATIC_STRING(DAT_0076d06c, FUN_00522d80)
 
 void Class_00734f14::FUN_00522bb0()
 {
-    if (field_70)
+    if (field_98)
         return;
     START_STATIC(DAT_0076d074, DAT_0076d078, 1, FUN_00522de0)
-    int index = field_a8->selection();
+    int index = field_d0->selection();
     Class_0073badc *title = (Class_0073badc *)FUN_0062a140(0x499);
     title->FUN_0062b830(&DAT_0076d074);
     if (!DAT_0076d074.field_0->field_8)
         return;
     if (index != -1) {
-        field_b4 = index;
-        FUN_005231e0(1, &field_94.at(index));
+        field_dc = index;
+        FUN_005231e0(1, &field_bc.at(index));
         return;
     }
     // A new file, its number after the greatest
     START_STATIC(DAT_0076d070, DAT_0076d078, 2, FUN_00522db0)
     int number = 0;
-    Class_00734fac &files = field_80;
+    Class_00734fac &files = field_a8;
     int count = files.field_8;
     for (int i = 0; i < count; i++) {
         int found = FUN_00467620(*files.FUN_004961d0(i));
@@ -416,7 +416,7 @@ void Class_00734f14::FUN_00522bb0()
             look_up(DAT_0076d06c, "translateConsoleSaveMessage");
             FUN_006595b0(DAT_0076d06c.field_0->field_c);
         }
-        field_7c = 0;
+        field_a4 = 0;
         FUN_006278e0(-1);
     }
 }
@@ -429,28 +429,28 @@ STATIC_STRING(DAT_0076d054, FUN_005230f0)
 
 void Class_00734f14::FUN_00522e10()
 {
-    if (field_70 != 1)
+    if (field_98 != 1)
         return;
-    int index = field_a8->selection();
+    int index = field_d0->selection();
     if (index == -1)
         return;
     START_STATIC(DAT_0076d064, DAT_0076d068, 1, FUN_005231b0)
-    BYTE wrong = FUN_00466bc0(field_80.at(index).field_0->field_c, &DAT_0076d064);
+    BYTE wrong = FUN_00466bc0(field_a8.at(index).field_0->field_c, &DAT_0076d064);
     if (!wrong) {
-        field_7c = 0;
-        field_b0.release();
-        field_b0.field_0 = field_80.at(index).field_0;
-        field_b0.field_0->field_0++;
+        field_a4 = 0;
+        field_d8.release();
+        field_d8.field_0 = field_a8.at(index).field_0;
+        field_d8.field_0->field_0++;
         FUN_006278e0(-1);
         return;
     }
     START_STATIC(DAT_0076d060, DAT_0076d068, 2, FUN_00523180)
     if (wrong == 1) {
-        field_7c = 1;
-        field_b0.release();
-        field_b0.field_0 = field_80.at(index).field_0;
-        field_b0.field_0->field_0++;
-        field_b4 = index;
+        field_a4 = 1;
+        field_d8.release();
+        field_d8.field_0 = field_a8.at(index).field_0;
+        field_d8.field_0->field_0++;
+        field_dc = index;
         FUN_005231e0(3, &DAT_0076d064);
         return;
     }
@@ -500,7 +500,7 @@ void Class_00734f14::FUN_005231e0(int question, const Type_006fe590 *text)
     Class_0073b1bc *message = FUN_006279d0(DAT_0076d04c.field_0->field_c, 4, 0, &DAT_00780970,
                                            DAT_00745420 == 4 ? DAT_00a3d2ec[58] : 0, 0, 0);
     if (message) {
-        field_78 = question;
+        field_a0 = question;
         RECT own = field_20;
         RECT box = message->field_20;
         message->FUN_00629d30(
@@ -508,5 +508,5 @@ void Class_00734f14::FUN_005231e0(int question, const Type_006fe590 *text)
             (own.bottom - own.top) / 2 - (box.bottom - box.top) / 2 + own.top, -1);
         message->FUN_00629520(5);
     } else
-        field_78 = 0;
+        field_a0 = 0;
 }

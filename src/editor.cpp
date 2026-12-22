@@ -154,50 +154,50 @@ extern "C" void FUN_006a1760()
 
 Class_0073ca8c *Class_0073cd9c::FUN_006a1bf0()
 {
-    return field_14a8;
+    return field_14fc;
 }
 
 void Class_0073cd9c::FUN_006a3b80()
 {
     Class_0073b520 *tabs = (Class_0073b520 *)child(DAT_00a3d25c, 0x210d);
-    for (int page = tabs->field_58.field_8; --page >= 0;)
+    for (int page = tabs->field_7c.field_8; --page >= 0;)
         tabs->FUN_00639cd0(page);
-    if (field_14a8) {
-        field_14a8->FUN_00669b20();
-        field_14a8 = 0;
+    if (field_14fc) {
+        field_14fc->FUN_00669b20();
+        field_14fc = 0;
     }
-    if (field_820) {
+    if (field_874) {
         field_3c.FUN_0053b500();
-        field_820 = 0;
+        field_874 = 0;
     }
     for (int i = 0; i < 9; i++)
-        set_window(field_1480[i], (Class_0073b1bc *)DAT_0073cd98);
+        set_window(field_14d4[i], (Class_0073b1bc *)DAT_0073cd98);
 }
 
 void Class_0073cd9c::FUN_006a5eb0()
 {
     if (DAT_00a66a1c & 0x800) {
-        if (field_820)
+        if (field_874)
             field_3c.FUN_0053b500();
-        field_884 = 0;
-        if (field_860 == 1)
+        field_8d8 = 0;
+        if (field_8b4 == 1)
             field_3c.FUN_005393b0(1);
         else
             field_3c.FUN_00539310(1);
-        field_820 = 1;
+        field_874 = 1;
     } else if (DAT_00a66a1c & 0x80) {
-        if (field_820) {
+        if (field_874) {
             field_3c.FUN_0053b500();
-            field_884 = 0;
-            if (field_f34 <= 1)
+            field_8d8 = 0;
+            if (field_f88 <= 1)
                 field_3c.FUN_00539490(2);
             else
                 field_3c.FUN_00539450(2);
         }
-    } else if (field_fc8) {
+    } else if (field_101c) {
         FUN_0047fe90(0, 1);
-        clear(field_fc8, DAT_0073cd98);
-        clear(field_db0, DAT_0073cd98);
+        clear(field_101c, DAT_0073cd98);
+        clear(field_e04, DAT_0073cd98);
     }
 }
 
@@ -208,10 +208,10 @@ int Class_0073cd9c::FUN_006b2760(int a, int b, int c)
 
 int Class_0073cd9c::FUN_006b2770(int a, int b)
 {
-    if (field_20c) {
-        field_20c = 0;
+    if (field_23c) {
+        field_23c = 0;
         FUN_0047fe90(0, 1);
-        clear(field_fc8, DAT_0073cd98);
+        clear(field_101c, DAT_0073cd98);
     }
     return 1;
 }
@@ -222,8 +222,8 @@ int Class_0073cd9c::FUN_006b2770(int a, int b)
 __forceinline void Class_0073cd9c::set_force(unsigned bit, int heights, int resources)
 {
     DAT_00a66a1c = DAT_00a66a1c & ~(EDIT_SMALL | EDIT_MIDDLE | EDIT_LARGE) | bit;
-    field_82c = heights;
-    field_89c = resources;
+    field_880 = heights;
+    field_8f0 = resources;
 }
 
 void Class_0073cd9c::FUN_006a76b0(int change)
@@ -259,7 +259,7 @@ void Class_0073cd9c::FUN_006a76b0(int change)
 
 // The button of the terrain's kind +0x854 pressed or not
 #define PRESS(pressed)                                                          \
-    ((Class_0073b264 *)field_1480[0]->FUN_0062a140(field_854 + 0x4d8))->FUN_0062d470(pressed)
+    ((Class_0073b264 *)field_14d4[0]->FUN_0062a140(field_8a8 + 0x4d8))->FUN_0062d470(pressed)
 
 void Class_0073cd9c::FUN_006a77c0(int key)
 {
@@ -267,16 +267,16 @@ void Class_0073cd9c::FUN_006a77c0(int key)
         return;
     switch (key) {
     case 0x139:
-        if (field_824 < 7) {
+        if (field_878 < 7) {
             PRESS(0);
-            field_854 = ++field_824;
+            field_8a8 = ++field_878;
             PRESS(1);
         }
         break;
     case 0x13a:
-        if (field_824 > 0) {
+        if (field_878 > 0) {
             PRESS(0);
-            field_854 = --field_824;
+            field_8a8 = --field_878;
             PRESS(1);
         }
         break;
@@ -291,8 +291,8 @@ void Class_0073cd9c::FUN_006a7890(int kind)
         FUN_006a7110(0x100);
     PRESS(0);
     int tile = 0;
-    field_824 = kind;
-    field_854 = kind;
+    field_878 = kind;
+    field_8a8 = kind;
     switch (kind) {
     case 0: tile = 31; break;
     case 1: tile = 28; break;
@@ -332,13 +332,13 @@ void Class_00730f90::FUN_006c58d0()
         set_window(DAT_00a469c4, (Class_0073b1bc *)DAT_0073cd98);
     }
     if (DAT_00752078 & 0x10
-        && (editor->field_14a4 == 2 || editor->field_14a4 == 3 && DAT_00a66a1c & 0x1a800))
+        && (editor->field_14f8 == 2 || editor->field_14f8 == 3 && DAT_00a66a1c & 0x1a800))
         show_mode(editor);
 }
 
 void Class_0073cd9c::FUN_006c5970(int a)
 {
-    if (field_14a4 == 2 || field_14a4 == 3 && DAT_00a66a1c & 0x1a800) {
+    if (field_14f8 == 2 || field_14f8 == 3 && DAT_00a66a1c & 0x1a800) {
         if (DAT_00a469c4)
             DAT_00a469c4->FUN_00629520(a ? 5 : 0);
         else if (a)
@@ -448,16 +448,16 @@ extern "C" void __stdcall FUN_006c0250(Class_00733b90 *part)
 // What's held, the part shown and the players let go of, as a level goes
 void Class_0073cd9c::FUN_006b5470(Class_0073a940 *level, int a)
 {
-    if (field_870 >= 0 && field_864 > 0 && field_898
-        && (field_898->FUN_00404110() & 0x10101) == 0x10101)
+    if (field_8c4 >= 0 && field_8b8 > 0 && field_8ec
+        && (field_8ec->FUN_00404110() & 0x10101) == 0x10101)
         field_3c.FUN_0053b500();
     FUN_0047fe90(0, 1);
-    clear(field_fc8, DAT_0073cd98);
+    clear(field_101c, DAT_0073cd98);
     FUN_0047d650(0);
-    clear(field_898, DAT_0073cd98);
-    clear(field_db0, DAT_0073cd98);
+    clear(field_8ec, DAT_0073cd98);
+    clear(field_e04, DAT_0073cd98);
     for (int i = 0; i < 16; i++) {
-        clear(field_106c[i], DAT_0073cd98);
+        clear(field_10c0[i], DAT_0073cd98);
         if (DAT_00767a6c[i])
             FUN_00468ee0(DAT_00767a6c[i]);
     }

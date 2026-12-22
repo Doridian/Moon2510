@@ -217,7 +217,7 @@ extern "C" int DAT_009d092c;            // 0x572a30 sets it, 0 to 255
 extern "C" int __stdcall GetMissionTime(Class_0073ac24 *mission)
 {
     if (mission)
-        return mission->field_4c->field_3c;
+        return mission->field_4c->field_40;
     ReportScriptError_V(DAT_0074a570, 0);
     return 0;
 }
@@ -225,7 +225,7 @@ extern "C" int __stdcall GetMissionTime(Class_0073ac24 *mission)
 extern "C" int __stdcall ResourcesLeftInMoney(Class_0073ac24 *mission)
 {
     if (mission)
-        return mission->field_4c->field_44.field_18 * DAT_007411a0 / DAT_0074119c;
+        return mission->field_4c->field_48.field_18 * DAT_007411a0 / DAT_0074119c;
     ReportScriptError_V(DAT_0074a70c, 0);
     return 0;
 }
@@ -743,8 +743,8 @@ extern "C" void __stdcall FUN_00572b10(int n, int a, int b, int c, int d)
         if (DAT_009d0944)
             FUN_006ce430(DAT_009d0944, n + 11, a, b, c, d);
         for (int i = 0; i < 4; i++)
-            if (DAT_00767aac[i] && DAT_00767aac[i]->field_1c->field_48)
-                FUN_006ce430(DAT_00767aac[i]->field_1c->field_48, n + 14, a, b, c, d);
+            if (DAT_00767aac[i] && DAT_00767aac[i]->field_20->field_48)
+                FUN_006ce430(DAT_00767aac[i]->field_20->field_48, n + 14, a, b, c, d);
     }
 }
 

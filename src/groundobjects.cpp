@@ -99,33 +99,33 @@ void Class_0073118c::FUN_00497a30()
     unsigned bits = field_6c;
     WORD own, others, told, enemies, shown, hidden, fourth, fifth;
     if (bits & 1)
-        own = part->field_24;
+        own = part->field_20;
     else
         own = 0;
     if (bits & 2) {
-        told = part->field_24;
+        told = part->field_20;
         others = ~part->field_8->field_30;
     } else {
         others = 0;
         told = 0;
     }
     if (bits & 4)
-        enemies = part->field_8->field_44;
+        enemies = part->field_8->field_48;
     else
         enemies = 0;
     if (bits & 8) {
-        shown = part->field_24;
+        shown = part->field_20;
         hidden = ~shown;
     } else {
         shown = 0;
         hidden = 0;
     }
     if (bits & 0x10)
-        fourth = part->field_24;
+        fourth = part->field_20;
     else
         fourth = 0;
     if (bits & 0x20)
-        fifth = part->field_24;
+        fifth = part->field_20;
     else
         fifth = 0;
     WORD all = (fifth | fourth | shown | enemies | others | own) & 0x7fff;
@@ -345,7 +345,7 @@ void Class_00731624::FUN_004986c0(int a)
     if (field_70 & DAT_0078b094 && !(field_58 & DAT_0078b094))
         FUN_00547ac0_s318(0);
     field_70 = field_58;
-    field_58 = field_68->field_24;
+    field_58 = field_68->field_20;
 }
 
 int Class_00731624::FUN_00498700(WORD players)

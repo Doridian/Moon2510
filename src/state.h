@@ -202,7 +202,7 @@ static __forceinline Class_00730a1c *make_player(int number, int race, int kind,
         FUN_00469a00(player);
     else
         put_in(player);
-    player->field_4c = c;
+    player->field_50 = c;
     return player;
 }
 

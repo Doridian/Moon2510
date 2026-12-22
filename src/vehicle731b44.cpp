@@ -235,7 +235,7 @@ void Class_00731b44::FUN_004992a0(Class_00733b90 *part, int b)
 {
     Class_00733b90 *own = FUN_00477690();
     volatile int common;                // kept, but not read again
-    if (!part || (common = part->field_8->field_30 & own->field_24) == 0) {
+    if (!part || (common = part->field_8->field_30 & own->field_20) == 0) {
         FUN_0049a2a0(1);
         clear(field_1a8, DAT_00731b40);
     }
@@ -266,7 +266,7 @@ static __forceinline void take_load(int x, int y)
     cell -= taken;
     if (DAT_009d08c4 == DAT_00767abc)
         FUN_0056a730(4, x, y, 0);
-    DAT_00767abc->field_44.field_18 -= taken;
+    DAT_00767abc->field_48.field_18 -= taken;
     if (DAT_009d08c4 == DAT_00767abc)
         FUN_0056a730(4, x, y, 0);
 }

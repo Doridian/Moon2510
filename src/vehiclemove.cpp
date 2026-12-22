@@ -477,12 +477,12 @@ WORD Class_00732688::FUN_004b50c0(int ground, int x, int y, int layer)
         else
             factor = 1;
         if (FUN_00477690()->FUN_004c82b0()->FUN_00568420(x, y, layer)) {
-            if (flies() && FUN_00477690()->FUN_004c82b0()->field_f4 >= 12)
+            if (flies() && FUN_00477690()->FUN_004c82b0()->field_f8 >= 12)
                 factor = (factor > 1) + 4;
             else
                 factor = (factor > 1) + 2;
         } else {
-            if (flies() && FUN_00477690()->FUN_004c82b0()->field_f4 >= 12)
+            if (flies() && FUN_00477690()->FUN_004c82b0()->field_f8 >= 12)
                 factor = (factor > 1) + 3;
         }
         speed = (speed - FUN_00410b80(0)) * factor;

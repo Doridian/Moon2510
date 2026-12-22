@@ -30,7 +30,7 @@ public:
     }
 
     WORD field_c;                       // the type: 7 a move, 0x11d SetEnemy's, ...
-    WORD unknown_e;
+    WORD unknown_0e;
     BYTE field_10[6];                   // the parameters, as the type has them: a move's x, y
                                         // and z; the diplomacy natives' two players' numbers
     BYTE field_16[2];                   // not set by the constructor

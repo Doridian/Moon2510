@@ -242,7 +242,7 @@ void Class_0073ab3c::FUN_005881b0()
     if (field_44 && field_44->FUN_004c8ff0()->field_1c4 & 1) {
         field_1c4 &= ~1;
         Class_00730a1c *owner = field_44->field_8;
-        if (owner && !DAT_00767a68->field_2e0) {
+        if (owner && !DAT_00767a68->field_334) {
             Type_006fe590 text;
             text.init();
             FUN_006fead0(&text, DAT_00749d64, owner->FUN_0046de30(), 0);
@@ -562,7 +562,7 @@ static __forceinline int buildings_of_kind(Class_00733b90 *part, int kind)
 
 static __forceinline int its_turn(Class_00733b90 *part, unsigned tick)
 {
-    return (unsigned)part->FUN_004c82b0()->field_3c % 200 == tick;
+    return (unsigned)part->FUN_004c82b0()->field_40 % 200 == tick;
 }
 
 int Class_0073ab3c::FUN_0057a430(int a)
@@ -570,17 +570,17 @@ int Class_0073ab3c::FUN_0057a430(int a)
     if (!(field_1c4 & 1))
         return 1;
     if (field_1c4 & 8) {
-        if (field_44->field_8->field_48 != 2) {
+        if (field_44->field_8->field_4c != 2) {
             field_1c4 = 1;
             field_1c8 = 0x80000000;
         }
         field_1c4 &= ~8;
-        if (!(field_44->FUN_004c82b0()->field_44.field_24[field_44->field_1c].field_4 & 1))
+        if (!(field_44->FUN_004c82b0()->field_48.field_24[field_44->field_1c].field_4 & 1))
             field_1c4 &= ~0x100000;
     }
-    if (field_44->field_8->field_48 == 2 && field_1c4 & 0x100000)
+    if (field_44->field_8->field_4c == 2 && field_1c4 & 0x100000)
         FUN_00582160();
-    if (field_44->field_8->field_48 != 2) {
+    if (field_44->field_8->field_4c != 2) {
         if (its_turn(field_44, 25))
             FUN_0057c510(0);
         if (its_turn(field_44, 75) && field_1c4 & 0x20000000) {
@@ -856,9 +856,9 @@ void Class_0073ab3c::FUN_00578850(Type_004127b0 *point)
         Class_0073a940 *level = field_44->FUN_004c82b0();
         int number = field_44->field_1c;
         int x, y;
-        if (level->field_44.field_24[number].field_4 & 1) {
-            x = level->field_44.field_24[number].field_0 + level->field_8.left;
-            y = level->field_44.field_24[number].field_1 + level->field_8.top;
+        if (level->field_48.field_24[number].field_4 & 1) {
+            x = level->field_48.field_24[number].field_0 + level->field_8.left;
+            y = level->field_48.field_24[number].field_1 + level->field_8.top;
         } else {
             x = (level->field_8.left + level->field_8.right) / 2;
             y = (level->field_8.top + level->field_8.bottom) / 2;
@@ -1416,7 +1416,7 @@ void Class_0073ab3c::FUN_0057c510(int a)
         command->field_10[1] = 0;
         command->field_10[2] = 0;
         hold(command->field_24, field_ac.field_4[0]);
-        if (field_44->field_8->field_48 != 2) {
+        if (field_44->field_8->field_4c != 2) {
             Class_00733c60 **groups = field_44->FUN_004cc930();
             int n = -1;
             while (List<ByDeleting>::next_live_at(*groups, n))

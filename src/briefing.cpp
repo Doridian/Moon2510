@@ -121,7 +121,7 @@ static __forceinline void next_line(RECT &rect)
 enum { GOAL_1 = 1, GOAL_2 = 2 };
 static __forceinline void set_look(Class_0073b310 *mark, unsigned state)
 {
-    mark->field_40 = mark->field_40 & ~0x3f00 | state << 8;
+    mark->field_64 = mark->field_64 & ~0x3f00 | state << 8;
 }
 
 // A goal's text shown, beside its mark
@@ -142,7 +142,7 @@ extern "C" int __stdcall FUN_00624590(Class_0073b1bc *dialog, int text)
     RECT rect = {0, 0, 0, 0};
     Type_006fe590 words;
     words.init();
-    Class_0073ac24 *mission = DAT_00767abc->field_1c;
+    Class_0073ac24 *mission = DAT_00767abc->field_20;
     Class_0073b520 *tabs = (Class_0073b520 *)dialog->FUN_0062a140(0x557);
     tabs->FUN_00667850(&tab);
     Class_0073c5d0 *page = made(&Class_0073c5d0::FUN_0063a450);
@@ -243,7 +243,7 @@ extern "C" int __stdcall FUN_00624360(Class_0073b1bc *dialog, unsigned message, 
             DAT_00a3c958 &= ~BRIEFING_OPEN;
             break;
         case 0x558: {
-            Class_0073ac24 *mission = DAT_00767abc->field_1c;
+            Class_0073ac24 *mission = DAT_00767abc->field_20;
             if (DAT_00a3c954 < mission->field_64.field_8 - 1) {
                 DAT_00a3c954++;
                 show_number(dialog, text, mission->field_64.field_8);
@@ -253,7 +253,7 @@ extern "C" int __stdcall FUN_00624360(Class_0073b1bc *dialog, unsigned message, 
             break;
         }
         case 0x559: {
-            Class_0073ac24 *mission = DAT_00767abc->field_1c;
+            Class_0073ac24 *mission = DAT_00767abc->field_20;
             if (DAT_00a3c954 > 0) {
                 DAT_00a3c954--;
                 show_number(dialog, text, mission->field_64.field_8);
@@ -267,7 +267,7 @@ extern "C" int __stdcall FUN_00624360(Class_0073b1bc *dialog, unsigned message, 
     case WM_TIMER:
         if (DAT_00a3c958 & BRIEFING_CHANGED) {
             DAT_00a3c958 &= ~BRIEFING_CHANGED;
-            show_number(dialog, text, DAT_00767abc->field_1c->field_64.field_8);
+            show_number(dialog, text, DAT_00767abc->field_20->field_64.field_8);
             FUN_006253a0(dialog);
         }
         break;
@@ -317,7 +317,7 @@ extern "C" void __stdcall FUN_006253a0(Class_0073b1bc *dialog)
     Class_0073b520 *tabs = (Class_0073b520 *)dialog->FUN_0062a140(0x557);
     RECT tab = {0, 0, 0, 0};
     RECT rect = {0, 0, 0, 0};
-    Class_0073ac24 *mission = DAT_00767abc->field_1c;
+    Class_0073ac24 *mission = DAT_00767abc->field_20;
     tabs->FUN_00667850(&tab);
     Class_0073b1bc *page = tabs->page(1);
     int size = DAT_00a3d2ec[LOOK_GOAL]->field_8;

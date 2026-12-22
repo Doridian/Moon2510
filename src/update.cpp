@@ -170,35 +170,35 @@ extern "C" BYTE DAT_0076bfd0;
 void Class_00730f90::FUN_004939c0()
 {
     int player = field_8->field_1c;
-    if (field_458[player].field_8.field_8 > 0)
-        field_458[player].field_8.field_8 = 0;
+    if (field_4ac[player].field_8.field_8 > 0)
+        field_4ac[player].field_8.field_8 = 0;
     START_STATIC(DAT_0076bfcc, DAT_0076bfd0, 1, FUN_00493d40)
     START_STATIC(DAT_0076bfc8, DAT_0076bfd0, 2, FUN_00493d10)
     if (FUN_00494040(&DAT_0076bfcc))
-        field_458[player].field_1c = *file_id(DAT_0076bfcc.field_0->field_c);
+        field_4ac[player].field_1c = *file_id(DAT_0076bfcc.field_0->field_c);
     else
-        field_458[player].field_1c = DAT_0073ded8;
+        field_4ac[player].field_1c = DAT_0073ded8;
     if (FUN_00494330(&DAT_0076bfc8))
-        field_458[player].field_2c = *file_id(DAT_0076bfc8.field_0->field_c);
+        field_4ac[player].field_2c = *file_id(DAT_0076bfc8.field_0->field_c);
     else
-        field_458[player].field_2c = DAT_0073ded8;
-    FUN_00475e30(&field_458[player].field_8);
-    int size = (field_458[player].field_8.field_8 + 3) * sizeof(GUID);
-    if (size > field_388) {
-        if (field_384)
-            FUN_0071e2bc(field_384);
-        field_388 = size;
-        field_384 = (BYTE *)FUN_006f32e0(size);
+        field_4ac[player].field_2c = DAT_0073ded8;
+    FUN_00475e30(&field_4ac[player].field_8);
+    int size = (field_4ac[player].field_8.field_8 + 3) * sizeof(GUID);
+    if (size > field_3dc) {
+        if (field_3d8)
+            FUN_0071e2bc(field_3d8);
+        field_3dc = size;
+        field_3d8 = (BYTE *)FUN_006f32e0(size);
     }
-    Type_004939c0 *message = (Type_004939c0 *)field_384;
+    Type_004939c0 *message = (Type_004939c0 *)field_3d8;
     message->field_0 = 3;
     message->field_4 = size & 0xffff;
     message->field_8 = (BYTE)field_8->field_1c;
-    message->field_c = field_458[player].field_1c;
-    message->field_1c = field_458[player].field_2c;
-    message->field_2c = field_458[player].field_8.field_8;
+    message->field_c = field_4ac[player].field_1c;
+    message->field_1c = field_4ac[player].field_2c;
+    message->field_2c = field_4ac[player].field_8.field_8;
     if (message->field_2c > 0)
-        memcpy(message->field_30, field_458[player].field_8.field_4,
+        memcpy(message->field_30, field_4ac[player].field_8.field_4,
                message->field_2c * sizeof(GUID));
     FUN_00699610((BYTE *)message, size);
 }
@@ -236,37 +236,37 @@ void Class_00730f90::FUN_0047e970()
 {
     Type_006fe590 text;
     text.init();
-    int temperature = field_8->FUN_004c82b0()->field_e8;
-    if (temperature != field_320) {
+    int temperature = field_8->FUN_004c82b0()->field_ec;
+    if (temperature != field_374) {
         if (DAT_0076cbb0) {
             START_STATIC(DAT_0076c0d4, DAT_0076c0d8, 1, FUN_0048ea50)
             if (DAT_0076c0d4.field_0->field_8 == 0)
                 DAT_00757544(&DAT_0076c0d4, "translateTemperatureFormat");
             FUN_00408c50(&text, DAT_0076c0d4.field_0->field_c, temperature);
             show(0x2110, text);
-        } else if (field_320 == 0x80000000 && !DAT_007456fc)
+        } else if (field_374 == 0x80000000 && !DAT_007456fc)
             show_none(0x2110);
-        field_320 = temperature;
+        field_374 = temperature;
     }
     int time = (int)(DAT_00767a50 & 0x3fff) * 1440 / 0x3fff;
     int hour = time / 60;
     int minute = time % 60;
-    if (hour != field_330 || minute / 10 != field_331 / 10) {
+    if (hour != field_384 || minute / 10 != field_385 / 10) {
         if (DAT_007456fc) {
             minute = tens(minute);
             FUN_0048f220(hour, minute, &text);
             show(0x2110, text);
-        } else if (field_330 == 0xff && !DAT_0076cbb0)
+        } else if (field_384 == 0xff && !DAT_0076cbb0)
             show_none(0x2110);
-        field_331 = (BYTE)minute;
-        field_330 = (BYTE)hour;
+        field_385 = (BYTE)minute;
+        field_384 = (BYTE)hour;
     }
     Class_0073a940 *level = field_8->FUN_004c82b0();
-    int x = level->field_ec;
-    int y = level->field_f0;
-    if (x != field_324 || y != field_328) {
-        if (field_8->FUN_004c82b0()->field_f4 > 0)
-            FUN_0048ea80(field_8->FUN_004c82b0()->field_f4, x, y, &text);
+    int x = level->field_f0;
+    int y = level->field_f4;
+    if (x != field_378 || y != field_37c) {
+        if (field_8->FUN_004c82b0()->field_f8 > 0)
+            FUN_0048ea80(field_8->FUN_004c82b0()->field_f8, x, y, &text);
         else {
             Type_006fe590 empty;
             empty.init();
@@ -274,13 +274,13 @@ void Class_00730f90::FUN_0047e970()
             empty.release();
         }
         show(0x2111, text);
-        field_324 = x;
-        field_328 = y;
+        field_378 = x;
+        field_37c = y;
     }
     int index = field_8->FUN_004c82c0();
-    if (!same(field_32c, field_278[index].field_0->field_c)) {
-        share(field_32c, field_278[index]);
-        FUN_00657c20(field_32c.field_0->field_c, 1);
+    if (!same(field_380, field_2cc[index].field_0->field_c)) {
+        share(field_380, field_2cc[index]);
+        FUN_00657c20(field_380.field_0->field_c, 1);
     }
     text.release();
 }
@@ -465,7 +465,7 @@ void Class_00730f90::FUN_0047fa20()
 {
     for (int level = 0; level < 4; level++) {
         Type_00455890 *slot = &field_c[level];
-        if (field_2d4 & 1 << level && slot->field_0) {
+        if (field_328 & 1 << level && slot->field_0) {
             if (slot->field_0->field_8 > 1) {
                 int i = -1;
                 int told = 0;
@@ -510,12 +510,12 @@ void Class_00730f90::FUN_0047fa20()
 // The window at +0x334 closed and what it was for let go of, inline
 __forceinline void Class_00730f90::close_window()
 {
-    if (field_340 > 0) {
-        field_340 = 0;
-        clear_window(field_2cc);
-        if (field_334 && field_334->FUN_00546c50_s3())
-            field_334->FUN_0063aa60();
-        clear_window(field_334);
+    if (field_394 > 0) {
+        field_394 = 0;
+        clear_window(field_320);
+        if (field_388 && field_388->FUN_00546c50_s3())
+            field_388->FUN_0063aa60();
+        clear_window(field_388);
     }
 }
 
@@ -567,89 +567,89 @@ int Class_00730f90::FUN_0047e0b0(int a)
             FUN_00652910(0);
     }
     int begun = 0;
-    if (field_2e4 >= 0 && field_2e4-- <= 0) {
-        field_2e4 = -1;
+    if (field_338 >= 0 && field_338-- <= 0) {
+        field_338 = -1;
         begun = 1;
-        field_230 = 0;
+        field_284 = 0;
         field_3c.FUN_0053d590();
-        field_228 = 0;
+        field_27c = 0;
     }
-    if (!(DAT_00a3ea10 & 4) || field_818)
-        field_250.start();
-    field_288.FUN_004b89c0();
-    if (field_230-- <= 0) {
-        field_230 = 15;
+    if (!(DAT_00a3ea10 & 4) || field_86c)
+        field_2a4.start();
+    field_2dc.FUN_004b89c0();
+    if (field_284-- <= 0) {
+        field_284 = 15;
         FUN_0048dcc0();
     }
     field_3c.FUN_0053d5a0();
-    if (field_2d0) {
+    if (field_324) {
         FUN_0047fa20();
-        field_2d0 = 0;
-        field_2d4 = 0;
+        field_324 = 0;
+        field_328 = 0;
     }
-    if (field_2d8 >= 0 && field_2d8-- <= 0) {
-        field_3c.FUN_0053dd60(field_2dc);
-        field_2dc = 0;
-        field_2d8 = -1;
+    if (field_32c >= 0 && field_32c-- <= 0) {
+        field_3c.FUN_0053dd60(field_330);
+        field_330 = 0;
+        field_32c = -1;
     }
-    if (field_228-- <= 0) {
-        field_228 = 15;
+    if (field_27c-- <= 0) {
+        field_27c = 15;
         FUN_0047efc0();
         FUN_0047f3e0();
         tidy(&field_e8);
-        field_2f0->FUN_004e25c0();
-        if (field_2f4)
-            field_2f4->FUN_004ee000();
-        field_2f8->FUN_004eec70();
-        if (field_2fc)
-            field_2fc->FUN_004efd70();
-        if (field_300)
-            field_300->FUN_004f0c90();
+        field_344->FUN_004e25c0();
+        if (field_348)
+            field_348->FUN_004ee000();
+        field_34c->FUN_004eec70();
+        if (field_350)
+            field_350->FUN_004efd70();
+        if (field_354)
+            field_354->FUN_004f0c90();
         if (DAT_00a3d258)
             DAT_00a3d258->FUN_004f2c40();
         // An offer of an alliance shown, once no dialog is
-        if (field_22c > 0)
-            field_22c--;
-        else if (field_8->field_8->field_6e && !OPEN()) {
+        if (field_280 > 0)
+            field_280--;
+        else if (field_8->field_8->field_72 && !OPEN()) {
             close_window();
-            clear_window(field_2e8);
+            clear_window(field_33c);
             Class_00734bec *dialog = (Class_00734bec *)FUN_006f32e0(0x6c);
             dialog = dialog ? dialog->FUN_00518da0() : 0;
             dialog->FUN_00518df0(field_8->field_8->FUN_00470340());
-            set_window(field_2e8, (Class_0073b1bc *)dialog);
+            set_window(field_33c, (Class_0073b1bc *)dialog);
         }
         if (OPEN() && DIALOG(17)) {
             const Class_00730a1c *player = field_8->field_8;
-            if (!(player->field_6e & (1 << ((Class_00734bec *)field_2e8)->FUN_0062f4c0()))) {
-                field_2e8->FUN_006278e0(-1);
-                clear_window(field_2e8);
+            if (!(player->field_72 & (1 << ((Class_00734bec *)field_33c)->FUN_0062f4c0()))) {
+                field_33c->FUN_006278e0(-1);
+                clear_window(field_33c);
             }
         }
-        if (field_2e8) {
-            if (field_2e8->FUN_00546c50_s3()) {
+        if (field_33c) {
+            if (field_33c->FUN_00546c50_s3()) {
                 if (DIALOG(12))
-                    ((Class_00734818 *)field_2e8)->FUN_0050c860();
+                    ((Class_00734818 *)field_33c)->FUN_0050c860();
                 else if (DIALOG(14))
-                    ((Class_00734a04 *)field_2e8)->FUN_00513bb0();
+                    ((Class_00734a04 *)field_33c)->FUN_00513bb0();
                 else if (DIALOG(16))
-                    ((Class_00734b54 *)field_2e8)->FUN_00517740();
+                    ((Class_00734b54 *)field_33c)->FUN_00517740();
                 else if (DIALOG(18))
-                    ((Class_00734c84 *)field_2e8)->FUN_00519660();
+                    ((Class_00734c84 *)field_33c)->FUN_00519660();
                 else if (DIALOG(10))
-                    ((Class_00734658 *)field_2e8)->FUN_004f9040();
+                    ((Class_00734658 *)field_33c)->FUN_004f9040();
             } else
-                clear_window(field_2e8);
+                clear_window(field_33c);
         }
         START_STATIC(DAT_0076cb80, DAT_0076cb8c, 4, FUN_0047e8e0)
         int money = field_8->field_48;
-        if (money != field_318) {
-            field_318 = money;
+        if (money != field_36c) {
+            field_36c = money;
             FUN_00408c50(&DAT_0076cb80, "%d", money);
             ((Class_0073badc *)child(DAT_00a3d254, 0x2110))->FUN_0062b8c0(&DAT_0076cb80);
         }
         money = field_8->FUN_004ce120();
-        if (money != field_31c) {
-            field_31c = money;
+        if (money != field_370) {
+            field_370 = money;
             FUN_00408c50(&DAT_0076cb80, "%d", money);
             ((Class_0073badc *)child(DAT_00a3d254, 0x2111))->FUN_0062b8c0(&DAT_0076cb80);
         }

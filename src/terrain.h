@@ -16,7 +16,7 @@ extern "C" float DAT_00a69d00[256];
 
 // What a view draws (0x48 bytes)
 struct Type_009dcd6c {
-    BYTE unknown_0[0xc];
+    BYTE unknown_00[0xc];
     RECT field_c;
     BYTE unknown_1c[0x30 - 0x1c];
     int field_30;                       // its camera's record in DAT_009dc7e0

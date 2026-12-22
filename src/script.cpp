@@ -238,7 +238,7 @@ int Class_0073ac24::FUN_005906a0(int)
     if (field_48) {
         FUN_006ce4f0(field_48);
         for (int i = 0; i < 8; i++)
-            if ((unsigned)field_4c->field_3c % (unsigned)field_94[i] == 0)
+            if ((unsigned)field_4c->field_40 % (unsigned)field_94[i] == 0)
                 FUN_006ce3a0(field_48, i);
     }
     return 0;
@@ -322,8 +322,8 @@ extern "C" int __stdcall FUN_00571440(int)
                 if (DAT_00767a6c[i])
                     DAT_00767a6c[i]->FUN_00473630();
         Class_0073a940 *level = DAT_00767aac[0];
-        level->field_1c->FUN_005b5550();
-        int value = level->field_1c->field_78;
+        level->field_20->FUN_005b5550();
+        int value = level->field_20->field_78;
         DAT_009d08d0 = value;
         FUN_0046a1c0(value, -1);
         FUN_004691d0(DAT_00767aac[0], 0);

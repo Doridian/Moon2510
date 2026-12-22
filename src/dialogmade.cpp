@@ -38,19 +38,19 @@ static __forceinline T *made(T * = 0)
 __forceinline void construct(Class_0073ba34 *text)
 {
     text->FUN_0062b010();
-    text->field_44.field_0 = 0;
-    text->field_44.init();
+    text->field_68.field_0 = 0;
+    text->field_68.init();
 }
 
 // The same with the parts cleared inline
 __forceinline void construct_inline(Class_0073b264 *button)
 {
     construct((Class_0073ba34 *)button);
-    button->field_48 = 0;
-    button->field_4c[0] = 0;
-    button->field_4c[1] = 0;
-    button->field_4c[2] = 0;
-    button->field_4c[3] = 0;
+    button->field_6c = 0;
+    button->field_70[0] = 0;
+    button->field_70[1] = 0;
+    button->field_70[2] = 0;
+    button->field_70[3] = 0;
     set_vftable(button, &Class_0073b264::vftable);
 }
 
@@ -64,8 +64,8 @@ __forceinline void construct(Class_0073b264 *button)
 {
     construct((Class_0073ba34 *)button);
     set_vftable(button, &Class_0073ba34::vftable);
-    button->field_48 = 0;
-    FUN_00401000(button->field_4c, sizeof *button->field_4c, 4,
+    button->field_6c = 0;
+    FUN_00401000(button->field_70, sizeof *button->field_70, 4,
                  &Type_00537590::FUN_005fff60);
     set_vftable(button, &Class_0073b264::vftable);
 }
@@ -73,40 +73,40 @@ __forceinline void construct(Class_0073b264 *button)
 __forceinline void construct(Class_0073b97c *edit)
 {
     edit->FUN_00630e60();
-    edit->field_68.field_0 = 0;
-    edit->field_68.init();
+    edit->field_8c.field_0 = 0;
+    edit->field_8c.init();
     set_vftable(edit, &Class_0073b97c::vftable);
 }
 
 __forceinline void construct(Class_0073b8b0 *list)
 {
     list->FUN_00630e60();
-    construct_window_array(&list->field_54);
-    construct_window_array(&list->field_68);
-    construct_window_array(&list->field_7c);
-    list->field_90 = -1;
-    construct_window_array(&list->field_94);
-    list->field_a8 = 0;
+    construct_window_array(&list->field_78);
+    construct_window_array(&list->field_a0);
+    construct_window_array(&list->field_b4);
+    list->field_c8 = -1;
+    construct_window_array(&list->field_cc);
+    list->field_e0 = 0;
     set_vftable(list, &Class_0073b8b0::vftable);
 }
 
 __forceinline void construct(Class_0073b7fc *bar)
 {
     bar->FUN_0062b010();
-    bar->field_44 = 0;
+    bar->field_68 = 0;
     set_vftable(bar, &Class_0073b7fc::vftable);
-    bar->field_58 = 0;
-    bar->field_5c = 0;
-    bar->field_60 = 100;
+    bar->field_7c = 0;
+    bar->field_80 = 0;
+    bar->field_84 = 100;
 }
 
 __forceinline void construct(Class_0073b744 *box)
 {
     box->FUN_0062b010();
-    box->field_44 = 0;
-    box->field_48 = 0;
-    box->field_4c = 0;
-    box->field_50 = 0;
+    box->field_68 = 0;
+    box->field_6c = 0;
+    box->field_70 = 0;
+    box->field_74 = 0;
     set_vftable(box, &Class_0073b744::vftable);
 }
 
@@ -114,56 +114,56 @@ __forceinline void construct(Class_0073b690 *slider)
 {
     slider->FUN_006301c0();
     set_vftable(slider, &Class_0073b690::vftable);
-    slider->field_74 = 0;
-    slider->field_6c = 0;
-    slider->field_70 = 100;
+    slider->field_98 = 0;
+    slider->field_90 = 0;
+    slider->field_94 = 100;
 }
 
 __forceinline void construct(Class_0073b5e8 *bar)
 {
     bar->FUN_0062b010();
-    bar->field_44 = 0;
+    bar->field_68 = 0;
     set_vftable(bar, &Class_0073b5e8::vftable);
-    bar->field_50 = 0;
-    bar->field_48 = 0;
-    bar->field_4c = 100;
-    bar->field_54 = 1;
+    bar->field_74 = 0;
+    bar->field_6c = 0;
+    bar->field_70 = 100;
+    bar->field_78 = 1;
 }
 
 __forceinline void construct(Class_0073b520 *tabs)
 {
     tabs->FUN_0062b010();
-    construct_window_array(&tabs->field_44);
-    construct_window_array(&tabs->field_58);
-    tabs->field_6c = -1;
-    tabs->field_70 = 0;
+    construct_window_array(&tabs->field_68);
+    construct_window_array(&tabs->field_7c);
+    tabs->field_90 = -1;
+    tabs->field_94 = 0;
     set_vftable(tabs, &Class_0073b520::vftable);
 }
 
 __forceinline void construct(Class_0073b474 *image)
 {
     image->FUN_0062b010();
-    image->field_60 = 0;
+    image->field_84 = 0;
     set_vftable(image, &Class_0073b474::vftable);
 }
 
 __forceinline void construct(Class_0073b3c8 *movie)
 {
     movie->FUN_0062be40();
-    movie->field_68.FUN_00677620();
+    movie->field_88.FUN_00677620();
     set_vftable(movie, &Class_0073b3c8::vftable);
 }
 
 __forceinline void construct(Class_0073b1bc *window)
 {
     window->FUN_0065efc0();
-    window->field_34.field_0 = 0;
-    window->field_34.init();
-    window->field_38 = 0;
-    window->field_3c = 0;
-    window->field_48 = 0;
-    window->field_50 = 0;
-    construct_window_array(&window->field_54);
+    window->field_58.field_0 = 0;
+    window->field_58.init();
+    window->field_5c = 0;
+    window->field_60 = 0;
+    window->field_6c = 0;
+    window->field_74 = 0;
+    construct_window_array(&window->field_78);
     set_vftable(window, &Class_0073b1bc::vftable);
 }
 
@@ -268,7 +268,7 @@ int Class_0073b1bc::FUN_00627070(int resource, Class_0073c898 *look)
                                "Video", "AnimButton" };
     DWORD extended = 0;
     char text[MAX_PATH];
-    if (field_38 || field_54.field_8)
+    if (field_5c || field_78.field_8)
         return 0;
     if (!look)
         look = DAT_00a3d2ec[0];
@@ -282,7 +282,7 @@ int Class_0073b1bc::FUN_00627070(int resource, Class_0073c898 *look)
     if (!at)
         return 0;
     if (in<DialogTemplateEx>(at)->field_2 == 0xffff) {
-        field_38 = in<DialogTemplateEx>(at)->field_c;
+        field_5c = in<DialogTemplateEx>(at)->field_c;
         extended = in<DialogTemplateEx>(at)->field_8;
         place.left = in<DialogTemplateEx>(at)->field_12;
         place.top = in<DialogTemplateEx>(at)->field_14;
@@ -290,25 +290,25 @@ int Class_0073b1bc::FUN_00627070(int resource, Class_0073c898 *look)
         place.bottom = in<DialogTemplateEx>(at)->field_18 + place.top;
         int count = in<DialogTemplateEx>(at)->field_10;
         at = after<DialogTemplateEx>(at);
-        field_38 &= ~0x20;
+        field_5c &= ~0x20;
         // No menu and no class of its own
         if (*(const DWORD *)at) {
-            field_38 = 0;
+            field_5c = 0;
             return 0;
         }
         at += 2;
         if (*at) {
             to_text(at, text);
             at += wcslen(at) + 1;
-            field_34.assign(text);
+            field_58.assign(text);
         }
-        if (field_38 & DS_SETFONT) {
+        if (field_5c & DS_SETFONT) {
             to_text(at + 3, text);
             at += wcslen(at + 3) + 4;
         }
-        place = FUN_00628840(&place, look, field_38);
+        place = FUN_00628840(&place, look, field_5c);
         if (!Class_0073c8d0::FUN_0065f100(&place, look)) {
-            field_38 = 0;
+            field_5c = 0;
             return 0;
         }
         for (int i = 0; i < count; i++) {
@@ -330,7 +330,7 @@ int Class_0073b1bc::FUN_00627070(int resource, Class_0073c898 *look)
                     if (!_stricmp(text, classes[number]))
                         break;
                 if (number < 0) {
-                    field_38 = 0;
+                    field_5c = 0;
                     return 0;
                 }
                 kind = number;
@@ -354,33 +354,33 @@ int Class_0073b1bc::FUN_00627070(int resource, Class_0073c898 *look)
             FUN_00628b20(kind, &place, style, shown, id, image, text);
         }
     } else {
-        field_38 = in<DialogTemplate>(at)->field_0;
+        field_5c = in<DialogTemplate>(at)->field_0;
         place.left = in<DialogTemplate>(at)->field_a;
         place.top = in<DialogTemplate>(at)->field_c;
         place.right = in<DialogTemplate>(at)->field_e + place.left;
         place.bottom = in<DialogTemplate>(at)->field_10 + place.top;
         int count = in<DialogTemplate>(at)->field_8;
         at = after<DialogTemplate>(at);
-        field_38 &= ~0x20;
+        field_5c &= ~0x20;
         if (*(const DWORD *)at) {
-            field_38 = 0;
+            field_5c = 0;
             return 0;
         }
         at += 2;
         if (*at) {
             to_text(at, text);
             at += wcslen(at) + 1;
-            field_34.assign(text);
+            field_58.assign(text);
         }
-        if (field_38 & DS_SETFONT) {
+        if (field_5c & DS_SETFONT) {
             // The font's size is taken for its name's first letter, which
             // nothing reads
             to_text(at, text);
             at += wcslen(at + 1) + 2;
         }
-        place = FUN_00628840(&place, look, field_38);
+        place = FUN_00628840(&place, look, field_5c);
         if (!Class_0073c8d0::FUN_0065f100(&place, look)) {
-            field_38 = 0;
+            field_5c = 0;
             return 0;
         }
         for (int i = 0; i < count; i++) {
@@ -401,7 +401,7 @@ int Class_0073b1bc::FUN_00627070(int resource, Class_0073c898 *look)
                     if (!_stricmp(text, classes[number]))
                         break;
                 if (number < 0) {
-                    field_38 = 0;
+                    field_5c = 0;
                     return 0;
                 }
                 kind = number;
@@ -424,10 +424,10 @@ int Class_0073b1bc::FUN_00627070(int resource, Class_0073c898 *look)
             FUN_00628b20(kind, &place, style, 0, id, image, text);
         }
     }
-    field_48 |= (field_38 & 0x100 && look->values(0, 3) ? 0x40000 : 0) | 0xc000;
-    if (field_38 & WS_VISIBLE) {
-        field_38 &= ~WS_VISIBLE;
-        if (field_48 & 0x40000) {
+    field_6c |= (field_5c & 0x100 && look->values(0, 3) ? 0x40000 : 0) | 0xc000;
+    if (field_5c & WS_VISIBLE) {
+        field_5c &= ~WS_VISIBLE;
+        if (field_6c & 0x40000) {
             // From which side, when the extended style says it
             int from;
             if (extended & 0x2000) {
@@ -442,7 +442,7 @@ int Class_0073b1bc::FUN_00627070(int resource, Class_0073c898 *look)
         }
         FUN_00629520(5);
     }
-    return field_48 & 0x8000;
+    return field_6c & 0x8000;
 }
 
 int Class_0073b1bc::FUN_00628b20(int kind, const RECT *rect, DWORD style, DWORD extended, int id,
@@ -686,7 +686,7 @@ extern "C" Class_0073b1bc *__stdcall FUN_006279d0(
     if (slides)
         window->FUN_00629d30(window->field_20.left, window->field_20.top * 2 - place.top, -1);
     if (kind & 0x1000 && !FUN_0040b030()) {
-        window->field_48 |= 0x20000;
+        window->field_6c |= 0x20000;
         FUN_00652db0(!FUN_0040b030());
     }
     if (!procedure)

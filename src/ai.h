@@ -270,7 +270,7 @@ public:
     int field_10;                       // the step it grows by
 };
 
-// What a player makes at +0x58 (0xd8 bytes; constructor 0x573920, given
+// What a player makes at +0x58 (0xe0 bytes; constructor 0x573920, given
 // the player): counted, references at +4. AddResearch and 0x58db40 call
 // 0x576e90 on it after a change.
 class Class_0073aa64 : public Class_0073d16c {
@@ -291,11 +291,11 @@ public:
 
     // What to research
     unsigned FUN_00573a90(unsigned a, unsigned id);     // the best field_c there is in
-                                        // field_5c of field_8 a, in id's group
-    int FUN_00573ae0();                 // which of field_48's, by its worth, or -1
-    int FUN_00573c50();                 // which of field_5c's, or -1
-    int FUN_00573d30(unsigned mask);    // the quickest of field_48's for the mask, or -1
-    int FUN_00573db0();                 // the quickest for a field_70 there's none for
+                                        // field_64 of field_8 a, in id's group
+    int FUN_00573ae0();                 // which of field_50's, by its worth, or -1
+    int FUN_00573c50();                 // which of field_64's, or -1
+    int FUN_00573d30(unsigned mask);    // the quickest of field_50's for the mask, or -1
+    int FUN_00573db0();                 // the quickest for a field_78 there's none for
     void FUN_00573ed0();                // the best of all queued, while the queue's empty
     int FUN_00574580(int item, int *cost);  // the time to research the item and what it
                                         // needs, 0x10000 if it can't be; its cost added
@@ -334,15 +334,15 @@ public:
     Class_00730a1c *field_8;            // its player
     unsigned field_c;                   // bit 0: field_10 chosen again at the next tick;
                                         // bit 1: 0x575620's; both at first
-    int field_10[14];                   // its production records' ids by role, or -1
-    Class_0073aac8 field_48;
-    Class_0073aab8 field_5c;
-    Class_0073aaa8 field_70;
-    Class_0073aa98 field_84;
-    Class_0073aa78 field_98;
-    Class_0073aa88 field_ac;
-    Class_0073aa88 field_c0;
-    unsigned field_d4;                  // bits: what 0x573ed0 may research; all at first
+    int field_10[16];                   // its production records' ids by role, or -1
+    Class_0073aac8 field_50;
+    Class_0073aab8 field_64;
+    Class_0073aaa8 field_78;
+    Class_0073aa98 field_8c;
+    Class_0073aa78 field_a0;
+    Class_0073aa88 field_b4;
+    Class_0073aa88 field_c8;
+    unsigned field_dc;                  // bits: what 0x573ed0 may research; all at first
 };
 
 // --- the computer player in a level ------------------------------------------

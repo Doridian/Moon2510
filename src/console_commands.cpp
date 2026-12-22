@@ -577,7 +577,7 @@ extern "C" int __stdcall FUN_00403ad0()
         int at_y = within(y, DAT_00767abc->field_8.top, DAT_00767abc->field_8.bottom - 1);
         Class_0073a940 *level = FUN_00469320(at_x, at_y);
         if (level) {
-            WORD players = DAT_00767a68->FUN_0047e0a0()->field_24 | 0x8000;
+            WORD players = DAT_00767a68->FUN_0047e0a0()->field_20 | 0x8000;
             FUN_004d0920(level, ~players, at_x, at_y, 0, 8);
             return 1;
         }
@@ -610,7 +610,7 @@ extern "C" int __stdcall FUN_00404200()
         int at_y = within(y, DAT_00767abc->field_8.top, DAT_00767abc->field_8.bottom - 1);
         Class_0073a940 *level = FUN_00469320(at_x, at_y);
         if (level) {
-            WORD players = DAT_00767a68->FUN_0047e0a0()->field_24 | 0x8000;
+            WORD players = DAT_00767a68->FUN_0047e0a0()->field_20 | 0x8000;
             FUN_004d0ef0(level, ~players, at_x, at_y, 0, 8, 50);
             return 1;
         }
@@ -627,7 +627,7 @@ extern "C" int __stdcall FUN_004042c0()
         int at_y = within(y, DAT_00767abc->field_8.top, DAT_00767abc->field_8.bottom - 1);
         Class_0073a940 *level = FUN_00469320(at_x, at_y);
         if (level) {
-            WORD players = DAT_00767a68->FUN_0047e0a0()->field_24;
+            WORD players = DAT_00767a68->FUN_0047e0a0()->field_20;
             FUN_004d1560(level, players, at_x, at_y, 0, 8);
             return 1;
         }
@@ -674,7 +674,7 @@ extern "C" int __stdcall FUN_00404490()
         int at_y = within(y, DAT_00767abc->field_8.top, DAT_00767abc->field_8.bottom - 1);
         Class_0073a940 *level = FUN_00469320(at_x, at_y);
         if (level) {
-            WORD players = DAT_00767a68->FUN_0047e0a0()->field_24;
+            WORD players = DAT_00767a68->FUN_0047e0a0()->field_20;
             FUN_004d1800(level, players, at_x, at_y, 0, 8);
             return 1;
         }

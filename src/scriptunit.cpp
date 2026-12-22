@@ -597,7 +597,7 @@ Type_006fe590 *Type_006fe590::FUN_005365a0(const char *text)
 
 int Class_00733b90::FUN_005367a0()
 {
-    return field_20;
+    return field_8->field_38;
 }
 
 int Class_0073619c::FUN_00536790()
@@ -670,7 +670,7 @@ int Class_00733b90::FUN_00536b40(Class_00733b90 *part)
 {
     if (!part)
         return 0;
-    return field_8->field_44 & part->field_8->field_30;
+    return field_8->field_48 & part->field_8->field_30;
 }
 
 int Class_0073619c::FUN_00536b70(Class_00730aec *object)
@@ -684,7 +684,7 @@ int Class_00733b90::FUN_00536bc0(Class_00733b90 *part)
 {
     if (!part)
         return 0;
-    return field_8->field_42 & part->field_8->field_30;
+    return field_8->field_46 & part->field_8->field_30;
 }
 
 int Class_0073619c::FUN_00536bf0(Class_00730aec *object)
@@ -698,7 +698,7 @@ int Class_00733b90::FUN_00536c40(Class_00733b90 *part)
 {
     if (!part)
         return 0;
-    return field_24 & part->field_8->field_30;
+    return field_20 & part->field_8->field_30;
 }
 
 int Class_0073619c::FUN_00536c70(Class_007372b8 *object)
@@ -730,7 +730,7 @@ int Class_0073a940::FUN_00536df0()
 
 int Class_0073a940::FUN_00536d00()
 {
-    return field_30;
+    return field_34;
 }
 
 int Class_0073619c::FUN_00536cb0()

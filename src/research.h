@@ -379,7 +379,7 @@ struct Type_0046e880 {
     int field_0;                        // the research item, by its index
     BYTE field_4;                       // 0 waiting, 1 held (0x46ec50 toggles it; not
                                         // numbered), 2 being researched (0x46f0f0)
-    BYTE unknown_5[3];
+    BYTE unknown_05[3];
     int field_8;                        // what's been paid for it: its cost less this is
                                         // what's left (0x46f0f0)
     int field_c[4];                     // what each of the player's parts paid: 0x46ea90

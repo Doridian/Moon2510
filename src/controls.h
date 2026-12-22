@@ -82,7 +82,7 @@ __forceinline T *new_part()
     T *part = (T *)FUN_006f32e0(sizeof(T));
     if (part) {
         part->FUN_0065efc0();
-        part->field_34 = 0;
+        part->field_58 = 0;
         set_vftable(part, &T::vftable);
         return part;
     }
@@ -93,15 +93,15 @@ __forceinline T *new_part()
 __forceinline void construct_control(Class_0073badc *control)
 {
     control->FUN_0065efc0();
-    control->field_34 = 0;
-    control->field_38 = 0;
-    control->field_40 = 0;
+    control->field_58 = 0;
+    control->field_5c = 0;
+    control->field_64 = 0;
 }
 
 __forceinline void destroy_control(Class_0073badc *control)
 {
     set_vftable(control, &Class_0073badc::vftable);
-    let_go_window(control->field_38);
+    let_go_window(control->field_5c);
     control->FUN_0065f090();
 }
 

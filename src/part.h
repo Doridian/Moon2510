@@ -254,7 +254,7 @@ class Type_00675a30 {
 public:
     int FUN_00675910();                 // a reference given up: how many are left
 
-    BYTE unknown_0[0x14];
+    BYTE unknown_00[0x14];
     int field_14;                       // the references
 };
 

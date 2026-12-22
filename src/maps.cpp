@@ -221,12 +221,12 @@ extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, unsigne
             stream.FUN_006f5d30(&made, name, magic, 1);
     } else
         stream.FUN_006f5d30(id, name, magic, 1);
-    if (DAT_00767abc->field_44.field_4 == DAT_0073ded8)
+    if (DAT_00767abc->field_48.field_4 == DAT_0073ded8)
         land.assign(name);
     else {
         {
             Type_006fe590 path;
-            DAT_00759f58.FUN_006f7a70(&path, &DAT_00767abc->field_44.field_4);
+            DAT_00759f58.FUN_006f7a70(&path, &DAT_00767abc->field_48.field_4);
             land.ref(&path);
             path.release();
         }

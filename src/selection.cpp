@@ -287,10 +287,10 @@ void Class_00730f90::FUN_0048d690()
 {
     int i = -1;
     int count = 0;
-    field_210.FUN_00478340();
+    field_240.FUN_00478340();
     while (List<ByDeleting>::next_live_at(field_c[field_1c].field_0, i)) {
         Class_0072b6fc *object = (Class_0072b6fc *)field_c[field_1c].field_0->field_4[i];
-        object->FUN_00547ac0_s361(&field_210);
+        object->FUN_00547ac0_s361(&field_240);
         object->field_4 &= ~0x100;
         count++;
     }
@@ -301,7 +301,7 @@ void Class_00730f90::FUN_0048d690()
             DAT_00757544(&DAT_0076c114, "translateCommandFormPlatoon");
             DAT_00757544(&DAT_0076c110, "translateCommandFormPlatoonDescription");
         }
-        add_command(&field_210, 0x151, DAT_0076c114.field_0->field_c, 0,
+        add_command(&field_240, 0x151, DAT_0076c114.field_0->field_c, 0,
                     DAT_0076c110.field_0->field_c);
     }
     if (field_8->FUN_004c9000() && FUN_0047f7c0()) {
@@ -309,18 +309,18 @@ void Class_00730f90::FUN_0048d690()
         for (int j = 0; j < 4; j++)
             if (DAT_00767aac[j])
                 levels++;
-        if (levels <= 1 && field_8->field_8->field_224) {
+        if (levels <= 1 && field_8->field_8->field_28c) {
             START_STATIC(DAT_0076c10c, DAT_0076c118, 4, FUN_0048dc30)
             START_STATIC(DAT_0076c108, DAT_0076c118, 8, FUN_0048dc00)
             if (DAT_0076c10c.field_0->field_8 == 0) {
                 DAT_00757544(&DAT_0076c10c, "translateCommandGiveUnits");
                 DAT_00757544(&DAT_0076c108, "translateCommandGiveUnitsDescription");
             }
-            add_command(&field_210, 0x8e, DAT_0076c10c.field_0->field_c, 0x100,
+            add_command(&field_240, 0x8e, DAT_0076c10c.field_0->field_c, 0x100,
                         DAT_0076c108.field_0->field_c);
         }
     }
-    field_210.FUN_004783d0();
+    field_240.FUN_004783d0();
 }
 
 // What's selected can be given other commands: found again, once one of the
@@ -336,14 +336,14 @@ void Class_00730f90::FUN_0048dcc0()
             return;
         if (object->field_4 & 0x100) {
             is_kind(object, 0x10101) || is_kind(object, 0x4040101);     // not used
-            int count = field_210.field_8;
+            int count = field_240.field_8;
             FUN_0048d690();
-            if (field_210.field_8 != count) {
-                if (field_2f0)
-                    field_2f0->FUN_004d5490(1);
-            } else if (field_2f0)
-                field_2f0->FUN_004d5780(1);
-            field_234 = 0;
+            if (field_240.field_8 != count) {
+                if (field_344)
+                    field_344->FUN_004d5490(1);
+            } else if (field_344)
+                field_344->FUN_004d5780(1);
+            field_288 = 0;
             break;
         }
     }
@@ -522,7 +522,7 @@ int Class_00730f90::FUN_00481c60(int x, int y)
 {
     int layer = !FUN_00404130(-1);
     RECT edges = field_8->FUN_004c82b0()->field_8;
-    int border = field_8->FUN_004c82b0()->field_30;
+    int border = field_8->FUN_004c82b0()->field_34;
     if (x <= edges.left + border || x >= edges.right - border - 1
         || y <= edges.top + border || y >= edges.bottom - border - 1)
         return 1;
@@ -739,12 +739,12 @@ extern "C" BYTE DAT_0076c160;
 // The tip closed and what it was for let go of, inline (as in
 // src/interface.cpp), and where the game calls the release
 #define CLOSE_TIP(clear)                                                        \
-    if (field_340 > 0) {                                                        \
-        field_340 = 0;                                                          \
-        clear_window(field_2cc);                                                \
-        if (field_334 && field_334->FUN_00546c50_s3())                          \
-            field_334->FUN_0063aa60();                                          \
-        clear(field_334);                                                       \
+    if (field_394 > 0) {                                                        \
+        field_394 = 0;                                                          \
+        clear_window(field_320);                                                \
+        if (field_388 && field_388->FUN_00546c50_s3())                          \
+            field_388->FUN_0063aa60();                                          \
+        clear(field_388);                                                       \
     }
 static __forceinline void clear_called(Class_007310a8 *&slot)
 {
@@ -812,19 +812,19 @@ int Class_00730f90::FUN_004827c0(int x, int y)
     CLOSE_TIP(clear_window)
     int number = DAT_00745378[FUN_00481c60(x, y)];
     int shift = 8;
-    if (field_238) {
+    if (field_28c) {
         shift = 0x10;
         number += 0x1c00;
     }
     ADD_SELECTED(live_inline, only_inline(this), number, shift)
-    return (field_1d0 << 24) + number;
+    return (field_200 << 24) + number;
 }
 
 static __forceinline Class_007310a8 *construct(Class_007310a8 *tip)
 {
     tip->FUN_0063a730();
-    tip->field_5c.field_0 = 0;
-    tip->field_5c.init();
+    tip->field_80.field_0 = 0;
+    tip->field_80.init();
     set_vftable(tip, &Class_007310a8::vftable);
     return tip;
 }
@@ -879,8 +879,8 @@ static __forceinline int apart(int a, int b)
     return apart;
 }
 #define NEAR()                                                                  \
-    (apart(field_338, DAT_00a3d530 / 8) <= DAT_0076cbb8                         \
-     && apart(field_33c, DAT_00a3d534 / 8) <= DAT_0076cbb8)
+    (apart(field_38c, DAT_00a3d530 / 8) <= DAT_0076cbb8                         \
+     && apart(field_390, DAT_00a3d534 / 8) <= DAT_0076cbb8)
 
 // Over an object; once it has stayed on one of the player's buildings for 20
 // calls, the building's name is shown
@@ -888,7 +888,7 @@ int Class_00730f90::FUN_00482ac0(Class_00730aec *object)
 {
     int number = DAT_00745378[FUN_00481e10(object)];
     int shift = 8;
-    if (field_238) {
+    if (field_28c) {
         shift = 0x10;
         number += 0x1c00;
     }
@@ -897,13 +897,13 @@ int Class_00730f90::FUN_00482ac0(Class_00730aec *object)
         if (object && is_kind(object, 0x10101) && has(field_8, object)) {
             if (!DAT_0076cbb8)
                 DAT_0076cbb8 = (int)(DAT_00a3d2e0 * 10.0f);
-            if (object != field_2cc) {
-                if (field_2cc) {
+            if (object != field_320) {
+                if (field_320) {
                     CLOSE_TIP(clear_called)
-                } else if (field_340 >= 20) {
-                    share_object(field_2cc, object);
-                    if (field_334 && field_334->FUN_00546c50_s3())
-                        field_334->FUN_0063aa60();
+                } else if (field_394 >= 20) {
+                    share_object(field_320, object);
+                    if (field_388 && field_388->FUN_00546c50_s3())
+                        field_388->FUN_0063aa60();
                     START_STATIC(DAT_0076c15c, DAT_0076c160, 1, FUN_004833d0)
                     Class_007310a8 *tip = make_tip();
                     Class_0072c744 *building = (Class_0072c744 *)object;
@@ -915,22 +915,22 @@ int Class_00730f90::FUN_00482ac0(Class_00730aec *object)
                     FUN_004e16a0(&DAT_0076c15c, (int)(DAT_00a3d2e0 * 80.0f), DAT_00a3d2ec[19], -1,
                                  0);
                     tip->FUN_00494ab0(DAT_0076c15c.field_0->field_c, building->field_fc == 0x1a);
-                    Class_007310a8 *old = field_334;
-                    field_334 = tip;
+                    Class_007310a8 *old = field_388;
+                    field_388 = tip;
                     if (tip)
                         tip->field_4++;
                     if (old)
                         old->give_up();
-                    field_338 = DAT_00a3d530 / 8;
-                    field_33c = DAT_00a3d534 / 8;
-                } else if (field_340 == 0) {
-                    field_338 = DAT_00a3d530 / 8;
-                    field_33c = DAT_00a3d534 / 8;
-                    field_340 = 1;
+                    field_38c = DAT_00a3d530 / 8;
+                    field_390 = DAT_00a3d534 / 8;
+                } else if (field_394 == 0) {
+                    field_38c = DAT_00a3d530 / 8;
+                    field_390 = DAT_00a3d534 / 8;
+                    field_394 = 1;
                 } else if (NEAR())
-                    field_340++;
+                    field_394++;
                 else
-                    field_340 = 0;
+                    field_394 = 0;
             } else if (!NEAR()) {
                 CLOSE_TIP(clear_window)
             }
@@ -938,7 +938,7 @@ int Class_00730f90::FUN_00482ac0(Class_00730aec *object)
             CLOSE_TIP(clear_called)
         }
     }
-    return (field_1d0 << 24) + number;
+    return (field_200 << 24) + number;
 }
 #undef EITHER
 
@@ -956,37 +956,37 @@ static __forceinline void give(Class_00730f90 *game, WORD type)
 // held; orders: also while it shows the place of the orders 0x124 and 0x125
 void Class_00730f90::FUN_00489e10(int orders)
 {
-    if (field_238) {
-        if (field_238 == 1) {
+    if (field_28c) {
+        if (field_28c == 1) {
             give(this, 0xf3);
-            if (field_2f0)
-                field_2f0->FUN_004e2ae0(0);
+            if (field_344)
+                field_344->FUN_004e2ae0(0);
         } else {
             give(this, 0xf6);
-            if (field_2f0)
-                field_2f0->FUN_004e2b20(0);
+            if (field_344)
+                field_344->FUN_004e2b20(0);
         }
-        field_238 = 0;
+        field_28c = 0;
     }
-    switch (field_1d4) {
+    switch (field_204) {
     case 1:
-        field_1f4 = -1;
-        field_1f8 = -1;
-        field_3c.FUN_0053d860(0, &field_1fc, &field_202, field_208, field_1d5);
-        field_1d4 = 0;
-        field_1e4 = 2;
+        field_224 = -1;
+        field_228 = -1;
+        field_3c.FUN_0053d860(0, &field_22c, &field_232, field_238, field_205);
+        field_204 = 0;
+        field_214 = 2;
         break;
     case 4:
-        if (orders || (field_1e4 != 0x125 && field_1e4 != 0x124)) {
+        if (orders || (field_214 != 0x125 && field_214 != 0x124)) {
             field_3c.FUN_0053b500();
-            field_1d4 = 0;
-            field_1e4 = 2;
+            field_204 = 0;
+            field_214 = 2;
         }
         break;
     case 2:
     case 3:
-        field_1d4 = 0;
-        field_1e4 = 2;
+        field_204 = 0;
+        field_214 = 2;
         break;
     }
     field_38 = -1;
@@ -1087,49 +1087,49 @@ int Class_00730f90::FUN_004814f0(BYTE by, BYTE how, Class_00730aec *like)
 #define STAYS()                                                                 \
     (DIALOG(16) || DIALOG(17) || DIALOG(20) || DIALOG(22) || DIALOG(10) || DIALOG(12)   \
      || DIALOG(14)                                                              \
-     || DIALOG(18) && (((Class_00734c84 *)field_2e8)->FUN_0062f4c0() == 1       \
+     || DIALOG(18) && (((Class_00734c84 *)field_33c)->FUN_0062f4c0() == 1       \
                        || some(&field_c[field_1c])))
 
 // What the interface shows of what's selected, again; mouse: what the mouse
 // is doing, and the orders kept, aren't given up
 void Class_00730f90::FUN_00489f80(int orders, int all, int mouse)
 {
-    switch (field_1d4) {
+    switch (field_204) {
     case 1:
         if (!mouse) {
-            field_1f4 = -1;
-            field_1f8 = -1;
-            field_3c.FUN_0053d860(0, &field_1fc, &field_202, field_208, field_1d5);
-            field_1d4 = 0;
-            field_1e4 = 2;
+            field_224 = -1;
+            field_228 = -1;
+            field_3c.FUN_0053d860(0, &field_22c, &field_232, field_238, field_205);
+            field_204 = 0;
+            field_214 = 2;
         }
         break;
     case 4:
-        if (all || (field_1e4 != 0x125 && field_1e4 != 0x124)) {
+        if (all || (field_214 != 0x125 && field_214 != 0x124)) {
             field_3c.FUN_0053b500();
-            field_1d4 = 0;
-            field_1e4 = 2;
+            field_204 = 0;
+            field_214 = 2;
         }
         break;
     case 2:
     case 3:
-        field_1d4 = 0;
-        field_1e4 = 2;
+        field_204 = 0;
+        field_214 = 2;
         break;
     }
     if (!mouse)
         field_38 = -1;
-    if (!orders && field_238 && (!mouse || !live(&field_c[field_1c]))) {
-        if (field_238 == 1) {
+    if (!orders && field_28c && (!mouse || !live(&field_c[field_1c]))) {
+        if (field_28c == 1) {
             give(this, 0xf3);
-            if (field_2f0)
-                field_2f0->FUN_004e2ae0(0);
+            if (field_344)
+                field_344->FUN_004e2ae0(0);
         } else {
             give(this, 0xf6);
-            if (field_2f0)
-                field_2f0->FUN_004e2b20(0);
+            if (field_344)
+                field_344->FUN_004e2b20(0);
         }
-        field_238 = 0;
+        field_28c = 0;
     }
     if (live(&field_c[field_1c])) {
         int i = -1;
@@ -1138,19 +1138,19 @@ void Class_00730f90::FUN_00489f80(int orders, int all, int mouse)
         if (first->FUN_00477690() && bit_of(first->FUN_00477690()) == bit_of(field_8))
             FUN_0048d690();
         else
-            field_210.FUN_00478340();
+            field_240.FUN_00478340();
     } else
-        field_210.FUN_00478340();
-    if (field_2f0)
-        field_2f0->FUN_004d5490(0);
-    if (field_2e8) {
-        if (field_2e8->FUN_00546c50_s3()) {
+        field_240.FUN_00478340();
+    if (field_344)
+        field_344->FUN_004d5490(0);
+    if (field_33c) {
+        if (field_33c->FUN_00546c50_s3()) {
             if (!STAYS()) {
-                field_2e8->FUN_006278e0(-1);
-                clear_window(field_2e8);
+                field_33c->FUN_006278e0(-1);
+                clear_window(field_33c);
             }
         } else
-            clear_window(field_2e8);
+            clear_window(field_33c);
     }
     if (DAT_00a3d258) {
         int shown = DAT_00a3d258->FUN_004f3040();
@@ -1160,12 +1160,12 @@ void Class_00730f90::FUN_00489f80(int orders, int all, int mouse)
             FUN_00652a70(0);
     }
     if (!all) {
-        if (field_2f8)
-            field_2f8->FUN_004eee10();
-        if (field_2fc)
-            field_2fc->FUN_004efe60();
-        if (field_300)
-            field_300->FUN_004f13b0();
+        if (field_34c)
+            field_34c->FUN_004eee10();
+        if (field_350)
+            field_350->FUN_004efe60();
+        if (field_354)
+            field_354->FUN_004f13b0();
     }
     field_3c.FUN_0053ea40();
     FUN_004834c0();
@@ -1176,40 +1176,40 @@ int Class_00730f90::FUN_00487c80(const Type_004127b0 *from, const Type_004127b0 
 {
     if (stopped())
         return 1;
-    if (field_1d4 != 1) {
+    if (field_204 != 1) {
         if (DAT_00a3d520 & 2)
             return 1;
-        if (field_1d4 == 4)
+        if (field_204 == 4)
             field_3c.FUN_0053b500();
-        field_1d4 = 1;
+        field_204 = 1;
         if (CONTROL())
-            field_1d5 = 1;
+            field_205 = 1;
         else if (ALT())
-            field_1d5 = 2;
+            field_205 = 2;
         else
-            field_1d5 = 0;
+            field_205 = 0;
         FUN_004834c0();
     }
     int x = DAT_009dcd8c;
     int y = DAT_009dcd90;
-    if (field_1f4 == -1) {
+    if (field_224 == -1) {
         if (x != -1) {
-            field_1f4 = x;
-            field_1f8 = y;
-            field_1fc.field_0 = field_1f4;
-            field_1fc.field_2 = field_1f8;
-            field_1fc.field_4 = position->field_4;
-            field_202.copy(field_1fc);
-            field_208 = DAT_009dc880;
-            field_3c.FUN_0053d860(1, &field_1fc, &field_202, field_208, field_1d5);
+            field_224 = x;
+            field_228 = y;
+            field_22c.field_0 = field_224;
+            field_22c.field_2 = field_228;
+            field_22c.field_4 = position->field_4;
+            field_232.copy(field_22c);
+            field_238 = DAT_009dc880;
+            field_3c.FUN_0053d860(1, &field_22c, &field_232, field_238, field_205);
         }
     } else if (x != -1) {
         Type_004127b0 to(x, y, position->field_4);
-        if (!same(to, field_202)) {
-            field_3c.FUN_0053d860(0, &field_1fc, &field_202, field_208, field_1d5);
-            field_202.copy(to);
-            field_208 = DAT_009dc880;
-            field_3c.FUN_0053d860(1, &field_1fc, &field_202, field_208, field_1d5);
+        if (!same(to, field_232)) {
+            field_3c.FUN_0053d860(0, &field_22c, &field_232, field_238, field_205);
+            field_232.copy(to);
+            field_238 = DAT_009dc880;
+            field_3c.FUN_0053d860(1, &field_22c, &field_232, field_238, field_205);
         }
     }
     return 1;
@@ -1218,15 +1218,15 @@ int Class_00730f90::FUN_00487c80(const Type_004127b0 *from, const Type_004127b0 
 // The left button pressed: where a drag would begin
 int Class_00730f90::FUN_00487e70(const Type_004127b0 *position, int a)
 {
-    if (!stopped() && field_1d4 != 1 && !(DAT_00a3d520 & 2)) {
+    if (!stopped() && field_204 != 1 && !(DAT_00a3d520 & 2)) {
         field_8->FUN_004c82b0();
-        field_1f4 = DAT_009dcd8c;
-        field_1f8 = DAT_009dcd90;
-        if (field_1f4 != -1) {
-            field_202.field_0 = field_1fc.field_0 = field_1f4;
-            field_202.field_2 = field_1fc.field_2 = field_1f8;
-            field_202.field_4 = field_1fc.field_4 = position->field_4;
-            field_208 = DAT_009dc880;
+        field_224 = DAT_009dcd8c;
+        field_228 = DAT_009dcd90;
+        if (field_224 != -1) {
+            field_232.field_0 = field_22c.field_0 = field_224;
+            field_232.field_2 = field_22c.field_2 = field_228;
+            field_232.field_4 = field_22c.field_4 = position->field_4;
+            field_238 = DAT_009dc880;
         }
     }
     return 1;
@@ -1238,19 +1238,19 @@ int Class_00730f90::FUN_00487f10(int a, int b)
 {
     if (stopped())
         return 1;
-    if (field_1d4 == 1) {
+    if (field_204 == 1) {
         FUN_00489e10(0);
-        field_1f4 = -1;
-        field_1f8 = -1;
+        field_224 = -1;
+        field_228 = -1;
         if (!DAT_007456f8) {
-            FUN_00480550(field_1fc.field_0, field_1fc.field_2, field_202.field_0,
-                         field_202.field_2, !surface_shown(), field_1d5);
-            field_3c.FUN_0053d860(0, &field_1fc, &field_202, field_208, field_1d5);
+            FUN_00480550(field_22c.field_0, field_22c.field_2, field_232.field_0,
+                         field_232.field_2, !surface_shown(), field_205);
+            field_3c.FUN_0053d860(0, &field_22c, &field_232, field_238, field_205);
             FUN_00489f80(1, 0, 0);
         } else {
-            FUN_00480930(field_1fc.field_0, field_1fc.field_2, field_202.field_0,
-                         field_202.field_2, !surface_shown(), field_208, field_1d5);
-            field_3c.FUN_0053d860(0, &field_1fc, &field_202, field_208, field_1d5);
+            FUN_00480930(field_22c.field_0, field_22c.field_2, field_232.field_0,
+                         field_232.field_2, !surface_shown(), field_238, field_205);
+            field_3c.FUN_0053d860(0, &field_22c, &field_232, field_238, field_205);
             FUN_00489f80(1, 0, 0);
         }
     } else
@@ -1326,7 +1326,7 @@ void Class_00730f90::FUN_00488d60(Held<Class_00730aec> object)
         Type_004127b0 tile(&found);
         WORD type = DAT_0072e86c[cursor].field_2;
         if (type == 0x34)
-            type = field_1e4;
+            type = field_214;
         if (type == 2)
             break;
         int number = type;
@@ -1334,8 +1334,8 @@ void Class_00730f90::FUN_00488d60(Held<Class_00730aec> object)
         if (!fits_layer(entry->field_5, tile.field_4))
             break;
         int ticks = shown_for(number);
-        field_1cc = DAT_00759f2c;
-        field_1d0 = ticks;
+        field_1fc = DAT_00759f2c;
+        field_200 = ticks;
         Class_0072dd94 *command = make_command(number);
         command->field_10[0] = tile.field_0;
         command->field_10[1] = tile.field_2;
@@ -1351,19 +1351,19 @@ void Class_00730f90::FUN_00488d60(Held<Class_00730aec> object)
             FUN_00489e10(0);
             if (CONTROL()) {
                 if (!unit->FUN_0049bd90_s295()) {
-                    field_1cc = DAT_00759f2c;
-                    field_1d0 = 0x20;
+                    field_1fc = DAT_00759f2c;
+                    field_200 = 0x20;
                     FUN_0047fed0(unit, 1, field_1c);
                 }
             } else if (ALT()) {
                 if (unit->FUN_0049bd90_s295()) {
-                    field_1cc = DAT_00759f2c;
-                    field_1d0 = 0x20;
+                    field_1fc = DAT_00759f2c;
+                    field_200 = 0x20;
                     FUN_00480330(unit);
                 }
             } else {
-                field_1cc = DAT_00759f2c;
-                field_1d0 = 0x20;
+                field_1fc = DAT_00759f2c;
+                field_200 = 0x20;
                 FUN_00480330(0);
                 if (unit)
                     FUN_0047fed0(unit, 1, field_1c);
@@ -1392,7 +1392,7 @@ void Class_00730f90::FUN_004889f0(int x, int y)
     }
     WORD type = DAT_0072e86c[cursor].field_0;
     if (type == 0x34)
-        type = field_1e4;
+        type = field_214;
     if (type == 2)
         return;
     int number = type;
@@ -1401,8 +1401,8 @@ void Class_00730f90::FUN_004889f0(int x, int y)
     if (!fits_layer(entry->field_5, layer))
         return;
     int ticks = shown_for(number);
-    field_1cc = DAT_00759f2c;
-    field_1d0 = ticks;
+    field_1fc = DAT_00759f2c;
+    field_200 = ticks;
     Class_0072dd94 *command = make_command(number);
     command->field_10[0] = x;
     command->field_10[1] = y;
@@ -1414,13 +1414,13 @@ void Class_00730f90::FUN_004889f0(int x, int y)
 
 void Class_00730f90::FUN_0048d2d0()
 {
-    field_1e8 = 0;
-    field_1ec = 0;
-    switch (field_1d4) {
+    field_218 = 0;
+    field_21c = 0;
+    switch (field_204) {
     case 1:
-        field_1f4 = -1;
-        field_1f8 = -1;
-        field_3c.FUN_0053d860(0, &field_1fc, &field_202, field_208, field_1d5);
+        field_224 = -1;
+        field_228 = -1;
+        field_3c.FUN_0053d860(0, &field_22c, &field_232, field_238, field_205);
         break;
     case 4:
         field_3c.FUN_0053b500();
@@ -1431,13 +1431,13 @@ void Class_00730f90::FUN_0048d2d0()
 // The same, inline
 static __forceinline void leave(Class_00730f90 *game)
 {
-    game->field_1e8 = 0;
-    game->field_1ec = 0;
-    switch (game->field_1d4) {
+    game->field_218 = 0;
+    game->field_21c = 0;
+    switch (game->field_204) {
     case 1:
-        game->field_1f4 = -1;
-        game->field_1f8 = -1;
-        game->field_3c.FUN_0053d860(0, &game->field_1fc, &game->field_202, game->field_208, game->field_1d5);
+        game->field_224 = -1;
+        game->field_228 = -1;
+        game->field_3c.FUN_0053d860(0, &game->field_22c, &game->field_232, game->field_238, game->field_205);
         break;
     case 4:
         game->field_3c.FUN_0053b500();
@@ -1456,15 +1456,15 @@ static __forceinline int allowed(int number, int layer)
 // or two tiles, a building
 void Class_00730f90::FUN_0048d000()
 {
-    switch (field_1e0) {
+    switch (field_210) {
     case 0: {
         Type_004127b0 tile(0, 0, 0);
         field_3c.FUN_0053b9a0(&tile);
-        Type_004589d0 *entry = FUN_00458a60(field_1e4);
+        Type_004589d0 *entry = FUN_00458a60(field_214);
         if (!fits_layer(entry->field_5, tile.field_4))
             return;
         Class_0072dd94 *command = (Class_0072dd94 *)FUN_004614b0(sizeof(Class_0072dd94));
-        command = command ? command->FUN_00455b50(field_1e4) : 0;
+        command = command ? command->FUN_00455b50(field_214) : 0;
         command->field_10[0] = tile.field_0;
         command->field_10[1] = tile.field_2;
         command->field_10[2] = tile.field_4;
@@ -1481,20 +1481,20 @@ void Class_00730f90::FUN_0048d000()
         Type_004127b0 from(0, 0, 0);
         Type_004127b0 to(0, 0, 0);
         field_3c.FUN_0053ba90(&from, &to);
-        Type_004589d0 *entry = FUN_00458a60(field_1e4);
+        Type_004589d0 *entry = FUN_00458a60(field_214);
         if (!fits_layer(entry->field_5, from.field_4))
             return;
         Class_0072dd94 *command = (Class_0072dd94 *)FUN_004614b0(sizeof(Class_0072dd94));
-        command = command ? command->FUN_00455b50(field_1e4) : 0;
+        command = command ? command->FUN_00455b50(field_214) : 0;
         command->field_10[0] = from.field_0;
         command->field_10[1] = from.field_2;
         command->field_10[2] = from.field_4;
         command->field_10[3] = to.field_0;
         command->field_10[4] = to.field_2;
         command->field_10[5] = to.field_4;
-        if (field_1ec) {
-            command->field_1c = field_1f0;
-            field_1ec = 0;
+        if (field_21c) {
+            command->field_1c = field_220;
+            field_21c = 0;
         }
         FUN_00491770(command, 0);
         release(command);
@@ -1506,11 +1506,11 @@ void Class_00730f90::FUN_0048d000()
         Type_004127b0 tile(0, 0, 0);
         int direction;
         field_3c.FUN_0053b9d0(&index, &tile, &direction);
-        Type_004589d0 *entry = FUN_00458a60(field_1e4);
+        Type_004589d0 *entry = FUN_00458a60(field_214);
         if (!fits_layer(entry->field_5, tile.field_4))
             return;
         Class_0072dd94 *command = (Class_0072dd94 *)FUN_004614b0(sizeof(Class_0072dd94));
-        command = command ? command->FUN_00455b50(field_1e4) : 0;
+        command = command ? command->FUN_00455b50(field_214) : 0;
         command->field_10[0] = tile.field_0;
         command->field_10[1] = tile.field_2;
         command->field_10[2] = tile.field_4;
@@ -1527,20 +1527,20 @@ void Class_00730f90::FUN_0048d000()
 // be, and maybe another of it held
 #define PUT(x, y, is_surface, leave_it)                                         \
     {                                                                           \
-        int border = field_8->FUN_004c82b0()->field_30;                         \
+        int border = field_8->FUN_004c82b0()->field_34;                         \
         if (x > edges.left + border && x < edges.right - border - 1             \
             && y > edges.top + border && y < edges.bottom - border - 1          \
             && FUN_00481c60(x, y) != 1) {                                       \
-            field_1cc = DAT_00759f2c;                                           \
-            field_1d0 = 0x23;                                                   \
+            field_1fc = DAT_00759f2c;                                           \
+            field_200 = 0x23;                                                   \
             int again = -1;                                                     \
-            if (field_1e0 == 7)                                                 \
+            if (field_210 == 7)                                                 \
                 again = field_3c.field_4c;                                      \
             if (field_3c.FUN_0053ae20(x, y, !is_surface)) {                     \
                 field_3c.FUN_0053d590();                                        \
                 FUN_0048d000();                                                 \
-                field_1d4 = 0;                                                  \
-                field_1e4 = 2;                                                  \
+                field_204 = 0;                                                  \
+                field_214 = 2;                                                  \
                 FUN_004834c0();                                                 \
             }                                                                   \
             if (again != -1 && more()) {                                        \
@@ -1551,11 +1551,11 @@ void Class_00730f90::FUN_0048d000()
                         field_3c.FUN_00539510(again, entry->field_5);           \
                     else                                                        \
                         field_3c.FUN_00539510(again, 3);                        \
-                    field_1d4 = 4;                                              \
-                    field_1e0 = 7;                                              \
-                    field_1e4 = 0x1c;                                           \
-                    field_1d8 = 0x11;                                           \
-                    field_1dc = 0;                                              \
+                    field_204 = 4;                                              \
+                    field_210 = 7;                                              \
+                    field_214 = 0x1c;                                           \
+                    field_208 = 0x11;                                           \
+                    field_20c = 0;                                              \
                     FUN_004891f0(0);                                            \
                     FUN_004834c0();                                             \
                 } else                                                          \
@@ -1569,7 +1569,7 @@ void Class_00730f90::FUN_0048d000()
 __forceinline int Class_00730f90::more()
 {
     if (field_8->field_8->field_2c != 3)
-        return field_238 != 0;
+        return field_28c != 0;
     return DAT_0075e650 != -1 && DAT_00a3d420[DAT_0075eb70[DAT_0075e650].field_4] & 0x80;
 }
 
@@ -1579,14 +1579,14 @@ void Class_00730f90::FUN_00488460()
         return;
     Class_00730aec *over = DAT_009dcd10;
     if (over) {
-        switch (field_1d4) {
+        switch (field_204) {
         case 0:
             FUN_00488d60(over);
             break;
         case 2:
             FUN_00488d60(over);
-            field_1d4 = 0;
-            field_1e4 = 2;
+            field_204 = 0;
+            field_214 = 2;
             FUN_004834c0();
             break;
         case 3:
@@ -1607,14 +1607,14 @@ void Class_00730f90::FUN_00488460()
     int x = DAT_009dcd8c;
     int y = DAT_009dcd90;
     if (x >= edges.left && x < edges.right && y >= edges.top && y < edges.bottom) {
-        switch (field_1d4) {
+        switch (field_204) {
         case 0:
             FUN_004889f0(x, y);
             break;
         case 2:
             FUN_004889f0(x, y);
-            field_1d4 = 0;
-            field_1e4 = 2;
+            field_204 = 0;
+            field_214 = 2;
             FUN_004834c0();
             break;
         case 3:
@@ -1633,7 +1633,7 @@ int Class_00730f90::FUN_004880f0(const Type_004127b0 *position, int a)
 {
     if (stopped())
         return 1;
-    if (field_210.FUN_00477e00(7) != -1) {
+    if (field_240.FUN_00477e00(7) != -1) {
         Class_0072dd94 *command = make_command(7);
         command->field_10[0] = high_byte(position->field_0);
         command->field_10[1] = high_byte(position->field_2);
@@ -1643,18 +1643,18 @@ int Class_00730f90::FUN_004880f0(const Type_004127b0 *position, int a)
         release(command);
         return 1;
     }
-    if (field_1e4 == 0xf8) {
+    if (field_214 == 0xf8) {
         FUN_004889f0(high_byte(position->field_0), high_byte(position->field_2));
-        if (field_1d4 == 2) {
-            field_1d4 = 0;
-            field_1e4 = 2;
+        if (field_204 == 2) {
+            field_204 = 0;
+            field_214 = 2;
             FUN_004834c0();
         }
-    } else if (field_1e4 >= 0x106 && field_1e4 <= 0x10b) {
+    } else if (field_214 >= 0x106 && field_214 <= 0x10b) {
         FUN_004889f0(high_byte(position->field_0), high_byte(position->field_2));
-        if (field_1d4 == 2) {
-            field_1d4 = 0;
-            field_1e4 = 2;
+        if (field_204 == 2) {
+            field_204 = 0;
+            field_214 = 2;
             FUN_004834c0();
         }
     }
@@ -1664,8 +1664,8 @@ int Class_00730f90::FUN_004880f0(const Type_004127b0 *position, int a)
 // The panel's first tab chosen again
 static __forceinline void first_tab(Class_00730f90 *game)
 {
-    if (DAT_00745710 && game->field_2f0 && DAT_00752078 & 0x10)
-        game->FUN_0048ba70(game->field_304[0]);
+    if (DAT_00745710 && game->field_344 && DAT_00752078 & 0x10)
+        game->FUN_0048ba70(game->field_358[0]);
 }
 
 // A double click: every vehicle of the kind of the one under the mouse
@@ -1679,8 +1679,8 @@ int Class_00730f90::FUN_004882c0(int a, int b)
         BYTE keys = held_keys();
         FUN_00489e10(0);
         if (FUN_004814f0(5, keys, object)) {
-            field_1cc = DAT_00759f2c;
-            field_1d0 = 0x20;
+            field_1fc = DAT_00759f2c;
+            field_200 = 0x20;
         }
         FUN_00489f80(1, 0, 0);
         first_tab(this);

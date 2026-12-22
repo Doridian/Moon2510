@@ -21,22 +21,22 @@ extern "C" int __stdcall FUN_00416680(int id, int b, int c, int d, int e, int f,
 
 void Class_0073a940::FUN_0055d300(Class_00730a1c *player)
 {
-    field_1c->FUN_00590430(player);
+    field_20->FUN_00590430(player);
 }
 
 void Class_0073a940::FUN_0055d320(Class_00730a1c *player)
 {
-    field_1c->FUN_00590480(player);
+    field_20->FUN_00590480(player);
 }
 
 void Class_0073a940::FUN_00561440()
 {
-    field_1c->FUN_005903d0();
+    field_20->FUN_005903d0();
 }
 
 void Class_0073a940::FUN_00561450()
 {
-    field_1c->FUN_005903b0();
+    field_20->FUN_005903b0();
 }
 
 // The position put on the ground, at the height between the four corners of
@@ -96,7 +96,7 @@ extern "C" void __stdcall FUN_00562860(Class_0073d150 **objects, int count)
 int Class_0073a940::FUN_00562890(unsigned point, int *x, int *y, unsigned *z, WORD *w)
 {
     unsigned value;
-    if (!field_174.lookup(point, value))
+    if (!field_178.lookup(point, value))
         return 0;
     *x = (value & 0xff) + field_8.left;
     *y = (value >> 8 & 0xff) + field_8.top;
@@ -108,12 +108,12 @@ int Class_0073a940::FUN_00562890(unsigned point, int *x, int *y, unsigned *z, WO
 void Class_0073a940::FUN_00562920(unsigned point, int x, int y, int z, WORD w)
 {
     unsigned value = (x - field_8.left) | (y - field_8.top) << 8 | (z ? 0x10000 : 0) | w << 17;
-    field_174.at(point) = value;
+    field_178.at(point) = value;
 }
 
 Class_0073a978::Entry *Class_0073a940::FUN_00562a70()
 {
-    return field_174.field_c == 0 ? 0 : (Class_0073a978::Entry *)-1;
+    return field_178.field_c == 0 ? 0 : (Class_0073a978::Entry *)-1;
 }
 
 Class_0073a978::Entry *Class_0073a940::FUN_00562a80(Class_0073a978::Entry *position,
@@ -121,7 +121,7 @@ Class_0073a978::Entry *Class_0073a940::FUN_00562a80(Class_0073a978::Entry *posit
                                                     WORD *w)
 {
     unsigned value;
-    position = field_174.next(position, *point, value);
+    position = field_178.next(position, *point, value);
     *x = (value & 0xff) + field_8.left;
     *y = (value >> 8 & 0xff) + field_8.top;
     *z = value >> 16 & 1;
@@ -131,50 +131,50 @@ Class_0073a978::Entry *Class_0073a940::FUN_00562a80(Class_0073a978::Entry *posit
 
 void Class_0073a940::FUN_00567ee0(int x, int y, int radius, int grow, int stay, int fade, int g)
 {
-    field_104.FUN_0056e270(x, y, radius, grow, stay, fade, g, -1);
+    field_108.FUN_0056e270(x, y, radius, grow, stay, fade, g, -1);
 }
 
 void Class_0073a940::FUN_00567f10(int x, int y, int radius, int grow, int stay, int fade, int g)
 {
-    field_104.FUN_0056e3f0(x, y, radius, grow, stay, fade, g);
+    field_108.FUN_0056e3f0(x, y, radius, grow, stay, fade, g);
 }
 
 void Class_0073a940::FUN_00567f40(int x, int y, int radius, int grow, int stay, int fade, int g,
                                   int h)
 {
-    field_104.FUN_0056e550(x, y, radius, grow, stay, fade, g, h, -1);
+    field_108.FUN_0056e550(x, y, radius, grow, stay, fade, g, h, -1);
 }
 
 void Class_0073a940::FUN_00567f80(int x, int y, int radius, int grow, int stay, int fade, int g,
                                   int h, int i)
 {
-    field_104.FUN_0056e6a0(x, y, radius, grow, stay, fade, g, h, i);
+    field_108.FUN_0056e6a0(x, y, radius, grow, stay, fade, g, h, i);
 }
 
 void Class_0073a940::FUN_00567fc0(int x, int y, int radius, int grow, int stay, int fade, int g,
                                   int h, int i, int j)
 {
-    field_104.FUN_0056e710(x, y, radius, grow, stay, fade, g, h, i, j);
+    field_108.FUN_0056e710(x, y, radius, grow, stay, fade, g, h, i, j);
 }
 
 void Class_0073a940::FUN_00568000(int grow, int stay, int fade, int strength, int direction)
 {
-    field_104.FUN_0056e910(grow, stay, fade, strength, direction);
+    field_108.FUN_0056e910(grow, stay, fade, strength, direction);
 }
 
 void Class_0073a940::FUN_00568030(int x, int y)
 {
-    field_104.FUN_0056ea30(x, y);
+    field_108.FUN_0056ea30(x, y);
 }
 
 void Class_0073a940::FUN_00568050(int x, int y, int strength)
 {
-    field_104.FUN_0056ec00(x, y, strength);
+    field_108.FUN_0056ec00(x, y, strength);
 }
 
 void Class_0073a940::FUN_00568070(int x, int y, int strength)
 {
-    field_104.FUN_0056ec80(x, y, strength);
+    field_108.FUN_0056ec80(x, y, strength);
 }
 
 void Class_0073a940::FUN_00568090()
@@ -188,22 +188,22 @@ void Class_0073a940::FUN_00568090()
 
 int Class_0073a940::FUN_00568100()
 {
-    return field_104.FUN_0056ed40();
+    return field_108.FUN_0056ed40();
 }
 
 int Class_0073a940::FUN_00568110()
 {
-    return field_104.FUN_0056ed60();
+    return field_108.FUN_0056ed60();
 }
 
 int Class_0073a940::FUN_00568120()
 {
-    return field_104.FUN_0056ed70();
+    return field_108.FUN_0056ed70();
 }
 
 int Class_0073a940::FUN_00568130(int x, int y)
 {
-    return field_104.FUN_0056ed80(x, y);
+    return field_108.FUN_0056ed80(x, y);
 }
 
 int Class_0073a940::FUN_00568150()
@@ -228,7 +228,7 @@ int Class_0073a940::FUN_005681a0()
 
 void Class_0073a940::FUN_005681b0(int light)
 {
-    field_e8 = light;
+    field_ec = light;
     for (int y = field_8.top >> 2; y < field_8.bottom >> 2; y++) {
         for (int x = field_8.left >> 2; x < field_8.right >> 2; x++) {
             Class_00733c70 **cell = &DAT_009cc8b8[y * GRID_WIDTH + x];
@@ -236,7 +236,7 @@ void Class_0073a940::FUN_005681b0(int light)
             while (List<Inline>::next_live(*cell, i)) {
                 Class_007372b8 *object = (Class_007372b8 *)(*cell)->field_4[i];
                 if (!object->field_30)
-                    object->FUN_00547ac0_s325(field_e8);
+                    object->FUN_00547ac0_s325(field_ec);
             }
         }
     }
@@ -262,33 +262,33 @@ int Class_0073a940::FUN_00568340()
 
 int Class_0073a940::FUN_005683e0(int x, int y, int z)
 {
-    return field_104.FUN_0056ed70() && DAT_0078b09c[y][x] >= 0xcc && !z;
+    return field_108.FUN_0056ed70() && DAT_0078b09c[y][x] >= 0xcc && !z;
 }
 
 int Class_0073a940::FUN_00568420(int x, int y, int z)
 {
-    return field_104.FUN_0056ed60() && DAT_0078b09c[y >> 2][x >> 2] >= 0xcc && !z;
+    return field_108.FUN_0056ed60() && DAT_0078b09c[y >> 2][x >> 2] >= 0xcc && !z;
 }
 
 void Class_0073a940::FUN_00568470(int id, int b, int c, int d, int e, int f, int ticks)
 {
     Type_00568470 record(id, b, c, d, e, f, ticks);
-    int index = field_190.field_8;
-    if (index >= field_190.field_8)
-        array_set_size(&field_190, index + 1);
-    field_190.field_4[index] = record;
+    int index = field_194.field_8;
+    if (index >= field_194.field_8)
+        array_set_size(&field_194, index + 1);
+    field_194.field_4[index] = record;
 }
 
 void Class_0073a940::FUN_005686e0()
 {
-    int count = field_190.field_8;
+    int count = field_194.field_8;
     for (int i = 0; i < count; ) {
-        if (field_190.field_4[i].field_18-- <= 0) {
-            Type_00568470 *record = field_190.field_4;
+        if (field_194.field_4[i].field_18-- <= 0) {
+            Type_00568470 *record = field_194.field_4;
             record += i;
             FUN_00416680(record->field_0, record->field_4, record->field_8, record->field_c,
                          record->field_10, record->field_14, -1);
-            field_190.remove_at(i);
+            field_194.remove_at(i);
             count--;
         } else
             i++;
@@ -297,7 +297,7 @@ void Class_0073a940::FUN_005686e0()
 
 void Class_0073a940::FUN_005687b0(Class_0073d150 *object)
 {
-    add_inline(&field_1a4, object, (Inline *)0);
+    add_inline(&field_1a8, object, (Inline *)0);
 }
 
 // An object added to a grid cell's array: the cell given, or by its
@@ -323,8 +323,8 @@ extern "C" int __stdcall FUN_00561850(Class_00730aec *object, int x, int y)
 // slot 303 first, with whether bit 2 is set
 int Class_0073a940::FUN_00561460(unsigned bits)
 {
-    field_3c++;
-    field_1c->FUN_005906a0(bits);
+    field_40++;
+    field_20->FUN_005906a0(bits);
     int slow = (bits & 0xff) >> 2 & 1;
     bits &= ~4;
     if (bits & 2) {
@@ -351,14 +351,14 @@ int Class_0073a940::FUN_00561460(unsigned bits)
             }
         }
     }
-    field_104.FUN_0056dd40(bits);
+    field_108.FUN_0056dd40(bits);
     FUN_005686e0();
-    int count = field_1a4.field_8;
+    int count = field_1a8.field_8;
     for (int n = 0; n < count; ) {
-        if (((Class_00732c88 *)field_1a4.field_4[n])->FUN_004b7f40(this))
+        if (((Class_00732c88 *)field_1a8.field_4[n])->FUN_004b7f40(this))
             n++;
         else {
-            List<Inline>::remove_at(&field_1a4, n);
+            List<Inline>::remove_at(&field_1a8, n);
             count--;
         }
     }

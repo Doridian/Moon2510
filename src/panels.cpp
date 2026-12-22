@@ -275,7 +275,7 @@ extern "C" int __stdcall FUN_0064f300(int page)
             if (has_dialog(name.field_0->field_c)) {
                 Class_0073b1bc *dialog = (Class_0073b1bc *)FUN_006f32e0(sizeof *dialog);
                 dialog = dialog ? dialog->FUN_00626db0(name.field_0->field_c, 0) : 0;
-                if (dialog->field_38 & 0x200) {
+                if (dialog->field_5c & 0x200) {
                     DAT_00a3d208->FUN_0062a030(dialog);
                     DAT_00a3d208->FUN_00629420(FUN_00654da0, 0, 1, 0);
                 } else {
@@ -546,7 +546,7 @@ extern "C" int FUN_00650240()
             DAT_00757544(&text, "translateInterfaceBarEnergy");
             tip->FUN_0063a7c0(text.field_0->field_c, label, 1, 0, 0);
             text.release();
-            tip->field_4c = DAT_00a3d254;
+            tip->field_70 = DAT_00a3d254;
         }
         part.right = free.right;
         part.left = part.right - look->found_font_let_go(0)->field_0['W' - ' '].field_2 * 7;
@@ -560,7 +560,7 @@ extern "C" int FUN_00650240()
             DAT_00757544(&text, "translateInterfaceBarMoney");
             tip->FUN_0063a7c0(text.field_0->field_c, label, 1, 0, 0);
             text.release();
-            tip->field_4c = DAT_00a3d254;
+            tip->field_70 = DAT_00a3d254;
         }
         part.right = free.right;
     }
@@ -812,8 +812,8 @@ extern "C" int __stdcall FUN_00654da0(Class_0073b1bc *window, unsigned message, 
                         FUN_006958c0(-1);
                         number = DAT_00767a68->FUN_0047e0a0()->field_1c;
                     } else {
-                        if (DAT_00767aac[0] && DAT_00767aac[0]->field_1c)
-                            result = DAT_00767aac[0]->field_1c->field_78;
+                        if (DAT_00767aac[0] && DAT_00767aac[0]->field_20)
+                            result = DAT_00767aac[0]->field_20->field_78;
                         number = -1;
                     }
                     FUN_0046a1c0(result, number);

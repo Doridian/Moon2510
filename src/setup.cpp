@@ -297,8 +297,8 @@ extern "C" void __stdcall EnableEndMissionButton_873(Class_0073ac24 *mission, in
 
 extern "C" void __stdcall FUN_00462df0(int enable)
 {
-    if (DAT_00767abc && DAT_00767abc->field_1c)
-        EnableEndMissionButton_873(DAT_00767abc->field_1c, enable);
+    if (DAT_00767abc && DAT_00767abc->field_20)
+        EnableEndMissionButton_873(DAT_00767abc->field_20, enable);
 }
 
 extern "C" int __stdcall FUN_00462e20(const char *file)
