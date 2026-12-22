@@ -523,7 +523,7 @@ static __forceinline void research(Class_0073aa64 *ai, unsigned id)
     int item = ai->FUN_005749d0(id);
     if (item < 0)
         return;
-    ai->field_8->LS_00470090(item);
+    ai->field_8->FUN_0046e880(item);
 }
 
 void Class_0073aa64::FUN_00573ed0()
@@ -949,7 +949,7 @@ void Class_0073aa64::FUN_005751d0(Class_00730f78 *group, unsigned id)
 }
 
 // 0x408c50 for a string of bytes
-extern "C" void __cdecl LS_004675e0(Type_006fe590 *out, const char *format, ...);
+extern "C" void __cdecl FUN_00408c50(Type_006fe590 *out, const char *format, ...);
 
 void Class_0073aa64::FUN_00575520(Class_00730f78 *group, unsigned id)
 {
@@ -958,7 +958,7 @@ void Class_0073aa64::FUN_00575520(Class_00730f78 *group, unsigned id)
     Type_00550230 *values = group->entry((WORD)id)->field_18;
     Type_006fe590 text;
     text.init();
-    LS_004675e0(&text, DAT_00749830, value(values, 21), value(values, 26),
+    FUN_00408c50(&text, DAT_00749830, value(values, 21), value(values, 26),
                  value(values, 33), value(values, 32), value(values, 29),
                  value(values, 30), value(values, 22));
     entry.field_0 = id;

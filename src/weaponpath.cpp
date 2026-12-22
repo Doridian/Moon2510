@@ -142,3 +142,226 @@ BYTE Class_0072d8d4::FUN_00453620(Class_00730aec *object, Type_004127b0 *to, Typ
     field_101 = PATH_CLEAR;
     return PATH_CLEAR;
 }
+
+// --- along a curve --------------------------------------------------------------
+
+extern "C" float DAT_00a69900[256];     // the cosines and the sines by 256ths of a turn
+extern "C" float DAT_00a69d00[256];
+
+// What's at a point: 3 something, given back, 4 the ground, by src/shot.cpp
+extern "C" int __stdcall FUN_004a3020(const Type_004127b0 *position, Class_0073d150 **object,
+                                      Class_0073d150 *except, int a);
+
+// How far two points are, in the same layer
+static __forceinline int between(const Type_004127b0 *a, const Type_004127b0 *b)
+{
+    int z = magnitude((a->field_4 & 0x1fff) - (b->field_4 & 0x1fff));
+    int y = magnitude(a->field_2 - b->field_2);
+    int x = magnitude(a->field_0 - b->field_0);
+    return ::length_of(x, y, z);
+}
+
+// How much higher a step is, of a way so long
+static __forceinline int rise(const Type_004127b0 *from, const Type_004127b0 *to)
+{
+    int length = between(from, to);
+    if (length > 0)
+        return (to->field_4 - from->field_4) * 0x4000 / length;
+    return 0;
+}
+
+// The height of the middle of an arc that begins `off` steeper than its chord,
+// `flat` long
+static __forceinline void raise_middle(Type_004127b0 *middle, int off, int flat)
+{
+    off &= 0xff;
+    middle->field_4 = (WORD)((1.0f - DAT_00a69900[off]) / DAT_00a69d00[off] * flat * 0.5f
+                             + middle->field_4);
+}
+
+// Whether a shot that begins at an angle gets to an object, or within a tile
+// of a point: 1 if straight there, 2 if only over the middle of its arc
+int Class_0072d8d4::FUN_00453fc0(const Type_004127b0 *from, int angle, Class_0073d150 *object,
+                                 const Type_004127b0 *to)
+{
+    Class_0073d150 *met = 0;
+    Type_004127b0 at(0, 0, 0);
+    int straight = 1;
+    int curved = 1;
+    Type_004127b0 middle(*from);
+    int x = middle.field_0 << 8;
+    int y = middle.field_2 << 8;
+    int curve_z = middle.field_4 << 8;
+    int z = curve_z - field_66;     // a 256th of what it's raised by, as the original has it
+    int length = between(from, to);
+    int way_x, way_y, way_z;
+    if (length > 0) {
+        way_x = (to->field_0 - from->field_0) * 0x4000 / length;
+        way_y = (to->field_2 - from->field_2) * 0x4000 / length;
+        way_z = (to->field_4 - from->field_4) * 0x4000 / length;
+    } else {
+        way_x = 0;
+        way_y = 0;
+        way_z = 0;
+    }
+    int i = 0;
+    int count = (length + 0x100) / 64;
+    middle.field_0 += (to->field_0 - from->field_0) / 2;
+    middle.field_2 += (to->field_2 - from->field_2) / 2;
+    middle.field_4 += (to->field_4 - from->field_4) / 2;
+    int flat = ::length_of(magnitude(from->field_0 - to->field_0),
+                           magnitude(from->field_2 - to->field_2));
+    int off = angle - slope_of((to->field_4 & 0x1fff) - (from->field_4 & 0x1fff), flat);
+    int curve_x = x;
+    int curve_y = y;
+    int curve_rise;
+    if (off) {
+        raise_middle(&middle, off, flat);
+        curve_rise = rise(from, &middle);
+    } else {
+        curve_rise = 0;
+        curved = 0;
+    }
+    int half = count / 2;
+    while (i < count) {
+        i++;
+        if (i == half && curved) {
+            curve_rise = rise(&middle, to);
+            curve_x = middle.field_0 << 8;
+            curve_y = middle.field_2 << 8;
+            curve_z = middle.field_4 << 8;
+        }
+        if (straight) {
+            x += way_x;
+            y += way_y;
+            z += way_z;
+        }
+        if (curved) {
+            curve_x += way_x;
+            curve_y += way_y;
+            curve_z += curve_rise;
+        }
+        if (straight) {
+            at.field_0 = x >> 8;
+            at.field_2 = y >> 8;
+            at.field_4 = z >> 8;
+            if ((short)at.field_4 < 0)
+                at.field_4 = 0;
+            switch (FUN_004a3020(&at, &met, field_50, 0)) {
+            case 3:
+                if (object ? met == object && met != field_50 : between(&at, to) < 0x100) {
+                    let_go(met);
+                    return 1;
+                }
+                if (met != field_50) {
+                    straight = 0;
+                    if (!curved) {
+                        let_go(met);
+                        return 0;
+                    }
+                }
+                break;
+            case 4:
+                let_go(met);
+                return 0;
+            }
+        }
+        if (curved) {
+            at.field_0 = curve_x >> 8;
+            at.field_2 = curve_y >> 8;
+            at.field_4 = curve_z >> 8;
+            if ((short)at.field_4 < 0)
+                at.field_4 = 0;
+            switch (FUN_004a3020(&at, &met, field_50, 0)) {
+            case 3:
+                if (object ? met == object && met != field_50 : between(&at, to) < 0x100) {
+                    let_go(met);
+                    return 2;
+                }
+                if (met != field_50) {
+                    curved = 0;
+                    if (!straight) {
+                        let_go(met);
+                        return 0;
+                    }
+                }
+                break;
+            case 4:
+                let_go(met);
+                return 0;
+            }
+        }
+    }
+    let_go(met);
+    return 1;
+}
+
+// And one that always goes by the arc, at its parameters' angle
+int Class_0072d8d4::FUN_00454af0(const Type_004127b0 *from, Class_0073d150 *object,
+                                 const Type_004127b0 *to)
+{
+    Class_0073d150 *met = 0;
+    Type_004127b0 at(0, 0, 0);
+    Type_004127b0 middle(*from);
+    int x = middle.field_0 << 8;
+    int y = middle.field_2 << 8;
+    int z = middle.field_4 << 8;
+    int length = between(from, to);
+    int way_x, way_y;
+    if (length > 0) {
+        way_x = (to->field_0 - from->field_0) * 0x4000 / length;
+        way_y = (to->field_2 - from->field_2) * 0x4000 / length;
+    } else {
+        way_x = 0;
+        way_y = 0;
+    }
+    int i = 0;
+    int count = (length + 0x100) / 64;
+    middle.field_0 += (to->field_0 - from->field_0) / 2;
+    middle.field_2 += (to->field_2 - from->field_2) / 2;
+    middle.field_4 += (to->field_4 - from->field_4) / 2;
+    int flat = ::length_of(magnitude(from->field_0 - to->field_0),
+                           magnitude(from->field_2 - to->field_2));
+    int off = values()->field_58
+              - slope_of((to->field_4 & 0x1fff) - (from->field_4 & 0x1fff), flat);
+    int way_z = 0;
+    if (off) {
+        raise_middle(&middle, off, flat);
+        way_z = rise(from, &middle);
+    }
+    int half = count / 2;
+    while (i < count) {
+        i++;
+        if (i == half) {
+            way_z = rise(&middle, to);
+            x = middle.field_0 << 8;
+            y = middle.field_2 << 8;
+            z = middle.field_4 << 8;
+        }
+        x += way_x;
+        y += way_y;
+        z += way_z;
+        at.field_0 = x >> 8;
+        at.field_2 = y >> 8;
+        at.field_4 = z >> 8;
+        if ((short)at.field_4 < 0)
+            at.field_4 = 0;
+        switch (FUN_004a3020(&at, &met, field_50, 0)) {
+        case 3:
+            if (object ? met == object && met != field_50 : between(&at, to) < 0x100) {
+                let_go(met);
+                return 1;
+            }
+            if (met != field_50) {
+                let_go(met);
+                return 0;
+            }
+            break;
+        case 4:
+            let_go(met);
+            return 0;
+        }
+    }
+    let_go(met);
+    return 1;
+}

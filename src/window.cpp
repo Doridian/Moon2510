@@ -34,7 +34,6 @@ extern "C" void __stdcall FUN_0066ea40(int active);
 extern "C" void __stdcall FUN_00681360(int sound, int done, int first);
 extern "C" void __stdcall FUN_006816e0(int sound, int value, int done);
 
-const WPARAM KEY_CONSOLE = 0xc0;       // the key left of 1: src/console.cpp's
 
 // The messages that the sounds' threads send the window
 const UINT WM_SOUND_1 = WM_USER + 1;
@@ -65,10 +64,6 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM a, LPARAM b)
         return 0;
     case WM_CLOSE:
         return 0;
-    case WM_KEYDOWN:
-        if (a == KEY_CONSOLE)
-            return 0;
-        break;
     case WM_SYSCOMMAND:
         if (a == SC_SCREENSAVE)
             return 1;

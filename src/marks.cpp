@@ -1915,16 +1915,6 @@ extern "C" Class_0073d078 *__stdcall FUN_00538790(Class_0073d078 *stream, Type_0
     return stream;
 }
 
-// As a game ends: no longer shown, and nothing held
-void Type_005381f0::LS_00539650()
-{
-    if (field_24)
-        FUN_0053b500();
-    clear(field_54, 0);
-    clear(field_5c, 0);
-    array_remove_all(&field_94);
-}
-
 // Whether an object is of a part in the level
 static __forceinline int is_in(Class_00730aec *object, Class_0073a940 *level)
 {

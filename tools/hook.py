@@ -63,6 +63,8 @@ class HookError(Exception):
 def load_table() -> list[tuple[int, str, str]]:
     """(address, name, status) from config/hooks.tsv. A game without its own
     has the first game's, at the addresses the pairs give its functions."""
+    if differ := game.pairs_differ():
+        raise HookError("the pairs differ: " + "; ".join(differ))
     if not TABLE.exists() and game.THIS is not game.FIRST:
         return placed()
     return read_table(TABLE)

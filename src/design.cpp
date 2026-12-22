@@ -63,7 +63,6 @@ static __forceinline void drop_meshes(Class_0073ae94 **end)
 // --- the texts let go of at exit ---------------------------------------------------
 //
 // The strings of functions that aren't ours yet; the others are beside theirs
-STATIC_TEXT(DAT_00780de4, FUN_004f9390)
 STATIC_TEXT(DAT_00780d94, FUN_004fdc50)
 STATIC_TEXT(DAT_00780d9c, FUN_004fdc80)
 STATIC_TEXT(DAT_00780da0, FUN_004fdcb0)
@@ -266,13 +265,13 @@ void Class_00734658::FUN_00502d30(int picture)
     part->field_8->field_58->FUN_0052b390(&record, &e, &f, &g, &h, &k);
     if (field_90 == 0) {
         FUN_00507c10(1, a, b, c, d);
-        FUN_00508300(1, e, f, g, h);
+        FUN_00508300(1, e, f, g, h, k);
         FUN_00508bb0(1, cost);
         FUN_00508d70(1, time);
     } else {
         cost = FUN_00509890();
         FUN_00507c10(1, a, b, c, d);
-        FUN_00508300(1, e, f, g, h);
+        FUN_00508300(1, e, f, g, h, k);
         FUN_00508bb0(1, cost);
         FUN_00508d70(0, -1);
     }
@@ -281,7 +280,8 @@ void Class_00734658::FUN_00502d30(int picture)
 
 STATIC_TEXT(DAT_00780d28, FUN_00503fe0)
 
-void Class_00734658::FUN_00503e30()
+// A design from nothing
+__forceinline void Class_00734658::start_design()
 {
     FUN_005066c0();
     field_9c = 0;
@@ -294,6 +294,11 @@ void Class_00734658::FUN_00503e30()
     FUN_00501470(0, &DAT_00780d28, -2);
     choose_kind(-2);
     field_94 = 2;
+}
+
+void Class_00734658::FUN_00503e30()
+{
+    start_design();
 }
 
 // --- a part chosen, and taken out ---------------------------------------------------
@@ -419,12 +424,6 @@ struct IdWords {
     }
 };
 
-static __forceinline int makes(Class_00732cc0 *record, const Type_004b9770 &design)
-{
-    return record->FUN_004b9700(&design) && record->field_1c == design.field_8
-        && record->field_4c.is(design.field_68.chars());
-}
-
 // Whether the design is still the record's: if not, it can be added or
 // change it
 void Class_00734658::FUN_004fee80()
@@ -452,6 +451,56 @@ void Class_00734658::FUN_004fee80()
         field_24c = 1;
         FUN_00509090();
     }
+}
+
+// The design made a record: added, or the one that's the same but for its
+// name changed
+void Class_00734658::FUN_00504010()
+{
+    Class_0073badc *control = (Class_0073badc *)FUN_0062a140(0x6029);
+    if (control)
+        control->FUN_0062b830(&field_1b0.field_68);
+    int script = ((Class_0073b744 *)FUN_0062a140(0x602a))->field_6c->FUN_00409090();
+    if (script != -1)
+        *(IdWords *)&field_1b0.field_8 = *(const IdWords *)&field_16c.field_4[script];
+    else
+        *(IdWords *)&field_1b0.field_8 = *(const IdWords *)&DAT_0073ded8;
+    if (field_94 == 3 && field_168 != -1) {
+        Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
+        Class_00732cc0 *old = part->field_8->field_58->FUN_0052d3a0(field_168);
+        if (old) {
+            LSType_00715ff0 name;
+            int same = FUN_0052b650(&name, old)->is(field_1b0.field_68.chars());
+            name.release();
+            if (same)
+                Class_00735134::FUN_0052bf90(&field_1b0);
+        }
+    }
+    Class_00732cc0 record;
+    Class_00732cc0 *known = DAT_00767a68->FUN_0047e0a0()->field_8->FUN_0046dee0()->FUN_0052d280(
+        &field_1b0);
+    record.FUN_004b9210(&field_1b0);
+    if (known) {
+        record.field_4 = known->field_4;
+        LSType_00715ff0 name;
+        int same = FUN_0052b650(&name, &record)->is(record.field_4c.chars());
+        name.release();
+        if (!same) {
+            DAT_00767a68->FUN_00491ef0(&record);
+            field_9c = 1;
+            field_a0 = known->field_4;
+            Type_004b9770 empty;
+            field_a4 = *empty.FUN_004b9770();
+            empty.field_68.release();
+            control = (Class_0073badc *)FUN_0062a140(0x6029);
+            if (control)
+                control->FUN_0062b8c0(&record.field_4c);
+        }
+    } else
+        DAT_00767a68->FUN_00491e60(&record);
+    FUN_005044a0(&record);
+    record.FUN_004b9460();
+    start_design();
 }
 
 // The record chosen changed to the design, which is new from then on
@@ -574,7 +623,7 @@ void Class_00734658::FUN_005066c0()
     field_184 = 13;
     field_188 = 13;
     FUN_00507c10(1, 0, 0, 0, field_90 ? -1 : 0);
-    FUN_00508300(0, -1, -1, -1, -1);
+    FUN_00508300(0, -1, -1, -1, -1, -1);
     FUN_00508bb0(1, 0);
     FUN_00508d70(field_90 ? -1 : 1, -1);
     field_248 = 0;
@@ -786,16 +835,16 @@ void Class_00734658::FUN_00508d70(int shown, int time)
         if (seconds < 60) {
             START_STATIC(DAT_00780c68, DAT_00780c70, 2, FUN_00509030)
             look_up(DAT_00780c68, "translateConstructorTimeSec");
-            FUN_00408c50(&DAT_00780c6c, DAT_00780c68.field_0->field_c, seconds);
+            LS_00408f00(&DAT_00780c6c, DAT_00780c68.field_0->field_c, seconds);
         } else if (seconds % 60) {
             START_STATIC(DAT_00780c64, DAT_00780c70, 4, FUN_00509000)
             look_up(DAT_00780c64, "translateConstructorTimeMinSec");
-            FUN_00408c50(&DAT_00780c6c, DAT_00780c64.field_0->field_c, seconds / 60,
+            LS_00408f00(&DAT_00780c6c, DAT_00780c64.field_0->field_c, seconds / 60,
                          seconds % 60);
         } else {
             START_STATIC(DAT_00780c60, DAT_00780c70, 8, FUN_00508fd0)
             look_up(DAT_00780c60, "translateConstructorTimeMin");
-            FUN_00408c50(&DAT_00780c6c, DAT_00780c60.field_0->field_c, seconds / 60);
+            LS_00408f00(&DAT_00780c6c, DAT_00780c60.field_0->field_c, seconds / 60);
         }
     }
     field_2cc->FUN_0062b8c0(&DAT_00780c6c);

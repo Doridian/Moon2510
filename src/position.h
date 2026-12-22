@@ -21,7 +21,7 @@ class Type_004127b0 {
 public:
     Type_004127b0();
     // Cleared or set inline
-    Type_004127b0(WORD x, WORD y, WORD z) : field_0(x), field_2(y), field_4(z) {}
+    __forceinline Type_004127b0(WORD x, WORD y, WORD z) : field_0(x), field_2(y), field_4(z) {}
 
     // Copied and added to, out of line where the game calls these and inline
     // elsewhere (copy, add)
@@ -57,9 +57,9 @@ public:
     int FUN_006ff990(Class_0073d078 *stream);   // read, as 0x6ff8e0
     // Left alone until its words are given; and 0x44b790, which gives them
     enum Unset { unset };
-    Type_004127b0(Unset) {}
+    __forceinline Type_004127b0(Unset) {}
     // From another, word by word
-    Type_004127b0(const Type_004127b0 *other)
+    __forceinline Type_004127b0(const Type_004127b0 *other)
         : field_0(other->field_0), field_2(other->field_2), field_4(other->field_4) {}
     Type_004127b0 *FUN_0044b790(WORD x, WORD y, WORD z);
 

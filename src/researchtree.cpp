@@ -495,7 +495,7 @@ void Class_00734a04::FUN_00516ab0(Type_00511020 *place, Class_00733b90 *part,
                 LSType_00715ff0 text;
                 text.init();
                 if (place->field_14 != -1)
-                    FUN_00408c50(&text, L"%d", place->field_14);
+                    LS_00408f00(&text, L"%d", place->field_14);
                 field_14c.field_4[place->field_3c * field_f8 + place->field_38]
                     ->FUN_0062b8c0(&text);
                 drop_text(text);
@@ -522,15 +522,15 @@ extern "C" int __stdcall FUN_00515150(int time, LSType_00715ff0 *out)
     if (time < 60) {
         START_STATIC(DAT_00780ad8, DAT_00780adc, 1, FUN_00515350)
         look_up(DAT_00780ad8, "translateResearchTreeTimeFormatSec");
-        FUN_00408c50(out, DAT_00780ad8.field_0->field_c, time);
+        LS_00408f00(out, DAT_00780ad8.field_0->field_c, time);
     } else if (time % 60) {
         START_STATIC(DAT_00780ad4, DAT_00780adc, 2, FUN_00515320)
         look_up(DAT_00780ad4, "translateResearchTreeTimeFormatMinSec");
-        FUN_00408c50(out, DAT_00780ad4.field_0->field_c, time / 60, time % 60);
+        LS_00408f00(out, DAT_00780ad4.field_0->field_c, time / 60, time % 60);
     } else {
         START_STATIC(DAT_00780ad0, DAT_00780adc, 4, FUN_005152f0)
         look_up(DAT_00780ad0, "translateResearchTreeTimeFormatMin");
-        FUN_00408c50(out, DAT_00780ad0.field_0->field_c, time / 60);
+        LS_00408f00(out, DAT_00780ad0.field_0->field_c, time / 60);
     }
     return time;
 }

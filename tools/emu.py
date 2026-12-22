@@ -100,6 +100,7 @@ class Layout:
         self.seen: set[Kind] = set()
         self.limits = SHORT
         self.hints: list[Hint] = []
+        self.stub_names: dict[int, str] = {}  # the imports' stubs
         # by call target: (argument, -1 ecx, None an address; + this; values)
         self.outputs: dict[int, list[tuple[int | None, int, list[int]]]] = {}
         self.hinted: dict[Kind, Hint | None] = {}
@@ -136,8 +137,11 @@ class Layout:
         if shape == REGS:
             return ("ecx", "edx")[off]
         if shape == RETS:
-            what = off % 16
-            return f"{off // 16:08x}()" + (f".out{what - 2}" if what else "")
+            what, k = off % 16, (off // 16 - CODES) // 16
+            # a call by a pointer: where the pointer is, not the stub made up for it
+            target = self.path(self.code_kinds[k]) if 0 <= k < len(self.code_kinds) else \
+                self.stub_names.get(off // 16, f"{off // 16:08x}")
+            return f"{target}()" + (f".out{what - 2}" if what else "")
         return f"[{self.names[shape]}{'+' if off >= 0 else '-'}{abs(off):x}]"
 
     def kind_of(self, addr: int) -> Kind:
@@ -293,6 +297,7 @@ class Image:
         self.data = data                    # the initialized part of .data
         self.starts = starts                # where functions start
         self.variables = variables or set()     # .data's dwords that the game changes
+        self.hinted: set[int] = set()           # and those the function's hints give values
         self.slots = {a: IMPORTS + 16 * i for i, a in enumerate(sorted(imports))}
         self.stub_names = {IMPORTS + 16 * i: imports[a] for i, a in enumerate(sorted(imports))}
         for a, name in imports.items():
@@ -311,7 +316,7 @@ class Image:
         for lo, hi in (self.text, self.fixed, self.data):
             if lo <= addr < hi:
                 v = int.from_bytes(self.bytes[lo][addr - lo:addr - lo + 4], "little")
-                if lo == self.data[0] and addr & ~3 in self.variables and not self.text[0] <= v < self.text[1]:
+                if lo == self.data[0] and (addr & ~3 in self.variables or addr & ~3 in self.hinted) and not self.text[0] <= v < self.text[1]:
                     return None         # but a function's address there stays
                 return v
         return None

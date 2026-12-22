@@ -22,7 +22,7 @@ extern "C" Class_0072c744 *DAT_00780ed4;    // the building whose production is 
 extern "C" Class_0073d150 *DAT_00780ecc;    // or the object that builds
 extern "C" int __stdcall FUN_004e16a0(LSType_00715ff0 *text, int width, Class_0073c898 *look, int a,
                                       int b);   // a text cut to a width (src/selection.cpp)
-extern "C" void __cdecl FUN_00408c50(LSType_00715ff0 *out, const WCHAR *format, ...);
+extern "C" void __cdecl LS_00408f00(LSType_00715ff0 *out, const WCHAR *format, ...);
 
 extern "C" float DAT_00a3d2e0;          // the interface's scale
 extern "C" BYTE DAT_00a3d44a;           // bit 7: the left shift key is down,
@@ -68,11 +68,6 @@ int Class_00733da8::FUN_004e5550(Class_0073b520 *tabs, int index, LSType_00715ff
     else if (outermost() && DAT_00a3d258 && outermost() == (Class_0073b1bc *)DAT_00a3d258)
         field_9c = 1;
     return FUN_004e5790(&rect);
-}
-
-void Class_00733da8::LS_004ecb90()
-{
-    CLOSE_TIPS(field_1e4)
 }
 
 // The line of an item's tip changed, and what its label shows: the line, or
@@ -338,11 +333,6 @@ extern "C" void __stdcall FUN_004ef920(Class_0072bcd4 *buildings)
 
 // --- the panel of what's made -----------------------------------------------
 
-void Class_007343b0::LS_004f4990()
-{
-    CLOSE_TIPS(field_98)
-}
-
 extern "C" int __stdcall FUN_00654860(Class_0073b1bc *window, unsigned message, int id, int param);
 extern "C" int __stdcall LS_00635430(Class_0073b1bc *window, unsigned message, int id, int param);
 
@@ -374,7 +364,7 @@ extern "C" int __stdcall FUN_004f28d0(Class_007343b0 *panel, unsigned message, i
                 panel->field_94->FUN_0062b190();
                 panel->field_94 = 0;
             }
-            panel->LS_004f4990();
+            panel->FUN_004f4af0();
         } else if (panel->field_94) {
             for (i = 0; (page = (Class_00733da8 *)panel->field_94->page(i)) != 0; i++) {
                 if (!DAT_00781450)
@@ -389,7 +379,7 @@ extern "C" int __stdcall FUN_004f28d0(Class_007343b0 *panel, unsigned message, i
                 if (shown)
                     page->FUN_004ed490();
                 else
-                    page->LS_004ecb90();
+                    page->FUN_004ed3c0();
             }
         }
         panel->FUN_004f4270();
@@ -485,7 +475,7 @@ void Class_007343b0::FUN_004f3a70(Class_0073d150 *object)
         field_94->FUN_0062b190();
         field_94 = 0;
     }
-    LS_004f4990();
+    FUN_004f4af0();
     Class_0073b520 *tabs = (Class_0073b520 *)FUN_006f32e0(sizeof *tabs);
     field_94 = tabs ? tabs->FUN_00639410() : 0;
     field_94->FUN_00639560(0x90000000, &FUN_006676d0(), this, 0x6014, 0);
@@ -591,27 +581,6 @@ void Class_007343b0::FUN_004f4270()
     }
 }
 
-// Whether there's something of a sort for an object to build: a command it
-// can be given, for sort 2, or a building of its player's race
-extern "C" int __stdcall LS_004f40d0(Class_0072b6fc *object, int sort)
-{
-    if (sort == 2 && object &&
-        (object->LS_00478fe0_s396(0x27) || object->LS_00478fe0_s396(0x28) ||
-         object->LS_00478fe0_s396(0x26) || object->LS_00478fe0_s396(0x25) ||
-         object->LS_00478fe0_s396(0x23) || object->LS_00478fe0_s396(0x22) ||
-         object->LS_00478fe0_s396(0x21)))
-        return 1;
-    int race = DAT_00767a68->FUN_0047e0a0()->field_8->field_2c;
-    for (int i = 0; i < DAT_00767ac0.field_4.field_8; i++) {
-        int id = i << 16;
-        if (DAT_00767ac0.field_4.field_4[id >> 16].field_8 == 4 &&
-            DAT_00767ac0.field_4.field_4[id >> 16].field_4 == race &&
-            values_of(id)[33].word == (unsigned)sort)
-            return 1;
-    }
-    return 0;
-}
-
 // Made, as a page of the tabs: for what's made on land (1), on water (2), in
 // the air (4), for the military (0x10) or the civilians (0x20)
 #define NAMES(long_, bit, long_destroyed, long_key, short_, bit_2, short_destroyed, short_key, guard) \
@@ -674,7 +643,7 @@ void Class_00734448::FUN_004f6300(int id, int index, int group)
         START_STATIC(DAT_00780e60, DAT_00780e68, 2, FUN_004f6540)
         START_STATIC(DAT_00780e5c, DAT_00780e68, 4, FUN_004f6510)
         look_up_once(DAT_00780e60, "translateNewUnitGroupFormat");
-        FUN_00408c50(&DAT_00780e5c, DAT_00780e60.field_0->field_c, group + 1);
+        LS_00408f00(&DAT_00780e5c, DAT_00780e60.field_0->field_c, group + 1);
         DAT_00780e64.append(L'\n');
         DAT_00780e64.append(DAT_00780e5c.field_0->field_c);
     }
@@ -765,7 +734,7 @@ void Class_00734550::FUN_004f72a0(int index, LSType_00715ff0 *name, LSType_00715
         if (DAT_00746694[item] && DAT_00780ecc) {
             int price = ((Class_0072d2e4 *)DAT_00780ecc)->FUN_004473e0(DAT_00746684[item]);
             if (price > 0) {
-                FUN_00408c50(cost, L"%d", price);
+                LS_00408f00(cost, L"%d", price);
                 return;
             }
         }

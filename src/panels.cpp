@@ -81,10 +81,11 @@ extern "C" int __stdcall FUN_00654860(Class_0073b1bc *window, unsigned message, 
 
 // The campaigns of a directory, by the names in their files: three lists
 extern "C" void __stdcall FUN_004639f0(const char *directory, const char *name,
-                                       Class_00730a00 *a, Class_00730a00 *b, Class_00730a00 *c);
+                                       Class_00730a00 *a, LSClass_0074faa4 *b,
+                                       LSClass_0074faa4 *c);
 extern "C" int __stdcall FUN_00463580(const char *directory);   // the only one started
-extern "C" Class_0073b1bc *__stdcall FUN_005241f0(Class_00730a00 *a, Class_00730a00 *b,
-                                                  Class_00730a00 *c, int tutorial,
+extern "C" Class_0073b1bc *__stdcall FUN_005241f0(Class_00730a00 *a, LSClass_0074faa4 *b,
+                                                  LSClass_0074faa4 *c, int campaigns,
                                                   Class_00734d1c *background);  // their page
 extern "C" int FUN_004648e0();          // the editor started
 
@@ -270,12 +271,12 @@ extern "C" int __stdcall FUN_0064f300(int page)
             play_page_music(page);
             Type_006fe590 format;
             load_text(format, 0x1601);
-            LS_004675e0(&name, format.field_0->field_c, page);
+            FUN_00408c50(&name, format.field_0->field_c, page);
             format.release();
             if (!has_dialog(name.field_0->field_c)) {
                 Type_006fe590 format;
                 load_text(format, 0x1601);
-                LS_004675e0(&name, format.field_0->field_c, kind);
+                FUN_00408c50(&name, format.field_0->field_c, kind);
                 format.release();
             }
             if (has_dialog(name.field_0->field_c)) {
@@ -319,7 +320,7 @@ extern "C" int __stdcall FUN_0064f300(int page)
             Class_0073b264 *button = new_button();
             rect.left = gap;
             rect.right = gap + out;
-            button->FUN_0062c660(LSDAT_00a5e374.field_0->field_c, 0x90000000, &rect, DAT_00a3d208, 0x10b, 0);
+            button->LS_00639840(LSDAT_00a5e374.field_0->field_c, 0x90000000, &rect, DAT_00a3d208, 0x10b, 0);
             if (previous) {
                 Class_0073b264 *button = new_button();
                 rect.left = out + gap * 2;
@@ -327,7 +328,7 @@ extern "C" int __stdcall FUN_0064f300(int page)
                 LSType_00715ff0 text;
                 text.field_0 = 0;
                 look_up_text(&text, "translateSlideShowPrev");
-                button->FUN_0062c660(text.field_0->field_c, 0x90000000, &rect, DAT_00a3d208,
+                button->LS_00639840(text.field_0->field_c, 0x90000000, &rect, DAT_00a3d208,
                                      page - 1, 0);
                 text.release();
             }
@@ -338,7 +339,7 @@ extern "C" int __stdcall FUN_0064f300(int page)
                 LSType_00715ff0 text;
                 text.field_0 = 0;
                 look_up_text(&text, "translateSlideShowNext");
-                button->FUN_0062c660(text.field_0->field_c, 0x90000000, &rect, DAT_00a3d208,
+                button->LS_00639840(text.field_0->field_c, 0x90000000, &rect, DAT_00a3d208,
                                      page + 1, 0);
                 text.release();
             }
@@ -350,7 +351,7 @@ extern "C" int __stdcall FUN_0064f300(int page)
             LSType_00715ff0 text;
             text.init();
             for (;;) {
-                LS_004675e0(&key, "translateSlideShow_%X_%X", page, number);
+                FUN_00408c50(&key, "translateSlideShow_%X_%X", page, number);
                 if (!FUN_006ee020(&text, key.field_0->field_c))
                     break;
                 WCHAR *rest = wcschr(text.field_0->field_c, '\n');
@@ -396,7 +397,7 @@ static __forceinline Class_0073b264 *new_bar_button(const RECT *place, unsigned 
                                                     Class_0073c898 *look)
 {
     Class_0073b264 *button = new_button();
-    button->FUN_0062c660(LSDAT_0077ae2c, style, place, DAT_00a3d254, id, look);
+    button->LS_00639840(LSDAT_0077ae2c, style, place, DAT_00a3d254, id, look);
     return button;
 }
 
@@ -770,10 +771,13 @@ extern "C" int __stdcall FUN_00654da0(Class_0073b1bc *window, unsigned message, 
                 Class_0073d17c names;
                 names.FUN_006fff60();
                 load_list(names, 0x1808, buffer);
-                Class_00730a00 a, b, c;
+                Class_00730a00 a;
+                LSClass_0074faa4 b, c;
                 a.construct();
                 b.construct();
+                set_vftable(&b, &LSClass_0074facc::vftable);
                 c.construct();
+                set_vftable(&c, &LSClass_0074facc::vftable);
                 FUN_004639f0(lines.field_4[param - 0x101].field_0->field_c,
                              names.field_4[param - 0x101].field_0->field_c, &a, &b, &c);
                 if (a.field_8 <= 1) {
@@ -904,10 +908,10 @@ extern "C" int __stdcall FUN_00654da0(Class_0073b1bc *window, unsigned message, 
                 FUN_006544c0(surface == 0, current_view(), 0);
         } else if (id == 0x2106) {
             if (!FUN_004902e0())
-                DAT_00767a68->FUN_00483e00(0x8b, 0, 0);
+                DAT_00767a68->FUN_00483e00(0x99, 0, 0);
         } else if (id == 0x2107) {
             if (!FUN_004902e0())
-                DAT_00767a68->FUN_00483e00(0x8a, 0, 0);
+                DAT_00767a68->FUN_00483e00(0x98, 0, 0);
         } else if (id == 0x2108) {
             FUN_00654070(1, 2);
         } else if (id == 0x2109) {
