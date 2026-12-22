@@ -5358,9 +5358,9 @@
 00629300	Class_0073b1bc::FUN_00629300	match
 00629420	Class_0073b1bc::FUN_00629420	equiv	the same instructions: the comparer takes the constant 0x810000 for an address
 00629520	Class_0073b1bc::FUN_00629520	equiv	the early return for a window that's hidden already is a block of its own; the original jumps to the one at the end; the same tests and stores
-00629760	FUN_00629760	equiv	the early return for WM_CHAR jumps to the end; the original has a return of its own there; the same steps
+00629760	FUN_00629760	equiv	the original compares with 0x102 too, and does nothing for it
 006299b0	FUN_006299b0	match
-00629a10	Class_0073b1bc::FUN_00629a10	match
+00629a10	Class_0073b1bc::FUN_00629a10	equiv	lets go of the looks' state inline or by another of its three calls
 00629c80	Class_0073b1bc::FUN_00629c80	match
 00629d30	Class_0073b1bc::FUN_00629d30	match
 00629e30	Class_0073b1bc::FUN_00629e30	match
@@ -5513,7 +5513,7 @@
 006308d0	Class_0073b690::FUN_006308d0	match
 00630960	Class_0073b5e8::FUN_00630960	match
 006309a0	Class_0073b5e8::FUN_006309a0	match
-00630a10	Class_0073b5e8::FUN_00630a10	equiv	the space between the ends is summed in another order (the piece's right and left)
+00630a10	Class_0073b5e8::FUN_00630a10	equiv	copies the pieces of its look before measuring them, and lets go of the states by another call
 00630c60	Class_0073b5e8::FUN_00630c60	match
 00630d40	Class_0073b5e8::FUN_00630d40	match
 00630e30	Class_0073c0b0::FUN_00630e30	match

@@ -122,9 +122,14 @@ class Class_0073c0b0 : public Class_0073c02c {      // a progress bar's
 public:
     Class_0073c0b0 *FUN_00630e30(unsigned flags);   // slot 0: the deleting destructor
 
+    int LS_0063e1b0(const RECT *place, Class_0073c898 *look, Class_0073c8d0 *control, int upright,
+                    float share);       // made: that much of it is drawn
+    int LS_0063e270(Class_0073c8bc *made, const Class_0073c8bc *of);    // slot 16
+
     static const Vftable vftable;
 
-    BYTE unknown_5c[8];
+    float field_5c;                     // how much of its piece is shown
+    int field_60;                       // whether that's its height
 };
 
 class Class_0073c1e8 : public Class_0073c02c {      // the corner between two scroll bars
@@ -293,7 +298,7 @@ public:
     void FUN_00630c60(int low, int high);       // its range set
     void FUN_00630d40(int value);               // its value set
 
-    void fill(float share);
+    void LS_0063e080(float share);      // the full part made again, that much of the bar
 
     // Shown, with a value of a most, or hidden without a most
     __forceinline void show(int value, int most)
