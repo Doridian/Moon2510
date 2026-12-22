@@ -1181,7 +1181,7 @@ int Class_0072b6fc::FUN_00414e40(int id)
     return 0;
 }
 
-void Class_0072b6fc::FUN_00414ea0(int a)
+void Class_0072b6fc::FUN_00414ea0(Class_00730aec *weapon)
 {
     FUN_00477690()->FUN_004ce360(this, 0);
 }

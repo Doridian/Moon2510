@@ -86,7 +86,8 @@ struct EmptySlot {
 
 // MFC's InsertAt with a count of one: the last of the elements is let go of
 // before the rest move up
-static __forceinline void insert_at(Class_00733c60 *array, int index, Class_0073d150 *object)
+template <class A>
+static __forceinline void insert_at(A *array, int index, Class_0073d150 *object)
 {
     int old_size = array->field_8;
     if (index >= old_size)
