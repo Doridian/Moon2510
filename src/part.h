@@ -72,6 +72,7 @@ public:
         construct_array(this);
     }
 
+    Class_0072b384 *FUN_00486b20();     // the constructor: empty
     void FUN_004d21f0();                // the destructor
 
     void FUN_0056cee0(int size, int grow, int release);     // Class_0072bcd4's
@@ -141,6 +142,7 @@ struct Type_00455890 {
     void FUN_0056cbf0(int index);       // the element let go of, and the array once it's empty
     int FUN_00439310(Class_0073d078 *stream);   // read from a saved game: whether there's one,
     int FUN_004970b0(Class_0073d078 *stream);   // then the array; and written
+    int FUN_00497040(Class_0073d078 *stream);   // read, the array an order's (vtable 0x72b384)
 };
 
 // A list read from a saved game, of the two other arrays: the pointer to one
@@ -249,6 +251,9 @@ public:
 class Type_00675a30 {
 public:
     int FUN_00675910();                 // a reference given up: how many are left
+
+    BYTE unknown_0[0x14];
+    int field_14;                       // the references
 };
 
 extern "C" Type_00675a30 *__stdcall FUN_00675a30(int entry);
@@ -352,6 +357,7 @@ public:
     static const Vftable vftable;
 
     void FUN_004741c0(int size, int grow, int release);     // MFC's SetSize, Class_00730a58's
+    void FUN_00496260();                // the destructor
 
     GUID *field_4;                      // the elements
     int field_8;                        // how many

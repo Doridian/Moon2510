@@ -872,12 +872,17 @@ public:
 // by the game's slot 10): the interface has one at +0x334
 class Class_007310a8 : public Class_0073c668 {
 public:
-    virtual int FUN_00494ab0(const char *text, int wide);   // made, by the mouse
+    virtual int FUN_00494ab0(const char *text, int wide);   // made, by the mouse; wide:
+                                        // the money the building lacks is shown too
+
+    Class_007310a8 *FUN_00494a40(unsigned flags);   // slot 0: the deleting destructor
+    int FUN_00494ed0(DWORD ticks);      // slot 27: the money brought up to date
 
     static const Vftable vftable;
 
-    Type_006fe590 field_5c;
-    BYTE unknown_60[0x68 - 0x60];
+    Type_006fe590 field_5c;             // the building's name
+    int field_60;                       // whether the money is shown,
+    int field_64;                       // and how much it was
 };
 
 __forceinline void Class_0073badc::tell_tip(int shown)

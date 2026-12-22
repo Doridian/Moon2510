@@ -766,7 +766,7 @@ public:
     void FUN_004f5480();                // brought up to date
     void FUN_004f58d0();                // filled again
     int FUN_004f6220(int *id, int *index);      // the item the mouse is over: its id
-    static void __stdcall FUN_004f6300(int id, int a, int b);
+    void FUN_004f6300(int id, int a, int b);
 
     // Its slots
     int FUN_004f5470();                 // 34: its kind
@@ -850,6 +850,8 @@ struct Type_00780ee4 {
     Class_0073d150 *field_0;            // the object, held
     int field_4;                        // the page shown
     PageArray<int, Class_0072b6a0> field_8;     // the first item each page showed
+
+    Type_00780ee4 *FUN_004972e0(unsigned flags);    // the deleting destructor
 
     __forceinline void destroy()
     {

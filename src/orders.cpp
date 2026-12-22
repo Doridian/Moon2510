@@ -161,8 +161,9 @@ void Class_00730f90::FUN_00491770(Class_0072dd94 *command, Class_0072b384 *objec
     }
 }
 
-int Type_00491cb0::FUN_00491cb0(Class_0072dd94 *command)
+int Type_00491cb0::FUN_00491cb0(Type_00491cb0_a given)
 {
+    Class_0072dd94 *const &command = given.field_0;
     if (field_0) {
         if (!command)
             return 0;
@@ -173,12 +174,9 @@ int Type_00491cb0::FUN_00491cb0(Class_0072dd94 *command)
             && field_0->field_10[4] == command->field_10[4]
             && field_0->field_10[5] == command->field_10[5]
             && field_0->field_18 == command->field_18 && field_0->field_1c == command->field_1c
-            && field_0->field_20 == command->field_20) {
-            release(command);
+            && field_0->field_20 == command->field_20)
             return 1;
-        }
     }
-    release(command);
     return 0;
 }
 

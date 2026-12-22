@@ -86,6 +86,102 @@ int Class_0073118c::FUN_004979e0(int a)
     return 1;
 }
 
+extern "C" WORD DAT_008880a0[GRID_WIDTH * GRID_WIDTH];  // by cell, the players' bits with
+                                        // something in it
+extern "C" int DAT_0075a158[][64][2];   // a circle's rows, as in src/unitbase.cpp
+
+// What it does to the vehicles and the buildings around it, by its bits: its
+// own part's or enemies' told one of six things
+void Class_0073118c::FUN_00497a30()
+{
+    Class_00733b90 *part = FUN_0045e630();
+    unsigned bits = field_74;
+    WORD own, others, told, enemies, shown, hidden, fourth, fifth;
+    if (bits & 1)
+        own = part->field_24;
+    else
+        own = 0;
+    if (bits & 2) {
+        told = part->field_24;
+        others = ~part->field_8->field_30;
+    } else {
+        others = 0;
+        told = 0;
+    }
+    if (bits & 4)
+        enemies = part->field_8->field_44;
+    else
+        enemies = 0;
+    if (bits & 8) {
+        shown = part->field_24;
+        hidden = ~shown;
+    } else {
+        shown = 0;
+        hidden = 0;
+    }
+    if (bits & 0x10)
+        fourth = part->field_24;
+    else
+        fourth = 0;
+    if (bits & 0x20)
+        fifth = part->field_24;
+    else
+        fifth = 0;
+    WORD all = (fifth | fourth | shown | enemies | others | own) & 0x7fff;
+    int amount = field_10[0x58 / 4];
+    int fourth_amount = field_10[0x5c / 4];
+    int fifth_amount = field_10[0x60 / 4];
+    int radius = field_10[0x50 / 4];
+    const Type_004127b0 *at = &field_58->field_28;
+    Type_004127b0 position(at->field_0, at->field_2, at->field_4);
+    int x = position.field_0 >> 10;
+    int y = position.field_2 >> 10;
+    int layer = position.layer();
+    const RECT edges = part->FUN_004c82b0()->field_8;
+    int left = x - radius < edges.left >> 2 ? edges.left >> 2 : x - radius;
+    int right = x + radius < edges.right >> 2 ? x + radius : (edges.right - 1) >> 2;
+    int top = y - radius < edges.top >> 2 ? edges.top >> 2 : y - radius;
+    int bottom = y + radius < edges.bottom >> 2 ? y + radius : (edges.bottom - 1) >> 2;
+    for (int row = top; row <= bottom; row++) {
+        const int *span = DAT_0075a158[radius][radius - row + y];
+        int column = span[0] + x - 32 < left ? left : span[0] + x - 32;
+        int last = span[1] + x - 32 > right ? right : span[1] + x - 32;
+        for (; column <= last; column++) {
+            if (DAT_00767f70[layer][row][column] & part->field_8->field_30)
+                continue;
+            int cell = row * GRID_WIDTH + column;
+            if (!(DAT_008880a0[cell] & all))
+                continue;
+            int i = -1;
+            while (List<Inline>::next_live(DAT_009cc8b8[cell], i)) {
+                Class_0072b6fc *object =
+                    ((Class_00730aec *)DAT_009cc8b8[cell]->field_4[i])->FUN_004775a0();
+                if (!object->FUN_00477690())
+                    continue;
+                WORD player = object->FUN_00477690()->field_8->field_30;
+                if (!(player & all))
+                    continue;
+                Type_004127b0 there(object->field_28.field_0, object->field_28.field_2,
+                                    object->field_28.field_4);
+                if (there.layer() != layer)
+                    continue;
+                if (player & own)
+                    object->FUN_00547ac0_s313(amount);
+                if (player & others)
+                    object->FUN_00547ac0_s310(told);
+                if (player & enemies)
+                    object->FUN_004a7da0_s312();
+                if (player & shown)
+                    object->FUN_00547ac0_s311(hidden);
+                if (player & fourth)
+                    object->FUN_00547ac0_s314(fourth_amount);
+                if (player & fifth)
+                    object->FUN_00547ac0_s315(fifth_amount);
+            }
+        }
+    }
+}
+
 // --- the kind 0x801 --------------------------------------------------------------
 
 Class_00731624 *Class_00731624::FUN_00497ec0()

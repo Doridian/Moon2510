@@ -128,6 +128,8 @@ public:
     // the step; release: the elements let go of
     void FUN_0056cee0(int size, int grow, int release);
 
+    Class_0072dd94 **FUN_004961d0(int index);   // an element
+
     // The constructor and the destructor, inline
     __forceinline void construct()
     {

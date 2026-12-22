@@ -3,10 +3,10 @@
 #include <windows.h>
 #include <stdlib.h>
 #include "lists.h"
-#include "player.h"                     // for VC6: 0x546400 matches with it read first
-#include "objectmap.h"
-#include "game.h"
 #include "unit.h"
+#include "objectmap.h"
+#include "player.h"                     // for VC6: 0x546400 matches with it read here
+#include "game.h"
 
 // The number the next object without one gets
 extern "C" int DAT_00748ed8;

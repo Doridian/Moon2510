@@ -95,6 +95,12 @@ ARRAY_GONE(DAT_007679b0, Class_007309c0, FUN_00465550)
 ARRAY_GONE(DAT_00767978, Class_007309f0, FUN_00466ae0)
 ARRAY_GONE(DAT_00767960, Class_007309c0, FUN_00466cf0)
 
+// The files' ids' destructor, out of line (src/part.h)
+void Class_007309d0::FUN_00496260()
+{
+    ((Class_007309f0 *)this)->destruct();
+}
+
 Class_00730a00 *Class_00730a00::FUN_00466b70(unsigned flags)
 {
     destruct();

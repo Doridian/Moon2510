@@ -64,7 +64,10 @@ struct Class_00733ca0 {
 // element; called as __fastcall, the element in ECX)
 extern "C" void __fastcall FUN_00497010(Class_0073d150 **element);
 
-class Class_0072bcd4 {
+// Their arrays' base, by its vtable, which the destructor stores
+class Class_0072bce4 { public: static const Vftable vftable; };
+
+class __declspec(novtable) Class_0072bcd4 {
 public:
     virtual unsigned FUN_00404110();
     virtual int FUN_004159c0(Class_0073d078 *stream);   // read from a stream
@@ -72,6 +75,7 @@ public:
     virtual Class_0072bcd4 *FUN_00416340(unsigned flags);  // the deleting destructor
 
     Class_0072bcd4 *FUN_0046c640();     // the constructor: empty
+    void FUN_00438f80();                // the destructor, out of line
 
     static const Vftable vftable;
 
