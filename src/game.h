@@ -215,6 +215,10 @@ public:
     void FUN_0048c410(int id);          // a building chosen to be put somewhere
     void FUN_0048c550(int id);
     void FUN_0048c900(Type_0047ae00 *command, int index);
+    void FUN_0048b1c0(int place);       // one of those selected, by its place, alone
+    void FUN_0048b5c0(int place);       // it's looked at,
+    void FUN_0048b820();                // and the first one
+    void FUN_0048c620(int order);       // where an order of the first one's queue goes
     int is_alone(Class_0073d150 *object);   // inline: whether it's all that's selected
     void leave_order();                 // and what 0x48d2d0 does, without what follows
 
