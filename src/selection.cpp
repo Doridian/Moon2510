@@ -748,7 +748,7 @@ extern "C" BYTE DAT_0076c160;
     }
 static __forceinline void clear_called(Class_007310a8 *&slot)
 {
-    Class_007310a8 *none = *(Class_007310a8 *const *)&DAT_00730f8c;
+    Class_007310a8 *none = 0;
     if (slot)
         slot->FUN_00462c20();
     slot = none;
@@ -958,11 +958,11 @@ void Class_00730f90::FUN_00489e10(int orders)
 {
     if (field_28c) {
         if (field_28c == 1) {
-            give(this, 0xf3);
+            give(this, 0x11b);
             if (field_344)
                 field_344->FUN_004e2ae0(0);
         } else {
-            give(this, 0xf6);
+            give(this, 0x11e);
             if (field_344)
                 field_344->FUN_004e2b20(0);
         }
@@ -977,7 +977,7 @@ void Class_00730f90::FUN_00489e10(int orders)
         field_214 = 2;
         break;
     case 4:
-        if (orders || (field_214 != 0x125 && field_214 != 0x124)) {
+        if (orders || (field_214 != 0x161 && field_214 != 0x160)) {
             field_3c.FUN_0053b500();
             field_204 = 0;
             field_214 = 2;
@@ -1105,7 +1105,7 @@ void Class_00730f90::FUN_00489f80(int orders, int all, int mouse)
         }
         break;
     case 4:
-        if (all || (field_214 != 0x125 && field_214 != 0x124)) {
+        if (all || (field_214 != 0x161 && field_214 != 0x160)) {
             field_3c.FUN_0053b500();
             field_204 = 0;
             field_214 = 2;
@@ -1121,11 +1121,11 @@ void Class_00730f90::FUN_00489f80(int orders, int all, int mouse)
         field_38 = -1;
     if (!orders && field_28c && (!mouse || !live(&field_c[field_1c]))) {
         if (field_28c == 1) {
-            give(this, 0xf3);
+            give(this, 0x11b);
             if (field_344)
                 field_344->FUN_004e2ae0(0);
         } else {
-            give(this, 0xf6);
+            give(this, 0x11e);
             if (field_344)
                 field_344->FUN_004e2b20(0);
         }
@@ -1274,11 +1274,11 @@ static __forceinline int shown_for(int type)
 {
     switch (type) {
     case 7:
-    case 0x19:
+    case 0x1d:
         return 0x21;
     case 8:
     case 9:
-    case 0xf8:
+    case 0x120:
         return 0x22;
     default:
         return 0x23;
@@ -1325,7 +1325,7 @@ void Class_00730f90::FUN_00488d60(Held<Class_00730aec> object)
         tile_of(found, object.field_0->field_24);
         Type_004127b0 tile(&found);
         WORD type = DAT_0072e86c[cursor].field_2;
-        if (type == 0x34)
+        if (type == 0x40)
             type = field_214;
         if (type == 2)
             break;
@@ -1391,7 +1391,7 @@ void Class_00730f90::FUN_004889f0(int x, int y)
             return;
     }
     WORD type = DAT_0072e86c[cursor].field_0;
-    if (type == 0x34)
+    if (type == 0x40)
         type = field_214;
     if (type == 2)
         return;
@@ -1546,15 +1546,15 @@ void Class_00730f90::FUN_0048d000()
             if (again != -1 && more()) {                                        \
                 if (field_8->field_8->field_2c != 3) {                          \
                     leave_it;                                                   \
-                    const Type_004589d0 *entry = FUN_00458a60(0x1c);            \
+                    const Type_004589d0 *entry = FUN_00458a60(0x20);            \
                     if (entry)                                                  \
                         field_3c.FUN_00539510(again, entry->field_5);           \
                     else                                                        \
                         field_3c.FUN_00539510(again, 3);                        \
                     field_204 = 4;                                              \
                     field_210 = 7;                                              \
-                    field_214 = 0x1c;                                           \
-                    field_208 = 0x11;                                           \
+                    field_214 = 0x20;                                           \
+                    field_208 = 0x15;                                           \
                     field_20c = 0;                                              \
                     FUN_004891f0(0);                                            \
                     FUN_004834c0();                                             \
@@ -1643,14 +1643,14 @@ int Class_00730f90::FUN_004880f0(const Type_004127b0 *position, int a)
         release(command);
         return 1;
     }
-    if (field_214 == 0xf8) {
+    if (field_214 == 0x120) {
         FUN_004889f0(high_byte(position->field_0), high_byte(position->field_2));
         if (field_204 == 2) {
             field_204 = 0;
             field_214 = 2;
             FUN_004834c0();
         }
-    } else if (field_214 >= 0x106 && field_214 <= 0x10b) {
+    } else if (field_214 >= 0x12f && field_214 <= 0x134) {
         FUN_004889f0(high_byte(position->field_0), high_byte(position->field_2));
         if (field_204 == 2) {
             field_204 = 0;
