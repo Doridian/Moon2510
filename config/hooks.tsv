@@ -457,10 +457,10 @@
 00437b30	Type_00437b30::FUN_00437b30	match
 00438150	Class_0072ccf0::FUN_00438150	match
 004381b0	Class_0072cd70::FUN_004381b0	match
-004381d0	Class_0072cd00::FUN_004381d0	equiv	VC6 8168 stores the stream calls' results, which nothing reads, and has the element's destructor's shares otherwise; the same calls and other stores
-00438420	Class_0072cd00::FUN_00438420	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
-00438790	Class_0072cd10::FUN_00438790	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
-00438870	Class_0072cd10::FUN_00438870	equiv	VC6 8168 stores the stream calls' results, which nothing reads, and walks by the index; the same calls and other stores
+004381d0	Class_0072cd00::FUN_004381d0	equiv	the element's object is kept in a register, not read again; the same calls and stores
+00438420	Class_0072cd00::FUN_00438420	equiv	8168 repeats the end for an empty array, and other registers; the same calls and stores
+00438790	Class_0072cd10::FUN_00438790	equiv	9044 saves a register after it has taken `this`, 8168 before; the same code otherwise
+00438870	Class_0072cd10::FUN_00438870	equiv	8168 walks by the index and an offset in other registers; the same calls and stores
 004388f0	Class_0072cd50::FUN_004388f0	match
 00438910	Class_0072cd60::FUN_00438910	match
 00438930	Class_0072cd50::FUN_00438930	equiv	one push in another order
@@ -474,12 +474,12 @@
 00438f80	Class_0072bcd4::FUN_00438f80	equiv	the end is shared with the empty case by 9044, repeated by 8168
 00439010	Class_0072cd00::FUN_00439010	equiv	9044 walks the elements by their words' arrays, 8168 by themselves; the same calls and stores
 00439280	Class_0072cd60::FUN_00439280	equiv	one push in another order
-00439310	Type_00455890::FUN_00439310	equiv	VC6 8168 stores the stream call's result, which nothing reads; the same calls and other stores
+00439310	Type_00455890::FUN_00439310	equiv	9044 saves a register after it has taken `this`, 8168 before; the same code otherwise
 00439380	Type_00437b30::FUN_00439380	match
 00439470	Class_0072cdc4::FUN_00439470	equiv	8168 stores the vtable before the fields, 9044 after
 00439490	Class_0072cdc4::FUN_00439490	equiv	one push in another order
-004394f0	Class_0072cdc4::FUN_004394f0	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
-00439630	Class_0072cdc4::FUN_00439630	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
+004394f0	Class_0072cdc4::FUN_004394f0	match
+00439630	Class_0072cdc4::FUN_00439630	match
 00439770	Class_0072cdc4::FUN_00439770	match
 004397c0	Class_0072cdc4::FUN_004397c0	equiv	8168 stores the height in each arm, 9044 once at the end, and in other registers; the same results
 00439860	Class_0072cdc4::FUN_00439860	equiv	9044 walks the footprint with sums where 8168 works out the cells' places, and orders the arms otherwise; the same calls and stores
@@ -696,10 +696,10 @@
 00459360	FUN_00459360	match
 00459380	Class_0072de08::FUN_00459380	equiv	the bits' load and a store change places; the same loads and stores
 00459410	Class_0072de08::FUN_00459410	match
-004594f0	Class_0072de08::FUN_004594f0	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
-004596b0	Class_0072de08::FUN_004596b0	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
-004597c0	Class_0072de08::FUN_004597c0	equiv	9044 ends with a jump to the base's function, 8168 calls it; the same calls and stores
-004598a0	Class_0072de08::FUN_004598a0	equiv	a push and the copy of this change places
+004594f0	Class_0072de08::FUN_004594f0	equiv	9044 saves a register after it has taken `this`, 8168 before; the same code otherwise
+004596b0	Class_0072de08::FUN_004596b0	equiv	9044 saves a register after it has taken `this`, 8168 before; the same code otherwise
+004597c0	Class_0072de08::FUN_004597c0	equiv	9044 jumps to the function it ends with, 8168 calls it; the same calls and stores
+004598a0	Class_0072de08::FUN_004598a0	equiv	9044 saves a register after it has taken `this`, 8168 before; the same code otherwise
 004599d0	Class_0072de08::FUN_004599d0	match
 00459a50	Class_0072de08::FUN_00459a50	equiv	9044 ends with a jump to the base's function, 8168 calls it
 00459a70	Class_0072de08::FUN_00459a70	equiv	this and the counter in each other's registers, and a push and a move change places
@@ -723,7 +723,7 @@
 0045b6d0	FUN_0045b6d0	match
 0045b6f0	Class_0072de08::FUN_0045b6f0	match
 0045b700	FUN_0045b700	match
-0045b730	Class_0072de08::FUN_0045b730	equiv	a push and the copy of this change places
+0045b730	Class_0072de08::FUN_0045b730	equiv	9044 saves a register after it has taken `this`, 8168 before; the same code otherwise
 0045b770	FUN_0045b770	match
 0045b790	Class_0072de08::FUN_0045b790	match
 0045b7d0	FUN_0045b7d0	match
@@ -950,8 +950,8 @@
 0045dd90	Class_0072f50c::FUN_0045dd90	match
 0045de50	Class_0072f50c::FUN_0045de50	equiv	9044 ends with a jump to the base's function, 8168 calls it
 0045de90	Class_0072f50c::FUN_0045de90	equiv	9044 joins the ends of the guarded call; the same calls
-0045df00	Class_0072f50c::FUN_0045df00	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
-0045e070	Class_0072f50c::FUN_0045e070	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
+0045df00	Class_0072f50c::FUN_0045df00	equiv	9044 saves a register after it has taken `this`, 8168 before; the same code otherwise
+0045e070	Class_0072f50c::FUN_0045e070	equiv	9044 saves a register after it has taken `this`, 8168 before; the same code otherwise
 0045e1a0	Class_0072f50c::FUN_0045e1a0	match
 0045e1b0	Class_0072f50c::FUN_0045e1b0	match
 0045e210	Class_0072f50c::FUN_0045e210	match
@@ -995,8 +995,8 @@
 0045f590	Class_0072f9b0::FUN_0045f590	match
 0045f5a0	Class_0072fed8::FUN_0045f5a0	match
 0045f5d0	Class_0072fed8::FUN_0045f5d0	match
-0045f630	Class_0072fed8::FUN_0045f630	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
-0045f710	Class_0072fed8::FUN_0045f710	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
+0045f630	Class_0072fed8::FUN_0045f630	match
+0045f710	Class_0072fed8::FUN_0045f710	equiv	9044 saves a register after it has taken `this`, 8168 before; the same code otherwise
 0045f7e0	Class_0072fed8::FUN_0045f7e0	match
 0045f830	Class_0072fed8::FUN_0045f830	equiv	the two distances of the angle are worked out in the other order, and other registers; the same results
 0045fa60	Class_0072fed8::FUN_0045fa60	equiv	the facing's unset fourth byte (its struct has three) is another one, and other registers; the same results
