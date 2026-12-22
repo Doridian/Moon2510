@@ -22,7 +22,7 @@ Type_0065b360 *Type_0065b360::FUN_0065b360(Class_0073bcb0 *line)
 
 __forceinline void Class_0073c738::destroy(Class_0073bcb0 **lines, int count)
 {
-    for (; count--; lines++)
+    for (; count; count--, lines++)
         ((Type_006cde90 *)lines)->FUN_006cdeb0(0);
 }
 
@@ -74,7 +74,7 @@ void Class_0073c738::FUN_0065b5a0(int index, Type_0065b360 line, int count)
         FUN_0071eb10(&field_4[index + count], &field_4[index], (old - index) * sizeof *field_4);
         make_elements((WindowSlot *)&field_4[index], count);
     }
-    while (count--)
+    for (; count; count--)
         assign_window(field_4[index++], line.field_0);
 }
 

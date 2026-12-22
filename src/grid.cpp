@@ -51,7 +51,7 @@ int Class_0073a978::FUN_0056c600(Class_0073d078 *stream)
 {
     int count;
     read_value(stream, count);
-    while (count--) {
+    for (; count; count--) {
         unsigned key, value;
         read_value(stream, key);
         read_value(stream, value);

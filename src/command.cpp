@@ -360,7 +360,7 @@ extern "C" Type_004589d0 *__stdcall FUN_00459210(unsigned size, Type_004589d0 *p
 extern "C" void __stdcall FUN_004591c0(Type_004589d0 *elements, int count)
 {
     memset(elements, 0, count * sizeof(Type_004589d0));
-    for (; count--; elements++) {
+    for (; count; count--, elements++) {
         Type_004589d0 *element = FUN_00459210(sizeof(Type_004589d0), elements);
         if (element)
             element->FUN_004589d0();
@@ -504,7 +504,7 @@ void Class_0072ddb0::FUN_00459110(int index, const Type_004589d0 *element, int c
                      (old_size - index) * sizeof(Type_004589d0));
         FUN_004591c0(&field_4[index], count);
     }
-    while (count--)
+    for (; count; count--)
         field_4[index++].FUN_00458a10(element);
 }
 

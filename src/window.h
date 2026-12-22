@@ -287,7 +287,7 @@ public:
     {
         int move = field_8 - (index + 1);
         Type_006cde90 *gone = (Type_006cde90 *)&field_4[index];
-        for (int count = 1; count--; gone++)
+        for (int count = 1; count; count--, gone++)
             gone->FUN_006cde90();
         if (move)
             memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
@@ -297,7 +297,7 @@ public:
     {
         int move = field_8 - (index + 1);
         T **gone = &field_4[index];
-        for (int count = 1; count--; gone++)
+        for (int count = 1; count; count--, gone++)
             if (*gone)
                 (*gone)->give_up();
         if (move)
@@ -326,19 +326,19 @@ public:
 
     static __forceinline void free_elements(T **elements, int count)
     {
-        for (; count--; elements++)
+        for (; count; count--, elements++)
             if (*elements)
                 (*elements)->FUN_00462c20();
     }
     static __forceinline void destroy_elements(Type_006cde90 *elements, int count)
     {
-        for (; count--; elements++)
+        for (; count; count--, elements++)
             elements->FUN_006cdeb0(0);
     }
     static __forceinline void make_elements(WindowSlot *elements, int count)
     {
         memset((void *)elements, 0, count * sizeof *elements);
-        for (; count--; elements++)
+        for (; count; count--, elements++)
             ::new ((void *)elements) WindowSlot;
     }
 
@@ -369,14 +369,14 @@ public:
             FUN_0071eb10(&field_4[index + count], &field_4[index], (size - index) * sizeof *field_4);
             make_elements((WindowSlot *)&field_4[index], count);
         }
-        while (count--)
+        for (; count; count--)
             assign_window(field_4[index++], element);
     }
 
     // The same with a count of one and the elements let go of inline
     static __forceinline void let_go_elements(T **elements, int count)
     {
-        for (; count--; elements++)
+        for (; count; count--, elements++)
             if (*elements)
                 (*elements)->give_up();
     }
@@ -392,7 +392,7 @@ public:
             FUN_0071eb10(&field_4[index + count], &field_4[index], (size - index) * sizeof *field_4);
             make_elements((WindowSlot *)&field_4[index], count);
         }
-        while (count--)
+        for (; count; count--)
             assign_window(field_4[index++], element);
     }
 
