@@ -4,6 +4,8 @@
 #include "dialog.h"
 #include "dialogtext.h"
 #include "index.h"
+#include "playerdir.h"
+#include "stream.h"
 
 extern "C" int DAT_00745420;            // the game's state: 4 in the menus
 static Class_0073d150 *const DAT_00733cb0 = 0;  // 0, in .rdata
@@ -334,6 +336,249 @@ int Class_00734f14::FUN_00522610()
     return 1;
     }
     return 0;
+}
+
+// --- the files --------------------------------------------------------------
+
+extern "C" HINSTANCE DAT_00a6a104;      // the program's texts
+extern "C" LSType_00715ff0 DAT_00789db4;    // the player's name
+extern "C" int __stdcall LS_004685c0(const char *file, SYSTEMTIME *saved, LSType_00715ff0 *title);
+
+// The numbers of the game's own saves, by turns: four of them, from these
+enum { AUTOMATIC = 20000, AUTOMATIC_LAST = 39999, AUTOMATICS = 4, OTHERS = 100000 };
+
+// A text of the program's, unless it's there
+static __forceinline void load_once(Type_006fe590 &text, unsigned id)
+{
+    char buffer[256];
+    unsigned length = LoadStringA(DAT_00a6a104, id, buffer, 255);
+    assign(text, buffer, length);
+}
+
+// The part of a files' pattern from its last dot
+static __forceinline void load_extension(Type_006fe590 &text)
+{
+    if (!text.field_0->field_8) {
+        load_once(text, 0x1b02);
+        int dot = text.FUN_006ff580('.', -1);
+        if (dot != -1) {
+            Type_006fe590 part;
+            text.ref(text.FUN_006ff390(&part, dot));
+            part.release();
+        }
+    }
+}
+
+STATIC_STRING(DAT_00780968, FUN_00521080)
+STATIC_STRING(DAT_00780964, FUN_00521050)
+STATIC_STRING(DAT_00780960, FUN_00521020)
+STATIC_TEXT(DAT_0078095c, FUN_00520ff0)
+extern "C" BYTE DAT_0078096c;
+
+void Class_00734f14::FUN_00520a70(Class_00734fac *files, LSClass_00751158 *titles,
+                                  Class_0072b6a0 *numbers, int *seen)
+{
+    START_STATIC(DAT_00780968, DAT_0078096c, 1, FUN_00521080)
+    START_STATIC(DAT_00780964, DAT_0078096c, 2, FUN_00521050)
+    START_STATIC(DAT_00780960, DAT_0078096c, 4, FUN_00521020)
+    START_STATIC(DAT_0078095c, DAT_0078096c, 8, FUN_00520ff0)
+    files->FUN_004095a0(0, -1, 1);
+    titles->FUN_004095a0(0, -1, 1);
+    if (!DAT_00780960.field_0->field_8)
+        load_once(DAT_00780960, 0x1b02);
+    in_players(DAT_00780964);
+    DAT_00780964.append(DAT_00780960.field_0->field_c);
+    int search = DAT_00759f58.FUN_006fcd00(DAT_00780964.field_0->field_c, &DAT_00780968);
+    if (search < 0)
+        return;
+    do {
+        SYSTEMTIME time;
+        LS_004685c0(DAT_00780968.field_0->field_c, &time, &DAT_0078095c);
+        int number = FUN_00467620(DAT_00780968);
+        // The game's own are only there to be loaded
+        if ((number < AUTOMATIC || field_98 == 1) && number < OTHERS) {
+            if (number >= AUTOMATIC && number < AUTOMATIC + AUTOMATICS)
+                seen[number - AUTOMATIC] = 1;
+            const char *file = DAT_00780968.field_0->field_c;
+            int index = files->field_8;
+            files->FUN_004095a0(index + 1, -1, 1);
+            files->field_4[index].assign(file);
+            const WCHAR *title = DAT_0078095c.field_0->field_c;
+            index = titles->field_8;
+            titles->FUN_004095a0(index + 1, -1, 1);
+            titles->field_4[index].assign(title);
+            numbers->add_sized(number);
+        }
+    } while (!DAT_00759f58.FUN_006fd0b0(search, &DAT_00780968));
+    DAT_00759f58.FUN_006fd2d0(search);
+}
+
+STATIC_STRING(DAT_00780954, FUN_00521500)
+STATIC_STRING(DAT_00780950, FUN_005214d0)
+extern "C" BYTE DAT_00780958;
+
+// Sorted by the files' names, the game's own saves the latest last: the one
+// after the number that's free is the oldest
+void Class_00734f14::FUN_005210b0(Class_00734fac *files, LSClass_00751158 *titles,
+                                  Class_0072b6a0 *numbers, int *seen)
+{
+    START_STATIC(DAT_00780954, DAT_00780958, 1, FUN_00521500)
+    START_STATIC(DAT_00780950, DAT_00780958, 2, FUN_005214d0)
+    int unused = 0;
+    for (int slot = 0; slot < AUTOMATICS; slot++) {
+        if (!seen[slot]) {
+            unused = slot;
+            break;
+        }
+    }
+    int count = files->field_8;
+    for (int i = 0; i < count - 1; i++) {
+        DAT_00780954.ref(&files->field_4[i]);
+        int first = -1;
+        int number = numbers->field_4[i];
+        for (int j = i + 1; j < count; j++) {
+            DAT_00780950.ref(&files->field_4[j]);
+            if (number >= AUTOMATIC && number <= AUTOMATIC_LAST && numbers->field_4[j] >= AUTOMATIC
+                && numbers->field_4[j] <= AUTOMATIC_LAST) {
+                int other = numbers->field_4[j];
+                if (other - AUTOMATIC < unused && number - AUTOMATIC > unused)
+                    continue;
+                if (number - AUTOMATIC < unused && other - AUTOMATIC > unused) {
+                    DAT_00780954.ref(&DAT_00780950);
+                    number = numbers->field_4[j];
+                    first = j;
+                } else if (number > other) {
+                    DAT_00780954.ref(&DAT_00780950);
+                    number = numbers->field_4[j];
+                    first = j;
+                }
+            } else if (strcmp(DAT_00780950.field_0->field_c, DAT_00780954.field_0->field_c) < 0) {
+                DAT_00780954.ref(&DAT_00780950);
+                number = numbers->field_4[j];
+                first = j;
+            }
+        }
+        if (first != -1) {
+            DAT_00780950.ref(&files->field_4[i]);
+            files->field_4[i].ref(&files->field_4[first]);
+            files->field_4[first].ref(&DAT_00780950);
+            {
+                Type_006fe590 bytes;
+                DAT_00780950.ref(titles->field_4[i].LS_00717cd0(&bytes));
+                bytes.destroy();
+            }
+            titles->field_4[i].ref(&titles->field_4[first]);
+            {
+                LSType_00715ff0 wide;
+                titles->field_4[first].ref(DAT_00780950.LS_00717dd0(&wide));
+                wide.release();
+                wide.field_0 = 0;
+            }
+            int swapped = numbers->field_4[i];
+            numbers->field_4[i] = numbers->field_4[first];
+            numbers->field_4[first] = swapped;
+        }
+    }
+}
+
+STATIC_STRING(DAT_00780948, FUN_00521e70)
+STATIC_STRING(DAT_00780944, FUN_00521e40)
+STATIC_STRING(DAT_00780940, FUN_00521e10)
+STATIC_STRING(DAT_0078093c, FUN_00521de0)
+STATIC_STRING(DAT_00780938, FUN_00521db0)
+STATIC_STRING(DAT_00780934, FUN_00521d80)
+extern "C" BYTE DAT_0078094c;
+
+// A text file of the player's: each save's name, with the number the game
+// gives a replay of it, and its title
+void Class_00734f14::FUN_00521530(Class_00734fac *files, LSClass_00751158 *titles,
+                                  Class_0072b6a0 *numbers)
+{
+    START_STATIC(DAT_00780948, DAT_0078094c, 1, FUN_00521e70)
+    START_STATIC(DAT_00780944, DAT_0078094c, 2, FUN_00521e40)
+    START_STATIC(DAT_00780940, DAT_0078094c, 4, FUN_00521e10)
+    START_STATIC(DAT_0078093c, DAT_0078094c, 8, FUN_00521de0)
+    START_STATIC(DAT_00780938, DAT_0078094c, 0x10, FUN_00521db0)
+    START_STATIC(DAT_00780934, DAT_0078094c, 0x20, FUN_00521d80)
+    load_extension(DAT_00780938);
+    in_players(DAT_0078093c);
+    if (!DAT_00780934.field_0->field_8)
+        load_once(DAT_00780934, 0x1b03);
+    {
+        Type_006fe590 joined;
+        DAT_00780948.ref(FUN_006ff5c0(&joined, &DAT_0078093c, &DAT_00780934));
+        joined.release();
+    }
+    int room[sizeof(Class_0073d08c) / sizeof(int)];
+    Class_0073d08c *stream = (Class_0073d08c *)room;
+    {
+        Type_006fe590 directory, path;
+        directory.copy(&DAT_00759fb8);
+        stream->FUN_006f4bf0(FUN_006ff5c0(&path, &directory, &DAT_00780948)->field_0->field_c, 0x42,
+                             0, -1);
+        path.destroy();
+        directory.release();
+    }
+    if (stream->good()) {
+        {
+            LSType_00715ff0 player;
+            Type_006fe590 bytes, first, line;
+            player.copy(&DAT_00789db4);
+            player.LS_00717cd0(&bytes);
+            first.copy(&bytes);
+            DAT_00780944.ref(FUN_006ff6a0(&line, &first, ":\n"));
+            line.destroy();
+            first.destroy();
+            bytes.destroy();
+            player.release();
+        }
+        stream->FUN_006f4990(DAT_00780944.field_0->field_c, DAT_00780944.field_0->field_8);
+        int count = files->field_8;
+        for (int i = 0; i < count; i++) {
+            Type_006fe590 *file = &files->field_4[i];
+            int slash = file->FUN_006ff580('\\', -1);
+            if (slash == -1) {
+                DAT_00780944.ref(&files->field_4[i]);
+            } else {
+                Type_006fe590 part;
+                DAT_00780944.ref(files->field_4[i].FUN_006ff390(&part, slash + 1));
+                part.destroy();
+            }
+            if (numbers->field_4[i] != -1) {
+                LS_004675e0(&DAT_00780940, "%06d%s", numbers->field_4[i] + OTHERS,
+                            DAT_00780938.field_0->field_c);
+                DAT_00780944.append(" + ");
+                DAT_00780944.append(DAT_00780940.field_0->field_c);
+            }
+            DAT_00780944.append("\t->\t");
+            {
+                Type_006fe590 bytes;
+                titles->field_4[i].LS_00717cd0(&bytes);
+                DAT_00780944.append(bytes.field_0->field_c);
+                bytes.destroy();
+            }
+            append(DAT_00780944, '\n');
+            stream->FUN_006f4990(DAT_00780944.field_0->field_c, DAT_00780944.field_0->field_8);
+        }
+    }
+    stream->FUN_006f4c40();
+}
+
+STATIC_STRING(DAT_0078092c, FUN_005221a0)
+STATIC_STRING(DAT_00780928, FUN_00522170)
+extern "C" BYTE DAT_00780930;
+
+void Class_00734f14::FUN_00521ea0(Type_006fe590 *out, int number)
+{
+    START_STATIC(DAT_0078092c, DAT_00780930, 1, FUN_005221a0)
+    START_STATIC(DAT_00780928, DAT_00780930, 2, FUN_00522170)
+    LS_004675e0(out, "%06d", number);
+    load_extension(DAT_00780928);
+    in_players(DAT_0078092c);
+    Type_006fe590 joined, whole;
+    out->ref(FUN_006ff5c0(&whole, FUN_006ff5c0(&joined, &DAT_0078092c, out), &DAT_00780928));
+    whole.destroy();
+    joined.release();
 }
 
 extern "C" void __cdecl FUN_00522b70()
