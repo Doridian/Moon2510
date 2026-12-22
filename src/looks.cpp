@@ -16,14 +16,14 @@ extern "C" int __cdecl FUN_0071e4c5(void (__cdecl *function)());   // the C runt
 
 __forceinline void destroy_elements(Class_0073c8d0 **elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (*elements)
             (*elements)->give_up();
 }
 
 __forceinline void destroy_elements(Class_0073c8bc **elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (*elements)
             (*elements)->less();
 }
@@ -47,6 +47,8 @@ __forceinline void make_array(A *array)
             FUN_0071e2bc(this);                                                 \
         return this;                                                            \
     }
+
+__forceinline void destroy_image(Class_0073c8bc *image) { image->LS_00670d20(); }
 
 // --- the statics, made as the program starts --------------------------------------
 
@@ -179,7 +181,7 @@ DELETING(Class_0073c894, destroy_state, FUN_0065c030)
 
 __forceinline void destruct_states(Class_0073c894 **states, int count)
 {
-    for (; count--; states++)
+    for (; count; count--, states++)
         if (*states)
             (*states)->less();
 }
@@ -327,15 +329,122 @@ int Type_0065de70::FUN_0065e830(Class_0073ae70 *texture, const BYTE *bits, int x
     return 1;
 }
 
+void Type_0065de70::LS_0067dcf0()
+{
+    destroy_array(&field_52074);
+}
+
 // --- a window's images ------------------------------------------------------------------
+
+static Class_0073ae70 *const LSDAT_0075a25c = 0;    // no texture
+
+__forceinline void Class_0073c8ac::let_go()
+{
+    if (field_50)
+        field_50->slot_4();
+    field_50 = 0;
+}
+
+// What's drawn of it in a window that scrolls: all of it at first
+__forceinline void Class_0073c8ac::whole()
+{
+    field_54 = field_8.top;
+    field_58 = field_8.bottom;
+}
+
+__forceinline void Class_0073c8ac::init()
+{
+    field_4 = 0;
+    field_8.left = field_8.top = field_8.right = field_8.bottom = 0;
+    field_50 = 0;
+    set_vftable(this, &vftable);
+}
+
+__forceinline void Class_0073c8ac::start()
+{
+    whole();
+    field_28 = 0;
+    field_2c = 0;
+    field_40 = 0;
+    let_go();
+    field_44 = 0;
+}
+
+Class_0073c8ac *Class_0073c8ac::LS_0066eb40(const RECT *place)
+{
+    init();
+    field_8 = *place;
+    set_texture(field_4, LSDAT_0075a25c);
+    field_30 = 0;
+    field_38 = 0;
+    field_3a = 0;
+    field_18[0] = field_18[1] = field_18[2] = field_18[3] = 0;
+    start();
+    return this;
+}
+
+Class_0073c8ac *Class_0073c8ac::LS_0066ec20(const Class_0073c8ac *other)
+{
+    init();
+    field_8 = other->field_8;
+    set_texture(field_4, other->field_4);
+    field_30 = other->field_30;
+    field_38 = other->field_38;
+    field_3a = other->field_3a;
+    field_18[0] = other->field_18[0];
+    field_18[1] = other->field_18[1];
+    field_18[2] = other->field_18[2];
+    field_18[3] = other->field_18[3];
+    start();
+    return this;
+}
+
+Class_0073c8ac *Class_0073c8ac::LS_0066ece0(const Class_0073c8ac *other, DWORD color)
+{
+    init();
+    field_8 = other->field_8;
+    set_texture(field_4, other->field_4);
+    field_30 = color;
+    field_38 = other->field_38;
+    field_3a = other->field_3a;
+    field_18[0] = other->field_18[0];
+    field_18[1] = other->field_18[1];
+    field_18[2] = other->field_18[2];
+    field_18[3] = other->field_18[3];
+    start();
+    return this;
+}
+
+int Class_0073c8ac::LS_0066eda0(const float *part, Class_0073ae70 *texture, WORD image, DWORD color,
+                                WORD blinks, int filtered, int by_alpha, WORD shown, WORD hidden,
+                                DWORD from)
+{
+    field_18[0] = part[0];
+    field_18[1] = part[1];
+    field_18[2] = part[2];
+    field_18[3] = part[3];
+    set_texture(field_4, texture);
+    field_30 = color;
+    field_38 = (WORD)((image & 0x1fff) | (filtered ? 0 : 0x8000) | (by_alpha ? 0x2000 : 0));
+    field_3c = shown;
+    field_3a = (WORD)(blinks * 2);
+    field_3e = field_3a ? (WORD)((shown + (hidden ? hidden : blinks)) % field_3a) : 0;
+    whole();
+    field_40 = from;
+    let_go();
+    field_44 = 0;
+    return 1;
+}
 
 Class_0073c8ac *Class_0073c8ac::FUN_0065dc90(unsigned flags)
 {
-    keep_vftable(this, &vftable);
+    set_vftable(this, &vftable);
+    if (field_50)
+        field_50->slot_4();
     if (field_4)
         field_4->FUN_005ed2c0();
     if (flags & 1)
-        FUN_00461390(this);
+        FUN_0071e2bc(this);
     return this;
 }
 
@@ -344,6 +453,7 @@ Class_0073c8ac *Class_0073c8ac::FUN_0065dc90(unsigned flags)
 extern "C" float DAT_009dd0dc[2];
 extern "C" float DAT_009dd0e4[2];
 extern "C" int DAT_00751230;
+extern "C" DWORD DAT_00759f2c;          // the tick
 extern "C" const float DAT_0073aca0;
 
 __forceinline void draw(float left, float right, float top, float bottom, float u_left, float u_right,
@@ -370,26 +480,76 @@ __forceinline void draw(float left, float right, float top, float bottom, float 
     }
 }
 
-void Class_0073c8ac::FUN_0065dcc0(int how)
+// Hidden or shown, as it blinks
+__forceinline void Class_0073c8ac::blink(DWORD now)
 {
-    if (field_32) {
-        if ((WORD)(field_32 & 0xff) < (WORD)(field_32 >> 8))
-            field_32++;
-        else {
-            field_32 &= 0xff00;
-            field_30 ^= 0x4000;
+    if (field_3a) {
+        int moment = (int)(now % field_3a);
+        if (field_3c < field_3e && moment >= field_3c && moment < field_3e)
+            field_38 &= ~0x4000;
+        else if (field_3c > field_3e && (moment >= field_3c || moment < field_3e))
+            field_38 &= ~0x4000;
+        else
+            field_38 |= 0x4000;
+    }
+}
+
+// Its texture's image made the current one, and the next one if it's time
+__forceinline void Class_0073c8ac::step(DWORD now, int always_back)
+{
+    if (!(field_44 & 0x10000000))
+        field_4->FUN_005ed240(field_38 & 0x1fff, 0x1000);
+    else {
+        field_4->FUN_005ed240(field_44 >> 16 & 0xfff, 0x1000);
+        if ((now - field_48) % (field_44 & 0xffff) == (field_44 & 0xffff) - 1) {
+            if ((field_44 >> 16 & 0xfff) == (DWORD)field_4->field_1c.field_8)
+                field_4c = (BYTE)(field_44 & 0x40000000 ? -1 : field_44 >> 29 & 1);
+            if ((field_44 >> 16 & 0xfff) == 0)
+                field_4c = (BYTE)(always_back || field_44 & 0x40000000 ? (field_4c != -1 ? -1 : 1)
+                                                                       : 1);
+            field_44 = (field_44 & 0xf000ffff) | ((field_44 & 0xffff0000) + (field_4c << 16) & 0xfff0000);
         }
     }
-    if (field_4 && !(field_30 & 0x4000)) {
-        field_4->FUN_005ed240(field_30 & 0x1fff, 0x1000);
-        if (field_30 & 0x2000)
+}
+
+void Class_0073c8ac::LS_0066ee90(int how)
+{
+    DWORD now = DAT_00759f2c;
+    if (now < field_40)
+        return;
+    blink(now);
+    if (field_4 && !(field_38 & 0x4000)) {
+        step(now, 0);
+        if (field_38 & 0x2000)
             DAT_009dd108();
-        int linear = (WORD)~field_30 >> 15;
+        int linear = (WORD)~field_38 >> 15;
         DAT_009dd150(linear, 0);
         draw(field_8.left + DAT_009dd0dc[linear], field_8.right + DAT_009dd0e4[linear],
              field_8.top + DAT_009dd0dc[linear], field_8.bottom + DAT_009dd0e4[linear], field_18[0],
-             field_18[1], field_18[2], field_18[3], field_28, how);
+             field_18[1], field_18[2], field_18[3], field_30, how);
     }
+}
+
+int Class_0073c8ac::LS_0066f130(int down, int how)
+{
+    DWORD now = DAT_00759f2c;
+    if (now < field_40)
+        return 0;
+    if (field_54 < field_58) {
+        blink(now);
+        if (field_4 && !(field_38 & 0x4000)) {
+            step(now, 1);
+            if (field_38 & 0x2000)
+                DAT_009dd108();
+            int linear = (WORD)~field_38 >> 15;
+            DAT_009dd150(linear, 0);
+            draw(field_8.left + DAT_009dd0dc[linear], field_8.right + DAT_009dd0e4[linear],
+                 field_54 + down + DAT_009dd0dc[linear], field_58 + down + DAT_009dd0e4[linear],
+                 field_18[0], field_18[1], field_28 + field_18[2], field_18[3] - field_2c, field_30,
+                 how);
+        }
+    }
+    return 1;
 }
 
 Class_0073c8bc *Class_0073c8bc::FUN_0065ee00()
@@ -398,31 +558,34 @@ Class_0073c8bc *Class_0073c8bc::FUN_0065ee00()
     make_array(&field_c);
     field_24.field_0 = 0;
     field_24.init();
-    make_array(&field_28);
-    make_array(&field_40);
-    make_array(&field_58);
-    field_6c = 0;
+    make_array(&field_2c);
+    make_array(&field_44);
+    make_array(&field_5c);
+    make_array(&field_70);
+    make_array(&field_84);
+    field_58 = 0;
     set_vftable(this, &vftable);
     return this;
 }
 
-Class_0073c8bc *Class_0073c8bc::FUN_0065ee70(unsigned flags)
+DELETING(Class_0073c8bc, destroy_image, FUN_0065ee70)
+
+void Class_0073c8bc::LS_00670d20()
 {
     set_vftable(this, &vftable);
-    if (field_6c) {
-        field_6c->FUN_0065dc90(1);
-        field_6c = 0;
+    if (field_58) {
+        field_58->FUN_0065dc90(1);
+        field_58 = 0;
     }
-    destroy_array(&field_58);
-    array_destruct(&field_40);
-    destroy_array(&field_28);
+    destroy_array(&field_84);
+    destroy_array(&field_70);
+    destroy_array(&field_5c);
+    destroy_array(&field_44);
+    array_destruct(&field_2c);
     field_24.release();
     field_24.field_0 = 0;
     destroy_array(&field_c);
     FUN_006ffcd0();
-    if (flags & 1)
-        FUN_0071e2bc(this);
-    return this;
 }
 
 // MFC's SetSize of the three arrays, out of line

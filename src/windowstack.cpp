@@ -170,20 +170,27 @@ extern "C" int __stdcall FUN_00667a40(RECT *rect, Class_0073c898 *look, unsigned
         && rect->bottom == before.bottom;
 }
 
+__forceinline void move_rectangle(Class_0073c8ac *rectangle, int x, int y)
+{
+    OffsetRect(&rectangle->field_8, x, y);
+    rectangle->field_54 += y;
+    rectangle->field_58 += y;
+}
+
 int Class_0073c8d0::FUN_00667b20(int x, int y)
 {
     int i;
     for (i = 0; i < field_8.field_8; i++) {
         int j;
         for (j = 0; j < field_8.field_4[i]->field_c.field_8; j++)
-            OffsetRect(&field_8.field_4[i]->field_c.field_4[j]->field_8, x, y);
-        for (j = 0; j < field_8.field_4[i]->field_58.field_8; j++)
-            OffsetRect(&field_8.field_4[i]->field_58.field_4[j]->field_8, x, y);
-        for (j = 0; j < field_8.field_4[i]->field_28.field_8; j++)
-            OffsetRect(&field_8.field_4[i]->field_28.field_4[j]->field_8, x, y);
-        if (field_8.field_4[i]->field_6c)
-            OffsetRect(&field_8.field_4[i]->field_6c->field_8, x, y);
-        field_8.field_4[i]->field_3c += y;
+            move_rectangle(field_8.field_4[i]->field_c.field_4[j], x, y);
+        for (j = 0; j < field_8.field_4[i]->field_44.field_8; j++)
+            move_rectangle(field_8.field_4[i]->field_44.field_4[j], x, y);
+        for (j = 0; j < field_8.field_4[i]->field_70.field_8; j++)
+            move_rectangle(field_8.field_4[i]->field_70.field_4[j], x, y);
+        if (field_8.field_4[i]->field_58)
+            move_rectangle(field_8.field_4[i]->field_58, x, y);
+        field_8.field_4[i]->field_28 += y;
     }
     OffsetRect(&field_20, x, y);
     FUN_00630160_s25(x, y);
@@ -235,20 +242,20 @@ __forceinline Type_0065de70 *image_font(Class_0073c898 *look, WORD state)
 // The character of its text at a point, or -1
 int Class_0073c8d0::FUN_006661e0(int x, int y)
 {
-    if (!(field_30 & 0x80) && field_8.field_8 != 0 && field_8.field_4[0]->field_40.field_8 != 0
+    if (!(field_30 & 0x80) && field_8.field_8 != 0 && field_8.field_4[0]->field_2c.field_8 != 0
         && holds(x, y)) {
         Type_0065de70 *font = image_font(field_1c, field_8.field_4[0]->field_8);
-        int line = (y - field_8.field_4[0]->field_3c) / font->field_380;
-        if (line < field_8.field_4[0]->field_40.field_8) {
-            DWORD ends = field_8.field_4[0]->field_40.field_4[line];
+        int line = (y - field_8.field_4[0]->field_28) / font->field_52060;
+        if (line < field_8.field_4[0]->field_2c.field_8) {
+            DWORD ends = field_8.field_4[0]->field_2c.field_4[line];
             if (!(ends & 0x80000000)) {
-                int first = line ? field_8.field_4[0]->field_40.field_4[line - 1] & 0x3ff : line;
-                if (x < field_8.field_4[0]->field_28.field_4[first]->field_8.left)
+                int first = line ? field_8.field_4[0]->field_2c.field_4[line - 1] & 0x3ff : line;
+                if (x < field_8.field_4[0]->field_70.field_4[first]->field_8.left)
                     return ends >> 10 & 0x3ff;
                 int i;
                 for (i = first; i < (int)(ends & 0x3ff); i++)
-                    if (x >= field_8.field_4[0]->field_28.field_4[i]->field_8.left
-                        && x < field_8.field_4[0]->field_28.field_4[i]->field_8.right)
+                    if (x >= field_8.field_4[0]->field_70.field_4[i]->field_8.left
+                        && x < field_8.field_4[0]->field_70.field_4[i]->field_8.right)
                         return (ends >> 10 & 0x3ff) - first + i;
                 return (ends >> 10 & 0x3ff) - first + i - 1;
             }
