@@ -258,7 +258,8 @@ void Class_00730aec::FUN_004778a0(BYTE bits)
     field_1c |= bits;
 }
 
-int Class_00730aec::FUN_004778c0(int a, int b, int c, int d, int e, int f, int g)
+int Class_00730aec::FUN_004778c0(Class_00732114 *shot, const Type_004127b0 *position, int part,
+                                 int amount, int kinds, int *held, int now)
 {
     return 0;
 }

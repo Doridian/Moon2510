@@ -993,9 +993,14 @@ static __forceinline void append(Class_0072cd10 *list, Class_0072cd10 &points)
     copy_elements(&list->field_4[count], points.field_4, points.field_8);
 }
 
-// A place in tiles, set by 0x44b790 and handed over by value
-#define PLACE(x, y)                                                                               \
-    *(Type_0042cb30 *)Type_004127b0(Type_004127b0::unset).FUN_0044b790((WORD)(x), (WORD)(y), 1)
+// The way between two places in tiles, set by 0x44b790 and handed over by value
+#define WAY(find, x, y, to_x, to_y, list)                                                         \
+    {                                                                                             \
+        Type_004127b0 from(Type_004127b0::unset);                                                 \
+        Type_004127b0 to(Type_004127b0::unset);                                                   \
+        find(*(Type_0042cb30 *)from.FUN_0044b790((WORD)(x), (WORD)(y), 1),                        \
+             *(Type_0042cb30 *)to.FUN_0044b790((WORD)(to_x), (WORD)(to_y), 1), list);             \
+    }
 
 // The ways between two places in a tunnel, for the works 7 and 8
 extern "C" void __stdcall FUN_00443d40(Type_0042cb30 from, Type_0042cb30 to, Class_0072cd10 *list);
@@ -1036,7 +1041,7 @@ int Class_0072d2e4::FUN_0044af60(int x, int y, int z, int to_x, int to_y, int to
             return 0;
         if (!field_1bc.field_8) {
             field_224 = 0;
-            FUN_00443d40(PLACE(x, y), PLACE(to_x, to_y), &field_1bc);
+            WAY(FUN_00443d40, x, y, to_x, to_y, &field_1bc)
             for (; field_224 < field_1bc.field_8; field_224++) {
                 Type_004127b0 &point = field_1bc.field_4[field_224];
                 if (point.field_4 == 1 && !(DAT_008dc8a0[point.field_2][point.field_0] & 0x80000))
@@ -1046,7 +1051,7 @@ int Class_0072d2e4::FUN_0044af60(int x, int y, int z, int to_x, int to_y, int to
             return 0;
         }
         NEED(DAT_0075e318, 2, FUN_0044b7f0)
-        FUN_00443d40(PLACE(x, y), PLACE(to_x, to_y), &DAT_0075e318);
+        WAY(FUN_00443d40, x, y, to_x, to_y, &DAT_0075e318)
         append(&field_1bc, DAT_0075e318);
         if (DAT_0075e318.field_8 > 0)
             DAT_0075e318.field_8 = 0;
@@ -1057,7 +1062,7 @@ int Class_0072d2e4::FUN_0044af60(int x, int y, int z, int to_x, int to_y, int to
             return 0;
         if (!field_1bc.field_8) {
             field_224 = 0;
-            FUN_00444080(PLACE(x, y), PLACE(to_x, to_y), &field_1bc);
+            WAY(FUN_00444080, x, y, to_x, to_y, &field_1bc)
             for (; field_224 < field_1bc.field_8; field_224++) {
                 Type_004127b0 &point = field_1bc.field_4[field_224];
                 if (point.field_4 == 1 && !(DAT_008dc8a0[point.field_2][point.field_0] & 0x80000))
@@ -1067,7 +1072,7 @@ int Class_0072d2e4::FUN_0044af60(int x, int y, int z, int to_x, int to_y, int to
             return 0;
         }
         NEED(DAT_0075e300, 4, FUN_0044b7b0)
-        FUN_00444080(PLACE(x, y), PLACE(to_x, to_y), &DAT_0075e300);
+        WAY(FUN_00444080, x, y, to_x, to_y, &DAT_0075e300)
         int count = field_1bc.field_8;
         array_set_size_step(&field_1bc, count + DAT_0075e300.field_8, -1, 1);
         copy_elements(&field_1bc.field_4[count], DAT_0075e300.field_4, DAT_0075e300.field_8);

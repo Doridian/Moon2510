@@ -906,7 +906,7 @@ void Class_0072d8d4::FUN_0044f290(WORD x, WORD y, WORD z, int a)
 
 void Class_0072d8d4::FUN_00455450(Class_0073d150 *object)
 {
-    FUN_0045e790((int)object);
+    FUN_0045e790(object);
     if (values()->field_68 == 9 && !is_there(field_ac))
         FUN_0044ef20(object, -1);
 }
