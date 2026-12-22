@@ -30,6 +30,7 @@ public:
 class Class_0073ae40 : public OwnedArray<Class_0073ae70> {
 public:
     void FUN_0063b300(int size, int grow, int release);     // MFC's SetSize
+    void LS_0067dcf0();                 // the destructor
 
     static const Vftable vftable;
 };
@@ -62,8 +63,6 @@ struct Type_0065de70 {
     int LS_006700c0(DWORD character);   // another texture, for this one and those after it
     // Characters drawn by Windows: into their textures, or these pixels, so many across
     int LS_00670290(DWORD first, DWORD last, DWORD *pixels, int across);
-
-    void LS_0067dcf0();                 // the destructor
 
     // How far the shadow is, either way
     __forceinline static char size(char offset) { return offset < 0 ? -offset : offset; }
