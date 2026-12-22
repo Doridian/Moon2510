@@ -181,6 +181,12 @@ public:
     unsigned char *field_2c;            // zlib's side of the buffer
 };
 
+// What a text file read holds (Class_0073d08c::field_34)
+enum {
+    TEXT_BYTES = 1,
+    TEXT_WIDE = 2                       // UTF-16
+};
+
 // A file (0x34 bytes)
 class __declspec(novtable) Class_0073d08c : public Class_0073d078 {
 public:
@@ -226,7 +232,22 @@ public:
     int FUN_006f4f40(const void *data, int *size, int offset);  // WriteFile (slot 3)
     int FUN_006f5100();                 // FlushFileBuffers (slot 4)
 
+    // A text file being read: whether it starts with UTF-16's byte order
+    // mark, which is skipped. Without one it's bytes, from the start.
+    __forceinline bool find_mark()
+    {
+        WCHAR mark;
+        field_34 = TEXT_WIDE;
+        FUN_006f4590(&mark, sizeof mark);
+        if (mark == 0xfeff)
+            return true;
+        field_34 = TEXT_BYTES;
+        FUN_006f4660(0, 0);
+        return false;
+    }
+
     HANDLE field_30;
+    int field_34;                       // what a text file read holds: TEXT_* (0: not looked at)
 };
 
 // The directories of a path made, each in turn (0x6f4c80, before it creates
@@ -303,8 +324,8 @@ public:
     void construct()
     {
         Class_0073d08c::construct();
-        field_34.field_0 = 0;
-        field_34.init();
+        field_38.field_0 = 0;
+        field_38.init();
         set_vftable(this, &vftable);
     }
     Class_0073d0b4 *FUN_006f54f0();     // the constructor, out of line
@@ -321,8 +342,8 @@ public:
     {
         set_vftable(this, &vftable);
         FUN_006f5bf0();
-        field_34.release();
-        field_34.field_0 = 0;
+        field_38.release();
+        field_38.field_0 = 0;
         Class_0073d08c::destruct();
     }
     void FUN_006f5910();                // the destructor, out of line
@@ -336,7 +357,8 @@ public:
     // failed is deleted.
     int FUN_006f5bf0();
 
-    Type_006fe590 field_34;             // the name, when written
+    Type_006fe590 field_38;             // the name, when written
+    int field_3c;                       // read: its size, the byte order mark left out
 };
 
 // A stream over another, which it gives back with itself (0x64 bytes; vtable

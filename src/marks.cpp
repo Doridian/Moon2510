@@ -500,14 +500,14 @@ void Type_005381f0::FUN_005396c0(int command, int *a, BYTE *kinds, int *mark, in
         *other = 1;
         return;
     }
-    if (command >= 0x5c && command <= 0x65 || command >= 0x66 && command <= 0x66) {
+    if (command >= 0x68 && command <= 0x71 || command >= 0x72 && command <= 0x72) {
         *a = 0;
         *kinds = 1;
         *mark = 1;
         *other = 1;
         return;
     }
-    if (command >= 0x70 && command <= 0x79) {
+    if (command >= 0x7c && command <= 0x85) {
         *a = 0;
         *kinds = 1;
         *mark = 1;
@@ -515,35 +515,40 @@ void Type_005381f0::FUN_005396c0(int command, int *a, BYTE *kinds, int *mark, in
         return;
     }
     switch (command) {
-    case 0x1d:
+    case 0x21:
         *a = 1;
         *kinds = 0x18;
         *mark = 0x12;
         *other = 0x13;
         return;
-    case 0x1e:
+    case 0x22:
         *a = 1;
         *kinds = 0x18;
         *mark = 0x10;
         *other = 0x11;
         return;
-    case 0x1f:
-    case 0x125:
+    case 0x23:
         *a = 1;
         *kinds = 0x11;
         *mark = 0x14;
         *other = 0x15;
         return;
-    case 0x20:
+    case 0x161:
+        *a = 1;
+        *kinds = 0x31;
+        *mark = 0x14;
+        *other = 0x15;
+        return;
+    case 0x24:
         *a = 1;
         *kinds = 0x11;
         *mark = 0x10;
         *other = 0x11;
         return;
-    case 0x25:
-    case 0x26:
-    case 0x27:
-    case 0x28:
+    case 0x29:
+    case 0x2a:
+    case 0x2b:
+    case 0x2c:
         *a = 1;
         *kinds = 0;
         *mark = 0x1b;
@@ -1449,13 +1454,33 @@ static __forceinline void gather_point(Class_0072b6fc *&unit, Type_004127b0 *poi
         ((Class_0072c744 *)unit)->FUN_004346e0(point);
 }
 
-// Brought up to date: 3 if it's elsewhere, else 0
+// Brought up to date: 3 if it's elsewhere, 2 if it's gone (a building with no
+// such point), else 0
 BYTE Type_005381f0::FUN_00543110(Class_00736764 *orders)
 {
     if (orders->field_1c.field_8 > 0) {
         Type_004127b0 now(0, 0, 0);
-        gather_point(orders->field_c, &now);
+        Class_0072c744 *building = (Class_0072c744 *)orders->field_c;
         Type_004127b0 *last = &orders->field_1c.field_4[0].field_60;
+        if (building->FUN_0042ea00())
+            building->FUN_004346e0(&now);
+        else if (building->field_fc == 8)
+            building->FUN_004346e0(&now);
+        else if (building->field_fc == 0x1d)
+            building->FUN_004346e0(&now);
+        else if (building->field_fc == 0x19)
+            building->FUN_004346e0(&now);
+        else if (building->field_fc == 0x10)
+            building->FUN_004346e0(&now);
+        else {
+            if (last->field_0) {
+                set_mark(last->field_0, last->field_2, last->field_4, 0);
+                last->field_0 = 0;
+                last->field_2 = 0;
+                return 2;
+            }
+            return 0;
+        }
         if (now.field_0 != last->field_0 || now.field_2 != last->field_2 ||
             now.field_4 != last->field_4) {
             set_mark(last->field_0, last->field_2, last->field_4, 0);
@@ -1568,6 +1593,8 @@ int Type_005381f0::FUN_00542b10(Class_00735bc4 *layer, Class_00736760 *mark, BYT
 // A building ordered: its tile, and what's to be said of it
 void Type_005381f0::FUN_0053f480(Class_00736760 *mark, const Type_0046b560 *ordered, int own)
 {
+    if (!ordered->field_4)
+        return;
     mark->field_8 = 0;
     clear(mark->field_10, FUN_00475550(ordered->field_4->field_1c, field_20, 1));
     mark->field_14 = ordered->field_4->field_10[0];
@@ -1754,7 +1781,7 @@ Class_0073678c *Class_0073678c::FUN_005383f0(unsigned flags)
 
 Type_005381f0 *Type_005381f0::FUN_005382e0(unsigned flags)
 {
-    set_vftable(this, &vftable);
+    set_vftable(this, &Class_00736788::vftable);
     destroy_array(&field_94, &Class_007367bc::vftable);
     destroy_array(&field_74, &Class_007367ac::vftable);
     let_go(field_5c);

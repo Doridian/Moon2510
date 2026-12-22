@@ -17,6 +17,10 @@ extern "C" BYTE DAT_00780af8;
 // A tip's text, made from a place (__stdcall)
 extern "C" void __stdcall FUN_00514cb0(Type_00511020 *place, LSType_00715ff0 *out);
 
+// Whether an item can be at the top of the tree: all it needs are items that
+// are had and need nothing but themselves (src/laterorders.cpp)
+extern "C" int __stdcall LS_00516cf0(const Class_00735bb0 *item, Class_0072cd70 *items);
+
 // A string let go of, its count written once
 static __forceinline void let_go(LSType_00715ff0 &text)
 {
@@ -73,6 +77,7 @@ Class_00734a04 *Class_00734a04::FUN_00511500()
     field_188 = 0;
     field_18c = 0;
     field_dc = 0;
+    field_198 = 0;
     return this;
 }
 
@@ -114,11 +119,11 @@ int Class_00734a04::FUN_005136c0(int x, int y, unsigned keys)
                 field_190 = x;
             }
         }
-        return 1;
+        return -1;
     }
     field_188 = 0;
     field_18c = 0;
-    return 0;
+    return -1;
 }
 
 void Class_00734a04::FUN_005138f0()
@@ -214,9 +219,10 @@ void Class_00734a04::FUN_00515380()
         }
     }
     for (int n = 0; n < field_160.field_8; n++) {
-        if (field_160.field_4[n] && field_160.field_4[n]->FUN_00546c50_s3()) {
-            field_160.field_4[n]->FUN_0063aa60();
-            Class_0073c668 *none = *(Class_0073c668 *const *)&DAT_00733cb0;
+        if (field_160.field_4[n]) {
+            if (field_160.field_4[n]->FUN_00546c50_s3())
+                field_160.field_4[n]->FUN_0063aa60();
+            Class_0073c668 *none = 0;
             set_window(field_160.field_4[n], none);
         }
     }
@@ -338,7 +344,7 @@ void Class_00734a04::FUN_005154e0()
         for (int n = 0; n < count; n++) {
             Class_00735bb0 *item = &DAT_00767ac0.field_18.field_4[n];
             if ((item->field_8 == race || !item->field_8) && item->field_24 == kind
-                && !item->field_30 && hidden->index_of(n) == -1) {
+                && LS_00516cf0(item, items) && hidden->index_of(n) == -1) {
                 rows = row;
                 Type_00511020 *place =
                     FUN_005158e0(0, n, DAT_00767a68->FUN_0047e0a0(), race, hidden, items, queue,

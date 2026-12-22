@@ -136,6 +136,7 @@ int Class_0073a940::FUN_0055dde0(Class_0073d078 *stream)
 int Class_0073a940::FUN_0055dc00(Class_0073d078 *stream)
 {
     FUN_006ff0e0(stream, &field_18);
+    LS_00716a40(stream, &field_1c);
     if (field_20)
         field_20->FUN_0046c620();
     field_20 = 0;
@@ -168,6 +169,7 @@ int Class_0073a940::FUN_0055dc00(Class_0073d078 *stream)
 int Class_0073a940::FUN_0055e520(Class_0073d078 *stream)
 {
     write_text(stream, field_18.field_0->field_c);
+    write_length_text(stream, field_1c.field_0->field_c);
     stream->FUN_006ef0b0((Class_0073d150 *)field_20);
     write_value(stream, field_24);
     write_value(stream, field_28);
@@ -265,7 +267,7 @@ void Class_0073a940::FUN_0055cdb0()
 
 // The deleting destructor: the grid emptied, then what the level holds from
 // the last to the first
-Class_0073a940 *Class_0073a940::FUN_0055bdd0(unsigned flags)
+void Class_0073a940::LS_0055ee30()
 {
     set_vftable(this, &vftable);
     Class_0073a940::FUN_0055cdb0();
@@ -278,9 +280,16 @@ Class_0073a940 *Class_0073a940::FUN_0055bdd0(unsigned flags)
     *(Type_006fe590::Buffer *volatile *)&field_48.field_0.field_0 = 0;
     if (field_20)
         field_20->give_up();
+    field_1c.release();
+    field_1c.field_0 = 0;
     field_18.release();
     field_18.field_0 = 0;
     set_vftable(this, &Class_0072b394::vftable);
+}
+
+Class_0073a940 *Class_0073a940::FUN_0055bdd0(unsigned flags)
+{
+    LS_0055ee30();
     if (flags & 1)
         FUN_0071e2bc(this);
     return this;
