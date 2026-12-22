@@ -529,6 +529,7 @@ public:
     void FUN_0042f650(int id, int other, BYTE change);   // a production record changed
     void FUN_0042ff80(Class_0072c744 *building);    // its +0x290 set, held
     Class_0072c744 *FUN_00430d00();     // and returned
+    void FUN_00430d10(Class_0072bcd4 *out);     // the other buildings 0x4b2fc0 looks through
     void FUN_00430770();
     void FUN_004310b0(Type_004127b0 *point, int *direction);
     void FUN_00430ba0(Class_0072c744 *building);    // its +0x290 set, held, and its tile's
