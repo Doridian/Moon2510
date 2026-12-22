@@ -11,6 +11,10 @@ way every time:
     tools/classes.py --stats             # counts, and the conflicts
     tools/classes.py --explain 0072b394  # the evidence for one class
 
+With `MOON_GAME=lostsouls` they work on Lost Souls and its
+`config/lostsouls/classes.tsv`; which class is which of the first game's is
+in docs/LOSTSOULS.md, "The classes". The figures below are the first game's.
+
 Both need the game and the Ghidra project (`make analyze`), so CI can't run
 them. Run `make classes-check` before you commit a change to the file.
 

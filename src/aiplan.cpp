@@ -1427,3 +1427,318 @@ void Class_0073ab3c::FUN_0057c510(int a)
             release(command);
         }
 }
+
+// --- a level gone -------------------------------------------------------------------------------
+
+static __forceinline int is_in(Class_0073d150 *object, Class_0073a940 *level)
+{
+    return ((Class_0072b6fc *)object)->FUN_00477690()->FUN_004c82b0() == level;
+}
+
+// The objects of an array that are in the level let go of
+template <class A, class Release>
+static __forceinline void forget(A *array, Class_0073a940 *level, Release *)
+{
+    int i = 0;
+    while (i < array->field_8) {
+        if (array->field_4[i] && is_in(array->field_4[i], level))
+            List<Release>::remove_at(array, i);
+        else
+            i++;
+    }
+}
+
+static __forceinline void remove_order(Class_0073ab60 *array, int index)
+{
+    int move = array->field_8 - (index + 1);
+    Type_0058f7a0 *gone = &array->field_4[index];
+    for (int count = 1; count; count--, gone++)
+        gone->~Type_0058f7a0();
+    if (move)
+        memcpy(&array->field_4[index], &array->field_4[index + 1], move * sizeof *array->field_4);
+    array->field_8--;
+}
+
+void Class_0073ab3c::FUN_00579ca0(Class_0073a940 *level)
+{
+    forget(&field_48, level, (ByDeleting *)0);
+    forget(&field_5c, level, (ByDeleting *)0);
+    forget(&field_70, level, (ByDeleting *)0);
+    forget(&field_84, level, (ByDestructor *)0);
+    forget(&field_98, level, (ByDestructor *)0);
+    forget(&field_ac, level, (ByDestructor *)0);
+    forget(&field_c0, level, (ByDestructor *)0);
+    forget(&field_d4, level, (Inline *)0);
+    int i = 0;
+    while (i < field_1f8.field_8) {
+        if (field_1f8.field_4[i].field_0 && is_in(field_1f8.field_4[i].field_0, level)
+            || field_1f8.field_4[i].field_4
+                && ((Class_0072dd94 *)field_1f8.field_4[i].field_4)->field_24
+                && ((Class_0072b6fc *)((Class_0072dd94 *)field_1f8.field_4[i].field_4)->field_24)
+                    ->FUN_00477690()
+                && is_in(((Class_0072dd94 *)field_1f8.field_4[i].field_4)->field_24, level))
+            remove_order(&field_1f8, i);
+        else
+            i++;
+    }
+    i = 0;
+    while (i < field_20c.field_8) {
+        if (field_20c.field_4[i] && ((Class_0072b6fc *)field_20c.field_4[i])->FUN_00477690()
+            && is_in(field_20c.field_4[i], level))
+            List<Inline>::remove_at(&field_20c, i);
+        else
+            i++;
+    }
+}
+
+// --- places looked for ---------------------------------------------------------------------------
+
+// The search begun from a tile
+static __forceinline void begin_search(int tile)
+{
+    DAT_009d6978.field_2008 = 0;
+    memset(&DAT_009d8988, 0, sizeof DAT_009d8988);
+    DAT_009d6978.field_2004 = 0x800;
+    DAT_009d6978.field_0[0x800] = tile;
+}
+
+static __forceinline void search_on(int x, int y)
+{
+    int tile = y * 256 + x;
+    if (!DAT_009d8988.has(tile)) {
+        DAT_009d8988.add(tile);
+        DAT_009d6978.put(y << 16 | x);
+    }
+}
+
+// The tiles about a tile to try next, in the level's
+static __forceinline void search_about(int x, int y, const RECT &tiles)
+{
+    if (x < tiles.right)
+        search_on(x + 1, y);
+    if (x > tiles.left)
+        search_on(x - 1, y);
+    if (y < tiles.bottom)
+        search_on(x, y + 1);
+    if (y > tiles.top)
+        search_on(x, y - 1);
+    if (x < tiles.right && y < tiles.bottom)
+        search_on(x + 1, y + 1);
+    if (x > tiles.left && y < tiles.bottom)
+        search_on(x - 1, y + 1);
+    if (x < tiles.right && y > tiles.top)
+        search_on(x + 1, y - 1);
+    if (x > tiles.left && y > tiles.top)
+        search_on(x - 1, y - 1);
+}
+
+static __forceinline RECT inside(Class_0073a940 *level)
+{
+    RECT tiles;
+    int edge = level->field_34;
+    tiles.left = level->field_8.left + edge;
+    tiles.right = level->field_8.right - edge;
+    tiles.top = level->field_8.top + edge;
+    tiles.bottom = level->field_8.bottom - edge;
+    return tiles;
+}
+
+int Class_0073ab3c::FUN_00582f30(Class_0072c744 *object, int x, int y, int *out_x, int *out_y,
+                                 int (__stdcall *right)(Class_0072c744 *object, const int *x,
+                                                        const int *y),
+                                 int reached)
+{
+    DAT_009da990 = 0;
+    RECT tiles = inside(field_44->FUN_004c82b0());
+    FUN_005786b0();
+    int from = y << 16 | x;
+    for (int pass = 1; pass >= 0; pass--) {
+        begin_search(from);
+        do {
+            int tile = DAT_009d6978.take();
+            x = tile & 0xffff;
+            y = tile >> 16;
+            if (pass != 0 && !region_at(x, y, 0) && (DAT_008dc8a0[y][x] & 0x7000) != 0x4000)
+                continue;
+            if (right(object, &x, &y)) {
+                int comes = 0;
+                if (field_44->field_8->field_2c == 3)
+                    comes = 1;
+                for (int i = 0; i < field_48.field_8; i++) {
+                    if (!(field_48.field_4[i]->field_4 & 2))
+                        continue;
+                    // (the original's: both are the tile's own, not the builder's)
+                    Class_0073d168 *own = region_at(x, y, 0);
+                    if (!own)
+                        continue;
+                    Class_0073d168 *region = region_at(x, y, 0);
+                    if (region && (own == region || FUN_00564840(own, region))) {
+                        comes = 1;
+                        break;
+                    }
+                }
+                if (!reached || comes) {
+                    *out_x = x;
+                    *out_y = y;
+                    return 1;
+                }
+            }
+            search_about(x, y, tiles);
+        } while (DAT_009d6978.field_2004 != DAT_009d6978.field_2008);
+    }
+    return 0;
+}
+
+// Its starting point in the level: -1 without
+static __forceinline int start_x(Class_0073a940 *level, int number)
+{
+    return level->field_48.field_24[number].field_4 & 1
+        ? level->field_48.field_24[number].field_0 + level->field_8.left : -1;
+}
+static __forceinline int start_y(Class_0073a940 *level, int number)
+{
+    return level->field_48.field_24[number].field_4 & 1
+        ? level->field_48.field_24[number].field_1 + level->field_8.top : -1;
+}
+
+void Class_0073ab3c::LS_00580870(int *x, int *y)
+{
+    Class_0073a940 *level = field_44->FUN_004c82b0();
+    *x = start_x(level, field_44->field_1c);
+    *y = start_y(level, field_44->field_1c);
+    RECT tiles = inside(level);
+    begin_search(*y << 16 | *x);
+    do {
+        int tile = DAT_009d6978.take();
+        *x = tile & 0xffff;
+        *y = tile >> 16;
+        int what = DAT_008dc8a0[*y][*x];
+        int ground = 1 << (what & 0xf);
+        if ((ground & (WORD)DAT_0073a890 || ground & DAT_0073a894) && !(what & 0x7000))
+            break;
+        search_about(*x, *y, tiles);
+    } while (DAT_009d6978.field_2004 != DAT_009d6978.field_2008);
+}
+
+int Class_0073ab3c::LS_00580da0(Class_00730aec *unit)
+{
+    int players = 0;
+    for (int i = 0; i < 16; i++)
+        if (DAT_00767a6c[i])
+            players++;
+    Class_0073a940 *level = field_44->FUN_004c82b0();
+    int x = start_x(level, field_44->field_1c);
+    int y = start_y(level, field_44->field_1c);
+    // (the original's: the unit's place is made 256 times as large, not the tile's)
+    x = unit->field_24.field_0 * 256 - x;
+    if (x < 0)
+        x = -x;
+    y = unit->field_24.field_2 * 256 - y;
+    if (y < 0)
+        y = -y;
+    int far_off = x < y ? x / 2 + y : y / 2 + x;
+    return far_off <= (players > 9) * 2 + 1;
+}
+
+int Class_0073ab3c::LS_00580e60(int player)
+{
+    Class_00730a1c *owner = DAT_00767a6c[player];
+    if (!owner)
+        return 0;
+    if (owner->FUN_0046ded0(level_index(field_44->FUN_004c82b0()))) {
+        Class_0073d150 *hero = owner->FUN_004735b0(0);
+        if (!hero || LS_00580da0((Class_00730aec *)hero))
+            return 0;
+        for (int i = 0; i < field_98.field_8; i++) {
+            Class_0072dd94 *command;
+            if (((Class_0072b6fc *)field_98.field_4[i])->LS_00557310_s310()) {
+                int x, y;
+                LS_00580870(&x, &y);
+                command = make_command(0x33);
+                command->field_10[0] = (BYTE)x;
+                command->field_10[1] = (BYTE)y;
+            } else {
+                command = make_command(0x2f);
+                hold(command->field_24, hero);
+            }
+            ((Class_0072b6fc *)field_98.field_4[i])->FUN_005463a0_s346(command);
+            release(command);
+        }
+    }
+    return 1;
+}
+
+void Class_0073ab3c::LS_005820a0()
+{
+    int count = 0;
+    for (int i = 0; i < field_98.field_8; i++) {
+        if (!(field_98.field_4[i]->field_4 & 2)) {
+            List<Inline>::remove_at(&field_98, i);
+            i--;
+        } else
+            count++;
+    }
+    if (field_1c8 & 0x200 && field_1cc & 2 && ordered_count(this, 15) + count < 4)
+        want_unit(this, 15);
+}
+
+void Class_0073ab3c::LS_00583d10()
+{
+    int count = 0;
+    Type_00455890 *list = (Type_00455890 *)field_44->FUN_004cb610();
+    int i = -1;
+    while (list->FUN_00455890(&i))
+        if (((Class_0072c744 *)list->field_0->field_4[i])->field_2f0 >> 16 == 0x10)
+            count++;
+    if (!(field_1c4 & 0x200) || !count)
+        return;
+    int number = 0;
+    for (int n = 0; n < field_84.field_8; n++) {
+        Class_0072c744 *building = 0;
+        Type_00455890 *buildings = (Type_00455890 *)field_44->FUN_004cb610();
+        int at = -1;
+        while (buildings->FUN_00455890(&at))
+            if (((Class_0072c744 *)buildings->field_0->field_4[at])->field_2f0 == number + 0x100000) {
+                building = (Class_0072c744 *)buildings->field_0->field_4[at];
+                break;
+            }
+        number = (number + 1) % count;
+        if (building && ((Class_0072b6fc *)field_84.field_4[n])->FUN_0049bd90_s253() != building) {
+            Class_0072dd94 *command = make_command(0x2d);
+            command->field_10[0] = 0;
+            command->field_10[1] = 0;
+            command->field_10[2] = 0;
+            hold(command->field_24, (Class_0073d150 *)building);
+            ((Class_0072b6fc *)field_84.field_4[n])->FUN_005463a0_s346(command);
+            release(command);
+        }
+    }
+}
+
+int Class_0073ab3c::LS_00586400(Class_0072b6fc *vehicle, Class_00733c60 *first,
+                                Class_00733c60 *second)
+{
+    int i;
+    for (i = 0; i < first->field_8; i++)
+        if (!first->field_4[i]->LS_004c56a0() && first->field_4[i]->field_114.field_8
+            && !(first->field_4[i]->field_154 & 0x10)) {
+            vehicle->FUN_0040df00(first->field_4[i], 1);
+            return 1;
+        }
+    for (i = 0; i < second->field_8; i++)
+        if (!second->field_4[i]->LS_004c56a0() && second->field_4[i]->field_114.field_8) {
+            vehicle->FUN_0040df00(second->field_4[i], 1);
+            return 1;
+        }
+    for (i = 0; i < second->field_8; i++)
+        if (!second->field_4[i]->LS_004c56a0()) {
+            vehicle->FUN_0040df00(second->field_4[i], 1);
+            return 1;
+        }
+    for (i = 0; i < first->field_8; i++)
+        if (!first->field_4[i]->LS_004c56a0()) {
+            vehicle->FUN_0040df00(first->field_4[i], 1);
+            return 1;
+        }
+    return 0;
+}

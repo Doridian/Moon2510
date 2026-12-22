@@ -891,6 +891,12 @@ public:
     int FUN_0057b690(int unused, int a, int role);  // the role's record ordered (0x105) of a
                                         // building free to make it; whether one was
     void FUN_0057c510(int a);           // its enemies found, and its units told of them
+    // The place nearest a point that a function says is right for an
+    // object, with a way there from a builder's if it's asked for: 0 without
+    // one. First only from tiles that can be come to, then any
+    int FUN_00582f30(Class_0072c744 *object, int x, int y, int *out_x, int *out_y,
+                     int (__stdcall *right)(Class_0072c744 *object, const int *x, const int *y),
+                     int reached);
     int FUN_0057d390(int kind, int number, int c, int d, int priority);    // a building to
                                         // be built, if the player may; whether it may
     Type_0058f470 *FUN_0057ceb0(int priority);  // one added to field_1d0: at the end for
@@ -928,6 +934,15 @@ public:
     void FUN_00580070();
     void FUN_00580330();                // builders wanted while there are few
     void FUN_00582160();
+    void LS_00580870(int *x, int *y);           // the tile nearest its starting point that can
+                                        // be driven on
+    int LS_00580da0(Class_00730aec *unit);      // whether a unit is by its starting point
+    int LS_00580e60(int player);        // its units of role 15 sent for the player's hero, or
+                                        // back home: 0 if there's none to fetch
+    void LS_005820a0();                 // four units of role 15 wanted
+    void LS_00583d10();                 // its transporters shared out between the kind 0x10
+    // A vehicle put into a group without one of the kind 0x20c00101
+    int LS_00586400(Class_0072b6fc *vehicle, Class_00733c60 *first, Class_00733c60 *second);
     void FUN_0058dd80(Class_0072c744 *unit);    // its mounts' parts changed for better ones
     void FUN_0057e850();                // its enemy chosen again
     Class_00733b90 *FUN_00580650();     // its enemy's part in the level
