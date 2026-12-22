@@ -440,7 +440,7 @@ void Class_007355e0::FUN_0052ee40(Class_00733b90 *part, int b)
 // A record's name put together: UTF-16, whatever src/production.h says of it yet
 static __forceinline LSType_00715ff0 *name_of(LSType_00715ff0 *out, const Class_00732cc0 *record)
 {
-    return (LSType_00715ff0 *)FUN_0052b650((Type_006fe590 *)out, record);
+    return FUN_0052b650(out, record);
 }
 
 // The object made what its player could build now; if its name was the one put

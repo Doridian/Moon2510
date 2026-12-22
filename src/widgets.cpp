@@ -854,7 +854,7 @@ Class_0073c320 *Class_0073c320::FUN_006320f0(unsigned flags)
     return this;
 }
 
-const char *Class_0073c320::FUN_00632140()
+const WCHAR *Class_0073c320::FUN_00632140()
 {
     return field_58.field_0->field_c;
 }
@@ -1057,7 +1057,7 @@ __forceinline Class_0073c320 *new_line()
 
 // What it shows, its color's index and how it's drawn (field_40's bits 26
 // and 27 of its list), and where
-__forceinline void Class_0073c320::show(const RECT *rect, Class_0073c898 *look, const char *text,
+__forceinline void Class_0073c320::show(const RECT *rect, Class_0073c898 *look, const WCHAR *text,
                                        int hidden, BYTE data, unsigned tabs, unsigned plain,
                                        int across)
 {
@@ -1071,7 +1071,7 @@ __forceinline void Class_0073c320::show(const RECT *rect, Class_0073c898 *look, 
 // asked for. The bars are made or given a longer range, the lines on the
 // screen moved down, and the new one shown if it's among them. 0 if the line
 // is before the first or after the last
-int Class_0073b8b0::FUN_006326d0(int line, const char *text, BYTE data)
+int Class_0073b8b0::FUN_006326d0(int line, const WCHAR *text, BYTE data)
 {
     SIZE size;
     int low;
@@ -1114,11 +1114,11 @@ int Class_0073b8b0::FUN_006326d0(int line, const char *text, BYTE data)
         } while (again);
         if (field_64 & 0x400000) {
             for (i = 0; i < field_78.count(); i++)
-                if (strcmp(field_78.at(i).chars(), text) > 0)
+                if (lstrcmpW(field_78.at(i).chars(), text) > 0)
                     break;
             line = i;
         }
-        field_78.FUN_0063adf0(line, text, 1);
+        field_78.FUN_0063adf0(line, WideString(text), 1);
         insert_at(field_b4, line, data, 1);
         if (field_c8 >= line)
             field_c8++;
@@ -1448,7 +1448,7 @@ int Class_0073b8b0::FUN_00634ec0(int line, int select)
 
 // A string held by a local: the game's copy of one
 struct HeldText {
-    __forceinline HeldText(const Type_006fe590 &text)
+    __forceinline HeldText(const LSType_00715ff0 &text)
     {
         field_0 = text.field_0;
         ++text.field_0->field_0;
@@ -1463,10 +1463,10 @@ struct HeldText {
         }
     }
 
-    Type_006fe590::Buffer *field_0;
+    LSType_00715ff0::Buffer *field_0;
 };
 
-int Class_0073b8b0::FUN_00635000(int line, Type_006fe590 *text)
+int Class_0073b8b0::FUN_00635000(int line, LSType_00715ff0 *text)
 {
     if (line < 0 || line >= field_78.field_8)
         return -1;
@@ -1479,7 +1479,7 @@ int Class_0073b8b0::FUN_00635000(int line, Type_006fe590 *text)
     return text->field_0->field_8;
 }
 
-int Class_0073b8b0::FUN_00635070(Class_0072b680 *lines)
+int Class_0073b8b0::FUN_00635070(LSClass_00759cf0 *lines)
 {
     for (int i = 0; i < lines->field_8; i++)
         if (add_last(lines->field_4[i].field_0->field_c) == -1)
@@ -1500,9 +1500,9 @@ void Class_0073b8b0::FUN_006350c0()
         FUN_00631710(0, 0);
 }
 
-int Class_0073b8b0::FUN_00635130(int after, const char *text)
+int Class_0073b8b0::FUN_00635130(int after, const WCHAR *text)
 {
-    int length = strlen(text);
+    int length = lstrlenW(text);
     if (after < -1 || after >= field_78.field_8 - 1)
         return -1;
     int line = after;
@@ -1511,7 +1511,7 @@ int Class_0073b8b0::FUN_00635130(int after, const char *text)
         bool same;
         {
             HeldText held(field_78.field_4[line]);
-            same = _strnicmp(held.field_0->field_c, text, length) == 0;
+            same = _wcsnicmp(held.field_0->field_c, text, length) == 0;
         }
         if (same)
             return line;
@@ -1521,7 +1521,7 @@ int Class_0073b8b0::FUN_00635130(int after, const char *text)
     return -1;
 }
 
-__forceinline int Class_0073b8b0::find(int after, const char *text)
+__forceinline int Class_0073b8b0::find(int after, const WCHAR *text)
 {
     if (after < -1 || after >= field_78.field_8 - 1)
         return -1;
@@ -1531,7 +1531,7 @@ __forceinline int Class_0073b8b0::find(int after, const char *text)
         bool same;
         {
             HeldText held(field_78.field_4[line]);
-            same = _stricmp(held.field_0->field_c, text) == 0;
+            same = _wcsicmp(held.field_0->field_c, text) == 0;
         }
         if (same)
             return line;
@@ -1541,12 +1541,12 @@ __forceinline int Class_0073b8b0::find(int after, const char *text)
     return -1;
 }
 
-int Class_0073b8b0::FUN_006351d0(int after, const char *text)
+int Class_0073b8b0::FUN_006351d0(int after, const WCHAR *text)
 {
     return find(after, text);
 }
 
-int Class_0073b8b0::FUN_00635260(int after, const char *text)
+int Class_0073b8b0::FUN_00635260(int after, const WCHAR *text)
 {
     if ((field_64 & 0x300000) == 0x200000)
         return -1;
@@ -1779,10 +1779,10 @@ __forceinline Type_0065de70 *Class_0073c898::called_font_freed(WORD state)
 // first, and can refuse it
 int Class_0073b97c::FUN_00635ff0(int key, int keys)
 {
-    Type_006fe590 text;
+    LSType_00715ff0 text;
     text.init();
     int previous = 0;
-    Type_006fe590 before;
+    LSType_00715ff0 before;
     before.init();
     int caret = field_78;
     int from = field_7c;
@@ -1899,10 +1899,10 @@ int Class_0073b97c::FUN_00635ff0(int key, int keys)
             if (field_7c < field_80)
                 FUN_00637b10();
         if (key == VK_DELETE && field_7c >= field_80 && field_78 >= 0) {
-            Type_006fe590 part;
-            text.ref(field_8c.FUN_006ff4c0(&part, field_8c.field_0->field_8 - field_78 - 1));
+            LSType_00715ff0 part;
+            text.ref(field_8c.LS_00716d20(&part, field_8c.field_0->field_8 - field_78 - 1));
             part.release();
-            field_8c.ref(field_8c.FUN_006ff440(&part, field_78));
+            field_8c.ref(field_8c.LS_00716ca0(&part, field_78));
             part.release();
             field_8c.append(text.field_0->field_c);
             FUN_00637120(1);
@@ -1917,11 +1917,11 @@ int Class_0073b97c::FUN_00635ff0(int key, int keys)
         if (key == VK_INSERT && keys & 4 && field_78 >= 0)
             FUN_00637c20();
         if (key == VK_BACK && field_78 > 0) {
-            Type_006fe590 part;
+            LSType_00715ff0 part;
             field_78--;
-            text.ref(field_8c.FUN_006ff4c0(&part, field_8c.field_0->field_8 - field_78 - 1));
+            text.ref(field_8c.LS_00716d20(&part, field_8c.field_0->field_8 - field_78 - 1));
             part.release();
-            field_8c.ref(field_8c.FUN_006ff440(&part, field_78));
+            field_8c.ref(field_8c.LS_00716ca0(&part, field_78));
             part.release();
             field_8c.append(text.field_0->field_c);
             FUN_00637120(1);
@@ -1944,7 +1944,7 @@ int Class_0073b97c::FUN_00635ff0(int key, int keys)
                     text.release();
                     return 1;
                 }
-                field_78 = FUN_00636d60("\n");
+                field_78 = FUN_00636d60(L"\n");
             } else {
                 text.assign(typed);
                 field_78 = FUN_00636d60(text.field_0->field_c);
@@ -1961,7 +1961,7 @@ int Class_0073b97c::FUN_00635ff0(int key, int keys)
                     text.release();
                     return 1;
                 }
-                field_78 = FUN_00636d60("\n");
+                field_78 = FUN_00636d60(L"\n");
             } else {
                 text.assign(typed);
                 field_78 = FUN_00636d60(text.field_0->field_c);
@@ -2104,9 +2104,9 @@ int Class_0073b97c::FUN_00636c80(short x, int last)
     return 1;
 }
 
-int Class_0073b97c::FUN_00636ca0(const char *text)
+int Class_0073b97c::FUN_00636ca0(const WCHAR *text)
 {
-    field_8c.assign("");
+    field_8c.assign(L"");
     field_7c = field_80 = 0;
     if (!(field_64 & 0x2000000))
         field_78 = 0;
@@ -2117,7 +2117,7 @@ int Class_0073b97c::FUN_00636ca0(const char *text)
     return 1;
 }
 
-const char *Class_0073b97c::FUN_00636d50()
+const WCHAR *Class_0073b97c::FUN_00636d50()
 {
     return field_8c.field_0->field_c;
 }
@@ -2251,7 +2251,7 @@ __forceinline int Class_0073bed0::make(const RECT *rect, Class_0073c8d0 *window,
     field_84 = box;
     if (!look)
         look = DAT_00a3d2ec[0x2f];
-    if (!FUN_0062c660(DAT_00759e7c, 0x90000000 | (disabled ? 0x8000000 : 0), rect, window, 0, look))
+    if (!FUN_0062c660(LSDAT_0077ae2c, 0x90000000 | (disabled ? 0x8000000 : 0), rect, window, 0, look))
         return 0;
     ((Class_0073b1bc *)window)->FUN_00629300(this);
     return 1;
@@ -2517,22 +2517,22 @@ Class_0073c8d0 *Class_0073b744::FUN_00639120(int x, int y)
     return 0;
 }
 
-const char *Class_0073b744::FUN_00639180()
+const WCHAR *Class_0073b744::FUN_00639180()
 {
     return field_68->FUN_0062b510();
 }
 
-int Class_0073b744::FUN_00639190(const char *text)
+int Class_0073b744::FUN_00639190(const WCHAR *text)
 {
     return field_68->FUN_005463a0_s37(text);
 }
 
 // A line's text
-__forceinline const char *Class_0073b8b0::text(int line)
+__forceinline const WCHAR *Class_0073b8b0::text(int line)
 {
-    Type_006fe590::Buffer *held = field_78.field_4[line].field_0;
+    LSType_00715ff0::Buffer *held = field_78.field_4[line].field_0;
     held->field_0++;
-    const char *text = held->field_c;
+    const WCHAR *text = held->field_c;
     if (held) {
         int left = held->field_0 - 1;
         held->field_0 = left;
@@ -2782,7 +2782,7 @@ int Class_0073c548::FUN_0063a3d0()
     return field_58->field_7c.field_4[field_58->field_90] == this;
 }
 
-const char *Class_0073c548::FUN_0063a3f0()
+const WCHAR *Class_0073c548::FUN_0063a3f0()
 {
     return field_5c.field_0->field_c;
 }
@@ -2941,7 +2941,7 @@ Class_0073c668 *Class_0073c668::FUN_0063a730()
     return this;
 }
 
-int Class_0073c668::FUN_0063a7c0(const char *text, Class_0073badc *control, int align,
+int Class_0073c668::FUN_0063a7c0(const WCHAR *text, Class_0073badc *control, int align,
                                  Class_0073c898 *look, const RECT *place)
 {
     if (FUN_0063a850(text, &control->field_20, align, look, place, control)) {
@@ -2954,7 +2954,7 @@ int Class_0073c668::FUN_0063a7c0(const char *text, Class_0073badc *control, int 
     return 0;
 }
 
-int Class_0073c668::FUN_0063a850(const char *text, const RECT *over, int align,
+int Class_0073c668::FUN_0063a850(const WCHAR *text, const RECT *over, int align,
                                  Class_0073c898 *look, const RECT *place, Class_0073c8d0 *control)
 {
     RECT rect = { 0, 0, 0, 0 };

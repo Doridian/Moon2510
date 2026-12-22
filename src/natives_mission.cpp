@@ -724,7 +724,7 @@ extern "C" void __stdcall FUN_00591310(int a)
 extern "C" Type_006fe590 *__stdcall FUN_006f5fb0(Type_006fe590 *out, const char *name);
 extern "C" void __stdcall FUN_005d9c30(const char *name);
 extern "C" void __stdcall FUN_00657bf0(int a);
-extern "C" void __stdcall FUN_00657b80(const char *text);
+extern "C" void __stdcall FUN_00657b80(const WCHAR *text);
 
 // The file to 0x5d9c30 if it's found; 0x657b80 either way
 extern "C" void __stdcall FUN_005724d0(const char *name)
@@ -838,7 +838,7 @@ extern "C" void __stdcall FUN_00572470(const char *key)
     LSType_00715ff0 text;
     text.init();
     look_up_text(&text, key);
-    FUN_006279d0((const char *)text.field_0->field_c, 0, 0, 0, 0, 0, 0);
+    FUN_006279d0(text.field_0->field_c, 0, 0, 0, 0, 0, 0);
     text.release();
 }
 

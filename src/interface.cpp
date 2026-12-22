@@ -26,9 +26,9 @@ extern "C" unsigned DAT_00752078;       // bits: the panels shown
 
 extern "C" int FUN_0040b030();          // whether the game is paused
 extern "C" int __stdcall FUN_00657c20(const WCHAR *text, int a);    // the console's text shown
-extern "C" int __stdcall FUN_006595b0(const char *text);
-extern "C" void __stdcall FUN_005186e0(Type_006fe590 *text, int colour);    // in a colour,
-extern "C" void __stdcall FUN_00518410(Type_006fe590 *text, int race);      // or a race's
+extern "C" int __stdcall FUN_006595b0(const WCHAR *text);
+extern "C" void __stdcall FUN_005186e0(LSType_00715ff0 *text, int colour);    // in a colour,
+extern "C" void __stdcall FUN_00518410(LSType_00715ff0 *text, int race);      // or a race's
 extern "C" Class_0073b1bc *__stdcall FUN_0051a040(int a);   // a dialog made
 extern "C" void __stdcall FUN_005271d0(int index, const Class_00732cc0 *record);
 
@@ -40,18 +40,6 @@ static inline int player_number(const Class_00733b90 *part)
 // A string set to another (src/production.h's share) for a function's own
 // static string, whose count is read again
 // after it's written
-static __forceinline void share_static(Type_006fe590 &to, const Type_006fe590 &from)
-{
-    Type_006fe590::Buffer *buffer = to.field_0;
-    if (buffer) {
-        buffer->field_0--;
-        if (!*(volatile unsigned *)&buffer->field_0)
-            FUN_0071e2bc(buffer);
-    }
-    to.field_0 = from.field_0;
-    to.field_0->field_0++;
-}
-
 static __forceinline void share_static(LSType_00715ff0 &to, const LSType_00715ff0 &from)
 {
     LSType_00715ff0::Buffer *buffer = to.field_0;
@@ -65,12 +53,12 @@ static __forceinline void share_static(LSType_00715ff0 &to, const LSType_00715ff
 }
 
 // And to a text, or emptied without one
-static __forceinline void set_text(Type_006fe590 &to, const char *text)
+static __forceinline void set_text(LSType_00715ff0 &to, const WCHAR *text)
 {
     if (text)
         to.assign(text);
     else {
-        Type_006fe590 empty;
+        LSType_00715ff0 empty;
         empty.init();
         share(to, empty);
         empty.release();
@@ -464,7 +452,7 @@ void Class_00730f90::FUN_0048e370()
 // Its text is UTF-16 in Lost Souls: the cast goes when the players' names are too
 static __forceinline void colour_text(LSType_00715ff0 *text, int colour)
 {
-    FUN_005186e0((Type_006fe590 *)text, colour);
+    FUN_005186e0((LSType_00715ff0 *)text, colour);
 }
 
 STATIC_TEXT(DAT_0076c0f4, FUN_0048e660)
@@ -533,22 +521,22 @@ void Class_00730f90::FUN_0048e990(Class_0073a940 *level, int colour, const LSTyp
 
 // --- the time, the money, the pause -----------------------------------------
 
-STATIC_STRING(DAT_0076c0a0, FUN_0048f330)
-STATIC_STRING(DAT_0076c09c, FUN_0048f300)
-STATIC_STRING(DAT_0076c094, FUN_0048f4a0)
+STATIC_TEXT(DAT_0076c0a0, FUN_0048f330)
+STATIC_TEXT(DAT_0076c09c, FUN_0048f300)
+STATIC_TEXT(DAT_0076c094, FUN_0048f4a0)
 STATIC_TEXT(DAT_0076c08c, FUN_0048f760)
 extern "C" BYTE DAT_0076c0a4;
 extern "C" BYTE DAT_0076c098;
 extern "C" BYTE DAT_0076c090;
 
 // Before noon and after, by the language table's formats
-void Class_00730f90::FUN_0048f220(int hour, int minute, Type_006fe590 *out)
+void Class_00730f90::FUN_0048f220(int hour, int minute, LSType_00715ff0 *out)
 {
     START_STATIC(DAT_0076c0a0, DAT_0076c0a4, 1, FUN_0048f330)
     START_STATIC(DAT_0076c09c, DAT_0076c0a4, 2, FUN_0048f300)
     if (!DAT_0076c0a0.field_0->field_8) {
-        DAT_00757544(&DAT_0076c0a0, "translateClockTimeAM");
-        DAT_00757544(&DAT_0076c09c, "translateClockTimePM");
+        look_up_text(&DAT_0076c0a0, "translateClockTimeAM");
+        look_up_text(&DAT_0076c09c, "translateClockTimePM");
     }
     if (hour >= 12) {
         if (hour > 12)
@@ -569,10 +557,10 @@ void Class_00730f90::FUN_0048f370()
     if (DAT_00745420 != 3 && child(DAT_00a3d254, 0x2110) && child(DAT_00a3d254, 0x2111)) {
         START_STATIC(DAT_0076c094, DAT_0076c098, 1, FUN_0048f4a0)
         field_36c = field_8->field_48;
-        FUN_00408c50(&DAT_0076c094, "%d", field_36c);
+        FUN_00408c50(&DAT_0076c094, L"%d", field_36c);
         ((Class_0073badc *)child(DAT_00a3d254, 0x2110))->FUN_0062b8c0(&DAT_0076c094);
         field_370 = field_8->FUN_004ce120();
-        FUN_00408c50(&DAT_0076c094, "%d", field_370);
+        FUN_00408c50(&DAT_0076c094, L"%d", field_370);
         ((Class_0073badc *)child(DAT_00a3d254, 0x2111))->FUN_0062b8c0(&DAT_0076c094);
     }
 }
@@ -1074,22 +1062,22 @@ extern "C" int __stdcall FUN_004819a0(int x, int y)
 
 // --- the notices of diplomacy -----------------------------------------------
 
-STATIC_STRING(DAT_0076c084, FUN_00490090)
-STATIC_STRING(DAT_0076c074, FUN_0048ffd0)
-STATIC_STRING(DAT_0076c070, FUN_0048ffa0)
-STATIC_STRING(DAT_0076c06c, FUN_0048ff70)
-STATIC_STRING(DAT_0076c068, FUN_0048ff40)
-STATIC_STRING(DAT_0076c060, FUN_0048ff10)
-STATIC_STRING(DAT_0076c080, FUN_00490060)
-STATIC_STRING(DAT_0076c07c, FUN_00490030)
-STATIC_STRING(DAT_0076c078, FUN_00490000)
+STATIC_TEXT(DAT_0076c084, FUN_00490090)
+STATIC_TEXT(DAT_0076c074, FUN_0048ffd0)
+STATIC_TEXT(DAT_0076c070, FUN_0048ffa0)
+STATIC_TEXT(DAT_0076c06c, FUN_0048ff70)
+STATIC_TEXT(DAT_0076c068, FUN_0048ff40)
+STATIC_TEXT(DAT_0076c060, FUN_0048ff10)
+STATIC_TEXT(DAT_0076c080, FUN_00490060)
+STATIC_TEXT(DAT_0076c07c, FUN_00490030)
+STATIC_TEXT(DAT_0076c078, FUN_00490000)
 extern "C" BYTE DAT_0076c088;
 extern "C" BYTE DAT_0076c064;
 
 #define NOTICE(string, guard, bit, destroyed, key)                              \
     START_STATIC(string, guard, bit, destroyed)                                 \
     if (!string.field_0->field_8)                                               \
-        DAT_00757544(&string, key);
+        look_up_text(&string, key);
 
 // Whether a player's part in level 0 has an AI that isn't on (feature 0)
 static __forceinline int idle(int number)
@@ -1102,12 +1090,12 @@ static __forceinline int idle(int number)
 // Only in a skirmish: one level, and no script of its own
 void Class_00730f90::FUN_0048f790(int number, int other, int change)
 {
-    Type_006fe590 text;
+    LSType_00715ff0 text;
     text.init();
-    Type_006fe590 name;
+    LSType_00715ff0 name;
     name.init();
     int mission = 0;
-    Type_006fe590 other_name;
+    LSType_00715ff0 other_name;
     other_name.init();
     int own = player_number(field_8);
     if (DAT_00767a6c[number] && DAT_00767a6c[other]) {
@@ -1214,13 +1202,13 @@ done:
 
 // --- the end of a mission ---------------------------------------------------
 
-STATIC_STRING(DAT_0076c058, FUN_004902b0)
-STATIC_STRING(DAT_0076c054, FUN_00490280)
-STATIC_STRING(DAT_0076c050, FUN_00490250)
+STATIC_TEXT(DAT_0076c058, FUN_004902b0)
+STATIC_TEXT(DAT_0076c054, FUN_00490280)
+STATIC_TEXT(DAT_0076c050, FUN_00490250)
 extern "C" BYTE DAT_0076c05c;
 
 // The same as share, the count reached through the string shared
-static __forceinline void share_from(Type_006fe590 &to, const Type_006fe590 &from)
+static __forceinline void share_from(LSType_00715ff0 &to, const LSType_00715ff0 &from)
 {
     to.release();
     to.field_0 = from.field_0;
@@ -1229,16 +1217,16 @@ static __forceinline void share_from(Type_006fe590 &to, const Type_006fe590 &fro
 
 // What's asked before a mission is left: with the money the player's part in
 // the base has to send, and whether anyone there can take it
-void Class_00730f90::FUN_004900c0(Type_006fe590 *out)
+void Class_00730f90::FUN_004900c0(LSType_00715ff0 *out)
 {
     Class_00733b90 *base = field_8->field_8->FUN_0046ded0(0);
     START_STATIC(DAT_0076c058, DAT_0076c05c, 1, FUN_004902b0)
     START_STATIC(DAT_0076c054, DAT_0076c05c, 2, FUN_00490280)
     START_STATIC(DAT_0076c050, DAT_0076c05c, 4, FUN_00490250)
     if (!DAT_0076c058.field_0->field_8) {
-        DAT_00757544(&DAT_0076c058, "translateEndMissionQuestion");
-        DAT_00757544(&DAT_0076c054, "translateEndMissionQuestionGoodResources");
-        DAT_00757544(&DAT_0076c050, "translateEndMissionQuestionResourcesNotSecure");
+        look_up_text(&DAT_0076c058, "translateEndMissionQuestion");
+        look_up_text(&DAT_0076c054, "translateEndMissionQuestionGoodResources");
+        look_up_text(&DAT_0076c050, "translateEndMissionQuestionResourcesNotSecure");
     }
     int money;
     if (!base) {
@@ -1257,19 +1245,6 @@ void Class_00730f90::FUN_004900c0(Type_006fe590 *out)
 // --- shown again ------------------------------------------------------------
 
 // A text added at the end, its length read again for each use
-static __forceinline void append_again(Type_006fe590 &to, const char *text)
-{
-    unsigned length = strlen(text);
-    if (!to.field_0)
-        to.LS_007170d0(length);
-    else if (to.field_0->field_0 > 1 || to.field_0->field_4 < to.field_0->field_8 + length)
-        to.LS_007170d0(to.field_0->field_8 + length);
-    Type_006fe590::Buffer *buffer = to.field_0;
-    memcpy(buffer->field_c + buffer->field_8, text, length);
-    buffer->field_c[buffer->field_8 + length] = 0;
-    buffer->field_8 += length;
-}
-
 static __forceinline void append_again(LSType_00715ff0 &to, const WCHAR *text)
 {
     unsigned length = lstrlenW(text);

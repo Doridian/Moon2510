@@ -187,12 +187,12 @@ extern "C" int __stdcall FUN_006ae180(int left, int top, int right, int bottom,
 
 extern "C" int DAT_0074119c;
 extern "C" int DAT_007411a0;
-extern "C" const char DAT_007536a8[];   // %d
+extern "C" const WCHAR DAT_007536a8[];   // %d
 
 // A number shown in the resources' window, as the money it's worth
 static __forceinline void show_worth(Class_0073b1bc *const &window, int id, int resources)
 {
-    Type_006fe590 text;
+    LSType_00715ff0 text;
     text.init();
     FUN_00408c50(&text, DAT_007536a8, (unsigned)(resources * DAT_007411a0) / DAT_0074119c);
     window->FUN_0062af90(id, text.field_0->field_c);
@@ -308,7 +308,7 @@ void Class_0073cd9c::FUN_006be6f0()
         resources = FUN_006be830(column, row, &level->field_8);
     else
         resources = 0;
-    Type_006fe590 text;
+    LSType_00715ff0 text;
     text.init();
     FUN_00408c50(&text, DAT_007536a8, (unsigned)(DAT_007411a0 * resources) / DAT_0074119c);
     field_14d4[3]->FUN_0062af90(0x52e, text.field_0->field_c);

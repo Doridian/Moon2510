@@ -34,6 +34,8 @@ public:
     __forceinline void release();
     __forceinline void destroy();       // its destructor: let go of, and 0
 
+    class LSType_00715ff0 *LS_00717dd0(class LSType_00715ff0 *out) const;   // in UTF-16, into out
+
     void FUN_006fe590(unsigned length);     // a buffer of this length: only while there's none
     __forceinline void make(const char *text);  // a string of the text, made inline (below)
 
@@ -366,6 +368,14 @@ public:
     LSType_00715ff0 *FUN_005365a0(const WCHAR *text);
     const WCHAR *FUN_005354d0();
 
+    // Parts of it, into out: from start on, count characters from there, the
+    // first count, the last; and where a character is from start on, or -1
+    LSType_00715ff0 *LS_00716bf0(LSType_00715ff0 *out, int start);
+    LSType_00715ff0 *LS_00716c10(LSType_00715ff0 *out, int start, int count);
+    LSType_00715ff0 *LS_00716ca0(LSType_00715ff0 *out, int count);
+    LSType_00715ff0 *LS_00716d20(LSType_00715ff0 *out, int count);
+    int LS_00716da0(WCHAR c, int start);
+
     Type_006fe590 *LS_00717cd0(Type_006fe590 *out) const;    // as bytes in the code page, into out
 
     Buffer *field_0;
@@ -391,6 +401,9 @@ __forceinline void LSType_00715ff0::make(const WCHAR *text, unsigned length)
     buffer->field_8 = length;
     buffer->field_c[length] = 0;
 }
+
+// The empty text
+extern "C" const WCHAR LSDAT_0077ae2c[];
 
 // The empty string, which new ones share
 extern "C" LSType_00715ff0 LSDAT_0077ade0;
@@ -480,6 +493,14 @@ extern "C" int __stdcall FUN_006fe4d0(Type_006fe590 *out, const char *key);
 
 // A string and a text joined, a text and a string (operator +), into out
 extern "C" Type_006fe590 *__stdcall FUN_006ff6a0(Type_006fe590 *out, const Type_006fe590 *a, const char *b);
+extern "C" Type_006fe590 *__stdcall FUN_006ff5c0(Type_006fe590 *out, const Type_006fe590 *a,
+                                                 const Type_006fe590 *b);
+extern "C" LSType_00715ff0 *__stdcall LS_00716de0(LSType_00715ff0 *out, const LSType_00715ff0 *a,
+                                                  const LSType_00715ff0 *b);
+extern "C" LSType_00715ff0 *__stdcall LS_00716ea0(LSType_00715ff0 *out, const LSType_00715ff0 *a,
+                                                  const WCHAR *b);
+extern "C" LSType_00715ff0 *__stdcall LS_00716f50(LSType_00715ff0 *out, const WCHAR *a,
+                                                  const LSType_00715ff0 *b);
 extern "C" Type_006fe590 *__stdcall FUN_006ff780(Type_006fe590 *out, const char *a, const Type_006fe590 *b);
 
 // The text kept for a key (the language table's, or the key itself)
@@ -490,10 +511,16 @@ extern "C" const WCHAR *__stdcall FUN_006eda90(const char *key);
 extern "C" void __cdecl FUN_006fead0(LSType_00715ff0 *out, const char *first, ...);
 
 // A string formatted (the string's Format: printf's)
-extern "C" void __cdecl FUN_00408c50(Type_006fe590 *out, const char *format, ...);
+extern "C" void __cdecl FUN_00408c50(LSType_00715ff0 *out, const WCHAR *format, ...);
+
+// The same for a string of bytes
+extern "C" void __cdecl LS_004675e0(Type_006fe590 *out, const char *format, ...);
 
 // A string made of a text by the constructor out of line (0x633190), where it
 // is handed over by value: who takes it lets it go
+struct WideString : public LSType_00715ff0 {
+    __forceinline WideString(const WCHAR *text) { make(text); }
+};
 struct Type_00633190 : public Type_006fe590 {
     Type_00633190(const char *text);
 };
