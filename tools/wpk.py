@@ -2,7 +2,7 @@
 """The game's sound packs, .wpk (docs/FORMATS.md): parse, list, check.
 
   wpk.py info FILE.wpk...   the header's counts and each entry
-  wpk.py check              every .wpk in orig/'s archives parsed and written
+  wpk.py check              every .wpk of the game's files parsed and written
                             back byte for byte (make wpk-check)
 
 The layout is the reader's, 0x677000: a 0x18-byte header (a magic, a
@@ -16,12 +16,10 @@ import struct
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterator
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wd  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent.parent
 MAGIC = 0x004B5057   # "WPK\0", 0x677000 compares it
 VERSION = 0
 HEADER = struct.Struct("<6I")
@@ -61,14 +59,6 @@ def parse(data: bytes, what: str = "sound pack") -> Pack:
     return Pack((a, b, c), entries)
 
 
-def packs_in_archives() -> Iterator[tuple[str, str, bytes]]:
-    for p in sorted((ROOT / "orig" / "WDFiles").glob("*.wd")):
-        arc = wd.parse(p.read_bytes(), str(p))
-        for e in arc.entries:
-            if e.path.lower().endswith(b".wpk") and (data := arc.member(e)) is not None:
-                yield p.name, e.path.decode("latin-1"), data
-
-
 def cmd_info(args: argparse.Namespace) -> None:
     for f in args.files:
         p = parse(Path(f).read_bytes(), f)
@@ -79,7 +69,7 @@ def cmd_info(args: argparse.Namespace) -> None:
 
 def cmd_check(args: argparse.Namespace) -> None:
     n = entries = 0
-    for arc, path, data in packs_in_archives():
+    for arc, path, data in wd.files(".wpk"):
         p = parse(data, f"{arc}:{path}")
         if p.pack() != data:
             raise SystemExit(f"wpk-check: {arc}:{path} doesn't write back byte for byte")

@@ -7,7 +7,7 @@
   eco.py kinds                        the kinds of script, and per kind the states,
                                       events and slots the scripts fill, with their
                                       arguments
-  eco.py check                        every script in orig/'s archives parsed and
+  eco.py check                        every script of the game's files parsed and
                                       written again byte for byte, and what
                                       docs/SCRIPTS.md says about entering them
                                       checked against each (make eco-check)
@@ -18,7 +18,7 @@ name a native by its index, its address (from build/map/script_bindings.tsv,
 `make script-bindings`) and its name where config/symbols.tsv has one.
 
 `natives` and `check` read the scripts straight out of the archives in
-orig/WDFiles (tools/wd.py). Like everything from the game, what they print
+the game's files (tools/wd.py). Like everything from the game, what they print
 stays out of the repository.
 """
 from __future__ import annotations
@@ -28,18 +28,19 @@ import os
 import struct
 import sys
 from collections import Counter, defaultdict
-from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TypedDict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import game  # noqa: E402
 import symbols  # noqa: E402
 import wd  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent.parent
 MAGIC = 0x004F4345   # "ECO\0", compared by the reader at 0x6d0520
-VERSION = 1          # the only version the reader accepts
+# The only version the reader accepts, and the files' ending: the layout is the same in both games
+# (Lost Souls' reader is 0x6e6a20)
+VERSION, ENDING = {"e2150": (1, ".eco"), "lostsouls": (2, ".ecomp")}[game.NAME]
 CALL = 0xE8          # call rel32: every native call site
 PROLOGUE = b"\x55\x89\xe5"  # push ebp; mov ebp, esp: the start of every entry point
 
@@ -50,13 +51,18 @@ class FormatError(Exception):
 
 # The kinds of script, by their numbers of handler slots and events
 # (docs/SCRIPTS.md, "Entering a script"). Missions and game types have the
-# same shape; a mission level runs either.
+# same shape; a mission level runs either. Lost Souls' campaigns have an event
+# more and its units 14 commands more.
 KINDS = {(3, 0): "aiplayer", (3, 19): "campaign", (10, 22): "mission",
-         (125, 9): "unit", (125, 0): "unit"}
+         (125, 9): "unit", (125, 0): "unit"} if game.NAME == "e2150" else {
+         (3, 0): "aiplayer", (3, 20): "campaign", (10, 22): "mission",
+         (139, 9): "unit", (139, 0): "unit"}
 
 # The arguments the engine passes to each event, after the variables
 EVENT_ARGS = {
-    "campaign": {0: 1, 1: 2, 2: 3, **{i: 0 for i in range(3, 11)}, **{i: 4 for i in range(11, 19)}},
+    "campaign": ({0: 1, 1: 2, 2: 3, **{i: 0 for i in range(3, 11)}, **{i: 4 for i in range(11, 19)}}
+                 if game.NAME == "e2150" else   # Lost Souls': 0x5733c0, 0x574240, 0x574b40
+                 {0: 1, 1: 2, 2: 2, 3: 3, **{i: 0 for i in range(4, 12)}, **{i: 4 for i in range(12, 20)}}),
     "mission": {**{i: 0 for i in range(10)}, 10: 2, 11: 1, 12: 1, 13: 0, **{i: 4 for i in range(14, 22)}},
     "unit": {0: 0, 1: 1, 2: 1, 3: 2, 4: 2, 5: 1, 6: 0, 7: 0, 8: 0},
 }
@@ -184,18 +190,9 @@ def validate(s: Script, what: str) -> None:
             raise FormatError(f"{what}: code offset {off} outside the code")
 
 
-def scripts_in_archives() -> Iterator[tuple[str, str, bytes]]:
-    """(archive, member path, bytes) for every .eco in orig/WDFiles."""
-    for p in sorted((ROOT / "orig" / "WDFiles").glob("*.wd")):
-        arc = wd.parse(p.read_bytes(), str(p))
-        for e in arc.entries:
-            if e.path.lower().endswith(b".eco") and (data := arc.member(e)) is not None:
-                yield p.name, e.path.decode("latin-1"), data
-
-
 def load_natives() -> dict[int, tuple[int, int, str, str | None]]:
     """Registration index -> (native address, flag, types, name or None), if make script-bindings has run."""
-    tsv = ROOT / "build" / "map" / "script_bindings.tsv"
+    tsv = game.MAP / "script_bindings.tsv"
     if not tsv.exists():
         return {}
     names = {s.address: s.name for s in symbols.load()}
@@ -267,7 +264,7 @@ def cmd_natives(args: argparse.Namespace) -> None:
     sites: Counter[int] = Counter()
     files: defaultdict[int, set[str]] = defaultdict(set)
     total = 0
-    for arc, path, data in scripts_in_archives():
+    for arc, path, data in wd.files(ENDING):
         s = parse(data, path)
         total += 1
         for _, idx in s.native_relocs:
@@ -343,7 +340,7 @@ class KindTally(TypedDict):
 def cmd_kinds(args: argparse.Namespace) -> None:
     seen: defaultdict[str, KindTally] = defaultdict(
         lambda: KindTally(n=0, states=Counter(), events=defaultdict(Counter), slots=defaultdict(Counter)))
-    for arc, path, data in scripts_in_archives():
+    for arc, path, data in wd.files(ENDING):
         s = parse(data, path)
         k = seen[kind(s) or f"{len(s.handlers)} slots, {len(s.table)} events"]
         k["n"] += 1
@@ -365,7 +362,7 @@ def cmd_kinds(args: argparse.Namespace) -> None:
 def cmd_check(args: argparse.Namespace) -> None:
     n = 0
     kinds: Counter[str] = Counter()
-    for arc, path, data in scripts_in_archives():
+    for arc, path, data in wd.files(ENDING):
         s = parse(data, f"{arc}:{path}")
         validate(s, f"{arc}:{path}")
         if s.pack() != data:

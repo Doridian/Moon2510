@@ -6,3 +6,66 @@
 # graph. Library functions Ghidra's Function ID names already aren't listed here.
 # tools/analyze.py applies this file to the Ghidra project; tools/symbols.py --check
 # keeps it sorted and well-formed.
+00588e40	func	GetScriptUnit_549	script native #549 (registered in ScriptNatives_RegisterAll); reports itself as 'GetScriptUnit' to ReportScriptError_*, as do 2 other natives, registered with other argument types: an overload, named by its registration
+0058a050	func	BeginRecord	script native #1223 (registered in ScriptNatives_RegisterAll); reports itself as 'BeginRecord' to ReportScriptError_*, the only function to do so
+0058a0d0	func	EndRecord	script native #1222 (registered in ScriptNatives_RegisterAll); reports itself as 'EndRecord' to ReportScriptError_*, the only function to do so
+0058a150	func	BeginQuickRecord	script native #1221 (registered in ScriptNatives_RegisterAll); reports itself as 'BeginQuickRecord' to ReportScriptError_*, the only function to do so
+0058a1d0	func	EndQuickRecord	script native #1220 (registered in ScriptNatives_RegisterAll); reports itself as 'EndQuickRecord' to ReportScriptError_*, the only function to do so
+0058a250	func	RepeatRecordExecution	script native #1219 (registered in ScriptNatives_RegisterAll); reports itself as 'RepeatRecordExecution' to ReportScriptError_*, the only function to do so
+0058a2d0	func	ExecuteRecord	script native #1218 (registered in ScriptNatives_RegisterAll); reports itself as 'ExecuteRecord' to ReportScriptError_*, the only function to do so
+0058b8c0	func	GetSideColor	script native #510 (registered in ScriptNatives_RegisterAll); reports itself as 'GetSideColor' to ReportScriptError_*, the only function to do so
+0058b8f0	func	SetSideColor	script native #509 (registered in ScriptNatives_RegisterAll); reports itself as 'SetSideColor' to ReportScriptError_*, the only function to do so
+0058b9e0	func	EnableCommand	script native #505 (registered in ScriptNatives_RegisterAll); reports itself as 'EnableCommand' to ReportScriptError_*, the only function to do so
+0058ba10	func	IsCommandEnabled	script native #504 (registered in ScriptNatives_RegisterAll); reports itself as 'IsCommandEnabled' to ReportScriptError_*, the only function to do so
+0058ba40	func	IsCommandDisabled	script native #503 (registered in ScriptNatives_RegisterAll); reports itself as 'IsCommandDisabled' to ReportScriptError_*, the only function to do so
+0058ba70	func	SetBuildingTypeRecyclePercent	script native #502 (registered in ScriptNatives_RegisterAll); reports itself as 'SetBuildingTypeRecyclePercent' to ReportScriptError_*, the only function to do so
+0058baa0	func	GetBuildingTypeRecyclePercent	script native #501 (registered in ScriptNatives_RegisterAll); reports itself as 'GetBuildingTypeRecyclePercent' to ReportScriptError_*, the only function to do so
+0058bad0	func	SetDefaultUnitsRecyclePercent	script native #500 (registered in ScriptNatives_RegisterAll); reports itself as 'SetDefaultUnitsRecyclePercent' to ReportScriptError_*, the only function to do so
+0058bb00	func	GetDefaultUnitsRecyclePercent	script native #499 (registered in ScriptNatives_RegisterAll); reports itself as 'GetDefaultUnitsRecyclePercent' to ReportScriptError_*, the only function to do so
+0058bb30	func	SetObjectRecyclePercent	script native #1217 (registered in ScriptNatives_RegisterAll); reports itself as 'SetObjectRecyclePercent' to ReportScriptError_*, the only function to do so
+0058bb80	func	GetObjectRecyclePercent	script native #1216 (registered in ScriptNatives_RegisterAll); reports itself as 'GetObjectRecyclePercent' to ReportScriptError_*, the only function to do so
+0058bbc0	func	AddUnitToSpecialTab	script native #498 (registered in ScriptNatives_RegisterAll); reports itself as 'AddUnitToSpecialTab' to ReportScriptError_*, the only function to do so
+0058cb30	func	CommandTransporterGetUnit	script native #1193 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandTransporterGetUnit' to ReportScriptError_*, the only function to do so
+0058cbf0	func	CommandTransporterPutUnit	script native #1192 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandTransporterPutUnit' to ReportScriptError_*, the only function to do so
+0058cc70	func	CommandTransporterPutUnitToPoint	script native #1191 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandTransporterPutUnitToPoint' to ReportScriptError_*, the only function to do so
+0058cd10	func	CommandTransporterDropUnit	script native #1190 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandTransporterDropUnit' to ReportScriptError_*, the only function to do so
+0058cd90	func	CommandTransporterDropUnitToPoint	script native #1189 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandTransporterDropUnitToPoint' to ReportScriptError_*, the only function to do so
+0058ce30	func	CommandTransporterSetAutoGetUnit	script native #1188 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandTransporterSetAutoGetUnit' to ReportScriptError_*, the only function to do so
+0058ced0	func	CommandTransporterSetAutoPutUnit	script native #1187 (registered in ScriptNatives_RegisterAll); reports itself as 'CommandTransporterSetAutoPutUnit' to ReportScriptError_*, the only function to do so
+0058f6d0	func	BuildingTurnOnOff	script native #1126 (registered in ScriptNatives_RegisterAll); reports itself as 'BuildingTurnOnOff' to ReportScriptError_*, the only function to do so
+0058f760	func	BuildingSuperAttack	script native #1125 (registered in ScriptNatives_RegisterAll); reports itself as 'BuildingSuperAttack' to ReportScriptError_*, the only function to do so
+0058f800	func	BuildingAutodestruction	script native #1124 (registered in ScriptNatives_RegisterAll); reports itself as 'BuildingAutodestruction' to ReportScriptError_*, the only function to do so
+0058f880	func	SoldBuilding	script native #1123 (registered in ScriptNatives_RegisterAll); reports itself as 'SoldBuilding' to ReportScriptError_*, the only function to do so
+0058f900	func	BuildingCreateRain	script native #1122 (registered in ScriptNatives_RegisterAll); reports itself as 'BuildingCreateRain' to ReportScriptError_*, the only function to do so
+0058f9a0	func	BuildingCreateSnow	script native #1121 (registered in ScriptNatives_RegisterAll); reports itself as 'BuildingCreateSnow' to ReportScriptError_*, the only function to do so
+0058fa40	func	BuildingCreateRainStorm	script native #1120 (registered in ScriptNatives_RegisterAll); reports itself as 'BuildingCreateRainStorm' to ReportScriptError_*, the only function to do so
+0058fae0	func	BuildingCreateMeteorRain	script native #1119 (registered in ScriptNatives_RegisterAll); reports itself as 'BuildingCreateMeteorRain' to ReportScriptError_*, the only function to do so
+0058fb80	func	BuildingCreateWind	script native #1118 (registered in ScriptNatives_RegisterAll); reports itself as 'BuildingCreateWind' to ReportScriptError_*, the only function to do so
+0058fc20	func	BuildingRemoveCloud	script native #1117 (registered in ScriptNatives_RegisterAll); reports itself as 'BuildingRemoveCloud' to ReportScriptError_*, the only function to do so
+00593d70	func	ShowArea_1096	script native #1096 (registered in ScriptNatives_RegisterAll); reports itself as 'ShowArea' to ReportScriptError_*, as does another native, registered with other argument types: an overload, named by its registration
+005c0eb0	func	EnableUnitSounds	script native #1068 (registered in ScriptNatives_RegisterAll); reports itself as 'EnableUnitSounds' to ReportScriptError_*, the only function to do so
+005c0ef0	func	EnableBuildingSounds	script native #1067 (registered in ScriptNatives_RegisterAll); reports itself as 'EnableBuildingSounds' to ReportScriptError_*, the only function to do so
+005c0f30	func	GetTerrainType	script native #1066 (registered in ScriptNatives_RegisterAll); reports itself as 'GetTerrainType' to ReportScriptError_*, the only function to do so
+006e44c0	func	ReportScriptError_IS	formats the script-error message at 00773a94 (object, the native's name, then %d and %s arguments); called by natives with their own name
+006e44f0	func	ReportScriptError_S	formats the script-error message at 00773abc (object, name, one %s argument)
+006e4510	func	ReportScriptError_I	formats the script-error message at 00773ae4 (object, name, one %d argument)
+006e4530	func	ReportScriptError_V	formats the script-error message at 00773b08 (object, name, no arguments)
+006e4550	func	ReportScriptError_II	formats the script-error message at 00773b2c (object, name, two %d arguments)
+006e4580	func	ReportScriptError_III	formats the script-error message at 00773b54 (object, name, three %d arguments)
+006e45b0	func	ReportScriptError_IIIII	formats the script-error message at 00773b80 (object, name, five %d arguments)
+006e45e0	func	ReportScriptError_IIIIII	formats the script-error message at 00773bb0 (object, name, six %d arguments)
+006e4620	func	ReportScriptError_IIIIIII	formats the script-error message at 00773be4 (object, name, seven %d arguments)
+006e4660	func	ReportScriptError_IIIIIIII	formats the script-error message at 00773c1c (object, name, eight %d arguments)
+006e46a0	func	ReportScriptError_IIIIIIIII	formats the script-error message at 00773c54 (object, name, nine %d arguments)
+006e46e0	func	ReportScriptError_X	formats the script-error message at 00773c90 (object, name, one %08X argument)
+006e4700	func	ReportScriptError_X2	formats the same script-error message at 00773c90 as ReportScriptError_X (one %08X argument), in a longer body
+006e4730	func	ReportScriptError_XX	formats the script-error message at 00773cb8 (object, name, two %08X arguments)
+006e4760	func	ReportScriptError_SI	formats the script-error message at 00773ce4 (object, name, a %s and a %d argument)
+006e4790	func	ReportScriptError_SIIIII	formats the script-error message at 00773d0c (object, name, a %s and five %d arguments)
+006e76a0	func	ScriptNative::ScriptNative	constructor of the 0x3c-byte native descriptor: stores the native's address, copies a name, takes a refcounted return type and a 0-terminated list of argument types; called 1346 times, all from ScriptNatives_RegisterAll
+006e8010	func	ScriptHelper_Release	the type helper registered 14 times (#17, #128, ... #1345), one per counted type, that scripts call when they drop a value: gives up a reference (release, src/counted.h); docs/SCRIPTS.md, The type helpers
+006e8040	func	ScriptHelper_Hold	the type helper registered 14 times (#16, #127, ... #1344), one per counted type, that scripts call when they copy a value: takes a reference (+8 of the counted base); docs/SCRIPTS.md, The type helpers
+006e8070	func	ScriptHelper_SerializePlayer	the type helper registered as #559: a player variable read from the script-state stream (00a89d40) while its mode has the read bit (0x706d90), else written (0x706c10); docs/SCRIPTS.md, The type helpers
+006e80a0	func	ScriptHelper_SerializeCounted	the type helper registered 15 times (#15, #126, ... #1343): a counted variable read from the script-state stream (00a89d40) while its mode has the read bit, the object it held released first, else written; docs/SCRIPTS.md, The type helpers
+006e8100	func	ScriptHelper_SerializeInt	the type helper registered as #8: an integer variable read from the script-state stream (00a89d40, 4 bytes by 0x70c020) while its mode has the read bit, else written (0x70c410); docs/SCRIPTS.md, The type helpers
+006e8190	func	ScriptNatives_RegisterAll	makes the script VM's 1346 native-function descriptors, one ScriptNative::ScriptNative call each with a native's address and its type objects; the only caller of it (tools/script_bindings.py)

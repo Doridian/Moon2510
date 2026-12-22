@@ -66,13 +66,15 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import eco  # noqa: E402
+import game  # noqa: E402
 import wd  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "build" / "eco"
+OUT = game.THIS.build / "eco"
 # The compiler's helpers: registered with flag 0 and one argument, but they
 # take only that one (docs/SCRIPTS.md, "Registration").
-HELPERS = {0x547AC0, 0x6D1DD0, 0x6D1E00, 0x6D1E30, 0x6D1E60, 0x6D1ED0}
+HELPERS = {"e2150": {0x547AC0, 0x6D1DD0, 0x6D1E00, 0x6D1E30, 0x6D1E60, 0x6D1ED0},
+           "lostsouls": {0x6CCD70, 0x6E8010, 0x6E8040, 0x6E8070, 0x6E80A0, 0x6E8100}}[game.NAME]
 REGS = ("eax", "ebx", "ecx", "edx", "esi", "edi", "ebp", "esp")
 SHARED = ("ebx", "esi", "edi")      # in the context
 OWN = ("eax", "ecx", "edx")         # each function's
@@ -610,18 +612,8 @@ def translate(data: bytes, name: str, natives: dict[int, tuple[int, int, str, st
 def scripts_loaded() -> list[tuple[str, bytes]]:
     """(name, bytes) of every script, the copy the game's index keeps for each
     name where two archives hold one (docs/FORMATS.md, "Which copy wins")."""
-    index = wd.load_index(ROOT / "orig")
-    archives: dict[Path, wd.Archive] = {}
-    out: list[tuple[str, bytes]] = []
-    for key, src in sorted(index.names.items()):
-        if not key.endswith(".eco") or src.entry is None or key.startswith(">"):
-            continue
-        if src.file not in archives:
-            archives[src.file] = wd.parse(src.file.read_bytes(), str(src.file))
-        data = archives[src.file].member(src.entry)
-        if data is not None:
-            out.append((src.key, data))
-    return out
+    return [(e.path.decode("latin-1"), data)
+            for _, e, data in wd.loaded(lambda p: p.lower().endswith(eco.ENDING.encode()))]
 
 
 def c_path(member: str, out: Path) -> Path:
@@ -631,7 +623,7 @@ def c_path(member: str, out: Path) -> Path:
 def write_all(out: Path) -> list[Path]:
     natives = eco.load_natives()
     if not natives:
-        raise SystemExit("eco_c: build/map/script_bindings.tsv is missing: make script-bindings")
+        raise SystemExit(f"eco_c: {game.MAP}/script_bindings.tsv is missing: make script-bindings")
     out.mkdir(parents=True, exist_ok=True)
     (out / "eco.h").write_text(HEADER)
     paths: list[Path] = []
@@ -707,12 +699,12 @@ def test_one(d: Path, name: str) -> tuple[str, bool, str]:
 def cmd_test(args: argparse.Namespace) -> None:
     natives = eco.load_natives()
     if not natives:
-        raise SystemExit("eco_c: build/map/script_bindings.tsv is missing: make script-bindings")
+        raise SystemExit(f"eco_c: {game.MAP}/script_bindings.tsv is missing: make script-bindings")
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "eco.h").write_text(HEADER)
     shutil.rmtree(OUT / "test", ignore_errors=True)
     jobs: list[tuple[Path, str]] = []
-    for archive, member, data in eco.scripts_in_archives():
+    for archive, member, data in wd.files(eco.ENDING):
         if args.only and args.only.lower() not in member.lower():
             continue
         d = OUT / "test" / archive / Path(member.replace("\\", "/")).with_suffix("")
@@ -790,7 +782,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1].endswith(".eco"):
+    if len(sys.argv) > 1 and sys.argv[1].lower().endswith((".eco", ".ecomp")):
         p = argparse.ArgumentParser()
         p.add_argument("file")
         p.add_argument("-o")

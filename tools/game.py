@@ -20,6 +20,7 @@ class Game(NamedTuple):
     ghidra: Path                # the Ghidra project's directory
     project: str                # and its name
     build: Path                 # what's derived: map/
+    dump: Path                  # and what's extracted
     config: Path                # the shared names, regions, classes, hooks
     text: tuple[int, int]       # .text
     image: tuple[int, int]      # the loaded executable
@@ -27,10 +28,12 @@ class Game(NamedTuple):
 
 GAMES = {
     "e2150": Game("Earth2150.exe", ROOT / "orig", ROOT / "e2150.sha1", ROOT / "ghidra", "e2150",
-                  ROOT / "build", ROOT / "config", (0x00401000, 0x0072A92A), (0x00400000, 0x00A7E000)),
+                  ROOT / "build", ROOT / "dump", ROOT / "config",
+                  (0x00401000, 0x0072A92A), (0x00400000, 0x00A7E000)),
     "lostsouls": Game("LostSouls.exe", ROOT / "orig-lostsouls", ROOT / "lostsouls.sha1",
                       ROOT / "ghidra-lostsouls", "lostsouls", ROOT / "build" / "lostsouls",
-                      ROOT / "config" / "lostsouls", (0x00401000, 0x0074577A), (0x00400000, 0x00AA1000)),
+                      ROOT / "dump" / "lostsouls", ROOT / "config" / "lostsouls",
+                      (0x00401000, 0x0074577A), (0x00400000, 0x00AA1000)),
 }
 
 NAME = os.environ.get("MOON_GAME", "e2150")
