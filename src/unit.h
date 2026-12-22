@@ -22,6 +22,7 @@
 class Class_0072b6fc;
 class Class_0072c744;
 class Class_00733594;
+struct Type_00477e30;
 class Class_00733b90;
 class Class_00739ec0;
 class Class_0073a940;
@@ -42,7 +43,7 @@ public:
     virtual int FUN_004769d0();
     virtual int FUN_0049bd80(int a, int b, int c, int d, int e);
     virtual int FUN_004a7da0_s14();
-    virtual int FUN_00547ac0_s15(int a);
+    virtual int FUN_00547ac0_s15(Class_0073a940 *level);  // a level going (0x40c510)
     virtual void FUN_00476a20(int a);
     virtual int FUN_00547ac0_s17(int a);
     virtual int FUN_005e4480(int a, int b);
@@ -522,7 +523,7 @@ public:
     virtual void FUN_00410690(int a);
     virtual void FUN_00410640(int on, int told);
     virtual int ChangePlayer(Class_00733b90 *player, int b);   // ChangePlayer's and GiveTo's (b 1)
-    virtual int FUN_00547ac0_s361(int a);
+    virtual int FUN_00547ac0_s361(Type_00477e30 *menu);  // its commands added to a menu
     virtual int FUN_00630160_s362(int a, int b);
 
     // Its own functions in the base's slots (src/unitbase.cpp)

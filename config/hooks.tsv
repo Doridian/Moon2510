@@ -235,7 +235,7 @@
 00418d30	Type_004127b0::FUN_00418d30	match
 0041a3f0	Class_0072c744::FUN_0041a3f0	match
 0041a410	Class_0072c744::FUN_0041a410	match
-0041a4c0	FUN_0041a4c0	match
+0041a4c0	Class_0072c744::FUN_0041a4c0	match
 0041a7a0	Class_0072c744::FUN_0041a7a0	match
 0041b270	Class_0072c744::FUN_0041b270	match
 0041b2a0	Class_0072c744::FUN_0041b2a0	match
@@ -2341,6 +2341,7 @@
 005507d0	Class_0073832c::FUN_005507d0	match
 00550800	Class_0073832c::FUN_00550800	equiv	VC6 8168 stores the stream calls' unused results before the next arguments are formed, the original after some of them (dead stores to the argument's slot)
 00550880	Class_0073832c::FUN_00550880	equiv	VC6 8168 stores the stream calls' unused results before loading the next value, the original after some of the loads (each is overwritten before the next call)
+00550920	Class_0073832c::FUN_00550920	match
 00550db0	Class_0073832c::FUN_00550db0	match
 00550f10	Class_0073832c::FUN_00550f10	equiv	the same tests and returns, with the blocks laid out in another order
 00550f50	Class_0073832c::FUN_00550f50	match
@@ -2369,8 +2370,10 @@
 00554840	Class_00738d7c::FUN_00554840	equiv	VC6 8168 stores the stream calls' unused results before the next arguments are formed, the original after some of them (dead stores to the argument's slot)
 00554a90	Class_00738d7c::FUN_00554a90	equiv	VC6 8168 stores the stream calls' unused results before loading the next value, the original after some of the loads (each is overwritten before the next call)
 00554c30	Class_00738d7c::FUN_00554c30	match
-00554d60	Class_00738d7c::FUN_00554d60	equiv	register choice in the arguments of the two orders and the releases
+00554d60	Class_00738d7c::FUN_00554d60	match
+00555100	Class_00738d7c::FUN_00555100	match
 00555a50	Class_00738d7c::FUN_00555a50	equiv	register choice in the arguments of the three calls
+00555b30	Class_00738d7c::FUN_00555b30	equiv	register choice, where the light's temporary is kept, and the order of three stores and of the arguments' loads
 005561f0	Class_00738d7c::FUN_005561f0	equiv	register choice in the arguments of slot 6 and 0x416e90
 005562e0	Class_00738d7c::FUN_005562e0	match
 00556310	Class_0073933c::FUN_00556310	equiv	VC6 8168 stores the vtable before the fields, the original after them
@@ -2393,14 +2396,18 @@
 00557350	Class_007398f0::FUN_00557350	match
 00557420	Class_007398f0::FUN_00557420	match
 00557520	Class_007398f0::FUN_00557520	match
-00557840	Class_007398f0::FUN_00557840	equiv	register choice in the argument of 0x4cba20 and the slot 37 calls
+005575b0	Class_007398f0::FUN_005575b0	equiv	register choice; the original's frame is bigger, and its second loop reads the index again from memory
+00557840	Class_007398f0::FUN_00557840	match
 00557920	Class_007398f0::FUN_00557920	match
+00557ac0	Class_007398f0::FUN_00557ac0	equiv	register choice, one tile's place reused where the original computes it again, and the order of the blocks at the ends of the cases
 005588d0	Class_007398f0::FUN_005588d0	match
 00558900	Class_007398f0::FUN_00558900	match
 005589d0	Class_007398f0::FUN_005589d0	match
 00558a00	Class_007398f0::FUN_00558a00	match
+00558a20	Class_007398f0::FUN_00558a20	match
 00558b70	Class_007398f0::FUN_00558b70	match
 00558cf0	Class_007398f0::FUN_00558cf0	equiv	register choice, 2 kept in a register for the state's test and store, and the index formed from the position's copy
+00558ef0	Class_007398f0::FUN_00558ef0	equiv	register choice (the original keeps no 0 across the calls) and a frame 4 bytes bigger
 0055b000	Class_0073a350::FUN_0055b000	equiv	VC6 8168 stores the vtable before the two fields after it, the original after them; the same stores
 0055b030	Class_0073a350::FUN_0055b030	match
 0055b0c0	Class_0073a350::FUN_0055b0c0	match

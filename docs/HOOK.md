@@ -1157,7 +1157,7 @@ production records' messages (0x492230, 0x491e60, 0x491ef0), which need
   within 0xc0 of it if that has a footprint of one tile, tells its slot 327
   and is destroyed. Its base `Class_00733060` (0x4bdae0) isn't decompiled.
 - `Class_0073832c` stands in for a weapon while it's changed into another.
-  Its tick (0x550920) isn't in: what it makes is.
+  Its tick (0x550920) runs the change and hands the new weapon over.
 - `Class_00736cf8` is a unit shown at its tile as 0x50.
 
 `src/transport.h`: the base `Class_007387c8` keeps bit 15 of `DAT_007e80a0`
@@ -1168,15 +1168,22 @@ on the tile it's over, and has the way up and down, to 0x1f00 at most.
   Destroyed, it has the building ordered again and sends the others off.
 - `Class_007398f0` is the one between base and mission. It holds vehicles
   (+0x12c) and up to 5000 money (the commands 0x113 and 0x114, on and off),
-  and leaves on 0x111 and 0x112.
+  and leaves on 0x111 and 0x112. Its tick (0x557ac0) is two state machines,
+  one inside the other: the transport's own state (+0x110) and what it does
+  on the ground (+0x120), a vehicle taken on or let out. 0x558ef0 adds the
+  commands it offers to the menu, `Type_00477e30` in `src/command.h`: an
+  entry's name and description are texts by key, made as temporaries.
+  As a level goes, 0x5575b0 tells each vehicle it holds in a `__try` that
+  swallows any fault, then lets go of those in the level.
 
-67 match. The 30 equivalents, with their reasons in `config/hooks.tsv`:
+72 match. The 32 equivalents, with their reasons in `config/hooks.tsv`:
 the readers and writers (a stream call's unused result stored earlier or
 later, as in `src/serial.h`), three constructors (the vtable stored before
 the fields instead of after), and register choices or a block's place.
 
-Not in: 0x550920, the ticks 0x555100, 0x555b30, 0x557ac0 and 0x558ef0,
-0x5575b0 (it has a `__try`), and 0x558a20, which needs the vehicles' class.
+Not in: 0x55a150 and 0x55a2b0 (the way down and up), 0x55a4a0 (the next
+vehicle waiting) and 0x55a720 (another tile looked for), which the tick
+calls.
 
 ### The panels' pages (src/window.h, src/pages.h, src/pages.cpp)
 
