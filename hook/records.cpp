@@ -59,7 +59,7 @@ static void design(Class_00730a1c *player, bool added, const BYTE *params, GridO
         answer_record(record);
     } else {
         record.FUN_004b9140();
-        const Class_00732cc0 *from = player->field_54->FUN_0052d3a0(id);
+        const Class_00732cc0 *from = player->field_58->FUN_0052d3a0(id);
         if (!from) {
             answer(-1);
             record.FUN_004b9460();
@@ -84,7 +84,7 @@ static void design(Class_00730a1c *player, bool added, const BYTE *params, GridO
 
 static void ask(Class_00730a1c *player, int id)
 {
-    Class_00735134 *research = player->field_54;
+    Class_00735134 *research = player->field_58;
     const Class_00732cc0 *record = research->FUN_0052d3a0(id);
     int i, a = 0, b = 0, c = 0, d = 0;
     if (!record) {
@@ -96,18 +96,20 @@ static void ask(Class_00730a1c *player, int id)
     for (i = 0; i < 4; i++)
         if (record->field_2c[i].field_0 != -1)
             answer(research->FUN_0052c0d0(record->field_2c[i].field_0));
-    research->FUN_0052b390(record, &a, &b, &c, &d);
+    int e = 0;
+    research->FUN_0052b390(record, &a, &b, &c, &d, &e);
+    answer(e);
     answer(a);
     answer(b);
     answer(c);
     answer(d);
     // The record as each player could make it
     for (i = 0; i < 16; i++) {
-        if (!DAT_00767a6c[i] || !DAT_00767a6c[i]->field_54)
+        if (!DAT_00767a6c[i] || !DAT_00767a6c[i]->field_58)
             continue;
         Class_00732cc0 made;
         made.FUN_004b9140();
-        answer(Class_00735134::FUN_005277b0(DAT_00767a6c[i]->field_54, record, &made));
+        answer(Class_00735134::FUN_005277b0(DAT_00767a6c[i]->field_58, record, &made));
         answer_record(made);
         made.FUN_004b9460();
     }
@@ -234,7 +236,7 @@ bool record_order(WORD type, const BYTE *params, WORD number, GridObject *target
     if (type < ENABLED || type > RECORD_ADDED)
         return false;
     Class_00730a1c *player = number < 16 ? DAT_00767a6c[number] : NULL;
-    if (!player || !player->field_54)
+    if (!player || !player->field_58)
         return true;
     switch (type) {
     case RECORD_ADDED:
@@ -248,7 +250,7 @@ bool record_order(WORD type, const BYTE *params, WORD number, GridObject *target
         if (word(params, 0))
             stream_params();
         else
-            stream_records(player->field_54);
+            stream_records(player->field_58);
         break;
     case ENABLED: {
         int id = word(params, 1);

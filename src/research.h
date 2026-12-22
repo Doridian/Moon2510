@@ -308,6 +308,8 @@ public:
     // nothing): the first and last sums, the others the most of any; the
     // last starts from the entry's own value 52
     void FUN_0052b390(const Class_00732cc0 *record, int *a, int *b, int *c, int *d);
+    // what it takes in Lost Souls: a fifth; ours and its callers have still to be moved
+    void FUN_0052b390(const Class_00732cc0 *record, int *a, int *b, int *c, int *d, int *e);
     // A record as a player can make it, with its own entries of the same
     // groups: 0 if it lacks one
     static int __stdcall FUN_005277b0(Class_00735134 *player, const Class_00732cc0 *from,

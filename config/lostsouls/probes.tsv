@@ -1,0 +1,15 @@
+# The harness's probes in Lost Souls, as config/probes.tsv: one line per call site,
+# sorted. The callees and the probes keep the first game's names.
+# Columns: address	callee	probe	note
+0040abf1	FUN_005d7010	probe_draw	the main thread drawing a frame (0x40aa06 in the first game)
+0040ae53	FUN_00469610	probe_world_tick	the tick thread (0x40ad30) running the world tick (0x40ac5e)
+00464699	FUN_00464da0	probe_load	a saved game loaded (0x462e29)
+00467229	FUN_00464da0	probe_load	the same, from 0x467200 (0x465939)
+0049344e	FUN_004c9fb0	probe_order	the interface applying an order in a single-player game (0x49178e)
+005238e4	FUN_00464da0	probe_load	the same, from the dialog, 0x523860 (0x52224b)
+00525c1f	FUN_00463580	probe_campaign	a campaign started (0x524473)
+0064b3e9	FUN_00464530	probe_game	a game started from the dialogs' settings (0x63bc7f)
+0064c74f	FUN_00464530	probe_game	the same, from 0x64c3a0 (0x63d05b)
+00665e15	FUN_00463580	probe_campaign	a campaign started, from 0x664ca0 (0x65597e)
+00666726	FUN_006f1f00	probe_console	the console's window giving it a line (0x6562e3)
+0066888b	FUN_0066ec40	probe_input	the main thread reading the mouse and the keyboard as a frame begins, 0x668880 (0x657ecd)
