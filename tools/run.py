@@ -124,6 +124,19 @@ class State(TypedDict, total=False):
     screen: int
 
 
+def hooks_on(hooks_off: str) -> int:
+    """How many functions this list leaves ours, by the table: the DLL counts
+    too, and refuses to load if it comes to another number."""
+    table = {c[1].lower() for line in (game.CONFIG / "hooks.tsv").read_text().splitlines()
+             if not line.startswith("#") and len(c := line.split("\t")) > 2}
+    words = {w.lower() for w in hooks_off.replace(",", " ").split()}
+    if unknown := sorted(w for w in words if w != "*" and w.removeprefix("!") not in table):
+        raise SystemExit(f"run: --hooks-off: not in {game.CONFIG.relative_to(game.ROOT)}/hooks.tsv:"
+                         f" {', '.join(unknown[:5])} ({len(unknown)})")
+    kept = {w[1:] for w in words if w.startswith("!")}
+    return len(kept) if "*" in words else len(table - (words - kept))
+
+
 def env(display: str | None = None, music: bool = False, debug: str | None = None,
         hooks_off: str | None = None, trace: str | None = None, orders: str | None = None,
         record: str | None = None, calls: str | None = None, speed: int | None = None,
@@ -161,6 +174,7 @@ def env(display: str | None = None, music: bool = False, debug: str | None = Non
     if record:
         e["E2150_ORDERS_OUT"] = winpath(Path(record).resolve())
     if hooks_off is not None:
+        e["E2150_HOOKS_ON"] = str(hooks_on(hooks_off))
         # a Windows environment variable holds 32,767 characters: longer in a file
         if len(hooks_off) > 32000:
             (RUN / "hooks-off.txt").write_text(hooks_off)
