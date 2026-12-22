@@ -1042,6 +1042,12 @@ public:
     void FUN_004c2eb0(int *hp, int *max_hp, int *count, int *ammo);
     __forceinline void send(int i, const int &x, const int &y, const int &layer);
     int FUN_004c37c0(int index);        // whether a unit is in its place
+    void LS_004c36d0();                 // those that don't move out of it, and it gone if none is
+                                        // left
+    int LS_004c3b50(int slot);          // whether its script has a name for a command
+    int LS_004c4970();                  // bit 2 of +0x154
+    int LS_004c50f0();                  // bit 0
+    int LS_004c56a0();                  // whether one of them is of the kind 0x20c00101
     void FUN_004c5160();                // places given, four a row
     const int *FUN_004c5400(Class_0072b6fc *unit);      // its speeds, by the kinds of ground
     void FUN_004c5ae0(int);

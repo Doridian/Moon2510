@@ -235,6 +235,8 @@ struct Type_0047ae00 {
     int field_20;                       // its key
     LSType_00715ff0 field_24;           // what it does, if there's a text for it
 
+    void FUN_0047ad00();                // the destructor
+    Type_0047ae00 *FUN_0047ad60(const Type_0047ae00 *other);    // its operator =
     __forceinline Type_0047ae00()       // its texts empty, the rest not set
     {
         field_14.init();
