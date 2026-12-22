@@ -20,7 +20,7 @@ public:
     Class_0073c9f8 *FUN_00669990(unsigned flags);   // slot 0: the deleting destructor
     // Set up: its menu, the item's type and state in the resource, its id, and its
     // text's key, or 0 without one
-    int FUN_006699e0(Class_0073ca8c *menu, DWORD bits, int id, const char *key);
+    int FUN_006699e0(Class_0073ca8c *menu, DWORD bits, int id, const WCHAR *key);
     int FUN_00669ac0();                 // slot 2
     int FUN_00669b50();                 // slot 10
     void FUN_00669b70(int a);           // slot 5
@@ -37,7 +37,7 @@ public:
         field_5c.init();
         set_vftable(this, &Class_0073c9f8::vftable);
     }
-    __forceinline void set_up(Class_0073ca8c *menu, DWORD bits, int id, const char *key,
+    __forceinline void set_up(Class_0073ca8c *menu, DWORD bits, int id, const WCHAR *key,
                               DWORD more = 0);
     __forceinline SIZE size(Class_0073c898 *look);
     __forceinline Class_0073ca8c *root();       // the outermost menu it's in
@@ -102,7 +102,7 @@ public:
     int FUN_0066a3d0(HMENU menu);
     // An item put in at an index, or at the end by -1: its bits as AppendMenu has
     // them, with 0x10 the menu it is, which this one takes over, else its id
-    int FUN_0066a6a0(unsigned index, unsigned bits, unsigned item, const char *key);
+    int FUN_0066a6a0(unsigned index, unsigned bits, unsigned item, const WCHAR *key);
     int FUN_0066a5d0();                 // slot 33: its items closed too
     // Slot 34: the bar's items side by side, a menu's in columns
     int FUN_0066ab10(RECT *rect, unsigned where, Class_0073c898 *look);

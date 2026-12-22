@@ -248,7 +248,9 @@ Class_0073c8d0 *Class_0073b1bc::FUN_0062a140(int id)
 {
     for (int i = 0; i < field_78.field_8; i++) {
         Class_0073c8d0 *found;
-        if ((found = ((Class_0073badc *)HeldWindow(field_78.field_4[i]).field_0)->FUN_0062b810(id)) != 0)
+        HeldWindow held(field_78.field_4[i]);
+        if (held.field_0
+            && (found = ((Class_0073badc *)HeldWindow(field_78.field_4[i]).field_0)->FUN_0062b810(id)) != 0)
             return found;
     }
     return 0;

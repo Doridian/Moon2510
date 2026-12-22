@@ -262,6 +262,122 @@ void Class_0072c744::FUN_0041ab70(int x, int y, int layer, int side, int entry)
     mark->give_up();
 }
 
+// The door's tile, from the points of its mesh's slots 0x2e and 0x2f: the last
+// of its own, that way, in its four by four
+void Class_0072c744::FUN_0042a9e0(int facing, int *x, int *y, unsigned *side)
+{
+    Type_004127b0 from(0, 0, 0);
+    Type_004127b0 to(0, 0, 0);
+    unsigned cells = field_14->field_1ac[facing];
+    int left = cells >> 30;
+    int up = cells >> 28 & 3;
+    field_14->FUN_005f0100(0x2e, facing << 6, &from);
+    field_14->FUN_005f0100(0x2f, facing << 6, &to);
+    from.field_0 += 128;
+    from.field_2 += 128;
+    to.field_0 += 128;
+    to.field_2 += 128;
+    int direction = direction_of((short)to.field_0 - (short)from.field_0,
+                                 (short)to.field_2 - (short)from.field_2);
+    *side = direction;
+    if (direction > 0xe0 || direction <= 0x20)
+        *side = 0;
+    else if (direction <= 0x60)
+        *side = 1;
+    else if (direction <= 0xa0)
+        *side = 2;
+    else
+        *side = 3;
+    *x = ((short)from.field_0 >> 8) + left;
+    *y = ((short)from.field_2 >> 8) + up;
+    switch (*side) {
+    case 0:
+        while (*y > 0 && cells & 1 << (15 - (*y - 1) * 4 - *x))
+            --*y;
+        break;
+    case 1:
+        while (*x < 3 && cells & 1 << (15 - *y * 4 - (*x + 1)))
+            ++*x;
+        break;
+    case 2:
+        while (*y < 3 && cells & 1 << (15 - (*y + 1) * 4 - *x))
+            ++*y;
+        break;
+    case 3:
+        while (*x > 0 && cells & 1 << (15 - *y * 4 - (*x - 1)))
+            --*x;
+        break;
+    }
+}
+
+// Where a wall is cut in two: after which of its tiles
+static __forceinline int cut(int first, int last, int side, int later)
+{
+    int before = side == 3 || side == 0 ? later == 0 : later != 0;
+    if (last == first)
+        return before ? first - 1 : first;
+    if (last - first == 1)
+        return first;
+    if (last - first == 2)
+        return before ? first : first + 1;
+    return first + 1;
+}
+
+// One of the two halves of the marks round it, by the side it's on
+void Class_0072c744::FUN_0042b0e0(int later, int side)
+{
+    int entry = values()->field_130;
+    if (entry == -1)
+        return;
+    int x = field_24.tile_x();
+    int y = field_24.tile_y();
+    int layer = field_24.layer();
+    unsigned cells = field_14->field_1ac[field_2a >> 6];
+    x -= cells >> 30;
+    y -= cells >> 28 & 3;
+    unsigned __int64 rows;
+    FUN_0054a2d0(cells & 0xffff, &rows);
+    x--;
+    y--;
+    int left = 0x7fffffff;
+    int top = 0x7fffffff;
+    int right = -0x7fffffff;
+    int bottom = -0x7fffffff;
+    int i;
+    int j;
+    for (j = 0; j < 6; j++)
+        for (i = 0; i < 6; i++)
+            if (rows & (unsigned __int64)1 << (45 - j * 8 - i)) {
+                if (x + i < left)
+                    left = x + i;
+                if (x + i > right)
+                    right = x + i;
+                if (y + j < top)
+                    top = y + j;
+                if (y + j > bottom)
+                    bottom = y + j;
+            }
+    int column = cut(left, right, side, later);
+    int row = cut(top, bottom, side, later);
+    for (j = 0; j < 6; j++)
+        for (i = 0; i < 6; i++) {
+            if (!(rows & (unsigned __int64)1 << (45 - j * 8 - i)))
+                continue;
+            if (!(rows & (unsigned __int64)1 << (45 - (j - 1) * 8 - i))
+                && (side == 0 || (side == 1 && x + i > column) || (side == 3 && x + i <= column)))
+                FUN_0041ab70(x + i, y + j, layer, 0, entry);
+            if (!(rows & (unsigned __int64)1 << (45 - j * 8 - (i + 1)))
+                && (side == 1 || (side == 2 && y + j > row) || (side == 0 && y + j <= row)))
+                FUN_0041ab70(x + i, y + j, layer, 1, entry);
+            if (!(rows & (unsigned __int64)1 << (45 - (j + 1) * 8 - i))
+                && (side == 2 || (side == 1 && x + i > column) || (side == 3 && x + i <= column)))
+                FUN_0041ab70(x + i, y + j, layer, 2, entry);
+            if (!(rows & (unsigned __int64)1 << (45 - j * 8 - (i - 1)))
+                && (side == 3 || (side == 2 && y + j > row) || (side == 0 && y + j <= row)))
+                FUN_0041ab70(x + i, y + j, layer, 3, entry);
+        }
+}
+
 // --- the buildings it carries: where they can be ----------------------------
 
 // The next of those it's to carry put on a tile, or for a builder's

@@ -137,13 +137,14 @@ extern "C" float DAT_00746558;
 extern "C" float DAT_00781440;
 extern "C" float DAT_00746560;
 
-// The construction and the production (0x434 bytes; kind 10)
+// The construction and the production (0x438 bytes; kind 10)
 class Class_00734658 : public Class_0073b1bc {
 public:
     // Opened: what's built and changed (1) or what's made (0), and the
     // building it's for
     int FUN_004f8210(int made, Class_00730aec *building);
     int FUN_004f83a0();                 // its kind
+    Class_00734658 *FUN_004f79b0();     // the constructor
     int FUN_004f83b0();                 // whether its +0x90 is 0
     int FUN_004f83c0();                 // whether it's 1
     void FUN_004f8f40();                // whether the game is paused, said or not
@@ -406,6 +407,7 @@ public:
     int field_408;
     PageArray<int, Class_0072b6a0> field_40c;   // the models' hit points, as shown
     PageArray<int, Class_0072b6a0> field_420;   // and their shields
+    int unknown_434;
 };
 
 // The dialog's own, kept while it's open: the ones of the same make as the one
@@ -678,6 +680,7 @@ public:
 
     Class_00734818 *FUN_0050b520();     // the constructor
     Class_00734818 *FUN_0050b550(unsigned flags);   // the deleting destructor
+    int FUN_0050b580(int paused, int page, int item);   // opened; paused: the game was already
     int FUN_0050c1e0();                 // its kind
     void FUN_0050c6b0();                // whether the game is paused, said or not
     int FUN_0050c7b0();                 // field_9c, which is then 0
@@ -691,6 +694,7 @@ public:
     Class_0073badc *field_98;           // the text it's in
     int field_9c;
     int field_a0;
+    int unknown_a4;
 };
 
 // A research item's place in the tree (0x44 bytes)
@@ -921,6 +925,7 @@ public:
 
     Class_00734a04 *FUN_00511500();     // the constructor
     Class_00734a04 *FUN_00511660(unsigned flags);   // the deleting destructor
+    int FUN_00511940(int paused, int page, int item);   // opened, the same
     void FUN_00511690();                // the destructor
     int FUN_00512ec0();                 // its kind
     void FUN_005138f0();                // its scrolling buttons, enabled or not

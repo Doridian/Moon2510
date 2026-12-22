@@ -5175,10 +5175,12 @@
 00a202cc	00a41478	data	operands	100
 00a202d0	00a4147c	data	operands	100
 00a202d4	00a41480	data	operands	100
+00a202d8	00a41484	data	read	100
 00a202dc	00a41488	data	operands	91
 00a202e0	00a4148c	data	operands	77
 00a202e4	00a41490	data	operands	100
 00a202e8	00a41494	data	operands	100
+00a20318	00a414c0	data	read	100
 00a2031c	00a414c4	data	operands	75
 00a20320	00a414c8	data	operands	100
 00a20324	00a414cc	data	operands	100

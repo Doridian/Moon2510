@@ -94,7 +94,6 @@
 00618870	006231a0	func	the instructions 100% alike, and 8 of the calls of it in paired functions
 00618a60	00623390	func	the instructions 100% alike, and 7 of the calls of it in paired functions
 00629760	00635430	func	its place in FUN_0051a020, which matches
-0062f630	0054c0a0	func	called at the 12 places in part, building and transport that call it in the first game
 00630a10	0063ddf0	func	its callers, and the look it takes without one
 00630c60	0063e020	func	its place between the making and the value's setter
 00630d40	0063e050	func	its place in FUN_00469bf0, which matches
