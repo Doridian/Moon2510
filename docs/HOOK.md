@@ -1629,7 +1629,7 @@ them (`translateConstructor*`, `translateResearches*`,
 | 22 | `Class_00734f14` | a game saved or loaded | 0x520750 to 0x5231e0 |
 | 23 | `Class_00734fbc` | the scripts to choose from | 0x5234d0 to 0x5236f0 |
 
-167 of its functions are ours, 142 of them matching. A dialog is made from
+243 of its functions are ours, 197 of them matching. A dialog is made from
 a resource (0x627070) or a rectangle (0x626f20) and has a procedure like
 Windows' (0x629420 sets it): message 0 a command, 1 the dialog made, 2
 closed, 0x101 a key, 0x113 a timer, 0x115 a list scrolled, 0xfffffdd8
@@ -1655,18 +1655,35 @@ looked up the first time through and let go of at exit
   notice of a pause; the tree's scrolling, and its places, each with the
   ones under it and a button while it's among those shown.
 
-The 25 equivalents do the same operations; `config/hooks.tsv` has each
+- `src/researchpages.cpp` (34): a page for each kind of items: two columns
+  of lines (`Class_00734964`), each with its item's buttons (research, give
+  up, hold), its time and its place in the queue. 0x50dd40 brings it up to
+  date: all of it when the items have changed, else the queue's lines
+  (0x50e360). Dragged with the right button it scrolls.
+- `src/researchtree.cpp` (20): the tree laid out (0x5154e0): an item under
+  the one it needs, each moved up as far as the places taken leave room
+  (0x515fe0, 0x5160d0), the costs and the times added up from the one above
+  that isn't done; the queue shown again where it differs (0x5169c0).
+- `src/construction.cpp` (22): the construction opened, its parts and models
+  scrolled and dragged, the buttons that scroll, and the cost.
+
+The 46 equivalents do the same operations; `config/hooks.tsv` has each
 one's reason. Most are registers and scheduling. In 0x5173f0 it's the order
 of blocks, 0x5186e0 and 0x519e40 keep temporary strings in other slots, and
 0x50c830, 0x50c860 and 0x51a350 leave a loop over the pages without the
 original's extra 0.
 
-Not done: the construction's lists and pages (0x4f8210 to 0x50a480), the
-research pages' drawing, the tree's making (0x511690, 0x513f50, 0x515380,
-0x515ea0) and queue (0x5168b0, 0x5169c0), the statistics' pages made
-(0x51a040, 0x51a880, 0x51b3c0, 0x51f460, 0x51f5f0), the save dialog's lists
-(0x520a70, 0x5210b0, 0x521530, 0x521ea0), and the lists of 0x516f10 and
-0x5236f0.
+All were also run beside the original's code on made-up states: they agree,
+but for 0x517740, 0x517b10, 0x519940 and 0x522e10, which call 0x6fe4d0 with
+another ecx, which it doesn't read, and 0x519e40, for which the emulator doesn't fill a
+string.
+
+Not done: the construction's lists, models and pages (0x4f83d0 to 0x50b4f0
+but for the above), the lines' controls (0x50ec70, 0x50f9a0), the tree's
+making and drawing (0x511690, 0x511940, 0x512ed0, 0x513f50, 0x5158e0), the
+statistics' pages made (0x51a040, 0x51a880, 0x51b3c0, 0x51f460, 0x51f5f0),
+the save dialog's lists (0x520a70, 0x5210b0, 0x521530, 0x521ea0), and the
+lists of 0x516f10 and 0x5236f0.
 
 Played by hand as well (a skirmish with the hook DLL): the construction,
 the research list and the tree opened and scrolled; an alliance offered; a

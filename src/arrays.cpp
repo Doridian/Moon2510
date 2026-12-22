@@ -12,10 +12,6 @@
 
 // Their bases' vtables, which the destructors store
 class Class_0072b374 { public: static const Vftable vftable; };
-class Class_00730a78 { public: static const Vftable vftable; };
-class Class_00730a88 { public: static const Vftable vftable; };
-class Class_00730a98 { public: static const Vftable vftable; };
-class Class_00733bd4 { public: static const Vftable vftable; };
 class __declspec(novtable) Class_00733be4 {
 public:
     virtual unsigned FUN_00404110();
@@ -30,8 +26,6 @@ public:
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
 };
-class Class_00733c80 { public: static const Vftable vftable; };
-class Class_00733c90 { public: static const Vftable vftable; };
 
 // --- the elements -------------------------------------------------------------
 

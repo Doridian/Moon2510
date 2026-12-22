@@ -274,17 +274,6 @@ void Class_00734db4::FUN_0051a5e0()
 
 // --- a page ------------------------------------------------------------------------
 
-// An array's constructor, its vtable first
-template <class A>
-static __forceinline void start_empty(A &array, const Vftable *vftable)
-{
-    set_vftable(&array, vftable);
-    array.field_4 = 0;
-    array.field_10 = 0;
-    array.field_c = 0;
-    array.field_8 = 0;
-}
-
 Class_00734e68 *Class_00734e68::FUN_0051b1e0(Class_00734e4c *parts)
 {
     FUN_0063a450();

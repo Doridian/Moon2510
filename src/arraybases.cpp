@@ -14,23 +14,8 @@
 extern "C" void __stdcall FUN_006ffd10(Type_006fe590 *elements, int count); // strings let go of
 extern "C" int __cdecl FUN_0071e4c5(void (__cdecl *function)());   // the C runtime's atexit
 
-// An array as its base has it: only the last of the slots is its own
-#define ARRAY_BASE(name, destructor, T)                                     \
-    class __declspec(novtable) name {                                       \
-    public:                                                                 \
-        virtual unsigned FUN_00404110();                                    \
-        virtual int FUN_00404120(int a);                                    \
-        virtual int FUN_00404120_s2(int a);                                 \
-        virtual name *destructor(unsigned flags);                           \
-                                                                            \
-        static const Vftable vftable;                                       \
-                                                                            \
-        T *field_4;                     /* the elements */                  \
-        int field_8;                    /* how many */                      \
-        int field_c;                    /* room for how many */             \
-        int field_10;                   /* the step it grows by */          \
-    };                                                                      \
-                                                                            \
+// The deleting destructor of an array's base (src/arrays.h)
+#define ARRAY_BASE_DELETED(name, destructor)                                \
     name *name::destructor(unsigned flags)                                  \
     {                                                                       \
         return delete_array(this, &name::vftable, field_4, flags);          \
@@ -60,14 +45,14 @@ Class_00730a00 *Class_00730a00::FUN_0046b1a0(unsigned flags)
     return delete_array(this, &vftable, field_4, flags);
 }
 
-ARRAY_BASE(Class_007309a0, FUN_0046b1f0, Type_0046ae60)
-ARRAY_BASE(Class_00730a78, FUN_00474a90, Type_00473630)
-ARRAY_BASE(Class_00730a88, FUN_00474ad0, Type_00474ad0)
-ARRAY_BASE(Class_00730ac8, FUN_00474b40, Reference)
-ARRAY_BASE(Class_00730ad8, FUN_00474bd0, Reference)
-ARRAY_BASE(Class_00733c90, FUN_004d27a0, Reference)
-ARRAY_BASE(Class_00733c80, FUN_004d2960, Reference)
-ARRAY_BASE(Class_00733bd4, FUN_004d2830, Type_0046ae60)
+ARRAY_BASE_DELETED(Class_007309a0, FUN_0046b1f0)
+ARRAY_BASE_DELETED(Class_00730a78, FUN_00474a90)
+ARRAY_BASE_DELETED(Class_00730a88, FUN_00474ad0)
+ARRAY_BASE_DELETED(Class_00730ac8, FUN_00474b40)
+ARRAY_BASE_DELETED(Class_00730ad8, FUN_00474bd0)
+ARRAY_BASE_DELETED(Class_00733c90, FUN_004d27a0)
+ARRAY_BASE_DELETED(Class_00733c80, FUN_004d2960)
+ARRAY_BASE_DELETED(Class_00733bd4, FUN_004d2830)
 
 Class_007309c0 *Class_007309c0::FUN_0046b230(unsigned flags)
 {
@@ -239,26 +224,12 @@ int Class_00730a48::FUN_00473f60(Class_0073d078 *stream)
 }
 
 // Arrays of plain records, read and written whole
-class __declspec(novtable) Class_007309d0 {
-public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_0046a5d0(Class_0073d078 *stream);   // read from a stream
-    virtual int FUN_0046a6a0(Class_0073d078 *stream);   // written to one
-
-    void FUN_004741c0(int size, int grow, int release);     // Class_00730a58's
-
-    Type_00473630 *field_4;             // the elements: four words each
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
-};
-
 int Class_007309d0::FUN_0046a5d0(Class_0073d078 *stream)
 {
     int size = 0;
     read_sizes(stream, this, size);
     for (int i = 0; i < size; i++) {
-        Type_00473630 record;
+        GUID record;
         read(stream, record);
         int index = field_8;
         FUN_004741c0(index + 1, -1, 1);

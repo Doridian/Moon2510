@@ -429,6 +429,24 @@ public:
         FUN_00474800(n + 1, -1, 1);
         field_4[n] = entry;
     }
+    // MFC's Copy, inline
+    __forceinline void copy(const Class_00730a48 *other)
+    {
+        FUN_00474800(other->field_8, -1, 1);
+        Type_0046e880 *to = field_4;
+        const Type_0046e880 *from = other->field_4;
+        for (int n = other->field_8; n--;)
+            *to++ = *from++;
+    }
+    // The same with its SetSize inline too, as 0x50e360 has it
+    __forceinline void copy_inline(const Class_00730a48 *other)
+    {
+        array_set_size(this, other->field_8);
+        Type_0046e880 *to = field_4;
+        const Type_0046e880 *from = other->field_4;
+        for (int n = other->field_8; n--;)
+            *to++ = *from++;
+    }
     // MFC's RemoveAt with a count of one, inline; its DestructElements
     // loop does nothing for these elements, but VC6 still takes the
     // element's address before the copy, as the original does

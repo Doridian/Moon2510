@@ -532,7 +532,7 @@ public:
                       float e);
     void FUN_0062ed00(float a, float b, float c);   // how it turns
 
-    Class_0073c8d0 *field_60;
+    Class_0073b1bc *field_60;           // the window the mesh is in
     Class_0073ae94 *field_64[9];        // the meshes
     float field_88[5];
     float field_9c[3];

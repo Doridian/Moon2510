@@ -41,8 +41,6 @@ extern "C" Class_00733c70 DAT_0076cf18;     // 0x4d0ef0's, and their positions
 extern "C" Class_0072cd10 DAT_0076cf00;
 extern "C" BYTE DAT_0076cf2c;               // bits 0 and 1 for the two
 
-class Class_00733c80 { public: static const Vftable vftable; };
-
 #define DESTRUCT_ARRAY(array, base, T)                                      \
     set_vftable(&array, &base::vftable);                                    \
     if (array.field_4) {                                                    \
