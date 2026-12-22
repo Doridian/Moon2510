@@ -1102,6 +1102,48 @@ does. A record made from a unit (0x4b92c0) keeps whatever was in memory at
 +0x1c in the original too: left alone, the two runs
 differed there, so the harness clears it.
 
+### The interface and its orders
+
+143 functions of the interface that shows a player's part (`Class_00730f90`,
+the global at 0x767a68), 138 matching and 5 equivalents.
+
+- `src/orders.cpp`: the commands it gives. Each is made with its type and
+  handed to `FUN_00491770`, which gives it to what's selected or, with several
+  machines, packs it into a message (`FUN_00491f80`) for the game's network
+  side; the lists of the objects' numbers go with it, their high words once
+  each (0x4915c0). `FUN_00487ac0` gives up what the mouse is doing.
+- `src/interface.cpp`: what the part shown tells it (0x4892c0 to 0x489ba0),
+  passed on to the panels' pages and to the dialog open, by its kind; the
+  console's text by level (0x48e460 to 0x48e990), the pause in its place
+  (0x48f560), the time and the money; the notices of diplomacy (0x48f790),
+  only in a skirmish; the part shown changed (0x47d650), which closes the
+  dialogs that belong to the old one; the commands' keys (0x483980 to
+  0x483d00); the mouse's tiles; and the settings at 0x7456f8 to 0x76cbb4.
+- `src/window.h` has the windows it uses, `src/interface.h` its lists.
+  `Class_00730f90`'s layout is whole (0x81c bytes).
+
+What it showed about the code:
+
+- A function's own static strings share a guard byte, a bit each. Setting one
+  reads its old buffer's count again after writing it, as its destructor does.
+- A byte parameter that's only passed on is pushed as it came, a whole word.
+- The keys' table (0x75eb70) is looked up through each command's place
+  (0x75e3c8, by its number): the globals between are its entries. Both are in
+  `src/keys.h`.
+
+The equivalents:
+
+- registers only: 0x48e330, 0x48f560, 0x4891f0;
+- 0x48f790: the shown part's player in a register, on the stack in the
+  original;
+- 0x492340: registers, and two stores the other way round.
+
+Not yet: its tick (0x47e0b0) and 0x47d370, which look something up by
+name (0x494040, 0x494330) and use its 16-byte id; the dialogs opened (0x484c40, 0x484e20, 0x485360); the clicks (0x482ac0,
+0x4827c0, 0x4814f0); the selection itself (0x47fed0, 0x480330, 0x489f80); the
+production records' messages (0x492230, 0x491e60, 0x491ef0), which need
+`src/production.h`.
+
 ### The meshes' readers
 
 `src/mesh.cpp`: the header every `.msh` starts with

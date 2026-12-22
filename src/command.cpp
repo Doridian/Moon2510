@@ -9,6 +9,7 @@
 #include "stream.h"
 #include "serial.h"
 #include "collection.h"
+#include "keys.h"
 #include "params.h"
 
 // A command's room given back to its pool (src/pool.cpp)
@@ -530,18 +531,6 @@ extern "C" void FUN_00458a90()
             DAT_0075e91c[DAT_00742054[code]] = code;
 }
 
-// The commands a key can be given, and each one's place among them by its
-// number
-struct Type_007422a8 {
-    int field_0;                        // its number
-    DWORD field_4;                      // bits; 3: whatever else is held down
-    const char *field_8;                // its name's key in the language table
-    int field_c;                        // the keys it has at first
-    int field_10;
-};
-extern "C" const Type_007422a8 DAT_007422a8[170];
-extern "C" int DAT_0075e3c8[0x155];
-
 extern "C" void FUN_00458ad0()
 {
     for (int i = 0; i < 0x155; i++)
@@ -564,7 +553,6 @@ extern "C" int __stdcall FUN_00459260(int code)
 
 // The first of the six keys of DAT_00743028 that's down, or 0
 extern "C" const int DAT_00743028[6];
-extern "C" BYTE DAT_00a3d420[];         // the keyboard's state (DirectInput's: 0x80 down)
 
 extern "C" int FUN_00459290()
 {
@@ -598,21 +586,13 @@ extern "C" int __stdcall FUN_004592c0(int code)
     return code < DAT_00743040[low].field_0 ? 0 : DAT_00743040[low].field_4;
 }
 
-// The keys given now, by the commands' places: 0x459320 gives the second of a
-// command's two, or -1 unless it has both
-struct Type_0075eb6c {
-    int field_0;
-    int field_4;
-    int field_8;
-};
-extern "C" Type_0075eb6c DAT_0075eb6c[170];
-
+// The key a command has now, or -1
 extern "C" int __stdcall FUN_00459320(int command)
 {
     int index = DAT_0075e3c8[command];
-    if (index == -1 || !DAT_0075eb6c[index].field_4 || !DAT_0075eb6c[index].field_8)
+    if (index == -1 || !DAT_0075eb70[index].field_0 || !DAT_0075eb70[index].field_4)
         return -1;
-    return DAT_0075eb6c[index].field_8;
+    return DAT_0075eb70[index].field_4;
 }
 
 extern "C" WORD DAT_0075f368[3];        // a position (0x45bd60 reads it)

@@ -1,0 +1,302 @@
+// What the interface keeps in the game object (Class_00730f90, src/game.h):
+// what's selected in each level, the groups, the object that draws the
+// orders, the messages, and the buffers its commands are encoded in.
+// src/interface.cpp has its functions.
+#ifndef E2150_INTERFACE_H
+#define E2150_INTERFACE_H
+
+#include <stdlib.h>
+#include <windows.h>
+#include "array.h"
+#include "ai.h"
+#include "part.h"
+#include "string.h"
+#include "position.h"
+
+class Class_0073a940;
+class Class_00733b90;
+class Class_00730aec;
+
+// A group (0x18 bytes): a level's objects
+struct Type_004957c0 {
+    int field_0;                        // the level's index
+    Class_0072b384 field_4;             // its objects
+};
+
+// The groups, by number (vtable 0x731044; the game's +0x24)
+class Class_00731044 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_004957c0(int a);
+    virtual int FUN_004959b0(int a);
+    virtual Class_00731044 *FUN_0047ba50(unsigned flags);  // the deleting destructor
+
+    Type_004957c0 *field_4;             // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
+// Two words of a group's button (0x495a60 reads them from a saved game)
+struct Type_00490d20 {
+    int field_0;                        // a group's number
+    int field_4;
+};
+
+// The base of the array below, by its vtable, which its destructor stores
+class Class_00731064 {
+public:
+    static const Vftable vftable;
+};
+
+// The words (0x14 bytes; vtable 0x731138)
+class Class_00731138 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_004956d0(int a);
+    virtual int FUN_004d1c80(int a);
+    virtual Class_00731138 *FUN_00490720(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    __forceinline void destroy()        // its destructor, CArray's and then its base's
+    {
+        set_vftable(this, &Class_00731064::vftable);
+        if (field_4) {
+            for (int count = field_8; count--;)
+                ;                       // plain elements: nothing to let go of
+            FUN_0071e2bc(field_4);
+            field_4 = 0;
+        }
+        set_vftable(this, &Class_0072b394::vftable);
+    }
+
+    Type_00490d20 *field_4;             // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
+// A building and the groups its vehicles go to (0x18 bytes)
+struct Type_00490760 {
+    Class_0073d150 *field_0;            // the building, held
+    Class_00731138 field_4;             // by group
+
+    void FUN_00490760();                // the destructor
+
+    __forceinline void destroy()        // and inline
+    {
+        field_4.destroy();
+        if (field_0)
+            field_0->give_up();
+    }
+};
+
+// Them all (vtable 0x731034; the game's +0xe8)
+class Class_00731034 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00495a60(int a);
+    virtual int FUN_00495c30(int a);
+    virtual Class_00731034 *FUN_0047bb00(unsigned flags);  // the deleting destructor
+
+    // MFC's RemoveAt with a count of one, inline
+    void remove_at(int index)
+    {
+        int move = field_8 - (index + 1);
+        let_go(&field_4[index], 1);
+        if (move)
+            memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
+        field_8--;
+    }
+    static void let_go(Type_00490760 *elements, int count)
+    {
+        for (; count--; elements++)
+            elements->destroy();
+    }
+
+    Type_00490760 *field_4;             // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
+// A command's button, as Class_00731024 has it (0x28 bytes)
+struct Type_004951f0 {
+    int field_0;                        // the command
+    BYTE unknown_4[0x10 - 4];
+    int field_10;                       // whether it can be given
+    BYTE unknown_14[0x28 - 0x14];
+};
+
+// The commands what's selected can be given, sorted (vtable 0x731024; its
+// function to compare two follows the array)
+class Class_00731024 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_004951f0(int a);
+    virtual int FUN_004954a0(int a);
+    virtual Class_00731024 *FUN_00496c60(unsigned flags);  // the deleting destructor
+
+    int FUN_00477e00(int command);      // a command's index, or -1
+
+    Type_004951f0 *field_4;             // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+    int (__cdecl *field_14)(const Type_004951f0 *a, const Type_004951f0 *b);
+};
+
+// Where the interface shows an order's place: a building's to be put, a
+// line's, an area's (0xac bytes; constructor 0x5381f0; the game's +0x3c)
+class Type_005381f0 {
+public:
+    void FUN_00538b30(Class_00733b90 *part);
+    void FUN_00539510(int entry, BYTE kind);
+    int FUN_00539a20(int x, int y, int layer, int keys, int a, int b);     // the cursor to
+                                        // show over a tile
+    void FUN_0053b500();                // no longer shown
+    void FUN_0053d5a0();
+    // The rectangle the player drags drawn, or taken away
+    void FUN_0053d860(int drawn, const Type_004127b0 *from, const Type_004127b0 *to, int camera,
+                      BYTE keys);
+
+    BYTE unknown_0[0x20];
+    int field_20;                       // while set, 0x538b30 is called first (0x47d650)
+    BYTE unknown_24[0xac - 0x24];
+};
+
+// The orders kept for later (0x28 bytes; vtable 0x735100; constructor
+// 0x5269f0; the game's +0x250)
+class Class_00735100 {
+public:
+    virtual unsigned FUN_00404110();
+
+    Class_0073a940 *FUN_004c82b0();     // its +0xc
+    void FUN_00526ec0(int race, int a);
+    void FUN_00527560();
+    void FUN_00527a80(int item);        // a research item done
+
+    int field_4;
+    int field_8;
+    int field_c;
+    BYTE unknown_10[0x28 - 0x10];
+};
+
+// (0x44 bytes; vtable 0x732ca4; constructor 0x4b85d0; the game's +0x288)
+class Class_00732ca4 {
+public:
+    virtual unsigned FUN_00404110();
+
+    void FUN_004b8830(int race);
+    void FUN_004b89b0();
+
+    BYTE unknown_4[0x44 - 4];
+};
+
+// Objects by their numbers (a unit's +0x6c), as the commands sent name them:
+// a block that grows (0xc bytes)
+class Type_00491420 {
+public:
+    void FUN_00491410();                // the destructor
+    Type_00491420 *FUN_00491420(const Type_00491420 *from);     // an assignment
+    void FUN_004914b0(const int *from, int count);  // the numbers set
+    void FUN_00491530(const int *from, int count);  // more added
+    void FUN_004915c0(const int *gone, int count);  // some taken out
+    void FUN_004916e0(int number);      // one added (add(), out of line)
+
+    int count() const { return field_4; }
+    __forceinline void add(int number)
+    {
+        if (field_4 < field_0) {
+            field_8[field_4] = number;
+            field_4++;
+        } else {
+            int *old = field_8;
+            field_0 += 10;
+            field_8 = (int *)FUN_006f32e0(field_0 * sizeof(int));
+            if (old) {
+                memcpy(field_8, old, field_4 * sizeof(int));
+                FUN_0071e2bc(old);
+            }
+            field_8[field_4] = number;
+            field_4++;
+        }
+    }
+
+    int field_0;                        // room for how many
+    int field_4;                        // how many
+    int *field_8;                       // the numbers
+};
+
+// A command as it's sent (0x28 bytes and the numbers after them); all of it
+// is of a fixed width
+#pragma pack(push, 1)
+struct Type_00491f80 {
+    BYTE field_0;                       // 0: a command
+    BYTE unknown_1[3];
+    int field_4;                        // how many bytes in all
+    BYTE field_8;                       // the player's number
+    BYTE unknown_9[3];
+    WORD field_c;                       // its type (src/command.h),
+    BYTE field_e[6];                    // its parameters,
+    int field_14;                       // its +0x18 to +0x20
+    int field_18;
+    int field_1c;
+    int field_20;                       // its target's number, or 0
+    BYTE field_24;                      // the objects it's for: what 0x492340 returns of
+                                        // what's selected, or 4, those given
+    BYTE unknown_25;
+    WORD field_26;                      // how many numbers follow,
+    int field_28[1];                    // their low words before their high ones
+};
+#pragma pack(pop)
+
+// What the command 0x123 carries, over its parameters (16 bytes)
+struct Type_0048e120 {
+    int field_0[4];
+};
+
+class Class_0072dd94;
+
+// A slot that holds a command
+struct Type_00491cb0 {
+    Class_0072dd94 *field_0;
+
+    int FUN_00491cb0(Class_0072dd94 *command);  // whether the command is the same but for its
+                                        // type and target; it's let go of
+};
+
+// By player, at the game's +0x394 (0xc bytes)
+struct Type_0047b4b0 {
+    int field_0;
+    int field_4;                        // 0 at first
+    int field_8;
+};
+
+// A function's own static string: made when it's first reached, its
+// destructor left with atexit (an unnamed function each, as the compiler
+// makes them). The count is read again after it's written, which volatile
+// is for.
+
+#define STATIC_STRING(string, destroyed)                                        \
+    extern "C" Type_006fe590 string;                                            \
+    extern "C" void destroyed()                                                 \
+    {                                                                           \
+        Type_006fe590::Buffer *buffer = string.field_0;                         \
+        if (buffer) {                                                           \
+            buffer->field_0--;                                                  \
+            if (!*(volatile unsigned *)&buffer->field_0)                        \
+                FUN_0071e2bc(buffer);                                           \
+        }                                                                       \
+        string.field_0 = 0;                                                     \
+    }
+// Made, unless its bit in the function's guard is set
+#define START_STATIC(string, guard, bit, destroyed)                             \
+    if (!(guard & bit)) {                                                       \
+        guard |= bit;                                                           \
+        string.init();                                                          \
+        atexit(destroyed);                                                      \
+    }
+
+#endif
