@@ -362,7 +362,6 @@ extern "C" int FUN_00465910()
 // --- WinMain's object -------------------------------------------------------
 
 extern "C" int FUN_00617070();
-extern "C" void __stdcall FUN_00569070(int a, int b);
 extern "C" int FUN_00546500();
 extern "C" void FUN_004b5430();
 extern "C" void ScriptNatives_RegisterAll();

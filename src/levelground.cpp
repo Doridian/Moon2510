@@ -45,20 +45,6 @@ static __forceinline bool open_land(Class_0073cfb0 &land, const char *name, cons
     return read_magic(land, magic, MAGIC_LND_4, MAGIC_LND_3);
 }
 
-static __forceinline void skip_land_header(Class_0073cfb0 &land, unsigned magic, Type_006fe590 &name)
-{
-    int skipped;
-    land.FUN_006f4590(&skipped, sizeof skipped);    // the size,
-    land.FUN_006f4590(&skipped, sizeof skipped);
-    land.FUN_006f4590(&skipped, sizeof skipped);
-    FUN_006ff0e0(&land, &name);                     // the name,
-    if ((magic & 0xffff0000) == (MAGIC_LND_4 & 0xffff0000)) {
-        GUID tiles;
-        land.FUN_006f4590(&tiles, sizeof tiles);    // and the tile set, by its id or its name
-    } else
-        FUN_006ff0e0(&land, &name);
-}
-
 // The grids of the level's land read from its file
 int Class_0073a940::FUN_0055d5b0(const char *file)
 {

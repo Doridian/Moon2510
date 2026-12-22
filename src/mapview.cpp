@@ -10,20 +10,6 @@
 #include "serial.h"
 #include "vehicle.h"
 
-// Where it's drawn: only its rectangle is known
-struct Type_009d08c0 {
-    BYTE unknown_00[0x20];
-    RECT field_20;
-};
-
-extern "C" Type_009d08c0 *DAT_009d08c0;     // 0 while there's none
-extern "C" Class_0073ae70 *DAT_0078a06c;    // its surfaces, a texture; 0 while there are none
-extern "C" int DAT_0078a010;                // its surfaces across and down: twice that many squared
-extern "C" Type_006ffa90 DAT_0078a000;      // what it shows of the level, in points
-extern "C" Type_006ffa90 DAT_0078a018;
-
-extern "C" int __stdcall FUN_00569f30(int scale);
-
 // What 0x56c310 looks up, by tile
 extern "C" int DAT_009d08b8;
 extern "C" DWORD DAT_008dc8a0[256][256];
@@ -35,25 +21,6 @@ extern "C" WORD DAT_007e80a0[256][256];
 extern "C" BYTE DAT_00a671fc[256];          // how many bits each byte has set
 extern "C" Class_0073d150 *DAT_0073a874;    // 0
 extern "C" void __stdcall FUN_00549750(int x, int y, int layer, Class_0073d150 **out);
-
-// All of it drawn again, for the player's bit and those whose sight the
-// level's bits 8 to 11 ask for: its own, its allies', neutrals', enemies'
-static __forceinline void refresh()
-{
-    int scale = DAT_009d08c4->field_24;
-    DAT_0078b094 = DAT_009d08c8->field_30;
-    DAT_0078b096 = 0;
-    if (DAT_009d08c4->field_28 & 0x100)
-        DAT_0078b096 = DAT_009d08c8->field_30;
-    if (DAT_009d08c4->field_28 & 0x200)
-        DAT_0078b096 |= DAT_009d08c8->field_3c;
-    if (DAT_009d08c4->field_28 & 0x400)
-        DAT_0078b096 |= DAT_009d08c8->field_46;
-    if (DAT_009d08c4->field_28 & 0x800)
-        DAT_0078b096 |= DAT_009d08c8->field_48;
-    DAT_009d08c4->field_24 = 0;
-    FUN_00569f30(scale);
-}
 
 extern "C" int __stdcall FUN_00569510(Class_0073d078 *stream)
 {
@@ -95,7 +62,7 @@ void Class_0073ae70::FUN_00569a50(unsigned number)
 }
 
 // The surface it's given isn't kept
-extern "C" int __stdcall FUN_00569ab0(Type_009d08c0 *)
+extern "C" int __stdcall FUN_00569ab0(Class_0073c760 *)
 {
     DAT_009d08c0 = 0;
     return 1;

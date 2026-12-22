@@ -282,7 +282,6 @@ extern "C" int __stdcall FUN_00404130(int index)
 
 // The game's own player shown as another's part in the view's level, and
 // the interface told
-extern "C" void __stdcall FUN_0056b430(int a, int b, int c, int d, int e, int f);
 
 extern "C" int __stdcall FUN_004030e0(int number)
 {
