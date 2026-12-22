@@ -27,6 +27,10 @@ extern "C" int __stdcall FUN_00440820(Type_0042cb30 from, Type_0042cb30 to, Clas
 extern "C" int __stdcall FUN_00441370(Type_0042cb30 from, Type_0042cb30 to, Class_0072cd10 *list,
                                       int *height);
 
+// And one put on the map at once, two tiles wide and one, of parts of an entry's kind
+extern "C" int __stdcall FUN_004421a0(WORD x, WORD y, WORD to_x, WORD to_y, int entry);
+extern "C" int __stdcall FUN_004432b0(WORD x, WORD y, WORD to_x, WORD to_y, int entry);
+
 // Whether a bridge can begin at a tile: two wide, one, and one to a side
 extern "C" int __stdcall FUN_004402b0(int x, int y, int layer);
 extern "C" int __stdcall FUN_004403e0(int x, int y, int layer);
