@@ -398,7 +398,7 @@ extern "C" int __stdcall FUN_00629760(Class_0073b1bc *window, unsigned message, 
                         != (DWORD)(*window->field_1c->found_values_freed(0, 3) + 3) << 24
                     || !(window->field_5c & 0x10000000))) {
                 // The next step, forward or back
-                window->FUN_00629a10(&x, &y, ((int)window->field_6c >> 24) - 2);
+                window->FUN_00629a10(&x, &y, ((int)window->field_6c >> 24) - 2, 0, 0);
                 window->FUN_00667b20(x, y);
                 window->field_6c += (window->field_5c & 0x10000000 ? 1 : -1) * 0x1000000;
                 return 1;
@@ -471,35 +471,35 @@ int Class_0073b1bc::FUN_00629520(int show)
     return ~field_5c >> 28 & 1;
 }
 
-void Class_0073b1bc::FUN_00629a10(int *x, int *y, int step)
+void Class_0073b1bc::FUN_00629a10(int *x, int *y, int step, int across, int down)
 {
     if (field_6c & 0x80000) {
         *x = 0;
         if (field_1c->values(0, 3)) {
             int share = field_1c->values(0, 3)[step + 1];
             if (share == 0) {
-                *y = field_68 - field_20.top;
+                *y = field_68 - field_20.top + down;
                 return;
             }
             if (share == 100) {
                 *y = field_64 - field_20.top;
                 return;
             }
-            *y = (field_64 - field_68) * share / 100 - field_20.top + field_68;
+            *y = (field_64 - field_68 - down) * share / 100 - field_20.top + field_68 + down;
         }
     } else {
         *y = 0;
         if (field_1c->values(0, 3)) {
             int share = field_1c->found_values_freed(0, 3)[step + 1];
             if (share == 0) {
-                *x = field_68 - field_20.left;
+                *x = field_68 - field_20.left + across;
                 return;
             }
             if (share == 100) {
                 *x = field_64 - field_20.left;
                 return;
             }
-            *x = (field_64 - field_68) * share / 100 - field_20.left + field_68;
+            *x = (field_64 - field_68 - across) * share / 100 - field_20.left + field_68 + across;
         }
     }
 }
@@ -545,7 +545,7 @@ void Class_0073b1bc::FUN_00629d30(int left, int top, int upright)
         return;
     }
     FUN_00667b20(left - field_20.left, top - field_20.top);
-    FUN_00629a10(&left, &top, 0);
+    FUN_00629a10(&left, &top, 0, 0, 0);
     FUN_00667b20(left, top);
 }
 

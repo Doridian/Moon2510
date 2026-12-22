@@ -378,6 +378,9 @@ public:
 // An array of four bytes each (0x14 bytes), by a list's lines
 class LSClass_00759ce0 : public Class_0072b6a0 {
 public:
+    void LS_0067ece0(int size, int grow, int release);  // MFC's SetSize: its elements are 8 bytes
+                                        // (TODO: what they are)
+
     static const Vftable vftable;
 };
 

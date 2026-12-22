@@ -1491,6 +1491,8 @@ void Class_0073b8b0::FUN_006350c0()
 {
     field_cc.FUN_0063b4f0(0, -1, 1);
     field_78.FUN_004095a0(0, -1, 1);
+    field_8c.LS_0067ece0(0, -1, 1);
+    field_b4.FUN_0063acb0(0, -1, 1);
     field_a0.FUN_0063acb0(0, -1, 1);
     field_e0 = 0;
     field_c8 = -1;
@@ -2136,8 +2138,8 @@ void Class_0073b97c::FUN_00637b10()
         OpenClipboard(g_hMainWindow);
         EmptyClipboard();
         HGLOBAL block = GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE,
-                                    lines - field_7c + field_80 + 1);
-        char *to = (char *)GlobalLock(block);
+                                    (lines - field_7c + field_80) * sizeof(WCHAR) + sizeof(WCHAR));
+        WCHAR *to = (WCHAR *)GlobalLock(block);
         int out = 0;
         for (int from = field_7c; from < field_80; from++, out++) {
             if (field_8c.own_char(from) != '\n')
@@ -2150,7 +2152,7 @@ void Class_0073b97c::FUN_00637b10()
         }
         to[out] = 0;
         GlobalUnlock(block);
-        SetClipboardData(CF_TEXT, block);
+        SetClipboardData(CF_UNICODETEXT, block);
         CloseClipboard();
     }
 }
@@ -2465,7 +2467,7 @@ int Class_0073b744::FUN_00638f70(int x, int y, int keys)
 {
     if (field_74)
         return field_74->FUN_00667c90(x, y, keys);
-    return 0;
+    return -1;
 }
 
 int Class_0073b744::FUN_00638fa0(int key, int b)
@@ -2813,14 +2815,7 @@ Class_0073c548 *Class_0073c548::FUN_0063a770(unsigned flags)
 
 __forceinline void Class_0073c5d0::construct()
 {
-    FUN_0065efc0();
-    field_58.field_0 = 0;
-    field_58.init();
-    field_5c = 0;
-    field_60 = 0;
-    field_6c = 0;
-    field_74 = 0;
-    construct_window_array(&field_78);
+    FUN_00626d60();
     field_90 = 0;
 }
 

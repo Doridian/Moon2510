@@ -743,7 +743,7 @@ public:
     int FUN_00627990();                 // its children closed
     void construct_window();
     void slid();
-    void FUN_00629a10(int *x, int *y, int step);    // how far to move for a step of its slide,
+    void FUN_00629a10(int *x, int *y, int step, int across, int down);    // how far to move for a step of its slide,
                                         // which its look has in hundredths (kind 3)
     void FUN_00629c80(int *x, int *y);  // and without steps: a tenth of what's left, and one more
     RECT FUN_00628840(const RECT *rect, Class_0073c898 *look, unsigned style);  // where it is on

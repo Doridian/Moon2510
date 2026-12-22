@@ -616,7 +616,12 @@ Class_0073c8d0 *Class_0073c8d0::FUN_0065efc0()
     field_20.bottom = 0;
     field_30 = 0;
     field_1c = 0;
+    field_34 = 0;
+    field_3c = 0;
+    field_48 = 0;
     set_vftable(this, &vftable);
+    field_44 = -1;
+    field_40 = -1;
     return this;
 }
 

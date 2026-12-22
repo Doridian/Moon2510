@@ -195,8 +195,9 @@ public:
     void FUN_0047f9e0(Class_00730aec *object);  // the object's level's bit in +0x328 set
 
     // An item of a page pressed (src/pages.cpp)
-    void FUN_0048bc80(Class_0073d150 *object, int a, int ctrl, int shift);  // selected
-    void FUN_0048bea0(Class_0073d150 *object);
+    void FUN_0048bc80(Class_0073d150 *object, int a, int ctrl, int shift,
+                      int anothers);    // selected; another player's too, if it's seen
+    void FUN_0048bea0(Class_0073d150 *object, int anothers);    // looked at
     void FUN_0048c030(int index, int a, int ctrl);  // a unit with a list, by its place
     void FUN_0048c1b0(int index);
     void FUN_0048c410(int id);          // a building chosen to be put somewhere
