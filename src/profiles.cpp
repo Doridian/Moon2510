@@ -523,6 +523,14 @@ static __forceinline void write(Class_0073d078 *stream, Class_007309e0 *list)
 {
     check(stream, list->FUN_0046a820(stream));
 }
+static __forceinline void load(Class_0073d078 *stream, Class_007309e0 *list)
+{
+    check(stream, list->FUN_0046a720(stream));
+}
+static __forceinline void load(Class_0073d078 *stream, Class_0073d17c *list)
+{
+    check(stream, list->FUN_005246a0(stream));
+}
 static __forceinline void write(Class_0073d078 *stream, Class_0073d17c *list)
 {
     check(stream, list->FUN_0046a820(stream));
@@ -663,7 +671,7 @@ extern "C" int __stdcall FUN_00552f10(const WCHAR *name, int kind)
         for (records = DAT_00789d68; records < &DAT_00789d68[3]; records++)
             check(&stream, records->FUN_00527d10(&stream));
         remove_all(DAT_00789d50);
-        check(&stream, (&DAT_00789d50)->FUN_0046a720(&stream));
+        load(&stream, &DAT_00789d50);
         FUN_004080b0(&stream);
         if (stream.good()) {
             if (kind == KIND_SKIRMISH) {
@@ -674,8 +682,8 @@ extern "C" int __stdcall FUN_00552f10(const WCHAR *name, int kind)
                     FUN_006ff0e0(&stream, &DAT_00789d08);
                     read(&stream, LSDAT_007aaef0);
                     read(&stream, LSDAT_007aaeec);
-                    check(&stream, (&DAT_00789d28)->FUN_005246a0(&stream));
-                    check(&stream, (&DAT_00789d10)->FUN_005246a0(&stream));
+                    load(&stream, &DAT_00789d28);
+                    load(&stream, &DAT_00789d10);
                 } else {
                     // a file from before there was more to a skirmish's player
                     DAT_00789d40 = DAT_0073ded8;
