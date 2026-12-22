@@ -309,7 +309,7 @@ public:
     // A unit's state shown, or none
     __forceinline void show_state(int shown, const LSType_00715ff0 &text)
     {
-        Class_0073badc *control = (Class_0073badc *)FUN_0062a140(0x6026);
+        Class_0073badc *control = (Class_0073badc *)FUN_0062a140(0x6028);
         if (control) {
             if (shown) {
                 control->FUN_0062b3e0(5);
@@ -431,13 +431,13 @@ __forceinline void Class_00734658::model_buttons()
         return;
     }
     if (field_260 > 0)
-        set_button(0x6037, 1);
+        set_button(0x6039, 1);
     else
-        set_button(0x6037, 0);
+        set_button(0x6039, 0);
     if (DAT_00780e18.field_8 - field_260 <= field_274)
-        set_button(0x6038, 0);
+        set_button(0x603a, 0);
     else
-        set_button(0x6038, 1);
+        set_button(0x603a, 1);
 }
 
 // Its tabs' pages (0x274 bytes; kind 11), of the production's records

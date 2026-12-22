@@ -450,24 +450,23 @@ extern "C" void __stdcall FUN_00518410(LSType_00715ff0 *name, int race)
 
 STATIC_TEXT(DAT_00780a64, FUN_005187c0)
 
-// A text in a player's colour: the tags the library's texts have around it
-static __forceinline LSType_00715ff0 *tagged(LSType_00715ff0 *out, LSType_00715ff0 *joined,
-                                           const LSType_00715ff0 *text, int colour)
+// A text in a player's colour: the tags the library's texts have around it.
+// It goes through the code page's bytes, where the closing tag is added
+extern "C" void __stdcall FUN_005186e0(LSType_00715ff0 *text, int colour)
 {
     START_STATIC(DAT_00780a64, DAT_00780a68, 1, FUN_005187c0)
     FUN_00408c50(&DAT_00780a64, L"<0x%X>", DAT_00746514[colour]);
-    return LS_00716ea0(out, LS_00716de0(joined, &DAT_00780a64, text), L"<*>");
-}
-
-extern "C" void __stdcall FUN_005186e0(LSType_00715ff0 *text, int colour)
-{
     LSType_00715ff0 joined, coloured;
-    LSType_00715ff0 *whole = tagged(&coloured, &joined, text, colour);
+    Type_006fe590 bytes, closed;
+    LS_00716de0(&joined, &DAT_00780a64, text)->LS_00717cd0(&bytes);
+    FUN_006ff6a0(&closed, &bytes, "<*>")->LS_00717dd0(&coloured);
     text->release();
-    text->field_0 = whole->field_0;
+    text->field_0 = coloured.field_0;
     text->field_0->field_0++;
     drop_text(coloured);
     coloured.field_0 = 0;
+    closed.destroy();
+    bytes.destroy();
     drop_text(joined);
 }
 
@@ -608,14 +607,7 @@ void Class_00734bec::FUN_00518f30()
     START_STATIC(DAT_00780a40, DAT_00780a4c, 4, FUN_005191e0)
     DAT_00767a6c[field_90]->FUN_0046de40((LSType_00715ff0 *)&DAT_00780a40);
     FUN_00518410(&DAT_00780a40, DAT_00767a6c[field_90]->field_2c);
-    {
-        LSType_00715ff0 joined, coloured;
-        share_text(DAT_00780a40,
-                   *tagged(&coloured, &joined, &DAT_00780a40, DAT_00767a6c[field_90]->field_38));
-        drop_text(coloured);
-        coloured.field_0 = 0;
-        drop_text(joined);
-    }
+    FUN_005186e0(&DAT_00780a40, DAT_00767a6c[field_90]->field_38);
     share_text(DAT_00780a44, DAT_00780a48);
     append_text(DAT_00780a44, DAT_00780a40.field_0->field_c);
     ((Class_0073badc *)FUN_0062a140(0x51a))->FUN_0062b8c0(&DAT_00780a44);

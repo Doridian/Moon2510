@@ -908,10 +908,10 @@ extern "C" int __stdcall FUN_00654da0(Class_0073b1bc *window, unsigned message, 
                 FUN_006544c0(surface == 0, current_view(), 0);
         } else if (id == 0x2106) {
             if (!FUN_004902e0())
-                DAT_00767a68->FUN_00483e00(0x8b, 0, 0);
+                DAT_00767a68->FUN_00483e00(0x99, 0, 0);
         } else if (id == 0x2107) {
             if (!FUN_004902e0())
-                DAT_00767a68->FUN_00483e00(0x8a, 0, 0);
+                DAT_00767a68->FUN_00483e00(0x98, 0, 0);
         } else if (id == 0x2108) {
             FUN_00654070(1, 2);
         } else if (id == 0x2109) {
