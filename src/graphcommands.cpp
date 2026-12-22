@@ -110,6 +110,23 @@ extern "C" void FUN_005f9330()
             ->FUN_006f1410(0.0f, 100.0f)->FUN_006f1480();
 }
 
+// For objects that need nothing made
+extern "C" void FUN_005f9000()
+{
+}
+
+extern "C" void FUN_005f9010()
+{
+}
+
+extern "C" void FUN_005f9020()
+{
+}
+
+extern "C" void FUN_005fd310()
+{
+}
+
 // The renderer's
 extern "C" void FUN_005fd330()
 {
@@ -146,6 +163,11 @@ extern "C" void FUN_00605660()
             
             ->FUN_006f1410(0.0f, 1.0f)->FUN_006f1480();
     DAT_009dd198 = added != 0;
+}
+
+extern "C" void FUN_005fd320()
+{
+    FUN_005fd330();
 }
 
 // The terrain's
@@ -215,4 +237,9 @@ extern "C" void FUN_006198c0()
             ->FUN_006f1410(0, 1)->FUN_006f1480()
             && Command().FUN_006f0090("Graph.Textures", DAT_00751c48)
             ->FUN_006f1410(0, 1)->FUN_006f1480();
+}
+
+extern "C" void FUN_00608770()
+{
+    FUN_00608780();
 }

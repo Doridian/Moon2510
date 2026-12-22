@@ -184,6 +184,16 @@ What's different:
 
 ## For the port
 
+- **The SSE functions aren't needed.** The object from 0x61b400 to 0x622d20 (Lost
+  Souls' 0x625d80 to 0x62d6e0), built by another compiler, is only what the
+  backends put into 0x9dd184, with what it calls and its copies of the array
+  classes' destructors. Each start puts the same work in plain C++ into
+  0x9dd180 beside it: in Lost Souls 0x5fd650 for 0x62c690 (OpenGL),
+  0x5c56a0 for 0x62d6e0 (Direct3D), 0x5ebd50 and 0x5ea690 for 0x62ac60 and
+  0x629390 (Glide). 0x5fee20 takes it when there's SSE and `Graph.Katmai` is
+  on. It works in single precision throughout, so its last bits aren't the
+  plain one's: set `Graph.Katmai` to 0 before comparing pictures. The port
+  puts 0x5f24d0 into both slots.
 - Fog comes from Direct3D's side, not from OpenGL's.
 - 0x5f0530 calls `scanf` where it means `sscanf`: OpenGL's version is never
   read, and the code for 1.0 (0x5f1190) never runs. The port shouldn't read

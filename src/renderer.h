@@ -10,6 +10,18 @@
 #include <gl/gl.h>
 #include "mesh.h"
 
+// What of Direct3D's an image holds, let go of with it
+struct Type_0061b340 {
+    void FUN_0061b340();                // the destructor
+    __forceinline void let_go()
+    {
+        if (field_0)
+            field_0->Release();
+    }
+
+    IUnknown *field_0;
+};
+
 // A texture's image as the renderer gets it (0x88 bytes, an element of
 // Class_0073ae70's array; 0x61a2b0 reads one from a .tex). The game keeps
 // the ones a backend holds in 0xa3c8e4's array, and lets go of the oldest
@@ -46,8 +58,8 @@ struct Type_0061a5b0 {
     unsigned field_54;                  // the detail to upload: 0x1000 all, one less for each level
                                         // left out
     unsigned field_58;                  // the detail uploaded, 0 when it isn't
-    IUnknown *field_5c;                 // Direct3D's surface
-    IUnknown *field_60;                 // and texture
+    Type_0061b340 field_5c;             // Direct3D's surface
+    Type_0061b340 field_60;                // and texture
     BYTE unknown_64[0x84 - 0x64];
     int field_84;                       // one of Glide's small ones, kept together
 };
