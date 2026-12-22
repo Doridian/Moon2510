@@ -177,7 +177,7 @@ extern "C" Class_0073a940 *__stdcall FUN_00469370(int width, int height)
     return flat_level(width, height, CALLS_DESTROY);
 }
 
-extern "C" Class_00730a1c *__stdcall FUN_00469510(int number, int race, int kind, int b, int c,
+extern "C" Class_00730a1c *__stdcall FUN_00469510(int number, int colour, int race, int kind, int b, int c,
                                                   const WCHAR *name)
 {
     return make_player(number, race, kind, b, c, name, false);

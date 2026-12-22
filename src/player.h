@@ -104,7 +104,8 @@ public:
                                         // at it (0x434680's)
     int FUN_00473190(Class_0072c744 *building);     // 0x4346a0's: ticks
     Class_0073d150 *FUN_004735b0(int number);   // GetScriptUnit_467's
-    void FUN_00473530(int number, Class_0073d150 *object);  // GetScriptUnit_468's
+    void LS_00475090(int number, Class_0073d150 *object, int a);    // GetScriptUnit_468's
+    void LS_00475560(Class_0073d150 *unit, int added, int place);   // AddUnitToSpecialTab's
     int FUN_004739b0();                 // GetMoneySentToOrbit_1003's
     Class_0073aa64 *FUN_0046def0();     // its +0x5c
     void FUN_0046f960(Class_00730a1c *other);   // 0x58db40's
@@ -592,6 +593,13 @@ public:
     void FUN_004ce310(Class_0072b6fc *a, int count);
     void FUN_004ce330(int a, int x, int y, int z, int angle, int number,
                       Class_0073d150 *orderer);
+    void LS_004d0bc0(int type, int enabled);    // a command enabled or not
+    int LS_004d0ed0(int type);          // whether it's disabled
+    int LS_004d0f60(int type);          // whether it's enabled
+    void LS_004d0ff0(int type, BYTE percent);   // a building type's recycle percent, or all
+    int LS_004d1040(int type);
+    void LS_004d1070(BYTE percent);     // its units'
+    int LS_004d1080();
     void FUN_004cf5a0(Class_0072b6fc *a);
     int FUN_004cf5c0(Class_00733b90 *from, Class_00733b90 *to);
     // An object to the building of kind 8 that has it already, or the best

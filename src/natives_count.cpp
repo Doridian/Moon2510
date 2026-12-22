@@ -169,6 +169,8 @@ extern "C" int __stdcall GetNumberOfUnits_460(Class_00733b90 *player, int mask)
                         asked = mask & 0x20000;
                     else if ((object->FUN_00404110() & 0x20c00101) == 0x20c00101)
                         asked = mask & 0x40000;
+                    else if ((object->FUN_00404110() & 0x40c00101) == 0x40c00101)
+                        asked = mask & 0x40000;
                     else if ((object->FUN_00404110() & 0xc00101) == 0xc00101) {
                         if (object->FUN_0049bd90_s133())
                             asked = mask & 0x8000;

@@ -1187,7 +1187,6 @@
 004734f0	Class_00730a1c::FUN_004734f0	match
 00473510	Class_00730a1c::FUN_00473510	match
 00473520	Class_00730a1c::FUN_00473520	match
-00473530	Class_00730a1c::FUN_00473530	match
 004735b0	Class_00730a1c::FUN_004735b0	equiv	the original reads the slot from memory again before each use and returns the null object from the branch that stores it, where VC6 8168 keeps the first read and joins the two returns (the same values)
 00473630	Class_00730a1c::FUN_00473630	match
 004738c0	Class_00730a1c::FUN_004738c0	match
