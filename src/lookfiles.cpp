@@ -167,7 +167,7 @@ __forceinline void copy_fonts(Class_0073c840 *to, const Class_0073c840 *from)
     to->FUN_006696f0(from->field_8, -1, 1);
     Type_0065de70 **target = to->field_4;
     Type_0065de70 **source = from->field_4;
-    for (int count = from->field_8; count--;)
+    for (int count = from->field_8; count; count--)
         *target++ = *source++;
 }
 
@@ -176,7 +176,7 @@ __forceinline void copy_textures(Class_0073ae40 *to, const Class_0073ae40 *from)
     to->FUN_0063b300(from->field_8, -1, 1);
     Class_0073ae70 **target = to->field_4;
     Class_0073ae70 **source = from->field_4;
-    for (int count = from->field_8; count--;)
+    for (int count = from->field_8; count; count--)
         hold_texture(*target++, *source++);
 }
 

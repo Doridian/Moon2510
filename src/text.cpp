@@ -12,14 +12,11 @@
 #include "widgets.h"
 
 extern "C" const char DAT_00752424[];   // a mark's: a number in any base, and the character after it
-static Class_0073ae70 *const DAT_0073c82c = 0;     // no texture
 // Added to the edges of a rectangle's part of a texture: the left and the
 // top, and the right and the bottom
 extern "C" float DAT_009dd0f0;
 extern "C" float DAT_009dd0f8;
 
-// The room for a rectangle (src/pool.cpp)
-extern "C" void *__stdcall FUN_00461250(unsigned size);
 
 enum {
     TEXT_WRAPPED = 0x10,
@@ -56,25 +53,6 @@ __forceinline int size_of(char offset) { return offset < 0 ? -offset : offset; }
 
 // --- a character ------------------------------------------------------------------------
 
-// A rectangle as it's made: at this place, with nothing in it
-__forceinline Class_0073c8ac *make_rectangle(const RECT &place)
-{
-    Class_0073c8ac *made = (Class_0073c8ac *)FUN_00461250(sizeof(Class_0073c8ac));
-    if (made) {
-        made->field_4 = 0;
-        made->field_8.left = made->field_8.top = made->field_8.right = made->field_8.bottom = 0;
-        set_vftable(made, &Class_0073c8ac::vftable);
-        made->field_8 = place;
-        set_texture(made->field_4, DAT_0073c82c);
-        made->field_28 = 0;
-        made->field_30 = 0;
-        made->field_32 = 0;
-        made->field_18[0] = made->field_18[1] = made->field_18[2] = made->field_18[3] = 0;
-        return made;
-    }
-    return 0;
-}
-
 Class_0073c8ac *Type_0065de70::FUN_0065e970(BYTE character, int x, int y, const RECT *place,
                                             DWORD color, BYTE blinks)
 {
@@ -82,15 +60,15 @@ Class_0073c8ac *Type_0065de70::FUN_0065e970(BYTE character, int x, int y, const 
     __try {
         if (character < ' ')
             return 0;
-        const Glyph &glyph = field_0[character - ' '];
+        const Glyph &glyph = field_5c[character];
         // its part of the texture, and where that goes: the shadow's with it
         int left = glyph.field_0;
-        int right = glyph.field_2 + size_of(field_384) + left;
+        int right = glyph.field_2 + size_of(field_52064) + left;
         int top = glyph.field_1;
-        int bottom = field_380 + size_of(field_385) + top;
+        int bottom = field_52060 + size_of(field_52065) + top;
         RECT at;
-        at.left = x + (field_384 > 0 ? 0 : field_384);
-        at.top = y + (field_385 > 0 ? 0 : field_385);
+        at.left = x + (field_52064 > 0 ? 0 : field_52064);
+        at.top = y + (field_52065 > 0 ? 0 : field_52065);
         at.right = right - left + at.left;
         at.bottom = at.top - top + bottom;
         if (at.left < place->left) {
@@ -111,27 +89,15 @@ Class_0073c8ac *Type_0065de70::FUN_0065e970(BYTE character, int x, int y, const 
         }
         if (at.right - at.left <= 0 || at.bottom - at.top <= 0)
             return 0;
-        made = make_rectangle(at);
+        made = new_rectangle(&at);
         if (character != ' ') {
-            Class_0073ae70 *texture = DAT_00a3d2c8.field_4[glyph.field_3];
+            Class_0073ae70 *texture = field_52074.field_4[glyph.field_3];
             float part[4];
             part[0] = (DAT_009dd0f0 * 32.0f + left) / (int)texture->field_1c.field_4->field_c;
             part[1] = (DAT_009dd0f8 * 32.0f + right) / (int)texture->field_1c.field_4->field_c;
             part[2] = (DAT_009dd0f0 * 32.0f + top) / (int)image(texture, 0, 0, 0)->field_10;
             part[3] = (DAT_009dd0f8 * 32.0f + bottom) / (int)image(texture, 0, 0, 0)->field_10;
-            made->field_18[0] = part[0];
-            made->field_18[1] = part[1];
-            made->field_18[2] = part[2];
-            made->field_18[3] = part[3];
-            Class_0073ae70 *old = made->field_4;
-            made->field_4 = texture;
-            if (texture)
-                ++texture->field_4;
-            if (old)
-                old->FUN_005ed2c0();
-            made->field_28 = color;
-            made->field_30 = 0;
-            made->field_32 = (WORD)(blinks << 8);
+            made->LS_0066eda0(part, texture, 0, color, blinks, 1, 0, 0, 0, 0);
         }
     } __except (EXCEPTION_EXECUTE_HANDLER) {
     }
@@ -149,10 +115,10 @@ extern "C" SIZE __stdcall FUN_00665ed0(const char *text, unsigned flags, const T
                                        BYTE *, int *at)
 {
     LocalText style;
-    int height = font->field_380;
+    int height = font->field_52060;
     int start = 0;
     int end = -1;
-    int width = font->field_0[0].field_2 >> 1;
+    int width = font->field_5c[' '].field_2 >> 1;
     for (int i = 0; text[i]; i++) {
         BYTE character = 0;
         if (text[i] == '<' && flags & TEXT_MARKED && !(flags & TEXT_EDITED)) {
@@ -194,10 +160,10 @@ extern "C" SIZE __stdcall FUN_00665ed0(const char *text, unsigned flags, const T
                 character = text[i + 1];
                 if (character < ' ' || character > 255)
                     character = ' ';
-                if (font->field_0[character - ' '].field_2 > font->field_0['_' - ' '].field_2)
-                    width += font->field_0[character - ' '].field_2;
+                if (font->field_5c[character].field_2 > font->field_5c['_'].field_2)
+                    width += font->field_5c[character].field_2;
                 else
-                    width += font->field_0['_' - ' '].field_2;
+                    width += font->field_5c['_'].field_2;
                 i++;
             }
             goto placed;
@@ -206,11 +172,11 @@ extern "C" SIZE __stdcall FUN_00665ed0(const char *text, unsigned flags, const T
         if ((character != '\t' && character != '\f') || flags & TEXT_EDITED) {
             if (character < ' ' || character > 255)
                 character = ' ';
-            width += font->field_0[character - ' '].field_2;
+            width += font->field_5c[character].field_2;
         } else if (character == '\t') // eight spaces
-            width += font->field_0[0].field_2 * 8;
+            width += font->field_5c[' '].field_2 * 8;
         else                    // to the next eight's end
-            width = ((width - 1) / (font->field_0[0].field_2 * 8) + 1) * font->field_0[0].field_2
+            width = ((width - 1) / (font->field_5c[' '].field_2 * 8) + 1) * font->field_5c[' '].field_2
                     * 8;
     placed:
         if (at && end == -1) {
@@ -224,11 +190,11 @@ extern "C" SIZE __stdcall FUN_00665ed0(const char *text, unsigned flags, const T
         if (at) {
             if (end == -1)
                 end = width;
-            *at = (font->field_0[0].field_2 + end) << 12 | start;
+            *at = (font->field_5c[' '].field_2 + end) << 12 | start;
         }
-        width += font->field_0[0].field_2;
+        width += font->field_5c[' '].field_2;
     } else
-        width += font->field_0[0].field_2 >> 1;
+        width += font->field_5c[' '].field_2 >> 1;
     SIZE size;
     size.cx = width;
     size.cy = height;
@@ -299,8 +265,8 @@ extern "C" SIZE __stdcall FUN_00665b70(const char *text, unsigned flags, const T
         }
     }
     SIZE whole;
-    whole.cx = size_of(font->field_384) + widest;
-    whole.cy = lines->field_8 * size.cy + size_of(font->field_385);
+    whole.cx = size_of(font->field_52064) + widest;
+    whole.cy = lines->field_8 * size.cy + size_of(font->field_52065);
     return whole;
 }
 

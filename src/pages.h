@@ -149,7 +149,7 @@ public:
     }
     static __forceinline void copy_elements(T *to, const T *from, int count)
     {
-        while (count--)
+        for (; count; count--)
             *to++ = *from++;
     }
     // The same for strings
@@ -374,7 +374,7 @@ public:
 
 static __forceinline void destruct_meshes(Class_0073ae94 **meshes, int count)
 {
-    for (; count--; meshes++)
+    for (; count; count--, meshes++)
         if (*meshes)
             (*meshes)->FUN_005efa20();
 }

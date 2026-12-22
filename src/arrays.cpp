@@ -30,13 +30,13 @@ public:
 
 static __forceinline void destruct_elements(Type_0046b560 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->FUN_0046b4e0(0);
 }
 
 static __forceinline void destruct_elements(Type_004c93a0 *elements, int count)
 {
-    for (; count--; elements++) {
+    for (; count; count--, elements++) {
         elements->field_11c.release();
         elements->field_11c.field_0 = 0;
     }
@@ -45,7 +45,7 @@ static __forceinline void destruct_elements(Type_004c93a0 *elements, int count)
 static __forceinline void construct_elements(Type_004c93a0 *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (elements)
             elements->FUN_005263c0();
 }
@@ -286,7 +286,7 @@ int Class_00730970::FUN_0046a430(Class_0073d078 *stream)
         field_10 = grow;
     if (field_4) {
         Type_004c93a0 *gone = field_4;
-        for (int count = field_8; count--; gone++)
+        for (int count = field_8; count; count--, gone++)
             gone->FUN_0046b3e0(0);
         FUN_0071e2bc(field_4);
         field_4 = 0;
@@ -394,7 +394,7 @@ static __forceinline void destruct(Type_004c99a0 *order)
 static __forceinline void construct_elements(Type_004c99a0 *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (elements)
             construct(elements);
 }
@@ -403,7 +403,7 @@ static __forceinline void construct_elements(Type_004c99a0 *elements, int count)
 // its elements' deleting destructors
 static __forceinline void destruct_elements(Type_004c99a0 *elements, int count)
 {
-    for (; count--; elements++) {
+    for (; count; count--, elements++) {
         elements->field_1c.FUN_004b9460();
         destruct_array(&elements->field_8, &Class_0072b374::vftable, (Type_00404820 *)0);
         let_go(elements->field_4);
@@ -412,7 +412,7 @@ static __forceinline void destruct_elements(Type_004c99a0 *elements, int count)
 
 static __forceinline void destruct_elements(Type_00404820 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->FUN_00404820(0);
 }
 
@@ -429,7 +429,7 @@ static __forceinline void copy_slot(Class_0073d150 **to, Class_0073d150 *const *
 static __forceinline void copy_elements(Class_0073d150 **to, Class_0073d150 *const *from,
                                         int count)
 {
-    while (count--) {
+    for (; count; count--) {
         Class_0073d150 *const *source = from++;
         copy_slot(to++, source);
     }
@@ -497,7 +497,7 @@ void __cdecl FUN_004c8f10()
         Type_004c99a0 *gone = DAT_0076cfc0.field_4;
         int count = DAT_0076cfc0.field_8;
         if (count)
-            for (; count--; gone++) {
+            for (; count; count--, gone++) {
                 gone->field_1c.FUN_004b9460();
                 destruct_array(&gone->field_8, &Class_0072b374::vftable, (Type_00404820 *)0);
                 let_go(gone->field_4);
@@ -520,7 +520,7 @@ void Class_00733bb4::FUN_004d22b0(int size, int grow, int release)
     if (size == 0 && release) {
         if (field_4) {
             Type_004c99a0 *gone = field_4;
-            for (int count = field_8; count--; gone++) {
+            for (int count = field_8; count; count--, gone++) {
                 gone->field_1c.FUN_004b9460();
                 gone->field_8.FUN_004d21f0();
                 let_go(gone->field_4);
@@ -588,7 +588,7 @@ int Class_00733bb4::FUN_004d1d20(Class_0073d078 *stream)
         field_10 = grow;
     if (field_4) {
         Type_004c99a0 *gone = field_4;
-        for (int count = field_8; count--; gone++)
+        for (int count = field_8; count; count--, gone++)
             gone->FUN_004d2ad0(0);
         FUN_0071e2bc(field_4);
         field_4 = 0;
