@@ -476,6 +476,16 @@
 00439280	Class_0072cd60::FUN_00439280	equiv	one push in another order
 00439310	Type_00455890::FUN_00439310	equiv	VC6 8168 stores the stream call's result, which nothing reads; the same calls and other stores
 00439380	Type_00437b30::FUN_00439380	match
+00439470	Class_0072cdc4::FUN_00439470	equiv	8168 stores the vtable before the fields, 9044 after
+00439490	Class_0072cdc4::FUN_00439490	equiv	one push in another order
+004394f0	Class_0072cdc4::FUN_004394f0	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
+00439630	Class_0072cdc4::FUN_00439630	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
+00439770	Class_0072cdc4::FUN_00439770	match
+004397c0	Class_0072cdc4::FUN_004397c0	equiv	8168 stores the height in each arm, 9044 once at the end, and in other registers; the same results
+00439860	Class_0072cdc4::FUN_00439860	equiv	9044 walks the footprint with sums where 8168 works out the cells' places, and orders the arms otherwise; the same calls and stores
+00439bb0	Class_0072cdc4::FUN_00439bb0	equiv	9044 shares the ends of the frames' steps, 8168 repeats them; the same calls and stores
+00439d20	Class_0072cdc4::FUN_00439d20	equiv	9044 joins the two payments' ends; the same calls and stores
+00439fc0	Class_0072cdc4::FUN_00439fc0	equiv	9044 has the price before the division and reads the entry again, 8168 keeps them; the same results
 0043a340	Class_0072d2e4::FUN_0043a340	match
 0043a3b0	Class_0072d2e4::FUN_0043a3b0	match
 0043a540	Class_0072d2e4::FUN_0043a540	match
