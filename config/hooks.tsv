@@ -4832,6 +4832,7 @@
 00579570	Class_0073ab3c::FUN_00579570	match
 00579900	Class_0073ab3c::FUN_00579900	match
 00579c80	Class_0073ab3c::FUN_00579c80	match
+00579ca0	Class_0073ab3c::FUN_00579ca0	equiv	the same operations; registers and the branches' order
 0057a420	Class_0073ab3c::FUN_0057a420	match
 0057a430	Class_0073ab3c::FUN_0057a430	equiv	operand order of the element's address (base + index) in the inlined list walk; the same operations
 0057a710	Class_0073ab3c::FUN_0057a710	match
@@ -4867,6 +4868,7 @@
 00580b30	Class_0073ab3c::FUN_00580b30	equiv	register allocation: this in ebx and the building's number in edi, where the original keeps both on the stack in the loop, and the wanted kind in ebx; the same calls in the same order
 00581a30	Class_0073ab3c::FUN_00581a30	equiv	VC6 8168 hoists the sum of the building's number out of the search loop, and registers; the same comparisons
 00581de0	Class_0073ab3c::FUN_00581de0	match
+00582f30	Class_0073ab3c::FUN_00582f30	equiv	read: the same search; the only difference is ECX at a call of a __stdcall function, which it doesn't take
 00583620	Class_0073ab3c::FUN_00583620	match
 00583aa0	Class_0073ab3c::FUN_00583aa0	match
 00583b40	Class_0073ab3c::FUN_00583b40	match
