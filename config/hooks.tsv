@@ -457,10 +457,10 @@
 00437b30	Type_00437b30::FUN_00437b30	match
 00438150	Class_0072ccf0::FUN_00438150	match
 004381b0	Class_0072cd70::FUN_004381b0	match
-004381d0	Class_0072cd00::FUN_004381d0	equiv	VC6 8168 stores the stream calls' results, which nothing reads, and has the element's destructor's shares otherwise; the same calls and other stores
-00438420	Class_0072cd00::FUN_00438420	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
-00438790	Class_0072cd10::FUN_00438790	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
-00438870	Class_0072cd10::FUN_00438870	equiv	VC6 8168 stores the stream calls' results, which nothing reads, and walks by the index; the same calls and other stores
+004381d0	Class_0072cd00::FUN_004381d0	equiv	the element's object is kept in a register, not read again; the same calls and stores
+00438420	Class_0072cd00::FUN_00438420	equiv	8168 repeats the end for an empty array, and other registers; the same calls and stores
+00438790	Class_0072cd10::FUN_00438790	equiv	9044 saves a register after it has taken `this`, 8168 before; the same code otherwise
+00438870	Class_0072cd10::FUN_00438870	equiv	8168 walks by the index and an offset in other registers; the same calls and stores
 004388f0	Class_0072cd50::FUN_004388f0	match
 00438910	Class_0072cd60::FUN_00438910	match
 00438930	Class_0072cd50::FUN_00438930	equiv	one push in another order
@@ -474,18 +474,20 @@
 00438f80	Class_0072bcd4::FUN_00438f80	equiv	the end is shared with the empty case by 9044, repeated by 8168
 00439010	Class_0072cd00::FUN_00439010	equiv	9044 walks the elements by their words' arrays, 8168 by themselves; the same calls and stores
 00439280	Class_0072cd60::FUN_00439280	equiv	one push in another order
-00439310	Type_00455890::FUN_00439310	equiv	VC6 8168 stores the stream call's result, which nothing reads; the same calls and other stores
+00439310	Type_00455890::FUN_00439310	equiv	9044 saves a register after it has taken `this`, 8168 before; the same code otherwise
 00439380	Type_00437b30::FUN_00439380	match
 00439470	Class_0072cdc4::FUN_00439470	equiv	8168 stores the vtable before the fields, 9044 after
 00439490	Class_0072cdc4::FUN_00439490	equiv	one push in another order
-004394f0	Class_0072cdc4::FUN_004394f0	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
-00439630	Class_0072cdc4::FUN_00439630	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
+004394f0	Class_0072cdc4::FUN_004394f0	match
+00439630	Class_0072cdc4::FUN_00439630	match
 00439770	Class_0072cdc4::FUN_00439770	match
 004397c0	Class_0072cdc4::FUN_004397c0	equiv	8168 stores the height in each arm, 9044 once at the end, and in other registers; the same results
 00439860	Class_0072cdc4::FUN_00439860	equiv	9044 walks the footprint with sums where 8168 works out the cells' places, and orders the arms otherwise; the same calls and stores
 00439bb0	Class_0072cdc4::FUN_00439bb0	equiv	9044 shares the ends of the frames' steps, 8168 repeats them; the same calls and stores
 00439d20	Class_0072cdc4::FUN_00439d20	equiv	9044 joins the two payments' ends; the same calls and stores
 00439fc0	Class_0072cdc4::FUN_00439fc0	equiv	9044 has the price before the division and reads the entry again, 8168 keeps them; the same results
+0043a0d0	Class_0072d2e4::FUN_0043a0d0	equiv	the last two zeros are stored from another register; the same stores
+0043a1b0	Class_0072d2e4::FUN_0043a1b0	match
 0043a340	Class_0072d2e4::FUN_0043a340	match
 0043a3b0	Class_0072d2e4::FUN_0043a3b0	match
 0043a540	Class_0072d2e4::FUN_0043a540	match
@@ -496,6 +498,7 @@
 0043ae80	Class_0072d2e4::FUN_0043ae80	match
 0043aed0	Class_0072d2e4::FUN_0043aed0	match
 0043af70	Class_0072d2e4::FUN_0043af70	match
+0043afb0	Class_0072d2e4::FUN_0043afb0	equiv	8168 shares the ends of the states' arms and works out the angle once; the same calls and stores
 0043b860	Class_0072d2e4::FUN_0043b860	match
 0043b8b0	Class_0072d2e4::FUN_0043b8b0	match
 0043bce0	Class_0072d2e4::FUN_0043bce0	match
@@ -503,12 +506,15 @@
 0043bf80	Class_0072d2e4::FUN_0043bf80	match
 0043c0d0	Class_0072d2e4::FUN_0043c0d0	match
 0043c240	Class_0072d2e4::FUN_0043c240	match
+0043c4c0	Class_0072d2e4::FUN_0043c4c0	equiv	8168 keeps the loops' sums in other registers and works the cells out by their coordinates; the same calls and stores
 0043f570	Class_0072d2e4::FUN_0043f570	equiv	where one of the jumps to a shared return 1 goes: to another copy of it than the original's
 0043f8a0	Class_0072d2e4::FUN_0043f8a0	equiv	the order of the work 3's rectangle: its bottom is worked out before its top, the original's top first; registers
 0043fa50	Class_0072d2e4::FUN_0043fa50	equiv	registers
 0043fae0	FUN_0043fae0	match
 0043fbe0	FUN_0043fbe0	equiv	registers
 0043fc90	FUN_0043fc90	equiv	the blocks' order: the original has the work 4's test before the work 2's; two compares are of the low byte of a register just masked with 15, the original's of all of it, and its other bits are 0
+0043fda0	Class_0072d2e4::FUN_0043fda0	equiv	8168 widens the coordinates before it compares them, and other registers; the same results
+0043ff80	Class_0072d2e4::FUN_0043ff80	match
 00440040	Class_0072d2e4::FUN_00440040	equiv	registers; the stores of its own tile are in one place in one and two in the other, and the returns elsewhere
 004402b0	FUN_004402b0	match
 004403e0	FUN_004403e0	match
@@ -534,6 +540,8 @@
 00446fc0	Type_0044c530::FUN_00446fc0	match
 00446fe0	Class_0072d2e4::FUN_00446fe0	equiv	registers; the shared end of the switch is laid out differently, and a corner is taken out in other blocks
 004473e0	Class_0072d2e4::FUN_004473e0	equiv	the end both branches share stands after the second one in ours, after the first in the original
+00449f50	Class_0072d2e4::FUN_00449f50	equiv	9044 loads the flags' low byte, 8168 all of them; the same result
+00449f80	Class_0072d2e4::FUN_00449f80	equiv	8168 copies the points' words through other registers and keeps the array's fields; the same stores
 0044a2c0	Class_0072d2e4::FUN_0044a2c0	match
 0044a350	Class_0072d2e4::FUN_0044a350	equiv	registers and stack slots: the position and the point are the other way round, and the direction is read before the mesh
 0044a5c0	FUN_0044a5c0	match
@@ -553,12 +561,14 @@
 0044a930	FUN_0044a930	match
 0044a960	Class_0072d2e4::FUN_0044a960	match
 0044aa00	FUN_0044aa00	match
+0044aa20	Class_0072d2e4::FUN_0044aa20	equiv	8168 shares the ends that store the tile; the same calls and stores
 0044aec0	FUN_0044aec0	match
 0044aee0	Class_0072d2e4::FUN_0044aee0	match
 0044aef0	FUN_0044aef0	match
 0044af10	Class_0072d2e4::FUN_0044af10	match
 0044af20	FUN_0044af20	match
 0044af60	Class_0072d2e4::FUN_0044af60	equiv	registers, and the end of the work 7 shared from another place
+0044b790	Type_004127b0::FUN_0044b790	match
 0044b7b0	FUN_0044b7b0	match
 0044b7f0	FUN_0044b7f0	match
 0044b830	FUN_0044b830	match
@@ -581,6 +591,7 @@
 0044c290	Class_0072d8b0::FUN_0044c290	equiv	what the stream returns is stored after each read; the original takes the bit 0 of its state, and nothing looks at either
 0044c400	Class_0072d8b0::FUN_0044c400	equiv	the store of what the stream returns is a step earlier or later than the original's; registers
 0044c530	Class_0072d8b0::FUN_0044c530	match
+0044c720	Class_0072d8b0::FUN_0044c720	match
 0044c760	Class_0072d8d4::FUN_0044c760	match
 0044c840	Class_0072d8d4::FUN_0044c840	match
 0044c910	Class_0072d8d4::FUN_0044c910	match
@@ -612,18 +623,20 @@
 004526f0	Class_0072d8d4::FUN_004526f0	match
 00452990	Class_0072d8d4::FUN_00452990	equiv	the walk's index as in 0x44ef20: the original stores its -1 before the state is tested as well, with no call between
 00452b90	Class_0072d8d4::FUN_00452b90	match
+00452c80	Class_0072d8d4::FUN_00452c80	equiv	8168 widens the coordinates otherwise and has the two lengths' arms in another order; equivcheck: disagrees, 56%, only in the position the copy constructor (not run there) gives both by a call
 00453200	Class_0072d8d4::FUN_00453200	match
 004533e0	Class_0072d8d4::FUN_004533e0	match
 00453580	Class_0072d8d4::FUN_00453580	match
+00453620	Class_0072d8d4::FUN_00453620	equiv	8168 widens the coordinates otherwise and has the two lengths' arms in another order; the same results
 00453bf0	Class_0072d8d4::FUN_00453bf0	match
 00453ce0	Class_0072d8d4::FUN_00453ce0	match
 00453dd0	Class_0072d8d4::FUN_00453dd0	match
 004552f0	Class_0072d8d4::FUN_004552f0	match
 00455410	Class_0072d8d4::FUN_00455410	match
 00455430	Class_0072d8d4::FUN_00455430	match
-00455450	Class_0072d8d4::FUN_00455450	match
+00455450	Class_0072d8d4::FUN_00455450	equiv	8168 widens the coordinates otherwise and has the lengths' arms in another order; the same results
 00455490	Class_0072d8d4::FUN_00455490	match
-004554c0	Class_0072d8d4::FUN_004554c0	match
+004554c0	Class_0072d8d4::FUN_004554c0	equiv	the entry and the weapon's values are loaded in another order; the same sum
 00455560	Class_0072d8d4::FUN_00455560	match
 00455580	Class_0072d8d4::FUN_00455580	equiv	registers: the ammunition's values are in ecx, the original's in edx, and the unit is read after them
 00455670	Class_0072d8d4::FUN_00455670	match
@@ -686,10 +699,10 @@
 00459360	FUN_00459360	match
 00459380	Class_0072de08::FUN_00459380	equiv	the bits' load and a store change places; the same loads and stores
 00459410	Class_0072de08::FUN_00459410	match
-004594f0	Class_0072de08::FUN_004594f0	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
-004596b0	Class_0072de08::FUN_004596b0	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
-004597c0	Class_0072de08::FUN_004597c0	equiv	9044 ends with a jump to the base's function, 8168 calls it; the same calls and stores
-004598a0	Class_0072de08::FUN_004598a0	equiv	a push and the copy of this change places
+004594f0	Class_0072de08::FUN_004594f0	equiv	9044 saves a register after it has taken `this`, 8168 before; the same code otherwise
+004596b0	Class_0072de08::FUN_004596b0	equiv	9044 saves a register after it has taken `this`, 8168 before; the same code otherwise
+004597c0	Class_0072de08::FUN_004597c0	equiv	9044 jumps to the function it ends with, 8168 calls it; the same calls and stores
+004598a0	Class_0072de08::FUN_004598a0	equiv	9044 saves a register after it has taken `this`, 8168 before; the same code otherwise
 004599d0	Class_0072de08::FUN_004599d0	match
 00459a50	Class_0072de08::FUN_00459a50	equiv	9044 ends with a jump to the base's function, 8168 calls it
 00459a70	Class_0072de08::FUN_00459a70	equiv	this and the counter in each other's registers, and a push and a move change places
@@ -713,7 +726,7 @@
 0045b6d0	FUN_0045b6d0	match
 0045b6f0	Class_0072de08::FUN_0045b6f0	match
 0045b700	FUN_0045b700	match
-0045b730	Class_0072de08::FUN_0045b730	equiv	a push and the copy of this change places
+0045b730	Class_0072de08::FUN_0045b730	equiv	9044 saves a register after it has taken `this`, 8168 before; the same code otherwise
 0045b770	FUN_0045b770	match
 0045b790	Class_0072de08::FUN_0045b790	match
 0045b7d0	FUN_0045b7d0	match
@@ -940,8 +953,8 @@
 0045dd90	Class_0072f50c::FUN_0045dd90	match
 0045de50	Class_0072f50c::FUN_0045de50	equiv	9044 ends with a jump to the base's function, 8168 calls it
 0045de90	Class_0072f50c::FUN_0045de90	equiv	9044 joins the ends of the guarded call; the same calls
-0045df00	Class_0072f50c::FUN_0045df00	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
-0045e070	Class_0072f50c::FUN_0045e070	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
+0045df00	Class_0072f50c::FUN_0045df00	equiv	9044 saves a register after it has taken `this`, 8168 before; the same code otherwise
+0045e070	Class_0072f50c::FUN_0045e070	equiv	9044 saves a register after it has taken `this`, 8168 before; the same code otherwise
 0045e1a0	Class_0072f50c::FUN_0045e1a0	match
 0045e1b0	Class_0072f50c::FUN_0045e1b0	match
 0045e210	Class_0072f50c::FUN_0045e210	match
@@ -985,8 +998,8 @@
 0045f590	Class_0072f9b0::FUN_0045f590	match
 0045f5a0	Class_0072fed8::FUN_0045f5a0	match
 0045f5d0	Class_0072fed8::FUN_0045f5d0	match
-0045f630	Class_0072fed8::FUN_0045f630	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
-0045f710	Class_0072fed8::FUN_0045f710	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
+0045f630	Class_0072fed8::FUN_0045f630	match
+0045f710	Class_0072fed8::FUN_0045f710	equiv	9044 saves a register after it has taken `this`, 8168 before; the same code otherwise
 0045f7e0	Class_0072fed8::FUN_0045f7e0	match
 0045f830	Class_0072fed8::FUN_0045f830	equiv	the two distances of the angle are worked out in the other order, and other registers; the same results
 0045fa60	Class_0072fed8::FUN_0045fa60	equiv	the facing's unset fourth byte (its struct has three) is another one, and other registers; the same results
@@ -3363,6 +3376,7 @@
 00523550	Class_00734fbc::FUN_00523550	match
 005235c0	Class_00734fbc::FUN_005235c0	match
 005235d0	FUN_005235d0	match
+00524aa0	Class_00730980::FUN_00524aa0	match
 005273f0	FUN_005273f0	equiv	the operands of one address addition are the other way round
 00527460	FUN_00527460	match
 005277b0	Class_00735134::FUN_005277b0	equiv	the original walks the places with pointers kept in other registers and slots, and shares its failing returns (the same tests and calls in the same order)

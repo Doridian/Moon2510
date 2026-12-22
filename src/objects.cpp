@@ -240,10 +240,11 @@ int Class_0072f50c::FUN_0045e770()
     return own;
 }
 
-void Class_0072f50c::FUN_0045e790(Class_0073d150 *object)
+BYTE Class_0072f50c::FUN_0045e790(Class_0073d150 *object)
 {
     if (field_3c)
-        field_3c->FUN_00547ac0_s17(object);
+        return field_3c->FUN_00547ac0_s17(object);
+    return 0;
 }
 
 void Class_0072f50c::FUN_0045e7b0()
