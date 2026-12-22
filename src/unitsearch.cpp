@@ -397,9 +397,10 @@ __forceinline void Class_0072b6fc::meet(Class_0072b6fc *object, const Type_00412
 
 void Class_0072b6fc::LS_0040ed90()
 {
-    WORD players = FUN_00477690()->field_20 | FUN_00477690()->field_22;
+    Class_00733b90 *part = FUN_00477690();
+    WORD players = part->field_20 | part->field_22;
     WORD hidden = ~FUN_00477690()->field_8->field_30;
-    if (!field_24.layer())
+    if ((field_24.field_4 & 0xe000) == 0)
         FUN_0040ed90(players, hidden, 1);
     else
         FUN_0040f650(players, hidden, 1);
