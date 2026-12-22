@@ -1196,8 +1196,8 @@
 004b9460	Class_00732cc0::FUN_004b9460	match
 004b9490	Class_00732cc0::FUN_004b9490	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops (the same reads in the same order)
 004b9550	Class_00732cc0::FUN_004b9550	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops, and two returns share their code (the same writes in the same order)
-004b9680	Class_00732cc0::FUN_004b9680	match
-004b9700	Class_00732cc0::FUN_004b9700	match
+004b9680	Class_00732cc0::FUN_004b9680	equiv	the loop's two jumps out go to the second of the function's two identical returns of 0, the original's to the first
+004b9700	Class_00732cc0::FUN_004b9700	equiv	the loop's two jumps out go to the second of the function's two identical returns of 0, the original's to the first
 004b9770	Type_004b9770::FUN_004b9770	match
 004b97c0	Type_004b9770::FUN_004b97c0	match
 004b9930	Class_00732cd4::FUN_004b9930	equiv	the original reads the buckets' pointer again after zeroing it, and zeroes field_2c's words in another order (the same end state)
@@ -2879,7 +2879,7 @@
 006f72b0	Class_0073d078::FUN_006f72b0	match
 006f7530	Type_006f6940::FUN_006f7530	equiv	register choice around the archive's copy and the id parsed from its name; the same calls in the same order
 006f7790	Type_0073d0ec::FUN_006f7790	match
-006f7e70	Type_006f6940::FUN_006f7e70	match
+006f7e70	Type_006f6940::FUN_006f7e70	equiv	one jump goes to a test whose outcome is known, where the original goes past it
 006f8120	Type_006f6940::FUN_006f8120	match
 006f8320	Type_006f6940::FUN_006f8320	equiv	VC6 8168 loads the pattern's character where the original loads the name's first, and keeps the count in a register where the original keeps it on the stack; the same tests in the same order
 006f8570	Type_006f6940::FUN_006f8570	equiv	the reader, about 6 KB inline: register choice and stack slots throughout, and VC6 8168 merges the failure exits the original repeats with their releases; the same reads, lookups and changes to the index in the same order, the stamp of an archive found by name left as the original leaves it
