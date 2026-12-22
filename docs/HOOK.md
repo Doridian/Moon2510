@@ -2206,7 +2206,7 @@ it runs our function alone, not the hook around it: `make replay-check` is
 still needed.
 
 **When a block isn't reached**, values can be given for a function in
-`config/equivcheck.tsv` (none are yet), one cell a line: the address, the cell's path as
+`config/equivcheck.tsv`, one cell a line: the address, the cell's path as
 the reports print it (`*` for any hex digits), its values in hex separated
 by commas (`|80` sets bits, `@PATH` copies another cell), and a note. Four
 runs in five then use them. For the path, `CALLEE>arg0+4`, `CALLEE>ecx+4` or
@@ -2780,6 +2780,47 @@ tile to stand on (0x444750) that they don't make too steep (0x445300).
 not functions. Not there yet: the way of a bridge two tiles wide (0x440820),
 bridges put down at once (0x4421a0 and 0x4432b0, with their arrays'
 destructors 0x443270 and 0x443ca0), and the builder's own (0x447450).
+## The map editor (src/editor.cpp, src/editorland.cpp)
+
+What's in 0x6a0000 to 0x6cc000, 196 functions, by address:
+
+| range | what | evidence |
+|---|---|---|
+| 0x6a0040 to 0x6a1260 | the networking's containers: 24 destructors, `SetSize`s and map entries' makers | the classes 0x73cce0 to 0x73cd78 have no other code, and every caller outside is in 0x67d8a0 to 0x69fe30 (docs/SUBSYSTEMS.md, winsock and DirectPlay). Not ours to decompile |
+| 0x6a12d0 to 0x6a1530 | the console's six commands of the editor | their names at 0x754380 to 0x7543e0, which start with `Editor.` |
+| 0x6a15a0 to 0x6a1760 | its statics made and ended, its defaults | the C runtime's table; 0x463580, 0x464530 and 0x4648e0 set the defaults |
+| 0x6a18d0 to 0x6c5c90 | the map editor: `Class_0073cd9c`, the game object of the state 3 | its vtable; 0x4648e0 makes it after the parameters called `Editor`; the language keys it asks for start with `translateEditor` |
+| 0x6c5cd0 | an array of numbers' `SetSize` | 70 functions all over the game call it |
+| 0x6c5e10 to 0x6cbdd0, and on to 0x6cdbd0 | an assembler of x86 instructions, never used | below |
+
+The assembler puts machine code in a byte array (`0x63acb0`): 0x6c9230 makes
+`enter` (0xc8, and 0x66 before it), 0x6ca860 the loops from 0xe0 on, and the
+operands it takes have a kind first. Its functions are only in the four
+tables 0xa66a3c, 0xa66ad8, 0xa66b74 and 0xa66c10, by how many operands and
+which of 39 groups, which 0x6cd780, 0x6cd860, 0x6cd980 and 0x6cdac0 fill as
+the program starts. Nothing in the executable refers to the tables again, so
+nothing can call it. The port doesn't need it.
+
+`src/editor.h` has the class. `src/editor.cpp` has the commands, the
+defaults, the brushes' size and force, the saving dialog's procedure
+(0x6b5040) and what the editor gives up as a level goes (0x6b5470).
+`src/editorland.cpp` has what's done to the ground: its kinds, its heights
+turned over (0x6b6280) or made rough (0x6bd520), its water, its resources and
+its tunnels. The game uses some of it too: whether a building's place is flat
+or can be levelled (0x6af180, 0x6ae180), a field's resources (0x6be830), and
+the panel made again when the screen's size changes (0x6c58d0).
+
+- **32 of 50 match.** The other 18 have their reasons in the table: the
+  registers, the order of tests, or blocks joined in another way.
+- 0x6be830 clears no more of its way back than it has used, as the original.
+- 0x6ae180 adds up how much ground levelling a place would move, then throws
+  the sum away and gives 0. Ours gives the 0.
+- `config/equivcheck.tsv` has its first values: a place inside the level's
+  edges for 0x6ae180, without which a tenth of it is reached, and the kinds
+  for 0x6abbd0.
+- Not done: 73 of the editor's functions, among them its constructor and
+  destructor, its procedure (0x6a3c20), its windows (0x6b6ca0, 0x6bd650), the
+  cells' tiles chosen (0x6abd00) and a level made (0x6b37e0).
 
 ## Not yet
 

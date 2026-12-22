@@ -613,3 +613,9 @@ int Class_00733bb4::FUN_004d2070(Class_0073d078 *stream)
     }
     return 1;
 }
+
+// Numbers' SetSize, which the game calls wherever it isn't inline
+void Class_0072b6a0::FUN_006c5cd0(int size, int grow, int release)
+{
+    array_set_size_step(this, size, grow, release);
+}

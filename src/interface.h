@@ -262,6 +262,10 @@ public:
     int FUN_00539a20(int x, int y, int layer, int keys, int a, int b);     // the cursor to
                                         // show over a tile
     void FUN_0053b500();                // no longer shown
+    void FUN_00539310(int a);           // what the editor has shown at the mouse, one of four
+    void FUN_005393b0(int a);
+    void FUN_00539450(int a);
+    void FUN_00539490(int a);
     // Where it is: the tile; the two; and with the entry and the direction
     void FUN_0053b9a0(Type_004127b0 *tile);
     void FUN_0053ba90(Type_004127b0 *from, Type_004127b0 *to);

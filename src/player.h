@@ -303,6 +303,7 @@ public:
     // The ground's normals (DAT_008380a0) after a change in a rectangle
     // (src/terrain.cpp)
     int FUN_00618500(const RECT *edges, int skip);
+    int SaveLnd(const char *name, const GUID *id, int a);   // its .lnd written
 
     BYTE unknown_04[4];
     RECT field_8;                       // its edges, in tiles: a RECT, as
