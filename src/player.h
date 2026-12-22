@@ -139,6 +139,7 @@ public:
                      int a, int b, int c, int d);   // one sent: 0 if it couldn't be
     void FUN_00472760();                // the orders of a tick
     void FUN_004738c0();
+    void LS_0046e880(Class_0073a940 *level, int a);     // a level about to be destroyed
     void FUN_00470d00(Class_0072c744 *building);    // a vehicle sent for a building, or the
                                         // building kept waiting
     void FUN_00471660();                // the vehicles waiting, of a tick
@@ -314,6 +315,7 @@ public:
     virtual int FUN_0045ca40();
     virtual int FUN_0055d340(Class_0073d078 *stream);   // read, and
     virtual int FUN_0055dde0(Class_0073d078 *stream);   // written (src/levelsave.cpp)
+    void LS_0055ee30();                 // the destructor
     virtual Class_0073a940 *FUN_0055bdd0(unsigned flags);  // the deleting destructor
     virtual void FUN_006ffb70();
     virtual void FUN_0055cdb0();
@@ -328,7 +330,7 @@ public:
     RECT field_8;                       // its edges, in tiles: a RECT, as
                                         // IsPointLocated_450 hands it to PtInRect
     Type_006fe590 field_18;             // its name: the .lnd's (0x55bf50), a language key
-    Type_006fe590 field_1c;           // another
+    LSType_00715ff0 field_1c;           // its title
     Class_0073ac24 *field_20;           // its mission (0x590300, given the level), counted
     int field_24;                       // what the map view shows of it (0x569f30)
     unsigned field_28;                  // bits: 8 to 11, whose sight the map view shows:

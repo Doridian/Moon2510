@@ -1194,6 +1194,7 @@ class Class_00734db4 : public Class_0073b1bc {
 public:
     static const Vftable vftable;
 
+    __forceinline Class_00734db4 *construct();      // the constructor
     Class_00734db4 *FUN_0051a270(unsigned flags);   // the deleting destructor
     int FUN_0051a340();                 // its kind
     void FUN_0051a5e0();                // its button, its tabs and its pages made

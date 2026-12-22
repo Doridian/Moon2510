@@ -715,6 +715,9 @@ public:
     virtual int FUN_0062c260();         // drawn anew, after a change of what follows
 
     Class_0073b474 *FUN_0062be40();     // the constructor
+    // The same, by the file's name in bytes
+    int LS_00638c90(const Type_006fe590 *file, unsigned flags, int a, const RECT *rect,
+                    Class_0073c8d0 *window, int id);
     int FUN_0062bec0(const WCHAR *file, unsigned flags, int a, const RECT *rect,
                      Class_0073c8d0 *window, int id);   // made of a file
     int FUN_0062c020(Type_0063ac90 texture, unsigned flags, unsigned colour, const RECT *rect,

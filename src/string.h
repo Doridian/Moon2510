@@ -330,7 +330,7 @@ public:
     {
         if (lstrlenW(text) != field_0->field_8)
             return 0;
-        return lstrcmpW(field_0->field_c, text) == 0;
+        return wcscmp(field_0->field_c, text) == 0;
     }
 
     // The characters, made its own first if the buffer is shared: inline
@@ -472,7 +472,7 @@ static __forceinline int same(const LSType_00715ff0 &a, const WCHAR *text)
 {
     if (lstrlenW(text) != a.field_0->field_8)
         return 0;
-    return lstrcmpW(a.field_0->field_c, text) == 0;
+    return wcscmp(a.field_0->field_c, text) == 0;
 }
 
 // A string's text from the language table, by its key (the pointer's

@@ -428,7 +428,7 @@ void Class_00734658::FUN_004fee80()
             return;
     Class_0073badc *name = (Class_0073badc *)FUN_0062a140(0x6027);
     if (name)
-        name->FUN_0062b830((Type_006fe590 *)&field_1b0.field_68);
+        name->FUN_0062b830(&field_1b0.field_68);
     int script = ((Class_0073b744 *)FUN_0062a140(0x6028))->field_6c->selection();
     if (script != -1)
         field_1b0.field_8 = field_16c.field_4[script];
@@ -451,7 +451,7 @@ void Class_00734658::FUN_00504590()
 {
     Class_0073badc *control = (Class_0073badc *)FUN_0062a140(0x6027);
     if (control)
-        control->FUN_0062b830((Type_006fe590 *)&field_1b0.field_68);
+        control->FUN_0062b830(&field_1b0.field_68);
     int script = ((Class_0073b744 *)FUN_0062a140(0x6028))->field_6c->FUN_00409090();
     if (script != -1)
         *(IdWords *)&field_1b0.field_8 = *(const IdWords *)&field_16c.field_4[script];
