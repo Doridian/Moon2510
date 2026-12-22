@@ -253,8 +253,8 @@ public:
     void FUN_004b34c0(Class_0073d150 **slot, int a, int b, int c, int d, int e);
 
     // Its tile
-    int tile_x() { return field_24.field_0 >> 8; }
-    int tile_y() { return field_24.field_2 >> 8; }
+    int tile_x() { return high_byte(field_24.field_0); }
+    int tile_y() { return high_byte(field_24.field_2); }
     int layer() { return field_24.field_4 >> 13; }
     // Whether it flies and is down: not moving, and no route
     int is_down()
