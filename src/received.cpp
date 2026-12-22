@@ -69,14 +69,14 @@ static __forceinline int is_entry(int id)
 struct DroppedByDeleting {};
 static __forceinline void drop_objects(Class_0073d150 **elements, int count, DroppedByDeleting *)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         ((Type_00404820 *)elements)->FUN_00404820(0);
 }
 
 struct Dropped {};
 static __forceinline void drop_objects(Class_0073d150 **elements, int count, Dropped *)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         FUN_00497010(elements);
 }
 
@@ -100,7 +100,7 @@ static __forceinline void drop_command(Class_0072bcd4 *objects, How *how)
 template <class How>
 static __forceinline void drop_commands(Type_00497490 *elements, int count, How *how)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         drop_command(&elements->field_4, how);
 }
 
@@ -141,7 +141,7 @@ static __forceinline void hold_from(T *&slot, T *const &object)
 
 static __forceinline void hold_elements(Class_0073d150 **to, Class_0073d150 **from, int count)
 {
-    while (count--) {
+    for (; count; count--) {
         Class_0073d150 *const &other = *from++;
         Class_0073d150 *&slot = *to++;
         Class_0073d150 *object = other;
@@ -189,7 +189,7 @@ void Class_00730f90::FUN_00491810(Class_0072bca8 *commands)
     int size = DAT_0076c018.field_8;
     if (size > 0) {
         Type_00497490 *gone = DAT_0076c018.field_4;
-        for (int count = size; count--; gone++)
+        for (int count = size; count; count--, gone++)
             gone->FUN_00497490(0);
         DAT_0076c018.field_8 = 0;
     }
@@ -390,7 +390,7 @@ static __forceinline void remove_all_of(Type_00455890 &slot, Release *)
     Class_0072bcd4 *array = slot.field_0;
     if (array && array->field_8 > 0) {
         Class_0073d150 **gone = array->field_4;
-        for (int count = array->field_8; count--; gone++)
+        for (int count = array->field_8; count; count--, gone++)
             Release::let_go(gone);
         array->field_8 = 0;
     }

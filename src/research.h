@@ -14,14 +14,14 @@ class Class_00730a1c;
 static inline void construct_elements(Class_00732cc0 *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (elements)
             elements->FUN_004b9140();
 }
 
 static inline void destruct_elements(Class_00732cc0 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->FUN_004b91c0(0);
 }
 
@@ -70,7 +70,7 @@ public:
             FUN_0071eb10(&field_4[index + count], &field_4[index], (old - index) * sizeof *field_4);
             memset(&field_4[index], 0, count * sizeof *field_4);
         }
-        while (count--)
+        for (; count; count--)
             field_4[index++] = value;
     }
 
@@ -89,7 +89,7 @@ public:
             memset(&field_4[index], 0, count * sizeof *field_4);
         }
         int at = index;
-        while (count--)
+        for (; count; count--)
             field_4[at++] = value;
         return index;
     }
@@ -102,7 +102,7 @@ public:
     }
     static __forceinline void copy_elements(int *to, const int *from, int count)
     {
-        while (count--)
+        for (; count; count--)
             *to++ = *from++;
     }
 
@@ -112,7 +112,7 @@ public:
     {
         if (field_8 > 0) {
             int count = field_8;
-            while (count--)
+            for (; count--;)
                 ;
             field_8 = 0;
         }
@@ -223,7 +223,7 @@ public:
     {
         int count = 1;
         make_room(index, count);
-        while (count--)
+        for (; count; count--)
             field_4[index++] = record;
     }
     __forceinline void insert_at_grown(int index, const Class_00732cc0 &record)
@@ -233,14 +233,14 @@ public:
             array_set_size(this, index + count, -1, 1);
         else
             make_room(index, count);
-        while (count--)
+        for (; count; count--)
             field_4[index++] = record;
     }
     __forceinline void insert_at_called(int index, const Class_00732cc0 &record)
     {
         int count = 1;                  // the same, operator= called
         make_room(index, count);
-        while (count--)
+        for (; count; count--)
             field_4[index++].FUN_004d1fd0(&record);
     }
     __forceinline void make_room(int index, int count)
@@ -435,7 +435,7 @@ public:
         FUN_00474800(other->field_8, -1, 1);
         Type_0046e880 *to = field_4;
         const Type_0046e880 *from = other->field_4;
-        for (int n = other->field_8; n--;)
+        for (int n = other->field_8; n; n--)
             *to++ = *from++;
     }
     // The same with its SetSize inline too, as 0x50e360 has it
@@ -444,7 +444,7 @@ public:
         array_set_size(this, other->field_8);
         Type_0046e880 *to = field_4;
         const Type_0046e880 *from = other->field_4;
-        for (int n = other->field_8; n--;)
+        for (int n = other->field_8; n; n--)
             *to++ = *from++;
     }
     // MFC's RemoveAt with a count of one, inline; its DestructElements

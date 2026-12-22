@@ -70,7 +70,7 @@ public:
     {
         int move = field_8 - (index + 1);
         Class_0073a9f0 *gone = &field_4[index];
-        for (int count = 1; count--; gone++)
+        for (int count = 1; count; count--, gone++)
             gone->FUN_006ef080(0);
         if (move)
             memcpy((void *)&field_4[index], &field_4[index + 1], move * sizeof *field_4);

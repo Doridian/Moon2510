@@ -11,13 +11,13 @@
 
 extern "C" void __stdcall FUN_006ffcf0(Type_006fe590 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->field_0 = 0;
 }
 
 extern "C" void __stdcall FUN_006ffd10(Type_006fe590 *elements, int count)
 {
-    for (; count--; elements++) {
+    for (; count; count--, elements++) {
         elements->release();
         elements->field_0 = 0;
     }
@@ -25,7 +25,7 @@ extern "C" void __stdcall FUN_006ffd10(Type_006fe590 *elements, int count)
 
 extern "C" void __stdcall FUN_006ffd50(Type_006fe590 *to, const Type_006fe590 *from, int count)
 {
-    while (count--)
+    for (; count; count--)
         (to++)->ref(from++);
 }
 

@@ -39,7 +39,7 @@ public:
     {
         int move = field_8 - (index + 1);
         Type_006cde90 *gone = (Type_006cde90 *)&field_4[index];
-        for (int count = 1; count--; gone++)
+        for (int count = 1; count; count--, gone++)
             gone->FUN_006cdeb0(0);
         if (move)
             memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
@@ -138,7 +138,7 @@ __forceinline void Type_0063b4f0::set(Class_0073a9c8 *region)
 
 inline void destruct_elements(Type_0063b4f0 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (elements->field_0)
             elements->field_0->FUN_00462c20();
 }

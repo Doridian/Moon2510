@@ -22,7 +22,7 @@ struct Reference {
 
 static __forceinline void destruct_elements(Reference *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->destroy();
 }
 

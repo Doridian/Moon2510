@@ -54,7 +54,7 @@ static __forceinline WORD friends_of(Class_00733b90 *part)
 static __forceinline void construct_elements(Type_004127b0 *elements, int count)
 {
     memset(elements, 0, count * sizeof *elements);
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         ::new ((void *)elements) Type_004127b0(0, 0, 0);
 }
 
@@ -843,7 +843,7 @@ int Class_00735bc4::FUN_00533e00(Class_0072cd10 *points)
     array_set_size(points, field_1c0.field_8);
     Type_004127b0 *to = points->field_4;
     Type_004127b0 *from = field_1c0.field_4;
-    for (int count = field_1c0.field_8; count--; to++, from++)
+    for (int count = field_1c0.field_8; count; count--, to++, from++)
         to->copy(*from);
     return 1;
 }
@@ -1010,7 +1010,7 @@ int Class_00735bc4::FUN_005346a0(int x, int y, int z, int to_x, int to_y, int to
     array_set_size(&field_1c0, count + DAT_00781470.field_8);
     Type_004127b0 *to = &field_1c0.field_4[count];
     Type_004127b0 *from = DAT_00781470.field_4;
-    for (int n = DAT_00781470.field_8; n--; to++, from++)
+    for (int n = DAT_00781470.field_8; n; n--, to++, from++)
         to->FUN_00413220(from);
     if (DAT_00781470.field_8 > 0)
         DAT_00781470.field_8 = 0;

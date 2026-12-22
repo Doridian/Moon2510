@@ -77,7 +77,7 @@ Class_007348b4 *Class_007348b4::FUN_0050ca60(unsigned flags)
     set_vftable(&field_cc, &Class_00733d90::vftable);
     if (field_cc.field_4) {
         Class_0073c668 **tip = field_cc.field_4;
-        for (int n = field_cc.field_8; n--; tip++) {
+        for (int n = field_cc.field_8; n; n--, tip++) {
             if (*tip)
                 (*tip)->FUN_00462c20();
         }
@@ -88,7 +88,7 @@ Class_007348b4 *Class_007348b4::FUN_0050ca60(unsigned flags)
     set_vftable(&field_b4, &Class_0073494c::vftable);
     if (field_b4.field_4) {
         Class_00734964 *line = field_b4.field_4;
-        for (int n = field_b4.field_8; n--; line++)
+        for (int n = field_b4.field_8; n; n--, line++)
             line->FUN_0050ec40(0);
         FUN_0071e2bc(field_b4.field_4);
         field_b4.field_4 = 0;
@@ -521,7 +521,7 @@ void Class_007348b4::FUN_0050e080(int first)
         field_b4.field_4[i].FUN_0050f870(this);
     if (field_b4.field_8 > 0) {
         Class_00734964 *line = field_b4.field_4;
-        for (int n = field_b4.field_8; n--; line++)
+        for (int n = field_b4.field_8; n; n--, line++)
             line->FUN_0050ec40(0);
         field_b4.field_8 = 0;
     }

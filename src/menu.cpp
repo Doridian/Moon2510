@@ -36,7 +36,7 @@ __forceinline void assign_item_called(Class_0073c9f8 *&slot, Class_0073c9f8 *ite
 
 __forceinline void destroy_elements(Class_0073c9f8 **elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (*elements)
             (*elements)->give_up();
 }
@@ -83,7 +83,7 @@ int Class_0073c9f8::FUN_00669ac0()
 {
     if (field_8.field_4) {
         Class_0073c8bc **images = field_8.field_4;
-        for (int count = field_8.field_8; count--; images++)
+        for (int count = field_8.field_8; count; count--, images++)
             if (*images)
                 (*images)->FUN_00462c20();
         FUN_0071e2bc(field_8.field_4);
@@ -356,13 +356,13 @@ int Class_0073ca8c::FUN_0066a5d0()
                          (size - at) * sizeof *items->field_4);                             \
             items->make_elements((WindowSlot *)&items->field_4[at], count);                 \
         }                                                                                   \
-        while (count--)                                                                     \
+        for (; count; count--)                                                                     \
             assign_item(items->field_4[at++], item);                                        \
     }
 
 __forceinline void let_go_called(Class_0073c9f8 **items, int count)
 {
-    for (Type_006cde90 *gone = (Type_006cde90 *)items; count--; gone++)
+    for (Type_006cde90 *gone = (Type_006cde90 *)items; count; count--, gone++)
         gone->FUN_006cde90();
 }
 
