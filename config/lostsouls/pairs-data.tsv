@@ -371,7 +371,7 @@
 00740c88	0075eaa4	data	text	100
 00740c90	0075eaac	data	text	100
 00740ca4	0075eac0	data	text	100
-00740cb0	00764114	data	operands	78
+00740cb0	0075eacc	data	read	100
 00740cb4	0075ead0	data	text	100
 00740cbc	0075ead8	data	operands	100
 00740cc0	0075eadc	data	operands	100
@@ -4972,6 +4972,7 @@
 009dcf28	009fe0f8	data	operands	100
 009dcf30	009fe0fc	data	operands	100
 009dcf34	009fe100	data	operands	100
+009dcf38	009fe108	data	read	100
 009dcf3c	009fe10c	data	operands	100
 009dcf40	009fe110	data	operands	100
 009dcf48	009fe118	data	operands	100
@@ -5063,7 +5064,9 @@
 009dd0e0	009fe28c	data	operands	75
 009dd0e4	009fe290	data	operands	80
 009dd0e8	009fe294	data	operands	75
+009dd0ec	009fe298	data	read	100
 009dd0f0	009fe29c	data	operands	83
+009dd0f4	009fe2a0	data	read	100
 009dd0f8	009fe2a4	data	operands	100
 009dd0fc	009fe2a8	data	operands	100
 009dd100	009fe2ac	data	operands	100
