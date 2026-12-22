@@ -7,7 +7,7 @@
                     build/hook/e2150load.exe
   hook.py check     config/hooks.tsv and config/probes.tsv well-formed; with
                     build's objects, also each function in src/ listed and
-                    each listed one in src/
+                    each listed one in src/, and each Class::vftable a vtable
 
 Our functions use the original's functions, globals and imports by name.
 build binds every name src/'s objects leave undefined to an address: the
@@ -41,6 +41,7 @@ HOOK = ROOT / "hook"
 OUT = ROOT / "build" / "hook"
 OBJ = OUT / "obj"
 TABLE = ROOT / "config" / "hooks.tsv"
+CLASSES = ROOT / "config" / "classes.tsv"
 PROBES = ROOT / "config" / "probes.tsv"
 VC6 = ROOT / "tools" / "vc6.sh"
 GAME_FLAGS = ["/O2", "/Oy-"]      # the game's (CLAUDE.md); __cdecl by default
@@ -259,6 +260,63 @@ def resolve(name: str, imports: dict[str, int], named: dict[str, int]) -> int | 
     return None
 
 
+def vtable_slots() -> dict[int, int]:
+    """How many slots each vtable of config/classes.tsv has."""
+    rows = (line.split("\t") for line in CLASSES.read_text().splitlines())
+    return {int(r[0], 16): int(r[3]) for r in rows if re.fullmatch(r"[0-9a-f]{8}", r[0])}
+
+
+def stores_immediate(text: bytes, value: int) -> bool:
+    """Whether the code has value where an instruction that stores a vtable
+    has it: mov dword ptr [r/m], imm32, or mov reg, imm32 before the store."""
+    imm = struct.pack("<I", value)
+    at = text.find(imm)
+    while at >= 0:
+        if at and 0xB8 <= text[at - 1] <= 0xBF:
+            return True
+        for back in (2, 3, 4, 6, 7):    # C7 /0, its ModRM, SIB and displacement
+            if at < back or text[at - back] != 0xC7 or text[at - back + 1] & 0x38:
+                continue
+            mod, rm = text[at - back + 1] >> 6, text[at - back + 1] & 7
+            sib = mod != 3 and rm == 4
+            disp = {0: 4 if rm == 5 else 0, 1: 1, 2: 4, 3: 0}[mod]
+            if sib and mod == 0 and text[at - back + 2] & 7 == 5:
+                disp = 4
+            if back == 2 + sib + disp:
+                return True
+        at = text.find(imm, at + 1)
+    return False
+
+
+def check_vftables(addresses: dict[str, int], exe: fcompare.Exe) -> None:
+    """Each Class::vftable is bound to a vtable: a table of code addresses
+    (every slot config/classes.tsv gives the class, the first if it doesn't
+    know it) in initialised data, whose address some code stores. A class
+    named by its constructor and not its vtable has the constructor's code
+    there, and the comparison can't tell."""
+    base = exe.pe.OPTIONAL_HEADER.ImageBase
+    text = exe.pe.sections[0]
+    code = range(base + text.VirtualAddress, exe.code_end)
+    slots = vtable_slots()
+    bad: list[str] = []
+    for name, addr in sorted(addresses.items()):
+        plain = fcompare.plain(name)
+        if not plain.endswith("::vftable"):
+            continue
+        size = 4 * slots.get(addr, 1)
+        stored = any(base + s.VirtualAddress <= addr
+                     and addr + size <= base + s.VirtualAddress + min(s.Misc_VirtualSize or 0, s.SizeOfRawData or 0)
+                     for s in exe.pe.sections[1:])
+        if not stored:
+            bad.append(f"{plain} ({addr:08x} isn't in initialised data)")
+        elif any(a not in code for a in struct.unpack(f"<{size // 4}I", exe.read(addr, size))):
+            bad.append(f"{plain} ({addr:08x} isn't a table of {size // 4} code addresses)")
+        elif not stores_immediate(text.get_data(), addr):
+            bad.append(f"{plain} (no code stores {addr:08x})")
+    if bad:
+        raise HookError("not a vtable: " + ", ".join(bad))
+
+
 # --- COFF objects we write ------------------------------------------------------
 
 class CoffWriter:
@@ -447,7 +505,9 @@ def cmd_build(args: argparse.Namespace) -> None:
             a = resolve(name, {}, named)
             if a is not None:
                 absolutes.setdefault(name, a)
-    check_probes(probes, fcompare.Exe(), named, functions(hook_defined))
+    exe = fcompare.Exe()
+    check_probes(probes, exe, named, functions(hook_defined))
+    check_vftables(absolutes, exe)
     called = called_relative(src_objs + dll_objs)
     write_absolutes(OBJ / "orig.obj", {n: a for n, a in absolutes.items() if n not in called})
     write_thunks(OBJ / "thunks.obj", {n: a for n, a in absolutes.items() if n in called})
@@ -467,8 +527,11 @@ def cmd_check(args: argparse.Namespace) -> None:
     load_probes()
     objs = sorted((OBJ / "src").glob("*.obj"))
     if objs:
-        defined, _ = defined_and_undefined(objs)
+        defined, undefined = defined_and_undefined(objs)
         check(rows, functions(defined))
+        _, imports, named = original_addresses()
+        bound = {n: resolve(n, imports, named) for n in undefined}
+        check_vftables({n: a for n, a in bound.items() if a is not None}, fcompare.Exe())
     print(f"hooks: {len(rows)} functions, ok" + ("" if objs else " (the table; no objects to check it against)"))
 
 

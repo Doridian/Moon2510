@@ -65,6 +65,8 @@ name the `src/` and `hook/` objects leave undefined to an address, in
   map`): `config/symbols.tsv` leaves those names out.
 - A `FUN_`/`DAT_`-style name is the address it ends with, and
   `Class_<address>::vftable` is that class's vtable, at its address.
+  The build and `make hooks-check` refuse a `::vftable` whose address
+  isn't a table of code addresses that some code stores.
 
 Anything else stops the build. There are no addresses in `src/`: they
 live in `config/`.
