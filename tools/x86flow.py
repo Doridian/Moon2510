@@ -486,11 +486,19 @@ class Flow:
     def reads_first(self, reg: int) -> bool:
         return self.fate(reg) == "read"
 
-    def fate(self, reg: int, room: bool = True) -> str:
+    def passed_on(self, reg: int) -> set[int]:
+        """The functions called, by address, with reg's value on entry still
+        in it on some path."""
+        out: set[int] = set()
+        self.fate(reg, to=out)
+        return out
+
+    def fate(self, reg: int, room: bool = True, to: set[int] | None = None) -> str:
         """What becomes of reg's value on entry: "read" on some path before
         it's written, "kept" to a return on some, or neither (""). With
         room, a push of it just after the frame is set up only makes room
-        for a local (VC6's push ecx)."""
+        for a local (VC6's push ecx). The calls it's still there at are added
+        to to."""
         kept = ""
         seen: set[int] = set()
         work = [self.entry]
@@ -521,6 +529,9 @@ class Flow:
                     if i.ops and (i.ops[0].type == x86.X86_OP_REG and i.ops[0].reg == reg
                                   or i.ops[0].type == x86.X86_OP_MEM and reg in (i.ops[0].mem.base, i.ops[0].mem.index)):
                         return "read"
+                    target = i.target()
+                    if to is not None and target is not None:
+                        to.add(target)
                     ended = True      # passed on at most: not certain
                     break
                 if reg in i.reads:
