@@ -6,6 +6,9 @@
   tools/fcompare.py OBJ SYMBOL ADDRESS        one function, by its symbol in OBJ
                                               and the original's address
   -v                                          the instructions side by side
+  --one-sided                                 for each function that isn't a match,
+                                              the strings, constants and addresses
+                                              that only one of the two uses
 
 OBJ is an i386 COFF object (what VC6's cl /c writes). Each function is
 disassembled from the object and from orig/Earth2150.exe (its size from
@@ -433,12 +436,95 @@ def compare(obj: Coff, fn: Function, exe: Exe, addr: int, verbose: bool = False)
     return status
 
 
+def described(exe: Exe, addr: int) -> str:
+    """An address of the original's: its name, and the string or bytes there."""
+    if addr < exe.code_end or addr in exe.names and not unnamed(exe.names[addr]):
+        return f"{addr:08x} {exe.name(addr)}"
+    data = exe.data(addr, 40)
+    text = data.split(b"\0")[0]
+    printable = len(text) > 1 and all(32 <= c < 127 for c in text)
+    return f"{addr:08x} {exe.name(addr)}, {repr(text.decode()) if printable else data[:8].hex(' ')}"
+
+
+def one_sided(obj: Coff, fn: Function, exe: Exe, addr: int) -> tuple[list[str], list[str]]:
+    """What only one of the two functions uses: (the original's, ours), each
+    a function called, a string, a constant or a named address. Neither where
+    in the function nor how often counts, so it holds for functions whose
+    instructions differ, which compare() can't pair. What it lists may still
+    be right: a call that is inline on the other side, an address the
+    compiler folded an offset into, a store nothing reads."""
+    sec = obj.sections[fn.sec - 1]
+    code = sec.data[fn.start:fn.end]
+    size = exe.sizes.get(addr) or len(code)
+    theirs: set[int] = set()
+    numbers: set[int] = set()                   # values of ours with no relocation
+    known: list[tuple[str, set[int]]] = []      # what our name is, where it can be there
+    data: list[tuple[Symbol, int]] = []         # our strings and constants
+    unknown: set[str] = set()
+
+    def original(off: int, val: int, branch: bool) -> str | None:
+        if (branch or IMAGE[0] <= val < IMAGE[1]) and not addr <= val < addr + size:
+            theirs.add(val)
+        return None
+
+    def ours(off: int, val: int, branch: bool) -> str | None:
+        r = sec.relocs.get(fn.start + off)
+        add = 0 if branch else val
+        if r is not None:
+            sym = obj.symbols[r[0]]
+        elif branch:        # a call to a function in the same section: no relocation
+            at = [x for x in obj.symbols.values() if x.sec == fn.sec and x.value == fn.start + val and x.cls in (2, 3)]
+            if not at:
+                return None
+            sym = at[0]
+        else:
+            numbers.add(val)
+            return None
+        if sym.sec == fn.sec and fn.start <= sym.value < fn.end or sym.name.startswith("$L"):
+            return None     # itself, or its jump tables
+        name = plain(sym.name)
+        # a constructor of ours by its class's name: Type_x::Type_x
+        m = re.fullmatch(r"(?:Class|Type)_([0-9a-f]{8})::(?:Class|Type)_\1", name)
+        places = {int(m.group(1), 16)} if m else exe.addresses(sym.name)
+        if places:
+            known.append((name + (f"+{add:#x}" if add else ""), {p + add & 0xFFFFFFFF for p in places}))
+        elif sym.sec > 0 and obj.sections[sym.sec - 1].name.startswith((".rdata", ".data")):
+            data.append((sym, add))
+        else:
+            unknown.add(name)
+        return None
+
+    disasm(exe.read(addr, size), addr, original)
+    disasm(code, 0, ours, lambda off: fn.start + off in sec.relocs)
+    left = {a for a in theirs if a not in numbers and not any(a in places for _, places in known)}
+    only: set[str] = {n for n, places in known if not places & theirs}
+    for sym, add in data:
+        literal = sym.name.startswith(("$SG", "??_C@"))
+        same = {a for a in theirs if same_data(obj, exe, sym.sec, sym.value + add, a, literal)}
+        left -= same
+        if not same:
+            raw = obj.sections[sym.sec - 1].data[sym.value + add:][:40]
+            only.add(repr(raw.split(b"\0")[0].decode("latin-1")) if literal else f"{plain(sym.name)}, {raw[:8].hex(' ')}")
+    # a name nothing places (an import, the C library's): by the name itself
+    for n in unknown:
+        same = {a for a in left if n in (exe.name(a), plain(exe.name(a)))
+                or n.lstrip("_") == exe.name(a).lstrip("_")}
+        left -= same
+        if not same:
+            only.add(n)
+    # a number in the code's range that nothing starts at (a kind such as 0x400101)
+    left = {a for a in left if a >= exe.code_end or a in exe.names}
+    return [described(exe, a) for a in sorted(left)], sorted(only)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("obj")
     ap.add_argument("symbol", nargs="?")
     ap.add_argument("address", nargs="?")
     ap.add_argument("-v", "--verbose", action="store_true")
+    ap.add_argument("--one-sided", action="store_true",
+                    help="what only one of the two uses, for each function that isn't a match")
     args = ap.parse_args()
     if not EXE.exists():
         raise SystemExit("fcompare: no orig/Earth2150.exe: run make import")
@@ -446,11 +532,19 @@ def main() -> int:
     exe = Exe()
     fns = obj.functions()
     results: list[str] = []
+
+    def one(fn: Function, addr: int) -> None:
+        results.append(compare(obj, fn, exe, addr, args.verbose))
+        if args.one_sided and results[-1] != "match":
+            for whose, what in zip(("the original's", "ours"), one_sided(obj, fn, exe, addr)):
+                for w in what:
+                    print(f"        only {whose}: {w}")
+
     if args.symbol:
         fn = [f for f in fns if f[0] == args.symbol or plain(f[0]) == args.symbol]
         if not fn:
             raise SystemExit(f"fcompare: no function {args.symbol} in {args.obj}: {[f[0] for f in fns]}")
-        results.append(compare(obj, fn[0], exe, int(args.address, 16), args.verbose))
+        one(fn[0], int(args.address, 16))
     else:
         by_name = {s.name: s.address for s in symbols.load() if s.kind == "func"}
         for fn in fns:
@@ -461,7 +555,7 @@ def main() -> int:
             if a is None:
                 print(f"     -            {plain(fn[0])} (not in config/symbols.tsv)")
                 continue
-            results.append(compare(obj, fn, exe, a, args.verbose))
+            one(fn, a)
     return 0 if results and all(r == "match" for r in results) else 1
 
 
