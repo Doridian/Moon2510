@@ -6,6 +6,7 @@
 #include "orders.h"
 #include "frames.h"
 #include "input.h"
+#include "recording.h"
 #include "world.h"
 #include "../src/player.h"
 #include "../src/research.h"
@@ -50,6 +51,12 @@ static DWORD g_dumpTick = 0xFFFFFFFF;
 // production records, a line each, in research.dump: what an order needs to
 // name one (docs/HOOK.md, "Orders")
 static DWORD g_researchTick = 0xFFFFFFFF;
+
+// E2150_TRACE_TICKS=short, or FIRST-LAST: the world ticks that are traced, all
+// without it
+static bool g_short;
+static DWORD g_first = 0;
+static DWORD g_last = 0xFFFFFFFF;
 
 static void dump_line(HANDLE f, int cell, const GridObject *o)
 {
@@ -254,22 +261,42 @@ static void read_grid(TickRecord &r)
         CloseHandle(dump);
 }
 
+static DWORD number(const char *&p)
+{
+    DWORD n = 0;
+    for (; *p >= '0' && *p <= '9'; p++)
+        n = n * 10 + (*p - '0');
+    return n;
+}
+
 // A tick from the environment, or none
 static DWORD env_tick(const char *name)
 {
     char tick[16];
-    if (!GetEnvironmentVariableA(name, tick, sizeof tick))
-        return 0xFFFFFFFF;
-    DWORD n = 0;
-    for (const char *p = tick; *p >= '0' && *p <= '9'; p++)
-        n = n * 10 + (*p - '0');
-    return n;
+    const char *p = tick;
+    return GetEnvironmentVariableA(name, tick, sizeof tick) ? number(p) : 0xFFFFFFFF;
+}
+
+bool trace_short()
+{
+    return g_short;
 }
 
 void trace_install()
 {
     g_dumpTick = env_tick("E2150_GRID_DUMP");
     g_researchTick = env_tick("E2150_RESEARCH_DUMP");
+    char ticks[32];
+    const char *p = ticks;
+    if (!GetEnvironmentVariableA("E2150_TRACE_TICKS", ticks, sizeof ticks))
+        return;
+    if (*p == 's') {
+        g_short = true;
+        return;
+    }
+    g_first = number(p);
+    if (*p++ == '-')
+        g_last = number(p);
 }
 
 // Who plays which race, on which cells: what the menus set up, so the
@@ -292,6 +319,7 @@ extern "C" int __stdcall probe_world_tick(unsigned flags)
 {
     if (!orders_before_tick())
         return 0;
+    recording_before_tick();
     calls_tick();
     frames_before_tick();
     int result = FUN_00469610(flags);
@@ -305,12 +333,16 @@ extern "C" int __stdcall probe_world_tick(unsigned flags)
     r.random[2] = DAT_0075713c;
     read_players(r);
     read_grid(r);
-    r.hash = fnv_bytes(fnv_bytes(orders_hash(), g_players, r.players * sizeof(PlayerRecord)),
+    r.hash = fnv_bytes(fnv_bytes(recording_hash(), g_players, r.players * sizeof(PlayerRecord)),
                        g_objects, r.objects * sizeof(ObjectRecord));
     setup(r);
-    trace_write(&r, sizeof r);
-    trace_write(g_players, r.players * sizeof(PlayerRecord));
-    trace_write(g_objects, r.objects * sizeof(ObjectRecord));
+    recording_after_tick();
+    if (r.worldTicks >= g_first && r.worldTicks <= g_last)
+        trace_write(&r, sizeof r);
+    if (r.worldTicks >= g_first && r.worldTicks <= g_last && !g_short) {
+        trace_write(g_players, r.players * sizeof(PlayerRecord));
+        trace_write(g_objects, r.objects * sizeof(ObjectRecord));
+    }
     input_after_tick();
     return result;
 }

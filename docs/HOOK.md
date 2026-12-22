@@ -2718,6 +2718,80 @@ To write such input, `run.py start --live` has the game wait at the file's
 end for more to be added, so each step can be looked at (`run.py shot`) before
 the next is chosen.
 
+## Recordings
+
+The harness's own games are 2400 ticks long. `tools/recording.py` lets a person
+play the original as long as they like, and plays the game again.
+
+```
+tools/recording.py start            # play, on your screen; leave the game when done
+tools/recording.py check scratch/recordings/NAME-1    # the original again, then ours
+tools/recording.py show scratch/recordings/NAME-1     # what the player did, by tick
+```
+
+`start` runs the original (every function but the fixes) at its own speed, with
+its menus and its sound effects, in a Wine desktop on `$DISPLAY`: 1024x768, or
+`--size WxH`. Its instance is `record` (`build/run-record/`, a Wine prefix of
+its own), so `orig/` isn't touched and its saved games stay in
+`build/run-record/out/Players/`, where the next session finds them (its
+`DataPath` has that directory too). To go on from a game saved in another
+install, copy its player's directory there. The music is off unless `--music`
+(docs/RUNNING.md, "Wine"). Each game played, from its load or start to the
+next one, becomes a directory in `scratch/recordings/` (ignored), complete in
+itself: `start.sav`, `events.bin`, `trace.gz` and `about.json`. It holds no
+path, and the player's name in the saved game is replaced by as many `x`.
+A campaign's saved game can hold its missions' texts, which `start` says and
+`about.json` notes: such a recording doesn't go into the repository.
+
+**What it starts from** is always a saved game. A game that's loaded is one
+already. Of a skirmish or a campaign just started, the game itself makes a
+save (999999, "the last game"); the DLL loads it at the next frame, so the
+player sees the loading window twice. That's because a game loaded doesn't go
+on as the one that was saved: the traces of `save` and `savelc` before and
+after their loads differ in the generators' states from the first tick, and
+in the campaign in a vehicle's position. The start event has the three states as
+the first tick found them, and playing sets them.
+
+**What is recorded** is what reaches the world from outside the tick thread. The
+main thread draws and has the interface act holding the semaphore the tick
+thread ticks under (0x40a980, 0x40ab40), so it all falls between two ticks, and
+`hook/recording.cpp` reads it just before the next:
+
+- the queue of each player's part (+0x10c). In a single-player game the
+  interface puts its orders there, to units or a player (0x4c9fb0), and the
+  designs made and changed (0x4c99a0, 0x4c9d00); the part's tick empties
+  it (0x4c86b0). Units and targets are named by their place in the grid, as
+  in "Orders". Nothing is taken from the interface or given in its place, so
+  the game played is the original's;
+- four numbers of the campaign's, where they changed since the last tick: the
+  mission chosen on the globe (0x572320) and what closing the mission's end
+  leaves (0x572310);
+- the lines given to the console (0x6562e3).
+
+The game's simulation also runs in lockstep between machines, so it can't
+depend on the camera, the selection or the level shown, and those aren't recorded.
+A pause runs no ticks, and the speed only spaces them. A save made while playing
+isn't an event. No native that returns a value reads the interface's globals
+directly.
+
+**Played**, the saved game is loaded from the main menu, without the menus being
+driven, and each event done before its tick: orders and designs put into the same
+queue by the same functions. No dialog's pause lasts longer than a frame, and one
+frame a second is drawn; ticks come as fast as the machine makes them.
+
+`check` first plays the original against the trace of the recorded game itself.
+If they differ the recording is bad: something reached the world that wasn't
+recorded, and nothing is said about ours. Then ours is compared with that run of the
+original. The traces are short (each tick's own fields and its hash,
+`E2150_TRACE_TICKS=short`: 60 bytes a tick), as a long game's objects would take
+gigabytes. So a difference gives a tick, and `check --detail TICK` plays both
+again and compares every object of the ticks around it.
+
+What can make a recording bad: an order to a unit that has no place in the grid
+(one carried by another, say), which `start` prints as "has no place"; an input
+of the interface's not found yet; and an executable of another version. A change
+of `src/` or `hook/` doesn't, but one of the trace's version does.
+
 ## Watchpoints
 
 `E2150_WATCH` set to up to four addresses (hex, comma-separated) makes the

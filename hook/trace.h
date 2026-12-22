@@ -7,6 +7,7 @@
 // Appends to the trace file; nothing when tracing is off.
 void trace_write(const void *data, DWORD size);
 void trace_install();   // the probes' settings from the environment
+bool trace_short();     // E2150_TRACE_TICKS=short: each tick's TickRecord alone
 void calls_tick();      // each world tick: the call counts written now and then (hook.cpp)
 
 // reach.cpp's: which of ours ran, whoever called them
@@ -26,7 +27,7 @@ struct TraceHeader {
     DWORD version;
     DWORD recordSize;   // sizeof(TickRecord)
     DWORD playerSize;   // sizeof(PlayerRecord)
-    DWORD objectSize;   // sizeof(ObjectRecord)
+    DWORD objectSize;   // sizeof(ObjectRecord); both 0 in a short trace, which has neither
 };
 
 struct TickRecord {

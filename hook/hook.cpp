@@ -21,6 +21,7 @@
 #include "orders.h"
 #include "frames.h"
 #include "input.h"
+#include "recording.h"
 #include "../src/globals.h"
 
 struct Probe {
@@ -219,8 +220,11 @@ static void install()
         say(o);
     if ((o = input_install()) != NULL)
         say(o);
+    if ((o = recording_install()) != NULL)
+        say(o);
     TraceHeader header = { { 'E', '2', 'T', 'R' }, TRACE_VERSION, sizeof(TickRecord),
-                           sizeof(PlayerRecord), sizeof(ObjectRecord) };
+                           trace_short() ? 0 : sizeof(PlayerRecord),
+                           trace_short() ? 0 : sizeof(ObjectRecord) };
     trace_write(&header, sizeof header);
     for (i = 0; i < g_probeCount; i++) {
         const Probe &p = g_probes[i];
@@ -250,6 +254,7 @@ extern "C" BOOL WINAPI DllMain(HINSTANCE, DWORD reason, LPVOID)
         if (g_trace != INVALID_HANDLE_VALUE)
             CloseHandle(g_trace);
         orders_close();
+        recording_close();
     }
     return TRUE;
 }
