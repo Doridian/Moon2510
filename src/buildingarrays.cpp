@@ -11,7 +11,6 @@
 // Their bases, by their vtables, which the destructors store
 class Class_0072cd30 { public: static const Vftable vftable; };
 class Class_0072cd40 { public: static const Vftable vftable; };
-class Class_0072cd80 { public: static const Vftable vftable; };
 class Class_0072cd90 { public: static const Vftable vftable; };
 class Class_0072cda0 { public: static const Vftable vftable; };
 class Class_0072cdb0 { public: static const Vftable vftable; };

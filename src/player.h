@@ -106,7 +106,13 @@ public:
     int FUN_00473190(Class_0072c744 *building);     // 0x4346a0's: ticks
     Class_0073d150 *FUN_004735b0(int number);   // GetScriptUnit_467's
     void LS_00475090(int number, Class_0073d150 *object, int a);    // GetScriptUnit_468's
-    void LS_00475560(Class_0073d150 *unit, int added, int place);   // AddUnitToSpecialTab's
+    void LS_00473b60(Class_0072b6fc *vehicle);  // an order for a vehicle, without a command
+    // A unit put into its special tab (AddUnitToSpecialTab's), at a place or
+    // at the end (-1), or taken out
+    void LS_00475560(Class_0073d150 *unit, int added, int place);
+    void LS_00475760(int player, Class_00733b90 *part);     // another player's sight had for
+                                        // a minute, for 5000 of the part's money
+    void LS_00475810();                 // that sight's ticks
     int FUN_004739b0();                 // GetMoneySentToOrbit_1003's
     Class_0073aa64 *FUN_0046def0();     // its +0x5c
     void FUN_0046f960(Class_00730a1c *other);   // 0x58db40's
@@ -133,7 +139,6 @@ public:
                      int a, int b, int c, int d);   // one sent: 0 if it couldn't be
     void FUN_00472760();                // the orders of a tick
     void FUN_004738c0();
-    void LS_00475810();                 // the views it has for a time (+0x3e), of a tick
     void FUN_00470d00(Class_0072c744 *building);    // a vehicle sent for a building, or the
                                         // building kept waiting
     void FUN_00471660();                // the vehicles waiting, of a tick
@@ -293,7 +298,7 @@ public:
                                         // the constructor clears 20, the loader reads 20
     Class_0073d150 *field_1ec[20];      // the scripts' units (GetScriptUnit_467 and
                                         // _468), held
-    int field_23c[20];                  // whether each is kept while it's off the map
+    int field_23c[20];                  // and whether each may lack bit 1
     int field_28c;                      // 0x58e230 sets it
     int field_290;                      // 0x58e280 sets it
     int field_294;
@@ -590,6 +595,8 @@ public:
     int FUN_004ce120();                 // the sum of 0x422d30 over +0x28
     // Its player's functions, passed on
     void FUN_004ce220(Class_0072c744 *building);    // a building with money to send
+    void LS_004ce970(Class_0072b6fc *vehicle);
+    void LS_004cff70(int player);       // another player's sight bought (LS_00475760)
     void FUN_004ce240(Class_0072b6fc *a, Class_0072c744 *b, int c);
     void FUN_004ce260(Class_0072b6fc *a);
     void FUN_004ce280(Class_0072b6fc *a);

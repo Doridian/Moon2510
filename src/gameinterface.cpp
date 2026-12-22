@@ -1176,11 +1176,11 @@ extern "C" int __stdcall FUN_006544c0(int surface, Class_0073c828 *view, int)
 // The level's name on the bar, in a tip too if there isn't room
 extern "C" void FUN_006545c0()
 {
-    Type_006fe590 name;
+    LSType_00715ff0 name;
     name.init();
     if (DAT_00a3d254) {
         Class_0073a940 *level = view_level(current_view());
-        DAT_00757544(&name, level->field_18.field_0->field_c);
+        look_up_text(&name, level->field_18.field_0->field_c);
         DAT_00a3d254->FUN_0062afc0(0x2104, &name);
         if (((Class_0073badc *)DAT_00a3d254->FUN_0062a140(0x2104))->field_5c) {
             ((Class_0073badc *)DAT_00a3d254->FUN_0062a140(0x2104))->field_5c->FUN_0063aa60();
@@ -1436,7 +1436,7 @@ extern "C" int __stdcall FUN_00657c20(const WCHAR *text, int lasting)
     WaitForSingleObject(DAT_00a3d1c0, INFINITE);
     if (lasting) {
         // One of the others' over it stays
-        line->FUN_0062b830((Type_006fe590 *)&shown);
+        line->FUN_0062b830(&shown);
         const WCHAR *last = DAT_00a3d1e0.field_0->field_c;
         if (lstrlenW(last) == shown.field_0->field_8 && !wcscmp(shown.field_0->field_c, last))
             shown.assign(text);
@@ -1448,7 +1448,7 @@ extern "C" int __stdcall FUN_00657c20(const WCHAR *text, int lasting)
     else
         shown.ref(&DAT_00a3d1e0);
     if (change)
-        line->FUN_0062b8c0((Type_006fe590 *)&shown);
+        line->FUN_0062b8c0(&shown);
     ReleaseSemaphore(DAT_00a3d1c0, 1, 0);
     shown.release();
     return 1;

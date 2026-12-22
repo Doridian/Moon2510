@@ -528,6 +528,12 @@ public:
 class LSClass_0074facc : public LSClass_0074faa4 {
 public:
     static const Vftable vftable;
+
+    unsigned FUN_00404110();            // slot 0, and the next three
+    int LS_005264a0(Class_0073d078 *stream);    // read from a stream
+    int LS_00526130(Class_0073d078 *stream);    // written to one
+    LSClass_0074facc *LS_00527000(unsigned flags);  // the deleting destructor
+    void FUN_004095a0(int size, int grow, int release);     // MFC's SetSize
 };
 
 // An array of strings, as it is while in use, and how it is saved

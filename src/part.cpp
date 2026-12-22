@@ -813,6 +813,16 @@ void Class_00733b90::FUN_004ce310(Class_0072b6fc *a, int count, int speed)
     field_8->FUN_004725e0(a, count, speed);
 }
 
+void Class_00733b90::LS_004ce970(Class_0072b6fc *vehicle)
+{
+    field_8->LS_00473b60(vehicle);
+}
+
+void Class_00733b90::LS_004cff70(int player)
+{
+    field_8->LS_00475760(player, this);
+}
+
 void Class_00733b90::FUN_004ce330(int a, int x, int y, int z, int angle, int number,
                                   Class_0073d150 *orderer)
 {
@@ -1141,7 +1151,8 @@ void Class_00733b90::FUN_004cd800(int item, int a)
         field_14->FUN_00489840(item, a);
     if (a == 0) {
         field_134.field_50++;
-        FUN_004cb420(8, 0);
+        if (field_8->field_14c[field_10] > 0)
+            FUN_004cb420(8, 0);
     }
 }
 
@@ -1403,8 +1414,28 @@ int Class_00733b90::FUN_004c9910(Class_0072dd94 *command, Class_0072b384 *object
     case 0x15f:
         FUN_004ca820(*(GUID *)command->field_10, objects);
         return 1;
+    case 0x166: {
+        int count = objects->field_8;
+        for (int i = 0; i < count; i++) {
+            Class_0072b6fc *object = (Class_0072b6fc *)objects->field_4[i];
+            if ((object->field_4 & 2) && object->FUN_00477690() == this)
+                field_8->LS_00475560(objects->field_4[i], 1, -1);
+        }
+        break;
     }
-    return 0;
+    case 0x167: {
+        int count = objects->field_8;
+        for (int i = 0; i < count; i++) {
+            Class_0072b6fc *object = (Class_0072b6fc *)objects->field_4[i];
+            if ((object->field_4 & 2) && object->FUN_00477690() == this)
+                field_8->LS_00475560(objects->field_4[i], 0, -1);
+        }
+        break;
+    }
+    default:
+        return 0;
+    }
+    return 1;
 }
 
 void Class_00733b90::FUN_004ca660(int player, Class_0072b384 *objects)
