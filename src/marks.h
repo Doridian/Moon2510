@@ -163,7 +163,6 @@ class __declspec(novtable) Type_005381f0 {
 public:
     virtual Type_005381f0 *FUN_005382e0(unsigned flags);    // the deleting destructor
 
-    static const Vftable vftable;       // 0x736788
 
     Type_005381f0 *FUN_005381f0();      // the constructor
     void FUN_00538460();                // the destructor

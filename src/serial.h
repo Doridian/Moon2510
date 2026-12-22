@@ -100,10 +100,23 @@ extern "C" Class_0073d150 *__stdcall FUN_006fff30(unsigned kind);
 
 // A string read (src/strings.cpp)
 extern "C" Class_0073d078 *__stdcall FUN_006ff0e0(Class_0073d078 *stream, Type_006fe590 *string);
+extern "C" Class_0073d078 *__stdcall LS_00716a40(Class_0073d078 *stream, LSType_00715ff0 *string);  // and UTF-16
 
 extern "C" Class_0073d078 *__stdcall LS_00716a40(Class_0073d078 *stream, LSType_00715ff0 *string);
 
 // Whether the save being read is of this version or later (src/setup.cpp)
 extern "C" int __stdcall FUN_00464ae0(int major, int minor);
+
+// A text, its length first
+static __forceinline void write_length_text(Class_0073d078 *stream, const WCHAR *text)
+{
+    if (text) {
+        int length = wcslen(text);
+        write_value(stream, length);
+        if (length)
+            write_bytes(stream, text, length * sizeof(WCHAR));
+    } else
+        write_value(stream, 0);
+}
 
 #endif

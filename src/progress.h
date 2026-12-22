@@ -17,6 +17,7 @@ extern "C" int LSDAT_00763cfc;          // -1 for none
 extern "C" int LSDAT_00788cb4;
 extern "C" int LSDAT_00788cb8;
 extern "C" int LSDAT_00788cbc;
+extern "C" int __stdcall LS_0046b540();           // LSDAT_00788cbc
 extern "C" void LS_0051ba10();          // the briefing's window gone
 
 extern "C" void __stdcall FUN_005d6f80(int shown, Class_0073b1bc *window);

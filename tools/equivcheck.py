@@ -2038,6 +2038,9 @@ FIRST_NAME = re.compile(r"FUN_([0-9a-f]{8})$")              # the first game's
 def pick(args: argparse.Namespace) -> list[tuple[int, str, str, Path, int]]:
     where = objects()
     rows = hook.load_table()
+    if game.THIS is not game.FIRST:     # what src/ has, in the game's own table or not yet
+        own = {name for _, name, _ in rows}
+        rows = sorted(rows + [r for r in hook.placed() if r[1] not in own])
     want = set(args.function)
     if want:
         # an address: this game's or, when none of ours is there, the first game's

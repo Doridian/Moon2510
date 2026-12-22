@@ -461,6 +461,23 @@ extern "C" int __stdcall FUN_00466d30(const char *file, SYSTEMTIME *saved)
     return 1;
 }
 
+// Its title too
+extern "C" int __stdcall LS_004685c0(const char *file, SYSTEMTIME *saved, LSType_00715ff0 *title)
+{
+    int version;
+    Class_0073cfb0 stream;
+    stream.FUN_006eee00(open(file, MODE_READ | 0x6000));
+    if (!stream.good()) {
+        stream.FUN_006eeed0();
+        return 0;
+    }
+    read_field(&stream, &version);
+    LS_00716a40(&stream, title);
+    stream.FUN_006f4590(saved, sizeof *saved);
+    stream.FUN_006eeed0();
+    return 1;
+}
+
 // --- the game ---------------------------------------------------------------
 
 extern "C" int DAT_00767a2c;

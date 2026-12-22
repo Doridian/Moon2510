@@ -486,6 +486,9 @@ public:
     int FUN_0054a660(int x, int y, int layer, BYTE facing, const Type_004127b0 *from,
                      int kind, int c, int d, int e, int f, Type_004127b0 *found);
     int FUN_0054b2a0(int a, int b, int c);
+    // where to stand to build it at a place, from a point: 0 for nowhere
+    int FUN_0054ad70(int x, int y, int layer, BYTE facing, const Type_004127b0 *from, int kind,
+                     int height, int a, int b, int c, int d, Type_004127b0 *found);
     int FUN_0054b2e0(int x, int y, int layer, BYTE facing, int a, int b, int c);
     WORD FUN_0054b690();                // 48: the hit points
     WORD FUN_0054b6e0();                // 44: +0x60
@@ -581,7 +584,7 @@ public:
     virtual void FUN_0040e4b0(Class_0072dd94 *command, int done);
     virtual int FUN_00547ac0_s350(int a);
     virtual void LS_00415d10(BYTE a);   // its +0xc8 set
-    virtual BYTE LS_00415d20();         // and given
+    virtual int LS_00415d20();          // and given
     virtual int FUN_00415120();
     virtual int FUN_004151b0();
     virtual int FUN_00411b00(int a);
@@ -893,6 +896,15 @@ public:
     int FUN_00536db0();
     int FUN_00536e30(int x, int y);
 
+    void FUN_00535630();                // made: its name its production record's, or its
+                                        // entries' names together
+    void LS_005361f0();                 // FUN_0040c300, by a jump
+    const WCHAR *LS_00538140();         // its name
+    void LS_00536480(int event, int a, int b);  // an event of its script's
+    void FUN_00536180(Class_00731024 *commands);    // slot 361: its script's commands added
+    int LS_00537010(int command);       // whether its script has one, 5 to 0x8a
+    int LS_00537160();                  // slot 383: its +0xc8, its part's if that's none
+
     // Its own functions in the base's slots 9 (its script given), 8 and 40
     // (its tick), and its script's events with 0 to 2 arguments
     void FUN_00535880(Class_0073ceec *script);
@@ -1039,6 +1051,12 @@ public:
     void FUN_004c2eb0(int *hp, int *max_hp, int *count, int *ammo);
     __forceinline void send(int i, const int &x, const int &y, const int &layer);
     int FUN_004c37c0(int index);        // whether a unit is in its place
+    void LS_004c36d0();                 // those that don't move out of it, and it gone if none is
+                                        // left
+    int LS_004c3b50(int slot);          // whether its script has a name for a command
+    int LS_004c4970();                  // bit 2 of +0x154
+    int LS_004c50f0();                  // bit 0
+    int LS_004c56a0();                  // whether one of them is of the kind 0x20c00101
     void FUN_004c5160();                // places given, four a row
     const int *FUN_004c5400(Class_0072b6fc *unit);      // its speeds, by the kinds of ground
     void FUN_004c5ae0(int);
