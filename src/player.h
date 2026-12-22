@@ -633,13 +633,6 @@ public:
     int FUN_004d0520();                 // and 0xb, 0x1f, their +0x110 and +0x114 set
     int FUN_004d0640(int *money);       // whether it has money to send, and how much
     // What a script lets it do (src/partlimits.cpp)
-    void LS_004d0bc0(int type, int enabled);    // a command enabled or not
-    int LS_004d0ed0(int type);          // whether it's disabled
-    int LS_004d0f60(int type);          // whether it's enabled
-    void LS_004d0ff0(int type, BYTE percent);   // a building type's recycle percent, or all
-    int LS_004d1040(int type);
-    void LS_004d1070(BYTE percent);     // its units'
-    int LS_004d1080();
     int LS_004d1090(int x, int y, int); // whether a tile is near a friend's starting place
 
     static const Vftable vftable;
