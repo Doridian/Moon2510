@@ -1212,6 +1212,27 @@ public:
     Class_00734e4c field_98;            // the parts
 };
 
+// --- a campaign chosen (src/campaignpage.cpp) --------------------------------
+
+// The campaigns of a kind to choose from (0xd8 bytes; kind 24; resources 0xa5 and 0x3cae
+// with descriptions)
+class Class_00735054 : public Class_0073b1bc {
+public:
+    static const Vftable vftable;
+
+    Class_00735054 *FUN_00524050();     // the constructor
+    Class_00735054 *FUN_005240d0(unsigned flags);   // the deleting destructor
+    int FUN_00524360();                 // its kind
+    void FUN_005245e0();                // its title and its list filled
+
+    Class_00734d1c *field_90;           // the picture behind, held
+    int field_94;                       // 1 the campaigns, 0 the tutorials
+    Class_00730a00 field_98;            // their files,
+    LSClass_0074faa4 field_ac;          // their titles
+    LSClass_0074faa4 field_c0;          // and their descriptions
+    Type_006fe590 field_d4;             // the one chosen, started once it's closed
+};
+
 // --- a game saved or loaded (src/savedialog.cpp) ----------------------------
 
 // The files' dialog (0xe0 bytes; kind 22; resources 0x9d and 0x3caa)

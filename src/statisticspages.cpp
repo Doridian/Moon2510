@@ -74,9 +74,8 @@ STATIC_STRING(DAT_007809fc, FUN_0051b180)
 extern "C" BYTE DAT_00780a04;
 
 // A text of the program's
-static __forceinline void load(Type_006fe590 &text, unsigned id)
+static __forceinline void load(Type_006fe590 &text, unsigned id, char *buffer)
 {
-    char buffer[256];
     unsigned length = LoadStringA(DAT_00a6a104, id, buffer, 255);
     text.make(buffer, length);
 }
@@ -84,10 +83,11 @@ static __forceinline void load(Type_006fe590 &text, unsigned id)
 // The picture of a race's players
 static __forceinline void race_picture(LSType_00715ff0 &out, unsigned race)
 {
+    char directory_buffer[256], name_buffer[256];
     Type_006fe590 directory, name, file;
     LSType_00715ff0 wide;
-    load(directory, 0x1000);
-    load(name, race);
+    load(directory, 0x1000, directory_buffer);
+    load(name, race, name_buffer);
     FUN_0051b160(&file, directory.field_0->field_c, name.field_0->field_c);
     name.release();
     name.field_0 = 0;
