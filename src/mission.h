@@ -67,25 +67,6 @@ public:
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
 };
-class LSClass_0074faa4 { public: static const Vftable vftable; };
-
-// An array of UTF-16 strings (0x14 bytes; vtable 0x74facc)
-class LSClass_0074facc {
-public:
-    virtual unsigned FUN_00404110();
-    virtual int LS_005264a0(Class_0073d078 *stream);    // read from a stream
-    virtual int LS_00526130(Class_0073d078 *stream);    // written to one
-    virtual LSClass_0074facc *LS_00527000(unsigned flags);  // the deleting destructor
-
-    static const Vftable vftable;
-
-    void FUN_004095a0(int size, int grow, int release);     // MFC's SetSize
-
-    LSType_00715ff0 *field_4;           // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
-};
 
 // The briefings' array (0x14 bytes, embedded): UTF-16 strings, which
 // FUN_004095a0 resizes

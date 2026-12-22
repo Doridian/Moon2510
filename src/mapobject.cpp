@@ -482,12 +482,21 @@ extern "C" void __stdcall FUN_00475970(unsigned kind, int weapon, int b, GUID *i
 
 // Whether an object is of a sort, by number: 2 armed, 9 armed with *b
 // above, 10 unarmed; the others kinds of vehicle, and 11 kind 0x20101
+extern "C" int __stdcall LS_004780f0(unsigned kind, int sort, int weapon, int b);
+
 extern "C" int __stdcall FUN_00476690(Class_00730aec *object, int sort)
 {
     if (!object)
         return 0;
     int weapon, b;
-    switch (FUN_00475870(object, &weapon, &b)) {
+    unsigned kind = FUN_00475870(object, &weapon, &b);
+    return LS_004780f0(kind, sort, weapon, b);
+}
+
+// The same by the object's kind, and whether it has a weapon
+extern "C" int __stdcall LS_004780f0(unsigned kind, int sort, int weapon, int b)
+{
+    switch (kind) {
     case 0xc00101:
         if (weapon) {
             if (b)
@@ -509,6 +518,8 @@ extern "C" int __stdcall FUN_00476690(Class_00730aec *object, int sort)
         return sort == 5;
     case 0x8c00101:
         return sort == 3;
+    case 0x40c00101:
+        return sort == 16;
     }
     return 0;
 }
