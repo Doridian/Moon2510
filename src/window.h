@@ -1099,6 +1099,13 @@ public:
     int FUN_0063a1f0(int x, int y, int keys);           // slot 20
     int FUN_0063a220(int x, int y, int keys);           // slot 21
     int FUN_0063a250(int x, int y, int keys);           // slot 22
+    int LS_00649810(int x, int y, int turned, int keys);    // Lost Souls' slot 21, the wheel's,
+    int LS_00649a70(int x, int y, int keys);    // and those of the other two buttons
+    int LS_00649aa0(int x, int y, int keys);
+    int LS_00649b30(int x, int y, int keys);
+    int LS_00649b60(int x, int y, int keys);
+    int LS_00649b90(int x, int y, int keys);
+    int LS_00649bd0(int x, int y, int keys);
     int FUN_0063a280(int key, int b);                   // slot 23
     int FUN_0063a2b0(int key, int b);                   // slot 24
     void FUN_0063a350(Class_0073c8d0 *child, int capture);  // slot 29

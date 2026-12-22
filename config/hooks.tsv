@@ -5507,7 +5507,7 @@
 005fdc20	FUN_005fdc20	equiv	copies the three numbers as integers where the original loads and stores them as floats
 005fdc80	FUN_005fdc80	equiv	the three stores are in another order and registers
 005fead0	FUN_005fead0	match
-005feb80	FUN_005feb80	equiv	reads the first frame's index in another order; equivcheck differs in 4 of 402 runs, only in DAT_00751240 and not explained yet: maybe an index out of its array overlapping what's written there
+005feb80	FUN_005feb80	equiv	reads the first frame's index in another order; equivcheck differs in 4 of 402 runs, whose index of the last frame is -1: what is written there lies over the two indexes, and the game keeps them from 0 to 19
 005fee20	FUN_005fee20	equiv	the switch's four ends are laid out in another order
 005ff700	FUN_005ff700	equiv	the name's digits are computed in another order and registers; equivcheck reaches a third of it, the rest read against FUN_005ff7e0, the same loop
 005ff7e0	FUN_005ff7e0	equiv	the name's digits are computed in another order and registers
@@ -5607,12 +5607,14 @@
 00619b00	FUN_00619b00	match
 00619e20	Type_0061a5b0::FUN_00619e20	match
 00619e40	FUN_00619e40	equiv	ends each failure by its own copy of the same code; the array's size inline the same
+0061a2b0	Type_0061a5b0::FUN_0061a2b0	equiv	the three kinds of pixels in another order, and the memory taken by one inline
 0061a5b0	Type_0061a5b0::FUN_0061a5b0	match
 0061a640	FUN_0061a640	match
 0061a670	Type_0061a5b0::FUN_0061a670	equiv	the same operations with other registers, without a count of elements let go that nothing uses; run with 0x61aaf0 beside the original on 20000 random runs of uploads that don't all fit, the same
 0061a960	FUN_0061a960	match
 0061aaf0	Type_0061a5b0::FUN_0061aaf0	equiv	the same instructions with EBX and ESI exchanged; run with 0x61a670 beside the original, the same
 0061ac90	Type_0061a5b0::FUN_0061ac90	match
+0061ae50	Type_0061a5b0::FUN_0061ae50	equiv	not run beside the original (__chkstk has no name in Lost Souls): read against it; other registers
 0061b020	Class_0073ae50::FUN_0061b020	equiv	calls the image's constructor and destructor (0x619e20, 0x61b350) where the original has them inline; run beside the original on 20000 random runs of sizes, the same
 0061b350	Type_0061a5b0::FUN_0061b350	match
 0061b4c0	Class_00751cc0::FUN_0061b4c0	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same destructor, test and free, but what the original leaves in eax isn't `this`, and its callers don't read it
@@ -5631,8 +5633,10 @@
 00624360	FUN_00624360	equiv	an argument is pushed after the store beside it, not before
 00624580	Class_0073ac24::FUN_00624580	match
 00624590	FUN_00624590	equiv	registers and stack slots, and the rectangle's sums in another order; run beside the original it agrees, every block reached
-00624a90	Type_006fe590::FUN_00624a90	match
+00624a90	LSType_00715ff0::FUN_00624a90	match
 00624ab0	Class_0073ac24::FUN_00624ab0	match
+00624ad0	FUN_00624ad0	equiv	other stack slots, and a string let go of is tested another way; not run beside the original (too slow there): read against it
+006250d0	FUN_006250d0	equiv	looks its font up through another inline
 006253a0	FUN_006253a0	equiv	the operands of two additions (lea) the other way round; run beside the original it agrees, every block reached
 00625580	FUN_00625580	match
 006255a0	FUN_006255a0	match
