@@ -964,7 +964,7 @@ Class_007398f0 *Class_007398f0::FUN_00556f10(unsigned flags)
     set_vftable(&field_12c, &Class_00733ca0::vftable);
     if (field_12c.field_4) {
         Class_0073d150 **element = field_12c.field_4;
-        for (int count = field_12c.field_8; count--; element++)
+        for (int count = field_12c.field_8; count; count--, element++)
             let_go(*element);
         FUN_0071e2bc(field_12c.field_4);
         field_12c.field_4 = 0;

@@ -17,7 +17,7 @@ extern "C" void __stdcall FUN_004d1ab0(int player);     // a player's things des
 
 static __forceinline void destruct_elements(Type_004c93a0 *elements, int count)
 {
-    for (; count--; elements++) {
+    for (; count; count--, elements++) {
         elements->field_11c.release();
         elements->field_11c.field_0 = 0;
     }

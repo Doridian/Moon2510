@@ -35,7 +35,7 @@ struct DeletingSlot {
 };
 inline void destruct_elements(DeletingSlot *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         ((Type_00404820 *)elements)->FUN_00404820(0);
 }
 

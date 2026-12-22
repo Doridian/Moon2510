@@ -145,7 +145,7 @@ public:
     {
         int move = field_8 - (index + 1);
         Type_00490760 *gone = &field_4[index];
-        for (int count = 1; count--; gone++)
+        for (int count = 1; count; count--, gone++)
             gone->FUN_00490760();
         if (move)
             memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
@@ -153,7 +153,7 @@ public:
     }
     static void let_go(Type_00490760 *elements, int count)
     {
-        for (; count--; elements++)
+        for (; count; count--, elements++)
             elements->destroy();
     }
 
