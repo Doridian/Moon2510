@@ -3187,9 +3187,11 @@
 004f83a0	Class_00734658::FUN_004f83a0	match
 004f83b0	Class_00734658::FUN_004f83b0	match
 004f83c0	Class_00734658::FUN_004f83c0	match
+004f83d0	FUN_004f83d0	equiv	registers and shared tails
 004f8f20	Class_0073b520::FUN_004f8f20	match
 004f8f40	Class_00734658::FUN_004f8f40	match
 004f9010	FUN_004f9010	match
+004f9040	Class_00734658::FUN_004f9040	equiv	registers and shared tails
 004f9390	FUN_004f9390	match
 004f93c0	Class_00734658::FUN_004f93c0	match
 004f94c0	Class_00734658::FUN_004f94c0	match
