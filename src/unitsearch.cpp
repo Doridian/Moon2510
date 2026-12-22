@@ -10,9 +10,30 @@
 #include "lists.h"
 #include "params.h"
 #include "mission.h"
+#include "vehicle.h"
 
 extern "C" int DAT_0075a158[][64][2];       // a circle's rows, as in src/unitbase.cpp
 extern "C" WORD DAT_0099c8b8[256][256];     // the ground's height, by tile
+
+// How long a way is, about: its longest side, half the next and a quarter
+// of the shortest
+static __forceinline int length_of(int x, int y, int z)
+{
+    if (x > z) {
+        if (x > y) {
+            if (y > z)
+                return x + y / 2 + z / 4;
+            return x + y / 4 + z / 2;
+        }
+        return y + x / 2 + z / 4;
+    }
+    if (z > y) {
+        if (y > x)
+            return z + x / 4 + y / 2;
+        return z + x / 2 + y / 4;
+    }
+    return y + x / 4 + z / 2;
+}
 
 // --- the nearest around it --------------------------------------------------
 
@@ -83,32 +104,120 @@ Class_0072b6fc *Class_0072b6fc::LS_00414f10(unsigned kinds, int radius)
     return nearest_of(this, kinds, radius, (Artefacts *)0);
 }
 
+// What a vehicle stands on, for its tables' bits
+static __forceinline int ground_of(Class_0072b6fc *object)
+{
+    return ground(DAT_008dc8a0[object->field_24.tile_y()][object->field_24.tile_x()],
+                  object->field_24.layer());
+}
+
+static __forceinline int is_vehicle(Class_0072b6fc *object)
+{
+    return (object->FUN_00404110() & 0xc00101) == 0xc00101;
+}
+
+// Whether it's of the kinds only aimed at when they're asked for: by slots 45
+// and 46 (2), and vehicles by how they move and what's under them (1, 4: the
+// second those that fly too, while they're down)
+static __forceinline int left_alone(Class_0072b6fc *object, unsigned kinds)
+{
+    if (object->FUN_0049bd90_s45() && !object->FUN_0049bd90_s46() && !(kinds & 2))
+        return 1;
+    if (is_vehicle(object)) {
+        int move = object->field_10[0x98 / 4] >> 3 & 7;
+        if ((move == 2 || (move == 1 && DAT_0073a894 & 1 << ground_of(object))) && !(kinds & 1))
+            return 1;
+    }
+    if (is_vehicle(object)) {
+        int move = object->field_10[0x98 / 4] >> 3 & 7;
+        if ((move == 0 || (move == 1 && (WORD)DAT_0073a890 & 1 << ground_of(object))
+             || (object->FUN_0049bd90_s45()
+                 && ((Class_00732688 *)object)->is_down()))
+            && !(kinds & 4))
+            return 1;
+    }
+    return 0;
+}
+
+// A building of two kinds, passed over if asked
+static __forceinline int passed_over(Class_0072b6fc *object, unsigned kinds)
+{
+    return (object->FUN_00404110() & 0x10101) == 0x10101 && (kinds & 0x40)
+        && (((Class_0072c744 *)object)->field_fc == 0x19
+            || ((Class_0072c744 *)object)->field_fc == 0x10);
+}
+
+// What to fire at within so many cells: the nearest that its player sees of
+// its enemies' (and of what's nobody's: 0x10 and 0x20), a vehicle rather than
+// anything else and a building last
+Class_0072b6fc *Class_0072b6fc::LS_00414330(BYTE kinds, int radius)
+{
+    Held<Class_0072b6fc> best(0, 0);
+    int least = 0x7fffffff;
+    WORD own = FUN_00477690()->field_8->field_30;
+    WORD bits = FUN_00477690()->field_8->field_48;
+    if (kinds & 0x30)
+        bits |= 0x8000;
+    else
+        bits &= 0x7fff;
+    int x = field_24.field_0 >> 10;
+    int y = field_24.field_2 >> 10;
+    int layer = field_24.layer();
+    const RECT *edges = &FUN_00477690()->FUN_004c82b0()->field_8;
+    int left = x - radius < edges->left >> 2 ? edges->left >> 2 : x - radius;
+    int right = x + radius < edges->right >> 2 ? x + radius : (edges->right - 1) >> 2;
+    int top = y - radius < edges->top >> 2 ? edges->top >> 2 : y - radius;
+    int bottom = y + radius < edges->bottom >> 2 ? y + radius : (edges->bottom - 1) >> 2;
+    for (int row = top; row <= bottom; row++) {
+        const int *span = DAT_0075a158[radius][radius - row + y];
+        int column = span[0] + x - 32 < left ? left : span[0] + x - 32;
+        int last = span[1] + x - 32 > right ? right : span[1] + x - 32;
+        for (; column <= last; column++) {
+            int cell = row * GRID_WIDTH + column;
+            if (!(DAT_008880a0[cell] & bits))
+                continue;
+            int i = -1;
+            while (List<ByDestructor>::next_live(DAT_009cc8b8[cell], i)) {
+                Class_0072b6fc *object =
+                    ((Class_00730aec *)DAT_009cc8b8[cell]->field_4[i])->FUN_004775a0();
+                if (!(object->FUN_00477690() && (object->FUN_00477690()->field_8->field_30 & bits))
+                    && !((kinds & 0x10) && (object->FUN_00404110() & 0x201) == 0x201
+                         && (object->field_10[0x54 / 4] & 6))
+                    && !((kinds & 0x20) && (object->FUN_00404110() & 0x201) == 0x201
+                         && (object->field_10[0x54 / 4] & 0x80)
+                         && (object->FUN_00404110() & 0x20201) != 0x20201))
+                    continue;
+                if (!object->FUN_0054b6c0(own) || (object->field_10[0x4c / 4] & 8)
+                    || object->field_24.layer() != layer)
+                    continue;
+                int length = length_of(size_of(field_24.field_0 - object->field_24.field_0),
+                                       size_of(field_24.field_2 - object->field_24.field_2),
+                                       size_of(field_24.field_4 - object->field_24.field_4));
+                if (best.field_0) {
+                    if (is_vehicle(object)) {
+                        if (left_alone(object, kinds)
+                            || ((best.field_0->FUN_00404110() & 0x10101) != 0x10101
+                                && length >= least))
+                            continue;
+                    } else if (is_vehicle(best.field_0) || length >= least
+                               || passed_over(object, kinds))
+                        continue;
+                } else if (left_alone(object, kinds) || passed_over(object, kinds))
+                    continue;
+                least = length;
+                hold(best.field_0, object);
+            }
+        }
+    }
+    return best.field_0;
+}
+
 int Class_0072b6fc::LS_004136c0(int a, int b, int c, int d)
 {
     return LS_00479f80(a, b, c, &field_24, d);
 }
 
 // --- what's seen ------------------------------------------------------------
-
-// How long a way is, about: its longest side, half the next and a quarter
-// of the shortest
-static __forceinline int length_of(int x, int y, int z)
-{
-    if (x > z) {
-        if (x > y) {
-            if (y > z)
-                return x + y / 2 + z / 4;
-            return x + y / 4 + z / 2;
-        }
-        return y + x / 2 + z / 4;
-    }
-    if (z > y) {
-        if (y > x)
-            return z + x / 4 + y / 2;
-        return z + x / 2 + y / 4;
-    }
-    return y + x / 4 + z / 2;
-}
 
 // Whether the ground is nowhere above the straight line between two points
 extern "C" int __stdcall FUN_0040fa70(int x, int y, int z, int to_x, int to_y, int to_z)
