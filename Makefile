@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress equivcheck equivcheck-test register-check pairs pairs-check pairs-symbols shifts
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress equivcheck equivcheck-test register-check pairs pairs-check pairs-symbols shifts
 
 all: check
 
@@ -71,12 +71,20 @@ export-names:
 compare:
 	$(PY) tools/fcompare.py $(OBJ) $(if $(V),-v)
 
-# config/classes.tsv from the vtables (names and evidence kept); and the check that it agrees
+# config/classes.tsv (config/lostsouls/classes.tsv) from the vtables (names and evidence kept); and the check that it agrees
 classes:
 	$(PY) tools/classes.py
 
 classes-check:
 	$(PY) tools/classes.py --check
+
+# Lost Souls' classes beside the first game's: config/lostsouls/class-pairs.tsv, from both classes.tsv, both
+# maps and pairs.tsv (notes kept); and the check that it has every class of both (docs/LOSTSOULS.md)
+class-pairs:
+	$(PY) tools/class_pairs.py
+
+class-pairs-check:
+	python3 -I tools/class_pairs.py --check
 
 # the toolchain's test: zlib 1.1.3 built with VC6 matches the game's copy (tools/get_vc6.sh first)
 zlib-check:
@@ -199,6 +207,6 @@ guard:
 	python3 -I tools/guard.py --tracked
 
 # the checks CI runs (no game files needed)
-selftest: guard symbols-check objects-check hooks-check pairs-check
+selftest: guard symbols-check objects-check hooks-check pairs-check class-pairs-check
 	for f in tools/*.sh; do sh -n $$f; done
 	python3 -I -m py_compile tools/*.py
