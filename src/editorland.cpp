@@ -145,8 +145,8 @@ extern "C" int __stdcall FUN_006af180(const int *heights)
 // height (its corners' mean), if one of its sides allows that. How much ground
 // that would move is always given as 0: the original adds it up at the end and
 // throws it away
-extern "C" int __stdcall FUN_006ae180(int left, int top, int right, int bottom,
-                                      const RECT *edges, int *height, float *volume)
+extern "C" int __stdcall FUN_006ae180(RECT tiles, const RECT *edges, int *height,
+                                      float *volume)
 {
     *volume = 0;
     int north = 0, south = 0, west = 0, east = 0;
@@ -154,18 +154,21 @@ extern "C" int __stdcall FUN_006ae180(int left, int top, int right, int bottom,
     int south_low = -0x1fff, south_high = 0x1fff;
     int west_low = -0x1fff, west_high = 0x1fff;
     int east_low = -0x1fff, east_high = 0x1fff;
-    if (top - 2 < edges->top || left - 2 < edges->left || right + 3 >= edges->right
-        || bottom + 3 >= edges->bottom)
+    if (tiles.top - 2 < edges->top || tiles.left - 2 < edges->left || tiles.right + 3 >= edges->right
+        || tiles.bottom + 3 >= edges->bottom)
         return 0;
-    SIDE(left, right, &DAT_0099c8b8[top - 2][left], 0x100, 0, 1, north_low, north_high, north)
-    SIDE(left, right, &DAT_0099c8b8[bottom + 2][left], 0, 0x100, 1, south_low, south_high, south)
-    SIDE(top, bottom, &DAT_0099c8b8[top][left - 2], 1, 0, 0x100, west_low, west_high, west)
-    SIDE(top, bottom, &DAT_0099c8b8[top][right + 2], 0, 1, 0x100, east_low, east_high, east)
+    SIDE(tiles.left, tiles.right, &DAT_0099c8b8[tiles.top - 2][tiles.left], 0x100, 0, 1,
+         north_low, north_high, north)
+    SIDE(tiles.left, tiles.right, &DAT_0099c8b8[tiles.bottom + 2][tiles.left], 0, 0x100, 1,
+         south_low, south_high, south)
+    SIDE(tiles.top, tiles.bottom, &DAT_0099c8b8[tiles.top][tiles.left - 2], 1, 0, 0x100, west_low, west_high, west)
+    SIDE(tiles.top, tiles.bottom, &DAT_0099c8b8[tiles.top][tiles.right + 2], 0, 1, 0x100,
+         east_low, east_high, east)
     if (!north && !south && !west && !east)
         return 0;
     int sum = 0, count = 0;
-    for (int y = top; y <= bottom; y++)
-        for (int x = left; x <= right; x++) {
+    for (int y = tiles.top; y <= tiles.bottom; y++)
+        for (int x = tiles.left; x <= tiles.right; x++) {
             sum += DAT_0099c8b8[y][x];
             count++;
         }
