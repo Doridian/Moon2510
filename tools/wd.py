@@ -256,16 +256,23 @@ def members(want: Callable[[bytes], bool]) -> Iterator[tuple[str, Entry, bytes]]
                 yield p.name, e, data
     for p in sorted(game.THIS.orig.rglob("*")):
         rel = p.relative_to(game.THIS.orig)
-        path = str(rel).replace("/", "\\").encode("latin-1")
-        if not want(path) or not p.is_file():
-            continue
-        data = p.read_bytes()
-        if (got := read_header(data, str(rel))) is not None:
-            h, start = got
-            body = _inflate(data[start:], str(rel)) if h.flags & COMPRESSED else data[start:]
-            yield str(rel.parent), Entry(path, h.flags, start, len(data) - start, len(body), h.name, h.value, h.id), body
-        else:
-            yield str(rel.parent), Entry(path, 0, 0, len(data), len(data)), data
+        if want(_key(rel)) and p.is_file():
+            yield str(rel.parent), *_loose(p, _key(rel))
+
+
+def _key(rel: Path) -> bytes:
+    return str(rel).replace("/", "\\").encode("latin-1")
+
+
+def _loose(p: Path, path: bytes) -> tuple[Entry, bytes]:
+    """A file on its own, behind a header or not."""
+    data = p.read_bytes()
+    got = read_header(data, str(p))
+    if got is None:
+        return Entry(path, 0, 0, len(data), len(data)), data
+    h, start = got
+    body = _inflate(data[start:], str(p)) if h.flags & COMPRESSED else data[start:]
+    return Entry(path, h.flags, start, len(data) - start, len(body), h.name, h.value, h.id), body
 
 
 def files(ending: str) -> Iterator[tuple[str, str, bytes]]:
@@ -533,6 +540,21 @@ def load_index(root: Path) -> Index:
     for path in _search(root):
         index.add_file(root, path)
     return index
+
+
+def loaded(want: Callable[[bytes], bool]) -> Iterator[tuple[str, Entry, bytes]]:
+    """As members, but only the copy the index keeps under each name, by name."""
+    archives: dict[Path, Archive] = {}
+    for key, src in sorted(load_index(game.THIS.orig).names.items()):
+        if key.startswith(">") or not want(_b(src.key)):
+            continue
+        if src.entry is None:
+            yield str(src.file.parent.relative_to(game.THIS.orig)), *_loose(src.file, _b(src.key))
+            continue
+        if src.file not in archives:
+            archives[src.file] = parse(src.file.read_bytes(), str(src.file))
+        if (data := archives[src.file].member(src.entry)) is not None:
+            yield src.file.name, src.entry, data
 
 
 def _where(src: Source) -> str:

@@ -612,18 +612,8 @@ def translate(data: bytes, name: str, natives: dict[int, tuple[int, int, str, st
 def scripts_loaded() -> list[tuple[str, bytes]]:
     """(name, bytes) of every script, the copy the game's index keeps for each
     name where two archives hold one (docs/FORMATS.md, "Which copy wins")."""
-    index = wd.load_index(game.THIS.orig)
-    archives: dict[Path, wd.Archive] = {}
-    out: list[tuple[str, bytes]] = []
-    for key, src in sorted(index.names.items()):
-        if not key.endswith(eco.ENDING) or src.entry is None or key.startswith(">"):
-            continue
-        if src.file not in archives:
-            archives[src.file] = wd.parse(src.file.read_bytes(), str(src.file))
-        data = archives[src.file].member(src.entry)
-        if data is not None:
-            out.append((src.key, data))
-    return out
+    return [(e.path.decode("latin-1"), data)
+            for _, e, data in wd.loaded(lambda p: p.lower().endswith(eco.ENDING.encode()))]
 
 
 def c_path(member: str, out: Path) -> Path:

@@ -231,8 +231,10 @@ def parse_dat(data: bytes, value: int | None = None, what: str = "tile set") -> 
 
 
 def is_tile_set(path: bytes) -> bool:
+    """Lost Souls' Terrains.dat isn't one: a list of names in text, which its
+    executable never names."""
     p = path.lower()
-    return p.startswith(b"terrains\\") and p.endswith(b".dat")
+    return p.startswith(b"terrains\\") and p.endswith(b".dat") and p != b"terrains\\terrains.dat"
 
 
 def guid(b: bytes) -> str:
@@ -424,18 +426,18 @@ def find_level(name: str) -> tuple[Land, TileSet, list[bytes]]:
     (RGBA, the top level), from the game's files."""
     import tex
     want = f"levels\\{name}.lnd".lower().encode()
-    land = next((parse_lnd(d, e.value) for _, e, d in wd.members(lambda p: p.lower() == want)), None)
+    land = next((parse_lnd(d, e.value) for _, e, d in wd.loaded(lambda p: p.lower() == want)), None)
     if land is None:
         raise SystemExit(f"lnd: no Levels\\{name}.lnd of the game's files")
     t = None
-    for _, e, d in wd.members(is_tile_set):
+    for _, e, d in wd.loaded(is_tile_set):
         if (land.version == 4 and e.id == land.tiles_id) or (
                 land.version == 3 and e.path.lower() == b"terrains\\" + land.tiles.lower() + b".dat"):
             t = parse_dat(d, e.value)
     if t is None:
         raise SystemExit(f"lnd: {name}'s tile set isn't there")
     want = b"terrains\\" + t.texture.lower() + b".tex"
-    data = next((d for _, e, d in wd.members(lambda p: p.lower() == want)), None)
+    data = next((d for _, e, d in wd.loaded(lambda p: p.lower() == want)), None)
     if data is None:
         raise SystemExit(f"lnd: no {want.decode()} of the game's files")
     images = [im.data[:4 * im.width * im.height] for im in tex.parse(data).images]
