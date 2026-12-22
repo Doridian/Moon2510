@@ -769,6 +769,13 @@ class Class_0073c668;
 // A control: a button, a text, and what derives from it (0x68 bytes;
 // constructor 0x62b010). What happens to it goes to its window's slot 37 as
 // Windows' message.
+// A string of bytes handed over by value
+struct LSNarrow : public Type_006fe590 {
+    __forceinline LSNarrow(const char *text) { make(text); }
+    __forceinline LSNarrow(const LSNarrow &other) { copy(&other); }
+    __forceinline ~LSNarrow() { destroy(); }
+};
+
 class Class_0073badc : public Class_0073c8d0 {
 public:
     virtual void FUN_0062b190();        // closed
@@ -789,6 +796,7 @@ public:
                      int id, unsigned where);
     void FUN_0062b350(unsigned bits, int set);  // field_64's bits set or cleared
     void FUN_0062b8c0(const LSType_00715ff0 *text);   // its text set
+    void LS_006383f0(LSNarrow text);    // the same, of bytes
     void FUN_0062b8a0(const WCHAR *text);
     void FUN_0062b830(LSType_00715ff0 *out);      // its text, copied
     unsigned FUN_0062b8e0(unsigned style);      // its bits for a style a dialog's resource has
