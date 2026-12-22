@@ -10,11 +10,6 @@
 #include "lists.h"
 #include "serial.h"
 
-// The vtables the destructors store
-struct Class_0072bce4 {
-    static const Vftable vftable;
-};
-
 // What the elements are let go of by
 static __forceinline void let_go_elements(Class_0073d150 **element, int count)
 {

@@ -214,6 +214,11 @@ public:
     void FUN_0048f4d0(int resumed);     // the game let go on, or a dialog brought up to date
     void FUN_0048f560(int paused, int a);   // the pause shown in the console's place
     void FUN_00494900(int a);           // the same while it's paused
+    void FUN_00490d60();                // what the panel shows of the weather and the time again
+    void FUN_004900c0(Type_006fe590 *out);  // the question before a mission is left
+    void FUN_00490f90();                // the voices in +0x344 found
+    int FUN_00490300(int group);        // the group a building's vehicles of the kind the mouse
+                                        // is over go to: 0 without one
     void FUN_006c58d0();                // the screen made in the state 3 (0x64f0f0)
     int FUN_00483d00(int key, int pressed);     // a key's command, given
     int FUN_00483e00(int command, int pressed, int a);
@@ -249,6 +254,23 @@ public:
     BYTE FUN_00492340(Type_00491420 *last, Type_00491420 *changed);     // what's selected
                                         // against the last command's: 1 the same, 2 more
                                         // after them, 3 some gone, 0 neither (changed: all)
+    // Several commands given at once, from a dialog: those that differ by
+    // their targets alone are sent as one, for the targets
+    void FUN_00491810(Class_0072bca8 *commands);
+    void FUN_00491e60(const Class_00732cc0 *record);    // a production record added,
+    void FUN_00491ef0(const Class_00732cc0 *record);    // and one changed: sent too
+    int FUN_00492230(BYTE **out, const Class_00732cc0 *record);     // encoded: how many bytes
+    // A message from a machine, by its first byte
+    void FUN_004925a0(const BYTE *message, int size, int player);
+    void FUN_00492700(const BYTE *message, int size, int player);   // a command's
+    void FUN_00492e70(Class_00733b90 *part, Class_0072dd94 *command, Type_00455890 *objects,
+                      int player);      // carried out
+    void FUN_00493800(const BYTE *message, int size, Class_00732cc0 *record);   // a record read
+    void FUN_00493d70(const BYTE *message, int size, int player);   // a player's files' ids
+    // The ids two dialogs show and what they're called: in a game of several
+    // machines something was to be done with them, and nothing is
+    void FUN_00494000(Class_007309d0 *ids, class Class_007309e0 *names);
+    void FUN_00494020(Class_007309d0 *ids, class Class_007309e0 *names, class Class_0072b6a0 *kinds);
     void FUN_00494930(int split, int *numbers, int count);     // the numbers' low words put
                                         // before their high ones, or back
     // Those an order or a click makes, by the command's type
@@ -355,7 +377,7 @@ public:
     int field_338;
     int field_33c;
     int field_340;                      // above 0 while +0x334's is shown
-    BYTE unknown_344[0x358 - 0x344];    // an array of 0x731014's
+    Class_00731014 field_344;           // the voices of what's on the map (0x490f90)
     int field_358;
     int field_35c;
     Type_00491420 field_360;            // what the last command sent named (0x491f80),
@@ -365,8 +387,8 @@ public:
     int field_388;                      // and how many bytes
     BYTE *field_38c;                    // a command encoded,
     int field_390;                      // and how many bytes there's room for
-    Type_0047b4b0 field_394[16];        // by player
-    BYTE unknown_454[4];
+    Type_00491420 field_394[16];        // the objects its last command was for, by player
+    Type_00455890 field_454;            // and those a message's is for
     Type_00493d70 field_458[16];        // and the players' files, by player
     int field_818;                      // while set, a command given goes to the others in a
                                         // game of several machines

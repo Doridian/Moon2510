@@ -189,6 +189,70 @@ public:
     Order field_14;
 };
 
+// The order the interface keeps them in: by key, then parameter
+extern "C" int __stdcall FUN_00495e00(const Type_0047ae00 *a, const Type_0047ae00 *b);
+
+// A voice held
+struct Type_00497460 {
+    __forceinline Type_00497460() : field_0(0) {}
+
+    Type_00497460 *FUN_00497460(unsigned flags);    // the deleting destructor
+
+    Type_00675a30 *field_0;
+};
+
+// An array of them (vtable 0x731014; the game's +0x344)
+class Class_00731014 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_00731014 *FUN_00496ea0(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    void FUN_004970f0(int size, int grow, int release);     // MFC's SetSize
+
+    Type_00497460 *field_4;             // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
+// A command and the objects it's for (0x18 bytes): commands that differ by
+// their targets alone are put together before they're sent (0x491810)
+struct Type_00497490 {
+    __forceinline Type_00497490()
+    {
+        field_0 = 0;
+        construct_array(&field_4);
+    }
+
+    Type_00497490 *FUN_00497490(unsigned flags);    // the deleting destructor
+
+    Class_0072dd94 *field_0;            // held
+    Class_0072bcd4 field_4;
+};
+
+// An array of them (vtable 0x731148)
+class Class_00731148 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_00731148 *FUN_00496f10(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    void FUN_00497550(int size, int grow, int release);     // MFC's SetSize
+    Type_00497490 *FUN_00496c40(int index);     // an element
+
+    Type_00497490 *field_4;             // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
 // Where the interface shows an order's place: a building's to be put, a
 // line's, an area's (0xac bytes; constructor 0x5381f0; the game's +0x3c)
 class Type_005381f0 {
@@ -310,19 +374,52 @@ struct Type_0048e120 {
 
 class Class_0072dd94;
 
+// A command handed over by value, held while it lasts
+struct Type_00491cb0_a {
+    __forceinline Type_00491cb0_a(Class_0072dd94 *command) : field_0(command)
+    {
+        if (field_0)
+            ++field_0->field_8;
+    }
+    __forceinline Type_00491cb0_a(const Type_00491cb0_a &other) : field_0(other.field_0)
+    {
+        if (field_0)
+            ++field_0->field_8;
+    }
+    __forceinline ~Type_00491cb0_a() { release(field_0); }
+
+    Class_0072dd94 *field_0;
+};
+
 // A slot that holds a command
 struct Type_00491cb0 {
     Class_0072dd94 *field_0;
 
-    int FUN_00491cb0(Class_0072dd94 *command);  // whether the command is the same but for its
+    int FUN_00491cb0(Type_00491cb0_a command);  // whether the command is the same but for its
                                         // type and target; it's let go of
 };
 
-// By player, at the game's +0x394 (0xc bytes)
-struct Type_0047b4b0 {
-    int field_0;
-    int field_4;                        // 0 at first
-    int field_8;
+// A production record added (1) or changed (2) as it's sent (0x58 bytes and
+// its name's characters after them)
+struct Type_00492230 {
+    BYTE field_0;
+    BYTE unknown_1[3];
+    int field_4;                        // how many bytes in all
+    BYTE field_8;                       // the player's number
+    BYTE unknown_9[3];
+    int field_c;                        // the record's +0x4 to +0x18
+    int field_10;
+    int field_14;
+    int field_18;
+    int field_1c;
+    int field_20;
+    GUID field_24;
+    struct {
+        int field_0;
+        int field_4;
+    } field_34[4];
+    int field_54;                       // how many characters its name has
+    char field_58[1];
 };
 
 // By player, at the game's +0x458 (0x3c bytes): its files' ids, as its

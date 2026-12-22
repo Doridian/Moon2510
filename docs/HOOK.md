@@ -2030,6 +2030,27 @@ The 13 equivalents: eleven streams' functions, whose unused results VC6
 8168 stores before the next arguments and the original after some of
 them; 0x498c60, the order of a constructor's stores; and 0x49b9a0, a word
 read as a word where the original masks a dword.
+
+### The rest of the game object, and a building's tip (`src/received.cpp`, `src/buildingtip.cpp`)
+
+What was left of 0x490000 to 0x498000, 66 functions: the commands and the
+records other machines send, decoded and carried out (0x491810 to
+0x494020); the players' files' ids (0x494620 to 0x4948a0); the tip of a
+building the mouse stays on (0x494a40 to 0x494ed0); the groups a building's
+vehicles go to (0x490300, 0x4907c0); the question before a mission is left,
+the pause and the voices (`src/interface.cpp`); what the mount 0x802 does
+around it (0x497a30); and arrays out of line.
+
+53 match. Of the 13 equivalents, ten differ by registers and the order of a
+few loads. The other three (0x490000, 0x490030, 0x490060) are static
+strings' destructors the map cuts into pieces, so the comparer sees only
+their start; the original's 40 bytes are the same as 0x490090's, which
+matches, but for the string's address. Their later pieces (0x490009,
+0x49000c, 0x490044, 0x490065) aren't functions and have no rows.
+
+0x493800 copies a name into 256 bytes without looking at its length: the
+original's bug, kept.
+
 ### The views, the looks and the stack of windows (0x658000 to 0x66e000)
 
 A map first. Nothing in the range calls DirectPlay or Winsock, and there's

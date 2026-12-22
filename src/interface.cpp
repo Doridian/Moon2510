@@ -216,6 +216,11 @@ extern "C" int FUN_004913a0()
     return DAT_00745700;
 }
 
+extern "C" void __stdcall FUN_004913b0(int value)
+{
+    DAT_0076cbb4 = value;
+}
+
 extern "C" int FUN_004913c0()
 {
     return DAT_0076cbb4;
@@ -229,6 +234,11 @@ extern "C" void __stdcall FUN_004913d0(int value)
 extern "C" int FUN_004913e0()
 {
     return DAT_00745704;
+}
+
+extern "C" void __stdcall FUN_004913f0(int value)
+{
+    DAT_00745708 = value;
 }
 
 extern "C" int FUN_00491400()
@@ -1052,13 +1062,9 @@ STATIC_STRING(DAT_0076c070, FUN_0048ffa0)
 STATIC_STRING(DAT_0076c06c, FUN_0048ff70)
 STATIC_STRING(DAT_0076c068, FUN_0048ff40)
 STATIC_STRING(DAT_0076c060, FUN_0048ff10)
-// Three more, whose destructors the map cuts short: the original's are used
-extern "C" Type_006fe590 DAT_0076c080;
-extern "C" Type_006fe590 DAT_0076c07c;
-extern "C" Type_006fe590 DAT_0076c078;
-extern "C" void FUN_00490060();
-extern "C" void FUN_00490030();
-extern "C" void FUN_00490000();
+STATIC_STRING(DAT_0076c080, FUN_00490060)
+STATIC_STRING(DAT_0076c07c, FUN_00490030)
+STATIC_STRING(DAT_0076c078, FUN_00490000)
 extern "C" BYTE DAT_0076c088;
 extern "C" BYTE DAT_0076c064;
 
@@ -1186,4 +1192,177 @@ done:
     name.release();
     name.field_0 = 0;
     text.release();
+}
+
+// --- the end of a mission ---------------------------------------------------
+
+STATIC_STRING(DAT_0076c058, FUN_004902b0)
+STATIC_STRING(DAT_0076c054, FUN_00490280)
+STATIC_STRING(DAT_0076c050, FUN_00490250)
+extern "C" BYTE DAT_0076c05c;
+
+// The same as share, the count reached through the string shared
+static __forceinline void share_from(Type_006fe590 &to, const Type_006fe590 &from)
+{
+    to.release();
+    to.field_0 = from.field_0;
+    from.field_0->field_0++;
+}
+
+// What's asked before a mission is left: with the money the player's part in
+// the base has to send, and whether anyone there can take it
+void Class_00730f90::FUN_004900c0(Type_006fe590 *out)
+{
+    Class_00733b90 *base = field_8->field_8->FUN_0046ded0(0);
+    START_STATIC(DAT_0076c058, DAT_0076c05c, 1, FUN_004902b0)
+    START_STATIC(DAT_0076c054, DAT_0076c05c, 2, FUN_00490280)
+    START_STATIC(DAT_0076c050, DAT_0076c05c, 4, FUN_00490250)
+    if (!DAT_0076c058.field_0->field_8) {
+        DAT_00757544(&DAT_0076c058, "translateEndMissionQuestion");
+        DAT_00757544(&DAT_0076c054, "translateEndMissionQuestionGoodResources");
+        DAT_00757544(&DAT_0076c050, "translateEndMissionQuestionResourcesNotSecure");
+    }
+    int money;
+    if (!base) {
+        share_from(*out, DAT_0076c058);
+        return;
+    }
+    if (base->FUN_004d0640(&money)) {
+        if (base->FUN_004cffe0())
+            FUN_00408c50(out, DAT_0076c054.field_0->field_c, money);
+        else
+            FUN_00408c50(out, DAT_0076c050.field_0->field_c, money);
+    } else
+        share_from(*out, DAT_0076c058);
+}
+
+// --- shown again ------------------------------------------------------------
+
+// A text added at the end, its length read again for each use
+static __forceinline void append_again(Type_006fe590 &to, const char *text)
+{
+    unsigned length = strlen(text);
+    if (!to.field_0)
+        to.FUN_006fe5c0(length);
+    else if (to.field_0->field_0 > 1 || to.field_0->field_4 < to.field_0->field_8 + length)
+        to.FUN_006fe5c0(to.field_0->field_8 + length);
+    Type_006fe590::Buffer *buffer = to.field_0;
+    memcpy(buffer->field_c + buffer->field_8, text, length);
+    buffer->field_c[buffer->field_8 + length] = 0;
+    buffer->field_8 += length;
+}
+
+STATIC_STRING(DAT_0076c048, FUN_00490f60)
+extern "C" BYTE DAT_0076c04c;
+
+// The weather, the time and the console's text unknown, and shown again;
+// while the game is paused, the pause in the console's place
+void Class_00730f90::FUN_00490d60()
+{
+    field_320 = 0x80000000;
+    field_324 = 0x80000000;
+    field_330 = 0xff;
+    field_331 = 0xff;
+    Type_006fe590 empty;
+    empty.init();
+    share(field_32c, empty);
+    empty.release();
+    FUN_0047e970();
+    if (FUN_0040b030()) {
+        START_STATIC(DAT_0076c048, DAT_0076c04c, 1, FUN_00490f60)
+        if (DAT_0076c048.field_0->field_8 == 0)
+            DAT_00757544(&DAT_0076c048, "translatePauseMode");
+        Type_006fe590 text;
+        text.field_0 = DAT_0076c048.field_0;
+        text.field_0->field_0++;
+        int bits = DAT_00a3ea10;
+        if (bits & 4 && (~bits & 1 || field_35c)) {
+            text.assign("<l4>");
+            append_again(text, DAT_0076c048.field_0->field_c);
+        }
+        FUN_00657c20(text.field_0->field_c, 1);
+        text.release();
+    }
+}
+
+// --- the voices -------------------------------------------------------------
+
+extern "C" Class_00731084 DAT_0076c030;
+extern "C" BYTE DAT_0076c044;
+
+extern "C" void FUN_00491190()
+{
+    destruct_array(&DAT_0076c030, &Class_00731084::vftable, (unsigned *)0);
+}
+
+// Whether an entry is for an item no one can research: it needs itself
+static __forceinline int never(const Class_00738318 *entry)
+{
+    if (!entry->field_8)
+        return 0;
+    unsigned item = *entry->field_c;
+    return DAT_00767ac0.field_18.field_4[item].field_30
+        && *(unsigned *)DAT_00767ac0.field_18.field_4[item].field_34 == item;
+}
+
+// The voices of the race's vehicles, each once, held: those of the groups of
+// the type 1, by each one's first entry, but for the flying ones and those
+// that can't be had
+void Class_00730f90::FUN_00490f90()
+{
+    if (!(DAT_0076c044 & 1)) {
+        DAT_0076c044 |= 1;
+        set_vftable(&DAT_0076c030, &Class_00731084::vftable);
+        DAT_0076c030.field_4 = 0;
+        DAT_0076c030.field_10 = 0;
+        DAT_0076c030.field_c = 0;
+        DAT_0076c030.field_8 = 0;
+        atexit(FUN_00491190);
+    }
+    if (DAT_0076c030.field_8 > 0)
+        DAT_0076c030.field_8 = 0;
+    Class_00731014 *voices = &field_344;
+    if (voices->field_8 > 0) {
+        Type_00497460 *gone = voices->field_4;
+        for (int count = voices->field_8; count--; gone++)
+            gone->FUN_00497460(0);
+        voices->field_8 = 0;
+    }
+    int race = field_8->field_8->field_2c;
+    int groups = DAT_00767ac0.field_4.field_8;
+    for (int i = 0; i < groups; i++) {
+        int id = i << 16;
+        const Class_00730f78 *group = &DAT_00767ac0.field_4.field_4[id >> 16];
+        if (group->field_4 != race || group->field_8 != 1)
+            continue;
+        const Class_00738318 *entry = &group->field_10[id & 0xffff];
+        if (never(entry))
+            continue;
+        const Type_00550230 *values = entry->field_18;
+        if ((values[0x98 / 4].word & 0x38) == 0x10)
+            continue;
+        unsigned voice = values[0x5c / 4].word;
+        if (voice == -1)
+            continue;
+        int found;
+        for (found = 0; found < DAT_0076c030.field_8; found++)
+            if (DAT_0076c030.field_4[found] == voice)
+                break;
+        if (found != DAT_0076c030.field_8)
+            continue;
+        int index = DAT_0076c030.field_8;
+        DAT_0076c030.FUN_00496090(index + 1, -1, 1);
+        DAT_0076c030.field_4[index] = voice;
+        Type_00675a30 *made = FUN_00675a30(values[0x5c / 4].word);
+        if (made) {
+            int last = voices->field_8;
+            voices->FUN_004970f0(last + 1, -1, 1);
+            Type_00675a30 *old = voices->field_4[last].field_0;
+            voices->field_4[last].field_0 = made;
+            made->field_14++;
+            if (old)
+                old->FUN_00675910();
+            made->FUN_00675910();
+        }
+    }
 }

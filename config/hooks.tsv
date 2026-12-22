@@ -1395,14 +1395,27 @@
 0048ff70	FUN_0048ff70	match
 0048ffa0	FUN_0048ffa0	match
 0048ffd0	FUN_0048ffd0	match
+00490000	FUN_00490000	equiv	the map cuts the original's function short, into pieces of its own, and only the first is compared; the whole is a static string's destructor like the ones beside it
+00490030	FUN_00490030	equiv	the map cuts the original's function short, into pieces of its own, and only the first is compared; the whole is a static string's destructor like the ones beside it
+00490060	FUN_00490060	equiv	the map cuts the original's function short, into pieces of its own, and only the first is compared; the whole is a static string's destructor like the ones beside it
 00490090	FUN_00490090	match
+004900c0	Class_00730f90::FUN_004900c0	match
+00490250	FUN_00490250	match
+00490280	FUN_00490280	match
+004902b0	FUN_004902b0	match
 004902e0	FUN_004902e0	match
+00490300	Class_00730f90::FUN_00490300	equiv	registers and stack slots: the building held in EDI, the entry's address kept or worked out again; the object's count raised after it's stored in the slot
 00490700	Class_00731138::FUN_00490700	match
 00490720	Class_00731138::FUN_00490720	match
 00490760	Type_00490760::FUN_00490760	match
+004907c0	Class_00730f90::FUN_004907c0	equiv	registers: the group's address in ESI or on the stack, the player's part compared from memory
 00490ce0	Class_00730f90::FUN_00490ce0	match
 00490cf0	Class_00730f90::FUN_00490cf0	match
 00490d20	Class_00730f90::FUN_00490d20	match
+00490d60	Class_00730f90::FUN_00490d60	equiv	registers: ECX for EAX in the room the string is given; the static string's address loaded once where the original loads it again
+00490f60	FUN_00490f60	match
+00490f90	Class_00730f90::FUN_00490f90	match
+00491190	FUN_00491190	match
 004911d0	FUN_004911d0	match
 004911e0	FUN_004911e0	match
 004911f0	FUN_004911f0	match
@@ -1411,9 +1424,11 @@
 00491380	FUN_00491380	match
 00491390	FUN_00491390	match
 004913a0	FUN_004913a0	match
+004913b0	FUN_004913b0	match
 004913c0	FUN_004913c0	match
 004913d0	FUN_004913d0	match
 004913e0	FUN_004913e0	match
+004913f0	FUN_004913f0	match
 00491400	FUN_00491400	match
 00491410	Type_00491420::FUN_00491410	match
 00491420	Type_00491420::FUN_00491420	match
@@ -1422,21 +1437,58 @@
 004915c0	Type_00491420::FUN_004915c0	match
 004916e0	Type_00491420::FUN_004916e0	match
 00491770	Class_00730f90::FUN_00491770	match
+00491810	Class_00730f90::FUN_00491810	equiv	registers in the last loop, over the commands dropped: the array's address and the virtual tables held in others
 00491cb0	Type_00491cb0::FUN_00491cb0	match
+00491d80	FUN_00491d80	match
+00491e60	Class_00730f90::FUN_00491e60	match
+00491ef0	Class_00730f90::FUN_00491ef0	match
 00491f80	Class_00730f90::FUN_00491f80	match
+00492230	Class_00730f90::FUN_00492230	match
 00492340	Class_00730f90::FUN_00492340	equiv	registers: ECX and EDX swapped for the count selected and its difference; two stores to locals in the other order
+004925a0	Class_00730f90::FUN_004925a0	match
+00492700	Class_00730f90::FUN_00492700	equiv	registers and stack slots: the numbers' array and the object given kept in others, the list's address reloaded where the original keeps it
+00492e70	Class_00730f90::FUN_00492e70	match
+00493530	FUN_00493530	match
+00493560	FUN_00493560	match
+00493590	FUN_00493590	match
+004935c0	FUN_004935c0	match
+004935f0	FUN_004935f0	match
+00493620	FUN_00493620	match
+00493650	FUN_00493650	match
+00493680	FUN_00493680	match
+004936b0	FUN_004936b0	match
+004936e0	FUN_004936e0	match
+00493710	FUN_00493710	match
+00493740	FUN_00493740	match
+00493770	FUN_00493770	match
+004937a0	FUN_004937a0	match
+004937d0	FUN_004937d0	match
+00493800	Class_00730f90::FUN_00493800	match
 004939c0	Class_00730f90::FUN_004939c0	equiv	registers: this in ebx and the messages' places in edi, the other way round in the original
 00493d10	FUN_00493d10	match
 00493d40	FUN_00493d40	match
+00493d70	Class_00730f90::FUN_00493d70	equiv	registers: the string asked for by a key in EDX or ECX, the player's number in EAX and EDX swapped
+00494000	Class_00730f90::FUN_00494000	match
+00494020	Class_00730f90::FUN_00494020	match
 00494040	FUN_00494040	equiv	registers: the string's length reached through a pointer in the original
 004942d0	FUN_004942d0	match
 00494300	FUN_00494300	match
 00494330	FUN_00494330	equiv	registers, as in 0x494040
 004945c0	FUN_004945c0	match
 004945f0	FUN_004945f0	match
+00494620	FUN_00494620	match
+00494860	FUN_00494860	match
+004948a0	FUN_004948a0	match
 00494900	Class_00730f90::FUN_00494900	match
 00494930	Class_00730f90::FUN_00494930	match
+00494a40	Class_007310a8::FUN_00494a40	equiv	the string at +0x38 loaded before the one at +0x5c is cleared, not after
+00494ab0	Class_007310a8::FUN_00494ab0	equiv	registers and order: half the text's width halved after the mouse's place is, not before
 00494e60	Class_0073c890::FUN_00494e60	match
+00494e70	FUN_00494e70	match
+00494ea0	FUN_00494ea0	match
+00494ed0	Class_007310a8::FUN_00494ed0	equiv	registers: the tip in ESI where the original has it in EBX; the place's right and bottom edges read once where the original reads them twice
+00495190	FUN_00495190	match
+004951c0	FUN_004951c0	match
 004951f0	Class_00731024::FUN_004951f0	equiv	VC6 8168 stores the stream calls' unused results (dead stores) before the next arguments are formed, the original after some of them; and the array's elements tested in eax, not ecx
 004954a0	Class_00731024::FUN_004954a0	equiv	VC6 8168 stores the stream calls' unused results (dead stores) before the next arguments are formed, the original after some of them
 004956d0	Class_00731138::FUN_004956d0	match
@@ -1446,6 +1498,7 @@
 00495c30	Class_00731034::FUN_00495c30	equiv	VC6 8168 stores the stream calls' unused results (dead stores) before the next arguments are formed, the original after some of them; the element's place summed with its two operands loaded the other way round
 00495cd0	Class_00732674::FUN_00495cd0	match
 00495d90	Class_00732674::FUN_00495d90	match
+00495e00	FUN_00495e00	match
 00495e50	Class_00731024::FUN_00495e50	match
 00495e80	Type_00455890::FUN_00495e80	match
 00495f50	FUN_00495f50	match
@@ -1453,25 +1506,38 @@
 00495fa0	Class_00731084::FUN_00495fa0	match
 00495fe0	Class_00731024::FUN_00495fe0	match
 00496090	Class_00731084::FUN_00496090	match
+004961d0	Class_0072bca8::FUN_004961d0	match
 004961e0	Class_0073c89c::FUN_004961e0	match
+00496260	Class_007309d0::FUN_00496260	match
 00496290	Class_00731138::FUN_00496290	match
 00496470	Class_00731138::FUN_00496470	match
 004964a0	Class_00731044::FUN_004964a0	match
 004967b0	Class_00731044::FUN_004967b0	match
 00496850	Class_00731034::FUN_00496850	match
 00496b70	Class_00731034::FUN_00496b70	match
+00496c40	Class_00731148::FUN_00496c40	match
 00496c60	Class_00731024::FUN_00496c60	match
 00496d20	Class_00731054::FUN_00496d20	match
+00496dd0	Class_00731074::FUN_00496dd0	match
+00496ea0	Class_00731014::FUN_00496ea0	match
+00496f10	Class_00731148::FUN_00496f10	match
 00497010	FUN_00497010	match
+00497040	Type_00455890::FUN_00497040	match
 004970b0	Type_00455890::FUN_004970b0	equiv	VC6 8168 stores the stream call's unused result (a dead store) before the array is read, the original after
+004970f0	Class_00731014::FUN_004970f0	match
+004972e0	Type_00780ee4::FUN_004972e0	match
 00497350	Type_004957c0::FUN_00497350	match
 004973f0	Type_00490760::FUN_004973f0	match
+00497460	Type_00497460::FUN_00497460	match
+00497490	Type_00497490::FUN_00497490	match
+00497550	Class_00731148::FUN_00497550	match
 00497880	Class_0073118c::FUN_00497880	match
 004978a0	Class_0073118c::FUN_004978a0	match
 004978d0	Class_0073118c::FUN_004978d0	equiv	VC6 8168 stores the stream calls' unused results (dead stores) before the next arguments are formed, the original after some of them
 00497930	Class_0073118c::FUN_00497930	equiv	VC6 8168 stores the stream calls' unused results (dead stores) before the next arguments are formed, the original after some of them
 004979a0	Class_0073118c::FUN_004979a0	match
 004979e0	Class_0073118c::FUN_004979e0	match
+00497a30	Class_0073118c::FUN_00497a30	equiv	registers and stack slots; the circle's rows and the seen tiles are reached by index where the original walks pointers; a word given to 0x410570 has its high half clear, and it reads the low one
 00497ec0	Class_00731624::FUN_00497ec0	match
 00497ef0	Class_00731624::FUN_00497ef0	match
 00497f20	Class_00731624::FUN_00497f20	equiv	VC6 8168 stores the stream calls' unused results (dead stores) before the next arguments are formed, the original after some of them

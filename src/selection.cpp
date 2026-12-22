@@ -1781,3 +1781,94 @@ int Class_00730f90::FUN_004882c0(int a, int b)
     first_tab(this);
     return 0;
 }
+
+// --- the groups buildings' vehicles go to -----------------------------------
+
+// A building's place among those with groups, and a kind's among one's
+static __forceinline int place_of(const Class_00730f90 *game, Class_0073d150 *building)
+{
+    for (int i = 0; i < game->field_e8.field_8; i++)
+        if (building == *&game->field_e8.field_4[i].field_0)
+            return i;
+    return -1;
+}
+static __forceinline int entry_of(const Type_00490760 *building, int kind)
+{
+    for (int i = 0; i < building->field_4.field_8; i++) {
+        Type_00490d20 entry = building->field_4.field_4[i];
+        if (kind == entry.field_0)
+            return i;
+    }
+    return -1;
+}
+
+// A building's entry before it's in the array, made by a call
+struct MadeEntry {
+    Class_0073d150 *field_0;
+    Class_00731138 field_4;
+};
+
+// The building selected alone has the vehicles of the kind the mouse is over
+// put in a group as they're made, or no longer if that's the group they went
+// to. The kind's button is told of the group.
+int Class_00730f90::FUN_00490300(int group)
+{
+    Class_0073d150 *building = only_one(this);
+    if (!building || !is_kind(building, 0x10101) || !has(field_8, (Class_00730aec *)building)
+        || !((Class_0072c744 *)building)->FUN_0042ea00())
+        return 0;
+    int kind = -1;
+    int button = -1;
+    if (!DAT_00a3d258)
+        return 0;
+    Class_0073c5d0 *page = DAT_00a3d258->FUN_004f4bb0(&kind, &button);
+    if (kind == -1)
+        return 0;
+    int place = place_of(this, building);
+    if (place == -1) {
+        MadeEntry made;
+        made.field_0 = 0;
+        made.field_4.FUN_00490700();
+        hold(made.field_0, building);
+        Class_00731034 *buildings = &field_e8;
+        int last = buildings->field_8;
+        buildings->FUN_00496850(last + 1, -1, 1);
+        Type_00490760 *to = &buildings->field_4[last];
+        hold(to->field_0, made.field_0);
+        to->field_4.FUN_00496290(made.field_4.field_8, -1, 1);
+        Type_00490d20 *out = to->field_4.field_4;
+        const Type_00490d20 *from = made.field_4.field_4;
+        for (int count = made.field_4.field_8; count--;)
+            *out++ = *from++;
+        place = last;
+        made.field_4.FUN_00496470();
+        let_go(made.field_0);
+    }
+    int entry = entry_of(&field_e8.field_4[place], kind);
+    if (entry == -1) {
+        Class_00731138 *entries = &field_e8.field_4[place].field_4;
+        Type_00490d20 made;
+        made.field_0 = kind;
+        entry = entries->field_8;
+        entries->FUN_00496290(entry + 1, -1, 1);
+        entries->field_4[entry] = made;
+    }
+    Type_00490760 *kept = &field_e8.field_4[place];
+    int &goes = kept->field_4.field_4[entry].field_4;
+    if (goes != group) {
+        goes = group;
+        if (page)
+            ((Class_00734448 *)page)->FUN_004f6300(kind, button, group);
+        return 1;
+    }
+    int move = kept->field_4.field_8 - (entry + 1);
+    if (move)
+        memcpy(&kept->field_4.field_4[entry], &kept->field_4.field_4[entry + 1],
+               move * sizeof *kept->field_4.field_4);
+    kept->field_4.field_8--;
+    if (page)
+        ((Class_00734448 *)page)->FUN_004f6300(kind, button, -1);
+    if (field_e8.field_4[place].field_4.field_8 == 0)
+        field_e8.remove_at(place);
+    return 1;
+}

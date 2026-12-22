@@ -11,6 +11,10 @@
 #include "resize.h"
 #include "setsize.h"
 #include "script.h"
+#include "pages.h"
+#include "player.h"
+#include "unit.h"
+#include "building.h"
 
 #pragma inline_depth(255)
 
@@ -29,7 +33,20 @@ public:
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
 };
-class Class_00731074 { public: static const Vftable vftable; };
+class __declspec(novtable) Class_00731074 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_00731074 *FUN_00496dd0(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    Type_00490760 *field_4;             // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
 class Class_00731158 { public: static const Vftable vftable; };
 class Class_00731168 { public: static const Vftable vftable; };
 
@@ -245,6 +262,11 @@ Class_00731034 *Class_00731034::FUN_0047bb00(unsigned flags)
     return delete_array(this, &Class_00731074::vftable, (InlineEntry *)0, flags);
 }
 
+Class_00731074 *Class_00731074::FUN_00496dd0(unsigned flags)
+{
+    return delete_array(this, &vftable, (InlineEntry *)0, flags);
+}
+
 void Class_00731034::FUN_00496b70()
 {
     destruct_array(this, &Class_00731074::vftable, (InlineEntry *)0);
@@ -406,6 +428,98 @@ int Class_00731044::FUN_004959b0(Class_0073d078 *stream)
     return 1;
 }
 
+// Whether an object is of a kind
+static __forceinline int is_kind(Class_0073d150 *object, unsigned kind)
+{
+    return (object->FUN_00404110() & kind) == kind;
+}
+
+// The level a vehicle's part is in
+static __forceinline int level_of(Class_0072b6fc *vehicle)
+{
+    return vehicle->FUN_00477690()->FUN_004c82c0();
+}
+
+// A group emptied: its objects let go of, its room kept
+template <class Release>
+static __forceinline void forget(Class_0072b384 *objects, Release *)
+{
+    if (objects->field_8 > 0) {
+        Class_0073d150 **gone = (Class_0073d150 **)objects->field_4;
+        for (int count = objects->field_8; count--; gone++)
+            Release::let_go(gone);
+        objects->field_8 = 0;
+    }
+}
+
+// A group as this function has it made and let go of: by calls
+struct GroupByCalls {
+    __forceinline GroupByCalls()
+    {
+        field_4.FUN_00486b20();
+        field_0 = -1;
+    }
+
+    int field_0;
+    Class_0072b384 field_4;
+};
+
+static __forceinline void destruct_elements(GroupByCalls *elements, int count)
+{
+    for (; count--; elements++)
+        ((Type_004957c0 *)elements)->FUN_00497350(0);
+}
+
+// A vehicle a building made put in the group its kind goes to; a group in
+// another level or of buildings starts again
+void Class_00730f90::FUN_004907c0(Class_0072b6fc *vehicle, Class_0072c744 *building)
+{
+    if (!vehicle || !building)
+        return;
+    int kind = vehicle->FUN_004769d0();
+    int place = FUN_00490cf0(building);
+    if (place == -1)
+        return;
+    int entry = FUN_00490d20(kind, &field_e8.field_4[place]);
+    if (entry == -1)
+        return;
+    int group = field_e8.field_4[place].field_4.field_4[entry].field_4;
+    if (group == -1)
+        return;
+    if (group >= field_24.field_8) {
+        resize(&field_24, *(GroupByCalls **)&field_24.field_4, group + 1, -1, 1);
+        int &level = field_24.field_4[group].field_0;
+        level = level_of(vehicle);
+    }
+    Type_004957c0 *now = &field_24.field_4[group];
+    if (now->field_0 != level_of(vehicle)) {
+        forget(&now->field_4, (ByDeleting *)0);
+        int &level = field_24.field_4[group].field_0;
+        level = level_of(vehicle);
+        if ((field_38 & 0xffff) == group)
+            field_38 = -1;
+    }
+    if (field_24.field_4[group].field_4.field_8 > 0
+        && (is_kind(field_24.field_4[group].field_4.field_4[0], 0x10101)
+            || is_kind(field_24.field_4[group].field_4.field_4[0], 0x40101))) {
+        forget(&field_24.field_4[group].field_4, (ByDestructor *)0);
+        if ((field_38 & 0xffff) == group)
+            field_38 = -1;
+    }
+    add(&field_24.field_4[group].field_4, vehicle);
+    if ((field_38 & 0xffff) == group && field_24.field_4[group].field_4.field_8 > 1
+        && ((Class_0072b6fc *)field_24.field_4[group].field_4.field_4[0])->FUN_0049bd90_s295()) {
+        if (level_of(vehicle) == field_1c) {
+            FUN_00489e10(0);
+            if (field_8 == vehicle->FUN_00477690())
+                FUN_0047fed0(vehicle, 1, field_1c);
+            FUN_00489f80(1, 0, 0);
+            field_38 = group - 0x10000;
+        } else
+            FUN_0047fed0(vehicle, 0, level_of(vehicle));
+    }
+}
+
 // --- the commands ---------------------------------------------------------------
 
 Type_0047ae00 *Type_0047ae00::FUN_0047ae00(unsigned flags)
@@ -520,6 +634,138 @@ int Class_00731024::FUN_004954a0(Class_0073d078 *stream)
     return 1;
 }
 
+extern "C" int __stdcall FUN_00495e00(const Type_0047ae00 *a, const Type_0047ae00 *b)
+{
+    if (a->field_0 == b->field_0 && a->field_20 == b->field_20)
+        return a->field_18 < b->field_18;
+    return a->field_20 < b->field_20;
+}
+
+// --- the voices -----------------------------------------------------------------
+
+struct VoiceInline : Type_00497460 {
+};
+
+static __forceinline void destruct_elements(VoiceInline *elements, int count)
+{
+    for (; count--; elements++)
+        if (elements->field_0)
+            elements->field_0->FUN_00675910();
+}
+
+Type_00497460 *Type_00497460::FUN_00497460(unsigned flags)
+{
+    if (field_0)
+        field_0->FUN_00675910();
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
+Class_00731014 *Class_00731014::FUN_00496ea0(unsigned flags)
+{
+    return delete_array(this, &vftable, (VoiceInline *)0, flags);
+}
+
+void Class_00731014::FUN_004970f0(int size, int grow, int release)
+{
+    resize(this, *(VoiceInline **)&field_4, size, grow, release);
+}
+
+// --- the commands put together --------------------------------------------------
+
+// Let go of: the array's destructor out of line, and its objects by their
+// holders' deleting destructor, their destructor or inline
+struct SentOutside : Type_00497490 {
+    __forceinline void destroy()
+    {
+        field_4.FUN_00438f80();
+        if (field_0)
+            field_0->give_up();
+    }
+};
+struct SentByDeleting : Type_00497490 {
+    __forceinline void destroy()
+    {
+        destruct_array(&field_4, &Class_0072bce4::vftable, (Type_00404820 *)0);
+        if (field_0)
+            field_0->give_up();
+    }
+};
+struct SentByDestructor : Type_00497490 {
+    __forceinline void destroy()
+    {
+        destruct_array(&field_4, &Class_0072bce4::vftable, (Destructed *)0);
+        if (field_0)
+            field_0->give_up();
+    }
+};
+
+static __forceinline void destruct_elements(SentOutside *elements, int count)
+{
+    for (; count--; elements++)
+        elements->destroy();
+}
+
+static __forceinline void destruct_elements(SentByDeleting *elements, int count)
+{
+    for (; count--; elements++)
+        elements->destroy();
+}
+
+static __forceinline void destruct_elements(SentByDestructor *elements, int count)
+{
+    for (; count--; elements++)
+        elements->destroy();
+}
+
+Type_00497490 *Type_00497490::FUN_00497490(unsigned flags)
+{
+    destruct_array(&field_4, &Class_0072bce4::vftable, field_4.field_4);
+    let_go(field_0);
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
+Class_00731148 *Class_00731148::FUN_00496f10(unsigned flags)
+{
+    return delete_array(this, &vftable, (SentByDeleting *)0, flags);
+}
+
+Type_00497490 *Class_00731148::FUN_00496c40(int index)
+{
+    return &field_4[index];
+}
+
+void Class_00731148::FUN_00497550(int size, int grow, int release)
+{
+    if (grow != -1)
+        field_10 = grow;
+    if (size == 0 && release) {
+        remove_all(this, *(SentOutside **)&field_4);
+        return;
+    }
+    resize(this, *(SentByDestructor **)&field_4, size, -1, 0);
+}
+
+// The commands themselves: an element, as every array of pointers has it
+Class_0072dd94 **Class_0072bca8::FUN_004961d0(int index)
+{
+    return &field_4[index];
+}
+
+// --- an object's panel (src/pages.h) --------------------------------------------
+
+Type_00780ee4 *Type_00780ee4::FUN_004972e0(unsigned flags)
+{
+    destruct_array(&field_8, &Class_0072b6b0::vftable, field_8.field_4);
+    let_go(field_0);
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
 // --- words ----------------------------------------------------------------------
 
 Class_00731084 *Class_00731084::FUN_00495fa0(unsigned flags)
@@ -566,6 +812,18 @@ int Class_00732674::FUN_00495d90(Class_0073d078 *stream)
 }
 
 // --- a list's slot --------------------------------------------------------------
+
+int Type_00455890::FUN_00497040(Class_0073d078 *stream)
+{
+    BYTE there;
+    read_value(stream, there);
+    if (there) {
+        Class_0072b384 *made = new_array((Class_0072b384 *)0);
+        field_0 = (Class_0072bcd4 *)made;
+        made->FUN_004045d0(stream);
+    }
+    return 1;
+}
 
 int Type_00455890::FUN_004970b0(Class_0073d078 *stream)
 {
