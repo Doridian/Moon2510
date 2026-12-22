@@ -87,6 +87,41 @@ static __forceinline int part_index(Class_00730a1c *player, Class_00733b90 *part
     return -1;
 }
 
+// The ground's height under a position
+extern "C" WORD DAT_0099c8b8[256][256];
+#define GROUND(position) DAT_0099c8b8[((const BYTE *)&(position).field_2)[1]][((const BYTE *)&(position).field_0)[1]]
+
+// One added at the end, inline
+static __forceinline void add_order(Class_00730a68 *orders, const Type_0046b560 *from)
+{
+    int index = orders->field_8;
+    orders->FUN_00474350(index + 1, -1, 1);
+    Type_0046b560 *to = &orders->field_4[index];
+    hold(to->field_4, from->field_4);
+    to->field_8 = from->field_8;
+    hold(to->field_c, from->field_c);
+    to->field_10 = from->field_10;
+    to->field_14 = from->field_14;
+    to->field_18 = from->field_18;
+    to->field_1c = from->field_1c;
+    to->field_20 = from->field_20;
+    to->field_24 = from->field_24;
+    to->field_28 = from->field_28;
+    to->field_2c = from->field_2c;
+    to->field_30 = from->field_30;
+    to->field_34 = from->field_34;
+    to->field_38 = from->field_38;
+}
+
+// The player's part in the base, or 0
+static __forceinline Class_00733b90 *base_part(Class_00730a1c *player)
+{
+    for (int i = 0; i < 4; i++)
+        if (player->field_8[i] && player->field_8[i]->field_24 == 1)
+            return player->field_8[i];
+    return 0;
+}
+
 // A string set to share another's buffer, through a copy of it
 static __forceinline void share_copy(LSType_00715ff0 &string, const LSType_00715ff0 &other)
 {
@@ -332,7 +367,7 @@ void Class_00730a1c::FUN_00472ff0(Class_00730aec *object)
         Class_0072dd94 *command = make_command(type);
         command->field_10[0] = level_index(object->FUN_00477690()->FUN_004c82b0());
         field_170->FUN_005463a0_s346(command);
-        release(command);
+        command->give_up();
     }
 }
 
@@ -1418,8 +1453,18 @@ void Class_00730a1c::FUN_004709e0(Class_0072b6fc *a)
         clear(field_170, DAT_00730a14);
         for (int i = 0; i < 4; i++)
             if (field_8[i] && field_8[i]->field_24 == 1 && field_8[i]->FUN_004cf3d0()) {
-                field_8[i]->FUN_004cf8a0(field_8[i]->FUN_004cf3d0());
+                Class_00733b90 *part = field_8[i];
+                part->FUN_004cf8a0(part->FUN_004cf3d0());
                 return;
             }
     }
+}
+
+// An order made for a vehicle that has none, its command 0
+void Class_00730a1c::LS_00473b60(Class_0072b6fc *vehicle)
+{
+    Type_0046b560 order;
+    add_order(&field_d8, order.FUN_0046b560(0, vehicle->FUN_00477690(), vehicle,
+                                            -1, -1, -1, -1, 0));
+    destruct(&order);
 }
