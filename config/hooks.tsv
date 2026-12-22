@@ -1393,11 +1393,17 @@
 00474bd0	Class_00730ad8::FUN_00474bd0	match
 00474c60	Type_00474c60::FUN_00474c60	match
 00474cd0	Type_0046b560::FUN_00474cd0	match
+00474d90	FUN_00474d90	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part, 88% of the blocks reached; match 31%
 00475550	FUN_00475550	equiv	VC6 8168 folds the reference added and given back for the array's element into one store; the original stores the count after each (the same count tested)
 00475690	FUN_00475690	match
+00475710	FUN_00475710	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 100% of the blocks reached; match 78%
 00475870	FUN_00475870	equiv	the original saves ebx only once the object's kind is known and lays out the three returns separately; VC6 8168 saves it at the entry and shares one (the same tests, calls and results)
 00475970	FUN_00475970	match
+00475ac0	FUN_00475ac0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, but, 100% of the blocks reached; match 48%
+00475e30	FUN_00475e30	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 100% of the blocks reached; match 20%
+00475ff0	FUN_00475ff0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part, 63% of the blocks reached; match 66%
 00476420	FUN_00476420	match
+00476460	FUN_00476460	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 94% of the blocks reached; match 57%
 00476690	FUN_00476690	match
 004767c0	Class_00730aec::FUN_004767c0	match
 00476860	Class_00730aec::FUN_00476860	match
@@ -1406,8 +1412,12 @@
 004769d0	Class_00730aec::FUN_004769d0	match
 004769e0	Class_00730aec::FUN_004769e0	match
 00476a20	Class_00730aec::FUN_00476a20	match
+00476a50	Class_00730aec::FUN_00476a50	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 96% of the blocks reached; match 68%
+00476c70	Class_00730aec::FUN_00476c70	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 100% of the blocks reached; match 34%
 00476ea0	FUN_00476ea0	equiv	the ending 0 is written at [offset+data] in the original and [data+offset] here (the same address)
 00476f40	FUN_00476f40	equiv	VC6 8168 shares the entry's name read between the id's own entry and its group's first, where the original has each apart, and allocates registers otherwise (the same bounds tests, name and writes)
+00477030	FUN_00477030	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 93% of the blocks reached; match 93%
+00477220	FUN_00477220	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 100% of the blocks reached; match 79%
 00477350	FUN_00477350	match
 004773e0	FUN_004773e0	match
 00477450	FUN_00477450	match
@@ -1433,9 +1443,14 @@
 004778c0	Class_00730aec::FUN_004778c0	match
 004778d0	Class_00730aec::FUN_004778d0	match
 00477900	Class_00730aec::FUN_00477900	match
+00477960	Class_00730aec::FUN_00477960	match
+00477b80	Class_00730aec::FUN_00477b80	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part, 9% of the blocks reached; match 43%
 00477de0	Class_00730aec::FUN_00477de0	match
 00477df0	Class_00730aec::FUN_00477df0	match
 00477e00	Class_00731024::FUN_00477e00	match
+00477e30	Class_00731024::FUN_00477e30	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part, 73% of the blocks reached; match 49%
+00478340	Class_00731024::FUN_00478340	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 100% of the blocks reached; match 84%
+004783d0	Class_00731024::FUN_004783d0	equiv	the same work; the check differs only in ecx at calls of functions without an object; match 44%
 004786b0	Class_00730aec::FUN_004786b0	match
 004786c0	Class_00730aec::FUN_004786c0	match
 004786d0	Class_00730aec::FUN_004786d0	match
@@ -1445,7 +1460,12 @@
 00478710	Class_00730aec::FUN_00478710	match
 00478720	Class_00730aec::FUN_00478720	match
 00478730	Class_00730aec::FUN_00478730	match
+00478740	FUN_00478740	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part, 80% of the blocks reached; match 47%
+00478ae0	FUN_00478ae0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part, 76% of the blocks reached; match 50%
+00479420	FUN_00479420	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part, 70% of the blocks reached; match 57%
+00479d50	FUN_00479d50	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part, 78% of the blocks reached; match 77%
 0047a580	Class_00731024::FUN_0047a580	match
+0047a940	Class_00731024::FUN_0047a940	equiv	the same work; the check differs only in ecx at calls of functions without an object; match 33%
 0047ad00	Type_0047ae00::FUN_0047ad00	equiv	the same calls and stores in other registers or another order; equivcheck agrees, 100% of the blocks reached; match 95%
 0047ad60	Type_0047ae00::FUN_0047ad60	match
 0047ae00	Type_0047ae00::FUN_0047ae00	match
@@ -1460,13 +1480,21 @@
 0047b360	FUN_0047b360	match
 0047b3d0	FUN_0047b3d0	match
 0047b440	FUN_0047b440	match
+0047b4b0	Class_00730f90::FUN_0047b4b0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part, 51% of the blocks reached; match 84%
+0047ba20	Class_00730f90::FUN_0047ba20	match
 0047ba50	Class_00731044::FUN_0047ba50	match
 0047bb00	Class_00731034::FUN_0047bb00	match
+0047bbd0	Class_00730f90::FUN_0047bbd0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 100% of the blocks reached; match 54%
+0047c130	Class_00730f90::FUN_0047c130	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 100% of the blocks reached; match 56%
+0047c300	Class_00730f90::FUN_0047c300	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 100% of the blocks reached; match 100%
+0047c790	Class_00730f90::FUN_0047c790	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 100% of the blocks reached; match 100%
+0047cfa0	Class_00730f90::FUN_0047cfa0	equiv	the same work in other instructions; not run: the check has no room for its objects; match 75%
 0047d370	Class_00730f90::FUN_0047d370	match
 0047d5f0	FUN_0047d5f0	match
 0047d620	FUN_0047d620	match
 0047d650	Class_00730f90::FUN_0047d650	match
 0047d950	Class_00730f90::FUN_0047d950	match
+0047d9a0	Class_00730f90::FUN_0047d9a0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, but, 100% of the blocks reached; match 12%
 0047e0a0	Class_00730f90::FUN_0047e0a0	match
 0047e0b0	Class_00730f90::FUN_0047e0b0	equiv	registers: a removed building's place taken from the array again, the original adds it to the one it has
 0047e8e0	FUN_0047e8e0	match
@@ -1474,6 +1502,7 @@
 0047e940	FUN_0047e940	match
 0047e970	Class_00730f90::FUN_0047e970	equiv	registers: the minute rounded through ecx, the original through ebx
 0047edc0	Class_00730f90::FUN_0047edc0	match
+0047edd0	Class_00730f90::FUN_0047edd0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 93% of the blocks reached; match 30%
 0047efc0	Class_00730f90::FUN_0047efc0	match
 0047f3e0	Class_00730f90::FUN_0047f3e0	equiv	registers, and where a removed element's three counts are stored back
 0047f640	Class_00730f90::FUN_0047f640	match
@@ -1487,6 +1516,7 @@
 00480330	Class_00730f90::FUN_00480330	match
 00480550	Class_00730f90::FUN_00480550	match
 00480930	Class_00730f90::FUN_00480930	match
+00480ce0	FUN_00480ce0	equiv	the points it hands on by value are copied by a function the check does not run, so their words are left over from the stack there: the only difference; read against the original, the same; match 60%
 004812b0	FUN_004812b0	match
 004812f0	FUN_004812f0	match
 00481360	Class_00730f90::FUN_00481360	match
@@ -1494,6 +1524,7 @@
 004814f0	Class_00730f90::FUN_004814f0	equiv	registers and stack places: the rectangle's tiles and the loops' starts
 00481960	FUN_00481960	match
 004819a0	FUN_004819a0	match
+00481a20	Class_00730f90::FUN_00481a20	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 94% of the blocks reached; match 33%
 00481c60	Class_00730f90::FUN_00481c60	equiv	the same up to its jump table, which the map cuts it short of (0x481d57), but for one jump: it skips the switch's range check in the original, not in ours
 00481e10	Class_00730f90::FUN_00481e10	equiv	order of the blocks: other tails shared among the cursors' returns; the flags' byte widened before it's tested
 004827c0	Class_00730f90::FUN_004827c0	match
@@ -1502,14 +1533,25 @@
 00483400	Class_00730f90::FUN_00483400	match
 004834b0	Class_00730f90::FUN_004834b0	match
 004834c0	Class_00730f90::FUN_004834c0	match
+004834d0	Class_00730f90::FUN_004834d0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 98% of the blocks reached; match 68%
 00483980	Class_00730f90::FUN_00483980	match
 00483a40	Class_00730f90::FUN_00483a40	match
 00483c00	FUN_00483c00	match
 00483c70	FUN_00483c70	match
 00483cc0	Class_00730f90::FUN_00483cc0	match
 00483d00	Class_00730f90::FUN_00483d00	match
+00483e00	Class_00730f90::FUN_00483e00	equiv	the same work; the check differs only in ecx at 0x487e50, 0x487ff0 and 0x488190, which do not read it; match 78%
 00484b70	FUN_00484b70	equiv	the same work in other instructions; equivcheck agrees, 94% of the blocks reached; match 71%
 00484c10	FUN_00484c10	match
+00484c40	Class_00730f90::FUN_00484c40	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 96% of the blocks reached; match 96%
+00484e20	Class_00730f90::FUN_00484e20	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, but, 97% of the blocks reached; match 40%
+00485360	Class_00730f90::FUN_00485360	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 98% of the blocks reached; match 63%
+004855d0	Class_00730f90::FUN_004855d0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part, 72% of the blocks reached; match 68%
+00485740	Class_00730f90::FUN_00485740	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 94% of the blocks reached; match 93%
+004858a0	Class_00730f90::FUN_004858a0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part, 89% of the blocks reached; match 93%
+00485a20	Class_00730f90::FUN_00485a20	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 100% of the blocks reached; match 33%
+00485c70	Class_00730f90::FUN_00485c70	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 94% of the blocks reached; match 23%
+00485f70	Class_00730f90::FUN_00485f70	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part, 87% of the blocks reached; match 91%
 00486110	Class_00730f90::FUN_00486110	match
 00486270	FUN_00486270	match
 004862a0	Class_00730f90::FUN_004862a0	match
@@ -1521,11 +1563,16 @@
 004865d0	Class_00730f90::FUN_004865d0	match
 00486640	Class_00730f90::FUN_00486640	match
 004866b0	Class_00730f90::FUN_004866b0	match
+00486720	Class_00730f90::FUN_00486720	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part, 64% of the blocks reached; match 65%
+00486b40	Class_00730f90::FUN_00486b40	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 100% of the blocks reached; match 39%
 00486e40	Class_00730f90::FUN_00486e40	match
 00486f30	Class_00730f90::FUN_00486f30	match
 00487250	FUN_00487250	equiv	the same calls and stores in other registers or another order; equivcheck agrees in part, 81% of the blocks reached; match 86%
 004873d0	FUN_004873d0	equiv	the same calls and stores in other registers or another order; equivcheck agrees in part, 83% of the blocks reached; match 86%
+00487550	Class_00730f90::FUN_00487550	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, but, 100% of the blocks reached; match 65%
 004876f0	FUN_004876f0	equiv	the same work in other instructions; equivcheck agrees, 100% of the blocks reached; match 53%
+004877d0	FUN_004877d0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 100% of the blocks reached; match 30%
+00487870	FUN_00487870	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 100% of the blocks reached; match 66%
 00487a30	FUN_00487a30	match
 00487a60	FUN_00487a60	match
 00487a90	FUN_00487a90	match
@@ -1570,13 +1617,28 @@
 00489e10	Class_00730f90::FUN_00489e10	match
 00489f80	Class_00730f90::FUN_00489f80	match
 0048a390	Class_00730f90::FUN_0048a390	match
+0048a3a0	Class_00730f90::FUN_0048a3a0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 98% of the blocks reached; match 81%
+0048a8d0	Class_00730f90::FUN_0048a8d0	equiv	the same work, its instructions, registers or order otherwise; equivcheck disagrees, 82% of the blocks reached; match 98%
 0048af00	FUN_0048af00	match
 0048af30	Class_00730f90::FUN_0048af30	equiv	the same work in other instructions; equivcheck agrees, 100% of the blocks reached; match 49%
 0048b010	Class_00730f90::FUN_0048b010	equiv	the same work in other instructions; equivcheck agrees, 100% of the blocks reached; match 49%
 0048b0f0	Class_00730f90::FUN_0048b0f0	match
 0048b160	Class_00730f90::FUN_0048b160	match
+0048b1c0	Class_00730f90::FUN_0048b1c0	match
+0048b330	Class_00730f90::FUN_0048b330	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 100% of the blocks reached; match 28%
+0048b4b0	Class_00730f90::FUN_0048b4b0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 100% of the blocks reached; match 30%
+0048b5c0	Class_00730f90::FUN_0048b5c0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, but, 97% of the blocks reached; match 27%
+0048b820	Class_00730f90::FUN_0048b820	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 97% of the blocks reached; match 52%
 0048ba50	Class_00730f90::FUN_0048ba50	match
 0048ba70	Class_00730f90::FUN_0048ba70	match
+0048bc80	Class_00730f90::FUN_0048bc80	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 100% of the blocks reached; match 57%
+0048bea0	Class_00730f90::FUN_0048bea0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, but, 100% of the blocks reached; match 48%
+0048c030	Class_00730f90::FUN_0048c030	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 95% of the blocks reached; match 87%
+0048c1b0	Class_00730f90::FUN_0048c1b0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 97% of the blocks reached; match 46%
+0048c410	Class_00730f90::FUN_0048c410	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 100% of the blocks reached; match 90%
+0048c550	Class_00730f90::FUN_0048c550	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 100% of the blocks reached; match 86%
+0048c620	Class_00730f90::FUN_0048c620	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 100% of the blocks reached; match 52%
+0048c900	Class_00730f90::FUN_0048c900	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, but, 92% of the blocks reached; match 32%
 0048d000	Class_00730f90::FUN_0048d000	match
 0048d2d0	Class_00730f90::FUN_0048d2d0	match
 0048d330	Class_00730f90::FUN_0048d330	match
@@ -1947,6 +2009,7 @@
 004a6f70	Class_00732688::FUN_004a6f70	match
 004a6ff0	Class_00732688::FUN_004a6ff0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
 004a7400	Class_00732688::FUN_004a7400	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+004a7810	Class_00732688::FUN_004a7810	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part, 84% of the blocks reached; match 41%
 004a7db0	Class_00732688::FUN_004a7db0	match
 004a7e20	Class_00732688::FUN_004a7e20	match
 004a7ef0	Class_00732688::FUN_004a7ef0	equiv	the vehicle let go of after a fault is in functions of its own, inline: VC6 8168 tests, moves down and keeps values in other registers and slots; the same operations
@@ -1963,6 +2026,7 @@
 004a92d0	Class_00732688::FUN_004a92d0	match
 004a9330	Class_00732688::FUN_004a9330	equiv	other registers and stack slots; the same calls and arithmetic
 004a96c0	Class_00732688::FUN_004a96c0	equiv	VC6 8168 keeps the next step in a slot where the original has it in a register, and other values in other registers and slots; the same operations
+004aa490	Class_00732688::FUN_004aa490	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 95% of the blocks reached; match 28%
 004ad420	Class_00732688::FUN_004ad420	equiv	other registers and stack slots, and heights kept where the original works them out again; an original bug kept: next and turn are read unset if +0x15a's low bits are none of 8 to 11; the same operations
 004b1b70	Class_00732688::FUN_004b1b70	equiv	VC6 8168 keeps a height less one in a slot where the original works it out again; other registers; the same operations
 004b1e30	Class_00732688::FUN_004b1e30	match
@@ -2450,13 +2514,16 @@
 004c00b0	FUN_004c00b0	equiv	the four neighbours looked at by one inline function; its loops' addresses are made otherwise; equivcheck agrees in part, 55% of the blocks reached; match 24%
 004c0400	Class_00733060::FUN_004c0400	equiv	the four neighbours told by one inline function; its tiles' addresses are made otherwise; equivcheck agrees in part, 48% of the blocks reached; match 36%
 004c0610	Class_00733060::FUN_004c0610	equiv	the same work in other instructions; equivcheck agrees, 100% of the blocks reached; match 71%
+004c0eb0	Class_00733060::FUN_004c0eb0	match
 004c0f20	Class_00733060::FUN_004c0f20	match
+004c0f30	FUN_004c0f30	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 100% of the blocks reached; match 58%
 004c12d0	Class_00733594::FUN_004c12d0	equiv	VC6 8168 stores the zeros and the -1s in another order, the -1 in another register; the same stores
 004c1360	Class_00733594::FUN_004c1360	match
 004c1390	Class_00733594::FUN_004c1390	match
 004c14c0	Class_00733594::FUN_004c14c0	match
 004c1520	Class_00733594::FUN_004c1520	match
 004c1560	Class_00733594::FUN_004c1560	match
+004c15a0	Class_00733594::FUN_004c15a0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, but, 94% of the blocks reached; match 70%
 004c1820	Class_00733594::FUN_004c1820	match
 004c1880	Class_00733594::FUN_004c1880	match
 004c19a0	Class_00733594::FUN_004c19a0	match

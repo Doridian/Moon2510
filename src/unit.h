@@ -1056,7 +1056,6 @@ public:
     int FUN_004c1880(GUID script);      // the command 0x123's
     // What it is by the values of its units (src/unitlist.cpp)
     void FUN_004c1560(int entry, int number);
-    void FUN_004c15a0(LSType_00715ff0 *out);    // its title: its entry's, and its number
     void FUN_004c1820(int which);       // one of the two scripts of its own
     void FUN_004c19a0(GUID *id);        // the script's id, or 0
     void FUN_004c2820(Class_0072dd94 *command);     // each one's slot 346
