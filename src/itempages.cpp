@@ -142,7 +142,7 @@ void Class_00733da8::FUN_004eccd0(int index, int whole, int left)
     field_220->FUN_00630a10(0x90800000, &bar, field_194.field_4[field_224]->field_84, 0x6012, 0);
     field_220->FUN_00630c60(0, field_150);
     field_220->FUN_00630d40(field_154);
-    SIZE size = LS_00678500(L" ", 0, DAT_00a3d2ec[52]->found_font_first(0), -1, 0);
+    SIZE size = LS_00678500(" ", 0, DAT_00a3d2ec[52]->found_font_first(0), -1, 0);
     if (FUN_0071f1df_s42() && !(DAT_00781450 && FUN_0071f1df_s43())) {
         field_1bc.field_4[field_224]->FUN_0062b190();
         RECT line = rect;
@@ -184,7 +184,7 @@ void Class_00733da8::FUN_004ed0d0()
     field_220 = 0;
     RECT rect = { 0, 0, 0, 0 };
     field_194.field_4[field_224]->FUN_00667850(&rect);
-    SIZE size = LS_00678500(L" ", 0, DAT_00a3d2ec[52]->found_font_first(0), -1, 0);
+    SIZE size = LS_00678500(" ", 0, DAT_00a3d2ec[52]->found_font_first(0), -1, 0);
     if (FUN_0071f1df_s42() && !(DAT_00781450 && FUN_0071f1df_s43())) {
         field_1bc.field_4[field_224]->FUN_0062b190();
         RECT line = rect;

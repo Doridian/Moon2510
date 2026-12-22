@@ -26,7 +26,7 @@ LSType_00715ff0 *LSType_00715ff0::LS_00535d50()
     return this;
 }
 
-void Class_0073619c::LS_005361f0()
+void Class_0073619c::FUN_005356e0()
 {
     Class_0072b6fc::FUN_0040c300();
 }

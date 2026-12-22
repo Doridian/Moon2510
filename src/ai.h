@@ -882,8 +882,6 @@ public:
                                         // for the player's race, or 0
     // A builder that's free (field_48's first alone is tried), or 0; for
     // race 3, 1 if there's room to order the building, else 0
-    Class_0072c744 *LS_0057a4b0(int number);    // its building of a number (+0x2f0), or 0
-    int LS_0057a580(int kind);          // how many it has of a kind (the number's high word)
     Class_0073d150 *FUN_0057afd0(const Class_007372b8 *building);
     void FUN_0057adf0(Class_0072b6fc *unit, int x, int y, int entry, int number);  // the
                                         // unit told to build it (0x1c)

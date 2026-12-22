@@ -113,7 +113,6 @@ public:
     void FUN_0044ef20(Class_0073d150 *object, int a);   // an object its target
     void FUN_0044f290(WORD x, WORD y, WORD z, int a);   // a point its target
     void FUN_0044eb10();                // none
-    void LS_004508c0();                 // none, and it turns back unless it's at rest
     void LS_00452740();                 // its target looked at again once it's loaded
     void FUN_0044ed30();                // none, and it turns back
     void FUN_00455490(Class_0073d150 *object);  // an object its target, unless it has one

@@ -150,52 +150,6 @@ int Class_0072c744::FUN_00437920(Class_0072b6fc *vehicle, int a, int b)
 
 // --- its units ----------------------------------------------------------------
 
-void Class_0072c744::LS_004318a0(Class_0072b6fc *object)
-{
-    int i = -1;
-    while (List<Inline>::next_live(field_2a4, i)) {
-        if (field_2a4->field_4[i] == object) {
-            List<Inline>::remove(field_2a4, i);
-            return;
-        }
-    }
-}
-
-// The nearest of its units that isn't at work (their slot 265)
-Class_0072b6fc *Class_0072c744::LS_00433130()
-{
-    Class_0072b6fc *found = 0;
-    int shortest = 0x7fffffff;
-    int i = -1;
-    while (List<ByDestructor>::next_live_at(field_2a4, i)) {
-        if (field_2a4->field_4[i]->FUN_0049bd90_s251())
-            continue;
-        Class_0072b6fc *unit = field_2a4->field_4[i];
-        Type_004127b0 at(unit->field_24.field_0, unit->field_24.field_2, unit->field_24.field_4);
-        int y = magnitude(field_24.field_2 - at.field_2);
-        int x = magnitude(field_24.field_0 - at.field_0);
-        int length = distance(x, y);
-        if (length < shortest) {
-            shortest = length;
-            found = unit;
-        }
-    }
-    return found;
-}
-
-// How many it has, and how many of them aren't at work
-void Class_0072c744::LS_004333b0(int *all, int *idle)
-{
-    *all = 0;
-    *idle = 0;
-    int i = -1;
-    while (List<Inline>::next_live(field_2a4, i)) {
-        ++*all;
-        if (!field_2a4->field_4[i]->FUN_0049bd90_s251())
-            ++*idle;
-    }
-}
-
 // --- destroyed ----------------------------------------------------------------
 
 // Its recycle percent: its own (+0xc8), or the one its player has for its type
