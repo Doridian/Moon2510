@@ -57,9 +57,10 @@ FIRST = GAMES["e2150"]          # whose addresses the names in src/ carry
 @functools.cache
 def pairs() -> dict[int, int]:
     """The first game's address -> this one's: the first two addresses in
-    each line of config/<game>/pairs.tsv and pairs-data.tsv, if they exist."""
+    each line of config/<game>/pairs.tsv and pairs-data.tsv, if they exist;
+    pairs-hand.tsv, found by reading, before both."""
     out: dict[int, int] = {}
-    for path in (CONFIG / "pairs.tsv", CONFIG / "pairs-data.tsv"):
+    for path in (CONFIG / "pairs-hand.tsv", CONFIG / "pairs.tsv", CONFIG / "pairs-data.tsv"):
         if path.exists():
             for line in path.read_text().splitlines():
                 at = [c for c in line.split("\t") if re.fullmatch(r"[0-9a-f]{8}", c)]
@@ -72,6 +73,20 @@ def here(address: int) -> int | None:
     """Where the thing at an address of the first game's is in this one, or
     None if nothing says."""
     return address if THIS is FIRST else pairs().get(address)
+
+
+def named(name: str) -> int | None:
+    """The address in a plain name of src/'s, in the game the tools work on:
+    FUN_x, DAT_x, Class_x::FUN_y, Class_x::vftable, FUN_x_s12 (one function in
+    several of a class's slots) carry the first game's, LS_x, LSDAT_x and
+    LSClass_x Lost Souls' own. None if there's none in it, or no pair."""
+    m = re.search(r"(\w*)_([0-9a-fA-F]{8})(?:_s\d+|::vftable)?$", name)
+    if m is None:
+        return None
+    a = int(m.group(2), 16)
+    if re.fullmatch(r"(?:thunk_)?LS(?:FUN|DAT|Class|Type)?", m.group(1)):
+        return a if NAME == "lostsouls" else None
+    return here(a)
 
 
 def missing() -> str:

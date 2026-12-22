@@ -212,13 +212,13 @@ class Exe:
         """Where a COFF symbol of ours is in the original, by its name: the
         address in it (FUN_x, DAT_x, Class::FUN_x, Class_x::vftable), or
         those config/ and the map give the name. Empty: nothing says."""
-        m = re.match(r"\?\?_7\w+_([0-9a-f]{8})@@", symbol)   # a vtable of the compiler's
+        m = re.match(r"\?\?_7(\w+_[0-9a-f]{8})@@", symbol)   # a vtable of the compiler's
         sym = plain(symbol)
-        m = m or re.fullmatch(r"(?:.*::)?(?:thunk_)?(?:FUN|DAT)_([0-9a-f]{8})", sym) \
-            or re.fullmatch(r"(?:.*::)?\w+_([0-9a-f]{8})::vftable", sym)
+        m = m or re.fullmatch(r"(?:.*::)?((?:thunk_)?(?:FUN|DAT|LS|LSDAT)_[0-9a-f]{8})", sym) \
+            or re.fullmatch(r"(?:.*::)?(\w+_[0-9a-f]{8})::vftable", sym)
         if m is None:
             return self.places.get(sym, set())
-        at = game.here(int(m.group(1), 16))
+        at = game.named(m.group(1))
         return set() if at is None else {at}
 
     def name(self, addr: int) -> str:
@@ -364,8 +364,8 @@ def compare(obj: Coff, fn: Function, exe: Exe, addr: int, verbose: bool = False)
         sym = plain(target.name)
         # a field of a global known by its address name (DAT_x.field): the
         # address it reaches, named as the original's side names it
-        m = re.fullmatch(r"DAT_([0-9a-f]{8})", sym)
-        at = game.here(int(m.group(1), 16)) if m and val and not branch else None
+        m = re.fullmatch(r"(?:LS)?DAT_[0-9a-f]{8}", sym)
+        at = game.named(sym) if m and val and not branch else None
         if at is not None:
             return exe.name(at + val & 0xFFFFFFFF)
         # another game's side shows its own names: ours by the pairs
@@ -503,8 +503,8 @@ def one_sided(obj: Coff, fn: Function, exe: Exe, addr: int) -> tuple[list[str], 
             return None     # itself, or its jump tables
         name = plain(sym.name)
         # a constructor of ours by its class's name: Type_x::Type_x
-        m = re.fullmatch(r"(?:Class|Type)_([0-9a-f]{8})::(?:Class|Type)_\1", name)
-        at = game.here(int(m.group(1), 16)) if m else None
+        m = re.fullmatch(r"((?:LS)?(?:Class|Type)_[0-9a-f]{8})::\1", name)
+        at = game.named(name) if m else None
         places = {at} if at is not None else exe.addresses(sym.name)
         if places:
             known.append((name + (f"+{add:#x}" if add else ""), {p + add & 0xFFFFFFFF for p in places}))
@@ -569,9 +569,9 @@ def main() -> int:
         by_name = symbols.addresses("func")
         for fn in fns:
             a = by_name.get(plain(fn[0]))
-            m = re.fullmatch(r"(?:\w+::)?FUN_([0-9a-f]{8})", plain(fn[0]))
+            m = re.fullmatch(r"(?:\w+::)?(?:FUN|LS)_[0-9a-f]{8}", plain(fn[0]))
             if a is None and m:
-                a = game.here(int(m.group(1), 16))   # an address name: the address is in it
+                a = game.named(plain(fn[0]))   # an address name: the address is in it
             if a is None:
                 print(f"     -            {plain(fn[0])} (" + ("no pair in " + game.NAME if m else
                                                                  "not in config/symbols.tsv") + ")")

@@ -2,6 +2,31 @@
 #include <windows.h>
 #include "world.h"
 
+#ifdef LOSTSOULS
+// What the trace reads moved there: each field's name is its offset in the
+// first game, and this is where the functions paired with its readers have it
+#define PLACED(object, field, at) \
+    typedef char placed_##object##_##field[(int)&((object *)0)->field == at ? 1 : -1]
+PLACED(Class_00730aec, field_28, 0x24);
+PLACED(Class_00730aec, field_2e, 0x2a);
+PLACED(Class_00730aec, field_38, 0x30);
+PLACED(Class_0072b6fc, field_6c, 0x64);
+PLACED(Class_0072b6fc, field_cf, 0xc7);
+PLACED(Class_0072b6fc, field_d0, 0xcc);
+PLACED(Class_0072b6fc, field_d4, 0xd4);
+PLACED(Class_0072b6fc, field_f0, 0xf0);
+PLACED(Class_0072c744, field_fc, 0xfc);
+PLACED(Class_0072c744, field_218, 0x21c);
+PLACED(Class_00730a1c, field_3e, 0x42);
+PLACED(Class_00730a1c, field_54, 0x58);
+PLACED(Class_00730a1c, field_70, 0x74);
+PLACED(Class_00730a1c, field_114, 0x12c);
+PLACED(Class_00730a1c, field_128, 0x140);
+PLACED(Class_00733b90, field_24, 0x22);
+PLACED(Class_00733b90, field_48, 0x48);
+PLACED(Class_00733b90, field_134, 0x134);
+#endif
+
 extern "C" Class_0073a940 *DAT_00767abc;     // the current level; after the world tick, 0x4c82b0's
 
 // A level's cells, from the tiles it covers (+8 to +0x14), or false
