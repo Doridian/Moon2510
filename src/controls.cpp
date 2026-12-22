@@ -407,9 +407,14 @@ int Class_0073b474::FUN_0062bec0(const WCHAR *file, unsigned flags, int a, const
             Type_006fe590 bytes;
             name.make(file);
             name.LS_00717cd0(&bytes);
-            set_texture(texture.field_0,
-                        FUN_005ece90(FUN_00462c40(&path, 0x1606, DAT_00759e7c, bytes.chars())->chars()));
-            path.release();
+            {
+                Type_006fe590 held;
+                held.copy(&bytes);
+                set_texture(texture.field_0,
+                            FUN_005ece90(FUN_00462c40(&path, 0x1606, DAT_00759e7c, held.field_0)->chars()));
+                path.release();
+                held.release();
+            }
             bytes.release();
             name.release();
         } else {
@@ -417,7 +422,12 @@ int Class_0073b474::FUN_0062bec0(const WCHAR *file, unsigned flags, int a, const
             Type_006fe590 bytes;
             name.make(file);
             name.LS_00717cd0(&bytes);
-            set_texture(texture.field_0, FUN_005ece90(bytes.chars()));
+            {
+                Type_006fe590 held;
+                held.copy(&bytes);
+                set_texture(texture.field_0, FUN_005ece90(held.chars()));
+                held.release();
+            }
             bytes.release();
             name.release();
         }

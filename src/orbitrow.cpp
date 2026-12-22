@@ -1,5 +1,5 @@
 // What a player does with a part's command to order from orbit: one vehicle
-// (0x124), or one for each of a row of tiles (0x125). The orders themselves
+// (0x160), or one for each of a row of tiles (0x161). The orders themselves
 // are src/orbit.cpp.
 #include <windows.h>
 #include <string.h>
@@ -59,7 +59,7 @@ static __forceinline void remove_points()
 void Class_00730a1c::FUN_00471870(Class_0072dd94 *command, Class_00733b90 *part)
 {
     switch (command->field_c) {
-    case 0x124: {
+    case 0x160: {
         Type_0046b560 order;
         const Type_0046b560 *made = order.FUN_0046b560(command, part, 0, -1, -1, -1, -1, 0);
         int index = field_d8.field_8;
@@ -68,7 +68,7 @@ void Class_00730a1c::FUN_00471870(Class_0072dd94 *command, Class_00733b90 *part)
         destruct(&order);
         break;
     }
-    case 0x125: {
+    case 0x161: {
         Type_004127b0 from(0, 0, 0);
         Type_004127b0 to(0, 0, 0);
         Type_004127b0 at(0, 0, 0);
@@ -137,6 +137,10 @@ void Class_00730a1c::FUN_00471870(Class_0072dd94 *command, Class_00733b90 *part)
                 after_x = -1;
                 after_y = -1;
             }
+            // Only the tiles near enough
+            if (!part || !part->LS_004d1090(DAT_00767b40.field_4[i]->field_10[0],
+                                            DAT_00767b40.field_4[i]->field_10[1], 0))
+                continue;
             Type_0046b560 order;
             const Type_0046b560 *made =
                 order.FUN_0046b560(DAT_00767b40.field_4[i], part, 0, before_x, before_y,

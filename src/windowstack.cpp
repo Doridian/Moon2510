@@ -205,26 +205,6 @@ Class_0073c8d0 *Class_0073c8d0::FUN_00667ca0(int x, int y)
     return FUN_00667a00(x, y) ? this : 0;
 }
 
-// Drawn, and its children; what goes wrong in it is passed over
-void Class_0073c8d0::FUN_00667640(int a)
-{
-    if (field_30 & 0x80)
-        return;
-    int images = field_8.field_8;
-    if (images == 0)
-        return;
-    __try {
-        FUN_0062eb90(a);
-        int i = 0;
-        Class_0073c8d0 *child;
-        while ((child = FUN_005463a0(i)) != 0) {
-            child->FUN_00667640(a & ~2);
-            i++;
-        }
-    } __except (1) {
-    }
-}
-
 // The font of a state, or 0
 __forceinline Type_0065de70 *image_font(Class_0073c898 *look, WORD state)
 {
@@ -511,8 +491,12 @@ extern "C" int __stdcall FUN_00668260(int x, int y, int keys)
 {
     KeptWindow window(DAT_00a3d2c4);
     if ((window.field_0 && DAT_00a3d2a8) || window.set(topmost(x, y))) {
-        if (window->FUN_00667c90(x, y, keys) == 0x10f)
-            return 0x25;
+        int cursor = window->FUN_00667c90(x, y, keys);
+        if (cursor == 0x10f) {
+            if (DAT_00767a68)
+                return 0x25;
+        } else if (cursor != -1)
+            return cursor;
         return 0;
     }
     return 0x24;

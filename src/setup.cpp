@@ -373,16 +373,10 @@ extern "C" void FUN_0040d030();
 
 extern "C" void FUN_00553750();
 extern "C" void FUN_0054bf50();
-extern "C" void FUN_00571090();
+extern "C" int FUN_00571090();
 extern "C" void FUN_00414210();
 extern "C" int FUN_006171b0();
 extern "C" void FUN_006ed750();
-
-// An object without fields: WinMain's object calls these on temporaries
-struct Type_00570bc0 {
-    void FUN_00570bc0();
-    void FUN_00570c50();
-};
 
 class Type_00463280 {
 public:

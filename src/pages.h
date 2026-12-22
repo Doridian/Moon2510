@@ -14,6 +14,7 @@
 #include "widgets.h"
 #include "interface.h"
 #include "index.h"
+#include "mission.h"
 #include "script.h"
 #include "building.h"
 #include "region.h"
@@ -233,7 +234,7 @@ public:
     int field_10;                       // the step it grows by
 };
 
-typedef PageArray<LSType_00715ff0, Class_0072b690> Strings;       // counted strings
+typedef PageArray<LSType_00715ff0, LSClass_0074fc38> Strings;     // counted strings, UTF-16
 typedef PageArray<int, Class_0072b6b0> Words;
 typedef PageArray<Class_0073ae94 *, Class_00733ec0> Meshes;     // counted
 typedef PageArray<Class_0073c668 *, Class_00733d90> Tips;       // counted
@@ -255,6 +256,7 @@ extern "C" const float DAT_00733cc8;
 extern "C" const Type_004e4970 *__stdcall FUN_004e4970(Class_00730aec *object,
                                                        Class_0073ae94 **meshes, int page);
 extern "C" const Type_004e4970 *__stdcall FUN_004e4bd0(int id, Class_0073ae94 **meshes, int page);
+extern "C" const Type_004e4970 *__stdcall FUN_004e4e50(int id, Class_0073ae94 **meshes, int page);
 
 // An object's name, as the pages show it
 extern "C" void __stdcall FUN_004e1fd0(Class_0073d150 *object, LSType_00715ff0 *name);
@@ -280,7 +282,8 @@ extern "C" int DAT_0074656c;            // for the pages, and for elsewhere (0x4
 // The first page, of what's selected (0x274 bytes; constructor 0x4d3360; kind 1)
 class Class_00733ce4 : public Class_0073c5d0 {
 public:
-    virtual int FUN_004e2b60(int a, int b, int c);
+    virtual int FUN_004e2b60(unsigned message, unsigned id, unsigned position);     // a
+                                        // message of its controls
 
     void FUN_004d5490(int a);           // shown again, what's selected having changed
     void FUN_004d5780(int a);           // and its commands
@@ -306,6 +309,8 @@ public:
     void FUN_004d7370();                // several
     void FUN_004d7990(Class_0073d150 *object);      // the texts and bars of an object
     void FUN_004d7ef0();                // the orders' list filled
+    void FUN_004d80f0(Class_00730aec *object, Class_0072dd94 *order, LSType_00715ff0 *text);
+                                        // an order's text
     void FUN_004d8c50(Class_00730aec *object);
     void FUN_004d8ea0(int a, int b, int c, int d, int e, int f, int g, int h, int i, int j);
     void FUN_004d8d50(Class_00730aec *object, int *state, int *hp, int *shield, int *b, int *armour,
@@ -391,20 +396,22 @@ public:
 
     Class_0073bd58 *field_94;           // the picture
     Class_0073b310 *field_98;           // the picture's text
-    int field_9c;                       // 0x4d7990's bits of what it shows
+    int field_9c;                       // DAT_00781450 as its controls were made
     LSType_00715ff0 field_a0;
     Class_0073badc *field_a4;           // its name's
     Class_0073badc *field_a8[6];        // its other texts
-    int field_c0;
+    int field_c0;                       // the picture's text's width
     Class_0073b5e8 *field_c4;           // the first bar
     Class_0073b5e8 *field_c8;
     Class_0073b5e8 *field_cc;           // the second
-    BYTE unknown_d0[0xd8 - 0xd0];
+    int field_d0;                       // the options as its controls were made:
+    int field_d4;                       // DAT_00746588 and DAT_0074658c,
     Class_0073c668 *field_d8;           // a tip, counted
     Class_0073c668 *field_dc;           // the picture's tip, counted
     Class_0073c668 *field_e0[4];        // four more
     Tips field_f0;
-    BYTE unknown_104[0x10c - 0x104];
+    int field_104;                      // DAT_0074657c,
+    int field_108;                      // the commands' tips' width, half of it
     Class_0073b8b0 *field_10c;          // the list of what's selected
     Class_0073b8b0 *field_110;          // the list of its orders
     Class_0073b264 *field_114;          // the buttons of the orders 0xf2 and 0xf3,
@@ -416,20 +423,21 @@ public:
     Class_0073badc *field_12c;
     Class_0073badc *field_130;
     PageArray<Class_0073b264 *, Class_00731084> field_134;  // the commands' buttons
-    BYTE unknown_148[0x14c - 0x148];
+    int field_148;                      // DAT_00746578,
     Tips field_14c;                     // their tips
     Words field_160;
     PageArray<LSType_00715ff0, LSClass_0074faa4> field_174;
     PageArray<int, Class_00733d80> field_188;
     int field_19c;                      // whether it's wider than it's tall
-    RECT field_1a0;
-    RECT field_1b0;
-    BYTE unknown_1c0[0x1c8 - 0x1c0];
+    RECT field_1a0;                     // the room for the commands: with the orders' list
+    RECT field_1b0;                     // shown, and without
+    int field_1c0;                      // the first's left and top, from the page's
+    int field_1c4;
     BYTE field_1c8;                     // the arrows are moved by the two below
     BYTE unknown_1c9[3];
     int field_1cc;
     int field_1d0;
-    BYTE unknown_1d4[0x1d8 - 0x1d4];
+    int field_1d4;                      // DAT_0078144c
     BYTE field_1d8;                     // what it shows: 0 nothing
     BYTE field_1d9;                     // the object is one with a list (kind 0x20101)
     BYTE unknown_1da[2];
@@ -437,14 +445,15 @@ public:
     int field_1e0;                      // how many orders it shows
     int field_1e4;                      // the one it carries out
     DWORD field_1e8;                    // bit 3 of the object's +0x104: the orders repeat
-    BYTE unknown_1ec[4];
+    int field_1ec;                      // and DAT_00746574
     Class_00731024 *field_1f0;          // the commands it can be given (0x48de70)
     int field_1f4;                      // how many have a button
     int field_1f8;                      // the first shown
     int field_1fc;                      // the last shown
     int field_200;                      // how many it shows at once
-    RECT field_204;
-    BYTE unknown_214[0x21c - 0x214];
+    RECT field_204;                     // the room for the texts of several
+    int field_214;                      // its left and top, from the page's
+    int field_218;
     int field_21c;                      // what its texts and bars show, by 0x4d8d50
     int field_220;
     int field_224;
@@ -503,7 +512,7 @@ public:
     virtual int FUN_0071f1df_s51();             // the right button turns the page
     virtual int FUN_0071f1df_s52(int index, int twice);     // an item pressed
     virtual int FUN_0071f1df_s53(int index);    // with the right button: 1 if it's done
-    virtual float FUN_0071f1df_s54();           // how fast their meshes turn
+    virtual float FUN_0071f1df_s54(int a);           // how fast their meshes turn
     virtual const Type_004e4970 *FUN_0071f1df_s55(int index, Class_0073ae94 **meshes);  // an
                                         // item's meshes, nine, and how they're looked at
     virtual int FUN_0071f1df_s56(int index);    // its colour
@@ -548,6 +557,7 @@ public:
     void FUN_004ed3c0();                // its tips closed
     void FUN_004eb8f0(int index, LSType_00715ff0 *text);    // an item's name
     void LS_004ecb90();                 // and given up, out of line
+    void LS_004ed8e0();                 // forget_meshes(), out of line
     void FUN_004ed490();                // and made again
     void FUN_004edcb0(int index, int value);    // an item's first bar, or hidden below 0
     void FUN_004edd50(int index, int value);    // and its second
@@ -738,7 +748,7 @@ public:
     static void __stdcall FUN_004ee630(LSType_00715ff0 *text, LSType_00715ff0 *line);   // 44
     int FUN_004ee660(int index, int twice);     // 52: that building chosen, to be placed
     int FUN_004ee690(int index);        // 53: one being built given up
-    float FUN_004ee6d0();               // 54
+    float FUN_004ee6d0(int a);               // 54
     const Type_004e4970 *FUN_004ee6e0(int index, Class_0073ae94 **meshes);  // 55
 
     PageArray<int, Class_0072b6a0> field_25c;   // the buildings' ids
@@ -763,7 +773,7 @@ public:
     int FUN_004eef30();                 // 34: its kind
     int FUN_004eef40(int index, int twice);     // 52: that building selected
     int FUN_004eefa0(int index);        // 53
-    float FUN_004ef890();               // 54
+    float FUN_004ef890(int a);               // 54
     const Type_004e4970 *FUN_004ef8a0(int index, Class_0073ae94 **meshes);  // 55
     int FUN_004ef8d0(int index);        // 56
     int FUN_004ef910();                 // 58
@@ -791,7 +801,7 @@ public:
     int FUN_004f0030();                 // 34: its kind
     int FUN_004f0040(int index, int twice);     // 52: that unit selected
     int FUN_004f00a0(int index);        // 53
-    float FUN_004f0390();               // 54
+    float FUN_004f0390(int a);               // 54
     const Type_004e4970 *FUN_004f03a0(int index, Class_0073ae94 **meshes);  // 55
     int FUN_004f04f0(int index);        // 56
 };
@@ -826,7 +836,7 @@ public:
     void FUN_004f1e10(RECT *rect);      // 40: the list of sorts takes its room
     int FUN_004f1f00(int index, int twice);     // 52: that vehicle selected
     int FUN_004f1fb0(int index);        // 53
-    float FUN_004f2300();               // 54
+    float FUN_004f2300(int a);               // 54
     const Type_004e4970 *FUN_004f2310(int index, Class_0073ae94 **meshes);  // 55
     int FUN_004f2350(int index);        // 56
     int FUN_004f23a0();                 // 59
@@ -838,6 +848,9 @@ public:
     int field_270;
     Class_0073b8b0 *field_274;          // the list of sorts
     int field_278;                      // to be filled again when its tab is chosen
+    void show_vehicle(Class_0072b6fc *vehicle);
+    void choose_first();                // the first of the sorts there are shown
+
     unsigned field_27c;                 // the sorts it can show, a bit each
     unsigned field_280;                 // those with a vehicle
     int field_284;                      // the sort chosen, or -1 (the game's +0x240)
@@ -855,6 +868,7 @@ public:
     static const Vftable vftable;
 
     Class_00734448 *FUN_004f4ca0(unsigned flags);   // slot 0, the deleting destructor
+    int FUN_004f4d60(Class_0073b520 *tabs, int index, int sort);    // made
     void FUN_004f5480();                // brought up to date
     void FUN_004f58d0();                // filled again
     int FUN_004f6220(int *id, int *index);      // the item the mouse is over: its id
@@ -864,12 +878,32 @@ public:
     int FUN_004f5470();                 // 34: its kind
     int FUN_004f6120(int index, int twice);     // 52: one more made
     int FUN_004f6160(int index);        // 53: one fewer
-    float FUN_004f61d0();               // 54
+    float FUN_004f61d0(int a);               // 54
     const Type_004e4970 *FUN_004f61e0(int index, Class_0073ae94 **meshes);  // 55
 
     void count_text(LSType_00715ff0 &text, int next, int all);    // inline (src/pages.cpp)
 
-    int field_25c;
+    // The constructor, inline
+    static __forceinline void construct_words(PageArray<int, Class_0072b6a0> &words)
+    {
+        set_vftable(&words, &Class_0072b6b0::vftable);
+        words.field_4 = 0;
+        words.field_8 = words.field_c = words.field_10 = 0;
+    }
+    __forceinline Class_00734448 *construct()
+    {
+        FUN_004e4fe0();
+        construct_words(field_260);
+        construct_words(field_274);
+        construct_words(field_288);
+        set_vftable(this, &vftable);
+        field_2a0 = -1;
+        field_2ac = 0;
+        return this;
+    }
+
+    int field_25c;                      // what it makes: 1 on land, 2 on water, 4 in the air,
+                                        // 0x10 the military's, 0x20 the civilians'
     PageArray<int, Class_0072b6a0> field_260;   // the records' ids
     PageArray<int, Class_0072b6a0> field_274;   // how many of each are next in its queue
     PageArray<int, Class_0072b6a0> field_288;   // and in all of it
@@ -887,7 +921,7 @@ public:
     static const Vftable vftable;
 
     Class_00734550 *FUN_004f65a0(unsigned flags);   // slot 0, the deleting destructor
-    int FUN_004f6600(Class_0073b520 *tabs, int index, int sort); // made
+    int FUN_004f6600(Class_0073b520 *tabs, int index, int sort, int counted); // made
     void count_commands();
     void FUN_004f6c50();                // filled again
     void FUN_004f74e0(int index, Class_0073ae94 **meshes, const Type_004e4970 **look);
@@ -897,7 +931,7 @@ public:
     // Its slots
     int FUN_004f6c40();                 // 34: its kind
     int FUN_004f7170(int index, int twice);     // 52
-    float FUN_004f7230();               // 54
+    float FUN_004f7230(int a);               // 54
     const Type_004e4970 *FUN_004f7240(int index, Class_0073ae94 **meshes);  // 55
 
     // The constructor, inline
@@ -944,6 +978,7 @@ struct Type_00780ee4 {
     PageArray<int, Class_0072b6a0> field_8;     // the first item each page showed
 
     Type_00780ee4 *FUN_004972e0(unsigned flags);    // the deleting destructor
+    void LS_00498710();                 // and the destructor
 
     __forceinline void destroy()
     {

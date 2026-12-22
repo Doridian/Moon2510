@@ -32,10 +32,19 @@ extern "C" void __cdecl FUN_004a7da0(const char *text, ...);
 // A part of a unit, held at its base's +0x48 (0x44 bytes)
 class Class_00739ec0 : public Class_00730aec {
 public:
+    static const Vftable vftable;
+
     virtual int FUN_0055aea0(Class_007372b8 *owner);
 
     Class_00739ec0 *FUN_0055ae50();     // the constructor
     void FUN_0055afe0();                // off the map, if it's on it
+
+    // Its own functions in the bases' slots (src/unitpart.cpp)
+    Class_00739ec0 *FUN_0055ae70(unsigned flags);   // 3: the deleting destructor
+    void FUN_0055af40();                // 5
+    int FUN_0055af60(Class_0073d078 *stream);   // 1: read
+    int FUN_0055afa0(Class_0073d078 *stream);   // 2: written
+    int FUN_0055aed0(int x, int y, int layer, int d, int flags);    // 13: put on the map
 };
 
 __forceinline int size_of(int value)
@@ -97,6 +106,8 @@ struct Type_0075e160 {
 // the first the sorted one's base, whose destructor stores it
 class Class_0072b6ec {
 public:
+    typedef Type_0075e160 Element;
+
     virtual unsigned FUN_00404110();
     virtual int FUN_004157c0(Class_0073d078 *stream);   // read, and
     virtual int FUN_00415930(Class_0073d078 *stream);   // written: 1

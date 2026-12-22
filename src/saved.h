@@ -42,15 +42,15 @@ static __forceinline void let_go(Type_006f67d0 &entry)
 static __forceinline int save_last()
 {
     int time;
-    LSType_00715ff0 title;
-    title.init();
     Type_006fe590 file;
     file.init();
+    LSType_00715ff0 title;
+    title.init();
     FUN_00467760(&file, 999999);
     FUN_00467360(&title, &time);
     int saved = FUN_004655d0(file.field_0->field_c, title.field_0->field_c, 0);
-    drop(file);
-    title.release();
+    title.destroy();
+    file.release();
     return saved;
 }
 

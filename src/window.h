@@ -149,7 +149,7 @@ public:
         Type_006cde90 found;
         found.field_0 = 0;
         field_10.find(state, found);
-        const int *values = found.field_0->field_8.FUN_0065bfe0(kind);
+        const int *values = found.field_0 ? found.field_0->field_8.FUN_0065bfe0(kind) : 0;
         found.let_go();
         return values;
     }
@@ -158,7 +158,7 @@ public:
         Type_006cde90 found;
         found.field_0 = 0;
         field_10.FUN_004961e0(state, &found.field_0);
-        const int *values = found.field_0->field_8.FUN_0065bfe0(kind);
+        const int *values = found.field_0 ? found.field_0->field_8.FUN_0065bfe0(kind) : 0;
         found.FUN_006cde90();
         return values;
     }
@@ -178,7 +178,7 @@ public:
         Type_006cde90 found;
         found.field_0 = 0;
         field_10.FUN_004961e0(state, &found.field_0);
-        const int *values = found.field_0->field_8.FUN_0065bfe0(kind);
+        const int *values = found.field_0 ? found.field_0->field_8.FUN_0065bfe0(kind) : 0;
         if (found.field_0)
             found.field_0->FUN_00462c20();
         return values;
@@ -189,7 +189,7 @@ public:
         Type_006cde90 found;
         found.field_0 = 0;
         field_10.find(state, found);
-        const int *values = found.field_0->field_8.FUN_0065bfe0(kind);
+        const int *values = found.field_0 ? found.field_0->field_8.FUN_0065bfe0(kind) : 0;
         if (found.field_0)
             found.field_0->FUN_00462c20();
         return values;
@@ -210,7 +210,7 @@ public:
         Type_006cde90 found;
         found.field_0 = 0;
         field_10.find(state, found);
-        const int *values = found.field_0->field_8.FUN_0065bfe0(kind);
+        const int *values = found.field_0 ? found.field_0->field_8.FUN_0065bfe0(kind) : 0;
         found.FUN_006cde90();
         return values;
     }
@@ -514,7 +514,6 @@ public:
     class Class_0073c8ac *LS_0063be90(int line, int index);     // the character after this one, or 0
     int LS_0063bef0(Class_0073c8ac *character);     // scrolled up to it if it's below: whether it
                                         // still is
-    void LS_0067a8b0(int how);          // and its children's
     void LS_0067a900();                 // its text scrolled so that its last line ends at its top,
     void LS_0067a980();                 // its first starts at its bottom
     void LS_0067db50(DWORD now, int from);  // or on, as long as it does
@@ -982,7 +981,7 @@ public:
     Class_0073c668 *FUN_0063a730();     // the constructor
     // Made: the text, where it shows, which edge of its text is straight
     // (field_58's bits 29 and 30), its look and its place, or 0 for there
-    int FUN_0063a850(const WCHAR *text, const RECT *over, int align, Class_0073c898 *look,
+    int FUN_0063a850(const WCHAR *text, const RECT *over, unsigned flags, Class_0073c898 *look,
                      const RECT *place, Class_0073c8d0 *control);
     // Made for a control, which holds it
     int FUN_0063a7c0(const WCHAR *text, Class_0073badc *control, int align, Class_0073c898 *look,
@@ -1100,6 +1099,13 @@ public:
     int FUN_0063a1f0(int x, int y, int keys);           // slot 20
     int FUN_0063a220(int x, int y, int keys);           // slot 21
     int FUN_0063a250(int x, int y, int keys);           // slot 22
+    int LS_00649810(int x, int y, int turned, int keys);    // Lost Souls' slot 21, the wheel's,
+    int LS_00649a70(int x, int y, int keys);    // and those of the other two buttons
+    int LS_00649aa0(int x, int y, int keys);
+    int LS_00649b30(int x, int y, int keys);
+    int LS_00649b60(int x, int y, int keys);
+    int LS_00649b90(int x, int y, int keys);
+    int LS_00649bd0(int x, int y, int keys);
     int FUN_0063a280(int key, int b);                   // slot 23
     int FUN_0063a2b0(int key, int b);                   // slot 24
     void FUN_0063a350(Class_0073c8d0 *child, int capture);  // slot 29
@@ -1167,5 +1173,8 @@ static __forceinline void clear_window(T *&slot)
     T *none = 0;
     set_window(slot, none);
 }
+
+// A window put below all the others shown (src/windowbase.cpp)
+extern "C" void __stdcall LS_0067c2f0(Class_0073c8d0 *window);
 
 #endif

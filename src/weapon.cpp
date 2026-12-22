@@ -2531,14 +2531,6 @@ void Class_00732114::FUN_0049e670()
 
 // --- only in Lost Souls ---------------------------------------------------------
 
-// Its target dropped and its shots ended, wherever it is with them
-void Class_0072d8d4::LS_004508c0()
-{
-    Shots<ByDeleting, Inline>::end(this);
-    drop_target(this);
-    turn_back(this);
-}
-
 // Done with a target: its unit told, and it turns back
 static __forceinline void done_with(Class_0072d8d4 *weapon, int how)
 {

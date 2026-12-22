@@ -88,10 +88,10 @@ public:
 // The slots are written by tools/vtable.py (00730f90 0073d138)
 class Class_00730f90 : public Class_0073d138 {
 public:
-    virtual int FUN_0047cfa0();
+    virtual void FUN_0047cfa0();        // a game begins
     virtual int FUN_0047e0b0(int a);
     virtual void FUN_0047d950(Class_0073a940 *level);  // a level shown first: its part's
-    virtual int FUN_0047d9a0(Class_0073a940 *level, int b);  // and one destroyed
+    virtual void FUN_0047d9a0(Class_0073a940 *level, int b);  // and one destroyed
     virtual int FUN_00482ac0(Class_00730aec *object);  // the cursor's number
                                                 // over an object, and over a tile
     virtual int FUN_004827c0(int x, int y);
@@ -109,16 +109,27 @@ public:
     virtual int FUN_004882c0(int a, int b);
     virtual int FUN_0048a3a0(Class_0073b1bc *window, unsigned message, int id, int param);
                                         // the procedure of the game's windows (0x654da0)
-    virtual int FUN_00481a20();  // arguments unknown
-    virtual int FUN_004834d0(int a, int b);
+    virtual void FUN_00481a20();        // the cursors, by what's selected
+    // What's shown and selected of a level, by index, or -1 for all, forgotten;
+    // pages: the panel's pages emptied too
+    virtual void FUN_004834d0(int index, int pages);
     virtual void FUN_00488d60(Held<Class_00730aec> object);   // the left button on an object
     virtual void FUN_004889f0(int x, int y);    // and on a tile
-    virtual int FUN_004834c0();
+    virtual void FUN_004834c0();
     virtual int FUN_00481e10(Class_00730aec *object);
     virtual int FUN_00481c60(int x, int y);
     virtual class Class_0073ca8c *FUN_0048a390();     // the menu on the bar
 
+    static const Vftable vftable;
+
     Class_00730f90 *FUN_0047b4b0();     // the constructor
+    void FUN_0047bbd0();                // the destructor
+    Class_00730f90 *FUN_0047ba20(unsigned flags);   // slot 3: the deleting destructor
+    void FUN_0047c130();                // a game loaded: its menu, and the files forgotten
+    int FUN_0047c300(Class_0073d078 *stream);   // slot 1: read
+    int FUN_0047c790(Class_0073d078 *stream);   // slot 2: written
+    Class_0072b6fc *FUN_0047edd0();     // the one vehicle selected, or 0
+    void FUN_0048a8d0();                // the panel brought up to date
 
     // Text to the console in a level: SetConsoleText2's, and with a colour,
     // SetConsoleTextCol2's
@@ -188,6 +199,7 @@ public:
     void FUN_0047d370();                // the game shown: a player's files given to it
     int cursor(int index);              // inline: a cursor,
     Class_0073d150 *only();             // and the one selected, 0 for none or several
+    Class_0072b6fc *own_building();     // the building of its own that is, or 0
     int FUN_0047f640();                 // whether the first is the player's and takes orders
     void FUN_00489e10(int a);
     void FUN_00489f80(int a, int b, int c);     // what the interface shows of it, again
@@ -195,8 +207,9 @@ public:
     void FUN_0047f9e0(Class_00730aec *object);  // the object's level's bit in +0x328 set
 
     // An item of a page pressed (src/pages.cpp)
-    void FUN_0048bc80(Class_0073d150 *object, int a, int ctrl, int shift);  // selected
-    void FUN_0048bea0(Class_0073d150 *object);
+    void FUN_0048bc80(Class_0073d150 *object, int a, int ctrl, int shift,
+                      int anothers);    // selected; another player's too, if it's seen
+    void FUN_0048bea0(Class_0073d150 *object, int anothers);    // looked at
     void FUN_0048c030(int index, int a, int ctrl);  // a unit with a list, by its place
     void FUN_0048c1b0(int index);
     void FUN_0048c410(int id);          // a building chosen to be put somewhere
@@ -222,7 +235,7 @@ public:
                                         // is over go to: 0 without one
     void FUN_006c58d0();                // the screen made in the state 3 (0x64f0f0)
     int FUN_00483d00(int key, int pressed);     // a key's command, given
-    int FUN_00483e00(int command, int pressed, int a);
+    void FUN_00483e00(int command, int pressed, int a);
     void FUN_00486e40();                // the next tab,
     void FUN_00486f30();                // and the labs' panel's
     void FUN_004891f0(int keys);
@@ -245,6 +258,25 @@ public:
     void FUN_00484c40();                // the three dialogs' commands
     void FUN_00484e20(int a);
     void FUN_00485360();
+    void FUN_004855d0();                // the allies' dialog, in a game of one level
+    void FUN_00485740();                // money given: with 0 to those selected's owner's allies,
+    void FUN_004858a0();                // and with 1
+    // Where the view goes
+    void FUN_00485a20();                // where the building selected sends what it makes
+    void FUN_00485c70();                // the last places something happened, one after another
+    void FUN_00485f70();                // the unit selected followed, or no longer
+    void FUN_0048b330(Class_0073d150 *object);  // to an object,
+    void FUN_0048b4b0(int x, int y, int layer); // and a tile
+    void LS_00488a20(int number);       // where the view is, kept,
+    void LS_00488d00(int number);       // and gone back to
+    void LS_00488e90();                 // the player's next unit
+    void LS_004891d0();                 // where the first transporter selected takes things from,
+    void LS_00489400();                 // and where it puts them
+    // The groups, by number: made of what's selected, and selected
+    void FUN_00486720(int group);
+    void FUN_00486b40(int group);
+    // A building of a kind (FUN_004876f0's) chosen to be put somewhere
+    void FUN_00487550(int kind, int second);
 
     // The commands (src/orders.cpp): one given to what's selected, or sent
     // to the machines of a game of several, with the objects it's for (0:
@@ -292,6 +324,11 @@ public:
     void FUN_00489db0();                // 0xf4
     void FUN_0048b0f0();                // 0xf7, while +0x28c is set
     void FUN_0048b160();                // 0xf4, and +0x28c cleared
+    void FUN_0048b1c0(int bar);         // a bar of the selection's pressed (0x4e2b60)
+    void FUN_0048b5c0(int line);        // one of what's selected, by its line, with the right
+                                        // button
+    void FUN_0048b820();                // the picture of what's selected, with it
+    void FUN_0048c620(int line);        // and one of its orders
     void FUN_0048d330(int item);        // 0x116: a research item queued
     void FUN_0048d390(int item);        // 0x117
     void FUN_0048d3f0(int item);        // 0x118

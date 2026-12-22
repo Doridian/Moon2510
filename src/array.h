@@ -312,6 +312,7 @@ public:
 
     static const Vftable vftable;
 
+    void FUN_00438a50();                // the destructor, out of line
     void FUN_006c5cd0(int size, int grow, int a);   // MFC's SetSize, out of line
 
     typedef int Element;
