@@ -623,3 +623,191 @@ void Class_00733ce4::FUN_004d8ea0(int state, int hp, int shield, int most_shield
         field_a8[line]->FUN_0062b8c0(&DAT_00781394);
     }
 }
+
+// --- its controls, by what it shows -----------------------------------------
+
+// The bars as they are with the texts: the first two of the object's life,
+// one or the other by whether it has a shield, and the shield's
+static __forceinline void show_bars(Class_00733ce4 *page)
+{
+    if (page->field_cc && DAT_00781414 && ((Class_0072b6fc *)DAT_00781414)->field_a4) {
+        if (page->field_c4)
+            page->field_c4->FUN_0062b3e0(0);
+        if (page->field_c8)
+            page->field_c8->FUN_0062b3e0(5);
+    } else {
+        if (page->field_c4)
+            page->field_c4->FUN_0062b3e0(5);
+        if (page->field_c8)
+            page->field_c8->FUN_0062b3e0(0);
+    }
+    if (page->field_cc) {
+        if (DAT_00781414 && ((Class_0072b6fc *)DAT_00781414)->field_a4)
+            page->field_cc->FUN_0062b3e0(5);
+        else
+            page->field_cc->FUN_0062b3e0(0);
+    }
+}
+static __forceinline void hide_bars(Class_00733ce4 *page)
+{
+    if (page->field_c4)
+        page->field_c4->FUN_0062b3e0(0);
+    if (page->field_c8)
+        page->field_c8->FUN_0062b3e0(0);
+    if (page->field_cc)
+        page->field_cc->FUN_0062b3e0(0);
+}
+
+// The picture's tip closed and its text emptied, the name and the texts
+// shown (5) or hidden (0)
+static __forceinline void show_texts(Class_00733ce4 *page, int name, int texts)
+{
+    close_tip_called(page->field_dc);
+    empty_text(page->field_a0);
+    page->field_a4->FUN_0062b3e0(name);
+    for (int i = 0; i < 6; i++)
+        page->field_a8[i]->FUN_0062b3e0(texts);
+}
+
+// The orders' list and its four buttons, if there's one
+static __forceinline void show_orders(Class_00733ce4 *page, int how)
+{
+    page->field_110->FUN_0062b3e0(how);
+    for (int i = 0; i < 4; i++)
+        (&page->field_114)[i]->FUN_0062b3e0(how);
+}
+static __forceinline void hide_orders(Class_00733ce4 *page)
+{
+    show_orders(page, 0);
+    for (int i = 0; i < 4; i++)
+        close_tip(page->field_e0[i]);
+}
+
+// The arrows moved to where they are with the orders' list, or back
+static __forceinline void move_arrows(Class_00733ce4 *page, int moved)
+{
+    if (page->field_1c8 == moved)
+        return;
+    if (moved) {
+        page->field_124->FUN_00667b20(page->field_1cc, page->field_1d0);
+        page->field_128->FUN_00667b20(page->field_1cc, page->field_1d0);
+    } else {
+        page->field_124->FUN_00667b20(-page->field_1cc, -page->field_1d0);
+        page->field_128->FUN_00667b20(-page->field_1cc, -page->field_1d0);
+    }
+    page->field_1c8 = moved;
+}
+
+// The arrows and what's beside them
+static __forceinline void show_arrows(Class_00733ce4 *page, int arrows, int first, int second)
+{
+    page->field_124->FUN_0062b3e0(arrows);
+    page->field_128->FUN_0062b3e0(arrows);
+    page->field_12c->FUN_0062b3e0(first);
+    page->field_130->FUN_0062b3e0(second);
+}
+
+static __forceinline void close_600f(Class_00733ce4 *page)
+{
+    Class_0073badc *control = (Class_0073badc *)page->FUN_0062a140(0x600f);
+    if (control)
+        control->FUN_0062b190();
+}
+
+// For a unit, the player's own or not: a list of its orders too
+void Class_00733ce4::FUN_004d5f00(int own, Class_00730aec *object)
+{
+    field_1d8 = 1;
+    field_94->FUN_0062b3e0(5);
+    if (DAT_00746570) {
+        field_98->FUN_0062b3e0(5);
+        if (object && (object->FUN_00404110() & 0x20101) == 0x20101)
+            hide_bars(this);
+        else
+            show_bars(this);
+        show_texts(this, 5, 0);
+    } else {
+        field_98->FUN_0062b3e0(0);
+        hide_bars(this);
+        show_texts(this, 0, 5);
+    }
+    if (own) {
+        field_10c->FUN_0062b3e0(0);
+        if (DAT_00746574) {
+            show_orders(this, 5);
+            FUN_004e3520();
+        }
+        move_arrows(this, 0);
+        show_arrows(this, 5, 5, 0);
+    } else {
+        field_10c->FUN_0062b3e0(0);
+        if (DAT_00746574)
+            hide_orders(this);
+        show_arrows(this, 0, 0, 0);
+        FUN_004e33b0();
+    }
+    close_600f(this);
+}
+
+// For several: the list of them, without texts
+void Class_00733ce4::FUN_004d6350(int own)
+{
+    field_1d8 = 2;
+    field_10c->FUN_0062b3e0(5);
+    field_94->FUN_0062b3e0(0);
+    field_98->FUN_0062b3e0(0);
+    hide_bars(this);
+    show_texts(this, 0, 0);
+    if (own) {
+        if (DAT_00746574) {
+            show_orders(this, 5);
+            FUN_004e3520();
+        }
+        move_arrows(this, 0);
+        show_arrows(this, 5, 5, 0);
+    } else {
+        if (DAT_00746574)
+            hide_orders(this);
+        show_arrows(this, 0, 0, 0);
+        FUN_004e33b0();
+    }
+    close_600f(this);
+}
+
+// For a building or a transporter: no orders
+static __forceinline void show_place(Class_00733ce4 *page, int own)
+{
+    page->field_94->FUN_0062b3e0(5);
+    if (DAT_00746570) {
+        page->field_98->FUN_0062b3e0(5);
+        show_bars(page);
+        show_texts(page, 5, 0);
+    } else {
+        page->field_98->FUN_0062b3e0(0);
+        hide_bars(page);
+        show_texts(page, 0, 5);
+    }
+    page->field_10c->FUN_0062b3e0(0);
+    if (DAT_00746574)
+        hide_orders(page);
+    if (own) {
+        move_arrows(page, 1);
+        show_arrows(page, 5, 0, 5);
+    } else {
+        show_arrows(page, 0, 0, 0);
+        page->FUN_004e33b0();
+    }
+    close_600f(page);
+}
+
+void Class_00733ce4::FUN_004d6730(int own)
+{
+    field_1d8 = 3;
+    show_place(this, own);
+}
+
+void Class_00733ce4::FUN_004d6b80(int own)
+{
+    field_1d8 = 4;
+    show_place(this, own);
+}

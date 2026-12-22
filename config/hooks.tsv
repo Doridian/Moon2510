@@ -2551,6 +2551,10 @@
 004d5e70	FUN_004d5e70	match
 004d5ea0	FUN_004d5ea0	match
 004d5ed0	FUN_004d5ed0	match
+004d5f00	FUN_004d5f00	equiv	registers and shared tails; equivcheck differs only in what it takes a virtual call to pop: the original pushes the argument before a branch
+004d6350	FUN_004d6350	equiv	registers and shared tails; equivcheck differs only in what it takes a virtual call to pop: the original pushes the argument before a branch
+004d6730	FUN_004d6730	equiv	registers and shared tails; equivcheck differs only in what it takes a virtual call to pop: the original pushes the argument before a branch
+004d6b80	FUN_004d6b80	equiv	registers and shared tails; equivcheck differs only in what it takes a virtual call to pop: the original pushes the argument before a branch
 004d6fd0	FUN_004d6fd0	equiv	a second null test before the tips' delete, dropped by the original's compiler; order
 004d71d0	FUN_004d71d0	equiv	registers; the list's walk keeps its index in a register in ours
 004d7370	FUN_004d7370	equiv	registers and the walk's index; equivcheck: one run of 528 stops at a leftover return address on the stack
