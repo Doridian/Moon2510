@@ -40,7 +40,7 @@ import os
 import re
 import struct
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple
@@ -438,7 +438,7 @@ def compare(obj: Coff, fn: Function, exe: Exe, addr: int, verbose: bool = False)
                     conflicts.add((y, x))
             elif not anonymous(target.name) and not anonymous(x):
                 proposals[y] = x  # ours names what the original doesn't yet
-    ratio = difflib.SequenceMatcher(None, [x for x, _ in a], [x for x, _ in b], autojunk=False).ratio()
+    ratio = similarity([x for x, _ in a], [x for x, _ in b])
     status = ("match" if not conflicts else "reloc") if same_bytes else f"{ratio * 100:.0f}%"
     print(f"{status:>6}  {addr:08x}  {plain(name)}{note}")
     if verbose and proposals:
@@ -453,6 +453,17 @@ def compare(obj: Coff, fn: Function, exe: Exe, addr: int, verbose: bool = False)
         for line in difflib.unified_diff(tb, ta, "original", "ours", lineterm="", n=3):
             print("        " + line)
     return status
+
+
+def similarity(a: Sequence[object], b: Sequence[object], piece: int = 4000) -> float:
+    """difflib's ratio; of a long function (ScriptNatives_RegisterAll has 39,892
+    instructions, which would take minutes) piece by piece, each beside the
+    same part of the other."""
+    n = max(len(a), len(b)) // piece + 1
+    ratios = [difflib.SequenceMatcher(None, a[len(a) * i // n:len(a) * (i + 1) // n],
+                                      b[len(b) * i // n:len(b) * (i + 1) // n], autojunk=False).ratio()
+              for i in range(n)]
+    return sum(ratios) / n
 
 
 def described(exe: Exe, addr: int) -> str:

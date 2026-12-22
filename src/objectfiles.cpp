@@ -24,9 +24,13 @@
 #include "lists.h"
 #include "found.h"
 #include "mission.h"
+#include "building.h"
+#include "effects.h"
+#include "script.h"
 
 extern "C" void *__stdcall FUN_00460ff0(unsigned size);
 extern "C" const GUID DAT_00730960;                 // the null one
+extern "C" const GUID DAT_0073ded8;                 // and another copy of it
 extern "C" const char DAT_007455b4[];               // the pattern of the scripts' names
 
 // --- entries by name -------------------------------------------------------
@@ -564,4 +568,624 @@ extern "C" int __stdcall FUN_00478740(const char *text)
     release(made);
     record.FUN_004b9460();
     return 1;
+}
+
+// --- a unit's scripts ------------------------------------------------------
+
+extern "C" Class_0072b6a0 DAT_0076bf78;     // the sorts of the scripts there are
+extern "C" BYTE DAT_0076bf8c;
+extern "C" void __cdecl FUN_00476420();
+
+extern "C" void __stdcall FUN_00475970(unsigned kind, int weapon, int b, GUID *id, int first);
+
+// The scripts a kind of unit can have, the one it's given first ahead of the
+// others
+extern "C" void __stdcall FUN_00475ff0(unsigned kind, int weapon, int b, Class_007309d0 *ids,
+                                       LSClass_00751158 *titles)
+{
+    LSType_00715ff0 title;
+    title.init();
+    if (!(DAT_0076bf8c & 1)) {
+        DAT_0076bf8c |= 1;
+        construct_array(&DAT_0076bf78);
+        atexit(FUN_00476420);
+    }
+    if (DAT_0076bf78.field_8 > 0)
+        DAT_0076bf78.field_8 = 0;
+    FUN_00475ac0(ids, titles, &DAT_0076bf78);
+    int count = ids->field_8;
+    for (int i = 0; i < count; ) {
+        if (LS_004780f0(kind, DAT_0076bf78.field_4[i], weapon, b)) {
+            i++;
+            continue;
+        }
+        int after = ids->field_8 - i - 1;
+        if (after)
+            memcpy(&ids->field_4[i], &ids->field_4[i + 1], after * sizeof(GUID));
+        ids->field_8--;
+        after = titles->field_8 - i - 1;
+        FUN_006ffd10(&titles->field_4[i], 1);
+        if (after)
+            memcpy(&titles->field_4[i], &titles->field_4[i + 1], after * sizeof(int));
+        titles->field_8--;
+        after = DAT_0076bf78.field_8 - i - 1;
+        if (after)
+            memcpy(&DAT_0076bf78.field_4[i], &DAT_0076bf78.field_4[i + 1], after * sizeof(int));
+        DAT_0076bf78.field_8--;
+        count--;
+    }
+
+    GUID first;
+    FUN_00475970(kind, weapon, b, &first, 1);
+    for (int j = 0; j < ids->field_8; j++) {
+        if (memcmp(&ids->field_4[j], &first, sizeof(GUID)))
+            continue;
+        title.ref(&titles->field_4[j]);
+        int after = ids->field_8 - j - 1;
+        if (after)
+            memcpy(&ids->field_4[j], &ids->field_4[j + 1], after * sizeof(GUID));
+        ids->field_8--;
+        after = titles->field_8 - j - 1;
+        FUN_006ffd10(&titles->field_4[j], 1);
+        if (after)
+            memcpy(&titles->field_4[j], &titles->field_4[j + 1], after * sizeof(int));
+        titles->field_8--;
+
+        int size = ids->field_8;
+        if (size <= 0)
+            ids->FUN_004741c0(1, -1, 1);
+        else {
+            ids->FUN_004741c0(size + 1, -1, 1);
+            FUN_0071eb10(&ids->field_4[1], &ids->field_4[0], size * sizeof(GUID));
+            memset(&ids->field_4[0], 0, sizeof(GUID));
+        }
+        ids->field_4[0] = first;
+        size = titles->field_8;
+        if (size <= 0)
+            titles->FUN_004095a0(1, -1, 1);
+        else {
+            titles->FUN_004095a0(size + 1, -1, 1);
+            FUN_006ffd10(&titles->field_4[size], 1);
+            FUN_0071eb10(&titles->field_4[1], &titles->field_4[0], size * sizeof(int));
+            FUN_006ffcf0(&titles->field_4[0], 1);
+        }
+        titles->field_4[0].ref(&title);
+        break;
+    }
+    if (DAT_0076bf78.field_8 > 0)
+        DAT_0076bf78.field_8 = 0;
+    title.release();
+}
+
+// --- an object made --------------------------------------------------------
+
+// Of an entry, for a player's part of a level (0 for nobody's), or 0
+static __forceinline Class_00730aec *make_of(unsigned id, Class_00733b90 *part)
+{
+    Class_00730aec *kept = 0;
+    Class_00730aec *made
+        = (Class_00730aec *)FUN_006fff30(DAT_00767ac0.values_by_id(id)->word);
+    if (!made || !made->FUN_004768f0(id)) {
+        release(made);
+        release(kept);
+        return 0;
+    }
+    release(kept);
+    kept = made;
+    if (part && !made->FUN_004776b0(part)) {
+        FUN_00497010((Class_0073d150 **)&kept);
+        return 0;
+    }
+    made->FUN_00547ac0(-1);
+    made->FUN_004a7da0();
+    kept->field_8++;
+    made = kept;
+    FUN_00497010((Class_0073d150 **)&kept);
+    return made;
+}
+
+#define FAILED                                                                  \
+    {                                                                           \
+        release(second);                                                        \
+        release(item);                                                          \
+        release(made);                                                          \
+        return 0;                                                               \
+    }
+
+static __forceinline int is_first(Class_00733b90 *part)
+{
+    return part ? part->field_8->field_4c == 1 : 1;
+}
+
+// What a production record makes, for a player's part of a level: with what's
+// in its places, its script and its name. 0 if any of it can't be.
+extern "C" Class_0073d150 *__stdcall FUN_00474d90(const Class_00732cc0 *record,
+                                                  Class_00733b90 *part)
+{
+    Class_00730aec *item = 0;
+    Class_00730aec *second = 0;
+    int weapon, b;
+    int entry = record->field_8;
+    unsigned kind = FUN_00475710(record, &weapon, &b);
+    Class_0072b6fc *made = (Class_0072b6fc *)FUN_006fff30(kind);
+    if (!made)
+        return 0;
+    if (!made->FUN_004768f0(entry) || part && !made->FUN_004776b0(part)) {
+        release(made);
+        return 0;
+    }
+    made->FUN_00547ac0(-1);
+    made->FUN_00547ac0_s11(record->field_4);
+    if (record->field_18 != -1)
+        made->FUN_00547ac0_s10(record->field_18);
+    for (int i = 0; i < 4; i++) {
+        int id = record->field_2c[i].field_0;
+        if (id == -1)
+            continue;
+        Class_00730aec *next
+            = (Class_00730aec *)FUN_006fff30(DAT_00767ac0.values_by_id(id)->word);
+        if (!next || !next->FUN_004768f0(id)) {
+            release(next);
+            FAILED
+        }
+        release(item);
+        item = next;
+        if (!made->FUN_00667c90(item, i, 0))
+            FAILED
+        item->FUN_00547ac0(-1);
+        id = record->field_2c[i].field_4;
+        if (id == -1)
+            continue;
+        next = (Class_00730aec *)FUN_006fff30(DAT_00767ac0.values_by_id(id)->word);
+        if (!next || !next->FUN_004768f0(id)) {
+            release(next);
+            FAILED
+        }
+        release(second);
+        second = next;
+        if (!made->FUN_00667c90(second, i, 1))
+            FAILED
+        second->FUN_00547ac0(-1);
+    }
+    if ((made->FUN_00404110() & 0x400101) == 0x400101) {
+        GUID id;
+        Class_0073ceec *script;
+        if (!memcmp(&record->field_1c, &DAT_0073ded8, sizeof(GUID))) {
+            FUN_00475970(kind, weapon, b, &id, is_first(part));
+            script = FUN_006cf5b0(id);
+        } else {
+            script = FUN_006cf5b0(record->field_1c);
+            if (!script) {
+                FUN_00475970(kind, weapon, b, &id, is_first(part));
+                script = FUN_006cf5b0(id);
+            }
+        }
+        if (!script)
+            FAILED
+        made->FUN_00547ac0_s9((int)script);
+        if (record->field_4c.field_0->field_8)
+            ((Class_0073619c *)made)->field_118.ref(&record->field_4c);
+        else if (record->field_4 == -1) {
+            LSType_00715ff0 name;
+            ((Class_0073619c *)made)->field_118.ref(FUN_0052b650(&name, record));
+            name.release();
+        }
+        script->FUN_006cef40();
+    }
+    made->FUN_004a7da0();
+    made->field_8++;
+    release(second);
+    release(item);
+    release(made);
+    return made;
+}
+
+// --- and of the console's text ---------------------------------------------
+
+// What's in a record's places, from their names, up to the first that can't be
+static __forceinline void read_places(Class_00732cc0 &record, char names[5][256], int &i)
+{
+    for (i = 1; i < 5; i++) {
+        char *name = names[i];
+        if (!*name)
+            continue;
+        char *second = strchr(name, '@');
+        if (second) {
+            *second = 0;
+            int id = DAT_00767ac0.FUN_004ba660(name);
+            if (id == -1 || place_taken(record.field_8, i - 1))
+                break;
+            record.field_2c[i - 1].field_0 = id;
+            id = DAT_00767ac0.FUN_004ba660(second + 1);
+            if (id == -1)
+                break;
+            record.field_2c[i - 1].field_4 = id;
+        } else {
+            int id = DAT_00767ac0.FUN_004ba660(name);
+            if (id == -1)
+                break;
+            if (!place_taken(record.field_8, i - 1))
+                record.field_2c[i - 1].field_0 = id;
+        }
+    }
+}
+
+template <class T>
+static __forceinline void keep_within(T &value, int least, int most)
+{
+    if (value < least)
+        value = least;
+    else if (value > most)
+        value = most;
+}
+
+// A level's index among those open, or -1
+static __forceinline int level_index(Class_0073a940 *level)
+{
+    for (int i = 0; i < 4; i++)
+        if (DAT_00767aac[i] == level)
+            return i;
+    return -1;
+}
+
+// What an object has left of its strength: in percent, and what it has destroyed
+static __forceinline void set_strength(Class_0072b6fc *object, int strength, int destroyed,
+                                       int electronics)
+{
+    if ((object->FUN_00404110() & 0x101) == 0x101) {
+        object->field_3c = object->field_3c * strength / 100;
+        object->field_b8 = destroyed;
+        object->field_9a = (electronics << 10) / 100;
+        if (object->field_10[0x48 / 4] < object->field_9a)
+            object->FUN_00411e50();
+    } else if ((object->FUN_00404110() & 0x201) == 0x201) {
+        object->field_3c = object->field_3c * strength / 100;
+    }
+}
+
+static __forceinline Class_00733060 *make_bridge()
+{
+    Class_00733060 *bridge = (Class_00733060 *)FUN_006f32e0(sizeof(Class_00733060));
+    return bridge ? bridge->FUN_004bdae0() : 0;
+}
+
+#define MADE_NONE                                                               \
+    {                                                                           \
+        record.FUN_004b9460();                                                  \
+        return 0;                                                               \
+    }
+
+// Of its tile, angle, player, strength, what it destroyed, its electronics,
+// its shield and its names, or a bridge of its entry's id, on the current level
+extern "C" Class_0073d150 *__stdcall FUN_00478ae0(const char *text)
+{
+    Class_00732cc0 record;
+    record.FUN_004b9140();
+    char names[5][256];
+    int kind;
+    for (kind = 0; kind < 5; kind++)
+        names[kind][0] = 0;
+    int id, x, y, angle, height;
+    if (sscanf(text, "bridge %d, %d, %d, %d, %d, %d", &id, &x, &y, &angle, &height, &kind) == 6) {
+        Class_00733060 *bridge = make_bridge();
+        bridge->FUN_004768f0(id);
+        bridge->FUN_004be510(x, y, angle, height, kind);
+        release(bridge);
+        record.FUN_004b9460();
+        return bridge;
+    }
+    int number, strength, destroyed, electronics, shield;
+    if (sscanf(text, "%d, %d, %d, %d, %d, %d, %d, %d %s # %s %s %s %s", &x, &y, &angle, &number,
+               &strength, &destroyed, &electronics, &shield, names[0], names[1], names[2],
+               names[3], names[4]) < 9)
+        MADE_NONE
+    keep_within(strength, 0, 100);
+    keep_within(destroyed, 0, 1020);
+    keep_within(electronics, 0, 100);
+    keep_within(shield, -1, 2);
+    if (!names[0][0] || (id = DAT_00767ac0.FUN_004ba660(names[0])) == -1 || number < 0
+        || number > 15)
+        MADE_NONE
+    const Type_00550230 *values = DAT_00767ac0.values_by_id(id);
+    if ((values->word & 0x10101) == 0x10101 && values[0x7c / 4].word == 0x19)
+        id = FUN_0042ff60(id, !on_ground());
+    record.field_8 = id;
+    if ((values->word & 0x101) == 0x101 && (int)values[0x68 / 4].word >= 0)
+        record.field_18 = shield;
+    read_places(record, names, kind);
+
+    Class_00733b90 *part = 0;
+    if ((values->word & 0x101) == 0x101) {
+        Class_00730a1c *player = DAT_00767a6c[number];
+        if (!player)
+            player = FUN_00469510(number, number, number % 3 + 1, 0x10, 0, 0, 0);
+        if (player)
+            part = player->FUN_0046ded0(level_index(DAT_00767abc));
+    }
+    Class_0072b6fc *made = (Class_0072b6fc *)FUN_00474d90(
+        &record, (values->word & 0x101) == 0x101 ? part : 0);
+    if ((made->FUN_00404110() & 0x10101) == 0x10101) {
+        Class_0072c744 *building = (Class_0072c744 *)made;
+        int sort = building->field_10[0x7c / 4];
+        if (sort == 0x19) {
+            // a way between two levels: its other end on the other one
+            int layer = on_ground();
+            Class_0072c744 *other = (Class_0072c744 *)make_of(
+                FUN_0042ff60(building->field_c, layer), building->FUN_00477690());
+            building->FUN_0042ff80(other);
+            other->FUN_0042ff80(building);
+            other->FUN_0049bd80(x, y, layer, angle, 1);
+            release(other);
+        } else if (sort == 0x16 || sort == 0x17 || sort == 0x14 || sort == 0x15) {
+            Class_0072c744 *carrier = FUN_00429ca0(building, x, y, !on_ground());
+            if (carrier) {
+                Class_0072c744 *old = building->field_154;
+                building->field_154 = carrier;
+                carrier->field_8++;
+                release(old);
+            }
+        }
+        if (building->field_fc == 4)
+            building->FUN_00420420(100);
+    }
+    made->FUN_0054b6f0(0xffff);
+    made->FUN_0049bd80(x, y, !on_ground(), angle, 1);
+    if (!(made->field_4 & 4)) {
+        release(made);
+        MADE_NONE
+    }
+    set_strength(made, strength, destroyed, electronics);
+    release(made);
+    record.FUN_004b9460();
+    return made;
+}
+
+// The building of a kind on a tile told to another
+#define AT_TILE(x, y, layer, kind, use)                                         \
+    {                                                                           \
+        Class_0073d150 *found = 0;                                              \
+        FUN_00549010(x, y, layer, &found);                                      \
+        if (found) {                                                            \
+            Class_0072c744 *other = (Class_0072c744 *)found;                    \
+            if ((other->FUN_00404110() & 0x10101) == 0x10101                    \
+                && other->field_10[0x7c / 4] == kind) {                         \
+                use;                                                            \
+            }                                                                   \
+        }                                                                       \
+        release(found);                                                         \
+    }
+
+// The same from what 0x479d50 writes: tiles counted from the level's corner,
+// the layer with them, and the tiles of what it's linked to. The link of one
+// that can't be made yet is given back, linked 0 then; without units and
+// what's of kind 0x801 if that's asked.
+extern "C" Class_0073d150 *__stdcall FUN_00479420(const char *text, int scenery, int *link_x,
+                                                  int *link_y, int *linked)
+{
+    Class_00732cc0 record;
+    record.FUN_004b9140();
+    *linked = -1;
+    *link_y = -1;
+    *link_x = -1;
+    int x1 = -1, y1 = -1, x2 = -1, y2 = -1;
+    char names[5][256];
+    int kind;
+    for (kind = 0; kind < 5; kind++)
+        names[kind][0] = 0;
+    int x, y, angle, layer;
+    if (sscanf(text, "bridge %s %d, %d, %d, %d, %d", names[0], &x, &y, &angle, &layer, &kind)
+        == 6) {
+        int id = DAT_00767ac0.FUN_004ba660(names[0]);
+        if (id == -1)
+            MADE_NONE
+        x += DAT_00767abc->field_8.left;
+        y += DAT_00767abc->field_8.top;
+        Class_00733060 *bridge = make_bridge();
+        bridge->FUN_004768f0(id);
+        bridge->FUN_004be510(x, y, angle, layer, kind);
+        release(bridge);
+        record.FUN_004b9460();
+        return bridge;
+    }
+    int number, strength, destroyed, electronics, shield;
+    if (sscanf(text, "%d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d %s # %s %s %s %s", &x,
+               &y, &layer, &angle, &number, &strength, &destroyed, &electronics, &shield, &x1,
+               &y1, &x2, &y2, names[0], names[1], names[2], names[3], names[4]) < 14) {
+        x1 = -1, y1 = -1, x2 = -1, y2 = -1;
+        if (sscanf(text, "%d, %d, %d, %d, %d, %d, %d, %d, %d %s # %s %s %s %s", &x, &y, &layer,
+                   &angle, &number, &strength, &destroyed, &electronics, &shield, names[0],
+                   names[1], names[2], names[3], names[4]) < 10)
+            MADE_NONE
+    }
+    if (x1 != -1) {
+        x1 += DAT_00767abc->field_8.left;
+        y1 += DAT_00767abc->field_8.top;
+    }
+    if (x2 != -1) {
+        x2 += DAT_00767abc->field_8.left;
+        y2 += DAT_00767abc->field_8.top;
+    }
+    x += DAT_00767abc->field_8.left;
+    y += DAT_00767abc->field_8.top;
+    if (layer > 1)
+        layer = 1;
+    keep_within(strength, 0, 100);
+    keep_within(destroyed, 0, 1020);
+    keep_within(electronics, 0, 100);
+    keep_within(shield, -1, 2);
+    int id;
+    if (!names[0][0] || (id = DAT_00767ac0.FUN_004ba660(names[0])) == -1 || number < 0
+        || number > 15)
+        MADE_NONE
+    record.field_8 = id;
+    const Type_00550230 *values = DAT_00767ac0.values_by_id(id);
+    if (scenery && ((values->word & 0x101) == 0x101 || (values->word & 0x801) == 0x801))
+        MADE_NONE
+    if ((values->word & 0x101) == 0x101 && (int)values[0x68 / 4].word >= 0)
+        record.field_18 = shield;
+    read_places(record, names, kind);
+
+    Class_00733b90 *part = 0;
+    if ((values->word & 0x101) == 0x101) {
+        if (!DAT_00767a6c[number])
+            MADE_NONE
+        part = DAT_00767a6c[number]->FUN_0046ded0(level_index(DAT_00767abc));
+        if (!part)
+            MADE_NONE
+    }
+    Class_0072b6fc *made = (Class_0072b6fc *)FUN_00474d90(
+        &record, (values->word & 0x101) == 0x101 ? part : 0);
+    Class_0072c744 *building = (Class_0072c744 *)made;
+    if ((made->FUN_00404110() & 0x10101) == 0x10101) {
+        if (building->field_10[0x7c / 4] == 0x19)
+            AT_TILE(x, y, layer == 0, 0x19,
+                    building->FUN_0042ff80(other); other->FUN_0042ff80(building))
+        if (building->field_fc == 4)
+            building->FUN_00420420(100);
+    }
+    made->FUN_0049bd80(x, y, layer, angle, 1);
+    if (!(made->field_4 & 4)) {
+        release(made);
+        MADE_NONE
+    }
+    set_strength(made, strength, destroyed, electronics);
+    if ((made->FUN_00404110() & 0x10101) == 0x10101) {
+        int sort = building->field_10[0x7c / 4];
+        if (sort == 0x1b) {
+            if (x1 != -1 && y1 != -1)
+                AT_TILE(x1, y1, 0, 0x1b, building->FUN_0042d6a0(other))
+            if (x2 != -1 && y2 != -1)
+                AT_TILE(x2, y2, 0, 0x1b, building->FUN_0042d6a0(other))
+        } else if (x1 != -1 && y1 != -1
+                   && (sort == 0x10 || sort == 0x16 || sort == 0x17 || sort == 0x14
+                       || sort == 0x15)) {
+            *link_x = x1;
+            *link_y = y1;
+            *linked = 0;
+        }
+    }
+    release(made);
+    record.FUN_004b9460();
+    return made;
+}
+
+// --- an object as text -----------------------------------------------------
+
+extern "C" const char DAT_00745534[];       // what's between two names
+
+static __forceinline const char *name_of(int id)
+{
+    return DAT_00767ac0.entry_by_id(id)->field_4;
+}
+
+// Whether an object is there, and on the map
+static __forceinline int is_there(const Class_00730aec *object)
+{
+    return object && object->field_4 & 2 && object->field_4 & 4;
+}
+
+// What 0x479420 makes the same object of. Shots and what's of kind 0x80101
+// have none, and aren't.
+extern "C" int __stdcall FUN_00479d50(Class_0072b6fc *object, int x, int y, Type_006fe590 *out)
+{
+    if ((object->FUN_00404110() & 0x401) == 0x401
+        || (object->FUN_00404110() & 0x80101) == 0x80101) {
+        Type_006fe590 empty;
+        empty.init();
+        share(*out, empty);
+        empty.release();
+        return 0;
+    }
+    if ((object->FUN_00404110() & 0x201) == 0x201 && object->field_10[0x54 / 4] & 0x100) {
+        ((Class_00733060 *)object)->FUN_004c0eb0(out);
+        return 1;
+    }
+    int number, destroyed;
+    if ((object->FUN_00404110() & 0x101) == 0x101) {
+        number = object->FUN_00477690() ? object->FUN_00477690()->field_1c : 0;
+        destroyed = object->FUN_00477690() ? (WORD)object->FUN_005463b0_s52() : -1;
+    } else {
+        destroyed = 0;
+        number = 0;
+    }
+    int shield = (object->FUN_00404110() & 0x101) == 0x101 ? object->field_a8 : -1;
+    int electronics = (WORD)object->FUN_005463b0_s57()
+        ? object->GetElectronics() * 100 / (WORD)object->FUN_005463b0_s57()
+        : 0;
+    int strength = object->FUN_005463b0_s49()
+        ? object->GetHP() * 100 / object->FUN_005463b0_s49()
+        : 0;
+    LS_004675e0(out, "%i, %i, %i, %i, %i, %i, %i, %i, %i", high_byte(object->field_24.field_0) - x,
+                high_byte(object->field_24.field_2) - y, object->field_24.field_4 >> 13,
+                (object->field_2a + 0x20) & 0xc0, number, strength, destroyed,
+                electronics, shield);
+    if ((object->FUN_00404110() & 0x10101) == 0x10101) {
+        Class_0072c744 *building = (Class_0072c744 *)object;
+        Type_006fe590 links;
+        links.init();
+        int x1 = -1, y1 = -1, x2 = -1, y2 = -1;
+        int sort = building->field_10[0x7c / 4];
+        if (sort == 0x1b) {
+            Class_00730aec *linked = building->field_270[0];
+            if (is_there(linked)) {
+                x1 = high_byte(linked->field_24.field_0);
+                y1 = high_byte(linked->field_24.field_2);
+            }
+            linked = building->field_270[1];
+            if (is_there(linked)) {
+                x2 = high_byte(linked->field_24.field_0);
+                y2 = high_byte(linked->field_24.field_2);
+            }
+        } else if (sort == 0x10) {
+            Class_00730aec *linked = building->FUN_00430d00();
+            if (is_there(linked)) {
+                x1 = high_byte(linked->field_24.field_0);
+                y1 = high_byte(linked->field_24.field_2);
+            }
+        } else if (sort == 0x16 || sort == 0x17 || sort == 0x14 || sort == 0x15) {
+            Class_00730aec *linked = building->field_154;
+            if (is_there(linked)) {
+                x1 = high_byte(linked->field_24.field_0);
+                y1 = high_byte(linked->field_24.field_2);
+            }
+        }
+        LS_004675e0(&links, ", %i, %i, %i, %i", x1, y1, x2, y2);
+        out->append(links.field_0->field_c);
+        links.release();
+    }
+    out->append(DAT_00745534);
+    out->append(name_of(object->field_c));
+    if ((object->FUN_00404110() & 0x101) == 0x101) {
+        int written = 0;
+        for (int i = 0; i < 4; i++) {
+            Class_00730aec *item = object->FUN_005463a0(i);
+            if (!item)
+                continue;
+            if ((object->FUN_00404110() & 0x10101) == 0x10101) {
+                // what its entry gives it isn't named
+                const Type_00550230 *values = DAT_00767ac0.values_by_id(object->field_c);
+                int id = item->field_c;
+                if (values[0x23].word == id || values[0x25].word == id || values[0x27].word == id
+                    || values[0x29].word == id)
+                    continue;
+            }
+            if (written++ == 0)
+                out->append(" # ");
+            else
+                out->append(DAT_00745534);
+            out->append(name_of(item->field_c));
+            if ((item->FUN_00404110() & 2) == 2 && item->FUN_005463a0(-1)) {
+                out->append("@");
+                out->append(name_of(item->FUN_005463a0(-1)->field_c));
+            }
+        }
+    }
+    return 1;
+}
+
+void Class_00733060::FUN_004c0eb0(Type_006fe590 *out)
+{
+    LS_004675e0(out, "bridge %s %d, %d, %d, %d, %d", name_of(field_c),
+                high_byte(field_24.field_0), high_byte(field_24.field_2),
+                field_2a, field_24.field_4, field_68);
 }

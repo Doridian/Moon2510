@@ -591,6 +591,12 @@ void Class_00732114::FUN_004a47d0(Class_0073d150 *object, Type_0042cb30 position
         position.field_2 += (number & 0x3f) - 0x1f;
         longer += (number & 7) + 2;
     }
+    if (values()->field_54 == 17 && (position.field_4 & 0xe000) == 0x2000) {
+        // from the first tunnels up to the surface
+        int x = position.field_0 >> 8;
+        int y = position.field_2 >> 8;
+        position.field_4 = higher(DAT_0099c8b8[y][x], DAT_008180a0[y][x] & 0x1fff) + 0x20;
+    }
     int which;
     if (object) {
         if (shield) {
@@ -880,7 +886,7 @@ void Class_00732114::FUN_004a1a00()
     int x = field_a8.field_0 - field_24.field_0;
     int y = field_a8.field_2 - field_24.field_2;
     int z = (field_a8.field_4 & 0x1fff) - (field_24.field_4 & 0x1fff);
-    field_2b = angle_of(x, y);          // lost at once: the original's own
+    field_2a = angle_of(x, y);
     field_2b = slope_of(z, length_of(magnitude(x), magnitude(y)));
     field_e0 = x * 256 / ticks;
     field_e4 = y * 256 / ticks;
@@ -1235,11 +1241,24 @@ static __forceinline int in_one_part(Class_0073d150 *a, Class_0073d150 *b)
 
 #define AT_POINT FUN_004a3020(&to, &met, field_b8, 1)
 
+// What it's after asked again whether it's drawn off (its slot 17), while it is
+#define ASK_TARGET()                                                            \
+    if (field_134 && field_b0) {                                                \
+        field_134 = on_map(field_b0)->FUN_00547ac0_s17(this);                   \
+        if (field_134 & 2)                                                      \
+            field_134 = 0;                                                      \
+    }
+
 // Looked at what's where it goes to on each new half of a tile, and on every
 // tick while it's close to something: it goes on, or bursts there
 #define FLY(to, angles, x, y, z, WHAT, FIRST, SECOND)                           \
+    FLY_AFTER(;, to, angles, x, y, z, WHAT, FIRST, SECOND)
+#define FLY_ASKING(to, angles, x, y, z, WHAT, FIRST, SECOND)                    \
+    FLY_AFTER(ASK_TARGET(), to, angles, x, y, z, WHAT, FIRST, SECOND)
+#define FLY_AFTER(BEFORE, to, angles, x, y, z, WHAT, FIRST, SECOND)             \
     {                                                                           \
         if (FAR_FROM(to, x, y, z) || field_12c) {                               \
+            BEFORE                                                              \
             Class_0073d150 *met = 0;                                            \
             switch (WHAT) {                                                     \
             case 0:                                                             \
@@ -1489,7 +1508,7 @@ void Class_00732114::FUN_0049e6c0()
             to.field_4 = 0;
         break;
     }
-    FLY(to, angles, x, y, z, AT_POINT, field_b8, met)
+    FLY_ASKING(to, angles, x, y, z, AT_POINT, field_b8, met)
 }
 
 void Class_00732114::FUN_0049f280()
@@ -1537,7 +1556,7 @@ void Class_00732114::FUN_0049f280()
     Type_004127b0 to((WORD)(field_d4 >> 8), (WORD)(field_d8 >> 8), (WORD)(field_dc >> 8));
     if ((short)to.field_4 < 0)
         to.field_4 = 0;
-    FLY(to, angles, x, y, z, AT_POINT, field_b8, met)
+    FLY_ASKING(to, angles, x, y, z, AT_POINT, field_b8, met)
 }
 
 void Class_00732114::FUN_0049f970()
@@ -1552,8 +1571,8 @@ void Class_00732114::FUN_0049f970()
     }
     if (!(field_b0->field_4 & 2)) {
         clear(field_b0, DAT_00732110);
-        field_74 = 17;
-        FUN_0049bda0(17);
+        field_74 = 18;
+        FUN_0049bda0(18);
         part_of(DAT_00a69d00[field_2a], field_ec, &field_e0);
         part_of(DAT_00a69900[field_2a], field_ec, &field_e4);
         field_e4 = -field_e4;
@@ -1690,6 +1709,7 @@ void Class_00732114::FUN_004a08a0()
     }
     case 5: {
         // down
+        ASK_TARGET()
         to.field_0 = field_e0 + here->field_0;
         to.field_2 = field_e4 + here->field_2;
         to.field_4 = field_e8 + here->field_4;
