@@ -372,6 +372,8 @@ public:
     Class_00735110 field_260[4];        // the production records (0x52d3a0 searches them)
 };
 
+class Class_0073d078;
+
 // An entry of a player's research queue (0x2c bytes; 0x46e880 makes one)
 struct Type_0046e880 {
     int field_0;                        // the research item, by its index
@@ -391,10 +393,14 @@ struct Type_0046e880 {
     // Inline in 0x46e880, which then clears field_c again itself
     Type_0046e880()
     {
-        for (int i = 0; i < 4; i++)
-            field_c[i] = 0;
+        field_0 = -1;
         field_4 = 0;
         field_8 = 0;
+        for (int i = 0; i < 4; i++)
+            field_c[i] = 0;
+        field_1c = 0;
+        field_20 = 0;
+        field_24 = 0;
         field_28 = -1;
     }
     Type_0046e880 *FUN_0046b960();      // the constructor, out of line: every field
@@ -405,9 +411,11 @@ struct Type_0046e880 {
 // AddResearch's 0x46e170 takes one out
 class Class_00730a48 {
 public:
+    typedef Type_0046e880 Element;
+
     virtual unsigned FUN_00404110();
-    virtual int FUN_00473dc0(int a);
-    virtual int FUN_00473f60(int a);
+    virtual int FUN_00473dc0(Class_0073d078 *stream);   // read from a stream
+    virtual int FUN_00473f60(Class_0073d078 *stream);   // written to one
     virtual Class_00730a48 *FUN_0046bd70(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;

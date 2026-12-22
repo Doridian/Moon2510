@@ -135,6 +135,10 @@ public:
                      int a, int b, int c, int d);
     void FUN_00554d60();                // slot 61: destroyed: ordered again, the others off
     int FUN_00555a50();                 // whether the building can stand where it's to
+    // Sent with an order's vehicle to a place: what 0x472340 counts, none if
+    // it's 0 or less
+    int FUN_00555b30(int x, int y, int angle, int entry, Class_0073d150 *orderer,
+                     int a, int b, int c, int d);
     void FUN_005561f0(const Type_004127b0 *position, const BYTE *angles,
                       Class_0072c744 *building);    // to help another put one up
     void FUN_005562e0(const Type_004127b0 *position, const BYTE *angles);   // slot 363: moved

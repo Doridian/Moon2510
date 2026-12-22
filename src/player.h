@@ -573,6 +573,8 @@ public:
     void FUN_004cdbd0();                // the player's labs changed
     void FUN_004ce070(Class_00730aec *object, int value);   // a value out of the sorted words
                                         // of the object's parameter group
+    Class_0072c744 *FUN_004cf5e0();     // its building of kind 0x1d (+0x120), made if there's
+                                        // none
     int FUN_004cdc20(Class_0072c744 *building);     // a number for a building: its +0xf8
     int FUN_004ce120();                 // the sum of 0x422d30 over +0x28
     // Its player's functions, passed on
@@ -597,7 +599,6 @@ public:
     void FUN_004ceff0(Class_0072c744 *, Class_0073d150 *object, int tick);
     int FUN_004cf2d0();                 // how many buildings of kind 0x1d it has
     Class_0072c744 *FUN_004cf3d0();     // +0x120
-    Class_0072c744 *FUN_004cf5e0();
     int FUN_004cf3e0(Class_0072c744 *building, int chosen); // +0x120 set, or another found
     void FUN_004cf8a0(Class_0072c744 *building);    // the player's transport made
     Class_0072cd70 *FUN_004cf900();     // the research's sorted words for its level
@@ -608,6 +609,7 @@ public:
     int FUN_004cfa80(BYTE bit, int set);    // a bit of +0x128; clear, the AI is told
     int FUN_004cfb30(BYTE bit, int a);  // the AI told of a bit
     int FUN_004cfba0();                 // the resources left where its player hasn't seen
+    int FUN_004cfcc0(int *mines);       // the resources left for its mines, and how many
     int FUN_004cffe0();                 // whether no enemy or neutral has anything here
     int FUN_004d0190();                 // how many of its vehicles have the kind 0x4c00101
     int FUN_004d02c0();                 // and 0x10c00101, their electronics not 0x400

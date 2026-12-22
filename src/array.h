@@ -26,8 +26,8 @@ struct Class_0072b394 {
 class Class_00733c60 {
 public:
     virtual unsigned FUN_00404110();
-    virtual int FUN_004159c0(Class_0073d078 *stream);
-    virtual int FUN_00474150(Class_0073d078 *stream);
+    virtual int FUN_004159c0(Class_0073d078 *stream);   // read from a stream
+    virtual int FUN_00474150(Class_0073d078 *stream);   // written to one
     virtual Class_00733c60 *FUN_004d2160(unsigned flags);  // the deleting destructor
 
     Class_00733c60 *FUN_004d2140();     // the constructor: empty
@@ -49,8 +49,8 @@ extern "C" void __fastcall FUN_00497010(Class_0073d150 **element);
 class Class_0072bcd4 {
 public:
     virtual unsigned FUN_00404110();
-    virtual int FUN_004159c0(int a);
-    virtual int FUN_00474150(int a);
+    virtual int FUN_004159c0(Class_0073d078 *stream);   // read from a stream
+    virtual int FUN_00474150(Class_0073d078 *stream);   // written to one
     virtual Class_0072bcd4 *FUN_00416340(unsigned flags);  // the deleting destructor
 
     Class_0072bcd4 *FUN_0046c640();     // the constructor: empty
@@ -125,6 +125,8 @@ public:
     }
 
     static const Vftable vftable;
+
+    void FUN_0056cee0(int size, int grow, int release);     // Class_0072bcd4's
 
     Class_0073d150 **field_4;           // the elements
     int field_8;                        // how many
@@ -375,8 +377,8 @@ public:
 class Class_0073ab50 {
 public:
     virtual unsigned FUN_00404110();
-    virtual int FUN_004159c0(Class_0073d078 *stream);
-    virtual int FUN_00474150(Class_0073d078 *stream);
+    virtual int FUN_004159c0(Class_0073d078 *stream);   // read from a stream
+    virtual int FUN_00474150(Class_0073d078 *stream);   // written to one
     virtual Class_0073ab50 *FUN_005791a0(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -406,7 +408,7 @@ public:
 
 // An array made empty
 template <class A>
-__forceinline void construct_array(A *array)
+static __forceinline void construct_array(A *array)
 {
     array->field_4 = 0;
     array->field_10 = 0;
@@ -450,6 +452,7 @@ public:
         set_vftable(this, &Class_0072b394::vftable);
     }
     Class_00730a00 *FUN_00466b70(unsigned flags);   // the deleting destructor
+    Class_00730a00 *FUN_0046b1a0(unsigned flags);   // the same, of its base
 
     Vftable *field_0;                   // the vtable
     Type_006fe590 *field_4;             // the elements

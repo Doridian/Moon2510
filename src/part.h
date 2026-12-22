@@ -157,7 +157,7 @@ class Class_00730a18 { public: static const Vftable vftable; };
 // A vehicle its player has ordered from the orbit (0x34 bytes; vtable the
 // one whose slot 0 takes the flags of a deleting destructor): paid for by a
 // part, then waited for (0x472760)
-class Type_0046b560 {
+class __declspec(novtable) Type_0046b560 {
 public:
     virtual Type_0046b560 *FUN_0046b4e0(unsigned flags);    // the deleting destructor
 
@@ -165,6 +165,7 @@ public:
     // The constructor for a command's order; empty: not paid for, or waited for
     Type_0046b560 *FUN_0046b560(Class_0072dd94 *command, Class_00733b90 *part,
                                 Class_0073d150 *orderer, int a, int b, int c, int d, int empty);
+    Type_0046b560 *FUN_00474cd0(const Type_0046b560 *from);     // its operator =
 
     Class_0072dd94 *field_4;            // the command that ordered it, held
     Class_00733b90 *field_8;            // the part that pays
@@ -191,7 +192,10 @@ public:
 
     static const Vftable vftable;
 
+    typedef Type_0046b560 Element;
+
     void FUN_004747b0();                // the destructor
+    void FUN_00474350(int size, int grow, int release);     // MFC's SetSize
 
     // MFC's RemoveAt with a count of one, inline
     __forceinline void remove_at(int index)
