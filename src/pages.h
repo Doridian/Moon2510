@@ -271,6 +271,7 @@ public:
     void FUN_004e2a90();                // shows nothing
     void FUN_004e3320(int on);          // the commands' tips, on or off
     void FUN_004e33b0();                // the commands' buttons closed
+    void FUN_004e3520();                // the four tips of its orders' buttons made
     void FUN_004e3500(int on);          // the picture's tip, on or off
     void FUN_004e3910(int on);          // the bars' tips, on or off
     void FUN_004e3c90();                // the commands moved back
@@ -365,7 +366,12 @@ public:
     int field_19c;                      // whether it's wider than it's tall
     RECT field_1a0;
     RECT field_1b0;
-    BYTE unknown_1c0[0x1d8 - 0x1c0];
+    BYTE unknown_1c0[0x1c8 - 0x1c0];
+    BYTE field_1c8;                     // the arrows are moved by the two below
+    BYTE unknown_1c9[3];
+    int field_1cc;
+    int field_1d0;
+    BYTE unknown_1d4[0x1d8 - 0x1d4];
     BYTE field_1d8;                     // what it shows: 0 nothing
     BYTE field_1d9;                     // the object is one with a list (kind 0x20101)
     BYTE unknown_1da[2];
