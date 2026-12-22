@@ -97,7 +97,7 @@ of an i386 COFF object (what `cl /c` writes) with the original's:
   our C can declare `extern int DAT_00767b28;` and still compare equal.
   The executable's import slots are named `_imp__F`, as VC6's
   `__imp__F@N` is;
-- `match` (same bytes and same names), `reloc` (same bytes, but not the
+- `match` (same bytes, jumps and names), `reloc` (same bytes, but not the
   same: a name of ours stands for another address than the original's, or
   a float, string or table of ours has other bytes than the one there), or
   the similarity, with `-v` for the diff. `-v` also lists what a match

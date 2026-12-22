@@ -13,7 +13,8 @@ build/map/functions.tsv), and every operand that is an address is replaced
 by what it points at: in ours the relocation's symbol, in the original the
 name config/symbols.tsv or the map gives the target. Then:
 
-  match      same bytes, and every address is the same thing, or something
+  match      same bytes, every jump inside the function to the same place in
+             it, and every address is the same thing, or something
              the original hasn't named yet and nothing here can check (-v
              lists those: names to add to config/symbols.tsv, with the match
              as their evidence); the compiler's anonymous symbols (jump
@@ -241,6 +242,8 @@ def disasm(code: bytes, base: int, addr_name: Callable[[int, int, bool], str | N
                     fo = ins.size - size
                     b[fo:] = b"\0" * size
                     if base <= t < end and not has_reloc(off + fo):
+                        # where it goes counts too: its offset from the start
+                        b[fo:] = struct.pack("<I", t - base)[:size]
                         ops.append(f"+{t - base:x}")
                     else:
                         nm = addr_name(off + fo, t, True)

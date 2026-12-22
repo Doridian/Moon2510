@@ -1079,7 +1079,7 @@ SetSize for elements with constructors) are new.
 `src/paramfile.cpp` reads, writes and copies the parameter database's
 entries, groups and items and the map from an entry's name to its id.
 
-105 functions: 70 match and 35 are equivalents. Their reasons:
+105 functions: 68 match and 37 are equivalents. Their reasons:
 
 - 16 are serializers. The original stores the stream each read or write
   returns in a slot nothing reads, and VC6 8168 drops the store; some then
