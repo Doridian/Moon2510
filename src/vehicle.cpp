@@ -1455,12 +1455,12 @@ void Class_00732688::FUN_004b7bb0(Class_0073d150 *weapon)
 
 void Class_00732688::FUN_004b7bd0(Class_0073d150 *weapon, int a)
 {
-    LS_00536480(3, FUN_004b57f0(weapon), a);
+    FUN_005359a0(3, FUN_004b57f0(weapon), a);
 }
 
 void Class_00732688::FUN_004b7c00(Class_0073d150 *weapon, int a)
 {
-    LS_00536480(4, FUN_004b57f0(weapon), a);
+    FUN_005359a0(4, FUN_004b57f0(weapon), a);
 }
 
 void Class_00732688::FUN_004b7c30(int a)

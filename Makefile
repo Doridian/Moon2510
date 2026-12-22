@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress equivcheck equivcheck-test register-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress equivcheck equivcheck-test register-check pairs pairs-check pairs-symbols shifts
 
 all: check
 
@@ -173,6 +173,23 @@ par-reads:
 script-bindings:
 	$(PY) tools/script_bindings.py $(if $(PROPOSE),--propose)
 
+# which function, vtable and global of Lost Souls is which of the first game's: config/lostsouls/pairs.tsv
+# and pairs-data.tsv, from both executables and maps (docs/LOSTSOULS.md); TEST=1 measures the methods
+pairs:
+	$(PY) tools/pair.py $(if $(TEST),--test)
+
+pairs-check:
+	python3 -I tools/pair.py --check
+	python3 -I tools/shifts.py --check
+
+# the first game's names into config/lostsouls/symbols.tsv through the pairs (make script-bindings for both first)
+pairs-symbols:
+	$(PY) tools/pair.py --symbols
+
+# where the classes' fields went, from the pairs: config/lostsouls/shifts.tsv; AT="ADDRESS ..." one function's instead
+shifts:
+	$(PY) tools/shifts.py $(if $(AT),--at $(AT))
+
 # the tools' type annotations, checked by ty (pyproject.toml, [tool.ty])
 typecheck:
 	.env/bin/ty check
@@ -182,6 +199,6 @@ guard:
 	python3 -I tools/guard.py --tracked
 
 # the checks CI runs (no game files needed)
-selftest: guard symbols-check objects-check hooks-check
+selftest: guard symbols-check objects-check hooks-check pairs-check
 	for f in tools/*.sh; do sh -n $$f; done
 	python3 -I -m py_compile tools/*.py

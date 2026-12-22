@@ -141,10 +141,10 @@ static __forceinline int takes_power(Class_0072c744 *building)
     LSDAT_007a2520.append(text.field_0->field_c);                              \
     LSDAT_007a2520.append(L"\n");
 #define ADD_NUMBER(number)                                                     \
-    FUN_00408c50(&LSDAT_007a2524, LSDAT_007a2528.field_0->field_c, number);    \
+    LS_00408f00(&LSDAT_007a2524, LSDAT_007a2528.field_0->field_c, number);    \
     ADD_LINE(LSDAT_007a2524)
 #define ADD_NUMBERS(number, number_2)                                          \
-    FUN_00408c50(&LSDAT_007a2524, LSDAT_007a2528.field_0->field_c, number, number_2);       \
+    LS_00408f00(&LSDAT_007a2524, LSDAT_007a2528.field_0->field_c, number, number_2);       \
     ADD_LINE(LSDAT_007a2524)
 
 void Class_00733ce4::FUN_004da780()
@@ -555,15 +555,15 @@ void Class_00733ce4::FUN_004da780()
                 if (field_24c[3] < 60) {
                     FORMAT(DAT_007811dc, LSDAT_007a23c4, 2, FUN_004dfa70,
                            "translateBuildingLandingTimeSec")
-                    FUN_00408c50(&time, DAT_007811dc.field_0->field_c, field_24c[3]);
+                    LS_00408f00(&time, DAT_007811dc.field_0->field_c, field_24c[3]);
                 } else if (field_24c[3] % 60 == 0) {
                     FORMAT(DAT_007811e8, LSDAT_007a23e8, 0x80, FUN_004dfad0,
                            "translateBuildingLandingTimeMin")
-                    FUN_00408c50(&time, DAT_007811e8.field_0->field_c, field_24c[3] / 60);
+                    LS_00408f00(&time, DAT_007811e8.field_0->field_c, field_24c[3] / 60);
                 } else {
                     FORMAT(DAT_007811e4, LSDAT_007a23c4, 1, FUN_004dfaa0,
                            "translateBuildingLandingTimeMinSec")
-                    FUN_00408c50(&time, DAT_007811e4.field_0->field_c, field_24c[3] / 60,
+                    LS_00408f00(&time, DAT_007811e4.field_0->field_c, field_24c[3] / 60,
                                  field_24c[3] % 60);
                 }
                 LSDAT_007a2528.append(time.field_0->field_c);

@@ -582,8 +582,8 @@ extern "C" void __stdcall FUN_004d0920(Class_0073a940 *level, WORD players, int 
                                        int layer, int radius);
 extern "C" void __stdcall FUN_004d0ef0(Class_0073a940 *level, WORD players, int x, int y,
                                        int layer, int radius, int a);
-extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, WORD players, int x, int y,
-                                       int layer, int radius);
+extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, int players, int x, int y,
+                                       int layer, int radius, int kinds);
 extern "C" void __stdcall FUN_004d1800(Class_0073a940 *level, WORD players, int x, int y,
                                        int layer, int radius);
 
@@ -698,7 +698,7 @@ extern "C" int __stdcall FUN_004042c0()
         Class_0073a940 *level = FUN_00469320(at_x, at_y);
         if (level) {
             WORD players = DAT_00767a68->FUN_0047e0a0()->field_20;
-            FUN_004d1560(level, players, at_x, at_y, 0, 8);
+            FUN_004d1560(level, players, at_x, at_y, 0, 8, 0);
             return 1;
         }
     }

@@ -273,18 +273,7 @@ Class_0073badc *Class_0073b1bc::FUN_0062adb0(Class_0073badc *control, int *index
 
 // --- its controls' texts -----------------------------------------------------------------
 
-int Class_0073b1bc::FUN_0062ae70(int id, WCHAR *out, unsigned size)
-{
-    Class_0073badc *control = (Class_0073badc *)FUN_0062a140(id);
-    *out = 0;
-    if (control) {
-        wcsncpy(out, control->FUN_0062b510(), size);
-        return lstrlenW(out);
-    }
-    return 0;
-}
-
-int Class_0073b1bc::FUN_0062aec0(int id, LSType_00715ff0 *out)
+int Class_0073b1bc::LS_006374c0(int id, LSType_00715ff0 *out)
 {
     Class_0073badc *control = (Class_0073badc *)FUN_0062a140(id);
     if (control)

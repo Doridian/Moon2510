@@ -263,11 +263,6 @@ extern "C" void __stdcall FUN_0065cf60(Class_0073c898 **looks, int count)
             looks[count]->FUN_0065c070(1);
 }
 
-const RECT *Class_0073c898::FUN_006634e0(WORD state, int index)
-{
-    return state_piece(this, state, index);
-}
-
 Class_0073ae70 *Class_0073c898::FUN_00663550(WORD state, int index)
 {
     return state_texture(this, state, index);

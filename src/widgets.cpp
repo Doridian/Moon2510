@@ -2367,7 +2367,7 @@ __forceinline int Class_0073bed0::make(const RECT *rect, Class_0073c8d0 *window,
     field_84 = box;
     if (!look)
         look = DAT_00a3d2ec[0x2f];
-    if (!FUN_0062c660(LSDAT_0077ae2c, 0x90000000 | (disabled ? 0x8000000 : 0), rect, window, 0, look))
+    if (!LS_00639840(LSDAT_0077ae2c, 0x90000000 | (disabled ? 0x8000000 : 0), rect, window, 0, look))
         return 0;
     ((Class_0073b1bc *)window)->FUN_00629300(this);
     return 1;

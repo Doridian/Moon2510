@@ -452,8 +452,8 @@ extern "C" LSType_00715ff0 DAT_00780e5c;
 extern "C" void FUN_004f6510();
 // LS_004f8d90
 extern "C" BYTE LSDAT_007a1fa0;
-extern "C" LSType_00715ff0 LSDAT_007a1f9c;
-extern "C" void LS_004f97b0();
+extern "C" LSType_00715ff0 DAT_00780de4;
+extern "C" void FUN_004f9390();
 extern "C" LSType_00715ff0 LSDAT_007a1f98;
 extern "C" void LS_004f9780();
 extern "C" LSType_00715ff0 LSDAT_007a1f94;

@@ -1115,7 +1115,7 @@ extern "C" int __stdcall FUN_00479d50(Class_0072b6fc *object, int x, int y, Type
     int strength = object->FUN_005463b0_s49()
         ? object->GetHP() * 100 / object->FUN_005463b0_s49()
         : 0;
-    LS_004675e0(out, "%i, %i, %i, %i, %i, %i, %i, %i, %i", high_byte(object->field_24.field_0) - x,
+    FUN_00408c50(out, "%i, %i, %i, %i, %i, %i, %i, %i, %i", high_byte(object->field_24.field_0) - x,
                 high_byte(object->field_24.field_2) - y, object->field_24.field_4 >> 13,
                 (object->field_2a + 0x20) & 0xc0, number, strength, destroyed,
                 electronics, shield);
@@ -1149,7 +1149,7 @@ extern "C" int __stdcall FUN_00479d50(Class_0072b6fc *object, int x, int y, Type
                 y1 = high_byte(linked->field_24.field_2);
             }
         }
-        LS_004675e0(&links, ", %i, %i, %i, %i", x1, y1, x2, y2);
+        FUN_00408c50(&links, ", %i, %i, %i, %i", x1, y1, x2, y2);
         out->append(links.field_0->field_c);
         links.release();
     }
@@ -1185,7 +1185,7 @@ extern "C" int __stdcall FUN_00479d50(Class_0072b6fc *object, int x, int y, Type
 
 void Class_00733060::FUN_004c0eb0(Type_006fe590 *out)
 {
-    LS_004675e0(out, "bridge %s %d, %d, %d, %d, %d", name_of(field_c),
+    FUN_00408c50(out, "bridge %s %d, %d, %d, %d, %d", name_of(field_c),
                 high_byte(field_24.field_0), high_byte(field_24.field_2),
                 field_2a, field_24.field_4, (char)field_68);
 }

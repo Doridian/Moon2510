@@ -330,15 +330,15 @@ extern "C" int __stdcall FUN_00510be0(int time, int seconds, LSType_00715ff0 *ou
     if (time < 60) {
         START_STATIC(DAT_00780b3c, DAT_00780b40, 1, FUN_00510dd0)
         look_up(DAT_00780b3c, "translateResearchesTimeSec");
-        FUN_00408c50(out, DAT_00780b3c.field_0->field_c, time);
+        LS_00408f00(out, DAT_00780b3c.field_0->field_c, time);
     } else if (seconds || time % 60) {
         START_STATIC(DAT_00780b38, DAT_00780b40, 2, FUN_00510da0)
         look_up(DAT_00780b38, "translateResearchesTimeMinSec");
-        FUN_00408c50(out, DAT_00780b38.field_0->field_c, time / 60, time % 60);
+        LS_00408f00(out, DAT_00780b38.field_0->field_c, time / 60, time % 60);
     } else {
         START_STATIC(DAT_00780b34, DAT_00780b40, 4, FUN_00510d70)
         look_up(DAT_00780b34, "translateResearchesTimeMin");
-        FUN_00408c50(out, DAT_00780b34.field_0->field_c, time / 60);
+        LS_00408f00(out, DAT_00780b34.field_0->field_c, time / 60);
     }
     return time;
 }

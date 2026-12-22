@@ -214,10 +214,10 @@ void Class_00730f90::FUN_0048a8d0()
 
     field_36c = field_8->field_48;
     START_STATIC(DAT_0076c11c, DAT_0076c120, 1, FUN_0048af00)
-    FUN_00408c50(&DAT_0076c11c, L"%d", field_36c);
+    LS_00408f00(&DAT_0076c11c, L"%d", field_36c);
     ((Class_0073badc *)child(DAT_00a3d254, MONEY))->FUN_0062b8c0(&DAT_0076c11c);
     field_370 = field_8->FUN_004ce120();
-    FUN_00408c50(&DAT_0076c11c, L"%d", field_370);
+    LS_00408f00(&DAT_0076c11c, L"%d", field_370);
     ((Class_0073badc *)child(DAT_00a3d254, INCOME))->FUN_0062b8c0(&DAT_0076c11c);
     field_374 = 0x80000000;
     field_378 = 0x80000000;

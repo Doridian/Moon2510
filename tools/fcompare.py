@@ -181,6 +181,9 @@ class Exe:
         self.places: dict[str, set[int]] = {}
         for a, n in self.names.items():
             self.places.setdefault(plain(n), set()).add(a)
+        # the first game's name and this one's can both stand for one address
+        for n, a in symbols.addresses().items():
+            self.places.setdefault(plain(n), set()).add(a)
         if HOOKS.exists():
             for line in HOOKS.read_text().splitlines():
                 c = line.split("\t")

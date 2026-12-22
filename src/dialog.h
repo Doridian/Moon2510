@@ -208,7 +208,7 @@ public:
     void FUN_005047f0();                // the unit changed to it
     void FUN_005058d0(int model);       // the models shown from one
     void FUN_00505000(int keep);        // the models listed again, and the marked ones kept
-    void LS_00507eb0();                 // their controls closed: 0x5076a0 again, for all of them
+    void FUN_005076a0();                 // their controls closed: 0x5076a0 again, for all of them
     void FUN_00506b10(const Type_004b9770 *design);     // the kinds of parts a design has
     void FUN_00505cd0();                // the parts of the kind chosen shown
     // A model shown: its name, its number, the part it is of, whether it lacks two
@@ -220,7 +220,6 @@ public:
     int FUN_00506630(int part);         // the button a part is on, or -1
     void FUN_00506420(GUID script);     // the scripts it can be given listed, one chosen
     void FUN_005066c0();                // emptied
-    void FUN_005076a0();                // its models' controls closed
     void FUN_00507950();                // its parts' controls closed
     void FUN_00507b20(const Type_004b9770 *design); // a design's picture
     // Its bars and texts: hit points and shields, and what its equipment adds up to

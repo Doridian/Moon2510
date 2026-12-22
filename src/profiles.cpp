@@ -254,7 +254,7 @@ extern "C" int __stdcall FUN_00551530(Class_0073b1bc *window, unsigned message, 
         }
         if ((id & 0xffffff1f) < 2U)
             break;
-        if ((!param || param == CONTROL_NAME) && window->FUN_0062aec0(CONTROL_NAME, &name)) {
+        if ((!param || param == CONTROL_NAME) && window->LS_006374c0(CONTROL_NAME, &name)) {
             if (!name.field_0->field_8 || name.own_char(0) == '#' || name.own_char(0) == '$' ||
                 name.own_char(0) == '%' || name.own_char(0) == '@' ||
                 name.LS_00716da0('<', -1) >= 0) {
@@ -483,7 +483,7 @@ extern "C" Type_006fe590 *__stdcall FUN_005522d0(Type_006fe590 *out, const WCHAR
         extension.LS_00717cd0(&bytes);
         Type_006fe590 its_extension;
         its_extension.copy(&bytes);
-        LS_004675e0(&file, DAT_00749110, base.chars(), its_extension.chars());
+        FUN_00408c50(&file, DAT_00749110, base.chars(), its_extension.chars());
         its_extension.release();
         bytes.release();
     }
@@ -495,7 +495,7 @@ extern "C" Type_006fe590 *__stdcall FUN_005522d0(Type_006fe590 *out, const WCHAR
             extension.LS_00717cd0(&bytes);
             Type_006fe590 its_extension;
             its_extension.copy(&bytes);
-            LS_004675e0(&file, DAT_00749104, base.chars(), number, its_extension.chars());
+            FUN_00408c50(&file, DAT_00749104, base.chars(), number, its_extension.chars());
             its_extension.release();
             bytes.destroy();
             number++;

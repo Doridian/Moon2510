@@ -151,7 +151,7 @@ void Class_00733594::FUN_004c15a0(LSType_00715ff0 *out)
     if (field_158 > 0) {
         LSType_00715ff0 number;
         number.init();
-        FUN_00408c50(&number, DAT_00746510, field_158 + 1);
+        LS_00408f00(&number, DAT_00746510, field_158 + 1);
         out->append(number.field_0->field_c);
         number.release();
     }

@@ -371,20 +371,20 @@ void Class_00733ce4::FUN_004d3b80()
         }
         field_114 = new_button();
         FUN_004d53e0(&buttons, order_x, order_y, 0, field_19c, &r);
-        field_114->LS_00639730(DAT_00759e7c, 0x80001003, &r, this, 0x6008, DAT_00a3d2ec[37]);
+        field_114->FUN_0062c660(DAT_00759e7c, 0x80001003, &r, this, 0x6008, DAT_00a3d2ec[37]);
         if (DAT_00767a68->field_28c == 1)
             field_114->FUN_0062d470(1);
         field_118 = new_button();
         FUN_004d53e0(&buttons, order_x, order_y, 1, field_19c, &r);
-        field_118->LS_00639730(DAT_00759e7c, 0x80001003, &r, this, 0x6009, DAT_00a3d2ec[39]);
+        field_118->FUN_0062c660(DAT_00759e7c, 0x80001003, &r, this, 0x6009, DAT_00a3d2ec[39]);
         if (DAT_00767a68->field_28c == 2)
             field_118->FUN_0062d470(1);
         field_11c = new_button();
         FUN_004d53e0(&buttons, order_x, order_y, 2, field_19c, &r);
-        field_11c->LS_00639730(DAT_00759e7c, 0x80000000, &r, this, 0x600a, DAT_00a3d2ec[40]);
+        field_11c->FUN_0062c660(DAT_00759e7c, 0x80000000, &r, this, 0x600a, DAT_00a3d2ec[40]);
         field_120 = new_button();
         FUN_004d53e0(&buttons, order_x, order_y, 3, field_19c, &r);
-        field_120->LS_00639730(DAT_00759e7c, 0x80000000, &r, this, 0x600b, DAT_00a3d2ec[53]);
+        field_120->FUN_0062c660(DAT_00759e7c, 0x80000000, &r, this, 0x600b, DAT_00a3d2ec[53]);
     } else {
         field_110 = 0;
         field_114 = 0;
@@ -434,7 +434,7 @@ void Class_00733ce4::FUN_004d3b80()
         r.bottom = r.top + arrow_y;
     }
     field_124 = new_button();
-    field_124->LS_00639730(DAT_00759e7c, 0x80000000, &r, this, 0x600c, look);
+    field_124->FUN_0062c660(DAT_00759e7c, 0x80000000, &r, this, 0x600c, look);
     if (!field_19c) {
         look = DAT_00a3d2ec[43];
         r.right = (field_1a0.right - field_1a0.left) / 2 + field_1a0.left;
@@ -449,7 +449,7 @@ void Class_00733ce4::FUN_004d3b80()
         r.top = r.bottom - arrow_y;
     }
     field_128 = new_button();
-    field_128->LS_00639730(DAT_00759e7c, 0x80000000, &r, this, 0x600d, look);
+    field_128->FUN_0062c660(DAT_00759e7c, 0x80000000, &r, this, 0x600d, look);
     if (!field_19c) {
         field_1a0.bottom -= arrow_y;
         field_1b0.bottom -= arrow_y;

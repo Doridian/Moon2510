@@ -812,14 +812,14 @@ public:
     virtual int FUN_0062e230(int message, int param);   // the window told
 
     Class_0073b264 *FUN_0062c570();     // the constructor
-    int FUN_0062c660(const WCHAR *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
+    int LS_00639840(const WCHAR *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
                      int id, Class_0073c898 *look);     // made
     // Lost Souls' has one more, bits field_64 starts with, and one without them, which calls it
-    int FUN_0062c660(const WCHAR *text, unsigned flags, unsigned bits, const RECT *rect,
+    int LS_00639840(const WCHAR *text, unsigned flags, unsigned bits, const RECT *rect,
                      Class_0073c8d0 *window, int id, Class_0073c898 *look);
     int LS_00639810(const WCHAR *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
                     int id, Class_0073c898 *look);
-    int LS_00639730(const char *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
+    int FUN_0062c660(const char *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
                     int id, Class_0073c898 *look);      // the same, from a text of bytes
     Class_0073b264 *FUN_0062f570(unsigned flags);   // slot 0: the deleting destructor
     void FUN_0062d470(int pressed);     // shown pressed, or not

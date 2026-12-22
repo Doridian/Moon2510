@@ -47,7 +47,7 @@ void Type_006fe590::FUN_006fe590(unsigned length)
 
 // Lost Souls made its class of bytes from the one of UTF-16: room for twice
 // the characters, and as much copied
-void Type_006fe590::LS_007170d0(unsigned room)
+void Type_006fe590::FUN_006fe5c0(unsigned room)
 {
     if (field_0) {
         Buffer *buffer = (Buffer *)FUN_006f32e0(room * sizeof(WCHAR) + sizeof(Buffer));
@@ -93,7 +93,7 @@ void Type_006fe590::FUN_006fe660(unsigned room)
 char *Type_006fe590::FUN_006fe460(unsigned length, int clear)
 {
     if (field_0->field_0 > 1 || field_0->field_8 < length)
-        LS_007170d0(length);
+        FUN_006fe5c0(length);
     if (clear)
         field_0->field_c[0] = 0;
     return field_0->field_c;
@@ -132,12 +132,6 @@ static __forceinline void assign_inline(Type_006fe590 *string, const char *text)
     memcpy(buffer->field_c, text, length);
     buffer->field_8 = length;
     buffer->field_c[length] = 0;
-}
-
-extern "C" int __stdcall FUN_006fe4d0(Type_006fe590 *out, const char *key)
-{
-    assign_inline(out, key);
-    return 1;
 }
 
 // --- formatting -------------------------------------------------------------
@@ -322,7 +316,7 @@ extern "C" Class_0073d078 *__stdcall FUN_006ff0e0(Class_0073d078 *stream, Type_0
 void Type_006fe590::FUN_006ff1a0()
 {
     if (field_0->field_0 > 1)
-        LS_007170d0(field_0->field_8);
+        FUN_006fe5c0(field_0->field_8);
     char *spaces = 0;                   // the run of spaces c is in, if any
     for (char *c = field_0->field_c; *c; c++) {
         if (isspace(*c)) {
@@ -341,7 +335,7 @@ void Type_006fe590::FUN_006ff1a0()
 void Type_006fe590::FUN_006ff200()
 {
     if (field_0->field_0 > 1)
-        LS_007170d0(field_0->field_8);
+        FUN_006fe5c0(field_0->field_8);
     const char *c = field_0->field_c;
     while (isspace(*c))
         c++;
@@ -475,15 +469,6 @@ extern "C" Type_006fe590 *__stdcall FUN_006ff6a0(Type_006fe590 *out, const Type_
     return joined.give(out);
 }
 
-extern "C" Type_006fe590 *__stdcall FUN_006ff780(Type_006fe590 *out, const char *a, const Type_006fe590 *b)
-{
-    Type_006fe590 joined;
-    joined.init();
-    assign_inline(&joined, a);
-    joined.append(b->field_0->field_c);
-    return joined.give(out);
-}
-
 // --- the hash ---------------------------------------------------------------
 
 // A key's hash in the game's table of strings by key (DAT_00a66d2c: the
@@ -499,7 +484,7 @@ extern "C" unsigned int __stdcall FUN_006ffde0(const char *key)
 }
 
 // And with its arguments one by one (MFC's Format)
-extern "C" void __cdecl LS_004675e0(Type_006fe590 *out, const char *format, ...)
+extern "C" void __cdecl FUN_00408c50(Type_006fe590 *out, const char *format, ...)
 {
     va_list arguments;
     va_start(arguments, format);

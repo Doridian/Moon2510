@@ -673,7 +673,7 @@ int Class_0072b6fc::LS_00415d20()
 
 // --- an artefact put on a tile ----------------------------------------------
 
-extern "C" int __stdcall LS_004169f0(int entry, int x, int y, int layer, int number, int message,
+extern "C" int __stdcall FUN_00416680(int entry, int x, int y, int layer, int number, int message,
                                      int player)
 {
     Class_0072bcf8 *artefact = (Class_0072bcf8 *)FUN_00475550(entry, 0, 1);
@@ -711,5 +711,5 @@ extern "C" int __stdcall FUN_004165d0(const char *name, int x, int y, int layer,
     int entry = DAT_00767ac0.FUN_004ba660(name);
     if (entry == -1)
         return 0;
-    return LS_004169f0(entry, x, y, layer, number, message, player);
+    return FUN_00416680(entry, x, y, layer, number, message, player);
 }

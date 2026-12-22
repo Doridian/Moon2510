@@ -276,7 +276,7 @@ int Class_0073bd58::FUN_0062e490(unsigned flags, const RECT *rect, Class_0073c8d
         return 0;
     if (!look)
         look = DAT_00a3d2ec[20];
-    if (!FUN_0062c660(LSDAT_0077ae2c, flags, 0, rect, window, id, look))
+    if (!LS_00639840(LSDAT_0077ae2c, flags, 0, rect, window, id, look))
         return 0;
     Class_0073be14 *inside = (Class_0073be14 *)FUN_006f32e0(sizeof(Class_0073be14));
     if (inside) {
@@ -436,7 +436,7 @@ int LSType_0063bbe0::LS_0063bbf0() const
     return bottom - top;
 }
 
-const LSType_0063bbe0 *Class_0073c898::LS_0063bc10(WORD state, int index)
+const LSType_0063bbe0 *Class_0073c898::FUN_006634e0(WORD state, int index)
 {
     Type_006cde90 found;
     found.field_0 = 0;
@@ -460,8 +460,8 @@ void Class_0073bd58::FUN_0062e5b0(int how)
     __try {
         if (!(field_64 & 0x4000)) {
             LS_0063bc80(0);
-            if (field_1c->LS_0063bc10(FUN_0049bd90_s10(), 0)->LS_0063bbe0() > 0
-                && field_1c->LS_0063bc10(FUN_0049bd90_s10(), 0)->LS_0063bbf0() > 0)
+            if (field_1c->FUN_006634e0(FUN_0049bd90_s10(), 0)->LS_0063bbe0() > 0
+                && field_1c->FUN_006634e0(FUN_0049bd90_s10(), 0)->LS_0063bbf0() > 0)
                 back = 0;
             else if (field_1c->FUN_00629170(FUN_0049bd90_s10(), 0))
                 back = *field_1c->FUN_00629170(FUN_0049bd90_s10(), 0);

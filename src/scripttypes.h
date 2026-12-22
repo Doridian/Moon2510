@@ -264,9 +264,9 @@ public:
 
     // Told what it is when made; each gives the type back, for the next
     Class_0073cf38 *LS_007050b0(Class_0073cf38 *base);
-    Class_0073cf38 *FUN_006ee630(LSClass_0075a964 *state);
-    Class_0073cf38 *FUN_006ee6e0(LSClass_0075a964 *event);
-    Class_0073cf38 *FUN_006ee790(LSClass_0075a964 *native);
+    Class_0073cf38 *FUN_006ee6e0(LSClass_0075a964 *state);
+    Class_0073cf38 *FUN_006ee790(LSClass_0075a964 *event);
+    Class_0073cf38 *FUN_006ee630(LSClass_0075a964 *native);
     void LS_007051c0(int index);
 
     int LS_007051e0();                                  // a reference taken

@@ -471,7 +471,7 @@ int Class_0073b1bc::FUN_00628b20(int kind, const RECT *rect, DWORD style, DWORD 
     case 0x80: {
         Class_0073b264 *button = made<Class_0073b264>();
         look_up_wide(words, text);
-        button->FUN_0062c660(words.chars(), style, rect, this, id, 0);
+        button->LS_00639840(words.chars(), style, rect, this, id, 0);
         break;
     }
     case 0x81:
@@ -704,7 +704,7 @@ extern "C" Class_0073b1bc *__stdcall FUN_006279d0(
             construct_inline(button);
         else
             button = 0;
-        button->FUN_0062c660(labels.field_4[n].chars(),
+        button->LS_00639840(labels.field_4[n].chars(),
                              (n == (int)(kind >> 8 & 7) ? 1 : 0) | WS_POPUP | WS_VISIBLE, &place,
                              window, ids.field_4[n], 0);
         place.left = button_look->field_c + place.right;
