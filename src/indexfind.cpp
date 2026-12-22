@@ -114,16 +114,19 @@ extern "C" int __stdcall FUN_006fd850(const Type_006fe590 *a, Type_006fe590 b)
     return order < 0;
 }
 
-// The vtable of strings kept sorted, as below
-class LSClass_0075abd4 {
+// Strings kept sorted (0x18 bytes)
+class LSClass_0075abd4 : public Class_0073d17c {
 public:
     static const Vftable vftable;
+
+    int (__stdcall *field_14)(const Type_006fe590 *a, Type_006fe590 b);     // whether a is before b
 };
 
 Type_006fe590 *Type_006f6940::FUN_006fd3c0(Type_006fe590 *out, const char *pattern)
 {
     // the numbers there are, sorted
-    Class_0073d17c numbers;
+    LSClass_0075abd4 numbers;
+    numbers.field_14 = FUN_006fd850;
     numbers.field_4 = 0;
     numbers.field_10 = 0;
     numbers.field_c = 0;
@@ -154,7 +157,7 @@ Type_006fe590 *Type_006f6940::FUN_006fd3c0(Type_006fe590 *out, const char *patte
                     int middle = (high + low) / 2;
                     Type_006fe590 key;
                     key.copy(&text);
-                    if (FUN_006fd850(&numbers.field_4[middle], key))
+                    if (numbers.field_14(&numbers.field_4[middle], key))
                         low = middle + 1;
                     else
                         high = middle;
@@ -213,42 +216,47 @@ Type_006fe590 *Type_006f6940::FUN_006fd3c0(Type_006fe590 *out, const char *patte
 
 void Type_006f6940::FUN_006fc3d0(const char *name)
 {
+    Type_006f67d0 entry;
+    entry.init();
+    Type_006f67d0 held;
+    held.init();
     Class_0072b690 names;               // an archive's
     names.construct();
     Type_006fe590 other;
     other.init();
-    Type_006f67d0 held;
-    held.init();
-    Type_006f67d0 entry;
-    entry.init();
-    if (field_0.lookup(name, &entry)) {
-        if (entry.field_10 == VALUE_ARCHIVE) {
-            names.FUN_004095a0(0, -1, 1);
-            Type_0073d10c *position = field_0.field_c ? (Type_0073d10c *)-1 : 0;
-            while (position) {
-                Type_0073d10c *next = field_0.next(&position);
-                other.ref(&next->field_8);
-                held.FUN_006f6890(&next->field_c);
-                if (held.field_18 == entry.field_18) {
-                    int index = names.field_8;
-                    names.FUN_004095a0(index + 1, -1, 1);
-                    names.field_4[index].assign(other.field_0->field_c);
-                    if (held.field_14)
-                        field_1c.remove(held.field_14->field_8);
-                }
-            }
-            for (int i = 0; i < names.field_8; i++)
-                field_0.remove(names.field_4[i].field_0->field_c);
-        } else {
-            field_0.remove(name);
-            if (entry.field_14)
-                field_1c.remove(entry.field_14->field_8);
-        }
+    if (!field_0.lookup(name, &entry)) {
+        other.release();
+        names.destruct();
+        held.FUN_00408670();
+        entry.FUN_00408670();
+        return;
     }
-    entry.FUN_00408670();
-    held.FUN_00408670();
+    if (entry.field_10 == VALUE_ARCHIVE) {
+        names.FUN_004095a0(0, -1, 1);
+        Type_0073d10c *position = field_0.field_c ? (Type_0073d10c *)-1 : 0;
+        while (position) {
+            Type_0073d10c *next = field_0.next(&position);
+            other.ref(&next->field_8);
+            held.FUN_006f6890(&next->field_c);
+            if (held.field_18 == entry.field_18) {
+                int index = names.field_8;
+                names.FUN_004095a0(index + 1, -1, 1);
+                names.field_4[index].assign(other.field_0->field_c);
+                if (held.field_14)
+                    field_1c.remove(held.field_14->field_8);
+            }
+        }
+        for (int i = 0; i < names.field_8; i++)
+            field_0.remove(names.field_4[i].field_0->field_c);
+    } else {
+        field_0.remove(name);
+        if (entry.field_14)
+            field_1c.remove(entry.field_14->field_8);
+    }
     other.release();
     names.destruct();
+    held.release();
+    entry.FUN_00408670();
 }
 
 // The name whose file is the one name is in, all of it
@@ -260,7 +268,7 @@ Type_006fe590 *Type_006f6940::FUN_006f7ba0(Type_006fe590 *out, const char *name)
     held.init();
     Type_006fe590 whole;
     whole.init();
-    if (FUN_006f7530(name, &entry) && entry.field_8 != -1) {
+    if (DAT_00759f58.FUN_006f7530(name, &entry) && entry.field_8 != -1) {
         Type_0073d10c *position = field_0.field_c ? (Type_0073d10c *)-1 : 0;
         while (position) {
             Type_0073d10c *next = field_0.next(&position);

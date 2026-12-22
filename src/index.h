@@ -598,7 +598,8 @@ public:
     // A name no file has yet: the pattern with a number for its "?"s, one
     // more than the highest there is, into out
     Type_006fe590 *FUN_006fd3c0(Type_006fe590 *out, const char *pattern);
-    // The name that is all of the file of name (an archive's own), or ""
+    // The name that is all of the file of name (an archive's own), or "". The
+    // file is looked up in the one index there is, the name in this one.
     Type_006fe590 *FUN_006f7ba0(Type_006fe590 *out, const char *name);
     void FUN_006f7300();                // the destructor
     // Told of a device's coming or going (src/window.cpp); does nothing: 1,

@@ -7,7 +7,7 @@
 #include "terrain.h"
 
 #define TURN 256
-#define PI 3.14159265358979323846
+#define PI 3.1415926535
 
 extern "C" float DAT_00a69500[TURN];            // the tangents
 extern "C" WORD DAT_00a673fc[65][65];           // the length of (x, y), rounded down
