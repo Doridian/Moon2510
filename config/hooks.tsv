@@ -4172,7 +4172,12 @@
 0054f430	Class_00737dc0::FUN_0054f430	equiv	the same operations and offsets; registers and the order of instructions
 0054f500	Class_00737dc0::FUN_0054f500	equiv	an element's destructor is inline in both places, where the original calls it for the array emptied
 0054f810	Type_0054c470::FUN_0054f810	match
+0054f880	Class_00737de4::FUN_0054f880	match
 0054f920	Class_0073d150::FUN_0054f920	match
+0054f930	Class_00737de4::FUN_0054f930	match
+0054fa00	Class_00737de4::FUN_0054fa00	match
+0054fa70	Class_00737de4::FUN_0054fa70	equiv	the same operations and offsets; registers and the order of instructions
+0054fab0	Class_00737de4::FUN_0054fab0	equiv	the same operations and offsets; registers and the order of instructions
 0054faf0	Class_00737df8::FUN_0054faf0	match
 0054fb10	Class_00737df8::FUN_0054fb10	match
 0054fb40	Class_00737df8::FUN_0054fb40	match
@@ -4258,6 +4263,13 @@
 00558b70	Class_007398f0::FUN_00558b70	match
 00558cf0	Class_007398f0::FUN_00558cf0	equiv	register choice, 2 kept in a register for the state's test and store, and the index formed from the position's copy
 00558ef0	Class_007398f0::FUN_00558ef0	equiv	register choice (the original keeps no 0 across the calls) and a frame 4 bytes bigger
+0055a0a0	Class_007398f0::FUN_0055a0a0	equiv	the same operations and offsets; registers and the order of instructions
+0055a150	Class_007398f0::FUN_0055a150	equiv	the same operations and offsets; registers and the order of instructions
+0055a2b0	Class_007398f0::FUN_0055a2b0	equiv	the same operations and offsets; registers and the order of instructions
+0055a380	Class_007398f0::FUN_0055a380	equiv	the same operations and offsets; registers and the order of instructions
+0055a4a0	Class_007398f0::FUN_0055a4a0	equiv	the same operations; the cell's array is read again where the original keeps it, registers
+0055a720	Class_007398f0::FUN_0055a720	equiv	the same operations; the cell's array is read again where the original keeps it, registers
+0055ac10	Class_007398f0::FUN_0055ac10	equiv	the same operations and offsets; registers and the order of instructions
 0055ae50	Class_00739ec0::FUN_0055ae50	match
 0055ae70	Class_00739ec0::FUN_0055ae70	match
 0055aea0	Class_00739ec0::FUN_0055aea0	equiv	the same instructions; a register saved in another place
@@ -4271,6 +4283,7 @@
 0055b0c0	Class_0073a350::FUN_0055b0c0	match
 0055b170	Class_0073a350::FUN_0055b170	match
 0055b1c0	Class_0073a350::FUN_0055b1c0	match
+0055b1e0	Class_0073a350::FUN_0055b1e0	equiv	the same operations; the angle worked out by angle_of, its arms in another order
 0055b3f0	Class_0073a350::FUN_0055b3f0	match
 0055b400	Class_0073a350::FUN_0055b400	match
 0055b450	FUN_0055b450	equiv	three identical copies of the return end the function; VC6 8168 sends three of the five tests to another copy than the original does (the same tests in the same order, the same value returned)
@@ -4425,7 +4438,11 @@
 005704c0	Class_0073aa14::FUN_005704c0	match
 00570720	Class_0073aa14::FUN_00570720	match
 00570790	Class_0073a9f0::FUN_00570790	match
+00570bc0	Type_00570bc0::FUN_00570bc0	match
+00570c50	Type_00570bc0::FUN_00570c50	match
+00571090	FUN_00571090	match
 00571440	FUN_00571440	match
+005715a0	FUN_005715a0	match
 005715c0	FUN_005715c0	match
 005718c0	FUN_005718c0	match
 00571a50	FUN_00571a50	match
@@ -4450,6 +4467,9 @@
 00572240	FUN_00572240	match
 00572280	FUN_00572280	match
 005722c0	FUN_005722c0	match
+005722f0	FUN_005722f0	match
+00572310	FUN_00572310	match
+00572320	FUN_00572320	match
 00572340	FUN_00572340	match
 005723a0	FUN_005723a0	match
 005723f0	FUN_005723f0	match
@@ -4466,6 +4486,7 @@
 005727c0	FUN_005727c0	match
 005728a0	FUN_005728a0	equiv	the view by index, inline: the original returns at once where it knows there's no view, VC6 8168 jumps to the shared failure
 005729d0	FUN_005729d0	match
+005729e0	FUN_005729e0	match
 00572a00	FUN_00572a00	match
 00572a10	FUN_00572a10	match
 00572a30	FUN_00572a30	match
