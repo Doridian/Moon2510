@@ -15,6 +15,8 @@
 #include "array.h"
 #include "string.h"
 #include "console.h"
+#include "building.h"
+#include "lists.h"
 
 // --- the registrations ------------------------------------------------------
 
@@ -111,6 +113,26 @@ REGISTER(FUN_00402340, DAT_00759dbc, FUN_006f1080, DAT_00740b20, FUN_00402820)
 REGISTER(FUN_004023b0, DAT_00759db8, FUN_006f07c0, DAT_00740b28, FUN_00402420)
 REGISTER(FUN_00402520, DAT_00759db0, FUN_006f07c0, DAT_00740b7c, FUN_004b8930)
 REGISTER(FUN_004048a0, DAT_00759e6c, FUN_006f0600, DAT_00740cb4, FUN_00404910)
+
+// Three kept between 0 and 160
+#define REGISTER_RATE(function, done, record, name, handler)                    \
+    extern "C" int done;                                                        \
+    extern "C" const char name[];                                               \
+    extern "C" void function()                                                  \
+    {                                                                           \
+        done = Command().record(name, handler)                                  \
+                   ->FUN_006f1410(Type_006f0080(0), Type_006f0080(160))->FUN_006f1480();        \
+    }
+
+extern "C" void __stdcall FUN_0040b260(int rate);
+extern "C" int __stdcall FUN_00401900(int);
+extern "C" int __stdcall FUN_00401920(int);
+REGISTER_RATE(FUN_004019b0, DAT_00759e10, FUN_006f0980, DAT_007409b8,
+              (void (__stdcall *)(unsigned))FUN_0040b260)
+REGISTER_RATE(FUN_00401a40, DAT_00759e0c, FUN_006f0ec0, DAT_007409c4,
+              FUN_00401900)
+REGISTER_RATE(FUN_00401ad0, DAT_00759e08, FUN_006f0ec0, DAT_007409d0,
+              FUN_00401920)
 
 // Two variables, the second only if the first was taken
 extern "C" int DAT_00759db4;
@@ -599,6 +621,49 @@ extern "C" int __stdcall FUN_00403b90()
         }
     }
     return 0;
+}
+
+// What's selected made whole again: its points, temperature, electronics,
+// shield and ammunition, and a shield if its values name one
+extern "C" int __stdcall FUN_00402ca0()
+{
+    if (!allowed())
+        return 0;
+    Held<Class_0072b6fc> unit(0, 0);
+    Type_00455890 *selected = DAT_00767a68->FUN_0047edc0();
+    int i = -1;
+    while (List<ByDestructor>::next_live(selected->field_0, i)) {
+        hold(unit.field_0, (Class_0072b6fc *)selected->field_0->field_4[i]);
+        unit.field_0->FUN_004152f0();
+        unit.field_0->FUN_00415310();
+        unit.field_0->FUN_00415340();
+        unit.field_0->FUN_00415370();
+        unit.field_0->FUN_004153b0();
+        unit.field_0->FUN_004154f0();
+        unit.field_0->FUN_00415640();
+        if (unit.field_0->field_10[0x64 / 4] != -1)
+            unit.field_0->FUN_00415750(unit.field_0->field_10[0x68 / 4]);
+    }
+    return 1;
+}
+
+// What's selected destroyed, of a list its units one by one
+extern "C" int __stdcall FUN_00403c30()
+{
+    if (!allowed())
+        return 0;
+    int i = -1;
+    Type_00455890 *selected = DAT_00767a68->FUN_0047edc0();
+    while (List<ByDestructor>::next_live(selected->field_0, i)) {
+        if ((selected->field_0->field_4[i]->FUN_00404110() & 0x20101) == 0x20101) {
+            while (((Class_00733594 *)selected->field_0->field_4[i])->FUN_004c2f70())
+                ((Class_00733594 *)selected->field_0->field_4[i])->FUN_004c2f70()
+                    ->FUN_004778d0(0, 0);
+        } else
+            ((Class_00730aec *)selected->field_0->field_4[i])->FUN_004778d0(0, 0);
+    }
+    DAT_00767a68->FUN_0047fe00(0);
+    return 1;
 }
 
 extern "C" int __stdcall FUN_00404200()

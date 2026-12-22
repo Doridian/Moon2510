@@ -74,6 +74,7 @@ class MadeUp(equivcheck.Original):
     def __init__(self, function: bytes) -> None:
         self.exe = MadeUpExe(function)
         self.imports, self.named, self.takes_of_import = {}, {}, {}
+        self.takes_of_pointer: dict[int, int] = {}
         self.text = (TEXT, TEXT + 0x1000)
         self.starts = sorted(self.exe.sizes)
         data = (DATA, DATA + 0x100)

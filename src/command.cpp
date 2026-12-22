@@ -603,3 +603,25 @@ extern "C" void FUN_00459360()
     DAT_0075f368[1] = 0;
     DAT_0075f368[2] = 0;
 }
+
+// --- its destructor, and those of its bases ------------------------------------
+
+void Class_0072ddb0::FUN_00455fc0()
+{
+    FUN_00455ff0();
+}
+
+void Class_0072ddb0::FUN_00455ff0()
+{
+    FUN_00456030();
+}
+
+void Class_0072ddb0::FUN_00456030()
+{
+    FUN_00456040();
+}
+
+void Class_0072ddb0::FUN_00456040()
+{
+    FUN_00458ec0();
+}

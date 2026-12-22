@@ -410,6 +410,8 @@ BYTE Class_0072b6fc::FUN_0040d2e0()
 
 int Class_0072b6fc::FUN_0040d2f0()
 {
+    if (field_98 == 0xff)
+        return FUN_00477690()->field_8->field_38;
     return field_98;
 }
 
@@ -701,11 +703,17 @@ int Class_0072b6fc::HitByLaserWall(int amount)
     return 0;
 }
 
-void Class_0072b6fc::FUN_0040dde0(Class_0073d150 *object)
+// What its weapons say to a shot coming at it, joined, up to the first bit 1
+BYTE Class_0072b6fc::FUN_0040dde0(Class_0073d150 *object)
 {
+    BYTE all = 0;
     for (int i = 0; i < 4; i++)
-        if (field_70[i])
-            field_70[i]->FUN_00547ac0_s17(object);
+        if (field_70[i]) {
+            all |= field_70[i]->FUN_00547ac0_s17(object);
+            if (all & 2)
+                return all;
+        }
+    return all;
 }
 
 Class_0073d150 *Class_0072b6fc::FUN_0040de10()
