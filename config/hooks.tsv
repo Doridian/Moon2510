@@ -5356,6 +5356,56 @@
 0066b580	Class_0073ca8c::FUN_0066b580	match
 0066b630	Class_0073ca8c::FUN_0066b630	match
 0066b670	Class_0073cb20::FUN_0066b670	match
+006a12d0	FUN_006a12d0	match
+006a1340	FUN_006a1340	equiv	the limits' constructor 0x6f0080 is inline in ours, two stores; the same steps
+006a13d0	FUN_006a13d0	match
+006a1440	FUN_006a1440	match
+006a1450	FUN_006a1450	match
+006a14c0	FUN_006a14c0	match
+006a1530	FUN_006a1530	match
+006a15a0	FUN_006a15a0	match
+006a15d0	FUN_006a15d0	match
+006a1630	FUN_006a1630	match
+006a1660	FUN_006a1660	match
+006a16e0	FUN_006a16e0	match
+006a1700	FUN_006a1700	match
+006a1720	FUN_006a1720	match
+006a1760	FUN_006a1760	equiv	the zero the globals are set to is in ecx after the loop over the kinds; the original clears edx before it
+006a1bf0	Class_0073cd9c::FUN_006a1bf0	match
+006a3b80	Class_0073cd9c::FUN_006a3b80	match
+006a5eb0	Class_0073cd9c::FUN_006a5eb0	match
+006a76b0	Class_0073cd9c::FUN_006a76b0	equiv	VC6 8168 keeps the middle force where the largest is asked for and jumps back to it from the others; the same three blocks and tests in another order
+006a77c0	Class_0073cd9c::FUN_006a77c0	match
+006a7890	Class_0073cd9c::FUN_006a7890	match
+006abbd0	FUN_006abbd0	equiv	which registers hold the corners and the count of the most; the same for the kinds 0 to 7. Beyond them both write over their own frames, differently
+006ae180	FUN_006ae180	equiv	its four walks are one macro and keep the tests of both sides in other registers and another order; the original's loop at the end, which adds up in floats how much ground lies above or below the height and throws the sum away, isn't there
+006af180	FUN_006af180	equiv	which registers hold the corners' heights, and the two extremes compared in another order
+006b0480	Class_0073cd9c::FUN_006b0480	equiv	the row and the column are kept in the arguments' places instead of a local; the same steps
+006b0630	FUN_006b0630	equiv	the edges are kept in other registers, and the tile below is reached by another base
+006b0710	Class_0073cd9c::FUN_006b0710	equiv	the lowest of the four corners is found in other registers, and the level is loaded before the test of the buttons
+006b1160	FUN_006b1160	match
+006b1500	FUN_006b1500	equiv	the object and the index are in each other's registers, and the position is copied as six bytes, not four
+006b2760	Class_0073cd9c::FUN_006b2760	match
+006b2770	Class_0073cd9c::FUN_006b2770	match
+006b4a10	FUN_006b4a10	match
+006b4a60	FUN_006b4a60	match
+006b5040	FUN_006b5040	equiv	the four calls of 0x629760 are joined in another way, and the message is in ebx
+006b5470	Class_0073cd9c::FUN_006b5470	match
+006b6130	FUN_006b6130	equiv	the length's two products are made in another order on the x87 stack, and the doubling is one loop with an index
+006b6280	FUN_006b6280	equiv	the rows are counted in another register, and the old height is kept as an int
+006b99b0	FUN_006b99b0	match
+006b9ac0	FUN_006b9ac0	equiv	the row's base is kept in other registers, and the neighbours are tested in memory
+006baf00	FUN_006baf00	equiv	the edges are read through one pointer to them; the original keeps three
+006bd520	FUN_006bd520	equiv	the random state is kept in a register over the loop, and stored as often
+006be6f0	Class_0073cd9c::FUN_006be6f0	match
+006be830	FUN_006be830	equiv	the steps' switches are inline functions: the same steps with the place in other registers
+006bf560	FUN_006bf560	match
+006c0250	FUN_006c0250	equiv	the second list's slot is kept in a local; the original reuses the argument's place
+006c4a80	FUN_006c4a80	match
+006c5050	FUN_006c5050	match
+006c58d0	Class_00730f90::FUN_006c58d0	match
+006c5970	Class_0073cd9c::FUN_006c5970	match
+006c5cd0	Class_0072b6a0::FUN_006c5cd0	match
 006cde90	Type_006cde90::FUN_006cde90	match
 006cdef0	ReportScriptError_IS	match
 006cdf20	ReportScriptError_S	match

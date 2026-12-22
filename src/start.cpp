@@ -6,6 +6,7 @@
 #include "index.h"
 #include "state.h"
 #include "saved.h"
+#include "editor.h"
 
 // --- the hash tables --------------------------------------------------------
 
@@ -186,17 +187,6 @@ extern "C" int __stdcall FUN_00464530(const Type_00464530 *settings)
 }
 
 // --- the editor -------------------------------------------------------------
-
-// The editor's game (0x14b0 bytes; constructor 0x6a18d0)
-class Class_0073cd9c : public Class_00730f90 {
-public:
-    virtual int FUN_006a1f80(int width, int height, int a);
-    virtual int FUN_00547ac0(int a);
-
-    Class_0073cd9c *FUN_006a18d0();     // the constructor
-
-    BYTE unknown_81c[0x14b0 - 0x81c];
-};
 
 extern "C" int __stdcall FUN_00552f10(const char *name, int a);     // a parameter file by its
 extern "C" int __stdcall FUN_005526f0(const char *name, int a);     // name, read and written

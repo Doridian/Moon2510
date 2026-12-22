@@ -50,7 +50,7 @@
 005374c0	func	GetBuildingKind	script native #1234, reports no name: for a building (0x10101) its +0xfc (0x5374f0), the kind GetNumberOfBuildings_457 counts by (a building's value 31); 0 otherwise
 00537520	func	GetHeading	script native #1237, reports no name: the unit's byte at +0x2e (0x537540), the heading (docs/HOOK.md, the replay's record: it turns as a vehicle does)
 0055bf50	func	ReadLnd	the .lnd's reader after its magic and size, called by LoadMisAndLnd and LoadLnd: the name, the tile set (by id at version 4, else by string resource 0x1104, %s.dat) given to LoadTerrainDat, then the grids SaveLnd writes
-0055c8c0	func	SaveLnd	opens a file by string resource 0x1301 (%s.lnd) with mode 0x6002 and adds it to the index with the value 0x0400444c; writes what ReadLnd reads
+0055c8c0	func	Class_0073a940::SaveLnd	opens a file by string resource 0x1301 (%s.lnd) with mode 0x6002 and adds it to the index with the value 0x0400444c; writes what ReadLnd reads
 0055eb20	func	ReadMisBody	called by LoadMisAndLnd after ReadLnd: the changes to the .lnd's grids, word pairs, then the object lines given to ParseMisObjectLine; WriteMisBody writes the same
 0055f7d0	func	WriteMisBody	called by SaveMisAndLnd: WriteMisHeader, then what ReadMisBody reads
 005602e0	func	ReadMisAndLndHeaders	opens a .mis (magic 0x0700444d / 0x0600444d) and reads its header with ReadMisHeader, then the .lnd's header (0x0400444c / 0x0300444c) and the first byte of its tile set (0x05004454); reads no grids
