@@ -652,6 +652,9 @@ public:
 class Class_0073b310 : public Class_0073ba34 {
 public:
     Class_0073b310 *FUN_0062bab0();     // the constructor
+    Class_0073c8d0 *LS_00638ad0(int x, int y);      // slot 15: it, if it takes the mouse (bit 22)
+    int LS_00638b10(int x, int y, int keys);        // slot 20
+    unsigned LS_00638b30();             // slot 12
     int FUN_0062baf0(const char *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
                      int id, Class_0073c898 *look);     // made
     __forceinline int make(const char *text, unsigned style, const RECT *rect,

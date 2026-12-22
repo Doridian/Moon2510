@@ -601,6 +601,42 @@ struct HeldWindow {
     Class_0073c8d0 *field_0;
 };
 
+// A reference held over a call, let go at the end of its block: taken from a
+// slot in memory (copy) or from a value a call returned (set)
+struct HeldSlot {
+    __forceinline HeldSlot() : field_0(0) {}
+    __forceinline HeldSlot(Class_0073c8d0 *window) : field_0(window)
+    {
+        if (field_0)
+            field_0->more();
+    }
+    __forceinline void copy(Class_0073c8d0 *const &window)
+    {
+        Class_0073c8d0 *old = field_0;
+        field_0 = window;
+        if (field_0)
+            field_0->more();
+        if (old)
+            old->less();
+    }
+    __forceinline void set(Class_0073c8d0 *window)
+    {
+        Class_0073c8d0 *old = field_0;
+        field_0 = window;
+        if (field_0)
+            field_0->more();
+        if (old)
+            old->less();
+    }
+    __forceinline ~HeldSlot()
+    {
+        if (field_0)
+            field_0->less();
+    }
+
+    Class_0073c8d0 *field_0;
+};
+
 // A dialog's unit of 8 (0x62b080) to pixels: x by the width of the look 4,
 // y by its height
 __forceinline void to_pixels(RECT &rect)
@@ -738,6 +774,13 @@ public:
     int FUN_0062a6e0(int x, int y, int keys);       // slot 20
     int FUN_0062a7f0(int x, int y, int keys);       // slot 21
     int FUN_0062a8f0(int x, int y, int keys);       // slot 22
+    int LS_006365f0(int x, int y, int keys);        // Lost Souls' slot 26: the middle button
+    int LS_00636700(int x, int y, int keys);        // its slot 27
+    int LS_00636a10(int x, int y, int keys);        // its slot 30
+    int LS_00636b10(int x, int y, int keys);        // its slot 31
+    int LS_00636c10(int x, int y, int keys);        // its slot 32
+    int LS_00636d10(int x, int y, int keys);        // its slot 33
+    int LS_00636ee0(int x, int y, int turned, int keys);    // its slot 21: the wheel
     int FUN_0062aad0(int key, int b);               // slot 23
     int FUN_0062abe0(int key, int b);               // slot 24
     int FUN_0062a350(int focus);                    // slot 26
@@ -804,6 +847,12 @@ public:
     int FUN_0062b640(int x, int y, int keys);   // slot 20: WM_RBUTTONUP
     int FUN_0062b6a0(int x, int y, int keys);   // slot 21: 0x210
     int FUN_0062b700(int x, int y, int keys);   // slot 22: WM_LBUTTONDBLCLK
+    int LS_00637f00(int x, int y, int keys);    // Lost Souls' slot 26: WM_MBUTTONDOWN
+    int LS_00637f60(int x, int y, int keys);    // its slot 27: WM_MBUTTONUP
+    int LS_00638080(int x, int y, int keys);    // its slot 30: 0x211
+    int LS_006380e0(int x, int y, int keys);    // its slot 31: WM_RBUTTONDBLCLK
+    int LS_00638140(int x, int y, int keys);    // its slot 32: 0x212
+    int LS_006381a0(int x, int y, int keys);    // its slot 33: WM_MBUTTONDBLCLK
     int FUN_0062b760(int key, int b);           // slot 23: WM_KEYDOWN
     int FUN_0062b7a0(int key, int b);           // slot 24: WM_KEYUP
 
