@@ -255,13 +255,13 @@ static inline void diplomacy(WORD type, Class_00733b90 *player, Class_00733b90 *
     command->field_10[0] = (BYTE)number_of(player);
     command->field_10[1] = (BYTE)number_of(other);
     player->FUN_004c96e0(command);
-    release(command);
+    command->give_up();
 }
 
 extern "C" void __stdcall SetEnemy(Class_00733b90 *player, Class_00733b90 *enemy)
 {
     if (player && enemy) {
-        diplomacy(0x11d, player, enemy);
+        diplomacy(0x159, player, enemy);
         return;
     }
     ReportScriptError_X(DAT_00749a8c, player, (unsigned)enemy);
@@ -270,7 +270,7 @@ extern "C" void __stdcall SetEnemy(Class_00733b90 *player, Class_00733b90 *enemy
 extern "C" void __stdcall SetAlly(Class_00733b90 *player, Class_00733b90 *ally)
 {
     if (player && ally) {
-        diplomacy(0x11f, player, ally);
+        diplomacy(0x15b, player, ally);
         return;
     }
     ReportScriptError_X(DAT_00749b68, player, (unsigned)ally);
@@ -279,7 +279,7 @@ extern "C" void __stdcall SetAlly(Class_00733b90 *player, Class_00733b90 *ally)
 extern "C" void __stdcall SetNeutral(Class_00733b90 *player, Class_00733b90 *other)
 {
     if (player && other) {
-        diplomacy(0x11e, player, other);
+        diplomacy(0x15a, player, other);
         return;
     }
     ReportScriptError_X(DAT_00749a98, player, (unsigned)other);
@@ -446,8 +446,8 @@ extern "C" const char DAT_00749d80[];   // Defeat
 extern "C" const char DAT_00749d88[];   // the key of the text Defeat shows its own player
 extern "C" int DAT_00745420;            // 2: Defeat shows its text with 0x699970
 extern "C" void __stdcall FUN_006958c0(int a);
-extern "C" void __stdcall FUN_00699970(const char *text);
-extern "C" void __stdcall FUN_00657b80(const char *text);
+extern "C" void __stdcall FUN_00699970(const WCHAR *text);
+extern "C" void __stdcall FUN_00657b80(const WCHAR *text);
 extern "C" class Class_0073b1bc *__stdcall FUN_006279d0(const WCHAR *text, int a, int b, int c, int d, int e, int f);
 
 // The player defeated, once (the AI's bit 0 at +0x1c4): for the part the
@@ -459,9 +459,9 @@ extern "C" void __stdcall Defeat(Class_00733b90 *player)
         player->FUN_004c8ff0()->field_1c4 &= ~1;
         if (DAT_00767a68->FUN_0047e0a0() == player) {
             player->FUN_004c82b0()->field_20->field_78 = 0;
-            Type_006fe590 text;
+            LSType_00715ff0 text;
             text.init();
-            DAT_00757544(&text, DAT_00749d88);
+            look_up_text(&text, DAT_00749d88);
             if (player->FUN_004c8ff0()->field_1c8 & 0x80000000) {
                 player->FUN_004c8ff0()->field_1c8 &= 0x7fffffff;
                 FUN_006958c0(0);
@@ -485,6 +485,8 @@ extern "C" void __stdcall Defeat(Class_00733b90 *player)
         ReportScriptError_V(DAT_00749d80, player);
 }
 
+extern "C" const char LSDAT_00763d7c[];  // the suffix of the AI's scripts
+
 // The player's AI given a script, by its name, to run
 extern "C" void __stdcall SetAIScript(Class_00733b90 *player, const char *name)
 {
@@ -494,7 +496,7 @@ extern "C" void __stdcall SetAIScript(Class_00733b90 *player, const char *name)
         path.init();
         path.assign(DAT_007498c8);
         path.append(name);
-        path.append(DAT_00745498);
+        path.append(LSDAT_00763d7c);
         Class_0073ceec *script = FUN_006cf060(path.field_0->field_c);
         Type_006ce670_0 owner;
         owner.player = ai->field_44;
@@ -542,18 +544,25 @@ extern "C" const char DAT_00749da0[];   // Victory
 extern "C" const char DAT_00749da8[];   // the key of the text Victory shows
 
 // The player's victory, for the part the game object gives: its mission's
-// +0x78 set and a text shown (the AI's bit 0 at +0x1c4 is only tested)
+// +0x78 set and a text shown, the music for a victory shared or alone (the AI's bit 0 at +0x1c4 is only tested)
 extern "C" void __stdcall Victory(Class_00733b90 *player)
 {
     if (player && (player->FUN_004c8ff0()->field_1c4 & 1)) {
         if (DAT_00767a68->FUN_0047e0a0() == player) {
             player->FUN_004c82b0()->field_20->field_78 = 1;
-            Type_006fe590 text;
+            LSType_00715ff0 text;
             text.init();
-            DAT_00757544(&text, DAT_00749da8);
+            look_up_text(&text, DAT_00749da8);
             if (player->FUN_004c8ff0()->field_1c8 & 0x80000000) {
                 player->FUN_004c8ff0()->field_1c8 &= 0x7fffffff;
-                FUN_006958c0(1);
+                int another = 0;
+                for (int i = 0; i < 16; i++)
+                    if (DAT_00767a6c[i]
+                        && DAT_00767a6c[i]->FUN_0046ded0(player->FUN_004c82c0())
+                        && DAT_00767a6c[i]->FUN_0046ded0(player->FUN_004c82c0())->field_8->field_4c != 2
+                        && !(DAT_00767a6c[i]->FUN_0046ded0(player->FUN_004c82c0())->FUN_004c8ff0()->field_1c4 & 1))
+                        another = 1;
+                FUN_006958c0(another ? 1 : 2);
             }
             if (DAT_00745420 == 2)
                 FUN_00699970(text.field_0->field_c);
@@ -818,7 +827,7 @@ extern "C" void __stdcall FUN_0058d8f0(Class_00733b90 *player)
 extern "C" void __stdcall GetScriptUnit_468(Class_00733b90 *player, int number, Class_0073d150 *object)
 {
     if (player) {
-        player->field_8->FUN_00473530(number, object);
+        player->field_8->LS_00475090(number, object, 0);
         return;
     }
     ReportScriptError_I(DAT_00749b90, 0, number);

@@ -1013,14 +1013,14 @@ extern "C" int __stdcall FUN_00530fb0(Class_00730aec *unit)
 extern "C" int __stdcall FUN_00530fe0(Class_00730aec *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s232();
+        return unit->LS_00557310_s244();
     return 0;
 }
 
 extern "C" int __stdcall FUN_00531010(Class_00730aec *unit)
 {
     if (unit)
-        return unit->FUN_0049bd90_s233();
+        return unit->LS_00557310_s245();
     return 0;
 }
 
@@ -1540,7 +1540,8 @@ extern "C" Class_0073d150 *__stdcall FUN_004b74b0(Class_00730aec *unit, int a)
     {                                                                       \
         if (unit) {                                                         \
             if ((unit->FUN_00404110() & 0x10101) == 0x10101                 \
-                && (unit->FUN_00536f50() || unit->FUN_00536f60())) {        \
+                && (unit->FUN_00536f50() || unit->FUN_00536f60()         \
+                    || unit->LS_00537a50())) {                              \
                 Type_004127b0 position;                                     \
                 int b;                                                      \
                 unit->FUN_00410c40(&position, &b);                          \
@@ -1761,16 +1762,19 @@ extern "C" int __stdcall FUN_005372f0(Class_0072b6fc *unit)
     return 0;
 }
 
-// The object to the game object's 0x47fe50 or 0x47fe00 (registered without
+extern "C" const char LSDAT_007695c8[]; // SelectUnit
+
+// The object to the game object's 0x47fe50 or 0x47fe00, none always to the last (registered without
 // the script's object)
 extern "C" void __stdcall FUN_005b55a0(Class_0073d150 *object, int set)
 {
-    if (object && (object->FUN_00404110() & 0x101) == 0x101 && DAT_00767a68) {
-        if (set)
+    if ((!object || (object->FUN_00404110() & 0x101) == 0x101) && DAT_00767a68) {
+        if (object && set)
             DAT_00767a68->FUN_0047fe50(object);
         else
             DAT_00767a68->FUN_0047fe00(object);
-    }
+    } else
+        ReportScriptError_I(LSDAT_007695c8, object, set);
 }
 
 // Slot 127 of a unit in the list, or of each with -1

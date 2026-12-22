@@ -333,11 +333,19 @@ void Class_00730a1c::FUN_004734f0(int amount)
 }
 
 // Kept only if it's a live vehicle (the bits 0xc00101 of its kind)
-void Class_00730a1c::FUN_00473530(int number, Class_0073d150 *object)
+void Class_00730a1c::LS_00475090(int number, Class_0073d150 *object, int a)
 {
-    if (number < 20 && object && (object->FUN_00404110() & 0xc00101) == 0xc00101
-        && (object->field_4 & 2))
-        hold(field_1ec[number], object);
+    if (number >= 0 && number < 20) {
+        if (object && (object->FUN_00404110() & 0xc00101) == 0xc00101
+            && (object->field_4 & 2 || a)) {
+            hold(field_1ec[number], object);
+            field_23c[number] = a;
+        } else {
+            let_go(field_1ec[number]);
+            field_1ec[number] = 0;
+            field_23c[number] = 0;
+        }
+    }
 }
 
 // The scripts' unit, let go of first if it's no longer on the map

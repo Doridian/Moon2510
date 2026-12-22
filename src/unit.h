@@ -396,6 +396,7 @@ public:
     int FUN_00476c70(Class_0073d078 *stream);   // written
     int FUN_00536f50();                 // whether +0x10's +0x7c is 0x10
     int FUN_00536f60();                 // whether +0x10's +0x7c is 0x19
+    int LS_00537a50();                  // whether it's 0x1e
 
     unsigned field_c;                   // its parameter entry: the group's index in the
                                         // high word, the entry's in the low (0x4768f0)
@@ -867,7 +868,7 @@ public:
     // The script, another by its file's id
     int FUN_00535fa0(GUID id);
     void FUN_00536110(GUID *id);        // the script's id, or 0
-    int FUN_00536560(int slot, Type_006fe590 *out);     // slot 362: a command's name
+    int FUN_00536560(int slot, LSType_00715ff0 *out);     // slot 362: a command's name
 
     // The base's slots 82 to 95: its player's number, what its player sees
     // of a point, whose side an object is on, the level's edges, a distance
@@ -927,7 +928,7 @@ public:
                                         // new work only while it's none (0x580070)
     Type_00535210 field_100;            // the action asked for, until it's taken up
     int field_114;                      // ticks left to wait (0x535c00)
-    Type_006fe590 field_118;            // its name (0x535630 takes the parameters')
+    LSType_00715ff0 field_118;          // its name (0x535630 takes the parameters')
 };
 
 // An element of Class_00733594's list (0x18 bytes; 0x4c25a0 adds one): a
@@ -1045,7 +1046,7 @@ public:
     int FUN_004c6770();
     void FUN_004c1390();                // the destructor
     void FUN_004c2860();                // the slowest speeds found
-    int FUN_004c32c0(int slot, Type_006fe590 *out);     // a handler's text, if it has one
+    int FUN_004c32c0(int slot, LSType_00715ff0 *out);     // a handler's text, if it has one
     void FUN_004c3370(int found);       // the units no longer live dropped, what stands on
                                         // the others' tiles kept (if asked) and cleared
     int FUN_004c51b0(int index, unsigned __int64 route, int x, int y, int layer);   // whether

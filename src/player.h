@@ -104,7 +104,7 @@ public:
                                         // at it (0x434680's)
     int FUN_00473190(Class_0072c744 *building);     // 0x4346a0's: ticks
     Class_0073d150 *FUN_004735b0(int number);   // GetScriptUnit_467's
-    void FUN_00473530(int number, Class_0073d150 *object);  // GetScriptUnit_468's
+    void LS_00475090(int number, Class_0073d150 *object, int a);    // GetScriptUnit_468's
     int FUN_004739b0();                 // GetMoneySentToOrbit_1003's
     Class_0073aa64 *FUN_0046def0();     // its +0x5c
     void FUN_0046f960(Class_00730a1c *other);   // 0x58db40's
