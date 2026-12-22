@@ -257,4 +257,15 @@ static __forceinline void add_inline(A *array, Class_0073d150 *object)
     add_inline(array, object, (ByDestructor *)0);
 }
 
+// One of an array's objects let go of, the rest moved down
+static __forceinline void remove_object(Class_0072b384 &objects, int index)
+{
+    int move = objects.field_8 - (index + 1);
+    let_go(objects.field_4[index]);
+    if (move)
+        memcpy(&objects.field_4[index], &objects.field_4[index + 1],
+               move * sizeof *objects.field_4);
+    objects.field_8--;
+}
+
 #endif

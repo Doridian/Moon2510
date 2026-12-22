@@ -28,6 +28,8 @@ extern "C" void __stdcall FUN_00475ff0(unsigned kind, int weapon, int b, Class_0
 // A mesh held: let go of
 struct Type_005247f0 {
     void FUN_005247f0();
+
+    Class_0073ae94 *field_0;
 };
 
 // An array's elements made, and unmade (the compiler's helpers)
@@ -35,6 +37,12 @@ extern "C" void __stdcall FUN_00401000(void *elements, unsigned size, int count,
                                        void (Type_00537590::*make)());
 extern "C" void __stdcall FUN_00404870(void *elements, unsigned size, int count,
                                        void (Type_005247f0::*unmake)());
+
+void Type_005247f0::FUN_005247f0()
+{
+    if (field_0)
+        field_0->FUN_005efa20();
+}
 
 // The guards of the functions' own static strings, and arrays
 extern "C" BYTE DAT_00780cf4, DAT_00780c5c, DAT_00780c70, DAT_00780d2c;
@@ -253,9 +261,9 @@ void Class_00734658::FUN_00502d30(int picture)
     int cost, time;
     int a, b, c, d;
     FUN_00509770(&record, &cost, &time, &a, &b, &c, &d);
-    int e, f, g, h;
+    int e, f, g, h, k;
     Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-    part->field_8->field_58->FUN_0052b390(&record, &e, &f, &g, &h);
+    part->field_8->field_58->FUN_0052b390(&record, &e, &f, &g, &h, &k);
     if (field_90 == 0) {
         FUN_00507c10(1, a, b, c, d);
         FUN_00508300(1, e, f, g, h);
@@ -463,7 +471,7 @@ void Class_00734658::FUN_00504590()
         if (old) {
             LSType_00715ff0 name;
             int same = FUN_0052b650(&name, old)->is(field_1b0.field_68.chars());
-            drop_text(name);
+            name.release();
             if (same)
                 Class_00735134::FUN_0052bf90(&field_1b0);
         }
