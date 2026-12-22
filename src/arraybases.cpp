@@ -119,8 +119,8 @@ void __cdecl FUN_004d2f90()
 template <class A>
 static __forceinline void write_sizes(Class_0073d078 *stream, A *array)
 {
-    write_value(stream, array->field_8);
-    write_value(stream, array->field_10);
+    write_word(stream, array->field_8);
+    write_word(stream, array->field_10);
 }
 
 // The references' array written: each object by 0x6ef0b0
@@ -263,20 +263,6 @@ int Class_007309d0::FUN_0046a6a0(Class_0073d078 *stream)
     return 1;
 }
 
-class __declspec(novtable) Class_00730990 {
-public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_0046a900(Class_0073d078 *stream);   // read from a stream
-    virtual int FUN_0046a9d0(Class_0073d078 *stream);   // written to one
-
-    void FUN_0046ae60(int size, int grow, int release);     // Class_00733bc4's
-
-    Type_0046ae60 *field_4;             // the elements: two words each
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
-};
-
 int Class_00730990::FUN_0046a900(Class_0073d078 *stream)
 {
     int size = 0;
@@ -359,11 +345,11 @@ int Class_007309e0::FUN_0046a820(Class_0073d078 *stream)
         const char *text = field_4[i].field_0->field_c;
         if (text) {
             int length = strlen(text);
-            write_value(stream, length);
+            write_word(stream, length);
             if (length)
                 stream->FUN_006f4990(text, length);
         } else {
-            write_value(stream, 0);
+            write_word(stream, 0);
         }
     }
     return 1;

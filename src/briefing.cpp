@@ -1,7 +1,7 @@
 // The briefing's window (0x624250 to 0x624590; docs/HOOK.md, "The windows
 // and the simple controls"): the console's ShowBriefing opens it, over the
 // current mission's briefings and goals, and the credits' window (0x625580 to
-// 0x625a00), of which only what ends it is here.
+// 0x626d5f), of which only what ends it and what reads a line are here.
 #include <windows.h>
 #include <stdlib.h>
 #include "console.h"
@@ -13,6 +13,7 @@
 #include "stream.h"
 #include "string.h"
 #include "view.h"
+#include "widgets.h"
 #include "window.h"
 
 // --- the briefing -----------------------------------------------------------
@@ -39,12 +40,24 @@ struct Passed_briefing : public Type_006fe590 {
     }
 };
 
+// The same by the copy constructor (0x624a90, below)
+struct Type_00624a90 : public Type_006fe590 {
+    Type_00624a90(const Type_006fe590 &text);
+};
+
+extern "C" int DAT_00a3c95c;            // how many goals are shown
+extern "C" const char DAT_00751d48[];   // the keys of the tabs' names: the briefings'
+extern "C" const char DAT_00751d30[];   // and the goals'
+
 extern "C" int FUN_0040b030();          // whether the game is paused
 extern "C" void __stdcall FUN_00652db0(int paused);
 // The window filled, for a text of its own or (0 and 1) the mission's
 extern "C" int __stdcall FUN_00624590(Class_0073b1bc *dialog, int text);
 extern "C" void __stdcall FUN_00624ad0(Class_0073b1bc *dialog, Passed_briefing text);
 extern "C" void __stdcall FUN_006253a0(Class_0073b1bc *dialog);     // the goals shown again
+// A goal's text put in a window in lines as wide as the rectangle, which
+// ends up under them
+extern "C" void __stdcall FUN_006250d0(Class_0073b1bc *window, Type_00624a90 text, RECT *rect);
 extern "C" int __stdcall FUN_006242c0(const char *text);
 extern "C" int __stdcall FUN_00624360(Class_0073b1bc *dialog, unsigned message, int a, int b);
 
@@ -78,6 +91,136 @@ static __forceinline void show_number(Class_0073b1bc *dialog, Type_006fe590 &tex
 {
     FUN_00408c50(&text, DAT_00747eac, DAT_00a3c954 + 1, count);
     dialog->FUN_0062afc0(0x55b, &text);
+}
+
+// A window made
+template <class T>
+static __forceinline T *made(T *(T::*construct)())
+{
+    T *window = (T *)FUN_006f32e0(sizeof(T));
+    return window ? (window->*construct)() : 0;
+}
+
+// The two looks the texts and the goals' marks have, by their number
+enum {
+    LOOK_TEXT = 2,
+    LOOK_LIST = 10,
+    LOOK_NEXT = 53,
+    LOOK_BEFORE = 55,
+    LOOK_GOAL = 60
+};
+
+// A line further down: as high, under the last
+static __forceinline void next_line(RECT &rect)
+{
+    rect.bottom = rect.bottom * 2 - rect.top;
+    rect.top += (rect.bottom - rect.top) / 2;
+}
+
+// How a goal's mark looks: as the state it stands in has it
+enum { GOAL_1 = 1, GOAL_2 = 2 };
+static __forceinline void set_look(Class_0073b310 *mark, unsigned state)
+{
+    mark->field_40 = mark->field_40 & ~0x3f00 | state << 8;
+}
+
+// A goal's text shown, beside its mark
+static __forceinline void show_text(Class_0073b1bc *page, Class_0073ac24 *mission, int index,
+                                    const RECT &tab, RECT &rect, int size)
+{
+    rect.left += size + size / 2;
+    rect.right = tab.right - size;
+    FUN_006250d0(page, *mission->FUN_00624ab0(index), &rect);
+}
+
+// The window filled: a tab of the briefings, with the buttons to go through
+// them, or of one text by its key; and for the mission's (0, or 1 to start
+// at the goals) a tab of the goals
+extern "C" int __stdcall FUN_00624590(Class_0073b1bc *dialog, int text)
+{
+    RECT tab = {0, 0, 0, 0};
+    RECT rect = {0, 0, 0, 0};
+    Type_006fe590 words;
+    words.init();
+    Class_0073ac24 *mission = DAT_00767abc->field_1c;
+    Class_0073b520 *tabs = (Class_0073b520 *)dialog->FUN_0062a140(0x557);
+    tabs->FUN_00667850(&tab);
+    Class_0073c5d0 *page = made(&Class_0073c5d0::FUN_0063a450);
+    page->FUN_0063a510(0x10000001, &tab, 0);
+    DAT_00757544(&words, DAT_00751d48);
+    if (!tabs->FUN_00639730(0, page, words.field_0->field_c)) {
+        words.release();
+        return 0;
+    }
+    page->give_up();
+    int size = DAT_00a3d2ec[LOOK_NEXT]->field_8;
+    rect = tab;
+    rect.bottom -= size * 2;
+    made(&Class_0073b8b0::FUN_006321b0)->FUN_006323a0(0x90004c45, &rect, page, 0x55a, 0);
+    int half = size / 2;
+    int top = rect.bottom + half;
+    rect.top = top;
+    rect.bottom = top + size;
+    rect.left = tab.left + size;
+    rect.right = rect.left + size * 2;
+    made(&Class_0073b310::FUN_0062bab0)->FUN_0062baf0(DAT_00759e7c, 0x90000000, &rect, page,
+                                                      0x55b, 0);
+    rect.left = rect.right + size;
+    rect.right = rect.left + size;
+    made(&Class_0073b264::FUN_0062c570)->FUN_0062c660(DAT_00759e7c, 0x90000000, &rect, page,
+                                                      0x559, DAT_00a3d2ec[LOOK_BEFORE]);
+    rect.left = rect.right + half;
+    rect.right = rect.left + size;
+    made(&Class_0073b264::FUN_0062c570)->FUN_0062c660(DAT_00759e7c, 0x90000000, &rect, page,
+                                                      0x558, DAT_00a3d2ec[LOOK_NEXT]);
+    if ((unsigned)text > 1) {
+        Type_006fe590 own;
+        own.init();
+        DAT_00757544(&own, (const char *)text);
+        FUN_00624ad0(page, own);
+        own.destroy();
+        words.release();
+        return 1;
+    }
+    if (DAT_00a3c954 < 0 || DAT_00a3c954 >= mission->field_64.field_8)
+        DAT_00a3c954 = mission->field_64.field_8 - 1;
+    show_number(dialog, words, mission->field_64.field_8);
+    if (DAT_00a3c954 >= 0)
+        FUN_00624ad0(page, *mission->FUN_00624580(DAT_00a3c954));
+    Class_0073c5d0 *goals = made(&Class_0073c5d0::FUN_0063a450);
+    goals->FUN_0063a510(0x10000001, &tab, 0);
+    DAT_00757544(&words, DAT_00751d30);
+    if (!tabs->FUN_00639730(1, goals, words.field_0->field_c)) {
+        words.release();
+        return 0;
+    }
+    goals->give_up();
+    int height = DAT_00a3d2ec[LOOK_GOAL]->field_8;
+    rect.top = tab.top + height;
+    rect.bottom = rect.top + height;
+    DAT_00a3c95c = 0;
+    for (int i = 0; i < mission->field_50.field_8; i++) {
+        if (mission->field_50.field_4[i].field_8) {
+            Class_0073b310 *mark = made(&Class_0073b310::FUN_0062bab0);
+            rect.left = tab.left + height;
+            rect.right = rect.left + height;
+            mark->FUN_0062baf0(DAT_00759e7c, 0x90000000, &rect, goals, 0,
+                               DAT_00a3d2ec[LOOK_GOAL]);
+            int state = mission->field_50.field_4[i].field_4;
+            if (state & GOAL_1) {
+                set_look(mark, GOAL_1);
+                mark->FUN_0065f2c0();
+            } else if (state & GOAL_2) {
+                set_look(mark, GOAL_2);
+                mark->FUN_0065f2c0();
+            }
+            show_text(goals, mission, i, tab, rect, height);
+            DAT_00a3c95c++;
+        }
+    }
+    tabs->FUN_00639e80(text != 0);
+    words.release();
+    return 1;
 }
 
 extern "C" int __stdcall FUN_00624360(Class_0073b1bc *dialog, unsigned message, int a, int b)
@@ -154,6 +297,11 @@ Type_006fe590 *Class_0073ac24::FUN_00624580(int index)
     return &field_64.field_4[index];
 }
 
+Type_006fe590 *Class_0073ac24::FUN_00624ab0(int index)
+{
+    return &field_50.field_4[index].field_0;
+}
+
 // The copy constructor, out of line
 Type_006fe590 *Type_006fe590::FUN_00624a90(const Type_006fe590 *other)
 {
@@ -164,14 +312,61 @@ Type_006fe590 *Type_006fe590::FUN_00624a90(const Type_006fe590 *other)
     return this;
 }
 
+extern "C" void __stdcall FUN_006253a0(Class_0073b1bc *dialog)
+{
+    Class_0073b520 *tabs = (Class_0073b520 *)dialog->FUN_0062a140(0x557);
+    RECT tab = {0, 0, 0, 0};
+    RECT rect = {0, 0, 0, 0};
+    Class_0073ac24 *mission = DAT_00767abc->field_1c;
+    tabs->FUN_00667850(&tab);
+    Class_0073b1bc *page = tabs->page(1);
+    int size = DAT_00a3d2ec[LOOK_GOAL]->field_8;
+    rect.top = tab.top + size;
+    rect.bottom = rect.top + size;
+    int shown = 0;
+    for (int i = 0; i < mission->field_50.field_8; i++) {
+        if (mission->field_50.field_4[i].field_8) {
+            if (shown < DAT_00a3c95c) {
+                next_line(rect);
+            } else {
+                rect.left = tab.left + size;
+                rect.right = rect.left + size;
+                Class_0073b310 *mark = made(&Class_0073b310::FUN_0062bab0);
+                mark->FUN_0062baf0(DAT_00759e7c, 0x90000000, &rect, page, 0,
+                                   DAT_00a3d2ec[LOOK_GOAL]);
+                int state = mission->field_50.field_4[i].field_4;
+                if (state & GOAL_1) {
+                    set_look(mark, GOAL_1);
+                    mark->FUN_0065f2c0();
+                } else if (state & GOAL_2) {
+                    set_look(mark, GOAL_2);
+                    mark->FUN_0065f2c0();
+                }
+                show_text(page, mission, i, tab, rect, size);
+                shown++;
+            }
+        }
+    }
+    DAT_00a3c95c = shown;
+}
+
 // --- the credits ------------------------------------------------------------
 
 extern "C" BYTE DAT_00a3c960;           // bit 0: the window behind is let go of
 extern "C" Class_0073b1bc *DAT_00a3c964;    // the window
 extern "C" Class_0073b1bc *DAT_00a3c968;    // the one behind it
 extern "C" int DAT_00a3c96c;            // bit 0: they're shown
-extern "C" Type_006fe590 *DAT_00a3c97c; // the text left to show
+extern "C" Type_006fe590 *DAT_00a3c97c; // the text
 extern "C" Class_0073b1bc *const DAT_0073b0e4;  // none
+
+
+// The credits' text on their window
+class Class_0073b100 : public Class_0073b97c {
+public:
+    Class_0073b100 *FUN_00626560(unsigned flags);   // slot 0: the deleting destructor
+
+    static const Vftable vftable;
+};
 
 extern "C" void FUN_006255a0()
 {
@@ -221,6 +416,15 @@ extern "C" int __stdcall FUN_00625900(Class_0073b1bc *dialog, unsigned message, 
         }
     }
     return FUN_00629760(dialog, message, a, b);
+}
+
+Class_0073b100 *Class_0073b100::FUN_00626560(unsigned flags)
+{
+    set_vftable(this, &vftable);
+    FUN_00635700();
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
 }
 
 // The next line of the credits' file that says something: without the spaces

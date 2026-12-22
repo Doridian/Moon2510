@@ -39,4 +39,28 @@ static __forceinline void show_progress(const char *title, int a)
     }
 }
 
+// Hidden, and let go of: by 0x462c20's code inline, or by a call of it
+static __forceinline void hide_progress()
+{
+    FUN_005d6f80(0, 0);
+    DAT_00767a28->FUN_006278e0(-1);
+    Class_0073b1bc *none = DAT_0073095c;
+    if (DAT_00767a28)
+        DAT_00767a28->give_up();
+    DAT_00767a28 = none;
+    DAT_00767b38 = 0;
+    DAT_007679f0 = 0;
+}
+static __forceinline void hide_progress_called()
+{
+    FUN_005d6f80(0, 0);
+    DAT_00767a28->FUN_006278e0(-1);
+    Class_0073b1bc *none = DAT_0073095c;
+    if (DAT_00767a28)
+        DAT_00767a28->FUN_00462c20();
+    DAT_00767a28 = none;
+    DAT_00767b38 = 0;
+    DAT_007679f0 = 0;
+}
+
 #endif

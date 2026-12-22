@@ -37,8 +37,10 @@ union Type_006f1910 {
     const char *field_0_text;
 };
 
-// The same made of a float
+// One given as a limit, by its constructor: of an int or of a float, which
+// have the same code
 struct Type_006f0080 {
+    Type_006f0080(int value);
     Type_006f0080(float value);
 
     Type_006f1910 field_0;
@@ -89,7 +91,6 @@ public:
 
     // Set while it's made, each giving itself: the limits, the bits (its
     // values 0 and 1), what stands for a missing argument
-    Type_006f0090 *FUN_006f1410(Type_006f1910 lowest, Type_006f1910 highest);
     Type_006f0090 *FUN_006f1410(Type_006f0080 lowest, Type_006f0080 highest);
     Type_006f0090 *FUN_006f1430(int bits);
     Type_006f0090 *FUN_006f1460(Type_006f1910 value);
@@ -150,7 +151,6 @@ public:
 // A command that is only made to be added: a temporary, which one of the
 // constructors fills in
 struct Command : public Type_006f0090 {
-    __forceinline Command() {}
     __forceinline ~Command() { destruct(); }
 };
 

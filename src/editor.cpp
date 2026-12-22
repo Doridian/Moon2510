@@ -34,11 +34,8 @@ extern "C" int DAT_00a66a14;
 extern "C" const char DAT_00754390[];
 extern "C" void FUN_006a1340()
 {
-    Type_006f1910 lowest, highest;
-    lowest.field_0 = 0;
-    highest.field_0 = 1;
     DAT_00a66a14 = Command().FUN_006f0090(DAT_00754390, DAT_00a66a2c)
-                       ->FUN_006f1410(lowest, highest)->FUN_006f1480();
+                       ->FUN_006f1410(0, 1)->FUN_006f1480();
 }
 
 REGISTER(FUN_006a13d0, DAT_00a66a10, FUN_006f0d00, DAT_007543a4, FUN_006a1440)

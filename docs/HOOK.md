@@ -1998,8 +1998,8 @@ don't. The first check has nothing to compare to and says so. What a save
 holds is also checked by the game going on from it.
 
 The equivalents differ in registers, stack slots, or the order of the
-branches, and each reason is in `config/hooks.tsv`. Left out: 0x4639f0, which
-fills the campaigns' dialog.
+branches, and each reason is in `config/hooks.tsv`. 0x4639f0, which
+fills the campaigns' dialog, is in `src/campaigns.cpp`.
 ### The schema's objects, the music and what else stands on the map (`src/schema.cpp`, `src/music.cpp`, `src/scenery.cpp`)
 
 0x4b8000 to 0x4c0000 is the end of the parameter database and a class of the
@@ -2855,10 +2855,22 @@ has its procedure, and what ends the credits.
   without steps, writes a tenth of y over x, and y stays whole.
 - 0x666b40, which makes a control's images of a texture, takes the control
   in ECX, though 0x62c260 never loads it: running both showed it.
-- Not done: what fills the briefing's window (0x624590, 0x624ab0, 0x624ad0,
-  0x6250d0, 0x6253a0), the credits (0x625620, 0x6259f0, 0x626090, 0x626560,
-  0x626590), and 0x624110 to 0x624240, an array's small functions in another
-  compiler's code.
+- Not done: the briefing's texts put in lines (0x624ad0, 0x6250d0), the
+  credits (0x625620, 0x6259f0, 0x626090, 0x626590), and 0x624110 to
+  0x624240, an array's small functions in another compiler's code.
+
+## The maps' files and the campaigns' dialog
+
+`src/maps.cpp` opens a level's two files, the map (`.lnd`) and the mission
+(`.mis`), and writes them (LoadMisAndLnd, SaveMisAndLnd, LoadLnd).
+`src/campaigns.cpp` fills the campaigns' dialog (0x4639f0) with those found.
+`src/briefing.cpp` now fills the briefing's window too (0x624590), and shows
+its goals again as they change (0x6253a0).
+
+- **15 of 21 match.** The other 6 have their reasons in the table: registers,
+  stack slots and the order of a few instructions.
+- 13 older equivalents match, most through the shared headers' inline
+  functions: an array made or emptied in place, the counts of a level's kinds.
 
 ### The construction's designs
 

@@ -344,6 +344,8 @@ public:
 class __declspec(novtable) Class_0073cfb0 : public Class_0073d078 {
 public:
     Class_0073cfb0 *FUN_006eee00(Class_0073d078 *stream);   // the constructor
+    Class_0073cfb0 *FUN_006eece0();     // the same without another, which
+    int FUN_006eee80(Class_0073d078 *stream);   // is given then: 1 if it's open
     int FUN_006eef90();                 // closed, the stream under it too; 1
     void FUN_006eeed0();                // the destructor
 

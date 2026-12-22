@@ -211,6 +211,75 @@ extern "C" Class_0073a940 *__stdcall FUN_00469880(int index)
     return DAT_00767aac[DAT_009dc7e0.field_4[view->field_20[view->field_1c]->field_8].field_88];
 }
 
+extern "C" int DAT_00745424;            // whether the game saves itself, and
+extern "C" int DAT_00745428;            // after how many minutes
+extern "C" int DAT_00767b3c;            // the menus' ticks
+
+extern "C" int FUN_00464b20();          // the game saved by itself (src/saved.cpp)
+extern "C" int __stdcall FUN_005715a0();
+extern "C" int __stdcall FUN_00571440(int bits);
+extern "C" void FUN_004b55c0();
+extern "C" void __stdcall FUN_0056c120(int a);
+extern "C" void __stdcall FUN_0056b430(int left, int top, int right, int bottom, int a, int b);
+
+// The index in DAT_00767aac of the level a view's camera looks at
+static __forceinline int level_of(const Class_0073c828 *view)
+{
+    return DAT_009dc7e0.field_4[view->field_20[view->field_1c]->field_8].field_88;
+}
+
+// A tick of the world: the players, the scripts, each level and the game;
+// in the menus and the editor only the game. bits say what's due as well:
+// 1 each 19 ticks and 2 each 21, and all of them once the levels change.
+extern "C" int __stdcall FUN_00469610(unsigned bits)
+{
+    if (DAT_00745420 >= 3) {
+        DAT_00767b3c++;
+        DAT_00767abc = DAT_00767a68->FUN_0047e0a0()->FUN_004c82b0();
+        DAT_00767a68->FUN_0047e0b0(bits);
+        if (DAT_00767b3c % 11 == 0)
+            FUN_0056c120(0);
+        if (FUN_00403080(-1) && DAT_00767aac[level_of(FUN_00403080(-1))])
+            DAT_00767abc = FUN_00469880(-1);
+        return 0;
+    }
+    DAT_00767a50++;
+    if (DAT_00745424 && DAT_00745428 && DAT_00740f20
+        && DAT_00767a50 % (unsigned)(DAT_00740f20 * DAT_00745428 * 60) == 0)
+        FUN_00464b20();
+    FUN_005715a0();
+    int changed = DAT_00767b34;
+    if (DAT_00767a50 % 21 == 0)
+        bits |= 2;
+    if (changed)
+        bits |= 6;
+    if (DAT_00767a50 % 19 == 0 || changed)
+        bits |= 1;
+    FUN_004b55c0();
+    int i;
+    for (i = 0; i < 16; i++)
+        if (DAT_00767a6c[i])
+            DAT_00767a6c[i]->FUN_0046df20(bits);
+    FUN_00571440(bits);
+    for (i = 0; i < 4; i++) {
+        if (DAT_00767aac[i]) {
+            DAT_00767abc = DAT_00767aac[i];
+            DAT_00767abc->FUN_00561460(bits);
+        }
+    }
+    DAT_00767abc = DAT_00767a68->FUN_0047e0a0()->FUN_004c82b0();
+    DAT_00767a68->FUN_0047e0b0(bits);
+    if (changed) {
+        FUN_0056b430(-1, -1, -1, -1, -1, 1);
+        DAT_00767b34 = 0;
+    }
+    if (DAT_00767a50 % 11 == 0)
+        FUN_0056c120(0);
+    if (current_view_level())
+        DAT_00767abc = current_view_level();
+    return 0;
+}
+
 extern "C" void FUN_00469920()
 {
     DAT_00767b34 = 1;
