@@ -497,3 +497,11 @@ extern "C" unsigned int __stdcall FUN_006ffde0(const char *key)
         hash = hash * 33 + tolower(*key++);
     return hash;
 }
+
+// And with its arguments one by one (MFC's Format)
+extern "C" void __cdecl LS_004675e0(Type_006fe590 *out, const char *format, ...)
+{
+    va_list arguments;
+    va_start(arguments, format);
+    out->FUN_006fe6e0(format, arguments);
+}

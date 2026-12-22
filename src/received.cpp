@@ -19,7 +19,7 @@
 
 extern "C" int DAT_00a3ea10;            // bits; 2: it's one of several machines
 extern "C" unsigned DAT_00740f20;       // the ticks a second
-extern "C" int DAT_00a3e9d0;            // what the command 0x9f sets
+extern "C" int DAT_00a3e9d0;            // what the command 0xad sets
 
 extern "C" int FUN_0040b030();          // whether the game is paused
 extern "C" void __stdcall FUN_00652db0(int paused);
@@ -27,13 +27,13 @@ extern "C" void __stdcall FUN_00652df0(int pause);  // the same as a command doe
 extern "C" int FUN_0065a900();          // the speed up, down and as it was at first, in the
 extern "C" int FUN_0065a920();          // same way
 extern "C" int FUN_0065a940();
-extern "C" void __stdcall FUN_0069ed10(int a);      // the command 0x9e's
+extern "C" void __stdcall FUN_0069ed10(int a);      // the command 0xac's
 extern "C" void __stdcall FUN_00699610(BYTE *message, int size);    // a message sent
 extern "C" int __stdcall FUN_006595b0(const WCHAR *text);    // a text told
 extern "C" void __stdcall FUN_005186e0(LSType_00715ff0 *text, int colour);    // in a colour,
 extern "C" void __stdcall FUN_00518410(LSType_00715ff0 *text, int race);      // or a race's
 extern "C" void __stdcall FUN_004d1ab0(int player);     // a player's things destroyed
-extern "C" void __stdcall FUN_005d94d0(Type_006fe590 *name, int player);    // a player's file
+extern "C" void __stdcall FUN_005d94d0(Type_006fe590 *name, int colour);    // the file of a player's colour
                                         // read, by its name
 extern "C" Type_004589d0 *__stdcall FUN_00458a60(int type);     // what's known of a type
 extern "C" Class_0073d150 *__stdcall FUN_0054c2a0(unsigned number);     // an object by its number
@@ -429,7 +429,7 @@ void Class_00730f90::FUN_00492700(const BYTE *bytes, int size, int player)
     command->field_18 = message->field_14;
     command->field_1c = message->field_18;
     command->field_20 = message->field_1c;
-    if (command->field_c == 0x123)
+    if (command->field_c == 0x15f)
         *(Type_0048e120 *)command->field_10 = *(const Type_0048e120 *)message->field_e;
     if (message->field_20) {
         hold(command->field_24, FUN_0054c2a0(message->field_20));
@@ -439,7 +439,7 @@ void Class_00730f90::FUN_00492700(const BYTE *bytes, int size, int player)
         }
     } else
         clear(command->field_24, DAT_00730f8c);
-    if (command->field_c != 0x123
+    if (command->field_c != 0x15f
         && (!is_entry(command->field_1c) || !is_entry(command->field_20))) {
         release(command);
         return;
@@ -533,7 +533,7 @@ void Class_00730f90::FUN_00492e70(Class_00733b90 *part, Class_0072dd94 *command,
                                   Type_00455890 *objects, int player)
 {
     switch (command->field_c) {
-    case 0x9a:
+    case 0xa8:
         FUN_00652df0(command->field_10[0]);
         FUN_0048f4d0(0);
         if (command->field_10[0]) {
@@ -545,7 +545,7 @@ void Class_00730f90::FUN_00492e70(Class_00733b90 *part, Class_0072dd94 *command,
             TELL(DAT_0076c010, DAT_0076c00c, DAT_0076c008, part->field_8, part->field_8->field_38)
         }
         break;
-    case 0x9b: {
+    case 0xa9: {
         int most = DAT_00740f20 >= 50;
         FUN_0065a900();
         START_STATIC(DAT_0076c004, DAT_0076c014, 8, FUN_00493740)
@@ -558,7 +558,7 @@ void Class_00730f90::FUN_00492e70(Class_00733b90 *part, Class_0072dd94 *command,
         }
         break;
     }
-    case 0x9c: {
+    case 0xaa: {
         int least = DAT_00740f20 <= 5;
         FUN_0065a920();
         START_STATIC(DAT_0076bff8, DAT_0076c014, 0x40, FUN_004936b0)
@@ -571,7 +571,7 @@ void Class_00730f90::FUN_00492e70(Class_00733b90 *part, Class_0072dd94 *command,
         }
         break;
     }
-    case 0x9d: {
+    case 0xab: {
         int same = DAT_00740f20 == 20;
         FUN_0065a940();
         START_STATIC(DAT_0076bfe8, DAT_0076bff0, 2, FUN_00493620)
@@ -584,13 +584,13 @@ void Class_00730f90::FUN_00492e70(Class_00733b90 *part, Class_0072dd94 *command,
         }
         break;
     }
-    case 0x9e:
+    case 0xac:
         FUN_0069ed10(command->field_18);
         break;
-    case 0x9f:
+    case 0xad:
         DAT_00a3e9d0 = command->field_18;
         break;
-    case 0xa0:
+    case 0xae:
         if (command->field_10[0] < 16) {
             if (DAT_00767a6c[command->field_10[0]]) {
                 START_STATIC(DAT_0076bfdc, DAT_0076bff0, 0x10, FUN_00493590)
@@ -649,7 +649,7 @@ static __forceinline void give_first(int player, const GUID *id)
     if (DAT_00767a6c[player] && !is_none(id)) {
         Type_006fe590 name;
         DAT_00759f58.FUN_006f7a70(&name, id);
-        FUN_005d94d0(&name, player);
+        FUN_005d94d0(&name, DAT_00767a6c[player]->field_38);
         name.release();
     }
 }

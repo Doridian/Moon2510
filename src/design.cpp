@@ -28,6 +28,8 @@ extern "C" void __stdcall FUN_00475ff0(unsigned kind, int weapon, int b, Class_0
 // A mesh held: let go of
 struct Type_005247f0 {
     void FUN_005247f0();
+
+    Class_0073ae94 *field_0;
 };
 
 // An array's elements made, and unmade (the compiler's helpers)
@@ -35,6 +37,12 @@ extern "C" void __stdcall FUN_00401000(void *elements, unsigned size, int count,
                                        void (Type_00537590::*make)());
 extern "C" void __stdcall FUN_00404870(void *elements, unsigned size, int count,
                                        void (Type_005247f0::*unmake)());
+
+void Type_005247f0::FUN_005247f0()
+{
+    if (field_0)
+        field_0->FUN_005efa20();
+}
 
 // The guards of the functions' own static strings, and arrays
 extern "C" BYTE DAT_00780cf4, DAT_00780c5c, DAT_00780c70, DAT_00780d2c;
@@ -426,10 +434,10 @@ void Class_00734658::FUN_004fee80()
     for (int i = 0; i < 4; i++)
         if (field_1b0.field_18[i].field_0 & 1 && !(field_1b0.field_18[i].field_0 & 4))
             return;
-    Class_0073badc *name = (Class_0073badc *)FUN_0062a140(0x6027);
+    Class_0073badc *name = (Class_0073badc *)FUN_0062a140(0x6029);
     if (name)
         name->FUN_0062b830(&field_1b0.field_68);
-    int script = ((Class_0073b744 *)FUN_0062a140(0x6028))->field_6c->selection();
+    int script = ((Class_0073b744 *)FUN_0062a140(0x602a))->field_6c->selection();
     if (script != -1)
         field_1b0.field_8 = field_16c.field_4[script];
     else
@@ -449,10 +457,10 @@ void Class_00734658::FUN_004fee80()
 // The record chosen changed to the design, which is new from then on
 void Class_00734658::FUN_00504590()
 {
-    Class_0073badc *control = (Class_0073badc *)FUN_0062a140(0x6027);
+    Class_0073badc *control = (Class_0073badc *)FUN_0062a140(0x6029);
     if (control)
         control->FUN_0062b830(&field_1b0.field_68);
-    int script = ((Class_0073b744 *)FUN_0062a140(0x6028))->field_6c->FUN_00409090();
+    int script = ((Class_0073b744 *)FUN_0062a140(0x602a))->field_6c->FUN_00409090();
     if (script != -1)
         *(IdWords *)&field_1b0.field_8 = *(const IdWords *)&field_16c.field_4[script];
     else
@@ -582,12 +590,12 @@ void Class_00734658::FUN_005066c0()
     {
         LSType_00715ff0 text;
         text.init();
-        Class_0073badc *control = (Class_0073badc *)FUN_0062a140(0x6027);
+        Class_0073badc *control = (Class_0073badc *)FUN_0062a140(0x6029);
         if (control)
             control->FUN_0062b8c0(&text);
         drop_text(text);
     }
-    Class_0073b744 *list = (Class_0073b744 *)FUN_0062a140(0x6028);
+    Class_0073b744 *list = (Class_0073b744 *)FUN_0062a140(0x602a);
     if (list) {
         list->field_6c->FUN_006350c0();
         list->field_68->FUN_0062b8a0(LSDAT_0077ae2c);
@@ -693,7 +701,7 @@ void Class_00734658::FUN_00506420(GUID script)
         atexit(FUN_005065e0);
     }
     empty_names();
-    Class_0073b744 *list = (Class_0073b744 *)FUN_0062a140(0x6028);
+    Class_0073b744 *list = (Class_0073b744 *)FUN_0062a140(0x602a);
     if (list) {
         list->field_6c->FUN_006350c0();
         list->field_68->FUN_0062b8a0(LSDAT_0077ae2c);
@@ -703,7 +711,7 @@ void Class_00734658::FUN_00506420(GUID script)
         scripts->field_8 = 0;
     FUN_00475ff0(field_180, field_184, field_188, scripts, &DAT_00780ce0);
     DAT_00767a68->FUN_00494000(scripts, &DAT_00780ce0);
-    Class_0073b744 *shown = (Class_0073b744 *)FUN_0062a140(0x6028);
+    Class_0073b744 *shown = (Class_0073b744 *)FUN_0062a140(0x602a);
     int count = DAT_00780ce0.field_8;
     for (int n = 0; n < count; n++) {
         Class_0073c3d4 *lines = shown->field_6c;

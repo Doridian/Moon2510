@@ -957,7 +957,7 @@ extern "C" void __stdcall LS_00574be0(const char *name)
 
 extern "C" void __stdcall LS_00574c10(const char *name, int volume)
 {
-    if (name && volume >= 0 && volume < 6) {
+    if (name && volume >= 0 && volume <= 5) {
         Sound *sound = FUN_006762a0(name);
         LS_00689fb0(sound, volume);
         if (sound)
@@ -1021,7 +1021,7 @@ extern "C" void __stdcall EnableBuildingSounds(Class_0073ac24 *mission, int enab
 
 extern "C" DWORD DAT_0078b098;          // the terrain's type, its low byte (src/level.cpp)
 
-extern "C" BYTE __stdcall GetTerrainType(Class_0073ac24 *mission)
+extern "C" int __stdcall GetTerrainType(Class_0073ac24 *mission)
 {
     if (mission)
         return (BYTE)DAT_0078b098;

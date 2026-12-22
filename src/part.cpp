@@ -213,26 +213,6 @@ void Class_00733b90::FUN_004c8150(Class_00730a1c *player)
     LS_004d0bc0(0x149, 0);
 }
 
-// The command 0x165's: each of its units' shields made the best there is
-#define BETTER_SHIELDS(list)                                                                \
-    {                                                                                       \
-        int i = -1;                                                                         \
-        while (List<Inline>::next_live(list, i)) {                                          \
-            Class_0072b6fc *unit = static_cast<Class_0072b6fc *>(list->field_4[i]);         \
-            if (unit->FUN_00410c90())                                                       \
-                unit->FUN_00411b10();                                                       \
-        }                                                                                   \
-    }
-void Class_00733b90::LS_004c9dd0()
-{
-    if (field_8->field_58->field_1b4[6].field_8) {
-        BETTER_SHIELDS(field_2c)
-        BETTER_SHIELDS(field_30)
-        if (field_8->field_2c == 3)
-            BETTER_SHIELDS(field_280)
-    }
-}
-
 // --- money ------------------------------------------------------------------
 
 void Class_00733b90::FUN_004c9090(int amount, int reason)

@@ -17,6 +17,10 @@ extern "C" BYTE DAT_00780af8;
 // A tip's text, made from a place (__stdcall)
 extern "C" void __stdcall FUN_00514cb0(Type_00511020 *place, LSType_00715ff0 *out);
 
+// Whether an item can be at the top of the tree: all it needs are items that
+// are had and need nothing but themselves (src/laterorders.cpp)
+extern "C" int __stdcall LS_00516cf0(const Class_00735bb0 *item, Class_0072cd70 *items);
+
 // A string let go of, its count written once
 static __forceinline void let_go(LSType_00715ff0 &text)
 {
@@ -326,26 +330,6 @@ void Class_00734a04::FUN_005165f0(Type_00511020 *place, int by, Class_00734aac *
     map_at(*taken, where(place), 0)->field_c = 1;
     for (int i = place->field_1c.field_8 - 1; i >= 0; i--)
         FUN_005165f0(place->field_1c.field_4[i], by, taken);
-}
-
-// Whether an item can be at the top of the tree: all it needs are items that
-// are had and need nothing but themselves
-extern "C" int __stdcall LS_00516cf0(const Class_00735bb0 *item, Class_0072cd70 *items)
-{
-    if (item->field_30 == 0)
-        return 1;
-    int i;
-    for (i = 0; i < item->field_30; i++) {
-        int need = item->field_34[i];
-        if (need == item->field_4)
-            break;
-        const Class_00735bb0 *needed = &DAT_00767ac0.field_18.field_4[need];
-        if (needed->field_30 != 1 || needed->field_34[0] != need)
-            break;
-        if (items->index_of(need) == -1)
-            break;
-    }
-    return i == item->field_30;
 }
 
 void Class_00734a04::FUN_005154e0()
