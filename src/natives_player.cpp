@@ -206,7 +206,7 @@ extern "C" int __stdcall GetStartingPointX(Class_00733b90 *player)
         Class_0073a940 *level = player->FUN_004c82b0();
         if (level) {
             int n = player->field_1c;
-            int x = !(level->field_68[n].field_4 & 1) ? -1 : level->field_68[n].field_0;
+            int x = !(level->field_44.field_24[n].field_4 & 1) ? -1 : level->field_44.field_24[n].field_0;
             if (x >= 0)
                 x += level->field_8.left;
             return x;
@@ -223,7 +223,7 @@ extern "C" int __stdcall GetStartingPointY(Class_00733b90 *player)
         Class_0073a940 *level = player->FUN_004c82b0();
         if (level) {
             int n = player->field_1c;
-            int y = !(level->field_68[n].field_4 & 1) ? -1 : level->field_68[n].field_1;
+            int y = !(level->field_44.field_24[n].field_4 & 1) ? -1 : level->field_44.field_24[n].field_1;
             if (y >= 0)
                 y += level->field_8.top;
             return y;

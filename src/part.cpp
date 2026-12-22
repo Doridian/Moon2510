@@ -1779,9 +1779,9 @@ Class_0072c744 *Class_00733b90::FUN_004cf5e0()
     if (i < count) {
         Class_00730aec *made = FUN_00475550(entries.field_4[i], this, 1);
         Class_0072c744 *building = static_cast<Class_0072c744 *>(made);
-        if (field_c->field_68[field_1c].field_4 & 1) {
-            int x = field_c->field_68[field_1c].field_0 + field_c->field_8.left;
-            int y = field_c->field_68[field_1c].field_1 + field_c->field_8.top;
+        if (field_c->field_44.field_24[field_1c].field_4 & 1) {
+            int x = field_c->field_44.field_24[field_1c].field_0 + field_c->field_8.left;
+            int y = field_c->field_44.field_24[field_1c].field_1 + field_c->field_8.top;
             if (can_stand(building, x, y)) {
                 building->FUN_0049bd80(x, y, 0, 0, 1);
                 release(building);

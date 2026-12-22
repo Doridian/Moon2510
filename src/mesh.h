@@ -38,12 +38,26 @@ public:
 
     void FUN_005ed2c0();                // a reference given up
     void FUN_005ed3a0();                // each of its images let go of by the renderer (0x61aaf0)
+    // Which image a number asks for: its bits 0 to 11 and 12 to 23 as the
+    // texture is wide and high, 24 to 27 the side
+    int FUN_00569a10(unsigned number);
+    void FUN_00569a50(unsigned number); // a use of it over: after the last, let go of
+    __forceinline int image(unsigned side, int b, int c) const
+    {
+        return side >> field_1b << field_1a | b << field_19 | c << field_18;
+    }
+    __forceinline int image(unsigned number) const
+    {
+        return image(number >> 24 & 0xf, number >> 12 & field_10, number & field_c);
+    }
     const char *name() const { return field_5c.field_0->field_c; }
 
     int field_4;                        // the references
     int field_8;                        // how many are writing its pixels: once none is, the
                                         // renderer lets go of its image, to take it anew
-    BYTE unknown_c[0x18 - 0xc];
+    unsigned field_c;                   // the bits that count of the third part of an image's
+    unsigned field_10;                  // number, of the second,
+    unsigned field_14;                  // and of the first, the side
     BYTE field_18;                      // where the three parts of an image's number go in it:
     BYTE field_19;                      // see image() in src/renderer.h (0x5ed670 sets these)
     BYTE field_1a;

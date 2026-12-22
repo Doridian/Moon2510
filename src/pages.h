@@ -16,6 +16,7 @@
 #include "index.h"
 #include "script.h"
 #include "building.h"
+#include "region.h"
 
 class Class_00733b90;
 class Class_00730aec;
@@ -37,10 +38,6 @@ public:
     static const Vftable vftable;
 };
 class Class_00734390 {
-public:
-    static const Vftable vftable;
-};
-class Class_00733d80 {
 public:
     static const Vftable vftable;
 };

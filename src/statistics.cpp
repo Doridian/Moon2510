@@ -4,6 +4,7 @@
 #include "dialog.h"
 #include "dialogtext.h"
 #include "globals.h"
+#include "names.h"
 
 extern "C" int DAT_00745420;            // the game's state: 4 in the menus
 extern "C" int DAT_00746398;            // the console's setting for 0x4b8930
@@ -32,8 +33,6 @@ extern "C" void __stdcall FUN_00652db0(int paused);
 // A file's hash in the archives, 0 if there's none, and its name, by its
 // kind, a text and a number
 extern "C" __int64 __cdecl FUN_00466910(int kind, const char *text, int number);
-extern "C" Type_006fe590 *__cdecl FUN_00462c40(Type_006fe590 *out, int kind, const char *text,
-                                               int number);
 
 extern "C" Type_006fe590 *__cdecl FUN_0051b160(Type_006fe590 *out, const char *directory,
                                                const char *name, ...)

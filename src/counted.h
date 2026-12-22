@@ -216,4 +216,15 @@ __forceinline void Type_0075a030::add(unsigned kind, int size, Class_0073d150 *(
     DAT_0075a030 = this;
 }
 
+class Class_0073c894;
+
+// A reference held by a local: the game's counted pointer
+struct Type_006cde90 {
+    void FUN_006cde90();                // given up
+    Type_006cde90 *FUN_006cdeb0(unsigned flags);    // the deleting destructor
+    void let_go();                      // given up, inline (src/window.h)
+
+    Class_0073c894 *field_0;
+};
+
 #endif

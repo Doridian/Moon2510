@@ -581,7 +581,7 @@ int Class_0073ab3c::FUN_0057a430(int a)
             field_1c8 = 0x80000000;
         }
         field_1c4 &= ~8;
-        if (!(field_44->FUN_004c82b0()->field_68[field_44->field_1c].field_4 & 1))
+        if (!(field_44->FUN_004c82b0()->field_44.field_24[field_44->field_1c].field_4 & 1))
             field_1c4 &= ~0x100000;
     }
     if (field_44->field_8->field_48 == 2 && field_1c4 & 0x100000)
@@ -862,9 +862,9 @@ void Class_0073ab3c::FUN_00578850(Type_004127b0 *point)
         Class_0073a940 *level = field_44->FUN_004c82b0();
         int number = field_44->field_1c;
         int x, y;
-        if (level->field_68[number].field_4 & 1) {
-            x = level->field_68[number].field_0 + level->field_8.left;
-            y = level->field_68[number].field_1 + level->field_8.top;
+        if (level->field_44.field_24[number].field_4 & 1) {
+            x = level->field_44.field_24[number].field_0 + level->field_8.left;
+            y = level->field_44.field_24[number].field_1 + level->field_8.top;
         } else {
             x = (level->field_8.left + level->field_8.right) / 2;
             y = (level->field_8.top + level->field_8.bottom) / 2;

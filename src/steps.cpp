@@ -1,6 +1,8 @@
 // What a level makes by steps at a place (Class_00732c88), each with its
 // time, its direction and its distance, from an entry of the parameters.
 #include <windows.h>
+#include "effects.h"
+#include "objects.h"
 #include "player.h"
 #include "params.h"
 #include "serial.h"
@@ -11,8 +13,12 @@
 extern "C" float DAT_00a69d00[256];
 extern "C" float DAT_00a69900[256];
 
-// The pool's operator delete (src/pool.cpp)
-extern "C" void __stdcall FUN_00461130(void *object);
+// The pools (src/pool.cpp)
+extern "C" void *__stdcall FUN_0045ff50(unsigned size);
+extern "C" void *__stdcall FUN_00460410(unsigned size);
+extern "C" void *__stdcall FUN_00460670(unsigned size);
+extern "C" void *__stdcall FUN_00460ff0(unsigned size);
+extern "C" void __stdcall FUN_00461130(void *object);     // the last one's delete
 
 static __forceinline float cosine(int angle) { return DAT_00a69d00[angle]; }
 static __forceinline float sine(int angle) { return DAT_00a69900[angle]; }
@@ -27,16 +33,21 @@ static __forceinline void round_to(float value, int *whole)
     }
 }
 
-Class_00732c88 *Class_00732c88::FUN_004b7cd0()
+__forceinline Class_00732c88 *Class_00732c88::construct()
 {
     FUN_006ffbe0();
     field_16.clear();
     field_1c.field_0 = 0;
     field_1c.field_1 = 0;
     field_1c.field_2 = 0;
-    field_10 = 0;
     set_vftable(this, &vftable);
+    field_10 = 0;
     return this;
+}
+
+Class_00732c88 *Class_00732c88::FUN_004b7cd0()
+{
+    return construct();
 }
 
 Class_00732c88 *Class_00732c88::FUN_004b7d00(unsigned flags)
@@ -157,6 +168,57 @@ int Class_00732c88::FUN_004b7f40(Class_0073a940 *level)
         }
     }
     return 1;
+}
+
+static __forceinline Class_00732c88 *new_steps()
+{
+    Class_00732c88 *steps = (Class_00732c88 *)FUN_00460ff0(sizeof(Class_00732c88));
+    return steps ? steps->construct() : 0;
+}
+
+void Class_00732c88::FUN_004b8190(Class_0073a940 *level, int entry, int direction, int distance)
+{
+    DWORD kind = DAT_00767ac0.values_by_id(entry)->word;
+    if ((kind & 0x20401) == 0x20401) {
+        Type_004127b0 position(0, 0, 0);
+        FUN_004b8470(level, direction, distance, &position);
+        Class_0072f9b0 *mark = (Class_0072f9b0 *)FUN_0045ff50(sizeof(Class_0072f9b0));
+        mark = mark ? mark->FUN_0045eaf0() : 0;
+        mark->FUN_004768f0(entry);
+        mark->FUN_0054b6f0(field_14);
+        mark->FUN_00477700(&position, &field_1c.field_0, 1);
+        mark->FUN_0045ebd0();
+        release(mark);
+    } else if ((kind & 0x80401) == 0x80401) {
+        Type_004127b0 position(0, 0, 0);
+        FUN_004b8470(level, direction, distance, &position);
+        Class_007367d0 *trail = (Class_007367d0 *)FUN_00460670(sizeof(Class_007367d0));
+        trail = trail ? trail->FUN_00544f50() : 0;
+        trail->FUN_004768f0(entry);
+        trail->FUN_0054b6f0(field_14);
+        trail->FUN_00477700(&position, &field_1c.field_0, 1);
+        release(trail);
+    } else if ((kind & 0x40401) == 0x40401) {
+        Type_004127b0 position(0, 0, 0);
+        FUN_004b8470(level, direction, distance, &position);
+        Type_006ff9e0 facing;
+        facing.field_0 = field_1c.field_0;
+        facing.field_1 = field_1c.field_1;
+        facing.field_2 = field_1c.field_2;
+        facing.field_0 += direction;
+        Class_00730438 *piece = (Class_00730438 *)FUN_00460410(sizeof(Class_00730438));
+        piece = piece ? piece->FUN_004620e0() : 0;
+        piece->FUN_004768f0(entry);
+        piece->FUN_0054b6f0(field_14);
+        piece->FUN_00462650(&position, &facing);
+        release(piece);
+    } else if ((kind & 0x10004) == 0x10004) {
+        Type_004127b0 position(0, 0, 0);
+        FUN_004b8470(level, direction, distance, &position);
+        Class_00732c88 *steps = new_steps();
+        steps->FUN_004b7d30(entry, level, &position, &field_1c, field_14);
+        release(steps);
+    }
 }
 
 void Class_00732c88::FUN_004b8470(Class_0073a940 *level, BYTE direction, int distance,

@@ -359,6 +359,7 @@ public:
     static const Vftable vftable;
 
     Class_00732c88 *FUN_004b7cd0();     // the constructor
+    Class_00732c88 *construct();        // the same, inline in 0x4b8190
     Class_00732c88 *FUN_004b7d00(unsigned flags);   // slot 3, the deleting destructor
     // Set going in a level, the current one if it's 0: added to those it asks
     void FUN_004b7d30(int entry, Class_0073a940 *level, const Type_004127b0 *position,
