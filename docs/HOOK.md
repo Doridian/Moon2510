@@ -2086,7 +2086,12 @@ tutorial 49), where the two before called 143.
 The menus are driven through `xdotool`, and a busy machine can lose a key or
 a click, or draw what it does late. So each one is waited on: the part of the
 screen it changes must change and come to rest, or it's given again
-(`until_changed` in `tools/replay.py`). The first key still waits 15 seconds
+(`until` and `until_changed` in `tools/replay.py`). At a slow frame rate the game misses
+about half of the clicks, with our functions and without. A click on the new
+player's name shows by nothing but the letters typed after it, so the two are
+given together until there are letters (`named`). A retry prints a
+line, and an attempt that fails keeps its last screen as
+`build/replay/GAME-SIDE.attemptN.png`. The first key still waits 15 seconds
 after the main menu shows. Then the first tick's setup must be the one the
 drive intends (`SETUP`: the players' races, the level's cells, and the objects
 on the map by class and cell), or the game is stopped and played again, three

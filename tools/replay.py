@@ -66,6 +66,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import shutil
 import subprocess
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -126,7 +127,7 @@ ATTEMPTS = 3
 # Parts of the screen, as magick's crop takes them: what a key or a click
 # changes. Nothing in them moves but the cursor, some 160 pixels of it
 PANEL = "340x470+120+75"        # every menu's left part
-NAME = "300x20+150+322"         # the players screen: the new player's name
+NAME = "100x16+152+324"         # the players screen: where the new player's name starts
 CONDITIONS = "148x15+413+327"   # skirmish setup: the starting conditions chosen,
 CONDITIONS_LIST = "160x100+412+350"     # and their list, open
 CURSOR = 400                    # pixels: a change that's more than the cursor's
@@ -287,19 +288,41 @@ def still(part: str) -> bytes:
     return last
 
 
-def until_changed(what: str, part: str, act: Callable[[], object], least: int = CURSOR) -> None:
-    """Does ACT until more than LEAST pixels of the part change: a busy
-    machine can lose a key or a click, or be long in drawing what it does."""
-    before = still(part)
-    for _ in range(ATTEMPTS):
+def until(what: str, done: Callable[[], bool], act: Callable[[], object]) -> None:
+    """Does ACT until DONE: a busy machine can lose a key or a click, or be
+    long in drawing what it does."""
+    for attempt in range(1, ATTEMPTS + 1):
+        if attempt > 1:
+            print(f"replay: {scratch('look.png').name}: {what}: given again ({attempt} of {ATTEMPTS})")
         act()
         deadline = time.monotonic() + SHOWN
         while time.monotonic() < deadline:
-            if changed(before, look(part)) > least:
-                still(part)
+            if done():
                 return
             time.sleep(1)
     raise SetupError(f"{what}: nothing came of it, {ATTEMPTS} times ({scratch('look.png')})")
+
+
+def until_changed(what: str, part: str, act: Callable[[], object], least: int = CURSOR) -> None:
+    """Does ACT until more than LEAST pixels of the part change."""
+    before = still(part)
+    until(what, lambda: changed(before, look(part)) > least, act)
+    still(part)
+
+
+def named() -> bool:
+    """Whether there are letters in the new player's name: far brighter than
+    the box, which the focus and the menu's opening light up evenly."""
+    box = look(NAME)
+    middle = sorted(box)[len(box) // 2]
+    return sum(1 for pixel in box if pixel > middle + 40) > 60
+
+
+def type_name() -> None:
+    """The box clicked, which gives it the focus, and the name typed: a click
+    that was lost leaves nothing to see but that the name doesn't come."""
+    at(*NEW_PLAYER)
+    run("type", "replay")
 
 
 def at(dx: int, dy: int, click: bool = True) -> None:
@@ -360,6 +383,10 @@ def play(game: str, path: Path, ticks: int, hooks_off: str | None,
             play_once(game, path, ticks, hooks_off, orders, record, calls)
             return
         except SetupError as e:
+            screen = scratch(f"attempt{attempt}.png")
+            if scratch("look.png").exists():
+                shutil.copyfile(scratch("look.png"), screen)
+                print(f"replay: {game}: the screen as attempt {attempt} failed: {screen}")
             if attempt == ATTEMPTS:
                 raise SetupError(f"{game}: wrong {ATTEMPTS} times over, the last: {e.args[0]}")
             print(f"replay: {e}; again ({attempt + 1} of {ATTEMPTS})")
@@ -377,8 +404,8 @@ def skirmish_menus() -> None:
 
 def new_player() -> None:
     """The players screen: a new player, and the menu after it."""
-    at(*NEW_PLAYER)
-    until_changed("the player's name", NAME, lambda: run("type", "replay"), 60)
+    still(PANEL)
+    until("the player's name", named, type_name)
     until_changed("the new player", PANEL, lambda: run("key", "Return"))
 
 
