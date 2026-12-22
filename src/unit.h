@@ -333,6 +333,7 @@ public:
     }
     Class_00730aec *FUN_004767c0();     // the constructor
     void FUN_004768b0();                // the destructor
+    Class_00730aec *FUN_00476860(unsigned flags);   // slot 3, the deleting destructor
     void FUN_004769e0();                // its own function in the base's slot 5
     void FUN_004775d0(Type_004127b0 *position);  // its position on the map, with those of
                                         // what it's a part of

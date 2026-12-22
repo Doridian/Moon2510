@@ -287,6 +287,8 @@ public:
     virtual void FUN_006ffb70();
     virtual void FUN_0055cdb0();
 
+    static const Vftable vftable;
+
     // The ground's normals (DAT_008380a0) after a change in a rectangle
     // (src/terrain.cpp)
     int FUN_00618500(const RECT *edges, int skip);
@@ -303,9 +305,10 @@ public:
                                         // height colours count from; 0x800 at first
     int field_2c;                       // the height per one of those colours; 0x10 at first
     int field_30;                       // the .lnd's border, in tiles (0x560c60 walls it off)
-    BYTE unknown_34[0x3c - 0x34];
+    int field_34;
+    int field_38;
     int field_3c;                       // GetMissionTime's
-    BYTE unknown_40[4];
+    int field_40;
     // From here to +0xe8, the .mis header as 0x568b70 reads it (the
     // constructor, 0x55bae0, copies it; docs/FORMATS.md)
     Type_006fe590 field_44;             // the .mis's name
@@ -339,7 +342,8 @@ public:
     Class_0073a978 field_174;           // its points by number
     Class_0073a968 field_190;           // what 0x568470 has it make later
     Class_0073a958 field_1a4;           // the objects 0x5687b0 gives it
-    BYTE unknown_1b8[0x1c0 - 0x1b8];
+    int field_1b8;
+    int field_1bc;
 
     Class_0073a940 *FUN_0055bae0(int a, int b);     // the constructor
     int FUN_00536cf0();                 // its edges: left, top, right, bottom
@@ -379,6 +383,8 @@ public:
     void FUN_00568470(int id, int b, int c, int d, int e, int f, int ticks);
     void FUN_005686e0();
     void FUN_005687b0(Class_0073d150 *object);
+    int FUN_0055dc00(Class_0073d078 *stream);   // what isn't in its grid read,
+    int FUN_0055e520(Class_0073d078 *stream);   // and written (src/levelsave.cpp)
 
     // A point by its number: its x and y (in tiles), its bit 16 and its bits
     // from 17, from the table at +0x178; 0 if there's no such point
@@ -399,6 +405,12 @@ public:
         field_f8 = field_ec = x;
         field_fc = field_f0 = y;
         field_100 = field_f4 = (int)sqrt((double)(x * x + y * y));
+    }
+    __forceinline void set_wind(int x, int y, int strength)
+    {
+        field_f8 = field_ec = x;
+        field_fc = field_f0 = y;
+        field_100 = field_f4 = strength;
     }
     __forceinline void change_wind(int x, int y)
     {

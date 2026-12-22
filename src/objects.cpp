@@ -22,6 +22,7 @@ static __forceinline BYTE frames(const Class_0073ae94 *mesh)
 extern "C" void __stdcall FUN_00460090(void *object);
 extern "C" void __stdcall FUN_004602f0(void *object);
 extern "C" void __stdcall FUN_00460550(void *object);
+extern "C" void __stdcall FUN_00460ed0(void *object);
 
 // A position's constructor, inline
 static __forceinline void clear(Type_004127b0 &position)
@@ -741,4 +742,65 @@ void Class_00730438::FUN_004623b0()
 {
     clear(field_90, DAT_00730434);
     Class_00730aec::FUN_004a7da0();
+}
+
+// --- 0x73a350: between two others ------------------------------------------
+
+Class_0073a350 *Class_0073a350::FUN_0055b000()
+{
+    FUN_0045c450();
+    field_80 = 0;
+    field_84 = 0;
+    field_70 = field_74 = 10;
+    set_vftable(this, &vftable);
+    return this;
+}
+
+Class_0073a350 *Class_0073a350::FUN_0055b030(unsigned flags)
+{
+    set_vftable(this, &vftable);
+    let_go(field_84);
+    let_go(field_80);
+    FUN_0045c4b0();
+    if (flags & 1)
+        FUN_00460ed0(this);
+    return this;
+}
+
+int Class_0073a350::FUN_0055b0c0(Class_0073d078 *stream)
+{
+    if (!FUN_0045c4c0(stream))
+        return 0;
+    clear(field_80, 0);
+    stream->FUN_006ef240((Class_0073d150 **)&field_80);
+    clear(field_84, 0);
+    stream->FUN_006ef240((Class_0073d150 **)&field_84);
+    return 1;
+}
+
+int Class_0073a350::FUN_0055b170(Class_0073d078 *stream)
+{
+    if (!FUN_0045c500(stream))
+        return 0;
+    stream->FUN_006ef0b0(field_80);
+    stream->FUN_006ef0b0(field_84);
+    return 1;
+}
+
+int Class_0073a350::FUN_0055b1c0(int)
+{
+    if (field_70-- <= 0)
+        field_70 = field_74;
+    return 1;
+}
+
+void Class_0073a350::FUN_0055b3f0()
+{
+    if (field_4 & 2)
+        FUN_00476a20(0);
+}
+
+int Class_0073a350::FUN_0055b400(WORD bits)
+{
+    return field_80->FUN_0054b6c0(bits) && field_84->FUN_0054b6c0(bits);
 }

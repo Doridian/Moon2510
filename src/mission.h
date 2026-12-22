@@ -63,6 +63,12 @@ public:
     int FUN_005906a0(int a);
     void FUN_00590430(Class_00730a1c *player);  // a player made
     void FUN_00590480(Class_00730a1c *player);  // and destroyed
+    int FUN_0046c620();                 // a reference given up: how many are left,
+    __forceinline void give_up()        // and inline (Class_0073d150's, src/counted.h)
+    {
+        if (--field_4 == 0 && this)
+            FUN_005901d0(1);
+    }
     int FUN_005903d0();
     int FUN_005903b0();
     // Its script's events: 13 (0x571440, as the mission ends), 11 and 12
@@ -72,7 +78,7 @@ public:
     void FUN_005b5580(Class_00730aec *a);
     int FUN_005b54f0(int a, int player);
 
-    BYTE unknown_04[4];
+    int field_4;                        // the references
     Class_00733b90 *field_8[16];        // the players' parts in its level, by number
                                         // (0x5903d0, 0x590430)
     Type_006ce670 *field_48;            // its script, running: ticked by 0x5906a0,

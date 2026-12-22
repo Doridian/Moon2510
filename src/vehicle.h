@@ -28,6 +28,8 @@ public:
     virtual int FUN_00404120_s2(int a);
     virtual Class_00732c54 *FUN_004b7c50(unsigned flags);  // the deleting destructor
 
+    static const Vftable vftable;
+
     void FUN_0063b4f0(int size, int grow, int release);
 
     Class_0073d168 **field_4;           // the elements

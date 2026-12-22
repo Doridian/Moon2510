@@ -1,0 +1,211 @@
+// The levels' objects that are there from the program's start to its end:
+// made by functions the C runtime calls first, each of which has it call
+// the one that ends it.
+#include <windows.h>
+#include <stdlib.h>
+#include "player.h"
+#include "script.h"
+#include "vehicle.h"
+#include "mesh.h"
+#include "string.h"
+#include "mapview.h"
+#include "resize.h"
+
+extern "C" int __stdcall FUN_0056cbd0(const unsigned *a, unsigned b);
+
+extern "C" const Vftable DAT_0072b6b0;      // words' arrays'
+
+// Those already ended, by bit
+extern "C" BYTE DAT_0078a08c;
+extern "C" BYTE DAT_0078a08d;
+
+// Numbers kept in order by a function (0x18 bytes; vtable 0x73a930): the
+// tiles the map view is to draw again (0x56c120)
+class Class_0073a930 : public Class_00731084 {
+public:
+    static const Vftable vftable;
+
+    int (__stdcall *field_14)(const unsigned *a, unsigned b);   // whether a comes first
+};
+
+extern "C" Class_00732c54 DAT_0089a0a0[512];
+extern "C" Class_0073a910 DAT_0078a070;     // the terrain's tiles
+extern "C" Type_006fe590 DAT_0091c8a0;      // a name in the terrain's file (0x562030)
+extern "C" Class_0073ae70 *DAT_0078a06c;    // the map view's surfaces
+extern "C" Class_0073a920 DAT_0078a058;     // and their points, by surface
+extern "C" Class_0072b6a0 DAT_0078a040;     // and which of them are held
+extern "C" Class_0073a930 DAT_0078a028;
+extern "C" RECT DAT_0078a018;               // what the map view shows
+extern "C" RECT DAT_0078a000;
+
+template <class A>
+static __forceinline void make_empty(A *array, const Vftable *table)
+{
+    set_vftable(array, table);
+    array->field_4 = 0;
+    array->field_10 = 0;
+    array->field_c = 0;
+    array->field_8 = 0;
+}
+
+// A reference given up; `delete` on the last tests it again
+static __forceinline void give_up(Class_0073d168 *element)
+{
+    if (--element->field_4 == 0)
+        if (element)
+            element->FUN_006ffca0(1);
+}
+
+static __forceinline void destruct_elements(DWORD *, int) {}
+static __forceinline void destruct_elements(void **, int) {}
+
+static __forceinline void destruct_elements(Class_0073d168 **elements, int count)
+{
+    for (; count--; elements++)
+        if (*elements)
+            give_up(*elements);
+}
+
+// The grid's cells
+extern "C" void FUN_0055b660()
+{
+    if (!(DAT_0078a08d & 1)) {
+        DAT_0078a08d |= 1;
+        Class_00733c70 **cell = &DAT_009cc8b8[GRID_WIDTH * GRID_WIDTH];
+        for (int i = GRID_WIDTH * GRID_WIDTH; --i >= 0;)
+            if (*--cell) {
+                (*cell)->FUN_004d0e60(1);
+                *cell = 0;
+            }
+    }
+}
+
+extern "C" void FUN_0055b640()
+{
+    memset(DAT_009cc8b8, 0, GRID_WIDTH * GRID_WIDTH * sizeof *DAT_009cc8b8);
+    atexit(FUN_0055b660);
+}
+
+extern "C" void FUN_0055b6e0()
+{
+    if (!(DAT_0078a08c & 1)) {
+        DAT_0078a08c |= 1;
+        Class_00732c54 *array = &DAT_0089a0a0[512];
+        for (int i = 512; --i >= 0;) {
+            --array;
+            destruct_array(array, &Class_00732c54::vftable, (Class_0073d168 **)0);
+        }
+    }
+}
+
+extern "C" void FUN_0055b6a0()
+{
+    Class_00732c54 *array = DAT_0089a0a0;
+    for (int i = 512; --i >= 0; array++) {
+        *(const Vftable *volatile *)array = &Class_0072b394::vftable;  // the original keeps it
+        make_empty(array, &Class_00732c54::vftable);
+    }
+    atexit(FUN_0055b6e0);
+}
+
+extern "C" void FUN_0055b7b0()
+{
+    if (!(DAT_0078a08c & 2)) {
+        DAT_0078a08c |= 2;
+        destruct_map(&DAT_0078a070, &Class_0073a910::vftable, (Class_0073a910::Entry *)0);
+    }
+}
+
+extern "C" void FUN_0055b770()
+{
+    set_vftable(&DAT_0078a070, &Class_0073a910::vftable);
+    DAT_0078a070.field_4 = 0;
+    DAT_0078a070.field_8 = 17;
+    DAT_0078a070.field_c = 0;
+    DAT_0078a070.field_10 = 0;
+    DAT_0078a070.field_14 = 0;
+    DAT_0078a070.field_18 = 10;
+    atexit(FUN_0055b7b0);
+}
+
+extern "C" void FUN_0055b880()
+{
+    if (!(DAT_0078a08c & 4)) {
+        DAT_0078a08c |= 4;
+        DAT_0091c8a0.release();
+        DAT_0091c8a0.field_0 = 0;
+    }
+}
+
+extern "C" void FUN_0055b860()
+{
+    DAT_0091c8a0.init();
+    atexit(FUN_0055b880);
+}
+
+extern "C" void FUN_0055b8e0()
+{
+    if (!(DAT_0078a08c & 8)) {
+        DAT_0078a08c |= 8;
+        if (DAT_0078a06c)
+            DAT_0078a06c->FUN_005ed2c0();
+    }
+}
+
+extern "C" void FUN_0055b8c0()
+{
+    DAT_0078a06c = 0;
+    atexit(FUN_0055b8e0);
+}
+
+#define ARRAY(array, bit, table, made, ended)                                   \
+    extern "C" void ended()                                                     \
+    {                                                                           \
+        if (!(DAT_0078a08c & bit)) {                                            \
+            DAT_0078a08c |= bit;                                                \
+            destruct_array(&array, &table, (void **)0);                \
+        }                                                                       \
+    }                                                                           \
+    extern "C" void made()                                                      \
+    {                                                                           \
+        make_empty(&array, &table);                                    \
+        atexit(ended);                                                    \
+    }
+
+ARRAY(DAT_0078a058, 0x10, Class_0073a920::vftable, FUN_0055b910, FUN_0055b940)
+ARRAY(DAT_0078a040, 0x20, DAT_0072b6b0, FUN_0055b990, FUN_0055b9c0)
+
+extern "C" void FUN_0055ba50()
+{
+    if (!(DAT_0078a08c & 0x40)) {
+        DAT_0078a08c |= 0x40;
+        destruct_array(&DAT_0078a028, &Class_00731084::vftable, (void **)0);
+    }
+}
+
+extern "C" void FUN_0055ba10()
+{
+    DAT_0078a028.field_4 = 0;
+    DAT_0078a028.field_10 = 0;
+    DAT_0078a028.field_c = 0;
+    DAT_0078a028.field_8 = 0;
+    DAT_0078a028.field_14 = FUN_0056cbd0;
+    set_vftable(&DAT_0078a028, &Class_0073a930::vftable);
+    atexit(FUN_0055ba50);
+}
+
+extern "C" void FUN_0055baa0()
+{
+    DAT_0078a018.left = 0;
+    DAT_0078a018.top = 0;
+    DAT_0078a018.right = 0;
+    DAT_0078a018.bottom = 0;
+}
+
+extern "C" void FUN_0055bac0()
+{
+    DAT_0078a000.left = 0;
+    DAT_0078a000.top = 0;
+    DAT_0078a000.right = 0;
+    DAT_0078a000.bottom = 0;
+}

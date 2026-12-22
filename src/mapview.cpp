@@ -1,8 +1,12 @@
 // What the map view shows: which level, as which player sees it, and by
 // whose sight
 #include <windows.h>
+#include <math.h>
 #include "levels.h"
 #include "mapview.h"
+#include "mission.h"
+#include "game.h"
+#include "serial.h"
 
 // Where it's drawn: only its rectangle is known
 struct Type_009d08c0 {
@@ -12,10 +16,24 @@ struct Type_009d08c0 {
 
 extern "C" Type_009d08c0 *DAT_009d08c0;     // 0 while there's none
 extern "C" int DAT_0078a06c;                // its surfaces, an array; 0 while there are none
-extern "C" int DAT_0078a000;                // where a position's cell counts from, x
-extern "C" int DAT_0078a004;                // and y
+extern "C" int DAT_0078a010;                // its surfaces across and down: twice that many squared
+extern "C" Type_006ffa90 DAT_0078a000;      // what it shows of the level, in points
+extern "C" Type_006ffa90 DAT_0078a018;
 
 extern "C" int __stdcall FUN_00569f30(int scale);
+
+// What 0x56c310 looks up, by tile
+extern "C" int DAT_009d08b8;
+extern "C" DWORD DAT_008dc8a0[256][256];
+extern "C" BYTE DAT_0089c8a0[][512][256];
+extern "C" BYTE DAT_008ac8a0[][512][256];
+extern "C" BYTE DAT_008bc8a0[][512][256];
+extern "C" BYTE DAT_0078b09c[GRID_WIDTH][GRID_WIDTH];
+extern "C" BYTE DAT_0078c0a0[256][256][2];
+extern "C" WORD DAT_007e80a0[256][256];
+extern "C" BYTE DAT_00a671fc[256];          // how many bits each byte has set
+extern "C" Class_0073d150 *DAT_0073a874;    // 0
+extern "C" void __stdcall FUN_00549750(int x, int y, int layer, Class_0073d150 **out);
 
 // All of it drawn again, for the player's bit and those whose sight the
 // level's bits 8 to 11 ask for: its own, its allies', neutrals', enemies'
@@ -34,6 +52,34 @@ static __forceinline void refresh()
         DAT_0078b096 |= DAT_009d08c8->field_44;
     DAT_009d08c4->field_20 = 0;
     FUN_00569f30(scale);
+}
+
+extern "C" int __stdcall FUN_00569510(Class_0073d078 *stream)
+{
+    if (!DAT_0078a018.FUN_006ffa90(stream))
+        stream->field_8 = STATUS_MISUSE;
+    read_value(stream, DAT_0078b096);
+    read_value(stream, DAT_0078b094);
+    read_value(stream, DAT_0078a010);
+    if (!DAT_0078a000.FUN_006ffa90(stream))
+        stream->field_8 = STATUS_MISUSE;
+    stream->FUN_006ef240((Class_0073d150 **)&DAT_009d08c8);
+    stream->FUN_006ef240((Class_0073d150 **)&DAT_009d08c4);
+    return 1;
+}
+
+extern "C" int __stdcall FUN_005695a0(Class_0073d078 *stream)
+{
+    if (!DAT_0078a018.FUN_006ffaf0(stream))
+        stream->field_8 = STATUS_MISUSE;
+    write_value(stream, DAT_0078b096);
+    write_value(stream, DAT_0078b094);
+    write_value(stream, DAT_0078a010);
+    if (!DAT_0078a000.FUN_006ffaf0(stream))
+        stream->field_8 = STATUS_MISUSE;
+    stream->FUN_006ef0b0((Class_0073d150 *)DAT_009d08c8);
+    stream->FUN_006ef0b0((Class_0073d150 *)DAT_009d08c4);
+    return 1;
 }
 
 // The surface it's given isn't kept
@@ -91,6 +137,34 @@ extern "C" void FUN_00569d50()
     refresh();
 }
 
+// The scale at which all of the level fits: how many points a tile has, a
+// power of 2, or negative the tiles a point has; -1 without a level or a
+// place to draw it
+extern "C" int FUN_00569de0()
+{
+    if (!DAT_009d08c4 || !DAT_009d08c0)
+        return -1;
+    RECT tiles = DAT_009d08c4->field_8;
+    RECT room = DAT_009d08c0->field_20;
+    int edge = DAT_009d08c4->field_30;
+    tiles.left += edge;
+    tiles.top += edge;
+    tiles.right -= edge;
+    tiles.bottom -= edge;
+    if (tiles.right - tiles.left <= room.right - room.left
+        && tiles.bottom - tiles.top <= room.bottom - room.top) {
+        int down = (room.bottom - room.top) / (tiles.bottom - tiles.top);
+        int scale = (room.right - room.left) / (tiles.right - tiles.left);
+        if (scale >= down)
+            scale = down;
+        return (int)pow(2.0, (int)(log(scale) / log(2.0)));
+    }
+    int down = (room.bottom - room.top - tiles.top + tiles.bottom - 1) / (room.bottom - room.top);
+    int across = (room.right - room.left - tiles.left + tiles.right - 1) / (room.right - room.left);
+    int scale = across > down ? -across : -down;
+    return (int)-pow(2.0, (int)(log(-scale) / log(2.0)));
+}
+
 // The level given shown, or without one the next there is, around to the
 // one shown now
 extern "C" int __stdcall FUN_0056ace0(Class_0073a940 *level)
@@ -117,8 +191,117 @@ extern "C" int __stdcall FUN_0056aec0(int x, int y, int other_x, int other_y)
     int scale = DAT_009d08c4->field_20;
     if (scale >= 0)
         return 1;
-    return (DAT_0078a000 - x) / scale != (DAT_0078a000 - other_x) / scale
-        || (DAT_0078a004 - y) / scale != (DAT_0078a004 - other_y) / scale;
+    return (DAT_0078a000.left - x) / scale != (DAT_0078a000.left - other_x) / scale
+        || (DAT_0078a000.top - y) / scale != (DAT_0078a000.top - other_y) / scale;
+}
+
+// A point of the view's as the tiles it shows, from the first to the last;
+// the level, or 0 where there's none
+extern "C" Class_0073a940 *__stdcall FUN_0056bf40(int *x, int *y, int *last_x, int *last_y)
+{
+    if (!DAT_009d08c4)
+        return 0;
+    int scale = DAT_009d08c4->field_20;
+    if (scale > 0) {
+        *x = *last_x = (*x + DAT_0078a000.left) / scale;
+        *y = *last_y = (*y + DAT_0078a000.top) / scale;
+    } else if (scale < 0) {
+        *x = DAT_0078a000.left - *x * scale;
+        *y = DAT_0078a000.top - *y * scale;
+        *last_x = *x - scale - 1;
+        *last_y = *y - scale - 1;
+    } else
+        return 0;
+    if (*x >= DAT_009d08c4->field_8.left + 1 && *y >= DAT_009d08c4->field_8.top + 1
+        && *last_x < DAT_009d08c4->field_8.right - 1 && *last_y < DAT_009d08c4->field_8.bottom - 1)
+        return DAT_009d08c4;
+    return 0;
+}
+
+// The game told of the middle of the tiles at a point
+extern "C" int __stdcall FUN_0056c0a0(int x, int y, int b)
+{
+    int last_x, last_y;
+    if (FUN_0056bf40(&x, &y, &last_x, &last_y)) {
+        Type_004127b0 position(((x + last_x) / 2 << 8) + 0x7f, ((y + last_y) / 2 << 8) + 0x7f, 0);
+        DAT_00767a68->FUN_004880f0(&position, b);
+    }
+    return 1;
+}
+
+static __forceinline unsigned bits_set(unsigned value)
+{
+    unsigned count = 0;
+    for (unsigned i = 0; i < sizeof value; i++)
+        count += DAT_00a671fc[((BYTE *)&value)[i]];
+    return count;
+}
+
+// What's shown of a tile for testing, by the console's choice
+// (DAT_009d08b8, 0x55b550): its bits, its player's sight, the weather, ...
+extern "C" unsigned __stdcall FUN_0056c310(int x, int y, int layer)
+{
+    unsigned result = 0;
+    switch (DAT_009d08b8) {
+    case 0:
+        result = DAT_008dc8a0[y][x];
+        if (layer)
+            return result >> (layer + 18) & 1 ? 0 : 15;
+        return result & 15;
+    case 1:
+        return DAT_0089c8a0[layer][y][x];
+    case 2:
+        return DAT_008ac8a0[layer][y][x];
+    case 3:
+        return DAT_008bc8a0[layer][y][x];
+    case 4:
+        return DAT_008dc8a0[y][x] >> (layer * 3 + 12) & 7;
+    case 5:
+        return DAT_0078b09c[y >> 2][x >> 2] > 0;
+    case 6:
+        return DAT_0078c0a0[y][x][0] & 15;
+    case 7:
+        return DAT_007e80a0[y][x] & 0x7fff;
+    case 8: {
+        Class_0073d150 *object = DAT_0073a874;
+        FUN_00549750(x, y, layer, &object);
+        if (object) {
+            if ((object->FUN_00404110() & 0xc00101) == 0xc00101) {
+                if (object->field_4 & 0x4000)
+                    result = 1;
+                if (object->field_4 & 0x8000)
+                    result |= 2;
+                if (object->field_4 & 0x10000)
+                    result |= 4;
+            }
+            if (object)
+                object->give_up();
+        }
+        return result;
+    }
+    case 9: {
+        Class_0073d150 *object = DAT_0073a874;
+        FUN_00549750(x, y, layer, &object);
+        if (object) {
+            if ((object->FUN_00404110() & 0xc00101) == 0xc00101) {
+                if (object->field_4 & 0x800000)
+                    result = 1;
+                if (object->field_4 & 0x1000000)
+                    result |= 2;
+                if (object->field_4 & 0x400000)
+                    result |= 4;
+                if (object->field_4 & 0x20000)
+                    result |= 8;
+            }
+            if (object)
+                object->give_up();
+        }
+        return result;
+    }
+    case 10:
+        return bits_set(DAT_007e80a0[y][x] & 0x7fff);
+    }
+    return 0;
 }
 
 // The current level's bits set, unless they're negative, and shown; the

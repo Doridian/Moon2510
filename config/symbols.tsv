@@ -858,6 +858,7 @@
 0071ee50	func	_strnicmp	the multithreaded VC6 CRT's _strnicmp: LIBCMT.LIB's strnicmp.obj (12.00.8168's) compares byte for byte (tools/fcompare.py); Function ID left it unnamed
 0071efdc	func	atoi	the multithreaded VC6 CRT's atoi: LIBCMT.LIB's atox.obj (12.00.8168's) compares byte for byte (tools/fcompare.py); Function ID left it unnamed
 0071eff0	func	_stricmp	the multithreaded VC6 CRT's stricmp.c: with the C locale (__lc_handle[LC_CTYPE] at 00a6a350 zero) folds A-Z by 0x20 and compares; otherwise takes _SETLOCALE_LOCK (0x13) around _tolower_lk (0071f87a) on both; Function ID left it unnamed
+0071f1f0	func	_CIpow	the VC6 CRT's pow.asm: takes its base and exponent from the FPU's stack (ST1, ST0), stores them as doubles and calls pow's own code (0071f212) right after it, which the exported pow (0071f209) falls into; VC6 calls it for pow at 00569de0; Function ID left it unnamed
 0071f40d	func	srand	the multithreaded VC6 CRT's srand: LIBCMT.LIB's rand.obj (12.00.8168's) compares byte for byte (tools/fcompare.py); Function ID left it unnamed
 0071f43c	func	qsort	the multithreaded VC6 CRT's qsort: LIBCMT.LIB's qsort.obj (12.00.8168's) compares byte for byte (tools/fcompare.py); Function ID left it unnamed
 0071f6cf	func	_vsnprintf	the multithreaded VC6 CRT's _vsnprintf: LIBCMT.LIB's vsnprint.obj (12.00.8168's) compares byte for byte (tools/fcompare.py); Function ID left it unnamed

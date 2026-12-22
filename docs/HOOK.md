@@ -1327,6 +1327,45 @@ The equivalents:
   0x475870, 0x476f40, 0x55b450: tests and returns laid out otherwise. 0x4768f0: one
   comparison scheduled elsewhere.
 
+### The levels saved, the weather made, and the map's steps
+
+83 functions more, 53 matching, in the files of the section above and in
+`src/tiles.cpp`, `src/steps.cpp`, `src/levelsave.cpp` and
+`src/levelstatics.cpp`:
+
+- `src/weather.cpp`: the effects made and moved by the wind (0x56dd40), and a level's weather read, written and
+  destroyed.
+- `src/grid.cpp`, with `src/resize.h`: the levels' arrays and maps read,
+  written and destroyed.
+- `src/levelsave.cpp`: a level without its grid: read (0x55dc00), written
+  (0x55e520) and destroyed (0x55bdd0).
+- `src/steps.cpp`: what is made by up to eight steps at a place
+  (Class_00732c88), each with its time, direction and distance, from an
+  entry of kind 0x10004.
+- `src/tiles.cpp`: the tiles for four corners' kinds, turned (0x562620,
+  0x562790), and the regions a way is found through (0x566600, 0x566690).
+- `src/mapview.cpp`: the view read and written, the scale that fits the
+  level in it (0x569de0), and what the info type `DAT_009d08b8` shows of a
+  tile (0x56c310).
+- `src/objects.cpp`: what runs between two objects (Class_0073a350), seen
+  while both are.
+- `src/levelstatics.cpp`: the constructors and destructors of those files'
+  globals.
+
+Of the 30 equivalents, 18 only store the results of the stream's calls at
+another point (nothing reads them). The others are registers and the order
+of loads. 0x570350 and 0x570440 (the weather's effects read and written),
+0x567820 and 0x56c600 (a level's points read) were also run beside the
+original's code, as VC6 compiled them, on 3000 to 100000 random states
+each: the same memory, calls and results.
+
+0x56c600 doesn't look whether its reads worked. If the first point's
+number is read and its value isn't, the value stored is whatever the stack
+had, in the original as in ours (there the original differs from itself
+too). It isn't used: the stream's status stays set, so the reader of a
+saved game (0x464da0) gets 0 for the level from 0x6ef240, which clears what
+it was reading into once the stream has failed.
+
 ### The meshes' readers
 
 `src/mesh.cpp`: the header every `.msh` starts with

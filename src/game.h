@@ -12,6 +12,9 @@
 class Class_0073a940;
 class Class_00733b90;
 class Class_00733594;
+class Class_0073d150;
+class Class_0073d078;
+class Type_004127b0;
 class Class_0072b6fc;
 class Class_0073d150;
 class Class_0072c744;
@@ -64,7 +67,7 @@ public:
     virtual int FUN_00488410(int a, int b);
     virtual int FUN_00488420(int a, int b);
     virtual int FUN_00488430(int a, int b);
-    virtual int FUN_004880f0(int a, int b);
+    virtual int FUN_004880f0(Type_004127b0 *position, int b);
     virtual int FUN_004882c0(int a, int b);
     virtual int FUN_0048a3a0(int a, int b, int c, int d);
     virtual int FUN_00481a20();  // arguments unknown

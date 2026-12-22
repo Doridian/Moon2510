@@ -109,8 +109,8 @@ public:
 class Class_00733c70 {
 public:
     virtual unsigned FUN_00404110();
-    virtual int FUN_004159c0(int a);
-    virtual int FUN_00474150(int a);
+    virtual int FUN_004159c0(Class_0073d078 *stream);
+    virtual int FUN_00474150(Class_0073d078 *stream);
     virtual Class_00733c70 *FUN_004d0e60(unsigned flags);  // the deleting destructor
 
     Class_00733c70 *FUN_0056cbb0();     // the constructor: empty
