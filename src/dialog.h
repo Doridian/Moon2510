@@ -413,7 +413,7 @@ public:
     int field_408;
     PageArray<int, Class_0072b6a0> field_40c;   // the models' hit points, as shown
     PageArray<int, Class_0072b6a0> field_420;   // and their shields
-    int unknown_434;
+    int field_434;                      // whether the player's production waits, as shown
 };
 
 // The dialog's own, kept while it's open: the ones of the same make as the one
