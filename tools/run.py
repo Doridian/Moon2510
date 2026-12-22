@@ -96,6 +96,7 @@ PREFIX = Path(str(Path(os.environ.get("E2150_WINEPREFIX")
                        or Path.home() / ".local" / "share" / "moon2510" / "wine-game"))
               + ("" if game.NAME == "e2150" else f"-{game.NAME}") + SUFFIX)
 WIDTH, HEIGHT = 1024, 768
+DESKTOP = "E2150 - Wine Desktop"  # the title Wine gives /desktop=E2150's window
 
 
 class Install(NamedTuple):
@@ -372,7 +373,7 @@ def cmd_start(args: argparse.Namespace) -> None:
     # a Wine desktop: with no window manager, Wine never makes the game the
     # foreground window by itself, and DirectInput then sees no input
     # stdin: the OpenGL start calls scanf where it means sscanf (0x5f0530)
-    command = ["wine", "explorer", f"/desktop=E2150,{args.size[0]}x{args.size[1]}",
+    command = ["wine", "explorer", f"/desktop={DESKTOP.split()[0]},{args.size[0]}x{args.size[1]}",
                winpath(RUN / program)]
     e = env(display, args.music, args.debug, args.hooks_off, args.trace,
             args.orders, args.record, args.calls, args.speed,
@@ -470,7 +471,9 @@ def cmd_shot(args: argparse.Namespace) -> None:
     st = load_state()
     if "display" not in st:
         raise SystemExit("run: not started (run.py start)")
-    subprocess.run(["import", "-window", "root", str(path)],
+    # gamescope keeps each window's picture to itself: the root has none
+    window = xdotool("search", "--name", f"^{DESKTOP}$").split()[0] if "screen" in st else "root"
+    subprocess.run(["import", "-window", window, str(path)],
                    env={**os.environ, "DISPLAY": st["display"]}, check=True)
     print(path)
 
