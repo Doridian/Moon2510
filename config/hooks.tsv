@@ -3204,18 +3204,22 @@
 004f83a0	Class_00734658::FUN_004f83a0	match
 004f83b0	Class_00734658::FUN_004f83b0	match
 004f83c0	Class_00734658::FUN_004f83c0	match
+004f83d0	FUN_004f83d0	equiv	registers and shared tails
 004f8f20	Class_0073b520::FUN_004f8f20	match
 004f8f40	Class_00734658::FUN_004f8f40	match
 004f9010	FUN_004f9010	match
+004f9040	Class_00734658::FUN_004f9040	equiv	registers and shared tails
 004f9390	FUN_004f9390	match
 004f93c0	Class_00734658::FUN_004f93c0	match
 004f94c0	Class_00734658::FUN_004f94c0	match
+004f95f0	Class_00734658::FUN_004f95f0	equiv	registers
 004f9be0	Class_00734658::FUN_004f9be0	match
 004f9c20	Class_00734658::FUN_004f9c20	match
 004f9c60	Class_00734658::FUN_004f9c60	match
 004f9c80	Class_00734658::FUN_004f9c80	equiv	the last branch has a return of its own where the original shares the function's
 004f9d80	Class_00734658::FUN_004f9d80	match
 004f9da0	Class_00734658::FUN_004f9da0	equiv	registers and shared tails
+004fa240	Class_00734658::FUN_004fa240	equiv	registers and shared tails
 004fdc50	FUN_004fdc50	match
 004fdc80	FUN_004fdc80	match
 004fdcb0	FUN_004fdcb0	match
