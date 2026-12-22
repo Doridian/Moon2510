@@ -263,10 +263,9 @@ void Class_0072c744::FUN_0042cba0()
 #define TILE(i) tiles->field_4[i].field_0, tiles->field_4[i].field_2
 
 // A vehicle beside a tile that steps to it, held
-static __forceinline void find_coming(Held<Class_00732688> &coming, KeptPositions &tiles, int i,
-                                      int layer)
+static __forceinline void find_coming(Held<Class_0073d150> &found, Held<Class_00732688> &coming,
+                                      KeptPositions &tiles, int i, int layer)
 {
-    Held<Class_0073d150> found(0, 0);
     const Type_004127b0 *tile = &tiles->field_4[i];
     int left = tile->field_0 - 1;
     int right = tile->field_0 + 1;
@@ -312,8 +311,9 @@ int Class_0072c744::FUN_0042d020(int index)
                 hit = 1;
             }
         } else if (standing(layer, TILE(i)) == 1) {
+            Held<Class_0073d150> found(0, 0);
             Held<Class_00732688> vehicle(0, 0);
-            find_coming(vehicle, tiles, i, layer);
+            find_coming(found, vehicle, tiles, i, layer);
             if (vehicle.field_0) {
                 if (vehicle.field_0->FUN_0054a260(1))
                     FUN_0042cba0();
@@ -408,8 +408,9 @@ void Class_0072c744::FUN_0042c0d0(Class_0072c744 *other, int on, int a)
                             || !shares_with(object.field_0))
                             held_up = 1;
                     } else if (standing(layer, TILE(i)) == 1) {
+                        Held<Class_0073d150> found(0, 0);
                         Held<Class_00732688> vehicle(0, 0);
-                        find_coming(vehicle, tiles, i, layer);
+                        find_coming(found, vehicle, tiles, i, layer);
                         if (vehicle.field_0)
                             held_up = 1;
                     }
