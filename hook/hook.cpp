@@ -15,6 +15,7 @@
 
 #include <windows.h>
 #include "trace.h"
+#include "saves.h"
 #include "watch.h"
 #include "orders.h"
 #include "frames.h"

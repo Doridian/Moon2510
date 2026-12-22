@@ -259,6 +259,58 @@ int Class_0072f50c::FUN_0045e7d0(int a)
     return 1;
 }
 
+static __forceinline int size_of(int x)
+{
+    if (x < 0)
+        x = -x;
+    return x;
+}
+int Class_0072f50c::FUN_0045e980()
+{
+    if (field_64) {
+        BYTE at = field_2e;
+        char turn = at - field_5f;
+        BYTE size = size_of(turn);
+        BYTE step = field_5c;
+        if (size < step) {
+            field_2e = field_5f;
+            return 1;
+        }
+        if (turn > 0) {
+            field_2e = at - step;
+            return 0;
+        }
+        field_2e = at + step;
+        return 0;
+    }
+    BYTE at = field_2e;
+    BYTE to = field_5f;
+    char turn = at - to;
+    BYTE size = size_of(turn);
+    BYTE step = field_5c;
+    if (size <= step) {
+        field_2e = to;
+        return 1;
+    }
+    BYTE middle = field_5e;
+    char left = to - middle;
+    if ((char)(at - middle) >= 0) {
+        if (left < 0) {
+            field_2e = at - step;
+            return 0;
+        }
+        if (turn > 0) {
+            field_2e = at - step;
+            return 0;
+        }
+    } else if (left < 0 && turn > 0) {
+        field_2e = at - step;
+        return 0;
+    }
+    field_2e = at + step;
+    return 0;
+}
+
 void Class_00730aec::FUN_0045ea60(BYTE direction)
 {
     field_2e = direction;
@@ -741,25 +793,24 @@ int Class_0072f9b0::FUN_0045eb50(unsigned entry)
     return 1;
 }
 
-static __forceinline BYTE *marks(unsigned x, unsigned y)
-{
-    return &DAT_008080a0[y][x];
-}
-
+static __forceinline void put(unsigned x, unsigned y, BYTE bits) { DAT_008080a0[y][x] |= bits; }
 static __forceinline void mark(Class_00730aec *object)
 {
     DWORD flags = object->field_10[22];
-    if (flags & 0x10) {
-        BYTE *cell = marks(object->field_28.field_0 >> 8, object->field_28.field_2 >> 8);
-        *cell |= (BYTE)(1 << (object->field_28.field_4 >> 13));
-    } else if (flags & 0x20) {
-        BYTE *cell = marks(object->field_28.field_0 >> 8, object->field_28.field_2 >> 8);
-        *cell |= 4;
-    }
+    if (flags & 0x10)
+        put(object->field_28.field_0 >> 8, object->field_28.field_2 >> 8, (BYTE)(1 << (object->field_28.field_4 >> 13)));
+    else if (flags & 0x20)
+        put(object->field_28.field_0 >> 8, object->field_28.field_2 >> 8, 4);
 }
 
 void Class_0072f9b0::FUN_0045ebd0()
 {
+    mark(this);
+}
+
+void Class_0072f9b0::FUN_0045ecb0()
+{
+    Class_0072eabc::FUN_00546bc0();
     mark(this);
 }
 

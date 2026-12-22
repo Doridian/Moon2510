@@ -11,6 +11,7 @@
 #include "lists.h"
 #include "arrays.h"
 #include "serial.h"
+#include "progress.h"
 
 // The null voice a slot is set to: 0, in .rdata
 extern "C" Type_00675a30 *const DAT_00733b8c;
@@ -454,17 +455,11 @@ int Class_00730a1c::FUN_0046bfa0(Class_0073d078 *stream)
 
 // --- the bar while a level or a saved game loads -----------------------------
 
-// The window with the bar, and how far it has come: a float, as each step
-// adds its share of the hundred
-extern "C" Class_0073d168 *DAT_00767a28;
-extern "C" float DAT_007679f0;
-extern "C" float DAT_007679f4[];        // each step's share
-
 extern "C" int __stdcall FUN_005d7010(int a);   // the screen drawn
 
 extern "C" void __stdcall FUN_0046a0d0(int step)
 {
-    Class_0073b1bc *window = (Class_0073b1bc *)DAT_00767a28;
+    Class_0073b1bc *window = DAT_00767a28;
     if (!window)
         return;
     float before = DAT_007679f0;

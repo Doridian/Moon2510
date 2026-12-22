@@ -852,6 +852,7 @@
 0045e790	Class_0072f50c::FUN_0045e790	match
 0045e7b0	Class_0072f50c::FUN_0045e7b0	match
 0045e7d0	Class_0072f50c::FUN_0045e7d0	match
+0045e980	Class_0072f50c::FUN_0045e980	equiv	the same tests and the same bits put into the grids; the original loads the heading in each branch, ours once before them, so the registers differ
 0045ea60	Class_00730aec::FUN_0045ea60	match
 0045ea70	Class_0072f50c::FUN_0045ea70	match
 0045ea90	Class_0072f50c::FUN_0045ea90	match
@@ -861,9 +862,10 @@
 0045eb10	Class_0072f9b0::FUN_0045eb10	match
 0045eb40	Class_0072f9b0::FUN_0045eb40	match
 0045eb50	Class_0072f9b0::FUN_0045eb50	match
-0045ebd0	Class_0072f9b0::FUN_0045ebd0	equiv	the same bits set in the same cell; the original loads y before x and sets the second bit in memory, ours x first and through a register
+0045ebd0	Class_0072f9b0::FUN_0045ebd0	match
 0045ec30	Class_0072f9b0::FUN_0045ec30	match
 0045ec70	Class_0072f9b0::FUN_0045ec70	match
+0045ecb0	Class_0072f9b0::FUN_0045ecb0	match
 0045f480	FUN_0045f480	equiv	the same instructions; esi and edi swapped
 0045f550	FUN_0045f550	match
 0045f590	Class_0072f9b0::FUN_0045f590	match
@@ -946,29 +948,54 @@
 004630c0	Type_006f0090::FUN_004630c0	match
 00463100	FUN_00463100	match
 00463120	FUN_00463120	match
+00463140	FUN_00463140	match
+00463170	FUN_00463170	match
 00463200	FUN_00463200	match
 00463220	FUN_00463220	match
 00463240	FUN_00463240	match
 00463280	Type_00463280::FUN_00463280	equiv	the same stores of 0, before the players' are cleared; ours makes some after, from a second zeroed register
 00463300	Type_00463280::FUN_00463300	match
+00463370	FUN_00463370	match
+00463580	FUN_00463580	equiv	the same operations and calls; registers are chosen otherwise from the path's last append on
 004639c0	Type_004639c0::FUN_004639c0	match
 004644b0	FUN_004644b0	match
 004644f0	Class_007309a0::FUN_004644f0	match
+00464530	FUN_00464530	equiv	the same; two registers differ in LoadMisAndLnd's arguments
+004648e0	FUN_004648e0	equiv	the same; the level is in ecx, the original's in eax, in the loop over the levels
 00464ae0	FUN_00464ae0	match
+00464b20	FUN_00464b20	match
 00464d10	FUN_00464d10	match
 00464d40	FUN_00464d40	match
 00464d70	FUN_00464d70	match
+00464da0	FUN_00464da0	equiv	the same calls in the same order; ours lets go of the old window by 0x462c20 where the original has one of them inline, and the window and its counters are in other registers
 00465550	FUN_00465550	match
 00465590	Class_007309c0::FUN_00465590	match
+004655d0	FUN_004655d0	equiv	the same; the returned stream is stored at another point among the pushes of the next call
 00465870	FUN_00465870	match
 00465910	FUN_00465910	match
+00465980	FUN_00465980	equiv	the same; registers are chosen otherwise in the title's append, and the original computes an address nothing uses
 00465d00	FUN_00465d00	match
+00465d30	FUN_00465d30	equiv	the same reads; the version is taken apart in a stack slot instead of a register
+00465e80	FUN_00465e80	equiv	the same; the original compares and clears the strings with a zero register it keeps, ours with constants, and the branches are laid out in another order
+00466090	FUN_00466090	equiv	the same writes in the same order; other registers, and the locals' stack slots
+00466270	FUN_00466270	equiv	the same reads, tests and results; the original also tests the reading bit of each stream returned and throws the result away, which VC6 8168 drops, and the arrays are filled through other registers
+00466910	FUN_00466910	equiv	the same; the strings are compared and cleared with constants, not a zero register (as 0x465e80)
 00466aa0	Class_007309f0::FUN_00466aa0	match
 00466ae0	FUN_00466ae0	match
 00466b20	FUN_00466b20	match
 00466b70	Class_00730a00::FUN_00466b70	match
+00466bc0	FUN_00466bc0	match
 00466cf0	FUN_00466cf0	match
+00466d30	FUN_00466d30	equiv	the same; the original also keeps a read's returned stream in a stack slot that nothing reads
+00466e10	FUN_00466e10	equiv	the same writes in the same order; the stack slots of the locals and the registers differ
+004672a0	FUN_004672a0	match
+00467360	FUN_00467360	match
+004674a0	FUN_004674a0	match
+00467620	FUN_00467620	match
+00467760	FUN_00467760	equiv	the same; the original computes an address nothing uses
 004679b0	FUN_004679b0	match
+004679e0	FUN_004679e0	equiv	the same operations and calls; the stack slots and some registers differ, and the original computes an address nothing uses
+00468030	FUN_00468030	match
 00468ec0	FUN_00468ec0	match
 00468ed0	FUN_00468ed0	match
 00468ee0	FUN_00468ee0	match

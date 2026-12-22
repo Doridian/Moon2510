@@ -13,12 +13,12 @@
 #include "stream.h"
 #include "string.h"
 #include "dialog.h"
+#include "playerdir.h"
 
 extern "C" int DAT_00a3ea10;            // bits; 2: it's one of several machines
 extern "C" int DAT_00745714;            // two settings
 extern "C" int DAT_00745718;
 extern "C" HINSTANCE DAT_00a6a104;
-extern "C" Type_006fe590 DAT_00789dac;  // the player's directory
 extern "C" const GUID DAT_00730960;     // no id
 
 extern "C" int FUN_0040b030();          // whether the game is paused
@@ -36,42 +36,6 @@ extern "C" void __stdcall FUN_005d94d0(Type_006fe590 *name, int player);    // a
 
 
 // --- the player's files -----------------------------------------------------
-
-// Text of a known length copied into a string, and a character added to one,
-// inline (as in src/saved.cpp)
-static __forceinline void assign(Type_006fe590 &string, const char *text, unsigned length)
-{
-    if (!string.field_0)
-        string.FUN_006fe590(length);
-    else if (string.field_0->field_0 > 1 || string.field_0->field_4 < length)
-        string.FUN_006fe660(string.field_0->field_8 + length);
-    Type_006fe590::Buffer *buffer = string.field_0;
-    memcpy(buffer->field_c, text, length);
-    buffer->field_8 = length;
-    buffer->field_c[length] = 0;
-}
-
-static __forceinline void append(Type_006fe590 &string, char c)
-{
-    if (!string.field_0)
-        string.FUN_006fe5c0(1);
-    else if (string.field_0->field_0 > 1 || string.field_0->field_4 < string.field_0->field_8 + 1)
-        string.FUN_006fe5c0(string.field_0->field_8 + 1);
-    Type_006fe590::Buffer *buffer = string.field_0;
-    unsigned &length = buffer->field_8;
-    buffer->field_c[length] = c;
-    buffer->field_c[length + 1] = 0;
-    length++;
-}
-
-// The player's directory, with a backslash at its end
-static __forceinline void in_players(Type_006fe590 &directory)
-{
-    directory.assign(DAT_00789dac.field_0->field_c);
-    unsigned length = directory.field_0->field_8;
-    if (length > 0 && directory.own()[length - 1] != '\\')
-        append(directory, '\\');
-}
 
 // A file of the player's directory, by its string resource, if the index
 // has it: 0 and empty if it hasn't
