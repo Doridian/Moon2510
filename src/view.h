@@ -159,7 +159,7 @@ public:
     {
         int move = field_8 - (index + 1);
         Type_005fb9b0 *gone = &field_4[index];
-        for (int count = 1; count--; gone++)
+        for (int count = 1; count; count--, gone++)
             if (gone->field_c0)
                 gone->field_c0->give_up();
         if (move)

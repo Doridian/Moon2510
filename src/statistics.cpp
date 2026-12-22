@@ -125,7 +125,7 @@ Class_00734db4 *Class_00734db4::FUN_0051a270(unsigned flags)
     set_vftable(&field_98, &Class_00730980::vftable);
     if (field_98.field_4) {
         Type_004c93a0 *part = field_98.field_4;
-        for (int n = field_98.field_8; n--; part++)
+        for (int n = field_98.field_8; n; n--, part++)
             ((Type_0051a310 *)&part->field_11c)->FUN_0051a310();
         FUN_0071e2bc(field_98.field_4);
         field_98.field_4 = 0;
@@ -310,7 +310,7 @@ Class_00734e68 *Class_00734e68::FUN_0051b2a0(unsigned flags)
     set_vftable(&field_9c, &Class_00734f00::vftable);
     if (field_9c.field_4) {
         Type_00734f00 *line = field_9c.field_4;
-        for (int n = field_9c.field_8; n--; line++)
+        for (int n = field_9c.field_8; n; n--, line++)
             line->FUN_0051ee80();
         FUN_0071e2bc(field_9c.field_4);
         field_9c.field_4 = 0;

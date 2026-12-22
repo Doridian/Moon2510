@@ -21,7 +21,7 @@ static Class_0073d150 *const DAT_00730a14 = 0;      // no object
 
 static __forceinline void destruct_elements(Type_0046b560 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->FUN_0046b4e0(0);
 }
 
@@ -50,7 +50,7 @@ static __forceinline void construct(Type_0046b560 *order)
 static __forceinline void construct_elements(Type_0046b560 *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (elements)
             construct(elements);
 }

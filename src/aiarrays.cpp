@@ -13,7 +13,7 @@
 template <class T>
 static __forceinline void destroy_elements(T *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->~T();
 }
 
@@ -204,7 +204,7 @@ static __forceinline void delete_out_of_line(Type_0058f470 *element)
 template <class T>
 static __forceinline void delete_elements(T *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         delete_out_of_line(elements);
 }
 
