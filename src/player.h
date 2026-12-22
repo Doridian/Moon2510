@@ -44,7 +44,7 @@ public:
     virtual void FUN_006ffb80();
     // sets the number (+0x30), the race (+0x2c) and the name (+0x18), and
     // makes the parts in each level (Class_00733b90)
-    virtual int FUN_0046ce50(int bit, int race, int a, int b, const char *name);
+    virtual int FUN_0046ce50(int bit, int race, int a, int b, const WCHAR *name);
     virtual int FUN_0046df20(int a);
     virtual void FUN_0046df00(int a);
     virtual void FUN_0046d030(Class_0073a940 *level, int base);    // a part made for a level
@@ -63,9 +63,9 @@ public:
     int FUN_006320b0();                 // the military units limit (+0x68)
     Class_00733b90 *FUN_0046ded0(int level);    // its part in a level, by the level's index
     void FUN_00473630();                // 0x571440's, for every player, as a mission ends
-    const char *FUN_0046de30();         // its name's characters (+0x18's, from +0xc)
-    void FUN_0046ddc0(const char *name);    // its name: SetName's
-    void FUN_0046de40(Type_006fe590 *out);  // its name, shared
+    const WCHAR *FUN_0046de30();         // its name's characters (+0x18's, from +0xc)
+    void FUN_0046ddc0(const WCHAR *name);    // its name: SetName's
+    void FUN_0046de40(LSType_00715ff0 *out);  // its name, shared
     void FUN_0046de70(const Type_0046de70 *from);   // its +0x1c set
     Type_0046de70 FUN_0046dea0();       // and returned
     Class_00735134 *FUN_0046dee0();     // its research and production (+0x58)
@@ -198,7 +198,7 @@ public:
 
     BYTE unknown_04[4];
     Class_00733b90 *field_8[4];         // its parts, by level (0x46ce50 makes them)
-    Type_006fe590 field_18;             // its name: SetName's
+    LSType_00715ff0 field_18;             // its name: SetName's
     Type_0046de70 field_1c;
     int field_2c;                       // the race: GetRace's
     WORD field_30;                      // the player's bit (0x46ce50 sets it): GetIFF's

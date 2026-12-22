@@ -139,14 +139,13 @@ extern "C" void __stdcall SetName(Class_00733b90 *player, const char *name)
     if (player && name) {
         Class_00730a1c *whole = player->field_8;
         if (whole)
-            // the cast goes when a player's name is UTF-16
-            whole->FUN_0046ddc0((const char *)FUN_006eda90(name));
+            whole->FUN_0046ddc0(FUN_006eda90(name));
         return;
     }
     ReportScriptError_S(DAT_00749dc0, player, name);
 }
 
-extern "C" const char *__stdcall GetName(Class_00733b90 *player)
+extern "C" const WCHAR *__stdcall GetName(Class_00733b90 *player)
 {
     if (player) {
         if (player->field_8)

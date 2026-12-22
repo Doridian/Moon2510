@@ -1126,10 +1126,10 @@ void Class_00730f90::FUN_0048f790(int number, int other, int change)
             || DAT_00767a6c[number]->field_4c == 2 && DAT_00767a6c[other]->field_4c == 2
             || number != own && other != own || idle(number) || idle(other))
             goto done;
-        DAT_00767a6c[number]->FUN_0046de40(&name);
+        DAT_00767a6c[number]->FUN_0046de40((LSType_00715ff0 *)&name);
         FUN_00518410(&name, DAT_00767a6c[number]->field_2c);
         FUN_005186e0(&name, DAT_00767a6c[number]->field_38);
-        DAT_00767a6c[other]->FUN_0046de40(&other_name);
+        DAT_00767a6c[other]->FUN_0046de40((LSType_00715ff0 *)&other_name);
         FUN_00518410(&other_name, DAT_00767a6c[other]->field_2c);
         FUN_005186e0(&other_name, DAT_00767a6c[other]->field_38);
         switch (change) {

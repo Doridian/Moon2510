@@ -523,7 +523,7 @@ extern "C" BYTE DAT_0076c014;
 extern "C" BYTE DAT_0076bff0;
 
 #define TELL(format, text, name, player, colour)                                \
-    player->FUN_0046de40(&name);                                                \
+    player->FUN_0046de40((LSType_00715ff0 *)&name);                                                \
     FUN_00518410(&name, player->field_2c);                                      \
     FUN_005186e0(&name, colour);                                                \
     FUN_00408c50(&text, format.field_0->field_c, name.field_0->field_c);        \

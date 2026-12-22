@@ -133,7 +133,7 @@ extern "C" int __stdcall FUN_00463580(const char *name)
 struct Type_00464530 {
     int field_0[16];                    // the players: PLAYER_*, with the race in bits 8-9
     Type_006ce670 *field_40[16];        // their computers' scripts (0x46d000)
-    Type_006fe590 field_80[16];         // their names
+    LSType_00715ff0 field_80[16];         // their names
     int field_c0;                       // LoadMisAndLnd's
     DWORD field_c4;                     // bits 0-3 and 30: LoadMisAndLnd's; bit 31: state 2
     GUID field_c8;                      // the level's .mis, by its id in the index
@@ -160,7 +160,7 @@ extern "C" int __stdcall FUN_00464530(const Type_00464530 *settings)
         int flags = settings->field_0[i];
         int kind = flags & PLAYER_KIND;
         if (kind != PLAYER_NONE) {
-            const char *name = settings->field_80[i].field_0->field_c;
+            const WCHAR *name = settings->field_80[i].field_0->field_c;
             int shown = flags & PLAYER_SHOWN;
             int race = (flags >> 8) & 3;
             make_player(i, race, kind, shown, 0, name, true);

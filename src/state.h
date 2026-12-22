@@ -191,7 +191,7 @@ static __forceinline int count_levels()
 // A player made, by its number, and put in (by 0x469a00, or inline); 0 if it
 // couldn't be
 static __forceinline Class_00730a1c *make_player(int number, int race, int kind, int b, int c,
-                                                 const char *name, bool called)
+                                                 const WCHAR *name, bool called)
 {
     Class_00730a1c *player = (Class_00730a1c *)FUN_006f32e0(sizeof(Class_00730a1c));
     player = player ? player->FUN_0046b990() : 0;
