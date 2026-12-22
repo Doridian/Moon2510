@@ -410,6 +410,8 @@ BYTE Class_0072b6fc::FUN_0040d2e0()
 
 int Class_0072b6fc::FUN_0040d2f0()
 {
+    if (field_98 == 0xff)
+        return FUN_00477690()->field_8->field_38;
     return field_98;
 }
 
@@ -699,11 +701,17 @@ int Class_0072b6fc::HitByLaserWall(int amount)
     return 0;
 }
 
-void Class_0072b6fc::FUN_0040dde0(Class_0073d150 *object)
+// What its weapons say to a shot coming at it, joined, up to the first bit 1
+BYTE Class_0072b6fc::FUN_0040dde0(Class_0073d150 *object)
 {
+    BYTE all = 0;
     for (int i = 0; i < 4; i++)
-        if (field_70[i])
-            field_70[i]->FUN_00547ac0_s17(object);
+        if (field_70[i]) {
+            all |= field_70[i]->FUN_00547ac0_s17(object);
+            if (all & 2)
+                return all;
+        }
+    return all;
 }
 
 Class_0073d150 *Class_0072b6fc::FUN_0040de10()
@@ -810,13 +818,8 @@ __forceinline void Class_0072b6fc::cool()
 
 __forceinline void Class_0072b6fc::move_with(int a)
 {
-    if (a & 1) {
-        if ((field_24.field_4 & 0xe000) == 0)
-            FUN_0040ed90();
-        else
-            FUN_0040f650();
-        FUN_004a7da0_s354();
-    }
+    if (a & 1)
+        FUN_00414ec0();
 }
 
 __forceinline int Class_0072b6fc::recover(int a)
@@ -1583,10 +1586,12 @@ void Class_0072b6fc::FUN_00414ea0(Class_00730aec *weapon)
 
 void Class_0072b6fc::FUN_00414ec0()
 {
-    if ((field_24.field_4 & 0xe000) == 0) {
-        FUN_0040ed90();
-    } else
-        FUN_0040f650();
+    WORD players = FUN_00477690()->field_20 | FUN_00477690()->field_22;
+    WORD hidden = ~FUN_00477690()->field_8->field_30;
+    if (!field_24.layer())
+        FUN_0040ed90(players, hidden, 1);
+    else
+        FUN_0040f650(players, hidden, 1);
     FUN_004a7da0_s354();
 }
 
