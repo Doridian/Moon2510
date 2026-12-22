@@ -484,6 +484,9 @@ public:
     int FUN_0054a660(int x, int y, int layer, BYTE facing, const Type_004127b0 *from,
                      int kind, int c, int d, int e, int f, Type_004127b0 *found);
     int FUN_0054b2a0(int a, int b, int c);
+    // where to stand to build it at a place, from a point: 0 for nowhere
+    int FUN_0054ad70(int x, int y, int layer, BYTE facing, const Type_004127b0 *from, int kind,
+                     int height, int a, int b, int c, int d, Type_004127b0 *found);
     int FUN_0054b2e0(int x, int y, int layer, BYTE facing, int a, int b, int c);
     WORD FUN_0054b690();                // 48: the hit points
     WORD FUN_0054b6e0();                // 44: +0x60
