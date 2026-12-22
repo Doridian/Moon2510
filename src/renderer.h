@@ -24,6 +24,9 @@ struct Type_0061a5b0 {
     void FUN_0061a670(unsigned detail); // uploaded so
     void FUN_0061aaf0();                // let go of by the renderer: it's uploaded anew when used
     void FUN_0061ac90(DWORD color);     // all its pixels made this, and that
+    // src/textureread.cpp
+    int FUN_0061a2b0(DWORD flags, class Class_0073d078 *stream);    // read, after its flags
+    int FUN_0061ae50(BYTE *data, int size);     // its pixels taken from a JPEG file's
 
     int field_0;                        // the frame it was last drawn in (DAT_009dd0c8)
     DWORD field_4;                      // the .tex's flags: 0x70 it has alpha (0x10 one bit of it,
@@ -32,7 +35,8 @@ struct Type_0061a5b0 {
     unsigned field_c;                   // the width
     unsigned field_10;                  // the height
     unsigned field_14;                  // the levels
-    BYTE unknown_18[0x28 - 0x18];
+    int field_18[4];                    // four numbers a .tex can have (its flags 0x10000 to
+                                        // 0x80000)
     int field_28;                       // the pixels, all levels
     DWORD *field_2c;                    // the pixels: red in the low byte, alpha in the high; each
                                         // level after the one twice its size

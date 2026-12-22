@@ -3268,6 +3268,10 @@
 00780a60	007a1bf8	data	operands	100
 00780a64	007a1bfc	data	operands	87
 00780a68	007a1c00	data	operands	100
+00780a6c	00788cc8	data	read	100
+00780a70	00788ccc	data	read	100
+00780a74	00788cd0	data	read	100
+00780a78	00788cd4	data	read	100
 00780a7c	00788cd8	data	read	100
 00780a80	007a1c04	data	operands	100
 00780a84	007a1c08	data	operands	100

@@ -5,6 +5,7 @@
 #include "array.h"
 #include "collection.h"
 #include "index.h"
+#include "mission.h"
 #include <stdlib.h>
 
 // --- elements that are strings ----------------------------------------------
@@ -87,13 +88,51 @@ Class_0073d17c *Class_0073d17c::FUN_006fff80(unsigned flags)
     return this;
 }
 
-Class_0073d17c *Class_0073d17c::FUN_006fffd0(Type_006fe590 text, char separator)
+// The array of UTF-16 strings: empty, and of a text's parts
+LSClass_00751158 *LSClass_00751158::LS_00718670()
 {
-    construct();
+    field_4 = 0;
+    field_8 = field_c = field_10 = 0;
+    set_vftable(this, &LSClass_0075ac44::vftable);
+    return this;
+}
+
+LSClass_00751158 *LSClass_00751158::LS_00718690(LSType_00715ff0 text, WCHAR separator)
+{
+    field_4 = 0;
+    field_8 = field_c = field_10 = 0;
+    set_vftable(this, &LSClass_0075ac44::vftable);
     FUN_004095a0(0, -1, 1);
-    FUN_00700030(0, text.field_0->field_c, separator);
+    LS_00718370(0, text.field_0->field_c, separator);
     text.release();
     return this;
+}
+
+int LSClass_00751158::LS_00718370(int index, const WCHAR *text, WCHAR separator)
+{
+    int size = field_8;
+    if (!text || !*text)
+        return 0;
+    const WCHAR *end;
+    while ((end = wcschr(text, separator)) != 0) {
+        LSType_00715ff0 rest;
+        rest.make(text);
+        LSType_00715ff0 part;
+        insert_at(index++, rest.LS_00716ca0(&part, end - text)->field_0->field_c, 1);
+        part.release();
+        part.field_0 = 0;
+        rest.release();
+        rest.field_0 = 0;
+        text = end + 1;
+    }
+    {
+        LSType_00715ff0 last;
+        last.make(text);
+        insert_at(index, last.field_0->field_c, 1);
+        last.release();
+        last.field_0 = 0;
+    }
+    return field_8 - size;
 }
 
 int Class_0073d17c::FUN_00700030(int index, const char *text, char separator)
