@@ -266,9 +266,9 @@ int Class_0073bf7c::FUN_0062fe90(int x, int y, int keys)
             put(FUN_00630150(field_6c, field_78));
             FUN_00630160_s43(field_6c, 0);
         }
-        return 1;
+        return -1;
     }
-    return 0;
+    return -1;
 }
 
 float Class_0073bf7c::FUN_00630150(float at, int step)
@@ -558,7 +558,7 @@ int Class_0073c134::FUN_00630ff0(unsigned flags, const RECT *rect, Class_0073c89
 template <class T>
 __forceinline void clear_slot_called(T *&slot)
 {
-    Class_0073c8d0 *none = DAT_0073b1b8;
+    Class_0073c8d0 *none = 0;
     if (slot)
         slot->FUN_00462c20();
     slot = (T *)none;
@@ -1348,7 +1348,7 @@ int Class_0073b8b0::FUN_00634b80(int focus)
             if (field_74) {
                 child.set(field_74);
                 child.field_0->FUN_005463a0_s26(0);
-                Class_0073c8d0 *none = DAT_0073b1b8;
+                Class_0073c8d0 *none = 0;
                 if (field_74)
                     field_74->FUN_00462c20();
                 field_74 = none;
@@ -1584,6 +1584,8 @@ int Class_0073b8b0::FUN_006354a0(const POINT *point)
 
 void Class_0073b8b0::FUN_00635550(int message, int param)
 {
+    if (((Class_0073b1bc *)field_58)->field_8c->LS_0066c280(this, param))
+        FUN_0062b3e0(0);
     send(message, param);
 }
 
@@ -1694,6 +1696,7 @@ int Class_0073b97c::FUN_00635f10(int x, int y, int keys)
         if (at >= 0) {
             field_78 = at;
             FUN_0065f2c0();
+            ((Class_0073b1bc *)field_58)->field_8c->LS_0066cd50();
             return 1;
         }
     }
@@ -2915,6 +2918,9 @@ void Class_0073be14::FUN_0062f4d0(int a)
 Class_0073b1bc *Class_0073b1bc::FUN_0062f410(unsigned flags)
 {
     set_vftable(this, &vftable);
+    if (field_8c)
+        field_8c->LS_0066c210();
+    let_go_window(field_8c);
     destroy_windows(&field_78);
     let_go_window(field_74);
     field_58.release();

@@ -25,7 +25,7 @@ class Type_004589d0;
 extern "C" Type_004589d0 *__stdcall FUN_00458a60(int type);     // a command's type, or 0
 
 // A tip, or a mesh, let go of and its slot set to nothing
-#define NO_TIP (*(Class_0073c668 *const *)&DAT_00733cb0)
+#define NO_TIP ((Class_0073c668 *)0)
 static __forceinline void set_mesh(Class_0073ae94 *&slot, Class_0073ae94 *mesh)
 {
     if (slot)
@@ -34,7 +34,7 @@ static __forceinline void set_mesh(Class_0073ae94 *&slot, Class_0073ae94 *mesh)
 }
 static __forceinline void clear_mesh(Class_0073ae94 *&slot)
 {
-    Class_0073ae94 *none = *(Class_0073ae94 *const *)&DAT_00733cb0;
+    Class_0073ae94 *none = 0;
     set_mesh(slot, none);
 }
 
@@ -760,11 +760,11 @@ int Class_00733da8::FUN_004e6000(int x, int y, unsigned keys)
                     back(0);
             }
         }
-        return 1;
+        return -1;
     }
     field_24c = 0;
     field_250 = 0;
-    return 0;
+    return -1;
 }
 
 void Class_00733da8::FUN_004e6260(int leaving, int entering)
@@ -1669,7 +1669,7 @@ int Class_007341ec::FUN_004f0c20(int x, int y, unsigned keys)
     if (keys & MK_RBUTTON && field_274) {
         if (is_in(field_274->FUN_006676d0(), x, y)) {
             FUN_0062a9f0(x, y, keys);
-            return 1;
+            return -1;
         }
     }
     return Class_00733da8::FUN_004e6000(x, y, keys);
@@ -2085,12 +2085,12 @@ int Class_007342f8::FUN_004f2440(int x, int y, unsigned keys)
     if (field_90 && field_90->current()) {
         if (field_90->current()->FUN_00404110() == 1) {
             FUN_0062a9f0(x, y, keys);
-            return 1;
+            return -1;
         }
         if (!field_90->current()->FUN_00667c90(x, y, keys))
             FUN_0062a9f0(x, y, keys);
     }
-    return 1;
+    return -1;
 }
 
 // --- the panel of what's made -----------------------------------------------
@@ -2147,12 +2147,12 @@ int Class_007343b0::FUN_004f2b90(int x, int y, unsigned keys)
     if (field_94 && field_94->current()) {
         if (field_94->current()->FUN_00404110() == 1) {
             FUN_0062a9f0(x, y, keys);
-            return 1;
+            return -1;
         }
         if (!field_94->current()->FUN_00667c90(x, y, keys))
             FUN_0062a9f0(x, y, keys);
     }
-    return 1;
+    return -1;
 }
 
 int Class_007343b0::FUN_004f2c30()

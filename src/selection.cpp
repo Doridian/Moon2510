@@ -748,7 +748,7 @@ extern "C" BYTE DAT_0076c160;
     }
 static __forceinline void clear_called(Class_007310a8 *&slot)
 {
-    Class_007310a8 *none = *(Class_007310a8 *const *)&DAT_00730f8c;
+    Class_007310a8 *none = 0;
     if (slot)
         slot->FUN_00462c20();
     slot = none;

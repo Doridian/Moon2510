@@ -54,7 +54,8 @@ __forceinline void close_control(Class_0073badc *control)
     int captured;
     control->field_64 &= ~0x8000;
     if (control->field_5c) {
-        control->field_5c->FUN_0063aa60();
+        if (control->field_5c->FUN_00546c50_s3())
+            control->field_5c->FUN_0063aa60();
         clear_slot(control->field_5c);
     }
     if (control->FUN_0049bd90()->FUN_005463a0_s28(&captured) == control)
@@ -456,7 +457,7 @@ void Class_0073b474::FUN_0062c1b0(Class_0073ae70 *texture, const ImageColour *co
     if (texture)
         hold_texture(field_84, texture);
     else {
-        Class_0073ae70 *none = *(Class_0073ae70 *const *)&DAT_0073b1b8;
+        Class_0073ae70 *none = 0;
         set_texture(field_84, none);
     }
     if (colour) {
@@ -892,12 +893,12 @@ int Class_0073b264::FUN_0062dd10(int x, int y, int keys)
 {
     int captured;
     if (FUN_0049bd90()->FUN_005463a0_s28(&captured) != this || !captured)
-        return 0;
+        return -1;
     if (FUN_00667a00(x, y))
         change_both(4, 1);
     else
         change_both(4, 0);
-    return 1;
+    return -1;
 }
 
 int Class_0073b264::FUN_0062df00(int key, int b)

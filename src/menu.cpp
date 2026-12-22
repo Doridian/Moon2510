@@ -151,7 +151,7 @@ Class_0073ca8c *Class_0073ca8c::FUN_00669d30()
 int Class_0073c9f8::FUN_00669d50(int x, int y, int keys)
 {
     if (!root()->field_84)
-        return 1;
+        return -1;
     Class_0073c9f8 *item = root()->FUN_0066b330(x, y);
     if (item) {
         if (item != this)
@@ -164,7 +164,7 @@ int Class_0073c9f8::FUN_00669d50(int x, int y, int keys)
         clear_bits(2);
         assign_item(root()->field_84, root());
     }
-    return 1;
+    return -1;
 }
 
 int Class_0073c9f8::FUN_00669ea0(int x, int y, int keys)
@@ -703,10 +703,10 @@ int Class_0073ca8c::FUN_0066b230(int x, int y, int keys)
 int Class_0073ca8c::FUN_0066b2a0(int x, int y, int keys)
 {
     if (!Class_0073c9f8::FUN_00669d50(x, y, keys))
-        return 0;
+        return -1;
     if (root()->field_84 == this && field_58 & 0x10000)
         show_items();
-    return 1;
+    return -1;
 }
 
 void Class_0073ca8c::FUN_0066b500()
