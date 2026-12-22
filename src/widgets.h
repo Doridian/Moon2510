@@ -970,7 +970,14 @@ __forceinline Type_0065de70 *Class_0073c898::found_font_let_go(WORD state)
 }
 
 // A text's size in a font
-extern "C" SIZE __stdcall FUN_00665980(const char *text, unsigned flags, Type_0065de70 *font,
+extern "C" SIZE __stdcall FUN_00665980(const WCHAR *text, unsigned flags, Type_0065de70 *font,
                                        int width, int *at);
+// For callers whose text is still of bytes here: wrong until it's UTF-16, as
+// it is in Lost Souls. Goes with the last of them.
+__forceinline SIZE FUN_00665980(const char *text, unsigned flags, Type_0065de70 *font, int width,
+                                int *at)
+{
+    return FUN_00665980((const WCHAR *)text, flags, font, width, at);
+}
 
 #endif

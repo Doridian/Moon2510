@@ -4,14 +4,20 @@
 // after it), 0x40 marks between '<' and '>' are followed, 0x80 a '\n' doesn't
 // break it, 0x100 it's one that's edited: a point in it is asked for, and
 // neither marks nor '&' count.
+//
+// The marks: "<<>" is a '<'; "<a", a number and ">" the character with that
+// number; "<f", a digit and ">" the font of that state of look 99, or of look
+// 2 without one, and "<f->" the text's own again; "<i" and what follows a
+// picture; "<p" to "<p/>" a paragraph with a picture its lines go round; "<s",
+// a name and ">" a style, which nothing uses here.
 #include <windows.h>
 #include <ctype.h>
 #include <stdio.h>
 #include "looks.h"
+#include "mesh.h"
 #include "renderer.h"
 #include "widgets.h"
 
-extern "C" const char DAT_00752424[];   // a mark's: a number in any base, and the character after it
 // Added to the edges of a rectangle's part of a texture: the left and the
 // top, and the right and the bottom
 extern "C" float DAT_009dd0f0;
@@ -27,7 +33,7 @@ enum {
 };
 
 // A string, as its class's constructor and destructor have it
-struct LocalText : public Type_006fe590 {
+struct LocalText : public LSType_00715ff0 {
     __forceinline LocalText() { init(); }
     __forceinline ~LocalText() { destroy(); }
 };
@@ -106,21 +112,44 @@ Class_0073c8ac *Type_0065de70::FUN_0065e970(BYTE character, int x, int y, const 
 
 // --- the size of a text -----------------------------------------------------------------
 
-// A line's width and height, half the space's width on either side. Marks:
-// "<<>" is a '<', "<a", a number and ">" the character with that number,
-// "<s", a name and ">" is what follows' style, which nothing uses here. at,
-// for an edited text: in, the character asked for; out, where it starts in
-// the low 12 bits and ends in the next 10.
-extern "C" SIZE __stdcall FUN_00665ed0(const char *text, unsigned flags, const Type_0065de70 *font,
-                                       BYTE *, int *at)
+__forceinline int larger(int a, int b) { return a > b ? a : b; }
+
+// A paragraph's mark, from after its "<p": the side the picture's on (left,
+// right, or two more), and three numbers
+__forceinline int is_paragraph(const WCHAR *mark)
+{
+    WCHAR side, f, r, i, end;
+    int first, second, third;
+    return swscanf(mark, L"%c,%c=%i,%c=%i,%c=%i%c", &side, &f, &first, &r, &second, &i, &third, &end)
+            == 8
+        && (side == 'l' || side == 'r' || side == 'a' || side == 'c') && f == 'f' && r == 'r'
+        && i == 'i' && end == '>';
+}
+
+// A line's width and height, half the space's width on either side. at, for
+// an edited text: in, the character asked for; out, where it starts in the
+// low 12 bits and ends in the next 10. above, if it isn't 0: how much of the
+// line is above where its characters stand. own: the font it starts in, and
+// out, the one it ends in.
+extern "C" SIZE __stdcall FUN_00665ed0(const WCHAR *text, unsigned flags, Type_0065de70 *font,
+                                       int *, int *at, int *above, Type_0065de70 **own)
 {
     LocalText style;
-    int height = font->field_52060;
     int start = 0;
     int end = -1;
+    int broken = 0;                     // whether there was a '\n',
+    int paragraph = 0;                  // and a paragraph's mark
+    Type_0065de70 *first = font;
+    if (own)
+        font = *own;
+    int height = font->field_52060;
     int width = font->field_5c[' '].field_2 >> 1;
+    if (above)
+        *above = *above < font->field_52070 ? *above : font->field_52070;
     for (int i = 0; text[i]; i++) {
-        BYTE character = 0;
+        WCHAR character = 0;
+        if (text[i] == '\n')
+            broken = 1;
         if (text[i] == '<' && flags & TEXT_MARKED && !(flags & TEXT_EDITED)) {
             int close = i + 1;
             while (text[close] && text[close] != '>')
@@ -129,22 +158,113 @@ extern "C" SIZE __stdcall FUN_00665ed0(const char *text, unsigned flags, const T
                 i = close - 1;
                 continue;
             }
-            switch (tolower(text[i + 1])) {
+            int number;
+            switch (towlower(text[i + 1])) {
             case '<':
                 if (close - i == 2)
                     character = '<';
                 break;
-            case 'a': {
-                int number;
-                if (sscanf(&text[i + 2], DAT_00752424, &number, &character) == 2
-                    && character == '>' && number > 0 && number <= 255)
-                    character = (BYTE)number;
+            case 'a':
+                if (swscanf(&text[i + 2], L"%i%c", &number, &character) == 2 && character == '>'
+                    && number > 0 && number <= 255)
+                    character = (char)number;
                 else
                     character = 0;
                 break;
+            case 'f':
+                if (close - i == 3) {
+                    if (text[i + 2] == '-')
+                        font = first;
+                    else if (swscanf(&text[i + 2], L"%i%c", &number, &character) == 2
+                             && character == '>') {
+                        if (DAT_00a3d2e8.field_8 > 99 && DAT_00a3d2ec[99])
+                            font = DAT_00a3d2ec[99]->FUN_006378e0(
+                                number % (int)DAT_00a3d2ec[99]->field_10.field_c);
+                        else
+                            font = DAT_00a3d2ec[2]->FUN_006378e0(0);
+                    }
+                }
+                if (above)
+                    *above = larger(font->field_52070, *above);
+                height = larger(font->field_52060, height);
+                character = 0;
+                break;
+            case 'i': {
+                // Its height in 640ths of the screen's width, or as the
+                // picture's own; how it stands on the line ('b' below, 'j'
+                // two thirds above); its part of the texture; its name
+                RECT part;
+                part.left = part.top = part.right = part.bottom = 0;
+                double scale = DAT_009dcfc8 * 0.0015625;
+                int size = 32;
+                int unused;
+                WCHAR comma;
+                WCHAR name[260];
+                int read = swscanf(&text[i + 2], L"co%d%c%d%c,'%255s", &size, &character, &unused,
+                                   &comma, name);
+                if (read != 5) {
+                    character = 0;
+                    read = swscanf(&text[i + 2], L"co%c%d%c,'%255s", &character, &unused, &comma, name);
+                    if (read != 4) {
+                        read = swscanf(&text[i + 2], L"co%d%c%d%c,%d,%d,%d,%d,'%255s", &size,
+                                       &character, &unused, &comma, &part.left, &part.top,
+                                       &part.right, &part.bottom, name);
+                        if (read != 9)
+                            break;
+                    }
+                }
+                Type_006fe590 file;
+                {
+                    LSType_00715ff0 wide;
+                    wide.make(name);
+                    Type_006fe590 made;
+                    file.copy(wide.LS_00717cd0(&made));
+                    made.destroy();
+                    wide.destroy();
+                }
+                int length = 0;
+                while (file.own()[length] && file.own()[length] != '\'')
+                    length++;
+                {
+                    Type_006fe590 cut;
+                    file.ref(file.FUN_006ff440(&cut, length));
+                    cut.destroy();
+                }
+                Class_0073ae70 *texture = FUN_005ece90(file.chars());
+                if (texture) {
+                    if (read != 9) {
+                        int whole = image(texture, 0, 0, 0)->field_10;
+                        if (read == 4)
+                            size = whole;
+                        part.left = part.top = 0;
+                        part.right = part.bottom = whole;
+                    }
+                    size = (int)(size * scale);
+                    if (character == 'b') {
+                        size += font->field_52071;
+                        if ((!paragraph || !broken) && above)
+                            *above = larger(*above, size);
+                    }
+                    float tall = (float)size;
+                    width += (int)((float)(part.right - part.left) / (part.bottom - part.top) * tall);
+                    if (!paragraph || !broken) {
+                        if (above && character == 'j')
+                            *above = larger(*above, (int)(tall * 0.6666667f + 0.5f));
+                        height = larger(height, size);
+                    }
+                    texture->FUN_005ed2c0();
+                }
+                file.destroy();
+                // the original goes on with how it stands as a character:
+                // its width is added too
+                break;
             }
+            case 'p':
+                if (is_paragraph(&text[i + 2]))
+                    paragraph = 1;
+                break;
             case 's': {
-                Type_006fe590 name;
+                LSType_00715ff0 name;
                 name.make(&text[i + 1], close - i - 2);
                 style.ref(&name);
                 name.destroy();
@@ -158,22 +278,15 @@ extern "C" SIZE __stdcall FUN_00665ed0(const char *text, unsigned flags, const T
             // as wide as the line under it at least
             if (text[i + 1]) {
                 character = text[i + 1];
-                if (character < ' ' || character > 255)
-                    character = ' ';
-                if (font->field_5c[character].field_2 > font->field_5c['_'].field_2)
-                    width += font->field_5c[character].field_2;
-                else
-                    width += font->field_5c['_'].field_2;
+                width += larger(font->field_5c[character].field_2, font->field_5c['_'].field_2);
                 i++;
             }
             goto placed;
         } else
             character = text[i];
-        if ((character != '\t' && character != '\f') || flags & TEXT_EDITED) {
-            if (character < ' ' || character > 255)
-                character = ' ';
+        if ((character != '\t' && character != '\f') || flags & TEXT_EDITED)
             width += font->field_5c[character].field_2;
-        } else if (character == '\t') // eight spaces
+        else if (character == '\t') // eight spaces
             width += font->field_5c[' '].field_2 * 8;
         else                    // to the next eight's end
             width = ((width - 1) / (font->field_5c[' '].field_2 * 8) + 1) * font->field_5c[' '].field_2
@@ -195,45 +308,87 @@ extern "C" SIZE __stdcall FUN_00665ed0(const char *text, unsigned flags, const T
         width += font->field_5c[' '].field_2;
     } else
         width += font->field_5c[' '].field_2 >> 1;
+    if (own)
+        *own = font;
     SIZE size;
     size.cx = width;
     size.cy = height;
     return size;
 }
 
+__forceinline void add_line(Class_0073c974 *lines, const SIZE &size, int start, int length)
+{
+    int last = lines->field_8;
+    lines->FUN_004741c0(last + 1, -1, 1);
+    Class_0073c974::Line &line = lines->field_4[last];
+    line.field_0 = size.cx;
+    line.field_4 = start;
+    line.field_8 = length;
+    line.field_c = size.cy;
+}
+
 // A text's lines, added to an array, and its size: with TEXT_WRAPPED, lines
 // wider than this are broken at the last space that lets them fit, or the
-// first there is
-extern "C" SIZE __stdcall FUN_00665b70(const char *text, unsigned flags, const Type_0065de70 *font,
+// first there is. A paragraph with a picture is one line, up to its "<p/>".
+// A mark that starts as one's and isn't ends the text.
+extern "C" SIZE __stdcall FUN_00665b70(const WCHAR *text, unsigned flags, Type_0065de70 *font,
                                        int width, Class_0073c974 *lines)
 {
     LocalText line;
     LocalText part;
     SIZE size;
-    size.cx = size.cy = 0;
-    BYTE unused = 0;
     int widest = 0;
+    int height = 0;
+    int unused = 0;
+    Type_0065de70 *own = font;
     int start = 0;
-    for (int i = 0; i < (int)(strlen(text) + 1); i++) {
+    for (int i = 0; i < (int)(wcslen(text) + 1); i++) {
+        if (text[i] == '<' && text[i + 1] == 'p') {
+            if (!is_paragraph(&text[i + 2]))
+                break;
+            int last = i;
+            while (text[last] && text[last + 1] && text[last + 2] && text[last + 3]
+                   && !(text[last] == '<' && text[last + 1] == 'p' && text[last + 2] == '/'
+                        && text[last + 3] == '>'))
+                last++;
+            if (text[last] && text[last + 1] && text[last + 2] && text[last + 3]) {
+                last += 3;
+                line.assign(&text[start]);
+                int count = last - start;
+                {
+                    LSType_00715ff0 cut;
+                    line.ref(line.LS_00716ca0(&cut, count));
+                    cut.destroy();
+                }
+                size = FUN_00665ed0(line.chars(), flags, font, &unused, 0, 0, &own);
+                height += size.cy;
+                add_line(lines, size, start, count + 1);
+                start = last + 1;
+                i = start - 1;
+                if (size.cx > widest)
+                    widest = size.cx;
+                continue;
+            }
+        }
         if ((text[i] == '\n' && !(flags & TEXT_ONE_LINE)) || !text[i]) {
             line.assign(&text[start]);
             int count = i - start;
             {
-                Type_006fe590 cut;
-                line.ref(line.FUN_006ff440(&cut, count));
+                LSType_00715ff0 cut;
+                line.ref(line.LS_00716ca0(&cut, count));
                 cut.destroy();
             }
-            size = FUN_00665ed0(line.chars(), flags, font, &unused, 0);
+            size = FUN_00665ed0(line.chars(), flags, font, &unused, 0, 0, &own);
             if (size.cx > width && flags & TEXT_WRAPPED) {
                 int last = -1;
                 i = -1;
                 do {
-                    int space = line.FUN_006ff540(' ', last);
+                    int space = line.LS_00716da0(' ', last);
                     if (space > 0) {
-                        Type_006fe590 cut;
-                        part.ref(line.FUN_006ff440(&cut, space));
+                        LSType_00715ff0 cut;
+                        part.ref(line.LS_00716ca0(&cut, space));
                         cut.destroy();
-                        size = FUN_00665ed0(part.chars(), flags, font, &unused, 0);
+                        size = FUN_00665ed0(part.chars(), flags, font, &unused, 0, 0, &own);
                     }
                     if (size.cx > width && space >= 0) {
                         if (last < 0)
@@ -247,17 +402,14 @@ extern "C" SIZE __stdcall FUN_00665b70(const char *text, unsigned flags, const T
             } else
                 i = count;
             {
-                Type_006fe590 cut;
-                line.ref(line.FUN_006ff440(&cut, i));
+                LSType_00715ff0 cut;
+                line.ref(line.LS_00716ca0(&cut, i));
                 cut.destroy();
             }
-            size = FUN_00665ed0(line.chars(), flags, font, &unused, 0);
-            int last = lines->field_8;
-            lines->FUN_004741c0(last + 1, -1, 1);
-            lines->field_4[last].field_0 = size.cx;
-            lines->field_4[last].field_4 = start;
-            lines->field_4[last].field_8 = i + 1;
-            lines->field_4[last].field_c = size.cy;
+            int above = 0;
+            size = FUN_00665ed0(line.chars(), flags, font, &unused, 0, &above, &own);
+            height += size.cy;
+            add_line(lines, size, start, i + 1);
             start += i + 1;
             i = start - 1;
             if (size.cx > widest)
@@ -266,34 +418,40 @@ extern "C" SIZE __stdcall FUN_00665b70(const char *text, unsigned flags, const T
     }
     SIZE whole;
     whole.cx = size_of(font->field_52064) + widest;
-    whole.cy = lines->field_8 * size.cy + size_of(font->field_52065);
+    whole.cy = size_of(font->field_52065) + height;
     return whole;
 }
 
 // A text's size. at, for an edited one: in, the character asked for; out,
 // where it starts and ends in its line, and the line in the high 10 bits.
-extern "C" SIZE __stdcall FUN_00665980(const char *text, unsigned flags, Type_0065de70 *font,
+// Its lines and the line it's in are kept from one call to the next.
+extern "C" SIZE __stdcall FUN_00665980(const WCHAR *text, unsigned flags, Type_0065de70 *font,
                                        int width, int *at)
 {
-    LocalLines lines;
-    BYTE unused = 0;
-    LocalText line;
+    static LocalLines lines;
+    int unused = 0;
+    static LocalText line;
+    if (lines.field_8 > 0)
+        lines.field_8 = 0;
     if (width <= 0 && flags & TEXT_WRAPPED)
         flags &= ~TEXT_WRAPPED;
     SIZE size = FUN_00665b70(text, flags, font, width, &lines);
     if (at && flags & TEXT_EDITED) {
-        int i;
-        for (i = lines.field_8 - 1; i >= 0; i--)
+        for (int i = lines.field_8 - 1; i >= 0; i--) {
             if (*at >= lines.field_4[i].field_4
-                && *at < lines.field_4[i].field_8 + lines.field_4[i].field_4)
+                && *at < lines.field_4[i].field_8 + lines.field_4[i].field_4) {
+                line.assign(&text[lines.field_4[i].field_4]);
+                LSType_00715ff0 cut;
+                line.ref(line.LS_00716ca0(&cut, lines.field_4[i].field_8 - 1));
+                cut.release();
+                *at -= lines.field_4[i].field_4;
+                FUN_00665ed0(line.chars(), flags, font, &unused, at, 0, 0);
+                *at = *at & 0x3fffff | i << 22;
                 break;
-        line.assign(&text[lines.field_4[i].field_4]);
-        Type_006fe590 cut;
-        line.ref(line.FUN_006ff440(&cut, lines.field_4[i].field_8 - 1));
-        cut.release();
-        *at -= lines.field_4[i].field_4;
-        FUN_00665ed0(line.chars(), flags, font, &unused, at);
-        *at = *at & 0x3fffff | i << 22;
+            }
+        }
     }
+    if (lines.field_8 > 0)
+        lines.field_8 = 0;
     return size;
 }

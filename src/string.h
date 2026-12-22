@@ -367,6 +367,8 @@ public:
     LSType_00715ff0 *FUN_005365a0(const WCHAR *text);
     const WCHAR *FUN_005354d0();
 
+    LSType_00715ff0 *LS_00716ca0(LSType_00715ff0 *out, int count) const;  // the first so many, into out
+    int LS_00716da0(WCHAR c, int from) const;   // where the next c after from is, or -1
     Type_006fe590 *LS_00717cd0(Type_006fe590 *out) const;    // as bytes in the code page, into out
 
     Buffer *field_0;
