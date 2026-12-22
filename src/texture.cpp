@@ -74,14 +74,14 @@ __forceinline void destroy(Type_0061a5b0 *texture)
 inline void construct_elements(Type_0061a5b0 *elements, int count)
 {
     memset(elements, 0, count * sizeof *elements);
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (elements)
             elements->FUN_00619e20();
 }
 
 inline void destruct_elements(Type_0061a5b0 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->FUN_0061b350(0);
 }
 

@@ -1028,7 +1028,7 @@ __forceinline void insert_at(Class_00751cc0 &bytes, int index, BYTE value, int c
         FUN_0071eb10(&bytes.field_4[index + count], &bytes.field_4[index], size - index);
         construct_elements(&bytes.field_4[index], count);
     }
-    while (count--)
+    for (; count; count--)
         bytes.field_4[index++] = value;
 }
 
@@ -1288,7 +1288,7 @@ void Class_0073b8b0::FUN_00633cb0(const RECT *rect, Class_0073c898 *look)
         if (!look)
             look = field_cc.count() ? field_cc.at(0)->field_1c
                                     : DAT_00a3d2ec[field_1c->called_values(0, 2)[3]];
-        line = look->called_font_first(0)->field_380;
+        line = look->called_font_first(0)->field_52060;
         lines = height(client) / line;
         if (lines > field_78.count() - field_e0)
             lines = field_78.count() - field_e0;
@@ -2009,7 +2009,7 @@ void Class_0073b97c::FUN_00637120(int bars)
             }
             if (size.cy > height(client)) {
                 if (field_6c) {
-                    int line = field_1c->called_font_first(0)->field_380;
+                    int line = field_1c->called_font_first(0)->field_52060;
                     field_1c->called_font_first(0);
                     FUN_00631710(0, (size.cy - height(client)) / line + 1);
                 } else if (!(field_64 & 0x40000)) {
@@ -2026,7 +2026,7 @@ void Class_0073b97c::FUN_00637120(int bars)
     int top;
     if (field_6c) {
         int row = field_6c->field_7c;
-        int line = field_1c->called_font(0)->field_380;
+        int line = field_1c->called_font(0)->field_52060;
         field_1c->called_font_freed(0);
         top = line * row;
     } else {
@@ -2053,7 +2053,7 @@ void Class_0073b97c::FUN_00637120(int bars)
         }
         if (field_64 & 0x20000000
             && (field_6c && field_6c->is_enabled() || field_64 & 0x40000)) {
-            int line = field_1c->called_font(0)->field_380;
+            int line = field_1c->called_font(0)->field_52060;
             field_1c->called_font(0);
             top = (caret >> 22 & 0x3ff) * line;
             if (top < field_86) {
@@ -2062,17 +2062,17 @@ void Class_0073b97c::FUN_00637120(int bars)
                 field_86 = top;
                 return;
             }
-            line = field_1c->called_font(0)->field_380;
+            line = field_1c->called_font(0)->field_52060;
             field_1c->called_font(0);
             if (top > field_86 - client.top - line + client.bottom) {
                 if (field_6c) {
-                    line = field_1c->called_font(0)->field_380;
+                    line = field_1c->called_font(0)->field_52060;
                     field_1c->called_font(0);
                     field_6c->set_called((caret >> 22) - height(client) / line + 1, 0);
                 }
-                int lines = field_1c->called_font_freed(0)->field_380;
+                int lines = field_1c->called_font_freed(0)->field_52060;
                 field_1c->called_font_first(0);
-                line = field_1c->called_font_first(0)->field_380;
+                line = field_1c->called_font_first(0)->field_52060;
                 field_1c->FUN_006378e0(0);
                 field_86 = ((caret >> 22) - height(client) / lines + 1) * line;
             }
@@ -2083,7 +2083,7 @@ void Class_0073b97c::FUN_00637120(int bars)
 int Class_0073b97c::FUN_00636b70(short lines, int last)
 {
     Type_006cde90 found, again;
-    int line = field_1c->font(found)->field_380;
+    int line = field_1c->font(found)->field_52060;
     // Asked for again, and nothing made of it
     again.field_0 = 0;
     field_1c->field_10.find(0, again);
@@ -2287,7 +2287,7 @@ int Class_0073b744::FUN_00638060(unsigned flags, const RECT *rect, Class_0073c8d
         OffsetRect(&place, window->FUN_006676d0().left, window->FUN_006676d0().top);
     }
     field_20 = place;
-    place.bottom = look->called_font_first(0)->field_380 - look->field_c + place.top;
+    place.bottom = look->called_font_first(0)->field_52060 - look->field_c + place.top;
     if (flags & 0x400)
         own |= 0x80000;
     switch (flags & 3) {
@@ -2305,11 +2305,11 @@ int Class_0073b744::FUN_00638060(unsigned flags, const RECT *rect, Class_0073c8d
         place.bottom = field_20.bottom;
         if (place.bottom - place.top >= DAT_00a3d2ec[DAT_00a3d2ec[look->called_values(0, 2)[4]]
                                                          ->called_values(0, 2)[3]]
-                                                ->called_font_first(0)->field_380 - look->field_c) {
+                                                ->called_font_first(0)->field_52060 - look->field_c) {
             if (place.bottom > ((Class_0073b1bc *)window)->shown_place().bottom) {
                 if (field_68->field_20.top + height(look->piece(0, 1)) - place.bottom + place.top
                     >= ((Class_0073b1bc *)window)->shown_place().top) {
-                    OffsetRect(&place, 0, place.top - look->called_font_first(0)->field_380
+                    OffsetRect(&place, 0, place.top - look->called_font_first(0)->field_52060
                                               - place.bottom);
                     field_20.top = place.top;
                     field_20.bottom = field_68->field_20.bottom;
@@ -2335,12 +2335,12 @@ int Class_0073b744::FUN_00638060(unsigned flags, const RECT *rect, Class_0073c8d
         place.bottom = field_20.bottom;
         if (place.bottom - place.top >= DAT_00a3d2ec[DAT_00a3d2ec[look->called_values(0, 2)[4]]
                                                          ->called_values(0, 2)[3]]
-                                                ->called_font_first(0)->field_380 - look->field_c) {
+                                                ->called_font_first(0)->field_52060 - look->field_c) {
             // The window's own place here, without its sliding
             if (place.bottom > window->field_20.bottom) {
                 if (field_68->field_20.top + height(look->piece(0, 1)) - place.bottom + place.top
                     >= window->field_20.top) {
-                    OffsetRect(&place, 0, place.top - look->called_font_first(0)->field_380
+                    OffsetRect(&place, 0, place.top - look->called_font_first(0)->field_52060
                                               - place.bottom);
                     field_20.top = place.top;
                     field_20.bottom = field_68->field_20.bottom;
@@ -2359,7 +2359,7 @@ int Class_0073b744::FUN_00638060(unsigned flags, const RECT *rect, Class_0073c8d
         place.bottom = field_20.bottom;
         if (place.bottom - place.top >= DAT_00a3d2ec[DAT_00a3d2ec[look->called_values(0, 2)[4]]
                                                          ->called_values(0, 2)[3]]
-                                                ->called_font_first(0)->field_380 - look->field_c) {
+                                                ->called_font_first(0)->field_52060 - look->field_c) {
             assign_window_called(field_6c, new_box_list());
             field_6c->FUN_00635590(&place, window, this, 1, own & 1, own & 0x80000,
                                    DAT_00a3d2ec[look->called_values(0, 2)[4]]);
@@ -3113,7 +3113,7 @@ void Class_0073bed0::FUN_0062f640(int message, int param)
 template <class Window>
 __forceinline void let_go_windows(Window **element, int count)
 {
-    for (; count--; element++)
+    for (; count; count--, element++)
         let_go_window(*element);
 }
 

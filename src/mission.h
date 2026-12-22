@@ -204,7 +204,7 @@ struct TableEntry : public Type_005718c0 {
 
 static inline void destruct_elements(TableEntry *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->~TableEntry();
 }
 

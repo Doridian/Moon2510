@@ -84,7 +84,7 @@ public:
             FUN_0071eb10(&field_4[index + count], &field_4[index], (old - index) * sizeof *field_4);
             construct_elements(&field_4[index], count);
         }
-        while (count--)
+        for (; count; count--)
             field_4[index++] = object;
     }
 
