@@ -8,15 +8,7 @@
 #include "part.h"
 #include "position.h"
 #include "lists.h"
-
-
-// A value written to a stream, by its size (read, src/production.h, is the
-// other way round)
-template <class T>
-static __forceinline void write_plain(Class_0073d078 *stream, T value)
-{
-    stream->FUN_006f4990(&value, sizeof value);
-}
+#include "serial.h"
 
 // A counted object held, as an array's element
 struct Reference {
@@ -132,17 +124,11 @@ public:
     int field_10;                       // the step it grows by
 };
 
-// A list read from a saved game: the pointer to its array
-struct Type_004d29f0 {
-    int FUN_004d29f0(Class_0073d078 *stream);
+// That slot, read from a saved game
+struct Type_00474c60 {
+    int FUN_00474c60(Class_0073d078 *stream);
 
-    Class_00733c60 *field_0;
-};
-
-struct Type_004d2a60 {
-    int FUN_004d2a60(Class_0073d078 *stream);
-
-    Class_00733c50 *field_0;
+    Class_00730ab8 *field_0;
 };
 
 // An array and its elements let go of: the vtable of its base stored first.

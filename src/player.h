@@ -37,8 +37,8 @@ public:
     // The vtable, by the functions in its slots. Their parameters' types
     // aren't known beyond their size; our code calls none of them.
     virtual int FUN_0045cb20();
-    virtual int FUN_0046bfa0(int a);
-    virtual int FUN_0046c6e0(int a);
+    virtual int FUN_0046bfa0(Class_0073d078 *stream);   // read from a stream
+    virtual int FUN_0046c6e0(Class_0073d078 *stream);   // written to one
     virtual Class_00730a1c *FUN_0046bc90(unsigned flags);  // the deleting destructor
     virtual void FUN_006ffb70();
     virtual void FUN_006ffb80();
@@ -135,8 +135,8 @@ public:
                                         // building kept waiting
     void FUN_00471660();                // the vehicles waiting, of a tick
     void FUN_0046d000(Type_006ce670 *script);   // for its first part's AI
-    int FUN_0046c660(Class_0073d08c *stream);   // its bits of the cells (DAT_00767f70) read
-    int FUN_0046cda0(Class_0073d08c *stream);   // and written
+    int FUN_0046c660(Class_0073d078 *stream);   // its bits of the cells (DAT_00767f70) read
+    int FUN_0046cda0(Class_0073d078 *stream);   // and written
     void FUN_00472bf0(Class_0072b6fc *a);
     int FUN_00472e90(Class_00733b90 *from, Class_00733b90 *to);     // the time from a
                                         // part's level to another's
@@ -441,8 +441,8 @@ struct Type_004ce070 {
 class Class_00733b90 {
 public:
     virtual int FUN_0045cc00();
-    virtual int FUN_004c77c0(int a);
-    virtual int FUN_004c7ce0(int a);
+    virtual int FUN_004c77c0(Class_0073d078 *stream);   // read from a stream
+    virtual int FUN_004c7ce0(Class_0073d078 *stream);   // written to one
     virtual Class_00733b90 *FUN_004c7500(unsigned flags);  // the deleting destructor
     virtual void FUN_004c8100();
     virtual void FUN_006ffb80();

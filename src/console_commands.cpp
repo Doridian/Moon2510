@@ -18,13 +18,6 @@
 
 // --- the registrations ------------------------------------------------------
 
-// A command (src/console.h) that is only made to be added: a temporary,
-// which one of the constructors fills in
-struct Command : public Type_006f0090 {
-    __forceinline Command() {}
-    __forceinline ~Command() { destruct(); }
-};
-
 #define REGISTER(function, done, record, name, handler)                         \
     extern "C" int done;                                                        \
     extern "C" const char name[];                                               \

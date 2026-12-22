@@ -122,11 +122,11 @@ public:
     virtual int FUN_00474150(Class_0073d078 *stream);   // written: 1
     virtual Class_0072bca8 *FUN_00416220(unsigned flags);  // the deleting destructor
 
+    static const Vftable vftable;
+
     // The size (0x56cee0, which the counted arrays share); grow, unless -1,
     // the step; release: the elements let go of
     void FUN_0056cee0(int size, int grow, int release);
-
-    static const Vftable vftable;
 
     // The constructor and the destructor, inline
     __forceinline void construct()

@@ -288,8 +288,8 @@ public:
 class Class_00735134 {
 public:
     virtual unsigned FUN_00404110();
-    virtual int FUN_005285e0(int a);
-    virtual int FUN_005287c0(int a);
+    virtual int FUN_005285e0(Class_0073d078 *stream);   // read from a stream
+    virtual int FUN_005287c0(Class_0073d078 *stream);   // written to one
     virtual Class_00735134 *FUN_005283f0(unsigned flags);  // the deleting destructor
 
     Class_00735134 *FUN_005281c0();     // the constructor

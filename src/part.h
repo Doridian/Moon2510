@@ -9,6 +9,7 @@
 
 class Class_00733b90;
 class Class_0072dd94;
+class Class_00733c50;
 
 struct Type_0046ae60 {
     int field_0;                        // the message
@@ -138,6 +139,21 @@ struct Type_00455890 {
     void FUN_00495e80();                // the elements before the first live one let go of, and
                                         // the array if none is left
     void FUN_0056cbf0(int index);       // the element let go of, and the array once it's empty
+    int FUN_00439310(Class_0073d078 *stream);   // read from a saved game: whether there's one,
+    int FUN_004970b0(Class_0073d078 *stream);   // then the array; and written
+};
+
+// A list read from a saved game, of the two other arrays: the pointer to one
+struct Type_004d29f0 {
+    int FUN_004d29f0(Class_0073d078 *stream);
+
+    Class_00733c60 *field_0;
+};
+
+struct Type_004d2a60 {
+    int FUN_004d2a60(Class_0073d078 *stream);
+
+    Class_00733c50 *field_0;
 };
 
 // A list's array let go of, and the slot set to 0
@@ -212,8 +228,8 @@ public:
 class Class_00737de4 {
 public:
     virtual unsigned FUN_00404110();
-    virtual int FUN_0054f930(int a);
-    virtual int FUN_0054fa00(int a);
+    virtual int FUN_0054f930(Class_0073d078 *stream);   // read from a stream
+    virtual int FUN_0054fa00(Class_0073d078 *stream);   // written to one
     virtual Class_00737de4 *FUN_006ef080(unsigned flags);  // the deleting destructor
 
     Class_00737de4 *FUN_0054f880();     // the constructor

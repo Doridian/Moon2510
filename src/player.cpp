@@ -350,7 +350,7 @@ Class_0073d150 *Class_00730a1c::FUN_004735b0(int number)
     return field_1d4[number];
 }
 
-int Class_00730a1c::FUN_0046c660(Class_0073d08c *stream)
+int Class_00730a1c::FUN_0046c660(Class_0073d078 *stream)
 {
     stream->FUN_006f4590(DAT_00767b70, sizeof DAT_00767b70);
     int bit = 0;
@@ -367,7 +367,7 @@ int Class_00730a1c::FUN_0046c660(Class_0073d08c *stream)
     return 1;
 }
 
-int Class_00730a1c::FUN_0046cda0(Class_0073d08c *stream)
+int Class_00730a1c::FUN_0046cda0(Class_0073d078 *stream)
 {
     int bit = 0;
     memset(DAT_00767b70, 0, sizeof DAT_00767b70);

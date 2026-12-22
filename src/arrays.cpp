@@ -153,15 +153,15 @@ extern "C" Class_0073d078 *__stdcall FUN_0046b730(Class_0073d078 *stream,
     stream->FUN_006ef0b0(order->field_4);
     stream->FUN_006ef0b0((Class_0073d150 *)order->field_8);
     stream->FUN_006ef0b0(order->field_c);
-    write_plain(stream, order->field_10);
-    write_plain(stream, order->field_14);
-    write_plain(stream, order->field_18);
-    write_plain(stream, order->field_1c);
-    write_plain(stream, order->field_20);
-    write_plain(stream, order->field_24);
-    write_plain(stream, order->field_28);
-    write_plain(stream, order->field_2c);
-    write_plain(stream, order->field_30);
+    write_value(stream, order->field_10);
+    write_value(stream, order->field_14);
+    write_value(stream, order->field_18);
+    write_value(stream, order->field_1c);
+    write_value(stream, order->field_20);
+    write_value(stream, order->field_24);
+    write_value(stream, order->field_28);
+    write_value(stream, order->field_2c);
+    write_value(stream, order->field_30);
     return stream;
 }
 
@@ -172,15 +172,15 @@ extern "C" Class_0073d078 *__stdcall FUN_0046b830(Class_0073d078 *stream, Type_0
     stream->FUN_006ef240((Class_0073d150 **)&order->field_8);
     clear(order->field_c, 0);
     stream->FUN_006ef240(&order->field_c);
-    read(stream, order->field_10);
-    read(stream, order->field_14);
-    read(stream, order->field_18);
-    read(stream, order->field_1c);
-    read(stream, order->field_20);
-    read(stream, order->field_24);
-    read(stream, order->field_28);
-    read(stream, order->field_2c);
-    read(stream, order->field_30);
+    read_value(stream, order->field_10);
+    read_value(stream, order->field_14);
+    read_value(stream, order->field_18);
+    read_value(stream, order->field_1c);
+    read_value(stream, order->field_20);
+    read_value(stream, order->field_24);
+    read_value(stream, order->field_28);
+    read_value(stream, order->field_2c);
+    read_value(stream, order->field_30);
     return stream;
 }
 
@@ -261,16 +261,16 @@ void Class_00730a58::FUN_004741c0(int size, int grow, int release)
 template <class A>
 __forceinline void write_sizes(Class_0073d078 *stream, A *array)
 {
-    write_plain(stream, array->field_8);
-    write_plain(stream, array->field_10);
+    write_value(stream, array->field_8);
+    write_value(stream, array->field_10);
 }
 
 int Class_00730970::FUN_0046a430(Class_0073d078 *stream)
 {
     int size = 0;
     int grow = 0;
-    read(stream, size);
-    read(stream, grow);
+    read_value(stream, size);
+    read_value(stream, grow);
     if (grow != -1)
         field_10 = grow;
     if (field_4) {
@@ -306,13 +306,13 @@ int Class_00733bc4::FUN_004d1bb0(Class_0073d078 *stream)
 {
     int size = 0;
     int grow = 0;
-    read(stream, size);
-    read(stream, grow);
+    read_word(stream, &size);
+    read_word(stream, &grow);
     array_set_size(this, 0, grow, 1);
     for (int i = 0; i < size; i++) {
         Type_0046ae60 message;
-        read(stream, message.field_0);
-        read(stream, message.field_4);
+        read_word(stream, &message.field_0);
+        read_word(stream, &message.field_4);
         int index = field_8;
         FUN_0046ae60(index + 1, -1, 1);
         field_4[index] = message;
@@ -325,8 +325,8 @@ int Class_00733bc4::FUN_004d1c80(Class_0073d078 *stream)
     write_sizes(stream, this);
     for (int i = 0; i < field_8; i++) {
         const Type_0046ae60 &message = field_4[i];
-        write_plain(stream, message.field_0);
-        write_plain(stream, message.field_4);
+        write_value(stream, message.field_0);
+        write_value(stream, message.field_4);
     }
     return 1;
 }
@@ -335,15 +335,15 @@ int Class_00730a58::FUN_004739d0(Class_0073d078 *stream)
 {
     int size = 0;
     int grow = 0;
-    read(stream, size);
-    read(stream, grow);
+    read_word(stream, &size);
+    read_word(stream, &grow);
     array_set_size(this, 0, grow, 1);
     for (int i = 0; i < size; i++) {
         Type_00473630 money;
-        read(stream, money.field_0);
-        read(stream, money.field_4);
-        read(stream, money.field_8);
-        read(stream, money.field_c);
+        read_word(stream, &money.field_0);
+        read_word(stream, &money.field_4);
+        read_word(stream, &money.field_8);
+        read_word(stream, &money.field_c);
         int index = field_8;
         FUN_004741c0(index + 1, -1, 1);
         field_4[index] = money;
@@ -356,10 +356,10 @@ int Class_00730a58::FUN_00473ae0(Class_0073d078 *stream)
     write_sizes(stream, this);
     for (int i = 0; i < field_8; i++) {
         const Type_00473630 &money = field_4[i];
-        write_plain(stream, money.field_0);
-        write_plain(stream, money.field_4);
-        write_plain(stream, money.field_8);
-        write_plain(stream, money.field_c);
+        write_value(stream, money.field_0);
+        write_value(stream, money.field_4);
+        write_value(stream, money.field_8);
+        write_value(stream, money.field_c);
     }
     return 1;
 }
@@ -571,8 +571,8 @@ int Class_00733bb4::FUN_004d1d20(Class_0073d078 *stream)
 {
     int size = 0;
     int grow = 0;
-    read(stream, size);
-    read(stream, grow);
+    read_value(stream, size);
+    read_value(stream, grow);
     if (grow != -1)
         field_10 = grow;
     if (field_4) {
@@ -586,7 +586,7 @@ int Class_00733bb4::FUN_004d1d20(Class_0073d078 *stream)
     for (int i = 0; i < size; i++) {
         Type_004c99a0 order;
         construct(&order);
-        read(stream, order.field_0);
+        read_value(stream, order.field_0);
         clear(order.field_4, 0);
         stream->FUN_006ef240((Class_0073d150 **)&order.field_4);
         if (!(&order.field_8)->FUN_004045d0(stream))
@@ -604,7 +604,7 @@ int Class_00733bb4::FUN_004d2070(Class_0073d078 *stream)
     write_sizes(stream, this);
     for (int i = 0; i < field_8; i++) {
         Type_004c99a0 *order = &field_4[i];
-        write_plain(stream, order->field_0);
+        write_value(stream, order->field_0);
         stream->FUN_006ef0b0(order->field_4);
         if (!order->field_8.FUN_00404720(stream))
             stream->field_8 = STATUS_MISUSE;

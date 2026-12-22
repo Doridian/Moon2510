@@ -26,12 +26,6 @@
 
 // --- the console's commands -----------------------------------------------------
 
-// A command (src/console.h) that is only made to be added
-struct Command : public Type_006f0090 {
-    __forceinline Command() {}
-    __forceinline ~Command() { destruct(); }
-};
-
 extern "C" const char DAT_00749898[];   // the three commands' names
 extern "C" const char DAT_0074988c[];
 extern "C" const char DAT_0074987c[];

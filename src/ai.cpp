@@ -6,7 +6,7 @@
 #include "scripterror.h"
 #include "player.h"
 #include "production.h"
-#include "stream.h"
+#include "serial.h"
 #include "unit.h"
 #include "building.h"
 #include "mission.h"
@@ -17,49 +17,6 @@
 
 // Whether two masks match: the same bit 0, and another bit in both
 extern "C" int __stdcall FUN_0052c2c0(unsigned a, unsigned b);
-
-// A word read or written, and the stream asked whether it's still good, in
-// the two ways the game's inline functions ask it. Nobody does anything
-// with the answer, so all that's left of the test is what it loads.
-static __forceinline bool good_at_once(Class_0073d078 *stream)
-{
-    return (stream->field_4 & (MODE_READ | MODE_WRITE)) != 0 && stream->field_8 == 0;
-}
-static __forceinline int read_checked(Class_0073d078 *stream, void *word)
-{
-    if (!stream->FUN_006f4590(word, 4)->good())
-        return 0;
-    return 1;
-}
-static __forceinline int read_checked_at_once(Class_0073d078 *stream, void *word)
-{
-    if (!good_at_once(stream->FUN_006f4590(word, 4)))
-        return 0;
-    return 1;
-}
-static __forceinline int write_checked(Class_0073d078 *stream, int word)
-{
-    if (!good_at_once(stream->FUN_006f4990(&word, 4)))
-        return 0;
-    return 1;
-}
-// VC6 warns of the empty statements (C4390), which its code depends on
-#pragma warning(disable: 4390)
-static __forceinline void read_word(Class_0073d078 *stream, void *word)
-{
-    if (!read_checked(stream, word))
-        ;
-}
-static __forceinline void read_field(Class_0073d078 *stream, void *word)
-{
-    if (!read_checked_at_once(stream, word))
-        ;
-}
-static __forceinline void write_word(Class_0073d078 *stream, int word)
-{
-    if (!write_checked(stream, word))
-        ;
-}
 
 // The format of a line about an entry of a group of type 3, which 0x575520
 // makes and drops

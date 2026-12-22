@@ -115,6 +115,8 @@ public:
 
     static const Vftable vftable;
 
+    void FUN_0056cee0(int size, int grow, int release);     // Class_0072bcd4's
+
     Class_0073d150 **field_4;           // the elements
     int field_8;                        // how many
     int field_c;                        // room for how many

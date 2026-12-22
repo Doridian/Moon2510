@@ -51,6 +51,50 @@ static __forceinline void read_object(Class_0073d078 *stream, T *&slot)
         (Class_0073d078 *)stream->FUN_006ef240((Class_0073d150 **)&slot);
 }
 
+// A word (or a value of another size) read, or a word written, and the
+// stream asked whether it's still good, in the two ways the game's inline
+// functions ask it. Nobody does anything with the answer, so all that's left
+// of the test is what it loads.
+static __forceinline bool good_at_once(Class_0073d078 *stream)
+{
+    return (stream->field_4 & (MODE_READ | MODE_WRITE)) != 0 && stream->field_8 == 0;
+}
+static __forceinline int read_checked(Class_0073d078 *stream, void *word, unsigned size)
+{
+    if (!stream->FUN_006f4590(word, size)->good())
+        return 0;
+    return 1;
+}
+static __forceinline int read_checked_at_once(Class_0073d078 *stream, void *word)
+{
+    if (!good_at_once(stream->FUN_006f4590(word, 4)))
+        return 0;
+    return 1;
+}
+static __forceinline int write_checked(Class_0073d078 *stream, int word)
+{
+    if (!good_at_once(stream->FUN_006f4990(&word, 4)))
+        return 0;
+    return 1;
+}
+// VC6 warns of the empty statements (C4390), which its code depends on
+#pragma warning(disable: 4390)
+static __forceinline void read_word(Class_0073d078 *stream, void *word, unsigned size = 4)
+{
+    if (!read_checked(stream, word, size))
+        ;
+}
+static __forceinline void read_field(Class_0073d078 *stream, void *word)
+{
+    if (!read_checked_at_once(stream, word))
+        ;
+}
+static __forceinline void write_word(Class_0073d078 *stream, int word)
+{
+    if (!write_checked(stream, word))
+        ;
+}
+
 // The objects' classes a stream can make, by kind (src/counted.cpp): the
 // object written by its kind, and one made of the kind read
 extern "C" int __stdcall FUN_006ffe70(Class_0073d078 *stream, Class_0073d150 *object);
