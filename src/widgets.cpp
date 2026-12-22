@@ -2003,9 +2003,9 @@ Class_0073c5d0 *Class_0073c5d0::FUN_0063a4a0(int a, Class_0073c898 *look)
     return this;
 }
 
-int Class_0073c5d0::FUN_0063a510(int a, int b, Class_0073c898 *look)
+int Class_0073c5d0::FUN_0063a510(unsigned style, const RECT *rect, Class_0073c898 *look)
 {
-    return FUN_00626f20(a, b, look ? look : DAT_00a3d2ec[21]);
+    return FUN_00626f20(style, rect, look ? look : DAT_00a3d2ec[21]);
 }
 
 Class_0073c8d0 *Class_0073c5d0::FUN_0062f4c0()

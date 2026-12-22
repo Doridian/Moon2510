@@ -408,7 +408,7 @@ void Class_00730f90::FUN_0048d450(int a, BYTE b)
     release(command);
 }
 
-void Class_00730f90::FUN_0048d4c0(BYTE a)
+void Class_00730f90::FUN_0048d4c0(int a)
 {
     Class_0072dd94 *command = make_command(0x15);
     command->field_10[0] = a;
@@ -417,7 +417,7 @@ void Class_00730f90::FUN_0048d4c0(BYTE a)
 }
 
 // Diplomacy's (src/diplomacy.cpp): the player shown and another
-void Class_00730f90::FUN_0048de80(BYTE other)
+void Class_00730f90::FUN_0048de80(int other)
 {
     Class_0072dd94 *command = make_command(0x11f);
     command->field_10[0] = player_number(field_8);
@@ -426,7 +426,7 @@ void Class_00730f90::FUN_0048de80(BYTE other)
     release(command);
 }
 
-void Class_00730f90::FUN_0048def0(BYTE other)
+void Class_00730f90::FUN_0048def0(int other)
 {
     Class_0072dd94 *command = make_command(0x11e);
     command->field_10[0] = player_number(field_8);
@@ -435,7 +435,7 @@ void Class_00730f90::FUN_0048def0(BYTE other)
     release(command);
 }
 
-void Class_00730f90::FUN_0048df60(BYTE other)
+void Class_00730f90::FUN_0048df60(int other)
 {
     Class_0072dd94 *command = make_command(0x11d);
     command->field_10[0] = player_number(field_8);
@@ -444,7 +444,7 @@ void Class_00730f90::FUN_0048df60(BYTE other)
     release(command);
 }
 
-void Class_00730f90::FUN_0048dfd0(BYTE other, BYTE accept)
+void Class_00730f90::FUN_0048dfd0(int other, int accept)
 {
     Class_0072dd94 *command = make_command(0x120);
     command->field_10[0] = other;
@@ -455,7 +455,7 @@ void Class_00730f90::FUN_0048dfd0(BYTE other, BYTE accept)
     release(command);
 }
 
-void Class_00730f90::FUN_0048e050(BYTE a)
+void Class_00730f90::FUN_0048e050(int a)
 {
     Class_0072dd94 *command = make_command(0x121);
     command->field_10[0] = a;
@@ -463,7 +463,7 @@ void Class_00730f90::FUN_0048e050(BYTE a)
     release(command);
 }
 
-void Class_00730f90::FUN_0048e0b0(BYTE a, int b)
+void Class_00730f90::FUN_0048e0b0(int a, int b)
 {
     Class_0072dd94 *command = make_command(0x122);
     command->field_10[0] = a;

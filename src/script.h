@@ -5,6 +5,8 @@
 #define E2150_SCRIPT_H
 
 #include <string.h>
+#include <windows.h>
+#include "counted.h"
 #include "game.h"
 #include "string.h"
 #include "collection.h"

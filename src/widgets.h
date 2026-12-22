@@ -187,6 +187,17 @@ public:
 
     void fill(float share);
 
+    // Shown, with a value of a most, or hidden without a most
+    __forceinline void show(int value, int most)
+    {
+        if (most > 0) {
+            if (visible())
+                FUN_0062b3e0(5);
+            FUN_00630d40(value * 100 / most);
+        } else if (!visible())
+            FUN_0062b3e0(0);
+    }
+
     static const Vftable vftable;
 
     Class_0073c8d0 *field_44;           // the part that's full
@@ -297,6 +308,12 @@ public:
     {
         FUN_006326d0(field_54.field_8, text, data);
     }
+    // A line added at an index (the end with -1), in a colour
+    __forceinline void insert(int index, const char *text, int colour)
+    {
+        FUN_006326d0(index != -1 ? index : field_54.field_8, text, colour);
+    }
+    int FUN_006331e0(int line);         // a line taken out
     int FUN_00633b60(int line);         // scrolled until a line shows
     void FUN_00633cb0(const RECT *rect, Class_0073c898 *look);  // the lines made again
     int FUN_006340e0(int x, int y, int keys);       // slot 16
@@ -326,6 +343,7 @@ public:
     {
         return field_40 & 0x300000 ? -1 : field_90;
     }
+    int FUN_00409090();                 // the next, out of line
     // The same, or -1 when it isn't one of its lines either
     __forceinline int selection()
     {
@@ -470,8 +488,20 @@ public:
 class Class_0073b310 : public Class_0073badc {
 public:
     Class_0073b310 *FUN_0062bab0();     // the constructor
+    int FUN_0062baf0(const char *text, unsigned flags, const RECT *rect, Class_0073b1bc *window,
+                     int id, Class_0073c898 *look);     // made
 
     Type_006fe590 field_44;             // the text
+};
+
+// A picture (0x64 bytes; constructor 0x62be40)
+class Class_0073b474 : public Class_0073badc {
+public:
+    Class_0073b474 *FUN_0062be40();     // the constructor
+    int FUN_0062bec0(const char *file, unsigned flags, int a, const RECT *rect,
+                     Class_0073b1bc *window, int id);   // made
+
+    BYTE unknown_44[0x64 - 0x44];
 };
 
 // A button (0x60 bytes; constructor 0x62c570)
@@ -480,6 +510,8 @@ public:
     virtual int FUN_0062e230(int message, int param);   // the window told
 
     Class_0073b264 *FUN_0062c570();     // the constructor
+    int FUN_0062c660(const char *text, unsigned flags, const RECT *rect, Class_0073b1bc *window,
+                     int id, Class_0073c898 *look);     // made
     Class_0073b264 *FUN_0062f570(unsigned flags);   // slot 0: the deleting destructor
     void FUN_0062d470(int pressed);     // shown pressed, or not
 
@@ -549,7 +581,7 @@ public:
     Class_0073c5d0 *FUN_0063a450();                 // the constructor
     Class_0073c5d0 *FUN_0063a4a0(int a, Class_0073c898 *look);  // the same, and made
     __forceinline void construct();
-    int FUN_0063a510(int a, int b, Class_0073c898 *look);       // made
+    int FUN_0063a510(unsigned style, const RECT *rect, Class_0073c898 *look);  // made
     Class_0073c8d0 *FUN_0062f4c0();                 // slot 6
     // The tabs, as its code asks for them: through slot 6
     __forceinline Class_0073b520 *tabs() { return (Class_0073b520 *)FUN_0049bd90(); }

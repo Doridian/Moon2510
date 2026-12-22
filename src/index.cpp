@@ -240,9 +240,6 @@ const char *Type_006f6940::FUN_006f7530(const char *name, Type_006f67d0 *entry)
 // The game's module, its string resources' (WinMain's hInstance)
 extern "C" HINSTANCE DAT_00a6a104;
 
-// A string formatted (0x6f5e50's Format), into out
-extern "C" Type_006fe590 *__cdecl FUN_0051b160(Type_006fe590 *out, const char *format, ...);
-
 Class_0073d0b4 *Class_0073d0b4::FUN_006f55b0(unsigned id)
 {
     char format[256];

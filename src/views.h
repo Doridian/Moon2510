@@ -37,7 +37,7 @@ public:
 
     static const Vftable vftable;
 
-    Class_0073badc *field_54;           // the image the map's drawn on, or 0 (Class_0073b474)
+    Class_0073b474 *field_54;           // the image the map's drawn on, or 0
 };
 
 #endif
