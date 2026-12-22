@@ -762,9 +762,12 @@ void Class_00730a1c::FUN_00472650(int a, int x, int y, int z, int angle, int num
 {
     for (int i = 0; i < field_ec.field_8; i++) {
         Type_0046b560 *order = &field_ec.field_4[i];
-        if (x == order->field_4->field_10[0] && y == order->field_4->field_10[1]
-            && z == order->field_4->field_10[2] && angle == order->field_4->field_10[3] << 6
-            && number == order->field_4->field_1c && orderer == order->field_c) {
+        // one whose command is gone goes by who gave it alone
+        if (order->field_4 == 0 && orderer == order->field_c
+            || order->field_4 && x == order->field_4->field_10[0]
+                && y == order->field_4->field_10[1] && z == order->field_4->field_10[2]
+                && angle == order->field_4->field_10[3] << 6
+                && number == order->field_4->field_1c && orderer == order->field_c) {
             field_ec.remove_at(i);
             return;
         }
