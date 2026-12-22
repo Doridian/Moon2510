@@ -120,6 +120,9 @@ public:
 
 class Class_0073c898 {
 public:
+    // Read from a file with looks: 0 if it's bad
+    int FUN_0065c130(class Class_0073d078 *stream);
+
     // A piece of a state's, and what it says of a kind
     __forceinline const RECT &piece(WORD state, int index)
     {
@@ -228,9 +231,11 @@ public:
     class Class_0073ae70 *FUN_00663550(WORD state, int index);
     int FUN_006635f0(WORD state, int index);
 
-    BYTE unknown_4[4];
-    int field_8;                        // its width, or 0 for any
-    int field_c;                        // and its height
+    DWORD field_4;                      // bits; 1 and 2: its width and height are the pieces' whole
+                                        // ones, scaled as the screen is (4 and 8 once they are)
+    int field_8;                        // its width, or 0 for any: without the bit its sides',
+                                        // below 0
+    int field_c;                        // and its height, the same with its top and bottom
     Class_0073c89c field_10;            // its states
 };
 

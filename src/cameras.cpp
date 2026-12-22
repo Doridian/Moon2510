@@ -1,7 +1,9 @@
 // The views and their cameras (src/view.h): made, given a camera, and let go
 // of; the current one drawn, with the windows over it.
 #include <windows.h>
+#include "game.h"
 #include "globals.h"
+#include "levels.h"
 #include "looks.h"
 #include "string.h"
 #include "terrain.h"
@@ -77,6 +79,171 @@ extern "C" int __stdcall FUN_0065a750(Type_006fe590 *text, Type_006fe590 *out)
         }
     }
     return 0;
+}
+
+// --- the mouse over the views -------------------------------------------------------
+
+extern "C" BYTE DAT_00a3d520;           // bits: the mouse's buttons down
+extern "C" int DAT_00a3d530;            // where the mouse is, in eighths of a pixel
+extern "C" int DAT_00a3d534;
+extern "C" int DAT_009dcd8c;            // the tile it's over: x, or -1,
+extern "C" int DAT_009dcd90;            // y,
+extern "C" int DAT_009dcd94;            // and the layer
+extern "C" int DAT_00a3d1c4;            // the cursor: 0x24 for the views'
+// Where each button was pressed on the map; field_4: 0xfffe while it isn't
+extern "C" Type_004127b0 DAT_00a3d1d8;  // the left one,
+extern "C" Type_004127b0 DAT_00a3d1d2;  // the third,
+extern "C" Type_004127b0 DAT_00a3d1c8;  // the right one
+
+// Two static positions, made the first time and the bit set (their
+// destructors, for the program's end, do nothing)
+extern "C" Type_004127b0 DAT_00a3d188;
+extern "C" BYTE DAT_00a3d18e;
+extern "C" Type_004127b0 DAT_00a3d180;
+extern "C" BYTE DAT_00a3d186;
+extern "C" void __cdecl FUN_006589b0();
+extern "C" void __cdecl FUN_006589c0();
+extern "C" int __cdecl FUN_0071e4c5(void (__cdecl *function)());   // the C runtime's atexit
+
+extern "C" Class_0073c8d0 *__stdcall FUN_00668100(int x, int y);
+extern "C" int __stdcall FUN_00668260(int x, int y, BYTE keys);
+// Whether the mouse has moved since a button was pressed, and where that was
+extern "C" int __stdcall FUN_0066f670(unsigned button, int *x, int *y);
+
+// The tile the mouse is over, z 0xffff without one
+static __forceinline void put_mouse_tile()
+{
+    if (DAT_009dcd8c == -1) {
+        DAT_00a3d188.field_4 = 0xffff;
+    } else {
+        DAT_00a3d188.field_0 = DAT_009dcd8c << 8;
+        DAT_00a3d188.field_2 = DAT_009dcd90 << 8;
+        DAT_00a3d188.field_4 = DAT_009dcd94 << 13;
+    }
+}
+
+// The view at a point with no window over it, or -1
+static __forceinline int view_at(int x, int y)
+{
+    int i;
+    for (i = 2; i >= 0; i--) {
+        if (DAT_00a3d22c[i] && DAT_00a3d22c[i]->field_18) {
+            POINT point = { x, y };
+            if (PtInRect((const RECT *)&DAT_00a3d22c[i]->field_8, point))
+                break;
+        }
+    }
+    if (i >= 0 && FUN_00668100(x, y))
+        i = -1;
+    return i;
+}
+
+// The mouse moved: the game told of it over a view, or while a button pressed
+// on one is down, and the cursor
+extern "C" int FUN_00658490()
+{
+    BYTE buttons = DAT_00a3d520;
+    if (DAT_00a3d1c4 != 0x24)
+        return DAT_00a3d1c4;
+    if (DAT_00a3d21c < 4) {
+        int view = view_at(DAT_00a3d530 / 8, DAT_00a3d534 / 8);
+        if (buttons & 1 && DAT_00a3d1d8.field_4 != 0xfffe)
+            view = 3;
+        if (buttons & 0x10 && DAT_00a3d1d2.field_4 != 0xfffe)
+            view = 3;
+        if (((buttons & 2 && DAT_00a3d1c8.field_4 != 0xfffe) || view >= 0)
+            && (!DAT_00a3d2c4 || !DAT_00a3d2a8)) {
+            if (buttons & 1) {
+                if (!(DAT_00a3d18e & 1)) {
+                    DAT_00a3d18e |= 1;
+                    DAT_00a3d188.clear();
+                    FUN_0071e4c5(FUN_006589b0);
+                }
+                put_mouse_tile();
+                DAT_00767a68->FUN_00487c60(&DAT_00a3d188, buttons);
+            } else
+                DAT_00767a68->FUN_004891f0(buttons);
+            if (!(DAT_00a3d186 & 1)) {
+                DAT_00a3d186 |= 1;
+                DAT_00a3d180.clear();
+                FUN_0071e4c5(FUN_006589c0);
+            }
+            int y;
+            int x;
+            if (FUN_0066f670(1, &x, &y)) {
+                if (!(DAT_00a3d18e & 1)) {
+                    DAT_00a3d18e |= 1;
+                    DAT_00a3d188.Type_004127b0::Type_004127b0();
+                    FUN_0071e4c5(FUN_006589b0);
+                }
+                put_mouse_tile();
+                DAT_00a3d180.FUN_00413220(&DAT_00a3d188);
+                if (DAT_00a3d180.field_0 != DAT_00a3d1d8.field_0
+                    || DAT_00a3d180.field_2 != DAT_00a3d1d8.field_2)
+                    DAT_00767a68->FUN_00487c80(&DAT_00a3d1d8, &DAT_00a3d180, DAT_00a3d520);
+            }
+            return 0x24;
+        }
+    }
+    int cursor = FUN_00668260(DAT_00a3d530 / 8, DAT_00a3d534 / 8, buttons);
+    return cursor == 0x24 ? 0 : cursor;
+}
+
+// A view's current camera, and the level that looks at
+static inline Class_0073c824 *camera_of(Class_0073c828 *view)
+{
+    return view->field_20[view->field_1c];
+}
+
+static inline int level_number(Class_0073c824 *camera)
+{
+    return DAT_009dc7e0.field_4[camera->field_8].field_88;
+}
+
+static inline Class_0073a940 *level_of(Class_0073c824 *camera)
+{
+    return DAT_00767aac[level_number(camera)];
+}
+
+// The cursor over an object, or over a tile: 0x19 for neither in the current
+// view's level
+extern "C" int __stdcall FUN_00658780(Class_00730aec *object, int x, int y)
+{
+    __try {
+        if (object && current_view() && camera_of(current_view())
+            && level_of(camera_of(current_view()))
+                   == FUN_00469320(object->field_28.tile_x(), object->field_28.tile_y()))
+            return DAT_00767a68->FUN_00482ac0(object);
+        if (x >= 0 && y >= 0 && current_view() && camera_of(current_view()) && DAT_00767a68
+            && level_of(camera_of(current_view())) == FUN_00469320(x, y))
+            return DAT_00767a68->FUN_004827c0(x, y);
+    } __except (1) {
+    }
+    return 0x19;
+}
+
+// --- a camera --------------------------------------------------------------------------
+
+// Its record taken away: those after it are one down, and so are the cameras'
+// and the views' indices of them
+Class_0073c824 *Class_0073c824::FUN_0065adb0(unsigned flags)
+{
+    set_vftable(this, &vftable);
+    int record = field_8;
+    for (int i = 0; i < DAT_00a3d1a0.field_8; i++) {
+        Class_0073c824 *camera = DAT_00a3d1a0.field_4[i];
+        if (camera->field_8 > record)
+            camera->field_8--;
+    }
+    for (int k = 0; k < 3; k++)
+        if (DAT_00a3d22c[k])
+            DAT_00a3d22c[k]->FUN_0065b300(record);
+    DAT_009dc7e0.remove_at(field_8);
+    field_c.destroy();
+    FUN_006ffcd0();
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
 }
 
 int Class_0073c824::FUN_0065af10(Class_0073a940 *level, const char *name)

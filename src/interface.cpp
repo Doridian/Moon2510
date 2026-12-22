@@ -908,7 +908,7 @@ int Class_00730f90::FUN_00483d00(int key, int pressed)
 
 // --- the mouse --------------------------------------------------------------
 
-int Class_00730f90::FUN_00487c60(int a, BYTE keys)
+int Class_00730f90::FUN_00487c60(const Type_004127b0 *position, BYTE keys)
 {
     FUN_004891f0(keys);
     return 1;

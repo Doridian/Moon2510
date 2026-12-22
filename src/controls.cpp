@@ -8,6 +8,7 @@
 #include "interface.h"
 #include "names.h"
 #include "renderer.h"
+#include "keeptextures.h"
 
 extern "C" const char DAT_00759e7c[];   // ""
 extern "C" Type_006fe590 *__stdcall FUN_006f5fb0(Type_006fe590 *out, const char *name);
@@ -371,15 +372,6 @@ unsigned Class_0073bcb0::FUN_0062bdf0()
 
 // --- images ------------------------------------------------------------------------------
 
-// The textures that are kept for the dialogs, never let go of here
-extern "C" struct Type_009dc3b8 {
-    void FUN_0063b300(int size, int step, int free);    // MFC's SetSize
-
-    BYTE unknown_0[4];                  // its vtable
-    Class_0073ae70 **field_4;           // the elements
-    int field_8;                        // how many
-} DAT_009dc3b8;
-
 __forceinline void destroy_image(Class_0073b474 *image)
 {
     keep_vftable(image, &Class_0073b474::vftable);
@@ -402,27 +394,6 @@ Class_0073b474 *Class_0073b474::FUN_0062be60(unsigned flags)
     if (flags & 1)
         FUN_0071e2bc(this);
     return this;
-}
-
-__forceinline void hold_texture(Class_0073ae70 *&slot, Class_0073ae70 *texture)
-{
-    Class_0073ae70 *old = slot;
-    slot = texture;
-    if (texture)
-        ++texture->field_4;
-    if (old)
-        old->FUN_005ed2c0();
-}
-
-__forceinline void keep_texture(Class_0073ae70 *texture)
-{
-    for (int i = 0; i < DAT_009dc3b8.field_8; i++)
-        if (DAT_009dc3b8.field_4[i] == texture)
-            return;
-    int last = DAT_009dc3b8.field_8;
-    if (last >= DAT_009dc3b8.field_8)
-        DAT_009dc3b8.FUN_0063b300(last + 1, -1, 1);
-    hold_texture(DAT_009dc3b8.field_4[last], texture);
 }
 
 int Class_0073b474::FUN_0062bec0(const char *file, unsigned flags, int a, const RECT *rect,

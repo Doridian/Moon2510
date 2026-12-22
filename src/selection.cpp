@@ -1172,7 +1172,7 @@ void Class_00730f90::FUN_00489f80(int orders, int all, int mouse)
 }
 
 // The left button dragged: a rectangle drawn from where it was pressed
-int Class_00730f90::FUN_00487c80(int a, const Type_004127b0 *position, int b)
+int Class_00730f90::FUN_00487c80(const Type_004127b0 *from, const Type_004127b0 *position, BYTE keys)
 {
     if (stopped())
         return 1;

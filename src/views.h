@@ -36,6 +36,9 @@ extern "C" Class_0073b1bc *__stdcall FUN_006279d0(
 class Class_0073c760 : public Class_0073c134 {
 public:
     Class_0073c760 *FUN_0065a950(unsigned flags);   // slot 0: the deleting destructor
+    int FUN_0065a9a0(const RECT *rect, Class_0073b1bc *window);     // made
+    void FUN_0065aa70(Class_0073ae70 *texture, int scale);  // another texture on it
+    __forceinline void cover(Class_0073b474 *image);
     int FUN_0065ab80(int value, int last);          // slot 43: scrolled across
     int FUN_0065abc0(int value, int last);          // slot 44: up or down
     int FUN_0065ac00(int x, int y, int keys);       // slots 17 and 19: a button pressed: it keeps
