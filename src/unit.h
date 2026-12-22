@@ -123,7 +123,7 @@ public:
     virtual int FUN_005463a0_s74(int a);
     virtual int FUN_00630160_s75(int a, int b);
     virtual Class_0073d150 *FUN_00630160_s76(int a, int b);  // 0x4b74b0's
-    virtual int LS_00479f90_s80(int a, int b);
+    virtual Class_00730aec *LS_00479f90_s80(int a, int b);  // an object, or 0
     virtual int Wait(int a);            // so many ticks: Class_0073619c's action 1 (0x536690)
     virtual int IsWaiting();            // in action 1's state (0x5366d0)
     virtual int FUN_00547ac0_s79(int a);
@@ -396,6 +396,7 @@ public:
     int FUN_00476c70(Class_0073d078 *stream);   // written
     int FUN_00536f50();                 // whether +0x10's +0x7c is 0x10
     int FUN_00536f60();                 // whether +0x10's +0x7c is 0x19
+    int LS_005380b0(unsigned bits);     // its +4's bits
     int LS_00537a50();                  // whether it's 0x1e
 
     unsigned field_c;                   // its parameter entry: the group's index in the

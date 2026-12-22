@@ -185,8 +185,6 @@ void Class_0073619c::FUN_00535c60()
             FUN_00535ca0();
         break;
     }
-    default:
-        FUN_00535c50();
     }
 }
 
