@@ -14,6 +14,10 @@ public:
     static const Vftable vftable;
 
     // Its own functions in the base's slots
+    int FUN_00498fa0(Class_0073d078 *stream);   // 1: read
+    int FUN_00499120(Class_0073d078 *stream);   // 2: written
+    void FUN_00498e50();                // 14: let go of by a level,
+    void FUN_00498f30(Class_0073a940 *level);   // 15: and by the one its building's in
     Class_00731b44 *FUN_00498cf0(unsigned flags);   // 3: the deleting destructor
     int FUN_00498d90(int entry);        // 6: made from a parameter entry
     void FUN_00498de0(int a);           // 16
@@ -21,6 +25,8 @@ public:
     void FUN_00499330();                // 355
     void FUN_004993d0();                // 356
     void FUN_004992a0(Class_00733b90 *part, int b);     // 360, ChangePlayer
+    void FUN_0049b120(Class_00731024 *commands);    // 361: its script's commands added
+    int FUN_004993f0();                 // 364: a tick of its action
     void FUN_00499c70();                // 365: the action asked for taken up
     void FUN_0049a4e0();                // 366: stopped
     void FUN_0049b480();                // 178 and 179: the actions 0xe and 0xf
@@ -44,25 +50,38 @@ public:
     Class_0072c744 *FUN_0049ba10();     // bit 5 of its values' +0xf4
 
     Class_00731b44 *FUN_00498c60();     // the constructor
-    void FUN_00499cc0();
+    void FUN_00499cc0();                // the actions 0xe and 0xf taken up
     void FUN_0049a2a0(int a);           // what it's doing given up
     int FUN_0049a530(Class_0072c744 *building);     // a building given it
-    void FUN_0049ad00();
+    void FUN_0049ad00();                // two effects, at its mesh's slots 36 and 37
     void FUN_0049af70();                // its two effects ended
     int FUN_0049b0a0();                 // whether it has a tile, and the tile
     void FUN_0049b0b0(Type_004127b0 *tile);
     int FUN_0049b0e0();                 // whether it has a building, and its place's tile
     void FUN_0049b0f0(Type_004127b0 *tile);
 
-    BYTE field_198;                     // a count, up to its values' +0xc4
-    BYTE unknown_199[0x1a4 - 0x199];
-    int field_1a4;                      // 1 at first
+    // The mesh's third animation to its last frame, the one at its values' +0xe4
+    __forceinline void lift()
+    {
+        if (field_10[0xe0 / 4] < field_10[0xe4 / 4]) {
+            field_1a4 = 1;
+            field_1a0 = field_10[0xe4 / 4] - field_3c[2];
+        } else {
+            field_1a4 = -1;
+            field_1a0 = field_3c[2] - field_10[0xe4 / 4];
+        }
+    }
+
+    BYTE field_198;                     // the loads of resources it has, up to its values' +0xc4
+    int field_19c;                      // the ticks until the next is in or they're all out
+    int field_1a0;                      // how many frames are left of its mesh's third
+    int field_1a4;                      // animation, and which way they go (1 at first)
     Class_0072c744 *field_1a8;          // the building, held
     int field_1ac;                      // whether it's at the building
-    Type_004127b0 field_1b0;            // the place there
-    BYTE field_1b6;
+    Type_004127b0 field_1b0;            // the place there,
+    BYTE field_1b6;                     // the angle to stand at,
     BYTE unknown_1b7;
-    WORD field_1b8;
+    WORD field_1b8;                     // and the height
     BYTE unknown_1ba[2];
     Class_007367d0 *field_1bc[2];       // two effects, held
     Type_004127b0 field_1c4;            // the tile; its layer 2 for none

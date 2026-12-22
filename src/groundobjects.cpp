@@ -3,6 +3,7 @@
 // how they're made, put on the map, saved and let go of.
 #include <windows.h>
 #include "shot.h"
+#include "building.h"
 #include "weapon.h"
 #include "lists.h"
 #include "params.h"
@@ -258,6 +259,87 @@ int Class_00731624::FUN_00498140(const Type_004127b0 *from, Type_004127b0 *out)
     return 0;
 }
 
+// An object destroyed by a part, counted against its player: a vehicle, or a
+// building but for the kinds left out (as 0x4109a0 counts them)
+static __forceinline void count_destroyed(Class_00733b90 *part, Class_007372b8 *other)
+{
+    if ((other->FUN_00404110() & 0xc00101) == 0xc00101) {
+        int player = other->FUN_00477690()->field_1c;
+        part->field_134.field_ac[player]++;
+    } else if ((other->FUN_00404110() & 0x10101) == 0x10101) {
+        int kind = other->field_10[0x7c / 4];
+        if (kind != 0x1b
+            && !(((Class_0072c744 *)other)->field_fc == 0x19
+                 && (other->field_28.field_4 & ~0x1fff) == 0x2000)
+            && kind != 0x16 && kind != 0x17 && kind != 0x14 && kind != 0x15) {
+            int player = other->FUN_00477690()->field_1c;
+            part->field_134.field_6c[player]++;
+        }
+    }
+}
+
+// Whether an object is at a tile: the one it's on, or one its footprint covers
+static __forceinline int is_on(Class_007372b8 *object, int x, int y, int layer)
+{
+    if (object->field_5c) {
+        Type_004127b0 position(&object->field_28);
+        return position.tile_x() == x && position.tile_y() == y && position.layer() == layer;
+    }
+    return object->FUN_005487b0(x, y, layer);
+}
+
+// It goes off: the object that's on it hit, and seen by those who see the one or
+// the other
+static __forceinline void go_off(Class_00731624 *mine, Class_007372b8 *object)
+{
+    Type_004127b0 position(0, 0, 0);
+    mine->FUN_0054b6f0((WORD)object->FUN_00477df0() | mine->FUN_00477df0());
+    object->FUN_00477770(0, &position);
+    if (object->FUN_0054a1c0(&position, 0, mine->field_10[0x5c / 4], mine->field_10[0x58 / 4]))
+        count_destroyed(mine->field_70, object);
+    mine->FUN_004778d0(0, 0);
+}
+
+int Class_00731624::FUN_00498170(int a)
+{
+    if (!Class_00730aec::FUN_004776d0(a))
+        return 0;
+    if (field_74-- <= 0) {
+        int y = field_28.tile_y();
+        int x = field_28.tile_x();
+        int layer = field_28.layer();
+        field_74 = 6;
+        if (DAT_008dc8a0[y][x] >> (layer * 3 + 12) & 7) {
+            Class_00733c70 **cell = &DAT_009cc8b8[(y >> 2) * GRID_WIDTH + (x >> 2)];
+            Class_007372b8 *object = 0;
+            int i = -1;
+            while (List<ByDeleting>::next_live(*cell, i)) {
+                Class_007372b8 *old = object;
+                start(object, ((Class_00730aec *)(*cell)->field_4[i])->FUN_004775a0());
+                release(old);
+                if (object->FUN_00546c50_s302()
+                    && (!object->FUN_0049bd90_s45() || object->FUN_0049bd90_s46())
+                    && object->FUN_00477690() && field_70->is_enemy(object->FUN_00477690())
+                    && is_on(object, x, y, layer)) {
+                    int way = object->field_10[0x50 / 4];
+                    if ((object->FUN_00404110() & 0x10101) == 0x10101) {
+                        go_off(this, object);
+                        release(object);
+                        return 0;
+                    }
+                    if (way == 0 || way == 2)
+                        break;
+                    go_off(this, object);
+                    release(object);
+                    return 0;
+                }
+            }
+            release(object);
+        }
+    }
+    return 1;
+}
+
 void Class_00731624::FUN_004986c0(int a)
 {
     if (field_78 & DAT_0078b094 && !(field_60 & DAT_0078b094))
@@ -500,4 +582,24 @@ void Class_00732114::FUN_004a1010()
         FUN_0049d8b0(position);
     else
         FUN_0049da90(position);
+}
+
+// --- the root's own, which do nothing or little ----------------------------------
+
+int Class_00730aec::FUN_0049bd80(int a, int b, int c, int d, int e)
+{
+    return 0;
+}
+
+int Class_00730aec::FUN_0049bd90()
+{
+    return 0;
+}
+
+void Class_00730aec::FUN_004a4790(const Type_004127b0 *position, const BYTE *directions)
+{
+    field_28.copy(*position);
+    field_2e = directions[0];
+    field_2f = directions[1];
+    field_30 = directions[2];
 }

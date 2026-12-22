@@ -2283,9 +2283,27 @@ made-up states, and they agree, but for the fourth byte of a facing (three
 bytes) that 0x4a47d0 hands on, which nothing reads. The least reached are
 0x4a5120 (36% of its blocks), 0x4a3020 (72%), 0x4a3aa0 (76%) and 0x49f970 (79%).
 
-Left: 0x49da90 (all around a point) and 0x4a1030 (those that shoot rockets down
-told of one), which need the sorted sets of `src/selection.cpp` in a header, and
-the vehicle's 0x4993f0 to 0x49b120.
+0x4a1030 (those that shoot rockets down told of one) keeps what it has found in
+a sorted set, now in `src/found.h`. So does 0x49da90 (all around a point), which
+is still the original's.
+
+### The rest of 0x731b44's vehicle and the laid object's tick
+
+`src/vehicle731b44.cpp` has the rest of the vehicle of the natives 0x49b460 to
+0x49b9f0 (0x498c40 to 0x49b120): read and written, its tick, its states and
+what it takes on. 0x498170, in `src/groundobjects.cpp`, is a laid object's
+tick: every seventh it looks for an enemy on its tile, and goes off under it.
+With the shots' two and the small ones beside them, 26 functions, 16 of them
+matches. The equivalents:
+
+- 0x498fa0 and 0x499120 (the stream calls' unused results), 0x49a2a0,
+  0x49a820, 0x49aa20 and 0x4a5950 agree beside the original, with every block
+  reached but in 0x49a820 (81%).
+- 0x4993f0 and 0x49ad00 agree but for bytes nothing reads: a register's upper
+  half pushed with a byte, and what's after a position's six bytes.
+- 0x498170 agrees, 79% of its blocks reached.
+- 0x49da90 is written but left out: the emulator never gets into its walk over
+  the map's cells, and no replay calls it.
 
 ## Probes
 

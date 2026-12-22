@@ -52,6 +52,7 @@ struct Type_004a5120 {
             object->field_8++;
         ::let_go(old);
     }
+    Type_004a5120 *FUN_004a58b0(const Type_004a5120 *other);   // the same, out of line
     ~Type_004a5120()
     {
         ::let_go(field_0);

@@ -5,6 +5,7 @@
 // words, a held object let go of, a look's states.
 #include <windows.h>
 #include <string.h>
+#include "found.h"
 #include "game.h"
 #include "window.h"
 #include "production.h"
@@ -80,22 +81,6 @@ static __forceinline void destruct_elements(Destructed *elements, int count)
     for (; count--; elements++)
         FUN_00497010(&elements->field_0);
 }
-
-// Words (vtable 0x732674, 0x14 bytes; its base 0x731084), saved as they are
-class __declspec(novtable) Class_00732674 {
-public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_00495cd0(Class_0073d078 *stream);   // read from a stream
-    virtual int FUN_00495d90(Class_0073d078 *stream);   // written to one
-    virtual Class_00732674 *FUN_004a5360(unsigned flags);  // the deleting destructor
-
-    void FUN_00496090(int size, int grow, int release);     // Class_00731084's
-
-    int *field_4;                       // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
-};
 
 // What the elements are let go of by
 static __forceinline void destruct_elements(Type_004957c0 *elements, int count)
@@ -783,6 +768,21 @@ static __forceinline void add(Class_00732674 *array, int word)
     int index = array->field_8;
     array->FUN_00496090(index + 1, -1, 1);
     array->field_4[index] = word;
+}
+
+Class_00732674 *Class_00732674::FUN_004a5340()
+{
+    field_4 = 0;
+    field_10 = 0;
+    field_c = 0;
+    field_8 = 0;
+    set_vftable(this, &vftable);
+    return this;
+}
+
+Class_00732674 *Class_00732674::FUN_004a5360(unsigned flags)
+{
+    return delete_array(this, &Class_00731084::vftable, field_4, flags);
 }
 
 int Class_00732674::FUN_00495cd0(Class_0073d078 *stream)

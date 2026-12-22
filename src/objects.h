@@ -267,6 +267,7 @@ public:
     int FUN_00498030(int x, int y, int z, BYTE facing, int a);   // 13: at a tile
     void FUN_004980c0(int a);           // 16: taken away
     int FUN_00498140(const Type_004127b0 *from, Type_004127b0 *out);    // 24: its place
+    int FUN_00498170(int a);            // 40, a tick: what's on it hit, and it's gone
     WORD FUN_00498720();                // 44: the players who can see it
     void FUN_00497ff0();                // 291
     void FUN_004986c0(int a);           // 303
@@ -274,7 +275,7 @@ public:
     void FUN_00498730(WORD players);    // 309: these see it
 
     Class_00733b90 *field_70;           // its player's part
-    int field_74;
+    int field_74;                       // the ticks until it looks what's on it: 6 at first
     WORD field_78;
 };
 
