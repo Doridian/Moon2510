@@ -5,6 +5,7 @@
 #include <windows.h>
 #include <stdlib.h>
 #include "console.h"
+#include "credits.h"
 #include "dialog.h"
 #include "dialogtext.h"
 #include "globals.h"
@@ -441,21 +442,8 @@ extern "C" void __stdcall FUN_006253a0(Class_0073b1bc *dialog)
 
 // --- the credits ------------------------------------------------------------
 
-extern "C" BYTE DAT_00a3c960;           // bit 0: the window behind is let go of
-extern "C" Class_0073b1bc *DAT_00a3c964;    // the window
-extern "C" Class_0073b1bc *DAT_00a3c968;    // the one behind it
-extern "C" int DAT_00a3c96c;            // bit 0: they're shown
-extern "C" LSType_00715ff0 *DAT_00a3c97c; // the text
 static Class_0073b1bc *const DAT_0073b0e4 = 0;  // none
 
-
-// The credits' text on their window
-class Class_0073b100 : public Class_0073b97c {
-public:
-    Class_0073b100 *FUN_00626560(unsigned flags);   // slot 0: the deleting destructor
-
-    static const Vftable vftable;
-};
 
 extern "C" void FUN_006255a0()
 {

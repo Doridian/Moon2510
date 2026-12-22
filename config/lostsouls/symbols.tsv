@@ -907,6 +907,7 @@
 00736e6e	func	qsort	paired with 0071f43c (bytes+calls+order), whose evidence is in config/symbols.tsv
 0073703c	func	scanf	paired with 0071f60a (bytes+calls+data+order), whose evidence is in config/symbols.tsv
 0073706c	func	atof	paired with 0071f63a (bytes+calls+data+order), whose evidence is in config/symbols.tsv
+007370d0	func	_chkstk	the C runtime's stack probe: takes eax bytes off the stack a page at a time; called first by functions with over 4 KB of locals
 007370ff	func	_vsnprintf	paired with 0071f6cf (bytes+calls), whose evidence is in config/symbols.tsv
 0073714f	func	_wcsicmp	the C runtime's: compares words with A to Z made small, or by the locale under its lock
 0073722e	func	_wcsnicmp	the C runtime's: _wcsicmp's comparison, at most so many words
