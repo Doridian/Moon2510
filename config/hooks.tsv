@@ -2721,14 +2721,16 @@
 004d6b80	Class_00733ce4::FUN_004d6b80	equiv	registers and shared tails
 004d6fd0	Class_00733ce4::FUN_004d6fd0	equiv	a second null test before the tips' delete, dropped by the original's compiler; order
 004d71d0	Class_00733ce4::FUN_004d71d0	equiv	registers; the list's walk keeps its index in a register in ours
-004d7370	Class_00733ce4::FUN_004d7370	equiv	registers and the walk's index; equivcheck: one run of 528 stops at a leftover return address on the stack
+004d7370	Class_00733ce4::FUN_004d7370	equiv	registers and the walk's index
 004d7540	FUN_004d7540	match
 004d7570	Class_00733ce4::FUN_004d7570	equiv	registers in the list's walk
 004d7780	Class_00733ce4::FUN_004d7780	equiv	registers in the list's walk
 004d7e90	FUN_004d7e90	match
 004d7ec0	FUN_004d7ec0	match
+004d7ef0	Class_00733ce4::FUN_004d7ef0	equiv	registers
 004d8090	FUN_004d8090	match
 004d80c0	FUN_004d80c0	match
+004d80f0	Class_00733ce4::FUN_004d80f0	equiv	registers and shared tails
 004d8ad0	FUN_004d8ad0	match
 004d8b00	FUN_004d8b00	match
 004d8b30	FUN_004d8b30	match
@@ -2867,9 +2869,12 @@
 004e3360	Class_00733ce4::FUN_004e3360	match
 004e33b0	Class_00733ce4::FUN_004e33b0	match
 004e3500	Class_00733ce4::FUN_004e3500	match
+004e3520	Class_00733ce4::FUN_004e3520	equiv	registers and the order of the inlined SetSize's branches
 004e3870	FUN_004e3870	match
 004e38a0	FUN_004e38a0	match
+004e38d0	FUN_004e38d0	equiv	registers
 004e3910	Class_00733ce4::FUN_004e3910	match
+004e3940	Class_00733ce4::FUN_004e3940	equiv	registers and the order of the inlined SetSize's branches
 004e3c90	Class_00733ce4::FUN_004e3c90	match
 004e3d80	Class_00733ce4::FUN_004e3d80	match
 004e3e70	Class_00733ce4::FUN_004e3e70	match
@@ -2892,6 +2897,7 @@
 004e52a0	Class_00733da8::FUN_004e52a0	match
 004e5550	Class_00733da8::FUN_004e5550	equiv	registers
 004e5760	FUN_004e5760	match
+004e5c90	Class_00733da8::FUN_004e5c90	equiv	registers and shared tails
 004e6000	Class_00733da8::FUN_004e6000	match
 004e6260	Class_00733da8::FUN_004e6260	match
 004e62e0	Class_00733da8::FUN_004e62e0	match
@@ -2932,6 +2938,8 @@
 004ec650	FUN_004ec650	match
 004ecc70	FUN_004ecc70	match
 004ecca0	FUN_004ecca0	match
+004eccd0	Class_00733da8::FUN_004eccd0	equiv	registers, the widths' division
+004ed0d0	Class_00733da8::FUN_004ed0d0	equiv	registers, the widths' division
 004ed3c0	Class_00733da8::FUN_004ed3c0	match
 004edc50	FUN_004edc50	match
 004edc80	FUN_004edc80	match
@@ -3049,13 +3057,17 @@
 004f3560	Class_007343b0::FUN_004f3560	match
 004f3570	Class_007343b0::FUN_004f3570	match
 004f3580	Class_007343b0::FUN_004f3580	match
+004f35f0	Class_007343b0::FUN_004f35f0	equiv	registers and the inlined SetSize
 004f3900	Class_007343b0::FUN_004f3900	equiv	the same operations; the panel, the count and the array are in other registers, and the page to show is tested with the jump the other way
+004f3a70	Class_007343b0::FUN_004f3a70	equiv	registers and shared tails
 004f4040	Class_007343b0::FUN_004f4040	match
 004f4190	Class_007343b0::FUN_004f4190	match
+004f4270	Class_007343b0::FUN_004f4270	equiv	registers, shared tails and the order of the inlined SetSize's branches
 004f4ac0	FUN_004f4ac0	match
 004f4af0	Class_007343b0::FUN_004f4af0	match
 004f4bb0	Class_007343b0::FUN_004f4bb0	match
 004f4ca0	Class_00734448::FUN_004f4ca0	match
+004f4d60	Class_00734448::FUN_004f4d60	equiv	registers and shared tails
 004f5290	FUN_004f5290	match
 004f52c0	FUN_004f52c0	match
 004f52f0	FUN_004f52f0	match
@@ -3103,6 +3115,7 @@
 004f7170	Class_00734550::FUN_004f7170	match
 004f7230	Class_00734550::FUN_004f7230	match
 004f7240	Class_00734550::FUN_004f7240	match
+004f72a0	Class_00734550::FUN_004f72a0	equiv	registers and shared tails
 004f74e0	Class_00734550::FUN_004f74e0	match
 004f7600	FUN_004f7600	equiv	the switches' tables: ours reads the two bits into a local; registers
 004f77a0	FUN_004f77a0	match
