@@ -1886,6 +1886,32 @@ whether it did wasn't counted.
 The equivalents are other registers, stack slots and loops' directions;
 config/hooks.tsv has each one's.
 
+### The player and its part saved, a level gone, a row ordered from orbit (`src/playersave.cpp`, `src/levelgone.cpp`, `src/orbitrow.cpp`)
+
+`src/playersave.cpp` reads and writes a player (0x46bfa0, 0x46c6e0) and its
+part in a level (0x4c77c0, 0x4c7ce0), field by field, and moves the bar shown
+meanwhile (0x46a0d0: each step has its share in the table at 0x7679f4).
+`src/levelgone.cpp` has 0x46d0d0: a level goes, and the player's part with
+it. What the player keeps of its units, buildings and orders is let go of,
+and what it paid for research counts as the base's. `src/orbitrow.cpp` has
+0x471870: a vehicle ordered from orbit (command 0x124), or one for each
+of a row of tiles (0x125), which the builder's walk (0x43fbe0) finds.
+`src/console_variables.cpp` makes nine of the console's variables.
+
+Of the 17 new functions 11 match. The way the game's stream functions are
+inline is in `src/serial.h`: a value read whose stream is asked whether it's
+still good, though nobody uses the answer (`read_word`), gives the
+original's code. Eight of the arrays' readers that were equivalents match
+with it. Where the stream is only kept in a local nobody reads
+(`read_value`, `write_value`), VC6 8168 stores it at another point, which
+is all that 0x46bfa0, 0x46c6e0, 0x4c77c0 and 0x4c7ce0 differ in, but for the
+order of a few loads and some stack slots.
+
+All six equivalents were run beside the original's code on made-up states:
+the savers and readers reached 96 to 100 per cent of their blocks, 0x46d0d0
+88 and 0x471870 88. They agree, but for the two unset bytes after a position
+handed over by value (0x471870 to 0x43fbe0), which nothing reads.
+
 ### The meshes' readers
 
 `src/mesh.cpp`: the header every `.msh` starts with

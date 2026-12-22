@@ -226,8 +226,8 @@ int Class_00730a68::FUN_00473bc0(Class_0073d078 *stream)
 {
     int size = 0;
     int grow = 0;
-    stream->FUN_006f4590(&size, sizeof size);
-    stream->FUN_006f4590(&grow, sizeof grow);
+    read_value(stream, size);
+    read_value(stream, grow);
     if (grow != -1)
         field_10 = grow;
     if (field_4) {

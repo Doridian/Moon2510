@@ -12,8 +12,8 @@
 #include "lists.h"
 #include "mapview.h"
 
-// So much of what's being read done (DAT_00767a28 shows it)
-extern "C" void __stdcall FUN_0046a0d0(int amount);
+// The loading window's bar moved on by a step (src/playersave.cpp)
+extern "C" void __stdcall FUN_0046a0d0(int step);
 
 // An object that's part of another read or written through its vtable; what
 // fails makes the stream fail

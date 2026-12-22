@@ -72,8 +72,8 @@ Class_00733c60 *Class_00733c60::FUN_004d2140()
 
 // --- arrays 0x471870 keeps between its calls ---------------------------------
 
-extern "C" Class_00733c70 DAT_00767b40;
-extern "C" Class_0072cd10 DAT_00767b58;
+extern "C" Class_0072bca8 DAT_00767b40;   // commands
+extern "C" Class_0072cd10 DAT_00767b58;   // tiles
 
 void __cdecl FUN_00471fb0()
 {
@@ -119,8 +119,8 @@ void __cdecl FUN_004d2f90()
 template <class A>
 static __forceinline void write_sizes(Class_0073d078 *stream, A *array)
 {
-    write_plain(stream, array->field_8);
-    write_plain(stream, array->field_10);
+    write_value(stream, array->field_8);
+    write_value(stream, array->field_10);
 }
 
 // The references' array written: each object by 0x6ef0b0
@@ -136,7 +136,7 @@ int Class_0072bcd4::FUN_00474150(Class_0073d078 *stream)
 int Type_004d29f0::FUN_004d29f0(Class_0073d078 *stream)
 {
     BYTE there;
-    read(stream, there);
+    read_value(stream, there);
     if (there) {
         field_0 = new_array((Class_00733c60 *)0);
         field_0->FUN_004159c0(stream);
@@ -147,7 +147,7 @@ int Type_004d29f0::FUN_004d29f0(Class_0073d078 *stream)
 int Type_004d2a60::FUN_004d2a60(Class_0073d078 *stream)
 {
     BYTE there;
-    read(stream, there);
+    read_value(stream, there);
     if (there) {
         field_0 = new_array((Class_00733c50 *)0);
         field_0->FUN_004159c0(stream);
@@ -163,13 +163,10 @@ int Class_00730a68::FUN_00473d40(Class_0073d078 *stream)
     return 1;
 }
 
-// The sizes read, and the elements there let go of
+// What the sizes read change: the step, and the elements there let go of
 template <class A>
-static __forceinline void read_sizes(Class_0073d078 *stream, A *array, int &size)
+static __forceinline void begin(A *array, int grow)
 {
-    int grow = 0;
-    read(stream, size);
-    read(stream, grow);
     if (grow != -1)
         array->field_10 = grow;
     if (array->field_4) {
@@ -180,22 +177,44 @@ static __forceinline void read_sizes(Class_0073d078 *stream, A *array, int &size
     array->field_8 = array->field_c = 0;
 }
 
+template <class A>
+static __forceinline void read_sizes(Class_0073d078 *stream, A *array, int &size)
+{
+    int grow = 0;
+    read_value(stream, size);
+    read_value(stream, grow);
+    begin(array, grow);
+}
+
+// The same where the stream is asked whether it's still good
+template <class A>
+static __forceinline void read_sizes_asked(Class_0073d078 *stream, A *array, int &size)
+{
+    int grow = 0;
+    read_word(stream, &size);
+    read_word(stream, &grow);
+    begin(array, grow);
+}
+
 // A player's research queue
 int Class_00730a48::FUN_00473dc0(Class_0073d078 *stream)
 {
     int size = 0;
-    read_sizes(stream, this, size);
+    int grow = 0;
+    read_word(stream, &size);
+    read_word(stream, &grow);
+    begin(this, grow);
     for (int i = 0; i < size; i++) {
         Type_0046e880 entry;
-        read(stream, entry.field_0);
-        read(stream, entry.field_4);
-        read(stream, entry.field_8);
+        read_word(stream, &entry.field_0);
+        read_word(stream, &entry.field_4, 1);
+        read_word(stream, &entry.field_8);
         for (int k = 0; k < 4; k++)
-            read(stream, entry.field_c[k]);
-        read(stream, entry.field_1c);
-        read(stream, entry.field_20);
-        read(stream, entry.field_24);
-        read(stream, entry.field_28);
+            read_word(stream, &entry.field_c[k]);
+        read_word(stream, &entry.field_1c);
+        read_word(stream, &entry.field_20);
+        read_word(stream, &entry.field_24);
+        read_word(stream, &entry.field_28);
         int index = field_8;
         FUN_00474800(index + 1, -1, 1);
         field_4[index] = entry;
@@ -208,15 +227,15 @@ int Class_00730a48::FUN_00473f60(Class_0073d078 *stream)
     write_sizes(stream, this);
     for (int i = 0; i < field_8; i++) {
         const Type_0046e880 &entry = field_4[i];
-        write_plain(stream, entry.field_0);
-        write_plain(stream, entry.field_4);
-        write_plain(stream, entry.field_8);
+        write_value(stream, entry.field_0);
+        write_value(stream, entry.field_4);
+        write_value(stream, entry.field_8);
         for (int k = 0; k < 4; k++)
-            write_plain(stream, entry.field_c[k]);
-        write_plain(stream, entry.field_1c);
-        write_plain(stream, entry.field_20);
-        write_plain(stream, entry.field_24);
-        write_plain(stream, entry.field_28);
+            write_value(stream, entry.field_c[k]);
+        write_value(stream, entry.field_1c);
+        write_value(stream, entry.field_20);
+        write_value(stream, entry.field_24);
+        write_value(stream, entry.field_28);
     }
     return 1;
 }
@@ -225,10 +244,10 @@ int Class_00730a48::FUN_00473f60(Class_0073d078 *stream)
 int Class_007309d0::FUN_0046a5d0(Class_0073d078 *stream)
 {
     int size = 0;
-    read_sizes(stream, this, size);
+    read_sizes_asked(stream, this, size);
     for (int i = 0; i < size; i++) {
         GUID record;
-        read(stream, record);
+        read_word(stream, &record, sizeof record);
         int index = field_8;
         FUN_004741c0(index + 1, -1, 1);
         field_4[index] = record;
@@ -240,7 +259,7 @@ int Class_007309d0::FUN_0046a6a0(Class_0073d078 *stream)
 {
     write_sizes(stream, this);
     for (int i = 0; i < field_8; i++)
-        stream->FUN_006f4990(&field_4[i], sizeof field_4[i]);
+        write_bytes(stream, &field_4[i], sizeof field_4[i]);
     return 1;
 }
 
@@ -261,13 +280,17 @@ public:
 int Class_00730990::FUN_0046a900(Class_0073d078 *stream)
 {
     int size = 0;
-    read_sizes(stream, this, size);
+    int grow = 0;
+    read_word(stream, &size);
+    read_word(stream, &grow);
+    begin(this, grow);
     for (int i = 0; i < size; i++) {
         Type_0046ae60 record;
-        read(stream, record);
+        read_word(stream, &record, sizeof record);
+        const Type_0046ae60 added = record;
         int index = field_8;
         FUN_0046ae60(index + 1, -1, 1);
-        field_4[index] = record;
+        field_4[index] = added;
     }
     return 1;
 }
@@ -276,14 +299,14 @@ int Class_00730990::FUN_0046a9d0(Class_0073d078 *stream)
 {
     write_sizes(stream, this);
     for (int i = 0; i < field_8; i++)
-        write_plain(stream, field_4[i]);
+        write_value(stream, field_4[i]);
     return 1;
 }
 
 int Class_007309b0::FUN_0046aa50(Class_0073d078 *stream)
 {
     int size = 0;
-    read_sizes(stream, this, size);
+    read_sizes_asked(stream, this, size);
     for (int i = 0; i < size; i++) {
         Inline_006ffa90 edges;
         if (!edges.FUN_006ffa90(stream))
@@ -336,11 +359,11 @@ int Class_007309e0::FUN_0046a820(Class_0073d078 *stream)
         const char *text = field_4[i].field_0->field_c;
         if (text) {
             int length = strlen(text);
-            write_plain(stream, length);
+            write_value(stream, length);
             if (length)
                 stream->FUN_006f4990(text, length);
         } else {
-            write_plain(stream, 0);
+            write_value(stream, 0);
         }
     }
     return 1;

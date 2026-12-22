@@ -2,9 +2,9 @@
 // made (0x54c020), taken out as they go, found by the multiplayer game.
 #include <windows.h>
 #include <stdlib.h>
-#include "game.h"
-#include "objectmap.h"
 #include "lists.h"
+#include "objectmap.h"
+#include "game.h"
 #include "unit.h"
 
 // The number the next object without one gets

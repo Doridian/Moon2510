@@ -139,6 +139,13 @@ public:
     void *field_20;                     // the object, 0 for none
 };
 
+// A command that is only made to be added: a temporary, which one of the
+// constructors fills in
+struct Command : public Type_006f0090 {
+    __forceinline Command() {}
+    __forceinline ~Command() { destruct(); }
+};
+
 // A line waiting for its time (0x1c bytes; made inline, 0x6f2320)
 class Class_0073d044 : public Class_0073d150 {
 public:
