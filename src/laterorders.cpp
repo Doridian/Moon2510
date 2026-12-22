@@ -460,3 +460,42 @@ Class_00735134 *Class_00735134::FUN_005283f0(unsigned flags)
         FUN_0071e2bc(this);
     return this;
 }
+
+// Whether an item can take its place in the research tree: each it needs is
+// the first of its own line (it needs itself alone) and is among those
+// placed (src/params.h)
+static __forceinline int is_placed_first(int need, Class_0072cd70 *placed)
+{
+    Class_00735bb0 *item = &DAT_00767ac0.field_18.field_4[need];
+    return item->field_30 == 1 && item->field_34[0] == need && placed->index_of(need) != -1;
+}
+
+extern "C" int __stdcall LS_00516cf0(const Class_00735bb0 *item, Class_0072cd70 *placed)
+{
+    if (!item->field_30)
+        return 1;
+    int i;
+    for (i = 0; i < item->field_30; i++) {
+        int need = item->field_34[i];
+        if (need == item->field_4 || !is_placed_first(need, placed))
+            break;
+    }
+    return i == item->field_30;
+}
+
+// The same, where one of the needs is the item given, which isn't asked for
+extern "C" int __stdcall LS_00517300(const Class_00735bb0 *item, int given, Class_0072cd70 *placed)
+{
+    int i;
+    for (i = 0; i < item->field_30; i++)
+        if (item->field_34[i] == given)
+            break;
+    if (i >= item->field_30)
+        return 0;
+    for (i = 0; i < item->field_30; i++) {
+        int need = item->field_34[i];
+        if (need != given && !is_placed_first(need, placed))
+            break;
+    }
+    return i == item->field_30;
+}

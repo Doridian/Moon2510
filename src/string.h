@@ -364,6 +364,7 @@ public:
     // Let go of, another's text shared, a text copied in, the characters
     void FUN_0051a310();
     LSType_00715ff0 *FUN_00535370(const LSType_00715ff0 *other);
+    int FUN_005356c0() const;               // its length
     LSType_00715ff0 *LS_00535d50();         // the constructor: a reference to the empty string
     LSType_00715ff0 *FUN_005365a0(const WCHAR *text);
     const WCHAR *FUN_005354d0();

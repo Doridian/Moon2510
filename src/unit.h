@@ -896,6 +896,15 @@ public:
     int FUN_00536db0();
     int FUN_00536e30(int x, int y);
 
+    void FUN_00535630();                // made: its name its production record's, or its
+                                        // entries' names together
+    void LS_005361f0();                 // FUN_0040c300, by a jump
+    const WCHAR *LS_00538140();         // its name
+    void LS_00536480(int event, int a, int b);  // an event of its script's
+    void FUN_00536180(Class_00731024 *commands);    // slot 361: its script's commands added
+    int LS_00537010(int command);       // whether its script has one, 5 to 0x8a
+    int LS_00537160();                  // slot 383: its +0xc8, its part's if that's none
+
     // Its own functions in the base's slots 9 (its script given), 8 and 40
     // (its tick), and its script's events with 0 to 2 arguments
     void FUN_00535880(Class_0073ceec *script);
