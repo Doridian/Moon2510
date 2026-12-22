@@ -10,11 +10,13 @@
 
 // --- buffers ----------------------------------------------------------------
 
-// A buffer for length characters, one reference, inline
+// A buffer for length characters, one reference, inline. The room is counted
+// in characters of UTF-16, twice what these bytes need
 static __forceinline Type_006fe590::Buffer *new_buffer(unsigned room, unsigned length)
 {
     Type_006fe590::Buffer *buffer =
-        (Type_006fe590::Buffer *)FUN_006f32e0(room + sizeof(Type_006fe590::Buffer));
+        (Type_006fe590::Buffer *)FUN_006f32e0(room * sizeof(WCHAR)
+                                                      + sizeof(Type_006fe590::Buffer));
     buffer->field_4 = room;
     buffer->field_8 = length;
     buffer->field_0 = 1;
@@ -39,7 +41,7 @@ Type_006fe590 *Type_006fe590::FUN_006fe1f0(unsigned flags)
 
 void Type_006fe590::FUN_006fe590(unsigned length)
 {
-    field_0 = (Buffer *)FUN_006f32e0(length + sizeof(Buffer));
+    field_0 = (Buffer *)FUN_006f32e0(length * sizeof(WCHAR) + sizeof(Buffer));
     field_0->field_4 = length;
     field_0->field_8 = length;
     field_0->field_0 = 1;
@@ -78,7 +80,8 @@ static __forceinline void new_room(Type_006fe590 *string, unsigned room)
             FUN_0071e2bc(old);
         string->field_0 = buffer;
     } else {
-        string->field_0 = (Type_006fe590::Buffer *)FUN_006f32e0(room + sizeof(Type_006fe590::Buffer));
+        string->field_0 = (Type_006fe590::Buffer *)FUN_006f32e0(room * sizeof(WCHAR)
+                                                      + sizeof(Type_006fe590::Buffer));
         string->field_0->field_4 = room;
         string->field_0->field_8 = 0;
         string->field_0->field_0 = 1;
@@ -117,7 +120,8 @@ static __forceinline void assign_inline(Type_006fe590 *string, const char *text)
 {
     unsigned length = strlen(text);
     if (!string->field_0) {
-        string->field_0 = (Type_006fe590::Buffer *)FUN_006f32e0(length + sizeof(Type_006fe590::Buffer));
+        string->field_0 = (Type_006fe590::Buffer *)FUN_006f32e0(length * sizeof(WCHAR)
+                                                      + sizeof(Type_006fe590::Buffer));
         string->field_0->field_4 = length;
         string->field_0->field_8 = length;
         string->field_0->field_0 = 1;
@@ -132,6 +136,22 @@ static __forceinline void assign_inline(Type_006fe590 *string, const char *text)
     memcpy(buffer->field_c, text, length);
     buffer->field_8 = length;
     buffer->field_c[length] = 0;
+}
+
+extern "C" int __stdcall FUN_006fe4d0(LSType_00715ff0 *out, const char *key)
+{
+    Type_006fe590 bytes;
+    unsigned length = strlen(key);
+    bytes.field_0 = new_buffer(length, length);
+    memcpy(bytes.field_0->field_c, key, length);
+    bytes.field_0->field_8 = length;
+    bytes.field_0->field_c[length] = 0;
+    LSType_00715ff0 text;
+    bytes.LS_00717dd0(&text);
+    out->ref(&text);
+    text.destroy();
+    bytes.release();
+    return 1;
 }
 
 // --- formatting -------------------------------------------------------------
@@ -150,7 +170,7 @@ void Type_006fe590::FUN_006fe6e0(const char *format, va_list arguments)
     int longest = 0;
     for (const char *c = format; *c; c++) {
         if (*c != '%' || *++c == '%') {
-            longest++;
+            longest += strlen(c);       // MFC's own mistake: the rest, not a character
             continue;
         }
         int item = 0;
@@ -339,7 +359,8 @@ void Type_006fe590::FUN_006ff200()
     const char *c = field_0->field_c;
     while (isspace(*c))
         c++;
-    FUN_0071eb10(field_0->field_c, c, field_0->field_8 - (c - field_0->field_c) + 1);
+    FUN_0071eb10(field_0->field_c, c,
+                 (field_0->field_8 - (c - field_0->field_c) + 1) * sizeof(WCHAR));
     field_0->field_8 -= c - field_0->field_c;
 }
 
@@ -368,7 +389,8 @@ Type_006fe590 *Type_006fe590::FUN_006ff270(Type_006fe590 *out, const char *ends)
         first.release();
     }
     field_0->field_8 -= length;
-    FUN_0071eb10(field_0->field_c, field_0->field_c + length, field_0->field_8 + 1);
+    FUN_0071eb10(field_0->field_c, field_0->field_c + length,
+                 (field_0->field_8 + 1) * sizeof(WCHAR));
     out->field_0 = token.field_0;
     out->field_0->field_0++;
     if (token.field_0 && --token.field_0->field_0 == 0)
@@ -385,7 +407,8 @@ Type_006fe590 *Type_006fe590::FUN_006ff390(Type_006fe590 *out, int start)
 // A new string of length characters, 0x6fe590's code inline
 static __forceinline void make_inline(Type_006fe590 *string, const char *text, int length)
 {
-    string->field_0 = (Type_006fe590::Buffer *)FUN_006f32e0(length + sizeof(Type_006fe590::Buffer));
+    string->field_0 = (Type_006fe590::Buffer *)FUN_006f32e0(length * sizeof(WCHAR)
+                                                      + sizeof(Type_006fe590::Buffer));
     string->field_0->field_4 = length;
     string->field_0->field_8 = length;
     string->field_0->field_0 = 1;

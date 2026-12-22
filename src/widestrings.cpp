@@ -390,16 +390,3 @@ LSType_00715ff0 *Type_006fe590::LS_00717dd0(LSType_00715ff0 *out) const
     FUN_0071e2bc(text);
     return made.give_part(out);
 }
-
-// The texts by key without a language table (0x6fe4d0's part): each is its key
-extern "C" int __stdcall FUN_006fe4d0(LSType_00715ff0 *out, const char *key)
-{
-    Type_006fe590 text;
-    make_inline(&text, key, strlen(key));
-    LSType_00715ff0 wide;
-    text.LS_00717dd0(&wide);
-    out->ref(&wide);
-    wide.destroy();
-    text.release();
-    return 1;
-}
