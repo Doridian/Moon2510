@@ -505,7 +505,7 @@ public:
     virtual int FUN_0071f1df_s51();             // the right button turns the page
     virtual int FUN_0071f1df_s52(int index, int twice);     // an item pressed
     virtual int FUN_0071f1df_s53(int index);    // with the right button: 1 if it's done
-    virtual float FUN_0071f1df_s54();           // how fast their meshes turn
+    virtual float FUN_0071f1df_s54(int a);           // how fast their meshes turn
     virtual const Type_004e4970 *FUN_0071f1df_s55(int index, Class_0073ae94 **meshes);  // an
                                         // item's meshes, nine, and how they're looked at
     virtual int FUN_0071f1df_s56(int index);    // its colour
@@ -741,7 +741,7 @@ public:
     static void __stdcall FUN_004ee630(LSType_00715ff0 *text, LSType_00715ff0 *line);   // 44
     int FUN_004ee660(int index, int twice);     // 52: that building chosen, to be placed
     int FUN_004ee690(int index);        // 53: one being built given up
-    float FUN_004ee6d0();               // 54
+    float FUN_004ee6d0(int a);               // 54
     const Type_004e4970 *FUN_004ee6e0(int index, Class_0073ae94 **meshes);  // 55
 
     PageArray<int, Class_0072b6a0> field_25c;   // the buildings' ids
@@ -766,7 +766,7 @@ public:
     int FUN_004eef30();                 // 34: its kind
     int FUN_004eef40(int index, int twice);     // 52: that building selected
     int FUN_004eefa0(int index);        // 53
-    float FUN_004ef890();               // 54
+    float FUN_004ef890(int a);               // 54
     const Type_004e4970 *FUN_004ef8a0(int index, Class_0073ae94 **meshes);  // 55
     int FUN_004ef8d0(int index);        // 56
     int FUN_004ef910();                 // 58
@@ -794,7 +794,7 @@ public:
     int FUN_004f0030();                 // 34: its kind
     int FUN_004f0040(int index, int twice);     // 52: that unit selected
     int FUN_004f00a0(int index);        // 53
-    float FUN_004f0390();               // 54
+    float FUN_004f0390(int a);               // 54
     const Type_004e4970 *FUN_004f03a0(int index, Class_0073ae94 **meshes);  // 55
     int FUN_004f04f0(int index);        // 56
 };
@@ -829,7 +829,7 @@ public:
     void FUN_004f1e10(RECT *rect);      // 40: the list of sorts takes its room
     int FUN_004f1f00(int index, int twice);     // 52: that vehicle selected
     int FUN_004f1fb0(int index);        // 53
-    float FUN_004f2300();               // 54
+    float FUN_004f2300(int a);               // 54
     const Type_004e4970 *FUN_004f2310(int index, Class_0073ae94 **meshes);  // 55
     int FUN_004f2350(int index);        // 56
     int FUN_004f23a0();                 // 59
@@ -868,7 +868,7 @@ public:
     int FUN_004f5470();                 // 34: its kind
     int FUN_004f6120(int index, int twice);     // 52: one more made
     int FUN_004f6160(int index);        // 53: one fewer
-    float FUN_004f61d0();               // 54
+    float FUN_004f61d0(int a);               // 54
     const Type_004e4970 *FUN_004f61e0(int index, Class_0073ae94 **meshes);  // 55
 
     void count_text(LSType_00715ff0 &text, int next, int all);    // inline (src/pages.cpp)
@@ -921,7 +921,7 @@ public:
     // Its slots
     int FUN_004f6c40();                 // 34: its kind
     int FUN_004f7170(int index, int twice);     // 52
-    float FUN_004f7230();               // 54
+    float FUN_004f7230(int a);               // 54
     const Type_004e4970 *FUN_004f7240(int index, Class_0073ae94 **meshes);  // 55
 
     // The constructor, inline

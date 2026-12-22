@@ -1069,7 +1069,7 @@ int Class_00733ed4::FUN_004ee690(int index)
     return 0;
 }
 
-float Class_00733ed4::FUN_004ee6d0()
+float Class_00733ed4::FUN_004ee6d0(int)
 {
     return DAT_00733cc8;
 }
@@ -1260,14 +1260,14 @@ int Class_00733fdc::FUN_004eef40(int index, int twice)
         if (index < DAT_00781060.field_8)
             DAT_00767a68->FUN_0048ba50();
     } else if (index < DAT_00781060.field_8)
-        DAT_00767a68->FUN_0048bc80(DAT_00781060.field_4[index], 0, 0, 0);
+        DAT_00767a68->FUN_0048bc80(DAT_00781060.field_4[index], 0, 0, 0, 0);
     return 1;
 }
 
 int Class_00733fdc::FUN_004eefa0(int index)
 {
     if (index < DAT_00781060.field_8)
-        DAT_00767a68->FUN_0048bea0(DAT_00781060.field_4[index]);
+        DAT_00767a68->FUN_0048bea0(DAT_00781060.field_4[index], 0);
     return 1;
 }
 
@@ -1313,7 +1313,7 @@ void Class_00733fdc::FUN_004eefd0()
     FUN_004e7800();
 }
 
-float Class_00733fdc::FUN_004ef890()
+float Class_00733fdc::FUN_004ef890(int)
 {
     return DAT_00733cc4;
 }
@@ -1441,7 +1441,7 @@ void Class_007340e4::FUN_004f00c0()
     FUN_004e7800();
 }
 
-float Class_007340e4::FUN_004f0390()
+float Class_007340e4::FUN_004f0390(int)
 {
     return DAT_00733cc0;
 }
@@ -1563,6 +1563,12 @@ static __forceinline void remove_vehicle(Class_00733c50 &vehicles, int index)
 static __forceinline Class_0072b6fc *vehicle_at(int sort, int index)
 {
     return (Class_0072b6fc *)DAT_00780f10[sort].field_4[index];
+}
+
+// Whether a vehicle is selected, and the player's own
+static __forceinline int own_selected(Class_0072b6fc *vehicle)
+{
+    return vehicle->FUN_0049bd90_s295() && vehicle->FUN_00477690() == DAT_00767a68->FUN_0047e0a0();
 }
 
 Class_007341ec *Class_007341ec::FUN_004f0680()
@@ -1716,7 +1722,7 @@ void Class_007341ec::FUN_004f13b0()
 {
     if (!field_278 && field_284 != -1)
         for (int i = 0, count = DAT_00780f10[field_284].field_8; i < count; i++)
-            press(i, vehicle_at(field_284, i)->FUN_0049bd90_s295());
+            press(i, own_selected(vehicle_at(field_284, i)));
 }
 
 void Class_007341ec::FUN_004f1460()
@@ -1817,14 +1823,14 @@ int Class_007341ec::FUN_004f1f00(int index, int twice)
             DAT_00767a68->FUN_0048ba50();
     } else if (field_284 >= 0 && index < DAT_00780f10[field_284].field_8)
         DAT_00767a68->FUN_0048bc80(DAT_00780f10[field_284].field_4[index], 0, control_down(),
-                                   alt_down());
+                                   alt_down(), field_284 == 13);
     return 1;
 }
 
 int Class_007341ec::FUN_004f1fb0(int index)
 {
     if (field_284 >= 0 && index < DAT_00780f10[field_284].field_8)
-        DAT_00767a68->FUN_0048bea0(DAT_00780f10[field_284].field_4[index]);
+        DAT_00767a68->FUN_0048bea0(DAT_00780f10[field_284].field_4[index], field_284 == 13);
     return 1;
 }
 
@@ -1839,20 +1845,22 @@ void Class_007341ec::FUN_004f1ff0()
             field_29c[field_284].at(i) = vehicle_at(field_284, i)->GetHP();
             field_3b4[field_284].at(i) = vehicle_at(field_284, i)->GetShield();
             int item = FUN_004ea200(&DAT_00780ef4, &Text(), &Text(), &Text(),
-                                    field_29c[field_284].at(i) * 100 /
-                                        vehicle_at(field_284, i)->FUN_005463b0_s49(),
+                                    vehicle_at(field_284, i)->FUN_005463b0_s49()
+                                        ? field_29c[field_284].at(i) * 100 /
+                                              vehicle_at(field_284, i)->FUN_005463b0_s49()
+                                        : -1,
                                     vehicle_at(field_284, i)->FUN_005463b0_s51() > 0
                                         ? field_3b4[field_284].at(i) * 100 /
                                               vehicle_at(field_284, i)->FUN_005463b0_s51()
                                         : -1);
-            if (vehicle_at(field_284, i)->FUN_0049bd90_s295())
+            if (own_selected(vehicle_at(field_284, i)))
                 press_item(item);
         }
     FUN_004e7800();
     field_278 = 0;
 }
 
-float Class_007341ec::FUN_004f2300()
+float Class_007341ec::FUN_004f2300(int)
 {
     return DAT_00733cb4;
 }
@@ -1942,7 +1950,7 @@ static __forceinline void look_at(Class_00730aec *mount, unsigned &abilities, un
         abilities |= ((Class_0073118c *)mount)->field_6c;
     else if ((mount->FUN_00404110() & 0x102) == 0x102 &&
              ((Class_0072d8d4 *)mount)->FUN_00455670() == 7)
-        sorts |= 0x800;
+        sorts |= 0x1000;
 }
 unsigned Class_007341ec::FUN_004f1730(Class_00730aec *vehicle)
 {
@@ -1960,6 +1968,8 @@ unsigned Class_007341ec::FUN_004f1730(Class_00730aec *vehicle)
         sorts = 0x10;
     else if ((vehicle->FUN_00404110() & 0x1c00101) == 0x1c00101)
         sorts = 0x20;
+    else if ((vehicle->FUN_00404110() & 0x40c00101) == 0x40c00101)
+        sorts = 0x40;
     for (int i = 0; i < 4; i++) {
         Class_00730aec *mount = vehicle->FUN_005463a0(i);
         if (mount) {
@@ -1971,15 +1981,15 @@ unsigned Class_007341ec::FUN_004f1730(Class_00730aec *vehicle)
     }
     if (abilities) {
         if (abilities & 2)
-            sorts |= 0x100;
-        if (abilities & 4)
-            sorts |= 0x80;
-        if (abilities & 8)
-            sorts |= 0x40;
-        if (abilities & 0x10)
             sorts |= 0x200;
-        if (abilities & 0x20)
+        if (abilities & 4)
+            sorts |= 0x100;
+        if (abilities & 8)
+            sorts |= 0x80;
+        if (abilities & 0x10)
             sorts |= 0x400;
+        if (abilities & 0x20)
+            sorts |= 0x800;
         return sorts;
     }
     return sorts;
@@ -2664,7 +2674,7 @@ int Class_00734448::FUN_004f6160(int index)
     return 0;
 }
 
-float Class_00734448::FUN_004f61d0()
+float Class_00734448::FUN_004f61d0(int)
 {
     return DAT_00733cbc;
 }
@@ -2877,7 +2887,7 @@ void Class_00734550::FUN_004f6c50()
     FUN_004e7800();
 }
 
-float Class_00734550::FUN_004f7230()
+float Class_00734550::FUN_004f7230(int)
 {
     return DAT_00733cc8;
 }
