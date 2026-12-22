@@ -47,3 +47,15 @@ void Class_00730a1c::LS_00475760(int number, Class_00733b90 *part)
         FUN_00469920();
     }
 }
+
+void Class_00730a1c::LS_00475810()
+{
+    for (int i = 0; i < 16; i++)
+        if (field_2b0[i] > 0 && --field_2b0[i] == 0) {
+            field_3e &= ~(1 << i);
+            field_40 = ~field_3e;
+            for (int level = 0; level < 4; level++)
+                if (field_8[level])
+                    field_8[level]->field_22 = field_3e;
+        }
+}

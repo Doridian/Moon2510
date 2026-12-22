@@ -601,6 +601,8 @@ public:
     void LS_004ce970(Class_0072b6fc *vehicle);
     void LS_004c8b80(Class_0073a940 *level, BYTE kind);     // its level, and which it is (+0x24)
     void LS_004c9a60(int amount);       // money found: its own, and its record's
+    void LS_004c9dd0();                 // the better shield bought for each of its buildings that
+                                        // hasn't it, once its player can
     void LS_004cbf20();                 // the messages waiting, of a tick
     void LS_004cff70(int player);       // another player's sight bought (LS_00475760)
     void FUN_004ce240(Class_0072b6fc *a, Class_0072c744 *b, int c);
