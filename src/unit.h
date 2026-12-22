@@ -532,6 +532,7 @@ public:
     // faces
     virtual void FUN_00547380(int what, int x, int y, int layer, int facing);
 
+    void LS_005477a0(const Type_004127b0 *position);    // its position set, nothing else
     int FUN_00547c50(int x, int y, int layer);  // the height of the ground at a tile
     int FUN_00637f40();                 // its +0x6c
 
@@ -682,6 +683,9 @@ public:
     int recover(int a);
     void recharge();
     void FUN_0040f650();                // and in a tunnel
+    // The same two for the players given, by bit: those that see it, and the rest
+    void LS_0040ede0(WORD seeing, WORD others, int a);
+    void LS_0040f5e0(WORD seeing, WORD others, int a);
     // Whether each tile it samples on the straight line between two points has
     // the bit 19: is dug
     static int __stdcall FUN_0040fc20(int x, int y, int to_x, int to_y);

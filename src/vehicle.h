@@ -129,6 +129,7 @@ public:
     void FUN_004b5bd0(int x, int y, int z);
     void FUN_004b5c40(int x, int y, int z, int e);
     void FUN_004b5ca0(Class_0072b6fc *object);  // 105, MoveToObject
+    void LS_004b6820(Class_0073d150 *object);   // Lost Souls' in that slot (111 there)
     void FUN_004b5e10();                // 106 to 109, StopMoving first: actions 10, 11, 9
     void FUN_004b5e40();                // and 12
     void FUN_004b5e70(int e);
@@ -194,7 +195,7 @@ public:
     void FUN_004b5870(int a);           // 343
     void FUN_004a9160(int *cursors);    // 350: what a click on each kind of thing does
     void FUN_004a7db0();                // 355
-    void LS_004b3d40();                 // 363; the first game's is empty
+    int LS_004b3d40();                  // 363; the first game's is empty
     void FUN_004a7e20(Class_00733b90 *part, int b);     // 360, ChangePlayer
     void FUN_004a8980();                // 365: the action asked for taken up
     void FUN_004a8f40();                // 366: stopped, as its script is
