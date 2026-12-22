@@ -3,6 +3,7 @@
 #ifndef E2150_VIEWS_H
 #define E2150_VIEWS_H
 
+#include "menu.h"
 #include "widgets.h"
 
 // The screen's state
@@ -60,16 +61,6 @@ public:
     // none) without one, or of the first's
     int FUN_00519e40(const RECT *rect, int page, int other, int a);
     int FUN_0051a010();                 // its kind
-};
-
-// The menu on the game's bar (0x64 bytes; made from a menu of the program's
-// resources)
-class Class_0073ca8c : public Class_0073c9f8 {
-public:
-    // Shown: its place, set to what it takes, and who's told of what's chosen
-    int FUN_0066aa70(RECT *rect, int (__stdcall *procedure)(Class_0073b1bc *window,
-                                                            unsigned message, int id, int param),
-                     unsigned flags, int a);
 };
 
 #endif

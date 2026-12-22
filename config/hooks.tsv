@@ -4687,6 +4687,8 @@
 00654da0	FUN_00654da0	equiv	the same calls and tests in the same order; the original keeps the window, the message and the id in registers and the second string on the stack, here the string is in one and they are read again
 00657b80	FUN_00657b80	match
 00657bf0	FUN_00657bf0	match
+00658430	FUN_00658430	match
+0065a750	FUN_0065a750	match
 0065a860	FUN_0065a860	match
 0065a890	FUN_0065a890	match
 0065a8c0	FUN_0065a8c0	match
@@ -4700,9 +4702,121 @@
 0065ac00	Class_0073c760::FUN_0065ac00	match
 0065ac30	Class_0073c760::FUN_0065ac30	match
 0065acf0	Class_0073c760::FUN_0065acf0	match
+0065af10	Class_0073c824::FUN_0065af10	match
 0065aff0	Class_0073c824::FUN_0065aff0	equiv	the edges' loads and the halving of the two sums are ordered otherwise
 0065b060	Class_0073c824::FUN_0065b060	match
+0065b080	Class_0073c828::FUN_0065b080	match
+0065b1a0	Class_0073c828::FUN_0065b1a0	match
+0065b1f0	Class_0073c828::FUN_0065b1f0	equiv	the counter is cleared two instructions earlier
+0065b300	Class_0073c828::FUN_0065b300	match
+0065b8f0	Class_0073c748::FUN_0065b8f0	match
+0065b970	FUN_0065b970	match
+0065b9a0	FUN_0065b9a0	match
+0065ba20	FUN_0065ba20	match
+0065ba50	FUN_0065ba50	match
+0065bad0	FUN_0065bad0	match
+0065bb00	FUN_0065bb00	match
+0065bb70	FUN_0065bb70	match
+0065bba0	FUN_0065bba0	match
+0065bc10	FUN_0065bc10	match
+0065bc50	FUN_0065bc50	match
+0065bd00	FUN_0065bd00	match
+0065bd40	FUN_0065bd40	match
+0065bdf0	FUN_0065bdf0	match
+0065be20	FUN_0065be20	match
+0065be90	FUN_0065be90	match
+0065bec0	FUN_0065bec0	match
+0065bf40	FUN_0065bf40	match
+0065bf60	FUN_0065bf60	match
+0065bfa0	Class_0073c890::FUN_0065bfa0	match
+0065bfe0	Class_0073c890::FUN_0065bfe0	match
+0065c030	Class_0073c894::FUN_0065c030	match
+0065c070	Class_0073c898::FUN_0065c070	match
+0065cf60	FUN_0065cf60	match
+0065dc90	Class_0073c8ac::FUN_0065dc90	match
+0065dcc0	Class_0073c8ac::FUN_0065dcc0	match
+0065e790	FUN_0065e790	match
+0065e830	FUN_0065e830	equiv	one load, the images' array, is scheduled two instructions earlier
+0065ee00	Class_0073c8bc::FUN_0065ee00	match
+0065ee70	Class_0073c8bc::FUN_0065ee70	match
+0065efc0	Class_0073c8d0::FUN_0065efc0	match
+0065f000	Class_0073c8d0::FUN_0065f000	match
+0065f090	Class_0073c8d0::FUN_0065f090	match
+0065f100	Class_0073c8d0::FUN_0065f100	match
+006634e0	Class_0073c898::FUN_006634e0	match
+00663550	Class_0073c898::FUN_00663550	match
+006635f0	Class_0073c898::FUN_006635f0	match
+00663690	Class_0073c8d0::FUN_00663690	match
+006661e0	Class_0073c8d0::FUN_006661e0	equiv	one jump more, over the clearing of a register the original knows is zero (the first line's start)
+006668e0	Class_0073c8d0::FUN_006668e0	match
+00666a10	Class_0073c8d0::FUN_00666a10	match
+00667640	Class_0073c8d0::FUN_00667640	equiv	a __try frame: the same code, its epilogue compared past the original's recorded end
+006676d0	Class_0073c8d0::FUN_006676d0	equiv	in one of the four edges the piece's top and the window's are loaded into other registers
+00667850	Class_0073c8d0::FUN_00667850	match
+006679c0	Class_0073c8d0::FUN_006679c0	match
+00667a00	Class_0073c8d0::FUN_00667a00	match
+00667a40	FUN_00667a40	match
+00667b20	Class_0073c8d0::FUN_00667b20	match
 00667c90	FUN_00667c90	match
+00667ca0	Class_0073c8d0::FUN_00667ca0	match
+00667cc0	FUN_00667cc0	match
+00667d00	FUN_00667d00	match
+00667f40	FUN_00667f40	equiv	a __try frame: the same code, its epilogue compared past the original's recorded end
+00668090	FUN_00668090	equiv	the ticks are loaded before the vtable, not after
+00668100	FUN_00668100	match
+00668150	FUN_00668150	match
+006681b0	FUN_006681b0	match
+00668260	FUN_00668260	match
+00668340	FUN_00668340	match
+00668400	FUN_00668400	match
+006684c0	FUN_006684c0	match
+00668580	FUN_00668580	match
+00668640	FUN_00668640	match
+00668700	FUN_00668700	match
+006687c0	FUN_006687c0	equiv	the count's store after the vtable's load, and in the loop b, not the key, is the parameter kept in ebx
+006688a0	FUN_006688a0	equiv	as 0x6687c0: the count's store after the vtable's load, and b, not the key, kept in ebx
+00668980	FUN_00668980	equiv	when the last window is given the keys: register choice, and its load before that of the one that had them
+00668b20	FUN_00668b20	match
+00668cd0	FUN_00668cd0	match
+00668e80	Class_0073c8c0::FUN_00668e80	match
+00669010	Class_0073c850::FUN_00669010	match
+00669200	Class_0073c89c::FUN_00669200	match
+006692c0	Class_0073c830::FUN_006692c0	match
+00669330	Class_0073c840::FUN_00669330	match
+006693b0	Class_0073c850::FUN_006693b0	match
+00669420	Class_0073c860::FUN_00669420	match
+006694b0	Class_0073c870::FUN_006694b0	match
+00669540	Class_0073c8c0::FUN_00669540	match
+006695b0	Class_0073c954::FUN_006695b0	match
+00669630	Class_0073c880::FUN_00669630	match
+006696b0	Class_0073c974::FUN_006696b0	match
+006696f0	Class_0073c840::FUN_006696f0	match
+006698a0	Class_0073c89c::FUN_006698a0	match
+00669920	Class_0073c860::FUN_00669920	match
+00669990	Class_0073c9f8::FUN_00669990	match
+006699e0	Class_0073c9f8::FUN_006699e0	equiv	the bits of the state are put together in another order
+00669ac0	Class_0073c9f8::FUN_00669ac0	match
+00669b20	Class_0073c9f8::FUN_00669b20	match
+00669b50	Class_0073c9f8::FUN_00669b50	match
+00669b70	Class_0073c9f8::FUN_00669b70	match
+00669b80	Class_0073c9f8::FUN_00669b80	match
+00669d30	Class_0073ca8c::FUN_00669d30	equiv	the menu above is read through the other of two registers that are the same
+00669d50	Class_0073c9f8::FUN_00669d50	match
+00669ea0	Class_0073c9f8::FUN_00669ea0	match
+0066a100	Class_0073c9f8::FUN_0066a100	match
+0066a1e0	Class_0073c9f8::FUN_0066a1e0	match
+0066a210	Class_0073c9f8::FUN_0066a210	match
+0066a240	Class_0073ca8c::FUN_0066a240	match
+0066aa70	Class_0073ca8c::FUN_0066aa70	match
+0066ae00	Class_0073ca8c::FUN_0066ae00	match
+0066b1b0	Class_0073ca8c::FUN_0066b1b0	match
+0066b230	Class_0073ca8c::FUN_0066b230	match
+0066b2a0	Class_0073ca8c::FUN_0066b2a0	match
+0066b320	FUN_0066b320	match
+0066b500	Class_0073ca8c::FUN_0066b500	match
+0066b580	Class_0073ca8c::FUN_0066b580	match
+0066b630	Class_0073ca8c::FUN_0066b630	match
+0066b670	Class_0073cb20::FUN_0066b670	match
 006cde90	Type_006cde90::FUN_006cde90	match
 006cdef0	ReportScriptError_IS	match
 006cdf20	ReportScriptError_S	match

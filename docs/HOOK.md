@@ -2007,6 +2007,63 @@ The 13 equivalents: eleven streams' functions, whose unused results VC6
 8168 stores before the next arguments and the original after some of
 them; 0x498c60, the order of a constructor's stores; and 0x49b9a0, a word
 read as a word where the original masks a dword.
+### The views, the looks and the stack of windows (0x658000 to 0x66e000)
+
+A map first. Nothing in the range calls DirectPlay or Winsock, and there's
+no lobby code: the network game's setup is before it (0x63b7f0 to 0x64c990),
+DirectPlay after it (from 0x67b000).
+
+| Range | What it does | Evidence |
+|---|---|---|
+| 0x658430-0x6589cf | a frame's views and windows drawn (0x658430); what's under the mouse, a view or a window, and the cursor for it (0x658490, 0x658780) | calls 0x5d9620 and 0x667f40; callers 0x5d7010, 0x5d88a0 |
+| 0x6589d0-0x6595af | a level given its cameras and views, and taken from them (0x6589d0, 0x658c30); the screen's state set (0x658e90) | `DAT_00a3d22c`, `DAT_00767aac`; callers in `src/levels.cpp` |
+| 0x6595b0-0x65a85f | a message wrapped into lines and shown as labels in the panel `DAT_00a3d224` (0x6595b0, 0x6596e0, 0x6598d0), the marks in its text found (0x65a750) | the labels' constructor 0x62bdb0 |
+| 0x65a860-0x65ad50 | the game's speed, the window with the level's map (`Class_0073c760`) | `src/views.cpp` |
+| 0x65adb0-0x65b96f | cameras (`Class_0073c824`), views (`Class_0073c828`), and their arrays | vtables, `src/view.h` |
+| 0x65b970-0x65cf80 | the statics of the looks, fonts, sounds, textures and windows; a look read (0x65c130) and the file of them (0x65c660) | the arrays from 0xa3d268 to 0xa3d330 |
+| 0x65cf90-0x65edf0 | fonts: their files found and kept by name (0x65cf90 to 0x65da50), one read or drawn by GDI (0x65de70), a character's rectangle | CreateFontA, DrawTextA, GetDIBits, the registry |
+| 0x65ee00-0x66763f | a window's images (`Class_0073c8bc`): the look's pieces (0x65fa40, 14,964 bytes), the text laid out (0x663830 to 0x665ed0), the caret, a picture | vtables; slot 4 of the windows' root |
+| 0x667640-0x668e7f | the root window's own slots, and the stack of windows: drawn, ticked, given the mouse and the keys, removed, reordered | `Class_0073c8d0`'s vtable, `DAT_00a3d2b0` |
+| 0x668e80-0x66998f | those arrays' and maps' SetSize and destructors | vtables |
+| 0x669990-0x66b6ef | menus from the program's resources (`Class_0073c9f8` an item, `Class_0073ca8c` a menu) | GetMenuItemCount, GetMenuItemInfoA |
+| 0x66b6f0-0x66dfff | the window a mission is chosen in, with the turning globe | the ids of its meshes, from `MissionDialog\EarthZ` on, and of its texts, `translateChooseMission` and others |
+
+Four files have the small and the middling functions of it:
+
+- `src/looks.cpp`: the arrays' and maps' statics and destructors, a look's
+  states let go of, a state's piece and texture, the images' destructors.
+  `src/looks.h` has the types.
+- `src/windowstack.cpp`: the stack of windows and what the root does when
+  it's placed, drawn, moved and hit; the character of a text at a point;
+  a piece repeated along an edge.
+- `src/menu.cpp`, `src/menu.h`: the menus' items under the mouse, their
+  bits, a menu shown, its items' and columns' places.
+- `src/cameras.cpp`: a camera and a view made, a camera put in a view, a
+  record gone from under the others, the frame's drawing.
+
+Every window on the screen is in one array, the last the topmost. A click
+goes to the window that has the keys if it keeps the mouse too, else to the
+topmost at the point; a key goes to the one that has them, else down the
+stack until a window takes it. Drawing starts at the last window that covers
+all below it, one layer (slot 8) at a time.
+
+VC6 needs the holders of a window written so that a set returns what it was
+given (`(held && captured) || held.set(topmost)`): then the six functions
+for the mouse's buttons match. In a `__try` every inline accessor's result
+keeps a stack slot, so `count()` and `at()` have to be used where the game
+used them (0x667640, 0x667f40).
+
+Equivalents run beside the original on made-up states agree, but for two
+kinds. 0x667640 and 0x667f40 have `__try` frames, which that harness can't
+run. 0x6661e0 hands a 16-bit state over with the high half of a register
+that isn't cleared; the original hands over the whole field. The callee
+(0x4961e0) takes 16 bits. The harness's stand-in for it takes 32, and where
+those look like an address it writes there, so eight of 80 runs differ.
+
+Left: the big ones (0x65fa40, 0x65f2c0, 0x663830 to 0x665ed0, 0x65de70,
+0x65c660, 0x65c130), the fonts' files, the menus' making and layout
+(0x66a3d0, 0x66a6a0, 0x66ab10, 0x66afa0, 0x66b330), the levels' views
+(0x6589d0, 0x658c30, 0x658e90) and the whole mission window.
 
 ## Probes
 
