@@ -235,13 +235,16 @@ void Class_00734658::FUN_004ff290(RECT *picture, RECT *beside, RECT *parts, RECT
 
 // --- kept up -----------------------------------------------------------------
 
-// A page scrolled so that an item shows
-static __forceinline void show_item(Class_007346f0 *page, int item)
+// A page scrolled so that an item shows, the arrows on from it by a call or not
+static __forceinline void show_item(Class_007346f0 *page, int item, int called)
 {
     if (!(item >= page->field_238 && item < page->field_228 + page->field_238)) {
         if (item >= page->field_238) {
             page->start_from(item - page->field_228 + 1);
-            page->FUN_004e6720();
+            if (called)
+                page->FUN_004e6720();
+            else
+                page->arrows();
         } else {
             page->start_from(item);
             page->arrows();
@@ -272,7 +275,7 @@ void Class_00734658::FUN_004fdf80()
     if (field_2b0->field_90 != field_194)
         show_chosen_page();
     Class_007346f0 *page = (Class_007346f0 *)field_2b0->page(field_194);
-    show_item(page, field_190);
+    show_item(page, field_190, 1);
     if (page->field_234 <= page->field_228) {
         page->enable_back(0);
         page->FUN_004e66e0(0);
@@ -329,7 +332,7 @@ void Class_00734658::FUN_004f9da0(int id, int other, BYTE)
         if (current)
             show_chosen_page();
         if (visible) {
-            show_item(page, field_190);
+            show_item(page, field_190, 0);
             page->arrows();
         }
         return;
