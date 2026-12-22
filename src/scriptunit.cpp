@@ -362,12 +362,6 @@ Class_0073d078 *Class_0073d078::FUN_005354e0(const WCHAR *text)
 // Slots 5, 14 and 15: its script told (handler 4) as the unit goes, and the
 // objects of a level that goes let go of
 
-void Class_0073619c::FUN_005356e0()
-{
-    FUN_006ce230(field_f4, 4);
-    FUN_0040c300();
-}
-
 void Class_0073619c::FUN_00535700()
 {
     field_fc.FUN_00537590(DAT_00736198);

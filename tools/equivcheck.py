@@ -244,6 +244,7 @@ class Original:
                 f = x86flow.Flow(self.read, entry, self.inside(entry))
             self._flows[entry] = f
             f.solve(self.known, self.chkstk)
+            self.declared(f)
         return f
 
     def _cut_at_table(self, entry: int, f: x86flow.Flow) -> bool:
@@ -261,6 +262,16 @@ class Original:
         if last > end:
             self.starts = [s for s in self.starts if not entry < s < last]
         return last > end
+
+    def declared(self, f: x86flow.Flow) -> None:
+        """What its calls through a global pointer take, when src/*.h declares it."""
+        for i in f.ins.values():
+            if i.name == "call" and i.target() is None:
+                op = i.ops[0]
+                if op.type == x86.X86_OP_MEM and not op.mem.base and not op.mem.index:
+                    n = self.takes_of_pointer.get(op.mem.disp & M32)
+                    if n is not None:
+                        f.takes[i.end] = n
 
     def known(self, call: x86flow.Ins) -> int | None:
         t = call.target()
@@ -1080,13 +1091,7 @@ class Case(Runner):
         f2 = x86flow.Flow(self.ours.read, self.ours.entry, lambda a: lo <= a < hi)
         f2.solve(self._known, o.chkstk)
         for f, t in zip((f1, f2), self.takes):
-            for i in f.ins.values():    # through a global pointer: its declaration says
-                if i.name == "call" and i.target() is None:
-                    op = i.ops[0]
-                    if op.type == x86.X86_OP_MEM and not op.mem.base and not op.mem.index:
-                        n = o.takes_of_pointer.get(op.mem.disp & M32)
-                        if n is not None:
-                            f.takes[i.end] = n
+            o.declared(f)
             f.takes.update(t)
             if f.bad:
                 raise CantRun(f.bad)

@@ -67,6 +67,12 @@ static __forceinline void destruct(Type_0054c470 *element)
     let_go(element->field_0);
 }
 
+static __forceinline void destruct_out_of_line(Type_0054c470 *element)
+{
+    element->field_c.FUN_00438a80();
+    FUN_00497010((Class_0073d150 **)&element->field_0);
+}
+
 static __forceinline void construct_elements(Type_0054c470 *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
@@ -257,10 +263,8 @@ Class_007377f4 *Class_007377f4::FUN_0054c590(unsigned flags)
     set_vftable(&field_1b0, &Class_00737dd0::vftable);
     if (field_1b0.field_4) {
         Type_0054c470 *element = field_1b0.field_4;
-        for (int n = field_1b0.field_8; n; n--, element++) {
-            element->field_c.FUN_00438a80();
-            FUN_00497010((Class_0073d150 **)&element->field_0);
-        }
+        for (int n = field_1b0.field_8; n; n--, element++)
+            destruct_out_of_line(element);
         FUN_0071e2bc(field_1b0.field_4);
         field_1b0.field_4 = 0;
     }
@@ -407,12 +411,13 @@ __forceinline Type_0054c470 *Class_007377f4::current()
 // The mesh's third animation back to where it's when it moves
 __forceinline void Class_007377f4::lower()
 {
-    if (field_10[0xd4 / 4] > field_10[0xd0 / 4]) {
+    DWORD frame = field_10[0xd4 / 4];
+    if (frame > field_10[0xd0 / 4]) {
         field_1d8 = 1;
-        field_1d4 = field_10[0xd4 / 4] - field_34[2];
+        field_1d4 = frame - field_34[2];
     } else {
         field_1d8 = -1;
-        field_1d4 = field_34[2] - field_10[0xd4 / 4];
+        field_1d4 = field_34[2] - frame;
     }
 }
 
@@ -432,14 +437,14 @@ int Class_007377f4::FUN_0054ce00()
     switch (field_f8) {
     case STATE_TURN:
         if (field_1cc == 1) {
-            height = field_1a4;
+            height = field_19c.field_4;
             angle = field_1a2;
         } else {
             if (flies() || field_1c4 == -1 || field_1c4 >= field_1b0.field_8 ||
                 !field_1b0.field_4[field_1c4].field_0)
                 angle = field_2a;
             else
-                angle = FUN_0054b2a0(tile_x(), tile_y(), layer()) & 0xe0;
+                angle = field_1b0.field_4[field_1c4].field_0->FUN_0054b2a0(tile_x(), tile_y(), layer()) & 0xe0;
             to = current();
             if (to)
                 to->field_0->FUN_005463a0_s342(30);
@@ -462,13 +467,12 @@ int Class_007377f4::FUN_0054ce00()
                 return 1;
             }
             to = current();
-            if (to) {
+            if (to)
                 to->field_0->FUN_005463a0_s342(field_14->frames(2) * 2 + 60);
-                field_1d8 = 1;
-                field_1d4 = field_10[0xcc / 4] - field_34[2];
-                FUN_00535bb0(STATE_DOWN);
-                return 1;
-            }
+            field_1d8 = 1;
+            field_1d4 = field_10[0xcc / 4] - field_34[2];
+            FUN_00535bb0(STATE_DOWN);
+            return 1;
         }
         break;
     case STATE_LOAD:
@@ -509,15 +513,15 @@ int Class_007377f4::FUN_0054ce00()
         }
         return 1;
     case STATE_DELIVER:
-        if (field_1d0-- > 0) {
+        if (field_1d0-- <= 0) {
+            FUN_0054e490();
+            lower();
+            FUN_00535bb0(STATE_UP);
+        } else {
             if (FUN_0054da20(&field_1da)) {
                 FUN_00535bb0(STATE_DELIVER);
                 return 1;
             }
-            lower();
-            FUN_00535bb0(STATE_UP);
-        } else {
-            FUN_0054e490();
             lower();
             FUN_00535bb0(STATE_UP);
         }
@@ -549,7 +553,13 @@ int Class_007377f4::FUN_0054ce00()
 
 void Class_007377f4::FUN_0054d350()
 {
-    if (field_100.field_0 != 0x17 && field_100.field_0 != 0x18) {
+    int action = field_100.field_0;
+    if (action >= 0x17 && action <= 0x18) {
+        if (field_f8 == 0 || (field_f8 >= STATE_TURN && field_f8 <= STATE_STOP))
+            FUN_0054d430();
+        else
+            FUN_004a8980();
+    } else {
         if (field_f8 >= STATE_TURN && field_f8 <= STATE_STOP) {
             switch (field_f8) {
             case STATE_TURN:
@@ -569,10 +579,6 @@ void Class_007377f4::FUN_0054d350()
         } else {
             FUN_004a8980();
         }
-    } else if (field_f8 == 0 || (field_f8 >= STATE_TURN && field_f8 <= STATE_STOP)) {
-        FUN_0054d430();
-    } else {
-        FUN_004a8980();
     }
 }
 
@@ -722,54 +728,56 @@ int Class_007377f4::FUN_0054da20(WORD *height)
 {
     Type_0054c470 *to = current();
     if (to && to->field_0->field_4 & 2 && to->field_0->field_4 & 4) {
-        if (!flies())
-            return FUN_0054a3e0(tile_x(), tile_y(), layer());
-        Type_004127b0 point(0, 0, 0);
-        int facing;
-        to->field_0->FUN_00414f00(&point, &facing);
-        if ((BYTE)tile_x() == point.field_0 >> 8 && (BYTE)tile_y() == high_byte(point.field_2) &&
-            !((field_24.field_4 ^ point.field_4) & 0xe000)) {
+        if (flies()) {
+            Type_004127b0 point(0, 0, 0);
+            int facing;
+            to->field_0->FUN_00414f00(&point, &facing);
+            if (tile_x() != point.field_0 >> 8 || tile_y() != high_byte(point.field_2) ||
+                (field_24.field_4 ^ point.field_4) & 0xe000)
+                return 0;
             *height = point.field_4 + 0x30;
             return 1;
         }
+        return to->field_0->FUN_0054a3e0(tile_x(), tile_y(), layer());
     }
     return 0;
 }
 
 int Class_007377f4::FUN_0054db40(Class_0072c744 *building)
 {
-    if (field_198 == building)
-        return 1;
-    if (building && (building->FUN_00404110() & 0x10101) == 0x10101 && building->field_fc == 8 &&
-        building->FUN_00477690() &&
-        FUN_00477690()->field_8->field_30 == building->FUN_00477690()->field_8->field_30) {
+    if (field_198 != building) {
+        if (!building || (building->FUN_00404110() & 0x10101) != 0x10101 ||
+            building->field_fc != 8 || !building->FUN_00477690())
+            return 0;
+        WORD players = FUN_00477690()->field_8->field_30;
+        if (players != building->FUN_00477690()->field_8->field_30)
+            return 0;
         if (field_198)
             field_198->FUN_00431220(this);
         hold(field_198, building);
-        building->FUN_00431170(this);
+        field_198->FUN_00431170(this);
         if (flies()) {
             int facing;
-            building->FUN_004310b0(&field_19c, &facing);
+            field_198->FUN_004310b0(&field_19c, &facing);
             field_1a2 = (BYTE)facing;
         } else {
-            FUN_0054a5c0(&field_24, field_10[38] >> 3 & 7, &field_19c);
+            field_198->FUN_0054a5c0(&field_24, field_10[38] >> 3 & 7, &field_19c);
             field_19c.field_4 = field_19c.field_4 == 0
                                     ? DAT_0099c8b8[field_19c.field_2][field_19c.field_0]
                                     : 0x800;
             field_19c.field_2 = field_19c.field_2 * 0x100 + 0x80;
             field_19c.field_0 = field_19c.field_0 * 0x100 + 0x80;
-            field_1a2 = FUN_0054b2a0(high_byte(field_19c.field_0), high_byte(field_19c.field_2),
+            field_1a2 = field_198->FUN_0054b2a0(high_byte(field_19c.field_0), high_byte(field_19c.field_2),
                                      field_19c.field_4 >> 13) &
                         0xe0;
         }
-        building->FUN_004346e0(&field_1a6);
+        field_198->FUN_004346e0(&field_1a6);
         if (field_f8 == STATE_TURN || field_f8 == STATE_GO)
             FUN_00535bf0(STATE_GO_ONLY);
         else if (field_f8 == STATE_LOAD)
             FUN_00535bf0(STATE_STOP);
-        return 1;
     }
-    return 0;
+    return 1;
 }
 
 void Class_007377f4::FUN_0054dd60(Class_0072c744 *building)
@@ -926,7 +934,7 @@ void Class_007377f4::FUN_0054e490()
             }
         } else {
             Class_00730aec *object = to->field_0->FUN_005463a0(item->field_0 / 2);
-            if (object && item->field_0 % 2 == 1)
+            if (object && item->field_0 % 2 != 0)
                 object = object->FUN_005463a0(0);
             if (object && (object->FUN_00404110() & 0x102) == 0x102) {
                 Class_0072d8d4 *weapon = (Class_0072d8d4 *)object;
@@ -997,9 +1005,9 @@ int Class_007377f4::FUN_0054e840()
 
 int Class_007377f4::FUN_0054e8a0(Class_0072c744 *building)
 {
-    if (!building)
-        return 0;
-    return FUN_0054db40(building);
+    if (building)
+        return FUN_0054db40(building);
+    return 0;
 }
 
 int Class_007377f4::FUN_0054e900()
@@ -1057,12 +1065,13 @@ int Class_007377f4::FUN_0054eae0()
     if (!unit || !(unit->field_4 & 2) || !(unit->field_4 & 4) ||
         unit->FUN_00477690() != FUN_00477690())
         return 0;
-    if (!flies())
-        return 1;
-    Type_004127b0 point(0, 0, 0);
-    int facing;
-    field_1b0.field_4[field_1c4].field_0->FUN_00414f00(&point, &facing);
-    return !(point.field_4 & 0xe000);
+    if (flies()) {
+        Type_004127b0 point(0, 0, 0);
+        int facing;
+        field_1b0.field_4[field_1c4].field_0->FUN_00414f00(&point, &facing);
+        return !(point.field_4 & 0xe000);
+    }
+    return 1;
 }
 
 int Class_007377f4::FUN_0054ebe0()
@@ -1092,13 +1101,13 @@ int Class_007377f4::FUN_0054ec40()
         clear(field_1b0.field_4[field_1c4].field_0, DAT_007377e0);
     }
     field_1c4++;
-    if (field_1c4 < field_1b0.field_8) {
-        FUN_00547ac0_s137(field_1b0.field_4[field_1c4].field_0);
-        return 1;
+    if (field_1c4 >= field_1b0.field_8) {
+        field_1c4 = -1;
+        FUN_00547ac0_s137(0);
+        return 0;
     }
-    field_1c4 = -1;
-    FUN_00547ac0_s137(0);
-    return 0;
+    FUN_00547ac0_s137(field_1b0.field_4[field_1c4].field_0);
+    return 1;
 }
 
 int Class_007377f4::FUN_0054ed70()
@@ -1111,7 +1120,7 @@ int Class_007377f4::FUN_0054ed70()
             field_1b0.field_4[field_1c4].field_0
                 ->FUN_00414f00(&DAT_00789cec, &facing);
         } else {
-            FUN_0054a5c0(&field_24, kind, &DAT_00789cec);
+            field_1b0.field_4[field_1c4].field_0->FUN_0054a5c0(&field_24, kind, &DAT_00789cec);
             DAT_00789cec.field_4 = DAT_00789cec.field_4 == 0
                                        ? DAT_0099c8b8[DAT_00789cec.field_2][DAT_00789cec.field_0]
                                        : 0x800;

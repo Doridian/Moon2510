@@ -703,7 +703,7 @@ extern "C" int __stdcall LS_004169f0(int entry, int x, int y, int layer, int num
     return 1;
 }
 
-extern "C" int __stdcall LS_004169a0(const char *name, int x, int y, int layer, int number,
+extern "C" int __stdcall FUN_004165d0(const char *name, int x, int y, int layer, int number,
                                      int message, int player)
 {
     if (!name)

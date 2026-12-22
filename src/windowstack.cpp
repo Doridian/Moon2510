@@ -205,26 +205,6 @@ Class_0073c8d0 *Class_0073c8d0::FUN_00667ca0(int x, int y)
     return FUN_00667a00(x, y) ? this : 0;
 }
 
-// Drawn, and its children; what goes wrong in it is passed over
-void Class_0073c8d0::FUN_00667640(int a)
-{
-    if (field_30 & 0x80)
-        return;
-    int images = field_8.field_8;
-    if (images == 0)
-        return;
-    __try {
-        FUN_0062eb90(a);
-        int i = 0;
-        Class_0073c8d0 *child;
-        while ((child = FUN_005463a0(i)) != 0) {
-            child->FUN_00667640(a & ~2);
-            i++;
-        }
-    } __except (1) {
-    }
-}
-
 // The font of a state, or 0
 __forceinline Type_0065de70 *image_font(Class_0073c898 *look, WORD state)
 {

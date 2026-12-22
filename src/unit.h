@@ -538,6 +538,7 @@ public:
     // faces
     virtual void FUN_00547380(int what, int x, int y, int layer, int facing);
 
+    void LS_005477a0(const Type_004127b0 *position);    // its position set, nothing else
     int FUN_00547c50(int x, int y, int layer);  // the height of the ground at a tile
     int LS_0054c0a0();                 // its +0x6c
 
@@ -910,7 +911,6 @@ public:
 
     void FUN_00535630();                // made: its name its production record's, or its
                                         // entries' names together
-    void LS_005361f0();                 // FUN_0040c300, by a jump
     const WCHAR *LS_00538140();         // its name
     void LS_00536480(int event, int a, int b);  // an event of its script's
     void FUN_00536180(Class_00731024 *commands);    // slot 361: its script's commands added

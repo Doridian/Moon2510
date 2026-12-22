@@ -69,10 +69,11 @@ struct Type_0043bf80 {
     int field_c8;                       // an entry: a kind with 0x10101 sets its +0x1b8
     BYTE unknown_cc[4];
     int field_d0;                       // an entry: what its commands 0x21 and 0x22 build
-    BYTE unknown_d4[0xdc - 0xd4];
+    BYTE unknown_d4[0xd8 - 0xd4];
+    unsigned field_d8;                  // whether it can do what its command 0x24 asks (0x44c040)
     int field_dc;                       // how much a step of the work 4 levels, in 256ths
     int field_e0;                       // how much a step changes a corner by
-    BYTE unknown_e4[4];
+    unsigned field_e4;                  // and 0x27 and 0x28
     int field_e8;                       // which way it faces a building, a bridge, a tile
     int field_ec;                       // or what it digs, off its heading;
     int field_f0;                       // which way it faces a tile it changes, off its heading
@@ -137,6 +138,9 @@ public:
     int FUN_0044be10();
     int FUN_0044bec0();                 // 288: whether there's a point left
     int FUN_0044bf60();                 // 289: on to the next
+
+    void LS_0044c040(Class_00731024 *commands);     // 395: the script's commands that it can be
+    int LS_0044c3d0(int command);       // given added; 396: whether one is (src/unitcommands.cpp)
 
     // Its other functions
     Class_0072d2e4 *FUN_0043a0d0();     // the constructor
