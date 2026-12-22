@@ -19,6 +19,18 @@ int LSType_00715ff0::FUN_005356c0() const
     return field_0->field_8;
 }
 
+LSType_00715ff0 *LSType_00715ff0::LS_00535d50()
+{
+    field_0 = 0;
+    init();
+    return this;
+}
+
+void Class_0073619c::LS_005361f0()
+{
+    Class_0072b6fc::FUN_0040c300();
+}
+
 Class_00735134 *Class_00733b90::FUN_005356d0()
 {
     return field_8->field_58;
