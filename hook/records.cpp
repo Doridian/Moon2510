@@ -34,7 +34,7 @@ static void answer_record(const Class_00732cc0 &r)
     answer(r.field_18);
     orders_answer(&r.field_1c, sizeof r.field_1c);
     orders_answer(r.field_2c, sizeof r.field_2c);
-    orders_answer(r.field_4c.field_0->field_c, r.field_4c.field_0->field_8);
+    orders_answer(r.field_4c.field_0->field_c, r.field_4c.field_0->field_8 * sizeof(WCHAR));
 }
 
 // The word a design's field is changed to: -1 keeps it, -2 empties it

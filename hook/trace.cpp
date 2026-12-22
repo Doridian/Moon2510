@@ -173,8 +173,8 @@ static void read_research(int number, const Class_00730a1c *player, WORD &resear
             hash = fnv_bytes(hash, &record.field_18, sizeof record.field_18);
             hash = fnv_bytes(hash, &record.field_1c, sizeof record.field_1c);
             hash = fnv_bytes(hash, record.field_2c, sizeof record.field_2c);
-            const Type_006fe590 &name = record.field_4c;
-            hash = fnv_bytes(hash, name.field_0->field_c, name.field_0->field_8);
+            const LSType_00715ff0 &name = record.field_4c;
+            hash = fnv_bytes(hash, name.field_0->field_c, name.field_0->field_8 * sizeof(WCHAR));
             if (dump != INVALID_HANDLE_VALUE) {
                 dump_printf(dump, "%d record %d %d entry %08x bits %08x\r\n", number, i,
                             record.field_4, record.field_8, record.field_c);
