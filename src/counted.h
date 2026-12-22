@@ -39,15 +39,14 @@ public:
     int FUN_00535da0();                 // a reference taken: how many there are
     // A reference given up: how many are left; and 0x40bb50, its copy out of
     // line. The game's holders call it as `if (slot) slot->give_up();`. The
-    // slot has to be read as it is, not through a local copy: only then does
-    // VC6 keep the second test, which `delete this` makes.
+    // second null test, which `delete this` makes, isn't in Lost Souls' code:
+    // its compiler knows the answer.
     __forceinline int give_up()
     {
         if (--field_8 == 0) {
             if (field_4 & 1)
                 FUN_006ffb80();
-            if (this)
-                FUN_006ef080(1);
+            FUN_006ef080(1);
             return 0;
         }
         return field_8;
@@ -161,7 +160,7 @@ public:
     // The same, inline: the last deletes it
     __forceinline void give_up()
     {
-        if (--field_4 == 0 && this)
+        if (--field_4 == 0)
             FUN_006ef080(1);
     }
 
@@ -184,7 +183,7 @@ public:
     __forceinline int less()            // the same as 0x462c20, inline
     {
         int left = --field_4;
-        if (left == 0 && this)
+        if (left == 0)
             FUN_006ffca0(1);
         return left;
     }
