@@ -21,7 +21,7 @@ struct Type_0073b010 {
     float field_0[2];
 };
 
-class Class_0073b010 {
+class __declspec(novtable) Class_0073b010 {
 public:
     virtual unsigned FUN_00404110();
     virtual int FUN_00404120(int a);
@@ -53,7 +53,7 @@ struct Type_0073b000 {
     int field_24;
 };
 
-class Class_0073b000 {
+class __declspec(novtable) Class_0073b000 {
 public:
     virtual unsigned FUN_00404110();
     virtual int FUN_00404120(int a);
@@ -93,7 +93,7 @@ struct Type_0073afe8 {
     int field_c;
 };
 
-class Class_0073afe8 {
+class __declspec(novtable) Class_0073afe8 {
 public:
     virtual unsigned FUN_00404110();
     virtual int FUN_00404120(int a);
@@ -105,6 +105,7 @@ public:
     void FUN_006084e0();                // the destructor
 
     typedef Type_0073afe8 Element;
+    void FUN_004741c0(int size, int step, int free);    // the size
 
     Type_0073afe8 *field_4;
     int field_8;

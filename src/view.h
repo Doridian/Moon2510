@@ -47,7 +47,8 @@ struct Type_005fb9b0 {
     float field_64[2];                  // the row's distance ahead,
     float field_6c[2];                  // the height and that distance the depth,
     float field_74[2];                  // and the screen's y
-    BYTE unknown_7c[0x84 - 0x7c];
+    float field_7c;                     // 1 over the farthest depth drawn
+    BYTE unknown_80[0x84 - 0x80];
     int field_84;                       // the layer it looks at: 0 the surface, else the tunnels
     int field_88;                       // its level's index in DAT_00767aac
     BYTE unknown_8c[0xcc - 0x8c];

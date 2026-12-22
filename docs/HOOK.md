@@ -1057,8 +1057,7 @@ the x87 at 24 bits it's the same; at 53, it differs in about one
 run in nine, by at most 1.2e-7 of it, the float's last bit. The cells
 they mark are the same in every run.
 
-Left out: whatever draws, the frame's culling (0x60a630), the terrain's
-drawing (0x60bb70 to 0x617cc0) and the water grid (0x612f30, 0x615a90).
+What draws is in "The textures' images, the fog and the shadows".
 
 ### Research, production records and the parameter database
 
@@ -1407,6 +1406,38 @@ The 21 equivalents were also run beside the original's in an emulator, on
 made-up states. All agree on what was reached: at least nine tenths of the
 blocks of 17, and of 0x41f170 89 per cent, 0x42e010 84, 0x423f50 80 and
 0x425db0 66.
+
+### The textures' images, the fog and the shadows
+
+What the scene hands to the renderer (`src/renderer.h`), 25 functions, 12
+matching and 13 equivalent.
+
+- `src/texture.cpp`, 12 functions: a texture's images made (0x619b00),
+  uploaded when they're drawn (0x61a5b0, 0x61a670) and let go of. The ones
+  uploaded are in 0xa3c8e0; when one more doesn't fit, they're sorted by the
+  frame they were last drawn in and the oldest go until it does.
+- `src/terrain.cpp`: the cells in sight, with each one's shadow and ground
+  light (0x60a630), its fog and distance (0x617cc0), the ground handed to
+  the renderer (0x612c80), and the squares that show where the height to
+  stand on isn't the ground's (0x615020).
+- `src/geometry.cpp`: a mesh's shadows, 32 by 32 dots in a texture of their
+  own: by the sun for each facing (0x605700), and from above (0x605bd0).
+- `src/meshtext.cpp`: the rest of a mesh's text source, its lights
+  (0x602340), animations (0x6027a0) and objects (0x603300).
+
+Every equivalent was run beside the original's code, as VC6 compiled both,
+on random inputs. With the x87 at 24 bits all results are the same bit for
+bit. At 53 bits three functions differ, because the original rounds to a
+float in memory what ours keeps on the x87: 0x60a630 in the farthest depth
+(by at most 1.2e-7 of it, from 0x609d70 and 0x60a2b0), and 0x612be0 and
+0x615020 in points on the screen, by up to 0.02 and 0.0017 of a coordinate
+where its terms cancel. VC6 adds the terms of one long sum in an order of
+its own; where that changed the last bit, the sum is written as a statement
+for each term.
+
+Left: the rain and the snow (0x60bb70, 0x60c280, 0x60cab0), the tunnels
+(0x60d7a0, 0x6111e0), the water and the lava (0x612f30, 0x615a90), and the
+textures' reader (0x619e40, 0x61a2b0, 0x61ae50).
 
 ### The meshes' readers
 

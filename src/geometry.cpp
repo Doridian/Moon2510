@@ -405,6 +405,194 @@ void Class_0073af5c::FUN_00606fc0(const Class_00730aec *object)
 
 // --- the shadows -------------------------------------------------------------
 
+extern "C" float DAT_0075168c;          // Graph.ShadowIntensity
+
+__forceinline void clear(Type_006055d0 &shadow, int sun)
+{
+    memset(shadow.field_0.field_0, 0, sizeof shadow.field_0.field_0);
+    shadow.field_90 = sun;
+}
+
+// Its dots in a texture of their size, this colour or nothing. Turned
+// left to right; the two at each edge stay empty.
+__forceinline void put_dots(Class_0073ae70 *texture, const Type_00605270 &shadow, DWORD color)
+{
+    texture->field_8++;
+    DWORD *pixels = image(texture, 0, 0, 0)->field_2c;
+    for (int y = 2; y < 30; y++) {
+        pixels[y * 32 + 31] = 0;
+        pixels[y * 32 + 30] = 0;
+        pixels[y * 32] = 0;
+        pixels[y * 32 + 1] = 0;
+        for (int x = 2; x < 30; x++) {
+            if (shadow.field_0[y] & 1 << x)
+                pixels[y * 32 + 31 - x] = color;
+            else
+                pixels[y * 32 + 31 - x] = 0;
+        }
+    }
+    for (int x = 0; x < 32; x++) {
+        pixels[31 - x] = 0;
+        pixels[32 + 31 - x] = 0;
+        pixels[31 * 32 + 31 - x] = 0;
+        pixels[30 * 32 + 31 - x] = 0;
+    }
+    if (--texture->field_8 == 0)
+        image(texture, 0, 0, 0)->FUN_0061aaf0();
+}
+
+// A corner of a shadow
+struct Type_00605700 {
+    float field_0;                      // x
+    float field_4;                      // y
+};
+
+// The mesh's vertices moved along the sun's light to the ground, for each of
+// the ways it can face. The sun counts as 0.5 higher than it is, so that a low
+// one's shadow stays short; the higher it is, the more the shadow covers.
+void Class_0073af5c::FUN_00605700(int facing, int sun)
+{
+    Type_005cff70 light = DAT_009dd048;
+    float across = 0.0f;
+    Type_006055d0 &shadow = field_384[facing];
+    clear(shadow, sun);
+    float along = 0.0f;
+    switch (facing) {
+    case 0:
+        along = light.field_0[1] / (light.field_0[2] + 0.5f);
+        across = -(light.field_0[0] / (light.field_0[2] + 0.5f));
+        break;
+    case 1:
+        along = -(light.field_0[0] / (light.field_0[2] + 0.5f));
+        across = -(light.field_0[1] / (light.field_0[2] + 0.5f));
+        break;
+    case 2:
+        along = -(light.field_0[1] / (light.field_0[2] + 0.5f));
+        across = light.field_0[0] / (light.field_0[2] + 0.5f);
+        break;
+    case 3:
+        along = light.field_0[0] / (light.field_0[2] + 0.5f);
+        across = light.field_0[1] / (light.field_0[2] + 0.5f);
+        break;
+    }
+
+    float left = 10000.0f, right = -10000.0f, top = 10000.0f, bottom = -10000.0f;
+    int level = 0;
+    const Class_0073af84 *node;
+    for (node = &field_5d8; node; node = node->field_24) {
+        level -= node->field_28 & NODE_LEVELS;
+        if (node->field_28 & NODE_OPENS)
+            level++;
+        if (level == 0) {
+            for (int i = 0; i < (int)node->field_14; i++) {
+                float x = node->field_4[i >> 2].field_0[2][i & 3] * along
+                    + node->field_4[i >> 2].field_0[0][i & 3];
+                float y = node->field_4[i >> 2].field_0[2][i & 3] * across
+                    + node->field_4[i >> 2].field_0[1][i & 3];
+                if (x < left)
+                    left = x;
+                if (x > right)
+                    right = x;
+                if (y < top)
+                    top = y;
+                if (y > bottom)
+                    bottom = y;
+            }
+        }
+    }
+    level = 0;
+    for (node = &field_5d8; node; node = node->field_24) {
+        level -= node->field_28 & NODE_LEVELS;
+        if (node->field_28 & NODE_OPENS)
+            level++;
+        if (level == 0) {
+            Type_00605700 *corners =
+                (Type_00605700 *)FUN_006f32e0(node->field_14 * sizeof(Type_00605700));
+            int i;
+            for (i = 0; i < (int)node->field_14; i++) {
+                corners[i].field_0 = node->field_4[i >> 2].field_0[2][i & 3] * along
+                    + node->field_4[i >> 2].field_0[0][i & 3];
+                corners[i].field_4 = node->field_4[i >> 2].field_0[2][i & 3] * across
+                    + node->field_4[i >> 2].field_0[1][i & 3];
+                if (corners[i].field_0 < left)
+                    left = corners[i].field_0;
+                if (corners[i].field_0 > right)
+                    right = corners[i].field_0;
+                if (corners[i].field_4 < top)
+                    top = corners[i].field_4;
+                if (corners[i].field_4 > bottom)
+                    bottom = corners[i].field_4;
+            }
+            shadow.field_0.field_80 = left;
+            shadow.field_0.field_84 = right;
+            shadow.field_0.field_88 = top;
+            shadow.field_0.field_8c = bottom;
+            for (i = 0; i < node->field_30.field_8; i++) {
+                const Type_00605700 &a = corners[node->field_30.field_4[i].field_0[0]];
+                const Type_00605700 &b = corners[node->field_30.field_4[i].field_0[1]];
+                const Type_00605700 &c = corners[node->field_30.field_4[i].field_0[2]];
+                shadow.field_0.FUN_00605270(a.field_0, a.field_4, b.field_0, b.field_4, c.field_0,
+                                            c.field_4);
+            }
+            FUN_0071e2bc(corners);
+        }
+    }
+    DWORD color = (DWORD)((light.field_0[2] + 0.5f) * DAT_0075168c * 4278190080.0f) & 0xff000000;
+    Class_0073ae70 *texture = FUN_005ecb00(32, 32, 1, 0x80, 0);
+    put_dots(texture, shadow.field_0, color);
+    set_texture(field_374[facing], texture);
+}
+
+void Class_0073af5c::FUN_00605bd0()
+{
+    Type_006055d0 shadow;
+    clear(shadow, 0);
+    float left = 10000.0f, right = -10000.0f, top = 10000.0f, bottom = -10000.0f;
+    int level = 0;
+    const Class_0073af84 *node;
+    for (node = &field_5d8; node; node = node->field_24) {
+        level -= node->field_28 & NODE_LEVELS;
+        if (node->field_28 & NODE_OPENS)
+            level++;
+        if (level == 0) {
+            for (int i = 0; i < (int)node->field_14; i++) {
+                if (node->field_4[i >> 2].field_0[0][i & 3] < left)
+                    left = node->field_4[i >> 2].field_0[0][i & 3];
+                if (node->field_4[i >> 2].field_0[0][i & 3] > right)
+                    right = node->field_4[i >> 2].field_0[0][i & 3];
+                if (node->field_4[i >> 2].field_0[1][i & 3] < top)
+                    top = node->field_4[i >> 2].field_0[1][i & 3];
+                if (node->field_4[i >> 2].field_0[1][i & 3] > bottom)
+                    bottom = node->field_4[i >> 2].field_0[1][i & 3];
+            }
+        }
+    }
+    shadow.field_0.field_80 = left;
+    shadow.field_0.field_84 = right;
+    shadow.field_0.field_88 = top;
+    shadow.field_0.field_8c = bottom;
+    level = 0;
+    for (node = &field_5d8; node; node = node->field_24) {
+        level -= node->field_28 & NODE_LEVELS;
+        if (node->field_28 & NODE_OPENS)
+            level++;
+        if (level == 0) {
+            for (int i = 0; i < node->field_30.field_8; i++) {
+                int a = node->field_30.field_4[i].field_0[0];
+                int b = node->field_30.field_4[i].field_0[1];
+                int c = node->field_30.field_4[i].field_0[2];
+                const Type_00608100 *blocks = node->field_4;
+                shadow.field_0.FUN_00605270(
+                    blocks[a >> 2].field_0[0][a & 3], blocks[a >> 2].field_0[1][a & 3],
+                    blocks[b >> 2].field_0[0][b & 3], blocks[b >> 2].field_0[1][b & 3],
+                    blocks[c >> 2].field_0[0][c & 3], blocks[c >> 2].field_0[1][c & 3]);
+            }
+        }
+    }
+    set_texture(field_370, FUN_005ecb00(32, 32, 1, 0x80, 0));
+    put_dots(field_370, shadow.field_0, 0x40000000);
+}
+
 // The dots go from 2 to 30: the outer two each way stay clear
 static const float DOTS = 28.0f;
 

@@ -308,3 +308,434 @@ double Class_0073af5c::FUN_006041c0()
     array_destruct(&heights);
     return top;
 }
+
+// How far, nearly: the longest side, half the next and a quarter of the last
+__forceinline float rough_distance(float x1, float y1, float z1, float x2, float y2, float z2)
+{
+    float x = x2 - x1;
+    if (x < 0.0f)
+        x = -x;
+    float y = y2 - y1;
+    if (y < 0.0f)
+        y = -y;
+    float z = z2 - z1;
+    if (z < 0.0f)
+        z = -z;
+    if (z > x) {
+        if (z > y) {
+            if (y > x)
+                return y * 0.5f + x * 0.25f + z;
+            return y * 0.25f + x * 0.5f + z;
+        }
+        return z * 0.5f + x * 0.25f + y;
+    }
+    if (x > y) {
+        if (y > z)
+            return z * 0.25f + y * 0.5f + x;
+        return z * 0.5f + y * 0.25f + x;
+    }
+    return z * 0.25f + x * 0.5f + y;
+}
+
+__forceinline float rough_distance(float x1, float y1, float x2, float y2)
+{
+    float x = x2 - x1;
+    if (x < 0.0f)
+        x = -x;
+    float y = y2 - y1;
+    if (y < 0.0f)
+        y = -y;
+    if (y < x)
+        return y * 0.5f + x;
+    return x * 0.5f + y;
+}
+
+// The lights: a Light is a spot, its point, the point it shines at, its cone
+// in radians, two values and its colour; an Omni its point, how bright it is
+// and its colour. Each one's point is a slot's too (13 to 16, 17 to 20).
+int Class_0073af5c::FUN_00602340(Class_0073d078 *stream)
+{
+    int count = atoi(DAT_009dc4d8 + 7);
+    FUN_005ef9a0(stream);
+    if (_stricmp(DAT_009dc4d8, "{"))
+        return 0;
+    for (int i = 0; i < count; i++) {
+        FUN_005ef9a0(stream);
+        if (!_strnicmp(DAT_009dc4d8, "Light", 5)) {
+            int number;
+            float x, y, z, to_x, to_y, to_z, cone, width, last, red, green, blue;
+            if (sscanf(DAT_009dc4d8 + 6, "%d,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f", &number, &x, &y, &z,
+                       &to_x, &to_y, &to_z, &cone, &width, &last, &red, &green, &blue) == 13) {
+                slot(12 + number).field_0[0] = (short)(x * 256.0f);
+                slot(12 + number).field_0[1] = (short)(y * -256.0f);
+                slot(12 + number).field_0[2] = (short)(z * 256.0f);
+                set_place(field_4c[number - 1].field_0, x, -y, z);
+                field_4c[number - 1].field_1c = (int)((float)atan2(to_y - y, to_x - x) * 40.74369812011719f) & 0xff;
+                field_4c[number - 1].field_18 = rough_distance(x, y, z, to_x, to_y, to_z);
+                field_4c[number - 1].field_20 = (float)(sin(cone * 0.5f) / cos(cone * 0.5f));
+                field_4c[number - 1].field_24 = width * field_4c[number - 1].field_18 * 0.5f;
+                set_place(field_4c[number - 1].field_c.field_0, red, green, blue);
+                field_4c[number - 1].field_28 = (to_z - z) / rough_distance(x, y, to_x, to_y);
+                field_4c[number - 1].field_2c = last;
+            }
+        } else if (!_strnicmp(DAT_009dc4d8, "Omni", 4)) {
+            int number;
+            float x, y, z, bright, red, green, blue;
+            if (sscanf(DAT_009dc4d8 + 5, "%d,%f,%f,%f,%f,%f,%f,%f", &number, &x, &y, &z, &bright, &red,
+                       &green, &blue) == 8) {
+                slot(16 + number).field_0[0] = (short)(x * 256.0f);
+                slot(16 + number).field_0[1] = (short)(y * -256.0f);
+                slot(16 + number).field_0[2] = (short)(z * 256.0f);
+                set_place(field_10c[number - 1].field_0, x, -y, z);
+                set_place(field_10c[number - 1].field_c.field_0, red, green, blue);
+                field_10c[number - 1].field_18 = bright;
+            }
+        } else {
+            return 0;
+        }
+        if (!_stricmp(DAT_009dc4d8, "}"))
+            break;
+    }
+    FUN_005ef9a0(stream);
+    return !_stricmp(DAT_009dc4d8, "}");
+}
+
+// A byte for each frame of an animation, zeroed; nothing reads them
+struct FrameMarks {
+    FrameMarks(int count) : field_0(0)
+    {
+        if (count) {
+            field_0 = (BYTE *)FUN_006f32e0(count);
+            memset(field_0, 0, count);
+        }
+    }
+    ~FrameMarks()
+    {
+        if (field_0)
+            FUN_0071e2bc(field_0);
+    }
+
+    BYTE *field_0;
+};
+
+// A rotation as the text has it, with y the other way round: turned over
+// before and after
+__forceinline void turn_over(Type_00608380 *result, const Type_00608380 *rotation)
+{
+    result->identity();
+    result->field_0[1][0] = 0.0f;
+    result->field_0[1][1] = -1.0f;
+    result->field_0[1][2] = 0.0f;
+    result->FUN_005ee050(rotation);
+    result->field_0[1][0] = -result->field_0[1][0];
+    result->field_0[1][1] = -result->field_0[1][1];
+    result->field_0[1][2] = -result->field_0[1][2];
+}
+
+__forceinline bool off_zero(float value)
+{
+    return (value < 0.0f ? -value : value) > 1e-6;
+}
+
+int Class_0073af5c::FUN_006027a0(Class_0073d078 *stream, Class_0073af84 *node)
+{
+    int animation, count;
+    sscanf(DAT_009dc4d8 + 10, "%d,%d", &animation, &count);
+    node->field_80 = animation;
+    DWORD mask, frames;
+    switch (animation) {
+    case 0:
+        mask = 0xff000000;
+        frames = count << 24;
+        break;
+    case 1:
+        mask = 0xff0000;
+        frames = count << 16;
+        break;
+    case 2:
+        mask = 0xff00;
+        frames = count << 8;
+        break;
+    case 3:
+        mask = 0xff;
+        frames = count;
+        break;
+    default:
+        return 0;
+    }
+    field_14 = ~mask & field_14 | frames;
+    FrameMarks marks(count);
+    memset(marks.field_0, 0, count);
+    int turned = 0, moved = 0, scaled = 0;  // the last frame of each
+    Type_00608380 rotation;
+    rotation.identity();
+    Type_0073afb4 place, scale;
+    place.set(0.0f, 0.0f, 0.0f);
+    scale.set(1.0f, 1.0f, 1.0f);
+    FUN_005ef9a0(stream);
+    if (_stricmp(DAT_009dc4d8, "{"))
+        return 0;
+    for (;;) {
+        FUN_005ef9a0(stream);
+        if (!_strnicmp(DAT_009dc4d8, "TcbRotation", 11)) {
+            // An axis and an angle to turn about it since the last one
+            int frame;
+            float x, y, z, angle;
+            sscanf(DAT_009dc4d8 + 12, "%d,%f,%f,%f,%f", &frame, &x, &y, &z, &angle);
+            node->field_6c.set_size(count);
+            if (frame == 0) {
+                Type_00608380 same, result;
+                same.identity();
+                rotation.FUN_005ee050(&same);
+                turn_over(&result, &rotation);
+                node->field_6c.field_4[frame] = result;
+            } else {
+                int steps = frame - turned;
+                for (int i = 1; i <= steps; i++) {
+                    float step = angle / (float)steps;
+                    float yaw = 0.0f;
+                    if (off_zero(y) || off_zero(x))
+                        yaw = (float)atan2(y, x);
+                    float pitch = (float)atan2(-z, sqrt(x * x + y * y));
+                    Type_00608380 turn, result;
+                    turn.identity();
+                    turn.FUN_005edfc0(yaw);
+                    turn.FUN_005edf20(pitch);
+                    turn.FUN_005ede80(-step);
+                    turn.FUN_005edf20(-pitch);
+                    turn.FUN_005edfc0(-yaw);
+                    turn.FUN_005ee050(&rotation);
+                    rotation = turn;
+                    turn_over(&result, &rotation);
+                    node->field_6c.field_4[turned + i] = result;
+                }
+            }
+            turned = frame;
+        } else if (!_strnicmp(DAT_009dc4d8, "Translation", 10)) {
+            int frame;
+            float x, y, z;
+            sscanf(DAT_009dc4d8 + 11, "%d,%f,%f,%f", &frame, &x, &y, &z);
+            if (frame == 0) {
+                Type_0073afb4 first;
+                first.set(x, -y, z);
+                node->field_58.add(first);
+                moved = 0;
+                place = first;
+            } else {
+                int steps = frame - moved;
+                for (moved = 1; moved <= steps; moved++) {
+                    Type_0073afb4 between;
+                    between.set((x - place.field_0[0]) * moved / steps + place.field_0[0],
+                                (-y - place.field_0[1]) * moved / steps + place.field_0[1],
+                                (z - place.field_0[2]) * moved / steps + place.field_0[2]);
+                    node->field_58.add(between);
+                }
+                place.set(x, -y, z);
+                moved = frame;
+            }
+        } else if (!_strnicmp(DAT_009dc4d8, "TcbScale", 8)) {
+            int frame;
+            float x, y, z;
+            sscanf(DAT_009dc4d8 + 9, "%d,%f,%f,%f", &frame, &x, &y, &z);
+            if (frame == 0) {
+                Type_0073afb4 first;
+                first.set(x, y, z);
+                node->field_44.add(first);
+                scaled = 0;
+                scale = first;
+            } else {
+                int steps = frame - scaled;
+                for (scaled = 1; scaled <= steps; scaled++) {
+                    float part = (float)scaled / steps;
+                    Type_0073afb4 between;
+                    between.set((float)pow(x / scale.field_0[0], part) * scale.field_0[0],
+                                (float)pow(y / scale.field_0[1], part) * scale.field_0[1],
+                                (float)pow(z / scale.field_0[2], part) * scale.field_0[2]);
+                    node->field_44.add(between);
+                }
+                scale.set(x, y, z);
+                scaled = frame;
+            }
+        } else if (!_stricmp(DAT_009dc4d8, "}")) {
+            break;
+        } else {
+            return 0;
+        }
+    }
+    return !_stricmp(DAT_009dc4d8, "}");
+}
+
+// One of the readers' arrays, a function's own: empty, and its destructor
+// called at the end
+__forceinline void destroy(Class_0073afb4 *array) { array->FUN_00608350(); }
+__forceinline void destroy(Class_0073b010 *array) { array->FUN_00608510(); }
+__forceinline void destroy(Class_0073b000 *array) { array->FUN_00608540(); }
+__forceinline void destroy(Class_0073afe8 *array) { array->FUN_006084e0(); }
+
+template <class A>
+struct Local {
+    __forceinline Local()
+    {
+        set_vftable(&field_0, &A::vftable);
+        array_construct(&field_0);
+    }
+    ~Local() { destroy(&field_0); }
+
+    A field_0;
+};
+
+// The node after which none comes
+__forceinline Class_0073af84 *last_node(Class_0073af84 *node)
+{
+    while (node->field_24)
+        node = node->field_24;
+    return node;
+}
+
+__forceinline Type_0073afb4 vertex_place(const Class_0073af84 *node, int vertex)
+{
+    Type_0073afb4 place;
+    place.set(node->field_4[vertex >> 2].field_0[0][vertex & 3],
+              node->field_4[vertex >> 2].field_0[1][vertex & 3],
+              node->field_4[vertex >> 2].field_0[2][vertex & 3]);
+    return place;
+}
+
+int Class_0073af5c::FUN_00603300(Class_0073d078 *stream, Class_0073af84 *node,
+                                 Class_0073ae20 *textures, DWORD *closed)
+{
+    Local<Class_0073afb4> positions;
+    Local<Class_0073b010> coordinates;
+    Local<Class_0073afb4> normals;
+    Local<Class_0073b000> faces;
+    if (!_strnicmp(DAT_009dc4d8, "Object", 6)) {
+        if (node == &field_5d8)
+            field_8.assign(DAT_009dc4d8 + 7);
+        FUN_005ef9a0(stream);
+        if (_stricmp(DAT_009dc4d8, "{"))
+            return 0;
+        for (;;) {
+            FUN_005ef9a0(stream);
+            if (!_strnicmp(DAT_009dc4d8, "Position", 8)) {
+                float x, y, z;
+                sscanf(DAT_009dc4d8 + 9, "%f,%f,%f", &x, &y, &z);
+                node->field_84[0] = x;
+                node->field_84[1] = -y;
+                node->field_84[2] = z;
+            } else if (!_strnicmp(DAT_009dc4d8, "Barrel", 6)) {
+                int barrel = (int)(atof(DAT_009dc4d8 + 7) * (128 / 3.14159));
+                if (barrel) {
+                    node->field_90 = barrel;
+                    node->field_28 |= 0x200;
+                }
+            } else if (!_strnicmp(DAT_009dc4d8, "ViewerFaced", 11)) {
+                if (atoi(DAT_009dc4d8 + 12))
+                    node->field_28 |= 0x100;
+            } else if (!_strnicmp(DAT_009dc4d8, "Rotor", 5)) {
+                if (atoi(DAT_009dc4d8 + 6))
+                    node->field_28 |= 0x400;
+            } else if (!_strnicmp(DAT_009dc4d8, "VertexList", 10)) {
+                if (!FUN_006015f0(stream, &positions.field_0))
+                    return 0;
+            } else if (!_strnicmp(DAT_009dc4d8, "Lights", 6)) {
+                if (!FUN_00602340(stream))
+                    return 0;
+            } else if (!_strnicmp(DAT_009dc4d8, "UVVertexList", 12)) {
+                if (!FUN_00601830(stream, &coordinates.field_0))
+                    return 0;
+            } else if (!_strnicmp(DAT_009dc4d8, "NormalList", 10)) {
+                if (!FUN_00601a50(stream, &normals.field_0))
+                    return 0;
+            } else if (!_strnicmp(DAT_009dc4d8, "FaceList", 8)) {
+                if (!FUN_00601c90(stream, &faces.field_0))
+                    return 0;
+            } else if (!_strnicmp(DAT_009dc4d8, "Boxes", 5)) {
+                if (!FUN_00601f30(stream))
+                    return 0;
+            } else if (!_strnicmp(DAT_009dc4d8, "Slots", 5)) {
+                if (!FUN_00602090(stream, node))
+                    return 0;
+            } else if (!_strnicmp(DAT_009dc4d8, "Object", 6)) {
+                Class_0073af84 *inner = (Class_0073af84 *)FUN_006f32e0(sizeof(Class_0073af84));
+                if (inner)
+                    inner->FUN_00603f90();
+                last_node(node)->field_24 = inner;
+                inner->field_28 |= 0x800;
+                inner->field_28 |= *closed;
+                *closed = 0;
+                if (!FUN_00603300(stream, inner, textures, closed))
+                    return 0;
+            } else if (!_stricmp(DAT_009dc4d8, "}")) {
+                break;
+            } else if (!_strnicmp(DAT_009dc4d8, "Animation", 9)) {
+                if (!FUN_006027a0(stream, node))
+                    return 0;
+            } else {
+                return 0;
+            }
+        }
+        if (_stricmp(DAT_009dc4d8, "}"))
+            return 0;
+    }
+    qsort(faces.field_0.field_4, faces.field_0.field_8, sizeof(Type_0073b000),
+          (int(__cdecl *)(const void *, const void *))FUN_006012a0);
+    Local<Class_0073afe8> vertices;
+    Class_0073af84 *made = 0;
+    for (int texture = 0; texture < textures->field_8; texture++) {
+        vertices.field_0.FUN_004741c0(0, -1, 1);
+        int count = 0;
+        int i;
+        for (i = 0; i < faces.field_0.field_8; i++)
+            if (faces.field_0.field_4[i].field_24 == texture)
+                count++;
+        if (count == 0)
+            continue;
+        if (!made) {
+            made = node;
+        } else {
+            Class_0073af84 *next = (Class_0073af84 *)FUN_006f32e0(sizeof(Class_0073af84));
+            if (next)
+                next->FUN_00603f90();
+            last_node(made)->field_24 = next;
+            next->field_28 |= *closed;
+            *closed = 0;
+            made = next;
+        }
+        made->field_30.FUN_0046ae60(count, -1, 1);
+        Class_0073ae70 *old = made->field_2c;
+        made->field_2c = textures->field_4[texture];
+        if (made->field_2c)
+            made->field_2c->field_4++;
+        if (old)
+            old->FUN_005ed2c0();
+        int face = 0;
+        for (i = 0; i < faces.field_0.field_8; i++) {
+            if (faces.field_0.field_4[i].field_24 != texture)
+                continue;
+            for (int corner = 0; corner < 3; corner++)
+                made->field_30.field_4[face].field_0[corner]
+                    = FUN_006012c0(made, &vertices.field_0, &positions.field_0, &coordinates.field_0,
+                                   &normals.field_0, faces.field_0.field_4[i].field_0[corner],
+                                   faces.field_0.field_4[i].field_c[corner],
+                                   faces.field_0.field_4[i].field_18[corner]);
+            made->field_30.field_4[face].field_6 = 1;
+            // 2: it faces up, within 60 degrees
+            Type_00603300 *made_face = &made->field_30.field_4[face];
+            Type_0073afb4 a = vertex_place(made, made_face->field_0[0]);
+            Type_0073afb4 b = vertex_place(made, made_face->field_0[1]);
+            Type_0073afb4 c = vertex_place(made, made_face->field_0[2]);
+            float x1 = b.x() - a.x(), y1 = b.y() - a.y(), z1 = b.z() - a.z();
+            float x2 = c.x() - b.x(), y2 = c.y() - b.y(), z2 = c.z() - b.z();
+            float x = z1 * y2 - y1 * z2;
+            float y = z2 * x1 - z1 * x2;
+            float z = y1 * x2 - y2 * x1;
+            float scale = 1.0f / (float)sqrt(z * z + y * y + x * x);
+            if (z * scale > 0.5f)
+                made_face->field_6 |= 2;
+            face++;
+        }
+        field_18 = 0;
+    }
+    ++*closed;
+    return 1;
+}

@@ -7,11 +7,9 @@
 #include <windows.h>
 #include "array.h"
 #include "mesh.h"
+#include "renderer.h"
 #include "view.h"
 
-// The state the backends share: src/renderer.h's, once it's in
-extern "C" float DAT_009dcfc4;          // the screen's height
-extern "C" float DAT_009dd0bc;          // a colour's largest value: 1, or 255 under Glide
 
 // What a view draws (0x48 bytes)
 struct Type_009dcd6c {
@@ -40,8 +38,8 @@ struct Type_00612c80 {
     Type_00617880 field_0;              // the lights put on it
     float field_c;                      // how bright it is
     int field_10;                       // 1: the cells along x look alike; 2: along y; 3: both
-    float field_14;                     // the fog: 0 to 255
-    float field_18;
+    float field_14;                     // the fog: 255 none, 0 all fog
+    float field_18;                     // how far it is from the camera, roughly, in tiles
 };
 
 class Class_0073b080 {
@@ -72,6 +70,8 @@ public:
 
     static const Vftable vftable;
 
+    void FUN_004bd970(int size, int step, int free);    // the size
+
     Type_00617880 *field_4;
     int field_8;
     int field_c;
@@ -93,13 +93,20 @@ public:
 
     static const Vftable vftable;
 
+    void FUN_004741c0(int size, int step, int free);    // the size
+
     Type_0073b070 *field_4;
     int field_8;
     int field_c;
     int field_10;
 };
 
-// The shadow at a cell (0x10 bytes)
+// A cell's shadow, and its point on the screen where the water is drawn
+struct Type_0073b0a0 {
+    Type_005f12e0 field_0;              // 0x612f30 sets it, and 0x615020
+    float field_c;                      // how much of the sun gets there, 0 to 1
+};
+
 class Class_0073b0a0 {
 public:
     virtual unsigned FUN_00404110();
@@ -109,7 +116,9 @@ public:
 
     static const Vftable vftable;
 
-    Type_0073b070 *field_4;
+    void FUN_004741c0(int size, int step, int free);    // the size
+
+    Type_0073b0a0 *field_4;
     int field_8;
     int field_c;
     int field_10;
@@ -141,6 +150,8 @@ public:
 extern "C" Class_0073b080 DAT_00a20408;
 extern "C" Class_0073b060 DAT_00a203c8;
 extern "C" Class_0073b070 DAT_00a203b0;
+extern "C" Class_0073b0a0 DAT_00a202c0;
+extern "C" int DAT_00a203f4;            // how many cells each has
 
 // The map by row and column: the ground's heights; the water's (the low 13
 // bits); and 1 over the length of the ground's normal, whose third part is
@@ -179,6 +190,7 @@ extern "C" int DAT_00750e44;            // set with the snow: 0x604410 reads it
 // two textures at once: without that 0x618840 makes it 1
 extern "C" int DAT_007518cc;
 extern "C" int DAT_00a308a0;            // makes mode 2 count as 1 too
+extern "C" void __stdcall FUN_00618840(int mode);   // the mode it's to have
 
 // A setting on, off, and as it is, by its number:
 enum {
@@ -202,6 +214,12 @@ extern "C" int __stdcall FUN_006189a0(int setting);
 // DAT_00a308a0 set, 1 for 2
 extern "C" int FUN_006187d0();
 
+// The direction to the sun at this hour (0x5cff70)
+struct Type_005cff70 {
+    float field_0[3];
+};
+extern "C" Type_005cff70 DAT_009dd048;
+
 // The terrain's textures
 extern "C" Class_0073ae70 *DAT_00a20398;    // the level's tile set
 extern "C" Class_0073ae70 *DAT_00a20394;    // Terrains\Water.tex
@@ -216,6 +234,22 @@ extern "C" Class_0073ae70 *DAT_00a20370;    // Textures\TunnelForbidden.tex
 extern "C" Class_0073ae70 *DAT_00a2036c;    // Textures\TunnelAllowed.tex
 extern "C" Class_0073ae70 *DAT_00a20368;    // Textures\Symbolic.tex
 extern "C" Class_0073ae70 *const DAT_0073b05c;  // no texture
+
+// They're loaded, all but the arrows', the kinds' and the resources', for a
+// level with this tile set. Always 1.
+extern "C" int __stdcall FUN_00609c10(const char *tiles);
+// The ground drawn, if it's to be. Those three are loaded the first time
+// they're shown.
+extern "C" void FUN_00612c80();
+// The fog of each cell in sight, and how far it is
+extern "C" void FUN_00617cc0();
+// Shows where the height to stand on isn't the ground's
+extern "C" void FUN_00615020();
+// Whether two cells are lit the same
+extern "C" int __stdcall FUN_005be4d0(const Type_00612c80 *a, const Type_00612c80 *b);
+// A point of the map (in tiles) as the camera sees it: x and y on the
+// screen, in pixels, and how deep it is
+extern "C" void __stdcall FUN_00612be0(Type_005f12e0 *point, float x, float y, float z);
 
 // The terrain's start and its end; the search for the cell under the mouse
 extern "C" int FUN_00617070();
@@ -279,6 +313,9 @@ extern "C" float DAT_007518bc;          // Graph.DrawDistance, in tiles
 // if the first isn't seen, else 1.
 extern "C" int __stdcall FUN_00609d70(WORD x, BYTE y);
 extern "C" int __stdcall FUN_0060a2b0(WORD x, BYTE y);
+// The frame's cells: the ones in sight found, the arrays made as large, and
+// each cell's fog of war, shadow and ground light. 0 with none.
+extern "C" int FUN_0060a630();
 
 // The lights put on the cells in sight, places in 1/256 of a tile. Around a
 // place on the map, as bright as given there, out to 5 cells, or 2 in the
