@@ -582,7 +582,7 @@ public:
     virtual int FUN_0049bd90_s347();
     virtual int FUN_0040df70(Class_0072dd94 *command);  // a command carried out
     virtual void FUN_0040e4b0(Class_0072dd94 *command, int done);
-    virtual int FUN_00547ac0_s350(int a);
+    virtual int FUN_00547ac0_s350(class Class_0072eaac *cursors);   // the cursors it has here
     virtual void LS_00415d10(BYTE a);   // its +0xc8 set
     virtual int LS_00415d20();          // and given
     virtual int FUN_00415120();

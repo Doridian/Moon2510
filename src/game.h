@@ -88,10 +88,10 @@ public:
 // The slots are written by tools/vtable.py (00730f90 0073d138)
 class Class_00730f90 : public Class_0073d138 {
 public:
-    virtual int FUN_0047cfa0();
+    virtual void FUN_0047cfa0();        // a game begins
     virtual int FUN_0047e0b0(int a);
     virtual void FUN_0047d950(Class_0073a940 *level);  // a level shown first: its part's
-    virtual int FUN_0047d9a0(Class_0073a940 *level, int b);  // and one destroyed
+    virtual void FUN_0047d9a0(Class_0073a940 *level, int b);  // and one destroyed
     virtual int FUN_00482ac0(Class_00730aec *object);  // the cursor's number
                                                 // over an object, and over a tile
     virtual int FUN_004827c0(int x, int y);
@@ -109,16 +109,27 @@ public:
     virtual int FUN_004882c0(int a, int b);
     virtual int FUN_0048a3a0(Class_0073b1bc *window, unsigned message, int id, int param);
                                         // the procedure of the game's windows (0x654da0)
-    virtual int FUN_00481a20();  // arguments unknown
-    virtual int FUN_004834d0(int a, int b);
+    virtual void FUN_00481a20();        // the cursors, by what's selected
+    // What's shown and selected of a level, by index, or -1 for all, forgotten;
+    // pages: the panel's pages emptied too
+    virtual void FUN_004834d0(int index, int pages);
     virtual void FUN_00488d60(Held<Class_00730aec> object);   // the left button on an object
     virtual void FUN_004889f0(int x, int y);    // and on a tile
-    virtual int FUN_004834c0();
+    virtual void FUN_004834c0();
     virtual int FUN_00481e10(Class_00730aec *object);
     virtual int FUN_00481c60(int x, int y);
     virtual class Class_0073ca8c *FUN_0048a390();     // the menu on the bar
 
+    static const Vftable vftable;
+
     Class_00730f90 *FUN_0047b4b0();     // the constructor
+    void FUN_0047bbd0();                // the destructor
+    Class_00730f90 *FUN_0047ba20(unsigned flags);   // slot 3: the deleting destructor
+    void FUN_0047c130();                // a game loaded: its menu, and the files forgotten
+    int FUN_0047c300(Class_0073d078 *stream);   // slot 1: read
+    int FUN_0047c790(Class_0073d078 *stream);   // slot 2: written
+    Class_0072b6fc *FUN_0047edd0();     // the one vehicle selected, or 0
+    void FUN_0048a8d0();                // the panel brought up to date
 
     // Text to the console in a level: SetConsoleText2's, and with a colour,
     // SetConsoleTextCol2's
