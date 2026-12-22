@@ -20,17 +20,28 @@ class Class_00730aec;
 
 // A group (0x18 bytes): a level's objects
 struct Type_004957c0 {
+    __forceinline Type_004957c0()
+    {
+        field_4.construct();
+        field_0 = -1;
+    }
+
     int field_0;                        // the level's index
     Class_0072b384 field_4;             // its objects
+
+    Type_004957c0 *FUN_00497350(unsigned flags);    // the deleting destructor
 };
 
 // The groups, by number (vtable 0x731044; the game's +0x24)
 class Class_00731044 {
 public:
     virtual unsigned FUN_00404110();
-    virtual int FUN_004957c0(int a);
-    virtual int FUN_004959b0(int a);
+    virtual int FUN_004957c0(Class_0073d078 *stream);
+    virtual int FUN_004959b0(Class_0073d078 *stream);
     virtual Class_00731044 *FUN_0047ba50(unsigned flags);  // the deleting destructor
+
+    void FUN_004964a0(int size, int grow, int release);     // MFC's SetSize
+    void FUN_004967b0();                // the destructor
 
     Type_004957c0 *field_4;             // the elements
     int field_8;                        // how many
@@ -40,6 +51,8 @@ public:
 
 // Two words of a group's button (0x495a60 reads them from a saved game)
 struct Type_00490d20 {
+    __forceinline Type_00490d20() : field_0(-1), field_4(-1) {}
+
     int field_0;                        // a group's number
     int field_4;
 };
@@ -51,14 +64,20 @@ public:
 };
 
 // The words (0x14 bytes; vtable 0x731138)
-class Class_00731138 {
+class __declspec(novtable) Class_00731138 {
 public:
     virtual unsigned FUN_00404110();
-    virtual int FUN_004956d0(int a);
-    virtual int FUN_004d1c80(int a);
+    virtual int FUN_004956d0(Class_0073d078 *stream);
+    virtual int FUN_004d1c80(Class_0073d078 *stream);
     virtual Class_00731138 *FUN_00490720(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
+
+    typedef Type_00490d20 Element;
+
+    Class_00731138 *FUN_00490700();     // the constructor: empty
+    void FUN_00496470();                // the destructor
+    void FUN_00496290(int size, int grow, int release);     // MFC's SetSize
 
     __forceinline void destroy()        // its destructor, CArray's and then its base's
     {
@@ -80,10 +99,17 @@ public:
 
 // A building and the groups its vehicles go to (0x18 bytes)
 struct Type_00490760 {
+    __forceinline Type_00490760()
+    {
+        field_0 = 0;
+        construct_array(&field_4);
+    }
+
     Class_0073d150 *field_0;            // the building, held
     Class_00731138 field_4;             // by group
 
     void FUN_00490760();                // the destructor
+    Type_00490760 *FUN_004973f0(unsigned flags);    // the deleting destructor
 
     __forceinline void destroy()        // and inline
     {
@@ -97,9 +123,12 @@ struct Type_00490760 {
 class Class_00731034 {
 public:
     virtual unsigned FUN_00404110();
-    virtual int FUN_00495a60(int a);
-    virtual int FUN_00495c30(int a);
+    virtual int FUN_00495a60(Class_0073d078 *stream);
+    virtual int FUN_00495c30(Class_0073d078 *stream);
     virtual Class_00731034 *FUN_0047bb00(unsigned flags);  // the deleting destructor
+
+    void FUN_00496850(int size, int grow, int release);     // MFC's SetSize
+    void FUN_00496b70();                // the destructor
 
     // MFC's RemoveAt with a count of one, inline
     void remove_at(int index)
@@ -138,10 +167,15 @@ public:
 class Class_00731024 {
 public:
     virtual unsigned FUN_00404110();
-    virtual int FUN_004951f0(int a);
-    virtual int FUN_004954a0(int a);
+    virtual int FUN_004951f0(Class_0073d078 *stream);
+    virtual int FUN_004954a0(Class_0073d078 *stream);
     virtual Class_00731024 *FUN_00496c60(unsigned flags);  // the deleting destructor
 
+    typedef int (__cdecl *Order)(const Type_0047ae00 *a, const Type_0047ae00 *b);
+
+    Class_00731024 *FUN_00495e50(Order order);  // the constructor
+    void FUN_00495fe0();                // the destructor
+    void FUN_0047a580(int size, int grow, int release);     // MFC's SetSize
     int FUN_00477e00(int command);      // a command's index, or -1
     void FUN_00478340();                // none
     void FUN_00477e30(const Type_0047ae00 &command);    // one added; if it's there already, the two
@@ -152,7 +186,7 @@ public:
     int field_8;                        // how many
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
-    int (__cdecl *field_14)(const Type_0047ae00 *a, const Type_0047ae00 *b);
+    Order field_14;
 };
 
 // Where the interface shows an order's place: a building's to be put, a

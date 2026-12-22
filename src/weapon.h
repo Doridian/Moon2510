@@ -208,13 +208,25 @@ public:
     BYTE field_105;                     // 4: 0x4526f0 lets go of +0xf4
 };
 
-// Another mount (0x7c bytes): the kind 0x802
+// Another mount (0x7c bytes; vtable 0x73118c): the kind 0x802
 class Class_0073118c : public Class_0072f50c {
 public:
-    BYTE unknown_70[0x74 - 0x70];
-    unsigned field_74;                  // bits 0 to 3: 0x4b6aa0's and the three after it;
-                                        // 8 what 0x583ca0 looks for, 2 and 4 0x583e10
-    BYTE unknown_78[4];
+    static const Vftable vftable;
+
+    Class_0073118c *FUN_00497880();     // the constructor
+    // Its own functions in the base's slots
+    Class_0073118c *FUN_004978a0(unsigned flags);   // 3: the deleting destructor
+    int FUN_004978d0(Class_0073d078 *stream);   // 1: read
+    int FUN_00497930(Class_0073d078 *stream);   // 2: written
+    int FUN_004979a0(int entry);        // 6: made of an entry
+    int FUN_004979e0(int a);            // 40: a tick
+    void FUN_00497a30();                // what it does every 21 ticks
+
+    int field_70;                       // the ticks left: 21 at first
+    unsigned field_74;                  // its values' +0x4c, bits 0 to 3: 0x4b6aa0's and the
+                                        // three after it; 8 what 0x583ca0 looks for, 2 and 4
+                                        // 0x583e10
+    int field_78;                       // and +0x54: how far it turns in a tick
 };
 
 #endif

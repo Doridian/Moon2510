@@ -256,14 +256,12 @@ struct Type_0047ae00 {
         if (description)
             DAT_00757544(&field_24, description);
     }
+    Type_0047ae00 *FUN_0047ae00(unsigned flags);    // the deleting destructor
     __forceinline ~Type_0047ae00()
     {
-        field_24.release();
-        field_24.field_0 = 0;
-        field_1c.release();
-        field_1c.field_0 = 0;
-        field_14.release();
-        field_14.field_0 = 0;
+        field_24.destroy();
+        field_1c.destroy();
+        field_14.destroy();
     }
 };
 

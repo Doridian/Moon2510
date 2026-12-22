@@ -31,6 +31,7 @@ public:
     // inline.
     __forceinline void init();
     __forceinline void release();
+    __forceinline void destroy();       // its destructor: let go of, and 0
 
     void FUN_006fe590(unsigned length);     // a buffer of this length: only while there's none
     __forceinline void make(const char *text);  // a string of the text, made inline (below)
@@ -199,6 +200,12 @@ __forceinline void Type_006fe590::release()
         if (buffer->field_0 == 0)
             FUN_0071e2bc(buffer);
     }
+}
+
+__forceinline void Type_006fe590::destroy()
+{
+    release();
+    field_0 = 0;
 }
 
 __forceinline void Type_006fe590::ref(const Type_006fe590 *other)
