@@ -151,7 +151,9 @@ public:
 
     // The research queue (src/research.cpp)
     void FUN_0046e170(int item);        // the item researched (AddResearch's): out of the queue
-    void FUN_0046e880(int item);        // the item queued, after the ones it needs (0x116)
+    int FUN_0046e880(int item, int *refused);   // the item queued, after the ones it needs:
+                                        // whether any was; refused: 1 if one it needs is held back
+    void LS_00470090(int item);         // the same (0x152)
     void FUN_0046ea90(int item);        // the item out of the queue, paid back, and what needs it
     void FUN_0046ec50(int item);        // the item held, or let go on
     void FUN_0046ee30(int item);        // the items that need it out of the queue

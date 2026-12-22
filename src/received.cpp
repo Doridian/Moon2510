@@ -282,7 +282,7 @@ int Class_00730f90::FUN_00492230(BYTE **out, const Class_00732cc0 *record)
     if (!message || !DAT_00767a68)
         return 0;
     message->field_0 = 0;
-    message->field_4 = record->field_4c.field_0->field_8 + sizeof(Type_00492230) - 1;
+    message->field_4 = record->field_4c.field_0->field_8 * sizeof(WCHAR) + sizeof(Type_00492230) - 1;
     message->field_8 = player_number(field_8);
     message->field_c = record->field_4;
     message->field_10 = record->field_8;
@@ -297,7 +297,7 @@ int Class_00730f90::FUN_00492230(BYTE **out, const Class_00732cc0 *record)
     }
     message->field_54 = record->field_4c.field_0->field_8;
     if (message->field_54)
-        strncpy(message->field_58, record->field_4c.field_0->field_c, message->field_54);
+        wcsncpy(message->field_58, record->field_4c.field_0->field_c, message->field_54);
     return message->field_4;
 }
 
@@ -324,8 +324,8 @@ void Class_00730f90::FUN_00493800(const BYTE *bytes, int size, Class_00732cc0 *r
             return;
     }
     if (message->field_54) {
-        char name[256];
-        strncpy(name, message->field_58, message->field_54);
+        WCHAR name[256];
+        wcsncpy(name, message->field_58, message->field_54);
         name[message->field_54] = 0;
         record->field_4c.assign(name);
     }

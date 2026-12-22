@@ -995,6 +995,7 @@ public:
     int field_18c;                      // and once it has moved far enough
     int field_190;                      // where the mouse was
     int field_194;
+    int field_198;                      // 0 at first
 };
 
 // --- the players' dialogs (src/allies.cpp) -----------------------------------

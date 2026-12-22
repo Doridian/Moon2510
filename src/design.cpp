@@ -253,9 +253,9 @@ void Class_00734658::FUN_00502d30(int picture)
     int cost, time;
     int a, b, c, d;
     FUN_00509770(&record, &cost, &time, &a, &b, &c, &d);
-    int e, f, g, h;
+    int e, f, g, h, k;
     Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-    part->field_8->field_58->FUN_0052b390(&record, &e, &f, &g, &h);
+    part->field_8->field_58->FUN_0052b390(&record, &e, &f, &g, &h, &k);
     if (field_90 == 0) {
         FUN_00507c10(1, a, b, c, d);
         FUN_00508300(1, e, f, g, h);
@@ -428,7 +428,7 @@ void Class_00734658::FUN_004fee80()
             return;
     Class_0073badc *name = (Class_0073badc *)FUN_0062a140(0x6027);
     if (name)
-        name->FUN_0062b830(&field_1b0.field_68);
+        name->FUN_0062b830((Type_006fe590 *)&field_1b0.field_68);
     int script = ((Class_0073b744 *)FUN_0062a140(0x6028))->field_6c->selection();
     if (script != -1)
         field_1b0.field_8 = field_16c.field_4[script];
@@ -451,7 +451,7 @@ void Class_00734658::FUN_00504590()
 {
     Class_0073badc *control = (Class_0073badc *)FUN_0062a140(0x6027);
     if (control)
-        control->FUN_0062b830(&field_1b0.field_68);
+        control->FUN_0062b830((Type_006fe590 *)&field_1b0.field_68);
     int script = ((Class_0073b744 *)FUN_0062a140(0x6028))->field_6c->FUN_00409090();
     if (script != -1)
         *(IdWords *)&field_1b0.field_8 = *(const IdWords *)&field_16c.field_4[script];
@@ -461,9 +461,9 @@ void Class_00734658::FUN_00504590()
         Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
         Class_00732cc0 *old = part->field_8->field_58->FUN_0052d3a0(field_168);
         if (old) {
-            Type_006fe590 name;
+            LSType_00715ff0 name;
             int same = FUN_0052b650(&name, old)->is(field_1b0.field_68.chars());
-            drop_text(name);
+            name.release();
             if (same)
                 Class_00735134::FUN_0052bf90(&field_1b0);
         }

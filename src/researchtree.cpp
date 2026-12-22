@@ -73,6 +73,7 @@ Class_00734a04 *Class_00734a04::FUN_00511500()
     field_188 = 0;
     field_18c = 0;
     field_dc = 0;
+    field_198 = 0;
     return this;
 }
 
@@ -114,11 +115,11 @@ int Class_00734a04::FUN_005136c0(int x, int y, unsigned keys)
                 field_190 = x;
             }
         }
-        return 1;
+        return -1;
     }
     field_188 = 0;
     field_18c = 0;
-    return 0;
+    return -1;
 }
 
 void Class_00734a04::FUN_005138f0()
@@ -216,7 +217,7 @@ void Class_00734a04::FUN_00515380()
     for (int n = 0; n < field_160.field_8; n++) {
         if (field_160.field_4[n] && field_160.field_4[n]->FUN_00546c50_s3()) {
             field_160.field_4[n]->FUN_0063aa60();
-            Class_0073c668 *none = *(Class_0073c668 *const *)&DAT_00733cb0;
+            Class_0073c668 *none = 0;
             set_window(field_160.field_4[n], none);
         }
     }
@@ -326,6 +327,26 @@ void Class_00734a04::FUN_005165f0(Type_00511020 *place, int by, Class_00734aac *
         FUN_005165f0(place->field_1c.field_4[i], by, taken);
 }
 
+// Whether an item can be at the top of the tree: all it needs are items that
+// are had and need nothing but themselves
+extern "C" int __stdcall LS_00516cf0(const Class_00735bb0 *item, Class_0072cd70 *items)
+{
+    if (item->field_30 == 0)
+        return 1;
+    int i;
+    for (i = 0; i < item->field_30; i++) {
+        int need = item->field_34[i];
+        if (need == item->field_4)
+            break;
+        const Class_00735bb0 *needed = &DAT_00767ac0.field_18.field_4[need];
+        if (needed->field_30 != 1 || needed->field_34[0] != need)
+            break;
+        if (items->index_of(need) == -1)
+            break;
+    }
+    return i == item->field_30;
+}
+
 void Class_00734a04::FUN_005154e0()
 {
     Class_0072cd70 *hidden = &DAT_00767a68->FUN_0047e0a0()->field_8->field_58->field_54;
@@ -338,7 +359,7 @@ void Class_00734a04::FUN_005154e0()
         for (int n = 0; n < count; n++) {
             Class_00735bb0 *item = &DAT_00767ac0.field_18.field_4[n];
             if ((item->field_8 == race || !item->field_8) && item->field_24 == kind
-                && !item->field_30 && hidden->index_of(n) == -1) {
+                && LS_00516cf0(item, items) && hidden->index_of(n) == -1) {
                 rows = row;
                 Type_00511020 *place =
                     FUN_005158e0(0, n, DAT_00767a68->FUN_0047e0a0(), race, hidden, items, queue,

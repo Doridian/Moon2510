@@ -57,18 +57,32 @@ void Class_00730a1c::FUN_0046e170(int item)
     field_5c->FUN_00576eb0(item);
 }
 
-// The item queued, after each item it needs that the player hasn't got
-// and isn't queued (the player's command 0x116). If nothing is being
-// researched and there are labs, the first entry ready is begun.
-void Class_00730a1c::FUN_0046e880(int item)
+// The player's command 0x152
+void Class_00730a1c::LS_00470090(int item)
 {
+    int refused = 0;
+    FUN_0046e880(item, &refused);
+}
+
+// The item queued, after each item it needs that the player hasn't got
+// and isn't queued, unless it or one of those is held back (the part's
+// field_54). If nothing is being researched and there are labs, the first
+// entry ready is begun.
+int Class_00730a1c::FUN_0046e880(int item, int *refused)
+{
+    int queued = 0;
     if (FUN_0046f0a0(item) != -1)
-        return;
+        return 0;
+    int needs_refused = 0;
     Class_00735bb0 *it = &DAT_00767ac0.field_18.field_4[item];
     for (int i = 0; i < it->field_30; i++) {
         int need = it->field_34[i];
         if (need != item && field_58->field_c.index_of(need) == -1)
-            FUN_0046e880(it->field_34[i]);
+            queued |= FUN_0046e880(it->field_34[i], &needs_refused);
+    }
+    if (field_58->field_54.index_of(item) != -1 || needs_refused) {
+        *refused = 1;
+        return queued;
     }
     Type_0046e880 entry;
     entry.field_0 = item;
@@ -83,6 +97,7 @@ void Class_00730a1c::FUN_0046e880(int item)
             FUN_0046f0f0();
     }
     renumber();
+    return 1;
 }
 
 // The item out of the queue (the player's command 0x117): what each part
@@ -169,9 +184,11 @@ void Class_00730a1c::FUN_0046ef20()
         field_160 = 0;
         Type_0046e880 *entry = &field_12c.field_4[field_140];
         int left = entry->field_1c - entry->field_8;
-        if (entry->field_20 > 20)
-            field_168 = left / (entry->field_20 / 20) + 1;
-        else
+        if (entry->field_20 > 20) {
+            field_168 = left / (entry->field_20 / 20);
+            if (left % (entry->field_20 / 20))
+                field_168 = left / (entry->field_20 / 20) + 1;
+        } else
             field_168 = left;
     }
     if (field_148 == 0) {
@@ -198,7 +215,7 @@ int Class_00730a1c::FUN_0046f0d0(int time)
 
 // The entry chosen (field_140) begun if there are labs and its item has
 // what it needs: what's left to pay spread over the twentieths of its
-// time, then over the labs. If it can't begin and isn't held, it waits
+// time, rounded up. If it can't begin and isn't held, it waits
 // and nothing is chosen.
 void Class_00730a1c::FUN_0046f0f0()
 {
@@ -211,8 +228,8 @@ void Class_00730a1c::FUN_0046f0f0()
         int time = field_12c.field_4[field_140].field_20;
         if (time > 20) {
             field_168 = left / (time / 20);
-            if (field_168 % field_148)
-                field_168 = field_168 / field_148 + field_148;
+            if (left % (time / 20))
+                field_168 = left / (time / 20) + 1;
         } else
             field_168 = left;
         return;

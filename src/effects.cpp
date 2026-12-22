@@ -743,7 +743,8 @@ int Class_00737df8::FUN_0054fec0(int x, int y, unsigned layer, Class_0072b6fc **
             ++object->field_8;
         release(old);
         if (object != (Class_0072b6fc *)(Class_00730aec *)this && object->FUN_00546c50_s302()
-            && (!object->FUN_0049bd90_s45() || object->FUN_0049bd90_s46())) {
+            && (!object->FUN_0049bd90_s45() || object->FUN_0049bd90_s46())
+            && object->field_24.layer() == layer) {
             if (object->field_54) {
                 Type_004127b0 position(object->field_24.field_0, object->field_24.field_2,
                                        object->field_24.field_4);
