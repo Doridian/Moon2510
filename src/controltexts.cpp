@@ -120,6 +120,15 @@ Class_0073ba34 *Class_0073ba34::LS_006384e0()
     return this;
 }
 
+// A slider's and a scroll bar's
+Class_0073bf7c *Class_0073bf7c::LS_0063ca50()
+{
+    construct_control(this);
+    field_68 = 0;
+    set_vftable(this, &vftable);
+    return this;
+}
+
 // --- made --------------------------------------------------------------------------------
 
 int Class_0073b310::LS_00638770(const char *text, unsigned flags, const RECT *rect,

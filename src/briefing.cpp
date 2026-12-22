@@ -430,16 +430,16 @@ Class_0073b100 *Class_0073b100::FUN_00626560(unsigned flags)
 // The next line of the credits' file that says something: without the spaces
 // before it and the control characters after it, "//" comments passed over;
 // 0 at the end
-extern "C" char *__stdcall FUN_00626cd0(Class_0073d078 *file, char *line)
+extern "C" WCHAR *__stdcall FUN_00626cd0(Class_0073d078 *file, WCHAR *line)
 {
     while (!(file->field_8 & 1)) {
-        Class_0073d078 *read = file->FUN_006f4200(line, 0x104, '\n');
+        Class_0073d078 *read = file->LS_0070bc40(line, 0x104, '\n');
         if (!(read->field_4 & 3) || read->field_8)
             break;
-        char *start = line;
+        WCHAR *start = line;
         while (*start == ' ' || *start == '\t')
             start++;
-        for (int length = strlen(line); length; length--) {
+        for (int length = wcslen(line); length; length--) {
             if (line[length - 1] >= ' ' || line[length - 1] <= 0)
                 break;
             line[length - 1] = 0;
