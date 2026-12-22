@@ -218,20 +218,6 @@ void Class_00734658::LS_00507eb0()
 TEXT_ELSEWHERE(DAT_00780d04, FUN_00505ca0)
 extern "C" BYTE DAT_00780d08;
 
-// An entry's name in the player's language, by its id, or an empty text
-static __forceinline void name_of(int id, LSType_00715ff0 &name)
-{
-    if ((id & 0xffff) < DAT_00767ac0.field_4.field_4[id >> 16].field_c) {
-        Type_006fe590 key;
-        key.make("translate");
-        key.append(DAT_00767ac0.field_4.field_4[id >> 16].field_10[id & 0xffff].field_4);
-        if (!look_up_text(&name, key.field_0->field_c))
-            empty_text(name);
-        key.release();
-    } else
-        empty_text(name);
-}
-
 void Class_00734658::FUN_005058d0(int model)
 {
     START_STATIC(DAT_00780d04, DAT_00780d08, 1, FUN_00505ca0)

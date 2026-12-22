@@ -6740,7 +6740,7 @@
 0062f4c0	0040d9f0	func	calls+vtable	50
 0062f4d0	0063c8f0	func	vtable	100
 0062f570	0063c930	func	data+vtable+order	77
-0062f630	0054c0a0	func	read	100
+0062f630	0063ca20	func	read	100
 0062f640	0063ca30	func	vtable+order	82
 0062f660	0063fb90	func	data+vtable	71
 0062f6d0	0063ca70	func	calls+data+order	60

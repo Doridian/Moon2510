@@ -145,25 +145,6 @@ extern "C" void __stdcall FUN_00624ad0(Class_0073b1bc *dialog, LSType_00715ff0 t
     text.release();
 }
 
-extern "C" void __stdcall FUN_006250d0(Class_0073b1bc *window, LSType_00715ff0 text, RECT *rect)
-{
-    int start = 0;
-    int width = rect->right - DAT_00a3d2ec[2]->found_font_first(0)->field_5c[' '].field_2 * 2
-                - rect->left;
-    do {
-        Class_0073b310 *shown = (Class_0073b310 *)FUN_006f32e0(sizeof(Class_0073b310));
-        if (shown)
-            shown = shown->FUN_0062bab0();
-        LSType_00715ff0 line;
-        shown->FUN_0062baf0(LS_006300f0(&line, &text, &start, width, 1)->field_0->field_c,
-                            0x90000000, rect, window, 0xffff, 0);
-        line.destroy();
-        rect->bottom = rect->bottom * 2 - rect->top;
-        rect->top += (rect->bottom - rect->top) / 2;
-    } while (start > 0);
-    text.release();
-}
-
 extern "C" LSType_00715ff0 *__stdcall LS_006300f0(LSType_00715ff0 *out, LSType_00715ff0 *text,
                                                   int *start, int width, int fill)
 {
