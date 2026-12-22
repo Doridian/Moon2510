@@ -1024,7 +1024,7 @@ void Class_0072c744::FUN_0041ee30(Class_0072c744 *building)
 {
     for (int i = 0; i < field_158.field_8; i++) {
         if (field_158.field_4[i] == building) {
-            FUN_0041d6a0(0);
+            building->FUN_0041d6a0(0);
             List<Inline>::remove_at(&field_158, i);
             if (building->field_fc == 0x16 || building->field_fc == 0x17) {
                 field_16c -= building->field_16c;

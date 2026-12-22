@@ -227,7 +227,7 @@ int Class_0073af5c::FUN_00602090(Class_0073d078 *stream, Class_0073af84 *node)
         return 0;
     for (int i = 0; i < count; i++) {
         FUN_005ef9a0(stream);
-        if (_strnicmp(DAT_009dc4d8, "Line", 4))
+        if (_strnicmp(DAT_009dc4d8, "Slot", 4))
             return 0;
         char kind[2] = { 0, 0 };
         int number;

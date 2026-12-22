@@ -11,9 +11,11 @@
 #include "string.h"
 
 // The blocks a table's entries come from (MFC's CPlex shape): each block
-// a link, then its entries
+// a link and a dword nothing uses, then its entries (0x6ffe20 makes room for
+// both, and the entries start at +8)
 struct Type_006ffe20 {
     Type_006ffe20 *field_0;             // the next block
+    BYTE unknown_4[4];
 
     void FUN_006ffe50();                // the chain given back, from this block on
 };
