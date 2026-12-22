@@ -671,7 +671,7 @@ void Class_00730a1c::FUN_00472070(int level, int number)
             }
 }
 
-void Class_00730a1c::FUN_004725e0(Class_0072b6fc *vehicle, int count)
+void Class_00730a1c::FUN_004725e0(Class_0072b6fc *vehicle, int count, int speed)
 {
     field_114 -= count;
     field_118[part_index(this, vehicle->FUN_00477690())] -= count;

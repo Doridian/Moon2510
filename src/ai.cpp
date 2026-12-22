@@ -523,7 +523,7 @@ static __forceinline void research(Class_0073aa64 *ai, unsigned id)
     int item = ai->FUN_005749d0(id);
     if (item < 0)
         return;
-    ai->field_8->FUN_0046e880(item);
+    ai->field_8->LS_00470090(item);
 }
 
 void Class_0073aa64::FUN_00573ed0()

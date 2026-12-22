@@ -186,6 +186,51 @@ void Class_00733b90::FUN_004c8150(Class_00730a1c *player)
         } else
             set_voice(field_d8, (Type_00675a30 *)DAT_00733b8c);
     }
+    // The commands a script has to enable
+    if (field_288.FUN_0052e210(0x12c) == -1)
+        field_288.FUN_0052e030(0x12c);
+    if (field_288.FUN_0052e210(0x13a) == -1)
+        field_288.FUN_0052e030(0x13a);
+    if (field_288.FUN_0052e210(0x13b) == -1)
+        field_288.FUN_0052e030(0x13b);
+    if (field_288.FUN_0052e210(0x13c) == -1)
+        field_288.FUN_0052e030(0x13c);
+    if (field_288.FUN_0052e210(0x13d) == -1)
+        field_288.FUN_0052e030(0x13d);
+    if (field_288.FUN_0052e210(0x13e) == -1)
+        field_288.FUN_0052e030(0x13e);
+    if (field_288.FUN_0052e210(0x13f) == -1)
+        field_288.FUN_0052e030(0x13f);
+    LS_004d0bc0(0x140, 0);
+    LS_004d0bc0(0x141, 0);
+    LS_004d0bc0(0x142, 0);
+    LS_004d0bc0(0x143, 0);
+    LS_004d0bc0(0x144, 0);
+    LS_004d0bc0(0x145, 0);
+    LS_004d0bc0(0x146, 0);
+    LS_004d0bc0(0x147, 0);
+    LS_004d0bc0(0x148, 0);
+    LS_004d0bc0(0x149, 0);
+}
+
+// The command 0x165's: each of its units' shields made the best there is
+#define BETTER_SHIELDS(list)                                                                \
+    {                                                                                       \
+        int i = -1;                                                                         \
+        while (List<Inline>::next_live(list, i)) {                                          \
+            Class_0072b6fc *unit = static_cast<Class_0072b6fc *>(list->field_4[i]);         \
+            if (unit->FUN_00410c90())                                                       \
+                unit->FUN_00411b10();                                                       \
+        }                                                                                   \
+    }
+void Class_00733b90::LS_004c9dd0()
+{
+    if (field_8->field_58->field_1b4[6].field_8) {
+        BETTER_SHIELDS(field_2c)
+        BETTER_SHIELDS(field_30)
+        if (field_8->field_2c == 3)
+            BETTER_SHIELDS(field_280)
+    }
 }
 
 // --- money ------------------------------------------------------------------
@@ -327,7 +372,7 @@ int Class_00733b90::FUN_004c96e0(Class_0072dd94 *command)
 {
     switch (command->field_c) {
     case 0x152:
-        field_8->FUN_0046e880(command->field_18);
+        field_8->LS_00470090(command->field_18);
         return 1;
     case 0x153:
         field_8->FUN_0046ea90(command->field_18);
@@ -361,6 +406,15 @@ int Class_00733b90::FUN_004c96e0(Class_0072dd94 *command)
         return 1;
     case 0x162:
         field_8->FUN_00472070(command->field_10[0], command->field_1c);
+        return 1;
+    case 0x163:
+        field_8->field_294 = command->field_10[0];
+        return 1;
+    case 0x164:
+        field_8->field_298 = command->field_10[0];
+        return 1;
+    case 0x165:
+        LS_004c9dd0();
         return 1;
     case 0x159:
         FUN_0046fe00(command->field_10[0], command->field_10[1]);
@@ -400,14 +454,16 @@ void Class_00733b90::FUN_004ca760(int player, int amount)
 
 void Class_00733b90::FUN_004cb390(Type_00675a30 *voice, int message, int a)
 {
-    if (message != -1 && voice && field_50.FUN_0054fa70(message))
+    if (message != -1 && voice && field_50.FUN_0054fa70(message)
+        && !(field_c->field_20->field_7c & 4))
         FUN_00675530(0, voice, message, a);
 }
 
 void Class_00733b90::FUN_004cb3d0(Type_00675a30 *voice, int message,
                                   const Type_004127b0 *position, int a)
 {
-    if (message != -1 && voice && field_50.FUN_0054fa70(message)) {
+    if (message != -1 && voice && field_50.FUN_0054fa70(message)
+        && !(field_c->field_20->field_7c & 4)) {
         field_8->FUN_00473420(position);
         FUN_00675530(0, voice, message, a);
     }
@@ -416,6 +472,8 @@ void Class_00733b90::FUN_004cb3d0(Type_00675a30 *voice, int message,
 // A message said, if it's long enough since it last was: through the
 // player's part that's shown, for those that ask for it, and after three
 // seconds if another was said since
+extern "C" int LSDAT_00a60fb0;            // while set, the messages 9 to 11 aren't spoken
+
 void Class_00733b90::FUN_004cb420(int message, int wait)
 {
     if (field_14) {
@@ -425,10 +483,12 @@ void Class_00733b90::FUN_004cb420(int message, int wait)
                 return;
             }
             field_dc = DAT_00767a50;
-            if (field_d8)
+            if (field_d8 && (message < 9 || message > 11 || !LSDAT_00a60fb0)
+                && !(field_c->field_20->field_7c & 8))
                 FUN_006755b0(field_d8, message);
         }
-    } else if (DAT_00749010[message] && field_8->field_54) {
+    } else if (DAT_00749010[message] && field_8->field_54
+               && !(field_c->field_20->field_7c & 8)) {
         for (int level = 0; level < 4; level++)
             if (field_8->FUN_0046ded0(level) && field_8->FUN_0046ded0(level)->field_14) {
                 field_8->FUN_0046ded0(level)->FUN_004cb420(message, wait);
@@ -447,10 +507,12 @@ void Class_00733b90::FUN_004cb510(int message, const Type_004127b0 *position, in
                 return;
             }
             field_dc = DAT_00767a50;
-            if (field_d8)
+            if (field_d8 && (message < 9 || message > 11 || !LSDAT_00a60fb0)
+                && !(field_c->field_20->field_7c & 8))
                 FUN_006755b0(field_d8, message);
         }
-    } else if (DAT_00749010[message] && field_8->field_54) {
+    } else if (DAT_00749010[message] && field_8->field_54
+               && !(field_c->field_20->field_7c & 8)) {
         for (int level = 0; level < 4; level++)
             if (field_8->FUN_0046ded0(level) && field_8->FUN_0046ded0(level)->field_14) {
                 field_8->FUN_0046ded0(level)->FUN_004cb510(message, position, wait);
@@ -746,9 +808,9 @@ void Class_00733b90::FUN_004ce2e0(Class_0072b6fc *a, int b, int c, int d, int e)
     field_8->FUN_00472170(a, b, c, d, e);
 }
 
-void Class_00733b90::FUN_004ce310(Class_0072b6fc *a, int count)
+void Class_00733b90::FUN_004ce310(Class_0072b6fc *a, int count, int speed)
 {
-    field_8->FUN_004725e0(a, count);
+    field_8->FUN_004725e0(a, count, speed);
 }
 
 void Class_00733b90::FUN_004ce330(int a, int x, int y, int z, int angle, int number,
@@ -773,8 +835,6 @@ int Class_00733b90::FUN_004cf5c0(Class_00733b90 *from, Class_00733b90 *to)
 // carries: a unit with bit 0 of its slot 294, or of the kind 0x8c00101
 extern "C" int __stdcall FUN_004cba20(Class_0072b6fc *unit)
 {
-    if (!(unit->FUN_00546c40_s294() & 1) && (unit->FUN_00404110() & 0x8c00101) != 0x8c00101)
-        return 0;
     int cost = unit->field_10[4];
     int shield = unit->field_10[25];
     if (shield != -1 && unit->field_a8 != -1) {
@@ -797,6 +857,18 @@ extern "C" int __stdcall FUN_004cba20(Class_0072b6fc *unit)
 
 // A vehicle added: made (kind 0), there from the start (1), given (2) or
 // come from another level (3)
+// The same for a unit that counts as military, 0 for another
+static __forceinline int military_cost(Class_0072b6fc *unit)
+{
+    if ((unit->FUN_00546c40_s294() & 1) || (unit->FUN_00404110() & 0x8c00101) == 0x8c00101)
+        return FUN_004cba20(unit);
+    return 0;
+}
+extern "C" int __stdcall LS_004cc3f0(Class_0072b6fc *unit)
+{
+    return military_cost(unit);
+}
+
 void Class_00733b90::FUN_004cb670(Class_0072b6fc *vehicle, int kind, int a)
 {
     if (!field_40)
@@ -805,19 +877,19 @@ void Class_00733b90::FUN_004cb670(Class_0072b6fc *vehicle, int kind, int a)
     int amount;
     switch (kind) {
     case 0:
-        if (field_8->LS_0054c0a0() && (amount = FUN_004cba20(vehicle)) > 0)
+        if (field_8->LS_0054c0a0() && (amount = LS_004cc3f0(vehicle)) > 0)
             field_8->FUN_004734d0(amount);
     case 1:
         field_134.field_54++;
         break;
     case 2:
         field_134.field_58++;
-        if (field_8->LS_0054c0a0() && (amount = FUN_004cba20(vehicle)) > 0)
+        if (field_8->LS_0054c0a0() && (amount = military_cost(vehicle)) > 0)
             field_8->FUN_004734d0(amount);
         break;
     case 3:
         field_134.field_5c++;
-        if (field_8->LS_0054c0a0() && (amount = FUN_004cba20(vehicle)) > 0)
+        if (field_8->LS_0054c0a0() && (amount = military_cost(vehicle)) > 0)
             field_8->FUN_004734d0(amount);
         break;
     }
@@ -853,17 +925,17 @@ void Class_00733b90::FUN_004cb810(Class_0072b6fc *vehicle, int kind)
     case 0:
         field_134.field_60++;
         field_134.field_ec[vehicle->field_ba]++;
-        if (field_8->LS_0054c0a0() && (amount = FUN_004cba20(vehicle)) > 0)
+        if (field_8->LS_0054c0a0() && (amount = military_cost(vehicle)) > 0)
             field_8->FUN_004734f0(amount);
         break;
     case 1:
         field_134.field_64++;
-        if (field_8->LS_0054c0a0() && (amount = FUN_004cba20(vehicle)) > 0)
+        if (field_8->LS_0054c0a0() && (amount = military_cost(vehicle)) > 0)
             field_8->FUN_004734f0(amount);
         break;
     case 2:
         field_134.field_68++;
-        if (field_8->LS_0054c0a0() && (amount = FUN_004cba20(vehicle)) > 0)
+        if (field_8->LS_0054c0a0() && (amount = military_cost(vehicle)) > 0)
             field_8->FUN_004734f0(amount);
         break;
     }
@@ -1346,7 +1418,7 @@ void Class_00733b90::FUN_004ca660(int player, Class_0072b384 *objects)
             if (unit->FUN_00477690() == this && (unit->field_4 & 2) && (unit->field_4 & 4)
                 && (unit->FUN_00404110() & 0xc00101) == 0xc00101) {
                 if (part->field_8->LS_0054c0a0()) {
-                    int amount = FUN_004cba20(unit);
+                    int amount = military_cost(unit);
                     if (amount > part->field_8->FUN_004734c0())
                         continue;
                 }
@@ -1417,7 +1489,8 @@ void Class_00733b90::FUN_004ca820(GUID script, Class_0072b384 *objects)
     for (int i = 0; i < count; i++) {
         Class_0073d150 *object = objects->field_4[i];
         Class_00733594 *unit = static_cast<Class_00733594 *>(object);
-        if (unit->FUN_00477690() == this && (unit->field_4 & 2) && (unit->field_4 & 4)) {
+        if (unit->FUN_00477690() == this && (unit->field_4 & 2)
+            && ((unit->field_4 & 4) || (unit->FUN_00404110() & 0x20101) == 0x20101)) {
             if ((unit->FUN_00404110() & 0x400101) == 0x400101)
                 unit->FUN_00535fa0(script);
             else if ((unit->FUN_00404110() & 0x20101) == 0x20101)
@@ -1446,6 +1519,12 @@ Class_00733b90 *Class_00733b90::FUN_004c73b0()
     field_12c = 0;
     field_134.FUN_005263c0();
     field_280 = 0;
+    field_288.field_4 = 0;
+    field_288.field_10 = 0;
+    field_288.field_c = 0;
+    field_288.field_8 = 0;
+    field_288.field_14 = FUN_004389c0;
+    set_vftable(&field_288, &Class_0072cd70::vftable);
     set_vftable(this, &vftable);
     field_48 = 0;
     field_8 = 0;
@@ -1470,6 +1549,9 @@ Class_00733b90 *Class_00733b90::FUN_004c73b0()
         field_12c->give_up();
     field_12c = made;
     field_284 = 0;
+    field_2c8 = 0x200;
+    memset(field_2a0, 0x32, sizeof field_2a0);
+    field_2c5 = 0x32;
     return this;
 }
 
@@ -1507,6 +1589,7 @@ void Class_00733b90::FUN_004c7660()
         delete_words(field_44);
         field_44 = next;
     }
+    field_288.FUN_00438a50();
     drop_list(field_280);
     field_134.field_11c.release();
     field_134.field_11c.field_0 = 0;

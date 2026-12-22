@@ -124,7 +124,7 @@ public:
     void FUN_00471870(Class_0072dd94 *command, Class_00733b90 *part);   // 0x124's, 0x125's
     void FUN_00472070(int level, int number);   // 0x126's: an order taken back
     void FUN_00472170(Class_0072b6fc *a, int b, int c, int d, int e);
-    void FUN_004725e0(Class_0072b6fc *a, int count);
+    void FUN_004725e0(Class_0072b6fc *a, int count, int speed);
     void FUN_00472650(int a, int x, int y, int z, int angle, int number,
                       Class_0073d150 *orderer);     // one on its way arrived
     int FUN_00472340(Class_0072dd94 *command, Class_00733b90 *part, Class_0073d150 *orderer,
@@ -151,6 +151,7 @@ public:
 
     // The research queue (src/research.cpp)
     void FUN_0046e170(int item);        // the item researched (AddResearch's): out of the queue
+    void LS_00470090(int item);         // 0x46e880, given a 0 of its own to count in
     void FUN_0046e880(int item);        // the item queued, after the ones it needs (0x116)
     void FUN_0046ea90(int item);        // the item out of the queue, paid back, and what needs it
     void FUN_0046ec50(int item);        // the item held, or let go on
@@ -589,7 +590,9 @@ public:
     void FUN_004ce2a0(Class_0072b6fc *a);
     void FUN_004ce2c0(Class_0072c744 *building);
     void FUN_004ce2e0(Class_0072b6fc *a, int b, int c, int d, int e);
-    void FUN_004ce310(Class_0072b6fc *a, int count);
+    void FUN_004ce310(Class_0072b6fc *a, int count, int speed);
+    void LS_004d0bc0(int type, int enabled);    // a command enabled or not
+    void LS_004c9dd0();                 // the best shield there is for each of its units
     void FUN_004ce330(int a, int x, int y, int z, int angle, int number,
                       Class_0073d150 *orderer);
     void FUN_004cf5a0(Class_0072b6fc *a);
