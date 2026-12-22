@@ -210,4 +210,11 @@ public:
 extern "C" LSType_00715ff0 *__stdcall FUN_0052b650(LSType_00715ff0 *out, const Class_00732cc0 *record);
 extern "C" LSType_00715ff0 *__stdcall FUN_0052baf0(LSType_00715ff0 *out, const Type_004b9770 *design);
 
+// Whether a record makes a design, its script and its name with it
+static __forceinline int makes(Class_00732cc0 *record, const Type_004b9770 &design)
+{
+    return record->FUN_004b9700(&design) && record->field_1c == design.field_8
+        && record->field_4c.is(design.field_68.chars());
+}
+
 #endif

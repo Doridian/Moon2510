@@ -26,7 +26,18 @@ struct Type_0075eb70 {
     int field_4;                        // the key, or 0
     int field_8;                        // the one held with it, or 0
 };
-extern "C" Type_0075eb70 DAT_0075eb70[170];
+extern "C" Type_0075eb70 DAT_0075eb70[210];
+
+// The options as their window has them (0xa84 bytes; 0x405650 fills it): the
+// keys at its end
+struct Type_00759ea8 {
+    BYTE unknown_00[0xa8];
+    int field_a8;                       // minutes between the saves of its own
+    Type_0075eb70 field_ac[210];        // the keys, by the commands' places
+};
+
+extern "C" unsigned LSDAT_009f1b1c;     // what the scripts keep the player from (0x574c50):
+                                        // bits 0 to 2 the commands 153, 152 and 154
 
 extern "C" BYTE DAT_00a3d420[];         // the keyboard's state (DirectInput's: 0x80 down)
 extern "C" int FUN_00459290();          // the first of the six keys of DAT_00743028 that's

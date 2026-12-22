@@ -51,7 +51,7 @@ int Class_007310a8::FUN_00494ab0(const WCHAR *text, int wide)
         START_STATIC(DAT_0076bfa4, DAT_0076bfac, 2, FUN_00494e70)
         if (!DAT_0076bfa8.field_0->field_8)
             look_up_text(&DAT_0076bfa8, "translateBuildingCopulaMoneyShort");
-        FUN_00408c50(&DAT_0076bfa4, DAT_0076bfa8.field_0->field_c, field_88);
+        LS_00408f00(&DAT_0076bfa4, DAT_0076bfa8.field_0->field_c, field_88);
         LSType_00715ff0 line, both;
         share(field_5c, *LS_00716de0(&both, LS_00716ea0(&line, &field_80, L"\n"), &DAT_0076bfa4));
         both.release();
@@ -107,7 +107,7 @@ int Class_007310a8::FUN_00494ed0(DWORD ticks)
         START_STATIC(DAT_0076bf98, DAT_0076bfa0, 2, FUN_00495190)
         if (!DAT_0076bf9c.field_0->field_8)
             look_up_text(&DAT_0076bf9c, "translateBuildingCopulaMoneyShort");
-        FUN_00408c50(&DAT_0076bf98, DAT_0076bf9c.field_0->field_c, field_88);
+        LS_00408f00(&DAT_0076bf98, DAT_0076bf9c.field_0->field_c, field_88);
         share(field_5c, field_80);
         field_5c.append('\n');
         field_5c.append(DAT_0076bf98.field_0->field_c);

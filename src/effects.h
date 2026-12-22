@@ -137,7 +137,10 @@ public:
     int FUN_004c0040();                 // whether it's a bridge, a wall or another of the kinds
                                         // that join
     void FUN_004c0080(WORD layers);     // seen by more players: shown, if the one here's among them
+    void FUN_004c0eb0(Type_006fe590 *out);  // as the text the console makes it of
     void FUN_004c0f20(BYTE direction);  // its +0x68 set
+    void FUN_004c0f30(int x, int y, int height, int way);   // the corners of its tile no higher
+                                        // than under it, but at an end, by its way
     void FUN_004c0400();                // the bridges beside it, each told
     void FUN_004c0610(int side);        // one to be beside it, on a side: its piece chosen again
     void FUN_004c0710();

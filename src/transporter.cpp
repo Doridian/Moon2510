@@ -7,11 +7,14 @@
 #include <windows.h>
 #include "transporter.h"
 #include "angles.h"
+#include "command.h"
 #include "globals.h"
+#include "interface.h"
 #include "level.h"
 #include "mapfind.h"
 #include "mesh.h"
 #include "player.h"
+#include "script.h"
 #include "serial.h"
 
 // The null object this file's functions store in a slot they clear: 0
@@ -374,9 +377,9 @@ int LSClass_00754f10::LS_00550ae0()
             }
         } else {
             if (field_19c == TAKES && unit)
-                unit->FUN_00547ac0_s108(
+                unit->FUN_00547ac0_s108((BYTE)(
                     field_198->field_10[0x60 / 4] +
-                    (angle_of(tile_x() - field_1a0.field_0, tile_y() - field_1a0.field_2) & 0xe0));
+                    (angle_of(tile_x() - field_1a0.field_0, tile_y() - field_1a0.field_2) & 0xe0)));
             FUN_004a8fc0(way_to_tile(unit), 0);
         }
         FUN_00535bb0(STATE_TURNING);
@@ -666,6 +669,89 @@ int LSClass_00754f10::LS_00552300()
 void LSClass_00754f10::LS_00552310(Type_004127b0 *point)
 {
     point->copy(field_1ac);
+}
+
+// --- its script's commands ---------------------------------------------------------
+
+// The commands only one that flies has, and those only one that carries something has
+static __forceinline int wants_flying(int command)
+{
+    return command == 6 || command == 0x32 || command == 0x33;
+}
+
+static __forceinline int wants_carried(int command)
+{
+    return command >= 0x30 && command <= 0x33;
+}
+
+// What a script says of a command, inline here (0x536230 and those after it)
+static __forceinline const WCHAR *name_of(Type_006ce670 *script, int slot)
+{
+    Class_0073cf04 *code = script->field_8.field_0;
+    if (code->field_84.field_4[slot].field_0)
+        return code->FUN_006cfa00(slot, script->variables());
+    return LSDAT_0077ae2c;
+}
+
+static __forceinline const WCHAR *second_of(Type_006ce670 *script, int slot)
+{
+    Class_0073cf04 *code = script->field_8.field_0;
+    if (code->field_84.field_4[slot].field_0)
+        return code->FUN_006cfb20(slot);
+    return LSDAT_0077ae2c;
+}
+
+static __forceinline const WCHAR *description_of(Type_006ce670 *script, int slot)
+{
+    Class_0073cf04 *code = script->field_8.field_0;
+    if (code->field_84.field_4[slot].field_0)
+        return code->FUN_006cfb60(slot);
+    return LSDAT_0077ae2c;
+}
+
+static __forceinline int flag_of(Type_006ce670 *script, int slot, int flag)
+{
+    Class_0073cf04 *code = script->field_8.field_0;
+    if (code->field_84.field_4[slot].field_0)
+        return code->FUN_006cfbd0(slot) & flag;
+    return 0;
+}
+
+static __forceinline int key_of(Type_006ce670 *script, int slot)
+{
+    Class_0073cf04 *code = script->field_8.field_0;
+    if (code->field_84.field_4[slot].field_0)
+        return code->FUN_006cfba0(slot);
+    return 0;
+}
+
+void LSClass_00754f10::LS_00552340(Class_00731024 *commands)
+{
+    for (int i = 5; i <= 0x8a; i++) {
+        const WCHAR *name = name_of(field_f4, i);
+        if (name && *name && (flies() || !wants_flying(i)) &&
+            (field_198->carried() || !wants_carried(i))) {
+            const WCHAR *second = second_of(field_f4, i);
+            const WCHAR *description = description_of(field_f4, i);
+            int d = flag_of(field_f4, i, 1);
+            int c = flag_of(field_f4, i, 2);
+            int key = key_of(field_f4, i);
+            Type_0047ae00 made;
+            made.set(i, 0, key, name, second, description, c, d);
+            commands->FUN_00477e30(made);
+        }
+    }
+}
+
+int LSClass_00754f10::LS_005526d0(int command)
+{
+    if (command >= 5 && command <= 0x8a) {
+        const WCHAR *name = name_of(field_f4, command);
+        if (name && *name && (flies() || !wants_flying(command)) &&
+            (field_198->carried() || !wants_carried(command)))
+            return 1;
+    }
+    return 0;
 }
 
 // --- what its script asks -----------------------------------------------------

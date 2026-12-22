@@ -263,19 +263,19 @@ static __forceinline void add(HeldObject<Class_0073cf64> &list, LSClass_0075a964
     function->less();
 }
 
-Class_0073cf38 *Class_0073cf38::FUN_006ee630(LSClass_0075a964 *state)
+Class_0073cf38 *Class_0073cf38::FUN_006ee6e0(LSClass_0075a964 *state)
 {
     add(field_1c, state);
     return this;
 }
 
-Class_0073cf38 *Class_0073cf38::FUN_006ee6e0(LSClass_0075a964 *event)
+Class_0073cf38 *Class_0073cf38::FUN_006ee790(LSClass_0075a964 *event)
 {
     add(field_20, event);
     return this;
 }
 
-Class_0073cf38 *Class_0073cf38::FUN_006ee790(LSClass_0075a964 *native)
+Class_0073cf38 *Class_0073cf38::FUN_006ee630(LSClass_0075a964 *native)
 {
     add(field_18, native);
     return this;

@@ -156,6 +156,12 @@ static __forceinline void add(Type_00455890 *slot, Class_0073d150 *object)
 
 int Class_00730f90::FUN_0047fed0(Class_0072b6fc *unit, int told, int level)
 {
+    if (!(unit->field_4 & 4) && !is_kind(unit, 0x20101))
+        return 1;
+    if (unit->FUN_00477690()->FUN_004c82c0() != field_1c)
+        return 1;
+    if (unit->field_10[0x13] & 0x10)
+        return 1;
     int i = -1;
     while (List<ByDeleting>::next_live(field_c[level].field_0, i)) {
         if (field_c[level].field_0->field_4[i] == unit)
@@ -379,7 +385,8 @@ void Class_00730f90::FUN_0047f3e0()
                     i++;
                 }
             } else if (!(object->field_4 & 2)
-                       || !(object->field_4 & 4) && !is_kind(object, 0x20101)
+                       || object->FUN_00477690()->FUN_004c82c0()
+                              != field_24.field_4[group].field_0
                        || bit_of(object->FUN_00477690()) != bit_of(field_8)) {
                 List<Inline>::remove_at(&field_24.field_4[group].field_4, i);
                 count--;
@@ -455,7 +462,7 @@ int Class_00730f90::FUN_00480550(int x1, int y1, int x2, int y2, int layer, BYTE
             while (List<ByDestructor>::next_live(cell, i)) {
                 Class_0072b6fc *object =
                     static_cast<Class_00730aec *>(cell->field_4[i])->FUN_004775a0();
-                if (is_kind(object, 0x101)) {
+                if (is_kind(object, 0x101) && !(object->field_10[0x4c / 4] & 0x10)) {
                     Class_0072b6fc *held;
                     start(held, object);
                     Type_004127b0 at(&object->field_24);
@@ -518,49 +525,6 @@ __forceinline int Class_00730f90::cursor(int index)
 }
 
 // The cursor over a tile: 1 outside the level's edges
-int Class_00730f90::FUN_00481c60(int x, int y)
-{
-    int layer = !FUN_00404130(-1);
-    RECT edges = field_8->FUN_004c82b0()->field_8;
-    int border = field_8->FUN_004c82b0()->field_34;
-    if (x <= edges.left + border || x >= edges.right - border - 1
-        || y <= edges.top + border || y >= edges.bottom - border - 1)
-        return 1;
-    if (field_8->field_8->field_30 & DAT_00767f70[layer][y >> 2][x >> 2]
-        && (cursor(0) == 8 || cursor(3) == 8))
-        return 8;
-    DWORD tile = DAT_008dc8a0[y][x];
-    int kind;
-    if (layer)
-        kind = tile >> (layer + 0x12) & 1 ? 0 : 0xf;
-    else
-        kind = tile & 0xf;
-    switch (kind) {
-    case 0:
-    case 1:
-    case 2:
-    case 3:
-    case 4:
-    case 7:
-        if (!layer && DAT_009bc8b8[y][x] > 0)
-            return cursor(5);           // something to dig
-        return cursor(0);
-    case 6:
-        return cursor(2);
-    case 8:
-    case 10:
-        return cursor(3);
-    case 9:
-        return cursor(4);
-    case 5:
-    case 11:
-    case 12:
-    case 14:
-    case 15:
-        return cursor(1);
-    }
-    return 1;
-}
 
 // Whether an object can be repaired: its bit 3, or hit points lost
 static __forceinline int damaged(const Class_0072b6fc *object)
@@ -610,9 +574,110 @@ static __forceinline int either(int kind, int one, int other)
         else                                                                    \
             index = whole;                                                      \
     }
+// The number that says of a unit's kind bit 8 of its values, in the lowest bit
+static __forceinline int plain(Class_00730aec *object)
+{
+    return !(object->field_10[0x98 / 4] & 0x100);
+}
+
+// How far an object is from a point, near enough
+static __forceinline int far_from(Class_00730aec *from, int x, int y)
+{
+    int down = from->field_24.field_2 - y;
+    if (down < 0)
+        down = -down;
+    int across = from->field_24.field_0 - x;
+    if (across < 0)
+        across = -across;
+    return across < down ? across / 2 + down : down / 2 + across;
+}
+
+// A command only as far as the guns reach
+extern "C" int LSDAT_00764050;
+
+// The building of its own that's the only thing selected, or 0
+__forceinline Class_0072b6fc *Class_00730f90::own_building()
+{
+    Class_0072b6fc *building = (Class_0072b6fc *)only();
+    if (building && is_kind(building, 0x10101) && building->FUN_00477690() == field_8)
+        return building;
+    return 0;
+}
+
+int Class_00730f90::FUN_00481c60(int x, int y)
+{
+    int layer = !FUN_00404130(-1);
+    RECT edges = field_8->FUN_004c82b0()->field_8;
+    int border = field_8->FUN_004c82b0()->field_34;
+    if (x <= edges.left + border || x >= edges.right - border - 1
+        || y <= edges.top + border || y >= edges.bottom - border - 1)
+        return 1;
+    // Out of its guns' range
+    Class_0072b6fc *chosen = own_building();
+    if (chosen && (field_214 == 8 || field_214 == 0x120)
+        && (chosen->field_24.field_4 >> 13 != layer
+            || far_from(chosen, x * 0x100, y * 0x100) > chosen->FUN_004151b0() * 0x100)
+        && LSDAT_00764050)
+        return 1;
+    if (field_8->field_8->field_30 & DAT_00767f70[layer][y >> 2][x >> 2]
+        && (cursor(0) == 8 || cursor(3) == 8))
+        return 8;
+    DWORD tile = DAT_008dc8a0[y][x];
+    int kind;
+    if (layer)
+        kind = tile >> (layer + 0x12) & 1 ? 0 : 0xf;
+    else
+        kind = tile & 0xf;
+    switch (kind) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 7:
+        if (!layer && DAT_009bc8b8[y][x] > 0)
+            return cursor(5);           // something to dig
+        return cursor(0);
+    case 6:
+        return cursor(2);
+    case 8:
+    case 10:
+        return cursor(3);
+    case 9:
+        return cursor(4);
+    case 5:
+    case 11:
+    case 12:
+    case 14:
+    case 15:
+        return cursor(1);
+    }
+    return 1;
+}
+
 int Class_00730f90::FUN_00481e10(Class_00730aec *over)
 {
     Class_0072b6fc *object = (Class_0072b6fc *)over;
+    int reaches = 1;
+    Class_0072b6fc *chosen = own_building();
+    if (chosen) {
+        if (field_214 == 8 || field_214 == 0x120) {
+            if (!((chosen->field_24.field_4 ^ object->field_24.field_4) & 0xe000)
+                && far_from(chosen, object->field_24.field_0, object->field_24.field_2)
+                       <= chosen->FUN_004151b0() * 0x100)
+                ;
+            else if (LSDAT_00764050)
+                return 1;
+        } else {
+            int range = chosen->FUN_004151b0();
+            if (range > 0
+                && ((chosen->field_24.field_4 ^ object->field_24.field_4) & 0xe000
+                    || far_from(chosen, object->field_24.field_0, object->field_24.field_2)
+                           > range * 0x100)
+                && LSDAT_00764050)
+                reaches = 0;
+        }
+    }
     int index;
     if (is_kind(object, 0x10101)) {
         Class_0072c744 *building = (Class_0072c744 *)object;
@@ -620,106 +685,116 @@ int Class_00730f90::FUN_00481e10(Class_00730aec *over)
             && (building->FUN_00430d00() || its_friend(field_8, object))) {
             if (building->FUN_00430d00()) {
                 if (!its_friend(field_8, object))
-                    index = 0x16;
+                    index = 0x20;
                 else if (only() == object)
-                    EITHER(0xe, 0xd)
+                    EITHER(0x17, 0x16)
                 else
-                    EITHER(0x14, 0x12)
+                    EITHER(0x1e, 0x1c)
             } else {
                 if (only() == object)
-                    EITHER(0xe, 0xd)
+                    EITHER(0x17, 0x16)
                 else
-                    EITHER(0x15, 0x13)
+                    EITHER(0x1f, 0x1d)
             }
         } else if (building->field_fc == 0x19) {
             if (!its_friend(field_8, object))
-                index = 0x17;
-            else
-                EITHER(0x18, 0x17)
-        } else if (its_enemy(field_8, object)) {
-            index = object->field_4 & 8 ? 0x11 : 0x10;
-        } else if (its_neutral(field_8, object)) {
-            index = 0xf;
-        } else if (building->field_fc == 0x22) {
-            EITHER(0xe, 0xd)
-        } else if (building->field_fc == 8) {
-            if (bit_of(field_8) == bit_of(object->FUN_00477690()))
-                EITHER(0x28, 0x27)
-            else
-                EITHER(0xe, 0xd)
-        } else if (either(building->field_fc, 0xa, 0x1f)) {
-            if (building->values()->field_f4 & 0x11)
-                EITHER(0x1e, 0x1d)
-            else if (building->values()->field_f4 & 0x20)
-                EITHER(0x20, 0x1f)
-            else
-                EITHER(0xe, 0xd)
-        } else if (either(building->field_fc, 0xb, 0x20)) {
-            if (building->values()->field_f4 & 0x11)
-                EITHER(0x24, 0x23)
-            else if (building->values()->field_f4 & 0x20)
-                EITHER(0x26, 0x25)
+                index = 0x21;
             else
                 EITHER(0x22, 0x21)
+        } else if (its_enemy(field_8, object)) {
+            if (!(object->field_10[0x4c / 4] & 8) && reaches)
+                index = object->field_4 & 8 ? 0x1b : 0x1a;
+            else
+                index = object->field_4 & 8 ? 0x19 : 0x18;
+        } else if (its_neutral(field_8, object)) {
+            index = object->field_4 & 8 ? 0x19 : 0x18;
+        } else if (building->field_fc == 0x22) {
+            EITHER(0x17, 0x16)
+        } else if (building->field_fc == 8) {
+            if (bit_of(field_8) == bit_of(object->FUN_00477690()))
+                EITHER(0x34, 0x33)
+            else
+                EITHER(0x17, 0x16)
+        } else if (either(building->field_fc, 0xa, 0x1f)) {
+            if (building->values()->field_f4 & 0x11)
+                EITHER(0x2a, 0x29)
+            else if (building->values()->field_f4 & 0x20)
+                EITHER(0x2c, 0x2b)
+            else
+                EITHER(0x17, 0x16)
+        } else if (either(building->field_fc, 0xb, 0x20)) {
+            if (building->values()->field_f4 & 0x11)
+                EITHER(0x30, 0x2f)
+            else if (building->values()->field_f4 & 0x20)
+                EITHER(0x32, 0x31)
+            else
+                EITHER(0x2e, 0x2d)
         } else if (building->field_fc == 9) {
             if (building->values()->field_f4 & 0x11)
-                EITHER(0x1a, 0x19)
+                EITHER(0x26, 0x25)
             else
-                EITHER(0x1c, 0x1b)
+                EITHER(0x28, 0x27)
         } else if (building->field_fc == 0x1b) {
             if (only() == object)
-                EITHER(0xe, 0xd)
+                EITHER(0x17, 0x16)
             else
-                EITHER(0x2a, 0x29)
+                EITHER(0x36, 0x35)
+        } else if (building->field_fc == 0x1e) {
+            EITHER(0x24, 0x23)
         } else {
-            EITHER(0xe, 0xd)
+            EITHER(0x17, 0x16)
         }
     } else if (is_kind(object, 0xc00101) && object->FUN_0049bd90_s45()
                && !object->FUN_0049bd90_s46()) {
         if (its_enemy(field_8, object))
-            index = 0xa;
+            index = (object->field_10[0x4c / 4] & 8 || !reaches ? 0xc : 0x10) | plain(object);
         else if (its_neutral(field_8, object))
-            index = 9;
+            index = 0xc | plain(object);
         else
-            index = 6;
+            index = 6 | plain(object);
     } else if (is_kind(object, 0xc00101)) {
         if (its_enemy(field_8, object)) {
-            if (object->field_4 & 8)
-                index = (object->field_10[0x98 / 4] >> 3 & 7) == 2 ? 0xc : 0xb;
+            if (object->field_10[0x4c / 4] & 8 || !reaches)
+                index = (object->field_4 & 8 ? 0xe : 0xc) | plain(object);
+            else if (object->field_4 & 8)
+                index = ((object->field_10[0x98 / 4] & 0x38) == 0x10 ? 0x14 : 0x12) | plain(object);
             else
-                index = 0xa;
+                index = 0x10 | plain(object);
         } else if (its_neutral(field_8, object)) {
-            index = 9;
+            index = (object->field_4 & 8 ? 0xe : 0xc) | plain(object);
         } else {
             if (damaged(object))
-                index = (object->field_10[0x98 / 4] >> 3 & 7) == 2 ? 8 : 7;
+                index = ((object->field_10[0x98 / 4] & 0x38) == 0x10 ? 0xa : 8) | plain(object);
             else
-                index = 6;
+                index = 6 | plain(object);
         }
     } else if (is_kind(object, 0x201)) {
         if (object->field_10[0x54 / 4] & 0x20)
-            index = 0x30;
+            index = 0x3c;
         else
-            index = object->field_10[0x54 / 4] & 0x100 ? 0x32 : 0x31;
+            index = object->field_10[0x54 / 4] & 0x100 ? 0x3e : 0x3d;
     } else if (is_kind(object, 0x4040101)) {
         if (its_enemy(field_8, object))
-            index = 0x2f;
+            index = !(object->field_10[0x4c / 4] & 8) && reaches ? 0x3b : 0x3a;
         else if (bit_of(object->FUN_00477690()) != bit_of(field_8))
-            index = 0x2e;
+            index = 0x3a;
         else
-            index = ((Class_007398f0 *)object)->FUN_005589d0() ? 0x2b : 0x2c;
+            index = ((Class_007398f0 *)object)->FUN_005589d0() ? 0x37 : 0x38;
     } else if (is_kind(object, 0x40101)) {
         if (its_enemy(field_8, object))
-            index = 0x2f;
+            index = !(object->field_10[0x4c / 4] & 8) && reaches ? 0x3b : 0x3a;
         else if (its_neutral(field_8, object))
-            index = 0x2e;
+            index = 0x3a;
         else
-            index = 0x2d;
+            index = 0x39;
     } else {
         object->FUN_00404110();         // the last kinds get the same cursor
-        index = 0x31;
+        index = 0x3d;
     }
-    return cursor(index);
+    if (cursor(index) != 2)
+        return cursor(index);
+    // Nothing to choose it for
+    return object->field_10[0x4c / 4] & 0x10 ? 1 : 2;
 }
 
 // --- the cursor's number and the buildings' tips ----------------------------
@@ -1779,4 +1854,93 @@ int Class_00730f90::FUN_00490300(int group)
     if (field_e8.field_4[place].field_4.field_8 == 0)
         field_e8.remove_at(place);
     return 1;
+}
+
+extern "C" int __stdcall FUN_00484b70(int level, int view, int again);  // a level shown in a view
+
+// Whether an object is the one selected, by itself
+static __forceinline int selected_alone(Class_00730f90 *game, Class_0073d150 *object)
+{
+    int i = -1;
+    if (!List<ByDestructor>::next_live(game->field_c[game->field_1c].field_0, i))
+        return 0;
+    if (at(&game->field_c[game->field_1c], 0) != object)
+        return 0;
+    return !List<ByDestructor>::next_live(game->field_c[game->field_1c].field_0, i);
+}
+
+// An item of a page pressed: its object selected, with control beside the
+// others, with alt or without in their place. Another player's only for the
+// page of those, and where its level can be shown.
+void Class_00730f90::FUN_0048bc80(Class_0073d150 *pressed, int a, int ctrl, int shift, int anothers)
+{
+    Class_0072b6fc *object = (Class_0072b6fc *)pressed;
+    if (!(object->field_4 & 4) && !is_kind(object, 0x20101))
+        return;
+    if (object->field_10[0x13] & 0x10)
+        return;
+    Class_00733b90 *own = field_8;
+    if (object->FUN_00477690() == own) {
+        if (!selected_alone(this, object) || shift) {
+            FUN_00489e10(0);
+            if (ctrl)
+                FUN_0047fed0(object, 1, field_1c);
+            else if (shift)
+                FUN_00480330(object);
+            else {
+                FUN_00480330(0);
+                FUN_0047fed0(object, 1, field_1c);
+            }
+            FUN_00489f80(1, 0, 0);
+        }
+    } else {
+        if (!anothers || shift)
+            return;
+        Class_0073a940 *level = DAT_00767aac[object->FUN_00477690()->FUN_004c82c0()];
+        if (!level || !FUN_00403080(-1) || !FUN_00654380(level, FUN_00403080(-1), 0))
+            return;
+        if (!selected_alone(this, object)) {
+            FUN_00489e10(0);
+            FUN_00480330(0);
+            FUN_0047fed0(object, 1, field_1c);
+            FUN_00489f80(1, 0, 0);
+        }
+    }
+    if (a && field_344 && DAT_00752078 & 0x10)
+        FUN_0048ba70(field_358[0]);
+}
+
+// The view moved to an object, or to the unit of a list; its other side
+// shown first if it's there
+#define TO_ITS_PLACE(object, camera)                                            \
+    if (is_kind(object, 0x20101))                                               \
+        object = ((Class_00733594 *)object)->FUN_004c2f70();                    \
+    if (!object)                                                                \
+        return;                                                                 \
+    Type_004127b0 place = object->field_24;                                     \
+    int x = high_byte(place.field_0);                                           \
+    int y = high_byte(place.field_2);                                           \
+    if (place.field_4 >> 13 != !FUN_00404130(-1))                               \
+        FUN_00484b70(!FUN_00404130(-1), -1, 0);                                 \
+    if (!current_view())                                                        \
+        return;                                                                 \
+    Class_0073c824 *shown = camera;                                             \
+    if (shown)                                                                  \
+        shown->FUN_0065b060(x, y, 1);
+
+// An item pressed twice: its object looked at
+void Class_00730f90::FUN_0048bea0(Class_0073d150 *pressed, int anothers)
+{
+    Class_00730aec *object = (Class_00730aec *)pressed;
+    if (object && object->FUN_00477690() == field_8) {
+        TO_ITS_PLACE(object, current_view()->field_20[current_view()->field_1c])
+    } else {
+        // the original asks no object at all here too
+        if (!anothers)
+            return;
+        Class_0073a940 *level = DAT_00767aac[object->FUN_00477690()->FUN_004c82c0()];
+        if (!level || !current_view() || !FUN_00654380(level, current_view(), 0))
+            return;
+        TO_ITS_PLACE(object, current_view()->FUN_004030c0(-1))
+    }
 }

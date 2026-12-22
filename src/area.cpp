@@ -217,12 +217,36 @@ extern "C" void __stdcall FUN_004d0ef0(Class_0073a940 *level, WORD players, int 
     remove_all(&DAT_0076cf00);
 }
 
-// The cells of an area shown to players: their bits taken out, and the
-// cells' objects told where one's view is shown
-extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, WORD players, int x, int y, int layer,
-                                       int radius)
+// The same in Lost Souls, which can also tell the objects there, by their
+// kinds (1 0x201, 2 a building, 4 a wall): shown to the players, unless they
+// see them already
+#define TELL_OBJECTS                                                           \
+    if (kinds) {                                                               \
+        int place = row * GRID_WIDTH + column;                                 \
+        if (DAT_008880a0[place] & held) {                                      \
+            int i = -1;                                                        \
+            while (List<Inline>::next_live(DAT_009cc8b8[place], i)) {          \
+                Class_007372b8 *object = (Class_007372b8 *)((Class_00730aec *)          \
+                    DAT_009cc8b8[place]->field_4[i])->FUN_004775a0();          \
+                if (((kinds & 1 && (object->FUN_00404110() & 0x201) == 0x201)  \
+                     || (kinds & 2 && (object->FUN_00404110() & 0x10101) == 0x10101)    \
+                     || (kinds & 4 && (object->FUN_00404110() & 0xc00101) == 0xc00101)) \
+                    && object->field_24.field_4 >> 13 == layer                 \
+                    && !object->FUN_005463a0_s306(players))                    \
+                    object->FUN_00547ac0_s309(players);                        \
+            }                                                                  \
+        }                                                                      \
+    }
+
+extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, int players, int x, int y, int layer,
+                                      int radius, int kinds)
 {
-    WORD others = ~players;
+    int others = ~players;
+    int held = 0;
+    if (kinds & 6)
+        held = 0x7fff;
+    if (kinds & 1)
+        held |= 0x8000;
     RECT edges = level->field_8;
     int reach = cells(radius);
     int cell_x = x >> 2;
@@ -240,24 +264,39 @@ extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, WORD players, int 
     if (bottom > ((edges.bottom - 1) >> 2))
         bottom = (edges.bottom - 1) >> 2;
     int row, column;
-    if (DAT_0078b094 & players) {
+    if (DAT_0078b094 & (WORD)players) {
         for (row = top; row <= bottom; row++)
             for (column = left; column <= right; column++)
                 if (length(magnitude(column - cell_x), magnitude(row - cell_y)) <= reach) {
                     WORD &cell = DAT_00767f70[layer][row][column];
-                    if (cell & players) {
+                    if (cell & (WORD)players) {
                         cell &= others;
                         FUN_0046fa20(column, row, layer);
                     } else {
                         cell &= others;
                     }
+                    TELL_OBJECTS
                 }
     } else {
         for (row = top; row <= bottom; row++)
-            for (column = left; column <= right; column++)
+            for (column = left; column <= right; column++) {
                 if (length(magnitude(column - cell_x), magnitude(row - cell_y)) <= reach)
                     DAT_00767f70[layer][row][column] &= others;
+                TELL_OBJECTS
+            }
     }
+}
+
+// An element of a list by its index, out of line
+struct Type_004d2630 {
+    Class_0073d150 **LS_004d2630(const int *index);
+
+    Class_00733c70 *field_0;
+};
+
+Class_0073d150 **Type_004d2630::LS_004d2630(const int *index)
+{
+    return (Class_0073d150 **)&field_0->field_4[*index];
 }
 
 // The cells of an area hidden from players: their bits put in, and the map

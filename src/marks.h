@@ -166,7 +166,6 @@ public:
 
     Type_005381f0 *FUN_005381f0();      // the constructor
     void FUN_00538460();                // the destructor
-    void LS_00539650();                 // no longer shown, and nothing held any more
     void LS_005398b0(Class_0073a940 *level);    // what's in a level let go of
 
     void FUN_005389c0();                // all of them again, the pictures too

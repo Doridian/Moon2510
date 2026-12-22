@@ -853,11 +853,11 @@ extern "C" int FUN_00651a10()
     image->LS_00638770(DAT_00759e7c, 0x90000001, &line, DAT_00a3d214, -1, grip);
     line.right = swap->field_8 + line.left;
     line.bottom = swap->field_c + line.top;
-    new_button()->LS_00639730(DAT_00759e7c, 0x90000000, &line, DAT_00a3d214, 0x2109, swap);
-    new_button()->LS_00639730(DAT_00759e7c, 0x90000000, &line, DAT_00a3d214, 0x210a, swap);
+    new_button()->FUN_0062c660(DAT_00759e7c, 0x90000000, &line, DAT_00a3d214, 0x2109, swap);
+    new_button()->FUN_0062c660(DAT_00759e7c, 0x90000000, &line, DAT_00a3d214, 0x210a, swap);
     other.right = across->field_8 + other.left;
     other.bottom = across->field_c + other.top;
-    new_button()->LS_00639730(DAT_00759e7c, 0x90000000, &between, DAT_00a3d210, 0x2108, across);
+    new_button()->FUN_0062c660(DAT_00759e7c, 0x90000000, &between, DAT_00a3d210, 0x2108, across);
     return 1;
 }
 
@@ -2303,7 +2303,7 @@ extern "C" LSType_00715ff0 *__stdcall FUN_006568b0(LSType_00715ff0 *out, int *ch
     const LSType_00715ff0::Buffer *whole =
         LS_00716ea0(&format, LS_00716de0(&joined, &start, &user), L"<*>")->field_0;
     const WCHAR *name = player->FUN_0046de30();
-    FUN_00408c50(&text, whole->field_c, colour, name);
+    LS_00408f00(&text, whole->field_c, colour, name);
     format.destroy();
     joined.destroy();
     start.destroy();
@@ -2398,7 +2398,7 @@ extern "C" int __stdcall FUN_006561a0(Class_0073b1bc *window, unsigned message, 
         break;
     case 0x501:
         if (id == 0x2120 && param == 1) {
-            window->FUN_0062aec0(0x2120, &text);
+            window->LS_006374c0(0x2120, &text);
             window->FUN_006278e0(-1);
             if (DAT_00a3d21c == 2) {
                 LSType_00715ff0 joined;

@@ -56,7 +56,7 @@ __forceinline void Class_0072de08::unreserve()
     }
 }
 
-__forceinline void Class_0072de08::reserve(Class_0072c744 *building)
+__forceinline void Class_0072de08::reserve(Class_0072c744 *const &building)
 {
     unreserve();
     Class_0072c744 *old = field_1c0;

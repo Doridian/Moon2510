@@ -36,7 +36,7 @@ extern "C" const char DAT_00756b18[];
 extern "C" const char DAT_00756b1c[];
 extern "C" const char DAT_00756b20[];
 extern "C" const char DAT_00756b28[];   // the format a waiting line is shown with
-extern "C" const char DAT_00745ccc[];   // what ends a message
+extern "C" const WCHAR DAT_00745ccc[];   // what ends a message
 
 // --- making a command -------------------------------------------------------
 
@@ -469,7 +469,7 @@ void Class_0073d024::FUN_006f1db0()
     destruct();
 }
 
-int Class_0073d024::FUN_006f1ed0(void (__stdcall *write)(const char *text), const char *line)
+int Class_0073d024::FUN_006f1ed0(void (__stdcall *write)(const WCHAR *text), const char *line)
 {
     if (!write)
         return 0;
@@ -548,11 +548,11 @@ int Class_0073d024::FUN_006f1f00(const char *line)
             break;
     }
     if (i < 0) {
-        Type_006fe590 message;
+        LSType_00715ff0 message;
         message.init();
-        DAT_00757544(&message, DAT_00756948);
+        look_up_text(&message, DAT_00756948);
         message.append(DAT_00745ccc);
-        FUN_006f27b0(message.field_0->field_c);
+        field_34(message.field_0->field_c);
         message.release();
         return 0;
     }
@@ -651,7 +651,18 @@ int __cdecl Class_0073d024::FUN_006f27b0(const char *format, ...)
     va_list arguments;
     va_start(arguments, format);
     _vsnprintf(text, sizeof text - 1, format, arguments);
-    field_34(text);
+    Type_006fe590 bytes;
+    bytes.make(text);
+    LSType_00715ff0 wide;
+    bytes.LS_00717dd0(&wide);
+    {
+        LSType_00715ff0 held;
+        held.copy(&wide);
+        field_34(held.field_0->field_c);
+        held.release();
+    }
+    wide.destroy();
+    bytes.release();
     return 1;
 }
 

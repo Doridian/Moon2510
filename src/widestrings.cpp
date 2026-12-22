@@ -23,7 +23,7 @@ static __forceinline WideBuffer *new_buffer(unsigned room, unsigned length)
     return buffer;
 }
 
-void LSType_00715ff0::FUN_006fe5c0(unsigned room)
+void LSType_00715ff0::LS_00716020(unsigned room)
 {
     if (field_0) {
         WideBuffer *buffer = (WideBuffer *)FUN_006f32e0(room * sizeof(WCHAR) + 0x10);
@@ -408,7 +408,7 @@ extern "C" LSType_00715ff0 *__stdcall LS_00716f50(LSType_00715ff0 *out, const WC
     return joined.give(out);
 }
 
-extern "C" Type_006fe590 *__stdcall LS_00717bb0(Type_006fe590 *out, const char *a,
+extern "C" Type_006fe590 *__stdcall FUN_006ff780(Type_006fe590 *out, const char *a,
                                                 const Type_006fe590 *b)
 {
     Type_006fe590 joined;
@@ -462,17 +462,4 @@ LSType_00715ff0 *Type_006fe590::LS_00717dd0(LSType_00715ff0 *out) const
     make_inline(&made, text, lstrlenW(text));
     FUN_0071e2bc(text);
     return made.give_part(out);
-}
-
-// The texts by key without a language table (0x6fe4d0's part): each is its key
-extern "C" int __stdcall LS_00715f20(LSType_00715ff0 *out, const char *key)
-{
-    Type_006fe590 text;
-    make_inline(&text, key, strlen(key));
-    LSType_00715ff0 wide;
-    text.LS_00717dd0(&wide);
-    out->ref(&wide);
-    wide.destroy();
-    text.release();
-    return 1;
 }

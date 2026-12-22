@@ -83,6 +83,7 @@ __forceinline void construct(Class_0073b8b0 *list)
 {
     list->FUN_00630e60();
     construct_window_array(&list->field_78);
+    construct_window_array(&list->field_8c);
     construct_window_array(&list->field_a0);
     construct_window_array(&list->field_b4);
     list->field_c8 = -1;
@@ -165,6 +166,7 @@ __forceinline void construct(Class_0073b1bc *window)
     window->field_6c = 0;
     window->field_74 = 0;
     construct_window_array(&window->field_78);
+    window->field_8c = 0;
     set_vftable(window, &Class_0073b1bc::vftable);
 }
 
@@ -471,7 +473,7 @@ int Class_0073b1bc::FUN_00628b20(int kind, const RECT *rect, DWORD style, DWORD 
     case 0x80: {
         Class_0073b264 *button = made<Class_0073b264>();
         look_up_wide(words, text);
-        button->FUN_0062c660(words.chars(), style, rect, this, id, 0);
+        button->LS_00639840(words.chars(), style, rect, this, id, 0);
         break;
     }
     case 0x81:
@@ -704,7 +706,7 @@ extern "C" Class_0073b1bc *__stdcall FUN_006279d0(
             construct_inline(button);
         else
             button = 0;
-        button->FUN_0062c660(labels.field_4[n].chars(),
+        button->LS_00639840(labels.field_4[n].chars(),
                              (n == (int)(kind >> 8 & 7) ? 1 : 0) | WS_POPUP | WS_VISIBLE, &place,
                              window, ids.field_4[n], 0);
         place.left = button_look->field_c + place.right;

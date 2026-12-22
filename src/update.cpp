@@ -243,7 +243,7 @@ void Class_00730f90::FUN_0047e970()
             START_STATIC(DAT_0076c0d4, DAT_0076c0d8, 1, FUN_0048ea50)
             if (DAT_0076c0d4.field_0->field_8 == 0)
                 look_up_text(&DAT_0076c0d4, "translateTemperatureFormat");
-            FUN_00408c50(&text, DAT_0076c0d4.field_0->field_c, temperature);
+            LS_00408f00(&text, DAT_0076c0d4.field_0->field_c, temperature);
             show(0x2110, text);
         } else if (field_374 == 0x80000000 && !DAT_007456fc)
             show_none(0x2110);
@@ -341,7 +341,7 @@ void Class_00730f90::FUN_0048ea80(int strength, int x, int y, LSType_00715ff0 *o
 {
     STATIC_LOOKED_UP(DAT_0076c0cc, DAT_0076c0d0, 1, FUN_0048f1f0, "translateWindFormat")
     BYTE angle = (BYTE)angle_to(x, y);
-    FUN_00408c50(out, DAT_0076c0cc.field_0->field_c, strength);
+    LS_00408f00(out, DAT_0076c0cc.field_0->field_c, strength);
     LSType_00715ff0 from;
     from.init();
     if (angle >= 0xf0 || angle < 0x10) {
@@ -645,13 +645,13 @@ int Class_00730f90::FUN_0047e0b0(int a)
         int money = field_8->field_48;
         if (money != field_36c) {
             field_36c = money;
-            FUN_00408c50(&DAT_0076cb80, L"%d", money);
+            LS_00408f00(&DAT_0076cb80, L"%d", money);
             ((Class_0073badc *)child(DAT_00a3d254, 0x2110))->FUN_0062b8c0(&DAT_0076cb80);
         }
         money = field_8->FUN_004ce120();
         if (money != field_370) {
             field_370 = money;
-            FUN_00408c50(&DAT_0076cb80, L"%d", money);
+            LS_00408f00(&DAT_0076cb80, L"%d", money);
             ((Class_0073badc *)child(DAT_00a3d254, 0x2111))->FUN_0062b8c0(&DAT_0076cb80);
         }
         FUN_0047e970();

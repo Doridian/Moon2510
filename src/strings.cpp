@@ -10,11 +10,13 @@
 
 // --- buffers ----------------------------------------------------------------
 
-// A buffer for length characters, one reference, inline
+// A buffer for length characters, one reference, inline. The room is counted
+// in characters of UTF-16, twice what these bytes need
 static __forceinline Type_006fe590::Buffer *new_buffer(unsigned room, unsigned length)
 {
     Type_006fe590::Buffer *buffer =
-        (Type_006fe590::Buffer *)FUN_006f32e0(room + sizeof(Type_006fe590::Buffer));
+        (Type_006fe590::Buffer *)FUN_006f32e0(room * sizeof(WCHAR)
+                                                      + sizeof(Type_006fe590::Buffer));
     buffer->field_4 = room;
     buffer->field_8 = length;
     buffer->field_0 = 1;
@@ -39,7 +41,7 @@ Type_006fe590 *Type_006fe590::FUN_006fe1f0(unsigned flags)
 
 void Type_006fe590::FUN_006fe590(unsigned length)
 {
-    field_0 = (Buffer *)FUN_006f32e0(length + sizeof(Buffer));
+    field_0 = (Buffer *)FUN_006f32e0(length * sizeof(WCHAR) + sizeof(Buffer));
     field_0->field_4 = length;
     field_0->field_8 = length;
     field_0->field_0 = 1;
@@ -47,7 +49,7 @@ void Type_006fe590::FUN_006fe590(unsigned length)
 
 // Lost Souls made its class of bytes from the one of UTF-16: room for twice
 // the characters, and as much copied
-void Type_006fe590::LS_007170d0(unsigned room)
+void Type_006fe590::FUN_006fe5c0(unsigned room)
 {
     if (field_0) {
         Buffer *buffer = (Buffer *)FUN_006f32e0(room * sizeof(WCHAR) + sizeof(Buffer));
@@ -78,7 +80,8 @@ static __forceinline void new_room(Type_006fe590 *string, unsigned room)
             FUN_0071e2bc(old);
         string->field_0 = buffer;
     } else {
-        string->field_0 = (Type_006fe590::Buffer *)FUN_006f32e0(room + sizeof(Type_006fe590::Buffer));
+        string->field_0 = (Type_006fe590::Buffer *)FUN_006f32e0(room * sizeof(WCHAR)
+                                                      + sizeof(Type_006fe590::Buffer));
         string->field_0->field_4 = room;
         string->field_0->field_8 = 0;
         string->field_0->field_0 = 1;
@@ -93,7 +96,7 @@ void Type_006fe590::FUN_006fe660(unsigned room)
 char *Type_006fe590::FUN_006fe460(unsigned length, int clear)
 {
     if (field_0->field_0 > 1 || field_0->field_8 < length)
-        LS_007170d0(length);
+        FUN_006fe5c0(length);
     if (clear)
         field_0->field_c[0] = 0;
     return field_0->field_c;
@@ -117,7 +120,8 @@ static __forceinline void assign_inline(Type_006fe590 *string, const char *text)
 {
     unsigned length = strlen(text);
     if (!string->field_0) {
-        string->field_0 = (Type_006fe590::Buffer *)FUN_006f32e0(length + sizeof(Type_006fe590::Buffer));
+        string->field_0 = (Type_006fe590::Buffer *)FUN_006f32e0(length * sizeof(WCHAR)
+                                                      + sizeof(Type_006fe590::Buffer));
         string->field_0->field_4 = length;
         string->field_0->field_8 = length;
         string->field_0->field_0 = 1;
@@ -134,9 +138,19 @@ static __forceinline void assign_inline(Type_006fe590 *string, const char *text)
     buffer->field_c[length] = 0;
 }
 
-extern "C" int __stdcall FUN_006fe4d0(Type_006fe590 *out, const char *key)
+extern "C" int __stdcall FUN_006fe4d0(LSType_00715ff0 *out, const char *key)
 {
-    assign_inline(out, key);
+    Type_006fe590 bytes;
+    unsigned length = strlen(key);
+    bytes.field_0 = new_buffer(length, length);
+    memcpy(bytes.field_0->field_c, key, length);
+    bytes.field_0->field_8 = length;
+    bytes.field_0->field_c[length] = 0;
+    LSType_00715ff0 text;
+    bytes.LS_00717dd0(&text);
+    out->ref(&text);
+    text.destroy();
+    bytes.release();
     return 1;
 }
 
@@ -156,7 +170,7 @@ void Type_006fe590::FUN_006fe6e0(const char *format, va_list arguments)
     int longest = 0;
     for (const char *c = format; *c; c++) {
         if (*c != '%' || *++c == '%') {
-            longest++;
+            longest += strlen(c);       // MFC's own mistake: the rest, not a character
             continue;
         }
         int item = 0;
@@ -322,7 +336,7 @@ extern "C" Class_0073d078 *__stdcall FUN_006ff0e0(Class_0073d078 *stream, Type_0
 void Type_006fe590::FUN_006ff1a0()
 {
     if (field_0->field_0 > 1)
-        LS_007170d0(field_0->field_8);
+        FUN_006fe5c0(field_0->field_8);
     char *spaces = 0;                   // the run of spaces c is in, if any
     for (char *c = field_0->field_c; *c; c++) {
         if (isspace(*c)) {
@@ -341,11 +355,12 @@ void Type_006fe590::FUN_006ff1a0()
 void Type_006fe590::FUN_006ff200()
 {
     if (field_0->field_0 > 1)
-        LS_007170d0(field_0->field_8);
+        FUN_006fe5c0(field_0->field_8);
     const char *c = field_0->field_c;
     while (isspace(*c))
         c++;
-    FUN_0071eb10(field_0->field_c, c, field_0->field_8 - (c - field_0->field_c) + 1);
+    FUN_0071eb10(field_0->field_c, c,
+                 (field_0->field_8 - (c - field_0->field_c) + 1) * sizeof(WCHAR));
     field_0->field_8 -= c - field_0->field_c;
 }
 
@@ -374,7 +389,8 @@ Type_006fe590 *Type_006fe590::FUN_006ff270(Type_006fe590 *out, const char *ends)
         first.release();
     }
     field_0->field_8 -= length;
-    FUN_0071eb10(field_0->field_c, field_0->field_c + length, field_0->field_8 + 1);
+    FUN_0071eb10(field_0->field_c, field_0->field_c + length,
+                 (field_0->field_8 + 1) * sizeof(WCHAR));
     out->field_0 = token.field_0;
     out->field_0->field_0++;
     if (token.field_0 && --token.field_0->field_0 == 0)
@@ -391,7 +407,8 @@ Type_006fe590 *Type_006fe590::FUN_006ff390(Type_006fe590 *out, int start)
 // A new string of length characters, 0x6fe590's code inline
 static __forceinline void make_inline(Type_006fe590 *string, const char *text, int length)
 {
-    string->field_0 = (Type_006fe590::Buffer *)FUN_006f32e0(length + sizeof(Type_006fe590::Buffer));
+    string->field_0 = (Type_006fe590::Buffer *)FUN_006f32e0(length * sizeof(WCHAR)
+                                                      + sizeof(Type_006fe590::Buffer));
     string->field_0->field_4 = length;
     string->field_0->field_8 = length;
     string->field_0->field_0 = 1;
@@ -475,15 +492,6 @@ extern "C" Type_006fe590 *__stdcall FUN_006ff6a0(Type_006fe590 *out, const Type_
     return joined.give(out);
 }
 
-extern "C" Type_006fe590 *__stdcall FUN_006ff780(Type_006fe590 *out, const char *a, const Type_006fe590 *b)
-{
-    Type_006fe590 joined;
-    joined.init();
-    assign_inline(&joined, a);
-    joined.append(b->field_0->field_c);
-    return joined.give(out);
-}
-
 // --- the hash ---------------------------------------------------------------
 
 // A key's hash in the game's table of strings by key (DAT_00a66d2c: the
@@ -499,7 +507,7 @@ extern "C" unsigned int __stdcall FUN_006ffde0(const char *key)
 }
 
 // And with its arguments one by one (MFC's Format)
-extern "C" void __cdecl LS_004675e0(Type_006fe590 *out, const char *format, ...)
+extern "C" void __cdecl FUN_00408c50(Type_006fe590 *out, const char *format, ...)
 {
     va_list arguments;
     va_start(arguments, format);

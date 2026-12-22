@@ -10,6 +10,7 @@
 #include "controls.h"
 #include "building.h"
 #include "lists.h"
+#include "mission.h"
 
 extern "C" int __stdcall FUN_004692a0(Class_0073a940 *level, int a);    // a level drawn again
 extern "C" int __stdcall FUN_006a7d10(const char *text);
@@ -370,12 +371,12 @@ extern "C" int __stdcall FUN_006b5040(Class_0073b1bc *dialog, unsigned message, 
         return FUN_00629760(dialog, message, id, param);
     LSType_00715ff0 name;
     name.init();
-    dialog->FUN_0062aec0(0x46c, &name);
+    dialog->LS_006374c0(0x46c, &name);
     if (!DAT_00a66a2c && name.own_char(0) == '!') {
         LSType_00715ff0 invalid;
         invalid.init();
         look_up_text(&invalid, DAT_007544e4);
-        FUN_00408c50(&name, DAT_007544e0, invalid.field_0->field_c);
+        LS_00408f00(&name, DAT_007544e0, invalid.field_0->field_c);
         dialog->FUN_0062afc0(0x46c, &name);
         invalid.release();
     }
@@ -473,12 +474,13 @@ void Class_0073cd9c::FUN_006b5470(Class_0073a940 *level, int a)
 
 // --- its functions' statics, ended ------------------------------------------
 
-extern "C" Class_0072b690 DAT_00a40260;     // two arrays of strings 0x6b37e0 fills
-extern "C" Class_0072b690 DAT_00a40278;
+extern "C" LSClass_0074fc38 DAT_00a40260;   // two arrays of strings 0x6b37e0 fills: UTF-16,
+extern "C" Class_0072b690 DAT_00a40278;     // and bytes
 
-static __forceinline void end(Class_0072b690 *array)
+template <class Array>
+static __forceinline void end(Array *array)
 {
-    set_vftable(array, &Class_0072b690::vftable);
+    set_vftable(array, &Array::vftable);
     if (array->field_4) {
         FUN_006ffd10(array->field_4, array->field_8);
         FUN_0071e2bc(array->field_4);

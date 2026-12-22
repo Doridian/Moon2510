@@ -265,6 +265,7 @@ public:
     void FUN_0045c270(const Class_0072eaac *other); // another's where they're higher by
                                                     // the table
     void FUN_0045c2b0(int value);       // all set
+    void FUN_0054f920();                // the destructor
 
     struct Values {
         int field_0[63];

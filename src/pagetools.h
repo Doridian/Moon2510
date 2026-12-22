@@ -152,4 +152,16 @@ static __forceinline int own(Class_00730aec *object)
     return bit == DAT_00767a68->FUN_0047e0a0()->field_8->field_30;
 }
 
+// One of two texts, both looked up once: the long one if it's across
+#define LONG_OR_SHORT(name, text, bit, destroyed, key, text_2, guard_2, bit_2, destroyed_2, key_2, guard) \
+    {                                                                          \
+        START_STATIC(text, guard, bit, destroyed)                              \
+        START_STATIC(text_2, guard_2, bit_2, destroyed_2)                      \
+        if (!text.field_0->field_8) {                                          \
+            look_up_text(&text, key);                                          \
+            look_up_text(&text_2, key_2);                                      \
+        }                                                                      \
+        name.ref(field_19c ? &text : &text_2);                                 \
+    }
+
 #endif
