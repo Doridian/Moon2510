@@ -23,23 +23,81 @@ class Class_00730aec;
 class Class_0072b6fc;
 class Class_0072c744;
 
-// The vtables of the pages' arrays, and of the root their destructors end
+class Class_0073c668;
+class Class_0073ae94;
+struct Type_004e4970;
+
+// The pages' arrays' vtables with what goes with them, and of the root their destructors end
 // with (src/array.h): 0x72b6b0 is 0x72b6a0's base
 class Class_00733d90 {
 public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_00733d90 *FUN_00525550(unsigned flags);  // the deleting destructor
+
     static const Vftable vftable;
+
+    void FUN_00524c80();                // the destructor
+
+    Class_0073c668 * *field_4;        // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
 };
 class Class_00733ec0 {
 public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_00733ec0 *FUN_005254a0(unsigned flags);  // the deleting destructor
+
     static const Vftable vftable;
+
+    void FUN_00524c30();                // the destructor
+    void FUN_005259a0(int size, int grow, int release);     // MFC's SetSize
+
+    Class_0073ae94 * *field_4;        // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
 };
 class Class_00733eb0 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_00733eb0 *FUN_005255d0(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    void FUN_00524cf0();                // the destructor
+
+    const Type_004e4970 * *field_4;        // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+struct Type_00780ee4;
+class Class_007343a0 {
 public:
     static const Vftable vftable;
 };
 class Class_00734390 {
 public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00524800(Class_0073d078 *stream);   // read from a stream
+    virtual int FUN_005249e0(Class_0073d078 *stream);   // written to one
+    virtual Class_00734390 *FUN_00525610(unsigned flags);  // the deleting destructor
+
     static const Vftable vftable;
+
+    void FUN_00524d20(int size, int grow, int release);     // MFC's SetSize
+
+    Type_00780ee4 *field_4;             // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
 };
 
 // A page's array (0x14 bytes; the shape of MFC's CArray): the vtable tells

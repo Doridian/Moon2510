@@ -60,7 +60,8 @@ class Class_00734d1c : public Class_0073b1bc {
 public:
     static const Vftable vftable;
 
-    Class_00734d1c *FUN_00519df0();     // the constructor
+    __forceinline Class_00734d1c *construct();      // the constructor
+    Class_00734d1c *FUN_00519df0();     // the same, out of line
     Class_00734d1c *FUN_00519e10(unsigned flags);   // the deleting destructor
     // Made: the image is that of a page's number, or of the other's (-1 for
     // none) without one, or of the first's

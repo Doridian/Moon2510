@@ -266,9 +266,9 @@ int Class_0073bf7c::FUN_0062fe90(int x, int y, int keys)
             put(FUN_00630150(field_6c, field_78));
             FUN_00630160_s43(field_6c, 0);
         }
-        return 1;
+        return -1;
     }
-    return 0;
+    return -1;
 }
 
 float Class_0073bf7c::FUN_00630150(float at, int step)
@@ -558,7 +558,7 @@ int Class_0073c134::FUN_00630ff0(unsigned flags, const RECT *rect, Class_0073c89
 template <class T>
 __forceinline void clear_slot_called(T *&slot)
 {
-    Class_0073c8d0 *none = DAT_0073b1b8;
+    Class_0073c8d0 *none = 0;
     if (slot)
         slot->FUN_00462c20();
     slot = (T *)none;
@@ -861,7 +861,7 @@ const WCHAR *Class_0073c320::FUN_00632140()
 
 unsigned Class_0073c320::FUN_00632150()
 {
-    return ((field_60 & 0x10000) | 0x28000) >> 10 | (field_60 & 0x20000 ? 8 : 4)
+    return ((field_60 & 0x10000) | 0x28400) >> 10 | (field_60 & 0x20000 ? 8 : 4)
            | (field_5c & 0x3ff) << 12;
 }
 
@@ -1348,7 +1348,7 @@ int Class_0073b8b0::FUN_00634b80(int focus)
             if (field_74) {
                 child.set(field_74);
                 child.field_0->FUN_005463a0_s26(0);
-                Class_0073c8d0 *none = DAT_0073b1b8;
+                Class_0073c8d0 *none = 0;
                 if (field_74)
                     field_74->FUN_00462c20();
                 field_74 = none;
@@ -1584,19 +1584,22 @@ int Class_0073b8b0::FUN_006354a0(const POINT *point)
 
 void Class_0073b8b0::FUN_00635550(int message, int param)
 {
+    if (((Class_0073b1bc *)field_58)->field_8c->LS_0066c280(this, param))
+        FUN_0062b3e0(0);
     send(message, param);
 }
 
 // --- a combo box's list -----------------------------------------------------------
 
 int Class_0073c3d4::FUN_00635590(const RECT *rect, Class_0073c8d0 *window, Class_0073b744 *box,
-                                 int shown, int disabled, int a, Class_0073c898 *look)
+                                 int shown, int disabled, int a, int b, int c,
+                                 Class_0073c898 *look)
 {
     field_e8 = box;
     if (!look)
         look = DAT_00a3d2ec[6];
     if (!FUN_006323a0(0x80000000 | (shown ? 0x10000000 : 0) | (disabled ? 0x8000000 : 0)
-                          | (a ? 0x800000 : 0),
+                          | (a ? 0x800000 : 0) | (b ? 0x10 : 0) | (c ? 0x20 : 0),
                       rect, window, 0, look))
         return 0;
     ((Class_0073b1bc *)window)->FUN_00629300(this);
@@ -1694,6 +1697,7 @@ int Class_0073b97c::FUN_00635f10(int x, int y, int keys)
         if (at >= 0) {
             field_78 = at;
             FUN_0065f2c0();
+            ((Class_0073b1bc *)field_58)->field_8c->LS_0066cd50();
             return 1;
         }
     }
@@ -2317,7 +2321,7 @@ int Class_0073b744::FUN_00638060(unsigned flags, const RECT *rect, Class_0073c8d
             }
             assign_window_called(field_6c, new_box_list());
             field_6c->FUN_00635590(&place, window, this, 0, own & 1, own & 0x80000,
-                           DAT_00a3d2ec[look->called_values(0, 2)[4]]);
+                           flags & 0x10, flags & 0x20, DAT_00a3d2ec[look->called_values(0, 2)[4]]);
             own |= 0x30000;
         }
         break;
@@ -2348,7 +2352,7 @@ int Class_0073b744::FUN_00638060(unsigned flags, const RECT *rect, Class_0073c8d
             }
             assign_window_called(field_6c, new_box_list());
             field_6c->FUN_00635590(&place, window, this, 0, own & 1, own & 0x80000,
-                           DAT_00a3d2ec[look->called_values(0, 2)[4]]);
+                           flags & 0x10, flags & 0x20, DAT_00a3d2ec[look->called_values(0, 2)[4]]);
             own |= 0x20000;
         }
         break;
@@ -2362,7 +2366,7 @@ int Class_0073b744::FUN_00638060(unsigned flags, const RECT *rect, Class_0073c8d
                                                 ->called_font_first(0)->field_52060 - look->field_c) {
             assign_window_called(field_6c, new_box_list());
             field_6c->FUN_00635590(&place, window, this, 1, own & 1, own & 0x80000,
-                                   DAT_00a3d2ec[look->called_values(0, 2)[4]]);
+                                   flags & 0x10, flags & 0x20, DAT_00a3d2ec[look->called_values(0, 2)[4]]);
             own |= 0x10000;
         }
         break;
@@ -2915,6 +2919,9 @@ void Class_0073be14::FUN_0062f4d0(int a)
 Class_0073b1bc *Class_0073b1bc::FUN_0062f410(unsigned flags)
 {
     set_vftable(this, &vftable);
+    if (field_8c)
+        field_8c->LS_0066c210();
+    let_go_window(field_8c);
     destroy_windows(&field_78);
     let_go_window(field_74);
     field_58.release();
@@ -3026,11 +3033,12 @@ int Class_0073c668::FUN_0063aaa0(DWORD ticks)
                     int below = (int)(DAT_00a3d2dc * 24.0f);
                     field_58 &= ~0x4000;
                     // Below the mouse, or above it where there's no room
-                    if (field_20.bottom - field_20.top + below + y > DAT_00a3d23c)
+                    if (field_20.bottom - field_20.top + below + y > (int)DAT_009dcfc4)
                         below = field_20.top - field_20.bottom;
                     y += below;
-                    if (field_20.right - field_20.left + x > DAT_00a3d238)
-                        x = field_20.left - field_20.right + DAT_00a3d238;
+                    int width = (int)DAT_009dcfc8;
+                    if (field_20.right - field_20.left + x > width)
+                        x = field_20.left - field_20.right + width;
                     FUN_00667b20(x - field_20.left, y - field_20.top);
                     FUN_0065f2c0();
                 }

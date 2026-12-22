@@ -48,7 +48,7 @@ __forceinline void take(T *&slot, U *window)
 template <class T>
 __forceinline void clear_slot(T *&slot)
 {
-    Class_0073c8d0 *none = DAT_0073b1b8;
+    Class_0073c8d0 *none = 0;
     let_go_window(slot);
     slot = (T *)none;
 }
@@ -89,6 +89,16 @@ __forceinline T *new_part()
     return 0;
 }
 
+// A control's tip closed, if it's open, and let go of
+__forceinline void drop_tip(Class_0073badc *control)
+{
+    if (control->field_5c) {
+        if (control->field_5c->FUN_00546c50_s3())
+            control->field_5c->FUN_0063aa60();
+        clear_slot(control->field_5c);
+    }
+}
+
 // Class_0073badc's constructor, and the destructors', inline
 __forceinline void construct_control(Class_0073badc *control)
 {
@@ -101,6 +111,7 @@ __forceinline void construct_control(Class_0073badc *control)
 __forceinline void destroy_control(Class_0073badc *control)
 {
     set_vftable(control, &Class_0073badc::vftable);
+    drop_tip(control);
     let_go_window(control->field_5c);
     control->FUN_0065f090();
 }

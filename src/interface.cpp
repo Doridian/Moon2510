@@ -11,6 +11,7 @@
 #include "building.h"
 #include "command.h"
 #include "keys.h"
+#include "looks.h"
 #include "lists.h"
 #include "params.h"
 #include "mission.h"
@@ -668,6 +669,52 @@ void Class_00730f90::FUN_00486f30()
         ((Class_00733da8 *)DAT_00a3d258->field_94->current())->FUN_004e64d0();
 }
 
+// The items of the page shown by the panel (its bit of DAT_00752078 0x10) or
+// by the window (0x20) moved
+static __forceinline Class_00733ce4 *shown_page()
+{
+    return (Class_00733ce4 *)tabs()->current();
+}
+
+#define MOVE_ITEMS(in_panel, move_commands, move_items)                         \
+    if (in_panel) {                                                             \
+        if (DAT_00752078 & 0x10 && DAT_00a3d25c && DAT_00a3d25c->FUN_0062a140(0x210d) \
+            && tabs()->field_90 != -1) {                                        \
+            if (shown_page()->FUN_00404110() == 1) {                            \
+                Class_00733ce4 *page = shown_page();                            \
+                if (page->field_1d8 && page->field_1dc)                         \
+                    shown_page()->move_commands();                              \
+            } else {                                                            \
+                ((Class_00733da8 *)tabs()->current())->move_items(0);           \
+            }                                                                   \
+        }                                                                       \
+    } else if (DAT_00752078 & 0x20 && DAT_00a3d258 && DAT_00a3d258->field_94    \
+               && DAT_00a3d258->field_94->field_90 != -1) {                     \
+        ((Class_00733da8 *)DAT_00a3d258->field_94->current())->move_items(0);   \
+    }
+
+// The forms 0 and 1 of DAT_00752078 have the panel move by the first two and
+// the window by the others; in the forms 2 and 3 it's the other way round
+extern "C" void FUN_00487250()
+{
+    MOVE_ITEMS((DAT_00752078 & 3) == 0 || (DAT_00752078 & 3) == 1, FUN_004e3c90, FUN_004e6930)
+}
+
+extern "C" void FUN_004873d0()
+{
+    MOVE_ITEMS((DAT_00752078 & 3) == 0 || (DAT_00752078 & 3) == 1, FUN_004e3d80, FUN_004e6a60)
+}
+
+extern "C" void LS_00488190()
+{
+    MOVE_ITEMS((DAT_00752078 & 3) == 2 || (DAT_00752078 & 3) == 3, FUN_004e3c90, FUN_004e6930)
+}
+
+extern "C" void LS_00488330()
+{
+    MOVE_ITEMS((DAT_00752078 & 3) == 2 || (DAT_00752078 & 3) == 3, FUN_004e3d80, FUN_004e6a60)
+}
+
 void Class_00730f90::FUN_0048ba50()
 {
     if (field_344 && DAT_00752078 & 0x10)
@@ -822,17 +869,37 @@ static __forceinline int held(int key)
     return key ? DAT_00a3d420[key] & 0x80 : !FUN_00459290();
 }
 
-// Whether a key is a command's, by its place
-static __forceinline int is_key(int place, int key)
-{
-    return DAT_0075eb70[place].field_4 == key && DAT_007422a8[place].field_4 & 0x10
-        && (DAT_007422a8[place].field_4 & 8 || held(DAT_0075eb70[place].field_8));
-}
-
+// Whether a key is a command's, by its place: one that's for games with one
+// level or for those with more (bits 5 and 4)
 extern "C" int __stdcall FUN_00483c00(int place, int key)
 {
-    if (is_key(place, key))
+    int more = 0;
+    int levels = 0;
+    int i;
+    for (i = 0; i < 4; i++)
+        if (DAT_00767aac[i])
+            levels++;
+    if (levels > 1 || DAT_009d0944) {
+        more = 1;
+    } else {
+        for (i = 1; i < 4; i++)
+            if (DAT_00767aac[i]) {
+                more = 1;
+                break;
+            }
+    }
+    if (DAT_0075eb70[place].field_4 == key && DAT_007422a8[place].field_4 & (more ? 0x10 : 0x20)
+        && (DAT_007422a8[place].field_4 & 8 || held(DAT_0075eb70[place].field_8)))
         return 1;
+    return 0;
+}
+
+// Whether a command's key is down, by its number
+extern "C" BYTE __stdcall LS_004849b0(int number)
+{
+    if (!DAT_00a3d2c4 && DAT_00745420 < 4 && DAT_0075e3c8[number] != -1
+        && DAT_0075eb70[DAT_0075e3c8[number]].field_4)
+        return DAT_00a3d420[DAT_0075eb70[DAT_0075e3c8[number]].field_4] >> 7;
     return 0;
 }
 
@@ -849,19 +916,19 @@ extern "C" int FUN_00483c70()
 int Class_00730f90::FUN_00483a40(int key, int *paused)
 {
     *paused = 0;
-    if (DAT_0075e3c8[138] != -1 && is_key(DAT_0075e3c8[138], key)) {
+    if (DAT_0075e3c8[138] != -1 && FUN_00483c00(DAT_0075e3c8[138], key)) {
         FUN_00484c40();
         return 1;
     }
-    if (DAT_0075e3c8[139] != -1 && is_key(DAT_0075e3c8[139], key)) {
+    if (DAT_0075e3c8[139] != -1 && FUN_00483c00(DAT_0075e3c8[139], key)) {
         FUN_00484e20(0);
         return 1;
     }
-    if (DAT_0075e3c8[140] != -1 && is_key(DAT_0075e3c8[140], key)) {
+    if (DAT_0075e3c8[140] != -1 && FUN_00483c00(DAT_0075e3c8[140], key)) {
         FUN_00485360();
         return 1;
     }
-    if (DAT_0075e3c8[154] != -1 && is_key(DAT_0075e3c8[154], key) && !(DAT_00a3ea10 & 4)) {
+    if (DAT_0075e3c8[154] != -1 && FUN_00483c00(DAT_0075e3c8[154], key) && !(DAT_00a3ea10 & 4)) {
         FUN_00486110();
         *paused = 1;
         return 1;
@@ -879,7 +946,7 @@ int Class_00730f90::FUN_00483980(unsigned key, BYTE state)
         return 1;
     }
     if (FUN_0040b030() && DAT_00a3ea10 & 4
-        && !(DAT_0075e3c8[154] != -1 && is_key(DAT_0075e3c8[154], key)))
+        && !(DAT_0075e3c8[154] != -1 && FUN_00483c00(DAT_0075e3c8[154], key)))
         return 1;
     return FUN_00483d00(key, 1);
 }
@@ -894,7 +961,7 @@ int Class_00730f90::FUN_00483cc0(BYTE key)
 int Class_00730f90::FUN_00483d00(int key, int pressed)
 {
     for (int i = 0; i < 170; i++) {
-        if (is_key(i, key)
+        if (FUN_00483c00(i, key)
             && (pressed ? DAT_007422a8[i].field_4 & 1 : DAT_007422a8[i].field_4 & 2)) {
             int command = DAT_007422a8[i].field_0;
             if (command >= 122 && command <= 241) {
