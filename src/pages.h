@@ -838,6 +838,9 @@ public:
     int field_270;
     Class_0073b8b0 *field_274;          // the list of sorts
     int field_278;                      // to be filled again when its tab is chosen
+    void show_vehicle(Class_0072b6fc *vehicle);
+    void choose_first();                // the first of the sorts there are shown
+
     unsigned field_27c;                 // the sorts it can show, a bit each
     unsigned field_280;                 // those with a vehicle
     int field_284;                      // the sort chosen, or -1 (the game's +0x240)
@@ -887,7 +890,7 @@ public:
     static const Vftable vftable;
 
     Class_00734550 *FUN_004f65a0(unsigned flags);   // slot 0, the deleting destructor
-    int FUN_004f6600(Class_0073b520 *tabs, int index, int sort); // made
+    int FUN_004f6600(Class_0073b520 *tabs, int index, int sort, int counted); // made
     void count_commands();
     void FUN_004f6c50();                // filled again
     void FUN_004f74e0(int index, Class_0073ae94 **meshes, const Type_004e4970 **look);
