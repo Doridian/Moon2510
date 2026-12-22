@@ -143,6 +143,7 @@ public:
 // inline). field_64's bit 16: upright; 17: its end isn't at its start
 class Class_0073bf7c : public Class_0073badc {
 public:
+    Class_0073bf7c *LS_0063ca50();      // the constructor
     virtual float FUN_00630150(float at, int step); // where it can be next to at: a step (1 back,
                                         // -1 on, 0 none) from there
     virtual int FUN_00630160_s43(float at, int last);   // it moved; last: and the mouse let go
@@ -609,6 +610,8 @@ public:
     Class_0073c8d0 *FUN_00639120(int x, int y);     // slot 15
     const WCHAR *FUN_00639180();                     // slot 36: its text's
     int FUN_00639190(const WCHAR *text);             // slot 37: the same
+
+    int LS_006487f0(int x, int y, int turned, int keys);    // Lost Souls' slot 21: the wheel's
 
     static const Vftable vftable;
 

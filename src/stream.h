@@ -104,6 +104,8 @@ public:
     Class_0073d078 *FUN_006f4190(char *c);  // reads a byte
     // reads text up to the character (it's dropped) or size bytes, with a 0 after
     Class_0073d078 *FUN_006f4200(char *text, int size, char end);
+    Class_0073d078 *LS_0070bc40(WCHAR *text, int size, WCHAR end);     // the same in UTF-16, size
+                                        // characters
     // reads a line of text into size bytes; flags: 1 spaces collapsed, 2
     // quotes kept whole, 4 "//" comments dropped, 8 "/* */" too; lines
     // counted in *line
