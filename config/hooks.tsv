@@ -4196,17 +4196,17 @@
 006086f0	Class_0073b000::FUN_006086f0	match
 00608730	Class_0073b030::FUN_00608730	match
 00609c10	FUN_00609c10	equiv	the 1 it stores and returns kept in EDI, where the original has immediates; run beside the original with stand-ins for the loader, the same
-00609d70	FUN_00609d70	equiv	keeps the turned point in other stack slots and x87 registers, not rounded to 32 bits in the same places; run beside the original on 3000 random cameras, it marks the same cells and has the same bounds, count and sum of heights; the farthest depth is the same with the x87 at 24 bits, and at 53 differs in about one run in nine, by at most 1.2e-7 of it (its last bit)
-0060a2b0	FUN_0060a2b0	equiv	keeps the point's depth on the x87 stack where the original stores and reloads it, and loads two factors in the other order; run beside the original on 3000 random cameras, it marks the same cells and has the same bounds, count and sum of heights; the farthest depth is the same with the x87 at 24 bits, and at 53 differs in about one run in nine, by at most 1.2e-7 of it (its last bit)
+00609d70	FUN_00609d70	equiv	keeps the turned point in other stack slots and x87 registers and copies what it rounds as an integer; rounded to floats where the original rounds, the rest at the FPU's 53 bits. Run beside the original on 3000 random cameras at 53 bits: the same cells, bounds, count, sum of heights and farthest depth, bit for bit
+0060a2b0	FUN_0060a2b0	equiv	as FUN_00609d70: other stack slots, what it rounds copied as an integer, the same roundings. Run beside the original on 3000 random cameras at 53 bits: the same bit for bit
 0060a5f0	FUN_0060a5f0	match
 0060a620	FUN_0060a620	match
-0060a630	FUN_0060a630	equiv	the same operations with other registers and stack slots, zero kept in another register; run beside the original on 1500 random maps, cameras and settings, with the x87 at 24 bits nothing differs; at 53, only the farthest depth 0x609d70 and 0x60a2b0 keep and 1 over it, in 180 runs
+0060a630	FUN_0060a630	equiv	the same operations with other registers and stack slots, zero kept in another register; run beside the original on 1500 random maps, cameras and settings with the x87 at 53 bits, nothing differs
 0060d2f0	FUN_0060d2f0	match
 0060d380	LoadTunnelsAtd	match
 00610ff0	FUN_00610ff0	match
-00612be0	FUN_00612be0	equiv	the same operations, but the depth and the scale stay on the x87 where the original rounds both to floats on the stack: at 24 bits 200000 random points are the same bit for bit; at 53 and 64 bits about half differ in the last bits, more where the terms cancel
+00612be0	FUN_00612be0	equiv	the height on the screen is stored as a double before the x is computed, and the depth and the scale copied as integers after they're rounded; the same roundings and sums. Run beside the original on 200000 random points at 53 bits: the same bit for bit
 00612c80	FUN_00612c80	equiv	the same operations with other registers; run beside the original on 20000 random grids and settings, the cells and the calls the same
-00615020	FUN_00615020	equiv	the same operations, but the height on the screen, the depth and the scale stay on the x87 where the original rounds each to a float on the stack; run beside the original on 3000 random maps and cameras (286440 triangles, 175 cells picked): at 24 bits the same bit for bit; at 53 the points on the screen differ, by up to 0.0017 of the coordinate where the terms cancel, and the cells picked are the same
+00615020	FUN_00615020	equiv	other registers and stack slots, and the height on the screen, the depth and the scale copied as integers after they're rounded; the same roundings and sums. Run beside the original on 3000 random maps and cameras at 53 bits (286440 triangles, 175 cells picked): the same bit for bit
 00617070	FUN_00617070	equiv	copies one float with mov where the original does with fld and fstp, and the first of the three colours' stores comes earlier
 006171b0	FUN_006171b0	match
 00617320	FUN_00617320	match
