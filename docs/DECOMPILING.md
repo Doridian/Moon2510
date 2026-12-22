@@ -23,10 +23,14 @@ and is never committed. It needs `7z` or `bsdtar` for an ISO. Then
 32-bit prefix under `$VC6_DIR`, headless.
 
 12.00.8447 is a later build, from one of the Visual Studio 6 service
-packs. Microsoft no longer offers the service packs, and archives keep
-only SP5 and SP6. We don't need it: exact matches aren't the goal, and
-8168 is close enough that a function either matches or shows plainly where
-it's equivalent. If a copy turns up, `get_vc6.sh` takes it the same way.
+packs. We don't need it for the first game: nothing we have shows it
+compiling anything differently from 8168. All 39 of zlib's functions
+(below) and over 4,700 of the game's come out byte for byte. So where a
+function of ours has the same operations in other registers, look for
+another way to write it before putting it down to the compiler.
+
+Lost Souls was compiled with 12.00.9044, which does differ, and which no
+flag of 8168 stands in for: docs/LOSTSOULS.md, "The compiler".
 
 ### The flags, from zlib
 
@@ -36,20 +40,21 @@ fetches it (sha256-pinned, into `build/zlib/`), compiles it through
 `vc6.sh`, and compares every zlib function `config/symbols.tsv` names.
 
 - `/O2 /Oy-`: optimised for speed, frame pointers kept. Without `/Oy-`
-  half of each function differs. `/O1`, `/Ox` and `/G5`/`/G6` were tried
-  and don't match.
+  no function is the same.
+- `/Ob2`: any suitable function is inlined, not only those marked. The
+  game has `init_block` in `_tr_init` and `inflate_blocks_reset` in
+  `inflate_blocks_free`. Without it 14 of the 39 functions differ (until
+  December 2026 we took those 14 for 8447's doing). The game's own code
+  isn't built so (below).
 - `/Gz`: `__stdcall` by default. zlib's internal `local` functions return
   with `ret N` in the game, so all of zlib was built this way. The game's
   own code wasn't (below).
 - `ZLIB_DLL` and `_WINDOWS`: zlib's exports declared `WINAPI`.
+- No `/G6`: with it 7 of the 39 match. `/G3`, `/G4`, `/G5` and `/GB` all
+  give the same code.
 
-With these, **25 of zlib's 39 functions match byte for byte under
-12.00.8168**. In the other 14 (`deflate`, `deflate_slow`,
-`fill_window`, `deflateInit2_`, ...) the code is the same but laid out
-differently: other register choices, a different frame size, longer code.
-That's what a newer compiler does, so it's 8447's work. 8168 will be exact
-for most of the game. For the rest, an equivalent function, marked as
-such, is all we need.
+With these, **all 39 of zlib's functions match byte for byte under
+12.00.8168**.
 
 ### The game's own flags
 
@@ -76,6 +81,15 @@ such, is all we need.
   default. The table lookup has the same instructions with registers and
   blocks swapped, which comes from how the C++ is written, not from the
   flags.
+
+- Inlining: `/Ob1`, `/O2`'s own. With `/Ob2` 314 of our matches are
+  lost and none is gained.
+- Each other flag was tried on all of `src/` (the 4,716 functions with
+  the original's bytes): `/Os`, `/Oa`, `/Ow`, `/Oi-`, `/Op`, `/GX` and
+  `/G6` lose from 63 to 4,017 matches. Five functions match only with one
+  of them (0x0042f870 without `/Oy-`, 0x0050c830 with `/Os`, 0x00553f00,
+  0x005546e0 and 0x00556310 with `/G6`), but what's around them doesn't,
+  so it's their source that isn't right yet.
 
 Per-file differences are possible (a file built with other settings), and
 will show up as a file whose functions all miss the same way.

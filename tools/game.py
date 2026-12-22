@@ -3,10 +3,17 @@
 $MOON_GAME chooses: e2150 (Escape from the Blue Planet, the first one
 decompiled) or lostsouls (Lost Souls). Each has its own import, Ghidra
 project, map and config; the tools that read them take the paths from here.
+
+The names in src/ carry the first game's addresses (FUN_00462c20). here()
+gives the address of the same thing in the game the tools work on: the same
+one in the first game, and in Lost Souls what config/lostsouls/pairs.tsv and
+pairs-data.tsv pair with it.
 """
 from __future__ import annotations
 
+import functools
 import os
+import re
 from pathlib import Path
 from typing import NamedTuple
 
@@ -24,16 +31,17 @@ class Game(NamedTuple):
     config: Path                # the shared names, regions, classes, hooks
     text: tuple[int, int]       # .text
     image: tuple[int, int]      # the loaded executable
+    purecall: int               # the C runtime's _purecall, in vtables' slots without a function
 
 
 GAMES = {
     "e2150": Game("Earth2150.exe", ROOT / "orig", ROOT / "e2150.sha1", ROOT / "ghidra", "e2150",
                   ROOT / "build", ROOT / "dump", ROOT / "config",
-                  (0x00401000, 0x0072A92A), (0x00400000, 0x00A7E000)),
+                  (0x00401000, 0x0072A92A), (0x00400000, 0x00A7E000), 0x0071F1DF),
     "lostsouls": Game("LostSouls.exe", ROOT / "orig-lostsouls", ROOT / "lostsouls.sha1",
                       ROOT / "ghidra-lostsouls", "lostsouls", ROOT / "build" / "lostsouls",
                       ROOT / "dump" / "lostsouls", ROOT / "config" / "lostsouls",
-                      (0x00401000, 0x0074577A), (0x00400000, 0x00AA1000)),
+                      (0x00401000, 0x0074577A), (0x00400000, 0x00AA1000), 0x00736BDF),
 }
 
 NAME = os.environ.get("MOON_GAME", "e2150")
@@ -43,3 +51,30 @@ THIS = GAMES[NAME]
 EXE = THIS.orig / THIS.exe
 MAP = THIS.build / "map"
 CONFIG = THIS.config
+FIRST = GAMES["e2150"]          # whose addresses the names in src/ carry
+
+
+@functools.cache
+def pairs() -> dict[int, int]:
+    """The first game's address -> this one's: the first two addresses in
+    each line of config/<game>/pairs.tsv and pairs-data.tsv, if they exist."""
+    out: dict[int, int] = {}
+    for path in (CONFIG / "pairs.tsv", CONFIG / "pairs-data.tsv"):
+        if path.exists():
+            for line in path.read_text().splitlines():
+                at = [c for c in line.split("\t") if re.fullmatch(r"[0-9a-f]{8}", c)]
+                if len(at) > 1 and not line.startswith("#"):
+                    out.setdefault(int(at[0], 16), int(at[1], 16))
+    return out
+
+
+def here(address: int) -> int | None:
+    """Where the thing at an address of the first game's is in this one, or
+    None if nothing says."""
+    return address if THIS is FIRST else pairs().get(address)
+
+
+def missing() -> str:
+    """What to say when the executable isn't there."""
+    make = "make import" if THIS is FIRST else f"MOON_GAME={NAME} make import"
+    return f"no {EXE.relative_to(ROOT)}: run {make}"

@@ -26,9 +26,11 @@ project is rebuilt from the executable and `config/` (`make analyze`),
 against the call graph), the map is in `build/map/`, names travel through
 `config/symbols.tsv` with their evidence, and `tools/fcompare.py` compares
 compiled functions with the original's. The compiler is VC6 12.00.8168
-under Wine with `/O2 /Oy- /Gz`, proven on zlib (`make zlib-check`, 25
+under Wine, proven on zlib (`/O2 /Ob2 /Oy- /Gz`; `make zlib-check`, all 39
 functions byte for byte; docs/DECOMPILING.md). The exact build
-(12.00.8447) isn't needed: equivalent code is fine where 8168 can't match.
+(12.00.8447) isn't needed: nothing shows it compiling anything differently.
+Lost Souls' compiler (12.00.9044) does: equivalent code is fine there
+(docs/LOSTSOULS.md, "The compiler").
 The game's own code is `/O2 /Oy-`, `__cdecl`, no `/GX`. The map's first
 pass is in: the script natives (docs/SCRIPTS.md), 401 classes
 (`config/classes.tsv`, docs/CLASSES.md), the subsystems and the DirectPlay

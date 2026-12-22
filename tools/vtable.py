@@ -21,6 +21,7 @@ The fields aren't written: only what code reads becomes a field.
 from __future__ import annotations
 
 import argparse
+import os
 import struct
 import sys
 from pathlib import Path
@@ -28,10 +29,12 @@ from pathlib import Path
 import capstone
 import pefile
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
-EXE = ROOT_DIR / "orig" / "Earth2150.exe"
-CLASSES = ROOT_DIR / "config" / "classes.tsv"
-PURECALL = 0x71F1DF     # the CRT's _purecall: a slot without a function
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import game  # noqa: E402
+
+EXE = game.EXE
+CLASSES = game.CONFIG / "classes.tsv"
+PURECALL = game.THIS.purecall       # a slot without a function
 
 
 class Exe:
@@ -114,6 +117,9 @@ def main() -> int:
     ap.add_argument("root", help="the vtable of the base the chain starts after")
     ap.add_argument("--base", action="append", default=[], metavar="VT=BASE")
     args = ap.parse_args()
+    for path in (EXE, CLASSES):
+        if not path.exists():
+            raise SystemExit(f"vtable: no {path.relative_to(game.ROOT)}")
     classes = load_classes()
     overrides = {int(a, 16): int(b, 16) for a, b in (x.split("=") for x in args.base)}
     exe = Exe(EXE)

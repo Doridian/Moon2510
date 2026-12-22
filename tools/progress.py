@@ -2,21 +2,26 @@
 """How much of the game's own code is decompiled (make progress).
 
 Counts config/hooks.tsv's functions against the game region's in
-build/map/functions.tsv (make map), by number and by size, with a row for
+the map's functions.tsv (make map), by number and by size, with a row for
 each 0x80000 bytes of the region. The size says more: what's done first is
 mostly small. The denominator is all of the game region, with the code the
-port replaces (the renderers, DirectPlay) still in it.
+port replaces (the renderers, DirectPlay) still in it. For Lost Souls
+(MOON_GAME=lostsouls) without a table of its own, nothing counts as done:
+it says how much has a pair among the first game's done functions.
 """
 from __future__ import annotations
 
 import csv
+import os
 import sys
 from collections import Counter
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-MAP = ROOT / "build/map/functions.tsv"
-HOOKS = ROOT / "config/hooks.tsv"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import game  # noqa: E402
+import hook  # noqa: E402
+
+ROOT = game.ROOT
+MAP = game.MAP / "functions.tsv"
 STEP = 0x80000
 
 
@@ -29,9 +34,7 @@ def game_sizes() -> dict[int, int]:
 
 def hooked() -> dict[int, str]:
     """config/hooks.tsv's functions: address -> status."""
-    rows = (line.split("\t") for line in HOOKS.read_text().splitlines()
-            if line and not line.startswith("#"))
-    return {int(r[0], 16): r[2] for r in rows}
+    return {address: status for address, _, status in hook.load_table()}
 
 
 def share(name: str, done: int, total: int, size: int, all_size: int) -> str:
@@ -46,6 +49,9 @@ def main() -> int:
     sizes = game_sizes()
     status = hooked()
     done = {a for a in status if a in sizes}
+    if not hook.TABLE.exists():
+        print(share("done", 0, len(sizes), 0, sum(sizes.values())))
+        print(f"paired with the first game's done functions (config/{game.NAME}/pairs.tsv):")
     for start in range(0x400000, max(sizes) + 1, STEP):
         here = [a for a in sizes if start <= a < start + STEP]
         ours = [a for a in here if a in done]

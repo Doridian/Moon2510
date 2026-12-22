@@ -50,10 +50,10 @@ The Moon Project comes after (phase 8).
       player's own Visual C++ 6 disc (`tools/get_vc6.sh`, into `$VC6_DIR`
       outside the repository), run under Wine (`tools/vc6.sh`). The flags
       come from zlib, which the game built with its own settings: `/O2
-      /Oy- /Gz`. `make zlib-check` fetches zlib 1.1.3 and matches 25 of its
-      39 functions byte for byte, and they're named in `config/symbols.tsv`.
-      The other 14 differ the way a newer compiler differs, consistent with
-      the Rich header's 12.00.8447 (a service-pack build).
+      /Ob2 /Oy- /Gz`. `make zlib-check` fetches zlib 1.1.3 and matches all
+      39 of its functions byte for byte, and they're named in
+      `config/symbols.tsv`. The Rich header says 12.00.8447, a service
+      pack's build: for zlib the two give the same code.
 - Not needed: **12.00.8447**, the exact build (a Visual Studio 6 service
   pack, no longer distributed). Exact matches aren't the goal: 8168 matches
   most code, and where 8447 laid a function out differently, an
