@@ -547,7 +547,7 @@ public:
             FUN_0071eb10(&field_4[index + count], &field_4[index], (size - index) * sizeof *field_4);
             memset(&field_4[index], 0, count * sizeof *field_4);
         }
-        while (count--)
+        for (; count; count--)
             field_4[index++] = number;
     }
     void FUN_006c5cd0(int size, int grow, int release);     // SetSize

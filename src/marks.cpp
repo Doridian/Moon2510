@@ -65,13 +65,13 @@ static __forceinline void set_mark(int x, int y, int layer, int mark)
 
 static __forceinline void destruct_elements(Class_00736764 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->FUN_00537d50(0);
 }
 
 static __forceinline void destruct_elements(Class_00736760 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->FUN_00537720(0);
 }
 

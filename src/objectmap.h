@@ -83,7 +83,7 @@ public:
             if (entry->field_8 == number) {
                 *previous = entry->field_0;
                 Class_0073d150 **value = &entry->field_c;
-                for (int count = 1; count--; value++)
+                for (int count = 1; count; count--, value++)
                     Release::let_go(value);
                 entry->field_0 = field_10;
                 field_10 = entry;
@@ -103,7 +103,7 @@ public:
             for (unsigned i = 0; i < field_8; i++)
                 for (Type_007372a8 *entry = field_4[i]; entry; entry = entry->field_0) {
                     Class_0073d150 **value = &entry->field_c;
-                    for (int count = 1; count--; value++)
+                    for (int count = 1; count; count--, value++)
                         Release::let_go(value);
                 }
         }
