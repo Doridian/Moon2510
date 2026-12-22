@@ -1042,7 +1042,7 @@
 004b32c0	Class_00732688::FUN_004b32c0	match
 004b50b0	Class_00732688::FUN_004b50b0	match
 004b5210	Class_00732688::FUN_004b5210	match
-004b52d0	Class_00732688::FUN_004b52d0	equiv	the same instructions byte for byte: the original's mask 0x800000 lies in .data's range, so the comparer names it as an address (ours is the same constant)
+004b52d0	Class_00732688::FUN_004b52d0	match
 004b5770	Class_00732688::FUN_004b5770	match
 004b57f0	Class_00732688::FUN_004b57f0	match
 004b5870	Class_00732688::FUN_004b5870	match
@@ -1162,7 +1162,7 @@
 004b7480	FUN_004b7480	match
 004b74b0	FUN_004b74b0	match
 004b74e0	FUN_004b74e0	match
-004b7500	Class_00732688::FUN_004b7500	equiv	the same instructions byte for byte: the original's mask 0x800000 lies in .data's range, so the comparer names it as an address (ours is the same constant)
+004b7500	Class_00732688::FUN_004b7500	match
 004b7660	FUN_004b7660	match
 004b7680	Class_00732688::FUN_004b7680	match
 004b7690	FUN_004b7690	match
@@ -1596,7 +1596,7 @@
 00536370	Type_006ce670::FUN_00536370	match
 00536560	Class_0073619c::FUN_00536560	match
 005365a0	Type_006fe590::FUN_005365a0	match
-00536610	Class_0073619c::FUN_00536610	equiv	the same instructions byte for byte: the original's mask 0x800000 lies in .data's range, so the comparer names it as an address (ours is the same constant)
+00536610	Class_0073619c::FUN_00536610	match
 00536640	Class_0073619c::FUN_00536640	match
 00536670	Wait	match
 00536690	Class_0073619c::FUN_00536690	match

@@ -261,7 +261,7 @@ public:
     Class_007398f0 *field_158;          // its transport between the base and the
                                         // mission, held (0x4cbae0 makes it with the
                                         // base's first building of kind 0x1d)
-    Class_0072bcd4 *field_15c;          // transports (0x472bf0)
+    Class_00730aa8 *field_15c;          // transports (0x472bf0)
     Type_004127b0 field_160[3];         // the last positions 0x473420 was given
     BYTE unknown_172[2];
     int field_174[3];                   // 30 seconds of ticks for each, as it's given

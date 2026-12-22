@@ -84,6 +84,24 @@ private:
     }
 };
 
+// The player's transports' array (Class_00730aa8, 0x14 bytes; no constructor
+// of its own, 0x472bf0 and 0x46bfa0 store the vtable inline): the same
+// template with another element type, its first three slots Class_0072bcd4's.
+class Class_00730aa8 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_004159c0(Class_0073d078 *stream);
+    virtual int FUN_00474150(Class_0073d078 *stream);
+    virtual Class_00730aa8 *FUN_00474bd0(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    Class_0073d150 **field_4;           // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
 // The grid's cells' arrays (Class_00733c70, 0x14 bytes; constructor 0x56cbb0):
 // the same template with another element type. Its users have the release
 // inline where Class_0072bcd4's call 0x497010 (src/lists.h's walks).

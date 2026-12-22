@@ -927,11 +927,12 @@ by an inline member that keeps the second test of the pointer (`less`,
 
 `give_up`, on the slot itself: that keeps the second null test, which
 `release_deleting` loses.
+
 ### The vehicles, their scripts and the lists
 
 `src/scriptunit.cpp`: 89 functions of the units with a script
 (`Class_0073619c`, src/unit.h; 0x535190 to 0x537700) and of the holders
-they use, 81 matching. The unit is made, let go of, read and written; the
+they use, 82 matching. The unit is made, let go of, read and written; the
 action it's asked for is taken up (slot 365) and given up (366); a command
 of the types 5 to 0x7c calls the script's handler of that type with the
 command's parameters, and is done at once if there is none; the script is
@@ -940,7 +941,7 @@ the unit's end. The base's slots 82 to 95 are here too: whose side an
 object is on, and the level's edges inside its border.
 
 `src/vehicle.cpp`: 97 functions of the vehicles (`Class_00732688`,
-src/vehicle.h, 0x198 bytes; 0x4a7000 to 0x4b8000), 91 matching: the action
+src/vehicle.h, 0x198 bytes; 0x4a7000 to 0x4b8000), 93 matching: the action
 taken up (0x4a8980, 0x4a8a40), the destination (+0x11c to +0x120:
 0x4b2800, 0x4b29a0), a vehicle put at a point, the tile it is in or steps
 to (bit 0x2000 of +4), its state in the cells, sending it to a point or an
@@ -958,14 +959,12 @@ those places turned by a quarter, and the list's own script, one of two by
 id. 0x4c54b0 means to set a unit's place, but takes the unit's position
 from itself, so the place is always 0.
 
-The fifteen equivalents: the stream calls' unused results stored earlier
+The twelve equivalents: the stream calls' unused results stored earlier
 (0x5353a0, 0x5354e0, 0x535550), an address formed by `lea` instead of
 `add` (0x535750, 0x536230), registers and the order of loads (0x4a9230,
 0x4b2800, 0x4b2de0), a branch in line instead of after the return
 (0x4a8a40), the 0 above folded (0x4c54b0), and two that are the same code
 but share one size in the map (0x536790 jumps to 0x5367a0, inside it).
-The last three (0x4b52d0, 0x4b7500, 0x536610) are the same bytes, with the
-mask 0x800000, which the comparer takes for an address in `.data`.
 
 The trace's hash of the research queue (hook/trace.cpp) leaves out the
 three bytes after an entry's state. 0x46e880 builds the entry on its
