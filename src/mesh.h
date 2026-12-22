@@ -50,6 +50,9 @@ public:
     {
         return image(number >> 24 & 0xf, number >> 12 & field_10, number & field_c);
     }
+    // One of its images taken for what's drawn next (0: none), with the
+    // detail it's wanted at, 0x1000 all of it
+    void FUN_005ed240(int image, unsigned detail);
     const char *name() const { return field_5c.field_0->field_c; }
 
     int field_4;                        // the references
@@ -63,7 +66,10 @@ public:
     BYTE field_1a;
     BYTE field_1b;
     Class_0073ae50 field_1c;            // its images
-    BYTE unknown_30[0x5c - 0x30];
+    BYTE unknown_30[0x44 - 0x30];
+    DWORD field_44;                     // the .tex's flags: 8 and 0x20 its u moves by DAT_009dcfe4;
+                                        // 0x40 not lit; 0x80 its faces drawn last
+    BYTE unknown_48[0x5c - 0x48];
     Type_006fe590 field_5c;             // its name
 };
 
@@ -239,6 +245,9 @@ struct Type_00608100 {
     float field_80[4];                  // 0 in every file
     WORD field_90[4];                   // an earlier vertex with the same normal, or 0xffff
     WORD field_98[4];                   // an earlier vertex at the same position, or 0xffff
+
+    float x(int lane) const { return field_0[0][lane]; }
+    float y(int lane) const { return field_0[1][lane]; }
 };
 
 // A shadow: 32 by 32 dots, each of the 32 lines a word, and what they

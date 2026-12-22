@@ -853,6 +853,7 @@
 00706bb0	func	zcfree	zlib 1.1.3 zutil.c, matches byte for byte (make zlib-check)
 0071e39c	func	sscanf	the VC6 CRT's sscanf.c: a string FILE (_flag 0x49, _IOREAD|_IOSTRG|_IOMYBUF) of the text's _strlen, handed to _input (00720cf4) with the arguments; Function ID left it unnamed
 0071e4c5	func	atexit	the multithreaded VC6 CRT's atexit: LIBCMT.LIB's onexit.obj (12.00.8168's) compares byte for byte (tools/fcompare.py); Function ID left it unnamed
+0071e506	func	sprintf	the multithreaded VC6 CRT's sprintf: LIBCMT.LIB's sprintf.obj (12.00.8168's) compares byte for byte (tools/fcompare.py); Function ID left it unnamed
 0071e8fe	func	_initterm	called by the CRT startup with the bounds of each initializer table (__xc_a..__xc_z and three others), and calls every entry
 0071ea10	func	_except_handler3	the handler every one of the game's 32 SEH frames registers (pushed before its fs:[0] link); 189 bytes in the CRT region, the size and shape of VC6's _except_handler3; no C++ EH in the binary
 0071ee50	func	_strnicmp	the multithreaded VC6 CRT's _strnicmp: LIBCMT.LIB's strnicmp.obj (12.00.8168's) compares byte for byte (tools/fcompare.py); Function ID left it unnamed
@@ -861,6 +862,7 @@
 0071f1f0	func	_CIpow	the multithreaded VC6 CRT's _CIpow (pow with its arguments on the x87): LIBCMT.LIB's pow.obj (12.00.8168's) compares byte for byte (tools/fcompare.py); Function ID left it unnamed
 0071f40d	func	srand	the multithreaded VC6 CRT's srand: LIBCMT.LIB's rand.obj (12.00.8168's) compares byte for byte (tools/fcompare.py); Function ID left it unnamed
 0071f43c	func	qsort	the multithreaded VC6 CRT's qsort: LIBCMT.LIB's qsort.obj (12.00.8168's) compares byte for byte (tools/fcompare.py); Function ID left it unnamed
+0071f60a	func	scanf	the VC6 CRT's scanf.c: _input (00720cf4) on 00758b20, stdin (_iob[0]: _flag 0x101, _IOREAD|_IOYOURBUF, _file 0), between the two calls that lock and unlock it (0071ff38, 0071ff8a), with the format and the address of the arguments after it; Function ID left it unnamed
 0071f63a	func	atof	the multithreaded VC6 CRT's atof: LIBCMT.LIB's atof.obj (12.00.8168's) compares byte for byte (tools/fcompare.py); Function ID left it unnamed
 0071f6cf	func	_vsnprintf	the multithreaded VC6 CRT's _vsnprintf: LIBCMT.LIB's vsnprint.obj (12.00.8168's) compares byte for byte (tools/fcompare.py); Function ID left it unnamed
 0071f7ee	func	wcslen	the multithreaded VC6 CRT's wcslen: LIBCMT.LIB's wcslen.obj (12.00.8168's) compares byte for byte (tools/fcompare.py); Function ID left it unnamed
@@ -886,6 +888,45 @@
 00752a48	data	g_WinsockProcs	the zero-terminated (name, slot) table LoadWinsockProcs walks: ws2_32's socket functions
 00759f34	data	g_hMainWindow	CreateWindowExA's result, stored by CreateMainWindow
 009dab78	data	g_hOpenGL	LoadLibraryExA's result in LoadOpenGL; freed by UnloadOpenGL
+009dab7c	data	g_wglSwapBuffers	the slot g_OpenGLProcs pairs with the name "wglSwapBuffers": LoadOpenGL stores GetProcAddress's result for it there
+009dab84	data	g_wglChoosePixelFormat	the slot g_OpenGLProcs pairs with the name "wglChoosePixelFormat": LoadOpenGL stores GetProcAddress's result for it there
+009dab88	data	g_wglDescribePixelFormat	the slot g_OpenGLProcs pairs with the name "wglDescribePixelFormat": LoadOpenGL stores GetProcAddress's result for it there
+009daba4	data	g_wglMakeCurrent	the slot g_OpenGLProcs pairs with the name "wglMakeCurrent": LoadOpenGL stores GetProcAddress's result for it there
+009dabac	data	g_wglGetCurrentDC	the slot g_OpenGLProcs pairs with the name "wglGetCurrentDC": LoadOpenGL stores GetProcAddress's result for it there
+009dabb4	data	g_wglDeleteContext	the slot g_OpenGLProcs pairs with the name "wglDeleteContext": LoadOpenGL stores GetProcAddress's result for it there
+009dabbc	data	g_wglCreateContext	the slot g_OpenGLProcs pairs with the name "wglCreateContext": LoadOpenGL stores GetProcAddress's result for it there
+009dabfc	data	g_glVertex3fv	the slot g_OpenGLProcs pairs with the name "glVertex3fv": LoadOpenGL stores GetProcAddress's result for it there
+009dac00	data	g_glVertex3f	the slot g_OpenGLProcs pairs with the name "glVertex3f": LoadOpenGL stores GetProcAddress's result for it there
+009dac48	data	g_glTexParameterf	the slot g_OpenGLProcs pairs with the name "glTexParameterf": LoadOpenGL stores GetProcAddress's result for it there
+009dac4c	data	g_glTexImage2D	the slot g_OpenGLProcs pairs with the name "glTexImage2D": LoadOpenGL stores GetProcAddress's result for it there
+009dac78	data	g_glTexEnvf	the slot g_OpenGLProcs pairs with the name "glTexEnvf": LoadOpenGL stores GetProcAddress's result for it there
+009dacd0	data	g_glTexCoord2fv	the slot g_OpenGLProcs pairs with the name "glTexCoord2fv": LoadOpenGL stores GetProcAddress's result for it there
+009dacd4	data	g_glTexCoord2f	the slot g_OpenGLProcs pairs with the name "glTexCoord2f": LoadOpenGL stores GetProcAddress's result for it there
+009dad0c	data	g_glShadeModel	the slot g_OpenGLProcs pairs with the name "glShadeModel": LoadOpenGL stores GetProcAddress's result for it there
+009dad4c	data	g_glReadPixels	the slot g_OpenGLProcs pairs with the name "glReadPixels": LoadOpenGL stores GetProcAddress's result for it there
+009dae0c	data	g_glOrtho	the slot g_OpenGLProcs pairs with the name "glOrtho": LoadOpenGL stores GetProcAddress's result for it there
+009dae48	data	g_glMatrixMode	the slot g_OpenGLProcs pairs with the name "glMatrixMode": LoadOpenGL stores GetProcAddress's result for it there
+009dae8c	data	g_glLoadIdentity	the slot g_OpenGLProcs pairs with the name "glLoadIdentity": LoadOpenGL stores GetProcAddress's result for it there
+009daf2c	data	g_glGetString	the slot g_OpenGLProcs pairs with the name "glGetString": LoadOpenGL stores GetProcAddress's result for it there
+009daf78	data	g_glGenTextures	the slot g_OpenGLProcs pairs with the name "glGenTextures": LoadOpenGL stores GetProcAddress's result for it there
+009daf90	data	g_glFogfv	the slot g_OpenGLProcs pairs with the name "glFogfv": LoadOpenGL stores GetProcAddress's result for it there
+009daf9c	data	g_glFinish	the slot g_OpenGLProcs pairs with the name "glFinish": LoadOpenGL stores GetProcAddress's result for it there
+009dafd8	data	g_glEnd	the slot g_OpenGLProcs pairs with the name "glEnd": LoadOpenGL stores GetProcAddress's result for it there
+009dafe0	data	g_glEnable	the slot g_OpenGLProcs pairs with the name "glEnable": LoadOpenGL stores GetProcAddress's result for it there
+009db004	data	g_glDisable	the slot g_OpenGLProcs pairs with the name "glDisable": LoadOpenGL stores GetProcAddress's result for it there
+009db00c	data	g_glDepthMask	the slot g_OpenGLProcs pairs with the name "glDepthMask": LoadOpenGL stores GetProcAddress's result for it there
+009db010	data	g_glDepthFunc	the slot g_OpenGLProcs pairs with the name "glDepthFunc": LoadOpenGL stores GetProcAddress's result for it there
+009db014	data	g_glDeleteTextures	the slot g_OpenGLProcs pairs with the name "glDeleteTextures": LoadOpenGL stores GetProcAddress's result for it there
+009db068	data	g_glColor4fv	the slot g_OpenGLProcs pairs with the name "glColor4fv": LoadOpenGL stores GetProcAddress's result for it there
+009db06c	data	g_glColor4f	the slot g_OpenGLProcs pairs with the name "glColor4f": LoadOpenGL stores GetProcAddress's result for it there
+009db0a8	data	g_glColor3fv	the slot g_OpenGLProcs pairs with the name "glColor3fv": LoadOpenGL stores GetProcAddress's result for it there
+009db0ac	data	g_glColor3f	the slot g_OpenGLProcs pairs with the name "glColor3f": LoadOpenGL stores GetProcAddress's result for it there
+009db0cc	data	g_glClearDepth	the slot g_OpenGLProcs pairs with the name "glClearDepth": LoadOpenGL stores GetProcAddress's result for it there
+009db0d0	data	g_glClearColor	the slot g_OpenGLProcs pairs with the name "glClearColor": LoadOpenGL stores GetProcAddress's result for it there
+009db0d8	data	g_glClear	the slot g_OpenGLProcs pairs with the name "glClear": LoadOpenGL stores GetProcAddress's result for it there
+009db0e4	data	g_glBlendFunc	the slot g_OpenGLProcs pairs with the name "glBlendFunc": LoadOpenGL stores GetProcAddress's result for it there
+009db0ec	data	g_glBindTexture	the slot g_OpenGLProcs pairs with the name "glBindTexture": LoadOpenGL stores GetProcAddress's result for it there
+009db0f0	data	g_glBegin	the slot g_OpenGLProcs pairs with the name "glBegin": LoadOpenGL stores GetProcAddress's result for it there
 009db104	data	g_hGlide	LoadLibraryExA's result in LoadGlide; freed and cleared by UnloadGlide
 009db270	data	g_hIjl	LoadLibraryExA's result in LoadIjl; freed by UnloadIjl
 00a3e474	data	g_hOleAut32	LoadLibraryExA's result in LoadOleAut32Procs

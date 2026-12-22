@@ -10,8 +10,6 @@
 
 // The sine and cosine of a direction, 256 a turn (0x604410's and the
 // renderers' too)
-extern "C" float DAT_00a69900[256];
-extern "C" float DAT_00a69d00[256];
 inline float sine(int direction) { return DAT_00a69900[direction]; }
 inline float cosine(int direction) { return DAT_00a69d00[direction]; }
 

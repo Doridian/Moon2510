@@ -4076,8 +4076,59 @@
 005b5580	Class_0073ac24::FUN_005b5580	match
 005b55a0	FUN_005b55a0	match
 005be4d0	FUN_005be4d0	match
+005c2730	UnloadOpenGL	match
+005c2750	LoadOpenGL	match
 005ed3a0	Class_0073ae70::FUN_005ed3a0	match
 005efb40	Class_0073ae94::ReadMeshHeader	match
+005f03c0	FUN_005f03c0	match
+005f0530	FUN_005f0530	equiv	VC6 keeps width and height in edi and esi from the first use after wglMakeCurrent on; ours reads them again from the stack at glOrtho. The same calls, stores and table
+005f0960	FUN_005f0960	match
+005f0a20	FUN_005f0a20	match
+005f0ad0	FUN_005f0ad0	match
+005f0b00	FUN_005f0b00	equiv	the three vertices' addresses are computed in another order and registers, and DAT_009dcf6c read again for the second and third copy; the same tests, copies and calls in the same order
+005f0e70	FUN_005f0e70	match
+005f0ea0	FUN_005f0ea0	match
+005f0f70	FUN_005f0f70	match
+005f0fa0	FUN_005f0fa0	equiv	the loop that leaves levels out counts up to 0x1000 - detail where the original counts down to 0; the same steps, and the rest is the same code
+005f1190	FUN_005f1190	equiv	as FUN_005f0fa0's loop, and the fields read in another order into other registers; the same steps and calls
+005f12e0	FUN_005f12e0	match
+005f1540	FUN_005f1540	match
+005f17a0	FUN_005f17a0	match
+005f1a40	FUN_005f1a40	match
+005f1cc0	FUN_005f1cc0	match
+005f1f00	FUN_005f1f00	match
+005f2140	FUN_005f2140	match
+005f23b0	FUN_005f23b0	match
+005f23c0	FUN_005f23c0	match
+005f23e0	FUN_005f23e0	match
+005f2420	FUN_005f2420	match
+005f2440	FUN_005f2440	match
+005f2460	FUN_005f2460	match
+005f24d0	FUN_005f24d0	equiv	the count, the first cell and the arrays' offsets are in other slots and registers, and the last lights' loop reads the vertices' address again; the same sums in the same order. run beside the original in an emulator, the same results bit for bit
+005f30e0	FUN_005f30e0	equiv	the clip's bounds and the cell's index are in other registers, and the vertex's y stays on the FPU's stack where the original stores and loads it; the same sums in the same order. run beside the original in an emulator, the same results bit for bit
+005f3510	FUN_005f3510	equiv	the vertex's y stays on the FPU's stack where the original stores and loads it, and the loop's index is in another register; the same sums in the same order. run beside the original in an emulator, the same results bit for bit
+005f3940	FUN_005f3940	equiv	the points and edges are floats where the original has them as pairs, partly in stack slots; the same four products are compared with 0 in the same order. run beside the original in an emulator, the same results bit for bit
+005f3b20	FUN_005f3b20	match
+005f3cd0	FUN_005f3cd0	match
+005f3e20	FUN_005f3e20	equiv	the settings' values are read with their size in a register, the lists of formats are in other stack slots, and the software devices' array is resized by a call where the original has the same function inline; the same devices, modes and calls
+005f4bf0	FUN_005f4bf0	equiv	the value's and its size's stack slots are swapped; the instructions are the same otherwise
+005f4d50	FUN_005f4d50	equiv	the mode's bits a pixel are read once, the original reads them twice, and zero is in another register; the same calls with the same arguments
+005f4e90	FUN_005f4e90	match
+005f4f30	FUN_005f4f30	match
+005f4fb0	FUN_005f4fb0	match
+005f4fe0	FUN_005f4fe0	match
+005f5080	FUN_005f5080	match
+005f50c0	FUN_005f50c0	match
+005f50d0	FUN_005f50d0	equiv	the marks', the heights' and the corners' addresses are computed in other registers and slots, and the 4 corners' least and most compared in another order; the same sums in the same order. run beside the original in an emulator, the same results bit for bit
+005f6e30	FUN_005f6e30	equiv	the inner loop's pointers and count are in other registers and the row's offset read from another slot; the same rows are swapped pixel by pixel
+005f6f20	FUN_005f6f20	match
+005f6fa0	FUN_005f6fa0	match
+005f6fd0	FUN_005f6fd0	equiv	1/red is kept in red's own slot where the original has a slot more in its frame, and the level in the other; the same operations
+005f7130	FUN_005f7130	equiv	the loops' limits, the corners' indexes and the differences are in other registers and slots; the same products rounded to floats, the same sums in the same order. run beside the original in an emulator, the same results bit for bit
+005f7770	FUN_005f7770	equiv	as FUN_005f7130: other registers and slots, and the colour copied through others; the same sums in the same order. run beside the original in an emulator, the same results bit for bit
+005f7de0	FUN_005f7de0	equiv	as FUN_005f7130: other registers and slots, and the brightnesses loaded in another order; the same sums in the same order. run beside the original in an emulator, the same results bit for bit
+005f8480	FUN_005f8480	equiv	the four ways' cells and shifts are computed in other registers and slots, and its tables of corners are ours; the same bits tested and the same calls. run beside the original in an emulator, the same results but for the original's own tables, which the emulator changed between calls
+005f8c60	FUN_005f8c60	equiv	the corners are stored from esi alone where the original has edi and ebx on the second and third, and the four brightnesses are loaded in another order; the same values stored and the same calls
 00600980	Class_0073af5c::FUN_00600980	equiv	stores the vtables of its second and fourth arrays in the other order; the same stores
 00600a90	Class_0073af84::FUN_00600a90	match
 00600b80	Class_0073af5c::FUN_00600b80	match

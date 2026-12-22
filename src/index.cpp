@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <ctype.h>
+#include "globals.h"
 #include "stream.h"
 
 // --- the ids as text --------------------------------------------------------
@@ -425,12 +426,6 @@ void Class_0073d10c::FUN_006fd8c0(const char *key, Type_006f67d0 value)
 }
 
 // --- the builder ------------------------------------------------------------
-
-// The registry's roots the game's key is opened under: all access, and
-// reading (the settings' code sets them; a key opened here that is one of
-// them clears it)
-extern "C" HKEY DAT_00a6a250;
-extern "C" HKEY DAT_00a6a254;
 
 Type_006f6940 *Type_006f6940::FUN_006f6940(const char *name, const char *title, const char *id,
                                            int value, const char *key,
