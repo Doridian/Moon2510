@@ -51,7 +51,7 @@ static __forceinline int part_index(Class_00730a1c *player, Class_00733b90 *part
 
 // The ground's height under a position
 extern "C" WORD DAT_0099c8b8[256][256];
-#define GROUND(position) DAT_0099c8b8[HIBYTE((position).field_2)][HIBYTE((position).field_0)]
+#define GROUND(position) DAT_0099c8b8[((const BYTE *)&(position).field_2)[1]][((const BYTE *)&(position).field_0)[1]]
 
 // An order made in a function let go of, inline
 static __forceinline void destruct(Type_0046b560 *order)
@@ -725,7 +725,7 @@ void Class_00730a1c::FUN_00472070(int level, int number)
     Class_00733b90 *part = field_8[level];
     if (part)
         for (int i = field_d8.field_8 - 1; i >= 0; i--)
-            if (field_d8.field_4[i].field_4->field_1c == number
+            if (field_d8.field_4[i].field_4 && field_d8.field_4[i].field_4->field_1c == number
                 && field_d8.field_4[i].field_8 == part) {
                 if (field_d8.field_4[i].field_18)
                     field_d8.field_4[i].field_8->FUN_004c90d0(field_d8.field_4[i].field_14,
@@ -1323,7 +1323,8 @@ void Class_00730a1c::FUN_004709e0(Class_0072b6fc *a)
         clear(field_170, DAT_00730a14);
         for (int i = 0; i < 4; i++)
             if (field_8[i] && field_8[i]->field_24 == 1 && field_8[i]->FUN_004cf3d0()) {
-                field_8[i]->FUN_004cf8a0(field_8[i]->FUN_004cf3d0());
+                Class_00733b90 *part = field_8[i];
+                part->FUN_004cf8a0(part->FUN_004cf3d0());
                 return;
             }
     }
