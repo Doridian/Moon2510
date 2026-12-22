@@ -2768,6 +2768,8 @@
 004ee6e0	Class_00733ed4::FUN_004ee6e0	match
 004ee710	Class_00733ed4::FUN_004ee710	match
 004ee850	FUN_004ee850	match
+004ee880	FUN_004ee880	match
+004ee8b0	FUN_004ee8b0	match
 004ee950	Class_00733fdc::FUN_004ee950	match
 004eea20	Class_00733fdc::FUN_004eea20	match
 004eeab0	Class_00733fdc::FUN_004eeab0	match
@@ -2804,6 +2806,8 @@
 004f0390	Class_007340e4::FUN_004f0390	match
 004f03a0	Class_007340e4::FUN_004f03a0	match
 004f04f0	Class_007340e4::FUN_004f04f0	match
+004f0510	FUN_004f0510	equiv	order: ours saves esi before the pointer and the count are set
+004f0550	FUN_004f0550	match
 004f0680	Class_007341ec::FUN_004f0680	match
 004f07f0	Class_007341ec::FUN_004f07f0	match
 004f08d0	Class_007341ec::FUN_004f08d0	match
@@ -2838,6 +2842,12 @@
 004f2400	Class_007342f8::FUN_004f2400	match
 004f2430	Class_007342f8::FUN_004f2430	match
 004f2440	Class_007342f8::FUN_004f2440	match
+004f2500	FUN_004f2500	match
+004f2530	FUN_004f2530	equiv	registers: the original walks the elements with two pointers, ours with one
+004f2610	FUN_004f2610	match
+004f2630	FUN_004f2630	match
+004f2680	FUN_004f2680	match
+004f26a0	FUN_004f26a0	match
 004f26f0	Class_007343b0::FUN_004f26f0	match
 004f27a0	Class_007343b0::FUN_004f27a0	match
 004f2b90	Class_007343b0::FUN_004f2b90	match
@@ -2905,6 +2915,12 @@
 004f7230	Class_00734550::FUN_004f7230	match
 004f7240	Class_00734550::FUN_004f7240	match
 004f74e0	Class_00734550::FUN_004f74e0	match
+004f77a0	FUN_004f77a0	match
+004f77d0	FUN_004f77d0	match
+004f7870	FUN_004f7870	match
+004f7890	FUN_004f7890	match
+004f78e0	FUN_004f78e0	match
+004f7910	FUN_004f7910	match
 004f8210	Class_00734658::FUN_004f8210	equiv	the rectangle's sides are set and moved in from its border through other registers and in another order; the last release tests the building again as the original does, in another place
 004f83a0	Class_00734658::FUN_004f83a0	match
 004f83b0	Class_00734658::FUN_004f83b0	match
