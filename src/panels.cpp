@@ -492,7 +492,7 @@ extern "C" int FUN_00650240()
 
     look = DAT_00a3d2ec[24];
     part.left = free.left;
-    part.right = part.left + look->found_font_first(0)->field_0['W' - ' '].field_2 * 10;
+    part.right = part.left + look->found_font_first(0)->field_5c['W'].field_2 * 10;
     free.left = part.right + gap;
     new_label()->FUN_0062baf0(DAT_00759e7c, 0x90000201, &part, DAT_00a3d254, 0x2104, look);
     FUN_006545c0();
@@ -535,7 +535,7 @@ extern "C" int FUN_00650240()
     part.right = free.right;
     if (DAT_00a3d21c == 0 || DAT_00a3d21c == 1 || DAT_00a3d21c == 2) {
         look = DAT_00a3d2ec[24];
-        part.left = part.right - look->found_font_freed(0)->field_0['W' - ' '].field_2 * 7;
+        part.left = part.right - look->found_font_freed(0)->field_5c['W'].field_2 * 7;
         free.right = part.left - gap;
         Class_0073b310 *label = new_label();
         label->FUN_0062baf0(DAT_00759e7c, 0x90000201, &part, DAT_00a3d254, 0x2111, look);
@@ -549,7 +549,7 @@ extern "C" int FUN_00650240()
             tip->field_70 = DAT_00a3d254;
         }
         part.right = free.right;
-        part.left = part.right - look->found_font_let_go(0)->field_0['W' - ' '].field_2 * 7;
+        part.left = part.right - look->found_font_let_go(0)->field_5c['W'].field_2 * 7;
         free.right = part.left - gap;
         label = new_label();
         label->FUN_0062baf0(DAT_00759e7c, 0x90000201, &part, DAT_00a3d254, 0x2110, look);

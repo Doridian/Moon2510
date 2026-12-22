@@ -426,25 +426,25 @@ int Class_00735bb0::FUN_00531f20()
 static __forceinline void construct_elements(Class_00730f78 *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (elements)
             elements->FUN_0047ae80();
 }
 static __forceinline void destruct_elements(Class_00730f78 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->FUN_0047aea0(0);
 }
 static __forceinline void construct_elements(Class_00735bb0 *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (elements)
             elements->FUN_00531820();
 }
 static __forceinline void destruct_elements(Class_00735bb0 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->FUN_00531840(0);
 }
 
@@ -828,7 +828,7 @@ int Class_00732cd4::FUN_004ba160(Class_0073d078 *stream)
         field_4.FUN_004baab0(old + groups.field_8, -1, 1);
         Class_00730f78 *to = &field_4.field_4[old];
         const Class_00730f78 *from = groups.field_4;
-        for (i = groups.field_8; i--;)
+        for (i = groups.field_8; i; i--)
             (to++)->FUN_0047b0f0(from++);
     }
     if (field_18.field_8 == 0) {
@@ -842,7 +842,7 @@ int Class_00732cd4::FUN_004ba160(Class_0073d078 *stream)
         field_18.FUN_004bad40(old + items.field_8, -1, 1);
         Class_00735bb0 *to = &field_18.field_4[old];
         const Class_00735bb0 *from = items.field_4;
-        for (i = items.field_8; i--;)
+        for (i = items.field_8; i; i--)
             (to++)->FUN_00531d10(from++);
     }
     items.destruct();

@@ -129,7 +129,7 @@ static __forceinline int next_shot(Array *&list, int *index, Release * = 0)
         int at = *index;
         int move = array->field_8 - (at + 1);
         Class_0073d150 **gone = (Class_0073d150 **)array->field_4 + at;
-        for (int count = 1; count--; gone++)
+        for (int count = 1; count; count--, gone++)
             Release::let_go(gone);
         if (move)
             memcpy(&array->field_4[at], &array->field_4[at + 1], move * sizeof *array->field_4);
@@ -156,7 +156,7 @@ struct Shots {
     {
         if (shots && shots->field_8 > 0) {
             Class_0073d150 **gone = (Class_0073d150 **)shots->field_4;
-            for (int count = shots->field_8; count--; gone++)
+            for (int count = shots->field_8; count; count--, gone++)
                 Release::let_go(gone);
             shots->field_8 = 0;
         }
@@ -1023,7 +1023,7 @@ static __forceinline void empty(Class_0072b6dc *found)
 {
     if (found->field_8 > 0) {
         Type_0075e160 *gone = found->field_4;
-        for (int count = found->field_8; count--; gone++)
+        for (int count = found->field_8; count; count--, gone++)
             ((Type_00404820 *)gone)->FUN_00404820(0);
         found->field_8 = 0;
     }
@@ -2475,7 +2475,7 @@ Class_0072dd6c *Class_0072dd6c::FUN_004559d0(unsigned flags)
     set_vftable(this, &Class_0072dd80::vftable);
     if (field_4) {
         int count = field_8;
-        for (Class_0073d150 **gone = (Class_0073d150 **)field_4; count--; gone++)
+        for (Class_0073d150 **gone = (Class_0073d150 **)field_4; count; count--, gone++)
             let_go(*gone);
         FUN_0071e2bc(field_4);
         field_4 = 0;

@@ -15,36 +15,45 @@ extern "C" int DAT_00752418;
 
 __forceinline void destroy_elements(Class_0073c898 **elements, int count)
 {
-    for (int i = count - 1; i >= 0; i--)
-        if (elements[i])
-            elements[i]->FUN_0065c070(1);
+    while (--count >= 0)
+        if (elements[count])
+            elements[count]->FUN_0065c070(1);
 }
 
 __forceinline void destroy_elements(Class_0073c8ac **elements, int count)
 {
-    for (int i = count - 1; i >= 0; i--)
-        if (elements[i])
-            elements[i]->FUN_0065dc90(1);
+    while (--count >= 0)
+        if (elements[count])
+            elements[count]->FUN_0065dc90(1);
+}
+
+__forceinline void destroy_elements(LineCharacters *elements, int count)
+{
+    for (; count; count--, elements++)
+        elements->FUN_00438a10(0);
 }
 
 __forceinline void destroy_elements(Type_0065de70 **elements, int count)
 {
     if (!DAT_00752418)
         for (int i = count - 1; i >= 0; i--)
-            if (elements[i])
-                FUN_0071e2bc(elements[i]);
+            if (elements[i]) {
+                Type_0065de70 *font = elements[i];
+                font->LS_0067dcf0();
+                FUN_0071e2bc(font);
+            }
 }
 
 __forceinline void destroy_elements(Sound **elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (*elements)
             (*elements)->slot_4();
 }
 
 __forceinline void destroy_elements(Class_0073ae70 **elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (*elements)
             (*elements)->FUN_005ed2c0();
 }

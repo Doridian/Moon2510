@@ -18,7 +18,7 @@ struct Class_00732664 {
 // What the elements are let go of by
 static __forceinline void let_go_elements(Type_004a5120 *element, int count)
 {
-    for (; count--; element++)
+    for (; count; count--, element++)
         let_go(element->field_0);
 }
 
@@ -42,7 +42,7 @@ static __forceinline void destroy(Class_00732640 *array)
     set_vftable(array, &Class_00732650::vftable);
     if (array->field_4) {
         Type_004a5120 *element = array->field_4;
-        for (int count = array->field_8; count--; element++)
+        for (int count = array->field_8; count; count--, element++)
             if (element->field_0)
                 element->field_0->FUN_0040bb50();
         FUN_0071e2bc(array->field_4);
@@ -77,7 +77,7 @@ Class_00732640 *Class_00732640::FUN_004a5820(unsigned flags)
 // MFC's RemoveAll: the elements given back out of line, one by one
 static __forceinline void destruct(Type_004a5120 *element, int count)
 {
-    for (; count--; element++)
+    for (; count; count--, element++)
         ((Type_00404820 *)element)->FUN_00404820(0);
 }
 

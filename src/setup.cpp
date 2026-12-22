@@ -205,7 +205,7 @@ extern "C" void FUN_00463170()
         set_vftable(&DAT_00767a38, &Class_00730980::vftable);
         Type_004c93a0 *element = DAT_00767a38.field_4;
         if (element) {
-            for (int count = DAT_00767a38.field_8; count--; element++)
+            for (int count = DAT_00767a38.field_8; count; count--, element++)
                 element->field_11c.destroy();
             FUN_0071e2bc(DAT_00767a38.field_4);
             DAT_00767a38.field_4 = 0;

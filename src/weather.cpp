@@ -913,14 +913,14 @@ public:
 static __forceinline void construct_elements(Class_0073a9f0 *effects, int count)
 {
     memset((void *)effects, 0, count * sizeof *effects);
-    for (; count--; effects++)
+    for (; count; count--, effects++)
         if (effects)
             set_vftable(effects, &DAT_0073a9ec);
 }
 
 static __forceinline void destruct_elements(Class_0073a9f0 *effects, int count)
 {
-    for (; count--; effects++)
+    for (; count; count--, effects++)
         effects->FUN_006ef080(0);
 }
 

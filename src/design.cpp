@@ -605,7 +605,7 @@ void Class_00734658::FUN_005066c0()
     clear(DAT_00780e0c, DAT_00733cb0);
     if (DAT_00780df8.field_8 > 0) {
         Class_0073d150 **element = DAT_00780df8.field_4;
-        for (int n = DAT_00780df8.field_8; n--; element++)
+        for (int n = DAT_00780df8.field_8; n; n--, element++)
             FUN_00497010(element);
         DAT_00780df8.field_8 = 0;
     }
@@ -658,7 +658,7 @@ extern "C" void FUN_00504f80()
         Reference *gone = (Reference *)DAT_00780d10.field_4;
         int count = DAT_00780d10.field_8;
         if (count)
-            for (; count--; gone++)
+            for (; count; count--, gone++)
                 gone->destroy();
         FUN_0071e2bc(DAT_00780d10.field_4);
         DAT_00780d10.field_4 = 0;
