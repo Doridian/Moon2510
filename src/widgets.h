@@ -528,41 +528,138 @@ public:
     Class_0073c8d0 *field_50;           // the one with the focus, or 0
 };
 
-// A control with a text (0x48 bytes), the button's base: only its destructor's
-// store of its vtable is known here
+// A button's part (0x38 bytes): its state is the button's
+class Class_0073bb84 : public Class_0073c02c {
+public:
+    Class_0073bb84 *FUN_0062b910(unsigned flags);   // slot 0: the deleting destructor
+
+    static const Vftable vftable;
+};
+
+// A control with a text (0x48 bytes), the button's and the texts' base
 class Class_0073ba34 : public Class_0073badc {
 public:
+    Class_0073ba34 *FUN_0062bd00(unsigned flags);   // slot 0: the deleting destructor
+    __forceinline void construct_text();
+    int FUN_0062b940(const char *text, unsigned flags, const RECT *rect, Class_0073c898 *look,
+                     Class_0073c8d0 *window, int id, unsigned where);   // made
+    const char *FUN_0062baa0();                     // slots 11 and 36: its text
+    unsigned FUN_0062b9d0();                        // slot 12
+    int FUN_0062ba20(const char *text);             // slot 37
+
     static const Vftable vftable;
 
     Type_006fe590 field_44;             // its text
 };
 
 // A text (0x48 bytes; constructor 0x62bab0)
-class Class_0073b310 : public Class_0073badc {
+class Class_0073b310 : public Class_0073ba34 {
 public:
     Class_0073b310 *FUN_0062bab0();     // the constructor
     int FUN_0062baf0(const char *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
                      int id, Class_0073c898 *look);     // made
 
-    Type_006fe590 field_44;             // the text
+    static const Vftable vftable;
+};
+
+// Two more texts, which nothing derives from: one whose slot 16 answers
+// 0x10f, and one always set with 0x20 of slot 12's bits
+class Class_0073bc08 : public Class_0073ba34 {
+public:
+    Class_0073bc08 *FUN_0062bcc0();     // the constructor
+    int FUN_0062bda0(int x, int y, int keys);       // slot 16
+
+    static const Vftable vftable;
+};
+
+class Class_0073bcb0 : public Class_0073ba34 {
+public:
+    Class_0073bcb0 *FUN_0062bdb0();     // the constructor
+    unsigned FUN_0062bdf0();                        // slot 12
+
+    static const Vftable vftable;
+};
+
+// A texture held, as an argument by value
+struct Type_0063ac90 {
+    __forceinline Type_0063ac90() : field_0(0) {}
+    Type_0063ac90(const Type_0063ac90 &other);      // 0x63ac90
+    __forceinline ~Type_0063ac90()
+    {
+        if (field_0)
+            field_0->FUN_005ed2c0();
+    }
+
+    Class_0073ae70 *field_0;
+};
+
+// An image's colour, 1 the whole, and which of its texture's images it's
+// drawn with
+struct ImageColour {
+    float field_0;                      // the argument's bits 24 to 31,
+    float field_4;                      // 8 to 15,
+    float field_8;                      // 16 to 23
+    float field_c;                      // and 0 to 7
+};
+
+struct ImageParts {
+    int field_0;                        // the flags' bits 4 to 7,
+    int field_4;                        // 0 to 3
+    int field_8;                        // and 8 to 11, 1 for none
 };
 
 // An image (0x64 bytes)
 class Class_0073b474 : public Class_0073badc {
 public:
-    virtual int FUN_0062c260();
+    virtual int FUN_0062c260();         // drawn anew, after a change of what follows
 
     Class_0073b474 *FUN_0062be40();     // the constructor
     int FUN_0062bec0(const char *file, unsigned flags, int a, const RECT *rect,
                      Class_0073c8d0 *window, int id);   // made of a file
+    int FUN_0062c020(Type_0063ac90 texture, unsigned flags, unsigned colour, const RECT *rect,
+                     Class_0073c8d0 *window, int id);   // or of a texture
+    // Another texture, or 0; and its colour and which of its images, or 0
+    void FUN_0062c1b0(Class_0073ae70 *texture, const ImageColour *colour,
+                      const ImageParts *parts);
+    Class_0073b474 *FUN_0062be60(unsigned flags);   // slot 0: the deleting destructor
 
     static const Vftable vftable;
 
-    BYTE unknown_44[0x60 - 0x44];
+    ImageColour field_44;
+    ImageParts field_54;                // 1s for a texture of one image
     Class_0073ae70 *field_60;           // the texture drawn, or 0
 };
 
-// A button (0x60 bytes; constructor 0x62c570)
+// What plays a movie on a texture (0x28 bytes); only what our code calls
+struct Type_00677620 {
+    void FUN_00677620();                // the constructor
+    void FUN_00677640();                // the destructor
+    int FUN_006776f0(Class_0073ae70 *texture);      // its picture put on it: 0 once it's over
+    int FUN_00677800(const char *file); // a file opened
+    int FUN_00678720(int on);           // run, or stopped
+    int FUN_006787b0(int a);
+
+    BYTE unknown_0[0x28];
+};
+
+// A movie (0x90 bytes). field_40's bit 17: it starts again at its end
+class Class_0073b3c8 : public Class_0073b474 {
+public:
+    Class_0073b3c8 *FUN_0062c280();     // the constructor
+    Class_0073b3c8 *FUN_0062c2b0(unsigned flags);   // slot 0: the deleting destructor
+    int FUN_0062c320(const char *file, unsigned flags, unsigned colour, const RECT *rect,
+                     Class_0073c8d0 *window, int id);   // made
+    void FUN_0062c490(int a);           // slot 5: drawn; the window's told once it's over
+
+    static const Vftable vftable;
+
+    BYTE unknown_64[0x68 - 0x64];
+    Type_00677620 field_68;
+};
+
+// A button (0x60 bytes; constructor 0x62c570). field_40's bit 2: it's
+// pressed by the mouse, 3: it's on, 16 to 18: what it is, 4 one of a group of
+// which one is on, 19: it turns itself on and off
 class Class_0073b264 : public Class_0073ba34 {
 public:
     virtual int FUN_0062e230(int message, int param);   // the window told
@@ -572,12 +669,39 @@ public:
                      int id, Class_0073c898 *look);     // made
     Class_0073b264 *FUN_0062f570(unsigned flags);   // slot 0: the deleting destructor
     void FUN_0062d470(int pressed);     // shown pressed, or not
+    int FUN_0062d460();                 // whether it is
+    // A bit of its and of the button in it, set or cleared
+    __forceinline void change_both(DWORD bit, int on)
+    {
+        if (field_48)
+            field_48->change_bits(bit, on);
+        change_bits(bit, on);
+    }
+    __forceinline void change_both_called(DWORD bit, int on)
+    {
+        if (field_48)
+            field_48->change_bits_called(bit, on);
+        change_bits_called(bit, on);
+    }
+
+    void FUN_0062c5c0();                            // slot 33: closed
+    const char *FUN_0062d690();                     // slot 36
+    int FUN_0062d5a0(const char *text);             // slot 37
+    int FUN_0062d580();                             // slot 39: whether it's one of a group
+    Class_0073c8d0 *FUN_0062e120(int index);        // slot 7: the button in it, then its parts
+    int FUN_0062d780(int x, int y);                 // slot 14
+    int FUN_0062dd10(int x, int y, int keys);       // slot 16
+    int FUN_0062d820(int x, int y, int keys);       // slot 17
+    int FUN_0062d9c0(int x, int y, int keys);       // slot 18
+    int FUN_0062df00(int key, int b);               // slot 23
+    int FUN_0062df20(int key, int b);               // slot 24
+    int FUN_0062df50(int key);                      // slot 35
 
     static const Vftable vftable;
 
     Class_0073b264 *field_48;           // a button in it, counted
     Class_0073c8d0 *field_4c[4];        // its parts, counted
-    int field_5c;
+    int field_5c;                       // its key, or -1
 };
 
 // A button with a mesh in it (0xc8 bytes; constructor 0x62e270)
