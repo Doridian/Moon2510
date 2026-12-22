@@ -338,7 +338,7 @@ void Class_0073a9fc::FUN_0056ee40(Class_0073a9f0 *effect, int again)
     int moved = 0;
     int x = effect->field_c;
     int y = effect->field_10;
-    int wind_x = field_8->field_ec, wind_y = field_8->field_f0;
+    int wind_x = field_8->field_f0, wind_y = field_8->field_f4;
     int ticks = effect->field_44 - effect->field_40;
     effect->field_54 += wind_x * ticks / 4;
     effect->field_58 += wind_y * ticks / 4;
@@ -739,28 +739,28 @@ int Class_0073a9fc::FUN_0056f5c0()
                 int index = -1;
                 while (List<ByDeleting>::next_live(*cell, index)) {
                     Class_007372b8 *unit = (Class_007372b8 *)(*cell)->field_4[index];
-                    if ((unit->FUN_00404110() & 0x401) == 0x401 || unit->field_38
-                        || unit->field_28.layer())
+                    if ((unit->FUN_00404110() & 0x401) == 0x401 || unit->field_30
+                        || unit->field_24.layer())
                         continue;
                     some = 1;
-                    if (unit->field_68 + step > most)
-                        unit->field_68 = most;
+                    if (unit->field_60 + step > most)
+                        unit->field_60 = most;
                     else
-                        unit->field_68 += step;
+                        unit->field_60 += step;
                 }
             } else {
                 int index = -1;
                 while (List<ByDestructor>::next_live(*cell, index)) {
                     Class_007372b8 *unit = (Class_007372b8 *)(*cell)->field_4[index];
-                    if ((unit->FUN_00404110() & 0x401) == 0x401 || unit->field_38
-                        || unit->field_28.layer())
+                    if ((unit->FUN_00404110() & 0x401) == 0x401 || unit->field_30
+                        || unit->field_24.layer())
                         continue;
-                    int cover = unit->field_68;
+                    int cover = unit->field_60;
                     if (cover > 3) {
                         some = 1;
-                        unit->field_68 = cover - 3;
+                        unit->field_60 = cover - 3;
                     } else
-                        unit->field_68 = 0;
+                        unit->field_60 = 0;
                 }
             }
         }
@@ -894,7 +894,7 @@ int Class_0073a9fc::FUN_0056dd40(int)
     if ((time ^ field_5c) & ~3) {
         field_5c = time;
         int light = field_8->FUN_00568340();
-        if (light != field_8->field_e8)
+        if (light != field_8->field_ec)
             field_8->FUN_005681b0(light);
     }
     return 1;
@@ -913,14 +913,14 @@ public:
 static __forceinline void construct_elements(Class_0073a9f0 *effects, int count)
 {
     memset((void *)effects, 0, count * sizeof *effects);
-    for (; count--; effects++)
+    for (; count; count--, effects++)
         if (effects)
             set_vftable(effects, &DAT_0073a9ec);
 }
 
 static __forceinline void destruct_elements(Class_0073a9f0 *effects, int count)
 {
-    for (; count--; effects++)
+    for (; count; count--, effects++)
         effects->FUN_006ef080(0);
 }
 

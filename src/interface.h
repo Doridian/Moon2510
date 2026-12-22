@@ -7,6 +7,7 @@
 
 #include <stdlib.h>
 #include <windows.h>
+#include "research.h"
 #include "array.h"
 #include "ai.h"
 #include "command.h"
@@ -41,6 +42,9 @@ public:
     virtual int FUN_004959b0(Class_0073d078 *stream);
     virtual Class_00731044 *FUN_0047ba50(unsigned flags);  // the deleting destructor
 
+    static const Vftable vftable;
+
+    typedef Type_004957c0 Element;
     void FUN_004964a0(int size, int grow, int release);     // MFC's SetSize
     void FUN_004967b0();                // the destructor
 
@@ -128,6 +132,8 @@ public:
     virtual int FUN_00495c30(Class_0073d078 *stream);
     virtual Class_00731034 *FUN_0047bb00(unsigned flags);  // the deleting destructor
 
+    static const Vftable vftable;
+
     void FUN_00496850(int size, int grow, int release);     // MFC's SetSize
     void FUN_00496b70();                // the destructor
 
@@ -145,7 +151,7 @@ public:
     {
         int move = field_8 - (index + 1);
         Type_00490760 *gone = &field_4[index];
-        for (int count = 1; count--; gone++)
+        for (int count = 1; count; count--, gone++)
             gone->FUN_00490760();
         if (move)
             memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
@@ -153,7 +159,7 @@ public:
     }
     static void let_go(Type_00490760 *elements, int count)
     {
-        for (; count--; elements++)
+        for (; count; count--, elements++)
             elements->destroy();
     }
 
@@ -161,6 +167,34 @@ public:
     int field_8;                        // how many
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
+};
+
+// What the game's +0x258 keeps by number (0x488a20 adds one)
+struct LSType_00488a20 {
+    int field_0;                        // whether it's kept
+    Type_004127b0 field_4;              // the tile, and 1 for the tunnels
+    float field_c;                      // the camera's distance,
+    float field_10;                     // angle
+    float field_14;                     // and slope
+};
+
+class LSClass_0074c954 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int LS_004973b0(Class_0073d078 *stream);
+    virtual int LS_004974e0(Class_0073d078 *stream);
+    virtual LSClass_0074c954 *LS_0047ce30(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    typedef LSType_00488a20 Element;
+    void LS_004981c0(int size, int grow, int release);      // MFC's SetSize
+    void LS_004983b0();                 // the destructor
+
+    LSType_00488a20 *field_4;
+    int field_8;
+    int field_c;
+    int field_10;
 };
 
 // The commands what's selected can be given, sorted (vtable 0x731024; its
@@ -172,7 +206,10 @@ public:
     virtual int FUN_004954a0(Class_0073d078 *stream);
     virtual Class_00731024 *FUN_00496c60(unsigned flags);  // the deleting destructor
 
-    typedef int (__cdecl *Order)(const Type_0047ae00 *a, const Type_0047ae00 *b);
+    static const Vftable vftable;
+
+    typedef Type_0047ae00 Element;
+    typedef int (__stdcall *Order)(const Type_0047ae00 *a, const Type_0047ae00 *b);
 
     Class_00731024 *FUN_00495e50(Order order);  // the constructor
     void FUN_00495fe0();                // the destructor
@@ -182,6 +219,7 @@ public:
     void FUN_00477e30(const Type_0047ae00 &command);    // one added; if it's there already, the two
                                         // made one
     void FUN_004783d0();                // sorted
+    void FUN_0047a940(int first, int last);     // and a part of it; to the end if last is -1
 
     Type_0047ae00 *field_4;             // the elements
     int field_8;                        // how many
@@ -226,7 +264,7 @@ struct Type_00497490 {
     __forceinline Type_00497490()
     {
         field_0 = 0;
-        construct_array(&field_4);
+        field_4.FUN_0046c640();
     }
 
     Type_00497490 *FUN_00497490(unsigned flags);    // the deleting destructor
@@ -259,10 +297,17 @@ public:
 class Class_00735100 {
 public:
     virtual unsigned FUN_00404110();
+    virtual int FUN_00526b00(Class_0073d078 *stream);   // read from a stream
+    virtual int FUN_00526e50(Class_0073d078 *stream);   // written to one
+    virtual Class_00735100 *FUN_00526a20(unsigned flags);   // the deleting destructor
 
+    static const Vftable vftable;
+
+    Class_00735100 *FUN_005269f0();     // the constructor
+    void FUN_00526aa0();                // the destructor
     Class_0073a940 *FUN_004c82b0();     // its +0xc
-    void FUN_00526ec0(int race, int a);
-    void FUN_00527560();
+    void FUN_00526ec0(int race, int a); // the race's records taken
+    void FUN_00527560();                // those the player can make by now ordered
     void start()                        // begun, once, inline
     {
         if (!field_8) {
@@ -276,7 +321,8 @@ public:
     int field_4;
     int field_8;
     int field_c;
-    BYTE unknown_10[0x28 - 0x10];
+    int field_10;                       // the race
+    Class_00735110 field_14;            // the records, as DAT_00789d54 has the race's
 };
 
 // Objects by their numbers (a unit's +0x6c), as the commands sent name them:
@@ -319,10 +365,10 @@ public:
 #pragma pack(push, 1)
 struct Type_00491f80 {
     BYTE field_0;                       // 0: a command
-    BYTE unknown_1[3];
+    BYTE unknown_01[3];
     int field_4;                        // how many bytes in all
     BYTE field_8;                       // the player's number
-    BYTE unknown_9[3];
+    BYTE unknown_09[3];
     WORD field_c;                       // its type (src/command.h),
     BYTE field_e[6];                    // its parameters,
     int field_14;                       // its +0x18 to +0x20
@@ -365,18 +411,19 @@ struct Type_00491cb0_a {
 struct Type_00491cb0 {
     Class_0072dd94 *field_0;
 
-    int FUN_00491cb0(Type_00491cb0_a command);  // whether the command is the same but for its
-                                        // type and target; it's let go of
+    // Whether the command is the same but for its type and target; it's let
+    // go of. Inline (src/received.cpp)
+    int FUN_00491cb0(Type_00491cb0_a command);
 };
 
 // A production record added (1) or changed (2) as it's sent (0x58 bytes and
 // its name's characters after them)
 struct Type_00492230 {
     BYTE field_0;
-    BYTE unknown_1[3];
+    BYTE unknown_01[3];
     int field_4;                        // how many bytes in all
     BYTE field_8;                       // the player's number
-    BYTE unknown_9[3];
+    BYTE unknown_09[3];
     int field_c;                        // the record's +0x4 to +0x18
     int field_10;
     int field_14;
@@ -389,7 +436,7 @@ struct Type_00492230 {
         int field_4;
     } field_34[4];
     int field_54;                       // how many characters its name has
-    char field_58[1];
+    WCHAR field_58[1];
 };
 
 // By player, at the game's +0x458 (0x3c bytes): its files' ids, as its
@@ -405,10 +452,10 @@ struct Type_00493d70 {
 // The message with them: the same, all of it of a fixed width
 struct Type_004939c0 {
     BYTE field_0;                       // 3: a player's files
-    BYTE unknown_1[3];
+    BYTE unknown_01[3];
     int field_4;                        // how many bytes in all
     BYTE field_8;                       // the player's number
-    BYTE unknown_9[3];
+    BYTE unknown_09[3];
     GUID field_c;
     GUID field_1c;
     int field_2c;                       // how many ids follow
@@ -420,11 +467,13 @@ struct Type_004939c0 {
 // makes them). The count is read again after it's written, which volatile
 // is for.
 
-#define STATIC_STRING(string, destroyed)                                        \
-    extern "C" Type_006fe590 string;                                            \
+#define STATIC_STRING(string, destroyed) STATIC_STRING_OF(Type_006fe590, string, destroyed)
+#define STATIC_TEXT(string, destroyed) STATIC_STRING_OF(LSType_00715ff0, string, destroyed)
+#define STATIC_STRING_OF(type, string, destroyed)                               \
+    extern "C" type string;                                                     \
     extern "C" void destroyed()                                                 \
     {                                                                           \
-        Type_006fe590::Buffer *buffer = string.field_0;                         \
+        type::Buffer *buffer = string.field_0;                                  \
         if (buffer) {                                                           \
             buffer->field_0--;                                                  \
             if (!*(volatile unsigned *)&buffer->field_0)                        \

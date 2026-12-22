@@ -22,7 +22,7 @@ Type_0065b360 *Type_0065b360::FUN_0065b360(Class_0073bcb0 *line)
 
 __forceinline void Class_0073c738::destroy(Class_0073bcb0 **lines, int count)
 {
-    for (; count--; lines++)
+    for (; count; count--, lines++)
         ((Type_006cde90 *)lines)->FUN_006cdeb0(0);
 }
 
@@ -74,7 +74,7 @@ void Class_0073c738::FUN_0065b5a0(int index, Type_0065b360 line, int count)
         FUN_0071eb10(&field_4[index + count], &field_4[index], (old - index) * sizeof *field_4);
         make_elements((WindowSlot *)&field_4[index], count);
     }
-    while (count--)
+    for (; count; count--)
         assign_window(field_4[index++], line.field_0);
 }
 
@@ -92,14 +92,14 @@ Class_0073c738 *Class_0073c738::FUN_0065b870(unsigned flags)
     return this;
 }
 
-extern "C" int __stdcall FUN_006596e0(const Type_006fe590 *text);
+extern "C" int __stdcall FUN_006596e0(const LSType_00715ff0 *text);
 
 // --- a text shown ----------------------------------------------------------------------
 
-extern "C" int __stdcall FUN_006595b0(const char *text)
+extern "C" int __stdcall FUN_006595b0(const WCHAR *text)
 {
-    Class_00730a00 lines;
-    set_vftable(&lines, &Class_00730a00::vftable);
+    LSClass_0074faa4 lines;
+    set_vftable(&lines, &LSClass_0074faa4::vftable);
     lines.field_4 = 0;
     lines.field_10 = 0;
     lines.field_c = 0;
@@ -115,9 +115,9 @@ extern "C" int __stdcall FUN_006595b0(const char *text)
 }
 
 // A line shown, the last
-extern "C" int __stdcall FUN_006596e0(const Type_006fe590 *text)
+extern "C" int __stdcall FUN_006596e0(const LSType_00715ff0 *text)
 {
-    Type_006fe590 unused;
+    LSType_00715ff0 unused;
     unused.init();
     RECT rect = { 0, 0, 0, 0 };
     if (!DAT_00a3d224) {

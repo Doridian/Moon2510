@@ -71,33 +71,33 @@ struct Destructed {
 
 static __forceinline void destruct_elements(ReleasedOutside *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (elements->field_0)
             elements->field_0->FUN_0040bb50();
 }
 
 static __forceinline void destruct_elements(Destructed *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         FUN_00497010(&elements->field_0);
 }
 
 // What the elements are let go of by
 static __forceinline void destruct_elements(Type_004957c0 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->FUN_00497350(0);
 }
 
 static __forceinline void destruct_elements(Type_00490760 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->FUN_004973f0(0);
 }
 
 static __forceinline void destruct_elements(Type_0047ae00 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->~Type_0047ae00();
 }
 
@@ -117,13 +117,13 @@ struct OutsideEntry : Type_00490760 {
 
 static __forceinline void destruct_elements(OutsideEntry *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->destroy();
 }
 
 static __forceinline void destruct_elements(InlineEntry *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->destroy();
 }
 
@@ -163,13 +163,13 @@ static __forceinline void hold_from(Class_0073d150 *&slot, Class_0073d150 *const
 // MFC's CopyElements, and the same of objects, which are held
 static __forceinline void copy_elements(Type_00490d20 *to, const Type_00490d20 *from, int count)
 {
-    for (; count--; to++, from++)
+    for (; count; count--, to++, from++)
         *to = *from;
 }
 
 static __forceinline void hold_elements(Class_0073d150 **to, Class_0073d150 **from, int count)
 {
-    while (count--)
+    for (; count; count--)
         hold(*to++, *from++);
 }
 
@@ -213,15 +213,15 @@ int Class_00731138::FUN_004956d0(Class_0073d078 *stream)
 {
     int count = 0;
     int grow = 0;
-    read_word(stream, &count);
-    read_word(stream, &grow);
+    read_value(stream, count);
+    read_value(stream, grow);
     if (grow != -1)
         field_10 = grow;
     remove_all(this, field_4);
     for (int i = 0; i < count; i++) {
         Type_00490d20 pair;
-        read_word(stream, &pair.field_0);
-        read_word(stream, &pair.field_4);
+        read_value(stream, pair.field_0);
+        read_value(stream, pair.field_4);
         add(this, pair);
     }
     return 1;
@@ -336,19 +336,19 @@ struct GroupByDestructor : Type_004957c0 {
 
 static __forceinline void destruct_elements(GroupByDeleting *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->destroy();
 }
 
 static __forceinline void destruct_elements(GroupByRelease *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->destroy();
 }
 
 static __forceinline void destruct_elements(GroupByDestructor *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->destroy();
 }
 
@@ -431,7 +431,7 @@ static __forceinline void forget(Class_0072b384 *objects, Release *)
 {
     if (objects->field_8 > 0) {
         Class_0073d150 **gone = (Class_0073d150 **)objects->field_4;
-        for (int count = objects->field_8; count--; gone++)
+        for (int count = objects->field_8; count; count--, gone++)
             Release::let_go(gone);
         objects->field_8 = 0;
     }
@@ -451,7 +451,7 @@ struct GroupByCalls {
 
 static __forceinline void destruct_elements(GroupByCalls *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         ((Type_004957c0 *)elements)->FUN_00497350(0);
 }
 
@@ -546,7 +546,7 @@ int Class_00731024::FUN_004951f0(Class_0073d078 *stream)
         field_10 = grow;
     if (field_4) {
         Type_0047ae00 *gone = field_4;
-        for (int left = field_8; left--; gone++)
+        for (int left = field_8; left; left--, gone++)
             gone->FUN_0047ae00(0);
         FUN_0071e2bc(field_4);
         field_4 = 0;
@@ -566,11 +566,11 @@ int Class_00731024::FUN_004951f0(Class_0073d078 *stream)
         read_value(stream, command.field_8);
         read_value(stream, command.field_c);
         read_value(stream, command.field_10);
-        FUN_006ff0e0(stream, &command.field_14);
+        LS_00716a40(stream, &command.field_14);
         read_value(stream, command.field_18);
-        FUN_006ff0e0(stream, &command.field_1c);
+        LS_00716a40(stream, &command.field_1c);
         read_value(stream, command.field_20);
-        FUN_006ff0e0(stream, &command.field_24);
+        LS_00716a40(stream, &command.field_24);
         int index = field_8;
         FUN_0047a580(index + 1, -1, 1);
         Type_0047ae00 *to = &field_4[index];
@@ -589,13 +589,13 @@ int Class_00731024::FUN_004951f0(Class_0073d078 *stream)
 }
 
 // A text written: its length and its characters, 0 without any
-static __forceinline void write_name(Class_0073d078 *stream, const char *text)
+static __forceinline void write_name(Class_0073d078 *stream, const WCHAR *text)
 {
     if (text) {
-        int length = strlen(text);
+        int length = wcslen(text);
         write_value(stream, length);
         if (length)
-            write_bytes(stream, text, length);
+            write_bytes(stream, text, length * sizeof(WCHAR));
     } else
         write_value(stream, 0);
 }
@@ -633,7 +633,7 @@ struct VoiceInline : Type_00497460 {
 
 static __forceinline void destruct_elements(VoiceInline *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (elements->field_0)
             elements->field_0->FUN_00675910();
 }
@@ -688,19 +688,19 @@ struct SentByDestructor : Type_00497490 {
 
 static __forceinline void destruct_elements(SentOutside *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->destroy();
 }
 
 static __forceinline void destruct_elements(SentByDeleting *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->destroy();
 }
 
 static __forceinline void destruct_elements(SentByDestructor *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->destroy();
 }
 
@@ -789,14 +789,14 @@ int Class_00732674::FUN_00495cd0(Class_0073d078 *stream)
 {
     int count = 0;
     int grow = 0;
-    read_word(stream, &count);
-    read_word(stream, &grow);
+    read_value(stream, count);
+    read_value(stream, grow);
     if (grow != -1)
         field_10 = grow;
     remove_all(this, field_4);
     for (int i = 0; i < count; i++) {
         int word;
-        read_word(stream, &word);
+        read_value(stream, word);
         add(this, word);
     }
     return 1;
@@ -861,4 +861,31 @@ int Class_0073c89c::FUN_004961e0(WORD state, Class_0073c894 **out)
     if (old)
         old->less();
     return 1;
+}
+
+// A command as the array has it made: of the type 2, without a key
+static __forceinline void construct_elements(Type_0047ae00 *elements, int count)
+{
+    memset((void *)elements, 0, count * sizeof *elements);
+    for (; count; count--, elements++)
+        if (elements) {
+            elements->field_14.field_0 = 0;
+            elements->field_14.init();
+            elements->field_1c.field_0 = 0;
+            elements->field_1c.init();
+            elements->field_24.field_0 = 0;
+            elements->field_24.init();
+            elements->field_0 = 2;
+            elements->field_4 = 0;
+            elements->field_8 = 0;
+            elements->field_c = 0;
+            elements->field_10 = 0;
+            elements->field_18 = 0;
+            elements->field_20 = -1;
+        }
+}
+
+void Class_00731024::FUN_0047a580(int size, int grow, int release)
+{
+    array_set_size(this, size, grow, release);
 }

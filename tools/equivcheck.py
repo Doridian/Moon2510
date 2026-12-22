@@ -53,7 +53,7 @@ REL32 = 0x14
 RUN = ("_ftol", "_alldiv", "_allmul", "_allshl", "_allshr", "_aullshr", "_aulldiv", "_allrem", "_aullrem",
        "strchr", "strncpy", "strstr", "strncat", "memchr", "strrchr", "strlen", "memset", "strcmp",
        "strncmp", "memcpy", "memmove", "memcmp", "strcpy", "strcat", "_chkstk", "_alloca_probe",
-       "toupper", "tolower")
+       "toupper", "tolower", "wcschr", "wcscmp", "wcslen", "wcsncpy")
 
 
 class CantRun(Exception):
@@ -132,6 +132,30 @@ def variables(code: bytes, data: bytes, base: int, text: int, starts: list[int])
     return out
 
 
+def pointer_sizes() -> dict[str, int]:
+    """{a global function pointer's name: the bytes a call through it takes},
+    of the __stdcall ones src/'s headers declare with plain parameters."""
+    wide = {"double", "GLdouble", "GLclampd", "__int64"}
+    plain = {"int", "unsigned", "float", "char", "short", "long", "BYTE", "WORD", "DWORD", "BOOL", "HDC", "HGLRC",
+             "HWND", "UINT", "GLenum", "GLint", "GLuint", "GLsizei", "GLfloat", "GLclampf", "GLbitfield", "GLboolean"}
+    sizes: dict[str, int] = {}
+    for h in sorted((ROOT / "src").glob("*.h")):
+        text = re.sub(r"//[^\n]*", "", h.read_text())
+        for name, args in re.findall(r"\(\s*(?:__stdcall|APIENTRY|WINAPI)\s*\*\s*(\w+)\)\s*\(([^()]*)\)", text):
+            n = 0
+            for p in args.split(",") if args.strip() not in ("", "void") else []:
+                words = set(re.findall(r"\w+", p))
+                if "*" in p or "&" in p or "[" in p or words & plain:
+                    n += 4
+                elif words & wide:
+                    n += 8
+                else:
+                    break               # a structure, by value perhaps
+            else:
+                sizes[name] = n
+    return sizes
+
+
 def import_sizes() -> dict[str, int]:
     """{an import's name: the bytes it takes off the stack}, from the names
     in VC6's import libraries (__imp__F@N; __imp__F: none, it's __cdecl)."""
@@ -183,6 +207,7 @@ class Original:
                                      self.exe.read(lo, hi - lo), lo, self.text[0], self.starts),
                            frozenset(self.starts) | {a for a in self.named.values() if self.text[0] <= a < self.text[1]})
         self.takes_of_import = import_sizes()
+        self.takes_of_pointer = {a: n for name, n in pointer_sizes().items() for a in self.exe.addresses("_" + name)}
         for obj in sorted((hook.OBJ / "src").glob("*.obj")):
             for s in fcompare.Coff(obj).symbols.values():
                 m = re.fullmatch(r"__imp__(\w+?)@(\d+)", s.name)
@@ -190,6 +215,8 @@ class Original:
                     self.takes_of_import[m.group(1)] = int(m.group(2))
         self.regions = symbols.load_regions()
         self.run = {self.named[n] for n in RUN if n in self.named}
+        # --real's, by the environment: the workers read it too
+        self.run |= {int(a, 16) for a in os.environ.get("E2150_EQUIV_REAL", "").split(",") if a}
         self._flows: dict[int, x86flow.Flow] = {}
         self._callees: dict[int, Callee] = {}
         self._through: dict[int, dict[int | None, Through]] = {}
@@ -217,6 +244,7 @@ class Original:
                 f = x86flow.Flow(self.read, entry, self.inside(entry))
             self._flows[entry] = f
             f.solve(self.known, self.chkstk)
+            self.declared(f)
         return f
 
     def _cut_at_table(self, entry: int, f: x86flow.Flow) -> bool:
@@ -235,13 +263,23 @@ class Original:
             self.starts = [s for s in self.starts if not entry < s < last]
         return last > end
 
+    def declared(self, f: x86flow.Flow) -> None:
+        """What its calls through a global pointer take, when src/*.h declares it."""
+        for i in f.ins.values():
+            if i.name == "call" and i.target() is None:
+                op = i.ops[0]
+                if op.type == x86.X86_OP_MEM and not op.mem.base and not op.mem.index:
+                    n = self.takes_of_pointer.get(op.mem.disp & M32)
+                    if n is not None:
+                        f.takes[i.end] = n
+
     def known(self, call: x86flow.Ins) -> int | None:
         t = call.target()
         if t is None:
             op = call.ops[0]
             if op.type == x86.X86_OP_MEM and not op.mem.base and not op.mem.index:
                 n = self.image.stub_names.get(self.image.slots.get(op.mem.disp & M32, 0))
-                return self.takes_of_import.get(n) if n else None
+                return self.takes_of_import.get(n) if n else self.takes_of_pointer.get(op.mem.disp & M32)
             return None
         return self.takes(t)
 
@@ -330,7 +368,10 @@ class Original:
             return False
         ended = 0
         for k in range(30):
-            t, w, _ = run.first(Input(mix(target, k, 5), small=k % 3))
+            try:
+                t, w, _ = run.first(Input(mix(target, k, 5), small=k % 3))
+            except Limit:
+                return False
             if t.status == "ok":
                 ended += 1
                 at = (ARGS, 0) if how == "hidden" else (REGS, 0)
@@ -1053,6 +1094,7 @@ class Case(Runner):
         f2 = x86flow.Flow(self.ours.read, self.ours.entry, lambda a: lo <= a < hi)
         f2.solve(self._known, o.chkstk)
         for f, t in zip((f1, f2), self.takes):
+            o.declared(f)
             f.takes.update(t)
             if f.bad:
                 raise CantRun(f.bad)
@@ -1084,6 +1126,9 @@ class Case(Runner):
         self.layout.kinds[(REGS, 0)] = POINTER
         self.layout.hints = load_hints()[0].get(self.addr, [])
         self.layout.outputs = load_hints()[1].get(self.addr, {})
+        self.layout.stub_names = self.orig.image.stub_names
+        self.orig.image.hinted = {int(m.group(1), 16) & ~3 for h in self.layout.hints
+                                  if (m := re.fullmatch(r"\\\[([0-9a-f]{8})\\\]", h.path.pattern))}
         self.total = (len(f1.leaders), len(f2.leaders))
 
     def _known(self, call: x86flow.Ins) -> int | None:
@@ -1374,7 +1419,11 @@ def load_hints() -> tuple[dict[int, list[Hint]], dict[int, dict[int, list[tuple[
     search doesn't find its way by itself. One a line: the function's
     address, the cell's path as the reports print it (* for any hex digits),
     its values, comma-separated, and a note. Or, for the path, what a call
-    leaves somewhere: CALLEE>arg0+4, CALLEE>ecx+4, CALLEE>[address]."""
+    leaves somewhere: CALLEE>arg0+4, CALLEE>ecx+4, CALLEE>[address]. What a
+    virtual call returns is its pointer's path, [[ecx+0]+98](); an import's,
+    its name: lstrlenW(). A dword
+    that .data starts with a value for, and that no store shows to change,
+    changes for the functions that have it here."""
     out: dict[int, list[Hint]] = {}
     outputs: dict[int, dict[int, list[tuple[int | None, int, list[int]]]]] = {}
     if not HINTS.exists():
@@ -2109,11 +2158,14 @@ def main() -> int:
     ap.add_argument("--status", help="rows of config/hooks.tsv with this status (comma-separated)")
     ap.add_argument("--sample", type=int, help="only this many of them, always the same")
     ap.add_argument("--tree", type=Path, help="check another checkout's objects (its make hook run there)")
+    ap.add_argument("--real", metavar="ADDR,...", help="callees to run themselves, on both sides, not stood in for")
     ap.add_argument("--runs", type=int, default=1500, help="at most this many inputs a function (1500)")
     ap.add_argument("-j", "--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 4))
     ap.add_argument("--break", dest="breaks", type=int, metavar="N", help="test the tool: break each N ways")
     ap.add_argument("-v", "--verbose", action="store_true", help="print the disagreements' details")
     args = ap.parse_args()
+    if args.real:
+        os.environ["E2150_EQUIV_REAL"] = args.real
     if not fcompare.EXE.exists():
         raise SystemExit(f"equivcheck: {game.missing()}")
     if args.tree:

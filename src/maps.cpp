@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <objbase.h>
 #include "player.h"
+#include "landfile.h"
 #include "levels.h"
 #include "names.h"
 #include "progress.h"
@@ -14,18 +15,10 @@
 extern "C" int DAT_00767a2c;            // the number of the level read or written, and
 extern "C" int DAT_00767b28;            // whether one is
 
-// The files' first numbers: "MD" or "LD", 0, and the version, the older one
-// written in the file itself and the newer in its index entry
-enum {
-    MAGIC_MIS_6 = 0x0600444d,
-    MAGIC_MIS_7 = 0x0700444d,
-    MAGIC_LND_3 = 0x0300444c,
-    MAGIC_LND_4 = 0x0400444c
-};
-
 // The files' names, with their directories (src/names.h)
 enum { NAME_MIS = 0x1302 };
 
+extern "C" const WCHAR LSDAT_0077ae2c[];        // no text
 extern "C" const GUID DAT_0073ded8;     // no id
 
 // A file opened by its id in the index, or 0 without the memory
@@ -35,54 +28,14 @@ static __forceinline Class_0073d0b4 *open(const GUID *id)
     return stream ? stream->FUN_006f5780(id, MODE_READ | 0x6000) : 0;
 }
 
-// A name made where it's handed over, let go of with the whole expression
-struct Name_maps : public Type_006fe590 {
-    __forceinline Name_maps() {}
-    // The one the index has for an id
-    __forceinline Name_maps(const GUID *id) { DAT_00759f58.FUN_006f7a70(this, id); }
-    __forceinline ~Name_maps() { release(); }
-    __forceinline operator const char *() const { return field_0->field_c; }
-};
 #pragma warning(disable: 4238)          // the address of a temporary
-
-// The value the index has for a file, or 0
-static __forceinline unsigned value_of(const char *name)
-{
-    Type_006f67d0 entry;
-    entry.FUN_006f67d0();
-    if (!DAT_00759f58.FUN_006f7530(name, &entry)) {
-        entry.FUN_00408670();
-        return 0;
-    }
-    unsigned value = entry.field_10;
-    entry.FUN_00408670();
-    return value;
-}
-static __forceinline unsigned value_of(const GUID *id)
-{
-    Type_006fe590 name;
-    unsigned value = value_of(DAT_00759f58.FUN_006f7a70(&name, id)->field_0->field_c);
-    name.release();
-    return value;
-}
-
-// The first number, from the index entry or the file: whether it's one of
-// these two
-static __forceinline bool read_magic(Class_0073cfb0 &stream, unsigned &magic, unsigned newer,
-                                     unsigned older)
-{
-    if (magic & 0xffff0000)
-        return stream.good() && magic == newer;
-    stream.FUN_006f4590(&magic, sizeof magic);
-    return stream.good() && magic == older;
-}
 
 // The version asked for in a number's high word taken off it: whether it's
 // the file's
 static __forceinline bool same_version(unsigned magic, unsigned &version)
 {
     if (version & 0xffff0000) {
-        if ((magic ^ version) & 0xffff0000)
+        if ((version & 0xffff0000) != (magic & 0xffff0000))
             return false;
         version &= 0xffff;
     }
@@ -93,7 +46,7 @@ static __forceinline bool same_version(unsigned magic, unsigned &version)
 // the levels there are, or 1 to 3 a tunnel of 64 by 80 tiles. number is the
 // player who sees it from the start. The players its header has starting
 // points for are made unless they're there. 1 if it worked.
-extern "C" int __stdcall LoadMisAndLnd(const GUID *id, int a, unsigned version, int index,
+extern "C" int __stdcall LoadMisAndLnd(const GUID *id, Type_006ce670 *script, unsigned version, int index,
                                        int number)
 {
     int loaded = 0;
@@ -102,7 +55,7 @@ extern "C" int __stdcall LoadMisAndLnd(const GUID *id, int a, unsigned version, 
     Class_0073cfb0 land;
     land.FUN_006eece0();
     if ((index == 0 || index == 1) && !DAT_00767a28)
-        show_progress(DAT_00759e7c, 0);
+        show_progress(LSDAT_0077ae2c, 0);
     Class_0073cfb0 stream;
     stream.FUN_006eee00(open(id));
     unsigned magic = value_of(id);
@@ -121,7 +74,7 @@ extern "C" int __stdcall LoadMisAndLnd(const GUID *id, int a, unsigned version, 
         for (i = 0; i < 16; i++) {
             if (header.field_24[i].field_4 & 1 && header.field_24[i].field_0 != -1
                 && !DAT_00767a6c[i]) {
-                if (!make_player(i, (int)header.field_24[i].field_4 >> 2 & 3, 16, 0, 0, 0,
+                if (!make_player(i, i, (int)header.field_24[i].field_4 >> 2 & 3, 16, 0, 0, 0,
                                  true))
                     goto end;
             }
@@ -142,7 +95,7 @@ extern "C" int __stdcall LoadMisAndLnd(const GUID *id, int a, unsigned version, 
         goto end;
     if (index == 0) {
         if (count_levels() > (DAT_00767aac[0] != 0) && width + 64 > 256)
-            goto hide;
+            goto end;
         if (DAT_00767aac[0]) {
             x = DAT_00767aac[0]->field_8.left;
             y = DAT_00767aac[0]->field_8.top;
@@ -159,7 +112,7 @@ extern "C" int __stdcall LoadMisAndLnd(const GUID *id, int a, unsigned version, 
         y = (index - 1) * 80;
     }
     level = (Class_0073a940 *)FUN_006f32e0(sizeof(Class_0073a940));
-    if (!level || !(level = level->FUN_0055bae0(&header, a))
+    if (!level || !(level = level->FUN_0055bae0(&header, script))
         || !level->ReadLnd(&land, &header.field_4, width, height,
                            (land_magic & 0xffff0000) | version, x, y, index)) {
         change(4, CALLS_DESTROY);
@@ -178,10 +131,8 @@ extern "C" int __stdcall LoadMisAndLnd(const GUID *id, int a, unsigned version, 
     if (i)
         loaded = 1;
 end:
-    if (index == 0 || index == 3) {
-hide:
+    if (LSDAT_00788cb8 || ((index == 0 || index == 3) && !LSDAT_00788cb4))
         hide_progress();
-    }
     stream.FUN_006eeed0();
     land.FUN_006eeed0();
     header.field_0.release();
@@ -221,12 +172,12 @@ extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, unsigne
             stream.FUN_006f5d30(&made, name, magic, 1);
     } else
         stream.FUN_006f5d30(id, name, magic, 1);
-    if (DAT_00767abc->field_44.field_4 == DAT_0073ded8)
+    if (DAT_00767abc->field_48.field_4 == DAT_0073ded8)
         land.assign(name);
     else {
         {
             Type_006fe590 path;
-            DAT_00759f58.FUN_006f7a70(&path, &DAT_00767abc->field_44.field_4);
+            DAT_00759f58.FUN_006f7a70(&path, &DAT_00767abc->field_48.field_4);
             land.ref(&path);
             path.release();
         }

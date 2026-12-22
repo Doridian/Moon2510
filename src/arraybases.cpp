@@ -31,7 +31,7 @@ public:
 
 static __forceinline void destruct_elements(Type_00474ad0 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->FUN_0046b4e0(0);
 }
 
@@ -82,7 +82,7 @@ void __cdecl FUN_00471fb0()
         Reference *gone = (Reference *)DAT_00767b40.field_4;
         int count = DAT_00767b40.field_8;
         if (count)
-            for (; count--; gone++)
+            for (; count; count--, gone++)
                 gone->destroy();
         FUN_0071e2bc(DAT_00767b40.field_4);
         DAT_00767b40.field_4 = 0;
@@ -119,8 +119,9 @@ void __cdecl FUN_004d2f90()
 template <class A>
 static __forceinline void write_sizes(Class_0073d078 *stream, A *array)
 {
-    write_word(stream, array->field_8);
-    write_word(stream, array->field_10);
+    int size = array->field_8;
+    stream->FUN_006f4990(&size, sizeof size);
+    write_value(stream, array->field_10);
 }
 
 // The references' array written: each object by 0x6ef0b0
@@ -186,35 +187,22 @@ static __forceinline void read_sizes(Class_0073d078 *stream, A *array, int &size
     begin(array, grow);
 }
 
-// The same where the stream is asked whether it's still good
-template <class A>
-static __forceinline void read_sizes_asked(Class_0073d078 *stream, A *array, int &size)
-{
-    int grow = 0;
-    read_word(stream, &size);
-    read_word(stream, &grow);
-    begin(array, grow);
-}
-
 // A player's research queue
 int Class_00730a48::FUN_00473dc0(Class_0073d078 *stream)
 {
     int size = 0;
-    int grow = 0;
-    read_word(stream, &size);
-    read_word(stream, &grow);
-    begin(this, grow);
+    read_sizes(stream, this, size);
     for (int i = 0; i < size; i++) {
         Type_0046e880 entry;
-        read_word(stream, &entry.field_0);
-        read_word(stream, &entry.field_4, 1);
-        read_word(stream, &entry.field_8);
+        read_value(stream, entry.field_0);
+        read_value(stream, entry.field_4);
+        read_value(stream, entry.field_8);
         for (int k = 0; k < 4; k++)
-            read_word(stream, &entry.field_c[k]);
-        read_word(stream, &entry.field_1c);
-        read_word(stream, &entry.field_20);
-        read_word(stream, &entry.field_24);
-        read_word(stream, &entry.field_28);
+            read_value(stream, entry.field_c[k]);
+        read_value(stream, entry.field_1c);
+        read_value(stream, entry.field_20);
+        read_value(stream, entry.field_24);
+        read_value(stream, entry.field_28);
         int index = field_8;
         FUN_00474800(index + 1, -1, 1);
         field_4[index] = entry;
@@ -244,10 +232,10 @@ int Class_00730a48::FUN_00473f60(Class_0073d078 *stream)
 int Class_007309d0::FUN_0046a5d0(Class_0073d078 *stream)
 {
     int size = 0;
-    read_sizes_asked(stream, this, size);
+    read_sizes(stream, this, size);
     for (int i = 0; i < size; i++) {
         GUID record;
-        read_word(stream, &record, sizeof record);
+        read_value(stream, record);
         int index = field_8;
         FUN_004741c0(index + 1, -1, 1);
         field_4[index] = record;
@@ -267,12 +255,12 @@ int Class_00730990::FUN_0046a900(Class_0073d078 *stream)
 {
     int size = 0;
     int grow = 0;
-    read_word(stream, &size);
-    read_word(stream, &grow);
+    read_value(stream, size);
+    read_value(stream, grow);
     begin(this, grow);
     for (int i = 0; i < size; i++) {
         Type_0046ae60 record;
-        read_word(stream, &record, sizeof record);
+        read_value(stream, record);
         const Type_0046ae60 added = record;
         int index = field_8;
         FUN_0046ae60(index + 1, -1, 1);
@@ -292,7 +280,7 @@ int Class_00730990::FUN_0046a9d0(Class_0073d078 *stream)
 int Class_007309b0::FUN_0046aa50(Class_0073d078 *stream)
 {
     int size = 0;
-    read_sizes_asked(stream, this, size);
+    read_sizes(stream, this, size);
     for (int i = 0; i < size; i++) {
         Inline_006ffa90 edges;
         if (!edges.FUN_006ffa90(stream))

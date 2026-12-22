@@ -48,14 +48,14 @@ int Class_0073a940::FUN_0055d340(Class_0073d078 *stream)
     Type_006ffa90 *edges = (Type_006ffa90 *)&field_8;
     if (!edges->FUN_006ffa90(stream))
         stream->field_8 = STATUS_MISUSE;
-    if (!field_44.ReadMisHeader(stream, 0x7000000))
+    if (!field_48.ReadMisHeader(stream, 0x7000000))
         return 0;
     Type_006fe590 name;
     name.init();
     FUN_006ff0e0(stream, &name);
     {
         Type_006fe590 file;
-        field_44.field_4 = file_id(FUN_00462c40(&file, 0x1301, DAT_00759e7c,
+        field_48.field_4 = file_id(FUN_00462c40(&file, 0x1301, DAT_00759e7c,
                                                 name.field_0->field_c)->field_0->field_c, false);
         file.release();
     }
@@ -89,7 +89,7 @@ int Class_0073a940::FUN_0055d340(Class_0073d078 *stream)
 int Class_0073a940::FUN_0055dde0(Class_0073d078 *stream)
 {
     Type_006fe590 name;
-    DAT_00759f58.FUN_006f7a70(&name, &field_44.field_4);
+    DAT_00759f58.FUN_006f7a70(&name, &field_48.field_4);
     // The path and the extension taken off
     {
         Type_006fe590 part;
@@ -105,7 +105,7 @@ int Class_0073a940::FUN_0055dde0(Class_0073d078 *stream)
     Type_006ffa90 *edges = (Type_006ffa90 *)&field_8;
     if (!edges->FUN_006ffaf0(stream))
         stream->field_8 = STATUS_MISUSE;
-    if (!field_44.WriteMisHeader(stream, 0x7000000)) {
+    if (!field_48.WriteMisHeader(stream, 0x7000000)) {
         name.release();
         return 0;
     }
@@ -136,11 +136,11 @@ int Class_0073a940::FUN_0055dde0(Class_0073d078 *stream)
 int Class_0073a940::FUN_0055dc00(Class_0073d078 *stream)
 {
     FUN_006ff0e0(stream, &field_18);
-    if (field_1c)
-        field_1c->FUN_0046c620();
-    field_1c = 0;
-    stream->FUN_006ef240((Class_0073d150 **)&field_1c);
-    read_value(stream, field_20);
+    LS_00716a40(stream, &field_1c);
+    if (field_20)
+        field_20->FUN_0046c620();
+    field_20 = 0;
+    stream->FUN_006ef240((Class_0073d150 **)&field_20);
     read_value(stream, field_24);
     read_value(stream, field_28);
     read_value(stream, field_2c);
@@ -149,27 +149,28 @@ int Class_0073a940::FUN_0055dc00(Class_0073d078 *stream)
     read_value(stream, field_38);
     read_value(stream, field_3c);
     read_value(stream, field_40);
-    read_value(stream, field_e8);
+    read_value(stream, field_44);
     read_value(stream, field_ec);
     read_value(stream, field_f0);
     read_value(stream, field_f4);
     read_value(stream, field_f8);
     read_value(stream, field_fc);
     read_value(stream, field_100);
-    read_part(stream, (Class_0073d138 &)field_104);
-    read_part(stream, (Class_0073d138 &)field_174);
-    read_part(stream, (Class_0073d138 &)field_190);
-    read_part(stream, (Class_0073d138 &)field_1a4);
-    read_value(stream, field_1b8);
+    read_value(stream, field_104);
+    read_part(stream, (Class_0073d138 &)field_108);
+    read_part(stream, (Class_0073d138 &)field_178);
+    read_part(stream, (Class_0073d138 &)field_194);
+    read_part(stream, (Class_0073d138 &)field_1a8);
     read_value(stream, field_1bc);
+    read_value(stream, field_1c0);
     return 1;
 }
 
 int Class_0073a940::FUN_0055e520(Class_0073d078 *stream)
 {
     write_text(stream, field_18.field_0->field_c);
-    stream->FUN_006ef0b0((Class_0073d150 *)field_1c);
-    write_value(stream, field_20);
+    write_length_text(stream, field_1c.field_0->field_c);
+    stream->FUN_006ef0b0((Class_0073d150 *)field_20);
     write_value(stream, field_24);
     write_value(stream, field_28);
     write_value(stream, field_2c);
@@ -178,19 +179,20 @@ int Class_0073a940::FUN_0055e520(Class_0073d078 *stream)
     write_value(stream, field_38);
     write_value(stream, field_3c);
     write_value(stream, field_40);
-    write_value(stream, field_e8);
+    write_value(stream, field_44);
     write_value(stream, field_ec);
     write_value(stream, field_f0);
     write_value(stream, field_f4);
     write_value(stream, field_f8);
     write_value(stream, field_fc);
     write_value(stream, field_100);
-    write_part(stream, (Class_0073d138 &)field_104);
-    write_part(stream, (Class_0073d138 &)field_174);
-    write_part(stream, (Class_0073d138 &)field_190);
-    write_part(stream, (Class_0073d138 &)field_1a4);
-    write_value(stream, field_1b8);
+    write_value(stream, field_104);
+    write_part(stream, (Class_0073d138 &)field_108);
+    write_part(stream, (Class_0073d138 &)field_178);
+    write_part(stream, (Class_0073d138 &)field_194);
+    write_part(stream, (Class_0073d138 &)field_1a8);
     write_value(stream, field_1bc);
+    write_value(stream, field_1c0);
     return 1;
 }
 
@@ -265,22 +267,29 @@ void Class_0073a940::FUN_0055cdb0()
 
 // The deleting destructor: the grid emptied, then what the level holds from
 // the last to the first
-Class_0073a940 *Class_0073a940::FUN_0055bdd0(unsigned flags)
+void Class_0073a940::LS_0055ee30()
 {
     set_vftable(this, &vftable);
     Class_0073a940::FUN_0055cdb0();
-    destruct_array(&field_1a4, &Class_0073a9a8::vftable, (Type_00404820 *)0);
-    destruct_array(&field_190, &Class_0073a998::vftable, (Type_00568470 *)0);
-    destruct_map(&field_174, &Class_0073a988::vftable, (Class_0073a978::Entry *)0);
-    field_104.FUN_0056d950();
-    field_44.field_0.release();
+    destruct_array(&field_1a8, &Class_0073a9a8::vftable, (Type_00404820 *)0);
+    destruct_array(&field_194, &Class_0073a998::vftable, (Type_00568470 *)0);
+    destruct_map(&field_178, &Class_0073a988::vftable, (Class_0073a978::Entry *)0);
+    field_108.FUN_0056d950();
+    field_48.field_0.release();
     // Cleared where the destructor does it, not dropped or put off
-    *(Type_006fe590::Buffer *volatile *)&field_44.field_0.field_0 = 0;
-    if (field_1c)
-        field_1c->give_up();
+    *(Type_006fe590::Buffer *volatile *)&field_48.field_0.field_0 = 0;
+    if (field_20)
+        field_20->give_up();
+    field_1c.release();
+    field_1c.field_0 = 0;
     field_18.release();
     field_18.field_0 = 0;
     set_vftable(this, &Class_0072b394::vftable);
+}
+
+Class_0073a940 *Class_0073a940::FUN_0055bdd0(unsigned flags)
+{
+    LS_0055ee30();
     if (flags & 1)
         FUN_0071e2bc(this);
     return this;

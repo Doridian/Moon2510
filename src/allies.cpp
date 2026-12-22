@@ -20,8 +20,8 @@ extern "C" unsigned DAT_00746514[];
 extern "C" int DAT_007466c0[4];
 extern "C" int DAT_00781464;
 
-extern "C" void __stdcall FUN_00518410(Type_006fe590 *name, int race);
-extern "C" void __stdcall FUN_005186e0(Type_006fe590 *text, int colour);
+extern "C" void __stdcall FUN_00518410(LSType_00715ff0 *name, int race);
+extern "C" void __stdcall FUN_005186e0(LSType_00715ff0 *text, int colour);
 
 // What another player is to the one shown: 0 offered an alliance, 1 an
 // ally, 2 an enemy, 3 neutral
@@ -30,13 +30,13 @@ static __forceinline int standing(int number)
     Class_00730a1c *player = DAT_00767a68->FUN_0047e0a0()->field_8;
     int bit = 1 << number;
     int standing;
-    if (player->field_6c & bit)
+    if (player->field_70 & bit)
         standing = 0;
     else if (player->field_3c & bit)
         standing = 1;
     else {
         standing = 2;
-        if (!(player->field_42 & bit))
+        if (!(player->field_46 & bit))
             standing = 3;
     }
     return standing;
@@ -47,7 +47,7 @@ static __forceinline int standing(int number)
 Class_00734abc *Class_00734abc::FUN_00516d10()
 {
     FUN_00626d60();
-    start_array(field_68);
+    start_array(field_90);
     set_vftable(this, &Class_00734abc::vftable);
     return this;
 }
@@ -55,7 +55,7 @@ Class_00734abc *Class_00734abc::FUN_00516d10()
 Class_00734abc *Class_00734abc::FUN_00516d40(unsigned flags)
 {
     set_vftable(this, &Class_00734abc::vftable);
-    destroy_array(field_68, &Class_0072b6b0::vftable);
+    destroy_array(field_90, &Class_0072b6b0::vftable);
     FUN_00626e70();
     if (flags & 1)
         FUN_0071e2bc(this);
@@ -90,8 +90,8 @@ extern "C" int __stdcall FUN_00516e10(Class_0073b1bc *window, unsigned message, 
             Class_0073b8b0 *list = (Class_0073b8b0 *)dialog->FUN_0062a140(0x509);
             if (list) {
                 int index = list->selection();
-                if (index != -1 && index < dialog->field_68.field_8)
-                    DAT_00767a68->FUN_0048d4c0(dialog->field_68.field_4[index]);
+                if (index != -1 && index < dialog->field_90.field_8)
+                    DAT_00767a68->FUN_0048d4c0(dialog->field_90.field_4[index]);
             }
             dialog->FUN_006278e0(-1);
             break;
@@ -114,33 +114,33 @@ extern "C" int __stdcall FUN_00516e10(Class_0073b1bc *window, unsigned message, 
     }
 }
 
-STATIC_STRING(DAT_00780ac8, FUN_005171f0)
+STATIC_TEXT(DAT_00780ac8, FUN_005171f0)
 
 // --- the alliances ----------------------------------------------------------
 
 Class_00734b54 *Class_00734b54::FUN_00517220()
 {
     FUN_00626d60();
-    start_array(field_94);
-    start_array(field_a8);
     start_array(field_bc);
+    start_array(field_d0);
+    start_array(field_e4);
     set_vftable(this, &Class_00734b54::vftable);
-    field_68 = 0;
-    field_6c = 0;
-    field_70 = 0;
-    field_74[0] = 0;
-    field_74[1] = 0;
-    field_74[2] = 0;
-    field_74[3] = 0;
+    field_90 = 0;
+    field_94 = 0;
+    field_98 = 0;
+    field_9c[0] = 0;
+    field_9c[1] = 0;
+    field_9c[2] = 0;
+    field_9c[3] = 0;
     return this;
 }
 
 Class_00734b54 *Class_00734b54::FUN_005172b0(unsigned flags)
 {
     set_vftable(this, &Class_00734b54::vftable);
+    destroy_array(field_e4, &Class_0072b6b0::vftable);
+    destroy_array(field_d0, &Class_0072b6b0::vftable);
     destroy_array(field_bc, &Class_0072b6b0::vftable);
-    destroy_array(field_a8, &Class_0072b6b0::vftable);
-    destroy_array(field_94, &Class_0072b6b0::vftable);
     FUN_00626e70();
     if (flags & 1)
         FUN_0071e2bc(this);
@@ -149,63 +149,63 @@ Class_00734b54 *Class_00734b54::FUN_005172b0(unsigned flags)
 
 void Class_00734b54::FUN_005187f0()
 {
-    int first = field_68->field_a8;
+    int first = field_90->field_e0;
     if (first != -1) {
-        field_6c->FUN_00635320(first);
-        field_70->FUN_00635320(first);
+        field_94->FUN_00635320(first);
+        field_98->FUN_00635320(first);
     }
 }
 
 void Class_00734b54::FUN_00518820()
 {
-    int first = field_6c->field_a8;
+    int first = field_94->field_e0;
     if (first != -1) {
-        field_68->FUN_00635320(first);
-        field_70->FUN_00635320(first);
+        field_90->FUN_00635320(first);
+        field_98->FUN_00635320(first);
     }
 }
 
 void Class_00734b54::FUN_00518850()
 {
-    int first = field_70->field_a8;
+    int first = field_98->field_e0;
     if (first != -1) {
-        field_68->FUN_00635320(first);
-        field_6c->FUN_00635320(first);
+        field_90->FUN_00635320(first);
+        field_94->FUN_00635320(first);
     }
 }
 
 // The first button that does nothing yet
-__forceinline void Class_00734b54::give(const Type_006fe590 *text, int what)
+__forceinline void Class_00734b54::give(const LSType_00715ff0 *text, int what)
 {
     for (int i = 0; i < 4; i++)
-        if (!field_84[i])
+        if (!field_ac[i])
             break;
     if (i < 4) {
-        field_84[i] = what;
-        field_74[i]->FUN_0062b8c0(text);
-        field_74[i]->FUN_0062b3e0(5);
+        field_ac[i] = what;
+        field_9c[i]->FUN_0062b8c0(text);
+        field_9c[i]->FUN_0062b3e0(5);
     }
 }
 
 void Class_00734b54::FUN_00518ce0()
 {
-    int index = field_68->selection();
+    int index = field_90->selection();
     if (index != -1)
-        DAT_00767a68->FUN_0048de80(field_94.field_4[index]);
+        DAT_00767a68->FUN_0048de80(field_bc.field_4[index]);
 }
 
 void Class_00734b54::FUN_00518d20()
 {
-    int index = field_68->selection();
+    int index = field_90->selection();
     if (index != -1)
-        DAT_00767a68->FUN_0048def0(field_94.field_4[index]);
+        DAT_00767a68->FUN_0048def0(field_bc.field_4[index]);
 }
 
 void Class_00734b54::FUN_00518d60()
 {
-    int index = field_68->selection();
+    int index = field_90->selection();
     if (index != -1)
-        DAT_00767a68->FUN_0048df60(field_94.field_4[index]);
+        DAT_00767a68->FUN_0048df60(field_bc.field_4[index]);
 }
 
 extern "C" int __stdcall FUN_005173f0(Class_0073b1bc *window, unsigned message, int a, int b);
@@ -224,15 +224,15 @@ int Class_00734b54::FUN_005173e0()
 // 0x518ce0, inline: VC6 has it so for the second button alone
 static __forceinline void offer(Class_00734b54 *dialog)
 {
-    int index = dialog->field_68->FUN_00409090();
+    int index = dialog->field_90->FUN_00409090();
     if (index != -1)
-        DAT_00767a68->FUN_0048de80(dialog->field_94.field_4[index]);
+        DAT_00767a68->FUN_0048de80(dialog->field_bc.field_4[index]);
 }
 
 // What a button does, while the player's commands are taken
 static __forceinline void press(Class_00734b54 *dialog, int button)
 {
-    switch (dialog->field_84[button]) {
+    switch (dialog->field_ac[button]) {
     case 1:
         if (!FUN_004902e0()) {
             if (button == 1)
@@ -281,27 +281,27 @@ extern "C" int __stdcall FUN_005173f0(Class_0073b1bc *window, unsigned message, 
     case 0x11:
         switch (a) {
         case 0x516: {
-            int index = dialog->field_68->FUN_00409090();
-            dialog->field_6c->FUN_00634dc0(index);
-            dialog->field_70->FUN_00634dc0(index);
+            int index = dialog->field_90->FUN_00409090();
+            dialog->field_94->FUN_00634dc0(index);
+            dialog->field_98->FUN_00634dc0(index);
             if (index != -1)
-                dialog->FUN_005188e0(dialog->field_bc.field_4[index]);
+                dialog->FUN_005188e0(dialog->field_e4.field_4[index]);
             return 1;
         }
         case 0x51b: {
-            int index = dialog->field_6c->FUN_00409090();
-            dialog->field_68->FUN_00634dc0(index);
-            dialog->field_70->FUN_00634dc0(index);
+            int index = dialog->field_94->FUN_00409090();
+            dialog->field_90->FUN_00634dc0(index);
+            dialog->field_98->FUN_00634dc0(index);
             if (index != -1)
-                dialog->FUN_005188e0(dialog->field_bc.field_4[index]);
+                dialog->FUN_005188e0(dialog->field_e4.field_4[index]);
             return 1;
         }
         case 0x469: {
-            int index = dialog->field_70->FUN_00409090();
-            dialog->field_68->FUN_00634dc0(index);
-            dialog->field_6c->FUN_00634dc0(index);
+            int index = dialog->field_98->FUN_00409090();
+            dialog->field_90->FUN_00634dc0(index);
+            dialog->field_94->FUN_00634dc0(index);
             if (index != -1)
-                dialog->FUN_005188e0(dialog->field_bc.field_4[index]);
+                dialog->FUN_005188e0(dialog->field_e4.field_4[index]);
             return 1;
         }
         }
@@ -327,22 +327,22 @@ extern "C" int __stdcall FUN_005173f0(Class_0073b1bc *window, unsigned message, 
     }
 }
 
-STATIC_STRING(DAT_00780ac0, FUN_00517ae0)
-STATIC_STRING(DAT_00780abc, FUN_00517ab0)
-STATIC_STRING(DAT_00780ab8, FUN_00517a80)
-STATIC_STRING(DAT_00780ab4, FUN_00517a50)
+STATIC_TEXT(DAT_00780ac0, FUN_00517ae0)
+STATIC_TEXT(DAT_00780abc, FUN_00517ab0)
+STATIC_TEXT(DAT_00780ab8, FUN_00517a80)
+STATIC_TEXT(DAT_00780ab4, FUN_00517a50)
 
 // Those whose standing has changed have their entries put in again
 void Class_00734b54::FUN_00517740()
 {
-    int count = field_94.field_8;
+    int count = field_bc.field_8;
     for (int i = 0; i < count; i++) {
-        int now = standing(field_94.field_4[i]);
-        if (now == field_bc.field_4[i])
+        int now = standing(field_bc.field_4[i]);
+        if (now == field_e4.field_4[i])
             continue;
-        Type_006fe590 text;
+        LSType_00715ff0 text;
         text.init();
-        field_bc.field_4[i] = now;
+        field_e4.field_4[i] = now;
         switch (now) {
         case 0:
             START_STATIC(DAT_00780ac0, DAT_00780ac4, 1, FUN_00517ae0)
@@ -373,50 +373,50 @@ void Class_00734b54::FUN_00517740()
             text.field_0->field_0++;
             break;
         }
-        int selected = field_70->selection() == i;
-        field_70->FUN_006331e0(i);
-        field_70->insert(i, text.field_0->field_c, field_a8.field_4[i] + 1);
+        int selected = field_98->selection() == i;
+        field_98->FUN_006331e0(i);
+        field_98->insert(i, text.field_0->field_c, field_d0.field_4[i] + 1);
         if (selected) {
-            field_70->FUN_00634dc0(i);
+            field_98->FUN_00634dc0(i);
             FUN_005188e0(now);
         }
-        int first = field_68->field_a8;
+        int first = field_90->field_e0;
         if (first != -1) {
-            field_6c->FUN_00635320(first);
-            field_70->FUN_00635320(first);
+            field_94->FUN_00635320(first);
+            field_98->FUN_00635320(first);
         }
         text.release();
     }
 }
 
-STATIC_STRING(DAT_00780aac, FUN_005183e0)
-STATIC_STRING(DAT_00780aa8, FUN_005183b0)
-STATIC_STRING(DAT_00780aa4, FUN_00518380)
-STATIC_STRING(DAT_00780aa0, FUN_00518350)
-STATIC_STRING(DAT_00780a9c, FUN_00518320)
-STATIC_STRING(DAT_00780a98, FUN_005182f0)
-STATIC_STRING(DAT_00780a94, FUN_005182c0)
-STATIC_STRING(DAT_00780a90, FUN_00518290)
-STATIC_STRING(DAT_00780a88, FUN_00518260)
-STATIC_STRING(DAT_00780a84, FUN_00518230)
-STATIC_STRING(DAT_00780a80, FUN_00518200)
+STATIC_TEXT(DAT_00780aac, FUN_005183e0)
+STATIC_TEXT(DAT_00780aa8, FUN_005183b0)
+STATIC_TEXT(DAT_00780aa4, FUN_00518380)
+STATIC_TEXT(DAT_00780aa0, FUN_00518350)
+STATIC_TEXT(DAT_00780a9c, FUN_00518320)
+STATIC_TEXT(DAT_00780a98, FUN_005182f0)
+STATIC_TEXT(DAT_00780a94, FUN_005182c0)
+STATIC_TEXT(DAT_00780a90, FUN_00518290)
+STATIC_TEXT(DAT_00780a88, FUN_00518260)
+STATIC_TEXT(DAT_00780a84, FUN_00518230)
+STATIC_TEXT(DAT_00780a80, FUN_00518200)
 
 // --- a player's name when it has none ---------------------------------------
 
-STATIC_STRING(DAT_00780a78, FUN_005186b0)
-STATIC_STRING(DAT_00780a74, FUN_00518680)
-STATIC_STRING(DAT_00780a70, FUN_00518650)
-STATIC_STRING(DAT_00780a6c, FUN_00518620)
+STATIC_TEXT(DAT_00780a78, FUN_005186b0)
+STATIC_TEXT(DAT_00780a74, FUN_00518680)
+STATIC_TEXT(DAT_00780a70, FUN_00518650)
+STATIC_TEXT(DAT_00780a6c, FUN_00518620)
 
 // A string shared with a static one, the count read once
-static __forceinline void share_name(Type_006fe590 *to, Type_006fe590 &from)
+static __forceinline void share_name(LSType_00715ff0 *to, LSType_00715ff0 &from)
 {
     to->release();
     to->field_0 = from.field_0;
     from.field_0->field_0++;
 }
 
-extern "C" void __stdcall FUN_00518410(Type_006fe590 *name, int race)
+extern "C" void __stdcall FUN_00518410(LSType_00715ff0 *name, int race)
 {
     if (name->field_0->field_8)
         return;
@@ -448,51 +448,50 @@ extern "C" void __stdcall FUN_00518410(Type_006fe590 *name, int race)
     }
 }
 
-STATIC_STRING(DAT_00780a64, FUN_005187c0)
+STATIC_TEXT(DAT_00780a64, FUN_005187c0)
 
-// A text in a player's colour: the tags the library's texts have around it
-static __forceinline Type_006fe590 *tagged(Type_006fe590 *out, Type_006fe590 *joined,
-                                           const Type_006fe590 *text, int colour)
+// A text in a player's colour: the tags the library's texts have around it.
+// It goes through the code page's bytes, where the closing tag is added
+extern "C" void __stdcall FUN_005186e0(LSType_00715ff0 *text, int colour)
 {
     START_STATIC(DAT_00780a64, DAT_00780a68, 1, FUN_005187c0)
-    FUN_00408c50(&DAT_00780a64, "<0x%X>", DAT_00746514[colour]);
-    return FUN_006ff6a0(out, FUN_006ff5c0(joined, &DAT_00780a64, text), "<*>");
-}
-
-extern "C" void __stdcall FUN_005186e0(Type_006fe590 *text, int colour)
-{
-    Type_006fe590 joined, coloured;
-    Type_006fe590 *whole = tagged(&coloured, &joined, text, colour);
+    LS_00408f00(&DAT_00780a64, L"<0x%X>", DAT_00746514[colour]);
+    LSType_00715ff0 joined, coloured;
+    Type_006fe590 bytes, closed;
+    LS_00716de0(&joined, &DAT_00780a64, text)->LS_00717cd0(&bytes);
+    FUN_006ff6a0(&closed, &bytes, "<*>")->LS_00717dd0(&coloured);
     text->release();
-    text->field_0 = whole->field_0;
+    text->field_0 = coloured.field_0;
     text->field_0->field_0++;
     drop_text(coloured);
     coloured.field_0 = 0;
+    closed.destroy();
+    bytes.destroy();
     drop_text(joined);
 }
 
 // --- the alliances' lists and buttons ---------------------------------------
 
-STATIC_STRING(DAT_00780a5c, FUN_00518cb0)
-STATIC_STRING(DAT_00780a58, FUN_00518c80)
-STATIC_STRING(DAT_00780a54, FUN_00518c50)
-STATIC_STRING(DAT_00780a50, FUN_00518c20)
+STATIC_TEXT(DAT_00780a5c, FUN_00518cb0)
+STATIC_TEXT(DAT_00780a58, FUN_00518c80)
+STATIC_TEXT(DAT_00780a54, FUN_00518c50)
+STATIC_TEXT(DAT_00780a50, FUN_00518c20)
 
 void Class_00734b54::FUN_005188e0(int state)
 {
     for (int i = 0; i < 4; i++) {
-        field_84[i] = 0;
-        field_74[i]->FUN_0062b3e0(0);
+        field_ac[i] = 0;
+        field_9c[i]->FUN_0062b3e0(0);
     }
     START_STATIC(DAT_00780a5c, DAT_00780a60, 1, FUN_00518cb0)
     START_STATIC(DAT_00780a58, DAT_00780a60, 2, FUN_00518c80)
     START_STATIC(DAT_00780a54, DAT_00780a60, 4, FUN_00518c50)
     START_STATIC(DAT_00780a50, DAT_00780a60, 8, FUN_00518c20)
     if (!DAT_00780a5c.field_0->field_8) {
-        DAT_00757544(&DAT_00780a5c, "translateDialogAllianceNeutral");
-        DAT_00757544(&DAT_00780a58, "translateDialogAllianceEnemy");
-        DAT_00757544(&DAT_00780a54, "translateDialogAllianceAlly");
-        DAT_00757544(&DAT_00780a50, "translateDialogButtonClose");
+        look_up_text(&DAT_00780a5c, "translateDialogAllianceNeutral");
+        look_up_text(&DAT_00780a58, "translateDialogAllianceEnemy");
+        look_up_text(&DAT_00780a54, "translateDialogAllianceAlly");
+        look_up_text(&DAT_00780a50, "translateDialogButtonClose");
     }
     switch (state) {
     case 0:
@@ -517,7 +516,7 @@ void Class_00734b54::FUN_005188e0(int state)
     FUN_00518880(&DAT_00780a50, 4);
 }
 
-void Class_00734b54::FUN_00518880(const Type_006fe590 *text, int what)
+void Class_00734b54::FUN_00518880(const LSType_00715ff0 *text, int what)
 {
     give(text, what);
 }
@@ -544,7 +543,7 @@ extern "C" int __stdcall FUN_00518e70(Class_0073b1bc *window, unsigned message, 
 
 int Class_00734bec::FUN_00518df0(int player)
 {
-    field_68 = player;
+    field_90 = player;
     open_dialog(this, 0x97, FUN_00518e70);
     return 1;
 }
@@ -566,13 +565,13 @@ extern "C" int __stdcall FUN_00518e70(Class_0073b1bc *window, unsigned message, 
             if (FUN_004902e0())
                 break;
             Class_00734bec *dialog = (Class_00734bec *)window;
-            DAT_00767a68->FUN_0048dfd0(dialog->field_68, 1);
+            DAT_00767a68->FUN_0048dfd0(dialog->field_90, 1);
             dialog->FUN_006278e0(-1);
             break;
         }
         case 2: {
             Class_00734bec *dialog = (Class_00734bec *)window;
-            DAT_00767a68->FUN_0048dfd0(dialog->field_68, 0);
+            DAT_00767a68->FUN_0048dfd0(dialog->field_90, 0);
             dialog->FUN_006278e0(-1);
             break;
         }
@@ -581,7 +580,7 @@ extern "C" int __stdcall FUN_00518e70(Class_0073b1bc *window, unsigned message, 
     case 0x101:
         if ((BYTE)b == 0x1b) {
             Class_00734bec *dialog = (Class_00734bec *)window;
-            DAT_00767a68->FUN_0048dfd0(dialog->field_68, 0);
+            DAT_00767a68->FUN_0048dfd0(dialog->field_90, 0);
             dialog->FUN_006278e0(-1);
             return 1;
         }
@@ -593,29 +592,22 @@ extern "C" int __stdcall FUN_00518e70(Class_0073b1bc *window, unsigned message, 
     }
 }
 
-STATIC_STRING(DAT_00780a48, FUN_00519240)
-STATIC_STRING(DAT_00780a44, FUN_00519210)
-STATIC_STRING(DAT_00780a40, FUN_005191e0)
+STATIC_TEXT(DAT_00780a48, FUN_00519240)
+STATIC_TEXT(DAT_00780a44, FUN_00519210)
+STATIC_TEXT(DAT_00780a40, FUN_005191e0)
 
 // The question, and the name of the player who asks after it
 void Class_00734bec::FUN_00518f30()
 {
-    if (!DAT_00767a6c[field_68])
+    if (!DAT_00767a6c[field_90])
         return;
     START_STATIC(DAT_00780a48, DAT_00780a4c, 1, FUN_00519240)
     look_up(DAT_00780a48, "translateAllianceMessageFromPlayer");
     START_STATIC(DAT_00780a44, DAT_00780a4c, 2, FUN_00519210)
     START_STATIC(DAT_00780a40, DAT_00780a4c, 4, FUN_005191e0)
-    DAT_00767a6c[field_68]->FUN_0046de40(&DAT_00780a40);
-    FUN_00518410(&DAT_00780a40, DAT_00767a6c[field_68]->field_2c);
-    {
-        Type_006fe590 joined, coloured;
-        share_text(DAT_00780a40,
-                   *tagged(&coloured, &joined, &DAT_00780a40, DAT_00767a6c[field_68]->field_38));
-        drop_text(coloured);
-        coloured.field_0 = 0;
-        drop_text(joined);
-    }
+    DAT_00767a6c[field_90]->FUN_0046de40((LSType_00715ff0 *)&DAT_00780a40);
+    FUN_00518410(&DAT_00780a40, DAT_00767a6c[field_90]->field_2c);
+    FUN_005186e0(&DAT_00780a40, DAT_00767a6c[field_90]->field_38);
     share_text(DAT_00780a44, DAT_00780a48);
     append_text(DAT_00780a44, DAT_00780a40.field_0->field_c);
     ((Class_0073badc *)FUN_0062a140(0x51a))->FUN_0062b8c0(&DAT_00780a44);
@@ -626,10 +618,10 @@ void Class_00734bec::FUN_00518f30()
 Class_00734c84 *Class_00734c84::FUN_00519270()
 {
     FUN_00626d60();
-    start_array(field_6c, &Class_0072b6b0::vftable);
-    field_84 = 0;
-    field_88 = 0;
-    field_8c = 0;
+    start_array(field_94, &Class_0072b6b0::vftable);
+    field_ac = 0;
+    field_b0 = 0;
+    field_b4 = 0;
     set_vftable(this, &Class_00734c84::vftable);
     return this;
 }
@@ -637,7 +629,7 @@ Class_00734c84 *Class_00734c84::FUN_00519270()
 Class_00734c84 *Class_00734c84::FUN_005192b0(unsigned flags)
 {
     set_vftable(this, &Class_00734c84::vftable);
-    destroy_array(field_6c, &Class_0072b6b0::vftable);
+    destroy_array(field_94, &Class_0072b6b0::vftable);
     FUN_00626e70();
     if (flags & 1)
         FUN_0071e2bc(this);
@@ -654,7 +646,7 @@ extern "C" int __stdcall FUN_00519390(Class_0073b1bc *window, unsigned message, 
 
 int Class_00734c84::FUN_00519310(int money)
 {
-    field_68 = money;
+    field_90 = money;
     open_dialog(this, 0x98, FUN_00519390);
     return 1;
 }
@@ -664,7 +656,7 @@ int Class_00734c84::FUN_00519380()
     return 18;
 }
 
-STATIC_STRING(DAT_00780a10, FUN_00519dc0)
+STATIC_TEXT(DAT_00780a10, FUN_00519dc0)
 
 extern "C" int __stdcall FUN_00519390(Class_0073b1bc *window, unsigned message, int a, int b)
 {
@@ -678,15 +670,15 @@ extern "C" int __stdcall FUN_00519390(Class_0073b1bc *window, unsigned message, 
         case 1: {
             if (FUN_004902e0())
                 break;
-            int index = dialog->field_84->selection();
+            int index = dialog->field_ac->selection();
             if (index != -1) {
-                if (!dialog->field_68)
-                    DAT_00767a68->FUN_0048e050(dialog->field_6c.field_4[index]);
+                if (!dialog->field_90)
+                    DAT_00767a68->FUN_0048e050(dialog->field_94.field_4[index]);
                 else
-                    DAT_00767a68->FUN_0048e0b0(dialog->field_6c.field_4[index],
+                    DAT_00767a68->FUN_0048e0b0(dialog->field_94.field_4[index],
                                                DAT_007466c0[DAT_00781464]);
             }
-            if (dialog->field_68)
+            if (dialog->field_90)
                 break;
             dialog->FUN_006278e0(-1);
             return 1;
@@ -704,8 +696,8 @@ extern "C" int __stdcall FUN_00519390(Class_0073b1bc *window, unsigned message, 
                     DAT_00767a68->FUN_0047e0a0()->field_48 < amount))
                 DAT_00781464 = 0;
             START_STATIC(DAT_00780a10, DAT_00780a14, 1, FUN_00519dc0)
-            FUN_00408c50(&DAT_00780a10, "%d", DAT_007466c0[DAT_00781464]);
-            dialog->field_8c->FUN_0062b8c0(&DAT_00780a10);
+            LS_00408f00(&DAT_00780a10, L"%d", DAT_007466c0[DAT_00781464]);
+            dialog->field_b4->FUN_0062b8c0(&DAT_00780a10);
             return 1;
         }
         }
@@ -713,22 +705,22 @@ extern "C" int __stdcall FUN_00519390(Class_0073b1bc *window, unsigned message, 
     case 0x11:
         switch (a) {
         case 0x516:
-            dialog->field_88->FUN_00634dc0(dialog->field_84->selection());
+            dialog->field_b0->FUN_00634dc0(dialog->field_ac->selection());
             break;
         case 0x51b:
-            dialog->field_84->FUN_00634dc0(dialog->field_88->selection());
+            dialog->field_ac->FUN_00634dc0(dialog->field_b0->selection());
             break;
         }
         return 1;
     case 0x115:
         if (a == 0x516) {
-            int first = dialog->field_84->field_a8;
+            int first = dialog->field_ac->field_e0;
             if (first != -1)
-                dialog->field_88->FUN_00635320(first);
+                dialog->field_b0->FUN_00635320(first);
         } else if (a == 0x51b) {
-            int first = dialog->field_88->field_a8;
+            int first = dialog->field_b0->field_e0;
             if (first != -1)
-                dialog->field_84->FUN_00635320(first);
+                dialog->field_ac->FUN_00635320(first);
         }
         return 1;
     case 0x101:
@@ -746,29 +738,29 @@ extern "C" int __stdcall FUN_00519390(Class_0073b1bc *window, unsigned message, 
 
 void Class_00734c84::FUN_00519660()
 {
-    if (DAT_00767a68->FUN_0047e0a0()->field_8->field_3c != field_80)
+    if (DAT_00767a68->FUN_0047e0a0()->field_8->field_3c != field_a8)
         FUN_00519940();
 }
 
-STATIC_STRING(DAT_00780a38, FUN_00519910)
-STATIC_STRING(DAT_00780a34, FUN_005198e0)
-STATIC_STRING(DAT_00780a30, FUN_005198b0)
+STATIC_TEXT(DAT_00780a38, FUN_00519910)
+STATIC_TEXT(DAT_00780a34, FUN_005198e0)
+STATIC_TEXT(DAT_00780a30, FUN_005198b0)
 
 void Class_00734c84::FUN_00519690()
 {
-    Type_006fe590 title;
+    LSType_00715ff0 title;
     title.init();
-    field_84 = (Class_0073b8b0 *)FUN_0062a140(0x516);
-    field_88 = (Class_0073b8b0 *)FUN_0062a140(0x51b);
-    field_8c = (Class_0073badc *)FUN_0062a140(0x51c);
-    if (field_68 == 1) {
+    field_ac = (Class_0073b8b0 *)FUN_0062a140(0x516);
+    field_b0 = (Class_0073b8b0 *)FUN_0062a140(0x51b);
+    field_b4 = (Class_0073badc *)FUN_0062a140(0x51c);
+    if (field_90 == 1) {
         START_STATIC(DAT_00780a38, DAT_00780a3c, 1, FUN_00519910)
         look_up(DAT_00780a38, "translateDialogGiveMoneyToAlly");
         share_text(title, DAT_00780a38);
-        field_8c->FUN_0062b3e0(5);
+        field_b4->FUN_0062b3e0(5);
         START_STATIC(DAT_00780a34, DAT_00780a3c, 2, FUN_005198e0)
-        FUN_00408c50(&DAT_00780a34, "%d", DAT_007466c0[DAT_00781464]);
-        field_8c->FUN_0062b8c0(&DAT_00780a34);
+        LS_00408f00(&DAT_00780a34, L"%d", DAT_007466c0[DAT_00781464]);
+        field_b4->FUN_0062b8c0(&DAT_00780a34);
     } else {
         START_STATIC(DAT_00780a30, DAT_00780a3c, 4, FUN_005198b0)
         look_up(DAT_00780a30, "translateDialogGiveUnitsToAlly");
@@ -780,21 +772,21 @@ void Class_00734c84::FUN_00519690()
     drop_text(title);
 }
 
-STATIC_STRING(DAT_00780a28, FUN_00519d90)
-STATIC_STRING(DAT_00780a24, FUN_00519d60)
-STATIC_STRING(DAT_00780a20, FUN_00519d30)
-STATIC_STRING(DAT_00780a1c, FUN_00519d00)
-STATIC_STRING(DAT_00780a18, FUN_00519cd0)
+STATIC_TEXT(DAT_00780a28, FUN_00519d90)
+STATIC_TEXT(DAT_00780a24, FUN_00519d60)
+STATIC_TEXT(DAT_00780a20, FUN_00519d30)
+STATIC_TEXT(DAT_00780a1c, FUN_00519d00)
+STATIC_TEXT(DAT_00780a18, FUN_00519cd0)
 
 void Class_00734c84::FUN_00519940()
 {
     START_STATIC(DAT_00780a28, DAT_00780a2c, 1, FUN_00519d90)
     START_STATIC(DAT_00780a24, DAT_00780a2c, 2, FUN_00519d60)
-    if (field_6c.field_8 > 0)
-        field_6c.field_8 = 0;
-    field_84->FUN_006350c0();
-    field_88->FUN_006350c0();
-    field_80 = DAT_00767a68->FUN_0047e0a0()->field_8->field_3c;
+    if (field_94.field_8 > 0)
+        field_94.field_8 = 0;
+    field_ac->FUN_006350c0();
+    field_b0->FUN_006350c0();
+    field_a8 = DAT_00767a68->FUN_0047e0a0()->field_8->field_3c;
     int own = DAT_00767a68->FUN_0047e0a0()->field_1c;
     int level = DAT_00767a68->FUN_0047e0a0()->FUN_004c82c0();
     for (Class_00730a1c **slot = DAT_00767a6c; slot < DAT_00767a6c + 16; slot++) {
@@ -804,12 +796,12 @@ void Class_00734c84::FUN_00519940()
         if (!player || (number = player->field_34) == own
             || (player->FUN_0046ded0(level) && player->FUN_0046ded0(level)->FUN_004c8ff0()
                 && !(player->FUN_0046ded0(level)->FUN_004c8ff0()->field_1c4 & 1))
-            || !(field_80 & 1 << number))
+            || !(field_a8 & 1 << number))
             continue;
-        field_6c.add_sized(number);
-        player->FUN_0046de40(&DAT_00780a28);
+        field_94.add_sized(number);
+        player->FUN_0046de40((LSType_00715ff0 *)&DAT_00780a28);
         FUN_00518410(&DAT_00780a28, player->field_2c);
-        field_84->append(DAT_00780a28.field_0->field_c, player->field_38 + 1);
+        field_ac->append(DAT_00780a28.field_0->field_c, player->field_38 + 1);
         switch (player->field_2c) {
         case 1:
             START_STATIC(DAT_00780a1c, DAT_00780a2c, 8, FUN_00519d00)
@@ -827,24 +819,24 @@ void Class_00734c84::FUN_00519940()
             share_text(DAT_00780a24, DAT_00780a18);
             break;
         }
-        field_88->append(DAT_00780a24.field_0->field_c, player->field_38 + 1);
+        field_b0->append(DAT_00780a24.field_0->field_c, player->field_38 + 1);
     }
-    if (field_84->field_54.field_8 == 1) {
-        field_84->FUN_00634dc0(0);
-        field_88->FUN_00634dc0(0);
+    if (field_ac->field_78.field_8 == 1) {
+        field_ac->FUN_00634dc0(0);
+        field_b0->FUN_00634dc0(0);
     }
 }
 
 // Made last, for the function before the lists'
 void Class_00734b54::FUN_00517b10()
 {
-    field_68 = (Class_0073b8b0 *)FUN_0062a140(0x516);
-    field_6c = (Class_0073b8b0 *)FUN_0062a140(0x51b);
-    field_70 = (Class_0073b8b0 *)FUN_0062a140(0x469);
-    field_74[0] = (Class_0073badc *)FUN_0062a140(0x517);
-    field_74[1] = (Class_0073badc *)FUN_0062a140(0x518);
-    field_74[2] = (Class_0073badc *)FUN_0062a140(0x519);
-    field_74[3] = (Class_0073badc *)FUN_0062a140(0x51a);
+    field_90 = (Class_0073b8b0 *)FUN_0062a140(0x516);
+    field_94 = (Class_0073b8b0 *)FUN_0062a140(0x51b);
+    field_98 = (Class_0073b8b0 *)FUN_0062a140(0x469);
+    field_9c[0] = (Class_0073badc *)FUN_0062a140(0x517);
+    field_9c[1] = (Class_0073badc *)FUN_0062a140(0x518);
+    field_9c[2] = (Class_0073badc *)FUN_0062a140(0x519);
+    field_9c[3] = (Class_0073badc *)FUN_0062a140(0x51a);
     START_STATIC(DAT_00780aac, DAT_00780ab0, 1, FUN_005183e0)
     START_STATIC(DAT_00780aa8, DAT_00780ab0, 2, FUN_005183b0)
     START_STATIC(DAT_00780aa4, DAT_00780ab0, 4, FUN_00518380)
@@ -858,11 +850,11 @@ void Class_00734b54::FUN_00517b10()
             || (player->FUN_0046ded0(level) && player->FUN_0046ded0(level)->FUN_004c8ff0()
                 && !(player->FUN_0046ded0(level)->FUN_004c8ff0()->field_1c4 & 1)))
             continue;
-        field_94.add_sized(number);
-        field_a8.add_sized(player->field_38);
-        player->FUN_0046de40(&DAT_00780aac);
+        field_bc.add_sized(number);
+        field_d0.add_sized(player->field_38);
+        player->FUN_0046de40((LSType_00715ff0 *)&DAT_00780aac);
         FUN_00518410(&DAT_00780aac, player->field_2c);
-        field_68->append(DAT_00780aac.field_0->field_c, player->field_38 + 1);
+        field_90->append(DAT_00780aac.field_0->field_c, player->field_38 + 1);
         switch (player->field_2c) {
         case 1:
             START_STATIC(DAT_00780a9c, DAT_00780ab0, 0x10, FUN_00518320)
@@ -880,7 +872,7 @@ void Class_00734b54::FUN_00517b10()
             share_text(DAT_00780aa8, DAT_00780a98);
             break;
         }
-        field_6c->append(DAT_00780aa8.field_0->field_c, player->field_38 + 1);
+        field_94->append(DAT_00780aa8.field_0->field_c, player->field_38 + 1);
         int now = standing(number);
         switch (now) {
         case 0:
@@ -904,12 +896,12 @@ void Class_00734b54::FUN_00517b10()
             share_text(DAT_00780aa4, DAT_00780a84);
             break;
         }
-        field_70->append(DAT_00780aa4.field_0->field_c, player->field_38 + 1);
-        field_bc.add_sized(now);
+        field_98->append(DAT_00780aa4.field_0->field_c, player->field_38 + 1);
+        field_e4.add_sized(now);
     }
     for (int i = 0; i < 4; i++) {
-        field_84[i] = 0;
-        field_74[i]->FUN_0062b3e0(0);
+        field_ac[i] = 0;
+        field_9c[i]->FUN_0062b3e0(0);
     }
     START_STATIC(DAT_00780a80, DAT_00780a8c, 4, FUN_00518200)
     look_up(DAT_00780a80, "translateDialogButtonClose");
@@ -921,16 +913,16 @@ void Class_00734b54::FUN_00517b10()
 Class_00734fbc *Class_00734fbc::FUN_005234d0()
 {
     FUN_00626d60();
-    start_array(field_68);
+    start_array(field_90);
     set_vftable(this, &Class_00734fbc::vftable);
-    field_7c = -1;
+    field_a4 = -1;
     return this;
 }
 
 Class_00734fbc *Class_00734fbc::FUN_00523500(unsigned flags)
 {
     set_vftable(this, &Class_00734fbc::vftable);
-    destroy_array(field_68, &Class_007309f0::vftable);
+    destroy_array(field_90, &Class_007309f0::vftable);
     FUN_00626e70();
     if (flags & 1)
         FUN_0071e2bc(this);
@@ -965,9 +957,9 @@ extern "C" int __stdcall FUN_005235d0(Class_0073b1bc *window, unsigned message, 
             Class_0073b8b0 *list = (Class_0073b8b0 *)dialog->FUN_0062a140(0x55e);
             if (list) {
                 int index = list->selection();
-                if (index != -1 && index != dialog->field_7c && index < dialog->field_68.field_8)
+                if (index != -1 && index != dialog->field_a4 && index < dialog->field_90.field_8)
                     DAT_00767a68->FUN_0048e120(
-                        *(Type_0048e120 *)&dialog->field_68.field_4[index]);
+                        *(Type_0048e120 *)&dialog->field_90.field_4[index]);
             }
             dialog->FUN_006278e0(-1);
             break;

@@ -13,13 +13,13 @@
 // What the elements are let go of by
 static __forceinline void let_go_elements(Class_0073d150 **element, int count)
 {
-    for (; count--; element++)
+    for (; count; count--, element++)
         let_go(*element);
 }
 
 static __forceinline void let_go_elements(Type_0075e160 *element, int count)
 {
-    for (; count--; element++)
+    for (; count; count--, element++)
         let_go(element->field_0);
 }
 
@@ -60,7 +60,7 @@ static __forceinline void destroy(Class_0072b6dc *array)
     set_vftable(array, &Class_0072b6ec::vftable);
     if (array->field_4) {
         Type_0075e160 *element = array->field_4;
-        for (int count = array->field_8; count--; element++)
+        for (int count = array->field_8; count; count--, element++)
             if (element->field_0)
                 element->field_0->FUN_0040bb50();
         FUN_0071e2bc(array->field_4);
@@ -118,7 +118,7 @@ static __forceinline void destroy(Class_0072bcd4 *array)
         Class_0073d150 **element = array->field_4;
         int count = array->field_8;
         if (count != 0)
-            for (; count--; element++)
+            for (; count; count--, element++)
                 let_go(*element);
         FUN_0071e2bc(array->field_4);
         array->field_4 = 0;
@@ -134,13 +134,13 @@ extern "C" void FUN_00413630()
 // MFC's RemoveAll: the elements given back out of line, one by one
 static __forceinline void destruct(Type_0075e160 *element, int count)
 {
-    for (; count--; element++)
+    for (; count; count--, element++)
         ((Type_00404820 *)element)->FUN_00404820(0);
 }
 
 static __forceinline void destruct(Class_0072dd94 **element, int count)
 {
-    for (; count--; element++)
+    for (; count; count--, element++)
         ((Type_00404820 *)element)->FUN_00404820(0);
 }
 
@@ -327,8 +327,8 @@ Class_0072c744 *Class_0072b6fc::FUN_00413240(int kind)
     start(best, FUN_00412f80(kind));
     if (best) {
         add(DAT_0075a040, best);
-        at.FUN_00413220(&best->field_28);
-        int most = far_apart(field_28, at);
+        at.FUN_00413220(&best->field_24);
+        int most = far_apart(field_24, at);
         most += most / 2;
         Class_0072bcd4 **buildings = FUN_00477690()->FUN_004cb610();
         int i = -1;
@@ -338,19 +338,19 @@ Class_0072c744 *Class_0072b6fc::FUN_00413240(int kind)
                 continue;
             if (best->field_114 && !building->field_114)
                 continue;
-            at.field_0 = building->field_28.field_0;
-            at.field_2 = building->field_28.field_2;
-            at.field_4 = building->field_28.field_4;
-            if (far_apart(field_28, at) <= most)
+            at.field_0 = building->field_24.field_0;
+            at.field_2 = building->field_24.field_2;
+            at.field_4 = building->field_24.field_4;
+            if (far_apart(field_24, at) <= most)
                 add(DAT_0075a040, building);
         }
-        int turn = FUN_00477690()->field_280++;
+        int turn = FUN_00477690()->field_284++;
         hold(best, (Class_0072c744 *)DAT_0075a040.field_4[turn % DAT_0075a040.field_8]);
     }
     int left = DAT_0075a040.field_8;
     if (left > 0) {
         Class_0073d150 **element = DAT_0075a040.field_4;
-        for (; left--; element++)
+        for (; left; left--, element++)
             let_go(*element);
         DAT_0075a040.field_8 = 0;
     }

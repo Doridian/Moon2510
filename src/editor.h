@@ -14,7 +14,7 @@
 #include "index.h"
 
 // The null object its slots are cleared with
-extern "C" Class_0073d150 *const DAT_0073cd98;
+static Class_0073d150 *const DAT_0073cd98 = 0;
 
 // What the editor does with the mouse, in its state's bits (DAT_00a66a1c)
 enum {
@@ -56,7 +56,7 @@ static __forceinline void tell_map(unsigned what, int x, int y, int layer)
         FUN_0056a730(what, x, y, layer);
 }
 
-// The game object while the map is edited (0x14b0 bytes; constructor
+// The game object while the map is edited (0x1504 bytes; constructor
 // 0x6a18d0)
 class Class_0073cd9c : public Class_00730f90 {
 public:
@@ -88,42 +88,43 @@ public:
     void FUN_006c16e0(int a, int b);
     void FUN_006c5070(int a);
     void FUN_006c5970(int a);           // the dialog it has open slid, or its screen made again
+    void FUN_006c4b20();                // told before a view changes its level or its layer
     void FUN_006ae700();
     void FUN_006afac0();
 
-    BYTE unknown_81c[4];
-    int field_820;                      // whether something is shown at the mouse
-    int field_824;                      // the terrain's kind to paint
-    int field_828;                      // the brush's size in tiles
-    int field_82c;                      // its force, for the heights
-    BYTE unknown_830[0x854 - 0x830];
-    int field_854;                      // the terrain's kind whose button is pressed
-    BYTE unknown_858[0x860 - 0x858];
-    int field_860;                      // which of two things is shown at the mouse
-    int field_864;
-    BYTE unknown_868[0x870 - 0x868];
-    int field_870;                      // -1 at first
-    BYTE unknown_874[0x884 - 0x874];
-    int field_884;
-    BYTE unknown_888[0x898 - 0x888];
-    Class_0073d150 *field_898;          // held
-    int field_89c;                      // the brush's force, for the resources
-    int field_8a0;                      // the resources in the level
-    BYTE unknown_8a4[0xdb0 - 0x8a4];
-    Class_0073d150 *field_db0;          // held
-    BYTE unknown_db4[0xf34 - 0xdb4];
-    int field_f34;
-    BYTE unknown_f38[0xfc8 - 0xf38];
-    Class_0073d150 *field_fc8;          // the object put with the mouse, held
-    BYTE unknown_fcc[0x106c - 0xfcc];
-    Class_0073d150 *field_106c[16];     // by player, held
-    BYTE unknown_10ac[0x10c0 - 0x10ac];
-    BYTE field_10c0;                    // the mouse's buttons at the last step
-    BYTE unknown_10c1[0x1480 - 0x10c1];
-    Class_0073b1bc *field_1480[9];      // its windows, held
-    int field_14a4;                     // the panel's state
-    Class_0073ca8c *field_14a8;         // the menu on the bar
-    BYTE unknown_14ac[4];
+    BYTE unknown_870[4];
+    int field_874;                      // whether something is shown at the mouse
+    int field_878;                      // the terrain's kind to paint
+    int field_87c;                      // the brush's size in tiles
+    int field_880;                      // its force, for the heights
+    BYTE unknown_884[0x854 - 0x830];
+    int field_8a8;                      // the terrain's kind whose button is pressed
+    BYTE unknown_8ac[0x860 - 0x858];
+    int field_8b4;                      // which of two things is shown at the mouse
+    int field_8b8;
+    BYTE unknown_8bc[0x870 - 0x868];
+    int field_8c4;                      // -1 at first
+    BYTE unknown_8c8[0x884 - 0x874];
+    int field_8d8;
+    BYTE unknown_8dc[0x898 - 0x888];
+    Class_0073d150 *field_8ec;          // held
+    int field_8f0;                      // the brush's force, for the resources
+    int field_8f4;                      // the resources in the level
+    BYTE unknown_8f8[0xdb0 - 0x8a4];
+    Class_0073d150 *field_e04;          // held
+    BYTE unknown_e08[0xf34 - 0xdb4];
+    int field_f88;
+    BYTE unknown_f8c[0xfc8 - 0xf38];
+    Class_0073d150 *field_101c;          // the object put with the mouse, held
+    BYTE unknown_1020[0x106c - 0xfcc];
+    Class_0073d150 *field_10c0[16];     // by player, held
+    BYTE unknown_1100[0x10c0 - 0x10ac];
+    BYTE field_1114;                    // the mouse's buttons at the last step
+    BYTE unknown_1115[0x1480 - 0x10c1];
+    Class_0073b1bc *field_14d4[9];      // its windows, held
+    int field_14f8;                     // the panel's state
+    Class_0073ca8c *field_14fc;         // the menu on the bar
+    BYTE unknown_1500[4];
 };
 
 #endif

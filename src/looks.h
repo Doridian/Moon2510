@@ -6,49 +6,81 @@
 
 #include <string.h>
 #include "collection.h"
+#include "building.h"
 #include "widgets.h"
 
 // The room for a rectangle's 0x34 bytes, given back to where 0x461250 has it
 // from
 extern "C" void __stdcall FUN_00461390(void *block);
 
-// A rectangle of a texture on the screen (0x34 bytes; vtable 0x73c8ac, one
-// slot; made in 0x65e970 and 0x666320)
+// What a rectangle has while it's shown: its slot 4 lets go of it
+class LSClass_0066eb40_50 {
+public:
+    virtual void slot_0();
+    virtual void slot_1();
+    virtual void slot_2();
+    virtual void slot_3();
+    virtual void slot_4();
+};
+
+// A rectangle of a texture on the screen (0x5c bytes; vtable 0x73c8ac, one
+// slot). Its moments are ticks (DAT_00759f2c).
 class Class_0073c8ac {
 public:
     virtual Class_0073c8ac *FUN_0065dc90(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
+    Class_0073c8ac *LS_0066eb40(const RECT *place);     // the constructor, with nothing in it,
+    Class_0073c8ac *LS_0066ec20(const Class_0073c8ac *other);   // of another's place and texture,
+    Class_0073c8ac *LS_0066ece0(const Class_0073c8ac *other, DWORD color);  // and in this colour
+    // Its texture's part, the texture and which of its images; blinks: how
+    // many moments it's shown, and as many not, from shown to hidden; from:
+    // the moment it's first drawn
+    int LS_0066eda0(const float *part, Class_0073ae70 *texture, WORD image, DWORD color,
+                    WORD blinks, int filtered, int by_alpha, WORD shown, WORD hidden, DWORD from);
+
+    void LS_0066ee90(int how);          // drawn; bits 1 and 2: 0x9dd114's test and the depth
+    // Drawn in a window that scrolls, this much further down: 0 before its moment
+    int LS_0066f130(int down, int how);
+
+    __forceinline void init();
+    __forceinline void let_go();
+    __forceinline void whole();
+    __forceinline void start();
+    __forceinline void blink(DWORD now);
+    __forceinline void step(DWORD now, int always_back);
+
     Class_0073ae70 *field_4;            // the texture, or 0
     RECT field_8;                       // where it is on the screen
     float field_18[4];                  // the texture's part: left, right, top, bottom
-    DWORD field_28;                     // its colour
-    BYTE unknown_2c[0x30 - 0x2c];
-    WORD field_30;                      // bits; 0 to 12: which of the texture's images, 13: blended
+    float field_28;                     // what's cut off that at the top
+    float field_2c;                     // and at the bottom
+    DWORD field_30;                     // its colour
+    BYTE unknown_34[0x38 - 0x34];
+    WORD field_38;                      // bits; 0 to 12: which of the texture's images, 13: blended
                                         // by its alpha, 14: not drawn, 15: the nearest filter, not
                                         // the linear one
-    WORD field_32;                      // blinking: every how many times it's drawn in the high
-                                        // byte, those gone by in the low; or 0
-
-    void FUN_0065dcc0(int how);         // drawn; bits 1 and 2: 0x9dd114's test and the depth
+    WORD field_3a;                      // blinking: every how many moments it starts again; or 0
+    WORD field_3c;                      // the moment of those it's shown from
+    WORD field_3e;                      // and the one it's hidden from
+    DWORD field_40;                     // the moment it's first drawn
+    DWORD field_44;                     // its texture's images one after the other; bits 0 to 15:
+                                        // how many moments each, 16 to 27: which, 28: at all,
+                                        // 29 and 30: which way after the last
+    DWORD field_48;                     // the moment they began
+    BYTE field_4c;                      // the step to the next
+    BYTE unknown_4d[0x50 - 0x4d];
+    LSClass_0066eb40_50 *field_50;      // or 0
+    int field_54;                       // its top and its bottom, as they're drawn in a window
+    int field_58;                       // that scrolls
 };
 
-// An array of what it deletes, from the last (0x14 bytes)
-template <class T>
-class OwnedArray {
-public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
-
-    typedef T Element;
-
-    T **field_4;                        // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
-};
+__forceinline Class_0073c8ac *new_rectangle(const RECT *place)
+{
+    Class_0073c8ac *made = (Class_0073c8ac *)FUN_006f32e0(sizeof(Class_0073c8ac));
+    return made ? made->LS_0066eb40(place) : 0;
+}
 
 // A window's image's rectangles
 class Class_0073c8c0 : public OwnedArray<Class_0073c8ac> {
@@ -102,14 +134,6 @@ public:
     static const Vftable vftable;
 };
 
-// The textures'
-class Class_0073ae40 : public OwnedArray<Class_0073ae70> {
-public:
-    void FUN_0063b300(int size, int grow, int release);     // MFC's SetSize
-
-    static const Vftable vftable;
-};
-
 // The lines of a text, as they're laid out (src/text.cpp)
 class Class_0073c974 {
 public:
@@ -125,7 +149,7 @@ public:
 
     static const Vftable vftable;
 
-    BYTE unknown_0[4];                  // its vtable
+    BYTE unknown_00[4];                 // its vtable
     Line *field_4;                      // the elements
     int field_8;                        // how many
     int field_c;                        // room for how many
@@ -265,27 +289,62 @@ public:
     static const Vftable vftable;
 };
 
-// What a window is drawn as in one state (0x70 bytes; vtable 0x73c8bc, one
+// The numbers of a line's characters in their array
+class LineCharacters {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual LineCharacters *FUN_00438a10(unsigned flags);   // the deleting destructor
+
+    int *field_4;                       // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
+// Those of each line, for a text that scrolls
+class LSClass_0075a2d4 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual LSClass_0075a2d4 *LS_0067e690(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    typedef LineCharacters Element;
+
+    LineCharacters *field_4;            // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
+// What a window is drawn as in one state (0x98 bytes; vtable 0x73c8bc, one
 // slot)
 class Class_0073c8bc : public Class_0073d168 {
 public:
     Class_0073c8bc *FUN_0065ee00();     // the constructor
     Class_0073c8bc *FUN_0065ee70(unsigned flags);   // slot 0: the deleting destructor
+    void LS_00670d20();                 // the destructor
 
     static const Vftable vftable;
 
     DWORD field_8;                      // the state, in its low half
     Class_0073c8c0 field_c;             // the look's pieces
-    BYTE unknown_20[0x24 - 0x20];
-    Type_006fe590 field_24;             // the text
-    Class_0073c8c0 field_28;            // its characters
-    int field_3c;                       // its top
-    Class_00731084 field_40;            // its lines: for each how many characters are drawn before
+    DWORD field_20;                     // the text's flags, as src/text.cpp takes them
+    LSType_00715ff0 field_24;           // the text
+    int field_28;                       // its top
+    Class_00731084 field_2c;            // its lines: for each how many characters are drawn before
                                         // its end and how many there are, 10 bits each, and bit 31
                                         // for none
-    BYTE unknown_54[0x58 - 0x54];
-    Class_0073c8c0 field_58;            // what's selected of it
-    Class_0073c8ac *field_6c;           // the caret, or 0
+    int field_40;                       // what the window's slot 13 gave
+    Class_0073c8c0 field_44;            // what's selected of it
+    Class_0073c8ac *field_58;           // the caret, or 0
+    LSClass_0075a2d4 field_5c;          // its lines' characters
+    Class_0073c8c0 field_70;            // its characters
+    Class_0073ae40 field_84;            // the textures its marks name
 };
 
 // The windows shown, the last the topmost, and the one with the keys: held,

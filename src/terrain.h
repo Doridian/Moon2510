@@ -16,11 +16,21 @@ extern "C" float DAT_00a69d00[256];
 
 // What a view draws (0x48 bytes)
 struct Type_009dcd6c {
-    BYTE unknown_0[0xc];
+    // Its place on the screen, and its camera's record, or -1 to leave that
+    // (src/camera.cpp)
+    void FUN_005fb820(const RECT *place, int camera);
+
+    float field_0;                      // its height over its width
+    float field_4;                      // its middle
+    float field_8;
     RECT field_c;
-    BYTE unknown_1c[0x30 - 0x1c];
+    float field_1c;                     // the same as floats, y as the renderer has it
+    float field_20;
+    float field_24;
+    float field_28;
+    float field_2c;                     // its share of the screen's width
     int field_30;                       // its camera's record in DAT_009dc7e0
-    BYTE unknown_34[0x38 - 0x34];
+    int field_34;                       // whether it's shown
     RECT field_38;
 };
 extern "C" Type_009dcd6c *DAT_009dcd6c;     // by the view's index
@@ -257,7 +267,7 @@ extern "C" Class_0073ae70 *DAT_00a20374;    // Textures\TunnelFloor.tex
 extern "C" Class_0073ae70 *DAT_00a20370;    // Textures\TunnelForbidden.tex
 extern "C" Class_0073ae70 *DAT_00a2036c;    // Textures\TunnelAllowed.tex
 extern "C" Class_0073ae70 *DAT_00a20368;    // Textures\Symbolic.tex
-extern "C" Class_0073ae70 *const DAT_0073b05c;  // no texture
+static Class_0073ae70 *const DAT_0073b05c = 0;  // no texture
 
 // They're loaded, all but the arrows', the kinds' and the resources', for a
 // level with this tile set. Always 1.

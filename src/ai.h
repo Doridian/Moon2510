@@ -270,7 +270,7 @@ public:
     int field_10;                       // the step it grows by
 };
 
-// What a player makes at +0x58 (0xd8 bytes; constructor 0x573920, given
+// What a player makes at +0x58 (0xe0 bytes; constructor 0x573920, given
 // the player): counted, references at +4. AddResearch and 0x58db40 call
 // 0x576e90 on it after a change.
 class Class_0073aa64 : public Class_0073d16c {
@@ -291,11 +291,11 @@ public:
 
     // What to research
     unsigned FUN_00573a90(unsigned a, unsigned id);     // the best field_c there is in
-                                        // field_5c of field_8 a, in id's group
-    int FUN_00573ae0();                 // which of field_48's, by its worth, or -1
-    int FUN_00573c50();                 // which of field_5c's, or -1
-    int FUN_00573d30(unsigned mask);    // the quickest of field_48's for the mask, or -1
-    int FUN_00573db0();                 // the quickest for a field_70 there's none for
+                                        // field_64 of field_8 a, in id's group
+    int FUN_00573ae0();                 // which of field_50's, by its worth, or -1
+    int FUN_00573c50();                 // which of field_64's, or -1
+    int FUN_00573d30(unsigned mask);    // the quickest of field_50's for the mask, or -1
+    int FUN_00573db0();                 // the quickest for a field_78 there's none for
     void FUN_00573ed0();                // the best of all queued, while the queue's empty
     int FUN_00574580(int item, int *cost);  // the time to research the item and what it
                                         // needs, 0x10000 if it can't be; its cost added
@@ -310,7 +310,7 @@ public:
     void FUN_00575520(Class_00730f78 *group, unsigned id);
     void FUN_00575620();                // all of them again
 
-    // Its production records by role, 0 to 13 (field_10)
+    // Its production records by role, 0 to 15 (field_10)
     void FUN_005759c0(int id);          // a production record gone: the ones that name it
                                         // set to -1
     int FUN_005759f0(int role, int update);     // the role's record, chosen again first
@@ -319,11 +319,12 @@ public:
     int FUN_00575e10(int id);
     int FUN_00575f80(int id);
     int FUN_005760e0(int id);
-    int FUN_005762b0(int id);
+    int FUN_005762b0(int id, int role); // roles 12 and 14
+    int LS_00578170(int id);            // role 15
     int FUN_00576480(int id, unsigned kinds);
     int FUN_00576620(unsigned mask, unsigned *worth, int chance, int b);
     int FUN_00576920(int id, int role);
-    void FUN_00576e90();                // 0x5759f0 for each of its 14
+    void FUN_00576e90();                // 0x5759f0 for each of its 16
     void FUN_00576eb0(int item);        // a research item the player now has
     int FUN_00576ee0(int player);       // whether it takes the player's offer of an
                                         // alliance (0x470000, SetAlly's)
@@ -334,15 +335,15 @@ public:
     Class_00730a1c *field_8;            // its player
     unsigned field_c;                   // bit 0: field_10 chosen again at the next tick;
                                         // bit 1: 0x575620's; both at first
-    int field_10[14];                   // its production records' ids by role, or -1
-    Class_0073aac8 field_48;
-    Class_0073aab8 field_5c;
-    Class_0073aaa8 field_70;
-    Class_0073aa98 field_84;
-    Class_0073aa78 field_98;
-    Class_0073aa88 field_ac;
-    Class_0073aa88 field_c0;
-    unsigned field_d4;                  // bits: what 0x573ed0 may research; all at first
+    int field_10[16];                   // its production records' ids by role, or -1
+    Class_0073aac8 field_50;
+    Class_0073aab8 field_64;
+    Class_0073aaa8 field_78;
+    Class_0073aa98 field_8c;
+    Class_0073aa78 field_a0;
+    Class_0073aa88 field_b4;
+    Class_0073aa88 field_c8;
+    unsigned field_dc;                  // bits: what 0x573ed0 may research; all at first
 };
 
 // --- the computer player in a level ------------------------------------------
@@ -351,7 +352,7 @@ public:
 template <class T>
 __forceinline void give_up_elements(T **elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (*elements)
             (*elements)->give_up();
 }

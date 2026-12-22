@@ -170,7 +170,7 @@ extern "C" WORD FUN_00567820()
             while (List<Inline>::next_live(DAT_009cc8b8[row * GRID_WIDTH + column], index)) {
                 Class_00730aec *unit =
                     (Class_00730aec *)DAT_009cc8b8[row * GRID_WIDTH + column]->field_4[index];
-                if (!unit->field_38 && (unit->FUN_00404110() & 0xc00101) == 0xc00101)
+                if (!unit->field_30 && (unit->FUN_00404110() & 0xc00101) == 0xc00101)
                     ((Class_00732688 *)unit)->field_156 = 0;
             }
         }

@@ -17,12 +17,11 @@ static __forceinline const Type_00550230 *values(int id)
 }
 
 // Whether a string is the text, inline (its operator ==)
-static __forceinline int is_text(const Type_006fe590 &string, const char *text)
+static __forceinline int is_text(const LSType_00715ff0 &string, const WCHAR *text)
 {
-    unsigned length = strlen(text);
-    if (length != string.field_0->field_8)
+    if (lstrlenW(text) != string.field_0->field_8)
         return 0;
-    return strcmp(string.field_0->field_c, text) == 0;
+    return wcscmp(string.field_0->field_c, text) == 0;
 }
 
 // The order of the sorted arrays (0x4389c0)
@@ -95,7 +94,7 @@ Class_00732cc0 *Class_00732cc0::FUN_004b92c0(Class_0072b6fc *unit)
     field_10 = 0;
     field_14 = 0;
     field_8 = unit->field_c;
-    field_18 = unit->field_b0;
+    field_18 = unit->field_a8;
     for (int i = 0; i < 4; i++) {
         Class_00730aec *part = (Class_00730aec *)unit->FUN_005463a0(i);
         if (part) {
@@ -144,7 +143,7 @@ int Class_00732cc0::FUN_004b9490(Class_0073d078 *stream)
         FUN_00476ea0(stream, &field_2c[i].field_0);
         FUN_00476ea0(stream, &field_2c[i].field_4);
     }
-    FUN_006ff0e0(stream, &field_4c);
+    LS_00716a40(stream, &field_4c);
     return 1;
 }
 
@@ -248,12 +247,12 @@ Type_004b9770 *Type_004b9770::FUN_004b97c0(const Class_00732cc0 *record)
 
 int Class_0073832c::FUN_00550f10()
 {
-    if (field_70 == 2) {
+    if (field_68 == 2) {
         if (held(this))
             return held(this)->field_c;
-    } else if (field_78 & 1)
-        return field_7c;
-    else if (field_78 & 2) {
+    } else if (field_70 & 1)
+        return field_74;
+    else if (field_70 & 2) {
         if (held(this))
             return held(this)->field_c;
     }
@@ -262,20 +261,20 @@ int Class_0073832c::FUN_00550f10()
 
 int Class_0073832c::FUN_00550f50()
 {
-    if (field_70 == 2) {
+    if (field_68 == 2) {
         if (held(this) && held(held(this)))
             return held(held(this))->field_c;
-    } else if ((field_78 & 1) && (field_78 & 2))
-        return field_80;
-    else if (field_78 & 1) {
-        if (held(this) && held(held(this)) && field_7c != -1) {
-            const Type_00550230 *takes = values(field_7c);
+    } else if ((field_70 & 1) && (field_70 & 2))
+        return field_78;
+    else if (field_70 & 1) {
+        if (held(this) && held(held(this)) && field_74 != -1) {
+            const Type_00550230 *takes = values(field_74);
             const DWORD *fits = held(held(this))->field_10;
             if (FUN_0052c2c0(takes[16].word, fits[15]))
                 return held(held(this))->field_c;
         }
-    } else if (field_78 & 2)
-        return field_7c;
+    } else if (field_70 & 2)
+        return field_74;
     return -1;
 }
 
@@ -490,7 +489,7 @@ needed:
         if (field_54.index_of(i) == -1)
             field_24.insert(i);
         else
-            field_3c.FUN_0052e030(i);
+            field_3c.insert(i);
 next:   ;
     }
 }
@@ -702,11 +701,12 @@ void Class_00735134::FUN_0052d750(int level, const char *name, int enabled)
             field_94[level].insert(id);
         }
     } else {
-        field_154[level].insert(id);
+        if (field_154[level].index_of(id) == -1)
+            field_154[level].insert(id);
         int i = field_94[level].index_of(id);
         if (i != -1) {
             field_94[level].remove_at(i);
-            field_f4[level].insert(id);
+            field_f4[level].FUN_0052e030(id);
         }
     }
 }
@@ -729,11 +729,12 @@ void Class_00735134::FUN_0052db90(const char *name, int enabled)
             field_24.insert(item);
         }
     } else {
-        field_54.insert(item);
+        if (field_54.index_of(item) == -1)
+            field_54.insert(item);
         int i = field_24.index_of(item);
         if (i != -1) {
             field_24.remove_at(i);
-            field_3c.insert(item);
+            field_3c.FUN_0052e030(item);
         }
     }
 }
@@ -793,17 +794,19 @@ void __stdcall Class_00735134::FUN_0052b1d0(Class_00732cc0 *record)
 extern "C" void __stdcall FUN_00455750(const Type_00550230 *values, int *a, int *b, int *c, int *d,
                                        Class_00735134 *player);
 
-void Class_00735134::FUN_0052b390(const Class_00732cc0 *record, int *a, int *b, int *c, int *d)
+void Class_00735134::FUN_0052b390(const Class_00732cc0 *record, int *a, int *b, int *c, int *d,
+                                  int *e)
 {
     *a = -1;
     *b = -1;
     *c = -1;
     *d = -1;
+    *e = -1;
     if (record->field_8 == -1)
         return;
     const Type_00550230 *entry = DAT_00767ac0.values(record->field_8);
     if ((entry->word & 0x8c00101) == 0x8c00101)
-        *d = entry[52].word;
+        *e = entry[52].word;
     for (int i = 0; i < 4; i++) {
         int add_a, most_b, most_c, add_d;
         if (record->field_2c[i].field_0 == -1)
@@ -891,7 +894,7 @@ unsigned __stdcall Class_00735134::FUN_0052b570(const Class_00732cc0 *record)
 
 void __stdcall Class_00735134::FUN_0052bf90(Type_004b9770 *design)
 {
-    Type_006fe590 name;
+    LSType_00715ff0 name;
     share(design->field_68, *FUN_0052baf0(&name, design));
     name.release();
 }
@@ -899,7 +902,7 @@ void __stdcall Class_00735134::FUN_0052bf90(Type_004b9770 *design)
 int Class_00735134::FUN_0052ab30(Class_00732cc0 *record)
 {
     if (record->field_4c.field_0->field_8 == 0) {
-        Type_006fe590 name;
+        LSType_00715ff0 name;
         share(record->field_4c, *FUN_0052b650(&name, record));
         name.release();
     }
@@ -1106,47 +1109,7 @@ extern "C" int __stdcall FUN_005273f0(int index, const Class_00732cc0 *record)
     return 0;
 }
 
-// An item given at the start, if there's one: named by value 0 of an entry
-// of a special group (0x4ba790)
-static __forceinline void start_with(Class_00735134 *research, int entry)
-{
-    const char *name = (const char *)DAT_00767ac0.FUN_004ba790(entry);
-    if (name) {
-        int item = DAT_00767ac0.FUN_004ba6b0(name);
-        if (item != -1 && research->field_c.FUN_0052e210(item) == -1) {
-            research->FUN_00529b80(item);
-            research->FUN_00529f70(item);
-        }
-    }
-}
-
-// The kind of game, of which 2 is one with an item of its own here
-extern "C" int DAT_00745420;
-
-// Whether more than one level is loaded, or another than the first
-static __forceinline int is_campaign()
-{
-    int i, count = 0;
-    for (i = 0; i < 4; i++)
-        if (DAT_00767aac[i])
-            count++;
-    if (count > 1)
-        return 1;
-    for (i = 1; i < 4; i++)
-        if (DAT_00767aac[i])
-            return 1;
-    return 0;
-}
-
+// Nothing is given at the start here, but the call is still made
 void Class_00735134::FUN_005294e0()
 {
-    if (is_campaign())
-        start_with(this, 1);
-    else if (DAT_00745420 == 2) {
-        start_with(this, 2);
-        start_with(this, 3);
-    } else {
-        start_with(this, 2);
-        start_with(this, 4);
-    }
 }

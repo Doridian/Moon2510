@@ -16,7 +16,7 @@
 #include "unitbase.h"
 
 // The null object this file's functions store in a slot they clear: 0
-extern "C" Class_0073d150 *const DAT_00735bc0;
+static Class_0073d150 *const DAT_00735bc0 = 0;
 
 // By tile: from bit 3, whether something is laid there, in each layer
 extern "C" BYTE DAT_008080a0[256][256];
@@ -44,17 +44,17 @@ static __forceinline int next_random()
     return (DAT_00757134 >> 16) & 0x7fff;
 }
 
-// A player's friends, by bit
+// A player's friends and those of its other word, by bit
 static __forceinline WORD friends_of(Class_00733b90 *part)
 {
-    return part->field_24;
+    return part->field_22 | part->field_20;
 }
 
 // The positions made one by one, cleared
 static __forceinline void construct_elements(Type_004127b0 *elements, int count)
 {
     memset(elements, 0, count * sizeof *elements);
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         ::new ((void *)elements) Type_004127b0(0, 0, 0);
 }
 
@@ -62,7 +62,7 @@ static __forceinline void construct_elements(Type_004127b0 *elements, int count)
 static __forceinline void show_frame(Class_00735bc4 *unit, int frame)
 {
     if (frame < unit->field_14->frames(2))
-        unit->field_3c[2] = (BYTE)frame;
+        unit->field_34[2] = (BYTE)frame;
 }
 
 // --- made, let go of, saved ---------------------------------------------------
@@ -77,7 +77,7 @@ Class_00735bc4 *Class_00735bc4::FUN_00531f70()
     field_1c0.field_8 = field_1c0.field_c = field_1c0.field_10 = 0;
     set_vftable(&field_1c0, &Class_0072cd10::vftable);
     set_vftable(this, &vftable);
-    field_ca |= 0x40;
+    field_c2 |= 0x40;
     field_1a0 = 0;
     field_19c = 0;
     return this;
@@ -176,7 +176,7 @@ int Class_00735bc4::FUN_005323b0()
     case 9:
         if (!FUN_004a90d0()) {
             if (field_f8 == 8) {
-                field_1a4 = field_10[0xd8 / 4] - field_3c[2];
+                field_1a4 = field_10[0xd8 / 4] - field_34[2];
                 FUN_00477830(0x20);
                 FUN_00535bb0(10);
             } else {
@@ -190,7 +190,7 @@ int Class_00735bc4::FUN_005323b0()
     case 10:
         if (field_1a4 > 0) {
             --field_1a4;
-            show_frame(this, field_3c[2] + 1);
+            show_frame(this, field_34[2] + 1);
         } else {
             show_frame(this, field_10[0xdc / 4]);
             FUN_00535bb0(11);
@@ -222,7 +222,7 @@ int Class_00735bc4::FUN_005323b0()
     case 12:
         if (field_1a4 > 0) {
             --field_1a4;
-            show_frame(this, field_1a8 + field_3c[2]);
+            show_frame(this, field_1a8 + field_34[2]);
         } else {
             show_frame(this, field_10[0xd4 / 4]);
             FUN_00477880(0x20);
@@ -271,7 +271,7 @@ void Class_00735bc4::FUN_005327a0()
             FUN_004b2800(-1, -1, 1, 0xff, 0xff, -1);
             FUN_00535bf0(8);
         } else {
-            field_1a4 = field_10[0xd8 / 4] - field_3c[2];
+            field_1a4 = field_10[0xd8 / 4] - field_34[2];
             FUN_00477830(0x20);
             FUN_00536610(0);
             FUN_00535bf0(10);
@@ -298,13 +298,15 @@ void Class_00735bc4::FUN_005328f0()
     field_19c = 0;
 }
 
-void Class_00735bc4::FUN_005329b0()
+int Class_00735bc4::FUN_005329b0()
 {
-    Class_00732688::FUN_004a7da0();
+    if (!Class_00732688::LS_004b3d40())
+        return 0;
     if (field_1a0-- <= 0) {
         FUN_005329e0();
         field_1a0 = 11;
     }
+    return 1;
 }
 
 // What's laid by its player's enemies at a point in front of it, or a little
@@ -323,13 +325,13 @@ static __forceinline int rounded(float value)
 
 static __forceinline void hit_at(Class_00735bc4 *unit, int turn, float distance, int layer)
 {
-    int across = rounded(DAT_00a69d00[(BYTE)(unit->field_2e + turn)] * distance);
-    int up = rounded(DAT_00a69900[(BYTE)(unit->field_2e + turn)] * distance);
-    int y = (unit->field_28.field_2 - up) >> 8;
-    int x = (unit->field_28.field_0 + across) >> 8;
+    int across = rounded(DAT_00a69d00[(BYTE)(unit->field_2a + turn)] * distance);
+    int up = rounded(DAT_00a69900[(BYTE)(unit->field_2a + turn)] * distance);
+    int y = (unit->field_24.field_2 - up) >> 8;
+    int x = (unit->field_24.field_0 + across) >> 8;
     Class_00730aec *object = 0;
-    if (FUN_004989d0(x, y, layer, ~unit->FUN_00477690()->field_24, (Class_0073d150 **)&object))
-        ((Class_007372b8 *)object)->FUN_0054a1c0(&object->field_28, 0, 0x7fff, 2);
+    if (FUN_004989d0(x, y, layer, ~unit->FUN_00477690()->field_20, (Class_0073d150 **)&object))
+        ((Class_007372b8 *)object)->FUN_0054a1c0(&object->field_24, 0, 0x7fff, 2);
     if (object)
         object->give_up();
 }
@@ -344,11 +346,11 @@ void Class_00735bc4::FUN_005329e0()
 
 void Class_00735bc4::FUN_00532ca0()
 {
-    WORD players = FUN_00477690()->field_24;
+    WORD players = FUN_00477690()->field_20;
     int range = field_10[0xc4 / 4];
     int z = layer();
-    int x0 = field_28.field_0 >> 10;
-    int y0 = field_28.field_2 >> 10;
+    int x0 = field_24.field_0 >> 10;
+    int y0 = field_24.field_2 >> 10;
     RECT edges = FUN_00477690()->FUN_004c82b0()->field_8;
     int left = x0 - range < edges.left >> 2 ? edges.left >> 2 : x0 - range;
     int right = x0 + range < edges.right >> 2 ? x0 + range : (edges.right - 1) >> 2;
@@ -369,7 +371,7 @@ void Class_00735bc4::FUN_00532ca0()
                     static_cast<Class_00730aec *>((*cell)->field_4[i])->FUN_004775a0();
                 if ((found->FUN_00404110() & 0x801) == 0x801
                     && ((Class_00731624 *)found)->FUN_00498130()->field_8->field_30 & (WORD)~players
-                    && found->field_28.layer() == z)
+                    && found->field_24.layer() == z)
                     ((Class_00731624 *)found)->FUN_00547ac0_s309(players);
             }
         }
@@ -803,9 +805,9 @@ int Class_00735bc4::FUN_00533b50()
 
 int Class_00735bc4::FUN_00533bf0(int x, int y, int z)
 {
-    if ((!(field_10[38] & 0x38) && (WORD)DAT_0073a890 & 1 << ground(DAT_008dc8a0[y][x], z))
-        || ((field_10[38] & 0x38) == 0x10 && DAT_0073a894 & 1 << ground(DAT_008dc8a0[y][x], z))
-        || (((field_10[38] & 0x38) == 8 || flies())
+    if ((!(field_10[38] >> 3 & 7) && (WORD)DAT_0073a890 & 1 << ground(DAT_008dc8a0[y][x], z))
+        || ((field_10[38] >> 3 & 7) == 2 && DAT_0073a894 & 1 << ground(DAT_008dc8a0[y][x], z))
+        || (((field_10[38] >> 3 & 7) == 1 || flies())
             && ((WORD)DAT_0073a890 & 1 << ground(DAT_008dc8a0[y][x], z)
                 || DAT_0073a894 & 1 << ground(DAT_008dc8a0[y][x], z)))) {
         if (!occupant(x, y, z))
@@ -843,7 +845,7 @@ int Class_00735bc4::FUN_00533e00(Class_0072cd10 *points)
     array_set_size(points, field_1c0.field_8);
     Type_004127b0 *to = points->field_4;
     Type_004127b0 *from = field_1c0.field_4;
-    for (int count = field_1c0.field_8; count--; to++, from++)
+    for (int count = field_1c0.field_8; count; count--, to++, from++)
         to->copy(*from);
     return 1;
 }
@@ -871,11 +873,11 @@ int Class_00735bc4::FUN_005340a0(Type_004127b0 *point, int *direction)
 static __forceinline void show_at(Class_00735bc4 *unit, int slot, Type_004127b0 &position,
                                   Type_004127b0 &point, BYTE *facing)
 {
-    if (unit->field_14->FUN_005f0030(slot, unit->field_2e, &point)) {
-        position.field_0 = unit->field_28.field_0 + point.field_0;
-        position.field_2 = unit->field_28.field_2 + point.field_2;
-        position.field_4 = unit->field_28.field_4 + point.field_4;
-        facing[0] = unit->field_2e + 0x80;
+    if (unit->field_14->FUN_005f0030(slot, unit->field_2a, &point)) {
+        position.field_0 = unit->field_24.field_0 + point.field_0;
+        position.field_2 = unit->field_24.field_2 + point.field_2;
+        position.field_4 = unit->field_24.field_4 + point.field_4;
+        facing[0] = unit->field_2a + 0x80;
         Class_007367d0 *effect = (Class_007367d0 *)FUN_00460670(sizeof(Class_007367d0));
         effect = effect ? effect->FUN_00544f50() : 0;
         effect->FUN_004768f0(unit->field_10[0xe8 / 4]);
@@ -1010,7 +1012,7 @@ int Class_00735bc4::FUN_005346a0(int x, int y, int z, int to_x, int to_y, int to
     array_set_size(&field_1c0, count + DAT_00781470.field_8);
     Type_004127b0 *to = &field_1c0.field_4[count];
     Type_004127b0 *from = DAT_00781470.field_4;
-    for (int n = DAT_00781470.field_8; n--; to++, from++)
+    for (int n = DAT_00781470.field_8; n; n--, to++, from++)
         to->FUN_00413220(from);
     if (DAT_00781470.field_8 > 0)
         DAT_00781470.field_8 = 0;
@@ -1157,11 +1159,11 @@ void Class_0072cd10::FUN_00416040(int size, int grow, int release)
 
 int Class_00731624::FUN_00498110(Class_00733b90 *part)
 {
-    field_70 = part;
+    field_68 = part;
     return 1;
 }
 
 Class_00733b90 *Class_00731624::FUN_00498130()
 {
-    return field_70;
+    return field_68;
 }

@@ -49,7 +49,7 @@ enum { MARK = 0x1000 };                 // the mesh that goes from mission to mi
 extern "C" DWORD DAT_00a3d388;          // the bits above
 extern "C" BYTE DAT_00a3d358;           // bit 0: the button's window is let go of
 extern "C" Class_0073b1bc *DAT_00a3d35c;    // the button's window, or 0
-extern "C" Class_0073b1bc *const DAT_0073cb38;  // none
+static Class_0073b1bc *const DAT_0073cb38 = 0;  // none
 extern "C" int DAT_00a3d350;            // whether the variables were registered
 extern "C" int DAT_00a3d354;
 extern "C" const char DAT_00752440[];   // MissionDialog.EarthZ
@@ -295,13 +295,13 @@ extern "C" int __stdcall FUN_0066b970(Class_0073b1bc *window, unsigned message, 
         button->FUN_0062ec80(meshes, 0, 3.2f, 0.0f, 0.0f, 0.0f, DAT_0073d12c * 0.5f);
         if (DAT_00746584) {
             Class_0073c668 *tip = new_tip();
-            DAT_00757544(&text, DAT_00a3d388 & MISSION_CHOOSE ? DAT_00752484 : DAT_00752470);
+            look_up_text(&text, DAT_00a3d388 & MISSION_CHOOSE ? DAT_00752484 : DAT_00752470);
             tip->FUN_0063a850(text.chars(), &rect, 1, 0, 0, 0);
-            tip->field_4c = button;
+            tip->field_70 = button;
             button->FUN_0062b4b0(tip);
         }
         Class_0073ae94 **mesh = &meshes[9];
-        for (int i = 9; i--;) {         // the array's destructor
+        for (int i = 9; i; i--) {         // the array's destructor
             --mesh;
             if (*mesh)
                 (*mesh)->FUN_005efa20();
@@ -332,8 +332,8 @@ extern "C" int __stdcall FUN_0066b970(Class_0073b1bc *window, unsigned message, 
         DAT_00a3d39c = 0;
         DAT_00a3d344 = 0;
         Class_0073badc *button = (Class_0073badc *)window->FUN_0062a140(BUTTON);
-        if (button && button->field_38)
-            button->field_38->FUN_0063aa60();
+        if (button && button->field_5c)
+            button->field_5c->FUN_0063aa60();
         clear_button_window();
         break;
     }
@@ -399,7 +399,7 @@ extern "C" int __stdcall FUN_0066be30(Class_0073b1bc *window, unsigned message, 
             for (i = 0; i < DAT_009d0920; i++)
                 if (mission_state(DAT_009d091c[i]) == 0 && --line < 0)
                     break;
-            int level = ((Class_0073b744 *)window->FUN_0062a140(DIFFICULTY))->field_48->selection();
+            int level = ((Class_0073b744 *)window->FUN_0062a140(DIFFICULTY))->field_6c->selection();
             DAT_009d0910 = level;
             DAT_00752434 = i;
             window->FUN_006278e0(-1);
@@ -453,7 +453,7 @@ extern "C" void FUN_0066c130()
     } else if (DAT_00a3d388 & MISSION_CHOOSE) {
         DAT_00a3d388 &= ~MISSION_CHOOSE;
     }
-    if (DAT_00767abc->field_1c->field_7c & 1) {
+    if (DAT_00767abc->field_20->field_7c & 1) {
         if (!(DAT_00a3d388 & MISSION_END) && (!DAT_00767a68 || !DAT_00781454)) {
             bits = MISSION_END;
             shown = 1;
@@ -472,6 +472,7 @@ extern "C" void FUN_0066c130()
         NEW_WINDOW(window, 0x10400101, &rect, 62);
         take_window(DAT_00a3d35c, window);
         DAT_00a3d35c->FUN_00629420(FUN_0066b970, 0, 0, 0);
+        LS_0067c2f0(DAT_00a3d35c);
     }
 }
 
@@ -497,6 +498,7 @@ extern "C" void __stdcall FUN_0066c290(int shown, int base)
             NEW_WINDOW(window, 0x10400101, &rect, 62);
             take_window(DAT_00a3d35c, window);
             DAT_00a3d35c->FUN_00629420(FUN_0066b970, 0, 0, 0);
+            LS_0067c2f0(DAT_00a3d35c);
         } else {
             if (DAT_00752078.bits & 0x80000) {
                 rect.top = rect.bottom;

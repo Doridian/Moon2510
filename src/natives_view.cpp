@@ -26,8 +26,8 @@ extern "C" void __stdcall CallCamera(Class_0073ac24 *mission)
 extern "C" void __stdcall AddBriefing_733(Class_0073ac24 *mission, const char *key)
 {
     if (mission && key) {
-        const char *text = FUN_006eda90(key);
-        Class_00734fac *briefings = &mission->field_64;
+        const WCHAR *text = FUN_006eda90(key);
+        LSClass_00751158 *briefings = &mission->field_64;
         int count = briefings->field_8;
         briefings->FUN_004095a0(count + 1, -1, 1);
         briefings->field_4[count].assign(text);

@@ -8,7 +8,7 @@
 
 // An ammunition's parameters, what its shots' code reads of them (+0x10's)
 struct Type_0049bea0 {
-    BYTE unknown_0[0x24];
+    BYTE unknown_00[0x24];
     int field_24;                       // the entry of the effect it goes with, -1 for none
     BYTE unknown_28[0x54 - 0x28];
     int field_54;                       // its kind (0x49bda0 has what each does in a tick)
@@ -163,55 +163,56 @@ public:
 
     Type_0049bea0 *values() { return (Type_0049bea0 *)field_10; }
 
-    void (Class_00732114::*field_78)(); // what it does in a tick, by its kind
-    int field_7c;                       // its kind,
-    int field_80;                       // and of the kind 6 which
-    int field_84;                       // the ticks until it looks where its target is again
-    BYTE field_88;                      // its number among the weapon's
-    BYTE field_89;
-    BYTE unknown_8a[2];
-    int field_8c;
-    int field_90;                       // how much it does each time
-    Class_00732640 field_94;            // objects, held
-    int field_ac;                       // how far the kind 18 has come, in 1/256 of a tile
-    Type_004127b0 field_b0;             // where it's shot at,
-    Class_0073d150 *field_b8;           // the object there, held,
-    BYTE field_bc;                      // and which part of it
-    Class_00730aec *field_c0;           // who shot it
-    int field_c4;
-    BYTE field_c8;                      // the weapon's number
-    BYTE unknown_c9[3];
+    void (Class_00732114::*field_70)(); // what it does in a tick, by its kind
+    int field_74;                       // its kind,
+    int field_78;                       // and of the kind 6 which
+    int field_7c;                       // the ticks until it looks where its target is again
+    BYTE field_80;                      // its number among the weapon's
+    BYTE field_81;
+    BYTE unknown_82[2];
+    int field_84;
+    int field_88;                       // how much it does each time
+    Class_00732640 field_8c;            // objects, held
+    int field_a4;                       // how far the kind 18 has come, in 1/256 of a tile
+    Type_004127b0 field_a8;             // where it's shot at,
+    Class_0073d150 *field_b0;           // the object there, held,
+    BYTE field_b4;                      // and which part of it
+    Class_00730aec *field_b8;           // who shot it
+    int field_bc;
+    BYTE field_c0;                      // the weapon's number
+    BYTE unknown_c1[3];
     // How it flies: the angles in 1/65536 of a 256th of a turn, the lengths
     // in 1/256 of a position's
-    int field_cc;                       // its heading,
-    int field_d0;                       // and how steeply it goes up
-    int field_d4;                       // how fast it can turn in a tick, and
-    int field_d8;                       // that up and down
-    int field_dc;                       // where it is
-    int field_e0;
+    int field_c4;                       // its heading,
+    int field_c8;                       // and how steeply it goes up
+    int field_cc;                       // how fast it can turn in a tick, and
+    int field_d0;                       // that up and down
+    int field_d4;                       // where it is
+    int field_d8;
+    int field_dc;
+    int field_e0;                       // how far it goes in a tick, each way
     int field_e4;
-    int field_e8;                       // how far it goes in a tick, each way
-    int field_ec;
-    int field_f0;
-    int field_f4;                       // on the ground,
-    int field_f8;                       // and in all
-    int field_fc;                       // whether it goes straight up or down to its target
-    int field_100;                      // how it turns in a tick up or down,
-    int field_104;                      // and around
-    int field_108;                      // 1 shot at an object, 2 at a point of its part
-    int field_10c;                      // how far it is from there
-    int field_110;                      // and was when it was shot
-    int field_114;                      // 0x49e670 sets +0x8c to it
-    int field_118;                      // how far it goes
-    int field_11c;
-    Type_004127b0 field_120;
+    int field_e8;
+    int field_ec;                       // on the ground,
+    int field_f0;                       // and in all
+    int field_f4;                       // whether it goes straight up or down to its target
+    int field_f8;                      // how it turns in a tick up or down,
+    int field_fc;                      // and around
+    int field_100;                      // 1 shot at an object, 2 at a point of its part
+    int field_104;                      // how far it is from there
+    int field_108;                      // and was when it was shot
+    int field_10c;                      // 0x49e670 sets +0x8c to it
+    int field_110;                      // how far it goes
+    int field_114;
+    Type_004127b0 field_118;
+    BYTE unknown_11e[2];
+    int field_120;
+    WORD field_124;                     // how high the kinds 7 and 14 go first
     BYTE unknown_126[2];
     int field_128;
-    WORD field_12c;                     // how high the kinds 7 and 14 go first
-    BYTE unknown_12e[2];
-    int field_130;
-    int field_134;
-    Class_007367d0 *field_138;          // an effect, held
+    int field_12c;
+    Class_007367d0 *field_130;          // an effect, held
+    BYTE field_134;                     // saved
 };
 
 #endif

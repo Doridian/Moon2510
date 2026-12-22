@@ -36,6 +36,17 @@ extern "C" void __stdcall FUN_006ffcf0(Type_006fe590 *elements, int count);
 // Strings let go of, count of them, each left 0 (DestructElements)
 extern "C" void __stdcall FUN_006ffd10(Type_006fe590 *elements, int count);
 
+// The same functions for Lost Souls' strings of UTF-16: a string of either
+// kind lets go of its buffer in the same way
+static __forceinline void FUN_006ffcf0(LSType_00715ff0 *elements, int count)
+{
+    FUN_006ffcf0((Type_006fe590 *)elements, count);
+}
+static __forceinline void FUN_006ffd10(LSType_00715ff0 *elements, int count)
+{
+    FUN_006ffd10((Type_006fe590 *)elements, count);
+}
+
 // Strings copied, count of them, each then sharing its buffer (CopyElements)
 extern "C" void __stdcall FUN_006ffd50(Type_006fe590 *to, const Type_006fe590 *from, int count);
 
@@ -51,14 +62,14 @@ extern "C" BOOL __stdcall FUN_006ffdb0(const Type_006fe590 *element, const char 
 class __declspec(novtable) Class_0073d17c {
 public:
     virtual unsigned FUN_00404110();
-    virtual int FUN_005246a0(int a);
-    virtual int FUN_0046a820(int a);
+    virtual int FUN_005246a0(class Class_0073d078 *stream);     // read from a stream
+    virtual int FUN_0046a820(class Class_0073d078 *stream);     // written to one
     virtual Class_0073d17c *FUN_006fff80(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 
-    Class_0073d17c *FUN_006fff60();     // the constructors: empty, and of a text's parts
-    Class_0073d17c *FUN_006fffd0(Type_006fe590 text, char separator);
+    Class_0073d17c *FUN_006fff60();     // the constructor: empty (of a text's parts is
+                                        // LSClass_00751158's)
 
     // The text's parts between the separators put in at index; how many
     int FUN_00700030(int index, const char *text, char separator);
@@ -99,7 +110,7 @@ public:
             FUN_0071eb10(&field_4[index + count], &field_4[index], (size - index) * sizeof *field_4);
             FUN_006ffcf0(&field_4[index], count);
         }
-        while (count--)
+        for (; count; count--)
             field_4[index++].assign(text);
     }
 

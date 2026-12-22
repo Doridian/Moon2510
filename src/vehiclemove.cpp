@@ -10,6 +10,11 @@
 #include "player.h"
 #include "unitbase.h"
 
+// What's found at a tile, held: 0x5499b0's in a layer (src/mapfind.h),
+// 0x549c30's at a level counted from the route's low four bits
+extern "C" void __stdcall FUN_005499b0(int x, int y, int layer, Class_0073d150 **out);
+extern "C" void __stdcall FUN_00549c30(int x, int y, int height, Class_0073d150 **out);
+
 // The way through a turn: 47 points of a tile's 1/256ths from its middle,
 // and the angle at each
 struct Type_00745e04 {
@@ -66,7 +71,7 @@ static __forceinline void destroy(Class_00732688 *unit)
     set_vftable(&unit->field_140, &Class_00732c54::vftable);
     if (unit->field_140.field_4) {
         Type_0063b4f0 *region = unit->field_140.field_4;
-        for (int n = unit->field_140.field_8; n--; region++)
+        for (int n = unit->field_140.field_8; n; n--, region++)
             region->~Type_0063b4f0();
         FUN_0071e2bc(unit->field_140.field_4);
         unit->field_140.field_4 = 0;
@@ -96,20 +101,20 @@ int Class_00732688::FUN_004a5ce0(int x, int y, int z, BYTE facing, int flags)
     int kind = ground(cell, z);
     if (cell >> (z * 3 + 12) & 7)
         return 0;
-    if (DAT_00745d08[kind] == 0xff || !field_10[0x7c / 4 + DAT_00745d08[kind]])
+    if (DAT_00745d08[kind] == 0xff || !field_10[0x7c / 4 + DAT_00745d08[kind]] && !(field_10[0x98 / 4] & 0x1000))
         return 0;
     field_175 = 0;
     FUN_005466c0(x, y, z, facing, flags);
-    FUN_00547e30(&field_28, &field_2e, 1, 0);
+    FUN_00547e30(&field_24, &field_2a, 1, 0);
     if (flags & 1) {
         FUN_00547380((field_4 & 0x1800000 ? 1 : 0) + 2, x, y, z, 1);
         FUN_00547ad0((flies() ? 0x10 : 0) + 0x10, x, y, z, 1);
     }
     field_168 = -1;
-    field_162 = field_28.field_0;
-    field_169 = field_2e;
-    field_164 = field_28.field_2;
-    field_166 = field_28.field_4 & 0x1fff;
+    field_162 = field_24.field_0;
+    field_169 = field_2a;
+    field_164 = field_24.field_2;
+    field_166 = field_24.field_4 & 0x1fff;
     field_11c = x;
     field_154 = x;
     field_160 = 0;
@@ -128,7 +133,7 @@ int Class_00732688::FUN_004a5ce0(int x, int y, int z, BYTE facing, int flags)
     field_16c = 0;
     field_11d = y;
     field_155 = y;
-    field_11e = field_2e | 0xff0f;
+    field_11e = field_2a | 0xff0f;
     if (!flies())
         field_11e = (z ? 3 : 0) | field_11e & 0xfffc;
     if (flies())
@@ -201,75 +206,99 @@ __forceinline void Class_00732688::follow_curve()
     default:
         __assume(0);
     }
-    field_28.field_0 = (field_28.field_0 & 0xff80 | 0x80) + x;
-    field_28.field_2 = (field_28.field_2 & 0xff80 | 0x80) + y;
+    field_24.field_0 = (field_24.field_0 & 0xff80 | 0x80) + x;
+    field_24.field_2 = (field_24.field_2 & 0xff80 | 0x80) + y;
     BYTE facing = angle;
     if (field_168 & 0x80)
         facing += 0x80;
-    field_2e = facing;
+    field_2a = facing;
 }
 
 int Class_00732688::FUN_004a9330()
 {
-    int before = (signed char)field_2e;
+    int before = (signed char)field_2a;
     if (field_160 && !--field_160) {
-        field_28.field_0 = field_162;
-        field_28.field_2 = field_164;
-        field_2e = field_169;
-        field_3c[1] = field_16b;
+        field_24.field_0 = field_162;
+        field_24.field_2 = field_164;
+        field_2a = field_169;
+        field_34[1] = field_16b;
         return 0;
     }
     if (!field_160)
         return 0;
     if ((BYTE)field_168 >= 0xfe) {
-        field_28.field_0 = field_162 - (short)field_16c * field_160 / field_15e;
-        field_28.field_2 = field_164 - (short)field_16e * field_160 / field_15e;
-        field_2e = field_169 - (signed char)field_172 * field_160 / field_15e;
+        field_24.field_0 = field_162 - (short)field_16c * field_160 / field_15e;
+        field_24.field_2 = field_164 - (short)field_16e * field_160 / field_15e;
+        field_2a = field_169 - (signed char)field_172 * field_160 / field_15e;
     } else {
         follow_curve();
     }
-    FUN_00477700(&field_28, &field_2e, 0);
-    field_3c[1] = field_16b - (signed char)field_174 * field_160 / field_15e;
+    FUN_00477700(&field_24, &field_2a, 0);
+    field_34[1] = field_16b - (signed char)field_174 * field_160 / field_15e;
     if (!field_16c && !field_16e) {
         if (field_175 > 0)
             field_175--;
         else if (field_175 < 0)
             field_175++;
     } else {
-        int roll = (signed char)(field_2e - before) * 4 - field_175;
+        int roll = (signed char)(field_2a - before) * 4 - field_175;
         if (roll < 0)
             field_175--;
         else if (roll > 0)
             field_175++;
     }
-    FUN_00547e30(&field_28, &field_2e, 0, 0);
+    FUN_00547e30(&field_24, &field_2a, 0, 0);
+    // More than 200 ticks into a step of more than 0xf00: one tick is left, and
+    // with bit 0x4000 the vehicle found where +0x15a says has its own +0x15a's
+    // high bits set
+    if (field_15e > 0xf00 && field_160 < field_15e - 200) {
+        field_160 = 1;
+        if (field_4 & 0x4000) {
+            Class_0073d150 *found = 0;
+            int x = tile_x();
+            int y = tile_y();
+            int way = field_15a & 15;
+            if (way < 8) {
+                step(x, y, way);
+                FUN_005499b0(x, y, layer(), &found);
+            } else if (way == 8) {
+                FUN_005499b0(x, y, layer(), &found);
+            } else if (way < 12) {
+                FUN_00549c30(x, y, ((int)field_138 & 15) + 1 + (field_138 ? way - 9 : 0), &found);
+            }
+            if ((field_15a & 15) != 15 && found)
+                ((Class_00732688 *)found)->field_15a |= 0xf0;
+            field_4 &= ~0x4000;
+            let_go(found);
+        }
+    }
     return 1;
 }
 
 int Class_00732688::FUN_004b1e30()
 {
-    int before = (signed char)field_2e;
+    int before = (signed char)field_2a;
     if (field_160 && !--field_160) {
-        field_28.field_0 = field_162;
-        field_28.field_2 = field_164;
-        field_28.field_4 = field_166;
-        field_2e = field_169;
-        field_3c[1] = field_16b;
+        field_24.field_0 = field_162;
+        field_24.field_2 = field_164;
+        field_24.field_4 = field_166;
+        field_2a = field_169;
+        field_34[1] = field_16b;
         return 0;
     }
     if (!field_160)
         return 0;
     if ((BYTE)field_168 >= 0xfe) {
-        field_28.field_0 = field_162 - (short)field_16c * field_160 / field_15e;
-        field_28.field_2 = field_164 - (short)field_16e * field_160 / field_15e;
-        field_28.field_4 = field_166 - (short)field_170 * field_160 / field_15e;
-        field_2e = field_169 - (signed char)field_172 * field_160 / field_15e;
+        field_24.field_0 = field_162 - (short)field_16c * field_160 / field_15e;
+        field_24.field_2 = field_164 - (short)field_16e * field_160 / field_15e;
+        field_24.field_4 = field_166 - (short)field_170 * field_160 / field_15e;
+        field_2a = field_169 - (signed char)field_172 * field_160 / field_15e;
     } else {
         follow_curve();
     }
-    FUN_00477700(&field_28, &field_2e, 0);
-    field_3c[1] = field_16b - (signed char)field_174 * field_160 / field_15e;
-    int roll = (signed char)(field_2e - before) * 4 - field_175;
+    FUN_00477700(&field_24, &field_2a, 0);
+    field_34[1] = field_16b - (signed char)field_174 * field_160 / field_15e;
+    int roll = (signed char)(field_2a - before) * 4 - field_175;
     if (roll < 0)
         field_175--;
     else if (roll > 0)
@@ -291,7 +320,7 @@ void Class_00732688::FUN_004b21d0(int kind, int x, int y, int layer, int height)
         return;
     } else {
         FUN_00549510(x, y, 0, &found.field_0);
-        DAT_0095c8b8[0][y][x] = found.field_0->field_28.field_4;
+        DAT_0095c8b8[0][y][x] = found.field_0->field_24.field_4;
     }
 }
 
@@ -457,7 +486,7 @@ void Class_00732688::FUN_004b37c0(int ground, int x, int y, int layer)
             % DAT_00767ac0.field_4.field_4[(int)field_10[0xc0 / 4] >> 16].field_c
         + (field_10[0xc0 / 4] & 0xffff0000));
     mark->FUN_0054b6f0(FUN_00477df0());
-    mark->FUN_00477700(&field_28, &field_2e, 1);
+    mark->FUN_00477700(&field_24, &field_2a, 1);
     mark->FUN_0045ebd0();
     if (mark)
         mark->give_up();
@@ -465,7 +494,7 @@ void Class_00732688::FUN_004b37c0(int ground, int x, int y, int layer)
 
 WORD Class_00732688::FUN_004b50c0(int ground, int x, int y, int layer)
 {
-    const int *speeds = field_4 & 0x400000 && field_74 ? field_74->FUN_004c5400(this)
+    const int *speeds = field_4 & 0x400000 && field_6c ? field_6c->FUN_004c5400(this)
                                                        : (const int *)&field_10[0x7c / 4];
     int speed = speeds[ground];
     if (speed) {
@@ -477,12 +506,12 @@ WORD Class_00732688::FUN_004b50c0(int ground, int x, int y, int layer)
         else
             factor = 1;
         if (FUN_00477690()->FUN_004c82b0()->FUN_00568420(x, y, layer)) {
-            if (flies() && FUN_00477690()->FUN_004c82b0()->field_f4 >= 12)
+            if (flies() && FUN_00477690()->FUN_004c82b0()->field_f8 >= 12)
                 factor = (factor > 1) + 4;
             else
                 factor = (factor > 1) + 2;
         } else {
-            if (flies() && FUN_00477690()->FUN_004c82b0()->field_f4 >= 12)
+            if (flies() && FUN_00477690()->FUN_004c82b0()->field_f8 >= 12)
                 factor = (factor > 1) + 3;
         }
         speed = (speed - FUN_00410b80(0)) * factor;

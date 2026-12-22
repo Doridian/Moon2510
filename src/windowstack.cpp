@@ -9,7 +9,7 @@
 #include "renderer.h"
 
 // The null window the slots are cleared with
-extern "C" Class_0073c8d0 *const DAT_0073c82c;
+static Class_0073c8d0 *const DAT_0073c82c = 0;
 
 __forceinline void let_go_window(Class_0073c8d0 *&slot)
 {
@@ -170,20 +170,27 @@ extern "C" int __stdcall FUN_00667a40(RECT *rect, Class_0073c898 *look, unsigned
         && rect->bottom == before.bottom;
 }
 
+__forceinline void move_rectangle(Class_0073c8ac *rectangle, int x, int y)
+{
+    OffsetRect(&rectangle->field_8, x, y);
+    rectangle->field_54 += y;
+    rectangle->field_58 += y;
+}
+
 int Class_0073c8d0::FUN_00667b20(int x, int y)
 {
     int i;
     for (i = 0; i < field_8.field_8; i++) {
         int j;
         for (j = 0; j < field_8.field_4[i]->field_c.field_8; j++)
-            OffsetRect(&field_8.field_4[i]->field_c.field_4[j]->field_8, x, y);
-        for (j = 0; j < field_8.field_4[i]->field_58.field_8; j++)
-            OffsetRect(&field_8.field_4[i]->field_58.field_4[j]->field_8, x, y);
-        for (j = 0; j < field_8.field_4[i]->field_28.field_8; j++)
-            OffsetRect(&field_8.field_4[i]->field_28.field_4[j]->field_8, x, y);
-        if (field_8.field_4[i]->field_6c)
-            OffsetRect(&field_8.field_4[i]->field_6c->field_8, x, y);
-        field_8.field_4[i]->field_3c += y;
+            move_rectangle(field_8.field_4[i]->field_c.field_4[j], x, y);
+        for (j = 0; j < field_8.field_4[i]->field_44.field_8; j++)
+            move_rectangle(field_8.field_4[i]->field_44.field_4[j], x, y);
+        for (j = 0; j < field_8.field_4[i]->field_70.field_8; j++)
+            move_rectangle(field_8.field_4[i]->field_70.field_4[j], x, y);
+        if (field_8.field_4[i]->field_58)
+            move_rectangle(field_8.field_4[i]->field_58, x, y);
+        field_8.field_4[i]->field_28 += y;
     }
     OffsetRect(&field_20, x, y);
     FUN_00630160_s25(x, y);
@@ -196,26 +203,6 @@ int Class_0073c8d0::FUN_00667b20(int x, int y)
 Class_0073c8d0 *Class_0073c8d0::FUN_00667ca0(int x, int y)
 {
     return FUN_00667a00(x, y) ? this : 0;
-}
-
-// Drawn, and its children; what goes wrong in it is passed over
-void Class_0073c8d0::FUN_00667640(int a)
-{
-    if (field_30 & 0x80)
-        return;
-    int images = field_8.field_8;
-    if (images == 0)
-        return;
-    __try {
-        FUN_0062eb90(a);
-        int i = 0;
-        Class_0073c8d0 *child;
-        while ((child = FUN_005463a0(i)) != 0) {
-            child->FUN_00667640(a & ~2);
-            i++;
-        }
-    } __except (1) {
-    }
 }
 
 // The font of a state, or 0
@@ -235,20 +222,20 @@ __forceinline Type_0065de70 *image_font(Class_0073c898 *look, WORD state)
 // The character of its text at a point, or -1
 int Class_0073c8d0::FUN_006661e0(int x, int y)
 {
-    if (!(field_30 & 0x80) && field_8.field_8 != 0 && field_8.field_4[0]->field_40.field_8 != 0
+    if (!(field_30 & 0x80) && field_8.field_8 != 0 && field_8.field_4[0]->field_2c.field_8 != 0
         && holds(x, y)) {
         Type_0065de70 *font = image_font(field_1c, field_8.field_4[0]->field_8);
-        int line = (y - field_8.field_4[0]->field_3c) / font->field_380;
-        if (line < field_8.field_4[0]->field_40.field_8) {
-            DWORD ends = field_8.field_4[0]->field_40.field_4[line];
+        int line = (y - field_8.field_4[0]->field_28) / font->field_52060;
+        if (line < field_8.field_4[0]->field_2c.field_8) {
+            DWORD ends = field_8.field_4[0]->field_2c.field_4[line];
             if (!(ends & 0x80000000)) {
-                int first = line ? field_8.field_4[0]->field_40.field_4[line - 1] & 0x3ff : line;
-                if (x < field_8.field_4[0]->field_28.field_4[first]->field_8.left)
+                int first = line ? field_8.field_4[0]->field_2c.field_4[line - 1] & 0x3ff : line;
+                if (x < field_8.field_4[0]->field_70.field_4[first]->field_8.left)
                     return ends >> 10 & 0x3ff;
                 int i;
                 for (i = first; i < (int)(ends & 0x3ff); i++)
-                    if (x >= field_8.field_4[0]->field_28.field_4[i]->field_8.left
-                        && x < field_8.field_4[0]->field_28.field_4[i]->field_8.right)
+                    if (x >= field_8.field_4[0]->field_70.field_4[i]->field_8.left
+                        && x < field_8.field_4[0]->field_70.field_4[i]->field_8.right)
                         return (ends >> 10 & 0x3ff) - first + i;
                 return (ends >> 10 & 0x3ff) - first + i - 1;
             }
@@ -504,8 +491,12 @@ extern "C" int __stdcall FUN_00668260(int x, int y, int keys)
 {
     KeptWindow window(DAT_00a3d2c4);
     if ((window.field_0 && DAT_00a3d2a8) || window.set(topmost(x, y))) {
-        if (window->FUN_00667c90(x, y, keys) == 0x10f)
-            return 0x25;
+        int cursor = window->FUN_00667c90(x, y, keys);
+        if (cursor == 0x10f) {
+            if (DAT_00767a68)
+                return 0x25;
+        } else if (cursor != -1)
+            return cursor;
         return 0;
     }
     return 0x24;
@@ -527,6 +518,21 @@ MOUSE(FUN_006684c0, FUN_00667c90_s19)
 MOUSE(FUN_00668580, FUN_00667c90_s20)
 MOUSE(FUN_00668640, FUN_00667c90_s21)
 MOUSE(FUN_00668700, FUN_00667c90_s22)
+MOUSE(LS_0067ba20, LS_0067b000_s26)     // the middle one pressed
+MOUSE(LS_0067bad0, LS_0067b000_s27)     // and released
+MOUSE(LS_0067bce0, LS_0067b000_s30)     // the right one pressed anywhere
+MOUSE(LS_0067bd90, LS_0067b000_s31)     // and its double click
+MOUSE(LS_0067be40, LS_0067b000_s32)     // the middle one's
+MOUSE(LS_0067bef0, LS_0067b000_s33)     // and its double click
+
+// Its wheel turned
+extern "C" int __stdcall LS_0067b6a0(int x, int y, int turned, int keys)
+{
+    KeptWindow window(DAT_00a3d2c4);
+    if ((window.field_0 && DAT_00a3d2a8) || window.set(topmost(x, y)))
+        return window->LS_00479fa0(x, y, turned, keys);
+    return 0;
+}
 
 // A key, pressed or released: to the one with the keys, or without one to those
 // that aren't hidden until one takes it

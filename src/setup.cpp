@@ -37,7 +37,6 @@
         string.field_0 = 0;                                                     \
     }
 
-STRING(DAT_00759e80, FUN_00408c70)
 STRING(DAT_007679c8, FUN_00464d10)
 STRING(DAT_007679cc, FUN_00464d40)
 STRING(DAT_007679d0, FUN_00464d70)
@@ -205,8 +204,8 @@ extern "C" void FUN_00463170()
         set_vftable(&DAT_00767a38, &Class_00730980::vftable);
         Type_004c93a0 *element = DAT_00767a38.field_4;
         if (element) {
-            for (int count = DAT_00767a38.field_8; count--; element++)
-                drop(element->field_11c);
+            for (int count = DAT_00767a38.field_8; count; count--, element++)
+                element->field_11c.destroy();
             FUN_0071e2bc(DAT_00767a38.field_4);
             DAT_00767a38.field_4 = 0;
         }
@@ -290,15 +289,28 @@ extern "C" int __stdcall FUN_00462da0(const char *text)
     char title[256];
     if (sscanf(text, DAT_00740e1c, file, title) != 2)
         return 0;
-    return FUN_004655d0(file, title, 1);
+    Type_006fe590 bytes;
+    LSType_00715ff0 wide;
+    bytes.make(title);
+    bytes.LS_00717dd0(&wide);
+    int saved;
+    {
+        LSType_00715ff0 held;
+        held.copy(&wide);
+        saved = FUN_004655d0(file, held.field_0->field_c, 1);
+        held.release();
+    }
+    wide.destroy();
+    bytes.release();
+    return saved;
 }
 
 extern "C" void __stdcall EnableEndMissionButton_873(Class_0073ac24 *mission, int enable);
 
 extern "C" void __stdcall FUN_00462df0(int enable)
 {
-    if (DAT_00767abc && DAT_00767abc->field_1c)
-        EnableEndMissionButton_873(DAT_00767abc->field_1c, enable);
+    if (DAT_00767abc && DAT_00767abc->field_20)
+        EnableEndMissionButton_873(DAT_00767abc->field_20, enable);
 }
 
 extern "C" int __stdcall FUN_00462e20(const char *file)
@@ -360,16 +372,10 @@ extern "C" void FUN_0040d030();
 
 extern "C" void FUN_00553750();
 extern "C" void FUN_0054bf50();
-extern "C" void FUN_00571090();
+extern "C" int FUN_00571090();
 extern "C" void FUN_00414210();
 extern "C" int FUN_006171b0();
 extern "C" void FUN_006ed750();
-
-// An object without fields: WinMain's object calls these on temporaries
-struct Type_00570bc0 {
-    void FUN_00570bc0();
-    void FUN_00570c50();
-};
 
 class Type_00463280 {
 public:

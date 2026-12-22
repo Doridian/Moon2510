@@ -26,13 +26,13 @@ public:
     WORD FUN_00416a50();                // slot 44: those who see it
     void FUN_00416a70(WORD players);    // slot 308: seen by more
 
-    int field_78;                       // the number the mission's script is told
-    int field_7c;                       // which message goes with that: 1 or 2
-    int field_80;                       // the player who sees it, or -1: as any object
-    WORD field_84;                      // +0x60 as it was before (0x416930)
-    BYTE field_86;                      // the calls of slot 303 with 0 to go until +0x60
+    int field_70;                       // the number the mission's script is told
+    int field_74;                       // which message goes with that: 1 or 2
+    int field_78;                       // the player who sees it, or -1: as any object
+    WORD field_7c;                      // +0x60 as it was before (0x416930)
+    BYTE field_7e;                      // the calls of slot 303 with 0 to go until +0x60
                                         // is set again, 30 at first
-    BYTE unknown_87;
+    BYTE unknown_7f;
 };
 
 #endif

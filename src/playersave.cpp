@@ -14,14 +14,28 @@
 #include "progress.h"
 
 // The null voice a slot is set to: 0, in .rdata
-extern "C" Type_00675a30 *const DAT_00733b8c;
+static Type_00675a30 *const DAT_00733b8c = 0;
 
 // Whether the saved game being read is of the version or a later one
 extern "C" int __stdcall FUN_00464ae0(int major, int minor);
 
+// A string of UTF-16 read, its length first
+extern "C" Class_0073d078 *__stdcall LS_00716a40(Class_0073d078 *stream, LSType_00715ff0 *string);
+
 // The window shown while a level or a game loads moved on by a step (its
 // number: how far is a table's)
 extern "C" void __stdcall FUN_0046a0d0(int step);
+
+// Every element destroyed: the array's RemoveAll, inline
+static __forceinline void remove_all(Class_00730a68 *array)
+{
+    if (array->field_8 > 0) {
+        Type_0046b560 *gone = array->field_4;
+        for (int count = array->field_8; count; count--, gone++)
+            gone->FUN_0046b4e0(0);
+        array->field_8 = 0;
+    }
+}
 
 // A part of it that couldn't be read or written marks the stream
 static __forceinline void check(Class_0073d078 *stream, int done)
@@ -73,8 +87,8 @@ int Class_00733b90::FUN_004c7ce0(Class_0073d078 *stream)
     write_value(stream, field_18);
     write_value(stream, field_1c);
     write_value(stream, field_20);
+    write_value(stream, field_22);
     write_value(stream, field_24);
-    write_value(stream, field_26);
     check(stream, slot_of(field_28)->FUN_004970b0(stream));
     check(stream, slot_of(field_2c)->FUN_004970b0(stream));
     check(stream, slot_of(field_30)->FUN_004970b0(stream));
@@ -103,8 +117,13 @@ int Class_00733b90::FUN_004c7ce0(Class_0073d078 *stream)
     stream->FUN_006ef0b0((Class_0073d150 *)field_12c);
     write_value(stream, field_130);
     FUN_00526460(stream, &field_134);
-    write_value(stream, field_280);
-    write_list(stream, field_284);
+    write_list(stream, field_280);
+    write_value(stream, field_284);
+    check(stream, (&field_288)->FUN_00409530(stream));
+    for (int i = 0; i < 0x25; i++)
+        write_value(stream, field_2a0[i]);
+    write_value(stream, field_2c5);
+    write_value(stream, field_2c8);
     return 1;
 }
 
@@ -159,8 +178,8 @@ int Class_00733b90::FUN_004c77c0(Class_0073d078 *stream)
     read_value(stream, field_18);
     read_value(stream, field_1c);
     read_value(stream, field_20);
+    read_value(stream, field_22);
     read_value(stream, field_24);
-    read_value(stream, field_26);
     check(stream, slot_of(field_28)->FUN_00439310(stream));
     check(stream, slot_of(field_2c)->FUN_00439310(stream));
     check(stream, slot_of(field_30)->FUN_00439310(stream));
@@ -186,7 +205,7 @@ int Class_00733b90::FUN_004c77c0(Class_0073d078 *stream)
     read_value(stream, field_48);
     read_value(stream, field_4c);
     check(stream, (&field_50)->FUN_0054f930(stream));
-    if (field_8->field_50) {
+    if (field_8->field_54) {
         int entry = -1;
         switch (field_8->field_2c) {
         case 1:
@@ -220,18 +239,13 @@ int Class_00733b90::FUN_004c77c0(Class_0073d078 *stream)
     stream->FUN_006ef240(object(field_12c));
     read_value(stream, field_130);
     FUN_005267a0(stream, &field_134);
-    if (FUN_00464ae0(0, 6))
-        read_value(stream, field_280);
-    else
-        field_280 = 0;
-    if (FUN_00464ae0(0, 9))
-        read_list(stream, field_284);
-    else if (field_284) {
-        remove_all(field_284);
-        if (field_284)
-            delete_array(field_284);
-        field_284 = 0;
-    }
+    read_list(stream, field_280);
+    read_value(stream, field_284);
+    check(stream, (&field_288)->FUN_00409470(stream));
+    for (int i = 0; i < 0x25; i++)
+        read_value(stream, field_2a0[i]);
+    read_value(stream, field_2c5);
+    read_value(stream, field_2c8);
     return 1;
 }
 
@@ -255,18 +269,6 @@ static __forceinline void read_all(Class_0073d078 *stream, T *values, int count)
         read_value(stream, values[i]);
 }
 
-// A text, its length first
-static __forceinline void write_length_text(Class_0073d078 *stream, const char *text)
-{
-    if (text) {
-        int length = strlen(text);
-        write_value(stream, length);
-        if (length)
-            write_bytes(stream, text, length);
-    } else
-        write_value(stream, 0);
-}
-
 int Class_00730a1c::FUN_0046c6e0(Class_0073d078 *stream)
 {
     int i;
@@ -283,60 +285,68 @@ int Class_00730a1c::FUN_0046c6e0(Class_0073d078 *stream)
     write_value(stream, field_40);
     write_value(stream, field_42);
     write_value(stream, field_44);
+    write_value(stream, field_46);
     write_value(stream, field_48);
     write_value(stream, field_4c);
     write_value(stream, field_50);
+    write_value(stream, field_54);
     for (i = 0; i < 4; i++)
         stream->FUN_006ef0b0((Class_0073d150 *)field_8[i]);
-    check(stream, field_54->FUN_005287c0(stream));
-    stream->FUN_006ef0b0((Class_0073d150 *)field_58);
-    write_value(stream, field_5c);
+    check(stream, field_58->FUN_005287c0(stream));
+    stream->FUN_006ef0b0((Class_0073d150 *)field_5c);
     write_value(stream, field_60);
     write_value(stream, field_64);
     write_value(stream, field_68);
     write_value(stream, field_6c);
-    write_value(stream, field_6e);
-    check(stream, (&field_70)->FUN_00409530(stream));
+    write_value(stream, field_70);
+    write_value(stream, field_72);
+    check(stream, (&field_74)->FUN_00409530(stream));
     FUN_0046cda0(stream);
-    write_value(stream, field_84);
     write_value(stream, field_88);
     write_value(stream, field_8c);
     write_value(stream, field_90);
-    stream->FUN_006ef0b0(field_94);
-    check(stream, slot_of(field_98)->FUN_004970b0(stream));
+    write_value(stream, field_94);
+    stream->FUN_006ef0b0(field_98);
     check(stream, slot_of(field_9c)->FUN_004970b0(stream));
-    write_value(stream, field_a0);
-    write_all(stream, field_a4, 4);
-    write_value(stream, field_b4);
-    write_list(stream, field_b8);
-    write_value(stream, field_bc);
-    check(stream, (&field_c0)->FUN_00473ae0(stream));
-    check(stream, (&field_d4)->FUN_00473d40(stream));
-    check(stream, (&field_e8)->FUN_00473d40(stream));
-    write_value(stream, field_fc);
-    write_all(stream, field_100, 4);
-    write_value(stream, field_110);
-    check(stream, (&field_114)->FUN_00473f60(stream));
+    check(stream, slot_of(field_a0)->FUN_004970b0(stream));
+    write_value(stream, field_a4);
+    write_all(stream, field_a8, 4);
+    write_value(stream, field_b8);
+    write_list(stream, field_bc);
+    write_value(stream, field_c0);
+    check(stream, (&field_c4)->FUN_00473ae0(stream));
+    check(stream, (&field_d8)->FUN_00473d40(stream));
+    check(stream, (&field_ec)->FUN_00473d40(stream));
+    write_value(stream, field_114);
+    write_all(stream, field_118, 4);
     write_value(stream, field_128);
-    write_list(stream, field_12c);
-    write_value(stream, field_130);
-    write_all(stream, field_134, 4);
-    write_value(stream, field_144);
+    check(stream, (&field_12c)->FUN_00473f60(stream));
+    write_value(stream, field_140);
+    write_list(stream, field_144);
     write_value(stream, field_148);
-    write_value(stream, field_14c);
-    write_value(stream, field_150);
-    write_value(stream, field_154);
-    stream->FUN_006ef0b0((Class_0073d150 *)field_158);
-    write_list(stream, field_15c);
+    write_all(stream, field_14c, 4);
+    write_value(stream, field_15c);
+    write_value(stream, field_160);
+    write_value(stream, field_164);
+    write_value(stream, field_168);
+    write_value(stream, field_16c);
+    stream->FUN_006ef0b0((Class_0073d150 *)field_170);
+    write_list(stream, field_174);
     for (i = 0; i < 3; i++)
-        check(stream, field_160[i].FUN_006ff930(stream));
-    write_all(stream, field_174, 3);
-    write_value(stream, field_180);
-    write_all(stream, field_184, 20);
+        check(stream, field_178[i].FUN_006ff930(stream));
+    write_all(stream, field_18c, 3);
+    write_value(stream, field_198);
+    write_all(stream, field_19c, 20);
     for (i = 0; i < 20; i++)
-        stream->FUN_006ef0b0(field_1d4[i]);
-    write_value(stream, field_224);
-    write_value(stream, field_228);
+        stream->FUN_006ef0b0(field_1ec[i]);
+    write_all(stream, field_23c, 20);
+    write_value(stream, field_28c);
+    write_value(stream, field_290);
+    write_value(stream, field_294);
+    write_value(stream, field_298);
+    check(stream, ((Class_0072b6a0 *)&field_29c)->FUN_00409530(stream));
+    write_all(stream, field_2b0, 16);
+    check(stream, (&field_100)->FUN_00473d40(stream));
     return 1;
 }
 
@@ -370,7 +380,7 @@ int Class_00730a1c::FUN_0046bfa0(Class_0073d078 *stream)
     int i;
     if (!((Class_0073d138 *)this)->Class_0073d138::FUN_006ffb90(stream))
         return 0;
-    FUN_006ff0e0(stream, &field_18);
+    LS_00716a40(stream, &field_18);
     read_bytes(stream, &field_1c, sizeof field_1c);
     read_value(stream, field_2c);
     read_value(stream, field_30);
@@ -381,74 +391,79 @@ int Class_00730a1c::FUN_0046bfa0(Class_0073d078 *stream)
     read_value(stream, field_40);
     read_value(stream, field_42);
     read_value(stream, field_44);
+    read_value(stream, field_46);
     read_value(stream, field_48);
     read_value(stream, field_4c);
     read_value(stream, field_50);
+    read_value(stream, field_54);
     for (i = 0; i < 4; i++)
         stream->FUN_006ef240(object(field_8[i]));
-    check(stream, field_54->FUN_005285e0(stream));
-    if (field_58)
-        field_58->FUN_0046c620();
-    field_58 = 0;
-    stream->FUN_006ef240(object(field_58));
-    read_value(stream, field_5c);
+    check(stream, field_58->FUN_005285e0(stream));
+    if (field_5c)
+        field_5c->FUN_0046c620();
+    field_5c = 0;
+    stream->FUN_006ef240(object(field_5c));
     read_value(stream, field_60);
     read_value(stream, field_64);
     read_value(stream, field_68);
     read_value(stream, field_6c);
-    read_value(stream, field_6e);
-    check(stream, (&field_70)->FUN_00409470(stream));
+    read_value(stream, field_70);
+    read_value(stream, field_72);
+    check(stream, (&field_74)->FUN_00409470(stream));
     FUN_0046c660(stream);
-    read_value(stream, field_84);
     read_value(stream, field_88);
     read_value(stream, field_8c);
     read_value(stream, field_90);
-    clear(field_94, 0);
-    stream->FUN_006ef240(object(field_94));
-    check(stream, slot_of(field_98)->FUN_00439310(stream));
+    read_value(stream, field_94);
+    clear(field_98, 0);
+    stream->FUN_006ef240(object(field_98));
     check(stream, slot_of(field_9c)->FUN_00439310(stream));
-    read_value(stream, field_a0);
-    read_all(stream, field_a4, 4);
-    read_value(stream, field_b4);
-    check(stream, ((Type_00474c60 *)&field_b8)->FUN_00474c60(stream));
-    read_value(stream, field_bc);
-    check(stream, (&field_c0)->FUN_004739d0(stream));
-    check(stream, (&field_d4)->FUN_00473bc0(stream));
-    check(stream, (&field_e8)->FUN_00473bc0(stream));
-    read_value(stream, field_fc);
-    read_all(stream, field_100, 4);
-    read_value(stream, field_110);
-    check(stream, (&field_114)->FUN_00473dc0(stream));
+    check(stream, slot_of(field_a0)->FUN_00439310(stream));
+    read_value(stream, field_a4);
+    read_all(stream, field_a8, 4);
+    read_value(stream, field_b8);
+    check(stream, ((Type_00474c60 *)&field_bc)->FUN_00474c60(stream));
+    read_value(stream, field_c0);
+    check(stream, (&field_c4)->FUN_004739d0(stream));
+    check(stream, (&field_d8)->FUN_00473bc0(stream));
+    check(stream, (&field_ec)->FUN_00473bc0(stream));
+    read_value(stream, field_114);
+    read_all(stream, field_118, 4);
     read_value(stream, field_128);
-    read_labs(stream, field_12c);
-    read_value(stream, field_130);
-    read_all(stream, field_134, 4);
-    read_value(stream, field_144);
+    check(stream, (&field_12c)->FUN_00473dc0(stream));
+    read_value(stream, field_140);
+    read_labs(stream, field_144);
     read_value(stream, field_148);
-    read_value(stream, field_14c);
-    read_value(stream, field_150);
-    read_value(stream, field_154);
-    clear(field_158, 0);
-    stream->FUN_006ef240(object(field_158));
-    read_list(stream, field_15c);
+    read_all(stream, field_14c, 4);
+    read_value(stream, field_15c);
+    read_value(stream, field_160);
+    read_value(stream, field_164);
+    read_value(stream, field_168);
+    read_value(stream, field_16c);
+    clear(field_170, 0);
+    stream->FUN_006ef240(object(field_170));
+    read_list(stream, field_174);
     for (i = 0; i < 3; i++)
-        check(stream, field_160[i].FUN_006ff8e0(stream));
-    read_all(stream, field_174, 3);
-    read_value(stream, field_180);
-    read_all(stream, field_184, 20);
+        check(stream, field_178[i].FUN_006ff8e0(stream));
+    read_all(stream, field_18c, 3);
+    read_value(stream, field_198);
+    read_all(stream, field_19c, 20);
     for (i = 0; i < 20; i++) {
-        clear(field_1d4[i], 0);
-        stream->FUN_006ef240(object(field_1d4[i]));
+        clear(field_1ec[i], 0);
+        stream->FUN_006ef240(object(field_1ec[i]));
     }
-    // 0x58e230's and 0x58e280's: 1 before the versions that write them
-    if (FUN_00464ae0(0, 7))
-        read_value(stream, field_224);
+    read_all(stream, field_23c, 20);
+    read_value(stream, field_28c);
+    read_value(stream, field_290);
+    read_value(stream, field_294);
+    read_value(stream, field_298);
+    check(stream, ((Class_0072b6a0 *)&field_29c)->FUN_00409470(stream));
+    read_all(stream, field_2b0, 16);
+    // None in the older saves
+    if (FUN_00464ae0(10, 1))
+        check(stream, (&field_100)->FUN_00473bc0(stream));
     else
-        field_224 = 1;
-    if (FUN_00464ae0(0, 8))
-        read_value(stream, field_228);
-    else
-        field_228 = 1;
+        remove_all(&field_100);
     FUN_0046a0d0(5);
     return 1;
 }

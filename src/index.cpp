@@ -20,13 +20,18 @@ extern "C" Type_006fe590 *__stdcall FUN_006fcb80(Type_006fe590 *out, const GUID 
     return out;
 }
 
-extern "C" GUID __stdcall FUN_006fcc20(const char *text)
+extern "C" GUID __stdcall FUN_006fcc20(const char *name)
 {
     unsigned long data1;
     int data2, data3;
     int b0, b1, b2, b3, b4, b5, b6, b7;
-    if (sscanf(text, "%08x-%04x-%04x-%02x%02x-%02x%02x%02x%02x%02x%02x", &data1, &data2,
-               &data3, &b0, &b1, &b2, &b3, &b4, &b5, &b6, &b7) != 11)
+    Type_006fe590 text;
+    text.field_0 = 0;
+    text.assign(name);
+    int read = sscanf(text.field_0->field_c, "%08x-%04x-%04x-%02x%02x-%02x%02x%02x%02x%02x%02x", &data1, &data2,
+               &data3, &b0, &b1, &b2, &b3, &b4, &b5, &b6, &b7);
+    text.release();
+    if (read != 11)
         return DAT_0073ded8;
     GUID id;
     id.Data1 = data1;
@@ -173,6 +178,10 @@ void Type_006f6940::FUN_006f8120(const char *directory, const char *prefix, cons
     if (find == INVALID_HANDLE_VALUE)
         return;
     do {
+        // a "?" in a name is what the code page hasn't got: no wildcard
+        for (char *c = found.cFileName; *c; c++)
+            if (*c == '?')
+                *c = 'x';
         if (strcmp(found.cFileName, ".") && strcmp(found.cFileName, "..")
             && FUN_006f8320(found.cFileName, name)) {
             strcpy(next, prefix);
