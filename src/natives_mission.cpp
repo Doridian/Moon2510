@@ -10,6 +10,7 @@
 #include "levels.h"
 #include "counted.h"
 #include "scripterror.h"
+#include "looks.h"
 #include "script.h"
 #include "views.h"
 
@@ -878,4 +879,152 @@ extern "C" void __stdcall SetConsoleTextCol(Class_0073ac24 *mission, int colour,
         text.release();
     } else
         ReportScriptError_V(DAT_0074a754, 0);
+}
+
+// --- Lost Souls' own --------------------------------------------------------
+
+extern "C" void __stdcall LS_0046b500(int a);
+extern "C" void __stdcall LS_0046b520();
+extern "C" void __stdcall LS_0046b530();
+
+extern "C" void __stdcall LS_00574210(int a)
+{
+    LS_0046b500(a);
+}
+
+extern "C" void __stdcall LS_00574220()
+{
+    LS_0046b520();
+}
+
+extern "C" void __stdcall LS_00574230()
+{
+    LS_0046b530();
+}
+
+// A player's colour, by its number
+extern "C" int __stdcall LS_00574370(int number)
+{
+    if (DAT_00767a6c[number])
+        return DAT_00767a6c[number]->field_38;
+    return 0;
+}
+
+extern "C" void __stdcall LS_00574390(int number, int color)
+{
+    if (DAT_00767a6c[number] && color >= 0 && color < 16)
+        DAT_00767a6c[number]->field_38 = color;
+}
+
+extern "C" unsigned DAT_00752078;       // bits: the interface's, the panels shown
+
+// Bits 24 and 23 of the interface's (0x752078), set to turn off what they're for
+extern "C" void __stdcall LS_00574520(int on)
+{
+    if (on)
+        DAT_00752078 &= ~0x1000000;
+    else
+        DAT_00752078 |= 0x1000000;
+}
+
+extern "C" void __stdcall LS_00574550(int on)
+{
+    if (on)
+        DAT_00752078 &= ~0x800000;
+    else
+        DAT_00752078 |= 0x800000;
+}
+
+extern "C" int __stdcall FUN_00674740(const char *file);    // a track played (src/music.cpp)
+extern "C" Sound *__stdcall FUN_006762a0(const char *name); // a sound, a reference held
+extern "C" void __stdcall LS_00689fb0(Sound *sound, int volume);    // at one of six volumes
+
+extern "C" void __stdcall LS_00574bc0(const char *file)
+{
+    if (file)
+        FUN_00674740(file);
+}
+
+extern "C" void __stdcall LS_00574be0(const char *name)
+{
+    if (name) {
+        Sound *sound = FUN_006762a0(name);
+        FUN_006756a0((Type_006756a0 *)sound);
+        if (sound)
+            sound->slot_4();
+    }
+}
+
+extern "C" void __stdcall LS_00574c10(const char *name, int volume)
+{
+    if (name && volume >= 0 && volume < 6) {
+        Sound *sound = FUN_006762a0(name);
+        LS_00689fb0(sound, volume);
+        if (sound)
+            sound->slot_4();
+    }
+}
+
+extern "C" unsigned LSDAT_009f1b1c;     // bits 0 to 2 are the natives'
+
+extern "C" void __stdcall LS_00574c50(unsigned bits, int on)
+{
+    if (on)
+        LSDAT_009f1b1c |= bits & 7;
+    else
+        LSDAT_009f1b1c &= ~(bits & 7);
+}
+
+// ShowArea with the last argument given
+extern "C" void __stdcall LS_00593d70(Class_0073ac24 *mission, unsigned a, int x, int y, int layer,
+                                      int b, int c)
+{
+    if (mission && !(a & 0xffff0000)) {
+        POINT pt = {x, y};
+        Class_0073a940 *level = mission->field_4c;
+        if (PtInRect(&level->field_8, pt) && (layer == 0 || layer == 1)) {
+            LS_004d1d10(mission->field_4c, a, x, y, layer, b, c);
+            return;
+        }
+    }
+    ReportScriptError_IIIII(DAT_0074a614, mission, a, x, y, layer, b);
+}
+
+extern "C" const char LSDAT_007695d4[]; // EnableUnitSounds
+extern "C" const char LSDAT_007695e8[]; // EnableBuildingSounds
+extern "C" const char LSDAT_00769600[]; // GetTerrainType
+
+// The mission's +0x7c, bits 2 and 3: set for no sounds
+extern "C" void __stdcall EnableUnitSounds(Class_0073ac24 *mission, int enable)
+{
+    if (mission) {
+        if (enable)
+            mission->field_7c &= ~4;
+        else
+            mission->field_7c |= 4;
+        return;
+    }
+    ReportScriptError_I(LSDAT_007695d4, 0, enable);
+}
+
+extern "C" void __stdcall EnableBuildingSounds(Class_0073ac24 *mission, int enable)
+{
+    if (mission) {
+        if (enable)
+            mission->field_7c &= ~8;
+        else
+            mission->field_7c |= 8;
+        return;
+    }
+    ReportScriptError_I(LSDAT_007695e8, 0, enable);
+}
+
+extern "C" DWORD DAT_0078b098;          // the terrain's type, its low byte (src/level.cpp)
+
+extern "C" BYTE __stdcall GetTerrainType(Class_0073ac24 *mission)
+{
+    if (mission)
+        return (BYTE)DAT_0078b098;
+    ReportScriptError_V(LSDAT_00769600, 0);
+    return 0;
 }

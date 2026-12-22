@@ -8,6 +8,7 @@
 #include "player.h"
 #include "game.h"
 #include "scripterror.h"
+#include "names.h"
 
 extern "C" void __stdcall FUN_0044a5c0(Class_00730aec *unit)
 {
@@ -2243,5 +2244,302 @@ extern "C" void __stdcall SwapListUnits(Class_00733594 *unit, int a, int b)
         Type_004c25a0 kept(*first);
         *first = *second;
         *second = kept;
+    }
+}
+
+// --- Lost Souls' own --------------------------------------------------------
+
+extern "C" int __stdcall LS_004b7080(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->LS_00557310_s124();
+    return 0;
+}
+
+extern "C" int __stdcall LS_004b7130(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->LS_00557310_s126();
+    return 0;
+}
+
+extern "C" int __stdcall LS_004b78c0(Class_00730aec *unit, int a)
+{
+    if (unit)
+        return unit->LS_00478fe0_s139(a);
+    return 0;
+}
+
+// Slot 70, as slot 69 with a position: the middle of a tile. The last is in
+// quarters, rounded up.
+extern "C" void __stdcall LS_004b8240(Class_00730aec *unit, int a, int b, int c, int x, int y,
+                                      int layer, int quarters)
+{
+    if (unit) {
+        Type_004127b0 position((WORD)(x * 256 + 128), (WORD)(y * 256 + 128),
+                               (WORD)(layer << 13));
+        unit->LS_00479f80(a, b, c, &position, (quarters >> 2) + (quarters != (quarters & ~3)));
+    }
+}
+
+// The tile found by the last call of the two below, which slots 155 to 157 give
+extern "C" int LSDAT_0078de1c;          // x
+extern "C" int LSDAT_0078de18;          // y
+extern "C" int LSDAT_0078de14;          // the layer
+
+// The tile of the object slot 80 finds within some quarters of a tile: 1. With
+// none, the unit's own tile, and 0.
+extern "C" int __stdcall LS_004b8410(Class_00730aec *unit, int a, int quarters)
+{
+    if (unit) {
+        Class_00730aec *found = unit->LS_00479f90_s80(a, quarters >> 2);
+        if (found) {
+            LSDAT_0078de1c = high_byte(found->field_24.field_0);
+            LSDAT_0078de18 = high_byte(found->field_24.field_2);
+            LSDAT_0078de14 = found->field_24.field_4 >> 13;
+            return 1;
+        }
+        LSDAT_0078de1c = high_byte(unit->field_24.field_0);
+        LSDAT_0078de18 = high_byte(unit->field_24.field_2);
+        LSDAT_0078de14 = unit->field_24.field_4 >> 13;
+    }
+    return 0;
+}
+
+// The same, as far as it sees (slot 40)
+extern "C" int __stdcall LS_004b83e0(Class_00730aec *unit, int a)
+{
+    if (unit)
+        return LS_004b8410(unit, a, unit->FUN_0049bd90() * 4);
+    return 0;
+}
+
+extern "C" int __stdcall LS_004b8490(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->LS_00557310_s155();
+    return 0;
+}
+
+extern "C" int __stdcall LS_004b84c0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->LS_00557310_s156();
+    return 0;
+}
+
+extern "C" int __stdcall LS_004b84f0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->LS_00557310_s157();
+    return 0;
+}
+
+// A slot of a unit in the list
+
+extern "C" int __stdcall LS_004c6980(Class_00733594 *unit, int index, int a)
+{
+    if (unit && index < unit->field_114.field_8 && index >= 0)
+        return unit->field_114.field_4[index].field_0->FUN_005463a0_s129(a);
+    return 0;
+}
+
+extern "C" int __stdcall LS_004c69c0(Class_00733594 *unit, int index, int a)
+{
+    if (unit && index < unit->field_114.field_8 && index >= 0)
+        return unit->field_114.field_4[index].field_0->FUN_005463a0_s130(a);
+    return 0;
+}
+
+extern "C" int __stdcall LS_004c6a00(Class_00733594 *unit, int index, int a)
+{
+    if (unit && index < unit->field_114.field_8 && index >= 0)
+        return unit->field_114.field_4[index].field_0->LS_00478fe0_s139(a);
+    return 0;
+}
+
+extern "C" int __stdcall LS_00531d60(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s232();
+    return 0;
+}
+
+extern "C" int __stdcall LS_00531d90(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->FUN_0049bd90_s233();
+    return 0;
+}
+
+// Whether its kind has the bits 0x40c00101
+extern "C" int __stdcall LS_00537f60(Class_00730aec *unit)
+{
+    if (unit && (unit->FUN_00404110() & 0x40c00101) == 0x40c00101)
+        return 1;
+    return 0;
+}
+
+extern "C" int __stdcall LS_00538090(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->LS_005380b0(0x4000000);
+    return 0;
+}
+
+extern "C" void __stdcall LS_005380c0(Class_00730aec *unit, int a)
+{
+    if (unit)
+        unit->LS_006ccd70_s101(a);
+}
+
+extern "C" int __stdcall LS_00538120(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->LS_00557310_s102();
+    return 0;
+}
+
+// Slots 304 to 320, the kind of object only Lost Souls has
+
+extern "C" void __stdcall LS_00552790(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        unit->LS_00479fe0_s304(a, b, c);
+}
+
+extern "C" void __stdcall LS_00552800(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        unit->LS_00479fe0_s305(a, b, c);
+}
+
+extern "C" void __stdcall LS_00552870(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        unit->LS_00479fe0_s306(a, b, c);
+}
+
+extern "C" int __stdcall LS_005528e0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->LS_00557310_s307();
+    return 0;
+}
+
+extern "C" int __stdcall LS_00552940(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->LS_00557310_s308();
+    return 0;
+}
+
+extern "C" int __stdcall LS_005529a0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->LS_00557310_s309();
+    return 0;
+}
+
+extern "C" int __stdcall LS_00552a00(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->LS_00557310_s310();
+    return 0;
+}
+
+extern "C" int __stdcall LS_00552a40(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        return unit->LS_00479fd0_s311(a, b, c);
+    return 0;
+}
+
+extern "C" int __stdcall LS_00552bd0(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        return unit->LS_00479fd0_s312(a, b, c);
+    return 0;
+}
+
+extern "C" int __stdcall LS_00552cf0(Class_00730aec *unit, int a, int b, int c, int d)
+{
+    if (unit)
+        return unit->LS_00479fa0_s313(a, b, c, d);
+    return 0;
+}
+
+extern "C" int __stdcall LS_00553290(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->LS_00557310_s314();
+    return 0;
+}
+
+extern "C" int __stdcall LS_005532c0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->LS_00557310_s315();
+    return 0;
+}
+
+extern "C" int __stdcall LS_005532f0(Class_00730aec *unit)
+{
+    if (unit)
+        return unit->LS_00557310_s316();
+    return 0;
+}
+
+extern "C" void __stdcall LS_00553320(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        unit->LS_00479fe0_s317(a, b, c);
+}
+
+extern "C" void __stdcall LS_00553390(Class_00730aec *unit)
+{
+    if (unit)
+        unit->LS_00479fc0_s318();
+}
+
+extern "C" void __stdcall LS_005533d0(Class_00730aec *unit, int a, int b, int c)
+{
+    if (unit)
+        unit->LS_00479fe0_s319(a, b, c);
+}
+
+extern "C" void __stdcall LS_00553440(Class_00730aec *unit)
+{
+    if (unit)
+        unit->LS_00479fc0_s320();
+}
+
+extern "C" const char LSDAT_00768abc[]; // SetObjectRecyclePercent
+extern "C" const char LSDAT_00768ad4[]; // GetObjectRecyclePercent
+
+extern "C" void __stdcall SetObjectRecyclePercent(Class_0073d150 *object, int percent)
+{
+    if (object && (object->FUN_00404110() & 0x101) == 0x101) {
+        static_cast<Class_0072b6fc *>(object)->LS_00415d10(percent);
+        return;
+    }
+    ReportScriptError_I(LSDAT_00768abc, object, percent);
+}
+
+extern "C" int __stdcall GetObjectRecyclePercent(Class_0073d150 *object)
+{
+    if (object && (object->FUN_00404110() & 0x101) == 0x101)
+        return static_cast<Class_0072b6fc *>(object)->LS_00415d20();
+    ReportScriptError_V(LSDAT_00768ad4, object);
+    return 0;
+}
+
+// The script in the index under a name given to a vehicle
+extern "C" void __stdcall LS_005912d0(Class_0073d150 *unit, const char *name)
+{
+    if (unit && (unit->FUN_00404110() & 0xc00101) == 0xc00101) {
+        const GUID &id = file_id(name, true);
+        if (memcmp(&id, &DAT_0073ded8, sizeof id))
+            static_cast<Class_0073619c *>(unit)->FUN_00535fa0(id);
     }
 }
