@@ -1109,47 +1109,7 @@ extern "C" int __stdcall FUN_005273f0(int index, const Class_00732cc0 *record)
     return 0;
 }
 
-// An item given at the start, if there's one: named by value 0 of an entry
-// of a special group (0x4ba790)
-static __forceinline void start_with(Class_00735134 *research, int entry)
-{
-    const char *name = (const char *)DAT_00767ac0.FUN_004ba790(entry);
-    if (name) {
-        int item = DAT_00767ac0.FUN_004ba6b0(name);
-        if (item != -1 && research->field_c.FUN_0052e210(item) == -1) {
-            research->FUN_00529b80(item);
-            research->FUN_00529f70(item);
-        }
-    }
-}
-
-// The kind of game, of which 2 is one with an item of its own here
-extern "C" int DAT_00745420;
-
-// Whether more than one level is loaded, or another than the first
-static __forceinline int is_campaign()
-{
-    int i, count = 0;
-    for (i = 0; i < 4; i++)
-        if (DAT_00767aac[i])
-            count++;
-    if (count > 1)
-        return 1;
-    for (i = 1; i < 4; i++)
-        if (DAT_00767aac[i])
-            return 1;
-    return 0;
-}
-
+// Nothing is given at the start here, but the call is still made
 void Class_00735134::FUN_005294e0()
 {
-    if (is_campaign())
-        start_with(this, 1);
-    else if (DAT_00745420 == 2) {
-        start_with(this, 2);
-        start_with(this, 3);
-    } else {
-        start_with(this, 2);
-        start_with(this, 4);
-    }
 }
