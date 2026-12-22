@@ -122,7 +122,7 @@ __forceinline void destroy_windows(A *array)
     set_vftable(array, &A::vftable);
     if (array->field_4) {
         typename A::Element **element = array->field_4;
-        for (int count = array->field_8; count--; element++)
+        for (int count = array->field_8; count; count--, element++)
             if (*element)
                 ((Class_0073d168 *)*element)->FUN_00462c20();
         FUN_0071e2bc(array->field_4);

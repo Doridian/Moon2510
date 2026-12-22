@@ -50,7 +50,7 @@ Type_004c25a0 *Type_004c25a0::FUN_004c71f0(const Type_004c25a0 *other)
 // MFC's DestructElements for them: each one's unit let go of
 inline void destruct_elements(Type_004c25a0 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->~Type_004c25a0();
 }
 
@@ -58,7 +58,7 @@ inline void destruct_elements(Type_004c25a0 *elements, int count)
 // is the element's
 static __forceinline void destroy(Type_004c25a0 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         ((Type_00404820 *)elements)->FUN_00404820(0);
 }
 

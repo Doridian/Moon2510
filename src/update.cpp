@@ -430,7 +430,7 @@ void Class_00730f90::FUN_0047efc0()
             Class_0072bcd4 *array = field_c[level].field_0;
             if (array && array->field_8 > 0) {
                 Class_0073d150 **gone = (Class_0073d150 **)array->field_4;
-                for (int count = array->field_8; count--; gone++)
+                for (int count = array->field_8; count; count--, gone++)
                     Inline::let_go(gone);
                 array->field_8 = 0;
             }

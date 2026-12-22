@@ -66,7 +66,7 @@ static __forceinline void destroy(Class_00732688 *unit)
     set_vftable(&unit->field_140, &Class_00732c54::vftable);
     if (unit->field_140.field_4) {
         Type_0063b4f0 *region = unit->field_140.field_4;
-        for (int n = unit->field_140.field_8; n--; region++)
+        for (int n = unit->field_140.field_8; n; n--, region++)
             region->~Type_0063b4f0();
         FUN_0071e2bc(unit->field_140.field_4);
         unit->field_140.field_4 = 0;

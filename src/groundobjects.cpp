@@ -372,7 +372,7 @@ void Class_00731624::FUN_00498730(WORD players)
 
 static __forceinline void destruct_elements(Type_004a5120 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         let_go(elements->field_0);
 }
 
@@ -385,7 +385,7 @@ Class_00732114 *Class_00732114::FUN_0049bb80(unsigned flags)
     set_vftable(&field_8c, &Class_00732650::vftable);
     if (field_8c.field_4) {
         Type_004a5120 *gone = field_8c.field_4;
-        for (int count = field_8c.field_8; count--; gone++)
+        for (int count = field_8c.field_8; count; count--, gone++)
             FUN_00497010(&gone->field_0);
         FUN_0071e2bc(field_8c.field_4);
         field_8c.field_4 = 0;

@@ -99,7 +99,7 @@ public:
             FUN_0071eb10(&field_4[index + count], &field_4[index], (size - index) * sizeof *field_4);
             FUN_006ffcf0(&field_4[index], count);
         }
-        while (count--)
+        for (; count; count--)
             field_4[index++].assign(text);
     }
 

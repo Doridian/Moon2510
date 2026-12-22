@@ -1355,7 +1355,7 @@ void Class_00730f90::FUN_00490f90()
     Class_00731014 *voices = &field_398;
     if (voices->field_8 > 0) {
         Type_00497460 *gone = voices->field_4;
-        for (int count = voices->field_8; count--; gone++)
+        for (int count = voices->field_8; count; count--, gone++)
             gone->FUN_00497460(0);
         voices->field_8 = 0;
     }

@@ -31,7 +31,7 @@ public:
 
 static __forceinline void destruct_elements(Type_00474ad0 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->FUN_0046b4e0(0);
 }
 
@@ -82,7 +82,7 @@ void __cdecl FUN_00471fb0()
         Reference *gone = (Reference *)DAT_00767b40.field_4;
         int count = DAT_00767b40.field_8;
         if (count)
-            for (; count--; gone++)
+            for (; count; count--, gone++)
                 gone->destroy();
         FUN_0071e2bc(DAT_00767b40.field_4);
         DAT_00767b40.field_4 = 0;
