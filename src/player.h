@@ -42,9 +42,10 @@ public:
     virtual Class_00730a1c *FUN_0046bc90(unsigned flags);  // the deleting destructor
     virtual void FUN_006ffb70();
     virtual void FUN_006ffb80();
-    // sets the number (+0x30), the race (+0x2c) and the name (+0x18), and
+    // sets the number (+0x30), the colour (+0x38), the race (+0x2c) and the name (+0x18), and
     // makes the parts in each level (Class_00733b90)
-    virtual int FUN_0046ce50(int bit, int race, int a, int b, const WCHAR *name);
+    virtual int FUN_0046ce50(int bit, int colour, int race, int a, int b,
+                             const WCHAR *name);
     virtual int FUN_0046df20(int a);
     virtual void FUN_0046df00(int a);
     virtual void FUN_0046d030(Class_0073a940 *level, int base);    // a part made for a level
@@ -104,7 +105,7 @@ public:
                                         // at it (0x434680's)
     int FUN_00473190(Class_0072c744 *building);     // 0x4346a0's: ticks
     Class_0073d150 *FUN_004735b0(int number);   // GetScriptUnit_467's
-    void FUN_00473530(int number, Class_0073d150 *object);  // GetScriptUnit_468's
+    void LS_00475090(int number, Class_0073d150 *object, int a);    // GetScriptUnit_468's
     int FUN_004739b0();                 // GetMoneySentToOrbit_1003's
     Class_0073aa64 *FUN_0046def0();     // its +0x5c
     void FUN_0046f960(Class_00730a1c *other);   // 0x58db40's
@@ -124,13 +125,14 @@ public:
     void FUN_00471870(Class_0072dd94 *command, Class_00733b90 *part);   // 0x124's, 0x125's
     void FUN_00472070(int level, int number);   // 0x126's: an order taken back
     void FUN_00472170(Class_0072b6fc *a, int b, int c, int d, int e);
-    void FUN_004725e0(Class_0072b6fc *a, int count);
+    void FUN_004725e0(Class_0072b6fc *a, int count, int speed);
     void FUN_00472650(int a, int x, int y, int z, int angle, int number,
                       Class_0073d150 *orderer);     // one on its way arrived
     int FUN_00472340(Class_0072dd94 *command, Class_00733b90 *part, Class_0073d150 *orderer,
                      int a, int b, int c, int d);   // one sent: 0 if it couldn't be
     void FUN_00472760();                // the orders of a tick
     void FUN_004738c0();
+    void LS_00475810();                 // the views it has for a time (+0x3e), of a tick
     void FUN_00470d00(Class_0072c744 *building);    // a vehicle sent for a building, or the
                                         // building kept waiting
     void FUN_00471660();                // the vehicles waiting, of a tick
@@ -204,15 +206,16 @@ public:
     WORD field_30;                      // the player's bit (0x46ce50 sets it): GetIFF's
     BYTE unknown_32[2];
     int field_34;                       // its number: its place in DAT_00767a6c
-    int field_38;                       // the same
+    int field_38;                       // its colour's number (0x46ce50's argument): its
+                                        // own at first
     // Other players by their bits (+0x30), as diplomacy (src/diplomacy.cpp)
     // keeps them: its allies, its friends (itself and its allies; each of
     // its parts has a copy, +0x24), the rest, its neutrals and its enemies
     // (all but itself at first). 0x58e140 and 0x58e100 test another
     // player's bit against the neutrals and the enemies.
     WORD field_3c;
-    WORD field_3e;
-    WORD field_40;                    // all bits at first
+    WORD field_3e;                      // the players whose view it has for a time (+0x2b0),
+    WORD field_40;                      // and the rest: all bits at first
     WORD field_42;
     WORD field_44;
     WORD field_46;
@@ -251,10 +254,11 @@ public:
     Class_00730a58 field_c4;            // money on its way (0x473630)
     Class_00730a68 field_d8;            // the vehicles ordered (0x472760)
     Class_00730a68 field_ec;            // and those on their way (0x472650)
-    Class_00730a68 field_100;         // more of them
+    Class_00730a68 field_100;           // those on their way up, or lost: the room they
+                                        // take until their +0x34 is over (0x4725e0)
     int field_114;                      // how many vehicles it waits for or has out,
     int field_118[4];                   // and by level (0x4725e0)
-    int field_128;                      // the ticks until 0x472760 looks again, from 20
+    int field_128;                      // 0 at first
     Class_00730a48 field_12c;           // its research queue: the order 0x116 adds to it
                                         // (FUN_004c96e0's 0x46e880)
     int field_140;                      // the queue's entry being researched, or -1
@@ -286,13 +290,13 @@ public:
                                         // the constructor clears 20, the loader reads 20
     Class_0073d150 *field_1ec[20];      // the scripts' units (GetScriptUnit_467 and
                                         // _468), held
-    int field_23c[20];
+    int field_23c[20];                  // whether each is kept while it's off the map
     int field_28c;                      // 0x58e230 sets it
     int field_290;                      // 0x58e280 sets it
     int field_294;
     int field_298;
-    Class_0072b384 field_29c;
-    int field_2b0[16];
+    Class_0072b384 field_29c;           // objects of its own, on the map (0x46df20)
+    int field_2b0[16];                  // the ticks each player's view is left (+0x3e)
 };
 
 // A level (0x1c4 bytes; constructor 0x55bae0, which 0x468bf0 calls before
@@ -589,7 +593,7 @@ public:
     void FUN_004ce2a0(Class_0072b6fc *a);
     void FUN_004ce2c0(Class_0072c744 *building);
     void FUN_004ce2e0(Class_0072b6fc *a, int b, int c, int d, int e);
-    void FUN_004ce310(Class_0072b6fc *a, int count);
+    void FUN_004ce310(Class_0072b6fc *a, int count, int speed);
     void FUN_004ce330(int a, int x, int y, int z, int angle, int number,
                       Class_0073d150 *orderer);
     void FUN_004cf5a0(Class_0072b6fc *a);

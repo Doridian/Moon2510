@@ -42,9 +42,9 @@ public:
     __forceinline void append(const char *text, unsigned length)
     {
         if (!field_0)
-            FUN_006fe5c0(length);
+            LS_007170d0(length);
         else if (field_0->field_0 > 1 || field_0->field_4 < field_0->field_8 + length)
-            FUN_006fe5c0(field_0->field_8 + length);
+            LS_007170d0(field_0->field_8 + length);
         Buffer *buffer = field_0;
         unsigned &end = buffer->field_8;
         memcpy(buffer->field_c + end, text, length);
@@ -53,7 +53,7 @@ public:
     }
     __forceinline void append(const char *text) { append(text, strlen(text)); }
     __forceinline void append(char c) { append(&c, 1); }
-    void FUN_006fe5c0(unsigned room);       // a buffer with this room, the characters kept
+    void LS_007170d0(unsigned room);       // a buffer with this room, the characters kept
     void FUN_006fe660(unsigned room);       // an empty buffer with this room, the old one let go
     int FUN_006ff540(char c, int start);    // the first c after start: its index, or -1
     int FUN_006ff580(char c, int start);    // the last c after start: its index, or -1
@@ -130,7 +130,7 @@ public:
     char *own()
     {
         if (field_0->field_0 > 1)
-            FUN_006fe5c0(field_0->field_8);
+            LS_007170d0(field_0->field_8);
         return field_0->field_c;
     }
 
@@ -138,7 +138,7 @@ public:
     __forceinline char &own_char(int index)
     {
         if (field_0->field_0 > 1)
-            FUN_006fe5c0(field_0->field_8);
+            LS_007170d0(field_0->field_8);
         return field_0->field_c[index];
     }
 
@@ -155,8 +155,6 @@ public:
     // Let go of, another's text shared, a text copied in, the characters
     void FUN_0051a310();
     Type_006fe590 *FUN_00535370(const Type_006fe590 *other);
-    Type_006fe590 *FUN_005365a0(const char *text);
-    const char *FUN_005354d0();
 
     Buffer *field_0;
 };
@@ -186,11 +184,11 @@ __forceinline void Type_006fe590::make(const char *text, unsigned length)
 extern "C" const char DAT_00759e7c[];
 
 // The empty string, which new ones share
-extern "C" Type_006fe590 DAT_0075a028;
+extern "C" Type_006fe590 LSDAT_0077add0;
 
 __forceinline void Type_006fe590::init()
 {
-    field_0 = DAT_0075a028.field_0;
+    field_0 = LSDAT_0077add0.field_0;
     field_0->field_0++;
 }
 
@@ -364,6 +362,7 @@ public:
     // Let go of, another's text shared, a text copied in, the characters
     void FUN_0051a310();
     LSType_00715ff0 *FUN_00535370(const LSType_00715ff0 *other);
+    LSType_00715ff0 *LS_00535d50();         // the constructor: a reference to the empty string
     LSType_00715ff0 *FUN_005365a0(const WCHAR *text);
     const WCHAR *FUN_005354d0();
 

@@ -746,9 +746,9 @@ void Class_00733b90::FUN_004ce2e0(Class_0072b6fc *a, int b, int c, int d, int e)
     field_8->FUN_00472170(a, b, c, d, e);
 }
 
-void Class_00733b90::FUN_004ce310(Class_0072b6fc *a, int count)
+void Class_00733b90::FUN_004ce310(Class_0072b6fc *a, int count, int speed)
 {
-    field_8->FUN_004725e0(a, count);
+    field_8->FUN_004725e0(a, count, speed);
 }
 
 void Class_00733b90::FUN_004ce330(int a, int x, int y, int z, int angle, int number,

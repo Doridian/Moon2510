@@ -39,9 +39,9 @@ static __forceinline void append_text(Type_006fe590 &to, const char *text)
 {
     unsigned length = strlen(text);
     if (!to.field_0)
-        to.FUN_006fe5c0(length);
+        to.LS_007170d0(length);
     else if (to.field_0->field_0 > 1 || to.field_0->field_4 < to.field_0->field_8 + length)
-        to.FUN_006fe5c0(to.field_0->field_8 + length);
+        to.LS_007170d0(to.field_0->field_8 + length);
     Type_006fe590::Buffer *buffer = to.field_0;
     unsigned *used = &buffer->field_8;
     memcpy(buffer->field_c + *used, text, length);

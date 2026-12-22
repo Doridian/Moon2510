@@ -705,13 +705,13 @@ void Class_00733594::FUN_004c2dd0(int *cursors)
     }
 }
 
-int Class_00733594::FUN_004c32c0(int slot, Type_006fe590 *out)
+int Class_00733594::FUN_004c32c0(int slot, LSType_00715ff0 *out)
 {
-    const char *text;
+    const WCHAR *text;
     if (field_f4->field_8.field_0->field_84.field_4[slot].field_0)
         text = field_f4->field_8.field_0->FUN_006cfa00(slot, field_f4->variables());
     else
-        text = DAT_00759e7c;
+        text = LSDAT_0077ae2c;
     if (text && *text) {
         out->assign(text);
         return 1;
