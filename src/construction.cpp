@@ -16,7 +16,6 @@ extern "C" int DAT_00a3d238;            // the screen's width, where the dialogs
 extern "C" int DAT_00a3d23c;            // and its height
 extern "C" unsigned DAT_00a3ea10;
 extern "C" int DAT_00781454;
-extern "C" const char DAT_00759e7c[];   // ""
 
 extern "C" int FUN_0040b030();          // whether the game is paused
 extern "C" int FUN_004913a0();
@@ -525,8 +524,8 @@ void Class_00734658::FUN_00507950()
 
 // --- the cost --------------------------------------------------------------------
 
-STATIC_STRING(DAT_00780c78, FUN_00508d40)
-STATIC_STRING(DAT_00780c74, FUN_00508d10)
+STATIC_TEXT(DAT_00780c78, FUN_00508d40)
+STATIC_TEXT(DAT_00780c74, FUN_00508d10)
 
 void Class_00734658::FUN_00508bb0(int shown, int cost)
 {
@@ -536,7 +535,7 @@ void Class_00734658::FUN_00508bb0(int shown, int cost)
     }
     field_2c8->FUN_0062b3e0(5);
     START_STATIC(DAT_00780c78, DAT_00780c7c, 1, FUN_00508d40)
-    DAT_00780c78.assign(DAT_00759e7c);
+    DAT_00780c78.assign(LSDAT_0077ae2c);
     if (cost != -1) {
         START_STATIC(DAT_00780c74, DAT_00780c7c, 2, FUN_00508d10)
         look_up(DAT_00780c74, "translateConstructorCost");

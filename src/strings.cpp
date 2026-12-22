@@ -45,21 +45,23 @@ void Type_006fe590::FUN_006fe590(unsigned length)
     field_0->field_0 = 1;
 }
 
-void Type_006fe590::FUN_006fe5c0(unsigned room)
+// Lost Souls made its class of bytes from the one of UTF-16: room for twice
+// the characters, and as much copied
+void Type_006fe590::LS_007170d0(unsigned room)
 {
     if (field_0) {
-        Buffer *buffer = (Buffer *)FUN_006f32e0(room + sizeof(Buffer));
+        Buffer *buffer = (Buffer *)FUN_006f32e0(room * sizeof(WCHAR) + sizeof(Buffer));
         buffer->field_4 = room;
         buffer->field_8 = field_0->field_8;
         buffer->field_0 = 1;
-        memcpy(buffer->field_c, field_0->field_c, field_0->field_8);
+        memcpy(buffer->field_c, field_0->field_c, field_0->field_8 * sizeof(WCHAR));
         buffer->field_c[field_0->field_8] = 0;
         Type_006fe590::Buffer *old = field_0;
         if (--old->field_0 == 0)
             FUN_0071e2bc(old);
         field_0 = buffer;
     } else {
-        field_0 = (Buffer *)FUN_006f32e0(room + sizeof(Buffer));
+        field_0 = (Buffer *)FUN_006f32e0(room * sizeof(WCHAR) + sizeof(Buffer));
         field_0->field_4 = room;
         field_0->field_8 = 0;
         field_0->field_0 = 1;
@@ -91,7 +93,7 @@ void Type_006fe590::FUN_006fe660(unsigned room)
 char *Type_006fe590::FUN_006fe460(unsigned length, int clear)
 {
     if (field_0->field_0 > 1 || field_0->field_8 < length)
-        FUN_006fe5c0(length);
+        LS_007170d0(length);
     if (clear)
         field_0->field_c[0] = 0;
     return field_0->field_c;
@@ -320,7 +322,7 @@ extern "C" Class_0073d078 *__stdcall FUN_006ff0e0(Class_0073d078 *stream, Type_0
 void Type_006fe590::FUN_006ff1a0()
 {
     if (field_0->field_0 > 1)
-        FUN_006fe5c0(field_0->field_8);
+        LS_007170d0(field_0->field_8);
     char *spaces = 0;                   // the run of spaces c is in, if any
     for (char *c = field_0->field_c; *c; c++) {
         if (isspace(*c)) {
@@ -339,7 +341,7 @@ void Type_006fe590::FUN_006ff1a0()
 void Type_006fe590::FUN_006ff200()
 {
     if (field_0->field_0 > 1)
-        FUN_006fe5c0(field_0->field_8);
+        LS_007170d0(field_0->field_8);
     const char *c = field_0->field_c;
     while (isspace(*c))
         c++;

@@ -495,6 +495,47 @@ public:
     int field_10;                       // the step it grows by
 };
 
+// The same of strings of UTF-16
+class LSClass_0074faa4 {
+public:
+    static const Vftable vftable;
+
+    __forceinline void construct()
+    {
+        field_4 = 0;
+        field_8 = field_c = field_10 = 0;
+        set_vftable(this, &vftable);
+    }
+    __forceinline void destruct()
+    {
+        set_vftable(this, &vftable);
+        if (field_4) {
+            FUN_006ffd10((Type_006fe590 *)field_4, field_8);
+            FUN_0071e2bc(field_4);
+            field_4 = 0;
+        }
+        set_vftable(this, &Class_0072b394::vftable);
+    }
+
+    Vftable *field_0;                   // the vtable
+    LSType_00715ff0 *field_4;           // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
+// And as it is while in use
+class LSClass_0074facc : public LSClass_0074faa4 {
+public:
+    static const Vftable vftable;
+
+    unsigned FUN_00404110();            // slot 0, and the next three
+    int LS_005264a0(Class_0073d078 *stream);    // read from a stream
+    int LS_00526130(Class_0073d078 *stream);    // written to one
+    LSClass_0074facc *LS_00527000(unsigned flags);  // the deleting destructor
+    void FUN_004095a0(int size, int grow, int release);     // MFC's SetSize
+};
+
 // An array of strings, as it is while in use, and how it is saved
 // (src/arraybases.cpp); Class_00730a00 is what it is let go of as
 class __declspec(novtable) Class_007309e0 {

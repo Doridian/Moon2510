@@ -18,11 +18,11 @@ extern "C" int DAT_0076d07c[20001];     // the numbers seen
 // land; 2 another version, 3 and 4 a file missing); a title for a new one;
 // the number in a file's name, or -1
 extern "C" int __stdcall FUN_00464da0(const char *file, int a);
-extern "C" int __stdcall FUN_004655d0(const char *file, const char *title, int a);
+extern "C" int __stdcall FUN_004655d0(const char *file, const WCHAR *title, int a);
 extern "C" int __stdcall FUN_004672a0(const char *file);
 extern "C" int __stdcall FUN_00466d30(const char *file, SYSTEMTIME *out);
 extern "C" BYTE __stdcall FUN_00466bc0(const char *file, Type_006fe590 *land);
-extern "C" void __stdcall FUN_004674a0(Type_006fe590 *out);
+extern "C" void __stdcall FUN_004674a0(LSType_00715ff0 *out);
 
 // A string passed by value: a copy, which who gets it lets go of
 struct Passed_text : public Type_006fe590 {
@@ -38,7 +38,7 @@ extern "C" int __stdcall FUN_00467620(Passed_text file);
 extern "C" int FUN_0040b030();          // whether the game is paused
 extern "C" void __stdcall FUN_00652db0(int paused);
 extern "C" int __stdcall FUN_0064f300(int menu);
-extern "C" int __stdcall FUN_006595b0(const char *text);    // a text to the console
+extern "C" int __stdcall FUN_006595b0(const WCHAR *text);    // a text to the console
 
 // The window behind closed, if it's open, and let go of
 static __forceinline void close_behind(Class_00734f14 *dialog)
@@ -52,14 +52,16 @@ static __forceinline void close_behind(Class_00734f14 *dialog)
 }
 
 // A string's constructor: 0, then the empty string
-static __forceinline void construct(Type_006fe590 &text)
+template <class Text>
+static __forceinline void construct(Text &text)
 {
-    *(Type_006fe590::Buffer *volatile *)&text.field_0 = 0;
+    *(Text::Buffer *volatile *)&text.field_0 = 0;
     text.init();
 }
 
 // And its destructor
-static __forceinline void destruct(Type_006fe590 &text)
+template <class Text>
+static __forceinline void destruct(Text &text)
 {
     text.release();
     text.field_0 = 0;
@@ -81,15 +83,26 @@ Class_00734f14 *Class_00734f14::FUN_00520750()
 }
 
 // The destructor of an array of strings, inline
-static __forceinline void destroy_strings(Class_00734fac &array)
+template <class Strings>
+static __forceinline void destroy_elements(Strings &array)
 {
-    set_vftable(&array, &Class_0072b690::vftable);
     if (array.field_4) {
         FUN_006ffd10(array.field_4, array.field_8);
         FUN_0071e2bc(array.field_4);
         array.field_4 = 0;
     }
     set_vftable(&array, &Class_0072b394::vftable);
+}
+
+static __forceinline void destroy_strings(Class_00734fac &array)
+{
+    set_vftable(&array, &Class_0072b690::vftable);
+    destroy_elements(array);
+}
+static __forceinline void destroy_strings(LSClass_00751158 &array)
+{
+    set_vftable(&array, &LSClass_0074fc38::vftable);
+    destroy_elements(array);
 }
 
 Class_00734f14 *Class_00734f14::FUN_005207f0(unsigned flags)
@@ -254,20 +267,21 @@ extern "C" int __stdcall FUN_005221d0(Class_0073b1bc *window, unsigned message, 
     }
 }
 
-STATIC_STRING(DAT_00780920, FUN_00522950)
-STATIC_STRING(DAT_0078091c, FUN_00522920)
-STATIC_STRING(DAT_00780918, FUN_005228f0)
+STATIC_TEXT(DAT_00780920, FUN_00522950)
+STATIC_TEXT(DAT_0078091c, FUN_00522920)
+STATIC_TEXT(DAT_00780918, FUN_005228f0)
 
 // Whether a string is a text
-static __forceinline int is_text(const Type_006fe590 &string, const char *text)
+static __forceinline int is_text(const LSType_00715ff0 &string, const WCHAR *text)
 {
-    if (strlen(text) != string.field_0->field_8)
+    if (wcslen(text) != string.field_0->field_8)
         return 0;
-    return strcmp(string.field_0->field_c, text) == 0;
+    return wcscmp(string.field_0->field_c, text) == 0;
 }
 
 // MFC's RemoveAt, inline
-static __forceinline void remove_string(Class_00734fac &array, int index)
+template <class Strings>
+static __forceinline void remove_string(Strings &array, int index)
 {
     int move = array.field_8 - (index + 1);
     FUN_006ffd10(array.field_4 + index, 1);
@@ -380,9 +394,9 @@ void Class_00734f14::FUN_00522980()
         DAT_00780900.field_8 = 0;
 }
 
-STATIC_STRING(DAT_0076d074, FUN_00522de0)
+STATIC_TEXT(DAT_0076d074, FUN_00522de0)
 STATIC_STRING(DAT_0076d070, FUN_00522db0)
-STATIC_STRING(DAT_0076d06c, FUN_00522d80)
+STATIC_TEXT(DAT_0076d06c, FUN_00522d80)
 
 void Class_00734f14::FUN_00522bb0()
 {
@@ -422,10 +436,10 @@ void Class_00734f14::FUN_00522bb0()
 }
 
 STATIC_STRING(DAT_0076d064, FUN_005231b0)
-STATIC_STRING(DAT_0076d060, FUN_00523180)
-STATIC_STRING(DAT_0076d05c, FUN_00523150)
-STATIC_STRING(DAT_0076d058, FUN_00523120)
-STATIC_STRING(DAT_0076d054, FUN_005230f0)
+STATIC_TEXT(DAT_0076d060, FUN_00523180)
+STATIC_TEXT(DAT_0076d05c, FUN_00523150)
+STATIC_TEXT(DAT_0076d058, FUN_00523120)
+STATIC_TEXT(DAT_0076d054, FUN_005230f0)
 
 void Class_00734f14::FUN_00522e10()
 {
@@ -451,7 +465,10 @@ void Class_00734f14::FUN_00522e10()
         field_d8.field_0 = field_a8.at(index).field_0;
         field_d8.field_0->field_0++;
         field_dc = index;
-        FUN_005231e0(3, &DAT_0076d064);
+        LSType_00715ff0 land;
+        DAT_0076d064.LS_00717dd0(&land);
+        FUN_005231e0(3, &land);
+        land.release();
         return;
     }
     switch (wrong) {
@@ -459,7 +476,12 @@ void Class_00734f14::FUN_00522e10()
     case 4:
         START_STATIC(DAT_0076d058, DAT_0076d068, 8, FUN_00523120)
         look_up(DAT_0076d058, "translateSaveLoadErrorMissingFileMessage");
-        FUN_00408c50(&DAT_0076d060, DAT_0076d058.field_0->field_c, DAT_0076d064.field_0->field_c);
+        {
+            LSType_00715ff0 land;
+            DAT_0076d064.LS_00717dd0(&land);
+            FUN_00408c50(&DAT_0076d060, DAT_0076d058.field_0->field_c, land.field_0->field_c);
+            land.release();
+        }
         break;
     default:
         START_STATIC(DAT_0076d054, DAT_0076d068, 0x10, FUN_005230f0)
@@ -476,12 +498,12 @@ void Class_00734f14::FUN_00522e10()
                  DAT_00745420 == 4 ? DAT_00a3d2ec[58] : 0, 0, 0);
 }
 
-STATIC_STRING(DAT_0076d04c, FUN_005234a0)
-STATIC_STRING(DAT_0076d048, FUN_00523470)
-STATIC_STRING(DAT_0076d044, FUN_00523440)
-STATIC_STRING(DAT_0076d040, FUN_00523410)
+STATIC_TEXT(DAT_0076d04c, FUN_005234a0)
+STATIC_TEXT(DAT_0076d048, FUN_00523470)
+STATIC_TEXT(DAT_0076d044, FUN_00523440)
+STATIC_TEXT(DAT_0076d040, FUN_00523410)
 
-void Class_00734f14::FUN_005231e0(int question, const Type_006fe590 *text)
+void Class_00734f14::FUN_005231e0(int question, const LSType_00715ff0 *text)
 {
     START_STATIC(DAT_0076d04c, DAT_0076d050, 1, FUN_005234a0)
     if (question == 1) {

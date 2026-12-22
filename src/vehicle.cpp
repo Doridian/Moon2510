@@ -4,6 +4,7 @@
 // themselves are in src/vehiclemove.cpp.
 #include <windows.h>
 #include "vehicle.h"
+#include "angles.h"
 #include "building.h"
 #include "mesh.h"
 #include "player.h"
@@ -869,7 +870,22 @@ void Class_00732688::FUN_004b5c40(int x, int y, int z, int e)
 
 void Class_00732688::FUN_004b5ca0(Class_0072b6fc *object)
 {
-    if (is_building(object) && (object->field_10[31] == 0x10 || object->field_10[31] == 0x19)) {
+    field_4 &= ~0x2000000;
+    if (is_building(object) && (object->field_10[31] == 0x10 || object->field_10[31] == 0x19
+                                || object->field_10[31] == 0x1e)) {
+        if (flies() && object->field_10[31] == 0x1e) {
+            // over the one place and turned from the other
+            field_4 |= 0x2000000;
+            Type_004127b0 from(0, 0, 0);
+            Type_004127b0 to(0, 0, 0);
+            int direction;
+            int other;
+            object->FUN_00410c40(&from, &direction);
+            object->FUN_005e4480_s331(&to, &other);
+            int angle = angle_of(from.tile_x() - to.tile_x(), from.tile_y() - to.tile_y());
+            FUN_00535f40(5, to.field_0 >> 8, to.field_2 >> 8, to.field_4 >> 13, angle & 0xffe0);
+            return;
+        }
         Type_004127b0 position(0, 0, 0);
         int direction;
         object->FUN_00410c40(&position, &direction);
@@ -880,7 +896,8 @@ void Class_00732688::FUN_004b5ca0(Class_0072b6fc *object)
         if (flies()) {
             Type_004127b0 position(Type_004127b0::unset);
             position.copy(object->field_24);
-            FUN_00535ef0(5, position.field_0 >> 8, position.field_2 >> 8, position.field_4 >> 13);
+            FUN_00535f40(5, position.field_0 >> 8, position.field_2 >> 8, position.field_4 >> 13,
+                         0xff);
         } else {
             Type_004127b0 position(Type_004127b0::unset);
             position.copy(object->field_24);

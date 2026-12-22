@@ -80,7 +80,7 @@ public:
     DWORD field_58;                     // bits; 1: chosen, 2: it's one of those that turn on and
                                         // off, 3: on, or it's across, 14: hidden, 15: open, 16: a
                                         // menu that stays, 17: a line between two
-    Type_006fe590 field_5c;             // its text
+    LSType_00715ff0 field_5c;             // its text
     int field_60;                       // its id
     Class_0073ca8c *field_64;           // the menu it's in, or 0
 };

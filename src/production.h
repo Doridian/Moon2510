@@ -40,7 +40,6 @@ __forceinline void write_text(Class_0073d078 *stream, const char *text)
         write(stream, 0);
 }
 
-// A string set to another, sharing its buffer: its operator =, inline
 __forceinline void write_text(Class_0073d078 *stream, const WCHAR *text)
 {
     if (text) {
@@ -52,6 +51,7 @@ __forceinline void write_text(Class_0073d078 *stream, const WCHAR *text)
         write(stream, 0);
 }
 
+// A string set to another, sharing its buffer: its operator =, inline
 __forceinline void share(Type_006fe590 &to, const Type_006fe590 &from)
 {
     to.release();

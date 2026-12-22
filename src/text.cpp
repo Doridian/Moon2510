@@ -272,7 +272,7 @@ extern "C" SIZE __stdcall FUN_00665b70(const char *text, unsigned flags, const T
 
 // A text's size. at, for an edited one: in, the character asked for; out,
 // where it starts and ends in its line, and the line in the high 10 bits.
-extern "C" SIZE __stdcall FUN_00665980(const char *text, unsigned flags, Type_0065de70 *font,
+extern "C" SIZE __stdcall FUN_00665980(const WCHAR *text, unsigned flags, Type_0065de70 *font,
                                        int width, int *at)
 {
     LocalLines lines;
@@ -280,14 +280,14 @@ extern "C" SIZE __stdcall FUN_00665980(const char *text, unsigned flags, Type_00
     LocalText line;
     if (width <= 0 && flags & TEXT_WRAPPED)
         flags &= ~TEXT_WRAPPED;
-    SIZE size = FUN_00665b70(text, flags, font, width, &lines);
+    SIZE size = FUN_00665b70((const char *)text, flags, font, width, &lines);
     if (at && flags & TEXT_EDITED) {
         int i;
         for (i = lines.field_8 - 1; i >= 0; i--)
             if (*at >= lines.field_4[i].field_4
                 && *at < lines.field_4[i].field_8 + lines.field_4[i].field_4)
                 break;
-        line.assign(&text[lines.field_4[i].field_4]);
+        line.assign((const char *)&text[lines.field_4[i].field_4]);
         Type_006fe590 cut;
         line.ref(line.FUN_006ff440(&cut, lines.field_4[i].field_8 - 1));
         cut.release();
