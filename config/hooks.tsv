@@ -5460,7 +5460,22 @@
 0062df20	Class_0073b264::FUN_0062df20	match
 0062df50	Class_0073b264::FUN_0062df50	match
 0062e120	Class_0073b264::FUN_0062e120	match
+0062e150	Class_0073b264::FUN_0062e150	match
 0062e230	Class_0073b264::FUN_0062e230	match
+0062e270	Class_0073bd58::FUN_0062e270	equiv	keeps its zeros in other registers, set in another order
+0062e2f0	Class_0073bd58::FUN_0062e2f0	equiv	tests the tip for 0 again before its deleting destructor, and lets go of it inline; the original calls 0x464400 for one
+0062e490	Class_0073bd58::FUN_0062e490	equiv	keeps the flags in another register; the same calls and stores
+0062e5b0	Class_0073bd58::FUN_0062e5b0	equiv	copies the places its slot returns, and its locals are in other slots; not run beside the original (it ends in the scene's code): read against it
+0062ec80	Class_0073bd58::FUN_0062ec80	equiv	counts the nine down with a pointer to each, where the original has their index
+0062ed00	Class_0073bd58::FUN_0062ed00	match
+0062ed50	Class_0073bd58::FUN_0062ed50	match
+0062ed90	Class_0073bd58::FUN_0062ed90	match
+0062edc0	Class_0073bd58::FUN_0062edc0	match
+0062ee40	Class_0073bd58::FUN_0062ee40	match
+0062ee60	Class_0073bd58::FUN_0062ee60	equiv	the entry found is tested once more after the search, and found and new ones meet later
+0062f060	Class_0073bd58::FUN_0062f060	match
+0062f1c0	Class_0073bd58::FUN_0062f1c0	match
+0062f230	Class_0073bd58::FUN_0062f230	equiv	the entry found is tested once more after the search, and found and new ones meet later
 0062f410	Class_0073b1bc::FUN_0062f410	match
 0062f4c0	Class_0073c5d0::FUN_0062f4c0	match
 0062f4d0	Class_0073be14::FUN_0062f4d0	match
