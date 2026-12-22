@@ -1777,7 +1777,7 @@ void Class_0073ab3c::FUN_005786b0()
     while (next_live_deleting(list, i)) {
         Class_0072c744 *building = building_at(list, i);
         int kind = building->field_fc;
-        if (kind == 9 || kind == 0x1e || kind == 0x1f) {
+        if (kind == 9 || kind == 0x1f || kind == 0x20) {
             Inline_004127b0 at(building->field_24);
             int middle_x = at.field_0 >> 8;
             int middle_y = at.field_2 >> 8;
@@ -1845,7 +1845,7 @@ const char *Class_0073ab3c::FUN_0057b290(int kind)
     NAMES(0x1b, 0, DAT_0074991c, 0)
     NAMES(0x1c, DAT_00749914, 0, 0)
     NAMES(0x1d, DAT_0074990c, 0, 0)
-    NAMES(0x1e, DAT_007498fc, DAT_00749904, 0)
+    NAMES(0x1f, DAT_007498fc, DAT_00749904, 0)
     }
     return 0;
 }
@@ -1866,7 +1866,7 @@ void Class_0073ab3c::FUN_0057adf0(Class_0072b6fc *unit, int x, int y, int entry,
 void Class_0073ab3c::FUN_0057b1c0(int x, int y, int entry, int number)
 {
     if (field_44->field_8->field_2c == 3) {
-        Class_0072dd94 *command = make_command(0x124);
+        Class_0072dd94 *command = make_command(0x160);
         command->field_10[0] = x;
         command->field_10[1] = y;
         command->field_10[2] = 0;
@@ -1909,7 +1909,7 @@ static __forceinline Class_0072c744 *numbered(Class_00733b90 *part, int number)
 
 void Class_0073ab3c::FUN_0057ae90(int number, WORD x, WORD y)
 {
-    Class_0072dd94 *command = make_command(0xf9);
+    Class_0072dd94 *command = make_command(0x121);
     command->field_10[0] = (BYTE)x;
     command->field_10[1] = (BYTE)y;
     command->field_10[2] = 0;
@@ -1988,7 +1988,7 @@ int Class_0073ab3c::FUN_0057b690(int unused, int a, int role)
     }
     if (!building)
         return 0;
-    Class_0072dd94 *command = make_command(0x105);
+    Class_0072dd94 *command = make_command(0x12e);
     command->field_10[0] = 1;
     command->field_18 = id;
     command->field_10[1] = 1;
@@ -2148,10 +2148,10 @@ void Class_0073ab3c::FUN_005857b0(unsigned x, unsigned y, Class_0072c744 *buildi
     case 0xf:
         kind = 0x17;
         break;
-    case 0x1e:
+    case 0x1f:
         kind = 8;
         break;
-    case 0x20:
+    case 0x21:
         kind = 0xd;
         break;
     }

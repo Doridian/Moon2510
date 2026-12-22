@@ -13,7 +13,7 @@ static inline int is_unit(Class_0073d150 *object)
 
 static inline void give(Class_0073d150 *unit, Class_0072dd94 *command)
 {
-    static_cast<Class_0072b6fc *>(unit)->FUN_005463a0_s346(command);
+    static_cast<Class_0072b6fc *>(unit)->FUN_0040df70(command);
     release(command);
 }
 

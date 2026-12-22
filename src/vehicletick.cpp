@@ -35,7 +35,7 @@ __forceinline int Class_00732688::shares_air()
         if ((other->FUN_00404110() & 0xc00101) == 0xc00101 && other->flies()
             && !((other->field_24.field_0 ^ field_24.field_0) & ~0xff)
             && !((other->field_24.field_2 ^ field_24.field_2) & ~0xff)
-            && !((other->field_24.field_4 ^ field_24.field_4) & ~0x1fff)
+            && !((other->field_24.field_4 ^ field_24.field_4) & 0xe000)
             && (other->field_138 & 15) == (field_138 & 15)
             && (other->field_138 & 0xf0) == (field_138 & 0xf0)) {
             shared = 1;
@@ -136,7 +136,7 @@ int Class_00732688::FUN_004a7ef0()
                 if (FUN_004a9330())
                     return 1;
                 FUN_004a96c0();
-            } else if ((field_10[38] & 0x38) == 0x18 || (field_10[38] & 0x38) == 0x20) {
+            } else if ((field_10[38] >> 3 & 7) == 3 || (field_10[38] >> 3 & 7) == 4) {
                 if (FUN_004acf50())
                     return 1;
                 FUN_004ad420();

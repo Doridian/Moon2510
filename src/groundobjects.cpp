@@ -270,7 +270,7 @@ static __forceinline void count_destroyed(Class_00733b90 *part, Class_007372b8 *
         int kind = other->field_10[0x7c / 4];
         if (kind != 0x1b
             && !(((Class_0072c744 *)other)->field_fc == 0x19
-                 && (other->field_24.field_4 & ~0x1fff) == 0x2000)
+                 && (other->field_24.field_4 & 0xe000) == 0x2000)
             && kind != 0x16 && kind != 0x17 && kind != 0x14 && kind != 0x15) {
             int player = other->FUN_00477690()->field_1c;
             part->field_134.field_6c[player]++;
@@ -345,7 +345,7 @@ void Class_00731624::FUN_004986c0(int a)
     if (field_70 & DAT_0078b094 && !(field_58 & DAT_0078b094))
         FUN_00547ac0_s318(0);
     field_70 = field_58;
-    field_58 = field_68->field_20;
+    field_58 = field_68->field_22 | field_68->field_20;
 }
 
 int Class_00731624::FUN_00498700(WORD players)

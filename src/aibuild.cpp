@@ -340,7 +340,7 @@ void Class_0073ab3c::FUN_00585140(unsigned x, unsigned y, int c, int d, int entr
                 }
             return;
         }
-        Class_0072dd94 *command = make_command(0xf9);
+        Class_0072dd94 *command = make_command(0x121);
         fill(command, x, y, c, d, entry);
         kept = command;
         add_command(this, building, command);
@@ -350,7 +350,7 @@ void Class_0073ab3c::FUN_00585140(unsigned x, unsigned y, int c, int d, int entr
             return;
         }
         if (field_44->field_8->field_2c == 3) {
-            Class_0072dd94 *command = make_command(0x124);
+            Class_0072dd94 *command = make_command(0x160);
             fill(command, x, y, c, d, entry);
             kept = command;
             add_command(this, 0, command);

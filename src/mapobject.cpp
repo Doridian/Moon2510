@@ -179,7 +179,7 @@ int Class_00730aec::FUN_004776b0(Class_00733b90 *part)
 // How many frames a mesh has, at least 1
 static __forceinline unsigned frame_count(Class_0073ae94 *mesh)
 {
-    unsigned count = mesh->field_14 >> 24;
+    unsigned count = ((const BYTE *)&mesh->field_14)[3];
     return count ? count : 1;
 }
 
@@ -413,8 +413,8 @@ extern "C" unsigned __stdcall FUN_00475870(Class_00730aec *object, int *weapon, 
     *b = 0;
     unsigned kind = object->FUN_00404110();
     if (kind == 0xc00101) {
-        DWORD chassis = object->field_10[38] & 0x38;
-        *b = chassis == 0x18 || chassis == 0x20 || chassis == 0x28;
+        DWORD chassis = object->field_10[38] >> 3 & 7;
+        *b = chassis == 3 || chassis == 4 || chassis == 5;
         for (int i = 0; i < 4; i++) {
             Class_00730aec *part = object->FUN_005463a0(i);
             if (part) {

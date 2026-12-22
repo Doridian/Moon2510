@@ -441,7 +441,7 @@ int Class_0072e3d8::FUN_0045c120()
     return FUN_005463a0_s33(0) != 0;
 }
 
-// --- 0x72eaac: 51 numbers ---------------------------------------------------
+// --- 0x72eaac: 63 numbers ---------------------------------------------------
 
 extern "C" const Class_0072eaac::Values DAT_0072e9e0;
 extern "C" const int DAT_007452d0[];
@@ -680,7 +680,7 @@ static inline int angle_to(int from_x, int from_y, int to_x, int to_y)
     if (!y)
         return x < 0 ? 0xc0 : 0x40;
     if (!x)
-        return y < 0 ? 0 : 0x80;
+        return -(y >= 0) & 0x80;
     if (x > 0) {
         if (y > 0) {
             if (x > y)

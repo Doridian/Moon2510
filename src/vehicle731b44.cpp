@@ -45,8 +45,8 @@ static __forceinline void end_effect(Class_007367d0 *&slot)
 // Told to the building it's at that it leaves; how, by its kind of vehicle
 static __forceinline int stays(Class_00731b44 *vehicle)
 {
-    DWORD kind = vehicle->field_10[38] & 0x38;
-    return kind == 0x18 || kind == 0x20 || kind == 0x28;
+    DWORD kind = vehicle->field_10[38] >> 3 & 7;
+    return kind == 3 || kind == 4 || kind == 5;
 }
 
 static __forceinline void leave(Class_00731b44 *vehicle)
@@ -149,7 +149,7 @@ int Class_00731b44::FUN_00498d90(int entry)
     if (!FUN_004a5ca0(entry))
         return 0;
     int room = field_10[0xd0 / 4];
-    int frames = field_14->field_14 >> 8 & 0xff;
+    int frames = ((const BYTE *)&field_14->field_14)[1];
     if (!frames)
         frames = 1;
     if (room < frames)
@@ -225,10 +225,10 @@ void Class_00731b44::FUN_00499260(int *cursors)
 {
     FUN_004a9160(cursors);
     cursors[6] = 4;
-    cursors[0x20] = 7;
-    cursors[0x21] = 7;
-    cursors[0x26] = 7;
-    cursors[0x27] = 7;
+    cursors[0x2c] = 7;
+    cursors[0x2d] = 7;
+    cursors[0x32] = 7;
+    cursors[0x33] = 7;
 }
 
 void Class_00731b44::FUN_004992a0(Class_00733b90 *part, int b)
@@ -568,8 +568,8 @@ int Class_00731b44::FUN_0049a530(Class_0072c744 *building)
 {
     if (building != field_1a8) {
         if ((building->FUN_00404110() & 0x10101) == 0x10101 && building->field_10[0xf4 / 4] & 0x20
-            && (building->field_fc == 10 || building->field_fc == 30 || building->field_fc == 11
-                || building->field_fc == 31)
+            && (building->field_fc == 10 || building->field_fc == 31 || building->field_fc == 11
+                || building->field_fc == 32)
             && is_friend_of(FUN_00477690(), building->FUN_00477690())) {
             Class_0072c744 *old;
             start(old, field_1a8);

@@ -366,7 +366,7 @@ public:
                                         // nearest of the four 0x41d0c0 gives, and which
     void FUN_0041d2f0(int a, Type_004127b0 *point);     // 298: those from 0x1c
     int FUN_0041d360(const Type_004127b0 *from, Type_004127b0 *point);  // 24
-    int FUN_0041d0b0();                 // 45: whether it's a wall (kind 0x23)
+    int FUN_0041d0b0();                 // 45: whether it's a wall (kind 0x24)
     int FUN_0041a3f0();                 // 47
     int FUN_0041d1b0();                 // 317
     void FUN_0041b370(int now);         // 303
@@ -402,7 +402,7 @@ public:
     void FUN_0041d550();                // switched on
     void FUN_0041d6a0(int on);
     int FUN_004255d0();                 // kind 4's tick: its stock filled or used
-    int FUN_00428430();                 // kind 0x23's: going down
+    int FUN_00428430();                 // kind 0x24's: going down
     int FUN_004280d0();                 // kind 0x1b's
     void FUN_0042bc20(Class_0072c744 *other, int close);    // another joined to it; close:
                                         // known to be within 5 tiles
@@ -505,7 +505,7 @@ public:
     int FUN_0042ea00();                 // whether it makes units (kinds 5, 6, 7 and 0x20)
     __forceinline int makes_units()     // and inline
     {
-        if (field_fc == 6 || field_fc == 0x20 || field_fc == 5 || field_fc == 7)
+        if (field_fc == 6 || field_fc == 0x21 || field_fc == 5 || field_fc == 7)
             return 1;
         return 0;
     }

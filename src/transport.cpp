@@ -496,7 +496,7 @@ void Class_0073933c::FUN_00556bb0(Class_0072c744 *building)
     FUN_00554250(&position, angles);
     switch (field_110->field_fc) {
     case 0xb:
-    case 0x1f:
+    case 0x20:
         field_108 = 1;
         break;
     default:
@@ -996,11 +996,7 @@ int Class_007398f0::FUN_00557020(Class_0073d078 *stream)
         stream->field_8 = STATUS_MISUSE;
     read_value(stream, field_14c);
     read_value(stream, field_150);
-    if (FUN_00464ae0(0, 2)) {
-        read_value(stream, field_10c);
-        return 1;
-    }
-    field_10c = -1;
+    read_value(stream, field_10c);
     return 1;
 }
 
@@ -1154,15 +1150,18 @@ void Class_007398f0::FUN_00557840()
 int Class_007398f0::FUN_00557920(Class_0072dd94 *command)
 {
     switch (command->field_c) {
-    case 0x111:
-    case 0x112:
+    case 0x14a:
+    case 0x14b:
+    case 0x14c:
+    case 0x14d:
+    case 0x14e:
         if ((field_110 == 3 && (field_120 == 4 || field_120 == 5 || field_120 == 6))
             || (field_110 == 4 && (field_120 == 8 || field_120 == 9 || field_120 == 10)))
             hold(field_124, command);
         else
             FUN_00558cf0(command);
         return 1;
-    case 0x113:
+    case 0x14f:
         if (field_110 == 3 || field_110 == 4 || field_110 == 5) {
             if (field_150 < 5000) {
                 int money = 5000 - field_150;
@@ -1178,7 +1177,7 @@ int Class_007398f0::FUN_00557920(Class_0072dd94 *command)
             FUN_004157b0();
         }
         return 1;
-    case 0x114:
+    case 0x150:
         if (field_110 == 3 || field_110 == 4 || field_110 == 5) {
             if (field_150 > 0) {
                 FUN_00477690()->FUN_004c9220(field_150);
@@ -1511,7 +1510,7 @@ void Class_007398f0::FUN_00558ef0(Class_00731024 *menu)
     case 4:
     case 5: {
         if (field_12c.field_8 > 0)
-            menu->FUN_00477e30(Type_0047ae00(0x111, "translateCommandUnloadTransporter",
+            menu->FUN_00477e30(Type_0047ae00(0x14a, "translateCommandUnloadTransporter",
                                              "translateCommandUnloadTransporterDescription", 0));
         if (FUN_00477690()->field_8->FUN_004729f0()
             && FUN_00477690()->field_8->FUN_004729f0() != FUN_00477690()
@@ -1555,10 +1554,10 @@ void Class_007398f0::FUN_00558ef0(Class_00731024 *menu)
             }
         }
         if (field_150 < 5000)
-            menu->FUN_00477e30(Type_0047ae00(0x113, "translateCommandGetMoneyToTransporter",
+            menu->FUN_00477e30(Type_0047ae00(0x14f, "translateCommandGetMoneyToTransporter",
                                              "translateCommandGetMoneyToTransporterDescription", 0));
         if (field_150 > 0)
-            menu->FUN_00477e30(Type_0047ae00(0x114, "translateCommandPutMoneyFromTransporter",
+            menu->FUN_00477e30(Type_0047ae00(0x150, "translateCommandPutMoneyFromTransporter",
                                              "translateCommandPutMoneyFromTransporterDescription", 0));
         array_destruct(&parts);
         break;
@@ -1687,7 +1686,7 @@ int Class_007398f0::FUN_00558b70()
 void Class_007398f0::FUN_00558cf0(Class_0072dd94 *command)
 {
     switch (command->field_c) {
-    case 0x111:
+    case 0x14a:
         if (field_110 == 3 && field_12c.field_8 > 0) {
             field_110 = 4;
             FUN_004157b0();
@@ -1695,10 +1694,11 @@ void Class_007398f0::FUN_00558cf0(Class_0072dd94 *command)
             FUN_0055ac10();
         }
         break;
-    case 0x112: {
+    case 0x14b:
+    case 0x14c:
+    case 0x14d:
+    case 0x14e: {
         int level = command->field_10[0];
-        if (level >= 10)
-            level -= 10;
         Class_00733b90 *own = FUN_00477690();
         if (!own->field_8->FUN_004729c0(level) || !field_110)
             break;

@@ -43,6 +43,8 @@ static __forceinline void construct(Type_0046b560 *order)
     order->field_2c = 0;
     order->field_28 = 0;
     order->field_24 = 0;
+    order->field_34 = 0;
+    order->field_38 = 0;
 }
 
 static __forceinline void construct_elements(Type_0046b560 *elements, int count)
@@ -136,6 +138,8 @@ static __forceinline void copy_order(Type_0046b560 *to, const Type_0046b560 *fro
     to->field_28 = from->field_28;
     to->field_2c = from->field_2c;
     to->field_30 = from->field_30;
+    to->field_34 = from->field_34;
+    to->field_38 = from->field_38;
 }
 
 // Its operator =
@@ -169,7 +173,7 @@ static __forceinline void add(Class_00730a68 *orders, const Type_0046b560 *order
 // An entry ordered for a building's part, to a place
 void Class_00730a1c::FUN_00472170(Class_0072b6fc *building, int entry, int x, int y, int angle)
 {
-    Class_0072dd94 *command = make_command(0x124);
+    Class_0072dd94 *command = make_command(0x160);
     command->field_10[0] = x;
     command->field_10[1] = y;
     command->field_10[2] = 0;

@@ -356,8 +356,8 @@ void Class_007372b8::FUN_00547a70()
 {
     if (field_10[0x50 / 4] & 3) {
         if ((FUN_00404110() & 0xc00101) == 0xc00101) {
-            int kind = field_10[0x98 / 4] & 0x38;
-            if (kind == 0x18 || kind == 0x20 || kind == 0x28)
+            int kind = field_10[0x98 / 4] >> 3 & 7;
+            if (kind == 3 || kind == 4 || kind == 5)
                 return;
         }
         FUN_00547e30(&field_24, &field_2a, 1, 0);

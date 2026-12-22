@@ -2553,7 +2553,7 @@ STATIC_STRING(DAT_00780e6c, FUN_004f5fd0)
 extern "C" BYTE DAT_00780e88;
 
 // The records the building makes: of the first kind and the second in one
-// of kind 0x20, of the third in one of kind 7, the first in one of kind 6
+// of kind 0x21, of the third in one of kind 7, the first in one of kind 6
 void Class_00734448::FUN_004f58d0()
 {
     START_STATIC(DAT_00780e84, DAT_00780e88, 1, FUN_004f60f0)
@@ -2577,7 +2577,7 @@ void Class_00734448::FUN_004f58d0()
     Class_00735110 *own;
     Class_00735110 *more;
     unsigned kind = DAT_00780ed4->field_10[31];
-    if (kind == 0x20) {
+    if (kind == 0x21) {
         own = &DAT_00767a68->FUN_0047e0a0()->field_8->field_58->field_260[0];
         more = &DAT_00767a68->FUN_0047e0a0()->field_8->field_58->field_260[1];
     } else {

@@ -287,10 +287,10 @@ public:
     virtual int FUN_0049bd90_s229();
     virtual int FUN_0049bd90_s230();
     virtual int FUN_0049bd90_s231();
+    virtual int LS_00557310_s244();
+    virtual int LS_00557310_s245();
     virtual int FUN_0049bd90_s232();
     virtual int FUN_0049bd90_s233();
-    virtual int LS_00557310_s246();
-    virtual int LS_00557310_s247();
     virtual int FUN_005463a0_s234(Class_0073d150 *a);
     virtual int FUN_005463a0_s235(Class_0073d150 *a);
     virtual int FUN_005463a0_s236(Class_0073d150 *a);
@@ -728,8 +728,8 @@ public:
     // Whether it flies, inline: its parameters' bits 3 to 5 are 3, 4 or 5
     int flies()
     {
-        DWORD kind = field_10[38] & 0x38;
-        return kind == 0x18 || kind == 0x20 || kind == 0x28;
+        DWORD kind = field_10[38] >> 3 & 7;
+        return kind == 3 || kind == 4 || kind == 5;
     }
     void FUN_00410bf0(BYTE a);          // its +0xce set (0x4c5bf0's)
     void FUN_0040deb0(int player);      // Repaint's, with a player's number

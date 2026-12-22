@@ -803,9 +803,9 @@ int Class_00735bc4::FUN_00533b50()
 
 int Class_00735bc4::FUN_00533bf0(int x, int y, int z)
 {
-    if ((!(field_10[38] & 0x38) && (WORD)DAT_0073a890 & 1 << ground(DAT_008dc8a0[y][x], z))
-        || ((field_10[38] & 0x38) == 0x10 && DAT_0073a894 & 1 << ground(DAT_008dc8a0[y][x], z))
-        || (((field_10[38] & 0x38) == 8 || flies())
+    if ((!(field_10[38] >> 3 & 7) && (WORD)DAT_0073a890 & 1 << ground(DAT_008dc8a0[y][x], z))
+        || ((field_10[38] >> 3 & 7) == 2 && DAT_0073a894 & 1 << ground(DAT_008dc8a0[y][x], z))
+        || (((field_10[38] >> 3 & 7) == 1 || flies())
             && ((WORD)DAT_0073a890 & 1 << ground(DAT_008dc8a0[y][x], z)
                 || DAT_0073a894 & 1 << ground(DAT_008dc8a0[y][x], z)))) {
         if (!occupant(x, y, z))

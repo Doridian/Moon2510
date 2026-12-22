@@ -301,7 +301,7 @@ void Class_00730f90::FUN_0048d690()
             DAT_00757544(&DAT_0076c114, "translateCommandFormPlatoon");
             DAT_00757544(&DAT_0076c110, "translateCommandFormPlatoonDescription");
         }
-        add_command(&field_240, 0x115, DAT_0076c114.field_0->field_c, 0,
+        add_command(&field_240, 0x151, DAT_0076c114.field_0->field_c, 0,
                     DAT_0076c110.field_0->field_c);
     }
     if (field_8->FUN_004c9000() && FUN_0047f7c0()) {
@@ -640,21 +640,21 @@ int Class_00730f90::FUN_00481e10(Class_00730aec *over)
             index = object->field_4 & 8 ? 0x11 : 0x10;
         } else if (its_neutral(field_8, object)) {
             index = 0xf;
-        } else if (building->field_fc == 0x21) {
+        } else if (building->field_fc == 0x22) {
             EITHER(0xe, 0xd)
         } else if (building->field_fc == 8) {
             if (bit_of(field_8) == bit_of(object->FUN_00477690()))
                 EITHER(0x28, 0x27)
             else
                 EITHER(0xe, 0xd)
-        } else if (either(building->field_fc, 0xa, 0x1e)) {
+        } else if (either(building->field_fc, 0xa, 0x1f)) {
             if (building->values()->field_f4 & 0x11)
                 EITHER(0x1e, 0x1d)
             else if (building->values()->field_f4 & 0x20)
                 EITHER(0x20, 0x1f)
             else
                 EITHER(0xe, 0xd)
-        } else if (either(building->field_fc, 0xb, 0x1f)) {
+        } else if (either(building->field_fc, 0xb, 0x20)) {
             if (building->values()->field_f4 & 0x11)
                 EITHER(0x24, 0x23)
             else if (building->values()->field_f4 & 0x20)
@@ -685,14 +685,14 @@ int Class_00730f90::FUN_00481e10(Class_00730aec *over)
     } else if (is_kind(object, 0xc00101)) {
         if (its_enemy(field_8, object)) {
             if (object->field_4 & 8)
-                index = (object->field_10[0x98 / 4] & 0x38) == 0x10 ? 0xc : 0xb;
+                index = (object->field_10[0x98 / 4] >> 3 & 7) == 2 ? 0xc : 0xb;
             else
                 index = 0xa;
         } else if (its_neutral(field_8, object)) {
             index = 9;
         } else {
             if (damaged(object))
-                index = (object->field_10[0x98 / 4] & 0x38) == 0x10 ? 8 : 7;
+                index = (object->field_10[0x98 / 4] >> 3 & 7) == 2 ? 8 : 7;
             else
                 index = 6;
         }

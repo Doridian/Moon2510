@@ -1370,7 +1370,7 @@ void Class_00730f90::FUN_00490f90()
         if (never(entry))
             continue;
         const Type_00550230 *values = entry->field_18;
-        if ((values[0x98 / 4].word & 0x38) == 0x10)
+        if ((values[0x98 / 4].word >> 3 & 7) == 2)
             continue;
         unsigned voice = values[0x5c / 4].word;
         if (voice == -1)

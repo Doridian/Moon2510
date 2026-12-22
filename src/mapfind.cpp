@@ -260,8 +260,8 @@ extern "C" void __stdcall FUN_005499b0(int x, int y, int layer, Class_0073d150 *
             start(object, ((Class_00730aec *)cell->field_4[i])->FUN_004775a0());
             let_go(old);
             if ((object->FUN_00404110() & 0xc00101) == 0xc00101 && is_at(object, x, y, layer)) {
-                int kind = object->field_10[0x98 / 4] & 0x38;
-                if ((kind != 0x18 && kind != 0x20 && kind != 0x28) || (object->field_4 & 0xc0000)) {
+                int kind = object->field_10[0x98 / 4] >> 3 & 7;
+                if ((kind != 3 && kind != 4 && kind != 5) || (object->field_4 & 0xc0000)) {
                     hold(*out, (Class_0073d150 *)object);
                     let_go(object);
                     return;

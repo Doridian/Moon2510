@@ -17,8 +17,8 @@ struct Type_007422a8 {
     int field_c;                        // the keys it has at first
     int field_10;
 };
-extern "C" const Type_007422a8 DAT_007422a8[170];
-extern "C" int DAT_0075e3c8[0x155];     // the places by number, or -1
+extern "C" const Type_007422a8 DAT_007422a8[210];
+extern "C" int DAT_0075e3c8[0x196];     // the places by number, or -1
 
 // The keys given now, by the commands' places
 struct Type_0075eb70 {

@@ -224,10 +224,7 @@ int Class_00733594::FUN_004c1c00(Class_0073d078 *stream)
     read_value(stream, field_f8[4]);
     read_value(stream, field_f8[5]);
     read_value(stream, field_f8[6]);
-    if (FUN_00464ae0(0, 14))
-        read_value(stream, field_158);
-    else
-        field_158 = -1;
+    read_value(stream, field_158);
     return 1;
 }
 
@@ -395,12 +392,12 @@ void Class_00733594::FUN_004c1b40(Class_00733b90 *part, int b)
     FUN_00477690()->FUN_004cd3a0(this);
 }
 
-// The commands of types 5 to 0x7c are the script's, as a unit's are
+// The commands of types 5 to 0x8a are the script's, as a unit's are
 // (0x5359e0): whether it has a handler for it
 int Class_00733594::FUN_004c2020(Class_0072dd94 *command)
 {
     field_154 &= 0x7fffffff;
-    if (!command || command->field_c < 5 || command->field_c > 0x7c)
+    if (!command || command->field_c < 5 || command->field_c > 0x8a)
         return 0;
     Class_0073d150 *old = field_150;
     field_150 = command;
@@ -666,13 +663,15 @@ void Class_00733594::FUN_004c2dd0(int *cursors)
         cursors[1] = 8;
         cursors[3] = 8;
         cursors[6] = 8;
-        cursors[19] = 9;
-        cursors[21] = 9;
-        cursors[23] = 9;
-        cursors[51] = 8;
-        cursors[24] = 9;
-        cursors[25] = 9;
-        cursors[44] = 9;
+        cursors[29] = 9;
+        cursors[31] = 9;
+        cursors[33] = 9;
+        cursors[63] = 8;
+        cursors[34] = 9;
+        cursors[35] = 9;
+        cursors[36] = 10;
+        cursors[37] = 10;
+        cursors[56] = 9;
     }
     if (field_f8[4]) {
         cursors[4] = 8;
@@ -685,17 +684,22 @@ void Class_00733594::FUN_004c2dd0(int *cursors)
         cursors[4] = 8;
         cursors[5] = 8;
         cursors[6] = 8;
-        cursors[51] = 8;
-        cursors[44] = 9;
+        cursors[63] = 8;
+        cursors[36] = 10;
+        cursors[37] = 10;
+        cursors[56] = 9;
     }
     for (int i = 0; i < field_114.size(); ++i) {
         if (field_114[i].field_0->FUN_00546c40_s294() & 1) {
-            cursors[11] = 15;
-            cursors[12] = 15;
-            cursors[13] = 15;
-            cursors[17] = 15;
-            cursors[18] = 15;
-            cursors[48] = 15;
+            cursors[17] = 16;
+            cursors[18] = 16;
+            cursors[19] = 16;
+            cursors[20] = 16;
+            cursors[21] = 16;
+            cursors[22] = 16;
+            cursors[27] = 16;
+            cursors[28] = 16;
+            cursors[60] = 16;
             break;
         }
     }
@@ -980,7 +984,7 @@ int Class_00733594::FUN_004c37c0(int index)
     Class_00730aec *first = field_114.field_4->field_0;
     if ((high_byte(unit->field_24.field_0)) - (high_byte(first->field_24.field_0)) == element->field_4.field_0
         && (high_byte(unit->field_24.field_2)) - (high_byte(first->field_24.field_2)) == element->field_4.field_2
-        && !((first->field_24.field_4 ^ unit->field_24.field_4) & ~0x1fff))
+        && !((first->field_24.field_4 ^ unit->field_24.field_4) & 0xe000))
         return 1;
     return 0;
 }

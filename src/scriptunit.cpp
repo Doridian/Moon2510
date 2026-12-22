@@ -317,13 +317,7 @@ int Class_0073619c::FUN_005352b0(Class_0073d078 *stream)
     FUN_00537610(stream, &field_fc);
     FUN_005353a0(stream, &field_100);
     stream->FUN_00458b80(field_114);
-    if (FUN_00464ae0(0, 13)) {
-        FUN_006ff0e0(stream, &field_118);
-    } else {
-        Type_006fe590 none;
-        field_118.FUN_00535370(none.FUN_006fe230());
-        none.FUN_0051a310();
-    }
+    FUN_006ff0e0(stream, &field_118);
     return 1;
 }
 
@@ -437,12 +431,12 @@ int Class_0073619c::FUN_00535950()
     return field_fc.FUN_005375f0(0);
 }
 
-// The commands of types 5 to 0x7c are the script's: its handler of the
+// The commands of types 5 to 0x8a are the script's: its handler of the
 // type is called with the command's parameters. One it has no handler for
 // is done at once.
 void Class_0073619c::FUN_005359e0(Class_0072dd94 *command)
 {
-    if (!command || command->field_c < 5 || command->field_c > 0x7c)
+    if (!command || command->field_c < 5 || command->field_c > 0x8a)
         return;
     field_fc.FUN_005375c0(command);
     Type_004589d0 *entry = FUN_00458a60(command->field_c);

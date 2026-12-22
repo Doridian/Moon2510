@@ -87,14 +87,14 @@ Class_0072dd94 *Class_0072dd94::FUN_00455be0(const Class_0072dd94 *from)
     return this;
 }
 
-// A command of type 0x123 is written with its parameters as they are, the
+// A command of type 0x15f is written with its parameters as they are, the
 // others field by field
 int Class_0072dd94::FUN_00455c80(Class_0073d078 *stream)
 {
     if (!Class_0073d150::FUN_006ffc00(stream))
         return 0;
     read_value(stream, field_c);
-    if (field_c == 0x123) {
+    if (field_c == 0x15f) {
         stream->FUN_006f4590(field_10, 0x10);
     } else {
         read_value(stream, field_10[0]);
@@ -118,7 +118,7 @@ int Class_0072dd94::FUN_00455da0(Class_0073d078 *stream)
     if (!Class_0073d150::FUN_006ffc40(stream))
         return 0;
     write_value(stream, field_c);
-    if (field_c == 0x123) {
+    if (field_c == 0x15f) {
         stream->FUN_006f4990(field_10, 0x10);
     } else {
         write_value(stream, field_10[0]);
@@ -519,24 +519,24 @@ void Class_0072ddb0::FUN_00459220(int index, const Type_004589d0 *element)
 
 // The keys by their characters: DAT_00742054 has each scan code's character,
 // 0x458a90 makes the other way round, 0xff where there's none
-extern "C" const WORD DAT_00742054[0x127];
-extern "C" WORD DAT_0075e91c[0x127];
+extern "C" const WORD DAT_00742054[0x168];
+extern "C" WORD DAT_0075e91c[0x168];
 
 extern "C" void FUN_00458a90()
 {
-    for (int i = 0; i < 0x127; i++)
+    for (int i = 0; i < 0x168; i++)
         DAT_0075e91c[i] = 0xff;
-    for (int code = 0; code < 0x127; code++)
+    for (int code = 0; code < 0x168; code++)
         if (DAT_00742054[code])
             DAT_0075e91c[DAT_00742054[code]] = code;
 }
 
 extern "C" void FUN_00458ad0()
 {
-    for (int i = 0; i < 0x155; i++)
+    for (int i = 0; i < 0x196; i++)
         DAT_0075e3c8[i] = -1;
     int place = 0;
-    for (const Type_007422a8 *entry = DAT_007422a8; entry < &DAT_007422a8[170]; entry++, place++)
+    for (const Type_007422a8 *entry = DAT_007422a8; entry < &DAT_007422a8[210]; entry++, place++)
         DAT_0075e3c8[entry->field_0] = place;
 }
 

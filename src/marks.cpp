@@ -468,10 +468,10 @@ void Type_005381f0::FUN_00539600(Class_00730aec *builder, BYTE layers)
 // The kinds of ground a unit goes on: 1 land, 2 water, 3 both
 static __forceinline int ground_kinds(Class_00730aec *unit)
 {
-    switch (unit->field_10[38] & 0x38) {
-    case 8:
+    switch (unit->field_10[38] >> 3 & 7) {
+    case 1:
         return 3;
-    case 16:
+    case 2:
         return 2;
     default:
         return 1;
