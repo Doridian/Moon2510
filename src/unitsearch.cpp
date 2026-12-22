@@ -94,7 +94,7 @@ static __forceinline Class_0072b6fc *nearest_of(Class_0072b6fc *unit, unsigned k
     return best.field_0;
 }
 
-Class_0072b6fc *Class_0072b6fc::FUN_00414990(int radius)
+Class_0073d150 *Class_0072b6fc::FUN_00414990(int radius)
 {
     return nearest_of(this, 0, radius, (Mines *)0);
 }
@@ -308,7 +308,18 @@ __forceinline void Class_0072b6fc::meet(Class_0072b6fc *object, const Type_00412
         FUN_00410720(4, at);
 }
 
-void Class_0072b6fc::FUN_0040ed90(unsigned players, WORD hidden, int told)
+void Class_0072b6fc::LS_0040ed90()
+{
+    WORD players = FUN_00477690()->field_20 | FUN_00477690()->field_22;
+    WORD hidden = ~FUN_00477690()->field_8->field_30;
+    if (!field_24.layer())
+        FUN_0040ed90(players, hidden, 1);
+    else
+        FUN_0040f650(players, hidden, 1);
+    FUN_004a7da0_s354();
+}
+
+void Class_0072b6fc::FUN_0040ed90(WORD players, WORD hidden, int told)
 {
     Type_004127b0 at(0, 0, 0);
     int height = FUN_0054b700();
@@ -363,7 +374,7 @@ void Class_0072b6fc::FUN_0040ed90(unsigned players, WORD hidden, int told)
     }
 }
 
-void Class_0072b6fc::FUN_0040f650(unsigned players, WORD hidden, int told)
+void Class_0072b6fc::FUN_0040f650(WORD players, WORD hidden, int told)
 {
     Type_004127b0 at(0, 0, 0);
     int x = field_24.field_0 >> 10;
@@ -567,7 +578,7 @@ void Class_0072b6fc::LS_00415d10(BYTE a)
     field_c8 = a;
 }
 
-BYTE Class_0072b6fc::LS_00415d20()
+int Class_0072b6fc::LS_00415d20()
 {
     return field_c8;
 }

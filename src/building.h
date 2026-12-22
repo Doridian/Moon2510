@@ -16,6 +16,7 @@
 #include "vehicle.h"
 
 class Class_0072c744;
+class Class_007377f4;
 
 // A side each of bits 2 to 5 (0x42b000)
 struct Type_0042b000 {
@@ -138,6 +139,7 @@ public:
     // The index of the pair with the object, and with the other if it isn't
     // 0, or -1
     int FUN_00438150(Class_0073d150 *object, Class_0073d150 *other);
+    void FUN_00438ec0();                // the destructor
 
     // MFC's RemoveAt with a count of one, inline (0x431650)
     __forceinline void remove_at(int index)
@@ -262,6 +264,18 @@ public:
     static const Vftable vftable;
 };
 
+// An array of words, its own vtable the one its base's 0x72cd80 replaces
+// (0x431d10 and 0x54c590 have them)
+struct Type_00438a80 {
+    void FUN_00438a80();                // the destructor
+
+    const Vftable *vftable;
+    int *field_4;                       // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
 // An object and what goes with it (0x28 bytes; constructor 0x437b30): the
 // building's +0x2a8 and +0x2bc list them
 class Type_00437b30 {
@@ -274,6 +288,7 @@ public:
     __forceinline void destroy();
     __forceinline void let_go();        // an element's, by its words' array's functions
     void FUN_00431570();                // the destructor
+    Type_00437b30 *FUN_00439380(unsigned flags);    // the deleting destructor
 
     Class_0073d150 *field_0;            // held
     int field_4;
@@ -299,7 +314,10 @@ public:
         return -1;
     }
     void FUN_00437d20(const Type_00437b30 *element);    // one added, in its place
+    typedef Type_00437b30 Element;
     void FUN_00438ab0(int size, int grow, int release);     // MFC's SetSize
+    void FUN_00438df0();                // the destructor
+    Class_0072cd00 *FUN_00439010(unsigned flags);   // its base's deleting destructor
 
     // SetSize to none, inline (0x425db0)
     __forceinline void remove_all()
@@ -347,11 +365,143 @@ extern "C" void __stdcall FUN_00433cb0(int x, int y, int layer, int direction, i
                                        int wide, const RECT *edges,
                                        const Type_004127b0 *position);
 
+// Ammunition for one of a unit's weapons (12 bytes)
+struct Type_0054f070 {
+    int field_0;                        // the weapon: twice its mount's number, and whether
+                                        // it's the mount's second; -1 the unit's own
+    int field_4;                        // the ammunition's parameter entry
+    int field_8;                        // how much
+};
+
+// What a unit is brought (0x14 bytes; constructor inline)
+class __declspec(novtable) Class_007377e4 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_0054f070(Class_0073d078 *stream);   // read from a stream
+    virtual int FUN_0054f160(Class_0073d078 *stream);   // written to one
+    virtual Class_007377e4 *FUN_0054c490(unsigned flags);   // the deleting destructor
+
+    static const Vftable vftable;
+    typedef Type_0054f070 Element;
+
+    void FUN_00438a80();                // the destructor, out of line
+    void FUN_004bd970(int size, int grow, int release);     // MFC's SetSize
+
+    Type_0054f070 *field_4;             // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
+// Their base's vtable, which the destructors store
+class Class_0072cd80 { public: static const Vftable vftable; };
+
+// A unit to bring ammunition to (0x20 bytes)
+struct Type_0054c470 {
+    Type_0054c470 *FUN_0054c470();      // the constructor
+    void FUN_0054e430();                // the destructor
+    Type_0054c470 *FUN_0054f810(unsigned flags);    // the deleting destructor
+
+    Class_0072b6fc *field_0;            // the unit, held
+    int field_4;                        // how urgent: worth 0x300 of distance each (0x54e0c0)
+    int field_8;                        // the tick it was asked at
+    Class_007377e4 field_c;             // what
+};
+
+class __declspec(novtable) Class_00737dc0 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_0054f220(Class_0073d078 *stream);   // read from a stream
+    virtual int FUN_0054f430(Class_0073d078 *stream);   // written to one
+    virtual Class_00737dc0 *FUN_0054c690(unsigned flags);   // the deleting destructor
+
+    static const Vftable vftable;
+    typedef Type_0054c470 Element;
+
+    void FUN_0054f500(int size, int grow, int release);     // MFC's SetSize
+
+    Type_0054c470 *field_4;             // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
+// Their base's vtable, which the destructors store
+class Class_00737dd0 { public: static const Vftable vftable; };
+
 // The vehicles that a building of kind 8 has in +0x2a0 (0x1e0 bytes;
-// constructor 0x54c4f0), as far as the buildings use them
+// constructor 0x54c4f0; src/supply.cpp): they bring its ammunition to units
 class Class_007377f4 : public Class_00732688 {
 public:
-    void FUN_0054dd60(Class_0072c744 *building);    // its +0x198 let go of, and command 8
+    static const Vftable vftable;
+
+    Class_007377f4 *FUN_0054c4f0();     // the constructor
+    // Its own functions in the bases' slots
+    Class_007377f4 *FUN_0054c590(unsigned flags);   // 3: the deleting destructor
+    int FUN_0054c760(Class_0073d078 *stream);   // 1: read
+    int FUN_0054c900(Class_0073d078 *stream);   // 2: written
+    void FUN_0054ca70();                // 322
+    void FUN_0054ca80();                // 14 and 15: let go of by a level
+    void FUN_0054cb60(Class_0073a940 *level);
+    void FUN_0054cce0();                // 8
+    void FUN_0054ccf0(int *cursors);    // 381: what a click on each kind of thing does
+    int FUN_0054cd20(int a);            // 16
+    void FUN_0054cd90(Class_00733b90 *part, int b);     // 394, ChangePlayer
+    int FUN_0054ce00();                 // 399: a tick of its action
+    void FUN_0054d350();                // 400: the action asked for taken up
+    void FUN_0054d830();                // 401: stopped, as its script is
+    void FUN_0054e730();                // 261, 262: told to load, and to bring
+    void FUN_0054e760();
+    int FUN_0054e790();                 // 263: whether it's loading
+    int FUN_0054e7e0();                 // 264: whether it's bringing some
+    int FUN_0054e840();                 // 265: whether it has any units to go to
+    int FUN_0054e8a0(Class_0072c744 *building);     // 266: another building to load at
+    int FUN_0054e900();                // 268 to 270: where it loads
+    int FUN_0054e960();
+    int FUN_0054e990();
+    int FUN_0054e9c0();                // 271 to 273: where it waits
+    int FUN_0054ea30();
+    int FUN_0054ea60();
+    Class_0072b6fc *FUN_0054ea90();     // 274: the unit it's going to
+    int FUN_0054eae0();                 // 275: whether it can be reached
+    int FUN_0054ebe0();                 // 276: whether it's gone
+    int FUN_0054ec40();                 // 277: that one done with; the next
+    int FUN_0054ed70();                // 278 to 281: where that is
+    int LS_0054ed50();
+    int FUN_0054ef00();
+    int FUN_0054ef30();                 // 282: whether it's there
+    void FUN_0054ef70();                // 283: that one made to wait for it
+    void FUN_0054f060();                // 284
+
+    // Its other functions
+    void FUN_0054d430();                // actions 0x17 and 0x18 taken up
+    void FUN_0054d950();                // its units given back
+    int FUN_0054da20(WORD *height);     // whether it's where its unit is
+    int FUN_0054db40(Class_0072c744 *building);     // another building to load at
+    void FUN_0054dd60(Class_0072c744 *building);                // its +0x198 let go of, and command 8
+    void FUN_0054ddb0(int *room);       // unloaded: how much there's room for
+    int FUN_0054df50(const Type_0054c470 *what, int count, int *room);  // a unit added
+    void FUN_0054e070();                // its units in order, and the first set out to
+    void FUN_0054e0c0();
+    void FUN_0054e490();                // its unit's weapons loaded
+    __forceinline Type_0054c470 *current();
+    __forceinline void lower();
+    __forceinline void give_back();
+
+    Class_0072c744 *field_198;          // the building it loads at, held
+    Type_004127b0 field_19c;            // where
+    BYTE field_1a2;                     // and at which angle
+    WORD field_1a4;
+    Type_004127b0 field_1a6;            // where it waits, in tiles
+    Class_0072c744 *field_1ac;          // the building it loaded at last, held
+    Class_00737dc0 field_1b0;           // the units it goes to
+    int field_1c4;                      // which one is next, or -1
+    int field_1c8;                      // how much ammunition it carries
+    BYTE field_1cc;                     // 1: it goes to load; 2: to a unit
+    int field_1d0;                      // ticks left to wait
+    int field_1d4;                      // frames of its mesh's third animation left
+    signed char field_1d8;              // and which way they go
+    WORD field_1da;                     // the height to end at
 };
 
 class Class_0073933c;
@@ -453,7 +603,10 @@ public:
     void FUN_0041f170();                // what it lacks or has over shared among those of kind
                                         // 4 it supplies, or some of the others let go
     int FUN_0041f9e0(int amount);
-    int FUN_0041fbb0();                 // a source found: whether it's on
+    int FUN_0041fbb0(int unless_on);    // a source found, unless told not to when it's on:
+                                        // whether it's on
+    int find_source();
+    void lose_source();
     void FUN_0041fef0(Class_0072c744 *building);    // one it now supplies
     void FUN_004200e0(Class_0072c744 *source);      // another source takes it, and those it
                                         // supplied
@@ -551,12 +704,14 @@ public:
     void FUN_0042f650(int id, int other, BYTE change);   // a production record changed
     void FUN_0042ff80(Class_0072c744 *building);    // its +0x290 set, held
     Class_0072c744 *FUN_00430d00();     // and returned
+    void FUN_00430d10(Class_0072bcd4 *out);     // the other buildings 0x4b2fc0 looks through
     void FUN_00430770();
     void FUN_004310b0(Type_004127b0 *point, int *direction);
     void FUN_00430ba0(Class_0072c744 *building);    // its +0x290 set, held, and its tile's
                                         // bit 18 (DAT_008dc8a0) with it
     void FUN_00431170(Class_0072b6fc *object);
     void FUN_00431220(Class_0072b6fc *object);      // and removed
+    void FUN_00431d10(Class_007377f4 *vehicle);     // one that brings ammunition loaded
     void FUN_00431650(Class_0073d150 *other, Class_0073d150 *object);   // a pair out of
                                         // its +0x2d0
     int FUN_00431940(Class_0073d150 *object);
