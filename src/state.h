@@ -190,12 +190,12 @@ static __forceinline int count_levels()
 
 // A player made, by its number, and put in (by 0x469a00, or inline); 0 if it
 // couldn't be
-static __forceinline Class_00730a1c *make_player(int number, int race, int kind, int b, int c,
-                                                 const WCHAR *name, bool called)
+static __forceinline Class_00730a1c *make_player(int number, int colour, int race, int kind, int b,
+                                                 int c, const WCHAR *name, bool called)
 {
     Class_00730a1c *player = (Class_00730a1c *)FUN_006f32e0(sizeof(Class_00730a1c));
     player = player ? player->FUN_0046b990() : 0;
-    if (!player->FUN_0046ce50(1 << number, race, (kind == 16) + 1, b, name))
+    if (!player->FUN_0046ce50(1 << number, colour, race, (kind == 16) + 1, b, name))
         return 0;
     DAT_00767a6c[player->field_34] = player;
     if (called)

@@ -26,6 +26,7 @@ enum {
 // The files' names, with their directories (src/names.h)
 enum { NAME_MIS = 0x1302 };
 
+extern "C" const WCHAR LSDAT_0077ae2c[];        // no text
 extern "C" const GUID DAT_0073ded8;     // no id
 
 // A file opened by its id in the index, or 0 without the memory
@@ -82,7 +83,7 @@ static __forceinline bool read_magic(Class_0073cfb0 &stream, unsigned &magic, un
 static __forceinline bool same_version(unsigned magic, unsigned &version)
 {
     if (version & 0xffff0000) {
-        if ((magic ^ version) & 0xffff0000)
+        if ((version & 0xffff0000) != (magic & 0xffff0000))
             return false;
         version &= 0xffff;
     }
@@ -102,7 +103,7 @@ extern "C" int __stdcall LoadMisAndLnd(const GUID *id, int a, unsigned version, 
     Class_0073cfb0 land;
     land.FUN_006eece0();
     if ((index == 0 || index == 1) && !DAT_00767a28)
-        show_progress(DAT_00759e7c, 0);
+        show_progress(LSDAT_0077ae2c, 0);
     Class_0073cfb0 stream;
     stream.FUN_006eee00(open(id));
     unsigned magic = value_of(id);
@@ -121,7 +122,7 @@ extern "C" int __stdcall LoadMisAndLnd(const GUID *id, int a, unsigned version, 
         for (i = 0; i < 16; i++) {
             if (header.field_24[i].field_4 & 1 && header.field_24[i].field_0 != -1
                 && !DAT_00767a6c[i]) {
-                if (!make_player(i, (int)header.field_24[i].field_4 >> 2 & 3, 16, 0, 0, 0,
+                if (!make_player(i, i, (int)header.field_24[i].field_4 >> 2 & 3, 16, 0, 0, 0,
                                  true))
                     goto end;
             }
@@ -142,7 +143,7 @@ extern "C" int __stdcall LoadMisAndLnd(const GUID *id, int a, unsigned version, 
         goto end;
     if (index == 0) {
         if (count_levels() > (DAT_00767aac[0] != 0) && width + 64 > 256)
-            goto hide;
+            goto end;
         if (DAT_00767aac[0]) {
             x = DAT_00767aac[0]->field_8.left;
             y = DAT_00767aac[0]->field_8.top;
@@ -178,10 +179,8 @@ extern "C" int __stdcall LoadMisAndLnd(const GUID *id, int a, unsigned version, 
     if (i)
         loaded = 1;
 end:
-    if (index == 0 || index == 3) {
-hide:
+    if (LSDAT_00788cb8 || ((index == 0 || index == 3) && !LSDAT_00788cb4))
         hide_progress();
-    }
     stream.FUN_006eeed0();
     land.FUN_006eeed0();
     header.field_0.release();
