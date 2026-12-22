@@ -17,6 +17,10 @@ extern "C" BYTE DAT_00780af8;
 // A tip's text, made from a place (__stdcall)
 extern "C" void __stdcall FUN_00514cb0(Type_00511020 *place, LSType_00715ff0 *out);
 
+// Whether an item can be at the top of the tree: all it needs are items that
+// are had and need nothing but themselves (src/laterorders.cpp)
+extern "C" int __stdcall LS_00516cf0(const Class_00735bb0 *item, Class_0072cd70 *items);
+
 // A string let go of, its count written once
 static __forceinline void let_go(LSType_00715ff0 &text)
 {
