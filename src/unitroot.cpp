@@ -44,19 +44,19 @@ Class_007372b8 *Class_007372b8::FUN_00546520()
     FUN_004767c0();
     int i;
     for (i = 0; i < 3; i++)
-        field_48[i] = 0;
+        field_40[i] = 0;
     set_vftable(this, &vftable);
     for (i = 0; i < 2; i++)
-        field_54[i] = 0;
-    field_6c = 0xffffffff;
-    field_68 = 0;
+        field_4c[i] = 0;
+    field_64 = 0xffffffff;
+    field_60 = 0;
     return this;
 }
 
 Class_007372b8 *Class_007372b8::FUN_00546550(unsigned flags)
 {
     set_vftable(this, &vftable);
-    let_go_all(field_48, 3);
+    let_go_all(field_40, 3);
     FUN_004768b0();
     if (flags & 1)
         FUN_0071e2bc(this);
@@ -66,7 +66,7 @@ Class_007372b8 *Class_007372b8::FUN_00546550(unsigned flags)
 void Class_007372b8::FUN_005465c0()
 {
     set_vftable(this, &vftable);
-    let_go_all(field_48, 3);
+    let_go_all(field_40, 3);
     FUN_004768b0();
 }
 
@@ -75,11 +75,11 @@ int Class_007372b8::FUN_00546620(unsigned a)
     if (!Class_00730aec::FUN_004768f0(a))
         return 0;
     for (int i = 0; i < 3; i++)
-        clear(field_48[i], DAT_007372a4);
-    field_5c = 1;
-    field_44 = field_46 = (WORD)field_10[0x38 / 4];
-    field_64 = 0;
-    field_60 = 0xffff;
+        clear(field_40[i], DAT_007372a4);
+    field_54 = 1;
+    field_3c = field_3e = (WORD)field_10[0x38 / 4];
+    field_5c = 0;
+    field_58 = 0xffff;
     return 1;
 }
 
@@ -98,10 +98,10 @@ int Class_007372b8::FUN_005466c0(WORD x, WORD y, WORD z, BYTE facing, int a)
 void Class_007372b8::FUN_00546730()
 {
     for (int i = 0; i < 3; i++)
-        if (field_48[i]) {
-            field_48[i]->field_38 = 0;
-            field_48[i]->FUN_0055afe0();
-            clear(field_48[i], DAT_007372a4);
+        if (field_40[i]) {
+            field_40[i]->field_30 = 0;
+            field_40[i]->FUN_0055afe0();
+            clear(field_40[i], DAT_007372a4);
         }
     FUN_004769e0();
 }
@@ -112,15 +112,15 @@ void Class_007372b8::FUN_005467b0(int a)
 {
     field_8++;
     for (int i = 0; i < 3; i++)
-        if (field_48[i]) {
-            field_48[i]->field_38 = 0;
-            field_48[i]->FUN_0055afe0();
-            clear(field_48[i], DAT_007372a4);
+        if (field_40[i]) {
+            field_40[i]->field_30 = 0;
+            field_40[i]->FUN_0055afe0();
+            clear(field_40[i], DAT_007372a4);
         }
     if (!a && (DAT_00a3ea10 & 4) && FUN_00546c50_s297())
-        DAT_00789cd0.remove(field_6c, (ByDeleting *)0, (ByDeleting *)0);
+        DAT_00789cd0.remove(field_64, (ByDeleting *)0, (ByDeleting *)0);
     if (field_4 & 4)
-        FUN_00477700(&field_28, &field_2e, 2);
+        FUN_00477700(&field_24, &field_2a, 2);
     Class_00730aec::FUN_00476a20(a);
     give_up();
 }
@@ -130,17 +130,17 @@ int Class_007372b8::FUN_005469b0(Class_0073d078 *stream)
     int result = FUN_00476a50(stream);
     if (!result)
         return result;
-    read_value(stream, field_44);
-    read_value(stream, field_46);
+    read_value(stream, field_3c);
+    read_value(stream, field_3e);
     int i;
     for (i = 0; i < 3; i++)
-        read_object(stream, field_48[i]);
+        read_object(stream, field_40[i]);
     for (i = 0; i < 2; i++)
-        read_value(stream, field_54[i]);
+        read_value(stream, field_4c[i]);
+    read_value(stream, field_54);
+    read_value(stream, field_58);
     read_value(stream, field_5c);
     read_value(stream, field_60);
-    read_value(stream, field_64);
-    read_value(stream, field_68);
     return 1;
 }
 
@@ -149,17 +149,17 @@ int Class_007372b8::FUN_00546ac0(Class_0073d078 *stream)
     int result = FUN_00476c70(stream);
     if (!result)
         return result;
-    write_value(stream, field_44);
-    write_value(stream, field_46);
+    write_value(stream, field_3c);
+    write_value(stream, field_3e);
     int i;
     for (i = 0; i < 3; i++)
-        stream->FUN_006ef0b0(field_48[i]);
+        stream->FUN_006ef0b0(field_40[i]);
     for (i = 0; i < 2; i++)
-        write_value(stream, field_54[i]);
+        write_value(stream, field_4c[i]);
+    write_value(stream, field_54);
+    write_value(stream, field_58);
     write_value(stream, field_5c);
     write_value(stream, field_60);
-    write_value(stream, field_64);
-    write_value(stream, field_68);
     return 1;
 }
 
@@ -172,9 +172,9 @@ Class_007372b8 *Class_007372b8::FUN_00546be0(int which)
 {
     if (!(field_4 & 1))
         return 0;
-    if (field_54[which] == *DAT_00789cc4[which])
+    if (field_4c[which] == *DAT_00789cc4[which])
         return 0;
-    field_54[which] = *DAT_00789cc4[which];
+    field_4c[which] = *DAT_00789cc4[which];
     return this;
 }
 
@@ -193,9 +193,9 @@ void Class_007372b8::FUN_00547360(int a, int b, int c)
 void Class_007372b8::FUN_005474c0()
 {
     if (FUN_00477690())
-        count_in(field_28.field_0 >> 10, field_28.field_2 >> 10, FUN_00477690()->field_1c);
+        count_in(field_24.field_0 >> 10, field_24.field_2 >> 10, FUN_00477690()->field_1c);
     else if (FUN_0049bd90_s316())
-        count_in(field_28.field_0 >> 10, field_28.field_2 >> 10, 15);
+        count_in(field_24.field_0 >> 10, field_24.field_2 >> 10, 15);
 }
 
 // Its place in the map: what's on its tiles, and its count in its cell
@@ -203,20 +203,20 @@ static __forceinline void off_map(Class_007372b8 *object)
 {
     FUN_00561ad0(object, -1, -1);
     if (object->FUN_00477690())
-        count_out(object->field_28.field_0 >> 10, object->field_28.field_2 >> 10,
+        count_out(object->field_24.field_0 >> 10, object->field_24.field_2 >> 10,
                   object->FUN_00477690()->field_1c);
     else if (object->FUN_0049bd90_s316())
-        count_out(object->field_28.field_0 >> 10, object->field_28.field_2 >> 10, 15);
+        count_out(object->field_24.field_0 >> 10, object->field_24.field_2 >> 10, 15);
 }
 
 static __forceinline void on_map(Class_007372b8 *object)
 {
     FUN_00561850(object, -1, -1);
     if (object->FUN_00477690())
-        count_in(object->field_28.field_0 >> 10, object->field_28.field_2 >> 10,
+        count_in(object->field_24.field_0 >> 10, object->field_24.field_2 >> 10,
                  object->FUN_00477690()->field_1c);
     else if (object->FUN_0049bd90_s316())
-        count_in(object->field_28.field_0 >> 10, object->field_28.field_2 >> 10, 15);
+        count_in(object->field_24.field_0 >> 10, object->field_24.field_2 >> 10, 15);
 }
 
 // On which side of a cell a tile is, by its place in it, in tiles
@@ -250,10 +250,10 @@ int Class_007372b8::FUN_00546c60(const Type_004127b0 *position, const BYTE *dire
     int on = how & 1;
     if (off)
         start(held, this);
-    if (field_5c) {
+    if (field_54) {
         if (off) {
-            if (on && !((field_28.field_0 ^ position->field_0) & ~0x3ff)
-                && !((position->field_2 ^ field_28.field_2) & ~0x3ff)) {
+            if (on && !((field_24.field_0 ^ position->field_0) & ~0x3ff)
+                && !((position->field_2 ^ field_24.field_2) & ~0x3ff)) {
                 on = 0;
                 off = 0;
             } else
@@ -271,7 +271,7 @@ int Class_007372b8::FUN_00546c60(const Type_004127b0 *position, const BYTE *dire
         if (off) {
             if (!on)
                 for (int i = 0; i < 3; i++)
-                    if (field_48[i])
+                    if (field_40[i])
                         FUN_005485f0(i);
             off_map(this);
         }
@@ -281,14 +281,14 @@ int Class_007372b8::FUN_00546c60(const Type_004127b0 *position, const BYTE *dire
         }
         if (on) {
             on_map(this);
-            int x = field_28.field_0 >> 8;
-            int y = field_28.field_2 >> 8;
+            int x = field_24.field_0 >> 8;
+            int y = field_24.field_2 >> 8;
             BYTE sides = FUN_005486d0(field_14->field_1ac[directions[0] >> 6], x, y);
             int i;
             for (i = 0; i < 3; i++)
-                if (field_48[i]) {
-                    across = field_48[i]->field_28.field_0 >> 10;
-                    down = field_48[i]->field_28.field_2 >> 10;
+                if (field_40[i]) {
+                    across = field_40[i]->field_24.field_0 >> 10;
+                    down = field_40[i]->field_24.field_2 >> 10;
                     if (across == x >> 2 && down == y >> 2) {
                         FUN_005485f0(i);
                         continue;
@@ -337,7 +337,7 @@ int Class_007372b8::FUN_00546c60(const Type_004127b0 *position, const BYTE *dire
                         break;
                     }
                     FUN_005484b0((x & ~3) + across * 4, (y & ~3) + down * 4,
-                                 field_28.field_4 >> 13);
+                                 field_24.field_4 >> 13);
                 }
         }
     }
@@ -360,7 +360,7 @@ void Class_007372b8::FUN_00547a70()
             if (kind == 0x18 || kind == 0x20 || kind == 0x28)
                 return;
         }
-        FUN_00547e30(&field_28, &field_2e, 1, 0);
+        FUN_00547e30(&field_24, &field_2a, 1, 0);
     }
 }
 
@@ -395,12 +395,12 @@ int Class_007372b8::FUN_00548560(Class_00739ec0 *part, int index)
     // The index found is dropped, as in 0x40d180
     int i;
     if (index == -1)
-        for (i = 0; i < 3 && field_48[i] != part; i++)
+        for (i = 0; i < 3 && field_40[i] != part; i++)
             ;
-    if (index < 3 && field_48[index] == part) {
-        field_48[index]->field_38 = 0;
-        field_48[index]->FUN_0055afe0();
-        clear(field_48[index], DAT_007372a4);
+    if (index < 3 && field_40[index] == part) {
+        field_40[index]->field_30 = 0;
+        field_40[index]->FUN_0055afe0();
+        clear(field_40[index], DAT_007372a4);
     }
     return 1;
 }
@@ -408,16 +408,16 @@ int Class_007372b8::FUN_00548560(Class_00739ec0 *part, int index)
 int Class_007372b8::FUN_005485f0(int index)
 {
     if (index != -1) {
-        field_48[index]->field_38 = 0;
-        field_48[index]->FUN_0055afe0();
-        clear(field_48[index], DAT_007372a4);
+        field_40[index]->field_30 = 0;
+        field_40[index]->FUN_0055afe0();
+        clear(field_40[index], DAT_007372a4);
         return 1;
     }
     for (int i = 0; i < 3; i++)
-        if (field_48[i]) {
-            field_48[i]->field_38 = 0;
-            field_48[i]->FUN_0055afe0();
-            clear(field_48[i], DAT_007372a4);
+        if (field_40[i]) {
+            field_40[i]->field_30 = 0;
+            field_40[i]->FUN_0055afe0();
+            clear(field_40[i], DAT_007372a4);
         }
     return 1;
 }
@@ -427,11 +427,11 @@ int Class_007372b8::FUN_005485f0(int index)
 // column at bits 30 and 31
 int Class_007372b8::FUN_005487b0(int x, int y, unsigned layer)
 {
-    if ((unsigned)(field_28.field_4 >> 13) != layer)
+    if ((unsigned)(field_24.field_4 >> 13) != layer)
         return 0;
-    DWORD footprint = field_14->field_1ac[field_2e >> 6];
-    int column = (footprint >> 30) - (field_28.field_0 >> 8) + x;
-    int row = ((footprint >> 28) & 3) - (field_28.field_2 >> 8) + y;
+    DWORD footprint = field_14->field_1ac[field_2a >> 6];
+    int column = (footprint >> 30) - (field_24.field_0 >> 8) + x;
+    int row = ((footprint >> 28) & 3) - (field_24.field_2 >> 8) + y;
     if ((column & ~3) || (row & ~3))
         return 0;
     return (footprint & (1 << (15 - row * 4 - column)) & 0xffff) != 0;
@@ -439,7 +439,7 @@ int Class_007372b8::FUN_005487b0(int x, int y, unsigned layer)
 
 int Class_007372b8::FUN_00548850(int x, int y)
 {
-    DWORD footprint = field_14->field_1ac[field_2e >> 6];
+    DWORD footprint = field_14->field_1ac[field_2a >> 6];
     int column = (footprint >> 30) + x;
     int row = ((footprint >> 28) & 3) + y;
     if ((column & ~3) || (row & ~3))
@@ -457,15 +457,15 @@ int Class_007372b8::FUN_0054a1c0(const Type_004127b0 *position, int b, int amoun
         damage = (int)(100 - field_10[0x40 / 4]) * amount / 100;
     else
         damage = amount;
-    field_44 -= damage;
-    if ((short)field_44 <= 0) {
-        field_44 = 0;
+    field_3c -= damage;
+    if ((short)field_3c <= 0) {
+        field_3c = 0;
         FUN_004778d0(0, kinds);
         return 1;
     }
-    if (field_44 < field_46 / 2 && field_10[0x24 / 4] != -1
-        && DAT_00767a50 > (unsigned)(field_64 + 100)) {
-        field_64 = DAT_00767a50;
+    if (field_3c < field_3e / 2 && field_10[0x24 / 4] != -1
+        && DAT_00767a50 > (unsigned)(field_5c + 100)) {
+        field_5c = DAT_00767a50;
         FUN_0054a070(position, b);
     }
     return 0;
@@ -473,18 +473,18 @@ int Class_007372b8::FUN_0054a1c0(const Type_004127b0 *position, int b, int amoun
 
 WORD Class_007372b8::FUN_0054b6a0()
 {
-    return field_46;
+    return field_3e;
 }
 
 int Class_007372b8::FUN_0054b6c0(WORD bits)
 {
-    return field_60 & bits;
+    return field_58 & bits;
 }
 
 // Its height on top: its mesh's first cell's above it
 int Class_007372b8::FUN_0054b700()
 {
-    return (WORD)field_14->field_17c[0] * 2 + field_28.field_4;
+    return (WORD)field_14->field_17c[0] * 2 + field_24.field_4;
 }
 
 int Class_007372b8::FUN_0054bcc0(int a, int b, int c, int d)
@@ -521,16 +521,16 @@ static __forceinline void stand(int what, int x, int y, int layer)
 void Class_007372b8::FUN_00547380(int what, int x, int y, int layer, int facing)
 {
     if (layer == -1 || y == -1 || x == -1) {
-        x = field_28.field_0 >> 8;
-        y = field_28.field_2 >> 8;
-        layer = field_28.field_4 >> 13;
+        x = field_24.field_0 >> 8;
+        y = field_24.field_2 >> 8;
+        layer = field_24.field_4 >> 13;
     }
-    if (field_5c) {
+    if (field_54) {
         stand(what, x, y, layer);
         return;
     }
     if (facing == -1)
-        facing = field_2e;
+        facing = field_2a;
     int bit = 0x8000;
     DWORD footprint = field_14->field_1ac[facing >> 6];
     int row_at = (footprint >> 28) & 3;
@@ -577,7 +577,7 @@ int Class_007372b8::FUN_00547c50(int x, int y, int layer)
         int ground = DAT_008dc8a0[y][x] & 0xf;
         if (ground == 5) {
             FUN_00549510(x, y, 0, &bridge);
-            height = ((Class_007372b8 *)bridge)->field_28.field_4;
+            height = ((Class_007372b8 *)bridge)->field_24.field_4;
         } else {
             Type_00547ba0 function = FUN_00547ba0(ground);
             Type_004127b0 position(x * 256 + 0x80, y * 256 + 0x80, 0);
@@ -609,7 +609,7 @@ extern "C" int __stdcall FUN_00547d50(int x, int y)
     int ground = DAT_008dc8a0[y][x] & 0xf;
     if (ground == 5) {
         FUN_00549510(x, y, 0, &bridge);
-        height = ((Class_007372b8 *)bridge)->field_28.field_4;
+        height = ((Class_007372b8 *)bridge)->field_24.field_4;
     } else {
         Type_00547ba0 function = height_on(ground);
         Type_004127b0 position(x * 256 + 0x80, y * 256 + 0x80, 0);
@@ -622,18 +622,18 @@ extern "C" int __stdcall FUN_00547d50(int x, int y)
 int Class_007372b8::FUN_005484b0(int a, int b, int c)
 {
     for (int i = 0; i < 3; i++)
-        if (!field_48[i]) {
+        if (!field_40[i]) {
             Class_00739ec0 *part = (Class_00739ec0 *)FUN_006f32e0(sizeof(Class_00739ec0));
             if (part)
                 part = part->FUN_0055ae50();
             if (!part)
                 return 0;
-            if (field_48[i])
-                field_48[i]->give_up();
-            field_48[i] = part;
-            if (!field_48[i]->FUN_0055aea0(this))
+            if (field_40[i])
+                field_40[i]->give_up();
+            field_40[i] = part;
+            if (!field_40[i]->FUN_0055aea0(this))
                 return 0;
-            field_48[i]->FUN_0049bd80(a, b, c, 0, 1);
+            field_40[i]->FUN_0049bd80(a, b, c, 0, 1);
             return 1;
         }
     return 0;
@@ -666,37 +666,37 @@ static __forceinline void place_with(const Type_004127b0 &place, const Type_0041
 void Class_007372b8::FUN_00549e80(int slot, Type_004127b0 *out)
 {
     Type_004127b0 at(0, 0, 0);
-    field_14->FUN_005f0030(slot + 24, field_2e, &at);
-    place_with(field_28, at, out);
+    field_14->FUN_005f0030(slot + 24, field_2a, &at);
+    place_with(field_24, at, out);
 }
 
 void Class_007372b8::FUN_00549ef0(Type_004127b0 *out)
 {
-    out->field_0 = field_28.field_0;
-    out->field_2 = field_28.field_2;
-    out->field_4 = field_28.field_4 + field_14->field_17c[0];
+    out->field_0 = field_24.field_0;
+    out->field_2 = field_24.field_2;
+    out->field_4 = field_24.field_4 + field_14->field_17c[0];
 }
 
 int Class_007372b8::FUN_00549f20(const Type_004127b0 *from, Type_004127b0 *out)
 {
     Type_004127b0 at(0, 0, 0);
-    field_14->FUN_005f0030(24, field_2e, &at);
-    place_with(field_28, at, out);
+    field_14->FUN_005f0030(24, field_2a, &at);
+    place_with(field_24, at, out);
     return 0;
 }
 
 void Class_007372b8::FUN_00549f90(int slot, Type_004127b0 *out)
 {
     Type_004127b0 at(0, 0, 0);
-    field_14->FUN_005f0030(slot + 28, field_2e, &at);
-    place_with(field_28, at, out);
+    field_14->FUN_005f0030(slot + 28, field_2a, &at);
+    place_with(field_24, at, out);
 }
 
 int Class_007372b8::FUN_0054a000(const Type_004127b0 *from, Type_004127b0 *out)
 {
     Type_004127b0 at(0, 0, 0);
-    field_14->FUN_005f0030(28, field_2e, &at);
-    place_with(field_28, at, out);
+    field_14->FUN_005f0030(28, field_2a, &at);
+    place_with(field_24, at, out);
     return 0;
 }
 
@@ -711,7 +711,7 @@ void Class_007372b8::FUN_0054a070(const Type_004127b0 *position, int slot)
         FUN_00477800(position, &at);
     else
         FUN_00549f90(slot, &at);
-    puffs->FUN_00477700(&at, &field_2e, 1);
+    puffs->FUN_00477700(&at, &field_2a, 1);
     if ((FUN_00404110() & 0xc00101) == 0xc00101 || FUN_0049bd90_s45()) {
         puffs->FUN_00546110();
         puffs->FUN_00545d80(this);
@@ -724,7 +724,7 @@ int Class_007372b8::FUN_0054a160(Class_00732114 *shot, const Type_004127b0 *posi
 {
     *held = 0;
     if (now && shot->FUN_0049d6b0() == 1)
-        field_68 = 0;
+        field_60 = 0;
     if (shot->FUN_0049d6b0() != 12)
         return Class_007372b8::FUN_0054a1c0(position, b, amount, kinds);
     return 0;
@@ -732,7 +732,7 @@ int Class_007372b8::FUN_0054a160(Class_00732114 *shot, const Type_004127b0 *posi
 
 int Class_007372b8::FUN_0054a260(int amount)
 {
-    return Class_007372b8::FUN_0054a1c0(&field_28, 0, amount, 4);
+    return Class_007372b8::FUN_0054a1c0(&field_24, 0, amount, 4);
 }
 
 // A mask's bits' values in a table joined, from bit 15 down
@@ -795,8 +795,8 @@ extern "C" void __stdcall FUN_0054a320(unsigned __int64 bits, int x, int y, RECT
 
 int Class_007372b8::FUN_0054a3e0(int a, int b, int c)
 {
-    return FUN_0054a420(field_28.field_0 >> 8, field_28.field_2 >> 8, field_28.field_4 >> 13,
-                        field_2e, a, b, c);
+    return FUN_0054a420(field_24.field_0 >> 8, field_24.field_2 >> 8, field_24.field_4 >> 13,
+                        field_2a, a, b, c);
 }
 
 // A tile's bits in eight rows of eight, by a footprint's bit: itself and the
@@ -806,7 +806,7 @@ extern "C" const unsigned __int64 DAT_00748f60[16];
 // Whether a point is beside its footprint, on one of the four sides
 int Class_007372b8::FUN_0054a420(int x, int y, int layer, BYTE facing, int a, int b, int c)
 {
-    if (field_5c) {
+    if (field_54) {
         if ((size_of(a - x) == 1 && size_of(b - y) == 0 || size_of(a - x) == 0 && size_of(b - y) == 1)
             && c == layer)
             return 1;
@@ -833,41 +833,41 @@ int Class_007372b8::FUN_0054a420(int x, int y, int layer, BYTE facing, int a, in
 
 int Class_007372b8::FUN_0054a5c0(const Type_004127b0 *from, int kind, Type_004127b0 *found)
 {
-    return FUN_0054a660(field_28.field_0 >> 8, field_28.field_2 >> 8, field_28.field_4 >> 13,
-                        field_2e, from, kind, -1, -1, -1, -1, found);
+    return FUN_0054a660(field_24.field_0 >> 8, field_24.field_2 >> 8, field_24.field_4 >> 13,
+                        field_2a, from, kind, -1, -1, -1, -1, found);
 }
 
 int Class_007372b8::FUN_0054a610(const Type_004127b0 *from, int kind, int c, int d, int e, int f,
                                  Type_004127b0 *found)
 {
-    return FUN_0054a660(field_28.field_0 >> 8, field_28.field_2 >> 8, field_28.field_4 >> 13,
-                        field_2e, from, kind, c, d, e, f, found);
+    return FUN_0054a660(field_24.field_0 >> 8, field_24.field_2 >> 8, field_24.field_4 >> 13,
+                        field_2a, from, kind, c, d, e, f, found);
 }
 
 int Class_007372b8::FUN_0054b2a0(int a, int b, int c)
 {
-    return FUN_0054b2e0(field_28.field_0 >> 8, field_28.field_2 >> 8, field_28.field_4 >> 13,
-                        field_2e, a, b, c);
+    return FUN_0054b2e0(field_24.field_0 >> 8, field_24.field_2 >> 8, field_24.field_4 >> 13,
+                        field_2a, a, b, c);
 }
 
 WORD Class_007372b8::FUN_0054b690()
 {
-    return field_44;
+    return field_3c;
 }
 
 WORD Class_007372b8::FUN_0054b6e0()
 {
-    return field_60;
+    return field_58;
 }
 
 void Class_007372b8::FUN_0054b6b0(WORD hp)
 {
-    field_44 = hp;
+    field_3c = hp;
 }
 
 void Class_007372b8::FUN_0054b6f0(WORD bits)
 {
-    field_60 = bits;
+    field_58 = bits;
 }
 
 // Two tiles a byte, the even one in the high four bits: 0, or how many 64s
@@ -954,9 +954,9 @@ extern "C" int __stdcall FUN_0054b730(const RECT *area, int layer)
                 let_go(old);
                 if (!object->FUN_0049bd90_s324())
                     continue;
-                Type_004127b0 position(object->field_28.field_0, object->field_28.field_2,
-                                       object->field_28.field_4);
-                if (object->field_5c) {
+                Type_004127b0 position(object->field_24.field_0, object->field_24.field_2,
+                                       object->field_24.field_4);
+                if (object->field_54) {
                     int tile_x = position.tile_x();
                     int tile_y = position.tile_y();
                     if (tile_x >= wide.left && tile_x <= wide.right && tile_y >= wide.top
@@ -995,9 +995,9 @@ extern "C" int __stdcall FUN_0054ba20(const RECT *area, int layer)
                 Class_007372b8 *old = object;
                 start(object, ((Class_00730aec *)cell->field_4[i])->FUN_004775a0());
                 let_go(old);
-                Type_004127b0 position(object->field_28.field_0, object->field_28.field_2,
-                                       object->field_28.field_4);
-                if (object->field_5c) {
+                Type_004127b0 position(object->field_24.field_0, object->field_24.field_2,
+                                       object->field_24.field_4);
+                if (object->field_54) {
                     int tile_x = position.tile_x();
                     int tile_y = position.tile_y();
                     if (!(tile_x >= wide.left && tile_x <= wide.right && tile_y >= wide.top

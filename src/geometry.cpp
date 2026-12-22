@@ -353,12 +353,12 @@ void Class_0073af5c::FUN_006070e0()
 // ground: its reach ahead, half of it in the tunnels
 void Class_0073af5c::FUN_006060e0(const Class_00730aec *object)
 {
-    BYTE on = object->field_40;
+    BYTE on = object->field_38;
     if (!(on & 0xf))
         return;
-    int direction = object->field_2e;
-    int x = object->field_28.field_0;
-    int y = object->field_28.field_2;
+    int direction = object->field_2a;
+    int x = object->field_24.field_0;
+    int y = object->field_24.field_2;
     for (int i = 0; i < 4; i++) {
         if (!(on & 1 << i) || field_1e0[i + 12].field_0[0] == NO_PLACE)
             continue;
@@ -383,12 +383,12 @@ void Class_0073af5c::FUN_006060e0(const Class_00730aec *object)
 // The omnis (the high four)
 void Class_0073af5c::FUN_00606fc0(const Class_00730aec *object)
 {
-    BYTE on = object->field_40;
+    BYTE on = object->field_38;
     if (!(on & 0xf0))
         return;
-    int x = object->field_28.field_0;
-    int direction = object->field_2e;
-    int y = object->field_28.field_2;
+    int x = object->field_24.field_0;
+    int direction = object->field_2a;
+    int y = object->field_24.field_2;
     for (int i = 0; i < 4; i++) {
         if (!(on & 0x10 << i) || field_1e0[i + 16].field_0[0] == NO_PLACE)
             continue;

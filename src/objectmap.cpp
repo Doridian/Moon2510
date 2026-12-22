@@ -49,9 +49,9 @@ extern "C" void FUN_0054bf50()
 void Class_007372b8::FUN_0054c020()
 {
     if ((DAT_00a3ea10 & 4) && FUN_00546c50_s297()) {
-        if (field_6c == -1)
-            field_6c = DAT_00748ed8++;
-        hold(DAT_00789cd0.at(field_6c), (Class_0073d150 *)this);
+        if (field_64 == -1)
+            field_64 = DAT_00748ed8++;
+        hold(DAT_00789cd0.at(field_64), (Class_0073d150 *)this);
     }
 }
 
@@ -59,7 +59,7 @@ void Class_007372b8::FUN_0054c020()
 void Class_007372b8::FUN_0054c140()
 {
     if ((DAT_00a3ea10 & 4) && FUN_00546c50_s297())
-        DAT_00789cd0.remove(field_6c, (ByDestructor *)0, (Inline *)0);
+        DAT_00789cd0.remove(field_64, (ByDestructor *)0, (Inline *)0);
 }
 
 extern "C" Class_0073d150 *__stdcall FUN_0054c2a0(unsigned number)

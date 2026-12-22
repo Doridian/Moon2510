@@ -1482,21 +1482,21 @@ extern "C" int __stdcall GetPositionX_53(Class_00730aec *unit)
 {
     if (!unit)
         return 0;
-    return unit->field_28.field_0 >> 8;
+    return unit->field_24.field_0 >> 8;
 }
 
 extern "C" int __stdcall GetPositionY_52(Class_00730aec *unit)
 {
     if (!unit)
         return 0;
-    return unit->field_28.field_2 >> 8;
+    return unit->field_24.field_2 >> 8;
 }
 
 extern "C" int __stdcall GetPositionZ_51(Class_00730aec *unit)
 {
     if (!unit)
         return 0;
-    return unit->field_28.field_4 >> 13;
+    return unit->field_24.field_4 >> 13;
 }
 
 extern "C" const char DAT_00749d18[];   // IsInWorld
@@ -1682,21 +1682,21 @@ extern "C" int __stdcall FUN_004c6550(Class_00733594 *unit, int index, int a, Cl
 extern "C" int __stdcall GetPositionZ_301(Class_00733594 *unit)
 {
     if (unit && unit->field_114.field_8)
-        return unit->field_114.field_4[0].field_0->field_28.field_4 >> 13;
+        return unit->field_114.field_4[0].field_0->field_24.field_4 >> 13;
     return unit->field_140;
 }
 
 extern "C" int __stdcall GetPositionY_302(Class_00733594 *unit)
 {
     if (unit && unit->field_114.field_8)
-        return unit->field_114.field_4[0].field_0->field_28.field_2 >> 8;
+        return unit->field_114.field_4[0].field_0->field_24.field_2 >> 8;
     return unit->field_13c;
 }
 
 extern "C" int __stdcall GetPositionX_303(Class_00733594 *unit)
 {
     if (unit && unit->field_114.field_8)
-        return unit->field_114.field_4[0].field_0->field_28.field_0 >> 8;
+        return unit->field_114.field_4[0].field_0->field_24.field_0 >> 8;
     return unit->field_138;
 }
 

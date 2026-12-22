@@ -30,7 +30,7 @@ static __forceinline Class_0072c744 *numbered(Class_00733b90 *part, int number)
     int i = -1;
     while (list->FUN_00455890(&i)) {
         Class_0072c744 *building = building_at(list->field_0, i);
-        if (building->field_2ec == number)
+        if (building->field_2f0 == number)
             return building;
     }
     return 0;
@@ -44,7 +44,7 @@ static __forceinline int count_of(Class_00733b90 *part, int kind)
     int count = 0;
     int i = -1;
     while (list->FUN_00455890(&i))
-        if ((building_at(list->field_0, i)->field_2ec & (int)0xffff0000) == kind << 16)
+        if ((building_at(list->field_0, i)->field_2f0 & (int)0xffff0000) == kind << 16)
             count++;
     return count;
 }
@@ -54,7 +54,7 @@ static __forceinline int count_inline(Class_00733b90 *part, int kind)
     int count = 0;
     int i = -1;
     while (List<ByDeleting>::next_live(*list, i))
-        if ((building_at(*list, i)->field_2ec & (int)0xffff0000) == kind << 16)
+        if ((building_at(*list, i)->field_2f0 & (int)0xffff0000) == kind << 16)
             count++;
     return count;
 }
@@ -134,7 +134,7 @@ void Class_0073ab3c::FUN_00586280()
                 int needed = building->values()->field_d4;
                 int used = supplier->FUN_00422d70();
                 if (supplier->FUN_00422d30() - used < needed) {
-                    int number = supplier->field_2ec;
+                    int number = supplier->field_2f0;
                     int count = supplier->FUN_0042efe0() + 1;
                     plan_carried(this, number, count);
                     field_1cc &= ~0x10;
@@ -149,10 +149,10 @@ void Class_0073ab3c::FUN_00586280()
                 next_random();
             }
             if (next_random() & 1 && field_44->field_8->field_2c == 1 && count_inline(field_44, 1) > 0)
-                FUN_0057d390(4, -1, building->field_28.field_0 >> 8, building->field_28.field_2 >> 8,
+                FUN_0057d390(4, -1, building->field_24.field_0 >> 8, building->field_24.field_2 >> 8,
                              0xff);
             else
-                FUN_0057d390(1, -1, building->field_28.field_0 >> 8, building->field_28.field_2 >> 8,
+                FUN_0057d390(1, -1, building->field_24.field_0 >> 8, building->field_24.field_2 >> 8,
                              0xff);
         }
     } else
@@ -183,8 +183,8 @@ static __forceinline Class_0072c744 *enemy_building(Class_0073ab3c *ai, int kind
 static __forceinline void fire(Class_0072c744 *launcher, int type, Class_0072c744 *target)
 {
     Class_0072dd94 *command = make_command(type);
-    command->field_10[0] = target->field_28.field_0 >> 8;
-    command->field_10[1] = target->field_28.field_2 >> 8;
+    command->field_10[0] = target->field_24.field_0 >> 8;
+    command->field_10[1] = target->field_24.field_2 >> 8;
     launcher->FUN_005463a0_s346(command);
     release(command);
 }

@@ -3,6 +3,10 @@
 // Class_0072b6fc and the classes deriving from it have that slot: the other
 // classes on the counted base stop at 329 slots or fewer.
 //
+// The comments' slot numbers and offsets, and the numbers in names as _s119,
+// are the first game's, as the functions' addresses are; those in LS_ names
+// are Lost Souls'.
+//
 // The slots are written by tools/vtable.py (0072b6fc 0073d150 --base
 // 00730aec=0073d150): each class declares the slots it adds, named by the
 // function in its own vtable, arguments counted from that function's ret N.
@@ -47,7 +51,7 @@ public:
     virtual int FUN_004a7da0_s14();
     virtual int FUN_00547ac0_s15(Class_0073a940 *level);  // a level going (0x40c510)
     virtual void FUN_00476a20(int a);
-    virtual int FUN_00547ac0_s17(Class_0073d150 *object);   // a shot coming at it (0x49cd60)
+    virtual BYTE FUN_00547ac0_s17(Class_0073d150 *object);   // a shot coming at it (0x49cd60)
     virtual int FUN_005e4480(Class_0073d150 *object, Class_0073d150 *other);    // 0x410b20's
     virtual int FUN_004a7da0_s19();
     virtual void FUN_00477de0(BYTE a);  // its +0x40 set
@@ -71,9 +75,11 @@ public:
     virtual int FUN_00630160_s34(Class_00730aec *a, int b);
     virtual int FUN_005463a0_s35(int a);
     virtual int FUN_00630160_s36(int a, int b);
+    virtual int LS_00557310_s37();
     virtual Class_00733b90 *FUN_00477690();  // its player's part: GetNumberOfUnits'
     virtual int FUN_004776b0(Class_00733b90 *part);     // its player's part set
     virtual int FUN_0049bd90();
+    virtual BYTE FUN_00546c40();        // a vehicle's +0x179
     virtual int FUN_004776d0(int a);
     virtual int FUN_00477740(WORD x, WORD y, BYTE a);   // moved by so much
     virtual int FUN_00477700(const Type_004127b0 *position, const BYTE *directions,
@@ -106,6 +112,8 @@ public:
     virtual int FUN_004786b0();        // its position's x and y
     virtual int FUN_004786c0();
     virtual int FUN_0049bd80_s67(int a, int b, int c, int d, int e);
+    virtual int LS_00479f80(int a, int b, int c, const Type_004127b0 *position, int d);    // a unit's
+                                        // next slot calls it with its own position
     virtual int FUN_004786d0_s68(int a, int b, int c, int d);
     virtual int FUN_004a7da0_s69();
     virtual int FUN_0049bd90_s70();
@@ -115,6 +123,7 @@ public:
     virtual int FUN_005463a0_s74(int a);
     virtual int FUN_00630160_s75(int a, int b);
     virtual Class_0073d150 *FUN_00630160_s76(int a, int b);  // 0x4b74b0's
+    virtual int LS_00479f90_s80(int a, int b);
     virtual int Wait(int a);            // so many ticks: Class_0073619c's action 1 (0x536690)
     virtual int IsWaiting();            // in action 1's state (0x5366d0)
     virtual int FUN_00547ac0_s79(int a);
@@ -135,6 +144,8 @@ public:
     virtual int FUN_0049bd90_s94();
     virtual int DistanceTo(int a, int b);   // to a point (0x536e30)
     virtual int FUN_004a7da0_s96();
+    virtual int LS_006ccd70_s101(int a);
+    virtual int LS_00557310_s102();
     virtual int MoveToPoint(int a, int b, int c);   // the vehicles' action 2 (0x4b5930)
     virtual int FUN_004c62b0_s98(int a, int b, int c);
     virtual int FUN_004c62b0_s99(int a, int b, int c);
@@ -156,7 +167,9 @@ public:
     virtual int FUN_00478710();        // its +0x2e
     virtual int FUN_00547ac0_s116(int a);
     virtual int FUN_00667c90_s117(int a, int b, int c);
+    virtual int LS_00557310_s124();
     virtual int FUN_004a7da0_s118();
+    virtual int LS_00557310_s126();
     virtual int FUN_0049bd90_s119();
     virtual int FUN_005463a0_s120(int a);
     virtual int FUN_005463a0_s121(int a);
@@ -169,6 +182,7 @@ public:
     virtual int FUN_00547ac0_s128(int a);
     virtual int FUN_005463a0_s129(int a);
     virtual int FUN_005463a0_s130(int a);
+    virtual int LS_00478fe0_s139(int a);
     virtual int FUN_0049bd90_s131();
     virtual int FUN_0049bd90_s132();
     virtual int FUN_0049bd90_s133();
@@ -184,6 +198,9 @@ public:
     virtual int FUN_005463a0_s143(int a);
     virtual int FUN_0049bd90_s144();
     virtual int FUN_0049bd90_s145();
+    virtual int LS_00557310_s155();
+    virtual int LS_00557310_s156();
+    virtual int LS_00557310_s157();
     virtual int FUN_00547ac0_s146(int a);
     virtual int FUN_0049bd90_s147();
     virtual int FUN_0049bd90_s148();
@@ -272,6 +289,8 @@ public:
     virtual int FUN_0049bd90_s231();
     virtual int FUN_0049bd90_s232();
     virtual int FUN_0049bd90_s233();
+    virtual int LS_00557310_s246();
+    virtual int LS_00557310_s247();
     virtual int FUN_005463a0_s234(Class_0073d150 *a);
     virtual int FUN_005463a0_s235(Class_0073d150 *a);
     virtual int FUN_005463a0_s236(Class_0073d150 *a);
@@ -328,6 +347,23 @@ public:
     virtual int FUN_0049bd90_s287();
     virtual int FUN_0049bd90_s288();
     virtual int FUN_0049bd90_s289();
+    virtual int LS_00479fe0_s304(int a, int b, int c);
+    virtual int LS_00479fe0_s305(int a, int b, int c);
+    virtual int LS_00479fe0_s306(int a, int b, int c);
+    virtual int LS_00557310_s307();
+    virtual int LS_00557310_s308();
+    virtual int LS_00557310_s309();
+    virtual int LS_00557310_s310();
+    virtual int LS_00479fd0_s311(int a, int b, int c);
+    virtual int LS_00479fd0_s312(int a, int b, int c);
+    virtual int LS_00479fa0_s313(int a, int b, int c, int d);
+    virtual int LS_00557310_s314();
+    virtual int LS_00557310_s315();
+    virtual int LS_00557310_s316();
+    virtual int LS_00479fe0_s317(int a, int b, int c);
+    virtual int LS_00479fc0_s318();
+    virtual int LS_00479fe0_s319(int a, int b, int c);
+    virtual int LS_00479fc0_s320();
 
     int FUN_00536ae0();                 // the bit 0x20 of +0x10's +0x54
     static const Vftable vftable;
@@ -335,8 +371,8 @@ public:
     // Made part of an object, unless it's one's already
     __forceinline void set_owner(Class_00730aec *owner)
     {
-        if (!owner || !field_38)
-            field_38 = owner;
+        if (!owner || !field_30)
+            field_30 = owner;
     }
     Class_00730aec *FUN_004767c0();     // the constructor
     void FUN_004768b0();                // the destructor
@@ -372,22 +408,20 @@ public:
                                         // +0xcf while bit 3 of +4 is set (0x411e50)
     BYTE unknown_1d[3];
     unsigned field_20;                  // the tick 0x4778a0 set bits at
-    unsigned field_24;                  // the tick 0x477830 did
-    Type_004127b0 field_28;             // its position: cleared by the constructor (0x4767c0)
-    BYTE field_2e;                      // 0x537520 returns it (through 0x537540); the
-    BYTE field_2f;                      // constructor clears the three
-    BYTE field_30;
-    BYTE unknown_31[3];
-    float field_34;                     // 1 from the constructor
-    Class_00730aec *field_38;           // the object it's on or a part of (0x45e1b0), or 0
+    Type_004127b0 field_24;             // its position: cleared by the constructor (0x4767c0)
+    BYTE field_2a;                      // 0x537520 returns it (through 0x537540); the
+    BYTE field_2b;                      // constructor clears the three
+    BYTE field_2c;
+    BYTE unknown_2d[3];
+    Class_00730aec *field_30;           // the object it's on or a part of (0x45e1b0), or 0
     union {
-        BYTE field_3c[4];               // the current frames of the mesh's four animations
-        DWORD field_3c_all;
+        BYTE field_34[4];               // the current frames of the mesh's four animations
+        DWORD field_34_all;
     };
-    BYTE field_40;                      // the mesh's lights that shine: spots, then omnis, a bit
+    BYTE field_38;                      // the mesh's lights that shine: spots, then omnis, a bit
                                         // each (0x6060e0, 0x606fc0); slot 20's argument
                                         // (0x410bb0) sets it: 0 or 0xff; 0xff from the constructor
-    BYTE unknown_41[3];                 // objects of this class alone are 0x44 bytes
+    BYTE unknown_39[3];                 // objects of this class alone are 0x44 bytes
                                         // (0x739ec0's)
 };
 
@@ -459,7 +493,6 @@ public:
     virtual int FUN_0054bcc0(int a, int b, int c, int d);
     virtual int FUN_00546bc0();
     virtual int FUN_005463a0_s292(int a);
-    virtual int FUN_00546c40();
     virtual int FUN_00546c40_s294();
     virtual int FUN_0049bd90_s295();
     virtual int FUN_00546c50();
@@ -476,6 +509,7 @@ public:
     virtual int FUN_004be0c0(int a);
     virtual int FUN_005463a0_s306(int a);
     virtual int FUN_005463a0_s307(int a);
+    virtual int LS_004ede90();
     virtual void FUN_0054b6f0(WORD players);    // a building's two objects' (0x41b440)
     virtual int FUN_00547ac0_s309(int a);
     virtual int FUN_00547ac0_s310(int a);
@@ -501,19 +535,19 @@ public:
     int FUN_00547c50(int x, int y, int layer);  // the height of the ground at a tile
     int FUN_00637f40();                 // its +0x6c
 
-    WORD field_44;                      // the hit points: slot 48 (0x54b690), GetHP's
-    WORD field_46;                      // the most it can have, without its rank's (0x410220)
-    Class_00739ec0 *field_48[3];        // counted; each one's +0x38 is this object
-    int field_54[2];                    // by 0x546be0: the last value it saw of a counter
-    int field_5c;                       // whether its footprint is one tile (0x40c020): an
+    WORD field_3c;                      // the hit points: slot 48 (0x54b690), GetHP's
+    WORD field_3e;                      // the most it can have, without its rank's (0x410220)
+    Class_00739ec0 *field_40[3];        // counted; each one's +0x38 is this object
+    int field_4c[2];                    // by 0x546be0: the last value it saw of a counter
+    int field_54;                       // whether its footprint is one tile (0x40c020): an
                                         // order for one takes 1 of the room, else 3 (0x46b560)
-    WORD field_60;                      // the players who see it, by bit; with +0xc4, a
+    WORD field_58;                      // the players who see it, by bit; with +0xc4, a
                                         // building's +0x130 is the two together
-    BYTE unknown_62[2];
-    int field_64;
-    BYTE field_68;                      // halved as it turns (0x4233c0)
-    BYTE unknown_69[3];
-    DWORD field_6c;                     // -1 from the constructor (0x546520); what the
+    BYTE unknown_5a[2];
+    int field_5c;
+    BYTE field_60;                      // halved as it turns (0x4233c0)
+    BYTE unknown_61[3];
+    DWORD field_64;                     // -1 from the constructor (0x546520); what the
                                         // multiplayer encoder (0x491f80) sends for a unit
 };
 
@@ -543,9 +577,12 @@ public:
     virtual int FUN_0040df70(Class_0072dd94 *command);  // a command carried out
     virtual void FUN_0040e4b0(Class_0072dd94 *command, int done);
     virtual int FUN_00547ac0_s350(int a);
+    virtual void LS_00415d10(BYTE a);   // its +0xc8 set
+    virtual BYTE LS_00415d20();         // and given
     virtual int FUN_00415120();
     virtual int FUN_004151b0();
     virtual int FUN_00411b00(int a);
+    virtual void FUN_0040ed90();        // 0x414ec0's, on the surface
     virtual int FUN_004a7da0_s354();
     virtual void FUN_00411e50();
     virtual void FUN_00411e70();
@@ -554,6 +591,7 @@ public:
     virtual void FUN_00410640(int on, int told);
     virtual int ChangePlayer(Class_00733b90 *player, int b);   // ChangePlayer's and GiveTo's (b 1)
     virtual int FUN_00547ac0_s361(Class_00731024 *commands);   // the commands it can be given added
+    virtual int LS_00478fe0_s396(int a);
     virtual int FUN_00630160_s362(int a, int b);
 
     static const Vftable vftable;
@@ -643,7 +681,6 @@ public:
     void move_with(int a);
     int recover(int a);
     void recharge();
-    void FUN_0040ed90();                // 0x414ec0's, on the surface
     void FUN_0040f650();                // and in a tunnel
     // Whether each tile it samples on the straight line between two points has
     // the bit 19: is dug
@@ -711,49 +748,52 @@ public:
     int FUN_0040eaf0(int a);            // the tick of an artefact's carrier: without its
                                         // base's, its command and its weapons
 
-    Class_00733b90 *field_70;           // its player's part (slot 38, 0x40de70); while 0,
+    Class_00733b90 *field_68;           // its player's part (slot 38, 0x40de70); while 0,
                                         // a building looks for no source (0x41efa0)
-    Class_00733594 *field_74;           // the unit whose list it's in, or 0 (0x40df00)
-    Class_00730aec *field_78[4];        // counted (the constructor 0x40bb80 sets each to
+    Class_00733594 *field_6c;           // the unit whose list it's in, or 0 (0x40df00)
+    Class_00730aec *field_70[4];        // counted (the constructor 0x40bb80 sets each to
                                         // 0x72b6d8's): the ammunition, slot 58 (0x410320),
                                         // is the sum of their slot 58s
-    Class_00730aec *field_88[4];        // set and counted the same way
-    int field_98;                       // slots 11 and 12's
-    Type_00675a30 *field_9c;            // counted: by its values' +0x5c, if its player
+    Class_00730aec *field_80[4];        // set and counted the same way
+    int field_90;                       // slots 11 and 12's
+    Type_00675a30 *field_94;            // counted: by its values' +0x5c, if its player
                                         // has any (+0x50, 0x40c260)
-    BYTE field_a0;                      // a player's number, as its part's +0x20 gives it
+    BYTE field_98;                      // a player's number, as its part's +0x20 gives it
                                         // (Repaint's, 0x40deb0)
-    BYTE unknown_a1;
-    WORD field_a2;                      // the electronics: slot 56 (0x410300), GetElectronics'
-    WORD field_a4;                      // the most temperature it takes (its values' +0x44)
-    WORD field_a6;                      // the temperature: slot 54 (0x4102e0), GetTemperature's
-    WORD field_a8;                      // the temperature around it, which +0xa6 is set to
-    BYTE field_aa;                      // 10 as it's hotter than that; 0 not
-    BYTE unknown_ab;
-    int field_ac;                       // while 0, the shield (slot 50, 0x410260) reads 0
-    int field_b0;                       // its shield's entry in the group its values' +0x64
+    BYTE unknown_99;
+    WORD field_9a;                      // the electronics: slot 56 (0x410300), GetElectronics'
+    WORD field_9c;                      // the most temperature it takes (its values' +0x44)
+    WORD field_9e;                      // the temperature: slot 54 (0x4102e0), GetTemperature's
+    WORD field_a0;                      // the temperature around it, which +0xa6 is set to
+    BYTE field_a2;                      // 10 as it's hotter than that; 0 not
+    BYTE unknown_a3;
+    int field_a4;                       // while 0, the shield (slot 50, 0x410260) reads 0
+    int field_a8;                       // its shield's entry in the group its values' +0x64
                                         // names, or -1 (0x40d7d0)
-    WORD field_b4;                      // the shield, while +0xac isn't 0: GetShield's
-    WORD field_b6;                      // the most shield it has
-    signed char field_b8;               // +0xb9 as the shield is hit, from its entry's +8
-    signed char field_b9;               // 0 while the shield is whole
-    BYTE unknown_ba[2];
-    int field_bc;                       // what its shields have cost (0x411b30); 0x4cba20
+    WORD field_ac;                      // the shield, while +0xac isn't 0: GetShield's
+    WORD field_ae;                      // the most shield it has
+    signed char field_b0;               // +0xb9 as the shield is hit, from its entry's +8
+    signed char field_b1;               // 0 while the shield is whole
+    BYTE unknown_b2[2];
+    int field_b4;                       // what its shields have cost (0x411b30); 0x4cba20
                                         // takes it off its entry's value 0
-    WORD field_c0;                      // how many enemies it has destroyed (0x4109a0)
-    BYTE field_c2;                      // its rank by them, 0 to 8 (0x740fd0's)
-    BYTE unknown_c3;
-    WORD field_c4;                      // +0x60 as it was before (0x4103e0)
-    WORD field_c6;                      // players by bit: slot 311 sets them
-    WORD field_c8;                      // +0xc6 as it was before
-    BYTE field_ca;                      // bit 0: it has a weapon (a 0x102 at +0x78)
-    BYTE field_cb;                      // bits 0 to 3 set by slots 312 to 315, moved to
+    WORD field_b8;                      // how many enemies it has destroyed (0x4109a0)
+    BYTE field_ba;                      // its rank by them, 0 to 8 (0x740fd0's)
+    BYTE unknown_bb;
+    WORD field_bc;                      // +0x60 as it was before (0x4103e0)
+    WORD field_be;                      // players by bit: slot 311 sets them
+    WORD field_c0;                      // +0xc6 as it was before
+    BYTE field_c2;                      // bit 0: it has a weapon (a 0x102 at +0x78)
+    BYTE field_c3;                      // bits 0 to 3 set by slots 312 to 315, moved to
                                         // 4 to 7 by slot 303; with 0 or 4, commands
                                         // are ignored (0x535910)
-    WORD field_cc;                      // four bits each: slots 313, 314 and 315's
-    BYTE field_ce;                      // 1 or 2: slot 20 called with 0xff or 0 (0x410bf0)
-    BYTE field_cf;                      // +0x1c's high bits, kept (0x411e50)
-    Class_0073d150 *field_d0;           // an object, held (slots 135 and 136)
+    WORD field_c4;                      // four bits each: slots 313, 314 and 315's
+    BYTE field_c6;                      // 1 or 2: slot 20 called with 0xff or 0 (0x410bf0)
+    BYTE field_c7;                      // +0x1c's high bits, kept (0x411e50)
+    BYTE field_c8;                         // slots 382 and 383 set and give it; saved
+    BYTE unknown_c9[3];
+    Class_0073d150 *field_cc;           // an object, held (slots 135 and 136)
+    int field_d0;                          // saved
     Class_0072dd94 *field_d4;           // the command it's carrying out, held: 0x40e4b0
                                         // takes the next from +0xdc's
     unsigned field_d8;                  // bit 2: carrying out +0xdc's commands; bit 3: they

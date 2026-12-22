@@ -39,25 +39,24 @@ Class_00730aec *Class_00730aec::FUN_004767c0()
     FUN_006ffbe0();
     field_14 = 0;
     field_18 = 0;
-    field_28.clear();
-    field_2e = 0;
-    field_2f = 0;
-    field_30 = 0;
+    field_24.clear();
+    field_2a = 0;
+    field_2b = 0;
+    field_2c = 0;
     set_vftable(this, &vftable);
     DAT_0076bf90++;
     field_c = (unsigned)-1;
-    field_28.clear();
-    field_2e = 0;
-    field_2f = 0;
-    field_30 = 0;
-    field_34 = 1.0f;
+    field_24.clear();
+    field_2a = 0;
+    field_2b = 0;
+    field_2c = 0;
     set_mesh(field_14, (Class_0073ae94 *)DAT_00730ae8);
     set_18(field_18, (Type_00675a30 *)DAT_00730ae8);
     field_1c = 0;
     field_20 = 0;
-    field_38 = 0;
+    field_30 = 0;
     field_10 = 0;
-    field_40 = 0xff;
+    field_38 = 0xff;
     return this;
 }
 
@@ -77,12 +76,12 @@ int Class_00730aec::FUN_004768f0(unsigned id)
 {
     Class_0073d150::FUN_006ffb70();
     field_c = id;
-    field_28.clear();
-    field_2e = 0;
-    field_2f = 0;
+    field_24.clear();
+    field_2a = 0;
+    field_2b = 0;
+    field_2c = 0;
     field_30 = 0;
-    field_38 = 0;
-    field_3c_all = 0;
+    field_34_all = 0;
     if (id < 0x80000000) {
         field_10 = (DWORD *)DAT_00767ac0.values_by_id(field_c);
         if (!field_10)
@@ -110,8 +109,8 @@ int Class_00730aec::FUN_004769d0()
 // Slot 5: off what it's a part of, its mesh let go of
 void Class_00730aec::FUN_004769e0()
 {
-    if (field_38)
-        field_38->FUN_00630160(this, -1);
+    if (field_30)
+        field_30->FUN_00630160(this, -1);
     set_mesh(field_14, (Class_0073ae94 *)DAT_00730ae8);
     Class_0073d150::FUN_006ffb80();
     field_4 &= ~3;
@@ -127,35 +126,35 @@ void Class_00730aec::FUN_00476a20(int a)
 
 Class_0072b6fc *Class_00730aec::FUN_004775a0()
 {
-    if (!field_38)
+    if (!field_30)
         return 0;
-    return field_38->FUN_004775a0();
+    return field_30->FUN_004775a0();
 }
 
 int Class_00730aec::FUN_004775b0(int a)
 {
-    if (!field_38)
+    if (!field_30)
         return 0;
-    return field_38->FUN_004775b0(a);
+    return field_30->FUN_004775b0(a);
 }
 
 void Class_00730aec::FUN_004775d0(Type_004127b0 *position)
 {
-    if (!field_38) {
-        position->copy(field_28);
+    if (!field_30) {
+        position->copy(field_24);
         return;
     }
     Type_004127b0 on(0, 0, 0);
-    field_38->FUN_004775d0(position);
-    field_38->FUN_005e4480_s31(this, &on);
+    field_30->FUN_004775d0(position);
+    field_30->FUN_005e4480_s31(this, &on);
     position->add(on);
 }
 
 void Class_00730aec::FUN_00477650(BYTE *a)
 {
-    *a = field_2e;
-    for (Class_00730aec *whole = field_38; whole; whole = whole->field_38)
-        *a += whole->field_2e;
+    *a = field_2a;
+    for (Class_00730aec *whole = field_30; whole; whole = whole->field_30)
+        *a += whole->field_2a;
 }
 
 DWORD Class_00730aec::FUN_00477680()
@@ -165,15 +164,15 @@ DWORD Class_00730aec::FUN_00477680()
 
 Class_00733b90 *Class_00730aec::FUN_00477690()
 {
-    if (!field_38)
+    if (!field_30)
         return 0;
-    return field_38->FUN_00477690();
+    return field_30->FUN_00477690();
 }
 
 int Class_00730aec::FUN_004776b0(Class_00733b90 *part)
 {
-    if (field_38)
-        field_38->FUN_004776b0(part);
+    if (field_30)
+        field_30->FUN_004776b0(part);
     return 1;
 }
 
@@ -187,55 +186,54 @@ static __forceinline unsigned frame_count(Class_0073ae94 *mesh)
 // Slot 40, its tick: the next frame of its mesh
 int Class_00730aec::FUN_004776d0(int a)
 {
-    field_3c[0]++;
-    if (field_3c[0] == frame_count(field_14))
-        field_3c[0] = 0;
+    field_34[0]++;
+    if (field_34[0] == frame_count(field_14))
+        field_34[0] = 0;
     return 1;
 }
 
 int Class_00730aec::FUN_00477700(const Type_004127b0 *position, const BYTE *a, int b)
 {
-    field_28.copy(*position);
-    field_2e = a[0];
-    field_2f = a[1];
-    field_30 = a[2];
+    field_24.copy(*position);
+    field_2a = a[0];
+    field_2b = a[1];
+    field_2c = a[2];
     return 1;
 }
 
 int Class_00730aec::FUN_00477740(WORD x, WORD y, BYTE a)
 {
-    field_28.field_0 += x;
-    field_28.field_2 += y;
-    field_2e += a;
+    field_24.field_0 += x;
+    field_24.field_2 += y;
+    field_2a += a;
     return 1;
 }
 
 void Class_00730aec::FUN_00477770(int a, Type_004127b0 *position)
 {
-    position->copy(field_28);
+    position->copy(field_24);
 }
 
 void Class_00730aec::FUN_004777a0(Type_004127b0 *position)
 {
-    position->copy(field_28);
+    position->copy(field_24);
 }
 
 int Class_00730aec::FUN_004777d0(const Type_004127b0 *from, Type_004127b0 *out)
 {
-    out->copy(field_28);
+    out->copy(field_24);
     return 0;
 }
 
 int Class_00730aec::FUN_00477800(const Type_004127b0 *from, Type_004127b0 *position)
 {
-    position->copy(field_28);
+    position->copy(field_24);
     return 0;
 }
 
 void Class_00730aec::FUN_00477830(BYTE bits)
 {
     field_1c |= bits;
-    field_24 = DAT_00767a50;
 }
 
 BYTE Class_00730aec::FUN_00477850()
@@ -288,7 +286,7 @@ void Class_00730aec::FUN_00477900(int a, int b)
 
 void Class_00730aec::FUN_00477de0(BYTE a)
 {
-    field_40 = a;
+    field_38 = a;
 }
 
 WORD Class_00730aec::FUN_00477df0()
@@ -298,12 +296,12 @@ WORD Class_00730aec::FUN_00477df0()
 
 int Class_00730aec::FUN_004786b0()
 {
-    return field_28.field_0;
+    return field_24.field_0;
 }
 
 int Class_00730aec::FUN_004786c0()
 {
-    return field_28.field_2;
+    return field_24.field_2;
 }
 
 void Class_00730aec::FUN_004786d0(int a, int b, int c, int d)
@@ -312,22 +310,22 @@ void Class_00730aec::FUN_004786d0(int a, int b, int c, int d)
 
 int Class_00730aec::FUN_004786e0()
 {
-    return field_28.field_0 >> 8;
+    return field_24.field_0 >> 8;
 }
 
 int Class_00730aec::FUN_004786f0()
 {
-    return field_28.field_2 >> 8;
+    return field_24.field_2 >> 8;
 }
 
 int Class_00730aec::FUN_00478700()
 {
-    return field_28.field_4 >> 13;
+    return field_24.field_4 >> 13;
 }
 
 int Class_00730aec::FUN_00478710()
 {
-    return field_2e;
+    return field_2a;
 }
 
 int Class_00730aec::FUN_00478720(int a, int b, int c, int d)

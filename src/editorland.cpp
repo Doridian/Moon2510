@@ -479,7 +479,7 @@ extern "C" void __stdcall FUN_006b1500(int x, int y)
         Class_00730aec *object = (Class_00730aec *)cell->field_4[index];
         if ((object->FUN_00404110() & 0x1020201) == 0x1020201
             || (object->FUN_00404110() & 0x201) == 0x201) {
-            Type_004127b0 position = object->field_28;
+            Type_004127b0 position = object->field_24;
             if (position.tile_x() == x && position.tile_y() == y) {
                 object->FUN_00476a20(0);
                 return;

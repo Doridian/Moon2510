@@ -65,10 +65,10 @@ public:
     {
         if (field_10[0xe0 / 4] < field_10[0xe4 / 4]) {
             field_1a4 = 1;
-            field_1a0 = field_10[0xe4 / 4] - field_3c[2];
+            field_1a0 = field_10[0xe4 / 4] - field_34[2];
         } else {
             field_1a4 = -1;
-            field_1a0 = field_3c[2] - field_10[0xe4 / 4];
+            field_1a0 = field_34[2] - field_10[0xe4 / 4];
         }
     }
 

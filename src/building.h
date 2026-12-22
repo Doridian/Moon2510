@@ -610,7 +610,7 @@ public:
     __forceinline void set_frame(int animation, int frame)
     {
         if (frame < (int)field_14->frames(animation))
-            field_3c[animation] = frame;
+            field_34[animation] = frame;
     }
     __forceinline void exit_at(const Type_004127b0 *position, int direction,
                                Type_004127b0 *point, int *out);     // 0x434580's
@@ -633,7 +633,7 @@ public:
     __forceinline void show()
     {
         if (field_12c) {
-            WORD players = field_60 | field_c4;
+            WORD players = field_58 | field_bc;
             if (players != field_130) {
                 field_130 = players;
                 for (int i = 0; i < 2; i++)
@@ -684,69 +684,71 @@ public:
     int field_198;
     int field_19c;
     int field_1a0;                      // its state's ticks
-    Class_0072b6a0 field_1a4;           // the records it's to make, in turn
-    int field_1b8;                      // the one it's making, or -1
-    int field_1bc;
-    int field_1c0;                      // money
-    int field_1c4;                      // an index in field_1a4, or -1
-    BYTE field_1c8;
-    BYTE unknown_1c9[3];
-    Class_0072b6fc *field_1cc;          // held: the vehicle it's letting out
-    int field_1d0;                      // whether that's to be sent to +0x1d4 (0x430150)
-    Type_004127b0 field_1d4;            // a position (0x4346e0)
-    BYTE unknown_1da[0x1e4 - 0x1da];
-    int field_1e4;
+    int field_1a4;                  // the +0x10 of 0x42f330's when +0x1a0 was last set
+                                        // by it (Lost Souls' 0x42fcd0)
+    Class_0072b6a0 field_1a8;           // the records it's to make, in turn
+    int field_1bc;                      // the one it's making, or -1
+    int field_1c0;
+    int field_1c4;                      // money
+    int field_1c8;                      // an index in field_1a4, or -1
+    BYTE field_1cc;
+    BYTE unknown_1cd[3];
+    Class_0072b6fc *field_1d0;          // held: the vehicle it's letting out
+    int field_1d4;                      // whether that's to be sent to +0x1d4 (0x430150)
+    Type_004127b0 field_1d8;            // a position (0x4346e0)
+    BYTE unknown_1de[0x1e4 - 0x1da];
     int field_1e8;
     int field_1ec;
-    BYTE field_1f0;                     // which of two slots is next (0x42e850)
-    BYTE unknown_1f1[3];
-    int field_1f4;                      // reserved, for 400 ticks from +0x1f8
-    unsigned field_1f8;
-    Type_004127b0 field_1fc;            // the tile it mines (0x423470)
-    BYTE unknown_202[2];
-    int field_204;
+    int field_1f0;
+    BYTE field_1f4;                     // which of two slots is next (0x42e850)
+    BYTE unknown_1f5[3];
+    int field_1f8;                      // reserved, for 400 ticks from +0x1f8
+    unsigned field_1fc;
+    Type_004127b0 field_200;            // the tile it mines (0x423470)
+    BYTE unknown_206[2];
     int field_208;
     int field_20c;
-    BYTE field_210;
-    BYTE unknown_211[3];
-    int field_214;                      // money to go
-    int field_218;                      // money it holds, in kinds 0xb and 0x1f: GetMoney's
+    int field_210;
+    BYTE field_214;
+    BYTE unknown_215[3];
+    int field_218;                      // money to go
+    int field_21c;                      // money it holds, in kinds 0xb and 0x1f: GetMoney's
                                         // 0x4c9280 adds it to the player's
-    BYTE unknown_21c[4];
-    int field_220;                      // an id: what it shoots (0x42f060)
-    Class_0073d150 *field_224;          // held
-    int field_228;                      // whether it has a point to shoot at,
-    Type_004127b0 field_22c;            // which is this
-    BYTE unknown_232[2];
-    Class_00730aec *field_234;          // held
-    Type_004127b0 field_238;
-    BYTE unknown_23e[0x258 - 0x23e];
-    int field_258;                      // 0x422480's, with +0x122
-    int field_25c;                      // the height it goes down to (0x428430)
-    DWORD field_260;                    // slot 62's two words (0x422480)
-    BYTE unknown_264[0x26c - 0x264];
-    Class_0072c744 *field_26c[2];       // held
-    int field_274[2];                   // whether each is on
-    BYTE field_27c;
-    BYTE unknown_27d[3];
-    int field_280;
-    Class_0073933c *field_284;          // held: the transport for its money
-    int field_288;
-    int field_28c;                      // money (0x4240e0)
-    Class_0072c744 *field_290;          // held
-    int field_294;
-    BYTE unknown_298[4];
-    BYTE field_29c;
-    BYTE unknown_29d[3];
-    Class_0072cd60 *field_2a0;          // while it has any: a list of units
-    int field_2a4;                      // an id, or -1
-    Class_0072cd00 field_2a8;           // objects with their orders, waiting
-    Class_0072cd00 field_2bc;           // and others
-    Class_0072ccf0 field_2d0;           // pairs of objects
-    int field_2e4;                      // 0x4cbae0 and 0x4cf3e0 set it
-    BYTE field_2e8[3];                  // three bytes 0x434770 takes
-    signed char field_2eb;              // 0x434a60's, or -1
-    int field_2ec;                      // the AI's number for it: a kind of its own in the
+    BYTE unknown_220[4];
+    int field_224;                      // an id: what it shoots (0x42f060)
+    Class_0073d150 *field_228;          // held
+    int field_22c;                      // whether it has a point to shoot at,
+    Type_004127b0 field_230;            // which is this
+    BYTE unknown_236[2];
+    Class_00730aec *field_238;          // held
+    Type_004127b0 field_23c;
+    BYTE unknown_242[0x258 - 0x23e];
+    int field_25c;                      // 0x422480's, with +0x122
+    int field_260;                      // the height it goes down to (0x428430)
+    DWORD field_264;                    // slot 62's two words (0x422480)
+    BYTE unknown_268[0x26c - 0x264];
+    Class_0072c744 *field_270[2];       // held
+    int field_278[2];                   // whether each is on
+    BYTE field_280;
+    BYTE unknown_281[3];
+    int field_284;
+    Class_0073933c *field_288;          // held: the transport for its money
+    int field_28c;
+    int field_290;                      // money (0x4240e0)
+    Class_0072c744 *field_294;          // held
+    int field_298;
+    BYTE unknown_29c[4];
+    BYTE field_2a0;
+    BYTE unknown_2a1[3];
+    Class_0072cd60 *field_2a4;          // while it has any: a list of units
+    int field_2a8;                      // an id, or -1
+    Class_0072cd00 field_2ac;           // objects with their orders, waiting
+    Class_0072cd00 field_2c0;           // and others
+    Class_0072ccf0 field_2d4;           // pairs of objects
+    int field_2e8;                      // 0x4cbae0 and 0x4cf3e0 set it
+    BYTE field_2ec[3];                  // three bytes 0x434770 takes
+    signed char field_2ef;              // 0x434a60's, or -1
+    int field_2f0;                      // the AI's number for it: a kind of its own in the
                                         // high word (0x5857b0), its number of it in the low
 };
 

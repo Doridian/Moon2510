@@ -235,7 +235,7 @@ void Class_0073a940::FUN_005681b0(int light)
             int i = -1;
             while (List<Inline>::next_live(*cell, i)) {
                 Class_007372b8 *object = (Class_007372b8 *)(*cell)->field_4[i];
-                if (!object->field_38)
+                if (!object->field_30)
                     object->FUN_00547ac0_s325(field_e8);
             }
         }
@@ -305,8 +305,8 @@ void Class_0073a940::FUN_005687b0(Class_0073d150 *object)
 extern "C" int __stdcall FUN_00561850(Class_00730aec *object, int x, int y)
 {
     if (x == -1 || y == -1) {
-        x = object->field_28.field_0 >> 10;
-        y = object->field_28.field_2 >> 10;
+        x = object->field_24.field_0 >> 10;
+        y = object->field_24.field_2 >> 10;
     }
     Class_00733c70 **cell = &DAT_009cc8b8[y * GRID_WIDTH + x];
     if (!*cell) {
@@ -334,7 +334,7 @@ int Class_0073a940::FUN_00561460(unsigned bits)
                 int i = -1;
                 while (List<ByDestructor>::next_live(*cell, i)) {
                     Class_007372b8 *object = (Class_007372b8 *)(*cell)->field_4[i];
-                    if (!object->field_38)
+                    if (!object->field_30)
                         object->FUN_00547ac0_s303(slow);
                 }
             }
@@ -346,7 +346,7 @@ int Class_0073a940::FUN_00561460(unsigned bits)
             int i = -1;
             while (List<Inline>::next_live(*cell, i)) {
                 Class_00730aec *object = (Class_00730aec *)(*cell)->field_4[i];
-                if (!object->field_38)
+                if (!object->field_30)
                     object->FUN_004776d0(bits);
             }
         }

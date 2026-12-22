@@ -235,8 +235,8 @@ void Class_00733ce4::FUN_004d9ad0(Class_0073d150 *object)
         if ((shown->FUN_00404110() & 0x20101) == 0x20101)
             look = FUN_004e4970(shown, meshes, 1);
         else if ((shown->FUN_00404110() & 0x10101) == 0x10101 && shown->field_fc == 0x1a) {
-            if (shown->field_234 && shown->field_234->field_c != -1)
-                look = FUN_004e4bd0(shown->field_234->field_c, meshes, 1);
+            if (shown->field_238 && shown->field_238->field_c != -1)
+                look = FUN_004e4bd0(shown->field_238->field_c, meshes, 1);
             else
                 look = FUN_004e4970(shown, meshes, 1);
         } else
@@ -1940,7 +1940,7 @@ void Class_007341ec::FUN_004f0ea0()
 static __forceinline void look_at(Class_00730aec *mount, unsigned &abilities, unsigned &sorts)
 {
     if ((mount->FUN_00404110() & 0x802) == 0x802)
-        abilities |= ((Class_0073118c *)mount)->field_74;
+        abilities |= ((Class_0073118c *)mount)->field_6c;
     else if ((mount->FUN_00404110() & 0x102) == 0x102 &&
              ((Class_0072d8d4 *)mount)->FUN_00455670() == 7)
         sorts |= 0x800;

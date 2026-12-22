@@ -458,7 +458,7 @@ int Class_00730f90::FUN_00480550(int x1, int y1, int x2, int y2, int layer, BYTE
                 if (is_kind(object, 0x101)) {
                     Class_0072b6fc *held;
                     start(held, object);
-                    Type_004127b0 at(&object->field_28);
+                    Type_004127b0 at(&object->field_24);
                     if (at.field_0 >> 8 >= left && at.field_0 >> 8 <= right
                         && at.field_2 >> 8 >= top && at.field_2 >> 8 <= bottom
                         && at.field_4 >> 13 == layer) {
@@ -494,7 +494,7 @@ int Class_00730f90::FUN_00480930(int x1, int y1, int x2, int y2, int layer, int 
                     if (is_kind(object, 0x101)) {
                         Class_0072b6fc *held;
                         start(held, object);
-                        Type_004127b0 at(&object->field_28);
+                        Type_004127b0 at(&object->field_24);
                         int x = at.field_0 >> 8, y = at.field_2 >> 8;
                         if (x >= DAT_0076c380[y].field_0 && x <= DAT_0076c380[y].field_4
                             && at.field_4 >> 13 == layer) {
@@ -566,7 +566,7 @@ int Class_00730f90::FUN_00481c60(int x, int y)
 static __forceinline int damaged(const Class_0072b6fc *object)
 {
     return object->field_4 & 8
-           || object->field_44 < ((Class_0072b6fc *)object)->FUN_005463b0_s49();
+           || object->field_3c < ((Class_0072b6fc *)object)->FUN_005463b0_s49();
 }
 
 // The one selected, or 0 if there are others
@@ -907,9 +907,9 @@ int Class_00730f90::FUN_00482ac0(Class_00730aec *object)
                     START_STATIC(DAT_0076c15c, DAT_0076c160, 1, FUN_004833d0)
                     Class_007310a8 *tip = make_tip();
                     Class_0072c744 *building = (Class_0072c744 *)object;
-                    if (building->field_fc == 0x1a && building->field_234
-                        && building->field_234->field_c != -1)
-                        name_of(building->field_234->field_c, DAT_0076c15c);
+                    if (building->field_fc == 0x1a && building->field_238
+                        && building->field_238->field_c != -1)
+                        name_of(building->field_238->field_c, DAT_0076c15c);
                     else
                         name_of(building->field_c, DAT_0076c15c);
                     FUN_004e16a0(&DAT_0076c15c, (int)(DAT_00a3d2e0 * 80.0f), DAT_00a3d2ec[19], -1,
@@ -1062,7 +1062,7 @@ int Class_00730f90::FUN_004814f0(BYTE by, BYTE how, Class_00730aec *like)
                         && fits(object, by, chassis, first)) {
                         Class_0072b6fc *held;
                         start(held, object);
-                        Type_004127b0 at(&object->field_28);
+                        Type_004127b0 at(&object->field_24);
                         if (corners(at.field_0 >> 8, at.field_2 >> 8)
                             && at.field_4 >> 13 == layer) {
                             if (!any_yet) {
@@ -1322,7 +1322,7 @@ void Class_00730f90::FUN_00488d60(Held<Class_00730aec> object)
                 break;
         }
         Type_004127b0 found(Type_004127b0::unset);
-        tile_of(found, object.field_0->field_28);
+        tile_of(found, object.field_0->field_24);
         Type_004127b0 tile(&found);
         WORD type = DAT_0072e86c[cursor].field_2;
         if (type == 0x34)

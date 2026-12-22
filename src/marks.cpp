@@ -893,7 +893,7 @@ void Type_005381f0::FUN_0053d140(Class_00730aec *object, Type_004127b0 *tile, in
     if (on) {
         if (!object)
             return;
-        Type_004127b0 now(&object->field_28);
+        Type_004127b0 now(&object->field_24);
         now.field_0 >>= 8;
         now.field_2 >>= 8;
         now.field_4 >>= 13;

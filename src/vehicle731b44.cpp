@@ -100,7 +100,7 @@ static __forceinline int has_building(Class_00731b44 *vehicle)
 static __forceinline void show_frame(Class_00731b44 *unit, int frame)
 {
     if (frame < unit->field_14->frames(2))
-        unit->field_3c[2] = (BYTE)frame;
+        unit->field_34[2] = (BYTE)frame;
 }
 
 // The resources of a tile
@@ -127,7 +127,7 @@ Class_00731b44 *Class_00731b44::FUN_00498c60()
     field_1b8 = 0;
     field_1ac = 0;
     set_vftable(this, &vftable);
-    field_ca |= 0x20;
+    field_c2 |= 0x20;
     field_1a4 = 1;
     field_1c4.field_4 = 2;
     return this;
@@ -153,7 +153,7 @@ int Class_00731b44::FUN_00498d90(int entry)
     if (!frames)
         frames = 1;
     if (room < frames)
-        field_3c[2] = room;
+        field_34[2] = room;
     return 1;
 }
 
@@ -285,7 +285,7 @@ int Class_00731b44::FUN_004993f0()
             FUN_00536610(0);
             if (field_f8 == 0xd) {
                 field_1a4 = 1;
-                field_1a0 = field_10[0xd4 / 4] - field_3c[2];
+                field_1a0 = field_10[0xd4 / 4] - field_34[2];
                 FUN_00477830(0x20);
                 FUN_00535bb0(0xf);
                 return 1;
@@ -300,14 +300,14 @@ int Class_00731b44::FUN_004993f0()
     case 0xf:
         if (field_1a0 > 0) {
             --field_1a0;
-            show_frame(this, field_3c[2] + 1);
+            show_frame(this, field_34[2] + 1);
             return 1;
         }
         field_19c = field_10[0xc8 / 4];
         show_frame(this, field_10[0xd8 / 4]);
         FUN_0049ad00();
         field_1a4 = 1;
-        field_1a0 = field_10[0xdc / 4] - field_3c[2];
+        field_1a0 = field_10[0xdc / 4] - field_34[2];
         FUN_00535bb0(0x10);
         return 1;
     case 0x10:
@@ -321,14 +321,14 @@ int Class_00731b44::FUN_004993f0()
                 ++field_198;
                 take_load(x, y);
             }
-            if (FUN_0049b010(field_28.tile_x(), field_28.tile_y()))
-                FUN_004107d0(0x16, &field_28, 0);
+            if (FUN_0049b010(field_24.tile_x(), field_24.tile_y()))
+                FUN_004107d0(0x16, &field_24, 0);
             if (field_198 < field_10[0xc4 / 4] && DAT_009bc8b8[tile_y()][tile_x()] > 0)
                 field_19c = field_10[0xc8 / 4];
         }
         if (field_1a0 > 0) {
             --field_1a0;
-            show_frame(this, field_3c[2] + 1);
+            show_frame(this, field_34[2] + 1);
             return 1;
         }
         if (field_19c == -1) {
@@ -341,14 +341,14 @@ int Class_00731b44::FUN_004993f0()
         show_frame(this, field_10[0xd8 / 4]);
         FUN_0049ad00();
         field_1a4 = 1;
-        field_1a0 = field_10[0xdc / 4] - field_3c[2];
+        field_1a0 = field_10[0xdc / 4] - field_34[2];
         FUN_00535bb0(0x10);
         return 1;
     case 0x11:
     case 0x12:
         if (field_1a0 > 0) {
             --field_1a0;
-            show_frame(this, field_1a4 + field_3c[2]);
+            show_frame(this, field_1a4 + field_34[2]);
             return 1;
         }
         FUN_00477880(0x20);
@@ -471,7 +471,7 @@ void Class_00731b44::FUN_00499cc0()
     switch (action.field_0) {
     case 0xe:
         leave_building(this);
-        if (layer() == 0 && resources(field_28) > 0
+        if (layer() == 0 && resources(field_24) > 0
             && (!flies() || is_down() || !(DAT_008dc8a0[tile_y()][tile_x()] & 0x7000))
             && field_198 < field_10[0xc4 / 4]) {
             if (flies()) {
@@ -479,7 +479,7 @@ void Class_00731b44::FUN_00499cc0()
                 FUN_00535bf0(0xd);
             } else {
                 field_1a4 = 1;
-                field_1a0 = field_10[0xd4 / 4] - field_3c[2];
+                field_1a0 = field_10[0xd4 / 4] - field_34[2];
                 FUN_00477830(0x20);
                 FUN_00536610(0);
                 FUN_00535bf0(0xf);
@@ -498,7 +498,7 @@ void Class_00731b44::FUN_00499cc0()
         leave_building(this);
         if (!has_building(this))
             clear(field_1a8, DAT_00731b40);
-        if (field_1a8 && same_tile(field_1b0, field_28) && field_198 > 0) {
+        if (field_1a8 && same_tile(field_1b0, field_24) && field_198 > 0) {
             if (!is_down_to_load(this)) {
                 if (!flies())
                     FUN_00536610(0);
@@ -765,13 +765,13 @@ static __forceinline void seen_with(Class_007367d0 *effect, Class_00731b44 *unit
 static __forceinline void show_at(Class_00731b44 *unit, int slot, Class_007367d0 *&effect,
                                   Type_004127b0 &position, Type_004127b0 &point, BYTE *facing)
 {
-    if (unit->field_14->FUN_005f0030(slot, unit->field_2e, &point)) {
+    if (unit->field_14->FUN_005f0030(slot, unit->field_2a, &point)) {
         if (effect)
             effect->FUN_005461a0();
-        position.field_0 = unit->field_28.field_0 + point.field_0;
-        position.field_2 = unit->field_28.field_2 + point.field_2;
-        position.field_4 = unit->field_28.field_4 + point.field_4;
-        facing[0] = unit->field_2e + 0x80;
+        position.field_0 = unit->field_24.field_0 + point.field_0;
+        position.field_2 = unit->field_24.field_2 + point.field_2;
+        position.field_4 = unit->field_24.field_4 + point.field_4;
+        facing[0] = unit->field_2a + 0x80;
         Class_007367d0 *made = (Class_007367d0 *)FUN_00460670(sizeof(Class_007367d0));
         made = made ? made->FUN_00544f50() : 0;
         clear(effect, made);
@@ -985,12 +985,12 @@ int Class_00731b44::FUN_0049b880()
 
 int Class_00731b44::FUN_0049b8b0()
 {
-    if (FUN_0049a820(FUN_00477690(), field_28.tile_x(), field_28.tile_y(), field_28.layer(),
+    if (FUN_0049a820(FUN_00477690(), field_24.tile_x(), field_24.tile_y(), field_24.layer(),
                      &DAT_0076cbc4))
         return 1;
-    DAT_0076cbc4.field_0 = field_28.tile_x();
-    DAT_0076cbc4.field_2 = field_28.tile_y();
-    DAT_0076cbc4.field_4 = field_28.layer();
+    DAT_0076cbc4.field_0 = field_24.tile_x();
+    DAT_0076cbc4.field_2 = field_24.tile_y();
+    DAT_0076cbc4.field_4 = field_24.layer();
     return 0;
 }
 

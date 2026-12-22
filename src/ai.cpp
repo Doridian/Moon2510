@@ -1743,7 +1743,7 @@ Class_0072c744 *Class_0073ab3c::FUN_005784a0(int number)
     int i = -1;
     while (next_live_deleting(list, i)) {
         Class_0072c744 *building = building_at(list, i);
-        if (building->field_2ec == number)
+        if (building->field_2f0 == number)
             return building;
     }
     return 0;
@@ -1755,7 +1755,7 @@ int Class_0073ab3c::FUN_005785a0(unsigned kind)
     int count = 0;
     int i = -1;
     while (next_live_deleting(list, i))
-        if ((unsigned)building_at(list, i)->field_2ec >> 16 == kind)
+        if ((unsigned)building_at(list, i)->field_2f0 >> 16 == kind)
             count++;
     return count;
 }
@@ -1778,7 +1778,7 @@ void Class_0073ab3c::FUN_005786b0()
         Class_0072c744 *building = building_at(list, i);
         int kind = building->field_fc;
         if (kind == 9 || kind == 0x1e || kind == 0x1f) {
-            Inline_004127b0 at(building->field_28);
+            Inline_004127b0 at(building->field_24);
             int middle_x = at.field_0 >> 8;
             int middle_y = at.field_2 >> 8;
             for (int x = middle_x - 3; x <= middle_x + 3; x++)
@@ -1901,7 +1901,7 @@ static __forceinline Class_0072c744 *numbered(Class_00733b90 *part, int number)
     int i = -1;
     while (list->FUN_00455890(&i)) {
         Class_0072c744 *building = building_at(&list->field_0, i);
-        if (building->field_2ec == number)
+        if (building->field_2f0 == number)
             return building;
     }
     return 0;
@@ -2010,7 +2010,7 @@ void Class_0073ab3c::FUN_005855a0(Class_0073d150 *unit, WORD x, WORD y, int entr
     if (field_44->field_8->field_2c == 3) {
         Class_007372b8 *building = static_cast<Class_007372b8 *>(
                 FUN_00475550(entry, field_44, 1));
-        if (building->field_5c)
+        if (building->field_54)
             field_e8++;
         else
             field_e8 += 3;
@@ -2039,7 +2039,7 @@ void Class_0073ab3c::FUN_005856a0(unsigned x, unsigned y)
 void Class_0073ab3c::FUN_00586120(Class_0072c744 *a, Class_0072c744 *building)
 {
     if (field_44->field_8->field_48 == 2) {
-        Inline_004127b0 at(building->field_28);
+        Inline_004127b0 at(building->field_24);
         unsigned y = at.field_2 >> 8;
         unsigned x = at.field_0 >> 8;
         for (int i = 0; i < field_1c.field_8; i++)
@@ -2055,7 +2055,7 @@ void Class_0073ab3c::FUN_00586120(Class_0072c744 *a, Class_0072c744 *building)
 
 void Class_0073ab3c::FUN_00585110(Class_0072c744 *building)
 {
-    FUN_005857b0(building->field_28.field_0 >> 8, building->field_28.field_2 >> 8, building);
+    FUN_005857b0(building->field_24.field_0 >> 8, building->field_24.field_2 >> 8, building);
 }
 
 // 0x5784a0's, inline
@@ -2089,7 +2089,7 @@ static __forceinline Class_0072c744 *find_numbered(Class_00733b90 *part, int num
     int i = -1;
     while (next_live_call(list, i)) {
         Class_0072c744 *building = building_at(list, i);
-        if (building->field_2ec == number)
+        if (building->field_2f0 == number)
             return building;
     }
     return 0;
@@ -2101,7 +2101,7 @@ void Class_0073ab3c::FUN_005857b0(unsigned x, unsigned y, Class_0072c744 *buildi
         for (int i = 0; i < field_8.field_8; i++)
             if (field_8.field_4[i].field_4.field_0 == x
                 && field_8.field_4[i].field_4.field_2 == y) {
-                building->field_2ec = field_8.field_4[i].field_c;
+                building->field_2f0 = field_8.field_4[i].field_c;
                 remove_at(&field_8, i);
                 if (field_44->field_8->field_2c == 3)
                     field_e8 -= 3;
@@ -2155,11 +2155,11 @@ void Class_0073ab3c::FUN_005857b0(unsigned x, unsigned y, Class_0072c744 *buildi
         kind = 0xd;
         break;
     }
-    if (building->field_2ec == 0 && kind >= 0) {
+    if (building->field_2f0 == 0 && kind >= 0) {
         int number = kind << 16;
         while (find_numbered(field_44, number))
             number++;
-        building->field_2ec = number;
+        building->field_2f0 = number;
     }
 }
 
@@ -2302,13 +2302,13 @@ void Class_0073ab3c::FUN_00580070()
             {
                 int most = patroller(this, i)->FUN_0049bd90_s93();
                 int least = patroller(this, i)->FUN_0049bd90_s91();
-                command->field_10[0] = clamped((patroller(this, i)->field_28.field_0 >> 8) - 4
+                command->field_10[0] = clamped((patroller(this, i)->field_24.field_0 >> 8) - 4
                     + next_random() % 8, least, most);
             }
             {
                 int most = patroller(this, i)->FUN_0049bd90_s94();
                 int least = patroller(this, i)->FUN_0049bd90_s92();
-                command->field_10[1] = clamped((patroller(this, i)->field_28.field_2 >> 8) - 4
+                command->field_10[1] = clamped((patroller(this, i)->field_24.field_2 >> 8) - 4
                     + next_random() % 8, least, most);
             }
             command->field_10[2] = 0;
@@ -2385,7 +2385,7 @@ int Class_0073ab3c::FUN_005806b0()
             int count = 0;
             int i = -1;
             while (next_live_deleting(list, i))
-                if ((building_at(list, i)->field_2ec & 0xffff0000) == 0xf0000)
+                if ((building_at(list, i)->field_2f0 & 0xffff0000) == 0xf0000)
                     count++;
             if (count)
                 return count;
@@ -2456,7 +2456,7 @@ void Class_0073ab3c::FUN_00583bf0(Class_00733c60 *first, Class_00733c60 *second,
 int Class_0073ab3c::FUN_00583ca0(Class_0072b6fc *vehicle, Class_00733c60 *first,
                                  Class_00733c60 *second)
 {
-    if (((Class_0073118c *)vehicle->FUN_005463a0(0))->field_74 & 8) {
+    if (((Class_0073118c *)vehicle->FUN_005463a0(0))->field_6c & 8) {
         int i;
         for (i = 0; i < first->field_8; i++)
             if (!first->field_4[i]->FUN_0049bd90_s134() && first->field_4[i]->field_114.field_8
@@ -2486,7 +2486,7 @@ int Class_0073ab3c::FUN_00583ca0(Class_0072b6fc *vehicle, Class_00733c60 *first,
 int Class_0073ab3c::FUN_00583e10(Class_0072b6fc *vehicle, Class_00733c60 *first,
                                  Class_00733c60 *second)
 {
-    if (((Class_0073118c *)vehicle->FUN_005463a0(0))->field_74 & 6) {
+    if (((Class_0073118c *)vehicle->FUN_005463a0(0))->field_6c & 6) {
         int i;
         for (i = 0; i < second->field_8; i++)
             if (!second->field_4[i]->FUN_0049bd90_s133() && !second->field_4[i]->FUN_0049bd90_s132()

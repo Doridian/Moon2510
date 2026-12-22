@@ -212,7 +212,7 @@ extern "C" int __stdcall FUN_00658780(Class_00730aec *object, int x, int y)
     __try {
         if (object && current_view() && camera_of(current_view())
             && level_of(camera_of(current_view()))
-                   == FUN_00469320(object->field_28.tile_x(), object->field_28.tile_y()))
+                   == FUN_00469320(object->field_24.tile_x(), object->field_24.tile_y()))
             return DAT_00767a68->FUN_00482ac0(object);
         if (x >= 0 && y >= 0 && current_view() && camera_of(current_view()) && DAT_00767a68
             && level_of(camera_of(current_view())) == FUN_00469320(x, y))

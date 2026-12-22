@@ -159,13 +159,13 @@ static __forceinline Class_007367d0 *new_trail()
 Class_007367d0 *Class_007367d0::FUN_00544f50()
 {
     FUN_0045c2d0();
-    clear(field_8c);
-    field_94 = 0;
-    clear(field_9c);
+    clear(field_84);
+    field_8c = 0;
+    clear(field_94);
     for (int i = 0; i < 3; i++)
-        field_a8[i] = 0;
-    field_78 = 0;
-    field_98 = 0;
+        field_a0[i] = 0;
+    field_70 = 0;
+    field_90 = 0;
     set_vftable(this, &vftable);
     return this;
 }
@@ -173,19 +173,19 @@ Class_007367d0 *Class_007367d0::FUN_00544f50()
 Class_007367d0 *Class_007367d0::FUN_00544fc0(unsigned flags)
 {
     set_vftable(this, &vftable);
-    while (field_78) {
-        Type_00545c30 *next = field_78->field_10;
-        delete_puff(field_78);
-        field_78 = next;
+    while (field_70) {
+        Type_00545c30 *next = field_70->field_10;
+        delete_puff(field_70);
+        field_70 = next;
     }
-    Class_0073ae94 **mesh = &field_a8[3];
+    Class_0073ae94 **mesh = &field_a0[3];
     int count = 3;
     do {
         --mesh;
         if (*mesh)
             (*mesh)->FUN_005efa20();
     } while (--count);
-    let_go(field_94);
+    let_go(field_8c);
     FUN_0045c320();
     if (flags & 1)
         FUN_004607b0(this);
@@ -196,19 +196,19 @@ int Class_007367d0::FUN_00545070(unsigned entry)
 {
     if (!FUN_0045c330(entry))
         return 0;
-    field_7c = 0;
+    field_74 = 0;
+    field_78 = 0;
+    field_7c = field_10[0x70 / 4];
     field_80 = 0;
-    field_84 = field_10[0x70 / 4];
-    field_88 = 0;
-    field_74 = 2;
+    field_6c = 2;
     for (int i = 0; i < 3; i++)
-        set_mesh(field_a8[i], FUN_005ef7a0((const char *)field_10[0x54 / 4 + i]));
+        set_mesh(field_a0[i], FUN_005ef7a0((const char *)field_10[0x54 / 4 + i]));
     return 1;
 }
 
 void Class_007367d0::FUN_00545110()
 {
-    clear(field_94, DAT_007367cc);
+    clear(field_8c, DAT_007367cc);
     Class_00730aec::FUN_004a7da0();
 }
 
@@ -221,7 +221,7 @@ static __forceinline void read_puff(Class_0073d078 *stream, Class_007367d0 *owne
     read_value(stream, puff->field_0.field_4);
     read_value(stream, puff->field_6);
     read_value(stream, puff->field_7);
-    puff->set_mesh(owner->field_a8[puff->field_7]);
+    puff->set_mesh(owner->field_a0[puff->field_7]);
     read_value(stream, puff->field_c);
     read_value(stream, puff->field_e);
     int more;
@@ -234,15 +234,15 @@ int Class_007367d0::FUN_00545160(Class_0073d078 *stream)
     if (!FUN_0045c350(stream))
         return 0;
     for (int i = 0; i < 3; i++)
-        set_mesh(field_a8[i], FUN_005ef7a0((const char *)field_10[0x54 / 4 + i]));
+        set_mesh(field_a0[i], FUN_005ef7a0((const char *)field_10[0x54 / 4 + i]));
     int more;
     read_value(stream, more);
-    field_78 = (Type_00545c30 *)more;
+    field_70 = (Type_00545c30 *)more;
     if (more) {
         Type_00545c30 *first = new_puff();
-        field_78 = first;
+        field_70 = first;
         read_puff(stream, this, first);
-        Type_00545c30 *last = field_78;
+        Type_00545c30 *last = field_70;
         while (last->field_10) {
             Type_00545c30 *puff = new_puff();
             read_puff(stream, this, puff);
@@ -250,21 +250,21 @@ int Class_007367d0::FUN_00545160(Class_0073d078 *stream)
             last = puff;
         }
     }
+    read_value(stream, field_74);
+    read_value(stream, field_78);
     read_value(stream, field_7c);
     read_value(stream, field_80);
-    read_value(stream, field_84);
-    read_value(stream, field_88);
-    if (!field_8c.FUN_006ff8e0(stream))
+    if (!field_84.FUN_006ff8e0(stream))
         stream->field_8 = STATUS_MISUSE;
-    let_go(field_94);
-    field_94 = 0;
-    stream->FUN_006ef240((Class_0073d150 **)&field_94);
-    read_value(stream, field_98);
-    if (!field_9c.FUN_006ff8e0(stream))
+    let_go(field_8c);
+    field_8c = 0;
+    stream->FUN_006ef240((Class_0073d150 **)&field_8c);
+    read_value(stream, field_90);
+    if (!field_94.FUN_006ff8e0(stream))
         stream->field_8 = STATUS_MISUSE;
-    read_value(stream, field_a2);
-    read_value(stream, field_a4);
-    read_value(stream, field_a6);
+    read_value(stream, field_9a);
+    read_value(stream, field_9c);
+    read_value(stream, field_9e);
     return 1;
 }
 
@@ -272,8 +272,8 @@ int Class_007367d0::FUN_005454d0(Class_0073d078 *stream)
 {
     if (!FUN_0045c3a0(stream))
         return 0;
-    write_value(stream, (int)field_78);
-    for (Type_00545c30 *puff = field_78; puff; puff = puff->field_10) {
+    write_value(stream, (int)field_70);
+    for (Type_00545c30 *puff = field_70; puff; puff = puff->field_10) {
         write_value(stream, puff->field_0.field_0);
         write_value(stream, puff->field_0.field_2);
         write_value(stream, puff->field_0.field_4);
@@ -283,120 +283,120 @@ int Class_007367d0::FUN_005454d0(Class_0073d078 *stream)
         write_value(stream, puff->field_e);
         write_value(stream, (int)puff->field_10);
     }
+    write_value(stream, field_74);
+    write_value(stream, field_78);
     write_value(stream, field_7c);
     write_value(stream, field_80);
-    write_value(stream, field_84);
-    write_value(stream, field_88);
-    if (!field_8c.FUN_006ff930(stream))
+    if (!field_84.FUN_006ff930(stream))
         stream->field_8 = STATUS_MISUSE;
-    stream->FUN_006ef0b0(field_94);
-    write_value(stream, field_98);
-    if (!field_9c.FUN_006ff930(stream))
+    stream->FUN_006ef0b0(field_8c);
+    write_value(stream, field_90);
+    if (!field_94.FUN_006ff930(stream))
         stream->field_8 = STATUS_MISUSE;
-    write_value(stream, field_a2);
-    write_value(stream, field_a4);
-    write_value(stream, field_a6);
+    write_value(stream, field_9a);
+    write_value(stream, field_9c);
+    write_value(stream, field_9e);
     return 1;
 }
 
 void Class_007367d0::FUN_005456e0(int a)
 {
-    if ((field_7c & 0x20) && field_94)
-        field_60 = field_94->FUN_00477df0();
+    if ((field_74 & 0x20) && field_8c)
+        field_58 = field_8c->FUN_00477df0();
 }
 
 // A tick: moved with what it follows, its state, and its puffs, which the
 // wind takes
 int Class_007367d0::FUN_00545710(int a)
 {
-    if (field_94) {
-        if ((field_94->field_4 & 2) && (field_94->field_4 & 4)) {
-            BYTE bits = field_7c;
+    if (field_8c) {
+        if ((field_8c->field_4 & 2) && (field_8c->field_4 & 4)) {
+            BYTE bits = field_74;
             if (bits & 8) {
-                Type_004127b0 now(field_94->field_28.field_0, field_94->field_28.field_2,
-                                  field_94->field_28.field_4);
-                if (now.field_0 != field_9c.field_0 || now.field_2 != field_9c.field_2
-                    || now.field_4 != field_9c.field_4
-                    || ((bits & 0x10) && field_94->field_2e != field_2e)) {
+                Type_004127b0 now(field_8c->field_24.field_0, field_8c->field_24.field_2,
+                                  field_8c->field_24.field_4);
+                if (now.field_0 != field_94.field_0 || now.field_2 != field_94.field_2
+                    || now.field_4 != field_94.field_4
+                    || ((bits & 0x10) && field_8c->field_2a != field_2a)) {
                     if (bits & 0x10) {
                         Type_004127b0 position(0, 0, 0);
                         Type_006ff9e0 angles;
                         angles.field_0 = 0;
                         angles.field_1 = 0;
                         angles.field_2 = 0;
-                        BYTE angle = field_a2 + field_94->field_2e;
+                        BYTE angle = field_9a + field_8c->field_2a;
                         int x;
                         int y;
-                        nearest(cosine(angle) * field_a4, &x);
-                        nearest(sine(angle) * field_a4, &y);
+                        nearest(cosine(angle) * field_9c, &x);
+                        nearest(sine(angle) * field_9c, &y);
                         position.field_0 = x + now.field_0;
                         position.field_2 = now.field_2 - y;
-                        position.field_4 = field_a6 + now.field_4;
-                        angles.field_0 = field_94->field_2e;
-                        angles.field_1 = field_2f;
+                        position.field_4 = field_9e + now.field_4;
+                        angles.field_0 = field_8c->field_2a;
+                        angles.field_1 = field_2b;
                         FUN_00477700(&position, &angles.field_0, 3);
-                        field_9c.copy(now);
+                        field_94.copy(now);
                     } else {
                         Type_006ff9e0 angles;
-                        angles.field_0 = field_2e;
-                        angles.field_1 = field_2f;
-                        angles.field_2 = field_30;
-                        Type_004127b0 position(field_28.field_0 - field_9c.field_0 + now.field_0,
-                                               field_28.field_2 - field_9c.field_2 + now.field_2,
-                                               field_28.field_4 - field_9c.field_4 + now.field_4);
+                        angles.field_0 = field_2a;
+                        angles.field_1 = field_2b;
+                        angles.field_2 = field_2c;
+                        Type_004127b0 position(field_24.field_0 - field_94.field_0 + now.field_0,
+                                               field_24.field_2 - field_94.field_2 + now.field_2,
+                                               field_24.field_4 - field_94.field_4 + now.field_4);
                         FUN_00477700(&position, &angles.field_0, 3);
-                        field_9c.copy(now);
+                        field_94.copy(now);
                     }
                 }
             }
         } else {
-            clear(field_94, DAT_007367cc);
+            clear(field_8c, DAT_007367cc);
             finish();
         }
     }
-    if (field_80 != 4) {
-        if (--field_84 <= 0) {
-            switch (field_80) {
+    if (field_78 != 4) {
+        if (--field_7c <= 0) {
+            switch (field_78) {
             case 0:
-                field_80 = 1;
-                field_84 = field_10[0x74 / 4];
+                field_78 = 1;
+                field_7c = field_10[0x74 / 4];
                 FUN_005461d0();
                 break;
             case 1:
-                field_80 = 2;
-                field_84 = field_10[0x78 / 4];
+                field_78 = 2;
+                field_7c = field_10[0x78 / 4];
                 break;
             case 2:
-                if (field_7c & 2) {
-                    field_80 = 4;
-                    if (field_88 <= 1)
-                        field_88 = 2;
-                } else if (field_7c & 1) {
-                    field_80 = 0;
-                    field_84 = field_10[0x70 / 4];
+                if (field_74 & 2) {
+                    field_78 = 4;
+                    if (field_80 <= 1)
+                        field_80 = 2;
+                } else if (field_74 & 1) {
+                    field_78 = 0;
+                    field_7c = field_10[0x70 / 4];
                 } else {
                     if (field_10[0x24 / 4] != -1) {
                         Class_007367d0 *next = new_trail();
                         next->FUN_004768f0(field_10[0x24 / 4]);
                         next->FUN_0054b6f0(FUN_00477df0());
-                        next->FUN_00477700(&field_28, &field_2e, 1);
+                        next->FUN_00477700(&field_24, &field_2a, 1);
                         release(next);
                     }
-                    field_80 = 3;
-                    field_84 = 100000;
-                    field_88 = 100000;
+                    field_78 = 3;
+                    field_7c = 100000;
+                    field_80 = 100000;
                 }
                 break;
             }
         }
-        if (--field_88 <= 0) {
+        if (--field_80 <= 0) {
             FUN_00545c30();
             FUN_00545d10();
         }
     }
-    if (field_7c & 4) {
+    if (field_74 & 4) {
         Type_00545c30 *before = 0;
-        Type_00545c30 *puff = field_78;
+        Type_00545c30 *puff = field_70;
         while (puff) {
             if (--puff->field_c <= 0) {
                 Type_00545c30 *next = puff->field_10;
@@ -405,7 +405,7 @@ int Class_007367d0::FUN_00545710(int a)
                 if (before)
                     before->field_10 = next;
                 else
-                    field_78 = next;
+                    field_70 = next;
             } else {
                 before = puff;
                 puff = puff->field_10;
@@ -416,7 +416,7 @@ int Class_007367d0::FUN_00545710(int a)
         int wind_x = DAT_00767abc->field_f8;
         int wind_y = DAT_00767abc->field_fc;
         int rise = field_10[0x7c / 4];
-        Type_00545c30 *puff = field_78;
+        Type_00545c30 *puff = field_70;
         while (puff) {
             if (--puff->field_c <= 0) {
                 Type_00545c30 *next = puff->field_10;
@@ -425,9 +425,9 @@ int Class_007367d0::FUN_00545710(int a)
                 if (before)
                     before->field_10 = next;
                 else
-                    field_78 = next;
+                    field_70 = next;
             } else {
-                if (!(field_7c & 4)) {
+                if (!(field_74 & 4)) {
                     WORD y = puff->field_0.field_2;
                     WORD x = puff->field_0.field_0;
                     BYTE across = DAT_00a672fc[y & 0xff] & 4;
@@ -441,7 +441,7 @@ int Class_007367d0::FUN_00545710(int a)
             }
         }
     }
-    if (!field_78 && field_80 == 3) {
+    if (!field_70 && field_78 == 3) {
         FUN_00476a20(0);
         return 0;
     }
@@ -451,60 +451,60 @@ int Class_007367d0::FUN_00545710(int a)
 void Class_007367d0::FUN_00545c30()
 {
     Type_00545c30 *puff = new_puff();
-    int which = (field_98 + 1) % 3;
-    field_98 = which;
-    puff->set_mesh(field_a8[which]);
+    int which = (field_90 + 1) % 3;
+    field_90 = which;
+    puff->set_mesh(field_a0[which]);
     int ticks = field_10[0x60 / 4 + which];
     puff->field_c = puff->field_e = ticks;
-    int heading = field_7c & 0x10 ? field_2e : 0;
-    WORD x = field_28.field_0;
-    int z = field_28.field_4;
-    int y = field_28.field_2;
+    int heading = field_74 & 0x10 ? field_2a : 0;
+    WORD x = field_24.field_0;
+    int z = field_24.field_4;
+    int y = field_24.field_2;
     puff->field_0.field_0 = x;
     puff->field_0.field_2 = y;
     puff->field_0.field_4 = z;
     puff->field_6 = heading;
-    puff->field_10 = field_78;
-    field_78 = puff;
-    field_8c.copy(field_28);
+    puff->field_10 = field_70;
+    field_70 = puff;
+    field_84.copy(field_24);
 }
 
 void Class_007367d0::FUN_00545d10()
 {
-    if (field_80 == 1)
-        field_88 = field_10[0x6c / 4];
-    else if (field_80 == 0)
-        field_88 = field_84 / 2 + field_10[0x6c / 4];
-    else if (field_80 == 2)
-        field_88 = (field_10[0x78 / 4] - field_84) / 2 + field_10[0x6c / 4];
+    if (field_78 == 1)
+        field_80 = field_10[0x6c / 4];
+    else if (field_78 == 0)
+        field_80 = field_7c / 2 + field_10[0x6c / 4];
+    else if (field_78 == 2)
+        field_80 = (field_10[0x78 / 4] - field_7c) / 2 + field_10[0x6c / 4];
     else
-        field_88 = 0x7fffffff;
+        field_80 = 0x7fffffff;
 }
 
 void Class_007367d0::FUN_00545d80(Class_00730aec *object)
 {
-    hold(field_94, object);
-    if (field_7c & 8) {
-        field_9c.copy(field_94->field_28);
-        if (field_7c & 0x10) {
-            field_a2 = angle_to(field_9c.field_0, field_9c.field_2, field_28.field_0,
-                                field_28.field_2) - field_94->field_2e;
-            int y = size(field_9c.field_2 - field_28.field_2);
-            int x = size(field_9c.field_0 - field_28.field_0);
-            field_a4 = distance(x, y);
-            field_a6 = field_28.field_4 - field_9c.field_4;
+    hold(field_8c, object);
+    if (field_74 & 8) {
+        field_94.copy(field_8c->field_24);
+        if (field_74 & 0x10) {
+            field_9a = angle_to(field_94.field_0, field_94.field_2, field_24.field_0,
+                                field_24.field_2) - field_8c->field_2a;
+            int y = size(field_94.field_2 - field_24.field_2);
+            int x = size(field_94.field_0 - field_24.field_0);
+            field_9c = distance(x, y);
+            field_9e = field_24.field_4 - field_94.field_4;
         }
     }
 }
 
 void Class_007367d0::FUN_00545fb0(const Type_004127b0 *position, int a)
 {
-    FUN_00477700(position, &field_2e, 3);
+    FUN_00477700(position, &field_2a, 3);
     if (a)
         return;
-    int z = size(field_28.field_4 - field_8c.field_4);
-    int y = size(field_28.field_2 - field_8c.field_2);
-    int x = size(field_28.field_0 - field_8c.field_0);
+    int z = size(field_24.field_4 - field_84.field_4);
+    int y = size(field_24.field_2 - field_84.field_2);
+    int x = size(field_24.field_0 - field_84.field_0);
     if (distance(x, y, z) > (int)field_10[0x80 / 4]) {
         FUN_00545c30();
         FUN_00545d10();
@@ -513,46 +513,46 @@ void Class_007367d0::FUN_00545fb0(const Type_004127b0 *position, int a)
 
 void Class_007367d0::FUN_005460e0()
 {
-    field_7c |= 1;
+    field_74 |= 1;
 }
 
 void Class_007367d0::FUN_005460f0()
 {
-    field_7c |= 4;
+    field_74 |= 4;
 }
 
 void Class_007367d0::FUN_00546100()
 {
-    field_7c |= 0x20;
+    field_74 |= 0x20;
 }
 
 void Class_007367d0::FUN_00546110()
 {
-    field_7c |= 0x28;
+    field_74 |= 0x28;
 }
 
 void Class_007367d0::FUN_00546120()
 {
-    field_7c |= 0x38;
+    field_74 |= 0x38;
 }
 
 void Class_007367d0::FUN_00546130()
 {
-    if (field_80 == 0) {
-        field_80 = 4;
-        field_7c |= 2;
+    if (field_78 == 0) {
+        field_78 = 4;
+        field_74 |= 2;
         return;
     }
-    field_80 = 2;
-    field_84 = field_10[0x78 / 4];
-    field_7c |= 2;
+    field_78 = 2;
+    field_7c = field_10[0x78 / 4];
+    field_74 |= 2;
 }
 
 void Class_007367d0::FUN_00546170()
 {
-    field_80 = 0;
-    field_7c &= ~2;
-    field_84 = field_10[0x70 / 4];
+    field_78 = 0;
+    field_74 &= ~2;
+    field_7c = field_10[0x70 / 4];
     FUN_00545d10();
 }
 
@@ -564,12 +564,12 @@ void Class_007367d0::FUN_005461a0()
 void Class_007367d0::FUN_005461d0()
 {
     unsigned entry = field_10[0x2c / 4];
-    if (entry != -1 && FUN_0045f480(entry, &field_28, &entry)) {
+    if (entry != -1 && FUN_0045f480(entry, &field_24, &entry)) {
         Class_0072f9b0 *mark = (Class_0072f9b0 *)FUN_0045ff50(sizeof(Class_0072f9b0));
         mark = mark ? mark->FUN_0045eaf0() : 0;
         mark->FUN_004768f0(entry);
         mark->FUN_0054b6f0(FUN_00477df0());
-        mark->FUN_00477700(&field_28, &field_2e, 1);
+        mark->FUN_00477700(&field_24, &field_2a, 1);
         mark->FUN_0045ebd0();
         release(mark);
     }
@@ -597,19 +597,19 @@ int Class_00736cf8::FUN_005462d0(int x, int y, int z, int facing, int a)
 {
     FUN_005466c0(x, y, z, facing, a);
     FUN_00547ad0(0x50, x, y, z, 1);
-    FUN_00547e30(&field_28, &field_2e, 1, 0);
+    FUN_00547e30(&field_24, &field_2a, 1, 0);
     return 1;
 }
 
 void Class_00736cf8::FUN_00546330(int a)
 {
-    FUN_00547ad0(0x50, field_28.field_0 >> 8, field_28.field_2 >> 8, field_28.field_4 >> 13, 0);
+    FUN_00547ad0(0x50, field_24.field_0 >> 8, field_24.field_2 >> 8, field_24.field_4 >> 13, 0);
     FUN_0040d610(a);
 }
 
 void Class_00736cf8::FUN_00546370(int a)
 {
-    FUN_00547ad0(0x50, field_28.field_0 >> 8, field_28.field_2 >> 8, field_28.field_4 >> 13, a);
+    FUN_00547ad0(0x50, field_24.field_0 >> 8, field_24.field_2 >> 8, field_24.field_4 >> 13, a);
 }
 
 // --- 0x737df8 ---------------------------------------------------------------
@@ -618,7 +618,7 @@ Class_00737df8 *Class_00737df8::FUN_0054faf0()
 {
     FUN_004bdae0();
     set_vftable(this, &vftable);
-    field_74 = 10;
+    field_6c = 10;
     return this;
 }
 
@@ -641,7 +641,7 @@ int Class_00737df8::FUN_0054fb50(Class_0073d078 *stream)
 {
     if (!FUN_004bdb40(stream))
         return 0;
-    read_value(stream, field_74);
+    read_value(stream, field_6c);
     return 1;
 }
 
@@ -649,7 +649,7 @@ int Class_00737df8::FUN_0054fb90(Class_0073d078 *stream)
 {
     if (!FUN_004bdb80(stream))
         return 0;
-    write_value(stream, field_74);
+    write_value(stream, field_6c);
     return 1;
 }
 
@@ -660,12 +660,12 @@ void Class_00737df8::FUN_0054fbd0(int what, unsigned x, unsigned y, unsigned lay
                                   unsigned facing)
 {
     if (layer == -1 || y == -1 || x == -1) {
-        x = field_28.field_0 >> 8;
-        y = field_28.field_2 >> 8;
-        layer = field_28.field_4 >> 13;
+        x = field_24.field_0 >> 8;
+        y = field_24.field_2 >> 8;
+        layer = field_24.field_4 >> 13;
     }
     BYTE shown = FUN_004be030();
-    if (field_5c) {
+    if (field_54) {
         if (what == 0)
             FUN_00547ad0(shown, x, y, layer, 0);
         else
@@ -673,7 +673,7 @@ void Class_00737df8::FUN_0054fbd0(int what, unsigned x, unsigned y, unsigned lay
         return;
     }
     if (facing == -1)
-        facing = field_2e;
+        facing = field_2a;
     int cell = 0x8000;
     DWORD footprint = FUN_00546c20(facing);
     int left = footprint >> 30;
@@ -706,11 +706,11 @@ void Class_00737df8::FUN_0054fbd0(int what, unsigned x, unsigned y, unsigned lay
 
 int Class_00737df8::FUN_0054fdb0(int a)
 {
-    if (field_74-- == 0) {
-        int x = field_28.field_0 >> 8;
-        int y = field_28.field_2 >> 8;
-        int layer = field_28.field_4 >> 13;
-        field_74 = 10;
+    if (field_6c-- == 0) {
+        int x = field_24.field_0 >> 8;
+        int y = field_24.field_2 >> 8;
+        int layer = field_24.field_4 >> 13;
+        field_6c = 10;
         if (DAT_008dc8a0[y][x] >> (layer * 3 + 12) & 7) {
             Class_0072b6fc *found = 0;
             if (FUN_0054fec0(x, y, layer, &found)) {
@@ -718,7 +718,7 @@ int Class_00737df8::FUN_0054fdb0(int a)
                 let_go(found);
                 return result;
             }
-            field_74 >>= 1;
+            field_6c >>= 1;
             let_go(found);
         }
     }
@@ -744,11 +744,11 @@ int Class_00737df8::FUN_0054fec0(int x, int y, unsigned layer, Class_0072b6fc **
         release(old);
         if (object != (Class_0072b6fc *)(Class_00730aec *)this && object->FUN_00546c50_s302()
             && (!object->FUN_0049bd90_s45() || object->FUN_0049bd90_s46())) {
-            if (object->field_5c) {
-                Type_004127b0 position(object->field_28.field_0, object->field_28.field_2,
-                                       object->field_28.field_4);
-                int far_y = size(position.field_2 - field_28.field_2);
-                int far_x = size(position.field_0 - field_28.field_0);
+            if (object->field_54) {
+                Type_004127b0 position(object->field_24.field_0, object->field_24.field_2,
+                                       object->field_24.field_4);
+                int far_y = size(position.field_2 - field_24.field_2);
+                int far_x = size(position.field_0 - field_24.field_0);
                 if (distance(far_x, far_y) <= 0xc0) {
                     hold(*found, object);
                     release(object);
@@ -772,12 +772,12 @@ Class_0073832c *Class_0073832c::FUN_005507a0()
 {
     FUN_0045dac0();
     set_vftable(this, &vftable);
-    field_70 = -1;
-    field_74 = 0;
-    field_78 = 0;
-    field_7c = -1;
-    field_80 = -1;
-    field_84 = 0;
+    field_68 = -1;
+    field_6c = 0;
+    field_70 = 0;
+    field_74 = -1;
+    field_78 = -1;
+    field_7c = 0;
     return this;
 }
 
@@ -794,12 +794,12 @@ int Class_0073832c::FUN_00550800(Class_0073d078 *stream)
 {
     if (!FUN_0045df00(stream))
         return 0;
+    read_value(stream, field_68);
+    read_value(stream, field_6c);
     read_value(stream, field_70);
-    read_value(stream, field_74);
-    read_value(stream, field_78);
-    FUN_00476ea0(stream, &field_7c);
-    FUN_00476ea0(stream, &field_80);
-    read_value(stream, field_84);
+    FUN_00476ea0(stream, &field_74);
+    FUN_00476ea0(stream, &field_78);
+    read_value(stream, field_7c);
     return 1;
 }
 
@@ -807,12 +807,12 @@ int Class_0073832c::FUN_00550880(Class_0073d078 *stream)
 {
     if (!FUN_0045e070(stream))
         return 0;
+    write_value(stream, field_68);
+    write_value(stream, field_6c);
     write_value(stream, field_70);
-    write_value(stream, field_74);
-    write_value(stream, field_78);
-    FUN_00476f40(stream, field_7c);
-    FUN_00476f40(stream, field_80);
-    write_value(stream, field_84);
+    FUN_00476f40(stream, field_74);
+    FUN_00476f40(stream, field_78);
+    write_value(stream, field_7c);
     return 1;
 }
 
@@ -820,7 +820,7 @@ int Class_0073832c::FUN_00550880(Class_0073d078 *stream)
 static __forceinline void show_frame(Class_00730aec *object, int frame)
 {
     if (frame < object->field_14->frames(2))
-        object->field_3c[2] = (BYTE)frame;
+        object->field_34[2] = (BYTE)frame;
 }
 
 // An entry's value 0x14 by its id
@@ -832,18 +832,18 @@ static __forceinline int time_of(int id)
 void Class_0073832c::FUN_00550db0(Class_0072b6fc *unit, int which, int place, int entry, int other)
 {
     Class_00730aec *on = 0;
-    field_74 = place;
-    field_78 = which;
-    field_7c = entry;
-    field_80 = other;
+    field_6c = place;
+    field_70 = which;
+    field_74 = entry;
+    field_78 = other;
     show_frame(this, 0);
     FUN_004778a0(2);
-    field_70 = 0;
-    field_84 = 0;
-    if (field_7c != -1)
-        field_84 = time_of(field_7c);
-    if (field_80 != -1)
-        field_84 += time_of(field_80);
+    field_68 = 0;
+    field_7c = 0;
+    if (field_74 != -1)
+        field_7c = time_of(field_74);
+    if (field_78 != -1)
+        field_7c += time_of(field_78);
     if (unit->FUN_005463a0(place)) {
         hold(on, unit->FUN_005463a0(place));
         unit->FUN_00630160(on, place);
@@ -852,52 +852,52 @@ void Class_0073832c::FUN_00550db0(Class_0072b6fc *unit, int which, int place, in
     FUN_00547ac0(-1);
     if (on)
         FUN_00667c90(on, -1, 0);
-    Class_00730aec *owner = field_58;
+    Class_00730aec *owner = field_50;
     FUN_0045e630()->FUN_004cdbb0(static_cast<Class_0072b6fc *>(owner), 1);
     release(on);
 }
 
 void Class_0073832c::FUN_00551060(Class_00730aec *part, BYTE *a, BYTE *b)
 {
-    field_38->FUN_004c62b0(this, a, b);
+    field_30->FUN_004c62b0(this, a, b);
 }
 
 void Class_0073832c::FUN_00551080(Class_00730aec *part, Type_004127b0 *position)
 {
-    field_38->FUN_005e4480_s31(this, position);
+    field_30->FUN_005e4480_s31(this, position);
 }
 
 int Class_0073832c::FUN_00550920(int a)
 {
-    switch (field_70) {
+    switch (field_68) {
     case 0: {
-        int frame = field_3c[2] + 1;
+        int frame = field_34[2] + 1;
         if (frame > field_14->frames(2) / 2) {
-            field_70 = 1;
+            field_68 = 1;
             break;
         }
         show_frame(this, frame);
         break;
     }
     case 1:
-        if (field_84-- > 0)
+        if (field_7c-- > 0)
             break;
         FUN_004778a0(4);
-        field_70 = 2;
-        if ((field_78 & 1) && (field_78 & 2)) {
-            BYTE number = (BYTE)static_cast<Class_0072b6fc *>(field_58)->FUN_0040d390(this);
+        field_68 = 2;
+        if ((field_70 & 1) && (field_70 & 2)) {
+            BYTE number = (BYTE)static_cast<Class_0072b6fc *>(field_50)->FUN_0040d390(this);
             Class_00730aec *old = FUN_005463a0(0);
             if (old)
                 FUN_00630160(old, -1);
-            Class_00730aec *weapon = (Class_00730aec *)FUN_00475550(field_7c, 0, 0);
+            Class_00730aec *weapon = (Class_00730aec *)FUN_00475550(field_74, 0, 0);
             FUN_00667c90(weapon, -1, 0);
             weapon->FUN_00547ac0(number);
-            Class_00730aec *second = (Class_00730aec *)FUN_00475550(field_80, 0, 0);
+            Class_00730aec *second = (Class_00730aec *)FUN_00475550(field_78, 0, 0);
             weapon->FUN_00667c90(second, -1, 0);
             second->FUN_00547ac0(number + 1);
             release(second);
             release(weapon);
-        } else if (field_78 & 1) {
+        } else if (field_70 & 1) {
             Class_00730aec *second = 0;
             Class_00730aec *old = FUN_005463a0(0);
             if (old) {
@@ -908,9 +908,9 @@ int Class_0073832c::FUN_00550920(int a)
                 }
                 FUN_00630160(old, -1);
             }
-            Class_00730aec *weapon = (Class_00730aec *)FUN_00475550(field_7c, 0, 0);
+            Class_00730aec *weapon = (Class_00730aec *)FUN_00475550(field_74, 0, 0);
             FUN_00667c90(weapon, -1, 0);
-            weapon->FUN_00547ac0(static_cast<Class_0072b6fc *>(field_58)->FUN_0040d390(this));
+            weapon->FUN_00547ac0(static_cast<Class_0072b6fc *>(field_50)->FUN_0040d390(this));
             if (second) {
                 const DWORD *fits = second->field_10;
                 const DWORD *takes = weapon->field_10;
@@ -919,14 +919,14 @@ int Class_0073832c::FUN_00550920(int a)
             }
             release(weapon);
             release(second);
-        } else if (field_78 & 2) {
+        } else if (field_70 & 2) {
             Class_00730aec *on = FUN_005463a0(0);
             if (on) {
                 if (on->FUN_005463a0(0))
                     on->FUN_00630160(on->FUN_005463a0(0), -1);
-                Class_00730aec *second = (Class_00730aec *)FUN_00475550(field_7c, 0, 0);
+                Class_00730aec *second = (Class_00730aec *)FUN_00475550(field_74, 0, 0);
                 on->FUN_00667c90(second, -1, 0);
-                second->FUN_00547ac0(static_cast<Class_0072b6fc *>(field_58)->FUN_0040d390(this) + 1);
+                second->FUN_00547ac0(static_cast<Class_0072b6fc *>(field_50)->FUN_0040d390(this) + 1);
                 release(second);
             }
         } else {
@@ -936,7 +936,7 @@ int Class_0073832c::FUN_00550920(int a)
         }
         break;
     case 2: {
-        int frame = field_3c[2] + 1;
+        int frame = field_34[2] + 1;
         if (frame < field_14->frames(2)) {
             show_frame(this, frame);
             break;
@@ -944,26 +944,26 @@ int Class_0073832c::FUN_00550920(int a)
         Class_00730aec *self = this;
         if (self)
             ++self->field_8;
-        if (field_58)
-            static_cast<Class_0072b6fc *>(field_58)->FUN_004157b0();
+        if (field_50)
+            static_cast<Class_0072b6fc *>(field_50)->FUN_004157b0();
         Class_00730aec *weapon = FUN_005463a0(0);
         if (weapon) {
             ++weapon->field_8;
             FUN_00630160(weapon, -1);
-            Class_00730aec *on = field_38;
+            Class_00730aec *on = field_30;
             if (on)
                 ++on->field_8;
-            on->FUN_00630160(this, field_74);
-            on->FUN_00667c90(weapon, field_74, 0);
+            on->FUN_00630160(this, field_6c);
+            on->FUN_00667c90(weapon, field_6c, 0);
             release(on);
         } else {
-            Class_00730aec *on = field_38;
+            Class_00730aec *on = field_30;
             if (on)
                 ++on->field_8;
-            on->FUN_00630160(this, field_74);
+            on->FUN_00630160(this, field_6c);
             release(on);
         }
-        Class_00730aec *owner = field_58;
+        Class_00730aec *owner = field_50;
         FUN_0045e630()->FUN_004cdbb0(static_cast<Class_0072b6fc *>(owner), 2);
         release(weapon);
         release(self);

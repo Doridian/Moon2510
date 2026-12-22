@@ -417,7 +417,7 @@ void Class_00730f90::FUN_0047efc0()
                     changed = 1;
                 if (is_kind(object, 0x10101) && object->field_10[0x7c / 4] == 0x1a
                     && object->FUN_0054b6c0(bit_of(field_8))) {
-                    Type_004127b0 place(&object->field_28);
+                    Type_004127b0 place(&object->field_24);
                     FUN_00549010(place.field_0 >> 8, place.field_2 >> 8, place.field_4 >> 13,
                                  &instead);
                     if (!instead || !is_kind(instead, 0x10101))

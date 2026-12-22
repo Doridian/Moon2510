@@ -84,7 +84,7 @@ Type_0046b560 *Type_0046b560::FUN_0046b560(Class_0072dd94 *command, Class_00733b
         Class_007398f0 *vehicle =
             (Class_007398f0 *)FUN_00475550(command->field_1c, part, 1);
         const DWORD *values = vehicle->field_10;
-        if (vehicle->field_5c)
+        if (vehicle->field_54)
             field_10 = 1;
         else
             field_10 = 3;

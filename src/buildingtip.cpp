@@ -46,7 +46,7 @@ int Class_007310a8::FUN_00494ab0(const char *text, int wide)
     field_60 = wide && DAT_0074571c;
     Class_0072c744 *lacking;
     if (field_60 && (lacking = building()) != 0) {
-        field_64 = lacking->field_1ec - lacking->field_1e8;
+        field_64 = lacking->field_1f0 - lacking->field_1ec;
         START_STATIC(DAT_0076bfa8, DAT_0076bfac, 1, FUN_00494ea0)
         START_STATIC(DAT_0076bfa4, DAT_0076bfac, 2, FUN_00494e70)
         if (!DAT_0076bfa8.field_0->field_8)
@@ -101,7 +101,7 @@ int Class_007310a8::FUN_00494ed0(DWORD ticks)
     const Class_0072c744 *lacking;
     int money;
     if (field_60 && (lacking = building()) != 0
-        && (money = lacking->field_1ec - lacking->field_1e8) != field_64) {
+        && (money = lacking->field_1f0 - lacking->field_1ec) != field_64) {
         field_64 = money;
         START_STATIC(DAT_0076bf9c, DAT_0076bfa0, 1, FUN_004951c0)
         START_STATIC(DAT_0076bf98, DAT_0076bfa0, 2, FUN_00495190)

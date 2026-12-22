@@ -50,19 +50,19 @@ public:
     // A tick of +0x68 (0x554300, 0x5543f0): 10 less, to 0
     __forceinline void fade()
     {
-        BYTE value = field_68;
+        BYTE value = field_60;
         if (value > 0) {
             if (value > 10)
-                field_68 = value - 10;
+                field_60 = value - 10;
             else
-                field_68 = 0;
+                field_60 = 0;
         }
     }
-    __forceinline void move(const Type_004127b0 &position) { FUN_005541d0(&position, &field_2e); }
+    __forceinline void move(const Type_004127b0 &position) { FUN_005541d0(&position, &field_2a); }
     __forceinline void set_frame(int animation, int frame)
     {
         if (frame < field_14->frames(animation))
-            field_3c[animation] = (BYTE)frame;
+            field_34[animation] = (BYTE)frame;
     }
 
     Type_004127b0 field_f4;             // where it's going
@@ -143,9 +143,9 @@ public:
     __forceinline void level_with(Class_00738d7c *other)
     {
         if (other) {
-            Type_004127b0 position(other->field_28.field_0, other->field_28.field_2,
-                                   field_28.field_4);
-            other->FUN_005541d0(&position, &other->field_2e);
+            Type_004127b0 position(other->field_24.field_0, other->field_24.field_2,
+                                   field_24.field_4);
+            other->FUN_005541d0(&position, &other->field_2a);
         }
     }
 
@@ -270,7 +270,7 @@ public:
     __forceinline void step()
     {
         --field_118;
-        set_frame(3, field_11c + field_3c[3]);
+        set_frame(3, field_11c + field_34[3]);
     }
     // Its tile's bits under its lowest (+0x108) set, and cleared
     __forceinline void take_tile()
@@ -279,8 +279,8 @@ public:
             field_10c = field_108 - 1;
             if (field_10c != -1) {
                 for (int bit = field_10c; bit >= 0; bit--) {
-                    int y = field_28.tile_y();
-                    int x = field_28.tile_x();
+                    int y = field_24.tile_y();
+                    int x = field_24.tile_x();
                     DAT_007e80a0[y][x] |= 1 << bit;
                 }
             }
@@ -290,8 +290,8 @@ public:
     {
         if (field_10c != -1) {
             for (int bit = field_10c; bit >= 0; bit--) {
-                int y = field_28.tile_y();
-                int x = field_28.tile_x();
+                int y = field_24.tile_y();
+                int x = field_24.tile_x();
                 DAT_007e80a0[y][x] &= ~(1 << bit);
             }
             field_10c = -1;
