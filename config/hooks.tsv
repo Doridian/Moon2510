@@ -1681,6 +1681,32 @@
 00537650	FUN_00537650	match
 00537680	Type_00537590::FUN_00537680	match
 005376a0	Class_00751cf0::FUN_005376a0	match
+00544f50	Class_007367d0::FUN_00544f50	match
+00544fc0	Class_007367d0::FUN_00544fc0	match
+00545070	Class_007367d0::FUN_00545070	equiv	register choice in the loop that loads the meshes, and +0x88 stored first
+00545110	Class_007367d0::FUN_00545110	match
+00545160	Class_007367d0::FUN_00545160	equiv	VC6 8168 stores the stream calls' unused results before the next arguments are formed, the original after some of them (dead stores to the argument's slot); the same loop as 0x545070
+005454d0	Class_007367d0::FUN_005454d0	equiv	VC6 8168 stores the stream calls' unused results before loading the next value, the original after some of the loads (each is overwritten before the next call)
+005456e0	Class_007367d0::FUN_005456e0	match
+00545710	Class_007367d0::FUN_00545710	equiv	register choice, and the order of independent loads and stores: +0x7c read again for each test, the position's sums formed in another order
+00545c30	Class_007367d0::FUN_00545c30	match
+00545d10	Class_007367d0::FUN_00545d10	match
+00545d80	Class_007367d0::FUN_00545d80	match
+00545fb0	Class_007367d0::FUN_00545fb0	match
+005460e0	Class_007367d0::FUN_005460e0	match
+005460f0	Class_007367d0::FUN_005460f0	match
+00546100	Class_007367d0::FUN_00546100	match
+00546110	Class_007367d0::FUN_00546110	match
+00546120	Class_007367d0::FUN_00546120	match
+00546130	Class_007367d0::FUN_00546130	match
+00546170	Class_007367d0::FUN_00546170	match
+005461a0	Class_007367d0::FUN_005461a0	match
+005461d0	Class_007367d0::FUN_005461d0	match
+00546280	Class_00736cf8::FUN_00546280	match
+005462a0	Class_00736cf8::FUN_005462a0	match
+005462d0	Class_00736cf8::FUN_005462d0	match
+00546330	Class_00736cf8::FUN_00546330	match
+00546370	Class_00736cf8::FUN_00546370	match
 00546500	FUN_00546500	match
 00546620	Class_007372b8::FUN_00546620	match
 005466c0	Class_007372b8::FUN_005466c0	match
@@ -1743,13 +1769,84 @@
 0054ef50	FUN_0054ef50	match
 0054f040	FUN_0054f040	match
 0054f920	Class_0073d150::FUN_0054f920	match
+0054faf0	Class_00737df8::FUN_0054faf0	match
+0054fb10	Class_00737df8::FUN_0054fb10	match
+0054fb40	Class_00737df8::FUN_0054fb40	match
+0054fb50	Class_00737df8::FUN_0054fb50	match
+0054fb90	Class_00737df8::FUN_0054fb90	match
+0054fbd0	Class_00737df8::FUN_0054fbd0	equiv	register choice: the layer and x in each other's registers, and the loops' counters
+0054fdb0	Class_00737df8::FUN_0054fdb0	match
+0054feb0	Class_00737df8::FUN_0054feb0	match
+0054fec0	Class_00737df8::FUN_0054fec0	equiv	register choice around the removal of the dead, and the object's position copied through the stack in the original
 00550180	Class_00738318::FUN_00550180	match
 005501a0	Class_00738318::FUN_005501a0	match
 00550230	Class_00738318::FUN_00550230	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops, with other registers after it (the same reads in the same order)
 00550400	Class_00738318::FUN_00550400	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops (the same writes in the same order)
 00550590	Class_00738318::FUN_00550590	match
+005507a0	Class_0073832c::FUN_005507a0	match
+005507d0	Class_0073832c::FUN_005507d0	match
+00550800	Class_0073832c::FUN_00550800	equiv	VC6 8168 stores the stream calls' unused results before the next arguments are formed, the original after some of them (dead stores to the argument's slot)
+00550880	Class_0073832c::FUN_00550880	equiv	VC6 8168 stores the stream calls' unused results before loading the next value, the original after some of the loads (each is overwritten before the next call)
+00550db0	Class_0073832c::FUN_00550db0	match
 00550f10	Class_0073832c::FUN_00550f10	equiv	the same tests and returns, with the blocks laid out in another order
 00550f50	Class_0073832c::FUN_00550f50	match
+00551060	Class_0073832c::FUN_00551060	match
+00551080	Class_0073832c::FUN_00551080	match
+00553f00	Class_007387c8::FUN_00553f00	equiv	VC6 8168 stores the vtable before the fields, the original after them
+00553f50	Class_007387c8::FUN_00553f50	match
+00553f80	Class_007387c8::FUN_00553f80	match
+00553f90	Class_007387c8::FUN_00553f90	equiv	VC6 8168 stores the stream calls' unused results before the next arguments are formed, the original after some of them (dead stores to the argument's slot)
+00554020	Class_007387c8::FUN_00554020	equiv	VC6 8168 stores the stream calls' unused results before loading the next value, the original after some of the loads (each is overwritten before the next call)
+005540c0	Class_007387c8::FUN_005540c0	match
+00554100	Class_007387c8::FUN_00554100	match
+00554140	Class_007387c8::FUN_00554140	match
+00554180	Class_007387c8::FUN_00554180	match
+005541a0	Class_007387c8::FUN_005541a0	match
+005541b0	Class_007387c8::FUN_005541b0	match
+005541d0	Class_007387c8::FUN_005541d0	match
+00554250	Class_007387c8::FUN_00554250	match
+005542b0	Class_007387c8::FUN_005542b0	match
+00554300	Class_007387c8::FUN_00554300	match
+005543b0	Class_007387c8::FUN_005543b0	match
+005543f0	Class_007387c8::FUN_005543f0	equiv	the position cleared at the start for all three ways, where the original clears it only on the one that flies forward (the others write its three parts before its address is given to anyone, with no call between)
+005545e0	Class_007387c8::FUN_005545e0	match
+005546e0	Class_00738d7c::FUN_005546e0	equiv	VC6 8168 stores the vtable before the fields, the original after them
+00554730	Class_00738d7c::FUN_00554730	match
+00554840	Class_00738d7c::FUN_00554840	equiv	VC6 8168 stores the stream calls' unused results before the next arguments are formed, the original after some of them (dead stores to the argument's slot)
+00554a90	Class_00738d7c::FUN_00554a90	equiv	VC6 8168 stores the stream calls' unused results before loading the next value, the original after some of the loads (each is overwritten before the next call)
+00554c30	Class_00738d7c::FUN_00554c30	match
+00554d60	Class_00738d7c::FUN_00554d60	equiv	register choice in the arguments of the two orders and the releases
+00555a50	Class_00738d7c::FUN_00555a50	equiv	register choice in the arguments of the three calls
+005561f0	Class_00738d7c::FUN_005561f0	equiv	register choice in the arguments of slot 6 and 0x416e90
+005562e0	Class_00738d7c::FUN_005562e0	match
+00556310	Class_0073933c::FUN_00556310	equiv	VC6 8168 stores the vtable before the fields, the original after them
+00556340	Class_0073933c::FUN_00556340	match
+005563d0	Class_0073933c::FUN_005563d0	equiv	VC6 8168 stores the stream calls' unused results before the next arguments are formed, the original after some of them (dead stores to the argument's slot)
+005564b0	Class_0073933c::FUN_005564b0	equiv	VC6 8168 stores the stream calls' unused results before loading the next value, the original after some of the loads (each is overwritten before the next call)
+00556540	Class_0073933c::FUN_00556540	match
+005565b0	Class_0073933c::FUN_005565b0	match
+00556640	Class_0073933c::FUN_00556640	match
+00556660	Class_0073933c::FUN_00556660	match
+00556690	Class_0073933c::FUN_00556690	equiv	the object's second null test, which VC6 8168 drops; the end of states 2 and 5 joined at another place; register choice
+00556bb0	Class_0073933c::FUN_00556bb0	equiv	state 1's block at the end of the function, where the original has it after its test; register choice
+00556d00	Class_0073933c::FUN_00556d00	match
+00556d20	Class_0073933c::FUN_00556d20	equiv	the new trail kept in a register, where the original keeps it in the argument's slot; the direction in that slot; register choice
+00556e60	Class_0073933c::FUN_00556e60	match
+00556e70	Class_007398f0::FUN_00556e70	equiv	one register move (the call's ecx) earlier
+00556f10	Class_007398f0::FUN_00556f10	equiv	register choice: the elements in eax, where the original has them in ecx
+00557020	Class_007398f0::FUN_00557020	equiv	VC6 8168 stores the stream calls' unused results before the next arguments are formed, the original after some of them (dead stores to the argument's slot)
+005571e0	Class_007398f0::FUN_005571e0	equiv	VC6 8168 stores the stream calls' unused results before loading the next value, the original after some of the loads (each is overwritten before the next call)
+00557350	Class_007398f0::FUN_00557350	match
+00557420	Class_007398f0::FUN_00557420	match
+00557520	Class_007398f0::FUN_00557520	match
+00557840	Class_007398f0::FUN_00557840	equiv	register choice in the argument of 0x4cba20 and the slot 37 calls
+00557920	Class_007398f0::FUN_00557920	match
+005588d0	Class_007398f0::FUN_005588d0	match
+00558900	Class_007398f0::FUN_00558900	match
+005589d0	Class_007398f0::FUN_005589d0	match
+00558a00	Class_007398f0::FUN_00558a00	match
+00558b70	Class_007398f0::FUN_00558b70	match
+00558cf0	Class_007398f0::FUN_00558cf0	equiv	register choice, 2 kept in a register for the state's test and store, and the index formed from the position's copy
 00571440	FUN_00571440	match
 005715c0	FUN_005715c0	match
 005718c0	FUN_005718c0	match

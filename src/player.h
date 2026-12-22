@@ -104,7 +104,7 @@ public:
     // What its parts pass on (0x4ce220 to 0x4ce330, 0x4cf5a0, 0x4cf5c0)
     void FUN_00470410(Class_0072c744 *building);
     void FUN_004706b0(Class_0072b6fc *a, Class_0072c744 *b, int c);
-    void FUN_004709e0(Class_0072c744 *building);
+    void FUN_004709e0(Class_0072b6fc *a);
     void FUN_004710c0();
     void FUN_00471190();
     void FUN_00471430(Class_0072b6fc *a);
@@ -513,7 +513,7 @@ public:
     // Its player's functions, passed on
     void FUN_004ce220(Class_0072c744 *building);    // a building with money to send
     void FUN_004ce240(Class_0072b6fc *a, Class_0072c744 *b, int c);
-    void FUN_004ce260(Class_0072c744 *building);
+    void FUN_004ce260(Class_0072b6fc *a);
     void FUN_004ce280(Class_0072b6fc *a);
     void FUN_004ce2a0(Class_0072b6fc *a);
     void FUN_004ce2c0(Class_0072c744 *building);
@@ -526,6 +526,7 @@ public:
     int FUN_004ce360(Class_0073d150 *object, int a);    // 0x434b10's
     int FUN_004cf2d0();                 // how many buildings of kind 0x1d it has
     Class_0072c744 *FUN_004cf3d0();     // +0x120
+    Class_0072c744 *FUN_004cf5e0();
     int FUN_004cf3e0(Class_0072c744 *building, int chosen); // +0x120 set, or another found
     void FUN_004cf8a0(Class_0072c744 *building);    // the player's transport made
     Class_0072cd70 *FUN_004cf900();     // the research's sorted words for its level
