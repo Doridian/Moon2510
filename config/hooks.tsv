@@ -4870,8 +4870,8 @@
 005f7de0	FUN_005f7de0	equiv	as FUN_005f7130: other registers and slots, and the brightnesses loaded in another order; the same sums in the same order. run beside the original in an emulator, the same results bit for bit
 005f8480	FUN_005f8480	equiv	the four ways' cells and shifts are computed in other registers and slots, and its tables of corners are ours; the same bits tested and the same calls. run beside the original in an emulator, the same results but for the original's own tables, which the emulator changed between calls
 005f8c60	FUN_005f8c60	equiv	the corners are stored from esi alone where the original has edi and ebx on the second and third, and the four brightnesses are loaded in another order; the same values stored and the same calls
-005f9330	FUN_005f9330	equiv	as FUN_005f95d0
-005f95d0	FUN_005f95d0	equiv	each command is made in the same stack slot, where the original has a slot for each; the same calls in the same order
+005f9330	FUN_005f9330	equiv	the 0 and the result are in each other's register
+005f95d0	FUN_005f95d0	match
 005f99d0	FUN_005f99d0	match
 005f9f00	Type_005fb9b0::FUN_005f9f00	equiv	compares the two distances from the end unrounded, where the original rounds one to a float: it can stop a step sooner when a step is below a float's resolution; the same otherwise, run beside the original
 005fa3e0	FUN_005fa3e0	equiv	the comparisons test other flags, and the record's address is computed in other registers
@@ -4909,7 +4909,7 @@
 005fcc10	FUN_005fcc10	match
 005fcc20	Class_0073aec8::FUN_005fcc20	equiv	the elements' loops and the growing are laid out in another order, in other registers
 005fd000	Class_0073aec8::FUN_005fd000	match
-005fd330	FUN_005fd330	equiv	as FUN_005f95d0; stores whether they were registered after the last one's texts are let go of, the original before
+005fd330	FUN_005fd330	match
 005fdc20	FUN_005fdc20	equiv	copies the three numbers as integers where the original loads and stores them as floats
 005fdc80	FUN_005fdc80	equiv	the three stores are in another order and registers
 005fead0	FUN_005fead0	match
@@ -4939,7 +4939,7 @@
 00605270	Type_00605270::FUN_00605270	match
 00605350	Type_00605270::FUN_00605350	equiv	keeps the points, errors and steps in other registers and stack slots throughout; the same scan, run beside the original on random input in 32-bit code, with the same results
 006055d0	Class_0073af5c::FUN_006055d0	match
-00605660	FUN_00605660	equiv	stores whether it was registered before its texts are let go of, the original after
+00605660	FUN_00605660	match
 00605700	Class_0073af5c::FUN_00605700	equiv	the same operations with other registers and the x87 loads in another order; run beside the original on 20000 random meshes and suns, the dots, the mesh and the calls the same
 00605bd0	Class_0073af5c::FUN_00605bd0	equiv	the same operations with other registers and stack slots; run beside the original on 20000 random meshes, the dots, the mesh and the calls the same
 00605f20	Class_0073af5c::FUN_00605f20	match
@@ -4968,7 +4968,7 @@
 006086b0	Class_0073b010::FUN_006086b0	match
 006086f0	Class_0073b000::FUN_006086f0	match
 00608730	Class_0073b030::FUN_00608730	match
-00608780	FUN_00608780	equiv	each command is made in the same stack slot, where the original has a slot for each; the same calls in the same order
+00608780	FUN_00608780	match
 00609c10	FUN_00609c10	equiv	the 1 it stores and returns kept in EDI, where the original has immediates; run beside the original with stand-ins for the loader, the same
 00609d70	FUN_00609d70	equiv	keeps the turned point in other stack slots and x87 registers and copies what it rounds as an integer; rounded to floats where the original rounds, the rest at the FPU's 53 bits. Run beside the original on 3000 random cameras at 53 bits: the same cells, bounds, count, sum of heights and farthest depth, bit for bit
 0060a2b0	FUN_0060a2b0	equiv	as FUN_00609d70: other stack slots, what it rounds copied as an integer, the same roundings. Run beside the original on 3000 random cameras at 53 bits: the same bit for bit
@@ -5002,12 +5002,12 @@
 00618da0	Class_0073b080::FUN_00618da0	match
 00618de0	Class_0073b0a0::FUN_00618de0	match
 00618e20	Class_0073b090::FUN_00618e20	match
-00618f00	FUN_00618f00	equiv	as FUN_00608780; stores whether they were registered after the last one's texts are let go of, the original before
+00618f00	FUN_00618f00	match
 006193b0	FUN_006193b0	match
 00619740	FUN_00619740	match
 00619810	FUN_00619810	match
 006198a0	FUN_006198a0	match
-006198c0	FUN_006198c0	equiv	as FUN_00608780; the same calls in the same order
+006198c0	FUN_006198c0	match
 00619a60	Type_0061a5b0::FUN_00619a60	match
 00619b00	FUN_00619b00	match
 00619e20	Type_0061a5b0::FUN_00619e20	match
