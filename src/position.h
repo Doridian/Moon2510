@@ -47,6 +47,7 @@ public:
 
     int FUN_006ff8e0(Class_0073d078 *stream);   // read from a stream; 1
     int FUN_006ff930(Class_0073d078 *stream);   // written to one; 1
+    int FUN_006ff990(Class_0073d078 *stream);   // read, as 0x6ff8e0
     // Left alone until its words are given; and 0x44b790, which gives them
     enum Unset { unset };
     Type_004127b0(Unset) {}

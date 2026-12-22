@@ -9,11 +9,22 @@
 #include "mesh.h"
 #include "building.h"
 #include "command.h"
+#include "part.h"
+#include "stream.h"
+#include "serial.h"
+#include "lists.h"
+#include "shot.h"
 
 // The game's debug output's texts, by address
+extern "C" const char DAT_00740ff8[];
+extern "C" const char DAT_00741040[];
 extern "C" const char DAT_00741084[];
 extern "C" const char DAT_007410ac[];
 extern "C" const char DAT_007410f8[];
+
+// A player's part read, and written, by its player's number and level
+extern "C" int __stdcall FUN_00477350(Class_0073d078 *stream, Class_00733b90 **part);
+extern "C" int __stdcall FUN_004773e0(Class_0073d078 *stream, Class_00733b90 *part);
 
 // Random's step: 0 to 0x7fff
 static __forceinline int next_random()
@@ -31,6 +42,77 @@ static __forceinline int chance()
 int Class_0073d150::FUN_0040bb50()
 {
     return give_up();
+}
+
+Class_0072b6fc *Class_0072b6fc::FUN_0040bb80()
+{
+    FUN_00546520();
+    int i;
+    for (i = 0; i < 4; i++)
+        field_78[i] = 0;
+    for (i = 0; i < 4; i++)
+        field_88[i] = 0;
+    field_9c = 0;
+    field_d0 = 0;
+    field_d4 = 0;
+    field_dc.construct();
+    set_vftable(this, &vftable);
+    field_70 = 0;
+    field_74 = 0;
+    for (i = 0; i < 4; i++)
+        clear(field_78[i], DAT_0072b6d8);
+    for (i = 0; i < 4; i++)
+        clear(field_88[i], DAT_0072b6d8);
+    field_a0 = 0;
+    field_b0 = -1;
+    field_f0 = -1;
+    field_98 = -1;
+    field_a2 = 0;
+    field_aa = 0;
+    field_ac = 0;
+    field_b9 = 0;
+    field_bc = 0;
+    field_60 = 0;
+    field_c4 = 0;
+    field_c6 = 0;
+    field_c8 = 0;
+    field_cb = 0;
+    field_cc = 0;
+    field_ce = 0;
+    field_40 = 0;
+    field_cf = 0;
+    field_d8 = 0;
+    field_ca = 0;
+    return this;
+}
+
+Class_0072b6fc *Class_0072b6fc::FUN_0040bd30(unsigned flags)
+{
+    set_vftable(this, &vftable);
+    field_dc.destruct();
+    let_go(field_d4);
+    let_go(field_d0);
+    if (field_9c)
+        field_9c->FUN_00675910();
+    let_go_all(field_88, 4);
+    let_go_all(field_78, 4);
+    FUN_005465c0();
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
+void Class_0072b6fc::FUN_0040beb0()
+{
+    set_vftable(this, &vftable);
+    field_dc.destruct();
+    let_go(field_d4);
+    let_go(field_d0);
+    if (field_9c)
+        field_9c->FUN_00675910();
+    let_go_all(field_88, 4);
+    let_go_all(field_78, 4);
+    FUN_005465c0();
 }
 
 int Class_0072b6fc::FUN_0040c020(int a)
@@ -132,6 +214,109 @@ void Class_0072b6fc::FUN_0040c3d0()
     clear(field_d4, DAT_0072b6d8);
     clear(field_d0, DAT_0072b6d8);
     field_dc.remove_all();
+}
+
+// Its voice is found again, by its values' +0x5c, if its player has any
+int Class_0072b6fc::FUN_0040c7b0(Class_0073d078 *stream)
+{
+    int result = FUN_005469b0(stream);
+    if (!result)
+        return result;
+    result = FUN_00477350(stream, &field_70);
+    if (!result)
+        return result;
+    stream->FUN_006ef240((Class_0073d150 **)&field_74);
+    int i;
+    for (i = 0; i < 4; i++)
+        read_object(stream, field_78[i]);
+    for (i = 0; i < 4; i++)
+        read_object(stream, field_88[i]);
+    read_value(stream, field_98);
+    if (field_10[0x5c / 4] != -1 && FUN_00477690()->field_8->field_50) {
+        Type_00675a30 *voice = FUN_00675a30(field_10[0x5c / 4]);
+        if (!voice)
+            return 0;
+        if (field_9c)
+            field_9c->FUN_00675910();
+        field_9c = voice;
+    }
+    read_value(stream, field_a0);
+    read_value(stream, field_a2);
+    read_value(stream, field_a4);
+    read_value(stream, field_a6);
+    read_value(stream, field_a8);
+    read_value(stream, field_aa);
+    read_value(stream, field_ac);
+    read_value(stream, field_b0);
+    read_value(stream, field_b4);
+    read_value(stream, field_b6);
+    read_value(stream, field_b8);
+    read_value(stream, field_b9);
+    read_value(stream, field_bc);
+    read_value(stream, field_c0);
+    read_value(stream, field_c2);
+    read_value(stream, field_c4);
+    read_value(stream, field_c6);
+    read_value(stream, field_c8);
+    read_value(stream, field_ca);
+    read_value(stream, field_cb);
+    read_value(stream, field_cc);
+    read_value(stream, field_ce);
+    read_value(stream, field_cf);
+    read_object(stream, field_d0);
+    read_object(stream, field_d4);
+    read_value(stream, field_d8);
+    if (!field_dc.FUN_004159c0(stream))
+        stream->field_8 = STATUS_MISUSE;
+    read_value(stream, field_f0);
+    return 1;
+}
+
+int Class_0072b6fc::FUN_0040cba0(Class_0073d078 *stream)
+{
+    int result = FUN_00546ac0(stream);
+    if (!result)
+        return result;
+    result = FUN_004773e0(stream, field_70);
+    if (!result)
+        return result;
+    stream->FUN_006ef0b0((Class_0073d150 *)field_74);
+    int i;
+    for (i = 0; i < 4; i++)
+        stream->FUN_006ef0b0(field_78[i]);
+    for (i = 0; i < 4; i++)
+        stream->FUN_006ef0b0(field_88[i]);
+    write_value(stream, field_98);
+    write_value(stream, field_a0);
+    write_value(stream, field_a2);
+    write_value(stream, field_a4);
+    write_value(stream, field_a6);
+    write_value(stream, field_a8);
+    write_value(stream, field_aa);
+    write_value(stream, field_ac);
+    write_value(stream, field_b0);
+    write_value(stream, field_b4);
+    write_value(stream, field_b6);
+    write_value(stream, (BYTE)field_b8);
+    write_value(stream, (BYTE)field_b9);
+    write_value(stream, field_bc);
+    write_value(stream, field_c0);
+    write_value(stream, field_c2);
+    write_value(stream, field_c4);
+    write_value(stream, field_c6);
+    write_value(stream, field_c8);
+    write_value(stream, field_ca);
+    write_value(stream, field_cb);
+    write_value(stream, field_cc);
+    write_value(stream, field_ce);
+    write_value(stream, field_cf);
+    stream->FUN_006ef0b0(field_d0);
+    stream->FUN_006ef0b0(field_d4);
+    write_value(stream, (int)field_d8);
+    if (!field_dc.FUN_00474150(stream))
+        stream->field_8 = STATUS_MISUSE;
+    write_value(stream, field_f0);
+    return 1;
 }
 
 void Class_0072b6fc::FUN_0040cf00()
@@ -396,6 +581,88 @@ int Class_0072b6fc::Hit(const Type_004127b0 *position, int b, int amount, unsign
     return Class_007372b8::FUN_0054a1c0(position, b, amount, kinds);
 }
 
+// Hit by a shot. It tells its player, but for its friends' shots takes who
+// shot it as the one to answer; the shield takes what it can as in Hit; then
+// by the shot's kind it gets hotter, loses its electronics or is hit
+int Class_0072b6fc::FUN_0040d880(Class_00732114 *shot, const Type_004127b0 *position, int b,
+                                 int amount, int kinds, int *held, int now)
+{
+    *held = 0;
+    if (now) {
+        if ((FUN_00404110() & 0x10101) == 0x10101) {
+            Class_0072c744 *building = (Class_0072c744 *)this;
+            if (building->FUN_0042ea00())
+                FUN_00477690()->FUN_004cb510(0, &field_28, 0);
+            else if (building->field_fc == 0x1c)
+                FUN_00477690()->FUN_004cb510(2, &field_28, 0);
+            else
+                FUN_00477690()->FUN_004cb510(1, &field_28, 0);
+        } else
+            FUN_00410720(5, &field_28);
+        FUN_00477690()->FUN_004cb660();
+        Class_00730aec *shooter = shot->field_c0;
+        if (shooter) {
+            Class_00733b90 *his = shooter->FUN_00477690();
+            Class_00733b90 *mine = FUN_00477690();
+            if (!mine->is_friend(his)) {
+                hold(field_d0, (Class_0073d150 *)shooter);
+                FUN_0049bd90_s337();
+            }
+        }
+        if (shot->FUN_0049d6b0() == 1)
+            field_68 = 0;
+    }
+    if (field_ac && field_b4 > 0) {
+        if (kinds & 4) {
+            if (amount > field_b4) {
+                amount -= field_b4;
+                field_b4 = 0;
+                if (!field_b9)
+                    field_b9 = field_b8;
+                ::FUN_004a7da0(DAT_00741084, 0);
+            } else {
+                field_b4 -= amount;
+                if (!field_b9)
+                    field_b9 = field_b8;
+                ::FUN_004a7da0(DAT_00741084, field_b4);
+                *held = 1;
+                return 0;
+            }
+        } else if (!(kinds & 2))
+            return 0;
+    }
+    if (shot->FUN_0049d6b0() == 1) {
+        field_a6 += amount;
+        ::FUN_004a7da0(DAT_00741040, field_a6, field_a4);
+        if (field_a6 > field_a4) {
+            FUN_004778d0(0, 0);
+            return 1;
+        }
+        if (!field_aa)
+            field_aa = 10;
+        return 0;
+    }
+    if (shot->FUN_0049d6b0() == 12) {
+        field_a2 += amount * 10;
+        if (field_a2 > 0x400)
+            field_a2 = 0x400;
+        if (!(field_4 & 8) && field_a2 > field_10[0x48 / 4])
+            FUN_00411e50();
+        ::FUN_004a7da0(DAT_00740ff8, field_a2);
+        return 0;
+    }
+    if (shot->FUN_0049d6b0() == 3) {
+        field_a2 += amount;
+        if (field_a2 > 0x400)
+            field_a2 = 0x400;
+        if (!(field_4 & 8) && field_a2 > field_10[0x48 / 4])
+            FUN_00411e50();
+        ::FUN_004a7da0(DAT_00740ff8, field_a2);
+        return Class_007372b8::FUN_0054a160(shot, position, b, amount, kinds, held, 1);
+    }
+    return Class_007372b8::FUN_0054a160(shot, position, b, amount, kinds, held, 1);
+}
+
 // Hit by a laser wall, as its strings call it: what the shield leaves goes
 // to its temperature, and over the most it takes destroys it
 int Class_0072b6fc::HitByLaserWall(int amount)
@@ -521,6 +788,123 @@ void Class_0072b6fc::FUN_0040e4b0(Class_0072dd94 *command, int done)
         field_f0 = -1;
         field_d8 &= ~4;
     }
+}
+
+// The parts of its tick: what heats it cools, and its electronics come back;
+// 0 while they're over what it takes, as it does no more
+__forceinline BYTE Class_0072b6fc::repaired_by()
+{
+    return (field_cc >> 4) & 0xf;
+}
+
+__forceinline void Class_0072b6fc::cool()
+{
+    if (field_aa > 0 && --field_aa == 0 && --field_a6 > field_a8)
+        field_aa = 10;
+}
+
+__forceinline void Class_0072b6fc::move_with(int a)
+{
+    if (a & 1) {
+        if ((field_28.field_4 & ~0x1fff) == 0)
+            FUN_0040ed90();
+        else
+            FUN_0040f650();
+        FUN_004a7da0_s354();
+    }
+}
+
+__forceinline int Class_0072b6fc::recover(int a)
+{
+    if (field_a2 > 0) {
+        if (field_a2 < 0x400 || (field_4 & 0x40)) {
+            field_a2--;
+            if ((field_4 & 8) && field_a2 <= field_10[0x48 / 4])
+                FUN_00411e70();
+        }
+        if (field_4 & 8) {
+            if (field_40)
+                FUN_00477de0(0);
+            move_with(a);
+            return 0;
+        }
+    }
+    return 1;
+}
+
+__forceinline void Class_0072b6fc::recharge()
+{
+    if (field_b9 > 0) {
+        if (field_cb & 0x88) {
+            field_b9 -= (field_cc >> 8) & 0xf;
+            while (field_b9 <= 0 && field_b4 < field_b6) {
+                field_b4++;
+                if (field_b4 < field_b6)
+                    field_b9 += field_b8;
+                else
+                    field_b9 = 0;
+            }
+        } else if (--field_b9 == 0 && field_b4 < field_b6) {
+            field_b4++;
+            if (field_b4 < field_b6)
+                field_b9 = field_b8;
+        }
+    }
+}
+
+int Class_0072b6fc::FUN_0040e800(int a)
+{
+    if (!Class_00730aec::FUN_004776d0(a))
+        return 0;
+    if (field_d4) {
+        Class_0072dd94 *command;
+        start(command, field_d4);
+        clear(field_d4, DAT_0072b6d8);
+        FUN_005463a0_s346(command);
+        let_go(command);
+    }
+    if (!field_ce)
+        FUN_0040e6e0();
+    cool();
+    if (!recover(a))
+        return 0;
+    if (!(DAT_00767a50 & 0xf) && (field_4 & 0x10)) {
+        if (field_cb & 0x44)
+            field_44 += repaired_by() * (WORD)field_10[0x3c / 4];
+        else
+            field_44 += (WORD)field_10[0x3c / 4];
+        if (field_44 > FUN_005463b0_s49())
+            field_44 = FUN_005463b0_s49();
+    }
+    recharge();
+    for (int i = 0; i < 4; i++)
+        if (field_78[i])
+            field_78[i]->FUN_004776d0(a);
+    move_with(a);
+    return 1;
+}
+
+int Class_0072b6fc::FUN_0040eaf0(int a)
+{
+    if (!field_ce)
+        FUN_0040e6e0();
+    cool();
+    if (!recover(a))
+        return 0;
+    if (!(DAT_00767a50 & 0xf) && (field_4 & 0x10)) {
+        int repaired = field_10[0x3c / 4];
+        if (repaired > 0) {
+            if (field_cb & 0x44)
+                field_44 += repaired_by() * repaired;
+            else
+                field_44 += repaired;
+            if (field_44 > FUN_005463b0_s49())
+                field_44 = FUN_005463b0_s49();
+        }
+    }
+    recharge();
+    move_with(a);
+    return 1;
 }
 
 // Slot 20 called with 0xff or 0, by the time of day (the tick's bits 6 to
@@ -1586,4 +1970,194 @@ void Type_004127b0::FUN_00413220(const Type_004127b0 *from)
 int Class_0072b6fc::FUN_0040c7a0()
 {
     return Class_00730aec::FUN_004a7da0();
+}
+
+// How long a way is, about: its longest side, half the next and a quarter
+// of the shortest
+static __forceinline int length_of(int x, int y, int z)
+{
+    if (x > z) {
+        if (x > y) {
+            if (y > z)
+                return x + y / 2 + z / 4;
+            return x + y / 4 + z / 2;
+        }
+        return y + x / 2 + z / 4;
+    }
+    if (z > y) {
+        if (y > x)
+            return z + x / 4 + y / 2;
+        return z + x / 2 + y / 4;
+    }
+    return y + x / 4 + z / 2;
+}
+
+// By a circle's radius, in cells, and the row of its square, from 32 before
+// the middle: the first and the last column in it, the middle one 32
+extern "C" int DAT_0075a158[][64][2];
+
+Class_0072b6fc *Class_0072b6fc::FUN_004127c0(int kinds, unsigned players, int measure, int layers,
+                                             int radius)
+{
+    int nearest = 0x7fffffff;
+    int least = 0x7fffffff;
+    int most = -1;
+    int hottest = -1;
+    Class_0072b6fc *best = 0;
+    WORD bits = 0;
+    WORD own = FUN_00477690()->field_8->field_30;
+    if (players & 1)
+        bits = FUN_00477690()->field_8->field_44;
+    if (players & 2)
+        bits |= FUN_00477690()->field_8->field_3c;
+    if (players & 4)
+        bits |= FUN_00477690()->field_8->field_42;
+    if (players & 8)
+        bits |= FUN_00477690()->field_8->field_30;
+    if (kinds & 0x30)
+        bits |= 0x8000;
+    else
+        bits &= 0x7fff;
+    int x = field_28.field_0 >> 10;
+    int y = field_28.field_2 >> 10;
+    int layer = field_28.layer();
+    const RECT edges = FUN_00477690()->FUN_004c82b0()->field_8;
+    int left = x - radius < edges.left >> 2 ? edges.left >> 2 : x - radius;
+    int right = x + radius < edges.right >> 2 ? x + radius : (edges.right - 1) >> 2;
+    int top = y - radius < edges.top >> 2 ? edges.top >> 2 : y - radius;
+    int bottom = y + radius < edges.bottom >> 2 ? y + radius : (edges.bottom - 1) >> 2;
+    for (int row = top; row <= bottom; row++) {
+        const int *span = DAT_0075a158[radius][radius - row + y];
+        int column = span[0] + x - 32 < left ? left : span[0] + x - 32;
+        int last = span[1] + x - 32 > right ? right : span[1] + x - 32;
+        for (; column <= last; column++) {
+            int cell = row * GRID_WIDTH + column;
+            if (!(DAT_008880a0[cell] & bits))
+                continue;
+            int i = -1;
+            while (List<Inline>::next_live(DAT_009cc8b8[cell], i)) {
+                Class_0072b6fc *object = ((Class_00730aec *)DAT_009cc8b8[cell]->field_4[i])->FUN_004775a0();
+                if (!(object->FUN_00477690() && (object->FUN_00477690()->field_8->field_30 & bits))
+                    && !((kinds & 0x10) && (object->FUN_00404110() & 0x201) == 0x201
+                         && (object->field_10[0x54 / 4] & 6))
+                    && !((kinds & 0x20) && (object->FUN_00404110() & 0x201) == 0x201
+                         && (object->field_10[0x54 / 4] & 0x80)
+                         && (object->FUN_00404110() & 0x20201) != 0x20201))
+                    continue;
+                if (!object->FUN_0054b6c0(own) || object == this)
+                    continue;
+                Type_004127b0 at(object->field_28.field_0, object->field_28.field_2,
+                                 object->field_28.field_4);
+                if (at.layer() != layer)
+                    continue;
+                if (object->FUN_0049bd90_s45() && !object->FUN_0049bd90_s46() && !(kinds & 2))
+                    continue;
+                if ((object->FUN_00404110() & 0xc00101) == 0xc00101
+                    && (object->field_10[0x98 / 4] & 0x38) == 0x10 && !(kinds & 1))
+                    continue;
+                if ((object->FUN_00404110() & 0xc00101) == 0xc00101 && !(kinds & 4))
+                    continue;
+                if ((object->FUN_00404110() & 0x10101) == 0x10101) {
+                    if (!(kinds & 8))
+                        continue;
+                    if ((kinds & 0x40)
+                        && (((Class_0072c744 *)object)->field_fc == 0x19
+                            || ((Class_0072c744 *)object)->field_fc == 0x10))
+                        continue;
+                }
+                int on = object->FUN_00546c40_s294();
+                if (on & 1) {
+                    if (!(layers & 2))
+                        continue;
+                } else if (on & 2) {
+                    if (!(layers & 4))
+                        continue;
+                } else if (on & 0x10) {
+                    if (!(layers & 8))
+                        continue;
+                } else if (!(layers & 1))
+                    continue;
+                switch (measure) {
+                case 1: {
+                    int length = length_of(size_of(field_28.field_0 - at.field_0),
+                                           size_of(field_28.field_2 - at.field_2),
+                                           size_of(field_28.field_4 - at.field_4));
+                    if (length < nearest) {
+                        nearest = length;
+                        hold(best, object);
+                    }
+                    break;
+                }
+                case 2: {
+                    int hp = object->GetHP();
+                    if (hp < least) {
+                        least = hp;
+                        hold(best, object);
+                    }
+                    break;
+                }
+                case 4: {
+                    int hp = object->GetHP();
+                    if (hp > most) {
+                        most = hp;
+                        hold(best, object);
+                    }
+                    break;
+                }
+                case 8:
+                    if ((object->FUN_00404110() & 0x101) == 0x101) {
+                        int over = object->field_a2 - object->field_10[0x48 / 4];
+                        if (over > hottest) {
+                            hottest = over;
+                            hold(best, object);
+                        }
+                    }
+                    break;
+                case 16:
+                    if (object->GetHP() < object->FUN_005463b0_s49()) {
+                        int part = object->GetHP() * 100 / object->FUN_005463b0_s49();
+                        if (part < least) {
+                            least = part;
+                            hold(best, object);
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+    }
+    let_go(best);
+    return best;
+}
+
+Class_0072c744 *Class_0072b6fc::FUN_00412f80(int kind)
+{
+    Type_004127b0 at(0, 0, 0);
+    Class_0072c744 *best = 0;
+    int nearest = 0x7fffffff;
+    Class_0072bcd4 **buildings = FUN_00477690()->FUN_004cb610();
+    int i = -1;
+    while (List<ByDeleting>::next_live_at(*buildings, i)) {
+        Class_0072c744 *building = (Class_0072c744 *)(*buildings)->field_4[i];
+        if (building->field_fc != kind)
+            continue;
+        if (best && !best->field_114 && building->field_114) {
+            hold(best, building);
+            at.FUN_00413220(&building->field_28);
+            nearest = far_apart(field_28, at);
+        } else {
+            if (best && best->field_114 && !building->field_114)
+                continue;
+            at.field_0 = building->field_28.field_0;
+            at.field_2 = building->field_28.field_2;
+            at.field_4 = building->field_28.field_4;
+            int length = far_apart(field_28, at);
+            if (length < nearest) {
+                nearest = length;
+                hold(best, building);
+            }
+        }
+    }
+    let_go(best);
+    return best;
 }

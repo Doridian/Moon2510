@@ -9,19 +9,9 @@
 #include "mesh.h"
 #include "objects.h"
 #include "part.h"
+#include "shot.h"
 
 class Class_00733c50;
-
-// A shot in flight (constructor 0x49ba30; only what the weapons use)
-class Class_00732114 : public Class_0072eabc {
-public:
-    void FUN_0049e670();                // with bit 2 of +4, over by the next tick
-
-    BYTE unknown_78[0x8c - 0x78];
-    int field_8c;
-    BYTE unknown_90[0x114 - 0x90];
-    int field_114;                      // 0x49e670 sets +0x8c to it
-};
 
 // The shots a weapon keeps hold of (0x14 bytes; constructor 0x455980): the
 // shape of MFC's CArray, its first three slots Class_0072bcd4's

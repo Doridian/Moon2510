@@ -142,6 +142,31 @@ public:
     Class_007372b8 *field_84;
 };
 
+// The light between two objects (0x98 bytes, kind 0x2100401, from the pool
+// 0x460b30): what Class_00738d7c builds with. Its position is one end, the
+// position more the other.
+class Class_0072c21c : public Class_0072efe0 {
+public:
+    static const Vftable vftable;
+
+    Class_0072c21c *FUN_00416b80();     // the constructor
+    Class_0072c21c *FUN_00416bd0(unsigned flags);   // slot 3, the deleting destructor
+    void FUN_00416c60();                // slot 14
+    int FUN_00416cf0(Class_0073d078 *stream);   // slot 1: read
+    int FUN_00416dd0(Class_0073d078 *stream);   // slot 2: written
+    int FUN_00416e40(WORD players);     // slot 304: whether both are seen
+    void FUN_00416e90(Class_00730aec *from, Class_00730aec *to);
+    void FUN_004171a0();                // moved with them
+    void FUN_00417250();                // both let go of
+
+    Class_00730aec *field_80;           // the one it comes from, held
+    Type_004127b0 field_84;             // where on it, by its mesh's slot 0x2d
+    BYTE unknown_8a[2];
+    Class_00730aec *field_8c;           // the one it goes to, held
+    Type_004127b0 field_90;             // and where on that
+    BYTE unknown_96[2];
+};
+
 // Those from a pool (src/pool.cpp), kind 0x20401: a mark left on the ground
 // (the bits of DAT_008080a0)
 class Class_0072f9b0 : public Class_0072eabc {

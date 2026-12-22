@@ -20,6 +20,7 @@
 #include "string.h"
 
 class Class_0072b6fc;
+class Class_00732114;
 class Class_0072c744;
 class Class_00733594;
 struct Type_00477e30;
@@ -53,7 +54,7 @@ public:
     virtual void FUN_004777a0(Type_004127b0 *position);     // a point of it, and
     virtual int FUN_004777d0(const Type_004127b0 *from, Type_004127b0 *out);    // the one to
                                         // aim at from another (a weapon's, 0x453580)
-    virtual int FUN_00477800(int a, Type_004127b0 *position);
+    virtual int FUN_00477800(const Type_004127b0 *from, Type_004127b0 *position);
     virtual Class_0072b6fc *FUN_004775a0();     // the vehicle it is, or is part of (0x46fa20
                                         // calls its slot 318)
     virtual int FUN_004775b0(int a);
@@ -349,6 +350,8 @@ public:
     void FUN_00536f20(Type_004127b0 *position);  // its words at +0x28 copied out
     BYTE *FUN_00537540();               // its byte at +0x2e
     void FUN_0045ea60(BYTE direction);  // and set
+    int FUN_00476a50(Class_0073d078 *stream);   // its own slots 1 and 2: read,
+    int FUN_00476c70(Class_0073d078 *stream);   // written
     int FUN_00536f50();                 // whether +0x10's +0x7c is 0x10
     int FUN_00536f60();                 // whether +0x10's +0x7c is 0x19
 
@@ -387,6 +390,8 @@ typedef int (__stdcall *Type_00547ba0)(Type_004127b0 *position);
 
 class Class_007372b8 : public Class_00730aec {
 public:
+    static const Vftable vftable;
+
     // Its own functions in the base's slots (src/unitroot.cpp)
     int FUN_00546620(unsigned entry);   // 6: made from a parameter entry
     int FUN_005469b0(Class_0073d078 *stream);   // 1: read
@@ -398,13 +403,17 @@ public:
     Class_007372b8 *FUN_00546be0(int which);    // 26
     int FUN_00546c20(int facing);       // its footprint, at a facing
     void FUN_00547360(int a, int b, int c);     // 41
+    int FUN_00546c60(const Type_004127b0 *position, const BYTE *directions, int how);   // 42
     WORD FUN_0054b6a0();                // 49: +0x46
-    void FUN_0054c020();                // 291's
+    void FUN_0054c020();                // in a multiplayer game, put among the objects by
+                                        // their number (src/objectmap.cpp), 291's
+    void FUN_0054c140();                // and taken out
     void FUN_005474c0();                // its player counted in its cell
     void FUN_00547ad0(BYTE a, int x, int y, int layer, int b);
     void FUN_00547e30(Type_004127b0 *position, BYTE *facing, int a, int b);
 
     Class_007372b8 *FUN_00546520();     // the constructor
+    Class_007372b8 *FUN_00546550(unsigned flags);   // 3: the deleting destructor
     void FUN_005465c0();                // the destructor
     int FUN_00548560(Class_00739ec0 *part, int index);  // one of +0x48 let go of
     int FUN_005485f0(int index);        // one, or with -1 all of them
@@ -412,10 +421,14 @@ public:
     int FUN_00548850(int x, int y);     // whether its footprint has the cell
     int FUN_005484b0(int a, int b, int c);  // a part added, at the first free place
     // Which sides of a footprint's tiles a tile is on, by bit
-    static BYTE __stdcall FUN_005486d0(DWORD footprint, int x, int y);
+    BYTE FUN_005486d0(DWORD footprint, int x, int y);
     // The function that gives a point's height, by the kind of ground
     Type_00547ba0 FUN_00547ba0(int kind);
-    int FUN_0054a000(int a, Type_004127b0 *position);   // its mesh's slot 28
+    // Its place, and where one of its mesh's slots is, turned as it is
+    void FUN_00549e80(int slot, Type_004127b0 *out);    // 21: the slot, from 24 on
+    void FUN_00549ef0(Type_004127b0 *out);              // 22: as high as its mesh there
+    int FUN_00549f20(const Type_004127b0 *from, Type_004127b0 *out);    // 23: the slot 24
+    int FUN_0054a000(const Type_004127b0 *from, Type_004127b0 *out);    // 24: the slot 28
     // How far a point is from its footprint, turned: the first with its own
     // place and facing put in
     int FUN_0054a3e0(int a, int b, int c);
@@ -428,6 +441,10 @@ public:
                      int kind, int c, int d, int e, int f, Type_004127b0 *found);
     int FUN_0054b2a0(int a, int b, int c);
     int FUN_0054b2e0(int x, int y, int layer, BYTE facing, int a, int b, int c);
+    WORD FUN_0054b690();                // 48: the hit points
+    WORD FUN_0054b6e0();                // 44: +0x60
+    int FUN_0054a160(Class_00732114 *shot, const Type_004127b0 *position, int b, int amount,
+                     int kinds, int *held, int now);    // 60: hit by a shot
     void FUN_0054b6b0(WORD hp);         // the hit points set
     virtual int FUN_0054bcc0(int a, int b, int c, int d);
     virtual int FUN_00546bc0();
@@ -437,8 +454,9 @@ public:
     virtual int FUN_0049bd90_s295();
     virtual int FUN_00546c50();
     virtual int FUN_00546c50_s297();
-    virtual int FUN_00549f90(int a, int b);
-    virtual int FUN_0054a070(const Type_004127b0 *position, int b);
+    virtual void FUN_00549f90(int slot, Type_004127b0 *out);    // the slot, from 28 on
+    virtual void FUN_0054a070(const Type_004127b0 *position, int slot);  // what leaves its
+                                        // entry's puffs made there, or on the slot
     virtual int FUN_0054a1c0(const Type_004127b0 *position, int b, int amount, int kinds);
                                         // hit at a position (DamageArea, 0x4d0ef0)
     virtual int FUN_0054a260(int amount);
@@ -528,7 +546,20 @@ public:
     virtual int FUN_00547ac0_s361(Type_00477e30 *menu);  // its commands added to a menu
     virtual int FUN_00630160_s362(int a, int b);
 
+    static const Vftable vftable;
+
     // Its own functions in the base's slots (src/unitbase.cpp)
+    // The nearest of its player's buildings of a kind (their +0xfc), one
+    // whose +0x114 is set sooner than one whose isn't
+    Class_0072c744 *FUN_00412f80(int kind);
+    // The same, but in turn one of those not half as far again as that one
+    Class_0072c744 *FUN_00413240(int kind);
+    // The unit or object around it (cells within a radius) that's the best by
+    // one measure, of the kinds and players wanted
+    Class_0072b6fc *FUN_004127c0(int kinds, unsigned players, int measure, int layers, int radius);
+    int FUN_0040c7b0(Class_0073d078 *stream);   // 1: read
+    int FUN_0040cba0(Class_0073d078 *stream);   // 2: written
+    Class_0072b6fc *FUN_0040bd30(unsigned flags);   // 3: the deleting destructor
     void FUN_0040c300();                // 5
     int FUN_0040c020(int a);            // 6: made from a parameter entry
     void FUN_0040c260(int a);           // 7
@@ -593,13 +624,15 @@ public:
     // Its other functions
     Class_0072b6fc *FUN_0040bb80();     // the constructor
     void FUN_0040beb0();                // the destructor
-    int FUN_0040c7b0(Class_0073d078 *stream);   // its slots 1 and 2: read, written
-    int FUN_0040cba0(Class_0073d078 *stream);
     void FUN_0040c510(Class_0073a940 *level);   // its slot 15
-    Class_0072c744 *FUN_00413240(int kind); // a building of its player's, by kind
     int FUN_0040d390(Class_00730aec *weapon);   // a weapon's number: twice its index,
                                         // one more for the weapon's own; -1 not its
     void FUN_0040e6e0();                // its lights by the time of day
+    BYTE repaired_by();
+    void cool();                        // the parts of the ticks, inline in both
+    void move_with(int a);
+    int recover(int a);
+    void recharge();
     void FUN_0040ed90();                // 0x414ec0's, on the surface
     void FUN_0040f650();                // and in a tunnel
     // Whether each tile it samples on the straight line between two points has
@@ -659,7 +692,11 @@ public:
     int FUN_00535fa0(GUID script);      // the command 0x123's, for a vehicle
     void FUN_00410d60(int a, int b, int c, int d);     // the command 0x11b's
     int FUN_0040c7a0();                 // its slot 8 (the base's own call of it)
-    int FUN_0040e800(int a);            // its slot 40 (the base's own call of it)
+    int FUN_0040d880(Class_00732114 *shot, const Type_004127b0 *position, int b, int amount,
+                     int kinds, int *held, int now);    // 60: hit by a shot; 1 if it's gone
+    int FUN_0040e800(int a);            // 40: its tick; 0 while it's stopped
+    int FUN_0040eaf0(int a);            // the tick of an artefact's carrier: without its
+                                        // base's, its command and its weapons
 
     Class_00733b90 *field_70;           // its player's part (slot 38, 0x40de70); while 0,
                                         // a building looks for no source (0x41efa0)

@@ -13,6 +13,7 @@
 #include "objects.h"
 #include "player.h"
 #include "serial.h"
+#include "unitbase.h"
 
 // The null object this file's functions store in a slot they clear: 0
 extern "C" Class_0073d150 *const DAT_00735bc0;
@@ -386,11 +387,6 @@ void Class_00735bc4::FUN_00532ca0()
 }
 
 // --- an area, or a list of tiles ----------------------------------------------
-
-static __forceinline int size_of(int value)
-{
-    return value < 0 ? -value : value;
-}
 
 int Class_00735bc4::FUN_00532f50(WORD x, WORD y, WORD z, WORD to_x, WORD to_y, WORD to_z,
                                  int way)

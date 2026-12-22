@@ -32,15 +32,6 @@ static __forceinline void clear(Type_004127b0 &position)
     position.field_4 = 0;
 }
 
-// An array of references let go of, from the last
-static __forceinline void let_go_all(Class_00730aec **slots, int count)
-{
-    slots += count;
-    do {
-        let_go(*--slots);
-    } while (--count);
-}
-
 // --- 0x72f50c: on another object --------------------------------------------
 
 Class_0072f50c *Class_0072f50c::FUN_0045dac0()
@@ -551,6 +542,158 @@ void Class_0072efe0::FUN_0045c540(Type_004127b0 *position)
     position->field_0 = field_78.field_0;
     position->field_2 = field_78.field_2;
     position->field_4 = field_78.field_4;
+}
+
+// --- 0x72c21c: the light between two objects --------------------------------
+
+extern "C" Class_0073d150 *const DAT_0072c218;
+
+// The pool's operator delete (src/pool.cpp)
+extern "C" void __stdcall FUN_00460c70(void *object);
+
+Class_0072c21c *Class_0072c21c::FUN_00416b80()
+{
+    FUN_0045c450();
+    field_80 = 0;
+    clear(field_84);
+    field_8c = 0;
+    clear(field_90);
+    set_vftable(this, &vftable);
+    return this;
+}
+
+Class_0072c21c *Class_0072c21c::FUN_00416bd0(unsigned flags)
+{
+    set_vftable(this, &vftable);
+    let_go(field_8c);
+    let_go(field_80);
+    FUN_0045c4b0();
+    if (flags & 1)
+        FUN_00460c70(this);
+    return this;
+}
+
+void Class_0072c21c::FUN_00416c60()
+{
+    clear(field_80, DAT_0072c218);
+    clear(field_8c, DAT_0072c218);
+    Class_00730aec::FUN_004a7da0();     // its slot 14's: the same empty function
+}
+
+int Class_0072c21c::FUN_00416cf0(Class_0073d078 *stream)
+{
+    int result = FUN_0045c4c0(stream);
+    if (!result)
+        return result;
+    read_object(stream, field_80);
+    if (!field_84.FUN_006ff990(stream))
+        stream->field_8 = STATUS_MISUSE;
+    read_object(stream, field_8c);
+    if (!field_90.FUN_006ff990(stream))
+        stream->field_8 = STATUS_MISUSE;
+    return 1;
+}
+
+int Class_0072c21c::FUN_00416dd0(Class_0073d078 *stream)
+{
+    int result = FUN_0045c500(stream);
+    if (!result)
+        return result;
+    stream->FUN_006ef0b0(field_80);
+    if (!field_84.FUN_006ff930(stream))
+        stream->field_8 = STATUS_MISUSE;
+    stream->FUN_006ef0b0(field_8c);
+    if (!field_90.FUN_006ff930(stream))
+        stream->field_8 = STATUS_MISUSE;
+    return 1;
+}
+
+int Class_0072c21c::FUN_00416e40(WORD players)
+{
+    return ((Class_007372b8 *)field_80)->FUN_0054b6c0(players)
+        && ((Class_007372b8 *)field_8c)->FUN_0054b6c0(players);
+}
+
+// The angles whose tangent is 0 to 256 256ths
+extern "C" const int DAT_00757140[];
+
+// The angle from a point to another: 0 up, 0x40 right
+static inline int angle_to(int from_x, int from_y, int to_x, int to_y)
+{
+    int x = to_x - from_x;
+    int y = to_y - from_y;
+    if (!y)
+        return x < 0 ? 0xc0 : 0x40;
+    if (!x)
+        return y < 0 ? 0 : 0x80;
+    if (x > 0) {
+        if (y > 0) {
+            if (x > y)
+                return DAT_00757140[y * 256 / x] + 0x40;
+            return 0x80 - DAT_00757140[x * 256 / y];
+        }
+        if (x > -y)
+            return 0x40 - DAT_00757140[-(y * 256 / x)] & 0xff;
+        return DAT_00757140[-(x * 256 / y)] + 0x100;
+    }
+    if (y > 0) {
+        if (-x > y)
+            return 0xc0 - DAT_00757140[-(y * 256 / x)];
+        return DAT_00757140[-(x * 256 / y)] + 0x80;
+    }
+    if (x < y)
+        return DAT_00757140[y * 256 / x] + 0xc0;
+    return 0x100 - DAT_00757140[x * 256 / y];
+}
+
+// From one object to another: where on each its mesh's slot 0x2d is, turned
+// as the object is, or its own place if the mesh has none; and turned from
+// the one to the other
+void Class_0072c21c::FUN_00416e90(Class_00730aec *from, Class_00730aec *to)
+{
+    BYTE angles[3];
+    angles[2] = angles[1] = angles[0] = 0;
+    Type_004127b0 position(0, 0, 0);
+    hold(field_80, from);
+    hold(field_8c, to);
+    angles[0] = field_80->field_2e;
+    angles[1] = field_80->field_2f;
+    angles[2] = field_80->field_30;
+    field_80->field_14->FUN_005f0030(0x2d, angles[0], &field_84);
+    if (field_84.field_0 == 0x8000)
+        field_84.field_0 = field_84.field_2 = field_84.field_4 = 0;
+    angles[0] = field_8c->field_2e;
+    angles[1] = field_8c->field_2f;
+    angles[2] = field_8c->field_30;
+    field_8c->field_14->FUN_005f0030(0x2d, angles[0], &field_90);
+    if (field_90.field_0 == 0x8000)
+        field_90.field_0 = field_90.field_2 = field_90.field_4 = 0;
+    position.copy(field_80->field_28);
+    position.add(field_84);
+    field_78.copy(field_8c->field_28);
+    field_78.add(field_90);
+    angles[0] = (BYTE)angle_to(position.field_0, position.field_2,
+                               field_78.field_0, field_78.field_2);
+    angles[2] = 0;
+    angles[1] = 0;
+    FUN_00477700(&position, angles, 1);
+}
+
+void Class_0072c21c::FUN_004171a0()
+{
+    Type_004127b0 position(0, 0, 0);
+    position.copy(field_80->field_28);
+    position.add(field_84);
+    field_78.copy(field_8c->field_28);
+    field_78.add(field_90);
+    FUN_00477700(&position, &field_2e, 3);
+}
+
+void Class_0072c21c::FUN_00417250()
+{
+    clear(field_80, DAT_0072c218);
+    clear(field_8c, DAT_0072c218);
+    FUN_00476a20(0);
 }
 
 // --- 0x72f9b0: a mark on the ground -----------------------------------------
