@@ -22,6 +22,7 @@ public:
     int FUN_0045dc30(int entry);   // slot 6: made of an entry
     void FUN_0045dcc0(int a);           // slot 7
     void FUN_0045dd10();                // its place and angles on what it's on
+    void FUN_0045dd90();                // slot 5: what's on it off it, and let go of
     void FUN_0045de50();                // slots 14 and 15
     void FUN_0045de90(Class_0073a940 *level);
     int FUN_0045df00(Class_0073d078 *stream);   // slot 1: read
@@ -41,6 +42,9 @@ public:
     BYTE FUN_0045e660();                // the heading of what it's on
     BYTE FUN_0045e680(BYTE heading);    // the same with another for the last
     BYTE FUN_0045e6b0();
+    int FUN_0045e4c0(int a, int b);     // slot 66: what its entry says it leaves, there
+    void FUN_0045e6e0(Class_00730aec *part, Type_004127b0 *position);    // slots 31 and 32: the
+    void FUN_0045e740(Class_00730aec *part, BYTE *a, BYTE *b);   // place on it, and its angles
     int FUN_0045e770();                 // slot 39
     void FUN_0045e790(Class_0073d150 *object);  // slot 17
     void FUN_0045e7b0();                // slot 19
@@ -190,6 +194,8 @@ public:
     int FUN_0045ec30(Class_0073d078 *stream);   // slot 1: read
     int FUN_0045ec70(Class_0073d078 *stream);   // slot 2: written
     void FUN_0045ecb0();                // slot 291
+    int FUN_0045ed20(int a);            // slot 40: a tick
+    __forceinline int end();
 
     int field_70;
 };
@@ -201,7 +207,10 @@ public:
 
     Class_0072fed8 *FUN_0045f5a0();     // the constructor
     Class_0072fed8 *FUN_0045f5d0(unsigned flags);   // slot 3, the deleting destructor
+    int FUN_0045f630(Class_0073d078 *stream);   // slots 1 and 2: read, written
+    int FUN_0045f710(Class_0073d078 *stream);
     void FUN_0045f7e0();                // slot 14
+    int FUN_0045fa60(int a);            // slot 40: a tick, moved and turned with its object
     void FUN_0045f830(Class_00730aec *object, int a);   // its object set
 
     Class_00730aec *field_74;           // the object

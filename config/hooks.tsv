@@ -908,6 +908,12 @@
 0045dba0	Class_0072f50c::FUN_0045dba0	match
 0045dc30	Class_0072f50c::FUN_0045dc30	match
 0045dcc0	Class_0072f50c::FUN_0045dcc0	match
+0045dd10	Class_0072f50c::FUN_0045dd10	equiv	8168 joins the two arms of the last test, and other registers; the same calls and stores
+0045dd90	Class_0072f50c::FUN_0045dd90	match
+0045de50	Class_0072f50c::FUN_0045de50	equiv	9044 ends with a jump to the base's function, 8168 calls it
+0045de90	Class_0072f50c::FUN_0045de90	equiv	9044 joins the ends of the guarded call; the same calls
+0045df00	Class_0072f50c::FUN_0045df00	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
+0045e070	Class_0072f50c::FUN_0045e070	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
 0045e1a0	Class_0072f50c::FUN_0045e1a0	match
 0045e1b0	Class_0072f50c::FUN_0045e1b0	match
 0045e210	Class_0072f50c::FUN_0045e210	match
@@ -918,14 +924,19 @@
 0045e3b0	Class_0072f50c::FUN_0045e3b0	equiv	the same instructions; the null reference goes through eax, in ours through ecx
 0045e480	Class_0072f50c::FUN_0045e480	match
 0045e4a0	Class_0072f50c::FUN_0045e4a0	match
+0045e4c0	Class_0072f50c::FUN_0045e4c0	equiv	8168 reads the entry again after the call, and joins the two like calls; the same calls and stores
 0045e630	Class_0072f50c::FUN_0045e630	match
 0045e640	Class_0072f50c::FUN_0045e640	match
 0045e660	Class_0072f50c::FUN_0045e660	match
 0045e680	Class_0072f50c::FUN_0045e680	match
+0045e6b0	Class_0072f50c::FUN_0045e6b0	equiv	9044 keeps what it's on in a register, 8168 reads it again after the call
+0045e6e0	Class_0072f50c::FUN_0045e6e0	match
+0045e740	Class_0072f50c::FUN_0045e740	match
 0045e770	Class_0072f50c::FUN_0045e770	match
 0045e790	Class_0072f50c::FUN_0045e790	match
 0045e7b0	Class_0072f50c::FUN_0045e7b0	match
 0045e7d0	Class_0072f50c::FUN_0045e7d0	match
+0045e810	Class_0072f50c::FUN_0045e810	equiv	8168 widens the angles' bytes to compare them and shares the ends of the turns; the same results
 0045e980	Class_0072f50c::FUN_0045e980	equiv	the same tests and the same bits put into the grids; the original loads the heading in each branch, ours once before them, so the registers differ
 0045ea60	Class_00730aec::FUN_0045ea60	match
 0045ea70	Class_0072f50c::FUN_0045ea70	match
@@ -940,12 +951,17 @@
 0045ec30	Class_0072f9b0::FUN_0045ec30	match
 0045ec70	Class_0072f9b0::FUN_0045ec70	match
 0045ecb0	Class_0072f9b0::FUN_0045ecb0	match
+0045ed20	Class_0072f9b0::FUN_0045ed20	equiv	8168 orders and shares the two ways it ends otherwise, and other registers; the same calls and stores
 0045f480	FUN_0045f480	equiv	the same instructions; esi and edi swapped
 0045f550	FUN_0045f550	match
 0045f590	Class_0072f9b0::FUN_0045f590	match
 0045f5a0	Class_0072fed8::FUN_0045f5a0	match
 0045f5d0	Class_0072fed8::FUN_0045f5d0	match
+0045f630	Class_0072fed8::FUN_0045f630	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
+0045f710	Class_0072fed8::FUN_0045f710	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
 0045f7e0	Class_0072fed8::FUN_0045f7e0	match
+0045f830	Class_0072fed8::FUN_0045f830	equiv	the two distances of the angle are worked out in the other order, and other registers; the same results
+0045fa60	Class_0072fed8::FUN_0045fa60	equiv	the facing's unset fourth byte (its struct has three) is another one, and other registers; the same results
 0045fc60	FUN_0045fc60	match
 0045fc90	FUN_0045fc90	match
 0045fcf0	FUN_0045fcf0	match
