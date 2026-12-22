@@ -5,6 +5,7 @@
 #include "trace.h"
 #include "orders.h"
 #include "frames.h"
+#include "input.h"
 #include "world.h"
 #include "../src/player.h"
 #include "../src/research.h"
@@ -310,5 +311,6 @@ extern "C" int __stdcall probe_world_tick(unsigned flags)
     trace_write(&r, sizeof r);
     trace_write(g_players, r.players * sizeof(PlayerRecord));
     trace_write(g_objects, r.objects * sizeof(ObjectRecord));
+    input_after_tick();
     return result;
 }

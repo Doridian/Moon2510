@@ -32,6 +32,7 @@ extern "C" const GLProc g_OpenGLProcs[GL_PROCS];
 extern "C" HMODULE g_hOpenGL;
 extern "C" DWORD DAT_00767a50;          // the world tick counter
 extern "C" DWORD DAT_00740f20;          // ticks a second
+extern "C" DWORD DAT_00759ef8;          // when the main thread's frame started, the low half
 extern "C" DWORD DAT_00759ee8;          // the longest the tick thread goes on without a
 extern "C" DWORD DAT_00759eec;          // frame, 64 bits; 0: a frame for every tick (0x40ab40)
 extern "C" DWORD DAT_00759f2c;          // the frames drawn since the program started (0x40a980)
@@ -541,10 +542,38 @@ static bool number(const char *&p, int &n)
     return true;
 }
 
+// What's pinned, with frames to record or without: the input by frame
+// (hook/input.cpp) wants the clock's alone
+static void pins_install()
+{
+    char text[64];
+    const char *p;
+    int i;
+    if (GetEnvironmentVariableA("E2150_FRAMES_PIN", text, sizeof text))
+        for (p = text; *p; p++) {
+            if (*p == 'c')
+                g_pins |= PIN_CLOCK;
+            else if (*p == 'p')
+                g_pins |= PIN_PACE;
+            while (*p && p[1] && *p != ',')
+                p++;
+        }
+    // The clock at the game's address, for its callers, and ours, which our
+    // functions call directly. FUN_006f3060 here is neither: a thunk to the
+    // game's address (tools/hook.py, through_original).
+    if (g_pins & PIN_CLOCK)
+        for (i = 0; i < (int)g_hookCount; i++)
+            if (lstrcmpA(g_hooks[i].name, "FUN_006f3060") == 0) {
+                patch(g_hooks[i].original, pinned_clock);
+                patch((DWORD)g_hooks[i].ours, pinned_clock);
+            }
+}
+
 void frames_install()
 {
     char text[1024], line[96];
     int n = 0, i;
+    pins_install();
     if (!GetEnvironmentVariableA("E2150_FRAMES", text, sizeof text))
         return;
     const char *p = text;
@@ -577,24 +606,6 @@ void frames_install()
     *slot = (DWORD)get_proc_address;
     VirtualProtect(slot, sizeof *slot, old, &old);
 
-    if (GetEnvironmentVariableA("E2150_FRAMES_PIN", text, sizeof text))
-        for (p = text; *p; p++) {
-            if (*p == 'c')
-                g_pins |= PIN_CLOCK;
-            else if (*p == 'p')
-                g_pins |= PIN_PACE;
-            while (*p && p[1] && *p != ',')
-                p++;
-        }
-    // The clock at the game's address, for its callers, and ours, which our
-    // functions call directly. FUN_006f3060 here is neither: a thunk to the
-    // game's address (tools/hook.py, through_original).
-    if (g_pins & PIN_CLOCK)
-        for (i = 0; i < (int)g_hookCount; i++)
-            if (lstrcmpA(g_hooks[i].name, "FUN_006f3060") == 0) {
-                patch(g_hooks[i].original, pinned_clock);
-                patch((DWORD)g_hooks[i].ours, pinned_clock);
-            }
     if (GetEnvironmentVariableA("E2150_CAMERA", text, sizeof text)) {
         p = text;
         for (i = 0; i < 5 && number(p, g_camera[i]); i++)
@@ -606,10 +617,26 @@ void frames_install()
     say(line);
 }
 
+void clock_step()
+{
+    if (g_pins & PIN_CLOCK) {
+        // past anything the performance counter shows, and each run's the same
+        bool first = !g_clockPinned;
+        if (first)
+            ((DWORD *)&g_clock)[1] = 0x10000;
+        g_clock += (DWORD)(DAT_00a66d74 * 1000) / DAT_00740f20;     // a tick's time, as 0x40ab40 has it
+        g_clockPinned = true;
+        // The main thread, done with a frame, sleeps for what's left of its
+        // time: the low halves of the clock then and now, subtracted. Between
+        // a frame started by the real clock and an end by this one that's any
+        // number, minutes maybe. So the frame started now.
+        if (first)
+            DAT_00759ef8 = (DWORD)g_clock;
+    }
+}
+
 void frames_before_tick()
 {
-    if (!g_stubs)
-        return;
     if (g_pins & PIN_PACE) {
         DAT_00759ee8 = DAT_00759eec = 0;
         // the cursor's and other animations go by the frame counter, which
@@ -621,17 +648,11 @@ void frames_before_tick()
         if (!g_ticks)
             DAT_007518bc = 1000.0f;
     }
-    if (g_pins & PIN_CLOCK) {
-        // past anything the performance counter shows, and each run's the same
-        if (!g_ticks)
-            ((DWORD *)&g_clock)[1] = 0x10000;
-        g_clock += (DWORD)(DAT_00a66d74 * 1000) / DAT_00740f20;     // a tick's time, as 0x40ab40 has it
-        g_clockPinned = true;
-    }
+    clock_step();
 }
 
 void frames_after_tick()
 {
-    if (g_stubs && !g_ticks++ && g_cameraSet)
+    if (!g_ticks++ && g_cameraSet)
         FUN_005725c0(g_camera[0], g_camera[1], g_camera[2], g_camera[3], g_camera[4], 0, 0);
 }

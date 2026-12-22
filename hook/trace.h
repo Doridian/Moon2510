@@ -9,6 +9,10 @@ void trace_write(const void *data, DWORD size);
 void trace_install();   // the probes' settings from the environment
 void calls_tick();      // each world tick: the call counts written now and then (hook.cpp)
 
+// reach.cpp's: which of ours ran, whoever called them
+bool reach_install();
+bool reach(DWORD hook);
+
 // hook.cpp's: a line for hook.log, and five bytes of code made a jump (0xE9)
 // or a call (0xE8) to ours
 void say(const char *text);

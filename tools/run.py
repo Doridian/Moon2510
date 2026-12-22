@@ -5,6 +5,7 @@
   run.py start [--visible] [--music] [--debug CHANNELS] [--timeout S]
                [--hook] [--hooks-off NAMES] [--trace FILE]
                [--orders FILE | --record FILE] [--calls FILE] [--speed N]
+               [--input FILE [--live]]
                [--renderer direct3d|opengl]
                [--frames TICKS --frames-dir DIR [--pin PINS] [--camera X,Y,Z,A,B]]
                                 setup, then the game in a Wine desktop on a fresh
@@ -16,6 +17,10 @@
                                 (tools/trace.py reads it); with it, --orders
                                 gives the orders FILE holds by tick, --record
                                 writes the interface's there (docs/HOOK.md);
+                                --input: with --trace, the mouse and the
+                                keyboard FILE has by frame (tools/inputs.py),
+                                and FILE's .log says what the interface shows;
+                                --live: at FILE's end, more is waited for;
                                 --calls: each of ours's calls counted, to FILE
                                 (written every 20 traced ticks); --speed: the
                                 game's time N times as fast (docs/HOOK.md);
@@ -84,7 +89,8 @@ def env(display: str | None = None, music: bool = False, debug: str | None = Non
         hooks_off: str | None = None, trace: str | None = None, orders: str | None = None,
         record: str | None = None, calls: str | None = None, speed: int | None = None,
         frames: str | None = None, frames_dir: str | None = None, pin: str | None = None,
-        camera: str | None = None) -> dict[str, str]:
+        camera: str | None = None,
+        inputs: str | None = None, live: bool = False) -> dict[str, str]:
     e = dict(os.environ)
     if frames and frames_dir:
         e["E2150_FRAMES"] = frames
@@ -93,6 +99,11 @@ def env(display: str | None = None, music: bool = False, debug: str | None = Non
         e["E2150_FRAMES_PIN"] = pin
     if camera:
         e["E2150_CAMERA"] = camera
+    if inputs:
+        e["E2150_INPUT_IN"] = winpath(Path(inputs).resolve())
+        e["E2150_INPUT_LOG"] = winpath(Path(inputs).resolve().with_suffix(".log"))
+        if live:
+            e["E2150_INPUT_LIVE"] = "1"
     if speed:
         e["E2150_SPEED"] = str(speed)
     if calls:
@@ -306,7 +317,8 @@ def cmd_start(args: argparse.Namespace) -> None:
                       winpath(RUN / program)],
                      cwd=RUN, env=env(display, args.music, args.debug, args.hooks_off, args.trace,
                              args.orders, args.record, args.calls, args.speed,
-                             args.frames, args.frames_dir, args.pin, args.camera),
+                             args.frames, args.frames_dir, args.pin, args.camera,
+                             args.input, args.live),
                      stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
                      start_new_session=True)
     deadline = time.time() + args.timeout
@@ -363,6 +375,8 @@ def main() -> None:
     s.add_argument("--frames-dir", metavar="DIR")
     s.add_argument("--pin", metavar="PINS", help="clock, pace (docs/HOOK.md, \"Frames\")")
     s.add_argument("--camera", metavar="X,Y,Z,A,B")
+    s.add_argument("--input", metavar="FILE")
+    s.add_argument("--live", action="store_true")
     s = sub.add_parser("shot")
     s.add_argument("file", nargs="?")
     s = sub.add_parser("key")

@@ -2238,7 +2238,7 @@ checks), its callee, and the probe in `hook/`. With `E2150_TRACE` set to a
 file (`run.py start --hook --trace FILE`), the DLL points those calls at
 the probes and opens the trace; without it, nothing changes.
 
-The one probe so far is on the tick thread's call of the world tick
+The first probe is on the tick thread's call of the world tick
 (0x40ac5e, `FUN_00469610`, a `__stdcall`): after each tick it writes a
 record of the tick counters, the game's state, the three random
 generators' states and the game's setup (each player's race, by number:
@@ -2341,7 +2341,7 @@ functions, so they ran with all of ours: the check compared ours with
 ours. Each run now reads `hook.log`'s count of the functions made ours
 and stops if it isn't the one intended.
 
-The check's twelve runs (six games, ours and the original's) play side by
+The check's fourteen runs (seven games, ours and the original's) play side by
 side, each a `run.py` instance of its own (`E2150_RUN`, docs/RUNNING.md),
 and at four times the game's speed (`--speed`, default 4): the DLL sets
 the clock's rate (`DAT_00a66d74`, in kHz) four times too low before the
@@ -2378,6 +2378,7 @@ ticks, which the games side by side play at about 20 a second each, not 80. `--j
   units run, and the trace holds both levels.
 - `save`: the skirmish with other orders, saved and loaded, and `savelc`: the
   campaign's base, the same ("Saved games, and the starts of a game" below).
+- `ui`: the skirmish again, played by mouse and keyboard ("Input" below).
 
 The three call 169 of the table's 1132 (the skirmish 94, the base 131, the
 tutorial 49), where the two before called 143.
@@ -2515,7 +2516,7 @@ The last orders are our buildings'. 0x102 switches one the other way with
 its first byte -1 (0x424100), and 0x103 starts or stops its destroying
 itself, ten seconds later. They play 0x41d460, 0x41d550, 0x4204b0, 0x420680,
 0x4200e0, 0x4229e0, 0x421990 and 0x422480. A function of ours that only ours
-calls isn't in calls.tsv: a run with its callers off (`--hooks-off`) counts it.
+calls shows as 1 in calls.tsv ("Counting calls").
 
 The harness calls the game's functions through their own addresses, even
 those that are ours (`through_original`, `tools/hook.py`): the hook's jump
@@ -2537,6 +2538,48 @@ records orders through the interface instead (`run.py click --hold`: in a
 game the mouse is DirectInput's, which misses a quick click), but its
 clicks were placed for the menu's default skirmish; `replay.py orders
 FILE` prints a recording as those lines.
+
+## Input
+
+The orders above pass the interface by. The game `ui` plays through it, with
+the mouse and the keyboard given inside the game (`hook/input.cpp`,
+`run.py start --input FILE`). `xdotool`'s input can't do that: it arrives
+when the machine gets to it.
+
+The game's main thread draws in a loop, and each time round has the interface
+read the devices (0x66ec40) and act, holding the semaphore that keeps the
+tick thread out. From the first world tick on, a probe on that call
+(0x657ecd) hands the file's events to the two functions 0x66ec40 hands
+DirectInput's to (0x66ef40 the mouse's, 0x66f240 the keyboard's), and reads
+no device. Everything after them is the game's own.
+
+The two threads take turns: a tick, a frame, a tick. A paused game (the menu,
+a dialog that pauses) runs no ticks, and its frames go on. So a frame's
+number, counted from the first world tick, says when an event comes whatever
+the machine's load. The clock is pinned as for "Frames" (`--pin clock`), and
+in a paused game each frame moves it.
+
+`config/replay/ui.input.tsv` is that input, a line for each thing done
+(`tools/inputs.py` has the words): the frame, `click`, `drag`, `key`, and
+where on the 1024x768 screen. Places are pixels, so they hold for the
+skirmish's map, its starting conditions and that screen only.
+
+As each frame begins, what the interface shows is hashed into every later
+tick's hash: every window with those in it (class, place, state, text),
+the game object's fields for what's being done, the selection, the camera, the
+cursor and what's under it. So a wrong panel is a difference in the trace. The
+trace gives only the hash; the logs say more: a line for each frame where
+something changed, in `build/replay/ui-ours.input.log` and the original's
+beside it, to `diff`.
+
+What a window draws isn't hashed, only what it holds.
+
+One thing in the file isn't the player's: `statistics` opens that dialog as
+the end of a campaign's mission does (0x571440), since no key does.
+
+To write such input, `run.py start --live` has the game wait at the file's
+end for more to be added, so each step can be looked at (`run.py shot`) before
+the next is chosen.
 
 ## Watchpoints
 
@@ -2562,7 +2605,9 @@ limit like the watchpoints' four:
   stops the game by killing it, so nothing would run at exit.
 - Only calls through the original's address are counted: the game's, and
   ours that go through a thunk. A call from one of ours to another in
-  `src/` goes straight there.
+  `src/` goes straight there. So each of ours also starts with a breakpoint
+  that goes the first time it's reached (`hook/reach.cpp`), and a function
+  that only ours called is given 1.
 
 `replay.py check` counts in each game's run with ours
 (`build/replay/<game>.calls.tsv`) and says how many of the table's

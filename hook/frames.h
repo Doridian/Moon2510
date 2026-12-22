@@ -50,5 +50,6 @@ struct BatchRecord {
 void frames_install();          // from the environment, before the game runs
 void frames_before_tick();      // on the tick thread, before each world tick
 void frames_after_tick();
+void clock_step();              // the pinned clock a tick further (hook/input.cpp: a paused frame too)
 
 #endif

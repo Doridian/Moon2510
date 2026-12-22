@@ -1,0 +1,343 @@
+// The player's input by frame, for the replay harness (docs/HOOK.md, "Input").
+//
+// The game's main thread (0x40a980) draws in a loop, and each time round it
+// first calls 0x657ec0, which reads the mouse and the keyboard (0x66ec40) and
+// has the interface act on them. The tick thread is kept out meanwhile (the
+// semaphore DAT_00759f28). E2150_INPUT_IN=FILE: from the first world tick on,
+// the probe on the call of 0x66ec40 hands the game FILE's input in place of
+// DirectInput's, through the functions 0x66ec40 itself hands each event to.
+//
+// For a frame to come at the same place in every run, frames and ticks take
+// turns: a tick waits for the frame after the last one, and a frame for the
+// tick after the last frame, unless the game is paused, when only frames go
+// on. The clock has to be pinned (E2150_FRAMES_PIN=clock): it moves with each
+// tick, and here with each frame of a paused game. The frame counter is set by
+// the frame.
+//
+// What the interface shows is hashed as each frame begins, and goes into
+// every later tick's hash (orders_answer). E2150_INPUT_LOG=FILE: a line for
+// each frame where it changed.
+//
+// E2150_INPUT_LIVE, set: where the file ends the game waits for more to be
+// added to it, and says so in the log.
+#include <windows.h>
+#include "frames.h"
+#include "input.h"
+#include "orders.h"
+#include "trace.h"
+#include "../src/game.h"
+#include "../src/part.h"
+#include "../src/terrain.h"
+#include "../src/unit.h"
+#include "../src/view.h"
+#include "../src/window.h"
+
+// DirectInput's DIDEVICEOBJECTDATA
+struct InputEvent {
+    DWORD what;         // the mouse: 0xc a button, by its number; the keyboard: the key
+    DWORD data;         // 0x80: down
+    DWORD time;         // milliseconds
+    DWORD sequence;
+};
+
+extern "C" int __stdcall FUN_0066ec40(int a);           // the devices read
+extern "C" void __stdcall FUN_0066ef40(InputEvent *event);      // an event of the mouse's
+extern "C" void __stdcall FUN_0066f240(InputEvent *event);      // and of the keyboard's
+extern "C" void __stdcall FUN_005725c0(int x, int y, int z, int a, int b, int c, int level);
+extern "C" void __stdcall FUN_0046a1c0(int won, int b);         // the players' results written down
+extern "C" HANDLE DAT_00759f28;         // held by the thread that ticks or draws
+extern "C" HANDLE DAT_00759f24;         // set while the game isn't paused
+extern "C" HANDLE DAT_00759f00;         // set for the tick thread to end
+extern "C" DWORD DAT_00759ef0;          // the shortest a frame takes, 64 bits
+extern "C" DWORD DAT_00759f2c;          // the frame counter
+extern "C" DWORD DAT_00767a50;          // the world tick counter
+extern "C" int DAT_00a3d530;            // where the mouse is, in eighths of a pixel
+extern "C" int DAT_00a3d534;
+extern "C" BYTE DAT_00a3d520;           // its buttons down, a bit each
+extern "C" Class_00730aec *DAT_009dcd10;        // the object under it
+extern "C" Class_0073b254 DAT_00a3d2b0;         // the windows on the screen
+
+const DWORD FRAME_COUNTER = 0x100000;   // where the frame counter starts: past the menus'
+const DWORD FRAME_TIME = 50;            // milliseconds, for a double click: a tick's
+const DWORD FNV = 2166136261u;
+const int DEPTH = 8;                    // windows in windows
+
+static HANDLE g_in = INVALID_HANDLE_VALUE;
+static HANDLE g_log = INVALID_HANDLE_VALUE;
+static bool g_live;
+static bool g_ended;                    // no more in the file
+static bool g_have;                     // g_next is yet to be done
+static InputRecord g_next;
+static DWORD g_frame;
+static volatile bool g_active;          // from the first world tick on
+static volatile bool g_ticked;          // a tick since the last frame,
+static volatile bool g_framed;          // and a frame since the last tick
+
+static DWORD fnv(DWORD hash, const void *data, DWORD size)
+{
+    const BYTE *b = (const BYTE *)data;
+    while (size--) {
+        hash ^= *b++;
+        hash *= 16777619;
+    }
+    return hash;
+}
+
+static DWORD fnv_int(DWORD hash, int n)
+{
+    return fnv(hash, &n, sizeof n);
+}
+
+// --- what the interface shows ----------------------------------------------------
+
+static DWORD hash_object(DWORD hash, const Class_00730aec *object)
+{
+    if (!object)
+        return fnv_int(hash, 0);
+    hash = fnv_int(hash, *(const int *)object);         // its class
+    return fnv(hash, &object->field_28, sizeof object->field_28);
+}
+
+// A window and those in it: their classes, places, states and texts
+static DWORD hash_window(DWORD hash, Class_0073c8d0 *window, int depth, int &count)
+{
+    count++;
+    hash = fnv_int(hash, *(const int *)window);
+    hash = fnv(hash, &window->field_20, sizeof window->field_20);
+    hash = fnv_int(hash, window->field_30);
+    hash = fnv_int(hash, window->FUN_0049bd90_s10());
+    const char *text = window->FUN_0049bd90_s11();
+    if (text)
+        hash = fnv(hash, text, lstrlenA(text));
+    if (depth < DEPTH)
+        for (int i = 0;; i++) {
+            Class_0073c8d0 *child = window->FUN_005463a0(i);
+            if (!child)
+                break;
+            hash = hash_window(hash, child, depth + 1, count);
+        }
+    return hash;
+}
+
+struct Shown {
+    DWORD windows;      // the windows' hash
+    int count;          // and how many, with those in them
+    DWORD game;         // the game object's fields'
+    DWORD selected;     // what's selected's,
+    int selection;      // and how many
+    DWORD camera;
+};
+
+static void look(Shown &s)
+{
+    int i;
+    s.windows = FNV;
+    s.count = 0;
+    for (i = 0; i < DAT_00a3d2b0.field_8; i++)
+        s.windows = hash_window(s.windows, DAT_00a3d2b0.field_4[i], 0, s.count);
+    s.camera = FNV;
+    const Class_0073c828 *view = current_view();
+    if (view) {
+        const Type_005fb9b0 &c = DAT_009dc7e0.field_4[view->field_20[view->field_1c]->field_8];
+        s.camera = fnv(s.camera, c.field_14, sizeof c.field_14);
+        s.camera = fnv(s.camera, &c.field_3c, sizeof c.field_3c);
+        s.camera = fnv(s.camera, &c.field_54, sizeof c.field_54);
+    }
+    s.game = s.selected = FNV;
+    s.selection = 0;
+    const Class_00730f90 *g = DAT_00767a68;
+    if (!g)
+        return;
+    DWORD h = s.game;
+    h = fnv_int(h, g->field_1c);
+    h = fnv_int(h, g->field_38);
+    h = fnv_int(h, g->field_1d4);
+    h = fnv_int(h, g->field_1d8);
+    h = fnv_int(h, g->field_1dc);
+    h = fnv_int(h, g->field_1e0);
+    h = fnv_int(h, g->field_1e4);
+    h = fnv_int(h, g->field_238);
+    h = fnv(h, g->field_304, sizeof g->field_304);
+    h = fnv_int(h, g->field_318);
+    h = fnv_int(h, g->field_340);
+    h = fnv_int(h, g->field_2e8 ? g->field_2e8->FUN_00404110() : 0);
+    s.game = h;
+    for (i = 0; i < 4; i++) {
+        const Class_0072bcd4 *list = g->field_c[i].field_0;
+        if (!list)
+            continue;
+        s.selection += list->field_8;
+        for (int j = 0; j < list->field_8; j++)
+            s.selected = hash_object(s.selected, (const Class_00730aec *)list->field_4[j]);
+    }
+}
+
+static void see()
+{
+    static Shown last;
+    Shown s;
+    look(s);
+    orders_answer(&s, sizeof s);
+    orders_answer(&DAT_00a3d530, sizeof DAT_00a3d530);
+    orders_answer(&DAT_00a3d534, sizeof DAT_00a3d534);
+    DWORD over = hash_object(FNV, DAT_009dcd10);
+    orders_answer(&over, sizeof over);
+    orders_answer(&DAT_009dcd8c, sizeof DAT_009dcd8c);
+    orders_answer(&DAT_009dcd90, sizeof DAT_009dcd90);
+    if (g_log == INVALID_HANDLE_VALUE)
+        return;
+    const DWORD *a = (const DWORD *)&s, *b = (const DWORD *)&last;
+    bool same = true;
+    for (int i = 0; i < sizeof s / sizeof *a; i++)
+        same = same && a[i] == b[i];
+    if (same)
+        return;
+    last = s;
+    const Class_00730f90 *g = DAT_00767a68;
+    char line[320];
+    DWORD n;
+    wsprintfA(line, "%lu tick %lu windows %d %08lx game %08lx selected %d %08lx camera %08lx"
+                    " mouse %d,%d %02x over %08lx tile %d,%d doing %d command %d dialog %d\r\n",
+              g_frame, DAT_00767a50, s.count, s.windows, s.game, s.selection, s.selected,
+              s.camera, DAT_00a3d530 / 8, DAT_00a3d534 / 8, DAT_00a3d520,
+              DAT_009dcd10 ? *(const DWORD *)DAT_009dcd10 : 0, DAT_009dcd8c, DAT_009dcd90,
+              g ? g->field_1d4 : 0, g ? g->field_1e4 : 0,
+              g && g->field_2e8 ? g->field_2e8->FUN_00404110() : 0);
+    WriteFile(g_log, line, lstrlenA(line), &n, NULL);
+}
+
+// --- the input -------------------------------------------------------------------
+
+// A line for the log: the frame, and what
+static void note(const char *what)
+{
+    char line[64];
+    DWORD n;
+    if (g_log == INVALID_HANDLE_VALUE)
+        return;
+    wsprintfA(line, "%lu %s\r\n", g_frame, what);
+    WriteFile(g_log, line, lstrlenA(line), &n, NULL);
+}
+
+// The next record, into g_next: false where there's none
+static bool next()
+{
+    DWORD n;
+    bool waiting = false;
+    while (!g_have && !g_ended) {
+        DWORD at = SetFilePointer(g_in, 0, NULL, FILE_CURRENT);
+        if (ReadFile(g_in, &g_next, sizeof g_next, &n, NULL) && n == sizeof g_next) {
+            g_have = true;
+        } else if (g_live) {
+            SetFilePointer(g_in, at, NULL, FILE_BEGIN);
+            if (!waiting)
+                note("waiting");
+            waiting = true;
+            Sleep(5);
+        } else {
+            g_ended = true;
+            note("done");
+        }
+    }
+    return g_have;
+}
+
+static void act(const InputRecord &r)
+{
+    const int *v = r.values;
+    InputEvent e = { v[0], v[1] ? 0x80 : 0, FRAME_COUNTER + g_frame * FRAME_TIME, 0 };
+    switch (r.kind) {
+    case INPUT_MOVE:
+        DAT_00a3d530 = v[0] * 8;
+        DAT_00a3d534 = v[1] * 8;
+        break;
+    case INPUT_BUTTON:
+        e.what += 0xc;
+        FUN_0066ef40(&e);
+        break;
+    case INPUT_KEY:
+        FUN_0066f240(&e);
+        break;
+    case INPUT_CAMERA:
+        FUN_005725c0(v[0], v[1], v[2], v[3], v[4], 0, 0);
+        break;
+    case INPUT_STATISTICS:
+        FUN_0046a1c0(1, -1);
+        DAT_00767a68->FUN_0048e370();
+        break;
+    }
+}
+
+// Whether the tick thread ticks: the game isn't paused, or ending
+static bool running()
+{
+    return WaitForSingleObject(DAT_00759f24, 0) == WAIT_OBJECT_0
+        && WaitForSingleObject(DAT_00759f00, 0) != WAIT_OBJECT_0;
+}
+
+// 0x657ecd: the main thread's call of 0x66ec40, as a frame begins
+extern "C" int __stdcall probe_input(int a)
+{
+    if (!g_active)
+        return FUN_0066ec40(a);
+    while (!g_ticked && running()) {
+        ReleaseSemaphore(DAT_00759f28, 1, NULL);
+        Sleep(1);
+        WaitForSingleObject(DAT_00759f28, INFINITE);
+    }
+    if (!g_ticked)
+        clock_step();
+    g_ticked = false;
+    g_framed = true;
+    DAT_00759f2c = FRAME_COUNTER + g_frame;
+    see();
+    while (next() && g_next.frame <= g_frame) {
+        act(g_next);
+        g_have = false;
+    }
+    g_frame++;
+    return 0;
+}
+
+void input_after_tick()
+{
+    if (g_in == INVALID_HANDLE_VALUE)
+        return;
+    if (!g_active) {
+        DAT_00759ef0 = 0;
+        DAT_007518bc = 1000.0f;         // as frames_before_tick has it
+        DAT_00a3d530 = 512 * 8;         // the middle of the screen, away from its edges
+        DAT_00a3d534 = 384 * 8;
+        g_active = true;
+    }
+    g_ticked = true;
+    g_framed = false;
+    // the frame's turn: this thread takes the semaphore back once it's drawn,
+    // unless it's told to end, as the game's own loop has it
+    HANDLE wait[2] = { DAT_00759f00, DAT_00759f28 };
+    ReleaseSemaphore(DAT_00759f28, 1, NULL);
+    while (!g_framed && running())
+        Sleep(1);
+    WaitForMultipleObjects(2, wait, FALSE, INFINITE);
+}
+
+const char *input_install()
+{
+    char path[MAX_PATH];
+    if (!GetEnvironmentVariableA("E2150_INPUT_IN", path, sizeof path))
+        return NULL;
+    HANDLE f = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
+                           OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    InputFileHeader h;
+    DWORD n;
+    if (f == INVALID_HANDLE_VALUE || !ReadFile(f, &h, sizeof h, &n, NULL) || n != sizeof h
+        || h.magic[0] != 'E' || h.magic[1] != '2' || h.magic[2] != 'I' || h.magic[3] != 'N'
+        || h.version != INPUT_VERSION)
+        return "input: not an input file\r\n";
+    g_in = f;
+    g_live = GetEnvironmentVariableA("E2150_INPUT_LIVE", path, sizeof path) != 0;
+    if (GetEnvironmentVariableA("E2150_INPUT_LOG", path, sizeof path))
+        g_log = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS,
+                            FILE_ATTRIBUTE_NORMAL, NULL);
+    return g_live ? "input: given, and waited for\r\n" : "input: given\r\n";
+}

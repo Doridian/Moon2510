@@ -1,0 +1,309 @@
+# The game "ui" of tools/replay.py (docs/HOOK.md, "Input"; tools/inputs.py has the words): the
+# skirmish, played by the mouse and the keyboard.
+#
+# Over our base. First the design dialog, which pauses the game (F1): a design with another
+# script, one with a gun, one renamed, one moved in its list and one removed.
+5	camera	24,30,17,0,0
+11	move	500,300
+17	key	f1
+43	click	720,128
+51	click	400,128
+59	click	562,128
+67	click	380,410
+75	click	200,456
+83	click	205,553
+91	click	283,602
+99	click	720,128
+107	click	40,95
+115	click	400,128
+123	click	380,410
+131	click	200,456
+139	click	205,553
+147	click	240,660
+155	click	283,602
+163	click	240,660
+171	click	200,384
+176	key	end
+178	key	x
+180	key	2
+184	key	backspace
+186	key	3
+190	click	205,553
+198	click	240,660
+206	click	935,600
+214	click	910,600
+222	click	700,660
+230	click	960,600
+238	click	90,660
+246	key	escape
+# The factories: a tank from one, two vehicles from the other, where they go, how many, off and
+# on, the flying ones' page.
+272	click	355,140
+280	click	940,120
+288	click	330,290
+296	click	940,120
+304	click	940,240
+312	click	940,240	right
+320	click	940,240
+328	click	520,625
+336	click	520,650
+344	move	700,440
+350	click	700,440
+358	click	520,675
+366	camera	24,30,17,0,0
+372	click	380,625
+380	click	380,625
+388	click	920,17
+396	click	895,17
+404	key	escape
+# The builder, under the cursor and chosen; the cursor over other things; a research centre
+# put, turned and ordered (its pages scrolled on the way).
+419	move	500,300
+425	click	478,308
+439	key	ctrl+1
+446	move	330,290
+452	move	760,310
+458	move	560,60
+464	move	640,400
+470	click	920,17
+475	click	947,17
+480	click	975,547
+485	click	920,547
+490	click	975,17
+495	click	948,110
+503	move	560,300
+509	move	600,250
+515	key	enter
+522	click	520,230
+530	move	560,120
+536	key	escape
+# The alliances (F5), then the menu's: the other player chosen, offered one, made neutral, an
+# enemy again.
+551	key	f5
+577	click	240,200
+585	click	690,194
+593	click	690,217
+601	click	690,217
+609	click	690,240
+617	key	escape
+643	click	690,755
+651	click	675,655
+678	key	escape
+704	key	f6
+# The menu's save dialog: a game saved, saved over, removed; the load dialog.
+725	click	690,755
+733	click	675,605
+765	click	358,440
+792	key	alt+f2
+823	click	450,150
+831	click	358,440
+858	key	escape
+884	key	alt+f1
+910	key	alt+f2
+941	click	450,150
+949	click	510,440
+971	click	548,302
+981	click	510,440
+1003	click	476,302
+1025	click	666,440
+1052	key	alt+f3
+1083	click	666,422
+# The options' pages, a box and a slider changed on some, given up.
+1110	click	690,755
+1118	click	675,705
+1150	click	206,205
+1158	click	508,240
+1166	click	258,131
+1174	click	217,186
+1182	click	600,192
+1190	key	escape
+1194	click	348,131
+1202	click	193,186
+1210	click	440,131
+1218	click	300,250
+1226	click	685,400
+1234	click	514,131
+1242	click	460,205
+1250	click	583,131
+1258	click	520,205
+1266	click	582,635
+# The buildings' guns: one's changed and put in.
+1293	key	f3
+1319	click	553,665
+1327	click	400,100
+1335	click	205,553
+1343	click	100,665
+1351	click	865,700
+1359	key	escape
+# The research: an item queued, held, let go on and taken out, the pages; the tree, scrolled.
+1385	key	f2
+1411	click	85,150
+1419	click	595,150
+1427	click	595,150
+1435	click	595,150	right
+1443	click	128,56
+1451	click	190,56
+1459	click	262,56
+1467	click	85,150
+1475	click	900,20
+1489	move	500,400
+1501	click	500,300
+1509	click	505,738
+1517	click	520,740
+1525	click	1006,400
+1533	click	1008,370
+1541	click	890,20
+1555	key	escape
+# The builder again, by its group: a wall, a ditch, a flat place and a tunnel, each from one
+# place to another.
+1581	camera	24,30,17,0,0
+1587	key	1
+1596	key	1
+1605	camera	24,30,17,0,0
+1611	key	w
+1618	move	520,420
+1624	click	520,420
+1632	click	640,420
+1640	key	d
+1647	click	560,470
+1655	click	620,470
+1663	key	t
+1670	click	560,380
+1678	click	620,380
+1686	key	u
+1693	click	660,380
+1701	click	700,380
+1709	key	alt+s
+1730	key	escape
+1751	key	escape
+# The edges scroll, the keys scroll, zoom and turn; the right button turns.
+1758	move	2,300
+1768	move	1022,300
+1778	move	500,2
+1788	move	500,766
+1798	move	512,300
+1804	down	left-arrow
+1806	up	left-arrow
+1812	key	up
+1819	key	right-arrow
+1826	key	down
+1833	key	pageup
+1840	key	pagedown
+1847	key	home
+1854	key	end
+1861	key	insert
+1868	key	delete
+1875	key	point-pad
+1886	drag	512,200	560,260	right
+1898	camera	24,30,17,0,0
+# The panel's tabs, by the mouse and by the keys, and a building chosen from one.
+1904	click	350,590
+1912	click	290,650
+1920	double	450,650
+1930	click	865,620
+1938	click	865,700
+1946	click	865,620
+1954	click	430,590
+1962	click	500,590
+1970	click	270,650
+1978	click	420,650
+1986	click	240,590
+1994	key	alt+x
+2001	key	alt+v
+2008	key	alt+c
+2015	key	alt+b
+2022	key	alt+z
+2029	key	pad7
+2036	key	pad9
+2043	key	pad6
+2050	key	pad4
+2057	key	pad2
+2064	key	pad8
+# The tunnels and back, the panels hidden and back, the views split, the grids and the lists.
+2071	key	tab
+2080	key	tab
+2089	key	alt+m
+2102	key	alt+p
+2115	key	alt+p
+2128	key	alt+m
+2141	key	alt+g
+2148	key	alt+g
+2155	key	v
+2168	drag	420,30	660,300
+2180	click	850,150
+2188	key	v
+2201	key	v
+2214	key	v
+2227	key	f9
+2234	key	f9
+2241	key	f10
+2248	key	f10
+2255	key	f11
+2262	key	f11
+2269	key	f12
+2276	key	f12
+# All that's in sight, by kind; a rectangle; groups; the panel of several.
+2283	camera	24,30,17,0,0
+2289	key	comma
+2296	key	slash
+2303	key	period
+2310	key	semicolon
+2317	key	apostrophe
+2324	key	escape
+2331	drag	440,60	900,540
+2345	key	ctrl+2
+2352	key	escape
+2359	key	2
+2368	key	2
+2377	key	f
+2384	key	f
+2391	key	l
+2398	key	s
+2405	key	h
+2412	key	k
+2419	key	pad0
+# The group sent, to attack and to escort; an order recorded, played and repeated; a platoon
+# made, turned, asked for by its number and let go.
+2426	camera	24,30,17,0,0
+2432	click	640,450
+2440	key	semicolon
+2447	key	alt+s
+2468	click	400,288
+2476	click	447,377
+2498	key	a
+2505	click	760,310
+2513	key	e
+2520	click	650,425
+2528	key	2
+2537	key	r
+2544	click	620,480
+2552	click	700,480
+2560	key	r
+2567	key	x
+2574	key	z
+2581	key	x
+2588	key	p
+2601	key	alt+1
+2614	key	leftbracket
+2621	key	rightbracket
+2628	key	alt+c
+2635	click	270,650
+2643	key	alt+z
+2650	key	shift+backslash
+# The speed, the pause, the last message, the next level.
+2657	key	plus-pad
+2664	key	minus-pad
+2671	key	times
+2678	key	numlock
+2689	click	620,300
+2697	key	numlock
+2708	key	space
+2715	key	q
+# The statistics, their pages by the right button and their tabs.
+2722	statistics
+2782	click	500,400	right
+2844	click	500,400	right
+2906	click	500,400	right
+2968	click	500,400	right
+3030	click	500,400	right
+3092	key	escape
