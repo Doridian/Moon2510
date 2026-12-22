@@ -31,7 +31,7 @@ struct Selection {
     int count;
 };
 
-extern "C" DWORD DAT_00767a50;      // the world tick counter
+extern "C" unsigned DAT_00767a50;    // the world tick counter
 extern "C" void __stdcall FUN_00572320(int mission);    // MISSION_ORDER's
 
 // __thiscall, called as __fastcall: the object in ECX, nothing in EDX

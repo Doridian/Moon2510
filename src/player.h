@@ -24,6 +24,7 @@ class Class_0073ac24;
 class Class_00730aec;
 class Type_006ce670;
 class Class_0072c744;
+class Class_0072cd00;
 class Class_0072b6fc;
 class Class_0073d08c;
 class Class_007398f0;
@@ -396,6 +397,7 @@ public:
     void FUN_00568000(int a, int b, int c, int d, int e);   // Wind's
     void FUN_00568050(int a, int b, int c);   // Lighting's
     void FUN_00568070(int a, int b, int c);   // Meteor's
+    int FUN_00561180(const RECT *tiles, int layer);     // the tiles changed, to be shown
     void FUN_00567ee0(int a, int b, int c, int d, int e, int f, int g);    // Rain's
 
     // The wind set, and another it turns to, by how it changes: inline in
@@ -581,6 +583,9 @@ public:
     void FUN_004cf8a0(Class_0072c744 *building);    // the player's transport made
     Class_0072cd70 *FUN_004cf900();     // the research's sorted words for its level
     int FUN_004cfa60(BYTE bits);       // whether +0x128 has the bits
+    // The units waiting at a building of kind 8, once it is gone: another is found
+    // for each (0x4ce6f0)
+    void FUN_004cec10(Class_0072c744 *building, Class_0072cd00 *waiting);
     int FUN_004cfa80(BYTE bit, int set);    // a bit of +0x128; clear, the AI is told
     int FUN_004cfb30(BYTE bit, int a);  // the AI told of a bit
     int FUN_004cfba0();                 // the resources left where its player hasn't seen

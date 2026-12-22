@@ -727,7 +727,7 @@ A slot holding a counted object and cleared to the null object
 
 `src/building.cpp`: 125 functions (0x417cb0 to 0x4389c0) of the buildings
 (`Class_0072c744`, `src/building.h`: 0x2f0 bytes, its entry's values
-through `values()`) and of the arrays they use, 110 matching and 15
+through `values()`) and of the arrays they use, 111 matching and 14
 equivalent:
 
 - Its points: those of its mesh's slots (0x41d0c0, 0x42ffd0, 0x4310b0),
@@ -752,8 +752,7 @@ other registers. A slot's object let go of through a member (`give_up`,
 makes; a function given the pointer can lose it.
 
 The equivalents differ in registers (the walks: 0x4204b0, 0x420680,
-0x41f9e0, 0x41efa0; 0x41ee30, 0x41eae0), in the order
-of their blocks (0x41b8b0, 0x423850, 0x42ec60, 0x41d460), in the stack
+0x41f9e0, 0x41efa0; 0x41eae0), in the order of their blocks (0x41b8b0, 0x423850, 0x42ec60, 0x41d460), in the stack
 slots of two positions (0x41d1f0, 0x41d360), in where a `pop` goes
 (0x421990) and in an AND that changes nothing (0x42b000, 0x42b080).
 
@@ -1366,6 +1365,49 @@ too). It isn't used: the stream's status stays set, so the reader of a
 saved game (0x464da0) gets 0 for the level from 0x6ef240, which clears what
 it was reading into once the stream has failed.
 
+### The buildings' states, sources and ammunition
+
+`src/building.cpp` has 46 more functions of the buildings' class (0x41a410 to
+0x434770), 25 matching and 21 equivalent:
+
+- Put on the map (0x41b520: its two objects at +0x124, its tile if it mines,
+  whether it's on, what carries it; 0x41ce60 from a saved game), taken over
+  by another player (0x42e010, slot 360), and removed (0x42f870).
+- Switched on and off (0x41d6a0), a source looked for (0x41fbb0), and what
+  the sources give shared among those they supply (0x41f170, 0x41fef0,
+  0x4200e0, 0x422620, 0x4229e0); the carried ones (0x41ec10, 0x42f250).
+- Its states' ticks (0x4255d0, 0x428430, 0x4280d0), its destruction
+  (0x422480) and that of the ones that go with it, each within 240 ticks
+  (0x422170, by the simulation's first generator).
+- The two of its kind a building of kind 0x1b is joined to (0x42bc20,
+  0x42d6a0, 0x42d920) and the weather kind 0x18 makes (0x434770).
+- What it makes: a production record changed (0x42f650), the vehicle let
+  out (0x430150), the tile before its door cleared (0x433ad0), and the
+  transport for its money (0x423f50).
+- Ammunition: a building of kind 8 fills its own weapons (0x42fe60,
+  0x42fbc0) and a unit's (0x433760) with the best its player knows, as far
+  as the money goes; those that ask wait at +0x2a8 (0x4313d0, 0x432ea0,
+  0x431740), and 0x425db0 sends an idle unit once it's worth it.
+
+Repeated code factored into inline members changes what VC6 keeps in
+registers: 0x41d6a0 went from 58 to 100 per cent with the door's tiles in
+one (`mark_door`), and 0x433ad0 matched with the kinds that make units in
+another (`makes_units`). An id read before a virtual call and pushed after
+it is an inline function's parameter with a local for the object (0x431940).
+
+Three things that decided a match: a tile's place summed as its row, then its
+column (0x41a410, with a POINT whose y is set first and the footprint's word
+masked in place) isn't summed in another order by the compiler; a reference
+held as `if (field_0) ++field_0->field_8`, read back from the field, keeps the
+constructor's stores of 0 (0x431740); and the two ways of paying, for all of it
+and for a part, written out one after the other took 0x433760 from 35 to 87 per
+cent.
+
+The 21 equivalents were also run beside the original's in an emulator, on
+made-up states. All agree on what was reached: at least nine tenths of the
+blocks of 17, and of 0x41f170 89 per cent, 0x42e010 84, 0x423f50 80 and
+0x425db0 66.
+
 ### The meshes' readers
 
 `src/mesh.cpp`: the header every `.msh` starts with
@@ -1654,6 +1696,12 @@ and writes that, and 0xfffa enables or researches an item. What those three
 get back (every answer, every byte written) is hashed into each tick's hash
 from then on, so a wrong answer shows as a difference. `hook/records.h` has
 the parameters, and `config/replay/skirmish.tsv` the orders.
+
+The last orders are our buildings'. 0x102 switches one the other way with
+its first byte -1 (0x424100), and 0x103 starts or stops its destroying
+itself, ten seconds later. They play 0x41d460, 0x41d550, 0x4204b0, 0x420680,
+0x4200e0, 0x4229e0, 0x421990 and 0x422480. A function of ours that only ours
+calls isn't in calls.tsv: a run with its callers off (`--hooks-off`) counts it.
 
 The harness calls the game's functions through their own addresses, even
 those that are ours (`through_original`, `tools/hook.py`): the hook's jump

@@ -487,9 +487,9 @@ class Class_0072b6fc : public Class_007372b8 {
 public:
     virtual int FUN_004c62b0_s327(int a, int b, int c);
     virtual int FUN_005e4480_s328(int a, int b);
-    virtual int FUN_005e4480_s329(int a, int b);
+    virtual int FUN_005e4480_s329(Class_0073d150 *a, int b);
     virtual void FUN_00410c40(Type_004127b0 *position, int *facing);  // 0x536e90's
-    virtual int FUN_005e4480_s331(int a, int b);
+    virtual int FUN_005e4480_s331(Type_004127b0 *position, int *b);
     virtual int FUN_00547ac0_s332(int a);
     virtual int FUN_00547ac0_s333(int a);
     virtual int FUN_00547ac0_s334(int a);
@@ -501,7 +501,7 @@ public:
     virtual int FUN_00630160_s340(int a, int b);
     virtual int FUN_00630160_s341(int a, int b);
     virtual int FUN_005463a0_s342(int a);
-    virtual void FUN_00414ea0(int a);
+    virtual void FUN_00414ea0(Class_00730aec *weapon);
     virtual int FUN_0040df00(Class_00733594 *list, int b);   // 0x4c6130's, a unit and 1
     virtual int FUN_0040df50(Class_00733594 *list);
     virtual void FUN_005463a0_s346(Class_0072dd94 *command);  // a command given: the Command* natives'

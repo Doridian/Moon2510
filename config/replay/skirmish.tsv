@@ -34,6 +34,11 @@
 # (6650 on), and the game's 0x119 removes records from each list (6670 on).
 # At 6700 our base is armed (0x11b), each gun in a cupola of its own, and records
 # are made from it (6702, 7000); at 7400 three more are made from a tank, a turret and nothing.
+# Then our buildings (0x424100 carries their commands out): two of kind 0
+# (EDBBT and EDBPB) in cell 8,5 switched off and on (0x102, its first byte -1:
+# the other way), then a source (EDBPP, kind 1) in cell 5,8; and another EDBPP,
+# an EDBBT and an EDBPB told to destroy themselves (0x103), which they do ten
+# seconds later.
 # Columns: tick (the world tick counter, before that tick)	type	params (0x14 bytes, hex)	target (cell:rank, or -)	units (cell:rank, or pN for player N,...)
 6200	0x7	303800000000000000000000ffffffffffffffff	-	326:1
 6300	0x1c	1c1a0000000000000000000000004700ffffffff	-	453:1
@@ -120,3 +125,9 @@
 7650	0x11d	000100000000000000000000ffffffffffffffff	-	p0
 7700	0x11f	010000000000000000000000ffffffffffffffff	-	p1
 7750	0x120	010000000000000000000000ffffffffffffffff	-	p1
+7800	0x102	ff0000000000000000000000ffffffffffffffff	-	328:0,328:1
+7850	0x102	ff0000000000000000000000ffffffffffffffff	-	328:0,328:1
+7900	0x102	ff0000000000000000000000ffffffffffffffff	-	517:0
+8000	0x102	ff0000000000000000000000ffffffffffffffff	-	517:0
+8050	0x103	000000000000000000000000ffffffffffffffff	-	455:0
+8060	0x103	000000000000000000000000ffffffffffffffff	-	518:0,518:3

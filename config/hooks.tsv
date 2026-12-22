@@ -233,15 +233,19 @@
 00417cb0	Class_0072c744::FUN_00417cb0	match
 00418d30	Type_004127b0::FUN_00418d30	match
 0041a3f0	Class_0072c744::FUN_0041a3f0	match
+0041a410	Class_0072c744::FUN_0041a410	match
 0041a4c0	FUN_0041a4c0	match
 0041a7a0	Class_0072c744::FUN_0041a7a0	match
 0041b270	Class_0072c744::FUN_0041b270	match
+0041b2a0	Class_0072c744::FUN_0041b2a0	match
 0041b370	Class_0072c744::FUN_0041b370	match
 0041b440	Class_0072c744::FUN_0041b440	match
 0041b4b0	Class_0072c744::FUN_0041b4b0	match
+0041b520	Class_0072c744::FUN_0041b520	equiv	the place of the block for a mine without resources, two stack slots swapped, and a point's sums with the first word kept in a register
 0041b8b0	Class_0072c744::FUN_0041b8b0	equiv	the order of its last two blocks only
 0041b990	Class_0072c744::FUN_0041b990	match
 0041baa0	Class_0072c744::FUN_0041baa0	match
+0041ce60	Class_0072c744::FUN_0041ce60	equiv	the wall's tiles' place summed in another order ((y - up) * 256 - left + column + x), 0 kept in ebx from the start, and registers
 0041d0b0	Class_0072c744::FUN_0041d0b0	match
 0041d0c0	Class_0072c744::FUN_0041d0c0	match
 0041d150	Class_0072c744::FUN_0041d150	match
@@ -251,21 +255,32 @@
 0041d360	Class_0072c744::FUN_0041d360	equiv	as 0x41d1f0's: the stack slots of its two positions are swapped
 0041d460	Class_0072c744::FUN_0041d460	equiv	the original keeps 0 in ebx, and has the kind 0x1a's return apart; ours has immediates and one tail
 0041d550	Class_0072c744::FUN_0041d550	match
+0041d6a0	Class_0072c744::FUN_0041d6a0	equiv	one address in the list's removal computed in two steps instead of one
 0041ea40	Class_0072c744::FUN_0041ea40	match
 0041eae0	Class_0072c744::FUN_0041eae0	equiv	registers only, and the count kept from the loop instead of read again (nothing changes it between)
+0041ec10	Class_0072c744::FUN_0041ec10	equiv	registers: the original reads the building given from the stack each time
 0041ee30	Class_0072c744::FUN_0041ee30	match
 0041ef80	Class_0072c744::FUN_0041ef80	match
 0041efa0	Class_0072c744::FUN_0041efa0	equiv	the walk's index offset made by shl where the original has lea, two independent stores swapped, two instructions swapped in the reference count's up and down, and registers
 0041f150	Class_0072c744::FUN_0041f150	match
+0041f170	Class_0072c744::FUN_0041f170	equiv	registers and stack slots throughout, and in the loop that takes buildings off the source a running offset beside the index, which the original keeps
 0041f9e0	Class_0072c744::FUN_0041f9e0	equiv	registers only, in the walk that drops the buildings no longer live: eax and esi swapped
+0041fbb0	Class_0072c744::FUN_0041fbb0	equiv	the order of the blocks, and a null test on a path where the source is null already, which the original keeps
+0041fef0	Class_0072c744::FUN_0041fef0	match
+004200e0	Class_0072c744::FUN_004200e0	match
 004203c0	Class_0072c744::FUN_004203c0	match
 00420420	Class_0072c744::FUN_00420420	match
 004204b0	Class_0072c744::FUN_004204b0	equiv	registers only, in the walk that drops the buildings no longer live: the index in eax, the original's in edx
 00420680	Class_0072c744::FUN_00420680	equiv	registers only, in the walk that drops the buildings no longer live: as 0x4204b0's
 00421990	Class_0072c744::FUN_00421990	equiv	the place of one pop edi among the last call's arguments
+00422170	Class_0072c744::FUN_00422170	equiv	registers, and the walk's index kept as an offset between its two uses
+00422480	Class_0072c744::FUN_00422480	match
 004225f0	Class_0072c744::FUN_004225f0	match
+00422620	Class_0072c744::FUN_00422620	match
+004229e0	Class_0072c744::FUN_004229e0	match
 00422d30	Class_0072c744::FUN_00422d30	match
 00422d70	Class_0072c744::FUN_00422d70	match
+00423020	Class_0072c744::FUN_00423020	equiv	registers in the loop
 00423250	Class_0072c744::FUN_00423250	match
 004233c0	Class_0072c744::FUN_004233c0	match
 00423470	Class_0072c744::FUN_00423470	match
@@ -294,14 +309,25 @@
 00423e10	Class_0072c744::FUN_00423e10	match
 00423ed0	Class_0072c744::FUN_00423ed0	match
 00423f10	Class_0072c744::FUN_00423f10	match
+00423f50	Class_0072c744::FUN_00423f50	equiv	registers around the call of the transport's slot 308
 004240e0	Class_0072c744::FUN_004240e0	match
 00425590	Class_0072c744::FUN_00425590	match
+004255d0	Class_0072c744::FUN_004255d0	match
+00425db0	Class_0072c744::FUN_00425db0	equiv	registers: this in edi, the original's in esi, and what follows from it
 004273f0	Class_0072c744::FUN_004273f0	match
+004280d0	Class_0072c744::FUN_004280d0	match
+00428430	Class_0072c744::FUN_00428430	match
+00429c40	Class_0072c744::FUN_00429c40	match
+00429ca0	FUN_00429ca0	match
 0042aff0	Class_0072c744::FUN_0042aff0	match
 0042b000	Class_0072c744::FUN_0042b000	equiv	ours leaves out an AND of the complemented byte with 0xff before the bit is taken
 0042b080	Class_0072c744::FUN_0042b080	equiv	ours leaves out an AND of the complemented byte with 0xff before the bit is taken
+0042bc20	Class_0072c744::FUN_0042bc20	match
 0042cb30	Type_004127b0::FUN_0042cb30	match
 0042d630	Class_0072c744::FUN_0042d630	match
+0042d6a0	Class_0072c744::FUN_0042d6a0	match
+0042d920	Class_0072c744::FUN_0042d920	match
+0042e010	Class_0072c744::FUN_0042e010	equiv	registers after the units' part: the kind 0x1a kept in edi and the sides in esi, the original's the other way round
 0042e7a0	Class_0072c744::FUN_0042e7a0	match
 0042ea00	Class_0072c744::FUN_0042ea00	match
 0042ec60	Class_0072c744::FUN_0042ec60	equiv	the blocks' order and shared tails: the original has the kinds 5 and 0x20 first and calls 0x52d2b0 in two places, ours once
@@ -317,24 +343,43 @@
 0042efe0	Class_0072c744::FUN_0042efe0	match
 0042eff0	Class_0072c744::FUN_0042eff0	match
 0042f060	Class_0072c744::FUN_0042f060	match
+0042f0c0	Class_0072c744::FUN_0042f0c0	match
+0042f250	Class_0072c744::FUN_0042f250	equiv	one element's address computed before the move instead of after
 0042f3b0	Class_0072c744::FUN_0042f3b0	match
+0042f4c0	Class_0072c744::FUN_0042f4c0	equiv	registers in the walk over the cells
 0042f5b0	Class_0072c744::FUN_0042f5b0	match
 0042f5e0	Class_0072c744::FUN_0042f5e0	match
+0042f650	Class_0072c744::FUN_0042f650	equiv	the end's copies: the original jumps to one where ours has its own, and a pop in another place
 0042f840	Class_0072c744::FUN_0042f840	match
+0042f870	Class_0072c744::FUN_0042f870	equiv	the constant kept in ebx: the original keeps 1 there, ours 0
 0042fab0	Class_0072c744::FUN_0042fab0	match
+0042fbc0	Class_0072c744::FUN_0042fbc0	equiv	three stack slots in another order
+0042fe60	Class_0072c744::FUN_0042fe60	equiv	registers, and the call for another kind made at the start instead of jumping to the one for no money
 0042ff60	FUN_0042ff60	match
 0042ff80	Class_0072c744::FUN_0042ff80	match
 0042ffd0	Class_0072c744::FUN_0042ffd0	match
 00430090	Class_0072c744::FUN_00430090	match
+00430150	Class_0072c744::FUN_00430150	equiv	one AND made on the byte (dl) instead of the whole register
 004303b0	Class_0072c744::FUN_004303b0	match
 00430400	Class_0072c744::FUN_00430400	match
+00430ba0	Class_0072c744::FUN_00430ba0	match
 00430d00	Class_0072c744::FUN_00430d00	match
 004310b0	Class_0072c744::FUN_004310b0	match
 00431170	Class_0072c744::FUN_00431170	match
+00431220	Class_0072c744::FUN_00431220	equiv	registers in the walk
+004313d0	Class_0072c744::FUN_004313d0	match
 00431550	Class_0072b6a0::FUN_00431550	match
 004315d0	Class_0072c744::FUN_004315d0	match
+00431650	Class_0072c744::FUN_00431650	match
+00431740	Class_0072c744::FUN_00431740	match
 004318f0	Class_0072c744::FUN_004318f0	match
+00431940	Class_0072c744::FUN_00431940	match
+00432d30	Class_0072c744::FUN_00432d30	match
+00432ea0	Class_0072c744::FUN_00432ea0	equiv	the element walked by one pointer where the original has an index and an offset, and registers
 00433000	Class_0072c744::FUN_00433000	match
+00433130	Class_0072c744::FUN_00433130	match
+00433760	Class_0072c744::FUN_00433760	equiv	registers and stack slots: the cost reloaded into eax and compared in memory, where the original loads both
+00433ad0	Class_0072c744::FUN_00433ad0	match
 00434580	Class_0072c744::FUN_00434580	match
 00434600	Class_0072c744::FUN_00434600	match
 00434680	Class_0072c744::FUN_00434680	match
@@ -343,6 +388,7 @@
 004346d0	Class_0072c744::FUN_004346d0	match
 004346e0	Class_0072c744::FUN_004346e0	match
 00434710	Class_0072c744::FUN_00434710	match
+00434770	Class_0072c744::FUN_00434770	match
 00434a10	Class_0072c744::FUN_00434a10	match
 00434a20	Class_0072c744::FUN_00434a20	match
 00434a30	Class_0072c744::FUN_00434a30	match
