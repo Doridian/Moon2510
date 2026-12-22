@@ -1216,13 +1216,21 @@ What an item is comes from the virtual slots 40 to 65: 52 is it pressed,
 53 pressed with the right button, 55 its meshes, 56 its colour, 58 and 59
 whether the bars are shown.
 
-src/pages.cpp has 145 functions, 137 of them matching. The eight others do
-the same operations: three have two registers swapped or two loads in the
-other order in how an entry's meshes are made (0x4e4bd0, 0x4e4e50,
-0x4e4f30); a vehicle added to and removed from the page's sorts (0x4f18e0,
-0x4f1ae0) differ in two loads' order and in how an address is added up;
-the panel's update, its choice of a building and the place it had
-(0x4f2c40, 0x4f3350, 0x4f3900) in what's kept in which register.
+Each page fills itself again in the same way: its arrays emptied, the
+items added one by one with their texts (0x4ea200), those selected pressed,
+and shown from where it was (0x4e7800). The texts are static strings of the
+function's, made the first time it comes by.
+
+src/pages.cpp has 184 functions, 172 of them matching. The twelve others
+do the same operations. An entry's meshes (0x4e4bd0) and the panel's
+choice of a building (0x4f3350) have two registers swapped. How an address
+is added up differs in the fills of the buildings, the units, the vehicles
+and what can be built (0x4eefd0, 0x4f00c0, 0x4f0ea0, 0x4f6c50), and in a
+vehicle removed (0x4f1ae0). Two loads are in the other order in a vehicle
+added (0x4f18e0). The panel's update and the place it had (0x4f2c40,
+0x4f3900) keep other things in registers. The panel's opening (0x4f3040)
+has one branch twice, and what a lab makes (0x4f58d0) writes its name's
+length through its address.
 
 A quirk kept: 0x4e47c0, for a record without a design, clears the first of
 the nine meshes nine times.
@@ -1233,6 +1241,11 @@ What the code told of VC6 here:
   optimized away, but decides which field a loop's pointer is based on.
 - `DestructElements` for plain elements leaves nothing but its count,
   stored to a slot nobody reads.
+- A string's text is added through one inline taking the characters and
+  how many, with the length held by reference: that's what makes VC6 keep
+  the length's address in a register. One character goes the same way.
+- `page ? a + n : b + n` keeps both sums only when it's written where it's
+  used: an inline function's argument is read before the test.
 - A pointer set through a reference to it is tested again after an inline
   that gives 0; set directly, VC6 jumps past the test.
 

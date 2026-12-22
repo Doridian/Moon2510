@@ -1717,9 +1717,10 @@
 004e3eb0	Class_00733ce4::FUN_004e3eb0	match
 004e3ef0	Class_00733ce4::FUN_004e3ef0	match
 004e47c0	FUN_004e47c0	match
+004e4970	FUN_004e4970	match
 004e4bd0	FUN_004e4bd0	equiv	the same operations; the entry's values and the mesh made are in each other's registers
-004e4e50	FUN_004e4e50	equiv	the same instructions; two loads in the other order, so the entry's id is in another register
-004e4f30	FUN_004e4f30	equiv	the same instructions; the elements' address loaded before the arguments are pushed, in ours after
+004e4e50	FUN_004e4e50	match
+004e4f30	FUN_004e4f30	match
 004e4fe0	Class_00733da8::FUN_004e4fe0	match
 004e5270	Class_00733da8::FUN_004e5270	match
 004e52a0	Class_00733da8::FUN_004e52a0	match
@@ -1744,6 +1745,10 @@
 004edfa0	FUN_004edfa0	match
 004edfd0	FUN_004edfd0	match
 004ee000	Class_00733ed4::FUN_004ee000	match
+004ee0f0	Class_00733ed4::FUN_004ee0f0	match
+004ee5a0	FUN_004ee5a0	match
+004ee5d0	FUN_004ee5d0	match
+004ee600	FUN_004ee600	match
 004ee630	Class_00733ed4::FUN_004ee630	match
 004ee660	Class_00733ed4::FUN_004ee660	match
 004ee690	Class_00733ed4::FUN_004ee690	match
@@ -1763,6 +1768,10 @@
 004eef30	Class_00733fdc::FUN_004eef30	match
 004eef40	Class_00733fdc::FUN_004eef40	match
 004eefa0	Class_00733fdc::FUN_004eefa0	match
+004eefd0	Class_00733fdc::FUN_004eefd0	equiv	the same operations; an element's address is the offset plus the array, in the original the array plus the offset
+004ef800	FUN_004ef800	match
+004ef830	FUN_004ef830	match
+004ef860	FUN_004ef860	match
 004ef890	Class_00733fdc::FUN_004ef890	match
 004ef8a0	Class_00733fdc::FUN_004ef8a0	match
 004ef8d0	Class_00733fdc::FUN_004ef8d0	match
@@ -1778,6 +1787,8 @@
 004f0030	Class_007340e4::FUN_004f0030	match
 004f0040	Class_007340e4::FUN_004f0040	match
 004f00a0	Class_007340e4::FUN_004f00a0	match
+004f00c0	Class_007340e4::FUN_004f00c0	equiv	the same operations; the removed unit's address is the offset plus the array, in the original the array plus the offset
+004f0360	FUN_004f0360	match
 004f0390	Class_007340e4::FUN_004f0390	match
 004f03a0	Class_007340e4::FUN_004f03a0	match
 004f04f0	Class_007340e4::FUN_004f04f0	match
@@ -1790,9 +1801,12 @@
 004f0b80	Class_007341ec::FUN_004f0b80	match
 004f0c20	Class_007341ec::FUN_004f0c20	match
 004f0c90	Class_007341ec::FUN_004f0c90	match
+004f0ea0	Class_007341ec::FUN_004f0ea0	equiv	the same operations; the removed vehicle's address is the array plus the offset, in the original the offset plus the array
+004f1380	FUN_004f1380	match
 004f13b0	Class_007341ec::FUN_004f13b0	match
 004f1460	Class_007341ec::FUN_004f1460	match
 004f1580	Class_007341ec::FUN_004f1580	match
+004f1730	Class_007341ec::FUN_004f1730	match
 004f18e0	Class_007341ec::FUN_004f18e0	equiv	the same instructions; the page and the sorts loaded again after the loop in the other order
 004f1ae0	Class_007341ec::FUN_004f1ae0	equiv	the same operations; the removed vehicle's address is the offset plus the array, in ours the array plus the offset, and a sort with no vehicle skips the count's second reading
 004f1d60	Class_007341ec::FUN_004f1d60	match
@@ -1800,6 +1814,8 @@
 004f1e10	Class_007341ec::FUN_004f1e10	match
 004f1f00	Class_007341ec::FUN_004f1f00	match
 004f1fb0	Class_007341ec::FUN_004f1fb0	match
+004f1ff0	Class_007341ec::FUN_004f1ff0	match
+004f22d0	FUN_004f22d0	match
 004f2300	Class_007341ec::FUN_004f2300	match
 004f2310	Class_007341ec::FUN_004f2310	match
 004f2350	Class_007341ec::FUN_004f2350	match
@@ -1816,6 +1832,7 @@
 004f2c30	Class_007343b0::FUN_004f2c30	match
 004f2c40	Class_007343b0::FUN_004f2c40	equiv	the same operations; the places' array is read again after a removal and kept in a register, ours reads it each time around
 004f2e90	Class_007343b0::FUN_004f2e90	match
+004f3040	Class_007343b0::FUN_004f3040	equiv	the same operations; the flag byte is sign-extended before the original masks it, so VC6 shares the branch for an own object, which ours has twice
 004f3350	Class_007343b0::FUN_004f3350	equiv	the same operations; the index and the object are in each other's registers
 004f34c0	Class_007343b0::FUN_004f34c0	match
 004f3510	Class_007343b0::FUN_004f3510	match
@@ -1829,13 +1846,35 @@
 004f4bb0	Class_007343b0::FUN_004f4bb0	match
 004f4ca0	Class_00734448::FUN_004f4ca0	match
 004f5470	Class_00734448::FUN_004f5470	match
+004f5480	Class_00734448::FUN_004f5480	match
+004f58a0	FUN_004f58a0	match
+004f58d0	Class_00734448::FUN_004f58d0	equiv	the same operations; the name's length is written through a pointer kept in a register, ours through the string's address, so the locals are in other places
+004f5fd0	FUN_004f5fd0	match
+004f6000	FUN_004f6000	match
+004f6030	FUN_004f6030	match
+004f6060	FUN_004f6060	match
+004f6090	FUN_004f6090	match
+004f60c0	FUN_004f60c0	match
+004f60f0	FUN_004f60f0	match
 004f6120	Class_00734448::FUN_004f6120	match
 004f6160	Class_00734448::FUN_004f6160	match
 004f61d0	Class_00734448::FUN_004f61d0	match
 004f61e0	Class_00734448::FUN_004f61e0	match
 004f6220	Class_00734448::FUN_004f6220	match
 004f65a0	Class_00734550::FUN_004f65a0	match
+004f6600	Class_00734550::FUN_004f6600	match
+004f6ac0	FUN_004f6ac0	match
+004f6af0	FUN_004f6af0	match
+004f6b20	FUN_004f6b20	match
+004f6b50	FUN_004f6b50	match
+004f6b80	FUN_004f6b80	match
+004f6bb0	FUN_004f6bb0	match
+004f6be0	FUN_004f6be0	match
+004f6c10	FUN_004f6c10	match
 004f6c40	Class_00734550::FUN_004f6c40	match
+004f6c50	Class_00734550::FUN_004f6c50	equiv	the same operations; the arguments' addresses and the end of the text appended to are added up in another order
+004f7110	FUN_004f7110	match
+004f7140	FUN_004f7140	match
 004f7170	Class_00734550::FUN_004f7170	match
 004f7230	Class_00734550::FUN_004f7230	match
 004f7240	Class_00734550::FUN_004f7240	match
@@ -3886,7 +3925,7 @@
 006ff540	Type_006fe590::FUN_006ff540	match
 006ff580	Type_006fe590::FUN_006ff580	match
 006ff5c0	FUN_006ff5c0	equiv	two addresses' operands added in the other order and the length kept in another register
-006ff6a0	FUN_006ff6a0	equiv	two addresses' operands added in the other order
+006ff6a0	FUN_006ff6a0	match
 006ff780	FUN_006ff780	equiv	one address's operands added in the other order
 006ff8e0	Type_004127b0::FUN_006ff8e0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
 006ff930	Type_004127b0::FUN_006ff930	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
