@@ -354,7 +354,7 @@ int Class_007372b8::FUN_00546c60(const Type_004127b0 *position, const BYTE *dire
 
 void Class_007372b8::FUN_00547a70()
 {
-    if (field_10[0x50 / 4] & 3) {
+    if ((field_10[0x50 / 4] & 3) && !(field_4 & 0x8000000)) {
         if ((FUN_00404110() & 0xc00101) == 0xc00101) {
             int kind = field_10[0x98 / 4] >> 3 & 7;
             if (kind == 3 || kind == 4 || kind == 5)
@@ -550,10 +550,11 @@ Type_00547ba0 Class_007372b8::FUN_00547ba0(int kind)
 {
     Type_00547ba0 height = FUN_00561e90;
     if ((FUN_00404110() & 0xc00101) == 0xc00101) {
-        if ((kind == 8 && field_10[0x8c / 4])
-            || ((kind == 9 || kind == 10) && field_10[0x90 / 4]))
+        if ((kind == 8 && (field_10[0x8c / 4] || field_10[0x98 / 4] & 0x1000))
+            || ((kind == 9 || kind == 10)
+                && (field_10[0x90 / 4] || field_10[0x98 / 4] & 0x1000)))
             height = FUN_00561f70;
-        if (kind == 6 && field_10[0x8c / 4])
+        if (kind == 6 && (field_10[0x8c / 4] || field_10[0x98 / 4] & 0x1000))
             return FUN_00548450;
     } else if ((FUN_00404110() & 0x801) == 0x801 && (kind == 8 || kind == 9 || kind == 10))
         return FUN_00561f70;

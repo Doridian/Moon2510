@@ -59,7 +59,7 @@ public:
     void FUN_004733d0(int a, const char *name, int enabled);    // EnableBuilding's
     void FUN_00473510(int enabled);     // the military units limit on or off (+0x64)
     void FUN_00473520(int limit);       // the military units limit (+0x68)
-    int FUN_0062f630();                 // whether it's on (+0x64)
+    int LS_0054c0a0();                 // whether it's on (+0x64)
     int FUN_006320b0();                 // the military units limit (+0x68)
     Class_00733b90 *FUN_0046ded0(int level);    // its part in a level, by the level's index
     void FUN_00473630();                // 0x571440's, for every player, as a mission ends

@@ -231,7 +231,7 @@ void Class_00733b90::FUN_004c9150(int amount)
 
 int Class_00733b90::FUN_004c9170(int amount)
 {
-    if (field_8->FUN_0062f630()) {
+    if (field_8->LS_0054c0a0()) {
         if (field_8->FUN_004734c0() >= amount) {
             field_8->FUN_004734d0(amount);
             return amount;
@@ -243,7 +243,7 @@ int Class_00733b90::FUN_004c9170(int amount)
 
 void Class_00733b90::FUN_004c91c0(int amount)
 {
-    if (field_8->FUN_0062f630())
+    if (field_8->LS_0054c0a0())
         field_8->FUN_004734f0(amount);
 }
 
@@ -805,19 +805,19 @@ void Class_00733b90::FUN_004cb670(Class_0072b6fc *vehicle, int kind, int a)
     int amount;
     switch (kind) {
     case 0:
-        if (field_8->FUN_0062f630() && (amount = FUN_004cba20(vehicle)) > 0)
+        if (field_8->LS_0054c0a0() && (amount = FUN_004cba20(vehicle)) > 0)
             field_8->FUN_004734d0(amount);
     case 1:
         field_134.field_54++;
         break;
     case 2:
         field_134.field_58++;
-        if (field_8->FUN_0062f630() && (amount = FUN_004cba20(vehicle)) > 0)
+        if (field_8->LS_0054c0a0() && (amount = FUN_004cba20(vehicle)) > 0)
             field_8->FUN_004734d0(amount);
         break;
     case 3:
         field_134.field_5c++;
-        if (field_8->FUN_0062f630() && (amount = FUN_004cba20(vehicle)) > 0)
+        if (field_8->LS_0054c0a0() && (amount = FUN_004cba20(vehicle)) > 0)
             field_8->FUN_004734d0(amount);
         break;
     }
@@ -853,17 +853,17 @@ void Class_00733b90::FUN_004cb810(Class_0072b6fc *vehicle, int kind)
     case 0:
         field_134.field_60++;
         field_134.field_ec[vehicle->field_ba]++;
-        if (field_8->FUN_0062f630() && (amount = FUN_004cba20(vehicle)) > 0)
+        if (field_8->LS_0054c0a0() && (amount = FUN_004cba20(vehicle)) > 0)
             field_8->FUN_004734f0(amount);
         break;
     case 1:
         field_134.field_64++;
-        if (field_8->FUN_0062f630() && (amount = FUN_004cba20(vehicle)) > 0)
+        if (field_8->LS_0054c0a0() && (amount = FUN_004cba20(vehicle)) > 0)
             field_8->FUN_004734f0(amount);
         break;
     case 2:
         field_134.field_68++;
-        if (field_8->FUN_0062f630() && (amount = FUN_004cba20(vehicle)) > 0)
+        if (field_8->LS_0054c0a0() && (amount = FUN_004cba20(vehicle)) > 0)
             field_8->FUN_004734f0(amount);
         break;
     }
@@ -1345,7 +1345,7 @@ void Class_00733b90::FUN_004ca660(int player, Class_0072b384 *objects)
             Class_0072b6fc *unit = static_cast<Class_0072b6fc *>(objects->field_4[i]);
             if (unit->FUN_00477690() == this && (unit->field_4 & 2) && (unit->field_4 & 4)
                 && (unit->FUN_00404110() & 0xc00101) == 0xc00101) {
-                if (part->field_8->FUN_0062f630()) {
+                if (part->field_8->LS_0054c0a0()) {
                     int amount = FUN_004cba20(unit);
                     if (amount > part->field_8->FUN_004734c0())
                         continue;

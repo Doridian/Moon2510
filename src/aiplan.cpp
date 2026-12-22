@@ -604,7 +604,7 @@ int Class_0073ab3c::FUN_0057a430(int a)
                 field_44->field_8->FUN_0046def0()->FUN_00573ed0();
         }
         if (its_turn(field_44, 175) && field_1c4 & 2)
-            for (int role = 0; role < 14; role++)
+            for (int role = 0; role < 16; role++)
                 field_44->field_8->FUN_0046def0()->FUN_005759f0(role, 1);
     }
     return 1;

@@ -188,7 +188,7 @@ BYTE Class_00730f90::FUN_00492340(Type_00491420 *last, Type_00491420 *changed)
         int index = -1;
         while (field_c[field_1c].FUN_00455890(&index))
             selected->FUN_004916e0(
-                ((Class_007372b8 *)field_c[field_1c].field_0->field_4[index])->FUN_00637f40());
+                ((Class_007372b8 *)field_c[field_1c].field_0->field_4[index])->LS_0054c0a0());
     }
     if (selected->field_4 == last->field_4
         && (!selected->field_4
@@ -245,7 +245,7 @@ int Class_00730f90::FUN_00491f80(BYTE **out, Class_0072dd94 *command, Class_0072
     if (objects) {
         field_3c0.field_4 = 0;
         for (int i = 0; i < objects->field_8; i++)
-            field_3c0.add(((Class_007372b8 *)objects->field_4[i])->FUN_00637f40());
+            field_3c0.add(((Class_007372b8 *)objects->field_4[i])->LS_0054c0a0());
         kind = 4;
     } else
         kind = FUN_00492340(&field_3b4, &field_3c0);
@@ -276,7 +276,7 @@ int Class_00730f90::FUN_00491f80(BYTE **out, Class_0072dd94 *command, Class_0072
     if (message->field_c == 0x15f)
         *(Type_0048e120 *)message->field_e = *(Type_0048e120 *)command->field_10;
     if (command->field_24 && (command->field_24->FUN_00404110() & 1) == 1)
-        message->field_20 = ((Class_007372b8 *)command->field_24)->FUN_00637f40();
+        message->field_20 = ((Class_007372b8 *)command->field_24)->LS_0054c0a0();
     else
         message->field_20 = 0;
     message->field_24 = kind;
@@ -652,13 +652,13 @@ void Class_00730f90::FUN_00487ac0()
         if (field_28c) {
             if (field_28c == 1) {
                 {
-                    GIVE(0xf3);
+                    GIVE(0x11b);
                 }
                 if (field_344)
                     field_344->FUN_004e2ae0(0);
             } else {
                 {
-                    GIVE(0xf6);
+                    GIVE(0x11e);
                 }
                 if (field_344)
                     field_344->FUN_004e2b20(0);

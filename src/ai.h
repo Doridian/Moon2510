@@ -310,7 +310,7 @@ public:
     void FUN_00575520(Class_00730f78 *group, unsigned id);
     void FUN_00575620();                // all of them again
 
-    // Its production records by role, 0 to 13 (field_10)
+    // Its production records by role, 0 to 15 (field_10)
     void FUN_005759c0(int id);          // a production record gone: the ones that name it
                                         // set to -1
     int FUN_005759f0(int role, int update);     // the role's record, chosen again first
@@ -319,11 +319,12 @@ public:
     int FUN_00575e10(int id);
     int FUN_00575f80(int id);
     int FUN_005760e0(int id);
-    int FUN_005762b0(int id);
+    int FUN_005762b0(int id, int role); // roles 12 and 14
+    int LS_00578170(int id);            // role 15
     int FUN_00576480(int id, unsigned kinds);
     int FUN_00576620(unsigned mask, unsigned *worth, int chance, int b);
     int FUN_00576920(int id, int role);
-    void FUN_00576e90();                // 0x5759f0 for each of its 14
+    void FUN_00576e90();                // 0x5759f0 for each of its 16
     void FUN_00576eb0(int item);        // a research item the player now has
     int FUN_00576ee0(int player);       // whether it takes the player's offer of an
                                         // alliance (0x470000, SetAlly's)
