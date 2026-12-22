@@ -260,6 +260,15 @@ struct Type_0047ae00 {
         if (description)
             look_up_text(&field_24, description);
     }
+    // One by its texts, FUN_005363b0's code inline
+    __forceinline Type_0047ae00(int command, int parameter, int key, const WCHAR *name,
+                                const WCHAR *second, const WCHAR *description, int c, int d)
+    {
+        field_14.init();
+        field_1c.init();
+        field_24.init();
+        set(command, parameter, key, name, second, description, c, d);
+    }
     // A script's: its number, parameter, key and texts (src/unitcommands.cpp)
     Type_0047ae00 *FUN_005363b0(int command, int parameter, int key, const WCHAR *name,
                                 const WCHAR *second, const WCHAR *description, int c, int d);
