@@ -2612,7 +2612,7 @@ void Class_00734448::FUN_004f58d0()
             field_260.add(id);
             field_274.add(next);
             field_288.add(all);
-            share_text(DAT_00780e84, records->field_4[i].field_4c);
+            share_text(DAT_00780e84, *(const Type_006fe590 *)&records->field_4[i].field_4c);
             if (place != -1) {
                 int group = DAT_00767a68->FUN_00490d20(id, &groups->field_4[place]);
                 if (group != -1) {

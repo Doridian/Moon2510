@@ -413,7 +413,7 @@ struct Type_00492230 {
         int field_4;
     } field_34[4];
     int field_54;                       // how many characters its name has
-    char field_58[1];
+    WCHAR field_58[1];
 };
 
 // By player, at the game's +0x458 (0x3c bytes): its files' ids, as its

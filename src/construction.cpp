@@ -131,11 +131,11 @@ int Class_00734658::FUN_004f94c0(int x, int y, unsigned keys, int parts)
             field_404 = x;
             field_408 = y;
         }
-        return 1;
+        return -1;
     }
     field_3fc = 0;
     field_400 = 0;
-    return 0;
+    return -1;
 }
 
 // --- a unit or building changed --------------------------------------------------
@@ -337,7 +337,7 @@ void Class_00734658::FUN_005076a0()
     for (i = 0; i < count; i++) {
         if (field_35c.field_4[i] && field_35c.field_4[i]->FUN_00546c50_s3())
             field_35c.field_4[i]->FUN_0063aa60();
-        Class_0073c668 *none = *(Class_0073c668 *const *)&DAT_00733cb0;
+        Class_0073c668 *none = 0;
         set_window(field_35c.field_4[i], none);
     }
     if (field_35c.field_8 > 0) {
@@ -349,8 +349,8 @@ void Class_00734658::FUN_005076a0()
         field_35c.field_8 = 0;
     }
     field_348.close_all();
-    set_button(0x6037, 0);
-    set_button(0x6038, 0);
+    set_button(0x6039, 0);
+    set_button(0x603a, 0);
 }
 
 // --- the parts -------------------------------------------------------------------
@@ -503,7 +503,7 @@ void Class_00734658::FUN_00507950()
     for (i = 0; i < count; i++) {
         if (field_30c.field_4[i] && field_30c.field_4[i]->FUN_00546c50_s3())
             field_30c.field_4[i]->FUN_0063aa60();
-        Class_0073c668 *none = *(Class_0073c668 *const *)&DAT_00733cb0;
+        Class_0073c668 *none = 0;
         set_window(field_30c.field_4[i], none);
     }
     if (field_30c.field_8 > 0) {
@@ -519,8 +519,8 @@ void Class_00734658::FUN_00507950()
         field_2f8.field_4[i]->FUN_0062b190();
     if (field_2f8.field_8 > 0)
         field_2f8.field_8 = 0;
-    set_button(0x6023, 0);
-    set_button(0x6024, 0);
+    set_button(0x6025, 0);
+    set_button(0x6026, 0);
 }
 
 // --- the cost --------------------------------------------------------------------
@@ -549,58 +549,58 @@ void Class_00734658::FUN_00508bb0(int shown, int cost)
 
 void Class_00734658::FUN_00509360(int on)
 {
-    set_button(0x6023, on);
+    set_button(0x6025, on);
 }
 
 void Class_00734658::FUN_005093b0(int on)
 {
-    set_button(0x6024, on);
+    set_button(0x6026, on);
 }
 
 void Class_00734658::FUN_00509400()
 {
     int parts = field_220.field_8;
     if (parts <= field_278 * 2) {
-        set_button(0x6023, 0);
+        set_button(0x6025, 0);
         FUN_005093b0(0);
         return;
     }
     if (field_264 > 0)
-        set_button(0x6023, 1);
+        set_button(0x6025, 1);
     else
-        set_button(0x6023, 0);
+        set_button(0x6025, 0);
     int count = parts / 2;
     if (parts % 2)
         count++;
     if (count - field_264 <= field_278)
-        set_button(0x6024, 0);
+        set_button(0x6026, 0);
     else
-        set_button(0x6024, 1);
+        set_button(0x6026, 1);
 }
 
 void Class_00734658::FUN_00509570(int on)
 {
-    set_button(0x6037, on);
+    set_button(0x6039, on);
 }
 
 void Class_00734658::FUN_005095c0(int on)
 {
-    set_button(0x6038, on);
+    set_button(0x603a, on);
 }
 
 void Class_00734658::FUN_00509610()
 {
     if (DAT_00780e18.field_8 <= field_274) {
-        set_button(0x6037, 0);
+        set_button(0x6039, 0);
         FUN_005095c0(0);
         return;
     }
     if (field_260 > 0)
-        set_button(0x6037, 1);
+        set_button(0x6039, 1);
     else
-        set_button(0x6037, 0);
+        set_button(0x6039, 0);
     if (DAT_00780e18.field_8 - field_260 <= field_274)
-        set_button(0x6038, 0);
+        set_button(0x603a, 0);
     else
-        set_button(0x6038, 1);
+        set_button(0x603a, 1);
 }

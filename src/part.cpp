@@ -327,7 +327,7 @@ int Class_00733b90::FUN_004c96e0(Class_0072dd94 *command)
 {
     switch (command->field_c) {
     case 0x152:
-        field_8->FUN_0046e880(command->field_18);
+        field_8->LS_00470090(command->field_18);
         return 1;
     case 0x153:
         field_8->FUN_0046ea90(command->field_18);

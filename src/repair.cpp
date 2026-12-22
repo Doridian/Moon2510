@@ -450,17 +450,18 @@ __forceinline void Class_007355e0::better(Class_0072b6fc *object)
     if (field_19c & 1)
         ((Class_0072b6fc *)field_1a0)->FUN_004113b0();
     if (field_19c & 3 && (field_1a0->FUN_00404110() & 0x400101) == 0x400101) {
-        const char *text = ((Class_0073619c *)field_1a0)->field_118.field_0->field_c;
-        Type_006fe590 name;
-        const Type_006fe590 *made = FUN_0052b650(&name, &before);
-        int same = strlen(text) == made->field_0->field_8
-            && strcmp(made->field_0->field_c, text) == 0;
+        const WCHAR *text =
+            ((LSType_00715ff0 *)&((Class_0073619c *)field_1a0)->field_118)->field_0->field_c;
+        LSType_00715ff0 name;
+        const LSType_00715ff0 *made = FUN_0052b650(&name, &before);
+        int same = lstrlenW(text) == made->field_0->field_8
+            && wcscmp(made->field_0->field_c, text) == 0;
         name.release();
         if (same) {
             Class_0073619c *unit = (Class_0073619c *)field_1a0;
             Class_00732cc0 now;
-            Type_006fe590 now_name;
-            share(unit->field_118, *FUN_0052b650(&now_name, now.FUN_004b92c0(unit)));
+            LSType_00715ff0 now_name;
+            share(*(LSType_00715ff0 *)&unit->field_118, *FUN_0052b650(&now_name, now.FUN_004b92c0(unit)));
             now_name.release();
             now.FUN_004b9460();
         }

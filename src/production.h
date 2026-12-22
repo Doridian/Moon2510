@@ -15,6 +15,7 @@ class Class_00732cc0;
 
 // A string read from a stream, into a buffer of its own
 extern "C" Class_0073d078 *__stdcall FUN_006ff0e0(Class_0073d078 *stream, Type_006fe590 *out);
+extern "C" Class_0073d078 *__stdcall LS_00716a40(Class_0073d078 *stream, LSType_00715ff0 *out);
 
 // (src/paramfile.cpp reads with them too)
 // A field read and written as its bytes, a text with its length ahead (0
@@ -40,6 +41,17 @@ __forceinline void write_text(Class_0073d078 *stream, const char *text)
 }
 
 // A string set to another, sharing its buffer: its operator =, inline
+__forceinline void write_text(Class_0073d078 *stream, const WCHAR *text)
+{
+    if (text) {
+        int length = wcslen(text);
+        write(stream, length);
+        if (length)
+            stream->FUN_006f4990(text, length * sizeof *text);
+    } else
+        write(stream, 0);
+}
+
 __forceinline void share(Type_006fe590 &to, const Type_006fe590 &from)
 {
     to.release();
@@ -102,7 +114,7 @@ struct Type_004b9770 {
     int field_4;                        // the shield's (Class_00732cc0's +0x18)
     GUID field_8;
     Place field_18[4];
-    Type_006fe590 field_68;             // its name
+    LSType_00715ff0 field_68;             // its name
     int field_6c;                       // 0 from a record; the constructor leaves it
 };
 
@@ -190,12 +202,12 @@ public:
         int field_0;                    // the equipment in the place: its entry, or -1
         int field_4;                    // and what's in the equipment's own place
     } field_2c[4];
-    Type_006fe590 field_4c;             // its name
+    LSType_00715ff0 field_4c;           // its name
 };
 
 // A name put together of a record's entries' (0x52b650) or a design's
 // (0x52baf0), through the language table (not decompiled)
-extern "C" Type_006fe590 *__stdcall FUN_0052b650(Type_006fe590 *out, const Class_00732cc0 *record);
-extern "C" Type_006fe590 *__stdcall FUN_0052baf0(Type_006fe590 *out, const Type_004b9770 *design);
+extern "C" LSType_00715ff0 *__stdcall FUN_0052b650(LSType_00715ff0 *out, const Class_00732cc0 *record);
+extern "C" LSType_00715ff0 *__stdcall FUN_0052baf0(LSType_00715ff0 *out, const Type_004b9770 *design);
 
 #endif
