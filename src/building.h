@@ -37,7 +37,10 @@ struct Type_00417cb0 {
     BYTE unknown_30[0x6c - 0x30];
     unsigned field_6c[4];               // bit 30 clear in one that isn't 0: 0x434710
     int field_7c;                       // its kind
-    BYTE unknown_80[0xb8 - 0x80];
+    BYTE unknown_80[0xac - 0x80];
+    int field_ac;                       // the id of what one it carries stands on, or -1
+                                        // (0x41df00)
+    BYTE unknown_b0[0xb8 - 0xb0];
     int field_b8;                       // 0x42f840's, for 0x10
     BYTE unknown_bc[0xc0 - 0xbc];
     int field_c0;                       // and for the rest
@@ -392,7 +395,16 @@ public:
     void FUN_0041a5c0(const Type_004127b0 *position, const BYTE *angles, int height);
                                         // hung from a transport, to stand at the height
     void FUN_0041a7a0(int a);
-    void FUN_0041ad80(int x, int y, int direction);     // set down there
+    void FUN_0041ad80(int x, int y, int direction);      // set down there
+    int FUN_00419e10(int x, int y, int layer, int direction);   // 321: put there
+    void FUN_0041a9a0(int x, int y, int layer, int direction);  // a mark on each of its tiles
+    void FUN_0041ab70(int x, int y, int layer, int side, int entry);    // and at a tile's side
+    void FUN_0041df00(int x, int y, int direction);     // the next it's to carry put there
+    int LS_0041e5c0(int x, int y, Type_0042b000 sides); // the direction it's to have there
+    int FUN_0041e6e0(int x, int y, int layer, int height);
+    int FUN_0041e870(int x, int y, int layer, int height);
+    BYTE FUN_0042a030(const Type_004127b0 *position, int needed);
+    int FUN_0042a640(int x, int y, int layer);
     void FUN_0041aef0(int a, int b);
     void FUN_0041b270(const Type_004127b0 *position, const BYTE *directions);
     void FUN_0041b8b0();                // put on the map: switched on if it can be
@@ -488,6 +500,8 @@ public:
     void FUN_00423f10(int amount);
     void FUN_004285a0(Class_00732114 *shot);    // the weapon that's ready shoots at a shot
     BYTE FUN_00428600(const Type_004127b0 *position, int direction, int a);
+    BYTE FUN_00428630(const Type_004127b0 *position, int direction, int a, int b,
+                      Type_004127b0 *out);
     BYTE FUN_004292d0(const Type_004127b0 *position, int direction, int a, int b,
                       Type_004127b0 *out);
                                         // whether it can stand there

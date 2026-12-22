@@ -524,7 +524,8 @@ public:
     virtual int FUN_00547570();
     virtual void FUN_00547a70();
     virtual int FUN_00547ac0_s321(int a);
-    virtual int FUN_0054b720_s322(int a, int b, int c, int d, int e);
+    virtual int FUN_0054b720_s322(Class_0073d150 *object, const Type_004127b0 *position,
+                                  int direction, int d, int e);     // 0x41df00's
     virtual int FUN_0049bd90_s323();
     virtual int FUN_0049bd90_s324();
     virtual int FUN_00547ac0_s325(int a);
