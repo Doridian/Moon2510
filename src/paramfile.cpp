@@ -8,6 +8,8 @@
 #include "params.h"
 #include "player.h"
 #include "setsize.h"
+#include "names.h"
+#include "window.h"
 
 // The arrays while they're given back: only the vtables their destructors
 // store
@@ -677,7 +679,7 @@ Class_00732cd4 *Class_00732cd4::FUN_004b9930()
     return this;
 }
 
-void Class_00732cd4::FUN_004b9c00()
+__forceinline void Class_00732cd4::destruct()
 {
     set_vftable(this, &vftable);
     field_40.destruct();
@@ -691,6 +693,109 @@ void Class_00732cd4::FUN_004b9c00()
     field_18.destruct();
     field_4.destruct();
     set_vftable(this, &Class_0072b394::vftable);
+}
+
+void Class_00732cd4::FUN_004b9c00()
+{
+    destruct();
+}
+
+Class_00732cd4 *Class_00732cd4::FUN_004b99d0(unsigned flags)
+{
+    destruct();
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
+extern "C" HINSTANCE DAT_00a6a104;      // the program's module, for its resources
+
+extern "C" BOOL __stdcall FUN_004bd4e0(Class_00732cd4 *database);  // checked (src/params.cpp)
+
+// The .par file, whose name is a resource string, read in the place of what's
+// here and checked. Then where the special updates' group is, and the two
+// groups its next two entries name.
+int Class_00732cd4::FUN_004b9d40()
+{
+    Class_0073cfb0 stream;
+    Class_0073d0b4 *file = (Class_0073d0b4 *)FUN_006f32e0(sizeof *file);
+    stream.FUN_006eee00(file ? file->FUN_006f55b0(0x1403) : 0);
+    if (!stream.good()) {
+        stream.FUN_006eeed0();
+        return 0;
+    }
+    field_2c.FUN_004095a0(0, -1, 1);
+    field_18.FUN_004bad40(0, -1, 1);
+    field_4.FUN_004baab0(0, -1, 1);
+    if (!this->FUN_004ba160(&stream)) {
+        stream.FUN_006eeed0();
+        return 0;
+    }
+    char text[256];
+    unsigned length = LoadStringA(DAT_00a6a104, 0x1403, text, 255);
+    Type_006fe590 name;
+    name.make(text, length);
+    field_2c.add(name.field_0->field_c);
+    name.release();
+    FUN_004ba3d0();
+    FUN_004bd4e0(this);
+    Type_004ba660 *entry = field_40.find("__SPECIAL_UPDATES_FIRST__");
+    field_5c = entry ? entry->field_c : -1;
+    field_60 = values((field_5c & 0xffff0000) + 1)[1].word;
+    field_64 = values((field_5c & 0xffff0000) + 2)[1].word;
+    stream.FUN_006eeed0();
+    return 1;
+}
+
+// What the index holds for a file: its value and its id, or 0 and the null
+// one
+static __forceinline int value_of(const char *name)
+{
+    Type_006f67d0 entry;
+    entry.FUN_006f67d0();
+    if (!DAT_00759f58.FUN_006f7530(name, &entry)) {
+        if (entry.field_14)
+            entry.field_14->FUN_00462c20();
+        entry.field_c.release();
+        return 0;
+    }
+    int value = entry.field_10;
+    ((Type_006cde90 &)entry.field_14).FUN_006cde90();
+    entry.field_c.release();
+    return value;
+}
+
+static __forceinline const GUID &id_of(const char *name)
+{
+    Type_006f67d0 entry;
+    entry.FUN_006f67d0();
+    if (!DAT_00759f58.FUN_006f7530(name, &entry)) {
+        if (entry.field_14)
+            entry.field_14->FUN_00462c20();
+        entry.field_c.release();
+        entry.field_c.field_0 = 0;
+        return DAT_00730960;
+    }
+    const GUID &id = entry.field_14 ? entry.field_14->field_8 : DAT_00730960;
+    if (entry.field_14)
+        entry.field_14->less();
+    entry.field_c.release();
+    entry.field_c.field_0 = 0;
+    return id;
+}
+
+// The two of a .par file loaded, for a saved game (0x466e10); whether it has
+// a value
+extern "C" int __stdcall FUN_004b9f90(const Type_006fe590 *file, GUID *id, int *value)
+{
+    Type_006fe590 name;
+    *value = value_of(FUN_00462c40(&name, 0x1401, DAT_00759e7c, file->field_0->field_c)
+                          ->field_0->field_c);
+    name.release();
+    *id = id_of(FUN_00462c40(&name, 0x1401, DAT_00759e7c, file->field_0->field_c)
+                    ->field_0->field_c);
+    name.release();
+    return *value != 0;
 }
 
 // A file after the first is read into arrays of its own, whose elements
@@ -818,7 +923,7 @@ Class_00732d58 *Class_00732d58::FUN_004bcda0(unsigned kind, unsigned size)
     return this;
 }
 
-Class_00732d58 *Class_00732d58::FUN_004bcf90(int a, unsigned type, unsigned size)
+Class_00732d58 *Class_00732d58::FUN_004bcf90(const char *name, unsigned type, unsigned size)
 {
     Type_004bcda0 element;
     set_vftable(this, &vftable);
@@ -841,7 +946,7 @@ Class_00732d58 *Class_00732d58::FUN_004bd150(unsigned kind, unsigned name, unsig
     return this;
 }
 
-Class_00732d58 *Class_00732d58::FUN_004bd310(int a, unsigned type, unsigned name, unsigned id)
+Class_00732d58 *Class_00732d58::FUN_004bd310(const char *of, unsigned type, unsigned name, unsigned id)
 {
     Type_004bd150 element;
     set_vftable(this, &vftable);
@@ -851,6 +956,11 @@ Class_00732d58 *Class_00732d58::FUN_004bd310(int a, unsigned type, unsigned name
     element.field_c = id;
     set_at_grow(&DAT_0076ceb0, DAT_0076ceb0.field_8, element);
     return this;
+}
+
+void Class_00732d58::FUN_004bd4d0()
+{
+    set_vftable(this, &vftable);
 }
 
 Class_00732d58 *Class_00732d58::FUN_004bcf60(unsigned flags)

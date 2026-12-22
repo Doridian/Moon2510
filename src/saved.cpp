@@ -27,19 +27,6 @@ extern "C" const char DAT_00759e7c[];   // ""
 
 // --- the streams ------------------------------------------------------------
 
-// A stream that other objects are written to and read from through another
-// one, which it takes over (0x64 bytes; constructor 0x6eee00, destructor
-// 0x6eeed0): the arrays are the objects it has met
-class __declspec(novtable) Class_0073cfb0 : public Class_0073d078 {
-public:
-    Class_0073cfb0 *FUN_006eee00(Class_0073d070 *stream);
-    void FUN_006eeed0();                // the destructor
-    int FUN_006eef90();                 // closed, the stream under it too; 1
-
-    Class_0073d070 *field_30;           // the stream under it
-    BYTE unknown_34[0x64 - 0x34];
-};
-
 // A file opened through the index for one, or 0 without the memory
 static __forceinline Class_0073d0b4 *open(const char *file, unsigned mode)
 {

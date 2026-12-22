@@ -167,6 +167,10 @@ class Exe:
                 a = int(c[0], 16)
                 self.sizes[a] = int(c[1])
                 self.names[a] = c[3]
+            # a tail elsewhere, shared with others, is in the map's size
+            starts = sorted(self.sizes)
+            for a, following in zip(starts, starts[1:]):
+                self.sizes[a] = min(self.sizes[a], following - a)
         for s in symbols.load():
             self.names[s.address] = s.name
         # where each name is, the other way round; more than one address for
@@ -364,6 +368,10 @@ def compare(obj: Coff, fn: Function, exe: Exe, addr: int, verbose: bool = False)
     else:
         note = ""
     orig_code = exe.read(addr, size)
+    # padding after the function's end, where its size takes it in
+    end = len(ours_code.rstrip(b"\x90"))
+    if not orig_code[end:].strip(b"\x90"):
+        ours_code, orig_code = ours_code[:end], orig_code[:end]
 
     def constant(off: int, val: int) -> bool:
         """Whether a value in the image's range is a constant all the same (a

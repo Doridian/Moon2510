@@ -878,7 +878,7 @@ static __forceinline void set_half(int x, int y, BYTE value)
     *half = (*half & (0xf << (x % 2 ? 4 : 0))) | (value << (x % 2 ? 0 : 4));
 }
 
-extern "C" void __stdcall FUN_0054be60(int on, int x, int y, int value)
+void Class_007372b8::FUN_0054be60(int on, int x, int y, int value)
 {
     if (on) {
         if (value > 0x180) {
@@ -899,7 +899,7 @@ extern "C" WORD DAT_0099c8b8[256][256];
 extern "C" WORD DAT_0095c8b8[2][256][256];
 
 // What stands on a tile set, and so high above it
-extern "C" void __stdcall FUN_0054bcf0(int what, int x, int y, int layer, int height)
+void Class_007372b8::FUN_0054bcf0(int what, int x, int y, int layer, int height)
 {
     int shift = layer * 3 + 12;
     DAT_008dc8a0[y][x] = (DAT_008dc8a0[y][x] & ~(7 << shift)) | what << shift;

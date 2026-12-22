@@ -50,6 +50,41 @@ public:
     DWORD field_4;                      // 0 at first
 };
 
+// The music of a level (0x44 bytes; vtable 0x732ca4; the game's +0x288;
+// src/music.cpp): the race's tracks, played one after another by what goes on
+class Class_00732ca4 : public Class_0073d138 {
+public:
+    static const Vftable vftable;
+
+    Class_00732ca4 *FUN_004b85d0();     // the constructor
+    void FUN_004b8620();                // the destructor
+    Class_00732ca4 *FUN_004b85f0(unsigned flags);   // slot 3, the deleting destructor
+    int FUN_004b8640(Class_0073d078 *stream);   // slot 1: read
+    int FUN_004b8720(Class_0073d078 *stream);   // slot 2: written
+
+    void FUN_004b8830(int race);        // another race's: from the start
+    void FUN_004b8880();                // its tracks counted
+    void FUN_004b89b0();                // kind 3 asked for, at this tick
+    void FUN_004b89c0();                // a tick: every 61, another if none plays
+    void FUN_004b8a80(int kind);        // the next of a kind played
+
+    int field_8;                        // the race, 1 to 3
+    int field_c;                        // which track of its kind plays, or -1
+    int field_10;                       // the last one's kind
+    int field_14;                       // the last of each kind: 1,
+    int field_18;                       // 2,
+    int field_1c;                       // and 3, or -1
+    int field_20;                       // how often in a row the last of kind 3 was
+    int field_24;                       // kind 3 asked for,
+    int field_28;                       // and at which tick, or -1
+    int field_2c;                       // the ticks to the next look
+    const struct Type_004b8880 *field_30;   // its tracks
+    int field_34;                       // how many of kind 1,
+    int field_38;                       // 2,
+    int field_3c;                       // and 3
+    int field_40;                       // the kind playing, or 0
+};
+
 // The slots are written by tools/vtable.py (00730f90 0073d138)
 class Class_00730f90 : public Class_0073d138 {
 public:

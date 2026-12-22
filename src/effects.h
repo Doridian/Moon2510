@@ -102,14 +102,47 @@ public:
     void FUN_00546370(int a);           // slot 318
 };
 
-// An artefact's base (0x74 bytes, kind 0x201)
+// What stands on the map without being a unit, an artefact's base among
+// others (0x74 bytes, kind 0x201; src/scenery.cpp)
 class Class_00733060 : public Class_007372b8 {
 public:
+    static const Vftable vftable;
+
     Class_00733060 *FUN_004bdae0();     // the constructor
     void FUN_004bdb30();                // the destructor
     int FUN_004bdb40(Class_0073d078 *stream);   // slot 1: read
     int FUN_004bdb80(Class_0073d078 *stream);   // slot 2: written
+    Class_00733060 *FUN_004bdb00(unsigned flags);   // slot 3, the deleting destructor
+    void FUN_004bdd90();                // slot 5
+    int FUN_004bdbf0(unsigned entry);   // slot 6: made of an entry
+    int FUN_004be0d0(int x, int y, unsigned layer, int facing, int a);  // slot 13: at a tile
+    void FUN_004bdda0(int a);           // slot 16: taken away
+    int FUN_004bf160(const Type_004127b0 *from, Type_004127b0 *out);    // slot 23: the
+    int FUN_004bf260(const Type_004127b0 *from, Type_004127b0 *out);    // slot 24: nearest
+                                        // of its mesh's slots from 24, and from 28, and which
+    Class_00730aec *FUN_004bf000(int amount, int kinds);    // slot 64: what it leaves, there
+    int FUN_004be4b0(int x, int y, int layer, int facing);  // slot 290: moved to a tile
+    void FUN_004bdbc0();                // slot 291
+    int FUN_004be020();                 // slot 297
+    void FUN_004bee90(int a);           // slot 318: its tiles shown
+    void FUN_004be4f0();                // slot 319
+    void FUN_004be9c0(int what, int x, int y, int layer, int facing);   // slot 326: what
+                                        // stands on its tiles set
     int FUN_004be030();                 // what it's shown as, by its entry's +0x54
+
+    // Of a bridge (its entry's bit 0x100), of a broken one (0x200)
+    int FUN_004be510(int x, int y, int facing, WORD height, BYTE kind);     // put at a tile
+    void FUN_004be560(int what, int x, int y, int facing);
+    void FUN_004be810(int what, int x, int y, int facing);
+    void FUN_004c0400();
+    void FUN_004c0710();
+    // Of a wall (bit 2)
+    void FUN_004bf750();                // its piece chosen again, by the walls beside it
+    void FUN_004bf850();                // and theirs, of each beside it
+
+    // Whether a place is where a vehicle docks, and which way it turns (0x45b130)
+    int FUN_004bfe60(const Type_004127b0 *place, int on, int *facing, int *height);
+    int FUN_004bfb40(Type_004127b0 *place, int on, int *facing);    // where one goes to (0x45bc10)
 
     BYTE field_70;                      // 0xff at first
     BYTE unknown_71[3];

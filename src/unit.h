@@ -413,6 +413,10 @@ public:
     void FUN_0054c140();                // and taken out
     void FUN_005474c0();                // its player counted in its cell
     void FUN_00547ad0(BYTE a, int x, int y, int layer, int b);
+    // What stands on a tile set, and so high above it; and how far that is
+    // over 0x180 (src/unitroot.cpp)
+    void FUN_0054bcf0(int what, int x, int y, int layer, int height);
+    void FUN_0054be60(int on, int x, int y, int value);
     int FUN_00547e30(Type_004127b0 *position, BYTE *facing, int a, int b);
 
     Class_007372b8 *FUN_00546520();     // the constructor
