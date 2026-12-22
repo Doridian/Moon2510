@@ -255,7 +255,7 @@ All integers are little-endian u32s.
 | field | what | linked by |
 | --- | --- | --- |
 | magic | `ECO\0` (`0x004f4345`) | |
-| version | 1, the only one the reader takes | |
+| version | 1, the only one the reader takes; 2 in Lost Souls | |
 | header | the size in bytes of a running copy's variables, the state and the loop budget included (+0xc0 of the script object). Between 8 and 96 in the install | |
 | strings | a count, then that many bytes: NUL-terminated strings, addressed by their offset | |
 | string relocations | a count, then u32 code offsets: each is an imm32 that gets the strings' address added | the loaders, 0x6cfc00 |
@@ -451,10 +451,11 @@ over 0x748e98's (src/params.h). What the rest mean isn't established.
 An entry's values are a C struct, read by offset: a word is 4 bytes, and a
 string is held as a pointer, so value *n* is at offset 4*n*. Which struct
 it is comes from the entry itself, and the game checks it once the file is
-loaded: at the end of 0x4b9d40, 0x4ba3d0 indexes the entries by name (a
-name used twice fails the load) and 0x4bd4e0 checks them against a schema
+loaded: at the end of 0x4b9d40, 0x4ba3d0 indexes the entries by name (each
+must be used once) and 0x4bd4e0 checks them against a schema
 that static objects register before WinMain (their initializers are at
-0x4bb180–0x4bccf0). A load that fails the check fails.
+0x4bb180–0x4bccf0). 0x4b9d40 ignores both answers, so a file that breaks
+the schema is loaded all the same.
 
 **Value 0 is the kind of object the entry makes.** Each kind is the
 constant that slot 0 of one class returns, and a class's kind has its
@@ -585,7 +586,7 @@ lan-check` parses it and writes it back byte for byte.
 | field | | |
 | --- | --- | --- |
 | magic | `LAN\0` (`0x004E414C`) | anything else and 0x6ee0e0 gives up |
-| version | 1, the only one 0x6ee0e0 reads | |
+| version | 1, the only one 0x6ee0e0 reads; Lost Souls has 2 as well (docs/LOSTSOULS.md) | |
 | count | the pairs | 3,309 in the install, every key different |
 | pairs | a key, then its text | |
 

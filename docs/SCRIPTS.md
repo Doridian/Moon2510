@@ -4,7 +4,8 @@ Campaigns, missions, game types, units and AI players are compiled
 scripts (`.eco`, in `Scripts.wd`). This is what is known so far about how
 the executable exposes its functions to them, and how it calls them. `make script-bindings`
 (`tools/script_bindings.py`) regenerates every number here from the
-Ghidra project, into `build/map/script_bindings.tsv`.
+Ghidra project, into `build/map/script_bindings.tsv`. It describes the
+first game; what Lost Souls adds is in docs/LOSTSOULS.md, "The scripts".
 
 ## Registration
 
