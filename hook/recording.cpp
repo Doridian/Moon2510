@@ -204,7 +204,7 @@ static void write_design(BYTE player, BYTE level, const Type_004c99a0 &order)
         d.places[2 * i + 1] = r.field_2c[i].field_4;
     }
     write(EVENT_DESIGN, player, level, &d, sizeof d, r.field_4c.field_0->field_c,
-          r.field_4c.field_0->field_8);
+          r.field_4c.field_0->field_8 * sizeof(WCHAR));
 }
 
 static void record()
@@ -300,11 +300,12 @@ static void give_design(const RecordedEvent &e, const Design &d)
         record.field_2c[i].field_0 = d.places[2 * i];
         record.field_2c[i].field_4 = d.places[2 * i + 1];
     }
-    int length = e.size - sizeof d;
+    int length = (e.size - sizeof d) / sizeof(WCHAR);
     record.field_4c.FUN_006fe660(length);       // no CRT here: not assign's memcpy
     for (int k = 0; k < length; k++)
-        record.field_4c.field_0->field_c[k] = ((const char *)(&d + 1))[k];
-    record.field_4c.FUN_006fe4a0(length);
+        record.field_4c.field_0->field_c[k] = ((const WCHAR *)(&d + 1))[k];
+    record.field_4c.field_0->field_8 = length;
+    record.field_4c.field_0->field_c[length] = 0;
     if (d.what == 1)
         part->FUN_004c99a0(&record);
     else

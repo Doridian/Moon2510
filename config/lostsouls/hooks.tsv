@@ -50,6 +50,7 @@
 00403e40	FUN_00403ad0	match
 00403f00	FUN_00403b90	match
 00404460	FUN_00404130	match
+00404500	FUN_00404200	equiv	equivcheck agrees: 276 runs, 100% of the blocks
 00404670	FUN_00404370	match
 00404700	FUN_00404400	match
 00404790	FUN_00404490	match
@@ -61,6 +62,7 @@
 00404a80	FUN_00404910	match
 004082b0	Class_0073a940::FUN_00536d00	match
 00408f20	FUN_00408c70	match
+00409790	Class_0072b6a0::FUN_006c5cd0	equiv	equivcheck agrees: 823 runs, 90% of the blocks
 0040a660	Class_0072b6c4::FUN_0040a520	match
 0040a6b0	FUN_0040a570	match
 0040a6d0	FUN_0040a590	match
@@ -68,10 +70,14 @@
 0040a730	FUN_0040a5f0	match
 0040a770	FUN_0040a630	match
 0040a790	FUN_0040a650	match
+0040a7d0	FUN_0040a690	equiv	equivcheck agrees: 220 runs, 100% of the blocks
 0040a800	FUN_0040a6c0	match
+0040a830	FUN_0040a6f0	equiv	equivcheck agrees: 220 runs, 100% of the blocks
 0040b320	FUN_0040b030	match
 0040b540	FUN_0040b260	match
+0040b5a0	FUN_0040b2c0	equiv	equivcheck agrees: 128 runs, 100% of the blocks
 0040b620	FUN_0040b340	match
+0040b680	FUN_0040b3a0	equiv	equivcheck agrees: 482 runs, 100% of the blocks
 0040b7a0	FUN_0040b4e0	match
 0040b7e0	FUN_0040b520	match
 0040b7f0	FUN_0040b530	match
@@ -80,12 +86,21 @@
 0040be20	Class_0073d150::FUN_0040bb50	match
 0040be50	Class_0072b6fc::FUN_0040bb80	match
 0040bff0	Class_0072b6fc::FUN_0040bd30	match
+0040c160	Class_0072bca8::FUN_00416220	equiv	equivcheck agrees: 233 runs, 100% of the blocks
 0040c1f0	Class_0072b6fc::FUN_0040beb0	match
+0040c340	Class_0072b6fc::FUN_0040c020	equiv	equivcheck agrees: 388 runs, 100% of the blocks
+0040c550	Class_0072b6fc::FUN_0040c260	equiv	equivcheck agrees: 244 runs, 100% of the blocks
 0040c5f0	Class_0072b6fc::FUN_0040c300	match
 0040c6a0	Class_0072b6fc::FUN_0040c3d0	match
 0040ca10	Class_0072b6fc::FUN_0040c7a0	match
+0040ca20	Class_0072b6fc::FUN_0040c7b0	equiv	equivcheck agrees: 471 runs, 100% of the blocks
+0040cdb0	Class_0072b6fc::FUN_0040cba0	equiv	equivcheck agrees: 253 runs, 100% of the blocks
+0040d0f0	Class_0072b6fc::FUN_0040cf00	equiv	equivcheck agrees: 220 runs, 100% of the blocks
+0040d1f0	FUN_0040d030	equiv	equivcheck agrees: 224 runs, 100% of the blocks
 0040d250	Class_0072b6fc::FUN_0040d0a0	match
+0040d260	Class_0072b6fc::FUN_0040d0b0	equiv	equivcheck agrees, part: 576 runs, 83% of the blocks
 0040d330	Class_0072b6fc::FUN_0040d180	match
+0040d3b0	Class_0072b6fc::FUN_0040d210	equiv	equivcheck agrees: 359 runs, 100% of the blocks
 0040d460	Class_0072b6fc::FUN_0040d2e0	match
 0040d490	Class_0072b6fc::FUN_0040d300	match
 0040d4d0	Class_0072b6fc::FUN_0040d340	match
@@ -93,12 +108,15 @@
 0040d570	Class_0072b6fc::FUN_0040d3e0	match
 0040d590	Class_0072b6fc::FUN_0040d400	match
 0040d630	Class_0072b6fc::FUN_0040d4a0	match
+0040d6c0	Class_0072b6fc::FUN_0040d540	equiv	equivcheck agrees: 278 runs, 100% of the blocks
 0040d780	Class_0072b6fc::FUN_0040d610	match
+0040d850	Class_0072b6fc::FUN_0040d6e0	equiv	equivcheck agrees: 252 runs, 100% of the blocks
 0040d8d0	Class_0072b6fc::FUN_0040d750	match
 0040d900	Class_0072b6fc::FUN_0040d780	match
 0040d950	Class_0072b6fc::FUN_0040d7d0	match
 0040d9e0	Class_0072b6fc::FUN_0040d860	match
 0040d9f0	Class_0073c5d0::FUN_0062f4c0	match
+0040da00	Class_0072b6fc::FUN_0040d880	equiv	equivcheck agrees: 512 runs, 100% of the blocks
 0040dd90	Class_0072b6fc::Hit	match
 0040de70	Class_0072b6fc::HitByLaserWall	match
 0040dfd0	Class_0072b6fc::FUN_0040de10	match
@@ -109,8 +127,14 @@
 0040e0b0	Class_0072b6fc::FUN_0040def0	match
 0040e0c0	Class_0072b6fc::FUN_0040df00	match
 0040e110	Class_0072b6fc::FUN_0040df50	match
+0040e620	Class_0072b6fc::FUN_0040e4b0	equiv	equivcheck agrees, part: 935 runs, 89% of the blocks
+0040e7c0	Class_0072b6fc::FUN_0040e6e0	equiv	equivcheck agrees, part: 771 runs, 78% of the blocks
+0040e8e0	Class_0072b6fc::FUN_0040e800	equiv	equivcheck agrees: 504 runs, 100% of the blocks
+0040eb60	Class_0072b6fc::FUN_0040eaf0	equiv	equivcheck agrees: 480 runs, 100% of the blocks
 0040ed30	Class_0072b6fc::FUN_0040ed30	match
+0040fb50	Class_0072b6fc::FUN_0040fc20	equiv	equivcheck agrees: 346 runs, 100% of the blocks
 0040fe50	Class_0072b6fc::FUN_0040ff20	match
+0040ff60	Class_0072b6fc::FUN_00410030	equiv	equivcheck agrees, but: 851 runs, 100% of the blocks
 00410120	Class_0072b6fc::FUN_00410200	match
 00410140	Class_0072b6fc::FUN_00410220	match
 00410180	Class_0072b6fc::FUN_00410260	match
@@ -124,24 +148,33 @@
 00410240	Class_0072b6fc::FUN_00410320	match
 00410270	Class_0072b6fc::FUN_00410350	match
 004102a0	Class_0072b6fc::FUN_00410380	match
+00410300	Class_0072b6fc::FUN_004103e0	equiv	equivcheck agrees: 241 runs, 100% of the blocks
 004103d0	Class_0072b6fc::FUN_00410450	match
 00410400	Class_0072b6fc::FUN_00410480	match
 00410410	Class_0072b6fc::FUN_00410490	match
+00410440	Class_0072b6fc::FUN_004104c0	equiv	equivcheck agrees: 243 runs, 100% of the blocks
 004104b0	Class_0072b6fc::FUN_00410520	match
 004104f0	Class_0072b6fc::FUN_00410560	match
+00410500	Class_0072b6fc::FUN_00410570	match
 00410530	Class_0072b6fc::FUN_00410590	match
 00410540	Class_0072b6fc::FUN_004105a0	match
 00410570	Class_0072b6fc::FUN_004105d0	match
 004105b0	Class_0072b6fc::FUN_00410610	match
 004105e0	Class_0072b6fc::FUN_00410640	match
 00410620	Class_0072b6fc::FUN_00410680	match
+00410630	Class_0072b6fc::FUN_00410690	equiv	equivcheck agrees: 228 runs, 100% of the blocks
+004106c0	Class_0072b6fc::FUN_00410720	equiv	equivcheck agrees: 228 runs, 100% of the blocks
 00410750	Class_0072b6fc::FUN_004107b0	match
 00410770	Class_0072b6fc::FUN_004107d0	match
+004107a0	Class_0072b6fc::FUN_00410800	equiv	equivcheck agrees: 217 runs, 100% of the blocks
+004107e0	Class_0072b6fc::FUN_00410840	equiv	equivcheck agrees: 220 runs, 100% of the blocks
+00410830	Class_0072b6fc::FUN_00410890	equiv	equivcheck agrees: 256 runs, 100% of the blocks
 00410aa0	Class_0072b6fc::FUN_00410b20	match
 00410b00	Class_0072b6fc::FUN_00410b80	match
 00410b30	Class_0072b6fc::FUN_00410bb0	match
 00410b70	Class_0072b6fc::FUN_00410bf0	match
 00410bb0	Class_0072b6fc::FUN_00410c30	match
+00410bc0	Class_0072b6fc::FUN_00410c40	equiv	equivcheck agrees: 220 runs, 100% of the blocks
 00410c10	Class_0072b6fc::FUN_00410c90	match
 00410c70	Class_0072b6fc::FUN_00410cf0	match
 00411200	Class_0072b6fc::FUN_00411280	match
@@ -149,20 +182,28 @@
 004112f0	Class_0072b6fc::FUN_00411370	match
 00411a60	Class_0072b6fc::FUN_00411b00	match
 00411a70	Class_0072b6fc::FUN_00411b10	match
+00411a90	Class_0072b6fc::FUN_00411b30	equiv	equivcheck agrees: 274 runs, 100% of the blocks
+00411c40	Class_0072b6fc::FUN_00411ce0	equiv	equivcheck agrees: 255 runs, 100% of the blocks
 00411d80	Class_0072b6fc::FUN_00411e20	match
 00411db0	Class_0072b6fc::FUN_00411e50	match
 00411dd0	Class_0072b6fc::FUN_00411e70	match
+004126e0	Class_0072b6fc::FUN_004127c0	equiv	equivcheck agrees, part: 873 runs, 27% of the blocks
+00412f50	Class_0072b6fc::FUN_00412f80	equiv	equivcheck agrees: 919 runs, 97% of the blocks
 004131d0	Type_004127b0::FUN_00413220	match
+004135b0	Class_0072bcd4::FUN_00416340	equiv	equivcheck agrees: 234 runs, 100% of the blocks
 00413640	FUN_00413630	match
+00414040	FUN_00413fb0	equiv	equivcheck agrees: 666 runs, 100% of the blocks
 00414240	Class_0072b6fc::FUN_004141b0	match
 00414250	Class_0072b6fc::FUN_004141c0	match
 00414270	Class_0072b6fc::FUN_004141e0	match
+004142a0	Class_0072b6fc::FUN_00414210	equiv	equivcheck agrees: 223 runs, 100% of the blocks
 004142f0	Class_0072b6fc::FUN_00414270	match
 00414310	Class_0072b6fc::FUN_00414290	match
 00415270	Class_0072b6fc::FUN_00414dc0	match
 004152d0	Class_0072b6fc::FUN_00414e20	match
 004152f0	Class_0072b6fc::FUN_00414e40	match
 00415350	Class_0072b6fc::FUN_00414ea0	match
+00415370	Class_0072b6fc::FUN_00414ec0	match
 00415380	Class_0072b6fc::FUN_00414f00	match
 00415460	Class_0072b6fc::FUN_00414fe0	match
 004154e0	Class_0072b6fc::FUN_00415060	match
@@ -174,66 +215,130 @@
 00415810	Class_0072b6fc::FUN_00415310	match
 00415840	Class_0072b6fc::FUN_00415340	match
 00415870	Class_0072b6fc::FUN_00415370	match
+004158b0	Class_0072b6fc::FUN_004153b0	equiv	equivcheck agrees: 318 runs, 100% of the blocks
 00415a40	Class_0072b6fc::FUN_004154f0	match
 00415b90	Class_0072b6fc::FUN_00415640	match
+00415ca0	Class_0072b6fc::FUN_00415750	equiv	equivcheck agrees: 258 runs, 100% of the blocks
 00415d00	Class_0072b6fc::FUN_004157b0	match
+00415d30	Class_0072b6ec::FUN_004157c0	equiv	equivcheck agrees: 689 runs, 95% of the blocks
 00415e90	Class_0072b6dc::FUN_00415b10	match
 00415f00	FUN_00415b80	match
 00415f20	Class_0072bcd4::FUN_0056cee0	match
+00416140	Class_0072b6ec::FUN_00415ba0	equiv	equivcheck agrees: 961 runs, 96% of the blocks
+00416390	Class_0072b6dc::FUN_00415e30	equiv	equivcheck agrees, but: 792 runs, 80% of the blocks
+00416590	Class_0072cd10::FUN_00416040	equiv	the same work in other instructions (only there: none; only ours: shl 0x1 x5); equivcheck agrees: 914 runs, 97% of the blocks
+00416770	Class_0072b6ec::FUN_004162b0	equiv	equivcheck agrees: 205 runs, 100% of the blocks
 00416800	Class_0072bcf8::FUN_004163d0	match
 00416830	Class_0072bcf8::FUN_00416410	match
+00416860	Class_0072bcf8::FUN_00416440	match
+004168d0	Class_0072bcf8::FUN_004164f0	match
 00416960	Class_0072bcf8::FUN_00416590	match
 00416eb0	Class_0072bcf8::FUN_004169e0	match
 00416ef0	Class_0072bcf8::FUN_00416a50	match
+00416f10	Class_0072bcf8::FUN_00416a70	equiv	equivcheck agrees: 293 runs, 100% of the blocks
 00417000	Class_0072c21c::FUN_00416b80	match
 00417050	Class_0072c21c::FUN_00416bd0	match
+004170d0	Class_0072c21c::FUN_00416c60	equiv	equivcheck agrees: 261 runs, 100% of the blocks
+00417140	Class_0072c21c::FUN_00416cf0	equiv	equivcheck agrees: 338 runs, 100% of the blocks
+00417210	Class_0072c21c::FUN_00416dd0	equiv	equivcheck agrees: 236 runs, 100% of the blocks
 00417280	Class_0072c21c::FUN_00416e40	match
+004172c0	Class_0072c21c::FUN_00416e90	equiv	equivcheck agrees: 534 runs, 100% of the blocks
 004175b0	Class_0072c21c::FUN_004171a0	match
 00417660	Class_0072c21c::FUN_00417250	match
+00417f70	Class_0072c744::FUN_00417cb0	equiv	equivcheck agrees: 220 runs, 100% of the blocks
 00418fe0	Type_004127b0::FUN_00418d30	match
+0041a060	Class_0072c744::FUN_00419e10	match
 0041a680	Class_0072c744::FUN_0041a3f0	match
+0041a6a0	Class_0072c744::FUN_0041a410	equiv	equivcheck agrees: 236 runs, 100% of the blocks
 0041a750	Class_0072c744::FUN_0041a4c0	match
 0041aa00	Class_0072c744::FUN_0041a7a0	match
+0041b840	Class_0072c744::FUN_0041b270	equiv	equivcheck agrees: 212 runs, 100% of the blocks
+0041b870	Class_0072c744::FUN_0041b2a0	equiv	equivcheck agrees: 243 runs, 100% of the blocks
+0041b940	Class_0072c744::FUN_0041b370	equiv	equivcheck agrees, but: 69 runs, 100% of the blocks
+0041ba30	Class_0072c744::FUN_0041b440	equiv	equivcheck agrees: 244 runs, 100% of the blocks
+0041baa0	Class_0072c744::FUN_0041b4b0	equiv	equivcheck agrees: 244 runs, 100% of the blocks
+0041bf90	Class_0072c744::FUN_0041b990	equiv	equivcheck agrees: 319 runs, 100% of the blocks
+0041c090	Class_0072c744::FUN_0041baa0	equiv	equivcheck agrees: 937 runs, 100% of the blocks
 0041d530	Class_0072c744::FUN_0041d0b0	match
 0041d540	Class_0072c744::FUN_0041d0c0	match
+0041d5d0	Class_0072c744::FUN_0041d150	equiv	equivcheck agrees: 220 runs, 100% of the blocks
+0041d630	Class_0072c744::FUN_0041d1b0	equiv	equivcheck agrees: 220 runs, 100% of the blocks
+0041d660	Class_0072c744::FUN_0041d1f0	equiv	equivcheck agrees: 252 runs, 100% of the blocks
+0041d760	Class_0072c744::FUN_0041d2f0	equiv	equivcheck agrees: 212 runs, 100% of the blocks
+0041d7d0	Class_0072c744::FUN_0041d360	equiv	equivcheck agrees: 247 runs, 100% of the blocks
+0041d9b0	Class_0072c744::FUN_0041d550	match
+0041e2c0	Type_0041dee0::FUN_0041dee0	match
 0041edc0	Class_0072c744::FUN_0041ea40	match
+0041ee50	Class_0072c744::FUN_0041eae0	equiv	equivcheck agrees: 222 runs, 100% of the blocks
+0041ef80	Class_0072c744::FUN_0041ec10	equiv	equivcheck agrees: 422 runs, 100% of the blocks
+0041f120	Class_0072c744::FUN_0041ee30	equiv	equivcheck agrees: 872 runs, 100% of the blocks
 0041f240	Class_0072c744::FUN_0041ef80	match
+0041f260	Class_0072c744::FUN_0041efa0	equiv	equivcheck agrees: 350 runs, 100% of the blocks
 0041f3f0	Class_0072c744::FUN_0041f150	match
+0041fb80	Class_0072c744::FUN_0041f9e0	equiv	equivcheck agrees: 427 runs, 100% of the blocks
+0041fd20	Class_0072c744::FUN_0041fbb0	equiv	equivcheck agrees, part: 913 runs, 83% of the blocks
+00420030	Class_0072c744::FUN_0041fef0	equiv	equivcheck agrees, part: 929 runs, 78% of the blocks
+00420220	Class_0072c744::FUN_004200e0	equiv	equivcheck agrees: 359 runs, 100% of the blocks
 004204c0	Class_0072c744::FUN_004203c0	match
+00420520	Class_0072c744::FUN_00420420	equiv	equivcheck agrees: 236 runs, 100% of the blocks
+004205b0	Class_0072c744::FUN_004204b0	equiv	equivcheck agrees, part: 829 runs, 80% of the blocks
+00420760	Class_0072c744::FUN_00420680	equiv	equivcheck agrees, part: 846 runs, 79% of the blocks
+004220b0	Class_0072c744::FUN_00422170	equiv	equivcheck agrees: 279 runs, 100% of the blocks
+00422380	Class_0072c744::FUN_00422480	equiv	equivcheck agrees: 290 runs, 100% of the blocks
 00422500	Class_0072c744::FUN_004225f0	match
 00423020	Class_0072bcd4::FUN_0046c640	match
 00423040	Class_0072c744::FUN_00422d30	match
 00423080	Class_0072c744::FUN_00422d70	match
+004232f0	Class_0072c744::FUN_00423020	equiv	equivcheck agrees, part: 742 runs, 60% of the blocks
 00423640	Class_0072c744::FUN_004233c0	match
 004236f0	Class_0072c744::FUN_00423470	match
 004237b0	Class_0072c744::FUN_00423530	match
 00423880	Class_0072c744::FUN_00423600	match
+004238a0	Class_0072c744::FUN_00423620	equiv	equivcheck agrees: 164 runs, 100% of the blocks
 00423940	Class_0072c744::FUN_004236e0	match
 00423a10	Class_0072c744::FUN_004237b0	match
 00423a40	Class_0072c744::FUN_004237e0	match
 00423a80	Class_0072c744::FUN_00423820	match
 00423aa0	Class_0072c744::FUN_00423840	match
+00423ab0	Class_0072c744::FUN_00423850	equiv	equivcheck agrees: 848 runs, 100% of the blocks
 00423c10	Class_0072c744::FUN_004239b0	match
 00423c20	Class_0072c744::FUN_004239c0	match
 00423c50	Class_0072c744::FUN_004239f0	match
+00423c60	Class_0072c744::FUN_00423a00	equiv	equivcheck agrees: 269 runs, 100% of the blocks
 00423d00	Class_0072c744::FUN_00423aa0	match
+00423d10	Class_0072c744::FUN_00423ab0	equiv	equivcheck agrees: 228 runs, 100% of the blocks
 00423d50	Class_0072c744::FUN_00423af0	match
+00423da0	Class_0072c744::FUN_00423b40	equiv	equivcheck agrees: 212 runs, 100% of the blocks
 00423e20	Class_0072c744::FUN_00423bc0	match
+00423ff0	Class_0072c744::FUN_00423d90	equiv	equivcheck agrees: 212 runs, 100% of the blocks
 00424070	Class_0072c744::FUN_00423e10	match
 00424130	Class_0072c744::FUN_00423ed0	match
 00424170	Class_0072c744::FUN_00423f10	match
+004241b0	Class_0072c744::FUN_00423f50	equiv	equivcheck agrees, part: 851 runs, 83% of the blocks
 00424330	Class_0072c744::FUN_004240e0	match
+00425850	Class_0072c744::FUN_00425590	equiv	equivcheck agrees: 229 runs, 100% of the blocks
+004258a0	Class_0072c744::FUN_004255d0	equiv	equivcheck agrees: 371 runs, 100% of the blocks
 00427680	Class_0072c744::FUN_004273f0	match
 00428510	Class_0072c744::FUN_004280d0	match
+00429090	Class_0072c744::FUN_00428430	equiv	equivcheck agrees: 829 runs, 100% of the blocks
+004291f0	Class_0072c744::FUN_004285a0	match
 0042a620	Class_0072c744::FUN_00429c40	match
+0042a680	FUN_00429ca0	equiv	equivcheck agrees, but: 634 runs, 96% of the blocks
 0042ba30	Class_0072c744::FUN_0042aff0	match
+0042ba40	Class_0072c744::FUN_0042b000	equiv	equivcheck agrees: 777 runs, 90% of the blocks
+0042bac0	Class_0072c744::FUN_0042b080	equiv	equivcheck agrees: 766 runs, 90% of the blocks
+0042c590	Class_0072c744::FUN_0042bc20	equiv	equivcheck agrees, part: 992 runs, 74% of the blocks
 0042d320	Type_004127b0::FUN_0042cb30	match
+0042ddd0	Class_0072c744::FUN_0042d630	equiv	equivcheck agrees: 212 runs, 100% of the blocks
 0042de40	Class_0072c744::FUN_0042d6a0	match
 0042e0a0	Class_0072c744::FUN_0042d920	match
+0042ee80	Class_0072c744::FUN_0042e7a0	equiv	equivcheck agrees: 219 runs, 100% of the blocks
 0042f0e0	Class_0072c744::FUN_0042ea00	match
+0042f330	Class_0072c744::FUN_0042ec60	equiv	equivcheck agrees: 266 runs, 100% of the blocks
 0042f3e0	Class_0072c744::FUN_0042ed10	match
 0042f3f0	Class_0072c744::FUN_0042ed20	match
 0042f440	Class_0072c744::FUN_0042ed70	match
+0042f480	Class_0072c744::FUN_0042edb0	equiv	equivcheck agrees: 247 runs, 100% of the blocks
 0042f4c0	Class_0072c744::FUN_0042ee00	match
 0042f4f0	Class_0072c744::FUN_0042ee30	match
 0042f500	Class_0072c744::FUN_0042ee40	match
@@ -243,19 +348,38 @@
 0042f6c0	Class_0072c744::FUN_0042eff0	match
 0042f730	Class_0072c744::FUN_0042f060	match
 0042f790	Class_0072c744::FUN_0042f0c0	match
+0042f8f0	Class_0072c744::FUN_0042f250	equiv	equivcheck agrees: 341 runs, 100% of the blocks
 0042fa20	Class_0072c744::FUN_0042f3b0	match
+0042fb30	Class_0072c744::FUN_0042f4c0	equiv	equivcheck agrees: 294 runs, 100% of the blocks
 0042fc30	Class_0072c744::FUN_0042f5b0	match
 0042fc60	Class_0072c744::FUN_0042f5e0	match
+0042fcd0	Class_0072c744::FUN_0042f650	equiv	equivcheck agrees, part: 933 runs, 77% of the blocks
+0042ff30	Class_0072c744::FUN_0042f840	match
+00430170	Class_0072c744::FUN_0042fab0	equiv	equivcheck agrees: 367 runs, 100% of the blocks
+00430260	Class_0072c744::FUN_0042fbc0	equiv	equivcheck agrees: 433 runs, 100% of the blocks
+004304f0	Class_0072c744::FUN_0042fe60	equiv	equivcheck agrees: 249 runs, 100% of the blocks
 004305f0	FUN_0042ff60	match
 00430610	Class_0072c744::FUN_0042ff80	match
+00430660	Class_0072c744::FUN_0042ffd0	equiv	equivcheck agrees: 220 runs, 100% of the blocks
+00430720	Class_0072c744::FUN_00430090	equiv	equivcheck agrees: 221 runs, 100% of the blocks
+004307e0	Class_0072c744::FUN_00430150	equiv	equivcheck agrees: 955 runs, 93% of the blocks
+00430a20	Class_0072c744::FUN_004303b0	equiv	equivcheck agrees: 502 runs, 90% of the blocks
+00430a80	Class_0072c744::FUN_00430400	equiv	equivcheck agrees: 965 runs, 94% of the blocks
+00431260	Class_0072c744::FUN_00430ba0	equiv	equivcheck agrees: 376 runs, 100% of the blocks
 004313b0	Class_0072c744::FUN_00430d00	match
+00431730	Class_0072c744::FUN_004310b0	equiv	equivcheck agrees: 220 runs, 100% of the blocks
 004317f0	Class_0072c744::FUN_00431170	match
 00431a00	Class_0072c744::FUN_004313d0	match
 00431b80	Class_0072b6a0::FUN_00431550	match
 00431bf0	Class_0072c744::FUN_004315d0	match
+00431c70	Class_0072c744::FUN_00431650	equiv	equivcheck agrees: 174 runs, 100% of the blocks
+00431d30	Class_0072c744::FUN_00431740	equiv	equivcheck agrees: 716 runs, 95% of the blocks
 00431ea0	Class_0072c744::FUN_004318f0	match
 00431ef0	Class_0072c744::FUN_00431940	match
+00433270	Class_0072c744::FUN_00432ea0	equiv	equivcheck agrees: 250 runs, 100% of the blocks
 004334b0	Class_0072c744::FUN_00433130	match
+00433ab0	Class_0072c744::FUN_00433760	equiv	equivcheck agrees: 373 runs, 100% of the blocks
+00433e10	Class_0072c744::FUN_00433ad0	equiv	equivcheck agrees: 267 runs, 100% of the blocks
 004348b0	Class_0072c744::FUN_00434580	match
 00434930	Class_0072c744::FUN_00434600	match
 004349b0	Class_0072c744::FUN_00434680	match
@@ -264,6 +388,7 @@
 00434a00	Class_0072c744::FUN_004346d0	match
 00434a10	Class_0072c744::FUN_004346e0	match
 00434a40	Class_0072c744::FUN_00434710	match
+00434aa0	Class_0072c744::FUN_00434770	equiv	equivcheck agrees: 410 runs, 100% of the blocks
 00434d30	Class_0072c744::FUN_00434a10	match
 00434d40	Class_0072c744::FUN_00434a20	match
 00434d50	Class_0072c744::FUN_00434a30	match
@@ -272,27 +397,82 @@
 00434e30	Class_0072c744::FUN_00434b10	match
 00439bf0	Type_0051a310::FUN_0051a310	match
 00439e30	Type_00437b30::FUN_00437b30	match
+0043a3c0	Class_0072ccf0::FUN_00438150	equiv	equivcheck agrees: 266 runs, 100% of the blocks
+0043a420	Class_00731024::FUN_004951f0	equiv	equivcheck agrees: 495 runs, 100% of the blocks
+0043a6a0	Class_00731024::FUN_004954a0	equiv	equivcheck agrees: 280 runs, 100% of the blocks
 0043a880	Class_0072cd70::FUN_004381b0	match
+0043a8a0	Class_0072cd00::FUN_004381d0	equiv	the element's object is kept in a register, not read again; the same calls and stores; equivcheck agrees, part: 721 runs, 59% of the blocks
+0043aad0	Class_0072cd00::FUN_00438420	equiv	8168 repeats the end for an empty array, and other registers; the same calls and stores; equivcheck agrees: 232 runs, 100% of the blocks
+0043aba0	Class_0072cd10::FUN_00438790	equiv	9044 saves a register after it has taken `this`, 8168 before; the same code otherwise; equivcheck agrees, part: 467 runs, 54% of the blocks
+0043ac70	Class_0072cd10::FUN_00438870	equiv	8168 walks by the index and an offset in other registers; the same calls and stores; equivcheck agrees: 236 runs, 100% of the blocks
 0043acf0	Class_0072cd50::FUN_004388f0	match
 0043ad10	Class_0072cd60::FUN_00438910	match
 0043adc0	FUN_00495e00	match
 0043ae10	FUN_004389c0	match
+0043ae30	Class_0072cd70::FUN_004389e0	match
+0043b2b0	Class_0072cd70::FUN_00438a50	match
+0043b2e0	Type_00438a80::FUN_00438a80	match
+0043b620	Class_0072cd00::FUN_00438df0	match
+0043b6d0	Class_0073ab60::FUN_0058f7a0	equiv	equivcheck agrees: 999 runs, 96% of the blocks
 0043ba80	Class_00731024::FUN_00496c60	match
+0043bcb0	Class_0072cd10::FUN_00417640	match
+0043bd80	Type_00455890::FUN_00439310	equiv	9044 saves a register after it has taken `this`, 8168 before; the same code otherwise; equivcheck agrees, part: 741 runs, 83% of the blocks
 0043be20	Type_0047ae00::FUN_0047ae00	match
+0043bea0	Type_00437b30::FUN_00439380	match
+0043bf10	Class_0072cdc4::FUN_00439470	equiv	8168 stores the vtable before the fields, 9044 after; equivcheck agrees: 212 runs, 100% of the blocks
+0043bf30	Class_0072cdc4::FUN_00439490	equiv	one push in another order; equivcheck agrees: 245 runs, 100% of the blocks
+0043bf90	Class_0072cdc4::FUN_004394f0	match
+0043c0a0	Class_0072cdc4::FUN_00439630	match
+0043c1c0	Class_0072cdc4::FUN_00439770	match
+0043c200	Class_0072cdc4::FUN_004397c0	equiv	8168 stores the height in each arm, 9044 once at the end, and in other registers; the same results; equivcheck agrees: 244 runs, 100% of the blocks
+0043c2a0	Class_0072cdc4::FUN_00439860	equiv	9044 walks the footprint with sums where 8168 works out the cells' places, and orders the arms otherwise; the same calls and stores; equivcheck agrees: 882 runs, 97% of the blocks
+0043c5c0	Class_0072cdc4::FUN_00439bb0	equiv	9044 shares the ends of the frames' steps, 8168 repeats them; the same calls and stores; equivcheck agrees: 864 runs, 95% of the blocks
+0043c710	Class_0072cdc4::FUN_00439d20	equiv	9044 joins the two payments' ends; the same calls and stores; equivcheck agrees, but: 394 runs, 100% of the blocks
+0043c980	Class_0072cdc4::FUN_00439fc0	equiv	9044 has the price before the division and reads the entry again, 8168 keeps them; the same results; equivcheck agrees: 180 runs, 100% of the blocks
+0043ca80	Class_0072d2e4::FUN_0043a0d0	equiv	the last two zeros are stored from another register; the same stores; equivcheck agrees: 212 runs, 100% of the blocks
+0043cb60	Class_0072d2e4::FUN_0043a1b0	match
+0043cce0	Class_0072d8b0::FUN_0044c720	match
+0043cda0	Class_0072d2e4::FUN_0043a3b0	equiv	registers and order; equivcheck agrees: 374 runs, 100% of the blocks
+0043cef0	Class_0072d2e4::FUN_0043a540	equiv	registers and order; equivcheck agrees: 933 runs, 100% of the blocks
 0043d0b0	Class_0072d2e4::FUN_0043a730	match
+0043d0d0	Class_0072d2e4::FUN_0043a750	equiv	registers and order; equivcheck agrees: 389 runs, 100% of the blocks
+0043d440	Class_0072d2e4::FUN_0043ab20	equiv	registers and order; equivcheck agrees: 264 runs, 100% of the blocks
 0043d750	Class_0072d2e4::FUN_0043ae70	match
 0043d760	Class_0072d2e4::FUN_0043ae80	match
 0043d7b0	Class_0072d2e4::FUN_0043aed0	match
+0043d840	Class_0072d2e4::FUN_0043af70	equiv	registers and order; equivcheck agrees: 262 runs, 100% of the blocks
+0043e060	Class_0072d2e4::FUN_0043b860	equiv	the same work in other instructions (only there: none; only ours: call <FUN_004a9590>); equivcheck agrees: 272 runs, 100% of the blocks
+0043e0b0	Class_0072d2e4::FUN_0043b8b0	equiv	the same work in other instructions (only there: none; only ours: call <FUN_0043e980>; call <FUN_00441b60>; callv 32:[0x648]; cmp 0x42; cmp 0x43; cmp 0x44; cmp 0x45; cmp 0x46; ld 32:[0]; ld 32:[0xf8]; ld 8:[0x1c]; push 0x0; push 0x1; test 0x20); equivcheck agrees: 1156 runs, 98% of the blocks
+0043e480	Class_0072d2e4::FUN_0043bce0	equiv	the same work in other instructions (only there: ld 32:[0x43e69c]; only ours: call <JT>; ld 8:[0x1c]; test 0x20); equivcheck agrees: 507 runs, 100% of the blocks
 0043e6c0	Class_0072d2e4::FUN_0043bf60	match
+0043e980	Class_0072d2e4::FUN_0043c240	equiv	the same work in other instructions (only there: ld 32:[0x43eb38]; only ours: call <FUN_00546700>; call <JT>; callv 32:[0x14]; callv 32:[0xc]; ld 32:[0] x2; ld 32:[0x230] x2; ld 32:[0x234]; ld 32:[0x8]; ld 8:[0x4]; push 0x1; st 32:[0x230]; st 32:[0x8]; test 0x1); equivcheck agrees: 455 runs, 100% of the blocks
+0043eb60	Class_0072d2e4::FUN_0043c4c0	equiv	8168 keeps the loops' sums in other registers and works the cells out by their coordinates; the same calls and stores; equivcheck agrees: 1188 runs, 92% of the blocks
+00441880	Class_0072d2e4::FUN_0043f570	equiv	the same work in other instructions (only there: none; only ours: cmp 0x1; ld 16:[0]; ld 16:[0x2]; ld 32:[0x1c0]; ld 32:[0x1c4]; ld 32:[0x224]; lea 32:[0] x2); equivcheck agrees: 746 runs, 100% of the blocks
+00441b60	Class_0072d2e4::FUN_0043f8a0	equiv	the same work in other instructions (only there: add 0x4; ld 32:[0x441d00]; lea 32:[-0x3]; only ours: add -0x3; call <JT>; lea 32:[0x4]); equivcheck agrees: 313 runs, 100% of the blocks
+00441da0	FUN_0043fae0	equiv	the same work in other instructions (only there: ret 0x1c; only ours: shl 0x1); equivcheck agrees: 583 runs, 100% of the blocks
+00441f60	FUN_0043fc90	equiv	registers and order; equivcheck agrees: 928 runs, 95% of the blocks
+00442070	Class_0072d2e4::FUN_0043fda0	equiv	8168 widens the coordinates before it compares them, and other registers; the same results; equivcheck agrees: 740 runs, 100% of the blocks
+00442250	Class_0072d2e4::FUN_0043ff80	match
+00442310	Class_0072d2e4::FUN_00440040	equiv	the same work in other instructions (only there: ld 32:[0x442514]; only ours: call <JT>; ld 32:[0x1e0] x3; mov 0x1; st 8:[0x1a8]); equivcheck agrees: 935 runs, 91% of the blocks
 00442530	FUN_004402b0	match
 00442660	FUN_004403e0	match
+004426e0	FUN_00440460	equiv	the same work in other instructions (only there: ld 32:[0x4429f8]; ld 32:[0x442a08]; ld 32:[0x442a18]; lea 32:[0x8] x2; only ours: add 0x8 x2; and 0xf x4; call <JT> x3; callv 32:[0x14]; callv 32:[0xc]; cmp 0x1; cmp 0x2; cmp 0x3; cmp 0x4; cmp 0x7; ld 32:[-0x4]; ld 32:[0x8] x3; ld 8:[0x4] x2; mov 0x1; equivcheck agrees: 1094 runs, 100% of the blocks
+004438e0	FUN_004417b0	equiv	the same work in other instructions (only there: none; only ours: shl 0x1 x10; shl 0x8 x4); equivcheck agrees: 274 runs, 100% of the blocks
+00443c60	FUN_00441b50	equiv	the same work in other instructions (only there: none; only ours: shl 0x1 x3; shl 0x8); equivcheck agrees: 248 runs, 100% of the blocks
+00443dc0	FUN_00441cc0	equiv	the same work in other instructions (only there: lea 32:[0] x2; mov 0x1 x2; ret 0x28 x8; sar 0x1; st 32:[0]; only ours: and 0xf x3; ref <DAT_00767f24>); equivcheck agrees: 1209 runs, 100% of the blocks
+00444090	FUN_00441f90	equiv	the same work in other instructions (only there: lea 32:[0] x2; mov 0x1 x2; ret 0x20 x6; sar 0x1; st 32:[0]; only ours: ref <DAT_00767f24>); equivcheck agrees: 698 runs, 100% of the blocks
 00445d00	FUN_00443ce0	match
 00445d60	FUN_00443d40	match
 00446050	FUN_00444040	match
 00446090	FUN_00444080	match
 00446380	FUN_00444370	match
+004463c0	Class_0072d2e4::FUN_004443b0	equiv	the same work in other instructions (only there: and 0xffff x6; ld 16:[-0x4]; lea 32:[0]; lea 32:[0x1]; mov 0x1; only ours: lea 32:[-0x1]; shl 0x1 x9); equivcheck agrees: 1128 runs, 95% of the blocks
+00447440	Class_0072d2e4::FUN_00445480	equiv	the same work in other instructions (only there: lea 32:[-0x1]; lea 32:[0x1] x2; mov 0x1; ret 0x10; shl 0x8 x3; test 0x1; only ours: add 0x100; add 0xf; and 0x1; and 0xfffffff1); equivcheck agrees: 1068 runs, 100% of the blocks
+00447720	Class_0072d2e4::FUN_00445750	equiv	the same work in other instructions (only there: lea 32:[-0x1] x2; lea 32:[0]; lea 32:[0x1] x5; ref <DAT_008fda7c>; ref <DAT_008fda80> x10; shl 0x8 x6; only ours: ld 32:[-0x4]; ld 32:[0] x6; ref <DAT_008fda84>; ref <DAT_008fde7c>; ref <DAT_008fde80>; ref <DAT_008fde84>; st 32:[0] x5); equivcheck agrees: 1136 runs, 95% of the blocks
+00447cd0	Class_0072d2e4::FUN_00445d20	equiv	the same work in other instructions (only there: add 0x10 x6; and 0x3 x8; and 0x7 x2; call <FUN_00448d00> x17; call <FUN_0070aca0> x4; call <FUN_00735d24> x4; cmp 0x1 x2; cmp 0x4 x2; cmp 0x400 x2; ld 16:[0] x7; ld 16:[0x2] x8; ld 32:[0] x10; ld 32:[0x10] x2; ld 32:[0xc] x3; ld 8:[0] x3; mov 0x0 x9; equivcheck agrees, part: 1370 runs, 80% of the blocks
 00448d00	Type_0044c530::FUN_00446fc0	match
 0044bd50	Class_0072d2e4::FUN_0044a2c0	match
+0044bde0	Class_0072d2e4::FUN_0044a350	equiv	the same work in other instructions (only there: push 0xac x2; only ours: push 0xb4 x2); equivcheck agrees: 804 runs, 92% of the blocks
 0044c4c0	FUN_0044a5c0	match
 0044c4e0	Class_0072d2e4::FUN_0044a5e0	match
 0044c4f0	FUN_0044a5f0	match
@@ -300,23 +480,29 @@
 0044c520	FUN_0044a620	match
 0044c540	Class_0072d2e4::FUN_0044a640	match
 0044c580	FUN_0044a680	match
+0044c5b0	Class_0072d2e4::FUN_0044a6b0	equiv	the same work in other instructions (only there: none; only ours: ld 32:[0x8]; ld 8:[0x4]; st 32:[0x8]; test 0x1); equivcheck agrees: 343 runs, 100% of the blocks
 0044c750	FUN_0044a860	match
+0044c770	Class_0072d2e4::FUN_0044a880	equiv	registers and order; equivcheck agrees: 228 runs, 100% of the blocks
 0044c7a0	FUN_0044a8b0	match
 0044c7c0	Class_0072d2e4::FUN_0044a8d0	match
 0044c7d0	FUN_0044a8e0	match
 0044c7f0	Class_0072d2e4::FUN_0044a900	match
 0044c810	FUN_0044a930	match
+0044c840	Class_0072d2e4::FUN_0044a960	equiv	registers and order; equivcheck agrees: 252 runs, 100% of the blocks
 0044c8e0	FUN_0044aa00	match
 0044ccf0	FUN_0044aec0	match
 0044cd10	Class_0072d2e4::FUN_0044aee0	match
 0044cd20	FUN_0044aef0	match
 0044cd40	Class_0072d2e4::FUN_0044af10	match
 0044cd50	FUN_0044af20	match
+0044d560	Type_004127b0::FUN_0044b790	match
 0044d580	FUN_0044b7b0	match
 0044d5c0	FUN_0044b7f0	match
 0044d600	FUN_0044b830	match
 0044d640	FUN_0044b870	match
+0044d670	Class_0072d2e4::FUN_0044b8a0	equiv	the same work in other instructions (only there: ret 0xc; only ours: lea 32:[0x1]); equivcheck agrees: 345 runs, 100% of the blocks
 0044d850	FUN_0044ba80	match
+0044d880	Class_0072d2e4::FUN_0044bab0	equiv	the same work in other instructions (only there: ret 0xc; only ours: none); equivcheck agrees: 310 runs, 100% of the blocks
 0044d980	FUN_0044bbb0	match
 0044d9a0	Class_0072d2e4::FUN_0044bbd0	match
 0044d9c0	FUN_0044bbf0	match
@@ -324,27 +510,48 @@
 0044dac0	FUN_0044bcf0	match
 0044dae0	Class_0072d2e4::FUN_0044bd10	match
 0044dbc0	FUN_0044bdf0	match
+0044dbe0	Class_0072d2e4::FUN_0044be10	equiv	registers and order; equivcheck agrees: 334 runs, 100% of the blocks
 0044dc70	FUN_0044bea0	match
 0044dc90	Class_0072d2e4::FUN_0044bec0	match
 0044dd10	FUN_0044bf40	match
+0044dd30	Class_0072d2e4::FUN_0044bf60	equiv	the same work in other instructions (only there: none; only ours: shl 0x1 x2); equivcheck agrees: 761 runs, 100% of the blocks
 0044e290	Class_0072d8b0::FUN_0044c530	match
 0044e480	Class_0072d8d4::FUN_0044c760	match
+0044e560	Class_0072d8d4::FUN_0044c840	equiv	registers and order; equivcheck agrees: 314 runs, 100% of the blocks
+0044e7c0	Class_0072d8d4::FUN_0044cab0	equiv	the same work in other instructions (only there: and 0xf7; and 0xfb; ld 8:[0x72] x2; only ours: and 0xfff7; and 0xfffb; ld 16:[0x72] x2; ld 32:[0x14]); equivcheck agrees: 788 runs, 96% of the blocks
 0044ec90	Class_0072d8d4::FUN_0044cfb0	match
+0044ed50	Class_0072d8d4::FUN_0044d070	equiv	registers and order; equivcheck agrees: 322 runs, 100% of the blocks
+0044ee20	Class_0072d8d4::FUN_0044d160	equiv	registers and order; equivcheck agrees: 855 runs, 96% of the blocks
+0044ef60	Class_0072d8d4::FUN_0044d2c0	equiv	registers and order; equivcheck agrees: 922 runs, 97% of the blocks
 0044f7d0	Class_0072d8d4::FUN_0044dc30	match
+0044f7e0	Class_0072d8d4::FUN_0044dc40	equiv	the same work in other instructions (only there: and 0xffff x2; shr 0x8 x2; only ours: and 0xff x2); equivcheck agrees, but: 587 runs, 88% of the blocks
 00450220	Class_0072d8d4::FUN_0044e650	match
+004502d0	Class_0072d8d4::FUN_0044e700	equiv	registers and order; equivcheck agrees: 220 runs, 100% of the blocks
 004504d0	Class_0072d8d4::FUN_0044e900	match
+004506f0	Class_0072d8d4::FUN_0044eb10	equiv	registers and order; equivcheck agrees: 873 runs, 97% of the blocks
+00450a70	Class_0072d8d4::FUN_0044ef20	equiv	the same work in other instructions (only there: or 0xffffffff; only ours: mov 0xffffffff; st 32:[0x6c]; st 32:[0x78]); equivcheck agrees: 1015 runs, 94% of the blocks
+00454210	Class_0072d8d4::FUN_004526f0	equiv	registers and order; equivcheck agrees: 917 runs, 100% of the blocks
+00454460	Class_0072d8d4::FUN_00452990	equiv	the same work in other instructions (only there: mov 0x0 x5; or 0xffffffff; push 0x0; only ours: cmp 0x1; mov 0xffffffff; push 0x1 x2; test 0x1 x2); equivcheck agrees: 451 runs, 100% of the blocks
 00454640	Class_0072d8d4::FUN_00452b90	match
+00454c90	Class_0072d8d4::FUN_00453200	equiv	the same work in other instructions (only there: none; only ours: and 0xe0; and 0xff; ret 0x4; shl 0x8); equivcheck agrees: 836 runs, 95% of the blocks
+00454e50	Class_0072d8d4::FUN_004533e0	equiv	the same work in other instructions (only there: none; only ours: and 0xe0; and 0xff; ret 0x8); equivcheck agrees: 385 runs, 100% of the blocks
+00454fe0	Class_0072d8d4::FUN_00453580	equiv	registers and order; equivcheck agrees: 228 runs, 100% of the blocks
+00455890	Class_0072d8d4::FUN_00453dd0	equiv	registers and order; equivcheck agrees: 657 runs, 100% of the blocks
+00456c50	Class_0072d8d4::FUN_004552f0	equiv	the same work in other instructions (only there: none; only ours: call <FUN_00460a20>; ld 32:[0x8]; ld 8:[0x4]; st 32:[0x8]; test 0x1); equivcheck agrees, part: 776 runs, 87% of the blocks
 00456d50	Class_0072d8d4::FUN_00455410	match
 00456d70	Class_0072d8d4::FUN_00455430	match
 00456f40	Class_0072d8d4::FUN_00455490	match
 00457010	Class_0072d8d4::FUN_00455560	match
 00457360	Class_0072dd6c::FUN_00455980	match
+00457380	Class_0072dd6c::FUN_004559d0	equiv	equivcheck agrees: 232 runs, 100% of the blocks
 00457410	Type_0075e160::FUN_004559a0	match
 00457440	Type_004a5120::FUN_004a58b0	match
 00457490	Class_0072dd94::FUN_00455a60	match
 00457500	Class_0072dd94::FUN_00455af0	match
 00457550	Class_0072dd94::FUN_00455b50	match
 004575c0	Class_0072dd94::FUN_00455be0	match
+00457660	Class_0072dd94::FUN_00455c80	match
+00457750	Class_0072dd94::FUN_00455da0	match
 00457850	Class_0072ddb0::FUN_00455ec0	match
 004578e0	FUN_00455f50	match
 00457920	FUN_00455f90	match
@@ -356,8 +563,11 @@
 0045ad40	Type_004589d0::FUN_00458a10	match
 0045ad70	Type_004589d0::FUN_00458a40	match
 0045ad90	FUN_00458a60	match
+0045ae30	Class_0072ddb0::FUN_00458b00	equiv	equivcheck agrees: 212 runs, 100% of the blocks
 0045ae50	Class_0072ddb0::FUN_00458b20	match
+0045aeb0	Class_0073d078::FUN_00458b80	equiv	equivcheck agrees: 212 runs, 100% of the blocks
 0045aed0	Class_0072ddb0::FUN_00458ba0	match
+0045af20	Class_0073d078::FUN_00458bf0	equiv	equivcheck agrees: 212 runs, 100% of the blocks
 0045af40	Class_0072ddb0::FUN_00458c10	match
 0045af70	FUN_00458c40	match
 0045af90	Class_0072ddb0::FUN_00458c60	match
@@ -366,53 +576,95 @@
 0045b000	Class_0072ddb0::FUN_00458cd0	match
 0045b030	Class_0072ddb0::FUN_00458d00	match
 0045b050	Class_0072ddb0::FUN_00458d20	match
+0045b060	Class_0072ddb0::FUN_00458d30	equiv	equivcheck agrees: 797 runs, 95% of the blocks
 0045b1c0	Class_0072ddb0::FUN_00458e90	match
+0045b1d0	Class_0072ddb0::FUN_00458ec0	equiv	equivcheck agrees: 220 runs, 100% of the blocks
 0045b210	Class_0072ddb0::FUN_00458f00	match
 0045b270	FUN_00458f60	match
+0045b2a0	FUN_00458f90	match
 0045b300	FUN_00459000	match
+0045b320	FUN_00459020	match
 0045b3b0	Class_0072ddb0::FUN_004590c0	match
 0045b3e0	Class_0072ddb0::FUN_004590f0	match
+0045b400	Class_0072ddb0::FUN_00459110	equiv	equivcheck agrees: 236 runs, 100% of the blocks
 0045b4a0	FUN_004591c0	match
 0045b4f0	FUN_00459210	match
 0045b500	Class_0072ddb0::FUN_00459220	match
 0045b5a0	FUN_004592c0	match
 0045b600	FUN_00459360	match
+0045b6b0	Class_0072de08::FUN_00459410	match
+0045bc00	Class_0072de08::FUN_004599d0	match
+0045bd60	Class_0072de08::FUN_00459b80	match
+0045cde0	Class_0072de08::FUN_0045ada0	match
+0045cee0	Class_0072de08::FUN_0045aeb0	match
+0045d5c0	Class_0072de08::FUN_0045b620	match
+0045d5d0	Class_0072de08::FUN_0045b630	match
+0045d600	Class_0072de08::FUN_0045b660	match
+0045d610	Class_0072de08::FUN_0045b670	match
 0045d640	FUN_0045b6a0	match
+0045d660	Class_0072de08::FUN_0045b6c0	match
 0045d670	FUN_0045b6d0	match
+0045d690	Class_0072de08::FUN_0045b6f0	match
 0045d6a0	FUN_0045b700	match
 0045d710	FUN_0045b770	match
+0045d730	Class_0072de08::FUN_0045b790	match
 0045d770	FUN_0045b7d0	match
+0045d790	Class_0072de08::FUN_0045b7f0	match
 0045d7d0	FUN_0045b830	match
+0045d7f0	Class_0072de08::FUN_0045b850	match
 0045d800	FUN_0045b860	match
+0045d820	Class_0072de08::FUN_0045b880	match
 0045d880	FUN_0045b8e0	match
+0045d8a0	Class_0072de08::FUN_0045b900	match
 0045d8f0	FUN_0045b960	match
+0045d910	Class_0072de08::FUN_0045b980	match
 0045d930	FUN_0045b9a0	match
+0045d950	Class_0072de08::FUN_0045b9c0	match
 0045d970	FUN_0045b9e0	match
+0045d990	Class_0072de08::FUN_0045ba00	match
 0045d9b0	FUN_0045ba20	match
+0045d9d0	Class_0072de08::FUN_0045ba40	match
 0045da30	FUN_0045baa0	match
+0045da50	Class_0072de08::FUN_0045bac0	match
 0045daa0	FUN_0045bb20	match
+0045dac0	Class_0072de08::FUN_0045bb40	match
 0045dae0	FUN_0045bb60	match
+0045db00	Class_0072de08::FUN_0045bb80	match
 0045db20	FUN_0045bba0	match
+0045db40	Class_0072de08::FUN_0045bbc0	match
 0045db60	FUN_0045bbe0	match
+0045db90	Class_0072de08::FUN_0045bc10	match
 0045dcb0	FUN_0045bd30	match
+0045dce0	Class_0072de08::FUN_0045bd60	match
 0045dd10	FUN_0045bd90	match
 0045dd70	FUN_0045bdf0	match
+0045dd90	Class_0072de08::FUN_0045be10	match
 0045ddb0	FUN_0045be30	match
+0045ddd0	Class_0072de08::FUN_0045be50	match
 0045ddf0	FUN_0045be70	match
+0045de10	Class_0072de08::FUN_0045be90	match
 0045de30	FUN_0045beb0	match
+0045de50	Class_0072de08::FUN_0045bed0	match
 0045de70	Class_0072e3d8::FUN_0045bef0	match
 0045de90	Class_0072e3d8::FUN_0045bf10	match
+0045dec0	Class_0072e3d8::FUN_0045bf80	match
 0045df00	Class_0072e3d8::FUN_0045c030	match
 0045df40	Class_0072e3d8::FUN_0045c0e0	match
 0045df80	Class_0072e3d8::FUN_0045c120	match
+0045dfa0	Class_0072e3d8::FUN_0045c140	match
+0045e020	Class_0072e3d8::FUN_0045c1c0	match
 0045e040	Class_0072eaac::FUN_0045c1e0	match
 0045e060	Class_0073d150::FUN_006ef080	match
+0045e090	Class_0072eaac::FUN_0045c200	match
+0045e0c0	Class_0072eaac::FUN_0045c230	match
 0045e100	Class_0072eaac::FUN_0045c270	match
 0045e140	Class_0072eaac::FUN_0045c2b0	match
 0045e160	Class_0072eabc::FUN_0045c2d0	match
 0045e180	Class_0072eabc::FUN_0045c2f0	match
 0045e1b0	Class_0072eabc::FUN_0045c320	match
 0045e1c0	Class_0072eabc::FUN_0045c330	match
+0045e1e0	Class_0072eabc::FUN_0045c350	equiv	equivcheck agrees: 220 runs, 100% of the blocks
+0045e220	Class_0072eabc::FUN_0045c3a0	equiv	equivcheck agrees: 220 runs, 100% of the blocks
 0045e270	Class_0072eabc::FUN_0045c400	match
 0045e2a0	Class_0072eabc::FUN_0045c430	match
 0045e2c0	Class_0072efe0::FUN_0045c450	match
@@ -520,6 +772,12 @@
 0045f220	FUN_0045d3c0	match
 0045f240	FUN_0045d3e0	match
 0045f250	FUN_0045d3f0	match
+0045f290	LS_0045f290	match
+0045f2b0	LS_0045f2b0	match
+0045f2c0	LS_0045f2c0	match
+0045f300	LS_0045f300	match
+0045f320	LS_0045f320	match
+0045f330	LS_0045f330	match
 0045f370	FUN_0045d430	match
 0045f390	FUN_0045d450	match
 0045f3a0	FUN_0045d460	match
@@ -556,7 +814,9 @@
 0045fa00	Class_0072f50c::FUN_0045dac0	match
 0045fa40	Class_0072f50c::FUN_0045db00	match
 0045fae0	Class_0072f50c::FUN_0045dba0	match
+0045fb60	Class_0072f50c::FUN_0045dc30	equiv	equivcheck agrees: 247 runs, 100% of the blocks
 0045fbe0	Class_0072f50c::FUN_0045dcc0	match
+0045fcb0	Class_0072f50c::FUN_0045dd90	match
 00460050	Class_0072f50c::FUN_0045e1a0	match
 00460060	Class_0072f50c::FUN_0045e1b0	match
 004600c0	Class_0072f50c::FUN_0045e210	match
@@ -564,13 +824,20 @@
 00460120	Class_0072f50c::FUN_0045e280	match
 00460130	Class_0072f50c::FUN_0045e290	match
 004601c0	Class_0072f50c::FUN_0045e320	match
+00460240	Class_0072f50c::FUN_0045e3b0	equiv	equivcheck agrees: 282 runs, 100% of the blocks
+004602f0	Class_0072f50c::FUN_0045e480	equiv	equivcheck agrees: 220 runs, 100% of the blocks
 00460310	Class_0072f50c::FUN_0045e4a0	match
 00460490	Class_0072f50c::FUN_0045e630	match
 004604a0	Class_0072f50c::FUN_0045e640	match
 004604c0	Class_0072f50c::FUN_0045e660	match
 004604e0	Class_0072f50c::FUN_0045e680	match
+00460540	Class_0072f50c::FUN_0045e6e0	match
+004605a0	Class_0072f50c::FUN_0045e740	match
 004605d0	Class_0072f50c::FUN_0045e770	match
+004605f0	Class_0072f50c::FUN_0045e790	match
+00460610	Class_0072f50c::FUN_0045e7b0	equiv	equivcheck agrees: 220 runs, 100% of the blocks
 00460630	Class_0072f50c::FUN_0045e7d0	match
+004607e0	Class_0072f50c::FUN_0045e980	equiv	equivcheck agrees: 871 runs, 94% of the blocks
 004608b0	Class_00730aec::FUN_0045ea60	match
 004608c0	Class_0072f50c::FUN_0045ea70	match
 004608e0	Class_0072f50c::FUN_0045ea90	match
@@ -579,12 +846,18 @@
 00460940	Class_0072f9b0::FUN_0045eaf0	match
 00460960	Class_0072f9b0::FUN_0045eb10	match
 00460990	Class_0072f9b0::FUN_0045eb40	match
+004609a0	Class_0072f9b0::FUN_0045eb50	equiv	equivcheck agrees: 243 runs, 100% of the blocks
 00460a20	Class_0072f9b0::FUN_0045ebd0	match
+00460a70	Class_0072f9b0::FUN_0045ec30	match
+00460ab0	Class_0072f9b0::FUN_0045ec70	match
 00460af0	Class_0072f9b0::FUN_0045ecb0	match
+00461180	FUN_0045f480	equiv	equivcheck agrees: 231 runs, 100% of the blocks
 00461240	FUN_0045f550	match
 00461280	Class_0072f9b0::FUN_0045f590	match
 00461290	Class_0072fed8::FUN_0045f5a0	match
 004612c0	Class_0072fed8::FUN_0045f5d0	match
+00461310	Class_0072fed8::FUN_0045f630	match
+004614a0	Class_0072fed8::FUN_0045f7e0	equiv	equivcheck agrees: 236 runs, 100% of the blocks
 004618f0	FUN_0045fc60	match
 00461920	FUN_0045fc90	match
 00461b20	FUN_0045fec0	match
@@ -597,6 +870,7 @@
 004621e0	FUN_00460610	match
 004623f0	FUN_00460840	match
 00462420	FUN_00460870	match
+00462480	FUN_004608d0	equiv	equivcheck agrees: 609 runs, 96% of the blocks
 00462590	FUN_00460a10	match
 00462620	FUN_00460aa0	match
 00462650	FUN_00460ad0	match
@@ -604,16 +878,19 @@
 00462880	FUN_00460d30	match
 00462a70	FUN_00460f60	match
 00462aa0	FUN_00460f90	match
+00462b00	FUN_00460ff0	equiv	equivcheck agrees: 502 runs, 96% of the blocks
 00462c10	FUN_00461130	match
 00462ca0	FUN_004611c0	match
 00462cd0	FUN_004611f0	match
 00462d30	FUN_00461420	match
 00462d60	FUN_00461450	match
+00462dc0	FUN_004614b0	equiv	equivcheck agrees: 516 runs, 96% of the blocks
 00462ed0	FUN_004615e0	match
 00462f60	FUN_00461670	match
 00462f90	FUN_004616a0	match
 00463190	FUN_004618d0	match
 004631c0	FUN_00461900	match
+00463220	FUN_00461960	equiv	equivcheck agrees: 533 runs, 96% of the blocks
 00463330	FUN_00461aa0	match
 004633c0	Class_00730400::FUN_00461b30	match
 00463430	Class_00730404::FUN_00461ba0	match
@@ -630,7 +907,17 @@
 00463900	Class_00730430::FUN_00462070	match
 00463970	Class_00730438::FUN_004620e0	match
 00463990	Class_00730438::FUN_00462100	match
+004639f0	Class_00730438::FUN_00462160	equiv	equivcheck agrees: 220 runs, 100% of the blocks
+00463a30	Class_00730438::FUN_004621a0	equiv	equivcheck agrees: 244 runs, 100% of the blocks
+00463af0	Class_00730438::FUN_00462270	equiv	equivcheck agrees: 221 runs, 100% of the blocks
 00463ba0	Class_00730438::FUN_00462340	match
+00463c00	Class_00730438::FUN_004623b0	equiv	equivcheck agrees: 238 runs, 100% of the blocks
+00463c40	Class_00730438::FUN_00462400	equiv	equivcheck agrees: 381 runs, 100% of the blocks
+00463e70	Class_00730438::FUN_00462650	equiv	equivcheck agrees: 828 runs, 96% of the blocks
+004640e0	Class_00730438::FUN_004628d0	equiv	equivcheck agrees: 790 runs, 90% of the blocks
+004641a0	Class_00730438::FUN_004629a0	equiv	equivcheck agrees, part: 928 runs, 88% of the blocks
+00464400	Class_0073d168::FUN_00462c20	equiv	equivcheck agrees: 216 runs, 100% of the blocks
+00464420	FUN_00462c40	equiv	the same work in other instructions (only there: none; only ours: and 0x0; call <FUN_00735d24>; ld 32:[0] x2; st 32:[0]); equivcheck agrees: 199 runs, 100% of the blocks
 00464660	FUN_00462df0	match
 00464690	FUN_00462e20	match
 00464930	Type_006f0090::FUN_004630c0	match
@@ -638,19 +925,25 @@
 00464990	FUN_00463120	match
 004649b0	FUN_00463140	match
 004649e0	FUN_00463170	match
+00464a70	Class_00730980::FUN_00524aa0	match
 00464af0	FUN_00463200	match
 00464b10	FUN_00463220	match
+00464b30	FUN_00463240	equiv	equivcheck agrees: 230 runs, 100% of the blocks
+00464b60	Type_00463280::FUN_00463280	equiv	equivcheck agrees: 212 runs, 100% of the blocks
 00464be0	Type_00463280::FUN_00463300	match
 00464c50	FUN_00463370	match
 004652c0	Type_004639c0::FUN_004639c0	match
 00465ca0	FUN_004644b0	match
 00466270	FUN_004648e0	match
+00466470	FUN_00464ae0	equiv	equivcheck agrees: 228 runs, 100% of the blocks
+004664b0	FUN_00464b20	match
 004666a0	FUN_00464d10	match
 004666d0	FUN_00464d40	match
 00466700	FUN_00464d70	match
 00466e90	FUN_00465550	match
 00467200	FUN_00465910	match
 00467600	FUN_00465d00	match
+00467750	FUN_00465e80	equiv	the same work in other instructions (only there: call <FUN_00735d24>; only ours: and 0x0); equivcheck agrees: 301 runs, 100% of the blocks
 004682b0	FUN_00466ae0	match
 004682f0	FUN_00466b20	match
 004684a0	FUN_00466cf0	match
@@ -661,26 +954,52 @@
 0046a6f0	FUN_00468ed0	match
 0046a700	FUN_00468ee0	match
 0046a7f0	FUN_00468fd0	match
+0046a820	FUN_00469000	equiv	equivcheck agrees: 479 runs, 100% of the blocks
 0046a9d0	FUN_004691d0	match
 0046aaa0	FUN_004692a0	match
+0046ab20	FUN_00469320	equiv	equivcheck agrees: 260 runs, 100% of the blocks
 0046ab70	FUN_00469370	match
+0046ad10	FUN_00469510	match
 0046adc0	FUN_004695b0	match
+0046ae20	FUN_00469610	equiv	equivcheck agrees: 922 runs, 97% of the blocks
 0046b090	FUN_00469880	match
 0046b130	FUN_00469920	match
+0046b140	FUN_00469930	equiv	equivcheck agrees: 220 runs, 100% of the blocks
 0046b220	FUN_00469a00	match
+0046b260	FUN_00469a40	equiv	equivcheck agrees: 244 runs, 100% of the blocks
+0046b340	FUN_00469b20	equiv	equivcheck agrees: 236 runs, 100% of the blocks
 0046b410	FUN_00469bf0	match
+0046b500	LS_0046b500	match
+0046b520	LS_0046b520	match
+0046b530	LS_0046b530	match
+0046b540	LS_0046b540	match
+0046b550	FUN_00469c60	equiv	the same work in other instructions (only there: ref <DAT_00746600> x3; ref <DAT_007466ec>; ref <DAT_007491b4> x2; ref <DAT_0074c2c4> x2; ret 0x10; test 0x44; only ours: ref <const> x6; test 0x40); equivcheck agrees: 911 runs, 94% of the blocks
 0046b9e0	FUN_0046a0d0	match
 0046ba50	FUN_0046a140	match
 0046bad0	FUN_0046a1c0	match
 0046bd10	FUN_0046a400	match
+0046bec0	Class_007309d0::FUN_0046a5d0	equiv	equivcheck agrees, part: 516 runs, 66% of the blocks
+0046c0e0	Class_007309e0::FUN_0046a820	equiv	equivcheck agrees, but: 73 runs, 100% of the blocks
+0046c1a0	Class_00730990::FUN_0046a900	equiv	equivcheck agrees, part: 517 runs, 66% of the blocks
+0046c3a0	Class_007309b0::FUN_0046ab30	equiv	equivcheck agrees: 236 runs, 100% of the blocks
+0046c420	Class_00730970::FUN_0046abb0	equiv	equivcheck agrees: 912 runs, 96% of the blocks
+0046c6c0	Class_007309b0::FUN_0046afc0	equiv	equivcheck agrees: 887 runs, 94% of the blocks
 0046c890	Class_007309f0::FUN_00466aa0	match
 0046c8d0	Class_00730a00::FUN_0046b1a0	match
 0046c920	Class_007309a0::FUN_004644f0	match
 0046c960	Class_007309c0::FUN_00465590	match
+0046c9a0	Type_004c93a0::FUN_0046b270	equiv	equivcheck agrees: 259 runs, 100% of the blocks
 0046cb10	Type_004c93a0::FUN_0046b3e0	match
+0046cb60	Type_0046b560::FUN_0046b430	equiv	equivcheck agrees, part: 356 runs, 27% of the blocks
 0046cbf0	Type_0046b560::FUN_0046b4e0	match
+0046cf10	FUN_0046b730	match
+0046d020	FUN_0046b830	match
+0046d160	Type_0046e880::FUN_0046b960	equiv	equivcheck agrees: 212 runs, 100% of the blocks
 0046d500	Class_00730a1c::FUN_0046bc90	match
 0046d530	Class_00730a58::FUN_0046bcc0	match
+0046dde0	Class_0073d16c::FUN_0046c620	equiv	equivcheck agrees: 216 runs, 100% of the blocks
+0046de00	Class_00730a1c::FUN_0046c660	equiv	equivcheck agrees: 238 runs, 100% of the blocks
+0046e590	Class_00730a1c::FUN_0046cda0	equiv	equivcheck agrees: 238 runs, 100% of the blocks
 0046e620	Class_00730a1c::FUN_0046ce30	match
 0046e7c0	Class_00730a1c::FUN_0046d000	match
 0046f5f0	Class_00730a1c::FUN_0046ddc0	match
@@ -691,23 +1010,40 @@
 0046f700	Class_00730a1c::FUN_0046ded0	match
 0046f710	Class_00730a1c::FUN_0046def0	match
 0046f720	Class_00730a1c::FUN_0046df00	match
+0046fb90	Class_00730a1c::FUN_0046e2f0	equiv	equivcheck agrees, part: 925 runs, 79% of the blocks
+0046fee0	Class_00730a1c::FUN_0046e680	equiv	equivcheck agrees, part: 817 runs, 83% of the blocks
+00470370	Class_00730a1c::FUN_0046ea90	equiv	equivcheck agrees: 945 runs, 100% of the blocks
+00470530	Class_00730a1c::FUN_0046ec50	equiv	equivcheck agrees: 771 runs, 95% of the blocks
 00470710	Class_00730a1c::FUN_0046ee30	match
 004707d0	Class_00730a1c::FUN_0046eef0	match
 004707e0	Class_00730a1c::FUN_0046ef00	match
 004707f0	Class_00730a1c::FUN_0046ef10	match
 004709b0	Class_00730a1c::FUN_0046f0a0	match
 004709e0	Class_00730a1c::FUN_0046f0d0	match
+00470f00	Class_00730a1c::FUN_0046f5c0	equiv	equivcheck agrees: 380 runs, 100% of the blocks
 00471160	Class_00730a1c::FUN_0046f830	match
 004711a0	Class_00730a1c::FUN_0046f870	match
 004711f0	Class_00730a1c::FUN_0046f8c0	match
 00471240	Class_00730a1c::FUN_0046f910	match
 00471290	Class_00730a1c::FUN_0046f960	match
 004712c0	Class_00730a1c::FUN_0046f990	match
+00471350	FUN_0046fa20	equiv	equivcheck agrees: 816 runs, 96% of the blocks
+00471580	Class_00730a1c::FUN_0046fc70	equiv	equivcheck agrees: 244 runs, 100% of the blocks
+004715e0	Class_00730a1c::FUN_0046fce0	equiv	equivcheck agrees: 234 runs, 100% of the blocks
 00471640	Class_00730a1c::FUN_0046fd40	match
 004716a0	Class_00730a1c::FUN_0046fda0	match
+00471700	FUN_0046fe00	equiv	equivcheck agrees, but: 179 runs, 100% of the blocks
+00471800	FUN_0046ff00	equiv	equivcheck agrees, but: 176 runs, 100% of the blocks
+00471900	FUN_00470000	equiv	equivcheck agrees: 306 runs, 100% of the blocks
+00471a20	FUN_00470130	equiv	equivcheck agrees: 346 runs, 100% of the blocks
+00471b90	Class_00730a1c::FUN_004702b0	equiv	equivcheck agrees: 282 runs, 100% of the blocks
 00471c20	Class_00730a1c::FUN_00470340	match
 00471c40	Class_00730a1c::FUN_00470360	match
 00471c90	Class_00730a1c::FUN_004703b0	match
+00471ce0	Class_00730a1c::FUN_00470410	equiv	equivcheck agrees: 895 runs, 98% of the blocks
+00472600	Class_00730a1c::FUN_00470d00	equiv	equivcheck agrees, part: 963 runs, 69% of the blocks
+004729a0	Class_00730a1c::FUN_004710c0	equiv	equivcheck agrees: 242 runs, 100% of the blocks
+00472a70	Class_00730a1c::FUN_00471190	equiv	equivcheck agrees: 359 runs, 100% of the blocks
 00472c60	Class_00730a1c::FUN_00471430	match
 00472e70	Class_00730a1c::FUN_00471650	match
 00473790	FUN_00471fb0	match
@@ -715,30 +1051,54 @@
 004746d0	Class_00730a1c::FUN_004729c0	match
 00474700	Class_00730a1c::FUN_004729f0	match
 00474730	Class_00730a1c::FUN_00472a20	match
+00474760	Class_00730a1c::FUN_00472bf0	equiv	equivcheck agrees, part: 868 runs, 65% of the blocks
 004749a0	Class_00730a1c::FUN_00472e40	match
+00474a90	Class_00730a1c::FUN_00472f60	equiv	equivcheck agrees: 275 runs, 100% of the blocks
+00474c70	Class_00730a1c::FUN_00473090	equiv	equivcheck agrees: 282 runs, 100% of the blocks
 00474ee0	Class_00730a1c::FUN_00473380	match
 00474f30	Class_00730a1c::FUN_004733d0	match
+00474f80	Class_00730a1c::FUN_00473420	equiv	equivcheck agrees: 241 runs, 100% of the blocks
 00475020	Class_00730a1c::FUN_004734c0	match
 00475030	Class_00730a1c::FUN_004734d0	match
 00475050	Class_00730a1c::FUN_004734f0	match
 00475070	Class_00730a1c::FUN_00473510	match
 00475080	Class_00730a1c::FUN_00473520	match
+00475090	Class_00730a1c::LS_00475090	match
 00475450	Class_00730a1c::FUN_004738c0	match
 00475540	Class_00730a1c::FUN_004739b0	match
+00475760	Class_00730a1c::LS_00475760	match
+00475810	Class_00730a1c::LS_00475810	match
+00475a80	LS_00475a80	match
+00475ab0	LS_00475ab0	match
+00475ae0	LS_00475ae0	match
+00475b10	LS_00475b10	match
+00475b40	Class_00730a58::FUN_004739d0	equiv	equivcheck agrees, part: 542 runs, 85% of the blocks
+00475ee0	Class_00730a68::FUN_00473d40	equiv	equivcheck agrees: 228 runs, 100% of the blocks
+00475f50	Class_00730a48::FUN_00473dc0	equiv	equivcheck agrees, part: 526 runs, 54% of the blocks
+00476290	Class_00730ad8::FUN_00474bd0	equiv	equivcheck agrees: 232 runs, 100% of the blocks
+00476320	Class_0072bcd4::FUN_00474150	equiv	equivcheck agrees: 228 runs, 100% of the blocks
 00476380	Class_00730a58::FUN_00474320	match
 00476600	Class_00730a68::FUN_004747b0	match
 00476650	Class_00730a48::FUN_00474800	match
 004768a0	Class_00730a48::FUN_00474a60	match
+004768d0	Class_0072b384::FUN_004d21f0	equiv	equivcheck agrees: 231 runs, 100% of the blocks
 00476950	FUN_0056d130	match
 00476970	Class_00730a68::FUN_0046bd00	match
 004769d0	Class_00730a48::FUN_0046bd70	match
 00476a70	Type_0046b560::FUN_00474cd0	match
+00477130	FUN_00475550	equiv	equivcheck agrees: 305 runs, 100% of the blocks
 00477220	FUN_00475690	match
+00477420	FUN_00475870	equiv	equivcheck agrees: 343 runs, 100% of the blocks
+00477f20	FUN_00476420	match
 00478200	Class_00730aec::FUN_004767c0	match
 00478290	Class_00730aec::FUN_00476860	match
+004782e0	Class_00730aec::FUN_004768b0	equiv	equivcheck agrees: 228 runs, 100% of the blocks
+00478320	Class_00730aec::FUN_004768f0	equiv	equivcheck agrees: 264 runs, 100% of the blocks
 00478400	Class_00730aec::FUN_004769d0	match
 00478410	Class_00730aec::FUN_004769e0	match
 00478450	Class_00730aec::FUN_00476a20	match
+00478dc0	FUN_00477450	equiv	equivcheck agrees: 244 runs, 100% of the blocks
+00478e50	FUN_004774e0	equiv	equivcheck agrees: 246 runs, 100% of the blocks
 00478ef0	Class_00730aec::FUN_004775a0	match
 00478f00	Class_00730aec::FUN_004775b0	match
 00478f20	Class_00730aec::FUN_004775d0	match
@@ -746,6 +1106,7 @@
 00478fd0	Class_00730aec::FUN_00477680	match
 00478ff0	Class_00730aec::FUN_00477690	match
 00479010	Class_00730aec::FUN_004776b0	match
+00479030	Class_00730aec::FUN_004776d0	equiv	equivcheck agrees: 226 runs, 100% of the blocks
 00479070	Class_00730aec::FUN_00477700	match
 004790b0	Class_00730aec::FUN_00477740	match
 004790e0	Class_00730aec::FUN_00477830	match
@@ -754,6 +1115,7 @@
 00479150	Class_00730aec::FUN_004778a0	match
 00479170	Class_00730aec::FUN_004778c0	match
 00479180	Class_00730aec::FUN_004778d0	match
+004791b0	Class_00730aec::FUN_00477900	equiv	equivcheck agrees: 228 runs, 100% of the blocks
 00479680	Class_00730aec::FUN_004786d0	match
 00479690	Class_00730aec::FUN_00477de0	match
 004796a0	Class_00730aec::FUN_00477df0	match
@@ -769,34 +1131,65 @@
 00479fb0	Class_00730aec::FUN_00478730	match
 00479fd0	FUN_00667c90	match
 00479fe0	FUN_004c62b0	match
+0047c160	Type_0047ae00::FUN_0047ad60	match
 0047c200	Class_00730f78::FUN_0047ae80	match
 0047c260	Class_00730f78::FUN_0047aee0	match
+0047c280	Class_00730f78::FUN_0047af00	equiv	equivcheck agrees: 534 runs, 100% of the blocks
 0047c3c0	Class_00730f78::FUN_0047b050	match
 0047c510	Class_00730f78::FUN_0047b1b0	match
+0047c5e0	FUN_0047b280	match
+0047c650	FUN_0047b2f0	match
+0047c6c0	FUN_0047b360	match
+0047c730	FUN_0047b3d0	match
+0047c7a0	FUN_0047b440	match
+0047cd80	Class_00731044::FUN_0047ba50	equiv	equivcheck agrees: 243 runs, 100% of the blocks
+0047ce30	LSClass_0074c954::LS_0047ce30	match
 0047e5b0	FUN_0047d5f0	match
 0047e5e0	FUN_0047d620	match
+0047e8f0	Class_00730f90::FUN_0047d950	equiv	equivcheck agrees: 244 runs, 100% of the blocks
 0047ef60	Class_00730f90::FUN_0047e0a0	match
 0047f740	FUN_0047e8e0	match
 0047f770	FUN_0047e910	match
 0047f7a0	FUN_0047e940	match
 0047fbc0	Class_00730f90::FUN_0047edc0	match
+00480340	Class_00730f90::FUN_0047f640	equiv	equivcheck agrees: 886 runs, 95% of the blocks
+00480490	Class_00730f90::FUN_0047f7c0	equiv	equivcheck agrees: 879 runs, 96% of the blocks
 00480670	Class_00730f90::FUN_0047f9e0	match
+004806b0	Class_00730f90::FUN_0047fa20	equiv	equivcheck agrees: 970 runs, 91% of the blocks
+00480a30	Class_00730f90::FUN_0047fe00	equiv	equivcheck agrees: 220 runs, 100% of the blocks
+00480a80	Class_00730f90::FUN_0047fe50	equiv	equivcheck agrees: 212 runs, 100% of the blocks
+00480ac0	Class_00730f90::FUN_0047fe90	equiv	equivcheck agrees: 220 runs, 100% of the blocks
+00481110	Class_00730f90::FUN_00480330	equiv	equivcheck agrees: 896 runs, 97% of the blocks
+00481fc0	FUN_004812b0	match
+00482070	Class_00730f90::FUN_00481360	equiv	equivcheck agrees: 291 runs, 100% of the blocks
 004821c0	Class_00730f90::FUN_004814b0	match
 00482640	FUN_00481960	match
 00482680	FUN_004819a0	match
 00484230	FUN_004833d0	match
 00484300	Class_00730f90::FUN_004834b0	match
 00484310	Class_00730f90::FUN_004834c0	match
+00485c90	FUN_00484c10	match
 00487130	FUN_00486270	match
 00487240	FUN_00486380	match
 00487350	FUN_00486490	match
 00487460	FUN_004865a0	match
+00487cb0	Class_00730f90::LS_00487cb0	match
+00487cd0	Class_00730f90::LS_00487cd0	match
+00487cf0	Class_00730f90::LS_00487cf0	match
+00487d10	Class_00730f90::FUN_00486e40	equiv	equivcheck agrees, part: 871 runs, 82% of the blocks
+00487e10	Class_00730f90::FUN_00486f30	equiv	equivcheck agrees: 762 runs, 100% of the blocks
+00488990	FUN_00487a30	match
+004889c0	FUN_00487a60	match
+004889f0	FUN_00487a90	match
 004897f0	Class_00730f90::FUN_00487c60	match
+00489810	Class_00730f90::FUN_00487c80	equiv	equivcheck agrees: 334 runs, 100% of the blocks
 004899e0	Class_00730f90::FUN_00487e70	match
 00489f30	Class_00730f90::FUN_00488410	match
 00489f40	Class_00730f90::FUN_00488420	match
 00489f50	Class_00730f90::FUN_00488430	match
+0048aab0	Class_00730f90::FUN_004891f0	equiv	equivcheck agrees: 318 runs, 100% of the blocks
 0048ab80	Class_00730f90::FUN_004892c0	match
+0048abd0	Class_00730f90::FUN_00489310	equiv	equivcheck agrees: 403 runs, 100% of the blocks
 0048ad20	Class_00730f90::FUN_00489490	match
 0048ad60	Class_00730f90::FUN_004894d0	match
 0048ada0	Class_00730f90::FUN_00489510	match
@@ -809,14 +1202,25 @@
 0048b210	Class_00730f90::FUN_004899d0	match
 0048b280	Class_00730f90::FUN_00489a40	match
 0048b2e0	Class_00730f90::FUN_00489aa0	match
+0048b390	Class_00730f90::FUN_00489b50	equiv	equivcheck agrees: 242 runs, 100% of the blocks
 0048b3e0	Class_00730f90::FUN_00489ba0	match
+0048b650	Class_00730f90::FUN_00489e10	match
+0048bba0	Class_00730f90::FUN_0048a390	match
+0048c730	FUN_0048af00	match
 0048d210	Class_00730f90::FUN_0048ba50	match
 0048d230	Class_00730f90::FUN_0048ba70	match
 0048eb00	Class_00730f90::FUN_0048d2d0	match
 0048f9b0	FUN_0048dc00	match
 0048f9e0	FUN_0048dc30	match
+0048fa10	LS_0048fa10	match
+0048fa40	LS_0048fa40	match
+0048fa70	LS_0048fa70	match
+0048faa0	LS_0048faa0	match
+0048fad0	LS_0048fad0	match
+0048fb00	LS_0048fb00	match
 0048fcc0	Class_00730f90::FUN_0048de70	match
 00490280	Class_00730f90::FUN_0048e320	match
+00490290	Class_00730f90::FUN_0048e330	equiv	equivcheck agrees: 212 runs, 100% of the blocks
 004902b0	Class_00730f90::FUN_0048e350	match
 00490570	FUN_0048e660	match
 004906e0	FUN_0048e810	match
@@ -835,6 +1239,7 @@
 00491180	FUN_0048f300	match
 004911b0	FUN_0048f330	match
 004911e0	Class_00730f90::FUN_0048f360	match
+004911f0	Class_00730f90::FUN_0048f370	match
 00491320	FUN_0048f4a0	match
 00491350	Class_00730f90::FUN_0048f4d0	match
 004915e0	FUN_0048f760	match
@@ -853,14 +1258,18 @@
 004920a0	FUN_004902e0	match
 00492470	Class_00731138::FUN_00490700	match
 00492490	Type_00490760::FUN_00490760	match
+004924e0	Class_00730f90::FUN_004907c0	equiv	equivcheck agrees, part: 738 runs, 61% of the blocks
 004929d0	Class_00730f90::FUN_00490ce0	match
 004929e0	Class_00730f90::FUN_00490cf0	match
 00492a10	Class_00730f90::FUN_00490d20	match
 00492c50	FUN_00490f60	match
+00492c80	Class_00730f90::FUN_00490f90	equiv	equivcheck agrees: 877 runs, 91% of the blocks
 00492e70	FUN_00491190	match
 00492eb0	FUN_004911d0	match
 00492ec0	FUN_004911e0	match
+00492ed0	FUN_004911f0	equiv	equivcheck agrees: 259 runs, 100% of the blocks
 00492f80	FUN_004912b0	match
+00492f90	FUN_004912c0	equiv	equivcheck agrees: 257 runs, 100% of the blocks
 00493040	FUN_00491380	match
 00493050	FUN_00491390	match
 00493060	FUN_004913a0	match
@@ -874,9 +1283,9 @@
 004930e0	Type_00491420::FUN_00491420	match
 00493170	Type_00491420::FUN_004914b0	match
 004931f0	Type_00491420::FUN_00491530	match
+00493280	Type_00491420::FUN_004915c0	equiv	equivcheck agrees: 324 runs, 100% of the blocks
 004933a0	Type_00491420::FUN_004916e0	match
-00493ab0	Class_00730f90::FUN_00491e60	match
-00493b40	Class_00730f90::FUN_00491ef0	match
+004939e0	FUN_00491d80	equiv	equivcheck agrees: 261 runs, 100% of the blocks
 004950e0	FUN_00493530	match
 00495110	FUN_00493560	match
 00495140	FUN_00493590	match
@@ -901,46 +1310,80 @@
 004963a0	FUN_00494860	match
 004963e0	FUN_004948a0	match
 00496440	Class_00730f90::FUN_00494900	match
+00496590	Class_007310a8::FUN_00494a40	equiv	equivcheck agrees: 252 runs, 100% of the blocks
 004969b0	Class_0073c890::FUN_00494e60	match
 004969c0	FUN_00494e70	match
 004969f0	FUN_00494ea0	match
 00496ce0	FUN_00495190	match
 00496d10	FUN_004951c0	match
+00496e10	Type_00455890::FUN_00455890	equiv	registers and order; equivcheck agrees: 812 runs, 92% of the blocks
 00497630	Class_00731084::FUN_00495fa0	match
 00497670	Class_00731024::FUN_00495e50	match
 004976a0	Type_00455890::FUN_00495e80	match
-00497740	FUN_00495f50	match
+00497740	FUN_0056cbd0	match
 00497760	Class_00731178::FUN_00495f70	match
 00497790	Class_00731024::FUN_00495fe0	match
+00497830	Class_0073c89c::FUN_004961e0	equiv	equivcheck agrees: 220 runs, 100% of the blocks
 004978a0	Class_007309d0::FUN_00496260	match
 00497a70	Class_00731138::FUN_00496470	match
+00497aa0	Class_00731044::FUN_004964a0	equiv	equivcheck agrees: 951 runs, 96% of the blocks
+00497d90	Class_00731044::FUN_004967b0	equiv	equivcheck agrees: 233 runs, 100% of the blocks
+00497e30	Class_00731034::FUN_00496850	equiv	equivcheck agrees: 863 runs, 96% of the blocks
+00498110	Class_00731034::FUN_00496b70	equiv	equivcheck agrees: 252 runs, 100% of the blocks
+004983b0	LSClass_0074c954::LS_004983b0	match
 004983e0	Class_00731148::FUN_00496c40	match
 00498400	Class_00731138::FUN_00490720	match
+00498440	Class_00731054::FUN_00496d20	equiv	equivcheck agrees: 252 runs, 100% of the blocks
+004984f0	Class_00731034::FUN_0047bb00	equiv	equivcheck agrees: 261 runs, 100% of the blocks
 004985b0	Class_00731014::FUN_00496ea0	match
 00498620	Class_00731148::FUN_00496f10	match
+004987c0	Class_00731014::FUN_004970f0	equiv	equivcheck agrees: 954 runs, 95% of the blocks
 00498990	Type_00780ee4::FUN_004972e0	match
+00498a00	Type_004957c0::FUN_00497350	equiv	equivcheck agrees: 236 runs, 100% of the blocks
 00498a90	Type_00490760::FUN_004973f0	match
 00498b00	Type_00497460::FUN_00497460	match
 00498b30	Type_00497490::FUN_00497490	match
+00498be0	Class_00731148::FUN_00497550	equiv	equivcheck agrees: 942 runs, 96% of the blocks
 00498ed0	Class_0073118c::FUN_00497880	match
 00498ef0	Class_0073118c::FUN_004978a0	match
+00498f20	Class_0073118c::FUN_004978d0	match
+00498f70	Class_0073118c::FUN_00497930	match
+00498fd0	Class_0073118c::FUN_004979a0	equiv	equivcheck agrees: 220 runs, 100% of the blocks
+00499010	Class_0073118c::FUN_004979e0	equiv	equivcheck agrees: 228 runs, 100% of the blocks
+00499060	Class_0073118c::FUN_00497a30	equiv	equivcheck agrees: 988 runs, 92% of the blocks
 004994b0	Class_00731624::FUN_00497ec0	match
 004994e0	Class_00731624::FUN_00497ef0	match
+00499510	Class_00731624::FUN_00497f20	match
+00499570	Class_00731624::FUN_00497f80	match
 004995d0	Class_00731624::FUN_00497ff0	match
 00499600	Class_00731624::FUN_00498030	match
+00499690	Class_00731624::FUN_004980c0	equiv	equivcheck agrees: 212 runs, 100% of the blocks
 004996d0	Class_00731624::FUN_00498110	match
 004996f0	Class_00730aec::FUN_00477770	match
 00499720	Class_00731624::FUN_00498140	match
+00499750	Class_00731624::FUN_00498170	equiv	equivcheck agrees, but: 893 runs, 59% of the blocks
+00499c60	Class_00731624::FUN_004986c0	equiv	equivcheck agrees: 228 runs, 100% of the blocks
 00499cc0	Class_00731624::FUN_00498700	match
 00499ce0	Class_007372b8::FUN_004be0c0	match
 00499cf0	Class_00731624::FUN_00498720	match
 00499d00	Class_00731624::FUN_00498730	match
 0049a110	FUN_00498c40	match
+0049a130	Class_00731b44::FUN_00498c60	equiv	registers and order; equivcheck agrees: 212 runs, 100% of the blocks
+0049a1c0	Class_00731b44::FUN_00498cf0	equiv	registers and order; equivcheck agrees: 277 runs, 100% of the blocks
+0049a260	Class_00731b44::FUN_00498d90	equiv	registers and order; equivcheck agrees: 236 runs, 100% of the blocks
 0049a2b0	Class_00731b44::FUN_00498de0	match
+0049a320	Class_00731b44::FUN_00498e50	equiv	registers and order; equivcheck agrees: 301 runs, 100% of the blocks
+0049a3f0	Class_00731b44::FUN_00498f30	equiv	registers and order; equivcheck agrees: 253 runs, 100% of the blocks
 0049a6f0	Class_00731b44::FUN_00499260	match
 0049a730	Class_00731b44::FUN_004992a0	match
 0049a7b0	Class_00731b44::FUN_00499330	match
+0049a840	Class_00731b44::FUN_004993d0	equiv	registers and order; equivcheck agrees: 220 runs, 100% of the blocks
+0049b0d0	Class_00731b44::FUN_00499c70	equiv	the same work in other instructions (only there: none; only ours: call <FUN_004a9590>); equivcheck agrees: 276 runs, 100% of the blocks
+0049b120	Class_00731b44::FUN_00499cc0	equiv	the same work in other instructions (only there: ld 8:[0x29]; test 0xe0 x2; only ours: ld 16:[0x28]; test 0xffffe000 x2); equivcheck agrees: 1268 runs, 96% of the blocks
 0049b890	Class_00731b44::FUN_0049a4e0	match
+0049b8e0	Class_00731b44::FUN_0049a530	equiv	the same work in other instructions (only there: st 32:[0x8]; only ours: none); equivcheck agrees: 1076 runs, 93% of the blocks
+0049bbc0	FUN_0049a820	equiv	registers and order; equivcheck agrees, part: 955 runs, 83% of the blocks
+0049c0a0	Class_00731b44::FUN_0049ad00	equiv	registers and order; equivcheck agrees: 819 runs, 92% of the blocks
 0049c300	Class_00731b44::FUN_0049af70	match
 0049c390	FUN_0049b010	match
 0049c420	Class_00731b44::FUN_0049b0a0	match
@@ -958,7 +1401,9 @@
 0049c960	FUN_0049b570	match
 0049c980	Class_00731b44::FUN_0049b590	match
 0049ca30	FUN_0049b640	match
+0049ca50	Class_00731b44::FUN_0049b660	equiv	registers and order; equivcheck agrees: 252 runs, 100% of the blocks
 0049caa0	FUN_0049b6c0	match
+0049cad0	Class_00731b44::FUN_0049b6f0	equiv	registers and order; equivcheck agrees: 220 runs, 100% of the blocks
 0049cb10	FUN_0049b730	match
 0049cb30	Class_00731b44::FUN_0049b750	match
 0049cb40	FUN_0049b760	match
@@ -978,48 +1423,94 @@
 0049cd30	FUN_0049b950	match
 0049cd50	Class_00731b44::FUN_0049b970	match
 0049cd60	FUN_0049b980	match
+0049cd80	Class_00731b44::FUN_0049b9a0	equiv	the same work in other instructions (only there: and 0xffff; only ours: none); equivcheck agrees: 212 runs, 100% of the blocks
 0049cd90	FUN_0049b9b0	match
 0049cdb0	Class_00731b44::FUN_0049b9d0	match
 0049cdd0	FUN_0049b9f0	match
 0049cdf0	Class_00731b44::FUN_0049ba10	match
 0049ce10	Class_00732114::FUN_0049ba30	match
 0049cf40	Class_00732114::FUN_0049bb80	match
+0049d040	Class_00732114::FUN_0049bc90	equiv	equivcheck agrees: 262 runs, 100% of the blocks
 0049d120	Class_00730aec::FUN_004777a0	match
+0049d260	Class_00732114::FUN_0049bea0	equiv	equivcheck agrees: 351 runs, 100% of the blocks
 0049d410	Class_00732114::FUN_0049c060	match
 0049d470	Class_00732114::FUN_0049c0d0	match
+0049d590	Class_00732114::FUN_0049c210	match
 0049e1f0	Class_00732114::FUN_0049cfc0	match
 0049e200	Class_00732114::FUN_0049cfd0	match
+0049e210	Class_00732114::FUN_0049cfe0	equiv	the same work in other instructions (only there: ref <DAT_0074e1c8>; only ours: ref <const>; shl 0x8); equivcheck agrees: 978 runs, 93% of the blocks
+0049e620	Class_00732114::FUN_0049d400	equiv	equivcheck agrees: 254 runs, 100% of the blocks
 0049e6c0	Class_00732114::FUN_0049d4a0	match
+0049e6e0	Class_00732114::FUN_0049d4c0	equiv	the same work in other instructions (only there: none; only ours: ld 32:[0]; shl 0x8); equivcheck agrees: 427 runs, 100% of the blocks
 0049e8d0	Class_00732114::FUN_0049d6b0	match
 0049e9d0	Class_00732114::FUN_0049d7b0	match
 0049f660	Class_00732114::FUN_0049e210	match
+0049f670	Class_00732114::FUN_0049e220	equiv	the same work in other instructions (only there: none; only ours: and 0x3 x2; ld 8:[0] x4; shr 0x2 x2); equivcheck agrees, but: 313 runs, 80% of the blocks
 0049f930	Class_00732114::FUN_0049e540	match
 0049f960	Class_00732114::FUN_0049e570	match
 0049fa50	Class_00732114::FUN_0049e670	match
 0049fa70	Class_00732114::FUN_0049e690	match
 004a22f0	Class_00732114::FUN_004a1010	match
+004a3020	Class_00732114::FUN_004a1d80	equiv	registers and order; equivcheck agrees: 929 runs, 100% of the blocks
+004a3580	Class_00732114::FUN_004a22e0	equiv	registers and order; equivcheck agrees: 645 runs, 100% of the blocks
+004a3860	Class_00732114::FUN_004a25c0	equiv	the same work in other instructions (only there: ref <DAT_00800000> x2; only ours: cmp 0x800000 x2); equivcheck agrees: 397 runs, 100% of the blocks
+004a3a60	Class_00732114::FUN_004a27c0	equiv	registers and order; equivcheck agrees: 713 runs, 100% of the blocks
+004a3e30	Class_00732114::FUN_004a2b90	equiv	the same work in other instructions (only there: lea 32:[-0x100]; mov 0x0 x2; only ours: sub 0x100); equivcheck agrees: 977 runs, 94% of the blocks
+004a4210	FUN_004a2f70	equiv	registers and order; equivcheck agrees: 348 runs, 100% of the blocks
+004a42c0	FUN_004a3020	equiv	the same work in other instructions (only there: and 0xffff x4; callv 32:[0x14]; callv 32:[0xc]; mov 0x0; mov 0x3; push 0x1; ref <DAT_00809080>; ref <DAT_0080927e>; ref <DAT_00809282>; ref <DAT_00809480>; ret 0x10; shl 0x2; shr 0x8 x4; st 32:[0x8] x2; only ours: and 0x201; and 0xff x4; callv 32:[0]; equivcheck agrees, part: 1430 runs, 87% of the blocks
+004a4c80	FUN_004a3aa0	equiv	equivcheck agrees, part: 524 runs, 7% of the blocks
+004a5610	FUN_004a45a0	equiv	registers and order; equivcheck agrees: 805 runs, 100% of the blocks
 004a57f0	Class_00730aec::FUN_004a4790	match
+004a5d10	Class_00732114::FUN_004a4c90	equiv	the same work in other instructions (only there: and 0xff; mov 0x20; mov 0x30; only ours: mov 0x42000000; mov 0x42400000; ref <DAT_00775ec8>; shl 0x8); equivcheck agrees: 916 runs, 95% of the blocks
 004a60b0	Class_00732114::FUN_004a5040	match
+004a60d0	Class_00732114::FUN_004a5060	equiv	registers and order; equivcheck agrees: 653 runs, 90% of the blocks
 004a6360	Class_00732640::FUN_004a5290	match
 004a63d0	FUN_004a5300	match
 004a63f0	Class_00732640::FUN_004a5320	match
+004a6410	Class_00732640::FUN_004a53a0	equiv	equivcheck agrees: 954 runs, 96% of the blocks
+004a6650	Class_00732640::FUN_004a5610	equiv	equivcheck agrees, but: 850 runs, 95% of the blocks
+004a6850	Class_00732640::FUN_004a5820	equiv	equivcheck agrees: 242 runs, 100% of the blocks
 004a68e0	FUN_004a5900	match
+004a6930	FUN_004a5950	equiv	equivcheck agrees: 236 runs, 100% of the blocks
+004a6980	Class_00732688::FUN_004a59b0	equiv	the same work in other instructions (only there: st 32:[0x17c]; st 32:[0x180]; st 32:[0x188]; only ours: lea 32:[0x17c]; lea 32:[0x184]; st 32:[0]; st 32:[0x4] x2); equivcheck agrees: 212 runs, 100% of the blocks
 004a69e0	Class_00732688::FUN_004a5a10	match
 004a6b20	Class_00732688::FUN_004a5b60	match
+004a6c50	Class_00732688::FUN_004a5ca0	equiv	registers and order; equivcheck agrees: 220 runs, 100% of the blocks
+004a6c90	Class_00732688::FUN_004a5ce0	equiv	registers and order; equivcheck agrees, but: 346 runs, 100% of the blocks
 004a6f50	Class_00732688::FUN_004a5f90	match
 004a6fb0	Class_00732688::FUN_004a5ff0	match
+004a7d70	Class_00732688::FUN_004a6ef0	equiv	registers and order; equivcheck agrees: 237 runs, 100% of the blocks
 004a7de0	Class_00732688::FUN_004a6f70	match
+004a7e60	Class_00732688::FUN_004a6ff0	match
+004a81f0	Class_00732688::FUN_004a7400	match
+004a8aa0	Class_00732688::FUN_004a7db0	equiv	registers and order; equivcheck agrees: 323 runs, 100% of the blocks
 004a8b10	Class_00732688::FUN_004a7e20	match
 004a9590	Class_00732688::FUN_004a8980	match
 004a9b40	Class_00732688::FUN_004a8f40	match
+004a9bc0	Class_00732688::FUN_004a8fc0	match
 004a9d60	Class_00732688::FUN_004a9150	match
 004a9d70	Class_00732688::FUN_004a9160	match
 004a9e60	Class_00732688::FUN_004a9230	match
+004a9ec0	Class_00732688::FUN_004a92d0	equiv	the same work in other instructions (only there: none; only ours: lea 32:[0x138]); equivcheck agrees, part: 802 runs, 80% of the blocks
+004b21e0	Class_00732688::FUN_004b1b70	equiv	equivcheck agrees, part: 729 runs, 66% of the blocks
+004b2800	Class_00732688::LS_004b2800	match
+004b2810	Class_00732688::FUN_004b21d0	equiv	equivcheck agrees, part: 782 runs, 66% of the blocks
+004b2a40	Class_00732688::FUN_004b22f0	equiv	the same work in other instructions (only there: none; only ours: mov 0x1 x2; ref <DAT_00809280> x2; shl 0x8 x2); equivcheck agrees: 279 runs, 100% of the blocks
+004b2b00	Class_00732688::FUN_004b23e0	equiv	the same work in other instructions (only there: none; only ours: lea 32:[0xf]; st 8:[0]); equivcheck agrees: 404 runs, 100% of the blocks
+004b2e20	Class_00732688::FUN_004b26f0	equiv	the same work in other instructions (only there: ret 0xc; only ours: none); equivcheck agrees: 34 runs, 98% of the blocks
+004b2f30	Class_00732688::FUN_004b2800	equiv	the same work in other instructions (only there: and 0xf7; and 0xfb; and 0xfd; and 0xfe; ld 8:[0x11e] x2; ld 8:[0x11f] x2; only ours: and 0xfdff; and 0xfeff; and 0xfff7; and 0xfffb; ld 16:[0x11e] x4); equivcheck agrees: 848 runs, 100% of the blocks
+004b30d0	Class_00732688::FUN_004b29a0	equiv	registers and order; equivcheck agrees: 258 runs, 100% of the blocks
 004b31c0	Class_00732688::FUN_004b2a90	match
 004b3340	Class_00732688::FUN_004b2c10	match
+004b33b0	Class_00732688::FUN_004b2c90	equiv	registers and order; equivcheck agrees: 220 runs, 100% of the blocks
+004b3440	Class_00732688::FUN_004b2d20	equiv	the same work in other instructions (only there: and 0xff; ld 8:[0x25]; ld 8:[0x27]; ld 8:[0x3]; only ours: ld 16:[0]; ld 16:[0x24]; ld 16:[0x26]; ld 16:[0x2]; test 0xffffff00 x2); equivcheck agrees, part: 845 runs, 88% of the blocks
+004b34e0	Class_00732688::FUN_004b2de0	equiv	registers and order; equivcheck agrees: 374 runs, 100% of the blocks
+004b3910	FUN_004b3210	match
 004b3990	Class_00732688::FUN_004b3290	match
+004b4390	Class_00732688::FUN_004b37c0	equiv	the same work in other instructions (only there: and 0x1; ld 16:[0xc2]; ld 32:[0x10]; ref <DAT_00775eae>; shr 0x2; only ours: sar 0x10 x2; test 0x4); equivcheck agrees: 809 runs, 92% of the blocks
 004b5c10	Class_00732688::FUN_004b50b0	match
 004b5c20	Class_00732688::FUN_004b50c0	match
+004b5e20	Class_00732688::FUN_004b52d0	equiv	the same work in other instructions (only there: ld 32:[0] x2; ref <DAT_00800000>; only ours: or 0x800000); equivcheck agrees, part: 879 runs, 89% of the blocks
 004b62a0	Class_00732688::FUN_004b5770	match
 004b6320	Class_00732688::FUN_004b57f0	match
 004b63a0	Class_00732688::FUN_004b5870	match
@@ -1027,13 +1518,21 @@
 004b6410	Class_00732688::FUN_004b58d0	match
 004b6430	Class_00732688::FUN_004b58f0	match
 004b6440	MoveToPoint	match
+004b6470	Class_00732688::FUN_004b5930	equiv	registers and order; equivcheck agrees: 220 runs, 100% of the blocks
 004b64b0	FUN_004b5970	match
+004b64e0	Class_00732688::FUN_004b59a0	equiv	registers and order; equivcheck agrees: 220 runs, 100% of the blocks
 004b6520	FUN_004b59e0	match
+004b6550	Class_00732688::FUN_004b5a10	equiv	registers and order; equivcheck agrees: 220 runs, 100% of the blocks
 004b65a0	FUN_004b5a50	match
+004b65d0	Class_00732688::FUN_004b5a80	equiv	registers and order; equivcheck agrees: 220 runs, 100% of the blocks
 004b6620	FUN_004b5ac0	match
+004b6650	Class_00732688::FUN_004b5af0	equiv	registers and order; equivcheck agrees: 220 runs, 100% of the blocks
 004b6690	FUN_004b5b30	match
+004b66c0	Class_00732688::FUN_004b5b60	equiv	registers and order; equivcheck agrees: 220 runs, 100% of the blocks
 004b6700	FUN_004b5ba0	match
+004b6730	Class_00732688::FUN_004b5bd0	equiv	registers and order; equivcheck agrees: 220 runs, 100% of the blocks
 004b6780	FUN_004b5c10	match
+004b67b0	Class_00732688::FUN_004b5c40	equiv	registers and order; equivcheck agrees: 220 runs, 100% of the blocks
 004b6800	MoveToObject	match
 004b6b80	StopMoving_63	match
 004b6ba0	Class_00732688::FUN_004b5e10	match
@@ -1065,8 +1564,10 @@
 004b6ec0	FUN_004b6110	match
 004b6ee0	Class_00732688::FUN_004b6130	match
 004b6f00	FUN_004b6150	match
+004b7080	LS_004b7080	match
 004b70d0	FUN_004b62c0	match
 004b70f0	Class_00732688::FUN_004b62e0	match
+004b7130	LS_004b7130	match
 004b7160	FUN_004b6320	match
 004b7180	Class_00732688::FUN_004b6340	match
 004b71f0	FUN_004b63b0	match
@@ -1078,9 +1579,11 @@
 004b72e0	FUN_004b64a0	match
 004b7310	Class_00732688::FUN_004b64d0	match
 004b73d0	FUN_004b6590	match
+004b7400	Class_00732688::FUN_004b65c0	equiv	registers and order; equivcheck agrees: 275 runs, 100% of the blocks
 004b74f0	FUN_004b66b0	match
 004b7520	Class_00732688::FUN_004b66e0	match
 004b7550	FUN_004b6710	match
+004b7580	Class_00732688::FUN_004b6740	equiv	registers and order; equivcheck agrees: 228 runs, 100% of the blocks
 004b75d0	FUN_004b6790	match
 004b75f0	Class_00732688::FUN_004b67b0	match
 004b7690	FUN_004b6850	match
@@ -1089,6 +1592,7 @@
 004b7760	Class_00732688::FUN_004b6920	match
 004b7800	FUN_004b69c0	match
 004b7820	Class_00732688::FUN_004b69e0	match
+004b78c0	LS_004b78c0	match
 004b7980	FUN_004b6a80	match
 004b79a0	Class_00732688::FUN_004b6aa0	match
 004b7a10	FUN_004b6b10	match
@@ -1104,7 +1608,9 @@
 004b7c80	FUN_004b6dd0	match
 004b7ca0	Class_00732688::FUN_004b6df0	match
 004b7cc0	FUN_004b6e10	match
+004b7ce0	Class_00732688::FUN_004b6e30	equiv	the same work in other instructions (only there: none; only ours: shl 0x8); equivcheck agrees: 828 runs, 96% of the blocks
 004b7e80	FUN_004b6fd0	match
+004b7eb0	Class_00732688::FUN_004b7000	equiv	the same work in other instructions (only there: none; only ours: shl 0x8); equivcheck agrees: 851 runs, 96% of the blocks
 004b8040	FUN_004b7190	match
 004b8070	Class_00732688::FUN_004b71c0	match
 004b80a0	FUN_004b71f0	match
@@ -1122,7 +1628,12 @@
 004b8350	FUN_004b7450	match
 004b8380	FUN_004b7480	match
 004b83b0	FUN_004b74b0	match
+004b83e0	LS_004b83e0	match
+004b8490	LS_004b8490	match
+004b84c0	LS_004b84c0	match
+004b84f0	LS_004b84f0	match
 004b8520	FUN_004b74e0	match
+004b8540	Class_00732688::FUN_004b7500	equiv	the same work in other instructions (only there: ld 32:[0] x2; ref <DAT_00800000>; only ours: test 0x800000); equivcheck agrees: 911 runs, 100% of the blocks
 004b86b0	FUN_004b7660	match
 004b86d0	Class_00732688::FUN_004b7680	match
 004b86e0	FUN_004b7690	match
@@ -1138,27 +1649,43 @@
 004b8970	FUN_004b7950	match
 004b8990	Class_00732688::FUN_004b7970	match
 004b89a0	FUN_004b7980	match
+004b89c0	Class_00732688::FUN_004b79a0	equiv	registers and order; equivcheck agrees: 287 runs, 100% of the blocks
 004b8a80	FUN_004b7a80	match
+004b8ab0	Class_00732688::FUN_004b7ab0	equiv	registers and order; equivcheck agrees: 277 runs, 100% of the blocks
 004b8b70	Class_00732688::FUN_004b7b80	match
+004b8b80	Class_00732688::FUN_004b7b90	equiv	registers and order; equivcheck agrees: 212 runs, 100% of the blocks
+004b8ba0	Class_00732688::FUN_004b7bb0	equiv	registers and order; equivcheck agrees: 212 runs, 100% of the blocks
 004b8c20	Class_00732688::FUN_004b7c30	match
 004b8c40	Class_00732c54::FUN_004b7c50	match
 004b8cb0	Class_00732c88::FUN_004b7cd0	match
 004b8ce0	Class_00732c88::FUN_004b7d00	match
+004b8d10	Class_00732c88::FUN_004b7d30	equiv	equivcheck agrees: 242 runs, 100% of the blocks
 004b8f10	Class_00732c88::FUN_004b7f40	match
+004b9160	Class_00732c88::FUN_004b8190	equiv	equivcheck agrees: 888 runs, 90% of the blocks
+004b9420	Class_00732c88::FUN_004b8470	equiv	equivcheck agrees: 253 runs, 100% of the blocks
 004b9500	FUN_004b8560	match
 004b9570	Class_00732ca4::FUN_004b85d0	match
 004b9590	Class_00732ca4::FUN_004b85f0	match
 004b95c0	Class_00732ca4::FUN_004b8620	match
+004b96a0	Class_00732ca4::FUN_004b8720	match
+004b9790	Class_00732ca4::FUN_004b8830	equiv	equivcheck agrees: 220 runs, 100% of the blocks
 004b97e0	Class_00732ca4::FUN_004b8880	match
 004b9890	FUN_004b8930	match
 004b9910	Class_00732ca4::FUN_004b89b0	match
 004b9920	Class_00732ca4::FUN_004b89c0	match
+004b9f30	Class_00732cc0::FUN_004b9140	match
 004b9fb0	Class_00732cc0::FUN_004b91c0	match
 004ba250	Class_00732cc0::FUN_004b9460	match
 004ba280	Class_00732cc0::FUN_004b9490	match
+004ba420	Class_00732cc0::FUN_004b9680	equiv	equivcheck agrees, part: 840 runs, 88% of the blocks
+004ba4a0	Class_00732cc0::FUN_004b9700	equiv	equivcheck agrees, part: 840 runs, 88% of the blocks
+004ba510	Type_004b9770::FUN_004b9770	match
+004ba6e0	Class_00732cd4::FUN_004b9930	equiv	equivcheck agrees, part: 316 runs, 66% of the blocks
 004ba780	Class_00732cd4::FUN_004b99d0	match
 004ba8c0	Class_00732d04::FUN_004b9b20	match
 004ba920	Class_00732cd4::FUN_004b9c00	match
+004bb040	Class_00732cd4::FUN_004ba360	equiv	equivcheck agrees: 225 runs, 100% of the blocks
+004bb340	Class_00732cd4::FUN_004ba660	equiv	equivcheck agrees: 194 runs, 100% of the blocks
 004bb390	Class_00732cd4::FUN_004ba6b0	match
 004bb3f0	Class_00732cd4::FUN_004ba710	match
 004bb430	Class_00732cd4::FUN_004ba750	match
@@ -1166,6 +1693,7 @@
 004bb6b0	Class_00732cf4::FUN_004baa30	match
 004bb730	Class_00732d04::FUN_004baab0	match
 004bb960	Class_00732d04::FUN_004bacf0	match
+004bb9b0	Class_00732cf4::FUN_004bad40	equiv	equivcheck agrees: 833 runs, 95% of the blocks
 004bbc20	Class_00732cf4::FUN_004bafb0	match
 004bbc70	Class_00732cf4::FUN_004b9b90	match
 004bbcd0	Class_00732ce4::FUN_004bb000	match
@@ -1364,29 +1892,71 @@
 004bd9d0	FUN_004bcd00	match
 004bd9f0	Class_00732d38::FUN_004bcd20	match
 004bda30	Class_00732d48::FUN_004bcd60	match
+004bda70	Class_00732d58::FUN_004bcda0	equiv	equivcheck agrees, part: 756 runs, 80% of the blocks
 004bdc30	Class_00732d58::FUN_004bcf60	match
+004bdc60	Class_00732d58::FUN_004bcf90	equiv	equivcheck agrees, part: 786 runs, 80% of the blocks
+004bde20	Class_00732d58::FUN_004bd150	equiv	equivcheck agrees, part: 738 runs, 80% of the blocks
+004bdfd0	Class_00732d58::FUN_004bd310	equiv	equivcheck agrees, part: 854 runs, 80% of the blocks
 004be180	Class_00732d58::FUN_004bd4d0	match
 004be190	FUN_004bd4e0	match
 004be360	FUN_004bd6b0	match
+004be440	FUN_004bd790	equiv	equivcheck agrees: 204 runs, 100% of the blocks
+004be530	FUN_004bd890	equiv	equivcheck agrees: 200 runs, 100% of the blocks
 004be600	Class_00733060::FUN_004bdae0	match
 004be620	Class_00733060::FUN_004bdb00	match
 004be650	Class_00733060::FUN_004bdb30	match
+004be660	Class_00733060::FUN_004bdb40	match
+004be6a0	Class_00733060::FUN_004bdb80	match
+004be6e0	Class_00733060::FUN_004bdbc0	equiv	equivcheck agrees: 220 runs, 100% of the blocks
 004be8b0	Class_00733060::FUN_004bdd90	match
+004be8c0	Class_00733060::FUN_004bdda0	equiv	equivcheck agrees, part: 967 runs, 88% of the blocks
 004beb20	Class_00733060::FUN_004be020	match
 004bef10	Class_00733060::FUN_004be4b0	match
+004bef50	Class_00733060::FUN_004be4f0	equiv	equivcheck agrees: 257 runs, 100% of the blocks
+004bef70	Class_00733060::FUN_004be510	equiv	equivcheck agrees: 212 runs, 100% of the blocks
+004bfac0	Class_00733060::FUN_004bf000	equiv	equivcheck agrees: 271 runs, 100% of the blocks
+004bfc10	Class_00733060::FUN_004bf160	equiv	equivcheck agrees: 254 runs, 100% of the blocks
+004bfd10	Class_00733060::FUN_004bf260	equiv	equivcheck agrees: 245 runs, 100% of the blocks
+004bfe10	FUN_004bf360	equiv	equivcheck agrees, part: 946 runs, 88% of the blocks
 004c00e0	FUN_004bf670	match
+004c09f0	Class_00733060::FUN_004c0040	match
 004c0a10	Class_0072bcf8::FUN_00416a30	match
+004c1880	Class_00733060::FUN_004c0f20	match
+004c1c10	Class_00733594::FUN_004c12d0	equiv	equivcheck agrees: 212 runs, 100% of the blocks
 004c1ca0	Class_00733594::FUN_004c1360	match
+004c1cd0	Class_00733594::FUN_004c1390	equiv	equivcheck agrees: 761 runs, 95% of the blocks
+004c1e00	Class_00733594::FUN_004c14c0	equiv	equivcheck agrees: 197 runs, 100% of the blocks
+004c1e60	Class_00733594::FUN_004c1520	equiv	equivcheck agrees: 220 runs, 100% of the blocks
 004c1ea0	Class_00733594::FUN_004c1560	match
 004c2150	Class_00733594::FUN_004c1820	match
+004c21b0	Class_00733594::FUN_004c1880	equiv	equivcheck agrees: 799 runs, 92% of the blocks
+004c22d0	Class_00733594::FUN_004c19a0	equiv	equivcheck agrees: 219 runs, 100% of the blocks
+004c2330	Class_00733594::FUN_004c1a00	equiv	equivcheck agrees: 220 runs, 100% of the blocks
+004c2370	Class_00733594::FUN_004c1a40	equiv	equivcheck agrees: 822 runs, 100% of the blocks
+004c2470	Class_00733594::FUN_004c1b40	equiv	equivcheck agrees: 213 runs, 100% of the blocks
+004c2530	Class_00733594::FUN_004c1c00	match
+004c26e0	Class_00733594::FUN_004c1e00	match
 004c2ad0	Class_00733594::FUN_004c2230	match
+004c2af0	Class_00733594::FUN_004c2250	equiv	equivcheck agrees: 231 runs, 100% of the blocks
+004c2bb0	Class_00733594::FUN_004c2310	equiv	equivcheck agrees: 236 runs, 100% of the blocks
 004c2c70	Class_00733594::FUN_004c23d0	match
+004c2e40	Class_00733594::FUN_004c25a0	match
 004c3070	Class_00733594::FUN_004c2820	match
+004c3550	Class_00733594::FUN_004c2d70	equiv	equivcheck agrees: 205 runs, 100% of the blocks
+004c35b0	Class_00733594::FUN_004c2dd0	equiv	equivcheck agrees: 253 runs, 100% of the blocks
+004c36d0	Class_00733594::LS_004c36d0	match
 004c3740	Class_00733594::FUN_004c2eb0	match
 004c3800	Class_00733594::FUN_004c2f70	match
+004c3c60	Class_00733594::FUN_004c3370	equiv	equivcheck agrees: 478 runs, 100% of the blocks
 004c3f30	Class_00733594::FUN_004c3680	match
+004c4970	Class_00733594::LS_004c4970	match
 004c4980	FUN_004c40e0	match
+004c49a0	FUN_004c4100	equiv	base and index swapped in addresses, the rest the same; equivcheck agrees: 209 runs, 100% of the blocks
 004c49f0	Class_00733594::FUN_004c4150	match
+004c4a10	Class_00733594::FUN_004c4170	equiv	equivcheck agrees: 294 runs, 100% of the blocks
+004c4af0	Class_00733594::FUN_004c4260	equiv	equivcheck agrees: 158 runs, 100% of the blocks
+004c4b20	Class_00733594::FUN_004c4290	equiv	equivcheck agrees: 152 runs, 100% of the blocks
+004c50f0	Class_00733594::LS_004c50f0	match
 004c5100	Class_00733594::FUN_004c48f0	match
 004c5160	FUN_004c4950	match
 004c5180	FUN_004c4970	match
@@ -1395,6 +1965,7 @@
 004c5250	FUN_004c4a20	match
 004c5270	Class_00733594::FUN_004c4a40	match
 004c52d0	FUN_004c4aa0	match
+004c52f0	Class_00733594::FUN_004c4ac0	equiv	equivcheck agrees: 236 runs, 100% of the blocks
 004c5350	FUN_004c4b20	match
 004c5370	Class_00733594::FUN_004c4b40	match
 004c53b0	FUN_004c4b80	match
@@ -1410,6 +1981,7 @@
 004c55b0	Class_00733594::FUN_004c4d90	match
 004c5600	Class_00733594::FUN_004c4de0	match
 004c5650	Class_00733594::FUN_004c4e30	match
+004c56a0	Class_00733594::LS_004c56a0	match
 004c56f0	Class_00733594::FUN_004c4e80	match
 004c5740	FUN_004c4ed0	match
 004c57a0	FUN_004c4f30	match
@@ -1421,17 +1993,31 @@
 004c5930	FUN_004c50c0	match
 004c5980	FUN_004c5110	match
 004c59d0	Class_00733594::FUN_004c5160	match
+004c5a20	Class_00733594::FUN_004c51b0	equiv	equivcheck agrees, part: 947 runs, 83% of the blocks
 004c5c70	Class_00733594::FUN_004c5400	match
+004c5d20	Class_00733594::FUN_004c54b0	equiv	equivcheck agrees: 225 runs, 100% of the blocks
 004c5db0	FUN_004c5540	match
+004c5dd0	Class_00733594::FUN_004c5560	equiv	equivcheck agrees, part: 964 runs, 67% of the blocks
+004c6240	Class_00733594::FUN_004c59f0	equiv	equivcheck agrees: 245 runs, 100% of the blocks
 004c6330	Class_00733594::FUN_004c5ae0	match
 004c6340	Class_00733594::FUN_004c5af0	match
+004c6390	Class_00733594::FUN_004c5b40	equiv	equivcheck agrees: 269 runs, 100% of the blocks
 004c6410	FUN_004c5bc0	match
+004c6440	FUN_004c5bf0	equiv	the early exits laid out apart in ours (and base and index swapped); equivcheck agrees: 296 runs, 100% of the blocks
+004c64d0	FUN_004c5c80	equiv	the early exits laid out apart in ours (and base and index swapped); equivcheck agrees: 244 runs, 100% of the blocks
+004c6550	FUN_004c5d00	equiv	the early exits laid out apart in ours (and base and index swapped); equivcheck agrees: 249 runs, 100% of the blocks
 004c65e0	FUN_004c5d90	match
 004c6620	FUN_004c5dd0	match
 004c6660	FUN_004c5e10	match
+004c66a0	FUN_004c5e50	equiv	the early exits laid out apart in ours (and base and index swapped); equivcheck agrees: 249 runs, 100% of the blocks
+004c6730	FUN_004c5ee0	equiv	the early exits laid out apart in ours (and base and index swapped); equivcheck agrees: 266 runs, 100% of the blocks
 004c67d0	FUN_004c5f80	match
 004c6820	FUN_004c5fd0	match
 004c6870	FUN_004c6020	match
+004c6900	FUN_004c60b0	equiv	the early exits laid out apart in ours (and base and index swapped); equivcheck agrees: 253 runs, 100% of the blocks
+004c6980	LS_004c6980	match
+004c69c0	LS_004c69c0	match
+004c6a00	LS_004c6a00	match
 004c6a40	FUN_004c6130	match
 004c6ae0	FUN_004c61d0	match
 004c6b30	FUN_004c6220	match
@@ -1440,10 +2026,13 @@
 004c6bc0	GetPositionX_303	match
 004c6bf0	GetPositionY_302	match
 004c6c20	GetPositionZ_301	match
+004c6c60	FUN_004c6380	equiv	the early exits laid out apart in ours (and base and index swapped); equivcheck agrees: 253 runs, 100% of the blocks
+004c6cd0	FUN_004c63f0	equiv	the early exits laid out apart in ours (and base and index swapped); equivcheck agrees, part: 695 runs, 52% of the blocks
 004c6d70	FUN_004c6490	match
 004c6de0	FUN_004c6500	match
 004c6e30	FUN_004c6550	match
 004c6e70	Class_00733594::FUN_004c6590	match
+004c6ec0	Class_00733594::FUN_004c65e0	equiv	equivcheck agrees: 242 runs, 100% of the blocks
 004c7010	Class_00733594::FUN_004c6730	match
 004c7020	Class_00733594::FUN_004c6750	match
 004c7030	Class_00733594::FUN_004c6770	match
@@ -1455,19 +2044,28 @@
 004c7170	FUN_004c68b0	match
 004c71a0	IsInList	match
 004c71e0	FUN_004c6920	match
+004c7230	SwapListUnits	equiv	registers and order of the copies; equivcheck agrees: 922 runs, 100% of the blocks
 004c73a0	FUN_004c6ae0	match
 004c73c0	Class_00733594::FUN_004c6b00	match
+004c7730	LS_004c7730	match
+004c7750	Class_00733b48::FUN_004c6eb0	equiv	equivcheck agrees: 867 runs, 96% of the blocks
+004c79e0	Class_00733b48::FUN_004c7160	equiv	equivcheck agrees: 236 runs, 100% of the blocks
 004c7a70	Type_004c25a0::FUN_004c71f0	match
 004c7ae0	Type_004c99a0::FUN_004c7260	match
 004c7dd0	Class_00733b90::FUN_004c7500	match
 004c7e00	Class_00733bc4::FUN_004c7530	match
+004c7e40	Class_00733bb4::FUN_004c7570	equiv	equivcheck agrees: 264 runs, 100% of the blocks
 004c88e0	Class_00733b90::FUN_004c8100	match
+004c8900	FUN_004c8120	equiv	equivcheck agrees: 228 runs, 100% of the blocks
 004c8b40	Class_00733b90::FUN_004c8230	match
 004c8b70	Class_00733b90::FUN_004c8260	match
 004c8bc0	Class_00733b90::FUN_004c82b0	match
 004c8bd0	Class_00733b90::FUN_004c82c0	match
 004c8be0	Class_00733b90::FUN_004c82d0	match
+004c8bf0	Class_00733b90::FUN_004c82e0	equiv	equivcheck agrees, part: 839 runs, 67% of the blocks
+004c9610	FUN_004c8f10	equiv	equivcheck agrees: 265 runs, 100% of the blocks
 004c96f0	Class_00733b90::FUN_004c8ff0	match
+004c9700	Class_00733b90::FUN_004c9000	equiv	equivcheck agrees: 264 runs, 100% of the blocks
 004c9790	Class_00733b90::FUN_004c9090	match
 004c97d0	Class_00733b90::FUN_004c90d0	match
 004c9810	Class_00733b90::FUN_004c9110	match
@@ -1476,32 +2074,58 @@
 004c98f0	Class_00733b90::FUN_004c91f0	match
 004c9920	Class_00733b90::FUN_004c9220	match
 004c9950	Class_00733b90::FUN_004c9250	match
+004c9a60	Class_00733b90::LS_004c9a60	match
+004c9a90	Class_00733b90::FUN_004c93a0	equiv	equivcheck agrees: 827 runs, 100% of the blocks
+004c9c30	Class_00733b90::FUN_004c9540	equiv	equivcheck agrees: 220 runs, 100% of the blocks
+004c9cc0	Class_00733b90::FUN_004c95d0	equiv	equivcheck agrees: 263 runs, 100% of the blocks
 004c9d50	Class_00733b90::FUN_004c9660	match
 004c9d70	Class_00733b90::FUN_004c9680	match
 004c9d90	Class_00733b90::FUN_004c96a0	match
 004c9da0	Class_00733b90::FUN_004c96b0	match
 004c9db0	Class_00733b90::FUN_004c96c0	match
+004ca420	Class_00733b90::FUN_004c99a0	equiv	equivcheck agrees, part: 877 runs, 42% of the blocks
+004ca6c0	Type_004c99a0::FUN_004c9c50	equiv	equivcheck agrees: 273 runs, 100% of the blocks
+004ca770	Class_00733b90::FUN_004c9d00	equiv	equivcheck agrees, part: 863 runs, 42% of the blocks
+004caa10	Class_00733b90::FUN_004c9fb0	equiv	equivcheck agrees, part: 834 runs, 52% of the blocks
+004cb1b0	Class_00733b90::FUN_004ca760	equiv	equivcheck agrees: 267 runs, 100% of the blocks
 004cb3c0	Class_00733b90::FUN_004ca940	match
+004cbc20	Class_00733b90::FUN_004cb390	match
+004cbc70	Class_00733b90::FUN_004cb3d0	match
+004cbcc0	Class_00733b90::FUN_004cb420	match
+004cbdf0	Class_00733b90::FUN_004cb510	match
 004cbfe0	Class_00733b90::FUN_004cb610	match
 004cbff0	Class_00733b90::FUN_004cb620	match
 004cc000	Class_00733b90::FUN_004cb630	match
 004cc010	Class_00733b90::FUN_004cb640	match
 004cc030	Class_00733b90::FUN_004cb660	match
+004cc3f0	LS_004cc3f0	match
+004cc430	FUN_004cba20	match
+004cc4d0	Class_00733b90::FUN_004cbae0	equiv	equivcheck agrees, part: 894 runs, 85% of the blocks
 004cc910	Class_00733b90::FUN_004cbf60	match
+004cc9d0	Class_00733b90::FUN_004cc020	equiv	equivcheck agrees: 870 runs, 91% of the blocks
+004ccb60	Class_00733b90::FUN_004cc200	equiv	equivcheck agrees, part: 819 runs, 63% of the blocks
 004ccf30	Class_00733b90::FUN_004cc640	match
+004ccfe0	Class_00733b90::FUN_004cc6f0	equiv	equivcheck agrees: 868 runs, 97% of the blocks
 004cd180	Class_00733b90::FUN_004cc8e0	match
 004cd1b0	Class_00733b90::FUN_004cc910	match
 004cd1d0	Class_00733b90::FUN_004cc930	match
+004cd1e0	Class_00733b90::FUN_004cc940	equiv	equivcheck agrees: 953 runs, 97% of the blocks
 004cd620	FUN_004ccdd0	match
 004cd660	FUN_004cce10	match
+004cd6a0	Class_00733b90::FUN_004cce50	equiv	equivcheck agrees: 974 runs, 96% of the blocks
 004cdb10	FUN_004cd310	match
 004cdb50	FUN_004cd350	match
 004cdb90	Class_00733b90::FUN_004cd390	match
+004cdba0	Class_00733b90::FUN_004cd3a0	equiv	equivcheck agrees, part: 938 runs, 81% of the blocks
+004cdd90	Class_00733b90::FUN_004cd620	equiv	equivcheck agrees: 881 runs, 97% of the blocks
+004ce110	Class_00733b90::FUN_004cda70	equiv	equivcheck agrees: 602 runs, 94% of the blocks
 004ce200	Class_00733b90::FUN_004cdb90	match
 004ce220	Class_00733b90::FUN_004cdbb0	match
 004ce240	Class_00733b90::FUN_004cdbd0	match
 004ce250	Class_00733b90::FUN_004cdbe0	match
 004ce270	Class_00733b90::FUN_004cdc00	match
+004ce290	Class_00733b90::FUN_004cdc20	equiv	equivcheck agrees, part: 847 runs, 51% of the blocks
+004ce6a0	Class_00733b90::FUN_004ce070	equiv	equivcheck agrees: 319 runs, 100% of the blocks
 004ce830	Class_00733b90::FUN_004ce220	match
 004ce850	Class_00733b90::FUN_004ce240	match
 004ce870	Class_00733b90::FUN_004ce260	match
@@ -1510,22 +2134,45 @@
 004ce8d0	Class_00733b90::FUN_004ce2c0	match
 004ce8f0	Class_00733b90::FUN_004ce2e0	match
 004ce940	Class_00733b90::FUN_004ce330	match
+004ce970	Class_00733b90::LS_004ce970	match
 004cf850	Class_00733b90::FUN_004cf3d0	match
+004cf860	Class_00733b90::FUN_004cf3e0	equiv	equivcheck agrees: 873 runs, 97% of the blocks
 004cf9f0	Class_00733b90::FUN_004cf5a0	match
 004cfa10	Class_00733b90::FUN_004cf5c0	match
+004cfa30	Class_00733b90::FUN_004cf5e0	equiv	equivcheck agrees, but: 580 runs, 91% of the blocks
+004cfca0	Class_00733b90::FUN_004cf8a0	equiv	equivcheck agrees: 236 runs, 100% of the blocks
 004cfd00	Class_00733b90::FUN_004cf900	match
 004cfd20	Class_00733b90::FUN_004cf920	match
 004cfd40	Class_00733b90::FUN_004cf940	match
 004cfe30	Class_00733b90::FUN_004cfa60	match
 004cfe50	Class_00733b90::FUN_004cfa80	match
 004cff00	Class_00733b90::FUN_004cfb30	match
+004cff70	Class_00733b90::LS_004cff70	match
+004cff90	Class_00733b90::FUN_004cfba0	equiv	equivcheck agrees: 284 runs, 100% of the blocks
+004d00b0	Class_00733b90::FUN_004cfcc0	equiv	equivcheck agrees, part: 881 runs, 75% of the blocks
 004d0360	FUN_004cffa0	match
+004d03a0	Class_00733b90::FUN_004cffe0	equiv	equivcheck agrees: 864 runs, 96% of the blocks
+004d0ed0	Class_00733b90::LS_004d0ed0	match
+004d0f60	Class_00733b90::LS_004d0f60	match
+004d1040	Class_00733b90::LS_004d1040	match
+004d1070	Class_00733b90::LS_004d1070	match
+004d1080	Class_00733b90::LS_004d1080	match
 004d15e0	FUN_004d0de0	match
+004d1660	Class_00733c70::FUN_004d0e60	equiv	equivcheck agrees: 237 runs, 100% of the blocks
 004d1c50	FUN_004d14a0	match
 004d1c90	FUN_004d14e0	match
+004d22d0	FUN_004d1800	equiv	the same work in other instructions (only there: lea 32:[-0x1]; only ours: none); equivcheck agrees: 956 runs, 100% of the blocks
+004d2540	FUN_004d1ab0	equiv	equivcheck agrees: 276 runs, 100% of the blocks
+004d2780	Class_00733bc4::FUN_004d1bb0	equiv	equivcheck agrees, part: 575 runs, 85% of the blocks
+004d2b70	Class_00732cc0::FUN_004d1fd0	equiv	equivcheck agrees: 236 runs, 100% of the blocks
 004d2cd0	Class_00733c60::FUN_004d2140	match
+004d2cf0	Class_00733c50::FUN_004d2710	equiv	equivcheck agrees: 353 runs, 100% of the blocks
+004d2d80	Class_0072cd70::FUN_0052e030	equiv	equivcheck agrees, part: 820 runs, 85% of the blocks
 004d2f80	Class_0072cd70::FUN_0052e210	match
 004d3000	Class_00733bc4::FUN_004d2280	match
+004d3030	Class_00733bb4::FUN_004d22b0	equiv	equivcheck agrees: 926 runs, 96% of the blocks
+004d3380	Class_00733bb4::FUN_004d2630	equiv	equivcheck agrees: 273 runs, 100% of the blocks
+004d3450	Class_00733c60::FUN_004d2160	equiv	equivcheck agrees: 229 runs, 100% of the blocks
 004d35a0	Type_004c99a0::FUN_004d2ad0	match
 004d3660	FUN_004d2ba0	match
 004d36d0	FUN_004d2c10	match
@@ -1542,7 +2189,142 @@
 004d3e80	FUN_004d3340	match
 004d3e90	FUN_004d3350	match
 004d4090	Class_00733ce4::FUN_004d3550	match
+004d4650	FUN_004d3b20	match
+004d4680	FUN_004d3b50	match
+004d6000	FUN_004d53b0	match
+004d69b0	FUN_004d5e10	match
+004d69e0	FUN_004d5e40	match
+004d6a10	FUN_004d5e70	match
+004d6a40	FUN_004d5ea0	match
+004d6a70	FUN_004d5ed0	match
+004d8150	FUN_004d7540	match
+004d8a70	FUN_004d7e90	match
+004d8aa0	FUN_004d7ec0	match
+004d8c80	FUN_004d8090	match
+004d8cb0	FUN_004d80c0	match
+004d9690	FUN_004d8ad0	match
+004d96c0	FUN_004d8b00	match
+004d96f0	FUN_004d8b30	match
+004d9720	FUN_004d8b60	match
+004d9750	FUN_004d8b90	match
+004d9780	FUN_004d8bc0	match
+004d97b0	FUN_004d8bf0	match
+004d97e0	FUN_004d8c20	match
+004d9810	Class_00733ce4::FUN_004d8c50	match
+004da0b0	FUN_004d93c0	match
+004da0e0	FUN_004d93f0	match
+004da110	LS_004da110	match
+004da140	FUN_004d9420	match
+004da170	FUN_004d9450	match
+004da1a0	FUN_004d9480	match
+004da1d0	FUN_004d94b0	match
+004da200	FUN_004d94e0	match
+004da230	FUN_004d9510	match
+004da260	FUN_004d9540	match
+004da290	FUN_004d9570	match
+004da5e0	FUN_004d97f0	match
+004da610	FUN_004d9820	match
+004da640	FUN_004d9850	match
+004da940	Class_00733ce4::FUN_004d9ad0	equiv	equivcheck agrees: 310 runs, 100% of the blocks
+004db4f0	FUN_004da6a0	match
+004db520	FUN_004da6d0	match
+004db550	FUN_004da700	match
 004db580	Class_00733ce4::FUN_004da730	match
+004df300	FUN_004df980	match
+004df330	FUN_004df9b0	match
+004df360	FUN_004df9e0	match
+004df390	FUN_004dfa10	match
+004df3c0	FUN_004dfa40	match
+004df3f0	FUN_004dfa70	match
+004df420	FUN_004dfaa0	match
+004df450	FUN_004dfad0	match
+004df480	FUN_004dfb00	match
+004df4b0	FUN_004dfb30	match
+004df4e0	FUN_004dfb60	match
+004df510	FUN_004dfb90	match
+004df540	FUN_004dfbc0	match
+004df570	FUN_004dfbf0	match
+004df5a0	FUN_004dfc20	match
+004df5d0	FUN_004dfc50	match
+004df600	FUN_004dfc80	match
+004df630	FUN_004dfcb0	match
+004df660	FUN_004dfce0	match
+004df690	FUN_004dfd10	match
+004df6c0	FUN_004dfd40	match
+004df6f0	FUN_004dfd70	match
+004df720	FUN_004dfda0	match
+004df750	FUN_004dfdd0	match
+004df780	FUN_004dfe00	match
+004df7b0	FUN_004dfe30	match
+004df7e0	FUN_004dfe60	match
+004df810	FUN_004dfe90	match
+004df840	FUN_004dfec0	match
+004df870	FUN_004dfef0	match
+004df8a0	FUN_004dff20	match
+004df8d0	FUN_004dff50	match
+004df900	FUN_004dff80	match
+004df930	FUN_004dffb0	match
+004df960	FUN_004dffe0	match
+004df990	FUN_004e0010	match
+004df9c0	FUN_004e0040	match
+004df9f0	FUN_004e0070	match
+004dfa20	FUN_004e00a0	match
+004dfa50	FUN_004e00d0	match
+004dfa80	FUN_004e0100	match
+004dfab0	FUN_004e0130	match
+004dfae0	FUN_004e0160	match
+004dfb10	FUN_004e0190	match
+004dfb40	FUN_004e01c0	match
+004dfb70	FUN_004e01f0	match
+004dfba0	FUN_004e0220	match
+004dfbd0	FUN_004e0250	match
+004dfc00	FUN_004e0280	match
+004dfc30	FUN_004e02b0	match
+004dfc60	FUN_004e02e0	match
+004dfc90	FUN_004e0310	match
+004dfcc0	FUN_004e0340	match
+004dfcf0	FUN_004e0370	match
+004dfd20	FUN_004e03a0	match
+004dfd50	FUN_004e03d0	match
+004dfd80	FUN_004e0400	match
+004dfdb0	FUN_004e0430	match
+004dfde0	FUN_004e0460	match
+004dfe10	FUN_004e0490	match
+004dfe40	FUN_004e04c0	match
+004dfe70	FUN_004e04f0	match
+004dfea0	FUN_004e0520	match
+004dfed0	FUN_004e0550	match
+004dff00	FUN_004e0580	match
+004dff30	FUN_004e05b0	match
+004dff60	FUN_004e05e0	match
+004dff90	FUN_004e0610	match
+004dffc0	FUN_004e0640	match
+004dfff0	FUN_004e0670	match
+004e0080	FUN_004e0700	match
+004e00b0	FUN_004e0730	match
+004e00e0	FUN_004e0760	match
+004e0110	FUN_004e0790	match
+004e0170	FUN_004e07f0	match
+004e01a0	FUN_004e0820	match
+004e01d0	FUN_004e0850	match
+004e0200	FUN_004e0880	match
+004e0230	FUN_004e08b0	match
+004e0260	FUN_004e08e0	match
+004e0290	FUN_004e0910	match
+004e02c0	LS_004e02c0	match
+004e02f0	FUN_004e0940	match
+004e0320	FUN_004e0970	match
+004e0de0	FUN_004e14c0	match
+004e0e10	FUN_004e14f0	match
+004e0e40	LS_004e0e40	match
+004e0e70	FUN_004e1520	match
+004e0ea0	FUN_004e1550	match
+004e0ed0	FUN_004e1580	match
+004e0f00	FUN_004e15b0	match
+004e0f30	FUN_004e15e0	match
+004e0f60	FUN_004e1610	match
+004e0f90	FUN_004e1640	match
+004e0fc0	FUN_004e1670	match
 004e22b0	Class_00733ce4::FUN_004e2a90	match
 004e22f0	Class_00733ce4::FUN_004e2ae0	match
 004e2330	Class_00733ce4::FUN_004e2b20	match
@@ -1550,13 +2332,61 @@
 004e2af0	Class_00733ce4::FUN_004e3320	match
 004e2b30	Class_00733ce4::FUN_004e3360	match
 004e2cc0	Class_00733ce4::FUN_004e3500	match
+004e3030	FUN_004e3870	match
+004e3060	FUN_004e38a0	match
 004e30d0	Class_00733ce4::FUN_004e3910	match
+004e3460	Class_00733ce4::FUN_004e3c90	equiv	equivcheck agrees: 274 runs, 100% of the blocks
+004e3530	Class_00733ce4::FUN_004e3d80	equiv	equivcheck agrees: 262 runs, 100% of the blocks
 004e3600	Class_00733ce4::FUN_004e3e70	match
 004e3640	Class_00733ce4::FUN_004e3eb0	match
+004e3680	Class_00733ce4::FUN_004e3ef0	equiv	equivcheck agrees: 250 runs, 100% of the blocks
+004e3e00	FUN_004e4670	match
+004e3e30	FUN_004e46a0	match
+004e3e60	FUN_004e46d0	match
+004e3e90	FUN_004e4700	match
+004e3ec0	FUN_004e4730	match
+004e3ef0	FUN_004e4760	match
+004e3f20	FUN_004e4790	match
 004e4a70	Class_00733da8::FUN_004e5270	match
+004e4f70	FUN_004e5760	match
 004e5a80	Class_00733da8::FUN_004e6260	match
+004e5cd0	Class_00733da8::FUN_004e64d0	equiv	equivcheck agrees, part: 736 runs, 86% of the blocks
 004e5eb0	Class_00733da8::FUN_004e66a0	match
 004e5ef0	Class_00733da8::FUN_004e66e0	match
+004e5f30	Class_00733da8::FUN_004e6720	equiv	equivcheck agrees: 257 runs, 100% of the blocks
+004e6000	Class_00733da8::FUN_004e6810	equiv	equivcheck agrees: 269 runs, 100% of the blocks
+004e6120	Class_00733da8::FUN_004e6930	equiv	equivcheck agrees: 289 runs, 100% of the blocks
+004e6240	Class_00733da8::FUN_004e6a60	equiv	equivcheck agrees, part: 454 runs, 52% of the blocks
+004e6ed0	FUN_004e7710	match
+004e6f00	FUN_004e7740	match
+004e6f30	FUN_004e7770	match
+004e6f60	FUN_004e77a0	match
+004e6f90	FUN_004e77d0	match
+004e7c30	FUN_004e84a0	match
+004e7c60	FUN_004e84d0	match
+004e7c90	FUN_004e8500	match
+004e7cc0	FUN_004e8530	match
+004e7cf0	Class_00733da8::FUN_004e8560	equiv	equivcheck agrees: 473 runs, 100% of the blocks
+004e9870	FUN_004ea140	match
+004e98a0	FUN_004ea170	match
+004e98d0	FUN_004ea1a0	match
+004e9900	FUN_004ea1d0	match
+004eaf80	FUN_004eb830	match
+004eafb0	FUN_004eb860	match
+004eafe0	FUN_004eb890	match
+004eb010	FUN_004eb8c0	match
+004eb920	FUN_004ec190	match
+004eb950	FUN_004ec1c0	match
+004eb980	FUN_004ec1f0	match
+004eb9b0	FUN_004ec220	match
+004eb9e0	FUN_004ec250	match
+004ebd80	FUN_004ec5f0	match
+004ebdb0	FUN_004ec620	match
+004ebde0	FUN_004ec650	match
+004ec420	FUN_004ecc70	match
+004ec450	FUN_004ecca0	match
+004ed430	FUN_004edc50	match
+004ed460	FUN_004edc80	match
 004ed490	Class_00733da8::FUN_004edcb0	match
 004ed530	Class_00733da8::FUN_004edd50	match
 004ed5d0	Class_00733ed4::FUN_004eddf0	match
@@ -1571,11 +2401,15 @@
 004edee0	Class_00733ed4::FUN_004ee690	match
 004edf30	Class_00733ed4::FUN_004ee6e0	match
 004ee0a0	FUN_004ee850	match
+004ee0d0	FUN_004ee880	match
+004ee100	FUN_004ee8b0	match
 004ee260	Class_00733fdc::FUN_004eea20	match
 004ee3b0	FUN_004eeb70	match
 004ee3e0	FUN_004eeba0	match
+004ee410	Class_00733fdc::FUN_004eebd0	equiv	equivcheck agrees: 264 runs, 100% of the blocks
 004ee4b0	Class_00733fdc::FUN_004eec70	match
 004ee650	Class_00733fdc::FUN_004eee10	match
+004ee6d0	Class_00733fdc::FUN_004eee90	equiv	equivcheck agrees: 244 runs, 100% of the blocks
 004ee760	Class_00733fdc::FUN_004eef30	match
 004ef010	FUN_004ef800	match
 004ef040	FUN_004ef830	match
@@ -1589,15 +2423,26 @@
 004ef3c0	Class_007340e4::FUN_004efc20	match
 004ef4b0	FUN_004efd10	match
 004ef4e0	FUN_004efd40	match
+004ef510	Class_007340e4::FUN_004efd70	equiv	equivcheck agrees: 262 runs, 100% of the blocks
+004ef610	Class_007340e4::FUN_004efe60	equiv	equivcheck agrees: 845 runs, 95% of the blocks
 004ef760	Class_007340e4::FUN_004f0030	match
 004ef770	Class_007340e4::FUN_004f0040	match
 004ef7d0	Class_007340e4::FUN_004f00a0	match
 004efa50	FUN_004f0360	match
+004efa90	Class_007340e4::FUN_004f03a0	equiv	equivcheck agrees: 853 runs, 95% of the blocks
 004efbb0	Class_007340e4::FUN_004f04f0	match
+004efc10	FUN_004f0550	match
+004efc50	LS_004efc50	match
+004efc80	LS_004efc80	match
+004eff40	Class_007341ec::FUN_004f08d0	match
 004f0010	FUN_004f09a0	match
 004f01d0	Class_007341ec::FUN_004f0b80	match
+004f0270	Class_007341ec::FUN_004f0c20	match
 004f1240	FUN_004f1380	match
+004f1490	Class_007341ec::FUN_004f1580	match
+004f1c50	Class_007341ec::FUN_004f1d60	match
 004f1d00	Class_007341ec::FUN_004f1e00	match
+004f1d10	Class_007341ec::FUN_004f1e10	equiv	equivcheck agrees: 207 runs, 100% of the blocks
 004f2230	FUN_004f22d0	match
 004f22b0	Class_007341ec::FUN_004f2310	match
 004f22f0	Class_007341ec::FUN_004f2350	match
@@ -1605,14 +2450,32 @@
 004f2350	Class_007342f8::FUN_004f23d0	match
 004f2380	Class_007342f8::FUN_004f2400	match
 004f23b0	Class_007342f8::FUN_004f2430	match
+004f23c0	Class_007342f8::FUN_004f2440	match
+004f2490	FUN_004f2500	match
+004f2590	FUN_004f2610	match
+004f25b0	FUN_004f2630	match
+004f25f0	FUN_004f2680	match
+004f2610	FUN_004f26a0	match
 004f2650	Class_007343b0::FUN_004f26f0	match
+004f2b10	Class_007343b0::FUN_004f2b90	match
 004f2bc0	Class_007343b0::FUN_004f2c30	match
 004f33a0	Class_007343b0::FUN_004f34c0	match
 004f3400	Class_007343b0::FUN_004f3510	match
 004f3460	Class_007343b0::FUN_004f3560	match
 004f3470	Class_007343b0::FUN_004f3570	match
+004f4960	FUN_004f4ac0	match
 004f4a50	Class_007343b0::FUN_004f4bb0	match
 004f4b50	Class_00734448::FUN_004f4ca0	match
+004f50d0	FUN_004f5290	match
+004f5100	FUN_004f52c0	match
+004f5130	FUN_004f52f0	match
+004f5160	FUN_004f5320	match
+004f5190	FUN_004f5350	match
+004f51c0	FUN_004f5380	match
+004f51f0	FUN_004f53b0	match
+004f5220	FUN_004f53e0	match
+004f5250	FUN_004f5410	match
+004f5280	FUN_004f5440	match
 004f52b0	Class_00734448::FUN_004f5470	match
 004f5710	FUN_004f58a0	match
 004f5e30	FUN_004f5fd0	match
@@ -1625,6 +2488,9 @@
 004f5f80	Class_00734448::FUN_004f6120	match
 004f5fc0	Class_00734448::FUN_004f6160	match
 004f6040	Class_00734448::FUN_004f61e0	match
+004f6370	FUN_004f6510	match
+004f63a0	FUN_004f6540	match
+004f63d0	FUN_004f6570	match
 004f6400	Class_00734550::FUN_004f65a0	match
 004f68a0	FUN_004f6ac0	match
 004f68d0	FUN_004f6af0	match
@@ -1640,11 +2506,21 @@
 004f6f30	Class_00733ed4::FUN_004ee630	match
 004f6f60	Class_00734550::FUN_004f7170	match
 004f7030	Class_00734550::FUN_004f7240	match
+004f74c0	FUN_004f77a0	match
+004f74f0	FUN_004f77d0	match
+004f7580	FUN_004f7870	match
+004f75a0	FUN_004f7890	match
+004f75e0	FUN_004f78e0	match
+004f7610	FUN_004f7910	match
 004f8090	Class_00734658::FUN_004f83a0	match
 004f80a0	Class_00734658::FUN_004f83b0	match
 004f80b0	Class_00734658::FUN_004f83c0	match
 004f8c70	Class_0073b520::FUN_004f8f20	match
 004f8d60	FUN_004f9010	match
+004f9720	LS_004f9720	match
+004f9750	LS_004f9750	match
+004f9780	LS_004f9780	match
+004f97b0	LS_004f97b0	match
 004f97e0	Class_00734658::FUN_004f93c0	match
 004fa000	Class_00734658::FUN_004f9be0	match
 004fa050	Class_00734658::FUN_004f9c20	match
@@ -1660,7 +2536,12 @@
 004fe8d0	FUN_004fdda0	match
 004fe900	FUN_004fddd0	match
 004fe930	FUN_004fde00	match
+004fe960	LS_004fe960	match
+004fe990	LS_004fe990	match
+004fe9c0	LS_004fe9c0	match
+004fe9f0	LS_004fe9f0	match
 004fea20	FUN_004fde90	match
+004fea50	LS_004fea50	match
 004fea80	FUN_004fdec0	match
 004feab0	FUN_004fdef0	match
 004feae0	FUN_004fdf20	match
@@ -1695,6 +2576,7 @@
 00506520	FUN_00505ca0	match
 00506c10	FUN_005063c0	match
 00506c40	FUN_005063f0	match
+00506e30	FUN_005065e0	match
 00507dc0	FUN_005075b0	match
 00507df0	FUN_005075e0	match
 00507e20	FUN_00507610	match
@@ -1721,6 +2603,7 @@
 00509910	FUN_00509000	match
 00509940	FUN_00509030	match
 00509970	FUN_00509060	match
+005099a0	Class_00734658::FUN_00509090	match
 00509bb0	FUN_005092a0	match
 00509be0	FUN_005092d0	match
 00509c10	FUN_00509300	match
@@ -1764,6 +2647,7 @@
 00511b60	FUN_00510d70	match
 00511b90	FUN_00510da0	match
 00511bc0	FUN_00510dd0	match
+00511bf0	FUN_00510e00	match
 00511d80	FUN_00510f90	match
 00511db0	FUN_00510fc0	match
 00511de0	FUN_00510ff0	match
@@ -1781,6 +2665,7 @@
 00516710	FUN_005152f0	match
 00516740	FUN_00515320	match
 00516770	FUN_00515350	match
+00516cf0	LS_00516cf0	match
 00517e20	Class_00734a04::FUN_005168a0	match
 005182a0	Class_00734abc::FUN_00516d10	match
 005182e0	Class_00734abc::FUN_00516d40	match
@@ -1836,7 +2721,7 @@
 0051b140	Class_00734d1c::FUN_00519df0	match
 0051b160	Class_00734d1c::FUN_00519e10	match
 0051b300	Class_00734d1c::FUN_0051a010	match
-0051b310	FUN_0051a020	match
+0051b310	FUN_006c5050	match
 0051b660	Class_00734db4::FUN_0051a340	match
 0051c700	FUN_0051b160	match
 0051c780	Class_00734e68::FUN_0051b1e0	match
@@ -1844,6 +2729,7 @@
 00520470	Type_00734f00::FUN_0051ee80	match
 00520500	Class_00734e68::FUN_0051ef10	match
 00521d70	FUN_005206a0	match
+00521e20	Class_00734f14::FUN_00520750	match
 00522100	Class_00734f14::FUN_00520a60	match
 00523fc0	FUN_005228f0	match
 00523ff0	FUN_00522950	match
@@ -1864,12 +2750,35 @@
 00524ca0	Class_00734fbc::FUN_00523500	match
 00524d70	Class_00734fbc::FUN_005235c0	match
 00526200	Type_006cde90::FUN_006cde90	match
+00526590	FUN_00524b20	match
+005265c0	Class_00734e4c::FUN_00524b50	match
+005265f0	LSClass_0074fc38::LS_005265f0	match
+00526660	Class_00733ec0::FUN_00524c30	match
+005266b0	Class_00733d90::FUN_00524c80	match
+00526710	Class_00733eb0::FUN_00524cf0	match
+00526e90	LSClass_00751158::LS_00526e90	match
+00526ee0	Class_00733ec0::FUN_005254a0	match
+00526f50	Class_00733d80::FUN_00525510	match
+00526f90	Class_00733d90::FUN_00525550	match
+00527000	LSClass_0074facc::LS_00527000	match
+00527050	Class_00733eb0::FUN_005255d0	match
+00527090	Class_00734390::FUN_00525610	match
+00527150	Class_0073494c::FUN_005256e0	match
+005271b0	Class_00734968::FUN_00525750	match
+005271f0	Class_00734a9c::FUN_00525790	match
+00527270	Class_00734f00::FUN_00525810	match
+00527370	Class_00734aac::FUN_00525920	match
 00527990	Class_0073a978::FUN_0056d440	match
+00528170	FUN_005267a0	match
+00528370	Class_00735100::FUN_005269f0	match
+005283a0	Class_00735100::FUN_00526a20	match
 00528410	Class_00735110::FUN_00528150	match
-00528d70	FUN_005273f0	match
+00528470	Class_00735100::FUN_00526aa0	match
+00528800	Class_00735100::FUN_00526e50	match
 005292e0	FUN_005279e0	match
 00529760	Class_00735110::FUN_00527e90	match
 005297e0	Class_00735110::FUN_00527f10	match
+00529c50	Class_00735134::FUN_005283f0	match
 0052a210	Class_00735134::FUN_005289b0	match
 0052aac0	Class_00735134::FUN_00529640	match
 0052d130	Class_00735134::FUN_0052bf90	match
@@ -1894,6 +2803,8 @@
 0052ee80	Class_00735148::LS_0052ee80	match
 0052ee90	Class_00735148::LS_0052ee90	match
 0052eea0	Class_00735148::FUN_0052e350	match
+0052eed0	Class_00735148::FUN_0052e380	match
+0052ef20	Class_00735148::FUN_0052e3e0	match
 0052efc0	Class_00735148::FUN_0052e490	match
 0052f000	Class_00735148::FUN_0052e4d0	match
 0052f050	Class_00735148::FUN_0052e510	match
@@ -1910,6 +2821,8 @@
 0052f3b0	FUN_0052e860	match
 0052f3d0	Class_007355e0::FUN_0052e880	match
 0052f440	Class_007355e0::FUN_0052e8f0	match
+0052f4c0	Class_007355e0::FUN_0052e980	match
+0052f610	Class_007355e0::FUN_0052eaf0	match
 0052f9a0	Class_007355e0::FUN_0052ee40	match
 005312c0	Class_007355e0::FUN_00530850	match
 00531370	Class_007355e0::FUN_00530900	match
@@ -1929,6 +2842,12 @@
 00531ba0	Class_007355e0::FUN_00530e80	match
 00531be0	FUN_00530ec0	match
 00531c00	Class_007355e0::FUN_00530ee0	match
+00531d00	LS_00531d00	match
+00531d20	Class_007355e0::LS_00531d20	match
+00531d30	LS_00531d30	match
+00531d50	Class_007355e0::LS_00531d50	match
+00531d60	LS_00531d60	match
+00531d90	LS_00531d90	match
 00531db0	Class_007355e0::FUN_00531030	match
 00531dc0	FUN_00531040	match
 00531de0	Class_007355e0::FUN_00531060	match
@@ -1997,20 +2916,31 @@
 00535cc0	Class_00735bc4::FUN_00535150	match
 00535cd0	FUN_00535160	match
 00535cf0	Class_00735bc4::FUN_00535180	match
+00535d00	Class_0073619c::FUN_00535190	match
+00535d50	LSType_00715ff0::LS_00535d50	match
 00535d70	Class_0073619c::FUN_005351e0	match
 00535da0	Type_00535210::FUN_00535210	match
 00535e00	Type_00535210::FUN_00535270	match
 00535e10	Type_006ce670::FUN_00535280	match
 00535e40	Class_0073619c::FUN_005352b0	match
+00535ec0	FUN_005353a0	match
 00535f50	Class_0073619c::FUN_00535440	match
+00535fe0	Class_0073d078::FUN_005354e0	match
+00536040	FUN_00535550	match
+00536110	Class_0073619c::FUN_00535630	match
+005361a0	LSType_00715ff0::FUN_005356c0	match
 005361b0	Type_006fe590::FUN_00535370	match
+005361e0	Class_00733b90::FUN_005356d0	match
+005361f0	Class_0073619c::LS_005361f0	match
 00536360	Class_0073619c::FUN_00535880	match
 00536380	Class_0073619c::FUN_005358a0	match
+005363a0	Class_0073619c::FUN_005358c0	match
 005363f0	Class_0073619c::FUN_00535910	match
 00536420	Class_0073619c::FUN_00535940	match
 00536430	Class_0073619c::FUN_00535950	match
 00536440	Class_0073619c::FUN_00535960	match
 00536460	Class_0073619c::FUN_00535980	match
+00536480	Class_0073619c::LS_00536480	match
 005364a0	Class_0073619c::FUN_005359e0	match
 00536660	Class_0073619c::FUN_00535bb0	match
 00536690	Class_0073619c::FUN_00535be0	match
@@ -2031,9 +2961,16 @@
 00536b70	FUN_005360c0	match
 00536b90	Type_006ce670::FUN_005360e0	match
 00536bc0	Class_0073619c::FUN_00536110	match
+00536c30	Class_0073619c::FUN_00536180	match
+00536d20	Type_006ce670::FUN_00536270	match
 00536d60	Type_006ce670::FUN_005362b0	match
 00536da0	Type_006ce670::FUN_005362f0	match
 00536de0	Type_006ce670::FUN_00536330	match
+00536e20	Type_006ce670::FUN_00536370	match
+00536e60	Type_0047ae00::FUN_005363b0	match
+00537010	Class_0073619c::LS_00537010	match
+00537050	Class_0073619c::FUN_00536560	match
+00537090	LSType_00715ff0::FUN_005365a0	match
 00537100	Class_0073619c::FUN_00536610	match
 00537130	Class_0073619c::FUN_00536640	match
 00537190	Wait	match
@@ -2069,9 +3006,13 @@
 005378d0	Class_0073a940::FUN_00536df0	match
 005378e0	DistanceTo	match
 00537910	Class_0073619c::FUN_00536e30	match
+00537960	GetPositionX_4	match
 00537a00	Class_00730aec::FUN_00536f20	match
 00537a30	Class_00730aec::FUN_00536f50	match
 00537a40	Class_00730aec::FUN_00536f60	match
+00537a50	Class_00730aec::LS_00537a50	match
+00537a60	GetPositionY_3	match
+00537b00	GetPositionZ_2	match
 00537ba0	GetHighestPlayerNumber	match
 00537bd0	IsPlayer	match
 00537c00	FUN_005370f0	match
@@ -2090,6 +3031,7 @@
 00537ed0	FUN_005373c0	match
 00537f00	FUN_005373f0	match
 00537f30	FUN_00537420	match
+00537f60	LS_00537f60	match
 00537f90	FUN_00537450	match
 00537fc0	FUN_00537480	match
 00538000	GetBuildingKind	match
@@ -2097,18 +3039,35 @@
 00538040	FUN_00537500	match
 00538060	GetHeading	match
 00538080	Class_00730aec::FUN_00537540	match
+00538090	LS_00538090	match
+005380c0	LS_005380c0	match
+00538120	LS_00538120	match
+00538140	Class_0073619c::LS_00538140	match
 00538150	Type_006ce730::FUN_00537550	match
 00538160	Type_006ce730::FUN_00537560	match
 00538190	Type_00537590::FUN_005375c0	match
 005381c0	Type_00537590::FUN_00537590	match
 005381f0	Type_00537590::FUN_005375f0	match
+00538210	FUN_006ce790	match
 00538230	FUN_00537610	match
 00538250	FUN_00537630	match
 00538270	FUN_00537650	match
 005382a0	Type_00537590::FUN_00537680	match
 005382c0	Class_00751cf0::FUN_005376a0	match
+005382e0	Class_00736760::FUN_005376c0	match
+00538340	Class_00736760::FUN_00537720	match
+00538400	Class_00736760::LS_00538400	match
+00538660	FUN_005379a0	match
+005387d0	FUN_00537b40	match
+00538a40	Class_00736768::FUN_00537df0	match
 00538da0	FUN_00538180	match
+00538f00	Type_005381f0::FUN_005382e0	match
+00539010	Class_0073679c::FUN_00544ee0	match
+00539050	Class_0073678c::FUN_005383f0	match
 005390b0	Type_005381f0::FUN_00538460	match
+005391a0	FUN_00538560	match
+005393a0	FUN_00538790	match
+00539650	Type_005381f0::LS_00539650	match
 00539dc0	Type_005381f0::FUN_00539290	match
 00539e00	Type_005381f0::FUN_005392d0	match
 00539e40	Type_005381f0::FUN_00539310	match
@@ -2132,6 +3091,7 @@
 005455e0	Class_007367d0::FUN_00544f50	match
 00545650	Class_007367d0::FUN_00544fc0	match
 00545780	Class_00730aec::FUN_0049bd80	match
+00545ae0	Class_007367d0::FUN_005454d0	match
 00545cc0	Class_007367d0::FUN_005456e0	match
 005462a0	Class_007367d0::FUN_00545d10	match
 00546650	Class_007367d0::FUN_005460e0	match
@@ -2157,7 +3117,9 @@
 00547040	Class_007372b8::FUN_00546be0	match
 00547080	Class_007372b8::FUN_00546c20	match
 00547780	Class_007372b8::FUN_00547360	match
+00547e20	Class_007372b8::FUN_00547a70	match
 00547e80	Class_007372b8::FUN_00547ad0	match
+00547f50	Class_007372b8::FUN_00547ba0	match
 005487e0	FUN_00548450	match
 005488f0	Class_007372b8::FUN_00548560	match
 00548b10	Class_007372b8::FUN_005487b0	match
@@ -2184,41 +3146,88 @@
 0054c0b0	FUN_0054bf50	match
 0054c3f0	Class_007372a8::FUN_0054c310	match
 0054c4a0	Class_007372a8::FUN_0054c3f0	match
+0054c510	Type_0054c470::FUN_0054c470	match
+0054c530	Class_007377e4::FUN_0054c490	match
+0054c570	FUN_0054c4d0	match
+0054c9f0	Class_007377f4::FUN_0054ca70	match
+0054cc30	Class_007377f4::FUN_0054cce0	match
+0054cc40	Class_007377f4::FUN_0054ccf0	match
+0054dc30	Class_007377f4::FUN_0054dd60	match
+0054e2d0	Type_0054c470::FUN_0054e430	match
 0054e5a0	FUN_0054e710	match
+0054e5c0	Class_007377f4::FUN_0054e730	match
 0054e5d0	FUN_0054e740	match
+0054e5f0	Class_007377f4::FUN_0054e760	match
 0054e600	FUN_0054e770	match
+0054e620	Class_007377f4::FUN_0054e790	match
 0054e650	FUN_0054e7c0	match
+0054e670	Class_007377f4::FUN_0054e7e0	match
 0054e6b0	FUN_0054e820	match
+0054e6d0	Class_007377f4::FUN_0054e840	match
 0054e710	FUN_0054e880	match
 0054e750	FUN_0054e8c0	match
 0054e770	Class_00735bc4::FUN_005343a0	match
 0054e780	FUN_0054e8e0	match
+0054e7a0	Class_007377f4::FUN_0054e900	match
 0054e7e0	FUN_0054e940	match
+0054e800	Class_007377f4::FUN_0054e960	match
 0054e810	FUN_0054e970	match
+0054e830	Class_007377f4::FUN_0054e990	match
 0054e840	FUN_0054e9a0	match
 0054e8b0	FUN_0054ea10	match
+0054e8d0	Class_007377f4::FUN_0054ea30	match
 0054e8e0	FUN_0054ea40	match
+0054e900	Class_007377f4::FUN_0054ea60	match
 0054e910	FUN_0054ea70	match
+0054e930	Class_007377f4::FUN_0054ea90	match
 0054e960	FUN_0054eac0	match
 0054ea60	FUN_0054ebc0	match
+0054ea80	Class_007377f4::FUN_0054ebe0	match
 0054eac0	FUN_0054ec20	match
 0054ebf0	FUN_0054ed50	match
 0054ed30	FUN_0054eeb0	match
+0054ed50	Class_007377f4::LS_0054ed50	match
 0054ed60	FUN_0054eee0	match
 0054ed90	FUN_0054ef10	match
+0054edb0	Class_007377f4::FUN_0054ef30	match
 0054edd0	FUN_0054ef50	match
 0054eeb0	FUN_0054f040	match
+0054eed0	Class_007377f4::FUN_0054f060	match
+0054f5e0	Class_00737dc0::FUN_0054c690	match
+0054f6a0	Type_0054c470::FUN_0054f810	match
 0054f7b0	Class_0073d150::FUN_0054f920	match
 0054f970	Class_00737df8::FUN_0054faf0	match
 0054f990	Class_00737df8::FUN_0054fb10	match
 0054f9c0	Class_00737df8::FUN_0054fb40	match
+0054f9d0	Class_00737df8::FUN_0054fb50	match
+0054fa10	Class_00737df8::FUN_0054fb90	match
 0054fd10	Class_00737df8::FUN_0054feb0	match
+00550070	Class_0072e3d8::FUN_0045bf40	match
 00550170	Class_0072e3d8::FUN_0045c000	match
 005501b0	Class_0072e3d8::FUN_0045c070	match
 005501f0	Class_0072e3d8::FUN_0045c0b0	match
+00552790	LS_00552790	match
+00552800	LS_00552800	match
+00552870	LS_00552870	match
+005528e0	LS_005528e0	match
+00552940	LS_00552940	match
+005529a0	LS_005529a0	match
+00552a00	LS_00552a00	match
+00552a40	LS_00552a40	match
+00552bd0	LS_00552bd0	match
+00552cf0	LS_00552cf0	match
+00553290	LS_00553290	match
+005532c0	LS_005532c0	match
+005532f0	LS_005532f0	match
+00553320	LS_00553320	match
+00553390	LS_00553390	match
+005533d0	LS_005533d0	match
+00553440	LS_00553440	match
 00553570	Class_00738318::FUN_00550180	match
 00553b00	Class_0073832c::FUN_005507a0	match
 00553b30	Class_0073832c::FUN_005507d0	match
+00553b60	Class_0073832c::FUN_00550800	match
+00553bd0	Class_0073832c::FUN_00550880	match
 005540b0	Class_0073832c::FUN_00550db0	match
 00554240	Class_0073832c::FUN_00550f50	match
 00554350	Class_0073832c::FUN_00551060	match
@@ -2234,7 +3243,11 @@
 00557440	Class_007387c8::FUN_005542b0	match
 00557540	Class_007387c8::FUN_005543b0	match
 005578b0	Class_00738d7c::FUN_00554730	match
+005579b0	Class_00738d7c::FUN_00554840	match
+00557bd0	Class_00738d7c::FUN_00554a90	match
 00559e20	Class_0073933c::FUN_00556340	match
+00559ea0	Class_0073933c::FUN_005563d0	match
+00559f80	Class_0073933c::FUN_005564b0	match
 0055a010	Class_0073933c::FUN_00556540	match
 0055a110	Class_0073933c::FUN_00556660	match
 0055a790	Class_0073933c::FUN_00556d00	match
@@ -2302,6 +3315,7 @@
 0056b240	Type_00568a30::FUN_00568a30	match
 0056b360	Type_00568a30::FUN_00568b50	match
 0056b720	Type_00568f70::FUN_00568f70	match
+0056bcc0	FUN_00569510	match
 0056c190	Class_0073ae70::FUN_00569a10	match
 0056c1d0	Class_0073ae70::FUN_00569a50	match
 0056c230	FUN_00569ab0	match
@@ -2309,13 +3323,16 @@
 0056c3d0	FUN_00569c70	match
 0056c4b0	FUN_00569d50	match
 0056e5b0	FUN_0056bf40	match
+0056f110	Class_0073a9b8::FUN_0056cb30	match
 0056f180	Class_00733c70::FUN_0056cbb0	match
 0056f1a0	Class_0073a978::FUN_0056ccb0	match
 0056f3c0	Class_0073a910::FUN_0056d150	match
 0056f4e0	Class_0073a920::FUN_0056d330	match
 0056f580	Class_0073a910::FUN_0056d3e0	match
+0056f5e0	Class_0073a9f0::FUN_0056d4a0	match
 0056f9a0	Class_0073a9fc::FUN_0056d8d0	match
 0056fa10	Class_0073a9fc::FUN_0056d950	match
+0056fbd0	Class_0073a9fc::FUN_0056db40	match
 0056fd90	Class_0073a9fc::FUN_0056dd30	match
 00570430	Class_0073a9fc::FUN_0056e3f0	match
 005706e0	Class_0073a9fc::FUN_0056e6a0	match
@@ -2326,6 +3343,7 @@
 00570da0	Class_0073a9fc::FUN_0056ed70	match
 00570e60	Class_0073a9fc::FUN_0056ee40	match
 00571000	Class_0073a9fc::FUN_0056efe0	match
+005723f0	Class_0073aa14::FUN_00570440	match
 005726c0	Class_0073aa14::FUN_00570720	match
 00572720	Class_0073a9f0::FUN_00570790	match
 00573550	FUN_005715c0	match
@@ -2349,10 +3367,21 @@
 00573e90	FUN_00571f20	match
 00573eb0	FUN_00571f40	match
 00573ed0	FUN_00571f60	match
+00574190	FUN_00572240	match
 005741d0	FUN_00572280	match
+00574210	LS_00574210	match
+00574220	LS_00574220	match
+00574230	LS_00574230	match
+00574240	FUN_005722c0	match
+00574320	FUN_005723a0	match
+00574370	LS_00574370	match
+00574390	LS_00574390	match
 005743c0	FUN_005723f0	match
+00574440	FUN_00572470	match
 005744a0	FUN_005724d0	match
 00574510	FUN_00572540	match
+00574520	LS_00574520	match
+00574550	LS_00574550	match
 00574580	FUN_00572550	match
 00574590	FUN_00572560	match
 005745a0	FUN_00572570	match
@@ -2366,6 +3395,11 @@
 00574a90	FUN_00572a60	match
 00574ac0	FUN_00572a90	match
 00574b10	FUN_00572ae0	match
+00574b40	FUN_00572b10	match
+00574bc0	LS_00574bc0	match
+00574be0	LS_00574be0	match
+00574c10	LS_00574c10	match
+00574c50	LS_00574c50	match
 00575410	TableEntry::FUN_00573450	match
 00575470	TableEntry::FUN_005734b0	match
 005754f0	TableEntry::FUN_00573530	match
@@ -2378,6 +3412,7 @@
 005758e0	Class_0073aa64::FUN_00573920	match
 00575cf0	Class_0073aa64::FUN_00573d30	match
 00576880	Class_0073aa64::FUN_005748e0	match
+00577900	Class_0073aa64::FUN_005759c0	match
 00578f80	Class_0073aa64::FUN_00576ee0	match
 005790a0	Class_0073aa64::FUN_00577000	match
 00579b10	Class_0073aac8::FUN_00577c30	match
@@ -2386,7 +3421,10 @@
 0057a1f0	Class_0073aac8::FUN_005781d0	match
 0057a230	Class_0073aab8::FUN_00573820	match
 0057a270	FUN_00578250	match
+0057a280	FUN_00578260	match
+0057aa40	Class_0073ab3c::FUN_00578b10	match
 0057add0	Class_0073ab3c::FUN_00578e90	match
+0057b280	Class_0073ab3c::FUN_00579570	match
 0057b610	Class_0073ab3c::FUN_00579900	match
 0057b980	Class_0073ab3c::FUN_00579c80	match
 0057bfb0	Class_0073ab3c::FUN_0057a420	match
@@ -2416,6 +3454,8 @@
 00588ba0	SetMilitaryUnitsLimit	match
 00588d80	SetScriptData	match
 00588dc0	GetScriptData	match
+00588e00	GetScriptUnit_468	match
+00588e40	LS_00588e40	match
 00588e80	GetScriptUnit_467	match
 00589080	GiveAllUnitsTo_465	match
 00589280	GiveAllBuildingsTo_463	match
@@ -2444,6 +3484,12 @@
 00589ec0	GetMaxTemperature	match
 00589f70	RegenerateTemperature	match
 00589fb0	ChangePlayer	match
+0058a050	BeginRecord	match
+0058a0d0	EndRecord	match
+0058a150	BeginQuickRecord	match
+0058a1d0	EndQuickRecord	match
+0058a250	RepeatRecordExecution	match
+0058a2d0	ExecuteRecord	match
 0058a350	Class_0073ab3c::FUN_00588000	match
 0058a510	Class_0073ab3c::FUN_005881b0	match
 0058a960	SetName	match
@@ -2451,9 +3497,20 @@
 0058a9d0	FUN_005885f0	match
 0058b860	GetIFF	match
 0058b890	GetNumber	match
+0058b8c0	GetSideColor	match
+0058b8f0	SetSideColor	match
 0058b920	EnableResearch	match
 0058b950	AddResearch	match
 0058b9b0	EnableBuilding	match
+0058b9e0	EnableCommand	match
+0058ba10	IsCommandEnabled	match
+0058ba40	IsCommandDisabled	match
+0058ba70	SetBuildingTypeRecyclePercent	match
+0058baa0	GetBuildingTypeRecyclePercent	match
+0058bad0	SetDefaultUnitsRecyclePercent	match
+0058bb00	GetDefaultUnitsRecyclePercent	match
+0058bb30	SetObjectRecyclePercent	match
+0058bb80	GetObjectRecyclePercent	match
 0058bc30	CreateDefaultUnit	match
 0058bcf0	GetRace	match
 0058bd20	ChooseEnemy	match
@@ -2478,6 +3535,13 @@
 0058c970	CommandFlyForSupply	match
 0058c9f0	CommandSetTransporterSupplyCenter	match
 0058cab0	CommandMoveToSupplyCenterForLoading	match
+0058cb30	CommandTransporterGetUnit	match
+0058cbf0	CommandTransporterPutUnit	match
+0058cc70	CommandTransporterPutUnitToPoint	match
+0058cd10	CommandTransporterDropUnit	match
+0058cd90	CommandTransporterDropUnitToPoint	match
+0058ce30	CommandTransporterSetAutoGetUnit	match
+0058ced0	CommandTransporterSetAutoPutUnit	match
 0058cf70	CommandUserNoParam0	match
 0058cff0	CommandUserNoParam1	match
 0058d070	CommandUserNoParam2	match
@@ -2538,6 +3602,16 @@
 0058f4c0	CommandUserArea7	match
 0058f570	CommandUserArea8	match
 0058f620	CommandUserArea9	match
+0058f6d0	BuildingTurnOnOff	match
+0058f760	BuildingSuperAttack	match
+0058f800	BuildingAutodestruction	match
+0058f880	SoldBuilding	match
+0058f900	BuildingCreateRain	match
+0058f9a0	BuildingCreateSnow	match
+0058fa40	BuildingCreateRainStorm	match
+0058fae0	BuildingCreateMeteorRain	match
+0058fb80	BuildingCreateWind	match
+0058fc20	BuildingRemoveCloud	match
 00590340	FUN_0058d2b0	match
 00590370	FUN_0058d2e0	match
 005903a0	FUN_0058d310	match
@@ -2563,6 +3637,8 @@
 00591250	FUN_0058e250	match
 00591280	FUN_0058e280	match
 005912a0	FUN_0058e2a0	match
+005913f0	LS_005913f0	match
+00591410	LS_00591410	match
 00592350	Class_0073ab90::FUN_0058f070	match
 00592960	Class_0073ab80::FUN_0058f6f0	match
 005929e0	Class_0073ab70::FUN_0058f770	match
@@ -2592,6 +3668,8 @@
 00593ba0	Meteor	match
 00593be0	KillArea	match
 00593c60	DamageArea	match
+00593cf0	ShowArea	match
+00593d70	LS_00593d70	match
 00593df0	HideArea	match
 00593e70	GetUnit_879	match
 00593f00	GetUnit_878	match
@@ -2998,6 +4076,9 @@
 005c0e00	Class_0073ac24::FUN_005b5550	match
 005c0e10	Class_0073ac24::FUN_005b5560	match
 005c0e30	Class_0073ac24::FUN_005b5580	match
+005c0e50	FUN_005b55a0	match
+005c0eb0	EnableUnitSounds	match
+005c0ef0	EnableBuildingSounds	match
 005c1400	Type_006fe590::FUN_006fe1f0	match
 005cdcc0	UnloadOpenGL	match
 005cdce0	LoadOpenGL	match
@@ -3019,6 +4100,32 @@
 00600120	FUN_005f50c0	match
 00601fa0	FUN_005f6f20	match
 00602020	FUN_005f6fa0	match
+006046b0	FUN_005f95d0	match
+00604aa0	FUN_005f99d0	match
+00604e50	LS_00604e50	match
+00606980	FUN_005fb960	match
+006069b0	FUN_005fb990	match
+00606ab0	FUN_005fba90	match
+00606d60	FUN_005fbd40	match
+00606d80	FUN_005fbd60	match
+00606f10	FUN_005fbf00	match
+006070a0	FUN_005fc0a0	match
+00607100	FUN_005fc100	match
+00607160	FUN_005fc160	match
+006071e0	FUN_005fc1e0	match
+00607410	FUN_005fc390	match
+00607620	FUN_005fc5a0	match
+00607660	FUN_005fc5e0	match
+00607880	FUN_005fc800	match
+00607aa0	FUN_005fca20	match
+00607ae0	FUN_005fca60	match
+00607c20	FUN_005fcbc0	match
+00607c60	FUN_005fcc00	match
+00607c70	FUN_005fcc10	match
+00607c80	LS_00607c80	match
+00608030	Class_0073aec8::FUN_005fd000	match
+00608350	FUN_005fd330	match
+00609a70	FUN_005fead0	match
 0060b9c0	Class_0073af84::FUN_00600a90	match
 0060bab0	Class_0073af5c::FUN_00600b80	match
 0060c1a0	FUN_006012a0	match
@@ -3026,6 +4133,7 @@
 0060ecf0	Class_0073afc4::FUN_00608570	match
 0060ffc0	Type_00605270::FUN_00605270	match
 00610340	Class_0073af5c::FUN_006055d0	match
+006103d0	FUN_00605660	match
 00610c80	Class_0073af5c::FUN_00605f20	match
 00612670	Class_0073af5c::FUN_006078b0	match
 00612e40	Class_0073af5c::FUN_006080a0	match
@@ -3043,6 +4151,7 @@
 00613410	Class_0073b010::FUN_006086b0	match
 00613450	Class_0073b000::FUN_006086f0	match
 00613490	Class_0073b030::FUN_00608730	match
+006134e0	FUN_00608780	match
 00615300	FUN_0060a5f0	match
 00615330	FUN_0060a620	match
 00617f80	FUN_0060d2f0	match
@@ -3057,10 +4166,12 @@
 00623840	Class_0073b080::FUN_00618da0	match
 00623880	Class_0073b0a0::FUN_00618de0	match
 006238c0	Class_0073b090::FUN_00618e20	match
+006239a0	FUN_00618f00	match
 00623e00	FUN_006193b0	match
 00624180	FUN_00619740	match
 00624250	FUN_00619810	match
 006242e0	FUN_006198a0	match
+00624300	FUN_006198c0	match
 00624840	Type_0061a5b0::FUN_00619e20	match
 00624fb0	Type_0061a5b0::FUN_0061a5b0	match
 00625040	FUN_0061a640	match
@@ -3070,10 +4181,13 @@
 00630f80	FUN_00625580	match
 00630fc0	FUN_006255c0	match
 00631f40	Class_0073b100::FUN_00626560	match
+00632620	Class_0073b1bc::FUN_00626d60	match
+00632750	Class_0073b1bc::FUN_00626db0	match
 006328f0	Class_0073b1bc::FUN_00626f10	match
 00633500	Class_0073b1bc::FUN_00627990	match
 00633530	Class_0073b1bc::FUN_006279c0	match
 00635bf0	Class_0073b1bc::FUN_00629e30	match
+00635ee0	Class_0073b1bc::FUN_0062a110	match
 00635f00	Class_0073b1bc::FUN_0062a130	match
 00635fd0	Class_0073b1bc::FUN_0062a1d0	match
 00636fc0	Class_0073b1bc::FUN_0062aad0	match
@@ -3090,24 +4204,39 @@
 00637b40	Class_00730a1c::FUN_0046dee0	match
 00637b50	Class_0073badc::FUN_0062b320	match
 00637b60	Class_0073badc::FUN_0062b330	match
+00637d40	Class_0073badc::FUN_0062b510	match
 00637d80	Class_0073badc::FUN_0062b520	match
 00637de0	Class_0073badc::FUN_0062b580	match
 00637e40	Class_0073badc::FUN_0062b5e0	match
 00637ea0	Class_0073badc::FUN_0062b640	match
+00637f00	Class_0073badc::LS_00637f00	match
+00637f60	Class_0073badc::LS_00637f60	match
 00637fc0	Class_0073badc::FUN_0062b6a0	match
+00638080	Class_0073badc::LS_00638080	match
+006380e0	Class_0073badc::LS_006380e0	match
+00638140	Class_0073badc::LS_00638140	match
+006381a0	Class_0073badc::LS_006381a0	match
 00638200	Class_0073badc::FUN_0062b760	match
 00638240	Class_0073badc::FUN_0062b7a0	match
 00638280	Class_0073badc::FUN_0062b7e0	match
 006382b0	Class_0073badc::FUN_0062b810	match
+006382d0	Class_0073badc::FUN_0062b830	match
 006383d0	Class_0073badc::FUN_0062b8a0	match
 00638490	Class_0073badc::FUN_0062b8c0	match
 006384b0	Class_0073bb84::FUN_0062b910	match
+006385c0	Class_0073ba34::FUN_0062b940	match
 00638650	Class_0073ba34::FUN_0062baa0	match
+006386b0	Class_0073ba34::FUN_0062ba20	match
+00638730	Class_0073b310::FUN_0062bab0	match
 00638a70	Class_0073ba34::FUN_0062bc60	match
+00638ad0	Class_0073b310::LS_00638ad0	match
+00638b10	Class_0073b310::LS_00638b10	match
 00638bd0	Class_0073b474::FUN_0062be40	match
+00639150	Class_0073b474::FUN_0062c1b0	match
 00639230	Class_0073b3c8::FUN_0062c280	match
 0063a630	Class_0073b264::FUN_0062d460	match
 0063a750	Class_0073b264::FUN_0062d580	match
+0063a850	Class_0073b264::FUN_0062d690	match
 0063a910	FUN_0062d750	match
 0063a940	Class_0073b264::FUN_0062d780	match
 0063b0b0	Class_0073b264::FUN_0062df00	match
@@ -3139,19 +4268,25 @@
 0063fc40	Class_0073c26c::FUN_006320c0	match
 0063fc70	Class_0073c320::FUN_006320f0	match
 0063fcc0	Class_0073c320::FUN_00632140	match
+0063fcd0	Class_0073c320::FUN_00632150	match
 0063fd10	Class_0073c320::FUN_00632190	match
+0063fd30	Class_0073b8b0::FUN_006321b0	match
 006400a0	Class_0073b8b0::FUN_006324d0	match
 00642b60	Class_0073b8b0::FUN_00634750	match
 00642bb0	Class_0073b8b0::FUN_006347a0	match
 006433c0	Class_0073b8b0::FUN_00634d80	match
 00643500	Class_0073b8b0::FUN_00634ec0	match
+00643d80	Class_0073b8b0::FUN_00635550	match
+00643e10	Class_0073c3d4::FUN_00635590	match
 00643eb0	Class_0073c3d4::FUN_00635610	match
 00643ec0	Class_0073c3d4::FUN_00635620	match
 00643ef0	Class_0073c3d4::FUN_00635650	match
 00643f30	Class_0073c3d4::FUN_00635690	match
+00643f60	Class_0073b97c::FUN_006356c0	match
 00644480	Class_0073b97c::FUN_00635b90	match
 00644940	Class_0073b97c::FUN_00635df0	match
 006449c0	Class_0073b8b0::FUN_00632500	match
+00644b00	Class_0073b97c::FUN_00635f10	match
 00644b90	Class_0073b97c::FUN_00635f90	match
 006463c0	Class_0073b97c::FUN_00636c80	match
 00646570	Class_0073b97c::FUN_00636d50	match
@@ -3182,6 +4317,7 @@
 00649d90	Class_0073c548::FUN_0063a400	match
 00649e40	Class_0073c5d0::FUN_0063a510	match
 0064a020	Class_0073c5d0::FUN_0063a6f0	match
+0064a070	Class_0073c668::FUN_0063a730	match
 0064a0b0	Class_0073c548::FUN_0063a770	match
 0064a3b0	Class_0073c668::FUN_0063aa60	match
 0064a3d0	Class_0073c668::FUN_0063aa80	match
@@ -3189,9 +4325,16 @@
 0064a580	Class_0073c668::FUN_0063ac00	match
 0064a590	Class_0073c668::FUN_0063ac10	match
 0065c9b0	Class_0072ddb0::FUN_00458ea0	match
+0065db10	FUN_0064dbe0	match
+0065db30	FUN_0064dc00	match
+0065e4c0	LSClass_0075a15c::LS_0065e4c0	match
+0065e4e0	LSClass_0075a15c::FUN_0064e820	match
+0065e510	LSClass_0075a15c::LS_0065e510	match
+0065e7e0	LS_0065e7e0	match
 0065f120	FUN_0064f0c0	match
 0065f150	FUN_0064f0f0	match
 0065f280	FUN_0064f220	match
+00660170	LS_00660170	match
 00661fa0	FUN_00651fe0	match
 00662d80	FUN_00652db0	match
 00662dc0	FUN_00652df0	match
@@ -3226,6 +4369,7 @@
 00670c40	Class_0073c8bc::FUN_0065ee00	match
 00670f30	Class_0073c8d0::FUN_0065f000	match
 00671020	Class_0073c8d0::FUN_0065f100	match
+0067a900	Class_0073c8d0::LS_0067a900	match
 0067acd0	Class_0073c8d0::FUN_006679c0	match
 0067ae30	Class_0073c8d0::FUN_00667b20	match
 0067b3c0	FUN_00668090	match
@@ -3312,6 +4456,7 @@
 006e5af0	Class_0073cf04::FUN_006cf580	match
 006e67d0	Class_0073cf04::FUN_006d02d0	match
 006e7fd0	PrintString	match
+006e7ff0	PrintNumber	match
 006e8010	ScriptHelper_Release	match
 006e8040	ScriptHelper_Hold	match
 006e8070	ScriptHelper_SerializePlayer	match
@@ -3369,10 +4514,19 @@
 00714fc0	LSType_00715ff0::FUN_00624a90	match
 007153a0	Class_0072bca8::FUN_004961d0	match
 00715400	Type_006fe590::FUN_006fe230	match
+00715920	Type_004127b0::FUN_006ff8e0	match
+00715960	Type_004127b0::FUN_006ff930	match
+007159c0	Type_006ff9e0::FUN_006ff9e0	match
+00715a50	Type_006ffa90::FUN_006ffa90	match
+00715aa0	Type_006ffa90::FUN_006ffaf0	match
 00715b10	Class_0073d138::FUN_006ffb60	match
 00715b20	Class_0073d150::FUN_006ffb70	match
 00715b30	Class_0073d150::FUN_006ffb80	match
+00715b40	Class_0073d138::FUN_006ffb90	match
+00715b60	Class_0073d138::FUN_006ffbb0	match
 00715b90	Class_0073d150::FUN_006ffbe0	match
+00715bb0	Class_0073d150::FUN_006ffc00	match
+00715be0	Class_0073d150::FUN_006ffc40	match
 00715c20	Class_0073d168::FUN_006ffc90	match
 00715c30	Class_0073d168::FUN_006ffca0	match
 00715c60	Class_0073d168::FUN_006ffcd0	match
@@ -3384,9 +4538,13 @@
 00715d50	FUN_006ffd50	match
 00715db0	FUN_006ffe20	match
 00715de0	Type_006ffe20::FUN_006ffe50	match
+00715e00	FUN_006ffe70	match
+00715e60	FUN_006ffee0	match
 00715eb0	FUN_006fff30	match
 00715f10	FUN_006fe4c0	match
+00717070	Type_006fe590::FUN_006fe460	match
 007170b0	Type_006fe590::FUN_006fe4a0	match
+00717630	Type_006fe590::FUN_006ff1a0	match
 00717810	Type_006fe590::FUN_006ff390	match
 007181d0	Class_0073d17c::FUN_006fff60	match
 007181f0	Class_00734fac::FUN_00520900	match
