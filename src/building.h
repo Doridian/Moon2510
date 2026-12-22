@@ -498,6 +498,14 @@ public:
     Held<Class_00730aec> FUN_00423e10(int *amount);
     int FUN_00423ed0();
     void FUN_00423f10(int amount);
+    int FUN_00422db0();                 // what its source gives, and what more is needed
+    int FUN_0042eed0();
+    int FUN_0042ef50();
+    void FUN_0042be60(Class_0073d150 *object, Class_0072c744 *other);
+    int FUN_0042a790(int x, int y, int layer, const Type_004127b0 *position, int direction);
+    void FUN_0042ea30(int id, int on);
+    void LS_0042b930(Class_00730aec *object);
+    void FUN_0041eb80(Class_0072eaac *values);  // 381
     void FUN_004285a0(Class_00732114 *shot);    // the weapon that's ready shoots at a shot
     BYTE FUN_00428600(const Type_004127b0 *position, int direction, int a);
     BYTE FUN_00428630(const Type_004127b0 *position, int direction, int a, int b,
@@ -736,11 +744,13 @@ public:
     BYTE unknown_236[2];
     Class_00730aec *field_238;          // held
     Type_004127b0 field_23c;
-    BYTE unknown_242[0x258 - 0x23e];
+    BYTE unknown_242[0x248 - 0x242];
+    int field_248;
+    BYTE unknown_24c[0x25c - 0x24c];
     int field_25c;                      // 0x422480's, with +0x122
     int field_260;                      // the height it goes down to (0x428430)
     DWORD field_264;                    // slot 62's two words (0x422480)
-    BYTE unknown_268[0x26c - 0x264];
+    Class_0072cd50 *field_268[2];       // for each of the next two: objects (0x42be60)
     Class_0072c744 *field_270[2];       // held
     int field_278[2];                   // whether each is on
     BYTE field_280;
