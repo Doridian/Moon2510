@@ -4870,6 +4870,43 @@
 005f7de0	FUN_005f7de0	equiv	as FUN_005f7130: other registers and slots, and the brightnesses loaded in another order; the same sums in the same order. run beside the original in an emulator, the same results bit for bit
 005f8480	FUN_005f8480	equiv	the four ways' cells and shifts are computed in other registers and slots, and its tables of corners are ours; the same bits tested and the same calls. run beside the original in an emulator, the same results but for the original's own tables, which the emulator changed between calls
 005f8c60	FUN_005f8c60	equiv	the corners are stored from esi alone where the original has edi and ebx on the second and third, and the four brightnesses are loaded in another order; the same values stored and the same calls
+005f99d0	FUN_005f99d0	match
+005f9f00	Type_005fb9b0::FUN_005f9f00	equiv	compares the two distances from the end unrounded, where the original rounds one to a float: it can stop a step sooner when a step is below a float's resolution; the same otherwise, run beside the original
+005fa3e0	FUN_005fa3e0	equiv	the comparisons test other flags, and the record's address is computed in other registers
+005fa4d0	FUN_005fa4d0	equiv	multiplies in another order and stores the zero as +0 where the original can store -0 (it multiplies by 0, VC6 8168 folds that); the same otherwise
+005fa610	FUN_005fa610	equiv	loads the distance to add before the record's address is computed
+005fa670	FUN_005fa670	equiv	as FUN_005fc400: other flags tested; the same results for every number
+005fa730	FUN_005fa730	equiv	as FUN_005fc400: other flags tested; the same results for every number
+005fa7b0	Type_005fb9b0::FUN_005fa7b0	equiv	keeps the cosine, the sine and the heights in other stack slots and x87 registers: the last bit can differ, and an angle taken down by more than one turn isn't rounded in between; run beside the original (93% of its blocks), everything else the same
+005fb620	FUN_005fb620	equiv	the comparison with 0 tests its flags with a byte's test
+005fb650	FUN_005fb650	equiv	the comparison with 0 tests other flags (Lost Souls' compiler tells what isn't a number apart)
+005fb680	FUN_005fb680	equiv	the comparison with 0 tests other flags (Lost Souls' compiler tells what isn't a number apart)
+005fb6c0	FUN_005fb6c0	equiv	other flags tested, and the squares added on other x87 registers: the last bit of a result can differ
+005fb820	Type_009dcd6c::FUN_005fb820	equiv	reads the place's edges in another order and converts them from other stack slots; the same results
+005fb960	FUN_005fb960	match
+005fb990	FUN_005fb990	match
+005fb9b0	FUN_005fb9b0	equiv	pushes the last two arguments one by one where the original makes room for both first
+005fba90	FUN_005fba90	match
+005fbd40	FUN_005fbd40	match
+005fbd60	FUN_005fbd60	match
+005fbf00	FUN_005fbf00	match
+005fc0a0	FUN_005fc0a0	match
+005fc100	FUN_005fc100	match
+005fc160	FUN_005fc160	match
+005fc1e0	FUN_005fc1e0	match
+005fc2c0	FUN_005fc2c0	equiv	computes the record's address once after the two branches where the original pushes the arguments in each first
+005fc390	FUN_005fc390	match
+005fc400	Type_005fb9b0::FUN_005fc400	equiv	the comparisons with 0 and a turn test other flags (Lost Souls' compiler tells what isn't a number apart); the same results for every number
+005fc5a0	FUN_005fc5a0	match
+005fc5e0	FUN_005fc5e0	match
+005fc800	FUN_005fc800	match
+005fca20	FUN_005fca20	match
+005fca60	FUN_005fca60	match
+005fcbc0	FUN_005fcbc0	match
+005fcc00	FUN_005fcc00	match
+005fcc10	FUN_005fcc10	match
+005fcc20	Class_0073aec8::FUN_005fcc20	equiv	the elements' loops and the growing are laid out in another order, in other registers
+005fd000	Class_0073aec8::FUN_005fd000	match
 00600980	Class_0073af5c::FUN_00600980	equiv	stores the vtables of its second and fourth arrays in the other order; the same stores
 00600a90	Class_0073af84::FUN_00600a90	match
 00600b80	Class_0073af5c::FUN_00600b80	match

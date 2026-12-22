@@ -317,7 +317,7 @@ void Type_005fb9b0::FUN_005fa7b0(float x, float y, float distance, float angle, 
             }
         }
     }
-    double along = ahead * (field_c / down);
+    double along = -ahead * (field_c / down);
     field_0[0] = (float)(along * field_5c[1] - x);
     field_0[1] = (float)(-(along * field_64[1]) - y);
     DAT_00767abc = current;
@@ -326,8 +326,14 @@ void Type_005fb9b0::FUN_005fa7b0(float x, float y, float distance, float angle, 
 // One value a step nearer to where it's to be: there if that's as near
 static __forceinline int step_to(float &value, float step, float end)
 {
-    float next = value + step;
-    value = absolute(next - end) >= absolute(value - end) ? end : next;
+    double next = value + step;
+    double after = next - end;
+    if (after < 0)
+        after = -after;
+    if (absolute(value - end) <= after)
+        value = end;
+    else
+        value = (float)next;
     return absolute(value - end) < 0.0001f;
 }
 
@@ -338,13 +344,13 @@ void Type_005fb9b0::FUN_005f9f00()
         field_b4 &= step_to(field_14[0], field_a0[0], field_8c[0]);
         field_b4 &= step_to(field_14[1], field_a0[1], field_8c[1]);
         field_b4 &= step_to(field_1c, field_a0[2], field_8c[2]);
-        float next = field_ac + field_3c;
-        if (next >= field_98 && field_3c < field_98 && field_ac >= 0)
+        double next = field_ac + field_3c;
+        if (next >= field_98 && field_3c <= field_98 && field_ac >= 0)
             field_3c = field_98;
         else if (next <= field_98 && field_3c >= field_98 && field_ac <= 0)
             field_3c = field_98;
         else
-            field_3c = next;
+            field_3c = (float)next;
         while (next < TWO_PI)
             next += TWO_PI;
         field_b4 &= absolute(field_3c - field_98) < 0.0001f;
@@ -526,7 +532,7 @@ extern "C" void __stdcall FUN_005fb6c0(float x, float y, float z, float *left, f
     float right_y = y - (beside_y + camera_y);
     float left_x = x - (camera_x - beside_x);
     float left_y = y - (camera_y - beside_y);
-    *left = (float)(DAT_007510c4 / sqrt(above * above + right_y * right_y + right_x * right_x));
+    *left = (float)(DAT_007510c4 / sqrt(right_y * right_y + above * above + right_x * right_x));
     *right = (float)(DAT_007510c4 / sqrt(left_x * left_x + left_y * left_y + above * above));
     *left = *left < 0 ? 0 : *left > 1.0f ? 1.0f : *left;
     *right = *right < 0 ? 0 : *right > 1.0f ? 1.0f : *right;
@@ -744,7 +750,7 @@ extern "C" void __stdcall LS_00607c80(int up)
 
 static __forceinline void destruct_elements(Type_005fb9b0 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         let_go(elements->field_c0);
 }
 
@@ -768,8 +774,8 @@ extern "C" float DAT_009dc7f4;
 extern "C" void FUN_005f99d0()
 {
     DAT_009dcd60 = 0;
-    DAT_009dc7f8 = -9999.0f;
-    DAT_009dc7f4 = -9999.0f;
+    DAT_009dc7f8 = -10000.0f;
+    DAT_009dc7f4 = -10000.0f;
     DAT_009dc7e0.FUN_005fcc20(0, -1, 1);
     if (DAT_009dcd68.field_4) {
         FUN_0071e2bc(DAT_009dcd68.field_4);
