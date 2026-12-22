@@ -41,7 +41,7 @@ static __forceinline void show_progress(const WCHAR *title, int a)
     if (DAT_00767a28) {
         DAT_00767b38 = a;
         ((Class_0073b5e8 *)DAT_00767a28->FUN_0062a140(0x56c))->FUN_00630c60(0, 100);
-        DAT_00767a28->FUN_0062af90(0x56b, (const char *)title);
+        DAT_00767a28->FUN_0062af90(0x56b, title);
         FUN_005d6f80(1, DAT_00767a28);
         DAT_007679f0 = 0;
     }

@@ -20,8 +20,8 @@ extern "C" unsigned DAT_00746514[];
 extern "C" int DAT_007466c0[4];
 extern "C" int DAT_00781464;
 
-extern "C" void __stdcall FUN_00518410(Type_006fe590 *name, int race);
-extern "C" void __stdcall FUN_005186e0(Type_006fe590 *text, int colour);
+extern "C" void __stdcall FUN_00518410(LSType_00715ff0 *name, int race);
+extern "C" void __stdcall FUN_005186e0(LSType_00715ff0 *text, int colour);
 
 // What another player is to the one shown: 0 offered an alliance, 1 an
 // ally, 2 an enemy, 3 neutral
@@ -114,7 +114,7 @@ extern "C" int __stdcall FUN_00516e10(Class_0073b1bc *window, unsigned message, 
     }
 }
 
-STATIC_STRING(DAT_00780ac8, FUN_005171f0)
+STATIC_TEXT(DAT_00780ac8, FUN_005171f0)
 
 // --- the alliances ----------------------------------------------------------
 
@@ -175,7 +175,7 @@ void Class_00734b54::FUN_00518850()
 }
 
 // The first button that does nothing yet
-__forceinline void Class_00734b54::give(const Type_006fe590 *text, int what)
+__forceinline void Class_00734b54::give(const LSType_00715ff0 *text, int what)
 {
     for (int i = 0; i < 4; i++)
         if (!field_ac[i])
@@ -327,10 +327,10 @@ extern "C" int __stdcall FUN_005173f0(Class_0073b1bc *window, unsigned message, 
     }
 }
 
-STATIC_STRING(DAT_00780ac0, FUN_00517ae0)
-STATIC_STRING(DAT_00780abc, FUN_00517ab0)
-STATIC_STRING(DAT_00780ab8, FUN_00517a80)
-STATIC_STRING(DAT_00780ab4, FUN_00517a50)
+STATIC_TEXT(DAT_00780ac0, FUN_00517ae0)
+STATIC_TEXT(DAT_00780abc, FUN_00517ab0)
+STATIC_TEXT(DAT_00780ab8, FUN_00517a80)
+STATIC_TEXT(DAT_00780ab4, FUN_00517a50)
 
 // Those whose standing has changed have their entries put in again
 void Class_00734b54::FUN_00517740()
@@ -340,7 +340,7 @@ void Class_00734b54::FUN_00517740()
         int now = standing(field_bc.field_4[i]);
         if (now == field_e4.field_4[i])
             continue;
-        Type_006fe590 text;
+        LSType_00715ff0 text;
         text.init();
         field_e4.field_4[i] = now;
         switch (now) {
@@ -389,34 +389,34 @@ void Class_00734b54::FUN_00517740()
     }
 }
 
-STATIC_STRING(DAT_00780aac, FUN_005183e0)
-STATIC_STRING(DAT_00780aa8, FUN_005183b0)
-STATIC_STRING(DAT_00780aa4, FUN_00518380)
-STATIC_STRING(DAT_00780aa0, FUN_00518350)
-STATIC_STRING(DAT_00780a9c, FUN_00518320)
-STATIC_STRING(DAT_00780a98, FUN_005182f0)
-STATIC_STRING(DAT_00780a94, FUN_005182c0)
-STATIC_STRING(DAT_00780a90, FUN_00518290)
-STATIC_STRING(DAT_00780a88, FUN_00518260)
-STATIC_STRING(DAT_00780a84, FUN_00518230)
-STATIC_STRING(DAT_00780a80, FUN_00518200)
+STATIC_TEXT(DAT_00780aac, FUN_005183e0)
+STATIC_TEXT(DAT_00780aa8, FUN_005183b0)
+STATIC_TEXT(DAT_00780aa4, FUN_00518380)
+STATIC_TEXT(DAT_00780aa0, FUN_00518350)
+STATIC_TEXT(DAT_00780a9c, FUN_00518320)
+STATIC_TEXT(DAT_00780a98, FUN_005182f0)
+STATIC_TEXT(DAT_00780a94, FUN_005182c0)
+STATIC_TEXT(DAT_00780a90, FUN_00518290)
+STATIC_TEXT(DAT_00780a88, FUN_00518260)
+STATIC_TEXT(DAT_00780a84, FUN_00518230)
+STATIC_TEXT(DAT_00780a80, FUN_00518200)
 
 // --- a player's name when it has none ---------------------------------------
 
-STATIC_STRING(DAT_00780a78, FUN_005186b0)
-STATIC_STRING(DAT_00780a74, FUN_00518680)
-STATIC_STRING(DAT_00780a70, FUN_00518650)
-STATIC_STRING(DAT_00780a6c, FUN_00518620)
+STATIC_TEXT(DAT_00780a78, FUN_005186b0)
+STATIC_TEXT(DAT_00780a74, FUN_00518680)
+STATIC_TEXT(DAT_00780a70, FUN_00518650)
+STATIC_TEXT(DAT_00780a6c, FUN_00518620)
 
 // A string shared with a static one, the count read once
-static __forceinline void share_name(Type_006fe590 *to, Type_006fe590 &from)
+static __forceinline void share_name(LSType_00715ff0 *to, LSType_00715ff0 &from)
 {
     to->release();
     to->field_0 = from.field_0;
     from.field_0->field_0++;
 }
 
-extern "C" void __stdcall FUN_00518410(Type_006fe590 *name, int race)
+extern "C" void __stdcall FUN_00518410(LSType_00715ff0 *name, int race)
 {
     if (name->field_0->field_8)
         return;
@@ -448,21 +448,21 @@ extern "C" void __stdcall FUN_00518410(Type_006fe590 *name, int race)
     }
 }
 
-STATIC_STRING(DAT_00780a64, FUN_005187c0)
+STATIC_TEXT(DAT_00780a64, FUN_005187c0)
 
 // A text in a player's colour: the tags the library's texts have around it
-static __forceinline Type_006fe590 *tagged(Type_006fe590 *out, Type_006fe590 *joined,
-                                           const Type_006fe590 *text, int colour)
+static __forceinline LSType_00715ff0 *tagged(LSType_00715ff0 *out, LSType_00715ff0 *joined,
+                                           const LSType_00715ff0 *text, int colour)
 {
     START_STATIC(DAT_00780a64, DAT_00780a68, 1, FUN_005187c0)
-    FUN_00408c50(&DAT_00780a64, "<0x%X>", DAT_00746514[colour]);
-    return FUN_006ff6a0(out, FUN_006ff5c0(joined, &DAT_00780a64, text), "<*>");
+    FUN_00408c50(&DAT_00780a64, L"<0x%X>", DAT_00746514[colour]);
+    return LS_00716ea0(out, LS_00716de0(joined, &DAT_00780a64, text), L"<*>");
 }
 
-extern "C" void __stdcall FUN_005186e0(Type_006fe590 *text, int colour)
+extern "C" void __stdcall FUN_005186e0(LSType_00715ff0 *text, int colour)
 {
-    Type_006fe590 joined, coloured;
-    Type_006fe590 *whole = tagged(&coloured, &joined, text, colour);
+    LSType_00715ff0 joined, coloured;
+    LSType_00715ff0 *whole = tagged(&coloured, &joined, text, colour);
     text->release();
     text->field_0 = whole->field_0;
     text->field_0->field_0++;
@@ -473,10 +473,10 @@ extern "C" void __stdcall FUN_005186e0(Type_006fe590 *text, int colour)
 
 // --- the alliances' lists and buttons ---------------------------------------
 
-STATIC_STRING(DAT_00780a5c, FUN_00518cb0)
-STATIC_STRING(DAT_00780a58, FUN_00518c80)
-STATIC_STRING(DAT_00780a54, FUN_00518c50)
-STATIC_STRING(DAT_00780a50, FUN_00518c20)
+STATIC_TEXT(DAT_00780a5c, FUN_00518cb0)
+STATIC_TEXT(DAT_00780a58, FUN_00518c80)
+STATIC_TEXT(DAT_00780a54, FUN_00518c50)
+STATIC_TEXT(DAT_00780a50, FUN_00518c20)
 
 void Class_00734b54::FUN_005188e0(int state)
 {
@@ -489,10 +489,10 @@ void Class_00734b54::FUN_005188e0(int state)
     START_STATIC(DAT_00780a54, DAT_00780a60, 4, FUN_00518c50)
     START_STATIC(DAT_00780a50, DAT_00780a60, 8, FUN_00518c20)
     if (!DAT_00780a5c.field_0->field_8) {
-        DAT_00757544(&DAT_00780a5c, "translateDialogAllianceNeutral");
-        DAT_00757544(&DAT_00780a58, "translateDialogAllianceEnemy");
-        DAT_00757544(&DAT_00780a54, "translateDialogAllianceAlly");
-        DAT_00757544(&DAT_00780a50, "translateDialogButtonClose");
+        look_up_text(&DAT_00780a5c, "translateDialogAllianceNeutral");
+        look_up_text(&DAT_00780a58, "translateDialogAllianceEnemy");
+        look_up_text(&DAT_00780a54, "translateDialogAllianceAlly");
+        look_up_text(&DAT_00780a50, "translateDialogButtonClose");
     }
     switch (state) {
     case 0:
@@ -517,7 +517,7 @@ void Class_00734b54::FUN_005188e0(int state)
     FUN_00518880(&DAT_00780a50, 4);
 }
 
-void Class_00734b54::FUN_00518880(const Type_006fe590 *text, int what)
+void Class_00734b54::FUN_00518880(const LSType_00715ff0 *text, int what)
 {
     give(text, what);
 }
@@ -593,9 +593,9 @@ extern "C" int __stdcall FUN_00518e70(Class_0073b1bc *window, unsigned message, 
     }
 }
 
-STATIC_STRING(DAT_00780a48, FUN_00519240)
-STATIC_STRING(DAT_00780a44, FUN_00519210)
-STATIC_STRING(DAT_00780a40, FUN_005191e0)
+STATIC_TEXT(DAT_00780a48, FUN_00519240)
+STATIC_TEXT(DAT_00780a44, FUN_00519210)
+STATIC_TEXT(DAT_00780a40, FUN_005191e0)
 
 // The question, and the name of the player who asks after it
 void Class_00734bec::FUN_00518f30()
@@ -609,7 +609,7 @@ void Class_00734bec::FUN_00518f30()
     DAT_00767a6c[field_90]->FUN_0046de40((LSType_00715ff0 *)&DAT_00780a40);
     FUN_00518410(&DAT_00780a40, DAT_00767a6c[field_90]->field_2c);
     {
-        Type_006fe590 joined, coloured;
+        LSType_00715ff0 joined, coloured;
         share_text(DAT_00780a40,
                    *tagged(&coloured, &joined, &DAT_00780a40, DAT_00767a6c[field_90]->field_38));
         drop_text(coloured);
@@ -664,7 +664,7 @@ int Class_00734c84::FUN_00519380()
     return 18;
 }
 
-STATIC_STRING(DAT_00780a10, FUN_00519dc0)
+STATIC_TEXT(DAT_00780a10, FUN_00519dc0)
 
 extern "C" int __stdcall FUN_00519390(Class_0073b1bc *window, unsigned message, int a, int b)
 {
@@ -704,7 +704,7 @@ extern "C" int __stdcall FUN_00519390(Class_0073b1bc *window, unsigned message, 
                     DAT_00767a68->FUN_0047e0a0()->field_48 < amount))
                 DAT_00781464 = 0;
             START_STATIC(DAT_00780a10, DAT_00780a14, 1, FUN_00519dc0)
-            FUN_00408c50(&DAT_00780a10, "%d", DAT_007466c0[DAT_00781464]);
+            FUN_00408c50(&DAT_00780a10, L"%d", DAT_007466c0[DAT_00781464]);
             dialog->field_b4->FUN_0062b8c0(&DAT_00780a10);
             return 1;
         }
@@ -750,13 +750,13 @@ void Class_00734c84::FUN_00519660()
         FUN_00519940();
 }
 
-STATIC_STRING(DAT_00780a38, FUN_00519910)
-STATIC_STRING(DAT_00780a34, FUN_005198e0)
-STATIC_STRING(DAT_00780a30, FUN_005198b0)
+STATIC_TEXT(DAT_00780a38, FUN_00519910)
+STATIC_TEXT(DAT_00780a34, FUN_005198e0)
+STATIC_TEXT(DAT_00780a30, FUN_005198b0)
 
 void Class_00734c84::FUN_00519690()
 {
-    Type_006fe590 title;
+    LSType_00715ff0 title;
     title.init();
     field_ac = (Class_0073b8b0 *)FUN_0062a140(0x516);
     field_b0 = (Class_0073b8b0 *)FUN_0062a140(0x51b);
@@ -767,7 +767,7 @@ void Class_00734c84::FUN_00519690()
         share_text(title, DAT_00780a38);
         field_b4->FUN_0062b3e0(5);
         START_STATIC(DAT_00780a34, DAT_00780a3c, 2, FUN_005198e0)
-        FUN_00408c50(&DAT_00780a34, "%d", DAT_007466c0[DAT_00781464]);
+        FUN_00408c50(&DAT_00780a34, L"%d", DAT_007466c0[DAT_00781464]);
         field_b4->FUN_0062b8c0(&DAT_00780a34);
     } else {
         START_STATIC(DAT_00780a30, DAT_00780a3c, 4, FUN_005198b0)
@@ -780,11 +780,11 @@ void Class_00734c84::FUN_00519690()
     drop_text(title);
 }
 
-STATIC_STRING(DAT_00780a28, FUN_00519d90)
-STATIC_STRING(DAT_00780a24, FUN_00519d60)
-STATIC_STRING(DAT_00780a20, FUN_00519d30)
-STATIC_STRING(DAT_00780a1c, FUN_00519d00)
-STATIC_STRING(DAT_00780a18, FUN_00519cd0)
+STATIC_TEXT(DAT_00780a28, FUN_00519d90)
+STATIC_TEXT(DAT_00780a24, FUN_00519d60)
+STATIC_TEXT(DAT_00780a20, FUN_00519d30)
+STATIC_TEXT(DAT_00780a1c, FUN_00519d00)
+STATIC_TEXT(DAT_00780a18, FUN_00519cd0)
 
 void Class_00734c84::FUN_00519940()
 {

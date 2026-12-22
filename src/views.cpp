@@ -209,7 +209,7 @@ extern "C" int __stdcall FUN_00657b80(const WCHAR *text)
             return 1;
         DAT_00767a68->field_334 = 1;
     }
-    FUN_006279d0((const char *)text, 0, 0, &DAT_00a3d1e8, 0, DAT_00a3d2ec[61], 0);
+    FUN_006279d0(text, 0, 0, &DAT_00a3d1e8, 0, DAT_00a3d2ec[61], 0);
     return 1;
 }
 

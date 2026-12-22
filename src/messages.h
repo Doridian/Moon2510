@@ -37,9 +37,9 @@ extern "C" Class_0073c738 DAT_00a3d1f0;
 extern "C" int DAT_0075207c;            // how many there can be
 
 // A text cut into lines no wider than this in a font, by its words
-extern "C" int __stdcall FUN_006598d0(const char *text, int width, int a, Type_0065de70 *font,
-                                      Class_00730a00 *lines);
+extern "C" int __stdcall FUN_006598d0(const WCHAR *text, int width, int a, Type_0065de70 *font,
+                                      LSClass_0074faa4 *lines);
 // A text shown, as many lines as it takes: 0 without the panel
-extern "C" int __stdcall FUN_006595b0(const char *text);
+extern "C" int __stdcall FUN_006595b0(const WCHAR *text);
 
 #endif
