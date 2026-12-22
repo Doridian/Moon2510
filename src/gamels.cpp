@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <string.h>
 #include "game.h"
+#include "pages.h"
 #include "interface.h"
 #include "command.h"
 #include "view.h"
@@ -43,6 +44,40 @@ void Class_00730f90::LS_00490220()
     Class_0072dd94 *command = make_command(0x165);
     FUN_00491770(command, 0);
     release(command);
+}
+
+void Class_00730f90::FUN_0048af30(int on)
+{
+    if (!on) {
+        Class_0072dd94 *command = make_command(0x11b);
+        FUN_00491770(command, 0);
+        release(command);
+        field_28c = 0;
+    } else if (FUN_0047f640()) {
+        Class_0072dd94 *command = make_command(0x11a);
+        FUN_00491770(command, 0);
+        release(command);
+        field_28c = 1;
+    } else if (field_344) {
+        field_344->FUN_004e2ae0(0);
+    }
+}
+
+void Class_00730f90::FUN_0048b010(int on)
+{
+    if (!on) {
+        Class_0072dd94 *command = make_command(0x11e);
+        FUN_00491770(command, 0);
+        release(command);
+        field_28c = 0;
+    } else if (FUN_0047f640()) {
+        Class_0072dd94 *command = make_command(0x11d);
+        FUN_00491770(command, 0);
+        release(command);
+        field_28c = 2;
+    } else if (field_344) {
+        field_344->FUN_004e2b20(0);
+    }
 }
 
 // --- the pages' tabs --------------------------------------------------------
@@ -246,3 +281,21 @@ void __cdecl FUN_004812b0()
     }
     set_vftable(&DAT_0076c168, &Class_0072b394::vftable);
 }
+
+// --- the texts kept from their first use to the game's end ------------------
+
+STATIC_STRING(LSDAT_00788cc8, LS_00475a80)
+STATIC_STRING(LSDAT_00788ccc, LS_00475ab0)
+STATIC_STRING(LSDAT_00788cd0, LS_00475ae0)
+STATIC_STRING(LSDAT_00788cd4, LS_00475b10)
+STATIC_STRING(LSDAT_0078d2a8, LS_0048fa10)
+STATIC_STRING(LSDAT_0078d2ac, LS_0048fa40)
+STATIC_STRING(LSDAT_0078d2b0, LS_0048fa70)
+STATIC_STRING(LSDAT_0078d2b4, LS_0048faa0)
+STATIC_STRING(LSDAT_0078d2b8, LS_0048fad0)
+STATIC_STRING(LSDAT_0078d2bc, LS_0048fb00)
+STATIC_STRING(DAT_0076c154, FUN_00484c10)
+STATIC_STRING(DAT_0076c124, FUN_00487a30)
+STATIC_STRING(DAT_0076c128, FUN_00487a60)
+STATIC_STRING(DAT_0076c12c, FUN_00487a90)
+STATIC_STRING(DAT_0076c11c, FUN_0048af00)

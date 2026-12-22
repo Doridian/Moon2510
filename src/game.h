@@ -254,6 +254,8 @@ public:
     void LS_00490140(BYTE a);           // 0x163, and nothing chosen for the next click
     void LS_004901b0(BYTE a);           // 0x164
     void LS_00490220();                 // 0x165
+    void FUN_0048af30(int on);          // 0x11a, or 0x11b as it's off again
+    void FUN_0048b010(int on);          // 0x11d, or 0x11e
     void LS_00487cb0();                 // the buildings' tab chosen, if it has a page
     void LS_00487cd0();                 // the units with lists',
     void LS_00487cf0();                 // the vehicles'
