@@ -606,7 +606,7 @@ void Class_00734bec::FUN_00518f30()
     look_up(DAT_00780a48, "translateAllianceMessageFromPlayer");
     START_STATIC(DAT_00780a44, DAT_00780a4c, 2, FUN_00519210)
     START_STATIC(DAT_00780a40, DAT_00780a4c, 4, FUN_005191e0)
-    DAT_00767a6c[field_90]->FUN_0046de40(&DAT_00780a40);
+    DAT_00767a6c[field_90]->FUN_0046de40((LSType_00715ff0 *)&DAT_00780a40);
     FUN_00518410(&DAT_00780a40, DAT_00767a6c[field_90]->field_2c);
     {
         Type_006fe590 joined, coloured;
@@ -807,7 +807,7 @@ void Class_00734c84::FUN_00519940()
             || !(field_a8 & 1 << number))
             continue;
         field_94.add_sized(number);
-        player->FUN_0046de40(&DAT_00780a28);
+        player->FUN_0046de40((LSType_00715ff0 *)&DAT_00780a28);
         FUN_00518410(&DAT_00780a28, player->field_2c);
         field_ac->append(DAT_00780a28.field_0->field_c, player->field_38 + 1);
         switch (player->field_2c) {
@@ -860,7 +860,7 @@ void Class_00734b54::FUN_00517b10()
             continue;
         field_bc.add_sized(number);
         field_d0.add_sized(player->field_38);
-        player->FUN_0046de40(&DAT_00780aac);
+        player->FUN_0046de40((LSType_00715ff0 *)&DAT_00780aac);
         FUN_00518410(&DAT_00780aac, player->field_2c);
         field_90->append(DAT_00780aac.field_0->field_c, player->field_38 + 1);
         switch (player->field_2c) {

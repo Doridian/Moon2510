@@ -395,7 +395,7 @@ struct Type_004c93a0 {
     int field_110;                      // the score (0x4c9540)
     int field_114;
     int field_118;
-    Type_006fe590 field_11c;            // the player's name,
+    LSType_00715ff0 field_11c;            // the player's name,
     int field_120;                      // its +0x48,
     int field_124;                      // its +0x50,
     int field_128;                      // its bit,

@@ -34,7 +34,7 @@ extern "C" int __stdcall FUN_0056a730(unsigned a, unsigned x, unsigned y, unsign
 // The level whose part is in turn
 
 // The name of a computer's player that's given none
-extern "C" Type_006fe590 DAT_00789db4;
+extern "C" LSType_00715ff0 DAT_00789db4;
 
 // A player's bits of the 128 by 64 cells of both layers, read and written as
 // one bit a cell (0x46c660, 0x46cda0)
@@ -50,9 +50,9 @@ static __forceinline int part_index(Class_00730a1c *player, Class_00733b90 *part
 }
 
 // A string set to share another's buffer, through a copy of it
-static __forceinline void share_copy(Type_006fe590 &string, const Type_006fe590 &other)
+static __forceinline void share_copy(LSType_00715ff0 &string, const LSType_00715ff0 &other)
 {
-    Type_006fe590 copy;
+    LSType_00715ff0 copy;
     copy.field_0 = other.field_0;
     copy.field_0->field_0++;
     string.release();
@@ -90,17 +90,17 @@ int Class_0073d16c::FUN_0046c620()
     return field_4;
 }
 
-void Class_00730a1c::FUN_0046ddc0(const char *name)
+void Class_00730a1c::FUN_0046ddc0(const WCHAR *name)
 {
     field_18.assign(name);
 }
 
-const char *Class_00730a1c::FUN_0046de30()
+const WCHAR *Class_00730a1c::FUN_0046de30()
 {
     return field_18.field_0->field_c;
 }
 
-void Class_00730a1c::FUN_0046de40(Type_006fe590 *out)
+void Class_00730a1c::FUN_0046de40(LSType_00715ff0 *out)
 {
     out->release();
     out->field_0 = field_18.field_0;
@@ -390,7 +390,7 @@ void Class_00730a1c::FUN_0046ce30()
 }
 
 // Slot 6: the player set up, with a part in each level there is
-int Class_00730a1c::FUN_0046ce50(int bits, int race, int a, int shown, const char *name)
+int Class_00730a1c::FUN_0046ce50(int bits, int race, int a, int shown, const WCHAR *name)
 {
     field_30 = (WORD)bits;
     field_34 = FUN_004c8120((WORD)bits);
@@ -402,7 +402,7 @@ int Class_00730a1c::FUN_0046ce50(int bits, int race, int a, int shown, const cha
     else if (a == 1)
         share_copy(field_18, DAT_00789db4);
     else
-        share_copy(field_18, DAT_0075a028);
+        share_copy(field_18, LSDAT_0077ade0);
     field_42 = field_30;
     field_3c = 0;
     field_44 = ~field_30;

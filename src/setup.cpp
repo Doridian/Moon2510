@@ -206,7 +206,7 @@ extern "C" void FUN_00463170()
         Type_004c93a0 *element = DAT_00767a38.field_4;
         if (element) {
             for (int count = DAT_00767a38.field_8; count--; element++)
-                drop(element->field_11c);
+                element->field_11c.destroy();
             FUN_0071e2bc(DAT_00767a38.field_4);
             DAT_00767a38.field_4 = 0;
         }

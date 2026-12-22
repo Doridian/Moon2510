@@ -19,9 +19,23 @@ static Type_00675a30 *const DAT_00733b8c = 0;
 // Whether the saved game being read is of the version or a later one
 extern "C" int __stdcall FUN_00464ae0(int major, int minor);
 
+// A string of UTF-16 read, its length first
+extern "C" Class_0073d078 *__stdcall LS_00716a40(Class_0073d078 *stream, LSType_00715ff0 *string);
+
 // The window shown while a level or a game loads moved on by a step (its
 // number: how far is a table's)
 extern "C" void __stdcall FUN_0046a0d0(int step);
+
+// Every element destroyed: the array's RemoveAll, inline
+static __forceinline void remove_all(Class_00730a68 *array)
+{
+    if (array->field_8 > 0) {
+        Type_0046b560 *gone = array->field_4;
+        for (int count = array->field_8; count; count--, gone++)
+            gone->FUN_0046b4e0(0);
+        array->field_8 = 0;
+    }
+}
 
 // A part of it that couldn't be read or written marks the stream
 static __forceinline void check(Class_0073d078 *stream, int done)
@@ -256,13 +270,13 @@ static __forceinline void read_all(Class_0073d078 *stream, T *values, int count)
 }
 
 // A text, its length first
-static __forceinline void write_length_text(Class_0073d078 *stream, const char *text)
+static __forceinline void write_length_text(Class_0073d078 *stream, const WCHAR *text)
 {
     if (text) {
-        int length = strlen(text);
+        int length = lstrlenW(text);
         write_value(stream, length);
         if (length)
-            write_bytes(stream, text, length);
+            write_bytes(stream, text, length * sizeof(WCHAR));
     } else
         write_value(stream, 0);
 }
@@ -279,6 +293,8 @@ int Class_00730a1c::FUN_0046c6e0(Class_0073d078 *stream)
     write_value(stream, field_34);
     write_value(stream, field_38);
     write_value(stream, field_3c);
+    write_value(stream, field_3e);
+    write_value(stream, field_40);
     write_value(stream, field_42);
     write_value(stream, field_44);
     write_value(stream, field_46);
@@ -337,6 +353,11 @@ int Class_00730a1c::FUN_0046c6e0(Class_0073d078 *stream)
         stream->FUN_006ef0b0(field_1ec[i]);
     write_value(stream, field_28c);
     write_value(stream, field_290);
+    write_value(stream, field_294);
+    write_value(stream, field_298);
+    check(stream, ((Class_0072b6a0 *)&field_29c)->FUN_00409530(stream));
+    write_all(stream, field_2b0, 16);
+    check(stream, (&field_100)->FUN_00473d40(stream));
     return 1;
 }
 
@@ -370,13 +391,15 @@ int Class_00730a1c::FUN_0046bfa0(Class_0073d078 *stream)
     int i;
     if (!((Class_0073d138 *)this)->Class_0073d138::FUN_006ffb90(stream))
         return 0;
-    FUN_006ff0e0(stream, &field_18);
+    LS_00716a40(stream, &field_18);
     read_bytes(stream, &field_1c, sizeof field_1c);
     read_value(stream, field_2c);
     read_value(stream, field_30);
     read_value(stream, field_34);
     read_value(stream, field_38);
     read_value(stream, field_3c);
+    read_value(stream, field_3e);
+    read_value(stream, field_40);
     read_value(stream, field_42);
     read_value(stream, field_44);
     read_value(stream, field_46);
@@ -440,15 +463,17 @@ int Class_00730a1c::FUN_0046bfa0(Class_0073d078 *stream)
         clear(field_1ec[i], 0);
         stream->FUN_006ef240(object(field_1ec[i]));
     }
-    // 0x58e230's and 0x58e280's: 1 before the versions that write them
-    if (FUN_00464ae0(0, 7))
-        read_value(stream, field_28c);
+    read_value(stream, field_28c);
+    read_value(stream, field_290);
+    read_value(stream, field_294);
+    read_value(stream, field_298);
+    check(stream, ((Class_0072b6a0 *)&field_29c)->FUN_00409470(stream));
+    read_all(stream, field_2b0, 16);
+    // None in the older saves
+    if (FUN_00464ae0(10, 1))
+        check(stream, (&field_100)->FUN_00473bc0(stream));
     else
-        field_28c = 1;
-    if (FUN_00464ae0(0, 8))
-        read_value(stream, field_290);
-    else
-        field_290 = 1;
+        remove_all(&field_100);
     FUN_0046a0d0(5);
     return 1;
 }
