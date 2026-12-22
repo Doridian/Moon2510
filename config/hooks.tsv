@@ -3752,6 +3752,14 @@
 00558b70	Class_007398f0::FUN_00558b70	match
 00558cf0	Class_007398f0::FUN_00558cf0	equiv	register choice, 2 kept in a register for the state's test and store, and the index formed from the position's copy
 00558ef0	Class_007398f0::FUN_00558ef0	equiv	register choice (the original keeps no 0 across the calls) and a frame 4 bytes bigger
+0055ae50	Class_00739ec0::FUN_0055ae50	match
+0055ae70	Class_00739ec0::FUN_0055ae70	match
+0055aea0	Class_00739ec0::FUN_0055aea0	equiv	the same instructions; a register saved in another place
+0055aed0	Class_00739ec0::FUN_0055aed0	equiv	the same operations and offsets; registers and the order of instructions
+0055af40	Class_00739ec0::FUN_0055af40	equiv	the last call isn't made a jump
+0055af60	Class_00739ec0::FUN_0055af60	match
+0055afa0	Class_00739ec0::FUN_0055afa0	match
+0055afe0	Class_00739ec0::FUN_0055afe0	match
 0055b000	Class_0073a350::FUN_0055b000	equiv	VC6 8168 stores the vtable before the two fields after it, the original after them; the same stores
 0055b030	Class_0073a350::FUN_0055b030	match
 0055b0c0	Class_0073a350::FUN_0055b0c0	match

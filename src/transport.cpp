@@ -8,6 +8,8 @@
 #include "player.h"
 #include "serial.h"
 #include "vehicle.h"
+#include "level.h"
+#include "mapfind.h"
 
 // The null references, in .rdata: each class has its own
 static Class_0073d150 *const DAT_00738d78 = 0;
@@ -1736,4 +1738,230 @@ void Class_007398f0::FUN_00558cf0(Class_0072dd94 *command)
         break;
     }
     }
+}
+
+void Class_007398f0::FUN_0055a0a0(Class_00733b90 *part)
+{
+    take_off();
+    set_frame(3, 0);
+    field_34[2] = 0;
+    FUN_004776b0(part);
+    field_128 = part;
+    for (int i = 0; i < field_12c.field_8; i++)
+        ((Class_00730aec *)field_12c.field_4[i])->FUN_004776b0(part);
+}
+
+int Class_007398f0::FUN_0055a150()
+{
+    fade();
+    if (field_24.field_4 - field_100 <= field_f4.field_4) {
+        if (!FUN_0055a380(field_f4.field_4)) {
+            FUN_0055a720();
+            return 1;
+        }
+        FUN_00477700(&Type_004127b0(field_24.field_0, field_24.field_2, field_f4.field_4), &field_2a, 3);
+        return 0;
+    }
+    if (!FUN_0055a380(field_24.field_4 - field_100)) {
+        FUN_0055a720();
+        int over = field_24.field_4 -
+                   (DAT_007c00a0[field_24.tile_y()][field_24.tile_x()] & 0xfff) * 2 - field_100;
+        if (over / 64 < 15)
+            return 1;
+        FUN_00477700(&Type_004127b0(field_24.field_0, field_24.field_2, field_24.field_4 - field_100), &field_2a, 3);
+        return 1;
+    }
+    FUN_00477700(&Type_004127b0(field_24.field_0, field_24.field_2, field_24.field_4 - field_100), &field_2a, 3);
+    return 1;
+}
+
+int Class_007398f0::FUN_0055a2b0()
+{
+    fade();
+    if (field_24.field_4 + field_100 < field_f4.field_4) {
+        if (FUN_0055a380(field_24.field_4 + field_100))
+            FUN_00477700(&Type_004127b0(field_24.field_0, field_24.field_2, field_24.field_4 + field_100), &field_2a, 3);
+        return 1;
+    }
+    if (FUN_0055a380(field_f4.field_4)) {
+        FUN_00477700(&Type_004127b0(field_24.field_0, field_24.field_2, field_f4.field_4), &field_2a, 3);
+        return 0;
+    }
+    return 1;
+}
+
+int Class_007398f0::FUN_0055a380(int height)
+{
+    int y = field_24.tile_y();
+    int x = field_24.tile_x();
+    int level = (height - (DAT_007c00a0[y][x] & 0xfff) * 2) / 64;
+    if (level < 0)
+        level = 0;
+    else if (level >= 15)
+        level = 14;
+    if (level == field_108 || level < 2)
+        return 1;
+    if (field_108 == -1) {
+        if (DAT_007e80a0[y][x] & 1 << level)
+            return 0;
+    } else if (level < field_108) {
+        if (DAT_007e80a0[y][x] & 1 << level)
+            return 0;
+    }
+    int bit;
+    if (field_108 != -1)
+        for (bit = 14; bit >= field_108; bit--)
+            DAT_007e80a0[y][x] &= ~(1 << bit);
+    field_108 = level;
+    for (bit = 14; bit >= field_108; bit--)
+        DAT_007e80a0[y][x] |= 1 << bit;
+    return 1;
+}
+
+// Whether a vehicle is down and still: it doesn't fly, or it has landed and
+// folded its wings
+static __forceinline int landed(Class_00732688 *vehicle)
+{
+    return !vehicle->flies() ||
+           (vehicle->is_down() &&
+            !((vehicle->field_10[38] & 7) == 2 && vehicle->field_178 / 6 != 0));
+}
+
+int Class_007398f0::FUN_0055a4a0(Class_0073d150 **object)
+{
+    int y = field_24.tile_y();
+    int x = field_24.tile_x();
+    int layer = field_24.field_4 >> 13;
+    Class_00733c70 *&cell = DAT_009cc8b8[(y >> 2) * GRID_WIDTH + (x >> 2)];
+    int i = -1;
+    while (List<Inline>::next_live(cell, i)) {
+        Class_00732688 *vehicle = (Class_00732688 *)cell->field_4[i];
+        if ((vehicle->FUN_00404110() & 0xc00101) == 0xc00101 && vehicle->tile_x() == x &&
+            vehicle->tile_y() == y && vehicle->layer() == layer && !vehicle->IsMoving() &&
+            same_players(vehicle) && landed(vehicle)) {
+            hold(*object, (Class_0073d150 *)vehicle);
+            return 1;
+        }
+    }
+    clear(*object, DAT_007398ec);
+    return 0;
+}
+
+// How far a tile is from another, about: the longer way and half the shorter
+static __forceinline int tiles_apart(const Type_004127b0 &to, int x, int y)
+{
+    int down = to.field_2 - y;
+    if (down < 0)
+        down = -down;
+    int across = to.field_0 - x;
+    if (across < 0)
+        across = -across;
+    return across < down ? across / 2 + down : down / 2 + across;
+}
+
+static __forceinline Class_0072dd94 *move_command(const Type_004127b0 &to)
+{
+    Class_0072dd94 *command = make_command(7);
+    command->field_10[0] = (BYTE)to.field_0;
+    command->field_10[1] = (BYTE)to.field_2;
+    command->field_10[2] = 0;
+    return command;
+}
+
+void Class_007398f0::FUN_0055a720()
+{
+    int y = field_24.tile_y();
+    int x = field_24.tile_x();
+    int layer = field_24.field_4 >> 13;
+    Class_00733c70 *&cell = DAT_009cc8b8[(y >> 2) * GRID_WIDTH + (x >> 2)];
+    int i = -1;
+    while (List<Inline>::next_live(cell, i)) {
+        Class_00732688 *vehicle = (Class_00732688 *)cell->field_4[i];
+        if ((vehicle->FUN_00404110() & 0xc00101) != 0xc00101 || vehicle->tile_x() != x ||
+            vehicle->tile_y() != y || vehicle->layer() != layer ||
+            !same_players(vehicle))
+            continue;
+        if (!vehicle->flies() || vehicle->is_down())
+            continue;
+        int height = field_108;
+        while (--height >= 0)
+            if (vehicle->LS_004b5d70(height))
+                break;
+        if (height < 0)
+            continue;
+        if (tiles_apart(field_144, x, y) > 10)
+            FUN_0055ac10();
+        Type_004127b0 to;
+        if (tiles_apart(field_144, x, y) > 10) {
+            to.field_0 = x + 5;
+            to.field_2 = y;
+        } else {
+            to.field_0 = field_144.field_0;
+            to.field_2 = field_144.field_2;
+        }
+        Class_0072dd94 *given = (Class_0072dd94 *)vehicle->field_fc.field_0;
+        if (!(vehicle->field_d8 & 3) && field_dc.field_8 < 10 && given &&
+            given->field_c == 0x1d && given->field_24 == this) {
+            Class_0072dd94 *first = move_command(to);
+            vehicle->FUN_0040df70(first);
+            Class_0072dd94 *second = make_command(0x11d);
+            vehicle->FUN_0040df70(second);
+            Class_0072dd94 *third = make_command(0x1d);
+            hold(third->field_24, (Class_0073d150 *)this);
+            vehicle->FUN_0040df70(third);
+            Class_0072dd94 *fourth = make_command(0x11e);
+            vehicle->FUN_0040df70(fourth);
+            release(fourth);
+            release(third);
+            release(second);
+            release(first);
+        } else {
+            if (given && given->field_c == 7 && given->field_10[0] == (BYTE)field_144.field_0 &&
+                given->field_10[1] == (BYTE)field_144.field_2)
+                continue;
+            Class_0072dd94 *command = move_command(to);
+            vehicle->FUN_005463a0_s346(command);
+            release(command);
+        }
+    }
+}
+
+void Class_007398f0::FUN_0055ac10()
+{
+    Type_004127b0 place(0, 0, 0);
+    int direction;
+    Class_0072c744 *own = FUN_00477690()->FUN_004cf3d0();
+    if (own) {
+        own->FUN_00434600(&place, &direction);
+        if (place.field_0 == field_24.field_0 && place.field_2 == field_24.field_2) {
+            own->FUN_004346e0(&field_144);
+            return;
+        }
+    }
+    int left = field_24.tile_x() - 1;
+    int top = field_24.tile_y() - 1;
+    int done = 0;
+    Class_0072c744 *building;
+    start(building, 0);
+    for (int y = top; y <= top + 2; y++) {
+        if (done)
+            break;
+        for (int x = left; x <= left + 2; x++) {
+            FUN_00549010(x, y, 0, (Class_0073d150 **)&building);
+            if (building && building->FUN_00477690() &&
+                same_part(building) &&
+                (building->FUN_00404110() & 0x10101) == 0x10101 && building->field_fc == 0x1d) {
+                building->FUN_00434600(&place, &direction);
+                if (place.field_0 == field_24.field_0 && place.field_2 == field_24.field_2) {
+                    building->FUN_004346e0(&field_144);
+                    done = 1;
+                    break;
+                }
+            }
+        }
+    }
+    if (!done)
+        FUN_00433cb0(field_24.tile_x(), field_24.tile_y(), field_24.field_4 >> 13, field_2a, 3, 0,
+                     &FUN_00477690()->FUN_004c82b0()->field_8, &field_144);
+    release(building);
 }
