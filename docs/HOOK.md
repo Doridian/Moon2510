@@ -2348,6 +2348,34 @@ limit like the watchpoints' four:
 (`build/replay/<game>.calls.tsv`) and says how many of the table's
 functions each game called, and both together.
 
+## The windows and the simple controls
+
+`src/windows.cpp` is the base of every panel and dialog, `Class_0073b1bc`
+(0x626d60 to 0x62aff0): made from a style and a place, its children added,
+found by their ids and removed, their texts read and set, its procedure
+(0x629760 when it has none of its own), and shown or hidden. A window whose
+look has values of kind 3 slides in and out, a step a frame by those
+hundredths; field_48's bits 24 to 31 are the step. The mouse goes to the
+child that keeps it, or the one at the point; the keys to the one with the
+focus; what no child takes goes to the window's procedure as Windows'
+message.
+
+`src/controls.cpp` is `Class_0073badc`, the base of every control
+(0x62b010 to 0x62b8e0), and the simple ones: texts, images, movies played on
+a texture, and buttons (0x62b910 to 0x62df50). `src/controls.h` has what
+these two files and `src/widgets.cpp` share inline.
+
+- **94 of 115 match.** The other 21 have their reasons in the table: the
+  registers, the order of two instructions, or a return shared or not.
+- A mistake of the original's is kept: 0x629c80, the slide of a window
+  without steps, writes a tenth of y over x, and y stays whole.
+- 0x666b40, which makes a control's images of a texture, takes the control
+  in ECX, though 0x62c260 never loads it: running both showed it.
+- Not done: 0x627070 (a window made from a dialog's resource), 0x628b20
+  (its controls), 0x6279d0 (a message's window), 0x62c660 (a button made),
+  0x62d690 and 0x62d750 (a button's text, copied to a static string), and the
+  briefing's functions before them (0x624110 to 0x626cd0).
+
 ## Not yet
 
 - The comparer and the table know nothing of C++ classes yet: a method's

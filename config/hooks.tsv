@@ -4380,6 +4380,121 @@
 0061b8e0	Class_00751cf0::FUN_0061b8e0	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same test, free and two stores
 0061b920	Class_00751ce0::FUN_0061b920	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same test, free and two stores
 0061b960	Class_00751cd0::FUN_0061b960	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same test, free and two stores
+00626d60	Class_0073b1bc::FUN_00626d60	match
+00626db0	Class_0073b1bc::FUN_00626db0	match
+00626e10	Class_0073b1bc::FUN_00626e10	match
+00626e70	Class_0073b1bc::FUN_00626e70	match
+00626f10	Class_0073b1bc::FUN_00626f10	match
+00626f20	Class_0073b1bc::FUN_00626f20	match
+006278e0	Class_0073b1bc::FUN_006278e0	match
+00627990	Class_0073b1bc::FUN_00627990	match
+006279c0	Class_0073b1bc::FUN_006279c0	match
+00628840	Class_0073b1bc::FUN_00628840	equiv	the conversion from units to pixels is written out for each style; the original joins the ends of two of them; the same calls and the same place
+00629170	Class_0073c898::FUN_00629170	match
+006291e0	Class_0073b1bc::FUN_006291e0	match
+00629220	Class_0073b1bc::FUN_00629220	match
+00629300	Class_0073b1bc::FUN_00629300	match
+00629420	Class_0073b1bc::FUN_00629420	equiv	the same instructions: the comparer takes the constant 0x810000 for an address
+00629520	Class_0073b1bc::FUN_00629520	equiv	the early return for a window that's hidden already is a block of its own; the original jumps to the one at the end; the same tests and stores
+00629760	FUN_00629760	equiv	the early return for WM_CHAR jumps to the end; the original has a return of its own there; the same steps
+006299b0	FUN_006299b0	match
+00629a10	Class_0073b1bc::FUN_00629a10	match
+00629c80	Class_0073b1bc::FUN_00629c80	match
+00629d30	Class_0073b1bc::FUN_00629d30	match
+00629e30	Class_0073b1bc::FUN_00629e30	match
+00629e80	Class_0073b1bc::FUN_00629e80	equiv	the two bits of DAT_00752078 are compared as a byte, the original compares all 32 bits, masked the same
+00629fb0	Class_0073b1bc::FUN_00629fb0	equiv	two sides of the place are in each other's registers
+0062a030	Class_0073b1bc::FUN_0062a030	match
+0062a110	Class_0073b1bc::FUN_0062a110	match
+0062a130	Class_0073b1bc::FUN_0062a130	match
+0062a140	Class_0073b1bc::FUN_0062a140	match
+0062a1d0	Class_0073b1bc::FUN_0062a1d0	match
+0062a1f0	Class_0073b1bc::FUN_0062a1f0	equiv	the child that's held has a stack slot of its own; the original keeps it in its parameter's, and its blocks are in another order; the same calls
+0062a350	Class_0073b1bc::FUN_0062a350	match
+0062a3b0	Class_0073b1bc::FUN_0062a3b0	match
+0062a4c0	Class_0073b1bc::FUN_0062a4c0	match
+0062a5d0	Class_0073b1bc::FUN_0062a5d0	match
+0062a6e0	Class_0073b1bc::FUN_0062a6e0	match
+0062a7f0	Class_0073b1bc::FUN_0062a7f0	match
+0062a8f0	Class_0073b1bc::FUN_0062a8f0	match
+0062a9f0	Class_0073b1bc::FUN_0062a9f0	match
+0062aad0	Class_0073b1bc::FUN_0062aad0	match
+0062abe0	Class_0073b1bc::FUN_0062abe0	match
+0062aca0	Class_0073b1bc::FUN_0062aca0	match
+0062ad30	Class_0073b1bc::FUN_0062ad30	match
+0062ad50	Class_0073b1bc::FUN_0062ad50	match
+0062adb0	Class_0073b1bc::FUN_0062adb0	equiv	bit 31 of the control's bits is tested by a shift; the original tests it by a mask
+0062ae70	Class_0073b1bc::FUN_0062ae70	match
+0062aec0	Class_0073b1bc::FUN_0062aec0	match
+0062af90	Class_0073b1bc::FUN_0062af90	match
+0062afc0	Class_0073b1bc::FUN_0062afc0	match
+0062aff0	Class_0073b1bc::FUN_0062aff0	match
+0062b010	Class_0073badc::FUN_0062b010	match
+0062b030	Class_0073badc::FUN_0062b030	match
+0062b080	Class_0073badc::FUN_0062b080	equiv	the mask of where is made on BL and the original's on EBX, and two loads are the other way round
+0062b190	Class_0073badc::FUN_0062b190	match
+0062b210	Class_0073badc::FUN_0062b210	match
+0062b220	Class_0073badc::FUN_0062b220	match
+0062b2c0	FUN_0062b2c0	match
+0062b320	Class_0073badc::FUN_0062b320	match
+0062b330	Class_0073badc::FUN_0062b330	match
+0062b350	Class_0073badc::FUN_0062b350	equiv	the two operands of the OR are in each other's registers
+0062b3e0	Class_0073badc::FUN_0062b3e0	equiv	which of the two values is in which register, and the parts that the branches share are laid out otherwise
+0062b4b0	Class_0073badc::FUN_0062b4b0	match
+0062b510	Class_0073badc::FUN_0062b510	match
+0062b520	Class_0073badc::FUN_0062b520	match
+0062b580	Class_0073badc::FUN_0062b580	match
+0062b5e0	Class_0073badc::FUN_0062b5e0	match
+0062b640	Class_0073badc::FUN_0062b640	match
+0062b6a0	Class_0073badc::FUN_0062b6a0	match
+0062b700	Class_0073badc::FUN_0062b700	match
+0062b760	Class_0073badc::FUN_0062b760	match
+0062b7a0	Class_0073badc::FUN_0062b7a0	match
+0062b7e0	Class_0073badc::FUN_0062b7e0	match
+0062b810	Class_0073badc::FUN_0062b810	match
+0062b830	Class_0073badc::FUN_0062b830	match
+0062b8a0	Class_0073badc::FUN_0062b8a0	match
+0062b8c0	Class_0073badc::FUN_0062b8c0	match
+0062b8e0	FUN_0062b8e0	match
+0062b910	Class_0073bb84::FUN_0062b910	match
+0062b940	Class_0073ba34::FUN_0062b940	match
+0062b9d0	Class_0073ba34::FUN_0062b9d0	equiv	the result is built in ECX, in the original in EDX
+0062ba20	Class_0073ba34::FUN_0062ba20	match
+0062baa0	Class_0073ba34::FUN_0062baa0	match
+0062bab0	Class_0073b310::FUN_0062bab0	match
+0062baf0	Class_0073b310::FUN_0062baf0	equiv	the style is in EDX, in the original in EAX, and one stack slot fewer; the same text and arguments
+0062bc60	FUN_0062bc60	match
+0062bcc0	Class_0073bc08::FUN_0062bcc0	match
+0062bd00	Class_0073ba34::FUN_0062bd00	match
+0062bd70	Class_0073badc::FUN_0062bd70	match
+0062bda0	Class_0073bc08::FUN_0062bda0	match
+0062bdb0	Class_0073bcb0::FUN_0062bdb0	match
+0062bdf0	Class_0073bcb0::FUN_0062bdf0	equiv	the result is built in ECX, in the original in EDX
+0062be40	Class_0073b474::FUN_0062be40	match
+0062be60	Class_0073b474::FUN_0062be60	match
+0062bec0	Class_0073b474::FUN_0062bec0	match
+0062c020	Class_0073b474::FUN_0062c020	match
+0062c1b0	Class_0073b474::FUN_0062c1b0	match
+0062c260	Class_0073b474::FUN_0062c260	equiv	the texture is loaded after the bits, in the original before
+0062c280	Class_0073b3c8::FUN_0062c280	match
+0062c2b0	Class_0073b3c8::FUN_0062c2b0	match
+0062c320	Class_0073b3c8::FUN_0062c320	equiv	the first failure returns by itself; the original jumps to the last one's return; two registers swapped
+0062c490	Class_0073b3c8::FUN_0062c490	equiv	the vtable's loads take EAX and EDX by turns the other way round
+0062c570	Class_0073b264::FUN_0062c570	equiv	0 is kept in EAX, in the original in ECX, and the base's vtable isn't stored first, which nothing reads
+0062c5c0	Class_0073b264::FUN_0062c5c0	match
+0062d460	Class_0073b264::FUN_0062d460	match
+0062d470	Class_0073b264::FUN_0062d470	equiv	which registers hold the button and its tip
+0062d580	Class_0073b264::FUN_0062d580	match
+0062d5a0	Class_0073b264::FUN_0062d5a0	match
+0062d780	Class_0073b264::FUN_0062d780	match
+0062d820	Class_0073b264::FUN_0062d820	match
+0062d9c0	Class_0073b264::FUN_0062d9c0	equiv	the original holds a reference to each button of the group while it reads its bits; ours doesn't: the window's array holds one all along
+0062dc70	Class_0073c898::FUN_0062dc70	match
+0062dd10	Class_0073b264::FUN_0062dd10	equiv	one store of the tip's time comes before another of its bits, in the original after it
+0062df00	Class_0073b264::FUN_0062df00	match
+0062df20	Class_0073b264::FUN_0062df20	match
+0062df50	Class_0073b264::FUN_0062df50	match
+0062e120	Class_0073b264::FUN_0062e120	match
 0062e230	Class_0073b264::FUN_0062e230	match
 0062f410	Class_0073b1bc::FUN_0062f410	match
 0062f4c0	Class_0073c5d0::FUN_0062f4c0	match

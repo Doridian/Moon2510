@@ -15,6 +15,10 @@
 class Class_0072b6fc;
 class Class_0072c744;
 class Class_00730aec;
+class Class_0073ae70;               // a texture, src/mesh.h
+class Class_0073badc;
+struct ImageColour;                 // src/widgets.h
+struct ImageParts;
 class Class_007343b0;               // src/pages.h
 
 // How a window or a control looks (0x2c bytes; vtable 0x73c898), read by
@@ -158,6 +162,17 @@ public:
             found.field_0->FUN_00462c20();
         return values;
     }
+    // The state looked up inline and let go by a call
+    __forceinline const int *found_values_freed(WORD state, int kind)
+    {
+        Type_006cde90 found;
+        found.field_0 = 0;
+        field_10.find(state, found);
+        const int *values = found.field_0->field_8.FUN_0065bfe0(kind);
+        if (found.field_0)
+            found.field_0->FUN_00462c20();
+        return values;
+    }
     struct Type_0065de70 *font(Type_006cde90 &found);
     struct Type_0065de70 *font_called(Type_006cde90 &found);
     struct Type_0065de70 *called_font(WORD state);
@@ -180,6 +195,10 @@ public:
     }
 
     __forceinline void play(WORD state);
+    __forceinline void play_called(WORD state);
+    __forceinline void play_let_go(WORD state);
+    const int *FUN_00629170(WORD state, int kind);      // values(), out of line
+    struct Type_006756a0 *FUN_0062dc70(WORD state);     // the sound of a state, or 0
 
     BYTE unknown_0[8];
     int field_8;                        // its width, or 0 for any
@@ -384,6 +403,9 @@ public:
     void FUN_0065f090();                // the destructor
     int FUN_00667b20(int x, int y);     // it and its children moved by this much
     Class_0073c8d0 *FUN_00408000();     // the outermost window it's in
+    // Its images made of a texture's (Class_0073b474)
+    int FUN_00666b40(Class_0073ae70 *texture, const ImageColour *colour, const ImageParts *parts,
+                     int a, int b);
 
     __forceinline RECT rect() const { return field_20; }
     __forceinline int holds(int x, int y) const
@@ -466,6 +488,7 @@ struct HeldWindow {
     {
         assign_window(field_0, window);
     }
+    __forceinline int is(const Class_0073c8d0 *window) const { return field_0 == window; }
     __forceinline ~HeldWindow()
     {
         if (field_0 && --field_0->field_4 == 0)
@@ -503,7 +526,8 @@ __forceinline int Class_0073c8d0::place(RECT &rect, Class_0073c898 *look, unsign
 // 0x626e10): the dialogs and the panels
 class Class_0073b1bc : public Class_0073c8d0 {
 public:
-    virtual int FUN_0062aca0(int id);   // a control pressed by its id (0x63a400 a tab)
+    virtual int FUN_0062aca0(int id);   // a control pressed by its key, the letter after its
+                                        // text's '&' (0x63a400 a tab)
     virtual int FUN_00404110();         // its kind: 10 to 24 a dialog's
     virtual int FUN_00629520(int show); // shown or hidden
     virtual Class_0073c8d0 *FUN_0062a140(int id);   // a child of its (+0x58) by its id, or 0
@@ -539,7 +563,7 @@ public:
     // Where it is once it has slid in (0x629fb0 inline)
     __forceinline RECT shown_place() const
     {
-        RECT place = field_20;
+        RECT place = rect();
         if (field_48 & 0x40000) {
             if (field_48 & 0x80000)
                 OffsetRect(&place, 0, field_40 - place.top);
@@ -548,7 +572,6 @@ public:
         }
         return place;
     }
-    void FUN_0062af90(int id, const char *text);    // a child's text set
     int FUN_00629220(Class_0073c8d0 *child);    // a child added to +0x54, taking its reference over
     int FUN_00629300(Class_0073c8d0 *child);    // and removed
     int FUN_00626f20(unsigned style, const RECT *rect, Class_0073c898 *look);   // made
@@ -564,8 +587,53 @@ public:
     int FUN_00629420(int (__stdcall *procedure)(Class_0073b1bc *dialog, unsigned message,
                                                 int a, int b), int a, int modal, int b);
                                         // its procedure set, and called with message 1
-    void FUN_00629d30(int left, int top, int a);    // moved
-    int FUN_0062a9f0(int x, int y, unsigned keys);  // its slot 16
+    void FUN_00629d30(int left, int top, int upright);  // moved; how it slides in: upright, across
+                                        // or, with -1, from the nearest edge
+    // From where to where it slides: whether upright, and the ends. The same
+    // place twice: it doesn't slide
+    void FUN_00629e30(int upright, int to, int from);
+    RECT FUN_00629fb0();                // shown_place(), out of line
+    // Where it slides from, off the screen: over the nearest edge, or the one
+    // of this number (0 the top, 1 the bottom, 2 the left, 3 the right; -1
+    // any); and whether that's upright
+    int FUN_00629e80(const RECT *place, int *upright);
+    int FUN_00627990();                 // its children closed
+    void construct_window();
+    void slid();
+    void FUN_00629a10(int *x, int *y, int step);    // how far to move for a step of its slide,
+                                        // which its look has in hundredths (kind 3)
+    void FUN_00629c80(int *x, int *y);  // and without steps: a tenth of what's left, and one more
+    RECT FUN_00628840(const RECT *rect, Class_0073c898 *look, unsigned style);  // where it is on
+                                        // the screen, from a dialog's units
+    // Its controls' texts by their ids
+    int FUN_0062ae70(int id, char *out, unsigned size);     // copied: the length
+    int FUN_0062aec0(int id, Type_006fe590 *out);
+    void FUN_0062af90(int id, const char *text);            // set
+    void FUN_0062afc0(int id, const Type_006fe590 *text);
+
+    // The first of the group a control is in (field_40's bit 31), and its index
+    Class_0073badc *FUN_0062adb0(Class_0073badc *control, int *index);
+
+    // Its slots
+    int FUN_00626f10();                             // slot 2: closed
+    int FUN_006279c0();                             // slot 3: whether it's open
+    Class_0073c8d0 *FUN_006291e0(int index);        // slot 7
+    int FUN_0062a130();                             // slot 9
+    int FUN_0062a110();                             // slot 10
+    Class_0073c8d0 *FUN_0062ad50(int x, int y);     // slot 15
+    int FUN_0062a9f0(int x, int y, unsigned keys);  // slot 16
+    int FUN_0062a3b0(int x, int y, int keys);       // slot 17
+    int FUN_0062a4c0(int x, int y, int keys);       // slot 18
+    int FUN_0062a5d0(int x, int y, int keys);       // slot 19
+    int FUN_0062a6e0(int x, int y, int keys);       // slot 20
+    int FUN_0062a7f0(int x, int y, int keys);       // slot 21
+    int FUN_0062a8f0(int x, int y, int keys);       // slot 22
+    int FUN_0062aad0(int key, int b);               // slot 23
+    int FUN_0062abe0(int key, int b);               // slot 24
+    int FUN_0062a350(int focus);                    // slot 26
+    int FUN_0062ad30(DWORD ticks);                  // slot 27: WM_TIMER told
+    Class_0073c8d0 *FUN_0062a1d0(int *captured);    // slot 28
+    void FUN_0062a1f0(Class_0073c8d0 *child, int capture);  // slot 29
 
     static const Vftable vftable;
 
@@ -577,7 +645,10 @@ public:
     int field_44;                       // 0x629e80's: from which side
     DWORD field_48;                     // bits; 14: it's hidden, 15: it's open, 18: it slides in,
                                         // 19: upright, 22: field_50 keeps the mouse
-    BYTE unknown_4c[0x50 - 0x4c];
+    union {
+        int *field_4c;                  // where a message's answer goes (0x6279d0), or 0
+        int field_4c_result;            // what it's closed with, while it slides out
+    };
     Class_0073c8d0 *field_50;           // the child with the focus, or 0
     Class_0073b254 field_54;            // the children
 };
@@ -601,7 +672,7 @@ class Class_0073badc : public Class_0073c8d0 {
 public:
     virtual void FUN_0062b190();        // closed
     virtual Class_0073badc *FUN_0062b810(int id);   // it, if this is its id, or 0
-    virtual int FUN_005463a0_s35(int id);   // pressed, if it or a child has this id: 0 if not
+    virtual int FUN_005463a0_s35(int id);   // pressed, if it or a child has this key: 0 if not
     virtual const char *FUN_0062b510(); // its text
     virtual int FUN_005463a0_s37(const char *text); // set
     virtual unsigned FUN_0062b3e0(int show);    // shown or hidden: whether it was shown
@@ -619,7 +690,20 @@ public:
     void FUN_0062b8c0(const Type_006fe590 *text);   // its text set
     void FUN_0062b8a0(const char *text);
     void FUN_0062b830(Type_006fe590 *out);      // its text, copied
-    int FUN_0062b640(int x, int y, int keys);   // slot 20: WM_RBUTTONUP told
+    int FUN_0062b320();                 // its id
+    void FUN_0062b4b0(Class_0073c668 *tip);     // its tip set, or none
+    Class_0073badc *FUN_0062b030(unsigned flags);   // slot 0: the deleting destructor
+    int FUN_0062b210();                 // slot 3: whether it's open
+    int FUN_0062b330();                 // slot 10
+    Class_0073c8d0 *FUN_0062bd70(int x, int y);     // slot 15 of most controls
+    int FUN_0062b520(int x, int y, int keys);   // slot 17: WM_LBUTTONDOWN told
+    int FUN_0062b580(int x, int y, int keys);   // slot 18: WM_LBUTTONUP
+    int FUN_0062b5e0(int x, int y, int keys);   // slot 19: WM_RBUTTONDOWN
+    int FUN_0062b640(int x, int y, int keys);   // slot 20: WM_RBUTTONUP
+    int FUN_0062b6a0(int x, int y, int keys);   // slot 21: 0x210
+    int FUN_0062b700(int x, int y, int keys);   // slot 22: WM_LBUTTONDBLCLK
+    int FUN_0062b760(int key, int b);           // slot 23: WM_KEYDOWN
+    int FUN_0062b7a0(int key, int b);           // slot 24: WM_KEYUP
 
     // A message to the outermost window
     __forceinline int send(int message, int param);
@@ -740,6 +824,13 @@ __forceinline void Class_0073badc::set_bits(DWORD bits)
             field_38->turn(~field_40 >> 14 & 1);
     }
 }
+
+// The key a text has: the letter after its '&', small, or -1
+extern "C" int __stdcall FUN_0062b2c0(const char *text);
+// A control's bits (+0x40) for the style a dialog's resource has it with, and
+// a text's own
+extern "C" unsigned __stdcall FUN_0062b8e0(unsigned style);
+extern "C" unsigned __stdcall FUN_0062bc60(unsigned style);
 
 // A tab's pages
 class Class_0073b5d8 : public WindowArray<Class_0073b1bc> {
