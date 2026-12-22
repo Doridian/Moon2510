@@ -381,9 +381,6 @@ public:
 
     void LS_00716140(const WCHAR *format, char *arguments);     // formatted (FormatV)
 
-    void LS_00716140(const WCHAR *format, va_list arguments);   // formatted (FormatV)
-    void LS_00716b00();                     // the spaces at its end taken off
-    void LS_00716b70();                     // the spaces at its start taken off
 
     Type_006fe590 *LS_00717cd0(Type_006fe590 *out) const;    // as bytes in the code page, into out
 

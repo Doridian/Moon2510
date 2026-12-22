@@ -273,7 +273,6 @@ public:
     void FUN_00485c70();                // the last places something happened, one after another
     void FUN_00485f70();                // the unit selected followed, or no longer
     void FUN_0048b330(Class_0073d150 *object);  // to an object,
-    void FUN_0048b4b0(int x, int y, int layer); // and a tile
     void LS_00488a20(int number);       // where the view is, kept,
     void LS_00488d00(int number);       // and gone back to
     void LS_00488e90();                 // the player's next unit

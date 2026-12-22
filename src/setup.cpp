@@ -37,7 +37,6 @@
         string.field_0 = 0;                                                     \
     }
 
-STRING(DAT_00759e80, FUN_00408c70)
 STRING(DAT_007679c8, FUN_00464d10)
 STRING(DAT_007679cc, FUN_00464d40)
 STRING(DAT_007679d0, FUN_00464d70)
