@@ -1,7 +1,5 @@
 // A value read from a stream or written to one: the game has these inline
-// in everything that saves itself (the stream's >> and <<). They leave the
-// stream the call returns in a local nobody reads; volatile keeps ours from
-// dropping it, as the original's compiler didn't.
+// in everything that saves itself (the stream's >> and <<).
 #ifndef E2150_SERIAL_H
 #define E2150_SERIAL_H
 
@@ -11,21 +9,21 @@
 template <class T>
 static __forceinline Class_0073d078 *read_value(Class_0073d078 *stream, T &value)
 {
-    Class_0073d078 *volatile result = stream->FUN_006f4590(&value, sizeof value);
+    stream->FUN_006f4590(&value, sizeof value);
     return stream;
 }
 
 template <class T>
 static __forceinline Class_0073d078 *write_value(Class_0073d078 *stream, T value)
 {
-    Class_0073d078 *volatile result = stream->FUN_006f4990(&value, sizeof value);
+    stream->FUN_006f4990(&value, sizeof value);
     return stream;
 }
 
 // A block of bytes written, the same way
 static __forceinline void write_bytes(Class_0073d078 *stream, const void *data, unsigned size)
 {
-    Class_0073d078 *volatile result = stream->FUN_006f4990(data, size);
+    stream->FUN_006f4990(data, size);
 }
 
 // A position read or written; where it can't be, the stream's status says so
@@ -47,8 +45,7 @@ static __forceinline void read_object(Class_0073d078 *stream, T *&slot)
 {
     let_go(slot);
     slot = 0;
-    Class_0073d078 *volatile result =
-        (Class_0073d078 *)stream->FUN_006ef240((Class_0073d150 **)&slot);
+    stream->FUN_006ef240((Class_0073d150 **)&slot);
 }
 
 // A word (or a value of another size) read, or a word written, and the
@@ -103,8 +100,23 @@ extern "C" Class_0073d150 *__stdcall FUN_006fff30(unsigned kind);
 
 // A string read (src/strings.cpp)
 extern "C" Class_0073d078 *__stdcall FUN_006ff0e0(Class_0073d078 *stream, Type_006fe590 *string);
+extern "C" Class_0073d078 *__stdcall LS_00716a40(Class_0073d078 *stream, LSType_00715ff0 *string);  // and UTF-16
+
+extern "C" Class_0073d078 *__stdcall LS_00716a40(Class_0073d078 *stream, LSType_00715ff0 *string);
 
 // Whether the save being read is of this version or later (src/setup.cpp)
 extern "C" int __stdcall FUN_00464ae0(int major, int minor);
+
+// A text, its length first
+static __forceinline void write_length_text(Class_0073d078 *stream, const WCHAR *text)
+{
+    if (text) {
+        int length = wcslen(text);
+        write_value(stream, length);
+        if (length)
+            write_bytes(stream, text, length * sizeof(WCHAR));
+    } else
+        write_value(stream, 0);
+}
 
 #endif

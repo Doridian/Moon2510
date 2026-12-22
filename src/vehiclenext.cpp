@@ -513,7 +513,7 @@ int Class_00732688::FUN_004ad420()
                     }
                 } else {
                     next = HOLD;
-                    way = FUN_004b38f0(x, y, top, 9, 0, 0, 0);
+                    way = FUN_004b38f0(x, y, top, 9, 0, 0);
                 }
             } else if (now != ON_GROUND && (BYTE)(field_11e & 3) == 1
                        && 1 << (DAT_008dc8a0[y][x] & 15) & (WORD)DAT_0073a890 && !fixed) {
@@ -816,7 +816,7 @@ int Class_00732688::FUN_004b1b70(int x, int y, int *height)
         }
         if (what == 0x4000)
             return 0x80000001;
-        return FUN_004b38f0(x, y, 0, 8, 0, 0, 0);
+        return FUN_004b38f0(x, y, 0, 8, 0, 0);
     }
     FUN_004b22f0(0, x, y, at, at, 1);
     int now = (int)field_138 & 15;

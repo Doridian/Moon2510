@@ -442,6 +442,12 @@ void Class_007355e0::FUN_0052ee40(Class_00733b90 *part, int b)
     FUN_004a7e20(part, b);
 }
 
+// A record's name put together: UTF-16, whatever src/production.h says of it yet
+static __forceinline LSType_00715ff0 *name_of(LSType_00715ff0 *out, const Class_00732cc0 *record)
+{
+    return FUN_0052b650(out, record);
+}
+
 // The object made what its player could build now; if its name was the one put
 // together of what it was, it's put together again
 __forceinline void Class_007355e0::better(Class_0072b6fc *object)
@@ -455,17 +461,16 @@ __forceinline void Class_007355e0::better(Class_0072b6fc *object)
     if (field_19c & 1)
         ((Class_0072b6fc *)field_1a0)->FUN_004113b0();
     if (field_19c & 3 && (field_1a0->FUN_00404110() & 0x400101) == 0x400101) {
-        const char *text = ((Class_0073619c *)field_1a0)->field_118.field_0->field_c;
-        Type_006fe590 name;
-        const Type_006fe590 *made = FUN_0052b650(&name, &before);
-        int same = strlen(text) == made->field_0->field_8
-            && strcmp(made->field_0->field_c, text) == 0;
+        const WCHAR *text = ((Class_0073619c *)field_1a0)->field_118.field_0->field_c;
+        LSType_00715ff0 name;
+        const LSType_00715ff0 *made = name_of(&name, &before);
+        int same = made->is(text);
         name.release();
         if (same) {
             Class_0073619c *unit = (Class_0073619c *)field_1a0;
             Class_00732cc0 now;
-            Type_006fe590 now_name;
-            share(unit->field_118, *FUN_0052b650(&now_name, now.FUN_004b92c0(unit)));
+            LSType_00715ff0 now_name;
+            share(unit->field_118, *name_of(&now_name, now.FUN_004b92c0(unit)));
             now_name.release();
             now.FUN_004b9460();
         }

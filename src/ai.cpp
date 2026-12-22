@@ -387,7 +387,7 @@ int Class_0073aa64::FUN_00573a20(int a)
     }
     if (field_c & 1) {
         field_c &= ~1;
-        for (int i = 0; i < 14; i++)
+        for (int i = 0; i < 16; i++)
             field_10[i] = -1;
         FUN_005759f0(1, 1);
         FUN_005759f0(7, 1);
@@ -523,7 +523,7 @@ static __forceinline void research(Class_0073aa64 *ai, unsigned id)
     int item = ai->FUN_005749d0(id);
     if (item < 0)
         return;
-    ai->field_8->FUN_0046e880(item);
+    ai->field_8->LS_00470090(item);
 }
 
 void Class_0073aa64::FUN_00573ed0()
@@ -644,7 +644,7 @@ int Class_0073aa64::FUN_00574360(Class_0073d078 *stream)
 {
     stream->FUN_006ef240((Class_0073d150 **)&field_8);
     read_field(stream, &field_c);
-    for (int i = 0; i < 14; i++)
+    for (int i = 0; i < 16; i++)
         read_field(stream, &field_10[i]);
     if (!field_50.FUN_00577060(stream))
         stream->field_8 = STATUS_MISUSE;
@@ -668,7 +668,7 @@ int Class_0073aa64::FUN_00574460(Class_0073d078 *stream)
 {
     stream->FUN_006ef0b0((Class_0073d150 *)field_8);
     write_word(stream, field_c);
-    for (int i = 0; i < 14; i++)
+    for (int i = 0; i < 16; i++)
         write_word(stream, field_10[i]);
     if (!field_50.FUN_005771e0(stream))
         stream->field_8 = STATUS_MISUSE;
@@ -810,6 +810,8 @@ void Class_0073aa64::FUN_00574b90(Class_00730f78 *group, unsigned id)
             entry.field_c = 0;
         else if ((values->word & 0x402) == 0x402)
             entry.field_c = 1;
+        else if ((values->word & 0x2002) == 0x2002)
+            return;
         else if ((values->word & 2) == 2)
             return;
         entry.field_8 = 0;
@@ -946,6 +948,9 @@ void Class_0073aa64::FUN_005751d0(Class_00730f78 *group, unsigned id)
     add_inline(&field_50, entry);
 }
 
+// 0x408c50 for a string of bytes
+extern "C" void __cdecl LS_004675e0(Type_006fe590 *out, const char *format, ...);
+
 void Class_0073aa64::FUN_00575520(Class_00730f78 *group, unsigned id)
 {
     Type_00577e10 entry;
@@ -953,7 +958,7 @@ void Class_0073aa64::FUN_00575520(Class_00730f78 *group, unsigned id)
     Type_00550230 *values = group->entry((WORD)id)->field_18;
     Type_006fe590 text;
     text.init();
-    FUN_00408c50(&text, DAT_00749830, value(values, 21), value(values, 26),
+    LS_004675e0(&text, DAT_00749830, value(values, 21), value(values, 26),
                  value(values, 33), value(values, 32), value(values, 29),
                  value(values, 30), value(values, 22));
     entry.field_0 = id;
@@ -1029,7 +1034,7 @@ void Class_0073aa64::FUN_00575620()
 
 void Class_0073aa64::FUN_005759c0(int id)
 {
-    for (int i = 0; i < 14; i++)
+    for (int i = 0; i < 16; i++)
         if (field_10[i] == id)
             field_10[i] = -1;
 }
@@ -1061,7 +1066,11 @@ int Class_0073aa64::FUN_005759f0(int role, int update)
     if (role == 13)
         return field_10[13] = FUN_00576920(field_10[13], role);
     if (role == 12)
-        return field_10[12] = FUN_005762b0(field_10[12]);
+        return field_10[12] = FUN_005762b0(field_10[12], role);
+    if (role == 14)
+        return field_10[14] = FUN_005762b0(field_10[14], role);
+    if (role == 15)
+        return field_10[15] = LS_00578170(field_10[15]);
     return field_10[role];
 }
 
@@ -1071,6 +1080,7 @@ extern "C" const GUID DAT_00748e08, DAT_00748d68;
 extern "C" const GUID DAT_00748e18, DAT_00748d78;
 extern "C" const GUID DAT_00748e28, DAT_00748d88;
 extern "C" const GUID DAT_00748e38, DAT_00748d98;
+extern "C" const GUID LSDAT_00767a30, LSDAT_00767980;
 extern "C" const GUID DAT_00748e48, DAT_00748da8;
 extern "C" const GUID DAT_00748e58, DAT_00748db8;
 
@@ -1213,14 +1223,48 @@ int Class_0073aa64::FUN_005760e0(int id)
     return -1;
 }
 
-int Class_0073aa64::FUN_005762b0(int id)
+// What a part of kind 0x202 is worth in a role, by the bits of its value 19
+static __forceinline int worth_in_role(unsigned bits, int role)
+{
+    int worth = 0;
+    if ((bits & 1) && role == 12)
+        worth = 100;
+    if ((bits & 2) && role == 12)
+        worth += 100;
+    if ((bits & 4) && role == 12)
+        worth += 10;
+    if ((bits & 8) && role == 12)
+        worth += 10;
+    if ((bits & 0x10) && role == 12)
+        worth += 1;
+    if ((bits & 0x20) && role == 12)
+        worth += 10;
+    if ((bits & 0x40) && role == 14)
+        worth += 100;
+    if ((bits & 0x80) && role == 14)
+        worth += 100;
+    return worth;
+}
+static __forceinline unsigned first_for_role(Class_0072cd70 *parts, int role,
+                                             Type_00550230 *&values)
+{
+    int count = parts->field_8;
+    for (int i = 0; i < count; i++) {
+        values = values_of(parts->field_4[i]);
+        if ((values->word & 0x202) == 0x202 && worth_in_role(value(values, 19), role))
+            return parts->field_4[i];
+    }
+    return 0xffffffff;
+}
+
+int Class_0073aa64::FUN_005762b0(int id, int role)
 {
     Class_00732cc0 record;
     record.FUN_004b9140();
     Class_0072cd70 *parts = &field_8->FUN_0046dee0()->field_1b4[4];
     Class_0072cd70 *made = &field_8->FUN_0046dee0()->field_1b4[0];
     Type_00550230 *values;
-    int part = first_of(parts, 0x202, values);
+    int part = first_for_role(parts, role, values);
     if (part != -1) {
         int count = made->field_8;
         for (int i = 0; i < count; i++) {
@@ -1232,6 +1276,34 @@ int Class_0073aa64::FUN_005762b0(int id)
                     record.field_1c = DAT_00748e38;
                 else
                     record.field_1c = DAT_00748d98;
+                RETURN_RECORDED
+            }
+        }
+    }
+    record.FUN_004b9460();
+    return -1;
+}
+
+// The same of kind 0x2002, for the role 15
+int Class_0073aa64::LS_00578170(int id)
+{
+    Class_00732cc0 record;
+    record.FUN_004b9140();
+    Class_0072cd70 *parts = &field_8->FUN_0046dee0()->field_1b4[4];
+    Class_0072cd70 *made = &field_8->FUN_0046dee0()->field_1b4[2];
+    Type_00550230 *values;
+    int part = first_of(parts, 0x2002, values);
+    if (part != -1) {
+        int count = made->field_8;
+        for (int i = 0; i < count; i++) {
+            unsigned mask = value(values_of(made->field_4[i]), 27);
+            if (FUN_0052c2c0(mask, value(values, 15))) {
+                record.field_8 = made->field_4[i];
+                record.field_2c[0].field_0 = part;
+                if (field_8->field_4c == 2)
+                    record.field_1c = LSDAT_00767a30;
+                else
+                    record.field_1c = LSDAT_00767980;
                 RETURN_RECORDED
             }
         }
@@ -1268,14 +1340,14 @@ int Class_0073aa64::FUN_00576480(int id, unsigned kinds)
 
 void Class_0073aa64::FUN_00576e90()
 {
-    for (int i = 0; i < 14; i++)
+    for (int i = 0; i < 16; i++)
         FUN_005759f0(i, 1);
 }
 
 void Class_0073aa64::FUN_00576eb0(int item)
 {
     if (field_8->field_4c == 2) {
-        for (int i = 0; i < 14; i++)
+        for (int i = 0; i < 16; i++)
             FUN_005759f0(i, 1);
         FUN_00573ed0();
     }
@@ -1322,7 +1394,7 @@ void Class_0073aa64::FUN_00576f50(Class_0072b6fc *unit, int slot, unsigned *firs
 }
 
 // A weapon for a mask of the player's own, the best by its worth: by chance
-// a little better or worse, and with b one without a part of its own only
+// a little better or worse, and one whose word 27 has none of b's bits only
 // if there's no other. Its index in the player's, or -1
 int Class_0073aa64::FUN_00576620(unsigned mask, unsigned *worth, int chance, int b)
 {
@@ -1343,7 +1415,7 @@ int Class_0073aa64::FUN_00576620(unsigned mask, unsigned *worth, int chance, int
         unsigned kept = kept_rate_of(values);
         unsigned its_worth = lasts_of(values)
             + FUN_00573a90(value(values, 26), value(values, 25)) * (most * rate + kept * 200) * 10;
-        if (b && value(values, 27) == 0)
+        if (!(b & value(values, 27)))
             its_worth = 1;
         if (chance)
             its_worth = its_worth * (next_random() % chance + chance / 2 + 100) / 100;
@@ -1583,7 +1655,7 @@ Class_0073ab3c *Class_0073ab3c::FUN_00579570(Class_00733b90 *part)
     construct_members(this);
     set_vftable(this, &vftable);
     field_1c4 = 0xffffffff;
-    field_1c8 = 0xffffffff;
+    field_1c8 = 0x800003ff;
     set_position(&field_2a8, -0x8000, -0x8000, -0x8000);
     field_44 = part;
     field_140 = 10;
@@ -1604,7 +1676,7 @@ Class_0073ab3c *Class_0073ab3c::FUN_00578b10()
     construct_members(this);
     set_vftable(this, &vftable);
     field_1c4 = 0xffffffff;
-    field_1c8 = 0xffffffff;
+    field_1c8 = 0x800003ff;
     set_position(&field_2a8, -0x8000, -0x8000, -0x8000);
     field_44 = 0;
     field_e8 = 0;
@@ -1810,7 +1882,7 @@ extern "C" const char DAT_007498fc[], DAT_00749904[], DAT_0074990c[], DAT_007499
     DAT_00749a0c[], DAT_00749a14[], DAT_00749a1c[], DAT_00749a24[], DAT_00749a2c[],
     DAT_00749a34[], DAT_00749a3c[], DAT_00749a44[], DAT_00749a4c[], DAT_00749a54[],
     DAT_00749a5c[], DAT_00749a64[], DAT_00749a6c[], DAT_00749a74[], DAT_00749a7c[],
-    DAT_00749a84[];
+    DAT_00749a84[], LSDAT_007684a4[], LSDAT_007684b4[], LSDAT_007684bc[];
 
 const char *Class_0073ab3c::FUN_0057b290(int kind)
 {
@@ -1834,9 +1906,9 @@ const char *Class_0073ab3c::FUN_0057b290(int kind)
     NAMES(0x10, DAT_007499b4, DAT_007499bc, DAT_007499c4)
     NAMES(0x11, 0, DAT_007499ac, 0)
     NAMES(0x12, 0, 0, DAT_007499a4)
-    NAMES(0x13, 0, 0, DAT_0074999c)
+    NAMES(0x13, LSDAT_007684b4, LSDAT_007684bc, DAT_0074999c)
     NAMES(0x14, DAT_00749994, 0, 0)
-    NAMES(0x15, DAT_00749984, DAT_0074998c, 0)
+    NAMES(0x15, DAT_00749984, DAT_0074998c, LSDAT_007684a4)
     NAMES(0x16, DAT_00749974, DAT_0074997c, 0)
     NAMES(0x17, DAT_0074995c, DAT_00749964, DAT_0074996c)
     NAMES(0x18, DAT_0074994c, DAT_00749954, 0)
@@ -1845,14 +1917,14 @@ const char *Class_0073ab3c::FUN_0057b290(int kind)
     NAMES(0x1b, 0, DAT_0074991c, 0)
     NAMES(0x1c, DAT_00749914, 0, 0)
     NAMES(0x1d, DAT_0074990c, 0, 0)
-    NAMES(0x1f, DAT_007498fc, DAT_00749904, 0)
+    NAMES(0x1e, DAT_007498fc, DAT_00749904, 0)
     }
     return 0;
 }
 
 void Class_0073ab3c::FUN_0057adf0(Class_0072b6fc *unit, int x, int y, int entry, int number)
 {
-    Class_0072dd94 *command = make_command(0x1c);
+    Class_0072dd94 *command = make_command(0x20);
     command->field_10[0] = x;
     command->field_10[1] = y;
     command->field_10[2] = 0;
@@ -1976,7 +2048,7 @@ int Class_0073ab3c::FUN_0057b690(int unused, int a, int role)
     if (record->field_c & 0x20) {
         list = buildings_of(field_44);
         i = -1;
-        building = free_building(list, i, 5, 0x20);
+        building = free_building(list, i, 5, 0x21);
     } else if (record->field_c & 2) {
         list = buildings_of(field_44);
         i = -1;
@@ -1984,7 +2056,7 @@ int Class_0073ab3c::FUN_0057b690(int unused, int a, int role)
     } else {
         list = buildings_of(field_44);
         i = -1;
-        building = free_building(list, i, 6, 0x20);
+        building = free_building(list, i, 6, 0x21);
     }
     if (!building)
         return 0;
@@ -2298,7 +2370,7 @@ void Class_0073ab3c::FUN_00580070()
     }
     for (i = 0; i < field_70.field_8; i++) {
         if (patroller(this, i)->field_fc.field_0 == 0 && patroller(this, i)->field_d4 == 0) {
-            Class_0072dd94 *command = make_command(0x52);
+            Class_0072dd94 *command = make_command(0x5e);
             {
                 int most = patroller(this, i)->FUN_0049bd90_s93();
                 int least = patroller(this, i)->FUN_0049bd90_s91();
@@ -2367,10 +2439,10 @@ void Class_0073ab3c::FUN_0057e850()
                 field_ec = i;
             } else if (!DAT_009da98c && part->field_8->field_4c == 2 && part != field_44
                        && (field_1c8 & 0x20)) {
-                make_diplomacy(0x11e, DAT_00749a98, field_44, part);
+                make_diplomacy(0x15a, DAT_00749a98, field_44, part);
             }
         }
-        make_diplomacy(0x11d, DAT_00749a8c, field_44, enemy);
+        make_diplomacy(0x159, DAT_00749a8c, field_44, enemy);
     }
 }
 

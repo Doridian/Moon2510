@@ -410,6 +410,8 @@ BYTE Class_0072b6fc::FUN_0040d2e0()
 
 int Class_0072b6fc::FUN_0040d2f0()
 {
+    if (field_98 == 0xff)
+        return FUN_00477690()->field_8->field_38;
     return field_98;
 }
 
@@ -509,9 +511,10 @@ void Class_0072b6fc::FUN_0040d6e0()
         if (field_70[i])
             field_70[i]->FUN_004a7da0_s61();
     if (!field_6c || field_6c->field_114.field_8 > 1)
-        if ((FUN_00404110() & 0x10101) == 0x10101)
-            FUN_00477690()->FUN_004cb510(0x17, &field_24, 0);
-        else
+        if ((FUN_00404110() & 0x10101) == 0x10101) {
+            if (!(((Class_0072c744 *)this)->field_120 & 0x10))
+                FUN_00477690()->FUN_004cb510(0x17, &field_24, 0);
+        } else
             FUN_00477690()->FUN_004cb510(0xf, &field_24, 0);
     Class_00730aec::FUN_004a7da0();
 }
@@ -614,6 +617,7 @@ int Class_0072b6fc::FUN_0040d880(Class_00732114 *shot, const Type_004127b0 *posi
                 hold(field_cc, (Class_0073d150 *)shooter);
                 FUN_0049bd90_s337();
             }
+            field_d0 = DAT_00767a50;
         }
         if (shot->FUN_0049d6b0() == 1)
             field_60 = 0;
@@ -699,11 +703,17 @@ int Class_0072b6fc::HitByLaserWall(int amount)
     return 0;
 }
 
-void Class_0072b6fc::FUN_0040dde0(Class_0073d150 *object)
+// What its weapons say to a shot coming at it, joined, up to the first bit 1
+BYTE Class_0072b6fc::FUN_0040dde0(Class_0073d150 *object)
 {
+    BYTE all = 0;
     for (int i = 0; i < 4; i++)
-        if (field_70[i])
-            field_70[i]->FUN_00547ac0_s17(object);
+        if (field_70[i]) {
+            all |= field_70[i]->FUN_00547ac0_s17(object);
+            if (all & 2)
+                return all;
+        }
+    return all;
 }
 
 Class_0073d150 *Class_0072b6fc::FUN_0040de10()
@@ -810,13 +820,8 @@ __forceinline void Class_0072b6fc::cool()
 
 __forceinline void Class_0072b6fc::move_with(int a)
 {
-    if (a & 1) {
-        if ((field_24.field_4 & 0xe000) == 0)
-            FUN_0040ed90();
-        else
-            FUN_0040f650();
-        FUN_004a7da0_s354();
-    }
+    if (a & 1)
+        LS_0040ed90();
 }
 
 __forceinline int Class_0072b6fc::recover(int a)
@@ -1176,7 +1181,7 @@ void Class_0072b6fc::FUN_00410560(WORD bits)
 
 void Class_0072b6fc::FUN_00410570(WORD bits)
 {
-    if (!field_38)
+    if (!field_38 && !(field_10[0x4c / 4] & 0x20))
         field_be |= bits;
 }
 
@@ -1583,11 +1588,7 @@ void Class_0072b6fc::FUN_00414ea0(Class_00730aec *weapon)
 
 void Class_0072b6fc::FUN_00414ec0()
 {
-    if ((field_24.field_4 & 0xe000) == 0) {
-        FUN_0040ed90();
-    } else
-        FUN_0040f650();
-    FUN_004a7da0_s354();
+    LS_0040ed90();
 }
 
 // Its position with its mesh's slot 0 on top, turned as it is, and the
@@ -1956,6 +1957,14 @@ int Class_0072b6fc::FUN_00415060()
 int Class_0072b6fc::FUN_004153b0()
 {
     FILL_WEAPONS(&& 1)
+    if ((FUN_00404110() & 0x10101) == 0x10101) {
+        Class_0072c744 *building = (Class_0072c744 *)this;
+        if (building->field_fc == 0x14) {
+            int id = FUN_00477690()->field_8->field_58->FUN_0052bff0(building->field_224);
+            if (id != -1 && building->field_150 == 0xd)
+                building->FUN_0042f5b0(id);
+        }
+    }
     FILL_VEHICLE
     return any;
 }

@@ -36,6 +36,17 @@ extern "C" void __stdcall FUN_006ffcf0(Type_006fe590 *elements, int count);
 // Strings let go of, count of them, each left 0 (DestructElements)
 extern "C" void __stdcall FUN_006ffd10(Type_006fe590 *elements, int count);
 
+// The same functions for Lost Souls' strings of UTF-16: a string of either
+// kind lets go of its buffer in the same way
+static __forceinline void FUN_006ffcf0(LSType_00715ff0 *elements, int count)
+{
+    FUN_006ffcf0((Type_006fe590 *)elements, count);
+}
+static __forceinline void FUN_006ffd10(LSType_00715ff0 *elements, int count)
+{
+    FUN_006ffd10((Type_006fe590 *)elements, count);
+}
+
 // Strings copied, count of them, each then sharing its buffer (CopyElements)
 extern "C" void __stdcall FUN_006ffd50(Type_006fe590 *to, const Type_006fe590 *from, int count);
 

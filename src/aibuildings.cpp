@@ -220,10 +220,10 @@ void Class_0073ab3c::FUN_00580b30()
             continue;
         if (field_44->field_8->field_2c == 3) {
             if (launcher->FUN_00434a10() && field_44->FUN_004c82b0()->FUN_00568160())
-                fire(launcher, 0x108, target);
+                fire(launcher, 0x131, target);
             else if (launcher->FUN_00434a10() && field_44->FUN_004c82b0()->FUN_00568180())
-                fire(launcher, 0x109, target);
+                fire(launcher, 0x132, target);
         } else
-            fire(launcher, 0xf8, target);
+            fire(launcher, 0x120, target);
     }
 }

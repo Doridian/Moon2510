@@ -1,0 +1,11 @@
+# The skirmish's orders in Lost Souls (tools/replay.py check; docs/HOOK.md,
+# "Orders"), in tick order. The command numbers and the params are what the
+# interface gave, recorded (replay.py record): our builder (Class_00748610)
+# told to build a power plant at tile 24,95, which it does (by about tick 7200;
+# the money goes down by 1400), then sent to tile 32,96. The first game's 0x1c is
+# 0x20 here. Then player 0 told to research item 174 (the computer's first,
+# of the same side), with the paired function's 0x152 (the first game's 0x116).
+# Columns: tick	type	params (0x14 bytes, hex)	target	units
+6200	0x20	185f0000000000000000000000007f00ffffffff	-	1541:0
+7350	0x152	0000000000000000ae000000ffffffffffffffff	-	p0
+7400	0x7	206000000000000000000000ffffffffffffffff	-	1477:0

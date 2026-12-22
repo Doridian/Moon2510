@@ -492,7 +492,8 @@ int Class_0073af5c::FUN_006027a0(Class_0073d078 *stream, Class_0073af84 *node)
             } else {
                 int steps = frame - turned;
                 for (int i = 1; i <= steps; i++) {
-                    float step = angle / (float)steps;
+                    float each = 1.0f / (float)steps;
+                    float step = each * angle;
                     float yaw = 0.0f;
                     if (off_zero(y) || off_zero(x))
                         yaw = (float)atan2(y, x);
@@ -545,12 +546,14 @@ int Class_0073af5c::FUN_006027a0(Class_0073d078 *stream, Class_0073af84 *node)
                 scale = first;
             } else {
                 int steps = frame - scaled;
+                float by_x = 1.0f / scale.field_0[0], by_y = 1.0f / scale.field_0[1],
+                      by_z = 1.0f / scale.field_0[2];
                 for (scaled = 1; scaled <= steps; scaled++) {
                     float part = (float)scaled / steps;
                     Type_0073afb4 between;
-                    between.set((float)pow(x / scale.field_0[0], part) * scale.field_0[0],
-                                (float)pow(y / scale.field_0[1], part) * scale.field_0[1],
-                                (float)pow(z / scale.field_0[2], part) * scale.field_0[2]);
+                    between.set((float)pow(by_x * x, part) * scale.field_0[0],
+                                (float)pow(by_y * y, part) * scale.field_0[1],
+                                (float)pow(by_z * z, part) * scale.field_0[2]);
                     node->field_44.add(between);
                 }
                 scale.set(x, y, z);

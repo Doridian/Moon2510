@@ -177,10 +177,10 @@ extern "C" Class_0073a940 *__stdcall FUN_00469370(int width, int height)
     return flat_level(width, height, CALLS_DESTROY);
 }
 
-extern "C" Class_00730a1c *__stdcall FUN_00469510(int number, int race, int kind, int b, int c,
+extern "C" Class_00730a1c *__stdcall FUN_00469510(int number, int colour, int race, int kind, int b, int c,
                                                   const WCHAR *name)
 {
-    return make_player(number, race, kind, b, c, name, false);
+    return make_player(number, colour, race, kind, b, c, name, false);
 }
 
 extern "C" Class_00730f90 *__stdcall FUN_004695b0(Class_00730a1c *player, int level)
@@ -298,13 +298,16 @@ extern "C" void __stdcall FUN_00469930(int time)
 // What's told that a level is going; the players that go with it destroyed
 extern "C" void __stdcall FUN_00469980(Class_0073a940 *level, int a)
 {
+    int i;
+    for (i = 0; i < 16; i++)
+        if (DAT_00767a6c[i])
+            DAT_00767a6c[i]->LS_0046e880(level, a);
     if (DAT_009d08c4 == level)
         FUN_00569b90(level);
     FUN_00658c30(level);
     FUN_005fca60();
     if (DAT_00767a68)
         DAT_00767a68->FUN_0047d9a0(level, a);
-    int i;
     for (i = 0; i < 16; i++)
         if (DAT_00767a6c[i])
             DAT_00767a6c[i]->FUN_0046d0d0(level, a);

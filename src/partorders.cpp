@@ -207,16 +207,7 @@ int Class_00733b90::FUN_004c86b0(int a)
         }
         release(unit);
     }
-    int waiting = field_e0.field_8;
-    for (int k = 0; k < waiting; )
-        if (field_e0.field_4[k].field_4-- <= 0) {
-            if (field_d8)
-                FUN_006755b0(field_d8, field_e0.field_4[k].field_0);
-            field_e0.remove_at(k);
-            waiting--;
-        } else {
-            k++;
-        }
+    LS_004cbf20();
     field_12c->FUN_0057a430(a);
     return 1;
 }
@@ -481,7 +472,7 @@ void Class_00733b90::FUN_004ca340(Class_0072b384 *objects)
             unit->FUN_00547ac0(-1);
             FUN_004cd3a0(unit);
             Class_0072dd94 *command = (Class_0072dd94 *)FUN_004614b0(sizeof(Class_0072dd94));
-            command = command ? command->FUN_00455b50(0x2c) : 0;
+            command = command ? command->FUN_00455b50(0x38) : 0;
             switch (kinds) {
             case 1:
                 command->field_10[0] = 0;

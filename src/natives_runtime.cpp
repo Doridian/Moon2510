@@ -27,10 +27,10 @@ extern "C" void __stdcall FUN_00547ac0(int)
 
 // Their argument handed to 0x619740 as text, which formats its arguments
 // into 256 bytes and walks the characters (other natives call it too): a
-// string with "%s" (00754e48), an integer with "%d" (00740cb0)
+// string with "%s" (00754e48), an integer with "%d" (Lost Souls' 0075eacc)
 extern "C" void __cdecl FUN_00619740(const char *format, ...);
 extern "C" const char DAT_00754e48[];
-extern "C" const char DAT_00740cb0[];
+extern "C" const char LSDAT_0075eacc[];
 
 extern "C" void __stdcall PrintString(const char *text)
 {
@@ -39,7 +39,7 @@ extern "C" void __stdcall PrintString(const char *text)
 
 extern "C" void __stdcall PrintNumber(int value)
 {
-    FUN_00619740(DAT_00740cb0, value);
+    FUN_00619740(LSDAT_0075eacc, value);
 }
 
 // The stream a script's state is saved to or loaded from: 0x6ce550 and

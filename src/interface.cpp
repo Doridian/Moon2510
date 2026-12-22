@@ -11,6 +11,7 @@
 #include "building.h"
 #include "command.h"
 #include "keys.h"
+#include "looks.h"
 #include "lists.h"
 #include "params.h"
 #include "mission.h"
@@ -26,9 +27,9 @@ extern "C" unsigned DAT_00752078;       // bits: the panels shown
 
 extern "C" int FUN_0040b030();          // whether the game is paused
 extern "C" int __stdcall FUN_00657c20(const WCHAR *text, int a);    // the console's text shown
-extern "C" int __stdcall FUN_006595b0(const char *text);
-extern "C" void __stdcall FUN_005186e0(Type_006fe590 *text, int colour);    // in a colour,
-extern "C" void __stdcall FUN_00518410(Type_006fe590 *text, int race);      // or a race's
+extern "C" int __stdcall FUN_006595b0(const WCHAR *text);
+extern "C" void __stdcall FUN_005186e0(LSType_00715ff0 *text, int colour);    // in a colour,
+extern "C" void __stdcall FUN_00518410(LSType_00715ff0 *text, int race);      // or a race's
 extern "C" Class_0073b1bc *__stdcall FUN_0051a040(int a);   // a dialog made
 extern "C" void __stdcall FUN_005271d0(int index, const Class_00732cc0 *record);
 
@@ -40,18 +41,6 @@ static inline int player_number(const Class_00733b90 *part)
 // A string set to another (src/production.h's share) for a function's own
 // static string, whose count is read again
 // after it's written
-static __forceinline void share_static(Type_006fe590 &to, const Type_006fe590 &from)
-{
-    Type_006fe590::Buffer *buffer = to.field_0;
-    if (buffer) {
-        buffer->field_0--;
-        if (!*(volatile unsigned *)&buffer->field_0)
-            FUN_0071e2bc(buffer);
-    }
-    to.field_0 = from.field_0;
-    to.field_0->field_0++;
-}
-
 static __forceinline void share_static(LSType_00715ff0 &to, const LSType_00715ff0 &from)
 {
     LSType_00715ff0::Buffer *buffer = to.field_0;
@@ -65,12 +54,12 @@ static __forceinline void share_static(LSType_00715ff0 &to, const LSType_00715ff
 }
 
 // And to a text, or emptied without one
-static __forceinline void set_text(Type_006fe590 &to, const char *text)
+static __forceinline void set_text(LSType_00715ff0 &to, const WCHAR *text)
 {
     if (text)
         to.assign(text);
     else {
-        Type_006fe590 empty;
+        LSType_00715ff0 empty;
         empty.init();
         share(to, empty);
         empty.release();
@@ -464,7 +453,7 @@ void Class_00730f90::FUN_0048e370()
 // Its text is UTF-16 in Lost Souls: the cast goes when the players' names are too
 static __forceinline void colour_text(LSType_00715ff0 *text, int colour)
 {
-    FUN_005186e0((Type_006fe590 *)text, colour);
+    FUN_005186e0((LSType_00715ff0 *)text, colour);
 }
 
 STATIC_TEXT(DAT_0076c0f4, FUN_0048e660)
@@ -533,22 +522,22 @@ void Class_00730f90::FUN_0048e990(Class_0073a940 *level, int colour, const LSTyp
 
 // --- the time, the money, the pause -----------------------------------------
 
-STATIC_STRING(DAT_0076c0a0, FUN_0048f330)
-STATIC_STRING(DAT_0076c09c, FUN_0048f300)
-STATIC_STRING(DAT_0076c094, FUN_0048f4a0)
+STATIC_TEXT(DAT_0076c0a0, FUN_0048f330)
+STATIC_TEXT(DAT_0076c09c, FUN_0048f300)
+STATIC_TEXT(DAT_0076c094, FUN_0048f4a0)
 STATIC_TEXT(DAT_0076c08c, FUN_0048f760)
 extern "C" BYTE DAT_0076c0a4;
 extern "C" BYTE DAT_0076c098;
 extern "C" BYTE DAT_0076c090;
 
 // Before noon and after, by the language table's formats
-void Class_00730f90::FUN_0048f220(int hour, int minute, Type_006fe590 *out)
+void Class_00730f90::FUN_0048f220(int hour, int minute, LSType_00715ff0 *out)
 {
     START_STATIC(DAT_0076c0a0, DAT_0076c0a4, 1, FUN_0048f330)
     START_STATIC(DAT_0076c09c, DAT_0076c0a4, 2, FUN_0048f300)
     if (!DAT_0076c0a0.field_0->field_8) {
-        DAT_00757544(&DAT_0076c0a0, "translateClockTimeAM");
-        DAT_00757544(&DAT_0076c09c, "translateClockTimePM");
+        look_up_text(&DAT_0076c0a0, "translateClockTimeAM");
+        look_up_text(&DAT_0076c09c, "translateClockTimePM");
     }
     if (hour >= 12) {
         if (hour > 12)
@@ -569,10 +558,10 @@ void Class_00730f90::FUN_0048f370()
     if (DAT_00745420 != 3 && child(DAT_00a3d254, 0x2110) && child(DAT_00a3d254, 0x2111)) {
         START_STATIC(DAT_0076c094, DAT_0076c098, 1, FUN_0048f4a0)
         field_36c = field_8->field_48;
-        FUN_00408c50(&DAT_0076c094, "%d", field_36c);
+        FUN_00408c50(&DAT_0076c094, L"%d", field_36c);
         ((Class_0073badc *)child(DAT_00a3d254, 0x2110))->FUN_0062b8c0(&DAT_0076c094);
         field_370 = field_8->FUN_004ce120();
-        FUN_00408c50(&DAT_0076c094, "%d", field_370);
+        FUN_00408c50(&DAT_0076c094, L"%d", field_370);
         ((Class_0073badc *)child(DAT_00a3d254, 0x2111))->FUN_0062b8c0(&DAT_0076c094);
     }
 }
@@ -678,6 +667,52 @@ void Class_00730f90::FUN_00486f30()
     if (DAT_00752078 & 0x20 && DAT_00a3d258 && DAT_00a3d258->field_94
         && DAT_00a3d258->field_94->field_90 != -1)
         ((Class_00733da8 *)DAT_00a3d258->field_94->current())->FUN_004e64d0();
+}
+
+// The items of the page shown by the panel (its bit of DAT_00752078 0x10) or
+// by the window (0x20) moved
+static __forceinline Class_00733ce4 *shown_page()
+{
+    return (Class_00733ce4 *)tabs()->current();
+}
+
+#define MOVE_ITEMS(in_panel, move_commands, move_items)                         \
+    if (in_panel) {                                                             \
+        if (DAT_00752078 & 0x10 && DAT_00a3d25c && DAT_00a3d25c->FUN_0062a140(0x210d) \
+            && tabs()->field_90 != -1) {                                        \
+            if (shown_page()->FUN_00404110() == 1) {                            \
+                Class_00733ce4 *page = shown_page();                            \
+                if (page->field_1d8 && page->field_1dc)                         \
+                    shown_page()->move_commands();                              \
+            } else {                                                            \
+                ((Class_00733da8 *)tabs()->current())->move_items(0);           \
+            }                                                                   \
+        }                                                                       \
+    } else if (DAT_00752078 & 0x20 && DAT_00a3d258 && DAT_00a3d258->field_94    \
+               && DAT_00a3d258->field_94->field_90 != -1) {                     \
+        ((Class_00733da8 *)DAT_00a3d258->field_94->current())->move_items(0);   \
+    }
+
+// The forms 0 and 1 of DAT_00752078 have the panel move by the first two and
+// the window by the others; in the forms 2 and 3 it's the other way round
+extern "C" void FUN_00487250()
+{
+    MOVE_ITEMS((DAT_00752078 & 3) == 0 || (DAT_00752078 & 3) == 1, FUN_004e3c90, FUN_004e6930)
+}
+
+extern "C" void FUN_004873d0()
+{
+    MOVE_ITEMS((DAT_00752078 & 3) == 0 || (DAT_00752078 & 3) == 1, FUN_004e3d80, FUN_004e6a60)
+}
+
+extern "C" void LS_00488190()
+{
+    MOVE_ITEMS((DAT_00752078 & 3) == 2 || (DAT_00752078 & 3) == 3, FUN_004e3c90, FUN_004e6930)
+}
+
+extern "C" void LS_00488330()
+{
+    MOVE_ITEMS((DAT_00752078 & 3) == 2 || (DAT_00752078 & 3) == 3, FUN_004e3d80, FUN_004e6a60)
 }
 
 void Class_00730f90::FUN_0048ba50()
@@ -834,17 +869,37 @@ static __forceinline int held(int key)
     return key ? DAT_00a3d420[key] & 0x80 : !FUN_00459290();
 }
 
-// Whether a key is a command's, by its place
-static __forceinline int is_key(int place, int key)
-{
-    return DAT_0075eb70[place].field_4 == key && DAT_007422a8[place].field_4 & 0x10
-        && (DAT_007422a8[place].field_4 & 8 || held(DAT_0075eb70[place].field_8));
-}
-
+// Whether a key is a command's, by its place: one that's for games with one
+// level or for those with more (bits 5 and 4)
 extern "C" int __stdcall FUN_00483c00(int place, int key)
 {
-    if (is_key(place, key))
+    int more = 0;
+    int levels = 0;
+    int i;
+    for (i = 0; i < 4; i++)
+        if (DAT_00767aac[i])
+            levels++;
+    if (levels > 1 || DAT_009d0944) {
+        more = 1;
+    } else {
+        for (i = 1; i < 4; i++)
+            if (DAT_00767aac[i]) {
+                more = 1;
+                break;
+            }
+    }
+    if (DAT_0075eb70[place].field_4 == key && DAT_007422a8[place].field_4 & (more ? 0x10 : 0x20)
+        && (DAT_007422a8[place].field_4 & 8 || held(DAT_0075eb70[place].field_8)))
         return 1;
+    return 0;
+}
+
+// Whether a command's key is down, by its number
+extern "C" BYTE __stdcall LS_004849b0(int number)
+{
+    if (!DAT_00a3d2c4 && DAT_00745420 < 4 && DAT_0075e3c8[number] != -1
+        && DAT_0075eb70[DAT_0075e3c8[number]].field_4)
+        return DAT_00a3d420[DAT_0075eb70[DAT_0075e3c8[number]].field_4] >> 7;
     return 0;
 }
 
@@ -861,19 +916,19 @@ extern "C" int FUN_00483c70()
 int Class_00730f90::FUN_00483a40(int key, int *paused)
 {
     *paused = 0;
-    if (DAT_0075e3c8[138] != -1 && is_key(DAT_0075e3c8[138], key)) {
+    if (DAT_0075e3c8[138] != -1 && FUN_00483c00(DAT_0075e3c8[138], key)) {
         FUN_00484c40();
         return 1;
     }
-    if (DAT_0075e3c8[139] != -1 && is_key(DAT_0075e3c8[139], key)) {
+    if (DAT_0075e3c8[139] != -1 && FUN_00483c00(DAT_0075e3c8[139], key)) {
         FUN_00484e20(0);
         return 1;
     }
-    if (DAT_0075e3c8[140] != -1 && is_key(DAT_0075e3c8[140], key)) {
+    if (DAT_0075e3c8[140] != -1 && FUN_00483c00(DAT_0075e3c8[140], key)) {
         FUN_00485360();
         return 1;
     }
-    if (DAT_0075e3c8[154] != -1 && is_key(DAT_0075e3c8[154], key) && !(DAT_00a3ea10 & 4)) {
+    if (DAT_0075e3c8[154] != -1 && FUN_00483c00(DAT_0075e3c8[154], key) && !(DAT_00a3ea10 & 4)) {
         FUN_00486110();
         *paused = 1;
         return 1;
@@ -891,7 +946,7 @@ int Class_00730f90::FUN_00483980(unsigned key, BYTE state)
         return 1;
     }
     if (FUN_0040b030() && DAT_00a3ea10 & 4
-        && !(DAT_0075e3c8[154] != -1 && is_key(DAT_0075e3c8[154], key)))
+        && !(DAT_0075e3c8[154] != -1 && FUN_00483c00(DAT_0075e3c8[154], key)))
         return 1;
     return FUN_00483d00(key, 1);
 }
@@ -906,7 +961,7 @@ int Class_00730f90::FUN_00483cc0(BYTE key)
 int Class_00730f90::FUN_00483d00(int key, int pressed)
 {
     for (int i = 0; i < 170; i++) {
-        if (is_key(i, key)
+        if (FUN_00483c00(i, key)
             && (pressed ? DAT_007422a8[i].field_4 & 1 : DAT_007422a8[i].field_4 & 2)) {
             int command = DAT_007422a8[i].field_0;
             if (command >= 122 && command <= 241) {
@@ -1074,22 +1129,22 @@ extern "C" int __stdcall FUN_004819a0(int x, int y)
 
 // --- the notices of diplomacy -----------------------------------------------
 
-STATIC_STRING(DAT_0076c084, FUN_00490090)
-STATIC_STRING(DAT_0076c074, FUN_0048ffd0)
-STATIC_STRING(DAT_0076c070, FUN_0048ffa0)
-STATIC_STRING(DAT_0076c06c, FUN_0048ff70)
-STATIC_STRING(DAT_0076c068, FUN_0048ff40)
-STATIC_STRING(DAT_0076c060, FUN_0048ff10)
-STATIC_STRING(DAT_0076c080, FUN_00490060)
-STATIC_STRING(DAT_0076c07c, FUN_00490030)
-STATIC_STRING(DAT_0076c078, FUN_00490000)
+STATIC_TEXT(DAT_0076c084, FUN_00490090)
+STATIC_TEXT(DAT_0076c074, FUN_0048ffd0)
+STATIC_TEXT(DAT_0076c070, FUN_0048ffa0)
+STATIC_TEXT(DAT_0076c06c, FUN_0048ff70)
+STATIC_TEXT(DAT_0076c068, FUN_0048ff40)
+STATIC_TEXT(DAT_0076c060, FUN_0048ff10)
+STATIC_TEXT(DAT_0076c080, FUN_00490060)
+STATIC_TEXT(DAT_0076c07c, FUN_00490030)
+STATIC_TEXT(DAT_0076c078, FUN_00490000)
 extern "C" BYTE DAT_0076c088;
 extern "C" BYTE DAT_0076c064;
 
 #define NOTICE(string, guard, bit, destroyed, key)                              \
     START_STATIC(string, guard, bit, destroyed)                                 \
     if (!string.field_0->field_8)                                               \
-        DAT_00757544(&string, key);
+        look_up_text(&string, key);
 
 // Whether a player's part in level 0 has an AI that isn't on (feature 0)
 static __forceinline int idle(int number)
@@ -1102,12 +1157,12 @@ static __forceinline int idle(int number)
 // Only in a skirmish: one level, and no script of its own
 void Class_00730f90::FUN_0048f790(int number, int other, int change)
 {
-    Type_006fe590 text;
+    LSType_00715ff0 text;
     text.init();
-    Type_006fe590 name;
+    LSType_00715ff0 name;
     name.init();
     int mission = 0;
-    Type_006fe590 other_name;
+    LSType_00715ff0 other_name;
     other_name.init();
     int own = player_number(field_8);
     if (DAT_00767a6c[number] && DAT_00767a6c[other]) {
@@ -1214,13 +1269,13 @@ done:
 
 // --- the end of a mission ---------------------------------------------------
 
-STATIC_STRING(DAT_0076c058, FUN_004902b0)
-STATIC_STRING(DAT_0076c054, FUN_00490280)
-STATIC_STRING(DAT_0076c050, FUN_00490250)
+STATIC_TEXT(DAT_0076c058, FUN_004902b0)
+STATIC_TEXT(DAT_0076c054, FUN_00490280)
+STATIC_TEXT(DAT_0076c050, FUN_00490250)
 extern "C" BYTE DAT_0076c05c;
 
 // The same as share, the count reached through the string shared
-static __forceinline void share_from(Type_006fe590 &to, const Type_006fe590 &from)
+static __forceinline void share_from(LSType_00715ff0 &to, const LSType_00715ff0 &from)
 {
     to.release();
     to.field_0 = from.field_0;
@@ -1229,16 +1284,16 @@ static __forceinline void share_from(Type_006fe590 &to, const Type_006fe590 &fro
 
 // What's asked before a mission is left: with the money the player's part in
 // the base has to send, and whether anyone there can take it
-void Class_00730f90::FUN_004900c0(Type_006fe590 *out)
+void Class_00730f90::FUN_004900c0(LSType_00715ff0 *out)
 {
     Class_00733b90 *base = field_8->field_8->FUN_0046ded0(0);
     START_STATIC(DAT_0076c058, DAT_0076c05c, 1, FUN_004902b0)
     START_STATIC(DAT_0076c054, DAT_0076c05c, 2, FUN_00490280)
     START_STATIC(DAT_0076c050, DAT_0076c05c, 4, FUN_00490250)
     if (!DAT_0076c058.field_0->field_8) {
-        DAT_00757544(&DAT_0076c058, "translateEndMissionQuestion");
-        DAT_00757544(&DAT_0076c054, "translateEndMissionQuestionGoodResources");
-        DAT_00757544(&DAT_0076c050, "translateEndMissionQuestionResourcesNotSecure");
+        look_up_text(&DAT_0076c058, "translateEndMissionQuestion");
+        look_up_text(&DAT_0076c054, "translateEndMissionQuestionGoodResources");
+        look_up_text(&DAT_0076c050, "translateEndMissionQuestionResourcesNotSecure");
     }
     int money;
     if (!base) {
@@ -1257,19 +1312,6 @@ void Class_00730f90::FUN_004900c0(Type_006fe590 *out)
 // --- shown again ------------------------------------------------------------
 
 // A text added at the end, its length read again for each use
-static __forceinline void append_again(Type_006fe590 &to, const char *text)
-{
-    unsigned length = strlen(text);
-    if (!to.field_0)
-        to.FUN_006fe5c0(length);
-    else if (to.field_0->field_0 > 1 || to.field_0->field_4 < to.field_0->field_8 + length)
-        to.FUN_006fe5c0(to.field_0->field_8 + length);
-    Type_006fe590::Buffer *buffer = to.field_0;
-    memcpy(buffer->field_c + buffer->field_8, text, length);
-    buffer->field_c[buffer->field_8 + length] = 0;
-    buffer->field_8 += length;
-}
-
 static __forceinline void append_again(LSType_00715ff0 &to, const WCHAR *text)
 {
     unsigned length = lstrlenW(text);

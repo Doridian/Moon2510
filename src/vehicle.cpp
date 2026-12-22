@@ -4,6 +4,7 @@
 // themselves are in src/vehiclemove.cpp.
 #include <windows.h>
 #include "vehicle.h"
+#include "angles.h"
 #include "building.h"
 #include "mesh.h"
 #include "player.h"
@@ -240,27 +241,27 @@ void Class_00732688::FUN_004a8f40()
 
 // Turned to an angle
 
-inline void Class_00732688::FUN_004a9070(BYTE angle)
+static inline void turn(Class_00732688 *vehicle, BYTE angle)     // FUN_004a9070's
 {
-    FUN_004b2800(-1, -1, -1, angle, 0xff, -1);
-    if (!(field_4 & 0x1000)) {
-        if (flies())
-            FUN_004ad420();
+    vehicle->FUN_004b2800(-1, -1, -1, angle, 0xff, -1);
+    if (!(vehicle->field_4 & 0x1000)) {
+        if (vehicle->flies())
+            vehicle->FUN_004ad420();
         else
-            FUN_004a96c0();
+            vehicle->FUN_004a96c0();
     }
 }
 
-inline void Class_00732688::FUN_004a8fc0(BYTE angle, WORD height)
+static inline void turn_at(Class_00732688 *vehicle, BYTE angle, WORD height)     // FUN_004a8fc0's
 {
-    if (flies()) {
-        FUN_004b2800(-1, -1, 1, angle, 0xff, -1);
-        field_120 = height;
-        field_4 |= 0x200000;
-        FUN_004ad420();
+    if (vehicle->flies()) {
+        vehicle->FUN_004b2800(-1, -1, 1, angle, 0xff, -1);
+        vehicle->field_120 = height;
+        vehicle->field_4 |= 0x200000;
+        vehicle->FUN_004ad420();
         return;
     }
-    FUN_004a9070(angle);
+    turn(vehicle, angle);
 }
 
 void Class_00732688::FUN_004a8a40()
@@ -352,7 +353,7 @@ void Class_00732688::FUN_004a8a40()
                     if (!((field_24.field_0 ^ position.field_0) & ~0xff)
                         && !((field_24.field_2 ^ position.field_2) & ~0xff)
                         && !((position.field_4 ^ field_24.field_4) & 0xe000)) {
-                        FUN_004a8fc0(angle, position.field_4);
+                        turn_at(this, angle, position.field_4);
                         FUN_00535bf0(4);
                     }
                 }
@@ -872,7 +873,22 @@ void Class_00732688::FUN_004b5c40(int x, int y, int z, int e)
 
 void Class_00732688::FUN_004b5ca0(Class_0072b6fc *object)
 {
-    if (is_building(object) && (object->field_10[31] == 0x10 || object->field_10[31] == 0x19)) {
+    field_4 &= ~0x2000000;
+    if (is_building(object) && (object->field_10[31] == 0x10 || object->field_10[31] == 0x19
+                                || object->field_10[31] == 0x1e)) {
+        if (flies() && object->field_10[31] == 0x1e) {
+            // over the one place and turned from the other
+            field_4 |= 0x2000000;
+            Type_004127b0 from(0, 0, 0);
+            Type_004127b0 to(0, 0, 0);
+            int direction;
+            int other;
+            object->FUN_00410c40(&from, &direction);
+            object->FUN_005e4480_s331(&to, &other);
+            int angle = angle_of(from.tile_x() - to.tile_x(), from.tile_y() - to.tile_y());
+            FUN_00535f40(5, to.field_0 >> 8, to.field_2 >> 8, to.field_4 >> 13, angle & 0xffe0);
+            return;
+        }
         Type_004127b0 position(0, 0, 0);
         int direction;
         object->FUN_00410c40(&position, &direction);
@@ -883,7 +899,8 @@ void Class_00732688::FUN_004b5ca0(Class_0072b6fc *object)
         if (flies()) {
             Type_004127b0 position(Type_004127b0::unset);
             position.copy(object->field_24);
-            FUN_00535ef0(5, position.field_0 >> 8, position.field_2 >> 8, position.field_4 >> 13);
+            FUN_00535f40(5, position.field_0 >> 8, position.field_2 >> 8, position.field_4 >> 13,
+                         0xff);
         } else {
             Type_004127b0 position(Type_004127b0::unset);
             position.copy(object->field_24);

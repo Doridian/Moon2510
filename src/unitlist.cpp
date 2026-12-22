@@ -529,7 +529,8 @@ int Class_00733594::FUN_004c25a0(Class_0073d150 *unit, int force, int told, int 
             break;
         }
     }
-    if (!field_114.size() && FUN_00477690()->field_8->field_4c == 1) {
+    if (!field_114.size() && FUN_00477690()
+        && FUN_00477690()->field_8->field_4c == 1) {
         field_4 &= ~2;
         if (told)
             FUN_004107d0(12, &field_24, 0);
@@ -705,13 +706,13 @@ void Class_00733594::FUN_004c2dd0(int *cursors)
     }
 }
 
-int Class_00733594::FUN_004c32c0(int slot, Type_006fe590 *out)
+int Class_00733594::FUN_004c32c0(int slot, LSType_00715ff0 *out)
 {
-    const char *text;
+    const WCHAR *text;
     if (field_f4->field_8.field_0->field_84.field_4[slot].field_0)
         text = field_f4->field_8.field_0->FUN_006cfa00(slot, field_f4->variables());
     else
-        text = DAT_00759e7c;
+        text = LSDAT_0077ae2c;
     if (text && *text) {
         out->assign(text);
         return 1;
@@ -1491,4 +1492,62 @@ int Class_00733594::FUN_004c42c0(int)
     } __except (1) {
     }
     return 0;
+}
+
+void Class_00733594::LS_004c36d0()
+{
+    int count = field_114.field_8;
+    for (int i = 0; i < count; )
+        if (!field_114.field_4[i].field_0->IsMoving()) {
+            FUN_004c25a0(field_114.field_4[i].field_0, 0, 0, 0);
+            count--;
+        } else {
+            i++;
+        }
+    if (field_114.field_8 == 0)
+        FUN_00476a20(0);
+}
+
+extern "C" const WCHAR LSDAT_0077ae2c[];     // no text
+
+int Class_00733594::LS_004c3b50(int slot)
+{
+    if (field_f4 && slot >= 5 && slot < 0x8b) {
+        const WCHAR *text;
+        if (field_f4->field_8.field_0->field_84.field_4[slot].field_0)
+            text = (const WCHAR *)field_f4->field_8.field_0->FUN_006cfa00(slot, field_f4->variables());
+        else
+            text = LSDAT_0077ae2c;
+        if (text && *text)
+            return 1;
+    }
+    return 0;
+}
+
+int Class_00733594::LS_004c4970()
+{
+    return field_154 & 4;
+}
+
+int Class_00733594::LS_004c50f0()
+{
+    return field_154 & 1;
+}
+
+int Class_00733594::LS_004c56a0()
+{
+    for (int i = 0; i < field_114.field_8; i++)
+        if ((field_114.field_4[i].field_0->FUN_00404110() & 0x20c00101) == 0x20c00101)
+            return 1;
+    return 0;
+}
+
+// A number kept within two others
+extern "C" int __stdcall LS_004c7730(const int &value, const int &least, const int &most)
+{
+    if (value < least)
+        return least;
+    if (value > most)
+        return most;
+    return value;
 }

@@ -566,11 +566,11 @@ int Class_00731024::FUN_004951f0(Class_0073d078 *stream)
         read_value(stream, command.field_8);
         read_value(stream, command.field_c);
         read_value(stream, command.field_10);
-        FUN_006ff0e0(stream, &command.field_14);
+        LS_00716a40(stream, &command.field_14);
         read_value(stream, command.field_18);
-        FUN_006ff0e0(stream, &command.field_1c);
+        LS_00716a40(stream, &command.field_1c);
         read_value(stream, command.field_20);
-        FUN_006ff0e0(stream, &command.field_24);
+        LS_00716a40(stream, &command.field_24);
         int index = field_8;
         FUN_0047a580(index + 1, -1, 1);
         Type_0047ae00 *to = &field_4[index];
@@ -589,13 +589,13 @@ int Class_00731024::FUN_004951f0(Class_0073d078 *stream)
 }
 
 // A text written: its length and its characters, 0 without any
-static __forceinline void write_name(Class_0073d078 *stream, const char *text)
+static __forceinline void write_name(Class_0073d078 *stream, const WCHAR *text)
 {
     if (text) {
-        int length = strlen(text);
+        int length = wcslen(text);
         write_value(stream, length);
         if (length)
-            write_bytes(stream, text, length);
+            write_bytes(stream, text, length * sizeof(WCHAR));
     } else
         write_value(stream, 0);
 }

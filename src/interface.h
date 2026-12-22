@@ -7,6 +7,7 @@
 
 #include <stdlib.h>
 #include <windows.h>
+#include "research.h"
 #include "array.h"
 #include "ai.h"
 #include "command.h"
@@ -177,9 +178,13 @@ public:
     virtual unsigned FUN_00404110();
     virtual int LS_004973b0(Class_0073d078 *stream);
     virtual int LS_004974e0(Class_0073d078 *stream);
-    virtual void LS_0047ce30();         // the deleting destructor
+    virtual LSClass_0074c954 *LS_0047ce30(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
+
+    typedef LSType_00488a20 Element;
+    void LS_004981c0(int size, int grow, int release);      // MFC's SetSize
+    void LS_004983b0();                 // the destructor
 
     LSType_00488a20 *field_4;
     int field_8;
@@ -195,6 +200,8 @@ public:
     virtual int FUN_004951f0(Class_0073d078 *stream);
     virtual int FUN_004954a0(Class_0073d078 *stream);
     virtual Class_00731024 *FUN_00496c60(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
 
     typedef int (__cdecl *Order)(const Type_0047ae00 *a, const Type_0047ae00 *b);
 
@@ -283,10 +290,17 @@ public:
 class Class_00735100 {
 public:
     virtual unsigned FUN_00404110();
+    virtual int FUN_00526b00(Class_0073d078 *stream);   // read from a stream
+    virtual int FUN_00526e50(Class_0073d078 *stream);   // written to one
+    virtual Class_00735100 *FUN_00526a20(unsigned flags);   // the deleting destructor
 
+    static const Vftable vftable;
+
+    Class_00735100 *FUN_005269f0();     // the constructor
+    void FUN_00526aa0();                // the destructor
     Class_0073a940 *FUN_004c82b0();     // its +0xc
-    void FUN_00526ec0(int race, int a);
-    void FUN_00527560();
+    void FUN_00526ec0(int race, int a); // the race's records taken
+    void FUN_00527560();                // those the player can make by now ordered
     void start()                        // begun, once, inline
     {
         if (!field_8) {
@@ -300,7 +314,8 @@ public:
     int field_4;
     int field_8;
     int field_c;
-    BYTE unknown_10[0x28 - 0x10];
+    int field_10;                       // the race
+    Class_00735110 field_14;            // the records, as DAT_00789d54 has the race's
 };
 
 // Objects by their numbers (a unit's +0x6c), as the commands sent name them:
@@ -413,7 +428,7 @@ struct Type_00492230 {
         int field_4;
     } field_34[4];
     int field_54;                       // how many characters its name has
-    char field_58[1];
+    WCHAR field_58[1];
 };
 
 // By player, at the game's +0x458 (0x3c bytes): its files' ids, as its

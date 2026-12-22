@@ -19,7 +19,7 @@
 
 extern "C" int DAT_00a3ea10;            // bits; 2: it's one of several machines
 extern "C" unsigned DAT_00740f20;       // the ticks a second
-extern "C" int DAT_00a3e9d0;            // what the command 0x9f sets
+extern "C" int DAT_00a3e9d0;            // what the command 0xad sets
 
 extern "C" int FUN_0040b030();          // whether the game is paused
 extern "C" void __stdcall FUN_00652db0(int paused);
@@ -27,13 +27,13 @@ extern "C" void __stdcall FUN_00652df0(int pause);  // the same as a command doe
 extern "C" int FUN_0065a900();          // the speed up, down and as it was at first, in the
 extern "C" int FUN_0065a920();          // same way
 extern "C" int FUN_0065a940();
-extern "C" void __stdcall FUN_0069ed10(int a);      // the command 0x9e's
+extern "C" void __stdcall FUN_0069ed10(int a);      // the command 0xac's
 extern "C" void __stdcall FUN_00699610(BYTE *message, int size);    // a message sent
-extern "C" int __stdcall FUN_006595b0(const char *text);    // a text told
-extern "C" void __stdcall FUN_005186e0(Type_006fe590 *text, int colour);    // in a colour,
-extern "C" void __stdcall FUN_00518410(Type_006fe590 *text, int race);      // or a race's
+extern "C" int __stdcall FUN_006595b0(const WCHAR *text);    // a text told
+extern "C" void __stdcall FUN_005186e0(LSType_00715ff0 *text, int colour);    // in a colour,
+extern "C" void __stdcall FUN_00518410(LSType_00715ff0 *text, int race);      // or a race's
 extern "C" void __stdcall FUN_004d1ab0(int player);     // a player's things destroyed
-extern "C" void __stdcall FUN_005d94d0(Type_006fe590 *name, int player);    // a player's file
+extern "C" void __stdcall FUN_005d94d0(Type_006fe590 *name, int colour);    // the file of a player's colour
                                         // read, by its name
 extern "C" Type_004589d0 *__stdcall FUN_00458a60(int type);     // what's known of a type
 extern "C" Class_0073d150 *__stdcall FUN_0054c2a0(unsigned number);     // an object by its number
@@ -282,7 +282,7 @@ int Class_00730f90::FUN_00492230(BYTE **out, const Class_00732cc0 *record)
     if (!message || !DAT_00767a68)
         return 0;
     message->field_0 = 0;
-    message->field_4 = record->field_4c.field_0->field_8 + sizeof(Type_00492230) - 1;
+    message->field_4 = record->field_4c.field_0->field_8 * sizeof(WCHAR) + sizeof(Type_00492230) - 1;
     message->field_8 = player_number(field_8);
     message->field_c = record->field_4;
     message->field_10 = record->field_8;
@@ -297,7 +297,7 @@ int Class_00730f90::FUN_00492230(BYTE **out, const Class_00732cc0 *record)
     }
     message->field_54 = record->field_4c.field_0->field_8;
     if (message->field_54)
-        strncpy(message->field_58, record->field_4c.field_0->field_c, message->field_54);
+        wcsncpy(message->field_58, record->field_4c.field_0->field_c, message->field_54);
     return message->field_4;
 }
 
@@ -324,8 +324,8 @@ void Class_00730f90::FUN_00493800(const BYTE *bytes, int size, Class_00732cc0 *r
             return;
     }
     if (message->field_54) {
-        char name[256];
-        strncpy(name, message->field_58, message->field_54);
+        WCHAR name[256];
+        wcsncpy(name, message->field_58, message->field_54);
         name[message->field_54] = 0;
         record->field_4c.assign(name);
     }
@@ -429,7 +429,7 @@ void Class_00730f90::FUN_00492700(const BYTE *bytes, int size, int player)
     command->field_18 = message->field_14;
     command->field_1c = message->field_18;
     command->field_20 = message->field_1c;
-    if (command->field_c == 0x123)
+    if (command->field_c == 0x15f)
         *(Type_0048e120 *)command->field_10 = *(const Type_0048e120 *)message->field_e;
     if (message->field_20) {
         hold(command->field_24, FUN_0054c2a0(message->field_20));
@@ -439,7 +439,7 @@ void Class_00730f90::FUN_00492700(const BYTE *bytes, int size, int player)
         }
     } else
         clear(command->field_24, DAT_00730f8c);
-    if (command->field_c != 0x123
+    if (command->field_c != 0x15f
         && (!is_entry(command->field_1c) || !is_entry(command->field_20))) {
         release(command);
         return;
@@ -504,26 +504,26 @@ void Class_00730f90::FUN_00492700(const BYTE *bytes, int size, int player)
 
 // What the players are told when one pauses, changes the speed or leaves:
 // the format, the text made of it, and the player's name
-STATIC_STRING(DAT_0076c010, FUN_004937d0)
-STATIC_STRING(DAT_0076c00c, FUN_004937a0)
-STATIC_STRING(DAT_0076c008, FUN_00493770)
-STATIC_STRING(DAT_0076c004, FUN_00493740)
-STATIC_STRING(DAT_0076c000, FUN_00493710)
-STATIC_STRING(DAT_0076bffc, FUN_004936e0)
-STATIC_STRING(DAT_0076bff8, FUN_004936b0)
-STATIC_STRING(DAT_0076bff4, FUN_00493680)
-STATIC_STRING(DAT_0076bfec, FUN_00493650)
-STATIC_STRING(DAT_0076bfe8, FUN_00493620)
-STATIC_STRING(DAT_0076bfe4, FUN_004935f0)
-STATIC_STRING(DAT_0076bfe0, FUN_004935c0)
-STATIC_STRING(DAT_0076bfdc, FUN_00493590)
-STATIC_STRING(DAT_0076bfd8, FUN_00493560)
-STATIC_STRING(DAT_0076bfd4, FUN_00493530)
+STATIC_TEXT(DAT_0076c010, FUN_004937d0)
+STATIC_TEXT(DAT_0076c00c, FUN_004937a0)
+STATIC_TEXT(DAT_0076c008, FUN_00493770)
+STATIC_TEXT(DAT_0076c004, FUN_00493740)
+STATIC_TEXT(DAT_0076c000, FUN_00493710)
+STATIC_TEXT(DAT_0076bffc, FUN_004936e0)
+STATIC_TEXT(DAT_0076bff8, FUN_004936b0)
+STATIC_TEXT(DAT_0076bff4, FUN_00493680)
+STATIC_TEXT(DAT_0076bfec, FUN_00493650)
+STATIC_TEXT(DAT_0076bfe8, FUN_00493620)
+STATIC_TEXT(DAT_0076bfe4, FUN_004935f0)
+STATIC_TEXT(DAT_0076bfe0, FUN_004935c0)
+STATIC_TEXT(DAT_0076bfdc, FUN_00493590)
+STATIC_TEXT(DAT_0076bfd8, FUN_00493560)
+STATIC_TEXT(DAT_0076bfd4, FUN_00493530)
 extern "C" BYTE DAT_0076c014;
 extern "C" BYTE DAT_0076bff0;
 
 #define TELL(format, text, name, player, colour)                                \
-    player->FUN_0046de40((LSType_00715ff0 *)&name);                                                \
+    player->FUN_0046de40(&name);                                                \
     FUN_00518410(&name, player->field_2c);                                      \
     FUN_005186e0(&name, colour);                                                \
     FUN_00408c50(&text, format.field_0->field_c, name.field_0->field_c);        \
@@ -533,7 +533,7 @@ void Class_00730f90::FUN_00492e70(Class_00733b90 *part, Class_0072dd94 *command,
                                   Type_00455890 *objects, int player)
 {
     switch (command->field_c) {
-    case 0x9a:
+    case 0xa8:
         FUN_00652df0(command->field_10[0]);
         FUN_0048f4d0(0);
         if (command->field_10[0]) {
@@ -541,63 +541,63 @@ void Class_00730f90::FUN_00492e70(Class_00733b90 *part, Class_0072dd94 *command,
             START_STATIC(DAT_0076c00c, DAT_0076c014, 2, FUN_004937a0)
             START_STATIC(DAT_0076c008, DAT_0076c014, 4, FUN_00493770)
             if (!DAT_0076c010.field_0->field_8)
-                DAT_00757544(&DAT_0076c010, "translateNetMessagePauseOn");
+                look_up_text(&DAT_0076c010, "translateNetMessagePauseOn");
             TELL(DAT_0076c010, DAT_0076c00c, DAT_0076c008, part->field_8, part->field_8->field_38)
         }
         break;
-    case 0x9b: {
+    case 0xa9: {
         int most = DAT_00740f20 >= 50;
         FUN_0065a900();
         START_STATIC(DAT_0076c004, DAT_0076c014, 8, FUN_00493740)
         START_STATIC(DAT_0076c000, DAT_0076c014, 0x10, FUN_00493710)
         START_STATIC(DAT_0076bffc, DAT_0076c014, 0x20, FUN_004936e0)
         if (!DAT_0076c004.field_0->field_8)
-            DAT_00757544(&DAT_0076c004, "translateNetMessageSpeedUp");
+            look_up_text(&DAT_0076c004, "translateNetMessageSpeedUp");
         if (!most) {
             TELL(DAT_0076c004, DAT_0076c000, DAT_0076bffc, part->field_8, part->field_8->field_38)
         }
         break;
     }
-    case 0x9c: {
+    case 0xaa: {
         int least = DAT_00740f20 <= 5;
         FUN_0065a920();
         START_STATIC(DAT_0076bff8, DAT_0076c014, 0x40, FUN_004936b0)
         START_STATIC(DAT_0076bff4, DAT_0076c014, 0x80, FUN_00493680)
         START_STATIC(DAT_0076bfec, DAT_0076bff0, 1, FUN_00493650)
         if (!DAT_0076bff8.field_0->field_8)
-            DAT_00757544(&DAT_0076bff8, "translateNetMessageSpeedDown");
+            look_up_text(&DAT_0076bff8, "translateNetMessageSpeedDown");
         if (!least) {
             TELL(DAT_0076bff8, DAT_0076bff4, DAT_0076bfec, part->field_8, part->field_8->field_38)
         }
         break;
     }
-    case 0x9d: {
+    case 0xab: {
         int same = DAT_00740f20 == 20;
         FUN_0065a940();
         START_STATIC(DAT_0076bfe8, DAT_0076bff0, 2, FUN_00493620)
         START_STATIC(DAT_0076bfe4, DAT_0076bff0, 4, FUN_004935f0)
         START_STATIC(DAT_0076bfe0, DAT_0076bff0, 8, FUN_004935c0)
         if (!DAT_0076bfe8.field_0->field_8)
-            DAT_00757544(&DAT_0076bfe8, "translateNetMessageSpeedDefault");
+            look_up_text(&DAT_0076bfe8, "translateNetMessageSpeedDefault");
         if (!same) {
             TELL(DAT_0076bfe8, DAT_0076bfe4, DAT_0076bfe0, part->field_8, part->field_8->field_38)
         }
         break;
     }
-    case 0x9e:
+    case 0xac:
         FUN_0069ed10(command->field_18);
         break;
-    case 0x9f:
+    case 0xad:
         DAT_00a3e9d0 = command->field_18;
         break;
-    case 0xa0:
+    case 0xae:
         if (command->field_10[0] < 16) {
             if (DAT_00767a6c[command->field_10[0]]) {
                 START_STATIC(DAT_0076bfdc, DAT_0076bff0, 0x10, FUN_00493590)
                 START_STATIC(DAT_0076bfd8, DAT_0076bff0, 0x20, FUN_00493560)
                 START_STATIC(DAT_0076bfd4, DAT_0076bff0, 0x40, FUN_00493530)
                 if (!DAT_0076bfd8.field_0->field_8)
-                    DAT_00757544(&DAT_0076bfd8, "translateNetworkPlayerXHasLeft");
+                    look_up_text(&DAT_0076bfd8, "translateNetworkPlayerXHasLeft");
                 TELL(DAT_0076bfd8, DAT_0076bfd4, DAT_0076bfdc,
                      DAT_00767a6c[command->field_10[0]],
                      DAT_00767a6c[command->field_10[0]]->field_38)
@@ -649,7 +649,7 @@ static __forceinline void give_first(int player, const GUID *id)
     if (DAT_00767a6c[player] && !is_none(id)) {
         Type_006fe590 name;
         DAT_00759f58.FUN_006f7a70(&name, id);
-        FUN_005d94d0(&name, player);
+        FUN_005d94d0(&name, DAT_00767a6c[player]->field_38);
         name.release();
     }
 }
@@ -691,7 +691,7 @@ void Class_00730f90::FUN_00493d70(const BYTE *bytes, int size, int player)
 }
 
 // The size read and put nowhere, in the parameter's own place
-void Class_00730f90::FUN_00494000(Class_007309d0 *ids, Class_007309e0 *names)
+void Class_00730f90::FUN_00494000(Class_007309d0 *ids, LSClass_0074facc *names)
 {
     if (DAT_00a3ea10 & 4)
         *(volatile int *)&ids = ids->field_8;
