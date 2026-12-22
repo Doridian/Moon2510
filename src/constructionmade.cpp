@@ -342,6 +342,67 @@ void Class_00734658::FUN_004f9da0(int id, int other, BYTE)
     FUN_005066c0();
 }
 
+// The design there is, before it's made again
+static __forceinline void keep_design(Type_004b9770 &old, const Type_004b9770 &design)
+{
+    old.field_0 = design.field_0;
+    old.field_4 = design.field_4;
+    old.field_8 = design.field_8;
+    memcpy(old.field_18, design.field_18, sizeof old.field_18);
+    old.field_68.field_0 = design.field_68.field_0;
+    old.field_68.field_0->field_0++;
+    old.field_6c = design.field_6c;
+}
+
+// It made again by way of a record: what fits in its places set right
+static __forceinline void remake_design(Class_00734658 *dialog)
+{
+    Class_00732cc0 record;
+    Type_004b9770 design;
+    dialog->field_1b0 = *design.FUN_004b97c0(record.FUN_004b9210(&dialog->field_1b0));
+    design.field_68.release();
+    record.FUN_004b9460();
+}
+
+// The kind of parts there was shown again, and its part chosen: 0 if it's gone
+static __forceinline int choose_again(Class_00734658 *dialog, int chosen, int kind, int part)
+{
+    int found = -1;
+    if (chosen != -1) {
+        int place = place_of(dialog->field_19c, kind);
+        if (place != -1) {
+            if (dialog->field_18c >= 0 && dialog->field_18c < dialog->field_2e4.field_8)
+                dialog->field_2e4.field_4[dialog->field_18c]->FUN_0062d470(0);
+            if (place >= 0 && place < dialog->field_2e4.field_8)
+                dialog->field_2e4.field_4[place]->FUN_0062d470(1);
+            dialog->field_18c = place;
+            dialog->FUN_00505cd0();
+            if (part != -1) {
+                if (kind == -1)
+                    found = place_of(dialog->field_220, part);
+                else {
+                    for (int j = 0; j < dialog->field_220.field_8; j++) {
+                        if ((dialog->field_220.field_4[j] & 0xffff0000) == (part & 0xffff0000)) {
+                            found = j;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (found == -1)
+        return 0;
+    int button = dialog->FUN_00506630(dialog->field_198);
+    if (button >= 0 && button < dialog->field_2f8.field_8)
+        dialog->field_2f8.field_4[button]->FUN_0062d470(0);
+    button = dialog->FUN_00506630(found);
+    if (button >= 0 && button < dialog->field_2f8.field_8)
+        dialog->field_2f8.field_4[button]->FUN_0062d470(1);
+    dialog->FUN_00501800(found);
+    return 1;
+}
+
 // A building changed, or added: the models listed again. If the one it
 // changes is gone, the next of the same make takes its place, and the design
 // with what was changed in it
@@ -389,13 +450,7 @@ void Class_00734658::FUN_004f95f0(Class_0072c744 *building, int added)
     if (field_198 != -1)
         part = field_220.field_4[field_198];
     Type_004b9770 old;
-    old.field_0 = field_1b0.field_0;
-    old.field_4 = field_1b0.field_4;
-    old.field_8 = field_1b0.field_8;
-    memcpy(old.field_18, field_1b0.field_18, sizeof old.field_18);
-    old.field_68.field_0 = field_1b0.field_68.field_0;
-    old.field_68.field_0->field_0++;
-    old.field_6c = field_1b0.field_6c;
+    keep_design(old, field_1b0);
     FUN_00502ef0(DAT_00780e0c);
     int changed = 0;
     if (old.field_4 != field_114.field_18) {
@@ -420,50 +475,191 @@ void Class_00734658::FUN_004f95f0(Class_0072c744 *building, int added)
             }
         }
     }
-    {
-        Class_00732cc0 record;
-        Type_004b9770 design;
-        field_1b0 = *design.FUN_004b97c0(record.FUN_004b9210(&field_1b0));
-        design.field_68.release();
-        record.FUN_004b9460();
-    }
+    remake_design(this);
     if (changed)
         FUN_00506b10(&field_1b0);
-    int found = -1;
-    if (chosen != -1) {
-        int place = place_of(field_19c, kind);
-        if (place != -1) {
-            if (field_18c >= 0 && field_18c < field_2e4.field_8)
-                field_2e4.field_4[field_18c]->FUN_0062d470(0);
-            if (place >= 0 && place < field_2e4.field_8)
-                field_2e4.field_4[place]->FUN_0062d470(1);
-            field_18c = place;
-            FUN_00505cd0();
-            if (part != -1) {
-                if (kind == -1)
-                    found = place_of(field_220, part);
-                else {
-                    for (int j = 0; j < field_220.field_8; j++) {
-                        if ((field_220.field_4[j] & 0xffff0000) == (part & 0xffff0000)) {
-                            found = j;
-                            break;
-                        }
-                    }
+    if (!choose_again(this, chosen, kind, part) && changed)
+        FUN_00502d30(0);
+    old.field_68.release();
+}
+
+// An item researched: the design with the best there is now of what it had,
+// as the pages, the models and what was chosen are shown again
+void Class_00734658::FUN_004fa240(int)
+{
+    int i, item;
+    if (field_90 == 1) {
+        if (field_190 == -1 && !DAT_00780e0c)
+            return;
+        int chosen = field_18c;
+        int kind = 0;
+        if (chosen != -1)
+            kind = field_19c.field_4[chosen];
+        int part = -1;
+        if (field_198 != -1)
+            part = field_220.field_4[field_198];
+        Type_004b9770 old;
+        keep_design(old, field_1b0);
+        if (field_190 == -1)
+            FUN_00502ef0(DAT_00780e0c);
+        else
+            FUN_004ff070(field_190 - field_260, 0, 1);
+        int changed = 0;
+        if (old.field_4 != field_114.field_18) {
+            changed = 1;
+            field_1b0.field_4 = old.field_4;
+        }
+        for (i = 0; i < 4; i++) {
+            item = old.field_18[i].field_8;
+            if (item != -1 && item != field_114.field_2c[i].field_0) {
+                item = DAT_00767a68->FUN_0047e0a0()->field_8->field_58->FUN_0052c0d0(item);
+                if (item != -1) {
+                    changed = 1;
+                    field_1b0.field_18[i].field_8 = item;
+                }
+            }
+            item = old.field_18[i].field_10;
+            if (item != -1 && item != field_114.field_2c[i].field_4) {
+                item = DAT_00767a68->FUN_0047e0a0()->field_8->field_58->FUN_0052c0d0(item);
+                if (item != -1) {
+                    changed = 1;
+                    field_1b0.field_18[i].field_10 = item;
                 }
             }
         }
+        remake_design(this);
+        if (changed)
+            FUN_00506b10(&field_1b0);
+        if (!choose_again(this, chosen, kind, part) && changed)
+            FUN_00502d30(0);
+        old.field_68.release();
+        return;
     }
-    if (found != -1) {
-        int button = FUN_00506630(field_198);
-        if (button >= 0 && button < field_2f8.field_8)
-            field_2f8.field_4[button]->FUN_0062d470(0);
-        button = FUN_00506630(found);
-        if (button >= 0 && button < field_2f8.field_8)
-            field_2f8.field_4[button]->FUN_0062d470(1);
-        FUN_00501800(found);
-    } else if (changed)
-        FUN_00502d30(0);
-    old.field_68.release();
+    Class_007346f0 *page;
+    for (i = 0; (page = (Class_007346f0 *)field_2b0->page(i)) != 0; i++)
+        page->FUN_0050aed0();
+    if (field_94 == 2) {                // a new design
+        int chosen = field_18c;
+        int kind = 0;
+        if (chosen != -1)
+            kind = field_19c.field_4[chosen];
+        int part = -1;
+        if (field_198 != -1)
+            part = field_220.field_4[field_198];
+        Type_004b9770 old;
+        keep_design(old, field_1b0);
+        Class_0073badc *name = (Class_0073badc *)FUN_0062a140(0x6029);
+        if (name)
+            name->FUN_0062b830(&old.field_68);
+        int script = -1;
+        Class_0073b744 *scripts = (Class_0073b744 *)FUN_0062a140(0x602a);
+        if (scripts)
+            script = scripts->field_6c->selection();
+        FUN_00503e30();
+        int changed = 0;
+        if (old.field_0 != -1)
+            field_1b0.field_0 =
+                DAT_00767a68->FUN_0047e0a0()->field_8->field_58->FUN_0052c1a0(old.field_0);
+        if (old.field_4 != -1) {
+            changed = 1;
+            field_1b0.field_4 = old.field_4;
+        }
+        for (i = 0; i < 4; i++) {
+            if (old.field_18[i].field_8 != -1) {
+                item = DAT_00767a68->FUN_0047e0a0()->field_8->field_58->FUN_0052c0d0(
+                    old.field_18[i].field_8);
+                if (item != -1) {
+                    changed = 1;
+                    field_1b0.field_18[i].field_8 = item;
+                }
+            }
+            if (old.field_18[i].field_10 != -1) {
+                item = DAT_00767a68->FUN_0047e0a0()->field_8->field_58->FUN_0052c0d0(
+                    old.field_18[i].field_10);
+                if (item != -1) {
+                    changed = 1;
+                    field_1b0.field_18[i].field_10 = item;
+                }
+            }
+        }
+        remake_design(this);
+        if (changed)
+            FUN_00506b10(&field_1b0);
+        if (chosen != -1) {
+            if (choose_again(this, chosen, kind, part))
+                changed = 0;
+            name = (Class_0073badc *)FUN_0062a140(0x6029);
+            if (name)
+                name->FUN_0062b8c0(&old.field_68);
+            if (scripts && script != -1 && script < scripts->field_6c->field_78.field_8)
+                scripts->FUN_006391b0(script);
+        }
+        if (changed)
+            FUN_00502d30(0);
+        old.field_68.release();
+    } else if (field_94 == 3) {         // a record's
+        if (field_190 != -1)
+            ((Class_007346f0 *)field_2b0->page(field_194))->press_item(field_190, 1);
+        int chosen = field_18c;
+        int kind = 0;
+        if (chosen != -1)
+            kind = field_19c.field_4[chosen];
+        int part = -1;
+        if (field_198 != -1)
+            part = field_220.field_4[field_198];
+        Type_004b9770 old;
+        keep_design(old, field_1b0);
+        Class_0073badc *name = (Class_0073badc *)FUN_0062a140(0x6029);
+        if (name)
+            name->FUN_0062b830(&old.field_68);
+        int script = -1;
+        Class_0073b744 *scripts = (Class_0073b744 *)FUN_0062a140(0x602a);
+        if (scripts)
+            script = scripts->field_6c->selection();
+        FUN_00503800(field_168);
+        Class_00732cc0 *record =
+            DAT_00767a68->FUN_0047e0a0()->field_8->field_58->FUN_0052d3a0(field_168);
+        int changed = 0;
+        if (record) {
+            if (old.field_4 != record->field_18) {
+                changed = 1;
+                field_1b0.field_4 = old.field_4;
+            }
+            for (i = 0; i < 4; i++) {
+                if (old.field_18[i].field_8 != -1
+                    && (record->field_2c[i].field_0 ^ old.field_18[i].field_8) & 0xffff0000) {
+                    item = DAT_00767a68->FUN_0047e0a0()->field_8->field_58->FUN_0052c0d0(
+                        old.field_18[i].field_8);
+                    if (item != -1) {
+                        changed = 1;
+                        field_1b0.field_18[i].field_8 = item;
+                    }
+                }
+                if (old.field_18[i].field_10 != -1
+                    && (record->field_2c[i].field_4 ^ old.field_18[i].field_10) & 0xffff0000) {
+                    item = DAT_00767a68->FUN_0047e0a0()->field_8->field_58->FUN_0052c0d0(
+                        old.field_18[i].field_10);
+                    if (item != -1) {
+                        changed = 1;
+                        field_1b0.field_18[i].field_10 = item;
+                    }
+                }
+            }
+            remake_design(this);
+            if (changed)
+                FUN_00506b10(&field_1b0);
+        }
+        if (scripts && script != -1 && script < scripts->field_6c->field_78.field_8)
+            scripts->FUN_006391b0(script);
+        if (choose_again(this, chosen, kind, part))
+            changed = 0;
+        name = (Class_0073badc *)FUN_0062a140(0x6029);
+        if (name)
+            name->FUN_0062b8c0(&old.field_68);
+        if (changed)
+            FUN_00502d30(0);
+        old.field_68.release();
+    }
 }
 
 // --- every frame -------------------------------------------------------------

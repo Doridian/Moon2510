@@ -3219,6 +3219,7 @@
 004f9c80	Class_00734658::FUN_004f9c80	equiv	the last branch has a return of its own where the original shares the function's
 004f9d80	Class_00734658::FUN_004f9d80	match
 004f9da0	Class_00734658::FUN_004f9da0	equiv	registers and shared tails
+004fa240	Class_00734658::FUN_004fa240	equiv	registers and shared tails
 004fdc50	FUN_004fdc50	match
 004fdc80	FUN_004fdc80	match
 004fdcb0	FUN_004fdcb0	match
