@@ -361,7 +361,7 @@ public:
     int field_1c0;
 
     // The constructor: a .mis's header, or 0 for none
-    Class_0073a940 *FUN_0055bae0(const Type_00568a30 *header, int b);
+    Class_0073a940 *FUN_0055bae0(const Type_00568a30 *header, class Type_006ce670 *script);
     // The .lnd after its magic and size, put at x and y; number is the
     // level's, -1 for a .lnd alone; and written, under a name
     int ReadLnd(Class_0073d078 *stream, const GUID *id, int width, int height, unsigned version,

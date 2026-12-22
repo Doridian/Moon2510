@@ -4446,6 +4446,8 @@
 0056f5c0	Class_0073a9fc::FUN_0056f5c0	equiv	VC6 8168 puts the effect and the position in other registers and schedules the arithmetic otherwise; the same operations and calls
 0056f8d0	Class_0073a9fc::FUN_0056f8d0	equiv	VC6 8168 takes other registers for two loads and orders them otherwise; the same operations
 0056fab0	Class_0073a9fc::FUN_0056fab0	equiv	VC6 8168 takes other registers and orders some loads otherwise; the same operations and calls
+0056fe20	Class_0073a9fc::FUN_0056fe20	equiv	the same instructions; the object and the angles have each other's place on the stack
+0056ff90	Class_0073a9fc::FUN_0056ff90	equiv	the same operations; two instructions in the other order in one of the cases
 00570120	Class_0073a9fc::FUN_00570120	match
 00570260	Class_0073a9fc::FUN_00570260	match
 00570350	Class_0073aa14::FUN_00570350	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
@@ -4453,12 +4455,19 @@
 005704c0	Class_0073aa14::FUN_005704c0	match
 00570720	Class_0073aa14::FUN_00570720	match
 00570790	Class_0073a9f0::FUN_00570790	match
+00570820	FUN_00570820	equiv	the same calls; the temporaries' places on the stack, one store of a string's 0 not made
+00570b10	Class_0073aa3c::FUN_00570b10	match
 00570bc0	Type_00570bc0::FUN_00570bc0	match
 00570c50	Type_00570bc0::FUN_00570c50	match
+00570c60	FUN_00570c60	equiv	the same instructions; a pushed 0 in a register
+00570e80	Type_005718c0::FUN_00570e80	equiv	the same operations and offsets; registers and the order of instructions
 00571090	FUN_00571090	match
+00571140	FUN_00571140	equiv	the same operations and offsets; registers and the order of instructions
+005712c0	FUN_005712c0	equiv	the same operations and offsets; registers and the order of instructions
 00571440	FUN_00571440	match
 005715a0	FUN_005715a0	match
 005715c0	FUN_005715c0	match
+005715d0	FUN_005715d0	equiv	the same operations and offsets; registers and the order of instructions
 005718c0	FUN_005718c0	match
 00571a50	FUN_00571a50	match
 00571aa0	FUN_00571aa0	match
@@ -4479,6 +4488,7 @@
 00571f20	FUN_00571f20	match
 00571f40	FUN_00571f40	match
 00571f60	FUN_00571f60	match
+00571f70	FUN_00571f70	equiv	the same operations and offsets; registers and the order of instructions
 00572240	FUN_00572240	match
 00572280	FUN_00572280	match
 005722c0	FUN_005722c0	match
@@ -4510,6 +4520,8 @@
 00572a90	FUN_00572a90	match
 00572ae0	FUN_00572ae0	match
 00572b10	FUN_00572b10	match
+00572b90	Class_0073aa3c::FUN_00572b90	equiv	the same operations and offsets; registers and the order of instructions
+00572da0	Class_0073aa3c::FUN_00572da0	equiv	the same operations and offsets; registers and the order of instructions
 00573000	Class_0073aa4c::FUN_00573000	match
 00573360	Class_0073aa4c::FUN_00573360	match
 00573410	TableEntry::FUN_00573410	match
