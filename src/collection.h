@@ -62,8 +62,8 @@ extern "C" BOOL __stdcall FUN_006ffdb0(const Type_006fe590 *element, const char 
 class __declspec(novtable) Class_0073d17c {
 public:
     virtual unsigned FUN_00404110();
-    virtual int FUN_005246a0(int a);
-    virtual int FUN_0046a820(int a);
+    virtual int FUN_005246a0(class Class_0073d078 *stream);     // read from a stream
+    virtual int FUN_0046a820(class Class_0073d078 *stream);     // written to one
     virtual Class_0073d17c *FUN_006fff80(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
