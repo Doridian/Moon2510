@@ -904,11 +904,25 @@ void Class_0072d8d4::FUN_0044f290(WORD x, WORD y, WORD z, int a)
     }
 }
 
-void Class_0072d8d4::FUN_00455450(Class_0073d150 *object)
+// A shot coming at it: bit 0 it knows of it, bit 1 it fires at it, if its
+// kind does and the shot is near enough
+BYTE Class_0072d8d4::FUN_00455450(Class_0073d150 *object)
 {
-    FUN_0045e790(object);
-    if (values()->field_68 == 9 && !is_there(field_a8))
-        FUN_0044ef20(object, -1);
+    BYTE told = FUN_0045e790(object);
+    if (values()->field_68 != 9 || told & 2)
+        return told;
+    if (!is_there(field_a8)) {
+        const Type_004127b0 &at = ((Class_00730aec *)object)->field_24;
+        Type_004127b0 from(unit()->field_24.field_0 + field_62, unit()->field_24.field_2 + field_64,
+                           unit()->field_24.field_4 + field_66);
+        if (length_of(magnitude(at.field_0 - from.field_0), magnitude(at.field_2 - from.field_2),
+                      magnitude(at.field_4 - from.field_4)) <= FUN_004554c0() * 0x100
+            && field_80 > 0) {
+            FUN_0044ef20(object, -1);
+            return told | 2;
+        }
+    }
+    return told | 1;
 }
 
 void Class_0072d8d4::FUN_00455490(Class_0073d150 *object)
@@ -2270,7 +2284,7 @@ int Class_0072d8d4::FUN_0044dc30()
 
 int Class_0072d8d4::FUN_004554c0()
 {
-    if (values()->field_68 == 8) {
+    if (values()->field_68 == 8 || values()->field_68 == 17) {
         int most = unit()->FUN_00410b80(5) + values()->field_70;
         most += values_of(field_7c)[0x74 / 4].word;
         return (unsigned)(most * 0x300) / 4;
@@ -2497,4 +2511,71 @@ void Class_00732114::FUN_0049e670()
         field_68 = 1;
         field_84 = field_10c;
     }
+}
+
+// --- only in Lost Souls ---------------------------------------------------------
+
+// Its target dropped and its shots ended, wherever it is with them
+void Class_0072d8d4::LS_004508c0()
+{
+    Shots<ByDeleting, Inline>::end(this);
+    drop_target(this);
+    turn_back(this);
+}
+
+// Done with a target: its unit told, and it turns back
+static __forceinline void done_with(Class_0072d8d4 *weapon, int how)
+{
+    weapon->unit()->FUN_00630160_s341(weapon, how);
+    weapon->field_78 = 40;
+    weapon->field_68 = 6;
+    weapon->field_6c = look_again(weapon);
+}
+
+static __forceinline void turn_soon(Class_0072d8d4 *weapon)
+{
+    weapon->field_78 = 0;
+    weapon->field_6c = 10;
+    weapon->field_68 = weapon->field_d4 ? 3 : 4;
+}
+
+// Its target looked at again as it's loaded: turned to, if it's still one it
+// can fire at; else let go of, and its unit told why (0 it's gone, 2 it has
+// no ammunition)
+void Class_0072d8d4::LS_00452740()
+{
+    if (field_a0) {
+        if (field_9c) {
+            if (is_loaded(this)) {
+                turn_soon(this);
+                return;
+            }
+            field_a0 = 0;
+            clear(field_a8, DAT_0072d8d0);
+            done_with(this, 2);
+            return;
+        }
+        field_a0 = 0;
+        clear(field_a8, DAT_0072d8d0);
+        done_with(this, 0);
+        return;
+    }
+    if (is_there(field_a8) && is_unit(field_a8)) {
+        Class_00733b90 *other = ((Class_00730aec *)field_a8)->FUN_00477690();
+        if (is_enemy(FUN_0045e630(), other)
+            && (values()->field_68 != 12 || !(field_72 & 8) || !is_unit(field_a8)
+                || !(field_a8->field_4 & 8))
+            && field_9c) {
+            if (is_loaded(this)) {
+                turn_soon(this);
+                return;
+            }
+            if (field_70 == 1)
+                clear(field_a8, DAT_0072d8d0);
+            done_with(this, 2);
+            return;
+        }
+    }
+    clear(field_a8, DAT_0072d8d0);
+    done_with(this, 0);
 }

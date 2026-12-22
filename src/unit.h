@@ -123,7 +123,7 @@ public:
     virtual int FUN_005463a0_s74(int a);
     virtual int FUN_00630160_s75(int a, int b);
     virtual Class_0073d150 *FUN_00630160_s76(int a, int b);  // 0x4b74b0's
-    virtual int LS_00479f90_s80(int a, int b);
+    virtual Class_00730aec *LS_00479f90_s80(int a, int b);  // an object, or 0
     virtual int Wait(int a);            // so many ticks: Class_0073619c's action 1 (0x536690)
     virtual int IsWaiting();            // in action 1's state (0x5366d0)
     virtual int FUN_00547ac0_s79(int a);
@@ -396,6 +396,8 @@ public:
     int FUN_00476c70(Class_0073d078 *stream);   // written
     int FUN_00536f50();                 // whether +0x10's +0x7c is 0x10
     int FUN_00536f60();                 // whether +0x10's +0x7c is 0x19
+    int LS_005380b0(unsigned bits);     // its +4's bits
+    int LS_00537a50();                  // whether it's 0x1e
 
     unsigned field_c;                   // its parameter entry: the group's index in the
                                         // high word, the entry's in the low (0x4768f0)
@@ -484,6 +486,9 @@ public:
     int FUN_0054a660(int x, int y, int layer, BYTE facing, const Type_004127b0 *from,
                      int kind, int c, int d, int e, int f, Type_004127b0 *found);
     int FUN_0054b2a0(int a, int b, int c);
+    // where to stand to build it at a place, from a point: 0 for nowhere
+    int FUN_0054ad70(int x, int y, int layer, BYTE facing, const Type_004127b0 *from, int kind,
+                     int height, int a, int b, int c, int d, Type_004127b0 *found);
     int FUN_0054b2e0(int x, int y, int layer, BYTE facing, int a, int b, int c);
     WORD FUN_0054b690();                // 48: the hit points
     WORD FUN_0054b6e0();                // 44: +0x60
@@ -524,7 +529,8 @@ public:
     virtual int FUN_00547570();
     virtual void FUN_00547a70();
     virtual int FUN_00547ac0_s321(int a);
-    virtual int FUN_0054b720_s322(int a, int b, int c, int d, int e);
+    virtual int FUN_0054b720_s322(Class_0073d150 *object, const Type_004127b0 *position,
+                                  int direction, int d, int e);     // 0x41df00's
     virtual int FUN_0049bd90_s323();
     virtual int FUN_0049bd90_s324();
     virtual int FUN_00547ac0_s325(int a);
@@ -533,7 +539,7 @@ public:
     virtual void FUN_00547380(int what, int x, int y, int layer, int facing);
 
     int FUN_00547c50(int x, int y, int layer);  // the height of the ground at a tile
-    int FUN_00637f40();                 // its +0x6c
+    int LS_0054c0a0();                 // its +0x6c
 
     WORD field_3c;                      // the hit points: slot 48 (0x54b690), GetHP's
     WORD field_3e;                      // the most it can have, without its rank's (0x410220)
@@ -578,11 +584,11 @@ public:
     virtual void FUN_0040e4b0(Class_0072dd94 *command, int done);
     virtual int FUN_00547ac0_s350(int a);
     virtual void LS_00415d10(BYTE a);   // its +0xc8 set
-    virtual BYTE LS_00415d20();         // and given
+    virtual int LS_00415d20();          // and given
     virtual int FUN_00415120();
     virtual int FUN_004151b0();
     virtual int FUN_00411b00(int a);
-    virtual void FUN_0040ed90();        // 0x414ec0's, on the surface
+    virtual void LS_0040ed90();         // what it sees marked, on the surface or in a tunnel
     virtual int FUN_004a7da0_s354();
     virtual void FUN_00411e50();
     virtual void FUN_00411e70();
@@ -681,7 +687,9 @@ public:
     void move_with(int a);
     int recover(int a);
     void recharge();
-    void FUN_0040f650();                // and in a tunnel
+    // 0x40ed90's: for the players with the first bits, and those with the others
+    void FUN_0040ed90(WORD players, WORD others, int a);    // on the surface
+    void FUN_0040f650(WORD players, WORD others, int a);    // and in a tunnel
     // Whether each tile it samples on the straight line between two points has
     // the bit 19: is dug
     static int __stdcall FUN_0040fc20(int x, int y, int to_x, int to_y);
@@ -722,6 +730,8 @@ public:
     int FUN_00415240();
     int FUN_004154f0();                 // RegenerateAmmo's, for weapons with bit 8 of +0x78
     int FUN_00415640();                 // and for those without it
+    Class_0073d150 *FUN_00414990(int radius);   // the nearest thing on the ground that can be
+                                        // taken (its values' bit 5 of +0x54), cells around it
     int FUN_00415750(int shield);       // a shield given, up to the best it takes
     Class_00733594 *FUN_0040def0();     // its +0x74 (0x537480)
     int FUN_00537280();                 // 0x5372f0's
@@ -793,7 +803,7 @@ public:
     BYTE field_c8;                         // slots 382 and 383 set and give it; saved
     BYTE unknown_c9[3];
     Class_0073d150 *field_cc;           // an object, held (slots 135 and 136)
-    int field_d0;                          // saved
+    unsigned field_d0;                  // the tick it was last hit by someone (0x40da00)
     Class_0072dd94 *field_d4;           // the command it's carrying out, held: 0x40e4b0
                                         // takes the next from +0xdc's
     unsigned field_d8;                  // bit 2: carrying out +0xdc's commands; bit 3: they
@@ -867,7 +877,7 @@ public:
     // The script, another by its file's id
     int FUN_00535fa0(GUID id);
     void FUN_00536110(GUID *id);        // the script's id, or 0
-    int FUN_00536560(int slot, Type_006fe590 *out);     // slot 362: a command's name
+    int FUN_00536560(int slot, LSType_00715ff0 *out);     // slot 362: a command's name
 
     // The base's slots 82 to 95: its player's number, what its player sees
     // of a point, whose side an object is on, the level's edges, a distance
@@ -885,6 +895,15 @@ public:
     int FUN_00536d60();
     int FUN_00536db0();
     int FUN_00536e30(int x, int y);
+
+    void FUN_00535630();                // made: its name its production record's, or its
+                                        // entries' names together
+    void LS_005361f0();                 // FUN_0040c300, by a jump
+    const WCHAR *LS_00538140();         // its name
+    void LS_00536480(int event, int a, int b);  // an event of its script's
+    void FUN_00536180(Class_00731024 *commands);    // slot 361: its script's commands added
+    int LS_00537010(int command);       // whether its script has one, 5 to 0x8a
+    int LS_00537160();                  // slot 383: its +0xc8, its part's if that's none
 
     // Its own functions in the base's slots 9 (its script given), 8 and 40
     // (its tick), and its script's events with 0 to 2 arguments
@@ -927,7 +946,7 @@ public:
                                         // new work only while it's none (0x580070)
     Type_00535210 field_100;            // the action asked for, until it's taken up
     int field_114;                      // ticks left to wait (0x535c00)
-    Type_006fe590 field_118;            // its name (0x535630 takes the parameters')
+    LSType_00715ff0 field_118;          // its name (0x535630 takes the parameters')
 };
 
 // An element of Class_00733594's list (0x18 bytes; 0x4c25a0 adds one): a
@@ -1032,6 +1051,12 @@ public:
     void FUN_004c2eb0(int *hp, int *max_hp, int *count, int *ammo);
     __forceinline void send(int i, const int &x, const int &y, const int &layer);
     int FUN_004c37c0(int index);        // whether a unit is in its place
+    void LS_004c36d0();                 // those that don't move out of it, and it gone if none is
+                                        // left
+    int LS_004c3b50(int slot);          // whether its script has a name for a command
+    int LS_004c4970();                  // bit 2 of +0x154
+    int LS_004c50f0();                  // bit 0
+    int LS_004c56a0();                  // whether one of them is of the kind 0x20c00101
     void FUN_004c5160();                // places given, four a row
     const int *FUN_004c5400(Class_0072b6fc *unit);      // its speeds, by the kinds of ground
     void FUN_004c5ae0(int);
@@ -1045,7 +1070,7 @@ public:
     int FUN_004c6770();
     void FUN_004c1390();                // the destructor
     void FUN_004c2860();                // the slowest speeds found
-    int FUN_004c32c0(int slot, Type_006fe590 *out);     // a handler's text, if it has one
+    int FUN_004c32c0(int slot, LSType_00715ff0 *out);     // a handler's text, if it has one
     void FUN_004c3370(int found);       // the units no longer live dropped, what stands on
                                         // the others' tiles kept (if asked) and cleared
     int FUN_004c51b0(int index, unsigned __int64 route, int x, int y, int layer);   // whether

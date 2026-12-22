@@ -113,7 +113,7 @@ static __forceinline BYTE held_keys()
 }
 
 // A text put in a string, if there is one
-static __forceinline void put(Type_006fe590 &string, const char *text)
+static __forceinline void put(LSType_00715ff0 &string, const WCHAR *text)
 {
     if (text)
         string.assign(text);
@@ -260,15 +260,15 @@ int Class_00730f90::FUN_0047f7c0()
     return 0;
 }
 
-STATIC_STRING(DAT_0076c114, FUN_0048dc90)
-STATIC_STRING(DAT_0076c110, FUN_0048dc60)
-STATIC_STRING(DAT_0076c10c, FUN_0048dc30)
-STATIC_STRING(DAT_0076c108, FUN_0048dc00)
+STATIC_TEXT(DAT_0076c114, FUN_0048dc90)
+STATIC_TEXT(DAT_0076c110, FUN_0048dc60)
+STATIC_TEXT(DAT_0076c10c, FUN_0048dc30)
+STATIC_TEXT(DAT_0076c108, FUN_0048dc00)
 extern "C" BYTE DAT_0076c118;
 
 // A command added to those what's selected can be given
-static __forceinline void add_command(Class_00731024 *commands, int number, const char *text,
-                                      int value, const char *description)
+static __forceinline void add_command(Class_00731024 *commands, int number, const WCHAR *text,
+                                      int value, const WCHAR *description)
 {
     Type_0047ae00 command;
     command.field_0 = number;
@@ -298,8 +298,8 @@ void Class_00730f90::FUN_0048d690()
         START_STATIC(DAT_0076c114, DAT_0076c118, 1, FUN_0048dc90)
         START_STATIC(DAT_0076c110, DAT_0076c118, 2, FUN_0048dc60)
         if (DAT_0076c114.field_0->field_8 == 0) {
-            DAT_00757544(&DAT_0076c114, "translateCommandFormPlatoon");
-            DAT_00757544(&DAT_0076c110, "translateCommandFormPlatoonDescription");
+            look_up_text(&DAT_0076c114, "translateCommandFormPlatoon");
+            look_up_text(&DAT_0076c110, "translateCommandFormPlatoonDescription");
         }
         add_command(&field_240, 0x151, DAT_0076c114.field_0->field_c, 0,
                     DAT_0076c110.field_0->field_c);
@@ -313,8 +313,8 @@ void Class_00730f90::FUN_0048d690()
             START_STATIC(DAT_0076c10c, DAT_0076c118, 4, FUN_0048dc30)
             START_STATIC(DAT_0076c108, DAT_0076c118, 8, FUN_0048dc00)
             if (DAT_0076c10c.field_0->field_8 == 0) {
-                DAT_00757544(&DAT_0076c10c, "translateCommandGiveUnits");
-                DAT_00757544(&DAT_0076c108, "translateCommandGiveUnitsDescription");
+                look_up_text(&DAT_0076c10c, "translateCommandGiveUnits");
+                look_up_text(&DAT_0076c108, "translateCommandGiveUnitsDescription");
             }
             add_command(&field_240, 0x8e, DAT_0076c10c.field_0->field_c, 0x100,
                         DAT_0076c108.field_0->field_c);
@@ -730,10 +730,10 @@ extern "C" int DAT_0076cbb8;            // how far the mouse can move and still 
 extern "C" int DAT_00a3d530;            // where the mouse is, in eighths of a pixel
 extern "C" int DAT_00a3d534;
 extern "C" float DAT_00a3d2e0;          // the interface's scale
-extern "C" int __stdcall FUN_004e16a0(Type_006fe590 *text, int width, Class_0073c898 *look, int a,
+extern "C" int __stdcall FUN_004e16a0(LSType_00715ff0 *text, int width, Class_0073c898 *look, int a,
                                       int b);   // a text broken into lines
 
-STATIC_STRING(DAT_0076c15c, FUN_004833d0)
+STATIC_TEXT(DAT_0076c15c, FUN_004833d0)
 extern "C" BYTE DAT_0076c160;
 
 // The tip closed and what it was for let go of, inline (as in
@@ -748,7 +748,7 @@ extern "C" BYTE DAT_0076c160;
     }
 static __forceinline void clear_called(Class_007310a8 *&slot)
 {
-    Class_007310a8 *none = *(Class_007310a8 *const *)&DAT_00730f8c;
+    Class_007310a8 *none = 0;
     if (slot)
         slot->FUN_00462c20();
     slot = none;
@@ -836,18 +836,18 @@ static __forceinline Class_007310a8 *make_tip()
 
 // A string let go of, its count read again after it's written, and one set
 // to a new empty one (as in src/pages.cpp)
-static __forceinline void drop_text(Type_006fe590 &text)
+static __forceinline void drop_text(LSType_00715ff0 &text)
 {
-    Type_006fe590::Buffer *buffer = text.field_0;
+    LSType_00715ff0::Buffer *buffer = text.field_0;
     if (buffer) {
         buffer->field_0--;
         if (!*(volatile unsigned *)&buffer->field_0)
             FUN_0071e2bc(buffer);
     }
 }
-static __forceinline void empty_text(Type_006fe590 &text)
+static __forceinline void empty_text(LSType_00715ff0 &text)
 {
-    Type_006fe590 empty;
+    LSType_00715ff0 empty;
     empty.init();
     drop_text(text);
     text.field_0 = empty.field_0;
@@ -856,16 +856,16 @@ static __forceinline void empty_text(Type_006fe590 &text)
 }
 
 // An entry's name in the player's language, by its id, or an empty text
-static __forceinline void name_of(int id, Type_006fe590 &name)
+static __forceinline void name_of(int id, LSType_00715ff0 &name)
 {
     if ((id & 0xffff) < DAT_00767ac0.field_4.field_4[id >> 16].field_c) {
         Type_006fe590 key;
         key.make("translate");
         key.append(DAT_00767ac0.field_4.field_4[id >> 16].field_10[id & 0xffff].field_4);
         const char *text = key.field_0->field_c;
-        if (!((int (__stdcall *)(Type_006fe590 *, const char *))DAT_00757544)(&name, text))
+        if (!look_up_text(&name, text))
             empty_text(name);
-        drop_text(key);
+        key.release();
     } else
         empty_text(name);
 }
@@ -958,11 +958,11 @@ void Class_00730f90::FUN_00489e10(int orders)
 {
     if (field_28c) {
         if (field_28c == 1) {
-            give(this, 0xf3);
+            give(this, 0x11b);
             if (field_344)
                 field_344->FUN_004e2ae0(0);
         } else {
-            give(this, 0xf6);
+            give(this, 0x11e);
             if (field_344)
                 field_344->FUN_004e2b20(0);
         }
@@ -977,7 +977,7 @@ void Class_00730f90::FUN_00489e10(int orders)
         field_214 = 2;
         break;
     case 4:
-        if (orders || (field_214 != 0x125 && field_214 != 0x124)) {
+        if (orders || (field_214 != 0x161 && field_214 != 0x160)) {
             field_3c.FUN_0053b500();
             field_204 = 0;
             field_214 = 2;
@@ -1105,7 +1105,7 @@ void Class_00730f90::FUN_00489f80(int orders, int all, int mouse)
         }
         break;
     case 4:
-        if (all || (field_214 != 0x125 && field_214 != 0x124)) {
+        if (all || (field_214 != 0x161 && field_214 != 0x160)) {
             field_3c.FUN_0053b500();
             field_204 = 0;
             field_214 = 2;
@@ -1121,11 +1121,11 @@ void Class_00730f90::FUN_00489f80(int orders, int all, int mouse)
         field_38 = -1;
     if (!orders && field_28c && (!mouse || !live(&field_c[field_1c]))) {
         if (field_28c == 1) {
-            give(this, 0xf3);
+            give(this, 0x11b);
             if (field_344)
                 field_344->FUN_004e2ae0(0);
         } else {
-            give(this, 0xf6);
+            give(this, 0x11e);
             if (field_344)
                 field_344->FUN_004e2b20(0);
         }
@@ -1274,11 +1274,11 @@ static __forceinline int shown_for(int type)
 {
     switch (type) {
     case 7:
-    case 0x19:
+    case 0x1d:
         return 0x21;
     case 8:
     case 9:
-    case 0xf8:
+    case 0x120:
         return 0x22;
     default:
         return 0x23;
@@ -1325,7 +1325,7 @@ void Class_00730f90::FUN_00488d60(Held<Class_00730aec> object)
         tile_of(found, object.field_0->field_24);
         Type_004127b0 tile(&found);
         WORD type = DAT_0072e86c[cursor].field_2;
-        if (type == 0x34)
+        if (type == 0x40)
             type = field_214;
         if (type == 2)
             break;
@@ -1391,7 +1391,7 @@ void Class_00730f90::FUN_004889f0(int x, int y)
             return;
     }
     WORD type = DAT_0072e86c[cursor].field_0;
-    if (type == 0x34)
+    if (type == 0x40)
         type = field_214;
     if (type == 2)
         return;
@@ -1546,15 +1546,15 @@ void Class_00730f90::FUN_0048d000()
             if (again != -1 && more()) {                                        \
                 if (field_8->field_8->field_2c != 3) {                          \
                     leave_it;                                                   \
-                    const Type_004589d0 *entry = FUN_00458a60(0x1c);            \
+                    const Type_004589d0 *entry = FUN_00458a60(0x20);            \
                     if (entry)                                                  \
                         field_3c.FUN_00539510(again, entry->field_5);           \
                     else                                                        \
                         field_3c.FUN_00539510(again, 3);                        \
                     field_204 = 4;                                              \
                     field_210 = 7;                                              \
-                    field_214 = 0x1c;                                           \
-                    field_208 = 0x11;                                           \
+                    field_214 = 0x20;                                           \
+                    field_208 = 0x15;                                           \
                     field_20c = 0;                                              \
                     FUN_004891f0(0);                                            \
                     FUN_004834c0();                                             \
@@ -1643,14 +1643,14 @@ int Class_00730f90::FUN_004880f0(const Type_004127b0 *position, int a)
         release(command);
         return 1;
     }
-    if (field_214 == 0xf8) {
+    if (field_214 == 0x120) {
         FUN_004889f0(high_byte(position->field_0), high_byte(position->field_2));
         if (field_204 == 2) {
             field_204 = 0;
             field_214 = 2;
             FUN_004834c0();
         }
-    } else if (field_214 >= 0x106 && field_214 <= 0x10b) {
+    } else if (field_214 >= 0x12f && field_214 <= 0x134) {
         FUN_004889f0(high_byte(position->field_0), high_byte(position->field_2));
         if (field_204 == 2) {
             field_204 = 0;

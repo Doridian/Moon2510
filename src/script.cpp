@@ -274,7 +274,7 @@ int Class_0073ac24::FUN_005b54f0(int a, int player)
 // The campaign's event 2, with that number first
 extern "C" void __stdcall FUN_005722c0(int a, int b)
 {
-    FUN_006ce3f0(DAT_009d0944, 2, DAT_009d0900, a, b);
+    FUN_006ce3f0(DAT_009d0944, 3, DAT_009d0900, a, b);
 }
 
 // The campaign's script's tick, from the world tick (0x469610): the
@@ -288,7 +288,7 @@ extern "C" int DAT_009d08d8;            // with DAT_009d08dc, from 0x572310
 extern "C" int DAT_009d08dc;
 extern "C" int DAT_009d08d0;            // EndMission's value, kept
 extern "C" int DAT_00767a40;
-extern "C" void __stdcall FUN_00657b80(const char *text);
+extern "C" void __stdcall FUN_00657b80(const WCHAR *text);
 extern "C" void __stdcall FUN_0046a1c0(int a, int b);
 
 extern "C" int __stdcall FUN_00571440(int)
@@ -297,7 +297,7 @@ extern "C" int __stdcall FUN_00571440(int)
         FUN_006ce4f0(DAT_009d0944);
         for (int i = 0; i < 8; i++)
             if (DAT_00767a50 % DAT_009d08e0[i] == 0)
-                FUN_006ce3a0(DAT_009d0944, i + 3);
+                FUN_006ce3a0(DAT_009d0944, i + 4);
         if (DAT_007497ec >= 0) {
             FUN_006ce4b0(DAT_009d0944, 0, DAT_007497ec);
             DAT_007497ec = -1;
@@ -305,7 +305,6 @@ extern "C" int __stdcall FUN_00571440(int)
         }
     }
     if (DAT_009d08dc) {
-        int all = DAT_009d08d8;
         DAT_009d08dc = 0;
         DAT_009d08d8 = 0;
         DAT_009d0930[0] = -1;
@@ -317,18 +316,20 @@ extern "C" int __stdcall FUN_00571440(int)
             FUN_00657b80(0);
             return 0;
         }
-        if (all)
-            for (int i = 0; i < 16; i++)
-                if (DAT_00767a6c[i])
-                    DAT_00767a6c[i]->FUN_00473630();
         Class_0073a940 *level = DAT_00767aac[0];
         level->field_20->FUN_005b5550();
         int value = level->field_20->field_78;
         DAT_009d08d0 = value;
+        if (DAT_009d0944)
+            FUN_006ce470(DAT_009d0944, 1, DAT_009d0900, value);
+        if (value)
+            for (int i = 0; i < 16; i++)
+                if (DAT_00767a6c[i])
+                    DAT_00767a6c[i]->FUN_00473630();
         FUN_0046a1c0(value, -1);
         FUN_004691d0(DAT_00767aac[0], 0);
         if (DAT_009d0944)
-            FUN_006ce470(DAT_009d0944, 1, DAT_009d0900, value);
+            FUN_006ce470(DAT_009d0944, 2, DAT_009d0900, value);
         DAT_009d08d4 = 1;
         if (DAT_00767a40 > 0)
             DAT_00767a68->FUN_0048e370();
@@ -351,7 +352,8 @@ void Class_0073619c::FUN_005358a0()
 
 int Class_0073619c::FUN_005358c0(int a)
 {
-    FUN_004a7da0_s363();
+    if (!FUN_004a7da0_s363())
+        return 1;
     if (!FUN_0040e800(a))
         return 0;
     FUN_00535c00();

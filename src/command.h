@@ -229,12 +229,14 @@ struct Type_0047ae00 {
     int field_8;
     int field_c;                        // these three 0
     int field_10;                       // 1
-    Type_006fe590 field_14;             // its name
+    LSType_00715ff0 field_14;           // its name
     int field_18;                       // its parameter: a level's number, for one
-    Type_006fe590 field_1c;             // empty
+    LSType_00715ff0 field_1c;           // empty
     int field_20;                       // its key
-    Type_006fe590 field_24;             // what it does, if there's a text for it
+    LSType_00715ff0 field_24;           // what it does, if there's a text for it
 
+    void FUN_0047ad00();                // the destructor
+    Type_0047ae00 *FUN_0047ad60(const Type_0047ae00 *other);    // its operator =
     __forceinline Type_0047ae00()       // its texts empty, the rest not set
     {
         field_14.init();
@@ -252,11 +254,36 @@ struct Type_0047ae00 {
         field_8 = 0;
         field_c = 0;
         field_10 = 1;
-        DAT_00757544(&field_14, name);
+        look_up_text(&field_14, name);
         field_18 = parameter;
         field_20 = DAT_0075e91c[field_0];
         if (description)
-            DAT_00757544(&field_24, description);
+            look_up_text(&field_24, description);
+    }
+    // A script's: its number, parameter, key and texts (src/unitcommands.cpp)
+    Type_0047ae00 *FUN_005363b0(int command, int parameter, int key, const WCHAR *name,
+                                const WCHAR *second, const WCHAR *description, int c, int d);
+    // The same inline
+    __forceinline Type_0047ae00 *set(int command, int parameter, int key, const WCHAR *name,
+                                     const WCHAR *second, const WCHAR *description, int c, int d)
+    {
+        field_0 = command;
+        if (second)
+            field_4 = 1;
+        else
+            field_4 = 0;
+        field_8 = 0;
+        field_c = c;
+        field_10 = d;
+        if (name)
+            field_14.assign(name);
+        field_18 = parameter;
+        if (second)
+            field_1c.assign(second);
+        field_20 = key;
+        if (description)
+            field_24.assign(description);
+        return this;
     }
     Type_0047ae00 *FUN_0047ae00(unsigned flags);    // the deleting destructor
     __forceinline ~Type_0047ae00()

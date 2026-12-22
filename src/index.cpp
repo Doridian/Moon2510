@@ -11,7 +11,7 @@ extern "C" Type_006fe590 *__stdcall FUN_006fcb80(Type_006fe590 *out, const GUID 
 {
     Type_006fe590 text;
     text.init();
-    FUN_00408c50(&text, "%08x-%04x-%04x-%02x%02x-%02x%02x%02x%02x%02x%02x", id->Data1,
+    LS_004675e0(&text, "%08x-%04x-%04x-%02x%02x-%02x%02x%02x%02x%02x%02x", id->Data1,
                  id->Data2, id->Data3, id->Data4[0], id->Data4[1], id->Data4[2], id->Data4[3],
                  id->Data4[4], id->Data4[5], id->Data4[6], id->Data4[7]);
     out->field_0 = text.field_0;
@@ -994,7 +994,7 @@ extern "C" Type_006fe590 *__stdcall FUN_006f5e50(Type_006fe590 *out, const char 
         }
     } else if (name && *name) {
         // The original gives the arguments' list as an argument here
-        FUN_00408c50(&path, name, arguments);
+        LS_004675e0(&path, name, arguments);
     }
     return path.give(out);
 }

@@ -293,6 +293,7 @@ public:
     virtual Class_00735134 *FUN_005283f0(unsigned flags);  // the deleting destructor
 
     Class_00735134 *FUN_005281c0();     // the constructor
+    void FUN_00528420();                // the destructor
     void FUN_005289b0(int level);       // the level's buildings begun: field_6c's, none
                                         // held back (0x46d030)
     void FUN_00528a30(int level);       // the level's emptied, or every level's (-1)
@@ -354,7 +355,7 @@ public:
 
     static const Vftable vftable;
 
-    int field_4;
+    Class_00730a1c *field_4;            // its player, held by none
     int field_8;                        // its player's race: 0x529b80 and 0x529f70 take
                                         // the items and groups of it, or of none
     // The research items it has, by their index (0x767ac0's items):
