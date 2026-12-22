@@ -716,6 +716,7 @@ public:
                                         // values' +0x54 has bit 5
     Class_0072b6fc *LS_00414f10(unsigned kinds, int radius);    // 80: the nearest artefact of
                                         // the kinds, by its values' +0x60
+    Class_0072b6fc *LS_00414330(BYTE kinds, int radius);    // 79: what to fire at
     int LS_004136c0(int a, int b, int c, int d);    // 71: slot 70 from its own position
     void FUN_0040fd00(int x, int y, int a);
     int LS_0040e020();                  // +0xd0
