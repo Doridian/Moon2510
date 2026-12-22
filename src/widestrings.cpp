@@ -222,6 +222,79 @@ void LSType_00715ff0::LS_00716140(const WCHAR *format, va_list arguments)
     field_0->field_8 = _vsnwprintf(field_0->field_c, longest + 1, format, first);
 }
 
+// What stands where a text asks for an argument there isn't
+extern "C" const WCHAR LSDAT_0077632c[];
+
+// A text by its key with the arguments in it: "<%0>" is the first of them,
+// "<%1>" the second. After the last argument comes a 0.
+extern "C" void __cdecl FUN_006fead0(LSType_00715ff0 *out, const char *key, ...)
+{
+    enum { PLAIN, OPENED, PERCENT, NUMBER };
+
+    LSType_00715ff0 text;
+    text.init();
+    look_up_text(&text, key);
+    int length = text.field_0->field_8;
+    int longest = length + 1;
+    const WCHAR *argument;
+    va_list arguments;
+    va_start(arguments, key);
+    while ((argument = va_arg(arguments, const WCHAR *)) != 0)
+        longest += lstrlenW(argument);
+    new_room(out, longest);
+    int state = PLAIN;
+    int number = 0;
+    for (int i = 0; i < length; i++) {
+        if (!text.own_char(i))
+            break;
+        switch (state) {
+        case PLAIN:
+            if (text.own_char(i) == '<')
+                state = OPENED;
+            else
+                out->append(text.own_char(i));
+            break;
+        case OPENED:
+            if (text.own_char(i) == '%') {
+                state = PERCENT;
+                number = 0;
+            } else {
+                out->append((WCHAR)'<');
+                state = PLAIN;
+                out->append(text.own_char(i));
+            }
+            break;
+        case PERCENT:
+            if (text.own_char(i) >= '0' && text.own_char(i) <= '9') {
+                state = NUMBER;
+                number = number * 10 + text.own_char(i) - '0';
+            } else {
+                out->append((WCHAR)'<');
+                out->append((WCHAR)'%');
+                state = PLAIN;
+                out->append(text.own_char(i));
+            }
+            break;
+        case NUMBER:
+            if (text.own_char(i) >= '0' && text.own_char(i) <= '9') {
+                number = number * 10 + text.own_char(i) - '0';
+            } else if (text.own_char(i) == '>') {
+                va_start(arguments, key);
+                while ((argument = va_arg(arguments, const WCHAR *)) != 0 && number)
+                    number--;
+                out->append(argument ? argument : LSDAT_0077632c);
+                state = PLAIN;
+            } else {
+                out->append((WCHAR)'<');
+                state = PLAIN;
+                out->append(text.own_char(i));
+            }
+            break;
+        }
+    }
+    text.release();
+}
+
 // --- parts --------------------------------------------------------------------
 
 // The spaces at its end taken off

@@ -515,7 +515,7 @@ extern "C" const WCHAR *__stdcall FUN_006eda90(const char *key);
 
 // Text to a string: the first through the language table (0x757544's
 // function), the others after it as they are, up to a 0
-extern "C" void __cdecl FUN_006fead0(LSType_00715ff0 *out, const char *first, ...);
+extern "C" void __cdecl FUN_006fead0(LSType_00715ff0 *out, const char *key, ...);
 
 // A string formatted (the string's Format: printf's)
 extern "C" void __cdecl FUN_00408c50(LSType_00715ff0 *out, const WCHAR *format, ...);

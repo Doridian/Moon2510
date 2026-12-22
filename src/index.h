@@ -373,6 +373,8 @@ public:
         }
     }
 
+    int FUN_006fdb10(GUID id, Type_006fe590 *name);     // whether an id is there, its name shared
+                                        // (MFC's Lookup)
     Type_0073d0fc *FUN_006fe250();      // a new entry, its name empty (MFC's NewAssoc)
 
     Type_0073d0fc **field_4;            // the buckets
@@ -449,8 +451,7 @@ public:
     int field_10;                       // the step
 };
 
-// The array at +0x4c (the shape of MFC's CArray): strings and a word,
-// which no code of the game's adds; only made and destroyed
+// The searches under way (the shape of MFC's CArray; 0x6fcd00)
 class Class_0073d0dc {
 public:
     virtual unsigned FUN_00404110();
@@ -469,9 +470,12 @@ public:
         field_10 = 0;
     }
 
+    // The next name's entry: -1 before the first, 0 after the last, and
+    enum { FIRST = -1, CLOSED = -2 };   // CLOSED in a place that's free
+
     struct Element {
-        Type_006fe590 field_0;
-        int field_4;
+        Type_006fe590 field_0;          // the pattern
+        int field_4;                    // where it is: an entry of the names (MFC's POSITION)
     } *field_4;                         // the elements
     int field_8;                        // how many
     int field_c;                        // room for how many
@@ -586,6 +590,7 @@ public:
     int FUN_006fcd00(const char *pattern, Type_006fe590 *out);
     int FUN_006fd0b0(int search, Type_006fe590 *out);
     int FUN_006fd2d0(int search);
+    void FUN_006f7300();                // the destructor
     // Told of a device's coming or going (src/window.cpp); does nothing: 1,
     // the same code as other functions'
     int FUN_00488420(int event, int data);
