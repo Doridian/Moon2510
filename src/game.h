@@ -130,6 +130,7 @@ public:
     int FUN_0047c790(Class_0073d078 *stream);   // slot 2: written
     Class_0072b6fc *FUN_0047edd0();     // the one vehicle selected, or 0
     void FUN_0048a8d0();                // the panel brought up to date
+    void FUN_0048b4b0(int x, int y, int layer);     // the view brought to a tile
 
     // Text to the console in a level: SetConsoleText2's, and with a colour,
     // SetConsoleTextCol2's
