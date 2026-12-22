@@ -268,31 +268,6 @@ static __forceinline unsigned movement_of(Class_00730aec *unit)
     return ((Movement *)&unit->field_10[0x98 / 4])->kind;
 }
 
-Class_0072c744 *Class_0073ab3c::LS_0057a4b0(int number)
-{
-    Class_0072bcd4 **buildings = field_44->FUN_004cb610();
-    int i = -1;
-    while (List<Inline>::next_live(*buildings, i)) {
-        Class_0072c744 *building = (Class_0072c744 *)(*buildings)->field_4[i];
-        if (building->field_2f0 == number)
-            return building;
-    }
-    return 0;
-}
-
-int Class_0073ab3c::LS_0057a580(int kind)
-{
-    Class_0072bcd4 **buildings = field_44->FUN_004cb610();
-    int count = 0;
-    int i = -1;
-    while (List<Inline>::next_live(*buildings, i)) {
-        Class_0072c744 *building = (Class_0072c744 *)(*buildings)->field_4[i];
-        if (HIWORD(building->field_2f0) == kind)
-            count++;
-    }
-    return count;
-}
-
 Class_0073d150 *Class_0073ab3c::FUN_0057afd0(const Class_007372b8 *building)
 {
     if (field_44->field_8->field_2c == 3) {
