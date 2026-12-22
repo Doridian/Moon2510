@@ -152,10 +152,6 @@ extern "C" LSType_00715ff0 DAT_00a3d194;    // whom they are, before the line: a
 extern "C" BYTE DAT_00a3d198;           // and its destructor
 extern "C" void __cdecl FUN_00656880();
 extern "C" const DWORD LSDAT_00771068[16];  // the colours the players are named in
-extern "C" LSType_00715ff0 *__stdcall LS_00716de0(LSType_00715ff0 *out, const LSType_00715ff0 &first,
-                                                  const LSType_00715ff0 &second);   // both, joined
-extern "C" LSType_00715ff0 *__stdcall LS_00716ea0(LSType_00715ff0 *out, const LSType_00715ff0 &first,
-                                                  const WCHAR *second);
 // A line sent to these players, and the text of one that can be
 extern "C" int __stdcall FUN_00698450(const WCHAR *line, const WCHAR *to, WORD players);
 extern "C" LSType_00715ff0 *__stdcall FUN_006985e0(LSType_00715ff0 *out, const WCHAR *text, int a);
@@ -2290,14 +2286,14 @@ extern "C" LSType_00715ff0 *__stdcall FUN_006568b0(LSType_00715ff0 *out, int *ch
     *choice %= 19;
     if (*choice < 3) {
         out->field_0 = 0;
-        DAT_00757544((Type_006fe590 *)out, key);
+        look_up_text(out, key);
         text.release();
         return out;
     }
     // A player's: the text in the player's colour, and the name
     LSType_00715ff0 user;
     user.field_0 = 0;
-    DAT_00757544((Type_006fe590 *)&user, key);
+    look_up_text(&user, key);
     Class_00730a1c *player = DAT_00767a6c[*choice - 3];
     DWORD colour = LSDAT_00771068[player->field_38];
     LSType_00715ff0 start;
@@ -2305,9 +2301,9 @@ extern "C" LSType_00715ff0 *__stdcall FUN_006568b0(LSType_00715ff0 *out, int *ch
     LSType_00715ff0 joined;
     LSType_00715ff0 format;
     const LSType_00715ff0::Buffer *whole =
-        LS_00716ea0(&format, *LS_00716de0(&joined, start, user), L"<*>")->field_0;
+        LS_00716ea0(&format, LS_00716de0(&joined, &start, &user), L"<*>")->field_0;
     const WCHAR *name = player->FUN_0046de30();
-    FUN_00408c50((Type_006fe590 *)&text, (const char *)whole->field_c, colour, name);
+    FUN_00408c50(&text, whole->field_c, colour, name);
     format.destroy();
     joined.destroy();
     start.destroy();
@@ -2326,12 +2322,12 @@ static __forceinline void choose_told(int forward)
 // Whom the line goes to, left in the window; and the place that's left
 static __forceinline void show_told(Class_0073b1bc *window, RECT &rect)
 {
-    SIZE size = FUN_00665980((const char *)DAT_00a3d194.field_0->field_c, 0x40,
+    SIZE size = FUN_00665980(DAT_00a3d194.field_0->field_c, 0x40,
                              first_font(DAT_00a3d2ec[50]), -1, 0);
     rect = window->FUN_006676d0();
     rect.right = size.cx + rect.left;
     Class_0073bcb0 *label = new_line();
-    label->FUN_0062baf0((const char *)DAT_00a3d194.field_0->field_c, 0x9080000c, &rect, window,
+    label->FUN_0062baf0(DAT_00a3d194.field_0->field_c, 0x9080000c, &rect, window,
                         0x56b, DAT_00a3d2ec[50]);
     rect = window->FUN_006676d0();
     rect.left = label->field_20.right;
@@ -2402,12 +2398,12 @@ extern "C" int __stdcall FUN_006561a0(Class_0073b1bc *window, unsigned message, 
         break;
     case 0x501:
         if (id == 0x2120 && param == 1) {
-            window->FUN_0062aec0(0x2120, (Type_006fe590 *)&text);
+            window->FUN_0062aec0(0x2120, &text);
             window->FUN_006278e0(-1);
             if (DAT_00a3d21c == 2) {
                 LSType_00715ff0 joined;
                 LSType_00715ff0 typed;
-                const LSType_00715ff0 *line = LS_00716de0(&joined, DAT_00a3d194, text);
+                const LSType_00715ff0 *line = LS_00716de0(&joined, &DAT_00a3d194, &text);
                 FUN_00698450(FUN_006985e0(&typed, text.field_0->field_c, 1)->field_0->field_c,
                              line->field_0->field_c, DAT_00a3d190);
                 typed.destroy();
