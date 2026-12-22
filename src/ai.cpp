@@ -1917,7 +1917,7 @@ const char *Class_0073ab3c::FUN_0057b290(int kind)
     NAMES(0x1b, 0, DAT_0074991c, 0)
     NAMES(0x1c, DAT_00749914, 0, 0)
     NAMES(0x1d, DAT_0074990c, 0, 0)
-    NAMES(0x1f, DAT_007498fc, DAT_00749904, 0)
+    NAMES(0x1e, DAT_007498fc, DAT_00749904, 0)
     }
     return 0;
 }

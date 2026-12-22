@@ -1391,6 +1391,18 @@ void Class_00733b90::FUN_004ca940()
 
 // --- commands to several objects --------------------------------------------
 
+// The part's own units among them put into the player's special tab, or
+// taken out
+static __forceinline void special_tab(Class_00733b90 *part, Class_0072b384 *objects, int added)
+{
+    int count = objects->field_8;
+    for (int i = 0; i < count; i++) {
+        Class_0072b6fc *object = (Class_0072b6fc *)objects->field_4[i];
+        if (object->field_4 & 2 && object->FUN_00477690() == part)
+            part->field_8->LS_00475560((Class_0073d150 *)objects->field_4[i], added, -1);
+    }
+}
+
 int Class_00733b90::FUN_004c9910(Class_0072dd94 *command, Class_0072b384 *objects)
 {
     switch (command->field_c) {
@@ -1402,6 +1414,12 @@ int Class_00733b90::FUN_004c9910(Class_0072dd94 *command, Class_0072b384 *object
         return 1;
     case 0x15f:
         FUN_004ca820(*(GUID *)command->field_10, objects);
+        return 1;
+    case 0x166:
+        special_tab(this, objects, 1);
+        return 1;
+    case 0x167:
+        special_tab(this, objects, 0);
         return 1;
     }
     return 0;
