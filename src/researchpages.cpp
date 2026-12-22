@@ -269,21 +269,6 @@ void Class_007348b4::FUN_0050eab0(Class_00730a48 *out, int kind)
         if (DAT_00767ac0.field_18.field_4[queue->field_4[i].field_0].field_24 == kind)
             out->add(queue->field_4[i]);
     }
-    int a = DAT_00767ac0.FUN_004ba6b0("RES_ED_UA31");
-    int b = DAT_00767ac0.FUN_004ba6b0("RES_ED_UA42");
-    int at_a = -1, at_b = -1;
-    for (i = 0; i < out->field_8; i++) {
-        if (out->field_4[i].field_0 == a)
-            at_a = i;
-        else if (out->field_4[i].field_0 == b)
-            at_b = i;
-    }
-    if (at_a != -1 && at_b != -1 && at_a < at_b) {
-        Type_0046e880 entry;
-        entry = out->field_4[at_a];
-        out->field_4[at_a] = out->field_4[at_b];
-        out->field_4[at_b] = entry;
-    }
 }
 
 extern "C" int __stdcall FUN_0050ec10(int item, const Class_00730a48 *queue)
