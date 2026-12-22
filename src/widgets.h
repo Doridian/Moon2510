@@ -976,8 +976,8 @@ __forceinline Type_0065de70 *Class_0073c898::found_font_let_go(WORD state)
 // A text's size in a font
 extern "C" SIZE __stdcall FUN_00665980(const char *text, unsigned flags, Type_0065de70 *font,
                                        int width, int *at);
-// And of UTF-16's
-extern "C" SIZE __stdcall LS_00678500(const WCHAR *text, unsigned flags, Type_0065de70 *font,
-                                      int length, int a);
+// And of a text of bytes
+extern "C" SIZE __stdcall LS_00678500(const char *text, unsigned flags, Type_0065de70 *font,
+                                      int width, int *at);
 
 #endif

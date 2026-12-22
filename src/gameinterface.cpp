@@ -464,7 +464,7 @@ extern "C" int __stdcall FUN_006534d0(int first)
 {
     const int *parts = DAT_00a3d2ec[8]->held_values(0, 2);
     Class_0073c898 *look = DAT_00a3d2ec[*parts];
-    SIZE size = LS_00678500(L"W", 0, look->found_font_first(0), -1, 0);
+    SIZE size = LS_00678500("W", 0, look->found_font_first(0), -1, 0);
     const RECT &left = look->freed_piece(0, 3);
     const RECT &right = look->freed_piece(0, 4);
     int columns = 4;
