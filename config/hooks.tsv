@@ -2737,6 +2737,7 @@
 004d2f20	FUN_004d2f20	match
 004d2f90	FUN_004d2f90	match
 004d2fb0	FUN_004d2fb0	match
+004d3000	FUN_004d3000	equiv	the first temporaries' destructors inline
 004d3330	FUN_004d3330	match
 004d3340	FUN_004d3340	match
 004d3350	FUN_004d3350	match
@@ -2749,6 +2750,7 @@
 004d53b0	FUN_004d53b0	match
 004d53e0	FUN_004d53e0	equiv	registers, and the subtraction's order
 004d5490	Class_00733ce4::FUN_004d5490	equiv	registers and the walks' inline releases (0x495fc0's calls), read twice; equivcheck agrees where its calls keep memory
+004d5780	Class_00733ce4::FUN_004d5780	equiv	registers and shared tails
 004d5e10	FUN_004d5e10	match
 004d5e40	FUN_004d5e40	match
 004d5e70	FUN_004d5e70	match
@@ -2764,6 +2766,7 @@
 004d7540	FUN_004d7540	match
 004d7570	Class_00733ce4::FUN_004d7570	equiv	registers in the list's walk
 004d7780	Class_00733ce4::FUN_004d7780	equiv	registers in the list's walk
+004d7990	Class_00733ce4::FUN_004d7990	equiv	registers and shared tails
 004d7e90	FUN_004d7e90	match
 004d7ec0	FUN_004d7ec0	match
 004d7ef0	Class_00733ce4::FUN_004d7ef0	equiv	registers
@@ -2899,9 +2902,14 @@
 004e1610	FUN_004e1610	match
 004e1640	FUN_004e1640	match
 004e1670	FUN_004e1670	match
+004e16a0	FUN_004e16a0	equiv	registers, the font's look-up and shared tails
+004e1f80	FUN_004e1f80	match
+004e1fd0	FUN_004e1fd0	equiv	registers and shared tails
+004e25c0	Class_00733ce4::FUN_004e25c0	equiv	registers and shared tails
 004e2a90	Class_00733ce4::FUN_004e2a90	match
 004e2ae0	Class_00733ce4::FUN_004e2ae0	match
 004e2b20	Class_00733ce4::FUN_004e2b20	match
+004e2b60	Class_00733ce4::FUN_004e2b60	equiv	registers and shared tails
 004e30a0	Class_00733ce4::FUN_004e30a0	equiv	registers; the tips' loop keeps the array's address in a local in the original
 004e3240	Class_00733ce4::FUN_004e3240	match
 004e3320	Class_00733ce4::FUN_004e3320	match
@@ -2919,6 +2927,7 @@
 004e3e70	Class_00733ce4::FUN_004e3e70	match
 004e3eb0	Class_00733ce4::FUN_004e3eb0	match
 004e3ef0	Class_00733ce4::FUN_004e3ef0	match
+004e3fa0	Class_00733ce4::FUN_004e3fa0	equiv	registers, shared tails and the order of the inlined SetSize's branches
 004e4670	FUN_004e4670	match
 004e46a0	FUN_004e46a0	match
 004e46d0	FUN_004e46d0	match
@@ -2936,6 +2945,7 @@
 004e52a0	Class_00733da8::FUN_004e52a0	match
 004e5550	Class_00733da8::FUN_004e5550	equiv	registers
 004e5760	FUN_004e5760	match
+004e5790	Class_00733da8::FUN_004e5790	equiv	registers; equivcheck's one difference is what's past the RECT given, another local
 004e5c90	Class_00733da8::FUN_004e5c90	equiv	registers and shared tails
 004e6000	Class_00733da8::FUN_004e6000	match
 004e6260	Class_00733da8::FUN_004e6260	match
@@ -2947,11 +2957,13 @@
 004e6810	Class_00733da8::FUN_004e6810	match
 004e6930	Class_00733da8::FUN_004e6930	match
 004e6a60	Class_00733da8::FUN_004e6a60	match
+004e6bb0	Class_00733da8::FUN_004e6bb0	equiv	registers and shared tails; equivcheck's one fault is a call of a slot holding a code constant plus one
 004e7710	FUN_004e7710	match
 004e7740	FUN_004e7740	match
 004e7770	FUN_004e7770	match
 004e77a0	FUN_004e77a0	match
 004e77d0	FUN_004e77d0	match
+004e7800	Class_00733da8::FUN_004e7800	equiv	registers and shared tails
 004e84a0	FUN_004e84a0	match
 004e84d0	FUN_004e84d0	match
 004e8500	FUN_004e8500	match
@@ -2966,6 +2978,7 @@
 004eb860	FUN_004eb860	match
 004eb890	FUN_004eb890	match
 004eb8c0	FUN_004eb8c0	match
+004eb8f0	Class_00733da8::FUN_004eb8f0	equiv	registers and shared tails
 004ec190	FUN_004ec190	match
 004ec1c0	FUN_004ec1c0	match
 004ec1f0	FUN_004ec1f0	match
@@ -2975,11 +2988,13 @@
 004ec5f0	FUN_004ec5f0	match
 004ec620	FUN_004ec620	match
 004ec650	FUN_004ec650	match
+004ec680	Class_00733da8::FUN_004ec680	equiv	registers and shared tails
 004ecc70	FUN_004ecc70	match
 004ecca0	FUN_004ecca0	match
 004eccd0	Class_00733da8::FUN_004eccd0	equiv	registers, the widths' division
 004ed0d0	Class_00733da8::FUN_004ed0d0	equiv	registers, the widths' division
 004ed3c0	Class_00733da8::FUN_004ed3c0	match
+004ed490	Class_00733da8::FUN_004ed490	equiv	registers, shared tails and the order of the inlined SetSize's branches
 004edc50	FUN_004edc50	match
 004edc80	FUN_004edc80	match
 004edcb0	Class_00733da8::FUN_004edcb0	match
