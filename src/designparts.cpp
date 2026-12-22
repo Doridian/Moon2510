@@ -218,20 +218,6 @@ void Class_00734658::LS_00507eb0()
 TEXT_ELSEWHERE(DAT_00780d04, FUN_00505ca0)
 extern "C" BYTE DAT_00780d08;
 
-// An entry's name in the player's language, by its id, or an empty text
-static __forceinline void name_of(int id, LSType_00715ff0 &name)
-{
-    if ((id & 0xffff) < DAT_00767ac0.field_4.field_4[id >> 16].field_c) {
-        Type_006fe590 key;
-        key.make("translate");
-        key.append(DAT_00767ac0.field_4.field_4[id >> 16].field_10[id & 0xffff].field_4);
-        if (!look_up_text(&name, key.field_0->field_c))
-            empty_text(name);
-        key.release();
-    } else
-        empty_text(name);
-}
-
 void Class_00734658::FUN_005058d0(int model)
 {
     START_STATIC(DAT_00780d04, DAT_00780d08, 1, FUN_00505ca0)
@@ -258,11 +244,13 @@ void Class_00734658::FUN_005058d0(int model)
                                / ((Class_00730aec *)DAT_00780e18.field_4[i])->FUN_005463b0_s51()
                          : -1;
         building = (Class_0072c744 *)DAT_00780e18.field_4[i];
-        int hp = field_40c.field_4[i] * 100 / building->FUN_005463b0_s49();
-        FUN_004ff840(i - field_260, &DAT_00780d04, number,
-                     DAT_00767a68->FUN_0047e0a0()->field_24 == 1, building->field_110 == 0,
-                     building->field_114 == 0, building->field_4 & 8, building->FUN_00411370(), hp,
-                     shield, meshes, look);
+        int unpowered = building->field_114 == 0;
+        int unmanned = building->field_110 == 0;
+        int base = DAT_00767a68->FUN_0047e0a0()->field_24 == 1;
+        FUN_004ff840(i - field_260, &DAT_00780d04, number, base, unmanned, unpowered,
+                     building->field_4 & 8, building->FUN_00411370(),
+                     field_40c.field_4[i] * 100 / building->FUN_005463b0_s49(), shield, meshes,
+                     look);
     }
     drop_meshes(&meshes[9]);
 }
@@ -695,7 +683,8 @@ void Class_00734658::FUN_00502ef0(Class_00730aec *object)
     }
     {
         Type_004b9770 design;
-        field_1b0 = *design.FUN_004b97c0(&field_114);
+        design.FUN_004b97c0(&field_114);
+        field_1b0 = design;
         design.field_68.release();
     }
     FUN_00506b10(&field_1b0);

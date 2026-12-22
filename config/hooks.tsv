@@ -3206,6 +3206,7 @@
 004fee80	Class_00734658::FUN_004fee80	equiv	8168 writes the script's id through a pointer to the field, the original at its offset from the dialog; the rest is byte for byte but for the registers that follow
 004ff070	Class_00734658::FUN_004ff070	match
 004ff730	FUN_004ff730	match
+004ff840	Class_00734658::FUN_004ff840	equiv	the same work in other instructions (only there: cmp x9; add r, r x8; call <name> x6; sub r, r x6 and more; only ours: shl r, 0x1 x4; and r, 0xf0000000 x3; add r, 0x90800000 x3; sub esp, 0x28 and more); equivcheck: not run, 0%, match 33%
 005007f0	FUN_005007f0	match
 00500820	FUN_00500820	match
 00500850	FUN_00500850	match
@@ -3214,11 +3215,15 @@
 005008e0	FUN_005008e0	match
 00500910	FUN_00500910	match
 00500940	FUN_00500940	match
+00500970	Class_00734658::FUN_00500970	equiv	the same work in other instructions (only there: sub esp, 0x2c; only ours: test x8; dec x3; call <name> x3; add esp, 0x4 x3 and more); equivcheck: agrees, 92%, match 51%
 00500cb0	FUN_00500cb0	match
+00500ce0	Class_00734658::FUN_00500ce0	equiv	the same work in other instructions (only there: cmp x11; xor x4; call <name> x3; add r, r x3 and more; only ours: test; add r, 0x334; shl r, 0x1); equivcheck: agrees, part, 87%, match 44%
 00501410	FUN_00501410	match
 00501440	FUN_00501440	match
+00501470	Class_00734658::FUN_00501470	equiv	the same work in other instructions (only there: test x11; xor x3; add r, r x3; call <name> x3 and more; only ours: cmp x5; sub esp, 0x1c; add r, 32:[r+0x280]; add r, 0x2e4); equivcheck: not run, 0%, match 36%
 00501800	Class_00734658::FUN_00501800	match
 00501a60	Class_00734658::FUN_00501a60	match
+00501c40	Class_00734658::FUN_00501c40	equiv	the same work in other instructions (only there: none; only ours: test x6; call <name>); equivcheck: agrees, but, 75%, match 74%
 00502bb0	FUN_00502bb0	match
 00502be0	FUN_00502be0	match
 00502c10	FUN_00502c10	match
@@ -3228,24 +3233,33 @@
 00502cd0	FUN_00502cd0	match
 00502d00	FUN_00502d00	match
 00502d30	Class_00734658::FUN_00502d30	match
+00502ef0	Class_00734658::FUN_00502ef0	equiv	the same work in other instructions (only there: none; only ours: test x3); equivcheck: agrees, 98%, match 83%
 00503460	Type_004b9770::FUN_00503460	match
 00503500	FUN_00503500	match
 00503530	Class_00734658::FUN_00503530	match
 005036c0	Class_00734658::FUN_005036c0	match
+00503800	Class_00734658::FUN_00503800	equiv	the same work in other instructions (only there: none; only ours: cmp); equivcheck: agrees, 100%, match 81%
 00503ba0	Class_00734658::FUN_00503ba0	equiv	the original reads the page's count and room again where 8168 keeps them in registers, and keeps a test for no page that 8168 drops from the loop; the rest is the same
 00503e30	Class_00734658::FUN_00503e30	equiv	8168 moves the register of the dialog on to the design it assigns, and keeps the dialog on the stack for afterwards; the original keeps it in its register: the same calls and stores
 00503fe0	FUN_00503fe0	match
+00504010	Class_00734658::FUN_00504010	equiv	the same work in other instructions (only there: sub esp, 0xcc; xor; sete r; only ours: dec x2; sub esp, 0xd0; inc; sub r, r and more); equivcheck: agrees, part, 49%, match 56%
 005044a0	Class_00734658::FUN_005044a0	equiv	the original keeps a jump and an XOR for no page in the loop over the pages, which 8168 threads to the loop's end; the rest is byte for byte
 00504590	Class_00734658::FUN_00504590	equiv	other registers for the script's id, copied word by word, and for the two arguments after it; the same reads, calls and stores
+005047f0	Class_00734658::FUN_005047f0	equiv	the same work in other instructions (only there: xor x3; call 32:[r+0x14] x3; call 32:[r+0xc] x3; dec x2 and more; only ours: call <name> x3; add esp, 0x4 x2; sub esp, 0xc0; cmp and more); equivcheck: agrees, but, 80%, match 41%
 00504f80	FUN_00504f80	match
+00505000	Class_00734658::FUN_00505000	equiv	the same work in other instructions (only there: cmp x6; test x5; add r, r x4; xor x3 and more; only ours: add r, 0x4 x2; sub esp, 0x8); equivcheck: agrees, but, 90%, match 13%
+00505480	FUN_00505480	equiv	the same work in other instructions (only there: sub esp, 0x10; only ours: sub esp, 0x1c; add r, r; test; inc and more); equivcheck: agrees, part, 81%, match 57%
+005058d0	Class_00734658::FUN_005058d0	equiv	the same work in other instructions (only there: sub esp, 0x44; call <name>; add esp, 0x4; sub r, 32:[r+0x260]; only ours: test x2; sub esp, 0x40; or r, 0xffffffff; sub r, r); equivcheck: agrees, but, 88%, match 67%
 00505ca0	FUN_00505ca0	match
 00505cd0	Class_00734658::FUN_00505cd0	equiv	edi is saved where the button is needed, not at the start
+00505db0	Class_00734658::FUN_00505db0	equiv	the same work in other instructions (only there: add r, 0xc; only ours: test x6; xor); equivcheck: agrees, part, 87%, match 39%
 005063c0	FUN_005063c0	match
 005063f0	FUN_005063f0	match
 00506420	Class_00734658::FUN_00506420	equiv	ESI and EDI swapped up to the list's filling, and the registers restored before the names' array is emptied, not after; the same calls and stores
 005065e0	FUN_005065e0	match
 00506630	Class_00734658::FUN_00506630	equiv	the button is moved through ebx to eax where the original moves it straight to eax
 005066c0	Class_00734658::FUN_005066c0	match
+00506b10	Class_00734658::FUN_00506b10	equiv	the same work in other instructions (only there: add r, 0x18; add r, 0xc; only ours: test x6); equivcheck: agrees, but, 91%, match 68%
 005075b0	FUN_005075b0	match
 005075e0	FUN_005075e0	match
 00507610	FUN_00507610	match
@@ -3254,12 +3268,14 @@
 005076a0	Class_00734658::FUN_005076a0	match
 00507950	Class_00734658::FUN_00507950	match
 00507b20	Class_00734658::FUN_00507b20	match
+00507c10	Class_00734658::FUN_00507c10	equiv	registers and order; equivcheck: agrees, 90%, match 73%
 005081e0	FUN_005081e0	match
 00508210	FUN_00508210	match
 00508240	FUN_00508240	match
 00508270	FUN_00508270	match
 005082a0	FUN_005082a0	match
 005082d0	FUN_005082d0	match
+00508300	Class_00734658::FUN_00508300	equiv	the same work in other instructions (only there: test; only ours: cmp x2; add r, r; call 32:[<name>]); equivcheck: agrees, 91%, match 71%
 00508a00	FUN_00508a00	match
 00508a30	FUN_00508a30	match
 00508a60	FUN_00508a60	match
@@ -3289,9 +3305,13 @@
 005095c0	Class_00734658::FUN_005095c0	match
 00509610	Class_00734658::FUN_00509610	match
 00509770	Class_00734658::FUN_00509770	match
+00509890	Class_00734658::FUN_00509890	equiv	the same work in other instructions (only there: add r, r x2; sub esp, 0xb8; call <name>; cmp and more; only ours: sub esp, 0xbc; add r, 0x8; dec); equivcheck: agrees, 100%, match 54%
 00509be0	Class_00734658::FUN_00509be0	match
+00509c50	Class_00734658::FUN_00509c50	equiv	the same work in other instructions (only there: cmp x16; call <name> x6; rep stosd 32:es:[r], r x6; xor x5 and more; only ours: sub esp, 0xc; add r, 0x234; inc); equivcheck: agrees, part, 46%, match 34%
 0050a340	Class_00734658::FUN_0050a340	match
+0050a480	FUN_0050a480	equiv	the same work in other instructions (only there: call <name> x3; add r, r; call 32:[r+0xb4]; only ours: test x3; dec x3; call 32:[r] x3; add r, 32:[r+0x9c] and more); equivcheck: disagrees, 71%, match 55%
 0050a750	Class_007346f0::FUN_0050a750	match
+0050a7b0	Class_007346f0::FUN_0050a7b0	equiv	the same work in other instructions (only there: sub esp, 0xc; dec; only ours: test x24; sub esp, 0x8); equivcheck: agrees, but, 89%, match 58%
 0050ace0	FUN_0050ace0	match
 0050ad10	FUN_0050ad10	match
 0050ad40	FUN_0050ad40	match
@@ -3303,6 +3323,14 @@
 0050ae60	FUN_0050ae60	match
 0050ae90	FUN_0050ae90	match
 0050aec0	Class_007346f0::FUN_0050aec0	match
+0050aed0	Class_007346f0::FUN_0050aed0	equiv	the same work in other instructions (only there: sub esp, 0x38; or r, 0x2; only ours: test x2; cmp x2; sub esp, 0x3c; or r, r and more); equivcheck: agrees, but, 85%, match 42%
+0050b2c0	FUN_0050b2c0	match
+0050b2f0	FUN_0050b2f0	match
+0050b320	Class_007346f0::FUN_0050b320	match
+0050b340	Class_007346f0::FUN_0050b340	equiv	the same work in other instructions (only there: xor; only ours: test); equivcheck: agrees, 92%, match 80%
+0050b490	Class_007346f0::FUN_0050b490	match
+0050b4a0	Class_007346f0::FUN_0050b4a0	equiv	registers and order; equivcheck: agrees, 100%, match 77%
+0050b4f0	Class_007346f0::FUN_0050b4f0	match
 0050b520	Class_00734818::FUN_0050b520	match
 0050b550	Class_00734818::FUN_0050b550	match
 0050c1e0	Class_00734818::FUN_0050c1e0	match
@@ -3470,14 +3498,49 @@
 0051a340	Class_00734db4::FUN_0051a340	match
 0051a350	FUN_0051a350	equiv	VC6 8168 jumps from a page past the end straight to the loop's end, where the original sets 0 and tests it
 0051a5e0	Class_00734db4::FUN_0051a5e0	equiv	the button's rectangle and the tabs' are worked out in another order
+0051a880	Class_00734db4::FUN_0051a880	equiv	the same work in other instructions (only there: cmp x4; fmul 32:[<name>]; sub r, r; call <name> and more; only ours: test x3; add r, r); equivcheck: agrees, part, 48%, match 69%
+0051ab80	FUN_0051ab80	match
+0051abb0	FUN_0051abb0	equiv	the same work in other instructions (only there: sub esp, 0x21c; only ours: sub esp, 0x20c; dec; test; cmp); equivcheck: disagrees, 98%, match 78%
 0051b160	FUN_0051b160	match
+0051b180	FUN_0051b180	match
+0051b1b0	FUN_0051b1b0	match
 0051b1e0	Class_00734e68::FUN_0051b1e0	match
 0051b2a0	Class_00734e68::FUN_0051b2a0	match
+0051b3c0	Class_00734e68::FUN_0051b3c0	equiv	the same work in other instructions (only there: add esp, 0x4 x8; sub esp, 0x764; setg r; and r, 0x3 and more; only ours: cmp x23; test x19; xor x5; dec x4 and more); equivcheck: disagrees, 79%, match 38%
+0051e9a0	FUN_0051e9a0	match
+0051e9d0	FUN_0051e9d0	match
+0051ea00	FUN_0051ea00	match
+0051ea30	FUN_0051ea30	equiv	the same work in other instructions (only there: none; only ours: test; call <name>; add esp, 0x4); equivcheck: not run, , match 50%
+0051ea60	FUN_0051ea60	equiv	the same work in other instructions (only there: none; only ours: test; call <name>; add esp, 0x4); equivcheck: not run, , match 42%
+0051ea90	FUN_0051ea90	match
+0051eac0	FUN_0051eac0	match
+0051eaf0	FUN_0051eaf0	match
+0051eb20	FUN_0051eb20	match
+0051eb50	FUN_0051eb50	match
+0051eb80	FUN_0051eb80	match
+0051ebb0	FUN_0051ebb0	match
+0051ebe0	FUN_0051ebe0	match
+0051ec10	FUN_0051ec10	match
+0051ec40	FUN_0051ec40	match
+0051ec70	FUN_0051ec70	match
+0051eca0	FUN_0051eca0	match
+0051ecd0	FUN_0051ecd0	match
+0051ed00	FUN_0051ed00	match
+0051ed30	FUN_0051ed30	match
+0051ed60	FUN_0051ed60	match
+0051ed90	FUN_0051ed90	match
+0051edc0	FUN_0051edc0	match
+0051edf0	FUN_0051edf0	match
+0051ee20	FUN_0051ee20	match
+0051ee50	FUN_0051ee50	match
 0051ee80	Type_00734f00::FUN_0051ee80	match
 0051ef10	Class_00734e68::FUN_0051ef10	match
 0051ef20	Class_00734e68::FUN_0051ef20	equiv	VC6 8168 pushes the page's number after it asks for the tabs, the original before; what it asks is the page's virtual slot 6, 0x62f4c0, which takes no arguments and only returns field_68, so the order changes nothing
 0051f080	Class_00734e68::FUN_0051f080	equiv	VC6 8168 pushes the constant 100, the original by way of eax
 0051f140	Class_00734e68::FUN_0051f140	match
+0051f460	Class_00734e68::FUN_0051f460	equiv	the same work in other instructions (only there: test; call <name>; add r, r; fmul 32:[<name>] and more; only ours: shl r, 0x1; add r, 0xc); equivcheck: agrees, part, 63%, match 49%
+0051f5f0	Class_00734e68::FUN_0051f5f0	equiv	the same work in other instructions (only there: sub r, r x3; fld 32:[<name>] x2; fmul 32:[<name>] x2; idiv r x2 and more; only ours: shl r, 0x1 x3; idiv 32:[frame] x2; sub esp, 0xc4; cmp and more); equivcheck: not run, 0%, match 40%
+00520480	FUN_00520480	match
 005204b0	Class_00734e68::FUN_005204b0	equiv	registers: VC6 8168 keeps the line's offset in one and the player's index on the stack, the original the other way round
 005206a0	FUN_005206a0	match
 005206d0	Class_00734e68::FUN_005206d0	equiv	one address's base and index are swapped
@@ -3486,6 +3549,24 @@
 00520900	Class_00734fac::FUN_00520900	match
 00520950	FUN_00520950	match
 00520a60	Class_00734f14::FUN_00520a60	match
+00520a70	Class_00734f14::FUN_00520a70	equiv	the same work in other instructions (only there: none; only ours: add r, 0xc); equivcheck: agrees, 90%, match 83%
+00520ff0	FUN_00520ff0	match
+00521020	FUN_00521020	match
+00521050	FUN_00521050	match
+00521080	FUN_00521080	match
+005210b0	Class_00734f14::FUN_005210b0	equiv	the same work in other instructions (only there: test x7; add r, r x2; dec x2; call <name> x2 and more; only ours: add r, 32:[r+0x4] x2; cmp; add r, 0x4; shl r, 0x2); equivcheck: agrees, but, 94%, match 30%
+005214d0	FUN_005214d0	match
+00521500	FUN_00521500	match
+00521530	Class_00734f14::FUN_00521530	equiv	the same work in other instructions (only there: test x3; cmp x2; sub esp, 0x14c; only ours: sub esp, 0x148); equivcheck: agrees, part, 85%, match 57%
+00521d80	FUN_00521d80	match
+00521db0	FUN_00521db0	match
+00521de0	FUN_00521de0	match
+00521e10	FUN_00521e10	match
+00521e40	FUN_00521e40	match
+00521e70	FUN_00521e70	equiv	the same work in other instructions (only there: none; only ours: call <name>; add esp, 0x4); equivcheck: not run, , match 61%
+00521ea0	Class_00734f14::FUN_00521ea0	equiv	the same work in other instructions (only there: sub esp, 0x100; test; only ours: sub esp, 0x108); equivcheck: agrees, 93%, match 81%
+00522170	FUN_00522170	match
+005221a0	FUN_005221a0	match
 005221d0	FUN_005221d0	match
 00522610	Class_00734f14::FUN_00522610	equiv	registers: VC6 8168 saves esi at the start and takes another register for an address in the two removals
 005228f0	FUN_005228f0	match
@@ -3513,6 +3594,12 @@
 00523550	Class_00734fbc::FUN_00523550	match
 005235c0	Class_00734fbc::FUN_005235c0	match
 005235d0	FUN_005235d0	match
+00524050	Class_00735054::FUN_00524050	equiv	registers and order; equivcheck: agrees, 100%, match 97%
+005240d0	Class_00735054::FUN_005240d0	equiv	registers and order; equivcheck: agrees, 100%, match 99%
+005241f0	FUN_005241f0	equiv	the same work in other instructions (only there: and r, 0xffff; only ours: none); equivcheck: agrees, 95%, match 98%
+00524360	Class_00735054::FUN_00524360	match
+00524370	FUN_00524370	equiv	registers and order; equivcheck: agrees, 100%, match 99%
+005245e0	Class_00735054::FUN_005245e0	equiv	registers and order; equivcheck: agrees, 100%, match 99%
 005246a0	Class_00734fac::FUN_005246a0	equiv	registers and order; equivcheck: agrees, 94%, match 90%
 005247f0	Type_005247f0::FUN_005247f0	match
 00524800	Class_00734390::FUN_00524800	equiv	ours adds the windows through an inline SetSize where the original calls one (runs it only as far as that call); equivcheck: agrees, part, 37%, match 37%
