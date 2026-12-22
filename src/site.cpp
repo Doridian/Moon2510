@@ -311,3 +311,15 @@ void Class_0072cdc4::FUN_00439fc0(int object, int, int, int, int)
     else
         field_88 = 0;
 }
+
+// The part that pays, and a bridge's height and kind
+void Class_0072cdc4::FUN_0043a0a0(Class_00733b90 *part)
+{
+    field_6c = part;
+}
+
+void Class_0072cdc4::FUN_0043a0b0(int height, signed char kind)
+{
+    field_94 = height;
+    field_98 = kind;
+}

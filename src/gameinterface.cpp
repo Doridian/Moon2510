@@ -19,6 +19,8 @@
 #include "names.h"
 #include "stream.h"
 #include "terrain.h"
+#include "ai.h"
+#include "console.h"
 
 extern "C" int DAT_00745420;            // the game's state: 0 to 2 a game's, 3 the editor's
 extern "C" Type_00752078 DAT_00752078;
@@ -145,6 +147,14 @@ extern "C" int __stdcall LS_0067bd90(int x, int y, int keys);
 extern "C" int __stdcall LS_0067be40(int x, int y, int keys);
 extern "C" int __stdcall LS_0067bef0(int x, int y, int keys);
 extern "C" int __stdcall LS_0067b6a0(int x, int y, int turned, int keys);
+extern "C" WORD DAT_00a3d190;           // the players a line for the others goes to, a bit each
+extern "C" LSType_00715ff0 DAT_00a3d194;    // whom they are, before the line: a static, its bit
+extern "C" BYTE DAT_00a3d198;           // and its destructor
+extern "C" void __cdecl FUN_00656880();
+extern "C" const DWORD LSDAT_00771068[16];  // the colours the players are named in
+// A line sent to these players, and the text of one that can be
+extern "C" int __stdcall FUN_00698450(const WCHAR *line, const WCHAR *to, WORD players);
+extern "C" LSType_00715ff0 *__stdcall FUN_006985e0(LSType_00715ff0 *out, const WCHAR *text, int a);
 extern "C" int DAT_00767a40;
 extern "C" int DAT_00a3d1b4;
 extern "C" Type_006fe590 DAT_00789db0;  // the name of the player's race's scheme
@@ -450,7 +460,7 @@ extern "C" int __stdcall FUN_006534d0(int first)
 {
     const int *parts = DAT_00a3d2ec[8]->held_values(0, 2);
     Class_0073c898 *look = DAT_00a3d2ec[*parts];
-    SIZE size = LS_00678500(L"W", 0, look->found_font_first(0), -1, 0);
+    SIZE size = LS_00678500("W", 0, look->found_font_first(0), -1, 0);
     const RECT &left = look->freed_piece(0, 3);
     const RECT &right = look->freed_piece(0, 4);
     int columns = 4;
@@ -2202,4 +2212,215 @@ extern "C" int __stdcall FUN_006570d0(unsigned message, const LSType_00667b70 *e
         return LS_0067be40(event->field_0, event->field_4, keys);
     }
     return 1;
+}
+
+// --- the line for the console and the other players ----------------------------------------
+
+// Whether a line can go to a player: another one, a person who's still in
+static __forceinline int can_be_told(int player, WORD own)
+{
+    return player != own && DAT_00767a6c[player] && DAT_00767a6c[player]->field_4c != 2
+        && DAT_00767a6c[player]->FUN_0046ded0(0)->FUN_004c8ff0()->field_1c4 & 1;
+}
+
+// Whom a line goes to, by a number: 0 all, 1 the allies, 2 those not hostile
+// either, from 3 one player. Gives their bits, and the game's text for them; 0
+// if there's none
+static __forceinline const char *told(int choice, WORD *to, Class_00730a1c *own_player, WORD own)
+{
+    int i;
+    *to = 0;
+    switch (choice) {
+    case 0:
+        for (i = 0; i < 16; i++) {
+            if (can_be_told(i, own)) {
+                *to = 0xffff;
+                return "translateChatToAll";
+            }
+        }
+        return 0;
+    case 1:
+        for (i = 0; i < 16; i++)
+            if (1 << i & own_player->field_42 && can_be_told(i, own))
+                *to |= 1 << i;
+        return *to ? "translateChatToAllies" : 0;
+    case 2:
+        for (i = 0; i < 16; i++)
+            if (1 << i & (own_player->field_46 | own_player->field_42) && can_be_told(i, own))
+                *to |= 1 << i;
+        return *to ? "translateChatToNeutral" : 0;
+    }
+    if (choice > 2 && choice < 19 && can_be_told(choice - 3, own)) {
+        *to |= 1 << (choice - 3);
+        return "translateChatToUser";
+    }
+    return 0;
+}
+
+// The next choice, or the one before, that there is anybody for: its text, and
+// its number and players; empty if there's none
+extern "C" LSType_00715ff0 *__stdcall FUN_006568b0(LSType_00715ff0 *out, int *choice, WORD *to,
+                                                   int forward)
+{
+    LSType_00715ff0 text;
+    text.init();
+    Class_00730a1c *own_player = DAT_00767a68->FUN_0047e0a0()->field_8;
+    WORD own = own_player->field_34;
+    const char *key = 0;
+    if (forward) {
+        for (++*choice; *choice < 38; ++*choice)
+            if ((key = told(*choice % 19, to, own_player, own)) != 0)
+                break;
+    } else {
+        for (*choice += 18; *choice >= 0; --*choice)
+            if ((key = told(*choice % 19, to, own_player, own)) != 0)
+                break;
+    }
+    if (!key) {
+        *to = 0;
+        *choice = 0;
+        out->make(L"");
+        text.release();
+        return out;
+    }
+    *choice %= 19;
+    if (*choice < 3) {
+        out->field_0 = 0;
+        look_up_text(out, key);
+        text.release();
+        return out;
+    }
+    // A player's: the text in the player's colour, and the name
+    LSType_00715ff0 user;
+    user.field_0 = 0;
+    look_up_text(&user, key);
+    Class_00730a1c *player = DAT_00767a6c[*choice - 3];
+    DWORD colour = LSDAT_00771068[player->field_38];
+    LSType_00715ff0 start;
+    start.make(L"<0x%08x>");
+    LSType_00715ff0 joined;
+    LSType_00715ff0 format;
+    const LSType_00715ff0::Buffer *whole =
+        LS_00716ea0(&format, LS_00716de0(&joined, &start, &user), L"<*>")->field_0;
+    const WCHAR *name = player->FUN_0046de30();
+    FUN_00408c50(&text, whole->field_c, colour, name);
+    format.destroy();
+    joined.destroy();
+    start.destroy();
+    user.destroy();
+    return text.give(out);
+}
+
+// Whom the line goes to chosen again
+static __forceinline void choose_told(int forward)
+{
+    LSType_00715ff0 made;
+    DAT_00a3d194.ref(FUN_006568b0(&made, &DAT_00a3d1b4, &DAT_00a3d190, forward));
+    made.destroy();
+}
+
+// Whom the line goes to, left in the window; and the place that's left
+static __forceinline void show_told(Class_0073b1bc *window, RECT &rect)
+{
+    SIZE size = FUN_00665980(DAT_00a3d194.field_0->field_c, 0x40,
+                             first_font(DAT_00a3d2ec[50]), -1, 0);
+    rect = window->FUN_006676d0();
+    rect.right = size.cx + rect.left;
+    Class_0073bcb0 *label = new_line();
+    label->FUN_0062baf0(DAT_00a3d194.field_0->field_c, 0x9080000c, &rect, window,
+                        0x56b, DAT_00a3d2ec[50]);
+    rect = window->FUN_006676d0();
+    rect.left = label->field_20.right;
+}
+
+// And the line to type in, with the keys
+static __forceinline void show_typed(Class_0073b1bc *window, const RECT &rect)
+{
+    Class_0073b97c *line = (Class_0073b97c *)FUN_006f32e0(sizeof *line);
+    line = line ? line->FUN_006356c0() : 0;
+    line->FUN_006357c0(0x90000080, &rect, window, 0x2120, DAT_00a3d2ec[50]);
+    line->FUN_00635b90(1);
+    window->FUN_005e4480(window->FUN_0062a140(0x2120), 0);
+    window->FUN_0065f2c0();
+}
+
+// The line's window: made, the keys that choose whom it goes to in a game with
+// others (up, down), and the line typed: sent, or a command of the console's
+extern "C" int __stdcall FUN_006561a0(Class_0073b1bc *window, unsigned message, int id, int param)
+{
+    if (!(DAT_00a3d198 & 1)) {
+        DAT_00a3d198 |= 1;
+        DAT_00a3d194.init();
+        FUN_0071e4c5(FUN_00656880);
+    }
+    LSType_00715ff0 text;
+    text.init();
+    int before = DAT_00a3d1b4;
+    RECT rect;
+    rect.left = 0;
+    rect.top = 0;
+    rect.right = 0;
+    rect.bottom = 0;
+    switch (message) {
+    case 1:
+        rect = window->FUN_006676d0();
+        if (DAT_00745420 == 2) {
+            DAT_00a3d1b4--;
+            choose_told(1);
+            if (!DAT_00a3d190) {
+                text.release();
+                return 0;
+            }
+            show_told(window, rect);
+        }
+        show_typed(window, rect);
+        break;
+    case 0x106:
+        if ((BYTE)param == 0x1b) {
+            window->FUN_006278e0(-1);
+            text.release();
+            return 0;
+        }
+        if (DAT_00745420 == 2) {
+            if ((BYTE)param == 0x26)
+                choose_told(1);
+            else if ((BYTE)param == 0x28)
+                choose_told(0);
+            if (!DAT_00a3d190) {
+                window->FUN_006278e0(-1);
+            } else if (before != DAT_00a3d1b4) {
+                ((Class_0073badc *)window->FUN_0062a140(0x56b))->FUN_0062b190();
+                ((Class_0073badc *)window->FUN_0062a140(0x2120))->FUN_0062b190();
+                show_told(window, rect);
+                show_typed(window, rect);
+            }
+        }
+        break;
+    case 0x501:
+        if (id == 0x2120 && param == 1) {
+            window->FUN_0062aec0(0x2120, &text);
+            window->FUN_006278e0(-1);
+            if (DAT_00a3d21c == 2) {
+                LSType_00715ff0 joined;
+                LSType_00715ff0 typed;
+                const LSType_00715ff0 *line = LS_00716de0(&joined, &DAT_00a3d194, &text);
+                FUN_00698450(FUN_006985e0(&typed, text.field_0->field_c, 1)->field_0->field_c,
+                             line->field_0->field_c, DAT_00a3d190);
+                typed.destroy();
+                joined.release();
+            } else {
+                Type_006fe590 bytes;
+                text.LS_00717cd0(&bytes);
+                Type_006fe590 line;
+                line.copy(&bytes);
+                DAT_00759fe0.FUN_006f1f00(line.field_0->field_c);
+                line.release();
+                bytes.release();
+            }
+        }
+        break;
+    }
+    int result = FUN_00629760(window, message, id, param);
+    text.release();
+    return result;
 }

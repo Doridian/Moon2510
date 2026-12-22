@@ -241,27 +241,27 @@ void Class_00732688::FUN_004a8f40()
 
 // Turned to an angle
 
-inline void Class_00732688::FUN_004a9070(BYTE angle)
+static inline void turn(Class_00732688 *vehicle, BYTE angle)     // FUN_004a9070's
 {
-    FUN_004b2800(-1, -1, -1, angle, 0xff, -1);
-    if (!(field_4 & 0x1000)) {
-        if (flies())
-            FUN_004ad420();
+    vehicle->FUN_004b2800(-1, -1, -1, angle, 0xff, -1);
+    if (!(vehicle->field_4 & 0x1000)) {
+        if (vehicle->flies())
+            vehicle->FUN_004ad420();
         else
-            FUN_004a96c0();
+            vehicle->FUN_004a96c0();
     }
 }
 
-inline void Class_00732688::FUN_004a8fc0(BYTE angle, WORD height)
+static inline void turn_at(Class_00732688 *vehicle, BYTE angle, WORD height)     // FUN_004a8fc0's
 {
-    if (flies()) {
-        FUN_004b2800(-1, -1, 1, angle, 0xff, -1);
-        field_120 = height;
-        field_4 |= 0x200000;
-        FUN_004ad420();
+    if (vehicle->flies()) {
+        vehicle->FUN_004b2800(-1, -1, 1, angle, 0xff, -1);
+        vehicle->field_120 = height;
+        vehicle->field_4 |= 0x200000;
+        vehicle->FUN_004ad420();
         return;
     }
-    FUN_004a9070(angle);
+    turn(vehicle, angle);
 }
 
 void Class_00732688::FUN_004a8a40()
@@ -353,7 +353,7 @@ void Class_00732688::FUN_004a8a40()
                     if (!((field_24.field_0 ^ position.field_0) & ~0xff)
                         && !((field_24.field_2 ^ position.field_2) & ~0xff)
                         && !((position.field_4 ^ field_24.field_4) & 0xe000)) {
-                        FUN_004a8fc0(angle, position.field_4);
+                        turn_at(this, angle, position.field_4);
                         FUN_00535bf0(4);
                     }
                 }
