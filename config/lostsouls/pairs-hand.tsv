@@ -117,8 +117,6 @@
 006fe4a0	007170b0	func	4 uses of it in paired functions
 006fe590	00715ff0	func	452 uses of it in paired functions; 2 others say 007160c0
 006fe660	007160c0	func	326 uses of it in paired functions
-006ff0e0	00716a40	func	its place in Class_0073619c::FUN_005352b0, which matches
-006ff6a0	00716ea0	func	its place in FUN_00464b20, which matches
 00700030	00718370	func	its place in Class_0073d17c::FUN_006fffd0, which matches
 0071e2bc	00735d24	data	4343 uses of it in paired functions; 1 others say 005fb430
 0072b384	007463c4	vtable	15 uses of it in paired functions
