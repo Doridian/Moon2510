@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import struct
 import sys
+import zlib
 from pathlib import Path
 from typing import NamedTuple
 
@@ -111,6 +112,14 @@ class Tick(NamedTuple):
         players = ",".join(f"{n}:{r}" for n, r in enumerate(self.races) if r != NO_PLAYER)
         c = self.cells
         return f"players={players or '-'} cells={c[0]},{c[1]}-{c[2]},{c[3]}"
+
+    def start(self) -> str:
+        """The setup and what's on the map: how many objects, and a CRC over
+        each one's class and cell."""
+        crc = 0
+        for o in self.objects:
+            crc = zlib.crc32(b"%x:%x " % (o.vtable, o.cell), crc)
+        return f"{self.setup()} objects={self.n_objects}:{crc:08x}"
 
     def __str__(self) -> str:
         return (f"world={self.world} other={self.other} state={self.state} "

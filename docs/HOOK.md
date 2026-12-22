@@ -1352,16 +1352,19 @@ not 80. `--jobs N` plays N at a time. The games:
 The three call 169 of the table's 1132 (the skirmish 94, the base 131, the
 tutorial 49), where the two before called 143.
 
-The menus are driven through `xdotool`, and a click can miss: once, a run
-started another game, whose trace differed from the first tick. So the
-first tick's setup must be the one the drive intends (`SETUP` in
-`tools/replay.py`; the skirmish's player 0 race 2 and player 1 race 1,
-the map's and not the menu's, on cells 0,0 to 24,24), or the game is
-stopped and played again, three times at most. A check that fails is then
-a game that plays differently, not one set up differently. The menus are
-given 15 seconds once they show before the first key: with three, keys
-and clicks sent sooner were lost often enough that every attempt of a
-game could fail.
+The menus are driven through `xdotool`, and a busy machine can lose a key or
+a click, or draw what it does late. So each one is waited on: the part of the
+screen it changes must change and come to rest, or it's given again
+(`until_changed` in `tools/replay.py`). The first key still waits 15 seconds
+after the main menu shows. Then the first tick's setup must be the one the
+drive intends (`SETUP`: the players' races, the level's cells, and the objects
+on the map by class and cell), or the game is stopped and played again, three
+times at most, and the check fails with "setup". The objects are in it since a
+skirmish on the menu's own starting conditions (one vehicle a side, races
+drawn at random) came out with the map's races, and the check took it for a
+difference at tick 1. "differ" is then a game that plays differently, not one
+set up differently; a fault of ours in making the map would also say "setup",
+in every attempt and only in the run with ours.
 
 What the traces have shown so far:
 

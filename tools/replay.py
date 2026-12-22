@@ -54,11 +54,13 @@ The menus are driven with tools/run.py (xdotool on the hidden display). The
 game reads the mouse through DirectInput, relatively, so each position is
 reached from the top left corner, where the cursor stops. The moves below
 are in pointer units; the game's cursor moves about 1.6 pixels for each.
-A click can still miss and start another game, or none: the first tick's
-setup (each player's race, the level's cells; tools/trace.py) must be
-SETUP's, and come within three minutes, or the game is played again, up to
-ATTEMPTS times in all, so a game set up differently is never taken for one
-that plays differently.
+Each key and click is waited on: the part of the screen it changes must
+change, or it's given again. A game can still be set up wrongly, or not at
+all: the first tick's setup (each player's race, the level's cells, the
+objects on the map; tools/trace.py) must be SETUP's, and come within three
+minutes, or the game is played again, up to ATTEMPTS times in all, and then
+the check fails with "setup", so a game set up differently is never taken
+for one that plays differently.
 """
 from __future__ import annotations
 
@@ -70,6 +72,7 @@ from concurrent.futures import ThreadPoolExecutor
 import sys
 import time
 import struct
+from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
 
@@ -101,14 +104,15 @@ GROUND = (-112, -61)
 HOLD = "0.25"                   # DirectInput misses a quicker click
 
 # The setup the menus are driven to, as a run's first tick shows it. The
-# skirmish: the first map's races (player 0 ED, player 1 UCS; the menu's
-# own are the other way round) and cells. The campaign: its base's three
-# players and cells
+# skirmish: the first map's races (player 0 ED, player 1 UCS), cells and
+# objects; the menu's own starting conditions draw the races, which can come
+# out the same, and leave out the bases (61 objects). The campaign: its
+# base's three players, cells and objects
 SETUP = {
-    "skirmish": "players=0:2,1:1 cells=0,0-24,24",
-    "lc": "players=1:1,2:2,3:3 cells=0,40-16,60",
-    "tutorial": "players=1:1,3:3 cells=0,0-40,40",
-    "mission": "players=1:1,2:2,3:3 cells=0,40-16,60",
+    "skirmish": "players=0:2,1:1 cells=0,0-24,24 objects=116:21f642b5",
+    "lc": "players=1:1,2:2,3:3 cells=0,40-16,60 objects=286:b7fd1fd2",
+    "tutorial": "players=1:1,3:3 cells=0,0-40,40 objects=133:96aef8fc",
+    "mission": "players=1:1,2:2,3:3 cells=0,40-16,60 objects=286:b7fd1fd2",
 }
 GAMES = tuple(SETUP)
 START_NEW = (187, 59)           # a campaign's menu: Start new game
@@ -116,6 +120,15 @@ TUTORIAL = (187, 117)           # and Tutorial
 PAUSED = 8                      # seconds without a tick: a briefing is up
 MENU_SETTLE = 15                # seconds from the menu showing until it takes input reliably
 ATTEMPTS = 3
+
+# Parts of the screen, as magick's crop takes them: what a key or a click
+# changes. Nothing in them moves but the cursor, some 160 pixels of it
+PANEL = "340x470+120+75"        # every menu's left part
+NAME = "300x20+150+322"         # the players screen: the new player's name
+CONDITIONS = "148x15+413+327"   # skirmish setup: the starting conditions chosen,
+CONDITIONS_LIST = "160x100+412+350"     # and their list, open
+CURSOR = 400                    # pixels: a change that's more than the cursor's
+SHOWN = 30                      # seconds to wait for a change before trying again
 
 ORDERS_MAGIC = b"E2OR"
 ORDERS_VERSION = 2
@@ -246,6 +259,47 @@ def brightness(path: Path) -> float:
     return float(r.stdout)
 
 
+def look(part: str) -> bytes:
+    """A part of the screen, a byte of brightness for each pixel."""
+    shot = scratch("look.png")
+    run("shot", str(shot))
+    return subprocess.run(["magick", str(shot), "-crop", part, "+repage", "-colorspace", "gray",
+                           "-depth", "8", "gray:-"], capture_output=True, check=True).stdout
+
+
+def changed(a: bytes, b: bytes) -> int:
+    """How many pixels differ, by more than a dithering's worth."""
+    return sum(1 for x, y in zip(a, b) if abs(x - y) > 12)
+
+
+def still(part: str) -> bytes:
+    """A part of the screen once it has stopped changing: a menu opens by
+    degrees."""
+    last = look(part)
+    for _ in range(SHOWN):
+        time.sleep(1)
+        now = look(part)
+        if changed(last, now) <= CURSOR:
+            return now
+        last = now
+    return last
+
+
+def until_changed(what: str, part: str, act: Callable[[], object], least: int = CURSOR) -> None:
+    """Does ACT until more than LEAST pixels of the part change: a busy
+    machine can lose a key or a click, or be long in drawing what it does."""
+    before = still(part)
+    for _ in range(ATTEMPTS):
+        act()
+        deadline = time.monotonic() + SHOWN
+        while time.monotonic() < deadline:
+            if changed(before, look(part)) > least:
+                still(part)
+                return
+            time.sleep(1)
+    raise SetupError(f"{what}: nothing came of it, {ATTEMPTS} times ({scratch('look.png')})")
+
+
 def at(dx: int, dy: int, click: bool = True) -> None:
     """The cursor to the corner, then (dx, dy) from it, and a click."""
     run("move", "--", "-3000", "-3000")
@@ -265,7 +319,11 @@ def nudge(dx: int, dy: int) -> None:
 
 
 class SetupError(ReplayError):
-    """The menus set up another game than SETUP's, or none."""
+    """The menus set up another game than SETUP's, or none: nothing about how
+    the game plays."""
+
+    def __str__(self) -> str:
+        return f"setup: {super().__str__()}"
 
 
 _counters: dict[Path, trace.Counter] = {}
@@ -285,10 +343,10 @@ def records(path: Path) -> int:
 
 def first_setup(path: Path) -> str:
     """The setup at the first traced tick of the game in the trace."""
-    gs = trace.games(trace.load(path, details=False))
+    gs = trace.games(trace.load(path))
     if not gs:
         raise ReplayError(f"{path}: no game traced")
-    return gs[-1][0].setup()
+    return gs[-1][0].start()
 
 
 def play(game: str, path: Path, ticks: int, hooks_off: str | None,
@@ -301,36 +359,40 @@ def play(game: str, path: Path, ticks: int, hooks_off: str | None,
             return
         except SetupError as e:
             if attempt == ATTEMPTS:
-                raise
+                raise SetupError(f"{game}: wrong {ATTEMPTS} times over, the last: {e.args[0]}")
             print(f"replay: {e}; again ({attempt + 1} of {ATTEMPTS})")
 
 
 def skirmish_menus() -> None:
     """From the main menu to a skirmish on the map's own starting
     conditions, started."""
-    run("key", "s")
-    time.sleep(6)
-    at(*NEW_PLAYER)
-    run("type", "replay")
-    run("key", "Return")
-    time.sleep(8)
-    at(*STARTING)
-    nudge(*MAP_DEFAULT)
+    until_changed("Skirmish's key", PANEL, lambda: run("key", "s"))
+    new_player()
+    until_changed("the starting conditions", CONDITIONS, map_default, 100)
     run("shot", str(scratch("setup.png")))
-    at(*START)
+    until_changed("Start game", PANEL, lambda: at(*START), 20000)
+
+
+def new_player() -> None:
+    """The players screen: a new player, and the menu after it."""
+    at(*NEW_PLAYER)
+    until_changed("the player's name", NAME, lambda: run("type", "replay"), 60)
+    until_changed("the new player", PANEL, lambda: run("key", "Return"))
+
+
+def map_default() -> None:
+    """The starting conditions' list opened, if it isn't, and its first chosen."""
+    until_changed("the starting conditions' list", CONDITIONS_LIST, lambda: at(*STARTING), 2000)
+    nudge(*MAP_DEFAULT)
 
 
 def campaign_menus(key: str, button: tuple[int, int] = START_NEW) -> None:
     """From the main menu to a new campaign of the side KEY opens, or the
     campaign menu's other BUTTON."""
-    run("key", key)
-    time.sleep(6)
-    at(*NEW_PLAYER)
-    run("type", "replay")
-    run("key", "Return")
-    time.sleep(10)
+    until_changed("the campaign's key", PANEL, lambda: run("key", key))
+    new_player()
     run("shot", str(scratch("setup.png")))
-    at(*button)
+    until_changed("the campaign menu's button", PANEL, lambda: at(*button), 20000)
 
 
 def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
@@ -376,7 +438,7 @@ def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
             time.sleep(1)
         got = first_setup(path)
         if got != SETUP[game]:
-            raise SetupError(f"set up {got}, not {SETUP} ({scratch('setup.png')})")
+            raise SetupError(f"set up {got}, not {SETUP[game]} ({scratch('setup.png')})")
         if record:
             while records(path) < 20:      # the map is up
                 time.sleep(1)
