@@ -100,6 +100,51 @@ extern "C" int FUN_00651900();
 extern "C" int FUN_00652020();
 extern "C" void FUN_006536a0();
 extern "C" void __stdcall FUN_006681b0(Class_0073b1bc *window, int a);  // the window with the keys
+extern "C" BYTE DAT_00a3d520;           // bits: the mouse's buttons down
+extern "C" int DAT_00a3d1c4;            // the cursor: 0x24 for the views'
+extern "C" int DAT_00a3d1b8;            // the ticks until the menu's music starts, or 0
+extern "C" int DAT_00752080;            // the ticks a message stays
+extern "C" float DAT_00752088;          // how fast the mouse at an edge moves a view
+extern "C" float LSDAT_00771060;        // how fast the commands' keys do
+extern "C" int LSDAT_00771064;          // interface.WheelZoomFactor
+extern "C" int DAT_009dcd8c;            // the tile the mouse is over, or -1
+extern "C" int DAT_009dcd90;
+extern "C" int DAT_009dcd94;
+extern "C" Type_004127b0 DAT_00a3d188;  // a static position, its bit and its destructor
+extern "C" BYTE DAT_00a3d18e;
+extern "C" void __cdecl FUN_006589b0();
+extern "C" int __cdecl FUN_0071e4c5(void (__cdecl *function)());   // the C runtime's atexit
+extern "C" int DAT_00a3d2a8;            // whether the window with the keys has the mouse too
+extern "C" BYTE DAT_00a3d2a5;           // the key pressed or released, by its place on the keyboard
+extern "C" Class_0073c8d0 *__stdcall FUN_00668100(int x, int y);
+extern "C" int __stdcall FUN_0066f670(unsigned button, int *x, int *y);
+extern "C" int __stdcall FUN_0066ec40(int ticks);   // the mouse and the keyboard read
+extern "C" int __stdcall FUN_00668090(int ticks);
+extern "C" int FUN_0066b870();
+extern "C" void __stdcall FUN_005fa3e0(int view, float across, float down); // a view moved,
+extern "C" void __stdcall FUN_005fa610(int view, float by);     // nearer or farther,
+extern "C" void __stdcall FUN_005fa670(int view, float by);     // turned,
+extern "C" void __stdcall FUN_005fa730(int view, float by);     // and tilted
+extern "C" BYTE __stdcall LS_004849b0(int command);     // whether a command's key is down
+extern "C" void __stdcall FUN_004b8d40(int race);
+extern "C" int FUN_0040b030();
+extern "C" void __stdcall FUN_0056c120(int a);
+extern "C" void FUN_005ff7e0();         // a picture of the screen saved
+extern "C" int __stdcall FUN_006687c0(int key, int keys);
+extern "C" int __stdcall FUN_006688a0(int key, int keys);
+extern "C" int __stdcall FUN_00668340(int x, int y, int keys);
+extern "C" int __stdcall FUN_00668400(int x, int y, int keys);
+extern "C" int __stdcall FUN_006684c0(int x, int y, int keys);
+extern "C" int __stdcall FUN_00668580(int x, int y, int keys);
+extern "C" int __stdcall FUN_00668640(int x, int y, int keys);
+extern "C" int __stdcall FUN_00668700(int x, int y, int keys);
+extern "C" int __stdcall LS_0067ba20(int x, int y, int keys);
+extern "C" int __stdcall LS_0067bad0(int x, int y, int keys);
+extern "C" int __stdcall LS_0067bce0(int x, int y, int keys);
+extern "C" int __stdcall LS_0067bd90(int x, int y, int keys);
+extern "C" int __stdcall LS_0067be40(int x, int y, int keys);
+extern "C" int __stdcall LS_0067bef0(int x, int y, int keys);
+extern "C" int __stdcall LS_0067b6a0(int x, int y, int turned, int keys);
 extern "C" int DAT_00767a40;
 extern "C" int DAT_00a3d1b4;
 extern "C" Type_006fe590 DAT_00789db0;  // the name of the player's race's scheme
@@ -1807,4 +1852,354 @@ extern "C" void __stdcall FUN_0064dc00(int surface)
 {
     if (current_view())
         FUN_006544c0(surface, current_view(), 0);
+}
+
+// --- the mouse and the keys ----------------------------------------------------------------
+
+// The view at a point with no window over it, or -1
+static __forceinline int view_at(int x, int y)
+{
+    int i;
+    for (i = 2; i >= 0; i--) {
+        if (DAT_00a3d22c[i] && DAT_00a3d22c[i]->field_18) {
+            POINT point = { x, y };
+            if (PtInRect((const RECT *)&DAT_00a3d22c[i]->field_8, point))
+                break;
+        }
+    }
+    if (i >= 0 && FUN_00668100(x, y))
+        i = -1;
+    return i;
+}
+
+// How far into the eighth of the screen by an edge the mouse is: -1 to 1
+static __forceinline float at_edge(int &at, int size)
+{
+    if (at <= 0) {
+        at = 0;
+        return -1.0f;
+    }
+    int eighth = size / 8;
+    if (at < eighth)
+        return (float)(at - eighth) / eighth;
+    int far_one = size * 7 / 8;
+    if (at < far_one)
+        return 0.0f;
+    if (at < size - 1)
+        return (float)(at - far_one) / eighth;
+    at = size - 1;
+    return 1.0f;
+}
+
+static __forceinline float size_of(float value) { return value < 0.0f ? -value : value; }
+
+// A frame gone by: the mouse and the commands' keys move, turn and zoom the
+// views' cameras. The mouse stays where it was while it turns one
+extern "C" void __stdcall FUN_00657ec0(int ticks)
+{
+    FUN_0066ec40(ticks);
+    int wheel = DAT_00a3d538;
+    BYTE buttons = DAT_00a3d520;
+    int x = DAT_00a3d530 / 8;
+    int y = DAT_00a3d534 / 8;
+    DAT_00a3d1c4 = 0x24;
+    if (FUN_0066b870()) {
+        int column = DAT_00a3d530 / 8;
+        int row = DAT_00a3d534 / 8;
+        if (column < 0)
+            column = 0;
+        if (column >= DAT_00a3d238)
+            column = DAT_00a3d238;
+        if (row < 0)
+            row = 0;
+        if (row >= DAT_00a3d23c)
+            row = DAT_00a3d23c;
+        DAT_00a3d530 = column * 8;
+        DAT_00a3d534 = row * 8;
+        FUN_00668090(ticks);
+        return;
+    }
+    if (DAT_00a3d21c < 4 && !(DAT_00752078.bits & 0xc0000000) && ~DAT_00752078.bits >> 24 & 1) {
+        int from_x, from_y;
+        if (FUN_0066f670(2, &from_x, &from_y)) {
+            int view = view_at(from_x, from_y);
+            if (view >= 0) {
+                FUN_005fa670(view, (x - from_x) * (1.0f / 30));
+                if (x != from_x) {
+                    x = from_x;
+                    DAT_00a3d1c4 = 3;
+                }
+                if (buttons & 1) {
+                    FUN_005fa610(view, (y - from_y) * (1.0f / 30));
+                    y = from_y;
+                    FUN_005fa730(view, 0);
+                } else {
+                    FUN_005fa610(view, 0);
+                    FUN_005fa730(view, (y - from_y) * (1.0f / 30));
+                    y = from_y;
+                }
+            }
+        }
+        if (FUN_0066f670(0x10, &from_x, &from_y)) {
+            int view = view_at(from_x, from_y);
+            if (view >= 0) {
+                FUN_005fa730(view, 0);
+                FUN_005fa610(view, (y - from_y) * (1.0f / 30));
+                y = from_y;
+            }
+        }
+    }
+    float across = at_edge(x, DAT_00a3d238);
+    float down = at_edge(y, DAT_00a3d23c);
+    if (DAT_00a3d21c < 4 && !(DAT_00752078.bits & 0xc0000000) && DAT_009dc90c >= 0) {
+        if (size_of(across) >= 1.0f || size_of(down) >= 1.0f) {
+            if (~DAT_00752078.bits >> 24 & 1) {
+                down *= DAT_00752088;
+                across *= DAT_00752088;
+            } else {
+                down = 0;
+                across = 0;
+            }
+        } else if (~DAT_00752078.bits >> 24 & 1) {
+            across = LS_004849b0(0x8b) ? -LSDAT_00771060 : LS_004849b0(0x8c) ? LSDAT_00771060 : 0;
+            down = LS_004849b0(0x8d) ? -LSDAT_00771060 : LS_004849b0(0x8e) ? LSDAT_00771060 : 0;
+        } else {
+            across = 0;
+            down = 0;
+        }
+        FUN_005fa3e0(DAT_009dc90c, across, down);
+        for (int i = 0; i < 3; i++)
+            if (DAT_00a3d22c[i] && DAT_00a3d22c[i]->field_4 != DAT_009dc90c)
+                FUN_005fa3e0(i, 0, 0);
+        if (~DAT_00752078.bits >> 24 & 1) {
+            if (LS_004849b0(0x8f))
+                FUN_005fa610(DAT_009dc90c, -LSDAT_00771060);
+            else if (LS_004849b0(0x90))
+                FUN_005fa610(DAT_009dc90c, LSDAT_00771060);
+            else if (LS_004849b0(0x91))
+                FUN_005fa730(DAT_009dc90c, -LSDAT_00771060);
+            else if (LS_004849b0(0x92))
+                FUN_005fa730(DAT_009dc90c, LSDAT_00771060);
+            else if (LS_004849b0(0x93))
+                FUN_005fa670(DAT_009dc90c, -LSDAT_00771060);
+            else if (LS_004849b0(0x94))
+                FUN_005fa670(DAT_009dc90c, LSDAT_00771060);
+        }
+    }
+    DAT_00a3d534 = y * 8;
+    DAT_00a3d530 = x * 8;
+    DAT_00a3d538 = wheel;
+    if ((unsigned)DAT_00759f2c % DAT_00752080 == 0)
+        FUN_00653ba0();
+    if (DAT_00a3d1b8 && --DAT_00a3d1b8 == 0)
+        FUN_004b8d40(0);
+    if (DAT_00745420 < 4 && FUN_0040b030() && (unsigned)DAT_00759f2c % 11 == 0)
+        FUN_0056c120(0);
+    FUN_00668090(ticks);
+}
+
+// Where the mouse is on the map, made the first time (0xffff over none)
+static __forceinline const Type_004127b0 &mouse_tile()
+{
+    if (!(DAT_00a3d18e & 1)) {
+        DAT_00a3d18e |= 1;
+        DAT_00a3d188.clear();
+        FUN_0071e4c5(FUN_006589b0);
+    }
+    if (DAT_009dcd8c == -1) {
+        DAT_00a3d188.field_4 = 0xffff;
+    } else {
+        DAT_00a3d188.field_0 = DAT_009dcd8c << 8;
+        DAT_00a3d188.field_2 = DAT_009dcd90 << 8;
+        DAT_00a3d188.field_4 = DAT_009dcd94 << 13;
+    }
+    return DAT_00a3d188;
+}
+
+// A line for the console, or for the other players, opened over the first view
+extern "C" int FUN_00651d20()
+{
+    RECT messages;
+    messages.left = 0;
+    messages.top = 0;
+    messages.right = 0;
+    messages.bottom = 0;
+    RECT rect = *(RECT *)&DAT_00a3d22c[0]->field_8;
+    Class_0073c8d0 *tabs = DAT_00a3d25c ? DAT_00a3d25c->FUN_0062a140(0x210d) : 0;
+    const RECT &inside = tabs->FUN_006676d0();
+    int wide = inside.top - DAT_00a3d2ec[35]->field_8 - inside.bottom + DAT_00a3d238;
+    int tall = first_font(DAT_00a3d2ec[2])->line();
+    rect.bottom -= 5;
+    if ((DAT_00752078.bits & 3) == 1 && DAT_00752078.bits & 0x40 && !(DAT_00752078.bits & 4))
+        rect.bottom = min(DAT_00a3d250->FUN_00629fb0().top, DAT_00a3d25c->FUN_00629fb0().top) - 5;
+    rect.top = rect.bottom - tall;
+    rect.right = wide * 2 / 3 - 5 + rect.left;
+    rect.left += 5;
+    if ((DAT_00752078.bits & 3) == 2 && DAT_00752078.bits & 0x40 && DAT_00752078.bits & 4)
+        rect.left = max(DAT_00a3d25c->FUN_00629fb0().right, DAT_00a3d250->FUN_00629fb0().right) + 5;
+    if (DAT_00a3d224)
+        messages = DAT_00a3d224->field_20;
+    // Off the messages
+    POINT corner = { rect.left, rect.top };
+    POINT second = { rect.right, rect.top };
+    POINT third = { rect.right, rect.bottom };
+    POINT fourth = { rect.left, rect.bottom };
+    if (PtInRect(&messages, corner) || PtInRect(&messages, second) || PtInRect(&messages, third)
+        || PtInRect(&messages, fourth)) {
+        rect.bottom = rect.top;
+        rect.top -= tall;
+    }
+    Class_0073b1bc *line = new_window(0x10400001, &rect, DAT_00a3d2ec[2]);
+    line->FUN_00629420(FUN_006561a0, 0, 1, 0);
+    if (--line->field_4 == 0)
+        line->FUN_006ffca0(1);
+    return 1;
+}
+
+// A message of the mouse's or of a key's: to the windows, or to the game when
+// it's over a view and none of them keeps it. For a key, its number and the
+// character, else the place and what the wheel turned
+struct LSType_00667b70 {
+    int field_0;
+    int field_4;
+    int field_8;
+};
+
+extern "C" int __stdcall FUN_006570d0(unsigned message, const LSType_00667b70 *event, int keys)
+{
+    if (!(~DAT_00752078.bits & 0x800000))
+        return 0;
+    if (DAT_00a3d21c < 4 && current_view()) {
+        if (FUN_00403080(-1))
+            DAT_00767abc = view_level(FUN_00403080(-1));
+        else
+            DAT_00767abc = 0;
+    }
+    Class_0073b1bc *focus = DAT_00a3d2c4;
+    int captured = DAT_00a3d2a8;
+    if (!focus && DAT_00a3d21c < 4) {
+        if (message == 0x100
+            && (view_at(DAT_00a3d530 / 8, DAT_00a3d534 / 8) >= 0 || DAT_009dc90c >= 0)) {
+            if ((BYTE)event->field_0 == 0x1c) {
+                FUN_00651d20();
+                return 1;
+            }
+            if (!(~DAT_00752078.bits >> 24 & 1) || DAT_00767a68->FUN_00483980(event->field_0, keys))
+                return 1;
+            DAT_00a3d2a5 = event->field_0;
+            return FUN_006687c0(event->field_4, keys);
+        }
+        if (message == 0x101) {
+            if ((BYTE)event->field_0 == 0xb7) {
+                FUN_005ff7e0();
+                return 1;
+            }
+            if (DAT_00767a68->FUN_00483cc0(event->field_0))
+                return 1;
+            DAT_00a3d2a5 = event->field_0;
+            return FUN_006688a0(event->field_4, keys);
+        }
+    } else {
+        if (message == 0x100) {
+            DAT_00a3d2a5 = event->field_0;
+            return FUN_006687c0(event->field_4, keys);
+        }
+        if (message == 0x101) {
+            if ((BYTE)event->field_0 == 0xb7) {
+                FUN_005ff7e0();
+                return 1;
+            }
+            DAT_00a3d2a5 = event->field_0;
+            return FUN_006688a0(event->field_4, keys);
+        }
+    }
+    if (DAT_00a3d21c < 4) {
+        int view = view_at(event->field_0, event->field_4);
+        // A button pressed on a view is the game's until it's let go
+        if (message == 0x202 && DAT_00a3d1d8.field_4 != 0xfffe)
+            view = 3;
+        else if (message == 0x208 && LSDAT_00a5e3ac.field_4 != 0xfffe)
+            view = 3;
+        else if (message == 0x205 && DAT_00a3d1c8.field_4 != 0xfffe)
+            view = 3;
+        if (view >= 0 && (!focus || !captured)) {
+            switch (message) {
+            case 0x201:
+                DAT_00a3d1d8 = mouse_tile();
+                return DAT_00767a68->FUN_00487e70(&DAT_00a3d1d8, keys);
+            case 0x202:
+                DAT_00767a68->FUN_00487f10((int)&mouse_tile(), keys);
+                DAT_00a3d1d8.field_4 = 0xfffe;
+                return 1;
+            case 0x203:
+                DAT_00767a68->FUN_004882c0((int)&mouse_tile(), keys);
+                return 1;
+            case 0x204:
+                DAT_00a3d1c8 = mouse_tile();
+                DAT_00767a68->FUN_00488410((int)&DAT_00a3d1c8, keys);
+                return 1;
+            case 0x205:
+                DAT_00767a68->FUN_00488420((int)&DAT_00a3d1c8, keys);
+                DAT_00a3d1c8.field_4 = 0xfffe;
+                return 1;
+            case 0x207:
+                LSDAT_00a5e3ac = mouse_tile();
+                return 1;
+            case 0x208:
+                LSDAT_00a5e3ac.field_4 = 0xfffe;
+                return 1;
+            case 0x20a:
+                FUN_005fa610(view, (float)event->field_8 / LSDAT_00771064);
+                return 1;
+            case 0x211:
+                if (DAT_00a3d22c[view]->field_4 == DAT_009dc90c)
+                    return DAT_00767a68->FUN_00488430((int)&mouse_tile(), keys);
+                // Another view the current one, exchanged with the first if AutoFlip is on
+                if (DAT_00752078.bits & 0x40000 && view) {
+                    FUN_00654070(0, view);
+                    view = 0;
+                }
+                if (DAT_00a3d22c[view]->field_4 != DAT_009dc90c) {
+                    FUN_005fba90(DAT_00a3d22c[view]->field_4);
+                    FUN_00653ea0(view);
+                }
+                {
+                    Class_0073a940 *level = current_view_level();
+                    if (current_view())
+                        FUN_00654380(level, current_view(), 1);
+                }
+                return 1;
+            }
+            return 1;
+        }
+    }
+    switch (message) {
+    case 0x201:
+        return FUN_00668340(event->field_0, event->field_4, keys);
+    case 0x202:
+        return FUN_00668400(event->field_0, event->field_4, keys);
+    case 0x203:
+        return FUN_00668700(event->field_0, event->field_4, keys);
+    case 0x204:
+        return FUN_006684c0(event->field_0, event->field_4, keys);
+    case 0x205:
+        return FUN_00668580(event->field_0, event->field_4, keys);
+    case 0x206:
+        return LS_0067bd90(event->field_0, event->field_4, keys);
+    case 0x207:
+        return LS_0067ba20(event->field_0, event->field_4, keys);
+    case 0x208:
+        return LS_0067bad0(event->field_0, event->field_4, keys);
+    case 0x209:
+        return LS_0067bef0(event->field_0, event->field_4, keys);
+    case 0x20a:
+        return LS_0067b6a0(event->field_0, event->field_4, event->field_8, keys);
+    case 0x210:
+        return FUN_00668640(event->field_0, event->field_4, keys);
+    case 0x211:
+        return LS_0067bce0(event->field_0, event->field_4, keys);
+    case 0x212:
+        return LS_0067be40(event->field_0, event->field_4, keys);
+    }
+    return 1;
 }
