@@ -14,6 +14,7 @@
 #include "widgets.h"
 #include "interface.h"
 #include "index.h"
+#include "mission.h"
 #include "script.h"
 #include "building.h"
 #include "region.h"
@@ -233,7 +234,7 @@ public:
     int field_10;                       // the step it grows by
 };
 
-typedef PageArray<LSType_00715ff0, Class_0072b690> Strings;       // counted strings
+typedef PageArray<LSType_00715ff0, LSClass_0074fc38> Strings;     // counted strings, UTF-16
 typedef PageArray<int, Class_0072b6b0> Words;
 typedef PageArray<Class_0073ae94 *, Class_00733ec0> Meshes;     // counted
 typedef PageArray<Class_0073c668 *, Class_00733d90> Tips;       // counted

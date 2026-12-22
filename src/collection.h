@@ -68,8 +68,8 @@ public:
 
     static const Vftable vftable;
 
-    Class_0073d17c *FUN_006fff60();     // the constructors: empty, and of a text's parts
-    Class_0073d17c *FUN_006fffd0(Type_006fe590 text, char separator);
+    Class_0073d17c *FUN_006fff60();     // the constructor: empty (of a text's parts is
+                                        // LSClass_00751158's)
 
     // The text's parts between the separators put in at index; how many
     int FUN_00700030(int index, const char *text, char separator);
