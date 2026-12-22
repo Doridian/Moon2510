@@ -12,6 +12,12 @@
 #include "mission.h"
 #include "vehicle.h"
 
+static __forceinline void destruct_elements(Type_0075e160 *elements, int count)
+{
+    for (; count; count--, elements++)
+        FUN_00497010(&elements->field_0);
+}
+
 extern "C" int DAT_0075a158[][64][2];       // a circle's rows, as in src/unitbase.cpp
 extern "C" WORD DAT_0099c8b8[256][256];     // the ground's height, by tile
 
@@ -139,6 +145,17 @@ static __forceinline int left_alone(Class_0072b6fc *object, unsigned kinds)
     return 0;
 }
 
+// Whether it's one of the players', or nobody's and of the kinds asked for
+static __forceinline int is_aimed_at(Class_0072b6fc *object, unsigned kinds, WORD players)
+{
+    return (object->FUN_00477690() && (object->FUN_00477690()->field_8->field_30 & players))
+        || ((kinds & 0x10) && (object->FUN_00404110() & 0x201) == 0x201
+            && (object->field_10[0x54 / 4] & 6))
+        || ((kinds & 0x20) && (object->FUN_00404110() & 0x201) == 0x201
+            && (object->field_10[0x54 / 4] & 0x80)
+            && (object->FUN_00404110() & 0x20201) != 0x20201);
+}
+
 // A building of two kinds, passed over if asked
 static __forceinline int passed_over(Class_0072b6fc *object, unsigned kinds)
 {
@@ -180,12 +197,7 @@ Class_0072b6fc *Class_0072b6fc::LS_00414330(BYTE kinds, int radius)
             while (List<ByDestructor>::next_live(DAT_009cc8b8[cell], i)) {
                 Class_0072b6fc *object =
                     ((Class_00730aec *)DAT_009cc8b8[cell]->field_4[i])->FUN_004775a0();
-                if (!(object->FUN_00477690() && (object->FUN_00477690()->field_8->field_30 & bits))
-                    && !((kinds & 0x10) && (object->FUN_00404110() & 0x201) == 0x201
-                         && (object->field_10[0x54 / 4] & 6))
-                    && !((kinds & 0x20) && (object->FUN_00404110() & 0x201) == 0x201
-                         && (object->field_10[0x54 / 4] & 0x80)
-                         && (object->FUN_00404110() & 0x20201) != 0x20201))
+                if (!is_aimed_at(object, kinds, bits))
                     continue;
                 if (!object->FUN_0054b6c0(own) || (object->field_10[0x4c / 4] & 8)
                     || object->field_24.layer() != layer)
@@ -210,6 +222,81 @@ Class_0072b6fc *Class_0072b6fc::LS_00414330(BYTE kinds, int radius)
         }
     }
     return best.field_0;
+}
+
+// The units' array found again: all that its player sees within so many cells
+// of a position, of the kinds, the players (1 its enemies, 2 and 4 its
+// allies' sorts, 8 its own) and the layers asked for, each with how far it is
+void Class_0072b6fc::FUN_004136b0(int kinds, int players, int layers,
+                                 const Type_004127b0 *position, int radius)
+{
+    if (DAT_0075e160.field_8 > 0) {
+        destruct_elements(DAT_0075e160.field_4, DAT_0075e160.field_8);
+        DAT_0075e160.field_8 = 0;
+    }
+    WORD own = FUN_00477690()->field_8->field_30;
+    WORD bits = 0;
+    if (players & 1)
+        bits = FUN_00477690()->field_8->field_48;
+    if (players & 2)
+        bits |= FUN_00477690()->field_8->field_3c;
+    if (players & 4)
+        bits |= FUN_00477690()->field_8->field_46;
+    if (players & 8)
+        bits |= FUN_00477690()->field_8->field_30;
+    if (kinds & 0x30)
+        bits |= 0x8000;
+    else
+        bits &= 0x7fff;
+    int x = position->field_0 >> 10;
+    int y = position->field_2 >> 10;
+    int layer = position->layer();
+    const RECT *edges = &FUN_00477690()->FUN_004c82b0()->field_8;
+    int left = x - radius < edges->left >> 2 ? edges->left >> 2 : x - radius;
+    int right = x + radius < edges->right >> 2 ? x + radius : (edges->right - 1) >> 2;
+    int top = y - radius < edges->top >> 2 ? edges->top >> 2 : y - radius;
+    int bottom = y + radius < edges->bottom >> 2 ? y + radius : (edges->bottom - 1) >> 2;
+    for (int row = top; row <= bottom; row++) {
+        const int *span = DAT_0075a158[radius][radius - row + y];
+        int column = span[0] + x - 32 < left ? left : span[0] + x - 32;
+        int last = span[1] + x - 32 > right ? right : span[1] + x - 32;
+        for (; column <= last; column++) {
+            int cell = row * GRID_WIDTH + column;
+            if (!(DAT_008880a0[cell] & bits))
+                continue;
+            int i = -1;
+            while (List<ByDestructor>::next_live(DAT_009cc8b8[cell], i)) {
+                Class_0072b6fc *object =
+                    ((Class_00730aec *)DAT_009cc8b8[cell]->field_4[i])->FUN_004775a0();
+                if (!is_aimed_at(object, kinds, bits) || !object->FUN_0054b6c0(own)
+                    || object == this || (object->field_10[0x4c / 4] & 8))
+                    continue;
+                Type_004127b0 at(object->field_24.field_0, object->field_24.field_2,
+                                 object->field_24.field_4);
+                if (at.layer() != layer || left_alone(object, kinds))
+                    continue;
+                if ((object->FUN_00404110() & 0x10101) == 0x10101
+                    && (!(kinds & 8)
+                        || ((kinds & 0x40)
+                            && (((Class_0072c744 *)object)->field_fc == 0x19
+                                || ((Class_0072c744 *)object)->field_fc == 0x10))))
+                    continue;
+                int on = object->FUN_00546c40_s294();
+                if (on & 1 ? !(layers & 2) : on & 2 ? !(layers & 4)
+                        : on & 0x10 ? !(layers & 8) : !(layers & 1))
+                    continue;
+                Type_0075e160 found;
+                found.set(object);
+                found.field_4 = length_of(size_of(position->field_0 - at.field_0),
+                                          size_of(position->field_2 - at.field_2),
+                                          size_of(position->field_4 - at.field_4));
+                int index = DAT_0075e160.field_8;
+                array_set_size(&DAT_0075e160, index + 1);
+                DAT_0075e160.field_4[index] = found;
+            }
+        }
+    }
+    DAT_00740ff4 = 0x7fffffff;
 }
 
 int Class_0072b6fc::LS_004136c0(int a, int b, int c, int d)
@@ -310,9 +397,10 @@ __forceinline void Class_0072b6fc::meet(Class_0072b6fc *object, const Type_00412
 
 void Class_0072b6fc::LS_0040ed90()
 {
-    WORD players = FUN_00477690()->field_20 | FUN_00477690()->field_22;
+    Class_00733b90 *part = FUN_00477690();
+    WORD players = part->field_20 | part->field_22;
     WORD hidden = ~FUN_00477690()->field_8->field_30;
-    if (!field_24.layer())
+    if ((field_24.field_4 & 0xe000) == 0)
         FUN_0040ed90(players, hidden, 1);
     else
         FUN_0040f650(players, hidden, 1);
