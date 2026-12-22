@@ -578,7 +578,7 @@ public:
     virtual void FUN_00414ea0(Class_00730aec *weapon);
     virtual int FUN_0040df00(Class_00733594 *list, int b);   // 0x4c6130's, a unit and 1
     virtual int FUN_0040df50(Class_00733594 *list);
-    virtual void FUN_005463a0_s346(Class_0072dd94 *command);  // a command given: the Command* natives'
+    virtual int FUN_005463a0_s346(Class_0072dd94 *command);  // a command given: the Command* natives'
     virtual int FUN_0049bd90_s347();
     virtual int FUN_0040df70(Class_0072dd94 *command);  // a command carried out
     virtual void FUN_0040e4b0(Class_0072dd94 *command, int done);
@@ -622,7 +622,7 @@ public:
     int FUN_0040d870();                 // 12
     void FUN_0040c3d0();                // 14
     void FUN_0040d610(int a);           // 16
-    void FUN_0040dde0(Class_0073d150 *object);  // 17
+    BYTE FUN_0040dde0(Class_0073d150 *object);  // 17
     void FUN_00411e20();                // 19
     void FUN_00410bb0(int a);           // 20
     Class_00730aec *FUN_0040d0a0(int index);    // 27: a weapon
@@ -652,7 +652,7 @@ public:
     void FUN_0040d6e0();                // 61
     void FUN_0040d750();                // 63
     int FUN_0040d780(int a, int b);     // 64
-    int FUN_0040d2f0();                // 81: +0xa0
+    int FUN_0040d2f0();                 // 81: +0x98, or its player's colour
     void FUN_004157b0();                // 96: bit 8 of +4 set
     Class_0073d150 *FUN_0040de10();     // 135: +0xd0
     void FUN_0040de20();                // 136: let go of
@@ -714,10 +714,20 @@ public:
     void FUN_004113b0();                // what 0x52ee90 has done for bit 0 of +0x19c
     void FUN_00411ce0();                // made the better one of its player's
     void FUN_00410030(Class_00733b90 *part, int b);     // 360: ChangePlayer's
+    void FUN_00414ec0();
+    void uncover(int x, int y, int layer, unsigned players, int told);
+    void meet(Class_0072b6fc *object, const Type_004127b0 *at);
+    Class_0072b6fc *LS_00414f10(unsigned kinds, int radius);    // 80: the nearest artefact of
+                                        // the kinds, by its values' +0x60
+    Class_0072b6fc *LS_00414330(BYTE kinds, int radius);    // 79: what to fire at
+    int LS_004136c0(int a, int b, int c, int d);    // 71: slot 70 from its own position
+    void FUN_0040fd00(int x, int y, int a);
+    int LS_0040e020();                  // +0xd0
+    int LS_004104a0();                  // 338: bit 2 of its values' +0x4c clear
+    int LS_00415740();                  // whether it has a weapon that fires as 10
     int FUN_00414dc0(int x, int y, int layer);  // whether a point is in its level
     int FUN_00414e20(int a);            // whether it's 0 to 3
     int FUN_00414e40(int id);           // whether an entry is one of its race's kind 4
-    void FUN_00414ec0();
     void FUN_00414f00(Type_004127b0 *position, int *facing);
     int FUN_00414fe0();                 // whether it can fire at once (0x4b62e0)
     int FUN_004141b0();                 // 69 to 74: those found (0x75e160), one by one,
