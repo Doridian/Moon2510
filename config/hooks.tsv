@@ -1757,6 +1757,20 @@
 004b7f40	Class_00732c88::FUN_004b7f40	match
 004b8190	Class_00732c88::FUN_004b8190	match
 004b8470	Class_00732c88::FUN_004b8470	match
+004b8560	FUN_004b8560	match
+004b85d0	Class_00732ca4::FUN_004b85d0	match
+004b85f0	Class_00732ca4::FUN_004b85f0	match
+004b8620	Class_00732ca4::FUN_004b8620	match
+004b8640	Class_00732ca4::FUN_004b8640	equiv	the original stores the stream each read returns in a slot nothing reads at another point, and zeroes the names through a register; the same reads in the same order
+004b8720	Class_00732ca4::FUN_004b8720	equiv	the original stores the stream each write returns in a slot nothing reads at another point; the same writes in the same order
+004b8830	Class_00732ca4::FUN_004b8830	match
+004b8880	Class_00732ca4::FUN_004b8880	match
+004b8930	FUN_004b8930	match
+004b89b0	Class_00732ca4::FUN_004b89b0	match
+004b89c0	Class_00732ca4::FUN_004b89c0	match
+004b8a80	Class_00732ca4::FUN_004b8a80	match
+004b8d40	FUN_004b8d40	match
+004b8f50	FUN_004b8f50	match
 004b9140	Class_00732cc0::FUN_004b9140	match
 004b91c0	Class_00732cc0::FUN_004b91c0	match
 004b9210	Class_00732cc0::FUN_004b9210	match
@@ -1769,9 +1783,12 @@
 004b9770	Type_004b9770::FUN_004b9770	match
 004b97c0	Type_004b9770::FUN_004b97c0	match
 004b9930	Class_00732cd4::FUN_004b9930	equiv	the original reads the buckets' pointer again after zeroing it, and zeroes field_2c's words in another order (the same end state)
+004b99d0	Class_00732cd4::FUN_004b99d0	match
 004b9b20	Class_00732d04::FUN_004b9b20	match
 004b9b90	Class_00732cf4::FUN_004b9b90	match
 004b9c00	Class_00732cd4::FUN_004b9c00	match
+004b9d40	Class_00732cd4::FUN_004b9d40	equiv	the registers and the order of the loads differ where the two entries' values are looked up
+004b9f90	FUN_004b9f90	match
 004ba160	Class_00732cd4::FUN_004ba160	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops, with other registers and stack slots after it (the same reads and calls in the same order)
 004ba360	Class_00732cd4::FUN_004ba360	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops (the same writes in the same order)
 004ba3d0	Class_00732cd4::FUN_004ba3d0	equiv	other stack slots and registers for the inlined map lookups (the same lookups, calls and stores)
@@ -1789,6 +1806,212 @@
 004bad40	Class_00732cf4::FUN_004bad40	match
 004bafb0	Class_00732cf4::FUN_004bafb0	match
 004bb000	Class_00732ce4::FUN_004bb000	match
+004bb090	FUN_004bb090	match
+004bb0c0	FUN_004bb0c0	match
+004bb110	FUN_004bb110	match
+004bb140	FUN_004bb140	match
+004bb190	FUN_004bb190	match
+004bb1b0	FUN_004bb1b0	match
+004bb1d0	FUN_004bb1d0	match
+004bb1f0	FUN_004bb1f0	match
+004bb210	FUN_004bb210	match
+004bb230	FUN_004bb230	match
+004bb250	FUN_004bb250	match
+004bb270	FUN_004bb270	match
+004bb290	FUN_004bb290	match
+004bb2b0	FUN_004bb2b0	match
+004bb2d0	FUN_004bb2d0	match
+004bb2f0	FUN_004bb2f0	match
+004bb310	FUN_004bb310	match
+004bb330	FUN_004bb330	match
+004bb350	FUN_004bb350	match
+004bb370	FUN_004bb370	match
+004bb390	FUN_004bb390	match
+004bb3b0	FUN_004bb3b0	match
+004bb3d0	FUN_004bb3d0	match
+004bb3f0	FUN_004bb3f0	match
+004bb410	FUN_004bb410	match
+004bb430	FUN_004bb430	match
+004bb450	FUN_004bb450	match
+004bb470	FUN_004bb470	match
+004bb490	FUN_004bb490	match
+004bb4c0	FUN_004bb4c0	match
+004bb4e0	FUN_004bb4e0	match
+004bb500	FUN_004bb500	match
+004bb520	FUN_004bb520	match
+004bb540	FUN_004bb540	match
+004bb560	FUN_004bb560	match
+004bb580	FUN_004bb580	match
+004bb5a0	FUN_004bb5a0	match
+004bb5c0	FUN_004bb5c0	match
+004bb5e0	FUN_004bb5e0	match
+004bb600	FUN_004bb600	match
+004bb620	FUN_004bb620	match
+004bb640	FUN_004bb640	match
+004bb660	FUN_004bb660	match
+004bb680	FUN_004bb680	match
+004bb6a0	FUN_004bb6a0	match
+004bb6d0	FUN_004bb6d0	match
+004bb6f0	FUN_004bb6f0	match
+004bb720	FUN_004bb720	match
+004bb740	FUN_004bb740	match
+004bb770	FUN_004bb770	match
+004bb790	FUN_004bb790	match
+004bb7c0	FUN_004bb7c0	match
+004bb7e0	FUN_004bb7e0	match
+004bb810	FUN_004bb810	match
+004bb830	FUN_004bb830	match
+004bb860	FUN_004bb860	match
+004bb880	FUN_004bb880	match
+004bb8b0	FUN_004bb8b0	match
+004bb8d0	FUN_004bb8d0	match
+004bb900	FUN_004bb900	match
+004bb920	FUN_004bb920	match
+004bb950	FUN_004bb950	match
+004bb970	FUN_004bb970	match
+004bb9a0	FUN_004bb9a0	match
+004bb9c0	FUN_004bb9c0	match
+004bb9f0	FUN_004bb9f0	match
+004bba10	FUN_004bba10	match
+004bba40	FUN_004bba40	match
+004bba60	FUN_004bba60	match
+004bba90	FUN_004bba90	match
+004bbab0	FUN_004bbab0	match
+004bbae0	FUN_004bbae0	match
+004bbb00	FUN_004bbb00	match
+004bbb30	FUN_004bbb30	match
+004bbb50	FUN_004bbb50	match
+004bbb80	FUN_004bbb80	match
+004bbba0	FUN_004bbba0	match
+004bbbc0	FUN_004bbbc0	match
+004bbbe0	FUN_004bbbe0	match
+004bbc00	FUN_004bbc00	match
+004bbc20	FUN_004bbc20	match
+004bbc50	FUN_004bbc50	match
+004bbc70	FUN_004bbc70	match
+004bbc90	FUN_004bbc90	match
+004bbcb0	FUN_004bbcb0	match
+004bbcd0	FUN_004bbcd0	match
+004bbcf0	FUN_004bbcf0	match
+004bbd10	FUN_004bbd10	match
+004bbd30	FUN_004bbd30	match
+004bbd50	FUN_004bbd50	match
+004bbd70	FUN_004bbd70	match
+004bbd90	FUN_004bbd90	match
+004bbdb0	FUN_004bbdb0	match
+004bbdd0	FUN_004bbdd0	match
+004bbdf0	FUN_004bbdf0	match
+004bbe20	FUN_004bbe20	match
+004bbe40	FUN_004bbe40	match
+004bbe60	FUN_004bbe60	match
+004bbe80	FUN_004bbe80	match
+004bbeb0	FUN_004bbeb0	match
+004bbed0	FUN_004bbed0	match
+004bbef0	FUN_004bbef0	match
+004bbf10	FUN_004bbf10	match
+004bbf30	FUN_004bbf30	match
+004bbf50	FUN_004bbf50	match
+004bbf70	FUN_004bbf70	match
+004bbf90	FUN_004bbf90	match
+004bbfb0	FUN_004bbfb0	match
+004bbfd0	FUN_004bbfd0	match
+004bc000	FUN_004bc000	match
+004bc020	FUN_004bc020	match
+004bc050	FUN_004bc050	match
+004bc070	FUN_004bc070	match
+004bc0a0	FUN_004bc0a0	match
+004bc0c0	FUN_004bc0c0	match
+004bc0e0	FUN_004bc0e0	match
+004bc100	FUN_004bc100	match
+004bc120	FUN_004bc120	match
+004bc140	FUN_004bc140	match
+004bc160	FUN_004bc160	match
+004bc180	FUN_004bc180	match
+004bc1a0	FUN_004bc1a0	match
+004bc1c0	FUN_004bc1c0	match
+004bc1e0	FUN_004bc1e0	match
+004bc200	FUN_004bc200	match
+004bc220	FUN_004bc220	match
+004bc240	FUN_004bc240	match
+004bc260	FUN_004bc260	match
+004bc280	FUN_004bc280	match
+004bc2a0	FUN_004bc2a0	match
+004bc2c0	FUN_004bc2c0	match
+004bc2e0	FUN_004bc2e0	match
+004bc300	FUN_004bc300	match
+004bc320	FUN_004bc320	match
+004bc340	FUN_004bc340	match
+004bc370	FUN_004bc370	match
+004bc390	FUN_004bc390	match
+004bc3b0	FUN_004bc3b0	match
+004bc3d0	FUN_004bc3d0	match
+004bc3f0	FUN_004bc3f0	match
+004bc410	FUN_004bc410	match
+004bc430	FUN_004bc430	match
+004bc450	FUN_004bc450	match
+004bc480	FUN_004bc480	match
+004bc4a0	FUN_004bc4a0	match
+004bc4d0	FUN_004bc4d0	match
+004bc4f0	FUN_004bc4f0	match
+004bc520	FUN_004bc520	match
+004bc540	FUN_004bc540	match
+004bc570	FUN_004bc570	match
+004bc590	FUN_004bc590	match
+004bc5c0	FUN_004bc5c0	match
+004bc5e0	FUN_004bc5e0	match
+004bc600	FUN_004bc600	match
+004bc620	FUN_004bc620	match
+004bc650	FUN_004bc650	match
+004bc670	FUN_004bc670	match
+004bc6a0	FUN_004bc6a0	match
+004bc6c0	FUN_004bc6c0	match
+004bc6e0	FUN_004bc6e0	match
+004bc700	FUN_004bc700	match
+004bc720	FUN_004bc720	match
+004bc740	FUN_004bc740	match
+004bc760	FUN_004bc760	match
+004bc780	FUN_004bc780	match
+004bc7a0	FUN_004bc7a0	match
+004bc7c0	FUN_004bc7c0	match
+004bc7e0	FUN_004bc7e0	match
+004bc800	FUN_004bc800	match
+004bc820	FUN_004bc820	match
+004bc840	FUN_004bc840	match
+004bc860	FUN_004bc860	match
+004bc880	FUN_004bc880	match
+004bc8a0	FUN_004bc8a0	match
+004bc8c0	FUN_004bc8c0	match
+004bc8e0	FUN_004bc8e0	match
+004bc900	FUN_004bc900	match
+004bc920	FUN_004bc920	match
+004bc940	FUN_004bc940	match
+004bc970	FUN_004bc970	match
+004bc990	FUN_004bc990	match
+004bc9b0	FUN_004bc9b0	match
+004bc9d0	FUN_004bc9d0	match
+004bc9f0	FUN_004bc9f0	match
+004bca10	FUN_004bca10	match
+004bca30	FUN_004bca30	match
+004bca50	FUN_004bca50	match
+004bca70	FUN_004bca70	match
+004bca90	FUN_004bca90	match
+004bcab0	FUN_004bcab0	match
+004bcad0	FUN_004bcad0	match
+004bcaf0	FUN_004bcaf0	match
+004bcb10	FUN_004bcb10	match
+004bcb30	FUN_004bcb30	match
+004bcb50	FUN_004bcb50	match
+004bcb80	FUN_004bcb80	match
+004bcba0	FUN_004bcba0	match
+004bcbd0	FUN_004bcbd0	match
+004bcbf0	FUN_004bcbf0	match
+004bcc20	FUN_004bcc20	match
+004bcc40	FUN_004bcc40	match
+004bcc70	FUN_004bcc70	match
+004bcc90	FUN_004bcc90	match
+004bccc0	FUN_004bccc0	match
+004bcce0	FUN_004bcce0	match
+004bcd00	FUN_004bcd00	match
 004bcd20	Class_00732d38::FUN_004bcd20	match
 004bcd60	Class_00732d48::FUN_004bcd60	match
 004bcda0	Class_00732d58::FUN_004bcda0	match
@@ -1796,11 +2019,41 @@
 004bcf90	Class_00732d58::FUN_004bcf90	match
 004bd150	Class_00732d58::FUN_004bd150	match
 004bd310	Class_00732d58::FUN_004bd310	match
+004bd4d0	Class_00732d58::FUN_004bd4d0	match
 004bd4e0	FUN_004bd4e0	equiv	VC6 8168 sign-extends the group index cast to short with movsx, where the original has shl/sar 16 (the same value); and registers allocated differently
 004bd6b0	FUN_004bd6b0	equiv	VC6 8168 sign-extends the group index cast to short with movsx, where the original has shl/sar 16 (the same value)
 004bd790	FUN_004bd790	equiv	VC6 8168 sign-extends the group index cast to short with movsx, where the original has shl/sar 16 (the same value)
 004bd890	FUN_004bd890	equiv	VC6 8168 sign-extends the group index cast to short with movsx, where the original has shl/sar 16 (the same value)
 004bd970	Class_00732d38::FUN_004bd970	match
+004bdae0	Class_00733060::FUN_004bdae0	match
+004bdb00	Class_00733060::FUN_004bdb00	match
+004bdb30	Class_00733060::FUN_004bdb30	match
+004bdb40	Class_00733060::FUN_004bdb40	match
+004bdb80	Class_00733060::FUN_004bdb80	match
+004bdbc0	Class_00733060::FUN_004bdbc0	match
+004bdbf0	Class_00733060::FUN_004bdbf0	match
+004bdd90	Class_00733060::FUN_004bdd90	match
+004bdda0	Class_00733060::FUN_004bdda0	equiv	the tile's y and layer are in each other's registers, and the kind of ground is read again rather than kept
+004be020	Class_00733060::FUN_004be020	match
+004be030	Class_00733060::FUN_004be030	match
+004be0c0	Class_007372b8::FUN_004be0c0	match
+004be0d0	Class_00733060::FUN_004be0d0	equiv	a random number is converted to float through another stack slot
+004be4b0	Class_00733060::FUN_004be4b0	match
+004be4f0	Class_00733060::FUN_004be4f0	match
+004be510	Class_00733060::FUN_004be510	match
+004be560	Class_00733060::FUN_004be560	equiv	where a tile without water is cleared, the two level pointers are loaded and compared the other way round
+004be810	Class_00733060::FUN_004be810	match
+004be9c0	Class_00733060::FUN_004be9c0	match
+004bee90	Class_00733060::FUN_004bee90	equiv	two loads before the footprint's next bit are in the other order
+004bf000	Class_00733060::FUN_004bf000	match
+004bf160	Class_00733060::FUN_004bf160	match
+004bf260	Class_00733060::FUN_004bf260	match
+004bf360	FUN_004bf360	equiv	the object looked at and the one before it are in each other's registers
+004bf670	FUN_004bf670	match
+004bf750	Class_00733060::FUN_004bf750	equiv	the sides' stack slot is written before the zeroing of a register rather than after
+004bf850	Class_00733060::FUN_004bf850	equiv	a load of the cell before the loop's next turn is one instruction earlier
+004bfb40	Class_00733060::FUN_004bfb40	equiv	the first argument is compared with 0 before the register for 0 is cleared rather than with it
+004bfe60	Class_00733060::FUN_004bfe60	match
 004c12d0	Class_00733594::FUN_004c12d0	equiv	VC6 8168 stores the zeros and the -1s in another order, the -1 in another register; the same stores
 004c1360	Class_00733594::FUN_004c1360	match
 004c1390	Class_00733594::FUN_004c1390	match
@@ -2816,7 +3069,7 @@
 00536750	FUN_00536750	match
 00536770	FUN_00536770	match
 00536790	Class_0073619c::FUN_00536790	equiv	the same code as the original's: its map size takes in 0x5367a0, which it jumps to
-005367a0	Class_00733b90::FUN_005367a0	equiv	the same two instructions as the original's: the map has it inside 0x536790, without a size of its own
+005367a0	Class_00733b90::FUN_005367a0	match
 005367b0	FUN_005367b0	match
 005367e0	Class_0073619c::FUN_005367e0	match
 00536830	Class_00733b90::FUN_00536830	match
@@ -2981,8 +3234,8 @@
 0054b730	FUN_0054b730	equiv	the walk's index scaled in another register, and other registers and stack slots; the same instructions otherwise
 0054ba20	FUN_0054ba20	equiv	the walk's index scaled in another register, and other registers and stack slots; the same instructions otherwise
 0054bcc0	Class_007372b8::FUN_0054bcc0	match
-0054bcf0	FUN_0054bcf0	match
-0054be60	FUN_0054be60	match
+0054bcf0	Class_007372b8::FUN_0054bcf0	match
+0054be60	Class_007372b8::FUN_0054be60	match
 0054bf40	FUN_0054bf40	match
 0054bf50	FUN_0054bf50	match
 0054c020	Class_007372b8::FUN_0054c020	match
@@ -4911,7 +5164,7 @@
 006f3060	FUN_006f3060	fix	the clock: the performance counter, not rdtsc (src/clock.cpp)
 006f3070	FUN_006f3070	fix	the clock's rate exactly, not a calibration whose use wraps at a 4.295 GHz TSC
 006f32e0	FUN_006f32e0	match
-006f3da0	Class_0073d070::FUN_006f3da0	equiv	the same bytes: the map has no size for it, so the comparer counts the padding after its ret
+006f3da0	Class_0073d070::FUN_006f3da0	match
 006f3db0	Class_0073d078::FUN_006f3db0	match
 006f3dd0	Class_0073d078::FUN_006f3dd0	match
 006f3e00	Class_0073d078::FUN_006f3e00	match

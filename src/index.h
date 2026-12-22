@@ -536,6 +536,12 @@ public:
     // back when the size is 0 (out of line, shared with the other string
     // arrays)
     void FUN_004095a0(int size, int grow, int release);
+    __forceinline void add(const char *text)    // MFC's Add, of a string made of the text
+    {
+        int index = field_8;
+        FUN_004095a0(index + 1, -1, 1);
+        field_4[index].assign(text);
+    }
 
     Type_006fe590 *field_4;             // the elements
     int field_8;                        // how many

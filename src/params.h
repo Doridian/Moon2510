@@ -262,7 +262,8 @@ public:
 
     Class_00732cd4 *FUN_004b9930();     // the constructor
     void FUN_004b9c00();                // the destructor
-    void FUN_004b9d40();                // the .par file loaded
+    __forceinline void destruct();      // and inline
+    int FUN_004b9d40();                 // the .par file loaded
 
     int FUN_004ba3d0();                 // field_40 made: 0 if a name is there twice
     int FUN_004ba660(const char *name); // an entry's id by its name, or -1
@@ -371,12 +372,14 @@ public:
 
     static const Vftable vftable;
 
-    // a struct's size, for a kind and for a group type
+    // a struct's size, for a kind and for a group type (with the struct's
+    // name, which isn't kept)
     Class_00732d58 *FUN_004bcda0(unsigned kind, unsigned size);
-    Class_00732d58 *FUN_004bcf90(int a, unsigned type, unsigned size);
+    Class_00732d58 *FUN_004bcf90(const char *name, unsigned type, unsigned size);
     // a name's offset and its id's, for a kind and for a group type
     Class_00732d58 *FUN_004bd150(unsigned kind, unsigned name, unsigned id);
-    Class_00732d58 *FUN_004bd310(int a, unsigned type, unsigned name, unsigned id);
+    Class_00732d58 *FUN_004bd310(const char *of, unsigned type, unsigned name, unsigned id);
+    void FUN_004bd4d0();                // the destructor
 };
 
 extern "C" int DAT_0076cedc;            // the schema checked: it's checked once

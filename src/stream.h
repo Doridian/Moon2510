@@ -339,4 +339,18 @@ public:
     Type_006fe590 field_34;             // the name, when written
 };
 
+// A stream over another, which it gives back with itself (0x64 bytes; vtable
+// 0x73cfb0): 28 functions read and write objects through one on the stack
+class __declspec(novtable) Class_0073cfb0 : public Class_0073d078 {
+public:
+    Class_0073cfb0 *FUN_006eee00(Class_0073d078 *stream);   // the constructor
+    int FUN_006eef90();                 // closed, the stream under it too; 1
+    void FUN_006eeed0();                // the destructor
+
+    bool good() const { return (field_4 & (MODE_READ | MODE_WRITE)) && field_8 == 0; }
+
+    Class_0073d078 *field_30;           // the other
+    BYTE unknown_34[0x64 - 0x34];       // two arrays
+};
+
 #endif

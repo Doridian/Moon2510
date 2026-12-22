@@ -1958,6 +1958,32 @@ holds is also checked by the game going on from it.
 The equivalents differ in registers, stack slots, or the order of the
 branches, and each reason is in `config/hooks.tsv`. Left out: 0x4639f0, which
 fills the campaigns' dialog.
+### The schema's objects, the music and what else stands on the map (`src/schema.cpp`, `src/music.cpp`, `src/scenery.cpp`)
+
+0x4b8000 to 0x4c0000 is the end of the parameter database and a class of the
+map's. `src/schema.cpp` is 206 functions the compiler made itself: for each
+of the 101 objects and the two arrays that say what a parameter file holds,
+the one that makes it at start and the one that takes it down at exit. The
+file is only the objects' definitions, and VC6 makes the functions.
+`src/paramfile.cpp` has the rest of the database: the `.par` files loaded,
+the first and those after it (0x4b9d40, 0x4b99d0), and a file's value and id
+in the index (0x4b9f90). `src/music.cpp` is the music (the game's +0x288),
+its tracks and what a saved game keeps of them.
+
+`src/scenery.cpp` is Class_00733060, what stands on the map without being a
+unit, told apart by the bits of its entry's value 0x54. A bridge's tiles are
+changed as it's put there and taken away, and the vehicle on it is hit
+unless it can be on the water below. A wall looks at the walls beside it, takes the
+piece and the turn that join them, and tells them to do the same. Another
+kind is where vehicles dock (0x4bfb40, 0x4bfe60).
+
+`tools/fcompare.py` no longer counts what follows a function: a size in the
+map that runs into the next function is cut there, and the padding after the
+last `ret` is left out on both sides. Two rows that were equivalents only
+for that are matches.
+
+0x54bcf0 and 0x54be60 are Class_007372b8's methods, though neither uses its
+object: their callers here set `ecx`.
 
 ### The meshes' readers
 

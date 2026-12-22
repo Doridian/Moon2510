@@ -245,18 +245,6 @@ public:
     BYTE unknown_10[0x28 - 0x10];
 };
 
-// (0x44 bytes; vtable 0x732ca4; constructor 0x4b85d0; the game's +0x288)
-class Class_00732ca4 {
-public:
-    virtual unsigned FUN_00404110();
-
-    void FUN_004b8830(int race);
-    void FUN_004b89b0();
-    void FUN_004b89c0();
-
-    BYTE unknown_4[0x44 - 4];
-};
-
 // Objects by their numbers (a unit's +0x6c), as the commands sent name them:
 // a block that grows (0xc bytes)
 class Type_00491420 {
