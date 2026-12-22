@@ -164,37 +164,4 @@ static __forceinline int own(Class_00730aec *object)
         name.ref(field_19c ? &text : &text_2);                                 \
     }
 
-// The text shown at the end of its page, in place of the one there was
-#define SHOW_TEXT(text)                                                        \
-    {                                                                          \
-        RECT all = { 0, 0, 0, 0 };                                             \
-        RECT place = { 0, 0, 0, 0 };                                           \
-        tabs()->FUN_00667850(&all);                                            \
-        int margin = (int)(DAT_00a3d2e0 * -2.0f);                              \
-        int left = field_214 - margin + all.left;                              \
-        int right = field_204.right - (int)(DAT_00a3d2e0 * 2.0f) - field_204.left + left;       \
-        int top = field_218 - margin + all.top;                                \
-        int bottom = field_204.bottom - field_204.top + margin + top;          \
-        int length = text.field_0->field_8;                                    \
-        if (text.own_char(length - 1) == '\n')                                \
-            text.own_char(text.field_0->field_8 - 1) = 0;                      \
-        SIZE size = FUN_00665980(text.field_0->field_c, 0, DAT_00a3d2ec[2]->found_font(0), -1, 0);      \
-        place.left = left;                                                     \
-        place.right = left + size.cx;                                          \
-        place.top = top;                                                       \
-        if (place.right > right) {                                             \
-            place.right = right;                                               \
-            place.bottom = bottom;                                             \
-        } else {                                                               \
-            place.bottom = top + size.cy;                                      \
-            if (place.bottom > bottom)                                         \
-                place.bottom = bottom;                                         \
-        }                                                                      \
-        Class_0073badc *old = (Class_0073badc *)FUN_0062a140(0x600f);                        \
-        if (old)                                                               \
-            old->FUN_0062b190();                                               \
-        new_label()->FUN_0062baf0(text.field_0->field_c, 0x90000000, &place, this, 0x600f,      \
-                                  DAT_00a3d2ec[2]);                            \
-    }
-
 #endif
