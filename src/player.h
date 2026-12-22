@@ -593,6 +593,11 @@ public:
     // Its player's functions, passed on
     void FUN_004ce220(Class_0072c744 *building);    // a building with money to send
     void LS_004ce970(Class_0072b6fc *vehicle);
+    void LS_004c8b80(Class_0073a940 *level, BYTE kind);     // its level, and which it is (+0x24)
+    void LS_004c9a60(int amount);       // money found: its own, and its record's
+    void LS_004c9dd0();                 // the better shield bought for each of its buildings that
+                                        // hasn't it, once its player can
+    void LS_004cbf20();                 // the messages waiting, of a tick
     void LS_004cff70(int player);       // another player's sight bought (LS_00475760)
     void FUN_004ce240(Class_0072b6fc *a, Class_0072c744 *b, int c);
     void FUN_004ce260(Class_0072b6fc *a);
@@ -708,6 +713,8 @@ extern "C" int __stdcall FUN_004c8120(WORD bits);
 
 // What a unit takes of the military units limit (__stdcall)
 extern "C" int __stdcall FUN_004cba20(Class_0072b6fc *unit);
+// The same, but 0 for one that isn't counted
+extern "C" int __stdcall LS_004cc3f0(Class_0072b6fc *unit);
 
 // The players, by number (FUN_0046fe00 reads their bits, +0x30, and masks)
 extern "C" Class_00730a1c *DAT_00767a6c[16];

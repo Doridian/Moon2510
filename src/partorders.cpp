@@ -207,16 +207,7 @@ int Class_00733b90::FUN_004c86b0(int a)
         }
         release(unit);
     }
-    int waiting = field_e0.field_8;
-    for (int k = 0; k < waiting; )
-        if (field_e0.field_4[k].field_4-- <= 0) {
-            if (field_d8)
-                FUN_006755b0(field_d8, field_e0.field_4[k].field_0);
-            field_e0.remove_at(k);
-            waiting--;
-        } else {
-            k++;
-        }
+    LS_004cbf20();
     field_12c->FUN_0057a430(a);
     return 1;
 }
