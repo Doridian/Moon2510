@@ -28,7 +28,7 @@ extern "C" const char DAT_00759e7c[];   // ""
 #define SAVED_VERSION 0x505347
 static __forceinline DWORD major(DWORD version)
 {
-    return version >> 16 & 0xff;
+    return LOBYTE(HIWORD(version));
 }
 static __forceinline DWORD minor(DWORD version)
 {
@@ -583,7 +583,7 @@ static __forceinline int value_of(const char *file)
     Type_006f67d0 entry;
     entry.FUN_006f67d0();
     if (!DAT_00759f58.FUN_006f7530(file, &entry)) {
-        let_go(entry);
+        entry.FUN_00408670();
         return 0;
     }
     int value = entry.field_10;
@@ -734,9 +734,12 @@ extern "C" void __stdcall FUN_00469ed0(const GUID *terrain, const RECT *, int nu
 // The progress window's title, unless it keeps its own, and a hundredth more
 static __forceinline void title_progress(const WCHAR *title)
 {
-    if (DAT_00767a28 && !DAT_00767b38)
-        DAT_00767a28->FUN_0062af90(0x56b, title);
-    bar(DAT_00767a28)->FUN_00630d40((int)(DAT_007679f0 += 1.0f));
+    Class_0073b1bc *window = DAT_00767a28;
+    if (window && !DAT_00767b38) {
+        window->FUN_0062af90(0x56b, title);
+        window = DAT_00767a28;
+    }
+    ((Class_0073b5e8 *)window->FUN_0062a140(0x56c))->FUN_00630d40((int)(DAT_007679f0 += 1.0f));
     FUN_005d7010(0);
 }
 
@@ -765,7 +768,8 @@ extern "C" int __stdcall FUN_00464da0(const char *file, int a)
         GUID terrain;
         int levels;
         int players;
-        BYTE found = FUN_00466270(&stream, &title, &missing, &terrain, &levels, &DAT_007679b0, &players);
+        BYTE found = FUN_00466270(&stream, &title, &missing, &terrain, &levels, &DAT_007679b0,
+                                    &players);
         if (found == SAVED_GOOD || found == SAVED_OTHER_LEVEL) {
             title_progress(title.field_0->field_c);
             FUN_00469c60(&terrain, levels, &DAT_007679b0, players);
