@@ -501,7 +501,7 @@ public:
     Class_0073b744 *field_6c;           // the combo box
 };
 
-// A combo box (0x54 bytes; constructor 0x637f70). field_40's bits 16 and 17:
+// A combo box (0x58 bytes; constructor 0x637f70). field_40's bits 16 and 17:
 // 2 or 3 when its list drops down, 18: field_50 keeps the mouse
 class Class_0073b744 : public Class_0073badc {
 public:
@@ -542,6 +542,7 @@ public:
     Class_0073c3d4 *field_48;           // its list
     Class_0073badc *field_4c;           // its button, or 0
     Class_0073c8d0 *field_50;           // the one with the focus, or 0
+    BYTE unknown_54[4];
 };
 
 // A button's part (0x38 bytes): its state is the button's
@@ -559,9 +560,13 @@ public:
     __forceinline void construct_text();
     int FUN_0062b940(const char *text, unsigned flags, const RECT *rect, Class_0073c898 *look,
                      Class_0073c8d0 *window, int id, unsigned where);   // made
+    __forceinline int set_and_make(const char *text, unsigned flags, const RECT *rect,
+                                   Class_0073c898 *look, Class_0073c8d0 *window, int id,
+                                   unsigned where);
     const char *FUN_0062baa0();                     // slots 11 and 36: its text
     unsigned FUN_0062b9d0();                        // slot 12
     int FUN_0062ba20(const char *text);             // slot 37
+    unsigned FUN_0062bc60(unsigned style);  // its bits for how a style sets the text
 
     static const Vftable vftable;
 
@@ -574,6 +579,8 @@ public:
     Class_0073b310 *FUN_0062bab0();     // the constructor
     int FUN_0062baf0(const char *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
                      int id, Class_0073c898 *look);     // made
+    __forceinline int make(const char *text, unsigned style, const RECT *rect,
+                           Class_0073c8d0 *window, int id, Class_0073c898 *look);
 
     static const Vftable vftable;
 };
@@ -724,6 +731,8 @@ public:
 class Class_0073bd58 : public Class_0073b264 {
 public:
     Class_0073bd58 *FUN_0062e270();     // the constructor
+    int FUN_0062e490(unsigned flags, const RECT *rect, Class_0073c8d0 *window, int id,
+                     Class_0073c898 *look);     // made
     // The meshes it draws, nine, each counted; then what they look like and
     // where from
     void FUN_0062ec80(Class_0073ae94 **meshes, int colour, float a, float b, float c, float d,

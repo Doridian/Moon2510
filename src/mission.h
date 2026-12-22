@@ -82,6 +82,8 @@ public:
     void FUN_005b5580(Class_00730aec *a);
     int FUN_005b54f0(int a, int player);
 
+    Type_006fe590 *FUN_00624580(int index);     // a briefing (src/briefing.cpp)
+
     int field_4;                        // the references
     Class_00733b90 *field_8[16];        // the players' parts in its level, by number
                                         // (0x5903d0, 0x590430)

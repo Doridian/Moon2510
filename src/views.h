@@ -24,9 +24,11 @@ union Type_00752078 {
 // A message on the screen: kind 4 asks for a yes or a no. The answer goes to
 // out, 6 for yes, and its owner's procedure gets message 0x113. The looks are
 // the window's and its text's, 0 for the usual ones. Its window, or 0
-extern "C" Class_0073b1bc *__stdcall FUN_006279d0(const char *text, unsigned kind, int a, int *out,
-                                                  Class_0073c898 *look, Class_0073c898 *text_look,
-                                                  int b);
+// (src/dialogmade.cpp)
+extern "C" Class_0073b1bc *__stdcall FUN_006279d0(
+    const char *text, unsigned kind,
+    int (__stdcall *procedure)(Class_0073b1bc *window, unsigned message, int id, int param),
+    int *out, Class_0073c898 *look, Class_0073c898 *text_look, int slides);
 
 // The level's map, scrolled (0x58 bytes; made by 0x6515f0): what it shows is
 // drawn from 0x569650 to 0x56c120, which it tells where it's scrolled and
