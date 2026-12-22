@@ -203,6 +203,7 @@ public:
 
     static const Vftable vftable;
 
+    typedef Type_0047ae00 Element;
     typedef int (__cdecl *Order)(const Type_0047ae00 *a, const Type_0047ae00 *b);
 
     Class_00731024 *FUN_00495e50(Order order);  // the constructor
