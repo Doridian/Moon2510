@@ -6,16 +6,18 @@
 #include "names.h"
 #include "landfile.h"
 #include "stream.h"
+#include "mapview.h"
 
 extern "C" Class_0073a910 DAT_0078a070;         // the terrain's tiles
 extern "C" GUID DAT_0091c8a8;                   // the id of the file they're from
 extern "C" Type_006fe590 DAT_0091c8a0;          // its name, in the file or the index
 extern "C" DWORD DAT_0078b098;                  // the tile set, in the low byte
-extern "C" int DAT_0078b074[8];                 // the colours the map view has the ground in, by kind
+
 
 extern "C" int __stdcall FUN_00562790(WORD *corners);
 extern "C" int __stdcall FUN_004692a0(Class_0073a940 *level, int a);
 extern "C" int __stdcall FUN_005ce270(const char *file);
+extern "C" void __stdcall FUN_00562860(Class_0073d150 **objects, int count);   // level.cpp
 extern "C" void __stdcall FUN_0046a0d0(int step);
 
 enum {
@@ -26,14 +28,6 @@ enum {
     TERRAIN_BUCKETS = 113
 };
 
-// The arrays of the map's entries given back
-extern "C" void __stdcall LS_00565370(Class_0073a9b8 **array, int count)
-{
-    while (--count >= 0)
-        if (array[count])
-            array[count]->FUN_00525510(1);
-}
-
 // MFC's RemoveAll and InitHashTable
 static __forceinline void empty_tiles()
 {
@@ -41,7 +35,7 @@ static __forceinline void empty_tiles()
         for (unsigned i = 0; i < DAT_0078a070.field_8; i++)
             for (Class_0073a910::Entry *entry = DAT_0078a070.field_4[i]; entry;
                  entry = entry->field_0)
-                LS_00565370(&entry->field_c, 1);
+                FUN_00562860((Class_0073d150 **)&entry->field_c, 1);
         if (DAT_0078a070.field_4)
             FUN_0071e2bc(DAT_0078a070.field_4);
     }
@@ -164,7 +158,7 @@ extern "C" int __stdcall LoadTerrainDat(const GUID *id)
         return 0;
     }
     stream.FUN_006eef90();
-    memcpy(DAT_0078b074, colours, sizeof colours);
+    memcpy(&DAT_0078a094[7][SHADE_GROUND], colours, sizeof colours);
     FUN_004692a0(0, 0);
     DAT_0091c8a8 = *id;
     int loaded;
