@@ -17,6 +17,7 @@ public:
     void FUN_0065b060(int x, int y, int at_once);   // to a place in its level
     Class_0073c824 *FUN_0065adb0(unsigned flags);   // slot 0: the deleting destructor, which
                                                     // takes its record away
+    Class_0073a940 *LS_006693b0();      // its record's level
 
     static const Vftable vftable;
 
