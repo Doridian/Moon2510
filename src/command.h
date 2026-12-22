@@ -258,6 +258,32 @@ struct Type_0047ae00 {
         if (description)
             look_up_text(&field_24, description);
     }
+    // A script's: its number, parameter, key and texts (src/unitcommands.cpp)
+    Type_0047ae00 *FUN_005363b0(int command, int parameter, int key, const WCHAR *name,
+                                const WCHAR *second, const WCHAR *description, int c, int d);
+    void FUN_0047ad00();                // the destructor
+    // The same inline
+    __forceinline Type_0047ae00 *set(int command, int parameter, int key, const WCHAR *name,
+                                     const WCHAR *second, const WCHAR *description, int c, int d)
+    {
+        field_0 = command;
+        if (second)
+            field_4 = 1;
+        else
+            field_4 = 0;
+        field_8 = 0;
+        field_c = c;
+        field_10 = d;
+        if (name)
+            field_14.assign(name);
+        field_18 = parameter;
+        if (second)
+            field_1c.assign(second);
+        field_20 = key;
+        if (description)
+            field_24.assign(description);
+        return this;
+    }
     Type_0047ae00 *FUN_0047ae00(unsigned flags);    // the deleting destructor
     __forceinline ~Type_0047ae00()
     {

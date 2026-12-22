@@ -476,6 +476,7 @@ public:
     void FUN_004cf940(const char *name, int enabled);   // EnableResearch's
     void FUN_004cf960(int enabled);     // EnableSendingToBase's
     Class_0073a940 *FUN_004c82b0();     // its level (+0xc)
+    Class_00735134 *FUN_005356d0();     // its player's research
     Class_0073ab3c *FUN_004c8ff0();     // +0x12c
     Class_00730f90 *FUN_004c8260();     // +0x14
     WORD FUN_00536ad0();                // 0x537160's
