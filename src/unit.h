@@ -71,9 +71,15 @@ public:
     virtual int FUN_00630160_s34(Class_00730aec *a, int b);
     virtual int FUN_005463a0_s35(int a);
     virtual int FUN_00630160_s36(int a, int b);
+#ifdef LOSTSOULS
+    virtual int ls_s37();               // 0x557310
+#endif
     virtual Class_00733b90 *FUN_00477690();  // its player's part: GetNumberOfUnits'
     virtual int FUN_004776b0(Class_00733b90 *part);     // its player's part set
     virtual int FUN_0049bd90();
+#ifdef LOSTSOULS
+    virtual int ls_s41();               // 0x5470a0
+#endif
     virtual int FUN_004776d0(int a);
     virtual int FUN_00477740(WORD x, WORD y, BYTE a);   // moved by so much
     virtual int FUN_00477700(const Type_004127b0 *position, const BYTE *directions,
@@ -105,6 +111,18 @@ public:
     virtual int FUN_00477b80(int a, int b);
     virtual int FUN_004786b0();        // its position's x and y
     virtual int FUN_004786c0();
+#ifdef LOSTSOULS
+    // 29 more are new between here and slot 346 (377 there): until each has its
+    // place, slots 67 to 345 aren't to be called
+    virtual void ls_s69(); virtual void ls_s70(); virtual void ls_s71(); virtual void ls_s72();
+    virtual void ls_s73(); virtual void ls_s74(); virtual void ls_s75(); virtual void ls_s76();
+    virtual void ls_s77(); virtual void ls_s78(); virtual void ls_s79(); virtual void ls_s80();
+    virtual void ls_s81(); virtual void ls_s82(); virtual void ls_s83(); virtual void ls_s84();
+    virtual void ls_s85(); virtual void ls_s86(); virtual void ls_s87(); virtual void ls_s88();
+    virtual void ls_s89(); virtual void ls_s90(); virtual void ls_s91(); virtual void ls_s92();
+    virtual void ls_s93(); virtual void ls_s94(); virtual void ls_s95(); virtual void ls_s96();
+    virtual void ls_s97();
+#endif
     virtual int FUN_0049bd80_s67(int a, int b, int c, int d, int e);
     virtual int FUN_004786d0_s68(int a, int b, int c, int d);
     virtual int FUN_004a7da0_s69();
@@ -371,14 +389,18 @@ public:
                                         // (0x477850); its high four are kept in the unit's
                                         // +0xcf while bit 3 of +4 is set (0x411e50)
     BYTE unknown_1d[3];
+#ifndef LOSTSOULS                       // one of the two is gone there; which isn't known
     unsigned field_20;                  // the tick 0x4778a0 set bits at
+#endif
     unsigned field_24;                  // the tick 0x477830 did
     Type_004127b0 field_28;             // its position: cleared by the constructor (0x4767c0)
     BYTE field_2e;                      // 0x537520 returns it (through 0x537540); the
     BYTE field_2f;                      // constructor clears the three
     BYTE field_30;
     BYTE unknown_31[3];
+#ifndef LOSTSOULS
     float field_34;                     // 1 from the constructor
+#endif
     Class_00730aec *field_38;           // the object it's on or a part of (0x45e1b0), or 0
     union {
         BYTE field_3c[4];               // the current frames of the mesh's four animations
@@ -753,7 +775,13 @@ public:
     WORD field_cc;                      // four bits each: slots 313, 314 and 315's
     BYTE field_ce;                      // 1 or 2: slot 20 called with 0xff or 0 (0x410bf0)
     BYTE field_cf;                      // +0x1c's high bits, kept (0x411e50)
+#ifdef LOSTSOULS
+    BYTE ls_c8;                         // the constructor (0x40be50) sets it
+#endif
     Class_0073d150 *field_d0;           // an object, held (slots 135 and 136)
+#ifdef LOSTSOULS
+    int ls_d0;                          // the constructor clears it
+#endif
     Class_0072dd94 *field_d4;           // the command it's carrying out, held: 0x40e4b0
                                         // takes the next from +0xdc's
     unsigned field_d8;                  // bit 2: carrying out +0xdc's commands; bit 3: they

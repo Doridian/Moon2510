@@ -48,6 +48,7 @@ PROBES = game.CONFIG / "probes.tsv"
 VC6 = ROOT / "tools" / "vc6.sh"
 GAME_FLAGS = ["/O2", "/Oy-"]      # the game's (CLAUDE.md); __cdecl by default
 OUR_FLAGS = ["/O1"]
+DEFINES = [] if game.THIS is game.FIRST else [f"/D{game.NAME.upper()}"]    # LOSTSOULS: what differs there
 BASE = 0x20000000                 # the DLL's fixed base
 LIBS = ["kernel32.lib", "user32.lib"]
 STATUS = ("match", "equiv", "fix")
@@ -131,20 +132,22 @@ def check_probes(probes: list[tuple[int, str, str]], exe: fcompare.Exe,
 
 # --- compiling ------------------------------------------------------------------
 
-def compile_dir(srcdir: Path, flags: list[str], outdir: Path) -> list[Path]:
-    """Each .cpp in srcdir to outdir/NAME.obj, when the object is older than
+def compile_dir(srcdir: Path, flags: list[str], outdir: Path, only: set[str] | None = None) -> list[Path]:
+    """Each .cpp in srcdir (or those in only) to outdir/NAME.obj, when the object is older than
     it or than any header in src/ or hook/ (hook/ includes src/'s)."""
     outdir.mkdir(parents=True, exist_ok=True)
     headers = max((h.stat().st_mtime for d in (ROOT / "src", ROOT / "hook")
                    for h in d.glob("*.h")), default=0)
     objs: list[Path] = []
     for cpp in sorted(srcdir.glob("*.cpp")):
+        if only is not None and cpp.name not in only:
+            continue
         obj = outdir / (cpp.stem + ".obj")
         objs.append(obj)
         if obj.exists() and obj.stat().st_mtime > max(cpp.stat().st_mtime, headers):
             continue
         rel = os.path.relpath(obj, srcdir)
-        r = subprocess.run(["nice", "-n", "10", str(VC6), "/nologo", "/c", *flags, "/W3",
+        r = subprocess.run(["nice", "-n", "10", str(VC6), "/nologo", "/c", *flags, *DEFINES, "/W3",
                             f"/Fo{rel}", cpp.name], cwd=srcdir, capture_output=True, text=True)
         out = "\n".join(l for l in r.stdout.replace("\r", "").splitlines() if l.strip() != cpp.name)
         if out.strip():
@@ -153,6 +156,17 @@ def compile_dir(srcdir: Path, flags: list[str], outdir: Path) -> list[Path]:
             obj.unlink(missing_ok=True)
             raise HookError(f"{cpp.relative_to(ROOT)} doesn't compile")
     return objs
+
+
+def sources(rows: list[tuple[int, str, str]]) -> set[str] | None:
+    """The files of src/ that go into the DLL: all of them in the first game,
+    whose code they are; in another, those that define what its own table
+    lists, each whole."""
+    if game.THIS is game.FIRST or not TABLE.exists():
+        return None
+    texts = {cpp.name: cpp.read_text() for cpp in SRC.glob("*.cpp")}
+    return {f for f, text in texts.items() for _, name, _ in rows
+            if re.search(rf"^\w.*\b{re.escape(name)}\([^;\n]*$", text, re.M)}
 
 
 REL32 = 0x14     # IMAGE_REL_I386_REL32
@@ -273,7 +287,9 @@ def resolve(name: str, imports: dict[str, int], named: dict[str, int]) -> int | 
 
 
 def vtable_slots() -> dict[int, int]:
-    """How many slots each vtable of config/classes.tsv has."""
+    """How many slots each vtable of config/classes.tsv has, if there's one."""
+    if not CLASSES.exists():
+        return {}
     rows = (line.split("\t") for line in CLASSES.read_text().splitlines())
     return {int(r[0], 16): int(r[3]) for r in rows if re.fullmatch(r"[0-9a-f]{8}", r[0])}
 
@@ -484,7 +500,7 @@ def check(rows: list[tuple[int, str, str]], ours: dict[str, str]) -> None:
 def cmd_build(args: argparse.Namespace) -> None:
     rows = load_table()
     probes = load_probes()
-    src_objs = compile_dir(SRC, GAME_FLAGS, OBJ / "src")
+    src_objs = compile_dir(SRC, GAME_FLAGS, OBJ / "src", sources(rows))
     hook_objs = compile_dir(HOOK, OUR_FLAGS, OBJ / "hook")
     load = OBJ / "hook" / "load.obj"
     defined, undefined = defined_and_undefined(src_objs)
@@ -545,7 +561,8 @@ def cmd_check(args: argparse.Namespace) -> None:
     if not TABLE.exists():
         print(f"hooks: no {TABLE.relative_to(ROOT)}; {len(rows)} of the first game's functions have a pair")
         return
-    objs = sorted((OBJ / "src").glob("*.obj"))
+    files = sources(rows)       # others may have been compiled alone (objects)
+    objs = [o for o in sorted((OBJ / "src").glob("*.obj")) if files is None or f"{o.stem}.cpp" in files]
     if objs:
         defined, undefined = defined_and_undefined(objs)
         check(rows, functions(defined))
