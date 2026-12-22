@@ -2650,11 +2650,22 @@ void Class_00734448::FUN_004f5480()
             }
         } else {
             int done = DAT_00780ed4->FUN_0042ee60();
-            if (done != field_2a8) {
+            int all = DAT_00780ed4->FUN_0042ee40();
+            if (done != field_2a8 || all != field_2a4) {
                 field_2a8 = done;
-                field_154 = field_2a4 - done;
-                if (field_220)
-                    field_220->FUN_00630d40(field_154);
+                if (all != field_2a4) {
+                    field_2a4 = all;
+                    field_150 = all;
+                    field_154 = all - done;
+                    if (field_220) {
+                        field_220->FUN_00630c60(0, all);
+                        field_220->FUN_00630d40(field_154);
+                    }
+                } else {
+                    field_154 = field_2a4 - done;
+                    if (field_220)
+                        field_220->FUN_00630d40(field_154);
+                }
             }
             int held = DAT_00780ed4->FUN_0042ee80();
             if (held != field_2ac) {

@@ -83,6 +83,7 @@ __forceinline void construct(Class_0073b8b0 *list)
 {
     list->FUN_00630e60();
     construct_window_array(&list->field_78);
+    construct_window_array(&list->field_8c);
     construct_window_array(&list->field_a0);
     construct_window_array(&list->field_b4);
     list->field_c8 = -1;
@@ -165,6 +166,7 @@ __forceinline void construct(Class_0073b1bc *window)
     window->field_6c = 0;
     window->field_74 = 0;
     construct_window_array(&window->field_78);
+    window->field_8c = 0;
     set_vftable(window, &Class_0073b1bc::vftable);
 }
 

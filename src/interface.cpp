@@ -20,6 +20,7 @@
 #include "dialog.h"
 #include "spans.h"
 
+extern "C" int FUN_00569c90();         // the minimap drawn anew (src/mapview.cpp)
 extern "C" int DAT_00a3ea10;            // bits; 2: it's one of several machines
 extern "C" int DAT_00745420;            // 3 and up: no game is shown
 extern "C" int DAT_00759f2c;            // the tick
@@ -1178,6 +1179,7 @@ void Class_00730f90::FUN_0048f790(int number, int other, int change)
     other_name.init();
     int own = player_number(field_8);
     if (DAT_00767a6c[number] && DAT_00767a6c[other]) {
+        FUN_00569c90();
         int levels = 0;
         for (int i = 0; i < 4; i++)
             if (DAT_00767aac[i])
