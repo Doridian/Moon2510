@@ -2537,16 +2537,26 @@
 004d3330	FUN_004d3330	match
 004d3340	FUN_004d3340	match
 004d3350	FUN_004d3350	match
+004d3360	FUN_004d3360	equiv	order of the fields' stores; the five tips and the three rectangles are cleared by memset or loops in ours
 004d3550	Class_00733ce4::FUN_004d3550	match
+004d3580	FUN_004d3580	equiv	registers and the tips' loop: the original keeps the index on the stack, tests no pointer twice
+004d38e0	FUN_004d38e0	equiv	registers and the order of the first stores; equivcheck reaches 67% and differs only in how many arguments it guesses one virtual call to pop, the rest read
 004d3b20	FUN_004d3b20	match
 004d3b50	FUN_004d3b50	match
 004d53b0	FUN_004d53b0	match
+004d53e0	FUN_004d53e0	equiv	registers, and the subtraction's order
+004d5490	FUN_004d5490	equiv	registers and the walks' inline releases (0x495fc0's calls), read twice; equivcheck agrees where its calls keep memory
 004d5e10	FUN_004d5e10	match
 004d5e40	FUN_004d5e40	match
 004d5e70	FUN_004d5e70	match
 004d5ea0	FUN_004d5ea0	match
 004d5ed0	FUN_004d5ed0	match
+004d6fd0	FUN_004d6fd0	equiv	a second null test before the tips' delete, dropped by the original's compiler; order
+004d71d0	FUN_004d71d0	equiv	registers; the list's walk keeps its index in a register in ours
+004d7370	FUN_004d7370	equiv	registers and the walk's index; equivcheck: one run of 528 stops at a leftover return address on the stack
 004d7540	FUN_004d7540	match
+004d7570	FUN_004d7570	equiv	registers in the list's walk
+004d7780	FUN_004d7780	equiv	registers in the list's walk
 004d7e90	FUN_004d7e90	match
 004d7ec0	FUN_004d7ec0	match
 004d8090	FUN_004d8090	match
@@ -2559,6 +2569,9 @@
 004d8bc0	FUN_004d8bc0	match
 004d8bf0	FUN_004d8bf0	match
 004d8c20	FUN_004d8c20	match
+004d8c50	FUN_004d8c50	match
+004d8d50	FUN_004d8d50	equiv	order of a load and the unit's bit read whole, not by its byte
+004d8ea0	FUN_004d8ea0	equiv	registers; the original joins the tails of the two texts of a disabled unit, and of the two of ammunition
 004d93c0	FUN_004d93c0	match
 004d93f0	FUN_004d93f0	match
 004d9420	FUN_004d9420	match
@@ -2570,10 +2583,13 @@
 004d9540	FUN_004d9540	match
 004d9570	FUN_004d9570	match
 004d95a0	Class_00733ce4::FUN_004d95a0	match
+004d9630	FUN_004d9630	equiv	registers around the by-value strings
 004d97f0	FUN_004d97f0	match
 004d9820	FUN_004d9820	match
 004d9850	FUN_004d9850	match
+004d9880	FUN_004d9880	equiv	the two branches' shared tails: the original joins the calls that show and hide the bars
 004d9ad0	Class_00733ce4::FUN_004d9ad0	match
+004d9c50	FUN_004d9c50	equiv	registers, and the rectangle copied whole
 004da6a0	FUN_004da6a0	match
 004da6d0	FUN_004da6d0	match
 004da700	FUN_004da700	match
@@ -2677,6 +2693,7 @@
 004e2a90	Class_00733ce4::FUN_004e2a90	match
 004e2ae0	Class_00733ce4::FUN_004e2ae0	match
 004e2b20	Class_00733ce4::FUN_004e2b20	match
+004e30a0	FUN_004e30a0	equiv	registers; the tips' loop keeps the array's address in a local in the original
 004e3240	Class_00733ce4::FUN_004e3240	match
 004e3320	Class_00733ce4::FUN_004e3320	match
 004e3360	Class_00733ce4::FUN_004e3360	match
@@ -2705,6 +2722,7 @@
 004e4fe0	Class_00733da8::FUN_004e4fe0	match
 004e5270	Class_00733da8::FUN_004e5270	match
 004e52a0	Class_00733da8::FUN_004e52a0	match
+004e5550	FUN_004e5550	equiv	registers; equivcheck differs only in how many arguments it guesses one virtual call to pop, the rest read
 004e5760	FUN_004e5760	match
 004e6000	Class_00733da8::FUN_004e6000	match
 004e6260	Class_00733da8::FUN_004e6260	match
@@ -2740,6 +2758,7 @@
 004ec1f0	FUN_004ec1f0	match
 004ec220	FUN_004ec220	match
 004ec250	FUN_004ec250	match
+004ec280	FUN_004ec280	equiv	the branches' order and the tails joined by the original's compiler
 004ec5f0	FUN_004ec5f0	match
 004ec620	FUN_004ec620	match
 004ec650	FUN_004ec650	match
@@ -2789,6 +2808,7 @@
 004ef8a0	Class_00733fdc::FUN_004ef8a0	match
 004ef8d0	Class_00733fdc::FUN_004ef8d0	match
 004ef910	Class_00733fdc::FUN_004ef910	match
+004ef920	FUN_004ef920	equiv	registers in the walk and the insertion; equivcheck agrees in the 87% it reaches
 004efc00	Class_007340e4::FUN_004efc00	match
 004efc20	Class_007340e4::FUN_004efc20	match
 004efc50	Class_007340e4::FUN_004efc50	match
@@ -2849,6 +2869,7 @@
 004f26a0	FUN_004f26a0	match
 004f26f0	Class_007343b0::FUN_004f26f0	match
 004f27a0	Class_007343b0::FUN_004f27a0	match
+004f28d0	FUN_004f28d0	equiv	the messages' tests in another order (a switch), and the pages' loops' shared tails
 004f2b90	Class_007343b0::FUN_004f2b90	match
 004f2c30	Class_007343b0::FUN_004f2c30	match
 004f2c40	Class_007343b0::FUN_004f2c40	equiv	the same operations; the places' array is read again after a removal and kept in a register, ours reads it each time around
@@ -2893,6 +2914,7 @@
 004f61d0	Class_00734448::FUN_004f61d0	match
 004f61e0	Class_00734448::FUN_004f61e0	match
 004f6220	Class_00734448::FUN_004f6220	match
+004f6300	FUN_004f6300	equiv	registers in the two appends, and their shared tail
 004f6510	FUN_004f6510	match
 004f6540	FUN_004f6540	match
 004f6570	FUN_004f6570	match
@@ -2914,6 +2936,7 @@
 004f7230	Class_00734550::FUN_004f7230	match
 004f7240	Class_00734550::FUN_004f7240	match
 004f74e0	Class_00734550::FUN_004f74e0	match
+004f7600	FUN_004f7600	equiv	the switches' tables: ours reads the two bits into a local; registers
 004f77a0	FUN_004f77a0	match
 004f77d0	FUN_004f77d0	match
 004f7870	FUN_004f7870	match
