@@ -301,7 +301,7 @@ extern "C" int __stdcall FUN_0066b970(Class_0073b1bc *window, unsigned message, 
             button->FUN_0062b4b0(tip);
         }
         Class_0073ae94 **mesh = &meshes[9];
-        for (int i = 9; i--;) {         // the array's destructor
+        for (int i = 9; i; i--) {         // the array's destructor
             --mesh;
             if (*mesh)
                 (*mesh)->FUN_005efa20();

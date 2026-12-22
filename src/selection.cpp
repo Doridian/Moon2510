@@ -1746,7 +1746,7 @@ int Class_00730f90::FUN_00490300(int group)
         to->field_4.FUN_00496290(made.field_4.field_8, -1, 1);
         Type_00490d20 *out = to->field_4.field_4;
         const Type_00490d20 *from = made.field_4.field_4;
-        for (int count = made.field_4.field_8; count--;)
+        for (int count = made.field_4.field_8; count; count--)
             *out++ = *from++;
         place = last;
         made.field_4.FUN_00496470();

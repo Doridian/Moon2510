@@ -352,7 +352,7 @@ public:
 template <class T>
 __forceinline void give_up_elements(T **elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (*elements)
             (*elements)->give_up();
 }

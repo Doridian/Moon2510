@@ -151,7 +151,7 @@ public:
     }
     static __forceinline void destruct_elements(Class_0072dd94 **elements, int count)
     {
-        for (; count--; elements++)
+        for (; count; count--, elements++)
             ((Type_00404820 *)elements)->FUN_00404820(0);
     }
 
@@ -175,7 +175,7 @@ public:
     }
     static __forceinline void let_go(Class_0072dd94 **elements, int count)
     {
-        for (; count--; elements++)
+        for (; count; count--, elements++)
             if (*elements)
                 (*elements)->give_up();
     }

@@ -353,7 +353,7 @@ void Class_0073c828::FUN_0065b300(int record)
 
 __forceinline void destroy_elements(Class_0073c824 **elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (*elements)
             (*elements)->less();
 }

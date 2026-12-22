@@ -228,7 +228,7 @@ void Class_0073ab3c::FUN_00588000()
     }
     if (field_1f8.field_4) {
         Type_0058f7a0 *gone = field_1f8.field_4;
-        for (int count = field_1f8.field_8; count--; gone++)
+        for (int count = field_1f8.field_8; count; count--, gone++)
             gone->FUN_0058ff90();
         FUN_0071e2bc(field_1f8.field_4);
         field_1f8.field_4 = 0;
@@ -348,13 +348,13 @@ void Class_0073ab3c::FUN_0058dd80(Class_0072c744 *unit)
 static __forceinline void construct_plans(Type_0058f470 *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (elements)
             elements->FUN_0057d380();
 }
 static __forceinline void destroy_plans(Type_0058f470 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->FUN_00590100(0);
 }
 
@@ -409,7 +409,7 @@ static __forceinline void insert_plan(Class_0073ab80 *array, int index,
         construct_plans(&array->field_4[index], 1);
     }
     int count = 1;
-    while (count--) {
+    for (; count; count--) {
         (index++ + array->field_4)->FUN_0058fda0(plan);
     }
 }
@@ -614,17 +614,17 @@ int Class_0073ab3c::FUN_0057a430(int a)
 
 static __forceinline void delete_elements(Class_0073d150 **elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         ((Type_00404820 *)elements)->FUN_00404820(0);
 }
 static __forceinline void delete_elements(Type_0058edd0 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         ((Type_00404820 *)elements)->FUN_00404820(0);
 }
 static __forceinline void delete_elements(Type_0058f070 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->FUN_00590080(0);
 }
 
@@ -1227,7 +1227,7 @@ static __forceinline void remove_plain(A *array, int index)
 {
     int move = array->field_8 - (index + 1);
     Class_0073d150 **gone = &array->field_4[index];
-    for (int count = 1; count--; gone++)
+    for (int count = 1; count; count--, gone++)
         ByDestructor::let_go(gone);
     if (move)
         memcpy(&array->field_4[index], &array->field_4[index + 1], move * sizeof *array->field_4);

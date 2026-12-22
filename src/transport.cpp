@@ -46,8 +46,7 @@ extern "C" int __stdcall FUN_00464ae0(int major, int minor);
 // The pool of the lights (src/pool.cpp)
 extern "C" void *__stdcall FUN_00460b30(unsigned size);
 
-// Whether a building can stand: with its entrance there, and one of kind 0x1b
-extern "C" BYTE __stdcall FUN_00428600(const Type_004127b0 *position, int direction, int a);
+// Whether a building of kind 0x1b can stand
 extern "C" int __stdcall FUN_0043fc90(int what, int x, int y, int layer,
                                       const Type_004127b0 *position, const RECT *edges, int a, int b);
 
@@ -789,9 +788,10 @@ int Class_00738d7c::FUN_00555100(int a)
     return 1;
 }
 
-static __forceinline int entrance_fits(const Type_004127b0 &position, int direction)
+static __forceinline int entrance_fits(Class_0072c744 *building, const Type_004127b0 &position,
+                                       int direction)
 {
-    return FUN_00428600(&position, direction, 0) != 0;
+    return building->FUN_00428600(&position, direction, 0) != 0;
 }
 
 static __forceinline int tile_fits(int x, int y, const Type_004127b0 &position,
@@ -805,7 +805,7 @@ int Class_00738d7c::FUN_00555a50()
     if (field_114)
         return field_114->FUN_0041e4c0(field_124, field_130, field_134, 0, 1, 0) != 0;
     if (field_124->field_fc != 0x1b)
-        return entrance_fits(Type_004127b0(field_130, field_134, 0), field_138 >> 6);
+        return entrance_fits(field_124, Type_004127b0(field_130, field_134, 0), field_138 >> 6);
     return tile_fits(field_130, field_134, Type_004127b0(0, 0, 0),
                      &FUN_00477690()->FUN_004c82b0()->field_8);
 }
@@ -964,7 +964,7 @@ Class_007398f0 *Class_007398f0::FUN_00556f10(unsigned flags)
     set_vftable(&field_12c, &Class_00733ca0::vftable);
     if (field_12c.field_4) {
         Class_0073d150 **element = field_12c.field_4;
-        for (int count = field_12c.field_8; count--; element++)
+        for (int count = field_12c.field_8; count; count--, element++)
             let_go(*element);
         FUN_0071e2bc(field_12c.field_4);
         field_12c.field_4 = 0;
