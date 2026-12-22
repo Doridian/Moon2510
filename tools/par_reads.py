@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Where the map objects' code reads their parameters (make par-reads).
 
-A map object (Class_00730aec and every class on it, config/classes.tsv)
+A map object (Class_00730aec, 0074c3a0 in Lost Souls, and every class on it, config/classes.tsv)
 keeps its parameter entry's values at +0x10 (docs/FORMATS.md, "What the
 values are"): value n is the word at +0x10's 4*n. This tool decompiles every
 function in those classes' vtables and finds each read of a value through
@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import os
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -35,11 +34,10 @@ import par  # noqa: E402
 if TYPE_CHECKING:
     from ghidra.program.model.pcode import Varnode
 
-ROOT = Path(__file__).resolve().parent.parent
-CLASSES = ROOT / "config" / "classes.tsv"
-VTABLES = ROOT / "build" / "map" / "vtables.tsv"
-OUT = ROOT / "build" / "map" / "par_reads.tsv"
-MAP_OBJECT = "00730aec"
+CLASSES = genv.CONFIG / "classes.tsv"
+VTABLES = genv.MAP_DIR / "vtables.tsv"
+OUT = genv.MAP_DIR / "par_reads.tsv"
+MAP_OBJECT = par.KIND_CLASSES[0]
 VALUES = 0x10           # a map object's field holding its values
 
 

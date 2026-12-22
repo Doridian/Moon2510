@@ -43,8 +43,9 @@ NO_INDEX = 0xFFFFFFFF    # a collection's word: kept unless it's this (0x4ba7d0)
 
 # The schema (docs/FORMATS.md, "What the values are"), from the static
 # registrations at 0x4bb180-0x4bccf0. 0x4bd4e0 checks the loaded entries
-# against it, at the end of 0x4b9d40, and the load fails if one doesn't meet
-# it.
+# against it, at the end of 0x4b9d40, which doesn't look at its answer. Lost
+# Souls' (0x4bbc70-0x4bd9e0, checked by 0x4be190, called at the end of
+# 0x4baa50) is the same but for the 0x202 struct, four words longer.
 #
 # KIND_SIZES (0x4bcda0: kind, size): an entry whose value 0 has all of a
 # kind's bits makes an object of a class on that kind (the class whose slot 0
@@ -52,7 +53,8 @@ NO_INDEX = 0xFFFFFFFF    # a collection's word: kept unless it's this (0x4ba7d0)
 # itself, at least as many for one built on it (0x4bd6b0). The kinds are the
 # classes' slot 0 constants; a class's bits include its base's.
 KIND_SIZES: dict[int, int] = {
-    0x0: 0x38, 0x1: 0x54, 0x2: 0x4c, 0x101: 0x7c, 0x102: 0x94, 0x201: 0x60, 0x202: 0xb0,
+    0x0: 0x38, 0x1: 0x54, 0x2: 0x4c, 0x101: 0x7c, 0x102: 0x94, 0x201: 0x60,
+    0x202: 0xb0 if game.NAME == "e2150" else 0xc0,
     0x401: 0x54, 0x402: 0x5c, 0x801: 0x60, 0x802: 0x64, 0x1002: 0x4c, 0x10004: 0xe4,
     0x10101: 0x148, 0x10201: 0x60, 0x10401: 0x90, 0x20201: 0x60, 0x20401: 0x5c,
     0x40101: 0x84, 0x40401: 0x98, 0x80101: 0x80, 0x80401: 0x84, 0x100401: 0x54,
@@ -95,6 +97,17 @@ KIND_CLASSES: dict[int, str] = {
     0x1c00101: "007377f4", 0x2040101: "0073933c", 0x2100401: "0072c21c",
     0x2c00101: "0072d2e4", 0x4040101: "007398f0", 0x4c00101: "00731b44",
     0x8c00101: "00735bc4", 0x80000000: "00739ec0",
+} if game.NAME == "e2150" else {   # Lost Souls', found the same way; two kinds are new
+    0x0: "0074c3a0", 0x1: "00753810", 0x2: "0074abc8", 0x101: "00746770", 0x102: "00748c90",
+    0x201: "0074ec48", 0x202: "00751368", 0x401: "0074a080", 0x402: "007498a0", 0x801: "0074d000",
+    0x802: "0074cae8", 0x1002: "00755580", 0x10004: "0074e868", 0x10101: "00747940",
+    0x10201: "00748070", 0x10401: "0074dc00", 0x20101: "0074f1e8", 0x20201: "00754458",
+    0x20401: "0074b0e8", 0x40101: "00755a98", 0x40401: "0074bc70", 0x80101: "007531c0",
+    0x80401: "00752c18", 0x100401: "0074a620", 0xc00101: "0074e1e0", 0x1020201: "00746df8",
+    0x1020401: "0074b690", 0x1040101: "007560d8", 0x1100401: "007578c8", 0x1c00101: "00753dc8",
+    0x2040101: "00756728", 0x2100401: "00747398", 0x2c00101: "00748610", 0x4040101: "00756d68",
+    0x4c00101: "0074d5a0", 0x8c00101: "00751ef0", 0x80000000: "007573b8", 0x2002: "007549f8",
+    0x40c00101: "00754f10",
 }
 # Groups of these types (a group's second word) hold data, not objects: the
 # kinds' checks skip them (0x4bd6b0, 0x4bd790).
@@ -253,6 +266,7 @@ class Params:
     groups: list[Group] = field(default_factory=list)
     items_index: int = NO_INDEX
     items: list[Item] = field(default_factory=list)
+    rest: bytes = b""           # after the last item, where the reader stops: a zero byte in two of Lost Souls'
 
     def pack(self) -> bytes:
         out = bytearray(struct.pack("<II", MAGIC, self.word))
@@ -262,7 +276,7 @@ class Params:
         out += struct.pack("<II", len(self.items), self.items_index)
         for i in self.items:
             i.pack(out)
-        return bytes(out)
+        return bytes(out + self.rest)
 
 
 def parse(data: bytes, what: str = "parameters") -> Params:
@@ -274,16 +288,19 @@ def parse(data: bytes, what: str = "parameters") -> Params:
     p.groups = [Group.read(r) for _ in range(n)]
     n, p.items_index = r.u32(), r.u32()
     p.items = [Item.read(r) for _ in range(n)]
-    if r.at != len(data):
-        raise FormatError(f"{what}: {len(data) - r.at} bytes after the last record")
+    p.rest = data[r.at:]
+    if p.rest.strip(b"\0") or len(p.rest) > 1:
+        raise FormatError(f"{what}: {len(p.rest)} bytes after the last record")
     return p
 
 
-def schema_problems(p: Params) -> list[str]:
+def schema_problems(p: Params) -> tuple[list[str], list[str]]:
     """Where the entries don't meet the schema, as 0x4bd4e0 checks it (and
     0x4ba3d0 before it: names unique), and with the id after each name -1,
-    as the file holds it."""
+    as the file holds it; and the names that no entry has, whose ids stay -1
+    (0x4bd790)."""
     problems: list[str] = []
+    missing: list[str] = []
     names: set[bytes] = set()
     for g in p.groups:
         for e in g.entries:
@@ -300,7 +317,7 @@ def schema_problems(p: Params) -> list[str]:
         if not isinstance(name, bytes) or id_ != NO_ID:
             problems.append(f"{e.name!r}: words {i}, {i + 1} aren't a name and -1 ({what})")
         elif name and name not in names:
-            problems.append(f"{e.name!r}: word {i} names no entry ({what})")
+            missing.append(f"{e.name!r}: word {i} names no entry ({what})")
 
     for g in p.groups:
         if g.b in DATA_TYPES:
@@ -331,7 +348,7 @@ def schema_problems(p: Params) -> list[str]:
             if g.b == t:
                 for e in g.entries:
                     ref(e, at, name)
-    return problems
+    return problems, missing
 
 
 def as_json(p: Params) -> dict[str, object]:
@@ -383,8 +400,8 @@ def cmd_schema(args: argparse.Namespace) -> None:
             words = f"{size // 4} words" if size is not None else "no struct of its own"
             cls = KIND_CLASSES.get(kind, "?")
             print(f"  kind {kind:#010x}: {n:4} entries, class {cls}, {words}")
-        problems = schema_problems(p)
-        for problem in problems:
+        problems, missing = schema_problems(p)
+        for problem in problems + missing:
             print(f"  {problem}")
         print(f"  {'meets the schema' if not problems else f'{len(problems)} problems'}")
 
@@ -438,12 +455,13 @@ def cmd_refs(args: argparse.Namespace) -> None:
 
 
 def cmd_check(args: argparse.Namespace) -> None:
-    n = records = 0
+    n = records = unnamed = 0
     for arc, path, data in wd.files(".par"):
         p = parse(data, f"{arc}:{path}")
         if p.pack() != data:
             raise SystemExit(f"par-check: {arc}:{path} doesn't write back byte for byte")
-        problems = schema_problems(p)
+        problems, missing = schema_problems(p)
+        unnamed += len(missing)
         if problems:
             raise SystemExit(f"par-check: {arc}:{path} doesn't meet the schema: {problems[0]}"
                              f" ({len(problems)} in all)")
@@ -452,7 +470,7 @@ def cmd_check(args: argparse.Namespace) -> None:
     if not n:
         raise SystemExit("par-check: no parameters (make import first)")
     print(f"par-check: {n} files, {records} records, parse exactly, meet the schema and write"
-          f" back byte for byte")
+          f" back byte for byte" + (f"; {unnamed} names in them that no entry has" if unnamed else ""))
 
 
 def main() -> None:
