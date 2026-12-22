@@ -2055,7 +2055,7 @@ void Class_0073ab3c::FUN_00586120(Class_0072c744 *a, Class_0072c744 *building)
 
 void Class_0073ab3c::FUN_00585110(Class_0072c744 *building)
 {
-    FUN_005857b0(building->field_24.field_0 >> 8, building->field_24.field_2 >> 8, building);
+    FUN_005857b0(high_byte(building->field_24.field_0), high_byte(building->field_24.field_2), building);
 }
 
 // 0x5784a0's, inline
@@ -2302,13 +2302,13 @@ void Class_0073ab3c::FUN_00580070()
             {
                 int most = patroller(this, i)->FUN_0049bd90_s93();
                 int least = patroller(this, i)->FUN_0049bd90_s91();
-                command->field_10[0] = clamped((patroller(this, i)->field_24.field_0 >> 8) - 4
+                command->field_10[0] = clamped((high_byte(patroller(this, i)->field_24.field_0)) - 4
                     + next_random() % 8, least, most);
             }
             {
                 int most = patroller(this, i)->FUN_0049bd90_s94();
                 int least = patroller(this, i)->FUN_0049bd90_s92();
-                command->field_10[1] = clamped((patroller(this, i)->field_24.field_2 >> 8) - 4
+                command->field_10[1] = clamped((high_byte(patroller(this, i)->field_24.field_2)) - 4
                     + next_random() % 8, least, most);
             }
             command->field_10[2] = 0;

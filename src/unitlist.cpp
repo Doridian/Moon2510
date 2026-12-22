@@ -740,8 +740,8 @@ void Class_00733594::FUN_004c3370(int found)
                 --i;
             } else {
                 Class_00730aec *unit = field_114[i].field_0;
-                int x = unit->field_24.field_0 >> 8;
-                int y = unit->field_24.field_2 >> 8;
+                int x = high_byte(unit->field_24.field_0);
+                int y = high_byte(unit->field_24.field_2);
                 int layer = unit->field_24.field_4 >> 13;
                 field_114[i].field_c = occupant(x, y, layer);
                 if (field_114[i].field_c != 4 && field_114[i].field_c)
@@ -772,8 +772,8 @@ void Class_00733594::FUN_004c3370(int found)
 void Class_00733594::FUN_004c3680()
 {
     for (int i = 0; i < field_114.field_8; ++i) {
-        int x = field_114.field_4[i].field_0->field_24.field_0 >> 8;
-        int y = field_114.field_4[i].field_0->field_24.field_2 >> 8;
+        int x = high_byte(field_114.field_4[i].field_0->field_24.field_0);
+        int y = high_byte(field_114.field_4[i].field_0->field_24.field_2);
         int layer = field_114.field_4[i].field_0->field_24.field_4 >> 13;
         if (field_114.field_4[i].field_c != 4 && field_114.field_4[i].field_c)
             set_occupant(x, y, layer, field_114.field_4[i].field_c);
@@ -819,8 +819,8 @@ int Class_00733594::FUN_004c51b0(int index, unsigned __int64 route, int x, int y
 int Class_00733594::FUN_004c5560(Class_00732c54 *regions, unsigned __int64 route,
                                  Class_0072b6fc *unit)
 {
-    int x = unit->field_24.field_0 >> 8;
-    int y = unit->field_24.field_2 >> 8;
+    int x = high_byte(unit->field_24.field_0);
+    int y = high_byte(unit->field_24.field_2);
     int layer = unit->field_24.field_4 >> 13;
     DWORD kind = unit->field_10[38] >> 3 & 7;
     if (!unit->FUN_0040def0())
@@ -978,8 +978,8 @@ int Class_00733594::FUN_004c37c0(int index)
     Type_004c25a0 *element = &field_114.field_4[index];
     Class_00730aec *unit = element->field_0;
     Class_00730aec *first = field_114.field_4->field_0;
-    if ((unit->field_24.field_0 >> 8) - (first->field_24.field_0 >> 8) == element->field_4.field_0
-        && (unit->field_24.field_2 >> 8) - (first->field_24.field_2 >> 8) == element->field_4.field_2
+    if ((high_byte(unit->field_24.field_0)) - (high_byte(first->field_24.field_0)) == element->field_4.field_0
+        && (high_byte(unit->field_24.field_2)) - (high_byte(first->field_24.field_2)) == element->field_4.field_2
         && !((first->field_24.field_4 ^ unit->field_24.field_4) & ~0x1fff))
         return 1;
     return 0;
@@ -1111,8 +1111,8 @@ static inline int apart(int a, int b)
 int Class_00733594::FUN_004c4d30(int x, int y)
 {
     Class_00730aec *first = field_114.field_4->field_0;
-    int down = apart(first->field_24.field_2 >> 8, y);
-    int along = apart(first->field_24.field_0 >> 8, x);
+    int down = apart(high_byte(first->field_24.field_2), y);
+    int along = apart(high_byte(first->field_24.field_0), x);
     if (along < down)
         return along / 2 + down;
     return down / 2 + along;
@@ -1234,12 +1234,12 @@ int Class_00733594::FUN_004c5b40(Class_0072b6fc *unit, Class_0072b6fc *other)
 
 int Class_00733594::FUN_004c6730()
 {
-    return field_114.field_4->field_0->field_24.field_0 >> 8;
+    return high_byte(field_114.field_4->field_0->field_24.field_0);
 }
 
 int Class_00733594::FUN_004c6750()
 {
-    return field_114.field_4->field_0->field_24.field_2 >> 8;
+    return high_byte(field_114.field_4->field_0->field_24.field_2);
 }
 
 int Class_00733594::FUN_004c6770()
@@ -1327,15 +1327,15 @@ void Class_00733594::FUN_004c3840(int x, int y, int layer)
         regions.start();
         __try {
             Class_00730aec *first = field_114.field_4->field_0;
-            field_130 = FUN_00564e10(first->field_24.field_0 >> 8, first->field_24.field_2 >> 8,
+            field_130 = FUN_00564e10(high_byte(first->field_24.field_0), high_byte(first->field_24.field_2),
                                      first->field_24.field_4 >> 13, x, y, layer,
                                      field_154 & 4 ? 2 : field_f8[4] != 0, &speeds, limits, &regions);
         } __except (1) {
             field_130 = 0;
         }
         regions.FUN_0063b4f0(0, -1, 1);
-        field_144 = field_114.field_4->field_0->field_24.field_0 >> 8;
-        field_148 = field_114.field_4->field_0->field_24.field_2 >> 8;
+        field_144 = high_byte(field_114.field_4->field_0->field_24.field_0);
+        field_148 = high_byte(field_114.field_4->field_0->field_24.field_2);
         field_14c = field_114.field_4->field_0->field_24.field_4 >> 13;
         field_138 = x;
         field_13c = y;
@@ -1380,8 +1380,8 @@ void Class_00733594::FUN_004c3840(int x, int y, int layer)
         FUN_004c3680();
         for (i = 0; i < field_114.field_8; ++i) {
             if (!field_114.field_4[i].field_0->IsMoving() && FUN_004c37c0(i)
-                && FUN_004c51b0(i, field_130, field_114.field_4[i].field_0->field_24.field_0 >> 8,
-                                field_114.field_4[i].field_0->field_24.field_2 >> 8,
+                && FUN_004c51b0(i, field_130, high_byte(field_114.field_4[i].field_0->field_24.field_0),
+                                high_byte(field_114.field_4[i].field_0->field_24.field_2),
                                 field_114.field_4[i].field_0->field_24.field_4 >> 13)
                 && !(field_114.field_4[i].field_14 & 0x10))
                 field_114.field_4[i].field_14 |= 8;
@@ -1462,7 +1462,7 @@ int Class_00733594::FUN_004c42c0(int)
                     field_114.field_4[i].field_14 &= ~0x10;
                     field_114.field_4[i].field_14 |= 0x20;
                     Class_0072b6fc *unit = field_114.field_4[i].field_0;
-                    unit->MoveToPoint(unit->field_24.field_0 >> 8, unit->field_24.field_2 >> 8,
+                    unit->MoveToPoint(high_byte(unit->field_24.field_0), high_byte(unit->field_24.field_2),
                                       unit->field_24.field_4 >> 13);
                 }
             }

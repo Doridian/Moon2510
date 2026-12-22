@@ -804,7 +804,7 @@ void Class_0072d8d4::FUN_0044ea00(int x, int y, int z, int a, int b)
 {
     if (values()->field_68 == 2 || values()->field_68 == 9 || b == -2 && values()->field_68 == 7)
         return;
-    if (field_a0 && (WORD)x == field_ae.field_0 >> 8 && (WORD)y == field_ae.field_2 >> 8
+    if (field_a0 && (WORD)x == high_byte(field_ae.field_0) && (WORD)y == high_byte(field_ae.field_2)
         && (WORD)z == field_ae.field_4 >> 13) {
         if (field_68 == 3 || field_68 == 4) {
             field_78 = 0;

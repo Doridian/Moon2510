@@ -310,12 +310,12 @@ void Class_00730aec::FUN_004786d0(int a, int b, int c, int d)
 
 int Class_00730aec::FUN_004786e0()
 {
-    return field_24.field_0 >> 8;
+    return high_byte(field_24.field_0);
 }
 
 int Class_00730aec::FUN_004786f0()
 {
-    return field_24.field_2 >> 8;
+    return high_byte(field_24.field_2);
 }
 
 int Class_00730aec::FUN_00478700()

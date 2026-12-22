@@ -800,7 +800,7 @@ int __stdcall FUN_0043fc90(int work, int x, int y, int layer, const Type_004127b
     if ((DAT_008dc8a0[y][x] >> (layer * 3 + 12) & 7) == 0
         && (layer || kind(DAT_008dc8a0[y][x]) != 5))
         return 1;
-    if (own && x == position->field_0 >> 8 && y == position->field_2 >> 8)
+    if (own && x == high_byte(position->field_0) && y == high_byte(position->field_2))
         return 1;
     return 0;
 }
@@ -832,8 +832,8 @@ int Class_0072d2e4::FUN_00440040()
         field_1a8 = (BYTE)tile_x();
         field_1a9 = (BYTE)tile_y();
     } else if (field_1d0.field_4 != 0xffff
-               && (absolute((field_24.field_0 >> 8) - field_1d0.field_0) == 1
-                   || absolute((field_24.field_2 >> 8) - field_1d0.field_2) == 1)
+               && (absolute((high_byte(field_24.field_0)) - field_1d0.field_0) == 1
+                   || absolute((high_byte(field_24.field_2)) - field_1d0.field_2) == 1)
                && kind(DAT_008dc8a0[field_1d0.field_2][field_1d0.field_0]) == 5) {
         field_1a8 = (BYTE)field_1d0.field_0;
         field_1a9 = (BYTE)field_1d0.field_2;

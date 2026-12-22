@@ -316,8 +316,8 @@ void Class_00733060::FUN_004bdda0(int a)
     if (field_10[0x54 / 4] & BRIDGE) {
         Class_0072b6fc *found = 0;
         unsigned layer = field_24.field_4 >> 13;
-        int y = field_24.field_2 >> 8;
-        int x = field_24.field_0 >> 8;
+        int y = high_byte(field_24.field_2);
+        int x = high_byte(field_24.field_0);
         FUN_005499b0(x, y, layer, (Class_0073d150 **)&found);
         if (!found) {
             Class_0072b6fc *other = found;
@@ -425,8 +425,8 @@ void Class_00733060::FUN_004be9c0(int what, int x, int y, int layer, int facing)
 {
     if (field_10[0x54 / 4] & BRIDGE) {
         if (layer == -1 || y == -1 || x == -1) {
-            x = field_24.field_0 >> 8;
-            y = field_24.field_2 >> 8;
+            x = high_byte(field_24.field_0);
+            y = high_byte(field_24.field_2);
         }
         if (facing == -1)
             facing = field_2a;
@@ -435,8 +435,8 @@ void Class_00733060::FUN_004be9c0(int what, int x, int y, int layer, int facing)
     }
     if (field_10[0x54 / 4] & BROKEN_BRIDGE) {
         if (layer == -1 || y == -1 || x == -1) {
-            x = field_24.field_0 >> 8;
-            y = field_24.field_2 >> 8;
+            x = high_byte(field_24.field_0);
+            y = high_byte(field_24.field_2);
         }
         if (facing == -1)
             facing = field_2a;
@@ -444,8 +444,8 @@ void Class_00733060::FUN_004be9c0(int what, int x, int y, int layer, int facing)
         return;
     }
     if (layer == -1 || y == -1 || x == -1) {
-        x = field_24.field_0 >> 8;
-        y = field_24.field_2 >> 8;
+        x = high_byte(field_24.field_0);
+        y = high_byte(field_24.field_2);
         layer = field_24.field_4 >> 13;
     }
     if (facing == -1)
@@ -504,8 +504,8 @@ void Class_00733060::FUN_004be9c0(int what, int x, int y, int layer, int facing)
 
 void Class_00733060::FUN_004bee90(int a)
 {
-    int x = field_24.field_0 >> 8;
-    int y = field_24.field_2 >> 8;
+    int x = high_byte(field_24.field_0);
+    int y = high_byte(field_24.field_2);
     int layer = field_24.field_4 >> 13;
     int shown = shown_as(field_10);
     if (field_54) {
@@ -539,8 +539,8 @@ Class_00730aec *Class_00733060::FUN_004bf000(int amount, int kinds)
             Class_00733060 *broken = (Class_00733060 *)left;
             int height = field_24.field_4;
             int facing = field_2a;
-            int y = field_24.field_2 >> 8;
-            int x = field_24.field_0 >> 8;
+            int y = high_byte(field_24.field_2);
+            int x = high_byte(field_24.field_0);
             broken->Class_007372b8::FUN_005466c0(x, y, 0, facing, 1);
             broken->field_24.field_4 = height;
             broken->FUN_004be810(4, x, y, facing);
@@ -724,8 +724,8 @@ extern "C" void __stdcall FUN_004bf670(int entry, int x, int y, int next_x, int 
 void Class_00733060::FUN_004bf750()
 {
     int turned = 0;
-    int x = field_24.field_0 >> 8;
-    int y = field_24.field_2 >> 8;
+    int x = high_byte(field_24.field_0);
+    int y = high_byte(field_24.field_2);
     BYTE now = DAT_007464dc[field_2a >> 6][field_c & 0xffff];
     BYTE sides = FUN_004bf360(x, y) | now;
     if (sides == now)
@@ -757,8 +757,8 @@ void Class_00733060::FUN_004bf750()
 void Class_00733060::FUN_004bf850()
 {
     Class_00730aec *object = 0;
-    int x = field_24.field_0 >> 8;
-    int y = field_24.field_2 >> 8;
+    int x = high_byte(field_24.field_0);
+    int y = high_byte(field_24.field_2);
     int left, right, top, bottom;
     RECT edges = DAT_00767abc->field_8;
     cells_around(x, edges.left, edges.right, left, right);
@@ -798,8 +798,8 @@ int Class_00733060::FUN_004bfe60(const Type_004127b0 *place, int on, int *facing
             && !((place->field_2 ^ field_24.field_2) & ~0xff)
             && !((place->field_4 ^ field_24.field_4) & ~0x1fff)) {
             *facing = field_2a;
-            *height = DAT_0095c8b8[field_24.field_4 >> 13][field_24.field_2 >> 8]
-                                  [field_24.field_0 >> 8] + 0x20;
+            *height = DAT_0095c8b8[field_24.field_4 >> 13][high_byte(field_24.field_2)]
+                                  [high_byte(field_24.field_0)] + 0x20;
             return 1;
         }
     } else {
@@ -807,7 +807,7 @@ int Class_00733060::FUN_004bfe60(const Type_004127b0 *place, int on, int *facing
         case 0:
         case 2:
             if (!((field_24.field_0 ^ place->field_0) & ~0xff)
-                && size((place->field_2 >> 8) - (field_24.field_2 >> 8)) == 1
+                && size((high_byte(place->field_2)) - (high_byte(field_24.field_2))) == 1
                 && !((place->field_4 ^ field_24.field_4) & ~0x1fff)) {
                 *facing = (place->field_2 & ~0xff) < (field_24.field_2 & ~0xff) ? 0 : 0x80;
                 return 1;
@@ -815,7 +815,7 @@ int Class_00733060::FUN_004bfe60(const Type_004127b0 *place, int on, int *facing
             break;
         case 1:
         case 3:
-            if (size((place->field_0 >> 8) - (field_24.field_0 >> 8)) == 1
+            if (size((high_byte(place->field_0)) - (high_byte(field_24.field_0))) == 1
                 && !((place->field_2 ^ field_24.field_2) & ~0xff)
                 && !((place->field_4 ^ field_24.field_4) & ~0x1fff)) {
                 *facing = (place->field_0 & ~0xff) < (field_24.field_0 & ~0xff) ? 0xc0 : 0x40;
@@ -845,8 +845,8 @@ int Class_00733060::FUN_004bfb40(Type_004127b0 *place, int on, int *facing)
         place->copy(field_24);
         return 1;
     }
-    int x = field_24.field_0 >> 8;
-    int y = field_24.field_2 >> 8;
+    int x = high_byte(field_24.field_0);
+    int y = high_byte(field_24.field_2);
     int layer = field_24.field_4 >> 13;
     int front_x = 0, front_y = 0, back_x = 0, back_y = 0;
     switch (field_2a >> 6) {

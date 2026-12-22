@@ -67,8 +67,8 @@ int Class_00732688::FUN_004a96c0()
     int turn = 0x80000000;
     int time = 0x80000000;
     int next = 0xff;
-    int x = field_24.field_0 >> 8;
-    int y = field_24.field_2 >> 8;
+    int x = high_byte(field_24.field_0);
+    int y = high_byte(field_24.field_2);
     int layer = field_24.field_4 >> 13;
     DWORD *cell = &DAT_008dc8a0[y][x];
     int here = ground(*cell, layer);
@@ -378,8 +378,8 @@ int Class_00732688::FUN_004ad420()
 {
     int way = (int)field_128 & 7;
     int time = 0x80000000;
-    int x = field_24.field_0 >> 8;
-    int y = field_24.field_2 >> 8;
+    int x = high_byte(field_24.field_0);
+    int y = high_byte(field_24.field_2);
     int layer = field_24.field_4 >> 13;
     BYTE tilt[3] = { 0, 0, 0 };
     FUN_00547c50(x, y, layer);

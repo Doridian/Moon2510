@@ -983,7 +983,7 @@ int Class_00730a1c::FUN_00473190(Class_0072c744 *building)
         if (transport->field_110 == 1)
             return (transport->field_24.field_4 - transport->field_f4.field_4)
                    / transport->field_10[0x7c / 4];
-        int ground = DAT_0099c8b8[building->field_24.field_2 >> 8][building->field_24.field_0 >> 8];
+        int ground = DAT_0099c8b8[high_byte(building->field_24.field_2)][high_byte(building->field_24.field_0)];
         if (ground + 0x1000 >= 0x1f00)
             time = (0x1f00 - transport->field_10[0x88 / 4] - ground)
                    / transport->field_10[0x7c / 4];

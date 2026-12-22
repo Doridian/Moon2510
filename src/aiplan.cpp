@@ -281,8 +281,8 @@ Class_0073d150 *Class_0073ab3c::FUN_0057afd0(const Class_007372b8 *building)
         Class_0073619c *unit = (Class_0073619c *)field_48.field_4[i];
         if (!unit->field_fc.field_0 && !unit->field_d4) {
             int layer = unit->field_24.field_4 >> 13;
-            int y = unit->field_24.field_2 >> 8;
-            int x = unit->field_24.field_0 >> 8;
+            int y = high_byte(unit->field_24.field_2);
+            int x = high_byte(unit->field_24.field_0);
             const unsigned &kind = movement_of(unit);
             const BYTE &number = DAT_0089c8a0[layer][kind & 1][y][x];
             Class_0073d168 *region
@@ -508,7 +508,7 @@ int Class_0073ab3c::FUN_0057d390(int kind, int number, int c, int d, int priorit
 
 static __forceinline void mark(Class_0073ab3c *ai, Class_0072c744 *building, int a)
 {
-    ai->FUN_0057b940(building, building->field_24.field_0 >> 8, building->field_24.field_2 >> 8,
+    ai->FUN_0057b940(building, high_byte(building->field_24.field_0), high_byte(building->field_24.field_2),
                      a);
 }
 
@@ -530,7 +530,7 @@ void Class_0073ab3c::FUN_0057cbd0(int a)
         Class_0072c744 *building = building_at(others, i);
         Class_0072c744 *other = (Class_0072c744 *)building->field_238;
         if (other)
-            FUN_0057b940(other, building->field_24.field_0 >> 8, building->field_24.field_2 >> 8,
+            FUN_0057b940(other, high_byte(building->field_24.field_0), high_byte(building->field_24.field_2),
                          a);
     }
     Class_00730a68 *orders = field_44->FUN_004cb650();
@@ -779,8 +779,8 @@ static __forceinline void add_enemy(Class_0073ab3c *ai, Class_0073d150 *object)
 
 void Class_0073ab3c::FUN_0057be70(Class_0072c744 *building)
 {
-    int building_x = building->field_24.field_0 >> 8;
-    int building_y = building->field_24.field_2 >> 8;
+    int building_x = high_byte(building->field_24.field_0);
+    int building_y = high_byte(building->field_24.field_2);
     for (int dx = -3; dx < 3; dx++)
         for (int dy = -3; dy < 3; dy++) {
             if (!building->FUN_00548850(dx, dy))
@@ -800,8 +800,8 @@ void Class_0073ab3c::FUN_0057be70(Class_0072c744 *building)
                                 for (int i = 0; i < 6; i++)
                                     if (may_build_inline(this, i + 0x11)) {
                                         FUN_0057d390(i + 0x11, i + 0x11,
-                                                     building->field_24.field_0 >> 8,
-                                                     building->field_24.field_2 >> 8, 0);
+                                                     high_byte(building->field_24.field_0),
+                                                     high_byte(building->field_24.field_2), 0);
                                         break;
                                     }
                         }
@@ -830,8 +830,8 @@ static __forceinline void tile_at(Type_004127b0 *point, const Type_004127b0 &pos
 {
     point->field_0 = position.field_0;
     point->field_2 = position.field_2;
-    point->field_0 = point->field_0 >> 8;
-    point->field_2 = point->field_2 >> 8;
+    point->field_0 = high_byte(point->field_0);
+    point->field_2 = high_byte(point->field_2);
     point->field_4 = 0;
 }
 
@@ -976,8 +976,8 @@ extern "C" int __stdcall FUN_0057ebb0(const Class_0072c744 *building, Class_0073
         return 1;
     if (!building)
         return 0;
-    int x = building->field_24.field_0 >> 8;
-    int y = building->field_24.field_2 >> 8;
+    int x = high_byte(building->field_24.field_0);
+    int y = high_byte(building->field_24.field_2);
     int layer = building->field_24.field_4 >> 13;
     for (int column = x - 3; column < x + 3; column++) {
         Class_0073d168 *region = region_at(column, y, layer);
@@ -1157,8 +1157,8 @@ extern "C" int __stdcall FUN_0057e3b0(Class_0072c744 *building, int *x, int *y)
 static __forceinline Class_0073d168 *region_of(Class_00730aec *unit)
 {
     int layer = unit->field_24.field_4 >> 13;
-    int y = unit->field_24.field_2 >> 8;
-    int x = unit->field_24.field_0 >> 8;
+    int y = high_byte(unit->field_24.field_2);
+    int x = high_byte(unit->field_24.field_0);
     const unsigned &kind = movement_of(unit);
     const BYTE &number = DAT_0089c8a0[layer][kind & 1][y][x];
     return (number ? DAT_0089a0a0[y / 16 + layer * 16][x / 16].field_4[number - 1]

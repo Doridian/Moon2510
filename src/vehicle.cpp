@@ -575,7 +575,7 @@ int Class_00732688::FUN_004b2d20(const Type_004127b0 *position)
         int x;
         int y;
         step(x, y, (int)field_128 & 7);
-        if (position->field_0 >> 8 == x && position->field_2 >> 8 == y)
+        if (high_byte(position->field_0) == x && high_byte(position->field_2) == y)
             return 1;
     }
     return 0;
@@ -610,8 +610,8 @@ void Class_00732688::FUN_004b2de0(Type_004127b0 *position, BYTE *facing, int dow
     field_15c = 0;
     FUN_00536610(1);
     if (down) {
-        int x = position->field_0 >> 8;
-        int y = position->field_2 >> 8;
+        int x = high_byte(position->field_0);
+        int y = high_byte(position->field_2);
         int z = position->field_4 >> 13;
         field_11d = y;
         field_11c = x;

@@ -801,9 +801,9 @@ static __forceinline void mark(Class_00730aec *object)
 {
     DWORD flags = object->field_10[22];
     if (flags & 0x10)
-        put(object->field_24.field_0 >> 8, object->field_24.field_2 >> 8, (BYTE)(1 << (object->field_24.field_4 >> 13)));
+        put(high_byte(object->field_24.field_0), high_byte(object->field_24.field_2), (BYTE)(1 << (object->field_24.field_4 >> 13)));
     else if (flags & 0x20)
-        put(object->field_24.field_0 >> 8, object->field_24.field_2 >> 8, 4);
+        put(high_byte(object->field_24.field_0), high_byte(object->field_24.field_2), 4);
 }
 
 void Class_0072f9b0::FUN_0045ebd0()
@@ -851,7 +851,7 @@ extern "C" int __stdcall FUN_0045f480(unsigned entry, const Type_004127b0 *posit
     } else {
         *chosen = entry;
     }
-    if ((DAT_008080a0[position->field_2 >> 8][position->field_0 >> 8]
+    if ((DAT_008080a0[high_byte(position->field_2)][high_byte(position->field_0)]
          & (1 << (position->field_4 >> 13)))
         && once)
         return 0;
@@ -860,7 +860,7 @@ extern "C" int __stdcall FUN_0045f480(unsigned entry, const Type_004127b0 *posit
 
 extern "C" int __stdcall FUN_0045f550(const Type_004127b0 *position)
 {
-    return DAT_008080a0[position->field_2 >> 8][position->field_0 >> 8]
+    return DAT_008080a0[high_byte(position->field_2)][high_byte(position->field_0)]
            & (1 << (position->field_4 >> 13));
 }
 

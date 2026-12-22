@@ -281,8 +281,8 @@ int Class_007372b8::FUN_00546c60(const Type_004127b0 *position, const BYTE *dire
         }
         if (on) {
             on_map(this);
-            int x = field_24.field_0 >> 8;
-            int y = field_24.field_2 >> 8;
+            int x = high_byte(field_24.field_0);
+            int y = high_byte(field_24.field_2);
             BYTE sides = FUN_005486d0(field_14->field_1ac[directions[0] >> 6], x, y);
             int i;
             for (i = 0; i < 3; i++)
@@ -430,8 +430,8 @@ int Class_007372b8::FUN_005487b0(int x, int y, unsigned layer)
     if ((unsigned)(field_24.field_4 >> 13) != layer)
         return 0;
     DWORD footprint = field_14->field_1ac[field_2a >> 6];
-    int column = (footprint >> 30) - (field_24.field_0 >> 8) + x;
-    int row = ((footprint >> 28) & 3) - (field_24.field_2 >> 8) + y;
+    int column = (footprint >> 30) - (high_byte(field_24.field_0)) + x;
+    int row = ((footprint >> 28) & 3) - (high_byte(field_24.field_2)) + y;
     if ((column & ~3) || (row & ~3))
         return 0;
     return (footprint & (1 << (15 - row * 4 - column)) & 0xffff) != 0;
@@ -521,8 +521,8 @@ static __forceinline void stand(int what, int x, int y, int layer)
 void Class_007372b8::FUN_00547380(int what, int x, int y, int layer, int facing)
 {
     if (layer == -1 || y == -1 || x == -1) {
-        x = field_24.field_0 >> 8;
-        y = field_24.field_2 >> 8;
+        x = high_byte(field_24.field_0);
+        y = high_byte(field_24.field_2);
         layer = field_24.field_4 >> 13;
     }
     if (field_54) {
@@ -795,7 +795,7 @@ extern "C" void __stdcall FUN_0054a320(unsigned __int64 bits, int x, int y, RECT
 
 int Class_007372b8::FUN_0054a3e0(int a, int b, int c)
 {
-    return FUN_0054a420(field_24.field_0 >> 8, field_24.field_2 >> 8, field_24.field_4 >> 13,
+    return FUN_0054a420(high_byte(field_24.field_0), high_byte(field_24.field_2), field_24.field_4 >> 13,
                         field_2a, a, b, c);
 }
 
@@ -833,20 +833,20 @@ int Class_007372b8::FUN_0054a420(int x, int y, int layer, BYTE facing, int a, in
 
 int Class_007372b8::FUN_0054a5c0(const Type_004127b0 *from, int kind, Type_004127b0 *found)
 {
-    return FUN_0054a660(field_24.field_0 >> 8, field_24.field_2 >> 8, field_24.field_4 >> 13,
+    return FUN_0054a660(high_byte(field_24.field_0), high_byte(field_24.field_2), field_24.field_4 >> 13,
                         field_2a, from, kind, -1, -1, -1, -1, found);
 }
 
 int Class_007372b8::FUN_0054a610(const Type_004127b0 *from, int kind, int c, int d, int e, int f,
                                  Type_004127b0 *found)
 {
-    return FUN_0054a660(field_24.field_0 >> 8, field_24.field_2 >> 8, field_24.field_4 >> 13,
+    return FUN_0054a660(high_byte(field_24.field_0), high_byte(field_24.field_2), field_24.field_4 >> 13,
                         field_2a, from, kind, c, d, e, f, found);
 }
 
 int Class_007372b8::FUN_0054b2a0(int a, int b, int c)
 {
-    return FUN_0054b2e0(field_24.field_0 >> 8, field_24.field_2 >> 8, field_24.field_4 >> 13,
+    return FUN_0054b2e0(high_byte(field_24.field_0), high_byte(field_24.field_2), field_24.field_4 >> 13,
                         field_2a, a, b, c);
 }
 

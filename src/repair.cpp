@@ -1031,8 +1031,8 @@ int Class_007355e0::FUN_00531520(Class_0072b6fc *object)
     if (object) {
         int a, b, c, d;
         if (is_building(object))
-            ((Class_0072c744 *)object)->FUN_00429e00(object->field_24.field_0 >> 8,
-                object->field_24.field_2 >> 8, object->field_2a, &a, &b, &c, &d);
+            ((Class_0072c744 *)object)->FUN_00429e00(high_byte(object->field_24.field_0),
+                high_byte(object->field_24.field_2), object->field_2a, &a, &b, &c, &d);
         else
             a = b = c = d = -1;
         if (!object->FUN_0054a610(&field_24, field_10[0x98 / 4] >> 3 & 7, a, b, c, d,

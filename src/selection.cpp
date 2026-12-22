@@ -1635,8 +1635,8 @@ int Class_00730f90::FUN_004880f0(const Type_004127b0 *position, int a)
         return 1;
     if (field_210.FUN_00477e00(7) != -1) {
         Class_0072dd94 *command = make_command(7);
-        command->field_10[0] = position->field_0 >> 8;
-        command->field_10[1] = position->field_2 >> 8;
+        command->field_10[0] = high_byte(position->field_0);
+        command->field_10[1] = high_byte(position->field_2);
         command->field_10[2] = !(current_view() ? surface(FUN_00403080(-1)->FUN_004030c0(-1)) : 0);
         clear(command->field_24, DAT_00730f8c);
         FUN_00491770(command, 0);
@@ -1644,14 +1644,14 @@ int Class_00730f90::FUN_004880f0(const Type_004127b0 *position, int a)
         return 1;
     }
     if (field_1e4 == 0xf8) {
-        FUN_004889f0(position->field_0 >> 8, position->field_2 >> 8);
+        FUN_004889f0(high_byte(position->field_0), high_byte(position->field_2));
         if (field_1d4 == 2) {
             field_1d4 = 0;
             field_1e4 = 2;
             FUN_004834c0();
         }
     } else if (field_1e4 >= 0x106 && field_1e4 <= 0x10b) {
-        FUN_004889f0(position->field_0 >> 8, position->field_2 >> 8);
+        FUN_004889f0(high_byte(position->field_0), high_byte(position->field_2));
         if (field_1d4 == 2) {
             field_1d4 = 0;
             field_1e4 = 2;

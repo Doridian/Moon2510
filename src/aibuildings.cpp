@@ -149,10 +149,10 @@ void Class_0073ab3c::FUN_00586280()
                 next_random();
             }
             if (next_random() & 1 && field_44->field_8->field_2c == 1 && count_inline(field_44, 1) > 0)
-                FUN_0057d390(4, -1, building->field_24.field_0 >> 8, building->field_24.field_2 >> 8,
+                FUN_0057d390(4, -1, high_byte(building->field_24.field_0), high_byte(building->field_24.field_2),
                              0xff);
             else
-                FUN_0057d390(1, -1, building->field_24.field_0 >> 8, building->field_24.field_2 >> 8,
+                FUN_0057d390(1, -1, high_byte(building->field_24.field_0), high_byte(building->field_24.field_2),
                              0xff);
         }
     } else
@@ -183,8 +183,8 @@ static __forceinline Class_0072c744 *enemy_building(Class_0073ab3c *ai, int kind
 static __forceinline void fire(Class_0072c744 *launcher, int type, Class_0072c744 *target)
 {
     Class_0072dd94 *command = make_command(type);
-    command->field_10[0] = target->field_24.field_0 >> 8;
-    command->field_10[1] = target->field_24.field_2 >> 8;
+    command->field_10[0] = high_byte(target->field_24.field_0);
+    command->field_10[1] = high_byte(target->field_24.field_2);
     launcher->FUN_005463a0_s346(command);
     release(command);
 }

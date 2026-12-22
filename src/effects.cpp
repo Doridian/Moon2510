@@ -603,13 +603,13 @@ int Class_00736cf8::FUN_005462d0(int x, int y, int z, int facing, int a)
 
 void Class_00736cf8::FUN_00546330(int a)
 {
-    FUN_00547ad0(0x50, field_24.field_0 >> 8, field_24.field_2 >> 8, field_24.field_4 >> 13, 0);
+    FUN_00547ad0(0x50, high_byte(field_24.field_0), high_byte(field_24.field_2), field_24.field_4 >> 13, 0);
     FUN_0040d610(a);
 }
 
 void Class_00736cf8::FUN_00546370(int a)
 {
-    FUN_00547ad0(0x50, field_24.field_0 >> 8, field_24.field_2 >> 8, field_24.field_4 >> 13, a);
+    FUN_00547ad0(0x50, high_byte(field_24.field_0), high_byte(field_24.field_2), field_24.field_4 >> 13, a);
 }
 
 // --- 0x737df8 ---------------------------------------------------------------
@@ -660,8 +660,8 @@ void Class_00737df8::FUN_0054fbd0(int what, unsigned x, unsigned y, unsigned lay
                                   unsigned facing)
 {
     if (layer == -1 || y == -1 || x == -1) {
-        x = field_24.field_0 >> 8;
-        y = field_24.field_2 >> 8;
+        x = high_byte(field_24.field_0);
+        y = high_byte(field_24.field_2);
         layer = field_24.field_4 >> 13;
     }
     BYTE shown = FUN_004be030();
@@ -707,8 +707,8 @@ void Class_00737df8::FUN_0054fbd0(int what, unsigned x, unsigned y, unsigned lay
 int Class_00737df8::FUN_0054fdb0(int a)
 {
     if (field_6c-- == 0) {
-        int x = field_24.field_0 >> 8;
-        int y = field_24.field_2 >> 8;
+        int x = high_byte(field_24.field_0);
+        int y = high_byte(field_24.field_2);
         int layer = field_24.field_4 >> 13;
         field_6c = 10;
         if (DAT_008dc8a0[y][x] >> (layer * 3 + 12) & 7) {

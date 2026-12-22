@@ -765,8 +765,8 @@ int Class_0073619c::FUN_00536db0()
 
 int Class_0073619c::FUN_00536e30(int x, int y)
 {
-    return FUN_00537650(FUN_00537630((field_24.field_0 >> 8) - x),
-                        FUN_00537630((field_24.field_2 >> 8) - y));
+    return FUN_00537650(FUN_00537630((high_byte(field_24.field_0)) - x),
+                        FUN_00537630((high_byte(field_24.field_2)) - y));
 }
 
 // The base's small ones the natives call
