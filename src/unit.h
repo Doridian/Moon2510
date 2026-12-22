@@ -47,8 +47,8 @@ public:
     virtual int FUN_004a7da0_s14();
     virtual int FUN_00547ac0_s15(Class_0073a940 *level);  // a level going (0x40c510)
     virtual void FUN_00476a20(int a);
-    virtual int FUN_00547ac0_s17(int a);
-    virtual int FUN_005e4480(int a, int b);
+    virtual int FUN_00547ac0_s17(Class_0073d150 *object);   // a shot coming at it (0x49cd60)
+    virtual int FUN_005e4480(Class_0073d150 *object, Class_0073d150 *other);    // 0x410b20's
     virtual int FUN_004a7da0_s19();
     virtual void FUN_00477de0(BYTE a);  // its +0x40 set
     virtual void FUN_00477770(int a, Type_004127b0 *position);  // its position, four times
@@ -95,7 +95,10 @@ public:
     virtual int FUN_005463b0_s57();
     virtual WORD GetAmmo();             // GetAmmo's and GetMaxAmmo's
     virtual int FUN_005463b0_s59();
-    virtual int FUN_004778c0(int a, int b, int c, int d, int e, int f, int g);
+    // Hit by a shot at a position, on a part of it or -1: so much harm of so
+    // many kinds, told what its shield held; 1 if it's destroyed
+    virtual int FUN_004778c0(Class_00732114 *shot, const Type_004127b0 *position, int part,
+                             int amount, int kinds, int *held, int now);
     virtual int FUN_004a7da0_s61();
     virtual void FUN_00477900(int a, int b);
     virtual void FUN_00477960();
@@ -575,7 +578,7 @@ public:
     int FUN_0040d870();                 // 12
     void FUN_0040c3d0();                // 14
     void FUN_0040d610(int a);           // 16
-    void FUN_0040dde0(int a);           // 17
+    void FUN_0040dde0(Class_0073d150 *object);  // 17
     void FUN_00411e20();                // 19
     void FUN_00410bb0(int a);           // 20
     Class_00730aec *FUN_0040d0a0(int index);    // 27: a weapon
@@ -652,7 +655,8 @@ public:
     void FUN_00410840();                // the messages 7 and 6, the same way
     void FUN_00410890(int x, int y);    // the message 0x15 at a cell, to its allies too
     void FUN_004109a0(Class_0072b6fc *other);   // it has destroyed the other
-    void FUN_00410b20(int number, int a, int b);    // a weapon's slot 18, by number
+    // A weapon's slot 18, by number
+    void FUN_00410b20(int number, Class_0073d150 *object, Class_0073d150 *other);
     int FUN_00410b80(int column);       // a value of its rank's (0x75e178)
     int FUN_00410c30();                 // +0xce: 0, 1 or 2, a command 7's kind (0x4ca340)
     int FUN_00410c90();                 // whether its player has a better shield for it

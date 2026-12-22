@@ -42,7 +42,7 @@ public:
     BYTE FUN_0045e680(BYTE heading);    // the same with another for the last
     BYTE FUN_0045e6b0();
     int FUN_0045e770();                 // slot 39
-    void FUN_0045e790(int a);           // slot 17
+    void FUN_0045e790(Class_0073d150 *object);  // slot 17
     void FUN_0045e7b0();                // slot 19
     int FUN_0045e7d0(int a);            // slot 40
     WORD FUN_0045ea70();                // slot 58, the first object's

@@ -237,10 +237,10 @@ int Class_0072f50c::FUN_0045e770()
     return own;
 }
 
-void Class_0072f50c::FUN_0045e790(int a)
+void Class_0072f50c::FUN_0045e790(Class_0073d150 *object)
 {
     if (field_44)
-        field_44->FUN_00547ac0_s17(a);
+        field_44->FUN_00547ac0_s17(object);
 }
 
 void Class_0072f50c::FUN_0045e7b0()

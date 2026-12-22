@@ -1514,14 +1514,13 @@ What it showed about the code:
   original's 16-bit compares and its blocks' order; an inline function with the
   same test has neither.
 - VC6 doesn't inline a copy constructor for an argument handed over by value.
-  The game's own is 0x42cb30, so the functions that hand over positions are
-  equivalents: ours take a plain struct (`Type_0042cb30`, `src/position.h`).
+  The game's own is 0x42cb30: `Type_0042cb30` in `src/position.h` declares one,
+  and its name gives the address, so such a call can match.
 
 The equivalents:
 
-- the by-value positions: 0x43fa50, 0x43fbe0, 0x44af60 and 0x44f290;
-- registers and stack slots: 0x44a350, 0x44a6b0, 0x44b8a0, 0x44dc40, 0x44e4b0,
-  0x44e700, 0x450e20, 0x4511b0, 0x455580;
+- registers and stack slots: 0x43fa50, 0x43fbe0, 0x44af60, 0x44a350, 0x44a6b0,
+  0x44b8a0, 0x44dc40, 0x44e4b0, 0x44e700, 0x450e20, 0x4511b0, 0x455580;
 - what a stream returns, stored or tested though nothing looks at it: 0x43a750,
   0x43ab20, 0x44c290, 0x44c400, 0x44d4e0, 0x44d890;
 - a walk's index set to -1 twice in the original, with no call between the two:
@@ -1531,9 +1530,7 @@ The equivalents:
 
 All 30 were also run beside the original's code, on made-up states, with their
 callees stubbed (0x44af60 with 0x44b790 and 0x42cb30 run for real, 0x4511b0
-with 0x455980 and 0x56cee0). They agree, but for bytes nothing reads: the two
-unset ones after a by-value position that 0x43fbe0 and 0x43fa50 hand on, and
-the upper half of the `WORD` 0x4511b0 gives the shots' `FUN_0054b6f0`. 0x44c290
+with 0x455980 and 0x56cee0). They agree, but for bytes nothing reads: the upper half of the `WORD` 0x4511b0 gives the shots' `FUN_0054b6f0`. 0x44c290
 and 0x44df20 needed inputs chosen for them to get past 66% and 40% of their
 blocks; it's 9 of 9 and 91 of 92 now. The weakest checked are 0x44af60 (83 of
 99 blocks), 0x44f560 (335 of 373) and 0x4511b0 (248 of 272).
@@ -2227,6 +2224,47 @@ none for the rest; a loop's or a range's limit is what to check by eye.
   held. And the unused half of a dword (0x5346a0).
 - 0x6f8570 hasn't been settled. 0x5f8480 can't be run: its statics can be
   paired with the original's in two ways.
+### The shots (0x49ba30 to 0x4a5950, `src/shot.cpp`, `src/shotarrays.cpp`)
+
+What a shot (`Class_00732114`, `src/shot.h`) does from tick to tick. It's shot
+at a point (0x49ca20), an object (0x49cd60) or a point of an object's part
+(0x49cfe0), set going by its kind (0x4a1a00 to 0x4a2b90), and moved by the
+function its kind has (`field_78`):
+
+- 1, 3 and 15 (0x49e570) are there at once, and do their harm a share at a time;
+- 6 (0x49e6c0) turns to where it's shot at, then goes there, then straight on;
+  with another `field_80` it follows its target (0x49f280), and so does 9
+  (0x49f970), which falls (17, 0x4a0090) once its target's gone;
+- 7 and 14 (0x4a08a0) go up, are gone for as long as it takes, and come down;
+- 10 (0x4a0490) falls as it goes; 12 and 13 (0x4a1710) and 16 (0x4a1540) go
+  straight; the kinds without one of their own drop (0x4a13e0);
+- 18 (0x49e220) is a wave: those in reach are hit as it comes to them, less the
+  farther they are.
+
+On every new half of a tile, and on each tick while it's close to something,
+0x4a3020 says what's at the next point (0x4a3aa0 for a shot that follows its
+target): nothing, something close, something hit, or the level's edge. A shot
+goes through its own unit and through the units of its player's part, unless
+that's what it was shot at. 0x49d6c0 does the harm to an object, 0x49d8b0 is for
+the ground and what a vehicle laid there, 0x4a47d0 and 0x4a4c90 leave the mark.
+
+Two of the original's own: 0x4a1a00 stores the heading where the slope goes,
+then the slope over it, so the kinds 12 and 13 keep the heading they had; and
+0x49e6c0 tests a flag (`field_11c`) it only ever sets to 0.
+
+The angles are 256 a turn. The directions come from `src/angles.h`, a table of
+arc tangents (0x757140) by the smaller side over the larger; a part of a length
+goes through a `float` in memory and is rounded there, as `nearest` does it.
+
+45 functions, 17 of them matching. The equivalents are the same work with other
+registers and another order of blocks. Each was run beside the original on
+made-up states, and they agree, but for the fourth byte of a facing (three
+bytes) that 0x4a47d0 hands on, which nothing reads. The least reached are
+0x4a5120 (36% of its blocks), 0x4a3020 (72%), 0x4a3aa0 (76%) and 0x49f970 (79%).
+
+Left: 0x49da90 (all around a point) and 0x4a1030 (those that shoot rockets down
+told of one), which need the sorted sets of `src/selection.cpp` in a header, and
+the vehicle's 0x4993f0 to 0x49b120.
 
 ## Probes
 

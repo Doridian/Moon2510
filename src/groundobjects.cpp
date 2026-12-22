@@ -18,9 +18,6 @@ extern "C" Class_0073d150 *const DAT_00732110;
 extern "C" void __stdcall FUN_00461840(void *object);
 extern "C" void __stdcall FUN_0045fe30(void *object);
 
-// The base of the shots' array, by its vtable, which its destructor stores
-class Class_00732650 { public: static const Vftable vftable; };
-
 // A part read and written (src/mapobject.cpp)
 extern "C" int __stdcall FUN_00477350(Class_0073d078 *stream, Class_00733b90 **part);
 extern "C" int __stdcall FUN_004773e0(Class_0073d078 *stream, Class_00733b90 *part);

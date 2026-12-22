@@ -99,18 +99,23 @@ public:
     int FUN_006ffaf0(Class_0073d078 *stream);   // written to one; 1
 };
 
-// A position handed over by value: the original's copy constructor (0x42cb30)
-// makes it where it's pushed; ours has none, so that VC6 copies it itself
+// A position handed over by value: the copy constructor, which VC6 calls where
+// it's pushed, is 0x42cb30 (Type_004127b0's here), whose address its name gives
+// to tools/hook.py
 struct Type_0042cb30 {
+#ifdef PORT
+    Type_0042cb30(const Type_0042cb30 &other)
+        : field_0(other.field_0), field_2(other.field_2), field_4(other.field_4) {}
+#else
+    Type_0042cb30(const Type_0042cb30 &other);
+#endif
     const Type_004127b0 *position() const { return (const Type_004127b0 *)this; }
 
     WORD field_0;
     WORD field_2;
     WORD field_4;
 };
-static __forceinline const Type_0042cb30 &by_value(const Type_004127b0 &position)
-{
-    return *(const Type_0042cb30 *)&position;
-}
+// (a macro: VC6 doesn't inline a function in such an argument)
+#define by_value(position) (*(const Type_0042cb30 *)&(position))
 
 #endif

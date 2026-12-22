@@ -693,11 +693,11 @@ int Class_0072b6fc::HitByLaserWall(int amount)
     return 0;
 }
 
-void Class_0072b6fc::FUN_0040dde0(int a)
+void Class_0072b6fc::FUN_0040dde0(Class_0073d150 *object)
 {
     for (int i = 0; i < 4; i++)
         if (field_78[i])
-            field_78[i]->FUN_00547ac0_s17(a);
+            field_78[i]->FUN_00547ac0_s17(object);
 }
 
 Class_0073d150 *Class_0072b6fc::FUN_0040de10()
@@ -1309,7 +1309,7 @@ void Class_0072b6fc::FUN_004109a0(Class_0072b6fc *other)
     }
 }
 
-void Class_0072b6fc::FUN_00410b20(int number, int a, int b)
+void Class_0072b6fc::FUN_00410b20(int number, Class_0073d150 *object, Class_0073d150 *other)
 {
     if (number != -1) {
         Class_00730aec *weapon = FUN_005463a0(number / 2);
@@ -1317,9 +1317,9 @@ void Class_0072b6fc::FUN_00410b20(int number, int a, int b)
             if (number & 1) {
                 weapon = weapon->FUN_005463a0(0);
                 if (weapon)
-                    weapon->FUN_005e4480(a, b);
+                    weapon->FUN_005e4480(object, other);
             } else
-                weapon->FUN_005e4480(a, b);
+                weapon->FUN_005e4480(object, other);
         }
     }
 }

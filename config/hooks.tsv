@@ -477,9 +477,9 @@
 0043c240	Class_0072d2e4::FUN_0043c240	match
 0043f570	Class_0072d2e4::FUN_0043f570	equiv	where one of the jumps to a shared return 1 goes: to another copy of it than the original's
 0043f8a0	Class_0072d2e4::FUN_0043f8a0	equiv	the order of the work 3's rectangle: its bottom is worked out before its top, the original's top first; registers
-0043fa50	Class_0072d2e4::FUN_0043fa50	equiv	the two positions are handed over by value copied inline, the original's by 0x42cb30, which leaves the two bytes after each unset; registers
+0043fa50	Class_0072d2e4::FUN_0043fa50	equiv	registers
 0043fae0	FUN_0043fae0	match
-0043fbe0	FUN_0043fbe0	equiv	the two positions as in 0x43fa50; registers
+0043fbe0	FUN_0043fbe0	equiv	registers
 0043fc90	FUN_0043fc90	equiv	the blocks' order: the original has the work 4's test before the work 2's; two compares are of the low byte of a register just masked with 15, the original's of all of it, and its other bits are 0
 0044a2c0	Class_0072d2e4::FUN_0044a2c0	match
 0044a350	Class_0072d2e4::FUN_0044a350	equiv	registers and stack slots: the position and the point are the other way round, and the direction is read before the mesh
@@ -505,7 +505,7 @@
 0044aef0	FUN_0044aef0	match
 0044af10	Class_0072d2e4::FUN_0044af10	match
 0044af20	FUN_0044af20	match
-0044af60	Class_0072d2e4::FUN_0044af60	equiv	registers, the by-value positions copied inline where the original calls 0x42cb30, and the end of the work 7 shared from another place
+0044af60	Class_0072d2e4::FUN_0044af60	equiv	registers, and the end of the work 7 shared from another place
 0044b7b0	FUN_0044b7b0	match
 0044b7f0	FUN_0044b7f0	match
 0044b830	FUN_0044b830	match
@@ -551,7 +551,7 @@
 0044eb10	Class_0072d8d4::FUN_0044eb10	match
 0044ed30	Class_0072d8d4::FUN_0044ed30	match
 0044ef20	Class_0072d8d4::FUN_0044ef20	equiv	the walk's index is set to -1 once; the original stores it before the state is tested as well, with no call between the two, and has two registers the other way round after it
-0044f290	Class_0072d8d4::FUN_0044f290	equiv	the walk's index as in 0x44ef20, and the position given to 0x453ce0 is copied inline, the original's by 0x42cb30
+0044f290	Class_0072d8d4::FUN_0044f290	equiv	the walk's index as in 0x44ef20
 0044f560	Class_0072d8d4::FUN_0044f560	equiv	registers and the blocks' order: the original keeps 0 in esi and compares with it, and has the return to the state 4 once where ours has it twice
 00450b40	Class_0072d8d4::FUN_00450b40	equiv	the ends of the first two branches: the original has them in full, ours jumps to the last one's
 00450e20	Class_0072d8d4::FUN_00450e20	equiv	registers, the sort's two copies cleared before they're filled, and their objects let go of inline where the original calls 0x497010
@@ -1117,7 +1117,7 @@
 00471490	Class_00730a1c::FUN_00471490	equiv	an addition's operands are the other way round in one address (the same sum)
 00471650	Class_00730a1c::FUN_00471650	match
 00471660	Class_00730a1c::FUN_00471660	equiv	after the walk, this and the unit are in each other's registers, and the branch for a player with no transport left jumps to the loop's release where the original has a copy of it
-00471870	Class_00730a1c::FUN_00471870	equiv	two positions copied inline instead of by 0x42cb30, registers and stack slots, the first loop's test copied to its end, the arrays' counts tested once more before the walks and an array's size read again; the same calls and stores
+00471870	Class_00730a1c::FUN_00471870	equiv	registers and stack slots, the first loop's test copied to its end, the arrays' counts tested once more before the walks and an array's size read again; the same calls and stores
 00471fb0	FUN_00471fb0	match
 00472030	FUN_00472030	match
 00472070	Class_00730a1c::FUN_00472070	equiv	the base and the index of an address the other way around ([ecx+eax] for [eax+ecx])
@@ -1486,6 +1486,8 @@
 00498700	Class_00731624::FUN_00498700	match
 00498720	Class_00731624::FUN_00498720	match
 00498730	Class_00731624::FUN_00498730	match
+00498770	FUN_00498770	match
+004989d0	FUN_004989d0	match
 00498c60	Class_00731b44::FUN_00498c60	equiv	the order of the constructor's stores: bit 5 of +0xca is read and set in al after the fields are cleared, in cl among them in the original; the same values, none read in between
 00498cf0	Class_00731b44::FUN_00498cf0	match
 00498d90	Class_00731b44::FUN_00498d90	match
@@ -1539,22 +1541,65 @@
 0049b9d0	Class_00731b44::FUN_0049b9d0	match
 0049b9f0	FUN_0049b9f0	match
 0049ba10	Class_00731b44::FUN_0049ba10	match
+0049ba30	Class_00732114::FUN_0049ba30	match
 0049bb80	Class_00732114::FUN_0049bb80	match
 0049bc90	Class_00732114::FUN_0049bc90	match
 0049bda0	Class_00732114::FUN_0049bda0	match
 0049bea0	Class_00732114::FUN_0049bea0	match
 0049c060	Class_00732114::FUN_0049c060	match
 0049c0d0	Class_00732114::FUN_0049c0d0	match
+0049c210	Class_00732114::FUN_0049c210	equiv	VC6 8168 stores the stream calls' results, which nothing reads, at other points; the same calls, in the same order
+0049c600	Class_00732114::FUN_0049c600	equiv	VC6 8168 stores the stream calls' results, which nothing reads, at other points; the same calls, in the same order
+0049ca20	Class_00732114::FUN_0049ca20	match
+0049cd60	Class_00732114::FUN_0049cd60	equiv	one compare of the switch on +0x80 less: 4 and the rest do the same
 0049cfc0	Class_00732114::FUN_0049cfc0	match
 0049cfd0	Class_00732114::FUN_0049cfd0	match
+0049cfe0	Class_00732114::FUN_0049cfe0	equiv	the two rounded parts swapped in their stack slots
 0049d400	Class_00732114::FUN_0049d400	match
 0049d4a0	Class_00732114::FUN_0049d4a0	match
+0049d4c0	Class_00732114::FUN_0049d4c0	match
 0049d6b0	Class_00732114::FUN_0049d6b0	match
+0049d6c0	Class_00732114::FUN_0049d6c0	match
+0049d7b0	Class_00732114::FUN_0049d7b0	match
+0049d8b0	Class_00732114::FUN_0049d8b0	match
 0049e210	Class_00732114::FUN_0049e210	match
+0049e220	Class_00732114::FUN_0049e220	equiv	the same operations in the same order; other registers and stack slots, and an element's offset worked out again
 0049e540	Class_00732114::FUN_0049e540	match
+0049e570	Class_00732114::FUN_0049e570	match
 0049e670	Class_00732114::FUN_0049e670	match
 0049e690	Class_00732114::FUN_0049e690	match
+0049e6c0	Class_00732114::FUN_0049e6c0	equiv	the same steps, calls and roundings; the macro that looks at what's ahead leaves the blocks in another order and other registers
+0049f280	Class_00732114::FUN_0049f280	equiv	the same steps, calls and roundings; the macro that looks at what's ahead leaves the blocks in another order and other registers
+0049f970	Class_00732114::FUN_0049f970	equiv	the same steps, calls and roundings; the macro that looks at what's ahead leaves the blocks in another order and other registers
+004a0090	Class_00732114::FUN_004a0090	equiv	the same steps, calls and roundings; the macro that looks at what's ahead leaves the blocks in another order and other registers
+004a0490	Class_00732114::FUN_004a0490	equiv	the same steps, calls and roundings; the macro that looks at what's ahead leaves the blocks in another order and other registers
+004a08a0	Class_00732114::FUN_004a08a0	equiv	a switch on +0x108 where the original compares in turn; its blocks in another order, the same work in each
 004a1010	Class_00732114::FUN_004a1010	match
+004a13e0	Class_00732114::FUN_004a13e0	equiv	the same operations in the same order; other registers, and the tile's index worked out again where the original keeps it
+004a1540	Class_00732114::FUN_004a1540	equiv	the same operations in the same order; other registers, and the returns shared differently
+004a1710	Class_00732114::FUN_004a1710	equiv	the same steps, calls and roundings; the macro that looks at what's ahead leaves the blocks in another order and other registers
+004a1a00	Class_00732114::FUN_004a1a00	equiv	the same operations in the same order; the object kept in another register, so the distance is worked out in others
+004a1d80	Class_00732114::FUN_004a1d80	equiv	the same operations in the same order; the object kept in another register, so the distance is worked out in others
+004a20d0	Class_00732114::FUN_004a20d0	equiv	the two stores of +0x104 share a tail that the original has twice
+004a22e0	Class_00732114::FUN_004a22e0	equiv	the length's registers swapped
+004a25c0	Class_00732114::FUN_004a25c0	equiv	the two stores of +0x104 share a tail that the original has twice
+004a27c0	Class_00732114::FUN_004a27c0	equiv	the length's registers swapped
+004a2b90	Class_00732114::FUN_004a2b90	equiv	the same operations in the same order; other registers and stack slots
+004a2f70	FUN_004a2f70	match
+004a3020	FUN_004a3020	equiv	the list walks and the releases of what it holds in another order of blocks, other registers and stack slots; the same calls and tests
+004a3aa0	FUN_004a3aa0	equiv	the list walks and the releases of what it holds in another order of blocks, other registers and stack slots; the same calls and tests
+004a45a0	FUN_004a45a0	match
+004a47d0	Class_00732114::FUN_004a47d0	equiv	the mark is made in one place, by an entry chosen first, where the original has it twice, for an object and for the ground
+004a4c90	Class_00732114::FUN_004a4c90	equiv	the same operations in the same order; the angle's cases end in one store where the original has one each
+004a5040	Class_00732114::FUN_004a5040	match
+004a5060	Class_00732114::FUN_004a5060	equiv	two loads before the slot 6 call in another order
+004a5120	Class_00732640::FUN_004a5120	equiv	VC6 8168 stores the stream calls' results, which nothing reads, at other points; the same calls, in the same order; the element's two first values stored in the other order
+004a5290	Class_00732640::FUN_004a5290	match
+004a5300	FUN_004a5300	match
+004a5320	Class_00732640::FUN_004a5320	match
+004a53a0	Class_00732640::FUN_004a53a0	match
+004a5610	Class_00732640::FUN_004a5610	equiv	the same instructions with an element's offset kept in a stack slot more, and other registers
+004a5820	Class_00732640::FUN_004a5820	match
 004a59b0	Class_00732688::FUN_004a59b0	equiv	one register holds the zeros the original keeps in three; the same call and stores
 004a5a10	Class_00732688::FUN_004a5a10	match
 004a5b60	Class_00732688::FUN_004a5b60	match
