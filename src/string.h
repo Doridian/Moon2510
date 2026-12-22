@@ -381,6 +381,10 @@ public:
 
     void LS_00716140(const WCHAR *format, char *arguments);     // formatted (FormatV)
 
+    void LS_00716140(const WCHAR *format, va_list arguments);   // formatted (FormatV)
+    void LS_00716b00();                     // the spaces at its end taken off
+    void LS_00716b70();                     // the spaces at its start taken off
+
     Type_006fe590 *LS_00717cd0(Type_006fe590 *out) const;    // as bytes in the code page, into out
 
     Buffer *field_0;
@@ -507,6 +511,8 @@ extern "C" LSType_00715ff0 *__stdcall LS_00716de0(LSType_00715ff0 *out, const LS
                                                   const LSType_00715ff0 *b);
 extern "C" LSType_00715ff0 *__stdcall LS_00716ea0(LSType_00715ff0 *out, const LSType_00715ff0 *a,
                                                   const WCHAR *b);
+extern "C" Type_006fe590 *__stdcall LS_00717bb0(Type_006fe590 *out, const char *a,
+                                                const Type_006fe590 *b);
 extern "C" LSType_00715ff0 *__stdcall LS_00716f50(LSType_00715ff0 *out, const WCHAR *a,
                                                   const LSType_00715ff0 *b);
 extern "C" Type_006fe590 *__stdcall FUN_006ff780(Type_006fe590 *out, const char *a, const Type_006fe590 *b);

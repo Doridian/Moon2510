@@ -117,3 +117,5 @@
 0073754f	func	wcschr	the C runtime's: the first word equal to the second argument, or 0
 00737578	func	wcstol	the C runtime's: passes its three arguments and 0 on, as strtol does to strtoxl
 00737787	func	swscanf	the C runtime's: makes a string FILE (flags 0x49) of twice wcslen bytes and passes its variable arguments on
+00738bd2	func	_vsnwprintf	the C runtime's: a string FILE (flags 0x42) of twice as many bytes, _output's wide twin, two bytes of 0 after
+00738c41	func	_wtoi	the C runtime's: converts to bytes with WideCharToMultiByte into 20 bytes of stack and calls atol
