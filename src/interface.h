@@ -177,9 +177,13 @@ public:
     virtual unsigned FUN_00404110();
     virtual int LS_004973b0(Class_0073d078 *stream);
     virtual int LS_004974e0(Class_0073d078 *stream);
-    virtual void LS_0047ce30();         // the deleting destructor
+    virtual LSClass_0074c954 *LS_0047ce30(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
+
+    typedef LSType_00488a20 Element;
+    void LS_004981c0(int size, int grow, int release);      // MFC's SetSize
+    void LS_004983b0();                 // the destructor
 
     LSType_00488a20 *field_4;
     int field_8;
