@@ -645,6 +645,7 @@ public:
     __forceinline int is_joined(Class_0072c744 *other);
     __forceinline int distance_to(Class_0072c744 *other);
     __forceinline int shares_with(Class_0072b6fc *other);
+    __forceinline int keeps_apart(Class_0072b6fc *object);
     __forceinline Class_0072dd94 *send_away(Class_0072b6fc *vehicle);
     int FUN_0041ea40();                 // whether there's room for one more carried
     BYTE FUN_0041e4c0(Class_0072c744 *building, int x, int y, int layer, int a, int b);
@@ -1009,5 +1010,17 @@ public:
     int field_2f0;                      // the AI's number for it: a kind of its own in the
                                         // high word (0x5857b0), its number of it in the low
 };
+
+// Whether a building's player lets another's part see it: the part's player's
+// +0x30 and this part's players (+0x24)
+__forceinline int Class_0072c744::shares_with(Class_0072b6fc *other)
+{
+    Class_00733b90 *theirs = other->FUN_00477690();
+    Class_00733b90 *part = FUN_00477690();
+    if (!theirs)
+        return 0;
+    int shared = theirs->field_8->field_30 & part->field_20;
+    return shared;
+}
 
 #endif

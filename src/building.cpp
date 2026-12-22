@@ -2383,18 +2383,6 @@ void Class_0072c744::FUN_0042d6a0(Class_0072c744 *other)
     }
 }
 
-// Whether a building's player lets another's part see it: the part's player's
-// +0x30 and this part's players (+0x24)
-__forceinline int Class_0072c744::shares_with(Class_0072b6fc *other)
-{
-    Class_00733b90 *theirs = other->FUN_00477690();
-    Class_00733b90 *part = FUN_00477690();
-    if (!theirs)
-        return 0;
-    int shared = theirs->field_8->field_30 & part->field_20;
-    return shared;
-}
-
 void Class_0072c744::FUN_0042d920(int x, int y, int other_x, int other_y)
 {
     if (x != -1) {
