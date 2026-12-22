@@ -21,7 +21,6 @@ extern "C" Class_0073b254 DAT_00a3d2b0;
 extern "C" Type_00752078 DAT_00752078;
 extern "C" int DAT_00a3d238;            // the screen's size
 extern "C" int DAT_00a3d23c;
-extern "C" const char DAT_00759e7c[];   // ""
 
 // Where it stands, in its slide: bits 24 to 31 of field_6c
 const DWORD SLIDING = 0xff000000;
@@ -265,35 +264,35 @@ Class_0073badc *Class_0073b1bc::FUN_0062adb0(Class_0073badc *control, int *index
 
 // --- its controls' texts -----------------------------------------------------------------
 
-int Class_0073b1bc::FUN_0062ae70(int id, char *out, unsigned size)
+int Class_0073b1bc::FUN_0062ae70(int id, WCHAR *out, unsigned size)
 {
     Class_0073badc *control = (Class_0073badc *)FUN_0062a140(id);
     *out = 0;
     if (control) {
-        strncpy(out, control->FUN_0062b510(), size);
-        return strlen(out);
+        wcsncpy(out, control->FUN_0062b510(), size);
+        return lstrlenW(out);
     }
     return 0;
 }
 
-int Class_0073b1bc::FUN_0062aec0(int id, Type_006fe590 *out)
+int Class_0073b1bc::FUN_0062aec0(int id, LSType_00715ff0 *out)
 {
     Class_0073badc *control = (Class_0073badc *)FUN_0062a140(id);
     if (control)
         out->assign(control->FUN_0062b510());
     else
-        out->assign(DAT_00759e7c);
+        out->assign(LSDAT_0077ae2c);
     return out->field_0->field_8;
 }
 
-void Class_0073b1bc::FUN_0062af90(int id, const char *text)
+void Class_0073b1bc::FUN_0062af90(int id, const WCHAR *text)
 {
     Class_0073badc *control = (Class_0073badc *)FUN_0062a140(id);
     if (control)
         control->FUN_005463a0_s37(text);
 }
 
-void Class_0073b1bc::FUN_0062afc0(int id, const Type_006fe590 *text)
+void Class_0073b1bc::FUN_0062afc0(int id, const LSType_00715ff0 *text)
 {
     Class_0073badc *control = (Class_0073badc *)FUN_0062a140(id);
     if (control)

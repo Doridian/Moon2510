@@ -17,7 +17,7 @@ extern "C" BYTE DAT_00780df0, DAT_00780bf4, DAT_00780bec, DAT_00780b08, DAT_0078
     if (control) {                                                            \
         START_STATIC(string, guard, 1, destroyed)                             \
         look_up(string, "translateFullDialogInfoGamePaused");                 \
-        Type_006fe590 text;                                                   \
+        LSType_00715ff0 text;                                                   \
         text.init();                                                          \
         if (FUN_0040b030())                                                   \
             share_text(text, string);                                         \
@@ -60,7 +60,7 @@ int Class_00734658::FUN_004f83c0()
     return field_90 == 1;
 }
 
-STATIC_STRING(DAT_00780dec, FUN_004f9010)
+STATIC_TEXT(DAT_00780dec, FUN_004f9010)
 
 void Class_00734658::FUN_004f8f40()
 {
@@ -124,7 +124,7 @@ int Class_00734818::FUN_0050c1e0()
     return 12;
 }
 
-STATIC_STRING(DAT_00780bf0, FUN_0050c780)
+STATIC_TEXT(DAT_00780bf0, FUN_0050c780)
 
 void Class_00734818::FUN_0050c6b0()
 {
@@ -159,7 +159,7 @@ void Class_00734818::FUN_0050c830()
         page->FUN_0050dd40(1);
 }
 
-STATIC_STRING(DAT_00780be8, FUN_0050c940)
+STATIC_TEXT(DAT_00780be8, FUN_0050c940)
 
 void Class_00734818::FUN_0050c860()
 {
@@ -167,7 +167,7 @@ void Class_00734818::FUN_0050c860()
     if (money != field_94) {
         field_94 = money;
         START_STATIC(DAT_00780be8, DAT_00780bec, 1, FUN_0050c940)
-        FUN_00408c50(&DAT_00780be8, "%d", field_94);
+        FUN_00408c50(&DAT_00780be8, L"%d", field_94);
         if (field_98)
             field_98->FUN_0062b8c0(&DAT_00780be8);
     }
@@ -282,7 +282,7 @@ void Class_00734a04::FUN_00513b00(int page)
     FUN_005138f0();
 }
 
-STATIC_STRING(DAT_00780b04, FUN_00513c80)
+STATIC_TEXT(DAT_00780b04, FUN_00513c80)
 
 void Class_00734a04::FUN_00513bb0()
 {
@@ -290,14 +290,14 @@ void Class_00734a04::FUN_00513bb0()
     if (money != field_e4) {
         field_e4 = money;
         START_STATIC(DAT_00780b04, DAT_00780b08, 1, FUN_00513c80)
-        FUN_00408c50(&DAT_00780b04, "%d", field_e4);
+        FUN_00408c50(&DAT_00780b04, L"%d", field_e4);
         if (field_110)
             field_110->FUN_0062b8c0(&DAT_00780b04);
     }
     FUN_005168b0();
 }
 
-STATIC_STRING(DAT_00780afc, FUN_00513d80)
+STATIC_TEXT(DAT_00780afc, FUN_00513d80)
 
 void Class_00734a04::FUN_00513cb0()
 {

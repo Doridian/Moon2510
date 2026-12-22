@@ -350,7 +350,7 @@ void Class_0073cd9c::FUN_006c5970(int a)
 
 extern "C" int __stdcall FUN_00629760(Class_0073b1bc *window, unsigned message, int id, int param);
 extern "C" int __stdcall SaveMisAndLnd(const char *name, const GUID *id, int a);
-extern "C" const char DAT_007544e0[];   // "!%s"
+extern "C" const WCHAR DAT_007544e0[];   // "!%s"
 extern "C" const char DAT_007544e4[];   // "translateEditorInvalidName"
 extern "C" const GUID DAT_0073ded8;     // no id
 
@@ -368,20 +368,24 @@ extern "C" int __stdcall FUN_006b5040(Class_0073b1bc *dialog, unsigned message, 
             return FUN_00629760(dialog, message, id, param);
     } else if (message != 0x501 || id != 0x46c || param != 1)
         return FUN_00629760(dialog, message, id, param);
-    Type_006fe590 name;
+    LSType_00715ff0 name;
     name.init();
     dialog->FUN_0062aec0(0x46c, &name);
     if (!DAT_00a66a2c && name.own_char(0) == '!') {
-        Type_006fe590 invalid;
+        LSType_00715ff0 invalid;
         invalid.init();
-        DAT_00757544(&invalid, DAT_007544e4);
-        FUN_00408c50(&name, DAT_007544e0, invalid.field_0);
+        look_up_text(&invalid, DAT_007544e4);
+        FUN_00408c50(&name, DAT_007544e0, invalid.field_0->field_c);
         dialog->FUN_0062afc0(0x46c, &name);
         invalid.release();
     }
     if (name.field_0->field_8) {
-        DAT_00767abc->SaveLnd(name.field_0->field_c, &DAT_0073ded8, 0);
-        SaveMisAndLnd(name.field_0->field_c, &DAT_0073ded8, 0);
+        Type_006fe590 land;
+        DAT_00767abc->SaveLnd(name.LS_00717cd0(&land)->field_0->field_c, &DAT_0073ded8, 0);
+        land.release();
+        Type_006fe590 mission;
+        SaveMisAndLnd(name.LS_00717cd0(&mission)->field_0->field_c, &DAT_0073ded8, 0);
+        mission.release();
     }
     dialog->FUN_006278e0(-1);
     name.release();
