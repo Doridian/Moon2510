@@ -2271,6 +2271,7 @@ the reports print it (`*` for any hex digits), its values in hex separated
 by commas (`|80` sets bits, `@PATH` copies another cell), and a note. Four
 runs in five then use them. For the path, `CALLEE>arg0+4`, `CALLEE>ecx+4` or
 `CALLEE>[address]` says what a call leaves there (an array's length, say).
+What a call returns is `CALLEE()`; a virtual one, `[[ecx+0]+98]()`.
 
 **How well it does** (December 2026). Of 800 `match` functions, picked by a
 hash, none disagrees; 98% of their blocks are reached. Then 300 functions'
