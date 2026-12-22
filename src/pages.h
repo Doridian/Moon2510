@@ -969,6 +969,7 @@ struct Type_00780ee4 {
     PageArray<int, Class_0072b6a0> field_8;     // the first item each page showed
 
     Type_00780ee4 *FUN_004972e0(unsigned flags);    // the deleting destructor
+    void LS_00498710();                 // and the destructor
 
     __forceinline void destroy()
     {
