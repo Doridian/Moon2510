@@ -428,15 +428,22 @@
 00431220	Class_0072c744::FUN_00431220	match
 004313d0	Class_0072c744::FUN_004313d0	match
 00431550	Class_0072b6a0::FUN_00431550	match
+00431570	Type_00437b30::FUN_00431570	match
 004315d0	Class_0072c744::FUN_004315d0	match
 00431650	Class_0072c744::FUN_00431650	match
 00431740	Class_0072c744::FUN_00431740	match
 004318f0	Class_0072c744::FUN_004318f0	match
 00431940	Class_0072c744::FUN_00431940	match
+00431a80	Class_0072c744::FUN_00431a80	equiv	9044 lets the first of the two arrays' elements go by calls that 8168 has inline; the same calls and stores
+00431d00	Class_0072b6b0::FUN_00431d00	match
+00431d10	Class_0072c744::FUN_00431d10	equiv	8168 lays the frame and the two arms' ends out otherwise; equivcheck reaches 31% of the blocks
+004324b0	Class_0072c744::FUN_004324b0	equiv	9044 has the last SetSize inline and keeps the object, the order's call has another ECX, which it doesn't take; equivcheck: disagrees, 79%, only in that ECX (and one run whose calls change memory)
+00432bd0	Class_0072c744::FUN_00432bd0	equiv	8168 keeps the count in memory; the same calls; an argument that isn't read differs in its unset words
 00432d30	Class_0072c744::FUN_00432d30	match
 00432ea0	Class_0072c744::FUN_00432ea0	equiv	the element walked by one pointer where the original has an index and an offset, and registers
 00433000	Class_0072c744::FUN_00433000	match
 00433130	Class_0072c744::FUN_00433130	match
+00433270	Class_0072c744::FUN_00433270	equiv	8168 keeps the element's offset otherwise; the same calls; an argument that isn't read differs
 00433760	Class_0072c744::FUN_00433760	equiv	registers and stack slots: the cost reloaded into eax and compared in memory, where the original loads both
 00433ad0	Class_0072c744::FUN_00433ad0	match
 00434580	Class_0072c744::FUN_00434580	match
@@ -456,6 +463,8 @@
 00434b10	Class_0072c744::FUN_00434b10	match
 00437920	Class_0072c744::FUN_00437920	equiv	8168 compares the positions' high bytes without widening the words first; the same steps
 00437b30	Type_00437b30::FUN_00437b30	match
+00437b60	Type_00437b30::FUN_00437b60	equiv	8168 has SetSize's arms in another order and memcpy's odd bytes left out; the same calls and stores
+00437d20	Class_0072cd00::FUN_00437d20	equiv	9044 calls some of the elements' constructors and destructors that 8168 has inline; the same stores
 00438150	Class_0072ccf0::FUN_00438150	match
 004381b0	Class_0072cd70::FUN_004381b0	match
 004381d0	Class_0072cd00::FUN_004381d0	equiv	the element's object is kept in a register, not read again; the same calls and stores
