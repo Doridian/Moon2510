@@ -179,7 +179,7 @@ public:
                                         // name or its script edited
     void FUN_004ff070(int button, int a, int b);    // a model's
     void FUN_00500970(Class_00730aec *object);
-    void FUN_00501470(int index, Type_006fe590 *name, int kind);    // a kind of parts' button
+    void FUN_00501470(int index, LSType_00715ff0 *name, int kind);    // a kind of parts' button
     void FUN_00501800(int part);        // a part chosen
     void FUN_00501a60();                // and taken out
     void FUN_00501c40(int kind, int places, int a); // the design changed at a kind of parts
@@ -295,7 +295,7 @@ public:
     }
 
     // A unit's state shown, or none
-    __forceinline void show_state(int shown, const Type_006fe590 &text)
+    __forceinline void show_state(int shown, const LSType_00715ff0 &text)
     {
         Class_0073badc *control = (Class_0073badc *)FUN_0062a140(0x6026);
         if (control) {
@@ -1028,8 +1028,8 @@ public:
     void FUN_005187f0();                // the first list scrolled, the others with it
     void FUN_00518820();                // the second
     void FUN_00518850();                // and the third
-    void FUN_00518880(const Type_006fe590 *text, int what); // a button given
-    void give(const Type_006fe590 *text, int what);         // the same, inline
+    void FUN_00518880(const LSType_00715ff0 *text, int what); // a button given
+    void give(const LSType_00715ff0 *text, int what);         // the same, inline
     void FUN_005188e0(int state);       // the buttons for a player
     void FUN_00518ce0();                // an alliance offered to the player selected,
     void FUN_00518d20();                // made neutral
@@ -1118,7 +1118,7 @@ public:
 
 // A line of a page (0x58 bytes): a number of each player's
 struct Type_00734f00 {
-    Type_006fe590 field_0;              // its text
+    LSType_00715ff0 field_0;              // its text
     int field_4;                        // 1 if it's shown
     unsigned field_8;                   // bits; 0 and 1: a bar shows it, 2: a number,
                                         // 4: the bar's whole is another line's
@@ -1210,17 +1210,17 @@ public:
     int FUN_00520a60();                 // its kind
     // The files and their titles: a mission's saves (0x520a70), the others'
     // (0x5210b0), and a third kind to load (0x521530)
-    void FUN_00520a70(Class_00734fac *files, Class_00734fac *titles, Class_0072b6a0 *numbers,
+    void FUN_00520a70(Class_00734fac *files, LSClass_00751158 *titles, Class_0072b6a0 *numbers,
                       int *seen);
-    void FUN_005210b0(Class_00734fac *files, Class_00734fac *titles, Class_0072b6a0 *numbers,
+    void FUN_005210b0(Class_00734fac *files, LSClass_00751158 *titles, Class_0072b6a0 *numbers,
                       int *seen);
-    void FUN_00521530(Class_00734fac *files, Class_00734fac *titles, Class_0072b6a0 *numbers);
+    void FUN_00521530(Class_00734fac *files, LSClass_00751158 *titles, Class_0072b6a0 *numbers);
     void FUN_00521ea0(Type_006fe590 *out, int number);  // a file's name, for a number
     int FUN_00522610();                 // what a question's answer leads to, once there's one
     void FUN_00522980();                // its list filled
     void FUN_00522bb0();                // saved
     void FUN_00522e10();                // loaded
-    void FUN_005231e0(int question, const Type_006fe590 *text);     // a question asked
+    void FUN_005231e0(int question, const LSType_00715ff0 *text);     // a question asked
 
     Class_0073b1bc *field_90;           // the window it was opened over, held
     int field_94;                       // 1 if it paused the game
@@ -1230,9 +1230,9 @@ public:
                                         // 3 loaded though the land has changed; 0 none
     int field_a4;                       // 1 unless a file has been chosen
     Class_00734fac field_a8;            // the files,
-    Class_00734fac field_bc;            // and their titles, by the list's entries
+    LSClass_00751158 field_bc;            // and their titles, by the list's entries
     Class_0073b8b0 *field_d0;           // the list
-    Type_006fe590 field_d4;             // the title to save with, at first
+    LSType_00715ff0 field_d4;             // the title to save with, at first
     Type_006fe590 field_d8;             // the file to load
     int field_dc;                       // the entry the question is about
 };

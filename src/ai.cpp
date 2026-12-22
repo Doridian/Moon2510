@@ -953,7 +953,7 @@ void Class_0073aa64::FUN_00575520(Class_00730f78 *group, unsigned id)
     Type_00550230 *values = group->entry((WORD)id)->field_18;
     Type_006fe590 text;
     text.init();
-    FUN_00408c50(&text, DAT_00749830, value(values, 21), value(values, 26),
+    LS_004675e0(&text, DAT_00749830, value(values, 21), value(values, 26),
                  value(values, 33), value(values, 32), value(values, 29),
                  value(values, 30), value(values, 22));
     entry.field_0 = id;

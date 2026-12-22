@@ -28,7 +28,7 @@ extern "C" int DAT_00a3c950;            // whether the command was registered
 extern "C" int DAT_00a3c954;            // the briefing shown, by number
 extern "C" int DAT_00a3c958;            // the bits above
 extern "C" const char DAT_00751d20[];   // ShowBriefing
-extern "C" const char DAT_00747eac[];   // the format of a number out of a count
+extern "C" const WCHAR DAT_00747eac[];   // the format of a number out of a count
 
 // A string passed by value: a copy, which who gets it lets go of
 struct Passed_briefing : public LSType_00715ff0 {
@@ -87,7 +87,7 @@ extern "C" void FUN_00624350()
 }
 
 // Which briefing of how many
-static __forceinline void show_number(Class_0073b1bc *dialog, Type_006fe590 &text, int count)
+static __forceinline void show_number(Class_0073b1bc *dialog, LSType_00715ff0 &text, int count)
 {
     FUN_00408c50(&text, DAT_00747eac, DAT_00a3c954 + 1, count);
     dialog->FUN_0062afc0(0x55b, &text);
@@ -140,14 +140,14 @@ extern "C" int __stdcall FUN_00624590(Class_0073b1bc *dialog, int text)
 {
     RECT tab = {0, 0, 0, 0};
     RECT rect = {0, 0, 0, 0};
-    Type_006fe590 words;
+    LSType_00715ff0 words;
     words.init();
     Class_0073ac24 *mission = DAT_00767abc->field_20;
     Class_0073b520 *tabs = (Class_0073b520 *)dialog->FUN_0062a140(0x557);
     tabs->FUN_00667850(&tab);
     Class_0073c5d0 *page = made(&Class_0073c5d0::FUN_0063a450);
     page->FUN_0063a510(0x10000001, &tab, 0);
-    DAT_00757544(&words, DAT_00751d48);
+    look_up_text(&words, DAT_00751d48);
     if (!tabs->FUN_00639730(0, page, words.field_0->field_c, 0)) {
         words.release();
         return 0;
@@ -163,15 +163,15 @@ extern "C" int __stdcall FUN_00624590(Class_0073b1bc *dialog, int text)
     rect.bottom = top + size;
     rect.left = tab.left + size;
     rect.right = rect.left + size * 2;
-    made(&Class_0073b310::FUN_0062bab0)->FUN_0062baf0(DAT_00759e7c, 0x90000000, &rect, page,
+    made(&Class_0073b310::FUN_0062bab0)->FUN_0062baf0(LSDAT_0077ae2c, 0x90000000, &rect, page,
                                                       0x55b, 0);
     rect.left = rect.right + size;
     rect.right = rect.left + size;
-    made(&Class_0073b264::FUN_0062c570)->FUN_0062c660(DAT_00759e7c, 0x90000000, &rect, page,
+    made(&Class_0073b264::FUN_0062c570)->FUN_0062c660(LSDAT_0077ae2c, 0x90000000, &rect, page,
                                                       0x559, DAT_00a3d2ec[LOOK_BEFORE]);
     rect.left = rect.right + half;
     rect.right = rect.left + size;
-    made(&Class_0073b264::FUN_0062c570)->FUN_0062c660(DAT_00759e7c, 0x90000000, &rect, page,
+    made(&Class_0073b264::FUN_0062c570)->FUN_0062c660(LSDAT_0077ae2c, 0x90000000, &rect, page,
                                                       0x558, DAT_00a3d2ec[LOOK_NEXT]);
     if ((unsigned)text > 1) {
         LSType_00715ff0 own;
@@ -189,7 +189,7 @@ extern "C" int __stdcall FUN_00624590(Class_0073b1bc *dialog, int text)
         FUN_00624ad0(page, *mission->FUN_00624580(DAT_00a3c954));
     Class_0073c5d0 *goals = made(&Class_0073c5d0::FUN_0063a450);
     goals->FUN_0063a510(0x10000001, &tab, 0);
-    DAT_00757544(&words, DAT_00751d30);
+    look_up_text(&words, DAT_00751d30);
     if (!tabs->FUN_00639730(1, goals, words.field_0->field_c, 0)) {
         words.release();
         return 0;
@@ -204,7 +204,7 @@ extern "C" int __stdcall FUN_00624590(Class_0073b1bc *dialog, int text)
             Class_0073b310 *mark = made(&Class_0073b310::FUN_0062bab0);
             rect.left = tab.left + height;
             rect.right = rect.left + height;
-            mark->FUN_0062baf0(DAT_00759e7c, 0x90000000, &rect, goals, 0,
+            mark->FUN_0062baf0(LSDAT_0077ae2c, 0x90000000, &rect, goals, 0,
                                DAT_00a3d2ec[LOOK_GOAL]);
             int state = mission->field_50.field_4[i].field_4;
             if (state & GOAL_1) {
@@ -225,7 +225,7 @@ extern "C" int __stdcall FUN_00624590(Class_0073b1bc *dialog, int text)
 
 extern "C" int __stdcall FUN_00624360(Class_0073b1bc *dialog, unsigned message, int a, int b)
 {
-    Type_006fe590 text;
+    LSType_00715ff0 text;
     text.init();
     switch (message) {
     case 1:
@@ -332,7 +332,7 @@ extern "C" void __stdcall FUN_006253a0(Class_0073b1bc *dialog)
                 rect.left = tab.left + size;
                 rect.right = rect.left + size;
                 Class_0073b310 *mark = made(&Class_0073b310::FUN_0062bab0);
-                mark->FUN_0062baf0(DAT_00759e7c, 0x90000000, &rect, page, 0,
+                mark->FUN_0062baf0(LSDAT_0077ae2c, 0x90000000, &rect, page, 0,
                                    DAT_00a3d2ec[LOOK_GOAL]);
                 int state = mission->field_50.field_4[i].field_4;
                 if (state & GOAL_1) {
@@ -356,7 +356,7 @@ extern "C" BYTE DAT_00a3c960;           // bit 0: the window behind is let go of
 extern "C" Class_0073b1bc *DAT_00a3c964;    // the window
 extern "C" Class_0073b1bc *DAT_00a3c968;    // the one behind it
 extern "C" int DAT_00a3c96c;            // bit 0: they're shown
-extern "C" Type_006fe590 *DAT_00a3c97c; // the text
+extern "C" LSType_00715ff0 *DAT_00a3c97c; // the text
 static Class_0073b1bc *const DAT_0073b0e4 = 0;  // none
 
 
@@ -408,7 +408,7 @@ extern "C" int __stdcall FUN_00625900(Class_0073b1bc *dialog, unsigned message, 
             DAT_00a3c968->give_up();
         DAT_00a3c968 = none;
         DAT_00a3c96c &= ~1;
-        Type_006fe590 *text = DAT_00a3c97c;
+        LSType_00715ff0 *text = DAT_00a3c97c;
         if (text) {
             text->destroy();
             FUN_0071e2bc(text);

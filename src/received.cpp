@@ -29,9 +29,9 @@ extern "C" int FUN_0065a920();          // same way
 extern "C" int FUN_0065a940();
 extern "C" void __stdcall FUN_0069ed10(int a);      // the command 0x9e's
 extern "C" void __stdcall FUN_00699610(BYTE *message, int size);    // a message sent
-extern "C" int __stdcall FUN_006595b0(const char *text);    // a text told
-extern "C" void __stdcall FUN_005186e0(Type_006fe590 *text, int colour);    // in a colour,
-extern "C" void __stdcall FUN_00518410(Type_006fe590 *text, int race);      // or a race's
+extern "C" int __stdcall FUN_006595b0(const WCHAR *text);    // a text told
+extern "C" void __stdcall FUN_005186e0(LSType_00715ff0 *text, int colour);    // in a colour,
+extern "C" void __stdcall FUN_00518410(LSType_00715ff0 *text, int race);      // or a race's
 extern "C" void __stdcall FUN_004d1ab0(int player);     // a player's things destroyed
 extern "C" void __stdcall FUN_005d94d0(Type_006fe590 *name, int player);    // a player's file
                                         // read, by its name
@@ -504,26 +504,26 @@ void Class_00730f90::FUN_00492700(const BYTE *bytes, int size, int player)
 
 // What the players are told when one pauses, changes the speed or leaves:
 // the format, the text made of it, and the player's name
-STATIC_STRING(DAT_0076c010, FUN_004937d0)
-STATIC_STRING(DAT_0076c00c, FUN_004937a0)
-STATIC_STRING(DAT_0076c008, FUN_00493770)
-STATIC_STRING(DAT_0076c004, FUN_00493740)
-STATIC_STRING(DAT_0076c000, FUN_00493710)
-STATIC_STRING(DAT_0076bffc, FUN_004936e0)
-STATIC_STRING(DAT_0076bff8, FUN_004936b0)
-STATIC_STRING(DAT_0076bff4, FUN_00493680)
-STATIC_STRING(DAT_0076bfec, FUN_00493650)
-STATIC_STRING(DAT_0076bfe8, FUN_00493620)
-STATIC_STRING(DAT_0076bfe4, FUN_004935f0)
-STATIC_STRING(DAT_0076bfe0, FUN_004935c0)
-STATIC_STRING(DAT_0076bfdc, FUN_00493590)
-STATIC_STRING(DAT_0076bfd8, FUN_00493560)
-STATIC_STRING(DAT_0076bfd4, FUN_00493530)
+STATIC_TEXT(DAT_0076c010, FUN_004937d0)
+STATIC_TEXT(DAT_0076c00c, FUN_004937a0)
+STATIC_TEXT(DAT_0076c008, FUN_00493770)
+STATIC_TEXT(DAT_0076c004, FUN_00493740)
+STATIC_TEXT(DAT_0076c000, FUN_00493710)
+STATIC_TEXT(DAT_0076bffc, FUN_004936e0)
+STATIC_TEXT(DAT_0076bff8, FUN_004936b0)
+STATIC_TEXT(DAT_0076bff4, FUN_00493680)
+STATIC_TEXT(DAT_0076bfec, FUN_00493650)
+STATIC_TEXT(DAT_0076bfe8, FUN_00493620)
+STATIC_TEXT(DAT_0076bfe4, FUN_004935f0)
+STATIC_TEXT(DAT_0076bfe0, FUN_004935c0)
+STATIC_TEXT(DAT_0076bfdc, FUN_00493590)
+STATIC_TEXT(DAT_0076bfd8, FUN_00493560)
+STATIC_TEXT(DAT_0076bfd4, FUN_00493530)
 extern "C" BYTE DAT_0076c014;
 extern "C" BYTE DAT_0076bff0;
 
 #define TELL(format, text, name, player, colour)                                \
-    player->FUN_0046de40((LSType_00715ff0 *)&name);                                                \
+    player->FUN_0046de40(&name);                                                \
     FUN_00518410(&name, player->field_2c);                                      \
     FUN_005186e0(&name, colour);                                                \
     FUN_00408c50(&text, format.field_0->field_c, name.field_0->field_c);        \
@@ -541,7 +541,7 @@ void Class_00730f90::FUN_00492e70(Class_00733b90 *part, Class_0072dd94 *command,
             START_STATIC(DAT_0076c00c, DAT_0076c014, 2, FUN_004937a0)
             START_STATIC(DAT_0076c008, DAT_0076c014, 4, FUN_00493770)
             if (!DAT_0076c010.field_0->field_8)
-                DAT_00757544(&DAT_0076c010, "translateNetMessagePauseOn");
+                look_up_text(&DAT_0076c010, "translateNetMessagePauseOn");
             TELL(DAT_0076c010, DAT_0076c00c, DAT_0076c008, part->field_8, part->field_8->field_38)
         }
         break;
@@ -552,7 +552,7 @@ void Class_00730f90::FUN_00492e70(Class_00733b90 *part, Class_0072dd94 *command,
         START_STATIC(DAT_0076c000, DAT_0076c014, 0x10, FUN_00493710)
         START_STATIC(DAT_0076bffc, DAT_0076c014, 0x20, FUN_004936e0)
         if (!DAT_0076c004.field_0->field_8)
-            DAT_00757544(&DAT_0076c004, "translateNetMessageSpeedUp");
+            look_up_text(&DAT_0076c004, "translateNetMessageSpeedUp");
         if (!most) {
             TELL(DAT_0076c004, DAT_0076c000, DAT_0076bffc, part->field_8, part->field_8->field_38)
         }
@@ -565,7 +565,7 @@ void Class_00730f90::FUN_00492e70(Class_00733b90 *part, Class_0072dd94 *command,
         START_STATIC(DAT_0076bff4, DAT_0076c014, 0x80, FUN_00493680)
         START_STATIC(DAT_0076bfec, DAT_0076bff0, 1, FUN_00493650)
         if (!DAT_0076bff8.field_0->field_8)
-            DAT_00757544(&DAT_0076bff8, "translateNetMessageSpeedDown");
+            look_up_text(&DAT_0076bff8, "translateNetMessageSpeedDown");
         if (!least) {
             TELL(DAT_0076bff8, DAT_0076bff4, DAT_0076bfec, part->field_8, part->field_8->field_38)
         }
@@ -578,7 +578,7 @@ void Class_00730f90::FUN_00492e70(Class_00733b90 *part, Class_0072dd94 *command,
         START_STATIC(DAT_0076bfe4, DAT_0076bff0, 4, FUN_004935f0)
         START_STATIC(DAT_0076bfe0, DAT_0076bff0, 8, FUN_004935c0)
         if (!DAT_0076bfe8.field_0->field_8)
-            DAT_00757544(&DAT_0076bfe8, "translateNetMessageSpeedDefault");
+            look_up_text(&DAT_0076bfe8, "translateNetMessageSpeedDefault");
         if (!same) {
             TELL(DAT_0076bfe8, DAT_0076bfe4, DAT_0076bfe0, part->field_8, part->field_8->field_38)
         }
@@ -597,7 +597,7 @@ void Class_00730f90::FUN_00492e70(Class_00733b90 *part, Class_0072dd94 *command,
                 START_STATIC(DAT_0076bfd8, DAT_0076bff0, 0x20, FUN_00493560)
                 START_STATIC(DAT_0076bfd4, DAT_0076bff0, 0x40, FUN_00493530)
                 if (!DAT_0076bfd8.field_0->field_8)
-                    DAT_00757544(&DAT_0076bfd8, "translateNetworkPlayerXHasLeft");
+                    look_up_text(&DAT_0076bfd8, "translateNetworkPlayerXHasLeft");
                 TELL(DAT_0076bfd8, DAT_0076bfd4, DAT_0076bfdc,
                      DAT_00767a6c[command->field_10[0]],
                      DAT_00767a6c[command->field_10[0]]->field_38)
@@ -691,7 +691,7 @@ void Class_00730f90::FUN_00493d70(const BYTE *bytes, int size, int player)
 }
 
 // The size read and put nowhere, in the parameter's own place
-void Class_00730f90::FUN_00494000(Class_007309d0 *ids, Class_007309e0 *names)
+void Class_00730f90::FUN_00494000(Class_007309d0 *ids, LSClass_0074facc *names)
 {
     if (DAT_00a3ea10 & 4)
         *(volatile int *)&ids = ids->field_8;

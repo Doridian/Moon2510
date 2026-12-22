@@ -368,7 +368,8 @@ extern "C" Class_0073d150 *__stdcall GetUnit_879(Class_0073ac24 *mission, int x,
 
 extern "C" const char DAT_0074a614[];   // ShowArea
 extern "C" const char DAT_0074a5fc[];   // KillArea
-extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, int a, int x, int y, int layer, int b);
+extern "C" void __stdcall LS_004d1d10(Class_0073a940 *level, int a, int x, int y, int layer, int b,
+                                      int c);
 extern "C" void __stdcall FUN_004d0920(Class_0073a940 *level, int a, int x, int y, int layer, int b);
 
 // a below 0x10000; the point (in tiles) in the level, in layer 0 or 1
@@ -387,7 +388,8 @@ extern "C" void __stdcall FUN_004d0920(Class_0073a940 *level, int a, int x, int 
         ReportScriptError_IIIII(report, mission, a, x, y, layer, b);         \
     }
 
-AREA_NATIVE(ShowArea, DAT_0074a614, FUN_004d1560)
+#define SHOW_AREA(level, a, x, y, layer, b) LS_004d1d10(level, a, x, y, layer, b, 0)
+AREA_NATIVE(ShowArea, DAT_0074a614, SHOW_AREA)
 AREA_NATIVE(KillArea, DAT_0074a5fc, FUN_004d0920)
 
 extern "C" const char DAT_0074a620[];   // HideArea
@@ -602,13 +604,17 @@ extern "C" int __stdcall FUN_00572ae0(int index)
 }
 
 // As 0x572280, with -1
+extern "C" int DAT_009d08d4;
+
 extern "C" void __stdcall FUN_00572240(int a, int b)
 {
     if (a >= 0 && a < 4) {
         if (a == 0)
             DAT_009d0900 = b;
-        if (b < DAT_009d0920 && b >= 0)
+        if (b < DAT_009d0920 && b >= 0) {
             FUN_00571f70(a, b, -1);
+            DAT_009d08d4 = 1;
+        }
     }
 }
 
@@ -718,7 +724,7 @@ extern "C" void __stdcall FUN_00591310(int a)
 extern "C" Type_006fe590 *__stdcall FUN_006f5fb0(Type_006fe590 *out, const char *name);
 extern "C" void __stdcall FUN_005d9c30(const char *name);
 extern "C" void __stdcall FUN_00657bf0(int a);
-extern "C" void __stdcall FUN_00657b80(const char *text);
+extern "C" void __stdcall FUN_00657b80(const WCHAR *text);
 
 // The file to 0x5d9c30 if it's found; 0x657b80 either way
 extern "C" void __stdcall FUN_005724d0(const char *name)
@@ -741,7 +747,7 @@ extern "C" void __stdcall FUN_00572b10(int n, int a, int b, int c, int d)
 {
     if (n >= 0 && n <= 8) {
         if (DAT_009d0944)
-            FUN_006ce430(DAT_009d0944, n + 11, a, b, c, d);
+            FUN_006ce430(DAT_009d0944, n + 12, a, b, c, d);
         for (int i = 0; i < 4; i++)
             if (DAT_00767aac[i] && DAT_00767aac[i]->field_20->field_48)
                 FUN_006ce430(DAT_00767aac[i]->field_20->field_48, n + 14, a, b, c, d);
@@ -829,9 +835,9 @@ extern "C" void __stdcall Wind(Class_0073ac24 *mission, int a, int b, int c, int
 // A text by its key to 0x6279d0
 extern "C" void __stdcall FUN_00572470(const char *key)
 {
-    Type_006fe590 text;
+    LSType_00715ff0 text;
     text.init();
-    DAT_00757544(&text, key);
+    look_up_text(&text, key);
     FUN_006279d0(text.field_0->field_c, 0, 0, 0, 0, 0, 0);
     text.release();
 }

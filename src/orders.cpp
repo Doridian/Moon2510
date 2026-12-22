@@ -28,7 +28,7 @@ extern "C" void __stdcall FUN_00699610(BYTE *message, int size);    // a message
 extern "C" void FUN_0065a860();         // the speed, up, down and as at first
 extern "C" void FUN_0065a890();
 extern "C" void FUN_0065a8c0();
-extern "C" int __stdcall FUN_006595b0(const char *text);
+extern "C" int __stdcall FUN_006595b0(const WCHAR *text);
 
 // A part's player's number (0x5371e0), inline
 static inline int player_number(const Class_00733b90 *part)
@@ -552,10 +552,10 @@ extern "C" BYTE DAT_0076c150;
 extern "C" BYTE DAT_0076c148;
 extern "C" BYTE DAT_0076c140;
 extern "C" BYTE DAT_0076c138;
-STATIC_STRING(DAT_0076c14c, FUN_00486270)
-STATIC_STRING(DAT_0076c144, FUN_00486380)
-STATIC_STRING(DAT_0076c13c, FUN_00486490)
-STATIC_STRING(DAT_0076c134, FUN_004865a0)
+STATIC_TEXT(DAT_0076c14c, FUN_00486270)
+STATIC_TEXT(DAT_0076c144, FUN_00486380)
+STATIC_TEXT(DAT_0076c13c, FUN_00486490)
+STATIC_TEXT(DAT_0076c134, FUN_004865a0)
 
 // The game faster, up to 50 ticks a second
 void Class_00730f90::FUN_004862a0()
@@ -569,7 +569,7 @@ void Class_00730f90::FUN_004862a0()
         if (DAT_0074570c) {
             START_STATIC(DAT_0076c144, DAT_0076c148, 1, FUN_00486380)
             if (!DAT_0076c144.field_0->field_8)
-                DAT_00757544(&DAT_0076c144, "translateMessageSpeedUp");
+                look_up_text(&DAT_0076c144, "translateMessageSpeedUp");
             FUN_006595b0(DAT_0076c144.field_0->field_c);
         }
     }
@@ -587,7 +587,7 @@ void Class_00730f90::FUN_004863b0()
         if (DAT_0074570c) {
             START_STATIC(DAT_0076c13c, DAT_0076c140, 1, FUN_00486490)
             if (!DAT_0076c13c.field_0->field_8)
-                DAT_00757544(&DAT_0076c13c, "translateMessageSpeedDown");
+                look_up_text(&DAT_0076c13c, "translateMessageSpeedDown");
             FUN_006595b0(DAT_0076c13c.field_0->field_c);
         }
     }
@@ -605,7 +605,7 @@ void Class_00730f90::FUN_004864c0()
         if (DAT_0074570c) {
             START_STATIC(DAT_0076c134, DAT_0076c138, 1, FUN_004865a0)
             if (!DAT_0076c134.field_0->field_8)
-                DAT_00757544(&DAT_0076c134, "translateMessageSpeedDefault");
+                look_up_text(&DAT_0076c134, "translateMessageSpeedDefault");
             FUN_006595b0(DAT_0076c134.field_0->field_c);
         }
     }
@@ -632,7 +632,7 @@ void Class_00730f90::FUN_00486110()
             } else {
                 START_STATIC(DAT_0076c14c, DAT_0076c150, 1, FUN_00486270)
                 if (!DAT_0076c14c.field_0->field_8)
-                    DAT_00757544(&DAT_0076c14c, "translateNetMessagePauseLimitExeeded");
+                    look_up_text(&DAT_0076c14c, "translateNetMessagePauseLimitExeeded");
                 FUN_006595b0(DAT_0076c14c.field_0->field_c);
             }
         }

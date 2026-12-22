@@ -247,7 +247,7 @@ void Class_0073ab3c::FUN_005881b0()
             text.init();
             FUN_006fead0(&text, DAT_00749d64, owner->FUN_0046de30(), 0);
             // the cast goes when the dialogs take UTF-16
-            FUN_006279d0((const char *)text.field_0->field_c, 0, 0, 0, 0, 0, 1);
+            FUN_006279d0(text.field_0->field_c, 0, 0, 0, 0, 0, 1);
             text.release();
         }
     }
