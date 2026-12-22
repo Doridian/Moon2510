@@ -427,9 +427,9 @@ int Class_0073ca8c::FUN_0066ab10(RECT *rect, unsigned where, Class_0073c898 *loo
         }
         int back = where & 1;           // from the right
         if (back)
-            place.left = place.right - (int)(DAT_00a3d2e0 * 100.0f);
+            place.left = place.right - (int)(DAT_00a3d2e0 * 130.0f);
         else
-            place.right = place.left - (int)(DAT_00a3d2e0 * -100.0f);
+            place.right = place.left - (int)(DAT_00a3d2e0 * -130.0f);
         for (int i = 0; i < count; i++) {
             Class_0073c9f8 *item = field_68.field_4[back ? count - 1 - i : i];
             if (item->field_58 & 0x20000)
@@ -437,7 +437,7 @@ int Class_0073ca8c::FUN_0066ab10(RECT *rect, unsigned where, Class_0073c898 *loo
             if (!item->FUN_0066a100(&place, 0x30, field_1c))
                 return 0;
             if (i < count - 1) {
-                int step = back ? (int)(DAT_00a3d2e0 * -200.0f) : (int)(DAT_00a3d2e0 * 200.0f);
+                int step = back ? (int)(DAT_00a3d2e0 * -260.0f) : (int)(DAT_00a3d2e0 * 260.0f);
                 OffsetRect(&place, step, 0);
             }
         }
