@@ -47,8 +47,7 @@ extern "C" void __stdcall FUN_006ce790(Class_0073d078 *stream, Type_00537590 *ob
     stream->FUN_006ef0b0(object->FUN_004a5110());
 }
 
-// (a record's name is UTF-16 in Lost Souls; src/production.h has it as bytes
-// until its owner changes it)
+// A design's name: the record's own, or one made of its parts
 void Class_0073619c::FUN_00535630()
 {
     FUN_0040cf00();
@@ -58,13 +57,12 @@ void Class_0073619c::FUN_00535630()
     if (id != -1) {
         Class_00732cc0 *record = FUN_00477690()->FUN_005356d0()->FUN_0052d3a0(id);
         if (record)
-            field_118.FUN_00535370((const LSType_00715ff0 *)&record->field_4c);
+            field_118.FUN_00535370(&record->field_4c);
     } else {
         char room[sizeof(Class_00732cc0)];
         Class_00732cc0 *record = (Class_00732cc0 *)room;
         LSType_00715ff0 name;
-        field_118.FUN_00535370((const LSType_00715ff0 *)FUN_0052b650((Type_006fe590 *)&name,
-                                                                     record->FUN_004b92c0(this)));
+        field_118.FUN_00535370(FUN_0052b650(&name, record->FUN_004b92c0(this)));
         name.FUN_0051a310();
         record->FUN_004b9460();
     }

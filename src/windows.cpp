@@ -189,42 +189,6 @@ const int *Class_0073c898::FUN_00629170(WORD state, int kind)
     return values(state, kind);
 }
 
-// A reference held over a call, let go at the end of its block: taken from a
-// slot in memory (copy) or from a value a call returned (set)
-struct HeldSlot {
-    __forceinline HeldSlot() : field_0(0) {}
-    __forceinline HeldSlot(Class_0073c8d0 *window) : field_0(window)
-    {
-        if (field_0)
-            field_0->more();
-    }
-    __forceinline void copy(Class_0073c8d0 *const &window)
-    {
-        Class_0073c8d0 *old = field_0;
-        field_0 = window;
-        if (field_0)
-            field_0->more();
-        if (old)
-            old->less();
-    }
-    __forceinline void set(Class_0073c8d0 *window)
-    {
-        Class_0073c8d0 *old = field_0;
-        field_0 = window;
-        if (field_0)
-            field_0->more();
-        if (old)
-            old->less();
-    }
-    __forceinline ~HeldSlot()
-    {
-        if (field_0)
-            field_0->less();
-    }
-
-    Class_0073c8d0 *field_0;
-};
-
 // --- its children ------------------------------------------------------------------------
 
 Class_0073c8d0 *Class_0073b1bc::FUN_006291e0(int index)

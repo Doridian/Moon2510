@@ -611,7 +611,6 @@ public:
     void FUN_004ce2e0(Class_0072b6fc *a, int b, int c, int d, int e);
     void FUN_004ce310(Class_0072b6fc *a, int count, int speed);
     void LS_004d0bc0(int type, int enabled);    // a command enabled or not
-    void LS_004c9dd0();                 // the best shield there is for each of its units
     void FUN_004ce330(int a, int x, int y, int z, int angle, int number,
                       Class_0073d150 *orderer);
     int LS_004d0ed0(int type);          // whether it's disabled

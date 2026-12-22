@@ -263,7 +263,6 @@ struct Type_0047ae00 {
     // A script's: its number, parameter, key and texts (src/unitcommands.cpp)
     Type_0047ae00 *FUN_005363b0(int command, int parameter, int key, const WCHAR *name,
                                 const WCHAR *second, const WCHAR *description, int c, int d);
-    void FUN_0047ad00();                // the destructor
     // The same inline
     __forceinline Type_0047ae00 *set(int command, int parameter, int key, const WCHAR *name,
                                      const WCHAR *second, const WCHAR *description, int c, int d)
