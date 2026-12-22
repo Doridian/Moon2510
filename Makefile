@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hooks-check replay-check frames-check typecheck progress
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hooks-check replay-check frames-check typecheck progress equivcheck equivcheck-test
 
 all: check
 
@@ -131,6 +131,17 @@ replay-check: hook
 # the skirmish drawn twice by the OpenGL renderer, chosen frames' GL calls and pictures compared
 frames-check: hook
 	$(PY) tools/frames.py check
+
+# our functions run beside the original's in an emulator and compared (docs/HOOK.md, "Running both"):
+# the equiv and fix rows, or FN=NAME|ADDRESS, OBJ=part (src/part.cpp's), STATUS=match SAMPLE=200; V=1, J=jobs
+equivcheck: hook
+	nice -n 10 $(PY) tools/equivcheck.py $(FN) $(if $(OBJ),--obj $(OBJ)) $(if $(STATUS),--status $(STATUS)) \
+		$(if $(SAMPLE),--sample $(SAMPLE)) $(if $(RUNS),--runs $(RUNS)) $(if $(J),-j $(J)) $(if $(V),-v) \
+		$(if $(TREE),--tree $(TREE)) $(if $(BREAK),--break $(BREAK))
+
+# equivcheck itself on made-up functions (the venv, but neither the game nor VC6)
+equivcheck-test:
+	$(PY) tools/equivcheck_test.py
 
 # where the map objects' vtables read their parameter values: build/map/par_reads.tsv (docs/FORMATS.md)
 par-reads:

@@ -2091,6 +2091,143 @@ Left: the big ones (0x65fa40, 0x65f2c0, 0x663830 to 0x665ed0, 0x65de70,
 (0x66a3d0, 0x66a6a0, 0x66ab10, 0x66afa0, 0x66b330), the levels' views
 (0x6589d0, 0x658c30, 0x658e90) and the whole mission window.
 
+## Running both
+
+`make equivcheck` (`tools/equivcheck.py`) runs the original function and our
+compiled one in an x86 emulator (Unicorn, one of the tools' Python packages;
+nothing of it ships), on the same made-up states, many times, and compares
+what each does. It's for the functions marked `equiv`: the replays play only
+some of them, and reading misses things.
+
+```
+make equivcheck                       # every equiv and fix row (some minutes)
+make equivcheck FN=0x41ee30           # one function, by address or name; V=1 for the details
+make equivcheck OBJ=part              # every function of src/part.cpp
+make equivcheck STATUS=match SAMPLE=200
+make equivcheck TREE=../w-other FN=...  # another checkout's objects (after its make hook)
+make equivcheck BREAK=7 SAMPLE=100    # test the tool: break our bytes 7 ways each
+make equivcheck-test                  # the tool on small made-up functions, without the game
+```
+
+**What's run.** Nothing the function calls runs: each call is written down
+and stood in for, both sides getting the same result and the same effects
+for the same call. Memory is made when it's first read, from the run's seed:
+small numbers, flags, the constants the function compares with, or pointers
+to further made-up objects, whose virtual functions are known by where they
+came from. What the original stops at teaches the tool what's a pointer.
+Code and constants are the executable's own, and so is `.data`, but for what
+an instruction stores to and what starts as zero, unless the code shows that
+to be text (a literal's end, an empty string some code scans). The inputs
+are steered: what was read before a branch nobody took is changed until the
+branch goes the other way.
+
+**What's compared.** The calls in order, each one's target, `this` and
+arguments; all memory outside the frame as it stands at each call and at the
+end; the result; the saved registers and the stack. The order of stores
+between two calls, and what's left in the frame, don't count.
+
+- A narrow argument or result counts only in the bytes its type has: VC6
+  leaves whatever was in the rest of the register. Which bytes an argument
+  has comes from what the callee reads and from our declaration. Where the
+  callee reads more than we declare, a difference there is shown softly. So
+  is an upper half that's plainly left over: an address's, or in ours
+  another with other leftovers in the registers.
+- A function we declare `void` fails if it leaves another `eax` than the
+  original does and a direct caller in the original uses it (or hands it on
+  to one that does). If only pointers lead to it, there's a note.
+- `fs:[0]`, the chain of exception handlers, must be put back. Nothing is
+  thrown, so a `__except`'s block isn't reached.
+- What nothing has written (locals before they're set, registers a call has
+  clobbered) has other contents in each of three more runs of the original.
+  What varies among them doesn't count, and a run whose course depends on it
+  is left out.
+- What an argument points at in the frame is compared, as far as the
+  function has written it. The first dword counts, unless the callee was
+  run by itself through all its blocks and never read it. The dwords
+  behind it may be other locals: unless the callee was seen to read them, a
+  difference there is shown softly. Where a callee's runs show that its next
+  argument is the size (the streams' calls), only that many bytes count.
+- `ecx` counts unless the callee's code sets it before reading it.
+- An output the callee's code writes on every path to its return is always
+  filled; one it writes on some paths is, in some runs.
+- Two addresses of constants are the same if all the bytes there are, never
+  if the game writes to them. A difference prints the strings.
+- A static of ours is paired with the original's from where the two
+  functions refer to it. If the pairing isn't plain, the function isn't run.
+- A callee only one side calls, because the other has it inline, is run in
+  both. That's noted under the result.
+
+**What it says.** One line a function, with the blocks reached and the runs
+that ended; more in `build/equivcheck/ADDRESS.txt`, everything in
+`build/equivcheck/results.tsv`.
+
+| verdict | meaning |
+|---|---|
+| `agrees` | no difference, and at least 90% of the blocks of both were reached |
+| `agrees, part` | no difference, but the rest of the code wasn't reached: read that part |
+| `agrees, but` | a difference only if a call changes memory it may not touch, or in something that may not count; the line says which. Read it |
+| `disagrees` | a difference: ours is wrong, or the tool is. The `.txt` has the shortest run that shows it |
+| `differs: fix` | the same for a `fix` row, which is meant to differ |
+| `not run` | with the reason |
+
+A disagreement is only the tool's fault once the original's code shows why.
+0x602090 was taken for a false alarm, two copies of one string, and was a
+wrong string.
+
+**What it can't see.** What a callee makes of its arguments, and anything
+that needs two functions together. A block it doesn't reach (some can't be:
+the inlined half of a `SetSize(0)`, say); the `.txt` lists them. A loop that
+runs for thousands of blocks. The upper bytes of a result we declare
+narrow, or a `void` function's that only virtual calls use. Whether a declared type is right, if both
+sides move the same bytes. Two statics of the same kind exchanged throughout.
+At most four minutes go into one function, so the largest are barely covered
+(0x6f8570: 19%, 0x6f6940: 8%).
+A read of a local that nothing has set, where the original does it too. And
+it runs our function alone, not the hook around it: `make replay-check` is
+still needed.
+
+**When a block isn't reached**, values can be given for a function in
+`config/equivcheck.tsv` (none are yet), one cell a line: the address, the cell's path as
+the reports print it (`*` for any hex digits), its values in hex separated
+by commas (`|80` sets bits, `@PATH` copies another cell), and a note. Four
+runs in five then use them. For the path, `CALLEE>arg0+4`, `CALLEE>ecx+4` or
+`CALLEE>[address]` says what a call leaves there (an array's length, say).
+
+**How well it does** (December 2026). Of 800 `match` functions, picked by a
+hash, none disagrees; 98% of their blocks are reached. Then 300 functions'
+bytes of ours were broken, up to seven ways each, one at a time:
+
+| break | how many | noticed | only softly | missed |
+|---|---|---|---|---|
+| a branch turned round | 394 | 97.7% | 0 | 9 |
+| a comparison off by one | 75 | 74.7% | 1 | 18 |
+| a constant changed | 400 | 91.0% | 5 | 31 |
+| a store dropped | 281 | 96.4% | 2 | 8 |
+| an offset changed | 484 | 95.7% | 2 | 19 |
+| all, in code it reached | 1593 | 96.2% | 9 | 52 |
+| all, in code it didn't | 41 | 17.1% | 1 | 33 |
+
+The misses that were read mostly change nothing a caller can see (a store
+that's written over, a limit that gives the same either way), but not all of
+them were read. So an `agrees` is good evidence for the code it reached, and
+none for the rest; a loop's or a range's limit is what to check by eye.
+
+**What still disagrees** among the `equiv` rows, as far as it was read:
+
+- Real, but small: the last bits of floats, where ours rounds at other
+  points (0x5f30e0, 0x6027a0). 0x609d70, 0x60a2b0 and 0x612be0 were listed
+  here until they were made to round as the original does. 0x61b4c0 to
+  0x61b600 leave another `eax`, as destructors whose result nothing should
+  use.
+- Made-up numbers that are NaN, which compare by the operands' order
+  (0x605700, 0x5f24d0; 0x5f50d0 probably).
+- The tool's: outputs nobody filled. `sscanf` "succeeds" without writing
+  (0x603300, 0x64f300), a stream's read fails (0x56c600), a callee sets an
+  output only sometimes (0x44f560). Each side then uses what its own slot
+  held. And the unused half of a dword (0x5346a0).
+- 0x6f8570 hasn't been settled. 0x5f8480 can't be run: its statics can be
+  paired with the original's in two ways.
+
 ## Probes
 
 The replay harness (docs/ROADMAP.md, phase 2) records the game's state as
