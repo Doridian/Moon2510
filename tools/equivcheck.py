@@ -1413,7 +1413,8 @@ def load_hints() -> tuple[dict[int, list[Hint]], dict[int, dict[int, list[tuple[
     search doesn't find its way by itself. One a line: the function's
     address, the cell's path as the reports print it (* for any hex digits),
     its values, comma-separated, and a note. Or, for the path, what a call
-    leaves somewhere: CALLEE>arg0+4, CALLEE>ecx+4, CALLEE>[address]."""
+    leaves somewhere: CALLEE>arg0+4, CALLEE>ecx+4, CALLEE>[address]. What a
+    virtual call returns is its pointer's path: [[ecx+0]+98]()."""
     out: dict[int, list[Hint]] = {}
     outputs: dict[int, dict[int, list[tuple[int | None, int, list[int]]]]] = {}
     if not HINTS.exists():

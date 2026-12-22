@@ -136,8 +136,10 @@ class Layout:
         if shape == REGS:
             return ("ecx", "edx")[off]
         if shape == RETS:
-            what = off % 16
-            return f"{off // 16:08x}()" + (f".out{what - 2}" if what else "")
+            what, k = off % 16, (off // 16 - CODES) // 16
+            # a call by a pointer: where the pointer is, not the stub made up for it
+            target = self.path(self.code_kinds[k]) if 0 <= k < len(self.code_kinds) else f"{off // 16:08x}"
+            return f"{target}()" + (f".out{what - 2}" if what else "")
         return f"[{self.names[shape]}{'+' if off >= 0 else '-'}{abs(off):x}]"
 
     def kind_of(self, addr: int) -> Kind:

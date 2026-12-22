@@ -47,6 +47,7 @@ public:
     int LS_00550ae0();                  // 399: a tick of its action
     void LS_00551b90();                 // 400: the action asked for taken up
     void LS_00552070();                 // 401: stopped, as its script is
+    void LS_00552340(Class_00731024 *commands); // 395: its script's commands added
     int LS_005526d0(int slot);          // 396: whether it can be given a command
     // What the scripts ask (slots 304 to 320)
     void LS_005527c0(int x, int y, int layer);  // 304 to 306: told to take one from a tile, to
