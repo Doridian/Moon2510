@@ -1162,7 +1162,9 @@ public:
 
     Class_00734e68 *FUN_0051b1e0(Class_00734e4c *parts);    // the constructor
     Class_00734e68 *FUN_0051b2a0(unsigned flags);   // the deleting destructor
-    void FUN_0051b3c0(Class_0073b520 *tabs, int index, int kind);   // made, a page of the tabs
+    int FUN_0051b3c0(Class_0073b520 *tabs, int index, int kind);    // made, a page of the tabs
+    void FUN_0051f460(int *top, int *height);   // where its first line is, and how high each
+    void FUN_0051f5f0();                // its names, its texts and its bars made
     int FUN_0051ef10();                 // its kind
     int FUN_0051ef20(unsigned message, int a, int b);   // a message: whether it's done with
     void FUN_0051f080();                // the time passed, the numbers grown
@@ -1177,17 +1179,22 @@ public:
         field_108 = 0;
     }
 
-    BYTE unknown_94[4];
+    int field_94;                       // which page: 0 the summary, 1 the money, 2 the units,
+                                        // 3 and 4 who destroyed whose units and buildings
     Class_00734e4c *field_98;           // the parts
     Class_00734f00 field_9c;            // the lines
     Class_0072b6a0 field_b0;
     Class_0072b6a0 field_c4;            // the greatest number of each line that's shown
-    BYTE unknown_d8[4];
+    int field_d8;                       // 1 if its columns are no wider than they need
     Controls field_dc;   // the texts
     Controls field_f0;   // and the bars
     int field_104;                      // 1 while the numbers grow
     __int64 field_108;                  // the clock when they began to, 0 at first
 };
+
+// A player's picture shown in a window (__stdcall; src/statisticspages.cpp)
+extern "C" void __stdcall FUN_0051abb0(const Type_004c93a0 *part, Class_0073b1bc *window,
+                                       const RECT *where);
 
 // The statistics (0xb0 bytes; kind 20)
 class Class_00734db4 : public Class_0073b1bc {
