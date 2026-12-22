@@ -3068,15 +3068,56 @@
 00523550	Class_00734fbc::FUN_00523550	match
 005235c0	Class_00734fbc::FUN_005235c0	match
 005235d0	FUN_005235d0	match
+005246a0	Class_00734fac::FUN_005246a0	equiv	registers and order; equivcheck: agrees, 94%, match 90%
+005247f0	Type_005247f0::FUN_005247f0	match
+00524800	Class_00734390::FUN_00524800	equiv	ours adds the windows through an inline SetSize where the original calls one (runs it only as far as that call); equivcheck: agrees, part, 37%, match 37%
+005249e0	Class_00734390::FUN_005249e0	equiv	the same work in other instructions (only there: none; only ours: ret 0x4); equivcheck: agrees, 100%, match 86%
+00524b20	FUN_00524b20	match
+00524b50	Class_00734e4c::FUN_00524b50	match
+00524c30	Class_00733ec0::FUN_00524c30	match
+00524c80	Class_00733d90::FUN_00524c80	match
+00524cf0	Class_00733eb0::FUN_00524cf0	match
+00524d20	Class_00734390::FUN_00524d20	equiv	the same work in other instructions (only there: none; only ours: test; add esp, 0x4; add r, 0x1c); equivcheck: agrees, 96%, match 79%
+00525070	Class_00734e4c::FUN_00525070	equiv	the quicksort's recursion is laid out in another order, and ecx at the order's call through a pointer holds another leftover (a __stdcall function: nothing reads it); equivcheck: disagrees, 74%, match 26%
+005254a0	Class_00733ec0::FUN_005254a0	match
+00525510	Class_00733d80::FUN_00525510	match
+00525550	Class_00733d90::FUN_00525550	match
+005255d0	Class_00733eb0::FUN_005255d0	match
+00525610	Class_00734390::FUN_00525610	match
+005256e0	Class_0073494c::FUN_005256e0	match
+00525750	Class_00734968::FUN_00525750	match
+00525790	Class_00734a9c::FUN_00525790	match
+00525810	Class_00734f00::FUN_00525810	match
+00525920	Class_00734aac::FUN_00525920	match
+005259a0	Class_00733ec0::FUN_005259a0	equiv	the same work in other instructions (only there: test x4; add r, 0x4 x3; dec x3; add esp, 0x4 x2 and more; only ours: xor x2; add esp, 0x8); equivcheck: agrees, 95%, match 70%
+00525b90	Class_0073a9b8::FUN_00525b90	equiv	the same work in other instructions (only there: add r, r; only ours: shl r, 0x1); equivcheck: agrees, 90%, match 92%
+00525ce0	Class_0073494c::FUN_00525ce0	equiv	the same work in other instructions (only there: add r, 0x38 x3; only ours: none); equivcheck: agrees, 95%, match 74%
+00525f80	Class_00734f00::FUN_00525f80	equiv	the same work in other instructions (only there: none; only ours: cmp x3; add esp, 0x4 x3; add r, 0x58); equivcheck: agrees, 96%, match 84%
+005263c0	Type_004c93a0::FUN_005263c0	equiv	registers and order; equivcheck: agrees, 100%, match 94%
+00526460	FUN_00526460	equiv	the same work in other instructions (only there: xor; inc; cmp; only ours: call <name>; add r, 0x4; dec); equivcheck: agrees, but, 100%, match 88%
+005267a0	FUN_005267a0	equiv	registers and order; equivcheck: agrees, 100%, match 91%
+005269f0	Class_00735100::FUN_005269f0	match
+00526a20	Class_00735100::FUN_00526a20	match
+00526aa0	Class_00735100::FUN_00526aa0	match
+00526b00	Class_00735100::FUN_00526b00	equiv	registers and order; equivcheck: agrees, 98%, match 87%
+00526e50	Class_00735100::FUN_00526e50	equiv	registers and order; equivcheck: agrees, 100%, match 95%
+00526ec0	Class_00735100::FUN_00526ec0	equiv	registers and order; equivcheck: agrees, 96%, match 99%
+005271d0	FUN_005271d0	equiv	the same work in other instructions (only there: cmp; xor; inc; add r, 0x8; only ours: sub r, r x2; shl r, 0x2; dec); equivcheck: agrees, 100%, match 43%
 005273f0	FUN_005273f0	equiv	the operands of one address addition are the other way round
 00527460	FUN_00527460	match
+00527560	Class_00735100::FUN_00527560	equiv	the same work in other instructions (only there: call <name> x2; sub esp, 0x74; only ours: test x2; sub esp, 0x78; xor); equivcheck: agrees, 100%, match 53%
 005277b0	Class_00735134::FUN_005277b0	equiv	the original walks the places with pointers kept in other registers and slots, and shares its failing returns (the same tests and calls in the same order)
 005279e0	FUN_005279e0	match
+00527a80	Class_00735100::FUN_00527a80	equiv	the loops keep other values in registers, and ecx at the array's order's call through a pointer holds another leftover (a __stdcall function: nothing reads it); equivcheck: disagrees, 73%, match 27%
 00527d10	Class_00735110::FUN_00527d10	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops (the same reads in the same order)
 00527e90	Class_00735110::FUN_00527e90	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops (the same writes in the same order)
 00527f10	Class_00735110::FUN_00527f10	match
 00528150	Class_00735110::FUN_00528150	match
 005281c0	Class_00735134::FUN_005281c0	equiv	one register is restored a store later than in the original (scheduling; the same stores)
+005283f0	Class_00735134::FUN_005283f0	match
+00528420	Class_00735134::FUN_00528420	equiv	the same work in other instructions (only there: call <name> x8; only ours: dec x2; sub r, 0x14; sub r, 0x18); equivcheck: agrees, 100%, match 69%
+005285e0	Class_00735134::FUN_005285e0	equiv	registers and order; equivcheck: agrees, 100%, match 90%
+005287c0	Class_00735134::FUN_005287c0	equiv	registers and order; equivcheck: agrees, 100%, match 91%
 005289b0	Class_00735134::FUN_005289b0	match
 00528a30	Class_00735134::FUN_00528a30	match
 005294e0	Class_00735134::FUN_005294e0	match
@@ -3151,6 +3192,7 @@
 0052fef0	Class_007355e0::FUN_0052fef0	equiv	what's done with the answer is written once after the switch, where the original has it in each case: VC6 8168 won't inline that much code four times; the same operations
 00530850	Class_007355e0::FUN_00530850	match
 00530900	Class_007355e0::FUN_00530900	match
+00530950	Class_007355e0::FUN_00530950	equiv	the handler's text is tested once after both of its ways, where the original jumps past the test on one; registers; equivcheck: not run (the loop over 0x86 commands is longer than its runs; read against the original), 0%, match 58%
 00530ca0	FUN_00530ca0	match
 00530cc0	Class_007355e0::FUN_00530cc0	match
 00530ce0	FUN_00530ce0	match
@@ -3296,6 +3338,9 @@
 005354d0	Type_006fe590::FUN_005354d0	match
 005354e0	Class_0073d078::FUN_005354e0	equiv	VC6 8168 stores the stream call's unused result before the test for an object, the original after it (one instruction moved)
 00535550	FUN_00535550	equiv	VC6 8168 stores the stream calls' unused results before loading the next value, the original after some of the loads (each is overwritten before the next call)
+00535630	Class_0073619c::FUN_00535630	match
+005356c0	LSType_00715ff0::FUN_005356c0	match
+005356d0	Class_00733b90::FUN_005356d0	match
 005356e0	Class_0073619c::FUN_005356e0	match
 00535700	Class_0073619c::FUN_00535700	match
 00535750	Class_0073619c::FUN_00535750	equiv	VC6 8168 forms the address of the member at +0x24 with lea where the original has mov and add, three times (the same address)
@@ -3333,12 +3378,14 @@
 005360c0	FUN_005360c0	match
 005360e0	Type_006ce670::FUN_005360e0	match
 00536110	Class_0073619c::FUN_00536110	match
+00536180	Class_0073619c::FUN_00536180	match
 00536230	Type_006ce670::FUN_00536230	equiv	VC6 8168 forms the variables' address with lea into eax where the original adds to esi (the same argument)
 00536270	Type_006ce670::FUN_00536270	match
 005362b0	Type_006ce670::FUN_005362b0	match
 005362f0	Type_006ce670::FUN_005362f0	match
 00536330	Type_006ce670::FUN_00536330	match
 00536370	Type_006ce670::FUN_00536370	match
+005363b0	Type_0047ae00::FUN_005363b0	match
 00536560	Class_0073619c::FUN_00536560	match
 005365a0	Type_006fe590::FUN_005365a0	match
 00536610	Class_0073619c::FUN_00536610	match
@@ -3426,9 +3473,22 @@
 00537650	FUN_00537650	match
 00537680	Type_00537590::FUN_00537680	match
 005376a0	Class_00751cf0::FUN_005376a0	match
+005376c0	Class_00736760::FUN_005376c0	match
+00537720	Class_00736760::FUN_00537720	match
+005377f0	Class_00736760::FUN_005377f0	equiv	the same work in other instructions (only there: none; only ours: dec; inc); equivcheck: agrees, 100%, match 55%
+005379a0	FUN_005379a0	equiv	registers and order; equivcheck: agrees, 100%, match 90%
+00537b40	FUN_00537b40	equiv	registers and order; equivcheck: agrees, 100%, match 87%
+00537d20	Class_00736764::FUN_00537d20	match
+00537d50	Class_00736764::FUN_00537d50	match
+00537df0	Class_00736768::FUN_00537df0	match
+00537e60	Class_00736764::FUN_00537e60	equiv	the same work in other instructions (only there: call <name> x3; cmp x2; xor x2; add r, 0x6c; only ours: test x2; dec; inc); equivcheck: agrees, 96%, match 69%
 00538180	FUN_00538180	match
 005381f0	Type_005381f0::FUN_005381f0	match
+005382e0	Type_005381f0::FUN_005382e0	match
+005383f0	Class_0073678c::FUN_005383f0	match
 00538460	Type_005381f0::FUN_00538460	match
+00538560	FUN_00538560	equiv	registers and order; equivcheck: agrees, 100%, match 92%
+00538790	FUN_00538790	equiv	registers and order; equivcheck: agrees, 100%, match 88%
 005389c0	Type_005381f0::FUN_005389c0	match
 00538a60	Type_005381f0::FUN_00538a60	match
 00538b30	Type_005381f0::FUN_00538b30	match
@@ -3485,6 +3545,7 @@
 005437a0	Type_005381f0::FUN_005437a0	match
 005439c0	Type_005381f0::FUN_005439c0	equiv	the arguments of 0x4292d0 are pushed through other registers and two counters are in each other's slot. run beside the original in an emulator, the same results
 00543cf0	Type_005381f0::FUN_00543cf0	match
+00544ee0	Class_0073679c::FUN_00544ee0	match
 00544f50	Class_007367d0::FUN_00544f50	match
 00544fc0	Class_007367d0::FUN_00544fc0	match
 00545070	Class_007367d0::FUN_00545070	equiv	register choice in the loop that loads the meshes, and +0x88 stored first
@@ -5565,6 +5626,7 @@
 006ce6e0	FUN_006ce6e0	match
 006ce730	Type_006ce730::FUN_006ce730	match
 006ce760	Class_0073ceec::FUN_006ce760	match
+006ce790	FUN_006ce790	match
 006ce7b0	Type_006ce730::FUN_006ce7b0	match
 006cef40	Class_0073ceec::FUN_006cef40	match
 006cf540	Class_0073cf04::FUN_006cf540	match
