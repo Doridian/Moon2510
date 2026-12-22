@@ -1490,9 +1490,9 @@ static __forceinline int height_of(const RECT &rect)
 
 // The vehicles, held, by their sort; the sorts' names, and their keys in the
 // language table
-extern "C" Class_00733c50 DAT_00780f10[12];
-extern "C" LSType_00715ff0 DAT_00781000[12];
-extern "C" const char *DAT_007465b8[12];
+extern "C" Class_00733c50 DAT_00780f10[14];
+extern "C" LSType_00715ff0 DAT_00781000[14];
+extern "C" const char *DAT_007465b8[14];
 STATIC_TEXT(DAT_00780f08, FUN_004f09d0)
 STATIC_TEXT(DAT_00780f04, FUN_004f09a0)
 STATIC_TEXT(DAT_00780ef4, FUN_004f22d0)
@@ -1507,7 +1507,7 @@ extern "C" BYTE DAT_00780f0c;
 // destroys an array of them
 static __forceinline void construct_twelve(PageArray<int, Class_0072b6a0> *words)
 {
-    for (int i = 12; i; i--, words++) {
+    for (int i = 14; i; i--, words++) {
         set_vftable(words, &Class_0072b6b0::vftable);
         words->field_4 = 0;
         words->field_8 = words->field_c = words->field_10 = 0;
@@ -1516,8 +1516,8 @@ static __forceinline void construct_twelve(PageArray<int, Class_0072b6a0> *words
 }
 static __forceinline void destroy_twelve(PageArray<int, Class_0072b6a0> *words)
 {
-    words += 12;
-    for (int i = 12; i; i--)
+    words += 14;
+    for (int i = 14; i; i--)
         destroy_words(*--words);
 }
 static __forceinline void empty_vehicles(Class_00733c50 &vehicles)
@@ -1583,7 +1583,7 @@ Class_007341ec *Class_007341ec::FUN_004f0680()
         field_284 = DAT_00767a68->field_294;
     else
         field_284 = -1;
-    for (int i = 0; i < 12; i++)
+    for (int i = 0; i < 14; i++)
         empty_vehicles(DAT_00780f10[i]);
     field_4cc = DAT_00746588;
     field_4d0 = DAT_0074658c;
@@ -1639,7 +1639,7 @@ int Class_007341ec::FUN_004f0a00(unsigned message, unsigned id, unsigned positio
     case 2:
         if (DAT_00767a68)
             DAT_00767a68->field_294 = field_284;
-        for (int i = 0; i < 12; i++) {
+        for (int i = 0; i < 14; i++) {
             empty_vehicles(DAT_00780f10[i]);
             field_29c[i].clear();
             field_3b4[i].clear();
@@ -1738,7 +1738,7 @@ void Class_007341ec::FUN_004f1460()
     }
     Class_0073b8b0 *list = (Class_0073b8b0 *)FUN_006f32e0(sizeof *list);
     field_274 = list ? list->FUN_006321b0() : 0;
-    field_274->FUN_006323a0(0x90000400, &rect, this, 0x6012, 0);
+    field_274->FUN_006323a0(0x90000400, &rect, this, 0x6013, 0);
     FUN_004f0ea0();
 }
 
@@ -1747,7 +1747,7 @@ void Class_007341ec::FUN_004f1580(int choose)
     int chosen = -1;
     field_274->FUN_006350c0();
     field_288.clear();
-    for (int sort = 0, line = 0; sort < 12; sort++)
+    for (int sort = 0, line = 0; sort < 14; sort++)
         if (field_280 & 1 << sort) {
             if (!DAT_00781000[sort].field_0->field_8)
                 look_up_text(&DAT_00781000[sort], DAT_007465b8[sort]);
@@ -1781,7 +1781,7 @@ void Class_007341ec::FUN_004f1580(int choose)
 
 void Class_007341ec::FUN_004f1d60()
 {
-    for (int i = 0; i < 12; i++) {
+    for (int i = 0; i < 14; i++) {
         DAT_00780f10[i].FUN_0056cee0(0, -1, 1);
         field_29c[i].FUN_006c5cd0(0, -1, 1);
         field_3b4[i].FUN_006c5cd0(0, -1, 1);
@@ -1893,7 +1893,7 @@ void Class_007341ec::FUN_004f0ea0()
     Reference<Class_0072b6fc> vehicle;
     int i = -1;
     START_STATIC(DAT_00780efc, DAT_00780f00, 1, FUN_004f1380)
-    for (int sort = 0; sort < 12; sort++) {
+    for (int sort = 0; sort < 14; sort++) {
         DAT_00780f10[sort].FUN_0056cee0(0, -1, 1);
         field_29c[sort].FUN_006c5cd0(0, -1, 1);
         field_3b4[sort].FUN_006c5cd0(0, -1, 1);
@@ -1909,7 +1909,7 @@ void Class_007341ec::FUN_004f0ea0()
         unsigned sorts = FUN_004f1730(vehicle.field_0);
         if (sorts & field_27c) {
             field_280 |= sorts & field_27c;
-            for (int sort = 0; sort < 12; sort++)
+            for (int sort = 0; sort < 14; sort++)
                 if (sorts & 1 << sort) {
                     add_vehicle(DAT_00780f10[sort], vehicle.field_0);
                     field_29c[sort].add(vehicle.field_0->GetHP());
@@ -1994,7 +1994,7 @@ void Class_007341ec::FUN_004f18e0(Class_0072b6fc *vehicle)
         FUN_004f1580(0);
     }
     if (field_27c & sorts) {
-        for (int i = 0; i < 12; i++)
+        for (int i = 0; i < 14; i++)
             if (sorts & 1 << i) {
                 add_vehicle(DAT_00780f10[i], vehicle);
                 field_29c[i].add(vehicle->GetHP());
@@ -2020,7 +2020,7 @@ void Class_007341ec::FUN_004f1ae0(Class_0072b6fc *vehicle)
     int gone = 0;
     unsigned sorts = FUN_004f1730(vehicle);
     if (sorts & field_27c) {
-        for (int i = 0; i < 12; i++)
+        for (int i = 0; i < 14; i++)
             if (sorts & 1 << i) {
                 for (int j = 0; j < DAT_00780f10[i].field_8; j++)
                     if (DAT_00780f10[i].field_4[j] == vehicle) {
@@ -2387,7 +2387,7 @@ void Class_007343b0::FUN_004f4040(Class_0073d150 *object)
     FUN_004f4af0();
     Class_0073b520 *tabs = (Class_0073b520 *)FUN_006f32e0(sizeof *tabs);
     field_94 = tabs ? tabs->FUN_00639410() : 0;
-    field_94->FUN_00639560(0x90000000, &FUN_006676d0(), this, 0x6013, 0);
+    field_94->FUN_00639560(0x90000000, &FUN_006676d0(), this, 0x6014, 0);
     set_vehicle(DAT_00780ecc, object);
     for (int i = 0; i < 4; i++) {
         Class_00734550 *memory = (Class_00734550 *)FUN_006f32e0(sizeof *memory);

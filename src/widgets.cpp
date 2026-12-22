@@ -861,7 +861,7 @@ const WCHAR *Class_0073c320::FUN_00632140()
 
 unsigned Class_0073c320::FUN_00632150()
 {
-    return ((field_60 & 0x10000) | 0x28000) >> 10 | (field_60 & 0x20000 ? 8 : 4)
+    return ((field_60 & 0x10000) | 0x28400) >> 10 | (field_60 & 0x20000 ? 8 : 4)
            | (field_5c & 0x3ff) << 12;
 }
 

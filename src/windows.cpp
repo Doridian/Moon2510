@@ -619,7 +619,7 @@ RECT Class_0073b1bc::FUN_00629fb0()
 
 int Class_0073b1bc::FUN_0062a110()
 {
-    return field_6c & 0x4000 ? -1 : field_6c & 0x3fff;
+    return field_6c & 0x4000 ? -1 : field_6c & 0x1fff;
 }
 
 int Class_0073b1bc::FUN_0062a130()
