@@ -14,6 +14,7 @@
 #include "mission.h"
 #include "arrays.h"
 #include "params.h"
+#include "serial.h"
 
 // The null object a slot is set to as it's let go of: 0, in .rdata
 static Class_0073d150 *const DAT_00733b8c = 0;
@@ -304,7 +305,7 @@ int Class_00733b90::FUN_004c9540()
     return score;
 }
 
-int Class_00733b90::FUN_004c95d0(int time)
+int __stdcall Class_00733b90::FUN_004c95d0(int time)
 {
     if (time > 0x46 && time <= 0x5f)
         return (time - 0x46) * 100 / 25;
@@ -1903,4 +1904,64 @@ Class_0072c744 *Class_00733b90::FUN_004cf5e0()
         release(building);
     }
     return 0;
+}
+
+// --- when its messages were last said ------------------------------------------
+
+// The values of an entry given by its number among the sounds' entries
+static __forceinline int *said_values(int number)
+{
+    int id = DAT_00767ac0.FUN_004ba710(number);
+    return (int *)DAT_00767ac0.values(id);
+}
+
+Class_00737de4 *Class_00737de4::FUN_0054f880()
+{
+    set_vftable(this, &vftable);
+    int i;
+    for (i = 0; i < 7; i++)
+        field_4[i] = -10000;
+    for (i = 0; i < 24; i++)
+        field_20[i] = -10000;
+    field_80 = said_values(0xd);
+    field_84 = said_values(0xe);
+    return this;
+}
+
+int Class_00737de4::FUN_0054f930(Class_0073d078 *stream)
+{
+    int i;
+    for (i = 0; i < 7; i++)
+        read_value(stream, field_4[i]);
+    for (i = 0; i < 24; i++)
+        read_value(stream, field_20[i]);
+    field_80 = said_values(0xd);
+    field_84 = said_values(0xe);
+    return 1;
+}
+
+int Class_00737de4::FUN_0054fa00(Class_0073d078 *stream)
+{
+    int i;
+    for (i = 0; i < 7; i++)
+        write_value(stream, field_4[i]);
+    for (i = 0; i < 24; i++)
+        write_value(stream, field_20[i]);
+    return 1;
+}
+
+int Class_00737de4::FUN_0054fa70(int message)
+{
+    if (((int)DAT_00767a50 - field_4[message]) / DAT_00740f20 < field_80[message])
+        return 0;
+    field_4[message] = (int)DAT_00767a50;
+    return 1;
+}
+
+int Class_00737de4::FUN_0054fab0(int message)
+{
+    if (((int)DAT_00767a50 - field_20[message]) / DAT_00740f20 < field_84[message])
+        return 0;
+    field_20[message] = (int)DAT_00767a50;
+    return 1;
 }

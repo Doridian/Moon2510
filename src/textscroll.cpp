@@ -37,7 +37,7 @@ static __forceinline int last_bottom(const Class_0073c8bc *image, int &bottom)
 }
 
 // Drawn from its image, unless it's hidden or has none, and its children
-void Class_0073c8d0::LS_0067a8b0(int how)
+void Class_0073c8d0::FUN_00667640(int how)
 {
     if (field_30 >> 7 & 1 || !field_8.field_8)
         return;

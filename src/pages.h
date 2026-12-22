@@ -14,6 +14,7 @@
 #include "widgets.h"
 #include "interface.h"
 #include "index.h"
+#include "mission.h"
 #include "script.h"
 #include "building.h"
 #include "region.h"
@@ -233,7 +234,7 @@ public:
     int field_10;                       // the step it grows by
 };
 
-typedef PageArray<LSType_00715ff0, LSClass_0074fc38> Strings;       // counted strings
+typedef PageArray<LSType_00715ff0, LSClass_0074fc38> Strings;     // counted strings, UTF-16
 typedef PageArray<int, Class_0072b6b0> Words;
 typedef PageArray<Class_0073ae94 *, Class_00733ec0> Meshes;     // counted
 typedef PageArray<Class_0073c668 *, Class_00733d90> Tips;       // counted
@@ -306,6 +307,8 @@ public:
     void FUN_004d7370();                // several
     void FUN_004d7990(Class_0073d150 *object);      // the texts and bars of an object
     void FUN_004d7ef0();                // the orders' list filled
+    void FUN_004d80f0(Class_00730aec *object, Class_0072dd94 *order, LSType_00715ff0 *text);
+                                        // an order's text
     void FUN_004d8c50(Class_00730aec *object);
     void FUN_004d8ea0(int a, int b, int c, int d, int e, int f, int g, int h, int i, int j);
     void FUN_004d8d50(Class_00730aec *object, int *state, int *hp, int *shield, int *b, int *armour,
@@ -548,6 +551,7 @@ public:
     void FUN_004ed3c0();                // its tips closed
     void FUN_004eb8f0(int index, LSType_00715ff0 *text);    // an item's name
     void LS_004ecb90();                 // and given up, out of line
+    void LS_004ed8e0();                 // forget_meshes(), out of line
     void FUN_004ed490();                // and made again
     void FUN_004edcb0(int index, int value);    // an item's first bar, or hidden below 0
     void FUN_004edd50(int index, int value);    // and its second
@@ -858,6 +862,7 @@ public:
     static const Vftable vftable;
 
     Class_00734448 *FUN_004f4ca0(unsigned flags);   // slot 0, the deleting destructor
+    int FUN_004f4d60(Class_0073b520 *tabs, int index, int sort);    // made
     void FUN_004f5480();                // brought up to date
     void FUN_004f58d0();                // filled again
     int FUN_004f6220(int *id, int *index);      // the item the mouse is over: its id
@@ -872,7 +877,27 @@ public:
 
     void count_text(LSType_00715ff0 &text, int next, int all);    // inline (src/pages.cpp)
 
-    int field_25c;
+    // The constructor, inline
+    static __forceinline void construct_words(PageArray<int, Class_0072b6a0> &words)
+    {
+        set_vftable(&words, &Class_0072b6b0::vftable);
+        words.field_4 = 0;
+        words.field_8 = words.field_c = words.field_10 = 0;
+    }
+    __forceinline Class_00734448 *construct()
+    {
+        FUN_004e4fe0();
+        construct_words(field_260);
+        construct_words(field_274);
+        construct_words(field_288);
+        set_vftable(this, &vftable);
+        field_2a0 = -1;
+        field_2ac = 0;
+        return this;
+    }
+
+    int field_25c;                      // what it makes: 1 on land, 2 on water, 4 in the air,
+                                        // 0x10 the military's, 0x20 the civilians'
     PageArray<int, Class_0072b6a0> field_260;   // the records' ids
     PageArray<int, Class_0072b6a0> field_274;   // how many of each are next in its queue
     PageArray<int, Class_0072b6a0> field_288;   // and in all of it
@@ -947,6 +972,7 @@ struct Type_00780ee4 {
     PageArray<int, Class_0072b6a0> field_8;     // the first item each page showed
 
     Type_00780ee4 *FUN_004972e0(unsigned flags);    // the deleting destructor
+    void LS_00498710();                 // and the destructor
 
     __forceinline void destroy()
     {

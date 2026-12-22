@@ -141,9 +141,9 @@ int Class_00730f90::FUN_004834b0()
     return DAT_00759f2c - field_1fc;
 }
 
-int Class_00730f90::FUN_004834c0()
+void Class_00730f90::FUN_004834c0()
 {
-    return FUN_00481a20();
+    FUN_00481a20();
 }
 
 // --- the settings of what it shows ------------------------------------------
