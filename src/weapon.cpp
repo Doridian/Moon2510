@@ -1244,8 +1244,8 @@ static __forceinline void add_shot(Class_0072dd6c *shots, Class_00732114 *shot)
 // The players that see it and an object, once it's a unit
 static __forceinline WORD seen_with(Class_0072d8d4 *weapon, Class_0073d150 *object)
 {
-    WORD players = (WORD)weapon->FUN_00477df0();
-    return players |= (WORD)((Class_00730aec *)object)->FUN_00477df0();
+    WORD players = (WORD)((Class_00730aec *)object)->FUN_00477df0();
+    return players |= (WORD)weapon->FUN_00477df0();
 }
 
 static __forceinline int is_hostile(Class_0072d8d4 *weapon, Class_0073d150 *object)
@@ -1487,7 +1487,7 @@ BYTE Class_0072d8d4::FUN_004511b0(const Type_004127b0 *from, int *ticks)
         shoot(this, shot, number);
         Type_004127b0 at(0, 0, 0);
         FUN_0044e700(field_94, &at, &angles, 1);
-        if (values()->field_68 == 10)
+        if (values()->field_54 == 2)
             angles.field_1 = (signed char)values()->field_58;
         shot->FUN_00477700(&at, (const BYTE *)&angles, 1);
         FUN_004552f0(&at, (const BYTE *)&angles);
@@ -1510,19 +1510,43 @@ static inline int is_near(const Type_004127b0 &a, const Type_004127b0 &b)
         && magnitude(a.field_4 - b.field_4) < 0x40;
 }
 
+// The same within half of one, and a few degrees: for the kind 9
+static __forceinline int is_near_enough(BYTE a, BYTE b, const Type_004127b0 &from,
+                                        const Type_004127b0 &to)
+{
+    return magnitude(a - b) <= 9 && magnitude(from.field_0 - to.field_0) < 0x80
+        && magnitude(from.field_2 - to.field_2) <= 0x80
+        && magnitude(from.field_4 - to.field_4) < 0x80;
+}
+
 static inline int differ(const Type_004127b0 &a, const Type_004127b0 &b)
 {
     return a.field_0 != b.field_0 || a.field_2 != b.field_2 || a.field_4 != b.field_4;
 }
 
-// How far a point is; how high it is doesn't count for the kinds 8 and 11
+// How far a point is on the map
+static __forceinline int flat_distance(const Type_004127b0 &to, const Type_004127b0 &from)
+{
+    int y = magnitude(to.field_2 - from.field_2);
+    int x = magnitude(to.field_0 - from.field_0);
+    return x < y ? x / 2 + y : y / 2 + x;
+}
+
+// How far a point is; how high it is doesn't count for the kinds 8, 11 and 17,
+// and what they fire at counts where it stands, if that's nearer
 static __forceinline int distance_to(Class_0072d8d4 *weapon, const Type_004127b0 &to,
                                      const Type_004127b0 &from)
 {
-    if (weapon->values()->field_68 == 11 || weapon->values()->field_68 == 8) {
-        int y = magnitude(to.field_2 - from.field_2);
-        int x = magnitude(to.field_0 - from.field_0);
-        return x < y ? x / 2 + y : y / 2 + x;
+    if (weapon->values()->field_68 == 11 || weapon->values()->field_68 == 8
+        || weapon->values()->field_68 == 17) {
+        int distance = flat_distance(to, from);
+        Class_00730aec *target = (Class_00730aec *)weapon->field_a8;
+        if (target) {
+            int other = flat_distance(target->field_24, from);
+            if (other <= distance)
+                distance = other;
+        }
+        return distance;
     }
     return length_of(magnitude(to.field_0 - from.field_0), magnitude(to.field_2 - from.field_2),
                      magnitude(to.field_4 - from.field_4));
@@ -1539,9 +1563,7 @@ static __forceinline void stop(Class_0072d8d4 *weapon)
 // Whether what it fires at can't be fired at any more
 static __forceinline int is_lost(Class_0072d8d4 *weapon)
 {
-    return !is_there(weapon->field_a8)
-        || !(weapon->field_72 & 2) && ((Class_00730aec *)weapon->field_a8)->FUN_0049bd90_s45()
-               && !((Class_00730aec *)weapon->field_a8)->FUN_0049bd90_s46();
+    return !is_there(weapon->field_a8) || !can_hit(weapon, (Class_00730aec *)weapon->field_a8);
 }
 
 // The ticks it loads for, less by its unit's rank's
@@ -1591,7 +1613,8 @@ int Class_0072d8d4::FUN_0044f560(int a)
         if (field_6c-- > 0)
             break;
         field_6c = 10;
-        if (field_78 > (field_70 == 1 ? 100 : 200) + values()->field_84) {
+        if (field_78 > (field_70 == 1 ? 100 : 200)
+                           + higher(values()->field_7c, values()->field_84)) {
             unit()->FUN_00630160_s341(this, 1);
             field_a0 = 0;
             clear(field_a8, DAT_0072d8d0);
@@ -1626,7 +1649,20 @@ int Class_0072d8d4::FUN_0044f560(int a)
             }
         } else {
             field_ac = (BYTE)((Class_00730aec *)field_a8)->FUN_004777d0(&from, &field_ae);
-            if (heading == field_c0 && is_near(from, field_c2) && is_near(field_ae, field_c8)) {
+            if (values()->field_68 == 9) {
+                if (!is_near_enough(heading, field_c0, from, field_c2)) {
+                    field_c0 = heading;
+                    field_c2.copy(from);
+                    field_c8.copy(field_ae);
+                    field_d4 = 0;
+                    field_68 = 4;
+                    field_6c = 10;
+                    return 1;
+                }
+                if (differ(from, field_c2) || differ(field_ae, field_c8))
+                    field_d8 = 1;
+            } else if (heading == field_c0 && is_near(from, field_c2)
+                       && is_near(field_ae, field_c8)) {
                 if (differ(from, field_c2) || differ(field_ae, field_c8))
                     field_d8 = 1;
             } else {
