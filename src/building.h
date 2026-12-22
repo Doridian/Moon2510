@@ -46,7 +46,8 @@ struct Type_00417cb0 {
     BYTE unknown_bc[0xc0 - 0xbc];
     int field_c0;                       // and for the rest
     int field_c4;                       // an id's: +0x2a4 at first (0x431170)
-    BYTE unknown_c8[0xd0 - 0xc8];
+    int field_c8;                       // an entry's id, or -1 (0x434e80)
+    BYTE unknown_cc[0xd0 - 0xcc];
     int field_d0;                       // the entry of its two objects at +0x124, or -1
                                         // (0x41b520)
     int field_d4;                       // 0: it needs nothing to be switched on
@@ -769,6 +770,20 @@ public:
     void FUN_00430400(int a);           // 334
     void FUN_00434a60(int a);
     int FUN_00434b00();
+    // Only in Lost Souls (src/buildinglater.cpp)
+    int LS_00430bf0(Class_0073619c *vehicle);   // 366: whether a vehicle can come in
+    int FUN_00437920(Class_0072b6fc *vehicle, int a, int b);    // its next step, or what to do
+    void LS_004318a0(Class_0072b6fc *object);       // one gone from its +0x2a4
+    Class_0072b6fc *LS_00433130();      // the nearest of its units not at work
+    void LS_004333b0(int *all, int *idle);      // how many it has, and how many not at work
+    int LS_00434e50();                  // its recycle percent
+    void LS_00434e80();                 // taken down, with those it carries
+    void LS_00435120();                 // left where a transport hung it
+    void LS_00435370();                 // let fall to the ground
+    void LS_004353b0();
+    void LS_004353d0(BYTE how);         // its weapons of the kind 10 told to look for targets
+    BYTE LS_00435480();                 // themselves; whether they do
+    int LS_00439b50(int command);       // whether it can be given a command
 
     // The base's (src/unit.h)
     void FUN_00410520(int a);           // slots 309 and 310

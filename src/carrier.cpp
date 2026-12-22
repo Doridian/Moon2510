@@ -834,3 +834,18 @@ void Class_0072e3d8::FUN_0045c1c0(Class_00730aec *load)
     load->field_2a = 0;
     FUN_00630160_s34(load, 0);
 }
+
+// An action copied, its object held
+Type_00535210 &Type_00535210::FUN_0043bc50(const Type_00535210 &other)
+{
+    field_0 = other.field_0;
+    field_2 = other.field_2;
+    field_4 = other.field_4;
+    field_6 = other.field_6;
+    field_8 = other.field_8;
+    field_a = other.field_a;
+    field_c = other.field_c;
+    field_e = other.field_e;
+    hold(field_10.field_0, other.field_10.field_0);
+    return *this;
+}

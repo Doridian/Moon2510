@@ -454,6 +454,7 @@
 00434a60	Class_0072c744::FUN_00434a60	match
 00434b00	Class_0072c744::FUN_00434b00	match
 00434b10	Class_0072c744::FUN_00434b10	match
+00437920	Class_0072c744::FUN_00437920	equiv	8168 compares the positions' high bytes without widening the words first; the same steps
 00437b30	Type_00437b30::FUN_00437b30	match
 00438150	Class_0072ccf0::FUN_00438150	match
 004381b0	Class_0072cd70::FUN_004381b0	match
@@ -486,6 +487,8 @@
 00439bb0	Class_0072cdc4::FUN_00439bb0	equiv	9044 shares the ends of the frames' steps, 8168 repeats them; the same calls and stores
 00439d20	Class_0072cdc4::FUN_00439d20	equiv	9044 joins the two payments' ends; the same calls and stores
 00439fc0	Class_0072cdc4::FUN_00439fc0	equiv	9044 has the price before the division and reads the entry again, 8168 keeps them; the same results
+0043a0a0	Class_0072cdc4::FUN_0043a0a0	match
+0043a0b0	Class_0072cdc4::FUN_0043a0b0	match
 0043a0d0	Class_0072d2e4::FUN_0043a0d0	equiv	the last two zeros are stored from another register; the same stores
 0043a1b0	Class_0072d2e4::FUN_0043a1b0	match
 0043a340	Class_0072d2e4::FUN_0043a340	match
@@ -501,6 +504,7 @@
 0043afb0	Class_0072d2e4::FUN_0043afb0	equiv	8168 shares the ends of the states' arms and works out the angle once; the same calls and stores
 0043b860	Class_0072d2e4::FUN_0043b860	match
 0043b8b0	Class_0072d2e4::FUN_0043b8b0	match
+0043bc50	Type_00535210::FUN_0043bc50	match
 0043bce0	Class_0072d2e4::FUN_0043bce0	match
 0043bf60	Class_0072d2e4::FUN_0043bf60	match
 0043bf80	Class_0072d2e4::FUN_0043bf80	match
@@ -655,8 +659,12 @@
 00455f50	FUN_00455f50	match
 00455f90	FUN_00455f90	match
 00455fa0	FUN_00455fa0	match
+00455fc0	Class_0072ddb0::FUN_00455fc0	match
 00455fd0	Class_0072ddb0::FUN_00455fd0	match
+00455ff0	Class_0072ddb0::FUN_00455ff0	match
 00456000	Class_0072ddb0::FUN_00456000	match
+00456030	Class_0072ddb0::FUN_00456030	match
+00456040	Class_0072ddb0::FUN_00456040	match
 004589d0	Type_004589d0::FUN_004589d0	match
 004589f0	Type_004589d0::FUN_004589f0	match
 00458a10	Type_004589d0::FUN_00458a10	match
