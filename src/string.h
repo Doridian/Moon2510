@@ -482,6 +482,9 @@ static __forceinline int same(const LSType_00715ff0 &a, const WCHAR *text)
 // function, set elsewhere): 1 if it's there
 extern "C" int (__stdcall *DAT_00757544)(Type_006fe590 *out, const char *key);
 
+// A text in the code page's bytes, size of them at most
+extern "C" void __stdcall LS_00715ee0(char *out, const WCHAR *text, int size);
+
 // Lost Souls' texts are UTF-16: the function's own type changes once all its
 // callers do, and until then this has the cast for those that have
 static __forceinline int look_up_text(LSType_00715ff0 *out, const char *key)
