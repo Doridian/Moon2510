@@ -486,6 +486,7 @@ public:
     Held<Class_00730aec> FUN_00423e10(int *amount);
     int FUN_00423ed0();
     void FUN_00423f10(int amount);
+    void FUN_004285a0(Class_00732114 *shot);    // the weapon that's ready shoots at a shot
     BYTE FUN_00428600(const Type_004127b0 *position, int direction, int a);
                                         // whether it can stand there
     void FUN_00423f50();
@@ -497,6 +498,8 @@ public:
     void FUN_0042b0e0(int a, int side);
     void FUN_0042d630(Type_004127b0 *point, int slot);
     void FUN_0042e7a0(Type_004127b0 *point, int *direction, int slot);
+    void FUN_0042e850(Type_004127b0 *point, int *direction, int slot);  // the same; -1: the
+                                        // next of two, or the other where it can't be stood on
     int FUN_0042ea00();                 // whether it makes units (kinds 5, 6, 7 and 0x20)
     __forceinline int makes_units()     // and inline
     {

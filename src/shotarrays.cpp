@@ -193,3 +193,20 @@ void Class_00732640::FUN_004a5610(int first, int last)
             FUN_004a5610(first, to);
     }
 }
+
+Type_004a5120 *Type_004a5120::FUN_004a58b0(const Type_004a5120 *other)
+{
+    Class_0073d150 *old = field_0;
+    field_0 = other->field_0;
+    if (field_0)
+        field_0->field_8++;
+    ::release(old);
+    field_4 = other->field_4;
+    return this;
+}
+
+// What a reference refers to
+Class_0073d150 *Type_00537590::FUN_004a5110()
+{
+    return field_0;
+}

@@ -4,6 +4,8 @@
 // arrays they hold objects in are in src/shotarrays.cpp.
 #include <windows.h>
 #include "angles.h"
+#include "building.h"
+#include "found.h"
 #include "level.h"
 #include "lists.h"
 #include "params.h"
@@ -295,7 +297,7 @@ static __forceinline Class_0072b6fc *shooter(Class_00732114 *shot)
     return (Class_0072b6fc *)shot->field_c0;
 }
 
-static __forceinline int far_apart(const Type_004127b0 &a, const Type_004127b0 &b)
+static __forceinline int way_between(const Type_004127b0 &a, const Type_004127b0 &b)
 {
     return length_of(magnitude(a.field_0 - b.field_0), magnitude(a.field_2 - b.field_2),
                      magnitude(a.field_4 - b.field_4));
@@ -427,7 +429,7 @@ int Class_00732114::FUN_0049cfe0(Class_0073d150 *object, const Type_004127b0 *po
     take(field_b8, object);
     on_map(object)->FUN_00477770(field_bc, &at);
     int there = 1;
-    if ((field_b8->FUN_00404110() & 0x10101) == 0x10101 && far_apart(at, *position) > 0x100) {
+    if ((field_b8->FUN_00404110() & 0x10101) == 0x10101 && way_between(at, *position) > 0x100) {
         there = 0;
         field_b0.copy(*position);
     } else
@@ -730,6 +732,109 @@ void Class_00732114::FUN_0049e220()
             close_gap(&field_94, i);
         }
     }
+}
+
+// Whether it's one of those down, which a shot of the kinds 8 and 11 leaves alone
+static __forceinline int is_away(Class_00730aec *object)
+{
+    return object->FUN_0049bd90_s45() && !object->FUN_0049bd90_s46();
+}
+
+// A slot set to share an object, the old one let go of after
+template <class T>
+static __forceinline void share_object(T *&slot, Class_0073d150 *object)
+{
+    T *old = slot;
+    slot = (T *)object;
+    if (object)
+        ++object->field_8;
+    release(old);
+}
+
+// An object put at the array's end, with how far it is
+static __forceinline void add_with_distance(Class_00732640 *array, Class_0073d150 *object, int distance)
+{
+    int index = array->field_8;
+    array->FUN_004a53a0(index + 1, -1, 1);
+    Type_004a5120 *element = &array->field_4[index];
+    share_object(element->field_0, object);
+    element->field_4 = distance;
+}
+
+// The farthest first: 0x4a5610, inline
+static __forceinline void sort_all(Class_00732640 *array)
+{
+    int to = array->field_8 - 1;
+    if (array->field_8 != 0) {
+        int first = 0;
+        int end = to;
+        Type_004a5120 middle(array->field_4[to / 2]);
+        if (first < to) {
+            do {
+                while (array->field_14(&array->field_4[first], &middle))
+                    first++;
+                while (array->field_14(&middle, &array->field_4[to]))
+                    to--;
+                if (first > to)
+                    break;
+                Type_004a5120 swapped(array->field_4[first]);
+                array->field_4[first].FUN_004a58b0(&array->field_4[to]);
+                array->field_4[to].FUN_004a58b0(&swapped);
+                first++;
+                to--;
+            } while (first < to);
+            if (0 < to)
+                array->FUN_004a5610(0, to);
+            if (first < end)
+                array->FUN_004a5610(first, end);
+        }
+    }
+}
+
+void Class_00732114::FUN_004a1030()
+{
+    Found found;
+    RECT edges = DAT_00767abc->field_8;
+    int reach = length_of(magnitude(field_28.field_0 - field_b0.field_0),
+                          magnitude(field_28.field_2 - field_b0.field_2)) + 0xa00;
+    int left = (field_b0.field_0 - reach) >> 8;
+    if (left < edges.left)
+        left = edges.left;
+    left >>= 2;
+    int right = (field_b0.field_0 + reach) >> 8;
+    if (right >= edges.right)
+        right = edges.right - 1;
+    right >>= 2;
+    int top = (field_b0.field_2 - reach) >> 8;
+    if (top < edges.top)
+        top = edges.top;
+    top >>= 2;
+    int bottom = (field_b0.field_2 + reach) >> 8;
+    if (bottom >= edges.bottom)
+        bottom = edges.bottom - 1;
+    bottom >>= 2;
+    for (int x = left; x <= right; x++)
+        for (int y = top; y <= bottom; y++) {
+            Class_00733c70 **cell = &DAT_009cc8b8[y * GRID_WIDTH + x];
+            int i = -1;
+            while (List<ByDestructor>::next_live(*cell, i)) {
+                Class_0072c744 *building =
+                    (Class_0072c744 *)((Class_00730aec *)(*cell)->field_4[i])->FUN_004775a0();
+                if ((building->FUN_00404110() & 0x10101) == 0x10101 && building->field_fc == 0x11) {
+                    if (field_c0) {
+                        WORD own = field_c0->FUN_00477690()->field_8->field_30;
+                        if (own == building->FUN_00477690()->field_8->field_30)
+                            continue;
+                    }
+                    if (found.array()->index_of(building) == -1) {
+                        found.array()->insert(building);
+                        building->FUN_004285a0(this);
+                    }
+                }
+            }
+        }
+    if (field_b8 && values()->field_68)
+        on_map(field_b8)->FUN_00547ac0_s17(this);
 }
 
 // --- set going -------------------------------------------------------------------

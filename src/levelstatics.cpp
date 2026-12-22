@@ -66,6 +66,50 @@ static __forceinline void destruct_elements(Class_0073d168 **elements, int count
             give_up(*elements);
 }
 
+// A mean of the last numbers given (0x24 bytes): made with the two bounds at
+// their highest and no numbers
+struct Mean {
+    int field_0;
+    int field_4;
+    int field_8;
+    Class_0072b6a0 field_c;     // the numbers
+    int field_20;
+};
+
+extern "C" BYTE DAT_0076cc94;       // whether they've ended
+extern "C" Mean DAT_0076cc98[2];    // 0x4b5430 sets their bounds
+
+extern "C" void FUN_004a5950()
+{
+    if (!(DAT_0076cc94 & 1)) {
+        DAT_0076cc94 |= 1;
+        Mean *mean = &DAT_0076cc98[2];
+        for (int i = 2; --i >= 0;) {
+            --mean;
+            set_vftable(&mean->field_c, &DAT_0072b6b0);
+            if (mean->field_c.field_4) {
+                volatile int count = mean->field_c.field_8;     // the original keeps it
+                FUN_0071e2bc(mean->field_c.field_4);
+                mean->field_c.field_4 = 0;
+            }
+            set_vftable(&mean->field_c, &Class_0072b394::vftable);
+        }
+    }
+}
+
+extern "C" void FUN_004a5900()
+{
+    Mean *mean = DAT_0076cc98;
+    for (int i = 2; --i >= 0; mean++) {
+        make_empty(&mean->field_c, &DAT_0072b6b0);
+        mean->field_0 = 0x7fffffff;
+        mean->field_4 = 0x7fffffff;
+        mean->field_8 = 1;
+        mean->field_20 = 0;
+    }
+    atexit(FUN_004a5950);
+}
+
 // The grid's cells
 extern "C" void FUN_0055b660()
 {
