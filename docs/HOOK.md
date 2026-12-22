@@ -1538,7 +1538,8 @@ blocks; it's 9 of 9 and 91 of 92 now. The weakest checked are 0x44af60 (83 of
 Not yet: the shots' paths (0x452c80, 0x453620, 0x453fc0, 0x454af0); the
 builder's constructor and destructor (0x43a0d0, 0x43a1b0), the step of its work
 (0x43afb0), what it does to the ground (0x43c4c0 to 0x43f570) and how its other
-points are laid (0x43fda0 to 0x44a2c0).
+points are laid (0x440820, 0x447450; the rest is in
+`src/ways.cpp` and `src/builderground.cpp`).
 
 ### A part's tick, its arrays, and the player's making (`src/partorders.cpp`, `src/arrays.cpp`)
 
@@ -2762,6 +2763,23 @@ models shown (0x5058d0), the pages filled (0x50a480, 0x50a7b0, 0x50aed0), and
 0x4f9040, 0x4f95f0, 0x4f9da0, 0x4fa240, 0x4ff290, 0x4ff840, 0x500970,
 0x500ce0, 0x501470, 0x505000, 0x505480, 0x505db0, 0x506b10, 0x507c10,
 0x508300, 0x509890 and 0x509c50.
+### Bridges, tunnels and corners (0x440040 to 0x447450, `src/ways.cpp`, `src/builderground.cpp`)
+
+A bridge is one or two tiles wide. Whether it can begin at a tile is
+0x4402b0, 0x4403e0 and, to a side, 0x440460; whether it can end at one, and
+the height it then has, 0x441cc0 and 0x441f90. 0x441370 lays the one-tile
+way: each point's third word is 0 for none, 1 for a middle part, 2 for an
+end. A tunnel's way is 0x443d40 or 0x444080, dug at once by 0x443e00 and
+0x444140.
+
+A builder at a point lists the corners of the ground it's to change there
+(0x445d20), gives them heights about their mean (0x446fe0), and looks for a
+tile to stand on (0x444750) that they don't make too steep (0x445300).
+
+0x440781, 0x44078a, 0x440793 and 0x44079b are targets of 0x440460's switch,
+not functions. Not there yet: the way of a bridge two tiles wide (0x440820),
+bridges put down at once (0x4421a0 and 0x4432b0, with their arrays'
+destructors 0x443270 and 0x443ca0), and the builder's own (0x447450).
 
 ## Not yet
 

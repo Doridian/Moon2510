@@ -1,11 +1,11 @@
 // The vehicles that build (Class_0072d2e4, src/builder.h): what a script
 // asks of them, their list of points and the frames they're drawn in. The
 // step of their work (0x43afb0), what it does to the ground (0x43c4c0 to
-// 0x43ea50) and the ways the points are laid (0x440820 to 0x44a200) aren't
-// here.
+// 0x43ea50) and the way of a bridge two wide (0x440820, 0x447450) aren't here;
+// the other ways are in src/ways.cpp, the corners in src/builderground.cpp.
 #include <windows.h>
-#include <stdlib.h>
 #include "builder.h"
+#include "points.h"
 #include "building.h"
 #include "params.h"
 #include "player.h"
@@ -22,9 +22,6 @@ extern "C" BYTE DAT_007b00a0[256][256];
 
 // Whether a building is near a tile, in a rectangle
 extern "C" int __stdcall FUN_0042a240(int x, int y, int layer, const RECT *edges);
-// The points from one to another, added to a list
-extern "C" void __stdcall FUN_00411ea0(Type_0042cb30 from, Type_0042cb30 to, int width,
-                                       Class_0072cd10 *list);
 // Room for an effect, from its pool
 extern "C" void *__stdcall FUN_00460670(unsigned size);
 
@@ -47,11 +44,6 @@ extern "C" void __stdcall FUN_0043fbe0(int work, Class_0072cd10 *list, Type_0042
 #define ON_SURFACE (field_198 == 2 || field_198 == 3 || field_198 == 4 || field_198 == 9)
 #define ON_TILES (field_198 == 5 || field_198 == 6)
 #define IN_TUNNELS (field_198 == 7 || field_198 == 8)
-
-static inline int absolute(int x)
-{
-    return x < 0 ? -x : x;
-}
 
 static __forceinline Type_00550230 *values_of(int entry)
 {
@@ -813,6 +805,81 @@ int __stdcall FUN_0043fc90(int work, int x, int y, int layer, const Type_004127b
     return 0;
 }
 
+static __forceinline void lower(LONG &least, int value)
+{
+    if (value < least)
+        least = value;
+}
+
+static __forceinline void raise(LONG &most, int value)
+{
+    if (value > most)
+        most = value;
+}
+
+// Its points done, the works 5 and 6 have the tiles of its second array left
+// to change: where it stands to do so, and the rectangle around them
+int Class_0072d2e4::FUN_00440040()
+{
+    field_204 = 0;
+    field_208 = 0;
+    if (FUN_0043ff80())
+        return 1;
+    if (!field_210 || field_1dc.field_8 <= 0)
+        return 0;
+    field_210 = 0;
+    if (field_198 == 5) {
+        field_1a8 = (BYTE)tile_x();
+        field_1a9 = (BYTE)tile_y();
+    } else if (field_1d0.field_4 != 0xffff
+               && (absolute((field_28.field_0 >> 8) - field_1d0.field_0) == 1
+                   || absolute((field_28.field_2 >> 8) - field_1d0.field_2) == 1)
+               && kind(DAT_008dc8a0[field_1d0.field_2][field_1d0.field_0]) == 5) {
+        field_1a8 = (BYTE)field_1d0.field_0;
+        field_1a9 = (BYTE)field_1d0.field_2;
+    } else {
+        field_1a8 = (BYTE)tile_x();
+        field_1a9 = (BYTE)tile_y();
+    }
+    field_1aa = 0;
+    switch ((signed char)field_22d) {
+    case 0:
+        field_1ab = 0;
+        break;
+    case 1:
+        field_1ab = 0x80;
+        break;
+    case 2:
+        field_1ab = 0xc0;
+        break;
+    case 3:
+        field_1ab = 0x40;
+        break;
+    default:
+        field_1ab = 0;
+        break;
+    }
+    field_1ab = (BYTE)(field_1ab - (BYTE)values()->field_f0) & 0xe0;
+    field_208 = 1;
+    int count = field_20c = field_1dc.field_8;
+    field_1b4 = 100;
+    field_214.left = 0xff;
+    field_214.right = 0;
+    field_214.top = 0xff;
+    field_214.bottom = 0;
+    for (int i = 0; i < count; i++) {
+        lower(field_214.left, field_1dc.field_4[i].field_0);
+        raise(field_214.right, field_1dc.field_4[i].field_0);
+        lower(field_214.top, field_1dc.field_4[i].field_1);
+        raise(field_214.bottom, field_1dc.field_4[i].field_1);
+    }
+    field_214.left -= 3;
+    field_214.top -= 3;
+    field_214.right += 4;
+    field_214.bottom += 4;
+    return 1;
+}
+
 int Class_0072d2e4::FUN_0044a2c0(Type_004127b0 *out)
 {
     int index = current();
@@ -948,35 +1015,12 @@ int Class_0072d2e4::FUN_0044af10()
 }
 
 // The points from one place to another, before they go to its list: one array
-// for each kind of work, made as it's first needed
+// for each kind of work
 extern "C" BYTE DAT_0075e344;           // which have been made
-
-#define POINTS(points, destroyed)                                                                 \
-    extern "C" Class_0072cd10 points;                                                             \
-    extern "C" void destroyed()                                                                   \
-    {                                                                                             \
-        set_vftable(&points, &Class_0072cd20::vftable);                                           \
-        if (points.field_4) {                                                                     \
-            FUN_0071e2bc(points.field_4);                                                         \
-            points.field_4 = 0;                                                                   \
-        }                                                                                         \
-        set_vftable(&points, &Class_0072b394::vftable);                                           \
-    }
 
 POINTS(DAT_0075e300, FUN_0044b7b0)
 POINTS(DAT_0075e318, FUN_0044b7f0)
 POINTS(DAT_0075e330, FUN_0044b830)
-
-#define NEED(points, bit, destroyed)                                                              \
-    if (!(DAT_0075e344 & bit)) {                                                                  \
-        DAT_0075e344 |= bit;                                                                      \
-        points.field_4 = 0;                                                                       \
-        points.field_10 = 0;                                                                      \
-        points.field_c = 0;                                                                       \
-        points.field_8 = 0;                                                                       \
-        set_vftable(&points, &Class_0072cd10::vftable);                                           \
-        atexit(destroyed);                                                                        \
-    }
 
 // MFC's CopyElements
 static __forceinline void copy_elements(Type_004127b0 *to, const Type_004127b0 *from, int count)
@@ -1002,10 +1046,6 @@ static __forceinline void append(Class_0072cd10 *list, Class_0072cd10 &points)
              *(Type_0042cb30 *)to.FUN_0044b790((WORD)(to_x), (WORD)(to_y), 1), list);             \
     }
 
-// The ways between two places in a tunnel, for the works 7 and 8
-extern "C" void __stdcall FUN_00443d40(Type_0042cb30 from, Type_0042cb30 to, Class_0072cd10 *list);
-extern "C" void __stdcall FUN_00444080(Type_0042cb30 from, Type_0042cb30 to, Class_0072cd10 *list);
-
 int Class_0072d2e4::FUN_0044af60(int x, int y, int z, int to_x, int to_y, int to_z)
 {
     if (!FUN_00414dc0(x, y, z) || !FUN_00414dc0(to_x, to_y, to_z))
@@ -1022,7 +1062,7 @@ int Class_0072d2e4::FUN_0044af60(int x, int y, int z, int to_x, int to_y, int to
             }
             return 0;
         }
-        NEED(DAT_0075e330, 1, FUN_0044b830)
+        NEED(DAT_0075e330, DAT_0075e344, 1, FUN_0044b830)
         FUN_0043fa50(&DAT_0075e330, x, y, z, to_x, to_y, to_z);
         append(&field_1bc, DAT_0075e330);
         if (DAT_0075e330.field_8 > 0)
@@ -1050,7 +1090,7 @@ int Class_0072d2e4::FUN_0044af60(int x, int y, int z, int to_x, int to_y, int to
             field_1bc.FUN_00416040(0, -1, 1);
             return 0;
         }
-        NEED(DAT_0075e318, 2, FUN_0044b7f0)
+        NEED(DAT_0075e318, DAT_0075e344, 2, FUN_0044b7f0)
         WAY(FUN_00443d40, x, y, to_x, to_y, &DAT_0075e318)
         append(&field_1bc, DAT_0075e318);
         if (DAT_0075e318.field_8 > 0)
@@ -1071,7 +1111,7 @@ int Class_0072d2e4::FUN_0044af60(int x, int y, int z, int to_x, int to_y, int to
             field_1bc.FUN_00416040(0, -1, 1);
             return 0;
         }
-        NEED(DAT_0075e300, 4, FUN_0044b7b0)
+        NEED(DAT_0075e300, DAT_0075e344, 4, FUN_0044b7b0)
         WAY(FUN_00444080, x, y, to_x, to_y, &DAT_0075e300)
         int count = field_1bc.field_8;
         array_set_size_step(&field_1bc, count + DAT_0075e300.field_8, -1, 1);

@@ -7,7 +7,8 @@
 #include "array.h"
 #include "effects.h"
 
-// What its second array holds (0x10 bytes)
+// What its second array holds: a tile's corner, and the height it's to have
+// (0x10 bytes)
 struct Type_0044c530 {
     Type_0044c530()
     {
@@ -17,14 +18,24 @@ struct Type_0044c530 {
         field_4 = field_8 = 0;
         field_c = 0;
     }
+    Type_0044c530(BYTE x, BYTE y, BYTE kind)
+    {
+        field_0 = x;
+        field_1 = y;
+        field_2 = kind;
+        field_3 = 0;
+        field_4 = field_8 = 0;
+        field_c = 0;
+    }
+    Type_0044c530 *FUN_00446fc0();      // the same, out of line
 
-    BYTE field_0;
-    BYTE field_1;
-    BYTE field_2;
-    BYTE field_3;
-    int field_4;
+    BYTE field_0;                       // x and
+    BYTE field_1;                       // y, in tiles
+    BYTE field_2;                       // its kind: up to 5 by the ground about the tiles
+    BYTE field_3;                       // what a step changes, a signed byte
+    int field_4;                        // how much higher it's to be
     int field_8;
-    int field_c;
+    int field_c;                        // the height it's to have
 };
 
 // That array (0x14 bytes; vtable 0x72d8b0)
@@ -54,7 +65,12 @@ public:
 struct Type_0043bf80 {
     BYTE unknown_0[0xc8];
     int field_c8;                       // an entry: a kind with 0x10101 sets its +0x1b8
-    BYTE unknown_cc[0xf4 - 0xcc];
+    BYTE unknown_cc[4];
+    int field_d0;                       // an entry: what its commands 0x21 and 0x22 build
+    BYTE unknown_d4[0xe0 - 0xd4];
+    int field_e0;                       // how much a step changes a corner by
+    BYTE unknown_e4[0xf0 - 0xe4];
+    int field_f0;                       // which way it faces a tile it changes, off its heading
     int field_f4;
     int field_f8;
     int field_fc;
@@ -126,12 +142,22 @@ public:
     void FUN_0043f8a0();                // the ground it was changing shown
     void FUN_0043fa50(Class_0072cd10 *list, int x, int y, int z, int to_x, int to_y, int to_z);
                                         // the points from one to another listed
-    int FUN_00440040();
+    int FUN_0043ff80();                 // whether there's a point left, from the one it's at on
+    int FUN_00440040();                 // its points done, the tiles between them flattened
+    int FUN_004473e0(WORD command);     // the price of what a command builds
     int FUN_00447450(int x, int y, int z, int to_x, int to_y, int to_z);    // 0x44af60's for
     int FUN_00449280(int x, int y, int z, int to_x, int to_y, int to_z);    // the works 5, 6
     int FUN_0044a2c0(Type_004127b0 *out);   // the point it's at in the list
     void FUN_0044a350();                // its two effects made
-    void FUN_00445750();
+    int FUN_004443b0(int index, Type_004127b0 *out);    // where to stand for a point in the
+                                        // tunnels
+    int FUN_00445300(int x, int y, int layer);  // whether a tile isn't too steep as it's to be
+    int FUN_00445480(int x, int y, int layer, Type_004127b0 *out);  // where to stand for a tile
+    int FUN_00444750(int work, Type_004127b0 *out, int distance);   // where to stand for the
+                                        // first of its points
+    void FUN_00445d20();                // the corners to change at it listed in its second array
+    void FUN_00445750();                // a way made off the tile it's on, if it has none
+    void FUN_00446fe0();                // its second array's heights set
 
     Type_0043bf80 *values() { return (Type_0043bf80 *)field_10; }
 
