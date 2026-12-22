@@ -36,7 +36,7 @@ public:
     void FUN_0052e700();                // 0xa8 to 0xac, either way
     int FUN_0052e760();                 // the next one: 0 at the end
     int FUN_0052e7b0(BYTE heading);     // whether it can turn to a heading
-    void FUN_0052e800(BYTE heading);    // turned to one
+    int FUN_0052e800(BYTE heading);     // turned to one; whether it's there
     void FUN_0052e850();                // it turns back to its middle
 
     int field_70;                       // how many frames are left
