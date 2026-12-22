@@ -144,7 +144,7 @@ public:
     {
         int move = field_8 - (index + 1);
         Type_00438150 *gone = &field_4[index];
-        for (int n = 1; n--; gone++)
+        for (int n = 1; n; n--, gone++)
             gone->destroy();
         if (move)
             memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
@@ -155,7 +155,7 @@ public:
     {
         int move = field_8 - (index + 1);
         Type_00438150 *gone = &field_4[index];
-        for (int n = 1; n--; gone++)
+        for (int n = 1; n; n--, gone++)
             gone->let_go();
         if (move)
             memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
@@ -306,7 +306,7 @@ public:
     {
         if (field_4) {
             Type_00437b30 *element = field_4;
-            for (int n = field_8; n--; element++)
+            for (int n = field_8; n; n--, element++)
                 element->FUN_00431570();
             FUN_0071e2bc(field_4);
             field_4 = 0;
@@ -320,7 +320,7 @@ public:
     {
         int move = field_8 - (index + 1);
         Type_00437b30 *gone = &field_4[index];
-        for (int n = 1; n--; gone++)
+        for (int n = 1; n; n--, gone++)
             gone->let_go();
         if (move)
             memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);

@@ -47,7 +47,7 @@ extern "C" BYTE DAT_0076cf2c;               // bits 0 and 1 for the two
         T *gone = (T *)array.field_4;                                       \
         int count = array.field_8;                                          \
         if (count)                                                          \
-            for (; count--; gone++)                                         \
+            for (; count; count--, gone++)                                         \
                 gone->destroy();                                                \
         FUN_0071e2bc(array.field_4);                                        \
         array.field_4 = 0;                                                  \
@@ -76,7 +76,7 @@ void __cdecl FUN_004d14e0()
         Class_0073d150 **gone = (Class_0073d150 **)array.field_4;           \
         int count = array.field_8;                                          \
         if (count)                                                          \
-            for (; count--; gone++)                                         \
+            for (; count; count--, gone++)                                         \
                 release::let_go(gone);                                          \
         array.field_8 = 0;                                                  \
     }

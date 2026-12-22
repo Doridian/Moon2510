@@ -61,7 +61,7 @@ static __forceinline void destruct_elements(void **, int) {}
 
 static __forceinline void destruct_elements(Class_0073d168 **elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (*elements)
             give_up(*elements);
 }

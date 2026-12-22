@@ -78,7 +78,7 @@ static __forceinline void remove_all(Class_00733bb4 *orders)
 {
     if (orders->field_8 > 0) {
         Type_004c99a0 *gone = orders->field_4;
-        for (int count = orders->field_8; count--; gone++)
+        for (int count = orders->field_8; count; count--, gone++)
             gone->FUN_004d2ad0(0);
         orders->field_8 = 0;
     }
@@ -176,7 +176,7 @@ int Class_00733b90::FUN_004c86b0(int a)
             }
         if (DAT_0076cfc0.field_8 > 0) {
             Type_004c99a0 *gone = DAT_0076cfc0.field_4;
-            for (int count = DAT_0076cfc0.field_8; count--; gone++)
+            for (int count = DAT_0076cfc0.field_8; count; count--, gone++)
                 gone->FUN_004c9c50();
             DAT_0076cfc0.field_8 = 0;
         }
