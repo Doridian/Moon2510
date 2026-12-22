@@ -124,6 +124,15 @@ public:
     Class_00731024 *FUN_0048de70();     // the commands it can be given
     void FUN_0047f9e0(Class_00730aec *object);  // the object's level's bit in +0x2d4 set
 
+    // An item of a page pressed (src/pages.cpp)
+    void FUN_0048bc80(Class_0073d150 *object, int a, int ctrl, int shift);  // selected
+    void FUN_0048bea0(Class_0073d150 *object);
+    void FUN_0048c030(int index, int a, int ctrl);  // a unit with a list, by its place
+    void FUN_0048c1b0(int index);
+    void FUN_0048c410(int id);          // a building chosen to be put somewhere
+    void FUN_0048c550(int id);
+    void FUN_0048c900(Type_004951f0 *command, int index);
+
     // The interface's windows and panels
     void close_window();                // as 0x483400, inline (src/interface.cpp)
     void FUN_00483400();                // the window at +0x334 closed, while +0x340 is above 0

@@ -8,6 +8,7 @@
 #include <string.h>
 #include <new.h>
 #include "counted.h"
+#include "collection.h"
 #include "string.h"
 #include "position.h"
 
@@ -370,5 +371,29 @@ extern "C" BYTE DAT_009bc8b8[256][256];
 // By cell, in the two layers (0 and 1, as IsPointLocated_450 and
 // CreateArtefact take them): players' bits (a player's at its +0x30)
 extern "C" WORD DAT_00767f70[2][GRID_WIDTH][GRID_WIDTH];
+
+// An array of strings
+class Class_00730a00 {
+public:
+    static const Vftable vftable;
+
+    __forceinline void destruct()
+    {
+        set_vftable(this, &vftable);
+        if (field_4) {
+            FUN_006ffd10(field_4, field_8);
+            FUN_0071e2bc(field_4);
+            field_4 = 0;
+        }
+        set_vftable(this, &Class_0072b394::vftable);
+    }
+    Class_00730a00 *FUN_00466b70(unsigned flags);   // the deleting destructor
+
+    Vftable *field_0;                   // the vtable
+    Type_006fe590 *field_4;             // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
 
 #endif

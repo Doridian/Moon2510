@@ -88,30 +88,6 @@ ARRAY_GONE(DAT_007679b0, Class_007309c0, FUN_00465550)
 ARRAY_GONE(DAT_00767978, Class_007309f0, FUN_00466ae0)
 ARRAY_GONE(DAT_00767960, Class_007309c0, FUN_00466cf0)
 
-// An array of strings
-class Class_00730a00 {
-public:
-    static const Vftable vftable;
-
-    __forceinline void destruct()
-    {
-        set_vftable(this, &vftable);
-        if (field_4) {
-            FUN_006ffd10(field_4, field_8);
-            FUN_0071e2bc(field_4);
-            field_4 = 0;
-        }
-        set_vftable(this, &Class_0072b394::vftable);
-    }
-    Class_00730a00 *FUN_00466b70(unsigned flags);   // the deleting destructor
-
-    Vftable *field_0;                   // the vtable
-    Type_006fe590 *field_4;             // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
-};
-
 Class_00730a00 *Class_00730a00::FUN_00466b70(unsigned flags)
 {
     destruct();

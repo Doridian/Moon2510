@@ -163,6 +163,12 @@ extern "C" unsigned __stdcall FUN_0042ff60(unsigned a, int b);
 // The order 0x4381b0 gives the arrays: whether an element is below a value
 extern "C" int __stdcall FUN_004389c0(const int *element, int value);
 
+// The vtables the destructors of arrays of words leave (0x431570)
+class Class_0072b6b0 {
+public:
+    static const Vftable vftable;
+};
+
 // An object and what goes with it (0x28 bytes; constructor 0x437b30): the
 // building's +0x2a8 and +0x2bc list them
 class Type_00437b30 {
