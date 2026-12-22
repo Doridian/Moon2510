@@ -980,6 +980,147 @@ extern "C" int __stdcall FUN_006f6150(const char *name)
     return 1;
 }
 
+#define COPY_BLOCK 0x4000
+
+// The file a name is in, or its part of an archive, copied to another name in
+// the data directory, which goes into the index; whether it was
+extern "C" int __stdcall FUN_006f6230(const char *to, const char *from)
+{
+    Type_006f67d0 entry;
+    entry.init();
+    const char *path = DAT_00759f58.FUN_006f7530(from, &entry);
+    if (!path) {
+        entry.FUN_00408670();
+        return 0;
+    }
+    if (entry.field_8 == -1) {
+        Type_006fe590 joined, directory;
+        directory.copy(&DAT_00759fb8);
+        int copied = CopyFileA(path, FUN_006ff6a0(&joined, &directory, to)->field_0->field_c, FALSE);
+        joined.release();
+        joined.field_0 = 0;
+        directory.release();
+        if (!copied) {
+            entry.release();
+            return 0;
+        }
+    } else if (entry.field_0 & ENTRY_COMPRESSED ? entry.field_0 & ENTRY_DEFLATE
+                                                : !(entry.field_0 & (ENTRY_DEFLATE | ENTRY_TEXT))) {
+        // as it is in the archive
+        Class_0073d08c in;
+        in.FUN_006f3db0();
+        in.field_30 = INVALID_HANDLE_VALUE;
+        set_vftable(&in, &Class_0073d08c::vftable);
+        in.FUN_006f4c80(path, MODE_READ, entry.field_4, entry.field_8);
+        Type_006fe590 joined, directory;
+        directory.copy(&DAT_00759fb8);
+        const char *name = FUN_006ff6a0(&joined, &directory, to)->field_0->field_c;
+        Class_0073d08c out;
+        out.FUN_006f3db0();
+        out.field_30 = INVALID_HANDLE_VALUE;
+        set_vftable(&out, &Class_0073d08c::vftable);
+        out.FUN_006f4c80(name, MODE_WRITE, 0, -1);
+        joined.release();
+        joined.field_0 = 0;
+        directory.release();
+        int left = entry.field_8;
+        // (never freed)
+        char *block = (char *)FUN_006f32e0(left < COPY_BLOCK ? left : COPY_BLOCK);
+        for (; left > COPY_BLOCK; left -= COPY_BLOCK) {
+            in.FUN_006f4590(block, COPY_BLOCK);
+            out.FUN_006f4990(block, COPY_BLOCK);
+        }
+        in.FUN_006f4590(block, left);
+        out.FUN_006f4990(block, left);
+        if (!in.good() || !out.good()) {
+            set_vftable(&out, &Class_0073d08c::vftable);
+            out.FUN_006f4d80();
+            out.FUN_006f3e00();
+            set_vftable(&in, &Class_0073d08c::vftable);
+            in.FUN_006f4d80();
+            in.FUN_006f3e00();
+            entry.FUN_00408670();
+            return 0;
+        }
+        in.FUN_006f3f60();
+        if (in.field_30)
+            CloseHandle(in.field_30);
+        in.field_30 = 0;
+        out.FUN_006f3f60();
+        if (out.field_30)
+            CloseHandle(out.field_30);
+        out.field_30 = 0;
+        Type_006fe590 where;
+        where.copy(&DAT_00759fb8);
+        DAT_00759f58.FUN_006f8570(where.field_0->field_c, to);
+        where.release();
+        set_vftable(&out, &Class_0073d08c::vftable);
+        out.FUN_006f4d80();
+        out.FUN_006f3e00();
+        set_vftable(&in, &Class_0073d08c::vftable);
+        in.FUN_006f4d80();
+        in.FUN_006f3e00();
+        entry.release();
+        return 1;
+    } else {
+        // inflated, a byte at a time
+        Class_0073d0b4 in;
+        in.FUN_006f4b70();
+        in.field_38.field_0 = 0;
+        in.field_38.init();
+        set_vftable(&in, &Class_0073d0b4::vftable);
+        in.FUN_006f59d0(from, MODE_READ);
+        Class_0073d0b4 out;
+        out.FUN_006f4b70();
+        out.field_38.field_0 = 0;
+        out.field_38.init();
+        set_vftable(&out, &Class_0073d0b4::vftable);
+        out.FUN_006f59d0(to, MODE_WRITE | (entry.field_0 & ENTRY_TEXT ? MODE_TEXT : 0)
+                                 | (entry.field_0 & ENTRY_DEFLATE ? 0x6000 : 0));
+        char c;
+        if (in.FUN_006f7250())
+            c = in.field_c[in.field_18++];
+        while (in.good() && out.good()) {
+            if (out.FUN_006f72b0()) {
+                out.field_c[out.field_18++] = c;
+                if (out.field_18 + out.field_1c > out.field_20)
+                    out.field_20 = out.field_18 + out.field_1c;
+            }
+            if (in.FUN_006f7250())
+                c = in.field_c[in.field_18++];
+        }
+        int copied = out.good() && (in.field_8 & STATUS_END);
+        if (copied) {
+            in.FUN_006f5bf0();
+            out.FUN_006f5bf0();
+        } else {
+            out.field_8 = STATUS_FAILED;        // it doesn't go into the index
+        }
+        set_vftable(&out, &Class_0073d0b4::vftable);
+        out.FUN_006f5bf0();
+        out.field_38.release();
+        out.field_38.field_0 = 0;
+        out.FUN_006f4c40();
+        set_vftable(&in, &Class_0073d0b4::vftable);
+        in.FUN_006f5bf0();
+        in.field_38.release();
+        in.field_38.field_0 = 0;
+        in.FUN_006f4c40();
+        if (!copied) {
+            entry.FUN_00408670();
+            return 0;
+        }
+        entry.release();
+        return 1;
+    }
+    Type_006fe590 where;
+    where.copy(&DAT_00759fb8);
+    DAT_00759f58.FUN_006f8570(where.field_0->field_c, to);
+    where.release();
+    entry.release();
+    return 1;
+}
+
 extern "C" Type_006fe590 *__stdcall FUN_006f5e50(Type_006fe590 *out, const char *directory,
                                                  const char *name, va_list arguments)
 {

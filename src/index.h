@@ -42,6 +42,8 @@ static Class_0073d0c8 *const DAT_0073d06c = 0;
 // The entry flags (an archive header's and directory entry's, docs/FORMATS.md)
 enum {
     ENTRY_COMPRESSED = 0x01,            // zlib
+    ENTRY_DEFLATE = 0x02,               // a copy is to be compressed
+    ENTRY_TEXT = 0x04,                  // a copy is a text file's
     ENTRY_NAME = 0x08,                  // a name follows
     ENTRY_VALUE = 0x10,                 // a value follows
     ENTRY_ID = 0x20,                    // an id follows
