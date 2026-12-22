@@ -30,6 +30,7 @@ public:
 class Class_0073ae40 : public OwnedArray<Class_0073ae70> {
 public:
     void FUN_0063b300(int size, int grow, int release);     // MFC's SetSize
+    void LS_0067dcf0();                 // the destructor
 
     static const Vftable vftable;
 };
@@ -56,8 +57,6 @@ struct Type_0065de70 {
     // draw. blinks: Class_0073c8ac's
     class Class_0073c8ac *FUN_0065e970(BYTE character, int x, int y, const RECT *place, DWORD color,
                                        BYTE blinks);
-
-    void LS_0067dcf0();                 // the destructor
 
     // How far the shadow is, either way
     __forceinline static char size(char offset) { return offset < 0 ? -offset : offset; }
