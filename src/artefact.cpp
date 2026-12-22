@@ -139,9 +139,9 @@ __forceinline int Class_0072bcf8::take(Class_0072b6fc *unit)
 {
     int taken = 0;
     if (field_10[0x60 / 4] & 0x8000) {
-        if (DAT_00767abc->field_1c) {
+        if (DAT_00767abc->field_20) {
             int player = unit->FUN_00477690()->field_1c;
-            Class_0073ac24 *mission = DAT_00767abc->field_1c;
+            Class_0073ac24 *mission = DAT_00767abc->field_20;
             taken = mission->FUN_005b54f0(field_78, player);
             if (taken) {
                 if (field_7c == 1)
@@ -204,10 +204,10 @@ void Class_0072bcf8::FUN_00416930(int a)
         {
             FUN_00547ac0_s318(0);
             field_84 = field_60;
-            field_60 = DAT_00767a6c[field_80]->field_3e;
+            field_60 = DAT_00767a6c[field_80]->field_42;
         } else {
             field_84 = field_60;
-            field_60 = DAT_00767a6c[field_80]->field_3e;
+            field_60 = DAT_00767a6c[field_80]->field_42;
         }
     }
 }

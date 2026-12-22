@@ -413,8 +413,8 @@ int Class_007367d0::FUN_00545710(int a)
         }
     } else {
         Type_00545c30 *before = 0;
-        int wind_x = DAT_00767abc->field_f8;
-        int wind_y = DAT_00767abc->field_fc;
+        int wind_x = DAT_00767abc->field_fc;
+        int wind_y = DAT_00767abc->field_100;
         int rise = field_10[0x7c / 4];
         Type_00545c30 *puff = field_78;
         while (puff) {

@@ -542,7 +542,7 @@ void Class_00730f90::FUN_00492e70(Class_00733b90 *part, Class_0072dd94 *command,
             START_STATIC(DAT_0076c008, DAT_0076c014, 4, FUN_00493770)
             if (!DAT_0076c010.field_0->field_8)
                 DAT_00757544(&DAT_0076c010, "translateNetMessagePauseOn");
-            TELL(DAT_0076c010, DAT_0076c00c, DAT_0076c008, part->field_8, part->field_20)
+            TELL(DAT_0076c010, DAT_0076c00c, DAT_0076c008, part->field_8, part->field_8->field_38)
         }
         break;
     case 0x9b: {
@@ -554,7 +554,7 @@ void Class_00730f90::FUN_00492e70(Class_00733b90 *part, Class_0072dd94 *command,
         if (!DAT_0076c004.field_0->field_8)
             DAT_00757544(&DAT_0076c004, "translateNetMessageSpeedUp");
         if (!most) {
-            TELL(DAT_0076c004, DAT_0076c000, DAT_0076bffc, part->field_8, part->field_20)
+            TELL(DAT_0076c004, DAT_0076c000, DAT_0076bffc, part->field_8, part->field_8->field_38)
         }
         break;
     }
@@ -567,7 +567,7 @@ void Class_00730f90::FUN_00492e70(Class_00733b90 *part, Class_0072dd94 *command,
         if (!DAT_0076bff8.field_0->field_8)
             DAT_00757544(&DAT_0076bff8, "translateNetMessageSpeedDown");
         if (!least) {
-            TELL(DAT_0076bff8, DAT_0076bff4, DAT_0076bfec, part->field_8, part->field_20)
+            TELL(DAT_0076bff8, DAT_0076bff4, DAT_0076bfec, part->field_8, part->field_8->field_38)
         }
         break;
     }
@@ -580,7 +580,7 @@ void Class_00730f90::FUN_00492e70(Class_00733b90 *part, Class_0072dd94 *command,
         if (!DAT_0076bfe8.field_0->field_8)
             DAT_00757544(&DAT_0076bfe8, "translateNetMessageSpeedDefault");
         if (!same) {
-            TELL(DAT_0076bfe8, DAT_0076bfe4, DAT_0076bfe0, part->field_8, part->field_20)
+            TELL(DAT_0076bfe8, DAT_0076bfe4, DAT_0076bfe0, part->field_8, part->field_8->field_38)
         }
         break;
     }

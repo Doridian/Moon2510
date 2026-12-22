@@ -326,7 +326,7 @@ static __forceinline Players both(WORD a, WORD b)
 
 static __forceinline int is_enemy(Class_00733b90 *part, Class_00733b90 *other)
 {
-    return other && both(part->field_8->field_44, other->field_8->field_30).bits;
+    return other && both(part->field_8->field_48, other->field_8->field_30).bits;
 }
 
 static __forceinline int is_unit(Class_0073d150 *object)
@@ -535,7 +535,7 @@ void Class_0072d8d4::FUN_0044cab0(int number)
 {
     FUN_0045dcc0(number);
     Type_0044c910 *own = values();
-    int entry = better_ammunition(FUN_0045e630()->field_8->field_54, own);
+    int entry = better_ammunition(FUN_0045e630()->field_8->field_58, own);
     if (entry != -1) {
         field_80 = entry;
         field_84 = values()->field_88;

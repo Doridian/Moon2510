@@ -328,8 +328,8 @@ void Class_00734a04::FUN_005165f0(Type_00511020 *place, int by, Class_00734aac *
 
 void Class_00734a04::FUN_005154e0()
 {
-    Class_0072cd70 *hidden = &DAT_00767a68->FUN_0047e0a0()->field_8->field_54->field_54;
-    Class_0072cd70 *items = &DAT_00767a68->FUN_0047e0a0()->field_8->field_54->field_c;
+    Class_0072cd70 *hidden = &DAT_00767a68->FUN_0047e0a0()->field_8->field_58->field_54;
+    Class_0072cd70 *items = &DAT_00767a68->FUN_0047e0a0()->field_8->field_58->field_c;
     Class_00730a48 *queue = DAT_00767a68->FUN_0047e0a0()->FUN_004c96b0();
     int race = DAT_00767a68->FUN_0047e0a0()->field_8->field_2c;
     int count = DAT_00767ac0.field_18.field_8;
@@ -397,7 +397,7 @@ void Class_00734a04::FUN_005168b0()
 {
     Class_00730a48 *queue = DAT_00767a68->FUN_0047e0a0()->FUN_004c96b0();
     if (queue->field_8 != field_c0.field_8) {
-        Class_0072cd70 *items = &DAT_00767a68->FUN_0047e0a0()->field_8->field_54->field_c;
+        Class_0072cd70 *items = &DAT_00767a68->FUN_0047e0a0()->field_8->field_58->field_c;
         Class_00730a48 *now = DAT_00767a68->FUN_0047e0a0()->FUN_004c96b0();
         for (int i = 0; i < field_90.field_8; i++) {
             Type_00511020 *&place = field_90.field_4[i];
@@ -424,7 +424,7 @@ void Class_00734a04::FUN_005169c0(Class_00730a48 *queue)
                 Type_00511020 *place = entry->field_c;
                 if (place) {
                     Class_0072cd70 *items =
-                        &DAT_00767a68->FUN_0047e0a0()->field_8->field_54->field_c;
+                        &DAT_00767a68->FUN_0047e0a0()->field_8->field_58->field_c;
                     FUN_00516ab0(place, DAT_00767a68->FUN_0047e0a0(), items, queue);
                 }
             }

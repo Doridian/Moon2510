@@ -554,7 +554,7 @@ extern "C" BYTE DAT_007b00a0[256][256];
 extern "C" void __stdcall FUN_006baf00()
 {
     Class_0073a940 *level = DAT_00767abc;
-    int border = level->field_30;
+    int border = level->field_34;
     const RECT &edges = level->field_8;
     for (int y = edges.top + border; y < edges.bottom - border; y++)
         for (int x = edges.left + border; x < edges.right - border; x++) {

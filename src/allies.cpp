@@ -30,13 +30,13 @@ static __forceinline int standing(int number)
     Class_00730a1c *player = DAT_00767a68->FUN_0047e0a0()->field_8;
     int bit = 1 << number;
     int standing;
-    if (player->field_6c & bit)
+    if (player->field_70 & bit)
         standing = 0;
     else if (player->field_3c & bit)
         standing = 1;
     else {
         standing = 2;
-        if (!(player->field_42 & bit))
+        if (!(player->field_46 & bit))
             standing = 3;
     }
     return standing;

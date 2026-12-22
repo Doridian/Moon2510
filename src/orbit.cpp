@@ -177,7 +177,7 @@ void Class_00730a1c::FUN_00472170(Class_0072b6fc *building, int entry, int x, in
     command->field_1c = entry;
     Class_00733b90 *part = building->FUN_00477690();
     Type_0046b560 order;
-    add(&field_d4, order.FUN_0046b560(command, part, building,
+    add(&field_d8, order.FUN_0046b560(command, part, building,
                                       -1, -1, -1, -1, 0));
     destruct(&order);
     release(command);
@@ -208,10 +208,10 @@ int Class_00730a1c::FUN_00472340(Class_0072dd94 *command, Class_00733b90 *part,
     int count = carrier->FUN_00555b30(x, y, angle, entry, orderer, a, b, c, d);
     int sent;
     if (count > 0) {
-        field_fc += count;
-        field_100[part_index(this, carrier->FUN_00477690())] += count;
+        field_114 += count;
+        field_118[part_index(this, carrier->FUN_00477690())] += count;
         Type_0046b560 order;
-        add(&field_e8, order.FUN_0046b560(command, part, orderer, a, b, c, d, 1));
+        add(&field_ec, order.FUN_0046b560(command, part, orderer, a, b, c, d, 1));
         destruct(&order);
         sent = 1;
     } else {
@@ -254,21 +254,21 @@ int Class_00730a68::FUN_00473bc0(Class_0073d078 *stream)
 void Class_00730a1c::FUN_00471490(Class_0072b6fc *a)
 {
     Class_0073933c *vehicle = static_cast<Class_0073933c *>(a);
-    field_84 += vehicle->field_114;
-    field_88++;
-    field_bc = 0;
-    if (field_94)
-        field_94->FUN_00423f50();
-    if ((!field_8c && field_88 >= (int)vehicle->field_10[0x8c / 4] / 2)
-        || field_88 - field_8c >= (int)vehicle->field_10[0x8c / 4]) {
-        field_8c = field_88;
+    field_88 += vehicle->field_114;
+    field_8c++;
+    field_c0 = 0;
+    if (field_98)
+        field_98->FUN_00423f50();
+    if ((!field_90 && field_8c >= (int)vehicle->field_10[0x8c / 4] / 2)
+        || field_8c - field_90 >= (int)vehicle->field_10[0x8c / 4]) {
+        field_90 = field_8c;
         int id = (DAT_00767ac0.FUN_004ba710(0x10) & 0xffff0000) + field_2c - 1;
         const Type_00550230 *messages = DAT_00767ac0.values(id);
         Type_006fe590 text;
         text.init();
-        if (messages && field_90 <= 4 && messages[field_90 + 1].text) {
-            text.assign(messages[field_90 + 1].text);
-            field_90++;
+        if (messages && field_94 <= 4 && messages[field_94 + 1].text) {
+            text.assign(messages[field_94 + 1].text);
+            field_94++;
             for (int i = 0; i < 4; i++)
                 if (field_8[i] && field_8[i]->FUN_004c8260()) {
                     field_8[i]->FUN_004c8260()->FUN_00489990(text);

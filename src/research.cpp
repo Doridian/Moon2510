@@ -20,25 +20,25 @@ extern "C" int DAT_0076bf74;
 // 0x46ea90)
 static __forceinline void remove_entry(Class_00730a1c *player, int i)
 {
-    player->field_114.remove_at(i);
-    int current = player->field_128;
+    player->field_12c.remove_at(i);
+    int current = player->field_140;
     if (i == current) {
-        player->field_128 = -1;
-        if (player->field_130 > 0) {
-            player->field_128 = player->first_ready();
-            if (player->field_128 != -1)
+        player->field_140 = -1;
+        if (player->field_148 > 0) {
+            player->field_140 = player->first_ready();
+            if (player->field_140 != -1)
                 player->FUN_0046f0f0();
         }
     } else if (current > i)
-        player->field_128 = current - 1;
+        player->field_140 = current - 1;
     player->renumber();
 }
 
 // An item's entry in the queue, or -1 (inline where 0x46f0a0 isn't called)
 static __forceinline int find_entry(Class_00730a1c *player, int item)
 {
-    for (int i = 0; i < player->field_114.field_8; i++)
-        if (player->field_114.field_4[i].field_0 == item)
+    for (int i = 0; i < player->field_12c.field_8; i++)
+        if (player->field_12c.field_4[i].field_0 == item)
             return i;
     return -1;
 }
@@ -50,11 +50,11 @@ void Class_00730a1c::FUN_0046e170(int item)
     int i = find_entry(this, item);
     if (i != -1)
         remove_entry(this, i);
-    field_54->FUN_00529640(item);
+    field_58->FUN_00529640(item);
     for (int level = 0; level < 4; level++)
         if (field_8[level])
             field_8[level]->FUN_004cd800(item, 1);
-    field_58->FUN_00576eb0(item);
+    field_5c->FUN_00576eb0(item);
 }
 
 // The item queued, after each item it needs that the player hasn't got
@@ -67,7 +67,7 @@ void Class_00730a1c::FUN_0046e880(int item)
     Class_00735bb0 *it = &DAT_00767ac0.field_18.field_4[item];
     for (int i = 0; i < it->field_30; i++) {
         int need = it->field_34[i];
-        if (need != item && field_54->field_c.index_of(need) == -1)
+        if (need != item && field_58->field_c.index_of(need) == -1)
             FUN_0046e880(it->field_34[i]);
     }
     Type_0046e880 entry;
@@ -76,10 +76,10 @@ void Class_00730a1c::FUN_0046e880(int item)
         entry.field_c[level] = 0;
     entry.field_1c = it->FUN_00531eb0();
     entry.field_20 = entry.field_24 = rate(it->FUN_00531f20());
-    field_114.add(entry);
-    if (field_128 == -1 && field_130 > 0) {
-        field_128 = first_ready();
-        if (field_128 != -1)
+    field_12c.add(entry);
+    if (field_140 == -1 && field_148 > 0) {
+        field_140 = first_ready();
+        if (field_140 != -1)
             FUN_0046f0f0();
     }
     renumber();
@@ -93,8 +93,8 @@ void Class_00730a1c::FUN_0046ea90(int item)
     if (i == -1)
         return;
     for (int level = 0; level < 4; level++)
-        if (field_114.field_4[i].field_c[level] > 0 && field_8[level])
-            field_8[level]->FUN_004c90d0(field_114.field_4[i].field_c[level], 8);
+        if (field_12c.field_4[i].field_c[level] > 0 && field_8[level])
+            field_8[level]->FUN_004c90d0(field_12c.field_4[i].field_c[level], 8);
     remove_entry(this, i);
     FUN_0046ee30(item);
 }
@@ -107,27 +107,27 @@ void Class_00730a1c::FUN_0046ec50(int item)
     int i = find_entry(this, item);
     if (i == -1)
         return;
-    BYTE *state = &field_114.field_4[i].field_4;
+    BYTE *state = &field_12c.field_4[i].field_4;
     if (*state == 0)
         *state = 1;
     else if (*state == 1) {
         *state = 0;
-        if (field_128 == -1 && field_130 > 0) {
-            field_128 = first_ready();
-            if (field_128 != -1)
+        if (field_140 == -1 && field_148 > 0) {
+            field_140 = first_ready();
+            if (field_140 != -1)
                 FUN_0046f0f0();
-        } else if (field_128 > i && field_130 > 0) {
-            field_114.field_4[field_128].field_4 = 0;
-            field_128 = first_ready();
-            if (field_128 != -1)
+        } else if (field_140 > i && field_148 > 0) {
+            field_12c.field_4[field_140].field_4 = 0;
+            field_140 = first_ready();
+            if (field_140 != -1)
                 FUN_0046f0f0();
         }
     } else if (*state == 2) {
         *state = 1;
-        field_128 = -1;
-        if (field_130 > 0) {
-            field_128 = first_ready();
-            if (field_128 != -1)
+        field_140 = -1;
+        if (field_148 > 0) {
+            field_140 = first_ready();
+            if (field_140 != -1)
                 FUN_0046f0f0();
         }
     }
@@ -155,33 +155,33 @@ void Class_00730a1c::FUN_0046ee30(int item)
 // being researched the first ready begins
 void Class_00730a1c::FUN_0046ef20()
 {
-    float old = field_144;
-    if (field_130 <= 3)
-        field_144 = DAT_007455a4[field_130];
+    float old = field_15c;
+    if (field_148 <= 3)
+        field_15c = DAT_007455a4[field_148];
     else
-        field_144 = DAT_007455a4[3];
-    int count = field_114.field_8;
+        field_15c = DAT_007455a4[3];
+    int count = field_12c.field_8;
     for (int i = 0; i < count; i++) {
-        field_114.field_4[i].field_20 = (int)(field_144 / old * field_114.field_4[i].field_20);
-        field_114.field_4[i].field_24 = (int)(field_144 / old * field_114.field_4[i].field_24);
+        field_12c.field_4[i].field_20 = (int)(field_15c / old * field_12c.field_4[i].field_20);
+        field_12c.field_4[i].field_24 = (int)(field_15c / old * field_12c.field_4[i].field_24);
     }
-    if (field_128 != -1) {
-        field_148 = 0;
-        Type_0046e880 *entry = &field_114.field_4[field_128];
+    if (field_140 != -1) {
+        field_160 = 0;
+        Type_0046e880 *entry = &field_12c.field_4[field_140];
         int left = entry->field_1c - entry->field_8;
         if (entry->field_20 > 20)
-            field_150 = left / (entry->field_20 / 20) + 1;
+            field_168 = left / (entry->field_20 / 20) + 1;
         else
-            field_150 = left;
+            field_168 = left;
     }
-    if (field_130 == 0) {
-        if (field_128 != -1) {
-            field_114.field_4[field_128].field_4 = 0;
-            field_128 = -1;
+    if (field_148 == 0) {
+        if (field_140 != -1) {
+            field_12c.field_4[field_140].field_4 = 0;
+            field_140 = -1;
         }
-    } else if (field_128 == -1) {
-        field_128 = first_ready();
-        if (field_128 != -1)
+    } else if (field_140 == -1) {
+        field_140 = first_ready();
+        if (field_140 != -1)
             FUN_0046f0f0();
     }
 }
@@ -196,46 +196,46 @@ int Class_00730a1c::FUN_0046f0d0(int time)
     return rate(time);
 }
 
-// The entry chosen (field_128) begun if there are labs and its item has
+// The entry chosen (field_140) begun if there are labs and its item has
 // what it needs: what's left to pay spread over the twentieths of its
 // time, then over the labs. If it can't begin and isn't held, it waits
 // and nothing is chosen.
 void Class_00730a1c::FUN_0046f0f0()
 {
-    if (field_128 == -1 || field_128 >= field_114.field_8)
+    if (field_140 == -1 || field_140 >= field_12c.field_8)
         return;
-    if (field_130 > 0 && ready(field_128)) {
-        field_114.field_4[field_128].field_4 = 2;
-        field_148 = 0;
-        int left = field_114.field_4[field_128].field_1c - field_114.field_4[field_128].field_8;
-        int time = field_114.field_4[field_128].field_20;
+    if (field_148 > 0 && ready(field_140)) {
+        field_12c.field_4[field_140].field_4 = 2;
+        field_160 = 0;
+        int left = field_12c.field_4[field_140].field_1c - field_12c.field_4[field_140].field_8;
+        int time = field_12c.field_4[field_140].field_20;
         if (time > 20) {
-            field_150 = left / (time / 20);
-            if (field_150 % field_130)
-                field_150 = field_150 / field_130 + field_130;
+            field_168 = left / (time / 20);
+            if (field_168 % field_148)
+                field_168 = field_168 / field_148 + field_148;
         } else
-            field_150 = left;
+            field_168 = left;
         return;
     }
-    if (field_114.field_4[field_128].field_4 != 1) {
-        field_114.field_4[field_128].field_4 = 0;
-        field_128 = -1;
+    if (field_12c.field_4[field_140].field_4 != 1) {
+        field_12c.field_4[field_140].field_4 = 0;
+        field_140 = -1;
     }
 }
 
 Class_0072cd70 *Class_00730a1c::FUN_0046eef0()
 {
-    return &field_54->field_24;
+    return &field_58->field_24;
 }
 
 Class_00730a48 *Class_00730a1c::FUN_0046ef00()
 {
-    return &field_114;
+    return &field_12c;
 }
 
 int Class_00730a1c::FUN_0046ef10()
 {
-    return field_114.field_8;
+    return field_12c.field_8;
 }
 
 // The entry being researched done: out of the queue, into the player's
@@ -243,60 +243,60 @@ int Class_00730a1c::FUN_0046ef10()
 // begun (inline twice in 0x46f200)
 static __forceinline void finish(Class_00730a1c *player)
 {
-    int item = player->field_114.field_4[player->field_128].field_0;
-    player->field_114.remove_at(player->field_128);
-    player->field_54->FUN_00529640(item);
+    int item = player->field_12c.field_4[player->field_140].field_0;
+    player->field_12c.remove_at(player->field_140);
+    player->field_58->FUN_00529640(item);
     for (int level = 0; level < 4; level++)
         if (player->field_8[level])
             player->field_8[level]->FUN_004cd800(item, 0);
-    player->field_58->FUN_00576eb0(item);
-    player->field_128 = player->first_ready();
-    if (player->field_128 != -1)
+    player->field_5c->FUN_00576eb0(item);
+    player->field_140 = player->first_ready();
+    if (player->field_140 != -1)
         player->FUN_0046f0f0();
     player->renumber();
 }
 
 // The research of a tick, while an entry is being researched and there are
-// labs. Every 20 ticks a payment (field_150, no more than what's left; all
+// labs. Every 20 ticks a payment (field_168, no more than what's left; all
 // that's left in the entry's last 20 ticks); while one is short the entry
 // waits. Then its time goes down by one, and when it's out and the entry
 // is paid for the entry is done.
 void Class_00730a1c::FUN_0046f200()
 {
-    if (field_128 == -1 || field_130 <= 0)
+    if (field_140 == -1 || field_148 <= 0)
         return;
-    if (!DAT_0076bf70 && !(DAT_0076bf74 && field_48 == 1)) {
-        if (field_148-- <= 0) {
-            field_154 = !field_154;
-            field_148 = 20;
-            Type_0046e880 *entry = &field_114.field_4[field_128];
+    if (!DAT_0076bf70 && !(DAT_0076bf74 && field_4c == 1)) {
+        if (field_160-- <= 0) {
+            field_16c = !field_16c;
+            field_160 = 20;
+            Type_0046e880 *entry = &field_12c.field_4[field_140];
             if (entry->field_8 < entry->field_1c) {
-                int amount = field_150;
+                int amount = field_168;
                 if (entry->field_8 + amount > entry->field_1c)
                     amount = entry->field_1c - entry->field_8;
                 if (!FUN_0046f5c0(amount, entry))
                     goto short_of;
-                field_14c = 0;
-                entry = &field_114.field_4[field_128];
-                if (entry->field_20 < field_148 - 1) {
+                field_164 = 0;
+                entry = &field_12c.field_4[field_140];
+                if (entry->field_20 < field_160 - 1) {
                     int left;
                     left = entry->field_1c - entry->field_8;
                     if (left > 0) {
                         if (FUN_0046f5c0(left, entry))
-                            field_14c = 0;
+                            field_164 = 0;
                         else {
                         short_of:
-                            field_14c = 1;
+                            field_164 = 1;
                             return;
                         }
                     }
                 }
             } else
-                field_14c = 0;
-        } else if (field_14c)
+                field_164 = 0;
+        } else if (field_164)
             return;
-        field_114.field_4[field_128].field_20--;
-        Type_0046e880 *done = &field_114.field_4[field_128];
+        field_12c.field_4[field_140].field_20--;
+        Type_0046e880 *done = &field_12c.field_4[field_140];
         if (done->field_20 < 0) {
             if (done->field_8 >= done->field_1c)
                 finish(this);
@@ -313,8 +313,8 @@ static __forceinline void pay_share(Class_00730a1c *player, int level, int round
                                     int &amount, Type_0046e880 *entry,
                                     int &short_of, int &paid_in_full)
 {
-    if (player->field_134[level] > 0 && player->field_8[level]) {
-        int share = player->field_134[level] * round / player->field_130;
+    if (player->field_14c[level] > 0 && player->field_8[level]) {
+        int share = player->field_14c[level] * round / player->field_148;
         if (share == 0)
             share = 1;
         int money = player->field_8[level]->field_48;
@@ -332,7 +332,7 @@ static __forceinline void pay_share(Class_00730a1c *player, int level, int round
             if (!short_of) {
                 short_of = 1;
                 if (player->field_8[level]) {
-                    if (player->field_8[level]->field_26 == 1)
+                    if (player->field_8[level]->field_24 == 1)
                         player->field_8[level]->FUN_004cb420(5, 0);
                     else
                         player->field_8[level]->FUN_004cb420(4, 0);
@@ -354,7 +354,7 @@ int Class_00730a1c::FUN_0046f5c0(int amount, Type_0046e880 *entry)
         int paid_in_full = 0;
         int round = amount;
         int level;
-        if (field_154) {
+        if (field_16c) {
             for (level = 0; level < 4 && amount > 0 && round > 0; level++)
                 pay_share(this, level, round, amount, entry, short_of, paid_in_full);
         } else {

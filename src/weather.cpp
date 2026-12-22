@@ -338,7 +338,7 @@ void Class_0073a9fc::FUN_0056ee40(Class_0073a9f0 *effect, int again)
     int moved = 0;
     int x = effect->field_c;
     int y = effect->field_10;
-    int wind_x = field_8->field_ec, wind_y = field_8->field_f0;
+    int wind_x = field_8->field_f0, wind_y = field_8->field_f4;
     int ticks = effect->field_44 - effect->field_40;
     effect->field_54 += wind_x * ticks / 4;
     effect->field_58 += wind_y * ticks / 4;
@@ -894,7 +894,7 @@ int Class_0073a9fc::FUN_0056dd40(int)
     if ((time ^ field_5c) & ~3) {
         field_5c = time;
         int light = field_8->FUN_00568340();
-        if (light != field_8->field_e8)
+        if (light != field_8->field_ec)
             field_8->FUN_005681b0(light);
     }
     return 1;

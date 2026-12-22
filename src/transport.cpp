@@ -1229,11 +1229,11 @@ int Class_007398f0::FUN_00557ac0(int a)
                 field_120 = 3;
         }
         FUN_00477690()->FUN_004cb510(0x10, &field_28, 0);
-        if (FUN_00477690()->field_26 == 2) {
+        if (FUN_00477690()->field_24 == 2) {
             int level = level_index(FUN_00477690()->FUN_004c82b0());
             for (int i = 0; i < 16; i++) {
                 if (DAT_00767a6c[i] && DAT_00767a6c[i]->FUN_0046ded0(level)
-                    && DAT_00767a6c[i]->FUN_0046ded0(level)->field_26 == 1) {
+                    && DAT_00767a6c[i]->FUN_0046ded0(level)->field_24 == 1) {
                     DAT_00767a6c[i]->FUN_0046ded0(level)->FUN_004cb510(3, &field_28, 0);
                     return 1;
                 }
@@ -1251,7 +1251,7 @@ int Class_007398f0::FUN_00557ac0(int a)
         }
         break;
     case 0:
-        if (field_114-- > 0 || (field_128->field_26 != 2 && !field_128->FUN_004cf3d0()))
+        if (field_114-- > 0 || (field_128->field_24 != 2 && !field_128->FUN_004cf3d0()))
             return 0;
         break;
     case 3:
@@ -1437,7 +1437,7 @@ static __forceinline Class_00730a1c *base_owner(int level)
 {
     for (int i = 0; i < 16; i++)
         if (DAT_00767a6c[i] && DAT_00767a6c[i]->FUN_0046ded0(level)
-            && DAT_00767a6c[i]->FUN_0046ded0(level)->field_26 == 1)
+            && DAT_00767a6c[i]->FUN_0046ded0(level)->field_24 == 1)
             return DAT_00767a6c[i];
     return 0;
 }
@@ -1649,7 +1649,7 @@ int Class_007398f0::FUN_00558b70()
     FUN_0055a0a0(field_128);
     Class_0072c744 *building = field_128->FUN_004cf3d0();
     if (!building) {
-        if (field_128->field_26 == 2)
+        if (field_128->field_24 == 2)
             building = field_128->FUN_004cf5e0();
         if (!building)
             return 0;

@@ -1105,7 +1105,7 @@ void Class_00730f90::FUN_0048f790(int number, int other, int change)
                 break;
             }
         if (DAT_009d0944 || mission
-            || DAT_00767a6c[number]->field_48 == 2 && DAT_00767a6c[other]->field_48 == 2
+            || DAT_00767a6c[number]->field_4c == 2 && DAT_00767a6c[other]->field_4c == 2
             || number != own && other != own || idle(number) || idle(other))
             goto done;
         DAT_00767a6c[number]->FUN_0046de40(&name);

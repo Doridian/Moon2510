@@ -192,7 +192,7 @@ __forceinline void Type_005381f0::mark_building(int on)
 // Kind 7's place, from one tile to another
 __forceinline void Type_005381f0::mark_between(int on)
 {
-    int border = field_20->FUN_004c82b0()->field_30;
+    int border = field_20->FUN_004c82b0()->field_34;
     const RECT *edges = &field_20->FUN_004c82b0()->field_8;
     FUN_0053c430(*edges, border, &field_3c, &field_42,
                  field_3c.field_4, field_10, field_14, field_1c, field_18, on);

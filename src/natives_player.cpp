@@ -167,7 +167,7 @@ extern "C" int __stdcall GetIFF(Class_00733b90 *player)
 extern "C" int __stdcall GetScriptData(Class_00733b90 *player, int index)
 {
     if (player)
-        return player->field_8->field_184[index];
+        return player->field_8->field_19c[index];
     ReportScriptError_I(DAT_00749b80, 0, index);
     return 0;
 }
@@ -175,7 +175,7 @@ extern "C" int __stdcall GetScriptData(Class_00733b90 *player, int index)
 extern "C" void __stdcall SetScriptData(Class_00733b90 *player, int index, int value)
 {
     if (player) {
-        player->field_8->field_184[index] = value;
+        player->field_8->field_19c[index] = value;
         return;
     }
     ReportScriptError_II(DAT_00749b70, 0, index, value);
@@ -206,7 +206,7 @@ extern "C" int __stdcall GetStartingPointX(Class_00733b90 *player)
         Class_0073a940 *level = player->FUN_004c82b0();
         if (level) {
             int n = player->field_1c;
-            int x = !(level->field_44.field_24[n].field_4 & 1) ? -1 : level->field_44.field_24[n].field_0;
+            int x = !(level->field_48.field_24[n].field_4 & 1) ? -1 : level->field_48.field_24[n].field_0;
             if (x >= 0)
                 x += level->field_8.left;
             return x;
@@ -223,7 +223,7 @@ extern "C" int __stdcall GetStartingPointY(Class_00733b90 *player)
         Class_0073a940 *level = player->FUN_004c82b0();
         if (level) {
             int n = player->field_1c;
-            int y = !(level->field_44.field_24[n].field_4 & 1) ? -1 : level->field_44.field_24[n].field_1;
+            int y = !(level->field_48.field_24[n].field_4 & 1) ? -1 : level->field_48.field_24[n].field_1;
             if (y >= 0)
                 y += level->field_8.top;
             return y;
@@ -316,17 +316,17 @@ void Class_00733b90::FUN_004c9250(int amount)
 
 void Class_00730a1c::FUN_00473510(int enabled)
 {
-    field_60 = enabled;
+    field_64 = enabled;
 }
 
 void Class_00730a1c::FUN_00473520(int limit)
 {
-    field_64 = limit;
+    field_68 = limit;
 }
 
 int Class_00730a1c::FUN_006320b0()
 {
-    return field_64;
+    return field_68;
 }
 
 void Class_00733b90::FUN_004cf920(const char *name, int enabled)
@@ -354,7 +354,7 @@ extern "C" const char DAT_00749af4[];   // GetMoneySentToOrbit
 extern "C" int __stdcall GetMoneySentToOrbit_440(Class_00733b90 *player)
 {
     if (player)
-        return player->field_8->field_84;
+        return player->field_8->field_88;
     ReportScriptError_V(DAT_00749af4, 0);
     return 0;
 }
@@ -458,7 +458,7 @@ extern "C" void __stdcall Defeat(Class_00733b90 *player)
     if (player && (player->FUN_004c8ff0()->field_1c4 & 1)) {
         player->FUN_004c8ff0()->field_1c4 &= ~1;
         if (DAT_00767a68->FUN_0047e0a0() == player) {
-            player->FUN_004c82b0()->field_1c->field_78 = 0;
+            player->FUN_004c82b0()->field_20->field_78 = 0;
             Type_006fe590 text;
             text.init();
             DAT_00757544(&text, DAT_00749d88);
@@ -547,7 +547,7 @@ extern "C" void __stdcall Victory(Class_00733b90 *player)
 {
     if (player && (player->FUN_004c8ff0()->field_1c4 & 1)) {
         if (DAT_00767a68->FUN_0047e0a0() == player) {
-            player->FUN_004c82b0()->field_1c->field_78 = 1;
+            player->FUN_004c82b0()->field_20->field_78 = 1;
             Type_006fe590 text;
             text.init();
             DAT_00757544(&text, DAT_00749da8);
@@ -631,20 +631,20 @@ extern "C" void __stdcall FUN_0058d310(Class_00733b90 *player, int a)
 extern "C" int __stdcall IsAlly(Class_00733b90 *player, Class_00733b90 *other)
 {
     if (player && other)
-        return other->field_8->field_30 & player->field_24;
+        return other->field_8->field_30 & player->field_20;
     return 0;
 }
 
 extern "C" void __stdcall FUN_0058e230(Class_00733b90 *player, int a)
 {
     if (player && player->field_8)
-        player->field_8->field_224 = a;
+        player->field_8->field_28c = a;
 }
 
 extern "C" void __stdcall FUN_0058e280(Class_00733b90 *player, int a)
 {
     if (player && player->field_8)
-        player->field_8->field_228 = a;
+        player->field_8->field_290 = a;
 }
 
 extern "C" int __stdcall GetMoneySentToOrbit_1003(Class_00733b90 *player)
@@ -698,7 +698,7 @@ extern "C" void __stdcall AddResearch(Class_00733b90 *player, const char *name)
         int index = DAT_00767ac0.FUN_004ba6b0(name);
         if (index != -1) {
             player->field_8->FUN_0046e170(index);
-            if (player->field_8->field_48 == 2)
+            if (player->field_8->field_4c == 2)
                 player->field_8->FUN_0046def0()->FUN_00576e90();
         }
     } else
@@ -709,7 +709,7 @@ extern "C" void __stdcall FUN_0058db40(Class_00733b90 *player, Class_00733b90 *o
 {
     if (player && other) {
         player->field_8->FUN_0046f960(other->field_8);
-        if (player->field_8->field_48 == 2)
+        if (player->field_8->field_4c == 2)
             player->field_8->FUN_0046def0()->FUN_00576e90();
     }
 }
@@ -999,14 +999,14 @@ extern "C" Class_0073d150 *__stdcall FUN_00588740(Class_00733b90 *player, int x,
 extern "C" int __stdcall FUN_0058e250(Class_00733b90 *player)
 {
     if (player && player->field_8)
-        return player->field_8->field_224;
+        return player->field_8->field_28c;
     return 0;
 }
 
 extern "C" int __stdcall FUN_0058e2a0(Class_00733b90 *player)
 {
     if (player && player->field_8)
-        return player->field_8->field_228;
+        return player->field_8->field_290;
     return 0;
 }
 
@@ -1015,8 +1015,8 @@ extern "C" int __stdcall FUN_00572a60()
 {
     for (int i = 0; i < 16; i++) {
         Class_00730a1c *player = DAT_00767a6c[i];
-        if (player && player->field_48 == 1)
-            return player->field_84;
+        if (player && player->field_4c == 1)
+            return player->field_88;
     }
     return 0;
 }
@@ -1025,14 +1025,14 @@ extern "C" int __stdcall FUN_00572a60()
 extern "C" int __stdcall IsNeutral(Class_00733b90 *player, Class_00733b90 *other)
 {
     if (player && other)
-        return player->field_8->field_42 & other->field_8->field_30;
+        return player->field_8->field_46 & other->field_8->field_30;
     return 0;
 }
 
 extern "C" int __stdcall IsEnemy(Class_00733b90 *player, Class_00733b90 *other)
 {
     if (player && other)
-        return player->field_8->field_44 & other->field_8->field_30;
+        return player->field_8->field_48 & other->field_8->field_30;
     return 0;
 }
 

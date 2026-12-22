@@ -1852,7 +1852,7 @@ extern "C" void __stdcall FUN_005f50d0(int a, int arrows, int terrains, int reso
         for (x = DAT_007518f8; x <= (unsigned)DAT_007518fc; x++, i++) {
             if (DAT_0099c8b8[y][x] < (DAT_008180a0[y][x] & 0x1fff)) {
                 // Lava lights the ground under it and beside it
-                if (DAT_00767abc->field_44.field_14 == 2) {
+                if (DAT_00767abc->field_48.field_14 == 2) {
                     DAT_00a203c8.field_4[i].field_0[0] += 0.3f;
                     if (y > (unsigned)DAT_00751900)
                         DAT_00a203c8.field_4[i - DAT_00a2041c].field_0[0] += 0.1f;

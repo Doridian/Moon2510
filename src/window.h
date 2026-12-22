@@ -44,7 +44,7 @@ public:
 
     static const Vftable vftable;
 
-    BYTE unknown_00[4];                  // its vtable
+    BYTE unknown_00[4];                 // its vtable
     int *field_4;                       // the first; then each kind's: the kind in the high
                                         // half and how many in the low, and the values
 };
@@ -109,7 +109,7 @@ public:
         return 1;
     }
 
-    BYTE unknown_00[4];                  // its vtable
+    BYTE unknown_00[4];                 // its vtable
     Entry **field_4;                    // the hash table
     unsigned field_8;                   // its size: 17
     int field_c;                        // how many

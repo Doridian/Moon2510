@@ -47,7 +47,7 @@ static __forceinline int next_random()
 // A player's friends, by bit
 static __forceinline WORD friends_of(Class_00733b90 *part)
 {
-    return part->field_24;
+    return part->field_20;
 }
 
 // The positions made one by one, cleared
@@ -328,7 +328,7 @@ static __forceinline void hit_at(Class_00735bc4 *unit, int turn, float distance,
     int y = (unit->field_28.field_2 - up) >> 8;
     int x = (unit->field_28.field_0 + across) >> 8;
     Class_00730aec *object = 0;
-    if (FUN_004989d0(x, y, layer, ~unit->FUN_00477690()->field_24, (Class_0073d150 **)&object))
+    if (FUN_004989d0(x, y, layer, ~unit->FUN_00477690()->field_20, (Class_0073d150 **)&object))
         ((Class_007372b8 *)object)->FUN_0054a1c0(&object->field_28, 0, 0x7fff, 2);
     if (object)
         object->give_up();
@@ -344,7 +344,7 @@ void Class_00735bc4::FUN_005329e0()
 
 void Class_00735bc4::FUN_00532ca0()
 {
-    WORD players = FUN_00477690()->field_24;
+    WORD players = FUN_00477690()->field_20;
     int range = field_10[0xc4 / 4];
     int z = layer();
     int x0 = field_28.field_0 >> 10;

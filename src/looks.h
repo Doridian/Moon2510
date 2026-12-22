@@ -125,7 +125,7 @@ public:
 
     static const Vftable vftable;
 
-    BYTE unknown_00[4];                  // its vtable
+    BYTE unknown_00[4];                 // its vtable
     Line *field_4;                      // the elements
     int field_8;                        // how many
     int field_c;                        // room for how many

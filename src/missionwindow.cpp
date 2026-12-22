@@ -453,7 +453,7 @@ extern "C" void FUN_0066c130()
     } else if (DAT_00a3d388 & MISSION_CHOOSE) {
         DAT_00a3d388 &= ~MISSION_CHOOSE;
     }
-    if (DAT_00767abc->field_1c->field_7c & 1) {
+    if (DAT_00767abc->field_20->field_7c & 1) {
         if (!(DAT_00a3d388 & MISSION_END) && (!DAT_00767a68 || !DAT_00781454)) {
             bits = MISSION_END;
             shown = 1;

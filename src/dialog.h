@@ -137,7 +137,7 @@ extern "C" float DAT_00746558;
 extern "C" float DAT_00781440;
 extern "C" float DAT_00746560;
 
-// The construction and the production (0x420 bytes; kind 10)
+// The construction and the production (0x434 bytes; kind 10)
 class Class_00734658 : public Class_0073b1bc {
 public:
     // Opened: what's built and changed (1) or what's made (0), and the
@@ -332,7 +332,7 @@ public:
     int field_9c;                       // 1: a record there is, +0xa0's, is changed
     int field_a0;                       // its id, or -1
     Type_004b9770 field_a4;             // its design as it was
-    Class_00732cc0 field_114;            // the record of the unit it changes, as it is
+    Class_00732cc0 field_114;           // the record of the unit it changes, as it is
     int field_164;                      // the money shown
     int field_168;                      // the record chosen, by its id, or -1
     Class_007309d0 field_16c;           // the scripts it can be given, by the list's lines
@@ -351,16 +351,16 @@ public:
     int field_24c;                      // or take the place of the one chosen
     int field_250;                      // 1: a button that can't scroll is hidden, not
                                         // disabled
-    BYTE unknown_254[0x230 - 0x22c];
+    BYTE unknown_254[0x258 - 0x254];
     int field_258;                      // the models have a bar of hit points,
     int field_25c;                      // and one of shields
     int field_260;                      // the first model shown
     int field_264;                      // the first column of parts shown
     int field_268;                      // how wide a column is
-    BYTE unknown_26c[0x24c - 0x244];
+    BYTE unknown_26c[0x274 - 0x26c];
     int field_274;                      // how many models are shown
     int field_278;                      // how many columns of parts
-    BYTE unknown_27c[0x264 - 0x254];
+    BYTE unknown_27c[0x28c - 0x27c];
     RECT field_28c;                     // where the parts are
     RECT field_29c;                     // and the models
     Class_0073badc *field_2ac;          // the money's text
@@ -368,10 +368,10 @@ public:
     Class_0073bd58 *field_2b4;          // the picture of the design
     Class_0073badc *field_2b8;          // the buttons that add it to the records
     Class_0073badc *field_2bc;          // and that change one, or the only one shown
-    BYTE unknown_2c0[0x2a0 - 0x298];
+    BYTE unknown_2c0[0x2c8 - 0x2c0];
     Class_0073badc *field_2c8;          // the cost's text
     Class_0073badc *field_2cc;          // the time's
-    BYTE unknown_2d0[0x2bc - 0x2a8];
+    BYTE unknown_2d0[0x2e4 - 0x2d0];
     Buttons field_2e4;                  // the buttons of the kinds of parts
     Buttons field_2f8;                  // of the parts
     Tips field_30c;           // the parts' tips
@@ -384,13 +384,14 @@ public:
     Controls field_398;
     Controls field_3ac;                 // their states' texts
     Bars field_3c0;                     // their bars of hit points
-    Bars field_3d4;                     // and of shields
-    int field_3e8;                      // 1 while the right button is down,
-    int field_3ec;                      // and once it has moved far enough
-    int field_3f0;                      // where the mouse was
-    int field_3f4;
-    PageArray<int, Class_0072b6a0> field_3f8;   // the models' hit points, as shown
-    PageArray<int, Class_0072b6a0> field_40c;   // and their shields
+    Bars field_3d4;
+    Bars field_3e8;                     // and of shields
+    int field_3fc;                      // 1 while the right button is down,
+    int field_400;                      // and once it has moved far enough
+    int field_404;                      // where the mouse was
+    int field_408;
+    PageArray<int, Class_0072b6a0> field_40c;   // the models' hit points, as shown
+    PageArray<int, Class_0072b6a0> field_420;   // and their shields
 };
 
 // The dialog's own, kept while it's open: the ones of the same make as the one
@@ -647,8 +648,8 @@ public:
     int field_f4;
     int field_f8;                       // which of the four kinds of items it has
     Class_0072b6a0 field_fc;            // the items
-    Class_00730a48 field_110;            // and the queue's entries of the kind
-    int field_124;                       // 4 of the screen's 640ths
+    Class_00730a48 field_110;           // and the queue's entries of the kind
+    int field_124;                      // 4 of the screen's 640ths
 };
 
 // The researches (0xa4 bytes; kind 12)
@@ -975,17 +976,17 @@ public:
     int field_f4;
     int field_f8;                       // how many columns are shown
     int field_fc;                       // and rows
-    int field_100;                       // how large one is
-    int field_104;                       // the first column shown
-    int field_108;                       // and row
-    int field_10c;                       // 1: a button that can't scroll is hidden, not
+    int field_100;                      // how large one is
+    int field_104;                      // the first column shown
+    int field_108;                      // and row
+    int field_10c;                      // 1: a button that can't scroll is hidden, not
                                         // disabled (0x78144c)
-    Class_0073badc *field_110;           // the money's text
-    Class_0073badc *field_114;           // the buttons that scroll it: right,
-    Class_0073badc *field_118;           // left,
-    Class_0073badc *field_11c;           // down
-    Class_0073badc *field_120;           // and up
-    Buttons field_124;                   // the buttons
+    Class_0073badc *field_110;          // the money's text
+    Class_0073badc *field_114;          // the buttons that scroll it: right,
+    Class_0073badc *field_118;          // left,
+    Class_0073badc *field_11c;          // down
+    Class_0073badc *field_120;          // and up
+    Buttons field_124;                  // the buttons
     Class_00734968 field_138;           // the places they show,
     Controls field_14c;                 // their numbers in the queue
     Tips field_160;           // and their tips
@@ -1177,8 +1178,8 @@ public:
     BYTE unknown_d8[4];
     Controls field_dc;   // the texts
     Controls field_f0;   // and the bars
-    int field_104;                       // 1 while the numbers grow
-    __int64 field_108;                   // the clock when they began to, 0 at first
+    int field_104;                      // 1 while the numbers grow
+    __int64 field_108;                  // the clock when they began to, 0 at first
 };
 
 // The statistics (0xb0 bytes; kind 20)

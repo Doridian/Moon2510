@@ -183,7 +183,7 @@ void Class_0072c744::FUN_0041b370(int now)
         FUN_00547ac0_s318(0);
     field_c4 = field_60;
     WORD *players = &field_60;
-    *players = FUN_00477690()->field_24;
+    *players = FUN_00477690()->field_20;
     show();
 }
 
@@ -574,7 +574,7 @@ void Class_0072c744::FUN_00423f10(int amount)
 
 int Class_0072c744::FUN_004240e0()
 {
-    int amount = field_28c - FUN_00477690()->field_8->field_84;
+    int amount = field_28c - FUN_00477690()->field_8->field_88;
     if (amount < 0)
         amount = 0;
     return amount;
@@ -591,15 +591,15 @@ Class_00732cc0 *Class_0072c744::FUN_0042ec60(int id)
 {
     Class_00732cc0 *record = 0;
     if (field_fc == 5 || field_fc == 0x20) {
-        record = FUN_00477690()->field_8->field_54->FUN_0052d300(id);
+        record = FUN_00477690()->field_8->field_58->FUN_0052d300(id);
         if (!record) {
             if (field_fc == 6 || field_fc == 0x20)
-                record = FUN_00477690()->field_8->field_54->FUN_0052d2b0(id);
+                record = FUN_00477690()->field_8->field_58->FUN_0052d2b0(id);
         }
     } else if (field_fc == 6)
-        record = FUN_00477690()->field_8->field_54->FUN_0052d2b0(id);
+        record = FUN_00477690()->field_8->field_58->FUN_0052d2b0(id);
     else
-        record = FUN_00477690()->field_8->field_54->FUN_0052d350(id);
+        record = FUN_00477690()->field_8->field_58->FUN_0052d350(id);
     return record;
 }
 
@@ -2334,7 +2334,7 @@ __forceinline int Class_0072c744::shares_with(Class_0072b6fc *other)
     Class_00733b90 *part = FUN_00477690();
     if (!theirs)
         return 0;
-    int shared = theirs->field_8->field_30 & part->field_24;
+    int shared = theirs->field_8->field_30 & part->field_20;
     return shared;
 }
 
@@ -3124,8 +3124,8 @@ on:
         || field_fc == 0x19 || field_fc == 0x10 || field_fc == 0x1d)
         FUN_00433ad0(&field_1d4);
     FUN_0041b990(0);
-    if (field_fc == 0x1d && FUN_00477690()->field_8->field_158)
-        FUN_00477690()->field_8->field_158->FUN_004157b0();
+    if (field_fc == 0x1d && FUN_00477690()->field_8->field_170)
+        FUN_00477690()->field_8->field_170->FUN_004157b0();
     if (!own) {
         field_100 = field_fc;
         field_fc = 0x21;
@@ -3255,7 +3255,7 @@ static __forceinline int lacks(Class_00730aec *object)
 // The best its player has of the ammunition the weapon takes, or -1
 __forceinline int Class_0072c744::ammunition(int id)
 {
-    Class_00735134 *research = FUN_00477690()->field_8->field_54;
+    Class_00735134 *research = FUN_00477690()->field_8->field_58;
     return research->FUN_0052bff0(id);
 }
 

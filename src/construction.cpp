@@ -107,17 +107,17 @@ int Class_00734658::FUN_004f93c0(int x, int y, unsigned keys)
 int Class_00734658::FUN_004f94c0(int x, int y, unsigned keys, int parts)
 {
     if (keys & 2) {
-        if (!field_3e8) {
-            field_3e8 = 1;
-            field_3f0 = x;
-            field_3f4 = y;
-        } else if (!field_3ec) {
-            if (distance(size_of(field_3f0 - x), size_of(field_3f4 - y))
+        if (!field_3fc) {
+            field_3fc = 1;
+            field_404 = x;
+            field_408 = y;
+        } else if (!field_400) {
+            if (distance(size_of(field_404 - x), size_of(field_408 - y))
                 >= (int)(DAT_00a3d2e0 * 5.0f))
-                field_3ec = 1;
+                field_400 = 1;
         }
-        if (field_3ec && size_of(x - field_3f0) >= field_268 / 2) {
-            if (x < field_3f0) {
+        if (field_400 && size_of(x - field_404) >= field_268 / 2) {
+            if (x < field_404) {
                 if (parts)
                     FUN_004fec10(0);
                 else
@@ -128,13 +128,13 @@ int Class_00734658::FUN_004f94c0(int x, int y, unsigned keys, int parts)
                 else
                     FUN_004fe4f0(0);
             }
-            field_3f0 = x;
-            field_3f4 = y;
+            field_404 = x;
+            field_408 = y;
         }
         return 1;
     }
-    field_3e8 = 0;
-    field_3ec = 0;
+    field_3fc = 0;
+    field_400 = 0;
     return 0;
 }
 
@@ -328,11 +328,11 @@ void Class_00734658::FUN_005076a0()
         field_3c0.field_4[i]->FUN_0062b190();
     if (field_3c0.field_8 > 0)
         field_3c0.field_8 = 0;
-    count = field_3d4.field_8;
+    count = field_3e8.field_8;
     for (i = 0; i < count; i++)
-        field_3d4.field_4[i]->FUN_0062b190();
-    if (field_3d4.field_8 > 0)
-        field_3d4.field_8 = 0;
+        field_3e8.field_4[i]->FUN_0062b190();
+    if (field_3e8.field_8 > 0)
+        field_3e8.field_8 = 0;
     count = field_35c.field_8;
     for (i = 0; i < count; i++) {
         if (field_35c.field_4[i] && field_35c.field_4[i]->FUN_00546c50_s3())

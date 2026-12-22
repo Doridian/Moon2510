@@ -812,8 +812,8 @@ extern "C" int __stdcall FUN_00654da0(Class_0073b1bc *window, unsigned message, 
                         FUN_006958c0(-1);
                         number = DAT_00767a68->FUN_0047e0a0()->field_1c;
                     } else {
-                        if (DAT_00767aac[0] && DAT_00767aac[0]->field_1c)
-                            result = DAT_00767aac[0]->field_1c->field_78;
+                        if (DAT_00767aac[0] && DAT_00767aac[0]->field_20)
+                            result = DAT_00767aac[0]->field_20->field_78;
                         number = -1;
                     }
                     FUN_0046a1c0(result, number);

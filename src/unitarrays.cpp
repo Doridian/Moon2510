@@ -344,7 +344,7 @@ Class_0072c744 *Class_0072b6fc::FUN_00413240(int kind)
             if (far_apart(field_28, at) <= most)
                 add(DAT_0075a040, building);
         }
-        int turn = FUN_00477690()->field_280++;
+        int turn = FUN_00477690()->field_284++;
         hold(best, (Class_0072c744 *)DAT_0075a040.field_4[turn % DAT_0075a040.field_8]);
     }
     int left = DAT_0075a040.field_8;

@@ -532,7 +532,7 @@ int Class_00733594::FUN_004c25a0(Class_0073d150 *unit, int force, int told, int 
             break;
         }
     }
-    if (!field_114.size() && FUN_00477690()->field_8->field_48 == 1) {
+    if (!field_114.size() && FUN_00477690()->field_8->field_4c == 1) {
         field_4 &= ~2;
         if (told)
             FUN_004107d0(12, &field_28, 0);
@@ -1081,25 +1081,25 @@ int Class_00733594::FUN_004c4b40(Class_007372b8 *object)
 int Class_00733594::FUN_004c4ba0()
 {
     int edge = FUN_00477690()->FUN_004c82b0()->field_8.left;
-    return edge + FUN_00477690()->FUN_004c82b0()->field_30 + 1;
+    return edge + FUN_00477690()->FUN_004c82b0()->field_34 + 1;
 }
 
 int Class_00733594::FUN_004c4c00()
 {
     int edge = FUN_00477690()->FUN_004c82b0()->field_8.top;
-    return edge + FUN_00477690()->FUN_004c82b0()->field_30 + 1;
+    return edge + FUN_00477690()->FUN_004c82b0()->field_34 + 1;
 }
 
 int Class_00733594::FUN_004c4c60()
 {
     int edge = FUN_00477690()->FUN_004c82b0()->field_8.right;
-    return edge - FUN_00477690()->FUN_004c82b0()->field_30 - 1;
+    return edge - FUN_00477690()->FUN_004c82b0()->field_34 - 1;
 }
 
 int Class_00733594::FUN_004c4cc0()
 {
     int edge = FUN_00477690()->FUN_004c82b0()->field_8.bottom;
-    return edge - FUN_00477690()->FUN_004c82b0()->field_30 - 1;
+    return edge - FUN_00477690()->FUN_004c82b0()->field_34 - 1;
 }
 
 static inline int apart(int a, int b)

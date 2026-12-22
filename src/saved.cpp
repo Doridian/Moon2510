@@ -260,12 +260,12 @@ extern "C" void __stdcall FUN_00466e10(Class_0073d078 *stream, const char *text)
     for (i = 0; i < 4; i++) {
         if (DAT_00767aac[i]) {
             Type_006fe590 path;
-            DAT_00759f58.FUN_006f7a70(&path, &DAT_00767aac[i]->field_44.field_4);
+            DAT_00759f58.FUN_006f7a70(&path, &DAT_00767aac[i]->field_48.field_4);
             name.ref(&path);
             drop(path);
             bare(&name);
             write_string(stream, name.field_0->field_c);
-            stream->FUN_006f4990(&DAT_00767aac[i]->field_44.field_4, sizeof(GUID));
+            stream->FUN_006f4990(&DAT_00767aac[i]->field_48.field_4, sizeof(GUID));
             if (!((Type_006ffa90 *)&DAT_00767aac[i]->field_8)->FUN_006ffaf0(stream))
                 stream->field_8 = STATUS_MISUSE;
         }
@@ -868,7 +868,7 @@ extern "C" void __stdcall FUN_00467360(Type_006fe590 *out, int *time)
             if (level == 0)
                 break;
             if (DAT_00767a68 && shown()->FUN_0046ded0(level)
-                && shown()->FUN_0046ded0(level)->field_26 == 1)
+                && shown()->FUN_0046ded0(level)->field_24 == 1)
                 break;
         }
     if (level < 4) {
@@ -882,7 +882,7 @@ extern "C" void __stdcall FUN_00467360(Type_006fe590 *out, int *time)
             none.release();
         }
         if (level == 0)
-            *time = DAT_00767aac[0]->field_3c;
+            *time = DAT_00767aac[0]->field_40;
         else
             *time = -1;
         return;

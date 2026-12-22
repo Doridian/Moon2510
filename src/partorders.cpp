@@ -246,7 +246,7 @@ void Class_00733b90::FUN_004caaa0(Class_0073a940 *level)
     TELL_EACH(field_2c)
     TELL_EACH(field_30)
     TELL_EACH(field_34)
-    TELL_EACH(field_284)
+    TELL_EACH(field_280)
     TELL_EACH(field_38)
     TELL_EACH(field_40)
     int count = field_f4.field_8;

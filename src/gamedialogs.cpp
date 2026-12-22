@@ -32,7 +32,7 @@ static __forceinline int all_money()
     Class_00730a1c *player = DAT_00767a68->FUN_0047e0a0()->field_8;
     int money = 0;
     for (int i = 0; i < 4; i++) {
-        if (player->field_134[i] > 0 && player->FUN_0046ded0(i))
+        if (player->field_14c[i] > 0 && player->FUN_0046ded0(i))
             money += player->FUN_0046ded0(i)->field_48;
     }
     return money;
@@ -70,14 +70,14 @@ void Class_00734658::FUN_004f8f40()
 void Class_00734658::FUN_004f9be0(Class_0073d150 *object)
 {
     if (field_90 == 1
-        && DAT_00767a68->FUN_0047e0a0()->field_8->field_54->field_1b4[6].field_8 > 0)
+        && DAT_00767a68->FUN_0047e0a0()->field_8->field_58->field_1b4[6].field_8 > 0)
         added((Class_0072c744 *)object);
 }
 
 void Class_00734658::FUN_004f9c20(Class_0073d150 *object)
 {
     if (field_90 == 1
-        && DAT_00767a68->FUN_0047e0a0()->field_8->field_54->field_1b4[6].field_8 > 0)
+        && DAT_00767a68->FUN_0047e0a0()->field_8->field_58->field_1b4[6].field_8 > 0)
         FUN_004f95f0((Class_0072c744 *)object, 0);
 }
 

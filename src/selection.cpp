@@ -309,7 +309,7 @@ void Class_00730f90::FUN_0048d690()
         for (int j = 0; j < 4; j++)
             if (DAT_00767aac[j])
                 levels++;
-        if (levels <= 1 && field_8->field_8->field_224) {
+        if (levels <= 1 && field_8->field_8->field_28c) {
             START_STATIC(DAT_0076c10c, DAT_0076c118, 4, FUN_0048dc30)
             START_STATIC(DAT_0076c108, DAT_0076c118, 8, FUN_0048dc00)
             if (DAT_0076c10c.field_0->field_8 == 0) {
@@ -522,7 +522,7 @@ int Class_00730f90::FUN_00481c60(int x, int y)
 {
     int layer = !FUN_00404130(-1);
     RECT edges = field_8->FUN_004c82b0()->field_8;
-    int border = field_8->FUN_004c82b0()->field_30;
+    int border = field_8->FUN_004c82b0()->field_34;
     if (x <= edges.left + border || x >= edges.right - border - 1
         || y <= edges.top + border || y >= edges.bottom - border - 1)
         return 1;
@@ -1527,7 +1527,7 @@ void Class_00730f90::FUN_0048d000()
 // be, and maybe another of it held
 #define PUT(x, y, is_surface, leave_it)                                         \
     {                                                                           \
-        int border = field_8->FUN_004c82b0()->field_30;                         \
+        int border = field_8->FUN_004c82b0()->field_34;                         \
         if (x > edges.left + border && x < edges.right - border - 1             \
             && y > edges.top + border && y < edges.bottom - border - 1          \
             && FUN_00481c60(x, y) != 1) {                                       \

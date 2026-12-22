@@ -144,15 +144,15 @@ void Class_00734658::FUN_00507b20(const Type_004b9770 *design)
     record.FUN_004b9460();
     if (DAT_0078143c) {
         Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-        field_2b4->FUN_0062ec80(meshes, part->field_20, DAT_0074655c, DAT_00746554, DAT_00746558,
+        field_2b4->FUN_0062ec80(meshes, part->field_8->field_38, DAT_0074655c, DAT_00746554, DAT_00746558,
                                 DAT_00781440, DAT_00746560);
     } else if (look) {
         Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-        field_2b4->FUN_0062ec80(meshes, part->field_20, look->field_0[2], look->field_0[0],
+        field_2b4->FUN_0062ec80(meshes, part->field_8->field_38, look->field_0[2], look->field_0[0],
                                 look->field_0[1], look->field_0[3], look->field_0[4]);
     } else {
         Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-        field_2b4->FUN_0062ec80(meshes, part->field_20, 2.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+        field_2b4->FUN_0062ec80(meshes, part->field_8->field_38, 2.0f, 0.0f, 0.0f, 0.0f, 1.0f);
     }
     drop_meshes(&meshes[9]);
 }
@@ -243,7 +243,7 @@ void Class_00734658::FUN_00502d30(int picture)
             Class_0073ae94 *meshes[9];
             memset(meshes, 0, sizeof meshes);
             Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-            field_2b4->FUN_0062ec80(meshes, part->field_20, DAT_0074655c, DAT_00746554, DAT_00746558,
+            field_2b4->FUN_0062ec80(meshes, part->field_8->field_38, DAT_0074655c, DAT_00746554, DAT_00746558,
                                     DAT_00781440, DAT_00746560);
             drop_meshes(&meshes[9]);
         }
@@ -255,7 +255,7 @@ void Class_00734658::FUN_00502d30(int picture)
     FUN_00509770(&record, &cost, &time, &a, &b, &c, &d);
     int e, f, g, h;
     Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-    part->field_8->field_54->FUN_0052b390(&record, &e, &f, &g, &h);
+    part->field_8->field_58->FUN_0052b390(&record, &e, &f, &g, &h);
     if (field_90 == 0) {
         FUN_00507c10(1, a, b, c, d);
         FUN_00508300(1, e, f, g, h);
@@ -435,7 +435,7 @@ void Class_00734658::FUN_004fee80()
     else
         field_1b0.field_8 = DAT_0073ded8;
     Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-    Class_00732cc0 *record = part->field_8->field_54->FUN_0052d3a0(field_168);
+    Class_00732cc0 *record = part->field_8->field_58->FUN_0052d3a0(field_168);
     if (!record)
         return;
     if (!makes(record, field_1b0)) {
@@ -459,7 +459,7 @@ void Class_00734658::FUN_00504590()
         *(IdWords *)&field_1b0.field_8 = *(const IdWords *)&DAT_0073ded8;
     if (field_168 != -1) {
         Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-        Class_00732cc0 *old = part->field_8->field_54->FUN_0052d3a0(field_168);
+        Class_00732cc0 *old = part->field_8->field_58->FUN_0052d3a0(field_168);
         if (old) {
             Type_006fe590 name;
             int same = FUN_0052b650(&name, old)->is(field_1b0.field_68.chars());
@@ -485,7 +485,7 @@ void Class_00734658::FUN_004fe260()
     if (field_190 == -1)
         return;
     Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-    Class_00732cc0 *record = part->field_8->field_54->FUN_0052d3a0(field_168);
+    Class_00732cc0 *record = part->field_8->field_58->FUN_0052d3a0(field_168);
     if (!record)
         return;
     DAT_00767a68->FUN_0048e350(record);
@@ -598,7 +598,7 @@ void Class_00734658::FUN_005066c0()
         Class_0073ae94 *meshes[9];
         FUN_00401000(meshes, sizeof *meshes, 9, &Type_00537590::FUN_005fff60);
         Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-        field_2b4->FUN_0062ec80(meshes, part->field_20, DAT_0074655c, DAT_00746554, DAT_00746558,
+        field_2b4->FUN_0062ec80(meshes, part->field_8->field_38, DAT_0074655c, DAT_00746554, DAT_00746558,
                                 DAT_00781440, DAT_00746560);
         FUN_00404870(meshes, sizeof *meshes, 9, &Type_005247f0::FUN_005247f0);
     }

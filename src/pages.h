@@ -219,7 +219,7 @@ extern "C" int DAT_0074656c;            // for the pages, and for elsewhere (0x4
 
 // --- the panel's pages ------------------------------------------------------
 
-// The first page, of what's selected (0x26c bytes; constructor 0x4d3360; kind 1)
+// The first page, of what's selected (0x274 bytes; constructor 0x4d3360; kind 1)
 class Class_00733ce4 : public Class_0073c5d0 {
 public:
     virtual int FUN_004e2b60(int a, int b, int c);
@@ -264,24 +264,24 @@ public:
     __forceinline void enable_back(int on)
     {
         if (DAT_0078144c)
-            field_120->FUN_0062b3e0(on ? 5 : 0);
-        else
-            field_120->FUN_0062b220(on);
-    }
-    __forceinline void enable_forward(int on)
-    {
-        if (DAT_0078144c)
             field_124->FUN_0062b3e0(on ? 5 : 0);
         else
             field_124->FUN_0062b220(on);
     }
+    __forceinline void enable_forward(int on)
+    {
+        if (DAT_0078144c)
+            field_128->FUN_0062b3e0(on ? 5 : 0);
+        else
+            field_128->FUN_0062b220(on);
+    }
     __forceinline void enable_arrows()
     {
-        if (field_1f4 == 0)
+        if (field_1f8 == 0)
             enable_back(0);
         else
             enable_back(1);
-        if (field_1f8 >= field_1f0 - 1)
+        if (field_1fc >= field_1f4 - 1)
             enable_forward(0);
         else
             enable_forward(1);
@@ -289,20 +289,20 @@ public:
     // Its tips, on or off
     __forceinline void turn_tips(int on)
     {
-        for (int i = 0, count = field_148.field_8; i < count; i++)
-            if (field_148.field_4[i])
-                field_148.field_4[i]->FUN_0063ac10(on);
+        for (int i = 0, count = field_14c.field_8; i < count; i++)
+            if (field_14c.field_4[i])
+                field_14c.field_4[i]->FUN_0063ac10(on);
     }
     __forceinline void turn_picture_tip(int on)
     {
-        if (field_d8)
-            field_d8->FUN_0063ac10(on);
+        if (field_dc)
+            field_dc->FUN_0063ac10(on);
     }
     __forceinline void turn_bars_tips(int on)
     {
         for (int i = 0; i < 4; i++)
-            if (field_dc[i])
-                field_dc[i]->FUN_0063ac10(on);
+            if (field_e0[i])
+                field_e0[i]->FUN_0063ac10(on);
     }
 
     __forceinline void turn_all_tips(int on)
@@ -313,51 +313,51 @@ public:
     }
 
     Class_0073bd58 *field_94;           // the picture
-    BYTE unknown_98[0x78 - 0x70];
+    BYTE unknown_98[0xa0 - 0x98];
     Type_006fe590 field_a0;
-    BYTE unknown_a4[0x9c - 0x7c];
+    BYTE unknown_a4[0xc4 - 0xa4];
     Class_0073b5e8 *field_c4;           // the first bar
-    Class_0073b5e8 *field_c8;           // the second
-    BYTE unknown_cc[0xb0 - 0xa4];
-    Class_0073c668 *field_d8;           // the picture's tip, counted
-    Class_0073c668 *field_dc[4];        // four more
-    Tips field_ec;
-    BYTE unknown_100[0xe0 - 0xd8];
-    Class_0073b8b0 *field_108;           // the list of what's selected
-    Class_0073b8b0 *field_10c;           // the list of its orders
-    Class_0073b264 *field_110;           // the buttons of the orders 0xf2 and 0xf3,
-    Class_0073b264 *field_114;           // and of 0xf5 and 0xf6
-    BYTE unknown_118[0xf8 - 0xf0];
-    Class_0073b264 *field_120;           // the arrow back
-    Class_0073b264 *field_124;           // and forward
-    BYTE unknown_128[0x108 - 0x100];
-    PageArray<Class_0073b264 *, Class_00731084> field_130;  // the commands' buttons
-    BYTE unknown_144[0x120 - 0x11c];
-    Tips field_148;                     // their tips
-    Words field_15c;
-    PageArray<Type_006fe590, Class_00730a00> field_170;
-    PageArray<int, Class_00733d80> field_184;
-    int field_198;                      // whether it's wider than it's tall
-    BYTE unknown_19c[4];
-    RECT field_1a0;
-    RECT field_1b0;
-    BYTE unknown_1c0[0x1ac - 0x198];
-    BYTE field_1d4;                     // what it shows: 0 nothing
-    BYTE field_1d5;                     // the object is one with a list (kind 0x20101)
-    BYTE unknown_1d6[2];
-    int field_1d8;                      // the object is the player's own
-    int field_1dc;                      // how many orders it shows
-    int field_1e0;                      // the one it carries out
-    DWORD field_1e4;                    // bit 3 of the object's +0x100: the orders repeat
-    BYTE unknown_1e8[4];
-    Class_00731024 *field_1ec;          // the commands it can be given (0x48de70)
-    int field_1f0;                      // how many have a button
-    int field_1f4;                      // the first shown
-    int field_1f8;                      // the last shown
-    int field_1fc;                      // how many it shows at once
-    BYTE unknown_200[0x1f0 - 0x1d8];
-    int field_218;                      // what its texts and bars show, by 0x4d8d50
-    int field_21c;
+    int field_c8;
+    Class_0073b5e8 *field_cc;           // the second
+    BYTE unknown_d0[0xdc - 0xd0];
+    Class_0073c668 *field_dc;           // the picture's tip, counted
+    Class_0073c668 *field_e0[4];        // four more
+    Tips field_f0;
+    BYTE unknown_104[0x10c - 0x104];
+    Class_0073b8b0 *field_10c;          // the list of what's selected
+    Class_0073b8b0 *field_110;          // the list of its orders
+    Class_0073b264 *field_114;          // the buttons of the orders 0xf2 and 0xf3,
+    Class_0073b264 *field_118;          // and of 0xf5 and 0xf6
+    BYTE unknown_11c[0x124 - 0x11c];
+    Class_0073b264 *field_124;          // the arrow back
+    Class_0073b264 *field_128;          // and forward
+    BYTE unknown_12c[0x134 - 0x12c];
+    PageArray<Class_0073b264 *, Class_00731084> field_134;  // the commands' buttons
+    BYTE unknown_148[0x14c - 0x148];
+    Tips field_14c;                     // their tips
+    Words field_160;
+    PageArray<Type_006fe590, Class_00730a00> field_174;
+    PageArray<int, Class_00733d80> field_188;
+    int field_19c;                      // whether it's wider than it's tall
+    BYTE unknown_1a0[4];
+    RECT field_1a4;
+    RECT field_1b4;
+    BYTE unknown_1c4[0x1d8 - 0x1c4];
+    BYTE field_1d8;                     // what it shows: 0 nothing
+    BYTE field_1d9;                     // the object is one with a list (kind 0x20101)
+    BYTE unknown_1da[2];
+    int field_1dc;                      // the object is the player's own
+    int field_1e0;                      // how many orders it shows
+    int field_1e4;                      // the one it carries out
+    DWORD field_1e8;                    // bit 3 of the object's +0x104: the orders repeat
+    BYTE unknown_1ec[4];
+    Class_00731024 *field_1f0;          // the commands it can be given (0x48de70)
+    int field_1f4;                      // how many have a button
+    int field_1f8;                      // the first shown
+    int field_1fc;                      // the last shown
+    int field_200;                      // how many it shows at once
+    BYTE unknown_204[0x21c - 0x204];
+    int field_21c;                      // what its texts and bars show, by 0x4d8d50
     int field_220;
     int field_224;
     int field_228;
@@ -367,7 +367,9 @@ public:
     int field_238;
     int field_23c;
     int field_240;
-    BYTE unknown_244[0x244 - 0x21c];
+    int field_244;
+    int field_248;
+    BYTE unknown_24c[0x274 - 0x24c];
 };
 
 static __forceinline void destruct_meshes(Class_0073ae94 **meshes, int count)
@@ -597,8 +599,8 @@ public:
     Strings field_d4;                   // their tips' own texts
     Strings field_e8;                   // their second texts
     Strings field_fc;                   // their third
-    Words field_110;                     // whether each is pressed
-    Words field_124;                     // their first bars' values
+    Words field_110;                    // whether each is pressed
+    Words field_124;                    // their first bars' values
     Words field_138;                    // their second's
     int field_14c;                      // -1 at first
     int field_150;                      // the bar of an item being made: its most
@@ -704,7 +706,7 @@ public:
     int FUN_004f04f0(int index);        // 56
 };
 
-// The page of the vehicles (0x484 bytes; constructor 0x4f0680): those of one
+// The page of the vehicles (0x4d4 bytes; constructor 0x4f0680): those of one
 // of twelve sorts, chosen from a list
 class Class_007341ec : public Class_00733da8 {
 public:
@@ -750,10 +752,10 @@ public:
     unsigned field_280;                 // those with a vehicle
     int field_284;                      // the sort chosen, or -1 (the game's +0x240)
     PageArray<int, Class_0072b6a0> field_288;       // the sorts in the list, by line
-    PageArray<int, Class_0072b6a0> field_29c[12];   // the vehicles' hit points, by sort
-    PageArray<int, Class_0072b6a0> field_38c[12];   // and shields
-    int field_47c;                      // DAT_00746588, as it was drawn
-    int field_480;                      // DAT_0074658c, likewise
+    PageArray<int, Class_0072b6a0> field_29c[14];   // the vehicles' hit points, by sort
+    PageArray<int, Class_0072b6a0> field_3b4[14];   // and shields
+    int field_4cc;                      // DAT_00746588, as it was drawn
+    int field_4d0;                      // DAT_0074658c, likewise
 };
 
 // The page of what a lab can research or a factory make (kind 8), for the

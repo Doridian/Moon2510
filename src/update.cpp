@@ -236,7 +236,7 @@ void Class_00730f90::FUN_0047e970()
 {
     Type_006fe590 text;
     text.init();
-    int temperature = field_8->FUN_004c82b0()->field_e8;
+    int temperature = field_8->FUN_004c82b0()->field_ec;
     if (temperature != field_320) {
         if (DAT_0076cbb0) {
             START_STATIC(DAT_0076c0d4, DAT_0076c0d8, 1, FUN_0048ea50)
@@ -262,11 +262,11 @@ void Class_00730f90::FUN_0047e970()
         field_330 = (BYTE)hour;
     }
     Class_0073a940 *level = field_8->FUN_004c82b0();
-    int x = level->field_ec;
-    int y = level->field_f0;
+    int x = level->field_f0;
+    int y = level->field_f4;
     if (x != field_324 || y != field_328) {
-        if (field_8->FUN_004c82b0()->field_f4 > 0)
-            FUN_0048ea80(field_8->FUN_004c82b0()->field_f4, x, y, &text);
+        if (field_8->FUN_004c82b0()->field_f8 > 0)
+            FUN_0048ea80(field_8->FUN_004c82b0()->field_f8, x, y, &text);
         else {
             Type_006fe590 empty;
             empty.init();
@@ -610,7 +610,7 @@ int Class_00730f90::FUN_0047e0b0(int a)
         // An offer of an alliance shown, once no dialog is
         if (field_22c > 0)
             field_22c--;
-        else if (field_8->field_8->field_6e && !OPEN()) {
+        else if (field_8->field_8->field_72 && !OPEN()) {
             close_window();
             clear_window(field_2e8);
             Class_00734bec *dialog = (Class_00734bec *)FUN_006f32e0(0x6c);
@@ -620,7 +620,7 @@ int Class_00730f90::FUN_0047e0b0(int a)
         }
         if (OPEN() && DIALOG(17)) {
             const Class_00730a1c *player = field_8->field_8;
-            if (!(player->field_6e & (1 << ((Class_00734bec *)field_2e8)->FUN_0062f4c0()))) {
+            if (!(player->field_72 & (1 << ((Class_00734bec *)field_2e8)->FUN_0062f4c0()))) {
                 field_2e8->FUN_006278e0(-1);
                 clear_window(field_2e8);
             }

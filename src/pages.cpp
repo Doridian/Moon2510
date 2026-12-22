@@ -204,13 +204,13 @@ void Class_00733ce4::FUN_004d95a0(int a, int most, int b, int most_b)
 {
     if (field_c4 && most > 0)
         field_c4->FUN_00630d40(a * 100 / most);
-    if (field_c8) {
+    if (field_cc) {
         if (most_b > 0) {
-            if (!field_c8->visible())
-                field_c8->FUN_0062b3e0(5);
-            field_c8->FUN_00630d40(b * 100 / most_b);
-        } else if (field_c8->visible())
-            field_c8->FUN_0062b3e0(0);
+            if (!field_cc->visible())
+                field_cc->FUN_0062b3e0(5);
+            field_cc->FUN_00630d40(b * 100 / most_b);
+        } else if (field_cc->visible())
+            field_cc->FUN_0062b3e0(0);
     }
 }
 
@@ -266,7 +266,7 @@ void Class_00733ce4::FUN_004d9ad0(Class_0073d150 *object)
 void Class_00733ce4::FUN_004da730(Class_00730aec *object, BYTE what)
 {
     if (object && DAT_00781414 == object && (what == 1 || what == 2) &&
-        (field_1d4 == 1 || field_1d4 == 3 || field_1d4 == 4)) {
+        (field_1d8 == 1 || field_1d8 == 3 || field_1d8 == 4)) {
         FUN_004d9ad0(DAT_00781414);
         FUN_004d7990(DAT_00781414);
     }
@@ -274,25 +274,25 @@ void Class_00733ce4::FUN_004da730(Class_00730aec *object, BYTE what)
 
 void Class_00733ce4::FUN_004e2a90()
 {
-    field_1d4 = 0;
+    field_1d8 = 0;
     clear(DAT_00781414, DAT_00733cb0);
 }
 
 void Class_00733ce4::FUN_004e2ae0(int set)
 {
     if (DAT_00746574) {
-        field_110->FUN_0062d470(set);
+        field_114->FUN_0062d470(set);
         if (set)
-            field_114->FUN_0062d470(0);
+            field_118->FUN_0062d470(0);
     }
 }
 
 void Class_00733ce4::FUN_004e2b20(int set)
 {
     if (DAT_00746574) {
-        field_114->FUN_0062d470(set);
+        field_118->FUN_0062d470(set);
         if (set)
-            field_110->FUN_0062d470(0);
+            field_114->FUN_0062d470(0);
     }
 }
 
@@ -318,8 +318,8 @@ void Class_00733ce4::FUN_004e3320(int on)
 
 void Class_00733ce4::FUN_004e3360(int command)
 {
-    if (field_1ec && command < field_1ec->field_8) {
-        Type_0047ae00 *given = &field_1ec->field_4[command];
+    if (field_1f0 && command < field_1f0->field_8) {
+        Type_0047ae00 *given = &field_1f0->field_4[command];
         if (FUN_00458a60(given->field_0))
             DAT_00767a68->FUN_0048c900(given, command);
     }
@@ -327,14 +327,14 @@ void Class_00733ce4::FUN_004e3360(int command)
 
 void Class_00733ce4::FUN_004e33b0()
 {
-    int count = field_130.field_8;
+    int count = field_134.field_8;
     for (int i = 0; i < count; i++)
-        field_130.field_4[i]->FUN_0062b190();
-    field_130.clear();
-    close_tips(field_148);
-    field_15c.clear();
-    field_170.empty();
-    field_184.clear();
+        field_134.field_4[i]->FUN_0062b190();
+    field_134.clear();
+    close_tips(field_14c);
+    field_160.clear();
+    field_174.empty();
+    field_188.clear();
 }
 
 void Class_00733ce4::FUN_004e3500(int on)
@@ -349,26 +349,26 @@ void Class_00733ce4::FUN_004e3910(int on)
 
 void Class_00733ce4::FUN_004e3c90()
 {
-    if (field_1f4) {
-        if (field_198) {
-            field_1f4 -= field_1fc;
-            if (field_1f4 < 0)
-                field_1f4 = 0;
+    if (field_1f8) {
+        if (field_19c) {
+            field_1f8 -= field_200;
+            if (field_1f8 < 0)
+                field_1f8 = 0;
         } else
-            field_1f4--;
-        FUN_004d9e10(field_1f4);
+            field_1f8--;
+        FUN_004d9e10(field_1f8);
     }
     enable_arrows();
 }
 
 void Class_00733ce4::FUN_004e3d80()
 {
-    if (field_1f8 < field_1f0 - 1) {
-        if (field_198)
-            field_1f4 += field_1fc;
+    if (field_1fc < field_1f4 - 1) {
+        if (field_19c)
+            field_1f8 += field_200;
         else
-            field_1f4++;
-        FUN_004d9e10(field_1f4);
+            field_1f8++;
+        FUN_004d9e10(field_1f8);
     }
     enable_arrows();
 }
@@ -643,7 +643,7 @@ static __forceinline int ordered(int id)
 {
     int count = 0;
     Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-    Class_00730a68 *orders = &part->field_8->field_d4;
+    Class_00730a68 *orders = &part->field_8->field_d8;
     for (int i = 0; i < orders->field_8; i++)
         if (orders->field_4[i].field_4->field_1c == id && orders->field_4[i].field_8 == part)
             count++;
@@ -1295,7 +1295,7 @@ void Class_00733fdc::FUN_004eefd0()
     FUN_004e86a0();
     for (i = 0; i < count; i++) {
         if (building_of(i)->field_f8 != -1 && DAT_00746590) {
-            if (DAT_00767a68->FUN_0047e0a0()->field_26 == 1)
+            if (DAT_00767a68->FUN_0047e0a0()->field_24 == 1)
                 FUN_00408c50(&DAT_00781048, "%s%d", DAT_0078104c.field_0->field_c,
                              building_of(i)->field_f8);
             else
@@ -1330,7 +1330,7 @@ int Class_00733fdc::FUN_004ef8d0(int index)
 {
     if (index < DAT_00781060.field_8)
         return building_of(index)->FUN_0049bd90_s81();
-    return DAT_00767a68->FUN_0047e0a0()->field_20;
+    return DAT_00767a68->FUN_0047e0a0()->field_8->field_38;
 }
 
 int Class_00733fdc::FUN_004ef910()
@@ -1468,7 +1468,7 @@ const Type_004e4970 *Class_007340e4::FUN_004f03a0(int index, Class_0073ae94 **me
 
 int Class_007340e4::FUN_004f04f0(int index)
 {
-    return DAT_00767a68->FUN_0047e0a0()->field_20;
+    return DAT_00767a68->FUN_0047e0a0()->field_8->field_38;
 }
 
 // --- the vehicles -----------------------------------------------------------
@@ -1575,7 +1575,7 @@ Class_007341ec *Class_007341ec::FUN_004f0680()
     field_25c.bottom = 0;
     construct_words(field_288);
     construct_twelve(field_29c);
-    construct_twelve(field_38c);
+    construct_twelve(field_3b4);
     set_vftable(this, &vftable);
     field_278 = 0;
     field_27c = 0;
@@ -1586,15 +1586,15 @@ Class_007341ec *Class_007341ec::FUN_004f0680()
         field_284 = -1;
     for (int i = 0; i < 12; i++)
         empty_vehicles(DAT_00780f10[i]);
-    field_47c = DAT_00746588;
-    field_480 = DAT_0074658c;
+    field_4cc = DAT_00746588;
+    field_4d0 = DAT_0074658c;
     return this;
 }
 
 Class_007341ec *Class_007341ec::FUN_004f07f0(unsigned flags)
 {
     set_vftable(this, &vftable);
-    destroy_twelve(field_38c);
+    destroy_twelve(field_3b4);
     destroy_twelve(field_29c);
     destroy_words(field_288);
     FUN_004e52a0();
@@ -1643,7 +1643,7 @@ int Class_007341ec::FUN_004f0a00(unsigned message, unsigned id, unsigned positio
         for (int i = 0; i < 12; i++) {
             empty_vehicles(DAT_00780f10[i]);
             field_29c[i].clear();
-            field_38c[i].clear();
+            field_3b4[i].clear();
         }
         break;
     }
@@ -1678,9 +1678,9 @@ int Class_007341ec::FUN_004f0c20(int x, int y, unsigned keys)
 
 void Class_007341ec::FUN_004f0c90()
 {
-    if (field_47c != DAT_00746588 || field_480 != DAT_0074658c) {
-        field_47c = DAT_00746588;
-        field_480 = DAT_0074658c;
+    if (field_4cc != DAT_00746588 || field_4d0 != DAT_0074658c) {
+        field_4cc = DAT_00746588;
+        field_4d0 = DAT_0074658c;
         FUN_004f1ff0();
     }
     if (field_244 != DAT_0078144c) {
@@ -1702,8 +1702,8 @@ void Class_007341ec::FUN_004f0c90()
             }
             if (DAT_0074658c) {
                 int shield = vehicle_at(field_284, i)->GetShield();
-                if (shield != field_38c[field_284].field_4[i]) {
-                    field_38c[field_284].field_4[i] = shield;
+                if (shield != field_3b4[field_284].field_4[i]) {
+                    field_3b4[field_284].field_4[i] = shield;
                     FUN_004edd50(i, vehicle_at(field_284, i)->FUN_005463b0_s51() > 0
                                         ? shield * 100 / vehicle_at(field_284, i)->FUN_005463b0_s51()
                                         : -1);
@@ -1785,7 +1785,7 @@ void Class_007341ec::FUN_004f1d60()
     for (int i = 0; i < 12; i++) {
         DAT_00780f10[i].FUN_0056cee0(0, -1, 1);
         field_29c[i].FUN_006c5cd0(0, -1, 1);
-        field_38c[i].FUN_006c5cd0(0, -1, 1);
+        field_3b4[i].FUN_006c5cd0(0, -1, 1);
     }
     forget_meshes();
 }
@@ -1838,12 +1838,12 @@ void Class_007341ec::FUN_004f1ff0()
         for (int i = 0, count = DAT_00780f10[field_284].field_8; i < count; i++) {
             FUN_004e1fd0(vehicle_at(field_284, i), &DAT_00780ef4);
             field_29c[field_284].at(i) = vehicle_at(field_284, i)->GetHP();
-            field_38c[field_284].at(i) = vehicle_at(field_284, i)->GetShield();
+            field_3b4[field_284].at(i) = vehicle_at(field_284, i)->GetShield();
             int item = FUN_004ea200(&DAT_00780ef4, &Text(), &Text(), &Text(),
                                     field_29c[field_284].at(i) * 100 /
                                         vehicle_at(field_284, i)->FUN_005463b0_s49(),
                                     vehicle_at(field_284, i)->FUN_005463b0_s51() > 0
-                                        ? field_38c[field_284].at(i) * 100 /
+                                        ? field_3b4[field_284].at(i) * 100 /
                                               vehicle_at(field_284, i)->FUN_005463b0_s51()
                                         : -1);
             if (vehicle_at(field_284, i)->FUN_0049bd90_s295())
@@ -1871,7 +1871,7 @@ int Class_007341ec::FUN_004f2350(int index)
 {
     if (field_284 >= 0 && index < DAT_00780f10[field_284].field_8)
         return vehicle_at(field_284, index)->FUN_0049bd90_s81();
-    return DAT_00767a68->FUN_0047e0a0()->field_20;
+    return DAT_00767a68->FUN_0047e0a0()->field_8->field_38;
 }
 
 int Class_007341ec::FUN_004f23a0()
@@ -1897,7 +1897,7 @@ void Class_007341ec::FUN_004f0ea0()
     for (int sort = 0; sort < 12; sort++) {
         DAT_00780f10[sort].FUN_0056cee0(0, -1, 1);
         field_29c[sort].FUN_006c5cd0(0, -1, 1);
-        field_38c[sort].FUN_006c5cd0(0, -1, 1);
+        field_3b4[sort].FUN_006c5cd0(0, -1, 1);
     }
     FUN_004e86a0();
     unsigned chosen = field_284 >= 0 ? 1 << field_284 : 0;
@@ -1914,7 +1914,7 @@ void Class_007341ec::FUN_004f0ea0()
                 if (sorts & 1 << sort) {
                     add_vehicle(DAT_00780f10[sort], vehicle.field_0);
                     field_29c[sort].add(vehicle.field_0->GetHP());
-                    field_38c[sort].add(vehicle.field_0->GetShield());
+                    field_3b4[sort].add(vehicle.field_0->GetShield());
                 }
             if (chosen & sorts) {
                 FUN_004e1fd0(vehicle.field_0, &DAT_00780efc);
@@ -1999,7 +1999,7 @@ void Class_007341ec::FUN_004f18e0(Class_0072b6fc *vehicle)
             if (sorts & 1 << i) {
                 add_vehicle(DAT_00780f10[i], vehicle);
                 field_29c[i].add(vehicle->GetHP());
-                field_38c[i].add(vehicle->GetShield());
+                field_3b4[i].add(vehicle->GetShield());
             }
         if (field_284 == -1 && field_288.field_8 > 0) {
             field_284 = field_288.field_4[0];
@@ -2027,7 +2027,7 @@ void Class_007341ec::FUN_004f1ae0(Class_0072b6fc *vehicle)
                     if (DAT_00780f10[i].field_4[j] == vehicle) {
                         remove_vehicle(DAT_00780f10[i], j);
                         field_29c[i].remove_at(j);
-                        field_38c[i].remove_at(j);
+                        field_3b4[i].remove_at(j);
                         break;
                     }
                 if (!DAT_00780f10[i].field_8) {
@@ -2578,15 +2578,15 @@ void Class_00734448::FUN_004f58d0()
     Class_00735110 *more;
     unsigned kind = DAT_00780ed4->field_10[31];
     if (kind == 0x20) {
-        own = &DAT_00767a68->FUN_0047e0a0()->field_8->field_54->field_260[0];
-        more = &DAT_00767a68->FUN_0047e0a0()->field_8->field_54->field_260[1];
+        own = &DAT_00767a68->FUN_0047e0a0()->field_8->field_58->field_260[0];
+        more = &DAT_00767a68->FUN_0047e0a0()->field_8->field_58->field_260[1];
     } else {
         if (kind == 7)
-            own = &DAT_00767a68->FUN_0047e0a0()->field_8->field_54->field_260[2];
+            own = &DAT_00767a68->FUN_0047e0a0()->field_8->field_58->field_260[2];
         else if (kind == 6)
-            own = &DAT_00767a68->FUN_0047e0a0()->field_8->field_54->field_260[0];
+            own = &DAT_00767a68->FUN_0047e0a0()->field_8->field_58->field_260[0];
         else
-            own = &DAT_00767a68->FUN_0047e0a0()->field_8->field_54->field_260[1];
+            own = &DAT_00767a68->FUN_0047e0a0()->field_8->field_58->field_260[1];
         more = 0;
     }
     field_29c = DAT_00780ed4->FUN_0042ed10();
@@ -2842,7 +2842,7 @@ int Class_00734550::FUN_004f7170(int index, int twice)
 static __forceinline int level_kind_is_one()
 {
     if (DAT_00767a68)
-        return DAT_00767a68->FUN_0047e0a0()->FUN_004c82b0()->field_44.field_14 == 1;
+        return DAT_00767a68->FUN_0047e0a0()->FUN_004c82b0()->field_48.field_14 == 1;
     return 0;
 }
 

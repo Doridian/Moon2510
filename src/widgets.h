@@ -233,7 +233,7 @@ public:
 
     static const Vftable vftable;
 
-    BYTE unknown_88[0x6c - 0x64];
+    BYTE unknown_88[0x90 - 0x88];
     int field_90;                       // the lowest its value can be
     int field_94;                       // and the highest
     int field_98;                       // its value
