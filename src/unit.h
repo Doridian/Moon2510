@@ -22,8 +22,8 @@
 class Class_0072b6fc;
 class Class_00732114;
 class Class_0072c744;
+class Class_00731024;
 class Class_00733594;
-struct Type_00477e30;
 class Class_00733b90;
 class Class_00739ec0;
 class Class_0073a940;
@@ -543,7 +543,7 @@ public:
     virtual void FUN_00410690(int a);
     virtual void FUN_00410640(int on, int told);
     virtual int ChangePlayer(Class_00733b90 *player, int b);   // ChangePlayer's and GiveTo's (b 1)
-    virtual int FUN_00547ac0_s361(Type_00477e30 *menu);  // its commands added to a menu
+    virtual int FUN_00547ac0_s361(Class_00731024 *commands);   // the commands it can be given added
     virtual int FUN_00630160_s362(int a, int b);
 
     static const Vftable vftable;

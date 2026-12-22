@@ -49,12 +49,12 @@ Class_0072dd94 *Class_0072dd94::FUN_00455af0(unsigned flags)
     return this;
 }
 
-Class_0072dd94 *Class_0072dd94::FUN_00455b50(WORD type)
+Class_0072dd94 *Class_0072dd94::FUN_00455b50(int type)
 {
     FUN_006ffbe0();
     start(field_24, 0);
     set_vftable(this, &vftable);
-    field_c = type;
+    field_c = (WORD)type;
     field_10[2] = 0;
     field_10[1] = 0;
     field_10[0] = 0;

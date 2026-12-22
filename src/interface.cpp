@@ -17,6 +17,7 @@
 #include "view.h"
 #include "pages.h"
 #include "dialog.h"
+#include "spans.h"
 
 extern "C" int DAT_00a3ea10;            // bits; 2: it's one of several machines
 extern "C" int DAT_00745420;            // 3 and up: no game is shown
@@ -62,14 +63,6 @@ static __forceinline void set_text(Type_006fe590 &to, const char *text)
         share(to, empty);
         empty.release();
     }
-}
-
-// Whether it's the same as a text
-static __forceinline int same(const Type_006fe590 &a, const char *text)
-{
-    if (strlen(text) != a.field_0->field_8)
-        return 0;
-    return strcmp(a.field_0->field_c, text) == 0;
 }
 
 // --- its fields -------------------------------------------------------------
@@ -259,8 +252,6 @@ extern "C" int FUN_004902e0()
 // --- what the part shown tells it -------------------------------------------
 
 // The dialog shown while it's open, if it's of a kind
-#define DIALOG(number) (field_2e8->FUN_00404110() == number)
-#define OPEN() (field_2e8 && field_2e8->FUN_00546c50_s3())
 
 void Class_00730f90::FUN_004892c0(Class_0072c744 *building)
 {
@@ -429,7 +420,7 @@ __forceinline void Class_00730f90::close_window()
         field_340 = 0;
         clear_window(field_2cc);
         if (field_334 && field_334->FUN_00546c50_s3())
-            field_334->FUN_00669b20();
+            field_334->FUN_0063aa60();
         clear_window(field_334);
     }
 }
@@ -614,7 +605,7 @@ int Class_00730f90::FUN_0047fe00(Class_0073d150 *object)
     if (!object)
         selected = 1;
     else
-        selected = FUN_0047fed0(object, 1, field_1c);
+        selected = FUN_0047fed0((Class_0072b6fc *)object, 1, field_1c);
     FUN_00489f80(1, 0, 0);
     return selected;
 }
@@ -622,7 +613,7 @@ int Class_00730f90::FUN_0047fe00(Class_0073d150 *object)
 int Class_00730f90::FUN_0047fe50(Class_0073d150 *object)
 {
     FUN_00489e10(0);
-    int selected = FUN_0047fed0(object, 1, field_1c);
+    int selected = FUN_0047fed0((Class_0072b6fc *)object, 1, field_1c);
     FUN_00489f80(1, 0, 0);
     return selected;
 }
@@ -632,23 +623,7 @@ int Class_00730f90::FUN_0047fe90(Class_0073d150 *object, int a)
     FUN_00480330(0);
     if (!object)
         return 1;
-    return FUN_0047fed0(object, a, field_1c);
-}
-
-void Class_00730f90::FUN_0048d2d0()
-{
-    field_1e8 = 0;
-    field_1ec = 0;
-    switch (field_1d4) {
-    case 1:
-        field_1f4 = -1;
-        field_1f8 = -1;
-        field_3c.FUN_0053d860(0, &field_1fc, &field_202, field_208, field_1d5);
-        break;
-    case 4:
-        field_3c.FUN_0053b500();
-        break;
-    }
+    return FUN_0047fed0((Class_0072b6fc *)object, a, field_1c);
 }
 
 // --- the panel's tabs -------------------------------------------------------
@@ -789,12 +764,6 @@ static __forceinline int any(Type_00455890 *slot)
     return 1;
 }
 
-// A part's player's bit
-static __forceinline WORD bit_of(const Class_00733b90 *part)
-{
-    return part->field_8->field_30;
-}
-
 // Whether what's selected takes the player's orders: its first live object
 // is the player's, and of one of two kinds
 int Class_00730f90::FUN_0047f640()
@@ -929,9 +898,6 @@ int Class_00730f90::FUN_00483d00(int key, int pressed)
 
 // --- the mouse --------------------------------------------------------------
 
-extern "C" int DAT_009dcd8c;            // the tile it's over, -1 for none
-extern "C" int DAT_009dcd90;
-
 int Class_00730f90::FUN_00487c60(int a, BYTE keys)
 {
     FUN_004891f0(keys);
@@ -1039,11 +1005,6 @@ void Class_00730f90::FUN_004814b0(RECT *out)
 
 // 256 points of a shape, -1 for none, by fours: each four's least x and
 // greatest y, in the grid's cells
-struct Type_004812f0 {
-    int field_0;
-    int field_4;
-};
-
 extern "C" void __stdcall FUN_004812f0(const Type_004812f0 *points, Type_004812f0 *out)
 {
     memset(out, 0xff, 64 * sizeof *out);
@@ -1064,16 +1025,7 @@ extern "C" void __stdcall FUN_004812f0(const Type_004812f0 *points, Type_004812f
         }
 }
 
-// Bits 1 and 2 of a tile's corners
-extern "C" BYTE DAT_00a20474[][256];
-
-static __forceinline BYTE corners(int x, int y)
-{
-    return (DAT_00a20474[x][y] | DAT_00a20474[x + 1][y] | DAT_00a20474[x][y + 1]
-            | DAT_00a20474[x + 1][y + 1]) & 6;
-}
-
-extern "C" BYTE __stdcall FUN_00481960(int x, int y)
+extern "C" int __stdcall FUN_00481960(int x, int y)
 {
     return corners(x, y);
 }

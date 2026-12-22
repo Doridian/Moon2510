@@ -319,7 +319,7 @@ void Class_00733ce4::FUN_004e3320(int on)
 void Class_00733ce4::FUN_004e3360(int command)
 {
     if (field_1c4 && command < field_1c4->field_8) {
-        Type_004951f0 *given = &field_1c4->field_4[command];
+        Type_0047ae00 *given = &field_1c4->field_4[command];
         if (FUN_00458a60(given->field_0))
             DAT_00767a68->FUN_0048c900(given, command);
     }

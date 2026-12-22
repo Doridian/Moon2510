@@ -730,4 +730,10 @@ static inline int number_of(const Class_00733b90 *player)
     return player->field_1c;
 }
 
+// A part's player's bit
+static __forceinline WORD bit_of(const Class_00733b90 *part)
+{
+    return part->field_8->field_30;
+}
+
 #endif

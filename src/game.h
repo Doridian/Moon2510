@@ -8,6 +8,7 @@
 #include "string.h"
 #include "position.h"
 #include "interface.h"
+#include "objects.h"
 
 class Class_0073a940;
 class Class_00733b90;
@@ -21,7 +22,7 @@ class Class_0072c744;
 class Class_00730aec;
 class Class_0072dd94;
 class Class_0073b1bc;
-class Class_0073c9f8;
+class Class_007310a8;
 class Class_00733ce4;
 class Class_00733ed4;
 class Class_00733fdc;
@@ -29,6 +30,7 @@ class Class_007340e4;
 class Class_007341ec;
 class Class_0073d078;
 struct Vftable;
+template <class T> class Held;          // src/building.h
 
 // Its base: the vtable and one word (constructor 0x6ffb60). The counted
 // base, Class_0073d150, shares four of its six slots.
@@ -55,29 +57,30 @@ public:
     virtual int FUN_0047e0b0(int a);
     virtual void FUN_0047d950(Class_0073a940 *level);  // a level shown first: its part's
     virtual int FUN_0047d9a0(Class_0073a940 *level, int b);  // and one destroyed
-    virtual int FUN_00482ac0(int a);
-    virtual int FUN_004827c0(int a, int b);
+    virtual int FUN_00482ac0(Class_00730aec *object);  // the cursor's number
+                                                // over an object, and over a tile
+    virtual int FUN_004827c0(int x, int y);
     virtual int FUN_004834b0();
     virtual int FUN_00483980(unsigned key, BYTE state);  // a key pressed
     virtual int FUN_00483cc0(BYTE key);        // and let go
     virtual int FUN_00487c60(int a, BYTE keys);
-    virtual int FUN_00487c80(int a, int b, int c);
-    virtual int FUN_00487e70(int a, int b);
+    virtual int FUN_00487c80(int a, const Type_004127b0 *position, int b);
+    virtual int FUN_00487e70(const Type_004127b0 *position, int a);
     virtual int FUN_00487f10(int a, int b);
     virtual int FUN_00488410(int a, int b);
     virtual int FUN_00488420(int a, int b);
     virtual int FUN_00488430(int a, int b);
-    virtual int FUN_004880f0(Type_004127b0 *position, int b);
+    virtual int FUN_004880f0(const Type_004127b0 *position, int a);
     virtual int FUN_004882c0(int a, int b);
     virtual int FUN_0048a3a0(Class_0073b1bc *window, unsigned message, int id, int param);
                                         // the procedure of the game's windows (0x654da0)
     virtual int FUN_00481a20();  // arguments unknown
     virtual int FUN_004834d0(int a, int b);
-    virtual int FUN_00488d60();  // arguments unknown
-    virtual int FUN_004889f0(int a, int b);
-    virtual int FUN_004834c0();  // arguments unknown
-    virtual int FUN_00481e10(int a);
-    virtual int FUN_00481c60();  // arguments unknown
+    virtual void FUN_00488d60(Held<Class_00730aec> object);   // the left button on an object
+    virtual void FUN_004889f0(int x, int y);    // and on a tile
+    virtual int FUN_004834c0();
+    virtual int FUN_00481e10(Class_00730aec *object);
+    virtual int FUN_00481c60(int x, int y);
     virtual class Class_0073ca8c *FUN_0048a390();     // the menu on the bar
 
     Class_00730f90 *FUN_0047b4b0();     // the constructor
@@ -121,9 +124,33 @@ public:
 
     // What's selected
     Type_00455890 *FUN_0047edc0();      // the level's
-    void FUN_00480330(int a);           // none
-    int FUN_0047fed0(Class_0073d150 *object, int a, int level);     // an object selected
+    int FUN_00480330(Class_0072b6fc *unit);     // one no longer, or with 0 none
+    int FUN_0047fed0(Class_0072b6fc *object, int told, int level);     // an object selected
     int FUN_0047fe90(Class_0073d150 *object, int a);
+    int FUN_0048d520();                 // whether one is the player's, of the kind 0x20c00000,
+                                        // with its slot 232 set
+    int FUN_004814f0(BYTE by, BYTE how, Class_00730aec *like);    // the objects a click
+                                        // or a drag finds selected
+    int FUN_0047f7c0();                 // whether there's one of a kind 0x20000 after the
+                                        // first, the first a vehicle of the player's
+    void FUN_0048d690();                // the commands it can be given found
+    // The objects in a rectangle selected (how 0 or 1; 0: the others no longer) or not,
+    // and those the rectangle covers as the camera shows it
+    int FUN_00480550(int x1, int y1, int x2, int y2, int layer, BYTE how);
+    int FUN_00480930(int x1, int y1, int x2, int y2, int layer, int camera, BYTE how);
+    void FUN_00488460();                // the left button on an object or a tile, by what the
+                                        // mouse is doing
+    int more();                         // whether another is held after it, inline
+    void FUN_0048d000();                // the building being put ordered
+    void FUN_0048dcc0();                // the commands what's selected can be given, again
+    void FUN_0047efc0();                // what the tick's update does each 15 ticks:
+    void FUN_0047f3e0();
+    void FUN_0047e970();
+    void FUN_0047fa20();                // the levels in +0x2d0 brought up to date
+    void FUN_004939c0();                // the player's files sent to the other machines
+    void FUN_0047d370();                // the game shown: a player's files given to it
+    int cursor(int index);              // inline: a cursor,
+    Class_0073d150 *only();             // and the one selected, 0 for none or several
     int FUN_0047f640();                 // whether the first is the player's and takes orders
     void FUN_00489e10(int a);
     void FUN_00489f80(int a, int b, int c);     // what the interface shows of it, again
@@ -137,7 +164,7 @@ public:
     void FUN_0048c1b0(int index);
     void FUN_0048c410(int id);          // a building chosen to be put somewhere
     void FUN_0048c550(int id);
-    void FUN_0048c900(Type_004951f0 *command, int index);
+    void FUN_0048c900(Type_0047ae00 *command, int index);
 
     // The interface's windows and panels
     void close_window();                // as 0x483400, inline (src/interface.cpp)
@@ -146,6 +173,7 @@ public:
     void FUN_0048ba70(int tab);         // a tab chosen
     void FUN_0048d2d0();                // the drag or the order's place no longer shown
     void FUN_0048f220(int hour, int minute, Type_006fe590 *out);    // a time, as text
+    void FUN_0048ea80(int strength, int x, int y, Type_006fe590 *out);     // and a wind
     void FUN_0048f360();                // the money shown again: it's unknown,
     void FUN_0048f370();                // and now
     void FUN_0048f4d0(int resumed);     // the game let go on, or a dialog brought up to date
@@ -228,7 +256,7 @@ public:
     int field_38;                       // -1 at first: the group chosen, in its high word
     Type_005381f0 field_3c;
     Class_00731034 field_e8;            // buildings and the groups their vehicles go to
-    BYTE unknown_fc[0x1cc - 0xfc];      // an object of 0x45c1e0's
+    Class_0072eaac field_fc;            // the cursors: a number for each of what's under the mouse
     unsigned field_1cc;                 // a tick: 10000 before the start at first
     int field_1d0;
     BYTE field_1d4;                     // what the mouse is doing: 0 nothing, 1 to 4
@@ -288,7 +316,7 @@ public:
     BYTE field_330;                     // the time shown, 0xff for none
     BYTE field_331;
     BYTE unknown_332[2];
-    Class_0073c9f8 *field_334;          // a window, held
+    Class_007310a8 *field_334;          // a building's tip, held
     int field_338;
     int field_33c;
     int field_340;                      // above 0 while +0x334's is shown
@@ -303,7 +331,8 @@ public:
     BYTE *field_38c;                    // a command encoded,
     int field_390;                      // and how many bytes there's room for
     Type_0047b4b0 field_394[16];        // by player
-    BYTE unknown_454[0x818 - 0x454];
+    BYTE unknown_454[4];
+    Type_00493d70 field_458[16];        // and the players' files, by player
     int field_818;                      // while set, a command given goes to the others in a
                                         // game of several machines
 };

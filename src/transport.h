@@ -232,7 +232,7 @@ public:
     void FUN_0055a0a0(Class_00733b90 *part);    // given to another part, its vehicles too
     void FUN_0055ac10();
     int FUN_00557ac0(int a);            // slot 40: a tick
-    void FUN_00558ef0(Type_00477e30 *menu);    // slot 361: its commands added to a menu
+    void FUN_00558ef0(Class_00731024 *menu);    // slot 361: its commands added to a menu
     int FUN_0055a150();                 // a tick down to its place: whether it isn't there yet
     int FUN_0055a2b0();                 // and up and away
     int FUN_0055a4a0(Class_0073d150 **object);  // the next vehicle waiting for it, held:
