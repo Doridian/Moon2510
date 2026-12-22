@@ -3548,11 +3548,11 @@
 0061ac90	Type_0061a5b0::FUN_0061ac90	match
 0061b020	Class_0073ae50::FUN_0061b020	equiv	calls the image's constructor and destructor (0x619e20, 0x61b350) where the original has them inline; run beside the original on 20000 random runs of sizes, the same
 0061b350	Type_0061a5b0::FUN_0061b350	match
-0061b4c0	Class_00751cc0::FUN_0061b4c0	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same destructor, test and free
-0061b540	Class_00751d00::FUN_0061b540	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same destructor, test and free
-0061b580	Class_00751cf0::FUN_0061b580	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same destructor, test and free
-0061b5c0	Class_00751ce0::FUN_0061b5c0	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same destructor, test and free
-0061b600	Class_00751cd0::FUN_0061b600	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same destructor, test and free
+0061b4c0	Class_00751cc0::FUN_0061b4c0	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same destructor, test and free, but what the original leaves in eax isn't `this`, and its callers don't read it
+0061b540	Class_00751d00::FUN_0061b540	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same destructor, test and free, but what the original leaves in eax isn't `this`, and its callers don't read it
+0061b580	Class_00751cf0::FUN_0061b580	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same destructor, test and free, but what the original leaves in eax isn't `this`, and its callers don't read it
+0061b5c0	Class_00751ce0::FUN_0061b5c0	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same destructor, test and free, but what the original leaves in eax isn't `this`, and its callers don't read it
+0061b600	Class_00751cd0::FUN_0061b600	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same destructor, test and free, but what the original leaves in eax isn't `this`, and its callers don't read it
 0061b7e0	Class_00751cc0::FUN_0061b7e0	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same test, free and two stores
 0061b8a0	Class_00751d00::FUN_0061b8a0	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same test, free and two stores
 0061b8e0	Class_00751cf0::FUN_0061b8e0	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same test, free and two stores
@@ -3903,10 +3903,10 @@
 006f72b0	Class_0073d078::FUN_006f72b0	match
 006f7530	Type_006f6940::FUN_006f7530	equiv	register choice around the archive's copy and the id parsed from its name; the same calls in the same order
 006f7790	Type_0073d0ec::FUN_006f7790	match
-006f7e70	Type_006f6940::FUN_006f7e70	equiv	one jump goes to a test whose outcome is known, where the original goes past it
+006f7e70	Type_006f6940::FUN_006f7e70	equiv	one jump goes to the test of the wildcard's pointer, which can't be null there, where the original goes past that test
 006f8120	Type_006f6940::FUN_006f8120	match
 006f8320	Type_006f6940::FUN_006f8320	equiv	VC6 8168 loads the pattern's character where the original loads the name's first, and keeps the count in a register where the original keeps it on the stack; the same tests in the same order
-006f8570	Type_006f6940::FUN_006f8570	equiv	the reader, about 6 KB inline: register choice and stack slots throughout, and VC6 8168 merges the failure exits the original repeats with their releases; the same reads, lookups and changes to the index in the same order, the stamp of an archive found by name left as the original leaves it
+006f8570	Type_006f6940::FUN_006f8570	equiv	the reader, about 6 KB inline: register choice and stack slots throughout, and VC6 8168 merges the failure exits the original repeats with their releases; the same reads, lookups and changes to the index in the same order; as in the original, the stamp isn't set for a file the index has already, nor by a truncated archive, and what the stack holds there can differ
 006fcb80	FUN_006fcb80	match
 006fcc20	FUN_006fcc20	match
 006fd8c0	Class_0073d10c::FUN_006fd8c0	equiv	register choice: VC6 8168 keeps this in esi and the key on the stack where the original keeps this in ebx and copies the key

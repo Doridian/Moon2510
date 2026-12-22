@@ -335,7 +335,7 @@ extern "C" int FUN_00465910()
 
 extern "C" int DAT_00745420;            // the game's state
 
-extern "C" void FUN_00617070();
+extern "C" int FUN_00617070();
 extern "C" void __stdcall FUN_00569070(int a, int b);
 extern "C" int FUN_00546500();
 extern "C" void FUN_004b5430();
@@ -348,7 +348,7 @@ extern "C" void FUN_00553750();
 extern "C" void FUN_0054bf50();
 extern "C" void FUN_00571090();
 extern "C" void FUN_00414210();
-extern "C" void FUN_006171b0();
+extern "C" int FUN_006171b0();
 extern "C" void FUN_006ed750();
 
 // An object without fields: WinMain's object calls these on temporaries

@@ -707,10 +707,10 @@ void Class_0072c744::FUN_004303b0(int a)
     }
 }
 
-void Class_0072c744::FUN_00434680()
+int Class_0072c744::FUN_00434680()
 {
     Class_00730a1c *player = FUN_00477690()->field_8;
-    player->FUN_00473090(this);
+    return player->FUN_00473090(this);
 }
 
 int Class_0072c744::FUN_004346a0()
