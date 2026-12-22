@@ -11,6 +11,8 @@
 // 0x65af10 sets one up, with a record of its own)
 class Class_0073c824 : public Class_0073d168 {
 public:
+    // Set up, with a record of its own: its level, and its name
+    int FUN_0065af10(Class_0073a940 *level, const char *name);
     void FUN_0065aff0(Class_0073a940 *level);       // to a level, and the middle of it
     void FUN_0065b060(int x, int y, int at_once);   // to a place in its level
 
@@ -18,11 +20,37 @@ public:
     Type_006fe590 field_c;              // its name
 };
 
+// The cameras (vtable 0x73c748; the array at 0xa3d1a0)
+class Class_0073c748 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_0073c748 *FUN_0065b8f0(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    typedef Class_0073c824 Element;
+
+    Class_0073c824 **field_4;           // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
 // A view (0x30 bytes; vtable 0x73c828, one slot; constructor 0x65b080)
 class Class_0073c828 {
 public:
     virtual Class_0073c828 *FUN_0065b1a0(unsigned flags);  // the deleting destructor
 
+    static const Vftable vftable;
+
+    // The constructor: its index, its cameras by their level, the current one's
+    // index, whether it's shown, and whether it's the current view
+    Class_0073c828 *FUN_0065b080(int index, Class_0073c824 **cameras, int current, int shown,
+                                 int chosen);
+    void FUN_0065b1f0(Class_0073c824 *camera, int current, int slot);
+    void FUN_0065b300(int record);
     Class_0073c824 *FUN_004030c0(int index);    // a camera, or the current one below 0
 
     int field_4;                        // its index
@@ -65,6 +93,8 @@ public:
     virtual void FUN_00404120();
     virtual void FUN_00404120_s2();
     virtual Class_0073aec8 *FUN_005fd000(unsigned flags);  // the deleting destructor
+
+    void FUN_005fcc20(int size, int grow, int release);     // MFC's SetSize
 
     Type_005fb9b0 *field_4;             // the records
     int field_8;                        // how many

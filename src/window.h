@@ -21,6 +21,13 @@ struct ImageColour;                 // src/widgets.h
 struct ImageParts;
 class Class_007343b0;               // src/pages.h
 
+// The vtable stored as a constructor of the compiler's does it: kept in its
+// place among the stores around it
+__forceinline void keep_vftable(void *object, const Vftable *table)
+{
+    *(const Vftable *volatile *)object = table;
+}
+
 // How a window or a control looks (0x2c bytes; vtable 0x73c898), read by
 // 0x65c130 from the file 0x667dc0 names, 0x65c660 making them: its size and
 // its states, each by a number
@@ -33,6 +40,9 @@ public:
     }
     // The values kept for a kind, or 0
     const int *FUN_0065bfe0(int kind);
+    Class_0073c890 *FUN_0065bfa0(unsigned flags);   // slot 0: the deleting destructor
+
+    static const Vftable vftable;
 
     BYTE unknown_0[4];                  // its vtable
     int *field_4;                       // the first; then each kind's: the kind in the high
@@ -42,6 +52,10 @@ public:
 // A state (0xc4 bytes; vtable 0x73c894)
 class Class_0073c894 : public Class_0073d168 {
 public:
+    Class_0073c894 *FUN_0065c030(unsigned flags);   // slot 0: the deleting destructor
+
+    static const Vftable vftable;
+
     Class_0073c890 field_8;             // the first value: the font's index in DAT_00a3d304;
                                         // the second: the sound's in DAT_00a3d31c. Kind 2's: the
                                         // looks of its parts, by their index in DAT_00a3d2ec
@@ -68,6 +82,10 @@ public:
 
     int FUN_004961e0(WORD state, Class_0073c894 **out);     // looked up, held in out: 0 if it's not
                                         // there
+    Class_0073c89c *FUN_00669200(unsigned flags);   // slot 3: the deleting destructor
+    Entry *FUN_006698a0();              // a new entry, of no bucket yet (MFC's NewAssoc)
+
+    static const Vftable vftable;
 
     // One looked up, inline: the entry, or 0
     __forceinline Entry *entry(WORD state)
@@ -96,7 +114,7 @@ public:
     unsigned field_8;                   // its size: 17
     int field_c;                        // how many
     Entry *field_10;                    // the free entries
-    void *field_14;                     // the blocks they're in
+    struct Type_006ffe20 *field_14;     // the blocks they're in (src/collection.h)
     int field_18;                       // the entries a block has
 };
 
@@ -200,7 +218,17 @@ public:
     const int *FUN_00629170(WORD state, int kind);      // values(), out of line
     struct Type_006756a0 *FUN_0062dc70(WORD state);     // the sound of a state, or 0
 
-    BYTE unknown_0[8];
+    virtual Class_0073c898 *FUN_0065c070(unsigned flags);   // the deleting destructor
+
+    static const Vftable vftable;
+
+    // One of a state's pieces, its texture (0 without) and its image's number in
+    // that, or -1 (src/looks.cpp)
+    const RECT *FUN_006634e0(WORD state, int index);
+    class Class_0073ae70 *FUN_00663550(WORD state, int index);
+    int FUN_006635f0(WORD state, int index);
+
+    BYTE unknown_4[4];
     int field_8;                        // its width, or 0 for any
     int field_c;                        // and its height
     Class_0073c89c field_10;            // its states
@@ -217,7 +245,7 @@ extern "C" Type_006756a0 **DAT_00a3d31c;
 extern "C" int __stdcall FUN_006756a0(Type_006756a0 *sound);    // played
 
 // The images a window is drawn as (0x70 bytes; constructor 0x65ee00)
-class Class_0065ee00;
+class Class_0073c8bc;
 
 class Class_0073c8d0;
 
@@ -267,6 +295,16 @@ public:
         for (int count = 1; count--; gone++)
             if (*gone)
                 (*gone)->give_up();
+        if (move)
+            memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
+        field_8--;
+    }
+
+    // The same with the element's deleting destructor
+    __forceinline void remove_at_deleting(int index)
+    {
+        int move = field_8 - (index + 1);
+        destroy_elements((Type_006cde90 *)&field_4[index], 1);
         if (move)
             memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
         field_8--;
@@ -330,6 +368,29 @@ public:
             assign_window(field_4[index++], element);
     }
 
+    // The same with a count of one and the elements let go of inline
+    static __forceinline void let_go_elements(T **elements, int count)
+    {
+        for (; count--; elements++)
+            if (*elements)
+                (*elements)->give_up();
+    }
+    __forceinline void set_size(int size, int step = -1) { FUN_0063b4f0(size, step, 1); }
+    __forceinline void insert_at_inline(int index, T *element, int count = 1)
+    {
+        if (index >= field_8) {
+            set_size(index + count);
+        } else {
+            int size = field_8;
+            set_size(field_8 + count);
+            let_go_elements(&field_4[size], count);
+            FUN_0071eb10(&field_4[index + count], &field_4[index], (size - index) * sizeof *field_4);
+            make_elements((WindowSlot *)&field_4[index], count);
+        }
+        while (count--)
+            assign_window(field_4[index++], element);
+    }
+
     void FUN_0063b4f0(int size, int step, int free);    // MFC's SetSize; step: -1 for the one it has
 
     T **field_4;                        // the elements
@@ -339,9 +400,11 @@ public:
 };
 
 // A window's images (vtable 0x73c954)
-class Class_0073c954 : public WindowArray<Class_0065ee00> {
+class Class_0073c954 : public WindowArray<Class_0073c8bc> {
 public:
     virtual Class_0073c954 *FUN_006695b0(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
 };
 
 // A window's children
@@ -401,6 +464,22 @@ public:
 
     Class_0073c8d0 *FUN_0065efc0();     // the constructor
     void FUN_0065f090();                // the destructor
+    Class_0073c8d0 *FUN_0065f000(unsigned flags);   // slot 0: the deleting destructor
+    void FUN_006679c0(RECT *rect);      // slot 31's, from 0, 0
+
+    static const Vftable vftable;
+
+    int FUN_006661e0(int x, int y);     // the character of its text at a point, or -1
+    void FUN_0062eb90(int how);         // its images' rectangles drawn (0x65dcc0's how)
+    // One rectangle, or as many as it takes, added to an image's: a part of a
+    // texture's image by its number (src/windowstack.cpp)
+    int FUN_00666320(class Class_0073c8c0 *out, const RECT *rect, const RECT *piece,
+                     class Class_0073ae70 *texture, int number, unsigned flags);
+    void FUN_00663690(Class_0073c8c0 *out, const RECT *rect, WORD state, int index);
+    void FUN_006668e0(Class_0073c8c0 *out, const RECT *rect, const RECT *piece,
+                      Class_0073ae70 *texture, int number, int first, int last, unsigned flags);
+    void FUN_00666a10(Class_0073c8c0 *out, const RECT *rect, const RECT *piece,
+                      Class_0073ae70 *texture, int number, int first, int last, unsigned flags);
     int FUN_00667b20(int x, int y);     // it and its children moved by this much
     Class_0073c8d0 *FUN_00408000();     // the outermost window it's in
     // Its images made of a texture's (Class_0073b474)
@@ -511,7 +590,7 @@ __forceinline void to_pixels(RECT &rect)
 
 // A place cut to a look's size: where in it, by the bits (1 the top, 2 the
 // bottom, 4 the left, 8 the right, else the middle); 1 if it's the same
-extern "C" int __stdcall FUN_00667a40(RECT *rect, Class_0073c898 *look, unsigned char where);
+extern "C" int __stdcall FUN_00667a40(RECT *rect, Class_0073c898 *look, unsigned where);
 
 __forceinline int Class_0073c8d0::place(RECT &rect, Class_0073c898 *look, unsigned char where)
 {
@@ -651,16 +730,6 @@ public:
     };
     Class_0073c8d0 *field_50;           // the child with the focus, or 0
     Class_0073b254 field_54;            // the children
-};
-
-// Another (constructor 0x66a300): the interface
-// has one at +0x334
-class Class_0073c9f8 : public Class_0073c8d0 {
-public:
-    virtual int FUN_00669b20();         // closed
-    virtual int FUN_0066a100(int a, int b, int c);
-    virtual int FUN_0066a1e0(int a);
-    virtual int FUN_0066a210(int a);
 };
 
 class Class_0073c668;

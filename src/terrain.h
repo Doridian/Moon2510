@@ -22,6 +22,22 @@ struct Type_009dcd6c {
 };
 extern "C" Type_009dcd6c *DAT_009dcd6c;     // by the view's index
 
+// Their array (vtable 0x73aed8)
+class Class_0073aed8 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+
+    void FUN_0065b380(int size, int grow, int release);     // MFC's SetSize
+
+    Type_009dcd6c *field_4;             // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+extern "C" Class_0073aed8 DAT_009dcd68;
+
 // The layer the current view looks at: 0 the surface, else the tunnels
 __forceinline int view_layer()
 {

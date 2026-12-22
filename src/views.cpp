@@ -18,7 +18,7 @@ extern "C" Class_0073b1bc *DAT_00a3d2c4;    // a window the panels keep, or 0
 extern "C" Class_0073b1bc *const DAT_0073c734;  // the null one
 extern "C" int DAT_00a3d1e8;            // what a message's window was closed with: 6 for yes
 
-extern "C" int __stdcall FUN_00668980(Class_0073c8d0 *window);     // taken off the screen
+extern "C" void __stdcall FUN_00668980(Class_0073c8d0 *window);     // taken off the screen
 extern "C" void __stdcall FUN_0040b260(int rate);   // the ticks a second set
 extern "C" int __stdcall FUN_0040afc0(int pause);   // the game stopped, or on again
 extern "C" int __stdcall FUN_00699880(int pause);   // the same in a network game

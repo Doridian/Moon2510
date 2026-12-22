@@ -10,13 +10,6 @@
 // The null windows' slots are cleared with
 extern "C" Class_0073c8d0 *const DAT_0073b1b8;
 
-// The vtable stored as a constructor of the compiler's does it: kept in its
-// place among the stores around it
-__forceinline void keep_vftable(void *object, const Vftable *table)
-{
-    *(const Vftable *volatile *)object = table;
-}
-
 __forceinline int magnitude(int value)
 {
     return value < 0 ? -value : value;

@@ -1,0 +1,279 @@
+// The windows' looks (Class_0073c898, src/window.h), the fonts, sounds and
+// textures they name, and what a window is drawn as: its images
+// (Class_0073c8bc), each a list of rectangles (Class_0073c8ac).
+#ifndef E2150_LOOKS_H
+#define E2150_LOOKS_H
+
+#include <string.h>
+#include "collection.h"
+#include "widgets.h"
+
+// The room for a rectangle's 0x34 bytes, given back to where 0x461250 has it
+// from
+extern "C" void __stdcall FUN_00461390(void *block);
+
+// A rectangle of a texture on the screen (0x34 bytes; vtable 0x73c8ac, one
+// slot; made in 0x65e970 and 0x666320)
+class Class_0073c8ac {
+public:
+    virtual Class_0073c8ac *FUN_0065dc90(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    Class_0073ae70 *field_4;            // the texture, or 0
+    RECT field_8;                       // where it is on the screen
+    float field_18[4];                  // the texture's part: left, right, top, bottom
+    DWORD field_28;                     // its colour
+    BYTE unknown_2c[0x30 - 0x2c];
+    WORD field_30;                      // bits; 0 to 12: which of the texture's images, 13: blended
+                                        // by its alpha, 14: not drawn, 15: the nearest filter, not
+                                        // the linear one
+    WORD field_32;                      // blinking: every how many times it's drawn in the high
+                                        // byte, those gone by in the low; or 0
+
+    void FUN_0065dcc0(int how);         // drawn; bits 1 and 2: 0x9dd114's test and the depth
+};
+
+// An array of what it deletes, from the last (0x14 bytes)
+template <class T>
+class OwnedArray {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+
+    typedef T Element;
+
+    T **field_4;                        // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
+// A window's image's rectangles
+class Class_0073c8c0 : public OwnedArray<Class_0073c8ac> {
+public:
+    virtual Class_0073c8c0 *FUN_00669540(unsigned flags);  // the deleting destructor
+
+    void FUN_00668e80(int size, int grow, int release);     // MFC's SetSize
+
+    static const Vftable vftable;
+};
+
+// The looks: their array (DAT_00a3d2ec its elements)
+class Class_0073c830 : public OwnedArray<Class_0073c898> {
+public:
+    virtual Class_0073c830 *FUN_006692c0(unsigned flags);  // the deleting destructor
+
+    void FUN_00668e80(int size, int grow, int release);     // MFC's SetSize, Class_0073c8c0's too
+
+    static const Vftable vftable;
+};
+
+// The fonts'
+class Class_0073c840 : public OwnedArray<Type_0065de70> {
+public:
+    virtual Class_0073c840 *FUN_00669330(unsigned flags);  // the deleting destructor
+
+    void FUN_006696f0(int size, int grow, int release);     // MFC's SetSize
+
+    static const Vftable vftable;
+};
+
+// A sound as this has it: its slot 4 gives it back
+class Sound {
+public:
+    virtual void slot_0();
+    virtual void slot_1();
+    virtual void slot_2();
+    virtual void slot_3();
+    virtual void slot_4();
+};
+
+// The sounds'
+class Class_0073c850 : public OwnedArray<Sound> {
+public:
+    virtual Class_0073c850 *FUN_006693b0(unsigned flags);  // the deleting destructor
+
+    void FUN_00669010(int size, int grow, int release);     // MFC's SetSize
+
+    static const Vftable vftable;
+};
+
+// The textures'
+class Class_0073ae40 : public OwnedArray<Class_0073ae70> {
+public:
+    void FUN_0063b300(int size, int grow, int release);     // MFC's SetSize
+
+    static const Vftable vftable;
+};
+
+// An array of plain elements, whose deleting destructor is all there is here
+class Class_0073c974 {
+public:
+    Class_0073c974 *FUN_006696b0(unsigned flags);
+
+    static const Vftable vftable;
+
+    BYTE unknown_0[4];                  // its vtable
+    DWORD *field_4;                     // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
+// What the game reads once and keeps for each file with fonts, by its name
+// (0x65d500): an array of its fonts, and one of their textures. MFC's CMap
+// by a text
+template <class T, class V>
+class NameMap {
+public:
+    struct Entry {
+        Entry *field_0;                 // the next in its bucket, or free
+        unsigned field_4;               // the bucket's number
+        Type_006fe590 field_8;          // the name
+        V *field_c;
+    };
+
+    // MFC's RemoveAll
+    __forceinline void remove_all()
+    {
+        if (field_4) {
+            for (unsigned i = 0; i < field_8; i++)
+                for (Entry *entry = field_4[i]; entry; entry = entry->field_0)
+                    FUN_006ffd10(&entry->field_8, 1);
+        }
+        if (field_4)
+            FUN_0071e2bc(field_4);
+        field_4 = 0;
+        field_c = 0;
+        field_10 = 0;
+        field_14->FUN_006ffe50();
+        field_14 = 0;
+    }
+
+    BYTE unknown_0[4];                  // its vtable
+    Entry **field_4;                    // the buckets, or 0
+    unsigned field_8;                   // how many: 17
+    int field_c;                        // how many entries
+    Entry *field_10;                    // the free ones
+    Type_006ffe20 *field_14;            // the blocks they come from
+    int field_18;                       // how many a block has: 10
+};
+
+class Class_0073c860 : public NameMap<Class_0073c860, Class_0073c840> {
+public:
+    Class_0073c860 *FUN_00669420(unsigned flags);   // slot 3: the deleting destructor
+    Entry *FUN_00669920();              // a new entry, of no bucket yet (MFC's NewAssoc)
+
+    static const Vftable vftable;
+};
+
+class Class_0073c870 : public NameMap<Class_0073c870, Class_0073ae40> {
+public:
+    Class_0073c870 *FUN_006694b0(unsigned flags);   // slot 3: the deleting destructor
+
+    static const Vftable vftable;
+};
+
+// What a window is drawn as in one state (0x70 bytes; vtable 0x73c8bc, one
+// slot)
+class Class_0073c8bc : public Class_0073d168 {
+public:
+    Class_0073c8bc *FUN_0065ee00();     // the constructor
+    Class_0073c8bc *FUN_0065ee70(unsigned flags);   // slot 0: the deleting destructor
+
+    static const Vftable vftable;
+
+    DWORD field_8;                      // the state, in its low half
+    Class_0073c8c0 field_c;             // the look's pieces
+    BYTE unknown_20[0x24 - 0x20];
+    Type_006fe590 field_24;             // the text
+    Class_0073c8c0 field_28;            // its characters
+    int field_3c;                       // its top
+    Class_00731084 field_40;            // its lines: for each how many characters are drawn before
+                                        // its end and how many there are, 10 bits each, and bit 31
+                                        // for none
+    BYTE unknown_54[0x58 - 0x54];
+    Class_0073c8c0 field_58;            // what's selected of it
+    Class_0073c8ac *field_6c;           // the caret, or 0
+};
+
+// The windows shown, the last the topmost, and the one with the keys: held,
+// or 0
+class Class_0073c880 : public WindowArray<Class_0073c8d0> {
+public:
+    virtual Class_0073c880 *FUN_00669630(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+};
+
+extern "C" Class_0073c880 DAT_00a3d2b0;
+extern "C" Class_0073c8d0 *DAT_00a3d2c4;
+extern "C" int DAT_00a3d2a8;            // whether that one has the mouse too
+extern "C" void __stdcall FUN_00668980(Class_0073c8d0 *window);     // one taken from them
+
+// All of these at once, by the names of their elements in src/window.h
+extern "C" Class_0073c830 DAT_00a3d2e8;     // the looks
+extern "C" Class_0073c840 DAT_00a3d300;     // the fonts
+extern "C" Class_0073c850 DAT_00a3d318;     // the sounds
+extern "C" Class_0073ae40 DAT_00a3d330;     // the looks' textures
+extern "C" Class_0073ae40 DAT_00a3d2c8;     // the fonts'
+extern "C" Class_0073c860 DAT_00a3d288;     // the fonts kept by their file
+extern "C" Class_0073c870 DAT_00a3d268;     // and their textures
+
+// An array's destructor, inline
+template <class A>
+__forceinline void destroy_array(A *array)
+{
+    set_vftable(array, &A::vftable);
+    if (array->field_4) {
+        destroy_elements(array->field_4, array->field_8);
+        FUN_0071e2bc(array->field_4);
+        array->field_4 = 0;
+    }
+    set_vftable(array, &Class_0072b394::vftable);
+}
+
+// A state's piece, its texture and the image of it, or 0 and -1
+__forceinline const RECT *state_piece(Class_0073c898 *look, WORD state, int index)
+{
+    Type_006cde90 found;
+    found.field_0 = 0;
+    look->field_10.find(state, found);
+    const RECT *piece = &found.field_0->field_10[index];
+    found.let_go();
+    return piece;
+}
+
+__forceinline Class_0073ae70 *state_texture(Class_0073c898 *look, WORD state, int index)
+{
+    Type_006cde90 found;
+    found.field_0 = 0;
+    look->field_10.find(state, found);
+    int image = found.field_0->field_a0[index];
+    if (image < 0) {
+        found.let_go();
+        return 0;
+    }
+    Class_0073ae70 *texture = DAT_00a3d330.field_4[image & 0xff];
+    found.let_go();
+    return texture;
+}
+
+__forceinline int state_image(Class_0073c898 *look, WORD state, int index)
+{
+    Type_006cde90 found;
+    found.field_0 = 0;
+    look->field_10.find(state, found);
+    int image = found.field_0->field_a0[index];
+    if (image < 0) {
+        found.let_go();
+        return -1;
+    }
+    int number = image >> 8;
+    found.let_go();
+    return number;
+}
+
+#endif

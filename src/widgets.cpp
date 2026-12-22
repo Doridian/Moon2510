@@ -16,7 +16,7 @@ extern "C" float DAT_00a3d2dc;          // the dialogs' scale, down
 // The windows shown, the last the topmost
 extern "C" Class_0073b254 DAT_00a3d2b0;
 extern "C" Class_0073c8d0 *__stdcall FUN_00668150(int x, int y);    // the topmost at a point, or 0
-extern "C" int __stdcall FUN_00668980(Class_0073c8d0 *window);      // taken from them
+extern "C" void __stdcall FUN_00668980(Class_0073c8d0 *window);      // taken from them
 
 // Placed for its control, and drawn
 __forceinline int Class_0073c02c::put(Class_0073c8d0 *control, int left, int top, int right,
@@ -1007,21 +1007,6 @@ __forceinline Type_0065de70 *Class_0073c898::called_font(WORD state)
 }
 
 // The same with the font's index asked for by a call
-__forceinline Type_0065de70 *Class_0073c898::called_font_first(WORD state)
-{
-    Type_006cde90 found;
-    found.field_0 = 0;
-    field_10.FUN_004961e0(state, &found.field_0);
-    int font = found.field_0->field_8.FUN_00494e60();
-    if (font < 0) {
-        found.FUN_006cde90();
-        return 0;
-    }
-    Type_0065de70 *made = DAT_00a3d304[font];
-    found.FUN_006cde90();
-    return made;
-}
-
 // MFC's DestructElements of plain elements: nothing done to each
 template <class T>
 __forceinline void pass_elements(T *elements, int count)
