@@ -167,7 +167,7 @@ public:
     BYTE unknown_69[3];
     int field_6c;                       // ticks until it looks at its target again
     BYTE field_70;                      // 1: it looks for targets itself
-    WORD field_72;                      // bits: 0 it waits for ammunition, 1 value 0x6c set,
+    WORD field_72;                      // bits: 0 it waits for ammunition, 1 value 0x6c's bit 1,
                                         // 2 its unit flies, 3 its unit is a building, 4 it
                                         // shows its rockets, 5 it turns, 6 its barrel moves,
                                         // 7 it fires as kinds 2 and 9 do, 8 value 0x6c's bit 0
