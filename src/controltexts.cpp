@@ -5,9 +5,6 @@
 #include <string.h>
 #include "controls.h"
 
-// A text in the code page's bytes, size of them at most
-extern "C" void __stdcall LS_00715ee0(char *out, const WCHAR *text, int size);
-
 // Done with a string of bytes in UTF-16, which is let go of after it
 #define IN_UTF16(bytes, what)                                                   \
     {                                                                           \

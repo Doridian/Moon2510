@@ -149,7 +149,7 @@ public:
         Type_006cde90 found;
         found.field_0 = 0;
         field_10.find(state, found);
-        const int *values = found.field_0->field_8.FUN_0065bfe0(kind);
+        const int *values = found.field_0 ? found.field_0->field_8.FUN_0065bfe0(kind) : 0;
         found.let_go();
         return values;
     }
@@ -158,7 +158,7 @@ public:
         Type_006cde90 found;
         found.field_0 = 0;
         field_10.FUN_004961e0(state, &found.field_0);
-        const int *values = found.field_0->field_8.FUN_0065bfe0(kind);
+        const int *values = found.field_0 ? found.field_0->field_8.FUN_0065bfe0(kind) : 0;
         found.FUN_006cde90();
         return values;
     }
@@ -178,7 +178,7 @@ public:
         Type_006cde90 found;
         found.field_0 = 0;
         field_10.FUN_004961e0(state, &found.field_0);
-        const int *values = found.field_0->field_8.FUN_0065bfe0(kind);
+        const int *values = found.field_0 ? found.field_0->field_8.FUN_0065bfe0(kind) : 0;
         if (found.field_0)
             found.field_0->FUN_00462c20();
         return values;
@@ -189,7 +189,7 @@ public:
         Type_006cde90 found;
         found.field_0 = 0;
         field_10.find(state, found);
-        const int *values = found.field_0->field_8.FUN_0065bfe0(kind);
+        const int *values = found.field_0 ? found.field_0->field_8.FUN_0065bfe0(kind) : 0;
         if (found.field_0)
             found.field_0->FUN_00462c20();
         return values;
@@ -210,7 +210,7 @@ public:
         Type_006cde90 found;
         found.field_0 = 0;
         field_10.find(state, found);
-        const int *values = found.field_0->field_8.FUN_0065bfe0(kind);
+        const int *values = found.field_0 ? found.field_0->field_8.FUN_0065bfe0(kind) : 0;
         found.FUN_006cde90();
         return values;
     }
@@ -981,7 +981,7 @@ public:
     Class_0073c668 *FUN_0063a730();     // the constructor
     // Made: the text, where it shows, which edge of its text is straight
     // (field_58's bits 29 and 30), its look and its place, or 0 for there
-    int FUN_0063a850(const WCHAR *text, const RECT *over, int align, Class_0073c898 *look,
+    int FUN_0063a850(const WCHAR *text, const RECT *over, unsigned flags, Class_0073c898 *look,
                      const RECT *place, Class_0073c8d0 *control);
     // Made for a control, which holds it
     int FUN_0063a7c0(const WCHAR *text, Class_0073badc *control, int align, Class_0073c898 *look,
@@ -1173,5 +1173,8 @@ static __forceinline void clear_window(T *&slot)
     T *none = 0;
     set_window(slot, none);
 }
+
+// A window put below all the others shown (src/windowbase.cpp)
+extern "C" void __stdcall LS_0067c2f0(Class_0073c8d0 *window);
 
 #endif
