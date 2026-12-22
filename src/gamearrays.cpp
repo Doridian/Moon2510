@@ -213,15 +213,15 @@ int Class_00731138::FUN_004956d0(Class_0073d078 *stream)
 {
     int count = 0;
     int grow = 0;
-    read_word(stream, &count);
-    read_word(stream, &grow);
+    read_value(stream, count);
+    read_value(stream, grow);
     if (grow != -1)
         field_10 = grow;
     remove_all(this, field_4);
     for (int i = 0; i < count; i++) {
         Type_00490d20 pair;
-        read_word(stream, &pair.field_0);
-        read_word(stream, &pair.field_4);
+        read_value(stream, pair.field_0);
+        read_value(stream, pair.field_4);
         add(this, pair);
     }
     return 1;
@@ -789,14 +789,14 @@ int Class_00732674::FUN_00495cd0(Class_0073d078 *stream)
 {
     int count = 0;
     int grow = 0;
-    read_word(stream, &count);
-    read_word(stream, &grow);
+    read_value(stream, count);
+    read_value(stream, grow);
     if (grow != -1)
         field_10 = grow;
     remove_all(this, field_4);
     for (int i = 0; i < count; i++) {
         int word;
-        read_word(stream, &word);
+        read_value(stream, word);
         add(this, word);
     }
     return 1;
