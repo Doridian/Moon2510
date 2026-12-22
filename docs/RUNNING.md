@@ -117,7 +117,15 @@ under HKLM and the player's under HKCU, as Steam and `Setup.exe` do.
 
   So by default `run.py` disables both DLLs. The first call then fails,
   and the music and the sounds are skipped cleanly. `start --music` keeps
-  them, for a system with gst-plugins-good; it hasn't been tried here.
+  them, for a system with gst-plugins-good; the music hasn't been tried
+  there.
+- **The films** don't play under Wine 11.23 either way. A script's film
+  (0x5723f0) opens through 0x677800. Without `mpegaudioparse` Wine's
+  MPEG splitter refuses the file. With it (Proton has a copy, for
+  `GST_PLUGIN_PATH`), the game connects the splitter's first pin to the
+  audio decoder and the second to the video's, and Wine's splitter lists
+  the video first, also for a film of our own with its audio first. The
+  decoder refuses it (0x8004022a) and the game goes on without the film.
 
 ## Fast CPUs
 

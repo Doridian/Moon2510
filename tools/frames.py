@@ -4,15 +4,21 @@ chosen frames of the replay's skirmish, and a picture of each.
 
   frames.py capture DIR [--ticks N,...] [--pin PINS] [--camera X,Y,Z,A,B]
                         [--speed N] [--ours [--hooks-off NAMES]]
+                        [--scene NAME]
                     play the skirmish with its orders (tools/replay.py)
                     through the OpenGL renderer, and record the frame after
                     each of these world ticks into DIR: TICK.gl, TICK.bmp;
-                    the game's trace beside them, skirmish.trace. The
+                    the game's trace beside them, GAME.trace. The
                     functions are the original's, but the fixes; --ours:
                     ours, with NAMES left the original's, and how often each was
-                    called in skirmish.calls.tsv. --pin: clock, pace (default both; "none");
+                    called in GAME.calls.tsv. --pin: clock, pace (default both; "none");
                     --camera: the point it looks from, in tiles and height, and
-                    two angles in 128ths of pi (default CAMERA; "" the game's)
+                    two angles in 128ths of pi (default CAMERA; "" the game's).
+                    --scene: another game, or more orders, than the base's:
+                    config/replay/scenes/NAME.tsv, orders as the replay's
+                    (docs/HOOK.md, "Orders"), given with the game's own, after
+                    lines saying which game it is and its ticks ("# game: lc",
+                    "# ticks: 6200,6300")
   frames.py check [capture's options]
                     two captures side by side, into build/frames/a and b (each
                     a run.py instance of its own), and their diff
@@ -316,11 +322,43 @@ def cmd_show(args: argparse.Namespace) -> int:
 
 # --- capturing ------------------------------------------------------------------
 
+SCENES = replay.ROOT / "config" / "replay" / "scenes"
+
+
+class Scene(NamedTuple):
+    game: str                   # tools/replay.py's
+    ticks: str
+    camera: str
+    orders: list[replay.Order]
+    waited: int = 0             # the ticks its orders skip (hook/scene.h, WAITED)
+
+
+WAITED = 0xFFF3
+
+
+def load_scene(name: str | None) -> Scene:
+    """What to play and record: the scene's file, or the base of the skirmish."""
+    if not name:
+        return Scene("skirmish", TICKS, CAMERA, replay.game_orders("skirmish"))
+    path = SCENES / f"{name}.tsv"
+    if not path.exists():
+        raise SystemExit(f"frames: no scene {name}: " + ", ".join(p.stem for p in sorted(SCENES.glob("*.tsv"))))
+    said = dict(line[1:].split(":", 1) for line in path.read_text().splitlines()
+                if line.startswith(("# game:", "# ticks:")))
+    said = {k.strip(): v.strip() for k, v in said.items()}
+    game = said.get("game", "skirmish")
+    orders = sorted(replay.game_orders(game) + replay.read_tsv(path), key=lambda o: o.tick)
+    waited = sum(int.from_bytes(o.params[:4], "little") for o in orders if o.type == WAITED)
+    return Scene(game, said["ticks"], "", orders, waited)
+
+
 def cmd_capture(args: argparse.Namespace) -> int:
     out = Path(args.dir).resolve()
     if not any(out.is_relative_to(replay.ROOT / d) or d in out.parts for d in ("build", "scratch")):
         raise SystemExit("frames: the pictures are the game's: a directory in build/ or scratch/")
-    ticks = sorted({int(t) for t in args.ticks.split(",")})
+    scene = load_scene(args.scene)
+    ticks = sorted({int(t) for t in (args.ticks or scene.ticks).split(",")})
+    camera = scene.camera if args.camera is None else args.camera
     out.mkdir(parents=True, exist_ok=True)
     for p in out.iterdir():
         if p.suffix in (".gl", ".bmp", ".part"):
@@ -330,15 +368,14 @@ def cmd_capture(args: argparse.Namespace) -> int:
                             "--frames-dir", str(out)]
     if args.pin != "none":
         replay.START_ARGS.extend(["--pin", args.pin])
-    if args.camera:
-        replay.START_ARGS.append(f"--camera={args.camera}")
-    path = out / "skirmish.trace"
+    if camera:
+        replay.START_ARGS.append(f"--camera={camera}")
+    path = out / f"{scene.game}.trace"
     try:
         # two ticks more: the last frame is whole once another tick has run
-        replay.play("skirmish", path, ticks[-1] - FIRST_TICK + 3,
+        replay.play(scene.game, path, ticks[-1] - FIRST_TICK - scene.waited + 3,
                     args.hooks_off if args.ours else replay.originals_list(),
-                    replay.game_orders("skirmish"),
-                    calls=out / "skirmish.calls.tsv" if args.ours else None)
+                    scene.orders, calls=out / f"{scene.game}.calls.tsv" if args.ours else None)
     except replay.ReplayError as e:
         print(f"frames: {e}", file=sys.stderr)
         return 1
@@ -351,8 +388,10 @@ def cmd_capture(args: argparse.Namespace) -> int:
 
 
 def cmd_check(args: argparse.Namespace) -> int:
-    options = ["--ticks", args.ticks, "--pin", args.pin, "--speed", str(args.speed)]
-    options += [f"--camera={args.camera}"] if args.camera else []
+    options = ["--pin", args.pin, "--speed", str(args.speed)]
+    options += ["--ticks", args.ticks] if args.ticks else []
+    options += [f"--camera={args.camera}"] if args.camera is not None else []
+    options += ["--scene", args.scene] if args.scene else []
     options += ["--ours"] if args.ours else []
     options += ["--hooks-off", args.hooks_off] if args.hooks_off else []
     dirs = [replay.ROOT / "build" / "frames" / name for name in ("a", "b")]
@@ -370,9 +409,10 @@ def main() -> int:
         s = sub.add_parser(cmd)
         if cmd == "capture":
             s.add_argument("dir")
-        s.add_argument("--ticks", default=TICKS, metavar="N,...")
+        s.add_argument("--ticks", metavar="N,...")
         s.add_argument("--pin", default="clock,pace", metavar="PINS")
-        s.add_argument("--camera", default=CAMERA, metavar="X,Y,Z,A,B")
+        s.add_argument("--camera", metavar="X,Y,Z,A,B")
+        s.add_argument("--scene", metavar="NAME")
         s.add_argument("--speed", type=int, default=4, metavar="N")
         s.add_argument("--ours", action="store_true")
         s.add_argument("--hooks-off", metavar="NAMES")

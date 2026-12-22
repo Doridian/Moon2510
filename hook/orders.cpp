@@ -25,6 +25,7 @@
 #include "world.h"
 #include "records.h"
 #include "saves.h"
+#include "scene.h"
 
 struct Selection {
     void *unknown_00;
@@ -189,7 +190,7 @@ bool orders_before_tick()
             g_inAt = end;
             load_game();
             return false;
-        } else if (r->tick == DAT_00767a50) {
+        } else if (r->tick == DAT_00767a50 && !scene_order(r->type, r->params)) {
             const UnitRef *refs = (const UnitRef *)(r + 1);
             GridObject *target = target_of(*r);
             for (WORD k = 0; k < r->units; k++) {

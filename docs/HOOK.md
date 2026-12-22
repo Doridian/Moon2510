@@ -1740,6 +1740,12 @@ every frame (0x5d38d0). The three generators of the simulation don't depend on
 the frames. `--camera X,Y,Z,A,B` puts the camera at the first tick
 (`FUN_005725c0`), and nothing moves it then.
 
+While the game is paused no tick comes, and `pace` gives it its own pace back:
+the main loop would otherwise draw one frame and wait for the tick thread
+forever, and never see the key that closes a briefing. So how many frames a
+pause takes differs from run to run (`frames.py diff` says so); the frames
+after it don't.
+
 Measured, at 1024x768 on llvmpipe, two runs each: pinned, 11 frames of 11
 agree in every call and every pixel, over the base (five ticks from 6200 to
 7900) and over the fight (six from 7760 to 7960, the vehicle's explosion among
@@ -1754,6 +1760,44 @@ The FPU computes at 53 bits here: its control word is 0x027f in the thread that
 draws, under OpenGL and under Direct3D, and in the tick thread. That's under
 Wine. For a Direct3D device Windows' DirectDraw may set 24 bits, which wasn't
 looked at. The recorder writes the word to hook.log, after `GL_RENDERER`.
+
+Scenes play what the base's five frames don't. `--scene NAME` (`capture`,
+`check`) takes `config/replay/scenes/NAME.tsv`: which game and ticks, and orders
+given with the game's own ("Orders", below). Those of the harness's own that
+make something to draw are in `hook/scene.h`: 0xfff7 puts the camera (in the
+tunnels too), 0xfff6 makes weather, 0xfff5 switches a drawing setting or the
+fog of war, 0xfff4 makes a mark or an explosion of a parameter entry, and 0xfff3
+puts the clock on, to have it night.
+
+| scene | game | frames | shows |
+| --- | --- | --- | --- |
+| `effects` | skirmish | 29 | a vehicle followed and under the cursor, snow, rain, a storm, a meteor, the ground's arrows, the tunnels in the dark, the fight |
+| `marks` | skirmish | 56 | the vehicles' 27 tracks, an explosion for each of 94 meshes, the tunnels lit and with arrows |
+| `campaign` | mission | 13 | the Lunar base, a unit chosen, the laser walls, the mission's snow, by day and by night |
+| `tutorial` | tutorial | 7 | water and shores |
+| `night` | skirmish | 6 | the base with its lights, a storm, the other base |
+| `weather` | skirmish | 14 | wind, rain and snow over each other, a meteor rain, a storm, the base burning |
+
+All 125 frames repeat: two runs of the original agree in every call and pixel,
+and ours, with every function ours, agree with them. The scenes call 86 of our
+functions that none of the replay's games does, 27 of them equivalents: 40 of
+the OpenGL renderer's 50 (the games run on Direct3D), 10 of the weather's.
+What still nothing calls, of what draws:
+
+- `src/opengl.cpp`: 0x5f03c0, 0x5f0960 (the stop), 0x5f1190 and 0x5f17a0 (not
+  reachable, docs/RENDERER.md), 0x5f4fb0, 0x5f4fe0 (a film's frame: Wine plays
+  none, docs/RUNNING.md), 0x5f6f20, 0x5f6fa0 and 0x5f6fd0. All match but 0x5f1190
+  and 0x5f6fd0.
+- `src/terrain.cpp`: 0x6171b0, 0x617aa0 and 0x6187a0 (`Graph.Tunnels.Test`).
+- `src/effects.cpp`: 0x546280, 0x5462a0, 0x5462d0, 0x546330, 0x546370, 0x54fb40,
+  0x54fb50, 0x54feb0 and 0x54fec0, the last an equivalent.
+- `src/weather.cpp`: 0x56d8d0, 0x56ea30, 0x56ec00, 0x56ed40, 0x56ed80 and
+  0x570720, of which 0x56ea30 is an equivalent.
+
+The game makes tracks (0x4b37c0) only on ground of kinds 1 and 3 (sand gives
+1), which the skirmish's map hasn't, so `marks` makes them as it would. The
+parameters are the update's: `tools/par.py dump` of `Update001.wd`'s
+`EARTH2150.par` has the entries' numbers, the first archive's are others.
 
 Hashes say that two batches differ, not by how much. A renderer that isn't the
 original's, with vertices off in the last bit, will differ in most batches:
@@ -1871,14 +1915,14 @@ A last bit shows: while the farthest depth 0x609d70 keeps was off by one, the
 mission's ground had other vertices, and about 1200 pixels differed by 1 or 2
 of 255.
 
-Not called in any of those games: 0x5f0960 (the stop), 0x5f1190, 0x5f17a0,
-0x5f1a40, 0x5f1cc0, 0x5f2140, 0x5f30e0, 0x5f4e90, 0x5f4fb0, 0x5f4fe0,
-0x5f6f20, 0x5f6fa0, 0x5f6fd0, 0x5f7de0 and 0x5f8480. Ten of them match, and
-the five equivalents (0x5f1190, 0x5f30e0, 0x5f6fd0, 0x5f7de0, 0x5f8480) were run
+Not called in any of those games, nor in the scenes since ("Frames" above):
+0x5f0960 (the stop), 0x5f1190, 0x5f17a0, 0x5f4fb0, 0x5f4fe0, 0x5f6f20, 0x5f6fa0
+and 0x5f6fd0. Six of them match, and the two equivalents (0x5f1190, 0x5f6fd0),
+as 0x5f30e0, 0x5f7de0 and 0x5f8480, which the scenes call, were run
 beside the original in an emulator. Of 0x5f3e20, the devices without a driver
 weren't reached either way.
 0x5f03c0 (a match) runs only when the device has no pixel format of its own;
-whether it did wasn't counted.
+it didn't in the scenes.
 
 The equivalents are other registers, stack slots and loops' directions;
 config/hooks.tsv has each one's.
