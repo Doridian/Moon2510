@@ -54,18 +54,36 @@ CONFIG = THIS.config
 FIRST = GAMES["e2150"]          # whose addresses the names in src/ carry
 
 
+def pair_lists() -> list[dict[int, int]]:
+    """Each list of pairs there is, the one that counts first."""
+    out: list[dict[int, int]] = []
+    for path in (CONFIG / "pairs-hand.tsv", CONFIG / "pairs.tsv", CONFIG / "pairs-data.tsv"):
+        one: dict[int, int] = {}
+        if path.exists():
+            for line in path.read_text().splitlines():
+                at = [c for c in line.split("\t") if re.fullmatch(r"[0-9a-f]{8}", c)]
+                if len(at) > 1 and not line.startswith("#"):
+                    one.setdefault(int(at[0], 16), int(at[1], 16))
+        out.append(one)
+    return out
+
+
+def pairs_differ() -> list[str]:
+    """The addresses that two lists pair with different ones: one is wrong,
+    and what's bound by it calls another function than the game does."""
+    hand, *others = pair_lists()
+    return [f"{a:08x} is {hand[a]:08x} in pairs-hand.tsv, {one[a]:08x} in pairs.tsv or pairs-data.tsv"
+            for one in others for a in sorted(hand.keys() & one.keys()) if hand[a] != one[a]]
+
+
 @functools.cache
 def pairs() -> dict[int, int]:
     """The first game's address -> this one's: the first two addresses in
     each line of config/<game>/pairs.tsv and pairs-data.tsv, if they exist;
     pairs-hand.tsv, found by reading, before both."""
     out: dict[int, int] = {}
-    for path in (CONFIG / "pairs-hand.tsv", CONFIG / "pairs.tsv", CONFIG / "pairs-data.tsv"):
-        if path.exists():
-            for line in path.read_text().splitlines():
-                at = [c for c in line.split("\t") if re.fullmatch(r"[0-9a-f]{8}", c)]
-                if len(at) > 1 and not line.startswith("#"):
-                    out.setdefault(int(at[0], 16), int(at[1], 16))
+    for one in reversed(pair_lists()):
+        out.update(one)
     return out
 
 

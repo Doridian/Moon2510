@@ -264,7 +264,7 @@ struct Type_00497490 {
     __forceinline Type_00497490()
     {
         field_0 = 0;
-        construct_array(&field_4);
+        field_4.FUN_0046c640();
     }
 
     Type_00497490 *FUN_00497490(unsigned flags);    // the deleting destructor
@@ -411,8 +411,9 @@ struct Type_00491cb0_a {
 struct Type_00491cb0 {
     Class_0072dd94 *field_0;
 
-    int FUN_00491cb0(Type_00491cb0_a command);  // whether the command is the same but for its
-                                        // type and target; it's let go of
+    // Whether the command is the same but for its type and target; it's let
+    // go of. Inline (src/received.cpp)
+    int FUN_00491cb0(Type_00491cb0_a command);
 };
 
 // A production record added (1) or changed (2) as it's sent (0x58 bytes and

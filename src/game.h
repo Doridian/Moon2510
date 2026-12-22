@@ -199,6 +199,7 @@ public:
     void FUN_0047d370();                // the game shown: a player's files given to it
     int cursor(int index);              // inline: a cursor,
     Class_0073d150 *only();             // and the one selected, 0 for none or several
+    Class_0072b6fc *own_building();     // the building of its own that is, or 0
     int FUN_0047f640();                 // whether the first is the player's and takes orders
     void FUN_00489e10(int a);
     void FUN_00489f80(int a, int b, int c);     // what the interface shows of it, again
@@ -329,6 +330,11 @@ public:
     void FUN_00489db0();                // 0xf4
     void FUN_0048b0f0();                // 0xf7, while +0x28c is set
     void FUN_0048b160();                // 0xf4, and +0x28c cleared
+    void FUN_0048b1c0(int bar);         // a bar of the selection's pressed (0x4e2b60)
+    void FUN_0048b5c0(int line);        // one of what's selected, by its line, with the right
+                                        // button
+    void FUN_0048b820();                // the picture of what's selected, with it
+    void FUN_0048c620(int line);        // and one of its orders
     void FUN_0048d330(int item);        // 0x116: a research item queued
     void FUN_0048d390(int item);        // 0x117
     void FUN_0048d3f0(int item);        // 0x118

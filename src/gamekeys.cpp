@@ -33,7 +33,6 @@ extern "C" unsigned DAT_00752078;       // bits: the panels shown
 extern "C" int DAT_00745720;            // while the question to start again is shown: what's to
                                         // be done as it closes
 extern "C" int DAT_0078145c;            // the research shown last: 1 as the tree, 0 as lists
-extern "C" int LSDAT_009f1b1c;          // bits: the dialogs a mission doesn't allow
 
 extern "C" Type_004589d0 *__stdcall FUN_00458a60(int type);     // a command's type, or 0
 extern "C" int __stdcall FUN_004876f0(Class_0072b6a0 *entries, int kind, int second);
