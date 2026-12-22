@@ -484,8 +484,8 @@ int Class_0073ca8c::FUN_0066afa0(unsigned *where, int *width)
     RECT screen;
     screen.left = 0;
     screen.top = 0;
-    screen.right = DAT_00a3d238;
-    screen.bottom = DAT_00a3d23c;
+    screen.right = (int)DAT_009dcfc8;
+    screen.bottom = (int)DAT_009dcfc4;
     *width = 0;
     int i;
     for (i = 0; i < field_68.field_8; i++) {

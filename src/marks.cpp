@@ -1781,7 +1781,7 @@ Class_0073678c *Class_0073678c::FUN_005383f0(unsigned flags)
 
 Type_005381f0 *Type_005381f0::FUN_005382e0(unsigned flags)
 {
-    set_vftable(this, &vftable);
+    set_vftable(this, &Class_00736788::vftable);
     destroy_array(&field_94, &Class_007367bc::vftable);
     destroy_array(&field_74, &Class_007367ac::vftable);
     let_go(field_5c);

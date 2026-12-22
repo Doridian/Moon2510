@@ -364,6 +364,7 @@ public:
     // Let go of, another's text shared, a text copied in, the characters
     void FUN_0051a310();
     LSType_00715ff0 *FUN_00535370(const LSType_00715ff0 *other);
+    int FUN_005356c0() const;               // its length
     LSType_00715ff0 *LS_00535d50();         // the constructor: a reference to the empty string
     LSType_00715ff0 *FUN_005365a0(const WCHAR *text);
     const WCHAR *FUN_005354d0();
@@ -375,6 +376,8 @@ public:
     LSType_00715ff0 *LS_00716ca0(LSType_00715ff0 *out, int count);
     LSType_00715ff0 *LS_00716d20(LSType_00715ff0 *out, int count);
     int LS_00716da0(WCHAR c, int start);
+    void LS_00716b00();                     // the spaces before it taken off,
+    void LS_00716b70();                     // and after it
 
     Type_006fe590 *LS_00717cd0(Type_006fe590 *out) const;    // as bytes in the code page, into out
 

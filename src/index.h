@@ -37,7 +37,7 @@ public:
 
 // The null id, which an entry's reference is set to when it's let go of
 // (a constant of the reference's class, 0)
-extern "C" Class_0073d0c8 *DAT_0073d06c;
+static Class_0073d0c8 *const DAT_0073d06c = 0;
 
 // The entry flags (an archive header's and directory entry's, docs/FORMATS.md)
 enum {

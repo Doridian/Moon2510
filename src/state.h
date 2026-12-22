@@ -32,7 +32,7 @@ extern "C" void __stdcall FUN_0040b2c0(int a, int b);
 extern "C" void FUN_00414210();
 extern "C" void FUN_0054bf50();
 extern "C" void FUN_00553750();
-extern "C" void FUN_00571090();
+extern "C" int FUN_00571090();
 extern "C" int __stdcall FUN_005d8fd0(Class_00730a1c *player);
 extern "C" int __stdcall FUN_005d9090(Class_00730a1c *player);
 extern "C" void FUN_005f01c0();

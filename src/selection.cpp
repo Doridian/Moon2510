@@ -958,11 +958,11 @@ void Class_00730f90::FUN_00489e10(int orders)
 {
     if (field_28c) {
         if (field_28c == 1) {
-            give(this, 0xf3);
+            give(this, 0x11b);
             if (field_344)
                 field_344->FUN_004e2ae0(0);
         } else {
-            give(this, 0xf6);
+            give(this, 0x11e);
             if (field_344)
                 field_344->FUN_004e2b20(0);
         }
@@ -977,7 +977,7 @@ void Class_00730f90::FUN_00489e10(int orders)
         field_214 = 2;
         break;
     case 4:
-        if (orders || (field_214 != 0x125 && field_214 != 0x124)) {
+        if (orders || (field_214 != 0x161 && field_214 != 0x160)) {
             field_3c.FUN_0053b500();
             field_204 = 0;
             field_214 = 2;
@@ -1105,7 +1105,7 @@ void Class_00730f90::FUN_00489f80(int orders, int all, int mouse)
         }
         break;
     case 4:
-        if (all || (field_214 != 0x125 && field_214 != 0x124)) {
+        if (all || (field_214 != 0x161 && field_214 != 0x160)) {
             field_3c.FUN_0053b500();
             field_204 = 0;
             field_214 = 2;
@@ -1121,11 +1121,11 @@ void Class_00730f90::FUN_00489f80(int orders, int all, int mouse)
         field_38 = -1;
     if (!orders && field_28c && (!mouse || !live(&field_c[field_1c]))) {
         if (field_28c == 1) {
-            give(this, 0xf3);
+            give(this, 0x11b);
             if (field_344)
                 field_344->FUN_004e2ae0(0);
         } else {
-            give(this, 0xf6);
+            give(this, 0x11e);
             if (field_344)
                 field_344->FUN_004e2b20(0);
         }
@@ -1274,11 +1274,11 @@ static __forceinline int shown_for(int type)
 {
     switch (type) {
     case 7:
-    case 0x19:
+    case 0x1d:
         return 0x21;
     case 8:
     case 9:
-    case 0xf8:
+    case 0x120:
         return 0x22;
     default:
         return 0x23;
@@ -1325,7 +1325,7 @@ void Class_00730f90::FUN_00488d60(Held<Class_00730aec> object)
         tile_of(found, object.field_0->field_24);
         Type_004127b0 tile(&found);
         WORD type = DAT_0072e86c[cursor].field_2;
-        if (type == 0x34)
+        if (type == 0x40)
             type = field_214;
         if (type == 2)
             break;
@@ -1391,7 +1391,7 @@ void Class_00730f90::FUN_004889f0(int x, int y)
             return;
     }
     WORD type = DAT_0072e86c[cursor].field_0;
-    if (type == 0x34)
+    if (type == 0x40)
         type = field_214;
     if (type == 2)
         return;
@@ -1546,15 +1546,15 @@ void Class_00730f90::FUN_0048d000()
             if (again != -1 && more()) {                                        \
                 if (field_8->field_8->field_2c != 3) {                          \
                     leave_it;                                                   \
-                    const Type_004589d0 *entry = FUN_00458a60(0x1c);            \
+                    const Type_004589d0 *entry = FUN_00458a60(0x20);            \
                     if (entry)                                                  \
                         field_3c.FUN_00539510(again, entry->field_5);           \
                     else                                                        \
                         field_3c.FUN_00539510(again, 3);                        \
                     field_204 = 4;                                              \
                     field_210 = 7;                                              \
-                    field_214 = 0x1c;                                           \
-                    field_208 = 0x11;                                           \
+                    field_214 = 0x20;                                           \
+                    field_208 = 0x15;                                           \
                     field_20c = 0;                                              \
                     FUN_004891f0(0);                                            \
                     FUN_004834c0();                                             \
@@ -1643,14 +1643,14 @@ int Class_00730f90::FUN_004880f0(const Type_004127b0 *position, int a)
         release(command);
         return 1;
     }
-    if (field_214 == 0xf8) {
+    if (field_214 == 0x120) {
         FUN_004889f0(high_byte(position->field_0), high_byte(position->field_2));
         if (field_204 == 2) {
             field_204 = 0;
             field_214 = 2;
             FUN_004834c0();
         }
-    } else if (field_214 >= 0x106 && field_214 <= 0x10b) {
+    } else if (field_214 >= 0x12f && field_214 <= 0x134) {
         FUN_004889f0(high_byte(position->field_0), high_byte(position->field_2));
         if (field_204 == 2) {
             field_204 = 0;
@@ -1779,4 +1779,93 @@ int Class_00730f90::FUN_00490300(int group)
     if (field_e8.field_4[place].field_4.field_8 == 0)
         field_e8.remove_at(place);
     return 1;
+}
+
+extern "C" int __stdcall FUN_00484b70(int level, int view, int again);  // a level shown in a view
+
+// Whether an object is the one selected, by itself
+static __forceinline int selected_alone(Class_00730f90 *game, Class_0073d150 *object)
+{
+    int i = -1;
+    if (!List<ByDestructor>::next_live(game->field_c[game->field_1c].field_0, i))
+        return 0;
+    if (at(&game->field_c[game->field_1c], 0) != object)
+        return 0;
+    return !List<ByDestructor>::next_live(game->field_c[game->field_1c].field_0, i);
+}
+
+// An item of a page pressed: its object selected, with control beside the
+// others, with alt or without in their place. Another player's only for the
+// page of those, and where its level can be shown.
+void Class_00730f90::FUN_0048bc80(Class_0073d150 *pressed, int a, int ctrl, int shift, int anothers)
+{
+    Class_0072b6fc *object = (Class_0072b6fc *)pressed;
+    if (!(object->field_4 & 4) && !is_kind(object, 0x20101))
+        return;
+    if (object->field_10[0x13] & 0x10)
+        return;
+    Class_00733b90 *own = field_8;
+    if (object->FUN_00477690() == own) {
+        if (!selected_alone(this, object) || shift) {
+            FUN_00489e10(0);
+            if (ctrl)
+                FUN_0047fed0(object, 1, field_1c);
+            else if (shift)
+                FUN_00480330(object);
+            else {
+                FUN_00480330(0);
+                FUN_0047fed0(object, 1, field_1c);
+            }
+            FUN_00489f80(1, 0, 0);
+        }
+    } else {
+        if (!anothers || shift)
+            return;
+        Class_0073a940 *level = DAT_00767aac[object->FUN_00477690()->FUN_004c82c0()];
+        if (!level || !FUN_00403080(-1) || !FUN_00654380(level, FUN_00403080(-1), 0))
+            return;
+        if (!selected_alone(this, object)) {
+            FUN_00489e10(0);
+            FUN_00480330(0);
+            FUN_0047fed0(object, 1, field_1c);
+            FUN_00489f80(1, 0, 0);
+        }
+    }
+    if (a && field_344 && DAT_00752078 & 0x10)
+        FUN_0048ba70(field_358[0]);
+}
+
+// The view moved to an object, or to the unit of a list; its other side
+// shown first if it's there
+#define TO_ITS_PLACE(object, camera)                                            \
+    if (is_kind(object, 0x20101))                                               \
+        object = ((Class_00733594 *)object)->FUN_004c2f70();                    \
+    if (!object)                                                                \
+        return;                                                                 \
+    Type_004127b0 place = object->field_24;                                     \
+    int x = high_byte(place.field_0);                                           \
+    int y = high_byte(place.field_2);                                           \
+    if (place.field_4 >> 13 != !FUN_00404130(-1))                               \
+        FUN_00484b70(!FUN_00404130(-1), -1, 0);                                 \
+    if (!current_view())                                                        \
+        return;                                                                 \
+    Class_0073c824 *shown = camera;                                             \
+    if (shown)                                                                  \
+        shown->FUN_0065b060(x, y, 1);
+
+// An item pressed twice: its object looked at
+void Class_00730f90::FUN_0048bea0(Class_0073d150 *pressed, int anothers)
+{
+    Class_00730aec *object = (Class_00730aec *)pressed;
+    if (object && object->FUN_00477690() == field_8) {
+        TO_ITS_PLACE(object, current_view()->field_20[current_view()->field_1c])
+    } else {
+        // the original asks no object at all here too
+        if (!anothers)
+            return;
+        Class_0073a940 *level = DAT_00767aac[object->FUN_00477690()->FUN_004c82c0()];
+        if (!level || !current_view() || !FUN_00654380(level, current_view(), 0))
+            return;
+        TO_ITS_PLACE(object, current_view()->FUN_004030c0(-1))
+    }
 }

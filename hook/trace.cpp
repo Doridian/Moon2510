@@ -62,10 +62,14 @@ static void dump_line(HANDLE f, int cell, const GridObject *o)
 {
     char line[48];
     DWORD n;
-    DWORD id = is_unit(o) ? static_cast<const Class_007372b8 *>(o)->field_6c : 0xFFFFFFFF;
+    DWORD id = is_unit(o) ? static_cast<const Class_007372b8 *>(o)->field_64 : 0xFFFFFFFF;
     wsprintfA(line, "%d %08lx %08lx\r\n", cell, id, class_of(o));
     WriteFile(f, line, lstrlenA(line), &n, NULL);
 }
+
+// The second kind of building that holds money: a kind was added before it
+// in Lost Souls
+const int KIND_1F = 0x20;
 
 // What the harness compares of an object: its fields, and the slots the Get
 // natives read, which in every class on the map object read fields and call
@@ -76,12 +80,12 @@ static void read_object(ObjectRecord &r, int cell, const GridObject *object)
     zero(&r, sizeof r);
     r.vtable = class_of(o);
     r.cell = (WORD)cell;
-    r.position[0] = o->field_28.field_0;
-    r.position[1] = o->field_28.field_2;
-    r.position[2] = o->field_28.field_4;
-    r.field_2e = o->field_2e;
-    r.field_2f = o->field_2f;
-    r.field_30 = o->field_30;
+    r.position[0] = o->field_24.field_0;
+    r.position[1] = o->field_24.field_2;
+    r.position[2] = o->field_24.field_4;
+    r.field_2e = o->field_2a;
+    r.field_2f = o->field_2b;
+    r.field_30 = o->field_2c;
     r.hp = o->GetHP();
     r.shield = o->GetShield();
     r.temperature = o->GetTemperature();
@@ -100,8 +104,8 @@ static void read_object(ObjectRecord &r, int cell, const GridObject *object)
     r.commandAt = u->field_f0;
     if ((kind & 0x10101) == 0x10101) {
         const Class_0072c744 *b = static_cast<const Class_0072c744 *>(u);
-        if (b->field_fc == 0xb || b->field_fc == 0x1f)
-            r.money = b->field_218;
+        if (b->field_fc == 0xb || b->field_fc == KIND_1F)
+            r.money = b->field_21c;
     }
 }
 
@@ -125,20 +129,20 @@ static void read_research(int number, const Class_00730a1c *player, WORD &resear
                           WORD &records, WORD &queued, DWORD &hash, HANDLE dump)
 {
     researched = records = 0;
-    const Class_00730a48 &queue = player->field_114;
+    const Class_00730a48 &queue = player->field_12c;
     queued = (WORD)queue.field_8;
-    hash = fnv_bytes(2166136261u, &player->field_128, sizeof player->field_128);
+    hash = fnv_bytes(2166136261u, &player->field_140, sizeof player->field_140);
     hash = fnv_bytes(hash, &queue.field_8, sizeof queue.field_8);
     // each entry but for the three bytes after its state, which are never set:
     // 0x46e880 builds the entry on its stack, writes only the byte of the
     // state there and copies all 0x2c bytes into the queue
     for (int q = 0; q < queue.field_8; q++) {
         const Type_0046e880 &entry = queue.field_4[q];
-        hash = fnv_bytes(hash, &entry, (const BYTE *)entry.unknown_5 - (const BYTE *)&entry);
+        hash = fnv_bytes(hash, &entry, (const BYTE *)entry.unknown_05 - (const BYTE *)&entry);
         hash = fnv_bytes(hash, &entry.field_8,
                          sizeof entry - ((const BYTE *)&entry.field_8 - (const BYTE *)&entry));
     }
-    const Class_00735134 *r = player->field_54;
+    const Class_00735134 *r = player->field_58;
     if (!r)
         return;
     const Class_0072cd70 *sorted[] = {
@@ -169,8 +173,8 @@ static void read_research(int number, const Class_00730a1c *player, WORD &resear
             hash = fnv_bytes(hash, &record.field_18, sizeof record.field_18);
             hash = fnv_bytes(hash, &record.field_1c, sizeof record.field_1c);
             hash = fnv_bytes(hash, record.field_2c, sizeof record.field_2c);
-            const Type_006fe590 &name = record.field_4c;
-            hash = fnv_bytes(hash, name.field_0->field_c, name.field_0->field_8);
+            const LSType_00715ff0 &name = record.field_4c;
+            hash = fnv_bytes(hash, name.field_0->field_c, name.field_0->field_8 * sizeof(WCHAR));
             if (dump != INVALID_HANDLE_VALUE) {
                 dump_printf(dump, "%d record %d %d entry %08x bits %08x\r\n", number, i,
                             record.field_4, record.field_8, record.field_c);
@@ -206,10 +210,10 @@ static void read_players(TickRecord &r)
         DWORD research;
         read_research(n, player, researched, records, queued, research, dump);
         // its diplomacy: the players by their bits, the offers (src/diplomacy.cpp)
-        research = fnv_bytes(research, &player->field_3c, 5 * sizeof player->field_3c);
-        research = fnv_bytes(research, &player->field_6c, sizeof player->field_6c);
-        research = fnv_bytes(research, &player->field_6e, sizeof player->field_6e);
-        research = hash_words(research, player->field_70);
+        research = fnv_bytes(research, &player->field_3c, 7 * sizeof player->field_3c);
+        research = fnv_bytes(research, &player->field_70, sizeof player->field_70);
+        research = fnv_bytes(research, &player->field_72, sizeof player->field_72);
+        research = hash_words(research, player->field_74);
         for (int level = 0; level < 4; level++) {
             const Class_00733b90 *part = player->field_8[level];
             if (!DAT_00767aac[level] || !part)
@@ -225,7 +229,7 @@ static void read_players(TickRecord &r)
             p.researched = researched;
             p.records = records;
             p.queued = queued;
-            p.current = (short)player->field_128;
+            p.current = (short)player->field_140;
             p.research = fnv_bytes(research, &part->field_24, sizeof part->field_24);
         }
     }

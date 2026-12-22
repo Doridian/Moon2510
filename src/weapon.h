@@ -94,7 +94,7 @@ public:
     void FUN_0044cab0(int number);      // 7: put on a unit, by its number, -1 to ask it
     void FUN_0044d070();                // 14: its objects let go of
     void FUN_0044d160(Class_0073a940 *level);   // 15: those of a level
-    void FUN_00455450(Class_0073d150 *object);  // 17
+    BYTE FUN_00455450(Class_0073d150 *object);  // 17: a shot coming at it
     void FUN_004526f0(Class_0073d150 *object, Class_00730aec *other);   // 18: a target gone,
                                         // or its player's another
     WORD FUN_00455410();                 // 58, 59: its ammunition, with what's on it
@@ -113,6 +113,7 @@ public:
     void FUN_0044ef20(Class_0073d150 *object, int a);   // an object its target
     void FUN_0044f290(WORD x, WORD y, WORD z, int a);   // a point its target
     void FUN_0044eb10();                // none
+    void LS_00452740();                 // its target looked at again once it's loaded
     void FUN_0044ed30();                // none, and it turns back
     void FUN_00455490(Class_0073d150 *object);  // an object its target, unless it has one
     void FUN_00452990(int a);           // 1: it looks for targets itself
@@ -167,7 +168,7 @@ public:
     BYTE unknown_69[3];
     int field_6c;                       // ticks until it looks at its target again
     BYTE field_70;                      // 1: it looks for targets itself
-    WORD field_72;                      // bits: 0 it waits for ammunition, 1 value 0x6c set,
+    WORD field_72;                      // bits: 0 it waits for ammunition, 1 value 0x6c's bit 1,
                                         // 2 its unit flies, 3 its unit is a building, 4 it
                                         // shows its rockets, 5 it turns, 6 its barrel moves,
                                         // 7 it fires as kinds 2 and 9 do, 8 value 0x6c's bit 0

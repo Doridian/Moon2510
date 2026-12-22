@@ -10,6 +10,11 @@
 #include "player.h"
 #include "unitbase.h"
 
+// What's found at a tile, held: 0x5499b0's in a layer (src/mapfind.h),
+// 0x549c30's at a level counted from the route's low four bits
+extern "C" void __stdcall FUN_005499b0(int x, int y, int layer, Class_0073d150 **out);
+extern "C" void __stdcall FUN_00549c30(int x, int y, int height, Class_0073d150 **out);
+
 // The way through a turn: 47 points of a tile's 1/256ths from its middle,
 // and the angle at each
 struct Type_00745e04 {
@@ -96,7 +101,7 @@ int Class_00732688::FUN_004a5ce0(int x, int y, int z, BYTE facing, int flags)
     int kind = ground(cell, z);
     if (cell >> (z * 3 + 12) & 7)
         return 0;
-    if (DAT_00745d08[kind] == 0xff || !field_10[0x7c / 4 + DAT_00745d08[kind]])
+    if (DAT_00745d08[kind] == 0xff || !field_10[0x7c / 4 + DAT_00745d08[kind]] && !(field_10[0x98 / 4] & 0x1000))
         return 0;
     field_175 = 0;
     FUN_005466c0(x, y, z, facing, flags);
@@ -243,6 +248,30 @@ int Class_00732688::FUN_004a9330()
             field_175++;
     }
     FUN_00547e30(&field_24, &field_2a, 0, 0);
+    // More than 200 ticks into a step of more than 0xf00: one tick is left, and
+    // with bit 0x4000 the vehicle found where +0x15a says has its own +0x15a's
+    // high bits set
+    if (field_15e > 0xf00 && field_160 < field_15e - 200) {
+        field_160 = 1;
+        if (field_4 & 0x4000) {
+            Class_0073d150 *found = 0;
+            int x = tile_x();
+            int y = tile_y();
+            int way = field_15a & 15;
+            if (way < 8) {
+                step(x, y, way);
+                FUN_005499b0(x, y, layer(), &found);
+            } else if (way == 8) {
+                FUN_005499b0(x, y, layer(), &found);
+            } else if (way < 12) {
+                FUN_00549c30(x, y, ((int)field_138 & 15) + 1 + (field_138 ? way - 9 : 0), &found);
+            }
+            if ((field_15a & 15) != 15 && found)
+                ((Class_00732688 *)found)->field_15a |= 0xf0;
+            field_4 &= ~0x4000;
+            let_go(found);
+        }
+    }
     return 1;
 }
 

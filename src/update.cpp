@@ -119,9 +119,10 @@ ID_OF(file_id_update, drop_all)
 static __forceinline void give_first(int player, const GUID *id)
 {
     if (DAT_00767a6c[player] && memcmp(id, &DAT_0073ded8, sizeof *id) != 0) {
+        int colour = DAT_00767a6c[player]->field_38;
         Type_006fe590 name;
         DAT_00759f58.FUN_006f7a70(&name, id);
-        FUN_005d94d0(&name, DAT_00767a6c[player]->field_38);
+        FUN_005d94d0(&name, colour);
         name.release();
     }
 }
@@ -613,7 +614,7 @@ int Class_00730f90::FUN_0047e0b0(int a)
         else if (field_8->field_8->field_72 && !OPEN()) {
             close_window();
             clear_window(field_33c);
-            Class_00734bec *dialog = (Class_00734bec *)FUN_006f32e0(0x6c);
+            Class_00734bec *dialog = (Class_00734bec *)FUN_006f32e0(0x94);
             dialog = dialog ? dialog->FUN_00518da0() : 0;
             dialog->FUN_00518df0(field_8->field_8->FUN_00470340());
             set_window(field_33c, (Class_0073b1bc *)dialog);

@@ -87,6 +87,11 @@ public:
     void FUN_00531750(int off);         // 221 to 223: bits 0 to 2 of +0x19c
     void FUN_005317a0(int off);
     void FUN_005317f0(int off);
+    int LS_00531d20();                  // LS 244 and 245: what its part can do
+    int LS_00531d50();
+    void FUN_00530950(Class_00731024 *commands);    // 361: its script's commands added, those
+                                        // its part can do
+    int LS_005317d0(int command);       // LS 396: whether it has one of them
     void FUN_0052ede0(int *cursors);    // 350: what a click on each kind of thing does
     void FUN_0052ee40(Class_00733b90 *part, int b);     // 360, ChangePlayer
     void FUN_0052fea0();                // 365: the action asked for taken up
@@ -113,6 +118,7 @@ public:
     }
     int has_object();
     int reaches(Class_0072b6fc *object);
+    int captures(Class_0072b6fc *object);
     void follow(Class_0072b6fc *object);
     void draw_in();
     void better(Class_0072b6fc *object);

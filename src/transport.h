@@ -230,7 +230,10 @@ public:
                                         // vehicles) and 0x112 (to another level)
 
     void FUN_0055a0a0(Class_00733b90 *part);    // given to another part, its vehicles too
-    void FUN_0055ac10();
+    void FUN_0055ac10();                // +0x144 found again: a building's beside it, or a
+                                        // free tile
+    int FUN_0055a380(int height);       // the bits of its tile's heights moved to a height:
+                                        // 0 if it's taken
     int FUN_00557ac0(int a);            // slot 40: a tick
     void FUN_00558ef0(Class_00731024 *menu);    // slot 361: its commands added to a menu
     int FUN_0055a150();                 // a tick down to its place: whether it isn't there yet
@@ -305,6 +308,18 @@ public:
             FUN_005463a0_s35(0);
         if (FUN_005463a0_s33(1))
             FUN_005463a0_s35(1);
+    }
+
+    // Whether another is its player's, and its part's
+    __forceinline int same_players(Class_00730aec *other)
+    {
+        WORD players = FUN_00477690()->field_8->field_30;
+        return players == other->FUN_00477690()->field_8->field_30;
+    }
+    __forceinline int same_part(Class_00730aec *other)
+    {
+        Class_00733b90 *part = FUN_00477690();
+        return other->FUN_00477690() == part;
     }
 
     int waiting() { return field_110 == 1 || field_110 == 4; }

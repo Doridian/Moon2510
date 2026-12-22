@@ -3,6 +3,7 @@
 #include <windows.h>
 #include "objects.h"
 #include "effects.h"
+#include "building.h"
 #include "levels.h"
 #include "angles.h"
 #include "mesh.h"
@@ -240,10 +241,11 @@ int Class_0072f50c::FUN_0045e770()
     return own;
 }
 
-void Class_0072f50c::FUN_0045e790(Class_0073d150 *object)
+BYTE Class_0072f50c::FUN_0045e790(Class_0073d150 *object)
 {
     if (field_3c)
-        field_3c->FUN_00547ac0_s17(object);
+        return field_3c->FUN_00547ac0_s17(object);
+    return 0;
 }
 
 void Class_0072f50c::FUN_0045e7b0()
@@ -262,7 +264,7 @@ int Class_0072f50c::FUN_0045e7d0(int a)
     return 1;
 }
 
-static __forceinline int size_of(int x)
+static __forceinline int magnitude_of(int x)
 {
     if (x < 0)
         x = -x;
@@ -273,7 +275,7 @@ int Class_0072f50c::FUN_0045e980()
     if (field_5c) {
         BYTE at = field_2a;
         char turn = at - field_57;
-        BYTE size = size_of(turn);
+        BYTE size = magnitude_of(turn);
         BYTE step = field_54;
         if (size < step) {
             field_2a = field_57;
@@ -289,7 +291,7 @@ int Class_0072f50c::FUN_0045e980()
     BYTE at = field_2a;
     BYTE to = field_57;
     char turn = at - to;
-    BYTE size = size_of(turn);
+    BYTE size = magnitude_of(turn);
     BYTE step = field_54;
     if (size <= step) {
         field_2a = to;
@@ -1202,4 +1204,16 @@ void Class_0073a350::FUN_0055b3f0()
 int Class_0073a350::FUN_0055b400(WORD bits)
 {
     return field_78->FUN_0054b6c0(bits) && field_7c->FUN_0054b6c0(bits);
+}
+
+void Class_0073a350::FUN_0055b1e0(Class_0072c744 *to, Class_0072c744 *from, int slot)
+{
+    hold(field_78, (Class_007372b8 *)to);
+    hold(field_7c, (Class_007372b8 *)from);
+    to->FUN_0042d630(&field_24, slot);
+    to->FUN_0042be60(this, from);
+    from->FUN_0042d630(&field_70, slot);
+    from->FUN_0042be60(this, to);
+    field_2a = angle_of(field_70.field_0 - field_24.field_0, field_70.field_2 - field_24.field_2);
+    FUN_00477700(&field_24, &field_2a, 1);
 }

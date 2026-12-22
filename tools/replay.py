@@ -8,7 +8,7 @@ our functions and without, tick for tick.
                     then the game is stopped. --orders: the orders in TSV
                     given by tick (default none); --calls: each of ours's
                     calls counted into TSV (docs/HOOK.md)
-  replay.py check [--game G] [--ticks N] [--jobs N]
+  replay.py check [--game G] [--ticks N] [--jobs N] [--window]
                     play each game (or G) twice, with its orders: once with
                     every function of config/hooks.tsv ours, once with all
                     but the fixes the original's; the two traces must agree
@@ -16,7 +16,8 @@ our functions and without, tick for tick.
                     to ours (build/replay/<game>.calls.tsv): how many the
                     game ran. The runs play side by side, N at a time
                     (default all), each a run.py instance of its own
-                    (E2150_RUN, tools/run.py)
+                    (E2150_RUN, tools/run.py). --window: drawn by the graphics
+                    card, unseen (run.py start --window), not on Xvfb
   replay.py record TRACE ORDERS
                     play, giving the orders this script gives through the
                     interface, and write them to ORDERS (binary)
@@ -93,14 +94,15 @@ from pathlib import Path
 from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import game as which  # noqa: E402
 import inputs  # noqa: E402
 import trace  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 RUN_PY = ROOT / "tools" / "run.py"
-OUT = ROOT / "build" / "replay"
-HOOKS = ROOT / "config" / "hooks.tsv"
-ORDERS = ROOT / "config" / "replay"     # <game>.tsv: a game's orders, if it has any
+OUT = which.THIS.build / "replay"
+HOOKS = which.CONFIG / "hooks.tsv"
+ORDERS = which.CONFIG / "replay"     # <game>.tsv: a game's orders, if it has any
 TICKS = 2400            # two minutes of game time
 TICK_RATE = 20
 # how many times as fast the game's time runs (run.py start --speed): set
@@ -116,10 +118,20 @@ STARTING = (359, 209)           # skirmish setup: the button opening the startin
 MAP_DEFAULT = (-72, 13)         # from it: the list's first, the map's own
 START = (330, 312)              # the button starting the game
 
+LOSTSOULS = which.NAME == "lostsouls"
+if LOSTSOULS:                   # its menus are laid out a little lower
+    NEW_PLAYER = (186, 222)
+    STARTING = (370, 222)
+    MAP_DEFAULT = (-60, 14)
+    START = (323, 343)
+
 # In the game, from where the cursor is when the map comes up (the corner
 # would scroll the map): the vehicle, then the ground to send it to.
 VEHICLE = (31, -67)
 GROUND = (-112, -61)
+if LOSTSOULS:                   # our builder, and the ground right of it
+    VEHICLE = (20, -110)
+    GROUND = (100, 40)
 HOLD = "0.25"                   # DirectInput misses a quicker click
 
 # The setup the menus are driven to, as a run's first tick shows it. The
@@ -136,10 +148,16 @@ SETUP = {
 SETUP["save"] = SETUP["skirmish"]
 SETUP["savelc"] = SETUP["lc"]
 SETUP["ui"] = SETUP["skirmish"]
+if LOSTSOULS:                   # Duel: a builder a side, both UCS
+    SETUP = {"skirmish": "players=0:1,1:1 cells=0,0-40,40 objects=2624:ba64f220",
+             "lc": "players=1:1,2:2,3:3 cells=0,40-16,60 objects=414:0de2a2f0",
+             "tutorial": "players=1:1,3:3 cells=0,0-40,40 objects=133:866200c3"}
+    SETUP["save"] = SETUP["skirmish"]
+    SETUP["savelc"] = SETUP["lc"]
 SKIRMISHES = ("skirmish", "save", "ui")     # the games on the skirmish's menus: no briefings
 GAMES = tuple(SETUP)
 START_NEW = (187, 59)           # a campaign's menu: Start new game
-TUTORIAL = (187, 117)           # and Tutorial
+TUTORIAL = (187, 125 if LOSTSOULS else 117)     # and Tutorial
 PAUSED = 8                      # seconds without a tick: a briefing is up
 MENU_SETTLE = 15                # seconds from the menu showing until it takes input reliably
 ATTEMPTS = 3
@@ -150,6 +168,10 @@ PANEL = "340x470+120+75"        # every menu's left part
 NAME = "100x16+152+324"         # the players screen: where the new player's name starts
 CONDITIONS = "148x15+413+327"   # skirmish setup: the starting conditions chosen,
 CONDITIONS_LIST = "160x100+412+350"     # and their list, open
+if LOSTSOULS:
+    NAME = "100x16+156+348"
+    CONDITIONS = "148x15+445+347"
+    CONDITIONS_LIST = "160x100+442+370"
 CURSOR = 400                    # pixels: a change that's more than the cursor's
 SHOWN = 30                      # seconds to wait for a change before trying again
 
@@ -268,7 +290,7 @@ def scratch(name: str) -> Path:
 
 def run_dir() -> Path:
     """run.py's directory for this thread's instance."""
-    return ROOT / "build" / (f"run-{instance()}" if instance() else "run")
+    return which.THIS.build / (f"run-{instance()}" if instance() else "run")
 
 
 def saved_game() -> Path:
@@ -835,10 +857,12 @@ def main() -> int:
     s.add_argument("--orders", metavar="TSV")
     s.add_argument("--calls", metavar="TSV")
     s.add_argument("--speed", type=int, default=1, metavar="N")
+    s.add_argument("--window", action="store_true")
     s = sub.add_parser("check")
     s.add_argument("--speed", type=int, default=CHECK_SPEED, metavar="N")
     s.add_argument("--game", choices=GAMES)
     s.add_argument("--jobs", type=int, default=0, metavar="N")
+    s.add_argument("--window", action="store_true")
     s.add_argument("--ticks", type=int, default=TICKS)
     s = sub.add_parser("record")
     s.add_argument("trace")
@@ -848,6 +872,8 @@ def main() -> int:
     s.add_argument("orders")
     args = ap.parse_args()
     SPEED[0] = getattr(args, "speed", 1)
+    if getattr(args, "window", False):
+        START_ARGS.append("--window")
     try:
         return {"play": cmd_play, "check": cmd_check, "record": cmd_record,
                 "orders": cmd_orders}[args.cmd](args)

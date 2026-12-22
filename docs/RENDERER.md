@@ -129,7 +129,7 @@ drawn.
 | 0x9dd108 | 0x5f23e0 | | by alpha |
 | 0x9dd110 | 0x5f2420 | on | the depth is written |
 | 0x9dd114 | 0x5f2440 | test | the depth is tested |
-| 0x9dd154 | 0x5f4fb0 | on | dithering (nothing calls it) |
+| 0x9dd154 | 0x5f4fb0 | on | dithering (nothing calls it; Lost Souls does) |
 | 0x9dd158 | 0x5f5080 | colour | the fog's |
 | 0x9dd11c | 0x5f50c0 | on | fog; OpenGL's turns it off either way |
 | 0x9dcfb8 | 0x5f6fa0 | near, far | the part of the depth's range z covers (nothing calls it) |
@@ -151,6 +151,36 @@ repeating. Their callers stop the depth's writing and choose the blending.
 
 0x9dd058 (nothing in it), 0x9dd10c (a blending) and 0x9dd190 (a state) are
 filled by Glide only, and nothing calls them.
+
+## Lost Souls
+
+The addresses above are the first game's. Lost Souls has the same interface:
+the same slots with the same arguments, and OpenGL's start (0x5fb620) puts
+the counterparts of the same functions into them. Its functions' addresses
+are in `config/lostsouls/pairs.tsv`. The table's are these further on:
+
+| The first game's | Lost Souls' |
+| --- | --- |
+| 0x9dcfac to 0x9dcfb8 | + 0x211c4 (0x9fe170) |
+| 0x9dd038 to 0x9dd040 | + 0x211b0 (0x9fe1e8) |
+| 0x9dd054 to 0x9dd190 | + 0x211ac (0x9fe200) |
+
+The starts are 0x5c1fa0 (Direct3D), 0x5e5990 (Glide) and 0x5fb620 (OpenGL),
+and 0x608d10 chooses. The vertices, the kept faces and the textures have the
+same layouts and the same limits.
+
+What's different:
+
+- **Dithering is called.** 0x63bc80 draws a window made of lists of
+  textured rectangles: it turns dithering on for the first two lists, off for
+  the third (which can appear a rectangle at a time; its text, it seems), and
+  on again at the end. A port that draws 32 bits a pixel can leave the slot
+  empty.
+- 0x66ee90 and 0x66f130 draw those rectangles: blended by alpha, the filter
+  chosen for each, and the depth test off for some. Nothing
+  they ask is new.
+- Glide's start chooses between two functions for 0x9dd128, 0x9dd12c and
+  0x9dd18c in the first game. In Lost Souls each has one.
 
 ## For the port
 

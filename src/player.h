@@ -77,6 +77,7 @@ public:
     void FUN_0046f870(Class_00732cc0 *record);
     void FUN_0046f8c0(int id);
     void FUN_0046f910(int id, int other);
+    void LS_0046e880(Class_0073a940 *level, int a);    // its +0x29c without its part's in the level
     void FUN_0046f990(Class_0073a940 *level);   // its bit in every cell of the level,
                                                 // in both layers (DAT_00767f70)
     void FUN_0046fbc0(Class_0073a940 *level, int layer);    // its friends' bits out of
@@ -139,7 +140,6 @@ public:
                      int a, int b, int c, int d);   // one sent: 0 if it couldn't be
     void FUN_00472760();                // the orders of a tick
     void FUN_004738c0();
-    void LS_0046e880(Class_0073a940 *level, int a);     // a level about to be destroyed
     void FUN_00470d00(Class_0072c744 *building);    // a vehicle sent for a building, or the
                                         // building kept waiting
     void FUN_00471660();                // the vehicles waiting, of a tick
@@ -489,6 +489,7 @@ public:
     void FUN_004cf940(const char *name, int enabled);   // EnableResearch's
     void FUN_004cf960(int enabled);     // EnableSendingToBase's
     Class_0073a940 *FUN_004c82b0();     // its level (+0xc)
+    Class_00735134 *FUN_005356d0();     // its player's research
     Class_0073ab3c *FUN_004c8ff0();     // +0x12c
     Class_00730f90 *FUN_004c8260();     // +0x14
     WORD FUN_00536ad0();                // 0x537160's
@@ -542,7 +543,7 @@ public:
     void FUN_004c91f0(int amount);      // AddMoney taken back
     Type_004c93a0 *FUN_004c93a0();      // its record brought up to date
     int FUN_004c9540();                 // the score
-    int FUN_004c95d0(int time);         // 0 to 100 by the time of day, 0 to 255
+    static int __stdcall FUN_004c95d0(int time);    // 0 to 100 by the time of day, 0 to 255
     void FUN_004c9660(Class_0072c744 *lab);     // its player's 0x46e2f0
     void FUN_004c9680(Class_0072c744 *lab);     // its player's 0x46e680
     Class_0072cd70 *FUN_004c96a0();     // its player's 0x46eef0
@@ -598,6 +599,11 @@ public:
     // Its player's functions, passed on
     void FUN_004ce220(Class_0072c744 *building);    // a building with money to send
     void LS_004ce970(Class_0072b6fc *vehicle);
+    void LS_004c8b80(Class_0073a940 *level, BYTE kind);     // its level, and which it is (+0x24)
+    void LS_004c9a60(int amount);       // money found: its own, and its record's
+    void LS_004c9dd0();                 // the better shield bought for each of its buildings that
+                                        // hasn't it, once its player can
+    void LS_004cbf20();                 // the messages waiting, of a tick
     void LS_004cff70(int player);       // another player's sight bought (LS_00475760)
     void FUN_004ce240(Class_0072b6fc *a, Class_0072c744 *b, int c);
     void FUN_004ce260(Class_0072b6fc *a);
@@ -607,7 +613,6 @@ public:
     void FUN_004ce2e0(Class_0072b6fc *a, int b, int c, int d, int e);
     void FUN_004ce310(Class_0072b6fc *a, int count, int speed);
     void LS_004d0bc0(int type, int enabled);    // a command enabled or not
-    void LS_004c9dd0();                 // the best shield there is for each of its units
     void FUN_004ce330(int a, int x, int y, int z, int angle, int number,
                       Class_0073d150 *orderer);
     int LS_004d0ed0(int type);          // whether it's disabled
@@ -724,7 +729,8 @@ extern "C" int __stdcall FUN_004c8120(WORD bits);
 
 // What a unit takes of the military units limit (__stdcall)
 extern "C" int __stdcall FUN_004cba20(Class_0072b6fc *unit);
-extern "C" int __stdcall LS_004cc3f0(Class_0072b6fc *unit);    // the same, or 0 for one that isn't counted
+// The same, but 0 for one that isn't counted
+extern "C" int __stdcall LS_004cc3f0(Class_0072b6fc *unit);
 
 // The players, by number (FUN_0046fe00 reads their bits, +0x30, and masks)
 extern "C" Class_00730a1c *DAT_00767a6c[16];

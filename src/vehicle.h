@@ -129,6 +129,7 @@ public:
     void FUN_004b5bd0(int x, int y, int z);
     void FUN_004b5c40(int x, int y, int z, int e);
     void FUN_004b5ca0(Class_0072b6fc *object);  // 105, MoveToObject
+    void LS_004b6820(Class_0073d150 *object);   // Lost Souls' in that slot (111 there)
     void FUN_004b5e10();                // 106 to 109, StopMoving first: actions 10, 11, 9
     void FUN_004b5e40();                // and 12
     void FUN_004b5e70(int e);
@@ -257,7 +258,27 @@ public:
                                         // there, 0x80000001 can't
     int FUN_004ae810(int x, int y, int *height, int *after, int next);  // the same in the air,
                                         // with the height to fly at there and after
-    int FUN_004b38f0(int x, int y, int layer, int a, int b, int c, int d);
+    // One in the way at a tile told to make room (way 8: the one below, 9: above): 0 or
+    // more, negated, the ticks till it has; the route it mustn't get in the way of
+    int FUN_004b38f0(int x, int y, int layer, int way, int steps, unsigned __int64 route);
+    // How soon it could itself, and by which way (+0x15a), those in its own way included; -1
+    // if it can't
+    int FUN_004b3c20(int steps, unsigned __int64 route, int up);
+    int FUN_004b4190(int ticks, int way);   // and it does
+    int FUN_004aa490(int count, int *ways); // the ticks till it's free to go, and those that the
+                                        // steps after take
+    // Whether nothing on it has to be folded or put back before it goes
+    int is_free()
+    {
+        return field_16c == 0 && field_16e == 0 && field_172 == 0 && field_174 == 0
+            && !(field_4 & 0x2000);
+    }
+    // The same for one that flies, where some kinds' don't matter
+    int is_free_in_air()
+    {
+        return field_16c == 0 && field_16e == 0 && (field_172 == 0 || (field_10[38] & 7) == 3)
+            && (field_174 == 0 || (field_10[38] & 7) == 2) && field_170 == 0 && field_173 == 0;
+    }
     // A step along a curve: where it is after a part of it
     void follow_curve();
     void FUN_004b34c0(Class_0073d150 **slot, int a, int b, int c, int d, int e);
@@ -335,7 +356,7 @@ public:
     int FUN_005323b0();                 // 364: a tick of its action
     void FUN_005326d0();                // 365: the action asked for taken up
     void FUN_005328f0();                // 366: stopped, as its script is
-    void FUN_005329b0();                // 363: every 12th time, it looks around it
+    int FUN_005329b0();                 // 363: every 12th time, it looks around it
     void FUN_00532ca0();                // 354: what's laid around it seen by its players
     WORD FUN_00533da0();                // 58 and 59: its ammunition with its weapons',
     WORD FUN_00533dc0();                // and the most

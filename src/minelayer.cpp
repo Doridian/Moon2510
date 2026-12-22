@@ -44,10 +44,10 @@ static __forceinline int next_random()
     return (DAT_00757134 >> 16) & 0x7fff;
 }
 
-// A player's friends, by bit
+// A player's friends and those of its other word, by bit
 static __forceinline WORD friends_of(Class_00733b90 *part)
 {
-    return part->field_20;
+    return part->field_22 | part->field_20;
 }
 
 // The positions made one by one, cleared
@@ -298,13 +298,15 @@ void Class_00735bc4::FUN_005328f0()
     field_19c = 0;
 }
 
-void Class_00735bc4::FUN_005329b0()
+int Class_00735bc4::FUN_005329b0()
 {
-    Class_00732688::LS_004b3d40();
+    if (!Class_00732688::LS_004b3d40())
+        return 0;
     if (field_1a0-- <= 0) {
         FUN_005329e0();
         field_1a0 = 11;
     }
+    return 1;
 }
 
 // What's laid by its player's enemies at a point in front of it, or a little

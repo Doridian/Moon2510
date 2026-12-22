@@ -190,6 +190,18 @@ extern "C" void FUN_00455f90()
     atexit(FUN_00455fa0);
 }
 
+// The array made as the program starts
+extern "C" void FUN_00455f80()
+{
+    DAT_0075e3b0.FUN_00455fd0();
+}
+
+extern "C" void FUN_00455f70()
+{
+    FUN_00455f80();
+    FUN_00455f90();
+}
+
 Class_0072ddb0 *Class_0072ddb0::FUN_00455fd0()
 {
     FUN_00458b00();
@@ -602,4 +614,26 @@ extern "C" void FUN_00459360()
     DAT_0075f368[0] = 0;
     DAT_0075f368[1] = 0;
     DAT_0075f368[2] = 0;
+}
+
+// --- its destructor, and those of its bases ------------------------------------
+
+void Class_0072ddb0::FUN_00455fc0()
+{
+    FUN_00455ff0();
+}
+
+void Class_0072ddb0::FUN_00455ff0()
+{
+    FUN_00456030();
+}
+
+void Class_0072ddb0::FUN_00456030()
+{
+    FUN_00456040();
+}
+
+void Class_0072ddb0::FUN_00456040()
+{
+    FUN_00458ec0();
 }

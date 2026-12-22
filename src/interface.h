@@ -42,6 +42,8 @@ public:
     virtual int FUN_004959b0(Class_0073d078 *stream);
     virtual Class_00731044 *FUN_0047ba50(unsigned flags);  // the deleting destructor
 
+    static const Vftable vftable;
+
     void FUN_004964a0(int size, int grow, int release);     // MFC's SetSize
     void FUN_004967b0();                // the destructor
 
@@ -129,6 +131,8 @@ public:
     virtual int FUN_00495c30(Class_0073d078 *stream);
     virtual Class_00731034 *FUN_0047bb00(unsigned flags);  // the deleting destructor
 
+    static const Vftable vftable;
+
     void FUN_00496850(int size, int grow, int release);     // MFC's SetSize
     void FUN_00496b70();                // the destructor
 
@@ -178,9 +182,13 @@ public:
     virtual unsigned FUN_00404110();
     virtual int LS_004973b0(Class_0073d078 *stream);
     virtual int LS_004974e0(Class_0073d078 *stream);
-    virtual void LS_0047ce30();         // the deleting destructor
+    virtual LSClass_0074c954 *LS_0047ce30(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
+
+    typedef LSType_00488a20 Element;
+    void LS_004981c0(int size, int grow, int release);      // MFC's SetSize
+    void LS_004983b0();                 // the destructor
 
     LSType_00488a20 *field_4;
     int field_8;
@@ -197,7 +205,10 @@ public:
     virtual int FUN_004954a0(Class_0073d078 *stream);
     virtual Class_00731024 *FUN_00496c60(unsigned flags);  // the deleting destructor
 
-    typedef int (__cdecl *Order)(const Type_0047ae00 *a, const Type_0047ae00 *b);
+    static const Vftable vftable;
+
+    typedef Type_0047ae00 Element;
+    typedef int (__stdcall *Order)(const Type_0047ae00 *a, const Type_0047ae00 *b);
 
     Class_00731024 *FUN_00495e50(Order order);  // the constructor
     void FUN_00495fe0();                // the destructor
@@ -207,6 +218,7 @@ public:
     void FUN_00477e30(const Type_0047ae00 &command);    // one added; if it's there already, the two
                                         // made one
     void FUN_004783d0();                // sorted
+    void FUN_0047a940(int first, int last);     // and a part of it; to the end if last is -1
 
     Type_0047ae00 *field_4;             // the elements
     int field_8;                        // how many
