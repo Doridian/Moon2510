@@ -620,6 +620,15 @@ public:
     int FUN_004d03f0();                 // how many of its buildings are kinds 9, 0x1e, 0x1f
     int FUN_004d0520();                 // and 0xb, 0x1f, their +0x110 and +0x114 set
     int FUN_004d0640(int *money);       // whether it has money to send, and how much
+    // What a script lets it do (src/partlimits.cpp)
+    void LS_004d0bc0(int type, int enabled);    // a command enabled or not
+    int LS_004d0ed0(int type);          // whether it's disabled
+    int LS_004d0f60(int type);          // whether it's enabled
+    void LS_004d0ff0(int type, BYTE percent);   // a building type's recycle percent, or all
+    int LS_004d1040(int type);
+    void LS_004d1070(BYTE percent);     // its units'
+    int LS_004d1080();
+    int LS_004d1090(int x, int y, int); // whether a tile is near a friend's starting place
 
     static const Vftable vftable;
 
@@ -685,11 +694,12 @@ public:
     Type_004c93a0 field_134;            // its record: money by reason, counts
     Class_0072bcd4 *field_280;          // more buildings (0x4cc640)
     int field_284;                      // whose turn it is (0x413240); 0 at first
-    Class_0072cd70 field_288;
-    BYTE field_2a0[0x25];             // 0x32 each at first
-    BYTE field_2c5;                   // the same
+    Class_0072cd70 field_288;           // the types of the commands disabled
+    BYTE field_2a0[0x25];             // what is recycled of a building, by type, in percent:
+                                      // 0x32 each at first
+    BYTE field_2c5;                   // and of a unit
     BYTE unknown_2c6[2];
-    int field_2c8;                    // 0x200 at first
+    int field_2c8;                    // 0x200 at first: tiles (0x4d1090)
 };
 
 // The number of the lowest bit set, or 0 (__stdcall)
