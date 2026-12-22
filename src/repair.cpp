@@ -231,7 +231,7 @@ int Class_00735148::FUN_0052e7b0(BYTE heading)
     return 1;
 }
 
-void Class_00735148::FUN_0052e800(BYTE heading)
+int Class_00735148::FUN_0052e800(BYTE heading)
 {
     Type_006ff9e0 to;
     Type_006ff9e0 from;
@@ -244,7 +244,7 @@ void Class_00735148::FUN_0052e800(BYTE heading)
     field_75 &= ~1;
     to.field_0 = heading;
     from.field_0 = FUN_0045e640();
-    Class_0072f50c::FUN_0045e810(&from, &to);
+    return Class_0072f50c::FUN_0045e810(&from, &to);
 }
 
 void Class_00735148::FUN_0052e850()

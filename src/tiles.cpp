@@ -155,12 +155,13 @@ extern "C" void FUN_005677a0()
 
 // The next search among the vehicles: its number, each vehicle's cleared
 // before they're all used
-extern "C" void FUN_00567820()
+extern "C" WORD FUN_00567820()
 {
     WORD number = DAT_009d08be;
     if (number < 0xfffe) {
-        DAT_009d08be = number + 2;
-        return;
+        number += 2;
+        DAT_009d08be = number;
+        return number;
     }
     for (int row = 0; row < GRID_WIDTH; row++)
         for (int column = 0; column < GRID_WIDTH; column++) {
@@ -174,4 +175,5 @@ extern "C" void FUN_00567820()
         }
     number = 1;
     DAT_009d08be = number;
+    return number;
 }
