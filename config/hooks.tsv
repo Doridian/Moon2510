@@ -2802,6 +2802,7 @@
 004d9880	Class_00733ce4::FUN_004d9880	equiv	the two branches' shared tails: the original joins the calls that show and hide the bars
 004d9ad0	Class_00733ce4::FUN_004d9ad0	match
 004d9c50	Class_00733ce4::FUN_004d9c50	equiv	registers, and the rectangle copied whole
+004d9e10	Class_00733ce4::FUN_004d9e10	equiv	registers and the inlined arrays' and texts' branches; equivcheck's one difference is what's past the RECT given, another local
 004da6a0	FUN_004da6a0	match
 004da6d0	FUN_004da6d0	match
 004da700	FUN_004da700	match
@@ -2892,6 +2893,7 @@
 004e0910	FUN_004e0910	match
 004e0940	FUN_004e0940	match
 004e0970	FUN_004e0970	match
+004e09a0	Class_00733ce4::FUN_004e09a0	equiv	registers and shared tails
 004e14c0	FUN_004e14c0	match
 004e14f0	FUN_004e14f0	match
 004e1520	FUN_004e1520	match
@@ -3178,6 +3180,9 @@
 004f7890	FUN_004f7890	match
 004f78e0	FUN_004f78e0	match
 004f7910	FUN_004f7910	match
+004f79b0	Class_00734658::FUN_004f79b0	equiv	registers and the order of the last stores
+004f7e30	Class_00734658::FUN_004f7e30	match
+004f7e60	Class_00734658::FUN_004f7e60	equiv	registers
 004f8210	Class_00734658::FUN_004f8210	equiv	the rectangle's sides are set and moved in from its border through other registers and in another order; the last release tests the building again as the original does, in another place
 004f83a0	Class_00734658::FUN_004f83a0	match
 004f83b0	Class_00734658::FUN_004f83b0	match
@@ -3210,6 +3215,7 @@
 004fdef0	FUN_004fdef0	match
 004fdf20	FUN_004fdf20	match
 004fdf50	FUN_004fdf50	match
+004fdf80	Class_00734658::FUN_004fdf80	equiv	registers and shared tails
 004fe260	Class_00734658::FUN_004fe260	equiv	the original reads the page's count and room again where 8168 keeps them in registers, and keeps a test for no page that 8168 drops from the loop; the same calls and stores
 004fe4f0	Class_00734658::FUN_004fe4f0	match
 004fe720	Class_00734658::FUN_004fe720	match
