@@ -118,6 +118,7 @@ public:
     }
     int has_object();
     int reaches(Class_0072b6fc *object);
+    int captures(Class_0072b6fc *object);
     void follow(Class_0072b6fc *object);
     void draw_in();
     void better(Class_0072b6fc *object);

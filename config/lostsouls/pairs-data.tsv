@@ -96,6 +96,10 @@
 00733bf8	0074f8d8	data	operands	100
 00733cb4	0074f994	data	operands	100
 00733cb8	0074f998	data	operands	100
+00733cbc	0074f99c	data	read	100
+00733cc0	0074f9a0	data	read	100
+00733cc4	0074f9a4	data	read	100
+00733cc8	0074f9a8	data	read	100
 00733ccc	0074f9ac	data	operands	100
 00733cd4	0074f9b4	data	operands	100
 00733cdc	0074f9bc	data	operands	77
