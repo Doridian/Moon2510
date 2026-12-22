@@ -24,7 +24,7 @@ extern "C" void __stdcall LS_0046b530()
     LSDAT_00788cbc = 1;
 }
 
-extern "C" int LS_0046b540()
+extern "C" int __stdcall LS_0046b540()
 {
     return LSDAT_00788cbc;
 }

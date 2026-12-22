@@ -134,7 +134,12 @@ public:
     int FUN_004be510(int x, int y, int facing, WORD height, BYTE kind);     // put at a tile
     void FUN_004be560(int what, int x, int y, int facing);
     void FUN_004be810(int what, int x, int y, int facing);
-    void FUN_004c0400();
+    int FUN_004c0040();                 // whether it's a bridge, a wall or another of the kinds
+                                        // that join
+    void FUN_004c0080(WORD layers);     // seen by more players: shown, if the one here's among them
+    void FUN_004c0f20(BYTE direction);  // its +0x68 set
+    void FUN_004c0400();                // the bridges beside it, each told
+    void FUN_004c0610(int side);        // one to be beside it, on a side: its piece chosen again
     void FUN_004c0710();
     // Of a wall (bit 2)
     void FUN_004bf750();                // its piece chosen again, by the walls beside it

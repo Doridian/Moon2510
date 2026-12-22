@@ -101,7 +101,7 @@ extern "C" int FUN_006501e0()
 {
     if (DAT_00a3d254) {
         DAT_00a3d254->FUN_006278e0(-1);
-        Class_0073b1bc *none = DAT_0073c734;
+        Class_0073b1bc *none = 0;
         if (DAT_00a3d254)
             DAT_00a3d254->give_up();
         DAT_00a3d254 = none;

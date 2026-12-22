@@ -1,0 +1,6 @@
+# The savelc game's orders (tools/replay.py check; docs/HOOK.md, "Orders"): the
+# Lunar Corporation's base saved (type 0xfff9, the harness's own) and that save
+# loaded (0xfff8) 200 ticks later. The game goes on from the save's tick.
+# Columns: tick	type	params (0x14 bytes, hex)	target	units
+6845	0xfff9	0000000000000000000000000000000000000000	-	
+7045	0xfff8	0000000000000000000000000000000000000000	-	
