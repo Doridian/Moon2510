@@ -160,13 +160,13 @@ is known of a class only one game has.
 | bases flagged `?` | 14 | 11 |
 | operator new, delete | 0x6f32e0, 0x71e2bc | 0x70aca0, 0x735d24 |
 | `_purecall` | 0x71f1df | 0x736bdf |
-| paired (every one of the 48 kinds of map object among them) | 392 | 392 |
-| only here | 9 | 21 |
+| paired (every one of the 48 kinds of map object among them) | 394 | 394 |
+| only here | 7 | 19 |
 
-**No class changed its base.** 278 pairs have paired bases and 98 none in
-either game. In the other 16 one game's code doesn't show the base, or shows
+**No class changed its base.** 279 pairs have paired bases and 98 none in
+either game. In the other 17 one game's code doesn't show the base, or shows
 one further off, and the slots agree with the other game's. So Lost Souls
-settles 14 of the first game's: Class_0073c5d0 is on 0073b1bc,
+settles 15 of the first game's, among them: Class_0073c5d0 is on 0073b1bc,
 Class_0073bd58 on 0073b264, Class_0073c3d4 on 0073b8b0, and 00733ce4,
 00733da8, 007348b4 and 00734e68 on 0073c5d0.
 
@@ -193,7 +193,7 @@ The others are Class_0072c744, 0073a940 (+4), 0073aa64, 0073d0b4 (+8),
 
 ### The slots
 
-290 pairs have vtables of the same length. The other 102 all come from six
+292 pairs have vtables of the same length. The other 102 all come from six
 changes; every other slot is the first game's, moved up by those before it:
 
 | class | slots | new ones, by Lost Souls' numbers |
@@ -219,16 +219,17 @@ beside a new slot have no pairs, its number may be one or two off: 368 and
 - **UTF-16 strings.** The first game's array of strings (Class_0073d17c, on
   0072b690) has a counterpart for the narrow ones (0075ac34, on 00746700)
   and another for UTF-16 ones (0075ac44, on 0074fc38), with 0074facc and
-  0074faa4 for a second such array. 00751168 and 0075aa38 are two more of
-  the narrow ones.
-- **The text's drawing** was rewritten: 7 of the new classes are its
-  containers, and 4 of the first game's 9 that are gone were.
+  0074faa4 for a second such array and 00751158 for the lists cut from a
+  text. 0075aa38 is one more of the narrow ones.
+- **The text's drawing** was rewritten: 5 of the new classes are its
+  containers, and the looks lost their two maps of strings (0073c860,
+  0073c870).
 - The rest are containers too: an array of records in Class_0074c8c0
   (0074c954, on 0074c9b4), two arrays in Class_00759be8, a map of strings
   (0075a7a8) and the language table's map (0075aa28).
 
-Of the first game's, two controls are gone (0073bc08, 0073bcb0: the
-functions that made them make a Class_00758a60), and three arrays have no
+Of the first game's, 0073b310 and 0073bcb0 are one class here, 00758a60,
+which what made the control 0073bc08 makes too, and three arrays have no
 certain counterpart (00732674, 00739eac, 0073c6f4).
 
 `make par-reads` finds 90 reads of a value in 936 functions of the map

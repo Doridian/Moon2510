@@ -14,17 +14,17 @@
 # or under (its deleting destructor stores their vtable), beside (1 or 2 of the
 # vtables next to it are paired with those next to the other), !: what speaks against it.
 e2150	lostsouls	size	size_ls	slots	slots_ls	added	removed	moved	overrides	base	evidence	note
-0072b374	007463b4	-	-	4	4	-	-	-	-	same	vtable; deleting 00404790; base; own 1/1; under 0072b384; beside 1	-
-0072b384	007463c4	0x14	0x14	4	4	-	-	-	-	none	vtable; ctors 00486b20; deleting 00404790; own 2/4; part of 0073ab3c; beside 2	-
+0072b374	007463b4	-	-	4	4	-	-	-	-	same	vtable; deleting 00404790; dtor 004d21f0; base; own 1/1; under 0072b384; beside 1	-
+0072b384	007463c4	0x14	0x14	4	4	-	-	-	-	none	vtable; ctors 00486b20; deleting 00404790; own 4/4; part of 0073ab3c; beside 2	-
 0072b394	007463d4	-	-	4	4	-	-	-	-	none	vtable; ctors 00458d20; dtor 00431d00; dtor 0054f920; dtor 006ceb30; dtor 006cebe0; dtor 006ceeb0; dtor 006ef080; own 2/3; part of 007377f4; under 0073cf1c; beside 2	-
-0072b5c4	00746608	-	-	45	56	^	-	-	+2	none	vtable; deleting 00408080; own 32/35; beside 2	-
+0072b5c4	00746608	-	-	45	56	^	-	-	+2	none	vtable; deleting 00408080; own 33/35; beside 2	-
 0072b680	007466f0	-	-	4	4	-	-	-	-	same	vtable; deleting 006fd800; base; own 1/1; under 0073d11c; beside 2	-
-0072b690	00746700	-	-	4	4	-	-	-	-	same	read: the array of narrow strings (0x5246a0 and 0x525ea0 read one); dtor 00409700; dtor 006fff80; base; part of 00732cd4; beside 2; !deleting 00520900	the narrow strings'; the UTF-16 ones' is Class_0074fc38
+0072b690	00746700	-	-	4	4	-	-	-	-	same	read: the array of narrow strings (0x5246a0 and 0x525ea0 read one); vtable; dtor 00409700; deleting 00520900; base; own 1/1; part of 00732cd4; beside 2	the narrow strings'; the UTF-16 ones' is Class_0074fc38
 0072b6a0	00746710	-	-	4	4	-	-	-	-	none	vtable; ctors 00431550; deleting 00438a10; own 4/4; part of 0073ab3c; beside 2	-
 0072b6b0	00746720	-	0x14	4	4	-	-	-	-	same	vtable; deleting 00438a10; dtor 00438a50; base; own 1/1; part of 00733da8; beside 2	-
 0072b6c4	00746734	-	-	4	4	-	-	-	-	same	vtable; dtor 0040a4f0; deleting 0040a520; base; own 1/1; beside 2	-
 0072b6ec	0074675c	-	-	4	4	-	-	-	-	same	vtable; dtor 00415b10; deleting 004162b0; base; own 1/1; beside 2	-
-0072b6fc	00746770	0xf4	0xf4	363	398	^,382-383,387,396	-	^	-	same	vtable; ctors 0040bb80; deleting 0040bd30; dtor 0040beb0; base; own 89/96; beside 2	-
+0072b6fc	00746770	0xf4	0xf4	363	398	^,382-383,387,396	-	^	-	same	vtable; ctors 0040bb80; deleting 0040bd30; dtor 0040beb0; base; own 94/96; beside 2	-
 0072bca8	00746da8	-	-	4	4	-	-	-	-	none	vtable; deleting 00416220; own 4/4; part of 0072b6fc; beside 2	-
 0072bcb8	00746db8	-	-	4	4	-	-	-	-	same	vtable; deleting 00416220; base; own 1/1; under 0072bca8; beside 2	-
 0072bcd4	00746dd4	0x14	0x14	4	4	-	-	-	-	none	vtable; ctors 0046c640; deleting 00416340; own 4/4; part of 0072c744; beside 2	-
@@ -32,26 +32,26 @@ e2150	lostsouls	size	size_ls	slots	slots_ls	added	removed	moved	overrides	base	e
 0072bcf8	00746df8	0x88	0x80	328	359	^	-	^	-305	same	vtable; ctors 004163d0; deleting 00416410; base; own 10/11; beside 2	-
 0072c21c	00747398	-	-	329	360	^	-	^	-	same	vtable; ctors 00416b80; ctors 00416bd0; base; own 6/6; beside 2	-
 0072c744	00747940	0x2f0	0x2f4	363	398	^	-	^	-	same	vtable; ctors 004172e0; dtor 004177f0; deleting 00417610; base; own 49/51; beside 2	-
-0072ccf0	00747f78	-	-	4	4	-	-	-	-	none	vtable; own 3/4; part of 0072c744; beside 2; !deleting 0043bc00	-
-0072cd00	00747f88	-	-	4	4	-	-	-	-	none	vtable; own 3/4; part of 0072c744; beside 2	-
+0072ccf0	00747f78	-	-	4	4	-	-	-	-	none	vtable; deleting 00417730; own 4/4; part of 0072c744; beside 2	-
+0072cd00	00747f88	-	-	4	4	-	-	-	-	none	vtable; deleting 00417680; own 4/4; part of 0072c744; beside 2	-
 0072cd10	00747f98	-	-	4	4	-	-	-	-	none	vtable; ctors 0053ff70; deleting 00417640; own 4/4; part of 0073ab3c; beside 2	-
 0072cd20	00747fa8	-	-	4	4	-	-	-	-	same	vtable; dtor 00417640; dtor 00544610; base; under 0072cd10; beside 2	-
-0072cd30	00747fb8	-	-	4	4	-	-	-	-	ls	vtable; dtor 00438df0; deleting 00439010; own 1/3; under 0072cd00; beside 2	-
-0072cd40	00747fc8	-	-	4	4	-	-	-	-	same	vtable; dtor 00438ec0; deleting 004390f0; base; own 1/1; under 0072ccf0; beside 2	-
-0072cd50	00747fd8	0x14	0x14	4	4	-	-	-	-	none	vtable; ctors 004388f0; own 3/4; beside 2; !deleting 0043bcf0	-
+0072cd30	00747fb8	-	-	4	4	-	-	-	-	ls	vtable; dtor 00417680; dtor 00438df0; deleting 00439010; own 1/3; under 0072cd00; beside 2	-
+0072cd40	00747fc8	-	-	4	4	-	-	-	-	same	vtable; dtor 00417730; dtor 00438ec0; base; under 0072ccf0; beside 2	-
+0072cd50	00747fd8	0x14	0x14	4	4	-	-	-	-	none	vtable; ctors 004388f0; deleting 00438930; own 4/4; beside 2	-
 0072cd60	00747fe8	0x14	0x14	4	4	-	-	-	-	none	vtable; ctors 00438910; deleting 00439280; own 4/4; beside 2	-
 0072cd70	00747ff8	-	-	4	4	-	-	-	-	none	vtable; ctors 004381b0; deleting 00438a10; own 4/4; beside 2	-
 0072cd80	00748008	-	-	4	4	-	-	-	-	same	vtable; dtor 00438a80; deleting 0054c490; base; own 1/1; under 007377e4; beside 1	-
 00731158	00748018	-	-	4	4	-	-	-	-	same	vtable; dtor 00495fe0; deleting 00496c60; base; own 1/1	-
 00731024	00748028	-	-	4	4	-	-	-	-	none	vtable; deleting 00496c60; own 4/4	-
-0072cd90	00748038	-	-	4	4	-	-	-	-	same	vtable; deleting 004391f0; base; own 1/1; under 0072cd50; beside 1	-
+0072cd90	00748038	-	-	4	4	-	-	-	-	same	vtable; dtor 00438930; base; under 0072cd50; beside 1	-
 0072cda0	00748048	-	-	4	4	-	-	-	-	same	vtable; deleting 00439280; base; own 1/1; under 0072cd60; beside 2	-
 0072cdb0	00748058	-	-	4	4	-	-	-	-	none	vtable; ctors 004389e0; deleting 00438a10; own 4/4; beside 2	-
 0072cdc4	00748070	0xa4	0x9c	327	358	^	-	^	-	same	vtable; ctors 00439470; deleting 00439490; base; own 9/9; beside 2	-
 0072d2e4	00748610	0x238	0x238	371	406	^	^	^	+395	same	vtable; ctors 0043a0d0; deleting 0043a1b0; base; own 35/35; beside 2	-
 0072d8b0	00748c68	-	-	4	4	-	-	-	-	none	vtable; deleting 0044c720; own 4/4; part of 0072d2e4; beside 2	-
 0072d8c0	00748c78	-	-	4	4	-	-	-	-	same	vtable; deleting 0044c720; base; own 1/1; under 0072d8b0; beside 2	-
-0072d8d4	00748c90	0x108	0x104	294	325	^	-	-	-	same	vtable; ctors 0044c760; ctors 0044c840; base; own 14/16; beside 2	-
+0072d8d4	00748c90	0x108	0x104	294	325	^	-	-	-	same	vtable; ctors 0044c760; ctors 0044c840; base; own 16/16; beside 2	-
 0072dd6c	007491a4	0x14	0x14	4	4	-	-	-	-	none	vtable; ctors 00455980; deleting 004559d0; own 4/4; beside 2	-
 0072dd80	007491b8	-	-	4	4	-	-	-	-	same	vtable; deleting 004559d0; base; own 1/1; under 0072dd6c; beside 2	-
 0072dd94	007491cc	-	-	6	6	-	-	-	-	same	vtable; ctors 00455a60; ctors 00455af0; ctors 00455be0; dtor 00455b50; base; own 4/4; beside 2	-
@@ -73,34 +73,34 @@ e2150	lostsouls	size	size_ls	slots	slots_ls	added	removed	moved	overrides	base	e
 007309a0	0074c254	-	-	4	4	-	-	-	-	same	vtable; dtor 004644f0; base; beside 2	-
 007309c0	0074c274	-	-	4	4	-	-	-	-	same	vtable; dtor 00465590; base; beside 2	-
 007309d0	0074c284	-	-	4	4	-	-	-	-	none	vtable; ctors 006431b0; deleting 00466aa0; own 4/4; part of 00734fbc; beside 2	-
-007309e0	0074c294	-	-	4	4	-	-	-	-	none	vtable; deleting 00466b70; own 4/4; part of 00735054; beside 2	-
+007309e0	0074c294	-	-	4	4	-	-	-	-	none	vtable; own 3/4; part of 00735054; beside 2; !deleting 0046c8d0	-
 007309f0	0074c2a4	-	-	4	4	-	-	-	-	same	vtable; deleting 00466aa0; dtor 00496260; base; own 1/1; under 007309d0; beside 2	-
-00730a00	0074c2b4	-	-	4	4	-	-	-	-	same	dtor 00466b70; dtor 0064c030; base; under 007309e0; beside 2	-
-00730a1c	0074c2d0	0x22c	0x2f0	11	11	-	-	-	-	same	vtable; ctors 0046b990; dtor 0046bdb0; deleting 0046bc90; base; own 10/11; beside 2	-
+00730a00	0074c2b4	-	-	4	4	-	-	-	-	same	vtable; deleting 0046b1a0; dtor 0064c030; base; own 1/1; under 007309e0; beside 2	-
+00730a1c	0074c2d0	0x22c	0x2f0	11	11	-	-	-	-	same	vtable; ctors 0046b990; dtor 0046bdb0; deleting 0046bc90; base; own 11/11; beside 2	-
 00730a48	0074c2fc	-	-	4	4	-	-	-	-	none	vtable; deleting 0046bd70; own 4/4; part of 00734a04; beside 2	-
 00730a58	0074c30c	-	-	4	4	-	-	-	-	none	vtable; deleting 0046bcc0; own 4/4; beside 2	-
-00730a68	0074c31c	-	-	4	4	-	-	-	-	none	vtable; deleting 0046bd00; own 3/4; beside 2	-
+00730a68	0074c31c	-	-	4	4	-	-	-	-	none	vtable; deleting 0046bd00; own 4/4; beside 2	-
 00730a78	0074c32c	-	-	4	4	-	-	-	-	same	vtable; dtor 0046bcc0; dtor 00474320; base; under 00730a58; beside 2	-
 00730a88	0074c33c	-	-	4	4	-	-	-	-	same	vtable; dtor 0046bd00; dtor 004747b0; base; under 00730a68; beside 2	-
 00730a98	0074c34c	-	-	4	4	-	-	-	-	same	vtable; deleting 0046bd70; dtor 00474a60; base; own 1/1; under 00730a48; beside 1	-
-00730ab8	0074c35c	0x14	0x14	4	4	-	-	-	-	none	vtable; own 3/4; !deleting 004740c0	-
-00730aa8	0074c36c	0x14	0x14	4	4	-	-	-	-	none	vtable; own 3/4; !deleting 00476290	-
-00730ac8	0074c37c	-	-	4	4	-	-	-	-	same	base; under 00730ab8; beside 1; !dtor 004740c0	-
-00730ad8	0074c38c	-	-	4	4	-	-	-	-	same	base; under 00730aa8; beside 2; !deleting 00476290	-
-00730aec	0074c3a0	0x44	0x3c	290	321	37,41,70,80,101-102,124,126,138,155-157,244-245,304-320	-	-	-	same	vtable; ctors 004767c0; deleting 00476860; dtor 004768b0; base; own 44/46; beside 2	-
+00730ab8	0074c35c	0x14	0x14	4	4	-	-	-	-	none	vtable; deleting 004740c0; own 4/4	-
+00730aa8	0074c36c	0x14	0x14	4	4	-	-	-	-	none	vtable; deleting 00474bd0; own 4/4	-
+00730ac8	0074c37c	-	-	4	4	-	-	-	-	same	vtable; dtor 004740c0; base; under 00730ab8; beside 1	-
+00730ad8	0074c38c	-	-	4	4	-	-	-	-	same	vtable; deleting 00474bd0; base; own 1/1; under 00730aa8; beside 2	-
+00730aec	0074c3a0	0x44	0x3c	290	321	37,41,70,80,101-102,124,126,139,155-157,244-245,304-320	-	-	-	same	vtable; ctors 004767c0; deleting 00476860; dtor 004768b0; base; own 44/46; beside 2	-
 00730f78	0074c8a8	-	-	4	4	-	-	-	-	same	vtable; ctors 0047ae80; deleting 0047aea0; dtor 0047aee0; base; own 3/3; beside 2	-
-00730f90	0074c8c0	0x81c	0x870	33	33	-	-	-	-	e2150	vtable; ctors 0047b4b0; dtor 0047bbd0; deleting 0047ba20; own 31/32; beside 2	-
+00730f90	0074c8c0	0x81c	0x870	33	33	-	-	-	-	e2150	vtable; ctors 0047b4b0; dtor 0047bbd0; deleting 0047ba20; own 32/32; beside 2	-
 00731014	0074c944	-	-	4	4	-	-	-	-	same	vtable; deleting 00496ea0; base; own 1/1; beside 1	-
 -	0074c954	-	-	-	4	-	-	-	-	-	-	an array written and read field by field, five words each (0x4973b0, 0x4974e0); first in Class_0074c8c0's constructor (0x47c810)
 00731034	0074c964	-	-	4	4	-	-	-	-	none	vtable; deleting 0047bb00; own 4/4; beside 1	-
 00731044	0074c974	-	-	4	4	-	-	-	-	none	vtable; deleting 0047ba50; own 4/4; beside 2	-
 00731054	0074c984	-	-	4	4	-	-	-	-	none	vtable; dtor 0047ba50; dtor 004967b0; deleting 00496d20; own 3/3; under 00731044; beside 2	-
 00731064	0074c994	-	-	4	4	-	-	-	-	same	vtable; deleting 00490720; dtor 00496470; base; own 1/1; under 00731138; beside 2	-
-00731074	0074c9a4	-	-	4	4	-	-	-	-	none	dtor 0047bb00; dtor 00496b70; own 2/3; under 00731034; beside 1	-
+00731074	0074c9a4	-	-	4	4	-	-	-	-	none	vtable; dtor 0047bb00; dtor 00496b70; own 2/3; under 00731034; beside 1	-
 -	0074c9b4	-	-	-	4	-	-	-	-	-	-	Class_0074c954's array, which its deleting destructor stores
 00731084	0074c9c4	-	-	4	4	-	-	-	-	same	vtable; deleting 00495fa0; dtor 00524c00; base; own 1/1; part of 00734a04; beside 1	-
 00731094	0074c9d4	-	-	4	4	-	-	-	-	none	vtable; deleting 00495fa0; own 2/4; beside 2	-
-007310a8	0074c9e8	0x68	0x8c	35	46	^	-	-	-	same	vtable; deleting 00494a40; base; own 8/9; beside 2	-
+007310a8	0074c9e8	0x68	0x8c	35	46	^	-	-	-	same	vtable; deleting 00494a40; base; own 9/9; beside 2	-
 00731138	0074caa4	-	-	4	4	-	-	-	-	none	vtable; ctors 00490700; deleting 00490720; own 4/4; beside 2	-
 00731148	0074cab4	-	-	4	4	-	-	-	-	none	vtable; deleting 00496f10; own 3/3; beside 1	-
 00731168	0074cac4	-	-	4	4	-	-	-	-	none	vtable; ctors 00495e50; deleting 00496c60; own 4/4; beside 1	-
@@ -112,7 +112,7 @@ e2150	lostsouls	size	size_ls	slots	slots_ls	added	removed	moved	overrides	base	e
 00732640	0074e1a8	-	-	4	4	-	-	-	-	none	vtable; deleting 004a5290; own 4/4; beside 2	-
 00732650	0074e1b8	-	-	4	4	-	-	-	-	same	vtable; dtor 004a5290; deleting 004a5820; base; own 1/1; part of 00732114; under 00732664; beside 2	-
 00732664	0074e1cc	-	-	4	4	-	-	-	-	none	vtable; ctors 004a5320; deleting 004a5820; own 4/4; beside 1	-
-00732688	0074e1e0	0x198	0x198	371	406	^,404	368	^	+398,-136	same	vtable; ctors 004a59b0; deleting 004a5a10; dtor 004a5b60; base; own 91/97; beside 1	-
+00732688	0074e1e0	0x198	0x198	371	406	^,404	368	^	+398,-136	same	vtable; ctors 004a59b0; deleting 004a5a10; dtor 004a5b60; base; own 95/97; beside 1	-
 00732c54	0074e838	-	-	4	4	-	-	-	-	same	vtable; deleting 004b7c50; base; own 1/1; part of 00732688; beside 2	-
 00732c88	0074e868	-	-	6	6	-	-	-	-	same	vtable; ctors 004b7cd0; ctors 004b7d00; base; own 4/4; beside 2	-
 00732ca4	0074e884	-	-	6	6	-	-	-	-	same	vtable; ctors 004b85d0; deleting 004b85f0; dtor 004b8620; base; own 5/5; beside 2	-
@@ -129,7 +129,7 @@ e2150	lostsouls	size	size_ls	slots	slots_ls	added	removed	moved	overrides	base	e
 00733594	0074f1e8	0x160	0x160	365	400	^	-	^	-	same	vtable; ctors 004c12d0; dtor 004c1390; deleting 004c1360; base; own 37/37; beside 2	-
 00733b48	0074f828	-	-	4	4	-	-	-	-	none	vtable; deleting 004c7160; own 4/4; part of 00733594; beside 2	-
 00733b58	0074f838	-	-	4	4	-	-	-	-	same	vtable; deleting 004c7160; base; own 1/1; under 00733b48; beside 2	-
-00733b90	0074f870	0x288	0x2cc	9	9	-	-	-	-	same	vtable; ctors 004c73b0; dtor 004c7660; deleting 004c7500; base; own 8/9; beside 2	-
+00733b90	0074f870	0x288	0x2cc	9	9	-	-	-	-	same	vtable; ctors 004c73b0; dtor 004c7660; deleting 004c7500; base; own 9/9; beside 2	-
 00733bb4	0074f894	-	-	4	4	-	-	-	-	none	vtable; deleting 004c7570; own 4/4; beside 2	-
 00733bc4	0074f8a4	-	-	4	4	-	-	-	-	none	vtable; deleting 004c7530; own 4/4; beside 2	-
 00733bd4	0074f8b4	-	-	4	4	-	-	-	-	same	vtable; dtor 004c7530; dtor 004d2280; base; under 00733bc4; beside 2	-
@@ -152,7 +152,7 @@ e2150	lostsouls	size	size_ls	slots	slots_ls	added	removed	moved	overrides	base	e
 00733ed4	0074fc50	0x25c	0x284	66	78	^	-	-	-	same	vtable; ctors 004eddf0; deleting 004ede50; base; own 9/9; beside 1	-
 00733fdc	0074fd88	0x264	0x28c	66	78	^	-	-	-	same	vtable; ctors 004ee950; deleting 004eea20; base; own 13/13; beside 2	-
 007340e4	0074fec0	0x234	0x25c	66	78	^	-	-	-	same	vtable; ctors 004efc00; deleting 004efc20; base; own 8/8; beside 2	-
-007341ec	0074fff8	0x45c	0x4d4	66	78	^	-	-	-	same	vtable; ctors 004f0680; deleting 004f07f0; base; own 15/16; beside 2	-
+007341ec	0074fff8	0x45c	0x4d4	66	78	^	-	-	-	same	vtable; ctors 004f0680; deleting 004f07f0; base; own 16/16; beside 2	-
 007342f8	00750138	0x6c	0x94	38	50	^	-	-	-	same	vtable; ctors 004f2400; deleting 004f23d0; base; own 3/3; beside 2	-
 007343a0	00750210	-	-	4	4	-	-	-	-	none	vtable; deleting 00525610; own 3/3; beside 2	-
 007343b0	00750220	0x88	0xb0	38	50	^	-	-	-	same	vtable; ctors 004f26f0; deleting 004f27a0; base; own 3/3; beside 2	-
@@ -164,7 +164,7 @@ e2150	lostsouls	size	size_ls	slots	slots_ls	added	removed	moved	overrides	base	e
 007348b4	00750848	0x100	0x128	38	50	^	-	-	-	ls	vtable; ctors 0050c970; deleting 0050ca60; own 3/7; beside 2	-
 0073494c	00750910	-	-	4	4	-	-	-	-	same	vtable; deleting 005256e0; base; own 1/1; part of 007348b4; beside 2	-
 00734968	0075092c	-	-	4	4	-	-	-	-	same	vtable; deleting 00525750; base; own 1/1; part of 00734a04; beside 2	-
-00734978	00750940	0x60	0x84	34	45	^	-	-	-	same	vtable; deleting 005110a0; base; own 7/8; beside 2	-
+00734978	00750940	0x60	0x84	34	45	^	-	-	-	same	vtable; deleting 005110a0; base; own 8/8; beside 2	-
 00734a04	007509f8	-	-	38	50	^	-	-	-	same	vtable; ctors 00511500; dtor 00511690; deleting 00511660; base; own 3/3; beside 2	-
 00734a9c	00750ac0	-	-	4	4	-	-	-	-	same	vtable; deleting 00525790; base; own 1/1; part of 00734a04; beside 2	-
 00734aac	00750ad0	-	-	4	4	-	-	-	-	same	vtable; deleting 00525920; base; own 1/1; beside 2	-
@@ -177,21 +177,21 @@ e2150	lostsouls	size	size_ls	slots	slots_ls	added	removed	moved	overrides	base	e
 00734e4c	00750f90	-	-	4	4	-	-	-	-	none	vtable; deleting 00524aa0; own 4/4; beside 2	-
 00734e68	00750fb0	0xe8	0x110	38	50	^	-	-	-	ls	vtable; ctors 0051b1e0; deleting 0051b2a0; own 2/6; beside 2	-
 00734f00	00751078	-	-	4	4	-	-	-	-	none	vtable; deleting 00525810; own 3/3; part of 00734e68; beside 2	-
-00734f14	00751090	0xb8	0xe0	38	50	^	-	-	-	same	vtable; ctors 00520750; deleting 005207f0; base; own 2/2; beside 2	-
-00734fac	00751158	-	-	4	4	-	-	-	-	none	vtable; deleting 00520900; own 3/4; part of 0073ac24; beside 1	-
--	00751168	-	-	-	4	-	-	-	-	-	-	an array of narrow strings, as Class_0075ac34, whose functions it has
-00734fbc	00751178	-	-	38	50	^	-	-	-	same	vtable; ctors 005234d0; deleting 00523500; base; own 2/2; beside 1	-
+00734f14	00751090	0xb8	0xe0	38	50	^	-	-	-	same	vtable; ctors 00520750; deleting 005207f0; base; own 2/2; beside 1	-
+-	00751158	-	-	-	4	-	-	-	-	-	-	-
+00734fac	00751168	-	-	4	4	-	-	-	-	none	vtable; deleting 00520900; own 4/4; part of 00734f14; beside 1	-
+00734fbc	00751178	-	-	38	50	^	-	-	-	same	vtable; ctors 005234d0; deleting 00523500; base; own 2/2; beside 2	-
 00735054	00751240	0xb0	0xd8	38	50	^	-	-	-	same	vtable; ctors 00524050; deleting 005240d0; base; own 2/2; beside 2	-
 007350ec	00751308	-	-	4	4	-	-	-	-	none	vtable; ctors 00524b50; own 3/4; beside 2; !deleting 00464a70	-
 00735100	0075131c	-	-	4	4	-	-	-	-	same	vtable; ctors 005269f0; deleting 00526a20; dtor 00526aa0; base; own 3/3; beside 2	-
 00735110	0075132c	-	-	4	4	-	-	-	-	none	vtable; deleting 00528150; own 4/4; part of 00735134; beside 2	-
-00735120	0075133c	-	-	4	4	-	-	-	-	same	vtable; deleting 00528150; base; own 1/1; under 00735110; beside 2	-
+00735120	0075133c	-	-	4	4	-	-	-	-	same	vtable; deleting 00528150; dtor 0052e290; base; own 1/1; under 00735110; beside 2	-
 00735134	00751350	-	-	4	4	-	-	-	-	same	vtable; ctors 005281c0; dtor 00528420; deleting 005283f0; base; own 3/3; beside 2	-
 00735148	00751368	0x78	0x70	293	324	^	-	-	-	same	vtable; ctors 0052e2e0; deleting 0052e350; base; own 10/10; beside 2	-
-007355e0	00751880	0x1c0	0x1c0	371	406	^	^	^	-	same	vtable; ctors 0052e880; deleting 0052e8f0; base; own 34/40; beside 2	-
+007355e0	00751880	0x1c0	0x1c0	371	406	^	^	^	-	same	vtable; ctors 0052e880; deleting 0052e8f0; base; own 40/40; beside 2	-
 00735bb0	00751edc	-	-	4	4	-	-	-	-	same	vtable; ctors 00531820; deleting 00531840; dtor 005318b0; base; own 3/3; beside 2	-
 00735bc4	00751ef0	0x1d8	0x1d8	371	406	^	^	^	-58-59	same	vtable; ctors 00531f70; deleting 00532000; base; own 32/34; beside 2	-
-0073619c	00752558	0x11c	0x11c	368	403	^	-	^	-	same	vtable; ctors 00535190; dtor 00535220; deleting 005351e0; base; own 37/38; beside 2	-
+0073619c	00752558	0x11c	0x11c	368	403	^	-	^	-	same	vtable; ctors 00535190; dtor 00535220; deleting 005351e0; base; own 38/38; beside 2	-
 00736768	00752bb0	-	-	4	4	-	-	-	-	none	vtable; ctors 0053f090; deleting 00537df0; own 4/4; beside 2	-
 00736778	00752bc0	-	-	4	4	-	-	-	-	same	vtable; dtor 00537df0; dtor 005449b0; base; under 00736768; beside 2	-
 0073678c	00752bd4	-	-	4	4	-	-	-	-	none	vtable; deleting 005383f0; own 4/4; beside 2	-
@@ -200,10 +200,10 @@ e2150	lostsouls	size	size_ls	slots	slots_ls	added	removed	moved	overrides	base	e
 007367bc	00752c04	-	-	4	4	-	-	-	-	same	vtable; deleting 005383f0; base; own 1/1; under 0073678c; beside 2	-
 007367d0	00752c18	-	-	329	360	^	-	^	-	same	vtable; ctors 00544f50; ctors 00544fc0; base; own 8/8; beside 2	-
 00736cf8	007531c0	0xf4	0xf4	363	398	^	-	^	-	same	vtable; ctors 00546280; deleting 005462a0; base; own 6/6; beside 2	-
-007372a8	007537fc	-	-	4	4	-	-	-	-	ls	vtable; beside 2	-
-007372b8	00753810	0x70	0x68	327	358	^,338	-	293>41	-	same	vtable; ctors 00546520; deleting 00546550; dtor 005465c0; base; own 31/34; beside 2	-
+007372a8	007537fc	-	-	4	4	-	-	-	-	ls	vtable; deleting 0054c310; own 1/3; beside 2	-
+007372b8	00753810	0x70	0x68	327	358	^,338	-	293>41	-	same	vtable; ctors 00546520; deleting 00546550; dtor 005465c0; base; own 33/34; beside 2	-
 007377e4	00753db4	-	-	4	4	-	-	-	-	none	vtable; deleting 0054c490; own 4/4; beside 2	-
-007377f4	00753dc8	0x1e0	0x1e0	371	406	^	^	^	-	same	vtable; ctors 0054c4f0; ctors 0054c590; base; own 37/37; beside 2	-
+007377f4	00753dc8	0x1e0	0x1e0	371	406	^	^	^	-	same	vtable; ctors 0054c4f0; ctors 0054c590; base; own 36/37; beside 2	-
 00737dc0	00754420	-	-	4	4	-	-	-	-	none	vtable; deleting 0054c690; own 4/4; part of 007377f4; beside 2	-
 00737dd0	00754430	-	-	4	4	-	-	-	-	none	vtable; deleting 0054c690; own 3/3; part of 007377f4; under 00737dc0; beside 2	-
 00737de4	00754444	-	-	4	4	-	-	-	-	none	vtable; ctors 0054f880; deleting 006ef080; own 4/4; beside 2	-
@@ -215,12 +215,12 @@ e2150	lostsouls	size	size_ls	slots	slots_ls	added	removed	moved	overrides	base	e
 007387c8	00755a98	0x108	0x108	364	399	^	-	^	-	same	vtable; ctors 00553f00; deleting 00553f50; dtor 00553f80; base; own 11/11; beside 2	-
 00738d7c	007560d8	0x14c	0x14c	364	399	^	-	^	-	same	vtable; ctors 005546e0; ctors 00554730; base; own 8/8; beside 2	-
 0073933c	00756728	0x11c	0x11c	364	399	^	-	^	-	same	vtable; ctors 00556310; deleting 00556340; base; own 9/9; beside 2	-
-007398f0	00756d68	0x154	0x154	364	399	^	-	^	-	same	vtable; ctors 00556e70; deleting 00556f10; base; own 12/13; beside 1	-
+007398f0	00756d68	0x154	0x154	364	399	^	-	^	-	same	vtable; ctors 00556e70; deleting 00556f10; base; own 13/13; beside 1	-
 00739ec0	007573b8	0x44	0x3c	291	322	^	-	-	-	same	vtable; ctors 0055ae50; deleting 0055ae70; base; own 7/7; beside 1	-
 0073a350	007578c8	-	-	329	360	^	-	^	-	same	vtable; ctors 0055b000; ctors 0055b030; base; own 6/6; beside 2	-
 0073a910	00757f08	-	-	4	4	-	-	-	-	same	vtable; deleting 0056d150; base; own 1/1; beside 2	-
 0073a920	00757f18	-	-	4	4	-	-	-	-	same	vtable; deleting 0056d330; base; own 1/1; beside 2	-
-0073a940	00757f38	0x1c0	0x1c4	6	6	-	-	-	-	same	vtable; ctors 0055bae0; deleting 0055bdd0; base; own 5/6; beside 2	-
+0073a940	00757f38	0x1c0	0x1c4	6	6	-	-	-	-	same	vtable; ctors 0055bae0; deleting 0055bdd0; base; own 6/6; beside 2	-
 0073a958	00757f50	-	-	4	4	-	-	-	-	none	vtable; deleting 0056d2a0; own 4/4; part of 0073a940; beside 2	-
 0073a968	00757f60	-	-	4	4	-	-	-	-	none	vtable; deleting 0056d260; own 4/4; part of 0073a940; beside 2	-
 0073a978	00757f70	-	-	4	4	-	-	-	-	none	vtable; deleting 0056d1e0; own 4/4; beside 2	-
@@ -246,21 +246,21 @@ e2150	lostsouls	size	size_ls	slots	slots_ls	added	removed	moved	overrides	base	e
 0073ab18	00758110	-	-	4	4	-	-	-	-	same	vtable; deleting 00578210; base; own 1/1; under 0073aa78; beside 2	-
 0073ab28	00758120	-	-	4	4	-	-	-	-	same	vtable; deleting 005738e0; base; own 1/1; under 0073aa88; beside 2	-
 0073ab3c	00758134	0x2cc	0x2cc	5	5	-	-	-	-	same	vtable; ctors 00578b10; ctors 00579570; dtor 00579900; deleting 00578e90; base; own 5/5; beside 2	-
-0073ab50	00758148	-	-	4	4	-	-	-	-	none	vtable; own 3/4; part of 0073ab3c; beside 2; !deleting 00592ab0	-
+0073ab50	00758148	-	-	4	4	-	-	-	-	none	vtable; deleting 005791a0; own 4/4; part of 0073ab3c; beside 2	-
 0073ab60	00758158	-	-	4	4	-	-	-	-	none	vtable; deleting 005790e0; own 4/4; part of 0073ab3c; beside 2	-
 0073ab70	00758168	-	-	4	4	-	-	-	-	none	vtable; deleting 005790a0; own 4/4; part of 0073ab3c; beside 2	-
 0073ab80	00758178	-	-	4	4	-	-	-	-	none	vtable; deleting 00579010; own 4/4; part of 0073ab3c; beside 2	-
 0073ab90	00758188	-	-	4	4	-	-	-	-	none	vtable; deleting 00578f50; own 4/4; part of 0073ab3c; beside 2	-
 0073aba0	00758198	-	-	4	4	-	-	-	-	none	vtable; deleting 00578ec0; own 4/4; part of 0073ab3c; beside 2	-
 0073abb0	007581a8	-	-	4	4	-	-	-	-	same	vtable; dtor 00578ec0; base; under 0073aba0; beside 2	-
-0073abc0	007581b8	-	-	4	4	-	-	-	-	same	dtor 00578f50; base; under 0073ab90; beside 2	-
+0073abc0	007581b8	-	-	4	4	-	-	-	-	same	vtable; dtor 00578f50; base; under 0073ab90; beside 2	-
 0073abd0	007581c8	-	-	4	4	-	-	-	-	same	vtable; dtor 00579010; dtor 0058f6f0; base; under 0073ab80; beside 2	-
 0073abe0	007581d8	-	-	4	4	-	-	-	-	same	vtable; dtor 005790a0; dtor 0058f770; base; under 0073ab70; beside 2	-
 0073abf0	007581e8	-	-	4	4	-	-	-	-	same	vtable; dtor 005790e0; dtor 0058fa70; base; under 0073ab60; beside 2	-
-0073ac00	007581f8	-	-	4	4	-	-	-	-	same	vtable; dtor 0058ed40; deleting 0058fb30; base; own 1/1; under 0073ab50; beside 2	-
+0073ac00	007581f8	-	-	4	4	-	-	-	-	same	vtable; dtor 005791a0; dtor 0058ed40; base; under 0073ab50; beside 2	-
 0073ac10	00758208	-	-	4	4	-	-	-	-	same	vtable; deleting 0058ff10; base; own 1/1; beside 2	-
 0073ac24	0075821c	0xb4	0xb4	4	4	-	-	-	-	same	vtable; ctors 00590150; ctors 00590300; deleting 005901d0; base; own 4/4; beside 2	-
-0073ac34	0075822c	-	-	4	4	-	-	-	-	none	vtable; deleting 005b5ae0; own 3/4; part of 0073ac24; beside 2	-
+0073ac34	0075822c	-	-	4	4	-	-	-	-	none	vtable; deleting 005b5ae0; own 4/4; part of 0073ac24; beside 2	-
 0073ac44	0075823c	-	-	4	4	-	-	-	-	same	vtable; deleting 005b5ae0; base; own 1/1; under 0073ac34; beside 2	-
 0073ac64	0075825c	-	-	4	4	-	-	-	-	same	vtable; deleting 005c0450; base; own 1/1; beside 2	-
 0073ac74	0075826c	-	-	4	4	-	-	-	-	same	vtable; deleting 005c0410; base; own 1/1; beside 2	-
@@ -298,16 +298,16 @@ e2150	lostsouls	size	size_ls	slots	slots_ls	added	removed	moved	overrides	base	e
 0073b090	00758680	-	-	4	4	-	-	-	-	same	vtable; deleting 00618e20; base; own 1/1; beside 2	-
 0073b0a0	00758690	-	-	4	4	-	-	-	-	same	vtable; deleting 00618de0; base; own 1/1; beside 2	-
 0073b100	007586f0	0x6c	0x98	46	57	^	-	-	-	same	vtable; deleting 00626560; base; own 1/1; beside 2	-
-0073b1bc	007587d8	0x68	0x90	38	50	^,49	-	-	-	same	vtable; ctors 00626d60; ctors 00626db0; ctors 00626e10; dtor 00626e70; deleting 0062f410; base; own 17/25; beside 2	-
+0073b1bc	007587d8	0x68	0x90	38	50	^,49	-	-	-	same	vtable; ctors 00626d60; ctors 00626db0; ctors 00626e10; dtor 00626e70; deleting 0062f410; base; own 24/25; beside 2	-
 0073b254	007588a0	-	-	4	4	-	-	-	-	same	vtable; deleting 0063b000; base; own 1/1; part of 0073b1bc; beside 2	-
 0073b264	007588b0	0x60	0x84	43	54	^	-	-	-	same	vtable; ctors 0062c570; deleting 0062f570; base; own 15/15; under 0073bed0; beside 1	-
 0073ba34	00758988	0x48	0x6c	42	53	^	-	-	-	same	vtable; deleting 0062bd00; base; own 4/4	-
-0073b310	00758a60	0x48	0x6c	42	53	^	-	-	+20	same	vtable; ctors 0062bab0; deleting 0062bd00; base; own 3/4; beside 1	-
-0073b3b8	00758b34	-	-	4	4	-	-	-	-	same	vtable; deleting 0063b2c0; base; own 1/1; beside 1	-
+0073bcb0	00758a60	-	0x6c	42	53	^	-	-	+20	same	vtable; ctors 0062bdb0; deleting 0062bd00; base; own 3/4	-
+0073b3b8	00758b34	-	-	4	4	-	-	-	-	same	vtable; deleting 0063b2c0; base; own 1/1	-
 0073bd58	00758b48	0xc8	0xf0	43	54	^	-	-	-	ls	vtable; ctors 0062e270; deleting 0062e2f0; own 3/18	-
 0073b3c8	00758c20	0x90	0xb0	43	54	^	-	-	-	same	vtable; ctors 0062c280; deleting 0062c2b0; base; own 2/2; beside 1	-
 0073b474	00758cf8	0x64	0x88	43	54	^	-	-	-	same	vtable; ctors 0062be40; deleting 0062be60; base; own 2/2; beside 2	-
-0073b520	00758dd0	0x74	0x98	42	53	^	-	-	-	same	vtable; ctors 00639410; deleting 00639460; base; own 9/15; beside 2	-
+0073b520	00758dd0	0x74	0x98	42	53	^	-	-	-	same	vtable; ctors 00639410; deleting 00639460; base; own 15/15; beside 2	-
 0073b5c8	00758ea4	-	-	4	4	-	-	-	-	same	vtable; deleting 0063b240; base; own 1/1; part of 0073b520; beside 2	-
 0073b5d8	00758eb4	-	-	4	4	-	-	-	-	same	vtable; deleting 0063b1c0; base; own 1/1; part of 0073b520; beside 2	-
 0073b5e8	00758ec8	0x5c	0x80	42	53	^	-	-	-	same	vtable; ctors 00630960; deleting 006309a0; base; own 2/2; beside 2	-
@@ -317,47 +317,47 @@ e2150	lostsouls	size	size_ls	slots	slots_ls	added	removed	moved	overrides	base	e
 0073b97c	00759248	0x6c	0x98	46	57	^	-	-	+20,+24-25	same	vtable; ctors 006356c0; dtor 00635700; deleting 00637e60; base; own 14/15; under 0073c490	-
 0073badc	00759330	-	-	42	53	^	-	-	+2	same	vtable; ctors 0062b010; deleting 0062b030; base; own 18/19; beside 1	-
 0073bb84	00759408	0x38	0x5c	33	44	^	-	-	-	same	vtable; deleting 0062b910; base; own 2/3; beside 1	-
-0073be04	007594b8	-	-	4	4	-	-	-	-	ls	vtable; part of 0073bd58; beside 1	-
-0073be14	007594c8	0x6c	0x94	38	50	^,49	-	-	-	none	vtable; deleting 0062f410; own 27/35; beside 2	-
-0073bed0	007595b0	-	-	43	54	^	-	-	+2	none	vtable; deleting 0062f570; own 35/38; beside 2	-
+0073be04	007594b8	-	-	4	4	-	-	-	-	ls	vtable; deleting 0063b080; own 1/3; part of 0073bd58; beside 1	-
+0073be14	007594c8	0x6c	0x94	38	50	^,49	-	-	-	none	vtable; deleting 0062f410; own 34/35; beside 2	-
+0073bed0	007595b0	-	-	43	54	^	-	-	+2	none	vtable; deleting 0062f570; own 37/38; beside 2	-
 0073bf7c	00759688	-	-	44	55	^	-	-	-	same	vtable; deleting 0062f660; dtor 0062f6d0; base; own 7/7; beside 2	-
 0073c02c	00759768	-	-	33	44	^	-	-	-	same	vtable; deleting 00630170; base; own 2/3; beside 2	-
-0073c0b0	00759818	-	0x64	33	44	^	-	-	-	none	vtable; deleting 00630e30; own 14/16; under 0073c1e8; beside 2	-
+0073c0b0	00759818	-	0x64	33	44	^	-	-	-	none	vtable; deleting 00630e30; own 15/16; under 0073c1e8; beside 2	-
 0073c134	007598c8	-	-	45	56	^	-	-	-	same	vtable; ctors 00630e60; deleting 00630e90; dtor 00630f50; dtor 00632250; base; own 11/11; beside 2	-
-0073c1e8	007599a8	0x38	0x5c	33	44	^	-	-	-	none	vtable; deleting 00630e30; own 13/15; under 0073c0b0; beside 2	-
-0073c26c	00759a58	-	-	45	56	^	-	-	+2	none	vtable; deleting 0062f660; own 32/35; beside 2	-
+0073c1e8	007599a8	0x38	0x5c	33	44	^	-	-	-	none	vtable; deleting 00630e30; own 14/15; under 0073c0b0; beside 2	-
+0073c26c	00759a58	-	-	45	56	^	-	-	+2	none	vtable; deleting 0062f660; own 33/35; beside 2	-
 0073c320	00759b38	0x40	0x64	33	44	^	-	-	-	same	vtable; deleting 006320f0; base; own 4/4; beside 1	-
-0073b8b0	00759be8	0xb0	0xe8	47	58	^	-	-	+2	same	vtable; ctors 006321b0; deleting 00632250; base; own 28/31; beside 1	-
+0073b8b0	00759be8	0xb0	0xe8	47	58	^	-	-	+2	same	vtable; ctors 006321b0; deleting 00632250; base; own 29/31; beside 1	-
 0073b96c	00759cd0	-	-	4	4	-	-	-	-	same	vtable; deleting 0063b140; base; own 1/1; beside 1	-
 -	00759ce0	-	-	-	4	-	-	-	-	-	-	an array in Class_00759be8, made by its constructor (0x63fd30)
 -	00759cf0	-	-	-	4	-	-	-	-	-	-	an array of strings in Class_00759be8, made by its constructor (0x63fd30)
 0073c3d4	00759d00	0xb4	0xec	47	58	^	-	-	+2	ls	vtable; deleting 00632250; own 4/39; beside 1	-
-0073c490	00759de8	0x70	0x9c	46	57	^	-	-	+2	none	vtable; deleting 00637e60; own 37/42; beside 2	-
-0073c548	00759ed0	-	-	34	45	^	-	-	-	none	vtable; deleting 0063a770; own 16/18; under 0073c668; beside 2	-
-0073c5d0	00759f88	0x6c	0x94	38	50	^,49	-	-	-	ls	vtable; deleting 0062f410; own 4/26; beside 2	-
-0073c668	0075a050	0x5c	0x80	34	45	^	-	-	-	same	vtable; ctors 0063a730; deleting 0063a770; base; own 7/8; under 0073c548; beside 1	-
+0073c490	00759de8	0x70	0x9c	46	57	^	-	-	+2	none	vtable; deleting 00637e60; own 38/42; beside 2	-
+0073c548	00759ed0	-	-	34	45	^	-	-	-	none	vtable; deleting 0063a770; own 17/18; under 0073c668; beside 2	-
+0073c5d0	00759f88	0x6c	0x94	38	50	^,49	-	-	-	ls	vtable; ctors 0063a450; ctors 0063a4a0; deleting 0062f410; own 4/26; beside 2	-
+0073c668	0075a050	0x5c	0x80	34	45	^	-	-	-	same	vtable; ctors 0063a730; deleting 0063a770; base; own 8/8; under 0073c548; beside 1	-
 0073c704	0075a108	-	-	4	4	-	-	-	-	same	vtable; deleting 0064c890; base; own 1/1; beside 1	-
 0073c714	0075a118	-	-	4	4	-	-	-	-	same	vtable; deleting 0064c850; base; own 1/1; beside 2	-
 0073c724	0075a128	-	-	4	4	-	-	-	-	ls	vtable; dtor 0064c320; deleting 0064c610; own 1/3; beside 2	-
 0073c738	0075a13c	-	-	4	4	-	-	-	-	same	vtable; deleting 0065b870; base; own 1/1; beside 2	-
 0073c748	0075a14c	-	-	4	4	-	-	-	-	same	vtable; deleting 0065b8f0; base; own 1/1; beside 2	-
 0073c760	0075a168	-	-	45	56	^	-	-	-	same	vtable; deleting 0065a950; base; own 6/6; beside 2	-
-0073c830	0075a270	-	-	4	4	-	-	-	-	same	read: the first of the looks' global arrays in both (0x65b970, 0x66d710); deletes its objects; base; beside 2	-
-0073c840	0075a280	0x14	-	4	4	-	-	-	-	e2150	read: the second of them (0x65ba20, 0x66d7b0); beside 2	-
-0073c850	0075a290	-	-	4	4	-	-	-	-	same	read: the third (0x65bad0, 0x66d8d0); calls its objects' slot 4; base; beside 1	-
-0073c880	0075a2a0	-	-	4	4	-	-	-	-	same	vtable; deleting 00669630; base; own 1/1	-
--	0075a2bc	-	-	-	4	-	-	-	-	-	-	a map in the looks, its values counted references (0x67e3f0); the first game's there, Class_0073c89c, held two each
+0073c830	0075a270	-	-	4	4	-	-	-	-	same	read: the first of the looks' global arrays in both (0x65b970, 0x66d710); deletes its objects; vtable; deleting 006692c0; base; own 1/1; beside 2	-
+0073c840	0075a280	0x14	-	4	4	-	-	-	-	e2150	read: the second of them (0x65ba20, 0x66d7b0); vtable; deleting 00669330; own 1/1; beside 2	-
+0073c850	0075a290	-	-	4	4	-	-	-	-	same	read: the third (0x65bad0, 0x66d8d0); calls its objects' slot 4; vtable; deleting 006693b0; base; own 1/1; beside 1	-
+0073c880	0075a2a0	-	-	4	4	-	-	-	-	same	vtable; deleting 00669630; base; own 1/1; beside 1	-
+0073c89c	0075a2bc	-	-	4	4	-	-	-	-	ls	vtable; deleting 00669200; own 1/3; beside 1	-
 -	0075a2d4	-	-	-	4	-	-	-	-	-	-	an array of arrays, 20 bytes each (0x67e690); the text's drawing
-0073c8c0	0075a2e4	-	-	4	4	-	-	-	-	same	vtable; base; beside 1	-
-0073c8d0	0075a2f8	-	-	33	44	16-19,21,26-27,30-33	-	-	-	none	vtable; ctors 0065efc0; deleting 0065f000; dtor 0065f090; own 13/14; beside 2	-
+0073c8c0	0075a2e4	-	-	4	4	-	-	-	-	same	vtable; deleting 00669540; base; own 1/1; beside 1	-
+0073c8d0	0075a2f8	-	-	33	44	16-19,21,26-27,30-33	-	-	-	none	vtable; ctors 0065efc0; deleting 0065f000; dtor 0065f090; own 14/14; beside 2	-
 0073c954	0075a3a8	-	-	4	4	-	-	-	-	same	vtable; deleting 006695b0; base; own 1/1; part of 0073c8d0; beside 1	-
 -	0075a3b8	-	-	-	4	-	-	-	-	-	-	a map of plain values (0x67e6f0); made by 0x6745b0, the text's drawing
 -	0075a3cc	-	-	-	4	-	-	-	-	-	-	an array of arrays, 20 bytes each (0x67e770); made by 0x6745b0, the text's drawing
 -	0075a3dc	-	-	-	4	-	-	-	-	-	-	an array of plain values (0x67e8f0); made by 0x6745b0, the text's drawing
--	0075a3ec	-	-	-	4	-	-	-	-	-	-	an array of plain values (0x67e8b0); made by 0x6745b0, the text's drawing
+0073c974	0075a3ec	-	-	4	4	-	-	-	-	same	vtable; deleting 006696b0; base; own 1/1	-
 -	0075a408	-	-	-	4	-	-	-	-	-	-	an array of arrays, 20 bytes each (0x67e930); the text's drawing
 0073c9f8	0075a420	0x44	0x68	37	48	^	-	-	-	same	vtable; deleting 00669990; dtor 0066a240; base; own 13/13; under 0073ca8c; beside 1	-
-0073ca8c	0075a4e0	0x64	0x88	37	48	^	-	-	-	same	vtable; deleting 0066a240; base; own 6/7; beside 2	-
+0073ca8c	0075a4e0	0x64	0x88	37	48	^	-	-	-	same	vtable; ctors 0066a300; deleting 0066a240; base; own 7/7; beside 2	-
 0073cb20	0075a5a0	-	-	4	4	-	-	-	-	same	vtable; deleting 0066b670; base; own 1/1; part of 0073ca8c; beside 2	-
 0073cb70	0075a5fc	-	-	4	4	-	-	-	-	same	vtable; base; beside 2	-
 0073cbc0	0075a648	0xb0	0xb0	5	5	-	-	-	-	same	vtable; deleting 00670e20; base; own 5/5; beside 2	-
@@ -377,9 +377,9 @@ e2150	lostsouls	size	size_ls	slots	slots_ls	added	removed	moved	overrides	base	e
 0073cd00	0075a788	-	-	4	4	-	-	-	-	same	vtable; deleting 006a0570; base; own 1/1; beside 2	-
 0073cd10	0075a798	-	-	4	4	-	-	-	-	same	vtable; deleting 006a0110; base; own 1/1; beside 1	-
 -	0075a7a8	-	-	-	4	-	-	-	-	-	-	a map from strings to plain values (0x6b7770)
-0073cd20	0075a7b8	-	-	4	4	-	-	-	-	ls	read: 0x6a01a0 and 0x6b75a0 let go of what each entry holds at +0x14; 0075a7a8 has nothing there; deleting 006a01a0; own 1/3; beside 1; !vtable 0075a7a8	-
-0073cd30	0075a7c8	-	-	4	4	-	-	-	-	ls	read: 0x6a0270 and 0x6b7650, the same at +0x2c; deleting 006a0270; own 1/3; beside 2; !vtable 0075a7b8	-
-0073cd40	0075a7d8	-	-	4	4	-	-	-	-	same	read: 0x6a03b0 and 0x6b7800, each entry two strings; base; beside 2	-
+0073cd20	0075a7b8	-	-	4	4	-	-	-	-	ls	read: 0x6a01a0 and 0x6b75a0 let go of what each entry holds at +0x14; 0075a7a8 has nothing there; vtable; deleting 006a01a0; own 1/3; beside 1	-
+0073cd30	0075a7c8	-	-	4	4	-	-	-	-	ls	read: 0x6a0270 and 0x6b7650, the same at +0x2c; vtable; deleting 006a0270; own 1/3; beside 2	-
+0073cd40	0075a7d8	-	-	4	4	-	-	-	-	same	read: 0x6a03b0 and 0x6b7800, each entry two strings; vtable; deleting 006a03b0; base; own 1/1; beside 2	-
 0073cd50	0075a7e8	-	-	4	4	-	-	-	-	same	vtable; deleting 006a0440; base; own 1/1; beside 2	-
 0073cd64	0075a7fc	-	-	4	4	-	-	-	-	same	vtable; deleting 006a0630; base; own 1/1; beside 2	-
 0073cd78	0075a810	-	-	4	4	-	-	-	-	none	vtable; dtor 0069f980; deleting 006a0040; own 3/3; beside 2	-
@@ -410,12 +410,12 @@ e2150	lostsouls	size	size_ls	slots	slots_ls	added	removed	moved	overrides	base	e
 0073d0dc	0075ab94	-	-	4	4	-	-	-	-	same	vtable; deleting 006fdea0; base; own 1/1; beside 2	-
 0073d0ec	0075aba4	-	-	4	4	-	-	-	-	same	vtable; deleting 006fde20; base; own 1/1; beside 2	-
 0073d0fc	0075abb4	-	-	4	4	-	-	-	-	same	vtable; deleting 006fdd90; base; own 1/1; beside 2	-
-0073d10c	0075abc4	-	-	4	4	-	-	-	-	same	vtable; dtor 006f6940; deleting 006fdcb0; base; own 1/1; beside 2	-
+0073d10c	0075abc4	-	-	4	4	-	-	-	-	same	vtable; dtor 006f6940; dtor 006f7300; deleting 006fdcb0; base; own 1/1; beside 2	-
 0073d11c	0075abd4	-	-	4	4	-	-	-	-	none	vtable; deleting 006fd800; own 3/3; beside 2	-
 0073d138	0075abf0	-	-	6	6	-	-	-	-	none	vtable; ctors 006ffb60; deleting 006ef080; own 6/6; beside 2	-
 0073d150	0075ac08	-	-	6	6	-	-	-	-	none	vtable; ctors 006ffbe0; deleting 006ef080; own 6/6; beside 2	-
 0073d16c	0075ac24	-	-	4	4	-	-	-	-	none	vtable; ctors 006ffce0; deleting 006ef080; own 3/3; beside 2	-
-0073d17c	0075ac34	-	-	4	4	-	-	-	-	none	read: the array of narrow strings (0x5246a0 and 0x525ea0 read one); vtable; ctors 006fff60; deleting 006fff80; own 3/4; beside 1; !ctors 006fffd0	the narrow strings'; the UTF-16 ones' is Class_0075ac44
+0073d17c	0075ac34	-	-	4	4	-	-	-	-	none	read: the array of narrow strings (0x5246a0 and 0x525ea0 read one); vtable; ctors 006fff60; own 3/4; beside 1; !ctors 006fffd0; !deleting 007181f0	the narrow strings'; the UTF-16 ones' is Class_0075ac44
 -	0075ac44	-	-	-	4	-	-	-	-	-	-	an array of UTF-16 strings: 0x525ff0 reads it, 0x526130 writes it; the first game's strings were narrow
 00751c80	00770c10	-	-	4	4	-	-	-	-	same	vtable; dtor 0061b690; base; own 1/1; beside 1	-
 00751c90	00770c20	-	-	4	4	-	-	-	-	same	vtable; dtor 0061b700; base; own 1/1; beside 2	-
@@ -429,10 +429,8 @@ e2150	lostsouls	size	size_ls	slots	slots_ls	added	removed	moved	overrides	base	e
 00751d10	00770ca0	-	-	4	4	-	-	-	-	same	vtable; dtor 0061e990; base; own 1/1; beside 1	-
 00732674	-	-	-	4	-	-	-	-	-	-	-	-
 00739eac	-	-	-	4	-	-	-	-	-	-	-	-
+0073b310	-	0x48	-	42	-	-	-	-	-	-	-	a control on Class_0073badc; Lost Souls has Class_00758a60 for it and for 0073bcb0, which is in the line of the pair
 0073bc08	-	-	-	42	-	-	-	-	-	-	-	a control on Class_0073badc made by 0x652020; its counterpart 0x661fe0 makes a Class_00758a60 (0073b310's)
-0073bcb0	-	-	-	42	-	-	-	-	-	-	-	a control on Class_0073badc made by 0x6596e0; its counterpart 0x669fa0 makes a Class_00758a60 (0073b310's)
 0073c6f4	-	-	-	4	-	-	-	-	-	-	-	-
 0073c860	-	-	-	4	-	-	-	-	-	-	-	a map of strings of the looks (0x669420); Lost Souls' looks have none
 0073c870	-	-	-	4	-	-	-	-	-	-	-	a map of strings of the looks (0x6694b0); Lost Souls' looks have none
-0073c89c	-	-	-	4	-	-	-	-	-	-	-	a map of the looks with two counted references each; Lost Souls has Class_0075a2bc there, with one
-0073c974	-	-	-	4	-	-	-	-	-	-	-	an array of plain values in the text's drawing (0x6696b0), which Lost Souls does otherwise
