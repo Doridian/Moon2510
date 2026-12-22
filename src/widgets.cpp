@@ -469,50 +469,6 @@ Class_0073b5e8 *Class_0073b5e8::FUN_006309a0(unsigned flags)
     return this;
 }
 
-int Class_0073b5e8::FUN_00630a10(unsigned flags, const RECT *rect, Class_0073c8d0 *window, int id,
-                                 Class_0073c898 *look)
-{
-    if (!look)
-        look = DAT_00a3d2ec[17];
-    Class_0073c898 *full = DAT_00a3d2ec[*look->held_values(0, 2)];
-    unsigned where = in_pixels(flags);
-    if (!FUN_0062b080(bits(flags), rect, look, window, id, where))
-        return 0;
-    RECT whole = this->rect();
-    int start = width(look->held_piece(0, 3)) + field_20.left;
-    int end = field_20.right - width(look->held_piece(0, 4));
-    end -= start;
-    field_7c = end;
-    Class_0073c0b0 *part = new_part<Class_0073c0b0>();
-    take(field_68, part);
-    return part->put(this, start, whole.top, start, whole.bottom, full);
-}
-
-// The full part made again, as much of the bar as share
-__forceinline void Class_0073b5e8::fill(float share)
-{
-    RECT old = field_68->rect();
-    Class_0073c898 *look = field_68->field_1c;
-    Class_0073c0b0 *part = new_part<Class_0073c0b0>();
-    take(field_68, part);
-    part->put(this, old.left, old.top, (int)(field_7c * share + old.left), old.bottom, look);
-}
-
-void Class_0073b5e8::FUN_00630c60(int low, int high)
-{
-    field_6c = low;
-    field_70 = high;
-    fill((float)field_74 / (high - low));
-}
-
-void Class_0073b5e8::FUN_00630d40(int value)
-{
-    if (field_74 != value) {
-        field_74 = value;
-        fill((float)value / (field_70 - field_6c));
-    }
-}
-
 // --- controls with scroll bars ------------------------------------------------
 
 Class_0073c134 *Class_0073c134::FUN_00630e60()
@@ -1491,6 +1447,8 @@ void Class_0073b8b0::FUN_006350c0()
 {
     field_cc.FUN_0063b4f0(0, -1, 1);
     field_78.FUN_004095a0(0, -1, 1);
+    field_8c.LS_0067ece0(0, -1, 1);
+    field_b4.FUN_0063acb0(0, -1, 1);
     field_a0.FUN_0063acb0(0, -1, 1);
     field_e0 = 0;
     field_c8 = -1;
@@ -2136,8 +2094,8 @@ void Class_0073b97c::FUN_00637b10()
         OpenClipboard(g_hMainWindow);
         EmptyClipboard();
         HGLOBAL block = GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE,
-                                    lines - field_7c + field_80 + 1);
-        char *to = (char *)GlobalLock(block);
+                                    (lines - field_7c + field_80) * sizeof(WCHAR) + sizeof(WCHAR));
+        WCHAR *to = (WCHAR *)GlobalLock(block);
         int out = 0;
         for (int from = field_7c; from < field_80; from++, out++) {
             if (field_8c.own_char(from) != '\n')
@@ -2150,7 +2108,7 @@ void Class_0073b97c::FUN_00637b10()
         }
         to[out] = 0;
         GlobalUnlock(block);
-        SetClipboardData(CF_TEXT, block);
+        SetClipboardData(CF_UNICODETEXT, block);
         CloseClipboard();
     }
 }
@@ -2465,7 +2423,7 @@ int Class_0073b744::FUN_00638f70(int x, int y, int keys)
 {
     if (field_74)
         return field_74->FUN_00667c90(x, y, keys);
-    return 0;
+    return -1;
 }
 
 int Class_0073b744::FUN_00638fa0(int key, int b)
@@ -2813,14 +2771,7 @@ Class_0073c548 *Class_0073c548::FUN_0063a770(unsigned flags)
 
 __forceinline void Class_0073c5d0::construct()
 {
-    FUN_0065efc0();
-    field_58.field_0 = 0;
-    field_58.init();
-    field_5c = 0;
-    field_60 = 0;
-    field_6c = 0;
-    field_74 = 0;
-    construct_window_array(&field_78);
+    FUN_00626d60();
     field_90 = 0;
 }
 

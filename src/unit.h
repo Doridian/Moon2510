@@ -538,6 +538,7 @@ public:
     // faces
     virtual void FUN_00547380(int what, int x, int y, int layer, int facing);
 
+    void LS_005477a0(const Type_004127b0 *position);    // its position set, nothing else
     int FUN_00547c50(int x, int y, int layer);  // the height of the ground at a tile
     int LS_0054c0a0();                 // its +0x6c
 
@@ -720,6 +721,8 @@ public:
     Class_0072b6fc *LS_00414f10(unsigned kinds, int radius);    // 80: the nearest artefact of
                                         // the kinds, by its values' +0x60
     Class_0072b6fc *LS_00414330(BYTE kinds, int radius);    // 79: what to fire at
+    void FUN_004136b0(int kinds, int players, int layers, const Type_004127b0 *position,
+                     int radius);       // 70: DAT_0075e160 filled
     int LS_004136c0(int a, int b, int c, int d);    // 71: slot 70 from its own position
     void FUN_0040fd00(int x, int y, int a);
     int LS_0040e020();                  // +0xd0
@@ -908,7 +911,6 @@ public:
 
     void FUN_00535630();                // made: its name its production record's, or its
                                         // entries' names together
-    void LS_005361f0();                 // FUN_0040c300, by a jump
     const WCHAR *LS_00538140();         // its name
     void LS_00536480(int event, int a, int b);  // an event of its script's
     void FUN_00536180(Class_00731024 *commands);    // slot 361: its script's commands added

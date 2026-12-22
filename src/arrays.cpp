@@ -272,7 +272,8 @@ void Class_00730a58::FUN_004741c0(int size, int grow, int release)
 template <class A>
 __forceinline void write_sizes(Class_0073d078 *stream, A *array)
 {
-    write_value(stream, array->field_8);
+    int size = array->field_8;
+    stream->FUN_006f4990(&size, sizeof size);
     write_value(stream, array->field_10);
 }
 
@@ -317,13 +318,13 @@ int Class_00733bc4::FUN_004d1bb0(Class_0073d078 *stream)
 {
     int size = 0;
     int grow = 0;
-    read_word(stream, &size);
-    read_word(stream, &grow);
+    read_value(stream, size);
+    read_value(stream, grow);
     array_set_size(this, 0, grow, 1);
     for (int i = 0; i < size; i++) {
         Type_0046ae60 message;
-        read_word(stream, &message.field_0);
-        read_word(stream, &message.field_4);
+        read_value(stream, message.field_0);
+        read_value(stream, message.field_4);
         int index = field_8;
         FUN_0046ae60(index + 1, -1, 1);
         field_4[index] = message;
@@ -346,15 +347,15 @@ int Class_00730a58::FUN_004739d0(Class_0073d078 *stream)
 {
     int size = 0;
     int grow = 0;
-    read_word(stream, &size);
-    read_word(stream, &grow);
+    read_value(stream, size);
+    read_value(stream, grow);
     array_set_size(this, 0, grow, 1);
     for (int i = 0; i < size; i++) {
         Type_00473630 money;
-        read_word(stream, &money.field_0);
-        read_word(stream, &money.field_4);
-        read_word(stream, &money.field_8);
-        read_word(stream, &money.field_c);
+        read_value(stream, money.field_0);
+        read_value(stream, money.field_4);
+        read_value(stream, money.field_8);
+        read_value(stream, money.field_c);
         int index = field_8;
         FUN_004741c0(index + 1, -1, 1);
         field_4[index] = money;

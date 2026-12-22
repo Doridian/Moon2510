@@ -14,6 +14,8 @@
 #include "vehicle731b44.h"
 #include "level.h"
 #include "terrain.h"
+#include "command.h"
+#include "keys.h"
 
 extern "C" Class_0073d150 *DAT_00781414;    // the object it shows, held
 extern "C" int __stdcall FUN_006be830(int x, int y, const RECT *edges);   // src/terrain.cpp's
@@ -536,11 +538,6 @@ extern "C" void __cdecl FUN_00408c50(LSType_00715ff0 *out, const WCHAR *format, 
 extern "C" int DAT_0074119c;                // how many resources a load is,
 extern "C" int DAT_007411a0;                // and its worth
 
-// A static text made and looked up, both once
-#define FORMAT(text, guard, bit, destroyed, key)                               \
-    START_STATIC(text, guard, bit, destroyed)                                  \
-    look_up_once(text, key);
-
 // The texts of several objects: how many they are, their hit points, and
 // their damage unless it's -1
 void Class_00733ce4::FUN_004d9630(int count, int hp, int, int damage)
@@ -810,4 +807,222 @@ void Class_00733ce4::FUN_004d6b80(int own)
 {
     field_1d8 = 4;
     show_place(this, own);
+}
+
+// --- its tips and its orders ------------------------------------------------
+
+extern "C" int DAT_00746580;                // interface.ShowShortcutsInToolTips,
+extern "C" int DAT_00746584;                // and ShowOtherToolTips
+extern "C" const char *DAT_00746594[4];     // the keys of its orders' buttons' tips,
+extern "C" int DAT_007465a4[4];             // and their commands
+extern "C" LSType_00715ff0 DAT_00781168[4]; // those tips' texts
+extern "C" BYTE DAT_00781178;
+extern "C" Type_004589d0 *__stdcall FUN_00458a60(int type);     // a command's type, or 0
+
+extern "C" void FUN_004e38d0()
+{
+    for (int i = 4; --i >= 0;) {
+        DAT_00781168[i].release();
+        DAT_00781168[i].field_0 = 0;
+    }
+}
+
+// The four tips of its orders' buttons, made once
+void Class_00733ce4::FUN_004e3520()
+{
+    int on = tabs()->current() && tabs()->current() == this && !DAT_00781454;
+    if (!DAT_00746584 || !DAT_00746574 || (field_1d8 != 1 && field_1d8 != 2))
+        return;
+    int i;
+    if (!(DAT_00781178 & 1)) {
+        DAT_00781178 |= 1;
+        for (i = 0; i < 4; i++) {
+            DAT_00781168[i].field_0 = 0;
+            DAT_00781168[i].init();
+        }
+        atexit(FUN_004e38d0);
+    }
+    if (field_e0[0])
+        return;
+    START_STATIC(DAT_00781164, DAT_00781178, 2, FUN_004e38a0)
+    START_STATIC(DAT_00781160, DAT_00781178, 4, FUN_004e3870)
+    for (i = 0; i < 4; i++) {
+        if (!(&field_114)[i])
+            continue;
+        look_up_once(DAT_00781168[i], DAT_00746594[i]);
+        DAT_00781164.ref(&DAT_00781168[i]);
+        if (DAT_00746580) {
+            int place = DAT_0075e3c8[DAT_007465a4[i]];
+            if (place != -1 && DAT_0075eb70[place].field_0 && DAT_0075eb70[place].field_4) {
+                FUN_00408990(place, DAT_0075eb70[place].field_4, DAT_0075eb70[place].field_8,
+                             &DAT_00781160, 1);
+                DAT_00781164.append(L"\n");
+                DAT_00781164.append(DAT_00781160.field_0->field_c);
+            }
+        }
+        Class_0073c668 *tip = new_tip();
+        tip->FUN_0063a7c0(DAT_00781164.field_0->field_c, (&field_114)[i], 0, 0, 0);
+        if (!on)
+            tip->FUN_0063ac10(0);
+        assign_window(field_e0[i], tip);
+    }
+}
+
+// Its tips made again: the commands', and the picture's while the texts
+// aren't shown
+void Class_00733ce4::FUN_004e3940()
+{
+    int i;
+    CLOSE_TIPS_CALLED(field_14c)
+    close_tip_called(field_dc);
+    for (i = 0; i < 4; i++)
+        close_tip_called(field_e0[i]);
+    int on = tabs()->current() && tabs()->current()->FUN_00404110() == 1 && !DAT_00781454;
+    int count = field_160.field_8;
+    for (i = 0; i < count; i++) {
+        Class_0073c668 *tip;
+        if (field_160.field_4[i]) {
+            tip = new_tip();
+            tip->FUN_0063a7c0(field_174.field_4[i].field_0->field_c, field_134.field_4[i], 0, 0, 0);
+            if (!on)
+                tip->FUN_0063ac10(0);
+            int index = field_14c.field_8;
+            field_14c.FUN_0063b4f0(index + 1, -1, 1);
+            Class_0073c668 *&slot = field_14c.field_4[index];
+            Class_0073c668 *old = slot;
+            slot = tip;
+            if (tip)
+                tip->field_4++;
+            if (old)
+                old->FUN_00462c20();
+        } else {
+            int index = field_14c.field_8;
+            field_14c.FUN_0063b4f0(index + 1, -1, 1);
+            Class_0073c668 *&slot = field_14c.field_4[index];
+            Class_0073c668 *old = slot;
+            slot = 0;
+            if (old)
+                old->FUN_00462c20();
+        }
+    }
+    if (DAT_00781450 && field_94 && field_a0.field_0->field_8) {
+        LSType_00715ff0 empty;
+        empty.init();
+        field_98->FUN_0062b8c0(&empty);
+        empty.release();
+        RECT rect = { 0, 0, 0, 0 };
+        field_94->FUN_00667850(&rect);
+        Class_0073c668 *tip = new_tip();
+        tip->FUN_0063a7c0(field_a0.field_0->field_c, field_94, 1, 0, 0);
+        if (!on)
+            tip->FUN_0063ac10(0);
+        assign_window(field_dc, tip);
+    }
+    FUN_004e3520();
+}
+
+// The list of the object's orders filled, and the one it carries out chosen
+void Class_00733ce4::FUN_004d7ef0()
+{
+    START_STATIC(DAT_007813c4, DAT_007813c8, 1, FUN_004d80c0)
+    field_110->FUN_006350c0();
+    if (!DAT_00781414)
+        return;
+    Class_0072bca8 &orders = ((Class_0072b6fc *)DAT_00781414)->field_dc;
+    field_1e0 = orders.field_8;
+    field_1e4 = ((Class_0072b6fc *)DAT_00781414)->field_f0;
+    field_1e8 = ((Class_0072b6fc *)DAT_00781414)->field_d8 & 8;
+    for (int i = 0; i < field_1e0; i++) {
+        FUN_004d80f0((Class_00730aec *)DAT_00781414, orders.field_4[i], &DAT_007813c4);
+        field_110->add_last(DAT_007813c4.field_0->field_c);
+    }
+    if (field_1e0 > 0 && field_1e8) {
+        FORMAT(DAT_007813c0, DAT_007813c8, 2, FUN_004d8090, "translateInterfaceOrderListRepeat")
+        DAT_007813c4.ref(&DAT_007813c0);
+        field_110->add_last(DAT_007813c4.field_0->field_c);
+    }
+    if (field_1e4 >= 0)
+        field_110->FUN_00634dc0(field_1e4);
+}
+
+// An order's text: its name, and by its type its target or its places,
+// counted from the level's corner
+void Class_00733ce4::FUN_004d80f0(Class_00730aec *object, Class_0072dd94 *order,
+                                  LSType_00715ff0 *text)
+{
+    START_STATIC(LSDAT_007a25a0, DAT_007813bc, 1, FUN_004d8c20)
+    START_STATIC(DAT_007813b4, DAT_007813bc, 2, FUN_004d8bf0)
+    RECT level = object->FUN_00477690()->FUN_004c82b0()->field_8;
+    empty_text(*text);
+    int index = field_1f0->FUN_00477e00(order->field_c);
+    if (index != -1) {
+        Type_0047ae00 *command = &field_1f0->field_4[index];
+        if (command->field_1c.field_0->field_8)
+            text->ref(&command->field_1c);
+        else
+            text->ref(&command->field_14);
+    } else
+        look_up_text(text, "translateCommandDefault");
+    Type_004589d0 *type = FUN_00458a60(order->field_c);
+    if (!type) {
+        look_up_text(text, "translateCommandDefault");
+        return;
+    }
+    switch (type->field_6) {
+    case 3:
+        if (!order->field_24)
+            return;
+        if ((order->field_24->FUN_00404110() & 0x101) == 0x101) {
+            if ((order->field_24->FUN_00404110() & 0x400101) == 0x400101)
+                DAT_007813b4.ref(&((Class_0073619c *)order->field_24)->field_118);
+            else
+                name_of(((Class_00730aec *)order->field_24)->field_c, DAT_007813b4);
+            LSDAT_007a25a0.ref(text);
+            FORMAT(DAT_007813b0, DAT_007813bc, 4, FUN_004d8bc0, "translateCommandFormatObject")
+            FUN_00408c50(text, DAT_007813b0.field_0->field_c, LSDAT_007a25a0.field_0->field_c,
+                         DAT_007813b4.field_0->field_c);
+        } else {
+            int x = HIBYTE(((Class_00730aec *)order->field_24)->field_24.field_0);
+            int y = HIBYTE(((Class_00730aec *)order->field_24)->field_24.field_2);
+            LSDAT_007a25a0.ref(text);
+            FORMAT(DAT_007813ac, DAT_007813bc, 8, FUN_004d8b90, "translateCommandFormatPoint")
+            FUN_00408c50(text, DAT_007813ac.field_0->field_c, LSDAT_007a25a0.field_0->field_c,
+                         x - level.left, y - level.top);
+        }
+        return;
+    case 4: {
+        LSDAT_007a25a0.ref(text);
+        FORMAT(DAT_007813a8, DAT_007813bc, 0x10, FUN_004d8b60, "translateCommandFormatPoint")
+        FUN_00408c50(text, DAT_007813a8.field_0->field_c, LSDAT_007a25a0.field_0->field_c,
+                     order->field_10[0] - level.left, order->field_10[1] - level.top);
+        return;
+    }
+    case 5: {
+        unsigned id = order->field_1c;
+        if (id != -1 && id >> 16 < (unsigned)DAT_00767ac0.field_4.field_8
+            && (id & 0xffff) < DAT_00767ac0.field_4.field_4[id >> 16].field_c) {
+            LSDAT_007a25a0.ref(text);
+            name_of(order->field_1c, DAT_007813b4);
+            FORMAT(DAT_007813a4, DAT_007813bc, 0x20, FUN_004d8b30,
+                   "translateCommandFormatObjectAtPoint")
+            FUN_00408c50(text, DAT_007813a4.field_0->field_c, LSDAT_007a25a0.field_0->field_c,
+                         DAT_007813b4.field_0->field_c, order->field_10[0] - level.left,
+                         order->field_10[1] - level.top);
+        } else {
+            LSDAT_007a25a0.ref(text);
+            FORMAT(DAT_007813a0, DAT_007813bc, 0x40, FUN_004d8b00, "translateCommandFormatPoint")
+            FUN_00408c50(text, DAT_007813a0.field_0->field_c, LSDAT_007a25a0.field_0->field_c,
+                         order->field_10[0] - level.left, order->field_10[1] - level.top);
+        }
+        return;
+    }
+    case 6: {
+        LSDAT_007a25a0.ref(text);
+        FORMAT(DAT_0078139c, DAT_007813bc, 0x80, FUN_004d8ad0, "translateCommandFormatTwoPoints")
+        FUN_00408c50(text, DAT_0078139c.field_0->field_c, LSDAT_007a25a0.field_0->field_c,
+                     order->field_10[0] - level.left, order->field_10[1] - level.top,
+                     order->field_10[3] - level.left, order->field_10[4] - level.top);
+        return;
+    }
+    }
 }

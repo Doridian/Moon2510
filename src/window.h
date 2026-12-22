@@ -454,7 +454,8 @@ public:
     virtual unsigned FUN_0049bd90_s13();    // the caret and what's selected
     virtual int FUN_00667a00(int x, int y);     // whether a point is on it
     virtual Class_0073c8d0 *FUN_00667ca0(int x, int y);     // it or its child at a point, or 0
-    virtual int LS_00671830(int a, int b);      // its frame's images made
+    virtual int LS_00671830(Class_0073c8bc *made, const Class_0073c8bc *of);     // its
+                                        // frame's images made, or another's taken
     virtual int LS_006745b0(int a, int b);      // its text's
     virtual int LS_00404440();
     virtual int LS_004082b0();          // whether its text scrolls (field_34)
@@ -513,7 +514,6 @@ public:
     class Class_0073c8ac *LS_0063be90(int line, int index);     // the character after this one, or 0
     int LS_0063bef0(Class_0073c8ac *character);     // scrolled up to it if it's below: whether it
                                         // still is
-    void LS_0067a8b0(int how);          // and its children's
     void LS_0067a900();                 // its text scrolled so that its last line ends at its top,
     void LS_0067a980();                 // its first starts at its bottom
     void LS_0067db50(DWORD now, int from);  // or on, as long as it does
@@ -727,7 +727,9 @@ public:
     virtual int FUN_0062aff0(int message, int id, int param);   // a control's message: Windows'
                                         // (WM_LBUTTONDOWN, WM_HSCROLL, ...), the control's id and
                                         // the message's parameter
-    virtual void LS_006354d0(int a, int b, int c, int d);
+    // A step of its slide, with one that slides beside it to its end; at_once:
+    // not by its look's steps; from where it is then: as FUN_00629a10's
+    virtual void LS_006354d0(Class_0073c8d0 *beside, int at_once, int across, int down);
 
     Class_0073b1bc *FUN_0062f410(unsigned flags);   // slot 0: the deleting destructor
     __forceinline int show_window(int show)
@@ -799,10 +801,12 @@ public:
     int FUN_00629e80(const RECT *place, int *upright);
     int FUN_00627990();                 // its children closed
     void construct_window();
-    void slid();
-    void FUN_00629a10(int *x, int *y, int step);    // how far to move for a step of its slide,
-                                        // which its look has in hundredths (kind 3)
-    void FUN_00629c80(int *x, int *y);  // and without steps: a tenth of what's left, and one more
+    void hide();
+    void end();
+    // How far to move for a step of its slide, which its look has in hundredths
+    // (kind 3), from this far off where it slides from
+    void FUN_00629a10(int *x, int *y, int step, int across, int down);
+    void FUN_00629c80(int *x, int *y, int across, int down);    // and without steps: a tenth of what's left, and one more
     RECT FUN_00628840(const RECT *rect, Class_0073c898 *look, unsigned style);  // where it is on
                                         // the screen, from a dialog's units
     // Its controls' texts by their ids

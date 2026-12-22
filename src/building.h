@@ -141,6 +141,7 @@ public:
     // 0, or -1
     int FUN_00438150(Class_0073d150 *object, Class_0073d150 *other);
     void FUN_00438ec0();                // the destructor
+    void FUN_0058f7a0(int size, int grow, int release);     // MFC's SetSize
 
     // MFC's RemoveAt with a count of one, inline (0x431650)
     __forceinline void remove_at(int index)
@@ -507,6 +508,7 @@ public:
 
 class Class_0073933c;
 
+class Class_0073a350;
 class Class_0072c744 : public Class_0072b6fc {
 public:
     int FUN_005374f0();                 // its kind (+0xfc)
@@ -675,6 +677,8 @@ public:
     void FUN_0042b080();
     void FUN_0042b0e0(int a, int side);
     void FUN_0042d630(Type_004127b0 *point, int slot);
+    void FUN_0042be60(Class_0073a350 *beam, Class_0072c744 *other);  // one between it and
+                                        // another, kept by the other's place among its two
     void FUN_0042e7a0(Type_004127b0 *point, int *direction, int slot);
     void FUN_0042e850(Type_004127b0 *point, int *direction, int slot);  // the same; -1: the
                                         // next of two, or the other where it can't be stood on
@@ -770,12 +774,14 @@ public:
     void FUN_00430400(int a);           // 334
     void FUN_00434a60(int a);
     int FUN_00434b00();
+    // What a unit that waits is brought, and what it weighs and costs: 0 there
+    // isn't room or money for any, 1 it needs none, 2 for a part, 3 all of it
+    // (src/buildingloads.cpp)
+    BYTE FUN_004324b0(Type_00437b30 *waiting, int room, int money, Type_0054c470 *what,
+                      int *weight, int *cost);
     // Only in Lost Souls (src/buildinglater.cpp)
     int LS_00430bf0(Class_0073619c *vehicle);   // 366: whether a vehicle can come in
     int FUN_00437920(Class_0072b6fc *vehicle, int a, int b);    // its next step, or what to do
-    void LS_004318a0(Class_0072b6fc *object);       // one gone from its +0x2a4
-    Class_0072b6fc *LS_00433130();      // the nearest of its units not at work
-    void LS_004333b0(int *all, int *idle);      // how many it has, and how many not at work
     int LS_00434e50();                  // its recycle percent
     void LS_00434e80();                 // taken down, with those it carries
     void LS_00435120();                 // left where a transport hung it
