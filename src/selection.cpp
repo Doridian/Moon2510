@@ -301,7 +301,7 @@ void Class_00730f90::FUN_0048d690()
             DAT_00757544(&DAT_0076c114, "translateCommandFormPlatoon");
             DAT_00757544(&DAT_0076c110, "translateCommandFormPlatoonDescription");
         }
-        add_command(&field_210, 0x115, DAT_0076c114.field_0->field_c, 0,
+        add_command(&field_210, 0x151, DAT_0076c114.field_0->field_c, 0,
                     DAT_0076c110.field_0->field_c);
     }
     if (field_8->FUN_004c9000() && FUN_0047f7c0()) {

@@ -120,28 +120,33 @@ int Class_00733b90::FUN_004c86b0(int a)
             switch (DAT_0076cfc0.field_4[k].field_0) {
             case 0: {
                 Class_0072dd94 *command = DAT_0076cfc0.field_4[k].field_4;
-                if (command->field_c >= 0x115 && command->field_c <= 0x126) {
+                if (command->field_c >= 0x151 && command->field_c <= 0x167) {
                     switch (command->field_c) {
-                    case 0x115:
-                    case 0x121:
-                    case 0x123:
+                    case 0x151:
+                    case 0x15d:
+                    case 0x15f:
+                    case 0x166:
+                    case 0x167:
                         FUN_004c9910(command, &DAT_0076cfc0.field_4[k].field_8);
                         break;
-                    case 0x116:
-                    case 0x117:
-                    case 0x118:
-                    case 0x119:
-                    case 0x11a:
-                    case 0x11b:
-                    case 0x11c:
-                    case 0x11d:
-                    case 0x11e:
-                    case 0x11f:
-                    case 0x120:
-                    case 0x122:
-                    case 0x124:
-                    case 0x125:
-                    case 0x126:
+                    case 0x152:
+                    case 0x153:
+                    case 0x154:
+                    case 0x155:
+                    case 0x156:
+                    case 0x157:
+                    case 0x158:
+                    case 0x159:
+                    case 0x15a:
+                    case 0x15b:
+                    case 0x15c:
+                    case 0x15e:
+                    case 0x160:
+                    case 0x161:
+                    case 0x162:
+                    case 0x163:
+                    case 0x164:
+                    case 0x165:
                         FUN_004c96e0(command);
                         break;
                     }

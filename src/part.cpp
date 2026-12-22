@@ -327,55 +327,55 @@ int Class_00733b90::FUN_004c96c0(int time)
 int Class_00733b90::FUN_004c96e0(Class_0072dd94 *command)
 {
     switch (command->field_c) {
-    case 0x116:
+    case 0x152:
         field_8->FUN_0046e880(command->field_18);
         return 1;
-    case 0x117:
+    case 0x153:
         field_8->FUN_0046ea90(command->field_18);
         return 1;
-    case 0x118:
+    case 0x154:
         field_8->FUN_0046ec50(command->field_18);
         return 1;
-    case 0x119:
+    case 0x155:
         field_8->FUN_0046f8c0(command->field_18);
         return 1;
-    case 0x11a:
+    case 0x156:
         field_8->FUN_0046f910(command->field_18,
                               (((((command->field_10[3] << 8) + command->field_10[2]) << 8)
                                 + command->field_10[1]) << 8) + command->field_10[0]);
         return 1;
-    case 0x11b:
+    case 0x157:
         if (command->field_24 && (command->field_24->field_4 & 2)
             && (command->field_24->FUN_00404110() & 0x10101) == 0x10101)
             static_cast<Class_0072c744 *>(command->field_24)->FUN_00410d60(
                 command->field_10[0], command->field_10[1], command->field_1c,
                 command->field_20);
         return 1;
-    case 0x11c:
+    case 0x158:
         if (command->field_24 && (command->field_24->field_4 & 2)
             && (command->field_24->FUN_00404110() & 0x10101) == 0x10101)
             static_cast<Class_0072c744 *>(command->field_24)->FUN_00411b30(command->field_18);
         return 1;
-    case 0x124:
-    case 0x125:
+    case 0x160:
+    case 0x161:
         field_8->FUN_00471870(command, this);
         return 1;
-    case 0x126:
+    case 0x162:
         field_8->FUN_00472070(command->field_10[0], command->field_1c);
         return 1;
-    case 0x11d:
+    case 0x159:
         FUN_0046fe00(command->field_10[0], command->field_10[1]);
         return 1;
-    case 0x11e:
+    case 0x15a:
         FUN_0046ff00(command->field_10[0], command->field_10[1]);
         return 1;
-    case 0x11f:
+    case 0x15b:
         FUN_00470000(command->field_10[0], command->field_10[1]);
         return 1;
-    case 0x120:
+    case 0x15c:
         FUN_00470130(command->field_10[0], command->field_10[1], command->field_10[3]);
         return 1;
-    case 0x122:
+    case 0x15e:
         FUN_004ca760(command->field_10[0], command->field_18);
         return 1;
     }
@@ -1323,13 +1323,13 @@ void Class_00733b90::FUN_004ca940()
 int Class_00733b90::FUN_004c9910(Class_0072dd94 *command, Class_0072b384 *objects)
 {
     switch (command->field_c) {
-    case 0x115:
+    case 0x151:
         FUN_004ca340(objects);
         return 1;
-    case 0x121:
+    case 0x15d:
         FUN_004ca660(command->field_10[0], objects);
         return 1;
-    case 0x123:
+    case 0x15f:
         FUN_004ca820(*(GUID *)command->field_10, objects);
         return 1;
     }

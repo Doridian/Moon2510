@@ -173,7 +173,7 @@ static __forceinline void add(Class_00730a68 *orders, const Type_0046b560 *order
 // An entry ordered for a building's part, to a place
 void Class_00730a1c::FUN_00472170(Class_0072b6fc *building, int entry, int x, int y, int angle)
 {
-    Class_0072dd94 *command = make_command(0x124);
+    Class_0072dd94 *command = make_command(0x160);
     command->field_10[0] = x;
     command->field_10[1] = y;
     command->field_10[2] = 0;

@@ -1866,7 +1866,7 @@ void Class_0073ab3c::FUN_0057adf0(Class_0072b6fc *unit, int x, int y, int entry,
 void Class_0073ab3c::FUN_0057b1c0(int x, int y, int entry, int number)
 {
     if (field_44->field_8->field_2c == 3) {
-        Class_0072dd94 *command = make_command(0x124);
+        Class_0072dd94 *command = make_command(0x160);
         command->field_10[0] = x;
         command->field_10[1] = y;
         command->field_10[2] = 0;
@@ -1909,7 +1909,7 @@ static __forceinline Class_0072c744 *numbered(Class_00733b90 *part, int number)
 
 void Class_0073ab3c::FUN_0057ae90(int number, WORD x, WORD y)
 {
-    Class_0072dd94 *command = make_command(0xf9);
+    Class_0072dd94 *command = make_command(0x121);
     command->field_10[0] = (BYTE)x;
     command->field_10[1] = (BYTE)y;
     command->field_10[2] = 0;
@@ -1988,7 +1988,7 @@ int Class_0073ab3c::FUN_0057b690(int unused, int a, int role)
     }
     if (!building)
         return 0;
-    Class_0072dd94 *command = make_command(0x105);
+    Class_0072dd94 *command = make_command(0x12e);
     command->field_10[0] = 1;
     command->field_18 = id;
     command->field_10[1] = 1;

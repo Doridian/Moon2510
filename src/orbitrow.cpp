@@ -102,7 +102,7 @@ void Class_00730a1c::FUN_00471870(Class_0072dd94 *command, Class_00733b90 *part)
                 break;
             last.field_0 = DAT_00767b58.field_4[0].field_0;
             last.field_2 = DAT_00767b58.field_4[0].field_2;
-            Class_0072dd94 *one = make_command(0x124);
+            Class_0072dd94 *one = make_command(0x160);
             one->field_10[0] = (BYTE)DAT_00767b58.field_4[0].field_0;
             one->field_10[1] = (BYTE)DAT_00767b58.field_4[0].field_2;
             one->field_10[2] = 0;

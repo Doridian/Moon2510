@@ -392,12 +392,12 @@ void Class_00733594::FUN_004c1b40(Class_00733b90 *part, int b)
     FUN_00477690()->FUN_004cd3a0(this);
 }
 
-// The commands of types 5 to 0x7c are the script's, as a unit's are
+// The commands of types 5 to 0x8a are the script's, as a unit's are
 // (0x5359e0): whether it has a handler for it
 int Class_00733594::FUN_004c2020(Class_0072dd94 *command)
 {
     field_154 &= 0x7fffffff;
-    if (!command || command->field_c < 5 || command->field_c > 0x7c)
+    if (!command || command->field_c < 5 || command->field_c > 0x8a)
         return 0;
     Class_0073d150 *old = field_150;
     field_150 = command;

@@ -318,7 +318,7 @@ void Class_0073ab3c::FUN_0058dd80(Class_0072c744 *unit)
         if (mount && (upper = mount->FUN_005463a0(0)) != 0 && is_mount_802(upper))
             continue;
         if (first != -1 && (!mount || mount->field_c != first)) {
-            Class_0072dd94 *command = make_command(0x11b);
+            Class_0072dd94 *command = make_command(0x157);
             command->field_10[0] = 1;
             if (second != -1 && (!upper || upper->field_c != second))
                 command->field_10[0] |= 2;
@@ -329,7 +329,7 @@ void Class_0073ab3c::FUN_0058dd80(Class_0072c744 *unit)
             unit->FUN_00477690()->FUN_004c96e0(command);
             release(command);
         } else if (second != -1 && (!upper || upper->field_c != second)) {
-            Class_0072dd94 *command = make_command(0x11b);
+            Class_0072dd94 *command = make_command(0x157);
             command->field_10[0] = 2;
             command->field_10[1] = slot;
             command->field_1c = second;
@@ -1389,7 +1389,7 @@ void Class_0073ab3c::FUN_0057c510(int a)
             if (field_1c8 & 0x40) {
                 int shield = shield_for(field_44, building);
                 if (shield != building->field_a8) {
-                    Class_0072dd94 *command = make_command(0x11c);
+                    Class_0072dd94 *command = make_command(0x158);
                     command->field_18 = shield;
                     hold(command->field_24, (Class_0073d150 *)building);
                     building->FUN_00477690()->FUN_004c96e0(command);
