@@ -7,7 +7,7 @@
   eco.py kinds                        the kinds of script, and per kind the states,
                                       events and slots the scripts fill, with their
                                       arguments
-  eco.py check                        every script in orig/'s archives parsed and
+  eco.py check                        every script of the game's files parsed and
                                       written again byte for byte, and what
                                       docs/SCRIPTS.md says about entering them
                                       checked against each (make eco-check)
@@ -18,7 +18,7 @@ name a native by its index, its address (from build/map/script_bindings.tsv,
 `make script-bindings`) and its name where config/symbols.tsv has one.
 
 `natives` and `check` read the scripts straight out of the archives in
-orig/WDFiles (tools/wd.py). Like everything from the game, what they print
+the game's files (tools/wd.py). Like everything from the game, what they print
 stays out of the repository.
 """
 from __future__ import annotations
@@ -28,16 +28,15 @@ import os
 import struct
 import sys
 from collections import Counter, defaultdict
-from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TypedDict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import game  # noqa: E402
 import symbols  # noqa: E402
 import wd  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent.parent
 MAGIC = 0x004F4345   # "ECO\0", compared by the reader at 0x6d0520
 VERSION = 1          # the only version the reader accepts
 CALL = 0xE8          # call rel32: every native call site
@@ -184,18 +183,9 @@ def validate(s: Script, what: str) -> None:
             raise FormatError(f"{what}: code offset {off} outside the code")
 
 
-def scripts_in_archives() -> Iterator[tuple[str, str, bytes]]:
-    """(archive, member path, bytes) for every .eco in orig/WDFiles."""
-    for p in sorted((ROOT / "orig" / "WDFiles").glob("*.wd")):
-        arc = wd.parse(p.read_bytes(), str(p))
-        for e in arc.entries:
-            if e.path.lower().endswith(b".eco") and (data := arc.member(e)) is not None:
-                yield p.name, e.path.decode("latin-1"), data
-
-
 def load_natives() -> dict[int, tuple[int, int, str, str | None]]:
     """Registration index -> (native address, flag, types, name or None), if make script-bindings has run."""
-    tsv = ROOT / "build" / "map" / "script_bindings.tsv"
+    tsv = game.MAP / "script_bindings.tsv"
     if not tsv.exists():
         return {}
     names = {s.address: s.name for s in symbols.load()}
@@ -267,7 +257,7 @@ def cmd_natives(args: argparse.Namespace) -> None:
     sites: Counter[int] = Counter()
     files: defaultdict[int, set[str]] = defaultdict(set)
     total = 0
-    for arc, path, data in scripts_in_archives():
+    for arc, path, data in wd.files(".eco"):
         s = parse(data, path)
         total += 1
         for _, idx in s.native_relocs:
@@ -343,7 +333,7 @@ class KindTally(TypedDict):
 def cmd_kinds(args: argparse.Namespace) -> None:
     seen: defaultdict[str, KindTally] = defaultdict(
         lambda: KindTally(n=0, states=Counter(), events=defaultdict(Counter), slots=defaultdict(Counter)))
-    for arc, path, data in scripts_in_archives():
+    for arc, path, data in wd.files(".eco"):
         s = parse(data, path)
         k = seen[kind(s) or f"{len(s.handlers)} slots, {len(s.table)} events"]
         k["n"] += 1
@@ -365,7 +355,7 @@ def cmd_kinds(args: argparse.Namespace) -> None:
 def cmd_check(args: argparse.Namespace) -> None:
     n = 0
     kinds: Counter[str] = Counter()
-    for arc, path, data in scripts_in_archives():
+    for arc, path, data in wd.files(".eco"):
         s = parse(data, f"{arc}:{path}")
         validate(s, f"{arc}:{path}")
         if s.pack() != data:

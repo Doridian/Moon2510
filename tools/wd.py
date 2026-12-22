@@ -38,6 +38,7 @@ from pathlib import Path
 from typing import Any, overload
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import game  # noqa: E402
 import zlib_check  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -239,6 +240,40 @@ def parse(data: bytes, what: str = "archive") -> Archive:
     return arc
 
 
+def installed() -> list[Path]:
+    """The game's archives (tools/game.py), by name."""
+    return sorted((game.THIS.orig / "WDFiles").glob("*.wd"))
+
+
+def members(want: Callable[[bytes], bool]) -> Iterator[tuple[str, Entry, bytes]]:
+    """(archive, entry, contents) of every member of the game's archives whose
+    path is wanted, then the same of every loose file: its directory, and an
+    entry with the path the index gives it (docs/FORMATS.md, "The index")."""
+    for p in installed():
+        arc = parse(p.read_bytes(), str(p))
+        for e in arc.entries:
+            if want(e.path) and (data := arc.member(e)) is not None:
+                yield p.name, e, data
+    for p in sorted(game.THIS.orig.rglob("*")):
+        rel = p.relative_to(game.THIS.orig)
+        path = str(rel).replace("/", "\\").encode("latin-1")
+        if not want(path) or not p.is_file():
+            continue
+        data = p.read_bytes()
+        if (got := read_header(data, str(rel))) is not None:
+            h, start = got
+            body = _inflate(data[start:], str(rel)) if h.flags & COMPRESSED else data[start:]
+            yield str(rel.parent), Entry(path, h.flags, start, len(data) - start, len(body), h.name, h.value, h.id), body
+        else:
+            yield str(rel.parent), Entry(path, 0, 0, len(data), len(data)), data
+
+
+def files(ending: str) -> Iterator[tuple[str, str, bytes]]:
+    """(archive or directory, path, contents) of every file of the game with that ending."""
+    for where, e, data in members(lambda p: p.lower().endswith(ending.encode())):
+        yield where, _s(e.path), data
+
+
 class Deflate113:
     """zlib 1.1.3's compress2, built once into build/zlib/."""
 
@@ -387,7 +422,7 @@ def cmd_build(args: argparse.Namespace) -> None:
 
 
 def cmd_check(args: argparse.Namespace) -> None:
-    paths = args.archives or sorted(str(p) for p in (ROOT / "orig" / "WDFiles").glob("*.wd"))
+    paths = args.archives or [str(p) for p in installed()]
     if not paths:
         raise SystemExit("wd: no archives (make import first)")
     deflate = Deflate113()
@@ -542,7 +577,7 @@ def main() -> None:
     s.add_argument("archives", nargs="+")
     s = sub.add_parser("extract")
     s.add_argument("archives", nargs="+")
-    s.add_argument("-o", "--output", default=str(ROOT / "dump" / "wd"))
+    s.add_argument("-o", "--output", default=str(game.THIS.dump / "wd"))
     s = sub.add_parser("build")
     s.add_argument("manifest")
     s.add_argument("-o", "--output", required=True)
@@ -550,9 +585,9 @@ def main() -> None:
     s.add_argument("archives", nargs="*")
     s = sub.add_parser("resolve")
     s.add_argument("names", nargs="+")
-    s.add_argument("--root", default=str(ROOT / "orig"))
+    s.add_argument("--root", default=str(game.THIS.orig))
     s = sub.add_parser("overrides")
-    s.add_argument("--root", default=str(ROOT / "orig"))
+    s.add_argument("--root", default=str(game.THIS.orig))
     args = ap.parse_args()
     try:
         {"list": cmd_list, "extract": cmd_extract, "build": cmd_build, "check": cmd_check,

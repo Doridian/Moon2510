@@ -66,10 +66,11 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import eco  # noqa: E402
+import game  # noqa: E402
 import wd  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "build" / "eco"
+OUT = game.THIS.build / "eco"
 # The compiler's helpers: registered with flag 0 and one argument, but they
 # take only that one (docs/SCRIPTS.md, "Registration").
 HELPERS = {0x547AC0, 0x6D1DD0, 0x6D1E00, 0x6D1E30, 0x6D1E60, 0x6D1ED0}
@@ -610,7 +611,7 @@ def translate(data: bytes, name: str, natives: dict[int, tuple[int, int, str, st
 def scripts_loaded() -> list[tuple[str, bytes]]:
     """(name, bytes) of every script, the copy the game's index keeps for each
     name where two archives hold one (docs/FORMATS.md, "Which copy wins")."""
-    index = wd.load_index(ROOT / "orig")
+    index = wd.load_index(game.THIS.orig)
     archives: dict[Path, wd.Archive] = {}
     out: list[tuple[str, bytes]] = []
     for key, src in sorted(index.names.items()):
@@ -712,7 +713,7 @@ def cmd_test(args: argparse.Namespace) -> None:
     (OUT / "eco.h").write_text(HEADER)
     shutil.rmtree(OUT / "test", ignore_errors=True)
     jobs: list[tuple[Path, str]] = []
-    for archive, member, data in eco.scripts_in_archives():
+    for archive, member, data in wd.files(".eco"):
         if args.only and args.only.lower() not in member.lower():
             continue
         d = OUT / "test" / archive / Path(member.replace("\\", "/")).with_suffix("")

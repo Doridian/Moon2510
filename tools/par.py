@@ -7,7 +7,7 @@
                                  its words, and whether the file meets the schema
   par.py refs FILE.par...        for each word that names another entry, what the
                                  named entries are (kinds, or data types)
-  par.py check                   every .par in orig/'s archives parsed, checked
+  par.py check                   every .par of the game's files parsed, checked
                                  against the schema, and written back byte for
                                  byte (make par-check)
 
@@ -32,12 +32,11 @@ import struct
 import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Iterator
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import game  # noqa: E402
 import wd  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent.parent
 MAGIC = 0x00524150   # "PAR\0", 0x4ba160 compares it
 NO_INDEX = 0xFFFFFFFF    # a collection's word: kept unless it's this (0x4ba7d0)
 
@@ -335,14 +334,6 @@ def schema_problems(p: Params) -> list[str]:
     return problems
 
 
-def params_in_archives() -> Iterator[tuple[str, str, bytes]]:
-    for p in sorted((ROOT / "orig" / "WDFiles").glob("*.wd")):
-        arc = wd.parse(p.read_bytes(), str(p))
-        for e in arc.entries:
-            if e.path.lower().endswith(b".par") and (data := arc.member(e)) is not None:
-                yield p.name, e.path.decode("latin-1"), data
-
-
 def as_json(p: Params) -> dict[str, object]:
     def plain(v: object) -> object:
         if isinstance(v, bytes):
@@ -371,7 +362,7 @@ def cmd_info(args: argparse.Namespace) -> None:
 
 def cmd_dump(args: argparse.Namespace) -> None:
     f = Path(args.file)
-    out = Path(args.output) if args.output else ROOT / "dump" / "par" / (f.stem + ".json")
+    out = Path(args.output) if args.output else game.THIS.dump / "par" / (f.stem + ".json")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(as_json(parse(f.read_bytes(), str(f))), indent=1))
     print(out)
@@ -448,7 +439,7 @@ def cmd_refs(args: argparse.Namespace) -> None:
 
 def cmd_check(args: argparse.Namespace) -> None:
     n = records = 0
-    for arc, path, data in params_in_archives():
+    for arc, path, data in wd.files(".par"):
         p = parse(data, f"{arc}:{path}")
         if p.pack() != data:
             raise SystemExit(f"par-check: {arc}:{path} doesn't write back byte for byte")

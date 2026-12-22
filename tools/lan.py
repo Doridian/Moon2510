@@ -3,7 +3,7 @@
 
   lan.py info FILE.lan...         the header and the number of pairs
   lan.py dump FILE.lan [-o FILE]  the pairs as JSON (default dump/lan/<name>.json)
-  lan.py check                    every .lan in orig/'s archives parsed and written
+  lan.py check                    every .lan of the game's files parsed and written
                                   back byte for byte (make lan-check)
 
 The layout is the reader's, 0x6ee0e0: a magic, a version (1), a count, then
@@ -18,12 +18,11 @@ import os
 import struct
 import sys
 from pathlib import Path
-from typing import Iterator
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import game  # noqa: E402
 import wd  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent.parent
 MAGIC = 0x004E414C   # "LAN\0", 0x6ee0e0 compares it
 VERSION = 1
 
@@ -64,14 +63,6 @@ def pack(pairs: list[tuple[bytes, bytes]]) -> bytes:
     return bytes(out)
 
 
-def languages_in_archives() -> Iterator[tuple[str, str, bytes]]:
-    for p in sorted((ROOT / "orig" / "WDFiles").glob("*.wd")):
-        arc = wd.parse(p.read_bytes(), str(p))
-        for e in arc.entries:
-            if e.path.lower().endswith(b".lan") and (data := arc.member(e)) is not None:
-                yield p.name, e.path.decode("latin-1"), data
-
-
 def cmd_info(args: argparse.Namespace) -> None:
     for f in args.files:
         pairs = parse(Path(f).read_bytes(), f)
@@ -81,7 +72,7 @@ def cmd_info(args: argparse.Namespace) -> None:
 
 def cmd_dump(args: argparse.Namespace) -> None:
     f = Path(args.file)
-    out = Path(args.output) if args.output else ROOT / "dump" / "lan" / (f.stem + ".json")
+    out = Path(args.output) if args.output else game.THIS.dump / "lan" / (f.stem + ".json")
     out.parent.mkdir(parents=True, exist_ok=True)
     pairs = parse(f.read_bytes(), str(f))
     out.write_text(json.dumps([[k.decode("latin-1"), t.decode("latin-1")] for k, t in pairs],
@@ -91,7 +82,7 @@ def cmd_dump(args: argparse.Namespace) -> None:
 
 def cmd_check(args: argparse.Namespace) -> None:
     n = pairs = 0
-    for arc, path, data in languages_in_archives():
+    for arc, path, data in wd.files(".lan"):
         p = parse(data, f"{arc}:{path}")
         if pack(p) != data:
             raise SystemExit(f"lan-check: {arc}:{path} doesn't write back byte for byte")

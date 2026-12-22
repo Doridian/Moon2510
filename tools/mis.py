@@ -3,7 +3,7 @@
 
   mis.py info FILE.mis...         the header and the counts
   mis.py dump FILE.mis [-o FILE]  everything as JSON (default dump/mis/<name>.json)
-  mis.py check                    every .mis in orig/'s archives parsed and written
+  mis.py check                    every .mis of the game's files parsed and written
                                   back byte for byte, each one's .lnd found with
                                   the size and the resources' total its header
                                   gives, each object line read (make mis-check)
@@ -36,11 +36,11 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import game  # noqa: E402
 import lnd  # noqa: E402
 import wd  # noqa: E402
-from lnd import FormatError, Reader, guid, in_archives, magic_of, put_string  # noqa: E402
+from lnd import FormatError, Reader, guid, magic_of, put_string  # noqa: E402
 
-ROOT = lnd.ROOT
 MIS6 = 0x0600444D   # "MD", 0, 6: in the file; the .lnd by name (string resource 0x1301, %s.lnd)
 MIS7 = 0x0700444D   # "MD", 0, 7: the archive entry's value; the .lnd by its id
 SLOTS = 16          # 0x568b70; 0x468060 makes a player of each slot whose flags have bit 0
@@ -276,7 +276,7 @@ def cmd_info(args: argparse.Namespace) -> None:
 
 def cmd_dump(args: argparse.Namespace) -> None:
     f = Path(args.file)
-    out = Path(args.output) if args.output else ROOT / "dump" / "mis" / (f.stem + ".json")
+    out = Path(args.output) if args.output else game.THIS.dump / "mis" / (f.stem + ".json")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(as_json(parse(f.read_bytes(), None, str(f))), indent=1))
     print(out)
@@ -285,7 +285,7 @@ def cmd_dump(args: argparse.Namespace) -> None:
 def cmd_check(args: argparse.Namespace) -> None:
     sizes: dict[bytes, tuple[int, int]] = {}    # .lnd by id and by lower-case path
     lands: dict[bytes, lnd.Land] = {}
-    for arc, e, data in in_archives(lambda p: p.lower().endswith(b".lnd")):
+    for arc, e, data in wd.members(lambda p: p.lower().endswith(b".lnd")):
         land = lnd.parse_lnd(data, e.value, f"{arc}:{e.path.decode('latin-1')}")
         sizes[e.path.lower()] = (land.width, land.height)
         lands[e.path.lower()] = land
@@ -294,7 +294,7 @@ def cmd_check(args: argparse.Namespace) -> None:
             lands[e.id] = land
     n = lines = 0
     versions: dict[int, int] = {}
-    for arc, e, data in in_archives(lambda p: p.lower().endswith(b".mis")):
+    for arc, e, data in wd.members(lambda p: p.lower().endswith(b".mis")):
         what = f"{arc}:{e.path.decode('latin-1')}"
         m = parse(data, e.value, what)
         if m.pack() != data:

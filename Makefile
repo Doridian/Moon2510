@@ -22,9 +22,11 @@ import:
 # MOON_GAME=lostsouls: Lost Souls' import, project, map and config (tools/game.py) instead of the first game's
 ifeq ($(MOON_GAME),lostsouls)
 ORIG := orig-lostsouls
+MAP := build/lostsouls/map
 SUMS := lostsouls.sha1
 else
 ORIG := orig
+MAP := build/map
 SUMS := e2150.sha1
 endif
 
@@ -83,7 +85,7 @@ wd-check:
 
 # every .wd archive's members into dump/wd/ (ignored), with a manifest each for tools/wd.py build
 wd-extract:
-	$(PY) tools/wd.py extract orig/WDFiles/*.wd
+	$(PY) tools/wd.py extract $(ORIG)/WDFiles/*.wd
 
 # every .eco script in orig/'s archives parsed, its relocations checked, written back byte for byte
 eco-check:
@@ -99,7 +101,7 @@ eco-c-test:
 
 # every native's call sites across all scripts: build/map/script_usage.tsv (make script-bindings first, for names)
 script-usage:
-	$(PY) tools/eco.py natives -o build/map/script_usage.tsv
+	$(PY) tools/eco.py natives -o $(MAP)/script_usage.tsv
 
 # every .tex in orig/'s archives parsed and written back byte for byte
 tex-check:

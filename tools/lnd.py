@@ -8,11 +8,11 @@ describe, export, check.
   lnd.py png FILE.lnd... [-o DIR] each of a .lnd's grids as a grey PNG (the
                                  heights at 16 bits), into DIR/<name>/
                                  (default DIR: dump/lnd)
-  lnd.py preview NAME [-o DIR]   a level from orig/'s archives (Levels\\NAME.lnd)
+  lnd.py preview NAME [-o DIR]   a level from the game's files (Levels\\NAME.lnd)
                                  drawn two ways: map.png, a pixel per point in
                                  its tile set's map colours, and tiles.png, each
                                  cell's tile from TerrainsEx at 8 x 8
-  lnd.py check                   every .lnd and tile set in orig/'s archives
+  lnd.py check                   every .lnd and tile set of the game's files
                                  parsed and written back byte for byte, each
                                  .lnd's tile set found, and Tunnels.atd read
                                  as 0x60d380 reads it, every line used
@@ -45,9 +45,9 @@ from pathlib import Path
 from typing import Callable, Iterator
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import game  # noqa: E402
 import wd  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent.parent
 LND3 = 0x0300444C   # "LD", 0, 3: in the file (0x468060, 0x468bf0, 0x55d5b0)
 LND4 = 0x0400444C   # "LD", 0, 4: the archive entry's value; the tile set is an id
 TD4 = 0x04004454    # "TD", 0, 4: in the file, a name follows (0x562030)
@@ -235,14 +235,6 @@ def is_tile_set(path: bytes) -> bool:
     return p.startswith(b"terrains\\") and p.endswith(b".dat")
 
 
-def in_archives(want: Callable[[bytes], bool]) -> Iterator[tuple[str, wd.Entry, bytes]]:
-    for p in sorted((ROOT / "orig" / "WDFiles").glob("*.wd")):
-        arc = wd.parse(p.read_bytes(), str(p))
-        for e in arc.entries:
-            if want(e.path) and (data := arc.member(e)) is not None:
-                yield p.name, e, data
-
-
 def guid(b: bytes) -> str:
     a, b2, c = struct.unpack_from("<IHH", b)
     return f"{a:08x}-{b2:04x}-{c:04x}-{b[8:10].hex()}-{b[10:16].hex()}"
@@ -357,7 +349,7 @@ def png(width: int, height: int, depth: int, rows: bytes, colour: bool = False) 
 def cmd_png(args: argparse.Namespace) -> None:
     for f in args.files:
         land = parse_lnd(Path(f).read_bytes(), None, f)
-        out = (Path(args.output) if args.output else ROOT / "dump" / "lnd") / Path(f).stem
+        out = (Path(args.output) if args.output else game.THIS.dump / "lnd") / Path(f).stem
         out.mkdir(parents=True, exist_ok=True)
         for name, size, grid in land.grids():
             if size == 2:   # little-endian u16 to PNG's big-endian
@@ -429,30 +421,30 @@ def tile_picture(land: Land, t: TileSet, images: list[bytes], side: int = 8) -> 
 
 def find_level(name: str) -> tuple[Land, TileSet, list[bytes]]:
     """A level's .lnd, its tile set and the tile set's texture's images
-    (RGBA, the top level), from orig/'s archives."""
+    (RGBA, the top level), from the game's files."""
     import tex
     want = f"levels\\{name}.lnd".lower().encode()
-    land = next((parse_lnd(d, e.value) for _, e, d in in_archives(lambda p: p.lower() == want)), None)
+    land = next((parse_lnd(d, e.value) for _, e, d in wd.members(lambda p: p.lower() == want)), None)
     if land is None:
-        raise SystemExit(f"lnd: no Levels\\{name}.lnd in orig/'s archives")
+        raise SystemExit(f"lnd: no Levels\\{name}.lnd of the game's files")
     t = None
-    for _, e, d in in_archives(is_tile_set):
+    for _, e, d in wd.members(is_tile_set):
         if (land.version == 4 and e.id == land.tiles_id) or (
                 land.version == 3 and e.path.lower() == b"terrains\\" + land.tiles.lower() + b".dat"):
             t = parse_dat(d, e.value)
     if t is None:
         raise SystemExit(f"lnd: {name}'s tile set isn't there")
     want = b"terrains\\" + t.texture.lower() + b".tex"
-    data = next((d for _, e, d in in_archives(lambda p: p.lower() == want)), None)
+    data = next((d for _, e, d in wd.members(lambda p: p.lower() == want)), None)
     if data is None:
-        raise SystemExit(f"lnd: no {want.decode()} in orig/'s archives")
+        raise SystemExit(f"lnd: no {want.decode()} of the game's files")
     images = [im.data[:4 * im.width * im.height] for im in tex.parse(data).images]
     return land, t, images
 
 
 def cmd_preview(args: argparse.Namespace) -> None:
     land, t, images = find_level(args.name)
-    out = (Path(args.output) if args.output else ROOT / "dump" / "lnd") / args.name
+    out = (Path(args.output) if args.output else game.THIS.dump / "lnd") / args.name
     out.mkdir(parents=True, exist_ok=True)
     (out / "map.png").write_bytes(png(land.width, land.height, 8, map_picture(land, t), True))
     w, h, rows = tile_picture(land, t, images)
@@ -544,7 +536,7 @@ def check_atd(data: bytes, what: str) -> int:
 def cmd_check(args: argparse.Namespace) -> None:
     sets: dict[bytes, bytes] = {}      # tile sets: id -> lower-case path
     nsets = 0
-    for arc, e, data in in_archives(is_tile_set):
+    for arc, e, data in wd.members(is_tile_set):
         t = parse_dat(data, e.value, f"{arc}:{e.path.decode('latin-1')}")
         if t.pack() != data:
             raise SystemExit(f"lnd-check: {arc}:{e.path.decode('latin-1')} doesn't write back byte for byte")
@@ -557,7 +549,7 @@ def cmd_check(args: argparse.Namespace) -> None:
     names = set(sets.values())
     n = 0
     versions: dict[int, int] = {}
-    for arc, e, data in in_archives(lambda p: p.lower().endswith(b".lnd")):
+    for arc, e, data in wd.members(lambda p: p.lower().endswith(b".lnd")):
         what = f"{arc}:{e.path.decode('latin-1')}"
         land = parse_lnd(data, e.value, what)
         if land.pack() != data:
@@ -570,7 +562,7 @@ def cmd_check(args: argparse.Namespace) -> None:
         n += 1
     if not n or not nsets:
         raise SystemExit("lnd-check: no levels or tile sets (make import first)")
-    atd = [check_atd(d, f"{arc}:{e.path.decode('latin-1')}") for arc, e, d in in_archives(lambda p: p.lower() == ATD)]
+    atd = [check_atd(d, f"{arc}:{e.path.decode('latin-1')}") for arc, e, d in wd.members(lambda p: p.lower() == ATD)]
     if len(atd) != 1:
         raise SystemExit(f"lnd-check: {len(atd)} Terrains\\Tunnels.atd, not one")
     v = ", ".join(f"{c} at version {k}" for k, c in sorted(versions.items()))

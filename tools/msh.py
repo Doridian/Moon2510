@@ -9,7 +9,7 @@
                                  the source had it), its nodes placed at frame
                                  N of their animations, or their last
                                  (default DIR: dump/msh)
-  msh.py check                   every .msh in orig/'s archives parsed, its
+  msh.py check                   every .msh of the game's files parsed, its
                                  derived header fields recomputed, and written
                                  back byte for byte (make msh-check)
 
@@ -37,9 +37,9 @@ from pathlib import Path
 from typing import Iterator
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import game  # noqa: E402
 import wd  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent.parent
 MAGIC = 0x4853454D   # "MESH", 0x5efb40 compares it
 VERSION = 1
 # what 0x5efb40 reads after the magic and version: four words, then blocks
@@ -351,14 +351,6 @@ def derived_extent(m: Mesh) -> list[int] | None:
     return [int(abs(v) * FIXED) for v in (max(ys), min(ys), max(xs), min(xs))]
 
 
-def meshes_in_archives() -> Iterator[tuple[str, str, bytes]]:
-    for p in sorted((ROOT / "orig" / "WDFiles").glob("*.wd")):
-        arc = wd.parse(p.read_bytes(), str(p))
-        for e in arc.entries:
-            if e.path.lower().endswith(b".msh") and (data := arc.member(e)) is not None:
-                yield p.name, e.path.decode("latin-1"), data
-
-
 def fmt_floats(v: tuple[int | float, ...]) -> str:
     return "(" + ", ".join(f"{x:g}" for x in v) + ")"
 
@@ -552,7 +544,7 @@ def check_derived(m: Mesh, what: str) -> None:
 def cmd_check(args: argparse.Namespace) -> None:
     n = 0
     kinds = {GEOMETRY: 0, TREE: 0}
-    for arc, path, data in meshes_in_archives():
+    for arc, path, data in wd.files(".msh"):
         what = f"{arc}:{path}"
         m = parse(data, what)
         if pack(m) != data:
@@ -576,7 +568,7 @@ def main() -> None:
     s = sub.add_parser("obj")
     s.add_argument("files", nargs="+")
     s.add_argument("-f", "--frame", type=int, default=0)
-    s.add_argument("-o", "--output", default=str(ROOT / "dump" / "msh"))
+    s.add_argument("-o", "--output", default=str(game.THIS.dump / "msh"))
     sub.add_parser("check")
     args = ap.parse_args()
     try:

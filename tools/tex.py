@@ -3,7 +3,7 @@
 
   tex.py info FILE.tex...              header, counts and each image's fields
   tex.py png FILE.tex... [-o DIR]      each image's top level as PNG (default DIR: dump/tex)
-  tex.py check                         every .tex in orig/'s archives parsed and written
+  tex.py check                         every .tex of the game's files parsed and written
                                        back byte for byte (make tex-check)
 
 The layout is 0x619e40's and 0x61a2b0's. The pixel byte order (R, G, B, A)
@@ -17,14 +17,13 @@ import os
 import struct
 import sys
 import zlib
-from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import game  # noqa: E402
 import wd  # noqa: E402
 
-ROOT = Path(__file__).resolve().parent.parent
 MAGIC = 0x00584554   # "TEX\0"
 VERSION = 1
 # file flags: counts whose product is the number of images (0x619e40)
@@ -176,14 +175,6 @@ def png(width: int, height: int, rgba: bytes) -> bytes:
             + chunk(b"IDAT", zlib.compress(rows, 6)) + chunk(b"IEND", b""))
 
 
-def textures_in_archives() -> Iterator[tuple[str, str, bytes]]:
-    for p in sorted((ROOT / "orig" / "WDFiles").glob("*.wd")):
-        arc = wd.parse(p.read_bytes(), str(p))
-        for e in arc.entries:
-            if e.path.lower().endswith(b".tex") and (data := arc.member(e)) is not None:
-                yield p.name, e.path.decode("latin-1"), data
-
-
 def cmd_info(args: argparse.Namespace) -> None:
     for p in args.files:
         t = parse(Path(p).read_bytes(), p)
@@ -210,7 +201,7 @@ def cmd_png(args: argparse.Namespace) -> None:
 
 def cmd_check(args: argparse.Namespace) -> None:
     n = images = 0
-    for arc, path, data in textures_in_archives():
+    for arc, path, data in wd.files(".tex"):
         t = parse(data, f"{arc}:{path}")
         if t.pack() != data:
             raise SystemExit(f"tex-check: {arc}:{path} doesn't write back byte for byte")
@@ -228,7 +219,7 @@ def main() -> None:
     s.add_argument("files", nargs="+")
     s = sub.add_parser("png")
     s.add_argument("files", nargs="+")
-    s.add_argument("-o", "--output", default=str(ROOT / "dump" / "tex"))
+    s.add_argument("-o", "--output", default=str(game.THIS.dump / "tex"))
     sub.add_parser("check")
     args = ap.parse_args()
     try:
