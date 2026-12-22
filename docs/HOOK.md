@@ -1807,6 +1807,23 @@ emulator, the three with a `__try` also with a call in it that faults. In
 0x4ad420 the original reads two variables nothing has set when the low
 bits of +0x15a are none of 8 to 11; ours has what's in their slots then.
 
+### A level's grid saved, and its .mis header
+
+13 functions, 9 matching:
+
+- `src/misheader.cpp`: the `.mis` header (`src/misheader.h`; a level's
+  +0x44): read in both versions, written, its starting points set and
+  counted.
+- `src/levelsave.cpp`: a level read (0x55d340) and written (0x55dde0): its
+  edges, the header, the `.lnd` by name, the grid's cells and the rest; and
+  the grid emptied (0x55cdb0): objects, the regions (`src/region.h`) with
+  the links between them, the tunnels dug, what's kept by tile.
+- `src/steps.cpp`: what a step makes, by its entry's kind (0x4b8190).
+- `src/mapview.cpp`: a texture's image by its number, and a use of it over.
+
+The equivalents: 0x55dde0, 0x568b70 and 0x568e10 store the stream calls'
+unused results elsewhere; 0x55cdb0 walks the cells as 0x561460 does.
+
 ### The meshes' readers
 
 `src/mesh.cpp`: the header every `.msh` starts with

@@ -10,6 +10,7 @@
 #include "string.h"
 #include "mapview.h"
 #include "resize.h"
+#include "region.h"
 
 extern "C" int __stdcall FUN_0056cbd0(const unsigned *a, unsigned b);
 

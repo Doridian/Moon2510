@@ -10,6 +10,7 @@
 #include "array.h"
 #include "index.h"
 #include "mission.h"
+#include "names.h"
 
 extern "C" int DAT_00a3ea10;            // bits; 2: it's one of several machines
 extern "C" int DAT_00740f18;            // ticks a second
@@ -35,8 +36,6 @@ extern "C" int __stdcall FUN_006ee020(Type_006fe590 *out, const char *key);
 // A file of a kind (0x1607: the menu's images) by its name or its number:
 // its GUID's first half, 0 for none, and its path
 extern "C" __int64 __cdecl FUN_00466910(int kind, const char *directory, const char *name);
-extern "C" Type_006fe590 *__cdecl FUN_00462c40(Type_006fe590 *out, int kind, const char *directory,
-                                               const char *name);
 
 extern "C" int __stdcall FUN_0064eb40(int keep);
 extern "C" void __stdcall FUN_006681b0(Class_0073b1bc *window, int a);  // the window with the keys

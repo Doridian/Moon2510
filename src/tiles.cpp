@@ -5,6 +5,7 @@
 #include "vehicle.h"
 #include "resize.h"
 #include "index.h"
+#include "region.h"
 
 extern "C" Class_0073a910 DAT_0078a070;     // the terrain's tiles
 extern "C" GUID DAT_0091c8a8;               // the id of the file they're from

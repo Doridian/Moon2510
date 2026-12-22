@@ -55,8 +55,8 @@
 0055f7d0	func	WriteMisBody	called by SaveMisAndLnd: WriteMisHeader, then what ReadMisBody reads
 005602e0	func	ReadMisAndLndHeaders	opens a .mis (magic 0x0700444d / 0x0600444d) and reads its header with ReadMisHeader, then the .lnd's header (0x0400444c / 0x0300444c) and the first byte of its tile set (0x05004454); reads no grids
 00562030	func	LoadTerrainDat	reads a Terrains .dat, the tile set ReadLnd names by string resource 0x1104 (%s.dat, under 0x1100 Terrains) or by id; ReadLnd falls back to 'Terrains\Teren1.dat' (00749460): magic 0x05004454 from the index entry, or 0x04004454 in the file
-00568b70	func	ReadMisHeader	the .mis's header for both versions (0x06000000: the .lnd by name through string resource 0x1301, %s.lnd; 0x07000000: by id), called by LoadMisAndLnd and ReadMisAndLndHeaders
-00568e10	func	WriteMisHeader	writes what ReadMisHeader reads at version 7; called by WriteMisBody
+00568b70	func	Type_00568a30::ReadMisHeader	the .mis's header for both versions (0x06000000: the .lnd by name through string resource 0x1301, %s.lnd; 0x07000000: by id), called by LoadMisAndLnd and ReadMisAndLndHeaders
+00568e10	func	Type_00568a30::WriteMisHeader	writes what ReadMisHeader reads at version 7; called by WriteMisBody
 005868e0	func	AddMoney	script native #476 (registered in ScriptNatives_RegisterAll); reports itself as 'AddMoney' to ReportScriptError_*, the only function to do so
 00586910	func	SetMoney	script native #475 (registered in ScriptNatives_RegisterAll); reports itself as 'SetMoney' to ReportScriptError_*, the only function to do so
 00586940	func	GetMoney	script native #474 (registered in ScriptNatives_RegisterAll); reports itself as 'GetMoney' to ReportScriptError_*, the only function to do so

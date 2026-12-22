@@ -51,8 +51,7 @@ struct Type_0061a5b0 {
 // The image of a texture: a side, of 16 a turn, and two numbers more
 __forceinline Type_0061a5b0 *image(const Class_0073ae70 *texture, unsigned side, int b, int c)
 {
-    return &texture->field_1c.field_4[side >> texture->field_1b << texture->field_1a
-                                      | b << texture->field_19 | c << texture->field_18];
+    return &texture->field_1c.field_4[texture->image(side, b, c)];
 }
 
 // The images a backend holds (vtable 0x73adf8; 0x6199e0 makes it)

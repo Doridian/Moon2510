@@ -1612,6 +1612,7 @@
 004b7de0	Class_00732c88::FUN_004b7de0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
 004b7ea0	Class_00732c88::FUN_004b7ea0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
 004b7f40	Class_00732c88::FUN_004b7f40	match
+004b8190	Class_00732c88::FUN_004b8190	match
 004b8470	Class_00732c88::FUN_004b8470	match
 004b9140	Class_00732cc0::FUN_004b9140	match
 004b91c0	Class_00732cc0::FUN_004b91c0	match
@@ -2971,9 +2972,12 @@
 0055baa0	FUN_0055baa0	match
 0055bac0	FUN_0055bac0	match
 0055bdd0	Class_0073a940::FUN_0055bdd0	match
+0055cdb0	Class_0073a940::FUN_0055cdb0	equiv	registers and stack slots, and in the walk over the cells the original reads the cell's array from the grid again at each use, VC6 8168 keeps it (nothing between changes it)
 0055d300	Class_0073a940::FUN_0055d300	match
 0055d320	Class_0073a940::FUN_0055d320	match
+0055d340	Class_0073a940::FUN_0055d340	match
 0055dc00	Class_0073a940::FUN_0055dc00	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+0055dde0	Class_0073a940::FUN_0055dde0	equiv	VC6 8168 stores the stream calls' results, which nothing reads, at other points and in other stack slots; the same calls and stores
 0055e520	Class_0073a940::FUN_0055e520	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
 00561440	Class_0073a940::FUN_00561440	match
 00561450	Class_0073a940::FUN_00561450	match
@@ -3018,8 +3022,16 @@
 00568470	Class_0073a940::FUN_00568470	equiv	in the array's SetSize, inline, the original goes on with the count and data pointer it read first, VC6 8168 reads them from memory again (the same values)
 005686e0	Class_0073a940::FUN_005686e0	equiv	VC6 8168 loads the array's data pointer into a register before adding the offset, the original adds the offset to it (the same address)
 005687b0	Class_0073a940::FUN_005687b0	match
+00568a30	Type_00568a30::FUN_00568a30	match
+00568b00	Type_00568a30::FUN_00568b00	match
+00568b50	Type_00568a30::FUN_00568b50	match
+00568b70	Type_00568a30::ReadMisHeader	equiv	VC6 8168 stores the stream calls' results, which nothing reads, at other points and in other stack slots; the same calls and stores
+00568e10	Type_00568a30::WriteMisHeader	equiv	VC6 8168 stores the stream calls' results, which nothing reads, at other points and in other stack slots; the same calls and stores
+00568f70	Type_00568f70::FUN_00568f70	match
 00569510	FUN_00569510	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
 005695a0	FUN_005695a0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+00569a10	Class_0073ae70::FUN_00569a10	match
+00569a50	Class_0073ae70::FUN_00569a50	match
 00569ab0	FUN_00569ab0	match
 00569ad0	FUN_00569ad0	match
 00569b90	FUN_00569b90	match
@@ -4371,6 +4383,7 @@
 0065aff0	Class_0073c824::FUN_0065aff0	equiv	the edges' loads and the halving of the two sums are ordered otherwise
 0065b060	Class_0073c824::FUN_0065b060	match
 00667c90	FUN_00667c90	match
+006cde90	Type_006cde90::FUN_006cde90	match
 006cdef0	ReportScriptError_IS	match
 006cdf20	ReportScriptError_S	match
 006cdf40	ReportScriptError_I	match

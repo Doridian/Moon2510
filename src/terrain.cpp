@@ -1142,7 +1142,7 @@ extern "C" int FUN_0060a630()
             Type_00617880 *color = &DAT_00a203c8.field_4[cell];
             if (ground < water) {
                 float depth = (water - ground) * (1 / 256.0f);
-                if (DAT_00767abc->field_58 == 2)
+                if (DAT_00767abc->field_44.field_14 == 2)
                     depth = 0.0f;
                 color->field_0[0] = (deep_sun.field_0[0] * depth + DAT_009dd028.red()) * light
                     + deep_ambient.field_0[0] * depth + DAT_009dcff8.red();
@@ -1150,7 +1150,7 @@ extern "C" int FUN_0060a630()
                     + deep_ambient.field_0[1] * depth + DAT_009dcff8.green();
                 color->field_0[2] = (deep_sun.field_0[2] * depth + DAT_009dd028.blue()) * light
                     + deep_ambient.field_0[2] * depth + DAT_009dcff8.blue();
-                if (DAT_00767abc->field_58 == 2) {
+                if (DAT_00767abc->field_44.field_14 == 2) {
                     // Lava glows, on the cells beside it as well
                     int row = cell - x;
                     Type_00617880 *&colors = DAT_00a203c8.field_4;

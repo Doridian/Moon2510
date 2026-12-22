@@ -13,6 +13,7 @@
 #include "part.h"
 #include "ai.h"
 #include "level.h"
+#include "misheader.h"
 
 class Class_00733b90;
 class Class_00739eac;
@@ -291,8 +292,8 @@ public:
 class Class_0073a940 {
 public:
     virtual int FUN_0045ca40();
-    virtual int FUN_0055d340(int a);
-    virtual int FUN_0055dde0(int a);
+    virtual int FUN_0055d340(Class_0073d078 *stream);   // read, and
+    virtual int FUN_0055dde0(Class_0073d078 *stream);   // written (src/levelsave.cpp)
     virtual Class_0073a940 *FUN_0055bdd0(unsigned flags);  // the deleting destructor
     virtual void FUN_006ffb70();
     virtual void FUN_0055cdb0();
@@ -319,27 +320,8 @@ public:
     int field_38;
     int field_3c;                       // GetMissionTime's
     int field_40;
-    // From here to +0xe8, the .mis header as 0x568b70 reads it (the
-    // constructor, 0x55bae0, copies it; docs/FORMATS.md)
-    Type_006fe590 field_44;             // the .mis's name
-    DWORD field_48[4];                  // the .lnd's id in the index (0x55bf50 checks it)
-    BYTE field_58;                      // 0 or 1 water, 2 lava: what 0x612f30 and 0x615a90
-                                        // draw the water grid as
-    BYTE unknown_59[3];
-    int field_5c;                       // the resources left: ResourcesLeftInMoney scales it.
-                                        // The resources grid's sum at first (0x55eb20), less
-                                        // what's mined (0x4993f0)
-    WORD field_60;                      // the .lnd's width and height (0x55bf50 checks them)
-    WORD field_62;
-    DWORD field_64;                     // bit 0: those and +0x48 are known (0x55bf50 sets it)
-    struct {
-        BYTE field_0;                   // x, from the left edge: GetStartingPointX's
-        BYTE field_1;                   // y, from the top edge: GetStartingPointY's
-        BYTE unknown_2[2];
-        BYTE field_4;                   // bit 0: the point is set and there's a player;
-                                        // bits 2-3: its race (0x468060)
-        BYTE unknown_5[3];
-    } field_68[16];                     // the players' starting points, by number
+    Type_00568a30 field_44;             // its .mis's header (the constructor, 0x55bae0,
+                                        // copies it)
     int field_e8;                       // between the tile set's pair of words at 0x73a8d0,
                                         // by the world tick's low 14 bits (0x55bf50, 0x568340)
     int field_ec;                       // the wind: x, y and strength (0x4036d0 sets
@@ -393,6 +375,9 @@ public:
     void FUN_00568470(int id, int b, int c, int d, int e, int f, int ticks);
     void FUN_005686e0();
     void FUN_005687b0(Class_0073d150 *object);
+    int FUN_0055d9a0(Class_0073d078 *stream, const char *name);     // its .lnd's grids read
+                                        // (by its name), and what changed in them,
+    int FUN_0055e070(Class_0073d078 *stream, const char *name);     // and written
     int FUN_0055dc00(Class_0073d078 *stream);   // what isn't in its grid read,
     int FUN_0055e520(Class_0073d078 *stream);   // and written (src/levelsave.cpp)
 

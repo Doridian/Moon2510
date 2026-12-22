@@ -2842,7 +2842,7 @@ int Class_00734550::FUN_004f7170(int index, int twice)
 static __forceinline int level_kind_is_one()
 {
     if (DAT_00767a68)
-        return DAT_00767a68->FUN_0047e0a0()->FUN_004c82b0()->field_58 == 1;
+        return DAT_00767a68->FUN_0047e0a0()->FUN_004c82b0()->field_44.field_14 == 1;
     return 0;
 }
 

@@ -225,7 +225,7 @@ extern "C" int __stdcall GetMissionTime(Class_0073ac24 *mission)
 extern "C" int __stdcall ResourcesLeftInMoney(Class_0073ac24 *mission)
 {
     if (mission)
-        return mission->field_4c->field_5c * DAT_007411a0 / DAT_0074119c;
+        return mission->field_4c->field_44.field_18 * DAT_007411a0 / DAT_0074119c;
     ReportScriptError_V(DAT_0074a70c, 0);
     return 0;
 }

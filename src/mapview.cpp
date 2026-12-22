@@ -4,6 +4,7 @@
 #include <math.h>
 #include "levels.h"
 #include "mapview.h"
+#include "renderer.h"
 #include "mission.h"
 #include "game.h"
 #include "serial.h"
@@ -16,7 +17,7 @@ struct Type_009d08c0 {
 };
 
 extern "C" Type_009d08c0 *DAT_009d08c0;     // 0 while there's none
-extern "C" int DAT_0078a06c;                // its surfaces, an array; 0 while there are none
+extern "C" Class_0073ae70 *DAT_0078a06c;    // its surfaces, a texture; 0 while there are none
 extern "C" int DAT_0078a010;                // its surfaces across and down: twice that many squared
 extern "C" Type_006ffa90 DAT_0078a000;      // what it shows of the level, in points
 extern "C" Type_006ffa90 DAT_0078a018;
@@ -80,6 +81,17 @@ extern "C" int __stdcall FUN_005695a0(Class_0073d078 *stream)
     stream->FUN_006ef0b0((Class_0073d150 *)DAT_009d08c8);
     stream->FUN_006ef0b0((Class_0073d150 *)DAT_009d08c4);
     return 1;
+}
+
+int Class_0073ae70::FUN_00569a10(unsigned number)
+{
+    return image(number);
+}
+
+void Class_0073ae70::FUN_00569a50(unsigned number)
+{
+    if (--field_8 == 0)
+        field_1c.field_4[image(number)].FUN_0061aaf0();
 }
 
 // The surface it's given isn't kept

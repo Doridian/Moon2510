@@ -46,20 +46,11 @@ public:
     int field_a0[9];                    // their images, or -1
 };
 
-// A reference held by a local: the game's counted pointer
-struct Type_006cde90 {
-    void FUN_006cde90();                // given up
-    Type_006cde90 *FUN_006cdeb0(unsigned flags);    // the deleting destructor
-
-    // The same, inline
-    __forceinline void let_go()
-    {
-        if (field_0 && --field_0->field_4 == 0)
-            field_0->FUN_006ffca0(1);
-    }
-
-    Class_0073c894 *field_0;
-};
+__forceinline void Type_006cde90::let_go()
+{
+    if (field_0 && --field_0->field_4 == 0)
+        field_0->FUN_006ffca0(1);
+}
 
 // The states by their number: an MFC CMap (vtable 0x73c89c)
 class Class_0073c89c {

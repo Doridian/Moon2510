@@ -14,6 +14,7 @@
 #include "params.h"
 #include "research.h"
 #include "window.h"
+#include "names.h"
 
 // The simulation's generator, inline wherever it's used
 static __forceinline int next_random()
@@ -89,9 +90,6 @@ void Class_0073ab3c::FUN_00579230(Class_00733c60 *groups, int count)
 
 // --- an object made from its names --------------------------------------------------------
 
-extern "C" const GUID DAT_00730960;     // GUID_NULL
-extern "C" Type_006fe590 *__cdecl FUN_00462c40(Type_006fe590 *out, int kind, const char *text,
-                                               const char *name);
 extern "C" Class_0073d150 *__stdcall FUN_00474d90(const Class_00732cc0 *record,
                                                   Class_00733b90 *part);
 

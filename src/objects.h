@@ -217,6 +217,8 @@ public:
     int FUN_00462160(unsigned entry);   // slot 6: made of an entry
     int FUN_004621a0(Class_0073d078 *stream);   // slot 1: read
     void FUN_004623b0();                // slot 14
+    void FUN_00462650(const Type_004127b0 *position, const Type_006ff9e0 *facing);
+                                        // put on the map and sent off, somewhat at random
 
     int field_78;
     int field_7c;
