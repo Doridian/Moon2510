@@ -481,6 +481,31 @@
 0043fae0	FUN_0043fae0	match
 0043fbe0	FUN_0043fbe0	equiv	registers
 0043fc90	FUN_0043fc90	equiv	the blocks' order: the original has the work 4's test before the work 2's; two compares are of the low byte of a register just masked with 15, the original's of all of it, and its other bits are 0
+00440040	Class_0072d2e4::FUN_00440040	equiv	registers; the stores of its own tile are in one place in one and two in the other, and the returns elsewhere
+004402b0	FUN_004402b0	match
+004403e0	FUN_004403e0	match
+00440460	FUN_00440460	equiv	registers; each switch case has its own copy of the returns in the original, ours share them
+00441370	FUN_00441370	equiv	registers, stack slots and the order of blocks; the original copies the first point to a local before the loop
+004417b0	FUN_004417b0	match
+00441b50	FUN_00441b50	match
+00441cc0	FUN_00441cc0	equiv	returns of 0 and 1 in full at each place in the original, jumps to shared ones in ours; the limit is kept in a register
+00441f90	FUN_00441f90	equiv	returns of 0 and 1 in full at each place in the original, jumps to shared ones in ours; the limit is kept in a register
+00443ce0	FUN_00443ce0	match
+00443d40	FUN_00443d40	match
+00443e00	FUN_00443e00	equiv	registers; the tile's index is worked out again for the store of its bit in the original, ours keeps it
+00444040	FUN_00444040	match
+00444080	FUN_00444080	match
+00444140	FUN_00444140	equiv	registers; the tile's index is worked out again for the store of its bit in the original, ours keeps it
+00444370	FUN_00444370	match
+004443b0	Class_0072d2e4::FUN_004443b0	equiv	registers and stack slots; the original copies the point to a local first
+00444750	Class_0072d2e4::FUN_00444750	equiv	registers and stack slots; the tile's tests are inlined in another order of blocks, and shared ends merged elsewhere
+00445300	Class_0072d2e4::FUN_00445300	match
+00445480	Class_0072d2e4::FUN_00445480	equiv	registers and stack slots; the row's offset is worked out once a row in ours, for each tile in the original
+00445750	Class_0072d2e4::FUN_00445750	equiv	registers: the kinds a vehicle can stand on are read before the first tile in ours, after it in the original
+00445d20	Class_0072d2e4::FUN_00445d20	equiv	VC6 8168 makes the corner inline where the original calls its constructor (0x446fc0), and calls the array's SetSize where the original has two of them inline
+00446fc0	Type_0044c530::FUN_00446fc0	match
+00446fe0	Class_0072d2e4::FUN_00446fe0	equiv	registers; the shared end of the switch is laid out differently, and a corner is taken out in other blocks
+004473e0	Class_0072d2e4::FUN_004473e0	equiv	the end both branches share stands after the second one in ours, after the first in the original
 0044a2c0	Class_0072d2e4::FUN_0044a2c0	match
 0044a350	Class_0072d2e4::FUN_0044a350	equiv	registers and stack slots: the position and the point are the other way round, and the direction is read before the mesh
 0044a5c0	FUN_0044a5c0	match
