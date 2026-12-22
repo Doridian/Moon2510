@@ -148,7 +148,7 @@ extern "C" int __stdcall FUN_00624590(Class_0073b1bc *dialog, int text)
     Class_0073c5d0 *page = made(&Class_0073c5d0::FUN_0063a450);
     page->FUN_0063a510(0x10000001, &tab, 0);
     look_up_text(&words, DAT_00751d48);
-    if (!tabs->FUN_00639730(0, page, words.field_0->field_c)) {
+    if (!tabs->FUN_00639730(0, page, words.field_0->field_c, 0)) {
         words.release();
         return 0;
     }
@@ -190,7 +190,7 @@ extern "C" int __stdcall FUN_00624590(Class_0073b1bc *dialog, int text)
     Class_0073c5d0 *goals = made(&Class_0073c5d0::FUN_0063a450);
     goals->FUN_0063a510(0x10000001, &tab, 0);
     look_up_text(&words, DAT_00751d30);
-    if (!tabs->FUN_00639730(1, goals, words.field_0->field_c)) {
+    if (!tabs->FUN_00639730(1, goals, words.field_0->field_c, 0)) {
         words.release();
         return 0;
     }

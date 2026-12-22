@@ -436,13 +436,16 @@ extern "C" unsigned __stdcall FUN_00475870(Class_00730aec *object, int *weapon, 
 
 // Ids by the kind of vehicle, whether it has a weapon and its *b above:
 // two sets of ten, alike but for their 14th byte
-extern "C" const GUID DAT_00748d48[2][10];
+extern "C" const GUID DAT_00748d48[2][11];
 
 extern "C" void __stdcall FUN_00475970(unsigned kind, int weapon, int b, GUID *id, int first)
 {
     switch (kind) {
     case 0x4c00101:
         *id = first ? DAT_00748d48[0][4] : DAT_00748d48[1][4];
+        break;
+    case 0x40c00101:
+        *id = first ? DAT_00748d48[0][10] : DAT_00748d48[1][10];
         break;
     case 0x20c00101:
         *id = first ? DAT_00748d48[0][5] : DAT_00748d48[1][5];
