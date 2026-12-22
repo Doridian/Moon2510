@@ -33,6 +33,7 @@ extern "C" HMODULE g_hOpenGL;
 extern "C" DWORD DAT_00767a50;          // the world tick counter
 extern "C" DWORD DAT_00740f20;          // ticks a second
 extern "C" DWORD DAT_00759ef8;          // when the main thread's frame started, the low half
+extern "C" HANDLE DAT_00759f24;         // set while the game isn't paused
 extern "C" DWORD DAT_00759ee8;          // the longest the tick thread goes on without a
 extern "C" DWORD DAT_00759eec;          // frame, 64 bits; 0: a frame for every tick (0x40ab40)
 extern "C" DWORD DAT_00759f2c;          // the frames drawn since the program started (0x40a980)
@@ -122,6 +123,7 @@ static DWORD g_frames;
 static DWORD g_ticks;
 static volatile bool g_clockPinned;
 static unsigned __int64 g_clock;
+static DWORD g_pace;                    // the game's own time between frames (DAT_00759ee8)
 
 static HANDLE g_file = INVALID_HANDLE_VALUE;    // the frame being recorded
 static DWORD g_tick;                    // and its tick
@@ -519,7 +521,13 @@ static DWORD *import_slot(const char *function)
 // from the same start in every run
 static unsigned __int64 __cdecl pinned_clock()
 {
-    if (g_clockPinned)
+    // A frame for every tick, but while the game is paused (its event
+    // DAT_00759f24 reset), no tick comes: the main loop, which reads the clock
+    // between a frame and its wait for the tick, would draw no more, and never
+    // see the key that closes a briefing. So its own pace while it's paused.
+    if (g_ticks && g_pins & PIN_PACE)
+        DAT_00759ee8 = WaitForSingleObject(DAT_00759f24, 0) ? g_pace : 0;
+    if (g_clockPinned && g_pins & PIN_CLOCK)
         return g_clock;
     LARGE_INTEGER now;
     QueryPerformanceCounter(&now);
@@ -561,7 +569,7 @@ static void pins_install()
     // The clock at the game's address, for its callers, and ours, which our
     // functions call directly. FUN_006f3060 here is neither: a thunk to the
     // game's address (tools/hook.py, through_original).
-    if (g_pins & PIN_CLOCK)
+    if (g_pins)
         for (i = 0; i < (int)g_hookCount; i++)
             if (lstrcmpA(g_hooks[i].name, "FUN_006f3060") == 0) {
                 patch(g_hooks[i].original, pinned_clock);
@@ -638,6 +646,8 @@ void clock_step()
 void frames_before_tick()
 {
     if (g_pins & PIN_PACE) {
+        if (!g_ticks)
+            g_pace = DAT_00759ee8;
         DAT_00759ee8 = DAT_00759eec = 0;
         // the cursor's and other animations go by the frame counter, which
         // the menus have run up by some number or other
