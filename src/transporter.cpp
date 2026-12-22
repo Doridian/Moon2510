@@ -1,11 +1,11 @@
-// The vehicles that carry another (LSClass_00754f10, src/carrier.h): told to
+// The vehicles that carry another (LSClass_00754f10, src/transporter.h): told to
 // take one from a tile (action 0x1b), to put it on one (0x1c) or, flying, to
 // let it fall where it is (0x1d). One on the ground stands beside the tile
 // and a flying one over it; its mount goes down, takes hold or lets go, and
 // comes up. The tile a vehicle is to be put on is kept free by a value of its
 // own (1) for what stands there.
 #include <windows.h>
-#include "carrier.h"
+#include "transporter.h"
 #include "angles.h"
 #include "globals.h"
 #include "level.h"

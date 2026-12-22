@@ -25,7 +25,7 @@ static Class_0073d150 *const DAT_00730a14 = 0;
 extern "C" int DAT_00740f20;
 
 // Whether a level is one of those in 0x9d0908's bits
-extern "C" unsigned __stdcall FUN_005729e0(BYTE level);
+extern "C" unsigned __stdcall FUN_005729e0(int level);
 
 // A cell drawn and its objects told, after its bits changed
 extern "C" void __stdcall FUN_0046fa20(int x, int y, int layer);

@@ -138,6 +138,8 @@ public:
     int FUN_0055b1c0(int a);            // slot 40, a tick: 1, its ticks over and over
     void FUN_0055b3f0();
     int FUN_0055b400(WORD bits);        // slot 304: whether players see both
+    // From a building's place to another's, by their number: turned that way
+    void FUN_0055b1e0(Class_0072c744 *to, Class_0072c744 *from, int slot);
 
     Class_007372b8 *field_78;
     Class_007372b8 *field_7c;

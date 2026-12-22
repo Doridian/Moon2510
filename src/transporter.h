@@ -1,9 +1,9 @@
 // The vehicles that carry another (LSClass_00754f10, kind 0x40c00101) with
 // what they hold it by (LSClass_007549f8, kind 0x2002): only in Lost Souls,
 // where the scripts' CommandTransporter... natives tell them what to do
-// (src/carrier.cpp).
-#ifndef E2150_CARRIER_H
-#define E2150_CARRIER_H
+// (src/transporter.cpp).
+#ifndef E2150_TRANSPORTER_H
+#define E2150_TRANSPORTER_H
 
 #include "vehicle.h"
 #include "objects.h"

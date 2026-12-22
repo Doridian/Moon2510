@@ -228,6 +228,16 @@ public:
     int field_10;                       // the step it grows by
 };
 
+// The table itself; its elements above are its fields
+extern "C" Class_0073aa4c DAT_009d0918;
+
+// The mission's state cleared as the program starts and as a game does: an
+// object without fields, WinMain's object calls these on temporaries
+struct Type_00570bc0 {
+    Type_00570bc0 *FUN_00570bc0();
+    void FUN_00570c50();
+};
+
 // Bits of an entry set or cleared, if there's one at the index: inline in
 // the flag 1 natives
 inline void set_entry_bits(int index, unsigned bits, int set)
