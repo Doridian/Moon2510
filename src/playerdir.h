@@ -23,9 +23,9 @@ static __forceinline void assign(Type_006fe590 &string, const char *text, unsign
 static __forceinline void append(Type_006fe590 &string, char c)
 {
     if (!string.field_0)
-        string.FUN_006fe5c0(1);
+        string.LS_007170d0(1);
     else if (string.field_0->field_0 > 1 || string.field_0->field_4 < string.field_0->field_8 + 1)
-        string.FUN_006fe5c0(string.field_0->field_8 + 1);
+        string.LS_007170d0(string.field_0->field_8 + 1);
     Type_006fe590::Buffer *buffer = string.field_0;
     unsigned &length = buffer->field_8;
     buffer->field_c[length] = c;

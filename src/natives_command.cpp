@@ -1056,3 +1056,284 @@ extern "C" void __stdcall CommandUserArea9(Class_0073d150 *unit, int a, int b, i
     }
     ReportScriptError_IIIIII(DAT_0074a4fc, unit, a, b, c, x, y, z);
 }
+
+// Lost Souls' own: a game recorded into a unit's commands, the transporters', the
+// buildings' that make weather and more. Their names, the reports':
+extern "C" const char LSDAT_0076887c[];   // BeginRecord
+extern "C" const char LSDAT_00768888[];   // EndRecord
+extern "C" const char LSDAT_00768894[];   // BeginQuickRecord
+extern "C" const char LSDAT_007688a8[];   // EndQuickRecord
+extern "C" const char LSDAT_007688b8[];   // RepeatRecordExecution
+extern "C" const char LSDAT_007688d0[];   // ExecuteRecord
+extern "C" const char LSDAT_00768ce0[];   // CommandTransporterGetUnit
+extern "C" const char LSDAT_00768cfc[];   // CommandTransporterPutUnit
+extern "C" const char LSDAT_00768d18[];   // CommandTransporterPutUnitToPoint
+extern "C" const char LSDAT_00768d3c[];   // CommandTransporterDropUnit
+extern "C" const char LSDAT_00768d58[];   // CommandTransporterDropUnitToPoint
+extern "C" const char LSDAT_00768d7c[];   // CommandTransporterSetAutoGetUnit
+extern "C" const char LSDAT_00768da0[];   // CommandTransporterSetAutoPutUnit
+extern "C" const char LSDAT_0076929c[];   // BuildingTurnOnOff
+extern "C" const char LSDAT_007692b0[];   // BuildingSuperAttack
+extern "C" const char LSDAT_007692c4[];   // BuildingAutodestruction
+extern "C" const char LSDAT_007692dc[];   // SoldBuilding
+extern "C" const char LSDAT_007692ec[];   // BuildingCreateRain
+extern "C" const char LSDAT_00769300[];   // BuildingCreateSnow
+extern "C" const char LSDAT_00769314[];   // BuildingCreateRainStorm
+extern "C" const char LSDAT_0076932c[];   // BuildingCreateMeteorRain
+extern "C" const char LSDAT_00769348[];   // BuildingCreateWind
+extern "C" const char LSDAT_0076935c[];   // BuildingRemoveCloud
+
+extern "C" void __stdcall BeginRecord(Class_0073d150 *unit)
+{
+    if (unit && is_unit(unit)) {
+        give(unit, make_command(0x11a));
+        return;
+    }
+    ReportScriptError_V(LSDAT_0076887c, unit);
+}
+
+extern "C" void __stdcall EndRecord(Class_0073d150 *unit)
+{
+    if (unit && is_unit(unit)) {
+        give(unit, make_command(0x11b));
+        return;
+    }
+    ReportScriptError_V(LSDAT_00768888, unit);
+}
+
+extern "C" void __stdcall BeginQuickRecord(Class_0073d150 *unit)
+{
+    if (unit && is_unit(unit)) {
+        give(unit, make_command(0x11d));
+        return;
+    }
+    ReportScriptError_V(LSDAT_00768894, unit);
+}
+
+extern "C" void __stdcall EndQuickRecord(Class_0073d150 *unit)
+{
+    if (unit && is_unit(unit)) {
+        give(unit, make_command(0x11e));
+        return;
+    }
+    ReportScriptError_V(LSDAT_007688a8, unit);
+}
+
+extern "C" void __stdcall RepeatRecordExecution(Class_0073d150 *unit)
+{
+    if (unit && is_unit(unit)) {
+        give(unit, make_command(0x11f));
+        return;
+    }
+    ReportScriptError_V(LSDAT_007688b8, unit);
+}
+
+extern "C" void __stdcall ExecuteRecord(Class_0073d150 *unit)
+{
+    if (unit && is_unit(unit)) {
+        give(unit, make_command(0x11c));
+        return;
+    }
+    ReportScriptError_V(LSDAT_007688d0, unit);
+}
+
+extern "C" void __stdcall CommandTransporterGetUnit(Class_0073d150 *unit, Class_0073d150 *target)
+{
+    if (unit && is_unit(unit)) {
+        Class_0072dd94 *command = make_command(0x2f);
+        hold(command->field_24, target);
+        give(unit, command);
+        return;
+    }
+    ReportScriptError_X(LSDAT_00768ce0, unit, (unsigned)target);
+}
+
+extern "C" void __stdcall CommandTransporterPutUnit(Class_0073d150 *unit)
+{
+    if (unit && is_unit(unit)) {
+        give(unit, make_command(0x30));
+        return;
+    }
+    ReportScriptError_V(LSDAT_00768cfc, unit);
+}
+
+extern "C" void __stdcall CommandTransporterPutUnitToPoint(Class_0073d150 *unit, int x, int y, int z)
+{
+    if (unit && is_unit(unit)) {
+        Class_0072dd94 *command = make_command(0x31);
+        command->field_10[0] = (BYTE)x;
+        command->field_10[1] = (BYTE)y;
+        command->field_10[2] = (BYTE)z;
+        give_point(unit, command);
+        return;
+    }
+    ReportScriptError_III(LSDAT_00768d18, unit, x, y, z);
+}
+
+extern "C" void __stdcall CommandTransporterDropUnit(Class_0073d150 *unit)
+{
+    if (unit && is_unit(unit)) {
+        give(unit, make_command(0x32));
+        return;
+    }
+    ReportScriptError_V(LSDAT_00768d3c, unit);
+}
+
+extern "C" void __stdcall CommandTransporterDropUnitToPoint(Class_0073d150 *unit, int x, int y, int z)
+{
+    if (unit && is_unit(unit)) {
+        Class_0072dd94 *command = make_command(0x33);
+        command->field_10[0] = (BYTE)x;
+        command->field_10[1] = (BYTE)y;
+        command->field_10[2] = (BYTE)z;
+        give_point(unit, command);
+        return;
+    }
+    ReportScriptError_III(LSDAT_00768d58, unit, x, y, z);
+}
+
+extern "C" void __stdcall CommandTransporterSetAutoGetUnit(Class_0073d150 *unit, int x, int y, int z)
+{
+    if (unit && is_unit(unit)) {
+        Class_0072dd94 *command = make_command(0x35);
+        command->field_10[0] = (BYTE)x;
+        command->field_10[1] = (BYTE)y;
+        command->field_10[2] = (BYTE)z;
+        give_point(unit, command);
+        return;
+    }
+    ReportScriptError_III(LSDAT_00768d7c, unit, x, y, z);
+}
+
+extern "C" void __stdcall CommandTransporterSetAutoPutUnit(Class_0073d150 *unit, int x, int y, int z)
+{
+    if (unit && is_unit(unit)) {
+        Class_0072dd94 *command = make_command(0x36);
+        command->field_10[0] = (BYTE)x;
+        command->field_10[1] = (BYTE)y;
+        command->field_10[2] = (BYTE)z;
+        give_point(unit, command);
+        return;
+    }
+    ReportScriptError_III(LSDAT_00768da0, unit, x, y, z);
+}
+
+extern "C" void __stdcall BuildingTurnOnOff(Class_0073d150 *building, int on)
+{
+    if (building && is_unit(building)) {
+        Class_0072dd94 *command = make_command(0x12a);
+        command->field_10[0] = (BYTE)on;
+        give_point(building, command);
+        return;
+    }
+    ReportScriptError_I(LSDAT_0076929c, building, on);
+}
+
+extern "C" void __stdcall BuildingSuperAttack(Class_0073d150 *building, int x, int y, int z)
+{
+    if (building && is_unit(building)) {
+        Class_0072dd94 *command = make_command(0x120);
+        command->field_10[0] = (BYTE)x;
+        command->field_10[1] = (BYTE)y;
+        command->field_10[2] = (BYTE)z;
+        give_point(building, command);
+        return;
+    }
+    ReportScriptError_III(LSDAT_007692b0, building, x, y, z);
+}
+
+extern "C" void __stdcall BuildingAutodestruction(Class_0073d150 *building)
+{
+    if (building && is_unit(building)) {
+        give(building, make_command(0x12b));
+        return;
+    }
+    ReportScriptError_V(LSDAT_007692c4, building);
+}
+
+extern "C" void __stdcall SoldBuilding(Class_0073d150 *building)
+{
+    if (building && is_unit(building)) {
+        give(building, make_command(0x12c));
+        return;
+    }
+    ReportScriptError_V(LSDAT_007692dc, building);
+}
+
+extern "C" void __stdcall BuildingCreateRain(Class_0073d150 *building, int x, int y, int z)
+{
+    if (building && is_unit(building)) {
+        Class_0072dd94 *command = make_command(0x12f);
+        command->field_10[0] = (BYTE)x;
+        command->field_10[1] = (BYTE)y;
+        command->field_10[2] = (BYTE)z;
+        give_point(building, command);
+        return;
+    }
+    ReportScriptError_III(LSDAT_007692ec, building, x, y, z);
+}
+
+extern "C" void __stdcall BuildingCreateSnow(Class_0073d150 *building, int x, int y, int z)
+{
+    if (building && is_unit(building)) {
+        Class_0072dd94 *command = make_command(0x130);
+        command->field_10[0] = (BYTE)x;
+        command->field_10[1] = (BYTE)y;
+        command->field_10[2] = (BYTE)z;
+        give_point(building, command);
+        return;
+    }
+    ReportScriptError_III(LSDAT_00769300, building, x, y, z);
+}
+
+extern "C" void __stdcall BuildingCreateRainStorm(Class_0073d150 *building, int x, int y, int z)
+{
+    if (building && is_unit(building)) {
+        Class_0072dd94 *command = make_command(0x131);
+        command->field_10[0] = (BYTE)x;
+        command->field_10[1] = (BYTE)y;
+        command->field_10[2] = (BYTE)z;
+        give_point(building, command);
+        return;
+    }
+    ReportScriptError_III(LSDAT_00769314, building, x, y, z);
+}
+
+extern "C" void __stdcall BuildingCreateMeteorRain(Class_0073d150 *building, int x, int y, int z)
+{
+    if (building && is_unit(building)) {
+        Class_0072dd94 *command = make_command(0x132);
+        command->field_10[0] = (BYTE)x;
+        command->field_10[1] = (BYTE)y;
+        command->field_10[2] = (BYTE)z;
+        give_point(building, command);
+        return;
+    }
+    ReportScriptError_III(LSDAT_0076932c, building, x, y, z);
+}
+
+extern "C" void __stdcall BuildingCreateWind(Class_0073d150 *building, int x, int y, int z)
+{
+    if (building && is_unit(building)) {
+        Class_0072dd94 *command = make_command(0x133);
+        command->field_10[0] = (BYTE)x;
+        command->field_10[1] = (BYTE)y;
+        command->field_10[2] = (BYTE)z;
+        give_point(building, command);
+        return;
+    }
+    ReportScriptError_III(LSDAT_00769348, building, x, y, z);
+}
+
+extern "C" void __stdcall BuildingRemoveCloud(Class_0073d150 *building, int x, int y, int z)
+{
+    if (building && is_unit(building)) {
+        Class_0072dd94 *command = make_command(0x134);
+        command->field_10[0] = (BYTE)x;
+        command->field_10[1] = (BYTE)y;
+        command->field_10[2] = (BYTE)z;
+        give_point(building, command);
+        return;
+    }
+    ReportScriptError_III(LSDAT_0076935c, building, x, y, z);
+}

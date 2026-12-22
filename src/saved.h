@@ -11,15 +11,21 @@
 // A game loaded, and saved under a file name and a title; 1 if it worked. a:
 // the last game played is kept beside a numbered one, and put back with it
 extern "C" int __stdcall FUN_00464da0(const char *file, int a);
-extern "C" int __stdcall FUN_004655d0(const char *file, const char *title, int a);
+extern "C" int __stdcall FUN_004655d0(const char *file, const WCHAR *title, int a);
 
 // A saved game's path by its number (999999: the last one played); and the
 // title for one, from the level and the time in it
 extern "C" void __stdcall FUN_00467760(Type_006fe590 *out, int number);
-extern "C" void __stdcall FUN_00467360(Type_006fe590 *out, int *time);
+extern "C" void __stdcall FUN_00467360(LSType_00715ff0 *out, int *time);
 
 // A string let go of and cleared
 static __forceinline void drop(Type_006fe590 &string)
+{
+    string.release();
+    string.field_0 = 0;
+}
+
+static __forceinline void drop(LSType_00715ff0 &string)
 {
     string.release();
     string.field_0 = 0;
@@ -36,7 +42,7 @@ static __forceinline void let_go(Type_006f67d0 &entry)
 static __forceinline int save_last()
 {
     int time;
-    Type_006fe590 title;
+    LSType_00715ff0 title;
     title.init();
     Type_006fe590 file;
     file.init();

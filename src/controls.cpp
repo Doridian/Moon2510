@@ -10,7 +10,6 @@
 #include "renderer.h"
 #include "keeptextures.h"
 
-extern "C" const char DAT_00759e7c[];   // ""
 extern "C" Type_006fe590 *__stdcall FUN_006f5fb0(Type_006fe590 *out, const char *name);
 
 // --- controls ----------------------------------------------------------------------------
@@ -80,15 +79,15 @@ unsigned Class_0073badc::FUN_0062b220(int enable)
     return was;
 }
 
-__forceinline int key_of(const char *text)
+__forceinline int key_of(const WCHAR *text)
 {
-    for (int i = 0; i < (int)strlen(text) - 1; i++)
+    for (int i = 0; i < (int)lstrlenW(text) - 1; i++)
         if (text[i] == '&')
             return tolower(text[i + 1]);
     return -1;
 }
 
-extern "C" int __stdcall FUN_0062b2c0(const char *text)
+extern "C" int __stdcall FUN_0062b2c0(const WCHAR *text)
 {
     return key_of(text);
 }
@@ -140,9 +139,9 @@ void Class_0073badc::FUN_0062b4b0(Class_0073c668 *tip)
         clear_slot(field_5c);
 }
 
-const char *Class_0073badc::FUN_0062b510()
+const WCHAR *Class_0073badc::FUN_0062b510()
 {
-    return DAT_00759e7c;
+    return LSDAT_0077ae2c;
 }
 
 int Class_0073badc::FUN_0062b520(int x, int y, int keys)
@@ -196,17 +195,17 @@ Class_0073badc *Class_0073badc::FUN_0062b810(int id)
     return field_60 == id ? this : 0;
 }
 
-void Class_0073badc::FUN_0062b830(Type_006fe590 *out)
+void Class_0073badc::FUN_0062b830(LSType_00715ff0 *out)
 {
     out->assign(FUN_0062b510());
 }
 
-void Class_0073badc::FUN_0062b8a0(const char *text)
+void Class_0073badc::FUN_0062b8a0(const WCHAR *text)
 {
     FUN_005463a0_s37(text);
 }
 
-void Class_0073badc::FUN_0062b8c0(const Type_006fe590 *text)
+void Class_0073badc::FUN_0062b8c0(const LSType_00715ff0 *text)
 {
     FUN_005463a0_s37(text->field_0->field_c);
 }
@@ -243,7 +242,7 @@ __forceinline void Class_0073ba34::construct_text()
 }
 
 // 0x62b940, inline
-__forceinline int Class_0073ba34::set_and_make(const char *text, unsigned flags, const RECT *rect,
+__forceinline int Class_0073ba34::set_and_make(const WCHAR *text, unsigned flags, const RECT *rect,
                                                Class_0073c898 *look, Class_0073c8d0 *window,
                                                int id, unsigned where)
 {
@@ -251,7 +250,7 @@ __forceinline int Class_0073ba34::set_and_make(const char *text, unsigned flags,
     return FUN_0062b080(flags, rect, look, window, id, where);
 }
 
-int Class_0073ba34::FUN_0062b940(const char *text, unsigned flags, const RECT *rect,
+int Class_0073ba34::FUN_0062b940(const WCHAR *text, unsigned flags, const RECT *rect,
                                  Class_0073c898 *look, Class_0073c8d0 *window, int id,
                                  unsigned where)
 {
@@ -280,14 +279,14 @@ unsigned Class_0073ba34::FUN_0062b9d0()
     return field_64 >> 18 & 0x40 | set_as(field_64);
 }
 
-int Class_0073ba34::FUN_0062ba20(const char *text)
+int Class_0073ba34::FUN_0062ba20(const WCHAR *text)
 {
     field_68.assign(text);
     FUN_0065f2c0();
     return 1;
 }
 
-const char *Class_0073ba34::FUN_0062baa0()
+const WCHAR *Class_0073ba34::FUN_0062baa0()
 {
     return field_68.field_0->field_c;
 }
@@ -324,7 +323,7 @@ __forceinline unsigned text_bits(unsigned style)
     return bits;
 }
 
-int Class_0073b310::FUN_0062baf0(const char *text, unsigned flags, const RECT *rect,
+int Class_0073b310::FUN_0062baf0(const WCHAR *text, unsigned flags, const RECT *rect,
                                  Class_0073c8d0 *window, int id, Class_0073c898 *look)
 {
     unsigned own = bits(flags);
@@ -396,18 +395,31 @@ Class_0073b474 *Class_0073b474::FUN_0062be60(unsigned flags)
     return this;
 }
 
-int Class_0073b474::FUN_0062bec0(const char *file, unsigned flags, int a, const RECT *rect,
+int Class_0073b474::FUN_0062bec0(const WCHAR *file, unsigned flags, int a, const RECT *rect,
                                  Class_0073c8d0 *window, int id)
 {
     Type_0063ac90 texture;
     if (file && *file) {
-        if (!strchr(file, '\\') && !strchr(file, '.')) {
+        if (!wcschr(file, '\\') && !wcschr(file, '.')) {
             Type_006fe590 path;
+            LSType_00715ff0 name;
+            Type_006fe590 bytes;
+            name.make(file);
+            name.LS_00717cd0(&bytes);
             set_texture(texture.field_0,
-                        FUN_005ece90(FUN_00462c40(&path, 0x1606, DAT_00759e7c, file)->chars()));
+                        FUN_005ece90(FUN_00462c40(&path, 0x1606, DAT_00759e7c, bytes.chars())->chars()));
             path.release();
-        } else
-            set_texture(texture.field_0, FUN_005ece90(file));
+            bytes.release();
+            name.release();
+        } else {
+            LSType_00715ff0 name;
+            Type_006fe590 bytes;
+            name.make(file);
+            name.LS_00717cd0(&bytes);
+            set_texture(texture.field_0, FUN_005ece90(bytes.chars()));
+            bytes.release();
+            name.release();
+        }
         if (texture.field_0)
             keep_texture(texture.field_0);
     }
@@ -489,7 +501,20 @@ Class_0073b3c8 *Class_0073b3c8::FUN_0062c2b0(unsigned flags)
 int Class_0073b3c8::FUN_0062c320(const char *file, unsigned flags, unsigned colour,
                                  const RECT *rect, Class_0073c8d0 *window, int id)
 {
-    if (!FUN_0062bec0(DAT_00759e7c, flags & ~0x8010000, colour ? colour : 0xffbf, rect, window, id))
+    Type_006fe590 bytes;
+    LSType_00715ff0 none;
+    bytes.make(DAT_00759e7c);
+    bytes.LS_00717dd0(&none);
+    int made;
+    {
+        LSType_00715ff0 held;
+        held.copy(&none);
+        made = FUN_0062bec0(held.chars(), flags & ~0x8010000, colour ? colour : 0xffbf, rect, window, id);
+        held.release();
+    }
+    none.release();
+    bytes.release();
+    if (!made)
         return 0;
     FUN_0062c1b0(FUN_005ecb00(256, 256, 1, 0, 0), 0, 0);
     field_84->field_1c.field_4[field_84->image(0, 0, 0)].FUN_0061ac90(0);
@@ -559,7 +584,7 @@ __forceinline void place_part(Class_0073b264 *button, int index, const RECT &pla
     part->Class_0073c8d0::FUN_0065f100(&place, look);
 }
 
-int Class_0073b264::FUN_0062c660(const char *text, unsigned style, const RECT *rect,
+int Class_0073b264::FUN_0062c660(const WCHAR *text, unsigned style, const RECT *rect,
                                  Class_0073c8d0 *window, int id, Class_0073c898 *look)
 {
     unsigned own = bits(style);
@@ -581,7 +606,7 @@ int Class_0073b264::FUN_0062c660(const char *text, unsigned style, const RECT *r
         own |= 0x20000;
     // An icon's: the text is its look's number
     if (style & BS_ICON)
-        look = DAT_00a3d2ec[strtol(text, 0, 0)];
+        look = DAT_00a3d2ec[wcstol(text, 0, 0)];
     if (style & BS_PUSHLIKE && !look)
         look = DAT_00a3d2ec[3];
     if (!look) {
@@ -622,7 +647,7 @@ known:
         int half = size.cy / 2;
         place.top += half;
         place.top += edge->field_c;
-        if (!set_and_make(DAT_00759e7c, own, &place, look, window, id, 0x10))
+        if (!set_and_make(LSDAT_0077ae2c, own, &place, look, window, id, 0x10))
             return 0;
         place.top += -(size.cy / 2) - edge->field_c;
         place.bottom = place.top + size.cy;
@@ -646,7 +671,7 @@ known:
             field_6c->set_and_make(text, bits(style) | 0x40000000, &place, text_look, window, 0,
                                    0x10);
             ((Class_0073b1bc *)window)->FUN_00629300(field_6c);
-            field_68.assign(DAT_00759e7c);
+            field_68.assign(LSDAT_0077ae2c);
         }
         // Its top, on both sides of the text
         place.top += half;
@@ -678,7 +703,7 @@ known:
         part->Class_0073c8d0::FUN_0065f100(&place, corner);
     } else {
         field_80 = key_of(text);
-        const char *words = apart || style & BS_ICON ? DAT_00759e7c : text;
+        const WCHAR *words = apart || style & BS_ICON ? LSDAT_0077ae2c : text;
         unsigned where = in_pixels(style);
         if (!set_and_make(words, own | 0x48000000, rect, look, window, id,
                           (style & BS_LEFTTEXT ? 8 : 4) | where))
@@ -717,7 +742,7 @@ known:
                 field_6c->FUN_00667b20(in->field_20.left - in->shown_place().left,
                                        in->field_20.top - in->shown_place().top);
             }
-            field_68.assign(DAT_00759e7c);
+            field_68.assign(LSDAT_0077ae2c);
         }
     }
     if (field_6c) {
@@ -750,7 +775,7 @@ int Class_0073b264::FUN_0062d580()
     return (field_64 & 0x70000) == 0x40000;
 }
 
-int Class_0073b264::FUN_0062d5a0(const char *text)
+int Class_0073b264::FUN_0062d5a0(const WCHAR *text)
 {
     field_80 = field_64 & 0x70000 ? key_of(text) : -1;
     if (field_6c) {
@@ -763,10 +788,10 @@ int Class_0073b264::FUN_0062d5a0(const char *text)
 }
 
 // The text of the button in it, a copy; its own without one
-STATIC_STRING(DAT_00a3c988, FUN_0062d750)
+STATIC_TEXT(DAT_00a3c988, FUN_0062d750)
 extern "C" BYTE DAT_00a3c98c;           // whether it's made
 
-const char *Class_0073b264::FUN_0062d690()
+const WCHAR *Class_0073b264::FUN_0062d690()
 {
     START_STATIC(DAT_00a3c988, DAT_00a3c98c, 1, FUN_0062d750)
     if (field_6c) {

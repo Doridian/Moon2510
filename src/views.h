@@ -26,7 +26,7 @@ union Type_00752078 {
 // the window's and its text's, 0 for the usual ones. Its window, or 0
 // (src/dialogmade.cpp)
 extern "C" Class_0073b1bc *__stdcall FUN_006279d0(
-    const char *text, unsigned kind,
+    const WCHAR *text, unsigned kind,
     int (__stdcall *procedure)(Class_0073b1bc *window, unsigned message, int id, int param),
     int *out, Class_0073c898 *look, Class_0073c898 *text_look, int slides);
 
