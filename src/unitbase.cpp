@@ -1851,7 +1851,7 @@ static __forceinline Type_0075e160 &found_at(int index)
 
 static __forceinline void let_go_of_found(Type_0075e160 *found, int count)
 {
-    for (; count--; found++)
+    for (; count; count--, found++)
         if (found->field_0)
             found->field_0->give_up();
 }

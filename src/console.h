@@ -204,7 +204,7 @@ public:
             FUN_0071eb10(&field_4[index + count], &field_4[index], (size - index) * sizeof *field_4);
             construct_elements((Reference *)&field_4[index], count);
         }
-        while (count--) {
+        for (; count; count--) {
             Class_0073d044 **slot = &field_4[index++];
             Class_0073d044 *old = *slot;
             *slot = item;
@@ -236,7 +236,7 @@ public:
 
     static __forceinline void let_go(Class_0073d044 **elements, int count)
     {
-        for (; count--; elements++)
+        for (; count; count--, elements++)
             ::let_go(*elements);
     }
 

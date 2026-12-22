@@ -197,7 +197,7 @@ void Class_007348b4::FUN_0050d8b0()
     }
     if (field_cc.field_8 > 0) {
         Class_0073c668 **tip = field_cc.field_4;
-        for (int n = field_cc.field_8; n--; tip++) {
+        for (int n = field_cc.field_8; n; n--, tip++) {
             if (*tip)
                 (*tip)->give_up();
         }

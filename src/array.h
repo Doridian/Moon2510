@@ -102,7 +102,7 @@ public:
 private:
     static void let_go(Class_0073d150 **elements, int count)
     {
-        for (; count--; elements++)
+        for (; count; count--, elements++)
             FUN_00497010(elements);
     }
 };
@@ -170,7 +170,7 @@ template <class T>
 __forceinline void construct_elements(T *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof(T));
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         ::new ((void *)elements) T;
 }
 
@@ -183,7 +183,7 @@ inline void destruct_elements(T *elements, int count)
 
 inline void destruct_elements(Class_0073d150 **elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         ::let_go(*elements);
 }
 
