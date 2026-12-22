@@ -19,6 +19,7 @@
 #include "spans.h"
 #include "arrays.h"
 #include "marks.h"
+#include "serial.h"
 
 // The null objects the game stores in a slot it clears: 0, in .rdata
 static Class_0073d150 *const DAT_0073675c = 0;
@@ -97,6 +98,15 @@ static __forceinline void destroy_array(A *array, const Vftable *base)
 
 // MFC's RemoveAt with a count of one, inline
 __forceinline void Class_0073678c::remove_at(int index)
+{
+    int move = field_8 - (index + 1);
+    destruct_elements(&field_4[index], 1);
+    if (move)
+        memcpy((void *)&field_4[index], &field_4[index + 1], move * sizeof *field_4);
+    field_8--;
+}
+
+__forceinline void Class_00736768::remove_at(int index)
 {
     int move = field_8 - (index + 1);
     destruct_elements(&field_4[index], 1);
@@ -1633,4 +1643,340 @@ Class_0072cd10 *Class_0072cd10::FUN_0053ff70()
 {
     construct_array(this);
     return this;
+}
+
+// Their constructors and destructors out of line, and copies
+
+Class_00736760 *Class_00736760::FUN_005376c0()
+{
+    field_c = 0;
+    field_10 = 0;
+    construct_array(&field_30);
+    field_4a.clear();
+    field_50.clear();
+    field_56.clear();
+    field_60.clear();
+    field_68 = 0;
+    set_vftable(this, &vftable);
+    return this;
+}
+
+void Class_00736760::LS_00538400()
+{
+    destroy();
+}
+
+Class_00736760 *Class_00736760::FUN_00537720(unsigned flags)
+{
+    destroy();
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
+// MFC's ConstructElements
+static __forceinline void construct_elements(Class_00736760 *elements, int count)
+{
+    memset((void *)elements, 0, count * sizeof *elements);
+    for (; count; count--, elements++)
+        if (elements)
+            elements->FUN_005376c0();
+}
+
+// MFC's CopyElements
+template <class T>
+static __forceinline void copy_elements(T *to, const T *from, int count)
+{
+    while (count--)
+        *to++ = *from++;
+}
+
+static __forceinline void copy_elements(Class_00736760 *to, const Class_00736760 *from, int count)
+{
+    while (count--)
+        (to++)->FUN_005377f0(from++);
+}
+
+Class_00736760 *Class_00736760::FUN_005377f0(const Class_00736760 *from)
+{
+    field_4 = from->field_4;
+    field_8 = from->field_8;
+    hold(field_c, from->field_c);
+    hold(field_10, from->field_10);
+    field_14 = from->field_14;
+    field_18 = from->field_18;
+    field_1c = from->field_1c;
+    field_20 = from->field_20;
+    field_24 = from->field_24;
+    field_28 = from->field_28;
+    field_2c = from->field_2c;
+    field_30.FUN_00416040(from->field_30.field_8, -1, 1);
+    copy_elements(field_30.field_4, from->field_30.field_4, from->field_30.field_8);
+    field_44 = from->field_44;
+    field_48 = from->field_48;
+    field_4a = from->field_4a;
+    field_50 = from->field_50;
+    field_56 = from->field_56;
+    field_5c = from->field_5c;
+    field_60 = from->field_60;
+    hold(field_68, from->field_68);
+    return this;
+}
+
+Class_00736764 *Class_00736764::FUN_00537d20()
+{
+    field_c = 0;
+    construct_array(&field_1c);
+    set_vftable(this, &vftable);
+    field_8 = 0;
+    return this;
+}
+
+Class_00736764 *Class_00736764::FUN_00537d50(unsigned flags)
+{
+    set_vftable(this, &vftable);
+    destroy_array(&field_1c, &Class_00736778::vftable);
+    let_go(field_c);
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
+Class_00736764 *Class_00736764::FUN_00537e60(const Class_00736764 *from)
+{
+    field_4 = from->field_4;
+    field_8 = from->field_8;
+    hold(field_c, from->field_c);
+    field_10 = from->field_10;
+    field_14 = from->field_14;
+    field_18 = from->field_18;
+    array_set_size(&field_1c, from->field_1c.field_8);
+    copy_elements(field_1c.field_4, from->field_1c.field_4, from->field_1c.field_8);
+    return this;
+}
+
+Class_00736768 *Class_00736768::FUN_00537df0(unsigned flags)
+{
+    destroy_array(this, &Class_00736778::vftable);
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
+Class_0073679c *Class_0073679c::FUN_00544ee0(unsigned flags)
+{
+    destroy_array(this, &Class_007367ac::vftable);
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
+Class_0073678c *Class_0073678c::FUN_005383f0(unsigned flags)
+{
+    destroy_array(this, &Class_007367bc::vftable);
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
+Type_005381f0 *Type_005381f0::FUN_005382e0(unsigned flags)
+{
+    set_vftable(this, &vftable);
+    destroy_array(&field_94, &Class_007367bc::vftable);
+    destroy_array(&field_74, &Class_007367ac::vftable);
+    let_go(field_5c);
+    let_go(field_54);
+    destroy_array(&field_28, &Class_0072cd20::vftable);
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
+// Saved, and read again. A part that can't be makes the stream's status say
+// so.
+#define STREAM_PART(part, slot)                                                 \
+    if (!(&part)->slot(stream))                                                 \
+        stream->field_8 = STATUS_MISUSE
+
+extern "C" Class_0073d078 *__stdcall FUN_005379a0(Class_0073d078 *stream, Class_00736760 *mark)
+{
+    write_value(stream, mark->field_4);
+    write_value(stream, mark->field_8);
+    stream->FUN_006ef0b0(mark->field_c);
+    stream->FUN_006ef0b0(mark->field_10);
+    write_value(stream, mark->field_14);
+    write_value(stream, mark->field_18);
+    write_value(stream, mark->field_1c);
+    write_value(stream, mark->field_20);
+    write_value(stream, mark->field_24);
+    write_value(stream, mark->field_28);
+    write_value(stream, mark->field_2c);
+    STREAM_PART(mark->field_30, FUN_00438870);
+    write_value(stream, mark->field_44);
+    write_value(stream, mark->field_48);
+    write_position(stream, mark->field_4a);
+    write_position(stream, mark->field_50);
+    write_position(stream, mark->field_56);
+    write_value(stream, mark->field_5c);
+    write_position(stream, mark->field_60);
+    stream->FUN_006ef0b0(mark->field_68);
+    return stream;
+}
+
+extern "C" Class_0073d078 *__stdcall FUN_00537b40(Class_0073d078 *stream, Class_00736760 *mark)
+{
+    read_value(stream, mark->field_4);
+    read_value(stream, mark->field_8);
+    read_object(stream, mark->field_c);
+    read_object(stream, mark->field_10);
+    read_value(stream, mark->field_14);
+    read_value(stream, mark->field_18);
+    read_value(stream, mark->field_1c);
+    read_value(stream, mark->field_20);
+    read_value(stream, mark->field_24);
+    read_value(stream, mark->field_28);
+    read_value(stream, mark->field_2c);
+    STREAM_PART(mark->field_30, FUN_00438790);
+    read_value(stream, mark->field_44);
+    read_value(stream, mark->field_48);
+    read_position(stream, mark->field_4a);
+    read_position(stream, mark->field_50);
+    read_position(stream, mark->field_56);
+    read_value(stream, mark->field_5c);
+    read_position(stream, mark->field_60);
+    read_object(stream, mark->field_68);
+    return stream;
+}
+
+extern "C" void __stdcall FUN_00476ea0(Class_0073d078 *stream, int *id);
+extern "C" void __stdcall FUN_00476f40(Class_0073d078 *stream, int id);
+
+extern "C" Class_0073d078 *__stdcall FUN_00538560(Class_0073d078 *stream, Type_005381f0 *marks)
+{
+    write_value(stream, marks->field_4);
+    write_value(stream, marks->field_8);
+    write_value(stream, marks->field_9);
+    write_value(stream, marks->field_c);
+    write_value(stream, marks->field_10);
+    write_value(stream, marks->field_14);
+    write_value(stream, marks->field_18);
+    write_value(stream, marks->field_1c);
+    stream->FUN_006ef0b0((Class_0073d150 *)marks->field_20);
+    write_value(stream, marks->field_24);
+    STREAM_PART(marks->field_28, FUN_00438870);
+    write_position(stream, marks->field_3c);
+    write_position(stream, marks->field_42);
+    write_value(stream, marks->field_48);
+    FUN_00476f40(stream, marks->field_4c);
+    write_value(stream, marks->field_50);
+    stream->FUN_006ef0b0(marks->field_54);
+    write_value(stream, marks->field_58);
+    stream->FUN_006ef0b0(marks->field_5c);
+    STREAM_PART(marks->field_60, FUN_006ffaf0);
+    write_value(stream, marks->field_70);
+    STREAM_PART(marks->field_74, FUN_00544230);
+    write_value(stream, marks->field_88);
+    write_value(stream, marks->field_8c);
+    write_value(stream, marks->field_90);
+    STREAM_PART(marks->field_94, FUN_005444f0);
+    write_value(stream, marks->field_a8);
+    return stream;
+}
+
+extern "C" Class_0073d078 *__stdcall FUN_00538790(Class_0073d078 *stream, Type_005381f0 *marks)
+{
+    read_value(stream, marks->field_4);
+    read_value(stream, marks->field_8);
+    read_value(stream, marks->field_9);
+    read_value(stream, marks->field_c);
+    read_value(stream, marks->field_10);
+    read_value(stream, marks->field_14);
+    read_value(stream, marks->field_18);
+    read_value(stream, marks->field_1c);
+    stream->FUN_006ef240((Class_0073d150 **)&marks->field_20);
+    read_value(stream, marks->field_24);
+    STREAM_PART(marks->field_28, FUN_00438790);
+    read_position(stream, marks->field_3c);
+    read_position(stream, marks->field_42);
+    read_value(stream, marks->field_48);
+    FUN_00476ea0(stream, &marks->field_4c);
+    read_value(stream, marks->field_50);
+    read_object(stream, marks->field_54);
+    read_value(stream, marks->field_58);
+    read_object(stream, marks->field_5c);
+    STREAM_PART(marks->field_60, FUN_006ffa90);
+    read_value(stream, marks->field_70);
+    STREAM_PART(marks->field_74, FUN_00544110);
+    read_value(stream, marks->field_88);
+    read_value(stream, marks->field_8c);
+    read_value(stream, marks->field_90);
+    STREAM_PART(marks->field_94, FUN_00544300);
+    read_value(stream, marks->field_a8);
+    return stream;
+}
+
+// As a game ends: no longer shown, and nothing held
+void Type_005381f0::LS_00539650()
+{
+    if (field_24)
+        FUN_0053b500();
+    clear(field_54, 0);
+    clear(field_5c, 0);
+    array_remove_all(&field_94);
+}
+
+// Whether an object is of a part in the level
+static __forceinline int is_in(Class_00730aec *object, Class_0073a940 *level)
+{
+    return object->FUN_00477690()->FUN_004c82b0() == level;
+}
+
+void Type_005381f0::LS_005398b0(Class_0073a940 *level)
+{
+    if (field_54 && is_in(field_54, level)) {
+        clear(field_54, 0);
+        field_24 = 0;
+    }
+    if (field_5c && is_in(field_5c, level)) {
+        clear(field_5c, 0);
+        field_24 = 0;
+    }
+    int count = field_94.field_8;
+    for (int i = 0; i < count; ) {
+        if (field_94.field_4[i].field_c && field_94.field_4[i].field_c->FUN_00477690()
+            && is_in(field_94.field_4[i].field_c, level)) {
+            clear(field_94.field_4[i].field_c, 0);
+            field_94.remove_at(i);
+            count--;
+            continue;
+        }
+        int marks = field_94.field_4[i].field_1c.field_8;
+        for (int j = 0; j < marks; ) {
+            int gone = 0;
+            if (field_94.field_4[i].field_1c.field_4[j].field_c
+                && field_94.field_4[i].field_1c.field_4[j].field_c->field_24
+                && ((Class_00730aec *)field_94.field_4[i].field_1c.field_4[j].field_c->field_24)->FUN_00477690()
+                && is_in((Class_00730aec *)field_94.field_4[i].field_1c.field_4[j].field_c->field_24, level)) {
+                clear(field_94.field_4[i].field_1c.field_4[j].field_c, 0);
+                gone = 1;
+            }
+            if (field_94.field_4[i].field_1c.field_4[j].field_10
+                && is_in(field_94.field_4[i].field_1c.field_4[j].field_10, level)) {
+                clear(field_94.field_4[i].field_1c.field_4[j].field_10, 0);
+                gone = 1;
+            }
+            if (field_94.field_4[i].field_1c.field_4[j].field_68
+                && field_94.field_4[i].field_1c.field_4[j].field_68->FUN_00477690()
+                && is_in(field_94.field_4[i].field_1c.field_4[j].field_68, level)) {
+                clear(field_94.field_4[i].field_1c.field_4[j].field_68, 0);
+                gone = 1;
+            }
+            if (gone) {
+                field_94.field_4[i].field_1c.remove_at(j);
+                marks--;
+            } else
+                j++;
+        }
+        i++;
+    }
 }

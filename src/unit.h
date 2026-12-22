@@ -123,7 +123,7 @@ public:
     virtual int FUN_005463a0_s74(int a);
     virtual int FUN_00630160_s75(int a, int b);
     virtual Class_0073d150 *FUN_00630160_s76(int a, int b);  // 0x4b74b0's
-    virtual int LS_00479f90_s80(int a, int b);
+    virtual Class_00730aec *LS_00479f90_s80(int a, int b);  // an object, or 0
     virtual int Wait(int a);            // so many ticks: Class_0073619c's action 1 (0x536690)
     virtual int IsWaiting();            // in action 1's state (0x5366d0)
     virtual int FUN_00547ac0_s79(int a);
@@ -396,6 +396,7 @@ public:
     int FUN_00476c70(Class_0073d078 *stream);   // written
     int FUN_00536f50();                 // whether +0x10's +0x7c is 0x10
     int FUN_00536f60();                 // whether +0x10's +0x7c is 0x19
+    int LS_005380b0(unsigned bits);     // its +4's bits
     int LS_00537a50();                  // whether it's 0x1e
 
     unsigned field_c;                   // its parameter entry: the group's index in the
@@ -525,7 +526,8 @@ public:
     virtual int FUN_00547570();
     virtual void FUN_00547a70();
     virtual int FUN_00547ac0_s321(int a);
-    virtual int FUN_0054b720_s322(int a, int b, int c, int d, int e);
+    virtual int FUN_0054b720_s322(Class_0073d150 *object, const Type_004127b0 *position,
+                                  int direction, int d, int e);     // 0x41df00's
     virtual int FUN_0049bd90_s323();
     virtual int FUN_0049bd90_s324();
     virtual int FUN_00547ac0_s325(int a);
@@ -534,7 +536,7 @@ public:
     virtual void FUN_00547380(int what, int x, int y, int layer, int facing);
 
     int FUN_00547c50(int x, int y, int layer);  // the height of the ground at a tile
-    int FUN_00637f40();                 // its +0x6c
+    int LS_0054c0a0();                 // its +0x6c
 
     WORD field_3c;                      // the hit points: slot 48 (0x54b690), GetHP's
     WORD field_3e;                      // the most it can have, without its rank's (0x410220)
@@ -583,7 +585,7 @@ public:
     virtual int FUN_00415120();
     virtual int FUN_004151b0();
     virtual int FUN_00411b00(int a);
-    virtual void FUN_0040ed90();        // 0x414ec0's, on the surface
+    virtual void LS_0040ed90();         // what it sees marked, on the surface or in a tunnel
     virtual int FUN_004a7da0_s354();
     virtual void FUN_00411e50();
     virtual void FUN_00411e70();
@@ -682,7 +684,9 @@ public:
     void move_with(int a);
     int recover(int a);
     void recharge();
-    void FUN_0040f650();                // and in a tunnel
+    // 0x40ed90's: for the players with the first bits, and those with the others
+    void FUN_0040ed90(WORD players, WORD others, int a);    // on the surface
+    void FUN_0040f650(WORD players, WORD others, int a);    // and in a tunnel
     // Whether each tile it samples on the straight line between two points has
     // the bit 19: is dug
     static int __stdcall FUN_0040fc20(int x, int y, int to_x, int to_y);
@@ -723,6 +727,8 @@ public:
     int FUN_00415240();
     int FUN_004154f0();                 // RegenerateAmmo's, for weapons with bit 8 of +0x78
     int FUN_00415640();                 // and for those without it
+    Class_0073d150 *FUN_00414990(int radius);   // the nearest thing on the ground that can be
+                                        // taken (its values' bit 5 of +0x54), cells around it
     int FUN_00415750(int shield);       // a shield given, up to the best it takes
     Class_00733594 *FUN_0040def0();     // its +0x74 (0x537480)
     int FUN_00537280();                 // 0x5372f0's
@@ -794,7 +800,7 @@ public:
     BYTE field_c8;                         // slots 382 and 383 set and give it; saved
     BYTE unknown_c9[3];
     Class_0073d150 *field_cc;           // an object, held (slots 135 and 136)
-    int field_d0;                          // saved
+    unsigned field_d0;                  // the tick it was last hit by someone (0x40da00)
     Class_0072dd94 *field_d4;           // the command it's carrying out, held: 0x40e4b0
                                         // takes the next from +0xdc's
     unsigned field_d8;                  // bit 2: carrying out +0xdc's commands; bit 3: they

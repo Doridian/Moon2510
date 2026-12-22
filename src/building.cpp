@@ -669,7 +669,7 @@ int Class_0072c744::FUN_0042ee60()
 
 int Class_0072c744::FUN_0042ee80()
 {
-    if (FUN_00477690()->field_8->FUN_0062f630() && field_1c0 && !field_1c4
+    if (FUN_00477690()->field_8->LS_0054c0a0() && field_1c0 && !field_1c4
         && field_1f0 > FUN_00477690()->field_8->FUN_004734c0())
         return 1;
     return 0;

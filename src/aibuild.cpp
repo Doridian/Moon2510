@@ -355,7 +355,7 @@ void Class_0073ab3c::FUN_00585140(unsigned x, unsigned y, int c, int d, int entr
             kept = command;
             add_command(this, 0, command);
         } else {
-            Class_0072dd94 *command = make_command(0x1c);
+            Class_0072dd94 *command = make_command(0x20);
             fill(command, x, y, c, d, entry);
             kept = command;
             for (int i = 0; i < field_8.field_8; i++)
