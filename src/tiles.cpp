@@ -11,31 +11,8 @@ extern "C" GUID DAT_0091c8a8;               // the id of the file they're from
 extern "C" const Vftable DAT_0072bce4;      // held objects' arrays'
 extern "C" Class_0072bcd4 DAT_00789db8;     // the vehicles 0x566150 looks through
 
-// By tile, the region it's in: on the ground for each of two kinds of
-// movement, then in the tunnels
-extern "C" BYTE DAT_0089c8a0[4][256][256];
-
 extern "C" short DAT_009d08bc;              // the regions seen by the present search have this
 extern "C" WORD DAT_009d08be;               // and the vehicles in 0x5671d0's, plus 0 or 1
-
-// A region tiles are in, as a way is found from one to the next
-struct Type_00566600 {
-    BYTE unknown_0[8];
-    int field_8;                        // a tile of it: x,
-    int field_c;                        // and y
-    BYTE field_10;                      // bit 0: in the tunnels; bit 1: the second kind
-                                        // of movement
-    BYTE unknown_11[3];
-    WORD field_14;                      // the search that saw it last
-    RECT field_18;                      // its edges
-};
-
-// Some of them, an array
-struct Type_00566600_list {
-    BYTE unknown_0[4];
-    Type_00566600 **field_4;
-    int field_8;
-};
 
 extern "C" void FUN_005625f0()
 {
@@ -121,12 +98,12 @@ static __forceinline int distance(int x, int y, int other_x, int other_y)
 }
 
 // Of the regions the present search has seen, the one nearest to a tile
-extern "C" Type_00566600 *__stdcall FUN_00566600(int x, int y, const Type_00566600_list *regions)
+extern "C" Class_0073a9c8 *__stdcall FUN_00566600(int x, int y, const Class_00732c54 *regions)
 {
-    Type_00566600 *nearest = 0;
+    Class_0073a9c8 *nearest = 0;
     int least = 0x7fffffff;
     for (int i = 0; i < regions->field_8; i++) {
-        Type_00566600 *region = regions->field_4[i];
+        Class_0073a9c8 *region = regions->field_4[i].field_0;
         if (region->field_14 == (WORD)DAT_009d08bc) {
             int away = distance(x, y, region->field_8, region->field_c);
             if (away < least) {
@@ -139,16 +116,17 @@ extern "C" Type_00566600 *__stdcall FUN_00566600(int x, int y, const Type_005666
 }
 
 // A tile moved to the nearest one in a region
-extern "C" void __stdcall FUN_00566690(int *x, int *y, const Type_00566600 *region)
+extern "C" void __stdcall FUN_00566690(int *x, int *y, const Class_0073a9c8 *region)
 {
     int nearest_x, nearest_y;
     int least = 0x7fffffff;
     RECT edges = region->field_18;
-    int kind = (region->field_10 >> 1 & 1) + (region->field_10 & 1) * 2;
-    int number = DAT_0089c8a0[kind][region->field_c][region->field_8];
+    int kind = region->field_10 >> 1 & 1;
+    int layer = region->field_10 & 1;
+    int number = DAT_0089c8a0[layer][kind][region->field_c][region->field_8];
     for (int column = edges.left; column < edges.right; column++)
         for (int row = edges.top; row < edges.bottom; row++)
-            if (DAT_0089c8a0[kind][row][column] == number) {
+            if (DAT_0089c8a0[layer][kind][row][column] == number) {
                 int away = distance(*x, *y, column, row);
                 if (away < least) {
                     nearest_x = column;

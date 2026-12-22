@@ -28,7 +28,6 @@ public:
     int (__stdcall *field_14)(const unsigned *a, unsigned b);   // whether a comes first
 };
 
-extern "C" Class_00732c54 DAT_0089a0a0[512];
 extern "C" Class_0073a910 DAT_0078a070;     // the terrain's tiles
 extern "C" Type_006fe590 DAT_0091c8a0;      // a name in the terrain's file (0x562030)
 extern "C" Class_0073ae70 *DAT_0078a06c;    // the map view's surfaces
@@ -90,7 +89,7 @@ extern "C" void FUN_0055b6e0()
 {
     if (!(DAT_0078a08c & 1)) {
         DAT_0078a08c |= 1;
-        Class_00732c54 *array = &DAT_0089a0a0[512];
+        Class_00732c54 *array = &DAT_0089a0a0[0][512];
         for (int i = 512; --i >= 0;) {
             --array;
             destruct_array(array, &Class_00732c54::vftable, (Class_0073d168 **)0);
@@ -100,7 +99,7 @@ extern "C" void FUN_0055b6e0()
 
 extern "C" void FUN_0055b6a0()
 {
-    Class_00732c54 *array = DAT_0089a0a0;
+    Class_00732c54 *array = DAT_0089a0a0[0];
     for (int i = 512; --i >= 0; array++) {
         *(const Vftable *volatile *)array = &Class_0072b394::vftable;  // the original keeps it
         make_empty(array, &Class_00732c54::vftable);

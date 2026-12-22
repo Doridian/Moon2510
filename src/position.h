@@ -50,8 +50,9 @@ public:
     // Left alone until its words are given; and 0x44b790, which gives them
     enum Unset { unset };
     Type_004127b0(Unset) {}
-    Type_004127b0(const Type_004127b0 &other)
-        : field_0(other.field_0), field_2(other.field_2), field_4(other.field_4) {}
+    // From another, word by word
+    Type_004127b0(const Type_004127b0 *other)
+        : field_0(other->field_0), field_2(other->field_2), field_4(other->field_4) {}
     Type_004127b0 *FUN_0044b790(WORD x, WORD y, WORD z);
 
     WORD field_0;
@@ -64,11 +65,19 @@ public:
 // writes them as Type_004127b0, and in another class
 class Type_006ff990 {
 public:
-    int FUN_006ff990(Class_0073d078 *stream);   // read from a stream; 1
+    Type_006ff990() : field_0(0), field_2(0), field_4(0) {}
 
-    WORD field_0;
-    WORD field_2;
-    WORD field_4;
+    int FUN_006ff990(Class_0073d078 *stream);   // read from a stream; 1
+    __forceinline void copy(const Type_006ff990 &other)
+    {
+        field_0 = other.field_0;
+        field_2 = other.field_2;
+        field_4 = other.field_4;
+    }
+
+    short field_0;
+    short field_2;
+    short field_4;
 };
 
 // Three bytes: a unit's at +0x2e, after its position (0x476a50)

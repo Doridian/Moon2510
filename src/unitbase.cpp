@@ -317,7 +317,7 @@ void Class_0072b6fc::FUN_0040d6e0()
     for (int i = 0; i < 4; i++)
         if (field_78[i])
             field_78[i]->FUN_004a7da0_s61();
-    if (!field_74 || field_74->field_11c > 1)
+    if (!field_74 || field_74->field_114.field_8 > 1)
         if ((FUN_00404110() & 0x10101) == 0x10101)
             FUN_00477690()->FUN_004cb510(0x17, &field_28, 0);
         else

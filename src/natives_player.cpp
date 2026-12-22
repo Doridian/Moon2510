@@ -878,7 +878,7 @@ extern "C" int __stdcall IsPointLocated_449(Class_00733b90 *player, int x, int y
 static inline void give_to_groups(Class_00733c60 &groups, Class_0072dd94 *command)
 {
     for (int i = 0; i < groups.field_8; i++)
-        if (groups.field_4[i]->field_11c)
+        if (groups.field_4[i]->field_114.field_8)
             groups.field_4[i]->FUN_005463a0_s346(command);
 }
 

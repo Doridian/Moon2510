@@ -419,10 +419,12 @@ public:
     // place and facing put in
     int FUN_0054a3e0(int a, int b, int c);
     int FUN_0054a420(int x, int y, int layer, BYTE facing, int a, int b, int c);
-    int FUN_0054a5c0(int a, int b, int c);
-    int FUN_0054a610(int a, int b, int c, int d, int e, int f, int g);
-    int FUN_0054a660(int x, int y, int layer, BYTE facing, int a, int b, int c, int d, int e,
-                     int f, int g);
+    int FUN_0054a5c0(const Type_004127b0 *from, int kind, Type_004127b0 *found);
+    // a tile of those around it found, for something at a point: 0 for none
+    int FUN_0054a610(const Type_004127b0 *from, int kind, int c, int d, int e, int f,
+                     Type_004127b0 *found);
+    int FUN_0054a660(int x, int y, int layer, BYTE facing, const Type_004127b0 *from,
+                     int kind, int c, int d, int e, int f, Type_004127b0 *found);
     int FUN_0054b2a0(int a, int b, int c);
     int FUN_0054b2e0(int x, int y, int layer, BYTE facing, int a, int b, int c);
     void FUN_0054b6b0(WORD hp);         // the hit points set
@@ -738,6 +740,7 @@ struct Type_00535210 {
 class Class_0073619c : public Class_0072b6fc {
 public:
     virtual int FUN_004a7da0_s363();
+    int FUN_004a7da0();                         // Class_00732688's in that slot: nothing
     virtual int FUN_00535c00();         // its action's tick: 1 while it waits (state 1)
                                         // or does nothing (0); the vehicles' 0x4a7ef0
                                         // carries out the rest
@@ -837,6 +840,7 @@ public:
 // An element of Class_00733594's list (0x18 bytes; 0x4c25a0 adds one): a
 // unit, counted, and what goes with it
 struct Type_004c25a0 {
+    Type_004c25a0() : field_0(0) {}
     // Copied and assigned with its unit held, and released when done, as
     // the game has it inline (0x4c6970 swaps two)
     Type_004c25a0(const Type_004c25a0 &other)
@@ -844,23 +848,19 @@ struct Type_004c25a0 {
         field_0 = other.field_0;
         if (field_0)
             ++field_0->field_8;
-        field_4 = other.field_4;
-        field_6 = other.field_6;
-        field_8 = other.field_8;
+        field_4.copy(other.field_4);
         field_c = other.field_c;
         field_10 = other.field_10;
         field_14 = other.field_14;
     }
     Type_004c25a0 &operator=(const Type_004c25a0 &other)
     {
-        Class_00730aec *old = field_0;
+        Class_0072b6fc *old = field_0;
         field_0 = other.field_0;
         if (field_0)
             ++field_0->field_8;
         release(old);
-        field_4 = other.field_4;
-        field_6 = other.field_6;
-        field_8 = other.field_8;
+        field_4.copy(other.field_4);
         field_c = other.field_c;
         field_10 = other.field_10;
         field_14 = other.field_14;
@@ -868,26 +868,58 @@ struct Type_004c25a0 {
     }
     ~Type_004c25a0()
     {
-        release(field_0);
+        let_go(field_0);
     }
+    Type_004c25a0 *FUN_004c71f0(const Type_004c25a0 *other);    // the same out of line
 
-    Class_00730aec *field_0;            // the unit, held
-    short field_4;                      // 0x4c6830's; 0x4c67e0 sets it
-    short field_6;                      // 0x4c6870's; 0x4c67e0 sets it
-    short field_8;
-    BYTE unknown_a[2];
-    int field_c;
-    int field_10;
-    int field_14;
+    Class_0072b6fc *field_0;            // the unit, held
+    Type_006ff990 field_4;              // its place in the list, in tiles from the first's
+                                        // (0x4c6830 and 0x4c6870 give x and y, 0x4c67e0
+                                        // sets them)
+    int field_c;                        // what stood on its tile, and on the one it steps
+    int field_10;                       // to, while 0x4c3370 has them cleared
+    int field_14;                       // bits: 2 it's where it was sent, 4 0x4c5b40's, 5
+                                        // 0x4c59f0's, 6 to be let go of once it stops
+};
+
+// The array of them (MFC's CArray, 0x14 bytes; vtable 0x733b48)
+class Class_00733b48 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_004c6bf0(Class_0073d078 *stream);   // read
+    virtual int FUN_004c6dc0(Class_0073d078 *stream);   // written
+    virtual Class_00733b48 *FUN_004c7160(unsigned flags);   // the deleting destructor
+
+    static const Vftable vftable;
+
+    void FUN_004c6eb0(int size, int grow, int release);     // MFC's SetSize
+    __forceinline void add(const Type_004c25a0 &element);   // MFC's Add
+    int size() const { return field_8; }                    // GetSize
+    Type_004c25a0 &operator[](int index) { return field_4[index]; }
+
+    typedef Type_004c25a0 Element;
+    Type_004c25a0 *field_4;             // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
+// The class it's of as it's let go of (vtable 0x733b58)
+struct Class_00733b58 {
+    static const Vftable vftable;
 };
 
 // A kind of unit with a list of others (0x160 bytes; constructor 0x4c12d0).
 // The natives registered after the type at -0x21c get one (285 to 310).
 // The slots are written by tools/vtable.py (00733594 0072b6fc).
+class Class_00732c54;
+
 class Class_00733594 : public Class_0072b6fc {
 public:
     virtual int FUN_004c1520(int a, int b);
     virtual int FUN_004c14c0(int a);
+
+    static const Vftable vftable;
 
     void FUN_004c6b00(int bits);        // 0x4c40e0 hands it bits 5 to 7
     void FUN_004c23d0(int index);       // 0x4c68b0's
@@ -917,9 +949,25 @@ public:
     int FUN_004c6730();                 // the first one's tile
     int FUN_004c6750();
     int FUN_004c6770();
+    Class_00733594 *FUN_004c12d0();     // the constructor
+    void FUN_004c1390();                // the destructor
+    void FUN_004c2860();                // the slowest speeds found
+    int FUN_004c32c0(int slot, Type_006fe590 *out);     // a handler's text, if it has one
+    void FUN_004c3370(int found);       // the units no longer live dropped, what stands on
+                                        // the others' tiles kept (if asked) and cleared
+    int FUN_004c51b0(int index, unsigned __int64 route, int x, int y, int layer);   // whether
+                                        // a unit can take a route from a tile
+    int FUN_004c5560(Class_00732c54 *regions, unsigned __int64 route, Class_0072b6fc *unit);
+                                        // the regions a route goes through
+    __int64 FUN_004c59f0(Class_0072b6fc *unit, Class_00732c54 *regions);    // the first one's
+                                        // route, for one that can take it
 
     // Its own functions in the base's slots
+    int FUN_004c1c00(Class_0073d078 *stream);   // 1 and 2: read, written
+    int FUN_004c1e00(Class_0073d078 *stream);
+    Class_00733594 *FUN_004c1360(unsigned flags);       // 3: the deleting destructor
     void FUN_004c1a00();                // 14
+    void FUN_004c1a40(Class_0073a940 *level);   // 15
     int FUN_004c4260();                 // 65 and 66: the middle of its units, x and y
     int FUN_004c4290();
     void FUN_004c48f0(int a);           // 79: its command done
@@ -932,28 +980,34 @@ public:
     int FUN_004c4c60();
     int FUN_004c4cc0();
     int FUN_004c4d30(int x, int y);     // 95, DistanceTo: from the first one
+    void FUN_004c65e0();                // 106, StopMoving
     int FUN_004c6590();                 // 110, IsMoving: whether one of them is
     int FUN_004c4d90();                 // 131 to 134: whether one of them has
     int FUN_004c4de0();
     int FUN_004c4e30();
     int FUN_004c4e80();
     int FUN_004c4170(Class_00733594 *list, int b);      // 344: its units into another
+    int FUN_004c2020(Class_0072dd94 *command);  // 346
     void FUN_004c2230(Class_0072dd94 *command, int b);  // 349
+    void FUN_004c2dd0(int *cursors);    // 350: as a vehicle's (0x4a9160)
+    void FUN_004c2310(int message, const Type_004127b0 *position);  // 357 and 358
+    void FUN_004c2250(int message);
     void FUN_004c2d70(int on, int told);    // 359: each one's too
+    void FUN_004c1b40(Class_00733b90 *part, int b);     // 360, ChangePlayer
 
     Type_006ce670 *field_f4;            // its script, running
-    int field_f8[7];                    // its slowest units' speeds, by the kinds of ground
+    DWORD field_f8[7];                  // its slowest units' speeds, by the kinds of ground
                                         // (0x4c5400)
-    BYTE unknown_114[4];
-    Type_004c25a0 *field_118;           // the list
-    int field_11c;                      // how many
-    BYTE unknown_120[0x128 - 0x120];
+    Class_00733b48 field_114;           // the list
     int field_128;                      // which one 0x4c2f70 gives
-    BYTE unknown_12c[0x138 - 0x12c];
+    BYTE unknown_12c[4];
+    __int64 field_130;                  // the first one's route, as a vehicle's +0x138
     int field_138;                      // with an empty list, what 0x4c62c0,
     int field_13c;                      // 0x4c6300 and 0x4c6340 return in place
     int field_140;                      // of the first unit's position
-    BYTE unknown_144[0x150 - 0x144];
+    int field_144;                      // where it has been sent last, as +0x138
+    int field_148;
+    int field_14c;
     Class_0072dd94 *field_150;          // its command, held (0x4c48f0)
     unsigned field_154;                 // bits 0 to 2 and 28 to 30 read and set by natives;
                                         // 8 at first
@@ -968,5 +1022,8 @@ extern "C" void __stdcall FUN_00549010(int x, int y, int layer, Class_0073d150 *
 // An object made of an entry, held; its part given (slot 38) unless it's 0,
 // and slot 7 called if a is set. 0 if it couldn't be
 extern "C" Class_00730aec *__stdcall FUN_00475550(int entry, Class_00733b90 *part, int a);
+
+// Whether the script with the id is one for this kind of unit
+extern "C" int __stdcall FUN_00476460(Class_0072b6fc *unit, GUID id);
 
 #endif

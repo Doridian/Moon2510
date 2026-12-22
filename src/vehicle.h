@@ -7,6 +7,7 @@
 #define E2150_VEHICLE_H
 
 #include "unit.h"
+#include "array.h"
 
 class Class_0072c744;
 class Class_0072d8d4;
@@ -19,8 +20,77 @@ struct Type_0073a8b8 {
 };
 extern "C" const Type_0073a8b8 DAT_0073a8b8[8];
 
-// The vehicles' array at +0x140 (vtable 0x732c54), of objects with their
-// references at +4
+// A tile one step on, by the way's number
+static __forceinline void step(int &x, int &y, int way)
+{
+    if (DAT_0073a8b8[way].field_0 > 0)
+        ++x;
+    if (DAT_0073a8b8[way].field_0 < 0)
+        --x;
+    if (DAT_0073a8b8[way].field_1 > 0)
+        ++y;
+    if (DAT_0073a8b8[way].field_1 < 0)
+        --y;
+}
+
+// What stands on a tile, in a layer
+static __forceinline int occupant(int x, int y, int layer)
+{
+    return DAT_008dc8a0[y][x] >> (layer * 3 + 12) & 7;
+}
+
+static __forceinline void set_occupant(int x, int y, int layer, DWORD what)
+{
+    DAT_008dc8a0[y][x] = DAT_008dc8a0[y][x] & ~(7 << (layer * 3 + 12)) | what << (layer * 3 + 12);
+}
+
+// A region of the map (0x50 bytes; vtable 0x73a9c8, made in 0x562fb0): tiles
+// of one kind of ground that a vehicle can go between, in a sector of 16 by
+// 16 tiles
+class Class_0073a9c8 : public Class_0073d168 {
+public:
+    int field_8;                        // a tile of it: x,
+    int field_c;                        // and y
+    BYTE field_10;                      // bit 0: in the tunnels; bits 1 and 2 the kind of
+                                        // ground, as bits 3 to 5 of a unit's values' +0x98
+    BYTE unknown_11[3];
+    WORD field_14;                      // the search that saw it last
+    RECT field_18;                      // its edges
+    BYTE unknown_28[0x50 - 0x28];
+};
+
+// An element of the arrays of them (0x63b4f0's): a region held, which the
+// game hands out by value
+struct Type_0063b4f0 {
+    Type_0063b4f0() : field_0(0) {}
+    Type_0063b4f0(Class_0073a9c8 *region) : field_0(region) {}
+    ~Type_0063b4f0()
+    {
+        if (field_0)
+            field_0->less();
+    }
+    __forceinline void set(Class_0073a9c8 *region)
+    {
+        Class_0073a9c8 *old = field_0;
+        field_0 = region;
+        if (region)
+            region->more();
+        if (old)
+            old->less();
+    }
+
+    Class_0073a9c8 *field_0;
+};
+
+inline void destruct_elements(Type_0063b4f0 *elements, int count)
+{
+    for (; count--; elements++)
+        if (elements->field_0)
+            elements->field_0->FUN_00462c20();
+}
+
+// An array of regions, MFC's CArray (0x14 bytes; vtable 0x732c54): a
+// vehicle's at +0x140, those its route goes through
 class Class_00732c54 {
 public:
     virtual unsigned FUN_00404110();
@@ -30,13 +100,40 @@ public:
 
     static const Vftable vftable;
 
-    void FUN_0063b4f0(int size, int grow, int release);
+    void FUN_0063b4f0(int size, int grow, int release);     // SetSize
+    void add(Class_0073a9c8 *region)     // MFC's Add
+    {
+        int index = field_8;
+        FUN_0063b4f0(index + 1, -1, 1);
+        field_4[index].set(region);
+    }
+    void add_inline(Class_0073a9c8 *region)      // the same with its SetSize inline
+    {
+        int index = field_8;
+        array_set_size(this, index + 1);
+        field_4[index].set(region);
+    }
 
-    Class_0073d168 **field_4;           // the elements
+    typedef Type_0063b4f0 Element;
+    Type_0063b4f0 *field_4;             // the elements
     int field_8;                        // how many
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
 };
+
+// The regions of each sector, by y (the tunnels' after the surface's 16) and
+// x; and by layer, kind (0 on the ground, 1 afloat or in the air), y and x,
+// which of its sector's a tile is in, from 1, or 0 for none
+extern "C" Class_00732c54 DAT_0089a0a0[2 * 16][16];
+extern "C" BYTE DAT_0089c8a0[2][2][256][256];
+
+static __forceinline Class_0073a9c8 *region_at(int x, int y, int layer, int kind)
+{
+    return (DAT_0089c8a0[layer][kind & 1][y][x]
+        ? (const Type_0063b4f0 &)DAT_0089a0a0[y / 16 + layer * 16][x / 16]
+              .field_4[DAT_0089c8a0[layer][kind & 1][y][x] - 1]
+        : (const Type_0063b4f0 &)Type_0063b4f0(0)).field_0;
+}
 
 // A vehicle (0x198 bytes; constructor 0x4a59b0). The slots are written by
 // tools/vtable.py (00732688 0073619c).
@@ -135,6 +232,13 @@ public:
     void FUN_004b52d0(int on);          // 367: bit 0x800000 of +4 cleared or set
 
     // Its other functions
+    static const Vftable vftable;
+    Class_00732688 *FUN_004a59b0();     // the constructor
+    void FUN_004a5b60();                // the destructor
+    Class_00732688 *FUN_004a5a10(unsigned flags);   // slot 3, the deleting destructor
+    int FUN_004a6ff0(Class_0073d078 *stream);   // slots 1 and 2: read, written
+    int FUN_004a7400(Class_0073d078 *stream);
+    int FUN_004a7ef0();                 // slot 364: a tick of its action
     void FUN_004a8a40();                // actions 2 to 12 taken up
     void FUN_004a8fc0(BYTE angle, WORD height);     // turned to an angle where it is
     void FUN_004a9070(BYTE angle);
@@ -155,6 +259,13 @@ public:
     Class_0072d8d4 *FUN_004b5770(int index);    // a weapon, by number
     int FUN_004b57f0(Class_0073d150 *weapon);   // and its number
     Class_0073d150 *FUN_004b58f0();     // its +0x194
+    int FUN_004a5ce0(int x, int y, int z, BYTE facing, int flags);  // slot 13: put on a tile
+    void FUN_004b21d0(int kind, int x, int y, int layer, int height);   // slot 326: what
+                                        // stands on a tile (3 bits), and how high it is
+    WORD FUN_004b50c0(int ground, int x, int y, int layer); // its speed on a kind of ground
+    void FUN_004b37c0(int ground, int x, int y, int layer); // a mark left on kinds 1 and 3
+    // A step along a curve: where it is after a part of it
+    void follow_curve();
     void FUN_004b34c0(Class_0073d150 **slot, int a, int b, int c, int d, int e);
 
     // Its tile
@@ -213,13 +324,91 @@ public:
     Class_00730aec *field_194;          // an object, held (slot 137)
 };
 
-// A vehicle of the kind 0x8c00101 (0x1d8 bytes; constructor 0x531f70)
+// A vehicle of the kind 0x8c00101 (0x1d8 bytes; constructor 0x531f70): it
+// lays its ammunition on the ground, an object of the kind 0x801 each time
+// (src/minelayer.cpp), where it's told to or over a whole area, tile by tile
 class Class_00735bc4 : public Class_00732688 {
 public:
+    static const Vftable vftable;
+
+    Class_00735bc4 *FUN_00531f70();     // the constructor
+    // Its own functions in the base's slots
+    Class_00735bc4 *FUN_00532000(unsigned flags);   // 3: the deleting destructor
+    int FUN_00532060(int entry);        // 6: made from a parameter entry
+    int FUN_005320b0(Class_0073d078 *stream);   // 1: read
+    int FUN_005321a0(Class_0073d078 *stream);   // 2: written
+    void FUN_005322b0(Class_00733b90 *part, int b);     // 360, ChangePlayer
+    int FUN_005323b0();                 // 364: a tick of its action
+    void FUN_005326d0();                // 365: the action asked for taken up
+    void FUN_005328f0();                // 366: stopped, as its script is
+    void FUN_005329b0();                // 363: every 12th time, it looks around it
+    void FUN_00532ca0();                // 354: what's laid around it seen by its players
+    WORD FUN_00533da0();                // 58 and 59: its ammunition with its weapons',
+    WORD FUN_00533dc0();                // and the most
+    void FUN_005342f0();                // 157 to 160: told to lay, whether it lays,
+    int FUN_00534320();                 // whether it has any to, and how many
+    int FUN_00534370();
+    int FUN_005343a0();
+    int FUN_005343e0(int x, int y, int z);  // 161: whether it can lay at a tile
+    int FUN_00534460(int x, int y, int z, int to_x, int to_y, int to_z);    // 162 to 164: an
+    int FUN_00534520(int x, int y, int z, int to_x, int to_y, int to_z);    // area to cover, in
+    int FUN_005345e0(int x, int y, int z, int to_x, int to_y, int to_z);    // the ways 1 to 3
+    int FUN_005346a0(int x, int y, int z, int to_x, int to_y, int to_z);    // 165: a line
+    int FUN_00534b20(int x, int y, int z);  // 166: one more tile
+    void FUN_00534e50();                // 167: nothing left to do
+    int FUN_00534eb0();                 // 168: whether there is something
+    int FUN_00534ee0();                 // 169 to 171: the tile to lay at next
+    int FUN_00534f40();
+    int FUN_00534fb0();
+    int FUN_00535020();                 // 172: on to the one after
+    int FUN_005350b0();                 // 173 to 177: in the ways 1 to 3, 1, 2, 3 and 4
+    int FUN_005350f0();
+    int FUN_00535120();
+    int FUN_00535150();
+    int FUN_00535180();
+
+    // Its other functions
+    void FUN_005327a0();                // action 13 taken up: it starts to lay
+    void FUN_005329e0();                // what's laid in front of it hit
+    int FUN_00532f50(WORD x, WORD y, WORD z, WORD to_x, WORD to_y, WORD to_z, int way);
+                                        // an area set, and its first tile found
+    int FUN_00533200();                 // the next tile: 1, row by row
+    int FUN_00533480();                 // 2, every other one of each row
+    int FUN_00533880();                 // 3, by chance, at most four on
+    int FUN_00533b50();                 // 4, the next in the list
+    int FUN_00533bf0(int x, int y, int z);  // whether it can lay at a tile
     void FUN_00533de0(int id, int count);   // ammunition put in; the entry isn't used
+    int FUN_00533e00(Class_0072cd10 *points);   // the list copied out, in the way 4
+    int FUN_00534050(Type_004127b0 *point);     // the next tile, in the way 4
+    int FUN_005340a0(Type_004127b0 *point, int *direction); // and in the others
+    void FUN_00534100();                // two effects, at its mesh's slots 36 and 37
+
+    // The mesh's third animation back from the tile, frame by frame
+    __forceinline void raise()
+    {
+        if (field_10[0xe0 / 4] > field_10[0xdc / 4]) {
+            field_1a8 = 1;
+            field_1a4 = field_10[0xe0 / 4] - field_3c[2];
+        } else {
+            field_1a8 = -1;
+            field_1a4 = field_3c[2] - field_10[0xe0 / 4];
+        }
+    }
 
     int field_198;                      // its ammunition; its values' +0xd0 the most
-    BYTE unknown_19c[0x1d8 - 0x19c];
+    int field_19c;                      // the way it goes from tile to tile (1 to 3 over an
+                                        // area, 4 a list), 0 none
+    int field_1a0;                      // how many times until it looks around it
+    int field_1a4;                      // how many frames are left, and which way they go
+    int field_1a8;
+    Type_004127b0 field_1ac;            // the area, in tiles: its least and its greatest x
+    Type_004127b0 field_1b2;            // and y
+    Type_004127b0 field_1b8;            // the tile to lay at next
+    BYTE field_1be;                     // which way it goes on: along the rows from the left
+                                        // (0, 1) or the right (2, 3), or along the columns
+                                        // from the top (4, 5) or the bottom (6, 7); on down
+                                        // or up, or to the right or the left
+    Class_0072cd10 field_1c0;           // the list
 };
 
 #endif

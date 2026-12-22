@@ -76,51 +76,6 @@ static __forceinline void add(A *array, const E &entry)
 
 // --- the arrays --------------------------------------------------------------
 
-template <class A>
-static __forceinline void remove_all(A *array)
-{
-    if (array->field_4) {
-        FUN_0071e2bc(array->field_4);
-        array->field_4 = 0;
-    }
-    array->field_8 = array->field_c = 0;
-}
-
-// MFC's CArray<TYPE>::SetSize for elements with nothing to destroy: 0 gives
-// the elements back only when release is set
-template <class A>
-static __forceinline void set_size(A *array, int size, int grow, int release)
-{
-    typedef typename A::Element T;
-    if (grow != -1)
-        array->field_10 = grow;
-    if (size == 0 && release) {
-        remove_all(array);
-    } else if (!array->field_4) {
-        array->field_4 = (T *)FUN_006f32e0(size * sizeof(T));
-        construct_elements(array->field_4, size);
-        array->field_8 = array->field_c = size;
-    } else if (size <= array->field_c) {
-        if (size > array->field_8)
-            construct_elements(&array->field_4[array->field_8], size - array->field_8);
-        array->field_8 = size;
-    } else {
-        int step = array->field_10;
-        if (step == 0) {
-            step = array->field_8 / 8;
-            step = step < 4 ? 4 : step > 1024 ? 1024 : step;
-        }
-        int room = size < array->field_c + step ? array->field_c + step : size;
-        T *data = (T *)FUN_006f32e0(room * sizeof(T));
-        memcpy(data, array->field_4, array->field_8 * sizeof(T));
-        construct_elements(&data[array->field_8], size - array->field_8);
-        FUN_0071e2bc(array->field_4);
-        array->field_4 = data;
-        array->field_8 = size;
-        array->field_c = room;
-    }
-}
-
 // The deleting destructors: the template's part, then the root's
 template <class A, class Template>
 static __forceinline A *delete_array(A *array, unsigned flags)
@@ -168,17 +123,17 @@ Class_0073aa78 *Class_0073aa78::FUN_00578210(unsigned flags)
 
 void Class_0073aac8::FUN_00577c30(int size, int grow, int release)
 {
-    ::set_size(this, size, grow, release);
+    array_set_size_step(this, size, grow, release);
 }
 
 void Class_0073aab8::FUN_00577e10(int size, int grow, int release)
 {
-    ::set_size(this, size, grow, release);
+    array_set_size_step(this, size, grow, release);
 }
 
 void Class_0073aaa8::FUN_00577ff0(int size, int grow, int release)
 {
-    ::set_size(this, size, grow, release);
+    array_set_size_step(this, size, grow, release);
 }
 
 // How many there are, and the step, before the elements, read; what the
@@ -192,7 +147,7 @@ static __forceinline void read_start(A *array, Class_0073d078 *stream, int &coun
     read_word(stream, &grow);
     if (grow != -1)
         array->field_10 = grow;
-    remove_all(array);
+    array_remove_all(array);
 }
 
 int Class_0073aac8::FUN_00577060(Class_0073d078 *stream)
@@ -856,7 +811,7 @@ template <class A, class E>
 static __forceinline void add_inline(A *array, const E &entry)
 {
     int index = array->field_8;
-    ::set_size(array, index + 1, -1, 1);
+    array_set_size_step(array, index + 1, -1, 1);
     array->field_4[index] = entry;
 }
 
@@ -2450,7 +2405,7 @@ int Class_0073ab3c::FUN_00583aa0(Class_00733c60 *groups, int most)
     for (i = 0; i < count; i++) {
         if (!groups->field_4[i])
             return -1;
-        int units = groups->field_4[i]->field_11c;
+        int units = groups->field_4[i]->field_114.field_8;
         if ((chosen == -1 || units > 0) && units < 100000 && units < most
             && !(groups->field_4[i]->field_154 & 0x10))
             chosen = i;
@@ -2460,7 +2415,7 @@ int Class_0073ab3c::FUN_00583aa0(Class_00733c60 *groups, int most)
     for (i = 0; i < count; i++) {
         if (!groups->field_4[i])
             return -1;
-        int units = groups->field_4[i]->field_11c;
+        int units = groups->field_4[i]->field_114.field_8;
         if ((chosen == -1 || units > 0) && units < 100000 && units < most)
             chosen = i;
     }
@@ -2494,7 +2449,7 @@ void Class_0073ab3c::FUN_00583bf0(Class_00733c60 *first, Class_00733c60 *second,
     } else {
         Class_00733594 *other = second->field_4[j];
         Class_00733594 *group = first->field_4[i];
-        if (group->field_11c < other->field_11c)
+        if (group->field_114.field_8 < other->field_114.field_8)
             FUN_00583b40(group, vehicle, i);
         else
             FUN_00583b40(other, vehicle, -1);
@@ -2507,13 +2462,13 @@ int Class_0073ab3c::FUN_00583ca0(Class_0072b6fc *vehicle, Class_00733c60 *first,
     if (((Class_0073118c *)vehicle->FUN_005463a0(0))->field_74 & 8) {
         int i;
         for (i = 0; i < first->field_8; i++)
-            if (!first->field_4[i]->FUN_0049bd90_s134() && first->field_4[i]->field_11c
+            if (!first->field_4[i]->FUN_0049bd90_s134() && first->field_4[i]->field_114.field_8
                 && !(first->field_4[i]->field_154 & 0x10)) {
                 vehicle->FUN_0040df00(first->field_4[i], 1);
                 return 1;
             }
         for (i = 0; i < second->field_8; i++)
-            if (!second->field_4[i]->FUN_0049bd90_s134() && second->field_4[i]->field_11c) {
+            if (!second->field_4[i]->FUN_0049bd90_s134() && second->field_4[i]->field_114.field_8) {
                 vehicle->FUN_0040df00(second->field_4[i], 1);
                 return 1;
             }
@@ -2538,13 +2493,13 @@ int Class_0073ab3c::FUN_00583e10(Class_0072b6fc *vehicle, Class_00733c60 *first,
         int i;
         for (i = 0; i < second->field_8; i++)
             if (!second->field_4[i]->FUN_0049bd90_s133() && !second->field_4[i]->FUN_0049bd90_s132()
-                && second->field_4[i]->field_11c) {
+                && second->field_4[i]->field_114.field_8) {
                 vehicle->FUN_0040df00(second->field_4[i], 1);
                 return 1;
             }
         for (i = 0; i < first->field_8; i++)
             if (!first->field_4[i]->FUN_0049bd90_s133() && !first->field_4[i]->FUN_0049bd90_s132()
-                && first->field_4[i]->field_11c && !(first->field_4[i]->field_154 & 0x10)) {
+                && first->field_4[i]->field_114.field_8 && !(first->field_4[i]->field_154 & 0x10)) {
                 vehicle->FUN_0040df00(first->field_4[i], 1);
                 return 1;
             }
@@ -2568,6 +2523,6 @@ int Class_0073ab3c::FUN_00586250(Class_00733c60 *groups)
 {
     int units = 0;
     for (int i = 0; i < groups->field_8; i++)
-        units += groups->field_4[i]->field_11c;
+        units += groups->field_4[i]->field_114.field_8;
     return units;
 }

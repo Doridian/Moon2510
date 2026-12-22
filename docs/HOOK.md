@@ -1363,6 +1363,34 @@ had, in the original as in ours (there the original differs from itself
 too). It isn't used: the stream's status stays set, so the reader of a
 saved game (0x464da0) gets 0 for the level from 0x6ef240, which clears what
 it was reading into once the stream has failed.
+### The vehicles' steps, laying and repairing
+
+`src/vehiclemove.cpp`: 13 functions of the vehicles' own class, 6
+matching. A vehicle is made, let go of and put on a tile; a tick of the
+step it's in (0x4a9330 on the ground, 0x4b1e30 for the kind 0x28) moves it along
+a line or along one of the curves of `DAT_00745e04`, 47 points each,
+turned and mirrored by three bits of +0x168; and its speed on a kind of
+ground (0x4b50c0) comes from its parameters, the world's ticks and two of
+the level's values. A tile has 15 heights a flying one can take, a bit each
+(`DAT_007e80a0`): 0x4b22f0 takes them, 0x4b23e0, 0x4b25c0 and 0x4b26f0
+work out those it can go to.
+
+`src/minelayer.cpp`: the vehicles that lay their ammunition on the ground
+(`Class_00735bc4`): at a point, over an area in one of three orders, or
+along a list of tiles. `src/repair.cpp`: those that repair, capture,
+paint and better others (`Class_007355e0`), and the part they do it with
+(`Class_00735148`), but not the tick that does it (0x52ee90) or its
+actions taken up (0x52fef0). `src/unitlist.cpp` has 28 more of the lists'.
+
+Every equivalent was run beside the original with an emulator. Three of
+its differences aren't ones: 0x5329e0 pushes an argument before a call
+that takes none, 0x5346a0 gives a position of three words by value, with
+whatever is after it on the stack, and 0x536790 jumps to a function of its
+own (0x5367a0) inside its size in the map.
+
+Not written: the ticks 0x4a7ef0, 0x4c3840 and 0x4c42c0, which are in a
+`__try`, what chooses the next step (0x4a96c0, 0x4ad420, 0x4b1b70), and
+the reader and writer (0x4a6ff0, 0x4a7400).
 
 ### The buildings' states, sources and ammunition
 

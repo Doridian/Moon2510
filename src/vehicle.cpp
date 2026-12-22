@@ -1,7 +1,7 @@
 // The vehicles (Class_00732688, src/vehicle.h): what the script natives ask
 // of them through the base's slots 97 to 156, the actions taken up, the
 // destination, and the tile a vehicle is in or steps to. The steps
-// themselves (0x4a9330 to 0x4b21d0) aren't here.
+// themselves are in src/vehiclemove.cpp.
 #include <windows.h>
 #include "vehicle.h"
 #include "building.h"
@@ -52,30 +52,6 @@ static inline int is_mount_802(Class_00730aec *object)
 static inline int is_building(Class_0073d150 *object)
 {
     return (object->FUN_00404110() & 0x10101) == 0x10101;
-}
-
-// A tile one step on, by the way's number
-static inline void step(int &x, int &y, int way)
-{
-    if (DAT_0073a8b8[way].field_0 > 0)
-        ++x;
-    if (DAT_0073a8b8[way].field_0 < 0)
-        --x;
-    if (DAT_0073a8b8[way].field_1 > 0)
-        ++y;
-    if (DAT_0073a8b8[way].field_1 < 0)
-        --y;
-}
-
-// What stands on a tile, in a layer
-static inline int occupant(int x, int y, int layer)
-{
-    return DAT_008dc8a0[y][x] >> (layer * 3 + 12) & 7;
-}
-
-static inline void set_occupant(int x, int y, int layer, DWORD what)
-{
-    DAT_008dc8a0[y][x] = DAT_008dc8a0[y][x] & ~(7 << (layer * 3 + 12)) | what << (layer * 3 + 12);
 }
 
 // The kind of ground: on the surface, or in a tunnel (15; 0 where it's dug)
@@ -889,15 +865,18 @@ void Class_00732688::FUN_004b5ca0(Class_0072b6fc *object)
     }
     if ((object->FUN_00404110() & 0x4040101) == 0x4040101) {
         if (flies()) {
-            Type_004127b0 position = object->field_28;
+            Type_004127b0 position(Type_004127b0::unset);
+            position.copy(object->field_28);
             FUN_00535ef0(5, position.field_0 >> 8, position.field_2 >> 8, position.field_4 >> 13);
         } else {
-            Type_004127b0 position = object->field_28;
+            Type_004127b0 position(Type_004127b0::unset);
+            position.copy(object->field_28);
             FUN_00535ef0(3, position.field_0 >> 8, position.field_2 >> 8, position.field_4 >> 13);
         }
         return;
     }
-    Type_004127b0 position = object->field_28;
+    Type_004127b0 position(Type_004127b0::unset);
+    position.copy(object->field_28);
     FUN_00535ef0(2, position.field_0 >> 8, position.field_2 >> 8, position.field_4 >> 13);
 }
 
@@ -1253,7 +1232,8 @@ void Class_00732688::FUN_004b6df0(int a)
 int Class_00732688::FUN_004b6e30(Class_00730aec *object)
 {
     if (object) {
-        Type_004127b0 to = object->field_28;
+        Type_004127b0 to(Type_004127b0::unset);
+        to.copy(object->field_28);
         int angle = angle_to(field_28.field_0, field_28.field_2, to.field_0, to.field_2);
         angle &= 0xe0;
         return eighth(angle);
@@ -1286,7 +1266,7 @@ int Class_00732688::FUN_004b7220(int weapon, int x, int y, int z)
         Class_0072d8d4 *mount = FUN_004b5770(weapon);
         if (mount) {
             Type_004127b0 position(Type_004127b0::unset);
-            return mount->FUN_004533e0(*position.FUN_0044b790((BYTE)x << 8, (BYTE)y << 8, 0));
+            return mount->FUN_004533e0(position.FUN_0044b790((BYTE)x << 8, (BYTE)y << 8, 0));
         }
     }
     return 0;
@@ -1456,7 +1436,7 @@ void Class_00732688::FUN_004b7c30(int a)
 
 Class_00732c54 *Class_00732c54::FUN_004b7c50(unsigned flags)
 {
-    destruct_array(this, &vftable, field_4);
+    destruct_array(this, &vftable, (Class_0073d168 **)0);
     if (flags & 1)
         FUN_0071e2bc(this);
     return this;

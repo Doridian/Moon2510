@@ -14,11 +14,9 @@ extern "C" Class_0073d150 *const DAT_007367cc;
 extern "C" Class_0073d150 *const DAT_00737df4;
 
 // The pools (src/pool.cpp)
-extern "C" void *__stdcall FUN_00460670(unsigned size);
 extern "C" void __stdcall FUN_004607b0(void *object);
 extern "C" void *__stdcall FUN_004608d0(unsigned size);
 extern "C" void __stdcall FUN_00460a10(void *object);
-extern "C" void *__stdcall FUN_0045ff50(unsigned size);
 
 // An entry for a mark at a point (src/objects.cpp)
 extern "C" int __stdcall FUN_0045f480(unsigned entry, const Type_004127b0 *position,

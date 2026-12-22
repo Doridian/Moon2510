@@ -11,7 +11,7 @@ class Class_0073a940;
 class Class_0072f50c : public Class_00730aec {
 public:
     virtual Class_00733b90 *FUN_0045e630();
-    virtual int FUN_0045e810();
+    virtual int FUN_0045e810(Type_006ff9e0 *from, Type_006ff9e0 *to);    // turned towards
     virtual int FUN_0045e980();
 
     static const Vftable vftable;
@@ -222,5 +222,23 @@ public:
     Vftable *field_0;                   // the vtable
     Values field_4;
 };
+
+// An object of the kind 0x801 (0x7c bytes), which a vehicle lays on the
+// ground (src/minelayer.cpp)
+class Class_00731624 : public Class_007372b8 {
+public:
+    Class_00731624 *FUN_00497ec0();     // the constructor
+    int FUN_00498110(Class_00733b90 *part);     // whose it is, set; 1
+    Class_00733b90 *FUN_00498130();     // and returned
+
+    Class_00733b90 *field_70;           // its player's part
+    int field_74;
+    WORD field_78;
+};
+
+// The pools' room for one of its size (src/pool.cpp)
+extern "C" void *__stdcall FUN_00461700(unsigned size);
+extern "C" void *__stdcall FUN_0045ff50(unsigned size);
+extern "C" void *__stdcall FUN_00460670(unsigned size);
 
 #endif
