@@ -738,6 +738,16 @@ public:
     void FUN_0062ec80(Class_0073ae94 **meshes, int colour, float a, float b, float c, float d,
                       float e);
     void FUN_0062ed00(float a, float b, float c);   // how it turns
+    void FUN_0062ed50(int colour, float a, float b, float c, float d, float e);     // 0x62ec80's
+                                        // without its meshes
+    void FUN_0062ed90(float a, float b, float c);   // how it's turned
+    void FUN_0062edc0(float *a, float *b, float *c);    // the same, or by now while it turns
+    // More meshes with it, by a number: one put in, where and how it's turned
+    void FUN_0062ee60(unsigned index, Class_0073ae94 *mesh, float a, float b, float c, float d,
+                      float e, float f);
+    void FUN_0062f060(unsigned index);  // and taken out,
+    int FUN_0062f1c0(unsigned index);   // whether the mouse is on it,
+    void FUN_0062f230(unsigned index, float a, float b, float c);   // and moved
 
     Class_0073b1bc *field_60;           // the window the mesh is in
     Class_0073ae94 *field_64[9];        // the meshes

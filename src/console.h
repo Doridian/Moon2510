@@ -37,6 +37,13 @@ union Type_006f1910 {
     const char *field_0_text;
 };
 
+// The same made of a float
+struct Type_006f0080 {
+    Type_006f0080(float value);
+
+    Type_006f1910 field_0;
+};
+
 // Where a command goes: a variable, or a function of the argument's kind
 // giving the result's, with the object before the argument if there is one
 union Type_006f1650 {
@@ -83,6 +90,7 @@ public:
     // Set while it's made, each giving itself: the limits, the bits (its
     // values 0 and 1), what stands for a missing argument
     Type_006f0090 *FUN_006f1410(Type_006f1910 lowest, Type_006f1910 highest);
+    Type_006f0090 *FUN_006f1410(Type_006f0080 lowest, Type_006f0080 highest);
     Type_006f0090 *FUN_006f1430(int bits);
     Type_006f0090 *FUN_006f1460(Type_006f1910 value);
 

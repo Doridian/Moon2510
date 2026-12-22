@@ -129,6 +129,7 @@ public:
     void FUN_0048f790(int number, int other, int change);
     void FUN_0048e460(Class_0073a940 *level, const char *text);
     void FUN_0048e840(Class_0073a940 *level, int colour, const char *text);
+    void FUN_004900c0(Type_006fe590 *out);      // the question whether the mission ends
     Class_00733b90 *FUN_0047e0a0();     // a player's part, its +8: 0x5884b0 acts for it alone
     void FUN_00489990(const Type_006fe590 &text);   // 0x5723f0's
     void FUN_0048e690(Class_0073a940 *level, const Type_006fe590 &text);    // SetConsoleText's
@@ -215,7 +216,6 @@ public:
     void FUN_0048f560(int paused, int a);   // the pause shown in the console's place
     void FUN_00494900(int a);           // the same while it's paused
     void FUN_00490d60();                // what the panel shows of the weather and the time again
-    void FUN_004900c0(Type_006fe590 *out);  // the question before a mission is left
     void FUN_00490f90();                // the voices in +0x344 found
     int FUN_00490300(int group);        // the group a building's vehicles of the kind the mouse
                                         // is over go to: 0 without one

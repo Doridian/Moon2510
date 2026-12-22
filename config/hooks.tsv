@@ -5401,20 +5401,41 @@
 00669d30	Class_0073ca8c::FUN_00669d30	equiv	the menu above is read through the other of two registers that are the same
 00669d50	Class_0073c9f8::FUN_00669d50	match
 00669ea0	Class_0073c9f8::FUN_00669ea0	match
+00669fe0	Class_0073c9f8::FUN_00669fe0	match
 0066a100	Class_0073c9f8::FUN_0066a100	match
 0066a1e0	Class_0073c9f8::FUN_0066a1e0	match
 0066a210	Class_0073c9f8::FUN_0066a210	match
 0066a240	Class_0073ca8c::FUN_0066a240	match
+0066a300	Class_0073ca8c::FUN_0066a300	match
+0066a3d0	Class_0073ca8c::FUN_0066a3d0	match
+0066a5d0	Class_0073ca8c::FUN_0066a5d0	match
+0066a6a0	Class_0073ca8c::FUN_0066a6a0	match
 0066aa70	Class_0073ca8c::FUN_0066aa70	match
+0066ab10	Class_0073ca8c::FUN_0066ab10	match
 0066ae00	Class_0073ca8c::FUN_0066ae00	match
+0066aec0	Class_0073ca8c::FUN_0066aec0	match
+0066afa0	Class_0073ca8c::FUN_0066afa0	match
 0066b1b0	Class_0073ca8c::FUN_0066b1b0	match
 0066b230	Class_0073ca8c::FUN_0066b230	match
 0066b2a0	Class_0073ca8c::FUN_0066b2a0	match
 0066b320	FUN_0066b320	match
+0066b330	Class_0073ca8c::FUN_0066b330	match
 0066b500	Class_0073ca8c::FUN_0066b500	match
 0066b580	Class_0073ca8c::FUN_0066b580	match
 0066b630	Class_0073ca8c::FUN_0066b630	match
 0066b670	Class_0073cb20::FUN_0066b670	match
+0066b6f0	FUN_0066b6f0	match
+0066b710	FUN_0066b710	match
+0066b750	FUN_0066b750	match
+0066b7e0	FUN_0066b7e0	match
+0066b870	FUN_0066b870	match
+0066b970	FUN_0066b970	match
+0066be30	FUN_0066be30	match
+0066c120	FUN_0066c120	match
+0066c130	FUN_0066c130	equiv	the current view, or 0, is got with the two arms of one test the other way round; same results
+0066c290	FUN_0066c290	match
+0066d960	FUN_0066d960	match
+0066dfa0	FUN_0066dfa0	match
 006a12d0	FUN_006a12d0	match
 006a1340	FUN_006a1340	equiv	the limits' constructor 0x6f0080 is inline in ours, two stores; the same steps
 006a13d0	FUN_006a13d0	match

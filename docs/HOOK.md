@@ -2106,9 +2106,24 @@ that isn't cleared; the original hands over the whole field. The callee
 those look like an address it writes there, so eight of 80 runs differ.
 
 Left: the big ones (0x65fa40, 0x65f2c0, 0x663830 to 0x665ed0, 0x65de70,
-0x65c660, 0x65c130), the fonts' files, the menus' making and layout
-(0x66a3d0, 0x66a6a0, 0x66ab10, 0x66afa0, 0x66b330), the levels' views
-(0x6589d0, 0x658c30, 0x658e90) and the whole mission window.
+0x65c660, 0x65c130), the fonts' files, the levels' views (0x6589d0, 0x658c30,
+0x658e90) and three functions of the mission window (below).
+
+### The menus' making and the mission window
+
+The menus' making and layout (`src/menu.cpp`, 0x669fe0 to 0x66b6f0): 9
+functions, all matching.
+
+The mission window (`src/missionwindow.cpp`, 0x66b6f0 to 0x66e430): the button
+over the first view that opens it, or ends the mission from its view, and the
+window's own procedure, a globe that turns with a mark for each mission.
+DAT_00a3d388's bits say what's shown and what's moving. 12 functions, 11
+matching; 0x66c130, which shows the button, has one test's arms the other way
+round. A look by its number and the button's place are inline functions that
+return a value: written in place, the registers differ.
+
+Left: 0x66c470 (the lists and buttons), 0x66cc90 (the globe's meshes and
+marks) and 0x66d2a0 (the mission's text cut into lines).
 
 ## Running both
 
