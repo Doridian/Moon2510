@@ -307,7 +307,7 @@ extern "C" void FUN_006ed750()
         if (type->field_24)
             type->field_24->FUN_006ed880();
         type->field_24.let_go();
-        type->field_30.LS_006e7da0(0, -1, 1);
+        type->field_30.FUN_006d1b10(0, -1, 1);
     }
     if (DAT_00a66cf8.field_4) {
         HeldObject<Class_0073cf38> *types = DAT_00a66cf8.field_4;

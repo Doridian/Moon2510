@@ -134,7 +134,7 @@ public:
 
     typedef Type_00751cb0 Element;
 
-    void LS_006e6470(int size, int step, int free);     // MFC's SetSize
+    void FUN_006cff00(int size, int step, int free);     // MFC's SetSize
 
     Type_00751cb0 *field_4;
     int field_8;

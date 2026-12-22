@@ -178,7 +178,7 @@ class LSClass_00770c10 : public NamedArray<Type_006e7da0, LSClass_00770c10> {
 public:
     static const Vftable vftable;
 
-    void LS_006e7da0(int size, int grow, int release);  // MFC's SetSize
+    void FUN_006d1b10(int size, int grow, int release);  // MFC's SetSize
 };
 class LSClass_00770c20 : public NamedArray<Type_0075a9d0_50, LSClass_00770c20> {
 public:
