@@ -1220,10 +1220,10 @@
 00475540	Class_00730a1c::FUN_004739b0	match
 00475760	Class_00730a1c::LS_00475760	match
 00475810	Class_00730a1c::LS_00475810	match
-00475a80	LS_00475a80	match
-00475ab0	LS_00475ab0	match
-00475ae0	LS_00475ae0	match
-00475b10	LS_00475b10	match
+00475a80	FUN_00518620	match
+00475ab0	FUN_00518650	match
+00475ae0	FUN_00518680	match
+00475b10	FUN_005186b0	match
 00475c20	Class_00730a58::FUN_00473ae0	equiv	equivcheck agrees: 223 runs, 100% of the blocks
 00475ce0	Class_00730a68::FUN_00473bc0	equiv	equivcheck agrees: 222 runs, 100% of the blocks
 00476290	Class_00730ad8::FUN_00474bd0	equiv	equivcheck agrees: 232 runs, 100% of the blocks
