@@ -247,30 +247,15 @@ void Class_007348b4::FUN_0050dd40(int all)
     empty(DAT_00780ba0);
 }
 
-// Two items are listed in the other order than they are in the parameters
 void Class_007348b4::FUN_0050e9a0(Class_0072b6a0 *out, int kind)
 {
     Class_0072cd70 *items = DAT_00767a68->FUN_0047e0a0()->FUN_004c96a0();
     empty(*out);
     int count = items->field_8;
-    int i;
-    for (i = 0; i < count; i++) {
+    for (int i = 0; i < count; i++) {
         int item = items->field_4[i];
         if (DAT_00767ac0.field_18.field_4[item].field_24 == kind)
             out->add_sized(item);
-    }
-    int a = DAT_00767ac0.FUN_004ba6b0("RES_ED_UA31");
-    int b = DAT_00767ac0.FUN_004ba6b0("RES_ED_UA42");
-    int at_a = -1, at_b = -1;
-    for (i = 0; i < out->field_8; i++) {
-        if (out->field_4[i] == a)
-            at_a = i;
-        else if (out->field_4[i] == b)
-            at_b = i;
-    }
-    if (at_a != -1 && at_b != -1 && at_a < at_b) {
-        out->field_4[at_a] = b;
-        out->field_4[at_b] = a;
     }
 }
 

@@ -391,44 +391,6 @@ __forceinline int Class_00730f90::is_alone(Class_0073d150 *object)
     return !List<ByDestructor>::next_live(selected->field_0, index);
 }
 
-void Class_00730f90::FUN_0048bc80(Class_0073d150 *object, int tab, int ctrl, int shift,
-                                  int anothers)
-{
-    Class_00730aec *shown = (Class_00730aec *)object;
-    if (!(shown->field_4 & 4) && !is_kind(shown, 0x20101))
-        return;
-    if (shown->field_10[0x4c / 4] & 0x10)
-        return;
-    if (shown->FUN_00477690() == field_8) {
-        if (!is_alone(shown) || shift) {
-            FUN_00489e10(0);
-            if (ctrl)
-                FUN_0047fed0((Class_0072b6fc *)shown, 1, field_1c);
-            else if (shift)
-                FUN_00480330((Class_0072b6fc *)shown);
-            else {
-                FUN_00480330(0);
-                FUN_0047fed0((Class_0072b6fc *)shown, 1, field_1c);
-            }
-            FUN_00489f80(1, 0, 0);
-        }
-    } else {
-        if (!anothers || shift)
-            return;
-        Class_0073a940 *level = DAT_00767aac[shown->FUN_00477690()->FUN_004c82c0()];
-        if (!level || !current_view() || !FUN_00654380(level, current_view(), 0))
-            return;
-        if (!is_alone(shown)) {
-            FUN_00489e10(0);
-            FUN_00480330(0);
-            FUN_0047fed0((Class_0072b6fc *)shown, 1, field_1c);
-            FUN_00489f80(1, 0, 0);
-        }
-    }
-    if (tab && field_344 && DAT_00752078 & 0x10)
-        FUN_0048ba70(field_358[0]);
-}
-
 static __forceinline void look_at(Class_0073d150 *object)
 {
     object = outermost(object);
@@ -443,20 +405,6 @@ static __forceinline void look_at(Class_0073d150 *object)
     Class_0073c828 *view = current_view();
     if (view && view->field_20[view->field_1c])
         view->field_20[view->field_1c]->FUN_0065b060(x, y, 1);
-}
-
-void Class_00730f90::FUN_0048bea0(Class_0073d150 *object, int anothers)
-{
-    if (object && ((Class_00730aec *)object)->FUN_00477690() == field_8) {
-        look_at(object);
-        return;
-    }
-    if (!anothers)
-        return;
-    Class_0073a940 *level
-        = DAT_00767aac[((Class_00730aec *)object)->FUN_00477690()->FUN_004c82c0()];
-    if (level && current_view() && FUN_00654380(level, current_view(), 0))
-        look_at(object);
 }
 
 void Class_00730f90::FUN_0048c030(int place, int tab, int ctrl)

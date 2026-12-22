@@ -7,6 +7,8 @@
 #include "window.h"
 #include "widgets.h"
 #include "building.h"
+#include "transport.h"
+#include "pagestrings.h"
 #include "command.h"
 #include "keys.h"
 
@@ -617,4 +619,276 @@ void Class_00733ce4::FUN_004e3fa0()
             tip->FUN_0063ac10(0);
         ADD_TIP(field_f0, tip)
     }
+}
+
+// --- the commands' buttons --------------------------------------------------
+
+STATIC_TEXT(DAT_00781354, FUN_004da700)
+STATIC_TEXT(DAT_00781350, FUN_004da6d0)
+STATIC_TEXT(DAT_0078134c, FUN_004da6a0)
+extern "C" BYTE DAT_00781358;
+extern "C" float DAT_00a3d2e0;          // the interface's scale
+extern "C" WORD DAT_00746684[8];        // the commands that have buttons elsewhere
+
+static __forceinline Class_0073b264 *new_button()
+{
+    Class_0073b264 *button = (Class_0073b264 *)FUN_006f32e0(sizeof *button);
+    return button ? button->FUN_0062c570() : 0;
+}
+
+static __forceinline int elsewhere(int command)
+{
+    for (const WORD *other = DAT_00746684; other < DAT_00746684 + 8; other++)
+        if (*other == command)
+            return 1;
+    return 0;
+}
+
+static __forceinline void add_text(LSClass_0074facc *texts, const LSType_00715ff0 *text)
+{
+    int index = texts->field_8;
+    texts->FUN_004095a0(index + 1, -1, 1);
+    texts->field_4[index].ref(text);
+}
+
+// The commands' buttons made again, from one on, as many as there's room
+// for: one under another, and when it's across, in columns
+void Class_00733ce4::FUN_004d9e10(int first)
+{
+    RECT all = { 0, 0, 0, 0 };
+    int on = tabs()->current() && tabs()->current() == this && !DAT_00781454;
+    tabs()->FUN_00667850(&all);
+    RECT room;
+    room.left = field_1c0 + all.left;
+    room.top = field_1c4 + all.top;
+    if (field_1d8 == 3 || field_1d8 == 4) {
+        room.right = field_1b0.right - field_1b0.left + room.left;
+        room.bottom = field_1b0.bottom - field_1b0.top + room.top;
+    } else {
+        room.right = field_1a0.right - field_1a0.left + room.left;
+        room.bottom = field_1a0.bottom - field_1a0.top + room.top;
+    }
+    FUN_004e33b0();
+    RECT place = { 0, 0, 0, 0 };
+    int height = DAT_00a3d2ec[3]->field_c;
+    int x, y;
+    if (field_19c) {
+        int margin = (int)(DAT_00a3d2e0 * 4.0f) / 2;
+        x = room.left + margin;
+        y = room.top + margin;
+    } else {
+        x = (room.right - field_108 - room.left) / 2 + room.left;
+        y = room.top - (int)(DAT_00a3d2e0 * -4.0f) / 2;
+    }
+    Class_00731024 *commands = field_1f0;
+    field_1f8 = first;
+    int shown = 0;
+    int before = 0;
+    int i;
+    for (i = 0; i < commands->field_8; i++) {
+        if (elsewhere(commands->field_4[i].field_0) || commands->field_4[i].field_c)
+            continue;
+        if (before == first)
+            break;
+        before++;
+    }
+    int id = first + 0x6180;
+    for (; i < commands->field_8; i++) {
+        Type_0047ae00 *command = &commands->field_4[i];
+        if (elsewhere(command->field_0) || command->field_c)
+            continue;
+        place.left = x;
+        place.right = field_108 + x;
+        place.top = y;
+        place.bottom = y + height;
+        START_STATIC(DAT_00781354, DAT_00781358, 1, FUN_004da700)
+        if (!command->field_8)
+            DAT_00781354.ref(&command->field_14);
+        else if (command->field_1c.field_0->field_8)
+            DAT_00781354.ref(&command->field_1c);
+        else
+            look_up_text(&DAT_00781354, "translateCommandGroupDefault");
+        Class_0073b264 *button = new_button();
+        button->LS_00639810(DAT_00781354.field_0->field_c, 0x90000000, &place, this, id,
+                            DAT_00a3d2ec[3]);
+        field_134.add(button);
+        if (DAT_00746578) {
+            if (!command->field_24.field_0->field_8) {
+                field_14c.add_window(0);
+                field_160.add(0);
+                LSType_00715ff0 empty;
+                empty.init();
+                add_text((LSClass_0074facc *)&field_174, &empty);
+                empty.release();
+            } else {
+                START_STATIC(DAT_00781350, DAT_00781358, 2, FUN_004da6d0)
+                DAT_00781350.ref(&command->field_24);
+                Class_0073c668 *tip = new_tip();
+                FUN_004e16a0(&DAT_00781350, field_108 * 2, DAT_00a3d2ec[19], -1, 0);
+                if (command->field_10 && DAT_00746580) {
+                    int key = DAT_0075e3c8[command->field_0];
+                    if (key != -1 && DAT_0075eb70[key].field_0 && DAT_0075eb70[key].field_4) {
+                        START_STATIC(DAT_0078134c, DAT_00781358, 4, FUN_004da6a0)
+                        FUN_00408990(key, DAT_0075eb70[key].field_4, DAT_0075eb70[key].field_8,
+                                     &DAT_0078134c, 1);
+                        DAT_00781350.append(DAT_00745ccc);
+                        DAT_00781350.append(DAT_0078134c.field_0->field_c);
+                    }
+                }
+                tip->FUN_0063a7c0(DAT_00781350.field_0->field_c, button, 0, 0, 0);
+                if (!on)
+                    tip->FUN_0063ac10(0);
+                field_14c.add_window(tip);
+                field_160.add(1);
+                add_text((LSClass_0074facc *)&field_174, &DAT_00781350);
+            }
+        }
+        Class_0073a9b8 *indices = (Class_0073a9b8 *)&field_188;
+        int last = indices->field_8;
+        indices->FUN_00525b90(last + 1, -1, 1);
+        indices->field_4[last] = (WORD)i;
+        shown++;
+        id++;
+        int gap;
+        if (field_19c) {
+            gap = -((int)(DAT_00a3d2e0 * 4.0f) / 2);
+            y += height - gap;
+            if (y - gap + height > room.bottom) {
+                x += field_108 - gap;
+                y = room.top - gap;
+            }
+        } else {
+            x = (room.right - field_108 - room.left) / 2 + room.left;
+            gap = -((int)(DAT_00a3d2e0 * 4.0f) / 2);
+            y += height - gap;
+        }
+        if (field_19c ? field_108 - gap + x > room.right : y - gap + height > room.bottom)
+            break;
+    }
+    field_1fc = shown - 1 + field_1f8;
+}
+
+// --- a transporter's texts --------------------------------------------------
+
+STATIC_TEXT(DAT_007811c0, FUN_004e1670)
+STATIC_TEXT(LSDAT_007a239c, FUN_004e1640)
+STATIC_TEXT(LSDAT_007a2398, FUN_004e1610)
+STATIC_TEXT(DAT_007811b4, FUN_004e15e0)
+STATIC_TEXT(DAT_007811b0, FUN_004e15b0)
+STATIC_TEXT(DAT_007811ac, FUN_004e1580)
+STATIC_TEXT(LSDAT_007a2388, FUN_004e1550)
+STATIC_TEXT(LSDAT_007a2384, FUN_004e1520)
+STATIC_TEXT(LSDAT_007a237c, LS_004e0e40)
+STATIC_TEXT(DAT_0078119c, FUN_004e14f0)
+STATIC_TEXT(DAT_00781198, FUN_004e14c0)
+extern "C" BYTE DAT_007811c4;
+extern "C" BYTE DAT_007811a0;
+
+// One of two texts, both looked up once: the long one if it's across
+#define LONG_OR_SHORT(name, text, bit, destroyed, key, text_2, guard_2, bit_2, destroyed_2, key_2, guard) \
+    {                                                                          \
+        START_STATIC(text, guard, bit, destroyed)                              \
+        START_STATIC(text_2, guard_2, bit_2, destroyed_2)                      \
+        if (!text.field_0->field_8) {                                          \
+            look_up_text(&text, key);                                          \
+            look_up_text(&text_2, key_2);                                      \
+        }                                                                      \
+        name.ref(field_19c ? &text : &text_2);                                 \
+    }
+
+// The text shown at the end of its page, in place of the one there was
+#define SHOW_TEXT(text)                                                        \
+    {                                                                          \
+        RECT all = { 0, 0, 0, 0 };                                             \
+        RECT place = { 0, 0, 0, 0 };                                           \
+        tabs()->FUN_00667850(&all);                                            \
+        int margin = (int)(DAT_00a3d2e0 * -2.0f);                              \
+        int left = field_214 - margin + all.left;                              \
+        int right = field_204.right - (int)(DAT_00a3d2e0 * 2.0f) - field_204.left + left;       \
+        int top = field_218 - margin + all.top;                                \
+        int bottom = field_204.bottom - field_204.top + margin + top;          \
+        int length = text.field_0->field_8;                                    \
+        if (text.own_char(length - 1) == '\n')                                \
+            text.own_char(text.field_0->field_8 - 1) = 0;                      \
+        SIZE size = FUN_00665980(text.field_0->field_c, 0, DAT_00a3d2ec[2]->found_font(0), -1, 0);      \
+        place.left = left;                                                     \
+        place.right = left + size.cx;                                          \
+        place.top = top;                                                       \
+        if (place.right > right) {                                             \
+            place.right = right;                                               \
+            place.bottom = bottom;                                             \
+        } else {                                                               \
+            place.bottom = top + size.cy;                                      \
+            if (place.bottom > bottom)                                         \
+                place.bottom = bottom;                                         \
+        }                                                                      \
+        Class_0073badc *old = (Class_0073badc *)FUN_0062a140(0x600f);                        \
+        if (old)                                                               \
+            old->FUN_0062b190();                                               \
+        new_label()->FUN_0062baf0(text.field_0->field_c, 0x90000000, &place, this, 0x600f,      \
+                                  DAT_00a3d2ec[2]);                            \
+    }
+
+// What it's doing, its units and its money, shown again if any has changed
+void Class_00733ce4::FUN_004e09a0()
+{
+    START_STATIC(DAT_007811c0, DAT_007811c4, 1, FUN_004e1670)
+    START_STATIC(LSDAT_007a239c, DAT_007811c4, 2, FUN_004e1640)
+    START_STATIC(LSDAT_007a2398, DAT_007811c4, 4, FUN_004e1610)
+    int changed = 0;
+    LSDAT_007a2398.assign(LSDAT_0077ae2c);
+    Class_007398f0 *transporter = (Class_007398f0 *)DAT_00781414;
+    if (!transporter)
+        return;
+    int state;
+    if (transporter->field_110 == 4)
+        state = 0;
+    else if (transporter->field_110 == 3 || transporter->field_110 == 5)
+        state = 1;
+    else
+        state = 2;
+    if (state != field_24c[0]) {
+        field_24c[0] = state;
+        changed = 1;
+    }
+    if (field_24c[0] == 0) {
+        LONG_OR_SHORT(DAT_007811c0, DAT_007811b4, 8, FUN_004e15e0,
+                      "translateTransporterUnloadingLong", DAT_007811b0, DAT_007811c4, 0x10,
+                      FUN_004e15b0, "translateTransporterUnloadingShort", DAT_007811c4)
+        LSDAT_007a2398.append(DAT_007811c0.field_0->field_c);
+        LSDAT_007a2398.append(L"\n");
+    } else if (field_24c[0] == 1) {
+        LONG_OR_SHORT(DAT_007811c0, DAT_007811ac, 0x20, FUN_004e1580,
+                      "translateTransporterWaitingLong", LSDAT_007a2388, DAT_007811c4, 0x40,
+                      FUN_004e1550, "translateTransporterWaitingShort", DAT_007811c4)
+        LSDAT_007a2398.append(DAT_007811c0.field_0->field_c);
+        LSDAT_007a2398.append(L"\n");
+    }
+    if (transporter->field_12c.field_8 != field_24c[3]) {
+        changed = 1;
+        field_24c[3] = transporter->field_12c.field_8;
+    }
+    int most = (int)transporter->field_10[0x84 / 4];
+    if (most != field_24c[4]) {
+        changed = 1;
+        field_24c[4] = most;
+    }
+    LONG_OR_SHORT(DAT_007811c0, LSDAT_007a2384, 0x80, FUN_004e1520,
+                  "translateTransporterCountUnitsLong", LSDAT_007a237c, DAT_007811a0, 1,
+                  LS_004e0e40, "translateTransporterCountUnitsShort", DAT_007811c4)
+    FUN_00408c50(&LSDAT_007a239c, DAT_007811c0.field_0->field_c, field_24c[3], field_24c[4]);
+    LSDAT_007a2398.append(LSDAT_007a239c.field_0->field_c);
+    LSDAT_007a2398.append(L"\n");
+    if (transporter->field_150 != field_24c[5]) {
+        changed = 1;
+        field_24c[5] = transporter->field_150;
+    }
+    LONG_OR_SHORT(DAT_007811c0, DAT_0078119c, 2, FUN_004e14f0,
+                  "translateTransporterMoneyInsideLong", DAT_00781198, DAT_007811a0, 4,
+                  FUN_004e14c0, "translateTransporterMoneyInsideShort", DAT_007811a0)
+    FUN_00408c50(&LSDAT_007a239c, DAT_007811c0.field_0->field_c, field_24c[5]);
+    LSDAT_007a2398.append(LSDAT_007a239c.field_0->field_c);
+    LSDAT_007a2398.append(L"\n");
+    if (changed)
+        SHOW_TEXT(LSDAT_007a2398)
 }
