@@ -263,11 +263,6 @@ extern "C" void __stdcall FUN_0065cf60(Class_0073c898 **looks, int count)
             looks[count]->FUN_0065c070(1);
 }
 
-const RECT *Class_0073c898::FUN_006634e0(WORD state, int index)
-{
-    return state_piece(this, state, index);
-}
-
 Class_0073ae70 *Class_0073c898::FUN_00663550(WORD state, int index)
 {
     return state_texture(this, state, index);
@@ -370,11 +365,22 @@ __forceinline void Class_0073c8ac::start()
     field_44 = 0;
 }
 
+// A texture held besides who gave it
+static __forceinline void hold_texture(Class_0073ae70 *&slot, Class_0073ae70 *texture)
+{
+    Class_0073ae70 *before = slot;
+    slot = texture;
+    if (texture)
+        texture->field_4++;
+    if (before)
+        before->FUN_005ed2c0();
+}
+
 Class_0073c8ac *Class_0073c8ac::LS_0066eb40(const RECT *place)
 {
     init();
     field_8 = *place;
-    set_texture(field_4, LSDAT_0075a25c);
+    hold_texture(field_4, LSDAT_0075a25c);
     field_30 = 0;
     field_38 = 0;
     field_3a = 0;
@@ -387,7 +393,7 @@ Class_0073c8ac *Class_0073c8ac::LS_0066ec20(const Class_0073c8ac *other)
 {
     init();
     field_8 = other->field_8;
-    set_texture(field_4, other->field_4);
+    hold_texture(field_4, other->field_4);
     field_30 = other->field_30;
     field_38 = other->field_38;
     field_3a = other->field_3a;
@@ -403,7 +409,7 @@ Class_0073c8ac *Class_0073c8ac::LS_0066ece0(const Class_0073c8ac *other, DWORD c
 {
     init();
     field_8 = other->field_8;
-    set_texture(field_4, other->field_4);
+    hold_texture(field_4, other->field_4);
     field_30 = color;
     field_38 = other->field_38;
     field_3a = other->field_3a;
@@ -423,7 +429,7 @@ int Class_0073c8ac::LS_0066eda0(const float *part, Class_0073ae70 *texture, WORD
     field_18[1] = part[1];
     field_18[2] = part[2];
     field_18[3] = part[3];
-    set_texture(field_4, texture);
+    hold_texture(field_4, texture);
     field_30 = color;
     field_38 = (WORD)((image & 0x1fff) | (filtered ? 0 : 0x8000) | (by_alpha ? 0x2000 : 0));
     field_3c = shown;

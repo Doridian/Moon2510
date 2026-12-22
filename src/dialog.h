@@ -144,7 +144,13 @@ public:
     // building it's for
     int FUN_004f8210(int made, Class_00730aec *building);
     int FUN_004f83a0();                 // its kind
+    static const Vftable vftable;
+
     Class_00734658 *FUN_004f79b0();     // the constructor
+    Class_00734658 *FUN_004f7e30(unsigned flags);   // slot 0, the deleting destructor
+    void FUN_004f7e60();                // the destructor
+    // Its places, by the scale and the looks (src/constructionmade.cpp)
+    void FUN_004ff290(RECT *picture, RECT *beside, RECT *parts, RECT *corner, RECT *models, int *row);
     int FUN_004f83b0();                 // whether its +0x90 is 0
     int FUN_004f83c0();                 // whether it's 1
     void FUN_004f8f40();                // whether the game is paused, said or not
@@ -202,7 +208,7 @@ public:
     void FUN_005047f0();                // the unit changed to it
     void FUN_005058d0(int model);       // the models shown from one
     void FUN_00505000(int keep);        // the models listed again, and the marked ones kept
-    void LS_00507eb0();                 // their controls closed: 0x5076a0 again, for all of them
+    void FUN_005076a0();                 // their controls closed: 0x5076a0 again, for all of them
     void FUN_00506b10(const Type_004b9770 *design);     // the kinds of parts a design has
     void FUN_00505cd0();                // the parts of the kind chosen shown
     // A model shown: its name, its number, the part it is of, whether it lacks two
@@ -214,7 +220,6 @@ public:
     int FUN_00506630(int part);         // the button a part is on, or -1
     void FUN_00506420(GUID script);     // the scripts it can be given listed, one chosen
     void FUN_005066c0();                // emptied
-    void FUN_005076a0();                // its models' controls closed
     void FUN_00507950();                // its parts' controls closed
     void FUN_00507b20(const Type_004b9770 *design); // a design's picture
     // Its bars and texts: hit points and shields, and what its equipment adds up to
@@ -386,7 +391,7 @@ public:
     Class_0073badc *field_2c4;          // and the weapons' (0x508300)
     Class_0073badc *field_2c8;          // the cost's text
     Class_0073badc *field_2cc;          // the time's
-    BYTE unknown_2d0[0x2e4 - 0x2d0];
+    Tips field_2d0;                     // the kinds of parts' tips
     Buttons field_2e4;                  // the buttons of the kinds of parts
     Buttons field_2f8;                  // of the parts
     Tips field_30c;           // the parts' tips
@@ -407,7 +412,7 @@ public:
     int field_408;
     PageArray<int, Class_0072b6a0> field_40c;   // the models' hit points, as shown
     PageArray<int, Class_0072b6a0> field_420;   // and their shields
-    int unknown_434;
+    int field_434;                      // whether the player's production waits, as shown
 };
 
 // The dialog's own, kept while it's open: the ones of the same make as the one

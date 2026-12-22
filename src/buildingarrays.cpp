@@ -227,9 +227,8 @@ void Class_0072cd00::FUN_00437d20(const Type_00437b30 *element)
 
 // --- saved games ------------------------------------------------------------------
 
-int Class_0072cd00::FUN_004381d0(int a)
+int Class_0072cd00::FUN_004381d0(Class_0073d078 *stream)
 {
-    Class_0073d078 *stream = (Class_0073d078 *)a;
     int size = 0;
     int grow = 0;
     read_value(stream, size);
@@ -272,9 +271,8 @@ int Class_0072cd00::FUN_004381d0(int a)
     return 1;
 }
 
-int Class_0072cd00::FUN_00438420(int a)
+int Class_0072cd00::FUN_00438420(Class_0073d078 *stream)
 {
-    Class_0073d078 *stream = (Class_0073d078 *)a;
     write_value(stream, field_8);
     write_value(stream, field_10);
     for (int i = 0; i < field_8; i++) {

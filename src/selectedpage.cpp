@@ -534,7 +534,7 @@ void Class_00733ce4::FUN_004e30a0()
 
 // --- its texts --------------------------------------------------------------
 
-extern "C" void __cdecl FUN_00408c50(LSType_00715ff0 *out, const WCHAR *format, ...);
+extern "C" void __cdecl LS_00408f00(LSType_00715ff0 *out, const WCHAR *format, ...);
 extern "C" int DAT_0074119c;                // how many resources a load is,
 extern "C" int DAT_007411a0;                // and its worth
 
@@ -547,14 +547,14 @@ void Class_00733ce4::FUN_004d9630(int count, int hp, int, int damage)
     for (int i = 0; i < 6; i++)
         field_a8[i]->LS_006383f0("");
     FORMAT(DAT_00781364, DAT_00781368, 1, FUN_004d9850, "translateUnitsCountFormat")
-    FUN_00408c50(&line, DAT_00781364.field_0->field_c, count);
+    LS_00408f00(&line, DAT_00781364.field_0->field_c, count);
     field_a8[0]->FUN_0062b8c0(&line);
     FORMAT(DAT_00781360, DAT_00781368, 2, FUN_004d9820, "translateUnitsTotalHPFormat")
-    FUN_00408c50(&line, DAT_00781360.field_0->field_c, hp);
+    LS_00408f00(&line, DAT_00781360.field_0->field_c, hp);
     field_a8[1]->FUN_0062b8c0(&line);
     if (damage != -1) {
         FORMAT(DAT_0078135c, DAT_00781368, 4, FUN_004d97f0, "translateUnitsTotalDamageFormat")
-        FUN_00408c50(&line, DAT_0078135c.field_0->field_c, damage);
+        LS_00408f00(&line, DAT_0078135c.field_0->field_c, damage);
         field_a8[2]->FUN_0062b8c0(&line);
     }
     line.release();
@@ -580,35 +580,35 @@ void Class_00733ce4::FUN_004d8ea0(int state, int hp, int shield, int most_shield
         field_a8[line++]->FUN_0062b8c0(&DAT_00781394);
     }
     FORMAT(DAT_00781388, DAT_00781398, 8, FUN_004d94e0, "translateUnitsHPFormat")
-    FUN_00408c50(&DAT_00781394, DAT_00781388.field_0->field_c, hp);
+    LS_00408f00(&DAT_00781394, DAT_00781388.field_0->field_c, hp);
     field_a8[line++]->FUN_0062b8c0(&DAT_00781394);
     if (most_shield > 0 && (state == 0 || damage == -1 || range == -1 || ammo == -1)) {
         FORMAT(DAT_00781384, DAT_00781398, 0x10, FUN_004d94b0, "translateUnitsShieldFormat")
-        FUN_00408c50(&DAT_00781394, DAT_00781384.field_0->field_c, shield);
+        LS_00408f00(&DAT_00781394, DAT_00781384.field_0->field_c, shield);
         field_a8[line++]->FUN_0062b8c0(&DAT_00781394);
     }
     if (!field_1dc)
         return;
     FORMAT(DAT_00781380, DAT_00781398, 0x20, FUN_004d9480, "translateUnitsArmourFormat")
-    FUN_00408c50(&DAT_00781394, DAT_00781380.field_0->field_c, armour);
+    LS_00408f00(&DAT_00781394, DAT_00781380.field_0->field_c, armour);
     field_a8[line++]->FUN_0062b8c0(&DAT_00781394);
     if (damage != -1) {
         FORMAT(DAT_0078137c, DAT_00781398, 0x40, FUN_004d9450, "translateUnitsDamageFormat")
-        FUN_00408c50(&DAT_00781394, DAT_0078137c.field_0->field_c, damage);
+        LS_00408f00(&DAT_00781394, DAT_0078137c.field_0->field_c, damage);
         field_a8[line++]->FUN_0062b8c0(&DAT_00781394);
     }
     if (ammo != -1 && mines != -1) {
         FORMAT(LSDAT_007a2560, DAT_00781398, 0x80, FUN_004d9420, "translateUnitsAmmoMinerFormat")
-        FUN_00408c50(&DAT_00781394, LSDAT_007a2560.field_0->field_c, ammo, mines);
+        LS_00408f00(&DAT_00781394, LSDAT_007a2560.field_0->field_c, ammo, mines);
         field_a8[line++]->FUN_0062b8c0(&DAT_00781394);
     } else if (ammo != -1 || mines != -1) {
         FORMAT(LSDAT_007a2558, DAT_00781374, 1, LS_004da110, "translateUnitsAmmoFormat")
-        FUN_00408c50(&DAT_00781394, LSDAT_007a2558.field_0->field_c, ammo != -1 ? ammo : mines);
+        LS_00408f00(&DAT_00781394, LSDAT_007a2558.field_0->field_c, ammo != -1 ? ammo : mines);
         field_a8[line++]->FUN_0062b8c0(&DAT_00781394);
     }
     if (range != -1) {
         FORMAT(DAT_00781370, DAT_00781374, 2, FUN_004d93f0, "translateUnitsRangeFormat")
-        FUN_00408c50(&DAT_00781394, DAT_00781370.field_0->field_c, range);
+        LS_00408f00(&DAT_00781394, DAT_00781370.field_0->field_c, range);
         field_a8[line++]->FUN_0062b8c0(&DAT_00781394);
     }
     if (resources != -1 && line < 6) {
@@ -616,7 +616,7 @@ void Class_00733ce4::FUN_004d8ea0(int state, int hp, int shield, int most_shield
         int loads = resources / DAT_0074119c;
         if (resources % DAT_0074119c)
             loads++;
-        FUN_00408c50(&DAT_00781394, DAT_0078136c.field_0->field_c, loads * DAT_007411a0);
+        LS_00408f00(&DAT_00781394, DAT_0078136c.field_0->field_c, loads * DAT_007411a0);
         field_a8[line]->FUN_0062b8c0(&DAT_00781394);
     }
 }
@@ -979,21 +979,21 @@ void Class_00733ce4::FUN_004d80f0(Class_00730aec *object, Class_0072dd94 *order,
                 name_of(((Class_00730aec *)order->field_24)->field_c, DAT_007813b4);
             LSDAT_007a25a0.ref(text);
             FORMAT(DAT_007813b0, DAT_007813bc, 4, FUN_004d8bc0, "translateCommandFormatObject")
-            FUN_00408c50(text, DAT_007813b0.field_0->field_c, LSDAT_007a25a0.field_0->field_c,
+            LS_00408f00(text, DAT_007813b0.field_0->field_c, LSDAT_007a25a0.field_0->field_c,
                          DAT_007813b4.field_0->field_c);
         } else {
             int x = HIBYTE(((Class_00730aec *)order->field_24)->field_24.field_0);
             int y = HIBYTE(((Class_00730aec *)order->field_24)->field_24.field_2);
             LSDAT_007a25a0.ref(text);
             FORMAT(DAT_007813ac, DAT_007813bc, 8, FUN_004d8b90, "translateCommandFormatPoint")
-            FUN_00408c50(text, DAT_007813ac.field_0->field_c, LSDAT_007a25a0.field_0->field_c,
+            LS_00408f00(text, DAT_007813ac.field_0->field_c, LSDAT_007a25a0.field_0->field_c,
                          x - level.left, y - level.top);
         }
         return;
     case 4: {
         LSDAT_007a25a0.ref(text);
         FORMAT(DAT_007813a8, DAT_007813bc, 0x10, FUN_004d8b60, "translateCommandFormatPoint")
-        FUN_00408c50(text, DAT_007813a8.field_0->field_c, LSDAT_007a25a0.field_0->field_c,
+        LS_00408f00(text, DAT_007813a8.field_0->field_c, LSDAT_007a25a0.field_0->field_c,
                      order->field_10[0] - level.left, order->field_10[1] - level.top);
         return;
     }
@@ -1005,13 +1005,13 @@ void Class_00733ce4::FUN_004d80f0(Class_00730aec *object, Class_0072dd94 *order,
             name_of(order->field_1c, DAT_007813b4);
             FORMAT(DAT_007813a4, DAT_007813bc, 0x20, FUN_004d8b30,
                    "translateCommandFormatObjectAtPoint")
-            FUN_00408c50(text, DAT_007813a4.field_0->field_c, LSDAT_007a25a0.field_0->field_c,
+            LS_00408f00(text, DAT_007813a4.field_0->field_c, LSDAT_007a25a0.field_0->field_c,
                          DAT_007813b4.field_0->field_c, order->field_10[0] - level.left,
                          order->field_10[1] - level.top);
         } else {
             LSDAT_007a25a0.ref(text);
             FORMAT(DAT_007813a0, DAT_007813bc, 0x40, FUN_004d8b00, "translateCommandFormatPoint")
-            FUN_00408c50(text, DAT_007813a0.field_0->field_c, LSDAT_007a25a0.field_0->field_c,
+            LS_00408f00(text, DAT_007813a0.field_0->field_c, LSDAT_007a25a0.field_0->field_c,
                          order->field_10[0] - level.left, order->field_10[1] - level.top);
         }
         return;
@@ -1019,7 +1019,7 @@ void Class_00733ce4::FUN_004d80f0(Class_00730aec *object, Class_0072dd94 *order,
     case 6: {
         LSDAT_007a25a0.ref(text);
         FORMAT(DAT_0078139c, DAT_007813bc, 0x80, FUN_004d8ad0, "translateCommandFormatTwoPoints")
-        FUN_00408c50(text, DAT_0078139c.field_0->field_c, LSDAT_007a25a0.field_0->field_c,
+        LS_00408f00(text, DAT_0078139c.field_0->field_c, LSDAT_007a25a0.field_0->field_c,
                      order->field_10[0] - level.left, order->field_10[1] - level.top,
                      order->field_10[3] - level.left, order->field_10[4] - level.top);
         return;

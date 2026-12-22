@@ -117,7 +117,8 @@ public:
     Class_0073d078 *FUN_00458bf0(int value);    // one written (src/command.cpp)
     Class_0073d078 *FUN_005354e0(const WCHAR *text);     // writes a text, its length first
     int FUN_006ef240(Class_0073d150 **object);  // an object read, into its variable
-    int FUN_006ef0b0(Class_0073d150 *object);   // an object written
+    int FUN_006ef0b0(Class_0073d150 *object);   // an object written (both src/objectstream.cpp:
+                                        // a Class_0073cfb0 only)
     // A header written (docs/FORMATS.md, ".wd"): the tag and flags, then
     // the name, value and id there are (none of them: nothing); with
     // restart, zlib started again after it
@@ -363,20 +364,133 @@ public:
     int field_3c;                       // read: its size, the byte order mark left out
 };
 
+// What a stream of objects knows an object by when it reads one: the number
+// it was written with (where it was in the writer's memory), and the object
+// read (0xc bytes; vtable 0x73d004). Written, the number is all it has.
+class __declspec(novtable) Class_0073d004 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(Class_0073d078 *stream);           // both do nothing: 1
+    virtual int FUN_00404120_s2(Class_0073d078 *stream);
+    virtual Class_0073d004 *FUN_006ef080(unsigned flags);       // the deleting destructor
+
+    static const Vftable vftable;
+
+    __forceinline Class_0073d004()
+    {
+        field_4 = 0;
+        field_8 = 0;
+        set_vftable(this, &vftable);
+    }
+    __forceinline Class_0073d004(unsigned number, Class_0073d150 *object)
+    {
+        field_4 = number;
+        field_8 = object;
+        set_vftable(this, &vftable);
+    }
+    Class_0073d004 *FUN_006ef060();     // the first constructor, out of line
+
+    // The vtable's is the root's: this sets the two alone
+    __forceinline void operator=(const Class_0073d004 &other)
+    {
+        field_4 = other.field_4;
+        field_8 = other.field_8;
+    }
+
+    unsigned field_4;
+    Class_0073d150 *field_8;
+};
+
+// The arrays the two below are of (MFC's CArray): their destructors' part of
+// it stores its vtable
+class LSClass_0075aa9c {
+public:
+    static const Vftable vftable;
+};
+class LSClass_0075aaac {
+public:
+    static const Vftable vftable;
+};
+
+// The objects written so far, sorted by where they are (0x18 bytes)
+class Class_0073cfb0;
+class __declspec(novtable) LSClass_0075aa8c {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_006ef3b0(Class_0073cfb0 *stream);   // the objects read from one
+    virtual int FUN_006ef460(Class_0073cfb0 *stream);   // written to one
+    virtual LSClass_0075aa8c *FUN_006efd70(unsigned flags);     // the deleting destructor
+
+    static const Vftable vftable;
+
+    typedef Class_0073d150 *Element;
+
+    void FUN_00496090(int size, int step, int free);    // MFC's SetSize
+
+    Element *field_4;                   // the elements
+    int field_8;                        // how many
+    int field_c;                        // the room
+    int field_10;                       // the step it grows by
+    int (__stdcall *field_14)(Class_0073d150 *const *element, Class_0073d150 *key);     // sorted
+                                                // with this: whether an element is before
+};
+
+// The objects read so far, sorted by the number they had (0x18 bytes)
+class __declspec(novtable) LSClass_0075aa7c {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_006ef660(Class_0073cfb0 *stream);   // read from one, and
+    virtual int FUN_006ef760(Class_0073cfb0 *stream);   // written: the numbers alone
+    virtual LSClass_0075aa7c *FUN_006efdb0(unsigned flags);     // the deleting destructor
+
+    static const Vftable vftable;
+
+    typedef Class_0073d004 Element;
+
+    void FUN_006ef800(int size, int step, int free);    // MFC's SetSize
+    int FUN_006efa40(const Class_0073d004 *entry);      // added in its place, which it returns
+
+    Element *field_4;
+    int field_8;
+    int field_c;
+    int field_10;
+    int (__stdcall *field_14)(const Class_0073d004 *a, const Class_0073d004 *b);
+};
+
 // A stream over another, which it gives back with itself (0x64 bytes; vtable
-// 0x73cfb0): 28 functions read and write objects through one on the stack
+// 0x73cfb0): 28 functions read and write objects through one on the stack,
+// each object once and by its number after that (src/objectstream.cpp)
 class __declspec(novtable) Class_0073cfb0 : public Class_0073d078 {
 public:
+    static const Vftable vftable;
+
     Class_0073cfb0 *FUN_006eee00(Class_0073d078 *stream);   // the constructor
     Class_0073cfb0 *FUN_006eece0();     // the same without another, which
     int FUN_006eee80(Class_0073d078 *stream);   // is given then: 1 if it's open
-    int FUN_006eef90();                 // closed, the stream under it too; 1
+    int FUN_006eef90();                 // closed, the stream under it too; 1 (slot 1)
     void FUN_006eeed0();                // the destructor
+    Class_0073cfb0 *FUN_006eed30(unsigned flags);       // the deleting destructor (slot 0)
+
+    // Slots 2 to 4: the other stream's, whose mode and status it then has
+    int FUN_006eefe0(void *data, int *size, int offset);
+    int FUN_006ef010(const void *data, int *size, int offset);
+    int FUN_006ef040();
+
+    __forceinline void construct();
+    __forceinline void destruct();
+    __forceinline int open(Class_0073d078 *stream);
+    __forceinline void end();
+    __forceinline void take_state()
+    {
+        field_4 = field_30->field_4;
+        field_8 = field_30->field_8;
+    }
 
     bool good() const { return (field_4 & (MODE_READ | MODE_WRITE)) && field_8 == 0; }
 
     Class_0073d078 *field_30;           // the other
-    BYTE unknown_34[0x64 - 0x34];       // two arrays
+    LSClass_0075aa8c field_34;          // written
+    LSClass_0075aa7c field_4c;          // read
 };
 
 #endif

@@ -485,11 +485,12 @@ public:
                      Type_004127b0 *found);
     int FUN_0054a660(int x, int y, int layer, BYTE facing, const Type_004127b0 *from,
                      int kind, int c, int d, int e, int f, Type_004127b0 *found);
-    int FUN_0054b2a0(int a, int b, int c);
+    BYTE FUN_0054b2a0(int a, int b, int c);
     // where to stand to build it at a place, from a point: 0 for nowhere
     int FUN_0054ad70(int x, int y, int layer, BYTE facing, const Type_004127b0 *from, int kind,
                      int height, int a, int b, int c, int d, Type_004127b0 *found);
-    int FUN_0054b2e0(int x, int y, int layer, BYTE facing, int a, int b, int c);
+    // the way to a point beside its footprint, in 256ths of a turn
+    BYTE FUN_0054b2e0(int x, int y, int layer, BYTE facing, int a, int b, int c);
     WORD FUN_0054b690();                // 48: the hit points
     WORD FUN_0054b6e0();                // 44: +0x60
     int FUN_0054a160(Class_00732114 *shot, const Type_004127b0 *position, int b, int amount,
@@ -912,7 +913,6 @@ public:
     void FUN_00535630();                // made: its name its production record's, or its
                                         // entries' names together
     const WCHAR *LS_00538140();         // its name
-    void LS_00536480(int event, int a, int b);  // an event of its script's
     void FUN_00536180(Class_00731024 *commands);    // slot 361: its script's commands added
     int LS_00537010(int command);       // whether its script has one, 5 to 0x8a
     int LS_00537160();                  // slot 383: its +0xc8, its part's if that's none
@@ -1056,11 +1056,11 @@ public:
     int FUN_004c1880(GUID script);      // the command 0x123's
     // What it is by the values of its units (src/unitlist.cpp)
     void FUN_004c1560(int entry, int number);
+    void FUN_004c15a0(LSType_00715ff0 *out);    // its title: its entry's, and its number
     void FUN_004c1820(int which);       // one of the two scripts of its own
     void FUN_004c19a0(GUID *id);        // the script's id, or 0
     void FUN_004c2820(Class_0072dd94 *command);     // each one's slot 346
     Class_0072b6fc *FUN_004c2f70();     // the unit at +0x128
-    void FUN_004c15a0(LSType_00715ff0 *name);    // what it's called
     void FUN_004c2eb0(int *hp, int *max_hp, int *count, int *ammo);
     __forceinline void send(int i, const int &x, const int &y, const int &layer);
     int FUN_004c37c0(int index);        // whether a unit is in its place

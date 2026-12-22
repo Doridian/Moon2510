@@ -40,9 +40,9 @@ static __forceinline void append_text(LSType_00715ff0 &to, const WCHAR *text)
 {
     unsigned length = lstrlenW(text);
     if (!to.field_0)
-        to.FUN_006fe5c0(length);
+        to.LS_00716020(length);
     else if (to.field_0->field_0 > 1 || to.field_0->field_4 < to.field_0->field_8 + length)
-        to.FUN_006fe5c0(to.field_0->field_8 + length);
+        to.LS_00716020(to.field_0->field_8 + length);
     LSType_00715ff0::Buffer *buffer = to.field_0;
     unsigned *used = &buffer->field_8;
     memcpy(buffer->field_c + *used, text, length * sizeof(WCHAR));

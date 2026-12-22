@@ -871,8 +871,7 @@ static __forceinline void put(LSType_00715ff0 &string, const WCHAR *text)
 
 void Class_00731b44::FUN_0049b120(Class_00731024 *commands)
 {
-    Class_0072b6fc::FUN_00547ac0_s361(commands);
-    for (int slot = 5; slot <= 124; slot++) {
+    for (int slot = 5; slot <= 138; slot++) {
         const WCHAR *name = name_of(field_f4, slot);
         if (name && *name && (slot != 6 || flies())) {
             const WCHAR *text = text_of(field_f4, slot);

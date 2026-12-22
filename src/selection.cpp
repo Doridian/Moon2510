@@ -156,6 +156,12 @@ static __forceinline void add(Type_00455890 *slot, Class_0073d150 *object)
 
 int Class_00730f90::FUN_0047fed0(Class_0072b6fc *unit, int told, int level)
 {
+    if (!(unit->field_4 & 4) && !is_kind(unit, 0x20101))
+        return 1;
+    if (unit->FUN_00477690()->FUN_004c82c0() != field_1c)
+        return 1;
+    if (unit->field_10[0x13] & 0x10)
+        return 1;
     int i = -1;
     while (List<ByDeleting>::next_live(field_c[level].field_0, i)) {
         if (field_c[level].field_0->field_4[i] == unit)

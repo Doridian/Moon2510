@@ -1041,7 +1041,7 @@ extern "C" void __stdcall FUN_00467760(Type_006fe590 *out, int number)
     }
     read_extension(DAT_00767958, text);
     in_players(directory);
-    LS_004675e0(out, DAT_00745528, directory.field_0->field_c, number,
+    FUN_00408c50(out, DAT_00745528, directory.field_0->field_c, number,
                  DAT_00767958.field_0->field_c);
     directory.release();
 }
@@ -1132,7 +1132,7 @@ extern "C" int __stdcall FUN_00465980(int mission)
     level.init();
     read_extension(DAT_007679a8, text);
     in_players(directory);
-    LS_004675e0(&file, DAT_00745528, directory.field_0->field_c, mission + 40000,
+    FUN_00408c50(&file, DAT_00745528, directory.field_0->field_c, mission + 40000,
                  DAT_007679a8.field_0->field_c);
     FUN_00467360(&level, &time);
     look_up_text(&title, DAT_00745508);
@@ -1154,7 +1154,7 @@ extern "C" const char DAT_0074557c[];       // the title's first part's key
 // A quick save's path, by its slot
 static __forceinline void slot_path(Type_006fe590 *file, const Type_006fe590 *directory, int slot)
 {
-    LS_004675e0(file, DAT_0074559c, slot + 20000);
+    FUN_00408c50(file, DAT_0074559c, slot + 20000);
     Type_006fe590 joined;
     Type_006fe590 named;
     file->ref(FUN_006ff5c0(&joined, FUN_006ff5c0(&named, directory, file), &DAT_00767950));

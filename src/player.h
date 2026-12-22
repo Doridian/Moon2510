@@ -160,9 +160,9 @@ public:
 
     // The research queue (src/research.cpp)
     void FUN_0046e170(int item);        // the item researched (AddResearch's): out of the queue
-    int FUN_0046e880(int item, int *refused);   // the item queued, after the ones it needs:
+    int LS_004700b0(int item, int *refused);   // the item queued, after the ones it needs:
                                         // whether any was; refused: 1 if one it needs is held back
-    void LS_00470090(int item);         // the same (0x152)
+    void FUN_0046e880(int item);         // the same (0x152)
     void FUN_0046ea90(int item);        // the item out of the queue, paid back, and what needs it
     void FUN_0046ec50(int item);        // the item held, or let go on
     void FUN_0046ee30(int item);        // the items that need it out of the queue
@@ -601,7 +601,6 @@ public:
     // Its player's functions, passed on
     void FUN_004ce220(Class_0072c744 *building);    // a building with money to send
     void LS_004ce970(Class_0072b6fc *vehicle);
-    void LS_004c8b80(Class_0073a940 *level, BYTE kind);     // its level, and which it is (+0x24)
     void LS_004c9a60(int amount);       // money found: its own, and its record's
     void LS_004c9dd0();                 // the better shield bought for each of its buildings that
                                         // hasn't it, once its player can

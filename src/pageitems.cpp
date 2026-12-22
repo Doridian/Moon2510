@@ -105,7 +105,7 @@ int Class_00733da8::FUN_004e5790(const RECT *rect)
         place.top = place.bottom - height;
     }
     field_a0 = new_button();
-    field_a0->LS_00639730(DAT_00759e7c, 0x90000000, &place, this, 0x6010, look);
+    field_a0->FUN_0062c660(DAT_00759e7c, 0x90000000, &place, this, 0x6010, look);
     if (field_94) {
         look = DAT_00a3d2ec[41];
         place.right = rect->right;
@@ -120,7 +120,7 @@ int Class_00733da8::FUN_004e5790(const RECT *rect)
         place.top = place.bottom - height;
     }
     field_a4 = new_button();
-    field_a4->LS_00639730(DAT_00759e7c, 0x90000000, &place, this, 0x6011, look);
+    field_a4->FUN_0062c660(DAT_00759e7c, 0x90000000, &place, this, 0x6011, look);
     field_a8.left = rect->left;
     if (field_94) {
         field_a8.right = rect->right - width;

@@ -547,7 +547,7 @@ void Class_00734f14::FUN_00521530(Class_00734fac *files, LSClass_00751158 *title
                 part.destroy();
             }
             if (numbers->field_4[i] != -1) {
-                LS_004675e0(&DAT_00780940, "%06d%s", numbers->field_4[i] + OTHERS,
+                FUN_00408c50(&DAT_00780940, "%06d%s", numbers->field_4[i] + OTHERS,
                             DAT_00780938.field_0->field_c);
                 DAT_00780944.append(" + ");
                 DAT_00780944.append(DAT_00780940.field_0->field_c);
@@ -574,7 +574,7 @@ void Class_00734f14::FUN_00521ea0(Type_006fe590 *out, int number)
 {
     START_STATIC(DAT_0078092c, DAT_00780930, 1, FUN_005221a0)
     START_STATIC(DAT_00780928, DAT_00780930, 2, FUN_00522170)
-    LS_004675e0(out, "%06d", number);
+    FUN_00408c50(out, "%06d", number);
     load_extension(DAT_00780928);
     in_players(DAT_0078092c);
     Type_006fe590 joined, whole;
@@ -726,7 +726,7 @@ void Class_00734f14::FUN_00522e10()
         {
             LSType_00715ff0 land;
             DAT_0076d064.LS_00717dd0(&land);
-            FUN_00408c50(&DAT_0076d060, DAT_0076d058.field_0->field_c, land.field_0->field_c);
+            LS_00408f00(&DAT_0076d060, DAT_0076d058.field_0->field_c, land.field_0->field_c);
             land.release();
         }
         break;
@@ -756,15 +756,15 @@ void Class_00734f14::FUN_005231e0(int question, const LSType_00715ff0 *text)
     if (question == 1) {
         START_STATIC(DAT_0076d048, DAT_0076d050, 2, FUN_00523470)
         look_up(DAT_0076d048, "translateSaveLoadOverwriteMessage");
-        FUN_00408c50(&DAT_0076d04c, DAT_0076d048.field_0->field_c, text->field_0->field_c);
+        LS_00408f00(&DAT_0076d04c, DAT_0076d048.field_0->field_c, text->field_0->field_c);
     } else if (question == 2) {
         START_STATIC(DAT_0076d044, DAT_0076d050, 4, FUN_00523440)
         look_up(DAT_0076d044, "translateSaveLoadDeleteMessage");
-        FUN_00408c50(&DAT_0076d04c, DAT_0076d044.field_0->field_c, text->field_0->field_c);
+        LS_00408f00(&DAT_0076d04c, DAT_0076d044.field_0->field_c, text->field_0->field_c);
     } else {
         START_STATIC(DAT_0076d040, DAT_0076d050, 8, FUN_00523410)
         look_up(DAT_0076d040, "translateSaveLoadWarningLandChanged");
-        FUN_00408c50(&DAT_0076d04c, DAT_0076d040.field_0->field_c, text->field_0->field_c);
+        LS_00408f00(&DAT_0076d04c, DAT_0076d040.field_0->field_c, text->field_0->field_c);
     }
     Class_0073b1bc *message = FUN_006279d0(DAT_0076d04c.field_0->field_c, 4, 0, &DAT_00780970,
                                            DAT_00745420 == 4 ? DAT_00a3d2ec[58] : 0, 0, 0);
