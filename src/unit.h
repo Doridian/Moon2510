@@ -583,7 +583,7 @@ public:
     virtual int FUN_0049bd90_s347();
     virtual int FUN_0040df70(Class_0072dd94 *command);  // a command carried out
     virtual void FUN_0040e4b0(Class_0072dd94 *command, int done);
-    virtual int FUN_00547ac0_s350(int a);
+    virtual int FUN_00547ac0_s350(class Class_0072eaac *cursors);   // the cursors it has here
     virtual void LS_00415d10(BYTE a);   // its +0xc8 set
     virtual int LS_00415d20();          // and given
     virtual int FUN_00415120();
@@ -1060,6 +1060,7 @@ public:
     void FUN_004c19a0(GUID *id);        // the script's id, or 0
     void FUN_004c2820(Class_0072dd94 *command);     // each one's slot 346
     Class_0072b6fc *FUN_004c2f70();     // the unit at +0x128
+    void FUN_004c15a0(LSType_00715ff0 *name);    // what it's called
     void FUN_004c2eb0(int *hp, int *max_hp, int *count, int *ammo);
     __forceinline void send(int i, const int &x, const int &y, const int &layer);
     int FUN_004c37c0(int index);        // whether a unit is in its place
