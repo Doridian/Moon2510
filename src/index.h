@@ -88,6 +88,30 @@ struct Type_006f67d0 {
         field_14 = id;
     }
 
+    // The assignment (0x6f6890 inline)
+    __forceinline void assign(const Type_006f67d0 *other)
+    {
+        field_0 = other->field_0;
+        field_4 = other->field_4;
+        field_8 = other->field_8;
+        field_c.release();
+        field_c.field_0 = other->field_c.field_0;
+        field_c.field_0->field_0++;
+        field_10 = other->field_10;
+        field_18 = other->field_18;
+        if (Class_0073d0c8 *id = other->field_14) {
+            Class_0073d0c8 *old = field_14;
+            field_14 = id;
+            id->more();
+            if (old)
+                old->FUN_00462c20();
+        } else {
+            if (field_14)
+                field_14->FUN_00462c20();
+            field_14 = 0;
+        }
+    }
+
     // The copy constructor's body, inline (0x6f67f0): a reference to the
     // other's name and id
     __forceinline void copy(const Type_006f67d0 *other)
@@ -250,9 +274,32 @@ public:
         return entry;
     }
 
+    // A new entry, its key and value made empty (MFC's NewAssoc)
+    Type_0073d10c *LS_00715420();
+
     // The key set to the value, which is the callee's (MFC's SetAt, the
     // value by value)
-    void FUN_006fd8c0(const char *key, Type_006f67d0 value);
+    __forceinline void set(const char *key, Type_006f67d0 *value)
+    {
+        unsigned hash = FUN_006ffde0(key) % field_8;
+        Type_0073d10c *entry = 0;
+        if (field_4) {
+            for (entry = field_4[hash]; entry; entry = entry->field_0)
+                if (FUN_006ffdb0(&entry->field_8, &key))
+                    break;
+        }
+        if (!entry) {
+            if (!field_4)
+                init_table(field_8);
+            entry = LS_00715420();
+            entry->field_4 = hash;
+            entry->field_8.assign(key);
+            entry->field_0 = field_4[hash];
+            field_4[hash] = entry;
+        }
+        entry->field_c.assign(value);
+        value->FUN_00408670();
+    }
 
     Type_0073d10c **field_4;            // the buckets
     unsigned field_8;                   // how many: 503 once built
@@ -449,8 +496,16 @@ public:
     typedef Type_0073d0ec Element;
     void LS_00715520(int size, int step, int free);     // MFC's SetSize
 
-    // One added at the end, which is the callee's; its index (MFC's Add)
-    int FUN_006fdbc0(Type_0073d0ec file);
+    // One added at the end, which is the callee's (MFC's Add)
+    __forceinline void add(Type_0073d0ec *file)
+    {
+        int index = field_8;
+        if (index >= field_8)
+            LS_00715520(index + 1, -1, 1);
+        field_4[index].LS_007153b0(file);
+        file->field_0.release();
+        file->field_0.field_0 = 0;
+    }
 
     Type_0073d0ec *field_4;             // the elements
     int field_8;                        // how many

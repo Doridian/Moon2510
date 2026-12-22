@@ -376,62 +376,24 @@ Type_0073d0fc *Class_0073d0fc::FUN_006fe250()
     return entry;
 }
 
-void Class_0073d10c::FUN_006fd8c0(const char *key, Type_006f67d0 value)
+Type_0073d10c *Class_0073d10c::LS_00715420()
 {
-    unsigned hash = FUN_006ffde0(key) % field_8;
-    Type_0073d10c *entry = 0;
-    if (field_4) {
-        for (entry = field_4[hash]; entry; entry = entry->field_0)
-            if (FUN_006ffdb0(&entry->field_8, &key))
-                break;
-    }
-    if (!entry) {
-        if (!field_4)
-            init_table(field_8);
-        // a new entry (MFC's NewAssoc), its value made empty
-        if (!field_10) {
-            Type_006ffe20 *block = FUN_006ffe20(&field_14, field_18, sizeof(Type_0073d10c));
-            Type_0073d10c *free = (Type_0073d10c *)(block + 1) + field_18 - 1;
-            for (int i = field_18 - 1; i >= 0; i--, free--) {
-                free->field_0 = field_10;
-                field_10 = free;
-            }
+    if (!field_10) {
+        Type_006ffe20 *block = FUN_006ffe20(&field_14, field_18, sizeof(Type_0073d10c));
+        Type_0073d10c *free = (Type_0073d10c *)(block + 1) + field_18 - 1;
+        for (int i = field_18 - 1; i >= 0; i--, free--) {
+            free->field_0 = field_10;
+            field_10 = free;
         }
-        entry = field_10;
-        field_10 = entry->field_0;
-        field_c++;
-        FUN_006ffcf0(&entry->field_8, 1);
-        memset(&entry->field_c, 0, sizeof entry->field_c);
-        for (int n = 1; n--; )
-            entry->field_c.init();
-        entry->field_4 = hash;
-        entry->field_8.assign(key);
-        entry->field_0 = field_4[hash];
-        field_4[hash] = entry;
     }
-    Type_006f67d0 *held = &entry->field_c;
-    held->field_0 = value.field_0;
-    held->field_4 = value.field_4;
-    held->field_8 = value.field_8;
-    held->field_c.release();
-    held->field_c.field_0 = value.field_c.field_0;
-    held->field_c.field_0->field_0++;
-    held->field_10 = value.field_10;
-    held->field_18 = value.field_18;
-    if (Class_0073d0c8 *id = value.field_14) {
-        Class_0073d0c8 *old = held->field_14;
-        held->field_14 = id;
-        id->field_4++;
-        if (old && --old->field_4 == 0)
-            old->FUN_006ffca0(1);
-    } else {
-        Class_0073d0c8 *none = DAT_0073d06c;
-        if (held->field_14 && --held->field_14->field_4 == 0 && held->field_14)
-            held->field_14->FUN_006ffca0(1);
-        held->field_14 = none;
-    }
-    // the value was the callee's
-    value.release();
+    Type_0073d10c *entry = field_10;
+    field_10 = entry->field_0;
+    field_c++;
+    FUN_006ffcf0(&entry->field_8, 1);
+    memset(&entry->field_c, 0, sizeof entry->field_c);
+    for (int n = 1; n--; )
+        entry->field_c.init();
+    return entry;
 }
 
 // --- the builder ------------------------------------------------------------
@@ -535,8 +497,8 @@ Type_006f6940 *Type_006f6940::FUN_006f6940(const char *name, const char *title, 
         entry.field_14->FUN_006ffca0(1);
     entry.field_14 = held;
     Type_006f67d0 copy;
-    copy.copy(&entry);
-    field_0.FUN_006fd8c0(name, copy);
+    copy.FUN_006f67f0(&entry);
+    field_0.set(name, &copy);
     if (entry.field_14)
         field_1c.at(entry.field_14->field_8)->assign(name);
     char *path = (char *)FUN_006f32e0(260);
@@ -546,7 +508,13 @@ Type_006f6940 *Type_006f6940::FUN_006f6940(const char *name, const char *title, 
     file.field_0.field_0 = module.field_0;
     file.field_0.field_0->field_0++;
     file.field_8 = 0;
-    field_38.FUN_006fdbc0(file);
+    int index = field_38.field_8;
+    if (index >= field_38.field_8)
+        field_38.LS_00715520(index + 1, -1, 1);
+    field_38.field_4[index].field_0.ref(&file.field_0);
+    field_38.field_4[index].field_4 = file.field_4;
+    field_38.field_4[index].field_8 = file.field_8;
+    file.field_0.release();
     FUN_0071e2bc(path);
     if (DAT_00a6a250 == user)
         DAT_00a6a250 = 0;
@@ -744,9 +712,9 @@ void Type_006f6940::FUN_006f8570(const char *directory, const char *name)
 add_file:
             file.field_8 = (unsigned __int64)found.ftLastWriteTime.dwHighDateTime << 32
                            | found.ftLastWriteTime.dwLowDateTime;
-            Type_0073d0ec copy = file;
-            copy.field_0.field_0->field_0++;
-            field_38.FUN_006fdbc0(copy);
+            Type_0073d0ec copy;
+            copy.FUN_006f7790(&file);
+            field_38.add(&copy);
             added = 1;
         }
     }
@@ -788,8 +756,8 @@ add_file:
             Type_006fe590 other;
             alias(&other, old.field_14);
             Type_006f67d0 copy;
-            copy.copy(&old);
-            field_0.FUN_006fd8c0(other.field_0->field_c, copy);
+            copy.FUN_006f67f0(&old);
+            field_0.set(other.field_0->field_c, &copy);
             field_1c.at(old.field_14->field_8)->assign(other.field_0->field_c);
             other.release();
         } else {
@@ -800,8 +768,8 @@ add_file:
     }
     {
         Type_006f67d0 copy;
-        copy.copy(&header);
-        field_0.FUN_006fd8c0(path, copy);
+        copy.FUN_006f67f0(&header);
+        field_0.set(path, &copy);
         if (header.field_14)
             field_1c.at(header.field_14->field_8)->assign(path);
     }
@@ -863,9 +831,9 @@ add_file:
                 if (i == field_38.field_8) {
                     // a new archive, with the stamp in file as it was left
                     file.field_0.assign(text);
-                    Type_0073d0ec copy = file;
-                    copy.field_0.field_0->field_0++;
-                    field_38.FUN_006fdbc0(copy);
+                    Type_0073d0ec copy;
+                    copy.FUN_006f7790(&file);
+                    field_38.add(&copy);
                     added = 1;
                 }
                 header.field_18 = i;
@@ -907,8 +875,8 @@ add_file:
                     Type_006fe590 other;
                     alias(&other, old.field_14);
                     Type_006f67d0 copy;
-                    copy.copy(&old);
-                    field_0.FUN_006fd8c0(other.field_0->field_c, copy);
+                    copy.FUN_006f67f0(&old);
+                    field_0.set(other.field_0->field_c, &copy);
                     field_1c.at(old.field_14->field_8)->assign(other.field_0->field_c);
                     other.release();
                 } else {
@@ -918,8 +886,8 @@ add_file:
                 }
             }
             Type_006f67d0 copy;
-            copy.copy(&header);
-            field_0.FUN_006fd8c0(path, copy);
+            copy.FUN_006f67f0(&header);
+            field_0.set(path, &copy);
             if (header.field_14)
                 field_1c.at(header.field_14->field_8)->assign(path);
         }
