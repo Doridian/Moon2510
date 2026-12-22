@@ -62,6 +62,26 @@ struct Type_00751d00 {
     unsigned field_4;
 };
 
+// A word and a counted object
+struct Type_00751cb0 {
+    Type_00751cb0() : field_4(0) {}
+
+    unsigned field_0;
+    Class_0073d168 *field_4;
+};
+
+// A handler slot's descriptor, in the data block: which text shows its
+// state, and more
+struct Type_00751cf0_4 {
+    unsigned field_0;                   // the states: how many texts
+    unsigned field_4;                   // where the variable that says which is among the
+                                        // script's; 0 with no states: always the first text
+    int field_8;                        // what FUN_006cfba0 gives
+    int field_c;                        // the slot's flags
+    unsigned field_10;                  // a text's key: where it is after the block's first word
+    unsigned field_14[1];               // the texts' keys, one more after them
+};
+
 // The image's arrays: the shape of MFC's CArray (vtable, elements, size,
 // room, step), one class for each element type
 class Class_00751cc0 {                  // bytes: the code, the data block
@@ -70,6 +90,8 @@ public:
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
     virtual Class_00751cc0 *FUN_0061b4c0(unsigned flags);  // the deleting destructor
+
+    typedef BYTE Element;
 
     static const Vftable vftable;
 
@@ -108,7 +130,13 @@ public:
     virtual int FUN_00404120_s2(int a);
     virtual Class_00751cb0 *FUN_0061b500(unsigned flags);  // the deleting destructor
 
-    BYTE *field_4;
+    static const Vftable vftable;
+
+    typedef Type_00751cb0 Element;
+
+    void LS_006e6470(int size, int step, int free);     // MFC's SetSize
+
+    Type_00751cb0 *field_4;
     int field_8;
     int field_c;
     int field_10;
@@ -123,7 +151,10 @@ public:
 
     static const Vftable vftable;
 
+    typedef Type_00751d00 Element;
+
     void FUN_0061b8a0();                // the destructor
+    void FUN_0046ae60(int size, int step, int free);    // MFC's SetSize
 
     Type_00751d00 *field_4;
     int field_8;
@@ -140,7 +171,10 @@ public:
 
     static const Vftable vftable;
 
+    typedef Type_00751cf0 Element;
+
     void FUN_0061b8e0();                // the destructor
+    void FUN_006d0af0(int size, int step, int free);    // MFC's SetSize
 
     Type_00751cf0 *FUN_005376a0(int index);     // an element (out of line)
 
@@ -159,7 +193,10 @@ public:
 
     static const Vftable vftable;
 
+    typedef Type_006ce670_f Element;
+
     void FUN_0061b920();                // the destructor
+    void LS_006e71b0(int size, int step, int free);     // MFC's SetSize (one's code for both)
 
     Type_006ce670_f *FUN_004961d0(int index);   // an element (out of line)
 
@@ -178,7 +215,10 @@ public:
 
     static const Vftable vftable;
 
+    typedef Type_006ce670_f Element;
+
     void FUN_0061b960();                // the destructor
+    void LS_006e71b0(int size, int step, int free);     // MFC's SetSize (one's code for both)
 
     Type_006ce670_f *FUN_004961d0(int index);   // as the events' (the same code)
 
@@ -191,8 +231,16 @@ public:
 // A script's image: its blocks, as the .eco has them (0x6d0520 reads one,
 // 0x6d0310 writes one). The slots are written by tools/vtable.py
 // (0073ceec 0073d138): none past the root's.
-class Class_0073cf1c : public Class_0073d138 {
+class __declspec(novtable) Class_0073cf1c : public Class_0073d138 {
 public:
+    static const Vftable vftable;
+
+    Class_0073cf1c *FUN_006cf970();     // the constructor
+    void FUN_006ceeb0();                // the destructor
+    Class_0073cf1c *FUN_006ceb30(unsigned flags);       // the deleting destructor
+    __forceinline void construct();
+    __forceinline void destruct();
+
     Class_00751cc0 field_8;             // the code
     Class_00731084 field_1c;            // not read by the loaders
     Class_00751cb0 field_30;            // not read by the loaders
@@ -200,8 +248,22 @@ public:
 
 extern "C" const WCHAR LSDAT_0077ae2c[];    // no text, in UTF-16
 
-class Class_0073cf04 : public Class_0073cf1c {
+class __declspec(novtable) Class_0073cf04 : public Class_0073cf1c {
 public:
+    static const Vftable vftable;
+
+    Class_0073cf04 *FUN_006cf3f0();     // the constructor
+    Class_0073cf04 *FUN_006cebe0(unsigned flags);       // the deleting destructor
+    __forceinline void construct();
+    __forceinline void destruct();
+
+    // Read from a script's file, by its id (1 if there's one) or from the
+    // stream; written; another's taken over
+    int FUN_006d04c0(const GUID &id);
+    int FUN_006d0520(Class_0073d078 *stream);
+    int FUN_006d0310(Class_0073d078 *stream);
+    Class_0073cf04 *FUN_006d0920(const Class_0073cf04 *other);
+
     // A handler slot's function, an event's, a state's: 0 for none
     Type_006ce670_f FUN_006ce260(int slot);
     Type_006ce670_f FUN_006ce3d0(int event);
@@ -218,6 +280,8 @@ public:
     const WCHAR *FUN_006cfa00(int slot, Type_006ce670_c *variables);
     const WCHAR *FUN_006cfb20(int slot);
     const WCHAR *FUN_006cfb60(int slot);
+    int FUN_006cfa70(int slot, Type_006ce670_c *variables);     // the state's number, or -1
+    const WCHAR *FUN_006cfac0(int slot, unsigned state);        // the text of a state, or 0
     int FUN_006cfba0(int slot);
     int FUN_006cfbd0(int slot);
 
@@ -226,6 +290,13 @@ public:
     void FUN_006d02d0(void *const *natives);
     void FUN_006cf540();
     void FUN_006cf580();
+
+    // A slot's descriptor, and the text whose key is in the data block, inline
+    __forceinline const Type_00751cf0_4 *descriptor(const Type_00751cf0 *slot) const
+    {
+        return (const Type_00751cf0_4 *)(slot->field_4 + field_48.field_4);
+    }
+    __forceinline const WCHAR *text(unsigned key) const;
 
     BYTE unknown_44[4];
     Class_00751cc0 field_48;            // the data block: the strings, the descriptors
@@ -241,6 +312,14 @@ public:
 // classes.tsv): its image, linked, then as it was read, which a save keeps
 class Class_0073ceec : public Class_0073cf04 {
 public:
+    static const Vftable vftable;
+
+    int FUN_006cfc00(Class_0073d078 *stream);           // slots 1 and 2: read from a save, with
+    int FUN_006cfea0(Class_0073d078 *stream);           // the image; written to one
+    Class_0073ceec *FUN_006ced40(unsigned flags);       // slot 3: the deleting destructor
+    Class_0073ceec *FUN_006ce8a0();                     // the constructor
+    __forceinline void link();                          // the image as read kept, this one linked
+
     int FUN_006cef40();                 // a reference given up (the last unloads it)
     int FUN_006ce760();                 // one taken
 
@@ -266,6 +345,8 @@ public:
     virtual int FUN_00404120_s2(int a);
     virtual Class_0073cedc *FUN_006d0160(unsigned flags);  // the deleting destructor
 
+    static const Vftable vftable;
+
     // A script's entry taken out (inline in 0x6cef40, as MFC's RemoveKey)
     void remove(const GUID &key)
     {
@@ -283,6 +364,50 @@ public:
             }
             previous = &entry->field_0;
         }
+    }
+
+    // The key's entry, or 0; the key's script, its entry made if it isn't
+    // there (MFC's Lookup and operator [])
+    __forceinline Type_0073cedc *find(const GUID &key, unsigned &hash)
+    {
+        hash = FUN_00700500(key) % field_8;
+        if (field_4)
+            for (Type_0073cedc *entry = field_4[hash]; entry; entry = entry->field_0)
+                if (!memcmp(&entry->field_8, &key, sizeof key))
+                    return entry;
+        return 0;
+    }
+    __forceinline Class_0073ceec *&at(const GUID &key)
+    {
+        unsigned hash;
+        Type_0073cedc *entry = find(key, hash);
+        if (!entry) {
+            if (!field_4) {
+                unsigned size = field_8;
+                field_4 = (Type_0073cedc **)FUN_006f32e0(size * sizeof(Type_0073cedc *));
+                memset(field_4, 0, size * sizeof(Type_0073cedc *));
+                field_8 = size;
+            }
+            if (!field_10) {
+                Type_0073cedc *free = (Type_0073cedc *)(FUN_006ffe20(&field_14, field_18,
+                                                                     sizeof(Type_0073cedc)) + 1);
+                free += field_18 - 1;
+                for (int i = field_18 - 1; i >= 0; i--, free--) {
+                    free->field_0 = field_10;
+                    field_10 = free;
+                }
+            }
+            entry = field_10;
+            field_10 = entry->field_0;
+            field_c++;
+            memset(&entry->field_8, 0, sizeof entry->field_8);
+            entry->field_18 = 0;
+            entry->field_4 = hash;
+            entry->field_8 = key;
+            entry->field_0 = field_4[hash];
+            field_4[hash] = entry;
+        }
+        return entry->field_18;
     }
 
     // Every entry given back, and the buckets (MFC's RemoveAll)
