@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hooks-check replay-check frames-check typecheck progress equivcheck equivcheck-test
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress equivcheck equivcheck-test
 
 all: check
 
@@ -24,10 +24,13 @@ ifeq ($(MOON_GAME),lostsouls)
 ORIG := orig-lostsouls
 MAP := build/lostsouls/map
 SUMS := lostsouls.sha1
+# its hook DLL isn't built yet: the objects alone
+HOOK := hook-objects
 else
 ORIG := orig
 MAP := build/map
 SUMS := e2150.sha1
+HOOK := hook
 endif
 
 # the import is there and matches its sha1s
@@ -129,6 +132,10 @@ mis-check:
 hook:
 	$(PY) tools/hook.py build
 
+# src/ alone compiled, for compare and equivcheck
+hook-objects:
+	$(PY) tools/hook.py objects
+
 hooks-check:
 	python3 -I tools/hook.py check
 
@@ -145,7 +152,7 @@ frames-check: hook
 
 # our functions run beside the original's in an emulator and compared (docs/HOOK.md, "Running both"):
 # the equiv and fix rows, or FN=NAME|ADDRESS, OBJ=part (src/part.cpp's), STATUS=match SAMPLE=200; V=1, J=jobs
-equivcheck: hook
+equivcheck: $(HOOK)
 	nice -n 10 $(PY) tools/equivcheck.py $(FN) $(if $(OBJ),--obj $(OBJ)) $(if $(STATUS),--status $(STATUS)) \
 		$(if $(SAMPLE),--sample $(SAMPLE)) $(if $(RUNS),--runs $(RUNS)) $(if $(J),-j $(J)) $(if $(V),-v) \
 		$(if $(TREE),--tree $(TREE)) $(if $(BREAK),--break $(BREAK))

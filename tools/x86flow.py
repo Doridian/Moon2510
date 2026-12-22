@@ -5,7 +5,7 @@ off the stack, which calls return a float, and what a callee reads of its
 arguments.
 
 The code comes through a read(address, size) function, so the original's
-(orig/Earth2150.exe) and ours (a loaded object) are read alike.
+(tools/game.py's executable) and ours (a loaded object) are read alike.
 """
 from __future__ import annotations
 

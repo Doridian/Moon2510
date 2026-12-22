@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The hook DLL and its loader, built with VC6 (docs/HOOK.md).
 
+  hook.py objects   src/ alone compiled, for tools/fcompare.py and tools/equivcheck.py
   hook.py build     src/ compiled with the game's flags, hook/ with ours, the
                     table from config/hooks.tsv and config/probes.tsv, and the
                     original's symbols, linked: build/hook/e2150hook.dll and
@@ -33,16 +34,17 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fcompare  # noqa: E402
+import game  # noqa: E402
 import symbols  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 HOOK = ROOT / "hook"
-OUT = ROOT / "build" / "hook"
+OUT = game.THIS.build / "hook"
 OBJ = OUT / "obj"
-TABLE = ROOT / "config" / "hooks.tsv"
-CLASSES = ROOT / "config" / "classes.tsv"
-PROBES = ROOT / "config" / "probes.tsv"
+TABLE = game.CONFIG / "hooks.tsv"
+CLASSES = game.CONFIG / "classes.tsv"
+PROBES = game.CONFIG / "probes.tsv"
 VC6 = ROOT / "tools" / "vc6.sh"
 GAME_FLAGS = ["/O2", "/Oy-"]      # the game's (CLAUDE.md); __cdecl by default
 OUR_FLAGS = ["/O1"]
@@ -58,25 +60,33 @@ class HookError(Exception):
 # --- config/hooks.tsv -----------------------------------------------------------
 
 def load_table() -> list[tuple[int, str, str]]:
-    """(address, name, status) from config/hooks.tsv."""
+    """(address, name, status) from config/hooks.tsv. A game without its own
+    has the first game's, at the addresses the pairs give its functions."""
+    if not TABLE.exists() and game.THIS is not game.FIRST:
+        placed = [(game.here(a), n, s) for a, n, s in read_table(game.FIRST.config / "hooks.tsv")]
+        return sorted((a, n, s) for a, n, s in placed if a is not None)
+    return read_table(TABLE)
+
+
+def read_table(table: Path) -> list[tuple[int, str, str]]:
     rows: list[tuple[int, str, str]] = []
     last = -1
-    for n, line in enumerate(TABLE.read_text().splitlines(), 1):
+    for n, line in enumerate(table.read_text().splitlines(), 1):
         if not line.strip() or line.startswith("#"):
             continue
         c = line.split("\t")
         if len(c) < 3 or len(c) > 4:
-            raise HookError(f"{TABLE.name}:{n}: want address, name, status[, note]")
+            raise HookError(f"{table.name}:{n}: want address, name, status[, note]")
         try:
             addr = int(c[0], 16)
         except ValueError:
-            raise HookError(f"{TABLE.name}:{n}: bad address {c[0]!r}")
+            raise HookError(f"{table.name}:{n}: bad address {c[0]!r}")
         if addr <= last:
-            raise HookError(f"{TABLE.name}:{n}: not sorted")
+            raise HookError(f"{table.name}:{n}: not sorted")
         if c[2] not in STATUS:
-            raise HookError(f"{TABLE.name}:{n}: status is one of {', '.join(STATUS)}")
+            raise HookError(f"{table.name}:{n}: status is one of {', '.join(STATUS)}")
         if c[2] in ("equiv", "fix") and (len(c) < 4 or not c[3].strip()):
-            raise HookError(f"{TABLE.name}:{n}: {c[2]} needs its reason in the note")
+            raise HookError(f"{table.name}:{n}: {c[2]} needs its reason in the note")
         last = addr
         rows.append((addr, c[1], c[2]))
     return rows
@@ -84,6 +94,8 @@ def load_table() -> list[tuple[int, str, str]]:
 
 def load_probes() -> list[tuple[int, str, str]]:
     """(call site, callee, probe) from config/probes.tsv."""
+    if not PROBES.exists() and game.THIS is not game.FIRST:
+        return []       # call sites have no pairs
     rows: list[tuple[int, str, str]] = []
     last = -1
     for n, line in enumerate(PROBES.read_text().splitlines(), 1):
@@ -219,7 +231,7 @@ def original_addresses() -> tuple[int, dict[str, int], dict[str, int]]:
     imports: dict[str, int] = {imp.name.decode(): imp.address
                for dll in getattr(pe, "DIRECTORY_ENTRY_IMPORT", []) for imp in dll.imports if imp.name}
     named = library_names()
-    named.update({s.name: s.address for s in symbols.load()})
+    named.update(symbols.addresses())
     return pe.FILE_HEADER.TimeDateStamp, imports, named
 
 
@@ -230,7 +242,7 @@ def library_names() -> dict[str, int]:
     """The C runtime's and zlib's functions by name (malloc, memcpy, ...), as
     Ghidra's Function ID named them in build/map/functions.tsv (make map):
     config/symbols.tsv leaves those out."""
-    path = ROOT / "build" / "map" / "functions.tsv"
+    path = game.MAP / "functions.tsv"
     if not path.exists():
         raise HookError(f"{path.relative_to(ROOT)} is missing: make map")
     names: dict[str, int] = {}
@@ -254,8 +266,8 @@ def resolve(name: str, imports: dict[str, int], named: dict[str, int]) -> int | 
     # and Class_<vtable>::vftable: the class's vtable itself
     m = re.search(r"_([0-9a-fA-F]{8})(?:_s\d+|::vftable)?$", plain)
     if m:
-        a = int(m.group(1), 16)
-        if fcompare.IMAGE[0] <= a < fcompare.IMAGE[1]:
+        a = game.here(int(m.group(1), 16))
+        if a is not None and fcompare.IMAGE[0] <= a < fcompare.IMAGE[1]:
             return a
     return None
 
@@ -412,7 +424,7 @@ def write_table(path: Path, rows: list[tuple[int, str, str]], probes: list[tuple
 
 
 def resolve_named(name: str) -> int:
-    a = resolve("_" + name, {}, {s.name: s.address for s in symbols.load()})
+    a = resolve("_" + name, {}, symbols.addresses())
     if a is None:
         raise HookError(f"no address for {name}")
     return a
@@ -519,12 +531,20 @@ def cmd_build(args: argparse.Namespace) -> None:
     link(["/NODEFAULTLIB", "/ENTRY:start", "/SUBSYSTEM:WINDOWS", "/OUT:e2150load.exe", load, *LIBS])
     print(f"hook: {len(rows)} functions, {len(probes)} probes, {len(absolutes)} of the original's names bound"
           f" ({len(called & set(absolutes))} called, through thunks);"
-          f" build/hook/e2150hook.dll, build/hook/e2150load.exe")
+          f" {OUT.relative_to(ROOT)}/e2150hook.dll, {OUT.relative_to(ROOT)}/e2150load.exe")
+
+
+def cmd_objects(args: argparse.Namespace) -> None:
+    objs = compile_dir(SRC, GAME_FLAGS, OBJ / "src")
+    print(f"hook: {len(objs)} objects in {(OBJ / 'src').relative_to(ROOT)}")
 
 
 def cmd_check(args: argparse.Namespace) -> None:
     rows = load_table()
     load_probes()
+    if not TABLE.exists():
+        print(f"hooks: no {TABLE.relative_to(ROOT)}; {len(rows)} of the first game's functions have a pair")
+        return
     objs = sorted((OBJ / "src").glob("*.obj"))
     if objs:
         defined, undefined = defined_and_undefined(objs)
@@ -540,9 +560,10 @@ def main() -> None:
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("build")
     sub.add_parser("check")
+    sub.add_parser("objects")
     args = ap.parse_args()
     try:
-        {"build": cmd_build, "check": cmd_check}[args.cmd](args)
+        {"build": cmd_build, "check": cmd_check, "objects": cmd_objects}[args.cmd](args)
     except HookError as e:
         raise SystemExit(f"hook: {e}")
 

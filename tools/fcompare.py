@@ -11,10 +11,10 @@
                                               that only one of the two uses
 
 OBJ is an i386 COFF object (what VC6's cl /c writes). Each function is
-disassembled from the object and from orig/Earth2150.exe (its size from
-build/map/functions.tsv), and every operand that is an address is replaced
-by what it points at: in ours the relocation's symbol, in the original the
-name config/symbols.tsv or the map gives the target. Then:
+disassembled from the object and from the original executable (tools/game.py
+says which; its size from the map's functions.tsv), and every operand that is
+an address is replaced by what it points at: in ours the relocation's symbol,
+in the original the name config/symbols.tsv or the map gives the target. Then:
 
   match      same bytes, every jump inside the function to the same place in
              it, and every address is the same thing, or something
@@ -28,6 +28,9 @@ name config/symbols.tsv or the map gives the target. Then:
              constant of ours (a float, a string, a const table) that isn't
              the bytes the original has there. A difference: never a match
   NN%        the instructions' similarity (difflib), for a near miss
+
+With MOON_GAME=lostsouls the addresses in our names, which are the first
+game's, are looked up in config/lostsouls/pairs.tsv (game.here).
 """
 from __future__ import annotations
 
@@ -43,13 +46,14 @@ from pathlib import Path
 from typing import NamedTuple
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import game  # noqa: E402
 import symbols  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-EXE = ROOT / "orig" / "Earth2150.exe"
-MAP = ROOT / "build" / "map" / "functions.tsv"
-HOOKS = ROOT / "config" / "hooks.tsv"
-IMAGE = (0x00400000, 0x00A7E000)
+EXE = game.EXE
+MAP = game.MAP / "functions.tsv"
+HOOKS = game.FIRST.config / "hooks.tsv"     # what src/ defines, by the first game's addresses
+IMAGE = game.THIS.image
 
 
 # --- COFF objects -------------------------------------------------------------
@@ -171,8 +175,7 @@ class Exe:
             starts = sorted(self.sizes)
             for a, following in zip(starts, starts[1:]):
                 self.sizes[a] = min(self.sizes[a], following - a)
-        for s in symbols.load():
-            self.names[s.address] = s.name
+        self.names.update({a: n for n, a in symbols.addresses().items()})
         # where each name is, the other way round; more than one address for
         # some of the library's
         self.places: dict[str, set[int]] = {}
@@ -182,7 +185,9 @@ class Exe:
             for line in HOOKS.read_text().splitlines():
                 c = line.split("\t")
                 if len(c) > 2 and re.fullmatch(r"[0-9a-f]{8}", c[0]):
-                    self.places.setdefault(c[1], set()).add(int(c[0], 16))
+                    at = game.here(int(c[0], 16))
+                    if at is not None:
+                        self.places.setdefault(c[1], set()).add(at)
         # the import table's slots, by the name VC6 gives them (__imp__F@N,
         # which plain() makes _imp__F)
         self.pe.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_IMPORT"]])
@@ -211,7 +216,10 @@ class Exe:
         sym = plain(symbol)
         m = m or re.fullmatch(r"(?:.*::)?(?:thunk_)?(?:FUN|DAT)_([0-9a-f]{8})", sym) \
             or re.fullmatch(r"(?:.*::)?\w+_([0-9a-f]{8})::vftable", sym)
-        return {int(m.group(1), 16)} if m else self.places.get(sym, set())
+        if m is None:
+            return self.places.get(sym, set())
+        at = game.here(int(m.group(1), 16))
+        return set() if at is None else {at}
 
     def name(self, addr: int) -> str:
         # Ghidra's default names for what nobody has named yet, so our C can
@@ -357,9 +365,12 @@ def compare(obj: Coff, fn: Function, exe: Exe, addr: int, verbose: bool = False)
         # a field of a global known by its address name (DAT_x.field): the
         # address it reaches, named as the original's side names it
         m = re.fullmatch(r"DAT_([0-9a-f]{8})", sym)
-        if m and val and not branch:
-            return exe.name(int(m.group(1), 16) + val & 0xFFFFFFFF)
-        return sym
+        at = game.here(int(m.group(1), 16)) if m and val and not branch else None
+        if at is not None:
+            return exe.name(at + val & 0xFFFFFFFF)
+        # another game's side shows its own names: ours by the pairs
+        known = exe.addresses(target.name) if game.THIS is not game.FIRST else set()
+        return exe.name(known.pop()) if len(known) == 1 else sym
 
     size = exe.sizes.get(addr)
     if size is None:
@@ -493,7 +504,8 @@ def one_sided(obj: Coff, fn: Function, exe: Exe, addr: int) -> tuple[list[str], 
         name = plain(sym.name)
         # a constructor of ours by its class's name: Type_x::Type_x
         m = re.fullmatch(r"(?:Class|Type)_([0-9a-f]{8})::(?:Class|Type)_\1", name)
-        places = {int(m.group(1), 16)} if m else exe.addresses(sym.name)
+        at = game.here(int(m.group(1), 16)) if m else None
+        places = {at} if at is not None else exe.addresses(sym.name)
         if places:
             known.append((name + (f"+{add:#x}" if add else ""), {p + add & 0xFFFFFFFF for p in places}))
         elif sym.sec > 0 and obj.sections[sym.sec - 1].name.startswith((".rdata", ".data")):
@@ -535,7 +547,7 @@ def main() -> int:
                     help="what only one of the two uses, for each function that isn't a match")
     args = ap.parse_args()
     if not EXE.exists():
-        raise SystemExit("fcompare: no orig/Earth2150.exe: run make import")
+        raise SystemExit(f"fcompare: {game.missing()}")
     obj = Coff(args.obj)
     exe = Exe()
     fns = obj.functions()
@@ -554,14 +566,15 @@ def main() -> int:
             raise SystemExit(f"fcompare: no function {args.symbol} in {args.obj}: {[f[0] for f in fns]}")
         one(fn[0], int(args.address, 16))
     else:
-        by_name = {s.name: s.address for s in symbols.load() if s.kind == "func"}
+        by_name = symbols.addresses("func")
         for fn in fns:
             a = by_name.get(plain(fn[0]))
             m = re.fullmatch(r"(?:\w+::)?FUN_([0-9a-f]{8})", plain(fn[0]))
             if a is None and m:
-                a = int(m.group(1), 16)   # an address name: the address is in it
+                a = game.here(int(m.group(1), 16))   # an address name: the address is in it
             if a is None:
-                print(f"     -            {plain(fn[0])} (not in config/symbols.tsv)")
+                print(f"     -            {plain(fn[0])} (" + ("no pair in " + game.NAME if m else
+                                                                 "not in config/symbols.tsv") + ")")
                 continue
             one(fn, a)
     return 0 if results and all(r == "match" for r in results) else 1

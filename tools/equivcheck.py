@@ -9,7 +9,7 @@ what each does compared (make equivcheck, docs/HOOK.md "Running both").
   equivcheck.py --break N ...       instead, break each function's bytes N
                                     ways and count how many are noticed
 
-It needs orig/, build/map/ and make hook's objects. Results: one line a
+It needs orig/, build/map/ and make hook's objects (make objects' do). Results: one line a
 function in build/equivcheck/results.tsv, and the disagreements' details in
 build/equivcheck/ADDRESS.txt.
 """
@@ -34,6 +34,7 @@ from capstone import x86
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fcompare  # noqa: E402
+import game  # noqa: E402
 import hook  # noqa: E402
 import symbols  # noqa: E402
 import x86flow  # noqa: E402
@@ -45,7 +46,7 @@ from emu import REGISTERS  # noqa: E402
 from unicorn import x86_const as ux  # noqa: E402
 
 ROOT = fcompare.ROOT
-OUT = ROOT / "build" / "equivcheck"
+OUT = game.THIS.build / "equivcheck"
 SRC = ROOT / "src"
 REL32 = 0x14
 # the C runtime's functions that run as they are, in both: they only compute
@@ -1356,7 +1357,7 @@ class Case(Runner):
 
 # --- choosing inputs ----------------------------------------------------------------
 
-HINTS = ROOT / "config" / "equivcheck.tsv"
+HINTS = game.CONFIG / "equivcheck.tsv"
 
 
 @functools.cache
@@ -1971,7 +1972,7 @@ def objects() -> dict[str, Path]:
         for f in coff(obj).functions():
             out[fcompare.plain(f.name)] = obj
     if not out:
-        raise SystemExit("equivcheck: no objects in build/hook/obj/src: run make hook")
+        raise SystemExit("equivcheck: no objects to check: run make hook")
     return out
 
 
@@ -1998,8 +1999,9 @@ def pick(args: argparse.Namespace) -> list[tuple[int, str, str, Path, int]]:
         # a function of ours that isn't in the table yet: the address is in its name
         for name in where:
             m = re.search(r"FUN_([0-9a-f]{8})$", name)
-            if m and name not in listed and ({name, name.split("::")[-1], m.group(1)} & want):
-                chosen.append((int(m.group(1), 16), name, "?"))
+            at = game.here(int(m.group(1), 16)) if m else None
+            if m and at is not None and name not in listed and ({name, name.split("::")[-1], m.group(1)} & want):
+                chosen.append((at, name, "?"))
         got = {k for r in chosen for k in (r[1], r[1].split("::")[-1], f"{r[0]:08x}")}
         lost = [w for w in args.function if w not in got and w.lower().removeprefix("0x").zfill(8) not in got]
         if chosen and lost:
@@ -2015,8 +2017,8 @@ def pick(args: argparse.Namespace) -> list[tuple[int, str, str, Path, int]]:
                 m = re.search(r"FUN_([0-9a-f]{8})$", name)
                 if name in by_name:
                     chosen.append(by_name[name])
-                elif m:
-                    chosen.append((int(m.group(1), 16), name, "?"))
+                elif m and (at := game.here(int(m.group(1), 16))) is not None:
+                    chosen.append((at, name, "?"))
         if args.status:
             chosen = [r for r in chosen if r[2] in args.status.split(",")]
     else:
@@ -2081,7 +2083,7 @@ def main() -> int:
     ap.add_argument("-v", "--verbose", action="store_true", help="print the disagreements' details")
     args = ap.parse_args()
     if not fcompare.EXE.exists():
-        raise SystemExit("equivcheck: no orig/Earth2150.exe: run make import")
+        raise SystemExit(f"equivcheck: {game.missing()}")
     if args.tree:
         args.tree = args.tree.resolve()
         use_tree(args.tree)

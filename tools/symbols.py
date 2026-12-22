@@ -50,9 +50,9 @@ def _rows(path: Path) -> Iterator[tuple[int, list[str]]]:
         yield i, raw.split("\t")
 
 
-def load(errors: list[str] | None = None) -> list[Symbol]:
+def load(errors: list[str] | None = None, path: Path | None = None) -> list[Symbol]:
     out: list[Symbol] = []
-    for i, cols in _rows(SYMBOLS):
+    for i, cols in _rows(path or SYMBOLS):
         if len(cols) != 4:
             (errors if errors is not None else []).append(f"symbols.tsv:{i}: want 4 tab-separated columns")
             continue
@@ -62,6 +62,20 @@ def load(errors: list[str] | None = None) -> list[Symbol]:
             (errors if errors is not None else []).append(f"symbols.tsv:{i}: bad address {cols[0]!r}")
             continue
         out.append(Symbol(a, cols[1], cols[2], cols[3], i))
+    return out
+
+
+def addresses(kind: str = "") -> dict[str, int]:
+    """{name: address} of the names (of one kind) in the game the tools work
+    on: its own config/symbols.tsv's and, in a game but the first, the first
+    game's where the pairs say what they are there."""
+    out: dict[str, int] = {}
+    if game.THIS is not game.FIRST:
+        for s in load(path=game.FIRST.config / "symbols.tsv"):
+            at = game.here(s.address)
+            if at is not None and kind in ("", s.kind):
+                out[s.name] = at
+    out.update({s.name: s.address for s in load() if kind in ("", s.kind)})
     return out
 
 
