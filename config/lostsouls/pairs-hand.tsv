@@ -41,6 +41,7 @@
 004b9930	004ba6e0	func	the instructions 100% alike, and 1 of the calls of it in paired functions
 004b9c00	004ba920	func	the instructions 73% alike, between paired neighbours
 004ba3d0	004bb0b0	func	the instructions 81% alike, and 1 of the calls of it in paired functions
+004bd4d0	004be180	func	called from the same place in the paired atexit functions 004bb1b0 / 004bbe80; both store the paired vtable
 004c96e0	004ca030	func	the instructions 94% alike, and 6 of the calls of it in paired functions
 004c99a0	004ca420	func	the instructions 99% alike, and 2 of the calls of it in paired functions
 004c9d00	004ca770	func	the instructions 99% alike, and 2 of the calls of it in paired functions

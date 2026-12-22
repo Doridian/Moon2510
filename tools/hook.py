@@ -568,7 +568,7 @@ def cmd_build(args: argparse.Namespace) -> None:
                 ours_at[sym] = at
         src_objs = [apart(o, set(ours_at), OBJ / "apart" / o.name) for o in src_objs]
         defined, undefined = defined_and_undefined(src_objs)
-    dll_objs = [through_original(o, set(address), OBJ / "bound" / o.name)
+    dll_objs = [through_original(o, set(ours_at), OBJ / "bound" / o.name)
                 for o in hook_objs if o != load]
 
     absolutes: dict[str, int] = {}
