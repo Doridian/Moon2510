@@ -328,26 +328,6 @@ void Class_00734a04::FUN_005165f0(Type_00511020 *place, int by, Class_00734aac *
         FUN_005165f0(place->field_1c.field_4[i], by, taken);
 }
 
-// Whether an item can be at the top of the tree: all it needs are items that
-// are had and need nothing but themselves
-extern "C" int __stdcall LS_00516cf0(const Class_00735bb0 *item, Class_0072cd70 *items)
-{
-    if (item->field_30 == 0)
-        return 1;
-    int i;
-    for (i = 0; i < item->field_30; i++) {
-        int need = item->field_34[i];
-        if (need == item->field_4)
-            break;
-        const Class_00735bb0 *needed = &DAT_00767ac0.field_18.field_4[need];
-        if (needed->field_30 != 1 || needed->field_34[0] != need)
-            break;
-        if (items->index_of(need) == -1)
-            break;
-    }
-    return i == item->field_30;
-}
-
 void Class_00734a04::FUN_005154e0()
 {
     Class_0072cd70 *hidden = &DAT_00767a68->FUN_0047e0a0()->field_8->field_58->field_54;

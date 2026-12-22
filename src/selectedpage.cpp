@@ -158,7 +158,7 @@ int Class_00733ce4::FUN_004d38e0(Class_0073b520 *tabs, int index)
                 ((Class_00733da8 *)tabs->current())->FUN_004e6260(1, 0);
         }
     }
-    if (!tabs->FUN_00639730(index, this, name.field_0->field_c)) {
+    if (!tabs->FUN_00639730(index, this, name.field_0->field_c, 0)) {
         name.release();
         return 0;
     }

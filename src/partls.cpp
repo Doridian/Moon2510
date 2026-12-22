@@ -67,10 +67,3 @@ void Class_00733b90::LS_004cbf20()
             k++;
         }
 }
-
-extern "C" int __stdcall LS_004cc3f0(Class_0072b6fc *unit)
-{
-    if (!(unit->FUN_00546c40_s294() & 1) && (unit->FUN_00404110() & 0x8c00101) != 0x8c00101)
-        return 0;
-    return FUN_004cba20(unit);
-}

@@ -75,15 +75,6 @@ static __forceinline void remove_of_part(Class_0072bcd4 *&list, const Class_0073
 }
 
 // The part's own things aren't touched with b
-// The scripts' units of its part in the level let go of, before the level is
-// destroyed
-void Class_00730a1c::LS_0046e880(Class_0073a940 *level, int a)
-{
-    Class_00733b90 *part = field_8[level ? level_index(level) : 0];
-    if (part)
-        remove_objects(field_29c, part);
-}
-
 void Class_00730a1c::FUN_0046d0d0(Class_0073a940 *level, int b)
 {
     int i;

@@ -50,7 +50,7 @@ int Class_00733da8::FUN_004e5550(Class_0073b520 *tabs, int index, LSType_00715ff
                 ((Class_00733da8 *)tabs->current())->FUN_004e6260(1, 0);
         }
     }
-    if (!tabs->FUN_00639730(index, this, DAT_00781138.field_0->field_c))
+    if (!tabs->FUN_00639730(index, this, DAT_00781138.field_0->field_c, 0))
         return 0;
     if (outermost() && DAT_00a3d25c && outermost() == DAT_00a3d25c)
         field_98 = 1;

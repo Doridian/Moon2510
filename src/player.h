@@ -140,7 +140,6 @@ public:
                      int a, int b, int c, int d);   // one sent: 0 if it couldn't be
     void FUN_00472760();                // the orders of a tick
     void FUN_004738c0();
-    void LS_0046e880(Class_0073a940 *level, int a);     // a level about to be destroyed
     void FUN_00470d00(Class_0072c744 *building);    // a vehicle sent for a building, or the
                                         // building kept waiting
     void FUN_00471660();                // the vehicles waiting, of a tick
