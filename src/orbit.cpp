@@ -20,8 +20,16 @@ extern "C" Class_0073a940 *DAT_00767abc;    // the level whose part is in turn
 
 static __forceinline void destruct_elements(Type_0046b560 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->FUN_0046b4e0(0);
+}
+
+static __forceinline void construct_elements(Type_0046b560 *elements, int count)
+{
+    memset((void *)elements, 0, count * sizeof *elements);
+    for (; count; count--, elements++)
+        if (elements)
+            elements->FUN_0046b430();
 }
 
 // A slot set to an object, held, and the one before let go of

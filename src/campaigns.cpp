@@ -71,7 +71,7 @@ static __forceinline void insert_at(Class_007309e0 *array, int index, const Type
                      (size - index) * sizeof *array->field_4);
         FUN_006ffcf0(&array->field_4[index], count);
     }
-    while (count--)
+    for (; count; count--)
         set(array->field_4[index++], string);
 }
 static __forceinline void insert_at(Class_00730990 &array, int index, const __int64 &value,
@@ -86,7 +86,7 @@ static __forceinline void insert_at(Class_00730990 &array, int index, const __in
                      (size - index) * sizeof *array.field_4);
         memset(&array.field_4[index], 0, count * sizeof *array.field_4);
     }
-    while (count--)
+    for (; count; count--)
         (__int64 &)array.field_4[index++] = value;
 }
 

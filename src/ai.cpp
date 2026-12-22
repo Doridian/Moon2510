@@ -1403,7 +1403,7 @@ static __forceinline Class_0072c744 *building_at(Class_0072bcd4 **slot, int inde
 template <class T>
 static __forceinline void destroy_elements(T *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->~T();
 }
 template <class A>
@@ -2063,7 +2063,7 @@ static __forceinline void remove_by_call(Class_0072bcd4 *array, int index)
 {
     int move = array->field_8 - (index + 1);
     Class_0073d150 **gone = &array->field_4[index];
-    for (int count = 1; count--; gone++)
+    for (int count = 1; count; count--, gone++)
         FUN_00497010(gone);
     if (move)
         memcpy(&array->field_4[index], &array->field_4[index + 1], move * sizeof *array->field_4);
@@ -2246,7 +2246,7 @@ static __forceinline void remove_by_deleting(A *array, int index)
 {
     int move = array->field_8 - (index + 1);
     Type_00404820 *gone = (Type_00404820 *)&array->field_4[index];
-    for (int count = 1; count--; gone++)
+    for (int count = 1; count; count--, gone++)
         gone->FUN_00404820(0);
     if (move)
         memcpy(&array->field_4[index], &array->field_4[index + 1], move * sizeof *array->field_4);

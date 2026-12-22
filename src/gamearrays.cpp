@@ -71,33 +71,33 @@ struct Destructed {
 
 static __forceinline void destruct_elements(ReleasedOutside *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (elements->field_0)
             elements->field_0->FUN_0040bb50();
 }
 
 static __forceinline void destruct_elements(Destructed *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         FUN_00497010(&elements->field_0);
 }
 
 // What the elements are let go of by
 static __forceinline void destruct_elements(Type_004957c0 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->FUN_00497350(0);
 }
 
 static __forceinline void destruct_elements(Type_00490760 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->FUN_004973f0(0);
 }
 
 static __forceinline void destruct_elements(Type_0047ae00 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->~Type_0047ae00();
 }
 
@@ -117,13 +117,13 @@ struct OutsideEntry : Type_00490760 {
 
 static __forceinline void destruct_elements(OutsideEntry *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->destroy();
 }
 
 static __forceinline void destruct_elements(InlineEntry *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->destroy();
 }
 
@@ -163,13 +163,13 @@ static __forceinline void hold_from(Class_0073d150 *&slot, Class_0073d150 *const
 // MFC's CopyElements, and the same of objects, which are held
 static __forceinline void copy_elements(Type_00490d20 *to, const Type_00490d20 *from, int count)
 {
-    for (; count--; to++, from++)
+    for (; count; count--, to++, from++)
         *to = *from;
 }
 
 static __forceinline void hold_elements(Class_0073d150 **to, Class_0073d150 **from, int count)
 {
-    while (count--)
+    for (; count; count--)
         hold(*to++, *from++);
 }
 
@@ -336,19 +336,19 @@ struct GroupByDestructor : Type_004957c0 {
 
 static __forceinline void destruct_elements(GroupByDeleting *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->destroy();
 }
 
 static __forceinline void destruct_elements(GroupByRelease *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->destroy();
 }
 
 static __forceinline void destruct_elements(GroupByDestructor *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->destroy();
 }
 
@@ -431,7 +431,7 @@ static __forceinline void forget(Class_0072b384 *objects, Release *)
 {
     if (objects->field_8 > 0) {
         Class_0073d150 **gone = (Class_0073d150 **)objects->field_4;
-        for (int count = objects->field_8; count--; gone++)
+        for (int count = objects->field_8; count; count--, gone++)
             Release::let_go(gone);
         objects->field_8 = 0;
     }
@@ -451,7 +451,7 @@ struct GroupByCalls {
 
 static __forceinline void destruct_elements(GroupByCalls *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         ((Type_004957c0 *)elements)->FUN_00497350(0);
 }
 
@@ -546,7 +546,7 @@ int Class_00731024::FUN_004951f0(Class_0073d078 *stream)
         field_10 = grow;
     if (field_4) {
         Type_0047ae00 *gone = field_4;
-        for (int left = field_8; left--; gone++)
+        for (int left = field_8; left; left--, gone++)
             gone->FUN_0047ae00(0);
         FUN_0071e2bc(field_4);
         field_4 = 0;
@@ -633,7 +633,7 @@ struct VoiceInline : Type_00497460 {
 
 static __forceinline void destruct_elements(VoiceInline *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (elements->field_0)
             elements->field_0->FUN_00675910();
 }
@@ -688,19 +688,19 @@ struct SentByDestructor : Type_00497490 {
 
 static __forceinline void destruct_elements(SentOutside *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->destroy();
 }
 
 static __forceinline void destruct_elements(SentByDeleting *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->destroy();
 }
 
 static __forceinline void destruct_elements(SentByDestructor *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->destroy();
 }
 
