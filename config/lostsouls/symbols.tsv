@@ -111,6 +111,7 @@
 007368a5	func	wcslen	the C runtime's: counts words up to a 0; swscanf (0x737787) takes twice it for its buffer's size
 00736b40	func	wcscmp	the CRT's, its code byte for byte LIBCMT.LIB's wcscmp.obj (12.00.8168's; tools/fcompare.py)
 00736b75	func	wcsncpy	the CRT's, its code byte for byte LIBCMT.LIB's wcsncpy.obj (12.00.8168's; tools/fcompare.py)
+007370d0	func	_chkstk	the C runtime's stack probe: takes eax bytes off the stack a page at a time; called first by functions with over 4 KB of locals
 0073714f	func	_wcsicmp	the C runtime's: compares words with A to Z made small, or by the locale under its lock
 0073722e	func	_wcsnicmp	the C runtime's: _wcsicmp's comparison, at most so many words
 00737460	func	towlower	the C runtime's: 0xffff comes back as it is; in the C locale 0x20 is added to 0x41 to 0x5a

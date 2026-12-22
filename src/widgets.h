@@ -392,6 +392,7 @@ class LSClass_00759ce0 : public Class_0072b6a0 {
 public:
     void LS_0067ece0(int size, int grow, int release);  // MFC's SetSize: its elements are 8 bytes
                                         // (TODO: what they are)
+    LSClass_00759ce0 *LS_0064a9a0(unsigned flags);  // slot 3: the deleting destructor
 
     static const Vftable vftable;
 };
@@ -436,6 +437,7 @@ public:
     virtual int FUN_00634dc0(int line);     // a line selected, or none by -1: the line, or -1
 
     Class_0073b8b0 *FUN_006321b0();     // the constructor
+    Class_0073b8b0 *FUN_00632250(unsigned flags);   // slot 0: the deleting destructor
     int FUN_006323a0(unsigned flags, const RECT *rect, Class_0073c8d0 *window, int id,
                      Class_0073c898 *look);     // made, by the flags' bits
     void FUN_006324d0(int on);          // field_64's bit 27
@@ -763,6 +765,7 @@ struct Type_00677620 {
     int FUN_00677800(const char *file); // a file opened
     int FUN_00678720(int on);           // run, or stopped
     int FUN_006787b0(int a);
+    void FUN_00678800();                // all it holds let go of
 
     BYTE unknown_00[0x28];
 };
