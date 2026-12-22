@@ -1,6 +1,6 @@
 // The weapons (Class_0072d8d4, src/weapon.h): made, put on a unit, loaded,
-// given a target and turned to it. The tick (0x44f560), the firing
-// (0x4511b0) and the paths of the shots (0x453620 on) aren't here.
+// given a target, turned to it and fired. The paths of the shots (0x453620 on)
+// aren't here.
 #include <windows.h>
 #include <math.h>
 #include "weapon.h"
@@ -10,6 +10,7 @@
 #include "player.h"
 #include "research.h"
 #include "serial.h"
+#include "unitbase.h"
 
 // The null object the weapons store in a slot they clear: 0, in .rdata
 extern "C" Class_0073d150 *const DAT_0072d8d0;
@@ -26,6 +27,9 @@ extern "C" float DAT_00a69d00[256];
 extern "C" WORD DAT_0099c8b8[256][256];
 extern "C" WORD DAT_008180a0[256][256];
 
+// By square of four tiles, 64 a row: the bits of the players that see it
+extern "C" WORD DAT_008880a0[];
+
 // What a shot meets at a point: 3 an object, held, and 4 the ground
 extern "C" int __stdcall FUN_004a3020(const Type_004127b0 *position, Class_0073d150 **object,
                                       Class_00730aec *from, int a);
@@ -36,30 +40,14 @@ extern "C" int __stdcall FUN_004a2f70(unsigned x, unsigned y, unsigned layer);
 extern "C" void *__stdcall FUN_0045ff50(unsigned size);
 extern "C" void *__stdcall FUN_004601b0(unsigned size);
 
+// Room for a shot, from their pool
+extern "C" void *__stdcall FUN_0045fcf0(unsigned size);
+
 // An entry's id as it's saved: by its name (0x476ea0 reads, 0x476f40 writes)
 extern "C" void __stdcall FUN_00476ea0(Class_0073d078 *stream, int *id);
 extern "C" void __stdcall FUN_00476f40(Class_0073d078 *stream, int id);
 
 // --- the parts of its functions they have inline ----------------------------
-
-static __forceinline void read_position(Class_0073d078 *stream, Type_004127b0 &position)
-{
-    if (!position.FUN_006ff8e0(stream))
-        stream->field_8 = STATUS_MISUSE;
-}
-
-static __forceinline void write_position(Class_0073d078 *stream, Type_004127b0 &position)
-{
-    if (!position.FUN_006ff930(stream))
-        stream->field_8 = STATUS_MISUSE;
-}
-
-static __forceinline void read_object(Class_0073d078 *stream, Class_0073d150 *&slot)
-{
-    let_go(slot);
-    slot = 0;
-    stream->FUN_006ef240(&slot);
-}
 
 // The values of an entry of the parameters
 static __forceinline Type_00550230 *values_of(int entry)
@@ -966,6 +954,131 @@ void Class_0072d8d4::FUN_00452990(int a)
     }
 }
 
+// What the way to an object is, from a point with its unit facing so
+static __forceinline BYTE way_to(Class_0072d8d4 *weapon, Class_00730aec *object, Type_004127b0 *from,
+                                 BYTE facing)
+{
+    Type_004127b0 to(0, 0, 0);
+    Type_004127b0 aim(0, 0, 0);
+    object->FUN_004777d0(from, &to);
+    if (weapon->values()->field_68 >= 3 && weapon->values()->field_68 <= 5)
+        object->FUN_004777a0(&aim);
+    else
+        aim.copy(to);
+    return weapon->FUN_00453620(object, &to, &aim, from, weapon->FUN_0045e680(facing));
+}
+
+// The same where it has the positions' functions out of line
+static __forceinline BYTE way_to_called(Class_0072d8d4 *weapon, Class_00730aec *object,
+                                        Type_004127b0 *from, BYTE facing)
+{
+    Type_004127b0 to;
+    Type_004127b0 aim;
+    object->FUN_004777d0(from, &to);
+    if (weapon->values()->field_68 >= 3 && weapon->values()->field_68 <= 5)
+        object->FUN_004777a0(&aim);
+    else
+        aim.FUN_00413220(&to);
+    return weapon->FUN_00453620(object, &to, &aim, from, weapon->FUN_0045e680(facing));
+}
+
+// Its range, with its unit's rank's
+static __forceinline int range_of(Class_0072d8d4 *weapon)
+{
+    Type_0044c910 *values = weapon->values();
+    return weapon->unit()->FUN_00410b80(4) + values->field_38;
+}
+
+// The found sorted: the first step of 0x415e30
+static __forceinline void sort(Class_0072b6dc *found)
+{
+    int first = 0;
+    int last = found->field_8 - 1;
+    if (found->field_8) {
+        int end = last;
+        Type_0075e160 middle;
+        middle.FUN_004559a0(found->field_4 + last / 2);
+        while (first < last) {
+            while (found->field_14(found->field_4 + first, &middle))
+                first++;
+            while (found->field_14(&middle, found->field_4 + last))
+                last--;
+            if (first > last)
+                break;
+            Type_0075e160 other;
+            other.FUN_004559a0(found->field_4 + first);
+            found->field_4[first].FUN_004a58b0(found->field_4 + last);
+            found->field_4[last].FUN_004a58b0(&other);
+            first++;
+            last--;
+        }
+        if (last > 0)
+            found->FUN_00415e30(0, last);
+        if (first < end)
+            found->FUN_00415e30(first, end);
+    }
+}
+
+static __forceinline void empty(Class_0072b6dc *found)
+{
+    if (found->field_8 > 0) {
+        Type_0075e160 *gone = found->field_4;
+        for (int count = found->field_8; count--; gone++)
+            ((Type_00404820 *)gone)->FUN_00404820(0);
+        found->field_8 = 0;
+    }
+}
+
+// One to fire at looked for: the first of those in its range, in their
+// order, it can hit; or on a vehicle the one its unit finds
+void Class_0072d8d4::FUN_00450e20()
+{
+    if (field_74 > 0) {
+        field_74--;
+        return;
+    }
+    int kinds = 0x4d;
+    field_74 = look_again(this);
+    if (field_79 & 2)
+        kinds = 0x4f;
+    if (field_79 & 8) {
+        unit()->FUN_004786d0_s68(kinds, 1, 15, range_of(this));
+        Class_0072b6dc *found = unit()->FUN_00413fa0();
+        if (found->field_8 > 0) {
+            Type_004127b0 from(0, 0, 0);
+            BYTE facing;
+            muzzle(this, &from, &facing);
+            sort(found);
+            int count = found->field_8;
+            int i;
+            for (i = 0; i < count; i++) {
+                if (values()->field_68 == 12 && field_79 & 8 && is_unit(found->field_4[i].field_0)
+                    && found->field_4[i].field_0->field_4 & 8)
+                    continue;
+                if (way_to_called(this, (Class_00730aec *)found->field_4[i].field_0, &from, facing)
+                    == PATH_CLEAR)
+                    break;
+            }
+            if (i < count)
+                FUN_0044ef20(found->field_4[i].field_0, -1);
+            empty(found);
+        }
+    } else {
+        Class_0073d150 *object = (Class_0073d150 *)unit()->FUN_00630160_s75(kinds, range_of(this));
+        if (object) {
+            object->field_8++;
+            if (!unit()->FUN_00630160_s340(this, object)) {
+                Type_004127b0 from(0, 0, 0);
+                BYTE facing;
+                FUN_0044e900(&from, &facing);
+                if (FUN_00453580((Class_00730aec *)object, &from, facing) == PATH_CLEAR)
+                    FUN_0044ef20(object, -1);
+            }
+            object->give_up();
+        }
+    }
+}
+
 // Its burst over: back, with its unit's script told, or on to the next
 void Class_0072d8d4::FUN_00450b40()
 {
@@ -1026,6 +1139,684 @@ void Class_0072d8d4::FUN_00450b40()
     field_7c = 40;
     field_70 = 6;
     field_74 = look_again(this);
+}
+
+// --- fired -------------------------------------------------------------------
+
+// The players that see a tile's square of the map
+static inline WORD seen_by(const Type_004127b0 &position)
+{
+    return DAT_008880a0[(position.field_2 >> 10) * 64 + (position.field_0 >> 10)];
+}
+
+// Its shots' list, empty
+static __forceinline Class_0072dd6c *new_shots()
+{
+    return new_array((Class_0072dd6c *)0);
+}
+
+// A shot, by its unit
+static __forceinline Class_00732114 *make_shot(Class_0072d8d4 *weapon)
+{
+    Class_00732114 *made = (Class_00732114 *)FUN_0045fcf0(sizeof(Class_00732114));
+    Class_00732114 *shot = made ? made->FUN_0049ba30() : 0;
+    shot->FUN_004768f0(weapon->field_80);
+    return shot;
+}
+
+static __forceinline int distance_of(Class_0072d8d4 *weapon)
+{
+    Type_0044c910 *values = weapon->values();
+    return weapon->unit()->FUN_00410b80(5) + values->field_70;
+}
+
+static __forceinline int harm_of(Class_0072d8d4 *weapon, Class_00732114 *shot)
+{
+    int harm = shot->values()->field_84;
+    Type_0044c910 *values = weapon->values();
+    return weapon->unit()->FUN_00410b80(2) * harm / 100 + values->field_74;
+}
+
+static __forceinline void shoot(Class_0072d8d4 *weapon, Class_00732114 *shot, int number)
+{
+    Class_00730aec *unit = weapon->field_58;
+    int distance = distance_of(weapon);
+    int harm = harm_of(weapon, shot);
+    shot->FUN_0049bea0(harm, distance, unit, weapon->field_9c, (BYTE)number);
+}
+
+// src/counted.h's, inline however long the function is
+static __forceinline void release_shot(Class_0073d150 *object)
+{
+    if (object && --object->field_8 == 0) {
+        if (object->field_4 & 1)
+            object->FUN_006ffb80();
+        object->FUN_006ef080(1);
+    }
+}
+
+static __forceinline void hold_shot(Class_0073d150 *&slot, Class_0073d150 *object)
+{
+    Class_0073d150 *old = slot;
+    slot = object;
+    if (object)
+        object->field_8++;
+    release_shot(old);
+}
+
+static __forceinline void add_shot(Class_0072dd6c *shots, Class_00732114 *shot)
+{
+    int index = shots->field_8;
+    shots->FUN_0056cee0(index + 1, -1, 1);
+    hold_shot(((Class_0073d150 **)shots->field_4)[index], shot);
+}
+
+// The players that see it and an object, once it's a unit
+static __forceinline WORD seen_with(Class_0072d8d4 *weapon, Class_0073d150 *object)
+{
+    WORD players = (WORD)weapon->FUN_00477df0();
+    return players |= (WORD)((Class_00730aec *)object)->FUN_00477df0();
+}
+
+static __forceinline int is_hostile(Class_0072d8d4 *weapon, Class_0073d150 *object)
+{
+    return is_unit(object)
+        && is_enemy(weapon->FUN_0045e630(), ((Class_00730aec *)object)->FUN_00477690());
+}
+
+// Where a shot ends that can't go all the way
+static __forceinline void shorten(Type_004127b0 &end, const Type_004127b0 &from, int range,
+                                  int distance)
+{
+    end.field_0 = (end.field_0 - from.field_0) * range / distance + from.field_0;
+    end.field_2 = (end.field_2 - from.field_2) * range / distance + from.field_2;
+    end.field_4 = (end.field_4 - from.field_4) * range / distance + from.field_4;
+}
+
+BYTE Class_0072d8d4::FUN_004511b0(const Type_004127b0 *from, int *ticks)
+{
+    Type_004127b0 position(0, 0, 0);
+    Type_0044e700 angles;
+    angles.field_0 = 0;
+    angles.field_1 = 0;
+    angles.field_2 = 0;
+    switch (values()->field_68) {
+    case 2: {
+        if (!field_ac)
+            return 2;
+        FUN_0044e700(0, &position, &angles, 1);
+        WORD players = seen_with(this, field_ac);
+        for (int number = 0; number < field_94; number++) {
+            Class_00732114 *shot = make_shot(this);
+            shot->FUN_0054b6f0(players);
+            shoot(this, shot, number);
+            *ticks = shot->values()->field_70;
+            if (!field_e0) {
+                Class_0072dd6c *made = (Class_0072dd6c *)FUN_006f32e0(sizeof(Class_0072dd6c));
+                field_e0 = made ? made->FUN_00455980() : 0;
+            }
+            add_shot(field_e0, shot);
+            release_shot(shot);
+        }
+        hold_shot(field_e4, field_ac);
+        field_e8 = 1;
+        field_ec = 1;
+        int i = -1;
+        while (next_shot(field_e0, &i, (ByDeleting *)0)) {
+            Type_004127b0 at(0, 0, 0);
+            if (field_98)
+                FUN_0044e700(field_98, &at, &angles, 1);
+            else
+                at.copy(position);
+            field_e0->field_4[i]->FUN_00477700(&at, (const BYTE *)&angles, 1);
+            FUN_004552f0(&at, (const BYTE *)&angles);
+            field_e0->field_4[i]->FUN_0049cd60(field_e4, field_b0);
+            field_98 = (field_98 + 1) % field_90;
+        }
+        return 0;
+    }
+    case 1:
+    case 3: {
+        BYTE facing;
+        muzzle(this, &position, &facing);
+        if (!field_c0) {
+            int distance;
+            if (values()->field_68 == 3 && field_ac) {
+                Type_004127b0 middle(0, 0, 0);
+                ((Class_00730aec *)field_ac)->FUN_004777a0(&middle);
+                FUN_0044dc40(&position, &middle, field_ac, &field_b8, &field_e4, &distance, 0);
+                if (field_e4 == field_ac)
+                    field_b8.copy(field_b2);
+            } else {
+                FUN_0044dc40(&position, &field_b2, field_ac, &field_b8, &field_e4, &distance, 0);
+            }
+            int hit = field_e4 && field_e4 == field_ac;
+            field_c0 = hit;
+            field_e8 = field_e4 != 0;
+            field_ec = hit;
+            int range = FUN_004554c0();
+            if (distance > range) {
+                shorten(field_b8, position, range, distance);
+                field_e8 = 0;
+                field_ec = 0;
+                field_c0 = 0;
+            }
+        }
+        if (field_ac) {
+            if (!field_ec && (!field_e4 || !is_hostile(this, field_e4)))
+                return 2;
+        } else if (field_e4 && !is_hostile(this, field_e4)) {
+            return 2;
+        }
+        for (int number = 0; number < field_94; number++) {
+            Class_00732114 *shot = make_shot(this);
+            shoot(this, shot, number);
+            *ticks = shot->values()->field_70;
+            if (!field_e0)
+                field_e0 = new_shots();
+            add_shot(field_e0, shot);
+            release_shot(shot);
+        }
+        int shielded = 0;
+        if (field_e8 && field_e4 && is_unit(field_e4)
+            && ((Class_00730aec *)field_e4)->GetShield() > 0)
+            shielded = 1;
+        int i = -1;
+        while (next_shot(field_e0, &i, (ByDestructor *)0)) {
+            Type_004127b0 at(0, 0, 0);
+            FUN_0044e700(field_98, &at, &angles, 1);
+            field_e0->field_4[i]->FUN_00477700(&at, (const BYTE *)&angles, 1);
+            FUN_004552f0(&at, (const BYTE *)&angles);
+            if (field_ec) {
+                if (field_e4 && is_unit(field_e4))
+                    field_e0->field_4[i]->FUN_0054b6f0(seen_with(this, field_e4));
+                else
+                    field_e0->field_4[i]->FUN_0054b6f0((WORD)FUN_00477df0());
+                field_e0->field_4[i]->FUN_0049cfe0(field_e4, &field_b8, field_b0, shielded);
+            } else if (field_e8 && is_there(field_e4)) {
+                if (is_unit(field_e4)) {
+                    WORD players = (WORD)((Class_00730aec *)field_e4)->FUN_00477df0();
+                    field_e0->field_4[i]->FUN_0054b6f0(players | (WORD)FUN_00477df0());
+                } else
+                    field_e0->field_4[i]->FUN_0054b6f0((WORD)FUN_00477df0());
+                Type_004127b0 aim(0, 0, 0);
+                BYTE part = (BYTE)((Class_00730aec *)field_e4)->FUN_004777d0(from, &aim);
+                field_e0->field_4[i]->FUN_0049cfe0(field_e4, &field_b8, part, shielded);
+            } else {
+                WORD seen = seen_by(field_b8);
+                field_e0->field_4[i]->FUN_0054b6f0((WORD)FUN_00477df0() | seen);
+                field_e0->field_4[i]->FUN_0049ca20(&field_b8);
+            }
+            field_98 = (field_98 + 1) % field_90;
+        }
+        return 0;
+    }
+    case 4:
+    case 5: {
+        BYTE facing;
+        muzzle(this, &position, &facing);
+        Class_0073d150 *object = 0;     // what the shot meets, held
+        if (!field_c0) {
+            int distance;
+            if (field_ac) {
+                Type_004127b0 middle(0, 0, 0);
+                ((Class_00730aec *)field_ac)->FUN_004777a0(&middle);
+                FUN_0044dc40(&position, &middle, field_ac, &field_b8, &object, &distance, 0);
+                if (object == field_ac)
+                    field_b8.copy(field_b2);
+            } else {
+                FUN_0044dc40(&position, &field_b2, 0, &field_b8, &object, &distance, 0);
+            }
+            field_c0 = object == field_ac;
+            int range = FUN_004554c0();
+            if (distance > range) {
+                field_c0 = 0;
+                shorten(field_b8, position, range, distance);
+            }
+        }
+        if (field_ac) {
+            if (!field_c0 && (!object || !is_hostile(this, object))) {
+                let_go(object);
+                return 2;
+            }
+        } else if (object && !is_hostile(this, object)) {
+            let_go(object);
+            return 2;
+        }
+        Class_0072dd6c *shots = 0;
+        for (int number = 0; number < field_94; number++) {
+            Class_00732114 *shot = make_shot(this);
+            shoot(this, shot, number);
+            if (!shots)
+                shots = new_shots();
+            add_shot(shots, shot);
+            release_shot(shot);
+        }
+        int i = -1;
+        while (next_shot(shots, &i, (Inline *)0)) {
+            Type_004127b0 at(0, 0, 0);
+            FUN_0044e700(field_98, &at, &angles, 1);
+            Class_00732114 *shot = shots->field_4[i];
+            if (shot)
+                shot->field_8++;
+            shot->FUN_004a4790(&at, (const BYTE *)&angles);
+            FUN_004552f0(&at, (const BYTE *)&angles);
+            if (field_c0 && is_there(field_ac)) {
+                if (is_unit(field_ac))
+                    shot->FUN_0054b6f0(seen_with(this, field_ac));
+                else
+                    shot->FUN_0054b6f0((WORD)FUN_00477df0());
+                shot->FUN_0049cd60(field_ac, field_b0);
+            } else if (is_there(object)) {
+                if (is_unit(object))
+                    shot->FUN_0054b6f0(seen_with(this, object));
+                else
+                    shot->FUN_0054b6f0((WORD)FUN_00477df0());
+                shot->FUN_0049cd60(object, 0);
+            } else {
+                WORD seen = seen_by(field_b8);
+                shot->FUN_0054b6f0((WORD)FUN_00477df0() | seen);
+                shot->FUN_0049ca20(&field_b8);
+            }
+            field_98 = (field_98 + 1) % field_90;
+            release_shot(shot);
+        }
+        if (shots)
+            shots->FUN_004559d0(1);
+        let_go(object);
+        return 1;
+    }
+    case 7:
+    case 14:
+        // None from the tunnels
+        position.copy(field_58->field_28);
+        if ((position.field_4 & 0xe000) == 0x2000)
+            return 2;
+        break;
+    }
+    if (field_79 & 0x10) {
+        int place;
+        for (place = 3; place >= 0; place--)
+            if (FUN_005463a0_s33(place))
+                break;
+        if (place >= 0)
+            FUN_005463a0_s35(place);
+    }
+    WORD players;
+    if (field_a4) {
+        WORD seen = seen_by(field_b2);
+        players = (WORD)FUN_00477df0() | seen;
+    } else if (field_ac && is_unit(field_ac)) {
+        players = seen_with(this, field_ac);
+    } else {
+        players = (WORD)FUN_00477df0();
+    }
+    for (int number = 0; number < field_94; number++) {
+        Class_00732114 *shot = make_shot(this);
+        shot->FUN_0054b6f0(players);
+        shoot(this, shot, number);
+        Type_004127b0 at(0, 0, 0);
+        FUN_0044e700(field_98, &at, &angles, 1);
+        if (values()->field_68 == 10)
+            angles.field_1 = (signed char)values()->field_58;
+        shot->FUN_00477700(&at, (const BYTE *)&angles, 1);
+        FUN_004552f0(&at, (const BYTE *)&angles);
+        if (field_a4)
+            shot->FUN_0049ca20(&field_b2);
+        else
+            shot->FUN_0049cd60(field_ac, field_b0);
+        field_98 = (field_98 + 1) % field_90;
+        release_shot(shot);
+    }
+    return 1;
+}
+
+// --- its tick ----------------------------------------------------------------
+
+// Whether two points are within a quarter of a tile
+static inline int is_near(const Type_004127b0 &a, const Type_004127b0 &b)
+{
+    return magnitude(a.field_0 - b.field_0) < 0x40 && magnitude(a.field_2 - b.field_2) <= 0x40
+        && magnitude(a.field_4 - b.field_4) < 0x40;
+}
+
+static inline int differ(const Type_004127b0 &a, const Type_004127b0 &b)
+{
+    return a.field_0 != b.field_0 || a.field_2 != b.field_2 || a.field_4 != b.field_4;
+}
+
+// How far a point is; how high it is doesn't count for the kinds 8 and 11
+static __forceinline int distance_to(Class_0072d8d4 *weapon, const Type_004127b0 &to,
+                                     const Type_004127b0 &from)
+{
+    if (weapon->values()->field_68 == 11 || weapon->values()->field_68 == 8) {
+        int y = magnitude(to.field_2 - from.field_2);
+        int x = magnitude(to.field_0 - from.field_0);
+        return x < y ? x / 2 + y : y / 2 + x;
+    }
+    return length_of(magnitude(to.field_0 - from.field_0), magnitude(to.field_2 - from.field_2),
+                     magnitude(to.field_4 - from.field_4));
+}
+
+// Its burst over, its unit's script told what of it
+static __forceinline void stop(Class_0072d8d4 *weapon)
+{
+    weapon->field_7c = 40;
+    weapon->field_70 = 6;
+    weapon->field_74 = look_again(weapon);
+}
+
+// Whether what it fires at can't be fired at any more
+static __forceinline int is_lost(Class_0072d8d4 *weapon)
+{
+    return !is_there(weapon->field_ac)
+        || !(weapon->field_79 & 2) && ((Class_00730aec *)weapon->field_ac)->FUN_0049bd90_s45()
+               && !((Class_00730aec *)weapon->field_ac)->FUN_0049bd90_s46();
+}
+
+// The ticks it loads for, less by its unit's rank's
+static __forceinline int loading(Class_0072d8d4 *weapon)
+{
+    int ticks = weapon->values()->field_7c;
+    return ticks - weapon->unit()->FUN_00410b80(3) * ticks / 100;
+}
+
+int Class_0072d8d4::FUN_0044f560(int a)
+{
+    if (!FUN_0045e7d0(a))
+        return 0;
+    if (field_88 > 0)
+        field_88--;
+    if (!(field_79 & 1) && field_84 < values()->field_88) {
+        if (field_8c > 0) {
+            field_8c--;
+        } else {
+            field_84++;
+            if (field_79 & 0x10) {
+                int entry = values_of(field_80)[0x64 / 4].word;
+                if (entry == -1)
+                    entry = field_80;
+                Class_00733060 *made = (Class_00733060 *)FUN_006f32e0(sizeof(Class_00733060));
+                Class_00733060 *rocket = made ? made->FUN_004bdae0() : 0;
+                rocket->FUN_004768f0(entry);
+                FUN_00630160_s34(rocket, -1);
+                release(rocket);
+            }
+            field_8c = values()->field_84;
+        }
+    }
+    if (field_7a) {
+        int frame = field_3c[2];
+        if (frame < field_14->frames(2) - 1) {
+            set_frame(this, frame + 1);
+        } else {
+            set_frame(this, 0);
+            if (!(field_7a & 2))
+                field_7a = 0;
+        }
+    }
+    switch (field_70) {
+    case 3: {
+        field_7c++;
+        if (field_74-- > 0)
+            break;
+        field_74 = 10;
+        if (field_7c > (field_78 == 1 ? 100 : 200) + values()->field_84) {
+            unit()->FUN_00630160_s341(this, 1);
+            field_a4 = 0;
+            clear(field_ac, DAT_0072d8d0);
+            field_70 = 7;
+            field_74 = look_again(this);
+            return 1;
+        }
+        if (!field_a4 && is_lost(this)) {
+            unit()->FUN_00630160_s341(this, 0);
+            clear(field_ac, DAT_0072d8d0);
+            stop(this);
+            return 1;
+        }
+        Type_004127b0 from(0, 0, 0);
+        from.copy(field_58->field_28);
+        BYTE heading = FUN_0045e660();
+        if (field_a4) {
+            if (heading == field_c4 && is_near(from, field_c6)) {
+                if (differ(from, field_c6))
+                    field_dc = 1;
+            } else {
+                field_c4 = heading;
+                field_c6.copy(from);
+                if (field_79 & 0x60) {
+                    field_d8 = 0;
+                    field_70 = 4;
+                    field_74 = 10;
+                    return 1;
+                }
+                field_c0 = 0;
+                field_dc = 1;
+            }
+        } else {
+            field_b0 = (BYTE)((Class_00730aec *)field_ac)->FUN_004777d0(&from, &field_b2);
+            if (heading == field_c4 && is_near(from, field_c6) && is_near(field_b2, field_cc)) {
+                if (differ(from, field_c6) || differ(field_b2, field_cc))
+                    field_dc = 1;
+            } else {
+                field_c4 = heading;
+                field_c6.copy(from);
+                field_cc.copy(field_b2);
+                if (field_79 & 0x60) {
+                    field_d8 = 0;
+                    field_70 = 4;
+                    field_74 = 10;
+                    return 1;
+                }
+                field_c0 = 0;
+                field_dc = 1;
+            }
+        }
+        if (field_dc) {
+            if (field_b2.layer() == from.layer()
+                && distance_to(this, field_b2, from) <= FUN_004554c0() + 0x80)
+                field_d4 = 1;
+            else
+                field_d4 = 0;
+            field_dc = 0;
+        }
+        if (field_d4 && field_d8 && field_88 <= 0 && field_84 >= field_94) {
+            field_7c = 0;
+            BYTE fired = FUN_004511b0(&from, &field_7c);
+            if (fired == 2) {
+                if (field_105 == 4)
+                    clear(field_f4, DAT_0072d8d0);
+                unit()->FUN_00630160_s341(this, 1);
+                field_a0 = 0;
+                clear(field_ac, DAT_0072d8d0);
+                unit()->FUN_00630160_s341(this, 0);
+                stop(this);
+                return 1;
+            }
+            if (field_a0 != -1)
+                field_a0--;
+            field_84 -= field_94;
+            field_88 = loading(this);
+            if (field_14->frames(2) > 1 && !(field_79 & 0x10)) {
+                field_7a = 1;
+                if (!fired)
+                    field_7a = 3;
+            } else {
+                field_7a = 0;
+            }
+            FUN_004778a0(1);
+            if (field_79 & 1) {
+                if (field_84 < field_94) {
+                    unit()->FUN_005463a0_s339(this);
+                    unit()->FUN_00414ea0(this);
+                } else {
+                    int half = values()->field_88 / 2;
+                    if (field_84 <= half && field_84 > half - field_94)
+                        unit()->FUN_005463a0_s338(this);
+                }
+            }
+            if (!fired) {
+                field_c6.copy(from);
+                if (field_e8)
+                    field_cc.copy(field_b2);
+                else
+                    field_cc.copy(field_b8);
+                field_70 = 5;
+                return 1;
+            }
+            FUN_00450b40();
+            return 1;
+        }
+        break;
+    }
+    case 4:
+        field_7c++;
+        if (field_74-- <= 0) {
+            field_74 = 10;
+            if (field_7c > (field_78 == 1 ? 100 : 200)) {
+                unit()->FUN_00630160_s341(this, 1);
+                field_a4 = 0;
+                clear(field_ac, DAT_0072d8d0);
+                field_70 = 7;
+                field_74 = look_again(this);
+                return 1;
+            }
+            if (!field_a4) {
+                if (is_lost(this)) {
+                    unit()->FUN_00630160_s341(this, 0);
+                    clear(field_ac, DAT_0072d8d0);
+                    stop(this);
+                    return 1;
+                }
+                field_c6.copy(field_58->field_28);
+                field_c4 = FUN_0045e660();
+                field_b0 = (BYTE)((Class_00730aec *)field_ac)->FUN_004777d0(&field_c6, &field_b2);
+                field_cc.copy(field_b2);
+            }
+        }
+        if (!field_d8)
+            field_c0 = 0;
+        field_d8 = FUN_0044df20(&field_b2);
+        if (field_d8) {
+            field_d4 = 0;
+            field_74 = 0;
+            field_70 = 3;
+            field_dc = 1;
+            return 1;
+        }
+        break;
+    case 5: {
+        if (field_7c-- == 0) {
+            Shots<Inline, Inline>::remove(field_e0);
+            field_7a = 0;
+            set_frame(this, 0);
+            field_88 = loading(this);
+            FUN_00450b40();
+            return 1;
+        }
+        int moved = 0;
+        int touched = 0;
+        Type_004127b0 from(Type_004127b0::unset);
+        from.copy(field_58->field_28);
+        BYTE heading = FUN_0045e660();
+        if (heading != field_c4) {
+            field_c4 = heading;
+            field_d8 = 0;
+        }
+        if (differ(from, field_c6)) {
+            field_c6.copy(from);
+            field_d4 = 0;
+            field_d8 = 0;
+            field_c0 = 0;
+            moved = 1;
+        }
+        if (!field_a4 && field_e8 && field_e4) {
+            if (field_e4->field_4 & 2 && field_e4->field_4 & 4) {
+                ((Class_00730aec *)field_e4)->FUN_00477770(field_b0, &field_b2);
+                if (differ(field_b2, field_cc)) {
+                    field_cc.copy(field_b2);
+                    field_d4 = 0;
+                    field_d8 = 0;
+                    field_c0 = 0;
+                    moved = 1;
+                    touched = 1;
+                }
+            } else {
+                field_d4 = 1;
+                field_d8 = 1;
+                field_c0 = 0;
+                touched = 1;
+                field_ec = 0;
+            }
+        }
+        if (!field_d4)
+            field_d4 = distance_to(this, field_b2, from) <= FUN_004554c0() + 0x80;
+        if (touched && field_e8 && !field_ec)
+            field_d4 = 0;
+        if (!field_d8)
+            field_d8 = FUN_0044df20(&field_b2);
+        if (field_d4 && field_d8) {
+            int first = -1;
+            if (moved && next_shot(field_e0, &first, (Inline *)0)) {
+                Type_004127b0 position(0, 0, 0);
+                Type_0044e700 angles;
+                angles.field_0 = angles.field_1 = angles.field_2 = 0;
+                int spot = (field_98 + field_94) % field_90;
+                int i = -1;
+                while (next_shot(field_e0, &i, (Inline *)0)) {
+                    FUN_0044e700(spot, &position, &angles, 1);
+                    field_e0->field_4[i]->FUN_0049d4a0(&position, (BYTE *)&angles);
+                    if (field_e8)
+                        field_e0->field_4[i]->FUN_0049d4c0();
+                    spot = (spot + 1) % field_90;
+                }
+            }
+            break;
+        }
+        int i = -1;
+        while (next_shot(field_e0, &i, (Inline *)0))
+            field_e0->field_4[i]->FUN_0049e670();
+        Shots<Inline, Inline>::remove(field_e0);
+        field_7a = 0;
+        set_frame(this, 0);
+        field_88 = loading(this) - field_7c;
+        if (field_88 < 0)
+            field_88 = 0;
+        FUN_00450b40();
+        return 1;
+    }
+    case 6:
+        if (field_7c-- <= 0)
+            field_70 = 7;
+        else if (field_7c > 20)
+            FUN_0044df20(&field_b2);
+        if (field_78 == 1 && is_loaded(this))
+            FUN_00450e20();
+        break;
+    case 7:
+        if (FUN_0045e980()) {
+            if (field_78 == 1) {
+                if (is_loaded(this))
+                    field_70 = 2;
+                else
+                    field_70 = 1;
+            } else {
+                if (is_loaded(this))
+                    field_70 = 0;
+                else
+                    field_70 = 1;
+            }
+            return 1;
+        }
+        if (field_78 == 1 && is_loaded(this))
+            FUN_00450e20();
+        break;
+    case 2:
+        FUN_00450e20();
+        break;
+    }
+    return 1;
 }
 
 // --- where it is, and where it points ----------------------------------------
@@ -1300,20 +2091,6 @@ int Class_0072d8d4::FUN_004533e0(Type_004127b0 position)
 }
 
 // --- whether it can hit ------------------------------------------------------
-
-// What the way to an object is, from a point with its unit facing so
-static __forceinline BYTE way_to(Class_0072d8d4 *weapon, Class_00730aec *object, Type_004127b0 *from,
-                                 BYTE facing)
-{
-    Type_004127b0 to(0, 0, 0);
-    Type_004127b0 aim(0, 0, 0);
-    object->FUN_004777d0(from, &to);
-    if (weapon->values()->field_68 >= 3 && weapon->values()->field_68 <= 5)
-        object->FUN_004777a0(&aim);
-    else
-        aim.copy(to);
-    return weapon->FUN_00453620(object, &to, &aim, from, weapon->FUN_0045e680(facing));
-}
 
 BYTE Class_0072d8d4::FUN_00452b90(Class_0073d150 *object)
 {
@@ -1668,7 +2445,7 @@ void Class_0072d8d4::FUN_004552f0(const Type_004127b0 *position, const BYTE *dir
     }
 }
 
-Type_004559a0 *Type_004559a0::FUN_004559a0(const Type_004559a0 *other)
+Type_0075e160 *Type_0075e160::FUN_004559a0(const Type_0075e160 *other)
 {
     start(field_0, other->field_0);
     field_4 = other->field_4;

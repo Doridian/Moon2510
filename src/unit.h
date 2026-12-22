@@ -21,6 +21,7 @@
 
 class Class_0072b6fc;
 class Class_00732114;
+class Class_0072b6dc;
 class Class_0072c744;
 class Class_00731024;
 class Class_00733594;
@@ -342,6 +343,8 @@ public:
                                         // what it's a part of
     void FUN_00477650(BYTE *a);         // its +0x2e and those of what it's a part of, summed
     void FUN_00477830(BYTE bits);       // bits of +0x1c set, at the tick at +0x24
+    // Its position and its three angles, without what slot 42 does more
+    void FUN_004a4790(const Type_004127b0 *position, const BYTE *directions);
     BYTE FUN_00477850();                // +0x1c, whose low four bits are read once
     void FUN_00477880(BYTE bits);       // bits of +0x1c cleared
     void FUN_004778a0(BYTE bits);       // bits of +0x1c set, at the tick at +0x20
@@ -668,6 +671,7 @@ public:
     int FUN_004141c0();                 // the first again, and all dropped
     Class_0073d150 *FUN_004141e0();
     void FUN_00414210();
+    Class_0072b6dc *FUN_00413fa0();     // the array 74 to 78 find others in
     int FUN_00414270(int a);            // 74 and 75: slot 67, with 1, 1, 15
     int FUN_00414290(int a, int b);
     int FUN_00415240();

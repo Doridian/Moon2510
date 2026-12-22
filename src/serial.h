@@ -5,6 +5,7 @@
 #ifndef E2150_SERIAL_H
 #define E2150_SERIAL_H
 
+#include "position.h"
 #include "stream.h"
 
 template <class T>
@@ -25,6 +26,19 @@ static __forceinline Class_0073d078 *write_value(Class_0073d078 *stream, T value
 static __forceinline void write_bytes(Class_0073d078 *stream, const void *data, unsigned size)
 {
     Class_0073d078 *volatile result = stream->FUN_006f4990(data, size);
+}
+
+// A position read or written; where it can't be, the stream's status says so
+static __forceinline void read_position(Class_0073d078 *stream, Type_004127b0 &position)
+{
+    if (!position.FUN_006ff8e0(stream))
+        stream->field_8 = STATUS_MISUSE;
+}
+
+static __forceinline void write_position(Class_0073d078 *stream, Type_004127b0 &position)
+{
+    if (!position.FUN_006ff930(stream))
+        stream->field_8 = STATUS_MISUSE;
 }
 
 // A held object read: the one there let go of

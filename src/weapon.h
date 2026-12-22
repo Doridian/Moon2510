@@ -70,14 +70,6 @@ enum {
     PATH_CLEAR = 4
 };
 
-// An object held, and a number
-struct Type_004559a0 {
-    Type_004559a0 *FUN_004559a0(const Type_004559a0 *other);    // copied from another
-
-    Class_0073d150 *field_0;
-    int field_4;
-};
-
 // Which way a weapon points, and its barrel
 struct Type_0044e700 {
     signed char field_0;
@@ -107,6 +99,7 @@ public:
                                         // or its player's another
     WORD FUN_00455410();                 // 58, 59: its ammunition, with what's on it
     WORD FUN_00455430();
+    int FUN_0044f560(int a);            // 40: its tick
     void FUN_0044d2c0();                // 61
     int FUN_0044e650();                 // 292: turned to where it rests: 1 once it is
 
@@ -123,7 +116,12 @@ public:
     void FUN_0044ed30();                // none, and it turns back
     void FUN_00455490(Class_0073d150 *object);  // an object its target, unless it has one
     void FUN_00452990(int a);           // 1: it looks for targets itself
+    void FUN_00450e20();                // a target looked for, every so many ticks
     void FUN_00450b40();                // its target looked at again, once a burst is over
+
+    // Fired from a point; the ticks its burst takes left in *ticks. 0: it goes
+    // on, 1: it's over, 2: it can't
+    BYTE FUN_004511b0(const Type_004127b0 *from, int *ticks);
 
     // Where it is and where it points
     void FUN_0044e700(int spot, Type_004127b0 *position, Type_0044e700 *angles, int turned);

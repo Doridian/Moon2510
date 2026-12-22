@@ -462,11 +462,14 @@
 0043a3b0	Class_0072d2e4::FUN_0043a3b0	match
 0043a540	Class_0072d2e4::FUN_0043a540	match
 0043a730	Class_0072d2e4::FUN_0043a730	match
+0043a750	Class_0072d2e4::FUN_0043a750	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+0043ab20	Class_0072d2e4::FUN_0043ab20	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
 0043ae70	Class_0072d2e4::FUN_0043ae70	match
 0043ae80	Class_0072d2e4::FUN_0043ae80	match
 0043aed0	Class_0072d2e4::FUN_0043aed0	match
 0043af70	Class_0072d2e4::FUN_0043af70	match
 0043b860	Class_0072d2e4::FUN_0043b860	match
+0043b8b0	Class_0072d2e4::FUN_0043b8b0	match
 0043bce0	Class_0072d2e4::FUN_0043bce0	match
 0043bf60	Class_0072d2e4::FUN_0043bf60	match
 0043bf80	Class_0072d2e4::FUN_0043bf80	match
@@ -502,6 +505,10 @@
 0044aef0	FUN_0044aef0	match
 0044af10	Class_0072d2e4::FUN_0044af10	match
 0044af20	FUN_0044af20	match
+0044af60	Class_0072d2e4::FUN_0044af60	equiv	registers, the by-value positions copied inline where the original calls 0x42cb30, and the end of the work 7 shared from another place
+0044b7b0	FUN_0044b7b0	match
+0044b7f0	FUN_0044b7f0	match
+0044b830	FUN_0044b830	match
 0044b870	FUN_0044b870	match
 0044b8a0	Class_0072d2e4::FUN_0044b8a0	equiv	registers and stack slots: the original keeps the point's third word and the index in memory, ours in ebx
 0044ba80	FUN_0044ba80	match
@@ -545,7 +552,10 @@
 0044ed30	Class_0072d8d4::FUN_0044ed30	match
 0044ef20	Class_0072d8d4::FUN_0044ef20	equiv	the walk's index is set to -1 once; the original stores it before the state is tested as well, with no call between the two, and has two registers the other way round after it
 0044f290	Class_0072d8d4::FUN_0044f290	equiv	the walk's index as in 0x44ef20, and the position given to 0x453ce0 is copied inline, the original's by 0x42cb30
+0044f560	Class_0072d8d4::FUN_0044f560	equiv	registers and the blocks' order: the original keeps 0 in esi and compares with it, and has the return to the state 4 once where ours has it twice
 00450b40	Class_0072d8d4::FUN_00450b40	equiv	the ends of the first two branches: the original has them in full, ours jumps to the last one's
+00450e20	Class_0072d8d4::FUN_00450e20	equiv	registers, the sort's two copies cleared before they're filled, and their objects let go of inline where the original calls 0x497010
+004511b0	Class_0072d8d4::FUN_004511b0	equiv	registers and stack slots, ours four bytes fewer, and the order of the three flags of a hit
 004526f0	Class_0072d8d4::FUN_004526f0	match
 00452990	Class_0072d8d4::FUN_00452990	equiv	the walk's index as in 0x44ef20: the original stores its -1 before the state is tested as well, with no call between
 00452b90	Class_0072d8d4::FUN_00452b90	match
@@ -567,7 +577,7 @@
 00455750	FUN_00455750	match
 00455890	Type_00455890::FUN_00455890	match
 00455980	Class_0072dd6c::FUN_00455980	match
-004559a0	Type_004559a0::FUN_004559a0	match
+004559a0	Type_0075e160::FUN_004559a0	match
 004559d0	Class_0072dd6c::FUN_004559d0	match
 00455a60	Class_0072dd94::FUN_00455a60	match
 00455af0	Class_0072dd94::FUN_00455af0	match

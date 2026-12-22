@@ -85,6 +85,9 @@ struct Type_0075e160 {
     {
         let_go(field_0);
     }
+    // The copy constructor and the assignment, out of line
+    Type_0075e160 *FUN_004559a0(const Type_0075e160 *other);
+    Type_0075e160 *FUN_004a58b0(const Type_0075e160 *other);
 
     Class_0073d150 *field_0;
     int field_4;
