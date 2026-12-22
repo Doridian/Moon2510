@@ -141,6 +141,7 @@ public:
     // 0, or -1
     int FUN_00438150(Class_0073d150 *object, Class_0073d150 *other);
     void FUN_00438ec0();                // the destructor
+    void FUN_0058f7a0(int size, int grow, int release);     // MFC's SetSize
 
     // MFC's RemoveAt with a count of one, inline (0x431650)
     __forceinline void remove_at(int index)
@@ -770,6 +771,11 @@ public:
     void FUN_00430400(int a);           // 334
     void FUN_00434a60(int a);
     int FUN_00434b00();
+    // What a unit that waits is brought, and what it weighs and costs: 0 there
+    // isn't room or money for any, 1 it needs none, 2 for a part, 3 all of it
+    // (src/buildingloads.cpp)
+    BYTE FUN_004324b0(Type_00437b30 *waiting, int room, int money, Type_0054c470 *what,
+                      int *weight, int *cost);
     // Only in Lost Souls (src/buildinglater.cpp)
     int LS_00430bf0(Class_0073619c *vehicle);   // 366: whether a vehicle can come in
     int FUN_00437920(Class_0072b6fc *vehicle, int a, int b);    // its next step, or what to do
