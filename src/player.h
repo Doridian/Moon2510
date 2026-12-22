@@ -407,6 +407,7 @@ public:
     void FUN_00568470(int id, int b, int c, int d, int e, int f, int ticks);
     void FUN_005686e0();
     void FUN_005687b0(Class_0073d150 *object);
+    int FUN_0055d5b0(const char *file);         // its .lnd's grids read again,
     int FUN_0055d9a0(Class_0073d078 *stream, const char *name);     // its .lnd's grids read
                                         // (by its name), and what changed in them,
     int FUN_0055e070(Class_0073d078 *stream, const char *name);     // and written
@@ -424,6 +425,7 @@ public:
     void FUN_00568050(int a, int b, int c);   // Lighting's
     void FUN_00568070(int a, int b, int c);   // Meteor's
     int FUN_00561180(const RECT *tiles, int layer);     // the tiles changed, to be shown
+    int FUN_00562dc0(const RECT *tiles, int layer);     // their regions made again
     void FUN_00567ee0(int a, int b, int c, int d, int e, int f, int g);    // Rain's
 
     // The wind set, and another it turns to, by how it changes: inline in

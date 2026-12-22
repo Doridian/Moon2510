@@ -4310,9 +4310,15 @@
 0055d300	Class_0073a940::FUN_0055d300	match
 0055d320	Class_0073a940::FUN_0055d320	match
 0055d340	Class_0073a940::FUN_0055d340	match
+0055d5b0	Class_0073a940::FUN_0055d5b0	equiv	the same operations and offsets; registers and the order of instructions
+0055d9a0	Class_0073a940::FUN_0055d9a0	equiv	the same operations and offsets; registers and the order of instructions
 0055dc00	Class_0073a940::FUN_0055dc00	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
 0055dde0	Class_0073a940::FUN_0055dde0	equiv	VC6 8168 stores the stream calls' results, which nothing reads, at other points and in other stack slots; the same calls and stores
+0055e070	Class_0073a940::FUN_0055e070	equiv	the same operations and offsets; registers and the order of instructions
 0055e520	Class_0073a940::FUN_0055e520	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+0055e7b0	Class_0073a940::FUN_0055e7b0	equiv	the same operations and offsets; registers and the order of instructions
+00560c60	Class_0073a940::FUN_00560c60	equiv	the same operations and offsets; registers and the order of instructions
+00561180	Class_0073a940::FUN_00561180	equiv	the same operations and offsets; registers and the order of instructions
 00561440	Class_0073a940::FUN_00561440	match
 00561450	Class_0073a940::FUN_00561450	match
 00561460	Class_0073a940::FUN_00561460	equiv	registers and stack slots only, in the walks over the cells: the original reads the cell's array from the grid again at each use, VC6 8168 keeps it (nothing between changes it)
@@ -4327,8 +4333,29 @@
 00562920	Class_0073a940::FUN_00562920	match
 00562a70	Class_0073a940::FUN_00562a70	match
 00562a80	Class_0073a940::FUN_00562a80	match
+00562b30	Class_0073a9c8::FUN_00562b30	equiv	the same operations and offsets; registers and the order of instructions
+00562d50	Class_0073a9c8::FUN_00562d50	equiv	read: the same instructions but the last, a way that isn't there, for which no caller asks: the original returns what's in the register
+00562d90	Class_0073a9c8::FUN_00562d90	match
+00562dc0	Class_0073a940::FUN_00562dc0	equiv	the same operations and offsets; registers and the order of instructions
+00562fb0	FUN_00562fb0	equiv	read: the same operations; the original has loops from a computed end
+005634d0	FUN_005634d0	equiv	the same operations and offsets; registers and the order of instructions
+005636f0	FUN_005636f0	equiv	read: the same operations; the original has the kinds and the four sides unrolled
+00563a60	FUN_00563a60	equiv	read: the same calls, the two kinds in a loop; the original has the loop unrolled
+00564540	FUN_00564540	equiv	the same operations and offsets; registers and the order of instructions
+00564840	FUN_00564840	equiv	the same operations; the searches of the sorted regions in other registers
+00564af0	FUN_00564af0	equiv	the same operations and offsets; registers and the order of instructions
+00564e10	FUN_00564e10	equiv	read: the same calls and tests; equivcheck differs where its stand-in gives stops for regions that aren't there, a place on the stack nothing wrote
+005655c0	FUN_005655c0	equiv	the same operations and offsets; registers and the order of instructions
+00565950	FUN_00565950	equiv	the same operations and offsets; registers and the order of instructions
+00565a50	FUN_00565a50	equiv	read: the same calls; its array of regions destroyed on each way out
+00565f40	FUN_00565f40	equiv	the same operations and offsets; registers and the order of instructions
+00566150	FUN_00566150	equiv	the same operations and offsets; registers and the order of instructions
 00566600	FUN_00566600	match
 00566690	FUN_00566690	equiv	VC6 8168 puts the edges and the layer in other registers and reloads other locals in the loop; the same operations
+005667b0	FUN_005667b0	equiv	the same operations and offsets; registers and the order of instructions
+00566d40	FUN_00566d40	equiv	the same operations and offsets; registers and the order of instructions
+00566ff0	FUN_00566ff0	equiv	the same operations and offsets; registers and the order of instructions
+00567510	FUN_00567510	equiv	the same operations and offsets; registers and the order of instructions
 005677a0	FUN_005677a0	equiv	VC6 8168 copies the count with mov where the original has lea; the same loop
 00567820	FUN_00567820	equiv	the map ends the original at its first return, at 0x56783f, and has the rest as 0x567840; against both, VC6 8168 enters by another jump and stores the last 1 as a constant; the same operations; run beside the original (docs/HOOK.md)
 00567ee0	Class_0073a940::FUN_00567ee0	match
