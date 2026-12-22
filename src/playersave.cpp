@@ -117,8 +117,13 @@ int Class_00733b90::FUN_004c7ce0(Class_0073d078 *stream)
     stream->FUN_006ef0b0((Class_0073d150 *)field_12c);
     write_value(stream, field_130);
     FUN_00526460(stream, &field_134);
-    write_value(stream, field_284);
     write_list(stream, field_280);
+    write_value(stream, field_284);
+    check(stream, (&field_288)->FUN_00409530(stream));
+    for (int i = 0; i < 0x25; i++)
+        write_value(stream, field_2a0[i]);
+    write_value(stream, field_2c5);
+    write_value(stream, field_2c8);
     return 1;
 }
 
@@ -234,18 +239,13 @@ int Class_00733b90::FUN_004c77c0(Class_0073d078 *stream)
     stream->FUN_006ef240(object(field_12c));
     read_value(stream, field_130);
     FUN_005267a0(stream, &field_134);
-    if (FUN_00464ae0(0, 6))
-        read_value(stream, field_284);
-    else
-        field_284 = 0;
-    if (FUN_00464ae0(0, 9))
-        read_list(stream, field_280);
-    else if (field_280) {
-        remove_all(field_280);
-        if (field_280)
-            delete_array(field_280);
-        field_280 = 0;
-    }
+    read_list(stream, field_280);
+    read_value(stream, field_284);
+    check(stream, (&field_288)->FUN_00409470(stream));
+    for (int i = 0; i < 0x25; i++)
+        read_value(stream, field_2a0[i]);
+    read_value(stream, field_2c5);
+    read_value(stream, field_2c8);
     return 1;
 }
 
@@ -267,18 +267,6 @@ static __forceinline void read_all(Class_0073d078 *stream, T *values, int count)
 {
     for (int i = 0; i < count; i++)
         read_value(stream, values[i]);
-}
-
-// A text, its length first
-static __forceinline void write_length_text(Class_0073d078 *stream, const WCHAR *text)
-{
-    if (text) {
-        int length = lstrlenW(text);
-        write_value(stream, length);
-        if (length)
-            write_bytes(stream, text, length * sizeof(WCHAR));
-    } else
-        write_value(stream, 0);
 }
 
 int Class_00730a1c::FUN_0046c6e0(Class_0073d078 *stream)
@@ -351,6 +339,7 @@ int Class_00730a1c::FUN_0046c6e0(Class_0073d078 *stream)
     write_all(stream, field_19c, 20);
     for (i = 0; i < 20; i++)
         stream->FUN_006ef0b0(field_1ec[i]);
+    write_all(stream, field_23c, 20);
     write_value(stream, field_28c);
     write_value(stream, field_290);
     write_value(stream, field_294);
@@ -463,6 +452,7 @@ int Class_00730a1c::FUN_0046bfa0(Class_0073d078 *stream)
         clear(field_1ec[i], 0);
         stream->FUN_006ef240(object(field_1ec[i]));
     }
+    read_all(stream, field_23c, 20);
     read_value(stream, field_28c);
     read_value(stream, field_290);
     read_value(stream, field_294);

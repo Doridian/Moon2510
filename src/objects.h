@@ -46,7 +46,7 @@ public:
     void FUN_0045e6e0(Class_00730aec *part, Type_004127b0 *position);    // slots 31 and 32: the
     void FUN_0045e740(Class_00730aec *part, BYTE *a, BYTE *b);   // place on it, and its angles
     int FUN_0045e770();                 // slot 39
-    void FUN_0045e790(Class_0073d150 *object);  // slot 17
+    BYTE FUN_0045e790(Class_0073d150 *object);  // slot 17
     void FUN_0045e7b0();                // slot 19
     int FUN_0045e7d0(int a);            // slot 40
     WORD FUN_0045ea70();                // slot 58, the first object's
@@ -146,6 +146,8 @@ public:
     int FUN_0055b1c0(int a);            // slot 40, a tick: 1, its ticks over and over
     void FUN_0055b3f0();
     int FUN_0055b400(WORD bits);        // slot 304: whether players see both
+    // From a building's place to another's, by their number: turned that way
+    void FUN_0055b1e0(Class_0072c744 *to, Class_0072c744 *from, int slot);
 
     Class_007372b8 *field_78;
     Class_007372b8 *field_7c;

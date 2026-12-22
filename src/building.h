@@ -46,7 +46,8 @@ struct Type_00417cb0 {
     BYTE unknown_bc[0xc0 - 0xbc];
     int field_c0;                       // and for the rest
     int field_c4;                       // an id's: +0x2a4 at first (0x431170)
-    BYTE unknown_c8[0xd0 - 0xc8];
+    int field_c8;                       // an entry's id, or -1 (0x434e80)
+    BYTE unknown_cc[0xd0 - 0xcc];
     int field_d0;                       // the entry of its two objects at +0x124, or -1
                                         // (0x41b520)
     int field_d4;                       // 0: it needs nothing to be switched on
@@ -140,6 +141,7 @@ public:
     // 0, or -1
     int FUN_00438150(Class_0073d150 *object, Class_0073d150 *other);
     void FUN_00438ec0();                // the destructor
+    void FUN_0058f7a0(int size, int grow, int release);     // MFC's SetSize
 
     // MFC's RemoveAt with a count of one, inline (0x431650)
     __forceinline void remove_at(int index)
@@ -506,6 +508,7 @@ public:
 
 class Class_0073933c;
 
+class Class_0073a350;
 class Class_0072c744 : public Class_0072b6fc {
 public:
     int FUN_005374f0();                 // its kind (+0xfc)
@@ -674,6 +677,8 @@ public:
     void FUN_0042b080();
     void FUN_0042b0e0(int a, int side);
     void FUN_0042d630(Type_004127b0 *point, int slot);
+    void FUN_0042be60(Class_0073a350 *beam, Class_0072c744 *other);  // one between it and
+                                        // another, kept by the other's place among its two
     void FUN_0042e7a0(Type_004127b0 *point, int *direction, int slot);
     void FUN_0042e850(Type_004127b0 *point, int *direction, int slot);  // the same; -1: the
                                         // next of two, or the other where it can't be stood on
@@ -769,6 +774,22 @@ public:
     void FUN_00430400(int a);           // 334
     void FUN_00434a60(int a);
     int FUN_00434b00();
+    // What a unit that waits is brought, and what it weighs and costs: 0 there
+    // isn't room or money for any, 1 it needs none, 2 for a part, 3 all of it
+    // (src/buildingloads.cpp)
+    BYTE FUN_004324b0(Type_00437b30 *waiting, int room, int money, Type_0054c470 *what,
+                      int *weight, int *cost);
+    // Only in Lost Souls (src/buildinglater.cpp)
+    int LS_00430bf0(Class_0073619c *vehicle);   // 366: whether a vehicle can come in
+    int FUN_00437920(Class_0072b6fc *vehicle, int a, int b);    // its next step, or what to do
+    int LS_00434e50();                  // its recycle percent
+    void LS_00434e80();                 // taken down, with those it carries
+    void LS_00435120();                 // left where a transport hung it
+    void LS_00435370();                 // let fall to the ground
+    void LS_004353b0();
+    void LS_004353d0(BYTE how);         // its weapons of the kind 10 told to look for targets
+    BYTE LS_00435480();                 // themselves; whether they do
+    int LS_00439b50(int command);       // whether it can be given a command
 
     // The base's (src/unit.h)
     void FUN_00410520(int a);           // slots 309 and 310

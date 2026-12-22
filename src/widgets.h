@@ -30,6 +30,7 @@ public:
 class Class_0073ae40 : public OwnedArray<Class_0073ae70> {
 public:
     void FUN_0063b300(int size, int grow, int release);     // MFC's SetSize
+    void LS_0067dcf0();                 // the destructor
 
     static const Vftable vftable;
 };
@@ -52,12 +53,16 @@ struct Type_0065de70 {
     int FUN_0065de70(class Class_0073d078 *stream, int length);
     int FUN_0065e830(Class_0073ae70 *texture, const BYTE *bits, int x, int y, int width, int height,
                      int bits_width, DWORD color);
-    // A character at a point, in this colour, cut to a place: 0 with nothing to
-    // draw. blinks: Class_0073c8ac's
-    class Class_0073c8ac *FUN_0065e970(BYTE character, int x, int y, const RECT *place, DWORD color,
-                                       BYTE blinks);
-
-    void LS_0067dcf0();                 // the destructor
+    // A character at a point, in this colour, cut to a place unless whole: 0
+    // with nothing to draw. blinks and shown (two halves): Class_0073c8ac's.
+    // underline: the line under it, not it
+    class Class_0073c8ac *FUN_0065e970(DWORD character, int x, int y, const RECT *place, DWORD color,
+                                       DWORD blinks, DWORD shown, int underline, int whole);
+    int LS_0066ff20(DWORD character);   // a character's place found and it's drawn there: the
+                                        // first time it's needed
+    int LS_006700c0(DWORD character);   // another texture, for this one and those after it
+    // Characters drawn by Windows: into their textures, or these pixels, so many across
+    int LS_00670290(DWORD first, DWORD last, DWORD *pixels, int across);
 
     // How far the shadow is, either way
     __forceinline static char size(char offset) { return offset < 0 ? -offset : offset; }
@@ -70,14 +75,15 @@ struct Type_0065de70 {
     BITMAPINFO *field_44;               // how they're read from it
     DWORD field_48;                     // the characters' colour
     DWORD field_4c;                     // and their shadow's
-    BYTE unknown_50[0x58 - 0x50];
+    int field_50;                       // where the next character goes in the last texture
+    int field_54;
     int field_58;                       // how wide the widest is
     Glyph field_5c[0x10000];            // by the UTF-16 character
     unsigned __int64 field_50060[0x400];    // a bit for each: whether it's drawn yet
     int field_52060;                    // the height of a line, less the shadow
     char field_52064;                   // where the shadow is from the characters:
     char field_52065;                   // to the right, and down
-    BYTE unknown_52066[0x5206c - 0x52066];
+    int field_52068;                    // which texture is the last
     int field_5206c;                    // the room all the characters take, in points
     BYTE field_52070;                   // field_8's ascent
     BYTE field_52071;                   // and its descent
@@ -384,6 +390,9 @@ public:
 // An array of four bytes each (0x14 bytes), by a list's lines
 class LSClass_00759ce0 : public Class_0072b6a0 {
 public:
+    void LS_0067ece0(int size, int grow, int release);  // MFC's SetSize: its elements are 8 bytes
+                                        // (TODO: what they are)
+
     static const Vftable vftable;
 };
 
@@ -514,7 +523,7 @@ class Class_0073b744;
 class Class_0073c3d4 : public Class_0073b8b0 {
 public:
     int FUN_00635590(const RECT *rect, Class_0073c8d0 *window, Class_0073b744 *box, int shown,
-                     int disabled, int a, Class_0073c898 *look);    // made
+                     int disabled, int a, int b, int c, Class_0073c898 *look);  // made
     Class_0073c8d0 *FUN_00635610();                 // slot 6: the combo box
     int FUN_00635620(int x, int y, int keys);       // slot 17
     int FUN_00635650(int key, int keys);            // slot 23
@@ -727,10 +736,11 @@ public:
     virtual int FUN_0062c260();         // drawn anew, after a change of what follows
 
     Class_0073b474 *FUN_0062be40();     // the constructor
+    // The same, by the file's name in bytes
+    int LS_00638c90(const Type_006fe590 *file, unsigned flags, int a, const RECT *rect,
+                    Class_0073c8d0 *window, int id);
     int FUN_0062bec0(const WCHAR *file, unsigned flags, int a, const RECT *rect,
                      Class_0073c8d0 *window, int id);   // made of a file
-    int LS_00638c90(const Type_006fe590 *file, unsigned flags, int a, const RECT *rect,
-                    Class_0073c8d0 *window, int id);    // the same, from a name in bytes
     int FUN_0062c020(Type_0063ac90 texture, unsigned flags, unsigned colour, const RECT *rect,
                      Class_0073c8d0 *window, int id);   // or of a texture
     // Another texture, or 0; and its colour and which of its images, or 0
@@ -1062,8 +1072,8 @@ __forceinline Type_0065de70 *Class_0073c898::found_font_let_go(WORD state)
 // A text's size in a font
 extern "C" SIZE __stdcall FUN_00665980(const WCHAR *text, unsigned flags, Type_0065de70 *font,
                                        int width, int *at);
-// And of UTF-16's
-extern "C" SIZE __stdcall LS_00678500(const WCHAR *text, unsigned flags, Type_0065de70 *font,
-                                      int length, int a);
+// And of a text of bytes
+extern "C" SIZE __stdcall LS_00678500(const char *text, unsigned flags, Type_0065de70 *font,
+                                      int width, int *at);
 
 #endif

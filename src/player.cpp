@@ -25,7 +25,7 @@ static Class_0073d150 *const DAT_00730a14 = 0;
 extern "C" int DAT_00740f20;
 
 // Whether a level is one of those in 0x9d0908's bits
-extern "C" unsigned __stdcall FUN_005729e0(BYTE level);
+extern "C" unsigned __stdcall FUN_005729e0(int level);
 
 // A cell drawn and its objects told, after its bits changed
 extern "C" void __stdcall FUN_0046fa20(int x, int y, int layer);
@@ -539,17 +539,6 @@ void Class_00730a1c::FUN_0046d030(Class_0073a940 *level, int base)
     FUN_0046f990(level);
 }
 
-// One of an array's objects let go of, the rest moved down
-static __forceinline void remove_object(Class_0072b384 &objects, int index)
-{
-    int move = objects.field_8 - (index + 1);
-    let_go(objects.field_4[index]);
-    if (move)
-        memcpy(&objects.field_4[index], &objects.field_4[index + 1],
-               move * sizeof *objects.field_4);
-    objects.field_8--;
-}
-
 // Slot 7, its tick: its parts', the scripts' units no longer on the map let
 // go of, the vehicles that wait for its transport, its orders, its research,
 // the positions kept, and its +0x58's
@@ -609,20 +598,6 @@ int Class_00730a1c::FUN_0046df20(int a)
     LS_00475810();
     field_5c->FUN_00573a20(a);
     return 1;
-}
-
-// The players whose view it has for a time (+0x3e): those whose time is over
-// gone
-void Class_00730a1c::LS_00475810()
-{
-    for (int i = 0; i < 16; i++)
-        if (field_2b0[i] > 0 && --field_2b0[i] == 0) {
-            field_3e &= ~(1 << i);
-            field_40 = ~field_3e;
-            for (int level = 0; level < 4; level++)
-                if (field_8[level])
-                    field_8[level]->field_22 = field_3e;
-        }
 }
 
 void Class_00730a1c::FUN_0046e2f0(Class_0072c744 *lab)
@@ -1174,7 +1149,7 @@ static __forceinline int time_between(int a, int b)
         return DAT_009d091c[DAT_009d0930[0]].field_20[b];
     if (b == 0)
         return DAT_009d091c[DAT_009d0930[0]].field_20[a];
-    return DAT_009d091c[DAT_009d0930[a - 1]].field_20[b - 1];
+    return DAT_009d091c[DAT_009d0930[a]].field_20[b - 1];
 }
 
 int Class_00730a1c::FUN_00472e90(Class_00733b90 *from, Class_00733b90 *to)

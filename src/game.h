@@ -195,8 +195,9 @@ public:
     void FUN_0047f9e0(Class_00730aec *object);  // the object's level's bit in +0x328 set
 
     // An item of a page pressed (src/pages.cpp)
-    void FUN_0048bc80(Class_0073d150 *object, int a, int ctrl, int shift);  // selected
-    void FUN_0048bea0(Class_0073d150 *object);
+    void FUN_0048bc80(Class_0073d150 *object, int a, int ctrl, int shift,
+                      int anothers);    // selected; another player's too, if it's seen
+    void FUN_0048bea0(Class_0073d150 *object, int anothers);    // looked at
     void FUN_0048c030(int index, int a, int ctrl);  // a unit with a list, by its place
     void FUN_0048c1b0(int index);
     void FUN_0048c410(int id);          // a building chosen to be put somewhere
@@ -250,6 +251,15 @@ public:
     // to the machines of a game of several, with the objects it's for (0:
     // what's selected)
     void FUN_00491770(Class_0072dd94 *command, Class_0072b384 *objects);
+    // Commands given to what's selected
+    void LS_00490140(BYTE a);           // 0x163, and nothing chosen for the next click
+    void LS_004901b0(BYTE a);           // 0x164
+    void LS_00490220();                 // 0x165
+    void FUN_0048af30(int on);          // 0x11a, or 0x11b as it's off again
+    void FUN_0048b010(int on);          // 0x11d, or 0x11e
+    void LS_00487cb0();                 // the buildings' tab chosen, if it has a page
+    void LS_00487cd0();                 // the units with lists',
+    void LS_00487cf0();                 // the vehicles'
     int FUN_00491f80(BYTE **out, Class_0072dd94 *command, Class_0072b384 *objects);     // encoded:
                                         // how many bytes
     BYTE FUN_00492340(Type_00491420 *last, Type_00491420 *changed);     // what's selected

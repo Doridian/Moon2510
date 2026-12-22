@@ -125,11 +125,11 @@ int Class_007348b4::FUN_0050d690(int x, int y, unsigned keys)
             field_f4 = y;
             field_f0 = x;
         }
-        return 1;
+        return -1;
     }
     field_e8 = 0;
     field_ec = 0;
-    return 0;
+    return -1;
 }
 
 void Class_007348b4::FUN_0050d9d0(int page)
@@ -475,7 +475,7 @@ int Class_007348b4::FUN_0050cba0(Class_0073b520 *tabs, int index, int kind)
             shown->FUN_0050d990(0);
         }
     }
-    if (!tabs->FUN_00639730(index, this, name.field_0->field_c)) {
+    if (!tabs->FUN_00639730(index, this, name.field_0->field_c, 0)) {
         drop(name);
         return 0;
     }
@@ -553,7 +553,7 @@ void Class_007348b4::FUN_0050e080(int first)
             && field_cc.field_4[line - field_ac]->FUN_00546c50_s3())                    \
             field_cc.field_4[line - field_ac]->FUN_0063aa60();                          \
         {                                                                               \
-            Class_0073c668 *none = *(Class_0073c668 *const *)&DAT_00733cb0;             \
+            Class_0073c668 *none = 0;                                                   \
             set_window(field_cc.field_4[line - field_ac], none);                        \
             Class_0073c668 **slot = &field_cc.field_4[line - field_ac];                 \
             Class_0073c668 *old = *slot;                                                \
@@ -685,10 +685,10 @@ int Class_007348b4::FUN_0050d300(unsigned message, int id, int where)
                 return 1;
             }
             return 0;
-        case 0x6016:
+        case 0x6017:
             FUN_0050d9d0((DAT_00a3d44a & 0x80) || (DAT_00a3d456 & 0x80));
             return 1;
-        case 0x6015: {
+        case 0x6016: {
             int page = (DAT_00a3d44a & 0x80) || (DAT_00a3d456 & 0x80);
             if (field_ac > 0) {
                 if (page) {

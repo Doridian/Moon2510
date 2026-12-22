@@ -77,6 +77,7 @@ public:
     void FUN_0046f870(Class_00732cc0 *record);
     void FUN_0046f8c0(int id);
     void FUN_0046f910(int id, int other);
+    void LS_0046e880(Class_0073a940 *level, int a);    // its +0x29c without its part's in the level
     void FUN_0046f990(Class_0073a940 *level);   // its bit in every cell of the level,
                                                 // in both layers (DAT_00767f70)
     void FUN_0046fbc0(Class_0073a940 *level, int layer);    // its friends' bits out of
@@ -159,8 +160,9 @@ public:
 
     // The research queue (src/research.cpp)
     void FUN_0046e170(int item);        // the item researched (AddResearch's): out of the queue
-    void LS_00470090(int item);         // 0x46e880, given a 0 of its own to count in
-    void FUN_0046e880(int item);        // the item queued, after the ones it needs (0x116)
+    int FUN_0046e880(int item, int *refused);   // the item queued, after the ones it needs:
+                                        // whether any was; refused: 1 if one it needs is held back
+    void LS_00470090(int item);         // the same (0x152)
     void FUN_0046ea90(int item);        // the item out of the queue, paid back, and what needs it
     void FUN_0046ec50(int item);        // the item held, or let go on
     void FUN_0046ee30(int item);        // the items that need it out of the queue
@@ -313,6 +315,7 @@ public:
     virtual int FUN_0045ca40();
     virtual int FUN_0055d340(Class_0073d078 *stream);   // read, and
     virtual int FUN_0055dde0(Class_0073d078 *stream);   // written (src/levelsave.cpp)
+    void LS_0055ee30();                 // the destructor
     virtual Class_0073a940 *FUN_0055bdd0(unsigned flags);  // the deleting destructor
     virtual void FUN_006ffb70();
     virtual void FUN_0055cdb0();
@@ -327,7 +330,7 @@ public:
     RECT field_8;                       // its edges, in tiles: a RECT, as
                                         // IsPointLocated_450 hands it to PtInRect
     Type_006fe590 field_18;             // its name: the .lnd's (0x55bf50), a language key
-    Type_006fe590 field_1c;           // another
+    LSType_00715ff0 field_1c;           // its title
     Class_0073ac24 *field_20;           // its mission (0x590300, given the level), counted
     int field_24;                       // what the map view shows of it (0x569f30)
     unsigned field_28;                  // bits: 8 to 11, whose sight the map view shows:
@@ -486,6 +489,7 @@ public:
     void FUN_004cf940(const char *name, int enabled);   // EnableResearch's
     void FUN_004cf960(int enabled);     // EnableSendingToBase's
     Class_0073a940 *FUN_004c82b0();     // its level (+0xc)
+    Class_00735134 *FUN_005356d0();     // its player's research
     Class_0073ab3c *FUN_004c8ff0();     // +0x12c
     Class_00730f90 *FUN_004c8260();     // +0x14
     WORD FUN_00536ad0();                // 0x537160's
@@ -595,6 +599,11 @@ public:
     // Its player's functions, passed on
     void FUN_004ce220(Class_0072c744 *building);    // a building with money to send
     void LS_004ce970(Class_0072b6fc *vehicle);
+    void LS_004c8b80(Class_0073a940 *level, BYTE kind);     // its level, and which it is (+0x24)
+    void LS_004c9a60(int amount);       // money found: its own, and its record's
+    void LS_004c9dd0();                 // the better shield bought for each of its buildings that
+                                        // hasn't it, once its player can
+    void LS_004cbf20();                 // the messages waiting, of a tick
     void LS_004cff70(int player);       // another player's sight bought (LS_00475760)
     void FUN_004ce240(Class_0072b6fc *a, Class_0072c744 *b, int c);
     void FUN_004ce260(Class_0072b6fc *a);
@@ -604,7 +613,6 @@ public:
     void FUN_004ce2e0(Class_0072b6fc *a, int b, int c, int d, int e);
     void FUN_004ce310(Class_0072b6fc *a, int count, int speed);
     void LS_004d0bc0(int type, int enabled);    // a command enabled or not
-    void LS_004c9dd0();                 // the best shield there is for each of its units
     void FUN_004ce330(int a, int x, int y, int z, int angle, int number,
                       Class_0073d150 *orderer);
     int LS_004d0ed0(int type);          // whether it's disabled
@@ -721,6 +729,8 @@ extern "C" int __stdcall FUN_004c8120(WORD bits);
 
 // What a unit takes of the military units limit (__stdcall)
 extern "C" int __stdcall FUN_004cba20(Class_0072b6fc *unit);
+// The same, but 0 for one that isn't counted
+extern "C" int __stdcall LS_004cc3f0(Class_0072b6fc *unit);
 
 // The players, by number (FUN_0046fe00 reads their bits, +0x30, and masks)
 extern "C" Class_00730a1c *DAT_00767a6c[16];

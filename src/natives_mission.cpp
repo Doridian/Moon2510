@@ -473,7 +473,7 @@ extern "C" void __stdcall FUN_005718c0(int a, const char *b, const char *c, cons
     DAT_009d091c[a].field_c = 0;
     DAT_009d091c[a].field_0.assign(c);
     DAT_009d091c[a].field_4.assign(b);
-    DAT_00757544(&DAT_009d091c[a].field_8, d);
+    look_up_text(&DAT_009d091c[a].field_8, d);
     DAT_009d091c[a].field_10 = e;
     DAT_009d091c[a].field_14 = f;
     DAT_009d091c[a].field_18 = g;
@@ -957,7 +957,7 @@ extern "C" void __stdcall LS_00574be0(const char *name)
 
 extern "C" void __stdcall LS_00574c10(const char *name, int volume)
 {
-    if (name && volume >= 0 && volume < 6) {
+    if (name && volume >= 0 && volume <= 5) {
         Sound *sound = FUN_006762a0(name);
         LS_00689fb0(sound, volume);
         if (sound)
@@ -1021,7 +1021,7 @@ extern "C" void __stdcall EnableBuildingSounds(Class_0073ac24 *mission, int enab
 
 extern "C" DWORD DAT_0078b098;          // the terrain's type, its low byte (src/level.cpp)
 
-extern "C" BYTE __stdcall GetTerrainType(Class_0073ac24 *mission)
+extern "C" int __stdcall GetTerrainType(Class_0073ac24 *mission)
 {
     if (mission)
         return (BYTE)DAT_0078b098;

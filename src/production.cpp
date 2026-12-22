@@ -489,7 +489,7 @@ needed:
         if (field_54.index_of(i) == -1)
             field_24.insert(i);
         else
-            field_3c.FUN_0052e030(i);
+            field_3c.insert(i);
 next:   ;
     }
 }
@@ -701,11 +701,12 @@ void Class_00735134::FUN_0052d750(int level, const char *name, int enabled)
             field_94[level].insert(id);
         }
     } else {
-        field_154[level].insert(id);
+        if (field_154[level].index_of(id) == -1)
+            field_154[level].insert(id);
         int i = field_94[level].index_of(id);
         if (i != -1) {
             field_94[level].remove_at(i);
-            field_f4[level].insert(id);
+            field_f4[level].FUN_0052e030(id);
         }
     }
 }
@@ -728,11 +729,12 @@ void Class_00735134::FUN_0052db90(const char *name, int enabled)
             field_24.insert(item);
         }
     } else {
-        field_54.insert(item);
+        if (field_54.index_of(item) == -1)
+            field_54.insert(item);
         int i = field_24.index_of(item);
         if (i != -1) {
             field_24.remove_at(i);
-            field_3c.insert(item);
+            field_3c.FUN_0052e030(item);
         }
     }
 }
@@ -792,17 +794,19 @@ void __stdcall Class_00735134::FUN_0052b1d0(Class_00732cc0 *record)
 extern "C" void __stdcall FUN_00455750(const Type_00550230 *values, int *a, int *b, int *c, int *d,
                                        Class_00735134 *player);
 
-void Class_00735134::FUN_0052b390(const Class_00732cc0 *record, int *a, int *b, int *c, int *d)
+void Class_00735134::FUN_0052b390(const Class_00732cc0 *record, int *a, int *b, int *c, int *d,
+                                  int *e)
 {
     *a = -1;
     *b = -1;
     *c = -1;
     *d = -1;
+    *e = -1;
     if (record->field_8 == -1)
         return;
     const Type_00550230 *entry = DAT_00767ac0.values(record->field_8);
     if ((entry->word & 0x8c00101) == 0x8c00101)
-        *d = entry[52].word;
+        *e = entry[52].word;
     for (int i = 0; i < 4; i++) {
         int add_a, most_b, most_c, add_d;
         if (record->field_2c[i].field_0 == -1)
@@ -1105,47 +1109,7 @@ extern "C" int __stdcall FUN_005273f0(int index, const Class_00732cc0 *record)
     return 0;
 }
 
-// An item given at the start, if there's one: named by value 0 of an entry
-// of a special group (0x4ba790)
-static __forceinline void start_with(Class_00735134 *research, int entry)
-{
-    const char *name = (const char *)DAT_00767ac0.FUN_004ba790(entry);
-    if (name) {
-        int item = DAT_00767ac0.FUN_004ba6b0(name);
-        if (item != -1 && research->field_c.FUN_0052e210(item) == -1) {
-            research->FUN_00529b80(item);
-            research->FUN_00529f70(item);
-        }
-    }
-}
-
-// The kind of game, of which 2 is one with an item of its own here
-extern "C" int DAT_00745420;
-
-// Whether more than one level is loaded, or another than the first
-static __forceinline int is_campaign()
-{
-    int i, count = 0;
-    for (i = 0; i < 4; i++)
-        if (DAT_00767aac[i])
-            count++;
-    if (count > 1)
-        return 1;
-    for (i = 1; i < 4; i++)
-        if (DAT_00767aac[i])
-            return 1;
-    return 0;
-}
-
+// Nothing is given at the start here, but the call is still made
 void Class_00735134::FUN_005294e0()
 {
-    if (is_campaign())
-        start_with(this, 1);
-    else if (DAT_00745420 == 2) {
-        start_with(this, 2);
-        start_with(this, 3);
-    } else {
-        start_with(this, 2);
-        start_with(this, 4);
-    }
 }

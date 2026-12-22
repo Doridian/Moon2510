@@ -45,7 +45,7 @@ static __forceinline void close_behind(Class_00734f14 *dialog)
 {
     if (dialog->field_90 && dialog->field_90->FUN_00546c50_s3())
         dialog->field_90->FUN_006278e0(-1);
-    Class_0073b1bc *none = *(Class_0073b1bc *const *)&DAT_00733cb0;
+    Class_0073b1bc *none = 0;
     if (dialog->field_90)
         dialog->field_90->give_up();
     dialog->field_90 = none;

@@ -9,6 +9,7 @@
 #include "dialogtext.h"
 #include "globals.h"
 #include "levels.h"
+#include "looks.h"
 #include "mission.h"
 #include "stream.h"
 #include "string.h"
@@ -46,6 +47,7 @@ struct Type_00624a90 : public LSType_00715ff0 {
 };
 
 extern "C" int DAT_00a3c95c;            // how many goals are shown
+extern "C" int LSDAT_00a5db00;          // how many of a briefing's lines
 extern "C" const char DAT_00751d48[];   // the keys of the tabs' names: the briefings'
 extern "C" const char DAT_00751d30[];   // and the goals'
 
@@ -105,10 +107,46 @@ static __forceinline T *made(T *(T::*construct)())
 enum {
     LOOK_TEXT = 2,
     LOOK_LIST = 10,
+    LOOK_FONT = 6,
+    LOOK_DOWN = 43,
+    LOOK_UP = 44,
     LOOK_NEXT = 53,
     LOOK_BEFORE = 55,
     LOOK_GOAL = 60
 };
+
+// How wide a look is: with a negative width, that beside its first piece
+static __forceinline int look_width(Class_0073c898 *look)
+{
+    int width = look->field_8;
+    if (width < 0) {
+        const RECT *piece = state_piece(look, 0, 0);
+        width = -width + (piece->right - piece->left);
+    }
+    return width;
+}
+
+// The font of a look's first state, its number read inline, or 0
+static __forceinline Type_0065de70 *first_font(Class_0073c898 *look)
+{
+    Type_006cde90 found;
+    found.field_0 = 0;
+    look->field_10.find(0, found);
+    int font = found.field_0->field_8.first();
+    if (font < 0) {
+        found.FUN_006cde90();
+        return 0;
+    }
+    Type_0065de70 *made = DAT_00a3d304[font];
+    found.FUN_006cde90();
+    return made;
+}
+
+// The buttons that scroll the briefing's lines as they can be pressed
+static __forceinline void enable(Class_0073b1bc *dialog, int id, int on)
+{
+    ((Class_0073badc *)dialog->FUN_0062a140(id))->FUN_0062b220(on);
+}
 
 // A line further down: as high, under the last
 static __forceinline void next_line(RECT &rect)
@@ -148,31 +186,52 @@ extern "C" int __stdcall FUN_00624590(Class_0073b1bc *dialog, int text)
     Class_0073c5d0 *page = made(&Class_0073c5d0::FUN_0063a450);
     page->FUN_0063a510(0x10000001, &tab, 0);
     look_up_text(&words, DAT_00751d48);
-    if (!tabs->FUN_00639730(0, page, words.field_0->field_c)) {
+    if (!tabs->FUN_00639730(0, page, words.field_0->field_c, 0)) {
         words.release();
         return 0;
     }
     page->give_up();
-    int size = DAT_00a3d2ec[LOOK_NEXT]->field_8;
+    int height = DAT_00a3d2ec[LOOK_NEXT]->field_c;
+    int size = look_width(DAT_00a3d2ec[LOOK_NEXT]);
     rect = tab;
-    rect.bottom -= size * 2;
-    made(&Class_0073b8b0::FUN_006321b0)->FUN_006323a0(0x90004c45, &rect, page, 0x55a, 0);
+    rect.bottom -= height * 2;
+    Class_0073b8b0 *list = made(&Class_0073b8b0::FUN_006321b0);
+    list->FUN_006323a0(0x90804c45, &rect, page, 0x55a, 0);
+    RECT inside = list->FUN_006676d0();
+    LSDAT_00a5db00 = (inside.bottom - inside.top)
+        / DAT_00a3d2ec[LOOK_FONT]->found_font_first(0)->line();
     int half = size / 2;
-    int top = rect.bottom + half;
-    rect.top = top;
-    rect.bottom = top + size;
+    rect.top = rect.bottom + half;
+    rect.bottom = rect.top + size;
     rect.left = tab.left + size;
     rect.right = rect.left + size * 2;
-    made(&Class_0073b310::FUN_0062bab0)->FUN_0062baf0(LSDAT_0077ae2c, 0x90000000, &rect, page,
+    made(&Class_0073b310::FUN_0062bab0)->LS_00638770(DAT_00759e7c, 0x90000000, &rect, page,
                                                       0x55b, 0);
     rect.left = rect.right + size;
     rect.right = rect.left + size;
-    made(&Class_0073b264::FUN_0062c570)->FUN_0062c660(LSDAT_0077ae2c, 0x90000000, &rect, page,
+    made(&Class_0073b264::FUN_0062c570)->LS_00639730(DAT_00759e7c, 0x90000000, &rect, page,
                                                       0x559, DAT_00a3d2ec[LOOK_BEFORE]);
     rect.left = rect.right + half;
     rect.right = rect.left + size;
-    made(&Class_0073b264::FUN_0062c570)->FUN_0062c660(LSDAT_0077ae2c, 0x90000000, &rect, page,
+    made(&Class_0073b264::FUN_0062c570)->LS_00639730(DAT_00759e7c, 0x90000000, &rect, page,
                                                       0x558, DAT_00a3d2ec[LOOK_NEXT]);
+    // The buttons that scroll it, from the right
+    rect.right = tab.right - size;
+    Class_0073c898 *up = DAT_00a3d2ec[LOOK_UP];
+    int beside = up->field_8;
+    if (beside < 0) {
+        state_piece(up, 0, 0);
+        beside = -beside;
+    }
+    const RECT *piece = state_piece(up, 0, 0);
+    int wide = beside + (piece->right - piece->left) * 3;
+    rect.left = rect.right - wide;
+    made(&Class_0073b264::FUN_0062c570)->LS_00639730(DAT_00759e7c, 0x90000000, &rect, page,
+                                                      0x59b, DAT_00a3d2ec[LOOK_UP]);
+    rect.right -= wide;
+    rect.left -= wide;
+    made(&Class_0073b264::FUN_0062c570)->LS_00639730(DAT_00759e7c, 0x90000000, &rect, page,
+                                                      0x59c, DAT_00a3d2ec[LOOK_DOWN]);
     if ((unsigned)text > 1) {
         LSType_00715ff0 own;
         own.init();
@@ -190,12 +249,12 @@ extern "C" int __stdcall FUN_00624590(Class_0073b1bc *dialog, int text)
     Class_0073c5d0 *goals = made(&Class_0073c5d0::FUN_0063a450);
     goals->FUN_0063a510(0x10000001, &tab, 0);
     look_up_text(&words, DAT_00751d30);
-    if (!tabs->FUN_00639730(1, goals, words.field_0->field_c)) {
+    if (!tabs->FUN_00639730(1, goals, words.field_0->field_c, 0)) {
         words.release();
         return 0;
     }
     goals->give_up();
-    int height = DAT_00a3d2ec[LOOK_GOAL]->field_8;
+    height = DAT_00a3d2ec[LOOK_GOAL]->field_8;
     rect.top = tab.top + height;
     rect.bottom = rect.top + height;
     DAT_00a3c95c = 0;
@@ -204,7 +263,7 @@ extern "C" int __stdcall FUN_00624590(Class_0073b1bc *dialog, int text)
             Class_0073b310 *mark = made(&Class_0073b310::FUN_0062bab0);
             rect.left = tab.left + height;
             rect.right = rect.left + height;
-            mark->FUN_0062baf0(LSDAT_0077ae2c, 0x90000000, &rect, goals, 0,
+            mark->LS_00638770(DAT_00759e7c, 0x90000000, &rect, goals, 0,
                                DAT_00a3d2ec[LOOK_GOAL]);
             int state = mission->field_50.field_4[i].field_4;
             if (state & GOAL_1) {
@@ -262,8 +321,38 @@ extern "C" int __stdcall FUN_00624360(Class_0073b1bc *dialog, unsigned message, 
                 FUN_00624ad0(dialog, *mission->FUN_00624580(DAT_00a3c954));
             break;
         }
+        case 0x59b: {
+            Class_0073b8b0 *list = (Class_0073b8b0 *)dialog->FUN_0062a140(0x55a);
+            int line = list->field_e0 - LSDAT_00a5db00;
+            if (line <= 0) {
+                line = 0;
+                enable(dialog, 0x59b, 0);
+            }
+            enable(dialog, 0x59c, 1);
+            list->FUN_00635320(line);
+            break;
         }
-        // and what a timer does
+        case 0x59c: {
+            Class_0073b8b0 *list = (Class_0073b8b0 *)dialog->FUN_0062a140(0x55a);
+            int line = list->field_e0 + LSDAT_00a5db00;
+            if (list->field_78.field_8 - line <= LSDAT_00a5db00) {
+                line = list->field_78.field_8 - LSDAT_00a5db00;
+                enable(dialog, 0x59c, 0);
+            }
+            enable(dialog, 0x59b, 1);
+            list->FUN_00635320(line);
+            break;
+        }
+        }
+        // and what the bars do
+    case WM_HSCROLL:
+    case WM_VSCROLL: {
+        Class_0073b8b0 *list = (Class_0073b8b0 *)dialog->FUN_0062a140(0x55a);
+        int first = list->field_e0;
+        enable(dialog, 0x59b, first > 0);
+        enable(dialog, 0x59c, list->field_78.field_8 - first > LSDAT_00a5db00);
+        break;
+    }
     case WM_TIMER:
         if (DAT_00a3c958 & BRIEFING_CHANGED) {
             DAT_00a3c958 &= ~BRIEFING_CHANGED;
@@ -332,7 +421,7 @@ extern "C" void __stdcall FUN_006253a0(Class_0073b1bc *dialog)
                 rect.left = tab.left + size;
                 rect.right = rect.left + size;
                 Class_0073b310 *mark = made(&Class_0073b310::FUN_0062bab0);
-                mark->FUN_0062baf0(LSDAT_0077ae2c, 0x90000000, &rect, page, 0,
+                mark->LS_00638770(DAT_00759e7c, 0x90000000, &rect, page, 0,
                                    DAT_00a3d2ec[LOOK_GOAL]);
                 int state = mission->field_50.field_4[i].field_4;
                 if (state & GOAL_1) {
@@ -389,6 +478,27 @@ extern "C" void FUN_006255e0()
     }
 }
 
+// The next of a text's lines this wide, into out; at: where it starts, then
+// where the next does, or 0 after the last
+extern "C" LSType_00715ff0 *__stdcall LS_006300f0(LSType_00715ff0 *out, const LSType_00715ff0 *text,
+                                                  int *at, int width, int whole);
+
+extern "C" void __stdcall FUN_006250d0(Class_0073b1bc *window, Type_00624a90 text, RECT *rect)
+{
+    int at = 0;
+    Type_0065de70 *font = first_font(DAT_00a3d2ec[LOOK_TEXT]);
+    int width = rect->right - font->field_5c[' '].field_2 * 2 - rect->left;
+    do {
+        LSType_00715ff0 line;
+        Class_0073b310 *shown = made(&Class_0073b310::FUN_0062bab0);
+        shown->FUN_0062baf0(LS_006300f0(&line, &text, &at, width, 1)->field_0->field_c, 0x90000000,
+                            rect, window, 0xffff, 0);
+        line.destroy();
+        next_line(*rect);
+    } while (at > 0);
+    text.release();
+}
+
 extern "C" void FUN_006255c0()
 {
     DAT_00a3c964 = 0;
@@ -440,7 +550,7 @@ extern "C" WCHAR *__stdcall FUN_00626cd0(Class_0073d078 *file, WCHAR *line)
         while (*start == ' ' || *start == '\t')
             start++;
         for (int length = wcslen(line); length; length--) {
-            if (line[length - 1] >= ' ' || line[length - 1] <= 0)
+            if (line[length - 1] >= ' ' || line[length - 1] == 0)
                 break;
             line[length - 1] = 0;
         }
