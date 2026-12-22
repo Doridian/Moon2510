@@ -4,7 +4,7 @@
 
 // --- a function's description -------------------------------------------------
 
-__forceinline void LSClass_0075a964::construct()
+__forceinline void Class_0073cecc::construct()
 {
     FUN_006ffc90();
     field_8.field_0 = 0;
@@ -15,7 +15,7 @@ __forceinline void LSClass_0075a964::construct()
 }
 
 // What it gives and takes, up to the 0 at the end of the types
-__forceinline void LSClass_0075a964::take_types(Class_0073cf38 *result, Class_0073cf38 **types)
+__forceinline void Class_0073cecc::take_types(Class_0073cf38 *result, Class_0073cf38 **types)
 {
     if (result) {
         field_c.hold(result);
@@ -27,11 +27,11 @@ __forceinline void LSClass_0075a964::take_types(Class_0073cf38 *result, Class_00
     }
 }
 
-LSClass_0075a964 *__cdecl LSClass_0075a964::FUN_006cdba0(const char *name, Class_0073cf38 *result,
+Class_0073cecc *__cdecl Class_0073cecc::FUN_006cdba0(const char *name, Class_0073cf38 *result,
                                                          ...)
 {
     construct();
-    set_vftable(this, &LSClass_0075a964::vftable);
+    set_vftable(this, &Class_0073cecc::vftable);
     field_8.assign(name);
     take_types(result, &result + 1);
     field_2c = 0;
@@ -39,11 +39,11 @@ LSClass_0075a964 *__cdecl LSClass_0075a964::FUN_006cdba0(const char *name, Class
     return this;
 }
 
-LSClass_0075a964 *__cdecl LSClass_0075a964::FUN_006d1010(const char *name, Class_0073cf38 *result,
+Class_0073cecc *__cdecl Class_0073cecc::FUN_006d1010(const char *name, Class_0073cf38 *result,
                                                          ...)
 {
     construct();
-    set_vftable(this, &LSClass_0075a9d8::vftable);
+    set_vftable(this, &Class_0073cf40::vftable);
     field_8.assign(name);
     take_types(result, &result + 1);
     field_2c = 0;
@@ -51,7 +51,7 @@ LSClass_0075a964 *__cdecl LSClass_0075a964::FUN_006d1010(const char *name, Class
     return this;
 }
 
-LSClass_0075a964 *LSClass_0075a964::LS_006e4490(unsigned flags)
+Class_0073cecc *Class_0073cecc::LS_006e4490(unsigned flags)
 {
     ((Class_0073cf5c *)this)->FUN_006d1710();
     if (flags & 1)
@@ -253,7 +253,7 @@ Class_0073cf38 *Class_0073cf38::LS_007050b0(Class_0073cf38 *base)
 }
 
 // One more in a list, made with the first, which takes over its reference
-static __forceinline void add(HeldObject<Class_0073cf64> &list, LSClass_0075a964 *function)
+static __forceinline void add(HeldObject<Class_0073cf64> &list, Class_0073cecc *function)
 {
     if (!list) {
         Class_0073cf64 *made = (Class_0073cf64 *)FUN_006f32e0(sizeof(Class_0073cf64));
@@ -263,19 +263,19 @@ static __forceinline void add(HeldObject<Class_0073cf64> &list, LSClass_0075a964
     function->less();
 }
 
-Class_0073cf38 *Class_0073cf38::FUN_006ee6e0(LSClass_0075a964 *state)
+Class_0073cf38 *Class_0073cf38::FUN_006ee6e0(Class_0073cecc *state)
 {
     add(field_1c, state);
     return this;
 }
 
-Class_0073cf38 *Class_0073cf38::FUN_006ee790(LSClass_0075a964 *event)
+Class_0073cf38 *Class_0073cf38::FUN_006ee790(Class_0073cecc *event)
 {
     add(field_20, event);
     return this;
 }
 
-Class_0073cf38 *Class_0073cf38::FUN_006ee630(LSClass_0075a964 *native)
+Class_0073cf38 *Class_0073cf38::FUN_006ee630(Class_0073cecc *native)
 {
     add(field_18, native);
     return this;
@@ -317,4 +317,13 @@ extern "C" void FUN_006ed750()
         DAT_00a66cf8.field_4 = 0;
     }
     DAT_00a66cf8.field_8 = DAT_00a66cf8.field_c = 0;
+}
+
+// The stream the script natives read and write a running copy's variables
+// through (src/natives_runtime.cpp)
+extern "C" Class_0073d078 *DAT_00a66d1c;
+
+extern "C" void __stdcall FUN_006d1e20(Class_0073d078 *stream)
+{
+    DAT_00a66d1c = stream;
 }

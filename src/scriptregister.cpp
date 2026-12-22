@@ -82,7 +82,7 @@ extern "C" void ScriptNatives_RegisterAll()
 {
     Type type;
     Class_0073cf5c *native;
-    LSClass_0075a964 *function;
+    Class_0073cecc *function;
 
     keep(DAT_00a66d18, NEW_TYPE(FUN_006d0250(1)));
     keep(DAT_00a66d0c, NEW_TYPE(FUN_006d0250(2)));

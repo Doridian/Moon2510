@@ -112,6 +112,7 @@ struct Type_006f67d0 {
     Type_006f67d0 *FUN_006f67f0(const Type_006f67d0 *other);    // the copy constructor
     Type_006f67d0 *FUN_006f6890(const Type_006f67d0 *other);    // assignment
     void FUN_00408670();                // the destructor, out of line
+    Type_006f67d0 *FUN_006fe2c0(unsigned flags);        // the deleting one
 };
 
 // --- the names --------------------------------------------------------------
@@ -396,6 +397,7 @@ struct Type_0073d0ec {
                                         // last-write time for a file (a FILETIME)
 
     Type_0073d0ec *FUN_006f7790(const Type_0073d0ec *other);    // the copy constructor
+    Type_0073d0ec *LS_007153b0(const Type_0073d0ec *other);     // the assignment
 };
 
 // The files (the shape of MFC's CArray)
@@ -441,6 +443,9 @@ public:
             FUN_0071eb10(&field_4[index], &field_4[index + 1], move * sizeof(Type_0073d0ec));
         field_8--;
     }
+
+    typedef Type_0073d0ec Element;
+    void LS_00715520(int size, int step, int free);     // MFC's SetSize
 
     // One added at the end, which is the callee's; its index (MFC's Add)
     int FUN_006fdbc0(Type_0073d0ec file);
@@ -590,6 +595,11 @@ public:
     int FUN_006fcd00(const char *pattern, Type_006fe590 *out);
     int FUN_006fd0b0(int search, Type_006fe590 *out);
     int FUN_006fd2d0(int search);
+    // A name no file has yet: the pattern with a number for its "?"s, one
+    // more than the highest there is, into out
+    Type_006fe590 *FUN_006fd3c0(Type_006fe590 *out, const char *pattern);
+    // The name that is all of the file of name (an archive's own), or ""
+    Type_006fe590 *FUN_006f7ba0(Type_006fe590 *out, const char *name);
     void FUN_006f7300();                // the destructor
     // Told of a device's coming or going (src/window.cpp); does nothing: 1,
     // the same code as other functions'

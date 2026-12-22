@@ -6,6 +6,7 @@
 #include "index.h"
 #include "names.h"
 #include "script.h"
+#include "setsize.h"
 
 // --- searches ---------------------------------------------------------------------
 
@@ -105,6 +106,222 @@ int Type_006f6940::FUN_006fd2d0(int search)
     return close(&field_4c, search);
 }
 
+// Whether a string is before another, which is the callee's
+extern "C" int __stdcall FUN_006fd850(const Type_006fe590 *a, Type_006fe590 b)
+{
+    int order = strcmp(a->field_0->field_c, b.field_0->field_c);
+    b.release();
+    return order < 0;
+}
+
+// The vtable of strings kept sorted, as below
+class LSClass_0075abd4 {
+public:
+    static const Vftable vftable;
+};
+
+Type_006fe590 *Type_006f6940::FUN_006fd3c0(Type_006fe590 *out, const char *pattern)
+{
+    // the numbers there are, sorted
+    Class_0073d17c numbers;
+    numbers.field_4 = 0;
+    numbers.field_10 = 0;
+    numbers.field_c = 0;
+    numbers.field_8 = 0;
+    set_vftable(&numbers, &LSClass_0075abd4::vftable);
+    Type_006fe590 name;
+    name.init();
+    int digits = 0;
+    int i;
+    for (i = 0; i < (int)strlen(pattern); i++)
+        if (pattern[i] == '?')
+            digits++;
+    char *number = (char *)FUN_006f32e0(strlen(pattern) + 1);
+    number[digits] = 0;
+    int search = FUN_006fcd00(pattern, &name);
+    if (search >= 0) {
+        do {
+            char *digit = number;
+            for (i = 0; i < (int)strlen(pattern); i++)
+                if (pattern[i] == '?')
+                    *digit++ = name.own_char(i);
+            if (*number != '!') {
+                Type_006fe590 text;
+                text.make(number);
+                int low = 0;
+                int high = numbers.field_8;
+                while (low < high) {
+                    int middle = (high + low) / 2;
+                    Type_006fe590 key;
+                    key.copy(&text);
+                    if (FUN_006fd850(&numbers.field_4[middle], key))
+                        low = middle + 1;
+                    else
+                        high = middle;
+                }
+                Type_006fe590 value;
+                value.FUN_00624a90(&text);
+                int size = numbers.field_8;
+                if (low < size) {
+                    numbers.FUN_004095a0(size + 1, -1, 1);
+                    FUN_006ffd10(&numbers.field_4[size], 1);
+                    FUN_0071eb10(&numbers.field_4[low + 1], &numbers.field_4[low],
+                                 (size - low) * sizeof *numbers.field_4);
+                    FUN_006ffcf0(&numbers.field_4[low], 1);
+                } else {
+                    numbers.FUN_004095a0(low + 1, -1, 1);
+                }
+                numbers.field_4[low].ref(&value);
+                value.release();
+                text.release();
+            }
+        } while (!FUN_006fd0b0(search, &name));
+        close(&field_4c, search);
+    }
+    if (numbers.field_8) {
+        name.assign(pattern);
+        strcpy(number, numbers.field_4[numbers.field_8 - 1].field_0->field_c);
+        for (i = digits - 1; i >= 0; i--) {
+            if (number[i] != '9') {
+                number[i]++;
+                break;
+            }
+            number[i] = '0';
+        }
+        const char *digit = number;
+        for (i = 0; i < (int)name.field_0->field_8; i++)
+            if (name.own_char(i) == '?')
+                name.own_char(i) = *digit++;
+    } else {
+        for (i = 0; i < (int)strlen(pattern) + 1; i++)
+            number[i] = pattern[i] == '?' ? '0' : pattern[i];
+        name.assign(number);
+    }
+    FUN_0071e2bc(number);
+    out->field_0 = name.field_0;
+    out->field_0->field_0++;
+    name.release();
+    set_vftable(&numbers, &Class_0072b690::vftable);
+    if (numbers.field_4) {
+        FUN_006ffd10(numbers.field_4, numbers.field_8);
+        FUN_0071e2bc(numbers.field_4);
+    }
+    return out;
+}
+
+// --- names taken out -----------------------------------------------------------------
+
+void Type_006f6940::FUN_006fc3d0(const char *name)
+{
+    Class_0072b690 names;               // an archive's
+    names.construct();
+    Type_006fe590 other;
+    other.init();
+    Type_006f67d0 held;
+    held.init();
+    Type_006f67d0 entry;
+    entry.init();
+    if (field_0.lookup(name, &entry)) {
+        if (entry.field_10 == VALUE_ARCHIVE) {
+            names.FUN_004095a0(0, -1, 1);
+            Type_0073d10c *position = field_0.field_c ? (Type_0073d10c *)-1 : 0;
+            while (position) {
+                Type_0073d10c *next = field_0.next(&position);
+                other.ref(&next->field_8);
+                held.FUN_006f6890(&next->field_c);
+                if (held.field_18 == entry.field_18) {
+                    int index = names.field_8;
+                    names.FUN_004095a0(index + 1, -1, 1);
+                    names.field_4[index].assign(other.field_0->field_c);
+                    if (held.field_14)
+                        field_1c.remove(held.field_14->field_8);
+                }
+            }
+            for (int i = 0; i < names.field_8; i++)
+                field_0.remove(names.field_4[i].field_0->field_c);
+        } else {
+            field_0.remove(name);
+            if (entry.field_14)
+                field_1c.remove(entry.field_14->field_8);
+        }
+    }
+    entry.FUN_00408670();
+    held.FUN_00408670();
+    other.release();
+    names.destruct();
+}
+
+// The name whose file is the one name is in, all of it
+Type_006fe590 *Type_006f6940::FUN_006f7ba0(Type_006fe590 *out, const char *name)
+{
+    Type_006f67d0 entry;
+    entry.init();
+    Type_006f67d0 held;
+    held.init();
+    Type_006fe590 whole;
+    whole.init();
+    if (FUN_006f7530(name, &entry) && entry.field_8 != -1) {
+        Type_0073d10c *position = field_0.field_c ? (Type_0073d10c *)-1 : 0;
+        while (position) {
+            Type_0073d10c *next = field_0.next(&position);
+            whole.ref(&next->field_8);
+            held.FUN_006f6890(&next->field_c);
+            if (held.field_18 == entry.field_18 && held.field_8 == -1)
+                break;
+        }
+        whole.give_part(out);
+    } else {
+        out->make(DAT_00759e7c);
+        whole.release();
+    }
+    held.FUN_00408670();
+    entry.FUN_00408670();
+    return out;
+}
+
+// --- the entries' and files' own ---------------------------------------------------------
+
+GUID *Class_0073d0c8::FUN_006fc3c0()
+{
+    return &field_8;
+}
+
+Type_006f67d0 *Type_006f67d0::FUN_006fe2c0(unsigned flags)
+{
+    release();
+    field_c.field_0 = 0;
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
+Type_0073d0ec *Type_0073d0ec::LS_007153b0(const Type_0073d0ec *other)
+{
+    field_0.ref(&other->field_0);
+    field_4 = other->field_4;
+    field_8 = other->field_8;
+    return this;
+}
+
+inline void construct_elements(Type_0073d0ec *elements, int count)
+{
+    memset(elements, 0, count * sizeof *elements);
+    for (; count; count--, elements++) {
+        elements->field_0.field_0 = 0;
+        elements->field_0.init();
+    }
+}
+inline void destruct_elements(Type_0073d0ec *elements, int count)
+{
+    for (; count; count--, elements++)
+        elements->field_0.destroy();
+}
+
+void Class_0073d0ec::LS_00715520(int size, int step, int free)
+{
+    array_set_size(this, size, step, free);
+}
+
 // --- a name's id and stamp ----------------------------------------------------------
 
 int Class_0073d0fc::FUN_006fdb10(GUID id, Type_006fe590 *name)
@@ -170,12 +387,6 @@ __int64 Type_006f6940::FUN_006f77c0(const char *name)
 }
 
 // --- the destructors ------------------------------------------------------------------
-
-inline void destruct_elements(Type_0073d0ec *elements, int count)
-{
-    for (; count; count--, elements++)
-        elements->field_0.destroy();
-}
 
 // An array's elements and room given back, its vtable the arrays' root's
 template <class A>

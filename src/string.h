@@ -63,6 +63,7 @@ public:
     // Out of line (src/strings.cpp)
     Type_006fe590 *FUN_006fe230();          // the constructor: a reference to the empty string
     Type_006fe590 *FUN_006fe1f0(unsigned flags);    // the deleting destructor
+    Type_006fe590 *FUN_00633190(const char *text);  // the constructor of a text
     // The characters to write to, room for length of them, of its own (the
     // string's GetBuffer); empty first if clear
     char *FUN_006fe460(unsigned length, int clear);

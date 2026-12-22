@@ -53,7 +53,7 @@ struct HeldObject {
     T *field_0;
 };
 
-class LSClass_0075a964;
+class Class_0073cecc;
 
 // MFC's DestructElements for them: overloads, as VC6 can't choose between
 // two templates
@@ -67,7 +67,7 @@ __forceinline void destruct_elements(HeldObject<Class_0073cf38> *elements, int c
 {
     destroy_held(elements, count);
 }
-__forceinline void destruct_elements(HeldObject<LSClass_0075a964> *elements, int count)
+__forceinline void destruct_elements(HeldObject<Class_0073cecc> *elements, int count)
 {
     destroy_held(elements, count);
 }
@@ -187,15 +187,15 @@ public:
 
 // A function a script's text can name: a state function, or (0x75a964) an
 // event, 0x3c bytes. The base of the natives
-class __declspec(novtable) LSClass_0075a964 : public Class_0073d168 {
+class __declspec(novtable) Class_0073cecc : public Class_0073d168 {
 public:
     static const Vftable vftable;
 
     // The constructors, whose own argument is on the stack for the types at
     // their end: what it gives and takes, then 0
-    LSClass_0075a964 *__cdecl FUN_006cdba0(const char *name, Class_0073cf38 *result, ...);
-    LSClass_0075a964 *__cdecl FUN_006d1010(const char *name, Class_0073cf38 *result, ...);
-    LSClass_0075a964 *LS_006e4490(unsigned flags);      // the deleting destructor
+    Class_0073cecc *__cdecl FUN_006cdba0(const char *name, Class_0073cf38 *result, ...);
+    Class_0073cecc *__cdecl FUN_006d1010(const char *name, Class_0073cf38 *result, ...);
+    Class_0073cecc *LS_006e4490(unsigned flags);      // the deleting destructor
 
     __forceinline void construct();
     __forceinline void take_types(Class_0073cf38 *result, Class_0073cf38 **types);
@@ -212,10 +212,10 @@ public:
 };
 
 // The state functions (vtable 0x75a9d8)
-class LSClass_0075a9d8 { public: static const Vftable vftable; };
+class Class_0073cf40 { public: static const Vftable vftable; };
 
 // A native: the C++ function a script calls (docs/SCRIPTS.md)
-class __declspec(novtable) Class_0073cf5c : public LSClass_0075a964 {
+class __declspec(novtable) Class_0073cf5c : public Class_0073cecc {
 public:
     static const Vftable vftable;
 
@@ -247,7 +247,7 @@ public:
     Class_0073cf64 *FUN_006d1800();                     // the constructor
     Class_0073cf64 *FUN_006d1830(unsigned flags);       // the deleting destructor
 
-    HeldObjects<LSClass_0075a964, LSClass_0075aa00> field_8;
+    HeldObjects<Class_0073cecc, LSClass_0075aa00> field_8;
 };
 
 // A type (0x60 bytes): what its values are, and what a script can call on one
@@ -264,9 +264,9 @@ public:
 
     // Told what it is when made; each gives the type back, for the next
     Class_0073cf38 *LS_007050b0(Class_0073cf38 *base);
-    Class_0073cf38 *FUN_006ee6e0(LSClass_0075a964 *state);
-    Class_0073cf38 *FUN_006ee790(LSClass_0075a964 *event);
-    Class_0073cf38 *FUN_006ee630(LSClass_0075a964 *native);
+    Class_0073cf38 *FUN_006ee6e0(Class_0073cecc *state);
+    Class_0073cf38 *FUN_006ee790(Class_0073cecc *event);
+    Class_0073cf38 *FUN_006ee630(Class_0073cecc *native);
     void LS_007051c0(int index);
 
     int LS_007051e0();                                  // a reference taken

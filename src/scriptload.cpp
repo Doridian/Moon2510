@@ -387,6 +387,16 @@ int Class_0073ceec::FUN_006cfea0(Class_0073d078 *stream)
 
 // --- a running copy saved ------------------------------------------------------
 
+// A slot's deleting destructor
+Type_00751cb0 *Type_00751cb0::FUN_006d01e0(unsigned flags)
+{
+    if (field_4)
+        field_4->FUN_00462c20();
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
 extern "C" int __stdcall FUN_006ce550(Class_0073d078 *stream, Type_006ce670 **copy,
                                       Type_006ce670_0 owner)
 {
