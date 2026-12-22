@@ -984,7 +984,7 @@ int Class_00733594::FUN_004c37c0(int index)
     Class_00730aec *first = field_114.field_4->field_0;
     if ((high_byte(unit->field_24.field_0)) - (high_byte(first->field_24.field_0)) == element->field_4.field_0
         && (high_byte(unit->field_24.field_2)) - (high_byte(first->field_24.field_2)) == element->field_4.field_2
-        && !((first->field_24.field_4 ^ unit->field_24.field_4) & ~0x1fff))
+        && !((first->field_24.field_4 ^ unit->field_24.field_4) & 0xe000))
         return 1;
     return 0;
 }

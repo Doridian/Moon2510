@@ -35,7 +35,7 @@ __forceinline int Class_00732688::shares_air()
         if ((other->FUN_00404110() & 0xc00101) == 0xc00101 && other->flies()
             && !((other->field_24.field_0 ^ field_24.field_0) & ~0xff)
             && !((other->field_24.field_2 ^ field_24.field_2) & ~0xff)
-            && !((other->field_24.field_4 ^ field_24.field_4) & ~0x1fff)
+            && !((other->field_24.field_4 ^ field_24.field_4) & 0xe000)
             && (other->field_138 & 15) == (field_138 & 15)
             && (other->field_138 & 0xf0) == (field_138 & 0xf0)) {
             shared = 1;

@@ -204,7 +204,7 @@ void Class_0072c744::FUN_0041b990(int a)
         Class_0072c744 *carrier = field_154;
         FUN_00477690()->FUN_004cbf60(carrier, this, !a);
     } else if (field_fc != 0x1a && field_fc != 0x24 && field_fc != 0x23 && field_fc != 0x1b
-               && (field_fc != 0x19 || (field_24.field_4 & ~0x1fff) != 0x2000)) {
+               && (field_fc != 0x19 || (field_24.field_4 & 0xe000) != 0x2000)) {
         if (field_f8 == -1)
             field_f8 = FUN_00477690()->FUN_004cdc20(this);
         FUN_00477690()->FUN_004cbae0(this);
@@ -222,7 +222,7 @@ void Class_0072c744::FUN_0041baa0(int a)
         Class_0072c744 *carrier = field_154;
         FUN_00477690()->FUN_004cc020(carrier, this);
     } else if (field_fc != 0x1a && field_fc != 0x24 && field_fc != 0x23 && field_fc != 0x1b
-               && (field_fc != 0x19 || (field_24.field_4 & ~0x1fff) != 0x2000)) {
+               && (field_fc != 0x19 || (field_24.field_4 & 0xe000) != 0x2000)) {
         if (field_f8 != -1) {
             FUN_00477690()->FUN_004ce070(this, field_f8);
             field_f8 = -1;
@@ -2512,7 +2512,7 @@ void Class_0072c744::FUN_00433ad0(const Type_004127b0 *position)
             direction = field_2a;
         } else
             FUN_005e4480_s331(&point, &direction);
-        if (field_fc == 0x19 && (field_24.field_4 & ~0x1fff) == 0x2000) {
+        if (field_fc == 0x19 && (field_24.field_4 & 0xe000) == 0x2000) {
             int x = point.tile_x();
             int y = point.tile_y();
             const RECT *edges = &FUN_00477690()->FUN_004c82b0()->field_8;
@@ -2899,7 +2899,7 @@ __forceinline void Class_0072c744::destroy_wall(Class_00733b90 *part)
         part->field_134.field_ac[player]++;
     } else if ((FUN_00404110() & 0x10101) == 0x10101) {
         int kind = values()->field_7c;
-        if (kind != 0x1b && (field_fc != 0x19 || (field_24.field_4 & ~0x1fff) != 0x2000)
+        if (kind != 0x1b && (field_fc != 0x19 || (field_24.field_4 & 0xe000) != 0x2000)
             && kind != 0x16 && kind != 0x17 && kind != 0x14 && kind != 0x15) {
             int player = FUN_00477690()->field_1c;
             part->field_134.field_6c[player]++;
@@ -3083,7 +3083,7 @@ void Class_0072c744::FUN_0041b520()
             }
         }
     }
-    if ((field_24.field_4 & ~0x1fff) == 0x2000 && field_fc == 0x19)
+    if ((field_24.field_4 & 0xe000) == 0x2000 && field_fc == 0x19)
         FUN_00410bf0(1);
     if (field_fc == 9 || field_fc == 0x1f || field_fc == 0x20) {
         if (FUN_00423470(&field_200)) {

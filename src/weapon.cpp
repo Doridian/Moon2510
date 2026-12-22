@@ -2225,7 +2225,7 @@ int Class_0072d8d4::FUN_00453bf0(Class_0073d150 *object, const Type_004127b0 *to
         return 2;
     case 7:
     case 14:
-        if ((to->field_4 & ~0x1fff) == 0x2000 || (from->field_4 & ~0x1fff) == 0x2000)
+        if ((to->field_4 & 0xe000) == 0x2000 || (from->field_4 & 0xe000) == 0x2000)
             return 0;
         break;
     }
@@ -2250,7 +2250,7 @@ int Class_0072d8d4::FUN_00453ce0(Type_0042cb30 to, const Type_004127b0 *from)
         return 1;
     case 7:
     case 14:
-        if ((to.field_4 & ~0x1fff) == 0x2000 || (from->field_4 & ~0x1fff) == 0x2000)
+        if ((to.field_4 & 0xe000) == 0x2000 || (from->field_4 & 0xe000) == 0x2000)
             return 0;
         break;
     }

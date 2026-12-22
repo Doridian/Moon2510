@@ -351,7 +351,7 @@ void Class_00732688::FUN_004a8a40()
                     ((Class_0072c744 *)object)->FUN_004310b0(&position, &angle);
                     if (!((field_24.field_0 ^ position.field_0) & ~0xff)
                         && !((field_24.field_2 ^ position.field_2) & ~0xff)
-                        && !((position.field_4 ^ field_24.field_4) & ~0x1fff)) {
+                        && !((position.field_4 ^ field_24.field_4) & 0xe000)) {
                         FUN_004a8fc0(angle, position.field_4);
                         FUN_00535bf0(4);
                     }
@@ -571,7 +571,7 @@ void Class_00732688::FUN_004b2c90(Type_004127b0 *position, BYTE *facing)
 
 int Class_00732688::FUN_004b2d20(const Type_004127b0 *position)
 {
-    if ((field_24.field_4 ^ position->field_4) & ~0x1fff)
+    if ((field_24.field_4 ^ position->field_4) & 0xe000)
         return 0;
     if (!((field_24.field_0 ^ position->field_0) & ~0xff)
         && !((field_24.field_2 ^ position->field_2) & ~0xff))

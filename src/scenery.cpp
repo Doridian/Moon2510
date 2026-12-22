@@ -796,7 +796,7 @@ int Class_00733060::FUN_004bfe60(const Type_004127b0 *place, int on, int *facing
     if (on) {
         if (!((place->field_0 ^ field_24.field_0) & ~0xff)
             && !((place->field_2 ^ field_24.field_2) & ~0xff)
-            && !((place->field_4 ^ field_24.field_4) & ~0x1fff)) {
+            && !((place->field_4 ^ field_24.field_4) & 0xe000)) {
             *facing = field_2a;
             *height = DAT_0095c8b8[field_24.field_4 >> 13][high_byte(field_24.field_2)]
                                   [high_byte(field_24.field_0)] + 0x20;
@@ -808,7 +808,7 @@ int Class_00733060::FUN_004bfe60(const Type_004127b0 *place, int on, int *facing
         case 2:
             if (!((field_24.field_0 ^ place->field_0) & ~0xff)
                 && size((high_byte(place->field_2)) - (high_byte(field_24.field_2))) == 1
-                && !((place->field_4 ^ field_24.field_4) & ~0x1fff)) {
+                && !((place->field_4 ^ field_24.field_4) & 0xe000)) {
                 *facing = (place->field_2 & ~0xff) < (field_24.field_2 & ~0xff) ? 0 : 0x80;
                 return 1;
             }
@@ -817,7 +817,7 @@ int Class_00733060::FUN_004bfe60(const Type_004127b0 *place, int on, int *facing
         case 3:
             if (size((high_byte(place->field_0)) - (high_byte(field_24.field_0))) == 1
                 && !((place->field_2 ^ field_24.field_2) & ~0xff)
-                && !((place->field_4 ^ field_24.field_4) & ~0x1fff)) {
+                && !((place->field_4 ^ field_24.field_4) & 0xe000)) {
                 *facing = (place->field_0 & ~0xff) < (field_24.field_0 & ~0xff) ? 0xc0 : 0x40;
                 return 1;
             }
