@@ -17,7 +17,7 @@
 
 extern "C" WORD DAT_0099c8b8[256][256];     // the ground's height, by tile
 extern "C" Class_0073a940 *DAT_00767abc;    // the level whose part is in turn
-extern "C" Class_0073d150 *const DAT_00730a14;      // no object
+static Class_0073d150 *const DAT_00730a14 = 0;      // no object
 
 static __forceinline void destruct_elements(Type_0046b560 *elements, int count)
 {

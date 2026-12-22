@@ -14,7 +14,7 @@
 #include "weapon.h"
 
 // The null object this file's slots are set to: 0, in .rdata
-extern "C" Class_0073d150 *const DAT_00733cb0;
+static Class_0073d150 *const DAT_00733cb0 = 0;
 // The object the first page shows, held
 extern "C" Class_0073d150 *DAT_00781414;
 // Which panels are shown: bit 4 the game's pages, 5 the labs' and factories'

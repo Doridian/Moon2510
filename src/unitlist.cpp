@@ -18,7 +18,7 @@
 #include "resize.h"
 
 // The null object the lists store in a slot they clear: 0, in .rdata
-extern "C" Class_0073d150 *const DAT_00733590;
+static Class_0073d150 *const DAT_00733590 = 0;
 
 // The ids of the lists' own two scripts
 extern "C" const GUID DAT_00748dd8;

@@ -8,7 +8,7 @@
 #include "player.h"
 #include "unitbase.h"
 
-extern "C" Class_0073d150 *const DAT_00733cb0;  // 0, in .rdata
+static Class_0073d150 *const DAT_00733cb0 = 0;  // 0, in .rdata
 extern "C" float DAT_00a3d2e0;          // the screen's width in 640ths
 extern "C" int DAT_0078144c;            // 1: buttons that can't scroll are hidden
 extern "C" int DAT_007466bc;            // whether the tree has tips

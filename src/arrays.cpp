@@ -124,7 +124,7 @@ Type_0046b560 *Type_0046b560::FUN_0046b4e0(unsigned flags)
     return this;
 }
 
-extern "C" Class_0073d150 *const DAT_00730a14;     // no object
+static Class_0073d150 *const DAT_00730a14 = 0;     // no object
 
 Type_0046b560 *Type_0046b560::FUN_0046b430()
 {

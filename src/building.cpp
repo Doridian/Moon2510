@@ -10,7 +10,7 @@
 #include "transport.h"
 
 // The null objects the game stores in a slot it clears: 0, in .rdata
-extern "C" Class_0073d150 *const DAT_0072c740;
+static Class_0073d150 *const DAT_0072c740 = 0;
 
 // Ticks a second (20)
 extern "C" int DAT_00740f20;

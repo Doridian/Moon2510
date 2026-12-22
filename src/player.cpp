@@ -18,7 +18,7 @@
 #include "index.h"
 
 // The null objects the game stores in a slot it clears: 0, in .rdata
-extern "C" Class_0073d150 *const DAT_00730a14;
+static Class_0073d150 *const DAT_00730a14 = 0;
 
 
 // Ticks a second (20)

@@ -6,7 +6,7 @@
 #include "game.h"
 #include "player.h"
 
-extern "C" Class_0073d150 *const DAT_00733cb0;  // 0, in .rdata
+static Class_0073d150 *const DAT_00733cb0 = 0;  // 0, in .rdata
 extern "C" int FUN_0040b030();          // whether the game is paused
 
 extern "C" BYTE DAT_00780df0, DAT_00780bf4, DAT_00780bec, DAT_00780b08, DAT_00780b00;

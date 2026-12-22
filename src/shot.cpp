@@ -18,8 +18,8 @@
 #pragma inline_depth(255)
 
 // The null references, in .rdata
-extern "C" Class_0073d150 *const DAT_00732110;
-extern "C" Class_0073d150 *const DAT_00731620;
+static Class_0073d150 *const DAT_00732110 = 0;
+static Class_0073d150 *const DAT_00731620 = 0;
 
 // The sine and cosine of a direction, 256 a turn, and its tangent
 extern "C" float DAT_00a69900[256];

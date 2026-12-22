@@ -16,7 +16,7 @@
 #include "params.h"
 
 // The null object a slot is set to as it's let go of: 0, in .rdata
-extern "C" Class_0073d150 *const DAT_00733b8c;
+static Class_0073d150 *const DAT_00733b8c = 0;
 
 // How many of the world's ticks a second has (20)
 extern "C" int DAT_00740f20;

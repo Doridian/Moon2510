@@ -49,7 +49,7 @@ enum { MARK = 0x1000 };                 // the mesh that goes from mission to mi
 extern "C" DWORD DAT_00a3d388;          // the bits above
 extern "C" BYTE DAT_00a3d358;           // bit 0: the button's window is let go of
 extern "C" Class_0073b1bc *DAT_00a3d35c;    // the button's window, or 0
-extern "C" Class_0073b1bc *const DAT_0073cb38;  // none
+static Class_0073b1bc *const DAT_0073cb38 = 0;  // none
 extern "C" int DAT_00a3d350;            // whether the variables were registered
 extern "C" int DAT_00a3d354;
 extern "C" const char DAT_00752440[];   // MissionDialog.EarthZ

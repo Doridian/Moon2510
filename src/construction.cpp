@@ -10,7 +10,7 @@
 #include "unit.h"
 #include "unitbase.h"
 
-extern "C" Class_0073d150 *const DAT_00733cb0;  // 0, in .rdata
+static Class_0073d150 *const DAT_00733cb0 = 0;  // 0, in .rdata
 extern "C" float DAT_00a3d2e0;          // the screen's width in 640ths
 extern "C" int DAT_00a3d238;            // the screen's width, where the dialogs go
 extern "C" int DAT_00a3d23c;            // and its height

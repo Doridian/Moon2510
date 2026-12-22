@@ -16,7 +16,7 @@ extern "C" int DAT_00a3d23c;
 extern "C" int DAT_00a3d21c;            // how the views share it: 4 for one that leaves the panels
                                         // room
 extern "C" Class_0073b1bc *DAT_00a3d2c4;    // a window the panels keep, or 0
-extern "C" Class_0073b1bc *const DAT_0073c734;  // the null one
+static Class_0073b1bc *const DAT_0073c734 = 0;  // the null one
 extern "C" int DAT_00a3d1e8;            // what a message's window was closed with: 6 for yes
 
 extern "C" void __stdcall FUN_00668980(Class_0073c8d0 *window);     // taken off the screen

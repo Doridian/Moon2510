@@ -13,8 +13,8 @@
 #include "weapon.h"
 
 // The null objects the units store in a slot they clear: 0, in .rdata
-extern "C" Class_0073d150 *const DAT_0072b6d8;
-extern "C" Class_0073d150 *const DAT_007372a4;
+static Class_0073d150 *const DAT_0072b6d8 = 0;
+static Class_0073d150 *const DAT_007372a4 = 0;
 
 // By cell, the bits of the players with a stake in it (DAT_0088a0a0's), the
 // top bit for objects of no player (0x5474c0)

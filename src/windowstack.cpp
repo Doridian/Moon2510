@@ -9,7 +9,7 @@
 #include "renderer.h"
 
 // The null window the slots are cleared with
-extern "C" Class_0073c8d0 *const DAT_0073c82c;
+static Class_0073c8d0 *const DAT_0073c82c = 0;
 
 __forceinline void let_go_window(Class_0073c8d0 *&slot)
 {

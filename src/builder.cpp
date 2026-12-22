@@ -13,7 +13,7 @@
 #include "transport.h"
 
 // The null object the builders store in a slot they clear: 0, in .rdata
-extern "C" Class_0073d150 *const DAT_0072d2e0;
+static Class_0073d150 *const DAT_0072d2e0 = 0;
 
 // By tile: its ground and what stands on it (src/vehicle.cpp), and a byte
 // that's 'A' where a tunnel can't be dug

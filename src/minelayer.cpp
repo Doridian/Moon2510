@@ -16,7 +16,7 @@
 #include "unitbase.h"
 
 // The null object this file's functions store in a slot they clear: 0
-extern "C" Class_0073d150 *const DAT_00735bc0;
+static Class_0073d150 *const DAT_00735bc0 = 0;
 
 // By tile: from bit 3, whether something is laid there, in each layer
 extern "C" BYTE DAT_008080a0[256][256];

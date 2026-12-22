@@ -16,7 +16,7 @@ extern "C" RECT DAT_00a3d240;           // the place of what's drawn
 extern "C" Type_00752078 DAT_00752078;
 
 // The null camera the slots are cleared with
-extern "C" Class_0073c824 *const DAT_0073c734;
+static Class_0073c824 *const DAT_0073c734 = 0;
 
 extern "C" void __stdcall FUN_005fb9b0(int camera, int level, int x, int y, int layer, int at_once);
 extern "C" void __stdcall FUN_005fb960(int view, int *place, int camera);  // its place told

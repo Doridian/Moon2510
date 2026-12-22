@@ -12,7 +12,7 @@
 #include "widgets.h"
 
 extern "C" const char DAT_00752424[];   // a mark's: a number in any base, and the character after it
-extern "C" Class_0073ae70 *const DAT_0073c82c;     // no texture
+static Class_0073ae70 *const DAT_0073c82c = 0;     // no texture
 // Added to the edges of a rectangle's part of a texture: the left and the
 // top, and the right and the bottom
 extern "C" float DAT_009dd0f0;

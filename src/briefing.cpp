@@ -357,7 +357,7 @@ extern "C" Class_0073b1bc *DAT_00a3c964;    // the window
 extern "C" Class_0073b1bc *DAT_00a3c968;    // the one behind it
 extern "C" int DAT_00a3c96c;            // bit 0: they're shown
 extern "C" Type_006fe590 *DAT_00a3c97c; // the text
-extern "C" Class_0073b1bc *const DAT_0073b0e4;  // none
+static Class_0073b1bc *const DAT_0073b0e4 = 0;  // none
 
 
 // The credits' text on their window

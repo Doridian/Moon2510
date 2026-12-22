@@ -21,7 +21,7 @@
 #include "marks.h"
 
 // The null objects the game stores in a slot it clears: 0, in .rdata
-extern "C" Class_0073d150 *const DAT_0073675c;
+static Class_0073d150 *const DAT_0073675c = 0;
 
 // The console's interface.DrawWaterBasePlaces, and whether it's there
 extern "C" int DAT_00748ea0;

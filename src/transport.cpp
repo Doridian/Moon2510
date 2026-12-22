@@ -10,9 +10,9 @@
 #include "vehicle.h"
 
 // The null references, in .rdata: each class has its own
-extern "C" Class_0073d150 *const DAT_00738d78;
-extern "C" Class_0073d150 *const DAT_00739338;
-extern "C" Class_0073d150 *const DAT_007398ec;
+static Class_0073d150 *const DAT_00738d78 = 0;
+static Class_0073d150 *const DAT_00739338 = 0;
+static Class_0073d150 *const DAT_007398ec = 0;
 
 // The sines and cosines, by 256ths of a turn
 extern "C" float DAT_00a69900[256];

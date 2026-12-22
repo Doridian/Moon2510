@@ -14,7 +14,7 @@
 #include "index.h"
 
 // The null object its slots are cleared with
-extern "C" Class_0073d150 *const DAT_0073cd98;
+static Class_0073d150 *const DAT_0073cd98 = 0;
 
 // What the editor does with the mouse, in its state's bits (DAT_00a66a1c)
 enum {

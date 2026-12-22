@@ -13,7 +13,7 @@
 #include "unitbase.h"
 #include "widgets.h"
 
-extern "C" Class_0073d150 *const DAT_00733cb0;  // 0, in .rdata
+static Class_0073d150 *const DAT_00733cb0 = 0;  // 0, in .rdata
 extern "C" float DAT_00a3d2e0;          // the screen's width in 640ths
 
 // What it changes, kept while it's open

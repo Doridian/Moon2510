@@ -13,7 +13,7 @@
 #pragma inline_depth(255)
 
 // The null reference, in .rdata
-extern "C" Class_0073d150 *const DAT_00732110;
+static Class_0073d150 *const DAT_00732110 = 0;
 
 // The pools (src/pool.cpp)
 extern "C" void __stdcall FUN_00461840(void *object);

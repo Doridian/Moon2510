@@ -10,8 +10,8 @@
 #include "serial.h"
 
 // The null references, in .rdata: each class has its own
-extern "C" Class_0073d150 *const DAT_007367cc;
-extern "C" Class_0073d150 *const DAT_00737df4;
+static Class_0073d150 *const DAT_007367cc = 0;
+static Class_0073d150 *const DAT_00737df4 = 0;
 
 // The pools (src/pool.cpp)
 extern "C" void __stdcall FUN_004607b0(void *object);

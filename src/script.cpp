@@ -96,7 +96,7 @@ Type_006ce730 *Type_006ce730::FUN_006ce7b0()
 
 // --- a running copy ------------------------------------------------------------
 
-extern "C" Class_0073ceec *const DAT_0073ced4;     // a null script, static
+static Class_0073ceec *const DAT_0073ced4 = 0;     // a null script, static
 
 extern "C" Type_006ce670 *__stdcall FUN_006ce670(Class_0073ceec *script, Type_006ce670_0 owner)
 {

@@ -6,7 +6,7 @@
 #include "index.h"
 
 extern "C" int DAT_00745420;            // the game's state: 4 in the menus
-extern "C" Class_0073d150 *const DAT_00733cb0;  // 0, in .rdata
+static Class_0073d150 *const DAT_00733cb0 = 0;  // 0, in .rdata
 
 extern "C" int DAT_00780970;            // the answer to the question: -1 none yet, 6 yes
 extern "C" Class_0072b6a0 DAT_00780900; // the saves' numbers

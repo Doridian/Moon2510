@@ -13,7 +13,7 @@
 #include "levels.h"
 
 // The null object the game stores in a slot it clears: 0, in .rdata
-extern "C" void *const DAT_00730ae8;
+static void *const DAT_00730ae8 = 0;
 
 // How many objects there are: the constructor counts them, the destructor
 // uncounts them

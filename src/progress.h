@@ -9,7 +9,7 @@ extern "C" Class_0073b1bc *DAT_00767a28;
 extern "C" int DAT_00767b38;
 extern "C" float DAT_007679f0;          // how far it is, in hundredths: a float, as
 extern "C" float DAT_007679f4[];        // each step adds its share of them
-extern "C" Class_0073b1bc *const DAT_0073095c;      // none
+static Class_0073b1bc *const DAT_0073095c = 0;      // none
 
 extern "C" void __stdcall FUN_005d6f80(int shown, Class_0073b1bc *window);
 

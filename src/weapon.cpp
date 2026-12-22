@@ -13,7 +13,7 @@
 #include "unitbase.h"
 
 // The null object the weapons store in a slot they clear: 0, in .rdata
-extern "C" Class_0073d150 *const DAT_0072d8d0;
+static Class_0073d150 *const DAT_0072d8d0 = 0;
 
 // The angle of a slope, in 256ths of a turn: by 256 times the slope, -256 to
 // 256

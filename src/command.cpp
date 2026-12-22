@@ -16,7 +16,7 @@
 extern "C" void __stdcall FUN_004615e0(void *object);
 
 // The null reference, in .rdata
-extern "C" Class_0073d150 *const DAT_0072dd90;
+static Class_0073d150 *const DAT_0072dd90 = 0;
 
 // --- the commands -----------------------------------------------------------
 

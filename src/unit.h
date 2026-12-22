@@ -804,7 +804,7 @@ public:
 };
 
 // The null object the game stores in a Type_00537590 it clears: 0, in .rdata
-extern "C" Class_0073d150 *const DAT_00736198;
+static Class_0073d150 *const DAT_00736198 = 0;
 
 // What a unit with a script is asked to do next (0x14 bytes; constructor
 // 0x535210, destructor 0x535270): an action, by its number. The base's

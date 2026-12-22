@@ -17,7 +17,7 @@
 #pragma inline_depth(255)
 
 // The null reference, in .rdata
-extern "C" Class_0073d150 *const DAT_00731b40;
+static Class_0073d150 *const DAT_00731b40 = 0;
 
 extern "C" int DAT_0074119c;            // how much of a tile's resources a load takes
 

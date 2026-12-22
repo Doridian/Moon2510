@@ -11,9 +11,9 @@
 #include "serial.h"
 
 // The null references, in .rdata: each class has its own
-extern "C" Class_0073d150 *const DAT_0072f508;
-extern "C" Class_0073d150 *const DAT_00730434;
-extern "C" Class_0073d150 *const DAT_0072fed4;
+static Class_0073d150 *const DAT_0072f508 = 0;
+static Class_0073d150 *const DAT_00730434 = 0;
+static Class_0073d150 *const DAT_0072fed4 = 0;
 
 // The frames of a mesh's third animation
 static __forceinline BYTE frames(const Class_0073ae94 *mesh)
@@ -601,7 +601,7 @@ void Class_0072efe0::FUN_0045c540(Type_004127b0 *position)
 
 // --- 0x72c21c: the light between two objects --------------------------------
 
-extern "C" Class_0073d150 *const DAT_0072c218;
+static Class_0073d150 *const DAT_0072c218 = 0;
 
 // The pool's operator delete (src/pool.cpp)
 extern "C" void __stdcall FUN_00460c70(void *object);

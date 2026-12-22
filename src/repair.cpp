@@ -10,7 +10,7 @@
 #include "serial.h"
 
 // The null object this file's functions store in a slot they clear: 0
-extern "C" Class_0073d150 *const DAT_007355dc;
+static Class_0073d150 *const DAT_007355dc = 0;
 
 // The tile slot 217 found, which 218 and 219 return the rest of
 extern "C" Type_004127b0 DAT_00781468;
