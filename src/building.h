@@ -145,6 +145,8 @@ public:
     // The index of the pair with the object, and with the other if it isn't
     // 0, or -1
     int FUN_00438150(Class_0073d150 *object, Class_0073d150 *other);
+    static const Vftable vftable;
+
     void FUN_00438ec0();                // the destructor
     void FUN_0058f7a0(int size, int grow, int release);     // MFC's SetSize
 
@@ -323,6 +325,8 @@ public:
     void FUN_00437d20(const Type_00437b30 *element);    // one added, in its place
     typedef Type_00437b30 Element;
     void FUN_00438ab0(int size, int grow, int release);     // MFC's SetSize
+    static const Vftable vftable;
+
     void FUN_00438df0();                // the destructor
     Class_0072cd00 *FUN_00439010(unsigned flags);   // its base's deleting destructor
 
@@ -516,6 +520,8 @@ class Class_0073933c;
 class Class_0073a350;
 class Class_0072c744 : public Class_0072b6fc {
 public:
+    static const Vftable vftable;
+
     int FUN_005374f0();                 // its kind (+0xfc)
 
     // Its own functions in the bases' slots
@@ -1021,6 +1027,35 @@ __forceinline int Class_0072c744::shares_with(Class_0072b6fc *other)
         return 0;
     int shared = theirs->field_8->field_30 & part->field_20;
     return shared;
+}
+
+extern "C" const int DAT_00757140[];         // arctangents
+
+// The direction of a line, 256 a turn: 0 up the map, 0x40 along it
+static __forceinline int direction_of(int x, int y)
+{
+    if (y == 0)
+        return x < 0 ? 0xc0 : 0x40;
+    if (x == 0)
+        return -(y >= 0) & 0x80;
+    if (x > 0) {
+        if (y > 0) {
+            if (x > y)
+                return DAT_00757140[(y << 8) / x] + 0x40;
+            return 0x80 - DAT_00757140[(x << 8) / y];
+        }
+        if (x > -y)
+            return (0x40 - DAT_00757140[-((y << 8) / x)]) & 0xff;
+        return DAT_00757140[-((x << 8) / y)] + 0x100;
+    }
+    if (y > 0) {
+        if (-x > y)
+            return 0xc0 - DAT_00757140[-((y << 8) / x)];
+        return DAT_00757140[-((x << 8) / y)] + 0x80;
+    }
+    if (x < y)
+        return DAT_00757140[(y << 8) / x] + 0xc0;
+    return 0x100 - DAT_00757140[(x << 8) / y];
 }
 
 #endif

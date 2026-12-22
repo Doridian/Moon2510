@@ -21,7 +21,6 @@ extern "C" int DAT_007411a0;
 extern "C" Type_00741130 DAT_00741130[8];
 extern "C" Type_00741130 DAT_00741190;
 // A direction's tangents, by 1/256 (0 to 256: 0 to 0x20)
-extern "C" int DAT_00757140[257];
 // By cell, how dark it is (0 to 255: 0x423020 gives more the lower it is)
 extern "C" BYTE DAT_0078b09c[GRID_WIDTH][GRID_WIDTH];
 
@@ -2472,33 +2471,6 @@ BYTE Class_0072c744::FUN_00429c40(const Type_004127b0 *position)
 }
 
 // --- the weather it makes ---------------------------------------------------
-
-// The direction of a line, 256 a turn: 0 up the map, 0x40 along it
-static __forceinline int direction_of(int x, int y)
-{
-    if (y == 0)
-        return x < 0 ? 0xc0 : 0x40;
-    if (x == 0)
-        return -(y >= 0) & 0x80;
-    if (x > 0) {
-        if (y > 0) {
-            if (x > y)
-                return DAT_00757140[(y << 8) / x] + 0x40;
-            return 0x80 - DAT_00757140[(x << 8) / y];
-        }
-        if (x > -y)
-            return (0x40 - DAT_00757140[-((y << 8) / x)]) & 0xff;
-        return DAT_00757140[-((x << 8) / y)] + 0x100;
-    }
-    if (y > 0) {
-        if (-x > y)
-            return 0xc0 - DAT_00757140[-((y << 8) / x)];
-        return DAT_00757140[-((x << 8) / y)] + 0x80;
-    }
-    if (x < y)
-        return DAT_00757140[(y << 8) / x] + 0xc0;
-    return 0x100 - DAT_00757140[(x << 8) / y];
-}
 
 void Class_0072c744::FUN_00434770(int x, int y, int kind)
 {
