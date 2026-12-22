@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress equivcheck equivcheck-test
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress equivcheck equivcheck-test register-check
 
 all: check
 
@@ -156,6 +156,10 @@ equivcheck: $(HOOK)
 	nice -n 10 $(PY) tools/equivcheck.py $(FN) $(if $(OBJ),--obj $(OBJ)) $(if $(STATUS),--status $(STATUS)) \
 		$(if $(SAMPLE),--sample $(SAMPLE)) $(if $(RUNS),--runs $(RUNS)) $(if $(J),-j $(J)) $(if $(V),-v) \
 		$(if $(TREE),--tree $(TREE)) $(if $(BREAK),--break $(BREAK))
+
+# the scripts' natives registered by ours (after hook-objects) as by Lost Souls': the same calls, in order
+register-check:
+	$(PY) tools/registercheck.py
 
 # equivcheck itself on made-up functions (the venv, but neither the game nor VC6)
 equivcheck-test:

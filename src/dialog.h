@@ -144,7 +144,13 @@ public:
     // building it's for
     int FUN_004f8210(int made, Class_00730aec *building);
     int FUN_004f83a0();                 // its kind
+    static const Vftable vftable;
+
     Class_00734658 *FUN_004f79b0();     // the constructor
+    Class_00734658 *FUN_004f7e30(unsigned flags);   // slot 0, the deleting destructor
+    void FUN_004f7e60();                // the destructor
+    // Its places, by the scale and the looks (src/constructionmade.cpp)
+    void FUN_004ff290(RECT *picture, RECT *beside, RECT *parts, RECT *corner, RECT *models, int *row);
     int FUN_004f83b0();                 // whether its +0x90 is 0
     int FUN_004f83c0();                 // whether it's 1
     void FUN_004f8f40();                // whether the game is paused, said or not
@@ -386,7 +392,7 @@ public:
     Class_0073badc *field_2c4;          // and the weapons' (0x508300)
     Class_0073badc *field_2c8;          // the cost's text
     Class_0073badc *field_2cc;          // the time's
-    BYTE unknown_2d0[0x2e4 - 0x2d0];
+    Tips field_2d0;                     // the kinds of parts' tips
     Buttons field_2e4;                  // the buttons of the kinds of parts
     Buttons field_2f8;                  // of the parts
     Tips field_30c;           // the parts' tips
