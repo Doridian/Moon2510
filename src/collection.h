@@ -48,7 +48,7 @@ extern "C" BOOL __stdcall FUN_006ffdb0(const Type_006fe590 *element, const char 
 // An array of strings with what the game does to one as a whole (0x14 bytes;
 // vtable 0x73d17c; its first three slots those of the other string arrays):
 // a text split at a character, sorted, copied
-class Class_0073d17c {
+class __declspec(novtable) Class_0073d17c {
 public:
     virtual unsigned FUN_00404110();
     virtual int FUN_005246a0(int a);
@@ -64,6 +64,9 @@ public:
     int FUN_00700030(int index, const char *text, char separator);
     void FUN_007003d0(int exact);       // sorted: by case too, or case blind
     Class_0073d17c *FUN_00700400(const Class_0073d17c *other);  // made a copy; itself
+
+    void FUN_00409700();                // the destructor, shared with the other string arrays
+    __forceinline void destruct();      // the same inline (src/index.h)
 
     // The size; grow, unless -1, the step it grows by; release: all given
     // back when the size is 0 (shared with the other string arrays)

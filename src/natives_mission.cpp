@@ -11,6 +11,7 @@
 #include "counted.h"
 #include "scripterror.h"
 #include "script.h"
+#include "views.h"
 
 // The natives' names, for their error reports
 extern "C" const char DAT_0074a540[];   // GetWorldNum
@@ -826,7 +827,6 @@ extern "C" void __stdcall Wind(Class_0073ac24 *mission, int a, int b, int c, int
     ReportScriptError_IIIII(DAT_0074a5e0, 0, a, b, c, d, e);
 }
 
-extern "C" void __stdcall FUN_006279d0(const char *text, int a, int b, int c, int d, int e, int f);
 
 // A text by its key to 0x6279d0
 extern "C" void __stdcall FUN_00572470(const char *key)

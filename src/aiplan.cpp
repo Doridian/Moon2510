@@ -22,6 +22,7 @@
 #include "script.h"
 #include "params.h"
 #include "transport.h"
+#include "views.h"
 
 // --- the console's commands -----------------------------------------------------
 
@@ -241,7 +242,6 @@ void Class_0073ab3c::FUN_00588000()
     field_1f8.field_8 = field_1f8.field_c = 0;
 }
 
-extern "C" void __stdcall FUN_006279d0(const char *text, int a, int b, int c, int d, int e, int f);
 
 void Class_0073ab3c::FUN_005881b0()
 {

@@ -69,7 +69,8 @@ public:
     virtual int FUN_00488430(int a, int b);
     virtual int FUN_004880f0(Type_004127b0 *position, int b);
     virtual int FUN_004882c0(int a, int b);
-    virtual int FUN_0048a3a0(int a, int b, int c, int d);
+    virtual int FUN_0048a3a0(Class_0073b1bc *window, unsigned message, int id, int param);
+                                        // the procedure of the game's windows (0x654da0)
     virtual int FUN_00481a20();  // arguments unknown
     virtual int FUN_004834d0(int a, int b);
     virtual int FUN_00488d60();  // arguments unknown
@@ -77,7 +78,7 @@ public:
     virtual int FUN_004834c0();  // arguments unknown
     virtual int FUN_00481e10(int a);
     virtual int FUN_00481c60();  // arguments unknown
-    virtual int FUN_0048a390();
+    virtual class Class_0073ca8c *FUN_0048a390();     // the menu on the bar
 
     Class_00730f90 *FUN_0047b4b0();     // the constructor
 
@@ -271,7 +272,7 @@ public:
     int field_2e0;                      // while set, Defeat says nothing of other players
     int field_2e4;                      // -1 at first
     Class_0073b1bc *field_2e8;          // the dialog shown, held
-    int field_2ec;
+    class Class_0073ca8c *field_2ec;    // the menu on the bar, or 0
     Class_00733ce4 *field_2f0;          // the panel's pages, held: of what's selected,
     Class_00733ed4 *field_2f4;          // of what can be built,
     Class_00733fdc *field_2f8;          // of the buildings,

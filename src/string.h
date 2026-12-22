@@ -100,6 +100,27 @@ public:
         buffer->field_c[length] = 0;
     }
 
+    // One character copied in, the same way
+    __forceinline void assign(char c)
+    {
+        if (!field_0)
+            FUN_006fe590(1);
+        else if (field_0->field_0 > 1 || field_0->field_4 < 1)
+            FUN_006fe660(field_0->field_8 + 1);
+        Buffer *buffer = field_0;
+        memcpy(buffer->field_c, &c, 1);
+        buffer->field_8 = 1;
+        buffer->field_c[1] = 0;
+    }
+
+    // Whether it's this text
+    __forceinline int is(const char *text) const
+    {
+        if (strlen(text) != field_0->field_8)
+            return 0;
+        return strcmp(field_0->field_c, text) == 0;
+    }
+
     // The characters, made its own first if the buffer is shared: inline
     // wherever the game takes one to write (the operator [] that isn't
     // const)
@@ -117,6 +138,8 @@ public:
             FUN_006fe5c0(field_0->field_8);
         return field_0->field_c[index];
     }
+
+    __forceinline const char *chars() const { return field_0->field_c; }
 
     // Whether it has no characters, inline
     int is_empty()
@@ -227,5 +250,11 @@ extern "C" void __cdecl FUN_006fead0(Type_006fe590 *out, const char *first, ...)
 
 // A string formatted (the string's Format: printf's)
 extern "C" void __cdecl FUN_00408c50(Type_006fe590 *out, const char *format, ...);
+
+// A string made of a text by the constructor out of line (0x633190), where it
+// is handed over by value: who takes it lets it go
+struct Type_00633190 : public Type_006fe590 {
+    Type_00633190(const char *text);
+};
 
 #endif

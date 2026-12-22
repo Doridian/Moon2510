@@ -309,21 +309,6 @@ void Class_007309b0::FUN_0046afc0(int size, int grow, int release)
     array_set_size(this, size, grow, release);
 }
 
-// The strings
-class __declspec(novtable) Class_007309e0 {
-public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_0046a720(Class_0073d078 *stream);   // read from a stream
-    virtual int FUN_0046a820(Class_0073d078 *stream);   // written to one
-
-    void FUN_004095a0(int size, int grow, int release);     // MFC's SetSize
-
-    Type_006fe590 *field_4;             // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
-};
-
 int Class_007309e0::FUN_0046a720(Class_0073d078 *stream)
 {
     int size = 0;

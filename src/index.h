@@ -542,6 +542,15 @@ public:
     int field_10;                       // the step
 };
 
+__forceinline void Class_0073d17c::destruct()
+{
+    set_vftable(this, &Class_0072b690::vftable);
+    if (field_4) {
+        FUN_006ffd10(field_4, field_8);
+        FUN_0071e2bc(field_4);
+    }
+}
+
 // --- the index --------------------------------------------------------------
 
 // The index (0x78 bytes)
