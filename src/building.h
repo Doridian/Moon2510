@@ -138,6 +138,7 @@ public:
     // The index of the pair with the object, and with the other if it isn't
     // 0, or -1
     int FUN_00438150(Class_0073d150 *object, Class_0073d150 *other);
+    void FUN_00438ec0();                // the destructor
 
     // MFC's RemoveAt with a count of one, inline (0x431650)
     __forceinline void remove_at(int index)
@@ -262,6 +263,18 @@ public:
     static const Vftable vftable;
 };
 
+// An array of words, its own vtable the one its base's 0x72cd80 replaces
+// (0x431d10 and 0x54c590 have them)
+struct Type_00438a80 {
+    void FUN_00438a80();                // the destructor
+
+    const Vftable *vftable;
+    int *field_4;                       // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
 // An object and what goes with it (0x28 bytes; constructor 0x437b30): the
 // building's +0x2a8 and +0x2bc list them
 class Type_00437b30 {
@@ -274,6 +287,7 @@ public:
     __forceinline void destroy();
     __forceinline void let_go();        // an element's, by its words' array's functions
     void FUN_00431570();                // the destructor
+    Type_00437b30 *FUN_00439380(unsigned flags);    // the deleting destructor
 
     Class_0073d150 *field_0;            // held
     int field_4;
@@ -299,7 +313,10 @@ public:
         return -1;
     }
     void FUN_00437d20(const Type_00437b30 *element);    // one added, in its place
+    typedef Type_00437b30 Element;
     void FUN_00438ab0(int size, int grow, int release);     // MFC's SetSize
+    void FUN_00438df0();                // the destructor
+    Class_0072cd00 *FUN_00439010(unsigned flags);   // its base's deleting destructor
 
     // SetSize to none, inline (0x425db0)
     __forceinline void remove_all()
