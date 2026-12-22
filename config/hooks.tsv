@@ -546,7 +546,7 @@
 00441b50	FUN_00441b50	match
 00441cc0	FUN_00441cc0	equiv	returns of 0 and 1 in full at each place in the original, jumps to shared ones in ours; the limit is kept in a register
 00441f90	FUN_00441f90	equiv	returns of 0 and 1 in full at each place in the original, jumps to shared ones in ours; the limit is kept in a register
-004421a0	FUN_004421a0	equiv	8168 has the corners' choices with other registers and arms; the same calls and stores
+004421a0	FUN_004421a0	equiv	8168 has the corners' choices with other registers and arms; the same calls and stores (read against it; equivcheck reaches 4% only, the points come of a callee)
 00443270	FUN_00443270	match
 004432b0	FUN_004432b0	equiv	8168 has the corners' choices with other registers and arms; the same calls and stores
 00443ca0	FUN_00443ca0	match
