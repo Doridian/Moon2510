@@ -15,7 +15,7 @@
 // both, and the entries start at +8)
 struct Type_006ffe20 {
     Type_006ffe20 *field_0;             // the next block
-    BYTE unknown_4[4];
+    DWORD field_4;                      // unused: the entries start at 8
 
     void FUN_006ffe50();                // the chain given back, from this block on
 };

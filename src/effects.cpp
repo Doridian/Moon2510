@@ -41,13 +41,6 @@ extern "C" Class_0073a940 *DAT_00767abc;
 // 12 on what stands there
 extern "C" DWORD DAT_008dc8a0[256][256];
 
-// An entry of the parameters by its id: read by its name, and written
-extern "C" void __stdcall FUN_00476ea0(Class_0073d078 *stream, int *id);
-extern "C" void __stdcall FUN_00476f40(Class_0073d078 *stream, int id);
-
-// A weapon or a unit made of an entry
-extern "C" Class_007398f0 *__stdcall FUN_00475550(int entry, Class_00733b90 *part, int a);
-
 static __forceinline void clear(Type_004127b0 &position)
 {
     position.field_0 = 0;

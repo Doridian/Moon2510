@@ -8,6 +8,8 @@
 #include <stdio.h>
 #include <math.h>
 #include "player.h"
+#include "levels.h"
+#include "mapview.h"
 #include "game.h"
 #include "view.h"
 #include "array.h"
@@ -133,7 +135,6 @@ extern "C" void FUN_00402440()
 
 extern "C" int DAT_00745420;            // the game's state: in 2 they do nothing
 extern "C" int DAT_00759e68;            // set by the first command: the others work
-extern "C" Class_0073a940 *DAT_00767abc;    // the current level
 
 static __forceinline bool allowed()
 {
@@ -261,8 +262,6 @@ extern "C" int __stdcall FUN_00404130(int index)
 
 // The game's own player shown as another's part in the view's level, and
 // the interface told
-extern "C" void __stdcall FUN_00569c70(Class_00730a1c *player);
-extern "C" void __stdcall FUN_00569bb0(Class_00730a1c *player);
 extern "C" void __stdcall FUN_0056b430(int a, int b, int c, int d, int e, int f);
 
 extern "C" int __stdcall FUN_004030e0(int number)
@@ -556,7 +555,6 @@ extern "C" int __stdcall FUN_004045a0()
 // --- at the point the camera looks at ---------------------------------------
 
 // The level a point is in, or 0
-extern "C" Class_0073a940 *__stdcall FUN_00469320(int x, int y);
 
 // KillArea's, ShowArea's (src/natives_mission.cpp), and two more: with the
 // players' bits, a point, a layer and a radius

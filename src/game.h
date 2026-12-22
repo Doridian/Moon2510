@@ -51,7 +51,7 @@ public:
     virtual int FUN_0047cfa0();
     virtual int FUN_0047e0b0(int a);
     virtual void FUN_0047d950(Class_0073a940 *level);  // a level shown first: its part's
-    virtual int FUN_0047d9a0(int a, int b);
+    virtual int FUN_0047d9a0(Class_0073a940 *level, int b);  // and one destroyed
     virtual int FUN_00482ac0(int a);
     virtual int FUN_004827c0(int a, int b);
     virtual int FUN_004834b0();
@@ -75,6 +75,8 @@ public:
     virtual int FUN_00481e10(int a);
     virtual int FUN_00481c60();  // arguments unknown
     virtual int FUN_0048a390();
+
+    Class_00730f90 *FUN_0047b4b0();     // the constructor
 
     // Text to the console in a level: SetConsoleText2's, and with a colour,
     // SetConsoleTextCol2's

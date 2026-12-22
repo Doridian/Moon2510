@@ -61,6 +61,10 @@ public:
     // Its script's tick (the level's tick, 0x561460, calls it): the state's
     // function, then the timers' events (docs/SCRIPTS.md, "Entering a script")
     int FUN_005906a0(int a);
+    void FUN_00590430(Class_00730a1c *player);  // a player made
+    void FUN_00590480(Class_00730a1c *player);  // and destroyed
+    int FUN_005903d0();
+    int FUN_005903b0();
     // Its script's events: 13 (0x571440, as the mission ends), 11 and 12
     // with an object (the player's AI), 10 with a number and a player's part
     void FUN_005b5550();

@@ -7,6 +7,7 @@
 #undef SetTimer
 #include "mission.h"
 #include "game.h"
+#include "levels.h"
 #include "counted.h"
 #include "scripterror.h"
 #include "script.h"
@@ -289,8 +290,6 @@ extern "C" void __stdcall FUN_00571ae0(int a, const char *b, const char *c, cons
 {
     FUN_005718c0(a, b, c, d, e, f, g, h, i, j, k, -1, -1, -1);
 }
-
-extern "C" void __stdcall FUN_00469510(int a, int b, int c, int d, int e, int f);
 
 // a 0 to 14, b 1 to 3; the string isn't used
 extern "C" void __stdcall FUN_005723a0(int a, int b, int c, const char *)
@@ -656,8 +655,6 @@ extern "C" int __stdcall GetBottom(Class_0073ac24 *mission)
     ReportScriptError_V(DAT_0074a650, 0);
     return 0;
 }
-
-extern "C" void __stdcall FUN_00469930(int a);
 
 extern "C" unsigned __stdcall FUN_005715c0()
 {

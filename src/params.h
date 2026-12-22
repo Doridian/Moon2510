@@ -279,6 +279,16 @@ public:
         return field_4.field_4[id >> 16].field_10[id & 0xffff].field_18;
     }
 
+    // An entry by its id: its group's index << 16, its own
+    __forceinline Class_00738318 *entry_by_id(int id)
+    {
+        return &field_4.field_4[id >> 16].field_10[id & 0xffff];
+    }
+    __forceinline Type_00550230 *values_by_id(int id)
+    {
+        return field_4.field_4[id >> 16].field_10[id & 0xffff].field_18;
+    }
+
     Class_00732d04 field_4;             // the groups
     Class_00732cf4 field_18;            // the items
     Class_0072b690 field_2c;            // the names of the .par files loaded (0x4b9d40)

@@ -153,7 +153,7 @@ public:
         return count == 0 ? 1 : count;
     }
 
-    DWORD field_4;                      // the references: 1 at first
+    int field_4;                        // the references: 1 at first
     Type_006fe590 field_8;              // the name
     DWORD field_c;                      // the kind: 0 geometry, 1 tree
     DWORD field_10;                     // the footprint: cell x + 4y is bit 15 - (x + 4y)
@@ -173,7 +173,7 @@ public:
     WORD field_368[4];                  // the top level's extent, in 1/256 (0x6070e0)
 };
 
-// A mesh by its file's name: found, or read
+// A mesh by its name, held: kept in a table by name, loaded if it isn't there
 extern "C" Class_0073ae94 *__stdcall FUN_005ef7a0(const char *name);
 
 // A face: three of its node's vertices, and flags (1; 2: it faces up)

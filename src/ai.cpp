@@ -2049,7 +2049,8 @@ int Class_0073ab3c::FUN_0057b690(int unused, int a, int role)
 void Class_0073ab3c::FUN_005855a0(Class_0073d150 *unit, WORD x, WORD y, int entry, int number)
 {
     if (field_44->field_8->field_2c == 3) {
-        Class_007372b8 *building = FUN_00475550(entry, field_44, 1);
+        Class_007372b8 *building = static_cast<Class_007372b8 *>(
+                FUN_00475550(entry, field_44, 1));
         if (building->field_5c)
             field_e8++;
         else

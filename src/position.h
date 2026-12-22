@@ -33,6 +33,12 @@ public:
         field_2 += other.field_2;
         field_4 += other.field_4;
     }
+    void clear()
+    {
+        field_0 = 0;
+        field_2 = 0;
+        field_4 = 0;
+    }
 
     // The tile it's on, and its layer (0 the surface, 1 the tunnels)
     int tile_x() const { return field_0 >> 8; }

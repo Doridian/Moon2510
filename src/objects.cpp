@@ -293,7 +293,7 @@ void Class_0072f50c::FUN_0045eab0(int a)
     field_40 = (BYTE)a;
 }
 
-int Class_0072f50c::FUN_0045eae0()
+WORD Class_0072f50c::FUN_0045eae0()
 {
     return field_58->FUN_00477df0();
 }

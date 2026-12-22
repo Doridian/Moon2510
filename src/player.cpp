@@ -5,6 +5,7 @@
 #include <windows.h>
 #include <string.h>
 #include "player.h"
+#include "levels.h"
 #include "unit.h"
 #include "building.h"
 #include "transport.h"
@@ -27,7 +28,6 @@ extern "C" void __stdcall FUN_0046fa20(int x, int y, int layer);
 extern "C" int __stdcall FUN_0056a730(unsigned a, unsigned x, unsigned y, unsigned layer);
 
 // The level whose part is in turn
-extern "C" Class_0073a940 *DAT_00767abc;
 
 // The name of a computer's player that's given none
 extern "C" Type_006fe590 DAT_00789db4;
@@ -64,7 +64,6 @@ static __forceinline Class_00733b90 *new_part()
 }
 
 // Set as alliances change (0x469920 is all it does)
-extern "C" void FUN_00469920();
 
 Class_0072bcd4 *Class_0072bcd4::FUN_0046c640()
 {
@@ -583,8 +582,8 @@ void Class_00730a1c::FUN_00470d00(Class_0072c744 *building)
             field_9c = new_array(field_9c);
         add(field_9c, building);
         int entry = building->field_10[0x110 / 4];
-        Class_0073933c *vehicle =
-            (Class_0073933c *)(Class_0072b6fc *)FUN_00475550(entry, building->FUN_00477690(), 1);
+        Class_0073933c *vehicle = static_cast<Class_0073933c *>(
+                FUN_00475550(entry, building->FUN_00477690(), 1));
         vehicle->FUN_0054b6f0(building->FUN_00477df0());
         vehicle->FUN_00556bb0(building);
         DAT_00767abc = level;
@@ -603,8 +602,8 @@ void Class_00730a1c::FUN_004710c0()
         DAT_00767abc = field_94->FUN_00477690()->FUN_004c82b0();
         field_bc = 1;
         int entry = field_94->field_10[0x110 / 4];
-        Class_0073933c *vehicle =
-            (Class_0073933c *)(Class_0072b6fc *)FUN_00475550(entry, field_94->FUN_00477690(), 1);
+        Class_0073933c *vehicle = static_cast<Class_0073933c *>(
+                FUN_00475550(entry, field_94->FUN_00477690(), 1));
         vehicle->FUN_0054b6f0(field_94->FUN_00477df0());
         vehicle->FUN_00556bb0(field_94);
         DAT_00767abc = level;
