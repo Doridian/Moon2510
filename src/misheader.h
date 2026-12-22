@@ -41,15 +41,16 @@ public:
     Start field_24[16];                 // the players' starting points, by number
 };
 
-// With two strings more (0xbc bytes; constructor 0x568f70)
+// With what its .lnd and its tile set say (0xc0 bytes; constructor 0x568f70)
 class Type_00568f70 {
 public:
     Type_00568f70 *FUN_00568f70();      // the constructor
 
     Type_00568a30 field_0;
-    Type_006fe590 field_a4;
-    BYTE unknown_a8[0x10];
-    Type_006fe590 field_b8;
+    Type_006fe590 field_a4;             // the .lnd's name
+    GUID field_a8;                      // its tile set's id in the index (0x5602e0 fills these),
+    Type_006fe590 field_b8;             // its file,
+    BYTE field_bc;                      // and the first byte of it
 };
 
 #endif

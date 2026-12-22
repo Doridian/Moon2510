@@ -413,6 +413,8 @@ public:
     virtual int FUN_0056cb30(Class_0073d078 *stream);   // written: 1
     virtual Class_0073a9b8 *FUN_00525510(unsigned flags);  // the deleting destructor
 
+    static const Vftable vftable;
+
     void FUN_00525b90(int size, int grow, int release);     // MFC's SetSize
 
     WORD *field_4;

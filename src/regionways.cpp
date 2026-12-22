@@ -38,9 +38,6 @@ extern "C" void __stdcall FUN_00566690(int *x, int *y, const Class_0073a9c8 *reg
 
 const DWORD STOP = 0x40000;             // a tile with a building's transport
 
-// A route's flags, below its number of steps (the top 5 bits)
-const unsigned __int64 ROUTE_ENDS = (unsigned __int64)0x2000000 << 32;      // that's all of it
-const unsigned __int64 ROUTE_REGIONS = (unsigned __int64)0x4000000 << 32;   // into another region
 
 static __forceinline int magnitude(int value)
 {
