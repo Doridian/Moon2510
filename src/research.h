@@ -306,10 +306,9 @@ public:
     // What a record's equipment adds up to by 0x455750 (each -1 for
     // nothing): the first and last sums, the others the most of any; the
     // last starts from the entry's own value 52
-#ifdef LOSTSOULS
-    void FUN_0052b390(const Class_00732cc0 *record, int *a, int *b, int *c, int *d, int *e);
-#else
     void FUN_0052b390(const Class_00732cc0 *record, int *a, int *b, int *c, int *d);
+#ifdef LOSTSOULS    // what it takes there; its callers in src/ are still the first game's
+    void FUN_0052b390(const Class_00732cc0 *record, int *a, int *b, int *c, int *d, int *e);
 #endif
     // A record as a player can make it, with its own entries of the same
     // groups: 0 if it lacks one

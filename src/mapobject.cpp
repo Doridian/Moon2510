@@ -50,7 +50,9 @@ Class_00730aec *Class_00730aec::FUN_004767c0()
     field_2e = 0;
     field_2f = 0;
     field_30 = 0;
+#ifndef LOSTSOULS
     field_34 = 1.0f;
+#endif
     set_mesh(field_14, (Class_0073ae94 *)DAT_00730ae8);
     set_18(field_18, (Type_00675a30 *)DAT_00730ae8);
     field_1c = 0;
@@ -235,7 +237,9 @@ int Class_00730aec::FUN_00477800(const Type_004127b0 *from, Type_004127b0 *posit
 void Class_00730aec::FUN_00477830(BYTE bits)
 {
     field_1c |= bits;
+#ifndef LOSTSOULS
     field_24 = DAT_00767a50;
+#endif
 }
 
 BYTE Class_00730aec::FUN_00477850()
