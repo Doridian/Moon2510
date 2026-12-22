@@ -709,7 +709,7 @@ int Class_00738d7c::FUN_00555100(int a)
                 count++;
                 field_11c->FUN_00476a20(0);
             }
-            FUN_00477690()->FUN_004ce310(this, count);
+            FUN_00477690()->FUN_004ce310(this, count, field_100);
             FUN_00476a20(0);
         }
         break;

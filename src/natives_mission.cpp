@@ -296,7 +296,7 @@ extern "C" void __stdcall FUN_00571ae0(int a, const char *b, const char *c, cons
 extern "C" void __stdcall FUN_005723a0(int a, int b, int c, const char *)
 {
     if ((b == 1 || b == 2 || b == 3) && a >= 0 && a < 15)
-        FUN_00469510(a, b, c ? 0x10 : 0, c == 0, 1, 0);
+        FUN_00469510(a, a, b, c ? 0x10 : 0, c == 0, 1, 0);
 }
 
 extern "C" void __stdcall FUN_00571f70(int a, int b, int c);

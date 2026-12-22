@@ -818,7 +818,7 @@ extern "C" void __stdcall FUN_0058d8f0(Class_00733b90 *player)
 extern "C" void __stdcall GetScriptUnit_468(Class_00733b90 *player, int number, Class_0073d150 *object)
 {
     if (player) {
-        player->field_8->FUN_00473530(number, object);
+        player->field_8->LS_00475090(number, object, 0);
         return;
     }
     ReportScriptError_I(DAT_00749b90, 0, number);
