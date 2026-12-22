@@ -1622,7 +1622,15 @@ Class_0072cd10 *Class_0072cd10::FUN_0053ff70()
 
 Class_00736760 *Class_00736760::FUN_005376c0()
 {
-    construct();
+    field_c = 0;
+    field_10 = 0;
+    construct_array(&field_30);
+    field_4a.clear();
+    field_50.clear();
+    field_56.clear();
+    field_60.clear();
+    field_68 = 0;
+    set_vftable(this, &vftable);
     return this;
 }
 
@@ -1643,7 +1651,7 @@ Class_00736760 *Class_00736760::FUN_00537720(unsigned flags)
 static __forceinline void construct_elements(Class_00736760 *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (elements)
             elements->FUN_005376c0();
 }

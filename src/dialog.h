@@ -836,6 +836,8 @@ class Class_00734aac {
 public:
     static const Vftable vftable;
 
+    Class_00734aac *FUN_00525920(unsigned flags);   // the deleting destructor, slot 3
+
     struct Entry {
         Entry *field_0;                 // the next in its chain
         unsigned field_4;               // its hash
@@ -1121,9 +1123,10 @@ struct Type_00734f00 {
     int field_4;                        // 1 if it's shown
     unsigned field_8;                   // bits; 0 and 1: a bar shows it, 2: a number,
                                         // 4: the bar's whole is another line's
-    BYTE unknown_0c[0x14 - 0xc];
+    int field_c;                        // -1 at first
+    int field_10;
     int field_14;                       // that line
-    BYTE unknown_18[4];
+    int field_18;                       // -1 at first
     Class_0072b6a0 field_1c;            // by the player: the numbers,
     Class_0072b6a0 field_30;            // how much of them is shown yet,
     Class_0072b6a0 field_44;            // and how much of the bar, in hundredths
@@ -1141,6 +1144,8 @@ public:
     virtual Class_00734f00 *FUN_00525810(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
+
+    void FUN_00525f80(int size, int grow, int release);     // MFC's SetSize
 
     Type_00734f00 *field_4;             // the elements
     int field_8;                        // how many

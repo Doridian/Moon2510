@@ -36,7 +36,7 @@ public:
 class Class_00734fac {
 public:
     virtual void FUN_00404110();
-    virtual int FUN_005246a0(int a);
+    virtual int FUN_005246a0(Class_0073d078 *stream);   // read from a stream
     virtual int FUN_0046a820(int a);
     virtual Class_00734fac *FUN_00520900(unsigned flags);  // the deleting destructor
 
@@ -54,13 +54,46 @@ public:
     int field_10;                       // the step
 };
 
+// The bases of the arrays of UTF-16 strings, as their destructors leave them
+class LSClass_0074fc38 {
+public:
+    static const Vftable vftable;
+
+    void LS_005265f0();                 // the destructor
+
+    const Vftable *field_0;             // the vtable
+    LSType_00715ff0 *field_4;           // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+class LSClass_0074faa4 { public: static const Vftable vftable; };
+
+// An array of UTF-16 strings (0x14 bytes; vtable 0x74facc)
+class LSClass_0074facc {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int LS_005264a0(Class_0073d078 *stream);    // read from a stream
+    virtual int LS_00526130(Class_0073d078 *stream);    // written to one
+    virtual LSClass_0074facc *LS_00527000(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    void FUN_004095a0(int size, int grow, int release);     // MFC's SetSize
+
+    LSType_00715ff0 *field_4;           // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
 // The briefings' array (0x14 bytes, embedded): UTF-16 strings, which
 // FUN_004095a0 resizes
 class LSClass_00751158 {
 public:
     virtual void FUN_00404110();
-    virtual int LS_005264a0(int a);
-    virtual int LS_00526130(int a);
+    virtual int LS_00525ff0(Class_0073d078 *stream);    // read from a stream
+    virtual int LS_00526130(Class_0073d078 *stream);    // written to one
     virtual LSClass_00751158 *LS_00526e90(unsigned flags);  // the deleting destructor
 
     // The size; grow, unless -1, the step it grows by; release as the
