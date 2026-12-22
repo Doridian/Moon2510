@@ -2005,16 +2005,38 @@
 004f7230	Class_00734550::FUN_004f7230	match
 004f7240	Class_00734550::FUN_004f7240	match
 004f74e0	Class_00734550::FUN_004f74e0	match
+004f8210	Class_00734658::FUN_004f8210	equiv	the rectangle's sides are set and moved in from its border through other registers and in another order; the last release tests the building again as the original does, in another place
 004f83a0	Class_00734658::FUN_004f83a0	match
 004f83b0	Class_00734658::FUN_004f83b0	match
 004f83c0	Class_00734658::FUN_004f83c0	match
 004f8f20	Class_0073b520::FUN_004f8f20	match
 004f8f40	Class_00734658::FUN_004f8f40	match
 004f9010	FUN_004f9010	match
+004f93c0	Class_00734658::FUN_004f93c0	match
+004f94c0	Class_00734658::FUN_004f94c0	match
 004f9be0	Class_00734658::FUN_004f9be0	match
 004f9c20	Class_00734658::FUN_004f9c20	match
 004f9c60	Class_00734658::FUN_004f9c60	match
+004f9c80	Class_00734658::FUN_004f9c80	equiv	the last branch has a return of its own where the original shares the function's
 004f9d80	Class_00734658::FUN_004f9d80	match
+004feb90	Class_00734658::FUN_004feb90	match
+004fec10	Class_00734658::FUN_004fec10	match
+004fecd0	Class_00734658::FUN_004fecd0	match
+004fed70	Class_00734658::FUN_004fed70	match
+00503530	Class_00734658::FUN_00503530	match
+005036c0	Class_00734658::FUN_005036c0	match
+00505cd0	Class_00734658::FUN_00505cd0	equiv	edi is saved where the button is needed, not at the start
+00506630	Class_00734658::FUN_00506630	equiv	the button is moved through ebx to eax where the original moves it straight to eax
+00507950	Class_00734658::FUN_00507950	match
+00508bb0	Class_00734658::FUN_00508bb0	match
+00508d10	FUN_00508d10	match
+00508d40	FUN_00508d40	match
+00509360	Class_00734658::FUN_00509360	match
+005093b0	Class_00734658::FUN_005093b0	match
+00509400	Class_00734658::FUN_00509400	match
+00509570	Class_00734658::FUN_00509570	match
+005095c0	Class_00734658::FUN_005095c0	match
+00509610	Class_00734658::FUN_00509610	match
 0050aec0	Class_007346f0::FUN_0050aec0	match
 0050b520	Class_00734818::FUN_0050b520	match
 0050b550	Class_00734818::FUN_0050b550	match
@@ -2027,12 +2049,50 @@
 0050c830	Class_00734818::FUN_0050c830	equiv	VC6 8168 jumps from a page past the end straight to the loop's end, where the original sets 0 and tests it
 0050c860	Class_00734818::FUN_0050c860	equiv	registers: VC6 8168 adds the money up in edi with the player in ebx, the original the other way round, so the guard's byte is elsewhere too; and 0x50c830's page past the end
 0050c940	FUN_0050c940	match
+0050c970	Class_007348b4::FUN_0050c970	match
+0050ca60	Class_007348b4::FUN_0050ca60	equiv	the tips' vtable is stored after the lines are loaded, not before
+0050cba0	Class_007348b4::FUN_0050cba0	equiv	the area's top and the buttons' height are loaded in the other order (both are subtracted), and the switch's constants too
+0050d010	FUN_0050d010	match
+0050d040	FUN_0050d040	match
+0050d070	FUN_0050d070	match
+0050d0a0	FUN_0050d0a0	match
 0050d2f0	Class_007348b4::FUN_0050d2f0	match
+0050d300	Class_007348b4::FUN_0050d300	match
+0050d690	Class_007348b4::FUN_0050d690	match
 0050d8b0	Class_007348b4::FUN_0050d8b0	match
 0050d990	Class_007348b4::FUN_0050d990	match
+0050d9d0	Class_007348b4::FUN_0050d9d0	equiv	the first line goes up by 2 in place, where the original loads, adds and stores it
+0050db50	Class_007348b4::FUN_0050db50	match
+0050db90	Class_007348b4::FUN_0050db90	match
+0050dbd0	Class_007348b4::FUN_0050dbd0	match
+0050dcb0	Class_007348b4::FUN_0050dcb0	match
+0050dce0	Class_007348b4::FUN_0050dce0	match
+0050dd10	Class_007348b4::FUN_0050dd10	match
+0050dd40	Class_007348b4::FUN_0050dd40	equiv	in the two copies the source and the destination are loaded in the other order
+0050e000	FUN_0050e000	match
+0050e040	FUN_0050e040	match
+0050e080	Class_007348b4::FUN_0050e080	equiv	other registers in the search of the queue and the line's copy
+0050e360	Class_007348b4::FUN_0050e360	equiv	other registers and stack slots; the queue's new entries, when it grows, are made inline, not by 0x46b960, and don't clear all of what it does: each is copied over just after
+0050e9a0	Class_007348b4::FUN_0050e9a0	match
+0050eab0	Class_007348b4::FUN_0050eab0	equiv	other registers and stack slots; the entry the two are swapped through isn't set by 0x46b960 first, as all of it is copied over
+0050ec10	FUN_0050ec10	match
+0050ec40	Class_00734964::FUN_0050ec40	match
+0050f870	Class_00734964::FUN_0050f870	match
+00510be0	FUN_00510be0	match
+00510d70	FUN_00510d70	match
+00510da0	FUN_00510da0	match
+00510dd0	FUN_00510dd0	match
+00510e00	FUN_00510e00	match
+00510f90	FUN_00510f90	match
+00510fc0	FUN_00510fc0	match
+00510ff0	FUN_00510ff0	match
 00511020	Type_00511020::FUN_00511020	equiv	VC6 8168 reads the count before it clears the place above, the original after
+005110a0	Class_00734978::FUN_005110a0	equiv	the vtable is stored before another store the original has first
+00511500	Class_00734a04::FUN_00511500	match
 00511660	Class_00734a04::FUN_00511660	match
 00512ec0	Class_00734a04::FUN_00512ec0	match
+005136c0	Class_00734a04::FUN_005136c0	equiv	edi is cleared after a store of another register, not before
+005138f0	Class_00734a04::FUN_005138f0	match
 00513a50	Class_00734a04::FUN_00513a50	equiv	VC6 8168 reads the count between the stores of the row and the column, the original after both
 00513b00	Class_00734a04::FUN_00513b00	equiv	VC6 8168 reads the count between the stores of the row and the column, the original after both
 00513bb0	Class_00734a04::FUN_00513bb0	equiv	registers: VC6 8168 adds the money up in edi with the player in ebx, the original the other way round
@@ -2043,8 +2103,24 @@
 00513dd0	Class_00734a04::FUN_00513dd0	match
 00513df0	Class_00734a04::FUN_00513df0	equiv	VC6 8168 reads the count before it stores the row, the original after
 00513e40	Class_00734a04::FUN_00513e40	match
+00514390	Class_00734a04::FUN_00514390	equiv	other registers and stack slots, and so other places for loads
+005144b0	FUN_005144b0	match
+00515150	FUN_00515150	match
+005152f0	FUN_005152f0	match
+00515320	FUN_00515320	match
+00515350	FUN_00515350	match
+00515380	Class_00734a04::FUN_00515380	match
+005154e0	Class_00734a04::FUN_005154e0	equiv	other registers and stack slots, and the counters cleared in another order
+00515ea0	Class_00734a04::FUN_00515ea0	equiv	the map's key and its fields are in other registers
+00515fe0	Class_00734a04::FUN_00515fe0	equiv	other registers, and one more value kept in a stack slot
+005160d0	Class_00734a04::FUN_005160d0	equiv	other registers; tests against a zeroed register instead of the value with itself
+005165f0	Class_00734a04::FUN_005165f0	equiv	other registers; tests against a zeroed register instead of the value with itself
 005167c0	Class_00734a04::FUN_005167c0	match
 00516810	Class_00734a04::FUN_00516810	equiv	VC6 8168 keeps the place's column in a register, where the original reads it again after the row
+005168a0	Class_00734a04::FUN_005168a0	match
+005168b0	Class_00734a04::FUN_005168b0	match
+005169c0	Class_00734a04::FUN_005169c0	equiv	the two entries' addresses are added in other registers
+00516ab0	Class_00734a04::FUN_00516ab0	equiv	other registers and stack slots
 00516d10	Class_00734abc::FUN_00516d10	match
 00516d40	Class_00734abc::FUN_00516d40	match
 00516d90	Class_00734abc::FUN_00516d90	match

@@ -93,6 +93,12 @@ public:
     __forceinline T &at(int index) { return field_4[index]; }
     // An element, or 0 past the end
     __forceinline T get(int index) { return index < field_8 ? field_4[index] : 0; }
+    // One put in its place, if there's one
+    __forceinline void set(int index, T element)
+    {
+        if (index < field_8)
+            field_4[index] = element;
+    }
     // SetSize(0) for plain elements, keeping the room
     __forceinline void clear()
     {
@@ -118,6 +124,14 @@ public:
     __forceinline void add(T element)
     {
         set_at_grow(field_8, element);
+    }
+    // MFC's Add for a counted window, which it holds
+    __forceinline void add_window(T window)
+    {
+        int index = field_8;
+        FUN_0063b4f0(index + 1, -1, 1);
+        T &slot = field_4[index];
+        assign_window(slot, window);
     }
     __forceinline void remove_at(int index)
     {

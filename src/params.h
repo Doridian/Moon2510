@@ -103,9 +103,10 @@ public:
     int field_18;                       // its time in a skirmish
     char *field_1c;                     // the name
     char *field_20;                     // another text
-    int field_24;
-    char *field_28;                     // another text
-    int field_2c;
+    int field_24;                       // which of the research's four kinds it's of: the
+                                        // tree is laid out by it (0x5154e0)
+    char *field_28;                     // the mesh shown for it, or 0 (0x513f50)
+    int field_2c;                       // and which way it's shown
     int field_30;                       // how many items it needs
     int *field_34;                      // the items it needs, by index
 };

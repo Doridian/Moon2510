@@ -368,7 +368,7 @@ int Class_00734a04::FUN_005167c0(Type_00511020 *place)
 
 void Class_00734a04::FUN_00516810(unsigned item)
 {
-    Class_00734a9c::Entry *entry = field_7c.find(item);
+    Class_00734a9c::Entry *entry = map_find(field_7c, item);
     if (entry) {
         Type_00511020 *place = entry->field_c;
         if (place) {
