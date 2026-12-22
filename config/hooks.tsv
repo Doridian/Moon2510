@@ -2737,6 +2737,7 @@
 004d2f20	FUN_004d2f20	match
 004d2f90	FUN_004d2f90	match
 004d2fb0	FUN_004d2fb0	match
+004d3000	FUN_004d3000	equiv	the first temporaries' destructors inline
 004d3330	FUN_004d3330	match
 004d3340	FUN_004d3340	match
 004d3350	FUN_004d3350	match
@@ -2749,6 +2750,7 @@
 004d53b0	FUN_004d53b0	match
 004d53e0	FUN_004d53e0	equiv	registers, and the subtraction's order
 004d5490	Class_00733ce4::FUN_004d5490	equiv	registers and the walks' inline releases (0x495fc0's calls), read twice; equivcheck agrees where its calls keep memory
+004d5780	Class_00733ce4::FUN_004d5780	equiv	registers and shared tails
 004d5e10	FUN_004d5e10	match
 004d5e40	FUN_004d5e40	match
 004d5e70	FUN_004d5e70	match
@@ -2764,6 +2766,7 @@
 004d7540	FUN_004d7540	match
 004d7570	Class_00733ce4::FUN_004d7570	equiv	registers in the list's walk
 004d7780	Class_00733ce4::FUN_004d7780	equiv	registers in the list's walk
+004d7990	Class_00733ce4::FUN_004d7990	equiv	registers and shared tails
 004d7e90	FUN_004d7e90	match
 004d7ec0	FUN_004d7ec0	match
 004d7ef0	Class_00733ce4::FUN_004d7ef0	equiv	registers
@@ -2899,9 +2902,14 @@
 004e1610	FUN_004e1610	match
 004e1640	FUN_004e1640	match
 004e1670	FUN_004e1670	match
+004e16a0	FUN_004e16a0	equiv	registers, the font's look-up and shared tails
+004e1f80	FUN_004e1f80	match
+004e1fd0	FUN_004e1fd0	equiv	registers and shared tails
+004e25c0	Class_00733ce4::FUN_004e25c0	equiv	registers and shared tails
 004e2a90	Class_00733ce4::FUN_004e2a90	match
 004e2ae0	Class_00733ce4::FUN_004e2ae0	match
 004e2b20	Class_00733ce4::FUN_004e2b20	match
+004e2b60	Class_00733ce4::FUN_004e2b60	equiv	registers and shared tails
 004e30a0	Class_00733ce4::FUN_004e30a0	equiv	registers; the tips' loop keeps the array's address in a local in the original
 004e3240	Class_00733ce4::FUN_004e3240	match
 004e3320	Class_00733ce4::FUN_004e3320	match
@@ -2919,6 +2927,7 @@
 004e3e70	Class_00733ce4::FUN_004e3e70	match
 004e3eb0	Class_00733ce4::FUN_004e3eb0	match
 004e3ef0	Class_00733ce4::FUN_004e3ef0	match
+004e3fa0	Class_00733ce4::FUN_004e3fa0	equiv	registers, shared tails and the order of the inlined SetSize's branches
 004e4670	FUN_004e4670	match
 004e46a0	FUN_004e46a0	match
 004e46d0	FUN_004e46d0	match
@@ -2936,6 +2945,7 @@
 004e52a0	Class_00733da8::FUN_004e52a0	match
 004e5550	Class_00733da8::FUN_004e5550	equiv	registers
 004e5760	FUN_004e5760	match
+004e5790	Class_00733da8::FUN_004e5790	equiv	registers; equivcheck's one difference is what's past the RECT given, another local
 004e5c90	Class_00733da8::FUN_004e5c90	equiv	registers and shared tails
 004e6000	Class_00733da8::FUN_004e6000	match
 004e6260	Class_00733da8::FUN_004e6260	match
@@ -2947,11 +2957,13 @@
 004e6810	Class_00733da8::FUN_004e6810	match
 004e6930	Class_00733da8::FUN_004e6930	match
 004e6a60	Class_00733da8::FUN_004e6a60	match
+004e6bb0	Class_00733da8::FUN_004e6bb0	equiv	registers and shared tails; equivcheck's one fault is a call of a slot holding a code constant plus one
 004e7710	FUN_004e7710	match
 004e7740	FUN_004e7740	match
 004e7770	FUN_004e7770	match
 004e77a0	FUN_004e77a0	match
 004e77d0	FUN_004e77d0	match
+004e7800	Class_00733da8::FUN_004e7800	equiv	registers and shared tails
 004e84a0	FUN_004e84a0	match
 004e84d0	FUN_004e84d0	match
 004e8500	FUN_004e8500	match
@@ -2966,6 +2978,7 @@
 004eb860	FUN_004eb860	match
 004eb890	FUN_004eb890	match
 004eb8c0	FUN_004eb8c0	match
+004eb8f0	Class_00733da8::FUN_004eb8f0	equiv	registers and shared tails
 004ec190	FUN_004ec190	match
 004ec1c0	FUN_004ec1c0	match
 004ec1f0	FUN_004ec1f0	match
@@ -2975,11 +2988,13 @@
 004ec5f0	FUN_004ec5f0	match
 004ec620	FUN_004ec620	match
 004ec650	FUN_004ec650	match
+004ec680	Class_00733da8::FUN_004ec680	equiv	registers and shared tails
 004ecc70	FUN_004ecc70	match
 004ecca0	FUN_004ecca0	match
 004eccd0	Class_00733da8::FUN_004eccd0	equiv	registers, the widths' division
 004ed0d0	Class_00733da8::FUN_004ed0d0	equiv	registers, the widths' division
 004ed3c0	Class_00733da8::FUN_004ed3c0	match
+004ed490	Class_00733da8::FUN_004ed490	equiv	registers, shared tails and the order of the inlined SetSize's branches
 004edc50	FUN_004edc50	match
 004edc80	FUN_004edc80	match
 004edcb0	Class_00733da8::FUN_004edcb0	match
@@ -4431,6 +4446,8 @@
 0056f5c0	Class_0073a9fc::FUN_0056f5c0	equiv	VC6 8168 puts the effect and the position in other registers and schedules the arithmetic otherwise; the same operations and calls
 0056f8d0	Class_0073a9fc::FUN_0056f8d0	equiv	VC6 8168 takes other registers for two loads and orders them otherwise; the same operations
 0056fab0	Class_0073a9fc::FUN_0056fab0	equiv	VC6 8168 takes other registers and orders some loads otherwise; the same operations and calls
+0056fe20	Class_0073a9fc::FUN_0056fe20	equiv	the same instructions; the object and the angles have each other's place on the stack
+0056ff90	Class_0073a9fc::FUN_0056ff90	equiv	the same operations; two instructions in the other order in one of the cases
 00570120	Class_0073a9fc::FUN_00570120	match
 00570260	Class_0073a9fc::FUN_00570260	match
 00570350	Class_0073aa14::FUN_00570350	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
@@ -4438,12 +4455,19 @@
 005704c0	Class_0073aa14::FUN_005704c0	match
 00570720	Class_0073aa14::FUN_00570720	match
 00570790	Class_0073a9f0::FUN_00570790	match
+00570820	FUN_00570820	equiv	the same calls; the temporaries' places on the stack, one store of a string's 0 not made
+00570b10	Class_0073aa3c::FUN_00570b10	match
 00570bc0	Type_00570bc0::FUN_00570bc0	match
 00570c50	Type_00570bc0::FUN_00570c50	match
+00570c60	FUN_00570c60	equiv	the same instructions; a pushed 0 in a register
+00570e80	Type_005718c0::FUN_00570e80	equiv	the same operations and offsets; registers and the order of instructions
 00571090	FUN_00571090	match
+00571140	FUN_00571140	equiv	the same operations and offsets; registers and the order of instructions
+005712c0	FUN_005712c0	equiv	the same operations and offsets; registers and the order of instructions
 00571440	FUN_00571440	match
 005715a0	FUN_005715a0	match
 005715c0	FUN_005715c0	match
+005715d0	FUN_005715d0	equiv	the same operations and offsets; registers and the order of instructions
 005718c0	FUN_005718c0	match
 00571a50	FUN_00571a50	match
 00571aa0	FUN_00571aa0	match
@@ -4464,6 +4488,7 @@
 00571f20	FUN_00571f20	match
 00571f40	FUN_00571f40	match
 00571f60	FUN_00571f60	match
+00571f70	FUN_00571f70	equiv	the same operations and offsets; registers and the order of instructions
 00572240	FUN_00572240	match
 00572280	FUN_00572280	match
 005722c0	FUN_005722c0	match
@@ -4495,6 +4520,8 @@
 00572a90	FUN_00572a90	match
 00572ae0	FUN_00572ae0	match
 00572b10	FUN_00572b10	match
+00572b90	Class_0073aa3c::FUN_00572b90	equiv	the same operations and offsets; registers and the order of instructions
+00572da0	Class_0073aa3c::FUN_00572da0	equiv	the same operations and offsets; registers and the order of instructions
 00573000	Class_0073aa4c::FUN_00573000	match
 00573360	Class_0073aa4c::FUN_00573360	match
 00573410	TableEntry::FUN_00573410	match
@@ -5507,7 +5534,7 @@
 005fdc20	FUN_005fdc20	equiv	copies the three numbers as integers where the original loads and stores them as floats
 005fdc80	FUN_005fdc80	equiv	the three stores are in another order and registers
 005fead0	FUN_005fead0	match
-005feb80	FUN_005feb80	equiv	reads the first frame's index in another order; equivcheck differs in 4 of 402 runs, only in DAT_00751240 and not explained yet: maybe an index out of its array overlapping what's written there
+005feb80	FUN_005feb80	equiv	reads the first frame's index in another order; equivcheck differs in 4 of 402 runs, whose index of the last frame is -1: what is written there lies over the two indexes, and the game keeps them from 0 to 19
 005fee20	FUN_005fee20	equiv	the switch's four ends are laid out in another order
 005ff700	FUN_005ff700	equiv	the name's digits are computed in another order and registers; equivcheck reaches a third of it, the rest read against FUN_005ff7e0, the same loop
 005ff7e0	FUN_005ff7e0	equiv	the name's digits are computed in another order and registers
@@ -5607,12 +5634,14 @@
 00619b00	FUN_00619b00	match
 00619e20	Type_0061a5b0::FUN_00619e20	match
 00619e40	FUN_00619e40	equiv	ends each failure by its own copy of the same code; the array's size inline the same
+0061a2b0	Type_0061a5b0::FUN_0061a2b0	equiv	the three kinds of pixels in another order, and the memory taken by one inline
 0061a5b0	Type_0061a5b0::FUN_0061a5b0	match
 0061a640	FUN_0061a640	match
 0061a670	Type_0061a5b0::FUN_0061a670	equiv	the same operations with other registers, without a count of elements let go that nothing uses; run with 0x61aaf0 beside the original on 20000 random runs of uploads that don't all fit, the same
 0061a960	FUN_0061a960	match
 0061aaf0	Type_0061a5b0::FUN_0061aaf0	equiv	the same instructions with EBX and ESI exchanged; run with 0x61a670 beside the original, the same
 0061ac90	Type_0061a5b0::FUN_0061ac90	match
+0061ae50	Type_0061a5b0::FUN_0061ae50	equiv	not run beside the original (__chkstk has no name in Lost Souls): read against it; other registers
 0061b020	Class_0073ae50::FUN_0061b020	equiv	calls the image's constructor and destructor (0x619e20, 0x61b350) where the original has them inline; run beside the original on 20000 random runs of sizes, the same
 0061b350	Type_0061a5b0::FUN_0061b350	match
 0061b4c0	Class_00751cc0::FUN_0061b4c0	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same destructor, test and free, but what the original leaves in eax isn't `this`, and its callers don't read it
@@ -5631,8 +5660,10 @@
 00624360	FUN_00624360	equiv	an argument is pushed after the store beside it, not before
 00624580	Class_0073ac24::FUN_00624580	match
 00624590	FUN_00624590	equiv	registers and stack slots, and the rectangle's sums in another order; run beside the original it agrees, every block reached
-00624a90	Type_006fe590::FUN_00624a90	match
+00624a90	LSType_00715ff0::FUN_00624a90	match
 00624ab0	Class_0073ac24::FUN_00624ab0	match
+00624ad0	FUN_00624ad0	equiv	other stack slots, and a string let go of is tested another way; not run beside the original (too slow there): read against it
+006250d0	FUN_006250d0	equiv	looks its font up through another inline
 006253a0	FUN_006253a0	equiv	the operands of two additions (lea) the other way round; run beside the original it agrees, every block reached
 00625580	FUN_00625580	match
 006255a0	FUN_006255a0	match
