@@ -508,7 +508,7 @@ class Class_0073b744;
 class Class_0073c3d4 : public Class_0073b8b0 {
 public:
     int FUN_00635590(const RECT *rect, Class_0073c8d0 *window, Class_0073b744 *box, int shown,
-                     int disabled, int a, Class_0073c898 *look);    // made
+                     int disabled, int a, int b, int c, Class_0073c898 *look);  // made
     Class_0073c8d0 *FUN_00635610();                 // slot 6: the combo box
     int FUN_00635620(int x, int y, int keys);       // slot 17
     int FUN_00635650(int key, int keys);            // slot 23
@@ -652,6 +652,9 @@ public:
 class Class_0073b310 : public Class_0073ba34 {
 public:
     Class_0073b310 *FUN_0062bab0();     // the constructor
+    Class_0073c8d0 *LS_00638ad0(int x, int y);      // slot 15: it, if it takes the mouse (bit 22)
+    int LS_00638b10(int x, int y, int keys);        // slot 20
+    unsigned LS_00638b30();             // slot 12
     int FUN_0062baf0(const WCHAR *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
                      int id, Class_0073c898 *look);     // made
     int LS_00638770(const char *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
@@ -715,6 +718,9 @@ public:
     virtual int FUN_0062c260();         // drawn anew, after a change of what follows
 
     Class_0073b474 *FUN_0062be40();     // the constructor
+    // The same, by the file's name in bytes
+    int LS_00638c90(const Type_006fe590 *file, unsigned flags, int a, const RECT *rect,
+                    Class_0073c8d0 *window, int id);
     int FUN_0062bec0(const WCHAR *file, unsigned flags, int a, const RECT *rect,
                      Class_0073c8d0 *window, int id);   // made of a file
     int FUN_0062c020(Type_0063ac90 texture, unsigned flags, unsigned colour, const RECT *rect,
@@ -976,8 +982,8 @@ __forceinline Type_0065de70 *Class_0073c898::found_font_let_go(WORD state)
 // A text's size in a font
 extern "C" SIZE __stdcall FUN_00665980(const WCHAR *text, unsigned flags, Type_0065de70 *font,
                                        int width, int *at);
-// And of UTF-16's
-extern "C" SIZE __stdcall LS_00678500(const WCHAR *text, unsigned flags, Type_0065de70 *font,
-                                      int length, int a);
+// And of a text of bytes
+extern "C" SIZE __stdcall LS_00678500(const char *text, unsigned flags, Type_0065de70 *font,
+                                      int width, int *at);
 
 #endif

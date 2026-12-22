@@ -67,8 +67,7 @@ int Class_0072f50c::FUN_0045df00(Class_0073d078 *stream)
     read_object(stream, field_3c);
     for (int i = 0; i < 4; i++)
         read_object(stream, field_40[i]);
-    Class_0073d078 *volatile result =
-        (Class_0073d078 *)stream->FUN_006ef240((Class_0073d150 **)&field_50);
+    stream->FUN_006ef240((Class_0073d150 **)&field_50);
     read_value(stream, field_54);
     read_value(stream, field_55);
     read_value(stream, field_56);

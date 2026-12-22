@@ -37,6 +37,7 @@ __forceinline void Class_0073b1bc::construct_window()
     field_6c = 0;
     field_74 = 0;
     construct_window_array(&field_78);
+    field_8c = 0;
 }
 
 Class_0073b1bc *Class_0073b1bc::FUN_00626d60()
@@ -66,6 +67,9 @@ Class_0073b1bc *Class_0073b1bc::FUN_00626e10(unsigned style, const RECT *rect,
 void Class_0073b1bc::FUN_00626e70()
 {
     set_vftable(this, &vftable);
+    if (field_8c)
+        field_8c->LS_0066c210();
+    let_go_window(field_8c);
     destroy_windows(&field_78);
     let_go_window(field_74);
     field_58.release();
@@ -97,6 +101,7 @@ int Class_0073b1bc::FUN_00626f20(unsigned style, const RECT *rect, Class_0073c89
             FUN_00629d30(field_20.left, field_20.top, -1);
         FUN_00629520(5);
     }
+    take(field_8c, LS_0066c0f0(this));
     return 1;
 }
 
@@ -144,6 +149,8 @@ RECT Class_0073b1bc::FUN_00628840(const RECT *rect, Class_0073c898 *look, unsign
 
 int Class_0073b1bc::FUN_006278e0(int a)
 {
+    if (field_8c)
+        field_8c->LS_0066c210();
     if (field_6c & 0x8000) {
         if (field_6c & 0x40000 && !(field_6c & 0x4000)) {
             FUN_00629520(0);
@@ -181,42 +188,6 @@ const int *Class_0073c898::FUN_00629170(WORD state, int kind)
 {
     return values(state, kind);
 }
-
-// A reference held over a call, let go at the end of its block: taken from a
-// slot in memory (copy) or from a value a call returned (set)
-struct HeldSlot {
-    __forceinline HeldSlot() : field_0(0) {}
-    __forceinline HeldSlot(Class_0073c8d0 *window) : field_0(window)
-    {
-        if (field_0)
-            field_0->more();
-    }
-    __forceinline void copy(Class_0073c8d0 *const &window)
-    {
-        Class_0073c8d0 *old = field_0;
-        field_0 = window;
-        if (field_0)
-            field_0->more();
-        if (old)
-            old->less();
-    }
-    __forceinline void set(Class_0073c8d0 *window)
-    {
-        Class_0073c8d0 *old = field_0;
-        field_0 = window;
-        if (field_0)
-            field_0->more();
-        if (old)
-            old->less();
-    }
-    __forceinline ~HeldSlot()
-    {
-        if (field_0)
-            field_0->less();
-    }
-
-    Class_0073c8d0 *field_0;
-};
 
 // --- its children ------------------------------------------------------------------------
 
@@ -612,7 +583,7 @@ RECT Class_0073b1bc::FUN_00629fb0()
 
 int Class_0073b1bc::FUN_0062a110()
 {
-    return field_6c & 0x4000 ? -1 : field_6c & 0x3fff;
+    return field_6c & 0x4000 ? -1 : field_6c & 0x1fff;
 }
 
 int Class_0073b1bc::FUN_0062a130()
@@ -647,6 +618,7 @@ void Class_0073b1bc::FUN_0062a1f0(Class_0073c8d0 *child, int capture)
             assign_window(field_74, child);
             FUN_006681b0(this, field_6c & 0x10000 ? 1 : capture);
             field_74->FUN_005463a0_s26(1);
+            LS_0066c120(field_74);
         } else {
             if (!field_74)
                 return;
@@ -755,7 +727,7 @@ int Class_0073b1bc::FUN_0062a9f0(int x, int y, unsigned keys)
 {
     HAND_ON(FUN_00667c90)
     FUN_0062aff0(WM_MOUSEMOVE, 0, MAKELPARAM(x, y));
-    return 1;
+    return -1;
 }
 
 int Class_0073b1bc::FUN_0062aad0(int key, int b)

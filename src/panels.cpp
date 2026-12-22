@@ -231,7 +231,7 @@ extern "C" int __stdcall FUN_0064f300(int page)
         take_called(DAT_00a3d208, FUN_00625620(background));
         if (!DAT_00a3d208) {
             background->FUN_006278e0(-1);
-            Class_00734d1c *none = (Class_00734d1c *)DAT_0073c734;
+            Class_00734d1c *none = 0;
             if (background)
                 background->FUN_00462c20();
             background = none;

@@ -158,7 +158,8 @@ static void speed_install()
 
 static void install()
 {
-    char line[256], off[1024];
+    static char off[32768];     // as long as Windows lets one be
+    char line[256];
     g_log = CreateFileA("hook.log", GENERIC_WRITE, FILE_SHARE_READ, NULL,
                         CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
 

@@ -498,6 +498,7 @@ public:
                       Class_0073ae70 *texture, int number, int first, int last, unsigned flags);
     int FUN_00667b20(int x, int y);     // it and its children moved by this much
     Class_0073c8d0 *FUN_00408000();     // the outermost window it's in
+    int LS_00674530(const RECT *place); // put there, without a look or images
     void LS_0063bc80(int how);          // its image drawn (0x66ee90's how)
     void LS_0067a8b0(int how);          // and its children's
     void LS_0067a900();                 // its text scrolled so that its last line ends at its top,
@@ -608,15 +609,84 @@ struct HeldWindow {
     Class_0073c8d0 *field_0;
 };
 
-// A dialog's unit of 8 (0x62b080) to pixels: x by the width of the look 4,
-// y by its height
+// What a window has for the texts written with an input method (0x24 bytes;
+// constructor 0x66bea0): its place on the screen, its candidates
+class LSClass_0075a268 {
+public:
+    virtual LSClass_0075a268 *LS_0066c040(unsigned flags);  // the deleting destructor
+    __forceinline void give_up()
+    {
+        if (--field_4 == 0 && this)
+            LS_0066c040(1);
+    }
+
+    int LS_0066c210();                  // given up: the control it was for
+    int LS_0066c280(class Class_0073b8b0 *list, int entry);     // a candidate chosen, if this is
+                                        // their list
+    int LS_0066cd50();                  // put beside the caret
+
+    int field_4;                        // the references to it
+    class Class_0073b8b0 *field_8;      // the candidates' list
+    Class_0073c8d0 *field_c;
+    class Class_0073b1bc *field_10;     // the window
+    Class_0073c8d0 *field_14;           // the control written in, or 0
+    Class_0073c8d0 *field_18;           // and the one before
+    int field_1c;
+    BYTE field_20;
+    BYTE unknown_21[3];
+};
+extern "C" LSClass_0075a268 *__stdcall LS_0066c0f0(class Class_0073b1bc *window);   // made for one
+extern "C" Class_0073c8d0 *__stdcall LS_0066c120(Class_0073c8d0 *control);  // the control with
+                                        // the focus told: the one before
+
+// A dialog's units (0x62b080) to pixels: the screen's height and width
+// against those they're laid out for
+extern "C" float DAT_00a3d2dc;
+extern "C" float DAT_00a3d2e0;
+extern "C" float DAT_009dcfc4;          // the screen's height and width themselves
+extern "C" float DAT_009dcfc8;
+// A reference held over a call, let go at the end of its block: taken from a
+// slot in memory (copy) or from a value a call returned (set)
+struct HeldSlot {
+    __forceinline HeldSlot() : field_0(0) {}
+    __forceinline HeldSlot(Class_0073c8d0 *window) : field_0(window)
+    {
+        if (field_0)
+            field_0->more();
+    }
+    __forceinline void copy(Class_0073c8d0 *const &window)
+    {
+        Class_0073c8d0 *old = field_0;
+        field_0 = window;
+        if (field_0)
+            field_0->more();
+        if (old)
+            old->less();
+    }
+    __forceinline void set(Class_0073c8d0 *window)
+    {
+        Class_0073c8d0 *old = field_0;
+        field_0 = window;
+        if (field_0)
+            field_0->more();
+        if (old)
+            old->less();
+    }
+    __forceinline ~HeldSlot()
+    {
+        if (field_0)
+            field_0->less();
+    }
+
+    Class_0073c8d0 *field_0;
+};
+
 __forceinline void to_pixels(RECT &rect)
 {
-    Class_0073c898 *unit = DAT_00a3d2ec[4];
-    rect.left = unit->field_8 * rect.left / 8;
-    rect.top = unit->field_c * rect.top / 8;
-    rect.right = unit->field_8 * rect.right / 8;
-    rect.bottom = unit->field_c * rect.bottom / 8;
+    rect.left = (int)(rect.left * DAT_00a3d2e0);
+    rect.top = (int)(rect.top * DAT_00a3d2dc);
+    rect.right = (int)(rect.right * DAT_00a3d2e0);
+    rect.bottom = (int)(rect.bottom * DAT_00a3d2dc);
 }
 
 // A place cut to a look's size: where in it, by the bits (1 the top, 2 the
@@ -745,6 +815,13 @@ public:
     int FUN_0062a6e0(int x, int y, int keys);       // slot 20
     int FUN_0062a7f0(int x, int y, int keys);       // slot 21
     int FUN_0062a8f0(int x, int y, int keys);       // slot 22
+    int LS_006365f0(int x, int y, int keys);        // Lost Souls' slot 26: the middle button
+    int LS_00636700(int x, int y, int keys);        // its slot 27
+    int LS_00636a10(int x, int y, int keys);        // its slot 30
+    int LS_00636b10(int x, int y, int keys);        // its slot 31
+    int LS_00636c10(int x, int y, int keys);        // its slot 32
+    int LS_00636d10(int x, int y, int keys);        // its slot 33
+    int LS_00636ee0(int x, int y, int turned, int keys);    // its slot 21: the wheel
     int FUN_0062aad0(int key, int b);               // slot 23
     int FUN_0062abe0(int key, int b);               // slot 24
     int FUN_0062a350(int focus);                    // slot 26
@@ -768,7 +845,8 @@ public:
     };
     Class_0073c8d0 *field_74;           // the child with the focus, or 0
     Class_0073b254 field_78;            // the children
-    int field_8c;
+    class LSClass_0075a268 *field_8c;   // the input method's part of it, made with it: it's told
+                                        // when it closes
 };
 
 class Class_0073c668;
@@ -776,6 +854,13 @@ class Class_0073c668;
 // A control: a button, a text, and what derives from it (0x68 bytes;
 // constructor 0x62b010). What happens to it goes to its window's slot 37 as
 // Windows' message.
+// A string of bytes handed over by value
+struct LSNarrow : public Type_006fe590 {
+    __forceinline LSNarrow(const char *text) { make(text); }
+    __forceinline LSNarrow(const LSNarrow &other) { copy(&other); }
+    __forceinline ~LSNarrow() { destroy(); }
+};
+
 class Class_0073badc : public Class_0073c8d0 {
 public:
     virtual void FUN_0062b190();        // closed
@@ -796,6 +881,7 @@ public:
                      int id, unsigned where);
     void FUN_0062b350(unsigned bits, int set);  // field_64's bits set or cleared
     void FUN_0062b8c0(const LSType_00715ff0 *text);   // its text set
+    void LS_006383f0(LSNarrow text);    // the same, of bytes
     void FUN_0062b8a0(const WCHAR *text);
     void FUN_0062b830(LSType_00715ff0 *out);      // its text, copied
     unsigned FUN_0062b8e0(unsigned style);      // its bits for a style a dialog's resource has
@@ -811,6 +897,12 @@ public:
     int FUN_0062b640(int x, int y, int keys);   // slot 20: WM_RBUTTONUP
     int FUN_0062b6a0(int x, int y, int keys);   // slot 21: 0x210
     int FUN_0062b700(int x, int y, int keys);   // slot 22: WM_LBUTTONDBLCLK
+    int LS_00637f00(int x, int y, int keys);    // Lost Souls' slot 26: WM_MBUTTONDOWN
+    int LS_00637f60(int x, int y, int keys);    // its slot 27: WM_MBUTTONUP
+    int LS_00638080(int x, int y, int keys);    // its slot 30: 0x211
+    int LS_006380e0(int x, int y, int keys);    // its slot 31: WM_RBUTTONDBLCLK
+    int LS_00638140(int x, int y, int keys);    // its slot 32: 0x212
+    int LS_006381a0(int x, int y, int keys);    // its slot 33: WM_MBUTTONDBLCLK
     int FUN_0062b760(int key, int b);           // slot 23: WM_KEYDOWN
     int FUN_0062b7a0(int key, int b);           // slot 24: WM_KEYUP
 
@@ -969,7 +1061,7 @@ public:
     int FUN_00639e80(int index);        // a page shown: the one before it
     int FUN_00639560(unsigned flags, const RECT *rect, Class_0073c8d0 *window, int id,
                      Class_0073c898 *look);     // made
-    int FUN_00639730(int index, class Class_0073c5d0 *page, const WCHAR *name);  // a page added
+    int FUN_00639730(int index, class Class_0073c5d0 *page, const WCHAR *name, int a);  // a page added
     int FUN_00639cd0(int index);        // a page removed
     Class_0073b1bc *FUN_004f8f20(int index);    // page(), out of line
     Class_0073c8d0 *FUN_00639ee0(int index);    // slot 7: the labels and the pages by turns
@@ -1045,7 +1137,7 @@ static Class_0073d150 *const DAT_00730f8c = 0;
 template <class T>
 static __forceinline void clear_window(T *&slot)
 {
-    T *none = *(T *const *)&DAT_00730f8c;
+    T *none = 0;
     set_window(slot, none);
 }
 

@@ -96,7 +96,7 @@ static DWORD hash_object(DWORD hash, const Class_00730aec *object)
     if (!object)
         return fnv_int(hash, 0);
     hash = fnv_int(hash, *(const int *)object);         // its class
-    return fnv(hash, &object->field_28, sizeof object->field_28);
+    return fnv(hash, &object->field_24, sizeof object->field_24);
 }
 
 // A window and those in it: their classes, places, states and texts
@@ -152,16 +152,16 @@ static void look(Shown &s)
     DWORD h = s.game;
     h = fnv_int(h, g->field_1c);
     h = fnv_int(h, g->field_38);
-    h = fnv_int(h, g->field_1d4);
-    h = fnv_int(h, g->field_1d8);
-    h = fnv_int(h, g->field_1dc);
-    h = fnv_int(h, g->field_1e0);
-    h = fnv_int(h, g->field_1e4);
-    h = fnv_int(h, g->field_238);
-    h = fnv(h, g->field_304, sizeof g->field_304);
-    h = fnv_int(h, g->field_318);
-    h = fnv_int(h, g->field_340);
-    h = fnv_int(h, g->field_2e8 ? g->field_2e8->FUN_00404110() : 0);
+    h = fnv_int(h, g->field_204);
+    h = fnv_int(h, g->field_208);
+    h = fnv_int(h, g->field_20c);
+    h = fnv_int(h, g->field_210);
+    h = fnv_int(h, g->field_214);
+    h = fnv_int(h, g->field_28c);
+    h = fnv(h, g->field_358, sizeof g->field_358);
+    h = fnv_int(h, g->field_36c);
+    h = fnv_int(h, g->field_394);
+    h = fnv_int(h, g->field_33c ? g->field_33c->FUN_00404110() : 0);
     s.game = h;
     for (i = 0; i < 4; i++) {
         const Class_0072bcd4 *list = g->field_c[i].field_0;
@@ -202,8 +202,8 @@ static void see()
               g_frame, DAT_00767a50, s.count, s.windows, s.game, s.selection, s.selected,
               s.camera, DAT_00a3d530 / 8, DAT_00a3d534 / 8, DAT_00a3d520,
               DAT_009dcd10 ? *(const DWORD *)DAT_009dcd10 : 0, DAT_009dcd8c, DAT_009dcd90,
-              g ? g->field_1d4 : 0, g ? g->field_1e4 : 0,
-              g && g->field_2e8 ? g->field_2e8->FUN_00404110() : 0);
+              g ? g->field_204 : 0, g ? g->field_214 : 0,
+              g && g->field_33c ? g->field_33c->FUN_00404110() : 0);
     WriteFile(g_log, line, lstrlenA(line), &n, NULL);
 }
 

@@ -250,6 +250,15 @@ public:
     // to the machines of a game of several, with the objects it's for (0:
     // what's selected)
     void FUN_00491770(Class_0072dd94 *command, Class_0072b384 *objects);
+    // Commands given to what's selected
+    void LS_00490140(BYTE a);           // 0x163, and nothing chosen for the next click
+    void LS_004901b0(BYTE a);           // 0x164
+    void LS_00490220();                 // 0x165
+    void FUN_0048af30(int on);          // 0x11a, or 0x11b as it's off again
+    void FUN_0048b010(int on);          // 0x11d, or 0x11e
+    void LS_00487cb0();                 // the buildings' tab chosen, if it has a page
+    void LS_00487cd0();                 // the units with lists',
+    void LS_00487cf0();                 // the vehicles'
     int FUN_00491f80(BYTE **out, Class_0072dd94 *command, Class_0072b384 *objects);     // encoded:
                                         // how many bytes
     BYTE FUN_00492340(Type_00491420 *last, Type_00491420 *changed);     // what's selected
