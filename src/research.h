@@ -397,6 +397,7 @@ struct Type_0046e880 {
         field_8 = 0;
         field_28 = -1;
     }
+    Type_0046e880 *FUN_0046b960();      // the constructor, out of line: every field
 };
 
 // A player's research queue (the shape of MFC's CArray, vtable 0x730a48;
@@ -409,6 +410,9 @@ public:
     virtual int FUN_00473f60(int a);
     virtual Class_00730a48 *FUN_0046bd70(unsigned flags);  // the deleting destructor
 
+    static const Vftable vftable;
+
+    void FUN_00474a60();                // the destructor
     void FUN_00474800(int size, int grow, int a);   // MFC's SetSize
     // MFC's Add, inline
     __forceinline void add(const Type_0046e880 &entry)

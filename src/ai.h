@@ -8,6 +8,7 @@
 
 #include "array.h"
 #include "counted.h"
+#include "part.h"
 #include "research.h"
 #include "params.h"
 
@@ -36,17 +37,6 @@ class Class_0073abd0 { public: static const Vftable vftable; };
 class Class_0073abe0 { public: static const Vftable vftable; };
 class Class_0073abf0 { public: static const Vftable vftable; };
 class Class_0073ac00 { public: static const Vftable vftable; };
-
-// An array's constructor, inline: empty
-template <class A>
-__forceinline void construct_array(A *array)
-{
-    array->field_4 = 0;
-    array->field_10 = 0;
-    array->field_c = 0;
-    array->field_8 = 0;
-    set_vftable(array, &A::vftable);
-}
 
 // What Class_0073aa64 knows of the parameter entries it could research
 // (0x575620 goes through the groups by type: 0x5751d0, 0x575520, 0x574ea0,
@@ -332,7 +322,6 @@ public:
     int FUN_00576920(int id, int role);
     void FUN_00576e90();                // 0x5759f0 for each of its 14
     void FUN_00576eb0(int item);        // a research item the player now has
-    int FUN_0046c620();                 // a reference given up: how many are left
     int FUN_00576ee0(int player);       // whether it takes the player's offer of an
                                         // alliance (0x470000, SetAlly's)
     void FUN_00576f50(Class_0072b6fc *unit, int slot, unsigned *first, unsigned *second,
@@ -633,35 +622,11 @@ public:
     int field_10;                       // the step it grows by
 };
 
-// Orders' objects, a part's +0xf4 too
-class Class_0072b384 {
-public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_004159c0(Class_0073d078 *stream);
-    virtual int FUN_00474150(Class_0073d078 *stream);
-    virtual Class_0072b384 *FUN_00404790(unsigned flags);  // the deleting destructor
-
-    static const Vftable vftable;
-
-    __forceinline void construct()
-    {
-        construct_array(this);
-    }
-
-    void FUN_0056cee0(int size, int grow, int release);     // Class_0072bcd4's
-
-    typedef Class_0073d150 *Element;
-    Class_0073d150 **field_4;           // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
-};
-
 // What a player's part in a level makes at +0x12c (0x2cc bytes;
 // constructor 0x579570, given the part)
 class Class_0073ab3c : public Class_0073d16c {
 public:
-    virtual int FUN_0057a430();         // its tick
+    virtual int FUN_0057a430(int a);    // its tick
 
     static const Vftable vftable;
 
@@ -675,6 +640,7 @@ public:
     Class_0073ab3c *FUN_00579570(Class_00733b90 *part); // the constructor
     Class_0073ab3c *FUN_00578b10();     // the same, for a stream to fill
     void FUN_00579c80(Type_006ce670 *script);   // its script set, and told its part
+    void FUN_00579ca0(Class_0073a940 *level);   // a level gone
     int FUN_0057a420();                 // whether the computer doesn't play it
 
     // Buildings

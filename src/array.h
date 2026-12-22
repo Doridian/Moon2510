@@ -404,6 +404,17 @@ public:
     int field_10;                       // the step it grows by
 };
 
+// An array made empty
+template <class A>
+__forceinline void construct_array(A *array)
+{
+    array->field_4 = 0;
+    array->field_10 = 0;
+    array->field_c = 0;
+    array->field_8 = 0;
+    set_vftable(array, &A::vftable);
+}
+
 // The map's grid: 64 by 64 cells of four tiles each way, each an array of
 // the objects in it (0 while it has none); by y * 64 + x
 const int GRID_WIDTH = 64;

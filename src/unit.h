@@ -510,7 +510,7 @@ public:
     virtual int FUN_0040df50(Class_00733594 *list);
     virtual void FUN_005463a0_s346(Class_0072dd94 *command);  // a command given: the Command* natives'
     virtual int FUN_0049bd90_s347();
-    virtual int FUN_0040df70();  // arguments unknown
+    virtual int FUN_0040df70(Class_0072dd94 *command);  // a command carried out
     virtual void FUN_0040e4b0(Class_0072dd94 *command, int done);
     virtual int FUN_00547ac0_s350(int a);
     virtual int FUN_00415120();
@@ -612,7 +612,7 @@ public:
     void FUN_004109a0(Class_0072b6fc *other);   // it has destroyed the other
     void FUN_00410b20(int number, int a, int b);    // a weapon's slot 18, by number
     int FUN_00410b80(int column);       // a value of its rank's (0x75e178)
-    int FUN_00410c30();                // +0xce
+    int FUN_00410c30();                 // +0xce: 0, 1 or 2, a command 7's kind (0x4ca340)
     int FUN_00410c90();                 // whether its player has a better shield for it
     int FUN_00410cf0();                 // that shield's entry, or -1
     int FUN_00411280();                 // whether its player has a better weapon for it
@@ -921,7 +921,7 @@ public:
     virtual int FUN_004c14c0(int a);
 
     static const Vftable vftable;
-
+    Class_00733594 *FUN_004c12d0();     // the constructor
     void FUN_004c6b00(int bits);        // 0x4c40e0 hands it bits 5 to 7
     void FUN_004c23d0(int index);       // 0x4c68b0's
     void FUN_004c3840(int a, int b, int c);   // 0x4c6220's
@@ -932,7 +932,7 @@ public:
                                         // in the list 0, 0 as it's set
     int FUN_004c1880(GUID script);      // the command 0x123's
     // What it is by the values of its units (src/unitlist.cpp)
-    void FUN_004c1560(int entry, int a);
+    void FUN_004c1560(int entry, int number);
     void FUN_004c1820(int which);       // one of the two scripts of its own
     void FUN_004c19a0(GUID *id);        // the script's id, or 0
     void FUN_004c2820(int a);           // each one's slot 346
@@ -950,7 +950,6 @@ public:
     int FUN_004c6730();                 // the first one's tile
     int FUN_004c6750();
     int FUN_004c6770();
-    Class_00733594 *FUN_004c12d0();     // the constructor
     void FUN_004c1390();                // the destructor
     void FUN_004c2860();                // the slowest speeds found
     int FUN_004c32c0(int slot, Type_006fe590 *out);     // a handler's text, if it has one

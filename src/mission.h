@@ -115,10 +115,8 @@ struct Type_005718c0 {
     int field_14;
     int field_18;
     BYTE unknown_1c[4];
-    int field_20;
-    int field_24;
-    int field_28;
-    int field_2c[4];                    // 0x571ec0's
+    int field_20[7];                    // times from its level to another, and from the
+                                        // fourth 0x571ec0's (0x472e90 indexes them as one)
 };
 
 // The campaign's script, running, with no owner (0x570c60 loads it from
@@ -139,6 +137,8 @@ extern "C" int DAT_00757134;
 // elements and how many
 extern "C" Type_005718c0 *DAT_009d091c;
 extern "C" int DAT_009d0920;
+// The entry of each level but the base's, by the level's index less one
+extern "C" int DAT_009d0930[3];
 
 // Bits of an entry set or cleared, if there's one at the index: inline in
 // the flag 1 natives

@@ -156,7 +156,7 @@ struct Listed {
 
 static __forceinline int next_shot(Class_0072dd6c *&list, int *index, Listed *)
 {
-    return List<ByDeleting>::next_live(list, *index);
+    return List<ByDeleting>::next_live_at(list, *index);
 }
 
 // Its shots ended, if it's firing, as its functions have it inline: the

@@ -19,8 +19,8 @@ public:
     // Copied and added to, out of line where the game calls these and inline
     // elsewhere (copy, add)
     Type_004127b0 *FUN_0042cb30(const Type_004127b0 *other);
-    void FUN_00413220(const Type_004127b0 *other);
     void FUN_00418d30(const Type_004127b0 *other);
+    void FUN_00413220(const Type_004127b0 *other);      // copied too, nothing returned
     __forceinline void copy(const Type_004127b0 &other)
     {
         field_0 = other.field_0;

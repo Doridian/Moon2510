@@ -286,7 +286,6 @@ extern "C" int DAT_007497ec;            // -1 for none
 extern "C" int DAT_009d08d4;
 extern "C" int DAT_009d08d8;            // with DAT_009d08dc, from 0x572310
 extern "C" int DAT_009d08dc;
-extern "C" int DAT_009d0930;
 extern "C" int DAT_009d08d0;            // EndMission's value, kept
 extern "C" int DAT_00767a40;
 extern "C" void __stdcall FUN_00657b80(const char *text);
@@ -309,7 +308,7 @@ extern "C" int __stdcall FUN_00571440(int)
         int all = DAT_009d08d8;
         DAT_009d08dc = 0;
         DAT_009d08d8 = 0;
-        DAT_009d0930 = -1;
+        DAT_009d0930[0] = -1;
         int levels = 0;
         for (int i = 0; i < 4; i++)
             if (DAT_00767aac[i])

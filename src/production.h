@@ -20,7 +20,7 @@ extern "C" Class_0073d078 *__stdcall FUN_006ff0e0(Class_0073d078 *stream, Type_0
 // A field read and written as its bytes, a text with its length ahead (0
 // for none, or an empty one)
 template <class T>
-__forceinline void read(Class_0073d078 *stream, T &field)
+static __forceinline void read(Class_0073d078 *stream, T &field)
 {
     stream->FUN_006f4590(&field, sizeof field);
 }
