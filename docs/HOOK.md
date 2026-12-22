@@ -1611,6 +1611,68 @@ calls, results and memory.
 So were the part's tick and 0x4caaa0, with faults inside their `__try`
 blocks and the C runtime's exception handler modelled.
 
+### The dialogs over a level: making, researching, allies, saving
+
+0x4f8000 to 0x524000 is the game's own dialogs, over the library's windows
+(`src/window.h`, `src/widgets.h`): their classes derive from
+`Class_0073b1bc`, each says its kind in slot 34, and their texts' keys name
+them (`translateConstructor*`, `translateResearches*`,
+`translateSaveLoad*`). `src/dialog.h` has them:
+
+| kind | class | what it is | where |
+| --- | --- | --- | --- |
+| 10, 11 | `Class_00734658`, its pages `Class_007346f0` | the construction and the production | 0x4f8210 to 0x50b490 |
+| 12, 13 | `Class_00734818`, `Class_007348b4` | the researches, a page for each kind | 0x50b520 to 0x510be0 |
+| 14 | `Class_00734a04` | the research tree | 0x511020 to 0x516ab0 |
+| 15 to 18 | `Class_00734abc` and on | the players: one to choose, the alliances, an offer of one, the money given | 0x516d10 to 0x519940 |
+| 19 to 21 | `Class_00734d1c`, `Class_00734db4`, `Class_00734e68` | a picture behind, the statistics, their pages | 0x519df0 to 0x5206d0 |
+| 22 | `Class_00734f14` | a game saved or loaded | 0x520750 to 0x5231e0 |
+| 23 | `Class_00734fbc` | the scripts to choose from | 0x5234d0 to 0x5236f0 |
+
+167 of its functions are ours, 142 of them matching. A dialog is made from
+a resource (0x627070) or a rectangle (0x626f20) and has a procedure like
+Windows' (0x629420 sets it): message 0 a command, 1 the dialog made, 2
+closed, 0x101 a key, 0x113 a timer, 0x115 a list scrolled, 0xfffffdd8
+another tab. What it doesn't take goes to 0x629760. Its static strings are
+looked up the first time through and let go of at exit
+(`src/dialogtext.h`).
+
+- `src/allies.cpp` (79): the players' dialogs and the scripts', the default
+  players' names (0x518410) and a text in a player's colour (0x5186e0). The
+  alliances have three lists that scroll and are chosen from together, and
+  buttons for what the player chosen can be made.
+- `src/savedialog.cpp` (27): the files by their titles, the last saved one
+  chosen to load. A question (0x5231e0) is asked before a file is replaced
+  or deleted, or loaded though the land has changed; 0x522610 looks for its
+  answer by the timer. A new file's number is one more than the greatest.
+  It pauses the game while it's open.
+- `src/statistics.cpp` (21): the parts' records (`Type_004c93a0`) copied
+  and sorted, five tabs; a page's numbers and bars grow for two seconds
+  after it's shown (0x51f080, 0x5204b0), each to what 0x51f140 finds. The
+  right button goes to the next tab.
+- `src/gamedialogs.cpp` (40): the construction's small functions; the
+  research list's and the tree's money (all the parts' that have labs) and
+  notice of a pause; the tree's scrolling, and its places, each with the
+  ones under it and a button while it's among those shown.
+
+The 25 equivalents do the same operations; `config/hooks.tsv` has each
+one's reason. Most are registers and scheduling. In 0x5173f0 it's the order
+of blocks, 0x5186e0 and 0x519e40 keep temporary strings in other slots, and
+0x50c830, 0x50c860 and 0x51a350 leave a loop over the pages without the
+original's extra 0.
+
+Not done: the construction's lists and pages (0x4f8210 to 0x50a480), the
+research pages' drawing, the tree's making (0x511690, 0x513f50, 0x515380,
+0x515ea0) and queue (0x5168b0, 0x5169c0), the statistics' pages made
+(0x51a040, 0x51a880, 0x51b3c0, 0x51f460, 0x51f5f0), the save dialog's lists
+(0x520a70, 0x5210b0, 0x521530, 0x521ea0), and the lists of 0x516f10 and
+0x5236f0.
+
+Played by hand as well (a skirmish with the hook DLL): the construction,
+the research list and the tree opened and scrolled; an alliance offered; a
+game saved, replaced, deleted and loaded; the statistics, their tabs by the
+right button, and back to the menu.
+
 ### The meshes' readers
 
 `src/mesh.cpp`: the header every `.msh` starts with

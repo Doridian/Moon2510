@@ -200,13 +200,13 @@ public:
     void FUN_0048d390(int item);        // 0x117
     void FUN_0048d3f0(int item);        // 0x118
     void FUN_0048d450(int a, BYTE b);   // 0x105
-    void FUN_0048d4c0(BYTE a);          // 0x15
-    void FUN_0048de80(BYTE other);      // 0x11f: an alliance with the player offered
-    void FUN_0048def0(BYTE other);      // 0x11e: the player made neutral
-    void FUN_0048df60(BYTE other);      // 0x11d: and an enemy
-    void FUN_0048dfd0(BYTE other, BYTE accept);     // 0x120: the player's offer answered
-    void FUN_0048e050(BYTE a);          // 0x121
-    void FUN_0048e0b0(BYTE a, int b);   // 0x122
+    void FUN_0048d4c0(int a);          // 0x15
+    void FUN_0048de80(int other);      // 0x11f: an alliance with the player offered
+    void FUN_0048def0(int other);      // 0x11e: the player made neutral
+    void FUN_0048df60(int other);      // 0x11d: and an enemy
+    void FUN_0048dfd0(int other, int accept);     // 0x120: the player's offer answered
+    void FUN_0048e050(int a);          // 0x121
+    void FUN_0048e0b0(int a, int b);   // 0x122
     void FUN_0048e120(Type_0048e120 a); // 0x123
     void FUN_0048e1a0(int a);           // 0x126
     void FUN_0048e240(int a, int b);    // 0x11a

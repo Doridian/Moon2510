@@ -43,6 +43,10 @@ public:
     // The size; grow, unless -1, the step it grows by; release as the
     // goals' array's
     void FUN_004095a0(int size, int grow, int release);
+    Type_006fe590 *FUN_004961d0(int index);     // an element
+    __forceinline Type_006fe590 &at(int index) { return field_4[index]; }   // and inline
+
+    static const Vftable vftable;
 
     Type_006fe590 *field_4;             // the elements
     int field_8;                        // how many

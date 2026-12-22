@@ -2,8 +2,8 @@
 // references are at +4 (Class_0073d168, src/counted.h). Two families derive
 // from it: the controls (Class_0073badc: buttons, texts, bars, lists, tabs;
 // src/widgets.h) and the windows that hold them (Class_0073b1bc: the panels,
-// the dialogs and the tabs' pages, src/pages.h). A window's slot 34 gives
-// its kind, by number. The slots are written by tools/vtable.py; only what
+// src/pages.h, the dialogs, src/dialog.h, and the tabs' pages). A window's
+// slot 34 gives its kind, by number. The slots are written by tools/vtable.py; only what
 // our code reads is a field.
 #ifndef E2150_WINDOW_H
 #define E2150_WINDOW_H
@@ -422,8 +422,9 @@ public:
     int FUN_006278e0(int a);            // closed
     int FUN_00629220(Class_0073c8d0 *child);    // a child added to +0x54, taking its reference over
     int FUN_00629300(Class_0073c8d0 *child);    // and removed
-    int FUN_00626f20(int a, int b, Class_0073c898 *look);   // made
-    int FUN_00627070(int a, Class_0073c898 *look);
+    int FUN_00626f20(unsigned style, const RECT *rect, Class_0073c898 *look);   // made
+    int FUN_00627070(int resource, Class_0073c898 *look);   // from a dialog's resource, its
+                                        // controls too
 
     // The constructors: the second makes it at once
     Class_0073b1bc *FUN_00626d60();
@@ -625,6 +626,7 @@ public:
                      Class_0073c898 *look);     // made
     int FUN_00639730(int index, class Class_0073c5d0 *page, const char *name);  // a page added
     int FUN_00639cd0(int index);        // a page removed
+    Class_0073b1bc *FUN_004f8f20(int index);    // page(), out of line
     Class_0073c8d0 *FUN_00639ee0(int index);    // slot 7: the labels and the pages by turns
     Class_0073c8d0 *FUN_00639f60(int x, int y);         // slot 15
     int FUN_00639fe0(int x, int y, int keys);           // slot 16, the page's, as the next ones
@@ -662,63 +664,7 @@ public:
     Class_0073c8d0 *field_70;           // counted
 };
 
-// --- the dialogs, by their kind ---------------------------------------------
-
-// 10 (0x3f8 bytes; constructor 0x4f79b0)
-class Class_00734658 : public Class_0073b1bc {
-public:
-    void FUN_004f95f0(Class_0072c744 *building, int added);
-    void FUN_004f9be0(Class_0073d150 *object);  // one of the part's +0x30's or +0x284's added
-    void FUN_004f9c20(Class_0073d150 *object);  // and removed
-    void FUN_004f9c60(Class_0072c744 *building);    // a building added
-    void FUN_004f9c80(Class_00730aec *object, int what);    // a building changed
-    void FUN_004f9d80(int id);          // a production record added
-    void FUN_004f9da0(int id, int other, BYTE change);   // and changed
-    void FUN_004fa240(int item);        // a research item done
-    void FUN_004f8f40();
-    void FUN_004f9040();
-    int FUN_004f83b0();                 // whether its +0x68 is 0
-    int FUN_004f83c0();                 // whether it's 1
-
-    int field_68;
-    BYTE unknown_6c[0x3f8 - 0x6c];
-};
-
-// 12 (constructor 0x50b520)
-class Class_00734818 : public Class_0073b1bc {
-public:
-    void FUN_0050c830();                // the player's labs changed
-    void FUN_0050c860();
-    void FUN_0050c6b0();
-};
-
-// 14 (constructor 0x511500)
-class Class_00734a04 : public Class_0073b1bc {
-public:
-    void FUN_005168a0();                // the player's labs changed: a jump to 0x5168b0
-    void FUN_00516810(int item);        // a research item done
-    void FUN_00513bb0();
-    void FUN_00513cb0();
-};
-
-// 16 (constructor 0x517220)
-class Class_00734b54 : public Class_0073b1bc {
-public:
-    void FUN_00517740();
-};
-
-// 17 (constructor 0x518da0): an offer of an alliance
-class Class_00734bec : public Class_0073b1bc {
-public:
-    int FUN_0062f4c0();                 // its +0x68: the player who made it
-};
-
-// 18 (constructor 0x519270)
-class Class_00734c84 : public Class_0073b1bc {
-public:
-    void FUN_00519660();
-    int FUN_0062f4c0();                 // its +0x68
-};
+// The dialogs, by their kind (10 to 23), are in src/dialog.h
 
 // The panels, or 0: what the game has as text (its child 0x2112 the
 // console's); the money (0x2110 and 0x2111); the labs and factories; and the

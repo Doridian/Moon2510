@@ -606,6 +606,9 @@ extern "C" int __stdcall FUN_006f6150(const char *name);
 // isn't empty
 extern "C" Type_006fe590 *__stdcall FUN_006f5e50(Type_006fe590 *out, const char *directory,
                                                  const char *name, va_list arguments);
+// The same with the arguments themselves (src/statistics.cpp)
+extern "C" Type_006fe590 *__cdecl FUN_0051b160(Type_006fe590 *out, const char *directory,
+                                               const char *name, ...);
 // The stream opened for reading by such a name, formatted
 class Class_0073d0b4;
 extern "C" int __cdecl FUN_006f5980(Class_0073d0b4 *stream, const char *directory,
