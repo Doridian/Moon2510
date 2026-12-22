@@ -26,7 +26,7 @@ extern "C" void __stdcall FUN_00652a70(int a);
 extern "C" void __stdcall FUN_00652810(int a);
 extern "C" void __stdcall FUN_00652910(int a);
 extern "C" void __stdcall FUN_00652db0(int paused);
-extern "C" int __stdcall FUN_00657c20(const char *text, int a);     // the console's text shown
+extern "C" int __stdcall FUN_00657c20(const WCHAR *text, int a);    // the console's text shown
 extern "C" void __stdcall FUN_00699610(BYTE *message, int size);    // a message sent
 extern "C" void __stdcall FUN_00475e30(Class_007309d0 *ids);
 extern "C" int DAT_0076cbb0;            // whether the temperature's shown,

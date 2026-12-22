@@ -127,13 +127,14 @@ public:
     // number: 0 allied, 1 neutral, 2 enemies, 3 an alliance offered, 4 one
     // refused (as src/diplomacy.cpp passes them)
     void FUN_0048f790(int number, int other, int change);
-    void FUN_0048e460(Class_0073a940 *level, const char *text);
-    void FUN_0048e840(Class_0073a940 *level, int colour, const char *text);
+    void FUN_0048e460(Class_0073a940 *level, const WCHAR *text);
+    void FUN_0048e840(Class_0073a940 *level, int colour, const WCHAR *text);
     void FUN_004900c0(Type_006fe590 *out);      // the question whether the mission ends
     Class_00733b90 *FUN_0047e0a0();     // a player's part, its +8: 0x5884b0 acts for it alone
     void FUN_00489990(const Type_006fe590 &text);   // 0x5723f0's
-    void FUN_0048e690(Class_0073a940 *level, const Type_006fe590 &text);    // SetConsoleText's
-    void FUN_0048e990(Class_0073a940 *level, int colour, const Type_006fe590 &text);  // SetConsoleTextCol's
+    void FUN_0048e690(Class_0073a940 *level, const LSType_00715ff0 &text); // SetConsoleText's
+    void FUN_0048e990(Class_0073a940 *level, int colour, const LSType_00715ff0 &text);
+        // SetConsoleTextCol's
     void FUN_004895e0(Class_00733594 *unit, Class_0073d150 *object);   // 0x4c6130's
     int FUN_0047fe50(Class_0073d150 *object);       // 0x5b55a0's, with its flag set
     int FUN_0047fe00(Class_0073d150 *object);       // 0x5b55a0's, with it clear
@@ -349,7 +350,7 @@ public:
     BYTE unknown_29e[2];
     int field_2a0;                      // -1 at first
     Class_00735100 field_2a4;
-    Type_006fe590 field_2cc[4];         // the console's text, by level
+    LSType_00715ff0 field_2cc[4];       // the console's text, by level
     Class_00732ca4 field_2dc;
     Class_0073d150 *field_320;          // held
     unsigned field_324;                 // levels, by bit
@@ -371,7 +372,7 @@ public:
     unsigned field_374;                 // the weather shown, 0x80000000 for none
     unsigned field_378;
     unsigned field_37c;
-    Type_006fe590 field_380;
+    LSType_00715ff0 field_380;
     BYTE field_384;                     // the time shown, 0xff for none
     BYTE field_385;
     BYTE unknown_386[2];

@@ -25,7 +25,7 @@ extern "C" int DAT_00759f2c;            // the tick
 extern "C" unsigned DAT_00752078;       // bits: the panels shown
 
 extern "C" int FUN_0040b030();          // whether the game is paused
-extern "C" int __stdcall FUN_00657c20(const char *text, int a);     // the console's text shown
+extern "C" int __stdcall FUN_00657c20(const WCHAR *text, int a);    // the console's text shown
 extern "C" int __stdcall FUN_006595b0(const char *text);
 extern "C" void __stdcall FUN_005186e0(Type_006fe590 *text, int colour);    // in a colour,
 extern "C" void __stdcall FUN_00518410(Type_006fe590 *text, int race);      // or a race's
@@ -43,6 +43,18 @@ static inline int player_number(const Class_00733b90 *part)
 static __forceinline void share_static(Type_006fe590 &to, const Type_006fe590 &from)
 {
     Type_006fe590::Buffer *buffer = to.field_0;
+    if (buffer) {
+        buffer->field_0--;
+        if (!*(volatile unsigned *)&buffer->field_0)
+            FUN_0071e2bc(buffer);
+    }
+    to.field_0 = from.field_0;
+    to.field_0->field_0++;
+}
+
+static __forceinline void share_static(LSType_00715ff0 &to, const LSType_00715ff0 &from)
+{
+    LSType_00715ff0::Buffer *buffer = to.field_0;
     if (buffer) {
         buffer->field_0--;
         if (!*(volatile unsigned *)&buffer->field_0)
@@ -173,7 +185,7 @@ static __forceinline void show_again()
         DAT_00767a68->field_378 = 0x80000000;
         DAT_00767a68->field_384 = 0xff;
         DAT_00767a68->field_385 = 0xff;
-        Type_006fe590 empty;
+        LSType_00715ff0 empty;
         empty.init();
         share(DAT_00767a68->field_380, empty);
         empty.release();
@@ -449,22 +461,28 @@ void Class_00730f90::FUN_0048e370()
     set_window(field_33c, FUN_0051a040(1));
 }
 
-STATIC_STRING(DAT_0076c0f4, FUN_0048e660)
-STATIC_STRING(DAT_0076c0ec, FUN_0048e810)
-STATIC_STRING(DAT_0076c0e4, FUN_0048e960)
-STATIC_STRING(DAT_0076c0dc, FUN_0048ea20)
+// Its text is UTF-16 in Lost Souls: the cast goes when the players' names are too
+static __forceinline void colour_text(LSType_00715ff0 *text, int colour)
+{
+    FUN_005186e0((Type_006fe590 *)text, colour);
+}
+
+STATIC_TEXT(DAT_0076c0f4, FUN_0048e660)
+STATIC_TEXT(DAT_0076c0ec, FUN_0048e810)
+STATIC_TEXT(DAT_0076c0e4, FUN_0048e960)
+STATIC_TEXT(DAT_0076c0dc, FUN_0048ea20)
 extern "C" BYTE DAT_0076c0f8;
 extern "C" BYTE DAT_0076c0f0;
 extern "C" BYTE DAT_0076c0e8;
 extern "C" BYTE DAT_0076c0e0;
 
-void Class_00730f90::FUN_0048e460(Class_0073a940 *level, const char *text)
+void Class_00730f90::FUN_0048e460(Class_0073a940 *level, const WCHAR *text)
 {
     int index = level_index(level);
     START_STATIC(DAT_0076c0f4, DAT_0076c0f8, 1, FUN_0048e660)
     share_static(DAT_0076c0f4, field_2cc[index]);
     if (!text) {
-        Type_006fe590 empty;
+        LSType_00715ff0 empty;
         empty.init();
         share(field_2cc[index], empty);
         empty.release();
@@ -477,7 +495,7 @@ void Class_00730f90::FUN_0048e460(Class_0073a940 *level, const char *text)
     }
 }
 
-void Class_00730f90::FUN_0048e690(Class_0073a940 *level, const Type_006fe590 &text)
+void Class_00730f90::FUN_0048e690(Class_0073a940 *level, const LSType_00715ff0 &text)
 {
     int index = level_index(level);
     START_STATIC(DAT_0076c0ec, DAT_0076c0f0, 1, FUN_0048e810)
@@ -490,26 +508,26 @@ void Class_00730f90::FUN_0048e690(Class_0073a940 *level, const Type_006fe590 &te
     }
 }
 
-void Class_00730f90::FUN_0048e840(Class_0073a940 *level, int colour, const char *text)
+void Class_00730f90::FUN_0048e840(Class_0073a940 *level, int colour, const WCHAR *text)
 {
     START_STATIC(DAT_0076c0e4, DAT_0076c0e8, 1, FUN_0048e960)
     if (text)
         DAT_0076c0e4.assign(text);
     else {
-        Type_006fe590 empty;
+        LSType_00715ff0 empty;
         empty.init();
         share_static(DAT_0076c0e4, empty);
         empty.release();
     }
-    FUN_005186e0(&DAT_0076c0e4, colour);
+    colour_text(&DAT_0076c0e4, colour);
     FUN_0048e690(level, DAT_0076c0e4);
 }
 
-void Class_00730f90::FUN_0048e990(Class_0073a940 *level, int colour, const Type_006fe590 &text)
+void Class_00730f90::FUN_0048e990(Class_0073a940 *level, int colour, const LSType_00715ff0 &text)
 {
     START_STATIC(DAT_0076c0dc, DAT_0076c0e0, 1, FUN_0048ea20)
     share_static(DAT_0076c0dc, text);
-    FUN_005186e0(&DAT_0076c0dc, colour);
+    colour_text(&DAT_0076c0dc, colour);
     FUN_0048e690(level, DAT_0076c0dc);
 }
 
@@ -518,7 +536,7 @@ void Class_00730f90::FUN_0048e990(Class_0073a940 *level, int colour, const Type_
 STATIC_STRING(DAT_0076c0a0, FUN_0048f330)
 STATIC_STRING(DAT_0076c09c, FUN_0048f300)
 STATIC_STRING(DAT_0076c094, FUN_0048f4a0)
-STATIC_STRING(DAT_0076c08c, FUN_0048f760)
+STATIC_TEXT(DAT_0076c08c, FUN_0048f760)
 extern "C" BYTE DAT_0076c0a4;
 extern "C" BYTE DAT_0076c098;
 extern "C" BYTE DAT_0076c090;
@@ -582,13 +600,13 @@ void Class_00730f90::FUN_0048f560(int paused, int a)
     if (paused) {
         START_STATIC(DAT_0076c08c, DAT_0076c090, 1, FUN_0048f760)
         if (DAT_0076c08c.field_0->field_8 == 0)
-            DAT_00757544(&DAT_0076c08c, "translatePauseMode");
-        Type_006fe590 text;
+            look_up_text(&DAT_0076c08c, "translatePauseMode");
+        LSType_00715ff0 text;
         text.field_0 = DAT_0076c08c.field_0;
         text.field_0->field_0++;
         int bits = DAT_00a3ea10;
         if (bits & 4 && (~bits & 1 || field_3b0 || a)) {
-            text.assign("<l4>");
+            text.assign(L"<l4>");
             text.append(DAT_0076c08c.field_0->field_c);
         }
         FUN_00657c20(text.field_0->field_c, 1);
@@ -1252,7 +1270,20 @@ static __forceinline void append_again(Type_006fe590 &to, const char *text)
     buffer->field_8 += length;
 }
 
-STATIC_STRING(DAT_0076c048, FUN_00490f60)
+static __forceinline void append_again(LSType_00715ff0 &to, const WCHAR *text)
+{
+    unsigned length = lstrlenW(text);
+    if (!to.field_0)
+        to.FUN_006fe5c0(length);
+    else if (to.field_0->field_0 > 1 || to.field_0->field_4 < to.field_0->field_8 + length)
+        to.FUN_006fe5c0(to.field_0->field_8 + length);
+    LSType_00715ff0::Buffer *buffer = to.field_0;
+    memcpy(buffer->field_c + buffer->field_8, text, length * sizeof(WCHAR));
+    buffer->field_c[buffer->field_8 + length] = 0;
+    buffer->field_8 += length;
+}
+
+STATIC_TEXT(DAT_0076c048, FUN_00490f60)
 extern "C" BYTE DAT_0076c04c;
 
 // The weather, the time and the console's text unknown, and shown again;
@@ -1263,7 +1294,7 @@ void Class_00730f90::FUN_00490d60()
     field_378 = 0x80000000;
     field_384 = 0xff;
     field_385 = 0xff;
-    Type_006fe590 empty;
+    LSType_00715ff0 empty;
     empty.init();
     share(field_380, empty);
     empty.release();
@@ -1271,13 +1302,13 @@ void Class_00730f90::FUN_00490d60()
     if (FUN_0040b030()) {
         START_STATIC(DAT_0076c048, DAT_0076c04c, 1, FUN_00490f60)
         if (DAT_0076c048.field_0->field_8 == 0)
-            DAT_00757544(&DAT_0076c048, "translatePauseMode");
-        Type_006fe590 text;
+            look_up_text(&DAT_0076c048, "translatePauseMode");
+        LSType_00715ff0 text;
         text.field_0 = DAT_0076c048.field_0;
         text.field_0->field_0++;
         int bits = DAT_00a3ea10;
         if (bits & 4 && (~bits & 1 || field_3b0)) {
-            text.assign("<l4>");
+            text.assign(L"<l4>");
             append_again(text, DAT_0076c048.field_0->field_c);
         }
         FUN_00657c20(text.field_0->field_c, 1);

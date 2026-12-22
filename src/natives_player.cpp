@@ -139,7 +139,8 @@ extern "C" void __stdcall SetName(Class_00733b90 *player, const char *name)
     if (player && name) {
         Class_00730a1c *whole = player->field_8;
         if (whole)
-            whole->FUN_0046ddc0(FUN_006eda90(name));
+            // the cast goes when a player's name is UTF-16
+            whole->FUN_0046ddc0((const char *)FUN_006eda90(name));
         return;
     }
     ReportScriptError_S(DAT_00749dc0, player, name);
@@ -448,7 +449,7 @@ extern "C" int DAT_00745420;            // 2: Defeat shows its text with 0x69997
 extern "C" void __stdcall FUN_006958c0(int a);
 extern "C" void __stdcall FUN_00699970(const char *text);
 extern "C" void __stdcall FUN_00657b80(const char *text);
-extern "C" class Class_0073b1bc *__stdcall FUN_006279d0(const char *text, int a, int b, int c, int d, int e, int f);
+extern "C" class Class_0073b1bc *__stdcall FUN_006279d0(const WCHAR *text, int a, int b, int c, int d, int e, int f);
 
 // The player defeated, once (the AI's bit 0 at +0x1c4): for the part the
 // game object gives, its mission's +0x78 cleared and a text shown; for the
@@ -474,7 +475,7 @@ extern "C" void __stdcall Defeat(Class_00733b90 *player)
         } else {
             Class_00730a1c *owner = player->field_8;
             if (owner && !DAT_00767a68->field_334) {
-                Type_006fe590 text;
+                LSType_00715ff0 text;
                 text.init();
                 FUN_006fead0(&text, DAT_00749d64, owner->FUN_0046de30(), 0);
                 FUN_006279d0(text.field_0->field_c, 0, 0, 0, 0, 0, 1);

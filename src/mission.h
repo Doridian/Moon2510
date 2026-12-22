@@ -22,7 +22,7 @@ public:
     void FUN_005b5870(int size, int grow, int release);
 
     struct {
-        Type_006fe590 field_0;          // its text: RegisterGoal's
+        LSType_00715ff0 field_0;        // its text: RegisterGoal's
         int field_4;                    // a goal's state: SetGoalState's, 0 to 2
         int field_8;                    // EnableGoal's
     } *field_4;                         // the elements
@@ -31,8 +31,8 @@ public:
     int field_10;                       // the step: 0 for an eighth of the size, 4 to 1024
 };
 
-// The briefings' array (0x14 bytes, embedded; vtable 0x734fac): game
-// strings, which FUN_004095a0 resizes
+// An array of strings of bytes (0x14 bytes, embedded; vtable 0x734fac),
+// which FUN_004095a0 resizes: the save dialog's files
 class Class_00734fac {
 public:
     virtual void FUN_00404110();
@@ -49,6 +49,29 @@ public:
     static const Vftable vftable;
 
     Type_006fe590 *field_4;             // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step
+};
+
+// The briefings' array (0x14 bytes, embedded): UTF-16 strings, which
+// FUN_004095a0 resizes
+class LSClass_00751158 {
+public:
+    virtual void FUN_00404110();
+    virtual int LS_005264a0(int a);
+    virtual int LS_00526130(int a);
+    virtual LSClass_00751158 *LS_00526e90(unsigned flags);  // the deleting destructor
+
+    // The size; grow, unless -1, the step it grows by; release as the
+    // goals' array's
+    void FUN_004095a0(int size, int grow, int release);
+    LSType_00715ff0 *FUN_004961d0(int index);   // an element
+    __forceinline LSType_00715ff0 &at(int index) { return field_4[index]; } // and inline
+
+    static const Vftable vftable;
+
+    LSType_00715ff0 *field_4;           // the elements
     int field_8;                        // how many
     int field_c;                        // room for how many
     int field_10;                       // the step
@@ -82,8 +105,8 @@ public:
     void FUN_005b5580(Class_00730aec *a);
     int FUN_005b54f0(int a, int player);
 
-    Type_006fe590 *FUN_00624580(int index);     // a briefing (src/briefing.cpp)
-    Type_006fe590 *FUN_00624ab0(int index);     // and a goal's text
+    LSType_00715ff0 *FUN_00624580(int index);     // a briefing (src/briefing.cpp)
+    LSType_00715ff0 *FUN_00624ab0(int index);     // and a goal's text
 
     int field_4;                        // the references
     Class_00733b90 *field_8[16];        // the players' parts in its level, by number
@@ -92,7 +115,7 @@ public:
                                         // destroyed with the mission (0x5901d0)
     Class_0073a940 *field_4c;           // its level
     Class_0073ac34 field_50;            // the goals
-    Class_00734fac field_64;            // the briefings: AddBriefing's
+    LSClass_00751158 field_64;           // the briefings: AddBriefing's
     int field_78;                       // EndMission's, EnableEndMissionButton_872's; 1 at first
     unsigned field_7c;                  // bit 0: EnableEndMissionButton's
     BYTE unknown_80[0x94 - 0x80];

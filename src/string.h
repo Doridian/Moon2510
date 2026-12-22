@@ -4,6 +4,7 @@
 #ifndef E2150_STRING_H
 #define E2150_STRING_H
 
+#include <windows.h>
 #include <string.h>
 #include <stdarg.h>
 
@@ -236,9 +237,242 @@ __forceinline Type_006fe590 *Type_006fe590::give_part(Type_006fe590 *out)
     return out;
 }
 
+// Lost Souls' other string, for what is shown: the same in UTF-16, named
+// after 0x715ff0, which makes a buffer. Where the two have the same code
+// the linker kept one of it.
+class LSType_00715ff0 {
+public:
+    // 0x10 bytes and the room (0x6f32e0); the last reference frees it
+    struct Buffer {
+        unsigned field_0;               // the references
+        unsigned field_4;               // the room, in characters
+        unsigned field_8;               // the length
+        WCHAR field_c[1];                // the characters, and a 0 after them
+
+        // A reference let go, and whether that was the last: the game's
+        // inline functions, where the code tests what it has just stored
+        void less() { --field_0; }
+        bool unused() const { return field_0 == 0; }
+    };
+
+    // No constructor or destructor of ours: an element of an unnamed struct
+    // can't have them. A string made in a function is set up with init (a
+    // reference to the empty one) and let go with release, as the game does
+    // inline.
+    __forceinline void init();
+    __forceinline void release();
+    __forceinline void destroy();       // its destructor: let go of, and 0
+
+    void FUN_006fe590(unsigned length);     // a buffer of this length: only while there's none
+    __forceinline void make(const WCHAR *text);  // a string of the text, made inline (below)
+
+    // Characters added at the end, inline wherever the game does it: a buffer
+    // of its own with room first if this one is shared or too small
+    __forceinline void append(const WCHAR *text, unsigned length)
+    {
+        if (!field_0)
+            FUN_006fe5c0(length);
+        else if (field_0->field_0 > 1 || field_0->field_4 < field_0->field_8 + length)
+            FUN_006fe5c0(field_0->field_8 + length);
+        Buffer *buffer = field_0;
+        unsigned &end = buffer->field_8;
+        memcpy(buffer->field_c + end, text, length * sizeof(WCHAR));
+        buffer->field_c[end + length] = 0;
+        end += length;
+    }
+    __forceinline void append(const WCHAR *text) { append(text, lstrlenW(text)); }
+    __forceinline void append(WCHAR c) { append(&c, 1); }
+    void FUN_006fe5c0(unsigned room);       // a buffer with this room, the characters kept
+    void FUN_006fe660(unsigned room);       // an empty buffer with this room, the old one let go
+
+
+    __forceinline void make(const WCHAR *text, unsigned length); // the same of length characters
+    __forceinline void copy(const LSType_00715ff0 *other)     // a new one sharing the other's buffer
+    {
+        field_0 = other->field_0;
+        field_0->field_0++;
+    }
+    __forceinline void ref(const LSType_00715ff0 *other);     // set to share the other's buffer
+    __forceinline LSType_00715ff0 *give(LSType_00715ff0 *out);  // returned by value into out
+    LSType_00715ff0 *FUN_00624a90(const LSType_00715ff0 *other);    // the copy constructor
+    __forceinline LSType_00715ff0 *give_part(LSType_00715ff0 *out); // the same, in the parts below
+
+    // The text copied in, inline wherever the game assigns one: a buffer of
+    // its own first if this one is shared or too small
+    __forceinline void assign(const WCHAR *text)
+    {
+        unsigned length = lstrlenW(text);
+        if (!field_0)
+            FUN_006fe590(length);
+        else if (field_0->field_0 > 1 || field_0->field_4 < length)
+            FUN_006fe660(field_0->field_8 + length);
+        Buffer *buffer = field_0;
+        memcpy(buffer->field_c, text, length * sizeof(WCHAR));
+        buffer->field_8 = length;
+        buffer->field_c[length] = 0;
+    }
+
+    // One character copied in, the same way
+    __forceinline void assign(WCHAR c)
+    {
+        if (!field_0)
+            FUN_006fe590(1);
+        else if (field_0->field_0 > 1 || field_0->field_4 < 1)
+            FUN_006fe660(field_0->field_8 + 1);
+        Buffer *buffer = field_0;
+        memcpy(buffer->field_c, &c, sizeof(WCHAR));
+        buffer->field_8 = 1;
+        buffer->field_c[1] = 0;
+    }
+
+    // Whether it's this text
+    __forceinline int is(const WCHAR *text) const
+    {
+        if (lstrlenW(text) != field_0->field_8)
+            return 0;
+        return lstrcmpW(field_0->field_c, text) == 0;
+    }
+
+    // The characters, made its own first if the buffer is shared: inline
+    // wherever the game takes one to write (the operator [] that isn't
+    // const)
+    WCHAR *own()
+    {
+        if (field_0->field_0 > 1)
+            FUN_006fe5c0(field_0->field_8);
+        return field_0->field_c;
+    }
+
+    // One of them, in the same way
+    __forceinline WCHAR &own_char(int index)
+    {
+        if (field_0->field_0 > 1)
+            FUN_006fe5c0(field_0->field_8);
+        return field_0->field_c[index];
+    }
+
+    __forceinline const WCHAR *chars() const { return field_0->field_c; }
+
+    // Whether it has no characters, inline
+    int is_empty()
+    {
+        if (field_0 && field_0->field_8)
+            return 0;
+        return 1;
+    }
+
+    // Let go of, another's text shared, a text copied in, the characters
+    void FUN_0051a310();
+    LSType_00715ff0 *FUN_00535370(const LSType_00715ff0 *other);
+    LSType_00715ff0 *FUN_005365a0(const WCHAR *text);
+    const WCHAR *FUN_005354d0();
+
+    Type_006fe590 *LS_00717cd0(Type_006fe590 *out) const;    // as bytes in the code page, into out
+
+    Buffer *field_0;
+};
+
+// A new string of the text: the game's inline constructor from text, which
+// makes its buffer at once (0x5723f0)
+__forceinline void LSType_00715ff0::make(const WCHAR *text)
+{
+    unsigned length = lstrlenW(text);
+    FUN_006fe590(length);
+    Buffer *buffer = field_0;
+    memcpy(buffer->field_c, text, length * sizeof(WCHAR));
+    buffer->field_8 = length;
+    buffer->field_c[length] = 0;
+}
+
+__forceinline void LSType_00715ff0::make(const WCHAR *text, unsigned length)
+{
+    FUN_006fe590(length);
+    Buffer *buffer = field_0;
+    memcpy(buffer->field_c, text, length * sizeof(WCHAR));
+    buffer->field_8 = length;
+    buffer->field_c[length] = 0;
+}
+
+// The empty string, which new ones share
+extern "C" LSType_00715ff0 LSDAT_0077ade0;
+
+__forceinline void LSType_00715ff0::init()
+{
+    field_0 = LSDAT_0077ade0.field_0;
+    field_0->field_0++;
+}
+
+__forceinline void LSType_00715ff0::release()
+{
+    Buffer *buffer = field_0;
+    if (buffer) {
+        buffer->field_0--;
+        if (buffer->field_0 == 0)
+            FUN_0071e2bc(buffer);
+    }
+}
+
+__forceinline void LSType_00715ff0::destroy()
+{
+    release();
+    field_0 = 0;
+}
+
+__forceinline void LSType_00715ff0::ref(const LSType_00715ff0 *other)
+{
+    release();
+    copy(other);
+}
+
+// A local string returned: copied to the caller's, then let go of
+__forceinline LSType_00715ff0 *LSType_00715ff0::give(LSType_00715ff0 *out)
+{
+    out->field_0 = field_0;
+    out->field_0->field_0++;
+    release();
+    return out;
+}
+
+__forceinline LSType_00715ff0 *LSType_00715ff0::give_part(LSType_00715ff0 *out)
+{
+    out->field_0 = field_0;
+    out->field_0->field_0++;
+    if (field_0) {
+        field_0->less();
+        if (field_0->unused())
+            FUN_0071e2bc(field_0);
+    }
+    return out;
+}
+
+// A number as UTF-16 text in this radix: the C library's _itow
+extern "C" WCHAR *__cdecl LS_00736e3c(int value, WCHAR *text, int radix);
+
+// Set to another, sharing its buffer: its operator =; and whether it's the
+// same as a text (production.h has them for the strings of bytes)
+__forceinline void share(LSType_00715ff0 &to, const LSType_00715ff0 &from)
+{
+    to.release();
+    to.field_0 = from.field_0;
+    to.field_0->field_0++;
+}
+static __forceinline int same(const LSType_00715ff0 &a, const WCHAR *text)
+{
+    if (lstrlenW(text) != a.field_0->field_8)
+        return 0;
+    return lstrcmpW(a.field_0->field_c, text) == 0;
+}
+
 // A string's text from the language table, by its key (the pointer's
 // function, set elsewhere): 1 if it's there
 extern "C" int (__stdcall *DAT_00757544)(Type_006fe590 *out, const char *key);
+
+// Lost Souls' texts are UTF-16: the function's own type changes once all its
+// callers do, and until then this has the cast for those that have
+static __forceinline int look_up_text(LSType_00715ff0 *out, const char *key)
+{
+    return DAT_00757544((Type_006fe590 *)out, key);
+}
 
 // The function's own setting (0x6ee3e0 sets 0x6edd60 with it), and the one
 // before: the text is the key
@@ -250,11 +484,11 @@ extern "C" Type_006fe590 *__stdcall FUN_006ff6a0(Type_006fe590 *out, const Type_
 extern "C" Type_006fe590 *__stdcall FUN_006ff780(Type_006fe590 *out, const char *a, const Type_006fe590 *b);
 
 // The text kept for a key (the language table's, or the key itself)
-extern "C" const char *__stdcall FUN_006eda90(const char *key);
+extern "C" const WCHAR *__stdcall FUN_006eda90(const char *key);
 
 // Text to a string: the first through the language table (0x757544's
 // function), the others after it as they are, up to a 0
-extern "C" void __cdecl FUN_006fead0(Type_006fe590 *out, const char *first, ...);
+extern "C" void __cdecl FUN_006fead0(LSType_00715ff0 *out, const char *first, ...);
 
 // A string formatted (the string's Format: printf's)
 extern "C" void __cdecl FUN_00408c50(Type_006fe590 *out, const char *format, ...);

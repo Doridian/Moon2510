@@ -320,7 +320,7 @@ extern "C" void __stdcall RegisterGoal_862(Class_0073ac24 *mission, int goal, co
         return;
     }
     grow_goals(mission, goal);
-    Type_006fe590 &text = mission->field_50.field_4[goal].field_0;
+    LSType_00715ff0 &text = mission->field_50.field_4[goal].field_0;
     text.assign(FUN_006eda90(key));
 }
 
@@ -672,9 +672,9 @@ extern "C" const char DAT_0074a744[];   // SetConsoleText
 extern "C" void __stdcall SetConsoleText(Class_0073ac24 *mission, const char *key)
 {
     if (mission) {
-        Type_006fe590 text;
+        LSType_00715ff0 text;
         text.init();
-        DAT_00757544(&text, key);
+        look_up_text(&text, key);
         DAT_00767a68->FUN_0048e690(mission->field_4c, text);
         text.release();
     } else
@@ -865,9 +865,9 @@ extern "C" const char DAT_0074a754[];   // SetConsoleTextCol
 extern "C" void __stdcall SetConsoleTextCol(Class_0073ac24 *mission, int colour, const char *key)
 {
     if (mission) {
-        Type_006fe590 text;
+        LSType_00715ff0 text;
         text.init();
-        DAT_00757544(&text, key);
+        look_up_text(&text, key);
         DAT_00767a68->FUN_0048e990(mission->field_4c, colour, text);
         text.release();
     } else

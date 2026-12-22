@@ -444,11 +444,13 @@ struct Type_004939c0 {
 // makes them). The count is read again after it's written, which volatile
 // is for.
 
-#define STATIC_STRING(string, destroyed)                                        \
-    extern "C" Type_006fe590 string;                                            \
+#define STATIC_STRING(string, destroyed) STATIC_STRING_OF(Type_006fe590, string, destroyed)
+#define STATIC_TEXT(string, destroyed) STATIC_STRING_OF(LSType_00715ff0, string, destroyed)
+#define STATIC_STRING_OF(type, string, destroyed)                               \
+    extern "C" type string;                                                     \
     extern "C" void destroyed()                                                 \
     {                                                                           \
-        Type_006fe590::Buffer *buffer = string.field_0;                         \
+        type::Buffer *buffer = string.field_0;                                  \
         if (buffer) {                                                           \
             buffer->field_0--;                                                  \
             if (!*(volatile unsigned *)&buffer->field_0)                        \

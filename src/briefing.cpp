@@ -31,8 +31,8 @@ extern "C" const char DAT_00751d20[];   // ShowBriefing
 extern "C" const char DAT_00747eac[];   // the format of a number out of a count
 
 // A string passed by value: a copy, which who gets it lets go of
-struct Passed_briefing : public Type_006fe590 {
-    __forceinline Passed_briefing(const Type_006fe590 &text)
+struct Passed_briefing : public LSType_00715ff0 {
+    __forceinline Passed_briefing(const LSType_00715ff0 &text)
     {
         *(Buffer *volatile *)&field_0 = 0;
         field_0 = text.field_0;
@@ -41,8 +41,8 @@ struct Passed_briefing : public Type_006fe590 {
 };
 
 // The same by the copy constructor (0x624a90, below)
-struct Type_00624a90 : public Type_006fe590 {
-    Type_00624a90(const Type_006fe590 &text);
+struct Type_00624a90 : public LSType_00715ff0 {
+    Type_00624a90(const LSType_00715ff0 &text);
 };
 
 extern "C" int DAT_00a3c95c;            // how many goals are shown
@@ -174,9 +174,9 @@ extern "C" int __stdcall FUN_00624590(Class_0073b1bc *dialog, int text)
     made(&Class_0073b264::FUN_0062c570)->FUN_0062c660(DAT_00759e7c, 0x90000000, &rect, page,
                                                       0x558, DAT_00a3d2ec[LOOK_NEXT]);
     if ((unsigned)text > 1) {
-        Type_006fe590 own;
+        LSType_00715ff0 own;
         own.init();
-        DAT_00757544(&own, (const char *)text);
+        look_up_text(&own, (const char *)text);
         FUN_00624ad0(page, own);
         own.destroy();
         words.release();
@@ -292,20 +292,20 @@ extern "C" int __stdcall FUN_00624360(Class_0073b1bc *dialog, unsigned message, 
     return result;
 }
 
-Type_006fe590 *Class_0073ac24::FUN_00624580(int index)
+LSType_00715ff0 *Class_0073ac24::FUN_00624580(int index)
 {
     return &field_64.field_4[index];
 }
 
-Type_006fe590 *Class_0073ac24::FUN_00624ab0(int index)
+LSType_00715ff0 *Class_0073ac24::FUN_00624ab0(int index)
 {
     return &field_50.field_4[index].field_0;
 }
 
 // The copy constructor, out of line
-Type_006fe590 *Type_006fe590::FUN_00624a90(const Type_006fe590 *other)
+LSType_00715ff0 *LSType_00715ff0::FUN_00624a90(const LSType_00715ff0 *other)
 {
-    const Type_006fe590 *text = *(const Type_006fe590 *volatile *)&other;
+    const LSType_00715ff0 *text = *(const LSType_00715ff0 *volatile *)&other;
     *(Buffer *volatile *)&field_0 = 0;
     field_0 = text->field_0;
     field_0->field_0++;
