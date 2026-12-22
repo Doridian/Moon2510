@@ -41,7 +41,7 @@ static __forceinline void clear_mesh(Class_0073ae94 *&slot)
 // MFC's DestructElements for tips, and for meshes
 static __forceinline void destruct_tips(Class_0073c668 **tips, int count)
 {
-    for (; count--; tips++)
+    for (; count; count--, tips++)
         if (*tips)
             (*tips)->give_up();
 }
@@ -74,7 +74,7 @@ static __forceinline void set_window_called(Class_0073c668 *&slot, Class_0073c66
 }
 static __forceinline void destruct_tips_called(Class_0073c668 **tips, int count)
 {
-    for (; count--; tips++)
+    for (; count; count--, tips++)
         ((Type_006cde90 *)tips)->FUN_006cdeb0(0);
 }
 static __forceinline void empty_tips_called(Tips &tips)
@@ -616,7 +616,7 @@ static __forceinline void destroy_words(PageArray<int, Class_0072b6a0> &words)
 // Objects let go of, the array's room kept
 static __forceinline void destruct_objects(Class_0073d150 **objects, int count)
 {
-    for (; count--; objects++)
+    for (; count; count--, objects++)
         if (*objects)
             (*objects)->give_up();
 }
@@ -624,7 +624,7 @@ static __forceinline void empty_objects_called(Class_0072bcd4 &objects)
 {
     if (objects.field_8 > 0) {
         Type_00404820 *gone = (Type_00404820 *)objects.field_4;
-        for (int count = objects.field_8; count--; gone++)
+        for (int count = objects.field_8; count; count--, gone++)
             gone->FUN_00404820(0);
         objects.field_8 = 0;
     }
@@ -2104,7 +2104,7 @@ extern "C" PageArray<Type_00780ee4, Class_00734390> DAT_00780ee0;
 
 static __forceinline void destruct_places(Type_00780ee4 *places, int count)
 {
-    for (; count--; places++)
+    for (; count; count--, places++)
         places->destroy();
 }
 

@@ -30,6 +30,7 @@ IGNORES = TEXT + 0x100      # sets ecx before it reads it
 TAKES = TEXT + 0x120        # returns ecx
 READS = TEXT + 0x140        # returns its argument
 STORE = TEXT + 0x160        # writes COUNT
+PASSES = TEXT + 0x190       # calls TAKES
 KEEPS = TEXT + 0x180        # like IGNORES, called through MADE
 SETS = TEXT + 0x1A0         # writes 7 where its argument points
 NEARLY = TEXT + 0x1C0       # add eax, 1; mov edi, EMPTY: read out of step, a store to it
@@ -50,7 +51,7 @@ class MadeUpExe:
         code = {FUNCTION: function, IGNORES: b"\x83\xC9\xFF\xC3", TAKES: b"\x8B\xC1\xC3",
                 READS: b"\x8B\x44\x24\x04\xC3", STORE: b"\xA3" + d(COUNT) + b"\xC3",
                 KEEPS: b"\x83\xC9\xFF\xC3", SETS: b"\x8B\x44\x24\x04\xC7\x00" + d(7) + b"\xC3",
-                CALLER: b"\xC3", SELDOM: b"\x81\x3D" + d(COUNT) + d(0x12345) + b"\x75\x06\x8B\x44\x24\x04\x8B\x00\xC3", NEARLY: b"\x83\xC0\x01\xBF" + d(EMPTY) + b"\xC3"}
+                PASSES: call(PASSES, TAKES) + b"\xC3", CALLER: b"\xC3", SELDOM: b"\x81\x3D" + d(COUNT) + d(0x12345) + b"\x75\x06\x8B\x44\x24\x04\x8B\x00\xC3", NEARLY: b"\x83\xC0\x01\xBF" + d(EMPTY) + b"\xC3"}
         self.mem = bytearray(b"\xCC" * 0x1000 + b"\0" * (DATA + 0x100 - TEXT - 0x1000))
         for a, b in [*code.items(), (WORD, b"<l4>"), (OTHER, b"tran"), (COUNT, d(5)), (MADE, d(KEEPS)),
                      (TABLE, d(1) + d(2))]:
@@ -149,6 +150,8 @@ CASES: list[tuple[str, list[bytes | int], list[bytes | int], bool, bytes]] = [
      [b"\xB9" + d(1), b"\xFF\x15" + d(MADE), RET], [b"\xB9" + d(2), b"\xFF\x15" + d(MADE), RET], True, b""),
     ("but it is to one that reads it",
      [b"\xB9" + d(1), TAKES, RET], [b"\xB9" + d(2), TAKES, RET], False, b""),
+    ("and to one that hands it on to such a one",
+     [b"\xB9" + d(1), PASSES, RET], [b"\xB9" + d(2), PASSES, RET], False, b""),
     ("equal literals at different addresses are the same argument",
      [b"\x68" + d(WORD), READS, POP, ZERO, RET], [b"\x68" + d(LITERAL), READS, POP, ZERO, RET], True, b"<l4>\0"),
     ("different ones aren't",

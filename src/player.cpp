@@ -876,7 +876,7 @@ Class_00730a1c *Class_00730a1c::FUN_0046b990()
     field_170 = 0;
     field_174 = 0;
     Type_004127b0 *position = field_178;
-    for (i = 3; i--; position++)
+    for (i = 3; i; i--, position++)
         clear_position(position);
     for (i = 0; i < 20; i++)
         field_1ec[i] = 0;

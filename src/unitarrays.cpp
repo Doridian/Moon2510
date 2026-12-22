@@ -13,13 +13,13 @@
 // What the elements are let go of by
 static __forceinline void let_go_elements(Class_0073d150 **element, int count)
 {
-    for (; count--; element++)
+    for (; count; count--, element++)
         let_go(*element);
 }
 
 static __forceinline void let_go_elements(Type_0075e160 *element, int count)
 {
-    for (; count--; element++)
+    for (; count; count--, element++)
         let_go(element->field_0);
 }
 
@@ -60,7 +60,7 @@ static __forceinline void destroy(Class_0072b6dc *array)
     set_vftable(array, &Class_0072b6ec::vftable);
     if (array->field_4) {
         Type_0075e160 *element = array->field_4;
-        for (int count = array->field_8; count--; element++)
+        for (int count = array->field_8; count; count--, element++)
             if (element->field_0)
                 element->field_0->FUN_0040bb50();
         FUN_0071e2bc(array->field_4);
@@ -118,7 +118,7 @@ static __forceinline void destroy(Class_0072bcd4 *array)
         Class_0073d150 **element = array->field_4;
         int count = array->field_8;
         if (count != 0)
-            for (; count--; element++)
+            for (; count; count--, element++)
                 let_go(*element);
         FUN_0071e2bc(array->field_4);
         array->field_4 = 0;
@@ -134,13 +134,13 @@ extern "C" void FUN_00413630()
 // MFC's RemoveAll: the elements given back out of line, one by one
 static __forceinline void destruct(Type_0075e160 *element, int count)
 {
-    for (; count--; element++)
+    for (; count; count--, element++)
         ((Type_00404820 *)element)->FUN_00404820(0);
 }
 
 static __forceinline void destruct(Class_0072dd94 **element, int count)
 {
-    for (; count--; element++)
+    for (; count; count--, element++)
         ((Type_00404820 *)element)->FUN_00404820(0);
 }
 
@@ -350,7 +350,7 @@ Class_0072c744 *Class_0072b6fc::FUN_00413240(int kind)
     int left = DAT_0075a040.field_8;
     if (left > 0) {
         Class_0073d150 **element = DAT_0075a040.field_4;
-        for (; left--; element++)
+        for (; left; left--, element++)
             let_go(*element);
         DAT_0075a040.field_8 = 0;
     }
