@@ -486,6 +486,13 @@ extern "C" const Type_004e4970 *__stdcall FUN_004e47c0(const Class_00732cc0 *rec
     return 0;
 }
 
+// What the player builds now in an entry's place, or the entry itself
+static __forceinline int newest(int id)
+{
+    int now = DAT_00767a68->FUN_0047e0a0()->field_8->field_58->FUN_0052c0d0(id);
+    return now != -1 ? now : id;
+}
+
 // An entry's: a building's four more by its values 35, 37, 39 and 41
 extern "C" const Type_004e4970 *__stdcall FUN_004e4bd0(int id, Class_0073ae94 **meshes, int page)
 {
@@ -498,28 +505,28 @@ extern "C" const Type_004e4970 *__stdcall FUN_004e4bd0(int id, Class_0073ae94 **
     set_mesh(meshes[0], mesh);
     if ((values[0].word & 0x10101) == 0x10101) {
         if (values[35].word != -1) {
-            part = FUN_005ef7a0(values_of(values[35].word)[1].text);
+            part = FUN_005ef7a0(values_of(newest(values[35].word))[1].text);
             if (!part)
                 return look;
             set_mesh(meshes[1], part);
         } else
             clear_mesh(meshes[1]);
         if (values[37].word != -1) {
-            part = FUN_005ef7a0(values_of(values[37].word)[1].text);
+            part = FUN_005ef7a0(values_of(newest(values[37].word))[1].text);
             if (!part)
                 return look;
             set_mesh(meshes[2], part);
         } else
             clear_mesh(meshes[2]);
         if (values[39].word != -1) {
-            part = FUN_005ef7a0(values_of(values[39].word)[1].text);
+            part = FUN_005ef7a0(values_of(newest(values[39].word))[1].text);
             if (!part)
                 return look;
             set_mesh(meshes[3], part);
         } else
             clear_mesh(meshes[3]);
         if (values[41].word != -1) {
-            part = FUN_005ef7a0(values_of(values[41].word)[1].text);
+            part = FUN_005ef7a0(values_of(newest(values[41].word))[1].text);
             if (!part)
                 return look;
             set_mesh(meshes[4], part);
