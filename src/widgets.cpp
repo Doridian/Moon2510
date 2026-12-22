@@ -4,6 +4,7 @@
 #include <commctrl.h>
 #include "array.h"
 #include "globals.h"
+#include "looks.h"
 #include "controls.h"
 
 // The mouse, in eighths of a pixel, and the screen's size
@@ -14,7 +15,6 @@ extern "C" int DAT_00a3d23c;
 extern "C" float DAT_00a3d2dc;          // the dialogs' scale, down
 
 // The windows shown, the last the topmost
-extern "C" Class_0073b254 DAT_00a3d2b0;
 extern "C" Class_0073c8d0 *__stdcall FUN_00668150(int x, int y);    // the topmost at a point, or 0
 extern "C" void __stdcall FUN_00668980(Class_0073c8d0 *window);      // taken from them
 
@@ -469,50 +469,6 @@ Class_0073b5e8 *Class_0073b5e8::FUN_006309a0(unsigned flags)
     return this;
 }
 
-int Class_0073b5e8::FUN_00630a10(unsigned flags, const RECT *rect, Class_0073c8d0 *window, int id,
-                                 Class_0073c898 *look)
-{
-    if (!look)
-        look = DAT_00a3d2ec[17];
-    Class_0073c898 *full = DAT_00a3d2ec[*look->held_values(0, 2)];
-    unsigned where = in_pixels(flags);
-    if (!FUN_0062b080(bits(flags), rect, look, window, id, where))
-        return 0;
-    RECT whole = this->rect();
-    int start = width(look->held_piece(0, 3)) + field_20.left;
-    int end = field_20.right - width(look->held_piece(0, 4));
-    end -= start;
-    field_7c = end;
-    Class_0073c0b0 *part = new_part<Class_0073c0b0>();
-    take(field_68, part);
-    return part->put(this, start, whole.top, start, whole.bottom, full);
-}
-
-// The full part made again, as much of the bar as share
-__forceinline void Class_0073b5e8::fill(float share)
-{
-    RECT old = field_68->rect();
-    Class_0073c898 *look = field_68->field_1c;
-    Class_0073c0b0 *part = new_part<Class_0073c0b0>();
-    take(field_68, part);
-    part->put(this, old.left, old.top, (int)(field_7c * share + old.left), old.bottom, look);
-}
-
-void Class_0073b5e8::FUN_00630c60(int low, int high)
-{
-    field_6c = low;
-    field_70 = high;
-    fill((float)field_74 / (high - low));
-}
-
-void Class_0073b5e8::FUN_00630d40(int value)
-{
-    if (field_74 != value) {
-        field_74 = value;
-        fill((float)value / (field_70 - field_6c));
-    }
-}
-
 // --- controls with scroll bars ------------------------------------------------
 
 Class_0073c134 *Class_0073c134::FUN_00630e60()
@@ -614,6 +570,12 @@ int Class_0073c134::FUN_00631020(int low, int high)
     int first, last, value;
     if (!field_68 && (low < high || field_64 & 0x20000) && !(field_64 & 0x80000)) {
         Class_0073c898 *look = DAT_00a3d2ec[field_1c->called_values(0, 2)[0]];
+        Class_0073c898 *upright = DAT_00a3d2ec[field_1c->called_values(0, 2)[1]];
+        // None if there's no room for it
+        if (!field_6c && height(FUN_006676d0()) <= look->field_c)
+            return 0;
+        if (field_6c && height(FUN_006676d0()) <= upright->field_c + look->field_c)
+            return 0;
         rect.left = field_20.left + width(field_1c->piece(0, 3));
         rect.bottom = field_20.bottom - height(field_1c->piece(0, 2));
         if (field_6c)
@@ -682,13 +644,19 @@ int Class_0073c134::FUN_00631710(int low, int high)
     RECT rect = { 0, 0, 0, 0 };
     int first, last, value;
     if (!field_6c && (low < high || field_64 & 0x10000) && !(field_64 & 0x40000)) {
+        Class_0073c898 *across = DAT_00a3d2ec[field_1c->called_values(0, 2)[0]];
         Class_0073c898 *look = DAT_00a3d2ec[field_1c->called_values(0, 2)[1]];
-        rect.right = field_20.right - width(field_1c->piece(0, 4));
-        rect.top = field_20.top + height(field_1c->piece(0, 1));
-        if (field_68)
-            rect.bottom = field_68->field_20.top;
-        else
-            rect.bottom = field_20.bottom - height(field_1c->piece(0, 2));
+        // The bar across goes if there's no room for both
+        if ((!field_6c && height(FUN_006676d0()) <= across->field_c)
+            || (field_6c && height(FUN_006676d0()) <= look->field_c + across->field_c)) {
+            clear_slot_called(field_68);
+            clear_slot_called(field_70);
+        }
+        look = DAT_00a3d2ec[field_1c->called_values(0, 2)[1]];
+        FUN_006676d0();
+        if (height(FUN_006676d0()) < look->field_c)
+            clear_slot_called(field_68);
+        rect = FUN_006676d0();
         rect.left = rect.right - look->field_8;
         take_called(field_6c, (Class_0073b7fc *)new_bar());
         Class_0073c26c *bar = (Class_0073c26c *)field_6c;
@@ -1491,6 +1459,8 @@ void Class_0073b8b0::FUN_006350c0()
 {
     field_cc.FUN_0063b4f0(0, -1, 1);
     field_78.FUN_004095a0(0, -1, 1);
+    field_8c.LS_0067ece0(0, -1, 1);
+    field_b4.FUN_0063acb0(0, -1, 1);
     field_a0.FUN_0063acb0(0, -1, 1);
     field_e0 = 0;
     field_c8 = -1;
@@ -2084,8 +2054,13 @@ void Class_0073b97c::FUN_00637120(int bars)
     }
 }
 
-int Class_0073b97c::FUN_00636b70(short lines, int last)
+int Class_0073b97c::FUN_00636b70(int lines, int last)
 {
+    if (LS_004082b0()) {
+        field_48 = -lines;
+        field_38 = 1;
+        return 1;
+    }
     Type_006cde90 found, again;
     int line = field_1c->font(found)->field_52060;
     // Asked for again, and nothing made of it
@@ -2096,7 +2071,7 @@ int Class_0073b97c::FUN_00636b70(short lines, int last)
             again.field_0->FUN_00462c20();
     } else if (again.field_0)
         again.field_0->FUN_00462c20();
-    field_86 = line * lines;
+    field_86 = (short)line * (short)lines;
     FUN_0065f2c0();
     return 1;
 }
@@ -2118,6 +2093,21 @@ int Class_0073b97c::FUN_00636ca0(const WCHAR *text)
         field_78 = -1;
     FUN_00636d60(text);
     FUN_0065f2c0();
+    // One that scrolls: its last line two thirds of its height up
+    if (field_64 & 0x2000000 && visible() && LS_004082b0()) {
+        const Class_0073c8bc *image = field_8.field_4[0];
+        if (image->field_70.field_8 && image->field_5c.field_8) {
+            int first = 0;
+            while (!image->field_5c.field_4[first].field_8)
+                first++;
+            int last = image->field_5c.field_8 - 1;
+            int bottom = image->field_70.field_4[image->field_5c.field_4[last].field_4[0]]->field_8.bottom;
+            RECT client = FUN_006676d0();
+            FUN_00631710(0, (client.top - client.bottom) * 2 / 3 - field_8.field_4[0]->field_70.field_4[
+                                field_8.field_4[0]->field_5c.field_4[first].field_4[0]]->field_8.top + bottom);
+            FUN_00631020(0, -1);
+        }
+    }
     return 1;
 }
 
@@ -2136,8 +2126,8 @@ void Class_0073b97c::FUN_00637b10()
         OpenClipboard(g_hMainWindow);
         EmptyClipboard();
         HGLOBAL block = GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE,
-                                    lines - field_7c + field_80 + 1);
-        char *to = (char *)GlobalLock(block);
+                                    (lines - field_7c + field_80) * sizeof(WCHAR) + sizeof(WCHAR));
+        WCHAR *to = (WCHAR *)GlobalLock(block);
         int out = 0;
         for (int from = field_7c; from < field_80; from++, out++) {
             if (field_8c.own_char(from) != '\n')
@@ -2150,7 +2140,7 @@ void Class_0073b97c::FUN_00637b10()
         }
         to[out] = 0;
         GlobalUnlock(block);
-        SetClipboardData(CF_TEXT, block);
+        SetClipboardData(CF_UNICODETEXT, block);
         CloseClipboard();
     }
 }
@@ -2465,7 +2455,7 @@ int Class_0073b744::FUN_00638f70(int x, int y, int keys)
 {
     if (field_74)
         return field_74->FUN_00667c90(x, y, keys);
-    return 0;
+    return -1;
 }
 
 int Class_0073b744::FUN_00638fa0(int key, int b)
@@ -2560,7 +2550,7 @@ int Class_0073b744::FUN_00639220(int message, int param)
         field_68->FUN_005463a0_s37(field_6c->text(param < 0 ? -1 - param : param));
         if (param >= 0)
             FUN_005463a0_s26(0);
-        send(WM_SIZE, 0);
+        send(WM_SIZE, param);
     }
     return 1;
 }
@@ -2813,14 +2803,7 @@ Class_0073c548 *Class_0073c548::FUN_0063a770(unsigned flags)
 
 __forceinline void Class_0073c5d0::construct()
 {
-    FUN_0065efc0();
-    field_58.field_0 = 0;
-    field_58.init();
-    field_5c = 0;
-    field_60 = 0;
-    field_6c = 0;
-    field_74 = 0;
-    construct_window_array(&field_78);
+    FUN_00626d60();
     field_90 = 0;
 }
 
@@ -2961,7 +2944,7 @@ int Class_0073c668::FUN_0063a7c0(const WCHAR *text, Class_0073badc *control, int
     return 0;
 }
 
-int Class_0073c668::FUN_0063a850(const WCHAR *text, const RECT *over, int align,
+int Class_0073c668::FUN_0063a850(const WCHAR *text, const RECT *over, unsigned flags,
                                  Class_0073c898 *look, const RECT *place, Class_0073c8d0 *control)
 {
     RECT rect = { 0, 0, 0, 0 };
@@ -2972,7 +2955,7 @@ int Class_0073c668::FUN_0063a850(const WCHAR *text, const RECT *over, int align,
     field_7c = -1;
     field_70 = control;
     Type_006cde90 found;
-    SIZE size = FUN_00665980(text, 0, look->font_called(found), -1, 0);
+    SIZE size = FUN_00665980(text, flags >> 17 & 0x40, look->font_called(found), -1, 0);
     if (!place)
         place = over;
     rect.left = place->left;
@@ -2980,12 +2963,15 @@ int Class_0073c668::FUN_0063a850(const WCHAR *text, const RECT *over, int align,
     rect.right = size.cx - look->field_8 + rect.left;
     rect.bottom = size.cy - look->field_c + rect.top;
     field_58 = 0xc000;
+    unsigned align = flags & 0x1f;
     if (align == 1)
         field_58 = 0x4000c000;
     else if (align == 0)
         field_58 = 0xc000;
     else if (align == 2)
         field_58 = 0x2000c000;
+    if (flags & 0x800000)
+        field_58 |= 0x1000000;
     if (!Class_0073c8d0::FUN_0065f100(&rect, look))
         return 0;
     int last = DAT_00a3d2b0.field_8;

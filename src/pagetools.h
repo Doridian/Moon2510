@@ -48,6 +48,58 @@ static __forceinline void close_tip_called(Class_0073c668 *&tip)
         }                                                                      \
     }
 
+// The same by calls
+#define CLOSE_TIPS_CALLED(tips)                                                \
+    {                                                                          \
+        int count = tips.field_8;                                              \
+        for (int i = 0; i < count; i++) {                                      \
+            if (tips.field_4[i] && tips.field_4[i]->FUN_00546c50_s3())         \
+                tips.field_4[i]->FUN_0063aa60();                               \
+            if (tips.field_4[i])                                               \
+                tips.field_4[i]->FUN_00462c20();                               \
+            tips.field_4[i] = 0;                                               \
+        }                                                                      \
+        if (tips.field_8 > 0) {                                                \
+            Type_006cde90 *tip = (Type_006cde90 *)tips.field_4;                \
+            for (int left = tips.field_8; left; left--, tip++)                 \
+                tip->FUN_006cdeb0(0);                                          \
+            tips.field_8 = 0;                                                  \
+        }                                                                      \
+    }
+
+// MFC's Add of a tip, with its SetSize inline
+static __forceinline void construct_elements(Class_0073c668 **tips, int count)
+{
+    WindowArray<Class_0073c668>::make_elements((WindowSlot *)tips, count);
+}
+static __forceinline void destruct_elements(Class_0073c668 **tips, int count)
+{
+    for (; count; count--, tips++)
+        if (*tips)
+            (*tips)->FUN_00462c20();
+}
+#define ADD_TIP(tips, tip)                                                     \
+    {                                                                          \
+        int index = tips.field_8;                                              \
+        array_set_size(&tips, index + 1);                                      \
+        assign_window(tips.field_4[index], tip);                               \
+    }
+
+static __forceinline Class_0073c668 *new_tip()
+{
+    Class_0073c668 *tip = (Class_0073c668 *)FUN_006f32e0(sizeof *tip);
+    return tip ? tip->FUN_0063a730() : 0;
+}
+
+static __forceinline Class_0073b310 *new_label()
+{
+    Class_0073b310 *label = (Class_0073b310 *)FUN_006f32e0(sizeof *label);
+    return label ? label->FUN_0062bab0() : 0;
+}
+
+// The keys of a command added to its tip's text
+extern "C" void __stdcall FUN_00408990(int place, int key, int shift, LSType_00715ff0 *out, int a);
+
 // A text shared with a new empty one
 static __forceinline void empty_text(LSType_00715ff0 &text)
 {
@@ -56,6 +108,21 @@ static __forceinline void empty_text(LSType_00715ff0 &text)
     text.release();
     text.copy(&empty);
     empty.release();
+}
+
+// An entry's name in the player's language, by its id, or an empty text
+static __forceinline void name_of(int id, LSType_00715ff0 &name)
+{
+    if ((id & 0xffff) < DAT_00767ac0.field_4.field_4[id >> 16].field_c) {
+        Type_006fe590 key;
+        key.make("translate");
+        key.append(DAT_00767ac0.field_4.field_4[id >> 16].field_10[id & 0xffff].field_4);
+        const char *text = key.field_0->field_c;
+        if (!look_up_text(&name, text))
+            empty_text(name);
+        key.release();
+    } else
+        empty_text(name);
 }
 
 // An entry's values, by its id
@@ -70,6 +137,11 @@ static __forceinline void look_up_once(LSType_00715ff0 &text, const char *key)
     if (!text.field_0->field_8)
         look_up_text(&text, key);
 }
+
+// A static text made and looked up, both once
+#define FORMAT(text, guard, bit, destroyed, key)                               \
+    START_STATIC(text, guard, bit, destroyed)                                  \
+    look_up_once(text, key);
 
 // Whether an object is the player's
 static __forceinline int own(Class_00730aec *object)

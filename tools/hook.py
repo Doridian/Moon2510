@@ -63,6 +63,8 @@ class HookError(Exception):
 def load_table() -> list[tuple[int, str, str]]:
     """(address, name, status) from config/hooks.tsv. A game without its own
     has the first game's, at the addresses the pairs give its functions."""
+    if differ := game.pairs_differ():
+        raise HookError("the pairs differ: " + "; ".join(differ))
     if not TABLE.exists() and game.THIS is not game.FIRST:
         return placed()
     return read_table(TABLE)
@@ -620,6 +622,14 @@ def cmd_build(args: argparse.Namespace) -> None:
 def cmd_objects(args: argparse.Namespace) -> None:
     objs = compile_dir(SRC, GAME_FLAGS, OBJ / "src")
     print(f"hook: {len(objs)} objects in {(OBJ / 'src').relative_to(ROOT)}")
+    first: dict[str, Path] = {}
+    twice: list[str] = []
+    for obj in objs:
+        for sym in functions(defined_and_undefined([obj])[0]).values():
+            if re.search(r"_[0-9a-f]{8}$", fcompare.plain(sym)) and first.setdefault(sym, obj) != obj:
+                twice.append(f"{fcompare.plain(sym)} ({first[sym].stem}, {obj.stem})")
+    if twice:
+        raise HookError("defined twice, so the DLL won't link: " + ", ".join(twice))
 
 
 def cmd_check(args: argparse.Namespace) -> None:

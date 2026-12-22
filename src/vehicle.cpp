@@ -284,17 +284,17 @@ void Class_00732688::FUN_004a8a40()
         break;
     case 4:
         if (flies())
-            FUN_004b2800(action.field_2, action.field_4, 1, 0xff, 0xff, -1);
+            FUN_004b2800(action.field_2, action.field_4, 1, (BYTE)action.field_e, 0xff, -1);
         else
-            FUN_004b2800(action.field_2, action.field_4, action.field_6, 0xff, 0xff, -1);
+            FUN_004b2800(action.field_2, action.field_4, action.field_6, (BYTE)action.field_e, 0xff, -1);
         FUN_00536610(1);
         FUN_00535bf0(2);
         break;
     case 5:
         if (flies())
-            FUN_004b2800(action.field_2, action.field_4, 1, 0xff, 0xf1, -1);
+            FUN_004b2800(action.field_2, action.field_4, 1, (BYTE)action.field_e, 0xf1, -1);
         else
-            FUN_004b2800(action.field_2, action.field_4, action.field_6, 0xff, 0xf1, -1);
+            FUN_004b2800(action.field_2, action.field_4, action.field_6, (BYTE)action.field_e, 0xf1, -1);
         FUN_00536610(1);
         FUN_00535bf0(2);
         break;
@@ -645,7 +645,8 @@ void Class_00732688::FUN_004b3290(int a, int in)
 
 void Class_00732688::FUN_004b32c0(Type_004127b0 *position, BYTE *facing, Class_00733b90 *part)
 {
-    FUN_004776b0(part);
+    if (part)
+        FUN_004776b0(part);
     FUN_00477700(position, facing, 1);
     int x = tile_x();
     int y = tile_y();
@@ -678,8 +679,10 @@ void Class_00732688::FUN_004b32c0(Type_004127b0 *position, BYTE *facing, Class_0
     field_140.FUN_0063b4f0(0, -1, 1);
     if (flies())
         field_4 |= 0x40000;
-    FUN_00477690()->FUN_004cb670(this, 4, 0);
-    FUN_00535960(6);
+    if (part) {
+        FUN_00477690()->FUN_004cb670(this, 4, 0);
+        FUN_00535960(6);
+    }
 }
 
 BYTE Class_00732688::FUN_004b50b0()
@@ -977,13 +980,11 @@ int Class_00732688::FUN_004b6180(int x, int y, int z)
     DWORD cell = DAT_008dc8a0[y][x];
     if (cell >> (z * 3 + 12) & 7)
         return 0;
-    if (flies())
-        return 1;
+    if (!(field_10[38] >> 3 & 7) || flies())
+        return 1 << ground(cell, z) & (WORD)DAT_0073a890;
     if ((field_10[38] >> 3 & 7) == 2)
         return 1 << ground(cell, z) & DAT_0073a894;
-    if ((field_10[38] >> 3 & 7) == 1)
-        return (WORD)DAT_0073a890 & 1 << ground(cell, z) || DAT_0073a894 & 1 << ground(cell, z);
-    return 1 << ground(cell, z) & (WORD)DAT_0073a890;
+    return (WORD)DAT_0073a890 & 1 << ground(cell, z) || DAT_0073a894 & 1 << ground(cell, z);
 }
 
 void Class_00732688::FUN_004b62e0()

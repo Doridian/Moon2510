@@ -3,6 +3,7 @@
 // repair, those their part can do. And a unit's name.
 #include <windows.h>
 #include <string.h>
+#include "builder.h"
 #include "unit.h"
 #include "player.h"
 #include "command.h"
@@ -26,7 +27,7 @@ LSType_00715ff0 *LSType_00715ff0::LS_00535d50()
     return this;
 }
 
-void Class_0073619c::LS_005361f0()
+void Class_0073619c::FUN_005356e0()
 {
     Class_0072b6fc::FUN_0040c300();
 }
@@ -217,4 +218,54 @@ void Class_007355e0::FUN_00530950(Class_00731024 *commands)
         Type_0047ae00 made;
         commands->FUN_00477e30(*made.set(i, 0, key, name, second, description, c, d));
     }
+}
+
+// --- the vehicles that build ---------------------------------------------------
+
+// Whether a builder's parameters let it do what a command of its script asks
+static __forceinline int can_do(const Type_0043bf80 *values, int command)
+{
+    if (command == 0x23)
+        return values->field_c8 != -1;
+    if (in(command, 0x25, 0x26) && values->field_d0 == -1)
+        return 0;
+    if (command == 0x21)
+        return (unsigned)values->field_e0 > 0;
+    if (command == 0x22)
+        return (unsigned)values->field_dc > 0;
+    if (command == 0x24)
+        return values->field_d8 > 0;
+    if (in(command, 0x27, 0x28))
+        return values->field_e4 > 0;
+    return 1;
+}
+
+void Class_0072d2e4::LS_0044c040(Class_00731024 *commands)
+{
+    for (int i = 5; i <= 0x8a; i++) {
+        const WCHAR *name = name_of(field_f4, i);
+        if (!name || !*name)
+            continue;
+        if (!can_do(values(), i))
+            continue;
+        const WCHAR *second = has(field_f4, i) ? field_f4->field_8.field_0->FUN_006cfb20(i)
+                                               : L"";
+        const WCHAR *description = has(field_f4, i) ? field_f4->field_8.field_0->FUN_006cfb60(i)
+                                                    : L"";
+        int d = has(field_f4, i) ? field_f4->field_8.field_0->FUN_006cfbd0(i) & 1 : 0;
+        int c = has(field_f4, i) ? field_f4->field_8.field_0->FUN_006cfbd0(i) & 2 : 0;
+        int key = has(field_f4, i) ? field_f4->field_8.field_0->FUN_006cfba0(i) : 0;
+        Type_0047ae00 made;
+        commands->FUN_00477e30(*made.set(i, 0, key, name, second, description, c, d));
+    }
+}
+
+int Class_0072d2e4::LS_0044c3d0(int command)
+{
+    if (command >= 5 && command <= 0x8a) {
+        const WCHAR *name = name_of(field_f4, command);
+        if (name && *name)
+            return can_do(values(), command);
+    }
+    return 0;
 }

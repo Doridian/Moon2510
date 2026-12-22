@@ -141,9 +141,9 @@ int Class_00730f90::FUN_004834b0()
     return DAT_00759f2c - field_1fc;
 }
 
-int Class_00730f90::FUN_004834c0()
+void Class_00730f90::FUN_004834c0()
 {
-    return FUN_00481a20();
+    FUN_00481a20();
 }
 
 // --- the settings of what it shows ------------------------------------------
@@ -869,27 +869,35 @@ static __forceinline int held(int key)
     return key ? DAT_00a3d420[key] & 0x80 : !FUN_00459290();
 }
 
-// Whether a key is a command's, by its place: one that's for games with one
-// level or for those with more (bits 5 and 4)
-extern "C" int __stdcall FUN_00483c00(int place, int key)
+// Whether there's more than the one level
+static __forceinline int several_levels()
 {
-    int more = 0;
     int levels = 0;
     int i;
     for (i = 0; i < 4; i++)
         if (DAT_00767aac[i])
             levels++;
-    if (levels > 1 || DAT_009d0944) {
-        more = 1;
-    } else {
-        for (i = 1; i < 4; i++)
-            if (DAT_00767aac[i]) {
-                more = 1;
-                break;
-            }
-    }
-    if (DAT_0075eb70[place].field_4 == key && DAT_007422a8[place].field_4 & (more ? 0x10 : 0x20)
-        && (DAT_007422a8[place].field_4 & 8 || held(DAT_0075eb70[place].field_8)))
+    if (levels > 1 || DAT_009d0944)
+        return 1;
+    for (i = 1; i < 4; i++)
+        if (DAT_00767aac[i])
+            return 1;
+    return DAT_009d0944 != 0;
+}
+
+// Whether a key is a command's, by its place: one that's for games with one
+// level or for those with more (bits 5 and 4)
+static __forceinline int gives(int place, int key, int more)
+{
+    return DAT_0075eb70[place].field_4 == key
+           && DAT_007422a8[place].field_4 & (more ? 0x10 : 0x20)
+           && (DAT_007422a8[place].field_4 & 8 || held(DAT_0075eb70[place].field_8));
+}
+
+extern "C" int __stdcall FUN_00483c00(int place, int key)
+{
+    int more = several_levels();
+    if (gives(place, key, more))
         return 1;
     return 0;
 }
@@ -903,10 +911,10 @@ extern "C" BYTE __stdcall LS_004849b0(int number)
     return 0;
 }
 
-// Whether command 216's key is held
+// Whether command 234's key is held
 extern "C" int FUN_00483c70()
 {
-    int place = DAT_0075e3c8[216];
+    int place = DAT_0075e3c8[234];
     if (place != -1 && DAT_00a3d420[DAT_0075eb70[place].field_4] & 0x80
         && held(DAT_0075eb70[place].field_8))
         return 1;
@@ -916,19 +924,22 @@ extern "C" int FUN_00483c70()
 int Class_00730f90::FUN_00483a40(int key, int *paused)
 {
     *paused = 0;
-    if (DAT_0075e3c8[138] != -1 && FUN_00483c00(DAT_0075e3c8[138], key)) {
-        FUN_00484c40();
+    if (DAT_0075e3c8[152] != -1 && FUN_00483c00(DAT_0075e3c8[152], key)) {
+        if (!(LSDAT_009f1b1c & 2))
+            FUN_00484c40();
         return 1;
     }
-    if (DAT_0075e3c8[139] != -1 && FUN_00483c00(DAT_0075e3c8[139], key)) {
-        FUN_00484e20(0);
+    if (DAT_0075e3c8[153] != -1 && FUN_00483c00(DAT_0075e3c8[153], key)) {
+        if (!(LSDAT_009f1b1c & 1))
+            FUN_00484e20(0);
         return 1;
     }
-    if (DAT_0075e3c8[140] != -1 && FUN_00483c00(DAT_0075e3c8[140], key)) {
-        FUN_00485360();
+    if (DAT_0075e3c8[154] != -1 && FUN_00483c00(DAT_0075e3c8[154], key)) {
+        if (!(LSDAT_009f1b1c & 4))
+            FUN_00485360();
         return 1;
     }
-    if (DAT_0075e3c8[154] != -1 && FUN_00483c00(DAT_0075e3c8[154], key) && !(DAT_00a3ea10 & 4)) {
+    if (DAT_0075e3c8[168] != -1 && FUN_00483c00(DAT_0075e3c8[168], key) && !(DAT_00a3ea10 & 4)) {
         FUN_00486110();
         *paused = 1;
         return 1;
@@ -946,7 +957,7 @@ int Class_00730f90::FUN_00483980(unsigned key, BYTE state)
         return 1;
     }
     if (FUN_0040b030() && DAT_00a3ea10 & 4
-        && !(DAT_0075e3c8[154] != -1 && FUN_00483c00(DAT_0075e3c8[154], key)))
+        && !(DAT_0075e3c8[168] != -1 && FUN_00483c00(DAT_0075e3c8[168], key)))
         return 1;
     return FUN_00483d00(key, 1);
 }
@@ -960,11 +971,12 @@ int Class_00730f90::FUN_00483cc0(BYTE key)
 
 int Class_00730f90::FUN_00483d00(int key, int pressed)
 {
-    for (int i = 0; i < 170; i++) {
-        if (FUN_00483c00(i, key)
+    int more = several_levels();
+    for (int i = 0; i < 210; i++) {
+        if (gives(i, key, more)
             && (pressed ? DAT_007422a8[i].field_4 & 1 : DAT_007422a8[i].field_4 & 2)) {
             int command = DAT_007422a8[i].field_0;
-            if (command >= 122 && command <= 241) {
+            if (command >= 134 && command <= 281) {
                 FUN_00483e00(DAT_007422a8[i].field_0, pressed, 1);
                 return 1;
             }

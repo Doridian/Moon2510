@@ -55,7 +55,7 @@ extern "C" void FUN_00658430()
 // The last mark in a text, a number in hexadecimal or a star between angle
 // brackets (a doubled bracket isn't one): 0 without one. What it is goes to
 // out, a star as the empty text
-extern "C" int __stdcall FUN_0065a750(Type_006fe590 *text, Type_006fe590 *out)
+extern "C" int __stdcall FUN_0065a750(LSType_00715ff0 *text, LSType_00715ff0 *out)
 {
     int end = -1;
     for (int i = text->field_0->field_8 - 1; i >= 0; i--) {
@@ -66,13 +66,13 @@ extern "C" int __stdcall FUN_0065a750(Type_006fe590 *text, Type_006fe590 *out)
             && ((text->field_0->field_c[i + 1] == '0' && text->field_0->field_c[i + 2] == 'x')
                 || text->field_0->field_c[i + 1] == '*')) {
             if (text->field_0->field_c[i + 1] == '*') {
-                Type_006fe590 empty;
+                LSType_00715ff0 empty;
                 empty.init();
                 out->ref(&empty);
                 empty.release();
             } else {
-                Type_006fe590 part;
-                out->ref(text->FUN_006ff3b0(&part, i, end - i + 1));
+                LSType_00715ff0 part;
+                out->ref(text->LS_00716c10(&part, i, end - i + 1));
                 part.release();
             }
             return 1;
@@ -143,6 +143,8 @@ static __forceinline int view_at(int x, int y)
 extern "C" int FUN_00658490()
 {
     BYTE buttons = DAT_00a3d520;
+    if (!(DAT_00752078.bits & 0x800000))
+        return 0;
     if (DAT_00a3d1c4 != 0x24)
         return DAT_00a3d1c4;
     if (DAT_00a3d21c < 4) {

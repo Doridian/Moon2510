@@ -231,6 +231,8 @@ public:
 // constructor 0x54f880; a part's +0x50)
 class Class_00737de4 {
 public:
+    static const Vftable vftable;
+
     virtual unsigned FUN_00404110();
     virtual int FUN_0054f930(Class_0073d078 *stream);   // read from a stream
     virtual int FUN_0054fa00(Class_0073d078 *stream);   // written to one

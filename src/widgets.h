@@ -128,9 +128,14 @@ class Class_0073c0b0 : public Class_0073c02c {      // a progress bar's
 public:
     Class_0073c0b0 *FUN_00630e30(unsigned flags);   // slot 0: the deleting destructor
 
+    int LS_0063e1b0(const RECT *place, Class_0073c898 *look, Class_0073c8d0 *control, int upright,
+                    float share);       // made: that much of it is drawn
+    int LS_0063e270(Class_0073c8bc *made, const Class_0073c8bc *of);    // slot 16
+
     static const Vftable vftable;
 
-    BYTE unknown_5c[8];
+    float field_5c;                     // how much of its piece is shown
+    int field_60;                       // whether that's its height
 };
 
 class Class_0073c1e8 : public Class_0073c02c {      // the corner between two scroll bars
@@ -144,6 +149,7 @@ public:
 // inline). field_64's bit 16: upright; 17: its end isn't at its start
 class Class_0073bf7c : public Class_0073badc {
 public:
+    Class_0073bf7c *LS_0063ca50();      // the constructor
     virtual float FUN_00630150(float at, int step); // where it can be next to at: a step (1 back,
                                         // -1 on, 0 none) from there
     virtual int FUN_00630160_s43(float at, int last);   // it moved; last: and the mouse let go
@@ -299,7 +305,7 @@ public:
     void FUN_00630c60(int low, int high);       // its range set
     void FUN_00630d40(int value);               // its value set
 
-    void fill(float share);
+    void LS_0063e080(float share);      // the full part made again, that much of the bar
 
     // Shown, with a value of a most, or hidden without a most
     __forceinline void show(int value, int most)
@@ -384,6 +390,9 @@ public:
 // An array of four bytes each (0x14 bytes), by a list's lines
 class LSClass_00759ce0 : public Class_0072b6a0 {
 public:
+    void LS_0067ece0(int size, int grow, int release);  // MFC's SetSize: its elements are 8 bytes
+                                        // (TODO: what they are)
+
     static const Vftable vftable;
 };
 
@@ -545,7 +554,7 @@ public:
     int FUN_00635f90(int x, int y, int keys);       // slot 21
     int FUN_00635ff0(int key, int keys);            // slot 23
     int FUN_00636a50(int focus);                    // slot 26
-    int FUN_00636b70(short lines, int last);        // slot 44: scrolled to a line
+    int FUN_00636b70(int lines, int last);        // slot 44: scrolled to a line
     int FUN_00636c80(short x, int last);            // slot 43: scrolled across
     int FUN_00636ca0(const WCHAR *text);             // slot 37: the text set
     const WCHAR *FUN_00636d50();                     // slot 36
@@ -610,6 +619,8 @@ public:
     Class_0073c8d0 *FUN_00639120(int x, int y);     // slot 15
     const WCHAR *FUN_00639180();                     // slot 36: its text's
     int FUN_00639190(const WCHAR *text);             // slot 37: the same
+
+    int LS_006487f0(int x, int y, int turned, int keys);    // Lost Souls' slot 21: the wheel's
 
     static const Vftable vftable;
 

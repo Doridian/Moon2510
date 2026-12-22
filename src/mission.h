@@ -68,6 +68,12 @@ public:
     int field_10;                       // the step it grows by
 };
 
+// The arrays of UTF-16 strings that are made of a text's parts: their vtable
+class LSClass_0075ac44 {
+public:
+    static const Vftable vftable;
+};
+
 // The briefings' array (0x14 bytes, embedded): UTF-16 strings, which
 // FUN_004095a0 resizes
 class LSClass_00751158 {
@@ -88,7 +94,8 @@ public:
 
     static const Vftable vftable;
 
-    LSClass_00751158 *LS_00718670();    // the constructor
+    LSClass_00751158 *LS_00718670();    // the constructors: empty, and of a text's parts
+    LSClass_00751158 *LS_00718690(LSType_00715ff0 text, WCHAR separator);
     __forceinline void destruct()       // the destructor, inline
     {
         set_vftable(this, &LSClass_0074fc38::vftable);
@@ -190,9 +197,11 @@ inline void grow_goals(Class_0073ac24 *mission, int goal)
 // An entry of the table at 0x9d0918 (0x3c bytes; 0x5718c0 sets one, the
 // table grown to it by 0x5715d0). Flag 1 natives set and test its bits.
 struct Type_005718c0 {
+    const char *FUN_00570e80();         // the title of its script, or 0
+
     Type_006fe590 field_0;
     Type_006fe590 field_4;
-    Type_006fe590 field_8;              // a text by its key (0x757544's function)
+    LSType_00715ff0 field_8;            // a text by its key (0x757544's function)
     unsigned field_c;                   // bits 0 to 3 (0x572a90's), 4 and 5
     unsigned field_10;                  // the bits the natives match against a mask
     int field_14;
@@ -221,7 +230,7 @@ extern "C" int DAT_00757134;
 extern "C" Type_005718c0 *DAT_009d091c;
 extern "C" int DAT_009d0920;
 // The entry of each level but the base's, by the level's index less one
-extern "C" int DAT_009d0930[3];
+extern "C" int DAT_009d0930[4];
 
 // An element with its constructor (0x573410) and destructor (0x573450)
 struct TableEntry : public Type_005718c0 {
@@ -243,6 +252,16 @@ struct TableEntry : public Type_005718c0 {
     TableEntry *FUN_005734b0(unsigned flags);   // the deleting destructor
     TableEntry *FUN_00573530(const TableEntry *other);  // operator =
 
+    static __forceinline void start(LSType_00715ff0 &string)
+    {
+        string.field_0 = 0;
+        string.init();
+    }
+    static __forceinline void end(LSType_00715ff0 &string)
+    {
+        string.release();
+        string.field_0 = 0;
+    }
     static __forceinline void start(Type_006fe590 &string)
     {
         string.field_0 = 0;
@@ -266,8 +285,8 @@ static inline void destruct_elements(TableEntry *elements, int count)
 class Class_0073aa4c {
 public:
     virtual unsigned FUN_00404110();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
+    virtual int FUN_00404120(Class_0073d078 *stream);
+    virtual int FUN_00404120_s2(Class_0073d078 *stream);
     virtual Class_0073aa4c *FUN_00573360(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -279,6 +298,24 @@ public:
     int field_8;                        // how many
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
+};
+
+// The table's class: read and written with a game
+class Class_0073aa3c : public Class_0073aa4c {
+public:
+    int FUN_00572b90(Class_0073d078 *stream);   // slot 1: read
+    int FUN_00572da0(Class_0073d078 *stream);   // slot 2: written
+    Class_0073aa3c *FUN_00570b10(unsigned flags);   // slot 3: the deleting destructor
+};
+
+// The table itself; its elements above are its fields
+extern "C" Class_0073aa4c DAT_009d0918;
+
+// The mission's state cleared as the program starts and as a game does: an
+// object without fields, WinMain's object calls these on temporaries
+struct Type_00570bc0 {
+    Type_00570bc0 *FUN_00570bc0();
+    void FUN_00570c50();
 };
 
 // Bits of an entry set or cleared, if there's one at the index: inline in

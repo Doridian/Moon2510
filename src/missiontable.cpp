@@ -1,9 +1,11 @@
 // The table at 0x9d0918 (src/mission.h): its elements' constructor,
-// destructors and assignment, and its array's SetSize and destructor.
+// destructors and assignment, and its array's SetSize and destructor. And the
+// state beside it: the campaign's script let go of, what ends a mission.
 #include <windows.h>
 #include <string.h>
 #include "mission.h"
 #include "setsize.h"
+#include "script.h"
 
 void Class_0073aa4c::FUN_00573000(int size, int grow, int release)
 {
@@ -65,4 +67,105 @@ TableEntry *TableEntry::FUN_00573530(const TableEntry *other)
     for (i = 0; i < 4; i++)
         field_20[3 + i] = other->field_20[3 + i];
     return this;
+}
+
+// --- the state beside it --------------------------------------------------------
+
+extern "C" int DAT_007497ec;            // the mission chosen; -1 for none
+extern "C" int DAT_009d08d4;
+extern "C" int DAT_009d08d8;            // with DAT_009d08dc, the mission ended
+extern "C" int DAT_009d08dc;
+extern "C" int DAT_009d0908;            // the levels that take part, a bit each
+extern "C" int DAT_009d0914;
+extern "C" int DAT_009d092c;
+// Only in Lost Souls
+extern "C" int LSDAT_009f1b1c;
+
+extern "C" void FUN_00624350();
+extern "C" void FUN_00465870();
+
+// The table emptied: MFC's RemoveAll
+static __forceinline void empty_table()
+{
+    if (DAT_009d0918.field_4) {
+        TableEntry *entry = DAT_009d0918.field_4;
+        for (int count = DAT_009d0918.field_8; count; count--, entry++)
+            entry->FUN_00573450();
+        FUN_0071e2bc(DAT_009d0918.field_4);
+        DAT_009d0918.field_4 = 0;
+    }
+    DAT_009d0918.field_8 = DAT_009d0918.field_c = 0;
+}
+
+Type_00570bc0 *Type_00570bc0::FUN_00570bc0()
+{
+    DAT_009d0944 = 0;
+    DAT_009d0908 = 0xf;
+    DAT_009d08dc = 0;
+    DAT_009d08d8 = 0;
+    DAT_009d08d4 = 0;
+    empty_table();
+    DAT_009d0914 = 0;
+    DAT_009d092c = 0;
+    LSDAT_009f1b1c = 0;
+    FUN_00624350();
+    return this;
+}
+
+void Type_00570bc0::FUN_00570c50()
+{
+    DAT_009d0914 = 0;
+    DAT_009d092c = 0;
+    LSDAT_009f1b1c = 0;
+}
+
+extern "C" int FUN_00571090()
+{
+    DAT_009d0918.FUN_00573000(0, -1, 1);
+    Type_006ce670 *script = DAT_009d0944;
+    if (script) {
+        script->FUN_006ce200();
+        FUN_0071e2bc(script);
+        DAT_009d0944 = 0;
+    }
+    DAT_009d0908 = 0xf;
+    DAT_009d08dc = 0;
+    DAT_009d08d8 = 0;
+    empty_table();
+    DAT_009d0914 = 0;
+    DAT_009d092c = 0;
+    LSDAT_009f1b1c = 0;
+    FUN_00624350();
+    return 1;
+}
+
+extern "C" void FUN_005715a0()
+{
+    if (DAT_009d08d4) {
+        DAT_009d08d4 = 0;
+        FUN_00465870();
+    }
+}
+
+extern "C" void FUN_005722f0()
+{
+    DAT_009d08dc = 1;
+    DAT_009d08d8 = 0;
+}
+
+extern "C" void FUN_00572310()
+{
+    DAT_009d08dc = 1;
+    DAT_009d08d8 = 1;
+}
+
+extern "C" void __stdcall FUN_00572320(int mission)
+{
+    DAT_009d0914 = 0;
+    DAT_007497ec = mission;
+}
+
+extern "C" unsigned __stdcall FUN_005729e0(int level)
+{
+    return DAT_009d0908 & 1 << level;
 }
