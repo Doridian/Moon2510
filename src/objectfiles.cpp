@@ -705,8 +705,8 @@ extern "C" Class_0073d150 *__stdcall FUN_00474d90(const Class_00732cc0 *record,
     Class_00730aec *item = 0;
     Class_00730aec *second = 0;
     int weapon, b;
-    int entry = record->field_8;
     unsigned kind = FUN_00475710(record, &weapon, &b);
+    int entry = record->field_8;
     Class_0072b6fc *made = (Class_0072b6fc *)FUN_006fff30(kind);
     if (!made)
         return 0;
@@ -1187,5 +1187,5 @@ void Class_00733060::FUN_004c0eb0(Type_006fe590 *out)
 {
     LS_004675e0(out, "bridge %s %d, %d, %d, %d, %d", name_of(field_c),
                 high_byte(field_24.field_0), high_byte(field_24.field_2),
-                field_2a, field_24.field_4, field_68);
+                field_2a, field_24.field_4, (char)field_68);
 }

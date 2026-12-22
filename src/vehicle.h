@@ -218,6 +218,8 @@ public:
     int FUN_004a6ff0(Class_0073d078 *stream);   // slots 1 and 2: read, written
     int FUN_004a7400(Class_0073d078 *stream);
     void FUN_004a7810();                // slot 322
+    __forceinline void take_route(int x, int y);
+    __forceinline int cut_route();
     int FUN_004a7ef0();                 // slot 364: a tick of its action
     __forceinline int shares_air();
     __forceinline void drop();
