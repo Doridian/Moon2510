@@ -454,6 +454,7 @@
 00434a60	Class_0072c744::FUN_00434a60	match
 00434b00	Class_0072c744::FUN_00434b00	match
 00434b10	Class_0072c744::FUN_00434b10	match
+00437920	Class_0072c744::FUN_00437920	equiv	8168 compares the positions' high bytes without widening the words first; the same steps
 00437b30	Type_00437b30::FUN_00437b30	match
 00438150	Class_0072ccf0::FUN_00438150	match
 004381b0	Class_0072cd70::FUN_004381b0	match
