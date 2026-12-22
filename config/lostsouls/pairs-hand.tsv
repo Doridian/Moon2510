@@ -119,7 +119,7 @@
 00759f34	0077ad34	data	31 uses of it in paired functions
 00759f58	0077ad58	data	175 uses of it in paired functions
 00759fe0	0077ade4	data	21 uses of it in paired functions
-0075a028	0077ade0	data	691 uses of it in paired functions; 297 others say 0077add0
+0075a028	0077add0	data	the empty string of bytes, by 45 uses in matching functions; 0077ade0 is the UTF-16 one (LSDAT_0077ade0)
 00767a50	00788bc4	data	64 uses of it in paired functions
 00767a68	00788bd8	data	438 uses of it in paired functions
 00767a6c	00788be0	data	85 uses of it in paired functions
