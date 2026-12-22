@@ -234,7 +234,7 @@ public:
                                         // is over go to: 0 without one
     void FUN_006c58d0();                // the screen made in the state 3 (0x64f0f0)
     int FUN_00483d00(int key, int pressed);     // a key's command, given
-    int FUN_00483e00(int command, int pressed, int a);
+    void FUN_00483e00(int command, int pressed, int a);
     void FUN_00486e40();                // the next tab,
     void FUN_00486f30();                // and the labs' panel's
     void FUN_004891f0(int keys);
@@ -257,6 +257,25 @@ public:
     void FUN_00484c40();                // the three dialogs' commands
     void FUN_00484e20(int a);
     void FUN_00485360();
+    void FUN_004855d0();                // the allies' dialog, in a game of one level
+    void FUN_00485740();                // money given: with 0 to those selected's owner's allies,
+    void FUN_004858a0();                // and with 1
+    // Where the view goes
+    void FUN_00485a20();                // where the building selected sends what it makes
+    void FUN_00485c70();                // the last places something happened, one after another
+    void FUN_00485f70();                // the unit selected followed, or no longer
+    void FUN_0048b330(Class_0073d150 *object);  // to an object,
+    void FUN_0048b4b0(int x, int y, int layer); // and a tile
+    void LS_00488a20(int number);       // where the view is, kept,
+    void LS_00488d00(int number);       // and gone back to
+    void LS_00488e90();                 // the player's next unit
+    void LS_004891d0();                 // where the first transporter selected takes things from,
+    void LS_00489400();                 // and where it puts them
+    // The groups, by number: made of what's selected, and selected
+    void FUN_00486720(int group);
+    void FUN_00486b40(int group);
+    // A building of a kind (FUN_004876f0's) chosen to be put somewhere
+    void FUN_00487550(int kind, int second);
 
     // The commands (src/orders.cpp): one given to what's selected, or sent
     // to the machines of a game of several, with the objects it's for (0:
