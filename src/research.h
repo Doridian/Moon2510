@@ -297,8 +297,7 @@ public:
     void FUN_005289b0(int level);       // the level's buildings begun: field_6c's, none
                                         // held back (0x46d030)
     void FUN_00528a30(int level);       // the level's emptied, or every level's (-1)
-    void FUN_005294e0();                // the items the first updates give, by the
-                                        // levels there are (0x46df20)
+    void FUN_005294e0();                // does nothing (0x46df20 calls it)
     void FUN_00529b80(int item);        // the item into field_c, what it needed for
     void FUN_00529f70(int item);        // and what it makes possible
     // An entry into one of field_1b4's arrays: the first of its group is
