@@ -654,6 +654,8 @@ public:
     Class_0073b310 *FUN_0062bab0();     // the constructor
     int FUN_0062baf0(const WCHAR *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
                      int id, Class_0073c898 *look);     // made
+    int LS_00638770(const char *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
+                    int id, Class_0073c898 *look);      // the same, from a text of bytes
     __forceinline int make(const WCHAR *text, unsigned style, const RECT *rect,
                            Class_0073c8d0 *window, int id, Class_0073c898 *look);
 
@@ -765,6 +767,8 @@ public:
     Class_0073b264 *FUN_0062c570();     // the constructor
     int FUN_0062c660(const WCHAR *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
                      int id, Class_0073c898 *look);     // made
+    int LS_00639730(const char *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
+                    int id, Class_0073c898 *look);      // the same, from a text of bytes
     Class_0073b264 *FUN_0062f570(unsigned flags);   // slot 0: the deleting destructor
     void FUN_0062d470(int pressed);     // shown pressed, or not
     int FUN_0062d460();                 // whether it is
@@ -972,5 +976,8 @@ __forceinline Type_0065de70 *Class_0073c898::found_font_let_go(WORD state)
 // A text's size in a font
 extern "C" SIZE __stdcall FUN_00665980(const WCHAR *text, unsigned flags, Type_0065de70 *font,
                                        int width, int *at);
+// And of UTF-16's
+extern "C" SIZE __stdcall LS_00678500(const WCHAR *text, unsigned flags, Type_0065de70 *font,
+                                      int length, int a);
 
 #endif
