@@ -104,7 +104,15 @@ public:
                                         // at it (0x434680's)
     int FUN_00473190(Class_0072c744 *building);     // 0x4346a0's: ticks
     Class_0073d150 *FUN_004735b0(int number);   // GetScriptUnit_467's
-    void FUN_00473530(int number, Class_0073d150 *object);  // GetScriptUnit_468's
+    void FUN_00473530(int number, Class_0073d150 *object, int any);     // GetScriptUnit_468's;
+                                        // any: even one without bit 1
+    void LS_00473b60(Class_0072b6fc *vehicle);  // an order for a vehicle, without a command
+    // A unit put into its special tab (AddUnitToSpecialTab's), at a place or
+    // at the end (-1), or taken out
+    void LS_00475560(Class_0073d150 *unit, int added, int place);
+    void LS_00475760(int player, Class_00733b90 *part);     // another player's sight had for
+                                        // a minute, for 5000 of the part's money
+    void LS_00475810();                 // that sight's ticks
     int FUN_004739b0();                 // GetMoneySentToOrbit_1003's
     Class_0073aa64 *FUN_0046def0();     // its +0x5c
     void FUN_0046f960(Class_00730a1c *other);   // 0x58db40's
@@ -124,7 +132,8 @@ public:
     void FUN_00471870(Class_0072dd94 *command, Class_00733b90 *part);   // 0x124's, 0x125's
     void FUN_00472070(int level, int number);   // 0x126's: an order taken back
     void FUN_00472170(Class_0072b6fc *a, int b, int c, int d, int e);
-    void FUN_004725e0(Class_0072b6fc *a, int count);
+    void FUN_004725e0(Class_0072b6fc *a, int count, int speed);  // its vehicles
+                                        // gone: told at once, or once they'd have been up
     void FUN_00472650(int a, int x, int y, int z, int angle, int number,
                       Class_0073d150 *orderer);     // one on its way arrived
     int FUN_00472340(Class_0072dd94 *command, Class_00733b90 *part, Class_0073d150 *orderer,
@@ -286,13 +295,13 @@ public:
                                         // the constructor clears 20, the loader reads 20
     Class_0073d150 *field_1ec[20];      // the scripts' units (GetScriptUnit_467 and
                                         // _468), held
-    int field_23c[20];
+    int field_23c[20];                  // and whether each may lack bit 1
     int field_28c;                      // 0x58e230 sets it
     int field_290;                      // 0x58e280 sets it
     int field_294;
     int field_298;
-    Class_0072b384 field_29c;
-    int field_2b0[16];
+    Class_0072b384 field_29c;           // its units in the special tab
+    int field_2b0[16];                  // the ticks each player, by bit, still has its sight
 };
 
 // A level (0x1c4 bytes; constructor 0x55bae0, which 0x468bf0 calls before
@@ -583,13 +592,15 @@ public:
     int FUN_004ce120();                 // the sum of 0x422d30 over +0x28
     // Its player's functions, passed on
     void FUN_004ce220(Class_0072c744 *building);    // a building with money to send
+    void LS_004ce970(Class_0072b6fc *vehicle);
+    void LS_004cff70(int player);       // another player's sight bought (LS_00475760)
     void FUN_004ce240(Class_0072b6fc *a, Class_0072c744 *b, int c);
     void FUN_004ce260(Class_0072b6fc *a);
     void FUN_004ce280(Class_0072b6fc *a);
     void FUN_004ce2a0(Class_0072b6fc *a);
     void FUN_004ce2c0(Class_0072c744 *building);
     void FUN_004ce2e0(Class_0072b6fc *a, int b, int c, int d, int e);
-    void FUN_004ce310(Class_0072b6fc *a, int count);
+    void FUN_004ce310(Class_0072b6fc *a, int count, int speed);
     void FUN_004ce330(int a, int x, int y, int z, int angle, int number,
                       Class_0073d150 *orderer);
     void FUN_004cf5a0(Class_0072b6fc *a);
