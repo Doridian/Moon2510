@@ -107,7 +107,7 @@ extern "C" unsigned __int64 __stdcall FUN_00564e10(int x, int y, int layer, int 
 class Class_00732688 : public Class_0073619c {
 public:
     virtual void FUN_004b32c0(Type_004127b0 *position, BYTE *facing, Class_00733b90 *part);
-    virtual int LS_004b3bc0(Type_004127b0 *position, BYTE *facing);    // put at a position
+    virtual void LS_004b3bc0(Type_004127b0 *position, BYTE *facing);    // put at a position
                                         // in the air
     virtual int FUN_004b2d20(const Type_004127b0 *position);
 
@@ -194,13 +194,22 @@ public:
     void FUN_004b5870(int a);           // 343
     void FUN_004a9160(int *cursors);    // 350: what a click on each kind of thing does
     void FUN_004a7db0();                // 355
-    void LS_004b3d40();                 // 363; the first game's is empty
+    int LS_004b3d40();                  // 363: a tick of its fall, 1 if it isn't falling; the
+                                        // first game's is empty
     void FUN_004a7e20(Class_00733b90 *part, int b);     // 360, ChangePlayer
     void FUN_004a8980();                // 365: the action asked for taken up
     void FUN_004a8f40();                // 366: stopped, as its script is
     void FUN_004b52d0(int on);          // 367: bit 0x800000 of +4 cleared or set
 
     // Its other functions
+    int LS_004b2800();                  // whether it can start at once (+0x160)
+    void LS_004b2930(int x, int y, int size);   // the heights its route has taken, from a tile
+                                        // on, given back, and no more of it left than two steps
+    void LS_004b4030();                 // the kind 2: its rotor turning at once
+    void LS_004b4050();                 // and a tick of it
+    void FUN_004b2fc0(Class_0072b6fc *building, const Type_004127b0 *position);
+                                        // sent on to a position, if it was sent to the building
+                                        // or to one of those with it
     static const Vftable vftable;
     Class_00732688 *FUN_004a59b0();     // the constructor
     void FUN_004a5b60();                // the destructor
