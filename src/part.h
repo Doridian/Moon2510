@@ -58,7 +58,7 @@ public:
 };
 
 // Orders' objects (vtable 0x72b384; a part's +0xf4)
-class Class_0072b384 {
+class __declspec(novtable) Class_0072b384 {
 public:
     virtual unsigned FUN_00404110();
     virtual int FUN_004045d0(Class_0073d078 *stream);   // read from a stream

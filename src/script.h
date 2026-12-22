@@ -91,6 +91,10 @@ public:
 
     static const Vftable vftable;
 
+    typedef unsigned Element;
+
+    void FUN_00496090(int size, int grow, int release);     // MFC's SetSize
+
     unsigned *field_4;
     int field_8;
     int field_c;

@@ -255,9 +255,23 @@ public:
 // ground (src/minelayer.cpp)
 class Class_00731624 : public Class_007372b8 {
 public:
+    static const Vftable vftable;
+
     Class_00731624 *FUN_00497ec0();     // the constructor
     int FUN_00498110(Class_00733b90 *part);     // whose it is, set; 1
     Class_00733b90 *FUN_00498130();     // and returned
+    // Its own functions in the base's slots
+    Class_00731624 *FUN_00497ef0(unsigned flags);   // 3: the deleting destructor
+    int FUN_00497f20(Class_0073d078 *stream);   // 1: read
+    int FUN_00497f80(Class_0073d078 *stream);   // 2: written
+    int FUN_00498030(int x, int y, int z, BYTE facing, int a);   // 13: at a tile
+    void FUN_004980c0(int a);           // 16: taken away
+    int FUN_00498140(const Type_004127b0 *from, Type_004127b0 *out);    // 24: its place
+    WORD FUN_00498720();                // 44: the players who can see it
+    void FUN_00497ff0();                // 291
+    void FUN_004986c0(int a);           // 303
+    int FUN_00498700(WORD players);     // 304: whether one of these can
+    void FUN_00498730(WORD players);    // 309: these see it
 
     Class_00733b90 *field_70;           // its player's part
     int field_74;

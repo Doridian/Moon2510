@@ -1221,12 +1221,15 @@
 00478710	Class_00730aec::FUN_00478710	match
 00478720	Class_00730aec::FUN_00478720	match
 00478730	Class_00730aec::FUN_00478730	match
+0047ae00	Type_0047ae00::FUN_0047ae00	match
 0047ae80	Class_00730f78::FUN_0047ae80	match
 0047aee0	Class_00730f78::FUN_0047aee0	match
 0047af00	Class_00730f78::FUN_0047af00	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops, with other registers in the inlined new[] and the loop after it (the same reads and calls)
 0047b050	Class_00730f78::FUN_0047b050	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops (the same writes in the same order)
 0047b0f0	Class_00730f78::FUN_0047b0f0	equiv	other registers in the inlined new[] (the same calls and copies)
 0047b1b0	Class_00730f78::FUN_0047b1b0	match
+0047ba50	Class_00731044::FUN_0047ba50	match
+0047bb00	Class_00731034::FUN_0047bb00	match
 0047d370	Class_00730f90::FUN_0047d370	match
 0047d5f0	FUN_0047d5f0	match
 0047d620	FUN_0047d620	match
@@ -1394,6 +1397,9 @@
 0048ffd0	FUN_0048ffd0	match
 00490090	FUN_00490090	match
 004902e0	FUN_004902e0	match
+00490700	Class_00731138::FUN_00490700	match
+00490720	Class_00731138::FUN_00490720	match
+00490760	Type_00490760::FUN_00490760	match
 00490ce0	Class_00730f90::FUN_00490ce0	match
 00490cf0	Class_00730f90::FUN_00490cf0	match
 00490d20	Class_00730f90::FUN_00490d20	match
@@ -1430,31 +1436,125 @@
 004945f0	FUN_004945f0	match
 00494900	Class_00730f90::FUN_00494900	match
 00494930	Class_00730f90::FUN_00494930	match
+00494e60	Class_0073c890::FUN_00494e60	match
+004951f0	Class_00731024::FUN_004951f0	equiv	VC6 8168 stores the stream calls' unused results (dead stores) before the next arguments are formed, the original after some of them; and the array's elements tested in eax, not ecx
+004954a0	Class_00731024::FUN_004954a0	equiv	VC6 8168 stores the stream calls' unused results (dead stores) before the next arguments are formed, the original after some of them
+004956d0	Class_00731138::FUN_004956d0	match
+004957c0	Class_00731044::FUN_004957c0	equiv	VC6 8168 stores the stream calls' unused results (dead stores) before the next arguments are formed, the original after some of them; and the elements copied with ebx and edi swapped, their place read without a copy in eax
+004959b0	Class_00731044::FUN_004959b0	equiv	VC6 8168 stores the stream calls' unused results (dead stores) before the next arguments are formed, the original after some of them; the element's place summed with its two operands loaded the other way round, and its array's vtable read from [esi+4], not [ecx], the same address
+00495a60	Class_00731034::FUN_00495a60	equiv	VC6 8168 stores the stream calls' unused results (dead stores) before the next arguments are formed, the original after some of them; and the entry's object cleared before its array's fields, the original after them, before anything reads either
+00495c30	Class_00731034::FUN_00495c30	equiv	VC6 8168 stores the stream calls' unused results (dead stores) before the next arguments are formed, the original after some of them; the element's place summed with its two operands loaded the other way round
+00495cd0	Class_00732674::FUN_00495cd0	match
+00495d90	Class_00732674::FUN_00495d90	match
+00495e50	Class_00731024::FUN_00495e50	match
 00495e80	Type_00455890::FUN_00495e80	match
 00495f50	FUN_00495f50	match
 00495f70	Class_00731178::FUN_00495f70	match
+00495fa0	Class_00731084::FUN_00495fa0	match
+00495fe0	Class_00731024::FUN_00495fe0	match
+00496090	Class_00731084::FUN_00496090	match
+004961e0	Class_0073c89c::FUN_004961e0	match
+00496290	Class_00731138::FUN_00496290	match
+00496470	Class_00731138::FUN_00496470	match
+004964a0	Class_00731044::FUN_004964a0	match
+004967b0	Class_00731044::FUN_004967b0	match
+00496850	Class_00731034::FUN_00496850	match
+00496b70	Class_00731034::FUN_00496b70	match
+00496c60	Class_00731024::FUN_00496c60	match
+00496d20	Class_00731054::FUN_00496d20	match
+00497010	FUN_00497010	match
+004970b0	Type_00455890::FUN_004970b0	equiv	VC6 8168 stores the stream call's unused result (a dead store) before the array is read, the original after
+00497350	Type_004957c0::FUN_00497350	match
+004973f0	Type_00490760::FUN_004973f0	match
+00497880	Class_0073118c::FUN_00497880	match
+004978a0	Class_0073118c::FUN_004978a0	match
+004978d0	Class_0073118c::FUN_004978d0	equiv	VC6 8168 stores the stream calls' unused results (dead stores) before the next arguments are formed, the original after some of them
+00497930	Class_0073118c::FUN_00497930	equiv	VC6 8168 stores the stream calls' unused results (dead stores) before the next arguments are formed, the original after some of them
+004979a0	Class_0073118c::FUN_004979a0	match
+004979e0	Class_0073118c::FUN_004979e0	match
+00497ec0	Class_00731624::FUN_00497ec0	match
+00497ef0	Class_00731624::FUN_00497ef0	match
+00497f20	Class_00731624::FUN_00497f20	equiv	VC6 8168 stores the stream calls' unused results (dead stores) before the next arguments are formed, the original after some of them
+00497f80	Class_00731624::FUN_00497f80	equiv	VC6 8168 stores the stream calls' unused results (dead stores) before the next arguments are formed, the original after some of them
+00497ff0	Class_00731624::FUN_00497ff0	match
+00498030	Class_00731624::FUN_00498030	match
+004980c0	Class_00731624::FUN_004980c0	match
 00498110	Class_00731624::FUN_00498110	match
 00498130	Class_00731624::FUN_00498130	match
+00498140	Class_00731624::FUN_00498140	match
+004986c0	Class_00731624::FUN_004986c0	match
+00498700	Class_00731624::FUN_00498700	match
+00498720	Class_00731624::FUN_00498720	match
+00498730	Class_00731624::FUN_00498730	match
+00498c60	Class_00731b44::FUN_00498c60	equiv	the order of the constructor's stores: bit 5 of +0xca is read and set in al after the fields are cleared, in cl among them in the original; the same values, none read in between
+00498cf0	Class_00731b44::FUN_00498cf0	match
+00498d90	Class_00731b44::FUN_00498d90	match
+00498de0	Class_00731b44::FUN_00498de0	match
+00499260	Class_00731b44::FUN_00499260	match
+004992a0	Class_00731b44::FUN_004992a0	match
+00499330	Class_00731b44::FUN_00499330	match
+004993d0	Class_00731b44::FUN_004993d0	match
+00499c70	Class_00731b44::FUN_00499c70	match
+0049a4e0	Class_00731b44::FUN_0049a4e0	match
+0049af70	Class_00731b44::FUN_0049af70	match
+0049b0a0	Class_00731b44::FUN_0049b0a0	match
+0049b0b0	Class_00731b44::FUN_0049b0b0	match
+0049b0e0	Class_00731b44::FUN_0049b0e0	match
+0049b0f0	Class_00731b44::FUN_0049b0f0	match
 0049b460	FUN_0049b460	match
+0049b480	Class_00731b44::FUN_0049b480	match
 0049b490	FUN_0049b490	match
+0049b4b0	Class_00731b44::FUN_0049b4b0	match
 0049b4c0	FUN_0049b4c0	match
+0049b4e0	Class_00731b44::FUN_0049b4e0	match
 0049b510	FUN_0049b510	match
+0049b530	Class_00731b44::FUN_0049b530	match
 0049b570	FUN_0049b570	match
+0049b590	Class_00731b44::FUN_0049b590	match
 0049b640	FUN_0049b640	match
+0049b660	Class_00731b44::FUN_0049b660	match
 0049b6c0	FUN_0049b6c0	match
+0049b6f0	Class_00731b44::FUN_0049b6f0	match
 0049b730	FUN_0049b730	match
+0049b750	Class_00731b44::FUN_0049b750	match
 0049b760	FUN_0049b760	match
+0049b780	Class_00731b44::FUN_0049b780	match
 0049b7a0	FUN_0049b7a0	match
+0049b7c0	Class_00731b44::FUN_0049b7c0	match
 0049b7e0	FUN_0049b7e0	match
+0049b800	Class_00731b44::FUN_0049b800	match
 0049b820	FUN_0049b820	match
+0049b840	Class_00731b44::FUN_0049b840	match
 0049b860	FUN_0049b860	match
+0049b880	Class_00731b44::FUN_0049b880	match
 0049b890	FUN_0049b890	match
+0049b8b0	Class_00731b44::FUN_0049b8b0	match
 0049b920	FUN_0049b920	match
+0049b940	Class_00731b44::FUN_0049b940	match
 0049b950	FUN_0049b950	match
+0049b970	Class_00731b44::FUN_0049b970	match
 0049b980	FUN_0049b980	match
+0049b9a0	Class_00731b44::FUN_0049b9a0	equiv	the tile's layer read as a word; the original reads the dword at it and masks the high half
 0049b9b0	FUN_0049b9b0	match
+0049b9d0	Class_00731b44::FUN_0049b9d0	match
 0049b9f0	FUN_0049b9f0	match
+0049ba10	Class_00731b44::FUN_0049ba10	match
+0049bb80	Class_00732114::FUN_0049bb80	match
+0049bc90	Class_00732114::FUN_0049bc90	match
+0049bda0	Class_00732114::FUN_0049bda0	match
+0049bea0	Class_00732114::FUN_0049bea0	match
+0049c060	Class_00732114::FUN_0049c060	match
+0049c0d0	Class_00732114::FUN_0049c0d0	match
+0049cfc0	Class_00732114::FUN_0049cfc0	match
+0049cfd0	Class_00732114::FUN_0049cfd0	match
+0049d400	Class_00732114::FUN_0049d400	match
+0049d4a0	Class_00732114::FUN_0049d4a0	match
+0049d6b0	Class_00732114::FUN_0049d6b0	match
+0049e210	Class_00732114::FUN_0049e210	match
+0049e540	Class_00732114::FUN_0049e540	match
 0049e670	Class_00732114::FUN_0049e670	match
+0049e690	Class_00732114::FUN_0049e690	match
+004a1010	Class_00732114::FUN_004a1010	match
 004a59b0	Class_00732688::FUN_004a59b0	equiv	one register holds the zeros the original keeps in three; the same call and stores
 004a5a10	Class_00732688::FUN_004a5a10	match
 004a5b60	Class_00732688::FUN_004a5b60	match

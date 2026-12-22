@@ -1979,6 +1979,35 @@ four replays agree; each game reads 42 to 115 geometry meshes through
 trees' reader, 0x5c9470, calls it). 0x607910 counts none: only ours call
 it, 0x6080a0 and itself for the next node, straight.
 
+### The game's arrays, what lies on the ground, and the shots (`src/gamearrays.cpp`, `src/groundobjects.cpp`, `src/vehicle731b44.cpp`)
+
+0x490000 to 0x4a4000 isn't one thing. It starts with the rest of the game
+object (`Class_00730f90`): its commands sent and carried out for the other
+machines (0x490f90 to 0x4949xx), then its arrays out of line (0x4951f0 to
+0x497880) with a few functions the linker kept one copy of for everybody
+(0x494e60, 0x496090, 0x4961e0, 0x497010). Four classes on the map follow:
+a mount that turns by itself (0x497880, the kind 0x802), what a vehicle
+lays on the ground (0x497ec0, 0x801), the vehicle the script natives
+0x49b460 to 0x49b9f0 ask about a building and a tile (0x498c60,
+0x4c00101; its natives between its slots) and the shots (0x49ba30,
+0x10401), whose tick is a function by kind (0x49bda0). The last few, from
+0x4a1a00, are the shots' helpers: what a point or a line hits.
+
+100 functions, 87 of them matching: how those arrays are made, resized,
+read, written and let go of; the first two classes but for 0x497a30 and
+0x498170, their ticks' work; the vehicle's slots the natives call, and how
+it's let go of; the shots made of an entry, given their unit and their
+target, and let go of. Three things the matches needed: `novtable` on an
+array's class, or the compiler stores a vtable of its own; a virtual call
+on a local through a pointer, as an inline function has it, since VC6 binds
+it on the object itself; and the call's function in the order of the
+original's `case`s, which the comparer tells apart (0x49bda0).
+
+The 13 equivalents: eleven streams' functions, whose unused results VC6
+8168 stores before the next arguments and the original after some of
+them; 0x498c60, the order of a constructor's stores; and 0x49b9a0, a word
+read as a word where the original masks a dword.
+
 ## Probes
 
 The replay harness (docs/ROADMAP.md, phase 2) records the game's state as
