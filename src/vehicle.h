@@ -207,6 +207,7 @@ public:
     Class_00732688 *FUN_004a5a10(unsigned flags);   // slot 3, the deleting destructor
     int FUN_004a6ff0(Class_0073d078 *stream);   // slots 1 and 2: read, written
     int FUN_004a7400(Class_0073d078 *stream);
+    void FUN_004a7810();                // slot 322
     int FUN_004a7ef0();                 // slot 364: a tick of its action
     __forceinline int shares_air();
     __forceinline void drop();
