@@ -24,8 +24,12 @@ isle-portable, re3/reVC, OpenRCT2):
   is built a second way: 64-bit, with a modern compiler, on a platform
   layer (SDL3) in place of DirectX, Glide, the registry and Win32.
 
-Versions: one, Steam's 2.8.7.1 (docs/LAYOUT.md). The Moon Project and
-Lost Souls come after (phase 8).
+Versions: since 22 December 2026 the main target is **Lost Souls**
+(Steam's 2.1.0.1, `MOON_GAME=lostsouls`, docs/LOSTSOULS.md), the last and
+most updated of the trilogy. Escape from the Blue Planet (2.8.7.1,
+docs/LAYOUT.md), which phases 1 and 2 below were done on, is its baseline:
+it stays buildable and testable, and no new functions are written for it.
+The Moon Project comes after (phase 8).
 
 ## Phase 0: scaffolding (done)
 
@@ -304,9 +308,7 @@ code for it is there.
 
 ## Phase 8: the rest of the trilogy
 
-The Moon Project and Lost Souls are separate Steam apps on the same
-engine, later versions of it. Once 2150 is done, each gets imported and
-hashed like this one, and their executables are compared with ours to
-find what changed. They become versions of the same source, with `#if`s
-where they differ, if the differences allow.
+The Moon Project is a separate Steam app on Lost Souls' engine, built the
+same day. Once Lost Souls is done, it gets imported and hashed the same
+way, and its executable compared with Lost Souls' to find what differs.
 Other targets (macOS, arm64) can come in here too.

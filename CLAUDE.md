@@ -13,6 +13,12 @@ so the method is per-function matching with VC6 and a hook DLL that keeps
 the game playable at every step (docs/ROADMAP.md). Third-party code that
 comes in gets an entry in NOTICES.md.
 
+**The main target is Lost Souls** (since 22 December 2026): the same
+source tree four years on, from its own import, project, map and config
+(`MOON_GAME=lostsouls`, tools/game.py, docs/LOSTSOULS.md). Escape from the
+Blue Planet, which everything below was done on, is the baseline: it stays
+buildable and testable, and no new functions are written for it.
+
 docs/ROADMAP.md has the phases. Phase 0 is done: the install imports and
 checks, and the repository is guarded. Phase 1 is done: the Ghidra
 project is rebuilt from the executable and `config/` (`make analyze`),
@@ -170,4 +176,6 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
   flags and how zlib proves them, how the comparer reads VC6's objects.
 - docs/LAYOUT.md: the install, the archives, the executable (sections,
   compiler, imports, renderers, scripts, `.text`'s regions).
+- docs/LOSTSOULS.md: Lost Souls' executable against the first game's, and
+  what the tools do for it so far.
 - docs/ROADMAP.md: phases 0-8, multiplayer.

@@ -19,19 +19,23 @@ from pathlib import Path
 from types import ModuleType, TracebackType
 from typing import TYPE_CHECKING, Any, NoReturn
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import game  # noqa: E402
+
 if TYPE_CHECKING:
     from ghidra.framework.model import Project
     from ghidra.program.model.listing import Program as GhidraProgram
 
 ROOT = Path(__file__).resolve().parent.parent
-ORIG_EXE = ROOT / "orig" / "Earth2150.exe"
-# $E2150_GHIDRA_DIR: another project directory, e.g. a copy for a git worktree
+ORIG_EXE = game.EXE
+# $E2150_GHIDRA_DIR: another project directory (with -lostsouls after it for that game), e.g. a copy for a git worktree
 # (Ghidra refuses paths with a component starting with a dot, like .claude/)
-PROJECT_DIR = Path(os.environ["E2150_GHIDRA_DIR"]) if os.environ.get("E2150_GHIDRA_DIR") else ROOT / "ghidra"
-PROJECT_NAME = "e2150"
-PROGRAM_PATH = "/Earth2150.exe"
-MAP_DIR = ROOT / "build" / "map"
-CONFIG = ROOT / "config"
+PROJECT_DIR = (Path(os.environ["E2150_GHIDRA_DIR"] + ("" if game.NAME == "e2150" else f"-{game.NAME}"))
+               if os.environ.get("E2150_GHIDRA_DIR") else game.THIS.ghidra)
+PROJECT_NAME = game.THIS.project
+PROGRAM_PATH = f"/{game.THIS.exe}"
+MAP_DIR = game.MAP
+CONFIG = game.CONFIG
 
 
 def die(msg: str) -> NoReturn:
