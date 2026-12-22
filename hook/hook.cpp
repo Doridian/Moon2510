@@ -4,8 +4,8 @@
 //
 // E2150_HOOKS_OFF, a list of names (or *), leaves those functions the
 // original's, to bisect a regression; a name after ! stays ours even so
-// (*,!FUN_006f3060: all but that one the original's). A list too long to
-// read turns nothing off and says so. E2150_TRACE, a file name, turns the
+// (*,!FUN_006f3060: all but that one the original's). @FILE: the list is in
+// that file. A list too long to read turns nothing off and says so. E2150_TRACE, a file name, turns the
 // probes on and writes their trace there. E2150_CALLS, a file name, counts
 // the calls to each of ours that come through the original's address: the
 // jump goes through a stub that counts (lock inc) first, and the counts are
@@ -158,7 +158,7 @@ static void speed_install()
 
 static void install()
 {
-    static char off[32768];     // as long as Windows lets one be
+    static char off[1 << 20];
     char line[256];
     g_log = CreateFileA("hook.log", GENERIC_WRITE, FILE_SHARE_READ, NULL,
                         CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
@@ -178,6 +178,16 @@ static void install()
         say("hook: E2150_HOOKS_OFF too long, nothing turned off (use * and !NAME)\r\n");
     } else if (!length) {
         off[0] = 0;
+    }
+    if (off[0] == '@') {
+        HANDLE list = CreateFileA(off + 1, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
+                                  FILE_ATTRIBUTE_NORMAL, NULL);
+        DWORD n = 0;
+        if (list == INVALID_HANDLE_VALUE || !ReadFile(list, off, sizeof off - 1, &n, NULL))
+            say("hook: E2150_HOOKS_OFF names a file that can't be read, nothing turned off\r\n");
+        off[n] = 0;
+        if (list != INVALID_HANDLE_VALUE)
+            CloseHandle(list);
     }
     char calls[MAX_PATH];
     if (GetEnvironmentVariableA("E2150_CALLS", calls, sizeof calls)) {

@@ -45,6 +45,8 @@
 00403b90	FUN_00403820	match
 00403c00	FUN_00403890	match
 00403c80	FUN_00403910	match
+00403d00	FUN_00403990	match
+00403d60	FUN_004039f0	match
 00403dc0	FUN_00403a50	match
 00403e00	FUN_00403a90	match
 00403e40	FUN_00403ad0	match
@@ -86,21 +88,21 @@
 0040be20	Class_0073d150::FUN_0040bb50	match
 0040be50	Class_0072b6fc::FUN_0040bb80	match
 0040bff0	Class_0072b6fc::FUN_0040bd30	match
-0040c160	Class_0072bca8::FUN_00416220	equiv	equivcheck agrees: 233 runs, 100% of the blocks
+0040c160	Class_0072bca8::FUN_00416220	equiv	registers or order only; equivcheck agrees: 233 runs, 100% of the blocks
 0040c1f0	Class_0072b6fc::FUN_0040beb0	match
-0040c550	Class_0072b6fc::FUN_0040c260	equiv	equivcheck agrees: 244 runs, 100% of the blocks
+0040c550	Class_0072b6fc::FUN_0040c260	equiv	registers or order only; equivcheck agrees: 244 runs, 100% of the blocks
 0040c5f0	Class_0072b6fc::FUN_0040c300	match
 0040c6a0	Class_0072b6fc::FUN_0040c3d0	match
 0040ca10	Class_0072b6fc::FUN_0040c7a0	match
-0040ca20	Class_0072b6fc::FUN_0040c7b0	equiv	equivcheck agrees: 471 runs, 100% of the blocks
-0040cdb0	Class_0072b6fc::FUN_0040cba0	equiv	equivcheck agrees: 253 runs, 100% of the blocks
-0040d0f0	Class_0072b6fc::FUN_0040cf00	equiv	equivcheck agrees: 220 runs, 100% of the blocks
-0040d110	FUN_0040cf20	equiv	equivcheck agrees: 206 runs, 100% of the blocks
-0040d1f0	FUN_0040d030	equiv	equivcheck agrees: 224 runs, 100% of the blocks
+0040ca20	Class_0072b6fc::FUN_0040c7b0	equiv	registers or order only; equivcheck agrees: 471 runs, 100% of the blocks
+0040cdb0	Class_0072b6fc::FUN_0040cba0	equiv	registers or order only; equivcheck agrees: 253 runs, 100% of the blocks
+0040d0f0	Class_0072b6fc::FUN_0040cf00	equiv	registers or order only; equivcheck agrees: 220 runs, 100% of the blocks
+0040d110	FUN_0040cf20	equiv	the compiler has the same otherwise (LS add 0x8; call <__ftol>; ref <DAT_0077ae4c>; st 32:[-0x4] x2; ours call <_ftol>; ref <DAT_0077af48> x2; shl 0x6; st 32:[0x4] x2); equivcheck agrees: 206 runs, 100% of the blocks
+0040d1f0	FUN_0040d030	equiv	the compiler has the same otherwise (LS cmp 0x6; ours add 0x4; mov 0x6); equivcheck agrees: 224 runs, 100% of the blocks
 0040d250	Class_0072b6fc::FUN_0040d0a0	match
-0040d260	Class_0072b6fc::FUN_0040d0b0	equiv	equivcheck agrees, part: 576 runs, 83% of the blocks
+0040d260	Class_0072b6fc::FUN_0040d0b0	equiv	the compiler has the same otherwise (ours ret 0xc x2); equivcheck agrees, part: 576 runs, 83% of the blocks
 0040d330	Class_0072b6fc::FUN_0040d180	match
-0040d3b0	Class_0072b6fc::FUN_0040d210	equiv	equivcheck agrees: 359 runs, 100% of the blocks
+0040d3b0	Class_0072b6fc::FUN_0040d210	equiv	registers or order only; equivcheck agrees: 359 runs, 100% of the blocks
 0040d460	Class_0072b6fc::FUN_0040d2e0	match
 0040d470	Class_0072b6fc::FUN_0040d2f0	match
 0040d490	Class_0072b6fc::FUN_0040d300	match
@@ -109,15 +111,15 @@
 0040d570	Class_0072b6fc::FUN_0040d3e0	match
 0040d590	Class_0072b6fc::FUN_0040d400	match
 0040d630	Class_0072b6fc::FUN_0040d4a0	match
-0040d6c0	Class_0072b6fc::FUN_0040d540	equiv	equivcheck agrees: 278 runs, 100% of the blocks
+0040d6c0	Class_0072b6fc::FUN_0040d540	equiv	registers or order only; equivcheck agrees: 278 runs, 100% of the blocks
 0040d780	Class_0072b6fc::FUN_0040d610	match
-0040d850	Class_0072b6fc::FUN_0040d6e0	equiv	equivcheck agrees: 252 runs, 100% of the blocks
+0040d850	Class_0072b6fc::FUN_0040d6e0	equiv	registers or order only; equivcheck agrees: 252 runs, 100% of the blocks
 0040d8d0	Class_0072b6fc::FUN_0040d750	match
 0040d900	Class_0072b6fc::FUN_0040d780	match
 0040d950	Class_0072b6fc::FUN_0040d7d0	match
 0040d9e0	Class_0072b6fc::FUN_0040d860	match
 0040d9f0	Class_0073c5d0::FUN_0062f4c0	match
-0040da00	Class_0072b6fc::FUN_0040d880	equiv	equivcheck agrees: 512 runs, 100% of the blocks
+0040da00	Class_0072b6fc::FUN_0040d880	equiv	the compiler has the same otherwise (LS call <FUN_004cbdf0> x2; callv 32:[0x98] x2; ours push 0x0; shl 0x1); equivcheck agrees: 512 runs, 100% of the blocks
 0040dd90	Class_0072b6fc::Hit	match
 0040de70	Class_0072b6fc::HitByLaserWall	match
 0040dfd0	Class_0072b6fc::FUN_0040de10	match
@@ -129,14 +131,14 @@
 0040e0b0	Class_0072b6fc::FUN_0040def0	match
 0040e0c0	Class_0072b6fc::FUN_0040df00	match
 0040e110	Class_0072b6fc::FUN_0040df50	match
-0040e620	Class_0072b6fc::FUN_0040e4b0	equiv	equivcheck agrees, part: 935 runs, 89% of the blocks
-0040e7c0	Class_0072b6fc::FUN_0040e6e0	equiv	equivcheck agrees, part: 771 runs, 78% of the blocks
-0040e8e0	Class_0072b6fc::FUN_0040e800	equiv	equivcheck agrees: 504 runs, 100% of the blocks
-0040eb60	Class_0072b6fc::FUN_0040eaf0	equiv	equivcheck agrees: 480 runs, 100% of the blocks
+0040e620	Class_0072b6fc::FUN_0040e4b0	equiv	the compiler has the same otherwise (ours ld 32:[0x8] x2; ld 32:[0xd4] x2; ld 8:[0x4]; mov 0xffffffff; ret 0x8; st 32:[0x8]; st 32:[0xd4] x2; st 32:[0xd8]; st 32:[0xf0]; test 0x1); equivcheck agrees, part: 935 runs, 89% of the blocks
+0040e7c0	Class_0072b6fc::FUN_0040e6e0	equiv	the compiler has the same otherwise (LS ref <DAT_00775eaa> x2; ours callv 32:[0x50]; ld 32:[0]; push 0xff; sar 0x10 x2; shl 0x1 x2); equivcheck agrees, part: 771 runs, 78% of the blocks
+0040e8e0	Class_0072b6fc::FUN_0040e800	equiv	the compiler has the same otherwise (ours ld 8:[0xb1]); equivcheck agrees: 504 runs, 100% of the blocks
+0040eb60	Class_0072b6fc::FUN_0040eaf0	equiv	the compiler has the same otherwise (ours ld 8:[0xb1]); equivcheck agrees: 480 runs, 100% of the blocks
 0040ed30	Class_0072b6fc::FUN_0040ed30	match
-0040fb50	Class_0072b6fc::FUN_0040fc20	equiv	equivcheck agrees: 346 runs, 100% of the blocks
+0040fb50	Class_0072b6fc::FUN_0040fc20	equiv	the compiler has the same otherwise (ours mov 0x0); equivcheck agrees: 346 runs, 100% of the blocks
 0040fe50	Class_0072b6fc::FUN_0040ff20	match
-0040ff60	Class_0072b6fc::FUN_00410030	equiv	equivcheck agrees, but: 851 runs, 100% of the blocks
+0040ff60	Class_0072b6fc::FUN_00410030	equiv	the compiler has the same otherwise (LS mov 0xffffffff x2; push -0x1; ours or 0xffffffff; st 8:[0]); equivcheck agrees, but: 851 runs, 100% of the blocks
 00410120	Class_0072b6fc::FUN_00410200	match
 00410140	Class_0072b6fc::FUN_00410220	match
 00410180	Class_0072b6fc::FUN_00410260	match
@@ -150,11 +152,11 @@
 00410240	Class_0072b6fc::FUN_00410320	match
 00410270	Class_0072b6fc::FUN_00410350	match
 004102a0	Class_0072b6fc::FUN_00410380	match
-00410300	Class_0072b6fc::FUN_004103e0	equiv	equivcheck agrees: 241 runs, 100% of the blocks
+00410300	Class_0072b6fc::FUN_004103e0	equiv	the compiler has the same otherwise (LS callv 32:[0x98]; ld 16:[0x58]; ld 32:[0]; st 16:[0xbc]); equivcheck agrees: 241 runs, 100% of the blocks
 004103d0	Class_0072b6fc::FUN_00410450	match
 00410400	Class_0072b6fc::FUN_00410480	match
 00410410	Class_0072b6fc::FUN_00410490	match
-00410440	Class_0072b6fc::FUN_004104c0	equiv	equivcheck agrees: 243 runs, 100% of the blocks
+00410440	Class_0072b6fc::FUN_004104c0	equiv	registers or order only; equivcheck agrees: 243 runs, 100% of the blocks
 004104a0	Class_0072b6fc::LS_004104a0	match
 004104b0	Class_0072b6fc::FUN_00410520	match
 004104f0	Class_0072b6fc::FUN_00410560	match
@@ -165,20 +167,20 @@
 004105b0	Class_0072b6fc::FUN_00410610	match
 004105e0	Class_0072b6fc::FUN_00410640	match
 00410620	Class_0072b6fc::FUN_00410680	match
-00410630	Class_0072b6fc::FUN_00410690	equiv	equivcheck agrees: 228 runs, 100% of the blocks
-004106c0	Class_0072b6fc::FUN_00410720	equiv	equivcheck agrees: 228 runs, 100% of the blocks
+00410630	Class_0072b6fc::FUN_00410690	equiv	registers or order only; equivcheck agrees: 228 runs, 100% of the blocks
+004106c0	Class_0072b6fc::FUN_00410720	equiv	registers or order only; equivcheck agrees: 228 runs, 100% of the blocks
 00410750	Class_0072b6fc::FUN_004107b0	match
 00410770	Class_0072b6fc::FUN_004107d0	match
-004107a0	Class_0072b6fc::FUN_00410800	equiv	equivcheck agrees: 217 runs, 100% of the blocks
-004107e0	Class_0072b6fc::FUN_00410840	equiv	equivcheck agrees: 220 runs, 100% of the blocks
-00410830	Class_0072b6fc::FUN_00410890	equiv	equivcheck agrees: 256 runs, 100% of the blocks
-00410930	Class_0072b6fc::FUN_004109a0	equiv	equivcheck agrees: 309 runs, 100% of the blocks
+004107a0	Class_0072b6fc::FUN_00410800	equiv	registers or order only; equivcheck agrees: 217 runs, 100% of the blocks
+004107e0	Class_0072b6fc::FUN_00410840	equiv	the compiler has the same otherwise (ours ld 32:[0]); equivcheck agrees: 220 runs, 100% of the blocks
+00410830	Class_0072b6fc::FUN_00410890	equiv	the compiler has the same otherwise (LS cmp 0x10; cmp 0x4; ref <DAT_00788be0>; ours add 0x4 x2; ld 32:[0] x3; ref <DAT_00788c20>; ref <DAT_00788c30>); equivcheck agrees: 256 runs, 100% of the blocks
+00410930	Class_0072b6fc::FUN_004109a0	equiv	the compiler has the same otherwise (LS cmp 0x8; ours add 0x4; ld 32:[0]; ref <DAT_0075ee20>); equivcheck agrees: 309 runs, 100% of the blocks
 00410aa0	Class_0072b6fc::FUN_00410b20	match
 00410b00	Class_0072b6fc::FUN_00410b80	match
 00410b30	Class_0072b6fc::FUN_00410bb0	match
 00410b70	Class_0072b6fc::FUN_00410bf0	match
 00410bb0	Class_0072b6fc::FUN_00410c30	match
-00410bc0	Class_0072b6fc::FUN_00410c40	equiv	equivcheck agrees: 220 runs, 100% of the blocks
+00410bc0	Class_0072b6fc::FUN_00410c40	equiv	the compiler has the same otherwise (LS ld 32:[0]; ours ld 8:[0]); equivcheck agrees: 220 runs, 100% of the blocks
 00410c10	Class_0072b6fc::FUN_00410c90	match
 00410c70	Class_0072b6fc::FUN_00410cf0	match
 00411200	Class_0072b6fc::FUN_00411280	match
@@ -186,22 +188,22 @@
 004112f0	Class_0072b6fc::FUN_00411370	match
 00411a60	Class_0072b6fc::FUN_00411b00	match
 00411a70	Class_0072b6fc::FUN_00411b10	match
-00411a90	Class_0072b6fc::FUN_00411b30	equiv	equivcheck agrees: 274 runs, 100% of the blocks
-00411c40	Class_0072b6fc::FUN_00411ce0	equiv	equivcheck agrees: 255 runs, 100% of the blocks
+00411a90	Class_0072b6fc::FUN_00411b30	equiv	the compiler has the same otherwise (LS call <FUN_004cbcc0>; push 0x0; ours call <FUN_004ce220>; ret 0x4); equivcheck agrees: 274 runs, 100% of the blocks
+00411c40	Class_0072b6fc::FUN_00411ce0	equiv	the compiler has the same otherwise (LS ld 32:[0x4c]; ours callv 32:[0x4c]); equivcheck agrees: 255 runs, 100% of the blocks
 00411d80	Class_0072b6fc::FUN_00411e20	match
 00411db0	Class_0072b6fc::FUN_00411e50	match
 00411dd0	Class_0072b6fc::FUN_00411e70	match
 00412330	FUN_004123e0	equiv	SetSize inline: our compiler calls the positions' constructor where the original has it inline, and halves in another order; equivcheck agrees: 963 runs, 92% of the blocks
-00412f50	Class_0072b6fc::FUN_00412f80	equiv	equivcheck agrees: 919 runs, 97% of the blocks
+00412f50	Class_0072b6fc::FUN_00412f80	equiv	the compiler has the same otherwise (LS st 32:[0x8] x2); equivcheck agrees: 919 runs, 97% of the blocks
 004131d0	Type_004127b0::FUN_00413220	match
-004135b0	Class_0072bcd4::FUN_00416340	equiv	equivcheck agrees: 234 runs, 100% of the blocks
+004135b0	Class_0072bcd4::FUN_00416340	equiv	registers or order only; equivcheck agrees: 234 runs, 100% of the blocks
 00413640	FUN_00413630	match
 004136c0	Class_0072b6fc::LS_004136c0	match
-00414040	FUN_00413fb0	equiv	equivcheck agrees: 666 runs, 100% of the blocks
+00414040	FUN_00413fb0	equiv	registers or order only; equivcheck agrees: 666 runs, 100% of the blocks
 00414240	Class_0072b6fc::FUN_004141b0	match
 00414250	Class_0072b6fc::FUN_004141c0	match
 00414270	Class_0072b6fc::FUN_004141e0	match
-004142a0	Class_0072b6fc::FUN_00414210	equiv	equivcheck agrees: 223 runs, 100% of the blocks
+004142a0	Class_0072b6fc::FUN_00414210	equiv	registers or order only; equivcheck agrees: 223 runs, 100% of the blocks
 004142f0	Class_0072b6fc::FUN_00414270	match
 00414310	Class_0072b6fc::FUN_00414290	match
 00415270	Class_0072b6fc::FUN_00414dc0	match
@@ -221,21 +223,21 @@
 00415810	Class_0072b6fc::FUN_00415310	match
 00415840	Class_0072b6fc::FUN_00415340	match
 00415870	Class_0072b6fc::FUN_00415370	match
-004158b0	Class_0072b6fc::FUN_004153b0	equiv	equivcheck agrees: 318 runs, 100% of the blocks
+004158b0	Class_0072b6fc::FUN_004153b0	equiv	registers or order only; equivcheck agrees: 318 runs, 100% of the blocks
 00415a40	Class_0072b6fc::FUN_004154f0	match
 00415b90	Class_0072b6fc::FUN_00415640	match
-00415ca0	Class_0072b6fc::FUN_00415750	equiv	equivcheck agrees: 258 runs, 100% of the blocks
+00415ca0	Class_0072b6fc::FUN_00415750	equiv	registers or order only; equivcheck agrees: 258 runs, 100% of the blocks
 00415d00	Class_0072b6fc::FUN_004157b0	match
 00415d10	Class_0072b6fc::LS_00415d10	match
 00415d20	Class_0072b6fc::LS_00415d20	match
-00415d30	Class_0072b6ec::FUN_004157c0	equiv	equivcheck agrees: 689 runs, 95% of the blocks
+00415d30	Class_0072b6ec::FUN_004157c0	equiv	registers or order only; equivcheck agrees: 689 runs, 95% of the blocks
 00415e90	Class_0072b6dc::FUN_00415b10	match
 00415f00	FUN_00415b80	match
 00415f20	Class_0072bcd4::FUN_0056cee0	match
-00416140	Class_0072b6ec::FUN_00415ba0	equiv	equivcheck agrees: 961 runs, 96% of the blocks
-00416390	Class_0072b6dc::FUN_00415e30	equiv	equivcheck agrees, but: 792 runs, 80% of the blocks
+00416140	Class_0072b6ec::FUN_00415ba0	equiv	the compiler has the same otherwise (LS mov 0x0 x2; ours and 0x3 x2; ld 8:[0] x2; shr 0x2 x2); equivcheck agrees: 961 runs, 96% of the blocks
+00416390	Class_0072b6dc::FUN_00415e30	equiv	the compiler has the same otherwise (LS shl 0x3; ours call <FUN_00416390> x2; lea 32:[0]); equivcheck agrees, but: 792 runs, 80% of the blocks
 00416590	Class_0072cd10::FUN_00416040	equiv	the same work in other instructions (only there: none; only ours: shl 0x1 x5); equivcheck agrees: 914 runs, 97% of the blocks
-00416770	Class_0072b6ec::FUN_004162b0	equiv	equivcheck agrees: 205 runs, 100% of the blocks
+00416770	Class_0072b6ec::FUN_004162b0	equiv	registers or order only; equivcheck agrees: 205 runs, 100% of the blocks
 00416800	Class_0072bcf8::FUN_004163d0	match
 00416830	Class_0072bcf8::FUN_00416410	match
 00416860	Class_0072bcf8::FUN_00416440	match
@@ -261,6 +263,7 @@
 0041a6a0	Class_0072c744::FUN_0041a410	equiv	equivcheck agrees: 236 runs, 100% of the blocks
 0041a750	Class_0072c744::FUN_0041a4c0	match
 0041a780	Class_0072c744::FUN_0041a4f0	equiv	registers and order; equivcheck agrees, but: 212 runs, 100% of the blocks
+0041a850	Class_0072c744::FUN_0041a5c0	equiv	the same work in other instructions (only there: add 0x100; lea 32:[0] x2; mov 0x4; only ours: cmp 0x4; mov 0x0 x2; ref <DAT_00809280>); equivcheck agrees: 236 runs, 100% of the blocks
 0041aa00	Class_0072c744::FUN_0041a7a0	match
 0041aa30	Class_0072c744::FUN_0041a7d0	equiv	the loops count up where the original counts one of them down to -48; the same shifts; equivcheck agrees: 276 runs, 100% of the blocks
 0041ac00	Class_0072c744::FUN_0041a9a0	equiv	the same work in other instructions (only there: add 0x100; only ours: shl 0x8 x2); equivcheck agrees, but: 558 runs, 96% of the blocks
@@ -286,6 +289,7 @@
 0041d8d0	Class_0072c744::FUN_0041d460	equiv	equivcheck agrees: 343 runs, 100% of the blocks
 0041d9b0	Class_0072c744::FUN_0041d550	match
 0041e2c0	Type_0041dee0::FUN_0041dee0	match
+0041e2e0	Class_0072c744::FUN_0041df00	equiv	the same work in other instructions (only there: ld 16:[0xe]; ld 32:[0x4]; ld 32:[0x8]; st 32:[0x8] x2; only ours: and 0xffff; callv 32:[0x34]; ld 32:[0]; ld 32:[0x134] x2 and more); equivcheck agrees: 351 runs, 100% of the blocks
 0041e5c0	Class_0072c744::LS_0041e5c0	equiv	the same work in other instructions (only there: and 0xf0; and 0xff x6; lea 32:[0]; mov 0x40 and more; only ours: and 0x10; mov 0x0 x3; or 0x20; shl 0x4 and more); equivcheck agrees: 548 runs, 100% of the blocks
 0041eaa0	Class_0072c744::FUN_0041e6e0	equiv	the same work in other instructions (only there: ld 16:[0x2]; lea 32:[0]; only ours: none); equivcheck agrees: 361 runs, 100% of the blocks
 0041ec30	Class_0072c744::FUN_0041e870	equiv	the same work in other instructions (only there: add 0x8; ld 32:[0]; ld 32:[0x4]; lea 32:[0xc]; only ours: add 0x4; ld 32:[0x10]; ld 32:[0x14]); equivcheck agrees, part: 844 runs, 53% of the blocks
@@ -309,7 +313,6 @@
 004220b0	Class_0072c744::FUN_00422170	equiv	equivcheck agrees: 279 runs, 100% of the blocks
 00422380	Class_0072c744::FUN_00422480	equiv	equivcheck agrees: 290 runs, 100% of the blocks
 00422500	Class_0072c744::FUN_004225f0	match
-00422860	Class_0072c744::FUN_004229e0	equiv	equivcheck agrees, part: 797 runs, 55% of the blocks
 00423020	Class_0072bcd4::FUN_0046c640	match
 00423040	Class_0072c744::FUN_00422d30	match
 00423080	Class_0072c744::FUN_00422d70	match
@@ -347,12 +350,17 @@
 00424330	Class_0072c744::FUN_004240e0	match
 00425850	Class_0072c744::FUN_00425590	equiv	equivcheck agrees: 229 runs, 100% of the blocks
 004258a0	Class_0072c744::FUN_004255d0	equiv	equivcheck agrees: 371 runs, 100% of the blocks
+00426080	Class_0072c744::FUN_00425da0	match
 00426090	Class_0072c744::FUN_00425db0	equiv	equivcheck agrees, part: 897 runs, 65% of the blocks
 00427680	Class_0072c744::FUN_004273f0	match
+00427760	Class_0072c744::FUN_004274d0	match
 00428510	Class_0072c744::FUN_004280d0	match
 00429090	Class_0072c744::FUN_00428430	equiv	equivcheck agrees: 829 runs, 100% of the blocks
 004291f0	Class_0072c744::FUN_004285a0	match
+00429250	Class_0072c744::FUN_00428600	equiv	registers and order; equivcheck agrees: 212 runs, 100% of the blocks
 0042a620	Class_0072c744::FUN_00429c40	match
+0042a7e0	Class_0072c744::FUN_00429e00	equiv	the same work in other instructions (only there: none; only ours: and 0xffff; ret 0x1c; shr 0x8; st 32:[0]); equivcheck agrees: 359 runs, 100% of the blocks
+0042aa00	Class_0072c744::FUN_0042a030	equiv	a reference is given up by a call where the original has it inline; equivcheck agrees, but: 893 runs, 100% of the blocks
 0042af80	Class_0072c744::FUN_0042a640	equiv	the same work in other instructions (only there: ret 0xc; only ours: none); equivcheck agrees: 463 runs, 100% of the blocks
 0042b0e0	Class_0072c744::FUN_0042a790	equiv	the same work in other instructions (only there: and 0xffff x5; call <FUN_005fb200> x3; cmp 0x8000 x3; ld 16:[0] x3 and more; only ours: mov 0x15; mov 0x2f; mov 0x30); equivcheck agrees: 582 runs, 100% of the blocks
 0042b930	Class_0072c744::LS_0042b930	equiv	the same work in other instructions (only there: and 0xff; only ours: none); equivcheck agrees: 339 runs, 100% of the blocks
@@ -462,7 +470,7 @@
 0043b2e0	Type_00438a80::FUN_00438a80	match
 0043b310	Class_0072cd00::FUN_00438ab0	equiv	8168 has the words' arrays' constructor and destructor inline where 9044 calls them for some of the elements; the same results; equivcheck agrees: 926 runs, 96% of the blocks
 0043b620	Class_0072cd00::FUN_00438df0	match
-0043b6d0	Class_0073ab60::FUN_0058f7a0	equiv	equivcheck agrees: 999 runs, 96% of the blocks
+0043b6d0	Class_0073ab60::FUN_0058f7a0	equiv	the compiler has the same otherwise (LS mov 0x0 x5; ours and 0x3 x2; ld 8:[0] x2; shr 0x2 x2); equivcheck agrees: 999 runs, 96% of the blocks
 0043b960	Class_0072ccf0::FUN_00438ec0	equiv	9044 ends with a jump to the root's destructor's code shared with the empty case, 8168 repeats it; equivcheck agrees: 255 runs, 100% of the blocks
 0043ba00	Class_0072bcd4::FUN_00438f80	equiv	the end is shared with the empty case by 9044, repeated by 8168; equivcheck agrees: 205 runs, 100% of the blocks
 0043ba80	Class_00731024::FUN_00496c60	match
@@ -512,6 +520,8 @@
 00443c60	FUN_00441b50	equiv	the same work in other instructions (only there: none; only ours: shl 0x1 x3; shl 0x8); equivcheck agrees: 248 runs, 100% of the blocks
 00443dc0	FUN_00441cc0	equiv	the same work in other instructions (only there: lea 32:[0] x2; mov 0x1 x2; ret 0x28 x8; sar 0x1; st 32:[0]; only ours: and 0xf x3; ref <DAT_00767f24>); equivcheck agrees: 1209 runs, 100% of the blocks
 00444090	FUN_00441f90	equiv	the same work in other instructions (only there: lea 32:[0] x2; mov 0x1 x2; ret 0x20 x6; sar 0x1; st 32:[0]; only ours: ref <DAT_00767f24>); equivcheck agrees: 698 runs, 100% of the blocks
+00445300	FUN_00443270	match
+00445cc0	FUN_00443ca0	match
 00445d00	FUN_00443ce0	match
 00445d60	FUN_00443d40	match
 00446050	FUN_00444040	match
@@ -616,6 +626,8 @@
 00457750	Class_0072dd94::FUN_00455da0	match
 00457850	Class_0072ddb0::FUN_00455ec0	match
 004578e0	FUN_00455f50	match
+00457900	FUN_00455f70	match
+00457910	FUN_00455f80	match
 00457920	FUN_00455f90	match
 00457930	FUN_00455fa0	match
 00457950	Class_0072ddb0::FUN_00455fc0	match
@@ -624,6 +636,7 @@
 00457990	Class_0072ddb0::FUN_00456000	match
 004579c0	Class_0072ddb0::FUN_00456030	match
 004579d0	Class_0072ddb0::FUN_00456040	match
+004579e0	FUN_00456050	match
 0045ad00	Type_004589d0::FUN_004589d0	match
 0045ad20	Type_004589d0::FUN_004589f0	match
 0045ad40	Type_004589d0::FUN_00458a10	match
@@ -1038,7 +1051,7 @@
 004640e0	Class_00730438::FUN_004628d0	equiv	equivcheck agrees: 790 runs, 90% of the blocks
 004641a0	Class_00730438::FUN_004629a0	equiv	equivcheck agrees, part: 928 runs, 88% of the blocks
 00464400	Class_0073d168::FUN_00462c20	equiv	equivcheck agrees: 216 runs, 100% of the blocks
-00464420	FUN_00462c40	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 199 runs, 100% of the blocks
+00464420	FUN_00462c40	equiv	the same work in other instructions (only there: none; only ours: and 0x0; call <FUN_00735d24>; ld 32:[0] x2; st 32:[0]); equivcheck agrees: 199 runs, 100% of the blocks
 00464660	FUN_00462df0	match
 00464690	FUN_00462e20	match
 00464930	Type_006f0090::FUN_004630c0	match
@@ -1062,23 +1075,24 @@
 004666d0	FUN_00464d40	match
 00466700	FUN_00464d70	match
 00466e90	FUN_00465550	match
+00467160	FUN_00465870	match
 00467200	FUN_00465910	match
-00467270	FUN_00465980	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 927 runs, 94% of the blocks
+00467270	FUN_00465980	equiv	the same work in other instructions (only there: lea 32:[0xc]; only ours: none); equivcheck agrees: 927 runs, 94% of the blocks
 004675e0	LS_004675e0	match
 00467600	FUN_00465d00	match
-00467750	FUN_00465e80	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 301 runs, 100% of the blocks
-00467960	FUN_00466090	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 893 runs, 95% of the blocks
+00467750	FUN_00465e80	equiv	the same work in other instructions (only there: call <FUN_00735d24>; only ours: and 0x0); equivcheck agrees: 301 runs, 100% of the blocks
+00467960	FUN_00466090	equiv	the same work in other instructions (only there: none; only ours: call <FUN_0070c410>; push 0x4); equivcheck agrees: 893 runs, 95% of the blocks
 004682b0	FUN_00466ae0	match
 004682f0	FUN_00466b20	match
 004684a0	FUN_00466cf0	match
-004684e0	FUN_00466d30	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 260 runs, 100% of the blocks
+004684e0	FUN_00466d30	equiv	registers and order; equivcheck agrees: 260 runs, 100% of the blocks
+004685c0	LS_004685c0	equiv	the file stream is 0x40 bytes there, 0x38 in ours; the same calls and stores; equivcheck agrees: 236 runs, 100% of the blocks
 00468ab0	FUN_004672a0	match
-00468ce0	FUN_004674a0	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 293 runs, 100% of the blocks
-00468f70	FUN_00467760	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 891 runs, 91% of the blocks
+00468ce0	FUN_004674a0	equiv	the same work in other instructions (only there: none; only ours: mov 0x66666667; sar 0x3; shr 0x1f); equivcheck agrees: 293 runs, 100% of the blocks
+00468f70	FUN_00467760	equiv	the same work in other instructions (only there: lea 32:[0xc]; only ours: none); equivcheck agrees: 891 runs, 91% of the blocks
 004691c0	FUN_004679b0	match
 00469820	FUN_00468030	match
 0046a060	SaveMisAndLnd	equiv	equivcheck agrees: 818 runs, 91% of the blocks
-0046a400	LoadLnd	equiv	equivcheck agrees: 474 runs, 100% of the blocks
 0046a6e0	FUN_00468ec0	match
 0046a6f0	FUN_00468ed0	match
 0046a700	FUN_00468ee0	match
@@ -1099,11 +1113,12 @@
 0046b260	FUN_00469a40	equiv	equivcheck agrees: 244 runs, 100% of the blocks
 0046b340	FUN_00469b20	equiv	equivcheck agrees: 236 runs, 100% of the blocks
 0046b410	FUN_00469bf0	match
+0046b480	LS_0046b480	equiv	9044 leaves the window's second null test out and jumps to the last function; the same calls and stores; equivcheck agrees: 244 runs, 100% of the blocks
 0046b500	LS_0046b500	match
 0046b520	LS_0046b520	match
 0046b530	LS_0046b530	match
 0046b540	LS_0046b540	match
-0046b550	FUN_00469c60	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 911 runs, 94% of the blocks
+0046b550	FUN_00469c60	equiv	the same work in other instructions (only there: ref <DAT_00746600> x3; ref <DAT_007466ec>; ref <DAT_007491b4> x2; ref <DAT_0074c2c4> x2; ret 0x10; test 0x44; only ours: ref <const> x6; test 0x40); equivcheck agrees: 911 runs, 94% of the blocks
 0046b9e0	FUN_0046a0d0	match
 0046ba50	FUN_0046a140	match
 0046bad0	FUN_0046a1c0	match
@@ -1117,7 +1132,6 @@
 0046c960	Class_007309c0::FUN_00465590	match
 0046c9a0	Type_004c93a0::FUN_0046b270	equiv	equivcheck agrees: 259 runs, 100% of the blocks
 0046cb10	Type_004c93a0::FUN_0046b3e0	match
-0046cb60	Type_0046b560::FUN_0046b430	equiv	equivcheck agrees, part: 356 runs, 27% of the blocks
 0046cbf0	Type_0046b560::FUN_0046b4e0	match
 0046cc60	Type_0046b560::FUN_0046b560	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees, part: 964 runs, 80% of the blocks
 0046cf10	FUN_0046b730	match
@@ -1133,6 +1147,7 @@
 0046e590	Class_00730a1c::FUN_0046cda0	equiv	equivcheck agrees: 238 runs, 100% of the blocks
 0046e620	Class_00730a1c::FUN_0046ce30	match
 0046e7c0	Class_00730a1c::FUN_0046d000	match
+0046e880	Class_00730a1c::LS_0046e880	equiv	8168 walks the levels by a pointer; the same calls and stores; equivcheck agrees: 290 runs, 100% of the blocks
 0046f5f0	Class_00730a1c::FUN_0046ddc0	match
 0046f660	Class_00730a1c::FUN_0046de30	match
 0046f670	Class_00730a1c::FUN_0046de40	match
@@ -1145,7 +1160,6 @@
 0046fb90	Class_00730a1c::FUN_0046e2f0	equiv	equivcheck agrees, part: 925 runs, 79% of the blocks
 0046fee0	Class_00730a1c::FUN_0046e680	equiv	equivcheck agrees, part: 817 runs, 83% of the blocks
 00470090	Class_00730a1c::LS_00470090	match
-004700b0	Class_00730a1c::FUN_0046e880	equiv	equivcheck agrees, part: 576 runs, 4% of the blocks
 00470370	Class_00730a1c::FUN_0046ea90	equiv	equivcheck agrees: 945 runs, 100% of the blocks
 00470530	Class_00730a1c::FUN_0046ec50	equiv	equivcheck agrees: 771 runs, 95% of the blocks
 00470710	Class_00730a1c::FUN_0046ee30	match
@@ -1191,6 +1205,7 @@
 00473810	FUN_00472030	match
 00473850	Class_00730a1c::FUN_00472070	equiv	the same work in other instructions; equivcheck agrees: 858 runs, 95% of the blocks
 00473990	Class_00730a1c::FUN_00472170	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 849 runs, 96% of the blocks
+00473b60	Class_00730a1c::LS_00473b60	equiv	the same calls and stores in other registers or another order; equivcheck agrees: 322 runs, 100% of the blocks
 00473cd0	Class_00730a1c::FUN_00472340	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 437 runs, 100% of the blocks
 00473fb0	Class_00730a1c::FUN_004725e0	equiv	the same work in other instructions; equivcheck agrees: 353 runs, 100% of the blocks
 004741c0	Class_00730a1c::FUN_00472650	equiv	the same work in other instructions; equivcheck agrees: 291 runs, 100% of the blocks
@@ -1218,6 +1233,7 @@
 004751f0	Class_00730a1c::FUN_00473630	equiv	equivcheck agrees, part: 912 runs, 87% of the blocks
 00475450	Class_00730a1c::FUN_004738c0	match
 00475540	Class_00730a1c::FUN_004739b0	match
+00475560	Class_00730a1c::LS_00475560	equiv	the same work in other instructions; equivcheck agrees, part: 938 runs, 77% of the blocks
 00475760	Class_00730a1c::LS_00475760	match
 00475810	Class_00730a1c::LS_00475810	match
 00475a80	LS_00475a80	match
@@ -1245,6 +1261,7 @@
 00477520	FUN_00475970	equiv	equivcheck agrees: 407 runs, 100% of the blocks
 00477f20	FUN_00476420	match
 004780b0	FUN_00476690	match
+004780f0	LS_004780f0	equiv	the same calls and stores in other registers or another order; equivcheck agrees: 338 runs, 100% of the blocks
 00478200	Class_00730aec::FUN_004767c0	match
 00478290	Class_00730aec::FUN_00476860	match
 004782e0	Class_00730aec::FUN_004768b0	equiv	equivcheck agrees: 228 runs, 100% of the blocks
@@ -1275,6 +1292,7 @@
 00479170	Class_00730aec::FUN_004778c0	match
 00479180	Class_00730aec::FUN_004778d0	match
 004791b0	Class_00730aec::FUN_00477900	equiv	equivcheck agrees: 228 runs, 100% of the blocks
+00479210	Class_00730aec::FUN_00477960	match
 00479680	Class_00730aec::FUN_004786d0	match
 00479690	Class_00730aec::FUN_00477de0	match
 004796a0	Class_00730aec::FUN_00477df0	match
@@ -1290,6 +1308,7 @@
 00479fb0	Class_00730aec::FUN_00478730	match
 00479fd0	FUN_00667c90	match
 00479fe0	FUN_004c62b0	match
+0047c100	Type_0047ae00::FUN_0047ad00	equiv	the same calls and stores in other registers or another order; equivcheck agrees: 261 runs, 100% of the blocks
 0047c160	Type_0047ae00::FUN_0047ad60	match
 0047c200	Class_00730f78::FUN_0047ae80	match
 0047c260	Class_00730f78::FUN_0047aee0	match
@@ -1302,6 +1321,7 @@
 0047c6c0	FUN_0047b360	match
 0047c730	FUN_0047b3d0	match
 0047c7a0	FUN_0047b440	match
+0047cd50	Class_00730f90::FUN_0047ba20	match
 0047cd80	Class_00731044::FUN_0047ba50	equiv	equivcheck agrees: 243 runs, 100% of the blocks
 0047ce30	LSClass_0074c954::LS_0047ce30	match
 0047e5b0	FUN_0047d5f0	match
@@ -1330,15 +1350,17 @@
 00482640	FUN_00481960	match
 00482680	FUN_004819a0	match
 00483700	Class_00730f90::FUN_004827c0	equiv	the same work in other instructions (only there: ld[0]; only ours: ld[0xc]); equivcheck agrees: 946 runs, 94% of the blocks
-00483990	Class_00730f90::FUN_00482ac0	equiv	equivcheck agrees, part: 1063 runs, 45% of the blocks
 00484230	FUN_004833d0	match
 00484260	Class_00730f90::FUN_00483400	equiv	registers and order; equivcheck agrees: 273 runs, 100% of the blocks
 00484300	Class_00730f90::FUN_004834b0	match
 00484310	Class_00730f90::FUN_004834c0	match
-004848f0	FUN_00483c00	equiv	the same work in other instructions; equivcheck agrees: 527 runs, 100% of the blocks
+00484800	Class_00730f90::FUN_00483a40	match
+004849b0	LS_004849b0	equiv	the same calls and stores in other registers or another order; equivcheck agrees: 244 runs, 100% of the blocks
 00484a50	Class_00730f90::FUN_00483cc0	match
+00485b40	LS_00485b40	equiv	the same work in other instructions; equivcheck agrees: 896 runs, 94% of the blocks
+00485bf0	FUN_00484b70	equiv	the same work in other instructions; equivcheck agrees: 888 runs, 94% of the blocks
 00485c90	FUN_00484c10	match
-00486fe0	Class_00730f90::FUN_00486110	equiv	equivcheck agrees, part: 898 runs, 83% of the blocks
+00486fe0	Class_00730f90::FUN_00486110	equiv	the compiler has the same otherwise (LS ref <DAT_00764168>; ours ref <const>); equivcheck agrees, part: 898 runs, 83% of the blocks
 00487130	FUN_00486270	match
 00487160	Class_00730f90::FUN_004862a0	match
 00487240	FUN_00486380	match
@@ -1346,14 +1368,19 @@
 00487350	FUN_00486490	match
 00487380	Class_00730f90::FUN_004864c0	match
 00487460	FUN_004865a0	match
-00487490	Class_00730f90::FUN_004865d0	equiv	equivcheck agrees: 747 runs, 90% of the blocks
-00487500	Class_00730f90::FUN_00486640	equiv	equivcheck agrees: 600 runs, 90% of the blocks
-00487570	Class_00730f90::FUN_004866b0	equiv	equivcheck agrees, part: 655 runs, 89% of the blocks
+00487490	Class_00730f90::FUN_004865d0	equiv	registers or order only; equivcheck agrees: 747 runs, 90% of the blocks
+00487500	Class_00730f90::FUN_00486640	equiv	registers or order only; equivcheck agrees: 600 runs, 90% of the blocks
+00487570	Class_00730f90::FUN_004866b0	equiv	registers or order only; equivcheck agrees, part: 655 runs, 89% of the blocks
 00487cb0	Class_00730f90::LS_00487cb0	match
 00487cd0	Class_00730f90::LS_00487cd0	match
 00487cf0	Class_00730f90::LS_00487cf0	match
 00487d10	Class_00730f90::FUN_00486e40	equiv	equivcheck agrees, part: 871 runs, 82% of the blocks
 00487e10	Class_00730f90::FUN_00486f30	equiv	the same work in other instructions (only there: <FUN_004e5cd0>; only ours: none); equivcheck agrees: 762 runs, 100% of the blocks
+00487e50	FUN_00487250	equiv	the same calls and stores in other registers or another order; equivcheck agrees, part: 931 runs, 81% of the blocks
+00487ff0	FUN_004873d0	equiv	the same calls and stores in other registers or another order; equivcheck agrees, part: 879 runs, 83% of the blocks
+00488190	LS_00488190	equiv	the same calls and stores in other registers or another order; equivcheck agrees, part: 946 runs, 81% of the blocks
+00488330	LS_00488330	equiv	the same calls and stores in other registers or another order; equivcheck agrees, part: 924 runs, 83% of the blocks
+00488670	FUN_004876f0	equiv	the same work in other instructions; equivcheck agrees: 699 runs, 100% of the blocks
 00488990	FUN_00487a30	match
 004889c0	FUN_00487a60	match
 004889f0	FUN_00487a90	match
@@ -1382,25 +1409,27 @@
 0048b2e0	Class_00730f90::FUN_00489aa0	match
 0048b390	Class_00730f90::FUN_00489b50	equiv	registers and order; equivcheck agrees: 242 runs, 100% of the blocks
 0048b3e0	Class_00730f90::FUN_00489ba0	match
-0048b410	Class_00730f90::FUN_00489bd0	equiv	equivcheck agrees: 244 runs, 100% of the blocks
-0048b470	Class_00730f90::FUN_00489c30	equiv	equivcheck agrees: 244 runs, 100% of the blocks
-0048b4d0	Class_00730f90::FUN_00489c90	equiv	equivcheck agrees: 245 runs, 100% of the blocks
-0048b530	Class_00730f90::FUN_00489cf0	equiv	equivcheck agrees: 267 runs, 100% of the blocks
-0048b590	Class_00730f90::FUN_00489d50	equiv	equivcheck agrees: 446 runs, 100% of the blocks
-0048b5f0	Class_00730f90::FUN_00489db0	equiv	equivcheck agrees: 244 runs, 100% of the blocks
+0048b410	Class_00730f90::FUN_00489bd0	equiv	registers or order only; equivcheck agrees: 244 runs, 100% of the blocks
+0048b470	Class_00730f90::FUN_00489c30	equiv	registers or order only; equivcheck agrees: 244 runs, 100% of the blocks
+0048b4d0	Class_00730f90::FUN_00489c90	equiv	registers or order only; equivcheck agrees: 245 runs, 100% of the blocks
+0048b530	Class_00730f90::FUN_00489cf0	equiv	registers or order only; equivcheck agrees: 267 runs, 100% of the blocks
+0048b590	Class_00730f90::FUN_00489d50	equiv	registers or order only; equivcheck agrees: 446 runs, 100% of the blocks
+0048b5f0	Class_00730f90::FUN_00489db0	equiv	registers or order only; equivcheck agrees: 244 runs, 100% of the blocks
 0048b650	Class_00730f90::FUN_00489e10	match
 0048bba0	Class_00730f90::FUN_0048a390	match
 0048c730	FUN_0048af00	match
+0048c760	Class_00730f90::FUN_0048af30	equiv	the same work in other instructions; equivcheck agrees: 305 runs, 100% of the blocks
+0048c840	Class_00730f90::FUN_0048b010	equiv	the same work in other instructions; equivcheck agrees: 302 runs, 100% of the blocks
 0048c920	Class_00730f90::FUN_0048b0f0	match
-0048c990	Class_00730f90::FUN_0048b160	equiv	equivcheck agrees: 244 runs, 100% of the blocks
+0048c990	Class_00730f90::FUN_0048b160	equiv	registers or order only; equivcheck agrees: 244 runs, 100% of the blocks
 0048d210	Class_00730f90::FUN_0048ba50	match
 0048d230	Class_00730f90::FUN_0048ba70	match
 0048eb00	Class_00730f90::FUN_0048d2d0	match
-0048eb60	Class_00730f90::FUN_0048d330	equiv	equivcheck agrees, part: 524 runs, 88% of the blocks
-0048ebc0	Class_00730f90::FUN_0048d390	equiv	equivcheck agrees, part: 521 runs, 88% of the blocks
-0048ec20	Class_00730f90::FUN_0048d3f0	equiv	equivcheck agrees, part: 542 runs, 88% of the blocks
-0048ec80	Class_00730f90::FUN_0048d450	equiv	equivcheck agrees, part: 534 runs, 88% of the blocks
-0048ece0	Class_00730f90::FUN_0048d4c0	equiv	equivcheck agrees, part: 503 runs, 88% of the blocks
+0048eb60	Class_00730f90::FUN_0048d330	equiv	registers or order only; equivcheck agrees, part: 524 runs, 88% of the blocks
+0048ebc0	Class_00730f90::FUN_0048d390	equiv	registers or order only; equivcheck agrees, part: 521 runs, 88% of the blocks
+0048ec20	Class_00730f90::FUN_0048d3f0	equiv	registers or order only; equivcheck agrees, part: 542 runs, 88% of the blocks
+0048ec80	Class_00730f90::FUN_0048d450	equiv	registers or order only; equivcheck agrees, part: 534 runs, 88% of the blocks
+0048ece0	Class_00730f90::FUN_0048d4c0	equiv	registers or order only; equivcheck agrees, part: 503 runs, 88% of the blocks
 0048ed40	Class_00730f90::FUN_0048d520	equiv	the same work in other instructions; equivcheck agrees: 779 runs, 95% of the blocks
 0048f9b0	FUN_0048dc00	match
 0048f9e0	FUN_0048dc30	match
@@ -1411,16 +1440,19 @@
 0048fad0	LS_0048fad0	match
 0048fb00	LS_0048fb00	match
 0048fcc0	Class_00730f90::FUN_0048de70	match
-0048fcd0	Class_00730f90::FUN_0048de80	equiv	equivcheck agrees, part: 530 runs, 88% of the blocks
-0048fd40	Class_00730f90::FUN_0048def0	equiv	equivcheck agrees, part: 461 runs, 88% of the blocks
-0048fdb0	Class_00730f90::FUN_0048df60	equiv	equivcheck agrees, part: 539 runs, 88% of the blocks
-0048fe20	Class_00730f90::FUN_0048dfd0	equiv	equivcheck agrees, part: 579 runs, 88% of the blocks
-0048fea0	Class_00730f90::FUN_0048e050	equiv	equivcheck agrees, part: 495 runs, 88% of the blocks
-0048ff00	Class_00730f90::FUN_0048e0b0	equiv	equivcheck agrees, part: 515 runs, 88% of the blocks
-0048ff60	Class_00730f90::FUN_0048e120	equiv	equivcheck agrees, part: 418 runs, 88% of the blocks
-0048ffe0	Class_00730f90::FUN_0048e1a0	equiv	equivcheck agrees: 614 runs, 92% of the blocks
-00490060	Class_00730f90::FUN_0048e240	equiv	equivcheck agrees, part: 495 runs, 88% of the blocks
-004900e0	Class_00730f90::FUN_0048e2c0	equiv	equivcheck agrees, part: 541 runs, 88% of the blocks
+0048fcd0	Class_00730f90::FUN_0048de80	equiv	the compiler has the same otherwise (LS ld 8:[0x1c]; ours ld 32:[0x1c]); equivcheck agrees, part: 530 runs, 88% of the blocks
+0048fd40	Class_00730f90::FUN_0048def0	equiv	the compiler has the same otherwise (LS ld 8:[0x1c]; ours ld 32:[0x1c]); equivcheck agrees, part: 461 runs, 88% of the blocks
+0048fdb0	Class_00730f90::FUN_0048df60	equiv	the compiler has the same otherwise (LS ld 8:[0x1c]; ours ld 32:[0x1c]); equivcheck agrees, part: 539 runs, 88% of the blocks
+0048fe20	Class_00730f90::FUN_0048dfd0	equiv	the compiler has the same otherwise (LS ld 8:[0x1c]; ours ld 32:[0x1c]); equivcheck agrees, part: 579 runs, 88% of the blocks
+0048fea0	Class_00730f90::FUN_0048e050	equiv	registers or order only; equivcheck agrees, part: 495 runs, 88% of the blocks
+0048ff00	Class_00730f90::FUN_0048e0b0	equiv	registers or order only; equivcheck agrees, part: 515 runs, 88% of the blocks
+0048ff60	Class_00730f90::FUN_0048e120	equiv	registers or order only; equivcheck agrees, part: 418 runs, 88% of the blocks
+0048ffe0	Class_00730f90::FUN_0048e1a0	equiv	the compiler has the same otherwise (LS cmp 0x4; ours add 0x4; ld 32:[0]; ref <DAT_00788c30>); equivcheck agrees: 614 runs, 92% of the blocks
+00490060	Class_00730f90::FUN_0048e240	equiv	registers or order only; equivcheck agrees, part: 495 runs, 88% of the blocks
+004900e0	Class_00730f90::FUN_0048e2c0	equiv	registers or order only; equivcheck agrees, part: 541 runs, 88% of the blocks
+00490140	Class_00730f90::LS_00490140	equiv	the same calls and stores in other registers or another order; equivcheck agrees: 410 runs, 90% of the blocks
+004901b0	Class_00730f90::LS_004901b0	equiv	the same calls and stores in other registers or another order; equivcheck agrees: 552 runs, 90% of the blocks
+00490220	Class_00730f90::LS_00490220	equiv	the same calls and stores in other registers or another order; equivcheck agrees: 244 runs, 100% of the blocks
 00490280	Class_00730f90::FUN_0048e320	match
 00490290	Class_00730f90::FUN_0048e330	equiv	registers and order; equivcheck agrees: 212 runs, 100% of the blocks
 004902b0	Class_00730f90::FUN_0048e350	match
@@ -1493,15 +1525,15 @@
 004930e0	Type_00491420::FUN_00491420	match
 00493170	Type_00491420::FUN_004914b0	match
 004931f0	Type_00491420::FUN_00491530	match
-00493280	Type_00491420::FUN_004915c0	equiv	equivcheck agrees: 324 runs, 100% of the blocks
+00493280	Type_00491420::FUN_004915c0	equiv	the compiler has the same otherwise (ours add 0x4); equivcheck agrees: 324 runs, 100% of the blocks
 004933a0	Type_00491420::FUN_004916e0	match
-00493430	Class_00730f90::FUN_00491770	equiv	equivcheck agrees: 277 runs, 100% of the blocks
+00493430	Class_00730f90::FUN_00491770	equiv	registers or order only; equivcheck agrees: 277 runs, 100% of the blocks
 004939e0	FUN_00491d80	equiv	equivcheck agrees: 261 runs, 100% of the blocks
 00493ab0	Class_00730f90::FUN_00491e60	match
 00493b40	Class_00730f90::FUN_00491ef0	match
-00493bd0	Class_00730f90::FUN_00491f80	equiv	equivcheck agrees: 364 runs, 100% of the blocks
+00493bd0	Class_00730f90::FUN_00491f80	equiv	the compiler has the same otherwise (LS ld 8:[0x1c]; ours ld 32:[0x1c]; ld 32:[0x3c4]; ld 32:[0x3c8]; st 32:[0]; st 32:[0x3c4]); equivcheck agrees: 364 runs, 100% of the blocks
 00493e60	Class_00730f90::FUN_00492230	equiv	equivcheck agrees: 255 runs, 100% of the blocks
-00493f70	Class_00730f90::FUN_00492340	equiv	equivcheck agrees, part: 801 runs, 36% of the blocks
+00493f70	Class_00730f90::FUN_00492340	equiv	the compiler has the same otherwise (ours ld 32:[0x4]; st 32:[0x4]); equivcheck agrees, part: 801 runs, 36% of the blocks
 004941d0	Class_00730f90::FUN_004925a0	match
 00494330	Class_00730f90::FUN_00492700	equiv	equivcheck agrees, part: 1251 runs, 74% of the blocks
 00494a20	Class_00730f90::FUN_00492e70	match
@@ -1543,10 +1575,10 @@
 00496ce0	FUN_00495190	match
 00496d10	FUN_004951c0	match
 00496e10	Type_00455890::FUN_00455890	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 812 runs, 92% of the blocks
-00496ee0	Class_00731044::FUN_004957c0	equiv	equivcheck agrees, part: 643 runs, 41% of the blocks
 004970c0	Class_00731044::FUN_004959b0	equiv	equivcheck agrees: 221 runs, 100% of the blocks
 00497160	Class_00731034::FUN_00495a60	equiv	equivcheck agrees: 530 runs, 90% of the blocks
 00497320	Class_00731034::FUN_00495c30	equiv	equivcheck agrees: 222 runs, 100% of the blocks
+004973b0	LSClass_0074c954::LS_004973b0	equiv	the same work in other instructions; equivcheck agrees, part: 559 runs, 54% of the blocks
 00497630	Class_00731084::FUN_00495fa0	match
 00497670	Class_00731024::FUN_00495e50	match
 004976a0	Type_00455890::FUN_00495e80	match
@@ -1561,6 +1593,7 @@
 00497d90	Class_00731044::FUN_004967b0	equiv	equivcheck agrees: 233 runs, 100% of the blocks
 00497e30	Class_00731034::FUN_00496850	equiv	equivcheck agrees: 863 runs, 96% of the blocks
 00498110	Class_00731034::FUN_00496b70	equiv	equivcheck agrees: 252 runs, 100% of the blocks
+004981c0	LSClass_0074c954::LS_004981c0	equiv	the same work in other instructions; equivcheck agrees: 869 runs, 94% of the blocks
 004983b0	LSClass_0074c954::LS_004983b0	match
 004983e0	Class_00731148::FUN_00496c40	match
 00498400	Class_00731138::FUN_00490720	match
@@ -1568,6 +1601,7 @@
 004984f0	Class_00731034::FUN_0047bb00	equiv	equivcheck agrees: 261 runs, 100% of the blocks
 004985b0	Class_00731014::FUN_00496ea0	match
 00498620	Class_00731148::FUN_00496f10	match
+00498710	Type_00780ee4::LS_00498710	match
 00498760	Type_00455890::FUN_00497040	equiv	equivcheck agrees, part: 682 runs, 83% of the blocks
 004987c0	Class_00731014::FUN_004970f0	equiv	equivcheck agrees: 954 runs, 95% of the blocks
 00498990	Type_00780ee4::FUN_004972e0	match
@@ -1575,7 +1609,6 @@
 00498a90	Type_00490760::FUN_004973f0	match
 00498b00	Type_00497460::FUN_00497460	match
 00498b30	Type_00497490::FUN_00497490	match
-00498be0	Class_00731148::FUN_00497550	equiv	equivcheck agrees: 942 runs, 96% of the blocks
 00498ed0	Class_0073118c::FUN_00497880	match
 00498ef0	Class_0073118c::FUN_004978a0	match
 00498f20	Class_0073118c::FUN_004978d0	match
@@ -1593,7 +1626,6 @@
 004996d0	Class_00731624::FUN_00498110	match
 004996f0	Class_00730aec::FUN_00477770	match
 00499720	Class_00731624::FUN_00498140	match
-00499750	Class_00731624::FUN_00498170	equiv	equivcheck agrees, but: 893 runs, 59% of the blocks
 00499c60	Class_00731624::FUN_004986c0	equiv	equivcheck agrees: 228 runs, 100% of the blocks
 00499cc0	Class_00731624::FUN_00498700	match
 00499ce0	Class_007372b8::FUN_004be0c0	match
@@ -1682,7 +1714,7 @@
 0049e8d0	Class_00732114::FUN_0049d6b0	match
 0049e8e0	Class_00732114::FUN_0049d6c0	match
 0049e9d0	Class_00732114::FUN_0049d7b0	match
-0049ead0	Class_00732114::FUN_0049d8b0	equiv	equivcheck agrees: 355 runs, 100% of the blocks
+0049ead0	Class_00732114::FUN_0049d8b0	equiv	the same work in other instructions (only there: call <FUN_0042d320>; only ours: call <Type_0042cb30::Type_0042cb30>); equivcheck agrees: 355 runs, 100% of the blocks
 0049f660	Class_00732114::FUN_0049e210	match
 0049f670	Class_00732114::FUN_0049e220	equiv	the same work in other instructions (only there: none; only ours: and 0x3 x2; ld 8:[0] x4; shr 0x2 x2); equivcheck agrees, but: 313 runs, 80% of the blocks
 0049f930	Class_00732114::FUN_0049e540	match
@@ -1699,14 +1731,14 @@
 004a3e30	Class_00732114::FUN_004a2b90	equiv	the same work in other instructions (only there: lea 32:[-0x100]; mov 0x0 x2; only ours: sub 0x100); equivcheck agrees: 977 runs, 94% of the blocks
 004a4210	FUN_004a2f70	equiv	registers and order; equivcheck agrees: 348 runs, 100% of the blocks
 004a42c0	FUN_004a3020	equiv	the same work in other instructions (only there: and 0xffff x4; callv 32:[0x14]; callv 32:[0xc]; mov 0x0; mov 0x3; push 0x1; ref <DAT_00809080>; ref <DAT_0080927e>; ref <DAT_00809282>; ref <DAT_00809480>; ret 0x10; shl 0x2; shr 0x8 x4; st 32:[0x8] x2; only ours: and 0x201; and 0xff x4; callv 32:[0]; equivcheck agrees, part: 1430 runs, 87% of the blocks
-004a4c80	FUN_004a3aa0	equiv	equivcheck agrees, part: 524 runs, 7% of the blocks
+004a4c80	FUN_004a3aa0	equiv	read block by block beside the original; the blocks in another order; equivcheck agrees, part: 524 runs, 7% of the blocks
 004a5610	FUN_004a45a0	equiv	registers and order; equivcheck agrees: 805 runs, 100% of the blocks
 004a57f0	Class_00730aec::FUN_004a4790	match
 004a5d10	Class_00732114::FUN_004a4c90	equiv	the same work in other instructions (only there: and 0xff; mov 0x20; mov 0x30; only ours: mov 0x42000000; mov 0x42400000; ref <DAT_00775ec8>; shl 0x8); equivcheck agrees: 916 runs, 95% of the blocks
 004a60b0	Class_00732114::FUN_004a5040	match
 004a60d0	Class_00732114::FUN_004a5060	equiv	registers and order; equivcheck agrees: 653 runs, 90% of the blocks
 004a6180	Class_00732640::FUN_004a5120	equiv	equivcheck agrees: 554 runs, 95% of the blocks
-004a62e0	Class_0072b6ec::FUN_00415930	equiv	equivcheck agrees: 228 runs, 100% of the blocks
+004a62e0	Class_0072b6ec::FUN_00415930	equiv	the compiler has the same otherwise (ours mov 0x1; ret 0x4); equivcheck agrees: 228 runs, 100% of the blocks
 004a6360	Class_00732640::FUN_004a5290	match
 004a63d0	FUN_004a5300	match
 004a63f0	Class_00732640::FUN_004a5320	match
@@ -1756,6 +1788,8 @@
 004b5c20	Class_00732688::FUN_004b50c0	match
 004b5d70	Class_00732688::FUN_004b5210	equiv	a 64-bit shift is a call in ours, inline there; equivcheck agrees: 739 runs, 100% of the blocks
 004b5e20	Class_00732688::FUN_004b52d0	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees, part: 879 runs, 89% of the blocks
+004b5f80	FUN_004b5430	equiv	registers and the order of the constants' stores; equivcheck agrees, part: 753 runs, 89% of the blocks
+004b6110	FUN_004b55c0	equiv	MFC's RemoveAt and InsertAt inline: their copies are made by calls or by moves otherwise; equivcheck agrees, part: 835 runs, 86% of the blocks
 004b62a0	Class_00732688::FUN_004b5770	match
 004b6320	Class_00732688::FUN_004b57f0	match
 004b63a0	Class_00732688::FUN_004b5870	match
@@ -1866,6 +1900,7 @@
 004b8190	GetAmmo_111	match
 004b81c0	FUN_004b7330	match
 004b8200	FUN_004b7370	match
+004b8240	LS_004b8240	equiv	order of the additions, and a truth value made another way; equivcheck agrees: 220 runs, 100% of the blocks
 004b82b0	FUN_004b73b0	match
 004b82d0	FUN_004b73d0	match
 004b82f0	FUN_004b73f0	match
@@ -1875,6 +1910,7 @@
 004b8380	FUN_004b7480	match
 004b83b0	FUN_004b74b0	match
 004b83e0	LS_004b83e0	match
+004b8410	LS_004b8410	equiv	registers cleared at another place; equivcheck agrees: 226 runs, 100% of the blocks
 004b8490	LS_004b8490	match
 004b84c0	LS_004b84c0	match
 004b84f0	LS_004b84f0	match
@@ -2052,6 +2088,7 @@
 004bcbc0	FUN_004bbef0	match
 004bcbe0	FUN_004bbf10	match
 004bcc00	FUN_004bbf30	match
+004bcc20	FUN_004bbf50	match
 004bcc40	FUN_004bbf70	match
 004bcc60	FUN_004bbf90	match
 004bcc80	FUN_004bbfb0	match
@@ -2190,43 +2227,43 @@
 004c0a30	Class_00733060::FUN_004c0080	equiv	the same calls and stores in other registers or another order; equivcheck agrees: 219 runs, 100% of the blocks
 004c0da0	Class_00733060::FUN_004c0400	equiv	the four neighbours told by one inline function; its tiles' addresses are made otherwise; equivcheck agrees, but: 600 runs, 48% of the blocks
 004c1880	Class_00733060::FUN_004c0f20	match
-004c1c10	Class_00733594::FUN_004c12d0	equiv	equivcheck agrees: 212 runs, 100% of the blocks
+004c1c10	Class_00733594::FUN_004c12d0	equiv	registers or order only; equivcheck agrees: 212 runs, 100% of the blocks
 004c1ca0	Class_00733594::FUN_004c1360	match
-004c1cd0	Class_00733594::FUN_004c1390	equiv	equivcheck agrees: 761 runs, 95% of the blocks
-004c1e00	Class_00733594::FUN_004c14c0	equiv	equivcheck agrees: 197 runs, 100% of the blocks
-004c1e60	Class_00733594::FUN_004c1520	equiv	equivcheck agrees: 220 runs, 100% of the blocks
+004c1cd0	Class_00733594::FUN_004c1390	equiv	registers or order only; equivcheck agrees: 761 runs, 95% of the blocks
+004c1e00	Class_00733594::FUN_004c14c0	equiv	registers or order only; equivcheck agrees: 197 runs, 100% of the blocks
+004c1e60	Class_00733594::FUN_004c1520	equiv	registers or order only; equivcheck agrees: 220 runs, 100% of the blocks
 004c1ea0	Class_00733594::FUN_004c1560	match
 004c2150	Class_00733594::FUN_004c1820	match
-004c21b0	Class_00733594::FUN_004c1880	equiv	equivcheck agrees: 799 runs, 92% of the blocks
-004c22d0	Class_00733594::FUN_004c19a0	equiv	equivcheck agrees: 219 runs, 100% of the blocks
-004c2330	Class_00733594::FUN_004c1a00	equiv	equivcheck agrees: 220 runs, 100% of the blocks
-004c2370	Class_00733594::FUN_004c1a40	equiv	equivcheck agrees: 822 runs, 100% of the blocks
-004c2470	Class_00733594::FUN_004c1b40	equiv	equivcheck agrees: 213 runs, 100% of the blocks
+004c21b0	Class_00733594::FUN_004c1880	equiv	registers or order only; equivcheck agrees: 799 runs, 92% of the blocks
+004c22d0	Class_00733594::FUN_004c19a0	equiv	registers or order only; equivcheck agrees: 219 runs, 100% of the blocks
+004c2330	Class_00733594::FUN_004c1a00	equiv	registers or order only; equivcheck agrees: 220 runs, 100% of the blocks
+004c2370	Class_00733594::FUN_004c1a40	equiv	registers or order only; equivcheck agrees: 822 runs, 100% of the blocks
+004c2470	Class_00733594::FUN_004c1b40	equiv	registers or order only; equivcheck agrees: 213 runs, 100% of the blocks
 004c2530	Class_00733594::FUN_004c1c00	match
 004c26e0	Class_00733594::FUN_004c1e00	match
 004c2ad0	Class_00733594::FUN_004c2230	match
-004c2af0	Class_00733594::FUN_004c2250	equiv	equivcheck agrees: 231 runs, 100% of the blocks
-004c2bb0	Class_00733594::FUN_004c2310	equiv	equivcheck agrees: 236 runs, 100% of the blocks
+004c2af0	Class_00733594::FUN_004c2250	equiv	registers or order only; equivcheck agrees: 231 runs, 100% of the blocks
+004c2bb0	Class_00733594::FUN_004c2310	equiv	registers or order only; equivcheck agrees: 236 runs, 100% of the blocks
 004c2c70	Class_00733594::FUN_004c23d0	match
 004c2e40	Class_00733594::FUN_004c25a0	match
 004c3070	Class_00733594::FUN_004c2820	match
 004c30b0	Class_00733594::FUN_004c2860	equiv	the same work in other instructions; equivcheck agrees: 184 runs, 100% of the blocks
-004c3550	Class_00733594::FUN_004c2d70	equiv	equivcheck agrees: 205 runs, 100% of the blocks
-004c35b0	Class_00733594::FUN_004c2dd0	equiv	equivcheck agrees: 253 runs, 100% of the blocks
+004c3550	Class_00733594::FUN_004c2d70	equiv	registers or order only; equivcheck agrees: 205 runs, 100% of the blocks
+004c35b0	Class_00733594::FUN_004c2dd0	equiv	the compiler has the same otherwise (LS cmp 0x0; mov 0x0 x2); equivcheck agrees: 253 runs, 100% of the blocks
 004c36d0	Class_00733594::LS_004c36d0	match
 004c3740	Class_00733594::FUN_004c2eb0	match
 004c3800	Class_00733594::FUN_004c2f70	match
-004c3bb0	Class_00733594::FUN_004c32c0	equiv	equivcheck agrees: 820 runs, 91% of the blocks
-004c3c60	Class_00733594::FUN_004c3370	equiv	equivcheck agrees: 478 runs, 100% of the blocks
+004c3bb0	Class_00733594::FUN_004c32c0	equiv	registers or order only; equivcheck agrees: 820 runs, 91% of the blocks
+004c3c60	Class_00733594::FUN_004c3370	equiv	the compiler has the same otherwise (LS ld 32:[0x118]; ours lea 32:[0]); equivcheck agrees: 478 runs, 100% of the blocks
 004c3f30	Class_00733594::FUN_004c3680	match
 004c4060	Class_00733594::FUN_004c37c0	match
 004c4970	Class_00733594::LS_004c4970	match
 004c4980	FUN_004c40e0	match
 004c49a0	FUN_004c4100	equiv	base and index swapped in addresses, the rest the same; equivcheck agrees: 209 runs, 100% of the blocks
 004c49f0	Class_00733594::FUN_004c4150	match
-004c4a10	Class_00733594::FUN_004c4170	equiv	equivcheck agrees: 294 runs, 100% of the blocks
-004c4af0	Class_00733594::FUN_004c4260	equiv	equivcheck agrees: 158 runs, 100% of the blocks
-004c4b20	Class_00733594::FUN_004c4290	equiv	equivcheck agrees: 152 runs, 100% of the blocks
+004c4a10	Class_00733594::FUN_004c4170	equiv	registers or order only; equivcheck agrees: 294 runs, 100% of the blocks
+004c4af0	Class_00733594::FUN_004c4260	equiv	registers or order only; equivcheck agrees: 158 runs, 100% of the blocks
+004c4b20	Class_00733594::FUN_004c4290	equiv	registers or order only; equivcheck agrees: 152 runs, 100% of the blocks
 004c50f0	Class_00733594::LS_004c50f0	match
 004c5100	Class_00733594::FUN_004c48f0	match
 004c5160	FUN_004c4950	match
@@ -2237,7 +2274,7 @@
 004c5250	FUN_004c4a20	match
 004c5270	Class_00733594::FUN_004c4a40	match
 004c52d0	FUN_004c4aa0	match
-004c52f0	Class_00733594::FUN_004c4ac0	equiv	equivcheck agrees: 236 runs, 100% of the blocks
+004c52f0	Class_00733594::FUN_004c4ac0	equiv	registers or order only; equivcheck agrees: 236 runs, 100% of the blocks
 004c5350	FUN_004c4b20	match
 004c5370	Class_00733594::FUN_004c4b40	match
 004c53b0	FUN_004c4b80	match
@@ -2265,15 +2302,15 @@
 004c5930	FUN_004c50c0	match
 004c5980	FUN_004c5110	match
 004c59d0	Class_00733594::FUN_004c5160	match
-004c5a20	Class_00733594::FUN_004c51b0	equiv	equivcheck agrees, part: 947 runs, 83% of the blocks
+004c5a20	Class_00733594::FUN_004c51b0	equiv	the compiler has the same otherwise (LS call <__aullshr>; ours call <_aullshr>; mov 0x100); equivcheck agrees, part: 947 runs, 83% of the blocks
 004c5c70	Class_00733594::FUN_004c5400	match
-004c5d20	Class_00733594::FUN_004c54b0	equiv	equivcheck agrees: 225 runs, 100% of the blocks
+004c5d20	Class_00733594::FUN_004c54b0	equiv	the compiler has the same otherwise (LS ld 16:[0x24] x2; ld 16:[0x26] x2; ld 32:[0x14] x2; sar 0x8 x2; st 32:[0]; st 32:[0x14]; ours ld 32:[0]; ld 32:[0x118]); equivcheck agrees: 225 runs, 100% of the blocks
 004c5db0	FUN_004c5540	match
-004c5dd0	Class_00733594::FUN_004c5560	equiv	equivcheck agrees, part: 964 runs, 67% of the blocks
-004c6240	Class_00733594::FUN_004c59f0	equiv	equivcheck agrees: 245 runs, 100% of the blocks
+004c5dd0	Class_00733594::FUN_004c5560	equiv	the compiler has the same otherwise (LS call <FUN_0067ec30>; call <__aullshr>; lea 32:[0x1]; mov 0x100; push 0x0; ours add 0x100; call <_aullshr>; callv 32:[0]; ld 32:[0] x2; ld 32:[0x4]; ld 32:[0xc]; push 0x1; st 32:[0x4]; sub 0x100); equivcheck agrees, part: 964 runs, 67% of the blocks
+004c6240	Class_00733594::FUN_004c59f0	equiv	the compiler has the same otherwise (LS and 0xfffffff7; ours and 0xf7); equivcheck agrees: 245 runs, 100% of the blocks
 004c6330	Class_00733594::FUN_004c5ae0	match
 004c6340	Class_00733594::FUN_004c5af0	match
-004c6390	Class_00733594::FUN_004c5b40	equiv	equivcheck agrees: 269 runs, 100% of the blocks
+004c6390	Class_00733594::FUN_004c5b40	equiv	registers or order only; equivcheck agrees: 269 runs, 100% of the blocks
 004c6410	FUN_004c5bc0	match
 004c6440	FUN_004c5bf0	equiv	the early exits laid out apart in ours (and base and index swapped); equivcheck agrees: 296 runs, 100% of the blocks
 004c64d0	FUN_004c5c80	equiv	the early exits laid out apart in ours (and base and index swapped); equivcheck agrees: 244 runs, 100% of the blocks
@@ -2304,7 +2341,7 @@
 004c6de0	FUN_004c6500	match
 004c6e30	FUN_004c6550	match
 004c6e70	Class_00733594::FUN_004c6590	match
-004c6ec0	Class_00733594::FUN_004c65e0	equiv	equivcheck agrees: 242 runs, 100% of the blocks
+004c6ec0	Class_00733594::FUN_004c65e0	equiv	registers or order only; equivcheck agrees: 242 runs, 100% of the blocks
 004c7010	Class_00733594::FUN_004c6730	match
 004c7020	Class_00733594::FUN_004c6750	match
 004c7030	Class_00733594::FUN_004c6770	match
@@ -2319,105 +2356,105 @@
 004c7230	SwapListUnits	equiv	registers and order of the copies; equivcheck agrees: 922 runs, 100% of the blocks
 004c73a0	FUN_004c6ae0	match
 004c73c0	Class_00733594::FUN_004c6b00	match
-004c74b0	Class_00733b48::FUN_004c6bf0	equiv	equivcheck agrees: 628 runs, 96% of the blocks
-004c7660	Class_00733b48::FUN_004c6dc0	equiv	equivcheck agrees: 235 runs, 100% of the blocks
+004c74b0	Class_00733b48::FUN_004c6bf0	equiv	registers or order only; equivcheck agrees: 628 runs, 96% of the blocks
+004c7660	Class_00733b48::FUN_004c6dc0	equiv	the compiler has the same otherwise (ours mov 0x1; ret 0x4); equivcheck agrees: 235 runs, 100% of the blocks
 004c7730	LS_004c7730	match
-004c7750	Class_00733b48::FUN_004c6eb0	equiv	equivcheck agrees: 867 runs, 96% of the blocks
-004c79e0	Class_00733b48::FUN_004c7160	equiv	equivcheck agrees: 236 runs, 100% of the blocks
+004c7750	Class_00733b48::FUN_004c6eb0	equiv	the compiler has the same otherwise (ours cmp 0x8 x3); equivcheck agrees: 867 runs, 96% of the blocks
+004c79e0	Class_00733b48::FUN_004c7160	equiv	registers or order only; equivcheck agrees: 236 runs, 100% of the blocks
 004c7a70	Type_004c25a0::FUN_004c71f0	match
 004c7ae0	Type_004c99a0::FUN_004c7260	match
-004c7c30	Class_00733b90::FUN_004c73b0	equiv	equivcheck agrees: 582 runs, 100% of the blocks
+004c7c30	Class_00733b90::FUN_004c73b0	equiv	registers or order only; equivcheck agrees: 582 runs, 100% of the blocks
 004c7dd0	Class_00733b90::FUN_004c7500	match
 004c7e00	Class_00733bc4::FUN_004c7530	match
 004c7e40	Class_00733bb4::FUN_004c7570	equiv	equivcheck agrees: 264 runs, 100% of the blocks
-004c7f20	Class_00733b90::FUN_004c7660	equiv	equivcheck agrees: 344 runs, 100% of the blocks
+004c7f20	Class_00733b90::FUN_004c7660	equiv	registers or order only; equivcheck agrees: 344 runs, 100% of the blocks
 004c8080	Class_00733b90::FUN_004c77c0	equiv	equivcheck agrees: 987 runs, 95% of the blocks
 004c84d0	Class_00733b90::FUN_004c7ce0	equiv	equivcheck agrees: 339 runs, 100% of the blocks
 004c8810	Class_00733b90::FUN_004c8000	equiv	the same work in other instructions; equivcheck agrees: 748 runs, 93% of the blocks
 004c88e0	Class_00733b90::FUN_004c8100	match
-004c8900	FUN_004c8120	equiv	equivcheck agrees: 228 runs, 100% of the blocks
-004c8930	Class_00733b90::FUN_004c8150	equiv	equivcheck agrees: 365 runs, 100% of the blocks
+004c8900	FUN_004c8120	equiv	registers or order only; equivcheck agrees: 228 runs, 100% of the blocks
+004c8930	Class_00733b90::FUN_004c8150	equiv	the compiler has the same otherwise (ours ld 32:[0xd8]); equivcheck agrees: 365 runs, 100% of the blocks
 004c8b40	Class_00733b90::FUN_004c8230	match
 004c8b70	Class_00733b90::FUN_004c8260	match
+004c8b80	Class_00733b90::LS_004c8b80	equiv	the same work in other instructions; equivcheck agrees: 228 runs, 100% of the blocks
 004c8bc0	Class_00733b90::FUN_004c82b0	match
 004c8bd0	Class_00733b90::FUN_004c82c0	match
 004c8be0	Class_00733b90::FUN_004c82d0	match
-004c8bf0	Class_00733b90::FUN_004c82e0	equiv	equivcheck agrees, part: 839 runs, 67% of the blocks
+004c8bf0	Class_00733b90::FUN_004c82e0	equiv	the compiler has the same otherwise (ours st 32:[0xc]); equivcheck agrees, part: 839 runs, 67% of the blocks
 004c8e20	Class_00733b90::FUN_004c8520	equiv	the same work in other instructions; equivcheck agrees, part: 853 runs, 88% of the blocks
 004c9610	FUN_004c8f10	equiv	equivcheck agrees: 265 runs, 100% of the blocks
 004c96f0	Class_00733b90::FUN_004c8ff0	match
-004c9700	Class_00733b90::FUN_004c9000	equiv	equivcheck agrees: 264 runs, 100% of the blocks
+004c9700	Class_00733b90::FUN_004c9000	equiv	the compiler has the same otherwise (LS cmp 0x10; ref <DAT_00788be0> x2; ours add 0x4; ld 32:[0] x3; ref <DAT_00788c20>); equivcheck agrees: 264 runs, 100% of the blocks
 004c9790	Class_00733b90::FUN_004c9090	match
 004c97d0	Class_00733b90::FUN_004c90d0	match
 004c9810	Class_00733b90::FUN_004c9110	match
 004c9850	Class_00733b90::FUN_004c9150	match
-004c9870	Class_00733b90::FUN_004c9170	equiv	equivcheck agrees: 228 runs, 100% of the blocks
+004c9870	Class_00733b90::FUN_004c9170	equiv	registers or order only; equivcheck agrees: 228 runs, 100% of the blocks
 004c98c0	Class_00733b90::FUN_004c91c0	match
 004c98f0	Class_00733b90::FUN_004c91f0	match
 004c9920	Class_00733b90::FUN_004c9220	match
 004c9950	Class_00733b90::FUN_004c9250	match
 004c9980	Class_00733b90::FUN_004c9280	equiv	the same work in other instructions; equivcheck agrees: 767 runs, 94% of the blocks
 004c9a60	Class_00733b90::LS_004c9a60	match
-004c9a90	Class_00733b90::FUN_004c93a0	equiv	equivcheck agrees: 827 runs, 100% of the blocks
-004c9c30	Class_00733b90::FUN_004c9540	equiv	equivcheck agrees: 220 runs, 100% of the blocks
-004c9cc0	Class_00733b90::FUN_004c95d0	equiv	equivcheck agrees: 263 runs, 100% of the blocks
+004c9a90	Class_00733b90::FUN_004c93a0	equiv	the compiler has the same otherwise (ours lea 32:[0x220]; st 32:[0]); equivcheck agrees: 827 runs, 100% of the blocks
+004c9c30	Class_00733b90::FUN_004c9540	equiv	the compiler has the same otherwise (ours shl 0x1); equivcheck agrees: 220 runs, 100% of the blocks
+004c9cc0	Class_00733b90::FUN_004c95d0	equiv	registers or order only; equivcheck agrees: 263 runs, 100% of the blocks
 004c9d50	Class_00733b90::FUN_004c9660	match
 004c9d70	Class_00733b90::FUN_004c9680	match
 004c9d90	Class_00733b90::FUN_004c96a0	match
 004c9da0	Class_00733b90::FUN_004c96b0	match
 004c9db0	Class_00733b90::FUN_004c96c0	match
-004ca420	Class_00733b90::FUN_004c99a0	equiv	equivcheck agrees, part: 877 runs, 42% of the blocks
+004c9dd0	Class_00733b90::LS_004c9dd0	equiv	equivcheck agrees: 892 runs, 95% of the blocks
 004ca6c0	Type_004c99a0::FUN_004c9c50	equiv	equivcheck agrees: 273 runs, 100% of the blocks
-004ca770	Class_00733b90::FUN_004c9d00	equiv	equivcheck agrees, part: 863 runs, 42% of the blocks
-004caa10	Class_00733b90::FUN_004c9fb0	equiv	equivcheck agrees, part: 834 runs, 52% of the blocks
-004cad60	Class_00733b90::FUN_004ca340	equiv	equivcheck agrees: 894 runs, 97% of the blocks
-004cb080	Class_00733b90::FUN_004ca660	equiv	equivcheck agrees: 364 runs, 100% of the blocks
-004cb1b0	Class_00733b90::FUN_004ca760	equiv	equivcheck agrees: 267 runs, 100% of the blocks
-004cb270	Class_00733b90::FUN_004ca820	equiv	equivcheck agrees: 271 runs, 100% of the blocks
+004cad60	Class_00733b90::FUN_004ca340	equiv	the compiler has the same otherwise (LS push 0x0 x2; st 32:[0x8]); equivcheck agrees: 894 runs, 97% of the blocks
+004cb080	Class_00733b90::FUN_004ca660	equiv	the compiler has the same otherwise (LS mov 0x0); equivcheck agrees: 364 runs, 100% of the blocks
+004cb1b0	Class_00733b90::FUN_004ca760	equiv	registers or order only; equivcheck agrees: 267 runs, 100% of the blocks
+004cb270	Class_00733b90::FUN_004ca820	equiv	the compiler has the same otherwise (LS and 0xfffffff8; ld 32:[0x10] x2; ld 32:[0x14] x2; ld 32:[0x18] x2; ld 32:[0x8] x2; ld 32:[0xc] x2; lea 32:[0x8] x2); equivcheck agrees: 271 runs, 100% of the blocks
 004cb3c0	Class_00733b90::FUN_004ca940	match
 004cbc20	Class_00733b90::FUN_004cb390	match
 004cbc70	Class_00733b90::FUN_004cb3d0	match
 004cbcc0	Class_00733b90::FUN_004cb420	match
 004cbdf0	Class_00733b90::FUN_004cb510	match
+004cbf20	Class_00733b90::LS_004cbf20	equiv	the same work in other instructions; equivcheck agrees: 283 runs, 100% of the blocks
 004cbfe0	Class_00733b90::FUN_004cb610	match
 004cbff0	Class_00733b90::FUN_004cb620	match
 004cc000	Class_00733b90::FUN_004cb630	match
 004cc010	Class_00733b90::FUN_004cb640	match
 004cc020	Class_00733b90::FUN_004cb650	match
 004cc030	Class_00733b90::FUN_004cb660	match
-004cc1e0	Class_00733b90::FUN_004cb810	equiv	equivcheck agrees: 402 runs, 100% of the blocks
+004cc1e0	Class_00733b90::FUN_004cb810	equiv	the compiler has the same otherwise (ours and 0x8c00101; call <FUN_004cc430>; call <FUN_0054c0a0>; callv 32:[0]; callv 32:[0x510]; cmp 0x8c00101; ld 32:[0] x2; ld 32:[0x8]; lea 32:[0x220]; st 32:[0); equivcheck agrees: 402 runs, 100% of the blocks
 004cc3f0	LS_004cc3f0	match
 004cc430	FUN_004cba20	match
-004cc4d0	Class_00733b90::FUN_004cbae0	equiv	equivcheck agrees, part: 894 runs, 85% of the blocks
-004cc690	Class_00733b90::FUN_004cbca0	equiv	equivcheck agrees: 931 runs, 93% of the blocks
+004cc4d0	Class_00733b90::FUN_004cbae0	equiv	the compiler has the same otherwise (LS st 32:[0x8]); equivcheck agrees, part: 894 runs, 85% of the blocks
+004cc690	Class_00733b90::FUN_004cbca0	equiv	the compiler has the same otherwise (LS add 0x2c; ld 32:[0]; ours ld 32:[0x2c]; lea 32:[0x2c] x2); equivcheck agrees: 931 runs, 93% of the blocks
 004cc910	Class_00733b90::FUN_004cbf60	match
-004cc9d0	Class_00733b90::FUN_004cc020	equiv	equivcheck agrees: 870 runs, 91% of the blocks
-004ccb60	Class_00733b90::FUN_004cc200	equiv	equivcheck agrees, part: 819 runs, 63% of the blocks
+004cc9d0	Class_00733b90::FUN_004cc020	equiv	registers or order only; equivcheck agrees: 870 runs, 91% of the blocks
+004ccb60	Class_00733b90::FUN_004cc200	equiv	the compiler has the same otherwise (ours st 32:[0xc]); equivcheck agrees, part: 819 runs, 63% of the blocks
 004ccd90	Class_00733b90::FUN_004cc440	equiv	the same work in other instructions; equivcheck agrees: 877 runs, 92% of the blocks
 004ccf30	Class_00733b90::FUN_004cc640	match
-004ccfe0	Class_00733b90::FUN_004cc6f0	equiv	equivcheck agrees: 868 runs, 97% of the blocks
+004ccfe0	Class_00733b90::FUN_004cc6f0	equiv	registers or order only; equivcheck agrees: 868 runs, 97% of the blocks
 004cd180	Class_00733b90::FUN_004cc8e0	match
 004cd1b0	Class_00733b90::FUN_004cc910	match
 004cd1d0	Class_00733b90::FUN_004cc930	match
-004cd1e0	Class_00733b90::FUN_004cc940	equiv	equivcheck agrees: 953 runs, 97% of the blocks
+004cd1e0	Class_00733b90::FUN_004cc940	equiv	the compiler has the same otherwise (LS ld 16:[0x2]; ours add 0x4 x2; ref <DAT_0078e150> x3; sar 0x10); equivcheck agrees: 953 runs, 97% of the blocks
 004cd620	FUN_004ccdd0	match
 004cd660	FUN_004cce10	match
-004cd6a0	Class_00733b90::FUN_004cce50	equiv	equivcheck agrees: 974 runs, 96% of the blocks
+004cd6a0	Class_00733b90::FUN_004cce50	equiv	the compiler has the same otherwise (LS ld 16:[0x2]; ours add 0x4 x2; ref <DAT_0078e124> x2; sar 0x10); equivcheck agrees: 974 runs, 96% of the blocks
 004cdb10	FUN_004cd310	match
 004cdb50	FUN_004cd350	match
 004cdb90	Class_00733b90::FUN_004cd390	match
-004cdba0	Class_00733b90::FUN_004cd3a0	equiv	equivcheck agrees, part: 938 runs, 81% of the blocks
-004cdd90	Class_00733b90::FUN_004cd620	equiv	equivcheck agrees: 881 runs, 97% of the blocks
+004cdba0	Class_00733b90::FUN_004cd3a0	equiv	the compiler has the same otherwise (LS ld 32:[0x38]; ours callv 32:[0x14]; ld 32:[0] x2; ld 32:[0x8]; ld 8:[0x4]; push 0x1; shl 0x1e; st 32:[0x8]; test 0x1); equivcheck agrees, part: 938 runs, 81% of the blocks
+004cdd90	Class_00733b90::FUN_004cd620	equiv	registers or order only; equivcheck agrees: 881 runs, 97% of the blocks
 004cdf20	Class_00733b90::FUN_004cd800	equiv	the same work in other instructions; equivcheck agrees: 284 runs, 100% of the blocks
-004ce110	Class_00733b90::FUN_004cda70	equiv	equivcheck agrees: 602 runs, 94% of the blocks
+004ce110	Class_00733b90::FUN_004cda70	equiv	registers or order only; equivcheck agrees: 602 runs, 94% of the blocks
 004ce200	Class_00733b90::FUN_004cdb90	match
 004ce220	Class_00733b90::FUN_004cdbb0	match
 004ce240	Class_00733b90::FUN_004cdbd0	match
 004ce250	Class_00733b90::FUN_004cdbe0	match
 004ce270	Class_00733b90::FUN_004cdc00	match
-004ce290	Class_00733b90::FUN_004cdc20	equiv	equivcheck agrees, part: 847 runs, 51% of the blocks
-004ce6a0	Class_00733b90::FUN_004ce070	equiv	equivcheck agrees: 319 runs, 100% of the blocks
-004ce750	Class_00733b90::FUN_004ce120	equiv	equivcheck agrees: 795 runs, 93% of the blocks
+004ce290	Class_00733b90::FUN_004cdc20	equiv	the compiler has the same otherwise (LS add 0x4 x2; and 0xffff0000 x2; ld 32:[0x4]; ld 32:[0xc] x2; lea 32:[0x1] x4; mov 0x0; ours ld 32:[0x8]; lea 32:[0x4] x2; shl 0x1e x3; test 0xffff0000); equivcheck agrees, part: 847 runs, 51% of the blocks
+004ce6a0	Class_00733b90::FUN_004ce070	equiv	the compiler has the same otherwise (LS and 0xffff0000 x2; ours test 0xffff0000); equivcheck agrees: 319 runs, 100% of the blocks
+004ce750	Class_00733b90::FUN_004ce120	equiv	the compiler has the same otherwise (ours mov 0x0); equivcheck agrees: 795 runs, 93% of the blocks
 004ce830	Class_00733b90::FUN_004ce220	match
 004ce850	Class_00733b90::FUN_004ce240	match
 004ce870	Class_00733b90::FUN_004ce260	match
@@ -2428,17 +2465,17 @@
 004ce920	Class_00733b90::FUN_004ce310	match
 004ce940	Class_00733b90::FUN_004ce330	match
 004ce970	Class_00733b90::LS_004ce970	match
-004ce990	Class_00733b90::FUN_004ce360	equiv	equivcheck agrees, part: 956 runs, 68% of the blocks
-004cece0	Class_00733b90::FUN_004ce6f0	equiv	equivcheck agrees, part: 1018 runs, 84% of the blocks
-004cf0f0	Class_00733b90::FUN_004cec10	equiv	equivcheck agrees, part: 929 runs, 69% of the blocks
-004cf4c0	Class_00733b90::FUN_004ceff0	equiv	equivcheck agrees, part: 946 runs, 61% of the blocks
+004ce990	Class_00733b90::FUN_004ce360	equiv	the compiler has the same otherwise (ours ld 32:[0x100]); equivcheck agrees, part: 956 runs, 68% of the blocks
+004cece0	Class_00733b90::FUN_004ce6f0	equiv	the compiler has the same otherwise (ours and 0xffff x4; cmp 0x1000; cmp 0x2400; ld 16:[0x24]; ld 16:[0x26]; ld 16:[0x28]; ld 32:[0x2b4]; lea 32:[0]; sar 0x1 x2; sar 0x8; shl 0x1 x6); equivcheck agrees, part: 1018 runs, 84% of the blocks
+004cf0f0	Class_00733b90::FUN_004cec10	equiv	the compiler has the same otherwise (LS callv 32:[0x14]; ld 32:[0] x2; ld 32:[0x100]; lea 32:[0x8]; st 32:[0x8]; ours add 0x8); equivcheck agrees, part: 929 runs, 69% of the blocks
+004cf4c0	Class_00733b90::FUN_004ceff0	equiv	the compiler has the same otherwise (LS lea 32:[0]; st 32:[0x8]; ours ld 32:[0x100]; st 32:[0x100] x2); equivcheck agrees, part: 946 runs, 61% of the blocks
 004cf780	Class_00733b90::FUN_004cf2d0	equiv	the same work in other instructions; equivcheck agrees: 791 runs, 93% of the blocks
 004cf850	Class_00733b90::FUN_004cf3d0	match
-004cf860	Class_00733b90::FUN_004cf3e0	equiv	equivcheck agrees: 873 runs, 97% of the blocks
+004cf860	Class_00733b90::FUN_004cf3e0	equiv	registers or order only; equivcheck agrees: 873 runs, 97% of the blocks
 004cf9f0	Class_00733b90::FUN_004cf5a0	match
 004cfa10	Class_00733b90::FUN_004cf5c0	match
-004cfa30	Class_00733b90::FUN_004cf5e0	equiv	equivcheck agrees, but: 580 runs, 91% of the blocks
-004cfca0	Class_00733b90::FUN_004cf8a0	equiv	equivcheck agrees: 236 runs, 100% of the blocks
+004cfa30	Class_00733b90::FUN_004cf5e0	equiv	the compiler has the same otherwise (LS lea 32:[-0x2] x2; lea 32:[0x2] x2; push 0x0 x2; ours add -0x2 x2; add 0x2 x2; callv 32:[0x14]; callv 32:[0x34]; callv 32:[0xc]; ld 32:[0] x4; ld 8:[0x4]; st 32:[0x8]; test 0x1); equivcheck agrees, but: 580 runs, 91% of the blocks
+004cfca0	Class_00733b90::FUN_004cf8a0	equiv	registers or order only; equivcheck agrees: 236 runs, 100% of the blocks
 004cfd00	Class_00733b90::FUN_004cf900	match
 004cfd20	Class_00733b90::FUN_004cf920	match
 004cfd40	Class_00733b90::FUN_004cf940	match
@@ -2447,20 +2484,23 @@
 004cfe50	Class_00733b90::FUN_004cfa80	match
 004cff00	Class_00733b90::FUN_004cfb30	match
 004cff70	Class_00733b90::LS_004cff70	match
-004cff90	Class_00733b90::FUN_004cfba0	equiv	equivcheck agrees: 284 runs, 100% of the blocks
-004d00b0	Class_00733b90::FUN_004cfcc0	equiv	equivcheck agrees, part: 881 runs, 75% of the blocks
+004cff90	Class_00733b90::FUN_004cfba0	equiv	registers or order only; equivcheck agrees: 284 runs, 100% of the blocks
+004d00b0	Class_00733b90::FUN_004cfcc0	equiv	the compiler has the same otherwise (LS ld 32:[-0x4] x2; lea 32:[0x3]; ours add 0x3; ld 32:[0] x2; lea 32:[-0x4] x2; lea 32:[-0xc]); equivcheck agrees, part: 881 runs, 75% of the blocks
 004d0360	FUN_004cffa0	match
-004d03a0	Class_00733b90::FUN_004cffe0	equiv	equivcheck agrees: 864 runs, 96% of the blocks
-004d0510	Class_00733b90::FUN_004d0190	equiv	equivcheck agrees: 797 runs, 94% of the blocks
-004d0610	Class_00733b90::FUN_004d02c0	equiv	equivcheck agrees: 804 runs, 94% of the blocks
-004d0710	Class_00733b90::FUN_004d03f0	equiv	equivcheck agrees: 778 runs, 95% of the blocks
-004d0800	Class_00733b90::FUN_004d0520	equiv	equivcheck agrees: 732 runs, 94% of the blocks
-004d08f0	Class_00733b90::FUN_004d0640	equiv	equivcheck agrees: 1029 runs, 100% of the blocks
+004d03a0	Class_00733b90::FUN_004cffe0	equiv	the compiler has the same otherwise (LS cmp 0x10; ld 32:[0x4]; ref <DAT_00788be0> x2; ours add 0x4; ld 32:[0] x3; ref <DAT_00788c20>); equivcheck agrees: 864 runs, 96% of the blocks
+004d0510	Class_00733b90::FUN_004d0190	equiv	registers or order only; equivcheck agrees: 797 runs, 94% of the blocks
+004d0610	Class_00733b90::FUN_004d02c0	equiv	registers or order only; equivcheck agrees: 804 runs, 94% of the blocks
+004d0710	Class_00733b90::FUN_004d03f0	equiv	registers or order only; equivcheck agrees: 778 runs, 95% of the blocks
+004d0800	Class_00733b90::FUN_004d0520	equiv	registers or order only; equivcheck agrees: 732 runs, 94% of the blocks
+004d08f0	Class_00733b90::FUN_004d0640	equiv	the compiler has the same otherwise (LS add 0x2c; lea 32:[0x1]; st 32:[0]; ours lea 32:[0x2c]; ret 0x4); equivcheck agrees: 1029 runs, 100% of the blocks
+004d0bc0	Class_00733b90::LS_004d0bc0	equiv	registers and the order of loads, and the inline SetSize's count kept in a local; equivcheck agrees: 963 runs, 90% of the blocks
 004d0ed0	Class_00733b90::LS_004d0ed0	match
 004d0f60	Class_00733b90::LS_004d0f60	match
+004d0ff0	Class_00733b90::LS_004d0ff0	equiv	registers: ours widens the percent before memset's fill; equivcheck agrees: 236 runs, 100% of the blocks
 004d1040	Class_00733b90::LS_004d1040	match
 004d1070	Class_00733b90::LS_004d1070	match
 004d1080	Class_00733b90::LS_004d1080	match
+004d1090	Class_00733b90::LS_004d1090	equiv	registers and the stack's layout: ours keeps the pointer into the players in a local; equivcheck agrees: 251 runs, 100% of the blocks
 004d1170	FUN_004d0920	equiv	the same work in other instructions (only there: lea 32:[-0x1]; st 32:[0x8]; only ours: add 0x4; lea 32:[0] x3; mov 0x0; test 0x80 x2); equivcheck agrees, part: 1019 runs, 69% of the blocks
 004d15e0	FUN_004d0de0	match
 004d1660	Class_00733c70::FUN_004d0e60	equiv	equivcheck agrees: 237 runs, 100% of the blocks
@@ -2468,8 +2508,9 @@
 004d1c50	FUN_004d14a0	match
 004d1c90	FUN_004d14e0	match
 004d22d0	FUN_004d1800	equiv	the same work in other instructions (only there: lea 32:[-0x1]; only ours: none); equivcheck agrees: 956 runs, 100% of the blocks
-004d2540	FUN_004d1ab0	equiv	equivcheck agrees: 276 runs, 100% of the blocks
-004d2650	Class_0072bca8::FUN_004159c0	equiv	equivcheck agrees: 616 runs, 100% of the blocks
+004d2540	FUN_004d1ab0	equiv	the compiler has the same otherwise (LS cmp 0x4 x2; ours add 0x4 x2; ld 32:[0] x2; ref <DAT_00788c30> x2); equivcheck agrees: 276 runs, 100% of the blocks
+004d2630	Type_004d2630::LS_004d2630	match
+004d2650	Class_0072bca8::FUN_004159c0	equiv	registers or order only; equivcheck agrees: 616 runs, 100% of the blocks
 004d2b70	Class_00732cc0::FUN_004d1fd0	equiv	equivcheck agrees: 236 runs, 100% of the blocks
 004d2c10	Class_00733bb4::FUN_004d2070	equiv	equivcheck agrees: 222 runs, 100% of the blocks
 004d2cd0	Class_00733c60::FUN_004d2140	match
@@ -2497,17 +2538,23 @@
 004d3e70	FUN_004d3330	match
 004d3e80	FUN_004d3340	match
 004d3e90	FUN_004d3350	match
+004d3ea0	Class_00733ce4::FUN_004d3360	equiv	equivcheck agrees: 238 runs, 100% of the blocks
 004d4090	Class_00733ce4::FUN_004d3550	match
 004d4650	FUN_004d3b20	match
 004d4680	FUN_004d3b50	match
 004d6000	FUN_004d53b0	match
 004d6030	FUN_004d53e0	equiv	registers, and the subtraction's order; equivcheck agrees: 220 runs, 100% of the blocks
+004d60e0	Class_00733ce4::FUN_004d5490	equiv	equivcheck agrees, but: 564 runs, 93% of the blocks
 004d69b0	FUN_004d5e10	match
 004d69e0	FUN_004d5e40	match
 004d6a10	FUN_004d5e70	match
 004d6a40	FUN_004d5ea0	match
 004d6a70	FUN_004d5ed0	match
+004d7c20	Class_00733ce4::FUN_004d6fd0	equiv	equivcheck agrees: 343 runs, 100% of the blocks
+004d7e30	Class_00733ce4::FUN_004d71d0	equiv	equivcheck agrees: 320 runs, 100% of the blocks
 004d8150	FUN_004d7540	match
+004d8180	Class_00733ce4::FUN_004d7570	equiv	equivcheck agrees: 321 runs, 100% of the blocks
+004d8370	Class_00733ce4::FUN_004d7780	equiv	equivcheck agrees: 314 runs, 100% of the blocks
 004d8a70	FUN_004d7e90	match
 004d8aa0	FUN_004d7ec0	match
 004d8c80	FUN_004d8090	match
@@ -2521,6 +2568,8 @@
 004d97b0	FUN_004d8bf0	match
 004d97e0	FUN_004d8c20	match
 004d9810	Class_00733ce4::FUN_004d8c50	match
+004d9920	Class_00733ce4::FUN_004d8d50	equiv	equivcheck agrees: 253 runs, 100% of the blocks
+004d9aa0	Class_00733ce4::FUN_004d8ea0	equiv	equivcheck agrees: 1010 runs, 100% of the blocks
 004da0b0	FUN_004d93c0	match
 004da0e0	FUN_004d93f0	match
 004da110	LS_004da110	match
@@ -2532,10 +2581,14 @@
 004da230	FUN_004d9510	match
 004da260	FUN_004d9540	match
 004da290	FUN_004d9570	match
+004da2c0	Class_00733ce4::FUN_004d95a0	match
+004da3d0	Class_00733ce4::FUN_004d9630	equiv	equivcheck agrees: 258 runs, 100% of the blocks
 004da5e0	FUN_004d97f0	match
 004da610	FUN_004d9820	match
 004da640	FUN_004d9850	match
+004da670	Class_00733ce4::FUN_004d9880	equiv	equivcheck agrees: 513 runs, 100% of the blocks
 004da940	Class_00733ce4::FUN_004d9ad0	equiv	registers and order; equivcheck agrees: 310 runs, 100% of the blocks
+004daad0	Class_00733ce4::FUN_004d9c50	equiv	equivcheck agrees: 293 runs, 100% of the blocks
 004db4f0	FUN_004da6a0	match
 004db520	FUN_004da6d0	match
 004db550	FUN_004da700	match
@@ -2635,6 +2688,7 @@
 004e0f60	FUN_004e1610	match
 004e0f90	FUN_004e1640	match
 004e0fc0	FUN_004e1670	match
+004e1850	FUN_004e1f80	match
 004e22b0	Class_00733ce4::FUN_004e2a90	match
 004e22f0	Class_00733ce4::FUN_004e2ae0	match
 004e2330	Class_00733ce4::FUN_004e2b20	match
@@ -2664,6 +2718,7 @@
 004e4740	FUN_004e4f30	equiv	the same work in other instructions (only there: cmp 0x9;mov 0x1; only ours: add 0x4;lea[0x4];mov 0x8;ret 0xc); equivcheck agrees: 249 runs, 100% of the blocks
 004e47e0	Class_00733da8::FUN_004e4fe0	match
 004e4a70	Class_00733da8::FUN_004e5270	match
+004e4d40	Class_00733da8::FUN_004e5550	equiv	equivcheck agrees: 915 runs, 97% of the blocks
 004e4f70	FUN_004e5760	match
 004e5840	Class_00733da8::FUN_004e6000	equiv	the same work in other instructions (only there: none; only ours: callv[0xcc];ld[0] x2;ld[0xa0] x2;or 0xffffffff;push 0x0 x3;ret 0xc;sar 0x1); equivcheck agrees: 435 runs, 100% of the blocks
 004e5a80	Class_00733da8::FUN_004e6260	match
@@ -2674,7 +2729,6 @@
 004e5f30	Class_00733da8::FUN_004e6720	equiv	the same work in other instructions (only there: none; only ours: callv[0xcc];ld[0] x2;ld[0xa0] x2;push 0x0 x3); equivcheck agrees: 257 runs, 100% of the blocks
 004e6000	Class_00733da8::FUN_004e6810	equiv	the same work in other instructions (only there: none; only ours: callv[0xcc];ld[0] x2;ld[0xa0];push 0x0 x3); equivcheck agrees: 269 runs, 100% of the blocks
 004e6120	Class_00733da8::FUN_004e6930	equiv	the same work in other instructions (only there: none; only ours: callv[0xcc];ld[0] x2;ld[0xa0] x2;push 0x0 x3;ret 0x4); equivcheck agrees: 289 runs, 100% of the blocks
-004e6240	Class_00733da8::FUN_004e6a60	equiv	equivcheck agrees, part: 454 runs, 52% of the blocks
 004e6ed0	FUN_004e7710	match
 004e6f00	FUN_004e7740	match
 004e6f30	FUN_004e7770	match
@@ -2699,6 +2753,7 @@
 004eb980	FUN_004ec1f0	match
 004eb9b0	FUN_004ec220	match
 004eb9e0	FUN_004ec250	match
+004eba10	Class_00733da8::FUN_004ec280	equiv	equivcheck agrees: 757 runs, 100% of the blocks
 004ebd80	FUN_004ec5f0	match
 004ebdb0	FUN_004ec620	match
 004ebde0	FUN_004ec650	match
@@ -2737,7 +2792,6 @@
 004ee760	Class_00733fdc::FUN_004eef30	match
 004ee770	Class_00733fdc::FUN_004eef40	match
 004ee7d0	Class_00733fdc::FUN_004eefa0	match
-004ee800	Class_00733fdc::FUN_004eefd0	equiv	equivcheck agrees, but: 955 runs, 53% of the blocks
 004ef010	FUN_004ef800	match
 004ef040	FUN_004ef830	match
 004ef070	FUN_004ef860	match
@@ -2784,6 +2838,7 @@
 004f1d10	Class_007341ec::FUN_004f1e10	equiv	the same work in other instructions (only there: none; only ours: <DAT_00a60128>); equivcheck agrees: 207 runs, 100% of the blocks
 004f1eb0	Class_007341ec::FUN_004f1fb0	match
 004f2230	FUN_004f22d0	match
+004f2260	Class_007341ec::FUN_004f2300	match
 004f22b0	Class_007341ec::FUN_004f2310	match
 004f22f0	Class_007341ec::FUN_004f2350	match
 004f2340	Class_007341ec::FUN_004f23a0	match
@@ -2810,6 +2865,7 @@
 004f3470	Class_007343b0::FUN_004f3570	match
 004f3480	Class_007343b0::FUN_004f3580	equiv	registers and order; equivcheck agrees: 262 runs, 100% of the blocks
 004f3800	Class_007343b0::FUN_004f3900	equiv	registers and order; equivcheck agrees: 902 runs, 94% of the blocks
+004f40d0	LS_004f40d0	equiv	registers in the groups' loop; equivcheck agrees: 330 runs, 100% of the blocks
 004f41e0	Class_007343b0::FUN_004f4190	equiv	registers and order; equivcheck agrees: 803 runs, 100% of the blocks
 004f4960	FUN_004f4ac0	match
 004f4a50	Class_007343b0::FUN_004f4bb0	match
@@ -2839,6 +2895,7 @@
 004f6030	Class_00734448::FUN_004f61d0	match
 004f6040	Class_00734448::FUN_004f61e0	match
 004f6080	Class_00734448::FUN_004f6220	equiv	registers and order; equivcheck agrees: 242 runs, 100% of the blocks
+004f6160	Class_00734448::FUN_004f6300	equiv	equivcheck agrees: 829 runs, 93% of the blocks
 004f6370	FUN_004f6510	match
 004f63a0	FUN_004f6540	match
 004f63d0	FUN_004f6570	match
@@ -2932,6 +2989,7 @@
 005037c0	FUN_00502ca0	match
 005037f0	FUN_00502cd0	match
 00503820	FUN_00502d00	match
+00503850	Class_00734658::FUN_00502d30	match
 00503fa0	Type_004b9770::FUN_00503460	match
 00504040	FUN_00503500	match
 00504070	Class_00734658::FUN_00503530	match
@@ -2962,6 +3020,7 @@
 00508ac0	FUN_005082a0	match
 00508af0	FUN_005082d0	match
 00509310	FUN_00508a00	match
+00509340	LS_00509340	match
 00509370	FUN_00508a30	match
 005093a0	FUN_00508a60	match
 005093d0	FUN_00508a90	match
@@ -3003,6 +3062,11 @@
 0050b690	FUN_0050ae60	match
 0050b6c0	FUN_0050ae90	match
 0050b6f0	Class_007346f0::FUN_0050aec0	match
+0050baa0	FUN_0050b2c0	match
+0050bad0	FUN_0050b2f0	match
+0050bb00	Class_007346f0::FUN_0050b320	match
+0050bc60	Class_007346f0::FUN_0050b490	match
+0050bcc0	Class_007346f0::FUN_0050b4f0	match
 0050bd30	Class_00734818::FUN_0050b550	match
 0050ced0	Class_00734818::FUN_0050c1e0	match
 0050d4d0	FUN_0050c780	match
@@ -3020,7 +3084,6 @@
 0050e690	Class_007348b4::FUN_0050d690	equiv	equivcheck agrees: 463 runs, 100% of the blocks
 0050e8a0	Class_007348b4::FUN_0050d8b0	equiv	equivcheck agrees: 814 runs, 100% of the blocks
 0050e970	Class_007348b4::FUN_0050d990	match
-0050e9b0	Class_007348b4::FUN_0050d9d0	equiv	equivcheck agrees, part: 570 runs, 57% of the blocks
 0050eb10	Class_007348b4::FUN_0050db50	match
 0050eb50	Class_007348b4::FUN_0050db90	match
 0050eb90	Class_007348b4::FUN_0050dbd0	equiv	the same work in other instructions (only there: none; only ours: callv[0xcc];ld[0] x2;ld[0x98] x2;push 0x0 x3;shl 0x1); equivcheck agrees: 263 runs, 100% of the blocks
@@ -3064,11 +3127,10 @@
 00516770	FUN_00515350	match
 005168f0	Class_00734a04::FUN_005154e0	equiv	equivcheck agrees, part: 676 runs, 77% of the blocks
 00516cf0	LS_00516cf0	match
+00517300	LS_00517300	equiv	registers and order; equivcheck agrees: 317 runs, 100% of the blocks
 00517420	Class_00734a04::FUN_00515ea0	equiv	equivcheck agrees, part: 544 runs, 88% of the blocks
 00517560	Class_00734a04::FUN_00515fe0	equiv	the same work in other instructions (only there: ld[0x34];mov 0x1; only ours: <FUN_00517560>;sub 0x10000); equivcheck agrees: 544 runs, 95% of the blocks
-00517660	Class_00734a04::FUN_005160d0	equiv	equivcheck agrees, part: 662 runs, 38% of the blocks
 00517b70	Class_00734a04::FUN_005165f0	equiv	equivcheck agrees, part: 643 runs, 69% of the blocks
-00517d40	Class_00734a04::FUN_005167c0	equiv	equivcheck agrees, part: 373 runs, 50% of the blocks
 00517d90	Class_00734a04::FUN_00516810	equiv	equivcheck agrees: 257 runs, 100% of the blocks
 00517e20	Class_00734a04::FUN_005168a0	match
 00517e30	Class_00734a04::FUN_005168b0	equiv	registers and order; equivcheck agrees: 678 runs, 100% of the blocks
@@ -3076,11 +3138,11 @@
 00518040	Class_00734a04::FUN_00516ab0	equiv	the same work in other instructions (only there: <DAT_00764114>; only ours: <FUN_00518040>;cmp 0x0;mov 0x1); equivcheck agrees: 795 runs, 97% of the blocks
 005182a0	Class_00734abc::FUN_00516d10	match
 005182e0	Class_00734abc::FUN_00516d40	match
-00518340	Class_00734abc::FUN_00516d90	equiv	equivcheck agrees: 212 runs, 100% of the blocks
+00518340	Class_00734abc::FUN_00516d90	equiv	registers or order only; equivcheck agrees: 212 runs, 100% of the blocks
 005183b0	Class_00734abc::FUN_00516e00	match
 005183c0	FUN_00516e10	match
 00518790	FUN_005171f0	match
-005187c0	Class_00734b54::FUN_00517220	equiv	equivcheck agrees: 212 runs, 100% of the blocks
+005187c0	Class_00734b54::FUN_00517220	equiv	registers or order only; equivcheck agrees: 212 runs, 100% of the blocks
 00518860	Class_00734b54::FUN_005172b0	match
 00518990	Class_00734b54::FUN_005173e0	match
 00519010	FUN_00517a50	match
@@ -3102,7 +3164,7 @@
 00519b70	Class_00734b54::FUN_005187f0	match
 00519ba0	Class_00734b54::FUN_00518820	match
 00519bd0	Class_00734b54::FUN_00518850	match
-00519c00	Class_00734b54::FUN_00518880	equiv	equivcheck agrees: 226 runs, 100% of the blocks
+00519c00	Class_00734b54::FUN_00518880	equiv	registers or order only; equivcheck agrees: 226 runs, 100% of the blocks
 00519fc0	FUN_00518c20	match
 00519ff0	FUN_00518c50	match
 0051a020	FUN_00518c80	match
@@ -3135,23 +3197,64 @@
 0051b300	Class_00734d1c::FUN_0051a010	match
 0051b310	FUN_006c5050	match
 0051b330	LS_0051b330	match
+0051b350	LS_0051b350	equiv	equivcheck agrees: 230 runs, 100% of the blocks
 0051b5c0	Class_00734db4::FUN_0051a270	equiv	equivcheck agrees: 256 runs, 100% of the blocks
 0051b660	Class_00734db4::FUN_0051a340	match
 0051b670	FUN_0051a350	equiv	equivcheck agrees: 1017 runs, 95% of the blocks
-0051ba80	Class_00734db4::FUN_0051a5e0	equiv	equivcheck agrees: 831 runs, 97% of the blocks
+0051c070	FUN_0051ab80	match
 0051c700	FUN_0051b160	match
+0051c720	FUN_0051b180	match
+0051c750	FUN_0051b1b0	match
 0051c780	Class_00734e68::FUN_0051b1e0	match
 0051c850	Class_00734e68::FUN_0051b2a0	match
+0051ff90	FUN_0051e9a0	match
+0051ffc0	FUN_0051e9d0	match
+0051fff0	FUN_0051ea00	match
+00520080	FUN_0051ea90	match
+005200b0	FUN_0051eac0	match
+005200e0	FUN_0051eaf0	match
+00520110	FUN_0051eb20	match
+00520140	FUN_0051eb50	match
+00520170	FUN_0051eb80	match
+005201a0	FUN_0051ebb0	match
+005201d0	FUN_0051ebe0	match
+00520200	FUN_0051ec10	match
+00520230	FUN_0051ec40	match
+00520260	FUN_0051ec70	match
+00520290	FUN_0051eca0	match
+005202c0	FUN_0051ecd0	match
+005202f0	FUN_0051ed00	match
+00520320	FUN_0051ed30	match
+00520350	FUN_0051ed60	match
+00520380	FUN_0051ed90	match
+005203b0	FUN_0051edc0	match
+005203e0	FUN_0051edf0	match
+00520410	FUN_0051ee20	match
+00520440	FUN_0051ee50	match
 00520470	Type_00734f00::FUN_0051ee80	match
 00520500	Class_00734e68::FUN_0051ef10	match
 00520510	Class_00734e68::FUN_0051ef20	equiv	equivcheck agrees: 805 runs, 91% of the blocks
 00520680	Class_00734e68::FUN_0051f080	equiv	equivcheck agrees: 355 runs, 100% of the blocks
+00521b30	FUN_00520480	match
 00521b60	Class_00734e68::FUN_005204b0	equiv	equivcheck agrees: 335 runs, 100% of the blocks
 00521d70	FUN_005206a0	match
 00521da0	Class_00734e68::FUN_005206d0	equiv	equivcheck agrees: 259 runs, 100% of the blocks
 00521e20	Class_00734f14::FUN_00520750	match
 00521ed0	Class_00734f14::FUN_005207f0	equiv	registers and order; equivcheck agrees: 284 runs, 100% of the blocks
 00522100	Class_00734f14::FUN_00520a60	match
+005225b0	FUN_00520ff0	match
+005225e0	FUN_00521020	match
+00522610	FUN_00521050	match
+00522640	FUN_00521080	match
+00522ae0	FUN_005214d0	match
+00522b10	FUN_00521500	match
+00523410	FUN_00521d80	match
+00523440	FUN_00521db0	match
+00523470	FUN_00521de0	match
+005234a0	FUN_00521e10	match
+005234d0	FUN_00521e40	match
+00523800	FUN_00522170	match
+00523830	FUN_005221a0	match
 00523fc0	FUN_005228f0	match
 00523ff0	FUN_00522950	match
 00524230	FUN_00522b70	match
@@ -3171,9 +3274,10 @@
 00524c30	FUN_005234a0	match
 00524c60	Class_00734fbc::FUN_005234d0	match
 00524ca0	Class_00734fbc::FUN_00523500	match
-00524d00	Class_00734fbc::FUN_00523550	equiv	equivcheck agrees: 212 runs, 100% of the blocks
+00524d00	Class_00734fbc::FUN_00523550	equiv	registers or order only; equivcheck agrees: 212 runs, 100% of the blocks
 00524d70	Class_00734fbc::FUN_005235c0	match
-00524d80	FUN_005235d0	equiv	equivcheck agrees: 319 runs, 100% of the blocks
+00524d80	FUN_005235d0	equiv	registers or order only; equivcheck agrees: 319 runs, 100% of the blocks
+00525ae0	Class_00735054::FUN_00524360	match
 00525ff0	LSClass_00751158::LS_00525ff0	equiv	the same work in other instructions (only there: add r, r; only ours: none); equivcheck agrees, part: 582 runs, 34% of the blocks
 00526130	LSClass_0074facc::LS_00526130	equiv	the same work in other instructions (only there: none; only ours: ret 0x4); equivcheck agrees: 222 runs, 100% of the blocks
 005261f0	Type_005247f0::FUN_005247f0	match
@@ -3672,53 +3776,53 @@
 00546940	FUN_00546400	match
 00546a00	FUN_00546500	match
 00546a20	Class_007372b8::FUN_00546520	match
-00546a50	Class_007372b8::FUN_00546550	equiv	equivcheck agrees: 252 runs, 100% of the blocks
+00546a50	Class_007372b8::FUN_00546550	equiv	registers or order only; equivcheck agrees: 252 runs, 100% of the blocks
 00546ac0	Class_007372b8::FUN_005465c0	match
-00546b20	Class_007372b8::FUN_00546620	equiv	equivcheck agrees: 238 runs, 100% of the blocks
-00546bb0	Class_007372b8::FUN_005466c0	equiv	equivcheck agrees: 212 runs, 100% of the blocks
+00546b20	Class_007372b8::FUN_00546620	equiv	registers or order only; equivcheck agrees: 238 runs, 100% of the blocks
+00546bb0	Class_007372b8::FUN_005466c0	equiv	registers or order only; equivcheck agrees: 212 runs, 100% of the blocks
 00546c20	Class_007372b8::FUN_00546730	match
 00546c90	Class_007372b8::FUN_005467b0	match
-00546e40	Class_007372b8::FUN_005469b0	equiv	equivcheck agrees: 250 runs, 100% of the blocks
-00546f30	Class_007372b8::FUN_00546ac0	equiv	equivcheck agrees: 236 runs, 100% of the blocks
-00547030	Class_007372b8::FUN_00546bd0	equiv	equivcheck agrees: 212 runs, 100% of the blocks
+00546e40	Class_007372b8::FUN_005469b0	equiv	registers or order only; equivcheck agrees: 250 runs, 100% of the blocks
+00546f30	Class_007372b8::FUN_00546ac0	equiv	registers or order only; equivcheck agrees: 236 runs, 100% of the blocks
+00547030	Class_007372b8::FUN_00546bd0	equiv	the compiler has the same otherwise (LS ld 8:[0x4]; ours ld 32:[0x4]); equivcheck agrees: 212 runs, 100% of the blocks
 00547040	Class_007372b8::FUN_00546be0	match
 00547080	Class_007372b8::FUN_00546c20	match
 00547780	Class_007372b8::FUN_00547360	match
-005477d0	Class_007372b8::FUN_00547380	equiv	equivcheck agrees: 277 runs, 100% of the blocks
-00547900	Class_007372b8::FUN_005474c0	equiv	equivcheck agrees: 220 runs, 100% of the blocks
+005477d0	Class_007372b8::FUN_00547380	equiv	the compiler has the same otherwise (LS add 0x100; lea 32:[0]; mov 0x4; ref <DAT_008fda80>; ours cmp 0x4; ld 32:[0]; st 32:[0]); equivcheck agrees: 277 runs, 100% of the blocks
+00547900	Class_007372b8::FUN_005474c0	equiv	registers or order only; equivcheck agrees: 220 runs, 100% of the blocks
 00547e20	Class_007372b8::FUN_00547a70	match
 00547e80	Class_007372b8::FUN_00547ad0	match
 00547f50	Class_007372b8::FUN_00547ba0	match
-00548020	Class_007372b8::FUN_00547c50	equiv	equivcheck agrees, but: 839 runs, 80% of the blocks
-00548120	FUN_00547d50	equiv	equivcheck agrees: 786 runs, 100% of the blocks
+00548020	Class_007372b8::FUN_00547c50	equiv	registers or order only; equivcheck agrees, but: 839 runs, 80% of the blocks
+00548120	FUN_00547d50	equiv	registers or order only; equivcheck agrees: 786 runs, 100% of the blocks
 005487e0	FUN_00548450	match
-00548840	Class_007372b8::FUN_005484b0	equiv	equivcheck agrees, part: 664 runs, 69% of the blocks
+00548840	Class_007372b8::FUN_005484b0	equiv	registers or order only; equivcheck agrees, part: 664 runs, 69% of the blocks
 005488f0	Class_007372b8::FUN_00548560	match
-00548970	Class_007372b8::FUN_005485f0	equiv	equivcheck agrees: 282 runs, 100% of the blocks
-00548a30	Class_007372b8::FUN_005486d0	equiv	equivcheck agrees: 764 runs, 95% of the blocks
+00548970	Class_007372b8::FUN_005485f0	equiv	registers or order only; equivcheck agrees: 282 runs, 100% of the blocks
+00548a30	Class_007372b8::FUN_005486d0	equiv	the compiler has the same otherwise (LS and 0x82; and 0xf4; and 0xf9; ours and 0xffffff82; and 0xfffffff4; and 0xfffffff9); equivcheck agrees: 764 runs, 95% of the blocks
 00548b10	Class_007372b8::FUN_005487b0	match
 00548ba0	Class_007372b8::FUN_00548850	match
-00548c10	FUN_005488c0	equiv	equivcheck agrees, part: 993 runs, 86% of the blocks
-00549050	FUN_00548d30	equiv	equivcheck agrees: 932 runs, 100% of the blocks
-005492c0	FUN_00549010	equiv	equivcheck agrees: 957 runs, 92% of the blocks
-00549510	FUN_005492d0	equiv	equivcheck agrees, part: 900 runs, 82% of the blocks
-00549760	FUN_00549510	equiv	equivcheck agrees, part: 850 runs, 62% of the blocks
-00549980	FUN_00549750	equiv	equivcheck agrees, part: 896 runs, 79% of the blocks
-00549ba0	FUN_005499b0	equiv	equivcheck agrees, part: 920 runs, 68% of the blocks
-0054a000	Class_007372b8::FUN_00549e80	equiv	equivcheck agrees: 212 runs, 100% of the blocks
+00548c10	FUN_005488c0	equiv	the compiler has the same otherwise (LS and 0xffff x4; shr 0x8 x4; ours and 0xff x4; callv 32:[0x14]; callv 32:[0xc]; ld 32:[0] x3; ld 32:[0x8] x4; ld 8:[0x4] x3; push 0x1; st 32:[0]; st 32:[0x8] x2; test 0x1 x3); equivcheck agrees, part: 993 runs, 86% of the blocks
+00549050	FUN_00548d30	equiv	the compiler has the same otherwise (LS and 0xffff x2; shr 0x8 x2; ours and 0xff x2; callv 32:[0x14] x2; callv 32:[0xc] x2; ld 32:[0] x5; ld 32:[0x8] x4; ld 8:[0x4] x3; push 0x1 x2; ret 0x10; st 32:[0]; st 32:[0x8] x2; test 0x1); equivcheck agrees: 932 runs, 100% of the blocks
+005492c0	FUN_00549010	equiv	the compiler has the same otherwise (LS and 0xffff x2; shr 0x8 x2; ours and 0xff x2; callv 32:[0x14] x2; callv 32:[0xc] x2; ld 32:[0] x5; ld 32:[0x8] x4; ld 8:[0x4] x3; push 0x1 x2; ret 0x10; st 32:[0]; st 32:[0x8] x2; test 0x1); equivcheck agrees: 957 runs, 92% of the blocks
+00549510	FUN_005492d0	equiv	the compiler has the same otherwise (LS and 0xffff x2; shr 0x8 x2; ours and 0xff x2); equivcheck agrees, part: 900 runs, 82% of the blocks
+00549760	FUN_00549510	equiv	the compiler has the same otherwise (LS and 0xffff x2; callv 32:[0x14]; callv 32:[0xc]; ld 32:[0] x2; push 0x1; ret 0x10; shr 0x8 x2; st 32:[0x8]; ours and 0xff x2); equivcheck agrees, part: 850 runs, 62% of the blocks
+00549980	FUN_00549750	equiv	the compiler has the same otherwise (LS and 0xffff x2; shr 0x8 x2; ours and 0xff x2; ld 32:[0x8]; ld 8:[0x4]; st 32:[0x8]; test 0x1); equivcheck agrees, part: 896 runs, 79% of the blocks
+00549ba0	FUN_005499b0	equiv	the compiler has the same otherwise (LS and 0xffff x2; shr 0x8 x2; ours and 0xff x2; ld 32:[0x8]; ld 8:[0x4]; test 0x1); equivcheck agrees, part: 920 runs, 68% of the blocks
+0054a000	Class_007372b8::FUN_00549e80	equiv	registers or order only; equivcheck agrees: 212 runs, 100% of the blocks
 0054a070	Class_007372b8::FUN_00549ef0	match
-0054a0a0	Class_007372b8::FUN_00549f20	equiv	equivcheck agrees: 212 runs, 100% of the blocks
-0054a110	Class_007372b8::FUN_00549f90	equiv	equivcheck agrees: 212 runs, 100% of the blocks
-0054a180	Class_007372b8::FUN_0054a000	equiv	equivcheck agrees: 212 runs, 100% of the blocks
-0054a1f0	Class_007372b8::FUN_0054a070	equiv	equivcheck agrees: 216 runs, 100% of the blocks
+0054a0a0	Class_007372b8::FUN_00549f20	equiv	registers or order only; equivcheck agrees: 212 runs, 100% of the blocks
+0054a110	Class_007372b8::FUN_00549f90	equiv	registers or order only; equivcheck agrees: 212 runs, 100% of the blocks
+0054a180	Class_007372b8::FUN_0054a000	equiv	registers or order only; equivcheck agrees: 212 runs, 100% of the blocks
+0054a1f0	Class_007372b8::FUN_0054a070	equiv	registers or order only; equivcheck agrees: 216 runs, 100% of the blocks
 0054a2e0	Class_007372b8::FUN_0054a160	match
 0054a340	Class_007372b8::FUN_0054a1c0	match
 0054a3e0	Class_007372b8::FUN_0054a260	match
-0054a400	FUN_0054a280	equiv	equivcheck agrees: 228 runs, 100% of the blocks
-0054a450	FUN_0054a2d0	equiv	equivcheck agrees: 220 runs, 100% of the blocks
-0054a4a0	FUN_0054a320	equiv	equivcheck agrees: 268 runs, 100% of the blocks
+0054a400	FUN_0054a280	equiv	the compiler has the same otherwise (LS st 32:[0]; ours st 32:[0x4]); equivcheck agrees: 228 runs, 100% of the blocks
+0054a450	FUN_0054a2d0	equiv	the compiler has the same otherwise (LS call <__allshl>; ours call <_allshl>); equivcheck agrees: 220 runs, 100% of the blocks
+0054a4a0	FUN_0054a320	equiv	the compiler has the same otherwise (LS call <__allshl>; ours call <_allshl>); equivcheck agrees: 268 runs, 100% of the blocks
 0054a560	Class_007372b8::FUN_0054a3e0	match
-0054a5a0	Class_007372b8::FUN_0054a420	equiv	equivcheck agrees: 485 runs, 100% of the blocks
+0054a5a0	Class_007372b8::FUN_0054a420	equiv	the compiler has the same otherwise (LS call <__allshl> x2; ours call <_allshl> x2); equivcheck agrees: 485 runs, 100% of the blocks
 0054a740	Class_007372b8::FUN_0054a5c0	match
 0054a780	Class_007372b8::FUN_0054a610	match
 0054b3e0	Class_007372b8::FUN_0054b2a0	match
@@ -3729,8 +3833,8 @@
 0054b890	Class_007372b8::FUN_0054b6e0	match
 0054b8a0	Class_007372b8::FUN_0054b6f0	match
 0054b8b0	Class_007372b8::FUN_0054b700	match
-0054b8d0	FUN_0054b730	equiv	equivcheck agrees: 890 runs, 100% of the blocks
-0054bb90	FUN_0054ba20	equiv	equivcheck agrees: 900 runs, 97% of the blocks
+0054b8d0	FUN_0054b730	equiv	the compiler has the same otherwise (LS and 0xffff x2; shr 0x8 x2; ours and 0xff x2); equivcheck agrees: 890 runs, 100% of the blocks
+0054bb90	FUN_0054ba20	equiv	the compiler has the same otherwise (LS and 0xffff x2; shr 0x8 x2; ours and 0xff x2); equivcheck agrees: 900 runs, 97% of the blocks
 0054be10	Class_007372b8::FUN_0054bcc0	match
 0054be40	Class_007372b8::FUN_0054bcf0	match
 0054bfb0	Class_007372b8::FUN_0054be60	match
@@ -3870,57 +3974,57 @@
 00554240	Class_0073832c::FUN_00550f50	match
 00554350	Class_0073832c::FUN_00551060	match
 00554370	Class_0073832c::FUN_00551080	match
-005570a0	Class_007387c8::FUN_00553f00	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 212 runs, 100% of the blocks
+005570a0	Class_007387c8::FUN_00553f00	equiv	registers and order; equivcheck agrees: 212 runs, 100% of the blocks
 005570f0	Class_007387c8::FUN_00553f50	match
 00557120	Class_007387c8::FUN_00553f80	match
-00557130	Class_007387c8::FUN_00553f90	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 236 runs, 100% of the blocks
-005571c0	Class_007387c8::FUN_00554020	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 236 runs, 100% of the blocks
+00557130	Class_007387c8::FUN_00553f90	equiv	registers and order; equivcheck agrees: 236 runs, 100% of the blocks
+005571c0	Class_007387c8::FUN_00554020	equiv	registers and order; equivcheck agrees: 236 runs, 100% of the blocks
 00557260	Class_007387c8::FUN_005540c0	match
-00557290	Class_007387c8::FUN_00554100	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 220 runs, 100% of the blocks
-005572d0	Class_007387c8::FUN_00554140	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 220 runs, 100% of the blocks
+00557290	Class_007387c8::FUN_00554100	equiv	registers and order; equivcheck agrees: 220 runs, 100% of the blocks
+005572d0	Class_007387c8::FUN_00554140	equiv	the same work in other instructions (only there: and 0x7f; ref <DAT_00809281>; only ours: and 0x7fff; ref <DAT_00809280>); equivcheck agrees: 220 runs, 100% of the blocks
 00557310	Class_00730aec::FUN_0049bd90	match
 00557320	Class_007387c8::FUN_00554180	match
 00557340	Class_007387c8::FUN_005541a0	match
 00557350	Class_007387c8::FUN_005541b0	match
-00557370	Class_007387c8::FUN_005541d0	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 228 runs, 100% of the blocks
+00557370	Class_007387c8::FUN_005541d0	equiv	the same work in other instructions (only there: and 0x7f; ref <DAT_00809281>; only ours: and 0x7fff; ref <DAT_00809280>); equivcheck agrees: 228 runs, 100% of the blocks
 005573e0	Class_007387c8::FUN_00554250	match
 00557440	Class_007387c8::FUN_005542b0	match
-00557490	Class_007387c8::FUN_00554300	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 236 runs, 100% of the blocks
+00557490	Class_007387c8::FUN_00554300	equiv	registers and order; equivcheck agrees: 236 runs, 100% of the blocks
 00557540	Class_007387c8::FUN_005543b0	match
-00557580	Class_007387c8::FUN_005543f0	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 859 runs, 93% of the blocks
-00557760	Class_007387c8::FUN_005545e0	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 928 runs, 92% of the blocks
-00557860	Class_00738d7c::FUN_005546e0	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 212 runs, 100% of the blocks
+00557580	Class_007387c8::FUN_005543f0	equiv	the same work in other instructions (only there: and 0xffff x2; shr 0x8 x2; only ours: and 0xff x2; ld 16:[0x26]); equivcheck agrees: 859 runs, 93% of the blocks
+00557760	Class_007387c8::FUN_005545e0	equiv	the same work in other instructions (only there: and 0xff x2; only ours: ld 32:[0x14]); equivcheck agrees: 928 runs, 92% of the blocks
+00557860	Class_00738d7c::FUN_005546e0	equiv	registers and order; equivcheck agrees: 212 runs, 100% of the blocks
 005578b0	Class_00738d7c::FUN_00554730	match
 005579b0	Class_00738d7c::FUN_00554840	match
 00557bd0	Class_00738d7c::FUN_00554a90	match
-00557d50	Class_00738d7c::FUN_00554c30	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 336 runs, 100% of the blocks
-00559dc0	Class_00738d7c::FUN_005562e0	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 220 runs, 100% of the blocks
-00559df0	Class_0073933c::FUN_00556310	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 212 runs, 100% of the blocks
+00557d50	Class_00738d7c::FUN_00554c30	equiv	registers and order; equivcheck agrees: 336 runs, 100% of the blocks
+00559dc0	Class_00738d7c::FUN_005562e0	equiv	registers and order; equivcheck agrees: 220 runs, 100% of the blocks
+00559df0	Class_0073933c::FUN_00556310	equiv	registers and order; equivcheck agrees: 212 runs, 100% of the blocks
 00559e20	Class_0073933c::FUN_00556340	match
 00559ea0	Class_0073933c::FUN_005563d0	match
 00559f80	Class_0073933c::FUN_005564b0	match
 0055a010	Class_0073933c::FUN_00556540	match
-0055a070	Class_0073933c::FUN_005565b0	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 260 runs, 100% of the blocks
-0055a0f0	Class_0073933c::FUN_00556640	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 212 runs, 100% of the blocks
+0055a070	Class_0073933c::FUN_005565b0	equiv	registers and order; equivcheck agrees: 260 runs, 100% of the blocks
+0055a0f0	Class_0073933c::FUN_00556640	equiv	registers and order; equivcheck agrees: 212 runs, 100% of the blocks
 0055a110	Class_0073933c::FUN_00556660	match
-0055a640	Class_0073933c::FUN_00556bb0	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 320 runs, 100% of the blocks
+0055a640	Class_0073933c::FUN_00556bb0	equiv	registers and order; equivcheck agrees: 320 runs, 100% of the blocks
 0055a790	Class_0073933c::FUN_00556d00	match
-0055a7b0	Class_0073933c::FUN_00556d20	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 503 runs, 95% of the blocks
+0055a7b0	Class_0073933c::FUN_00556d20	equiv	registers and order; equivcheck agrees: 503 runs, 95% of the blocks
 0055a8f0	Class_0073933c::FUN_00556e60	match
-0055a900	Class_007398f0::FUN_00556e70	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 212 runs, 100% of the blocks
+0055a900	Class_007398f0::FUN_00556e70	equiv	registers and order; equivcheck agrees: 212 runs, 100% of the blocks
 0055a9a0	Class_007398f0::FUN_00556f10	equiv	equivcheck agrees: 283 runs, 100% of the blocks
-0055aaa0	Class_007398f0::FUN_00557020	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 284 runs, 100% of the blocks
-0055ac20	Class_007398f0::FUN_005571e0	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 237 runs, 100% of the blocks
+0055aaa0	Class_007398f0::FUN_00557020	equiv	registers and order; equivcheck agrees: 284 runs, 100% of the blocks
+0055ac20	Class_007398f0::FUN_005571e0	equiv	registers and order; equivcheck agrees: 237 runs, 100% of the blocks
 0055ad70	Class_007398f0::FUN_00557350	match
 0055ae20	Class_007398f0::FUN_00557420	match
-0055af10	Class_007398f0::FUN_00557520	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 260 runs, 100% of the blocks
+0055af10	Class_007398f0::FUN_00557520	equiv	registers and order; equivcheck agrees: 260 runs, 100% of the blocks
 0055b1d0	Class_007398f0::FUN_00557840	match
 0055c1a0	Class_007398f0::FUN_005588d0	match
-0055c1d0	Class_007398f0::FUN_00558900	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 220 runs, 100% of the blocks
+0055c1d0	Class_007398f0::FUN_00558900	equiv	registers and order; equivcheck agrees: 220 runs, 100% of the blocks
 0055c2a0	Class_007398f0::FUN_005589d0	match
 0055c2d0	Class_007398f0::FUN_00558a00	match
-0055c2f0	Class_007398f0::FUN_00558a20	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 794 runs, 92% of the blocks
-0055c430	Class_007398f0::FUN_00558b70	equiv	the same work in other instructions (only there: none; only ours: none); equivcheck agrees: 811 runs, 93% of the blocks
+0055c2f0	Class_007398f0::FUN_00558a20	equiv	registers and order; equivcheck agrees: 794 runs, 92% of the blocks
+0055c430	Class_007398f0::FUN_00558b70	equiv	registers and order; equivcheck agrees: 811 runs, 93% of the blocks
 0055de20	Class_00739ec0::FUN_0055ae50	match
 0055de40	Class_00739ec0::FUN_0055ae70	match
 0055df30	Class_00739ec0::FUN_0055af60	match
@@ -3999,7 +4103,6 @@
 0056ac30	Class_0073a940::FUN_005683e0	match
 0056ac70	Class_0073a940::FUN_00568420	match
 0056acc0	Class_0073a940::FUN_00568470	equiv	equivcheck agrees, part: 850 runs, 88% of the blocks
-0056afe0	Class_0073a940::FUN_005687b0	equiv	equivcheck agrees, part: 903 runs, 56% of the blocks
 0056b240	Type_00568a30::FUN_00568a30	match
 0056b310	Type_00568a30::FUN_00568b00	equiv	equivcheck agrees: 225 runs, 100% of the blocks
 0056b360	Type_00568a30::FUN_00568b50	match
@@ -4070,6 +4173,7 @@
 00572470	Class_0073aa14::FUN_005704c0	equiv	equivcheck agrees: 868 runs, 95% of the blocks
 005726c0	Class_0073aa14::FUN_00570720	match
 00572720	Class_0073a9f0::FUN_00570790	match
+00572aa0	Class_0073aa3c::FUN_00570b10	match
 00572b50	Type_00570bc0::FUN_00570bc0	match
 00572bf0	Type_00570bc0::FUN_00570c50	match
 00573020	FUN_00571090	match
@@ -4150,46 +4254,46 @@
 00575860	Class_0073aa78::FUN_00578210	match
 005758a0	Class_0073aa88::FUN_005738e0	match
 005758e0	Class_0073aa64::FUN_00573920	match
-005759e0	Class_0073aa64::FUN_00573a20	equiv	equivcheck agrees: 228 runs, 100% of the blocks
-00575a50	Class_0073aa64::FUN_00573a90	equiv	equivcheck agrees: 236 runs, 100% of the blocks
-00575aa0	Class_0073aa64::FUN_00573ae0	equiv	equivcheck agrees: 293 runs, 100% of the blocks
-00575c20	Class_0073aa64::FUN_00573c50	equiv	equivcheck agrees: 199 runs, 100% of the blocks
+005759e0	Class_0073aa64::FUN_00573a20	equiv	the compiler has the same otherwise (ours mov 0x1; ret 0x4); equivcheck agrees: 228 runs, 100% of the blocks
+00575a50	Class_0073aa64::FUN_00573a90	equiv	the compiler has the same otherwise (LS add 0x4; cmp 0x0; ld 16:[-0x2]; shr 0x10; ours ld 32:[0xc]; test 0xffff0000); equivcheck agrees: 236 runs, 100% of the blocks
+00575aa0	Class_0073aa64::FUN_00573ae0	equiv	the compiler has the same otherwise (LS add 0x4; cmp 0x0; ld 16:[-0x2]; lea 32:[0]; shr 0x10; ours ld 32:[0xc]; test 0xffff0000); equivcheck agrees: 293 runs, 100% of the blocks
+00575c20	Class_0073aa64::FUN_00573c50	equiv	the compiler has the same otherwise (LS ld 32:[0x14]; ours add 0x4; ld 32:[0]); equivcheck agrees: 199 runs, 100% of the blocks
 00575cf0	Class_0073aa64::FUN_00573d30	match
-00575d70	Class_0073aa64::FUN_00573db0	equiv	equivcheck agrees: 312 runs, 100% of the blocks
-00576310	Class_0073aa64::FUN_00574360	equiv	equivcheck agrees: 261 runs, 100% of the blocks
-00576410	Class_0073aa64::FUN_00574460	equiv	equivcheck agrees: 264 runs, 100% of the blocks
-00576520	Class_0073aa64::FUN_00574580	equiv	equivcheck agrees: 854 runs, 97% of the blocks
-005767c0	Class_0073aa64::FUN_00574830	equiv	equivcheck agrees: 407 runs, 95% of the blocks
+00575d70	Class_0073aa64::FUN_00573db0	equiv	registers or order only; equivcheck agrees: 312 runs, 100% of the blocks
+00576310	Class_0073aa64::FUN_00574360	equiv	registers or order only; equivcheck agrees: 261 runs, 100% of the blocks
+00576410	Class_0073aa64::FUN_00574460	equiv	registers or order only; equivcheck agrees: 264 runs, 100% of the blocks
+00576520	Class_0073aa64::FUN_00574580	equiv	the compiler has the same otherwise (ours call <FUN_00576520>); equivcheck agrees: 854 runs, 97% of the blocks
+005767c0	Class_0073aa64::FUN_00574830	equiv	the compiler has the same otherwise (LS ret 0x8); equivcheck agrees: 407 runs, 95% of the blocks
 00576880	Class_0073aa64::FUN_005748e0	match
-00576970	Class_0073aa64::FUN_005749d0	equiv	equivcheck agrees: 542 runs, 96% of the blocks
-00576b30	Class_0073aa64::FUN_00574b90	equiv	equivcheck agrees, part: 847 runs, 88% of the blocks
-00577140	Class_0073aa64::FUN_005751d0	equiv	equivcheck agrees: 931 runs, 93% of the blocks
-00577480	Class_0073aa64::FUN_00575520	equiv	equivcheck agrees: 217 runs, 100% of the blocks
+00576970	Class_0073aa64::FUN_005749d0	equiv	registers or order only; equivcheck agrees: 542 runs, 96% of the blocks
+00576b30	Class_0073aa64::FUN_00574b90	equiv	the compiler has the same otherwise (ours ld 32:[0] x3; lea 32:[0]; lea 32:[0x1] x2; mov 0x0 x3; mov 0x6; ret 0x8; st 32:[0x94] x2); equivcheck agrees, part: 847 runs, 88% of the blocks
+00577140	Class_0073aa64::FUN_005751d0	equiv	the compiler has the same otherwise (ours ld 32:[0x7c]; st 32:[0x58] x2); equivcheck agrees: 931 runs, 93% of the blocks
+00577480	Class_0073aa64::FUN_00575520	equiv	the compiler has the same otherwise (ours mov 0xffffffff); equivcheck agrees: 217 runs, 100% of the blocks
 00577900	Class_0073aa64::FUN_005759c0	match
 00577930	Class_0073aa64::FUN_005759f0	match
-00577ab0	Class_0073aa64::FUN_00575b40	equiv	equivcheck agrees: 232 runs, 100% of the blocks
-00577bf0	Class_0073aa64::FUN_00575ca0	equiv	equivcheck agrees: 254 runs, 100% of the blocks
-00577d30	Class_0073aa64::FUN_00575e10	equiv	equivcheck agrees: 197 runs, 100% of the blocks
-00577e70	Class_0073aa64::FUN_00575f80	equiv	equivcheck agrees: 257 runs, 100% of the blocks
-00577fb0	Class_0073aa64::FUN_005760e0	equiv	equivcheck agrees: 449 runs, 100% of the blocks
-00578170	Class_0073aa64::LS_00578170	equiv	equivcheck agrees: 486 runs, 100% of the blocks
-00578330	Class_0073aa64::FUN_005762b0	equiv	equivcheck agrees: 776 runs, 100% of the blocks
-00578580	Class_0073aa64::FUN_00576480	equiv	equivcheck agrees: 235 runs, 100% of the blocks
-00578700	Class_0073aa64::FUN_00576620	equiv	equivcheck agrees: 421 runs, 100% of the blocks
+00577ab0	Class_0073aa64::FUN_00575b40	equiv	the compiler has the same otherwise (ours call <FUN_004ba250>; call <FUN_0052d490>; call <FUN_00637b40>; ret 0x4); equivcheck agrees: 232 runs, 100% of the blocks
+00577bf0	Class_0073aa64::FUN_00575ca0	equiv	the compiler has the same otherwise (ours call <FUN_004ba250>; call <FUN_0052d490>; call <FUN_00637b40>; ret 0x4); equivcheck agrees: 254 runs, 100% of the blocks
+00577d30	Class_0073aa64::FUN_00575e10	equiv	the compiler has the same otherwise (ours call <FUN_004ba250>; call <FUN_0052d490>; call <FUN_00637b40>; ret 0x4); equivcheck agrees: 197 runs, 100% of the blocks
+00577e70	Class_0073aa64::FUN_00575f80	equiv	the compiler has the same otherwise (ours call <FUN_004ba250>; call <FUN_0052d490>; call <FUN_00637b40>; ret 0x4); equivcheck agrees: 257 runs, 100% of the blocks
+00577fb0	Class_0073aa64::FUN_005760e0	equiv	the compiler has the same otherwise (LS or 0xffffffff; ours call <FUN_0052d490>; call <FUN_00637b40>); equivcheck agrees: 449 runs, 100% of the blocks
+00578170	Class_0073aa64::LS_00578170	equiv	the compiler has the same otherwise (LS or 0xffffffff; ours call <FUN_0052d490>; call <FUN_00637b40>); equivcheck agrees: 486 runs, 100% of the blocks
+00578330	Class_0073aa64::FUN_005762b0	equiv	the compiler has the same otherwise (LS or 0xffffffff; ours call <FUN_0052d490>; call <FUN_00637b40>; test 0x80); equivcheck agrees: 776 runs, 100% of the blocks
+00578580	Class_0073aa64::FUN_00576480	equiv	the compiler has the same otherwise (ours call <FUN_004ba250>; call <FUN_0052d490>; call <FUN_00637b40>; ret 0x8); equivcheck agrees: 235 runs, 100% of the blocks
+00578700	Class_0073aa64::FUN_00576620	equiv	the compiler has the same otherwise (LS ld 16:[0x2]; lea 32:[0]; ref <DAT_00775eaa>; ours ld 32:[0x7c]; sar 0x10 x2); equivcheck agrees: 421 runs, 100% of the blocks
 00578f30	Class_0073aa64::FUN_00576e90	match
 00578f50	Class_0073aa64::FUN_00576eb0	match
 00578f80	Class_0073aa64::FUN_00576ee0	match
 005790a0	Class_0073aa64::FUN_00577000	match
-00579100	Class_0073aac8::FUN_00577060	equiv	equivcheck agrees, part: 531 runs, 66% of the blocks
-00579240	Class_0073aac8::FUN_005771e0	equiv	equivcheck agrees: 226 runs, 100% of the blocks
-00579370	Class_0073aab8::FUN_00577340	equiv	equivcheck agrees, part: 597 runs, 66% of the blocks
-00579480	Class_0073aab8::FUN_00577470	equiv	equivcheck agrees: 228 runs, 100% of the blocks
-00579560	Class_0073aaa8::FUN_00577580	equiv	equivcheck agrees, part: 525 runs, 66% of the blocks
-00579690	Class_0073aaa8::FUN_005776f0	equiv	equivcheck agrees: 228 runs, 100% of the blocks
-005797b0	Class_0073aa98::FUN_00577840	equiv	equivcheck agrees, part: 594 runs, 66% of the blocks
-005798c0	Class_0073aa98::FUN_00577970	equiv	equivcheck agrees: 227 runs, 100% of the blocks
-005799a0	Class_0073aa88::FUN_00577a80	equiv	equivcheck agrees, part: 583 runs, 85% of the blocks
-00579a70	Class_0073aa88::FUN_00577b70	equiv	equivcheck agrees: 228 runs, 100% of the blocks
+00579100	Class_0073aac8::FUN_00577060	equiv	the compiler has the same otherwise (ours and 0x1 x11; ld 32:[0x4] x11); equivcheck agrees, part: 531 runs, 66% of the blocks
+00579240	Class_0073aac8::FUN_005771e0	equiv	the compiler has the same otherwise (ours mov 0x1; ret 0x4); equivcheck agrees: 226 runs, 100% of the blocks
+00579370	Class_0073aab8::FUN_00577340	equiv	the compiler has the same otherwise (ours and 0x1 x7; ld 32:[0x4] x7); equivcheck agrees, part: 597 runs, 66% of the blocks
+00579480	Class_0073aab8::FUN_00577470	equiv	the compiler has the same otherwise (ours mov 0x1; ret 0x4); equivcheck agrees: 228 runs, 100% of the blocks
+00579560	Class_0073aaa8::FUN_00577580	equiv	the compiler has the same otherwise (ours and 0x1 x10; ld 32:[0x4] x10); equivcheck agrees, part: 525 runs, 66% of the blocks
+00579690	Class_0073aaa8::FUN_005776f0	equiv	the compiler has the same otherwise (ours mov 0x1; ret 0x4); equivcheck agrees: 228 runs, 100% of the blocks
+005797b0	Class_0073aa98::FUN_00577840	equiv	the compiler has the same otherwise (ours and 0x1 x7; ld 32:[0x4] x7); equivcheck agrees, part: 594 runs, 66% of the blocks
+005798c0	Class_0073aa98::FUN_00577970	equiv	the compiler has the same otherwise (ours mov 0x1; ret 0x4); equivcheck agrees: 227 runs, 100% of the blocks
+005799a0	Class_0073aa88::FUN_00577a80	equiv	the compiler has the same otherwise (ours and 0x1 x4; ld 32:[0x4] x4); equivcheck agrees, part: 583 runs, 85% of the blocks
+00579a70	Class_0073aa88::FUN_00577b70	equiv	the compiler has the same otherwise (ours mov 0x1; ret 0x4); equivcheck agrees: 228 runs, 100% of the blocks
 00579b10	Class_0073aac8::FUN_00577c30	match
 00579ce0	Class_0073aaa8::FUN_00577ff0	match
 00579eb0	Class_0073aab8::FUN_00577e10	match
@@ -4198,68 +4302,68 @@
 0057a230	Class_0073aab8::FUN_00573820	match
 0057a270	FUN_00578250	match
 0057a280	FUN_00578260	match
-0057a3c0	FUN_005783a0	equiv	equivcheck agrees: 863 runs, 92% of the blocks
-0057a4b0	Class_0073ab3c::FUN_005784a0	equiv	equivcheck agrees: 824 runs, 93% of the blocks
-0057a580	Class_0073ab3c::FUN_005785a0	equiv	equivcheck agrees: 566 runs, 93% of the blocks
-0057a660	Class_0073ab3c::FUN_005786b0	equiv	equivcheck agrees: 798 runs, 96% of the blocks
-0057a7d0	Class_0073ab3c::FUN_00578850	equiv	equivcheck agrees: 308 runs, 100% of the blocks
+0057a3c0	FUN_005783a0	equiv	the compiler has the same otherwise (LS cmp 0x4; ours add 0x4; ld 32:[0]; ref <DAT_00788c30>); equivcheck agrees: 863 runs, 92% of the blocks
+0057a4b0	Class_0073ab3c::FUN_005784a0	equiv	registers or order only; equivcheck agrees: 824 runs, 93% of the blocks
+0057a580	Class_0073ab3c::FUN_005785a0	equiv	the compiler has the same otherwise (LS ld 16:[0x2f2]; ours ld 32:[0x2f0]; shr 0x10); equivcheck agrees: 566 runs, 93% of the blocks
+0057a660	Class_0073ab3c::FUN_005786b0	equiv	registers or order only; equivcheck agrees: 798 runs, 96% of the blocks
+0057a7d0	Class_0073ab3c::FUN_00578850	equiv	the compiler has the same otherwise (ours ld 32:[0x4]; ld 32:[0x8]); equivcheck agrees: 308 runs, 100% of the blocks
 0057aa40	Class_0073ab3c::FUN_00578b10	match
 0057add0	Class_0073ab3c::FUN_00578e90	match
-0057ae00	Class_0073ab90::FUN_00578f50	equiv	equivcheck agrees: 248 runs, 100% of the blocks
-0057aeb0	Class_0073ab60::FUN_005790e0	equiv	equivcheck agrees: 231 runs, 100% of the blocks
+0057ae00	Class_0073ab90::FUN_00578f50	equiv	registers or order only; equivcheck agrees: 248 runs, 100% of the blocks
+0057aeb0	Class_0073ab60::FUN_005790e0	equiv	registers or order only; equivcheck agrees: 231 runs, 100% of the blocks
 0057b280	Class_0073ab3c::FUN_00579570	match
 0057b610	Class_0073ab3c::FUN_00579900	match
 0057b980	Class_0073ab3c::FUN_00579c80	match
 0057bfb0	Class_0073ab3c::FUN_0057a420	match
-0057bfc0	Class_0073ab3c::FUN_0057a430	equiv	equivcheck agrees: 799 runs, 100% of the blocks
-0057c260	Class_0073ab3c::FUN_0057a710	equiv	equivcheck agrees: 371 runs, 100% of the blocks
-0057c5a0	Class_0073ab3c::FUN_0057aa60	equiv	equivcheck agrees: 373 runs, 100% of the blocks
-0057c910	Class_0073ab3c::FUN_0057adf0	equiv	equivcheck agrees, part: 615 runs, 88% of the blocks
-0057c9a0	Class_0073ab3c::FUN_0057ae90	equiv	equivcheck agrees, part: 508 runs, 89% of the blocks
-0057cae0	Class_0073ab3c::FUN_0057afd0	equiv	equivcheck agrees: 891 runs, 93% of the blocks
-0057ccb0	Class_0073ab3c::FUN_0057b1c0	equiv	equivcheck agrees: 701 runs, 91% of the blocks
-0057d170	Class_0073ab3c::FUN_0057b690	equiv	equivcheck agrees: 1002 runs, 90% of the blocks
-0057d410	Class_0073ab3c::FUN_0057b940	equiv	equivcheck agrees, part: 995 runs, 79% of the blocks
-0057d920	Class_0073ab3c::FUN_0057be70	equiv	equivcheck agrees, part: 724 runs, 29% of the blocks
-0057dc20	Class_0073ab3c::FUN_0057c160	equiv	equivcheck agrees, but: 403 runs, 100% of the blocks
-0057dfa0	Class_0073ab3c::FUN_0057c510	equiv	equivcheck agrees, part: 1053 runs, 82% of the blocks
-0057e9a0	Class_0073ab3c::FUN_0057ceb0	equiv	equivcheck agrees, part: 815 runs, 64% of the blocks
+0057bfc0	Class_0073ab3c::FUN_0057a430	equiv	the compiler has the same otherwise (LS cmp 0xf; ld 16:[0x2f2]; ours and 0xffff0000; cmp 0xf0000; ld 32:[0x2f0]; mov 0x1; mov 0x2; ret 0x4); equivcheck agrees: 799 runs, 100% of the blocks
+0057c260	Class_0073ab3c::FUN_0057a710	equiv	the compiler has the same otherwise (LS ld 32:[0x14c]; ld 32:[0xf0]; ours ld 32:[0] x2); equivcheck agrees: 371 runs, 100% of the blocks
+0057c5a0	Class_0073ab3c::FUN_0057aa60	equiv	the compiler has the same otherwise (LS ld 32:[0x14c]; ours ld 32:[0]); equivcheck agrees: 373 runs, 100% of the blocks
+0057c910	Class_0073ab3c::FUN_0057adf0	equiv	registers or order only; equivcheck agrees, part: 615 runs, 88% of the blocks
+0057c9a0	Class_0073ab3c::FUN_0057ae90	equiv	registers or order only; equivcheck agrees, part: 508 runs, 89% of the blocks
+0057cae0	Class_0073ab3c::FUN_0057afd0	equiv	the compiler has the same otherwise (ours and 0x7; ld 32:[0x4c]; ref <DAT_008bda80>); equivcheck agrees: 891 runs, 93% of the blocks
+0057ccb0	Class_0073ab3c::FUN_0057b1c0	equiv	registers or order only; equivcheck agrees: 701 runs, 91% of the blocks
+0057d170	Class_0073ab3c::FUN_0057b690	equiv	the compiler has the same otherwise (ours ld 32:[0x44]); equivcheck agrees: 1002 runs, 90% of the blocks
+0057d410	Class_0073ab3c::FUN_0057b940	equiv	the compiler has the same otherwise (LS add -0x2; add 0x100; lea 32:[-0x200]; lea 32:[-0x303]; lea 32:[-0x404]; lea 32:[-0x4]; mov 0x2; mov 0x3; mov 0x5; mov 0x9; ours add -0x3; cmp 0x1 x2; cmp 0x2; cmp 0x4; lea 32:[-0x100] x2; lea 32:[-0x2]; lea 32:[0]; lea 32:[0x200]; mov 0xfffffffc; mov 0xfffffffe; or 0xffffffff; shl 0); equivcheck agrees, part: 995 runs, 79% of the blocks
+0057d920	Class_0073ab3c::FUN_0057be70	equiv	the compiler has the same otherwise (LS add -0x5; add 0x100; add 0x8; cmp 0x2; ld 32:[0xb4]; mov 0xfffffffe; ours ld 32:[0x8]; lea 32:[-0x2]; lea 32:[0x8]; mov 0x5); equivcheck agrees, part: 724 runs, 29% of the blocks
+0057dc20	Class_0073ab3c::FUN_0057c160	equiv	the compiler has the same otherwise (LS cmp 0x11; cmp 0x12; cmp 0x13; cmp 0x14; cmp 0x15; cmp 0x16; ld 16:[0x2f2] x6; lea 32:[0x11]; ref <DAT_00775eaa>; ours add 0x11; and 0xffff0000 x6; cmp 0x110000; cmp 0x120000; cmp 0x130000; cmp 0x140000; cmp 0x150000; cmp 0x160000; ld 32:[0x2f0] x6; sar 0x10); equivcheck agrees, but: 403 runs, 100% of the blocks
+0057dfa0	Class_0073ab3c::FUN_0057c510	equiv	the compiler has the same otherwise (LS ld 32:[0x4]; lea 32:[0]; lea 32:[0x1] x3; st 32:[0x8]; ours add 0x4; ld 32:[0]; mov 0x4; shl 0x2); equivcheck agrees, part: 1053 runs, 82% of the blocks
+0057e9a0	Class_0073ab3c::FUN_0057ceb0	equiv	the compiler has the same otherwise (LS shl 0x5; ours add 0x7ffffff; mov 0x0; push -0x1; push 0x1; st 32:[0x1dc] x2); equivcheck agrees, part: 815 runs, 64% of the blocks
 0057edb0	Type_0058f470::FUN_0057d380	match
-0057edc0	Class_0073ab3c::FUN_0057d390	equiv	equivcheck agrees, but: 593 runs, 100% of the blocks
+0057edc0	Class_0073ab3c::FUN_0057d390	equiv	registers or order only; equivcheck agrees, but: 593 runs, 100% of the blocks
 0057fad0	FUN_0057e240	match
 0057fc10	FUN_0057e380	match
-0057fc40	FUN_0057e3b0	equiv	equivcheck agrees, but: 599 runs, 98% of the blocks
-005800c0	Class_0073ab3c::FUN_0057e850	equiv	equivcheck agrees: 1020 runs, 96% of the blocks
+0057fc40	FUN_0057e3b0	equiv	the compiler has the same otherwise (LS lea 32:[-0x303] x5; mov 0x0 x2; ours lea 32:[-0x3] x3); equivcheck agrees, but: 599 runs, 98% of the blocks
+005800c0	Class_0073ab3c::FUN_0057e850	equiv	the compiler has the same otherwise (LS cmp 0x10; cmp 0x4 x2; ld 8:[0x1c] x4; push 0x0; ref <DAT_00775eaa>; test 0x1; ours add 0x4 x3; ld 32:[0] x3; ld 32:[0x1c] x4; mov 0x1; ref <DAT_00788c20>; ref <DAT_00788c30> x2; test 0x10000); equivcheck agrees: 1020 runs, 96% of the blocks
 00580310	FUN_0057eae0	match
-00580350	FUN_0057eb20	equiv	equivcheck agrees: 226 runs, 100% of the blocks
-005803e0	FUN_0057ebb0	equiv	equivcheck agrees, part: 1014 runs, 84% of the blocks
-00581cb0	Class_0073ab3c::FUN_0057fc50	equiv	equivcheck agrees, part: 1001 runs, 89% of the blocks
-00582330	Class_0073ab3c::FUN_00580070	equiv	equivcheck agrees, part: 756 runs, 54% of the blocks
+00580350	FUN_0057eb20	equiv	the compiler has the same otherwise (ours add 0x4); equivcheck agrees: 226 runs, 100% of the blocks
+005803e0	FUN_0057ebb0	equiv	the compiler has the same otherwise (LS and 0xff x2; lea 32:[0xc] x4; mov 0x0 x2; st 32:[0] x4; st 32:[0x8] x2; ours st 32:[0xc] x4); equivcheck agrees, part: 1014 runs, 84% of the blocks
+00581cb0	Class_0073ab3c::FUN_0057fc50	equiv	the compiler has the same otherwise (ours and 0x3 x2; and 0x7; ld 8:[0] x3; shl 0x3; shr 0x2 x2; st 32:[0x1ec] x2; test 0x80); equivcheck agrees, part: 1001 runs, 89% of the blocks
+00582330	Class_0073ab3c::FUN_00580070	equiv	the compiler has the same otherwise (LS ref <DAT_00775eaa> x2; ours sar 0x10 x2); equivcheck agrees, part: 756 runs, 54% of the blocks
 005825c0	Class_0073ab3c::FUN_00580320	match
-005825d0	Class_0073ab3c::FUN_00580330	equiv	equivcheck agrees, part: 866 runs, 87% of the blocks
-005828a0	Class_0073ab3c::FUN_00580650	equiv	equivcheck agrees: 272 runs, 100% of the blocks
-005828f0	Class_0073ab3c::FUN_005806b0	equiv	equivcheck agrees: 860 runs, 96% of the blocks
-00582a20	Class_0073ab3c::FUN_00580830	equiv	equivcheck agrees, but: 450 runs, 100% of the blocks
-00582cd0	Class_0073ab3c::FUN_00580b30	equiv	equivcheck agrees, but: 542 runs, 47% of the blocks
-00583a90	Class_0073ab3c::FUN_00581a30	equiv	equivcheck agrees: 835 runs, 91% of the blocks
-00583ed0	Class_0073ab3c::FUN_00581de0	equiv	equivcheck agrees: 505 runs, 100% of the blocks
+005825d0	Class_0073ab3c::FUN_00580330	equiv	the compiler has the same otherwise (ours and 0x3 x2; ld 8:[0] x2; shl 0x3; shr 0x2 x2; st 32:[0x1ec] x2); equivcheck agrees, part: 866 runs, 87% of the blocks
+005828a0	Class_0073ab3c::FUN_00580650	equiv	the compiler has the same otherwise (LS cmp 0x4; ours add 0x4; ld 32:[0]; ref <DAT_00788c30>); equivcheck agrees: 272 runs, 100% of the blocks
+005828f0	Class_0073ab3c::FUN_005806b0	equiv	the compiler has the same otherwise (LS cmp 0x4; cmp 0xf; ld 16:[0x2f2]; ours add 0x4; and 0xffff0000; cmp 0xf0000; ld 32:[0]; ld 32:[0x2f0]; ref <DAT_00788c30>); equivcheck agrees: 860 runs, 96% of the blocks
+00582a20	Class_0073ab3c::FUN_00580830	equiv	the compiler has the same otherwise (LS cmp 0x17 x2; ld 16:[0x2f2] x2; ours and 0xffff0000 x2; cmp 0x170000 x2; ld 32:[0x2f0] x2; ld 32:[0x44] x2); equivcheck agrees, but: 450 runs, 100% of the blocks
+00582cd0	Class_0073ab3c::FUN_00580b30	equiv	the compiler has the same otherwise (LS cmp 0x4 x4; ours add 0x4 x4; callv 32:[0x14]; callv 32:[0x5e4] x2; callv 32:[0xc]; ld 32:[0] x8; ld 32:[0x8] x2; ld 8:[0x4] x2; push 0x1; ref <DAT_00788c30> x4; st 32:[0x8]); equivcheck agrees, but: 542 runs, 47% of the blocks
+00583a90	Class_0073ab3c::FUN_00581a30	equiv	the compiler has the same otherwise (LS add 0x4; callv 32:[0x14]; callv 32:[0xc]; cmp 0x10; ld 16:[0x2f2]; ld 32:[0] x3; ld 32:[0x8]; ld 8:[0x4]; lea 32:[0]; push 0x1; st 32:[0x8]; test 0x1; ours and 0xffff0000; call <FUN_004048d0>; cmp 0x100000; ld 32:[0x2f0]; lea 32:[0x4]; st 32:[0x1cc]; test 0x80); equivcheck agrees: 835 runs, 91% of the blocks
+00583ed0	Class_0073ab3c::FUN_00581de0	equiv	the compiler has the same otherwise (LS cmp 0x4 x2; cmp 0xb; cmp 0xc; cmp 0xd x2; cmp 0xe; ld 16:[0x2f2] x5; ours add 0x4 x2; and 0xffff0000 x5; cmp 0xb0000; cmp 0xc0000; cmp 0xd0000 x2; cmp 0xe0000; ld 32:[0] x2; ld 32:[0x2f0] x5; ref <DAT_00788c30> x2); equivcheck agrees: 505 runs, 100% of the blocks
 00585a50	Class_0073ab3c::FUN_00583620	match
 00585ed0	Class_0073ab3c::FUN_00583aa0	match
-00585f70	Class_0073ab3c::FUN_00583b40	equiv	equivcheck agrees: 817 runs, 90% of the blocks
-00586020	Class_0073ab3c::FUN_00583bf0	equiv	equivcheck agrees: 237 runs, 100% of the blocks
+00585f70	Class_0073ab3c::FUN_00583b40	equiv	the compiler has the same otherwise (ours shl 0x1); equivcheck agrees: 817 runs, 90% of the blocks
+00586020	Class_0073ab3c::FUN_00583bf0	equiv	the compiler has the same otherwise (ours ld 32:[0x4]); equivcheck agrees: 237 runs, 100% of the blocks
 005860d0	Class_0073ab3c::FUN_00583ca0	match
 00586240	Class_0073ab3c::FUN_00583e10	match
 00587480	FUN_005850f0	match
 005874a0	Class_0073ab3c::FUN_00585110	match
-005874c0	Class_0073ab3c::FUN_00585140	equiv	equivcheck agrees, part: 852 runs, 75% of the blocks
-005878d0	Class_0073ab3c::FUN_005855a0	equiv	equivcheck agrees: 435 runs, 100% of the blocks
+005874c0	Class_0073ab3c::FUN_00585140	equiv	the compiler has the same otherwise (LS ld 32:[0]; ref <DAT_00775eaa>; st 32:[0x8]; ours add 0x10; ld 32:[0x4] x2; ld 32:[0x8] x2; ld 8:[0x4]; lea 32:[0]; mov 0x0; sar 0x10; st 32:[0]; test 0x1); equivcheck agrees, part: 852 runs, 75% of the blocks
+005878d0	Class_0073ab3c::FUN_005855a0	equiv	registers or order only; equivcheck agrees: 435 runs, 100% of the blocks
 005879d0	Class_0073ab3c::FUN_005856a0	match
 00587d50	Class_0073ab3c::FUN_00585ab0	match
 00587e60	Class_0073ab3c::FUN_00585be0	match
-00588130	Class_0073ab3c::FUN_00585ed0	equiv	equivcheck agrees: 480 runs, 100% of the blocks
-005882f0	Class_0073ab3c::FUN_00586120	equiv	equivcheck agrees: 519 runs, 100% of the blocks
+00588130	Class_0073ab3c::FUN_00585ed0	equiv	registers or order only; equivcheck agrees: 480 runs, 100% of the blocks
+005882f0	Class_0073ab3c::FUN_00586120	equiv	registers or order only; equivcheck agrees: 519 runs, 100% of the blocks
 005883f0	Class_0073ab3c::FUN_00586250	match
-00588420	Class_0073ab3c::FUN_00586280	equiv	equivcheck agrees, part: 1087 runs, 82% of the blocks
+00588420	Class_0073ab3c::FUN_00586280	equiv	the compiler has the same otherwise (LS cmp 0x1; ld 16:[0x2f2] x2; ref <DAT_00775eaa>; sub 0x0; test 0x1; ours and 0xffff0000 x2; cmp 0x10000 x2; cmp 0x2; ld 32:[0x2f0] x2; test 0x10000); equivcheck agrees, part: 1087 runs, 82% of the blocks
 005889f0	AddMoney	match
 00588a20	SetMoney	match
 00588a50	GetMoney	match
@@ -4331,7 +4435,7 @@
 0058a9d0	FUN_005885f0	match
 0058aa10	FUN_00588630	equiv	the reference taken and given back at once folded in ours; equivcheck agrees: 296 runs, 100% of the blocks
 0058ab10	FUN_00588740	equiv	the reference taken and given back at once folded in ours; equivcheck agrees: 278 runs, 100% of the blocks
-0058abd0	FUN_00588800	equiv	equivcheck agrees: 468 runs, 100% of the blocks
+0058abd0	FUN_00588800	equiv	the compiler has the same otherwise (ours cmp -0x1); equivcheck agrees: 468 runs, 100% of the blocks
 0058b860	GetIFF	match
 0058b890	GetNumber	match
 0058b8c0	GetSideColor	match
@@ -4469,7 +4573,7 @@
 00590b40	FUN_0058dad0	match
 00590b90	FUN_0058db20	match
 00590bb0	FUN_0058db40	match
-00590bf0	FUN_0058db80	equiv	equivcheck agrees: 881 runs, 91% of the blocks
+00590bf0	FUN_0058db80	equiv	the compiler has the same otherwise (ours call <FUN_00715ff0>); equivcheck agrees: 881 runs, 91% of the blocks
 00590fc0	FUN_0058dfc0	match
 00590ff0	FUN_0058dff0	match
 00591010	Class_0073ab3c::FUN_0058e010	match
@@ -4483,27 +4587,28 @@
 00591250	FUN_0058e250	match
 00591280	FUN_0058e280	match
 005912a0	FUN_0058e2a0	match
+005912d0	LS_005912d0	equiv	the name's entry let go of by another inlining, a copy of the id; equivcheck agrees: 305 runs, 100% of the blocks
 005913f0	LS_005913f0	match
 00591410	LS_00591410	match
-00591430	Class_0073aba0::FUN_0058e2d0	equiv	equivcheck agrees, part: 623 runs, 76% of the blocks
-005915c0	Class_0073aba0::FUN_0058e470	equiv	equivcheck agrees: 235 runs, 100% of the blocks
-00591670	Class_0073ab90::FUN_0058e530	equiv	equivcheck agrees, part: 687 runs, 21% of the blocks
-005918a0	Class_0073ab90::FUN_0058e780	equiv	equivcheck agrees: 223 runs, 100% of the blocks
-00591980	Class_0073ab80::FUN_0058e880	equiv	equivcheck agrees, part: 697 runs, 73% of the blocks
-00591b80	Class_0073ab80::FUN_0058eaa0	equiv	equivcheck agrees: 226 runs, 100% of the blocks
-00591c90	Class_0073ab70::FUN_0058ebd0	equiv	equivcheck agrees, part: 513 runs, 85% of the blocks
-00591d50	Class_0073ab70::FUN_0058eca0	equiv	equivcheck agrees: 228 runs, 100% of the blocks
-00592040	Class_0073ab50::FUN_0058ed40	equiv	equivcheck agrees: 195 runs, 100% of the blocks
-005920c0	Class_0073aba0::FUN_0058edd0	equiv	equivcheck agrees: 860 runs, 96% of the blocks
+00591430	Class_0073aba0::FUN_0058e2d0	equiv	registers or order only; equivcheck agrees, part: 623 runs, 76% of the blocks
+005915c0	Class_0073aba0::FUN_0058e470	equiv	the compiler has the same otherwise (ours mov 0x1; ret 0x4); equivcheck agrees: 235 runs, 100% of the blocks
+00591670	Class_0073ab90::FUN_0058e530	equiv	registers or order only; equivcheck agrees, part: 687 runs, 21% of the blocks
+005918a0	Class_0073ab90::FUN_0058e780	equiv	the compiler has the same otherwise (ours mov 0x1; ret 0x4); equivcheck agrees: 223 runs, 100% of the blocks
+00591980	Class_0073ab80::FUN_0058e880	equiv	registers or order only; equivcheck agrees, part: 697 runs, 73% of the blocks
+00591b80	Class_0073ab80::FUN_0058eaa0	equiv	the compiler has the same otherwise (ours mov 0x1; ret 0x4); equivcheck agrees: 226 runs, 100% of the blocks
+00591c90	Class_0073ab70::FUN_0058ebd0	equiv	the compiler has the same otherwise (ours and 0x1 x4; ld 32:[0x4] x4); equivcheck agrees, part: 513 runs, 85% of the blocks
+00591d50	Class_0073ab70::FUN_0058eca0	equiv	the compiler has the same otherwise (ours mov 0x1; ret 0x4); equivcheck agrees: 228 runs, 100% of the blocks
+00592040	Class_0073ab50::FUN_0058ed40	equiv	the compiler has the same otherwise (ours ref <DAT_007463d4>; st 32:[0]); equivcheck agrees: 195 runs, 100% of the blocks
+005920c0	Class_0073aba0::FUN_0058edd0	equiv	the compiler has the same otherwise (ours cmp 0x8 x3); equivcheck agrees: 860 runs, 96% of the blocks
 00592350	Class_0073ab90::FUN_0058f070	match
-00592600	Class_00733c50::FUN_0058f350	equiv	equivcheck agrees: 212 runs, 100% of the blocks
-00592680	Class_00733c60::FUN_0058f3e0	equiv	equivcheck agrees: 233 runs, 100% of the blocks
-00592700	Class_0073ab80::FUN_0058f470	equiv	equivcheck agrees: 918 runs, 98% of the blocks
+00592600	Class_00733c50::FUN_0058f350	equiv	the compiler has the same otherwise (ours ref <DAT_007463d4>; st 32:[0]); equivcheck agrees: 212 runs, 100% of the blocks
+00592680	Class_00733c60::FUN_0058f3e0	equiv	the compiler has the same otherwise (ours ref <DAT_007463d4>; st 32:[0]); equivcheck agrees: 233 runs, 100% of the blocks
+00592700	Class_0073ab80::FUN_0058f470	equiv	the compiler has the same otherwise (LS st 32:[0xc] x3; ours add 0xc; cmp 0xc x3; lea 32:[0xc] x2; mov 0x0 x3; st 32:[0] x3); equivcheck agrees: 918 runs, 98% of the blocks
 00592960	Class_0073ab80::FUN_0058f6f0	match
 005929e0	Class_0073ab70::FUN_0058f770	match
-00592a10	Class_0073ab60::FUN_0058fa70	equiv	equivcheck agrees: 252 runs, 100% of the blocks
-00592ab0	Class_0073ab50::FUN_005791a0	equiv	equivcheck agrees: 242 runs, 100% of the blocks
-00592b40	Class_0073aba0::FUN_00578ec0	equiv	equivcheck agrees: 238 runs, 100% of the blocks
+00592a10	Class_0073ab60::FUN_0058fa70	equiv	the compiler has the same otherwise (ours ref <DAT_007463d4>; st 32:[0]); equivcheck agrees: 252 runs, 100% of the blocks
+00592ab0	Class_0073ab50::FUN_005791a0	equiv	registers or order only; equivcheck agrees: 242 runs, 100% of the blocks
+00592b40	Class_0073aba0::FUN_00578ec0	equiv	registers or order only; equivcheck agrees: 238 runs, 100% of the blocks
 00592bd0	Class_0073ab80::FUN_00579010	match
 00592c60	Type_0058f470::FUN_0058fda0	match
 00592cd0	Class_0073ab70::FUN_005790a0	match
@@ -5126,6 +5231,7 @@
 00607100	FUN_005fc100	match
 00607160	FUN_005fc160	match
 006071e0	FUN_005fc1e0	match
+006072c0	LS_006072c0	equiv	the record's address and the pointers are in other registers; equivcheck agrees: 220 runs, 100% of the blocks
 00607340	FUN_005fc2c0	equiv	computes the record's address once after the two branches where the original pushes the arguments in each first; equivcheck agrees: 216 runs, 100% of the blocks
 00607410	FUN_005fc390	match
 00607620	FUN_005fc5a0	match
@@ -5276,9 +5382,16 @@
 006362c0	Class_0073b1bc::FUN_0062a4c0	equiv	equivcheck agrees, part: 860 runs, 82% of the blocks
 006363d0	Class_0073b1bc::FUN_0062a5d0	equiv	equivcheck agrees, part: 862 runs, 81% of the blocks
 006364e0	Class_0073b1bc::FUN_0062a6e0	equiv	equivcheck agrees, part: 861 runs, 82% of the blocks
+006365f0	Class_0073b1bc::LS_006365f0	equiv	tests the child for 0 again after the call to it, which Lost Souls' compiler knows it can't be; equivcheck agrees, part: 868 runs, 81% of the blocks
+00636700	Class_0073b1bc::LS_00636700	equiv	tests the child for 0 again after the call to it, which Lost Souls' compiler knows it can't be; equivcheck agrees, part: 878 runs, 82% of the blocks
 00636810	Class_0073b1bc::FUN_0062a7f0	equiv	equivcheck agrees, part: 849 runs, 81% of the blocks
 00636910	Class_0073b1bc::FUN_0062a8f0	equiv	equivcheck agrees, part: 838 runs, 81% of the blocks
+00636a10	Class_0073b1bc::LS_00636a10	equiv	tests the child for 0 again after the call to it, which Lost Souls' compiler knows it can't be; equivcheck agrees, part: 851 runs, 81% of the blocks
+00636b10	Class_0073b1bc::LS_00636b10	equiv	tests the child for 0 again after the call to it, which Lost Souls' compiler knows it can't be; equivcheck agrees, part: 855 runs, 81% of the blocks
+00636c10	Class_0073b1bc::LS_00636c10	equiv	tests the child for 0 again after the call to it, which Lost Souls' compiler knows it can't be; equivcheck agrees, part: 856 runs, 81% of the blocks
+00636d10	Class_0073b1bc::LS_00636d10	equiv	tests the child for 0 again after the call to it, which Lost Souls' compiler knows it can't be; equivcheck agrees, part: 843 runs, 81% of the blocks
 00636e10	Class_0073b1bc::FUN_0062a9f0	equiv	equivcheck agrees, part: 654 runs, 87% of the blocks
+00636ee0	Class_0073b1bc::LS_00636ee0	equiv	tests the child for 0 again after the call to it, which Lost Souls' compiler knows it can't be; equivcheck agrees, part: 717 runs, 87% of the blocks
 00636fc0	Class_0073b1bc::FUN_0062aad0	match
 006370d0	Class_0073b1bc::FUN_0062abe0	match
 00637190	Class_0073b1bc::FUN_0062aca0	match
@@ -5338,6 +5451,7 @@
 00638a70	Class_0073ba34::FUN_0062bc60	match
 00638ad0	Class_0073b310::LS_00638ad0	match
 00638b10	Class_0073b310::LS_00638b10	match
+00638b30	Class_0073b310::LS_00638b30	equiv	clears a register after a test the original clears it before; equivcheck agrees: 282 runs, 100% of the blocks
 00638bd0	Class_0073b474::FUN_0062be40	match
 00638c00	Class_0073b474::FUN_0062be60	equiv	equivcheck agrees, part: 796 runs, 84% of the blocks
 00638c90	Class_0073b474::LS_00638c90	match
@@ -5380,7 +5494,9 @@
 0063c6c0	Class_0073bd58::FUN_0062f1c0	match
 0063c8f0	Class_0073be14::FUN_0062f4d0	match
 0063c930	Class_0073b264::FUN_0062f570	equiv	registers and order; equivcheck agrees: 850 runs, 90% of the blocks
+0063ca20	Class_0073bed0::FUN_0062f630	match
 0063ca30	Class_0073bed0::FUN_0062f640	match
+0063ca50	Class_0073bf7c::LS_0063ca50	match
 0063ca70	Class_0073bf7c::FUN_0062f6d0	equiv	equivcheck agrees, part: 695 runs, 83% of the blocks
 0063caf0	Class_0073bf7c::FUN_0062f720	equiv	registers and order; equivcheck agrees: 180 runs, 100% of the blocks
 0063ce30	Class_0073bf7c::FUN_0062fa70	equiv	registers and order; equivcheck agrees: 224 runs, 100% of the blocks
@@ -5400,6 +5516,7 @@
 0063d900	Class_0073b7fc::FUN_00630580	match
 0063d960	Class_0073b690::FUN_006305e0	match
 0063d9b0	Class_0073b690::FUN_00630620	equiv	the same work in other instructions (only there: st[0x4]; only ours: test 0x80000000); equivcheck agrees: 860 runs, 95% of the blocks
+0063db50	Class_0073b690::FUN_006307c0	equiv	registers and order; equivcheck agrees: 20 runs, 100% of the blocks
 0063dc00	Class_0073b690::FUN_00630860	equiv	registers and order; equivcheck agrees: 244 runs, 100% of the blocks
 0063dc70	Class_0073b690::FUN_006308d0	match
 0063dd10	Class_0073b5e8::FUN_00630960	match
@@ -5461,7 +5578,6 @@
 00644b90	Class_0073b97c::FUN_00635f90	match
 006463c0	Class_0073b97c::FUN_00636c80	match
 00646570	Class_0073b97c::FUN_00636d50	match
-00646940	Class_0073b97c::FUN_00637120	equiv	equivcheck agrees, part: 20 runs, 14% of the blocks
 00647720	Class_0073c490::FUN_00637f50	match
 00647740	Class_0073b744::FUN_00637f70	match
 00647770	Class_0073b744::FUN_00637fa0	equiv	registers and order; equivcheck agrees: 882 runs, 91% of the blocks
@@ -5473,6 +5589,7 @@
 00648760	Class_0073b744::FUN_00638f10	match
 00648790	Class_0073b744::FUN_00638f40	match
 006487c0	Class_0073b744::FUN_00638f70	match
+006487f0	Class_0073b744::LS_006487f0	match
 00648820	Class_0073b744::FUN_00638fa0	match
 00648850	Class_0073b744::FUN_00638fd0	match
 00648880	Class_0073b744::FUN_00639000	match
@@ -5489,7 +5606,19 @@
 00649680	Class_0073b520::FUN_00639e80	match
 006496f0	Class_0073b520::FUN_00639ee0	equiv	the same work in other instructions (only there: none; only ours: callv[0];ld[0] x2;ld[0x4];push 0x1;ret 0x4); equivcheck agrees: 240 runs, 100% of the blocks
 00649750	Class_0073b520::FUN_00639f60	match
+00649810	Class_0073b520::LS_00649810	match
 00649850	Class_0073b520::FUN_0063a010	equiv	the same work in other instructions (only there: st[0x4]; only ours: none); equivcheck agrees: 826 runs, 96% of the blocks
+006499e0	Class_0073b520::FUN_0063a190	match
+00649a10	Class_0073b520::FUN_0063a1c0	match
+00649a40	Class_0073b520::FUN_0063a1f0	match
+00649a70	Class_0073b520::LS_00649a70	match
+00649aa0	Class_0073b520::LS_00649aa0	match
+00649ad0	Class_0073b520::FUN_0063a220	match
+00649b00	Class_0073b520::FUN_0063a250	match
+00649b30	Class_0073b520::LS_00649b30	match
+00649b60	Class_0073b520::LS_00649b60	match
+00649b90	Class_0073b520::LS_00649b90	match
+00649bd0	Class_0073b520::LS_00649bd0	match
 00649c10	Class_0073b520::FUN_0063a280	match
 00649c40	Class_0073b520::FUN_0063a2b0	match
 00649c70	Class_0073b520::FUN_0063a2e0	match
@@ -5524,21 +5653,47 @@
 0065e4c0	LSClass_0075a15c::LS_0065e4c0	match
 0065e4e0	LSClass_0075a15c::FUN_0064e820	match
 0065e510	LSClass_0075a15c::LS_0065e510	match
+0065e520	FUN_0064e860	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part: 880 runs, 72% of the blocks
+0065e670	FUN_0064e960	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part: 785 runs, 57% of the blocks
 0065e7e0	LS_0065e7e0	match
+0065ea20	FUN_0064eaa0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees: 289 runs, 100% of the blocks
+0065eb10	FUN_0064eb40	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees: 417 runs, 100% of the blocks
+0065ed20	FUN_0064edb0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees: 1022 runs, 91% of the blocks
 0065f120	FUN_0064f0c0	match
 0065f150	FUN_0064f0f0	match
 0065f280	FUN_0064f220	match
 00660170	LS_00660170	match
 006601a0	FUN_006501e0	equiv	registers and order; equivcheck agrees: 244 runs, 100% of the blocks
+006615b0	FUN_006515f0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees: 790 runs, 93% of the blocks
+00661780	FUN_006517c0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees: 756 runs, 100% of the blocks
+006618c0	FUN_00651900	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, but: 240 runs, 100% of the blocks
+006619c0	FUN_00651a10	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, but: 317 runs, 100% of the blocks
 00661fa0	FUN_00651fe0	match
+006622e0	FUN_00652310	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, but: 644 runs, 88% of the blocks
+006627e0	FUN_00652810	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees: 308 runs, 100% of the blocks
+006628e0	FUN_00652910	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees: 724 runs, 100% of the blocks
 00662a40	FUN_00652a70	equiv	registers and order; equivcheck agrees: 759 runs, 100% of the blocks
+00662b20	FUN_00652b50	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees: 281 runs, 100% of the blocks
 00662ca0	FUN_00652cd0	equiv	the same work in other instructions (only there: <DAT_009fdadc>; only ours: <DAT_009dc90c>;test 0x80 x2); equivcheck agrees: 860 runs, 93% of the blocks
 00662d80	FUN_00652db0	match
 00662dc0	FUN_00652df0	match
+00663160	FUN_006531b0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees: 313 runs, 100% of the blocks
+00663300	FUN_00653370	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees: 872 runs, 91% of the blocks
+00663470	FUN_006534d0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees: 714 runs, 96% of the blocks
+00663b10	FUN_00653ba0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees: 224 runs, 100% of the blocks
+00663ff0	FUN_00654070	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees: 923 runs, 94% of the blocks
+006641d0	FUN_00654250	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part: 904 runs, 89% of the blocks
+006642f0	FUN_00654380	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees: 316 runs, 100% of the blocks
+00664420	FUN_006544c0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part: 450 runs, 88% of the blocks
+00664510	FUN_006545c0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees: 654 runs, 91% of the blocks
+006665d0	FUN_006561a0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, but: 1022 runs, 59% of the blocks
 00668580	FUN_00657b80	match
 006685f0	FUN_00657bf0	match
+00668620	FUN_00657c20	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees: 918 runs, 93% of the blocks
+00668880	FUN_00657ec0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part: 1233 runs, 89% of the blocks
 00668ef0	FUN_00658430	match
 006693b0	Class_0073c824::LS_006693b0	match
+00669640	FUN_00658c30	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part: 932 runs, 87% of the blocks
 0066b090	FUN_0065a860	match
 0066b0c0	FUN_0065a890	match
 0066b0f0	FUN_0065a8c0	match
@@ -5575,6 +5730,9 @@
 0066db10	Class_0073c890::FUN_0065bfa0	match
 0066db50	Class_0073c890::FUN_0065bfe0	equiv	the same work in other instructions (only there: ld 16:[0x2] x3;lea[0];lea[0x8]; only ours: ld[0];ld[0x8];shr 0x10 x3); equivcheck agrees: 198 runs, 100% of the blocks
 0066dbb0	Class_0073c894::FUN_0065c030	match
+0066dc90	Class_0073c898::FUN_0065c130	equiv	the same work in other instructions (only there: add 0xc;st[0]; only ours: and 0xff;st[0xc]); equivcheck agrees: 915 runs, 92% of the blocks
+0066ee90	Class_0073c8ac::LS_0066ee90	equiv	equivcheck agrees, but: 236 runs, 100% of the blocks
+0066f130	Class_0073c8ac::LS_0066f130	equiv	equivcheck agrees, but: 146 runs, 100% of the blocks
 00670c40	Class_0073c8bc::FUN_0065ee00	match
 00670cf0	Class_0073c8bc::FUN_0065ee70	match
 00670f30	Class_0073c8d0::FUN_0065f000	match
@@ -5584,7 +5742,6 @@
 00674270	Class_0073c898::FUN_00663550	equiv	registers and order; equivcheck agrees: 782 runs, 93% of the blocks
 00674310	Class_0073c898::FUN_006635f0	equiv	registers and order; equivcheck agrees: 761 runs, 100% of the blocks
 006743a0	Class_0073c8d0::FUN_00663690	equiv	the same work in other instructions (only there: <FUN_00679880>; only ours: <Class_0073c8d0::FUN_00666320>); equivcheck agrees: 904 runs, 95% of the blocks
-00679740	Class_0073c8d0::FUN_006661e0	equiv	equivcheck agrees, part: 617 runs, 24% of the blocks
 0067a900	Class_0073c8d0::LS_0067a900	match
 0067aa00	Class_0073c8d0::FUN_006676d0	equiv	equivcheck agrees, part: 933 runs, 89% of the blocks
 0067ab70	Class_0073c8d0::FUN_00667850	equiv	equivcheck agrees, part: 922 runs, 89% of the blocks
@@ -5635,6 +5792,7 @@
 0067ff60	Class_0073ca8c::FUN_0066aa70	equiv	registers and order; equivcheck agrees: 260 runs, 100% of the blocks
 006802f0	Class_0073ca8c::FUN_0066ae00	match
 006803b0	Class_0073ca8c::FUN_0066aec0	match
+00680490	Class_0073ca8c::FUN_0066afa0	equiv	equivcheck agrees, but: 292 runs, 100% of the blocks
 006806a0	Class_0073ca8c::FUN_0066b1b0	match
 00680720	Class_0073ca8c::FUN_0066b230	match
 00680790	Class_0073ca8c::FUN_0066b2a0	equiv	the same work in other instructions (only there: none; only ours: or 0xffffffff;ret 0xc); equivcheck agrees: 266 runs, 100% of the blocks
@@ -5756,6 +5914,7 @@
 00709340	Type_006f0090::FUN_006f1910	equiv	the same work in other instructions (only there: <FUN_0070a150> x4; only ours: <Class_0073d024::FUN_006f27b0> x4); equivcheck agrees: 840 runs, 91% of the blocks
 00709490	Type_006f0090::FUN_006f1a60	equiv	the same work in other instructions (only there: <FUN_0070a150> x5;push 0x709790;<DAT_0077ac84> x9;<DAT_00a89d5c>;<DAT_00a89d60>;<DAT_00a89d64>;<DAT_00a89d68>;<DAT_00a89d6c>;<DAT_00a89d70>;<DAT_00a89...; only ours: <Class_0073d024::FUN_006f27b0> x5;<$E38>;<?$S37@?1??limits@@YAPATType_006f1910@@H@Z@4EA> x2;<?all@?1??limits@@YAPATType_006f1910@@H@Z@4UType_00a66d44@...); equivcheck agrees: 943 runs, 97% of the blocks
 007097a0	Class_0073d024::FUN_006f1d70	match
+007097e0	Class_0073d024::FUN_006f1db0	equiv	registers and order; equivcheck agrees: 279 runs, 100% of the blocks
 00709d30	Class_0073d024::FUN_006f2320	equiv	the same work in other instructions (only there: <FUN_0070a150>;st[0x8]; only ours: <Class_0073d024::FUN_006f27b0>;shl 0x1e); equivcheck agrees: 948 runs, 95% of the blocks
 00709f50	Class_0073d044::FUN_006f25b0	match
 0070a130	FUN_006f2790	match
@@ -5767,6 +5926,7 @@
 0070a6b0	FUN_006f2ca0	match
 0070a830	Type_006f0090::FUN_006f2800	match
 0070a860	Class_0073d024::FUN_006f2ef0	match
+0070a8a0	Class_0073d034::FUN_006f2e60	equiv	registers and order; equivcheck agrees: 209 runs, 100% of the blocks
 0070aa60	FUN_006f3060	fix	the clock: the performance counter, not rdtsc (src/clock.cpp)
 0070aa70	FUN_006f3070	fix	the clock's rate exactly, not a calibration whose use wraps at a 4.295 GHz TSC
 0070aca0	FUN_006f32e0	match
@@ -5783,7 +5943,6 @@
 0070c100	Class_0073d078::FUN_006f4660	equiv	equivcheck agrees: 306 runs, 100% of the blocks
 0070c190	Class_0073d078::FUN_006f46f0	equiv	equivcheck agrees: 907 runs, 98% of the blocks
 0070c390	Class_0073d078::FUN_006f4910	match
-0070c410	Class_0073d078::FUN_006f4990	equiv	equivcheck agrees, part: 775 runs, 30% of the blocks
 0070c4f0	Class_0073d078::FUN_006f4a60	equiv	equivcheck agrees: 350 runs, 100% of the blocks
 0070c5f0	Class_0073d08c::FUN_006f4b70	match
 0070c620	Class_0073d08c::FUN_006f4ba0	match
@@ -5817,7 +5976,6 @@
 0070ee50	Class_0073d0c8::FUN_006f7220	match
 0070ee80	Class_0073d078::FUN_006f7250	match
 0070f0d0	Class_0073d078::FUN_006f72b0	match
-0070f120	Type_006f6940::FUN_006f7530	equiv	equivcheck agrees, part: 753 runs, 27% of the blocks
 0070f360	Type_0073d0ec::FUN_006f7790	equiv	equivcheck agrees: 212 runs, 100% of the blocks
 0070fd60	Type_006f6940::FUN_006f8320	equiv	equivcheck agrees, but: 804 runs, 83% of the blocks
 00714280	FUN_006fcb80	equiv	equivcheck agrees: 220 runs, 100% of the blocks
@@ -5862,6 +6020,7 @@
 007181d0	Class_0073d17c::FUN_006fff60	match
 007181f0	Class_00734fac::FUN_00520900	match
 00718240	Class_0073d17c::FUN_007003d0	match
+00718270	Class_0073d17c::FUN_00700400	equiv	equivcheck agrees: 817 runs, 100% of the blocks
 00718670	LSClass_00751158::LS_00718670	match
 00718690	LSClass_00751158::LS_00718690	match
 007186f0	FUN_00700500	equiv	equivcheck agrees: 220 runs, 100% of the blocks

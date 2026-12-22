@@ -161,6 +161,10 @@ def env(display: str | None = None, music: bool = False, debug: str | None = Non
     if record:
         e["E2150_ORDERS_OUT"] = winpath(Path(record).resolve())
     if hooks_off is not None:
+        # a Windows environment variable holds 32,767 characters: longer in a file
+        if len(hooks_off) > 32000:
+            (RUN / "hooks-off.txt").write_text(hooks_off)
+            hooks_off = "@hooks-off.txt"
         e["E2150_HOOKS_OFF"] = hooks_off
     e["WINEPREFIX"] = str(PREFIX)
     e["WINEDEBUG"] = debug or "-all"
