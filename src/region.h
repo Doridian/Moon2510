@@ -73,6 +73,8 @@ public:
 
     static const Vftable vftable;
 
+    void FUN_00525b90(int size, int grow, int release);     // MFC's SetSize
+
     __forceinline void remove_at(int index)
     {
         int move = field_8 - (index + 1);
@@ -87,11 +89,28 @@ public:
     int field_10;                       // the step it grows by
 };
 
+extern "C" void *__stdcall FUN_00461960(unsigned size);
+extern "C" void __stdcall FUN_00461aa0(void *region);
+
 // A region of the map (0x50 bytes; vtable 0x73a9c8, made in 0x562fb0): tiles
 // of one kind of ground that a vehicle can go between, in a sector of 16 by
 // 16 tiles
 class Class_0073a9c8 : public Class_0073d168 {
 public:
+    static const Vftable vftable;
+
+    Class_0073a9c8 *FUN_00562b30(unsigned flags);   // the deleting destructor (slot 0)
+    short *FUN_00562d50(int index, int closed);     // the way to a neighbour closed, or opened
+    int FUN_00562d90(const Class_0073a9c8 *region); // which neighbour it is; 0 too if none
+
+    // They come from a pool of theirs
+    static void *operator new(size_t size) { return FUN_00461960(size); }
+    static void operator delete(void *region) { FUN_00461aa0(region); }
+    __forceinline Class_0073a9c8(int x, int y, BYTE kind, const RECT &edges);
+    __forceinline Class_0073a9c8() {}
+
+    // One beside it added: the way there, 14 bits, and LINK_*
+    __forceinline void link(Class_0073a9c8 *region, short way);
     // One beside it taken out
     __forceinline void unlink(int index)
     {
@@ -113,12 +132,30 @@ public:
     BYTE field_10;                      // bit 0: in the tunnels; bits 1 and 2 the kind of
                                         // ground, as bits 3 to 5 of a unit's values' +0x98;
                                         // bit 7: cleared by 0x55cdb0
-    BYTE unknown_11[3];
+    BYTE unknown_11;
+    WORD field_12;                      // how far it is from where the search began
     WORD field_14;                      // the search that saw it last
     RECT field_18;                      // its edges
     Class_00732c54 field_28;            // the regions beside it, and
     Class_00733d80 field_3c;            // a number for each
 };
+
+__forceinline Class_0073a9c8::Class_0073a9c8(int x, int y, BYTE kind, const RECT &edges)
+{
+    FUN_006ffc90();
+    field_8 = x;
+    field_c = y;
+    field_10 = kind;
+    field_14 = 0;
+    field_18 = edges;
+    field_28.start();
+    set_vftable(&field_3c, &Class_00733d80::vftable);
+    field_3c.field_4 = 0;
+    field_3c.field_10 = 0;
+    field_3c.field_c = 0;
+    field_3c.field_8 = 0;
+    set_vftable(this, &vftable);
+}
 
 inline Type_0063b4f0::~Type_0063b4f0()
 {
@@ -150,6 +187,21 @@ inline void Class_00732c54::add(Class_0073a9c8 *region)
     field_4[index].set(region);
 }
 
+// What the number of a region beside another has beside the way's length
+enum {
+    LINK_LENGTH = 0x3fff,
+    LINK_STOP = 0x4000,                 // by a building's transport,
+    LINK_CLOSED = 0x8000                // and not that way
+};
+
+__forceinline void Class_0073a9c8::link(Class_0073a9c8 *region, short way)
+{
+    int index = field_3c.field_8;
+    field_3c.FUN_00525b90(index + 1, -1, 1);
+    field_3c.field_4[index] = way;
+    field_28.add(region);
+}
+
 inline void Class_00732c54::add_inline(Class_0073a9c8 *region)
 {
     int index = field_8;
@@ -169,6 +221,23 @@ static __forceinline Class_0073a9c8 *region_at(int x, int y, int layer, int kind
         ? (const Type_0063b4f0 &)DAT_0089a0a0[y / 16 + layer * 16][x / 16]
               .field_4[DAT_0089c8a0[layer][kind & 1][y][x] - 1]
         : (const Type_0063b4f0 &)Type_0063b4f0(0)).field_0;
+}
+
+extern "C" DWORD DAT_008dc8a0[256][256];        // by tile, y first: what's there
+
+// Whether one can go from a tile one step a way: a tile has the bits of four
+// ways, the others are its neighbours'
+static __forceinline int is_open(int x, int y, int layer, int way)
+{
+    int column = x;
+    int row = y;
+    if (way == 1 || way == 6)
+        column++;
+    if (way == 7)
+        column--;
+    if (way == 7 || way == 2 || way == 6)
+        row++;
+    return DAT_008dc8a0[row][column] & 1 << (way % 2 + (way / 4 + layer * 2 + 2) * 2);
 }
 
 #endif

@@ -368,7 +368,10 @@ class Original:
             return False
         ended = 0
         for k in range(30):
-            t, w, _ = run.first(Input(mix(target, k, 5), small=k % 3))
+            try:
+                t, w, _ = run.first(Input(mix(target, k, 5), small=k % 3))
+            except Limit:
+                return False
             if t.status == "ok":
                 ended += 1
                 at = (ARGS, 0) if how == "hidden" else (REGS, 0)
