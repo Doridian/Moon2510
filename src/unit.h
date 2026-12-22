@@ -581,7 +581,7 @@ public:
     virtual void FUN_0040e4b0(Class_0072dd94 *command, int done);
     virtual int FUN_00547ac0_s350(int a);
     virtual void LS_00415d10(BYTE a);   // its +0xc8 set
-    virtual BYTE LS_00415d20();         // and given
+    virtual int LS_00415d20();          // and given
     virtual int FUN_00415120();
     virtual int FUN_004151b0();
     virtual int FUN_00411b00(int a);

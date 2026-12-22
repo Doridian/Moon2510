@@ -2539,7 +2539,8 @@ extern "C" void __stdcall LS_005912d0(Class_0073d150 *unit, const char *name)
 {
     if (unit && (unit->FUN_00404110() & 0xc00101) == 0xc00101) {
         const GUID &id = file_id(name, true);
-        if (memcmp(&id, &DAT_0073ded8, sizeof id))
+        GUID copy = id;
+        if (memcmp(&copy, &DAT_0073ded8, sizeof copy))
             static_cast<Class_0073619c *>(unit)->FUN_00535fa0(id);
     }
 }
