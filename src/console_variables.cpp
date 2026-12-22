@@ -28,3 +28,50 @@ VARIABLE(FUN_0047b2f0, DAT_0076cba8, FUN_006f0090, DAT_00745740, int, DAT_007457
 VARIABLE(FUN_0047b360, DAT_0076cba4, FUN_006f0090, DAT_0074575c, int, DAT_0074571c)
 VARIABLE(FUN_0047b3d0, DAT_0076cba0, FUN_006f0090, DAT_00745784, int, DAT_0074570c)
 VARIABLE(FUN_0047b440, DAT_0076cb9c, FUN_006f0090, DAT_007457a8, int, DAT_00745710)
+
+// The panels' settings, each registered if the one before it was
+extern "C" int LSDAT_007a25f4;
+extern "C" int DAT_0074657c;
+extern "C" int DAT_00746580;
+extern "C" int DAT_00746584;
+extern "C" int DAT_007466bc;
+extern "C" int DAT_0078145c;
+extern "C" int DAT_00781460;
+extern "C" int DAT_00746590;
+extern "C" int LSDAT_007650ac;
+extern "C" int LSDAT_007650c0;
+extern "C" int LSDAT_007a263c;
+extern "C" int LSDAT_007650b0;
+extern "C" int LSDAT_007a2640;
+extern "C" void __stdcall FUN_004d3330(int value);
+extern "C" void __stdcall FUN_004d3340(int value);
+extern "C" void __stdcall FUN_004d3350(int value);
+
+#define ADDED(command)                                                          \
+    if (!command->FUN_006f1480())                                               \
+        return 0;
+
+static __forceinline int add_settings()
+{
+    ADDED(Command().FUN_006f07c0("interface.ShowResearchToolTips", FUN_004d3340))
+    ADDED(Command().FUN_006f07c0("interface.ShowResearchNumbers", FUN_004d3350))
+    ADDED(Command().FUN_006f07c0("interface.UseRightListClickToSwitchNextTab", FUN_004d3330))
+    ADDED(Command().FUN_006f0090("interface.ShowTabToolTips", DAT_0074657c))
+    ADDED(Command().FUN_006f0090("interface.ShowShortcutsInToolTips", DAT_00746580))
+    ADDED(Command().FUN_006f0090("interface.ShowOtherToolTips", DAT_00746584))
+    ADDED(Command().FUN_006f0090("interface.ShowResearchTreeToolTips", DAT_007466bc))
+    ADDED(Command().FUN_006f0090("interface.ShowResearchTreeDialogFirst", DAT_0078145c))
+    ADDED(Command().FUN_006f0090("interface.OldResearchNextDialogButton", DAT_00781460))
+    ADDED(Command().FUN_006f0090("interface.ShowBuildingNumbers", DAT_00746590))
+    ADDED(Command().FUN_006f0090("interface.ShowPauseProductionButton", LSDAT_007650ac))
+    ADDED(Command().FUN_006f0090("interface.ShowPauseResearchButton", LSDAT_007650c0))
+    ADDED(Command().FUN_006f0090("interface.OldPauseResProdButton", LSDAT_007a263c))
+    ADDED(Command().FUN_006f0090("interface.ShowUpgradeAllShieldsButton", LSDAT_007650b0))
+    ADDED(Command().FUN_006f0090("interface.OldUpgradeAllShieldsButton", LSDAT_007a2640))
+    return 1;
+}
+
+extern "C" void FUN_004d3000()
+{
+    LSDAT_007a25f4 = add_settings();
+}
