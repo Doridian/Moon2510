@@ -410,7 +410,7 @@ public:
     void FUN_0054c140();                // and taken out
     void FUN_005474c0();                // its player counted in its cell
     void FUN_00547ad0(BYTE a, int x, int y, int layer, int b);
-    void FUN_00547e30(Type_004127b0 *position, BYTE *facing, int a, int b);
+    int FUN_00547e30(Type_004127b0 *position, BYTE *facing, int a, int b);
 
     Class_007372b8 *FUN_00546520();     // the constructor
     Class_007372b8 *FUN_00546550(unsigned flags);   // 3: the deleting destructor
@@ -655,6 +655,7 @@ public:
     int FUN_00411370();                 // whether it has a weapon of the kind 0x1002
     void FUN_00411b10();                // the better shield bought
     void FUN_00411b30(int shield);      // a shield bought, or with -1 taken off
+    void FUN_004113b0();                // what 0x52ee90 has done for bit 0 of +0x19c
     void FUN_00411ce0();                // made the better one of its player's
     void FUN_00410030(Class_00733b90 *part, int b);     // 360: ChangePlayer's
     int FUN_00414dc0(int x, int y, int layer);  // whether a point is in its level
@@ -963,7 +964,7 @@ public:
     Class_00733594 *FUN_004c12d0();     // the constructor
     void FUN_004c6b00(int bits);        // 0x4c40e0 hands it bits 5 to 7
     void FUN_004c23d0(int index);       // 0x4c68b0's
-    void FUN_004c3840(int a, int b, int c);   // 0x4c6220's
+    void FUN_004c3840(int x, int y, int layer);     // sent to a point, in their places
     int FUN_004c25a0(Class_0073d150 *unit, int a, int b, int c);    // a unit added to the list
     void FUN_004c4150(Class_0072b6fc *unit);    // 0x40d610's, as a unit in it goes
     int FUN_004c2a70(Class_0072b6fc *unit);     // 0x40df00's, as the unit joins it
@@ -977,6 +978,7 @@ public:
     void FUN_004c2820(Class_0072dd94 *command);     // each one's slot 346
     Class_0072b6fc *FUN_004c2f70();     // the unit at +0x128
     void FUN_004c2eb0(int *hp, int *max_hp, int *count, int *ammo);
+    __forceinline void send(int i, const int &x, const int &y, const int &layer);
     int FUN_004c37c0(int index);        // whether a unit is in its place
     void FUN_004c5160();                // places given, four a row
     const int *FUN_004c5400(Class_0072b6fc *unit);      // its speeds, by the kinds of ground
@@ -1027,6 +1029,7 @@ public:
     int FUN_004c4e80();
     int FUN_004c4170(Class_00733594 *list, int b);      // 344: its units into another
     int FUN_004c2020(Class_0072dd94 *command);  // 346
+    int FUN_004c42c0(int a);            // 40: a tick: 0 once it has no units left
     void FUN_004c2230(Class_0072dd94 *command, int b);  // 349
     void FUN_004c2dd0(int *cursors);    // 350: as a vehicle's (0x4a9160)
     void FUN_004c2310(int message, const Type_004127b0 *position);  // 357 and 358
@@ -1057,6 +1060,10 @@ public:
 
 // The object at a tile, held, or none
 extern "C" void __stdcall FUN_00549010(int x, int y, int layer, Class_0073d150 **out);
+
+// The same by other tests (none of the three is decompiled)
+extern "C" void __stdcall FUN_005488c0(int x, int y, int layer, Class_0073d150 **out);
+extern "C" void __stdcall FUN_00548d30(int x, int y, int layer, Class_0073d150 **out);
 
 // An object made of an entry, held; its part given (slot 38) unless it's 0,
 // and slot 7 called if a is set. 0 if it couldn't be

@@ -1,11 +1,12 @@
 // The vehicles that repair, capture and paint (Class_007355e0, src/repair.h)
-// and the part they do it with. The tick that does it (0x52ee90) and the
-// actions taken up (0x52fef0) aren't here.
+// and the part they do it with: the actions taken up, and the tick that does
+// them, by state.
 #include <windows.h>
 #include "repair.h"
 #include "building.h"
 #include "mesh.h"
 #include "player.h"
+#include "production.h"
 #include "serial.h"
 
 // The null object this file's functions store in a slot they clear: 0
@@ -221,7 +222,7 @@ int Class_00735148::FUN_0052e760()
     return 0;
 }
 
-int Class_00735148::FUN_0052e7b0(BYTE heading)
+int Class_00735148::FUN_0052e7b0(int heading)
 {
     if (!field_64) {
         int turn = (BYTE)(heading - FUN_0045e660());
@@ -231,7 +232,7 @@ int Class_00735148::FUN_0052e7b0(BYTE heading)
     return 1;
 }
 
-int Class_00735148::FUN_0052e800(BYTE heading)
+int Class_00735148::FUN_0052e800(int heading)
 {
     Type_006ff9e0 to;
     Type_006ff9e0 from;
@@ -400,6 +401,342 @@ void Class_007355e0::FUN_0052ee40(Class_00733b90 *part, int b)
     FUN_004a7e20(part, b);
 }
 
+// The object made what its player could build now; if its name was the one put
+// together of what it was, it's put together again
+__forceinline void Class_007355e0::better(Class_0072b6fc *object)
+{
+    Class_00732cc0 before;
+    before.FUN_004b92c0(object);
+    if (field_19c & 2)
+        ((Class_0072b6fc *)field_1a0)->FUN_00411ce0();
+    if (field_19c & 4)
+        ((Class_0072b6fc *)field_1a0)->FUN_00411b10();
+    if (field_19c & 1)
+        ((Class_0072b6fc *)field_1a0)->FUN_004113b0();
+    if (field_19c & 3 && (field_1a0->FUN_00404110() & 0x400101) == 0x400101) {
+        const char *text = ((Class_0073619c *)field_1a0)->field_118.field_0->field_c;
+        Type_006fe590 name;
+        const Type_006fe590 *made = FUN_0052b650(&name, &before);
+        int same = strlen(text) == made->field_0->field_8
+            && strcmp(made->field_0->field_c, text) == 0;
+        name.release();
+        if (same) {
+            Class_0073619c *unit = (Class_0073619c *)field_1a0;
+            Class_00732cc0 now;
+            Type_006fe590 now_name;
+            share(unit->field_118, *FUN_0052b650(&now_name, now.FUN_004b92c0(unit)));
+            now_name.release();
+            now.FUN_004b9460();
+        }
+    }
+    clear(field_1a0, DAT_007355dc);
+    before.FUN_004b9460();
+}
+
+// Whether the object it works on is still there, with a player and in its level
+__forceinline int Class_007355e0::has_object()
+{
+    Class_0072b6fc *object = (Class_0072b6fc *)field_1a0;
+    if (!object || !(object->field_4 & 2) || !(object->field_4 & 4) || !object->FUN_00477690())
+        return 0;
+    Class_0073a940 *level = ((Class_0072b6fc *)field_1a0)->FUN_00477690()->FUN_004c82b0();
+    return level == FUN_00477690()->FUN_004c82b0();
+}
+
+static __forceinline int magnitude(int value)
+{
+    return value < 0 ? -value : value;
+}
+
+// Whether it's disabled or damaged
+static __forceinline int needs_repair(Class_0072b6fc *object)
+{
+    return object->field_4 & 8 || object->field_44 < object->FUN_005463b0_s49();
+}
+
+// Whether a position is still in the tile it works on
+static __forceinline int in_tile(const Type_004127b0 &position, const Type_004127b0 &tile)
+{
+    return tile.field_0 == position.field_0 >> 8 && tile.field_2 == position.field_2 >> 8
+        && tile.field_4 == position.field_4 >> 13;
+}
+
+// Whether it can work on an object from where it is
+__forceinline int Class_007355e0::reaches(Class_0072b6fc *object)
+{
+    return (!object->FUN_0049bd90_s45() || object->FUN_0049bd90_s46())
+        && object->FUN_0054a3e0(tile_x(), tile_y(), layer());
+}
+
+// The object moved: followed (field_1b4) if it can be worked on from here,
+// or let go of
+__forceinline void Class_007355e0::follow(Class_0072b6fc *object)
+{
+    if (reaches(object)) {
+        field_1b4 = 1;
+    } else {
+        clear(field_1a0, DAT_007355dc);
+        field_1b4 = 0;
+    }
+}
+
+// The part's animation, by what it does, run back
+__forceinline void Class_007355e0::draw_in()
+{
+    if (field_1a4 == 1 || field_1a4 == 4)
+        field_198->FUN_0052e510();
+    else if (field_1a4 == 2)
+        field_198->FUN_0052e600();
+    else
+        field_198->FUN_0052e700();
+}
+
+int Class_007355e0::FUN_0052ee90()
+{
+    if (FUN_004a7ef0())
+        return 1;
+    switch (field_f8) {
+    case 42:
+        if (has_object()) {
+            if (field_1a4 == 1 || field_1a4 == 4)
+                ((Class_0072b6fc *)field_1a0)->FUN_005463a0_s342(
+                    (field_198->field_10[0x6c / 4] - field_198->field_10[0x68 / 4]) * 2 + 40);
+            else if (field_1a4 == 3)
+                ((Class_0072b6fc *)field_1a0)->FUN_005463a0_s342(
+                    (field_198->field_10[0x9c / 4] - field_198->field_10[0x98 / 4]) * 2 + 40);
+            Type_004127b0 position(0, 0, 0);
+            position.FUN_00413220(&((Class_0072b6fc *)field_1a0)->field_28);
+            field_1aa.field_0 = position.field_0 >> 8;
+            field_1aa.field_2 = position.field_2 >> 8;
+            field_1aa.field_4 = position.field_4 >> 13;
+            field_1b0 = ((Class_0072b6fc *)field_1a0)->FUN_0054b2a0(tile_x(), tile_y(), layer());
+            if (field_198->FUN_0052e7b0(field_1b0)) {
+                FUN_00535bb0(45);
+                return 1;
+            }
+            FUN_004a9070(field_1b0 - field_198->field_5f & 0xe0);
+            FUN_00535bb0(43);
+            return 1;
+        }
+        clear(field_1a0, DAT_007355dc);
+        field_1a4 = 0;
+        field_198->FUN_0052e850();
+        FUN_00536610(1);
+        FUN_00535bb0(0);
+        return 1;
+    case 43:
+    case 44:
+        if (FUN_004a90d0())
+            return 1;
+        if (field_f8 == 43) {
+            FUN_00535bb0(45);
+            return 1;
+        }
+    case 53:
+        FUN_00536610(1);
+        FUN_00535bb0(0);
+        return 1;
+    case 45:
+        if (field_198->FUN_0052e800(field_1b0)) {
+            if (field_1a4 == 1 || field_1a4 == 4)
+                field_198->FUN_0052e490();
+            else if (field_1a4 == 2)
+                field_198->FUN_0052e560();
+            else
+                field_198->FUN_0052e660();
+            FUN_00535bb0(46);
+        } else {
+            FUN_00535bb0(45);
+        }
+        return 1;
+    case 46:
+        if (field_198->FUN_0052e760())
+            return 1;
+        if (field_1a4 == 1) {
+            if (field_1a0)
+                ((Class_0072b6fc *)field_1a0)->FUN_005463a0_s342(
+                    field_198->field_10[0x74 / 4] - field_198->field_10[0x70 / 4] + 10);
+            field_198->FUN_0052e4d0();
+            field_1a6 = (short)field_198->field_10[0x58 / 4];
+            field_1b4 = 0;
+            FUN_00535bb0(47);
+        } else if (field_1a4 == 2) {
+            field_198->FUN_0052e5b0();
+            field_1a6 = (short)field_198->field_10[0x5c / 4];
+            FUN_00535bb0(48);
+        } else if (field_1a4 == 3) {
+            if (field_1a0)
+                ((Class_0072b6fc *)field_1a0)->FUN_005463a0_s342(
+                    field_198->field_10[0x60 / 4]
+                    + magnitude(field_198->field_10[0xac / 4] - field_198->field_10[0xa8 / 4]));
+            field_198->FUN_0052e6b0();
+            field_1a6 = (short)field_198->field_10[0x60 / 4];
+            field_1b4 = 0;
+            FUN_00535bb0(49);
+        } else {
+            if (field_1a0)
+                ((Class_0072b6fc *)field_1a0)->FUN_005463a0_s342(
+                    field_198->field_10[0x64 / 4]
+                    + magnitude(field_198->field_10[0x7c / 4] - field_198->field_10[0x78 / 4]));
+            field_198->FUN_0052e4d0();
+            field_1a6 = (short)field_198->field_10[0x64 / 4];
+            field_1b4 = 0;
+            FUN_00535bb0(50);
+        }
+        return 1;
+    case 47:                            // repairs it, a part of it each time
+        if (!field_1b4 && --field_1a6 <= 0) {
+            field_1a6 = (short)field_198->field_10[0x58 / 4];
+            if (has_object()) {
+                Class_0072b6fc *object = (Class_0072b6fc *)field_1a0;
+                if (needs_repair(object)) {
+                    object = (Class_0072b6fc *)field_1a0;
+                    if (in_tile(object->field_28, field_1aa)) {
+                        field_1b8 = !field_1b8;
+                        if (object->FUN_0040ff20((WORD)field_198->field_10[0x50 / 4],
+                                                 field_198->field_10[0x54 / 4], field_1b8))
+                            clear(field_1a0, DAT_007355dc);
+                    } else {
+                        follow(object);
+                    }
+                } else {
+                    clear(field_1a0, DAT_007355dc);
+                }
+            } else {
+                clear(field_1a0, DAT_007355dc);
+            }
+        }
+        if (field_198->FUN_0052e760())
+            return 1;
+        if (!field_1a0) {
+            field_198->FUN_0052e510();
+            FUN_00535bb0(51);
+            return 1;
+        }
+        if (!field_1b4) {
+            field_198->FUN_0052e4d0();
+            ((Class_0072b6fc *)field_1a0)->FUN_005463a0_s342(
+                field_198->field_10[0x74 / 4] - field_198->field_10[0x70 / 4] + 10);
+            FUN_00535bb0(47);
+            return 1;
+        }
+        field_198->FUN_0052e510();
+        ((Class_0072b6fc *)field_1a0)->FUN_005463a0_s342(
+            magnitude(field_198->field_10[0x7c / 4] - field_198->field_10[0x78 / 4]) * 2);
+        FUN_00535bb0(52);
+        return 1;
+    case 48:                            // captures it, while it's disabled
+        if (has_object()) {
+            Class_0072b6fc *object = (Class_0072b6fc *)field_1a0;
+            if (object->field_4 & 8) {
+                if (field_1a6 > 0) {
+                    field_1a6--;
+                } else {
+                    object->ChangePlayer(FUN_00477690(), 0);
+                    ((Class_0072b6fc *)field_1a0)->FUN_00410200();
+                    clear(field_1a0, DAT_007355dc);
+                }
+            } else {
+                clear(field_1a0, DAT_007355dc);
+            }
+        } else {
+            clear(field_1a0, DAT_007355dc);
+        }
+        if (field_198->FUN_0052e760())
+            return 1;
+        if (field_1a0) {
+            field_198->FUN_0052e5b0();
+            FUN_00535bb0(48);
+        } else {
+            field_198->FUN_0052e600();
+            FUN_00535bb0(51);
+        }
+        return 1;
+    case 49:                            // paints it
+        if (!field_1b4) {
+            if (has_object()) {
+                Class_0072b6fc *object = (Class_0072b6fc *)field_1a0;
+                if (in_tile(object->field_28, field_1aa)) {
+                    if (field_1a6 > 0) {
+                        field_1a6--;
+                    } else {
+                        object->FUN_0040deb0(field_1b1);
+                        clear(field_1a0, DAT_007355dc);
+                    }
+                } else {
+                    follow(object);
+                }
+            } else {
+                clear(field_1a0, DAT_007355dc);
+            }
+        }
+        if (field_198->FUN_0052e760())
+            return 1;
+        if (!field_1a0) {
+            field_198->FUN_0052e700();
+            FUN_00535bb0(51);
+            return 1;
+        }
+        if (!field_1b4) {
+            field_198->FUN_0052e6b0();
+            FUN_00535bb0(49);
+            return 1;
+        }
+        field_198->FUN_0052e700();
+        ((Class_0072b6fc *)field_1a0)->FUN_005463a0_s342(
+            magnitude(field_198->field_10[0xac / 4] - field_198->field_10[0xa8 / 4]) * 2);
+        FUN_00535bb0(52);
+        return 1;
+    case 50:                            // betters it
+        if (!field_1b4) {
+            if (has_object()) {
+                Class_0072b6fc *object = (Class_0072b6fc *)field_1a0;
+                if (in_tile(object->field_28, field_1aa)) {
+                    if (field_1a6 > 0) {
+                        field_1a6--;
+                    } else {
+                        better(object);
+                    }
+                } else {
+                    follow(object);
+                }
+            } else {
+                clear(field_1a0, DAT_007355dc);
+            }
+        }
+        if (field_198->FUN_0052e760())
+            return 1;
+        if (!field_1a0) {
+            field_198->FUN_0052e510();
+            FUN_00535bb0(51);
+            return 1;
+        }
+        if (!field_1b4) {
+            field_198->FUN_0052e4d0();
+            FUN_00535bb0(50);
+            return 1;
+        }
+        field_198->FUN_0052e510();
+        ((Class_0072b6fc *)field_1a0)->FUN_005463a0_s342(
+            magnitude(field_198->field_10[0x7c / 4] - field_198->field_10[0x78 / 4]) * 2);
+        FUN_00535bb0(52);
+        return 1;
+    case 51:
+    case 52:
+        if (field_198->FUN_0052e760())
+            return 1;
+        field_198->FUN_0052e850();
+        if (field_f8 == 51) {
+            FUN_00536610(1);
+            FUN_00535bb0(0);
+        } else {
+            FUN_00535bb0(42);
+        }
+        return 1;
+    }
+    return 0;
+}
+
 void Class_007355e0::FUN_0052fea0()
 {
     int action = field_100.field_0;
@@ -414,6 +751,89 @@ void Class_007355e0::FUN_0052fea0()
         else
             FUN_004a8980();
     }
+}
+
+// Taken up on an object: its part drawn in first if it's out
+__forceinline void Class_007355e0::take_up(Class_0073d150 *object, BYTE what)
+{
+    FUN_00536610(0);
+    if (is_out()) {
+        draw_in();
+        FUN_00535bf0(52);
+    } else {
+        FUN_00535bf0(42);
+    }
+    hold(field_1a0, object);
+    field_1a4 = what;
+}
+
+// Or not: what it did ends
+__forceinline void Class_007355e0::refuse()
+{
+    field_198->FUN_0052e850();
+    if (is_out()) {
+        draw_in();
+        FUN_00536610(0);
+        FUN_00535bf0(51);
+    } else {
+        FUN_00536610(1);
+        FUN_00535bf0(0);
+    }
+    field_1a4 = 0;
+}
+
+void Class_007355e0::FUN_0052fef0()
+{
+    Type_00535210 action;
+    start(action.field_10.field_0, 0);
+    action.FUN_0043bc50(field_100);
+    field_100.field_0 = 0;
+    clear(field_100.field_10.field_0, DAT_007355dc);
+    Class_0072b6fc *&object = (Class_0072b6fc *&)action.field_10.field_0;
+    BYTE what = 0;
+    switch (action.field_0) {
+    case 19:
+        if (object && (object->FUN_00404110() & 0x101) == 0x101 && object != this
+            && FUN_00477690()->is_friend(object->FUN_00477690())
+            && needs_repair(object)
+            && (is_building(object) && field_198->FUN_0049bd90_s229()
+                || field_198->FUN_0049bd90_s228())
+            && reaches(object))
+            what = 1;
+        break;
+    case 20:
+        if (object && (object->FUN_00404110() & 0x101) == 0x101 && object != this
+            && (FUN_00477690()->is_enemy(object->FUN_00477690())
+                || FUN_00477690()->is_neutral(object->FUN_00477690()))
+            && object->field_4 & 8
+            && (is_building(object) && field_198->FUN_0049bd90_s231()
+                || field_198->FUN_0049bd90_s230())
+            && reaches(object))
+            what = 2;
+        break;
+    case 21:
+        if (object && (object->FUN_00404110() & 0x101) == 0x101 && object != this
+            && FUN_00477690()->is_friend(object->FUN_00477690())
+            && field_198->FUN_0049bd90_s232() && action.field_e < player_count()
+            && reaches(object))
+            what = 3;
+        break;
+    case 22:
+        if (object && FUN_005463a0_s237(object) && reaches(object))
+            what = 4;
+        break;
+    default:
+        release(action.field_10.field_0);
+        return;
+    }
+    if (what) {
+        take_up(object, what);
+        if (what == 3)
+            field_1b1 = (BYTE)action.field_e;
+    } else {
+        refuse();
+    }
+    release(action.field_10.field_0);
 }
 
 void Class_007355e0::FUN_00530850(int done)

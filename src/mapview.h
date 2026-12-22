@@ -12,4 +12,7 @@ extern "C" int __stdcall FUN_00569bb0(Class_00730a1c *player);
 extern "C" int __stdcall FUN_00569c70(Class_00730a1c *player);
 extern "C" void FUN_00569d50();             // all of it drawn again
 
+// (src/mapview.cpp)
+extern "C" int __stdcall FUN_0056aec0(int x, int y, int other_x, int other_y);
+
 #endif

@@ -949,9 +949,7 @@ to (bit 0x2000 of +4), its state in the cells, sending it to a point or an
 object, and what's asked of its weapons, which are its mounts and what is
 on them (src/weapon.h). `DAT_0073a8b8` has the eight ways out of a tile,
 by angle. 0x4b2d20 steps two locals nothing has set and drops them, as the
-game does. The tick (0x4a7ef0, in a `__try`), the steps themselves
-(0x4a9330 to 0x4b21d0) and the reader and writer (0x4a6ff0, 0x4a7400)
-aren't written yet.
+game does.
 
 `src/unitlist.cpp`: 41 functions of the units with a list of others
 (`Class_00733594`; 0x4c1000 to 0x4c7000), 40 matching: what's asked of all
@@ -1401,18 +1399,13 @@ work out those it can go to.
 (`Class_00735bc4`): at a point, over an area in one of three orders, or
 along a list of tiles. `src/repair.cpp`: those that repair, capture,
 paint and better others (`Class_007355e0`), and the part they do it with
-(`Class_00735148`), but not the tick that does it (0x52ee90) or its
-actions taken up (0x52fef0). `src/unitlist.cpp` has 28 more of the lists'.
+(`Class_00735148`). `src/unitlist.cpp` has 28 more of the lists'.
 
 Every equivalent was run beside the original with an emulator. Three of
 its differences aren't ones: 0x5329e0 pushes an argument before a call
 that takes none, 0x5346a0 gives a position of three words by value, with
 whatever is after it on the stack, and 0x536790 jumps to a function of its
 own (0x5367a0) inside its size in the map.
-
-Not written: the ticks 0x4a7ef0, 0x4c3840 and 0x4c42c0, which are in a
-`__try`, what chooses the next step (0x4a96c0, 0x4ad420, 0x4b1b70), and
-the reader and writer (0x4a6ff0, 0x4a7400).
 
 ### The buildings' states, sources and ammunition
 
@@ -1789,6 +1782,30 @@ The rest of the easier functions around the units' base class
 
 An array whose size is known not to be 0 before the loop counts down
 without the test (`if (count != 0) for (; count--; )`), 0x413630.
+### What the vehicles do next, and their ticks
+
+`src/vehiclenext.cpp`: what a vehicle does once a step is done: on the
+ground (0x4a96c0), in the air (0x4ad420), and how high it flies on the
+spot (0x4b1b70). The steps are a turn, from the middle of a tile to its
+edge, from an edge to the middle or to another edge, or a wait, with the
+times and frames in the tables at 0x745d18 to 0x745e02.
+
+`src/vehicletick.cpp`: the tick (0x4a7ef0), by the action's state. All of
+it is in a `__try`: a vehicle that faults is taken out of its list and its
+part, what it held of the ground or the air is freed, and the game goes on.
+The lists' tick (0x4c42c0) counts a fault as an empty list, and sending a
+list to a point (0x4c3840) counts one in the search for a route (0x564e10,
+not written) as no route; both are in `src/unitlist.cpp`.
+
+`src/repair.cpp` has the actions 19 to 22 taken up (0x52fef0) and the tick
+that does them (0x52ee90): the states 47 to 50 repair, capture, paint and
+better the object. `src/vehicle.cpp` has the reader and writer (0x4a6ff0,
+0x4a7400).
+
+None of the ten matches; each was run beside the original with an
+emulator, the three with a `__try` also with a call in it that faults. In
+0x4ad420 the original reads two variables nothing has set when the low
+bits of +0x15a are none of 8 to 11; ours has what's in their slots then.
 
 ### The meshes' readers
 

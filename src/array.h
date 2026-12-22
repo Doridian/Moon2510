@@ -445,6 +445,9 @@ static __forceinline void construct_array(A *array)
 const int GRID_WIDTH = 64;
 extern "C" Class_00733c70 *DAT_009cc8b8[GRID_WIDTH * GRID_WIDTH];
 
+// By tile: a number of 4 bits, two tiles a byte (0x54be60 sets them)
+extern "C" BYTE DAT_007e00a0[256][128];
+
 // By cell, a byte for each of the 16 players: whether the player has a
 // stake in the cell (GetNumberOfUnits counts only those cells)
 extern "C" BYTE DAT_0088a0a0[GRID_WIDTH * GRID_WIDTH][16];

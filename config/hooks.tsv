@@ -1357,8 +1357,11 @@
 004a5ff0	Class_00732688::FUN_004a5ff0	match
 004a6ef0	Class_00732688::FUN_004a6ef0	match
 004a6f70	Class_00732688::FUN_004a6f70	match
+004a6ff0	Class_00732688::FUN_004a6ff0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+004a7400	Class_00732688::FUN_004a7400	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
 004a7db0	Class_00732688::FUN_004a7db0	match
 004a7e20	Class_00732688::FUN_004a7e20	match
+004a7ef0	Class_00732688::FUN_004a7ef0	equiv	the vehicle let go of after a fault is in functions of its own, inline: VC6 8168 tests, moves down and keeps values in other registers and slots; the same operations
 004a8980	Class_00732688::FUN_004a8980	match
 004a8a40	Class_00732688::FUN_004a8a40	equiv	VC6 8168 puts the inlined 0x4a8fc0's branch for those that don't fly in line, where the original has it after the return, and loads the last call's this earlier (the same tests, calls and stores)
 004a8f40	Class_00732688::FUN_004a8f40	match
@@ -1369,12 +1372,15 @@
 004a92a0	Class_00732688::FUN_004a92a0	match
 004a92d0	Class_00732688::FUN_004a92d0	match
 004a9330	Class_00732688::FUN_004a9330	equiv	other registers and stack slots; the same calls and arithmetic
+004a96c0	Class_00732688::FUN_004a96c0	equiv	VC6 8168 keeps the next step in a slot where the original has it in a register, and other values in other registers and slots; the same operations
+004ad420	Class_00732688::FUN_004ad420	equiv	other registers and stack slots, and heights kept where the original works them out again; an original bug kept: next and turn are read unset if +0x15a's low bits are none of 8 to 11; the same operations
+004b1b70	Class_00732688::FUN_004b1b70	equiv	VC6 8168 keeps a height less one in a slot where the original works it out again; other registers; the same operations
 004b1e30	Class_00732688::FUN_004b1e30	match
 004b21d0	Class_00732688::FUN_004b21d0	equiv	the branches that store a height share it at another place, and other registers; the same calls and stores
-004b22f0	FUN_004b22f0	match
-004b23e0	FUN_004b23e0	equiv	other registers and stack slots; the same loops, tests and stores
-004b25c0	FUN_004b25c0	match
-004b26f0	FUN_004b26f0	equiv	other registers and stack slots; the same loops and tests
+004b22f0	Class_00732688::FUN_004b22f0	match
+004b23e0	Class_00732688::FUN_004b23e0	equiv	other registers and stack slots; the same loops, tests and stores
+004b25c0	Class_00732688::FUN_004b25c0	match
+004b26f0	Class_00732688::FUN_004b26f0	equiv	other registers and stack slots; the same loops and tests
 004b2800	Class_00732688::FUN_004b2800	equiv	VC6 8168 holds x in edx where the original has eax, and widens the angle with xor/mov for movzx (register allocation; the same tests and stores)
 004b29a0	Class_00732688::FUN_004b29a0	match
 004b2a90	Class_00732688::FUN_004b2a90	match
@@ -1618,12 +1624,14 @@
 004c3370	Class_00733594::FUN_004c3370	equiv	VC6 8168 keeps the entries' count and address in other registers and stack slots; the same operations
 004c3680	Class_00733594::FUN_004c3680	match
 004c37c0	Class_00733594::FUN_004c37c0	match
+004c3840	Class_00733594::FUN_004c3840	equiv	other registers and slots, and the compiler's 64-bit shifts in another order; the clamping of the places in a function of its own, inline; the same operations
 004c40e0	FUN_004c40e0	match
 004c4100	FUN_004c4100	match
 004c4150	Class_00733594::FUN_004c4150	match
 004c4170	Class_00733594::FUN_004c4170	match
 004c4260	Class_00733594::FUN_004c4260	match
 004c4290	Class_00733594::FUN_004c4290	match
+004c42c0	Class_00733594::FUN_004c42c0	equiv	a result the original works out and never uses (whether all have arrived, once more; a unit's kind, 0 for 1) is left out; other registers and slots; the same operations
 004c48f0	Class_00733594::FUN_004c48f0	match
 004c4950	FUN_004c4950	match
 004c4970	FUN_004c4970	match
@@ -2382,7 +2390,9 @@
 0052ed10	Class_007355e0::FUN_0052ed10	match
 0052ede0	Class_007355e0::FUN_0052ede0	match
 0052ee40	Class_007355e0::FUN_0052ee40	match
+0052ee90	Class_007355e0::FUN_0052ee90	equiv	the repeated tests (the object still there, its tile, let go of) are functions of our own, inline: VC6 8168 makes their results values where the original jumps; the same operations
 0052fea0	Class_007355e0::FUN_0052fea0	match
+0052fef0	Class_007355e0::FUN_0052fef0	equiv	what's done with the answer is written once after the switch, where the original has it in each case: VC6 8168 won't inline that much code four times; the same operations
 00530850	Class_007355e0::FUN_00530850	match
 00530900	Class_007355e0::FUN_00530900	match
 00530ca0	FUN_00530ca0	match

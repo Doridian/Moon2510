@@ -1,7 +1,6 @@
 // The vehicles' steps (Class_00732688, src/vehicle.h): a vehicle made and put
 // on a tile, a tick of the step it's in, and the heights the flying ones
-// take, a bit each of 15. What chooses the next step (0x4a96c0, 0x4ad420,
-// 0x4b1b70) isn't here.
+// take, a bit each of 15.
 #include <windows.h>
 #include "vehicle.h"
 #include "building.h"
@@ -10,9 +9,6 @@
 #include "params.h"
 #include "player.h"
 #include "unitbase.h"
-
-// Which of a vehicle's speeds a kind of ground takes: 0xff for none
-extern "C" const BYTE DAT_00745d08[16];
 
 // The way through a turn: 47 points of a tile's 1/256ths from its middle,
 // and the angle at each
@@ -24,10 +20,9 @@ struct Type_00745e04 {
 extern "C" const Type_00745e04 DAT_00745e04[][47];
 
 // By tile and layer, how high what's there reaches; by tile, the ground's
-// own height; by tile, the heights that are taken, a bit each
+// own height
 extern "C" WORD DAT_0095c8b8[2][256][256];
 extern "C" WORD DAT_0099c8b8[256][256];
-extern "C" WORD DAT_007e80a0[256][256];
 
 // By tile: bit 2, whether there's a mark already
 extern "C" BYTE DAT_008080a0[256][256];
@@ -36,11 +31,6 @@ extern "C" int DAT_00757138;            // the marks' random generator
 // The building on a tile of its kind of ground (5): the slot given takes it,
 // held
 extern "C" void __stdcall FUN_00549510(int x, int y, int layer, Class_00730aec **found);
-
-static inline int ground(DWORD cell, int layer)
-{
-    return layer ? (cell >> (layer + 18) & 1 ? 0 : 15) : cell & 15;
-}
 
 Class_00732688 *Class_00732688::FUN_004a59b0()
 {
@@ -307,7 +297,7 @@ void Class_00732688::FUN_004b21d0(int kind, int x, int y, int layer, int height)
 
 // The heights from one to another, and as many more on either side as a
 // vehicle takes, taken or given back
-extern "C" void __stdcall FUN_004b22f0(int on, int x, int y, int from, int to, int size)
+void Class_00732688::FUN_004b22f0(int on, int x, int y, int from, int to, int size)
 {
     if (from < to) {
         int height = from - size > 0 ? from - size : 0;
@@ -332,7 +322,7 @@ extern "C" void __stdcall FUN_004b22f0(int on, int x, int y, int from, int to, i
 
 // Heights to be at added where there's room for the vehicle and the one
 // below, or the one above, is there already; bit 0 of the flags if any was
-extern "C" WORD __stdcall FUN_004b23e0(WORD heights, WORD taken, BYTE *flags, int size)
+WORD Class_00732688::FUN_004b23e0(WORD heights, WORD taken, BYTE *flags, int size)
 {
     int height;
     int room = size;
@@ -390,7 +380,7 @@ extern "C" WORD __stdcall FUN_004b23e0(WORD heights, WORD taken, BYTE *flags, in
 
 // The heights a vehicle can be at in a tile, from those it can be at in the
 // one before: with room for it, and not further than it climbs in a step
-extern "C" WORD __stdcall FUN_004b25c0(WORD heights, WORD taken, int up, int size, int climb)
+WORD Class_00732688::FUN_004b25c0(WORD heights, WORD taken, int up, int size, int climb)
 {
     int result = 0;
     int room = size;
@@ -415,7 +405,7 @@ extern "C" WORD __stdcall FUN_004b25c0(WORD heights, WORD taken, int up, int siz
 
 // The heights between the nearest two of which one is in the first set and
 // the other in the third, through the second
-extern "C" WORD __stdcall FUN_004b26f0(WORD from, WORD through, WORD to)
+WORD Class_00732688::FUN_004b26f0(WORD from, WORD through, WORD to)
 {
     int result = 0;
     int start = 0;

@@ -13,6 +13,9 @@
 #include "script.h"
 #include "index.h"
 #include "serial.h"
+#include "building.h"
+#include "lists.h"
+#include "resize.h"
 
 // The null object the lists store in a slot they clear: 0, in .rdata
 extern "C" Class_0073d150 *const DAT_00733590;
@@ -869,6 +872,22 @@ static __forceinline int within(const int &value, const int &low, const int &hig
     return value < low ? low : value > high ? high : value;
 }
 
+// One of the units sent to its place around a point, inside its level's edges
+__forceinline void Class_00733594::send(int i, const int &x, const int &y, const int &layer)
+{
+    int high = field_114.field_4[i].field_0->FUN_0049bd90_s94();
+    int low = field_114.field_4[i].field_0->FUN_0049bd90_s92();
+    int to_y = field_114.field_4[i].field_4.field_2 + y;
+    int right = field_114.field_4[i].field_0->FUN_0049bd90_s93();
+    int left = field_114.field_4[i].field_0->FUN_0049bd90_s91();
+    int to_x = field_114.field_4[i].field_4.field_0 + x;
+    if (to_y < low)
+        to_y = low;
+    else if (to_y > high)
+        to_y = high;
+    field_114.field_4[i].field_0->MoveToPoint(within(to_x, left, right), to_y, layer);
+}
+
 void Class_00733594::FUN_004c65e0()
 {
     int x, y, z;
@@ -1253,4 +1272,219 @@ void Class_00733594::FUN_004c6b00(int angle)
         }
         break;
     }
+}
+
+// Set of a speed and its third in what the search is given
+static __forceinline void fill_speeds(Type_00564e10 &speeds, const DWORD *by_kind)
+{
+    speeds.field_0 = (WORD)by_kind[0];
+    speeds.field_2 = (WORD)by_kind[2];
+    speeds.field_4 = speeds.field_0 * 3;
+    speeds.field_6 = speeds.field_2 * 3;
+    speeds.field_8 = (WORD)by_kind[1];
+    speeds.field_a = speeds.field_0;
+    speeds.field_c = (WORD)by_kind[3];
+    speeds.field_e = speeds.field_2;
+    speeds.field_10 = (WORD)by_kind[4];
+    speeds.field_12 = (WORD)by_kind[5];
+    speeds.field_14 = speeds.field_10 * 3;
+    speeds.field_16 = 0;
+    speeds.field_18 = 0;
+    speeds.field_1e = 0;
+    speeds.field_1c = 0;
+}
+
+// Its units sent to a point, each to its place. All of them follow the first
+// one's route, if there's one for the first few steps (bit 3): it's found
+// here, the units' own tiles taken as free, and where it leads (+0x144) is
+// where the others' places are counted from. At a building's way in, the
+// search goes on from the building's point behind it, three steps at most.
+void Class_00733594::FUN_004c3840(int x, int y, int layer)
+{
+    if (field_114.field_8 == 0) {
+        field_138 = x;
+        field_144 = x;
+        field_13c = y;
+        field_148 = y;
+        field_140 = layer;
+        field_14c = layer;
+        return;
+    }
+    if (!(field_154 & 1) && !(field_154 & 0x10000000)) {
+        FUN_004c3370(1);
+        WORD limits[8];
+        limits[0] = 0;
+        limits[1] = 0x40;
+        limits[2] = 0x100;
+        limits[3] = 0x1000;
+        limits[4] = 0xffff;
+        limits[5] = 0xffff;
+        limits[6] = 0xffff;
+        limits[7] = 0;
+        Type_00564e10 speeds;
+        fill_speeds(speeds, field_f8);
+        Class_00732c54 regions;
+        regions.start();
+        __try {
+            Class_00730aec *first = field_114.field_4->field_0;
+            field_130 = FUN_00564e10(first->field_28.field_0 >> 8, first->field_28.field_2 >> 8,
+                                     first->field_28.field_4 >> 13, x, y, layer,
+                                     field_154 & 4 ? 2 : field_f8[4] != 0, &speeds, limits, &regions);
+        } __except (1) {
+            field_130 = 0;
+        }
+        regions.FUN_0063b4f0(0, -1, 1);
+        field_144 = field_114.field_4->field_0->field_28.field_0 >> 8;
+        field_148 = field_114.field_4->field_0->field_28.field_2 >> 8;
+        field_14c = field_114.field_4->field_0->field_28.field_4 >> 13;
+        field_138 = x;
+        field_13c = y;
+        field_140 = layer;
+        unsigned __int64 route = field_130;
+        int i;
+        for (i = 0; i < route >> 59; ++i)
+            step(field_144, field_148, (int)(route >> i * 3) & 7);
+        if (occupant(field_144, field_148, field_14c) == 4) {
+            Class_0073d150 *object = 0;
+            FUN_005488c0(field_144, field_148, field_14c, &object);
+            if ((object->FUN_00404110() & 0x10101) == 0x10101) {
+                Class_0072c744 *building = ((Class_0072c744 *)object)->FUN_00430d00();
+                if (building)
+                    ++building->field_8;
+                if (building) {
+                    Type_004127b0 point(0, 0, 0);
+                    int direction;
+                    building->FUN_005e4480_s331(&point, &direction);
+                    field_144 = point.field_0 >> 8;
+                    field_148 = point.field_2 >> 8;
+                    field_14c = building->field_28.field_4 >> 13;
+                    unsigned __int64 on = 0;
+                    __try {
+                        on = FUN_00564e10(point.field_0 >> 8, point.field_2 >> 8,
+                                          building->field_28.field_4 >> 13, x, y, layer,
+                                          field_154 & 4 ? 2 : field_f8[4] != 0, &speeds, limits,
+                                          &regions);
+                    } __except (1) {
+                    }
+                    for (int n = 0; n < ((int)(on >> 59) < 3 ? (int)(on >> 59) : 3); ++n)
+                        step(field_144, field_148, (int)(on >> n * 3) & 7);
+                    release(building);
+                }
+            }
+            release(object);
+        }
+        for (i = 0; i < field_114.field_8; ++i) {
+            field_114.field_4[i].field_14 |= 0x20;
+            send(i, field_144, field_148, field_14c);
+        }
+        FUN_004c3680();
+        for (i = 0; i < field_114.field_8; ++i) {
+            if (!field_114.field_4[i].field_0->IsMoving() && FUN_004c37c0(i)
+                && FUN_004c51b0(i, field_130, field_114.field_4[i].field_0->field_28.field_0 >> 8,
+                                field_114.field_4[i].field_0->field_28.field_2 >> 8,
+                                field_114.field_4[i].field_0->field_28.field_4 >> 13)
+                && !(field_114.field_4[i].field_14 & 0x10))
+                field_114.field_4[i].field_14 |= 8;
+            else
+                field_114.field_4[i].field_14 &= ~8;
+        }
+        for (i = 0; i < field_114.field_8; ++i)
+            field_114.field_4[i].field_14 &= ~0x14;
+        destruct_array(&regions, &Class_00732c54::vftable, (Class_0073d168 **)0);
+    } else {
+        field_138 = x;
+        field_144 = x;
+        field_13c = y;
+        field_148 = y;
+        field_140 = layer;
+        field_14c = layer;
+        for (int i = 0; i < field_114.field_8; ++i)
+            send(i, x, y, layer);
+    }
+}
+
+// A command waiting (+0xd4) is given; units marked to leave (bit 6) leave as
+// they stop. Once all have arrived (bit 2), the first one's route leads on;
+// with nowhere left to go, those not in their places are sent to them. If any
+// of this faults, the list is taken as empty.
+int Class_00733594::FUN_004c42c0(int)
+{
+    __try {
+        Class_0072dd94 *command = field_d4;
+        if (command) {
+            ++command->field_8;
+            clear(field_d4, DAT_00733590);
+            FUN_005463a0_s346(command);
+            release(command);
+        }
+        int i;
+        if (field_114.field_8) {
+            FUN_006ce4f0(field_f4);
+            int arrived = 1;
+            for (i = 0; i < field_114.field_8; ++i) {
+                if (field_114.field_4[i].field_0->IsMoving()) {
+                    field_114.field_4[i].field_14 &= ~0x10;
+                } else if (field_114.field_4[i].field_14 & 0x40) {
+                    field_114.field_4[i].field_14 &= ~0x40;
+                    if (FUN_004c25a0(field_114.field_4[i].field_0, 0, 0, 0)) {
+                        --i;
+                        continue;
+                    }
+                }
+                if (!(field_114.field_4[i].field_14 & 4))
+                    arrived = 0;
+            }
+            if (arrived) {
+                if (field_144 == field_138 && field_148 == field_13c && field_14c == field_140) {
+                    if (field_154 & 0x20000000 && !(field_154 & 1) && !(field_154 & 0x10000000)) {
+                        for (int n = 0; n < field_114.field_8; ++n) {
+                            int x = within(field_114.field_4[n].field_4.field_0 + field_138,
+                                           field_114.field_4[n].field_0->FUN_0049bd90_s91(),
+                                           field_114.field_4[n].field_0->FUN_0049bd90_s93());
+                            int y = within(field_114.field_4[n].field_4.field_2 + field_13c,
+                                           field_114.field_4[n].field_0->FUN_0049bd90_s92(),
+                                           field_114.field_4[n].field_0->FUN_0049bd90_s94());
+                            DWORD kind = field_114.field_4[n].field_0->field_10[38] >> 3 & 7;
+                            Class_0073a9c8 *region = region_at(x, y, field_140, kind);
+                            if (region && (region->field_10 >> 1 & 3) == kind && !FUN_004c37c0(n)) {
+                                field_114.field_4[n].field_14 &= ~4;
+                                field_114.field_4[n].field_14 &= ~0x20;
+                                field_114.field_4[n].field_0->MoveToPoint(x, y, field_14c);
+                            }
+                        }
+                    }
+                } else {
+                    FUN_004c3840(field_138, field_13c, field_140);
+                }
+            }
+            for (i = 0; i < field_114.field_8; ++i) {
+                if (field_114.field_4[i].field_14 & 0x10) {
+                    field_114.field_4[i].field_14 &= ~0x10;
+                    field_114.field_4[i].field_14 |= 0x20;
+                    Class_0072b6fc *unit = field_114.field_4[i].field_0;
+                    unit->MoveToPoint(unit->field_28.field_0 >> 8, unit->field_28.field_2 >> 8,
+                                      unit->field_28.field_4 >> 13);
+                }
+            }
+        } else {
+            field_154 &= ~0x10;
+        }
+        if (field_4 & 2)
+            return 1;
+        int count = field_114.field_8;
+        for (i = 0; i < count;) {
+            if (!field_114.field_4[i].field_0->IsMoving()) {
+                FUN_004c25a0(field_114.field_4[i].field_0, 0, 0, 0);
+                --count;
+            } else {
+                ++i;
+            }
+        }
+        if (!field_114.field_8)
+            FUN_00476a20(0);
+        if (field_114.field_8)
+            return 1;
+    } __except (1) {
+    }
+    return 0;
 }

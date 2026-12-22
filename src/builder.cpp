@@ -18,8 +18,6 @@ extern "C" Class_0073d150 *const DAT_0072d2e0;
 // that's 'A' where a tunnel can't be dug
 extern "C" DWORD DAT_008dc8a0[256][256];
 extern "C" BYTE DAT_007b00a0[256][256];
-// The kinds of ground a vehicle can be on, by bit
-extern "C" int DAT_0073a890;
 
 // Whether a building is near a tile, in a rectangle
 extern "C" int __stdcall FUN_0042a240(int x, int y, int layer, const RECT *edges);
@@ -609,12 +607,6 @@ void __stdcall FUN_0043fbe0(int work, Class_0072cd10 *list, Type_0042cb30 from, 
 static inline int kind(DWORD cell)
 {
     return cell & 15;
-}
-
-// The kind of ground: on the surface, or in a tunnel (15; 0 where it's dug)
-static inline int ground(DWORD cell, int layer)
-{
-    return layer ? (cell >> (layer + 18) & 1 ? 0 : 15) : cell & 15;
 }
 
 int __stdcall FUN_0043fc90(int work, int x, int y, int layer, const Type_004127b0 *position,

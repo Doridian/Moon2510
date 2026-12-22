@@ -18,11 +18,6 @@
 // The null object this file's functions store in a slot they clear: 0
 extern "C" Class_0073d150 *const DAT_00735bc0;
 
-// The kinds of ground a vehicle can stand on, by bit: on wheels and tracks,
-// and afloat (src/vehicle.cpp's)
-extern "C" int DAT_0073a890;
-extern "C" WORD DAT_0073a894;
-
 // By tile: from bit 3, whether something is laid there, in each layer
 extern "C" BYTE DAT_008080a0[256][256];
 
@@ -47,11 +42,6 @@ static __forceinline int next_random()
 {
     DAT_00757134 = DAT_00757134 * 0x343fd + 0x269ec3;
     return (DAT_00757134 >> 16) & 0x7fff;
-}
-
-static inline int ground(DWORD cell, int layer)
-{
-    return layer ? (cell >> (layer + 18) & 1 ? 0 : 15) : cell & 15;
 }
 
 // A player's friends, by bit

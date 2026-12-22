@@ -174,4 +174,9 @@ public:
     Type_006fe590 field_4c;             // its name
 };
 
+// A name put together of a record's entries' (0x52b650) or a design's
+// (0x52baf0), through the language table (not decompiled)
+extern "C" Type_006fe590 *__stdcall FUN_0052b650(Type_006fe590 *out, const Class_00732cc0 *record);
+extern "C" Type_006fe590 *__stdcall FUN_0052baf0(Type_006fe590 *out, const Type_004b9770 *design);
+
 #endif

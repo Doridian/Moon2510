@@ -44,6 +44,33 @@ static __forceinline void set_occupant(int x, int y, int layer, DWORD what)
     DAT_008dc8a0[y][x] = DAT_008dc8a0[y][x] & ~(7 << (layer * 3 + 12)) | what << (layer * 3 + 12);
 }
 
+// The kind of ground of a tile (0 to 15): in the tunnels, 0 where there's one
+// and 15 where there isn't
+static inline int ground(DWORD cell, int layer)
+{
+    return layer ? (cell >> (layer + 18) & 1 ? 0 : 15) : cell & 15;
+}
+
+// Which of a vehicle's speeds a kind of ground takes: 0xff for none
+extern "C" const BYTE DAT_00745d08[16];
+
+// The kinds of ground a vehicle can stand on, by bit: on wheels and tracks,
+// and afloat
+extern "C" int DAT_0073a890;
+extern "C" WORD DAT_0073a894;
+
+// By tile: the heights that are taken in the air, a bit each of 15
+extern "C" WORD DAT_007e80a0[256][256];
+
+// By tile: the height the terrain has there
+extern "C" WORD DAT_007c00a0[256][256];
+
+// A tile's number in DAT_007e00a0 (src/array.h)
+static __forceinline int top_half(int x, int y)
+{
+    return DAT_007e00a0[y][x / 2] >> (BYTE)(x % 2 ? 0 : 4) & 15;
+}
+
 // A region of the map (0x50 bytes; vtable 0x73a9c8, made in 0x562fb0): tiles
 // of one kind of ground that a vehicle can go between, in a sector of 16 by
 // 16 tiles
@@ -91,7 +118,7 @@ inline void destruct_elements(Type_0063b4f0 *elements, int count)
 
 // An array of regions, MFC's CArray (0x14 bytes; vtable 0x732c54): a
 // vehicle's at +0x140, those its route goes through
-class Class_00732c54 {
+class __declspec(novtable) Class_00732c54 {
 public:
     virtual unsigned FUN_00404110();
     virtual int FUN_00404120(int a);
@@ -114,6 +141,16 @@ public:
         field_4[index].set(region);
     }
 
+    // One made in a function, empty
+    __forceinline void start()
+    {
+        set_vftable(this, &vftable);
+        field_4 = 0;
+        field_10 = 0;
+        field_c = 0;
+        field_8 = 0;
+    }
+
     typedef Type_0063b4f0 Element;
     Type_0063b4f0 *field_4;             // the elements
     int field_8;                        // how many
@@ -134,6 +171,36 @@ static __forceinline Class_0073a9c8 *region_at(int x, int y, int layer, int kind
               .field_4[DAT_0089c8a0[layer][kind & 1][y][x] - 1]
         : (const Type_0063b4f0 &)Type_0063b4f0(0)).field_0;
 }
+
+// What the search for a route (0x564e10) is given: a unit's speeds, by the
+// kinds of ground, each as it is and three times (0x4c3840 fills them in; not
+// known by name)
+struct Type_00564e10 {
+    WORD field_0;
+    WORD field_2;
+    WORD field_4;                       // three times field_0
+    WORD field_6;                       // three times field_2
+    WORD field_8;
+    WORD field_a;                       // field_0 again
+    WORD field_c;
+    WORD field_e;                       // field_2 again
+    WORD field_10;
+    WORD field_12;
+    WORD field_14;                      // three times field_10
+    WORD field_16;
+    WORD field_18;
+    WORD field_1a;
+    WORD field_1c;
+    WORD field_1e;
+};
+
+// The route from a tile to another: the number of steps in its top 5 bits,
+// the ways from the lowest, 3 bits each. kind: its lowest bit is the regions'
+// (DAT_0089c8a0); 0x4c3840 gives 0, 1 or 2. (Not decompiled.)
+extern "C" unsigned __int64 __stdcall FUN_00564e10(int x, int y, int layer, int to_x, int to_y,
+                                                   int to_layer, int kind,
+                                                   const Type_00564e10 *speeds, const WORD *limits,
+                                                   Class_00732c54 *regions);
 
 // A vehicle (0x198 bytes; constructor 0x4a59b0). The slots are written by
 // tools/vtable.py (00732688 0073619c).
@@ -239,15 +306,17 @@ public:
     int FUN_004a6ff0(Class_0073d078 *stream);   // slots 1 and 2: read, written
     int FUN_004a7400(Class_0073d078 *stream);
     int FUN_004a7ef0();                 // slot 364: a tick of its action
+    __forceinline int shares_air();
+    __forceinline void drop();
     void FUN_004a8a40();                // actions 2 to 12 taken up
     void FUN_004a8fc0(BYTE angle, WORD height);     // turned to an angle where it is
     void FUN_004a9070(BYTE angle);
     int FUN_004a90d0();                 // a tick of its move: whether it still moves
     void FUN_004a9150();                // the bit 0x200000 of +4 cleared
     int FUN_004a9330();                 // on the ground: a tick of the step, and the next
-    void FUN_004a96c0();
+    int FUN_004a96c0();                 // whether there's one
     int FUN_004acf50();                 // the kinds 0x18 and 0x20: the same
-    void FUN_004ad420();
+    int FUN_004ad420();
     int FUN_004b1e30();                 // the kind 0x28: both
     void FUN_004b2800(int x, int y, int z, BYTE angle, BYTE flags, int speed);
                                         // the destination set
@@ -264,6 +333,19 @@ public:
                                         // stands on a tile (3 bits), and how high it is
     WORD FUN_004b50c0(int ground, int x, int y, int layer); // its speed on a kind of ground
     void FUN_004b37c0(int ground, int x, int y, int layer); // a mark left on kinds 1 and 3
+    void FUN_004b22f0(int on, int x, int y, int from, int to, int size);    // heights at a
+                                        // tile taken or given back
+    WORD FUN_004b23e0(WORD heights, WORD taken, BYTE *flags, int size);     // the heights a
+    WORD FUN_004b25c0(WORD heights, WORD taken, int up, int size, int climb);   // vehicle can
+    WORD FUN_004b26f0(WORD from, WORD through, WORD to);                    // go to
+    int FUN_004b1b70(int x, int y, int *height);    // flying on the spot: 8 or an error, or
+                                        // how far to go up or down, over a tile
+    int FUN_004aab10(int x, int y, int layer, int next);    // the way to go on from a tile:
+                                        // 0 to 7; negative, ticks to wait, or 0x80000000
+                                        // there, 0x80000001 can't
+    int FUN_004ae810(int x, int y, int *height, int *after, int next);  // the same in the air,
+                                        // with the height to fly at there and after
+    int FUN_004b38f0(int x, int y, int layer, int a, int b, int c, int d);
     // A step along a curve: where it is after a part of it
     void follow_curve();
     void FUN_004b34c0(Class_0073d150 **slot, int a, int b, int c, int d, int e);

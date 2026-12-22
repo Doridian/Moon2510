@@ -325,8 +325,6 @@ extern "C" void __stdcall RegisterGoal_862(Class_0073ac24 *mission, int goal, co
 }
 
 extern "C" const char DAT_0074a62c[];   // GetUnit
-// The object at a point (in tiles, in layer 0 or 1), a reference taken
-extern "C" void __stdcall FUN_005488c0(int x, int y, int layer, Class_0073d150 **object);
 
 // The object at the point, or 0. Its reference is given back before it's
 // returned. There's no test of the mission.
