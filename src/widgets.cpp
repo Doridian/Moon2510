@@ -469,50 +469,6 @@ Class_0073b5e8 *Class_0073b5e8::FUN_006309a0(unsigned flags)
     return this;
 }
 
-int Class_0073b5e8::FUN_00630a10(unsigned flags, const RECT *rect, Class_0073c8d0 *window, int id,
-                                 Class_0073c898 *look)
-{
-    if (!look)
-        look = DAT_00a3d2ec[17];
-    Class_0073c898 *full = DAT_00a3d2ec[*look->held_values(0, 2)];
-    unsigned where = in_pixels(flags);
-    if (!FUN_0062b080(bits(flags), rect, look, window, id, where))
-        return 0;
-    RECT whole = this->rect();
-    int start = width(look->held_piece(0, 3)) + field_20.left;
-    int end = field_20.right - width(look->held_piece(0, 4));
-    end -= start;
-    field_7c = end;
-    Class_0073c0b0 *part = new_part<Class_0073c0b0>();
-    take(field_68, part);
-    return part->put(this, start, whole.top, start, whole.bottom, full);
-}
-
-// The full part made again, as much of the bar as share
-__forceinline void Class_0073b5e8::fill(float share)
-{
-    RECT old = field_68->rect();
-    Class_0073c898 *look = field_68->field_1c;
-    Class_0073c0b0 *part = new_part<Class_0073c0b0>();
-    take(field_68, part);
-    part->put(this, old.left, old.top, (int)(field_7c * share + old.left), old.bottom, look);
-}
-
-void Class_0073b5e8::FUN_00630c60(int low, int high)
-{
-    field_6c = low;
-    field_70 = high;
-    fill((float)field_74 / (high - low));
-}
-
-void Class_0073b5e8::FUN_00630d40(int value)
-{
-    if (field_74 != value) {
-        field_74 = value;
-        fill((float)value / (field_70 - field_6c));
-    }
-}
-
 // --- controls with scroll bars ------------------------------------------------
 
 Class_0073c134 *Class_0073c134::FUN_00630e60()
