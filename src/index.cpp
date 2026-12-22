@@ -201,9 +201,10 @@ const char *Type_006f6940::FUN_006f7530(const char *name, Type_006f67d0 *entry)
             path.field_0 = field_38.field_4[entry->field_18].field_0.field_0;
             path.field_0->field_0++;
             Type_0073d0fc *named;
+            const GUID &id = FUN_006fcc20(path.field_0->field_c + 1);
             Type_006fe590 held;
             held.init();
-            named = field_1c.find(FUN_006fcc20(path.field_0->field_c + 1));
+            named = field_1c.find(id);
             const char *result;
             if (named) {
                 held.release();
@@ -596,10 +597,9 @@ static __forceinline Class_0073d0c8 *read_id(Class_0073d08c *stream)
 }
 
 // The name in front of an entry's field: a byte of length, then the text,
-// into text
-static __forceinline void read_text(Class_0073d08c *stream, char *text)
+// into text (length is the caller's: a failed read leaves the one before)
+static __forceinline void read_text(Class_0073d08c *stream, char *text, BYTE &length)
 {
-    BYTE length;
     stream->FUN_006f4590(&length, 1);
     stream->FUN_006f4590(text, length);
     text[length] = 0;
@@ -623,6 +623,7 @@ void Type_006f6940::FUN_006f8570(const char *directory, const char *name)
     char text[260];
     WIN32_FIND_DATAA found;
     unsigned magic;
+    BYTE size;          // of a text, of the header; the pass
     int added;
     int i;
 
@@ -660,8 +661,8 @@ void Type_006f6940::FUN_006f8570(const char *directory, const char *name)
 
     // opened inflating, and as it is if the tag isn't there
     {
-        for (BYTE pass = 0; pass < 2; pass++) {
-            stream.FUN_006f4c80(path, pass ? MODE_READ : MODE_READ | 0x6000, 0, -1);
+        for (size = 0; size < 2; size++) {
+            stream.FUN_006f4c80(path, size ? MODE_READ : MODE_READ | 0x6000, 0, -1);
             if (!stream.good()) {
                 if (!(stream.field_4 & 0x6000))
                     goto done;
@@ -683,7 +684,7 @@ void Type_006f6940::FUN_006f8570(const char *directory, const char *name)
     header.field_10 = 0;
     header.set_id(DAT_0073d06c);
     if ((magic & 0xffffff) == 0xd0a1ff) {
-        BYTE size = 0;
+        size = 0;
         if (magic & ENTRY_NAME << 24) {
             stream.FUN_006f4590(&size, 1);
             stream.FUN_006f4590(text, size);
@@ -729,7 +730,7 @@ void Type_006f6940::FUN_006f8570(const char *directory, const char *name)
     // the file that holds it: this one, or the archive it names
     added = 0;
     if (header.field_0 & ENTRY_ELSEWHERE) {
-        read_text(&stream, text);
+        read_text(&stream, text, size);
         i = field_38.find(text);
         if (i == field_38.field_8) {
             file.field_0.assign(text);
@@ -820,13 +821,13 @@ add_file:
         if (!end)
             goto forget;
         stream.FUN_006f4660(-4, 2);
-        int size;
-        if (!stream.FUN_006f4590(&size, 4)->good())
+        int length;
+        if (!stream.FUN_006f4590(&length, 4)->good())
             goto forget;
         stream.close();
         if (!stream.FUN_006f4c80(path, header.field_0 & ENTRY_COMPRESSED ? MODE_READ | 0x6000
                                                                          : MODE_READ,
-                                 end - size, size))
+                                 end - length, length))
             goto forget;
         int archive = header.field_18;
         unsigned __int64 stamp;
@@ -835,15 +836,16 @@ add_file:
         WORD count;
         stream.FUN_006f4590(&count, 2);
 
-        // each member
-        for (int j = 0; j < count; j++) {
-            read_text(&stream, path);
+        // each member. A member held elsewhere leaves its file's index in the
+        // count: the original's own slip, kept
+        for (i = 0; i < count; i++) {
+            read_text(&stream, path, size);
             stream.FUN_006f4590(&header.field_0, 1);
             stream.FUN_006f4590(&header.field_4, 4);
             stream.FUN_006f4590(&header.field_8, 4);
             stream.FUN_006f4590(&header.field_18, 4);   // its size inflated: not kept
             if (header.field_0 & ENTRY_NAME) {
-                read_text(&stream, text);
+                read_text(&stream, text, size);
                 header.field_c.assign(text);
             } else {
                 header.field_c.assign(DAT_00759e7c);
@@ -855,7 +857,7 @@ add_file:
             header.set_id(header.field_0 & ENTRY_ID ? read_id(&stream) : DAT_0073d06c);
             added = 0;
             if (header.field_0 & ENTRY_ELSEWHERE) {
-                read_text(&stream, text);
+                read_text(&stream, text, size);
                 i = field_38.find(text);
                 if (i == field_38.field_8) {
                     // a new archive, with the stamp in file as it was left

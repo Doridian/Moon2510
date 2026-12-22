@@ -563,7 +563,7 @@ public:
                       int *out);
     void FUN_00434600(Type_004127b0 *point, int *direction);    // where the transport
                                         // waits by it (0x473090)
-    void FUN_00434680();
+    int FUN_00434680();
     int FUN_004346a0();
     void FUN_004346c0(int set);         // its +0x2e4
     int FUN_004346d0();
