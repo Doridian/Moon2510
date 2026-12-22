@@ -132,6 +132,30 @@ def variables(code: bytes, data: bytes, base: int, text: int, starts: list[int])
     return out
 
 
+def pointer_sizes() -> dict[str, int]:
+    """{a global function pointer's name: the bytes a call through it takes},
+    of the __stdcall ones src/'s headers declare with plain parameters."""
+    wide = {"double", "GLdouble", "GLclampd", "__int64"}
+    plain = {"int", "unsigned", "float", "char", "short", "long", "BYTE", "WORD", "DWORD", "BOOL", "HDC", "HGLRC",
+             "HWND", "UINT", "GLenum", "GLint", "GLuint", "GLsizei", "GLfloat", "GLclampf", "GLbitfield", "GLboolean"}
+    sizes: dict[str, int] = {}
+    for h in sorted((ROOT / "src").glob("*.h")):
+        text = re.sub(r"//[^\n]*", "", h.read_text())
+        for name, args in re.findall(r"\(\s*(?:__stdcall|APIENTRY|WINAPI)\s*\*\s*(\w+)\)\s*\(([^()]*)\)", text):
+            n = 0
+            for p in args.split(",") if args.strip() not in ("", "void") else []:
+                words = set(re.findall(r"\w+", p))
+                if "*" in p or "&" in p or "[" in p or words & plain:
+                    n += 4
+                elif words & wide:
+                    n += 8
+                else:
+                    break               # a structure, by value perhaps
+            else:
+                sizes[name] = n
+    return sizes
+
+
 def import_sizes() -> dict[str, int]:
     """{an import's name: the bytes it takes off the stack}, from the names
     in VC6's import libraries (__imp__F@N; __imp__F: none, it's __cdecl)."""
@@ -183,6 +207,7 @@ class Original:
                                      self.exe.read(lo, hi - lo), lo, self.text[0], self.starts),
                            frozenset(self.starts) | {a for a in self.named.values() if self.text[0] <= a < self.text[1]})
         self.takes_of_import = import_sizes()
+        self.takes_of_pointer = {a: n for name, n in pointer_sizes().items() for a in self.exe.addresses("_" + name)}
         for obj in sorted((hook.OBJ / "src").glob("*.obj")):
             for s in fcompare.Coff(obj).symbols.values():
                 m = re.fullmatch(r"__imp__(\w+?)@(\d+)", s.name)
@@ -190,6 +215,8 @@ class Original:
                     self.takes_of_import[m.group(1)] = int(m.group(2))
         self.regions = symbols.load_regions()
         self.run = {self.named[n] for n in RUN if n in self.named}
+        # --real's, by the environment: the workers read it too
+        self.run |= {int(a, 16) for a in os.environ.get("E2150_EQUIV_REAL", "").split(",") if a}
         self._flows: dict[int, x86flow.Flow] = {}
         self._callees: dict[int, Callee] = {}
         self._through: dict[int, dict[int | None, Through]] = {}
@@ -241,7 +268,7 @@ class Original:
             op = call.ops[0]
             if op.type == x86.X86_OP_MEM and not op.mem.base and not op.mem.index:
                 n = self.image.stub_names.get(self.image.slots.get(op.mem.disp & M32, 0))
-                return self.takes_of_import.get(n) if n else None
+                return self.takes_of_import.get(n) if n else self.takes_of_pointer.get(op.mem.disp & M32)
             return None
         return self.takes(t)
 
@@ -1053,6 +1080,13 @@ class Case(Runner):
         f2 = x86flow.Flow(self.ours.read, self.ours.entry, lambda a: lo <= a < hi)
         f2.solve(self._known, o.chkstk)
         for f, t in zip((f1, f2), self.takes):
+            for i in f.ins.values():    # through a global pointer: its declaration says
+                if i.name == "call" and i.target() is None:
+                    op = i.ops[0]
+                    if op.type == x86.X86_OP_MEM and not op.mem.base and not op.mem.index:
+                        n = o.takes_of_pointer.get(op.mem.disp & M32)
+                        if n is not None:
+                            f.takes[i.end] = n
             f.takes.update(t)
             if f.bad:
                 raise CantRun(f.bad)
@@ -2106,11 +2140,14 @@ def main() -> int:
     ap.add_argument("--status", help="rows of config/hooks.tsv with this status (comma-separated)")
     ap.add_argument("--sample", type=int, help="only this many of them, always the same")
     ap.add_argument("--tree", type=Path, help="check another checkout's objects (its make hook run there)")
+    ap.add_argument("--real", metavar="ADDR,...", help="callees to run themselves, on both sides, not stood in for")
     ap.add_argument("--runs", type=int, default=1500, help="at most this many inputs a function (1500)")
     ap.add_argument("-j", "--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 4))
     ap.add_argument("--break", dest="breaks", type=int, metavar="N", help="test the tool: break each N ways")
     ap.add_argument("-v", "--verbose", action="store_true", help="print the disagreements' details")
     args = ap.parse_args()
+    if args.real:
+        os.environ["E2150_EQUIV_REAL"] = args.real
     if not fcompare.EXE.exists():
         raise SystemExit(f"equivcheck: {game.missing()}")
     if args.tree:
