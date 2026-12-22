@@ -53,7 +53,6 @@ __forceinline void destroy_image(Class_0073c8bc *image) { image->LS_00670d20(); 
 // --- the statics, made as the program starts --------------------------------------
 
 extern "C" BYTE DAT_00a3d2a4;           // bits: those destroyed
-extern "C" BYTE DAT_00a3d260;           // the same for DAT_00a3d2c4
 
 // MFC's RemoveAll of a map, inline
 template <class M>
@@ -112,12 +111,12 @@ STATIC_ARRAY(DAT_00a3d330, 8, FUN_0065bb70, FUN_0065bba0)
 STATIC_MAP(DAT_00a3d288, 0x10, FUN_0065bc10, FUN_0065bc50)
 STATIC_MAP(DAT_00a3d268, 0x20, FUN_0065bd00, FUN_0065bd40)
 STATIC_ARRAY(DAT_00a3d2c8, 0x40, FUN_0065bdf0, FUN_0065be20)
-STATIC_ARRAY(DAT_00a3d2b0, 0x80, FUN_0065be90, FUN_0065bec0)
+STATIC_ARRAY(DAT_00a3d2b0, 0x10, FUN_0065be90, FUN_0065bec0)
 
 void __cdecl FUN_0065bf60()
 {
-    if (!(DAT_00a3d260 & 1)) {
-        DAT_00a3d260 |= 1;
+    if (!(DAT_00a3d2a4 & 0x20)) {
+        DAT_00a3d2a4 |= 0x20;
         if (DAT_00a3d2c4)
             DAT_00a3d2c4->give_up();
     }

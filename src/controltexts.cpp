@@ -5,9 +5,6 @@
 #include <string.h>
 #include "controls.h"
 
-// A text in the code page's bytes, size of them at most
-extern "C" void __stdcall LS_00715ee0(char *out, const WCHAR *text, int size);
-
 // Done with a string of bytes in UTF-16, which is let go of after it
 #define IN_UTF16(bytes, what)                                                   \
     {                                                                           \
@@ -117,6 +114,15 @@ Class_0073ba34 *Class_0073ba34::LS_006384e0()
     field_68.field_0 = 0;
     field_68.init();
     set_vftable(this, &vftable);
+    return this;
+}
+
+// A slider's and a scroll bar's
+Class_0073bf7c *Class_0073bf7c::LS_0063ca50()
+{
+    construct_control(this);
+    field_68 = 0;
+    keep_vftable(this, &vftable);
     return this;
 }
 

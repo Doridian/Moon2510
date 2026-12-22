@@ -60,20 +60,27 @@ Class_0073c9f8 *Class_0073c9f8::FUN_00669990(unsigned flags)
     return this;
 }
 
-__forceinline void Class_0073c9f8::set_up(Class_0073ca8c *menu, DWORD bits, int id, const char *key,
+__forceinline void Class_0073c9f8::set_up(Class_0073ca8c *menu, DWORD bits, int id, const WCHAR *key,
                                             DWORD more)
 {
     field_64 = menu;
     field_60 = id;
     if (!key)
         field_5c.assign(LSDAT_0077ae2c);
-    else
-        look_up_text(&field_5c, key);
+    else {
+        char bytes[260];
+        LS_00715ee0(bytes, key, sizeof bytes);
+        LSType_00715ff0 text;
+        text.field_0 = 0;
+        look_up_text(&text, bytes);
+        field_5c.ref(&text);
+        text.release();
+    }
     field_58 = (bits & MF_MENUBARBREAK) >> 3 | (bits & MF_DISABLED) >> 1 | more
         | (bits & MF_POPUP) << 12 | (bits & MF_SEPARATOR) << 6 | (bits & MF_CHECKED ? 0xc : 0);
 }
 
-int Class_0073c9f8::FUN_006699e0(Class_0073ca8c *menu, DWORD bits, int id, const char *key)
+int Class_0073c9f8::FUN_006699e0(Class_0073ca8c *menu, DWORD bits, int id, const WCHAR *key)
 {
     set_up(menu, bits, id, key);
     return 1;
@@ -319,6 +326,17 @@ int Class_0073ca8c::FUN_0066a3d0(HMENU menu)
             bits |= MF_DISABLED;
         if (info.fType & MFT_MENUBARBREAK)
             bits |= MF_MENUBARBREAK;
+        LSType_00715ff0 key;
+        key.init();
+        if (info.dwTypeData) {
+            Type_006fe590 name;
+            LSType_00715ff0 wide;
+            name.make(info.dwTypeData);
+            name.LS_00717dd0(&wide);
+            key.ref(&wide);
+            wide.release();
+            name.release();
+        }
         unsigned item;
         if (info.hSubMenu) {
             Class_0073ca8c *made = (Class_0073ca8c *)FUN_006f32e0(sizeof(Class_0073ca8c));
@@ -326,7 +344,8 @@ int Class_0073ca8c::FUN_0066a3d0(HMENU menu)
         } else {
             item = info.wID;
         }
-        FUN_0066a6a0(-1, bits | MF_BYPOSITION, item, info.dwTypeData);
+        FUN_0066a6a0(-1, bits | MF_BYPOSITION, item, key.chars());
+        key.release();
     }
     return 1;
 }
@@ -366,7 +385,7 @@ __forceinline void let_go_called(Class_0073c9f8 **items, int count)
         gone->FUN_006cde90();
 }
 
-int Class_0073ca8c::FUN_0066a6a0(unsigned index, unsigned bits, unsigned item, const char *key)
+int Class_0073ca8c::FUN_0066a6a0(unsigned index, unsigned bits, unsigned item, const WCHAR *key)
 {
     if (index >= (unsigned)field_68.field_8 && index != -1)
         return 0;

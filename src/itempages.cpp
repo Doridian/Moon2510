@@ -591,27 +591,6 @@ void Class_007343b0::FUN_004f4270()
     }
 }
 
-// Whether there's something of a sort for an object to build: a command it
-// can be given, for sort 2, or a building of its player's race
-extern "C" int __stdcall LS_004f40d0(Class_0072b6fc *object, int sort)
-{
-    if (sort == 2 && object &&
-        (object->LS_00478fe0_s396(0x27) || object->LS_00478fe0_s396(0x28) ||
-         object->LS_00478fe0_s396(0x26) || object->LS_00478fe0_s396(0x25) ||
-         object->LS_00478fe0_s396(0x23) || object->LS_00478fe0_s396(0x22) ||
-         object->LS_00478fe0_s396(0x21)))
-        return 1;
-    int race = DAT_00767a68->FUN_0047e0a0()->field_8->field_2c;
-    for (int i = 0; i < DAT_00767ac0.field_4.field_8; i++) {
-        int id = i << 16;
-        if (DAT_00767ac0.field_4.field_4[id >> 16].field_8 == 4 &&
-            DAT_00767ac0.field_4.field_4[id >> 16].field_4 == race &&
-            values_of(id)[33].word == (unsigned)sort)
-            return 1;
-    }
-    return 0;
-}
-
 // Made, as a page of the tabs: for what's made on land (1), on water (2), in
 // the air (4), for the military (0x10) or the civilians (0x20)
 #define NAMES(long_, bit, long_destroyed, long_key, short_, bit_2, short_destroyed, short_key, guard) \

@@ -138,7 +138,7 @@ struct Type_00464530 {
     int field_0[16];                    // the players: PLAYER_*, with the race in bits 8-9
     Type_006ce670 *field_40[16];        // their computers' scripts (0x46d000)
     LSType_00715ff0 field_80[16];         // their names
-    int field_c0;                       // LoadMisAndLnd's
+    Type_006ce670 *field_c0;            // the mission's script
     DWORD field_c4;                     // bits 0-3 and 30: LoadMisAndLnd's; bit 29: the players'
                                         // colours shuffled; bit 31: state 2
     GUID field_c8;                      // the level's .mis, by its id in the index
@@ -150,7 +150,7 @@ enum {
     PLAYER_SHOWN = 0x20                 // the one played here
 };
 
-extern "C" int __stdcall LoadMisAndLnd(const GUID *id, int a, unsigned b, int c, int d);
+extern "C" int __stdcall LoadMisAndLnd(const GUID *id, Type_006ce670 *script, unsigned b, int c, int d);
 
 // A random number, 0 to 0x7fff
 static __forceinline int random()

@@ -81,10 +81,11 @@ extern "C" int __stdcall FUN_00654860(Class_0073b1bc *window, unsigned message, 
 
 // The campaigns of a directory, by the names in their files: three lists
 extern "C" void __stdcall FUN_004639f0(const char *directory, const char *name,
-                                       Class_00730a00 *a, Class_00730a00 *b, Class_00730a00 *c);
+                                       Class_00730a00 *a, LSClass_0074faa4 *b,
+                                       LSClass_0074faa4 *c);
 extern "C" int __stdcall FUN_00463580(const char *directory);   // the only one started
-extern "C" Class_0073b1bc *__stdcall FUN_005241f0(Class_00730a00 *a, Class_00730a00 *b,
-                                                  Class_00730a00 *c, int tutorial,
+extern "C" Class_0073b1bc *__stdcall FUN_005241f0(Class_00730a00 *a, LSClass_0074faa4 *b,
+                                                  LSClass_0074faa4 *c, int campaigns,
                                                   Class_00734d1c *background);  // their page
 extern "C" int FUN_004648e0();          // the editor started
 
@@ -770,10 +771,13 @@ extern "C" int __stdcall FUN_00654da0(Class_0073b1bc *window, unsigned message, 
                 Class_0073d17c names;
                 names.FUN_006fff60();
                 load_list(names, 0x1808, buffer);
-                Class_00730a00 a, b, c;
+                Class_00730a00 a;
+                LSClass_0074faa4 b, c;
                 a.construct();
                 b.construct();
+                set_vftable(&b, &LSClass_0074facc::vftable);
                 c.construct();
+                set_vftable(&c, &LSClass_0074facc::vftable);
                 FUN_004639f0(lines.field_4[param - 0x101].field_0->field_c,
                              names.field_4[param - 0x101].field_0->field_c, &a, &b, &c);
                 if (a.field_8 <= 1) {
@@ -904,10 +908,10 @@ extern "C" int __stdcall FUN_00654da0(Class_0073b1bc *window, unsigned message, 
                 FUN_006544c0(surface == 0, current_view(), 0);
         } else if (id == 0x2106) {
             if (!FUN_004902e0())
-                DAT_00767a68->FUN_00483e00(0x8b, 0, 0);
+                DAT_00767a68->FUN_00483e00(0x99, 0, 0);
         } else if (id == 0x2107) {
             if (!FUN_004902e0())
-                DAT_00767a68->FUN_00483e00(0x8a, 0, 0);
+                DAT_00767a68->FUN_00483e00(0x98, 0, 0);
         } else if (id == 0x2108) {
             FUN_00654070(1, 2);
         } else if (id == 0x2109) {

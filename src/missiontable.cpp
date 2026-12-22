@@ -76,9 +76,9 @@ extern "C" int DAT_009d08d4;
 extern "C" int DAT_009d08d8;            // with DAT_009d08dc, the mission ended
 extern "C" int DAT_009d08dc;
 extern "C" int DAT_009d0908;            // the levels that take part, a bit each
+extern "C" int DAT_009d0914;
+extern "C" int DAT_009d092c;
 // Only in Lost Souls
-extern "C" int LSDAT_009f1af0;
-extern "C" int LSDAT_009f1b08;
 extern "C" int LSDAT_009f1b1c;
 
 extern "C" void FUN_00624350();
@@ -105,8 +105,8 @@ Type_00570bc0 *Type_00570bc0::FUN_00570bc0()
     DAT_009d08d8 = 0;
     DAT_009d08d4 = 0;
     empty_table();
-    LSDAT_009f1af0 = 0;
-    LSDAT_009f1b08 = 0;
+    DAT_009d0914 = 0;
+    DAT_009d092c = 0;
     LSDAT_009f1b1c = 0;
     FUN_00624350();
     return this;
@@ -114,8 +114,8 @@ Type_00570bc0 *Type_00570bc0::FUN_00570bc0()
 
 void Type_00570bc0::FUN_00570c50()
 {
-    LSDAT_009f1af0 = 0;
-    LSDAT_009f1b08 = 0;
+    DAT_009d0914 = 0;
+    DAT_009d092c = 0;
     LSDAT_009f1b1c = 0;
 }
 
@@ -132,8 +132,8 @@ extern "C" int FUN_00571090()
     DAT_009d08dc = 0;
     DAT_009d08d8 = 0;
     empty_table();
-    LSDAT_009f1af0 = 0;
-    LSDAT_009f1b08 = 0;
+    DAT_009d0914 = 0;
+    DAT_009d092c = 0;
     LSDAT_009f1b1c = 0;
     FUN_00624350();
     return 1;
@@ -161,7 +161,7 @@ extern "C" void FUN_00572310()
 
 extern "C" void __stdcall FUN_00572320(int mission)
 {
-    LSDAT_009f1af0 = 0;
+    DAT_009d0914 = 0;
     DAT_007497ec = mission;
 }
 
