@@ -6,6 +6,8 @@
 
 #include "unit.h"
 
+class Class_0073a940;
+
 class Class_0072f50c : public Class_00730aec {
 public:
     virtual Class_00733b90 *FUN_0045e630();
@@ -20,6 +22,8 @@ public:
     int FUN_0045dc30(int entry);   // slot 6: made of an entry
     void FUN_0045dcc0(int a);           // slot 7
     void FUN_0045dd10();                // its place and angles on what it's on
+    void FUN_0045de50();                // slots 14 and 15
+    void FUN_0045de90(Class_0073a940 *level);
     int FUN_0045df00(Class_0073d078 *stream);   // slot 1: read
     int FUN_0045e070(Class_0073d078 *stream);   // slot 2: written
     Class_00730aec *FUN_0045e1a0(int a);    // slot 27: the first object on it
@@ -36,6 +40,7 @@ public:
     BYTE FUN_0045e640();                // its heading, with what it's on's
     BYTE FUN_0045e660();                // the heading of what it's on
     BYTE FUN_0045e680(BYTE heading);    // the same with another for the last
+    BYTE FUN_0045e6b0();
     int FUN_0045e770();                 // slot 39
     void FUN_0045e790(int a);           // slot 17
     void FUN_0045e7b0();                // slot 19
@@ -165,6 +170,7 @@ public:
     Class_0072fed8 *FUN_0045f5a0();     // the constructor
     Class_0072fed8 *FUN_0045f5d0(unsigned flags);   // slot 3, the deleting destructor
     void FUN_0045f7e0();                // slot 14
+    void FUN_0045f830(Class_00730aec *object, int a);   // its object set
 
     Class_00730aec *field_7c;           // the object
     Type_004127b0 field_80;             // where it was

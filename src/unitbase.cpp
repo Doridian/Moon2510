@@ -1222,11 +1222,11 @@ int Class_0072b6fc::FUN_00414fe0()
         Class_00730aec *weapon = FUN_005463a0(i);
         if (weapon) {
             if ((weapon->FUN_00404110() & 0x102) == 0x102
-                && (((Class_0072d8d4 *)weapon)->field_78_bytes[1] & 1))
+                && (((Class_0072d8d4 *)weapon)->field_79 & 1))
                 return 1;
             weapon = weapon->FUN_005463a0(0);
             if (weapon && (weapon->FUN_00404110() & 0x102) == 0x102
-                && (((Class_0072d8d4 *)weapon)->field_78_bytes[1] & 1))
+                && (((Class_0072d8d4 *)weapon)->field_79 & 1))
                 return 1;
         }
     }
@@ -1507,12 +1507,12 @@ int Class_0072b6fc::FUN_00415060()
     for (int i = 0; i < 4; i++) {
         Class_0072d8d4 *weapon = (Class_0072d8d4 *)FUN_005463a0(i);
         if (weapon) {
-            if ((weapon->FUN_00404110() & 0x102) == 0x102 && (weapon->field_78_bytes[1] & 1)
+            if ((weapon->FUN_00404110() & 0x102) == 0x102 && (weapon->field_79 & 1)
                 && weapon->field_10[0x88 / 4] - weapon->field_84 != 0)
                 return 1;
             weapon = (Class_0072d8d4 *)weapon->FUN_005463a0(0);
             if (weapon && (weapon->FUN_00404110() & 0x102) == 0x102
-                && (weapon->field_78_bytes[1] & 1)
+                && (weapon->field_79 & 1)
                 && weapon->field_10[0x88 / 4] - weapon->field_84 != 0)
                 return 1;
         }
@@ -1567,14 +1567,14 @@ int Class_0072b6fc::FUN_004153b0()
 
 int Class_0072b6fc::FUN_004154f0()
 {
-    FILL_WEAPONS(&& (weapon->field_78_bytes[1] & 1))
+    FILL_WEAPONS(&& (weapon->field_79 & 1))
     FILL_VEHICLE
     return any;
 }
 
 int Class_0072b6fc::FUN_00415640()
 {
-    FILL_WEAPONS(&& !(weapon->field_78_bytes[1] & 1))
+    FILL_WEAPONS(&& !(weapon->field_79 & 1))
     return any;
 }
 

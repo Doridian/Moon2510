@@ -49,8 +49,9 @@ public:
     virtual int FUN_004a7da0_s19();
     virtual void FUN_00477de0(BYTE a);  // its +0x40 set
     virtual void FUN_00477770(int a, Type_004127b0 *position);  // its position, four times
-    virtual void FUN_004777a0(Type_004127b0 *position);
-    virtual int FUN_004777d0(int a, Type_004127b0 *position);
+    virtual void FUN_004777a0(Type_004127b0 *position);     // a point of it, and
+    virtual int FUN_004777d0(const Type_004127b0 *from, Type_004127b0 *out);    // the one to
+                                        // aim at from another (a weapon's, 0x453580)
     virtual int FUN_00477800(int a, Type_004127b0 *position);
     virtual Class_0072b6fc *FUN_004775a0();     // the vehicle it is, or is part of (0x46fa20
                                         // calls its slot 318)
@@ -496,10 +497,10 @@ public:
     virtual int FUN_005463a0_s335(int a);
     virtual void FUN_004152c0(Type_004127b0 *position, BYTE *facing);
     virtual int FUN_0049bd90_s337();
-    virtual int FUN_005463a0_s338(int a);
-    virtual int FUN_005463a0_s339(int a);
-    virtual int FUN_00630160_s340(int a, int b);
-    virtual int FUN_00630160_s341(int a, int b);
+    virtual int FUN_005463a0_s338(Class_0073d150 *weapon);
+    virtual int FUN_005463a0_s339(Class_0073d150 *weapon);
+    virtual int FUN_00630160_s340(Class_0073d150 *weapon, Class_0073d150 *target);
+    virtual int FUN_00630160_s341(Class_0073d150 *weapon, int b);
     virtual int FUN_005463a0_s342(int a);
     virtual void FUN_00414ea0(Class_00730aec *weapon);
     virtual int FUN_0040df00(Class_00733594 *list, int b);   // 0x4c6130's, a unit and 1

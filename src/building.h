@@ -575,6 +575,8 @@ public:
                                         // wind there
     int FUN_004273f0();
     void FUN_0042fab0();                // 356
+    int FUN_0042d460(const Type_004127b0 *point, int x, int y); // whether a tile isn't on its
+                                        // way to a point
     void FUN_00430400(int a);           // 334
     void FUN_00434a60(int a);
     int FUN_00434b00();
