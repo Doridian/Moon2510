@@ -88,11 +88,12 @@ static __forceinline void remove_all(Class_0072cd10 *array)
 }
 
 // Whether an area takes in an object: one of the players' given, or with
-// bit 15 one of nobody's that can be hit
+// bit 15 one of nobody's that can be hit, if its slot 332 says so too
 static __forceinline bool is_for(Class_00730aec *object, WORD players)
 {
     return (object->FUN_00477690() && (object->FUN_00477690()->field_8->field_30 & players))
-        || ((object->FUN_00404110() & 0x201) == 0x201 && (players & 0x8000));
+        || ((object->FUN_00404110() & 0x201) == 0x201
+            && ((Class_007372b8 *)object)->FUN_00546c50_s302() && (players & 0x8000));
 }
 
 // The objects in an area destroyed, a cell at a time
