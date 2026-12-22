@@ -19,7 +19,6 @@ extern "C" void __stdcall FUN_0054a320(unsigned __int64 bits, int x, int y, RECT
 extern "C" int __stdcall FUN_006ae180(RECT tiles, const RECT *edges, int *height, float *volume);
 // Whether a building is near a tile, in a rectangle
 extern "C" int __stdcall FUN_0042a240(int x, int y, int layer, const RECT *edges);
-extern "C" int __stdcall FUN_004ba660(const char *name);
 
 // Whether two tiles are beside each other, on one of the four sides
 static __forceinline int beside(int x, int y, int other_x, int other_y)

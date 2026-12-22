@@ -139,8 +139,12 @@ extern "C" int __stdcall FUN_00569c70(Class_00730a1c *)
 
 extern "C" int FUN_00569c90()
 {
+    // The map's level is the current one meanwhile
+    Class_0073a940 *current = DAT_00767abc;
+    DAT_00767abc = DAT_009d08c4;
     if (DAT_009d08c0 && DAT_009d08c4 && DAT_009d08c8 && DAT_0078a06c)
         refresh();
+    DAT_00767abc = current;
     return 1;
 }
 

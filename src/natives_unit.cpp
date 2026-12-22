@@ -1011,20 +1011,6 @@ extern "C" int __stdcall FUN_00530fb0(Class_00730aec *unit)
     return 0;
 }
 
-extern "C" int __stdcall FUN_00530fe0(Class_00730aec *unit)
-{
-    if (unit)
-        return unit->LS_00557310_s244();
-    return 0;
-}
-
-extern "C" int __stdcall FUN_00531010(Class_00730aec *unit)
-{
-    if (unit)
-        return unit->LS_00557310_s245();
-    return 0;
-}
-
 extern "C" int __stdcall FUN_00531040(Class_00730aec *unit, Class_0073d150 *a)
 {
     if (unit)

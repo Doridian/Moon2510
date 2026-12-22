@@ -468,10 +468,14 @@ int Class_0072d8d4::FUN_0044c910(int entry)
         field_72 |= 1;
     else
         field_72 &= ~1;
-    if (values()->field_6c)
+    if (values()->field_6c & 2)
         field_72 |= 2;
     else
         field_72 &= ~2;
+    if (values()->field_6c & 1)
+        field_72 |= 0x100;
+    else
+        field_72 &= ~0x100;
     switch (values()->field_68) {
     case 1:
     case 2:
@@ -489,6 +493,7 @@ int Class_0072d8d4::FUN_0044c910(int entry)
     case 8:
     case 11:
     case 14:
+    case 17:
         field_72 &= ~0x20;
         break;
     default:
@@ -499,9 +504,11 @@ int Class_0072d8d4::FUN_0044c910(int entry)
     case 2:
     case 7:
     case 8:
+    case 9:
     case 10:
     case 11:
     case 14:
+    case 17:
         field_72 &= ~0x40;
         break;
     default:
@@ -711,6 +718,14 @@ int Class_0072d8d4::FUN_0044d890(Class_0073d078 *stream)
 
 // --- its ammunition ----------------------------------------------------------
 
+// Whether it can hit an object: one in the air by bit 1, else by bit 8
+static __forceinline int can_hit(Class_0072d8d4 *weapon, Class_00730aec *object)
+{
+    if (!object->FUN_0049bd90_s45() || object->FUN_0049bd90_s46())
+        return weapon->field_72 & 0x100;
+    return weapon->field_72 & 2;
+}
+
 void Class_0072d8d4::FUN_0044ccf0(int entry, int count)
 {
     field_7c = entry;
@@ -729,8 +744,7 @@ void Class_0072d8d4::FUN_0044ccf0(int entry, int count)
             BYTE facing;
             FUN_0044e900(&from, &facing);
             if (FUN_00453580(target, &from, facing) == PATH_CLEAR
-                && (field_72 & 2 || !((Class_00730aec *)field_a8)->FUN_0049bd90_s45()
-                    || ((Class_00730aec *)field_a8)->FUN_0049bd90_s46())) {
+                && field_a8 && can_hit(this, (Class_00730aec *)field_a8)) {
                 turn_to(this);
                 return;
             }
@@ -786,8 +800,7 @@ void Class_0072d8d4::FUN_0044e970(Class_0073d150 *object, int a, int b)
     if (!object || values()->field_68 == 2 || values()->field_68 == 9
         || b == -2 && values()->field_68 == 7 || object == field_50)
         return;
-    if (!(field_72 & 2) && ((Class_00730aec *)object)->FUN_0049bd90_s45()
-        && !((Class_00730aec *)object)->FUN_0049bd90_s46())
+    if (!can_hit(this, (Class_00730aec *)object))
         return;
     if (object == field_a8) {
         if (field_68 == 3 || field_68 == 4) {
@@ -802,7 +815,8 @@ void Class_0072d8d4::FUN_0044e970(Class_0073d150 *object, int a, int b)
 
 void Class_0072d8d4::FUN_0044ea00(int x, int y, int z, int a, int b)
 {
-    if (values()->field_68 == 2 || values()->field_68 == 9 || b == -2 && values()->field_68 == 7)
+    if (values()->field_68 == 2 || values()->field_68 == 9 || b == -2 && values()->field_68 == 7
+        || !(field_72 & 0x100))
         return;
     if (field_a0 && (WORD)x == high_byte(field_ae.field_0) && (WORD)y == high_byte(field_ae.field_2)
         && (WORD)z == field_ae.field_4 >> 13) {
@@ -1051,10 +1065,12 @@ void Class_0072d8d4::FUN_00450e20()
         field_6c--;
         return;
     }
-    int kinds = 0x4d;
+    int kinds = 0x40;
     field_6c = look_again(this);
+    if (field_72 & 0x100)
+        kinds = 0x4d;
     if (field_72 & 2)
-        kinds = 0x4f;
+        kinds |= 2;
     if (field_72 & 8) {
         unit()->FUN_004786d0_s68(kinds, 1, 15, range_of(this));
         Class_0072b6dc *found = unit()->FUN_00413fa0();
@@ -1901,7 +1917,7 @@ int Class_0072d8d4::FUN_0044e4b0(char from, char to)
         field_2a = field_56 - field_58;
     signed char left = to - FUN_0045e660();
     left -= field_56;
-    return apart(left) - field_58 <= values()->field_4c;
+    return apart(left) - field_58 <= (int)((unsigned)(values()->field_4c * 6) / 5);
 }
 
 int Class_0072d8d4::FUN_0044e650()
@@ -2016,14 +2032,14 @@ int Class_0072d8d4::FUN_0044df20(const Type_004127b0 *to)
                 angles.field_1 += field_55;
                 if (angles.field_1 > most) {
                     angles.field_1 = most;
-                    if (apart(most - angle) <= values()->field_50)
+                    if (apart(most - angle) <= (int)((unsigned)(values()->field_50 * 6) / 5))
                         up = 1;
                 }
             } else {
                 angles.field_1 -= field_55;
                 if (angles.field_1 < least) {
                     angles.field_1 = least;
-                    if (apart(least - angle) <= values()->field_50)
+                    if (apart(least - angle) <= (int)((unsigned)(values()->field_50 * 6) / 5))
                         up = 1;
                 }
             }
@@ -2514,14 +2530,6 @@ void Class_00732114::FUN_0049e670()
 }
 
 // --- only in Lost Souls ---------------------------------------------------------
-
-// Its target dropped and its shots ended, wherever it is with them
-void Class_0072d8d4::LS_004508c0()
-{
-    Shots<ByDeleting, Inline>::end(this);
-    drop_target(this);
-    turn_back(this);
-}
 
 // Done with a target: its unit told, and it turns back
 static __forceinline void done_with(Class_0072d8d4 *weapon, int how)

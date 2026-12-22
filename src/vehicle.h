@@ -129,6 +129,7 @@ public:
     void FUN_004b5bd0(int x, int y, int z);
     void FUN_004b5c40(int x, int y, int z, int e);
     void FUN_004b5ca0(Class_0072b6fc *object);  // 105, MoveToObject
+    void LS_004b6820(Class_0073d150 *object);   // Lost Souls' in that slot (111 there)
     void FUN_004b5e10();                // 106 to 109, StopMoving first: actions 10, 11, 9
     void FUN_004b5e40();                // and 12
     void FUN_004b5e70(int e);
@@ -355,7 +356,7 @@ public:
     int FUN_005323b0();                 // 364: a tick of its action
     void FUN_005326d0();                // 365: the action asked for taken up
     void FUN_005328f0();                // 366: stopped, as its script is
-    void FUN_005329b0();                // 363: every 12th time, it looks around it
+    int FUN_005329b0();                 // 363: every 12th time, it looks around it
     void FUN_00532ca0();                // 354: what's laid around it seen by its players
     WORD FUN_00533da0();                // 58 and 59: its ammunition with its weapons',
     WORD FUN_00533dc0();                // and the most

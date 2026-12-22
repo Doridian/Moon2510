@@ -329,9 +329,10 @@ int Type_0065de70::FUN_0065e830(Class_0073ae70 *texture, const BYTE *bits, int x
     return 1;
 }
 
-void Type_0065de70::LS_0067dcf0()
+// The textures let go of: its destructor
+void Class_0073ae40::LS_0067dcf0()
 {
-    destroy_array(&field_52074);
+    destroy_array(this);
 }
 
 // --- a window's images ------------------------------------------------------------------
@@ -616,7 +617,12 @@ Class_0073c8d0 *Class_0073c8d0::FUN_0065efc0()
     field_20.bottom = 0;
     field_30 = 0;
     field_1c = 0;
+    field_34 = 0;
+    field_3c = 0;
+    field_48 = 0;
     set_vftable(this, &vftable);
+    field_44 = -1;
+    field_40 = -1;
     return this;
 }
 

@@ -113,7 +113,6 @@ public:
     void FUN_0044ef20(Class_0073d150 *object, int a);   // an object its target
     void FUN_0044f290(WORD x, WORD y, WORD z, int a);   // a point its target
     void FUN_0044eb10();                // none
-    void LS_004508c0();                 // none, and it turns back unless it's at rest
     void LS_00452740();                 // its target looked at again once it's loaded
     void FUN_0044ed30();                // none, and it turns back
     void FUN_00455490(Class_0073d150 *object);  // an object its target, unless it has one
@@ -169,7 +168,7 @@ public:
     BYTE unknown_69[3];
     int field_6c;                       // ticks until it looks at its target again
     BYTE field_70;                      // 1: it looks for targets itself
-    WORD field_72;                      // bits: 0 it waits for ammunition, 1 value 0x6c set,
+    WORD field_72;                      // bits: 0 it waits for ammunition, 1 value 0x6c's bit 1,
                                         // 2 its unit flies, 3 its unit is a building, 4 it
                                         // shows its rockets, 5 it turns, 6 its barrel moves,
                                         // 7 it fires as kinds 2 and 9 do, 8 value 0x6c's bit 0
