@@ -55,7 +55,7 @@ extern "C" void __stdcall FUN_004b8930(int on)
 {
     DAT_00746398 = on;
     if (DAT_00745420 < 3 && DAT_00767a68) {
-        Class_00732ca4 *music = &DAT_00767a68->field_288;
+        Class_00732ca4 *music = &DAT_00767a68->field_2dc;
         if (!on) {
             FUN_00675680();
             music->field_40 = 0;

@@ -31,7 +31,7 @@ Class_007310a8 *Class_007310a8::FUN_00494a40(unsigned flags)
 // The building the mouse is on
 static __forceinline Class_0072c744 *building()
 {
-    return (Class_0072c744 *)DAT_00767a68->field_2cc;
+    return (Class_0072c744 *)DAT_00767a68->field_320;
 }
 
 STATIC_STRING(DAT_0076bfa8, FUN_00494ea0)

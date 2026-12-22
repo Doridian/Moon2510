@@ -238,7 +238,7 @@ public:
     Class_007367d0 *field_88;           // the puffs it leaves behind it, held
 };
 
-// 51 numbers (vtable 0x72eaac, 0xd0 bytes; two of the game's own, 0x47b4b0):
+// 63 numbers (vtable 0x72eaac, 0x100 bytes; two of the game's own, 0x47b4b0):
 // each an index of DAT_007452d0
 class Class_0072eaac {
 public:
@@ -252,7 +252,7 @@ public:
     void FUN_0045c2b0(int value);       // all set
 
     struct Values {
-        int field_0[51];
+        int field_0[63];
     };
 
     Vftable *field_0;                   // the vtable

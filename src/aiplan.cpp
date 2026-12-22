@@ -242,7 +242,7 @@ void Class_0073ab3c::FUN_005881b0()
     if (field_44 && field_44->FUN_004c8ff0()->field_1c4 & 1) {
         field_1c4 &= ~1;
         Class_00730a1c *owner = field_44->field_8;
-        if (owner && !DAT_00767a68->field_2e0) {
+        if (owner && !DAT_00767a68->field_334) {
             Type_006fe590 text;
             text.init();
             FUN_006fead0(&text, DAT_00749d64, owner->FUN_0046de30(), 0);

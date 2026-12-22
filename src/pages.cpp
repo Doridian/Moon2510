@@ -1581,7 +1581,7 @@ Class_007341ec *Class_007341ec::FUN_004f0680()
     field_27c = 0;
     field_280 = 0;
     if (DAT_00767a68)
-        field_284 = DAT_00767a68->field_240;
+        field_284 = DAT_00767a68->field_294;
     else
         field_284 = -1;
     for (int i = 0; i < 12; i++)
@@ -1627,11 +1627,11 @@ int Class_007341ec::FUN_004f0a00(unsigned message, unsigned id, unsigned positio
         if (line != -1 && line < field_288.field_8) {
             field_284 = field_288.field_4[line];
             if (DAT_00767a68)
-                DAT_00767a68->field_240 = field_284;
+                DAT_00767a68->field_294 = field_284;
         } else {
             field_284 = -1;
             if (DAT_00767a68)
-                DAT_00767a68->field_240 = -1;
+                DAT_00767a68->field_294 = -1;
         }
         if (field_284 != old)
             FUN_004f1ff0();
@@ -1639,7 +1639,7 @@ int Class_007341ec::FUN_004f0a00(unsigned message, unsigned id, unsigned positio
     }
     case 2:
         if (DAT_00767a68)
-            DAT_00767a68->field_240 = field_284;
+            DAT_00767a68->field_294 = field_284;
         for (int i = 0; i < 12; i++) {
             empty_vehicles(DAT_00780f10[i]);
             field_29c[i].clear();
@@ -1775,7 +1775,7 @@ void Class_007341ec::FUN_004f1580(int choose)
         } else {
             field_284 = -1;
             if (DAT_00767a68)
-                DAT_00767a68->field_240 = -1;
+                DAT_00767a68->field_294 = -1;
         }
     }
 }

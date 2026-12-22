@@ -170,7 +170,7 @@ void Class_00730f90::FUN_00491810(Class_0072bca8 *commands)
         for (int i = 0, count = commands->field_8; i < count; i++)
             field_8->FUN_004c9fb0(commands->field_4[i], &field_c[field_1c]);
         if (FUN_0040b030() && !(DAT_00a3ea10 & 4)) {
-            field_2e4 = 0;
+            field_338 = 0;
             FUN_00652db0(0);
         }
         return;
@@ -235,10 +235,10 @@ void Class_00730f90::FUN_00491e60(const Class_00732cc0 *record)
     if (!(DAT_00a3ea10 & 4)) {
         field_8->FUN_004c99a0(record);
         if (FUN_0040b030() && !(DAT_00a3ea10 & 4)) {
-            field_2e4 = 0;
+            field_338 = 0;
             FUN_00652db0(0);
         }
-    } else if (field_818) {
+    } else if (field_86c) {
         BYTE *message = 0;
         int size = FUN_00492230(&message, record);
         if (size) {
@@ -254,10 +254,10 @@ void Class_00730f90::FUN_00491ef0(const Class_00732cc0 *record)
     if (!(DAT_00a3ea10 & 4)) {
         field_8->FUN_004c9d00(record);
         if (FUN_0040b030() && !(DAT_00a3ea10 & 4)) {
-            field_2e4 = 0;
+            field_338 = 0;
             FUN_00652db0(0);
         }
-    } else if (field_818) {
+    } else if (field_86c) {
         BYTE *message = 0;
         int size = FUN_00492230(&message, record);
         if (size) {
@@ -271,13 +271,13 @@ void Class_00730f90::FUN_00491ef0(const Class_00732cc0 *record)
 int Class_00730f90::FUN_00492230(BYTE **out, const Class_00732cc0 *record)
 {
     int size = sizeof(Type_00492230) + 256;
-    if (field_388 < size) {
-        if (field_384)
-            FUN_0071e2bc(field_384);
-        field_388 = size;
-        field_384 = (BYTE *)FUN_006f32e0(size);
+    if (field_3dc < size) {
+        if (field_3d8)
+            FUN_0071e2bc(field_3d8);
+        field_3dc = size;
+        field_3d8 = (BYTE *)FUN_006f32e0(size);
     }
-    Type_00492230 *message = (Type_00492230 *)field_384;
+    Type_00492230 *message = (Type_00492230 *)field_3d8;
     *out = (BYTE *)message;
     if (!message || !DAT_00767a68)
         return 0;
@@ -335,14 +335,14 @@ void Class_00730f90::FUN_00493800(const BYTE *bytes, int size, Class_00732cc0 *r
 
 void Class_00730f90::FUN_004925a0(const BYTE *bytes, int size, int player)
 {
-    if (size > field_388) {
-        if (field_384)
-            FUN_0071e2bc(field_384);
-        field_388 = size;
-        field_384 = (BYTE *)FUN_006f32e0(size);
+    if (size > field_3dc) {
+        if (field_3d8)
+            FUN_0071e2bc(field_3d8);
+        field_3dc = size;
+        field_3d8 = (BYTE *)FUN_006f32e0(size);
     }
-    memcpy(field_384, bytes, size);
-    BYTE *message = field_384;
+    memcpy(field_3d8, bytes, size);
+    BYTE *message = field_3d8;
     switch (*message) {
     case 0:
         FUN_00492700(message, size, player);
@@ -448,56 +448,56 @@ void Class_00730f90::FUN_00492700(const BYTE *bytes, int size, int player)
         int *numbers = (int *)message->field_28;
         FUN_00494930(0, numbers, message->field_26);
         if (message->field_24 == 0)
-            field_394[player].FUN_004914b0(numbers, message->field_26);
+            field_3e8[player].FUN_004914b0(numbers, message->field_26);
         else if (message->field_24 == 2)
-            field_394[player].FUN_00491530(numbers, message->field_26);
+            field_3e8[player].FUN_00491530(numbers, message->field_26);
         else if (message->field_24 == 3)
-            field_394[player].FUN_004915c0(numbers, message->field_26);
+            field_3e8[player].FUN_004915c0(numbers, message->field_26);
         else if (message->field_24 == 4) {
-            field_378.FUN_004914b0(numbers, message->field_26);
-            remove_all_of(field_454, (ByDeletingToo *)0);
-            const Type_00491420 *given = &field_378;
+            field_3cc.FUN_004914b0(numbers, message->field_26);
+            remove_all_of(field_4a8, (ByDeletingToo *)0);
+            const Type_00491420 *given = &field_3cc;
             for (int i = 0; i < given->count(); i++) {
                 Class_0073d150 *object = FUN_0054c2a0(given->field_8[i]);
                 if (object && is_unit(object)) {
-                    if (!field_454.field_0)
-                        field_454.field_0 = (Class_0072bcd4 *)make_called();
-                    add(field_454.field_0, object);
+                    if (!field_4a8.field_0)
+                        field_4a8.field_0 = (Class_0072bcd4 *)make_called();
+                    add(field_4a8.field_0, object);
                 }
             }
             Type_00455890 none;
             none.field_0 = 0;
             i = -1;
-            while (List<ByDeleting>::next_live(field_454.field_0, i)) {
+            while (List<ByDeleting>::next_live(field_4a8.field_0, i)) {
                 Class_0072dd94 *room = (Class_0072dd94 *)FUN_004614b0(sizeof(Class_0072dd94));
                 Class_0072dd94 *copy = room ? room->FUN_00455be0(command) : 0;
-                hold(copy->field_24, field_454.field_0->field_4[i]);
+                hold(copy->field_24, field_4a8.field_0->field_4[i]);
                 part->FUN_004c9fb0(copy, &none);
                 FUN_00497010((Class_0073d150 **)&copy);
             }
             if (none.field_0)
                 FUN_0056d130(&none.field_0);
-            remove_all_of(field_454, (Inline *)0);
+            remove_all_of(field_4a8, (Inline *)0);
             release(command);
             return;
         }
     }
-    Type_00491420 *numbers = &field_394[player];
-    remove_all_of(field_454, (ByDeletingToo *)0);
+    Type_00491420 *numbers = &field_3e8[player];
+    remove_all_of(field_4a8, (ByDeletingToo *)0);
     for (int i = 0; i < numbers->count(); i++) {
         Class_0073d150 *object = FUN_0054c2a0(numbers->field_8[i]);
         if (object && is_unit(object)) {
-            if (!field_454.field_0)
-                field_454.field_0 = (Class_0072bcd4 *)new_array((Class_0072b384 *)0);
-            add(field_454.field_0, object);
+            if (!field_4a8.field_0)
+                field_4a8.field_0 = (Class_0072bcd4 *)new_array((Class_0072b384 *)0);
+            add(field_4a8.field_0, object);
         }
     }
-    FUN_00492e70(part, command, &field_454, player);
-    remove_all_of(field_454, (Inline *)0);
+    FUN_00492e70(part, command, &field_4a8, player);
+    remove_all_of(field_4a8, (Inline *)0);
     if (part == field_8) {
         Type_004589d0 *type = FUN_00458a60(command->field_c);
         if (type && type->field_6 == 1)
-            field_230 = 1;
+            field_284 = 1;
     }
     release(command);
 }
@@ -602,12 +602,12 @@ void Class_00730f90::FUN_00492e70(Class_00733b90 *part, Class_0072dd94 *command,
                      DAT_00767a6c[command->field_10[0]],
                      DAT_00767a6c[command->field_10[0]]->field_38)
             }
-            field_458[command->field_10[0]].field_0 = 0;
-            if (!field_818) {
+            field_4ac[command->field_10[0]].field_0 = 0;
+            if (!field_86c) {
                 for (int i = 0; i < 16; i++)
-                    if (field_458[i].field_0 && !field_458[i].field_4)
+                    if (field_4ac[i].field_0 && !field_4ac[i].field_4)
                         goto missing;
-                field_818 = 1;
+                field_86c = 1;
             }
         missing:
             FUN_004d1ab0(command->field_10[0]);
@@ -666,12 +666,12 @@ static __forceinline void give_second(int player, const GUID *id)
 void Class_00730f90::FUN_00493d70(const BYTE *bytes, int size, int player)
 {
     const Type_004939c0 *message = (const Type_004939c0 *)bytes;
-    field_458[player].field_4 = 1;
-    GUID *first = &field_458[player].field_1c;
+    field_4ac[player].field_4 = 1;
+    GUID *first = &field_4ac[player].field_1c;
     *first = message->field_c;
-    GUID *second = &field_458[player].field_2c;
+    GUID *second = &field_4ac[player].field_2c;
     *second = message->field_1c;
-    Class_007309d0 *files = &field_458[player].field_8;
+    Class_007309d0 *files = &field_4ac[player].field_8;
     if (files->field_8 > 0)
         files->field_8 = 0;
     for (int i = 0; i < message->field_2c; i++) {
@@ -685,9 +685,9 @@ void Class_00730f90::FUN_00493d70(const BYTE *bytes, int size, int player)
     if (!is_none(second) && has_file(second))
         give_second(player, second);
     for (int j = 0; j < 16; j++)
-        if (field_458[j].field_0 && !field_458[j].field_4)
+        if (field_4ac[j].field_0 && !field_4ac[j].field_4)
             return;
-    field_818 = 1;
+    field_86c = 1;
 }
 
 // The size read and put nowhere, in the parameter's own place

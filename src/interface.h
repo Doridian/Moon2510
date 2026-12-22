@@ -163,6 +163,30 @@ public:
     int field_10;                       // the step it grows by
 };
 
+// What the game's +0x258 keeps by number (0x488a20 adds one)
+struct LSType_00488a20 {
+    int field_0;
+    Type_004127b0 field_4;
+    int field_c;
+    int field_10;
+    int field_14;
+};
+
+class LSClass_0074c954 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int LS_004973b0(Class_0073d078 *stream);
+    virtual int LS_004974e0(Class_0073d078 *stream);
+    virtual void LS_0047ce30();         // the deleting destructor
+
+    static const Vftable vftable;
+
+    LSType_00488a20 *field_4;
+    int field_8;
+    int field_c;
+    int field_10;
+};
+
 // The commands what's selected can be given, sorted (vtable 0x731024; its
 // function to compare two follows the array)
 class Class_00731024 {

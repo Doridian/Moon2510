@@ -473,7 +473,7 @@ extern "C" void __stdcall Defeat(Class_00733b90 *player)
             text.release();
         } else {
             Class_00730a1c *owner = player->field_8;
-            if (owner && !DAT_00767a68->field_2e0) {
+            if (owner && !DAT_00767a68->field_334) {
                 Type_006fe590 text;
                 text.init();
                 FUN_006fead0(&text, DAT_00749d64, owner->FUN_0046de30(), 0);

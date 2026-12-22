@@ -455,14 +455,14 @@ Class_0072eaac *Class_0072eaac::FUN_0045c1e0()
 
 int Class_0072eaac::FUN_0045c200(Class_0073d078 *stream)
 {
-    for (int i = 0; i < 51; i++)
+    for (int i = 0; i < 63; i++)
         read_value(stream, field_4.field_0[i]);
     return 1;
 }
 
 int Class_0072eaac::FUN_0045c230(Class_0073d078 *stream)
 {
-    for (int i = 0; i < 51; i++) {
+    for (int i = 0; i < 63; i++) {
         write_value(stream, field_4.field_0[i]);
     }
     return 1;
@@ -470,14 +470,14 @@ int Class_0072eaac::FUN_0045c230(Class_0073d078 *stream)
 
 void Class_0072eaac::FUN_0045c270(const Class_0072eaac *other)
 {
-    for (int i = 0; i < 51; i++)
+    for (int i = 0; i < 63; i++)
         if (DAT_007452d0[field_4.field_0[i]] < DAT_007452d0[other->field_4.field_0[i]])
             field_4.field_0[i] = other->field_4.field_0[i];
 }
 
 void Class_0072eaac::FUN_0045c2b0(int value)
 {
-    for (int i = 0; i < 51; i++)
+    for (int i = 0; i < 63; i++)
         field_4.field_0[i] = value;
 }
 

@@ -1013,8 +1013,8 @@ extern "C" Class_007343b0 *DAT_00a3d258;
 extern "C" Class_0073b1bc *DAT_00a3d25c;
 
 // In the game object: whether a dialog is shown, and whether it's of a kind
-#define OPEN() (field_2e8 && field_2e8->FUN_00546c50_s3())
-#define DIALOG(number) (field_2e8->FUN_00404110() == number)
+#define OPEN() (field_33c && field_33c->FUN_00546c50_s3())
+#define DIALOG(number) (field_33c->FUN_00404110() == number)
 
 // A panel's child, or 0 without the panel
 static __forceinline Class_0073c8d0 *child(Class_0073b1bc *panel, int id)
