@@ -15,12 +15,12 @@ extern "C" int DAT_007466bc;            // whether the tree has tips
 extern "C" BYTE DAT_00780af8;
 
 // A tip's text, made from a place (__stdcall)
-extern "C" void __stdcall FUN_00514cb0(Type_00511020 *place, Type_006fe590 *out);
+extern "C" void __stdcall FUN_00514cb0(Type_00511020 *place, LSType_00715ff0 *out);
 
 // A string let go of, its count written once
-static __forceinline void let_go(Type_006fe590 &text)
+static __forceinline void let_go(LSType_00715ff0 &text)
 {
-    Type_006fe590::Buffer *buffer = text.field_0;
+    LSType_00715ff0::Buffer *buffer = text.field_0;
     if (buffer && --buffer->field_0 == 0)
         FUN_0071e2bc(buffer);
 }
@@ -169,7 +169,7 @@ void Class_00734a04::FUN_005138f0()
     }
 }
 
-STATIC_STRING(DAT_00780af4, FUN_005144b0)
+STATIC_TEXT(DAT_00780af4, FUN_005144b0)
 
 void Class_00734a04::FUN_00514390(Type_00511020 *place, int column, int row)
 {
@@ -486,10 +486,10 @@ void Class_00734a04::FUN_00516ab0(Type_00511020 *place, Class_00733b90 *part,
         if (place->field_38 != -1) {
             int index = place->field_3c * field_f8 + place->field_38;
             if (index < field_14c.field_8 && field_14c.field_4[index]) {
-                Type_006fe590 text;
+                LSType_00715ff0 text;
                 text.init();
                 if (place->field_14 != -1)
-                    FUN_00408c50(&text, "%d", place->field_14);
+                    FUN_00408c50(&text, L"%d", place->field_14);
                 field_14c.field_4[place->field_3c * field_f8 + place->field_38]
                     ->FUN_0062b8c0(&text);
                 drop_text(text);
@@ -505,12 +505,12 @@ void Class_00734a04::FUN_00516ab0(Type_00511020 *place, Class_00733b90 *part,
 extern "C" int DAT_00740f20;            // ticks to a second of the times shown
 extern "C" BYTE DAT_00780adc;
 
-STATIC_STRING(DAT_00780ad8, FUN_00515350)
-STATIC_STRING(DAT_00780ad4, FUN_00515320)
-STATIC_STRING(DAT_00780ad0, FUN_005152f0)
+STATIC_TEXT(DAT_00780ad8, FUN_00515350)
+STATIC_TEXT(DAT_00780ad4, FUN_00515320)
+STATIC_TEXT(DAT_00780ad0, FUN_005152f0)
 
 // A time, in minutes and seconds; it returns the seconds
-extern "C" int __stdcall FUN_00515150(int time, Type_006fe590 *out)
+extern "C" int __stdcall FUN_00515150(int time, LSType_00715ff0 *out)
 {
     time /= DAT_00740f20;
     if (time < 60) {

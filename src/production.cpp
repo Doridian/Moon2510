@@ -17,12 +17,11 @@ static __forceinline const Type_00550230 *values(int id)
 }
 
 // Whether a string is the text, inline (its operator ==)
-static __forceinline int is_text(const Type_006fe590 &string, const char *text)
+static __forceinline int is_text(const LSType_00715ff0 &string, const WCHAR *text)
 {
-    unsigned length = strlen(text);
-    if (length != string.field_0->field_8)
+    if (lstrlenW(text) != string.field_0->field_8)
         return 0;
-    return strcmp(string.field_0->field_c, text) == 0;
+    return wcscmp(string.field_0->field_c, text) == 0;
 }
 
 // The order of the sorted arrays (0x4389c0)
@@ -144,7 +143,7 @@ int Class_00732cc0::FUN_004b9490(Class_0073d078 *stream)
         FUN_00476ea0(stream, &field_2c[i].field_0);
         FUN_00476ea0(stream, &field_2c[i].field_4);
     }
-    FUN_006ff0e0(stream, &field_4c);
+    LS_00716a40(stream, &field_4c);
     return 1;
 }
 
@@ -891,7 +890,7 @@ unsigned __stdcall Class_00735134::FUN_0052b570(const Class_00732cc0 *record)
 
 void __stdcall Class_00735134::FUN_0052bf90(Type_004b9770 *design)
 {
-    Type_006fe590 name;
+    LSType_00715ff0 name;
     share(design->field_68, *FUN_0052baf0(&name, design));
     name.release();
 }
@@ -899,7 +898,7 @@ void __stdcall Class_00735134::FUN_0052bf90(Type_004b9770 *design)
 int Class_00735134::FUN_0052ab30(Class_00732cc0 *record)
 {
     if (record->field_4c.field_0->field_8 == 0) {
-        Type_006fe590 name;
+        LSType_00715ff0 name;
         share(record->field_4c, *FUN_0052b650(&name, record));
         name.release();
     }

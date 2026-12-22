@@ -33,12 +33,50 @@ extern "C" int __stdcall FUN_0056a730(unsigned a, unsigned x, unsigned y, unsign
 
 // The level whose part is in turn
 
+// The ground's height, by tile
+extern "C" WORD DAT_0099c8b8[256][256];
+
 // The name of a computer's player that's given none
 extern "C" LSType_00715ff0 DAT_00789db4;
 
 // A player's bits of the 128 by 64 cells of both layers, read and written as
 // one bit a cell (0x46c660, 0x46cda0)
 extern "C" unsigned DAT_00767b70[256];
+
+// The orders from the orbit, inline (src/orbit.cpp has the same)
+static __forceinline void copy_order(Type_0046b560 *to, const Type_0046b560 *from)
+{
+    hold(to->field_4, from->field_4);
+    to->field_8 = from->field_8;
+    hold(to->field_c, from->field_c);
+    to->field_10 = from->field_10;
+    to->field_14 = from->field_14;
+    to->field_18 = from->field_18;
+    to->field_1c = from->field_1c;
+    to->field_20 = from->field_20;
+    to->field_24 = from->field_24;
+    to->field_28 = from->field_28;
+    to->field_2c = from->field_2c;
+    to->field_30 = from->field_30;
+    to->field_34 = from->field_34;
+    to->field_38 = from->field_38;
+}
+
+// An order made in a function let go of, inline
+static __forceinline void destruct(Type_0046b560 *order)
+{
+    set_vftable(order, &Class_00730a18::vftable);
+    let_go(order->field_c);
+    let_go(order->field_4);
+}
+
+// One added at the end, inline
+static __forceinline void add(Class_00730a68 *orders, const Type_0046b560 *order)
+{
+    int index = orders->field_8;
+    orders->FUN_00474350(index + 1, -1, 1);
+    copy_order(&orders->field_4[index], order);
+}
 
 // A part of the player's by its level's place among them, or -1
 static __forceinline int part_index(Class_00730a1c *player, Class_00733b90 *part)
@@ -52,14 +90,6 @@ static __forceinline int part_index(Class_00730a1c *player, Class_00733b90 *part
 // The ground's height under a position
 extern "C" WORD DAT_0099c8b8[256][256];
 #define GROUND(position) DAT_0099c8b8[((const BYTE *)&(position).field_2)[1]][((const BYTE *)&(position).field_0)[1]]
-
-// An order made in a function let go of, inline
-static __forceinline void destruct(Type_0046b560 *order)
-{
-    set_vftable(order, &Class_00730a18::vftable);
-    let_go(order->field_c);
-    let_go(order->field_4);
-}
 
 // One added at the end, inline
 static __forceinline void add_order(Class_00730a68 *orders, const Type_0046b560 *from)
@@ -238,10 +268,10 @@ void Class_00730a1c::FUN_0046fbc0(Class_0073a940 *level, int layer)
     for (int y = top; y <= bottom; y++)
         for (int x = left; x <= right; x++) {
             WORD bits = DAT_00767f70[layer][y][x];
-            WORD friends = field_42 & bits;
+            WORD friends = (field_42 | field_3e) & bits;
             if (friends) {
-                DAT_00767f70[layer][y][x] = field_44 & bits;
-                WORD shown = field_42 & DAT_0078b094 & bits;
+                DAT_00767f70[layer][y][x] = field_44 & field_40 & bits;
+                WORD shown = (field_42 | field_3e) & DAT_0078b094 & bits;
                 if (shown)
                     FUN_0046fa20(x, y, layer);
             }
@@ -322,16 +352,18 @@ void Class_00730a1c::FUN_00472ff0(Class_00730aec *object)
 {
     if (field_170) {
         int type;
-        if (object->FUN_00477690()->field_24 == 0)
+        if (object->FUN_00477690()->field_24 == 0) {
             type = 0x14b;
-        else if (object->FUN_00477690()->field_24 == 1)
+        } else if (object->FUN_00477690()->field_24 == 1) {
             type = 0x14c;
-        else if (object->FUN_00477690()->FUN_004c82c0() == 1)
+        } else if (object->FUN_00477690()->FUN_004c82c0() == 1) {
             type = 0x14d;
-        else if (object->FUN_00477690()->FUN_004c82c0() == 3)
+        } else if (object->FUN_00477690()->FUN_004c82c0() == 3) {
             type = 0x14e;
-        else
-            type = base_part(object->FUN_00477690()->field_8)->FUN_004c82c0() != 1 ? 0x14e : 0x14d;
+        } else {
+            type = object->FUN_00477690()->field_8->FUN_00472a20()->FUN_004c82c0() == 1
+                ? 0x14d : 0x14e;
+        }
         Class_0072dd94 *command = make_command(type);
         command->field_10[0] = level_index(object->FUN_00477690()->FUN_004c82b0());
         field_170->FUN_005463a0_s346(command);
@@ -387,27 +419,29 @@ void Class_00730a1c::FUN_004734f0(int amount)
 }
 
 // Kept only if it's a live vehicle (the bits 0xc00101 of its kind)
-void Class_00730a1c::FUN_00473530(int number, Class_0073d150 *object, int any)
+void Class_00730a1c::LS_00475090(int number, Class_0073d150 *object, int a)
 {
-    if (number < 0 || number >= 20)
-        return;
-    if (object && (object->FUN_00404110() & 0xc00101) == 0xc00101
-        && ((object->field_4 & 2) || any)) {
-        Class_0073d150 *old = field_1ec[number];
-        field_1ec[number] = object;
-        ++object->field_8;
-        release(old);
-        field_23c[number] = any;
-        return;
+    if (number >= 0 && number < 20) {
+        if (object && (object->FUN_00404110() & 0xc00101) == 0xc00101
+            && (object->field_4 & 2 || a)) {
+            hold(field_1ec[number], object);
+            field_23c[number] = a;
+        } else {
+            let_go(field_1ec[number]);
+            field_1ec[number] = 0;
+            field_23c[number] = 0;
+        }
     }
-    clear(field_1ec[number], DAT_00730a14);
-    field_23c[number] = 0;
 }
 
-// The scripts' unit, let go of first if it's no longer on the map
+// The scripts' unit, let go of first if it's no longer on the map and wasn't
+// to be kept off it
 Class_0073d150 *Class_00730a1c::FUN_004735b0(int number)
 {
-    if (field_1ec[number] && ((BYTE)~(field_1ec[number]->field_4 >> 1) & 1)) {
+    if (number < 0 || number >= 20)
+        return 0;
+    if (field_1ec[number] && ((BYTE)~(field_1ec[number]->field_4 >> 1) & 1)
+        && !field_23c[number]) {
         clear(field_1ec[number], DAT_00730a14);
         return field_1ec[number];
     }
@@ -454,11 +488,12 @@ void Class_00730a1c::FUN_0046ce30()
 }
 
 // Slot 6: the player set up, with a part in each level there is
-int Class_00730a1c::FUN_0046ce50(int bits, int race, int a, int shown, const WCHAR *name)
+int Class_00730a1c::FUN_0046ce50(int bits, int colour, int race, int a, int shown,
+                                 const WCHAR *name)
 {
     field_30 = (WORD)bits;
     field_34 = FUN_004c8120((WORD)bits);
-    field_38 = field_34;
+    field_38 = colour;
     field_54 = shown;
     field_4c = a;
     if (name)
@@ -469,6 +504,7 @@ int Class_00730a1c::FUN_0046ce50(int bits, int race, int a, int shown, const WCH
         share_copy(field_18, LSDAT_0077ade0);
     field_42 = field_30;
     field_3c = 0;
+    field_3e = 0;
     field_44 = ~field_30;
     field_48 = ~field_30;
     field_46 = 0;
@@ -503,6 +539,17 @@ void Class_00730a1c::FUN_0046d030(Class_0073a940 *level, int base)
     FUN_0046f990(level);
 }
 
+// One of an array's objects let go of, the rest moved down
+static __forceinline void remove_object(Class_0072b384 &objects, int index)
+{
+    int move = objects.field_8 - (index + 1);
+    let_go(objects.field_4[index]);
+    if (move)
+        memcpy(&objects.field_4[index], &objects.field_4[index + 1],
+               move * sizeof *objects.field_4);
+    objects.field_8--;
+}
+
 // Slot 7, its tick: its parts', the scripts' units no longer on the map let
 // go of, the vehicles that wait for its transport, its orders, its research,
 // the positions kept, and its +0x58's
@@ -518,7 +565,8 @@ int Class_00730a1c::FUN_0046df20(int a)
             field_8[level]->FUN_004c86b0(a);
         }
     for (int number = 0; number < 20; number++)
-        if (field_1ec[number] && ((BYTE)~(field_1ec[number]->field_4 >> 1) & 1)) {
+        if (field_1ec[number] && ((BYTE)~(field_1ec[number]->field_4 >> 1) & 1)
+            && !field_23c[number]) {
             clear(field_1ec[number], DAT_00730a14);
         }
     FUN_00471660();
@@ -547,8 +595,34 @@ int Class_00730a1c::FUN_0046df20(int a)
             field_178[k].field_4 = 0xffff;
         }
     FUN_004738c0();
+    int count = field_29c.field_8;
+    for (int n = 0; n < count;) {
+        Class_00730aec *object = static_cast<Class_00730aec *>(field_29c.field_4[n]);
+        if (!(object->field_4 & 2)
+            || object->FUN_00477690()->field_8->field_30 != field_30) {
+            remove_object(field_29c, n);
+            count--;
+        } else {
+            n++;
+        }
+    }
+    LS_00475810();
     field_5c->FUN_00573a20(a);
     return 1;
+}
+
+// The players whose view it has for a time (+0x3e): those whose time is over
+// gone
+void Class_00730a1c::LS_00475810()
+{
+    for (int i = 0; i < 16; i++)
+        if (field_2b0[i] > 0 && --field_2b0[i] == 0) {
+            field_3e &= ~(1 << i);
+            field_40 = ~field_3e;
+            for (int level = 0; level < 4; level++)
+                if (field_8[level])
+                    field_8[level]->field_22 = field_3e;
+        }
 }
 
 void Class_00730a1c::FUN_0046e2f0(Class_0072c744 *lab)
@@ -719,6 +793,14 @@ void Class_00730a1c::FUN_00471660()
     }
 }
 
+// The room an order's vehicle was given back, by its part's level too
+static __forceinline void free_room(Class_00730a1c *player, Type_0046b560 *order)
+{
+    player->field_114 -= order->field_38;
+    player->field_118[part_index(player, order->field_8)] -= order->field_38;
+    order->field_38 = 0;
+}
+
 // The last order of a number for a level's part taken back, and paid back
 void Class_00730a1c::FUN_00472070(int level, int number)
 {
@@ -730,31 +812,43 @@ void Class_00730a1c::FUN_00472070(int level, int number)
                 if (field_d8.field_4[i].field_18)
                     field_d8.field_4[i].field_8->FUN_004c90d0(field_d8.field_4[i].field_14,
                                                               field_d8.field_4[i].field_1c);
-                Type_0046b560 *order = &field_d8.field_4[i];
-                if (order->field_38 > 0) {
-                    field_114 -= order->field_38;
-                    field_118[part_index(this, order->field_8)] -= order->field_38;
-                    field_d8.field_4[i].field_38 = 0;
-                }
+                if (field_d8.field_4[i].field_38 > 0)
+                    free_room(this, &field_d8.field_4[i]);
                 field_d8.remove_at(i);
                 return;
             }
 }
 
+// How far a vehicle is from 0x1300 above its tile's ground, where the room
+// it takes is free again
+static __forceinline int way_up(Class_00730aec *vehicle)
+{
+    return DAT_0099c8b8[vehicle->field_24.field_2 >> 8][vehicle->field_24.field_0 >> 8]
+        - vehicle->field_24.field_4 + 0x1300;
+}
+
+static __forceinline int is_below(Class_00730aec *vehicle)
+{
+    return vehicle->field_24.field_4
+        < DAT_0099c8b8[vehicle->field_24.field_2 >> 8][vehicle->field_24.field_0 >> 8] + 0x1300;
+}
+
+// The room of some vehicles free again: at once, or after the ticks one
+// still low needs to get up at its speed
 void Class_00730a1c::FUN_004725e0(Class_0072b6fc *vehicle, int count, int speed)
 {
-    if (vehicle->field_24.field_4 < GROUND(vehicle->field_24) + 0x1300 && speed > 0) {
+    if (is_below(vehicle) && speed > 0) {
         Type_0046b560 order;
         order.FUN_0046b430();
         order.field_8 = vehicle->FUN_00477690();
+        order.field_34 = way_up(vehicle) / speed;
         order.field_38 = count;
-        order.field_34 = (GROUND(vehicle->field_24) - vehicle->field_24.field_4 + 0x1300) / speed;
-        add_order(&field_100, &order);
+        add(&field_100, &order);
         destruct(&order);
-        return;
+    } else {
+        field_114 -= count;
+        field_118[part_index(this, vehicle->FUN_00477690())] -= count;
     }
-    field_114 -= count;
-    field_118[part_index(this, vehicle->FUN_00477690())] -= count;
 }
 
 void Class_00730a1c::FUN_00472650(int a, int x, int y, int z, int angle, int number,
@@ -762,40 +856,48 @@ void Class_00730a1c::FUN_00472650(int a, int x, int y, int z, int angle, int num
 {
     for (int i = 0; i < field_ec.field_8; i++) {
         Type_0046b560 *order = &field_ec.field_4[i];
-        // one whose command is gone goes by who gave it alone
-        if (order->field_4 == 0 && orderer == order->field_c
-            || order->field_4 && x == order->field_4->field_10[0]
-                && y == order->field_4->field_10[1] && z == order->field_4->field_10[2]
-                && angle == order->field_4->field_10[3] << 6
+        if (order->field_4) {
+            if (x == order->field_4->field_10[0] && y == order->field_4->field_10[1]
+                && z == order->field_4->field_10[2] && angle == order->field_4->field_10[3] << 6
                 && number == order->field_4->field_1c && orderer == order->field_c) {
+                field_ec.remove_at(i);
+                return;
+            }
+        } else if (orderer == order->field_c) {
             field_ec.remove_at(i);
             return;
         }
     }
 }
 
-// The orders of a tick: the ticks left of those paid for; then once a second
-// each paid for if its part can, and sent once its ticks are over and there's
-// room (7 in all). One whose orderer has gone is dropped, and paid back.
+// The orders of a tick. First the vehicles on their way up (+0x100): one
+// whose ticks are over frees its room. Then each order is paid for if its
+// part can, its ticks counted, then those it has with its room taken; it's
+// sent once both are over and there's room (7 in all). One whose orderer has
+// gone is dropped, and paid back.
 void Class_00730a1c::FUN_00472760()
 {
-    int count = field_d8.field_8;
+    int count = field_100.field_8;
     int i;
-    for (i = 0; i < count; i++) {
-        Type_0046b560 *order = &field_d8.field_4[i];
-        if (order->field_18 && order->field_20 > 0)
-            order->field_20--;
+    for (i = 0; i < count;) {
+        Type_0046b560 *order = &field_100.field_4[i];
+        if (order->field_34 <= 0) {
+            free_room(this, order);
+            field_100.remove_at(i);
+            count--;
+        } else {
+            order->field_34--;
+            i++;
+        }
     }
-    if (field_128 > 0) {
-        field_128--;
-        return;
-    }
-    field_128 = 20;
+    count = field_d8.field_8;
     for (i = 0; i < count;) {
         Type_0046b560 *order = &field_d8.field_4[i];
         if (order->field_c && ((BYTE)~(order->field_c->field_4 >> 1) & 1)) {
-            if (order->field_18)
+            if (order->field_18 && order->field_4)
                 order->field_8->FUN_004c90d0(order->field_14, order->field_1c);
+            if (order->field_38 > 0)
+                free_room(this, order);
             field_d8.remove_at(i);
             count--;
             continue;
@@ -804,9 +906,26 @@ void Class_00730a1c::FUN_00472760()
             order->field_8->FUN_004c9110(order->field_14, order->field_1c);
             order->field_18 = 1;
         }
-        if (order->field_18 && order->field_20 <= 0 && field_114 + order->field_10 <= 6) {
+        if (order->field_18) {
+            if (order->field_20 > 0)
+                order->field_20--;
+            if (order->field_18 && order->field_20 <= 0 && order->field_34 > 0) {
+                if (order->field_38 == 0) {
+                    if (field_114 + order->field_10 <= 6) {
+                        order->field_38 = order->field_10;
+                        field_114 += order->field_10;
+                        field_118[part_index(this, order->field_8)] += order->field_10;
+                    }
+                } else if (--order->field_34 <= 0) {
+                    free_room(this, order);
+                }
+            }
+        }
+        if (order->field_18 && order->field_20 <= 0 && order->field_34 <= 0
+            && field_114 + order->field_10 <= 6) {
             if (!FUN_00472340(order->field_4, order->field_8, order->field_c, order->field_24,
-                              order->field_28, order->field_2c, order->field_30))
+                              order->field_28, order->field_2c, order->field_30)
+                && order->field_4)
                 order->field_8->FUN_004c90d0(order->field_14, order->field_1c);
             field_d8.remove_at(i);
             count--;
@@ -839,8 +958,8 @@ int Class_00730a1c::FUN_00473090(Class_0072c744 *building)
             Type_004127b0 position;
             int a;
             building->FUN_00434600(&position, &a);
-            if (((field_170->field_24.field_0 ^ position.field_0) & ~0xff) == 0
-                && ((field_170->field_24.field_2 ^ position.field_2) & ~0xff) == 0)
+            if (field_170->field_24.field_0 >> 8 == position.field_0 >> 8
+                && field_170->field_24.field_2 >> 8 == position.field_2 >> 8)
                 return 1;
         }
     }
@@ -874,6 +993,7 @@ Class_00730a1c *Class_00730a1c::FUN_0046b990()
     construct_array(&field_c4);
     construct_array(&field_d8);
     construct_array(&field_ec);
+    construct_array(&field_100);
     construct_array(&field_12c);
     field_144 = 0;
     field_170 = 0;
@@ -883,6 +1003,7 @@ Class_00730a1c *Class_00730a1c::FUN_0046b990()
         clear_position(position);
     for (i = 0; i < 20; i++)
         field_1ec[i] = 0;
+    construct_array(&field_29c);
     set_vftable(this, &vftable);
     Class_00735134 *research = (Class_00735134 *)FUN_006f32e0(sizeof(Class_00735134));
     field_58 = research ? research->FUN_005281c0() : 0;
@@ -892,6 +1013,8 @@ Class_00730a1c *Class_00730a1c::FUN_0046b990()
     field_3c = 0;
     WORD bits = field_30;
     field_42 = bits;
+    field_3e = 0;
+    field_40 = 0xffff;
     field_48 = field_44 = ~bits;
     field_46 = 0;
     field_70 = 0;
@@ -940,6 +1063,12 @@ Class_00730a1c *Class_00730a1c::FUN_0046b990()
     field_5c = made;
     field_28c = 1;
     field_290 = 1;
+    field_294 = 0;
+    field_298 = 0;
+    for (i = 0; i < 20; i++)
+        field_23c[i] = 0;
+    for (i = 0; i < 16; i++)
+        field_2b0[i] = 0;
     return this;
 }
 
@@ -971,13 +1100,16 @@ void Class_00730a1c::FUN_0046bdb0()
     for (i = 0; i < 4; i++)
         if (field_8[i])
             field_8[i]->FUN_004c7500(1);
+    field_29c.FUN_004d21f0();
     unit = &field_1ec[20];
     for (i = 20; i--; )
         let_go(*--unit);
-    drop_list(field_174);
+    if (field_174)
+        FUN_0056d130((Class_0072bcd4 **)&field_174);
     let_go(field_170);
     drop_list(field_144);
     field_12c.FUN_00474a60();
+    field_100.FUN_004747b0();
     field_ec.FUN_004747b0();
     field_d8.FUN_004747b0();
     field_c4.FUN_00474320();
@@ -1259,20 +1391,15 @@ void Class_00730a1c::FUN_004709e0(Class_0072b6fc *a)
 {
     Class_00730aec *object = a;
     if ((object->FUN_00404110() & 0x1040101) == 0x1040101) {
-        // with a vehicle that was ordered: if it was still low, only once
-        // it would have been up
-        if (object->field_24.field_4 < GROUND(object->field_24) + 0x1300
-            && object->field_10[0x7c / 4] > 0) {
+        // with a vehicle that was ordered: its room free once it would be up
+        if (is_below(a) && a->field_10[0x7c / 4]) {
             Type_0046b560 order;
             order.FUN_0046b430();
             order.field_8 = object->FUN_00477690();
-            order.field_34 = (GROUND(object->field_24) - object->field_24.field_4 + 0x1300)
-                / (object->field_10[0x7c / 4] * 2);
+            order.field_34 = way_up(a) / (a->field_10[0x7c / 4] * 2);
             order.field_38 = 1;
-            int index = field_100.field_8;
-            field_100.FUN_00474350(index + 1, -1, 1);
-            field_100.field_4[index].FUN_00474cd0(&order);
-            destruct(&order);
+            add(&field_100, &order);
+            order.FUN_0046b4e0(0);
             return;
         }
         field_114--;

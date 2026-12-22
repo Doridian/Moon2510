@@ -42,9 +42,10 @@ public:
     virtual Class_00730a1c *FUN_0046bc90(unsigned flags);  // the deleting destructor
     virtual void FUN_006ffb70();
     virtual void FUN_006ffb80();
-    // sets the number (+0x30), the race (+0x2c) and the name (+0x18), and
+    // sets the number (+0x30), the colour (+0x38), the race (+0x2c) and the name (+0x18), and
     // makes the parts in each level (Class_00733b90)
-    virtual int FUN_0046ce50(int bit, int race, int a, int b, const WCHAR *name);
+    virtual int FUN_0046ce50(int bit, int colour, int race, int a, int b,
+                             const WCHAR *name);
     virtual int FUN_0046df20(int a);
     virtual void FUN_0046df00(int a);
     virtual void FUN_0046d030(Class_0073a940 *level, int base);    // a part made for a level
@@ -59,7 +60,7 @@ public:
     void FUN_004733d0(int a, const char *name, int enabled);    // EnableBuilding's
     void FUN_00473510(int enabled);     // the military units limit on or off (+0x64)
     void FUN_00473520(int limit);       // the military units limit (+0x68)
-    int FUN_0062f630();                 // whether it's on (+0x64)
+    int LS_0054c0a0();                 // whether it's on (+0x64)
     int FUN_006320b0();                 // the military units limit (+0x68)
     Class_00733b90 *FUN_0046ded0(int level);    // its part in a level, by the level's index
     void FUN_00473630();                // 0x571440's, for every player, as a mission ends
@@ -104,8 +105,7 @@ public:
                                         // at it (0x434680's)
     int FUN_00473190(Class_0072c744 *building);     // 0x4346a0's: ticks
     Class_0073d150 *FUN_004735b0(int number);   // GetScriptUnit_467's
-    void FUN_00473530(int number, Class_0073d150 *object, int any);     // GetScriptUnit_468's;
-                                        // any: even one without bit 1
+    void LS_00475090(int number, Class_0073d150 *object, int a);    // GetScriptUnit_468's
     void LS_00473b60(Class_0072b6fc *vehicle);  // an order for a vehicle, without a command
     // A unit put into its special tab (AddUnitToSpecialTab's), at a place or
     // at the end (-1), or taken out
@@ -132,8 +132,7 @@ public:
     void FUN_00471870(Class_0072dd94 *command, Class_00733b90 *part);   // 0x124's, 0x125's
     void FUN_00472070(int level, int number);   // 0x126's: an order taken back
     void FUN_00472170(Class_0072b6fc *a, int b, int c, int d, int e);
-    void FUN_004725e0(Class_0072b6fc *a, int count, int speed);  // its vehicles
-                                        // gone: told at once, or once they'd have been up
+    void FUN_004725e0(Class_0072b6fc *a, int count, int speed);
     void FUN_00472650(int a, int x, int y, int z, int angle, int number,
                       Class_0073d150 *orderer);     // one on its way arrived
     int FUN_00472340(Class_0072dd94 *command, Class_00733b90 *part, Class_0073d150 *orderer,
@@ -160,6 +159,7 @@ public:
 
     // The research queue (src/research.cpp)
     void FUN_0046e170(int item);        // the item researched (AddResearch's): out of the queue
+    void LS_00470090(int item);         // 0x46e880, given a 0 of its own to count in
     void FUN_0046e880(int item);        // the item queued, after the ones it needs (0x116)
     void FUN_0046ea90(int item);        // the item out of the queue, paid back, and what needs it
     void FUN_0046ec50(int item);        // the item held, or let go on
@@ -213,15 +213,16 @@ public:
     WORD field_30;                      // the player's bit (0x46ce50 sets it): GetIFF's
     BYTE unknown_32[2];
     int field_34;                       // its number: its place in DAT_00767a6c
-    int field_38;                       // the same
+    int field_38;                       // its colour's number (0x46ce50's argument): its
+                                        // own at first
     // Other players by their bits (+0x30), as diplomacy (src/diplomacy.cpp)
     // keeps them: its allies, its friends (itself and its allies; each of
     // its parts has a copy, +0x24), the rest, its neutrals and its enemies
     // (all but itself at first). 0x58e140 and 0x58e100 test another
     // player's bit against the neutrals and the enemies.
     WORD field_3c;
-    WORD field_3e;
-    WORD field_40;                    // all bits at first
+    WORD field_3e;                      // the players whose view it has for a time (+0x2b0),
+    WORD field_40;                      // and the rest: all bits at first
     WORD field_42;
     WORD field_44;
     WORD field_46;
@@ -260,10 +261,11 @@ public:
     Class_00730a58 field_c4;            // money on its way (0x473630)
     Class_00730a68 field_d8;            // the vehicles ordered (0x472760)
     Class_00730a68 field_ec;            // and those on their way (0x472650)
-    Class_00730a68 field_100;         // more of them
+    Class_00730a68 field_100;           // those on their way up, or lost: the room they
+                                        // take until their +0x34 is over (0x4725e0)
     int field_114;                      // how many vehicles it waits for or has out,
     int field_118[4];                   // and by level (0x4725e0)
-    int field_128;                      // the ticks until 0x472760 looks again, from 20
+    int field_128;                      // 0 at first
     Class_00730a48 field_12c;           // its research queue: the order 0x116 adds to it
                                         // (FUN_004c96e0's 0x46e880)
     int field_140;                      // the queue's entry being researched, or -1
@@ -300,8 +302,8 @@ public:
     int field_290;                      // 0x58e280 sets it
     int field_294;
     int field_298;
-    Class_0072b384 field_29c;           // its units in the special tab
-    int field_2b0[16];                  // the ticks each player, by bit, still has its sight
+    Class_0072b384 field_29c;           // objects of its own, on the map (0x46df20)
+    int field_2b0[16];                  // the ticks each player's view is left (+0x3e)
 };
 
 // A level (0x1c4 bytes; constructor 0x55bae0, which 0x468bf0 calls before
@@ -606,8 +608,16 @@ public:
     void FUN_004ce2c0(Class_0072c744 *building);
     void FUN_004ce2e0(Class_0072b6fc *a, int b, int c, int d, int e);
     void FUN_004ce310(Class_0072b6fc *a, int count, int speed);
+    void LS_004d0bc0(int type, int enabled);    // a command enabled or not
+    void LS_004c9dd0();                 // the best shield there is for each of its units
     void FUN_004ce330(int a, int x, int y, int z, int angle, int number,
                       Class_0073d150 *orderer);
+    int LS_004d0ed0(int type);          // whether it's disabled
+    int LS_004d0f60(int type);          // whether it's enabled
+    void LS_004d0ff0(int type, BYTE percent);   // a building type's recycle percent, or all
+    int LS_004d1040(int type);
+    void LS_004d1070(BYTE percent);     // its units'
+    int LS_004d1080();
     void FUN_004cf5a0(Class_0072b6fc *a);
     int FUN_004cf5c0(Class_00733b90 *from, Class_00733b90 *to);
     // An object to the building of kind 8 that has it already, or the best
@@ -636,6 +646,8 @@ public:
     int FUN_004d03f0();                 // how many of its buildings are kinds 9, 0x1e, 0x1f
     int FUN_004d0520();                 // and 0xb, 0x1f, their +0x110 and +0x114 set
     int FUN_004d0640(int *money);       // whether it has money to send, and how much
+    // What a script lets it do (src/partlimits.cpp)
+    int LS_004d1090(int x, int y, int); // whether a tile is near a friend's starting place
 
     static const Vftable vftable;
 
@@ -701,11 +713,12 @@ public:
     Type_004c93a0 field_134;            // its record: money by reason, counts
     Class_0072bcd4 *field_280;          // more buildings (0x4cc640)
     int field_284;                      // whose turn it is (0x413240); 0 at first
-    Class_0072cd70 field_288;
-    BYTE field_2a0[0x25];             // 0x32 each at first
-    BYTE field_2c5;                   // the same
+    Class_0072cd70 field_288;           // the types of the commands disabled
+    BYTE field_2a0[0x25];             // what is recycled of a building, by type, in percent:
+                                      // 0x32 each at first
+    BYTE field_2c5;                   // and of a unit
     BYTE unknown_2c6[2];
-    int field_2c8;                    // 0x200 at first
+    int field_2c8;                    // 0x200 at first: tiles (0x4d1090)
 };
 
 // The number of the lowest bit set, or 0 (__stdcall)

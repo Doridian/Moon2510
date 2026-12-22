@@ -295,7 +295,7 @@ extern "C" int __stdcall FUN_0066b970(Class_0073b1bc *window, unsigned message, 
         button->FUN_0062ec80(meshes, 0, 3.2f, 0.0f, 0.0f, 0.0f, DAT_0073d12c * 0.5f);
         if (DAT_00746584) {
             Class_0073c668 *tip = new_tip();
-            DAT_00757544(&text, DAT_00a3d388 & MISSION_CHOOSE ? DAT_00752484 : DAT_00752470);
+            look_up_text(&text, DAT_00a3d388 & MISSION_CHOOSE ? DAT_00752484 : DAT_00752470);
             tip->FUN_0063a850(text.chars(), &rect, 1, 0, 0, 0);
             tip->field_70 = button;
             button->FUN_0062b4b0(tip);

@@ -229,11 +229,11 @@ struct Type_0047ae00 {
     int field_8;
     int field_c;                        // these three 0
     int field_10;                       // 1
-    Type_006fe590 field_14;             // its name
+    LSType_00715ff0 field_14;           // its name
     int field_18;                       // its parameter: a level's number, for one
-    Type_006fe590 field_1c;             // empty
+    LSType_00715ff0 field_1c;           // empty
     int field_20;                       // its key
-    Type_006fe590 field_24;             // what it does, if there's a text for it
+    LSType_00715ff0 field_24;           // what it does, if there's a text for it
 
     void FUN_0047ad00();                // the destructor
     Type_0047ae00 *FUN_0047ad60(const Type_0047ae00 *other);    // its operator =
@@ -254,11 +254,11 @@ struct Type_0047ae00 {
         field_8 = 0;
         field_c = 0;
         field_10 = 1;
-        DAT_00757544(&field_14, name);
+        look_up_text(&field_14, name);
         field_18 = parameter;
         field_20 = DAT_0075e91c[field_0];
         if (description)
-            DAT_00757544(&field_24, description);
+            look_up_text(&field_24, description);
     }
     Type_0047ae00 *FUN_0047ae00(unsigned flags);    // the deleting destructor
     __forceinline ~Type_0047ae00()

@@ -23,23 +23,81 @@ class Class_00730aec;
 class Class_0072b6fc;
 class Class_0072c744;
 
-// The vtables of the pages' arrays, and of the root their destructors end
+class Class_0073c668;
+class Class_0073ae94;
+struct Type_004e4970;
+
+// The pages' arrays' vtables with what goes with them, and of the root their destructors end
 // with (src/array.h): 0x72b6b0 is 0x72b6a0's base
 class Class_00733d90 {
 public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_00733d90 *FUN_00525550(unsigned flags);  // the deleting destructor
+
     static const Vftable vftable;
+
+    void FUN_00524c80();                // the destructor
+
+    Class_0073c668 * *field_4;        // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
 };
 class Class_00733ec0 {
 public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_00733ec0 *FUN_005254a0(unsigned flags);  // the deleting destructor
+
     static const Vftable vftable;
+
+    void FUN_00524c30();                // the destructor
+    void FUN_005259a0(int size, int grow, int release);     // MFC's SetSize
+
+    Class_0073ae94 * *field_4;        // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
 };
 class Class_00733eb0 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_00733eb0 *FUN_005255d0(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    void FUN_00524cf0();                // the destructor
+
+    const Type_004e4970 * *field_4;        // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+struct Type_00780ee4;
+class Class_007343a0 {
 public:
     static const Vftable vftable;
 };
 class Class_00734390 {
 public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00524800(Class_0073d078 *stream);   // read from a stream
+    virtual int FUN_005249e0(Class_0073d078 *stream);   // written to one
+    virtual Class_00734390 *FUN_00525610(unsigned flags);  // the deleting destructor
+
     static const Vftable vftable;
+
+    void FUN_00524d20(int size, int grow, int release);     // MFC's SetSize
+
+    Type_00780ee4 *field_4;             // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
 };
 
 // A page's array (0x14 bytes; the shape of MFC's CArray): the vtable tells
@@ -175,7 +233,7 @@ public:
     int field_10;                       // the step it grows by
 };
 
-typedef PageArray<Type_006fe590, Class_0072b690> Strings;       // counted strings
+typedef PageArray<LSType_00715ff0, Class_0072b690> Strings;       // counted strings
 typedef PageArray<int, Class_0072b6b0> Words;
 typedef PageArray<Class_0073ae94 *, Class_00733ec0> Meshes;     // counted
 typedef PageArray<Class_0073c668 *, Class_00733d90> Tips;       // counted
@@ -199,7 +257,7 @@ extern "C" const Type_004e4970 *__stdcall FUN_004e4970(Class_00730aec *object,
 extern "C" const Type_004e4970 *__stdcall FUN_004e4bd0(int id, Class_0073ae94 **meshes, int page);
 
 // An object's name, as the pages show it
-extern "C" void __stdcall FUN_004e1fd0(Class_0073d150 *object, Type_006fe590 *name);
+extern "C" void __stdcall FUN_004e1fd0(Class_0073d150 *object, LSType_00715ff0 *name);
 
 // Options of the interface's look, and what the pages keep of them
 extern "C" int DAT_0078144c;            // an arrow that can't be used is hidden, not greyed
@@ -314,7 +372,7 @@ public:
 
     Class_0073bd58 *field_94;           // the picture
     BYTE unknown_98[0xa0 - 0x98];
-    Type_006fe590 field_a0;
+    LSType_00715ff0 field_a0;
     BYTE unknown_a4[0xc4 - 0xa4];
     Class_0073b5e8 *field_c4;           // the first bar
     int field_c8;
@@ -336,7 +394,7 @@ public:
     BYTE unknown_148[0x14c - 0x148];
     Tips field_14c;                     // their tips
     Words field_160;
-    PageArray<Type_006fe590, Class_00730a00> field_174;
+    PageArray<LSType_00715ff0, Class_00730a00> field_174;
     PageArray<int, Class_00733d80> field_188;
     int field_19c;                      // whether it's wider than it's tall
     BYTE unknown_1a0[4];
@@ -381,9 +439,9 @@ static __forceinline void destruct_meshes(Class_0073ae94 **meshes, int count)
 
 // A string made and let go of by the compiler: an argument of a call (empty,
 // for an item without that text), or a function's
-struct Text : public Type_006fe590 {
+struct Text : public LSType_00715ff0 {
     __forceinline Text() { init(); }
-    __forceinline Text(const char *text) { make(text); }
+    __forceinline Text(const WCHAR *text) { make(text); }
     __forceinline ~Text()
     {
         release();
@@ -405,10 +463,10 @@ public:
     virtual int FUN_0071f1df();                 // the items have names
     virtual int FUN_0071f1df_s42();             // a second text (field_e8)
     virtual int FUN_0071f1df_s43();             // and a line of their tips for it
-    virtual void FUN_0071f1df_s44(Type_006fe590 *text, Type_006fe590 *line);   // that line
+    virtual void FUN_0071f1df_s44(LSType_00715ff0 *text, LSType_00715ff0 *line);   // that line
     virtual int FUN_0071f1df_s45();             // a third text (field_fc)
     virtual int FUN_0071f1df_s46();
-    virtual void FUN_0071f1df_s47(Type_006fe590 *text, Type_006fe590 *line);
+    virtual void FUN_0071f1df_s47(LSType_00715ff0 *text, LSType_00715ff0 *line);
     virtual int FUN_0071f1df_s48();
     virtual int FUN_0071f1df_s49();             // their buttons stay pressed
     virtual int FUN_0071f1df_s50();             // and turn on and off
@@ -434,8 +492,8 @@ public:
     Class_00733da8 *FUN_004e4fe0();     // the constructor
     Class_00733da8 *FUN_004e5270(unsigned flags);   // slot 0, the deleting destructor
     void FUN_004e52a0();                // the destructor
-    int FUN_004e5550(Class_0073b520 *tabs, int index, Type_006fe590 *name,
-                     Type_006fe590 *name_short);     // made
+    int FUN_004e5550(Class_0073b520 *tabs, int index, LSType_00715ff0 *name,
+                     LSType_00715ff0 *name_short);     // made
     int FUN_004e5790(const RECT *rect); // its arrows made, and the room counted
     int FUN_004e6000(int x, int y, unsigned keys);  // slot 16: dragged with the right button
     void FUN_004e62e0();                // its tips made again, or closed
@@ -451,10 +509,10 @@ public:
     void FUN_004e8560(int first);       // moved to an item
     void FUN_004e86a0();                // emptied, to be filled again
     void FUN_004e8a80();                // its controls made again
-    int FUN_004ea200(Type_006fe590 *name, Type_006fe590 *second, Type_006fe590 *third,
-                     Type_006fe590 *tip, int value, int value_2);   // an item added: its index
-    void FUN_004ec680(int index, Type_006fe590 *text);  // its third text changed
-    void FUN_004ec280(int index, Type_006fe590 *text);  // the line of its tip
+    int FUN_004ea200(LSType_00715ff0 *name, LSType_00715ff0 *second, LSType_00715ff0 *third,
+                     LSType_00715ff0 *tip, int value, int value_2);   // an item added: its index
+    void FUN_004ec680(int index, LSType_00715ff0 *text);  // its third text changed
+    void FUN_004ec280(int index, LSType_00715ff0 *text);  // the line of its tip
     void FUN_004eccd0(int index, int whole, int left);  // an item being made: its bar
     void FUN_004ed0d0();                // none being made: the bar gone
     void FUN_004ed3c0();                // its tips closed
@@ -645,7 +703,7 @@ public:
     void FUN_004ee710();                // and the counts of what's being built
 
     // Its slots
-    static void __stdcall FUN_004ee630(Type_006fe590 *text, Type_006fe590 *line);   // 44
+    static void __stdcall FUN_004ee630(LSType_00715ff0 *text, LSType_00715ff0 *line);   // 44
     int FUN_004ee660(int index, int twice);     // 52: that building chosen, to be placed
     int FUN_004ee690(int index);        // 53: one being built given up
     float FUN_004ee6d0();               // 54
@@ -777,7 +835,7 @@ public:
     float FUN_004f61d0();               // 54
     const Type_004e4970 *FUN_004f61e0(int index, Class_0073ae94 **meshes);  // 55
 
-    void count_text(Type_006fe590 &text, int next, int all);    // inline (src/pages.cpp)
+    void count_text(LSType_00715ff0 &text, int next, int all);    // inline (src/pages.cpp)
 
     int field_25c;
     PageArray<int, Class_0072b6a0> field_260;   // the records' ids
@@ -802,7 +860,7 @@ public:
     void FUN_004f6c50();                // filled again
     void FUN_004f74e0(int index, Class_0073ae94 **meshes, const Type_004e4970 **look);
                                         // a command's meshes
-    void FUN_004f72a0(int index, Type_006fe590 *name, Type_006fe590 *cost); // and its texts
+    void FUN_004f72a0(int index, LSType_00715ff0 *name, LSType_00715ff0 *cost); // and its texts
 
     // Its slots
     int FUN_004f6c40();                 // 34: its kind
