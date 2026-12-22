@@ -635,6 +635,8 @@ extern "C" Class_0073c8d0 *__stdcall LS_0066c120(Class_0073c8d0 *control);  // t
 // against those they're laid out for
 extern "C" float DAT_00a3d2dc;
 extern "C" float DAT_00a3d2e0;
+extern "C" float DAT_009dcfc4;          // the screen's height and width themselves
+extern "C" float DAT_009dcfc8;
 __forceinline void to_pixels(RECT &rect)
 {
     rect.left = (int)(rect.left * DAT_00a3d2e0);

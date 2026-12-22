@@ -508,7 +508,7 @@ class Class_0073b744;
 class Class_0073c3d4 : public Class_0073b8b0 {
 public:
     int FUN_00635590(const RECT *rect, Class_0073c8d0 *window, Class_0073b744 *box, int shown,
-                     int disabled, int a, Class_0073c898 *look);    // made
+                     int disabled, int a, int b, int c, Class_0073c898 *look);  // made
     Class_0073c8d0 *FUN_00635610();                 // slot 6: the combo box
     int FUN_00635620(int x, int y, int keys);       // slot 17
     int FUN_00635650(int key, int keys);            // slot 23
