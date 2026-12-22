@@ -263,13 +263,10 @@ def resolve(name: str, imports: dict[str, int], named: dict[str, int]) -> int | 
     if plain in named:
         return named[plain]
     # FUN_/DAT_ names (one in several of a class's slots has the slot after it),
-    # and Class_<vtable>::vftable: the class's vtable itself
-    m = re.search(r"_([0-9a-fA-F]{8})(?:_s\d+|::vftable)?$", plain)
-    if m:
-        a = game.here(int(m.group(1), 16))
-        if a is not None and fcompare.IMAGE[0] <= a < fcompare.IMAGE[1]:
-            return a
-    return None
+    # and Class_<vtable>::vftable: the class's vtable itself; LS_, LSDAT_, LSClass_
+    # the same by Lost Souls' addresses
+    a = game.named(plain)
+    return a if a is not None and fcompare.IMAGE[0] <= a < fcompare.IMAGE[1] else None
 
 
 def vtable_slots() -> dict[int, int]:

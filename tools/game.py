@@ -74,6 +74,20 @@ def here(address: int) -> int | None:
     return address if THIS is FIRST else pairs().get(address)
 
 
+def named(name: str) -> int | None:
+    """The address in a plain name of src/'s, in the game the tools work on:
+    FUN_x, DAT_x, Class_x::FUN_y, Class_x::vftable, FUN_x_s12 (one function in
+    several of a class's slots) carry the first game's, LS_x, LSDAT_x and
+    LSClass_x Lost Souls' own. None if there's none in it, or no pair."""
+    m = re.search(r"(\w*)_([0-9a-fA-F]{8})(?:_s\d+|::vftable)?$", name)
+    if m is None:
+        return None
+    a = int(m.group(2), 16)
+    if re.fullmatch(r"(?:thunk_)?LS(?:FUN|DAT|Class|Type)?", m.group(1)):
+        return a if NAME == "lostsouls" else None
+    return here(a)
+
+
 def missing() -> str:
     """What to say when the executable isn't there."""
     make = "make import" if THIS is FIRST else f"MOON_GAME={NAME} make import"

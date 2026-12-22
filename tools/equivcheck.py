@@ -1981,11 +1981,16 @@ def use_tree(tree: Path) -> None:
     hook) instead of this one's; the results still go to this one's build/."""
     global SRC, HINTS
     SRC = tree / "src"
-    hook.OBJ = tree / "build" / "hook" / "obj"
-    hook.TABLE = tree / "config" / "hooks.tsv"
-    if (tree / "config" / "equivcheck.tsv").exists():
-        HINTS = tree / "config" / "equivcheck.tsv"
-    symbols.SYMBOLS = tree / "config" / "symbols.tsv"
+    hook.OBJ = tree / game.THIS.build.relative_to(ROOT) / "hook" / "obj"
+    config = tree / game.CONFIG.relative_to(ROOT)
+    hook.TABLE = config / "hooks.tsv"
+    if (config / "equivcheck.tsv").exists():
+        HINTS = config / "equivcheck.tsv"
+    symbols.SYMBOLS = config / "symbols.tsv"
+
+
+ADDRESS_NAME = re.compile(r"(?:FUN|\bLS)_[0-9a-f]{8}$")      # a function whose address is in its name
+FIRST_NAME = re.compile(r"FUN_([0-9a-f]{8})$")              # the first game's
 
 
 def pick(args: argparse.Namespace) -> list[tuple[int, str, str, Path, int]]:
@@ -1993,17 +1998,33 @@ def pick(args: argparse.Namespace) -> list[tuple[int, str, str, Path, int]]:
     rows = hook.load_table()
     want = set(args.function)
     if want:
-        chosen = [r for r in rows if r[1] in want or r[1].split("::")[-1] in want
-                  or f"{r[0]:08x}" in {w.lower().removeprefix("0x").zfill(8) for w in want}]
+        # an address: this game's or, when none of ours is there, the first game's
+        numbers = {int(w, 16): w for w in want if re.fullmatch(r"(?:0[xX])?[0-9a-fA-F]{1,8}", w)}
+        ours = {a: n for n in where if ADDRESS_NAME.search(n) and (a := game.named(n)) is not None}
+        ours.update({a: n for a, n, _ in rows})
+        if game.THIS is not game.FIRST:
+            first = {int(m.group(1), 16): n for n in where if (m := FIRST_NAME.search(n))}
+            first.update({a: n for a, n, _ in hook.read_table(game.FIRST.config / "hooks.tsv")})
+            for a, w in numbers.items():
+                if a in ours:
+                    also = f" (the first game's {a:08x} is {first[a]}: by name)" if a in first else ""
+                    print(f"equivcheck: {w} is {game.NAME}'s address of {ours[a]}{also}")
+                elif a in first:
+                    at = {n: x for x, n in ours.items()}.get(first[a])
+                    where_now = "without a pair" if at is None else f"{at:08x} in {game.NAME}"
+                    print(f"equivcheck: {w} is the first game's address of {first[a]}, {where_now}")
+                    want.add(first[a])
+        chosen = [r for r in rows if r[1] in want or r[1].split("::")[-1] in want or r[0] in numbers]
         listed = {r[1] for r in chosen}
         # a function of ours that isn't in the table yet: the address is in its name
         for name in where:
-            m = re.search(r"FUN_([0-9a-f]{8})$", name)
-            at = game.here(int(m.group(1), 16)) if m else None
-            if m and at is not None and name not in listed and ({name, name.split("::")[-1], m.group(1)} & want):
+            at = game.named(name) if ADDRESS_NAME.search(name) else None
+            if at is not None and name not in listed and ({name, name.split("::")[-1]} & want or at in numbers):
                 chosen.append((at, name, "?"))
         got = {k for r in chosen for k in (r[1], r[1].split("::")[-1], f"{r[0]:08x}")}
-        lost = [w for w in args.function if w not in got and w.lower().removeprefix("0x").zfill(8) not in got]
+        lost = [w for w in args.function if w not in got and w not in numbers.values()]
+        lost += [w for a, w in numbers.items() if f"{a:08x}" not in got
+                 and (game.THIS is game.FIRST or first.get(a) not in got)]
         if chosen and lost:
             print(f"equivcheck: not in config/hooks.tsv or src/: {' '.join(lost)}")
         if not chosen:
@@ -2014,10 +2035,10 @@ def pick(args: argparse.Namespace) -> list[tuple[int, str, str, Path, int]]:
         chosen = []
         for name, obj in where.items():
             if obj.stem == stem:
-                m = re.search(r"FUN_([0-9a-f]{8})$", name)
+                at = game.named(name) if ADDRESS_NAME.search(name) else None
                 if name in by_name:
                     chosen.append(by_name[name])
-                elif m and (at := game.here(int(m.group(1), 16))) is not None:
+                elif at is not None:
                     chosen.append((at, name, "?"))
         if args.status:
             chosen = [r for r in chosen if r[2] in args.status.split(",")]
