@@ -6480,6 +6480,7 @@
 00609bc0	006148e0	func	calls+data+order	100
 00609c10	00614930	func	bytes+strings+calls+data+order	100
 00609d70	00614a90	func	calls+data+order	60
+0060a2b0	00614fd0	func	read	100
 0060a5f0	00615300	func	calls+data+order	100
 0060a620	00615330	func	calls+data+order	100
 0060a630	00615340	func	calls+data+order	58
