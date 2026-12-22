@@ -6,8 +6,9 @@ The game links zlib 1.1.3 built from source with its own compiler
 fetch it (pinned sha256) into build/zlib/, compile each file with the flags
 below through tools/vc6.sh, and compare every function config/symbols.tsv
 names in the zlib region (tools/fcompare.py). Every one whose evidence
-says "matches byte for byte" must match; the others are the newer
-compiler's layouts (12.00.8447) and are reported as equivalents.
+says "matches byte for byte" must match: all 39 of the first game's. The
+others, in Lost Souls, are its newer compiler's (docs/LOSTSOULS.md, "The
+compiler"), and are reported as equivalents.
 
   --flags "..."   other cl flags, to try alternatives
 """
@@ -31,8 +32,9 @@ SHA256 = "cae5847bc0e1cf113d3f70d037400da3e47c2e2b7b1c96b0b08447a5fbb906f4"
 FILES = ["adler32", "deflate", "infblock", "infcodes", "inffast", "inflate",
          "inftrees", "infutil", "trees", "zutil"]
 # /O2 /Oy-: optimised, frame pointers kept. /Gz: __stdcall by default, which
-# zlib's own helpers have in the game. ZLIB_DLL with _WINDOWS: its exports WINAPI.
-FLAGS = "/nologo /c /W3 /O2 /Oy- /Gz /DZLIB_DLL /D_WINDOWS /DWIN32"
+# zlib's own helpers have in the game. /Ob2: any suitable function is inlined,
+# as init_block is in _tr_init (the game's own code is /Ob1). ZLIB_DLL with _WINDOWS: its exports WINAPI.
+FLAGS = "/nologo /c /W3 /O2 /Ob2 /Oy- /Gz /DZLIB_DLL /D_WINDOWS /DWIN32"
 
 
 def fetch(dest: Path, who: str = "zlib-check") -> Path:
