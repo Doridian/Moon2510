@@ -27,8 +27,24 @@ public:
     int FUN_00669b80(int x, int y, int keys);   // slot 17
     int FUN_00669d50(int x, int y, int keys);   // slot 16
     int FUN_00669ea0(int x, int y, int keys);   // slot 18
+    int FUN_00669fe0(int focus);        // slot 26: without it, the menus are closed
 
+    // An item as its constructor makes it: of no menu, without a text
+    __forceinline void construct_item()
+    {
+        FUN_0065efc0();
+        field_38.field_0 = 0;
+        field_38.init();
+        set_vftable(this, &Class_0073c9f8::vftable);
+    }
+    __forceinline void set_up(Class_0073ca8c *menu, DWORD bits, int id, const char *key,
+                              DWORD more = 0);
+    __forceinline SIZE size(Class_0073c898 *look);
     __forceinline Class_0073ca8c *root();       // the outermost menu it's in
+
+    __forceinline DWORD is_open() const { return field_34 & 0x8000; }
+    __forceinline bool is_line() const { return (field_34 & 0x20000) != 0; }
+    __forceinline bool is_shown() const { return !(field_34 & 0x4000); }
 
     // Bits of its set or cleared, and drawn again if that's a change
     __forceinline void set_bits(DWORD bits)
@@ -81,6 +97,20 @@ public:
 class Class_0073ca8c : public Class_0073c9f8 {
 public:
     Class_0073ca8c *FUN_0066a240(unsigned flags);   // slot 0: the deleting destructor
+    Class_0073ca8c *FUN_0066a300(HMENU menu);       // the constructor
+    // Its items made again, of one of Windows' menus and those in it
+    int FUN_0066a3d0(HMENU menu);
+    // An item put in at an index, or at the end by -1: its bits as AppendMenu has
+    // them, with 0x10 the menu it is, which this one takes over, else its id
+    int FUN_0066a6a0(unsigned index, unsigned bits, unsigned item, const char *key);
+    int FUN_0066a5d0();                 // slot 33: its items closed too
+    // Slot 34: the bar's items side by side, a menu's in columns
+    int FUN_0066ab10(RECT *rect, unsigned where, Class_0073c898 *look);
+    // How many items from this one on a column of this height has
+    int FUN_0066aec0(int index, unsigned where, int height);
+    // Where its items go, by changing where's bits, and how wide a column is: the
+    // height there is, or -1 when they don't fit
+    int FUN_0066afa0(unsigned *where, int *width);
     // Shown: its place, set to what it takes, and who's told of what's chosen
     int FUN_0066aa70(RECT *rect, int (__stdcall *procedure)(Class_0073b1bc *window,
                                                             unsigned message, int id, int param),
@@ -97,6 +127,9 @@ public:
     void FUN_0066b630(Class_0073c9f8 *item);    // slot 36
 
     __forceinline void show_items();
+    __forceinline void close_items();
+    __forceinline void construct_items();
+    __forceinline Class_0073ca8c *construct_menu(HMENU menu);
 
     static const Vftable vftable;
 
