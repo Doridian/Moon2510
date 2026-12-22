@@ -69,7 +69,7 @@ struct Type_0043bf80 {
     int field_c8;                       // an entry: a kind with 0x10101 sets its +0x1b8
     BYTE unknown_cc[4];
     int field_d0;                       // an entry: what its commands 0x21 and 0x22 build
-    BYTE unknown_d4[0xd8 - 0xd4];
+    int field_d4;                       // the look of the tunnels it digs, the first of four
     unsigned field_d8;                  // whether it can do what its command 0x24 asks (0x44c040)
     int field_dc;                       // how much a step of the work 4 levels, in 256ths
     int field_e0;                       // how much a step changes a corner by
