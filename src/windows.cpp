@@ -338,6 +338,9 @@ int Class_0073b1bc::FUN_00629420(int (__stdcall *procedure)(Class_0073b1bc *dial
     if (field_6c & 0x200000 && DAT_00745420 < 4)
         FUN_00652cd0(!(field_6c & SLIDING) && !(field_6c & 0x4000));
     field_5c |= 0x20;
+    // One that doesn't slide in is there at once
+    if (!(field_6c & 0x40000) && field_6c & 0x8000)
+        FUN_0062aff0(0x14, field_4c_result, 0);
     return 1;
 }
 
@@ -436,20 +439,24 @@ int Class_0073b1bc::FUN_00629e80(const RECT *place, int *upright)
         least = place->bottom;
         edge = 0;
     }
-    if (is_free(1) && DAT_00a3d23c - place->top < least
-        && (*upright == -1 || *upright == 1)) {
-        least = DAT_00a3d23c - place->top;
-        edge = 1;
+    if (is_free(1)) {
+        int left = (int)DAT_009dcfc4 - place->top;
+        if (left < least && (*upright == -1 || *upright == 1)) {
+            least = left;
+            edge = 1;
+        }
     }
     if (is_free(2) && place->right < least
         && (*upright == -1 || *upright == 2)) {
         least = place->right;
         edge = 2;
     }
-    if (is_free(3) && DAT_00a3d238 - place->left < least
-        && (*upright == -1 || *upright == 3)) {
-        least = DAT_00a3d238 - place->left;
-        edge = 3;
+    if (is_free(3)) {
+        int left = (int)DAT_009dcfc8 - place->left;
+        if (left < least && (*upright == -1 || *upright == 3)) {
+            least = left;
+            edge = 3;
+        }
     }
     switch (edge) {
     case 0:

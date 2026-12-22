@@ -206,7 +206,7 @@ public:
     void FUN_00507b20(const Type_004b9770 *design); // a design's picture
     // Its bars and texts: hit points and shields, and what its equipment adds up to
     void FUN_00507c10(int shown, int a, int b, int c, int d);
-    void FUN_00508300(int shown, int a, int b, int c, int d);
+    void FUN_00508300(int shown, int a, int b, int c, int d, int e);
     void FUN_00508bb0(int shown, int cost);     // the cost shown, or not
     void FUN_00508d70(int shown, int time);     // and the time
     void FUN_00509090();                // the buttons that add and change
@@ -297,7 +297,7 @@ public:
     // A unit's state shown, or none
     __forceinline void show_state(int shown, const LSType_00715ff0 &text)
     {
-        Class_0073badc *control = (Class_0073badc *)FUN_0062a140(0x6026);
+        Class_0073badc *control = (Class_0073badc *)FUN_0062a140(0x6028);
         if (control) {
             if (shown) {
                 control->FUN_0062b3e0(5);
@@ -417,13 +417,13 @@ __forceinline void Class_00734658::model_buttons()
         return;
     }
     if (field_260 > 0)
-        set_button(0x6037, 1);
+        set_button(0x6039, 1);
     else
-        set_button(0x6037, 0);
+        set_button(0x6039, 0);
     if (DAT_00780e18.field_8 - field_260 <= field_274)
-        set_button(0x6038, 0);
+        set_button(0x603a, 0);
     else
-        set_button(0x6038, 1);
+        set_button(0x603a, 1);
 }
 
 // Its tabs' pages (0x274 bytes; kind 11), of the production's records
@@ -1162,7 +1162,9 @@ public:
 
     Class_00734e68 *FUN_0051b1e0(Class_00734e4c *parts);    // the constructor
     Class_00734e68 *FUN_0051b2a0(unsigned flags);   // the deleting destructor
-    void FUN_0051b3c0(Class_0073b520 *tabs, int index, int kind);   // made, a page of the tabs
+    int FUN_0051b3c0(Class_0073b520 *tabs, int index, int kind);    // made, a page of the tabs
+    void FUN_0051f460(int *top, int *height);   // where its first line is, and how high each
+    void FUN_0051f5f0();                // its names, its texts and its bars made
     int FUN_0051ef10();                 // its kind
     int FUN_0051ef20(unsigned message, int a, int b);   // a message: whether it's done with
     void FUN_0051f080();                // the time passed, the numbers grown
@@ -1177,17 +1179,22 @@ public:
         field_108 = 0;
     }
 
-    BYTE unknown_94[4];
+    int field_94;                       // which page: 0 the summary, 1 the money, 2 the units,
+                                        // 3 and 4 who destroyed whose units and buildings
     Class_00734e4c *field_98;           // the parts
     Class_00734f00 field_9c;            // the lines
     Class_0072b6a0 field_b0;
     Class_0072b6a0 field_c4;            // the greatest number of each line that's shown
-    BYTE unknown_d8[4];
+    int field_d8;                       // 1 if its columns are no wider than they need
     Controls field_dc;   // the texts
     Controls field_f0;   // and the bars
     int field_104;                      // 1 while the numbers grow
     __int64 field_108;                  // the clock when they began to, 0 at first
 };
+
+// A player's picture shown in a window (__stdcall; src/statisticspages.cpp)
+extern "C" void __stdcall FUN_0051abb0(const Type_004c93a0 *part, Class_0073b1bc *window,
+                                       const RECT *where);
 
 // The statistics (0xb0 bytes; kind 20)
 class Class_00734db4 : public Class_0073b1bc {
@@ -1203,6 +1210,27 @@ public:
     Class_00734d1c *field_90;           // the picture behind, held
     Class_0073b520 *field_94;           // the tabs
     Class_00734e4c field_98;            // the parts
+};
+
+// --- a campaign chosen (src/campaignpage.cpp) --------------------------------
+
+// The campaigns of a kind to choose from (0xd8 bytes; kind 24; resources 0xa5 and 0x3cae
+// with descriptions)
+class Class_00735054 : public Class_0073b1bc {
+public:
+    static const Vftable vftable;
+
+    Class_00735054 *FUN_00524050();     // the constructor
+    Class_00735054 *FUN_005240d0(unsigned flags);   // the deleting destructor
+    int FUN_00524360();                 // its kind
+    void FUN_005245e0();                // its title and its list filled
+
+    Class_00734d1c *field_90;           // the picture behind, held
+    int field_94;                       // 1 the campaigns, 0 the tutorials
+    Class_00730a00 field_98;            // their files,
+    LSClass_0074faa4 field_ac;          // their titles
+    LSClass_0074faa4 field_c0;          // and their descriptions
+    Type_006fe590 field_d4;             // the one chosen, started once it's closed
 };
 
 // --- a game saved or loaded (src/savedialog.cpp) ----------------------------

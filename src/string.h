@@ -376,6 +376,8 @@ public:
     LSType_00715ff0 *LS_00716ca0(LSType_00715ff0 *out, int count);
     LSType_00715ff0 *LS_00716d20(LSType_00715ff0 *out, int count);
     int LS_00716da0(WCHAR c, int start);
+    void LS_00716b00();                     // the spaces before it taken off,
+    void LS_00716b70();                     // and after it
 
     Type_006fe590 *LS_00717cd0(Type_006fe590 *out) const;    // as bytes in the code page, into out
 
