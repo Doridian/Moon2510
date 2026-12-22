@@ -86,6 +86,17 @@ struct Type_004b9770 {
 
     Type_004b9770 *FUN_004b9770();      // the constructor: empty
     Type_004b9770 *FUN_004b97c0(const Class_00732cc0 *record);  // from a record
+    Type_004b9770 *FUN_00503460(const Type_004b9770 *other);    // operator =, out of line
+    __forceinline void operator=(const Type_004b9770 &other)
+    {
+        field_0 = other.field_0;
+        field_4 = other.field_4;
+        field_8 = other.field_8;
+        for (int i = 0; i < 4; i++)
+            field_18[i] = other.field_18[i];
+        share(field_68, other.field_68);
+        field_6c = other.field_6c;
+    }
 
     int field_0;                        // the entry it's built on, or -1
     int field_4;                        // the shield's (Class_00732cc0's +0x18)

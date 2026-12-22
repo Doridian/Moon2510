@@ -1672,8 +1672,8 @@ but for 0x517740, 0x517b10, 0x519940 and 0x522e10, which call 0x6fe4d0 with
 another ecx, which it doesn't read, and 0x519e40, for which the emulator doesn't fill a
 string.
 
-Not done: the construction's lists, models and pages (0x4f83d0 to 0x50b4f0
-but for the above), the lines' controls (0x50ec70, 0x50f9a0), the tree's
+Not done: the larger half of the construction ("The construction's designs"
+below lists it), the lines' controls (0x50ec70, 0x50f9a0), the tree's
 making and drawing (0x511690, 0x511940, 0x512ed0, 0x513f50, 0x5158e0), the
 statistics' pages made (0x51a040, 0x51a880, 0x51b3c0, 0x51f460, 0x51f5f0),
 the save dialog's lists (0x520a70, 0x5210b0, 0x521530, 0x521ea0), and the
@@ -2707,6 +2707,43 @@ has its procedure, and what ends the credits.
   0x6250d0, 0x6253a0), the credits (0x625620, 0x6259f0, 0x626090, 0x626560,
   0x626590), and 0x624110 to 0x624240, an array's small functions in another
   compiler's code.
+
+### The construction's designs
+
+`src/design.cpp` (102) has what the construction (`Class_00734658` in
+`src/dialog.h`) does with a design, `Type_004b9770` in `src/production.h`:
+the object, its equipment's places, a script and a name.
+
+- The design is `field_188`. Its cost, its time and what its parts add up to
+  are shown again as it changes (0x507b20, 0x509090, 0x508d70). 0x4fee80
+  finds whether it differs from the player's record it began as, by its
+  parts, its script and its name; the button that changes the record is
+  enabled by that.
+- 0x4fdf80 is that button: a new design is added (0x504010), or put in the
+  record's place (0x504590). With nothing changed, the one chosen is
+  scrolled to.
+- 0x503ba0 finds a record in the pages and shows its page with it chosen;
+  0x5066c0 empties the dialog; 0x506420 lists the scripts a kind of unit can
+  be given, with the one it has chosen.
+- 82 of the functions let go of a string or an array when the game ends. The
+  strings of functions that aren't ours yet are together at the file's start.
+
+The models, five more functions in `src/construction.cpp`: scrolled back,
+forward and to one (0x4fe4f0, 0x4fe720, 0x4fe970), one chosen (0x4ff070),
+and all the lists' controls closed (0x5076a0). The one chosen stays pressed
+wherever it's scrolled to, and with it those of the same make.
+
+100 of the 107 match. The 7 equivalents were run beside the original's code
+and agree. 0x4fdf80 is written but left out: the emulator reached 18% of its
+blocks, and no replay calls it.
+
+Not done, with it 29 functions, 55 KB: the dialog made (0x4fb020, 11 KB) and its
+procedure (0x4f83d0), 0x504010 and 0x5047f0 behind its buttons, a part put in
+the design (0x501c40), a unit or a record shown (0x502ef0, 0x503800), the
+models shown (0x5058d0), the pages filled (0x50a480, 0x50a7b0, 0x50aed0), and
+0x4f9040, 0x4f95f0, 0x4f9da0, 0x4fa240, 0x4ff290, 0x4ff840, 0x500970,
+0x500ce0, 0x501470, 0x505000, 0x505480, 0x505db0, 0x506b10, 0x507c10,
+0x508300, 0x509890 and 0x509c50.
 
 ## Not yet
 
