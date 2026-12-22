@@ -45,8 +45,13 @@ The games:
             trace goes on from the save's tick
   savelc    the campaign's base, saved and loaded the same way (its script,
             its briefings and its other levels are in the save)
+  ui        the skirmish again, played through its interface: the mouse and the
+            keyboard of config/replay/ui.input.tsv, given by the hook DLL
+            frame by frame (tools/inputs.py; docs/HOOK.md, "Input"), with a
+            frame to each tick. What the interface shows is in the ticks'
+            hashes, and in build/replay/ui-ours.input.log as it changes
 
-For the last two `check` compares the traces before and after the load, and
+For save and savelc `check` compares the traces before and after the load, and
 the saved games: the harness's and the game's own, kept in build/replay/.
 Their bytes differ from run to run (compare_saves), so the original's run of
 the check before is the baseline: ours may only differ where that does.
@@ -88,6 +93,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import inputs  # noqa: E402
 import trace  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -129,7 +135,8 @@ SETUP = {
 }
 SETUP["save"] = SETUP["skirmish"]
 SETUP["savelc"] = SETUP["lc"]
-SKIRMISHES = ("skirmish", "save")   # the games on the skirmish's menus: no briefings
+SETUP["ui"] = SETUP["skirmish"]
+SKIRMISHES = ("skirmish", "save", "ui")     # the games on the skirmish's menus: no briefings
 GAMES = tuple(SETUP)
 START_NEW = (187, 59)           # a campaign's menu: Start new game
 TUTORIAL = (187, 117)           # and Tutorial
@@ -449,6 +456,21 @@ def campaign_menus(key: str, button: tuple[int, int] = START_NEW) -> None:
     until_changed("the campaign menu's button", PANEL, lambda: at(*button), 20000)
 
 
+def input_args(game: str) -> list[str]:
+    """run.py start's arguments for a game with input by frame
+    (config/replay/GAME.input.tsv), written for the hook DLL; or none. Its saved
+    games are cleared away: an earlier run's would be in the dialogs' lists."""
+    path = ORDERS / f"{game}.input.tsv"
+    if not path.exists():
+        return []
+    try:
+        inputs.write(inputs.read_tsv(path), scratch("input.bin"))
+    except inputs.InputError as e:
+        raise ReplayError(str(e)) from None
+    shutil.rmtree(run_dir() / "out" / "Players", ignore_errors=True)
+    return ["--pin", "clock", "--input", str(scratch("input.bin"))]
+
+
 def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
               orders: list[Order] | None = None, record: Path | None = None,
               calls: Path | None = None) -> None:
@@ -469,6 +491,7 @@ def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
         start += ["--record", str(record)]
     if calls:
         start += ["--calls", str(calls)]
+    start += input_args(game)
     start += START_ARGS
     run(*start)
     try:
@@ -777,8 +800,8 @@ def compare_game(game: str, ticks: int, off: list[str], ran: set[str]) -> int:
     counted = read_calls(calls) if calls.exists() else {}
     called = {name for name, n in counted.items() if n}
     ran |= called
-    print(f"replay: {game}: the game called {len(called)} of the {len(counted)} through their"
-          f" address ({calls}: the calls to each)")
+    print(f"replay: {game}: the game called {len(called)} of the {len(counted)}"
+          f" ({calls}: the calls to each)")
     return 0
 
 

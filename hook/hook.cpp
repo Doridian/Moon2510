@@ -10,7 +10,8 @@
 // the calls to each of ours that come through the original's address: the
 // jump goes through a stub that counts (lock inc) first, and the counts are
 // written there every 20 world ticks while tracing (calls_tick). Calls from
-// one of ours to another in src/ go straight there and aren't counted.
+// one of ours to another in src/ go straight there and aren't counted, but one
+// that ran only so is given 1 (reach.cpp).
 // hook.log, in the working directory, says what was done.
 
 #include <windows.h>
@@ -19,6 +20,7 @@
 #include "watch.h"
 #include "orders.h"
 #include "frames.h"
+#include "input.h"
 #include "../src/globals.h"
 
 struct Probe {
@@ -67,7 +69,9 @@ static void calls_write()
     DWORD n;
     SetFilePointer(g_calls, 0, NULL, FILE_BEGIN);
     for (DWORD i = 0; i < g_hookCount; i++) {
-        wsprintfA(line, "%08lx\t%s\t%lu\r\n", g_hooks[i].original, g_hooks[i].name, g_counts[i]);
+        // one that only ours call isn't counted, but it ran
+        wsprintfA(line, "%08lx\t%s\t%lu\r\n", g_hooks[i].original, g_hooks[i].name,
+                  g_counts[i] ? g_counts[i] : reach(i) ? 1 : 0);
         WriteFile(g_calls, line, lstrlenA(line), &n, NULL);
     }
     SetEndOfFile(g_calls);
@@ -182,6 +186,8 @@ static void install()
                                   FILE_ATTRIBUTE_NORMAL, NULL);
         say(g_calls != INVALID_HANDLE_VALUE ? "hook: counting calls\r\n"
                                             : "hook: can't count calls\r\n");
+        if (g_calls != INVALID_HANDLE_VALUE && !reach_install())
+            say("hook: can't tell which of ours only ours call\r\n");
     }
     DWORD on = 0, i;
     for (i = 0; i < g_hookCount; i++) {
@@ -210,6 +216,8 @@ static void install()
     frames_install();
     const char *o = orders_install();
     if (o)
+        say(o);
+    if ((o = input_install()) != NULL)
         say(o);
     TraceHeader header = { { 'E', '2', 'T', 'R' }, TRACE_VERSION, sizeof(TickRecord),
                            sizeof(PlayerRecord), sizeof(ObjectRecord) };
