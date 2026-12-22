@@ -60,7 +60,7 @@ public:
     void FUN_004733d0(int a, const char *name, int enabled);    // EnableBuilding's
     void FUN_00473510(int enabled);     // the military units limit on or off (+0x64)
     void FUN_00473520(int limit);       // the military units limit (+0x68)
-    int FUN_0062f630();                 // whether it's on (+0x64)
+    int LS_0054c0a0();                 // whether it's on (+0x64)
     int FUN_006320b0();                 // the military units limit (+0x68)
     Class_00733b90 *FUN_0046ded0(int level);    // its part in a level, by the level's index
     void FUN_00473630();                // 0x571440's, for every player, as a mission ends
@@ -154,6 +154,7 @@ public:
 
     // The research queue (src/research.cpp)
     void FUN_0046e170(int item);        // the item researched (AddResearch's): out of the queue
+    void LS_00470090(int item);         // 0x46e880, given a 0 of its own to count in
     void FUN_0046e880(int item);        // the item queued, after the ones it needs (0x116)
     void FUN_0046ea90(int item);        // the item out of the queue, paid back, and what needs it
     void FUN_0046ec50(int item);        // the item held, or let go on
@@ -595,9 +596,10 @@ public:
     void FUN_004ce2c0(Class_0072c744 *building);
     void FUN_004ce2e0(Class_0072b6fc *a, int b, int c, int d, int e);
     void FUN_004ce310(Class_0072b6fc *a, int count, int speed);
+    void LS_004d0bc0(int type, int enabled);    // a command enabled or not
+    void LS_004c9dd0();                 // the best shield there is for each of its units
     void FUN_004ce330(int a, int x, int y, int z, int angle, int number,
                       Class_0073d150 *orderer);
-    void LS_004d0bc0(int type, int enabled);    // a command enabled or not
     int LS_004d0ed0(int type);          // whether it's disabled
     int LS_004d0f60(int type);          // whether it's enabled
     void LS_004d0ff0(int type, BYTE percent);   // a building type's recycle percent, or all

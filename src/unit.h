@@ -536,7 +536,7 @@ public:
     virtual void FUN_00547380(int what, int x, int y, int layer, int facing);
 
     int FUN_00547c50(int x, int y, int layer);  // the height of the ground at a tile
-    int FUN_00637f40();                 // its +0x6c
+    int LS_0054c0a0();                 // its +0x6c
 
     WORD field_3c;                      // the hit points: slot 48 (0x54b690), GetHP's
     WORD field_3e;                      // the most it can have, without its rank's (0x410220)
@@ -585,7 +585,7 @@ public:
     virtual int FUN_00415120();
     virtual int FUN_004151b0();
     virtual int FUN_00411b00(int a);
-    virtual void FUN_0040ed90();        // 0x414ec0's, on the surface
+    virtual void LS_0040ed90();         // what it sees marked, on the surface or in a tunnel
     virtual int FUN_004a7da0_s354();
     virtual void FUN_00411e50();
     virtual void FUN_00411e70();
@@ -684,7 +684,9 @@ public:
     void move_with(int a);
     int recover(int a);
     void recharge();
-    void FUN_0040f650();                // and in a tunnel
+    // 0x40ed90's: for the players with the first bits, and those with the others
+    void FUN_0040ed90(WORD players, WORD others, int a);    // on the surface
+    void FUN_0040f650(WORD players, WORD others, int a);    // and in a tunnel
     // Whether each tile it samples on the straight line between two points has
     // the bit 19: is dug
     static int __stdcall FUN_0040fc20(int x, int y, int to_x, int to_y);
@@ -798,7 +800,7 @@ public:
     BYTE field_c8;                         // slots 382 and 383 set and give it; saved
     BYTE unknown_c9[3];
     Class_0073d150 *field_cc;           // an object, held (slots 135 and 136)
-    int field_d0;                          // saved
+    unsigned field_d0;                  // the tick it was last hit by someone (0x40da00)
     Class_0072dd94 *field_d4;           // the command it's carrying out, held: 0x40e4b0
                                         // takes the next from +0xdc's
     unsigned field_d8;                  // bit 2: carrying out +0xdc's commands; bit 3: they

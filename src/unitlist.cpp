@@ -529,7 +529,8 @@ int Class_00733594::FUN_004c25a0(Class_0073d150 *unit, int force, int told, int 
             break;
         }
     }
-    if (!field_114.size() && FUN_00477690()->field_8->field_4c == 1) {
+    if (!field_114.size() && FUN_00477690()
+        && FUN_00477690()->field_8->field_4c == 1) {
         field_4 &= ~2;
         if (told)
             FUN_004107d0(12, &field_24, 0);
