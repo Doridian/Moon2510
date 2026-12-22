@@ -293,11 +293,11 @@ public:
     virtual Class_00735134 *FUN_005283f0(unsigned flags);  // the deleting destructor
 
     Class_00735134 *FUN_005281c0();     // the constructor
+    void FUN_00528420();                // the destructor
     void FUN_005289b0(int level);       // the level's buildings begun: field_6c's, none
                                         // held back (0x46d030)
     void FUN_00528a30(int level);       // the level's emptied, or every level's (-1)
-    void FUN_005294e0();                // the items the first updates give, by the
-                                        // levels there are (0x46df20)
+    void FUN_005294e0();                // does nothing (0x46df20 calls it)
     void FUN_00529b80(int item);        // the item into field_c, what it needed for
     void FUN_00529f70(int item);        // and what it makes possible
     // An entry into one of field_1b4's arrays: the first of its group is
@@ -306,7 +306,7 @@ public:
     // What a record's equipment adds up to by 0x455750 (each -1 for
     // nothing): the first and last sums, the others the most of any; the
     // last starts from the entry's own value 52
-    void FUN_0052b390(const Class_00732cc0 *record, int *a, int *b, int *c, int *d);
+    void FUN_0052b390(const Class_00732cc0 *record, int *a, int *b, int *c, int *d, int *e);
     // A record as a player can make it, with its own entries of the same
     // groups: 0 if it lacks one
     static int __stdcall FUN_005277b0(Class_00735134 *player, const Class_00732cc0 *from,
@@ -352,7 +352,7 @@ public:
 
     static const Vftable vftable;
 
-    int field_4;
+    Class_00730a1c *field_4;            // its player, held by none
     int field_8;                        // its player's race: 0x529b80 and 0x529f70 take
                                         // the items and groups of it, or of none
     // The research items it has, by their index (0x767ac0's items):

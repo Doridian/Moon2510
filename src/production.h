@@ -202,7 +202,7 @@ public:
         int field_0;                    // the equipment in the place: its entry, or -1
         int field_4;                    // and what's in the equipment's own place
     } field_2c[4];
-    LSType_00715ff0 field_4c;             // its name
+    LSType_00715ff0 field_4c;           // its name
 };
 
 // A name put together of a record's entries' (0x52b650) or a design's

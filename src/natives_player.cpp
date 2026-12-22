@@ -1080,3 +1080,131 @@ extern "C" void __stdcall FUN_0058d690(Class_00733b90 *player, Class_0073d150 *o
         hold(objects->field_4[index], object);
     }
 }
+
+// --- Lost Souls' own --------------------------------------------------------
+
+// GetScriptUnit_468 with the player's part's last argument given
+extern "C" void __stdcall LS_00588e40(Class_00733b90 *player, int number, Class_0073d150 *object,
+                                      int a)
+{
+    if (player) {
+        player->field_8->LS_00475090(number, object, a);
+        return;
+    }
+    ReportScriptError_I(DAT_00749b90, 0, number);
+}
+
+extern "C" const char LSDAT_007689b8[]; // GetSideColor
+extern "C" const char LSDAT_007689c8[]; // SetSideColor
+extern "C" const char LSDAT_00768a04[]; // EnableCommand
+extern "C" const char LSDAT_00768a14[]; // IsCommandEnabled
+extern "C" const char LSDAT_00768a28[]; // IsCommandDisabled
+extern "C" const char LSDAT_00768a3c[]; // SetBuildingTypeRecyclePercent
+extern "C" const char LSDAT_00768a5c[]; // GetBuildingTypeRecyclePercent
+extern "C" const char LSDAT_00768a7c[]; // SetDefaultUnitsRecyclePercent
+extern "C" const char LSDAT_00768a9c[]; // GetDefaultUnitsRecyclePercent
+extern "C" const char LSDAT_00768aec[]; // AddUnitToSpecialTab
+
+extern "C" int __stdcall GetSideColor(Class_00733b90 *player)
+{
+    if (player)
+        return player->field_8->field_38;
+    ReportScriptError_V(LSDAT_007689b8, 0);
+    return 0;
+}
+
+extern "C" void __stdcall SetSideColor(Class_00733b90 *player, int color)
+{
+    if (player) {
+        if (color >= 0 && color < 16)
+            player->field_8->field_38 = color;
+        return;
+    }
+    ReportScriptError_V(LSDAT_007689c8, 0);
+}
+
+extern "C" void __stdcall EnableCommand(Class_00733b90 *player, int type, int enabled)
+{
+    if (player) {
+        player->LS_004d0bc0(type, enabled);
+        return;
+    }
+    ReportScriptError_II(LSDAT_00768a04, 0, type, enabled);
+}
+
+extern "C" int __stdcall IsCommandEnabled(Class_00733b90 *player, int type)
+{
+    if (player)
+        return player->LS_004d0f60(type);
+    ReportScriptError_I(LSDAT_00768a14, 0, type);
+    return 0;
+}
+
+extern "C" int __stdcall IsCommandDisabled(Class_00733b90 *player, int type)
+{
+    if (player)
+        return player->LS_004d0ed0(type);
+    ReportScriptError_I(LSDAT_00768a28, 0, type);
+    return 0;
+}
+
+extern "C" void __stdcall SetBuildingTypeRecyclePercent(Class_00733b90 *player, int type,
+                                                        int percent)
+{
+    if (player) {
+        player->LS_004d0ff0(type, percent);
+        return;
+    }
+    ReportScriptError_II(LSDAT_00768a3c, 0, type, percent);
+}
+
+extern "C" int __stdcall GetBuildingTypeRecyclePercent(Class_00733b90 *player, int type)
+{
+    if (player)
+        return player->LS_004d1040(type);
+    ReportScriptError_I(LSDAT_00768a5c, 0, type);
+    return 0;
+}
+
+extern "C" void __stdcall SetDefaultUnitsRecyclePercent(Class_00733b90 *player, int percent)
+{
+    if (player) {
+        player->LS_004d1070(percent);
+        return;
+    }
+    ReportScriptError_I(LSDAT_00768a7c, 0, percent);
+}
+
+extern "C" int __stdcall GetDefaultUnitsRecyclePercent(Class_00733b90 *player)
+{
+    if (player)
+        return player->LS_004d1080();
+    ReportScriptError_V(LSDAT_00768a9c, 0);
+    return 0;
+}
+
+// Only for a unit of the player's own
+extern "C" void __stdcall AddUnitToSpecialTab(Class_00733b90 *player, Class_0073d150 *unit, int added,
+                                              int place)
+{
+    if (player && unit && (unit->FUN_00404110() & 0x101) == 0x101
+        && static_cast<Class_00730aec *>(unit)->FUN_00477690()->field_8->field_30
+            == player->field_8->field_30) {
+        player->field_8->LS_00475560(unit, added, place);
+        return;
+    }
+    ReportScriptError_X(LSDAT_00768aec, player, (unsigned)unit);
+}
+
+extern "C" void __stdcall LS_005913f0(Class_00733b90 *player, int value)
+{
+    if (player && value >= 0)
+        player->field_2c8 = value;
+}
+
+extern "C" int __stdcall LS_00591410(Class_00733b90 *player)
+{
+    if (player)
+        return player->field_2c8;
+    return 0;
+}

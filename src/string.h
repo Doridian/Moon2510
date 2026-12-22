@@ -330,7 +330,7 @@ public:
     {
         if (lstrlenW(text) != field_0->field_8)
             return 0;
-        return lstrcmpW(field_0->field_c, text) == 0;
+        return wcscmp(field_0->field_c, text) == 0;
     }
 
     // The characters, made its own first if the buffer is shared: inline
@@ -364,6 +364,7 @@ public:
     // Let go of, another's text shared, a text copied in, the characters
     void FUN_0051a310();
     LSType_00715ff0 *FUN_00535370(const LSType_00715ff0 *other);
+    int FUN_005356c0() const;               // its length
     LSType_00715ff0 *LS_00535d50();         // the constructor: a reference to the empty string
     LSType_00715ff0 *FUN_005365a0(const WCHAR *text);
     const WCHAR *FUN_005354d0();
@@ -472,7 +473,7 @@ static __forceinline int same(const LSType_00715ff0 &a, const WCHAR *text)
 {
     if (lstrlenW(text) != a.field_0->field_8)
         return 0;
-    return lstrcmpW(a.field_0->field_c, text) == 0;
+    return wcscmp(a.field_0->field_c, text) == 0;
 }
 
 // A string's text from the language table, by its key (the pointer's

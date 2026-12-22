@@ -94,7 +94,7 @@ public:
     void FUN_0044cab0(int number);      // 7: put on a unit, by its number, -1 to ask it
     void FUN_0044d070();                // 14: its objects let go of
     void FUN_0044d160(Class_0073a940 *level);   // 15: those of a level
-    void FUN_00455450(Class_0073d150 *object);  // 17
+    BYTE FUN_00455450(Class_0073d150 *object);  // 17: a shot coming at it
     void FUN_004526f0(Class_0073d150 *object, Class_00730aec *other);   // 18: a target gone,
                                         // or its player's another
     WORD FUN_00455410();                 // 58, 59: its ammunition, with what's on it
@@ -113,6 +113,8 @@ public:
     void FUN_0044ef20(Class_0073d150 *object, int a);   // an object its target
     void FUN_0044f290(WORD x, WORD y, WORD z, int a);   // a point its target
     void FUN_0044eb10();                // none
+    void LS_004508c0();                 // none, and it turns back unless it's at rest
+    void LS_00452740();                 // its target looked at again once it's loaded
     void FUN_0044ed30();                // none, and it turns back
     void FUN_00455490(Class_0073d150 *object);  // an object its target, unless it has one
     void FUN_00452990(int a);           // 1: it looks for targets itself

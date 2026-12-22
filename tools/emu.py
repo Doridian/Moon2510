@@ -49,6 +49,11 @@ SCRATCH = STACK[0] + 0x100      # for loading and storing st0
 ITSELF = STUBS[0] + 0x800       # a function's calls to itself, stood in for as the others
 CODE_FLD = STUBS[0] + 0x100
 CODE_FSTP = STUBS[0] + 0x110
+# imports that only compute, run as code of ours that does the same: __stdcall,
+# the length, 0 for a null pointer. (mov ecx, [esp+4]; xor eax, eax; test ecx, ecx;
+# jz end; next: cmp [ecx+eax(*2)], 0; jz end; inc eax; jmp next; end: ret 4)
+COMPUTED = {"lstrlenA": (STUBS[0] + 0x200, bytes.fromhex("8b4c240433c085c97409803c0100740340ebf7c20400")),
+            "lstrlenW": (STUBS[0] + 0x220, bytes.fromhex("8b4c240433c085c9740a66833c4100740340ebf6c20400"))}
 
 UNKNOWN, POINTER, CODE, FLOAT = range(4)
 # shapes made beforehand
@@ -290,6 +295,10 @@ class Image:
         self.variables = variables or set()     # .data's dwords that the game changes
         self.slots = {a: IMPORTS + 16 * i for i, a in enumerate(sorted(imports))}
         self.stub_names = {IMPORTS + 16 * i: imports[a] for i, a in enumerate(sorted(imports))}
+        for a, name in imports.items():
+            if name in COMPUTED:
+                self.slots[a] = COMPUTED[name][0]
+                self.stub_names[COMPUTED[name][0]] = name
         self.bytes = {r[0]: read(r[0], r[1] - r[0]).ljust(r[1] - r[0], b"\0") for r in (text, fixed, data)}
 
     def real(self, addr: int) -> int | None:
@@ -416,6 +425,8 @@ class Side:
         uc.mem_write(STUBS[0], b"\xF4" * (STUBS[1] - STUBS[0]))
         uc.mem_write(CODE_FLD, b"\xDD\x05" + struct.pack("<I", SCRATCH) + b"\xF4")
         uc.mem_write(CODE_FSTP, b"\xDD\x1D" + struct.pack("<I", SCRATCH) + b"\xF4")
+        for at, code in COMPUTED.values():
+            uc.mem_write(at, code)
         uc.mem_map(STACK[0], STACK[1] - STACK[0], rw)
         uc.mem_map(HEAP[0], HEAP[1] - HEAP[0], rw)
         for a, b in self.code:

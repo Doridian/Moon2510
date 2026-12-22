@@ -440,12 +440,13 @@ void Class_00732114::FUN_0049bda0(int kind)
         field_70 = &Class_00732114::FUN_004a08a0;
         break;
     case 8:
+    case 17:
         field_70 = &Class_00732114::FUN_004a1010;
         break;
     case 9:
         field_70 = &Class_00732114::FUN_0049f970;
         break;
-    case 17:
+    case 18:
         field_70 = &Class_00732114::FUN_004a0090;
         break;
     case 10:
@@ -458,7 +459,7 @@ void Class_00732114::FUN_0049bda0(int kind)
     case 13:
         field_70 = &Class_00732114::FUN_004a1710;
         break;
-    case 18:
+    case 19:
         field_70 = &Class_00732114::FUN_0049e220;
         break;
     default:

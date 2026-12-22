@@ -235,6 +235,8 @@ struct Type_0047ae00 {
     int field_20;                       // its key
     LSType_00715ff0 field_24;           // what it does, if there's a text for it
 
+    void FUN_0047ad00();                // the destructor
+    Type_0047ae00 *FUN_0047ad60(const Type_0047ae00 *other);    // its operator =
     __forceinline Type_0047ae00()       // its texts empty, the rest not set
     {
         field_14.init();
@@ -257,6 +259,31 @@ struct Type_0047ae00 {
         field_20 = DAT_0075e91c[field_0];
         if (description)
             look_up_text(&field_24, description);
+    }
+    // A script's: its number, parameter, key and texts (src/unitcommands.cpp)
+    Type_0047ae00 *FUN_005363b0(int command, int parameter, int key, const WCHAR *name,
+                                const WCHAR *second, const WCHAR *description, int c, int d);
+    // The same inline
+    __forceinline Type_0047ae00 *set(int command, int parameter, int key, const WCHAR *name,
+                                     const WCHAR *second, const WCHAR *description, int c, int d)
+    {
+        field_0 = command;
+        if (second)
+            field_4 = 1;
+        else
+            field_4 = 0;
+        field_8 = 0;
+        field_c = c;
+        field_10 = d;
+        if (name)
+            field_14.assign(name);
+        field_18 = parameter;
+        if (second)
+            field_1c.assign(second);
+        field_20 = key;
+        if (description)
+            field_24.assign(description);
+        return this;
     }
     Type_0047ae00 *FUN_0047ae00(unsigned flags);    // the deleting destructor
     __forceinline ~Type_0047ae00()

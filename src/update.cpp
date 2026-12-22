@@ -31,8 +31,8 @@ extern "C" void __stdcall FUN_00699610(BYTE *message, int size);    // a message
 extern "C" void __stdcall FUN_00475e30(Class_007309d0 *ids);
 extern "C" int DAT_0076cbb0;            // whether the temperature's shown,
 extern "C" int DAT_007456fc;            // and the time
-extern "C" void __stdcall FUN_005d94d0(Type_006fe590 *name, int player);    // a player's file
-                                        // read, by its name
+extern "C" void __stdcall FUN_005d94d0(Type_006fe590 *name, int colour);    // the file
+                                        // of a player's colour read, by its name
 
 
 // --- the player's files -----------------------------------------------------
@@ -121,7 +121,7 @@ static __forceinline void give_first(int player, const GUID *id)
     if (DAT_00767a6c[player] && memcmp(id, &DAT_0073ded8, sizeof *id) != 0) {
         Type_006fe590 name;
         DAT_00759f58.FUN_006f7a70(&name, id);
-        FUN_005d94d0(&name, player);
+        FUN_005d94d0(&name, DAT_00767a6c[player]->field_38);
         name.release();
     }
 }
