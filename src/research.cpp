@@ -273,14 +273,14 @@ static __forceinline void finish(Class_00730a1c *player)
     player->renumber();
 }
 
-// The research of a tick, while an entry is being researched and there are
-// labs. Every 20 ticks a payment (field_168, no more than what's left; all
-// that's left in the entry's last 20 ticks); while one is short the entry
-// waits. Then its time goes down by one, and when it's out and the entry
-// is paid for the entry is done.
+// The research of a tick, while an entry is being researched, there are labs
+// and nothing holds it (field_294). Every 20 ticks a payment (field_168, no
+// more than what's left; all that's left in the entry's last 20 ticks). The
+// time goes down by one, but no further than what's paid and two payments
+// more would buy; when it's out and the entry is paid for the entry is done.
 void Class_00730a1c::FUN_0046f200()
 {
-    if (field_140 == -1 || field_148 <= 0)
+    if (field_140 == -1 || field_148 <= 0 || field_294)
         return;
     if (!DAT_0076bf70 && !(DAT_0076bf74 && field_4c == 1)) {
         if (field_160-- <= 0) {
@@ -291,30 +291,28 @@ void Class_00730a1c::FUN_0046f200()
                 int amount = field_168;
                 if (entry->field_8 + amount > entry->field_1c)
                     amount = entry->field_1c - entry->field_8;
-                if (!FUN_0046f5c0(amount, entry))
-                    goto short_of;
-                field_164 = 0;
-                entry = &field_12c.field_4[field_140];
-                if (entry->field_20 < field_160 - 1) {
-                    int left;
-                    left = entry->field_1c - entry->field_8;
-                    if (left > 0) {
-                        if (FUN_0046f5c0(left, entry))
-                            field_164 = 0;
-                        else {
-                        short_of:
-                            field_164 = 1;
-                            return;
-                        }
+                if (!FUN_0046f5c0(amount, entry)) {
+                    field_164 = 1;
+                } else {
+                    field_164 = 0;
+                    entry = &field_12c.field_4[field_140];
+                    if (entry->field_20 < field_160 - 1) {
+                        int left = entry->field_1c - entry->field_8;
+                        if (left > 0)
+                            field_164 = !FUN_0046f5c0(left, entry);
                     }
                 }
-            } else
+            } else {
                 field_164 = 0;
-        } else if (field_164)
+            }
+        }
+        Type_0046e880 *entry = &field_12c.field_4[field_140];
+        int time = entry->field_24;
+        if (time - (entry->field_8 + field_168 * 2) * time / entry->field_1c > entry->field_20)
             return;
-        field_12c.field_4[field_140].field_20--;
+        entry->field_20--;
         Type_0046e880 *done = &field_12c.field_4[field_140];
-        if (done->field_20 < 0) {
+        if (done->field_20 <= 0) {
             if (done->field_8 >= done->field_1c)
                 finish(this);
             else

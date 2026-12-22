@@ -215,8 +215,9 @@ void Class_00734a04::FUN_00515380()
         }
     }
     for (int n = 0; n < field_160.field_8; n++) {
-        if (field_160.field_4[n] && field_160.field_4[n]->FUN_00546c50_s3()) {
-            field_160.field_4[n]->FUN_0063aa60();
+        if (field_160.field_4[n]) {
+            if (field_160.field_4[n]->FUN_00546c50_s3())
+                field_160.field_4[n]->FUN_0063aa60();
             Class_0073c668 *none = 0;
             set_window(field_160.field_4[n], none);
         }
