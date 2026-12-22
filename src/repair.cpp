@@ -34,6 +34,11 @@ static __forceinline int is_building(Class_0073d150 *object)
     return (object->FUN_00404110() & 0x10101) == 0x10101;
 }
 
+static __forceinline int is_vehicle(Class_0073d150 *object)
+{
+    return (object->FUN_00404110() & 0xc00101) == 0xc00101;
+}
+
 static __forceinline void hold(Class_00735148 *&slot, Class_00730aec *object)
 {
     Class_0073d150 *old = slot;
@@ -475,8 +480,9 @@ __forceinline int Class_007355e0::has_object()
     Class_0072b6fc *object = (Class_0072b6fc *)field_1a0;
     if (!object || !(object->field_4 & 2) || !(object->field_4 & 4) || !object->FUN_00477690())
         return 0;
-    Class_0073a940 *level = ((Class_0072b6fc *)field_1a0)->FUN_00477690()->FUN_004c82b0();
-    return level == FUN_00477690()->FUN_004c82b0();
+    Class_0072b6fc *same = (Class_0072b6fc *)field_1a0;
+    Class_0073a940 *level = FUN_00477690()->FUN_004c82b0();
+    return same->FUN_00477690()->FUN_004c82b0() == level;
 }
 
 static __forceinline int magnitude(int value)
@@ -502,6 +508,17 @@ __forceinline int Class_007355e0::reaches(Class_0072b6fc *object)
 {
     return (!object->FUN_0049bd90_s45() || object->FUN_0049bd90_s46())
         && object->FUN_0054a3e0(tile_x(), tile_y(), layer());
+}
+
+// Whether its part can capture an object: a disabled one, or with two others of
+// the part's values one that isn't
+__forceinline int Class_007355e0::captures(Class_0072b6fc *object)
+{
+    if (object->field_4 & 8)
+        return is_vehicle(object) && field_198->FUN_0049bd90_s230()
+            || is_building(object) && field_198->FUN_0049bd90_s231();
+    return is_vehicle(object) && field_198->LS_00557310_s244()
+        || is_building(object) && field_198->LS_00557310_s245();
 }
 
 // The object moved: followed (field_1b4) if it can be worked on from here,
@@ -598,24 +615,32 @@ int Class_007355e0::FUN_0052ee90()
             FUN_00535bb0(47);
         } else if (field_1a4 == 2) {
             field_198->FUN_0052e5b0();
-            field_1a6 = (short)field_198->field_10[0x5c / 4];
+            if (field_1a0 && !(field_1a0->field_4 >> 3 & 1)
+                && (field_198->LS_00557310_s245() || field_198->LS_00557310_s244()))
+                field_1a6 = (short)(is_building(field_1a0) ? field_198->field_10[0x68 / 4]
+                                                           : field_198->field_10[0x64 / 4]);
+            else
+                field_1a6 = (short)(is_building(field_1a0) ? field_198->field_10[0x60 / 4]
+                                                           : field_198->field_10[0x5c / 4]);
             FUN_00535bb0(48);
         } else if (field_1a4 == 3) {
+            int time = field_1a0 && is_building(field_1a0) ? field_198->field_10[0x70 / 4]
+                                                           : field_198->field_10[0x6c / 4];
             if (field_1a0)
                 ((Class_0072b6fc *)field_1a0)->FUN_005463a0_s342(
-                    field_198->field_10[0x60 / 4]
+                    time
                     + magnitude(field_198->field_10[0xbc / 4] - field_198->field_10[0xb8 / 4]));
             field_198->FUN_0052e6b0();
-            field_1a6 = (short)field_198->field_10[0x60 / 4];
+            field_1a6 = (short)time;
             field_1b4 = 0;
             FUN_00535bb0(49);
         } else {
             if (field_1a0)
                 ((Class_0072b6fc *)field_1a0)->FUN_005463a0_s342(
-                    field_198->field_10[0x64 / 4]
+                    field_198->field_10[0x74 / 4]
                     + magnitude(field_198->field_10[0x8c / 4] - field_198->field_10[0x88 / 4]));
             field_198->FUN_0052e4d0();
-            field_1a6 = (short)field_198->field_10[0x64 / 4];
+            field_1a6 = (short)field_198->field_10[0x74 / 4];
             field_1b4 = 0;
             FUN_00535bb0(50);
         }
@@ -661,15 +686,17 @@ int Class_007355e0::FUN_0052ee90()
             magnitude(field_198->field_10[0x8c / 4] - field_198->field_10[0x88 / 4]) * 2);
         FUN_00535bb0(52);
         return 1;
-    case 48:                            // captures it, while it's disabled
+    case 48:                            // captures it
         if (has_object()) {
             Class_0072b6fc *object = (Class_0072b6fc *)field_1a0;
-            if (object->field_4 & 8) {
+            if (object->field_4 & 8 || field_198->LS_00557310_s244()
+                || field_198->LS_00557310_s245()) {
                 if (field_1a6 > 0) {
                     field_1a6--;
                 } else {
                     object->ChangePlayer(FUN_00477690(), 0);
-                    ((Class_0072b6fc *)field_1a0)->FUN_00410200();
+                    if (field_1a0->field_4 & 8)
+                        ((Class_0072b6fc *)field_1a0)->FUN_00410200();
                     clear(field_1a0, DAT_007355dc);
                 }
             } else {
@@ -841,9 +868,7 @@ void Class_007355e0::FUN_0052fef0()
         if (object && (object->FUN_00404110() & 0x101) == 0x101 && object != this
             && (FUN_00477690()->is_enemy(object->FUN_00477690())
                 || FUN_00477690()->is_neutral(object->FUN_00477690()))
-            && object->field_4 & 8
-            && (is_building(object) && field_198->FUN_0049bd90_s231()
-                || field_198->FUN_0049bd90_s230())
+            && captures(object)
             && reaches(object))
             what = 2;
         break;
@@ -1010,10 +1035,7 @@ int Class_007355e0::FUN_00531160(Class_0072b6fc *object)
     }
     if (object == this)
         return 0;
-    if (!(object->field_4 & 8))
-        return 0;
-    if (is_building(object) && field_198->FUN_0049bd90_s231()
-        || field_198->FUN_0049bd90_s230())
+    if (captures(object))
         return 1;
     return 0;
 }
@@ -1093,7 +1115,7 @@ int Class_007355e0::FUN_00531670(Class_0072b6fc *object)
 
 int Class_007355e0::FUN_005316a0(Class_0072b6fc *object)
 {
-    return DAT_00781468.field_4;
+    return (WORD)DAT_00781468.field_4;
 }
 
 int Class_007355e0::FUN_005316d0(int color)

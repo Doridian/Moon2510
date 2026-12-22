@@ -194,7 +194,8 @@ public:
     void FUN_004b5870(int a);           // 343
     void FUN_004a9160(int *cursors);    // 350: what a click on each kind of thing does
     void FUN_004a7db0();                // 355
-    void LS_004b3d40();                 // 363; the first game's is empty
+    int LS_004b3d40();                  // 363: whether it isn't falling (bit 0x8000000 of
+                                        // +4); the first game's is empty
     void FUN_004a7e20(Class_00733b90 *part, int b);     // 360, ChangePlayer
     void FUN_004a8980();                // 365: the action asked for taken up
     void FUN_004a8f40();                // 366: stopped, as its script is
@@ -325,7 +326,7 @@ public:
     int FUN_005323b0();                 // 364: a tick of its action
     void FUN_005326d0();                // 365: the action asked for taken up
     void FUN_005328f0();                // 366: stopped, as its script is
-    void FUN_005329b0();                // 363: every 12th time, it looks around it
+    int FUN_005329b0();                 // 363: every 12th time, it looks around it
     void FUN_00532ca0();                // 354: what's laid around it seen by its players
     WORD FUN_00533da0();                // 58 and 59: its ammunition with its weapons',
     WORD FUN_00533dc0();                // and the most
