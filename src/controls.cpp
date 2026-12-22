@@ -5,6 +5,7 @@
 #include <ctype.h>
 #include "controls.h"
 #include "globals.h"
+#include "interface.h"
 #include "names.h"
 #include "renderer.h"
 
@@ -209,7 +210,7 @@ void Class_0073badc::FUN_0062b8c0(const Type_006fe590 *text)
     FUN_005463a0_s37(text->field_0->field_c);
 }
 
-extern "C" unsigned __stdcall FUN_0062b8e0(unsigned style)
+unsigned Class_0073badc::FUN_0062b8e0(unsigned style)
 {
     return bits(style);
 }
@@ -238,6 +239,15 @@ __forceinline void Class_0073ba34::construct_text()
     keep_vftable(this, &Class_0073badc::vftable);
     field_44.field_0 = 0;
     field_44.init();
+}
+
+// 0x62b940, inline
+__forceinline int Class_0073ba34::set_and_make(const char *text, unsigned flags, const RECT *rect,
+                                               Class_0073c898 *look, Class_0073c8d0 *window,
+                                               int id, unsigned where)
+{
+    field_44.assign(text);
+    return FUN_0062b080(flags, rect, look, window, id, where);
 }
 
 int Class_0073ba34::FUN_0062b940(const char *text, unsigned flags, const RECT *rect,
@@ -330,7 +340,7 @@ int Class_0073b310::FUN_0062baf0(const char *text, unsigned flags, const RECT *r
     return FUN_0062b080(own, rect, look, window, id, where);
 }
 
-extern "C" unsigned __stdcall FUN_0062bc60(unsigned style)
+unsigned Class_0073ba34::FUN_0062bc60(unsigned style)
 {
     return text_bits(style);
 }
@@ -557,6 +567,197 @@ Class_0073b264 *Class_0073b264::FUN_0062c570()
     return this;
 }
 
+// The place a dialog's resource has, in the window: in pixels
+__forceinline void place_in(RECT &place, unsigned style, Class_0073c8d0 *window)
+{
+    if (!(style & 0x80000000)) {
+        to_pixels(place);
+        OffsetRect(&place, window->FUN_006676d0().left, window->FUN_006676d0().top);
+    }
+}
+
+// A part of the button's made and placed
+__forceinline void place_part(Class_0073b264 *button, int index, const RECT &place,
+                              Class_0073c898 *look)
+{
+    Class_0073bb84 *part = new_part<Class_0073bb84>();
+    if (button->field_4c[index])
+        button->field_4c[index]->FUN_00462c20();
+    button->field_4c[index] = part;
+    part->field_34 = button;
+    part->Class_0073c8d0::FUN_0065f100(&place, look);
+}
+
+int Class_0073b264::FUN_0062c660(const char *text, unsigned style, const RECT *rect,
+                                 Class_0073c8d0 *window, int id, Class_0073c898 *look)
+{
+    unsigned own = bits(style);
+    int apart = 0;                      // whether its text is a control of its own
+    Class_0073c898 *text_look = 0;
+    RECT place = { 0, 0, 0, 0 };
+    unsigned kind = style & 0xf;
+    if (kind == BS_CHECKBOX)
+        own |= 0x30000;
+    else if (kind == BS_AUTOCHECKBOX)
+        own |= 0xb0000;
+    else if (kind == BS_RADIOBUTTON)
+        own |= 0x40000;
+    else if (kind == BS_AUTORADIOBUTTON)
+        own |= 0xc0000;
+    else if (kind == BS_PUSHBUTTON)
+        own |= 0x10000;
+    else if (kind == BS_DEFPUSHBUTTON)
+        own |= 0x20000;
+    // An icon's: the text is its look's number
+    if (style & BS_ICON)
+        look = DAT_00a3d2ec[strtol(text, 0, 0)];
+    if (style & BS_PUSHLIKE && !look)
+        look = DAT_00a3d2ec[3];
+    if (!look) {
+        switch ((int)(own & 0x70000)) {
+        case 0:
+            look = DAT_00a3d2ec[7];
+            break;
+        case 0x40000:
+            look = DAT_00a3d2ec[5];
+            break;
+        case 0x30000:
+            look = DAT_00a3d2ec[4];
+            break;
+        case 0x10000:
+        case 0x20000:
+            look = DAT_00a3d2ec[3];
+            goto known;
+        default:
+            return 0;
+        }
+        apart = 1;
+        text_look = DAT_00a3d2ec[*look->freed_values(0, 2)];
+    }
+known:
+    if (!(own & 0x70000)) {
+        // A frame around others, which its text is in the top of
+        SIZE size;
+        field_5c = -1;
+        place = *rect;
+        place_in(place, style, window);
+        if (text_look && text) {
+            size = FUN_00665980(text, 0x20, text_look->found_font_called(0), -1, 0);
+        } else {
+            size.cx = 0;
+            size.cy = 0;
+        }
+        Class_0073c898 *edge = DAT_00a3d2ec[look->freed_values(0, 2)[1]];
+        int half = size.cy / 2;
+        place.top += half;
+        place.top += edge->field_c;
+        if (!set_and_make(DAT_00759e7c, own, &place, look, window, id, 0x10))
+            return 0;
+        place.top += -(size.cy / 2) - edge->field_c;
+        place.bottom = place.top + size.cy;
+        if ((style & 0x300) == 0x300)
+            place.left = (place.right - size.cx + place.left) / 2;
+        else if (style & 0x200)
+            place.left = -width(look->freed_piece(0, 4)) * 2 - size.cx + place.right;
+        else
+            place.left += width(look->freed_piece(0, 3)) * 2;
+        place.right = size.cx + place.left;
+        if (text && *text && text_look) {
+            Class_0073ba34 *label = (Class_0073ba34 *)FUN_006f32e0(sizeof(Class_0073ba34));
+            if (label) {
+                label->FUN_0062b010();
+                label->field_44.field_0 = 0;
+                label->field_44.init();
+                set_vftable(label, &Class_0073ba34::vftable);
+            } else
+                label = 0;
+            assign_window_called(field_48, (Class_0073b264 *)label);
+            field_48->set_and_make(text, bits(style) | 0x40000000, &place, text_look, window, 0,
+                                   0x10);
+            ((Class_0073b1bc *)window)->FUN_00629300(field_48);
+            field_44.assign(DAT_00759e7c);
+        }
+        // Its top, on both sides of the text
+        place.top += half;
+        place.bottom = edge->field_c + place.top;
+        int index = 2;
+        place.left = FUN_006676d0().left;
+        place.right = field_48 ? field_48->field_20.left : FUN_006676d0().right;
+        if (place.right != place.left) {
+            index = 3;
+            place_part(this, 2, place, edge);
+        }
+        if (field_48) {
+            place.left = field_48->field_20.right;
+            place.right = FUN_006676d0().right;
+            if (place.right != place.left)
+                place_part(this, index, place, edge);
+        }
+        // And its corners
+        Class_0073c898 *corner = DAT_00a3d2ec[look->freed_values(0, 2)[2]];
+        place.left = field_20.left;
+        place.right = corner->field_8 + place.left;
+        place_part(this, 0, place, corner);
+        corner = DAT_00a3d2ec[look->held_values(0, 2)[3]];
+        place.right = field_20.right;
+        place.left = place.right - corner->field_8;
+        Class_0073bb84 *part = new_part<Class_0073bb84>();
+        take(field_4c[1], part);
+        part->field_34 = this;
+        part->Class_0073c8d0::FUN_0065f100(&place, corner);
+    } else {
+        field_5c = key_of(text);
+        const char *words = apart || style & BS_ICON ? DAT_00759e7c : text;
+        unsigned where = in_pixels(style);
+        if (!set_and_make(words, own | 0x48000000, rect, look, window, id,
+                          (style & BS_LEFTTEXT ? 8 : 4) | where))
+            return 0;
+        if (apart && text && *text) {
+            place = *rect;
+            place_in(place, style, window);
+            if (style & BS_LEFTTEXT)
+                place.right = field_20.left - 1;
+            else
+                place.left = field_20.right + 1;
+            if (place.right - place.left > 0) {
+                // The same variable: what it has at the end is no longer the button's
+                if ((style & 0x300) == 0x300)
+                    own = 0x40000000;
+                else
+                    own = (style & 0x300) == 0x200 ? 0x20000000 : 0;
+                unsigned down = style & 0xc00;
+                if (down == 0x400)
+                    own |= 0x4000000;
+                else if (down == 0x800)
+                    own |= 0x10000000;
+                else if (down == 0xc00)
+                    own |= 0x8000000;
+                Class_0073ba34 *label = (Class_0073ba34 *)FUN_006f32e0(sizeof(Class_0073ba34));
+                if (label) {
+                    label->construct_text();
+                    set_vftable(label, &Class_0073ba34::vftable);
+                } else
+                    label = 0;
+                assign_window(field_48, label);
+                field_48->set_and_make(text, own, &place, text_look, window, 0, 0x10);
+                Class_0073b1bc *in = (Class_0073b1bc *)window;
+                in->FUN_00629300(field_48);
+                // Moved as far as the window has to slide
+                field_48->FUN_00667b20(in->field_20.left - in->shown_place().left,
+                                       in->field_20.top - in->shown_place().top);
+            }
+            field_44.assign(DAT_00759e7c);
+        }
+    }
+    if (field_48) {
+        field_48->change_bits(0x3fff, 0);
+        field_48->change_bits(field_40 & 0x3fff, 1);
+    }
+    if (!(own & 0x70000))
+        FUN_0065f2c0();
+    return 1;
+}
+
 void Class_0073b264::FUN_0062c5c0()
 {
     clear_slot(field_48);
@@ -588,6 +789,20 @@ int Class_0073b264::FUN_0062d5a0(const char *text)
     field_44.assign(text);
     FUN_0065f2c0();
     return 1;
+}
+
+// The text of the button in it, a copy; its own without one
+STATIC_STRING(DAT_00a3c988, FUN_0062d750)
+extern "C" BYTE DAT_00a3c98c;           // whether it's made
+
+const char *Class_0073b264::FUN_0062d690()
+{
+    START_STATIC(DAT_00a3c988, DAT_00a3c98c, 1, FUN_0062d750)
+    if (field_48) {
+        DAT_00a3c988.assign(field_48->FUN_0062b510());
+        return DAT_00a3c988.chars();
+    }
+    return field_44.chars();
 }
 
 int Class_0073b264::FUN_0062d780(int x, int y)

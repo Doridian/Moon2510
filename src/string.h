@@ -84,6 +84,7 @@ public:
     }
     __forceinline void ref(const Type_006fe590 *other);     // set to share the other's buffer
     __forceinline Type_006fe590 *give(Type_006fe590 *out);  // returned by value into out
+    Type_006fe590 *FUN_00624a90(const Type_006fe590 *other);    // the copy constructor
     __forceinline Type_006fe590 *give_part(Type_006fe590 *out); // the same, in the parts below
 
     // The text copied in, inline wherever the game assigns one: a buffer of

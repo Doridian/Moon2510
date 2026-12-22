@@ -4678,16 +4678,31 @@
 0061b8e0	Class_00751cf0::FUN_0061b8e0	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same test, free and two stores
 0061b920	Class_00751ce0::FUN_0061b920	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same test, free and two stores
 0061b960	Class_00751cd0::FUN_0061b960	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same test, free and two stores
+00624250	FUN_00624250	match
+006242c0	FUN_006242c0	equiv	ESI is saved before the first test rather than after it, and the bits are tested in memory
+00624350	FUN_00624350	match
+00624360	FUN_00624360	equiv	an argument is pushed after the store beside it, not before
+00624580	Class_0073ac24::FUN_00624580	match
+00624a90	Type_006fe590::FUN_00624a90	match
+00625580	FUN_00625580	match
+006255a0	FUN_006255a0	match
+006255c0	FUN_006255c0	match
+006255e0	FUN_006255e0	match
+00625900	FUN_00625900	match
+00626cd0	FUN_00626cd0	match
 00626d60	Class_0073b1bc::FUN_00626d60	match
 00626db0	Class_0073b1bc::FUN_00626db0	match
 00626e10	Class_0073b1bc::FUN_00626e10	match
 00626e70	Class_0073b1bc::FUN_00626e70	match
 00626f10	Class_0073b1bc::FUN_00626f10	match
 00626f20	Class_0073b1bc::FUN_00626f20	match
+00627070	Class_0073b1bc::FUN_00627070	equiv	which stack slots and registers hold the locals, and a control's id kept as 16 bits and widened when it's passed; the same steps
 006278e0	Class_0073b1bc::FUN_006278e0	match
 00627990	Class_0073b1bc::FUN_00627990	match
 006279c0	Class_0073b1bc::FUN_006279c0	match
+006279d0	FUN_006279d0	equiv	in the row of buttons their count is read again for each term, in the original once; the order of some loads
 00628840	Class_0073b1bc::FUN_00628840	equiv	the conversion from units to pixels is written out for each style; the original joins the ends of two of them; the same calls and the same place
+00628b20	Class_0073b1bc::FUN_00628b20	equiv	ECX and EDX swapped where a text's bits are made, and one store of a vtable comes after an argument's push
 00629170	Class_0073c898::FUN_00629170	match
 006291e0	Class_0073b1bc::FUN_006291e0	match
 00629220	Class_0073b1bc::FUN_00629220	match
@@ -4753,7 +4768,7 @@
 0062b830	Class_0073badc::FUN_0062b830	match
 0062b8a0	Class_0073badc::FUN_0062b8a0	match
 0062b8c0	Class_0073badc::FUN_0062b8c0	match
-0062b8e0	FUN_0062b8e0	match
+0062b8e0	Class_0073badc::FUN_0062b8e0	match
 0062b910	Class_0073bb84::FUN_0062b910	match
 0062b940	Class_0073ba34::FUN_0062b940	match
 0062b9d0	Class_0073ba34::FUN_0062b9d0	equiv	the result is built in ECX, in the original in EDX
@@ -4761,7 +4776,7 @@
 0062baa0	Class_0073ba34::FUN_0062baa0	match
 0062bab0	Class_0073b310::FUN_0062bab0	match
 0062baf0	Class_0073b310::FUN_0062baf0	equiv	the style is in EDX, in the original in EAX, and one stack slot fewer; the same text and arguments
-0062bc60	FUN_0062bc60	match
+0062bc60	Class_0073ba34::FUN_0062bc60	match
 0062bcc0	Class_0073bc08::FUN_0062bcc0	match
 0062bd00	Class_0073ba34::FUN_0062bd00	match
 0062bd70	Class_0073badc::FUN_0062bd70	match
@@ -4780,10 +4795,13 @@
 0062c490	Class_0073b3c8::FUN_0062c490	equiv	the vtable's loads take EAX and EDX by turns the other way round
 0062c570	Class_0073b264::FUN_0062c570	equiv	0 is kept in EAX, in the original in ECX, and the base's vtable isn't stored first, which nothing reads
 0062c5c0	Class_0073b264::FUN_0062c5c0	match
+0062c660	Class_0073b264::FUN_0062c660	equiv	this is kept in other registers and stack slots, and the order of loads and stores that don't depend on each other
 0062d460	Class_0073b264::FUN_0062d460	match
 0062d470	Class_0073b264::FUN_0062d470	equiv	which registers hold the button and its tip
 0062d580	Class_0073b264::FUN_0062d580	match
 0062d5a0	Class_0073b264::FUN_0062d5a0	match
+0062d690	Class_0073b264::FUN_0062d690	match
+0062d750	FUN_0062d750	match
 0062d780	Class_0073b264::FUN_0062d780	match
 0062d820	Class_0073b264::FUN_0062d820	match
 0062d9c0	Class_0073b264::FUN_0062d9c0	equiv	the original holds a reference to each button of the group while it reads its bits; ours doesn't: the window's array holds one all along

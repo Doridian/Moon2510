@@ -656,6 +656,12 @@ public:
     int FUN_00626f20(unsigned style, const RECT *rect, Class_0073c898 *look);   // made
     int FUN_00627070(int resource, Class_0073c898 *look);   // from a dialog's resource, its
                                         // controls too
+    // A control of a class made in it: Windows' number for the class (0x80 a
+    // button, 0x81 a text to edit, 0x82 a text, 0x83 a list, 0x84 a scroll bar,
+    // 0x85 a combo box), or the game's: 0 a slider, 1 a progress bar, 2 tabs, 3
+    // an image, 4 a movie, 5 a button with a mesh. 0 if it's none of these
+    int FUN_00628b20(int kind, const RECT *rect, DWORD style, DWORD extended, int id, int image,
+                     const char *text);
     int FUN_0062a030(Class_0073b1bc *other);    // the children of another put in it
 
     // The constructors: the second makes it at once
@@ -759,6 +765,7 @@ public:
     void FUN_0062b8c0(const Type_006fe590 *text);   // its text set
     void FUN_0062b8a0(const char *text);
     void FUN_0062b830(Type_006fe590 *out);      // its text, copied
+    unsigned FUN_0062b8e0(unsigned style);      // its bits for a style a dialog's resource has
     int FUN_0062b320();                 // its id
     void FUN_0062b4b0(Class_0073c668 *tip);     // its tip set, or none
     Class_0073badc *FUN_0062b030(unsigned flags);   // slot 0: the deleting destructor
@@ -896,10 +903,6 @@ __forceinline void Class_0073badc::set_bits(DWORD bits)
 
 // The key a text has: the letter after its '&', small, or -1
 extern "C" int __stdcall FUN_0062b2c0(const char *text);
-// A control's bits (+0x40) for the style a dialog's resource has it with, and
-// a text's own
-extern "C" unsigned __stdcall FUN_0062b8e0(unsigned style);
-extern "C" unsigned __stdcall FUN_0062bc60(unsigned style);
 
 // A tab's pages
 class Class_0073b5d8 : public WindowArray<Class_0073b1bc> {

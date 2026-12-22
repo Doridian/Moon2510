@@ -2668,16 +2668,24 @@ message.
 a texture, and buttons (0x62b910 to 0x62df50). `src/controls.h` has what
 these two files and `src/widgets.cpp` share inline.
 
-- **94 of 115 match.** The other 21 have their reasons in the table: the
+`src/dialogmade.cpp` makes a window of a dialog's resource (0x627070, both
+kinds of template), each of its controls by the resource's class and style
+(0x628b20), and the message window with its row of buttons (0x6279d0). A
+button (0x62c660) is made with its text beside it as a control of its own,
+or, for a frame around others, with the lines and corners as four parts.
+`src/briefing.cpp` opens the briefing's window (ShowBriefing, 0x6242c0) and
+has its procedure, and what ends the credits.
+
+- **106 of 133 match.** The other 27 have their reasons in the table: the
   registers, the order of two instructions, or a return shared or not.
 - A mistake of the original's is kept: 0x629c80, the slide of a window
   without steps, writes a tenth of y over x, and y stays whole.
 - 0x666b40, which makes a control's images of a texture, takes the control
   in ECX, though 0x62c260 never loads it: running both showed it.
-- Not done: 0x627070 (a window made from a dialog's resource), 0x628b20
-  (its controls), 0x6279d0 (a message's window), 0x62c660 (a button made),
-  0x62d690 and 0x62d750 (a button's text, copied to a static string), and the
-  briefing's functions before them (0x624110 to 0x626cd0).
+- Not done: what fills the briefing's window (0x624590, 0x624ab0, 0x624ad0,
+  0x6250d0, 0x6253a0), the credits (0x625620, 0x6259f0, 0x626090, 0x626560,
+  0x626590), and 0x624110 to 0x624240, an array's small functions in another
+  compiler's code.
 
 ## Not yet
 
