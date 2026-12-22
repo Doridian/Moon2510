@@ -784,51 +784,6 @@ STATIC_TEXT(DAT_00781198, FUN_004e14c0)
 extern "C" BYTE DAT_007811c4;
 extern "C" BYTE DAT_007811a0;
 
-// One of two texts, both looked up once: the long one if it's across
-#define LONG_OR_SHORT(name, text, bit, destroyed, key, text_2, guard_2, bit_2, destroyed_2, key_2, guard) \
-    {                                                                          \
-        START_STATIC(text, guard, bit, destroyed)                              \
-        START_STATIC(text_2, guard_2, bit_2, destroyed_2)                      \
-        if (!text.field_0->field_8) {                                          \
-            look_up_text(&text, key);                                          \
-            look_up_text(&text_2, key_2);                                      \
-        }                                                                      \
-        name.ref(field_19c ? &text : &text_2);                                 \
-    }
-
-// The text shown at the end of its page, in place of the one there was
-#define SHOW_TEXT(text)                                                        \
-    {                                                                          \
-        RECT all = { 0, 0, 0, 0 };                                             \
-        RECT place = { 0, 0, 0, 0 };                                           \
-        tabs()->FUN_00667850(&all);                                            \
-        int margin = (int)(DAT_00a3d2e0 * -2.0f);                              \
-        int left = field_214 - margin + all.left;                              \
-        int right = field_204.right - (int)(DAT_00a3d2e0 * 2.0f) - field_204.left + left;       \
-        int top = field_218 - margin + all.top;                                \
-        int bottom = field_204.bottom - field_204.top + margin + top;          \
-        int length = text.field_0->field_8;                                    \
-        if (text.own_char(length - 1) == '\n')                                \
-            text.own_char(text.field_0->field_8 - 1) = 0;                      \
-        SIZE size = FUN_00665980(text.field_0->field_c, 0, DAT_00a3d2ec[2]->found_font(0), -1, 0);      \
-        place.left = left;                                                     \
-        place.right = left + size.cx;                                          \
-        place.top = top;                                                       \
-        if (place.right > right) {                                             \
-            place.right = right;                                               \
-            place.bottom = bottom;                                             \
-        } else {                                                               \
-            place.bottom = top + size.cy;                                      \
-            if (place.bottom > bottom)                                         \
-                place.bottom = bottom;                                         \
-        }                                                                      \
-        Class_0073badc *old = (Class_0073badc *)FUN_0062a140(0x600f);                        \
-        if (old)                                                               \
-            old->FUN_0062b190();                                               \
-        new_label()->FUN_0062baf0(text.field_0->field_c, 0x90000000, &place, this, 0x600f,      \
-                                  DAT_00a3d2ec[2]);                            \
-    }
-
 // What it's doing, its units and its money, shown again if any has changed
 void Class_00733ce4::FUN_004e09a0()
 {
