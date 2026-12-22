@@ -12,7 +12,7 @@
 #include "command.h"
 #include "interface.h"
 #include "unit.h"
-#include "window.h"
+#include "pages.h"
 
 // Bits of the game running; 2: it's one of several machines, 0: and not the
 // one that decides (0x4865d0, 0x486640 and 0x486110 act only while it's clear)

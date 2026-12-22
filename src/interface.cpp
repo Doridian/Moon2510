@@ -15,7 +15,7 @@
 #include "params.h"
 #include "mission.h"
 #include "view.h"
-#include "window.h"
+#include "pages.h"
 
 extern "C" int DAT_00a3ea10;            // bits; 2: it's one of several machines
 extern "C" int DAT_00745420;            // 3 and up: no game is shown

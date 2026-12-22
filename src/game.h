@@ -145,6 +145,7 @@ public:
     void FUN_0048f4d0(int resumed);     // the game let go on, or a dialog brought up to date
     void FUN_0048f560(int paused, int a);   // the pause shown in the console's place
     void FUN_00494900(int a);           // the same while it's paused
+    void FUN_006c58d0();                // the screen made in the state 3 (0x64f0f0)
     int FUN_00483d00(int key, int pressed);     // a key's command, given
     int FUN_00483e00(int command, int pressed, int a);
     void FUN_00486e40();                // the next tab,

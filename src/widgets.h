@@ -1,0 +1,565 @@
+// The controls (src/widgets.cpp): sliders, scroll bars, progress bars, lists,
+// texts to edit, combo boxes and the windows in windows. They derive from
+// Class_0073badc (src/window.h); a class declares only the slots after its
+// base's, its own functions in the base's slots called through the base's.
+#ifndef E2150_WIDGETS_H
+#define E2150_WIDGETS_H
+
+#include "window.h"
+#include "script.h"
+#include "mesh.h"
+
+// A font (made by 0x65ba50's array's owner, 0x65c660; read by 0x65de70)
+struct Type_0065de70 {
+    BYTE unknown_0[0x380];
+    int field_380;                      // the height of a line
+};
+
+extern "C" Type_0065de70 **DAT_00a3d304;
+
+// What a slider's, a scroll bar's or a progress bar's moves: its thumb
+// (0x38 bytes), the same but for the vtable
+class Class_0073c02c : public Class_0073c8d0 {
+public:
+    Class_0073c02c *FUN_00630170(unsigned flags);   // slot 0: the deleting destructor
+    Class_0073c8d0 *FUN_006301b0();     // slot 6: the control
+    int FUN_006301a0();                 // slot 10: the control's state
+
+    int put(Class_0073c8d0 *control, int left, int top, int right, int bottom,
+            Class_0073c898 *look);
+
+    static const Vftable vftable;
+
+    Class_0073c8d0 *field_34;           // the control
+};
+
+class Class_0073c0b0 : public Class_0073c02c {      // a progress bar's
+public:
+    Class_0073c0b0 *FUN_00630e30(unsigned flags);   // slot 0: the deleting destructor
+
+    static const Vftable vftable;
+};
+
+class Class_0073c1e8 : public Class_0073c02c {      // the corner between two scroll bars
+public:
+    static const Vftable vftable;
+};
+
+// The base of sliders and scroll bars (0x58 bytes; its constructor only
+// inline). field_40's bit 16: upright; 17: its end isn't at its start
+class Class_0073bf7c : public Class_0073badc {
+public:
+    virtual float FUN_00630150(float at, int step); // where it can be next to at: a step (1 back,
+                                        // -1 on, 0 none) from there
+    virtual int FUN_00630160_s43(float at, int last);   // it moved; last: and the mouse let go
+
+    Class_0073bf7c *FUN_0062f660(unsigned flags);   // slot 0: the deleting destructor
+    void FUN_0062f6d0();                // the destructor
+    int FUN_0062f720(unsigned flags, const RECT *rect, Class_0073c8d0 *window, int id,
+                     Class_0073c898 *look, Class_0073c898 *thumb, unsigned where);  // made
+    void FUN_0062fa70(float at);        // the thumb put there
+    Class_0073c8d0 *FUN_0062faf0(int index);        // slot 7: the thumb
+    int FUN_0062fb10(int x, int y);                 // slot 25
+    // What a point is on: 0 the thumb, 1 and -1 the first and the last
+    // button, 2 and -2 before and after the thumb
+    int FUN_0062fb50(int x, int y);
+    int FUN_0062fc00(int x, int y, int keys);       // slot 17
+    int FUN_0062fd70(int x, int y, int keys);       // slot 18
+    int FUN_0062fe90(int x, int y, int keys);       // slot 16
+
+    // The thumb put there, inline
+    __forceinline void put(float at)
+    {
+        if (field_48 != at) {
+            field_48 = at;
+            int now = (int)(field_4c * field_48 + field_50);
+            RECT thumb = field_44->rect();
+            if (field_40 & 0x10000)
+                field_44->FUN_00667b20(0, now - thumb.top);
+            else
+                field_44->FUN_00667b20(now - thumb.left, 0);
+        }
+    }
+
+    // The same with the place it was in cleared first
+    __forceinline void put_cleared(float at)
+    {
+        Type_005d6b60 thumb;
+        thumb.FUN_005d6b60();
+        if (field_48 != at) {
+            field_48 = at;
+            int now = (int)(field_4c * at + field_50);
+            *(RECT *)&thumb = field_44->field_20;
+            if (field_40 & 0x10000)
+                field_44->FUN_00667b20(0, now - thumb.top);
+            else
+                field_44->FUN_00667b20(now - thumb.left, 0);
+        }
+    }
+
+    static const Vftable vftable;
+
+    Class_0073c8d0 *field_44;           // the thumb
+    float field_48;                     // where it is: 0 to 1
+    int field_4c;                       // how far it can go, in pixels
+    int field_50;                       // where it starts on the screen
+    int field_54;                       // what the mouse is pressed on, as 0x62fb50 tells
+};
+
+// A scroll bar (0x64 bytes): its values are whole
+class Class_0073b7fc : public Class_0073bf7c {
+public:
+    virtual int FUN_00630580(int value, int last);  // it moved: the window told, by WM_HSCROLL, or
+                                        // WM_VSCROLL when it's the last
+
+    Class_0073b7fc *FUN_006301c0();     // the constructor
+    int FUN_006301f0(unsigned flags, const RECT *rect, Class_0073c8d0 *window, int id,
+                     Class_0073c898 *look);     // made
+    int FUN_00630310(int value, int redraw);    // its value set: 0 if it's out of its range
+    void FUN_006303e0(int low, int high, int redraw);   // its range set
+    // The same, drawn, inline
+    __forceinline void set(int value)
+    {
+        if (value >= field_5c && value <= field_60 && field_58 != value) {
+            field_58 = value;
+            put((float)(value - field_5c) / (field_60 - field_5c));
+            FUN_0065f2c0();
+        }
+    }
+    __forceinline void set_cleared(int value)
+    {
+        if (value >= field_5c && value <= field_60 && field_58 != value) {
+            field_58 = value;
+            put_cleared((float)(value - field_5c) / (field_60 - field_5c));
+            FUN_0065f2c0();
+        }
+    }
+    float FUN_006304c0(float at, int step);     // slot 42
+    void FUN_00630530(float at, int last);      // slot 43
+
+    static const Vftable vftable;
+
+    int field_58;                       // its value
+    int field_5c;                       // the lowest it can be
+    int field_60;                       // and the highest
+};
+
+// A scroll bar of a control with one or two (0x68 bytes)
+class Class_0073c26c : public Class_0073b7fc {
+public:
+    Class_0073c8d0 *FUN_006320b0();             // slot 6: the control (one function with
+                                                // Class_00730a1c's)
+    void FUN_006320c0(int value, int last);     // slot 44: the control told
+
+    static const Vftable vftable;
+
+    class Class_0073c134 *field_64;     // the control
+};
+
+// A slider (0x78 bytes; constructor 0x6305e0)
+class Class_0073b690 : public Class_0073b7fc {
+public:
+    Class_0073b690 *FUN_006305e0();     // the constructor
+    int FUN_00630620(unsigned flags, const RECT *rect, Class_0073c8d0 *window, int id,
+                     Class_0073c898 *look);     // made
+    void FUN_00630700(int low, int high, int put);  // its range set
+    void FUN_006307c0(int value);               // its value set
+    float FUN_00630860(float at, int step);     // slot 42
+    int FUN_006308d0(float at, int last);       // slot 43: it moved, and the window told
+
+    static const Vftable vftable;
+
+    BYTE unknown_64[0x6c - 0x64];
+    int field_6c;                       // the lowest its value can be
+    int field_70;                       // and the highest
+    int field_74;                       // its value
+};
+
+// A progress bar (0x5c bytes; constructor 0x630960)
+class Class_0073b5e8 : public Class_0073badc {
+public:
+    Class_0073b5e8 *FUN_00630960();     // the constructor
+    Class_0073b5e8 *FUN_006309a0(unsigned flags);   // slot 0: the deleting destructor
+    int FUN_00630a10(unsigned flags, const RECT *rect, Class_0073c8d0 *window, int id,
+                     Class_0073c898 *look);     // made
+    void FUN_00630c60(int low, int high);       // its range set
+    void FUN_00630d40(int value);               // its value set
+
+    void fill(float share);
+
+    static const Vftable vftable;
+
+    Class_0073c8d0 *field_44;           // the part that's full
+    int field_48;                       // the value it's empty at
+    int field_4c;                       // and full at
+    int field_50;                       // its value
+    int field_54;
+    int field_58;                       // its length in pixels
+};
+
+// A control with scroll bars (0x54 bytes; constructor 0x630e60)
+class Class_0073c134 : public Class_0073badc {
+public:
+    virtual void FUN_00631eb0(Class_0073b7fc *bar, int value, int last);    // a bar moved
+    virtual int FUN_00630160_s43(int value, int last);  // across
+    virtual int FUN_00630160_s44(int value, int last);  // up or down
+
+    Class_0073c134 *FUN_00630e60();     // the constructor
+    Class_0073c134 *FUN_00630e90(unsigned flags);   // slot 0: the deleting destructor
+    void FUN_00630f50();                // the destructor
+    void destroy();
+    void focus_on(Class_0073c8d0 *child);   // the one with the focus set
+    int FUN_00630ff0(unsigned flags, const RECT *rect, Class_0073c898 *look, Class_0073c8d0 *window,
+                      int id, unsigned where);  // made
+    // The bar across, and the upright one: its range set, and made or taken away as it has to be
+    int FUN_00631020(int low, int high);
+    int FUN_00631710(int low, int high);
+    Class_0073c8d0 *FUN_00631e00(int index);        // slot 7: the bars and the corner
+    Class_0073c8d0 *FUN_00631e50(int x, int y);     // slot 15
+    int FUN_00631ee0(int x, int y, int keys);       // slot 18
+    int FUN_00631f20(int focus);                    // slot 26
+    Class_0073c8d0 *FUN_00631fa0(int *captured);    // slot 28
+    void FUN_00631fc0(Class_0073c8d0 *child, int capture);  // slot 29
+    RECT FUN_00632030();                            // slot 30: without the bars
+    void FUN_00632080(RECT *rect);                  // slot 31
+
+    static const Vftable vftable;
+
+    Class_0073b7fc *field_44;           // the bar across, or 0
+    Class_0073b7fc *field_48;           // the upright one, or 0
+    Class_0073c8d0 *field_4c;           // the corner between them, or 0
+    Class_0073c8d0 *field_50;           // the one with the focus, or 0
+};
+
+// A line of a list (0x40 bytes)
+class Class_0073c320 : public Class_0073c8d0 {
+public:
+    Class_0073c320 *FUN_006320f0(unsigned flags);   // slot 0: the deleting destructor
+    int FUN_00632190();                 // slot 10: its state, or -1 when it's hidden
+    const char *FUN_00632140();         // slot 11: its text
+    unsigned FUN_00632150();            // slot 12: how its text is drawn
+
+    static const Vftable vftable;
+
+    Type_006fe590 field_34;             // its text
+    int field_38;                       // how far it's scrolled across
+    DWORD field_3c;                     // bits; 0: not selected, 14: hidden
+};
+
+// A list's lines on the screen
+class Class_0073b96c : public WindowArray<Class_0073c320> {
+public:
+    virtual Class_0073b96c *FUN_0063b140(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+};
+
+// Strings, an array (0x14 bytes)
+class Class_0072b680 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual void FUN_00404120();
+    virtual void FUN_00404120_s2();
+    virtual Class_0072b680 *FUN_006fd800(unsigned flags);  // the deleting destructor
+
+    void FUN_004095a0(int size, int step, int free);    // MFC's SetSize
+
+    static const Vftable vftable;
+
+    Type_006fe590 *field_4;             // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
+// A list (0xb0 bytes; constructor 0x6321b0). field_40's bits 20 and 21: how
+// it's selected from: 0 one line, 1 none, 2 any, each turned by a click, 3
+// any, with Shift and Ctrl; 23 and 24: scrolled by the mouse with its right
+// button, pressed and moved; 25: it can't have the focus
+class Class_0073b8b0 : public Class_0073c134 {
+public:
+    virtual void FUN_00635550(int message, int param);  // the window told
+    virtual int FUN_00634dc0(int line);     // a line selected, or none by -1: the line, or -1
+
+    Class_0073b8b0 *FUN_006321b0();     // the constructor
+    int FUN_006323a0(unsigned flags, const RECT *rect, Class_0073c8d0 *window, int id,
+                     Class_0073c898 *look);     // made, by the flags' bits
+    void FUN_006324d0(int on);          // field_40's bit 27
+    unsigned FUN_00632500(int enable);              // slot 40
+    void FUN_006325b0(Class_0073c8d0 *child, int capture);  // slot 29
+    Class_0073c8d0 *FUN_00632650(int index);        // slot 7: the lines, then the bars
+    int FUN_006326d0(int line, const char *text, int data);  // a line added: where, or -1
+    __forceinline int add_last(const char *text)
+    {
+        return FUN_006326d0(field_54.field_8, text, 0);
+    }
+    __forceinline void append(const char *text, int data)
+    {
+        FUN_006326d0(field_54.field_8, text, data);
+    }
+    int FUN_00633b60(int line);         // scrolled until a line shows
+    void FUN_00633cb0(const RECT *rect, Class_0073c898 *look);  // the lines made again
+    int FUN_006340e0(int x, int y, int keys);       // slot 16
+    int FUN_00634390(int x, int y, int keys);       // slot 17
+    int FUN_00634750(int x, int y, int keys);       // slot 18
+    int FUN_006347a0(int x, int y, int keys);       // slot 22
+    int FUN_00634850(int x, int y, int keys);       // slot 20
+    int FUN_006348e0(int key, int keys);            // slot 23
+    int FUN_00634b80(int focus);                    // slot 26
+    int FUN_00634ca0(int line, int last);           // slot 44: scrolled to a line
+    int FUN_00634d80(int x, int last);              // slot 43: scrolled across
+    void show_selected(int line, int select);
+    int FUN_00634ec0(int line, int select);     // a line, or all by -1, selected or not
+    int FUN_00635000(int line, Type_006fe590 *text);    // a line's text: its length, or -1
+    int FUN_00635070(Class_0072b680 *lines);    // lines added at the end
+    void FUN_006350c0();                // emptied
+    int FUN_00635130(int after, const char *text);  // the next line that starts with the text
+    int find(int after, const char *text);
+    int FUN_006351d0(int after, const char *text);  // or is it, whatever the case
+    int FUN_00635260(int after, const char *text);  // the same, and selected
+    void FUN_00635320(int line);        // scrolled to a line
+    int FUN_006354a0(const POINT *point);   // the line at a point, or -1
+
+    const char *text(int line);
+    // The line selected, when it's one at a time
+    __forceinline int chosen()
+    {
+        return field_40 & 0x300000 ? -1 : field_90;
+    }
+    // The same, or -1 when it isn't one of its lines either
+    __forceinline int selection()
+    {
+        return !(field_40 & 0x300000) && field_90 >= 0 ? field_90 : -1;
+    }
+    // Whether a line is one of those on the screen
+    __forceinline int is_shown(int line)
+    {
+        return line >= field_a8 && line < field_94.field_8 + field_a8;
+    }
+
+    static const Vftable vftable;
+
+    Class_0072b680 field_54;            // the lines' texts
+    Class_00751cc0 field_68;            // whether each is selected
+    Class_00751cc0 field_7c;
+    int field_90;                       // the line that's selected last, or -1
+    Class_0073b96c field_94;            // the lines on the screen
+    int field_a8;                       // the first of them
+    WORD field_ac;                      // where the right button was pressed
+    WORD field_ae;
+};
+
+class Class_0073b744;
+
+// A combo box's list (0xb4 bytes)
+class Class_0073c3d4 : public Class_0073b8b0 {
+public:
+    int FUN_00635590(const RECT *rect, Class_0073c8d0 *window, Class_0073b744 *box, int shown,
+                     int disabled, int a, Class_0073c898 *look);    // made
+    Class_0073c8d0 *FUN_00635610();                 // slot 6: the combo box
+    int FUN_00635620(int x, int y, int keys);       // slot 17
+    int FUN_00635650(int key, int keys);            // slot 23
+    void FUN_00635690(int message, int param);      // slot 45: the combo box told
+
+    static const Vftable vftable;
+
+    Class_0073b744 *field_b0;           // the combo box
+};
+
+// A text to edit (0x6c bytes; constructor 0x6356c0). field_40's bit 25: it
+// can only be read, 26: it's a password, 20 and 21: how it's set
+class Class_0073b97c : public Class_0073c134 {
+public:
+    virtual int FUN_00637e20(int message, int param);   // the window told
+
+    Class_0073b97c *FUN_006356c0();     // the constructor
+    Class_0073b97c *FUN_00637e60(unsigned flags);   // slot 0: the deleting destructor
+    void FUN_00635700();                // the destructor
+    void FUN_00635b90(int on);          // field_40's bit 19: no bar across
+    const char *FUN_00635bc0();                     // slot 11: the text, or asterisks
+    unsigned FUN_00635d80();                        // slot 12
+    unsigned FUN_00635df0();                        // slot 13
+    void FUN_00635e70(Class_0073c8d0 *child, int capture);  // slot 29
+    int FUN_00635f10(int x, int y, int keys);       // slot 17: the caret put there
+    int FUN_00635f90(int x, int y, int keys);       // slot 21
+    int FUN_00636a50(int focus);                    // slot 26
+    int FUN_00636b70(short lines, int last);        // slot 44: scrolled to a line
+    int FUN_00636c80(short x, int last);            // slot 43: scrolled across
+    int FUN_00636ca0(const char *text);             // slot 37: the text set
+    const char *FUN_00636d50();                     // slot 36
+    int FUN_00636d60(const char *text);     // the selection replaced: where it ends
+    int FUN_00637120(int a);                // scrolled until the caret shows
+    void FUN_00637980();                // what's selected removed
+    void FUN_00637b10();                // what's selected copied to the clipboard
+    void FUN_00637c20();                // the clipboard's text put in
+    int FUN_006661e0(int x, int y);     // the character at a point, or -1
+
+    static const Vftable vftable;
+
+    int field_54;                       // the caret, or -1 for none
+    int field_58;                       // what's selected: from
+    int field_5c;                       // to, -1 with nothing
+    short field_60;                     // how far it's scrolled
+    short field_62;
+    int field_64;
+    Type_006fe590 field_68;             // the text
+};
+
+// A combo box's text (0x70 bytes)
+class Class_0073c490 : public Class_0073b97c {
+public:
+    Class_0073b744 *FUN_00637f40();                 // slot 6: the combo box
+    void FUN_00637f50(int message, int param);      // slot 45: the combo box told
+
+    static const Vftable vftable;
+
+    Class_0073b744 *field_6c;           // the combo box
+};
+
+// A combo box (0x54 bytes; constructor 0x637f70). field_40's bits 16 and 17:
+// 2 or 3 when its list drops down, 18: field_50 keeps the mouse
+class Class_0073b744 : public Class_0073badc {
+public:
+    virtual int FUN_00639220(int message, int param);   // told by its list
+    virtual int FUN_006392d0(int message, int param);   // by its text
+    virtual int FUN_00639370(int value, int last);      // by its button
+    virtual int FUN_006391b0(int line);     // a line of its list chosen: it, or -1
+
+    Class_0073b744 *FUN_00637f70();     // the constructor
+    Class_0073b744 *FUN_00637fa0(unsigned flags);   // slot 0: the deleting destructor
+    void FUN_00638c60(Class_0073c8d0 *child, int capture);  // slot 29
+    Class_0073c8d0 *FUN_00638da0(int *captured);    // slot 28
+    int FUN_00638dc0(int x, int y);                 // slot 14
+    unsigned FUN_00638df0(int enable);              // slot 40
+    int FUN_00638e90(int x, int y, int keys);       // slot 17
+    int FUN_00638f10(int x, int y, int keys);       // slot 18
+    int FUN_00638f40(int x, int y, int keys);       // slot 21
+    int FUN_00638f70(int x, int y, int keys);       // slot 16
+    int FUN_00638fa0(int key, int b);               // slot 23
+    int FUN_00638fd0(int key, int b);               // slot 24
+    int FUN_00639000(int focus);                    // slot 26
+    Class_0073c8d0 *FUN_006390e0(int index);        // slot 7
+    Class_0073c8d0 *FUN_00639120(int x, int y);     // slot 15
+    const char *FUN_00639180();                     // slot 36: its text's
+    int FUN_00639190(const char *text);             // slot 37: the same
+
+    static const Vftable vftable;
+
+    // Whether its list drops down
+    __forceinline int drops()
+    {
+        return (field_40 & 0x30000) == 0x20000 || (field_40 & 0x30000) == 0x30000;
+    }
+
+    Class_0073c490 *field_44;           // its text
+    Class_0073c3d4 *field_48;           // its list
+    Class_0073badc *field_4c;           // its button, or 0
+    Class_0073c8d0 *field_50;           // the one with the focus, or 0
+};
+
+// A control with a text (0x48 bytes), the button's base: only its destructor's
+// store of its vtable is known here
+class Class_0073ba34 : public Class_0073badc {
+public:
+    static const Vftable vftable;
+
+    Type_006fe590 field_44;             // its text
+};
+
+// A text (0x48 bytes; constructor 0x62bab0)
+class Class_0073b310 : public Class_0073badc {
+public:
+    Class_0073b310 *FUN_0062bab0();     // the constructor
+
+    Type_006fe590 field_44;             // the text
+};
+
+// A button (0x60 bytes; constructor 0x62c570)
+class Class_0073b264 : public Class_0073ba34 {
+public:
+    virtual int FUN_0062e230(int message, int param);   // the window told
+
+    Class_0073b264 *FUN_0062c570();     // the constructor
+    Class_0073b264 *FUN_0062f570(unsigned flags);   // slot 0: the deleting destructor
+    void FUN_0062d470(int pressed);     // shown pressed, or not
+
+    static const Vftable vftable;
+
+    Class_0073b264 *field_48;           // a button in it, counted
+    Class_0073c8d0 *field_4c[4];        // its parts, counted
+    int field_5c;
+};
+
+// A button with a mesh in it (0xc8 bytes; constructor 0x62e270)
+class Class_0073bd58 : public Class_0073b264 {
+public:
+    Class_0073bd58 *FUN_0062e270();     // the constructor
+    // The meshes it draws, nine, each counted; then what they look like and
+    // where from
+    void FUN_0062ec80(Class_0073ae94 **meshes, int colour, float a, float b, float c, float d,
+                      float e);
+    void FUN_0062ed00(float a, float b, float c);   // how it turns
+
+    Class_0073c8d0 *field_60;
+    Class_0073ae94 *field_64[9];        // the meshes
+    float field_88[5];
+    float field_9c[3];
+    int field_a8;
+    BYTE unknown_ac[0xc8 - 0xac];
+};
+
+// A combo box's button (0x64 bytes)
+class Class_0073bed0 : public Class_0073b264 {
+public:
+    Class_0073b744 *FUN_0062f630();                 // slot 6: the combo box
+    void FUN_0062f640(int message, int param);      // slot 42: the combo box told
+
+    static const Vftable vftable;
+
+    Class_0073b744 *field_60;           // the combo box
+};
+
+// A page's label (0x40 bytes)
+class Class_0073c548 : public Class_0073c8d0 {
+public:
+    virtual int FUN_0063a400(int id);   // pressed, if this is its id
+
+    Class_0073c548 *FUN_0063a770(unsigned flags);   // slot 0: the deleting destructor
+    int FUN_0063a3d0();                 // slot 10: its state: 1 while its page is shown
+    const char *FUN_0063a3f0();         // slot 11: its text
+
+    static const Vftable vftable;
+
+    Class_0073b520 *field_34;           // the tabs
+    Type_006fe590 field_38;             // its text
+    int field_3c;                       // its id, or -1
+};
+
+// The window a button opens (0x6c bytes; 0x62e490 makes it, and the button
+// keeps it at +0x60); only two of its slots are here
+class Class_0073be14 : public Class_0073b1bc {
+public:
+    void FUN_0062f4d0(int a);           // slot 5: its children drawn
+    int FUN_0062f510(int show);         // slot 35: Class_0073c5d0's, the same code
+};
+
+// A window in another (0x6c bytes; constructors 0x63a450, 0x63a4a0)
+class Class_0073c5d0 : public Class_0073b1bc {
+public:
+    Class_0073c5d0 *FUN_0063a450();                 // the constructor
+    Class_0073c5d0 *FUN_0063a4a0(int a, Class_0073c898 *look);  // the same, and made
+    __forceinline void construct();
+    int FUN_0063a510(int a, int b, Class_0073c898 *look);       // made
+    Class_0073c8d0 *FUN_0062f4c0();                 // slot 6
+    // The tabs, as its code asks for them: through slot 6
+    __forceinline Class_0073b520 *tabs() { return (Class_0073b520 *)FUN_0049bd90(); }
+    void FUN_0063a540(Class_0073c8d0 *child, int capture);      // slot 29
+    int FUN_0063a690(int show);                     // slot 35
+    int FUN_0063a6f0(int message, int id, int param);   // slot 37: the outermost window told
+
+    static const Vftable vftable;
+
+    Class_0073c8d0 *field_68;           // the window it's in
+};
+
+#endif

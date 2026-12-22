@@ -72,6 +72,7 @@ public:
     static const Vftable vftable;
 
     void FUN_0061b7e0();                // the destructor
+    void FUN_0063acb0(int size, int step, int free);    // MFC's SetSize
 
     BYTE *field_4;
     int field_8;

@@ -11,6 +11,9 @@
 // 0x65af10 sets one up, with a record of its own)
 class Class_0073c824 : public Class_0073d168 {
 public:
+    void FUN_0065aff0(Class_0073a940 *level);       // to a level, and the middle of it
+    void FUN_0065b060(int x, int y, int at_once);   // to a place in its level
+
     int field_8;                        // its record's index in DAT_009dc7e0
     Type_006fe590 field_c;              // its name
 };
@@ -22,7 +25,12 @@ public:
 
     Class_0073c824 *FUN_004030c0(int index);    // a camera, or the current one below 0
 
-    BYTE unknown_4[0x1c - 4];
+    int field_4;                        // its index
+    int field_8;                        // where it is on the screen: left
+    int field_c;                        // top
+    int field_10;                       // right
+    int field_14;                       // bottom
+    int field_18;                       // whether it's shown
     int field_1c;                       // the current camera's index
     Class_0073c824 *field_20[4];        // the cameras, counted
 };

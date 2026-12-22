@@ -11,7 +11,7 @@
 #include "string.h"
 #include "collection.h"
 #include "mesh.h"
-#include "window.h"
+#include "widgets.h"
 #include "interface.h"
 #include "index.h"
 #include "script.h"
@@ -43,15 +43,6 @@ public:
 class Class_00733d80 {
 public:
     static const Vftable vftable;
-};
-
-// A slot that holds a window, as its destructor and its deleting destructor
-// take it (__thiscall on the slot)
-struct Type_006cde90 {
-    Class_0073c8d0 *field_0;
-
-    void FUN_006cde90();
-    Type_006cde90 *FUN_006cdeb0(unsigned flags);
 };
 
 // A page's array (0x14 bytes; the shape of MFC's CArray): the vtable tells
@@ -380,8 +371,8 @@ public:
     virtual int FUN_0071f1df_s59();             // the second
     virtual int FUN_0071f1df_s60();             // the items have a first bar
     virtual int FUN_0071f1df_s61();             // and a second
-    virtual Class_0073bf80 *FUN_0071f1df_s62();             // the first's look
-    virtual Class_0073bf80 *FUN_0071f1df_s63();             // the second's
+    virtual Class_0073c898 *FUN_0071f1df_s62();             // the first's look
+    virtual Class_0073c898 *FUN_0071f1df_s63();             // the second's
     virtual int FUN_0071f1df_s64();
     virtual int FUN_0071f1df_s65();             // a text of their tips' own (field_ac)
 
@@ -683,8 +674,8 @@ public:
     const Type_004e4970 *FUN_004f2310(int index, Class_0073ae94 **meshes);  // 55
     int FUN_004f2350(int index);        // 56
     int FUN_004f23a0();                 // 59
-    Class_0073bf80 *FUN_004f23b0();     // 62
-    Class_0073bf80 *FUN_004f23c0();     // 63
+    Class_0073c898 *FUN_004f23b0();     // 62
+    Class_0073c898 *FUN_004f23c0();     // 63
 
     RECT field_234;                     // the room for its items and the list
     int field_244;                      // its left and top, from the tabs'
@@ -773,7 +764,7 @@ class Class_007342f8 : public Class_0073b1bc {
 public:
     static const Vftable vftable;
 
-    Class_007342f8 *FUN_004f2400(unsigned style, const RECT *where, Class_0073bf80 *look);   // the constructor
+    Class_007342f8 *FUN_004f2400(unsigned style, const RECT *where, Class_0073c898 *look);   // the constructor
     Class_007342f8 *FUN_004f23d0(unsigned flags);   // slot 0, the deleting destructor
     int FUN_004f2430();                 // slot 34: its kind
     int FUN_004f2440(int x, int y, unsigned keys);  // slot 16: the mouse moved, told to the
