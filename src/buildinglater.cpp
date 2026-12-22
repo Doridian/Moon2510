@@ -312,7 +312,7 @@ void Class_0072c744::LS_004353d0(BYTE how)
 }
 
 // Whether the first of them does
-BYTE Class_0072c744::LS_00435480()
+int Class_0072c744::LS_00435480()
 {
     for (int i = 0; i < 4; i++) {
         Class_00730aec *weapon = FUN_005463a0(i);

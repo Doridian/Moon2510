@@ -847,7 +847,8 @@ public:
     void LS_00435370();                 // let fall to the ground
     void LS_004353b0();
     void LS_004353d0(BYTE how);         // its weapons of the kind 10 told to look for targets
-    BYTE LS_00435480();                 // themselves; whether they do
+    int LS_00435480();                  // themselves; whether they do
+    void FUN_00434b30(Class_00731024 *commands);    // 395: those it can be given now added
     int LS_00439b50(int command);       // whether it can be given a command
 
     // The base's (src/unit.h)
