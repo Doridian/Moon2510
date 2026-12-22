@@ -253,7 +253,7 @@
 0041d550	Class_0072c744::FUN_0041d550	match
 0041ea40	Class_0072c744::FUN_0041ea40	match
 0041eae0	Class_0072c744::FUN_0041eae0	equiv	registers only, and the count kept from the loop instead of read again (nothing changes it between)
-0041ee30	Class_0072c744::FUN_0041ee30	equiv	registers only: the original keeps this in memory and the index in edi, ours this in ebx
+0041ee30	Class_0072c744::FUN_0041ee30	match
 0041ef80	Class_0072c744::FUN_0041ef80	match
 0041efa0	Class_0072c744::FUN_0041efa0	equiv	the walk's index offset made by shl where the original has lea, two independent stores swapped, two instructions swapped in the reference count's up and down, and registers
 0041f150	Class_0072c744::FUN_0041f150	match
