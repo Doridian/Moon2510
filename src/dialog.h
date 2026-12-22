@@ -137,13 +137,14 @@ extern "C" float DAT_00746558;
 extern "C" float DAT_00781440;
 extern "C" float DAT_00746560;
 
-// The construction and the production (0x434 bytes; kind 10)
+// The construction and the production (0x438 bytes; kind 10)
 class Class_00734658 : public Class_0073b1bc {
 public:
     // Opened: what's built and changed (1) or what's made (0), and the
     // building it's for
     int FUN_004f8210(int made, Class_00730aec *building);
     int FUN_004f83a0();                 // its kind
+    Class_00734658 *FUN_004f79b0();     // the constructor
     int FUN_004f83b0();                 // whether its +0x90 is 0
     int FUN_004f83c0();                 // whether it's 1
     void FUN_004f8f40();                // whether the game is paused, said or not
@@ -178,6 +179,9 @@ public:
     void FUN_004fee80();                // whether the design can be added or changed, its
                                         // name or its script edited
     void FUN_004ff070(int button, int a, int b);    // a model's
+    // A part shown: its column and row, its name, its cost, its meshes
+    void FUN_00500ce0(int column, unsigned row, LSType_00715ff0 *name, LSType_00715ff0 *cost,
+                      Class_0073ae94 **meshes, const Type_004e4970 *look);
     void FUN_00500970(Class_00730aec *object);
     void FUN_00501470(int index, LSType_00715ff0 *name, int kind);    // a kind of parts' button
     void FUN_00501800(int part);        // a part chosen
@@ -191,12 +195,21 @@ public:
     void FUN_00503800(int id);          // a record shown
     void FUN_00503ba0(int id);          // and chosen in its page
     void FUN_00503e30();                // a design from nothing
+    __forceinline void start_design();  // and inline
     void FUN_00504010();                // the design added to the records
     void FUN_005044a0(Class_00732cc0 *record);  // the page a record is on shown
     void FUN_00504590();                // the record chosen changed to the design
     void FUN_005047f0();                // the unit changed to it
     void FUN_005058d0(int model);       // the models shown from one
+    void FUN_00505000(int keep);        // the models listed again, and the marked ones kept
+    void LS_00507eb0();                 // their controls closed: 0x5076a0 again, for all of them
+    void FUN_00506b10(const Type_004b9770 *design);     // the kinds of parts a design has
     void FUN_00505cd0();                // the parts of the kind chosen shown
+    // A model shown: its name, its number, the part it is of, whether it lacks two
+    // things, what field_4 keeps, whether it is being changed, its bars and its meshes
+    void FUN_004ff840(int index, LSType_00715ff0 *name, int number, int base, int a, int b,
+                      unsigned kept, int changed, int hp, int shield, Class_0073ae94 **meshes,
+                      const Type_004e4970 *look);
     void FUN_00505db0(int column);      // from a column
     int FUN_00506630(int part);         // the button a part is on, or -1
     void FUN_00506420(GUID script);     // the scripts it can be given listed, one chosen
@@ -206,7 +219,7 @@ public:
     void FUN_00507b20(const Type_004b9770 *design); // a design's picture
     // Its bars and texts: hit points and shields, and what its equipment adds up to
     void FUN_00507c10(int shown, int a, int b, int c, int d);
-    void FUN_00508300(int shown, int a, int b, int c, int d);
+    void FUN_00508300(int shown, int a, int b, int c, int d, int e);
     void FUN_00508bb0(int shown, int cost);     // the cost shown, or not
     void FUN_00508d70(int shown, int time);     // and the time
     void FUN_00509090();                // the buttons that add and change
@@ -297,7 +310,7 @@ public:
     // A unit's state shown, or none
     __forceinline void show_state(int shown, const LSType_00715ff0 &text)
     {
-        Class_0073badc *control = (Class_0073badc *)FUN_0062a140(0x6026);
+        Class_0073badc *control = (Class_0073badc *)FUN_0062a140(0x6028);
         if (control) {
             if (shown) {
                 control->FUN_0062b3e0(5);
@@ -351,16 +364,17 @@ public:
     int field_24c;                      // or take the place of the one chosen
     int field_250;                      // 1: a button that can't scroll is hidden, not
                                         // disabled
-    BYTE unknown_254[0x258 - 0x254];
+    int field_254;                      // 1: the parts have tips, not texts under them
     int field_258;                      // the models have a bar of hit points,
     int field_25c;                      // and one of shields
     int field_260;                      // the first model shown
     int field_264;                      // the first column of parts shown
-    int field_268;                      // how wide a column is
-    BYTE unknown_26c[0x274 - 0x26c];
+    int field_268;                      // how high a row of parts is
+    int field_26c;                      // how wide a model is
+    int field_270;                      // how wide a part is
     int field_274;                      // how many models are shown
     int field_278;                      // how many columns of parts
-    BYTE unknown_27c[0x28c - 0x27c];
+    RECT field_27c;                     // where the kinds of parts are
     RECT field_28c;                     // where the parts are
     RECT field_29c;                     // and the models
     Class_0073badc *field_2ac;          // the money's text
@@ -368,7 +382,8 @@ public:
     Class_0073bd58 *field_2b4;          // the picture of the design
     Class_0073badc *field_2b8;          // the buttons that add it to the records
     Class_0073badc *field_2bc;          // and that change one, or the only one shown
-    BYTE unknown_2c0[0x2c8 - 0x2c0];
+    Class_0073badc *field_2c0;          // the hit points' and the like's text (0x507c10)
+    Class_0073badc *field_2c4;          // and the weapons' (0x508300)
     Class_0073badc *field_2c8;          // the cost's text
     Class_0073badc *field_2cc;          // the time's
     BYTE unknown_2d0[0x2e4 - 0x2d0];
@@ -392,6 +407,7 @@ public:
     int field_408;
     PageArray<int, Class_0072b6a0> field_40c;   // the models' hit points, as shown
     PageArray<int, Class_0072b6a0> field_420;   // and their shields
+    int unknown_434;
 };
 
 // The dialog's own, kept while it's open: the ones of the same make as the one
@@ -417,13 +433,13 @@ __forceinline void Class_00734658::model_buttons()
         return;
     }
     if (field_260 > 0)
-        set_button(0x6037, 1);
+        set_button(0x6039, 1);
     else
-        set_button(0x6037, 0);
+        set_button(0x6039, 0);
     if (DAT_00780e18.field_8 - field_260 <= field_274)
-        set_button(0x6038, 0);
+        set_button(0x603a, 0);
     else
-        set_button(0x6038, 1);
+        set_button(0x603a, 1);
 }
 
 // Its tabs' pages (0x274 bytes; kind 11), of the production's records
@@ -435,6 +451,11 @@ public:
     int FUN_0050a7b0(Class_0073b520 *tabs, int index, unsigned kinds);  // made
     int FUN_0050aec0();                 // its kind
     void FUN_0050aed0();                // filled again
+    int FUN_0050b320();                 // slot 43: whether there's a line in their tips
+    int FUN_0050b340(int index, int twice);     // slot 52: a record chosen
+    float FUN_0050b490(int index);               // slot 54
+    const Type_004e4970 *FUN_0050b4a0(int index, Class_0073ae94 **meshes);  // slot 55
+    int FUN_0050b4f0(int index);        // a record's id, or -1
 
     // An item's button pressed, or not
     __forceinline void press_item(int item, int pressed)
@@ -659,6 +680,7 @@ public:
 
     Class_00734818 *FUN_0050b520();     // the constructor
     Class_00734818 *FUN_0050b550(unsigned flags);   // the deleting destructor
+    int FUN_0050b580(int paused, int page, int item);   // opened; paused: the game was already
     int FUN_0050c1e0();                 // its kind
     void FUN_0050c6b0();                // whether the game is paused, said or not
     int FUN_0050c7b0();                 // field_9c, which is then 0
@@ -672,6 +694,7 @@ public:
     Class_0073badc *field_98;           // the text it's in
     int field_9c;
     int field_a0;
+    int unknown_a4;
 };
 
 // A research item's place in the tree (0x44 bytes)
@@ -902,6 +925,7 @@ public:
 
     Class_00734a04 *FUN_00511500();     // the constructor
     Class_00734a04 *FUN_00511660(unsigned flags);   // the deleting destructor
+    int FUN_00511940(int paused, int page, int item);   // opened, the same
     void FUN_00511690();                // the destructor
     int FUN_00512ec0();                 // its kind
     void FUN_005138f0();                // its scrolling buttons, enabled or not
@@ -1162,7 +1186,9 @@ public:
 
     Class_00734e68 *FUN_0051b1e0(Class_00734e4c *parts);    // the constructor
     Class_00734e68 *FUN_0051b2a0(unsigned flags);   // the deleting destructor
-    void FUN_0051b3c0(Class_0073b520 *tabs, int index, int kind);   // made, a page of the tabs
+    int FUN_0051b3c0(Class_0073b520 *tabs, int index, int kind);    // made, a page of the tabs
+    void FUN_0051f460(int *top, int *height);   // where its first line is, and how high each
+    void FUN_0051f5f0();                // its names, its texts and its bars made
     int FUN_0051ef10();                 // its kind
     int FUN_0051ef20(unsigned message, int a, int b);   // a message: whether it's done with
     void FUN_0051f080();                // the time passed, the numbers grown
@@ -1177,17 +1203,22 @@ public:
         field_108 = 0;
     }
 
-    BYTE unknown_94[4];
+    int field_94;                       // which page: 0 the summary, 1 the money, 2 the units,
+                                        // 3 and 4 who destroyed whose units and buildings
     Class_00734e4c *field_98;           // the parts
     Class_00734f00 field_9c;            // the lines
     Class_0072b6a0 field_b0;
     Class_0072b6a0 field_c4;            // the greatest number of each line that's shown
-    BYTE unknown_d8[4];
+    int field_d8;                       // 1 if its columns are no wider than they need
     Controls field_dc;   // the texts
     Controls field_f0;   // and the bars
     int field_104;                      // 1 while the numbers grow
     __int64 field_108;                  // the clock when they began to, 0 at first
 };
+
+// A player's picture shown in a window (__stdcall; src/statisticspages.cpp)
+extern "C" void __stdcall FUN_0051abb0(const Type_004c93a0 *part, Class_0073b1bc *window,
+                                       const RECT *where);
 
 // The statistics (0xb0 bytes; kind 20)
 class Class_00734db4 : public Class_0073b1bc {
@@ -1203,6 +1234,27 @@ public:
     Class_00734d1c *field_90;           // the picture behind, held
     Class_0073b520 *field_94;           // the tabs
     Class_00734e4c field_98;            // the parts
+};
+
+// --- a campaign chosen (src/campaignpage.cpp) --------------------------------
+
+// The campaigns of a kind to choose from (0xd8 bytes; kind 24; resources 0xa5 and 0x3cae
+// with descriptions)
+class Class_00735054 : public Class_0073b1bc {
+public:
+    static const Vftable vftable;
+
+    Class_00735054 *FUN_00524050();     // the constructor
+    Class_00735054 *FUN_005240d0(unsigned flags);   // the deleting destructor
+    int FUN_00524360();                 // its kind
+    void FUN_005245e0();                // its title and its list filled
+
+    Class_00734d1c *field_90;           // the picture behind, held
+    int field_94;                       // 1 the campaigns, 0 the tutorials
+    Class_00730a00 field_98;            // their files,
+    LSClass_0074faa4 field_ac;          // their titles
+    LSClass_0074faa4 field_c0;          // and their descriptions
+    Type_006fe590 field_d4;             // the one chosen, started once it's closed
 };
 
 // --- a game saved or loaded (src/savedialog.cpp) ----------------------------

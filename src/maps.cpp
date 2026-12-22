@@ -94,7 +94,7 @@ static __forceinline bool same_version(unsigned magic, unsigned &version)
 // the levels there are, or 1 to 3 a tunnel of 64 by 80 tiles. number is the
 // player who sees it from the start. The players its header has starting
 // points for are made unless they're there. 1 if it worked.
-extern "C" int __stdcall LoadMisAndLnd(const GUID *id, int a, unsigned version, int index,
+extern "C" int __stdcall LoadMisAndLnd(const GUID *id, Type_006ce670 *script, unsigned version, int index,
                                        int number)
 {
     int loaded = 0;
@@ -160,7 +160,7 @@ extern "C" int __stdcall LoadMisAndLnd(const GUID *id, int a, unsigned version, 
         y = (index - 1) * 80;
     }
     level = (Class_0073a940 *)FUN_006f32e0(sizeof(Class_0073a940));
-    if (!level || !(level = level->FUN_0055bae0(&header, a))
+    if (!level || !(level = level->FUN_0055bae0(&header, script))
         || !level->ReadLnd(&land, &header.field_4, width, height,
                            (land_magic & 0xffff0000) | version, x, y, index)) {
         change(4, CALLS_DESTROY);

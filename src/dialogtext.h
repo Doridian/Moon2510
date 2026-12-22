@@ -4,6 +4,7 @@
 #ifndef E2150_DIALOGTEXT_H
 #define E2150_DIALOGTEXT_H
 
+#include "globals.h"
 #include "interface.h"
 #include "string.h"
 
@@ -48,5 +49,8 @@ static __forceinline void append_text(LSType_00715ff0 &to, const WCHAR *text)
     buffer->field_c[*used + length] = 0;
     *used += length;
 }
+
+// A length of the interface's, by its scale
+static __forceinline int scaled(float size) { return (int)(DAT_00a3d2e0 * size); }
 
 #endif
