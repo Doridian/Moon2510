@@ -6584,6 +6584,8 @@
 00624590	0062f0f0	func	strings+calls+data+order	47
 00624a90	00714fc0	func	calls	100
 00624ab0	0062f870	func	calls+order	100
+00624ad0	0062f890	func	read	100
+006250d0	0062fdb0	func	read	100
 006253a0	0062ff10	func	data+order	94
 00625580	00630f80	func	data+order	100
 006255a0	00630fa0	func	calls+data+order	92
