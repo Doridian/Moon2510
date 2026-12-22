@@ -2,9 +2,13 @@
 # tools/guard.py checks commits as well; this is the first line, not the only one.
 /orig/
 /orig
+/orig-lostsouls/
+/orig-lostsouls
 /dump/
 /ghidra/
 /ghidra
+/ghidra-lostsouls/
+/ghidra-lostsouls
 /build/
 /build
 /scratch/

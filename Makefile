@@ -19,10 +19,19 @@ setup:
 import:
 	tools/import.sh $(if $(GAME),"$(GAME)")
 
-# orig/ is there and matches e2150.sha1
+# MOON_GAME=lostsouls: Lost Souls' import, project, map and config (tools/game.py) instead of the first game's
+ifeq ($(MOON_GAME),lostsouls)
+ORIG := orig-lostsouls
+SUMS := lostsouls.sha1
+else
+ORIG := orig
+SUMS := e2150.sha1
+endif
+
+# the import is there and matches its sha1s
 check:
-	@test -f orig/.ok || { echo "no orig/: run make import" >&2; exit 1; }
-	@cd orig && grep -v '^#' ../e2150.sha1 | sha1sum -c --quiet && echo "orig/: every file matches e2150.sha1"
+	@test -f $(ORIG)/.ok || { echo "no $(ORIG)/: run make import" >&2; exit 1; }
+	@cd $(ORIG) && grep -v '^#' $(CURDIR)/$(SUMS) | sha1sum -c --quiet && echo "$(ORIG)/: every file matches $(SUMS)"
 
 # the Ghidra project from orig/ and config/, and the map in build/map/ (FRESH=1 re-imports)
 analyze:

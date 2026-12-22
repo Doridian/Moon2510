@@ -8,19 +8,23 @@
 """
 from __future__ import annotations
 
+import os
 import re
 import sys
 from collections.abc import Iterator
 from pathlib import Path
 from typing import NamedTuple
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import game  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
-SYMBOLS = ROOT / "config" / "symbols.tsv"
-REGIONS = ROOT / "config" / "regions.tsv"
+SYMBOLS = game.CONFIG / "symbols.tsv"
+REGIONS = game.CONFIG / "regions.tsv"
 KINDS = {"func", "data", "vtable"}
 NAME = re.compile(r"^[A-Za-z_?$@][A-Za-z0-9_?$@<>:~,]*$")
-TEXT = (0x00401000, 0x0072A92A)
-IMAGE = (0x00400000, 0x00A7E000)
+TEXT = game.THIS.text
+IMAGE = game.THIS.image
 
 
 class Symbol(NamedTuple):
