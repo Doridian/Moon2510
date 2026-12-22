@@ -77,6 +77,7 @@ public:
     void FUN_0046f870(Class_00732cc0 *record);
     void FUN_0046f8c0(int id);
     void FUN_0046f910(int id, int other);
+    void LS_0046e880(Class_0073a940 *level, int a);    // its +0x29c without its part's in the level
     void FUN_0046f990(Class_0073a940 *level);   // its bit in every cell of the level,
                                                 // in both layers (DAT_00767f70)
     void FUN_0046fbc0(Class_0073a940 *level, int layer);    // its friends' bits out of

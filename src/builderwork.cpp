@@ -573,3 +573,12 @@ int Class_0072d2e4::FUN_0044aa20()
     field_1aa = layer();
     return field_1a8;
 }
+
+// A point as the ways between two take it (src/builder.cpp's)
+Type_004127b0 *Type_004127b0::FUN_0044b790(WORD x, WORD y, WORD z)
+{
+    field_0 = x;
+    field_2 = y;
+    field_4 = z;
+    return this;
+}
