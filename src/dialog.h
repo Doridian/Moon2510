@@ -191,12 +191,21 @@ public:
     void FUN_00503800(int id);          // a record shown
     void FUN_00503ba0(int id);          // and chosen in its page
     void FUN_00503e30();                // a design from nothing
+    __forceinline void start_design();  // and inline
     void FUN_00504010();                // the design added to the records
     void FUN_005044a0(Class_00732cc0 *record);  // the page a record is on shown
     void FUN_00504590();                // the record chosen changed to the design
     void FUN_005047f0();                // the unit changed to it
     void FUN_005058d0(int model);       // the models shown from one
+    void FUN_00505000(int keep);        // the models listed again, and the marked ones kept
+    void LS_00507eb0();                 // their controls closed: 0x5076a0 again, for all of them
+    void FUN_00506b10(const Type_004b9770 *design);     // the kinds of parts a design has
     void FUN_00505cd0();                // the parts of the kind chosen shown
+    // A model shown: its name, its number, the part it is of, whether it lacks two
+    // things, what field_4 keeps, whether it is being changed, its bars and its meshes
+    void FUN_004ff840(int index, LSType_00715ff0 *name, int number, int base, int a, int b,
+                      unsigned kept, int changed, int hp, int shield, Class_0073ae94 **meshes,
+                      const Type_004e4970 *look);
     void FUN_00505db0(int column);      // from a column
     int FUN_00506630(int part);         // the button a part is on, or -1
     void FUN_00506420(GUID script);     // the scripts it can be given listed, one chosen
@@ -206,7 +215,7 @@ public:
     void FUN_00507b20(const Type_004b9770 *design); // a design's picture
     // Its bars and texts: hit points and shields, and what its equipment adds up to
     void FUN_00507c10(int shown, int a, int b, int c, int d);
-    void FUN_00508300(int shown, int a, int b, int c, int d);
+    void FUN_00508300(int shown, int a, int b, int c, int d, int e);
     void FUN_00508bb0(int shown, int cost);     // the cost shown, or not
     void FUN_00508d70(int shown, int time);     // and the time
     void FUN_00509090();                // the buttons that add and change
@@ -368,7 +377,8 @@ public:
     Class_0073bd58 *field_2b4;          // the picture of the design
     Class_0073badc *field_2b8;          // the buttons that add it to the records
     Class_0073badc *field_2bc;          // and that change one, or the only one shown
-    BYTE unknown_2c0[0x2c8 - 0x2c0];
+    Class_0073badc *field_2c0;          // the hit points' and the like's text (0x507c10)
+    Class_0073badc *field_2c4;          // and the weapons' (0x508300)
     Class_0073badc *field_2c8;          // the cost's text
     Class_0073badc *field_2cc;          // the time's
     BYTE unknown_2d0[0x2e4 - 0x2d0];
@@ -435,6 +445,11 @@ public:
     int FUN_0050a7b0(Class_0073b520 *tabs, int index, unsigned kinds);  // made
     int FUN_0050aec0();                 // its kind
     void FUN_0050aed0();                // filled again
+    int FUN_0050b320();                 // slot 43: whether there's a line in their tips
+    int FUN_0050b340(int index, int twice);     // slot 52: a record chosen
+    float FUN_0050b490(int index);               // slot 54
+    const Type_004e4970 *FUN_0050b4a0(int index, Class_0073ae94 **meshes);  // slot 55
+    int FUN_0050b4f0(int index);        // a record's id, or -1
 
     // An item's button pressed, or not
     __forceinline void press_item(int item, int pressed)
