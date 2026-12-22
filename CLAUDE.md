@@ -92,6 +92,7 @@ tools/vtable.py CLASS ROOT  # C++ declarations of a class chain's vtable slots, 
 tools/run.py start --hook   # the game with our functions in it (--hooks-off NAMES to bisect)
 make progress       # how much of the game's code is decompiled, by functions and bytes
 make replay-check   # four games with our functions and without, traced tick for tick (~4 min)
+make frames-check   # the skirmish drawn twice by the original's OpenGL renderer, chosen frames' GL calls and pictures compared
 ```
 
 Scripts that read the project use `tools/genv.py`: `with genv.Program() as

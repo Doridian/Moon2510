@@ -60,8 +60,8 @@ under HKLM and the player's under HKCU, as Steam and `Setup.exe` do.
   does `run.py`. `OutputDir` (string 0x1f11) is where the game writes.
 - **`Graphics\Default`**: 0x600560 returns `RendererType` when all of
   `Renderer`, `Width`, `Height`, `BitDepth` and `RendererType` exist. WinMain
-  (0x409920) then enumerates that one family: 1 is Glide (0x5f4bf0, which
-  loads `glide3x.dll`), 2 is OpenGL (0x5e4490, `opengl32.dll`), 3 is
+  (0x409920) then enumerates that one family: 1 is OpenGL (0x5f4bf0,
+  `opengl32.dll`), 2 is Glide (0x5e4490, which loads `glide3x.dll`), 3 is
   DirectDraw and Direct3D (0x5c14b0, 0x5c1bf0, 0x5c1540). 0x5fff70 then
   looks for the enumerated device whose name is `Renderer` and whose modes
   include `Width`×`Height`×`BitDepth`, and reads `FullScreen` if present.
@@ -69,6 +69,16 @@ under HKLM and the player's under HKCU, as Steam and `Setup.exe` do.
   game's path and exits. So with a wrong renderer, the game seems to quit
   silently unless `Setup.exe` sits beside it. Under Wine the Direct3D device
   is `display Direct3D HAL`, the name `Setup.exe` saves.
+  OpenGL's is `OpenGL Hardware` (0x5f3e20, with one monitor), and
+  `run.py start --renderer opengl` writes `RendererType` 1 and that name.
+- **OpenGL**: 0x5f4bf0 skips the enumeration when `OpenGL` under
+  `Graphics\Enumeration` is 0, and 0x5f3e20 lists `OpenGL Hardware` only
+  when `Hardware` there isn't. It takes a pixel format that supports OpenGL
+  with RGBA, two buffers, 16 bits of depth or more and 16, 24 or 32 of
+  colour; its modes are a fixed list, 640x480 to 1280x1024. Under Wine and
+  Xvfb it plays on Mesa's software renderer. Its start (0x5f0530) calls
+  `scanf` where it means `sscanf`, so it reads the version of OpenGL from
+  the standard input: `run.py` starts the game with an empty one.
 - **The rest** (gamma, sound, interface, processor) is written as
   `Setup.exe` saves it by default. The game runs without these values but
   falls back to defaults of its own.

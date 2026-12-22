@@ -244,6 +244,8 @@ engine asks of its renderers and devices. Nothing of DirectX goes in it.
       core first (the original's OpenGL renderer is the closest model),
       SDL_GPU or Vulkan later if needed. Any resolution, widescreen (an
       RTS camera mostly just shows more), and the UI scaled.
+      Checked against the original's own frames, their GL calls and
+      pictures (`tools/frames.py`, docs/HOOK.md, "Frames").
 - [ ] **Sound and music**: SDL3 audio with our own mixer for what
       DirectSound did. The MP2 music through minimp3 (Layer II included)
       in place of ACM.

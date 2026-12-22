@@ -4,6 +4,7 @@
 #include <windows.h>
 #include "trace.h"
 #include "orders.h"
+#include "frames.h"
 #include "world.h"
 #include "../src/player.h"
 #include "../src/research.h"
@@ -290,7 +291,9 @@ extern "C" int __stdcall probe_world_tick(unsigned flags)
 {
     orders_before_tick();
     calls_tick();
+    frames_before_tick();
     int result = FUN_00469610(flags);
+    frames_after_tick();
     TickRecord r;
     r.worldTicks = DAT_00767a50;
     r.otherTicks = DAT_00767b3c;

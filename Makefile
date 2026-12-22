@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hooks-check replay-check typecheck progress
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hooks-check replay-check frames-check typecheck progress
 
 all: check
 
@@ -127,6 +127,10 @@ progress:
 
 replay-check: hook
 	$(PY) tools/replay.py check
+
+# the skirmish drawn twice by the OpenGL renderer, chosen frames' GL calls and pictures compared
+frames-check: hook
+	$(PY) tools/frames.py check
 
 # where the map objects' vtables read their parameter values: build/map/par_reads.tsv (docs/FORMATS.md)
 par-reads:

@@ -90,6 +90,8 @@ TICK_RATE = 20
 # from --speed
 SPEED = [1]
 CHECK_SPEED = 4
+# more of run.py start's arguments (tools/frames.py's)
+START_ARGS: list[str] = []
 
 # (dx, dy) from the top left corner, for the 1024x768 screen run.py sets up
 NEW_PLAYER = (186, 209)         # the players screen: the new player's name
@@ -414,6 +416,7 @@ def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
         start += ["--record", str(record)]
     if calls:
         start += ["--calls", str(calls)]
+    start += START_ARGS
     run(*start)
     try:
         check_hook_log(hooks_off)
