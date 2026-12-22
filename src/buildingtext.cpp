@@ -112,7 +112,8 @@ static __forceinline int given_by(Class_0072c744 *building)
 
 static __forceinline int takes_power(Class_0072c744 *building)
 {
-    return 0 < building->field_10[0xd4 / 4];
+    int takes = 0 < building->field_10[0xd4 / 4];
+    return takes;
 }
 
 // Kept, and whether it has changed
@@ -604,5 +605,34 @@ void Class_00733ce4::FUN_004da780()
     }
     if (building->field_120 & 0x10)
         empty_text(LSDAT_007a2520);
-    SHOW_TEXT(LSDAT_007a2520)
+
+    RECT room = { 0, 0, 0, 0 };
+    RECT all = { 0, 0, 0, 0 };
+    RECT place = { 0, 0, 0, 0 };
+    tabs()->FUN_00667850(&all);
+    int margin = (int)(DAT_00a3d2e0 * -2.0f);
+    room.left = field_214 - margin + all.left;
+    room.right = field_204.right - (int)(DAT_00a3d2e0 * 2.0f) - field_204.left + room.left;
+    room.top = field_218 - margin + all.top;
+    room.bottom = field_204.bottom - field_204.top + margin + room.top;
+    unsigned length = LSDAT_007a2520.field_0->field_8;
+    if (length > 0 && LSDAT_007a2520.own_char(length - 1) == '\n')
+        LSDAT_007a2520.own_char(LSDAT_007a2520.field_0->field_8 - 1) = 0;
+    SIZE size = FUN_00665980(LSDAT_007a2520.field_0->field_c, 0, DAT_00a3d2ec[2]->found_font(0), -1, 0);
+    place.left = room.left;
+    place.top = room.top;
+    place.right = place.left + size.cx;
+    if (place.right > room.right) {
+        place.right = room.right;
+        place.bottom = room.bottom;
+    } else {
+        place.bottom = place.top + size.cy;
+        if (place.bottom > room.bottom)
+            place.bottom = room.bottom;
+    }
+    Class_0073badc *old = (Class_0073badc *)FUN_0062a140(0x600f);
+    if (old)
+        old->FUN_0062b190();
+    new_label()->FUN_0062baf0(LSDAT_007a2520.field_0->field_c, 0x90000000, &place, this, 0x600f,
+                              DAT_00a3d2ec[2]);
 }
