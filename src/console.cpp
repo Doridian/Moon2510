@@ -167,10 +167,10 @@ Type_006f0090 *__cdecl Type_006f0090::FUN_006f1240(const char *name, int (__stdc
     return this;
 }
 
-Type_006f0090 *Type_006f0090::FUN_006f1410(Type_006f1910 lowest, Type_006f1910 highest)
+Type_006f0090 *Type_006f0090::FUN_006f1410(Type_006f0080 lowest, Type_006f0080 highest)
 {
-    field_c = lowest;
-    field_10 = highest;
+    field_c = lowest.field_0;
+    field_10 = highest.field_0;
     return this;
 }
 

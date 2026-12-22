@@ -154,4 +154,21 @@ static __forceinline A *delete_array(A *array, const Vftable *table, T *as, unsi
     return array;
 }
 
+// The values of files in the index (0x4639f0)
+class __declspec(novtable) Class_00730990 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_0046a900(Class_0073d078 *stream);   // read from a stream
+    virtual int FUN_0046a9d0(Class_0073d078 *stream);   // written to one
+
+    static const Vftable vftable;
+
+    void FUN_0046ae60(int size, int grow, int release);     // Class_00733bc4's
+
+    Type_0046ae60 *field_4;             // the elements: two words each
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
 #endif

@@ -149,6 +149,16 @@ Class_0073d168 *Class_0073d168::FUN_006ffca0(unsigned flags)
     return this;
 }
 
+int Class_0073d168::FUN_00462c20()
+{
+    if (--field_4 == 0) {
+        if (this)
+            FUN_006ffca0(1);
+        return 0;
+    }
+    return field_4;
+}
+
 void Class_0073d168::FUN_006ffcd0()
 {
     set_vftable(this, &vftable);

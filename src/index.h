@@ -580,6 +580,12 @@ public:
     // name: 64 bits, 0 when there's none
     Type_006fe590 *FUN_006f7a70(Type_006fe590 *out, const GUID *id);
     __int64 FUN_006f77c0(const char *name);
+    // A search for the names matching a pattern: its number, or less than 0
+    // if none does, with the first in out; the next, 0 if there was one; and
+    // its end
+    int FUN_006fcd00(const char *pattern, Type_006fe590 *out);
+    int FUN_006fd0b0(int search, Type_006fe590 *out);
+    int FUN_006fd2d0(int search);
     // Told of a device's coming or going (src/window.cpp); does nothing: 1,
     // the same code as other functions'
     int FUN_00488420(int event, int data);

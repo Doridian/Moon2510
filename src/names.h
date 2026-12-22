@@ -11,6 +11,22 @@
 extern "C" Type_006fe590 *__cdecl FUN_00462c40(Type_006fe590 *out, unsigned number,
                                                const char *format, ...);
 
+// A path's file name, without its directory and its extension
+static __forceinline void bare(Type_006fe590 *name)
+{
+    int length = name->field_0->field_8;
+    {
+        Type_006fe590 part;
+        name->ref(name->FUN_006ff4c0(&part, length - name->FUN_006ff580('\\', -1) - 1));
+        part.release();
+    }
+    {
+        Type_006fe590 part;
+        name->ref(name->FUN_006ff440(&part, name->FUN_006ff580('.', -1)));
+        part.release();
+    }
+}
+
 // The null id
 extern "C" const GUID DAT_00730960;
 

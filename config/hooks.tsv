@@ -699,8 +699,8 @@
 0045c2f0	Class_0072eabc::FUN_0045c2f0	match
 0045c320	Class_0072eabc::FUN_0045c320	match
 0045c330	Class_0072eabc::FUN_0045c330	match
-0045c350	Class_0072eabc::FUN_0045c350	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
-0045c3a0	Class_0072eabc::FUN_0045c3a0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+0045c350	Class_0072eabc::FUN_0045c350	match
+0045c3a0	Class_0072eabc::FUN_0045c3a0	match
 0045c400	Class_0072eabc::FUN_0045c400	match
 0045c430	Class_0072eabc::FUN_0045c430	match
 0045c450	Class_0072efe0::FUN_0045c450	match
@@ -965,11 +965,20 @@
 004620e0	Class_00730438::FUN_004620e0	match
 00462100	Class_00730438::FUN_00462100	match
 00462160	Class_00730438::FUN_00462160	match
-004621a0	Class_00730438::FUN_004621a0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+004621a0	Class_00730438::FUN_004621a0	match
+00462270	Class_00730438::FUN_00462270	match
+00462340	Class_00730438::FUN_00462340	match
 004623b0	Class_00730438::FUN_004623b0	match
+00462400	Class_00730438::FUN_00462400	match
+00462650	Class_00730438::FUN_00462650	match
+004628d0	Class_00730438::FUN_004628d0	match
+004629a0	Class_00730438::FUN_004629a0	match
+00462c20	Class_0073d168::FUN_00462c20	match
+00462c40	FUN_00462c40	match
 00462da0	FUN_00462da0	match
 00462df0	FUN_00462df0	match
 00462e20	FUN_00462e20	match
+00462e40	FUN_00462e40	match
 004630c0	Type_006f0090::FUN_004630c0	match
 00463100	FUN_00463100	match
 00463120	FUN_00463120	match
@@ -983,26 +992,27 @@
 00463370	FUN_00463370	match
 00463580	FUN_00463580	equiv	the same operations and calls; registers are chosen otherwise from the path's last append on
 004639c0	Type_004639c0::FUN_004639c0	match
+004639f0	FUN_004639f0	equiv	the same calls and stores in the same order; other registers and the slots of locals, the search's number compared with a zeroed register, and the size before an insertion kept in a register
 004644b0	FUN_004644b0	match
 004644f0	Class_007309a0::FUN_004644f0	match
 00464530	FUN_00464530	equiv	the same; two registers differ in LoadMisAndLnd's arguments
-004648e0	FUN_004648e0	equiv	the same; the level is in ecx, the original's in eax, in the loop over the levels
+004648e0	FUN_004648e0	match
 00464ae0	FUN_00464ae0	match
 00464b20	FUN_00464b20	match
 00464d10	FUN_00464d10	match
 00464d40	FUN_00464d40	match
 00464d70	FUN_00464d70	match
-00464da0	FUN_00464da0	equiv	the same calls in the same order; ours lets go of the old window by 0x462c20 where the original has one of them inline, and the window and its counters are in other registers
+00464da0	FUN_00464da0	match
 00465550	FUN_00465550	match
 00465590	Class_007309c0::FUN_00465590	match
-004655d0	FUN_004655d0	equiv	the same; the returned stream is stored at another point among the pushes of the next call
+004655d0	FUN_004655d0	match
 00465870	FUN_00465870	match
 00465910	FUN_00465910	match
 00465980	FUN_00465980	equiv	the same; registers are chosen otherwise in the title's append, and the original computes an address nothing uses
 00465d00	FUN_00465d00	match
-00465d30	FUN_00465d30	equiv	the same reads; the version is taken apart in a stack slot instead of a register
+00465d30	FUN_00465d30	match
 00465e80	FUN_00465e80	equiv	the same; the original compares and clears the strings with a zero register it keeps, ours with constants, and the branches are laid out in another order
-00466090	FUN_00466090	equiv	the same writes in the same order; other registers, and the locals' stack slots
+00466090	FUN_00466090	match
 00466270	FUN_00466270	equiv	the same reads, tests and results; the original also tests the reading bit of each stream returned and throws the result away, which VC6 8168 drops, and the arrays are filled through other registers
 00466910	FUN_00466910	equiv	the same; the strings are compared and cleared with constants, not a zero register (as 0x465e80)
 00466aa0	Class_007309f0::FUN_00466aa0	match
@@ -1011,7 +1021,7 @@
 00466b70	Class_00730a00::FUN_00466b70	match
 00466bc0	FUN_00466bc0	match
 00466cf0	FUN_00466cf0	match
-00466d30	FUN_00466d30	equiv	the same; the original also keeps a read's returned stream in a stack slot that nothing reads
+00466d30	FUN_00466d30	match
 00466e10	FUN_00466e10	equiv	the same writes in the same order; the stack slots of the locals and the registers differ
 004672a0	FUN_004672a0	match
 00467360	FUN_00467360	match
@@ -1021,17 +1031,21 @@
 004679b0	FUN_004679b0	match
 004679e0	FUN_004679e0	equiv	the same operations and calls; the stack slots and some registers differ, and the original computes an address nothing uses
 00468030	FUN_00468030	match
+00468060	LoadMisAndLnd	equiv	the same calls in the same order; the two pointers of the loop over the players are kept in the stack, the original's in registers, and the slots of the locals
+00468830	SaveMisAndLnd	match
+00468bf0	LoadLnd	match
 00468ec0	FUN_00468ec0	match
 00468ed0	FUN_00468ed0	match
 00468ee0	FUN_00468ee0	match
 00468fd0	FUN_00468fd0	match
 00469000	FUN_00469000	match
 004691d0	FUN_004691d0	match
-004692a0	FUN_004692a0	equiv	VC6 8168 keeps the level of the walk in ecx, the object register of the call, where the original has it in eax and copies it (registers only; the same operations)
+004692a0	FUN_004692a0	match
 00469320	FUN_00469320	match
-00469370	FUN_00469370	equiv	0x4692a0, inline, keeps the level of the walk in ecx where the original has it in eax and copies it (registers only; the same operations)
+00469370	FUN_00469370	match
 00469510	FUN_00469510	match
 004695b0	FUN_004695b0	match
+00469610	FUN_00469610	equiv	the same; the current level's pointer is read again for its second use, where the original keeps the first in a register
 00469880	FUN_00469880	match
 00469920	FUN_00469920	match
 00469930	FUN_00469930	match
@@ -1039,6 +1053,9 @@
 00469a00	FUN_00469a00	match
 00469a40	FUN_00469a40	match
 00469b20	FUN_00469b20	match
+00469bf0	FUN_00469bf0	match
+00469c60	FUN_00469c60	equiv	the same divisions and stores; one end shared by the ways out, where the original has a second one, its pops mixed into the divisions
+00469ed0	FUN_00469ed0	match
 0046a0d0	FUN_0046a0d0	match
 0046a140	FUN_0046a140	match
 0046a1c0	FUN_0046a1c0	match
@@ -1052,7 +1069,7 @@
 0046a720	Class_007309e0::FUN_0046a720	equiv	VC6 8168 stores the stream calls' unused results (dead stores) before the next arguments are formed, the original after some of them, and one local's slot
 0046a820	Class_007309e0::FUN_0046a820	equiv	VC6 8168 stores the stream calls' unused results (dead stores) before the next arguments are formed, the original after some of them
 0046a900	Class_00730990::FUN_0046a900	match
-0046a9d0	Class_00730990::FUN_0046a9d0	equiv	VC6 8168 stores the stream calls' unused results (dead stores) before the next arguments are formed, the original after some of them
+0046a9d0	Class_00730990::FUN_0046a9d0	match
 0046aa50	Class_007309b0::FUN_0046aa50	match
 0046ab30	Class_007309b0::FUN_0046ab30	equiv	VC6 8168 stores the stream calls' unused results (dead stores) before the next arguments are formed, the original after some of them, and registers in the loop
 0046abb0	Class_00730970::FUN_0046abb0	match
@@ -1180,9 +1197,9 @@
 00473bc0	Class_00730a68::FUN_00473bc0	equiv	VC6 8168 stores the stream calls' unused results (dead stores) before the next arguments are formed, the original after some of them
 00473d40	Class_00730a68::FUN_00473d40	equiv	VC6 8168 stores the stream calls' unused results (dead stores) before the next arguments are formed, the original after some of them, and registers
 00473dc0	Class_00730a48::FUN_00473dc0	match
-00473f60	Class_00730a48::FUN_00473f60	equiv	VC6 8168 stores the stream calls' unused results (dead stores) before the next arguments are formed, the original after some of them, and one load folded into its compare
+00473f60	Class_00730a48::FUN_00473f60	equiv	VC6 8168 stores the stream calls' unused results (dead stores) before the next arguments are formed, the original after some of them; registers, and one load folded into its compare
 004740c0	Class_00730ab8::FUN_004740c0	match
-00474150	Class_0072bcd4::FUN_00474150	equiv	VC6 8168 stores the stream calls' unused results (dead stores) before the next arguments are formed, the original after some of them
+00474150	Class_0072bcd4::FUN_00474150	match
 004741c0	Class_00730a58::FUN_004741c0	match
 00474320	Class_00730a58::FUN_00474320	match
 00474350	Class_00730a68::FUN_00474350	equiv	where the constructor lets go of a pointer it has just cleared, the pointer isn't read back, and one local's place
@@ -4965,12 +4982,16 @@
 00624350	FUN_00624350	match
 00624360	FUN_00624360	equiv	an argument is pushed after the store beside it, not before
 00624580	Class_0073ac24::FUN_00624580	match
+00624590	FUN_00624590	equiv	registers and stack slots, and the rectangle's sums in another order; run beside the original it agrees, every block reached
 00624a90	Type_006fe590::FUN_00624a90	match
+00624ab0	Class_0073ac24::FUN_00624ab0	match
+006253a0	FUN_006253a0	equiv	the operands of two additions (lea) the other way round; run beside the original it agrees, every block reached
 00625580	FUN_00625580	match
 006255a0	FUN_006255a0	match
 006255c0	FUN_006255c0	match
 006255e0	FUN_006255e0	match
 00625900	FUN_00625900	match
+00626560	Class_0073b100::FUN_00626560	match
 00626cd0	FUN_00626cd0	match
 00626d60	Class_0073b1bc::FUN_00626d60	match
 00626db0	Class_0073b1bc::FUN_00626db0	match
@@ -5458,7 +5479,7 @@
 0066d960	FUN_0066d960	match
 0066dfa0	FUN_0066dfa0	match
 006a12d0	FUN_006a12d0	match
-006a1340	FUN_006a1340	equiv	the limits' constructor 0x6f0080 is inline in ours, two stores; the same steps
+006a1340	FUN_006a1340	match	
 006a13d0	FUN_006a13d0	match
 006a1440	FUN_006a1440	match
 006a1450	FUN_006a1450	match

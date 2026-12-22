@@ -522,4 +522,35 @@ __forceinline void Class_00730a00::construct()
     field_8 = 0;
 }
 
+// A function's static array made the first time
+template <class T>
+static __forceinline void make_once(T &array, BYTE &made, BYTE bit, void (__cdecl *destroyed)())
+{
+    if (!(made & bit)) {
+        made |= bit;
+        array.field_4 = 0;
+        array.field_10 = 0;
+        array.field_c = 0;
+        array.field_8 = 0;
+        set_vftable(&array, &T::vftable);
+        atexit(destroyed);
+    }
+}
+
+// Emptied, its room kept
+template <class T>
+static __forceinline void empty_array(T &array)
+{
+    if (array.field_8 > 0)
+        array.field_8 = 0;
+}
+
+static __forceinline void empty_array(Class_007309e0 &array)
+{
+    if (array.field_8 > 0) {
+        FUN_006ffd10(array.field_4, array.field_8);
+        array.field_8 = 0;
+    }
+}
+
 #endif

@@ -2,6 +2,9 @@
 // put on one another, turned, and timed.
 #include <windows.h>
 #include "objects.h"
+#include "effects.h"
+#include "levels.h"
+#include "angles.h"
 #include "mesh.h"
 #include "params.h"
 #include "stream.h"
@@ -513,8 +516,8 @@ int Class_0072eabc::FUN_0045c350(Class_0073d078 *stream)
 {
     if (!FUN_005469b0(stream))
         return 0;
-    read_value(stream, field_70);
-    read_value(stream, field_74);
+    read_field(stream, &field_70);
+    read_field(stream, &field_74);
     return 1;
 }
 
@@ -522,8 +525,8 @@ int Class_0072eabc::FUN_0045c3a0(Class_0073d078 *stream)
 {
     if (!FUN_00546ac0(stream))
         return 0;
-    write_value(stream, field_70);
-    write_value(stream, field_74);
+    write_word(stream, field_70);
+    write_word(stream, field_74);
     return 1;
 }
 
@@ -890,12 +893,17 @@ void Class_0072fed8::FUN_0045f7e0()
 
 // --- 0x730438 ---------------------------------------------------------------
 
-Class_00730438 *Class_00730438::FUN_004620e0()
+__forceinline Class_00730438 *Class_00730438::construct()
 {
     FUN_0045c2d0();
     field_90 = 0;
     set_vftable(this, &vftable);
     return this;
+}
+
+Class_00730438 *Class_00730438::FUN_004620e0()
+{
+    return construct();
 }
 
 Class_00730438 *Class_00730438::FUN_00462100(unsigned flags)
@@ -920,22 +928,219 @@ int Class_00730438::FUN_004621a0(Class_0073d078 *stream)
 {
     if (!FUN_0045c350(stream))
         return 0;
-    read_value(stream, field_78);
-    read_value(stream, field_7c);
-    read_value(stream, field_80);
-    read_value(stream, field_84);
-    read_value(stream, field_88);
-    read_value(stream, field_8c);
+    read_field(stream, &field_78);
+    read_field(stream, &field_7c);
+    read_field(stream, &field_80);
+    read_field(stream, &field_84);
+    read_field(stream, &field_88);
+    read_field(stream, &field_8c);
     let_go(field_90);
     field_90 = 0;
-    stream->FUN_006ef240(&field_90);
+    stream->FUN_006ef240((Class_0073d150 **)&field_90);
     return 1;
+}
+
+int Class_00730438::FUN_00462270(Class_0073d078 *stream)
+{
+    if (!FUN_0045c3a0(stream))
+        return 0;
+    write_word(stream, field_78);
+    write_word(stream, field_7c);
+    write_word(stream, field_80);
+    write_word(stream, field_84);
+    write_word(stream, field_88);
+    write_word(stream, field_8c);
+    stream->FUN_006ef0b0(field_90);
+    return 1;
+}
+
+// Taken away: what it leaves behind it is over with its last puff
+void Class_00730438::FUN_00462340(int a)
+{
+    if (field_90) {
+        field_90->FUN_005461a0();
+        clear(field_90, DAT_00730434);
+    }
+    Class_007372b8::FUN_005467b0(a);
 }
 
 void Class_00730438::FUN_004623b0()
 {
     clear(field_90, DAT_00730434);
     Class_00730aec::FUN_004a7da0();
+}
+
+// The sines, the cosines and the tangents of 256ths of a turn
+extern "C" float DAT_00a69900[256];
+extern "C" float DAT_00a69d00[256];
+extern "C" float DAT_00a69500[256];
+
+extern "C" WORD DAT_0099c8b8[256][256];         // the ground's height, and
+extern "C" WORD DAT_0095c8b8[2][256][256];      // by layer that of what's on it
+
+// Room for what it leaves, from their pools
+extern "C" void *__stdcall FUN_00460410(unsigned size);
+
+// Moved by a tick: down in a curve, until it's over, out of its level or in
+// the ground. For its first ticks (field_8c) what's on the ground doesn't
+// stop it.
+int Class_00730438::FUN_00462400(int a)
+{
+    if (!Class_00730aec::FUN_004776d0(a))
+        return 0;
+    if (--field_70 <= 0) {
+        FUN_004628d0();
+        FUN_004629a0();
+        FUN_00476a20(0);
+        return 0;
+    }
+    Type_004127b0 position(0, 0, 0);
+    BYTE facing[3];
+    facing[0] = field_2e;
+    facing[2] = 0;
+    field_84 -= field_88;
+    facing[1] = (BYTE)(field_84 >> 16);
+    if ((signed char)field_2f >= 0 && (signed char)facing[1] < 0)
+        field_88 += field_88 / 2;
+    if ((signed char)facing[1] < -0x3c) {
+        facing[1] = 0xc4;
+        field_88 = 0;
+    }
+    position.field_0 = field_28.field_0 + (WORD)field_78;
+    position.field_2 = field_28.field_2 + (WORD)field_7c;
+    int up;
+    part_of(DAT_00a69500[facing[1]], field_80, &up);
+    position.field_4 = field_28.field_4 + (WORD)up;
+    if ((short)position.field_4 < 0)
+        position.field_4 = 0;
+    int height = position.field_4;
+    int x = position.tile_x();
+    int y = position.tile_y();
+    int layer = height >> 13;
+    if (x != field_28.tile_x() || y != field_28.tile_y()) {
+        RECT edges = DAT_00767abc->field_8;
+        if (x < edges.left || y < edges.top || x >= edges.right || y >= edges.bottom) {
+            FUN_00476a20(0);
+            return 0;
+        }
+    }
+    if (field_8c > 0) {
+        field_8c--;
+        if ((height & 0x1fff) < (layer == 0 ? DAT_0099c8b8[y][x] : 0x800)) {
+            FUN_004628d0();
+            FUN_004629a0();
+            FUN_00476a20(0);
+            return 0;
+        }
+    } else if ((height & 0x1fff) < DAT_0095c8b8[layer][y][x]) {
+        FUN_004628d0();
+        FUN_004629a0();
+        FUN_00476a20(0);
+        return 0;
+    }
+    FUN_00477700(&position, facing, 3);
+    if (field_90)
+        field_90->FUN_00545fb0(&position, 0);
+    return 1;
+}
+
+// Three quarters of a value and up to half of it more, by chance
+static __forceinline int about(int value, int chance)
+{
+    return chance % value / 2 + value * 3 / 4;
+}
+
+// Put on the map and sent off: its entry's values 35, 36 and 37 are how fast
+// it goes, how far and how steeply up, and 9 what it leaves behind it
+void Class_00730438::FUN_00462650(const Type_004127b0 *position, const Type_006ff9e0 *facing)
+{
+    FUN_00477700(position, &facing->field_0, 1);
+    DAT_00757138 = DAT_00757138 * 0x343fd + 0x269ec3;
+    int chance = DAT_00757138 >> 16 & 0x7fff;
+    int speed = field_10[35];
+    int distance = (field_10[36] & 0xffffff) << 6;
+    int slope = field_10[37];
+    if (speed == 0)
+        speed = 1;
+    if (distance == 0)
+        distance = 1;
+    if (slope == 0)
+        slope = 1;
+    else if (slope >= 0x3f)
+        slope = 0x3e;
+    speed = about(speed, chance);
+    distance = about(distance, chance);
+    slope = about(slope, chance);
+    if (slope > 0x3f)
+        field_2f = 0x3f;
+    else
+        field_2f = (BYTE)slope;
+    field_2e += (chance & 0x20) - 0x10;
+    if (speed <= 0)
+        speed = 1;
+    int ticks = distance / speed;
+    if (ticks == 0)
+        ticks = 1;
+    field_84 = field_2f << 16;
+    field_88 = field_84 * 2 / ticks;
+    field_80 = distance / ticks;
+    part_of(DAT_00a69d00[field_2e], field_80, &field_78);
+    part_of(DAT_00a69900[field_2e], field_80, &field_7c);
+    field_7c = -field_7c;
+    if (field_10[9] != 0xffffffff) {
+        Class_007367d0 *trail = (Class_007367d0 *)FUN_00460670(sizeof(Class_007367d0));
+        clear(field_90, trail ? trail->FUN_00544f50() : 0);
+        field_90->FUN_004768f0(field_10[9]);
+        trail = field_90;
+        trail->FUN_0054b6f0(FUN_00477df0());
+        field_90->FUN_00477700(&field_28, &field_2e, 1);
+        field_90->FUN_005460f0();
+    }
+    field_8c = 0x180 / speed + 1;
+}
+
+// The mark its entry names left where it came down
+void Class_00730438::FUN_004628d0()
+{
+    unsigned entry = field_10[11];
+    if (entry != 0xffffffff && FUN_0045f480(entry, &field_28, &entry)) {
+        BYTE facing[3];
+        facing[1] = 0;
+        facing[2] = 0;
+        facing[0] = field_2e;
+        Class_0072f9b0 *mark = (Class_0072f9b0 *)FUN_0045ff50(sizeof(Class_0072f9b0));
+        mark = mark ? mark->FUN_0045eaf0() : 0;
+        mark->FUN_004768f0(entry);
+        mark->FUN_0054b6f0(FUN_00477df0());
+        mark->FUN_00477700(&field_28, facing, 1);
+        mark->FUN_0045ebd0();
+        release(mark);
+    }
+}
+
+// Up to four pieces more, each with its own direction
+void Class_00730438::FUN_004629a0()
+{
+    WORD players = FUN_00477df0();
+    Type_006ff9e0 facing;
+    facing.field_0 = 0;
+    facing.field_1 = 0;
+    facing.field_2 = 0;
+#define PIECE(index)                                                            \
+    if (field_10[index] != 0xffffffff) {                                        \
+        Class_00730438 *piece = (Class_00730438 *)FUN_00460410(sizeof(Class_00730438)); \
+        piece = piece ? piece->construct() : 0;                                 \
+        piece->FUN_004768f0(field_10[index]);                                   \
+        piece->FUN_0054b6f0(players);                                           \
+        facing.field_0 = (BYTE)field_10[index + 1] + field_2e;                       \
+        piece->FUN_00462650(&field_28, &facing);                                \
+        release(piece);                                                         \
+    }
+    PIECE(23)
+    PIECE(26)
+    PIECE(29)
+    PIECE(32)
+#undef PIECE
 }
 
 // --- 0x73a350: between two others ------------------------------------------

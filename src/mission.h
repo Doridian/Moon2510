@@ -83,6 +83,7 @@ public:
     int FUN_005b54f0(int a, int player);
 
     Type_006fe590 *FUN_00624580(int index);     // a briefing (src/briefing.cpp)
+    Type_006fe590 *FUN_00624ab0(int index);     // and a goal's text
 
     int field_4;                        // the references
     Class_00733b90 *field_8[16];        // the players' parts in its level, by number

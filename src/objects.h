@@ -168,6 +168,8 @@ public:
     BYTE unknown_96[2];
 };
 
+class Class_007367d0;
+
 // Those from a pool (src/pool.cpp), kind 0x20401: a mark left on the ground
 // (the bits of DAT_008080a0)
 class Class_0072f9b0 : public Class_0072eabc {
@@ -208,7 +210,7 @@ public:
     WORD field_90;
 };
 
-// Another with an object held (kind 0x40401)
+// A piece thrown off, which may break into others (kind 0x40401)
 class Class_00730438 : public Class_0072eabc {
 public:
     static const Vftable vftable;
@@ -217,17 +219,23 @@ public:
     Class_00730438 *FUN_00462100(unsigned flags);   // slot 3, the deleting destructor
     int FUN_00462160(unsigned entry);   // slot 6: made of an entry
     int FUN_004621a0(Class_0073d078 *stream);   // slot 1: read
+    int FUN_00462270(Class_0073d078 *stream);   // slot 2: written
     void FUN_004623b0();                // slot 14
+    void FUN_00462340(int a);           // slot 16: taken away
+    int FUN_00462400(int a);            // slot 40: a tick
     void FUN_00462650(const Type_004127b0 *position, const Type_006ff9e0 *facing);
                                         // put on the map and sent off, somewhat at random
+    void FUN_004628d0();                // the mark it leaves where it comes down, and
+    void FUN_004629a0();                // the pieces it breaks into
+    Class_00730438 *construct();        // 0x4620e0, inline
 
-    int field_78;
-    int field_7c;
-    int field_80;
-    int field_84;
-    int field_88;
-    int field_8c;
-    Class_0073d150 *field_90;           // the object
+    int field_78;                       // how far it goes in a tick, along
+    int field_7c;                       // and down the map,
+    int field_80;                       // and in all
+    int field_84;                       // its slope, in 1/65536 of a 256th of a turn, and
+    int field_88;                       // what's taken off it each tick
+    int field_8c;                       // the ticks until what's on the ground stops it too
+    Class_007367d0 *field_90;           // the puffs it leaves behind it, held
 };
 
 // 51 numbers (vtable 0x72eaac, 0xd0 bytes; two of the game's own, 0x47b4b0):

@@ -133,12 +133,10 @@ static __forceinline int each_level(Class_0073a940 *level, int a)
     Class_0073a940 *current = DAT_00767abc;
     int done = 0;
     for (int i = 0; i < 4; i++) {
-        Class_0073a940 *each = DAT_00767aac[i];
-        if ((each == level && level) || (!level && each)) {
-            DAT_00767abc = each;
+        if ((DAT_00767aac[i] == level && level) || (!level && DAT_00767aac[i])) {
+            DAT_00767abc = DAT_00767aac[i];
             if (!DAT_00767abc->FUN_00560c60(a)) {
-                DAT_00767abc = current;
-                return done;
+                break;
             }
             done = 1;
         }
@@ -178,6 +176,16 @@ static __forceinline void put_in(Class_00730a1c *player)
             DAT_00767aac[i]->FUN_0055d300(player);
     if (!DAT_009d08c8)
         FUN_00569bb0(player);
+}
+
+// How many levels there are
+static __forceinline int count_levels()
+{
+    int count = 0;
+    for (int i = 0; i < 4; i++)
+        if (DAT_00767aac[i])
+            count++;
+    return count;
 }
 
 // A player made, by its number, and put in (by 0x469a00, or inline); 0 if it

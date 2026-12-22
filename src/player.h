@@ -303,7 +303,6 @@ public:
     // The ground's normals (DAT_008380a0) after a change in a rectangle
     // (src/terrain.cpp)
     int FUN_00618500(const RECT *edges, int skip);
-    int SaveLnd(const char *name, const GUID *id, int a);   // its .lnd written
 
     BYTE unknown_04[4];
     RECT field_8;                       // its edges, in tiles: a RECT, as
@@ -338,7 +337,15 @@ public:
     int field_1b8;
     int field_1bc;
 
-    Class_0073a940 *FUN_0055bae0(int a, int b);     // the constructor
+    // The constructor: a .mis's header, or 0 for none
+    Class_0073a940 *FUN_0055bae0(const Type_00568a30 *header, int b);
+    // The .lnd after its magic and size, put at x and y; number is the
+    // level's, -1 for a .lnd alone; and written, under a name
+    int ReadLnd(Class_0073d078 *stream, const GUID *id, int width, int height, unsigned version,
+                int x, int y, int number);
+    int SaveLnd(const char *name, const GUID *id, unsigned version);
+    int ReadMisBody(Class_0073d078 *stream, unsigned version);
+    int WriteMisBody(Class_0073d078 *stream, unsigned version);
     int FUN_00536cf0();                 // its edges: left, top, right, bottom
     int FUN_00536d50();
     int FUN_00536da0();

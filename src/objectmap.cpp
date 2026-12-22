@@ -2,11 +2,11 @@
 // made (0x54c020), taken out as they go, found by the multiplayer game.
 #include <windows.h>
 #include <stdlib.h>
-#include "game.h"
 #include "player.h"                     // for VC6: 0x546400 matches with it read here
-#include "objectmap.h"
 #include "unit.h"
 #include "lists.h"
+#include "objectmap.h"
+#include "game.h"
 
 // The number the next object without one gets
 extern "C" int DAT_00748ed8;

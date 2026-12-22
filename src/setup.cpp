@@ -301,9 +301,28 @@ extern "C" void __stdcall FUN_00462df0(int enable)
         EnableEndMissionButton_873(DAT_00767abc->field_1c, enable);
 }
 
-extern "C" void __stdcall FUN_00462e20(const char *file)
+extern "C" int __stdcall FUN_00462e20(const char *file)
 {
-    FUN_00464da0(file, 1);
+    return FUN_00464da0(file, 1);
+}
+
+extern "C" int DAT_00745424;            // whether the game saves itself, and
+extern "C" int DAT_00745428;            // after how many minutes
+extern "C" int DAT_00767a34;            // whether the commands were registered
+
+struct Registered : public Type_006f0090 {
+    __forceinline ~Registered() { FUN_004630c0(); }
+};
+
+extern "C" void FUN_00462e40()
+{
+    DAT_00767a34 = Registered().FUN_006f1080("Game.SaveGame", FUN_00462da0)->FUN_006f1480()
+        && Command().FUN_006f1080("Game.LoadGame", FUN_00462e20)->FUN_006f1480()
+        && Command().FUN_006f07c0("Game.SetTime", FUN_00469930)->FUN_006f1410(0, 0xff)
+               ->FUN_006f1480()
+        && Command().FUN_006f0090("Game.UseAutoSave", DAT_00745424)->FUN_006f1480()
+        && Command().FUN_006f0090("Game.AutoSaveTime", DAT_00745428)->FUN_006f1480()
+        && Command().FUN_006f07c0("World.EndMission", FUN_00462df0)->FUN_006f1480();
 }
 
 // --- the last saved game ----------------------------------------------------

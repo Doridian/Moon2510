@@ -49,10 +49,10 @@
 005371f0	func	IsBuilding	script native #102, reports no name: whether the object's kind (slot 0) has the bits 0x10101, Class_0072c744's, the buildings GetNumberOfBuildings_458 counts (docs/FORMATS.md)
 005374c0	func	GetBuildingKind	script native #1234, reports no name: for a building (0x10101) its +0xfc (0x5374f0), the kind GetNumberOfBuildings_457 counts by (a building's value 31); 0 otherwise
 00537520	func	GetHeading	script native #1237, reports no name: the unit's byte at +0x2e (0x537540), the heading (docs/HOOK.md, the replay's record: it turns as a vehicle does)
-0055bf50	func	ReadLnd	the .lnd's reader after its magic and size, called by LoadMisAndLnd and LoadLnd: the name, the tile set (by id at version 4, else by string resource 0x1104, %s.dat) given to LoadTerrainDat, then the grids SaveLnd writes
+0055bf50	func	Class_0073a940::ReadLnd	the .lnd's reader after its magic and size, called by LoadMisAndLnd and LoadLnd: the name, the tile set (by id at version 4, else by string resource 0x1104, %s.dat) given to LoadTerrainDat, then the grids SaveLnd writes
 0055c8c0	func	Class_0073a940::SaveLnd	opens a file by string resource 0x1301 (%s.lnd) with mode 0x6002 and adds it to the index with the value 0x0400444c; writes what ReadLnd reads
-0055eb20	func	ReadMisBody	called by LoadMisAndLnd after ReadLnd: the changes to the .lnd's grids, word pairs, then the object lines given to ParseMisObjectLine; WriteMisBody writes the same
-0055f7d0	func	WriteMisBody	called by SaveMisAndLnd: WriteMisHeader, then what ReadMisBody reads
+0055eb20	func	Class_0073a940::ReadMisBody	called by LoadMisAndLnd after ReadLnd: the changes to the .lnd's grids, word pairs, then the object lines given to ParseMisObjectLine; WriteMisBody writes the same
+0055f7d0	func	Class_0073a940::WriteMisBody	called by SaveMisAndLnd: WriteMisHeader, then what ReadMisBody reads
 005602e0	func	ReadMisAndLndHeaders	opens a .mis (magic 0x0700444d / 0x0600444d) and reads its header with ReadMisHeader, then the .lnd's header (0x0400444c / 0x0300444c) and the first byte of its tile set (0x05004454); reads no grids
 00562030	func	LoadTerrainDat	reads a Terrains .dat, the tile set ReadLnd names by string resource 0x1104 (%s.dat, under 0x1100 Terrains) or by id; ReadLnd falls back to 'Terrains\Teren1.dat' (00749460): magic 0x05004454 from the index entry, or 0x04004454 in the file
 00568b70	func	Type_00568a30::ReadMisHeader	the .mis's header for both versions (0x06000000: the .lnd by name through string resource 0x1301, %s.lnd; 0x07000000: by id), called by LoadMisAndLnd and ReadMisAndLndHeaders
@@ -865,6 +865,7 @@
 0071f60a	func	scanf	the VC6 CRT's scanf.c: _input (00720cf4) on 00758b20, stdin (_iob[0]: _flag 0x101, _IOREAD|_IOYOURBUF, _file 0), between the two calls that lock and unlock it (0071ff38, 0071ff8a), with the format and the address of the arguments after it; Function ID left it unnamed
 0071f63a	func	atof	the multithreaded VC6 CRT's atof: LIBCMT.LIB's atof.obj (12.00.8168's) compares byte for byte (tools/fcompare.py); Function ID left it unnamed
 0071f6cf	func	_vsnprintf	the multithreaded VC6 CRT's _vsnprintf: LIBCMT.LIB's vsnprint.obj (12.00.8168's) compares byte for byte (tools/fcompare.py); Function ID left it unnamed
+0071f71f	func	ceil	the multithreaded VC6 CRT's ceil: the control word it rounds with, 0x1b3f at 00758b10, rounds up (floor's would be 0x173f); a double in and out, called before _ftol by 006250d0
 0071f7ee	func	wcslen	the multithreaded VC6 CRT's wcslen: LIBCMT.LIB's wcslen.obj (12.00.8168's) compares byte for byte (tools/fcompare.py); Function ID left it unnamed
 0071f80b	func	tolower	the multithreaded VC6 CRT's tolower.c: with the C locale (__lc_handle[LC_CTYPE] at 00a6a350 zero) adds 0x20 to A-Z; otherwise takes _SETLOCALE_LOCK (0x13) around the locale-aware version (0071f87a); Function ID left it unnamed
 0071f945	func	strtol	the multithreaded VC6 CRT's strtol: LIBCMT.LIB's strtol.obj (12.00.8168's) compares byte for byte (tools/fcompare.py); Function ID left it unnamed
