@@ -46,6 +46,16 @@ static __forceinline void write_string(Class_0073d078 *stream, const char *text)
     } else
         write_word(stream, (int)0);
 }
+static __forceinline void write_string(Class_0073d078 *stream, const WCHAR *text)
+{
+    if (text) {
+        int length = lstrlenW(text);
+        write_word(stream, length);
+        if (length)
+            write_bytes(stream, text, length * sizeof(WCHAR));
+    } else
+        write_word(stream, (int)0);
+}
 
 // --- the files the game is made of ------------------------------------------
 
@@ -220,13 +230,15 @@ extern "C" bool __stdcall FUN_004b9f90(const Type_006fe590 *name, GUID *id, int 
 // level's name and time, the parameter files' names, ids and values, the
 // terrain's id, how many players there are, and the levels' names, ids and
 // edges
-extern "C" void __stdcall FUN_00466e10(Class_0073d078 *stream, const char *text)
+extern "C" void __stdcall FUN_00466e10(Class_0073d078 *stream, const WCHAR *text)
 {
     SYSTEMTIME now;
     int time;
-    Type_006fe590 name;
+    LSType_00715ff0 name;
     name.init();
-    Type_006fe590 title;
+    Type_006fe590 file;
+    file.init();
+    LSType_00715ff0 title;
     title.make(text);
     write_word(stream, (DWORD)SAVED_VERSION);
     write_string(stream, title.field_0->field_c);
@@ -261,16 +273,17 @@ extern "C" void __stdcall FUN_00466e10(Class_0073d078 *stream, const char *text)
         if (DAT_00767aac[i]) {
             Type_006fe590 path;
             DAT_00759f58.FUN_006f7a70(&path, &DAT_00767aac[i]->field_48.field_4);
-            name.ref(&path);
+            file.ref(&path);
             drop(path);
-            bare(&name);
-            write_string(stream, name.field_0->field_c);
+            bare(&file);
+            write_string(stream, file.field_0->field_c);
             stream->FUN_006f4990(&DAT_00767aac[i]->field_48.field_4, sizeof(GUID));
             if (!((Type_006ffa90 *)&DAT_00767aac[i]->field_8)->FUN_006ffaf0(stream))
                 stream->field_8 = STATUS_MISUSE;
         }
     }
     drop(title);
+    file.release();
     name.release();
 }
 
@@ -308,7 +321,7 @@ extern "C" BYTE __stdcall FUN_00466270(Class_0073d078 *stream, Type_006fe590 *mi
     int time;
     DWORD version;
     int count;
-    Type_006fe590 title;
+    LSType_00715ff0 title;
     title.init();
     Type_006fe590 parameters;
     parameters.init();
@@ -320,7 +333,7 @@ extern "C" BYTE __stdcall FUN_00466270(Class_0073d078 *stream, Type_006fe590 *mi
     empty_array(*edges);
     *players = 0;
     stream->FUN_006f4590(&version, sizeof version);
-    FUN_006ff0e0(stream, &title);
+    LS_00716a40(stream, &title);
     if ((version & 0xff0000) > (SAVED_VERSION & 0xff0000)
         || ((version & 0xff0000) == (SAVED_VERSION & 0xff0000)
             && (version & 0xff000000) > (SAVED_VERSION & 0xff000000))) {
@@ -333,7 +346,10 @@ extern "C" BYTE __stdcall FUN_00466270(Class_0073d078 *stream, Type_006fe590 *mi
         && (version & 0xff000000) <= (SAVED_VERSION & 0xff000000)) {
         int i;
         stream->FUN_006f4590(&saved, sizeof saved);
-        FUN_006ff0e0(stream, &name);
+        LSType_00715ff0 played;
+        played.init();
+        LS_00716a40(stream, &played);
+        played.release();
         stream->FUN_006f4590(&time, sizeof time);
         stream->FUN_006f4590(&count, sizeof count);
         for (i = 0; i < count; i++) {
@@ -430,7 +446,7 @@ extern "C" int __stdcall FUN_00466d30(const char *file, SYSTEMTIME *saved)
     int version;
     Class_0073cfb0 stream;
     stream.FUN_006eee00(open(file, MODE_READ | 0x6000));
-    Type_006fe590 title;
+    LSType_00715ff0 title;
     title.init();
     if (!stream.good()) {
         drop(title);
@@ -438,9 +454,26 @@ extern "C" int __stdcall FUN_00466d30(const char *file, SYSTEMTIME *saved)
         return 0;
     }
     read_field(&stream, &version);
-    FUN_006ff0e0(&stream, &title);
+    LS_00716a40(&stream, &title);
     stream.FUN_006f4590(saved, sizeof *saved);
     drop(title);
+    stream.FUN_006eeed0();
+    return 1;
+}
+
+// Its title too
+extern "C" int __stdcall LS_004685c0(const char *file, SYSTEMTIME *saved, LSType_00715ff0 *title)
+{
+    int version;
+    Class_0073cfb0 stream;
+    stream.FUN_006eee00(open(file, MODE_READ | 0x6000));
+    if (!stream.good()) {
+        stream.FUN_006eeed0();
+        return 0;
+    }
+    read_field(&stream, &version);
+    LS_00716a40(&stream, title);
+    stream.FUN_006f4590(saved, sizeof *saved);
     stream.FUN_006eeed0();
     return 1;
 }
@@ -476,7 +509,7 @@ static __forceinline Class_0073d150 *counted(T *object)
     return (Class_0073d150 *)object;
 }
 
-extern "C" int __stdcall FUN_004655d0(const char *file, const char *title, int a)
+extern "C" int __stdcall FUN_004655d0(const char *file, const WCHAR *title, int a)
 {
     if (!title || !file)
         return 0;
@@ -493,7 +526,7 @@ extern "C" int __stdcall FUN_004655d0(const char *file, const char *title, int a
     if (CoCreateGuid(&id))
         stream.field_8 = STATUS_FAILED;
     else
-        stream.FUN_006f5d30(&id, title, SAVED_VERSION, 1);
+        stream.FUN_006f5d30(&id, 0, SAVED_VERSION, 1);
     DAT_00767b28 = 0;
     DAT_00767a2c = 0;
     FUN_00466e10(&stream, title);
@@ -707,7 +740,7 @@ extern "C" void __stdcall FUN_00469ed0(const GUID *terrain, const RECT *, int nu
 }
 
 // The progress window's title, unless it keeps its own, and a hundredth more
-extern "C" void __stdcall FUN_00469bf0(const char *title)
+extern "C" void __stdcall FUN_00469bf0(const WCHAR *title)
 {
     Class_0073b1bc *window = DAT_00767a28;
     if (window && !DAT_00767b38) {
@@ -837,9 +870,8 @@ extern "C" int __stdcall FUN_00464da0(const char *file, int a)
 
 // --- the saved games' names -------------------------------------------------
 
-// A string formatted, and one whose format is a key of the language table
-extern "C" void __cdecl FUN_00408c50(Type_006fe590 *out, const char *format, ...);
-extern "C" void __cdecl FUN_00407fa0(Type_006fe590 *out, const char *key, ...);
+// A string whose format is a key of the language table
+extern "C" void __cdecl FUN_00407fa0(LSType_00715ff0 *out, const char *key, ...);
 
 // A file deleted, and its name taken out of the index: 1 if there was one
 extern "C" int __stdcall FUN_006f6150(const char *name);
@@ -847,7 +879,7 @@ extern "C" int __stdcall FUN_006f6150(const char *name);
 extern "C" const char DAT_00740cb0[];   // "%d"
 extern "C" const char DAT_00745528[];   // a saved game's path: the directory, its number and the
                                         // extension
-extern "C" const char DAT_00745534[];   // between the level's name and the time
+extern "C" const WCHAR LSDAT_00763e24[];   // between the level's name and the time
 extern "C" const char DAT_00745538[];   // the time's keys: minutes and seconds,
 extern "C" const char DAT_00745558[];   // and hours before them
 
@@ -860,7 +892,7 @@ static __forceinline Class_00730a1c *shown()
 // The title for a saved game: the name of the level it's on (the first, or
 // the one the shown player has a base's part in), and the ticks in it, -1
 // unless it's the first
-extern "C" void __stdcall FUN_00467360(Type_006fe590 *out, int *time)
+extern "C" void __stdcall FUN_00467360(LSType_00715ff0 *out, int *time)
 {
     int level;
     for (level = 0; level < 4; level++)
@@ -874,9 +906,9 @@ extern "C" void __stdcall FUN_00467360(Type_006fe590 *out, int *time)
     if (level < 4) {
         const char *key = DAT_00767aac[level]->field_18.field_0->field_c;
         if (key)
-            DAT_00757544(out, key);
+            look_up_text(out, key);
         else {
-            Type_006fe590 none;
+            LSType_00715ff0 none;
             none.init();
             out->ref(&none);
             none.release();
@@ -887,28 +919,28 @@ extern "C" void __stdcall FUN_00467360(Type_006fe590 *out, int *time)
             *time = -1;
         return;
     }
-    Type_006fe590 none;
+    LSType_00715ff0 none;
     none.init();
     out->ref(&none);
     none.release();
 }
 
 // The same with the time after it, in hours, minutes and seconds
-extern "C" void __stdcall FUN_004674a0(Type_006fe590 *out)
+extern "C" void __stdcall FUN_004674a0(LSType_00715ff0 *out)
 {
     int time;
     FUN_00467360(out, &time);
     if (time != -1) {
-        Type_006fe590 text;
+        LSType_00715ff0 text;
         text.init();
         int hours = time / 72000;
         if (hours > 0)
             FUN_00407fa0(&text, DAT_00745558, hours, time / 1200 % 60, time / 20 % 60);
         else
             FUN_00407fa0(&text, DAT_00745538, time / 1200 % 60, time / 20 % 60);
-        Type_006fe590 joined;
-        Type_006fe590 named;
-        out->ref(FUN_006ff5c0(&joined, FUN_006ff6a0(&named, out, DAT_00745534), &text));
+        LSType_00715ff0 joined;
+        LSType_00715ff0 named;
+        out->ref(LS_00716de0(&joined, LS_00716ea0(&named, out, LSDAT_00763e24), &text));
         drop(joined);
         named.release();
         text.release();
@@ -969,9 +1001,10 @@ extern "C" BYTE DAT_0076795c;           // bit 0: DAT_00767958 is made
 
 // Set to share another's buffer, the count read again once it's
 // stored, which volatile is for
-static __forceinline void share(Type_006fe590 &string, const Type_006fe590 *other)
+template <class Text>
+static __forceinline void share(Text &string, const Text *other)
 {
-    Type_006fe590::Buffer *old = string.field_0;
+    Text::Buffer *old = string.field_0;
     if (old) {
         old->field_0--;
         if (!*(volatile unsigned *)&old->field_0)
@@ -1008,28 +1041,37 @@ extern "C" void __stdcall FUN_00467760(Type_006fe590 *out, int number)
     }
     read_extension(DAT_00767958, text);
     in_players(directory);
-    FUN_00408c50(out, DAT_00745528, directory.field_0->field_c, number,
+    LS_004675e0(out, DAT_00745528, directory.field_0->field_c, number,
                  DAT_00767958.field_0->field_c);
     directory.release();
 }
 
 // --- the game's own saves ---------------------------------------------------
 
-extern "C" Type_006fe590 DAT_007679c8;      // the autosave's title,
-extern "C" Type_006fe590 DAT_007679cc;      // its first part, and the message shown
-extern "C" Type_006fe590 DAT_007679d0;
+extern "C" LSType_00715ff0 DAT_007679c8;      // the autosave's title,
+extern "C" LSType_00715ff0 DAT_007679cc;      // its first part, and the message shown
+extern "C" LSType_00715ff0 DAT_007679d0;
 extern "C" BYTE DAT_007679d4;               // bits 0 to 2: each is made, from the last
 extern "C" void FUN_00464d10();
 extern "C" void FUN_00464d40();
 extern "C" void FUN_00464d70();
 extern "C" const char DAT_007454ec[];       // the message's key
 extern "C" const char DAT_007454d4[];       // the first part's key
-extern "C" const char DAT_007454d0[];       // between the two
+extern "C" const WCHAR DAT_007454d0[];       // between the two
 
-extern "C" int __stdcall FUN_006595b0(const char *text);    // a message shown
+extern "C" int __stdcall FUN_006595b0(const WCHAR *text);    // a message shown
 
 // A function's static string made the first time
 static __forceinline void make_once(Type_006fe590 &string, BYTE &made, BYTE bit,
+                                    void (__cdecl *destroyed)())
+{
+    if (!(made & bit)) {
+        made |= bit;
+        string.init();
+        atexit(destroyed);
+    }
+}
+static __forceinline void make_once(LSType_00715ff0 &string, BYTE &made, BYTE bit,
                                     void (__cdecl *destroyed)())
 {
     if (!(made & bit)) {
@@ -1052,14 +1094,14 @@ extern "C" int FUN_00464b20()
         return 0;
     }
     if (DAT_007679d0.field_0->field_8 == 0) {
-        DAT_00757544(&DAT_007679d0, DAT_007454ec);
-        DAT_00757544(&DAT_007679cc, DAT_007454d4);
+        look_up_text(&DAT_007679d0, DAT_007454ec);
+        look_up_text(&DAT_007679cc, DAT_007454d4);
     }
     FUN_004674a0(&DAT_007679c8);
-    Type_006fe590 joined;
-    Type_006fe590 named;
+    LSType_00715ff0 joined;
+    LSType_00715ff0 named;
     share(DAT_007679c8,
-          FUN_006ff5c0(&joined, FUN_006ff6a0(&named, &DAT_007679cc, DAT_007454d0), &DAT_007679c8));
+          LS_00716de0(&joined, LS_00716ea0(&named, &DAT_007679cc, DAT_007454d0), &DAT_007679c8));
     drop(joined);
     named.release();
     FUN_00467760(&file, 99999);
@@ -1084,16 +1126,16 @@ extern "C" int __stdcall FUN_00465980(int mission)
     file.init();
     Type_006fe590 directory;
     directory.init();
-    Type_006fe590 title;
+    LSType_00715ff0 title;
     title.init();
-    Type_006fe590 level;
+    LSType_00715ff0 level;
     level.init();
     read_extension(DAT_007679a8, text);
     in_players(directory);
-    FUN_00408c50(&file, DAT_00745528, directory.field_0->field_c, mission + 40000,
+    LS_004675e0(&file, DAT_00745528, directory.field_0->field_c, mission + 40000,
                  DAT_007679a8.field_0->field_c);
     FUN_00467360(&level, &time);
-    DAT_00757544(&title, DAT_00745508);
+    look_up_text(&title, DAT_00745508);
     title.append(level.field_0->field_c);
     int saved = FUN_004655d0(file.field_0->field_c, title.field_0->field_c, 1);
     drop(level);
@@ -1112,7 +1154,7 @@ extern "C" const char DAT_0074557c[];       // the title's first part's key
 // A quick save's path, by its slot
 static __forceinline void slot_path(Type_006fe590 *file, const Type_006fe590 *directory, int slot)
 {
-    FUN_00408c50(file, DAT_0074559c, slot + 20000);
+    LS_004675e0(file, DAT_0074559c, slot + 20000);
     Type_006fe590 joined;
     Type_006fe590 named;
     file->ref(FUN_006ff5c0(&joined, FUN_006ff5c0(&named, directory, file), &DAT_00767950));
@@ -1131,7 +1173,7 @@ extern "C" int FUN_004679e0()
     directory.init();
     Type_006fe590 file;
     file.init();
-    Type_006fe590 title;
+    LSType_00715ff0 title;
     title.init();
     read_extension(DAT_00767950, text);
     in_players(directory);
@@ -1161,10 +1203,10 @@ extern "C" int FUN_004679e0()
         }
     }
     slot_path(&file, &directory, slot);
-    Type_006fe590 now;
+    LSType_00715ff0 now;
     now.init();
     FUN_004674a0(&now);
-    DAT_00757544(&title, DAT_0074557c);
+    look_up_text(&title, DAT_0074557c);
     title.append(now.field_0->field_c);
     now.release();
     int saved = FUN_004655d0(file.field_0->field_c, title.field_0->field_c, 1);

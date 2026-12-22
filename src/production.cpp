@@ -17,12 +17,11 @@ static __forceinline const Type_00550230 *values(int id)
 }
 
 // Whether a string is the text, inline (its operator ==)
-static __forceinline int is_text(const Type_006fe590 &string, const char *text)
+static __forceinline int is_text(const LSType_00715ff0 &string, const WCHAR *text)
 {
-    unsigned length = strlen(text);
-    if (length != string.field_0->field_8)
+    if (lstrlenW(text) != string.field_0->field_8)
         return 0;
-    return strcmp(string.field_0->field_c, text) == 0;
+    return wcscmp(string.field_0->field_c, text) == 0;
 }
 
 // The order of the sorted arrays (0x4389c0)
@@ -144,7 +143,7 @@ int Class_00732cc0::FUN_004b9490(Class_0073d078 *stream)
         FUN_00476ea0(stream, &field_2c[i].field_0);
         FUN_00476ea0(stream, &field_2c[i].field_4);
     }
-    FUN_006ff0e0(stream, &field_4c);
+    LS_00716a40(stream, &field_4c);
     return 1;
 }
 
@@ -490,7 +489,7 @@ needed:
         if (field_54.index_of(i) == -1)
             field_24.insert(i);
         else
-            field_3c.FUN_0052e030(i);
+            field_3c.insert(i);
 next:   ;
     }
 }
@@ -702,11 +701,12 @@ void Class_00735134::FUN_0052d750(int level, const char *name, int enabled)
             field_94[level].insert(id);
         }
     } else {
-        field_154[level].insert(id);
+        if (field_154[level].index_of(id) == -1)
+            field_154[level].insert(id);
         int i = field_94[level].index_of(id);
         if (i != -1) {
             field_94[level].remove_at(i);
-            field_f4[level].insert(id);
+            field_f4[level].FUN_0052e030(id);
         }
     }
 }
@@ -729,11 +729,12 @@ void Class_00735134::FUN_0052db90(const char *name, int enabled)
             field_24.insert(item);
         }
     } else {
-        field_54.insert(item);
+        if (field_54.index_of(item) == -1)
+            field_54.insert(item);
         int i = field_24.index_of(item);
         if (i != -1) {
             field_24.remove_at(i);
-            field_3c.insert(item);
+            field_3c.FUN_0052e030(item);
         }
     }
 }
@@ -793,17 +794,19 @@ void __stdcall Class_00735134::FUN_0052b1d0(Class_00732cc0 *record)
 extern "C" void __stdcall FUN_00455750(const Type_00550230 *values, int *a, int *b, int *c, int *d,
                                        Class_00735134 *player);
 
-void Class_00735134::FUN_0052b390(const Class_00732cc0 *record, int *a, int *b, int *c, int *d)
+void Class_00735134::FUN_0052b390(const Class_00732cc0 *record, int *a, int *b, int *c, int *d,
+                                  int *e)
 {
     *a = -1;
     *b = -1;
     *c = -1;
     *d = -1;
+    *e = -1;
     if (record->field_8 == -1)
         return;
     const Type_00550230 *entry = DAT_00767ac0.values(record->field_8);
     if ((entry->word & 0x8c00101) == 0x8c00101)
-        *d = entry[52].word;
+        *e = entry[52].word;
     for (int i = 0; i < 4; i++) {
         int add_a, most_b, most_c, add_d;
         if (record->field_2c[i].field_0 == -1)
@@ -891,7 +894,7 @@ unsigned __stdcall Class_00735134::FUN_0052b570(const Class_00732cc0 *record)
 
 void __stdcall Class_00735134::FUN_0052bf90(Type_004b9770 *design)
 {
-    Type_006fe590 name;
+    LSType_00715ff0 name;
     share(design->field_68, *FUN_0052baf0(&name, design));
     name.release();
 }
@@ -899,7 +902,7 @@ void __stdcall Class_00735134::FUN_0052bf90(Type_004b9770 *design)
 int Class_00735134::FUN_0052ab30(Class_00732cc0 *record)
 {
     if (record->field_4c.field_0->field_8 == 0) {
-        Type_006fe590 name;
+        LSType_00715ff0 name;
         share(record->field_4c, *FUN_0052b650(&name, record));
         name.release();
     }

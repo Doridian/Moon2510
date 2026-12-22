@@ -508,8 +508,12 @@ int Class_0073d08c::FUN_006f4c80(const char *path, unsigned mode, int offset, in
             if ((int)(size - offset) < length || length < 0)
                 field_20 = size - offset;
             if (!offset || !(field_4 & MODE_READ)
-                || SetFilePointer(field_30, offset, 0, FILE_BEGIN) != (DWORD)-1)
+                || SetFilePointer(field_30, offset, 0, FILE_BEGIN) != (DWORD)-1) {
+                field_34 = 0;
+                if ((field_4 & MODE_TEXT) && (field_4 & MODE_READ))
+                    find_mark();
                 return good();
+            }
         }
     }
     field_8 = STATUS_FAILED;
@@ -747,12 +751,12 @@ int Class_0073d0b4::FUN_006f59d0(const char *name, unsigned mode)
     entry.init();
     unsigned how = MODE_READ;
     if (mode & MODE_WRITE) {
-        field_34.assign(name);
+        field_38.assign(name);
         Type_006fe590 directory;
         directory.field_0 = DAT_00759fb8.field_0;
         directory.field_0->field_0++;
         Type_006fe590 path;
-        int result = FUN_006f4c80(FUN_006ff5c0(&path, &directory, &field_34)->field_0->field_c, mode, 0, -1);
+        int result = FUN_006f4c80(FUN_006ff5c0(&path, &directory, &field_38)->field_0->field_c, mode, 0, -1);
         path.release();
         path.field_0 = 0;
         directory.release();
@@ -765,13 +769,27 @@ int Class_0073d0b4::FUN_006f59d0(const char *name, unsigned mode)
         entry.release();
         return 0;
     }
-    if (!entry.field_4 && entry.field_8 == -1 && !entry.field_0)
+    bool whole;
+    if (!entry.field_4 && entry.field_8 == -1 && !entry.field_0) {
         how = mode;
+        whole = true;
+    } else {
+        whole = false;
+        field_3c = entry.field_8;
+    }
     if (entry.field_0 & 1)
         how |= 0x6000;
-    int result = FUN_006f4c80(file, how, entry.field_4, entry.field_8);
+    if (!FUN_006f4c80(file, how, entry.field_4, entry.field_8)) {
+        entry.release();
+        return 0;
+    }
+    // an archive's member isn't opened as text: its mark is looked for here
+    if (whole)
+        field_3c = field_20;
+    else if ((mode & MODE_TEXT) && find_mark())
+        field_3c -= 2;
     entry.release();
-    return result;
+    return 1;
 }
 
 int Class_0073d0b4::FUN_006f5bf0()
@@ -782,7 +800,7 @@ int Class_0073d0b4::FUN_006f5bf0()
             Type_006fe590 directory;
             directory.field_0 = DAT_00759fb8.field_0;
             directory.field_0->field_0++;
-            DAT_00759f58.FUN_006f8570(directory.field_0->field_c, field_34.field_0->field_c);
+            DAT_00759f58.FUN_006f8570(directory.field_0->field_c, field_38.field_0->field_c);
             directory.release();
             return 1;
         }
@@ -790,7 +808,7 @@ int Class_0073d0b4::FUN_006f5bf0()
         directory.field_0 = DAT_00759fb8.field_0;
         directory.field_0->field_0++;
         Type_006fe590 path;
-        DeleteFileA(FUN_006ff5c0(&path, &directory, &field_34)->field_0->field_c);
+        DeleteFileA(FUN_006ff5c0(&path, &directory, &field_38)->field_0->field_c);
         path.release();
         path.field_0 = 0;
         directory.release();

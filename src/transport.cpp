@@ -710,7 +710,7 @@ int Class_00738d7c::FUN_00555100(int a)
                 count++;
                 field_11c->FUN_00476a20(0);
             }
-            FUN_00477690()->FUN_004ce310(this, count);
+            FUN_00477690()->FUN_004ce310(this, count, field_100);
             FUN_00476a20(0);
         }
         break;
@@ -1108,7 +1108,7 @@ void Class_007398f0::FUN_005575b0(Class_0073a940 *level)
     while (i < count) {
         if (static_cast<Class_00730aec *>(field_12c.field_4[i])->FUN_00477690()->FUN_004c82b0()
             == level) {
-            if (FUN_00477690()->field_8->FUN_0062f630()) {
+            if (FUN_00477690()->field_8->LS_0054c0a0()) {
                 FUN_00477690();
                 int cost = FUN_004cba20(static_cast<Class_0072b6fc *>(field_12c.field_4[i]));
                 if (cost > 0) {
@@ -1127,7 +1127,7 @@ void Class_007398f0::FUN_005575b0(Class_0073a940 *level)
 void Class_007398f0::FUN_00557840()
 {
     FUN_00477690()->FUN_004ce260(this);
-    if (FUN_00477690()->field_8->FUN_0062f630()) {
+    if (FUN_00477690()->field_8->LS_0054c0a0()) {
         int count = field_12c.field_8;
         for (int i = 0; i < count; i++) {
             FUN_00477690();
@@ -1885,7 +1885,7 @@ void Class_007398f0::FUN_0055a720()
             continue;
         int height = field_108;
         while (--height >= 0)
-            if (vehicle->LS_004b5d70(height))
+            if (vehicle->FUN_004b5210(height))
                 break;
         if (height < 0)
             continue;

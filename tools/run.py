@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """The original game, run under Wine on a hidden X display (docs/RUNNING.md).
 
+$MOON_GAME chooses which (tools/game.py): the first game without it.
+
   run.py setup                  the Wine prefix, build/run/ and the registry
   run.py start [--visible] [--fullscreen | --window] [--music] [--debug CHANNELS] [--timeout S]
                [--hook] [--hooks-off NAMES] [--trace FILE]
@@ -25,7 +27,9 @@
                                 --size: the screen's (default 1024x768);
                                 --fullscreen: in gamescope, scaled to fill the
                                 main monitor (with --visible, for a person);
-                                --window: in gamescope, in a window;
+                                --window: in gamescope, in a window; without
+                                --visible, unseen but drawn by the graphics card,
+                                and the other commands work as on Xvfb;
                                 --record-dir, --play-dir: with --trace, a
                                 person's game recorded or played again
                                 (tools/recording.py does it all);
@@ -54,7 +58,9 @@
 The prefix is $E2150_WINEPREFIX, or ~/.local/share/moon2510/wine-game. It
 holds nothing but this game, so stop's `wineserver -k` touches nothing else.
 build/run/ links the player's files from orig/; the game writes its own
-files (players, saves) to build/run/out/.
+files (players, saves) to build/run/out/. Lost Souls has its own of each:
+that prefix's path with -lostsouls after it, and build/lostsouls/run/.
+Without --visible the game is silent: the prefix has no sound driver.
 
 Several games run side by side as instances: with $E2150_RUN=NAME, every
 command works on its own run directory, build/run-NAME/, and its own prefix,
@@ -74,26 +80,45 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import TypedDict
+from typing import NamedTuple, TypedDict
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import game  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 INSTANCE = os.environ.get("E2150_RUN", "")
 if INSTANCE and not INSTANCE.replace("-", "").replace("_", "").isalnum():
     raise SystemExit(f"run: E2150_RUN={INSTANCE!r}: letters, digits, - and _ only")
 SUFFIX = f"-{INSTANCE}" if INSTANCE else ""
-RUN = ROOT / "build" / f"run{SUFFIX}"
+RUN = game.THIS.build / f"run{SUFFIX}"
 STATE = RUN / "state.json"
 PREFIX = Path(str(Path(os.environ.get("E2150_WINEPREFIX")
-                       or Path.home() / ".local" / "share" / "moon2510" / "wine-game")) + SUFFIX)
-LINKS = ("Earth2150.exe", "ijl10.dll", "Setup.exe", "WDFiles", "Music", "Video")
+                       or Path.home() / ".local" / "share" / "moon2510" / "wine-game"))
+              + ("" if game.NAME == "e2150" else f"-{game.NAME}") + SUFFIX)
 WIDTH, HEIGHT = 1024, 768
-TITLE = "Earth 2150"   # the main window's title (CreateMainWindow, 0x40a790)
-KEY = r"Software\Topware\Earth 2150\BaseGame"
+DESKTOP = "E2150 - Wine Desktop"  # the title Wine gives /desktop=E2150's window
+
+
+class Install(NamedTuple):
+    """What a game needs to run, and its window."""
+    files: tuple[str, ...]      # what of orig it's run on
+    title: str                  # its main window's (CreateMainWindow, 0x40a790)
+    key: str                    # its key under Software (string resource 0x1f00)
+
+
+INSTALLS = {
+    "e2150": Install(("Earth2150.exe", "ijl10.dll", "Setup.exe", "WDFiles", "Music", "Video"),
+                     "Earth 2150", r"Software\Topware\Earth 2150\BaseGame"),
+    "lostsouls": Install(("LostSouls.exe", "IJL10.DLL", "Setup.exe", "WDFiles", "Music", "Video",
+                          "Interface", "Language"),
+                         "Lost Souls 2.1", r"Software\Reality Pump\LostSouls\BaseGame"),
+}
+FILES, TITLE, KEY = INSTALLS[game.NAME]
 
 
 class State(TypedDict, total=False):
     """state.json: a started game's display, our Xvfb's pid (None: --visible),
-    and gamescope's (with --fullscreen)."""
+    and gamescope's (with --fullscreen or --window)."""
     display: str
     xvfb: int | None
     screen: int
@@ -174,11 +199,13 @@ def screen(text: str) -> Size:
     return int(width), int(height)
 
 
-def registry(renderer: str = "direct3d", size: Size = (WIDTH, HEIGHT), kept: bool = False) -> str:
+def registry(renderer: str = "direct3d", size: Size = (WIDTH, HEIGHT), kept: bool = False,
+             silent: bool = True) -> str:
     """REGEDIT4 text for the values the game needs. The 32-bit regedit writes
     HKLM\\Software into Wow6432Node, where the 32-bit game reads it. KEPT: the
     game finds the players and the saved games of earlier runs, as in an install,
-    where the output directory is the data's."""
+    where the output directory is the data's. SILENT: Wine without a sound
+    driver, so that a run nobody sees isn't heard either."""
     data = winpath(RUN) + "/>"   # "<directory>/<pattern>", ';'-separated (0x6f6940)
     out = winpath(RUN / "out")
     if kept:
@@ -215,6 +242,7 @@ def registry(renderer: str = "direct3d", size: Size = (WIDTH, HEIGHT), kept: boo
          {"EnumerateEmulatedDrivers": dword(1), "Frequency": dword(22050),
           "HardwareChannels": dword(16), "SoftwareChannels": dword(16),
           "MixerType": dword(0), "SoundType": dword(2)}),
+        (r"HKEY_CURRENT_USER\Software\Wine\Drivers", {"Audio": '""' if silent else "-"}),
     ]
     lines = ["REGEDIT4", ""]
     for key, values in keys:
@@ -226,18 +254,18 @@ def registry(renderer: str = "direct3d", size: Size = (WIDTH, HEIGHT), kept: boo
 
 def cmd_setup(args: argparse.Namespace | None = None, display: str | None = None,
               renderer: str = "direct3d", size: Size = (WIDTH, HEIGHT),
-              kept: bool = False) -> None:
+              kept: bool = False, silent: bool = True) -> None:
     """Runs Wine on DISPLAY (none: no display), and waits for it to end: a
     Wine session started on another display keeps that display's size."""
     need("wine", "wineboot", "wineserver")
-    if not (ROOT / "orig" / "Earth2150.exe").exists():
-        raise SystemExit("run: no orig/ (make import)")
+    if not game.EXE.exists():
+        raise SystemExit(f"run: no {game.THIS.orig.name}/ (make import)")
     (RUN / "out").mkdir(parents=True, exist_ok=True)
-    for name in LINKS:
+    for name in FILES:
         link = RUN / name
         if link.is_symlink() or link.exists():
             link.unlink()
-        link.symlink_to(ROOT / "orig" / name)
+        link.symlink_to(game.THIS.orig / name)
     e = env(display)
     if not display:
         e.pop("DISPLAY", None)
@@ -247,7 +275,7 @@ def cmd_setup(args: argparse.Namespace | None = None, display: str | None = None
         subprocess.run(["wineboot", "-i"], env=e, check=True,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     reg = RUN / "e2150.reg"
-    reg.write_text(registry(renderer, size, kept), newline="")
+    reg.write_text(registry(renderer, size, kept, silent), newline="")
     regedit = "C:\\windows\\syswow64\\regedit.exe"
     if not (PREFIX / "drive_c" / "windows" / "syswow64").exists():
         regedit = "regedit"   # a 32-bit prefix
@@ -259,18 +287,8 @@ def cmd_setup(args: argparse.Namespace | None = None, display: str | None = None
 def prefix_busy() -> int | None:
     """The pid of a wineserver already serving our prefix (another checkout's
     run, say): a second game would open its window on that one's display."""
-    for proc in Path("/proc").iterdir():
-        if not proc.name.isdigit():
-            continue
-        try:
-            if (proc / "comm").read_text().strip() != "wineserver":
-                continue
-            environ = (proc / "environ").read_bytes().split(b"\0")
-        except OSError:
-            continue
-        if f"WINEPREFIX={PREFIX}".encode() in environ:
-            return int(proc.name)
-    return None
+    found = prefix_process(("wineserver",))
+    return found[0] if found else None
 
 
 def load_state() -> State:
@@ -318,13 +336,16 @@ def cmd_start(args: argparse.Namespace) -> None:
         display, xvfb = os.environ.get("DISPLAY"), None
         if not display:
             raise SystemExit("run: --visible needs $DISPLAY")
+    elif args.window:
+        display, xvfb = None, None      # gamescope makes one
     else:
         display, xvfb = start_xvfb(args.size)
     RUN.mkdir(parents=True, exist_ok=True)
-    STATE.write_text(json.dumps({"display": display, "xvfb": xvfb}))
+    if display:
+        STATE.write_text(json.dumps({"display": display, "xvfb": xvfb}))
     cmd_setup(display=display, renderer=args.renderer, size=args.size,
-              kept=bool(args.record_dir))
-    program = "Earth2150.exe"
+              kept=bool(args.record_dir), silent=not args.visible)
+    program = game.THIS.exe
     if args.trace and not args.hook:
         raise SystemExit("run: --trace needs --hook")
     if (args.orders or args.record) and not args.trace:
@@ -341,7 +362,7 @@ def cmd_start(args: argparse.Namespace) -> None:
         raise SystemExit("run: --frames needs --frames-dir, --trace and --renderer opengl")
     if args.hook:
         for name in ("e2150hook.dll", "e2150load.exe"):
-            built = ROOT / "build" / "hook" / name
+            built = game.THIS.build / "hook" / name
             if not built.exists():
                 raise SystemExit("run: no hook DLL (tools/hook.py build)")
             (RUN / name).unlink(missing_ok=True)
@@ -352,7 +373,7 @@ def cmd_start(args: argparse.Namespace) -> None:
     # a Wine desktop: with no window manager, Wine never makes the game the
     # foreground window by itself, and DirectInput then sees no input
     # stdin: the OpenGL start calls scanf where it means sscanf (0x5f0530)
-    command = ["wine", "explorer", f"/desktop=E2150,{args.size[0]}x{args.size[1]}",
+    command = ["wine", "explorer", f"/desktop={DESKTOP.split()[0]},{args.size[0]}x{args.size[1]}",
                winpath(RUN / program)]
     e = env(display, args.music, args.debug, args.hooks_off, args.trace,
             args.orders, args.record, args.calls, args.speed,
@@ -369,24 +390,55 @@ def cmd_start(args: argparse.Namespace) -> None:
                    "-h", str(args.size[1]), *(["-f"] if args.fullscreen else []),
                    "--force-grab-cursor", "--",
                    "env", "-u", "WAYLAND_DISPLAY", *command]
-        if "WAYLAND_DISPLAY" in os.environ:
+        if args.visible and "WAYLAND_DISPLAY" in os.environ:
             e["WAYLAND_DISPLAY"] = os.environ["WAYLAND_DISPLAY"]
-    game = subprocess.Popen(command, cwd=RUN, env=e, stdin=subprocess.DEVNULL, stdout=log,
+    proc = subprocess.Popen(command, cwd=RUN, env=e, stdin=subprocess.DEVNULL, stdout=log,
                             stderr=subprocess.STDOUT, start_new_session=True)
-    if args.fullscreen or args.window:      # its windows can't be searched from here: gamescope stands for them
-        STATE.write_text(json.dumps({"display": display, "xvfb": xvfb, "screen": game.pid}))
+    deadline = time.time() + args.timeout
+    if args.window and not args.visible:
+        # the game's display is the one gamescope made, which it has from there
+        while not (display := game_display()):
+            if proc.poll() is not None or time.time() > deadline:
+                raise SystemExit(f"run: the game didn't start ({RUN / 'wine.log'})")
+            time.sleep(1)
+        STATE.write_text(json.dumps({"display": display, "xvfb": None, "screen": proc.pid}))
+    elif args.fullscreen or args.window:    # its windows can't be searched from here: gamescope stands for them
+        STATE.write_text(json.dumps({"display": display, "xvfb": xvfb, "screen": proc.pid}))
         time.sleep(8)
-        if game.poll() is not None:
+        if proc.poll() is not None:
             raise SystemExit(f"run: the game ended at once ({RUN / 'wine.log'})")
         print("run: up")
         return
-    deadline = time.time() + args.timeout
     while time.time() < deadline:
-        if xdotool("search", "--name", f"^{TITLE}$", check=False).strip():
+        if xdotool("search", "--name", f"^{re.escape(TITLE)}$", check=False).strip():
             print(f"run: up on {display}")
             return
         time.sleep(1)
     raise SystemExit(f"run: no window after {args.timeout}s ({RUN / 'wine.log'})")
+
+
+def prefix_process(names: tuple[str, ...]) -> tuple[int, dict[str, str]] | None:
+    """A process of our prefix with one of these names: its pid and environment."""
+    for proc in Path("/proc").iterdir():
+        if not proc.name.isdigit():
+            continue
+        try:
+            if (proc / "comm").read_text().strip() not in names:
+                continue
+            pairs = [v.split("=", 1) for v in (proc / "environ").read_bytes()
+                     .decode(errors="replace").split("\0") if "=" in v]
+        except OSError:
+            continue
+        environ = {k: v for k, v in pairs}
+        if environ.get("WINEPREFIX") == str(PREFIX):
+            return int(proc.name), environ
+    return None
+
+
+def game_display() -> str | None:
+    """The display the game's process has."""
+    found = prefix_process((game.THIS.exe,))
+    return found[1].get("DISPLAY") if found else None
 
 
 def monitor() -> Size:
@@ -410,7 +462,7 @@ def running() -> bool:
             return False
         return stat.rsplit(")", 1)[1].split()[0] != "Z"
     # the window goes with the game, the Wine desktop a little later
-    return bool(st) and bool(xdotool("search", "--name", f"^{TITLE}$", check=False).strip())
+    return bool(st) and bool(xdotool("search", "--name", f"^{re.escape(TITLE)}$", check=False).strip())
 
 
 def cmd_shot(args: argparse.Namespace) -> None:
@@ -419,7 +471,9 @@ def cmd_shot(args: argparse.Namespace) -> None:
     st = load_state()
     if "display" not in st:
         raise SystemExit("run: not started (run.py start)")
-    subprocess.run(["import", "-window", "root", str(path)],
+    # gamescope keeps each window's picture to itself: the root has none
+    window = xdotool("search", "--name", f"^{DESKTOP}$").split()[0] if "screen" in st else "root"
+    subprocess.run(["import", "-window", window, str(path)],
                    env={**os.environ, "DISPLAY": st["display"]}, check=True)
     print(path)
 

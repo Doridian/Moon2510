@@ -50,6 +50,8 @@ public:
     // given back at 0
     void FUN_0044c530(int size, int grow, int release);
 
+    static const Vftable vftable;
+
     typedef Type_0044c530 Element;
 
     Type_0044c530 *field_4;             // the elements
@@ -67,9 +69,12 @@ struct Type_0043bf80 {
     int field_c8;                       // an entry: a kind with 0x10101 sets its +0x1b8
     BYTE unknown_cc[4];
     int field_d0;                       // an entry: what its commands 0x21 and 0x22 build
-    BYTE unknown_d4[0xe0 - 0xd4];
+    BYTE unknown_d4[0xdc - 0xd4];
+    int field_dc;                       // how much a step of the work 4 levels, in 256ths
     int field_e0;                       // how much a step changes a corner by
-    BYTE unknown_e4[0xf0 - 0xe4];
+    BYTE unknown_e4[4];
+    int field_e8;                       // which way it faces a building, a bridge, a tile
+    int field_ec;                       // or what it digs, off its heading;
     int field_f0;                       // which way it faces a tile it changes, off its heading
     int field_f4;
     int field_f8;
@@ -96,6 +101,8 @@ struct Type_0043bf80 {
 // A vehicle that builds (0x238 bytes; constructor 0x43a0d0)
 class Class_0072d2e4 : public Class_00732688 {
 public:
+    static const Vftable vftable;
+
     // Its own functions in the base's slots
     int FUN_0043a750(Class_0073d078 *stream);   // 1 and 2: read, written
     int FUN_0043ab20(Class_0073d078 *stream);
@@ -133,6 +140,14 @@ public:
 
     // Its other functions
     Class_0072d2e4 *FUN_0043a0d0();     // the constructor
+    Class_0072d2e4 *FUN_0043a1b0(unsigned flags);   // slot 3, the deleting destructor
+    int FUN_0043afb0();                 // slot 368: a tick of its action
+    int FUN_0044aa20();                 // slot 278: the tile to go to for its work, its x
+    int FUN_0043c4c0();                 // whether its work can begin
+    BYTE FUN_0043cbb0();                // begun: 0 it can't be, 1 not yet, 2 it is
+    int FUN_0043e0b0();                 // a tick of it: 0 once it's done
+    int FUN_0043fda0(int index, Type_004127b0 *out);    // where to stand for a point
+    int FUN_00449f80(Class_0072cd10 *list);     // the points left copied: 0 for none
     void FUN_0043b8b0();                // the actions 0x19 and 0x1a taken up
     void FUN_0043bce0(int all);         // its work stopped, and with all forgotten
     void FUN_0043bf80();                // the frames as its work starts,

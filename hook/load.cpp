@@ -1,8 +1,10 @@
-// The loader (docs/HOOK.md): e2150load.exe [ARGS...] starts Earth2150.exe
+// The loader (docs/HOOK.md): e2150load.exe [ARGS...] starts the game
 // from its own directory, suspended, with ARGS; loads e2150hook.dll into it;
 // resumes it, waits for it, and returns its exit code. No CRT.
 
 #include <windows.h>
+
+#define GAME "LostSouls.exe"
 
 static void fail(const char *what)
 {
@@ -38,7 +40,7 @@ extern "C" void start()
     while (n && dir[n - 1] != '\\' && dir[n - 1] != '/')
         n--;
     dir[n] = 0;
-    wsprintfA(exe, "%sEarth2150.exe", dir);
+    wsprintfA(exe, "%s" GAME, dir);
     wsprintfA(dll, "%se2150hook.dll", dir);
     wsprintfA(command, "\"%s\" %s", exe, arguments());
 

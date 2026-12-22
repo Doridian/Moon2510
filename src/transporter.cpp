@@ -187,9 +187,9 @@ void LSClass_00754f10::LS_005505a0()
         others |= ~field_198->carried()->FUN_00477690()->field_8->field_30;
     }
     if (layer() == 0)
-        LS_0040ede0(seeing, others, 0);
+        FUN_0040ed90(seeing, others, 0);
     else
-        LS_0040f5e0(seeing, others, 0);
+        FUN_0040f650(seeing, others, 0);
     FUN_004a7da0_s354();
 }
 

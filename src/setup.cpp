@@ -290,7 +290,20 @@ extern "C" int __stdcall FUN_00462da0(const char *text)
     char title[256];
     if (sscanf(text, DAT_00740e1c, file, title) != 2)
         return 0;
-    return FUN_004655d0(file, title, 1);
+    Type_006fe590 bytes;
+    LSType_00715ff0 wide;
+    bytes.make(title);
+    bytes.LS_00717dd0(&wide);
+    int saved;
+    {
+        LSType_00715ff0 held;
+        held.copy(&wide);
+        saved = FUN_004655d0(file, held.field_0->field_c, 1);
+        held.release();
+    }
+    wide.destroy();
+    bytes.release();
+    return saved;
 }
 
 extern "C" void __stdcall EnableEndMissionButton_873(Class_0073ac24 *mission, int enable);

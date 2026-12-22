@@ -36,7 +36,7 @@ public:
 class Class_00734fac {
 public:
     virtual void FUN_00404110();
-    virtual int FUN_005246a0(int a);
+    virtual int FUN_005246a0(Class_0073d078 *stream);   // read from a stream
     virtual int FUN_0046a820(int a);
     virtual Class_00734fac *FUN_00520900(unsigned flags);  // the deleting destructor
 
@@ -54,13 +54,27 @@ public:
     int field_10;                       // the step
 };
 
+// The bases of the arrays of UTF-16 strings, as their destructors leave them
+class LSClass_0074fc38 {
+public:
+    static const Vftable vftable;
+
+    void LS_005265f0();                 // the destructor
+
+    const Vftable *field_0;             // the vtable
+    LSType_00715ff0 *field_4;           // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
 // The briefings' array (0x14 bytes, embedded): UTF-16 strings, which
 // FUN_004095a0 resizes
 class LSClass_00751158 {
 public:
     virtual void FUN_00404110();
-    virtual int LS_005264a0(int a);
-    virtual int LS_00526130(int a);
+    virtual int LS_00525ff0(Class_0073d078 *stream);    // read from a stream
+    virtual int LS_00526130(Class_0073d078 *stream);    // written to one
     virtual LSClass_00751158 *LS_00526e90(unsigned flags);  // the deleting destructor
 
     // The size; grow, unless -1, the step it grows by; release as the
@@ -68,8 +82,47 @@ public:
     void FUN_004095a0(int size, int grow, int release);
     LSType_00715ff0 *FUN_004961d0(int index);   // an element
     __forceinline LSType_00715ff0 &at(int index) { return field_4[index]; } // and inline
+    // The text's parts between the separators put in at index; how many
+    // (Class_0073d17c's FUN_00700030)
+    int LS_00718370(int index, const WCHAR *text, WCHAR separator);
 
     static const Vftable vftable;
+
+    LSClass_00751158 *LS_00718670();    // the constructor
+    __forceinline void destruct()       // the destructor, inline
+    {
+        set_vftable(this, &LSClass_0074fc38::vftable);
+        if (field_4) {
+            FUN_006ffd10(field_4, field_8);
+            FUN_0071e2bc(field_4);
+            field_4 = 0;
+        }
+        set_vftable(this, &Class_0072b394::vftable);
+    }
+
+    // MFC's Add, of a string made of the text
+    __forceinline void add(const WCHAR *text)
+    {
+        int index = field_8;
+        FUN_004095a0(index + 1, -1, 1);
+        field_4[index].assign(text);
+    }
+
+    // MFC's InsertAt, of a string made of the text for each
+    __forceinline void insert_at(int index, const WCHAR *text, int count)
+    {
+        if (index >= field_8) {
+            FUN_004095a0(index + count, -1, 1);
+        } else {
+            int size = field_8;
+            FUN_004095a0(size + count, -1, 1);
+            FUN_006ffd10(&field_4[size], count);
+            FUN_0071eb10(&field_4[index + count], &field_4[index], (size - index) * sizeof *field_4);
+            FUN_006ffcf0(&field_4[index], count);
+        }
+        for (; count; count--)
+            field_4[index++].assign(text);
+    }
 
     LSType_00715ff0 *field_4;           // the elements
     int field_8;                        // how many

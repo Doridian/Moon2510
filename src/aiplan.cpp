@@ -32,6 +32,7 @@ extern "C" const char DAT_0074987c[];
 extern "C" const char DAT_0074a528[];   // two numbers
 extern "C" const char DAT_0074a530[];   // the AI's +0x1c4 and +0x1c8, shown
 extern "C" const char DAT_007498bc[];   // three numbers
+extern "C" const char LSDAT_00763d7c[]; // the scripts' ending
 extern "C" int DAT_009d2970;            // whether the three commands were added
 
 extern "C" int __cdecl FUN_00619740(const char *format, ...);
@@ -106,7 +107,7 @@ static __forceinline void set_script(Class_00733b90 *part, const char *name)
     path.init();
     path.assign(DAT_007498c8);
     path.append(name);
-    path.append(DAT_00745498);
+    path.append(LSDAT_00763d7c);
     Class_0073ceec *script = FUN_006cf060(path.field_0->field_c);
     Type_006ce670_0 owner;
     owner.player = ai->field_44;
@@ -247,7 +248,7 @@ void Class_0073ab3c::FUN_005881b0()
             text.init();
             FUN_006fead0(&text, DAT_00749d64, owner->FUN_0046de30(), 0);
             // the cast goes when the dialogs take UTF-16
-            FUN_006279d0((const char *)text.field_0->field_c, 0, 0, 0, 0, 0, 1);
+            FUN_006279d0(text.field_0->field_c, 0, 0, 0, 0, 0, 1);
             text.release();
         }
     }
@@ -336,7 +337,7 @@ void Class_0073ab3c::FUN_0058dd80(Class_0072c744 *unit)
         unsigned first, second;
         int number = unit->field_2f0;
         field_44->field_8->FUN_0046def0()->FUN_00576f50(
-            unit, slot, &first, &second, ((number & 0xffff) + ((number >> 16) + slot)) % 2);
+            unit, slot, &first, &second, ((number & 0xffff) + ((number >> 16) + slot)) % 2 + 1);
         Class_00730aec *mount = unit->FUN_005463a0(slot);
         if (mount && is_mount_802(mount))
             continue;
@@ -629,7 +630,7 @@ int Class_0073ab3c::FUN_0057a430(int a)
                 field_44->field_8->FUN_0046def0()->FUN_00573ed0();
         }
         if (its_turn(field_44, 175) && field_1c4 & 2)
-            for (int role = 0; role < 14; role++)
+            for (int role = 0; role < 16; role++)
                 field_44->field_8->FUN_0046def0()->FUN_005759f0(role, 1);
     }
     return 1;
@@ -1263,7 +1264,7 @@ void Class_0073ab3c::FUN_0057fc50()
 {
     int count = 0;
     for (int i = 0; i < field_48.field_8; i++) {
-        if (!(field_48.field_4[i]->field_4 & 2)) {
+        if (!(field_48.field_4[i]->field_4 & 2) || field_48.field_4[i]->field_4 & 0x4000000) {
             remove_plain(&field_48, i);
             i--;
         } else if (region_of((Class_00730aec *)field_48.field_4[i]))
@@ -1280,10 +1281,10 @@ void Class_0073ab3c::FUN_0057fc50()
 
 void Class_0073ab3c::FUN_00581a30()
 {
-    int units = FUN_00586250(&field_1b0) + FUN_00586250(&field_188) + FUN_00586250(&field_174)
-        + FUN_00586250(&field_14c);
-    if (!units)
-        return;
+    int units = 0;
+    for (int unit = 0; unit < field_14c.field_8; unit++)
+        units += ((Class_00733594 *)field_14c.field_4[unit])->field_114.field_8;
+    units += FUN_00586250(&field_1b0) + FUN_00586250(&field_188) + FUN_00586250(&field_174);
     int wanted = (units + 9) / 10;
     int count = buildings_of_kind(field_44, 0x10);
     if (count) {
@@ -1298,22 +1299,6 @@ void Class_0073ab3c::FUN_00581a30()
         for (i = 0; i < field_84.field_8; i++)
             if (!(field_84.field_4[i]->field_4 & 2))
                 List<ByDestructor>::remove_at(&field_84, i);
-        int number = 0;
-        if (field_1c4 & 0x200)
-            for (i = 0; i < field_84.field_8; i++) {
-                Class_0072c744 *building = numbered_by_call(field_44, number + 0x100000);
-                number = (number + 1) % count;
-                if (building
-                    && building != ((Class_0072b6fc *)field_84.field_4[i])->FUN_0049bd90_s253()) {
-                    Class_0072dd94 *command = make_command(0x29);
-                    command->field_10[0] = 0;
-                    command->field_10[1] = 0;
-                    command->field_10[2] = 0;
-                    hold(command->field_24, (Class_0073d150 *)building);
-                    ((Class_0072b6fc *)field_84.field_4[i])->FUN_005463a0_s346(command);
-                    release(command);
-                }
-            }
     }
     if (field_1c4 & 0x80 && count < (wanted + 4) / 5) {
         FUN_0057d390(0x10, -1, -1, -1, 0);

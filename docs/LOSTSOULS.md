@@ -239,5 +239,69 @@ MOON_GAME=lostsouls make equivcheck FN=FUN_00572340 V=1
 MOON_GAME=lostsouls make progress        # what the first game's done functions pair with
 ```
 
-`make hook` doesn't link for Lost Souls yet: every name `src/` uses needs an
-address there.
+## Running it
+
+`MOON_GAME=lostsouls` works for `tools/run.py` and the harness, as in
+docs/RUNNING.md and docs/HOOK.md. Its prefix is the first game's with
+`-lostsouls` after it, its run directory `build/lostsouls/run/`; either can
+run beside the first game.
+
+```
+MOON_GAME=lostsouls make hook                       # build/lostsouls/hook/, the hook DLL
+MOON_GAME=lostsouls tools/run.py start --hook       # shot, key, move, click, stop as ever
+MOON_GAME=lostsouls make replay-check               # five games, each played twice, tick for tick
+MOON_GAME=lostsouls tools/replay.py check --window  # the same, drawn by the graphics card
+```
+
+- Its window's title is `Lost Souls 2.1`, its key `Software\Reality
+  Pump\LostSouls\BaseGame`. The values under it are the first game's.
+- Direct3D and OpenGL (`--renderer opengl`) both work, on Xvfb and in
+  gamescope. The menus, a skirmish, the Lunar Corporation's first mission
+  and the tutorial have been seen to run.
+- **The clock.** The first game's overflow (docs/HOOK.md, "The clock") is
+  here too, in the same functions (0x70aa60 and 0x70aa70 here). On our CPU
+  a skirmish without the hook DLL was lost within half a minute, and the menu
+  kept nine cores busy on Xvfb, where with the DLL it takes 0.4 of one.
+
+### The hook DLL
+
+The loader and the DLL work as in the first game. The DLL has our two fixes of
+the clock and nothing else of ours (`config/lostsouls/hooks.tsv`), so `check`
+plays the original twice: a test of the harness, ready for our functions.
+
+- **Which game** is a define: `tools/hook.py` compiles `src/` and `hook/` with
+  `/DLOSTSOULS`, and what differs stands under `#ifdef LOSTSOULS`. The names
+  keep the first game's addresses and offsets. While Lost Souls has a
+  `hooks.tsv` of its own, only the files of `src/` that define what it lists
+  are linked.
+- **Addresses.** `config/lostsouls/pairs-hand.tsv` has the 141 names the DLL
+  uses, with the evidence for each. The generated pairs, made another way,
+  have 136 of them, all the same.
+- **The probes**, `config/lostsouls/probes.tsv`: the same 12 calls, found in
+  the paired functions.
+- **The structures** the trace reads moved. `hook/world.cpp` checks each
+  field's place when it's compiled (`PLACED`). The object's base class lost two
+  fields of 4 bytes, the unit's gained a byte and an `int`, the building's an
+  `int` before +0x1a4, and the player gained two words at +0x3e and a
+  container before +0xfc.
+- **Kinds of buildings** from 0x1e on are one higher, so money is held in
+  kinds 0xb and 0x20.
+- **0x52b390** gives a fifth number.
+- **Commands** are numbered otherwise: a move is 0x7 in both, but a building
+  is 0x20 (0x1c in the first game), production 0x12e (0x105), and research
+  0x152 (0x116).
+
+The input by frame (the first game's `ui`), the frames' captures and the
+recordings build but haven't been tried: the mouse's variables, for one, lie
+closer together here.
+
+### The five games
+
+`skirmish`, `lc`, `tutorial`, `save` and `savelc`, with orders in
+`config/lostsouls/replay/`. The skirmish is on the menu's first map with its
+own starting conditions, a builder a side: ours builds a power plant, researches
+and drives off, and the computer builds its base. Each was played twice, for
+2,400 ticks at four times the speed, on Xvfb and in gamescope: they agree in
+every tick, also after a save is loaded, and a skirmish on Xvfb agrees with one
+in gamescope. Two saves of one game differ only in addresses and one or two
+other bytes, as in the first game.

@@ -38,7 +38,10 @@ struct Type_00417cb0 {
     BYTE unknown_30[0x6c - 0x30];
     unsigned field_6c[4];               // bit 30 clear in one that isn't 0: 0x434710
     int field_7c;                       // its kind
-    BYTE unknown_80[0xb8 - 0x80];
+    BYTE unknown_80[0xac - 0x80];
+    int field_ac;                       // the id of what one it carries stands on, or -1
+                                        // (0x41df00)
+    BYTE unknown_b0[0xb8 - 0xb0];
     int field_b8;                       // 0x42f840's, for 0x10
     BYTE unknown_bc[0xc0 - 0xbc];
     int field_c0;                       // and for the rest
@@ -136,6 +139,7 @@ public:
     // The index of the pair with the object, and with the other if it isn't
     // 0, or -1
     int FUN_00438150(Class_0073d150 *object, Class_0073d150 *other);
+    void FUN_00438ec0();                // the destructor
 
     // MFC's RemoveAt with a count of one, inline (0x431650)
     __forceinline void remove_at(int index)
@@ -260,6 +264,18 @@ public:
     static const Vftable vftable;
 };
 
+// An array of words, its own vtable the one its base's 0x72cd80 replaces
+// (0x431d10 and 0x54c590 have them)
+struct Type_00438a80 {
+    void FUN_00438a80();                // the destructor
+
+    const Vftable *vftable;
+    int *field_4;                       // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
 // An object and what goes with it (0x28 bytes; constructor 0x437b30): the
 // building's +0x2a8 and +0x2bc list them
 class Type_00437b30 {
@@ -272,6 +288,7 @@ public:
     __forceinline void destroy();
     __forceinline void let_go();        // an element's, by its words' array's functions
     void FUN_00431570();                // the destructor
+    Type_00437b30 *FUN_00439380(unsigned flags);    // the deleting destructor
 
     Class_0073d150 *field_0;            // held
     int field_4;
@@ -297,7 +314,10 @@ public:
         return -1;
     }
     void FUN_00437d20(const Type_00437b30 *element);    // one added, in its place
+    typedef Type_00437b30 Element;
     void FUN_00438ab0(int size, int grow, int release);     // MFC's SetSize
+    void FUN_00438df0();                // the destructor
+    Class_0072cd00 *FUN_00439010(unsigned flags);   // its base's deleting destructor
 
     // SetSize to none, inline (0x425db0)
     __forceinline void remove_all()
@@ -526,7 +546,16 @@ public:
     void FUN_0041a5c0(const Type_004127b0 *position, const BYTE *angles, int height);
                                         // hung from a transport, to stand at the height
     void FUN_0041a7a0(int a);
-    void FUN_0041ad80(int x, int y, int direction);     // set down there
+    void FUN_0041ad80(int x, int y, int direction);      // set down there
+    int FUN_00419e10(int x, int y, int layer, int direction);   // 321: put there
+    void FUN_0041a9a0(int x, int y, int layer, int direction);  // a mark on each of its tiles
+    void FUN_0041ab70(int x, int y, int layer, int side, int entry);    // and at a tile's side
+    void FUN_0041df00(int x, int y, int direction);     // the next it's to carry put there
+    int LS_0041e5c0(int x, int y, Type_0042b000 sides); // the direction it's to have there
+    int FUN_0041e6e0(int x, int y, int layer, int height);
+    int FUN_0041e870(int x, int y, int layer, int height);
+    BYTE FUN_0042a030(const Type_004127b0 *position, int needed);
+    int FUN_0042a640(int x, int y, int layer);
     void FUN_0041aef0(int a, int b);
     void FUN_0041b270(const Type_004127b0 *position, const BYTE *directions);
     void FUN_0041b8b0();                // put on the map: switched on if it can be
@@ -575,7 +604,10 @@ public:
     void FUN_0041f170();                // what it lacks or has over shared among those of kind
                                         // 4 it supplies, or some of the others let go
     int FUN_0041f9e0(int amount);
-    int FUN_0041fbb0();                 // a source found: whether it's on
+    int FUN_0041fbb0(int unless_on);    // a source found, unless told not to when it's on:
+                                        // whether it's on
+    int find_source();
+    void lose_source();
     void FUN_0041fef0(Class_0072c744 *building);    // one it now supplies
     void FUN_004200e0(Class_0072c744 *source);      // another source takes it, and those it
                                         // supplied
@@ -620,8 +652,18 @@ public:
     Held<Class_00730aec> FUN_00423e10(int *amount);
     int FUN_00423ed0();
     void FUN_00423f10(int amount);
+    int FUN_00422db0();                 // what its source gives, and what more is needed
+    int FUN_0042eed0();
+    int FUN_0042ef50();
+    void FUN_0042be60(Class_0073d150 *object, Class_0072c744 *other);
+    int FUN_0042a790(int x, int y, int layer, const Type_004127b0 *position, int direction);
+    void FUN_0042ea30(int id, int on);
+    void LS_0042b930(Class_00730aec *object);
+    void FUN_0041eb80(Class_0072eaac *values);  // 381
     void FUN_004285a0(Class_00732114 *shot);    // the weapon that's ready shoots at a shot
     BYTE FUN_00428600(const Type_004127b0 *position, int direction, int a);
+    BYTE FUN_00428630(const Type_004127b0 *position, int direction, int a, int b,
+                      Type_004127b0 *out);
     BYTE FUN_004292d0(const Type_004127b0 *position, int direction, int a, int b,
                       Type_004127b0 *out);
                                         // whether it can stand there
@@ -665,6 +707,7 @@ public:
     void FUN_0042f650(int id, int other, BYTE change);   // a production record changed
     void FUN_0042ff80(Class_0072c744 *building);    // its +0x290 set, held
     Class_0072c744 *FUN_00430d00();     // and returned
+    void FUN_00430d10(Class_0072bcd4 *out);     // the other buildings 0x4b2fc0 looks through
     void FUN_00430770();
     void FUN_004310b0(Type_004127b0 *point, int *direction);
     void FUN_00430ba0(Class_0072c744 *building);    // its +0x290 set, held, and its tile's
@@ -859,11 +902,13 @@ public:
     BYTE unknown_236[2];
     Class_00730aec *field_238;          // held
     Type_004127b0 field_23c;
-    BYTE unknown_242[0x258 - 0x23e];
+    BYTE unknown_242[0x248 - 0x242];
+    int field_248;
+    BYTE unknown_24c[0x25c - 0x24c];
     int field_25c;                      // 0x422480's, with +0x122
     int field_260;                      // the height it goes down to (0x428430)
     DWORD field_264;                    // slot 62's two words (0x422480)
-    BYTE unknown_268[0x26c - 0x264];
+    Class_0072cd50 *field_268[2];       // for each of the next two: objects (0x42be60)
     Class_0072c744 *field_270[2];       // held
     int field_278[2];                   // whether each is on
     BYTE field_280;

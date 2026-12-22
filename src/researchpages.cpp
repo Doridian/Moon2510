@@ -125,11 +125,11 @@ int Class_007348b4::FUN_0050d690(int x, int y, unsigned keys)
             field_f4 = y;
             field_f0 = x;
         }
-        return 1;
+        return -1;
     }
     field_e8 = 0;
     field_ec = 0;
-    return 0;
+    return -1;
 }
 
 void Class_007348b4::FUN_0050d9d0(int page)
@@ -349,12 +349,12 @@ void Class_00734964::FUN_0050f870(Class_0073b1bc *window)
 
 // --- texts ----------------------------------------------------------------------
 
-STATIC_STRING(DAT_00780b3c, FUN_00510dd0)
-STATIC_STRING(DAT_00780b38, FUN_00510da0)
-STATIC_STRING(DAT_00780b34, FUN_00510d70)
+STATIC_TEXT(DAT_00780b3c, FUN_00510dd0)
+STATIC_TEXT(DAT_00780b38, FUN_00510da0)
+STATIC_TEXT(DAT_00780b34, FUN_00510d70)
 
 // A time, in minutes and seconds; it returns the seconds
-extern "C" int __stdcall FUN_00510be0(int time, int seconds, Type_006fe590 *out)
+extern "C" int __stdcall FUN_00510be0(int time, int seconds, LSType_00715ff0 *out)
 {
     time /= DAT_00740f20;
     if (time < 60) {
@@ -373,14 +373,14 @@ extern "C" int __stdcall FUN_00510be0(int time, int seconds, Type_006fe590 *out)
     return time;
 }
 
-STATIC_STRING(DAT_00780b2c, FUN_00510ff0)
-STATIC_STRING(DAT_00780b28, FUN_00510fc0)
-STATIC_STRING(DAT_00780b24, FUN_00510f90)
+STATIC_TEXT(DAT_00780b2c, FUN_00510ff0)
+STATIC_TEXT(DAT_00780b28, FUN_00510fc0)
+STATIC_TEXT(DAT_00780b24, FUN_00510f90)
 
 // A string let go of and another shared, its count written once
-static __forceinline void take_text(Type_006fe590 *to, const Type_006fe590 &from)
+static __forceinline void take_text(LSType_00715ff0 *to, const LSType_00715ff0 &from)
 {
-    Type_006fe590::Buffer *buffer = to->field_0;
+    LSType_00715ff0::Buffer *buffer = to->field_0;
     if (buffer && --buffer->field_0 == 0)
         FUN_0071e2bc(buffer);
     to->field_0 = from.field_0;
@@ -388,7 +388,7 @@ static __forceinline void take_text(Type_006fe590 *to, const Type_006fe590 &from
 }
 
 // What an entry of the queue is doing, by its +4
-extern "C" void __stdcall FUN_00510e00(int state, Type_006fe590 *out)
+extern "C" void __stdcall FUN_00510e00(int state, LSType_00715ff0 *out)
 {
     switch (state) {
     case 0:
@@ -418,14 +418,14 @@ extern "C" BYTE DAT_00780be4;
 // How high a line is, with that space (__stdcall)
 extern "C" int __stdcall FUN_00510a50(Class_0073b1bc *window);
 
-STATIC_STRING(DAT_00780be0, FUN_0050d0a0)
-STATIC_STRING(DAT_00780bdc, FUN_0050d070)
-STATIC_STRING(DAT_00780bd8, FUN_0050d040)
-STATIC_STRING(DAT_00780bd4, FUN_0050d010)
+STATIC_TEXT(DAT_00780be0, FUN_0050d0a0)
+STATIC_TEXT(DAT_00780bdc, FUN_0050d070)
+STATIC_TEXT(DAT_00780bd8, FUN_0050d040)
+STATIC_TEXT(DAT_00780bd4, FUN_0050d010)
 
-static __forceinline void drop(Type_006fe590 &text)
+static __forceinline void drop(LSType_00715ff0 &text)
 {
-    Type_006fe590::Buffer *buffer = text.field_0;
+    LSType_00715ff0::Buffer *buffer = text.field_0;
     if (buffer && --buffer->field_0 == 0)
         FUN_0071e2bc(buffer);
 }
@@ -441,7 +441,7 @@ static __forceinline void drop(Type_006fe590 &text)
 int Class_007348b4::FUN_0050cba0(Class_0073b520 *tabs, int index, int kind)
 {
     RECT area = {0, 0, 0, 0};
-    Type_006fe590 name;
+    LSType_00715ff0 name;
     name.init();
     field_f8 = kind;
     tabs->FUN_00667850(&area);
@@ -475,7 +475,7 @@ int Class_007348b4::FUN_0050cba0(Class_0073b520 *tabs, int index, int kind)
             shown->FUN_0050d990(0);
         }
     }
-    if (!tabs->FUN_00639730(index, this, name.field_0->field_c)) {
+    if (!tabs->FUN_00639730(index, this, name.field_0->field_c, 0)) {
         drop(name);
         return 0;
     }
@@ -553,7 +553,7 @@ void Class_007348b4::FUN_0050e080(int first)
             && field_cc.field_4[line - field_ac]->FUN_00546c50_s3())                    \
             field_cc.field_4[line - field_ac]->FUN_0063aa60();                          \
         {                                                                               \
-            Class_0073c668 *none = *(Class_0073c668 *const *)&DAT_00733cb0;             \
+            Class_0073c668 *none = 0;                                                   \
             set_window(field_cc.field_4[line - field_ac], none);                        \
             Class_0073c668 **slot = &field_cc.field_4[line - field_ac];                 \
             Class_0073c668 *old = *slot;                                                \
@@ -685,10 +685,10 @@ int Class_007348b4::FUN_0050d300(unsigned message, int id, int where)
                 return 1;
             }
             return 0;
-        case 0x6016:
+        case 0x6017:
             FUN_0050d9d0((DAT_00a3d44a & 0x80) || (DAT_00a3d456 & 0x80));
             return 1;
-        case 0x6015: {
+        case 0x6016: {
             int page = (DAT_00a3d44a & 0x80) || (DAT_00a3d456 & 0x80);
             if (field_ac > 0) {
                 if (page) {
