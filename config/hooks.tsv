@@ -1308,6 +1308,7 @@
 00475690	FUN_00475690	match
 00475870	FUN_00475870	equiv	the original saves ebx only once the object's kind is known and lays out the three returns separately; VC6 8168 saves it at the entry and shares one (the same tests, calls and results)
 00475970	FUN_00475970	match
+00476420	FUN_00476420	match
 00476690	FUN_00476690	match
 004767c0	Class_00730aec::FUN_004767c0	match
 00476860	Class_00730aec::FUN_00476860	match
@@ -1355,6 +1356,8 @@
 00478710	Class_00730aec::FUN_00478710	match
 00478720	Class_00730aec::FUN_00478720	match
 00478730	Class_00730aec::FUN_00478730	match
+0047ad00	Type_0047ae00::FUN_0047ad00	equiv	the same calls and stores in other registers or another order; equivcheck agrees, 100% of the blocks reached; match 95%
+0047ad60	Type_0047ae00::FUN_0047ad60	match
 0047ae00	Type_0047ae00::FUN_0047ae00	match
 0047ae80	Class_00730f78::FUN_0047ae80	match
 0047aee0	Class_00730f78::FUN_0047aee0	match
@@ -1362,6 +1365,11 @@
 0047b050	Class_00730f78::FUN_0047b050	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops (the same writes in the same order)
 0047b0f0	Class_00730f78::FUN_0047b0f0	equiv	other registers in the inlined new[] (the same calls and copies)
 0047b1b0	Class_00730f78::FUN_0047b1b0	match
+0047b280	FUN_0047b280	match
+0047b2f0	FUN_0047b2f0	match
+0047b360	FUN_0047b360	match
+0047b3d0	FUN_0047b3d0	match
+0047b440	FUN_0047b440	match
 0047ba50	Class_00731044::FUN_0047ba50	match
 0047bb00	Class_00731034::FUN_0047bb00	match
 0047d370	Class_00730f90::FUN_0047d370	match
@@ -1389,6 +1397,7 @@
 00480330	Class_00730f90::FUN_00480330	match
 00480550	Class_00730f90::FUN_00480550	match
 00480930	Class_00730f90::FUN_00480930	match
+004812b0	FUN_004812b0	match
 004812f0	FUN_004812f0	match
 00481360	Class_00730f90::FUN_00481360	match
 004814b0	Class_00730f90::FUN_004814b0	match
@@ -1409,6 +1418,8 @@
 00483c70	FUN_00483c70	match
 00483cc0	Class_00730f90::FUN_00483cc0	match
 00483d00	Class_00730f90::FUN_00483d00	match
+00484b70	FUN_00484b70	equiv	the same work in other instructions; equivcheck agrees, 94% of the blocks reached; match 71%
+00484c10	FUN_00484c10	match
 00486110	Class_00730f90::FUN_00486110	match
 00486270	FUN_00486270	match
 004862a0	Class_00730f90::FUN_004862a0	match
@@ -1422,6 +1433,12 @@
 004866b0	Class_00730f90::FUN_004866b0	match
 00486e40	Class_00730f90::FUN_00486e40	match
 00486f30	Class_00730f90::FUN_00486f30	match
+00487250	FUN_00487250	equiv	the same calls and stores in other registers or another order; equivcheck agrees in part, 81% of the blocks reached; match 86%
+004873d0	FUN_004873d0	equiv	the same calls and stores in other registers or another order; equivcheck agrees in part, 83% of the blocks reached; match 86%
+004876f0	FUN_004876f0	equiv	the same work in other instructions; equivcheck agrees, 100% of the blocks reached; match 53%
+00487a30	FUN_00487a30	match
+00487a60	FUN_00487a60	match
+00487a90	FUN_00487a90	match
 00487ac0	Class_00730f90::FUN_00487ac0	match
 00487c60	Class_00730f90::FUN_00487c60	match
 00487c80	Class_00730f90::FUN_00487c80	match
@@ -1462,6 +1479,10 @@
 00489db0	Class_00730f90::FUN_00489db0	match
 00489e10	Class_00730f90::FUN_00489e10	match
 00489f80	Class_00730f90::FUN_00489f80	match
+0048a390	Class_00730f90::FUN_0048a390	match
+0048af00	FUN_0048af00	match
+0048af30	Class_00730f90::FUN_0048af30	equiv	the same work in other instructions; equivcheck agrees, 100% of the blocks reached; match 49%
+0048b010	Class_00730f90::FUN_0048b010	equiv	the same work in other instructions; equivcheck agrees, 100% of the blocks reached; match 49%
 0048b0f0	Class_00730f90::FUN_0048b0f0	match
 0048b160	Class_00730f90::FUN_0048b160	match
 0048ba50	Class_00730f90::FUN_0048ba50	match
@@ -1842,6 +1863,8 @@
 004a8980	Class_00732688::FUN_004a8980	match
 004a8a40	Class_00732688::FUN_004a8a40	equiv	VC6 8168 puts the inlined 0x4a8fc0's branch for those that don't fly in line, where the original has it after the return, and loads the last call's this earlier (the same tests, calls and stores)
 004a8f40	Class_00732688::FUN_004a8f40	match
+004a8fc0	Class_00732688::FUN_004a8fc0	match
+004a9070	Class_00732688::FUN_004a9070	equiv	the same calls and stores in other registers or another order; equivcheck agrees, 100% of the blocks reached; match 97%
 004a90d0	Class_00732688::FUN_004a90d0	match
 004a9150	Class_00732688::FUN_004a9150	match
 004a9160	Class_00732688::FUN_004a9160	match
@@ -1865,13 +1888,21 @@
 004b2c90	Class_00732688::FUN_004b2c90	match
 004b2d20	Class_00732688::FUN_004b2d20	match
 004b2de0	Class_00732688::FUN_004b2de0	equiv	VC6 8168 orders the loads and one store of 0 otherwise, and takes x's high byte by a shift and y's by a byte load where the original has them the other way round (the same values stored)
+004b2fc0	Class_00732688::FUN_004b2fc0	equiv	the same work in other instructions; equivcheck agrees, 97% of the blocks reached; match 59%
+004b3210	FUN_004b3210	match
 004b3290	Class_00732688::FUN_004b3290	match
 004b32c0	Class_00732688::FUN_004b32c0	match
+004b34c0	Class_00732688::FUN_004b34c0	equiv	registers, and the call that puts the effect is made at one place there, at two in ours; equivcheck can't read an address it makes up and doesn't run; match 73%
 004b37c0	Class_00732688::FUN_004b37c0	equiv	the bit is tested in place, not kept in a local, and the loads around the calls in another order; the same calls
+004b38f0	Class_00732688::FUN_004b38f0	equiv	8168 releases the vehicle found in one shared end where the original has one for each way out; equivcheck agrees, 100% of the blocks reached; match 26%
+004b3c20	Class_00732688::FUN_004b3c20	equiv	the 64-bit shifts are calls in ours, inline there, and the branch for those that fly comes first; the ones that fly weren't reached. 0x4aa490's second argument is an array of as many ways as its first says: past that the comparer sees other variables, so it was run with that one int compared; equivcheck agrees in part, 52% of the blocks reached; match 18%
+004b4190	Class_00732688::FUN_004b4190	equiv	the two forms of a step (the tile taken or free) are one inline function called twice; the ones that fly weren't reached; 0x4aa490's second argument as for 0x4b3c20; equivcheck agrees in part, 53% of the blocks reached; match 35%
 004b50b0	Class_00732688::FUN_004b50b0	match
 004b50c0	Class_00732688::FUN_004b50c0	match
 004b5210	Class_00732688::FUN_004b5210	match
 004b52d0	Class_00732688::FUN_004b52d0	match
+004b5430	FUN_004b5430	equiv	registers and the order of the constants' stores; equivcheck agrees in part, 89% of the blocks reached; match 82%
+004b55c0	FUN_004b55c0	equiv	MFC's RemoveAt and InsertAt inline: their copies are made by calls or by moves otherwise; equivcheck agrees in part, 86% of the blocks reached; match 44%
 004b5770	Class_00732688::FUN_004b5770	match
 004b57f0	Class_00732688::FUN_004b57f0	match
 004b5870	Class_00732688::FUN_004b5870	match
@@ -2324,6 +2355,12 @@
 004bf850	Class_00733060::FUN_004bf850	equiv	a load of the cell before the loop's next turn is one instruction earlier
 004bfb40	Class_00733060::FUN_004bfb40	equiv	the first argument is compared with 0 before the register for 0 is cleared rather than with it
 004bfe60	Class_00733060::FUN_004bfe60	match
+004c0040	Class_00733060::FUN_004c0040	match
+004c0080	Class_00733060::FUN_004c0080	equiv	the same calls and stores in other registers or another order; equivcheck agrees, 100% of the blocks reached; match 92%
+004c00b0	FUN_004c00b0	equiv	the four neighbours looked at by one inline function; its loops' addresses are made otherwise; equivcheck agrees in part, 55% of the blocks reached; match 24%
+004c0400	Class_00733060::FUN_004c0400	equiv	the four neighbours told by one inline function; its tiles' addresses are made otherwise; equivcheck agrees in part, 48% of the blocks reached; match 36%
+004c0610	Class_00733060::FUN_004c0610	equiv	the same work in other instructions; equivcheck agrees, 100% of the blocks reached; match 71%
+004c0f20	Class_00733060::FUN_004c0f20	match
 004c12d0	Class_00733594::FUN_004c12d0	equiv	VC6 8168 stores the zeros and the -1s in another order, the -1 in another register; the same stores
 004c1360	Class_00733594::FUN_004c1360	match
 004c1390	Class_00733594::FUN_004c1390	match

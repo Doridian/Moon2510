@@ -24,32 +24,6 @@ void Class_00733b90::LS_004c9a60(int amount)
     field_134.field_0[0] += amount;
 }
 
-void Class_00733b90::LS_004c9dd0()
-{
-    if (!field_8->field_58->field_1b4[6].field_8)
-        return;
-    int i = -1;
-    while (List<ByDestructor>::next_live(field_2c, i)) {
-        Class_0072c744 *building = (Class_0072c744 *)field_2c->field_4[i];
-        if (building->FUN_00410c90())
-            building->FUN_00411b10();
-    }
-    i = -1;
-    while (List<Inline>::next_live(field_30, i)) {
-        Class_0072c744 *building = (Class_0072c744 *)field_30->field_4[i];
-        if (building->FUN_00410c90())
-            building->FUN_00411b10();
-    }
-    if (field_8->field_2c == 3) {
-        i = -1;
-        while (List<Inline>::next_live(field_280, i)) {
-            Class_0072c744 *building = (Class_0072c744 *)field_280->field_4[i];
-            if (building->FUN_00410c90())
-                building->FUN_00411b10();
-        }
-    }
-}
-
 void Class_00733b90::LS_004cbf20()
 {
     int waiting = field_e0.field_8;
@@ -66,11 +40,4 @@ void Class_00733b90::LS_004cbf20()
         } else {
             k++;
         }
-}
-
-extern "C" int __stdcall LS_004cc3f0(Class_0072b6fc *unit)
-{
-    if (!(unit->FUN_00546c40_s294() & 1) && (unit->FUN_00404110() & 0x8c00101) != 0x8c00101)
-        return 0;
-    return FUN_004cba20(unit);
 }
