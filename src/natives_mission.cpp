@@ -473,7 +473,7 @@ extern "C" void __stdcall FUN_005718c0(int a, const char *b, const char *c, cons
     DAT_009d091c[a].field_c = 0;
     DAT_009d091c[a].field_0.assign(c);
     DAT_009d091c[a].field_4.assign(b);
-    DAT_00757544(&DAT_009d091c[a].field_8, d);
+    look_up_text(&DAT_009d091c[a].field_8, d);
     DAT_009d091c[a].field_10 = e;
     DAT_009d091c[a].field_14 = f;
     DAT_009d091c[a].field_18 = g;
