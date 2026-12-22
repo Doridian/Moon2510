@@ -469,7 +469,7 @@ void Class_0073d024::FUN_006f1db0()
     destruct();
 }
 
-int Class_0073d024::FUN_006f1ed0(void (__stdcall *write)(const char *text), const char *line)
+int Class_0073d024::FUN_006f1ed0(void (__stdcall *write)(const WCHAR *text), const char *line)
 {
     if (!write)
         return 0;
@@ -651,7 +651,15 @@ int __cdecl Class_0073d024::FUN_006f27b0(const char *format, ...)
     va_list arguments;
     va_start(arguments, format);
     _vsnprintf(text, sizeof text - 1, format, arguments);
-    field_34(text);
+    Type_006fe590 bytes;
+    LSType_00715ff0 wide, held;
+    bytes.make(text);
+    bytes.LS_00717dd0(&wide);
+    held.copy(&wide);
+    field_34(held.chars());
+    held.release();
+    wide.release();
+    bytes.release();
     return 1;
 }
 

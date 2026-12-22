@@ -68,6 +68,12 @@ public:
     int field_10;                       // the step it grows by
 };
 
+// The arrays of UTF-16 strings that are made of a text's parts: their vtable
+class LSClass_0075ac44 {
+public:
+    static const Vftable vftable;
+};
+
 // The briefings' array (0x14 bytes, embedded): UTF-16 strings, which
 // FUN_004095a0 resizes
 class LSClass_00751158 {
@@ -88,7 +94,8 @@ public:
 
     static const Vftable vftable;
 
-    LSClass_00751158 *LS_00718670();    // the constructor
+    LSClass_00751158 *LS_00718670();    // the constructors: empty, and of a text's parts
+    LSClass_00751158 *LS_00718690(LSType_00715ff0 text, WCHAR separator);
     __forceinline void destruct()       // the destructor, inline
     {
         set_vftable(this, &LSClass_0074fc38::vftable);

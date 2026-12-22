@@ -1110,7 +1110,7 @@ void Class_007398f0::FUN_005575b0(Class_0073a940 *level)
             == level) {
             if (FUN_00477690()->field_8->LS_0054c0a0()) {
                 FUN_00477690();
-                int cost = FUN_004cba20(static_cast<Class_0072b6fc *>(field_12c.field_4[i]));
+                int cost = LS_004cc3f0(static_cast<Class_0072b6fc *>(field_12c.field_4[i]));
                 if (cost > 0) {
                     Class_00733b90 *part = FUN_00477690();
                     part->field_8->FUN_004734f0(cost);
@@ -1132,7 +1132,7 @@ void Class_007398f0::FUN_00557840()
         for (int i = 0; i < count; i++) {
             FUN_00477690();
             Class_0072b6fc *vehicle = static_cast<Class_0072b6fc *>(field_12c.field_4[i]);
-            int cost = FUN_004cba20(vehicle);
+            int cost = LS_004cc3f0(vehicle);
             if (cost > 0) {
                 Class_00733b90 *part = FUN_00477690();
                 part->field_8->FUN_004734f0(cost);

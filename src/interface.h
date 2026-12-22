@@ -42,6 +42,9 @@ public:
     virtual int FUN_004959b0(Class_0073d078 *stream);
     virtual Class_00731044 *FUN_0047ba50(unsigned flags);  // the deleting destructor
 
+    static const Vftable vftable;
+
+    typedef Type_004957c0 Element;
     void FUN_004964a0(int size, int grow, int release);     // MFC's SetSize
     void FUN_004967b0();                // the destructor
 
@@ -129,6 +132,8 @@ public:
     virtual int FUN_00495c30(Class_0073d078 *stream);
     virtual Class_00731034 *FUN_0047bb00(unsigned flags);  // the deleting destructor
 
+    static const Vftable vftable;
+
     void FUN_00496850(int size, int grow, int release);     // MFC's SetSize
     void FUN_00496b70();                // the destructor
 
@@ -166,11 +171,11 @@ public:
 
 // What the game's +0x258 keeps by number (0x488a20 adds one)
 struct LSType_00488a20 {
-    int field_0;
-    Type_004127b0 field_4;
-    int field_c;
-    int field_10;
-    int field_14;
+    int field_0;                        // whether it's kept
+    Type_004127b0 field_4;              // the tile, and 1 for the tunnels
+    float field_c;                      // the camera's distance,
+    float field_10;                     // angle
+    float field_14;                     // and slope
 };
 
 class LSClass_0074c954 {
@@ -204,7 +209,7 @@ public:
     static const Vftable vftable;
 
     typedef Type_0047ae00 Element;
-    typedef int (__cdecl *Order)(const Type_0047ae00 *a, const Type_0047ae00 *b);
+    typedef int (__stdcall *Order)(const Type_0047ae00 *a, const Type_0047ae00 *b);
 
     Class_00731024 *FUN_00495e50(Order order);  // the constructor
     void FUN_00495fe0();                // the destructor
@@ -214,6 +219,7 @@ public:
     void FUN_00477e30(const Type_0047ae00 &command);    // one added; if it's there already, the two
                                         // made one
     void FUN_004783d0();                // sorted
+    void FUN_0047a940(int first, int last);     // and a part of it; to the end if last is -1
 
     Type_0047ae00 *field_4;             // the elements
     int field_8;                        // how many
@@ -258,7 +264,7 @@ struct Type_00497490 {
     __forceinline Type_00497490()
     {
         field_0 = 0;
-        construct_array(&field_4);
+        field_4.FUN_0046c640();
     }
 
     Type_00497490 *FUN_00497490(unsigned flags);    // the deleting destructor
@@ -405,8 +411,9 @@ struct Type_00491cb0_a {
 struct Type_00491cb0 {
     Class_0072dd94 *field_0;
 
-    int FUN_00491cb0(Type_00491cb0_a command);  // whether the command is the same but for its
-                                        // type and target; it's let go of
+    // Whether the command is the same but for its type and target; it's let
+    // go of. Inline (src/received.cpp)
+    int FUN_00491cb0(Type_00491cb0_a command);
 };
 
 // A production record added (1) or changed (2) as it's sent (0x58 bytes and

@@ -545,7 +545,7 @@ public:
     void FUN_004c91f0(int amount);      // AddMoney taken back
     Type_004c93a0 *FUN_004c93a0();      // its record brought up to date
     int FUN_004c9540();                 // the score
-    int FUN_004c95d0(int time);         // 0 to 100 by the time of day, 0 to 255
+    static int __stdcall FUN_004c95d0(int time);    // 0 to 100 by the time of day, 0 to 255
     void FUN_004c9660(Class_0072c744 *lab);     // its player's 0x46e2f0
     void FUN_004c9680(Class_0072c744 *lab);     // its player's 0x46e680
     Class_0072cd70 *FUN_004c96a0();     // its player's 0x46eef0

@@ -305,7 +305,7 @@ int Class_00733b90::FUN_004c9540()
     return score;
 }
 
-int Class_00733b90::FUN_004c95d0(int time)
+int __stdcall Class_00733b90::FUN_004c95d0(int time)
 {
     if (time > 0x46 && time <= 0x5f)
         return (time - 0x46) * 100 / 25;

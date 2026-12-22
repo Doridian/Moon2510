@@ -376,6 +376,8 @@ public:
     LSType_00715ff0 *LS_00716ca0(LSType_00715ff0 *out, int count);
     LSType_00715ff0 *LS_00716d20(LSType_00715ff0 *out, int count);
     int LS_00716da0(WCHAR c, int start);
+    void LS_00716b00();                     // the spaces before it taken off,
+    void LS_00716b70();                     // and after it
 
     Type_006fe590 *LS_00717cd0(Type_006fe590 *out) const;    // as bytes in the code page, into out
 
@@ -479,6 +481,9 @@ static __forceinline int same(const LSType_00715ff0 &a, const WCHAR *text)
 // A string's text from the language table, by its key (the pointer's
 // function, set elsewhere): 1 if it's there
 extern "C" int (__stdcall *DAT_00757544)(Type_006fe590 *out, const char *key);
+
+// A text in the code page's bytes, size of them at most
+extern "C" void __stdcall LS_00715ee0(char *out, const WCHAR *text, int size);
 
 // Lost Souls' texts are UTF-16: the function's own type changes once all its
 // callers do, and until then this has the cast for those that have
