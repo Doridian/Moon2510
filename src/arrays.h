@@ -76,24 +76,6 @@ ARRAY_BASE(Class_00733bd4, FUN_004d2830, Type_0046ae60)
 // One whose vtable alone is used
 class Class_00730a98 { public: static const Vftable vftable; };
 
-// Scripts' ids (0x14 bytes; vtable 0x7309d0), read and written whole
-class __declspec(novtable) Class_007309d0 {
-public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_0046a5d0(Class_0073d078 *stream);   // read from a stream
-    virtual int FUN_0046a6a0(Class_0073d078 *stream);   // written to one
-    virtual Class_007309d0 *FUN_00466aa0(unsigned flags);  // the deleting destructor
-
-    static const Vftable vftable;
-
-    void FUN_004741c0(int size, int grow, int release);     // MFC's SetSize, Class_00730a58's
-
-    GUID *field_4;                      // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
-};
-
 // The base of the arrays of rectangles, and the array (0x14 bytes)
 class __declspec(novtable) Class_007309c0 {
 public:

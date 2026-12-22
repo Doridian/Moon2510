@@ -14,7 +14,7 @@ class Class_0072dd94 : public Class_0073d150 {
 public:
     static const Vftable vftable;
 
-    Class_0072dd94 *FUN_00455b50(WORD type);    // the constructor: the parameters cleared
+    Class_0072dd94 *FUN_00455b50(int type);    // the constructor: the parameters cleared
     Class_0072dd94 *FUN_00455a60();             // the same with type 2
     Class_0072dd94 *FUN_00455be0(const Class_0072dd94 *from);   // a copy, its target held too
     Class_0072dd94 *FUN_00455af0(unsigned flags);   // slot 3, the deleting destructor
@@ -210,7 +210,7 @@ inline void hold(T *&slot, T *object)
 extern "C" void *__stdcall FUN_004614b0(unsigned size);
 
 // A new command of the type, as the game makes one inline
-inline Class_0072dd94 *make_command(WORD type)
+inline Class_0072dd94 *make_command(int type)
 {
     Class_0072dd94 *command = (Class_0072dd94 *)FUN_004614b0(sizeof(Class_0072dd94));
     return command ? command->FUN_00455b50(type) : 0;
@@ -233,6 +233,12 @@ struct Type_0047ae00 {
     int field_20;                       // its key
     Type_006fe590 field_24;             // what it does, if there's a text for it
 
+    __forceinline Type_0047ae00()       // its texts empty, the rest not set
+    {
+        field_14.init();
+        field_1c.init();
+        field_24.init();
+    }
     __forceinline Type_0047ae00(int command, const char *name, const char *description,
                                 int parameter)
     {
@@ -259,18 +265,6 @@ struct Type_0047ae00 {
         field_14.release();
         field_14.field_0 = 0;
     }
-};
-
-// The commands an object offers: an array of theirs
-struct Type_00477e30 {
-    void FUN_00477e30(const Type_0047ae00 &entry);  // one added; if the command is there
-                                        // already, the two made one
-
-    int field_0;                        // a vtable's address: nothing here calls through it
-    Type_0047ae00 *field_4;             // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
 };
 
 #endif

@@ -1184,20 +1184,42 @@
 0047b050	Class_00730f78::FUN_0047b050	equiv	the original stores the stream each read or write returns in a slot nothing reads, which VC6 8168 drops (the same writes in the same order)
 0047b0f0	Class_00730f78::FUN_0047b0f0	equiv	other registers in the inlined new[] (the same calls and copies)
 0047b1b0	Class_00730f78::FUN_0047b1b0	match
+0047d370	Class_00730f90::FUN_0047d370	match
+0047d5f0	FUN_0047d5f0	match
+0047d620	FUN_0047d620	match
 0047d650	Class_00730f90::FUN_0047d650	match
 0047d950	Class_00730f90::FUN_0047d950	match
 0047e0a0	Class_00730f90::FUN_0047e0a0	match
+0047e0b0	Class_00730f90::FUN_0047e0b0	equiv	registers: a removed building's place taken from the array again, the original adds it to the one it has
+0047e8e0	FUN_0047e8e0	match
+0047e910	FUN_0047e910	match
+0047e940	FUN_0047e940	match
+0047e970	Class_00730f90::FUN_0047e970	equiv	registers: the minute rounded through ecx, the original through ebx
 0047edc0	Class_00730f90::FUN_0047edc0	match
+0047efc0	Class_00730f90::FUN_0047efc0	match
+0047f3e0	Class_00730f90::FUN_0047f3e0	equiv	registers, and where a removed element's three counts are stored back
 0047f640	Class_00730f90::FUN_0047f640	match
+0047f7c0	Class_00730f90::FUN_0047f7c0	match
 0047f9e0	Class_00730f90::FUN_0047f9e0	match
+0047fa20	Class_00730f90::FUN_0047fa20	equiv	the array's count loaded before it's compared with 1; one test of the array for null, which the original repeats
 0047fe00	Class_00730f90::FUN_0047fe00	match
 0047fe50	Class_00730f90::FUN_0047fe50	match
 0047fe90	Class_00730f90::FUN_0047fe90	match
+0047fed0	Class_00730f90::FUN_0047fed0	equiv	registers in the two lists' appends: the array and its old size the other way round
+00480330	Class_00730f90::FUN_00480330	match
+00480550	Class_00730f90::FUN_00480550	match
+00480930	Class_00730f90::FUN_00480930	match
 004812f0	FUN_004812f0	match
 00481360	Class_00730f90::FUN_00481360	match
 004814b0	Class_00730f90::FUN_004814b0	match
+004814f0	Class_00730f90::FUN_004814f0	equiv	registers and stack places: the rectangle's tiles and the loops' starts
 00481960	FUN_00481960	match
 004819a0	FUN_004819a0	match
+00481c60	Class_00730f90::FUN_00481c60	equiv	the same up to its jump table, which the map cuts it short of (0x481d57), but for one jump: it skips the switch's range check in the original, not in ours
+00481e10	Class_00730f90::FUN_00481e10	equiv	order of the blocks: other tails shared among the cursors' returns; the flags' byte widened before it's tested
+004827c0	Class_00730f90::FUN_004827c0	match
+00482ac0	Class_00730f90::FUN_00482ac0	equiv	the entry's name put after its key: two additions in another order
+004833d0	FUN_004833d0	match
 00483400	Class_00730f90::FUN_00483400	match
 004834b0	Class_00730f90::FUN_004834b0	match
 004834c0	Class_00730f90::FUN_004834c0	match
@@ -1222,9 +1244,17 @@
 00486f30	Class_00730f90::FUN_00486f30	match
 00487ac0	Class_00730f90::FUN_00487ac0	match
 00487c60	Class_00730f90::FUN_00487c60	match
+00487c80	Class_00730f90::FUN_00487c80	match
+00487e70	Class_00730f90::FUN_00487e70	match
+00487f10	Class_00730f90::FUN_00487f10	match
+004880f0	Class_00730f90::FUN_004880f0	match
+004882c0	Class_00730f90::FUN_004882c0	match
 00488410	Class_00730f90::FUN_00488410	match
 00488420	Class_00730f90::FUN_00488420	match
 00488430	Class_00730f90::FUN_00488430	match
+00488460	Class_00730f90::FUN_00488460	equiv	registers: ebx and edi the other way round for a tile under an object, so that its end isn't shared with the other half's
+004889f0	Class_00730f90::FUN_004889f0	match
+00488d60	Class_00730f90::FUN_00488d60	equiv	an id's low half taken before the other argument is pushed; the order of the blocks after the switch
 004891f0	Class_00730f90::FUN_004891f0	equiv	registers only: the tile's x and y and the level's edges the other way round among EBX, ECX, EDX and EDI
 004892c0	Class_00730f90::FUN_004892c0	match
 00489310	Class_00730f90::FUN_00489310	match
@@ -1234,6 +1264,7 @@
 00489560	Class_00730f90::FUN_00489560	match
 00489570	Class_00730f90::FUN_00489570	match
 004895c0	Class_00730f90::FUN_004895c0	match
+004895e0	Class_00730f90::FUN_004895e0	equiv	registers: an offset in edi, the original has it in ecx
 004897c0	Class_00730f90::FUN_004897c0	match
 00489820	Class_00730f90::FUN_00489820	match
 00489840	Class_00730f90::FUN_00489840	match
@@ -1249,16 +1280,26 @@
 00489cf0	Class_00730f90::FUN_00489cf0	match
 00489d50	Class_00730f90::FUN_00489d50	match
 00489db0	Class_00730f90::FUN_00489db0	match
+00489e10	Class_00730f90::FUN_00489e10	match
+00489f80	Class_00730f90::FUN_00489f80	match
 0048b0f0	Class_00730f90::FUN_0048b0f0	match
 0048b160	Class_00730f90::FUN_0048b160	match
 0048ba50	Class_00730f90::FUN_0048ba50	match
 0048ba70	Class_00730f90::FUN_0048ba70	match
+0048d000	Class_00730f90::FUN_0048d000	match
 0048d2d0	Class_00730f90::FUN_0048d2d0	match
 0048d330	Class_00730f90::FUN_0048d330	match
 0048d390	Class_00730f90::FUN_0048d390	match
 0048d3f0	Class_00730f90::FUN_0048d3f0	match
 0048d450	Class_00730f90::FUN_0048d450	match
 0048d4c0	Class_00730f90::FUN_0048d4c0	match
+0048d520	Class_00730f90::FUN_0048d520	match
+0048d690	Class_00730f90::FUN_0048d690	match
+0048dc00	FUN_0048dc00	match
+0048dc30	FUN_0048dc30	match
+0048dc60	FUN_0048dc60	match
+0048dc90	FUN_0048dc90	match
+0048dcc0	Class_00730f90::FUN_0048dcc0	equiv	an `and` whose result the original doesn't use isn't there
 0048de70	Class_00730f90::FUN_0048de70	match
 0048de80	Class_00730f90::FUN_0048de80	match
 0048def0	Class_00730f90::FUN_0048def0	match
@@ -1282,6 +1323,17 @@
 0048e960	FUN_0048e960	match
 0048e990	Class_00730f90::FUN_0048e990	match
 0048ea20	FUN_0048ea20	match
+0048ea50	FUN_0048ea50	match
+0048ea80	Class_00730f90::FUN_0048ea80	equiv	registers: the direction's text kept in ebx, on the stack in the original; the space appended through a register there
+0048f070	FUN_0048f070	match
+0048f0a0	FUN_0048f0a0	match
+0048f0d0	FUN_0048f0d0	match
+0048f100	FUN_0048f100	match
+0048f130	FUN_0048f130	match
+0048f160	FUN_0048f160	match
+0048f190	FUN_0048f190	match
+0048f1c0	FUN_0048f1c0	match
+0048f1f0	FUN_0048f1f0	match
 0048f220	Class_00730f90::FUN_0048f220	match
 0048f300	FUN_0048f300	match
 0048f330	FUN_0048f330	match
@@ -1324,8 +1376,20 @@
 00491cb0	Type_00491cb0::FUN_00491cb0	match
 00491f80	Class_00730f90::FUN_00491f80	match
 00492340	Class_00730f90::FUN_00492340	equiv	registers: ECX and EDX swapped for the count selected and its difference; two stores to locals in the other order
+004939c0	Class_00730f90::FUN_004939c0	equiv	registers: this in ebx and the messages' places in edi, the other way round in the original
+00493d10	FUN_00493d10	match
+00493d40	FUN_00493d40	match
+00494040	FUN_00494040	equiv	registers: the string's length reached through a pointer in the original
+004942d0	FUN_004942d0	match
+00494300	FUN_00494300	match
+00494330	FUN_00494330	equiv	registers, as in 0x494040
+004945c0	FUN_004945c0	match
+004945f0	FUN_004945f0	match
 00494900	Class_00730f90::FUN_00494900	match
 00494930	Class_00730f90::FUN_00494930	match
+00495e80	Type_00455890::FUN_00495e80	match
+00495f50	FUN_00495f50	match
+00495f70	Class_00731178::FUN_00495f70	match
 00498110	Class_00731624::FUN_00498110	match
 00498130	Class_00731624::FUN_00498130	match
 0049b460	FUN_0049b460	match

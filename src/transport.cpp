@@ -1442,7 +1442,7 @@ static __forceinline Class_00730a1c *base_owner(int level)
     return 0;
 }
 
-void Class_007398f0::FUN_00558ef0(Type_00477e30 *menu)
+void Class_007398f0::FUN_00558ef0(Class_00731024 *menu)
 {
     Class_0072b6fc::FUN_00547ac0_s361(menu);
     switch (field_110) {

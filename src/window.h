@@ -716,6 +716,18 @@ public:
     DWORD field_58;                     // when it's shown, in ticks, or -1
 };
 
+// The tip of a building the mouse stays on (0x68 bytes; vtable 0x7310a8, made
+// by the game's slot 10): the interface has one at +0x334
+class Class_007310a8 : public Class_0073c668 {
+public:
+    virtual int FUN_00494ab0(const char *text, int wide);   // made, by the mouse
+
+    static const Vftable vftable;
+
+    Type_006fe590 field_5c;
+    BYTE unknown_60[0x68 - 0x60];
+};
+
 __forceinline void Class_0073badc::tell_tip(int shown)
 {
     field_38->FUN_0063ac10(shown);
@@ -813,6 +825,10 @@ extern "C" Class_0073b1bc *DAT_00a3d224;
 extern "C" Class_0073b1bc *DAT_00a3d254;
 extern "C" Class_007343b0 *DAT_00a3d258;
 extern "C" Class_0073b1bc *DAT_00a3d25c;
+
+// In the game object: whether a dialog is shown, and whether it's of a kind
+#define OPEN() (field_2e8 && field_2e8->FUN_00546c50_s3())
+#define DIALOG(number) (field_2e8->FUN_00404110() == number)
 
 // A panel's child, or 0 without the panel
 static __forceinline Class_0073c8d0 *child(Class_0073b1bc *panel, int id)

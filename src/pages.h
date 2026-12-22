@@ -228,6 +228,8 @@ public:
     virtual int FUN_004e2b60(int a, int b, int c);
 
     void FUN_004d5490(int a);           // shown again, what's selected having changed
+    void FUN_004d5780(int a);           // and its commands
+    void FUN_004e25c0();                // brought up to date (0x47e0b0)
     void FUN_004da730(Class_00730aec *object, BYTE what);   // an object changed
     void FUN_004e2ae0(int set);         // its buttons for the orders 0xf2 and 0xf3, pressed
     void FUN_004e2b20(int set);         // and 0xf5 and 0xf6

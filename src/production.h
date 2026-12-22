@@ -47,6 +47,14 @@ __forceinline void share(Type_006fe590 &to, const Type_006fe590 &from)
     to.field_0->field_0++;
 }
 
+// Whether it's the same as a text
+static __forceinline int same(const Type_006fe590 &a, const char *text)
+{
+    if (strlen(text) != a.field_0->field_8)
+        return 0;
+    return strcmp(a.field_0->field_c, text) == 0;
+}
+
 // A design (0x70 bytes, no vtable: named after its constructor)
 struct Type_004b9770 {
     // One of its four places for equipment (0x14 bytes)

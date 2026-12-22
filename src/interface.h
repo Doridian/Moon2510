@@ -9,6 +9,7 @@
 #include <windows.h>
 #include "array.h"
 #include "ai.h"
+#include "command.h"
 #include "part.h"
 #include "string.h"
 #include "position.h"
@@ -109,6 +110,17 @@ public:
             memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
         field_8--;
     }
+    // The same with the destructor out of line
+    void remove_at_out(int index)
+    {
+        int move = field_8 - (index + 1);
+        Type_00490760 *gone = &field_4[index];
+        for (int count = 1; count--; gone++)
+            gone->FUN_00490760();
+        if (move)
+            memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
+        field_8--;
+    }
     static void let_go(Type_00490760 *elements, int count)
     {
         for (; count--; elements++)
@@ -121,14 +133,6 @@ public:
     int field_10;                       // the step it grows by
 };
 
-// A command's button, as Class_00731024 has it (0x28 bytes)
-struct Type_004951f0 {
-    int field_0;                        // the command
-    BYTE unknown_4[0x10 - 4];
-    int field_10;                       // whether it can be given
-    BYTE unknown_14[0x28 - 0x14];
-};
-
 // The commands what's selected can be given, sorted (vtable 0x731024; its
 // function to compare two follows the array)
 class Class_00731024 {
@@ -139,12 +143,16 @@ public:
     virtual Class_00731024 *FUN_00496c60(unsigned flags);  // the deleting destructor
 
     int FUN_00477e00(int command);      // a command's index, or -1
+    void FUN_00478340();                // none
+    void FUN_00477e30(const Type_0047ae00 &command);    // one added; if it's there already, the two
+                                        // made one
+    void FUN_004783d0();                // sorted
 
-    Type_004951f0 *field_4;             // the elements
+    Type_0047ae00 *field_4;             // the elements
     int field_8;                        // how many
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
-    int (__cdecl *field_14)(const Type_004951f0 *a, const Type_004951f0 *b);
+    int (__cdecl *field_14)(const Type_0047ae00 *a, const Type_0047ae00 *b);
 };
 
 // Where the interface shows an order's place: a building's to be put, a
@@ -156,14 +164,26 @@ public:
     int FUN_00539a20(int x, int y, int layer, int keys, int a, int b);     // the cursor to
                                         // show over a tile
     void FUN_0053b500();                // no longer shown
+    // Where it is: the tile; the two; and with the entry and the direction
+    void FUN_0053b9a0(Type_004127b0 *tile);
+    void FUN_0053ba90(Type_004127b0 *from, Type_004127b0 *to);
+    void FUN_0053b9d0(int *entry, Type_004127b0 *tile, int *direction);
+    void FUN_0053d590();                // forgotten: placed again the next time
     void FUN_0053d5a0();
+    void FUN_0053dd60(int a);
+    // The marks where a building can be put, by its tile and layer: whether
+    // it was given
+    int FUN_0053ae20(int x, int y, int layer);
+    void FUN_0053ea40();                // brought up to date, what's selected having changed
     // The rectangle the player drags drawn, or taken away
     void FUN_0053d860(int drawn, const Type_004127b0 *from, const Type_004127b0 *to, int camera,
                       BYTE keys);
 
     BYTE unknown_0[0x20];
     int field_20;                       // while set, 0x538b30 is called first (0x47d650)
-    BYTE unknown_24[0xac - 0x24];
+    BYTE unknown_24[0x4c - 0x24];
+    int field_4c;                       // the entry of the building held
+    BYTE unknown_50[0xac - 0x50];
 };
 
 // The orders kept for later (0x28 bytes; vtable 0x735100; constructor
@@ -175,6 +195,14 @@ public:
     Class_0073a940 *FUN_004c82b0();     // its +0xc
     void FUN_00526ec0(int race, int a);
     void FUN_00527560();
+    void start()                        // begun, once, inline
+    {
+        if (!field_8) {
+            field_8 = 1;
+            if (field_c)
+                FUN_00527560();
+        }
+    }
     void FUN_00527a80(int item);        // a research item done
 
     int field_4;
@@ -190,6 +218,7 @@ public:
 
     void FUN_004b8830(int race);
     void FUN_004b89b0();
+    void FUN_004b89c0();
 
     BYTE unknown_4[0x44 - 4];
 };
@@ -272,6 +301,29 @@ struct Type_0047b4b0 {
     int field_0;
     int field_4;                        // 0 at first
     int field_8;
+};
+
+// By player, at the game's +0x458 (0x3c bytes): its files' ids, as its
+// machine sends them (0x4939c0) and the others read them (0x493d70)
+struct Type_00493d70 {
+    int field_0;
+    int field_4;                        // whether they've come
+    Class_007309d0 field_8;             // the files 0x475e30 finds,
+    GUID field_1c;                      // the first of the player's two (0x494040),
+    GUID field_2c;                      // and the second (0x494330)
+};
+
+// The message with them: the same, all of it of a fixed width
+struct Type_004939c0 {
+    BYTE field_0;                       // 3: a player's files
+    BYTE unknown_1[3];
+    int field_4;                        // how many bytes in all
+    BYTE field_8;                       // the player's number
+    BYTE unknown_9[3];
+    GUID field_c;
+    GUID field_1c;
+    int field_2c;                       // how many ids follow
+    GUID field_30[1];
 };
 
 // A function's own static string: made when it's first reached, its

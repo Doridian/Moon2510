@@ -111,6 +111,7 @@ struct Type_006f67d0 {
     Type_006f67d0 *FUN_006f67d0();      // the constructor, out of line
     Type_006f67d0 *FUN_006f67f0(const Type_006f67d0 *other);    // the copy constructor
     Type_006f67d0 *FUN_006f6890(const Type_006f67d0 *other);    // assignment
+    void FUN_00408670();                // the destructor, out of line
 };
 
 // --- the names --------------------------------------------------------------
