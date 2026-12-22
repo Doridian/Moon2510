@@ -178,6 +178,9 @@ public:
     void FUN_004fee80();                // whether the design can be added or changed, its
                                         // name or its script edited
     void FUN_004ff070(int button, int a, int b);    // a model's
+    // A part shown: its column and row, its name, its cost, its meshes
+    void FUN_00500ce0(int column, unsigned row, LSType_00715ff0 *name, LSType_00715ff0 *cost,
+                      Class_0073ae94 **meshes, const Type_004e4970 *look);
     void FUN_00500970(Class_00730aec *object);
     void FUN_00501470(int index, LSType_00715ff0 *name, int kind);    // a kind of parts' button
     void FUN_00501800(int part);        // a part chosen
@@ -360,16 +363,17 @@ public:
     int field_24c;                      // or take the place of the one chosen
     int field_250;                      // 1: a button that can't scroll is hidden, not
                                         // disabled
-    BYTE unknown_254[0x258 - 0x254];
+    int field_254;                      // 1: the parts have tips, not texts under them
     int field_258;                      // the models have a bar of hit points,
     int field_25c;                      // and one of shields
     int field_260;                      // the first model shown
     int field_264;                      // the first column of parts shown
-    int field_268;                      // how wide a column is
-    BYTE unknown_26c[0x274 - 0x26c];
+    int field_268;                      // how high a row of parts is
+    int field_26c;                      // how wide a model is
+    int field_270;                      // how wide a part is
     int field_274;                      // how many models are shown
     int field_278;                      // how many columns of parts
-    BYTE unknown_27c[0x28c - 0x27c];
+    RECT field_27c;                     // where the kinds of parts are
     RECT field_28c;                     // where the parts are
     RECT field_29c;                     // and the models
     Class_0073badc *field_2ac;          // the money's text

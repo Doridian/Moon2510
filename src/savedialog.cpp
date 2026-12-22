@@ -464,13 +464,15 @@ void Class_00734f14::FUN_005210b0(Class_00734fac *files, LSClass_00751158 *title
             files->field_4[first].ref(&DAT_00780950);
             {
                 Type_006fe590 bytes;
-                DAT_00780950.ref(titles->field_4[i].LS_00717cd0(&bytes));
+                titles->field_4[i].LS_00717cd0(&bytes);
+                DAT_00780950.ref(&bytes);
                 bytes.destroy();
             }
             titles->field_4[i].ref(&titles->field_4[first]);
             {
                 LSType_00715ff0 wide;
-                titles->field_4[first].ref(DAT_00780950.LS_00717dd0(&wide));
+                DAT_00780950.LS_00717dd0(&wide);
+                titles->field_4[first].ref(&wide);
                 wide.release();
                 wide.field_0 = 0;
             }

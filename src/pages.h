@@ -256,6 +256,7 @@ extern "C" const float DAT_00733cc8;
 extern "C" const Type_004e4970 *__stdcall FUN_004e4970(Class_00730aec *object,
                                                        Class_0073ae94 **meshes, int page);
 extern "C" const Type_004e4970 *__stdcall FUN_004e4bd0(int id, Class_0073ae94 **meshes, int page);
+extern "C" const Type_004e4970 *__stdcall FUN_004e4e50(int id, Class_0073ae94 **meshes, int page);
 
 // An object's name, as the pages show it
 extern "C" void __stdcall FUN_004e1fd0(Class_0073d150 *object, LSType_00715ff0 *name);

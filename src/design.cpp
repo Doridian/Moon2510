@@ -425,12 +425,6 @@ struct IdWords {
     }
 };
 
-static __forceinline int makes(Class_00732cc0 *record, const Type_004b9770 &design)
-{
-    return record->FUN_004b9700(&design) && record->field_1c == design.field_8
-        && record->field_4c.is(design.field_68.chars());
-}
-
 // Whether the design is still the record's: if not, it can be added or
 // change it
 void Class_00734658::FUN_004fee80()
