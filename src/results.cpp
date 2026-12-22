@@ -5,9 +5,8 @@
 #include "arrays.h"
 #include "player.h"
 #include "game.h"
+#include "state.h"
 
-extern "C" Class_00730970 DAT_00767a38; // a record for each player
-extern "C" int DAT_00745420;
 extern "C" int DAT_00767b28;
 extern "C" int DAT_00767b2c;            // the interface's player's race
 extern "C" int DAT_00767b30;            // 0x46a1c0's first argument

@@ -15,7 +15,7 @@
 #include "arrays.h"
 #include "pages.h"
 #include "mission.h"
-#include "part.h"
+#include "daystats.h"
 #include "research.h"
 #include "script.h"
 #include "views.h"
@@ -862,25 +862,7 @@ public:
 
 // --- the statistics (src/statistics.cpp) --------------------------------------
 
-// What the parts have made of their days, an array (0x14 bytes)
-class Class_00730980 {
-public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
-    virtual Class_00730980 *FUN_00524aa0(unsigned flags);  // the deleting destructor
-
-    static const Vftable vftable;
-
-    void FUN_0046abb0(int size, int grow, int release);     // MFC's SetSize
-
-    Type_004c93a0 *field_4;             // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
-};
-
-// The same, which sorts itself (0x18 bytes; vtables 0x7350ec and 0x734e4c)
+// Class_00730980 (src/daystats.h) that sorts itself (0x18 bytes; vtables 0x7350ec and 0x734e4c)
 class Class_00734e4c : public Class_00730980 {
 public:
     static const Vftable vftable;

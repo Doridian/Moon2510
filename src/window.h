@@ -548,6 +548,7 @@ public:
         }
         return place;
     }
+    void FUN_0062af90(int id, const char *text);    // a child's text set
     int FUN_00629220(Class_0073c8d0 *child);    // a child added to +0x54, taking its reference over
     int FUN_00629300(Class_0073c8d0 *child);    // and removed
     int FUN_00626f20(unsigned style, const RECT *rect, Class_0073c898 *look);   // made

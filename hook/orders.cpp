@@ -24,6 +24,7 @@
 #include "orders.h"
 #include "world.h"
 #include "records.h"
+#include "saves.h"
 
 struct Selection {
     void *unknown_00;
@@ -139,7 +140,7 @@ static GridObject *target_of(const OrderRecord &r)
     return r.target.cell == NO_CELL ? NULL : grid_at(r.target.cell, r.target.rank);
 }
 
-void orders_before_tick()
+bool orders_before_tick()
 {
     if (g_out != INVALID_HANDLE_VALUE) {
         static Pending now[QUEUE];
@@ -182,6 +183,12 @@ void orders_before_tick()
             break;
         if (r->tick == DAT_00767a50 && r->type == MISSION_ORDER) {
             FUN_00572320(*(const int *)r->params);
+        } else if (r->tick == DAT_00767a50 && r->type == SAVE_ORDER) {
+            save_game(*(const int *)r->params);
+        } else if (r->tick == DAT_00767a50 && r->type == LOAD_ORDER) {
+            g_inAt = end;
+            load_game();
+            return false;
         } else if (r->tick == DAT_00767a50) {
             const UnitRef *refs = (const UnitRef *)(r + 1);
             GridObject *target = target_of(*r);
@@ -197,6 +204,7 @@ void orders_before_tick()
         }
         g_inAt = end;
     }
+    return true;
 }
 
 const char *orders_install()

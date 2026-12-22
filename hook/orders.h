@@ -27,6 +27,15 @@ const WORD PLAYER_CELL = 0xFFFE;
 // The click comes at no particular tick; this one comes at its order's.
 const WORD MISSION_ORDER = 0xFFFF;
 
+// The harness's own too (hook/saves.cpp; hook/records.h has 0xFFFA to
+// 0xFFFE): the game saved, before this tick,
+// as the parameters' first says (0 to a file of the harness's, 1 as the
+// game's quick save, 2 as at a mission's end),
+// and that save loaded instead of the tick; the world tick counter goes back
+// to the save's, and the orders after it are by the counter from there.
+const WORD SAVE_ORDER = 0xFFF9;
+const WORD LOAD_ORDER = 0xFFF8;
+
 struct OrderRecord {
     DWORD tick;         // the world tick counter when it's given, before that tick runs
     WORD type;          // the command's type
@@ -38,7 +47,8 @@ struct OrderRecord {
 #define ORDERS_VERSION 2
 
 const char *orders_install();   // from E2150_ORDERS_OUT or _IN; a line for hook.log, or NULL
-void orders_before_tick();      // on the tick thread, before each world tick
+bool orders_before_tick();      // on the tick thread, before each world tick; false: the
+                                // tick isn't to run, another game is loaded
 // What orders of the harness's own (hook/records.h) read back, hashed into
 // every tick's hash after it
 void orders_answer(const void *data, DWORD size);

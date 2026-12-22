@@ -12,8 +12,12 @@
 #include "mission.h"
 #include "params.h"
 #include "string.h"
+#include "stream.h"
 #include "collection.h"
 #include "console.h"
+#include "state.h"
+#include "daystats.h"
+#include "saved.h"
 
 
 // --- the static strings and arrays ------------------------------------------
@@ -39,6 +43,7 @@ STRING(DAT_007679cc, FUN_00464d40)
 STRING(DAT_007679d0, FUN_00464d70)
 STRING(DAT_007679a8, FUN_00465d00)
 STRING(DAT_00767958, FUN_004679b0)
+STRING(DAT_00767950, FUN_00468030)
 
 // An array of plain elements (the shape of MFC's CArray), known by its
 // destructor's vtable: let go of, and its deleting destructor
@@ -105,37 +110,16 @@ extern "C" void FUN_00466b20()
     DAT_00767990.destruct();
 }
 
-// A string let go of and cleared
-inline void drop(Type_006fe590 *string)
-{
-    string->release();
-    string->field_0 = 0;
-}
-
 // A console record's destructor, out of line (src/console.h)
 void Type_006f0090::FUN_004630c0()
 {
-    drop(&field_4);
-    drop(&field_0);
+    drop(field_4);
+    drop(field_0);
 }
 
 // --- the static handles -----------------------------------------------------
 
-// A handle that closes itself; bits of DAT_00759f04 say which already have
-struct Type_004639c0 {
-    __forceinline void close()
-    {
-        HANDLE handle = field_0;
-        if (handle) {
-            field_0 = 0;
-            CloseHandle(handle);
-        }
-    }
-    void FUN_004639c0(int set);         // an event set or reset
-
-    HANDLE field_0;
-};
-
+// Bits of DAT_00759f04 say which handles have closed already
 extern "C" BYTE DAT_00759f04;
 
 #define HANDLE_OF(handle, bit, made, destroyed)                                 \
@@ -207,7 +191,34 @@ extern "C" void FUN_00463100()
     atexit(FUN_00463120);
 }
 
-// The object whose references are at +4, let go of as the program ends
+// The records of a mission's players (src/results.cpp)
+extern "C" void FUN_00463170()
+{
+    if (!(DAT_00767a30 & 2)) {
+        DAT_00767a30 |= 2;
+        set_vftable(&DAT_00767a38, &Class_00730980::vftable);
+        Type_004c93a0 *element = DAT_00767a38.field_4;
+        if (element) {
+            for (int count = DAT_00767a38.field_8; count--; element++)
+                drop(element->field_11c);
+            FUN_0071e2bc(DAT_00767a38.field_4);
+            DAT_00767a38.field_4 = 0;
+        }
+        set_vftable(&DAT_00767a38, &Class_0072b394::vftable);
+    }
+}
+
+extern "C" void FUN_00463140()
+{
+    DAT_00767a38.field_4 = 0;
+    DAT_00767a38.field_10 = 0;
+    DAT_00767a38.field_c = 0;
+    DAT_00767a38.field_8 = 0;
+    set_vftable(&DAT_00767a38, &Class_00730970::vftable);
+    atexit(FUN_00463170);
+}
+
+// The progress window (src/saved.cpp), let go of as the program ends
 extern "C" Class_0073d168 *DAT_00767a28;
 extern "C" BYTE DAT_00767a24;
 
@@ -265,10 +276,6 @@ extern "C" int __stdcall FUN_00464ae0(int major, int minor)
 // --- the console's ----------------------------------------------------------
 
 
-// A game loaded, and saved under a file name and a title
-extern "C" int __stdcall FUN_00464da0(const char *file, int a);
-extern "C" int __stdcall FUN_004655d0(const char *file, const char *title, int a);
-
 extern "C" const char DAT_00740e1c[];
 
 extern "C" int __stdcall FUN_00462da0(const char *text)
@@ -295,25 +302,9 @@ extern "C" void __stdcall FUN_00462e20(const char *file)
 
 // --- the last saved game ----------------------------------------------------
 
-// The file name of a saved game by its number (999999: the last), and the
-// title for one, from the level and the time in it
-extern "C" void __stdcall FUN_00467760(Type_006fe590 *out, int number);
-extern "C" void __stdcall FUN_00467360(Type_006fe590 *out, int *time);
-
 extern "C" int FUN_00465870()
 {
-    int time;
-    Type_006fe590 title;
-    Type_006fe590 file;
-    title.init();
-    file.init();
-    FUN_00467760(&file, 999999);
-    FUN_00467360(&title, &time);
-    int saved = FUN_004655d0(file.field_0->field_c, title.field_0->field_c, 0);
-    file.release();
-    file.field_0 = 0;
-    title.release();
-    return saved;
+    return save_last();
 }
 
 extern "C" int FUN_0040b030();
@@ -332,8 +323,6 @@ extern "C" int FUN_00465910()
 }
 
 // --- WinMain's object -------------------------------------------------------
-
-extern "C" int DAT_00745420;            // the game's state
 
 extern "C" int FUN_00617070();
 extern "C" void __stdcall FUN_00569070(int a, int b);

@@ -289,7 +289,8 @@ static void setup(TickRecord &r)
 // The tick thread's call of the world tick.
 extern "C" int __stdcall probe_world_tick(unsigned flags)
 {
-    orders_before_tick();
+    if (!orders_before_tick())
+        return 0;
     calls_tick();
     frames_before_tick();
     int result = FUN_00469610(flags);

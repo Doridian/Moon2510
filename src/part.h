@@ -411,6 +411,8 @@ public:
     virtual int FUN_0046a550(Class_0073d078 *stream);   // written to one
     virtual Class_00730970 *FUN_00524aa0(unsigned flags);  // the deleting destructor
 
+    static const Vftable vftable;
+
     typedef Type_004c93a0 Element;
 
     void FUN_0046abb0(int size, int grow, int release);     // MFC's SetSize

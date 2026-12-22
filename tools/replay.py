@@ -40,7 +40,16 @@ The games:
   mission   the campaign's base, then its mission 0, chosen at a tick by
             config/replay/mission.tsv's order (docs/HOOK.md, "Orders"); the
             trace holds both levels
+  save      the skirmish again, saved at a tick and that save loaded at a
+            later one (config/replay/save.tsv; docs/HOOK.md, "Orders"): the
+            trace goes on from the save's tick
+  savelc    the campaign's base, saved and loaded the same way (its script,
+            its briefings and its other levels are in the save)
 
+For the last two `check` compares the traces before and after the load, and
+the saved games: the harness's and the game's own, kept in build/replay/.
+Their bytes differ from run to run (compare_saves), so the original's run of
+the check before is the baseline: ours may only differ where that does.
 
 A side left to chance is drawn from the menu thread's rand(), which differs
 from run to run; the map's starting conditions set the sides. Our orders
@@ -74,6 +83,7 @@ import sys
 import time
 import struct
 from collections.abc import Callable
+import zlib
 from pathlib import Path
 from typing import NamedTuple
 
@@ -117,6 +127,9 @@ SETUP = {
     "tutorial": "players=1:1,3:3 cells=0,0-40,40 objects=133:96aef8fc",
     "mission": "players=1:1,2:2,3:3 cells=0,40-16,60 objects=286:b7fd1fd2",
 }
+SETUP["save"] = SETUP["skirmish"]
+SETUP["savelc"] = SETUP["lc"]
+SKIRMISHES = ("skirmish", "save")   # the games on the skirmish's menus: no briefings
 GAMES = tuple(SETUP)
 START_NEW = (187, 59)           # a campaign's menu: Start new game
 TUTORIAL = (187, 117)           # and Tutorial
@@ -139,6 +152,7 @@ ORDER = struct.Struct("<IHH20sHH")  # hook/orders.h: OrderRecord
 UNIT = struct.Struct("<HH")         # UnitRef
 NO_CELL = 0xFFFF
 PARAMS = 0x14
+SAVE_ORDER, LOAD_ORDER = 0xFFF9, 0xFFF8     # hook/orders.h
 
 
 class Order(NamedTuple):
@@ -214,7 +228,8 @@ def read_tsv(path: Path) -> list[Order]:
         if len(params) != PARAMS or len(units) != len(refs):
             raise ReplayError(f"{path.name}:{n}: params are {PARAMS:#x} bytes, units cell:rank")
         order = Order(tick, typ, params, target, units)
-        if out and order.tick < out[-1].tick:
+        # a load sets the counter back to its save's tick
+        if out and out[-1].type != LOAD_ORDER and order.tick < out[-1].tick:
             raise ReplayError(f"{path.name}:{n}: not in tick order")
         out.append(order)
     return out
@@ -242,6 +257,16 @@ def instance() -> str:
 def scratch(name: str) -> Path:
     """A file of this thread's run in build/replay/ (screenshots, orders)."""
     return OUT / (f"{instance()}.{name}" if instance() else name)
+
+
+def run_dir() -> Path:
+    """run.py's directory for this thread's instance."""
+    return ROOT / "build" / (f"run-{instance()}" if instance() else "run")
+
+
+def saved_game() -> Path:
+    """The game SAVE_ORDER saves, in the run's output directory (hook/saves.cpp)."""
+    return run_dir() / "out" / "replay.sav"
 
 
 def run(*args: str) -> str:
@@ -431,6 +456,7 @@ def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
     shot = scratch("shot.png")
     path.unlink(missing_ok=True)
     _counters.pop(path, None)
+    saved_game().unlink(missing_ok=True)
     start = ["start", "--hook", "--trace", str(path)]
     if SPEED[0] > 1:
         start += ["--speed", str(SPEED[0])]
@@ -455,7 +481,7 @@ def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
         else:
             raise ReplayError(f"no menu after three minutes ({shot})")
         time.sleep(MENU_SETTLE)
-        if game == "skirmish":
+        if game in SKIRMISHES:
             skirmish_menus()
         else:
             campaign_menus("l", TUTORIAL if game == "tutorial" else START_NEW)
@@ -485,7 +511,7 @@ def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
             now = time.monotonic()
             if n != last:
                 last, last_change = n, now
-            elif game != "skirmish" and now - last_change > PAUSED and closed < 20:
+            elif game not in SKIRMISHES and now - last_change > PAUSED and closed < 20:
                 run("key", "Return")        # a briefing: closed
                 closed += 1
                 last_change = now
@@ -493,6 +519,7 @@ def play_once(game: str, path: Path, ticks: int, hooks_off: str | None,
                 brightness(shot)
                 raise ReplayError(f"{n} of {ticks} ticks traced ({shot}, {scratch('setup.png')})")
             time.sleep(2)
+        check_saves(orders or [])
     finally:
         run("stop")
     print(f"replay: {path}: {records(path)} ticks")
@@ -538,7 +565,7 @@ def check_hook_log(hooks_off: str | None) -> None:
     want = hooks_on(hooks_off)
     if want is None:
         return
-    log = ROOT / "build" / (f"run-{instance()}" if instance() else "run") / "hook.log"
+    log = run_dir() / "hook.log"
     for line in log.read_text(errors="replace").splitlines():
         words = line.split()
         if line.startswith("hook: ") and line.endswith("functions ours") and len(words) >= 5:
@@ -546,6 +573,20 @@ def check_hook_log(hooks_off: str | None) -> None:
                 raise ReplayError(f"{log}: {words[1]} functions ours, not {want}")
             return
     raise ReplayError(f"{log}: no count of the functions made ours")
+
+
+def check_saves(orders: list[Order]) -> None:
+    """The DLL's log says that each save and load among the orders worked."""
+    log = run_dir() / "hook.log"
+    lines = log.read_text(errors="replace").splitlines()
+    saves = [int.from_bytes(o.params[:4], "little") for o in orders if o.type == SAVE_ORDER]
+    want = {"save": saves.count(0), "time": saves.count(0), "quick save": saves.count(1),
+            "mission's save": saves.count(2),
+            "load": sum(1 for o in orders if o.type == LOAD_ORDER)}
+    for word, count in want.items():
+        got = lines.count(f"saves: {word} worked")
+        if got != count:
+            raise ReplayError(f"{log}: {got} of {count} of '{word}' worked")
 
 
 def cmd_play(args: argparse.Namespace) -> int:
@@ -578,6 +619,96 @@ def cmd_orders(args: argparse.Namespace) -> int:
     return 0
 
 
+def saved(game: str, side: str) -> Path:
+    """The saved games check keeps of a run: SIDE is ours, original, or
+    baseline, the original's of the check before."""
+    return OUT / f"{game}.{side}.saves"
+
+
+def keep_saves(game: str, ours: bool) -> None:
+    """The run's saved games kept: the harness's and the game's own."""
+    to = saved(game, "ours" if ours else "original")
+    if not ours and to.exists():
+        shutil.rmtree(saved(game, "baseline"), ignore_errors=True)
+        to.rename(saved(game, "baseline"))
+    shutil.rmtree(to, ignore_errors=True)
+    to.mkdir(parents=True)
+    for f in sorted((run_dir() / "out").rglob("*.sav")):
+        shutil.copyfile(f, to / f.name)
+
+
+HEAP = range(0x00200000, 0x10000000)     # where the game's objects are allocated
+
+
+def inflated(path: Path) -> bytes:
+    """A saved game's contents: the header's zlib stream, then the game's
+    (0x6f5d30, 0x4655d0; docs/FORMATS.md)."""
+    data = path.read_bytes()
+    parts: list[bytes] = []
+    while data:
+        z = zlib.decompressobj()
+        try:
+            parts.append(z.decompress(data))
+        except zlib.error:          # the header's id and value, between the two
+            data = data[1:]
+            continue
+        if not z.eof:
+            raise ReplayError(f"{path}: cut short")
+        data = z.unused_data
+    return parts[-1] if parts else b""
+
+
+def differing(a: bytes, b: bytes) -> tuple[int, set[int]]:
+    """How many bytes of two saved games differ, and where the ones do that
+    can't be part of an object's address in both."""
+    def address(at: int) -> bool:
+        return any(int.from_bytes(a[k:k + 4], "little") in HEAP
+                   and int.from_bytes(b[k:k + 4], "little") in HEAP
+                   for k in range(max(at - 3, 0), at + 1))
+
+    differ = [i for i in range(len(a)) if a[i] != b[i]]
+    return len(differ), {i for i in differ if not address(i)}
+
+
+def compare_saves(game: str) -> int:
+    """A game's saved games with ours and without; 1 if there are others, if
+    one is longer, or if one differs where two runs of the original's agree.
+    An object is written with its address, which names it to those that point
+    to it, and with the numbers of the last frames it was drawn in; the
+    header has the time and an id made for the file. So the bytes differ from
+    run to run, the original's too: BASELINE is the original's run of the
+    check before."""
+    ours, orig, base = (saved(game, side) for side in ("ours", "original", "baseline"))
+    names = [sorted(f.name for f in d.glob("*.sav")) for d in (ours, orig)]
+    if names[0] != names[1] or not names[0]:
+        print(f"replay: {game}: the saved games are {names[0]} with ours, {names[1]} without")
+        return 1
+    failed = 0
+    for name in names[0]:
+        a, b = inflated(ours / name), inflated(orig / name)
+        if len(a) != len(b) or not a:
+            print(f"replay: {game}: {name}'s length differs: {len(a)} bytes with ours,"
+                  f" {len(b)} without")
+            failed = 1
+            continue
+        count, other = differing(a, b)
+        line = (f"replay: {game}: {name} is {len(a)} bytes with ours and without; {count} differ,"
+                f" {len(other)} of them not in an address")
+        c = inflated(base / name) if (base / name).exists() else b""
+        if len(c) != len(b):
+            print(f"{line} (no other run of the original's to compare: check again)")
+            continue
+        count, usual = differing(c, b)
+        print(f"{line}; two runs of the original's: {count} and {len(usual)}")
+        # a value's other bytes may differ in one pair and not in the other
+        odd = sorted(i for i in other if not any(k in usual for k in range(i - 3, i + 4)))
+        if odd:
+            print(f"replay: {game}: {name} differs where the original's agree:"
+                  f" {', '.join(f'{i:#x}' for i in odd[:12])}{' ...' if len(odd) > 12 else ''}")
+            failed = 1
+    return failed
+
+
 def cmd_check(args: argparse.Namespace) -> int:
     games = [args.game] if args.game else list(GAMES)
     off = originals()
@@ -594,6 +725,8 @@ def cmd_check(args: argparse.Namespace) -> int:
                  calls=OUT / f"{game}.calls.tsv")
         else:
             play(game, OUT / f"{game}.original.trace", args.ticks, off_list, orders)
+        if any(o.type == SAVE_ORDER for o in orders):
+            keep_saves(game, ours)
 
     with ThreadPoolExecutor(max_workers=args.jobs or len(runs)) as pool:
         for f in [pool.submit(one, job) for job in runs]:
@@ -602,6 +735,8 @@ def cmd_check(args: argparse.Namespace) -> int:
     counted: dict[str, int] = {}
     for game in games:
         if compare_game(game, args.ticks, off, ran):
+            return 1
+        if any(o.type == SAVE_ORDER for o in game_orders(game)) and compare_saves(game):
             return 1
         counted = read_calls(OUT / f"{game}.calls.tsv")
     if len(games) > 1:
@@ -618,7 +753,17 @@ def compare_game(game: str, ticks: int, off: list[str], ran: set[str]) -> int:
     a, b = trace.games(trace.load(ours)), trace.games(trace.load(orig))
     if not a or not b:
         raise ReplayError("no game in a trace")
-    ga, gb = a[-1][:ticks], b[-1][:ticks]
+    # a load sets the counter back: a game of its own to trace.games
+    parts = 1 + sum(1 for o in orders if o.type == LOAD_ORDER)
+    if len(a) < parts or len(b) < parts:
+        raise ReplayError(f"{game}: a trace without the loaded game: {len(a)} and {len(b)} parts,"
+                          f" not {parts}")
+    lengths = [len(g) for g in a[-parts:-1]], [len(g) for g in b[-parts:-1]]
+    if lengths[0] != lengths[1]:
+        print(f"replay: {game}: loaded after {lengths[0]} ticks with ours, {lengths[1]} without")
+        return 1
+    ga = [t for g in a[-parts:] for t in g][:ticks]
+    gb = [t for g in b[-parts:] for t in g][:ticks]
     d = trace.first_difference(ga, gb)
     if d:
         i, what = d

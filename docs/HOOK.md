@@ -1911,6 +1911,54 @@ the savers and readers reached 96 to 100 per cent of their blocks, 0x46d0d0
 88 and 0x471870 88. They agree, but for the two unset bytes after a position
 handed over by value (0x471870 to 0x43fbe0), which nothing reads.
 
+### Saved games, and the starts of a game
+
+`src/saved.cpp` has the saved games: written (0x4655d0) and read (0x464da0),
+the header the load dialog reads too, whether a file can be loaded
+(0x466270: its levels must be there, with the ids they were saved with), the
+paths, by number (999999 is the last game played, 99999 the autosave, 20000
+to 20003 the quick saves in turn, 40000 and up a mission's end), and the
+titles. `src/start.cpp` has the starts: a campaign (0x463580), a game from
+the dialogs' settings (0x464530) and the editor (0x4648e0), and the sizes of
+eight hash tables (0x463370). `src/state.h` and `src/progress.h` have what
+they share: the change of state and the progress window.
+
+Two orders of the replay's own save the game and load it (`hook/saves.cpp`).
+Type 0xfff9 saves: to `replay.sav` in the run's output directory (under
+`build/`), or, by its first parameter, as the game does itself: 1 its quick
+save (0x4679e0), 2 the save at a mission's end (0x465980). Type 0xfff8 loads
+`replay.sav`. The load pauses the game first, as the game's dialog does, and
+runs from the window's thread: a tick thread told to stop during a tick
+leaves without releasing its semaphore, and the next one waits for it
+forever. Loading sets the tick counter back, so the trace goes on from the
+save's tick as another part, and the check compares every part.
+
+- `save` is the skirmish, saved at tick 7480 and loaded at 7680
+  (`config/replay/save.tsv`), then
+  saved quickly four times, so that the fourth empties the first's slot, and
+  as at a mission's end.
+- `savelc` is the campaign's base, saved at 6845 and loaded at 7045
+  (`config/replay/savelc.tsv`).
+
+A saved game is never the same bytes twice, with our functions or without.
+The header has an id made for the file and the time. An object is written
+with its address, which names it to those that point to it, and with
+Class_00730aec's +0x54 and +0x58: the numbers of the frame (0x9dd0c8, counted
+by the drawing, 0x5d7010) and of the main loop's round (0xa3e154, counted by
+0x674190) in which it was last seen. How many frames there have been by a
+tick depends on the machine. So does Class_00730f90's +0x1cc, written by
+0x47c790: the main loop's rounds since the program started (0x759f2c, counted
+by 0x40a980) when the game was made, less 10000.
+So the check compares each saved game with ours to the original's, and the
+original's to the one of the check before (kept in `build/replay/`): it
+prints both counts, and fails where ours differs and the original's two runs
+don't. The first check has nothing to compare to and says so. What a save
+holds is also checked by the game going on from it.
+
+The equivalents differ in registers, stack slots, or the order of the
+branches, and each reason is in `config/hooks.tsv`. Left out: 0x4639f0, which
+fills the campaigns' dialog.
+
 ### The meshes' readers
 
 `src/mesh.cpp`: the header every `.msh` starts with
@@ -2044,7 +2092,7 @@ functions, so they ran with all of ours: the check compared ours with
 ours. Each run now reads `hook.log`'s count of the functions made ours
 and stops if it isn't the one intended.
 
-The check's eight runs (four games, ours and the original's) play side by
+The check's twelve runs (six games, ours and the original's) play side by
 side, each a `run.py` instance of its own (`E2150_RUN`, docs/RUNNING.md),
 and at four times the game's speed (`--speed`, default 4): the DLL sets
 the clock's rate (`DAT_00a66d74`, in kHz) four times too low before the
@@ -2052,10 +2100,10 @@ game measures it, and every reader measures it only while it's 0, so every
 interval the game times is four times shorter, the tick thread's among
 them. The traces compare tick by tick and a paused game runs no ticks, so
 the speed changes only how long a run takes: the campaign base at 4 and 8
-times agreed with it at 1 over all 1200 ticks. The check takes three and
-a half minutes here: a minute or so of menus and briefings, then the
-2400 ticks, which the games side by side play at about 20 a second each,
-not 80. `--jobs N` plays N at a time. The games:
+times agreed with it at 1 over all 1200 ticks. The check takes about
+ten minutes here on a busy machine (with four games, on an idle one, it was
+three and a half): a minute or so of menus and briefings, then the 2400
+ticks, which the games side by side play at about 20 a second each, not 80. `--jobs N` plays N at a time. The games:
 
 - `skirmish`: the menu's first map on its own starting conditions ("Map
   default"): each side's base, turrets and a few vehicles, ED ours and UCS
@@ -2079,6 +2127,8 @@ not 80. `--jobs N` plays N at a time. The games:
   chosen by the harness (`config/replay/mission.tsv`, "Orders" below).
   Its level loads beside the base's at the next tick, its script and its
   units run, and the trace holds both levels.
+- `save`: the skirmish with other orders, saved and loaded, and `savelc`: the
+  campaign's base, the same ("Saved games, and the starts of a game" below).
 
 The three call 169 of the table's 1132 (the skirmish 94, the base 131, the
 tutorial 49), where the two before called 143.

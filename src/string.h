@@ -229,7 +229,7 @@ __forceinline Type_006fe590 *Type_006fe590::give_part(Type_006fe590 *out)
 }
 
 // A string's text from the language table, by its key (the pointer's
-// function, set elsewhere)
+// function, set elsewhere): 1 if it's there
 extern "C" int (__stdcall *DAT_00757544)(Type_006fe590 *out, const char *key);
 
 // The function's own setting (0x6ee3e0 sets 0x6edd60 with it), and the one

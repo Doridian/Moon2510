@@ -347,6 +347,7 @@ public:
     void FUN_0055d300(Class_00730a1c *player);  // a player made: its mission told
     void FUN_0055d320(Class_00730a1c *player);  // and destroyed
     int FUN_00560c60(int a);
+    void FUN_0055e7b0();                // 0x464da0's, once a saved game is read
     int FUN_00561460(unsigned bits);    // a tick (src/level.cpp)
     void FUN_00561440();                // 0x5903d0 for its mission,
     void FUN_00561450();                // and 0x5903b0
