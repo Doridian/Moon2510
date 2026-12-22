@@ -136,7 +136,7 @@ int Class_00732688::FUN_004a7ef0()
                 if (FUN_004a9330())
                     return 1;
                 FUN_004a96c0();
-            } else if ((field_10[38] & 0x38) == 0x18 || (field_10[38] & 0x38) == 0x20) {
+            } else if ((field_10[38] >> 3 & 7) == 3 || (field_10[38] >> 3 & 7) == 4) {
                 if (FUN_004acf50())
                     return 1;
                 FUN_004ad420();

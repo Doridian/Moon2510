@@ -496,7 +496,7 @@ void Class_0073933c::FUN_00556bb0(Class_0072c744 *building)
     FUN_00554250(&position, angles);
     switch (field_110->field_fc) {
     case 0xb:
-    case 0x1f:
+    case 0x20:
         field_108 = 1;
         break;
     default:
@@ -996,11 +996,7 @@ int Class_007398f0::FUN_00557020(Class_0073d078 *stream)
         stream->field_8 = STATUS_MISUSE;
     read_value(stream, field_14c);
     read_value(stream, field_150);
-    if (FUN_00464ae0(0, 2)) {
-        read_value(stream, field_10c);
-        return 1;
-    }
-    field_10c = -1;
+    read_value(stream, field_10c);
     return 1;
 }
 

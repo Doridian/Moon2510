@@ -252,7 +252,7 @@ public:
     void FUN_0045c2b0(int value);       // all set
 
     struct Values {
-        int field_0[51];
+        int field_0[63];
     };
 
     Vftable *field_0;                   // the vtable

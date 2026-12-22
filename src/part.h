@@ -164,7 +164,7 @@ extern "C" void __stdcall FUN_0056d130(Class_0072bcd4 **slot);
 // The vtable of an order from the orbit
 class Class_00730a18 { public: static const Vftable vftable; };
 
-// A vehicle its player has ordered from the orbit (0x34 bytes; vtable the
+// A vehicle its player has ordered from the orbit (0x3c bytes; vtable the
 // one whose slot 0 takes the flags of a deleting destructor): paid for by a
 // part, then waited for (0x472760)
 class __declspec(novtable) Type_0046b560 {
@@ -190,6 +190,8 @@ public:
     int field_28;
     int field_2c;
     int field_30;
+    int field_34;
+    int field_38;
 };
 
 // Its orders (vtable 0x730a68; the player's +0xd4 and +0xe8)

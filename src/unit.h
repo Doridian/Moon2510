@@ -728,8 +728,8 @@ public:
     // Whether it flies, inline: its parameters' bits 3 to 5 are 3, 4 or 5
     int flies()
     {
-        DWORD kind = field_10[38] & 0x38;
-        return kind == 0x18 || kind == 0x20 || kind == 0x28;
+        DWORD kind = field_10[38] >> 3 & 7;
+        return kind == 3 || kind == 4 || kind == 5;
     }
     void FUN_00410bf0(BYTE a);          // its +0xce set (0x4c5bf0's)
     void FUN_0040deb0(int player);      // Repaint's, with a player's number

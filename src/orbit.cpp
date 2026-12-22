@@ -43,6 +43,8 @@ static __forceinline void construct(Type_0046b560 *order)
     order->field_2c = 0;
     order->field_28 = 0;
     order->field_24 = 0;
+    order->field_34 = 0;
+    order->field_38 = 0;
 }
 
 static __forceinline void construct_elements(Type_0046b560 *elements, int count)
@@ -136,6 +138,8 @@ static __forceinline void copy_order(Type_0046b560 *to, const Type_0046b560 *fro
     to->field_28 = from->field_28;
     to->field_2c = from->field_2c;
     to->field_30 = from->field_30;
+    to->field_34 = from->field_34;
+    to->field_38 = from->field_38;
 }
 
 // Its operator =

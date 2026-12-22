@@ -224,10 +224,7 @@ int Class_00733594::FUN_004c1c00(Class_0073d078 *stream)
     read_value(stream, field_f8[4]);
     read_value(stream, field_f8[5]);
     read_value(stream, field_f8[6]);
-    if (FUN_00464ae0(0, 14))
-        read_value(stream, field_158);
-    else
-        field_158 = -1;
+    read_value(stream, field_158);
     return 1;
 }
 

@@ -1777,7 +1777,7 @@ void Class_0073ab3c::FUN_005786b0()
     while (next_live_deleting(list, i)) {
         Class_0072c744 *building = building_at(list, i);
         int kind = building->field_fc;
-        if (kind == 9 || kind == 0x1e || kind == 0x1f) {
+        if (kind == 9 || kind == 0x1f || kind == 0x20) {
             Inline_004127b0 at(building->field_24);
             int middle_x = at.field_0 >> 8;
             int middle_y = at.field_2 >> 8;
@@ -1845,7 +1845,7 @@ const char *Class_0073ab3c::FUN_0057b290(int kind)
     NAMES(0x1b, 0, DAT_0074991c, 0)
     NAMES(0x1c, DAT_00749914, 0, 0)
     NAMES(0x1d, DAT_0074990c, 0, 0)
-    NAMES(0x1e, DAT_007498fc, DAT_00749904, 0)
+    NAMES(0x1f, DAT_007498fc, DAT_00749904, 0)
     }
     return 0;
 }
@@ -2148,10 +2148,10 @@ void Class_0073ab3c::FUN_005857b0(unsigned x, unsigned y, Class_0072c744 *buildi
     case 0xf:
         kind = 0x17;
         break;
-    case 0x1e:
+    case 0x1f:
         kind = 8;
         break;
-    case 0x20:
+    case 0x21:
         kind = 0xd;
         break;
     }

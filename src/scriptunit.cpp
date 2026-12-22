@@ -317,13 +317,7 @@ int Class_0073619c::FUN_005352b0(Class_0073d078 *stream)
     FUN_00537610(stream, &field_fc);
     FUN_005353a0(stream, &field_100);
     stream->FUN_00458b80(field_114);
-    if (FUN_00464ae0(0, 13)) {
-        FUN_006ff0e0(stream, &field_118);
-    } else {
-        Type_006fe590 none;
-        field_118.FUN_00535370(none.FUN_006fe230());
-        none.FUN_0051a310();
-    }
+    FUN_006ff0e0(stream, &field_118);
     return 1;
 }
 

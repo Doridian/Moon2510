@@ -143,6 +143,8 @@ Type_0046b560 *Type_0046b560::FUN_0046b430()
     field_2c = 0;
     field_28 = 0;
     field_24 = 0;
+    field_34 = 0;
+    field_38 = 0;
     return this;
 }
 
@@ -162,6 +164,8 @@ extern "C" Class_0073d078 *__stdcall FUN_0046b730(Class_0073d078 *stream,
     write_value(stream, order->field_28);
     write_value(stream, order->field_2c);
     write_value(stream, order->field_30);
+    write_value(stream, order->field_34);
+    write_value(stream, order->field_38);
     return stream;
 }
 
@@ -181,6 +185,13 @@ extern "C" Class_0073d078 *__stdcall FUN_0046b830(Class_0073d078 *stream, Type_0
     read_value(stream, order->field_28);
     read_value(stream, order->field_2c);
     read_value(stream, order->field_30);
+    if (FUN_00464ae0(10, 1)) {
+        read_value(stream, order->field_34);
+        read_value(stream, order->field_38);
+    } else {
+        order->field_34 = 0;
+        order->field_38 = 0;
+    }
     return stream;
 }
 

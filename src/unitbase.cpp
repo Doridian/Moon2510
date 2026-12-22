@@ -2053,7 +2053,7 @@ Class_0072b6fc *Class_0072b6fc::FUN_004127c0(int kinds, unsigned players, int me
                 if (object->FUN_0049bd90_s45() && !object->FUN_0049bd90_s46() && !(kinds & 2))
                     continue;
                 if ((object->FUN_00404110() & 0xc00101) == 0xc00101
-                    && (object->field_10[0x98 / 4] & 0x38) == 0x10 && !(kinds & 1))
+                    && (object->field_10[0x98 / 4] >> 3 & 7) == 2 && !(kinds & 1))
                     continue;
                 if ((object->FUN_00404110() & 0xc00101) == 0xc00101 && !(kinds & 4))
                     continue;

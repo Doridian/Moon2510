@@ -337,7 +337,7 @@ void Class_00733060::FUN_004bdda0(int a)
         }
         if (found) {
             if ((found->FUN_00404110() & 0xc00101) == 0xc00101
-                && !((found->field_10[0x98 / 4] & 0x38) == 8
+                && !((found->field_10[0x98 / 4] >> 3 & 7) == 1
                      && (DAT_0073a894 & 1 << ground_at(x, y, layer))))
                 found->FUN_0054a1c0(&field_24, 0, 0x7fff, 3);
             let_go(found);

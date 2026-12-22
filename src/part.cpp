@@ -262,7 +262,7 @@ int Class_00733b90::FUN_004c9280()
     int i = -1;
     while (List<Inline>::next_live(field_2c, i)) {
         Class_0072c744 *building = building_at(field_2c, i);
-        if (building->field_fc == 0xb || building->field_fc == 0x1f)
+        if (building->field_fc == 0xb || building->field_fc == 0x20)
             held += building->field_21c;
     }
     return field_48 + held;
@@ -580,7 +580,7 @@ int Class_00733b90::FUN_004d03f0()
     int i = -1;
     while (List<Inline>::next_live(field_2c, i)) {
         Class_0072c744 *building = building_at(field_2c, i);
-        if ((building->field_fc == 9 || building->field_fc == 0x1e || building->field_fc == 0x1f)
+        if ((building->field_fc == 9 || building->field_fc == 0x1f || building->field_fc == 0x20)
             && building->field_110 && building->field_114)
             count++;
     }
@@ -593,7 +593,7 @@ int Class_00733b90::FUN_004d0520()
     int i = -1;
     while (List<Inline>::next_live(field_2c, i)) {
         Class_0072c744 *building = building_at(field_2c, i);
-        if ((building->field_fc == 0xb || building->field_fc == 0x1f)
+        if ((building->field_fc == 0xb || building->field_fc == 0x20)
             && building->field_110 && building->field_114)
             count++;
     }
@@ -607,7 +607,7 @@ static __forceinline bool works(const Class_0072c744 *building)
 
 static __forceinline bool is_refinery(const Class_0072c744 *building)
 {
-    return (building->field_fc == 0xb || building->field_fc == 0x1f) && works(building);
+    return (building->field_fc == 0xb || building->field_fc == 0x20) && works(building);
 }
 
 // How many of its buildings are refineries that work
@@ -627,7 +627,7 @@ static __forceinline int mines(Class_00733b90 *part)
     int i = -1;
     while (((Type_00455890 *)&part->field_2c)->FUN_00455890(&i)) {
         Class_0072c744 *building = building_at(part->field_2c, i);
-        if ((building->field_fc == 9 || building->field_fc == 0x1e || building->field_fc == 0x1f)
+        if ((building->field_fc == 9 || building->field_fc == 0x1f || building->field_fc == 0x20)
             && works(building))
             count++;
     }
@@ -1207,7 +1207,7 @@ int Class_00733b90::FUN_004cfcc0(int *mines)
         kind = 9;
         break;
     case 3:
-        kind = 0x1f;
+        kind = 0x20;
         break;
     default:
         return 0;

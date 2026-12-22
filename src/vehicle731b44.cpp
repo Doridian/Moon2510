@@ -45,8 +45,8 @@ static __forceinline void end_effect(Class_007367d0 *&slot)
 // Told to the building it's at that it leaves; how, by its kind of vehicle
 static __forceinline int stays(Class_00731b44 *vehicle)
 {
-    DWORD kind = vehicle->field_10[38] & 0x38;
-    return kind == 0x18 || kind == 0x20 || kind == 0x28;
+    DWORD kind = vehicle->field_10[38] >> 3 & 7;
+    return kind == 3 || kind == 4 || kind == 5;
 }
 
 static __forceinline void leave(Class_00731b44 *vehicle)
@@ -568,8 +568,8 @@ int Class_00731b44::FUN_0049a530(Class_0072c744 *building)
 {
     if (building != field_1a8) {
         if ((building->FUN_00404110() & 0x10101) == 0x10101 && building->field_10[0xf4 / 4] & 0x20
-            && (building->field_fc == 10 || building->field_fc == 30 || building->field_fc == 11
-                || building->field_fc == 31)
+            && (building->field_fc == 10 || building->field_fc == 31 || building->field_fc == 11
+                || building->field_fc == 32)
             && is_friend_of(FUN_00477690(), building->FUN_00477690())) {
             Class_0072c744 *old;
             start(old, field_1a8);

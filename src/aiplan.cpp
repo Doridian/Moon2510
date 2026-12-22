@@ -1054,7 +1054,7 @@ void Class_0073ab3c::FUN_0057b940(Class_0072c744 *building, int x, int y, int a)
                 for (j = -2; j <= 2; j++)
                     TAKE_TILE(x + dx, y + dy + j)
             } else if (is_8) {
-                if (building->field_fc == 0x1e) {
+                if (building->field_fc == 0x1f) {
                     set_taken((y + dy) * 256 + x + dx);
                 } else
                     for (j = -2; j <= 2; j++)

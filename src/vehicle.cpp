@@ -370,7 +370,7 @@ int Class_00732688::FUN_004a90d0()
         if (FUN_004a9330())
             return 1;
         FUN_004a96c0();
-    } else if ((field_10[38] & 0x38) == 0x18 || (field_10[38] & 0x38) == 0x20) {
+    } else if ((field_10[38] >> 3 & 7) == 3 || (field_10[38] >> 3 & 7) == 4) {
         if (FUN_004acf50())
             return 1;
         FUN_004ad420();
@@ -872,16 +872,19 @@ void Class_00732688::FUN_004b5ca0(Class_0072b6fc *object)
 
 void Class_00732688::FUN_004b5e10()
 {
+    field_4 &= ~0x2000000;
     FUN_00535e10(10);
 }
 
 void Class_00732688::FUN_004b5e40()
 {
+    field_4 &= ~0x2000000;
     FUN_00535e10(11);
 }
 
 void Class_00732688::FUN_004b5e70(int e)
 {
+    field_4 &= ~0x2000000;
     FUN_00535e40(9, e);
 }
 
@@ -936,9 +939,9 @@ int Class_00732688::FUN_004b6180(int x, int y, int z)
         return 0;
     if (flies())
         return 1;
-    if ((field_10[38] & 0x38) == 0x10)
+    if ((field_10[38] >> 3 & 7) == 2)
         return 1 << ground(cell, z) & DAT_0073a894;
-    if ((field_10[38] & 0x38) == 8)
+    if ((field_10[38] >> 3 & 7) == 1)
         return (WORD)DAT_0073a890 & 1 << ground(cell, z) || DAT_0073a894 & 1 << ground(cell, z);
     return 1 << ground(cell, z) & (WORD)DAT_0073a890;
 }

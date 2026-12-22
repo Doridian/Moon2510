@@ -178,7 +178,7 @@ public:
                                         // (0x577000 reads the entry through it)
     unsigned field_c;                   // bits: 0x20 made in a building of kind
                                         // 5, 2 in one of kind 7, neither in one
-                                        // of kind 6 or 0x20 (0x57b690)
+                                        // of kind 6 or 0x21 (0x57b690)
     int field_10;                       // the sums of its entries' +0x14 and +0x10
     int field_14;                       // (0x52b1d0): its shield's cost in +0x14 too
     int field_18;                       // its shield: which of the entry's shields'

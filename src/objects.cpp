@@ -441,7 +441,7 @@ int Class_0072e3d8::FUN_0045c120()
     return FUN_005463a0_s33(0) != 0;
 }
 
-// --- 0x72eaac: 51 numbers ---------------------------------------------------
+// --- 0x72eaac: 63 numbers ---------------------------------------------------
 
 extern "C" const Class_0072eaac::Values DAT_0072e9e0;
 extern "C" const int DAT_007452d0[];
@@ -455,14 +455,14 @@ Class_0072eaac *Class_0072eaac::FUN_0045c1e0()
 
 int Class_0072eaac::FUN_0045c200(Class_0073d078 *stream)
 {
-    for (int i = 0; i < 51; i++)
+    for (int i = 0; i < 63; i++)
         read_value(stream, field_4.field_0[i]);
     return 1;
 }
 
 int Class_0072eaac::FUN_0045c230(Class_0073d078 *stream)
 {
-    for (int i = 0; i < 51; i++) {
+    for (int i = 0; i < 63; i++) {
         write_value(stream, field_4.field_0[i]);
     }
     return 1;
@@ -470,14 +470,14 @@ int Class_0072eaac::FUN_0045c230(Class_0073d078 *stream)
 
 void Class_0072eaac::FUN_0045c270(const Class_0072eaac *other)
 {
-    for (int i = 0; i < 51; i++)
+    for (int i = 0; i < 63; i++)
         if (DAT_007452d0[field_4.field_0[i]] < DAT_007452d0[other->field_4.field_0[i]])
             field_4.field_0[i] = other->field_4.field_0[i];
 }
 
 void Class_0072eaac::FUN_0045c2b0(int value)
 {
-    for (int i = 0; i < 51; i++)
+    for (int i = 0; i < 63; i++)
         field_4.field_0[i] = value;
 }
 
