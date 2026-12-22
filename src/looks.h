@@ -80,7 +80,7 @@ public:
     static const Vftable vftable;
 };
 
-// A sound as this has it: its slot 4 gives it back
+// A sound as this has it: its slot 4 gives up a reference
 class Sound {
 public:
     virtual void slot_0();
@@ -88,6 +88,8 @@ public:
     virtual void slot_2();
     virtual void slot_3();
     virtual void slot_4();
+
+    int field_4;                        // the references
 };
 
 // The sounds'
@@ -108,15 +110,23 @@ public:
     static const Vftable vftable;
 };
 
-// An array of plain elements, whose deleting destructor is all there is here
+// The lines of a text, as they're laid out (src/text.cpp)
 class Class_0073c974 {
 public:
+    struct Line {
+        int field_0;                    // its width
+        int field_4;                    // its first character's place in the text
+        int field_8;                    // how many, with the one it's broken at
+        int field_c;                    // its height
+    };
+
     Class_0073c974 *FUN_006696b0(unsigned flags);
+    void FUN_004741c0(int size, int grow, int release);     // MFC's SetSize, Class_00730a58's
 
     static const Vftable vftable;
 
     BYTE unknown_0[4];                  // its vtable
-    DWORD *field_4;                     // the elements
+    Line *field_4;                      // the elements
     int field_8;                        // how many
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
@@ -128,12 +138,89 @@ public:
 template <class T, class V>
 class NameMap {
 public:
+    typedef V Value;
     struct Entry {
         Entry *field_0;                 // the next in its bucket, or free
         unsigned field_4;               // the bucket's number
         Type_006fe590 field_8;          // the name
         V *field_c;
     };
+
+    // MFC's GetStartPosition and GetNextAssoc: -1 stands for the first entry
+    __forceinline Entry *first() const { return field_c == 0 ? 0 : (Entry *)-1; }
+    __forceinline void next(Entry *&position, Type_006fe590 &name, V *&value) const
+    {
+        Entry *entry = position;
+        if (entry == (Entry *)-1)
+            for (unsigned i = 0; i < field_8; i++)
+                if ((entry = field_4[i]) != 0)
+                    break;
+        Entry *after;
+        if ((after = entry->field_0) == 0)
+            for (unsigned i = entry->field_4 + 1; i < field_8; i++)
+                if ((after = field_4[i]) != 0)
+                    break;
+        position = after;
+        name.ref(&entry->field_8);
+        value = entry->field_c;
+    }
+
+    // MFC's Lookup: what's under a name, or 0
+    __forceinline V *lookup(const char *name) const
+    {
+        Entry *found = entry(name, FUN_006ffde0(name) % field_8);
+        return found ? found->field_c : 0;
+    }
+    // MFC's GetAssocAt, the bucket known
+    __forceinline Entry *entry(const char *name, unsigned bucket) const
+    {
+        if (!field_4)
+            return 0;
+        for (Entry *entry = field_4[bucket]; entry; entry = entry->field_0)
+            if (FUN_006ffdb0(&entry->field_8, &name))
+                return entry;
+        return 0;
+    }
+    // MFC's NewAssoc
+    __forceinline Entry *make_entry()
+    {
+        if (!field_10) {
+            // the entries start 8 bytes into a block
+            Entry *entry = (Entry *)(FUN_006ffe20(&field_14, field_18, sizeof(Entry)) + 1);
+            entry += field_18 - 1;
+            for (int i = field_18 - 1; i >= 0; i--, entry--) {
+                entry->field_0 = field_10;
+                field_10 = entry;
+            }
+        }
+        Entry *entry = field_10;
+        field_10 = entry->field_0;
+        field_c++;
+        FUN_006ffcf0(&entry->field_8, 1);
+        entry->field_c = 0;
+        return entry;
+    }
+    // MFC's operator []: what's under a name, made with nothing if it isn't
+    // there
+    __forceinline V *&at(const char *name)
+    {
+        unsigned bucket = FUN_006ffde0(name) % field_8;
+        Entry *found = entry(name, bucket);
+        if (!found) {
+            if (!field_4) {
+                unsigned count = field_8;
+                field_4 = (Entry **)FUN_006f32e0(count * sizeof(Entry *));
+                memset(field_4, 0, count * sizeof(Entry *));
+                field_8 = count;
+            }
+            found = ((T *)this)->new_entry();
+            found->field_4 = bucket;
+            found->field_8.assign(name);
+            found->field_0 = field_4[bucket];
+            field_4[bucket] = found;
+        }
+        return found->field_c;
+    }
 
     // MFC's RemoveAll
     __forceinline void remove_all()
@@ -165,6 +252,7 @@ class Class_0073c860 : public NameMap<Class_0073c860, Class_0073c840> {
 public:
     Class_0073c860 *FUN_00669420(unsigned flags);   // slot 3: the deleting destructor
     Entry *FUN_00669920();              // a new entry, of no bucket yet (MFC's NewAssoc)
+    __forceinline Entry *new_entry() { return FUN_00669920(); }
 
     static const Vftable vftable;
 };
@@ -172,6 +260,7 @@ public:
 class Class_0073c870 : public NameMap<Class_0073c870, Class_0073ae40> {
 public:
     Class_0073c870 *FUN_006694b0(unsigned flags);   // slot 3: the deleting destructor
+    __forceinline Entry *new_entry() { return make_entry(); }
 
     static const Vftable vftable;
 };

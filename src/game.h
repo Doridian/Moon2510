@@ -98,8 +98,8 @@ public:
     virtual int FUN_004834b0();
     virtual int FUN_00483980(unsigned key, BYTE state);  // a key pressed
     virtual int FUN_00483cc0(BYTE key);        // and let go
-    virtual int FUN_00487c60(int a, BYTE keys);
-    virtual int FUN_00487c80(int a, const Type_004127b0 *position, int b);
+    virtual int FUN_00487c60(const Type_004127b0 *position, BYTE keys);
+    virtual int FUN_00487c80(const Type_004127b0 *from, const Type_004127b0 *position, BYTE keys);
     virtual int FUN_00487e70(const Type_004127b0 *position, int a);
     virtual int FUN_00487f10(int a, int b);
     virtual int FUN_00488410(int a, int b);

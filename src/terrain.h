@@ -16,9 +16,12 @@ extern "C" float DAT_00a69d00[256];
 
 // What a view draws (0x48 bytes)
 struct Type_009dcd6c {
-    BYTE unknown_0[0x30];
+    BYTE unknown_0[0xc];
+    RECT field_c;
+    BYTE unknown_1c[0x30 - 0x1c];
     int field_30;                       // its camera's record in DAT_009dc7e0
-    BYTE unknown_34[0x48 - 0x34];
+    BYTE unknown_34[0x38 - 0x34];
+    RECT field_38;
 };
 extern "C" Type_009dcd6c *DAT_009dcd6c;     // by the view's index
 
@@ -30,6 +33,8 @@ public:
     virtual int FUN_00404120_s2(int a);
 
     void FUN_0065b380(int size, int grow, int release);     // MFC's SetSize
+
+    typedef Type_009dcd6c Element;
 
     Type_009dcd6c *field_4;             // the elements
     int field_8;                        // how many

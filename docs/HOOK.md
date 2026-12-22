@@ -2875,6 +2875,25 @@ name in the code is the console variable that 0x538180 makes,
   direction (0x53c770), the marks found of units' commands (0x53ea40 to 0x542ca0 but
   for the above), what marks one (0x5432c0), the buildings' reach found (0x53de20), and
   the saved games' reading and writing (0x538560, 0x538790, 0x543ec0).
+## The looks' files and the text's size (0x6595b0 to 0x665ed0)
+
+`src/lookfiles.cpp`, `src/text.cpp`, `src/messages.cpp`, `src/viewarray.cpp`,
+and more of `src/views.cpp` and `src/cameras.cpp`: 21 functions, 13 matching.
+
+- A file with looks (0x65c660) names its textures and sounds, has its fonts'
+  records and then its looks, each with its states (0x65c130). Where a
+  setting asks for it, every such file's fonts are made as the game starts
+  (0x65cf90, 0x65d190, 0x65d500) and kept by the file's name until it ends
+  (0x65da50).
+- 0x665ed0 measures a line in a font, 0x665b70 breaks a text into lines and
+  0x665980 is what the windows call: a text's size, or the place of one of an
+  edited text's characters. 0x65e970 makes a character's rectangle.
+- 0x658490 and 0x658780 are the mouse over the views.
+- The equivalents differ in registers, the frame's slots and where a return
+  is laid out.
+- Not done: the fonts drawn by Windows (0x65de70), the images of a window
+  (0x65f2c0, 0x65fa40) and of its text (0x663830, 0x6643a0, 0x665030), and
+  0x6598d0, the messages' word wrap.
 
 ## Not yet
 

@@ -13,6 +13,7 @@
 #include "openglprocs.h"
 #include "player.h"
 #include "renderer.h"
+#include "settings.h"
 #include "terrain.h"
 #include "unitbase.h"
 #include "view.h"
@@ -952,59 +953,6 @@ extern "C" const char DAT_00751024[];   // the library
 extern "C" const char DAT_0074cc84[];   // whether software's are enumerated
 extern "C" const char DAT_0074cc78[];   // and hardware's
 extern "C" void __stdcall FUN_005f3e20(HWND window, const char *library, const char *prefix);
-
-// A key of the settings, the player's and the machine's
-struct Type_005f4bf0 {
-    __forceinline Type_005f4bf0(const char *name, DWORD *disposition)
-    {
-        field_0 = 0;
-        field_4 = 0;
-        RegCreateKeyExA(DAT_00a6a254, name, 0, 0, 0, KEY_READ, 0, &field_4, disposition);
-        RegCreateKeyExA(DAT_00a6a250, name, 0, 0, 0, KEY_ALL_ACCESS, 0, &field_0, disposition);
-    }
-
-    // (a root that is one of them is forgotten)
-    __forceinline ~Type_005f4bf0()
-    {
-        if (DAT_00a6a250 == field_0)
-            DAT_00a6a250 = 0;
-        if (DAT_00a6a254 == field_4)
-            DAT_00a6a254 = 0;
-        if (field_0)
-            RegCloseKey(field_0);
-        field_0 = 0;
-        if (field_4)
-            RegCloseKey(field_4);
-        field_4 = 0;
-    }
-
-    // Whether either has the value, the player's before the machine's
-    __forceinline BOOL read(const char *name, DWORD *value) const
-    {
-        DWORD type;
-        DWORD size = sizeof(*value);
-        return !RegQueryValueExA(field_0, name, 0, &type, (BYTE *)value, &size)
-            || !RegQueryValueExA(field_4, name, 0, &type, (BYTE *)value, &size);
-    }
-
-    // The value; with none, the one given, written for the player
-    __forceinline int read_or(const char *name, int otherwise) const
-    {
-        DWORD type;
-        DWORD value;
-        DWORD size = sizeof(value);
-        if (!RegQueryValueExA(field_0, name, 0, &type, (BYTE *)&value, &size))
-            return value;
-        if (!RegQueryValueExA(field_4, name, 0, &type, (BYTE *)&value, &size))
-            return value;
-        DWORD given = otherwise;
-        RegSetValueExA(field_0, name, 0, REG_DWORD, (const BYTE *)&given, sizeof(given));
-        return otherwise;
-    }
-
-    HKEY field_0;                       // the player's
-    HKEY field_4;                       // the machine's
-};
 
 // The modes a device is given: the width, the height, and whether it's the
 // one it draws in at first

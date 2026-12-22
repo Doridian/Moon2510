@@ -9,15 +9,34 @@
 #include "script.h"
 #include "mesh.h"
 
-// A font (made by 0x65ba50's array's owner, 0x65c660; read by 0x65de70)
+// A font: its characters' places in the images of the fonts' textures, drawn
+// there by Windows, twice each: once for a shadow and then in its own colour
+// (0x65de70)
 struct Type_0065de70 {
     struct Glyph {
-        BYTE field_0;                   // where it is in its image
+        BYTE field_0;                   // where it is in its texture
         BYTE field_1;
-        BYTE field_2;                   // how wide it is
-        BYTE field_3;                   // its image
+        BYTE field_2;                   // how wide it is, less the shadow
+        BYTE field_3;                   // its texture, in DAT_00a3d2cc; 0xff the space's
     } field_0[224];                     // from the space on
-    int field_380;                      // the height of a line
+
+    // Made as a file with fonts has it, its name's length read already: 0 if
+    // the file's bad
+    int FUN_0065de70(class Class_0073d078 *stream, int length);
+    int FUN_0065e830(Class_0073ae70 *texture, const BYTE *bits, int x, int y, int width, int height,
+                     int bits_width, DWORD color);
+    // A character at a point, in this colour, cut to a place: 0 with nothing to
+    // draw. blinks: Class_0073c8ac's
+    class Class_0073c8ac *FUN_0065e970(BYTE character, int x, int y, const RECT *place, DWORD color,
+                                       BYTE blinks);
+
+    // How far the shadow is, either way
+    __forceinline static char size(char offset) { return offset < 0 ? -offset : offset; }
+    __forceinline int line() const { return size(field_385) + field_380; }
+
+    int field_380;                      // the height of a line, less the shadow
+    char field_384;                     // where the shadow is from the characters:
+    char field_385;                     // to the right, and down
 };
 
 extern "C" Type_0065de70 **DAT_00a3d304;
@@ -586,7 +605,8 @@ public:
 };
 
 // Two more texts, which nothing derives from: one whose slot 16 answers
-// 0x10f, and one always set with 0x20 of slot 12's bits
+// 0x10f, and one made as the text above (0x6596e0) and always set with 0x20
+// of slot 12's bits
 class Class_0073bc08 : public Class_0073ba34 {
 public:
     Class_0073bc08 *FUN_0062bcc0();     // the constructor
@@ -595,7 +615,7 @@ public:
     static const Vftable vftable;
 };
 
-class Class_0073bcb0 : public Class_0073ba34 {
+class Class_0073bcb0 : public Class_0073b310 {
 public:
     Class_0073bcb0 *FUN_0062bdb0();     // the constructor
     unsigned FUN_0062bdf0();                        // slot 12
@@ -893,6 +913,6 @@ __forceinline Type_0065de70 *Class_0073c898::found_font_let_go(WORD state)
 
 // A text's size in a font
 extern "C" SIZE __stdcall FUN_00665980(const char *text, unsigned flags, Type_0065de70 *font,
-                                       int width, void *lines);
+                                       int width, int *at);
 
 #endif

@@ -5286,6 +5286,10 @@
 00657b80	FUN_00657b80	match
 00657bf0	FUN_00657bf0	match
 00658430	FUN_00658430	match
+00658490	FUN_00658490	equiv	the original's frame is 4 bytes bigger, and two instructions change places
+00658780	FUN_00658780	equiv	the frame's slots differ, and a camera's null test is laid out the other way round
+006595b0	FUN_006595b0	match
+006596e0	FUN_006596e0	match
 0065a750	FUN_0065a750	match
 0065a860	FUN_0065a860	match
 0065a890	FUN_0065a890	match
@@ -5295,11 +5299,14 @@
 0065a920	FUN_0065a920	match
 0065a940	FUN_0065a940	match
 0065a950	Class_0073c760::FUN_0065a950	match
+0065a9a0	Class_0073c760::FUN_0065a9a0	match
+0065aa70	Class_0073c760::FUN_0065aa70	match
 0065ab80	Class_0073c760::FUN_0065ab80	match
 0065abc0	Class_0073c760::FUN_0065abc0	match
 0065ac00	Class_0073c760::FUN_0065ac00	match
 0065ac30	Class_0073c760::FUN_0065ac30	match
 0065acf0	Class_0073c760::FUN_0065acf0	match
+0065adb0	Class_0073c824::FUN_0065adb0	match
 0065af10	Class_0073c824::FUN_0065af10	match
 0065aff0	Class_0073c824::FUN_0065aff0	equiv	the edges' loads and the halving of the two sums are ordered otherwise
 0065b060	Class_0073c824::FUN_0065b060	match
@@ -5307,6 +5314,10 @@
 0065b1a0	Class_0073c828::FUN_0065b1a0	match
 0065b1f0	Class_0073c828::FUN_0065b1f0	equiv	the counter is cleared two instructions earlier
 0065b300	Class_0073c828::FUN_0065b300	match
+0065b360	Type_0065b360::FUN_0065b360	match
+0065b380	Class_0073aed8::FUN_0065b380	match
+0065b5a0	Class_0073c738::FUN_0065b5a0	match
+0065b870	Class_0073c738::FUN_0065b870	match
 0065b8f0	Class_0073c748::FUN_0065b8f0	match
 0065b970	FUN_0065b970	match
 0065b9a0	FUN_0065b9a0	match
@@ -5330,11 +5341,18 @@
 0065bfe0	Class_0073c890::FUN_0065bfe0	match
 0065c030	Class_0073c894::FUN_0065c030	match
 0065c070	Class_0073c898::FUN_0065c070	match
+0065c130	Class_0073c898::FUN_0065c130	equiv	registers and frame slots differ around the state's bucket
+0065c660	FUN_0065c660	equiv	the arrays' SetSize inline, the failing returns and the frame's slots are laid out otherwise
 0065cf60	FUN_0065cf60	match
+0065cf90	FUN_0065cf90	match
+0065d190	FUN_0065d190	match
+0065d500	FUN_0065d500	equiv	registers, the frame's slots and where the failing return is differ
+0065da50	FUN_0065da50	match
 0065dc90	Class_0073c8ac::FUN_0065dc90	match
 0065dcc0	Class_0073c8ac::FUN_0065dcc0	match
 0065e790	FUN_0065e790	match
-0065e830	FUN_0065e830	equiv	one load, the images' array, is scheduled two instructions earlier
+0065e830	Type_0065de70::FUN_0065e830	equiv	one load, the images' array, is scheduled two instructions earlier
+0065e970	Type_0065de70::FUN_0065e970	equiv	the frame's slots and the order of the loads differ; the images' parts are held in registers, not the frame
 0065ee00	Class_0073c8bc::FUN_0065ee00	match
 0065ee70	Class_0073c8bc::FUN_0065ee70	match
 0065efc0	Class_0073c8d0::FUN_0065efc0	match
@@ -5345,6 +5363,9 @@
 00663550	Class_0073c898::FUN_00663550	match
 006635f0	Class_0073c898::FUN_006635f0	match
 00663690	Class_0073c8d0::FUN_00663690	match
+00665980	FUN_00665980	match
+00665b70	FUN_00665b70	equiv	registers and frame slots differ
+00665ed0	FUN_00665ed0	equiv	registers and the order of two branches differ
 006661e0	Class_0073c8d0::FUN_006661e0	equiv	one jump more, over the clearing of a register the original knows is zero (the first line's start)
 006668e0	Class_0073c8d0::FUN_006668e0	match
 00666a10	Class_0073c8d0::FUN_00666a10	match

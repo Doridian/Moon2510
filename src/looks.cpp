@@ -6,52 +6,13 @@
 #include "array.h"
 #include "globals.h"
 #include "looks.h"
+#include "lookarrays.h"
 #include "renderer.h"
 #include "stream.h"
 
 extern "C" int __cdecl FUN_0071e4c5(void (__cdecl *function)());   // the C runtime's atexit
 
-// Set while the game keeps its fonts' files (0x65cf90): the arrays then don't
-// own the fonts
-extern "C" int DAT_00752418;
-
 // --- the arrays' elements -------------------------------------------------------
-
-__forceinline void destroy_elements(Class_0073c898 **elements, int count)
-{
-    for (int i = count - 1; i >= 0; i--)
-        if (elements[i])
-            elements[i]->FUN_0065c070(1);
-}
-
-__forceinline void destroy_elements(Class_0073c8ac **elements, int count)
-{
-    for (int i = count - 1; i >= 0; i--)
-        if (elements[i])
-            elements[i]->FUN_0065dc90(1);
-}
-
-__forceinline void destroy_elements(Type_0065de70 **elements, int count)
-{
-    if (!DAT_00752418)
-        for (int i = count - 1; i >= 0; i--)
-            if (elements[i])
-                FUN_0071e2bc(elements[i]);
-}
-
-__forceinline void destroy_elements(Sound **elements, int count)
-{
-    for (; count--; elements++)
-        if (*elements)
-            (*elements)->slot_4();
-}
-
-__forceinline void destroy_elements(Class_0073ae70 **elements, int count)
-{
-    for (; count--; elements++)
-        if (*elements)
-            (*elements)->FUN_005ed2c0();
-}
 
 __forceinline void destroy_elements(Class_0073c8d0 **elements, int count)
 {
@@ -346,8 +307,8 @@ extern "C" int __stdcall FUN_0065e790(Class_0073d078 *stream, unsigned length)
 // A character of a font drawn by Windows put in a texture's first image: the
 // bits that are set are this colour. The bits' rows are padded to 4 bytes and
 // go up.
-extern "C" int __stdcall FUN_0065e830(Class_0073ae70 *texture, const BYTE *bits, int x, int y,
-                                      int width, int height, int bits_width, DWORD color)
+int Type_0065de70::FUN_0065e830(Class_0073ae70 *texture, const BYTE *bits, int x, int y, int width,
+                                int height, int bits_width, DWORD color)
 {
     texture->field_8++;
     int at = texture->image(0, 0, 0);
@@ -465,57 +426,6 @@ Class_0073c8bc *Class_0073c8bc::FUN_0065ee70(unsigned flags)
 }
 
 // MFC's SetSize of the three arrays, out of line
-struct NoSlot {
-    int field_0;
-};
-
-template <class A, class S>
-__forceinline void set_size(A *array, int new_size, int grow_by, int release, S *)
-{
-    if (grow_by != -1)
-        array->field_10 = grow_by;
-    if (new_size == 0 && release) {
-        if (array->field_4) {
-            destroy_elements(array->field_4, array->field_8);
-            FUN_0071e2bc(array->field_4);
-            array->field_4 = 0;
-        }
-        array->field_8 = array->field_c = 0;
-        return;
-    }
-    if (!array->field_4) {
-        array->field_4 = (typename A::Element **)FUN_006f32e0(new_size * sizeof(S));
-        construct_elements((S *)array->field_4, new_size);
-        array->field_8 = array->field_c = new_size;
-    } else if (new_size <= array->field_c) {
-        if (new_size > array->field_8)
-            construct_elements((S *)&array->field_4[array->field_8], new_size - array->field_8);
-        else if (array->field_8 > new_size)
-            destroy_elements(&array->field_4[new_size], array->field_8 - new_size);
-        array->field_8 = new_size;
-    } else {
-        int grow = array->field_10;
-        if (grow == 0) {
-            grow = array->field_8 / 8;
-            grow = grow < 4 ? 4 : grow > 1024 ? 1024 : grow;
-        }
-        int new_room = new_size < array->field_c + grow ? array->field_c + grow : new_size;
-        S *data = (S *)FUN_006f32e0(new_room * sizeof(S));
-        memcpy((void *)data, array->field_4, array->field_8 * sizeof(S));
-        construct_elements(&data[array->field_8], new_size - array->field_8);
-        FUN_0071e2bc(array->field_4);
-        array->field_4 = (typename A::Element **)data;
-        array->field_8 = new_size;
-        array->field_c = new_room;
-    }
-}
-
-struct SoundSlot {
-    SoundSlot() : field_0(0) {}
-
-    Sound *field_0;
-};
-
 void Class_0073c8c0::FUN_00668e80(int size, int grow, int release)
 {
     set_size(this, size, grow, release, (NoSlot *)0);

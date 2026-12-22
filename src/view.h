@@ -15,6 +15,10 @@ public:
     int FUN_0065af10(Class_0073a940 *level, const char *name);
     void FUN_0065aff0(Class_0073a940 *level);       // to a level, and the middle of it
     void FUN_0065b060(int x, int y, int at_once);   // to a place in its level
+    Class_0073c824 *FUN_0065adb0(unsigned flags);   // slot 0: the deleting destructor, which
+                                                    // takes its record away
+
+    static const Vftable vftable;
 
     int field_8;                        // its record's index in DAT_009dc7e0
     Type_006fe590 field_c;              // its name
@@ -37,6 +41,7 @@ public:
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
 };
+extern "C" Class_0073c748 DAT_00a3d1a0;
 
 // A view (0x30 bytes; vtable 0x73c828, one slot; constructor 0x65b080)
 class Class_0073c828 {
@@ -82,7 +87,9 @@ struct Type_005fb9b0 {
     BYTE unknown_80[0x84 - 0x80];
     int field_84;                       // the layer it looks at: 0 the surface, else the tunnels
     int field_88;                       // its level's index in DAT_00767aac
-    BYTE unknown_8c[0xcc - 0x8c];
+    BYTE unknown_8c[0xc0 - 0x8c];
+    Class_0073d150 *field_c0;           // counted, or 0
+    BYTE unknown_c4[0xcc - 0xc4];
 };
 
 // The cameras' records (vtable 0x73aec8; the array at DAT_009dc7e0, which
@@ -95,6 +102,19 @@ public:
     virtual Class_0073aec8 *FUN_005fd000(unsigned flags);  // the deleting destructor
 
     void FUN_005fcc20(int size, int grow, int release);     // MFC's SetSize
+
+    // MFC's RemoveAt with a count of one, inline
+    __forceinline void remove_at(int index)
+    {
+        int move = field_8 - (index + 1);
+        Type_005fb9b0 *gone = &field_4[index];
+        for (int count = 1; count--; gone++)
+            if (gone->field_c0)
+                gone->field_c0->give_up();
+        if (move)
+            memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
+        field_8--;
+    }
 
     Type_005fb9b0 *field_4;             // the records
     int field_8;                        // how many
