@@ -15,6 +15,7 @@
 #include "level.h"
 
 class Class_00733b90;
+class Class_00739eac;
 class Class_0073a940;
 class Class_0072dd94;
 
@@ -82,6 +83,7 @@ public:
                                         // 0x5729e0 allows
     Class_00733b90 *FUN_004729f0();     // its part in the mission, or 0
     Class_00733b90 *FUN_00472a20();     // its part in the base, or 0
+    void FUN_00472a50(Class_00739eac *parts);   // its other parts, those 0x5729e0 allows
     void FUN_00472e40(Class_007398f0 *transport);   // its transport (+0x158) set, held
     int FUN_00472f60(Class_00730aec *object);   // whether the transport is on its way
                                         // to or from the object's level
@@ -694,6 +696,33 @@ inline int player_count()
 // The names of two of the diplomacy natives, for their errors
 extern "C" const char DAT_00749a8c[];   // SetEnemy
 extern "C" const char DAT_00749a98[];   // SetNeutral
+
+// An array of a player's parts (0x14 bytes; vtable 0x739eac), which
+// 0x472a50 fills
+class __declspec(novtable) Class_00739eac {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_00739eac *FUN_0055ae10(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    __forceinline Class_00739eac *empty()   // the constructor, inline
+    {
+        set_vftable(this, &vftable);
+        field_4 = 0;
+        field_10 = 0;
+        field_c = 0;
+        field_8 = 0;
+        return this;
+    }
+
+    Class_00733b90 **field_4;           // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
 
 // A part's player's number
 static inline int number_of(const Class_00733b90 *player)

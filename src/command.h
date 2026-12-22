@@ -183,4 +183,61 @@ inline Class_0072dd94 *make_command(WORD type)
     return command ? command->FUN_00455b50(type) : 0;
 }
 
+// The key a command has in the interface, by its number
+extern "C" WORD DAT_0075e91c[];
+
+// A command in a menu (0x28 bytes; destructor 0x47ae00, inline where one is
+// made)
+struct Type_0047ae00 {
+    int field_0;                        // the command
+    int field_4;
+    int field_8;
+    int field_c;                        // these three 0
+    int field_10;                       // 1
+    Type_006fe590 field_14;             // its name
+    int field_18;                       // its parameter: a level's number, for one
+    Type_006fe590 field_1c;             // empty
+    int field_20;                       // its key
+    Type_006fe590 field_24;             // what it does, if there's a text for it
+
+    __forceinline Type_0047ae00(int command, const char *name, const char *description,
+                                int parameter)
+    {
+        field_14.init();
+        field_1c.init();
+        field_24.init();
+        field_0 = command;
+        field_4 = 0;
+        field_8 = 0;
+        field_c = 0;
+        field_10 = 1;
+        DAT_00757544(&field_14, name);
+        field_18 = parameter;
+        field_20 = DAT_0075e91c[field_0];
+        if (description)
+            DAT_00757544(&field_24, description);
+    }
+    __forceinline ~Type_0047ae00()
+    {
+        field_24.release();
+        field_24.field_0 = 0;
+        field_1c.release();
+        field_1c.field_0 = 0;
+        field_14.release();
+        field_14.field_0 = 0;
+    }
+};
+
+// The commands an object offers: an array of theirs
+struct Type_00477e30 {
+    void FUN_00477e30(const Type_0047ae00 &entry);  // one added; if the command is there
+                                        // already, the two made one
+
+    int field_0;                        // a vtable's address: nothing here calls through it
+    Type_0047ae00 *field_4;             // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
 #endif

@@ -244,11 +244,14 @@ def resolve(name: str, imports: dict[str, int], named: dict[str, int]) -> int | 
     """The original's address for an undefined COFF symbol, or None."""
     if name.startswith("__imp_"):
         return imports.get(fcompare.plain(name[6:]))
+    if name == "__except_list":     # a __try's link at fs:[0]: the CRT's own is absolute, 0
+        return 0
     plain = fcompare.plain(name)
     if plain in named:
         return named[plain]
-    # FUN_/DAT_ names, and Class_<vtable>::vftable: the class's vtable itself
-    m = re.search(r"_([0-9a-fA-F]{8})(?:::vftable)?$", plain)
+    # FUN_/DAT_ names (one in several of a class's slots has the slot after it),
+    # and Class_<vtable>::vftable: the class's vtable itself
+    m = re.search(r"_([0-9a-fA-F]{8})(?:_s\d+|::vftable)?$", plain)
     if m:
         a = int(m.group(1), 16)
         if fcompare.IMAGE[0] <= a < fcompare.IMAGE[1]:

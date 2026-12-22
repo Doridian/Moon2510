@@ -14,6 +14,10 @@
 #include "part.h"
 
 class Class_0072dd94;
+class Class_00732688;
+
+// By tile, y first: bit 15 a transport's over it
+extern "C" WORD DAT_007e80a0[256][256];
 
 // Their base (0x108 bytes, kind 0x40101; constructor 0x553f00). The tile one
 // is over has bit 15 of DAT_007e80a0's.
@@ -124,6 +128,11 @@ public:
     int FUN_00554840(Class_0073d078 *stream);   // slot 1: read
     int FUN_00554a90(Class_0073d078 *stream);   // slot 2: written
     void FUN_00554c30();                // slot 14
+    int FUN_00555100(int a);            // slot 40: a tick
+    // Sent with a building's entry to stand at a tile, for a building or 0; the four are
+    // its own values (0x42d920). How many went: 3 or 1, or 0 where it can't stand
+    int FUN_00555b30(int x, int y, int direction, int entry, Class_0072c744 *from,
+                     int a, int b, int c, int d);
     void FUN_00554d60();                // slot 61: destroyed: ordered again, the others off
     int FUN_00555a50();                 // whether the building can stand where it's to
     void FUN_005561f0(const Type_004127b0 *position, const BYTE *angles,
@@ -131,11 +140,45 @@ public:
     void FUN_005562e0(const Type_004127b0 *position, const BYTE *angles);   // slot 363: moved
 
     // Its light let go of; none is the null object
-    __forceinline void drop_light(Class_0073d150 *none)
+    __forceinline void drop_light(Class_0073d150 *const &none)
     {
         if (field_120)
             field_120->FUN_00417250();
         clear(field_120, none);
+    }
+
+    // Moved to this one's height, as this one goes
+    __forceinline void level_with(Class_00738d7c *other)
+    {
+        if (other) {
+            Type_004127b0 position(other->field_28.field_0, other->field_28.field_2,
+                                   field_28.field_4);
+            other->FUN_005541d0(&position, &other->field_2e);
+        }
+    }
+
+    // Up again without it, at twice the speed
+    __forceinline void go()
+    {
+        FUN_005543b0();
+        field_100 = field_10[0x7c / 4] * 2;
+        field_108 = 3;
+    }
+
+    // Its player told: whether the building stands
+    __forceinline void told(int stands)
+    {
+        Class_0072c744 *from = field_114;
+        int entry = field_124->field_c;
+        FUN_00477690()->FUN_004ce330(stands, field_130, field_134, 0, field_138, entry, from);
+    }
+
+    // And the AI
+    __forceinline void told_ai()
+    {
+        int from = (int)field_114;
+        int entry = field_124->field_c;
+        FUN_00477690()->FUN_004cc8e0(field_130, field_134, 0, field_138, entry, from);
     }
 
     // Off, with another, after a time
@@ -150,20 +193,21 @@ public:
         field_12c = ticks;
     }
 
-    int field_108;                      // its state: 3 off, 4 helping another (0x5561f0)
-    int field_10c;
+    int field_108;                      // its state: 1 down, 2 there, 3 off, 4 helping
+                                        // another (0x5561f0)
+    int field_10c;                      // whether it was ordered from a building
     int field_110;                      // 1 the one that has the building's order
     Class_0072c744 *field_114;          // the building it was ordered from, held
     Class_00738d7c *field_118;          // the two others, held
     Class_00738d7c *field_11c;
     Class_0072c21c *field_120;          // its light, held
     Class_0072c744 *field_124;          // the building it puts up, held
-    int field_128;
-    int field_12c;
+    int field_128;                      // whether that's near enough to the ground
+    int field_12c;                      // the height it stands at
     int field_130;                      // where that stands: its tile
     int field_134;
     int field_138;                      // and its heading
-    int field_13c;
+    int field_13c;                      // and four values for one of kind 0x1b (0x42d920)
     int field_140;
     int field_144;
     int field_148;
@@ -185,18 +229,96 @@ public:
     void FUN_00557350();                // slot 291: on the map: its tile's bits
     void FUN_00557420(int a);           // slot 16: off the map
     void FUN_00557520();                // slot 14
+    void FUN_005575b0(Class_0073a940 *level);   // slot 15: a level going
     void FUN_00557840();                // slot 61: destroyed, with its vehicles
     int FUN_00557920(Class_0072dd94 *command);  // slot 346: a command given
     void FUN_005588d0(Type_004127b0 *position, int *heading);   // slot 330: where it is
     void FUN_00558900(Class_0072c744 *building);    // put at a building of kind 0x1d
     int FUN_005589d0();                 // whether it can take another vehicle on
     int FUN_00558a00();                 // its entry's values 0x8c and 0x90 apart
+    void FUN_00558a20(Class_00732688 *vehicle); // one of its vehicles put down and
+                                        // sent to +0x144
     int FUN_00558b70();                 // on its way (its slot 40 having returned 1)
     void FUN_00558cf0(Class_0072dd94 *command);     // the commands 0x111 (off, with its
                                         // vehicles) and 0x112 (to another level)
 
     void FUN_0055a0a0(Class_00733b90 *part);    // given to another part, its vehicles too
     void FUN_0055ac10();
+    int FUN_00557ac0(int a);            // slot 40: a tick
+    void FUN_00558ef0(Type_00477e30 *menu);    // slot 361: its commands added to a menu
+    int FUN_0055a150();                 // a tick down to its place: whether it isn't there yet
+    int FUN_0055a2b0();                 // and up and away
+    int FUN_0055a4a0(Class_0073d150 **object);  // the next vehicle waiting for it, held:
+                                        // whether there's one
+    void FUN_0055a720();                // to another tile, as others wait lower here
+
+    // The next vehicle waiting for it, or 0
+    __forceinline Class_0073d150 *waiting_one()
+    {
+        Class_0073d150 *found = 0;
+        if (FUN_0055a4a0(&found)) {
+            Class_0073d150 *object = found;
+            let_go(found);
+            return object;
+        }
+        FUN_00497010(&found);
+        return 0;
+    }
+    // Its fourth animation from one frame to another, a frame a tick: by the
+    // first's place among its parameters, with the other after it
+    __forceinline void run(int first)
+    {
+        int from = field_10[first];
+        int to = field_10[first + 1];
+        if (to > from) {
+            field_11c = 1;
+            field_118 = to - from;
+        } else {
+            field_11c = -1;
+            field_118 = from - to;
+        }
+        set_frame(3, from);
+    }
+    // A frame of it
+    __forceinline void step()
+    {
+        --field_118;
+        set_frame(3, field_11c + field_3c[3]);
+    }
+    // Its tile's bits under its lowest (+0x108) set, and cleared
+    __forceinline void take_tile()
+    {
+        if (field_108 != -1) {
+            field_10c = field_108 - 1;
+            if (field_10c != -1) {
+                for (int bit = field_10c; bit >= 0; bit--) {
+                    int y = field_28.tile_y();
+                    int x = field_28.tile_x();
+                    DAT_007e80a0[y][x] |= 1 << bit;
+                }
+            }
+        }
+    }
+    __forceinline void leave_tile()
+    {
+        if (field_10c != -1) {
+            for (int bit = field_10c; bit >= 0; bit--) {
+                int y = field_28.tile_y();
+                int x = field_28.tile_x();
+                DAT_007e80a0[y][x] &= ~(1 << bit);
+            }
+            field_10c = -1;
+        }
+        field_10c = -1;
+    }
+    // Both of what it holds under it taken off
+    __forceinline void take_off()
+    {
+        if (FUN_005463a0_s33(0))
+            FUN_005463a0_s35(0);
+        if (FUN_005463a0_s33(1))
+            FUN_005463a0_s35(1);
+    }
 
     int waiting() { return field_110 == 1 || field_110 == 4; }
     int leaving() { return field_110 == 3 || field_110 == 5; }
@@ -206,11 +328,13 @@ public:
     int field_10c;                      // the highest set, from 0; -1 none
     int field_110;                      // its state: 1 waiting in a level, 2 to 5 on its
                                         // way (0x558cf0, the commands 0x111 and 0x112)
-    int field_114;
-    int field_118;
-    BYTE field_11c;
+    int field_114;                      // the ticks left of states 0 and 5
+    int field_118;                      // the frames its fourth animation has to run
+    signed char field_11c;              // and which way: 1 or -1
     BYTE unknown_11d[3];
-    int field_120;                      // what it does in states 3 and 4
+    int field_120;                      // what it does in state 3: 0 and 1 its third animation
+                                        // on and back, 2 full, 3 looking for a vehicle, 4 to
+                                        // 6 taking it on; and in state 4: 7 to 10 one out
     Class_0072dd94 *field_124;          // a command to follow then, held
     Class_00733b90 *field_128;          // the part whose level it's going to (0x558cf0)
     Class_00733c50 field_12c;           // its vehicles

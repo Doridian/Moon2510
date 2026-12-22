@@ -245,8 +245,6 @@ static __forceinline void delete_array(Class_0072cd60 *array)
     array->FUN_00439280(1);
 }
 
-extern "C" void __stdcall FUN_0041a4c0(int x, int y, int a, Type_004127b0 *point);
-
 // 0x44a6b0 and 0x478ae0's: the low half 0, or 1 while b isn't 0
 extern "C" unsigned __stdcall FUN_0042ff60(unsigned a, int b);
 
@@ -388,7 +386,12 @@ public:
     void FUN_004180b0();
     void FUN_00417d00();
     void FUN_00418d50(int x, int y, int layer, int direction, int a);
+    void FUN_0041a4c0(int x, int y, int a, Type_004127b0 *point);   // a tile's middle
+    int FUN_0041a4f0(int x, int y, int direction);  // the height it would stand at there
+    void FUN_0041a5c0(const Type_004127b0 *position, const BYTE *angles, int height);
+                                        // hung from a transport, to stand at the height
     void FUN_0041a7a0(int a);
+    void FUN_0041ad80(int x, int y, int direction);     // set down there
     void FUN_0041aef0(int a, int b);
     void FUN_0041b270(const Type_004127b0 *position, const BYTE *directions);
     void FUN_0041b8b0();                // put on the map: switched on if it can be

@@ -39,6 +39,9 @@ extern "C" Class_0073a940 *DAT_00767abc;
 // 12 on what stands there
 extern "C" DWORD DAT_008dc8a0[256][256];
 
+// Whether two sets of kinds have one in common (src/production.cpp)
+extern "C" int __stdcall FUN_0052c2c0(unsigned a, unsigned b);
+
 static __forceinline void clear(Type_004127b0 &position)
 {
     position.field_0 = 0;
@@ -862,4 +865,110 @@ void Class_0073832c::FUN_00551060(Class_00730aec *part, BYTE *a, BYTE *b)
 void Class_0073832c::FUN_00551080(Class_00730aec *part, Type_004127b0 *position)
 {
     field_38->FUN_005e4480_s31(this, position);
+}
+
+int Class_0073832c::FUN_00550920(int a)
+{
+    switch (field_70) {
+    case 0: {
+        int frame = field_3c[2] + 1;
+        if (frame > field_14->frames(2) / 2) {
+            field_70 = 1;
+            break;
+        }
+        show_frame(this, frame);
+        break;
+    }
+    case 1:
+        if (field_84-- > 0)
+            break;
+        FUN_004778a0(4);
+        field_70 = 2;
+        if ((field_78 & 1) && (field_78 & 2)) {
+            BYTE number = (BYTE)static_cast<Class_0072b6fc *>(field_58)->FUN_0040d390(this);
+            Class_00730aec *old = FUN_005463a0(0);
+            if (old)
+                FUN_00630160(old, -1);
+            Class_00730aec *weapon = (Class_00730aec *)FUN_00475550(field_7c, 0, 0);
+            FUN_00667c90(weapon, -1, 0);
+            weapon->FUN_00547ac0(number);
+            Class_00730aec *second = (Class_00730aec *)FUN_00475550(field_80, 0, 0);
+            weapon->FUN_00667c90(second, -1, 0);
+            second->FUN_00547ac0(number + 1);
+            release(second);
+            release(weapon);
+        } else if (field_78 & 1) {
+            Class_00730aec *second = 0;
+            Class_00730aec *old = FUN_005463a0(0);
+            if (old) {
+                if (old->FUN_005463a0(0)) {
+                    second = old->FUN_005463a0(0);
+                    if (second)
+                        ++second->field_8;
+                }
+                FUN_00630160(old, -1);
+            }
+            Class_00730aec *weapon = (Class_00730aec *)FUN_00475550(field_7c, 0, 0);
+            FUN_00667c90(weapon, -1, 0);
+            weapon->FUN_00547ac0(static_cast<Class_0072b6fc *>(field_58)->FUN_0040d390(this));
+            if (second) {
+                const DWORD *fits = second->field_10;
+                const DWORD *takes = weapon->field_10;
+                if (FUN_0052c2c0(takes[0x40 / 4], fits[0x3c / 4]))
+                    weapon->FUN_00667c90(second, -1, 0);
+            }
+            release(weapon);
+            release(second);
+        } else if (field_78 & 2) {
+            Class_00730aec *on = FUN_005463a0(0);
+            if (on) {
+                if (on->FUN_005463a0(0))
+                    on->FUN_00630160(on->FUN_005463a0(0), -1);
+                Class_00730aec *second = (Class_00730aec *)FUN_00475550(field_7c, 0, 0);
+                on->FUN_00667c90(second, -1, 0);
+                second->FUN_00547ac0(static_cast<Class_0072b6fc *>(field_58)->FUN_0040d390(this) + 1);
+                release(second);
+            }
+        } else {
+            Class_00730aec *old = FUN_005463a0(0);
+            if (old)
+                FUN_00630160(old, -1);
+        }
+        break;
+    case 2: {
+        int frame = field_3c[2] + 1;
+        if (frame < field_14->frames(2)) {
+            show_frame(this, frame);
+            break;
+        }
+        Class_00730aec *self = this;
+        if (self)
+            ++self->field_8;
+        if (field_58)
+            static_cast<Class_0072b6fc *>(field_58)->FUN_004157b0();
+        Class_00730aec *weapon = FUN_005463a0(0);
+        if (weapon) {
+            ++weapon->field_8;
+            FUN_00630160(weapon, -1);
+            Class_00730aec *on = field_38;
+            if (on)
+                ++on->field_8;
+            on->FUN_00630160(this, field_74);
+            on->FUN_00667c90(weapon, field_74, 0);
+            release(on);
+        } else {
+            Class_00730aec *on = field_38;
+            if (on)
+                ++on->field_8;
+            on->FUN_00630160(this, field_74);
+            release(on);
+        }
+        Class_00730aec *owner = field_58;
+        FUN_0045e630()->FUN_004cdbb0(static_cast<Class_0072b6fc *>(owner), 2);
+        release(weapon);
+        release(self);
+        return 0;
+    }
+    }
+    return 1;
 }

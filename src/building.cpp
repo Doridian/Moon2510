@@ -1407,7 +1407,7 @@ unsigned __stdcall FUN_0042ff60(unsigned a, int b)
 }
 
 // The middle of a tile
-void __stdcall FUN_0041a4c0(int x, int y, int a, Type_004127b0 *point)
+void Class_0072c744::FUN_0041a4c0(int x, int y, int a, Type_004127b0 *point)
 {
     point->field_0 = (x << 8) + 0x80;
     point->field_2 = (y << 8) + 0x80;
