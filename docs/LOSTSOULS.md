@@ -408,3 +408,8 @@ and drives off, and the computer builds its base. Each was played twice, for
 every tick, also after a save is loaded, and a skirmish on Xvfb agrees with one
 in gamescope. Two saves of one game differ only in addresses and one or two
 other bytes, as in the first game.
+
+With 6,848 functions ours and with the original's (all but the clock's
+fixes), the five agree in every tick, also after the loads, and the saves
+differ as two runs of the original's do. The games call 2,602 of the 6,848;
+the others have only been run by equivcheck, or match.
