@@ -28,6 +28,8 @@ extern "C" void __stdcall FUN_00475ff0(unsigned kind, int weapon, int b, Class_0
 // A mesh held: let go of
 struct Type_005247f0 {
     void FUN_005247f0();
+
+    Class_0073ae94 *field_0;
 };
 
 // An array's elements made, and unmade (the compiler's helpers)
@@ -35,6 +37,12 @@ extern "C" void __stdcall FUN_00401000(void *elements, unsigned size, int count,
                                        void (Type_00537590::*make)());
 extern "C" void __stdcall FUN_00404870(void *elements, unsigned size, int count,
                                        void (Type_005247f0::*unmake)());
+
+void Type_005247f0::FUN_005247f0()
+{
+    if (field_0)
+        field_0->FUN_005efa20();
+}
 
 // The guards of the functions' own static strings, and arrays
 extern "C" BYTE DAT_00780cf4, DAT_00780c5c, DAT_00780c70, DAT_00780d2c;
