@@ -421,8 +421,10 @@
 00430150	Class_0072c744::FUN_00430150	equiv	one AND made on the byte (dl) instead of the whole register
 004303b0	Class_0072c744::FUN_004303b0	match
 00430400	Class_0072c744::FUN_00430400	match
+00430770	Class_0072c744::FUN_00430770	equiv	8168 lays the angle's arms out otherwise and keeps the footprint in a register; the same calls
 00430ba0	Class_0072c744::FUN_00430ba0	match
 00430d00	Class_0072c744::FUN_00430d00	match
+00430d10	Class_0072c744::FUN_00430d10	equiv	8168 has the inline SetSize's arms with other registers; the same calls and stores
 004310b0	Class_0072c744::FUN_004310b0	match
 00431170	Class_0072c744::FUN_00431170	match
 00431220	Class_0072c744::FUN_00431220	match
@@ -446,6 +448,8 @@
 00433270	Class_0072c744::FUN_00433270	equiv	8168 keeps the element's offset otherwise; the same calls; an argument that isn't read differs
 00433760	Class_0072c744::FUN_00433760	equiv	registers and stack slots: the cost reloaded into eax and compared in memory, where the original loads both
 00433ad0	Class_0072c744::FUN_00433ad0	match
+00433cb0	FUN_00433cb0	equiv	8168 keeps the edges and the tile in other registers and lays the ends out otherwise; the same tile found
+004341e0	Class_0072c744::FUN_004341e0	equiv	9044 joins the five ends that store the tile otherwise; the same tile found
 00434580	Class_0072c744::FUN_00434580	match
 00434600	Class_0072c744::FUN_00434600	match
 00434680	Class_0072c744::FUN_00434680	match
