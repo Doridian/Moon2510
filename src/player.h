@@ -724,6 +724,7 @@ extern "C" int __stdcall FUN_004c8120(WORD bits);
 
 // What a unit takes of the military units limit (__stdcall)
 extern "C" int __stdcall FUN_004cba20(Class_0072b6fc *unit);
+extern "C" int __stdcall LS_004cc3f0(Class_0072b6fc *unit);    // the same, or 0 for one that isn't counted
 
 // The players, by number (FUN_0046fe00 reads their bits, +0x30, and masks)
 extern "C" Class_00730a1c *DAT_00767a6c[16];

@@ -171,7 +171,7 @@ void Class_00730a1c::FUN_0046d0d0(Class_0073a940 *level, int b)
         Class_00733c50 **units = field_8[0]->FUN_004cd390();
         i = -1;
         while (List<Inline>::next_live(*units, i))
-            used += FUN_004cba20((Class_0072b6fc *)(*units)->field_4[i]);
+            used += LS_004cc3f0((Class_0072b6fc *)(*units)->field_4[i]);
         Class_0072bcd4 **buildings = field_8[0]->FUN_004cb610();
         i = -1;
         while (List<Inline>::next_live(*buildings, i)) {
@@ -180,7 +180,7 @@ void Class_00730a1c::FUN_0046d0d0(Class_0073a940 *level, int b)
                 Class_0073d150 *vehicle =
                     ((Class_0072c744 *)(*buildings)->field_4[i])->FUN_0042ed70();
                 if (vehicle)
-                    used += FUN_004cba20((Class_0072b6fc *)vehicle);
+                    used += LS_004cc3f0((Class_0072b6fc *)vehicle);
             }
         }
         if (used > 0)
