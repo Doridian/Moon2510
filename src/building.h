@@ -53,7 +53,7 @@ struct Type_00417cb0 {
     int field_e4;                       // what one of its kind gives (0x4203c0)
     unsigned field_e8;                  // how far it reaches, in tiles (0x420680)
     unsigned field_ec;                  // and as a source (0x4204b0)
-    BYTE unknown_f0[0xf4 - 0xf0];
+    int field_f0;                       // what one of kind 4 gives (0x586280)
     unsigned field_f4;                  // bits: 1, 0x10 and 0x20 by 0x423850, 0x4239c0
                                         // and 0x423a00
     int field_f8;                       // the ticks between its loads (0x423730)

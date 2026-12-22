@@ -974,7 +974,7 @@ public:
     void FUN_004c1560(int entry, int number);
     void FUN_004c1820(int which);       // one of the two scripts of its own
     void FUN_004c19a0(GUID *id);        // the script's id, or 0
-    void FUN_004c2820(int a);           // each one's slot 346
+    void FUN_004c2820(Class_0072dd94 *command);     // each one's slot 346
     Class_0072b6fc *FUN_004c2f70();     // the unit at +0x128
     void FUN_004c2eb0(int *hp, int *max_hp, int *count, int *ammo);
     int FUN_004c37c0(int index);        // whether a unit is in its place

@@ -911,10 +911,10 @@ void Class_00733594::FUN_004c2230(Class_0072dd94 *command, int b)
     Class_0072b6fc::FUN_0040e4b0(command, b);
 }
 
-void Class_00733594::FUN_004c2820(int a)
+void Class_00733594::FUN_004c2820(Class_0072dd94 *command)
 {
     for (int i = 0; i < field_114.field_8; ++i)
-        field_114.field_4[i].field_0->FUN_005463a0_s346((Class_0072dd94 *)a);
+        field_114.field_4[i].field_0->FUN_005463a0_s346(command);
 }
 
 void Class_00733594::FUN_004c2d70(int on, int told)

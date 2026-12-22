@@ -15,6 +15,9 @@
 class Class_00733594;
 class Class_0073d078;
 
+// Arrays' bases' vtable, stored by their destructors
+class Class_0072b374 { public: static const Vftable vftable; };
+
 // The arrays' root, known by its vtable: their destructors end with it
 struct Class_0072b394 {
     static const Vftable vftable;
@@ -40,6 +43,8 @@ public:
 
     Class_00733c60 *FUN_004d2140();     // the constructor: empty
 
+    void FUN_0058f3e0();                // the destructor, out of line
+
     static const Vftable vftable;
 
     void FUN_0056cee0(int size, int grow, int release);     // Class_0072bcd4's
@@ -48,6 +53,11 @@ public:
     int field_8;                        // how many
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
+};
+
+// The vehicles' array as a destructor leaves it first (vtable 0x733ca0)
+struct Class_00733ca0 {
+    static const Vftable vftable;
 };
 
 // An element let go of: its object released, out of line (__thiscall on the
@@ -357,6 +367,8 @@ public:
     // given back at 0
     void FUN_00416040(int size, int grow, int release);
 
+    void FUN_00544610();                // the destructor, out of line
+
     typedef Type_004127b0 Element;
     void set_size(int size)
     {
@@ -388,6 +400,9 @@ public:
     virtual int FUN_004159c0(Class_0073d078 *stream);   // read from a stream
     virtual int FUN_00474150(Class_0073d078 *stream);   // written to one
     virtual Class_0073ab50 *FUN_005791a0(unsigned flags);  // the deleting destructor
+
+    void FUN_0058ed40();                // the destructor, out of line
+    Class_0073ab50 *FUN_0058fb30(unsigned flags);   // the template's deleting destructor
 
     static const Vftable vftable;
 

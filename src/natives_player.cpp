@@ -11,6 +11,7 @@
 #include "levels.h"
 #include "mission.h"
 #include "script.h"
+#include "ai.h"
 
 // The natives' names, the original's strings, which their reports give
 extern "C" const char DAT_00749aa4[];   // AddMoney
@@ -31,9 +32,7 @@ extern "C" const char DAT_00749c18[];   // GetStartingPointX
 extern "C" const char DAT_00749c2c[];   // GetStartingPointY
 extern "C" const char DAT_00749e74[];   // ChooseEnemy
 extern "C" const char DAT_00749b68[];   // SetAlly
-extern "C" const char DAT_007498a8[];   // AIEnableFeatures
 
-extern "C" int DAT_00749874;            // AIEnableFeatures does nothing while it's 0
 extern "C" const char DAT_00749e20[];   // GetNumber
 extern "C" const char DAT_00749e6c[];   // GetRace
 
@@ -445,7 +444,6 @@ extern "C" void __stdcall FUN_0058d400(Class_00733b90 *player, int index)
 
 extern "C" const char DAT_00749d80[];   // Defeat
 extern "C" const char DAT_00749d88[];   // the key of the text Defeat shows its own player
-extern "C" const char DAT_00749d64[];   // the key of the text Defeat shows the others
 extern "C" int DAT_00745420;            // 2: Defeat shows its text with 0x699970
 extern "C" void __stdcall FUN_006958c0(int a);
 extern "C" void __stdcall FUN_00699970(const char *text);
@@ -486,9 +484,6 @@ extern "C" void __stdcall Defeat(Class_00733b90 *player)
     } else
         ReportScriptError_V(DAT_00749d80, player);
 }
-
-extern "C" const char DAT_007498c8[];   // the AI players' scripts' directory
-extern "C" const char DAT_00745498[];   // the scripts' extension
 
 // The player's AI given a script, by its name, to run
 extern "C" void __stdcall SetAIScript(Class_00733b90 *player, const char *name)

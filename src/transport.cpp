@@ -839,7 +839,7 @@ int Class_00738d7c::FUN_00555b30(int x, int y, int direction, int entry, Class_0
     if (!FUN_00555a50()) {
         if (from) {
             from->FUN_0041eae0(field_130, field_134);
-            FUN_00477690()->FUN_004cc8e0(x, y, 0, direction, entry, (int)from);
+            FUN_00477690()->FUN_004cc8e0(x, y, 0, direction, entry, from);
         } else if (field_124->field_fc != 0x1b && field_124->field_10[0x7c / 4] != 0x1b) {
             FUN_00477690()->FUN_004cc8e0(x, y, 0, direction, entry, 0);
         }

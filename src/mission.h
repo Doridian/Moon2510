@@ -118,7 +118,7 @@ struct Type_005718c0 {
     unsigned field_10;                  // the bits the natives match against a mask
     int field_14;
     int field_18;
-    BYTE unknown_1c[4];
+    int field_1c;
     int field_20[7];                    // times from its level to another, and from the
                                         // fourth 0x571ec0's (0x472e90 indexes them as one)
 };
@@ -143,6 +143,64 @@ extern "C" Type_005718c0 *DAT_009d091c;
 extern "C" int DAT_009d0920;
 // The entry of each level but the base's, by the level's index less one
 extern "C" int DAT_009d0930[3];
+
+// An element with its constructor (0x573410) and destructor (0x573450)
+struct TableEntry : public Type_005718c0 {
+    __forceinline TableEntry()
+    {
+        start(field_0);
+        start(field_4);
+        start(field_8);
+    }
+    __forceinline ~TableEntry()
+    {
+        end(field_8);
+        end(field_4);
+        end(field_0);
+    }
+
+    TableEntry *FUN_00573410();
+    void FUN_00573450();
+    TableEntry *FUN_005734b0(unsigned flags);   // the deleting destructor
+    TableEntry *FUN_00573530(const TableEntry *other);  // operator =
+
+    static __forceinline void start(Type_006fe590 &string)
+    {
+        string.field_0 = 0;
+        string.init();
+    }
+    static __forceinline void end(Type_006fe590 &string)
+    {
+        string.release();
+        string.field_0 = 0;
+    }
+};
+
+static inline void destruct_elements(TableEntry *elements, int count)
+{
+    for (; count--; elements++)
+        elements->~TableEntry();
+}
+
+// The table's class's base (0x14 bytes; vtable 0x73aa4c; the shape of MFC's
+// CArray)
+class Class_0073aa4c {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_0073aa4c *FUN_00573360(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    void FUN_00573000(int size, int grow, int release);     // MFC's SetSize
+
+    typedef TableEntry Element;
+    Element *field_4;                   // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
 
 // Bits of an entry set or cleared, if there's one at the index: inline in
 // the flag 1 natives

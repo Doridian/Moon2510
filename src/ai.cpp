@@ -139,15 +139,21 @@ void Class_0073aaa8::FUN_00577ff0(int size, int grow, int release)
 // How many there are, and the step, before the elements, read; what the
 // array held is given back
 template <class A>
-static __forceinline void read_start(A *array, Class_0073d078 *stream, int &count)
+static __forceinline void read_start(A *array, Class_0073d078 *stream, int &count, int &grow)
 {
     count = 0;
-    int grow = 0;
+    grow = 0;
     read_word(stream, &count);
     read_word(stream, &grow);
     if (grow != -1)
         array->field_10 = grow;
     array_remove_all(array);
+}
+template <class A>
+static __forceinline void read_start(A *array, Class_0073d078 *stream, int &count)
+{
+    int grow;
+    read_start(array, stream, count, grow);
 }
 
 int Class_0073aac8::FUN_00577060(Class_0073d078 *stream)
@@ -318,6 +324,19 @@ int Class_0073aa88::FUN_00577a80(Class_0073d078 *stream)
         FUN_00476ea0(stream, (int *)&entry.field_0);
         read_word(stream, &entry.field_4);
         read_word(stream, &entry.field_8);
+        add(this, entry);
+    }
+    return 1;
+}
+
+int Class_0073ab70::FUN_0058ebd0(Class_0073d078 *stream)
+{
+    int count, grow;
+    read_start(this, stream, count, grow);
+    for (int i = 0; i < count; i++) {
+        Element entry;
+        read_word(stream, &entry.field_4);
+        read_word(stream, &entry.field_0);
         add(this, entry);
     }
     return 1;
@@ -897,6 +916,13 @@ void Class_0073aa64::FUN_00574ea0(Class_00730f78 *group, unsigned id)
     add_inline(&field_70, entry);
 }
 
+// The simulation's generator, inline wherever it's used
+static __forceinline int next_random()
+{
+    DAT_00757134 = DAT_00757134 * 214013 + 2531011;
+    return (DAT_00757134 >> 16) & 0x7fff;
+}
+
 // Three rates of a weapon's entry, by how it fires (+0x78)
 static __forceinline unsigned rate_of(Type_00550230 *values)
 {
@@ -925,8 +951,9 @@ static __forceinline unsigned lasts_of(Type_00550230 *values)
 static __forceinline unsigned slower(Type_00550230 *values)
 {
     unsigned most = value(values, 33);
-    if (value(values, 31) + 1 >= most)
-        most = value(values, 31) + 1;
+    unsigned least = value(values, 31) + 1;
+    if (least >= most)
+        most = least;
     return most;
 }
 static __forceinline unsigned kept_rate_of(Type_00550230 *values)
@@ -1337,6 +1364,40 @@ void Class_0073aa64::FUN_00576f50(Class_0072b6fc *unit, int slot, unsigned *firs
     }
 }
 
+// A weapon for a mask of the player's own, the best by its worth: by chance
+// a little better or worse, and with b one without a part of its own only
+// if there's no other. Its index in the player's, or -1
+int Class_0073aa64::FUN_00576620(unsigned mask, unsigned *worth, int chance, int b)
+{
+    Class_0072cd70 *made = &field_8->FUN_0046dee0()->field_1b4[3];
+    int chosen = -1;
+    *worth = 0;
+    for (int i = 0; i < made->field_8; i++) {
+        if (DAT_00767ac0.field_4.field_4[made->field_4[i] >> 16].field_8 != 2)
+            continue;
+        if (!FUN_0052c2c0(mask, value(values_of(made->field_4[i]), 15)))
+            continue;
+        Type_00550230 *values = values_of(made->field_4[i]);
+        unsigned lasts = lasts_of(values);
+        unsigned rate = rate_of(values);
+        unsigned most = lasts;
+        if (lasts >= 200)
+            most = 200;
+        unsigned kept = kept_rate_of(values);
+        unsigned its_worth = lasts_of(values)
+            + FUN_00573a90(value(values, 26), value(values, 25)) * (most * rate + kept * 200) * 10;
+        if (b && value(values, 27) == 0)
+            its_worth = 1;
+        if (chance)
+            its_worth = its_worth * (next_random() % chance + chance / 2 + 100) / 100;
+        if (its_worth > *worth) {
+            chosen = i;
+            *worth = its_worth;
+        }
+    }
+    return chosen;
+}
+
 int Class_0073aa64::FUN_00577000(int role)
 {
     int id = field_10[role];
@@ -1511,17 +1572,6 @@ void Class_0073ab80::FUN_0058f470(int size, int grow, int release)
 void Class_0073ab60::FUN_0058f7a0(int size, int grow, int release)
 {
     set_size_held(this, field_4, size, grow, release);
-}
-
-Type_0058f070 &Type_0058f070::FUN_0058fff0(const Type_0058f070 &other)
-{
-    hold(field_0, other.field_0);
-    field_4 = other.field_4;
-    field_8 = other.field_8;
-    field_c = other.field_c;
-    hold(field_10, other.field_10);
-    field_14 = other.field_14;
-    return *this;
 }
 
 static __forceinline void clear_position(Type_004127b0 *position)
@@ -1842,9 +1892,6 @@ const char *Class_0073ab3c::FUN_0057b290(int kind)
     }
     return 0;
 }
-
-// What the next building is turned by, 0 to 3 (0x57e240)
-extern "C" BYTE DAT_009da990;
 
 void Class_0073ab3c::FUN_0057adf0(Class_0072b6fc *unit, int x, int y, int entry, int number)
 {
@@ -2252,13 +2299,6 @@ static __forceinline void remove_by_deleting(A *array, int index)
 static __forceinline Class_0073619c *patroller(Class_0073ab3c *ai, int index)
 {
     return (Class_0073619c *)ai->field_70.field_4[index];
-}
-
-// The simulation's generator, inline wherever it's used
-static __forceinline int next_random()
-{
-    DAT_00757134 = DAT_00757134 * 214013 + 2531011;
-    return (DAT_00757134 >> 16) & 0x7fff;
 }
 
 static __forceinline int clamped(int value, int least, int most)
