@@ -88,18 +88,6 @@ static __forceinline int make_artefact(int id, int x, int y, int layer, int numb
     return 1;
 }
 
-// Of the entry with a name: CreateArtefact's
-extern "C" int __stdcall FUN_004165d0(const char *name, int x, int y, int layer, int number,
-                                      int message, int player)
-{
-    if (!name)
-        return 0;
-    int id = DAT_00767ac0.FUN_004ba660(name);
-    if (id == -1)
-        return 0;
-    return make_artefact(id, x, y, layer, number, message, player);
-}
-
 // With an id: the level's, for those to come back (0x568470)
 extern "C" int __stdcall FUN_00416680(int id, int x, int y, int layer, int number, int message,
                                       int player)

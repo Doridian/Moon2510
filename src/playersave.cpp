@@ -464,6 +464,7 @@ int Class_00730a1c::FUN_0046bfa0(Class_0073d078 *stream)
         check(stream, (&field_100)->FUN_00473bc0(stream));
     else
         remove_all(&field_100);
+    FUN_0046a0d0(5);
     return 1;
 }
 

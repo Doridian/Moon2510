@@ -55,8 +55,14 @@
 004c9fb0	004caa10	func	the instructions 65% alike, and 3 of the calls of it in paired functions
 004ce120	004ce750	func	its place in Class_00730f90::FUN_0048f370, which matches
 004cf960	004cfd60	func	its place in EnableSendingToBase, which matches
+004d0190	004d0510	func	its place among Class_00733b90's methods and what it does
+004d02c0	004d0610	func	its place among Class_00733b90 methods and what it does
+004d03f0	004d0710	func	its place among Class_00733b90 methods and what it does
+004d0520	004d0800	func	its place among Class_00733b90 methods and what it does
 004d1fd0	004d2b70	func	the instructions 97% alike, and 2 of the calls of it in paired functions
+004f0c90	004f02e0	func	its caller and its first tests, field by field
 004f1ae0	004f1a00	func	its place in Class_00730f90::FUN_00489820, which matches
+004f2300	004f2260	func	the slot of Class_007341ec and the constants it returns
 005271d0	00528b70	func	the instructions 81% alike, and 1 of the calls of it in paired functions
 005273f0	00528d70	func	the instructions 94% alike, and 1 of the calls of it in paired functions
 005277b0	005290b0	func	the instructions 100% alike, and 1 of the calls of it in paired functions
@@ -89,6 +95,8 @@
 00618a60	00623390	func	the instructions 100% alike, and 7 of the calls of it in paired functions
 00629760	00635430	func	its place in FUN_0051a020, which matches
 0062f630	0054c0a0	func	called at the 12 places in part, building and transport that call it in the first game
+00630a10	0063ddf0	func	its callers, and the look it takes without one
+00630c60	0063e020	func	its place between the making and the value's setter
 00630d40	0063e050	func	its place in FUN_00469bf0, which matches
 006326d0	00640380	func	its place in Class_0073b8b0::FUN_00635070, which matches
 00652db0	00662d80	func	the instructions 100% alike, and 17 of the calls of it in paired functions
@@ -110,7 +118,6 @@
 006fe590	00715ff0	func	452 uses of it in paired functions; 2 others say 007160c0
 006fe660	007160c0	func	326 uses of it in paired functions
 006ff0e0	00716a40	func	its place in Class_0073619c::FUN_005352b0, which matches
-006ff5c0	00716de0	func	its place in FUN_00464b20, which matches
 006ff6a0	00716ea0	func	its place in FUN_00464b20, which matches
 00700030	00718370	func	its place in Class_0073d17c::FUN_006fffd0, which matches
 0071e2bc	00735d24	data	4343 uses of it in paired functions; 1 others say 005fb430

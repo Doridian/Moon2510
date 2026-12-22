@@ -305,7 +305,7 @@ Class_0073c760 *Class_0073c760::FUN_0065a950(unsigned flags)
 // The image made over all of it
 __forceinline void Class_0073c760::cover(Class_0073b474 *image)
 {
-    image->FUN_0062bec0(0, 0x90080000, 0, &FUN_006676d0(), FUN_0049bd90(), -1);
+    image->FUN_0062bec0(LSDAT_0077ae2c, 0x90080000, 0, &FUN_006676d0(), FUN_0049bd90(), -1);
 }
 
 // Made, and the image on it: another reference to it is the window's, which has
