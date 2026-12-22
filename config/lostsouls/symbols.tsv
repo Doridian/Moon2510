@@ -898,6 +898,7 @@
 00736470	func	_except_handler3	paired with 0071ea10 (bytes+calls+order), whose evidence is in config/symbols.tsv
 007368a5	func	wcslen	paired with 0071f7ee (calls), whose evidence is in config/symbols.tsv
 007368d0	func	_strnicmp	paired with 0071ee50 (bytes+calls+data+order), whose evidence is in config/symbols.tsv
+007369d1	func	atol	paired with 0071ef51 (bytes+calls+data+order), whose evidence is in config/symbols.tsv
 00736a5c	func	atoi	paired with 0071efdc (calls+order), whose evidence is in config/symbols.tsv
 00736a70	func	_stricmp	paired with 0071eff0 (bytes+calls+data+order), whose evidence is in config/symbols.tsv
 00736b40	func	wcscmp	the CRT's, its code byte for byte LIBCMT.LIB's wcscmp.obj (12.00.8168's; tools/fcompare.py)

@@ -663,8 +663,14 @@ extern "C" float DAT_009dcd18;          // the screen's height over its width
 extern "C" WORD DAT_009e02a8[];         // the cells to look at: y << 8 | x
 extern "C" WORD DAT_00a002a8[];
 
-// Whether the camera sees a point on the map, a little beyond the screen's
-// top and bottom too; the farthest depth is kept
+// Whether a point the camera's put on the screen is there, or a little beyond
+// its top and bottom
+__forceinline int on_screen(float x, float y)
+{
+    return x <= 1.0f && x >= -1.0f && (double)DAT_009dcd18 + 0.05f >= y && -(double)DAT_009dcd18 - 0.05f <= y;
+}
+
+// Whether the camera sees a point on the map; the farthest depth is kept
 __forceinline int in_sight(double x, double y, float z, float &farthest)
 {
     float across = rounded(DAT_009dc840.field_5c[0] * x + DAT_009dc840.field_5c[1] * y);
@@ -677,8 +683,23 @@ __forceinline int in_sight(double x, double y, float z, float &farthest)
     float screen_y = rounded(up * scale);
     if (depth > farthest)
         farthest = depth;
-    return screen_x <= 1.0f && screen_x >= -1.0f && (double)DAT_009dcd18 + 0.05f >= screen_y
-        && -(double)DAT_009dcd18 - 0.05f <= screen_y;
+    return on_screen(screen_x, screen_y);
+}
+
+// The same for a cell: only the depth stays unrounded, not how far up it is
+__forceinline int cell_in_sight(double x, double y, float z, float &farthest)
+{
+    float across = rounded(DAT_009dc840.field_5c[0] * x + DAT_009dc840.field_5c[1] * y);
+    y = DAT_009dc840.field_64[0] * x + DAT_009dc840.field_64[1] * y;
+    double nearer = (double)DAT_009dc840.field_6c[0] * z + DAT_009dc840.field_6c[1] * y;
+    float up = rounded((double)DAT_009dc840.field_74[0] * z + DAT_009dc840.field_74[1] * y);
+    double depth = DAT_009dc840.field_0[2] - nearer;
+    double scale = DAT_009dc840.field_58 / depth;
+    float screen_x = rounded(across * scale);
+    float screen_y = rounded(up * scale);
+    if (depth > farthest)
+        farthest = (float)depth;
+    return on_screen(screen_x, screen_y);
 }
 
 __forceinline void widen(int x, int y)
@@ -798,7 +819,7 @@ extern "C" int __stdcall FUN_0060a2b0(WORD x0, BYTE y0)
         DAT_00a308ac += 8.0f;
         double map_x = (double)x + DAT_009dc840.field_0[0];
         double map_y = (double)y + DAT_009dc840.field_0[1];
-        if (!in_sight(map_x, map_y, 8.0f, DAT_00a20354))
+        if (!cell_in_sight(map_x, map_y, 8.0f, DAT_00a20354))
             continue;
         widen(x, y);
         next = beside(next, x, y);

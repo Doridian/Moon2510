@@ -816,7 +816,7 @@ int Class_0073af5c::FUN_00600f10(Class_0073d078 *stream, Class_0073ae40 *texture
 {
     if (_strnicmp(DAT_009dc4d8, "Materials", 9))
         return 1;
-    int count = atoi(DAT_009dc4d8 + 10);
+    int count = atol(DAT_009dc4d8 + 10);
     resize(textures, (Type_005ca120 *&)textures->field_4, count, -1, 1);
     FUN_005ef9a0(stream);
     if (_stricmp(DAT_009dc4d8, "{"))
