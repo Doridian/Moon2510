@@ -663,22 +663,39 @@ extern "C" float DAT_009dcd18;          // the screen's height over its width
 extern "C" WORD DAT_009e02a8[];         // the cells to look at: y << 8 | x
 extern "C" WORD DAT_00a002a8[];
 
+// A value as a float in memory has it. What isn't given to it stays at the
+// 53 bits the FPU computes at: those are doubles here, so that they are the
+// same whatever computes them. The bits are copied as an integer because VC6
+// goes on with the unrounded value in the FPU after a store, even to a
+// volatile float.
+union Type_00609d70 {
+    float value;
+    DWORD bits;
+};
+__forceinline float rounded(double value)
+{
+    Type_00609d70 stored, copy;
+    stored.value = (float)value;
+    copy.bits = stored.bits;
+    return copy.value;
+}
+
 // Whether the camera sees a point on the map, a little beyond the screen's
 // top and bottom too; the farthest depth is kept
-__forceinline int in_sight(float x, float y, float z, float &farthest)
+__forceinline int in_sight(double x, double y, float z, float &farthest)
 {
-    float across = DAT_009dc840.field_5c[0] * x + DAT_009dc840.field_5c[1] * y;
+    float across = rounded(DAT_009dc840.field_5c[0] * x + DAT_009dc840.field_5c[1] * y);
     y = DAT_009dc840.field_64[0] * x + DAT_009dc840.field_64[1] * y;    // how far ahead
-    float nearer = DAT_009dc840.field_6c[0] * z + DAT_009dc840.field_6c[1] * y;
-    float up = DAT_009dc840.field_74[0] * z + DAT_009dc840.field_74[1] * y;
-    float depth = DAT_009dc840.field_0[2] - nearer;
-    float scale = DAT_009dc840.field_58 / depth;
-    float screen_x = across * scale;
-    float screen_y = up * scale;
+    float nearer = rounded((double)DAT_009dc840.field_6c[0] * z + DAT_009dc840.field_6c[1] * y);
+    double up = (double)DAT_009dc840.field_74[0] * z + DAT_009dc840.field_74[1] * y;
+    float depth = rounded((double)DAT_009dc840.field_0[2] - nearer);
+    double scale = (double)DAT_009dc840.field_58 / depth;
+    float screen_x = rounded(across * scale);
+    float screen_y = rounded(up * scale);
     if (depth > farthest)
         farthest = depth;
-    return screen_x <= 1.0f && screen_x >= -1.0f && DAT_009dcd18 + 0.05f >= screen_y
-        && -DAT_009dcd18 - 0.05f <= screen_y;
+    return screen_x <= 1.0f && screen_x >= -1.0f && (double)DAT_009dcd18 + 0.05f >= screen_y
+        && -(double)DAT_009dcd18 - 0.05f <= screen_y;
 }
 
 __forceinline void widen(int x, int y)
@@ -749,15 +766,15 @@ extern "C" int __stdcall FUN_00609d70(WORD x0, BYTE y0)
         float height = ground * (1 / 256.0f);
         count += 1.0f;
         sum += height;
-        float map_x = x + DAT_009dc840.field_0[0];
-        float map_y = y + DAT_009dc840.field_0[1];
+        double map_x = (double)x + DAT_009dc840.field_0[0];
+        double map_y = (double)y + DAT_009dc840.field_0[1];
         int visible = in_sight(map_x, map_y, height, farthest);
         WORD water = DAT_008180a0[y][x] & 0x1fff;
         height = water * (1 / 256.0f);
         if (height > 0.0f) {
             count += 1.0f;
             sum += height;
-            if (in_sight(map_x, map_y, height, farthest))
+            if (in_sight(rounded(map_x), rounded(map_y), height, farthest))
                 visible = 1;
         }
         float far_y = DAT_009dc840.field_14[1] - y;
@@ -796,8 +813,8 @@ extern "C" int __stdcall FUN_0060a2b0(WORD x0, BYTE y0)
             continue;
         DAT_00a308b0 += 1.0f;
         DAT_00a308ac += 8.0f;
-        float map_x = x + DAT_009dc840.field_0[0];
-        float map_y = y + DAT_009dc840.field_0[1];
+        double map_x = (double)x + DAT_009dc840.field_0[0];
+        double map_y = (double)y + DAT_009dc840.field_0[1];
         if (!in_sight(map_x, map_y, 8.0f, DAT_00a20354))
             continue;
         widen(x, y);
@@ -1271,15 +1288,17 @@ extern "C" int __stdcall FUN_005be4d0(const Type_00612c80 *a, const Type_00612c8
 
 extern "C" void __stdcall FUN_00612be0(Type_005f12e0 *point, float x, float y, float z)
 {
-    float up = DAT_009dc800.field_0[0][1] * x + DAT_009dc800.field_0[1][1] * y
-        + DAT_009dc800.field_0[2][1] * z + DAT_009dc800.field_0[3][1];
-    z = DAT_009dc800.field_0[0][2] * x + DAT_009dc800.field_0[1][2] * y
-        + DAT_009dc800.field_0[2][2] * z + DAT_009dc800.field_0[3][2];      // the depth
-    float scale = DAT_009dcd88 / z;
+    double up = (double)DAT_009dc800.field_0[0][1] * x + (double)DAT_009dc800.field_0[1][1] * y
+        + (double)DAT_009dc800.field_0[2][1] * z + DAT_009dc800.field_0[3][1];
+    z = rounded((double)DAT_009dc800.field_0[0][2] * x + (double)DAT_009dc800.field_0[1][2] * y
+                + (double)DAT_009dc800.field_0[2][2] * z + DAT_009dc800.field_0[3][2]);     // the depth
+    double scale = (double)DAT_009dcd88 / z;
+    // The scale is rounded for x, not for y
     up = scale * up + DAT_009dcd20;
-    point->field_0[0] = (DAT_009dc800.field_0[0][0] * x + DAT_009dc800.field_0[1][0] * y
-                         + DAT_009dc800.field_0[3][0]) * scale + DAT_009dcd1c;
-    point->field_0[1] = up;
+    point->field_0[0] = (float)(((double)DAT_009dc800.field_0[0][0] * x
+                                 + (double)DAT_009dc800.field_0[1][0] * y
+                                 + DAT_009dc800.field_0[3][0]) * rounded(scale) + DAT_009dcd1c);
+    point->field_0[1] = (float)up;
     point->field_0[2] = z;
 }
 
@@ -1474,23 +1493,26 @@ __forceinline float most(float a, float b)
 }
 
 // As 0x612be0, but the terms are added from z to x: a statement each, or VC6
-// adds them in its own order, and the last bit differs
+// adds them in its own order, and the last bit differs. The height on the
+// screen and the scale are rounded too.
 __forceinline void project(Type_005f12e0 &point, float x, float y, float z)
 {
-    float up = DAT_009dc800.field_0[2][1] * z;
-    up += DAT_009dc800.field_0[1][1] * y;
-    up += DAT_009dc800.field_0[0][1] * x;
-    up += DAT_009dc800.field_0[3][1];
-    float depth = DAT_009dc800.field_0[2][2] * z;
-    depth += DAT_009dc800.field_0[1][2] * y;
-    depth += DAT_009dc800.field_0[0][2] * x;
-    depth += DAT_009dc800.field_0[3][2];
-    float scale = DAT_009dcd88 / depth;
-    float across = DAT_009dc800.field_0[1][0] * y;
-    across += DAT_009dc800.field_0[0][0] * x;
-    across += DAT_009dc800.field_0[3][0];
-    point.field_0[0] = across * scale + DAT_009dcd1c;
-    point.field_0[1] = scale * up + DAT_009dcd20;
+    double sum = (double)DAT_009dc800.field_0[2][1] * z;
+    sum += (double)DAT_009dc800.field_0[1][1] * y;
+    sum += (double)DAT_009dc800.field_0[0][1] * x;
+    sum += DAT_009dc800.field_0[3][1];
+    float up = rounded(sum);
+    sum = (double)DAT_009dc800.field_0[2][2] * z;
+    sum += (double)DAT_009dc800.field_0[1][2] * y;
+    sum += (double)DAT_009dc800.field_0[0][2] * x;
+    sum += DAT_009dc800.field_0[3][2];
+    float depth = rounded(sum);
+    float scale = rounded((double)DAT_009dcd88 / depth);
+    sum = (double)DAT_009dc800.field_0[1][0] * y;
+    sum += (double)DAT_009dc800.field_0[0][0] * x;
+    sum += DAT_009dc800.field_0[3][0];
+    point.field_0[0] = (float)(sum * scale + DAT_009dcd1c);
+    point.field_0[1] = (float)((double)scale * up + DAT_009dcd20);
     point.field_0[2] = depth;
 }
 

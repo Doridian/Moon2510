@@ -1051,11 +1051,7 @@ picks other registers or stack slots, or loads x87 operands in another
 order. Seven of them, those whose code differs most (0x604010, 0x605350,
 0x605f50, 0x6041c0, 0x607220, 0x609d70, 0x60a2b0), were also run beside
 the original's code, as VC6 compiled them, on 3000 to 200000 random
-inputs each. All results are the same bit for bit but one: the farthest
-depth 0x609d70 and 0x60a2b0 keep, which is rounded in another place. With
-the x87 at 24 bits it's the same; at 53, it differs in about one
-run in nine, by at most 1.2e-7 of it, the float's last bit. The cells
-they mark are the same in every run.
+inputs each. All results are the same bit for bit.
 
 What draws is in "The textures' images, the fog and the shadows".
 
@@ -1469,14 +1465,18 @@ matching and 13 equivalent.
   (0x602340), animations (0x6027a0) and objects (0x603300).
 
 Every equivalent was run beside the original's code, as VC6 compiled both,
-on random inputs. With the x87 at 24 bits all results are the same bit for
-bit. At 53 bits three functions differ, because the original rounds to a
-float in memory what ours keeps on the x87: 0x60a630 in the farthest depth
-(by at most 1.2e-7 of it, from 0x609d70 and 0x60a2b0), and 0x612be0 and
-0x615020 in points on the screen, by up to 0.02 and 0.0017 of a coordinate
-where its terms cancel. VC6 adds the terms of one long sum in an order of
-its own; where that changed the last bit, the sum is written as a statement
-for each term.
+on random inputs, and all results are the same bit for bit. VC6 adds the
+terms of one long sum in an order of its own; where that changed the last
+bit, the sum is written as a statement for each term.
+
+The game computes at 53 bits (see "Frames"), so where the original rounds a
+value to a float in memory matters: a point can be off by 0.02 of a
+coordinate where its terms cancel. The cells in sight (0x609d70, 0x60a2b0) and
+the points on the screen (0x612be0, 0x615020) say it in the source. What the
+original keeps in the FPU is a `double`, and what it rounds goes through
+`rounded()` (`src/terrain.cpp`), so a compiler that computes with SSE2 gets the
+same. A `volatile float` isn't enough for VC6: it stores the value, and goes on
+with the unrounded one in the FPU. `rounded()` copies the bits as an integer.
 
 Left: the rain and the snow (0x60bb70, 0x60c280, 0x60cab0), the tunnels
 (0x60d7a0, 0x6111e0), the water and the lava (0x612f30, 0x615a90), and the
@@ -1868,11 +1868,10 @@ texture on the terrain by a last bit.
 played with `tools/frames.py`: the skirmish (five frames, ticks 6200 to 7900),
 the mission and the tutorial (three each, up to tick 6240). With these
 functions ours and the rest the original's, each frame has the original's
-calls and pixels, and so does the skirmish with everything ours. In the
-mission everything ours differs, by the terrain's functions: 0x609d70 and
-0x60a630 keep a farthest depth that's off by a last bit at 53 bits, which
-moves the ground's vertices, and about 1200 pixels by 1 or 2 of 255. With
-those two the original's, it agrees.
+calls and pixels. So do the skirmish and the mission with everything ours.
+A last bit shows: while the farthest depth 0x609d70 keeps was off by one, the
+mission's ground had other vertices, and about 1200 pixels differed by 1 or 2
+of 255.
 
 Not called in any of those games: 0x5f0960 (the stop), 0x5f1190, 0x5f17a0,
 0x5f1a40, 0x5f1cc0, 0x5f2140, 0x5f30e0, 0x5f4e90, 0x5f4fb0, 0x5f4fe0,
