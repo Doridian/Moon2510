@@ -379,6 +379,8 @@ public:
     void LS_00716b00();                     // the spaces before it taken off,
     void LS_00716b70();                     // and after it
 
+    void LS_00716140(const WCHAR *format, char *arguments);     // formatted (FormatV)
+
     Type_006fe590 *LS_00717cd0(Type_006fe590 *out) const;    // as bytes in the code page, into out
 
     Buffer *field_0;
