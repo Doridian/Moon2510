@@ -9,6 +9,11 @@ void trace_write(const void *data, DWORD size);
 void trace_install();   // the probes' settings from the environment
 void calls_tick();      // each world tick: the call counts written now and then (hook.cpp)
 
+// hook.cpp's: a line for hook.log, and five bytes of code made a jump (0xE9)
+// or a call (0xE8) to ours
+void say(const char *text);
+bool patch(DWORD at, void *to, BYTE opcode = 0xE9);
+
 // The file starts with TraceHeader, then for each world tick a TickRecord,
 // its PlayerRecords and its ObjectRecords. All little-endian, packed as
 // declared (every field on its own size's boundary).
@@ -82,5 +87,15 @@ struct ObjectRecord {
 };
 
 #define TRACE_VERSION 8
+
+// config/hooks.tsv, by tools/hook.py
+struct Hook {
+    DWORD original;     // the function's address in the executable
+    void *ours;
+    const char *name;
+};
+
+extern "C" const Hook g_hooks[];
+extern "C" const DWORD g_hookCount;
 
 #endif

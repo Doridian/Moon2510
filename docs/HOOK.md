@@ -1689,6 +1689,80 @@ Played by hand as well (a skirmish with the hook DLL): the construction,
 the research list and the tree opened and scrolled; an alliance offered; a
 game saved, replaced, deleted and loaded; the statistics, their tabs by the
 right button, and back to the menu.
+### Frames
+
+The port's renderer will be checked against the original's. `hook/frames.cpp`
+records what the original's OpenGL renderer draws: for chosen frames, the GL
+calls and a picture (`run.py start --hook --trace T --renderer opengl
+--frames TICKS --frames-dir DIR`). `tools/frames.py` plays the replay's
+skirmish with it and compares frames:
+
+```
+tools/frames.py capture DIR      # five frames of the skirmish over our base; --ours: with our functions
+tools/frames.py show DIR/7900.gl # its state, its calls counted; -v: each
+tools/frames.py diff DIR1 DIR2   # their state, calls and pictures
+make frames-check                # two runs of the original, compared
+```
+
+LoadOpenGL (0x5c2750) fills `g_OpenGLProcs` through the executable's
+`GetProcAddress` import. The DLL puts its own in that slot, which gives a stub
+for each of the table's 355 entries: it records the call and goes on to the
+real one with the stack and registers as they were. A frame is named by the
+world tick it shows (`DAT_00767a50`) and runs from one `wglSwapBuffers` to the
+next. The renderer uses 32 GL calls, all in immediate mode, and a `.gl` file
+(`hook/frames.h`) holds the GL state at the start and each call with its
+arguments. A `glBegin` to its `glEnd` is one record: the number of vertices, the
+box around them, and hashes of their positions, colours, texture coordinates
+and of the bound texture's images. The picture is the back buffer as it's about
+to be shown. Both are the game's: they stay in `build/` or `scratch/`.
+
+The tick thread deletes textures too (`glDeleteTextures`), where no GL context
+is current, so nothing is deleted. The recorder leaves such calls out.
+
+What draws and what ticks exclude each other (the semaphore `DAT_00759f28`), so
+a frame always shows a whole tick. Two runs still differ, in:
+
+- the cursor's animation, which goes by the frame counter `DAT_00759f2c`,
+  counted from the program's start;
+- where the messages have scrolled to, and once the colours of 84 batches around
+  an explosion, 30 ticks after it (by 1 in 255, over 2% of the screen): the time,
+  as pinning the clock stops both, though the code that does it isn't traced;
+- how far it draws: after a frame that took over 1/12 s, 0x5d7010 takes a
+  quarter of a tile off the draw distance (`DAT_007518bc`), and puts it back
+  after quicker ones, up to what 0x60a630 and 0x617cc0 allow. The ground is dark
+  beyond it. On a machine with too much to do, two runs of the original
+  differed in 74% of the pixels this way.
+
+`--pin clock,pace` (`frames.py`'s default) pins them. `clock` makes the game's
+clock (`FUN_006f3060`) stand still but for the world ticks, each moving it by a
+tick's time, from the same start in every run, and where it doesn't hold,
+nothing is recorded. `pace` draws one frame for every
+tick, through the game's own setting (`DAT_00759ee8` at 0, which it uses while
+it saves its frames, 0x5ff700), sets the frame counter by the tick, and starts
+the draw distance at the farthest allowed. The C
+runtime's `rand()` needs nothing more: the drawing seeds it from the clock in
+every frame (0x5d38d0). The three generators of the simulation don't depend on
+the frames. `--camera X,Y,Z,A,B` puts the camera at the first tick
+(`FUN_005725c0`), and nothing moves it then.
+
+Measured, at 1024x768 on llvmpipe, two runs each: pinned, 11 frames of 11
+agree in every call and every pixel, over the base (five ticks from 6200 to
+7900) and over the fight (six from 7760 to 7960, the vehicle's explosion among
+them). Unpinned, 3 of the 11 agree; the others differ in 225 to 15,509 pixels
+(0.03% to 2%). At one frame of a tick a run takes about three and a half
+minutes with four side by side. Pinned, ours agree with the original's in the
+same 11 frames, with 3378 functions ours. 902 of them were called there: 11 of
+the terrain's 30, 45 of the pages' 145 and 84 of the windows' 196. None of the
+OpenGL renderer's own was ours yet.
+
+The FPU computes at 53 bits here: its control word is 0x027f in the thread that
+draws, under OpenGL and under Direct3D, and in the tick thread. That's under
+Wine. For a Direct3D device Windows' DirectDraw may set 24 bits, which wasn't
+looked at. The recorder writes the word to hook.log, after `GL_RENDERER`.
+
+Hashes say that two batches differ, not by how much. A renderer that isn't the
+original's, with vertices off in the last bit, will differ in most batches:
+compare its pictures, or the boxes, and record the values if that's not enough.
 
 ### The meshes' readers
 

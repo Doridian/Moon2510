@@ -17,13 +17,8 @@
 #include "trace.h"
 #include "watch.h"
 #include "orders.h"
+#include "frames.h"
 #include "../src/globals.h"
-
-struct Hook {
-    DWORD original;     // the function's address in the executable
-    void *ours;
-    const char *name;
-};
 
 struct Probe {
     DWORD site;         // a call (E8 rel32) in the executable
@@ -39,8 +34,6 @@ struct Probe {
 // instructions, in the state the game's runtime set it up in.
 extern "C" int _fltused = 0x9875;
 
-extern "C" const Hook g_hooks[];
-extern "C" const DWORD g_hookCount;
 extern "C" const Probe g_probes[];
 extern "C" const DWORD g_probeCount;
 extern "C" const DWORD g_exeTimeStamp;  // the executable's PE header, to refuse another
@@ -92,7 +85,7 @@ void trace_write(const void *data, DWORD size)
         WriteFile(g_trace, data, size, &n, NULL);
 }
 
-static void say(const char *text)
+void say(const char *text)
 {
     DWORD n;
     if (g_log != INVALID_HANDLE_VALUE)
@@ -120,7 +113,7 @@ static bool listed(const char *list, const char *name)
     return off;
 }
 
-static bool patch(DWORD at, void *to, BYTE opcode = 0xE9)
+bool patch(DWORD at, void *to, BYTE opcode)
 {
     BYTE *p = (BYTE *)at;
     DWORD old;
@@ -213,6 +206,7 @@ static void install()
         return;
     }
     trace_install();
+    frames_install();
     const char *o = orders_install();
     if (o)
         say(o);

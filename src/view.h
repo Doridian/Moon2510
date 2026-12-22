@@ -41,7 +41,10 @@ struct Type_005fb9b0 {
                                         // y; the depth is this z less the turned height and row
     BYTE unknown_c[0x14 - 0xc];
     float field_14[3];                  // where it is
-    BYTE unknown_20[0x58 - 0x20];
+    BYTE unknown_20[0x3c - 0x20];
+    float field_3c;                     // its angles (0x5fa7b0's last two)
+    BYTE unknown_40[0x54 - 0x40];
+    float field_54;
     float field_58;                     // the scale at depth 1
     float field_5c[2];                  // how x and y make the screen's x,
     float field_64[2];                  // the row's distance ahead,

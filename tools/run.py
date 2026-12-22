@@ -5,6 +5,8 @@
   run.py start [--visible] [--music] [--debug CHANNELS] [--timeout S]
                [--hook] [--hooks-off NAMES] [--trace FILE]
                [--orders FILE | --record FILE] [--calls FILE] [--speed N]
+               [--renderer direct3d|opengl]
+               [--frames TICKS --frames-dir DIR [--pin PINS] [--camera X,Y,Z,A,B]]
                                 setup, then the game in a Wine desktop on a fresh
                                 Xvfb display (--visible: on $DISPLAY instead);
                                 returns once its window is up. --hook: through
@@ -16,7 +18,12 @@
                                 writes the interface's there (docs/HOOK.md);
                                 --calls: each of ours's calls counted, to FILE
                                 (written every 20 traced ticks); --speed: the
-                                game's time N times as fast (docs/HOOK.md)
+                                game's time N times as fast (docs/HOOK.md);
+                                --renderer: the game's, in the registry (default
+                                direct3d; docs/RUNNING.md); --frames: with
+                                opengl and --trace, the GL calls and a picture
+                                of the frame after each of these world ticks
+                                (comma-separated), into DIR (tools/frames.py)
   run.py shot [FILE]            a screenshot (default build/run/shot.png, or the
                                 instance's run directory)
   run.py key KEY...             keys, by X keysym names (Return, Escape, s, ...)
@@ -75,8 +82,17 @@ class State(TypedDict, total=False):
 
 def env(display: str | None = None, music: bool = False, debug: str | None = None,
         hooks_off: str | None = None, trace: str | None = None, orders: str | None = None,
-        record: str | None = None, calls: str | None = None, speed: int | None = None) -> dict[str, str]:
+        record: str | None = None, calls: str | None = None, speed: int | None = None,
+        frames: str | None = None, frames_dir: str | None = None, pin: str | None = None,
+        camera: str | None = None) -> dict[str, str]:
     e = dict(os.environ)
+    if frames and frames_dir:
+        e["E2150_FRAMES"] = frames
+        e["E2150_FRAMES_DIR"] = winpath(Path(frames_dir).resolve())
+    if pin:
+        e["E2150_FRAMES_PIN"] = pin
+    if camera:
+        e["E2150_CAMERA"] = camera
     if speed:
         e["E2150_SPEED"] = str(speed)
     if calls:
@@ -111,11 +127,18 @@ def need(*tools: str) -> None:
         raise SystemExit(f"run: missing {', '.join(missing)} (docs/RUNNING.md)")
 
 
-def registry() -> str:
+# The devices the game enumerates: RendererType (WinMain, 0x409920: 1 is
+# OpenGL, 0x5f4bf0; 2 Glide, 0x5e4490; 3 Direct3D) and the name 0x5fff70
+# looks for ("OpenGL Hardware": 0x5f3e20, on one monitor)
+RENDERERS = {"direct3d": (3, "display Direct3D HAL"), "opengl": (1, "OpenGL Hardware")}
+
+
+def registry(renderer: str = "direct3d") -> str:
     """REGEDIT4 text for the values the game needs. The 32-bit regedit writes
     HKLM\\Software into Wow6432Node, where the 32-bit game reads it."""
     data = winpath(RUN) + "/>"   # "<directory>/<pattern>", ';'-separated (0x6f6940)
     out = winpath(RUN / "out")
+    renderer_type, device = RENDERERS[renderer]
 
     def esc(s: str) -> str:
         return s.replace("\\", "\\\\").replace('"', '\\"')
@@ -131,7 +154,7 @@ def registry() -> str:
          {"Glide": dword(0), "OpenGL": dword(1), "Direct3D": dword(1),
           "Hardware": dword(1), "Software": dword(0)}),
         (f"HKEY_CURRENT_USER\\{KEY}\\Graphics\\Default",
-         {"RendererType": dword(3), "Renderer": '"display Direct3D HAL"',
+         {"RendererType": dword(renderer_type), "Renderer": f'"{device}"',
           "Width": dword(WIDTH), "Height": dword(HEIGHT), "BitDepth": dword(32),
           "FullScreen": dword(1)}),
         (f"HKEY_CURRENT_USER\\{KEY}\\Intro", {"ShowOnStart": dword(0)}),
@@ -156,7 +179,8 @@ def registry() -> str:
     return "\r\n".join(lines) + "\r\n"
 
 
-def cmd_setup(args: argparse.Namespace | None = None, display: str | None = None) -> None:
+def cmd_setup(args: argparse.Namespace | None = None, display: str | None = None,
+              renderer: str = "direct3d") -> None:
     """Runs Wine on DISPLAY (none: no display), and waits for it to end: a
     Wine session started on another display keeps that display's size."""
     need("wine", "wineboot", "wineserver")
@@ -177,7 +201,7 @@ def cmd_setup(args: argparse.Namespace | None = None, display: str | None = None
         subprocess.run(["wineboot", "-i"], env=e, check=True,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     reg = RUN / "e2150.reg"
-    reg.write_text(registry(), newline="")
+    reg.write_text(registry(renderer), newline="")
     regedit = "C:\\windows\\syswow64\\regedit.exe"
     if not (PREFIX / "drive_c" / "windows" / "syswow64").exists():
         regedit = "regedit"   # a 32-bit prefix
@@ -251,7 +275,7 @@ def cmd_start(args: argparse.Namespace) -> None:
         display, xvfb = start_xvfb()
     RUN.mkdir(parents=True, exist_ok=True)
     STATE.write_text(json.dumps({"display": display, "xvfb": xvfb}))
-    cmd_setup(display=display)
+    cmd_setup(display=display, renderer=args.renderer)
     program = "Earth2150.exe"
     if args.trace and not args.hook:
         raise SystemExit("run: --trace needs --hook")
@@ -263,6 +287,8 @@ def cmd_start(args: argparse.Namespace) -> None:
         raise SystemExit("run: --calls needs --trace")
     if args.speed and not args.hook:
         raise SystemExit("run: --speed needs --hook")
+    if args.frames and not (args.trace and args.frames_dir and args.renderer == "opengl"):
+        raise SystemExit("run: --frames needs --frames-dir, --trace and --renderer opengl")
     if args.hook:
         for name in ("e2150hook.dll", "e2150load.exe"):
             built = ROOT / "build" / "hook" / name
@@ -275,11 +301,14 @@ def cmd_start(args: argparse.Namespace) -> None:
     log = open(RUN / "wine.log", "w")
     # a Wine desktop: with no window manager, Wine never makes the game the
     # foreground window by itself, and DirectInput then sees no input
+    # stdin: the OpenGL start calls scanf where it means sscanf (0x5f0530)
     subprocess.Popen(["wine", "explorer", f"/desktop=E2150,{WIDTH}x{HEIGHT}",
                       winpath(RUN / program)],
                      cwd=RUN, env=env(display, args.music, args.debug, args.hooks_off, args.trace,
-                             args.orders, args.record, args.calls, args.speed),
-                     stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+                             args.orders, args.record, args.calls, args.speed,
+                             args.frames, args.frames_dir, args.pin, args.camera),
+                     stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+                     start_new_session=True)
     deadline = time.time() + args.timeout
     while time.time() < deadline:
         if xdotool("search", "--name", f"^{TITLE}$", check=False).strip():
@@ -329,6 +358,11 @@ def main() -> None:
     s.add_argument("--record", metavar="FILE")
     s.add_argument("--calls", metavar="FILE")
     s.add_argument("--speed", type=int, metavar="N")
+    s.add_argument("--renderer", choices=tuple(RENDERERS), default="direct3d")
+    s.add_argument("--frames", metavar="TICKS")
+    s.add_argument("--frames-dir", metavar="DIR")
+    s.add_argument("--pin", metavar="PINS", help="clock, pace (docs/HOOK.md, \"Frames\")")
+    s.add_argument("--camera", metavar="X,Y,Z,A,B")
     s = sub.add_parser("shot")
     s.add_argument("file", nargs="?")
     s = sub.add_parser("key")
