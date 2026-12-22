@@ -266,13 +266,13 @@ void Class_00734658::FUN_00502d30(int picture)
     part->field_8->field_58->FUN_0052b390(&record, &e, &f, &g, &h, &k);
     if (field_90 == 0) {
         FUN_00507c10(1, a, b, c, d);
-        FUN_00508300(1, e, f, g, h);
+        FUN_00508300(1, e, f, g, h, k);
         FUN_00508bb0(1, cost);
         FUN_00508d70(1, time);
     } else {
         cost = FUN_00509890();
         FUN_00507c10(1, a, b, c, d);
-        FUN_00508300(1, e, f, g, h);
+        FUN_00508300(1, e, f, g, h, k);
         FUN_00508bb0(1, cost);
         FUN_00508d70(0, -1);
     }
@@ -574,7 +574,7 @@ void Class_00734658::FUN_005066c0()
     field_184 = 13;
     field_188 = 13;
     FUN_00507c10(1, 0, 0, 0, field_90 ? -1 : 0);
-    FUN_00508300(0, -1, -1, -1, -1);
+    FUN_00508300(0, -1, -1, -1, -1, -1);
     FUN_00508bb0(1, 0);
     FUN_00508d70(field_90 ? -1 : 1, -1);
     field_248 = 0;
