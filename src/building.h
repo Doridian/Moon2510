@@ -33,7 +33,8 @@ struct Type_00417cb0 {
     int field_8;
     BYTE unknown_0c[0x10 - 0xc];
     int field_10;                       // what it costs (0x4318f0 pays it back)
-    BYTE unknown_14[0x2c - 0x14];
+    int field_14;                       // the ticks it takes to put up
+    BYTE unknown_18[0x2c - 0x18];
     int field_2c;                       // an entry's id, or -1 (0x422480)
     BYTE unknown_30[0x6c - 0x30];
     unsigned field_6c[4];               // bit 30 clear in one that isn't 0: 0x434710
@@ -68,14 +69,18 @@ struct Type_00417cb0 {
     int field_108;                      // how much money goes at a time (0x423bc0)
     BYTE unknown_10c[0x110 - 0x10c];
     int field_110;                      // an id: its transport's (0x423f50)
-    BYTE unknown_114[0x11c - 0x114];
+    BYTE unknown_114[0x118 - 0x114];
+    int field_118;                      // an id: what it shoots, in kinds 0x14 and 0x15
     int field_11c;                      // added to its reach (0x42f060)
-    BYTE unknown_120[0x128 - 0x120];
+    BYTE unknown_120[0x124 - 0x120];
+    int field_124;                      // an id: an effect's, as it shoots or lets out
     int field_128;                      // ticks
     BYTE unknown_12c[0x130 - 0x12c];
     int field_130;                      // an id, or -1
     Type_0042b000 field_134;            // its four sides (0x42b000)
-    BYTE unknown_138[0x144 - 0x138];
+    int field_138;                      // the frame its door is open at
+    BYTE unknown_13c[0x140 - 0x13c];
+    int field_140;                      // an id: the beams' between it and those joined to it
     int field_144;                      // 2: it's loaded while its animation is up
                                         // (0x423ab0)
 };
@@ -566,6 +571,34 @@ public:
     void FUN_0041d460();                // switched off
     void FUN_0041d550();                // switched on
     void FUN_0041d6a0(int on);
+    Class_0072c744 *FUN_004172e0();     // the constructor
+    void FUN_004177f0();                // the destructor
+    void FUN_00417ad0(int a);           // 7: with the weapons its entry names
+    void FUN_0041a220();                // 350: gone from where it stood
+    void FUN_0042cba0();                // what it was joined by gone too
+    // What the kinds do in a tick (field_f4)
+    int FUN_00546c50_s0();              // kinds 1 and 0xc: nothing; and
+    int LS_00557310();                  // most others: nothing either
+    int FUN_00425750();                 // units made and let out
+    int FUN_00425da0();                 // 5, 6, 7 and 0x21: that
+    int FUN_004260a0();                 // 9: a mine that fills a container
+    int FUN_004262c0();                 // 0x1f: one that sells what it mines itself
+    int FUN_00426580();                 // 0xa: containers sold
+    int FUN_00426750();                 // 0xb: and kept, to be sent to the base
+    int FUN_004268c0();                 // 0x20: a mine that keeps its money so
+    int FUN_00426ac0();                 // 0x14 and 0x15: rockets shot at a point
+    int FUN_00426f50();
+    int FUN_004272a0();                 // 0x17: its panel turned and folded
+    int FUN_004274d0();                 // 0x10 and 0x19: vehicles let through, under ground
+    int FUN_004274e0();
+    int LS_00427f80();                  // 0x1a: a building put up or taken down
+    int FUN_00428190();                 // 0x1c: its transport's door
+    int LS_00428830();                  // 0x1e: vehicles recycled
+    void FUN_0042a9e0(int facing, int *x, int *y, unsigned *side);  // its door's tile, of
+                                        // its own 4 by 4, and the side
+    void FUN_0042ad00(Class_0073d150 *object, const Type_004127b0 *position, int direction,
+                      int d, int second);   // 322: another building to put up
+    int FUN_0042b470();                 // more of it up; whether it's done
     int FUN_004255d0();                 // kind 4's tick: its stock filled or used
     int FUN_00428430();                 // kind 0x24's: going down
     int FUN_004280d0();                 // kind 0x1b's
@@ -586,6 +619,25 @@ public:
     void FUN_00431740(Class_0073d150 *other, Class_0072b6fc *object, int a);    // a pair out
                                         // of its +0x2d0, and the object to its +0x2a8
     void FUN_00432ea0();                // its +0x2a8's no longer its player's dropped
+    // Inline in src/buildingticks.cpp
+    __forceinline void mount(Held<Class_0072b6fc> &weapon, int entry, int place);
+    __forceinline void start_money();
+    __forceinline int sell();
+    __forceinline void add_load();
+    __forceinline void keep();
+    __forceinline void send_kept();
+    __forceinline void move_door();
+    __forceinline void set_money(int money);
+    __forceinline int pay(int amount, int reason);
+    __forceinline void make_next(int index);
+    __forceinline void point_at(int slot, Type_004127b0 *position);
+    __forceinline Class_00732114 *make_rocket();
+    __forceinline void aim(Class_00732114 *shot);
+    __forceinline Class_00732114 *shot() { return (Class_00732114 *)field_228; }
+    __forceinline void flash_door(int index);
+    __forceinline void take_off_map();
+    __forceinline void turn_work();
+    __forceinline void level_ground();
     __forceinline void show_stock();
     __forceinline void mark_door(int on);
     __forceinline void unjoin(Class_0072c744 *other);
@@ -841,7 +893,7 @@ public:
         }
     }
 
-    BYTE unknown_f4[0xf8 - 0xf4];
+    int (Class_0072c744::*field_f4)();  // what it does in a tick, by its kind (0x4180b0)
     int field_f8;                       // its number in its part (0x4cdc20), or -1
     int field_fc;                       // its kind: GetNumberOfBuildings counts by it
     int field_100;
@@ -894,10 +946,12 @@ public:
     Class_0072b6fc *field_1d0;          // held: the vehicle it's letting out
     int field_1d4;                      // whether that's to be sent to +0x1d4 (0x430150)
     Type_004127b0 field_1d8;            // a position (0x4346e0)
-    BYTE unknown_1de[0x1e4 - 0x1da];
-    int field_1e8;
-    int field_1ec;
-    int field_1f0;
+    BYTE unknown_1de[2];
+    int field_1e0;                      // the ticks to the next piece of money
+    int field_1e4;                      // whether the last couldn't be paid
+    int field_1e8;                      // what goes, or comes, at a time,
+    int field_1ec;                      // has so far,
+    int field_1f0;                      // and will in all
     BYTE field_1f4;                     // which of two slots is next (0x42e850)
     BYTE unknown_1f5[3];
     int field_1f8;                      // reserved, for 400 ticks from +0x1f8
@@ -920,12 +974,16 @@ public:
     BYTE unknown_236[2];
     Class_00730aec *field_238;          // held
     Type_004127b0 field_23c;
-    BYTE unknown_242[0x248 - 0x242];
+    BYTE unknown_242[2];
+    int field_244;                      // its direction
     int field_248;
-    BYTE unknown_24c[0x25c - 0x24c];
-    int field_25c;                      // 0x422480's, with +0x122
-    int field_260;                      // the height it goes down to (0x428430)
-    DWORD field_264;                    // slot 62's two words (0x422480)
+    RECT field_24c;                     // the tiles it makes level as it's put up
+    int field_25c;                      // 0x422480's, with +0x122; the ticks it takes to put
+                                        // up, or -1 to take down
+    int field_260;                      // the height it goes down to (0x428430), or makes
+                                        // them
+    DWORD field_264;                    // slot 62's two words (0x422480); how much of it a
+                                        // tick does
     Class_0072cd50 *field_268[2];       // for each of the next two: objects (0x42be60)
     Class_0072c744 *field_270[2];       // held
     int field_278[2];                   // whether each is on
@@ -937,7 +995,7 @@ public:
     int field_290;                      // money (0x4240e0)
     Class_0072c744 *field_294;          // held
     int field_298;
-    BYTE unknown_29c[4];
+    int field_29c;                      // 1 for both of a pair just set down (0x42ad00)
     BYTE field_2a0;
     BYTE unknown_2a1[3];
     Class_0072cd60 *field_2a4;          // while it has any: a list of units
