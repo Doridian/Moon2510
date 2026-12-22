@@ -534,6 +534,21 @@ MOUSE(FUN_006684c0, FUN_00667c90_s19)
 MOUSE(FUN_00668580, FUN_00667c90_s20)
 MOUSE(FUN_00668640, FUN_00667c90_s21)
 MOUSE(FUN_00668700, FUN_00667c90_s22)
+MOUSE(LS_0067ba20, LS_0067b000_s26)     // the middle one pressed
+MOUSE(LS_0067bad0, LS_0067b000_s27)     // and released
+MOUSE(LS_0067bce0, LS_0067b000_s30)     // the right one pressed anywhere
+MOUSE(LS_0067bd90, LS_0067b000_s31)     // and its double click
+MOUSE(LS_0067be40, LS_0067b000_s32)     // the middle one's
+MOUSE(LS_0067bef0, LS_0067b000_s33)     // and its double click
+
+// Its wheel turned
+extern "C" int __stdcall LS_0067b6a0(int x, int y, int turned, int keys)
+{
+    KeptWindow window(DAT_00a3d2c4);
+    if ((window.field_0 && DAT_00a3d2a8) || window.set(topmost(x, y)))
+        return window->LS_00479fa0(x, y, turned, keys);
+    return 0;
+}
 
 // A key, pressed or released: to the one with the keys, or without one to those
 // that aren't hidden until one takes it
