@@ -197,6 +197,8 @@ inline void grow_goals(Class_0073ac24 *mission, int goal)
 // An entry of the table at 0x9d0918 (0x3c bytes; 0x5718c0 sets one, the
 // table grown to it by 0x5715d0). Flag 1 natives set and test its bits.
 struct Type_005718c0 {
+    const char *FUN_00570e80();         // the title of its script, or 0
+
     Type_006fe590 field_0;
     Type_006fe590 field_4;
     LSType_00715ff0 field_8;            // a text by its key (0x757544's function)
@@ -228,7 +230,7 @@ extern "C" int DAT_00757134;
 extern "C" Type_005718c0 *DAT_009d091c;
 extern "C" int DAT_009d0920;
 // The entry of each level but the base's, by the level's index less one
-extern "C" int DAT_009d0930[3];
+extern "C" int DAT_009d0930[4];
 
 // An element with its constructor (0x573410) and destructor (0x573450)
 struct TableEntry : public Type_005718c0 {
@@ -283,8 +285,8 @@ static inline void destruct_elements(TableEntry *elements, int count)
 class Class_0073aa4c {
 public:
     virtual unsigned FUN_00404110();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
+    virtual int FUN_00404120(Class_0073d078 *stream);
+    virtual int FUN_00404120_s2(Class_0073d078 *stream);
     virtual Class_0073aa4c *FUN_00573360(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
@@ -296,6 +298,14 @@ public:
     int field_8;                        // how many
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
+};
+
+// The table's class: read and written with a game
+class Class_0073aa3c : public Class_0073aa4c {
+public:
+    int FUN_00572b90(Class_0073d078 *stream);   // slot 1: read
+    int FUN_00572da0(Class_0073d078 *stream);   // slot 2: written
+    Class_0073aa3c *FUN_00570b10(unsigned flags);   // slot 3: the deleting destructor
 };
 
 // The table itself; its elements above are its fields

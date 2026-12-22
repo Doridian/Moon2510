@@ -10,6 +10,7 @@
 #include "vehicle.h"
 #include "level.h"
 #include "mapfind.h"
+#include "interface.h"
 
 // The null references, in .rdata: each class has its own
 static Class_0073d150 *const DAT_00738d78 = 0;
@@ -44,9 +45,6 @@ static __forceinline void nearest(float value, int *at)
 // Whether the program that saved the game was at least this version
 // (src/setup.cpp)
 extern "C" int __stdcall FUN_00464ae0(int major, int minor);
-
-// The pool of the lights (src/pool.cpp)
-extern "C" void *__stdcall FUN_00460b30(unsigned size);
 
 // Whether a building of kind 0x1b can stand
 extern "C" int __stdcall FUN_0043fc90(int what, int x, int y, int layer,
@@ -658,22 +656,24 @@ void Class_00738d7c::FUN_00554d60()
             if (field_124->field_10[0x7c / 4] != 0x1b)
                 told_ai();
             told(0);
-        }
-        if (field_114)
+        } else if (field_114 && field_10c == 2)
+            told_taken(0);
+        if (field_114 && field_10c != 2)
             field_114->FUN_0041eae0(field_130, field_134);
+        if (field_108 == 3 && field_10c == 2 && has_load())
+            field_114->LS_00435370();
         clear(field_114, DAT_00738d78);
-        if (field_124 && (field_124->field_4 & 2)) {
+        if (field_124 && (field_124->field_4 & 2))
             field_124->FUN_0041a7a0(field_12c);
-            clear(field_124, DAT_00738d78);
-        }
+        clear(field_124, DAT_00738d78);
         if (field_118)
             field_118->drop_light(DAT_00738d78);
         if (field_11c)
             field_11c->drop_light(DAT_00738d78);
         if (field_118)
-            field_118->leave(field_11c, field_12c);
+            field_118->leave(field_11c, field_12c, field_114, DAT_00738d78);
         else if (field_11c)
-            field_11c->leave(0, field_12c);
+            field_11c->leave(0, field_12c, field_114, DAT_00738d78);
         clear(field_118, DAT_00738d78);
         clear(field_11c, DAT_00738d78);
     }
@@ -693,7 +693,33 @@ int Class_00738d7c::FUN_00555100(int a)
     FUN_0040e6e0();
     switch (field_108) {
     case 3:
+        if ((field_10c == 2 && field_114 && gone(field_114)) || (field_118 && gone(field_118))
+            || (field_11c && gone(field_11c))) {
+            if (field_10c == 2 && has_load())
+                field_114->LS_00435370();
+            if (field_10c == 2 && field_114) {
+                told_taken(0);
+                clear(field_114, DAT_00738d78);
+            }
+            if (field_118 && gone(field_118))
+                clear(field_118, DAT_00738d78);
+            if (field_11c && gone(field_11c))
+                clear(field_11c, DAT_00738d78);
+            if (field_10c == 2) {
+                drop_light(DAT_00738d78);
+                if (field_118)
+                    field_118->drop_light(DAT_00738d78);
+                if (field_11c)
+                    field_11c->drop_light(DAT_00738d78);
+            }
+        }
         if (FUN_005543f0()) {
+            if (has_load() && field_10c == 2) {
+                Type_004127b0 position(field_114->field_24.field_0, field_114->field_24.field_2,
+                                       field_114->field_24.field_4 + field_100);
+                BYTE angles[3] = {field_114->field_2a, field_114->field_2b, field_114->field_2c};
+                field_114->FUN_0041b270(&position, angles);
+            }
             if (field_118 && gone(field_118))
                 clear(field_118, DAT_00738d78);
             if (field_11c && gone(field_11c))
@@ -701,6 +727,22 @@ int Class_00738d7c::FUN_00555100(int a)
             level_with(field_118);
             level_with(field_11c);
         } else {
+            if (field_10c == 2 && has_load()) {
+                // What it's worth, by its hit points
+                DWORD amount = field_114->field_10[0x10 / 4] * field_114->LS_00415d20();
+                if (field_114->FUN_005463b0_s49())
+                    amount = field_114->GetHP() * amount / field_114->FUN_005463b0_s49();
+                amount /= 100;
+                field_114->FUN_00477690()->LS_004c9a60(amount);
+                told_taken(1);
+                field_114->LS_004353b0();
+                clear(field_114, DAT_00738d78);
+                drop_light(DAT_00738d78);
+                if (field_118)
+                    field_118->drop_light(DAT_00738d78);
+                if (field_11c)
+                    field_11c->drop_light(DAT_00738d78);
+            }
             int count = 1;
             if (field_118) {
                 count++;
@@ -715,26 +757,57 @@ int Class_00738d7c::FUN_00555100(int a)
         }
         break;
     case 2:
-        told(1);
+        if (field_124)
+            told(1);
+        else if (field_114 && field_10c != 2)
+            told_taken(1);
         if (field_10c == 1 && field_114) {
             hold(field_124->field_154, field_114);
             field_114->FUN_0041eae0(field_130, field_134);
         }
-        field_124->FUN_0041ad80(field_130, field_134, field_138);
-        if (field_124->field_fc == 0x1b)
-            field_124->FUN_0042d920(field_13c, field_140, field_144, field_148);
-        clear(field_124, DAT_00738d78);
-        clear(field_114, DAT_00738d78);
-        drop_light(DAT_00738d78);
-        if (field_118)
-            field_118->drop_light(DAT_00738d78);
-        if (field_11c)
-            field_11c->drop_light(DAT_00738d78);
-        go();
+        if (field_10c == 2) {
+            if (has_load()) {
+                field_114->LS_00435120();
+                light_on(field_114);
+                if (field_118) {
+                    Class_0072c744 *load = field_114;
+                    field_118->light_on(load);
+                }
+                if (field_11c) {
+                    Class_0072c744 *load = field_114;
+                    field_11c->light_on(load);
+                }
+            }
+        } else {
+            field_124->FUN_0041ad80(field_130, field_134, field_138);
+            if (field_124->field_fc == 0x1b)
+                field_124->FUN_0042d920(field_13c, field_140, field_144, field_148);
+            clear(field_124, DAT_00738d78);
+            clear(field_114, DAT_00738d78);
+            drop_light(DAT_00738d78);
+            if (field_118)
+                field_118->drop_light(DAT_00738d78);
+            if (field_11c)
+                field_11c->drop_light(DAT_00738d78);
+        }
+        FUN_005543b0();
+        field_100 = field_10c == 2 ? field_10[0x7c / 4] : field_10[0x7c / 4] * 2;
+        field_108 = 3;
         break;
     case 1:
-        if ((field_124->field_4 & 2) && (!field_114 || !gone(field_114))
+        if ((!field_124 || !gone(field_124)) && (!field_114 || !gone(field_114))
             && (!field_118 || !gone(field_118)) && (!field_11c || !gone(field_11c))) {
+            if (!field_124) {
+                if (FUN_00554300()) {
+                    level_with(field_118);
+                    level_with(field_11c);
+                } else {
+                    level_with(field_118);
+                    level_with(field_11c);
+                    field_108 = 2;
+                }
+                break;
+            }
             Type_004127b0 position(0, 0, 0);
             BYTE angles[3] = {0, 0, 0};
             position.copy(field_124->field_24);
@@ -765,13 +838,16 @@ int Class_00738d7c::FUN_00555100(int a)
             }
             break;
         }
-        if (field_124->field_10[0x7c / 4] != 0x1b)
+        if (field_124 && field_124->field_10[0x7c / 4] != 0x1b)
             told_ai();
-        told(0);
-        if (field_114)
+        if (field_124)
+            told(0);
+        else if (field_114 && field_10c == 2)
+            told_taken(0);
+        if (field_114 && field_10c != 2)
             field_114->FUN_0041eae0(field_130, field_134);
         clear(field_114, DAT_00738d78);
-        if (field_124->field_4 & 2) {
+        if (field_124 && (field_124->field_4 & 2)) {
             field_124->FUN_0041a7a0(field_12c);
             clear(field_124, DAT_00738d78);
         }
@@ -809,7 +885,8 @@ int Class_00738d7c::FUN_00555a50()
     if (field_124->field_fc != 0x1b)
         return entrance_fits(field_124, Type_004127b0(field_130, field_134, 0), field_138 >> 6);
     return tile_fits(field_130, field_134, Type_004127b0(0, 0, 0),
-                     &FUN_00477690()->FUN_004c82b0()->field_8);
+                     &FUN_00477690()->FUN_004c82b0()->field_8)
+        && field_124->FUN_00477690()->LS_004d1090(field_130, field_134, 0);
 }
 
 int Class_00738d7c::FUN_00555b30(int x, int y, int direction, int entry, Class_0072c744 *from,
@@ -821,8 +898,13 @@ int Class_00738d7c::FUN_00555b30(int x, int y, int direction, int entry, Class_0
     Type_004127b0 position(0, 0, 0);
     if (from) {
         hold(field_114, from);
-        field_10c = 1;
+        if (entry == -1)
+            field_10c = 2;
+        else
+            field_10c = 1;
     } else {
+        if (entry == -1)
+            return 0;
         clear(field_114, DAT_00738d78);
         field_10c = 0;
     }
@@ -834,24 +916,31 @@ int Class_00738d7c::FUN_00555b30(int x, int y, int direction, int entry, Class_0
     field_130 = x;
     field_134 = y;
     field_138 = direction;
-    Class_0072c744 *building =
-        (Class_0072c744 *)(Class_0072b6fc *)FUN_00475550(entry, FUN_00477690(), 1);
-    let_go(field_124);
-    field_124 = building;
-    if (!FUN_00555a50()) {
-        if (from) {
-            from->FUN_0041eae0(field_130, field_134);
-            FUN_00477690()->FUN_004cc8e0(x, y, 0, direction, entry, from);
-        } else if (field_124->field_fc != 0x1b && field_124->field_10[0x7c / 4] != 0x1b) {
-            FUN_00477690()->FUN_004cc8e0(x, y, 0, direction, entry, 0);
+    if (entry != -1) {
+        Class_0072c744 *building =
+            (Class_0072c744 *)(Class_0072b6fc *)FUN_00475550(entry, FUN_00477690(), 1);
+        let_go(field_124);
+        field_124 = building;
+        if (!FUN_00555a50()) {
+            if (from) {
+                from->FUN_0041eae0(field_130, field_134);
+                FUN_00477690()->FUN_004cc8e0(x, y, 0, direction, entry, from);
+            } else if (field_124->field_fc != 0x1b && field_124->field_10[0x7c / 4] != 0x1b) {
+                FUN_00477690()->FUN_004cc8e0(x, y, 0, direction, entry, 0);
+            }
+            return 0;
         }
-        return 0;
     }
     angles[0] = (BYTE)field_138;
-    building = field_124;
-    field_12c = building->FUN_0041a4f0(field_130, field_134, field_138);
-    field_124->FUN_0041a4c0(field_130, field_134, field_138, &below);
-    field_124->field_14->FUN_005f0030(0x2d, field_138, &offset);
+    if (field_124) {
+        field_12c = field_124->FUN_0041a4f0(field_130, field_134, field_138);
+        field_124->FUN_0041a4c0(field_130, field_134, field_138, &below);
+        field_124->field_14->FUN_005f0030(0x2d, field_138, &offset);
+    } else {
+        field_12c = field_114->field_24.field_4;
+        field_114->FUN_0041a4c0(field_130, field_134, field_138, &below);
+        field_114->field_14->FUN_005f0030(0x2d, field_138, &offset);
+    }
     position.copy(below);
     position.add(offset);
     int z = DAT_0099c8b8[field_134][field_130] + 0x1000;
@@ -859,21 +948,18 @@ int Class_00738d7c::FUN_00555b30(int x, int y, int direction, int entry, Class_0
         z = 0x1f00;
     position.field_4 = z;
     below.field_4 = z - 0x300;
-    field_124->FUN_0041a5c0(&below, angles, field_12c);
+    if (field_124)
+        field_124->FUN_0041a5c0(&below, angles, field_12c);
     field_108 = 1;
     field_14->FUN_005f0030(0x2d, field_138, &offset);
     position.field_0 -= offset.field_0;
     position.field_2 -= offset.field_2;
-    if (field_124->field_54) {
+    if ((field_124 ? field_124 : field_114)->field_54) {
         FUN_005542b0(&Type_004127b0(position.field_0, position.field_2, field_12c + 0x300),
                      angles);
         FUN_00554250(&position, angles);
-        Class_0072c21c *light = (Class_0072c21c *)FUN_00460b30(sizeof(Class_0072c21c));
-        light = light ? light->FUN_00416b80() : 0;
-        let_go(field_120);
-        field_120 = light;
-        field_120->FUN_004768f0(field_10[0x88 / 4]);
-        field_120->FUN_00416e90(this, field_124);
+        if (field_124)
+            light_on(field_124);
     } else {
         Type_004127b0 place(0, 0, 0);
         BYTE turned[3] = {(BYTE)field_138, 0, 0};
@@ -883,7 +969,7 @@ int Class_00738d7c::FUN_00555b30(int x, int y, int direction, int entry, Class_0
         field_118 = other;
         place.field_0 = (WORD)(position.field_0 + sine(field_138 + 0x40) * 384.0);
         place.field_2 = (WORD)(position.field_2 + cosine(field_138 + 0x40) * 384.0);
-        field_118->FUN_005561f0(&place, turned, field_124);
+        field_118->FUN_005561f0(&place, turned, field_124, field_10c);
         field_118->FUN_005542b0(&Type_004127b0(place.field_0, place.field_2, field_12c + 0x300),
                                 turned);
         other = (Class_00738d7c *)(Class_0072b6fc *)FUN_00475550(field_c, FUN_00477690(), 1);
@@ -891,7 +977,7 @@ int Class_00738d7c::FUN_00555b30(int x, int y, int direction, int entry, Class_0
         field_11c = other;
         place.field_0 = (WORD)(position.field_0 + sine(field_138 - 0x6b) * 384.0);
         place.field_2 = (WORD)(position.field_2 + cosine(field_138 - 0x6b) * 384.0);
-        field_11c->FUN_005561f0(&place, turned, field_124);
+        field_11c->FUN_005561f0(&place, turned, field_124, field_10c);
         field_11c->FUN_005542b0(&Type_004127b0(place.field_0, place.field_2, field_12c + 0x300),
                                 turned);
         position.field_0 = (WORD)(position.field_0 + sine(field_138 - 0x16) * 384.0);
@@ -899,30 +985,27 @@ int Class_00738d7c::FUN_00555b30(int x, int y, int direction, int entry, Class_0
         FUN_005542b0(&Type_004127b0(position.field_0, position.field_2, field_12c + 0x300),
                      angles);
         FUN_00554250(&position, angles);
-        Class_0072c21c *light = (Class_0072c21c *)FUN_00460b30(sizeof(Class_0072c21c));
-        light = light ? light->FUN_00416b80() : 0;
-        let_go(field_120);
-        field_120 = light;
-        field_120->FUN_004768f0(field_10[0x88 / 4]);
-        field_120->FUN_00416e90(this, field_124);
+        field_100 = field_10c == 2 ? field_10[0x7c / 4] * 2 : field_10[0x7c / 4];
+        if (field_124)
+            light_on(field_124);
     }
-    return field_124->field_54 ? 1 : 3;
+    return (field_124 ? field_124->field_54 : field_114->field_54) ? 1 : 3;
 }
 
 void Class_00738d7c::FUN_005561f0(const Type_004127b0 *position, const BYTE *angles,
-                                  Class_0072c744 *building)
+                                  Class_0072c744 *building, int how)
 {
     hold(field_124, building);
     FUN_00554250(position, angles);
-    Class_0072c21c *light = (Class_0072c21c *)FUN_00460b30(sizeof(Class_0072c21c));
-    light = light ? light->FUN_00416b80() : 0;
-    let_go(field_120);
-    field_120 = light;
-    field_120->FUN_004768f0(field_10[0x88 / 4]);
-    field_120->FUN_00416e90(this, field_124);
+    if (field_124)
+        light_on(field_124);
+    field_10c = how;
     field_108 = 4;
-    field_10c = 0;
     field_110 = 0;
+    if (how == 2)
+        field_100 = field_10[0x7c / 4] * 2;
+    else
+        field_100 = field_10[0x7c / 4];
 }
 
 void Class_00738d7c::FUN_005562e0(const Type_004127b0 *position, const BYTE *angles)
@@ -1110,7 +1193,7 @@ void Class_007398f0::FUN_005575b0(Class_0073a940 *level)
             == level) {
             if (FUN_00477690()->field_8->LS_0054c0a0()) {
                 FUN_00477690();
-                int cost = FUN_004cba20(static_cast<Class_0072b6fc *>(field_12c.field_4[i]));
+                int cost = LS_004cc3f0(static_cast<Class_0072b6fc *>(field_12c.field_4[i]));
                 if (cost > 0) {
                     Class_00733b90 *part = FUN_00477690();
                     part->field_8->FUN_004734f0(cost);
@@ -1423,137 +1506,90 @@ int Class_007398f0::FUN_00557ac0(int a)
     return 1;
 }
 
-// The number of a part's level, or -1
-static __forceinline int level_number(Class_00733b90 *part)
+// A text that goes with its scope
+struct LocalText : public LSType_00715ff0 {
+    __forceinline LocalText() { init(); }
+    __forceinline ~LocalText() { destroy(); }
+};
+
+// LS_0055cd60's statics
+extern "C" BYTE LSDAT_007aaf9c;                 // bit 0: the first is made, bit 1: the second
+STATIC_TEXT(LSDAT_007aaf98, LS_0055d150)      // "to a base's level", with its name
+STATIC_TEXT(LSDAT_007aaf94, LS_0055d120)      // the command's name
+
+// The command that sends it to a level, by what its player has there: the
+// mission, its own base or one of the two others; the mission's where it has
+// nothing
+Type_0047ae00 Class_007398f0::LS_0055cd60(int level)
 {
-    int i;
-    for (i = 0; i < 4; i++)
-        if (DAT_00767aac[i] == part->FUN_004c82b0())
-            break;
-    return i < 4 ? i : -1;
+    Class_00733b90 *part = FUN_00477690()->field_8->FUN_0046ded0(level);
+    if (part && DAT_00767aac[level]) {
+        int command;
+        const char *key;
+        if (part->field_24 == 0) {
+            command = 0x14b;
+            key = "translateCommandMoveToMission";
+        } else if (part->field_24 == 1) {
+            command = 0x14c;
+            key = "translateCommandMoveToBase";
+        } else if (part->FUN_004c82c0() == 1
+                   || (part->FUN_004c82c0() != 3
+                       && part->field_8->FUN_00472a20()->FUN_004c82c0() == 1)) {
+            command = 0x14d;
+            key = "translateCommandMoveToBase1";
+        } else {
+            command = 0x14e;
+            key = "translateCommandMoveToBase2";
+        }
+        START_STATIC(LSDAT_007aaf98, LSDAT_007aaf9c, 1, LS_0055d150)
+        START_STATIC(LSDAT_007aaf94, LSDAT_007aaf9c, 2, LS_0055d120)
+        if (!LSDAT_007aaf98.field_0->field_8)
+            look_up_text(&LSDAT_007aaf98, "translateCommandMoveToBase_sDescription");
+        LocalText description;
+        LocalText name;
+        look_up_text(&name, DAT_00767aac[level]->field_18.field_0->field_c);
+        FUN_00408c50(&description, LSDAT_007aaf98.field_0->field_c, name.field_0->field_c);
+        look_up_text(&LSDAT_007aaf94, key);
+        return Type_0047ae00(command, level, DAT_0075e91c[command], LSDAT_007aaf94.field_0->field_c,
+                             0, description.field_0->field_c, 0, 1);
+    }
+    return Type_0047ae00(0x14b, "translateCommandMoveToMission",
+                         "translateCommandMoveToMissionDescription",
+                         level_index(FUN_00477690()->field_8->FUN_004729f0()->FUN_004c82b0()));
 }
 
-// The first player with the part of the base in a level
-static __forceinline Class_00730a1c *base_owner(int level)
-{
-    for (int i = 0; i < 16; i++)
-        if (DAT_00767a6c[i] && DAT_00767a6c[i]->FUN_0046ded0(level)
-            && DAT_00767a6c[i]->FUN_0046ded0(level)->field_24 == 1)
-            return DAT_00767a6c[i];
-    return 0;
-}
+// Whether its player has a part in a level that it can go to: one with a
+// place for transports, or another's base
+#define CAN_GO_TO(level)                                                        \
+    (DAT_00767aac[level] && FUN_00477690()->field_8->FUN_004729c0(level)        \
+     && FUN_00477690()->field_8->FUN_0046ded0(level)                            \
+     && (FUN_00477690()->field_8->FUN_0046ded0(level)->field_24 == 2            \
+         || FUN_00477690()->field_8->FUN_0046ded0(level)->FUN_004cf3d0()))
 
 void Class_007398f0::FUN_00558ef0(Class_00731024 *menu)
 {
-    Class_0072b6fc::FUN_00547ac0_s361(menu);
+    int level;
     switch (field_110) {
     case 1:
-    case 2: {
-        if (field_110 == 1) {
-            if (FUN_00477690()->field_8->FUN_004729f0()
-                && FUN_00477690()->field_8->FUN_004729f0() != FUN_00477690()
-                && FUN_00477690()->field_8->FUN_004729f0()->FUN_004cf3d0())
-                menu->FUN_00477e30(Type_0047ae00(0x112, "translateCommandMoveToMission",
-                                                 "translateCommandMoveToMissionDescription",
-                                                 level_number(FUN_00477690()->field_8->FUN_004729f0())));
-            if (FUN_00477690()->field_8->FUN_00472a20()
-                && FUN_00477690()->field_8->FUN_00472a20() != FUN_00477690()
-                && FUN_00477690()->field_8->FUN_00472a20()->FUN_004cf3d0())
-                menu->FUN_00477e30(Type_0047ae00(0x112, "translateCommandMoveToBase",
-                                                 "translateCommandMoveToBaseDescription",
-                                                 level_number(FUN_00477690()->field_8->FUN_00472a20())));
-        } else {
-            if (FUN_00477690()->field_8->FUN_004729f0()
-                && FUN_00477690()->field_8->FUN_004729f0() == FUN_00477690()
-                && FUN_00477690()->field_8->FUN_004729f0()->FUN_004cf3d0())
-                menu->FUN_00477e30(Type_0047ae00(0x112, "translateCommandMoveToMission",
-                                                 "translateCommandMoveToMissionDescription",
-                                                 level_number(FUN_00477690()->field_8->FUN_004729f0())));
-            if (FUN_00477690()->field_8->FUN_00472a20()
-                && FUN_00477690()->field_8->FUN_00472a20() == FUN_00477690()
-                && FUN_00477690()->field_8->FUN_00472a20()->FUN_004cf3d0())
-                menu->FUN_00477e30(Type_0047ae00(0x112, "translateCommandMoveToBase",
-                                                 "translateCommandMoveToBaseDescription",
-                                                 level_number(FUN_00477690()->field_8->FUN_00472a20())));
+    case 2:
+        for (level = 0; level < 4; level++) {
+            if (CAN_GO_TO(level)
+                && (field_110 == 1
+                        ? FUN_00477690()->field_8->FUN_0046ded0(level) != FUN_00477690()
+                        : FUN_00477690()->field_8->FUN_0046ded0(level) != field_128))
+                menu->FUN_00477e30(LS_0055cd60(level));
         }
-        Class_00739eac parts;
-        parts.empty();
-        FUN_00477690()->field_8->FUN_00472a50(&parts);
-        for (int i = 0; i < parts.field_8; i++) {
-            if (parts.field_4[i]) {
-                int level = level_index(parts.field_4[i]->FUN_004c82b0());
-                Class_00730a1c *owner = base_owner(level);
-                if (owner) {
-                    const char *name;
-                    const char *description;
-                    switch (owner->field_2c) {
-                    case 1:
-                        name = "translateCommandMoveToBaseUCS";
-                        description = "translateCommandMoveToBaseUCSDescription";
-                        break;
-                    case 3:
-                        name = "translateCommandMoveToBaseLC";
-                        description = "translateCommandMoveToBaseLCDescription";
-                        break;
-                    case 2:
-                    default:
-                        name = "translateCommandMoveToBaseED";
-                        description = "translateCommandMoveToBaseEDDescription";
-                        break;
-                    }
-                    menu->FUN_00477e30(Type_0047ae00(0x112, name, description, level + 10));
-                }
-            }
-        }
-        array_destruct(&parts);
         break;
-    }
     case 3:
     case 4:
-    case 5: {
+    case 5:
         if (field_12c.field_8 > 0)
             menu->FUN_00477e30(Type_0047ae00(0x14a, "translateCommandUnloadTransporter",
                                              "translateCommandUnloadTransporterDescription", 0));
-        if (FUN_00477690()->field_8->FUN_004729f0()
-            && FUN_00477690()->field_8->FUN_004729f0() != FUN_00477690()
-            && FUN_00477690()->field_8->FUN_004729f0()->FUN_004cf3d0())
-            menu->FUN_00477e30(Type_0047ae00(0x112, "translateCommandMoveToMission",
-                                             "translateCommandMoveToMissionDescription",
-                                             level_number(FUN_00477690()->field_8->FUN_004729f0())));
-        if (FUN_00477690()->field_8->FUN_00472a20()
-            && FUN_00477690()->field_8->FUN_00472a20() != FUN_00477690()
-            && FUN_00477690()->field_8->FUN_00472a20()->FUN_004cf3d0())
-            menu->FUN_00477e30(Type_0047ae00(0x112, "translateCommandMoveToBase",
-                                             "translateCommandMoveToBaseDescription",
-                                             level_number(FUN_00477690()->field_8->FUN_00472a20())));
-        Class_00739eac parts;
-        parts.empty();
-        FUN_00477690()->field_8->FUN_00472a50(&parts);
-        for (int i = 0; i < parts.field_8; i++) {
-            if (parts.field_4[i] && parts.field_4[i] != FUN_00477690()) {
-                int level = level_index(parts.field_4[i]->FUN_004c82b0());
-                Class_00730a1c *owner = base_owner(level);
-                if (owner) {
-                    const char *name;
-                    const char *description;
-                    switch (owner->field_2c) {
-                    case 1:
-                        name = "translateCommandMoveToBaseUCS";
-                        description = "translateCommandMoveToBaseUCSDescription";
-                        break;
-                    case 3:
-                        name = "translateCommandMoveToBaseLC";
-                        description = "translateCommandMoveToBaseLCDescription";
-                        break;
-                    case 2:
-                    default:
-                        name = "translateCommandMoveToBaseED";
-                        description = "translateCommandMoveToBaseEDDescription";
-                        break;
-                    }
-                    menu->FUN_00477e30(Type_0047ae00(0x112, name, description, level + 10));
-                }
-            }
+        for (level = 0; level < 4; level++) {
+            if (CAN_GO_TO(level)
+                && FUN_00477690()->field_8->FUN_0046ded0(level) != FUN_00477690())
+                menu->FUN_00477e30(LS_0055cd60(level));
         }
         if (field_150 < 5000)
             menu->FUN_00477e30(Type_0047ae00(0x14f, "translateCommandGetMoneyToTransporter",
@@ -1561,9 +1597,7 @@ void Class_007398f0::FUN_00558ef0(Class_00731024 *menu)
         if (field_150 > 0)
             menu->FUN_00477e30(Type_0047ae00(0x150, "translateCommandPutMoneyFromTransporter",
                                              "translateCommandPutMoneyFromTransporterDescription", 0));
-        array_destruct(&parts);
         break;
-    }
     }
 }
 
@@ -1721,8 +1755,10 @@ void Class_007398f0::FUN_00558cf0(Class_0072dd94 *command)
             break;
         }
         field_128 = part;
-        if (field_110 == 2)
+        if (field_110 == 2) {
+            FUN_004157b0();
             break;
+        }
         FUN_005543b0();
         if ((field_104 & 4) && field_34[2] > 0) {
             field_110 = 3;

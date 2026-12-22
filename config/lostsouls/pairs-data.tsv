@@ -140,6 +140,7 @@
 0073a8ba	00757eae	data	operands	100
 0073a8d0	00757ec8	data	operands	100
 0073a8d4	00757ecc	data	operands	100
+0073a9c8	00757fc0	data	read	100
 0073a9d8	00757fd0	data	operands	100
 0073a9ec	00757fe4	data	operands	100
 0073aa34	0075802c	data	operands	100
@@ -523,6 +524,7 @@
 00741fc4	0075ff4c	data	text	100
 00741fe4	0075ff6c	data	text	100
 00742018	0075ffa0	data	text	100
+00742044	0075ffcc	data	read	100
 007422a8	007602b0	data	read	100
 007422ac	007602b4	data	operands	100
 00743040	00761368	data	operands	100
@@ -2997,6 +2999,7 @@
 0076cc4c	0078ddf4	data	operands	100
 0076cc6c	0078de20	data	read	100
 0076cc70	0078de24	data	operands	100
+0076cc74	0078de28	data	read	100
 0076cc78	0078de2c	data	read	100
 0076cc7c	0078de30	data	operands	100
 0076cc80	0078de34	data	operands	100
@@ -5175,10 +5178,12 @@
 00a202cc	00a41478	data	operands	100
 00a202d0	00a4147c	data	operands	100
 00a202d4	00a41480	data	operands	100
+00a202d8	00a41484	data	read	100
 00a202dc	00a41488	data	operands	91
 00a202e0	00a4148c	data	operands	77
 00a202e4	00a41490	data	operands	100
 00a202e8	00a41494	data	operands	100
+00a20318	00a414c0	data	read	100
 00a2031c	00a414c4	data	operands	75
 00a20320	00a414c8	data	operands	100
 00a20324	00a414cc	data	operands	100
