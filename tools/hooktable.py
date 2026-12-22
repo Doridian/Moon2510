@@ -192,7 +192,7 @@ def cmd_write(args: argparse.Namespace) -> int:
             status = "match" if o.match else "equiv"
             count[status] += 1
             note = "" if o.match else "\t" + "; ".join(
-                filter(None, (why.get(o.name, ""), f"equivcheck {verdict}: {ran}")))
+                filter(None, (why.get(o.name, ""), f"{verdict}: {ran.removesuffix(' of the blocks')}")))
             rows.append(f"{o.addr:08x}\t{o.name}\t{status}{note}")
             listed.add(o.name)
     head = [line for line in hook.TABLE.read_text().splitlines() if line.startswith("#")]

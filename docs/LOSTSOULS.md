@@ -2,7 +2,8 @@
 
 The main target since 22 December 2026. `MOON_GAME=lostsouls` before `make`
 or a tool chooses it (tools/game.py); without it they work on the first
-game, Escape from the Blue Planet, the baseline.
+game, Escape from the Blue Planet, the baseline. `src/` is Lost Souls' now;
+the first game's last version is the tag `e2150-baseline`.
 
 ```
 MOON_GAME=lostsouls make import     # orig-lostsouls/ from Steam app 259300, checked against lostsouls.sha1
@@ -141,6 +142,7 @@ registration pushes 8; no script calls it.
   21 new; the old 18 to 42 are 22 to 46; 47 to 54 are new, the transporter's
   commands among them; the old 43 and up are 12 higher.
 - Missions and game types, and the AI players, have the same ones.
+
 ## The compiler
 
 The Rich header has 183 C++ objects of product 49 and 10 C objects of
@@ -354,15 +356,27 @@ MOON_GAME=lostsouls tools/replay.py check --window  # the same, drawn by the gra
 
 ### The hook DLL
 
-The loader and the DLL work as in the first game. The DLL has our two fixes of
-the clock and nothing else of ours (`config/lostsouls/hooks.tsv`), so `check`
-plays the original twice: a test of the harness, ready for our functions.
+The loader and the DLL work as in the first game, with a table of its own,
+`config/lostsouls/hooks.tsv`, which `tools/hooktable.py` writes:
 
-- **Which game** is a define: `tools/hook.py` compiles `src/` and `hook/` with
-  `/DLOSTSOULS`, and what differs stands under `#ifdef LOSTSOULS`. The names
-  keep the first game's addresses and offsets. While Lost Souls has a
-  `hooks.tsv` of its own, only the files of `src/` that define what it lists
-  are linked.
+- `hooktable.py check` runs equivcheck on every function that doesn't match
+  and has no verdict yet for its code as it is.
+- `hooktable.py write` puts in what matches, what equivcheck agrees on, and
+  the two fixes of the clock. It leaves out what equivcheck disagrees on or
+  can't run, what it reached under 60% of the blocks of (unless a note gives
+  a reason), what uses a name without a pair, and what
+  `config/lostsouls/hooks-out.tsv` lists with its reason.
+
+`config/hooks.tsv` still lists every function `src/` defines that the first
+game has, by the first game's addresses.
+
+- **Names.** `FUN_`, `DAT_`, `Class_` and `Type_` carry the first game's
+  addresses, which the pairs translate; `LS_`, `LSDAT_`, `LSClass_` and
+  `LSType_` carry Lost Souls' own, for what only it has. `field_` names are
+  Lost Souls' offsets. Texts are UTF-16 there: `LSType_00715ff0` is their
+  string, and `Type_006fe590` the one of bytes, which files, keys and scripts
+  still use. A function bound to the other kind's twin is the likeliest way
+  to break a game: two such pairs stopped three of the five below.
 - **Addresses.** `config/lostsouls/pairs-hand.tsv` has the 141 names the DLL
   uses, with the evidence for each. `pairs.tsv` and `pairs-data.tsv` have them
   all, the same.
