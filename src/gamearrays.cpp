@@ -862,3 +862,30 @@ int Class_0073c89c::FUN_004961e0(WORD state, Class_0073c894 **out)
         old->less();
     return 1;
 }
+
+// A command as the array has it made: of the type 2, without a key
+static __forceinline void construct_elements(Type_0047ae00 *elements, int count)
+{
+    memset((void *)elements, 0, count * sizeof *elements);
+    for (; count; count--, elements++)
+        if (elements) {
+            elements->field_14.field_0 = 0;
+            elements->field_14.init();
+            elements->field_1c.field_0 = 0;
+            elements->field_1c.init();
+            elements->field_24.field_0 = 0;
+            elements->field_24.init();
+            elements->field_0 = 2;
+            elements->field_4 = 0;
+            elements->field_8 = 0;
+            elements->field_c = 0;
+            elements->field_10 = 0;
+            elements->field_18 = 0;
+            elements->field_20 = -1;
+        }
+}
+
+void Class_00731024::FUN_0047a580(int size, int grow, int release)
+{
+    array_set_size(this, size, grow, release);
+}
