@@ -152,7 +152,7 @@ static __forceinline void construct_elements(Type_00780ee4 *elements, int count)
 
 static __forceinline void construct_numbers(Class_0072b6a0 &numbers)
 {
-    set_vftable(&numbers, &Class_0072b6a0::vftable);
+    set_vftable(&numbers, &Class_0072b6b0::vftable);
     numbers.field_4 = 0;
     numbers.field_8 = numbers.field_c = numbers.field_10 = 0;
 }
@@ -283,7 +283,7 @@ int Class_00734390::FUN_00524800(Class_0073d078 *stream)
         Type_00780ee4 *added = &field_4[index];
         hold(added->field_0, place.field_0);
         added->field_4 = place.field_4;
-        added->field_8.FUN_006c5cd0(place.field_8.field_8, -1, 1);
+        ((Class_00731084 *)&added->field_8)->FUN_00496090(place.field_8.field_8, -1, 1);
         const int *from = place.field_8.field_4;
         int *to = added->field_8.field_4;
         for (int n = place.field_8.field_8; n; n--)
@@ -298,9 +298,10 @@ int Class_00734390::FUN_005249e0(Class_0073d078 *stream)
 {
     write_size(this, stream);
     for (int i = 0; i < field_8; i++) {
-        stream->FUN_006ef0b0(field_4[i].field_0);
-        write_value(stream, field_4[i].field_4);
-        NUMBERS_PART(field_4[i].field_8, FUN_00409530);
+        Type_00780ee4 *place = &field_4[i];
+        stream->FUN_006ef0b0(place->field_0);
+        write_value(stream, place->field_4);
+        NUMBERS_PART(place->field_8, FUN_00409530);
     }
     return 1;
 }
@@ -317,7 +318,7 @@ Class_00734e4c *Class_00734e4c::FUN_00524b50(Compare compare)
 {
     field_4 = 0;
     field_8 = field_c = field_10 = 0;
-    set_vftable(this, &vftable);
+    set_vftable(this, &Class_007350ec::vftable);
     field_14 = compare;
     return this;
 }

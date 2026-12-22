@@ -1105,6 +1105,7 @@ public:
 // --- the statistics (src/statistics.cpp) --------------------------------------
 
 // Class_00730980 (src/daystats.h) that sorts itself (0x18 bytes; vtables 0x7350ec and 0x734e4c)
+class Class_007350ec { public: static const Vftable vftable; };
 class Class_00734e4c : public Class_00730980 {
 public:
     static const Vftable vftable;
