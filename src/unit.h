@@ -389,10 +389,10 @@ public:
                                         // (0x477850); its high four are kept in the unit's
                                         // +0xcf while bit 3 of +4 is set (0x411e50)
     BYTE unknown_1d[3];
-#ifndef LOSTSOULS                       // one of the two is gone there; which isn't known
     unsigned field_20;                  // the tick 0x4778a0 set bits at
-#endif
+#ifndef LOSTSOULS                       // gone there, as is field_34
     unsigned field_24;                  // the tick 0x477830 did
+#endif
     Type_004127b0 field_28;             // its position: cleared by the constructor (0x4767c0)
     BYTE field_2e;                      // 0x537520 returns it (through 0x537540); the
     BYTE field_2f;                      // constructor clears the three

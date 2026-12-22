@@ -40,6 +40,24 @@ map.
 `--debug +relay,-heap` sets `WINEDEBUG` (the log is `build/run/wine.log`).
 Relay traces grow fast: about 4 GB a minute in the menu.
 
+Without `--visible` the game is silent: its prefix has no sound driver.
+
+`start --window` without `--visible` draws on the graphics card instead of
+Xvfb: the game runs in `gamescope --backend headless`, on a display of its own
+that nobody sees. `shot`, `key`, `move`, `click` and the harness work the same.
+It's not the default. Processor time in a skirmish at 20 frames a second,
+in cores (Ryzen 9 9950X3D, RTX 5090, Wine 11.23, the display server
+included):
+
+| | Xvfb | gamescope |
+|---|---|---|
+| Lost Souls, Direct3D | 0.41 | 0.06 |
+| Lost Souls, OpenGL | 1.11 | 0.06 |
+| Escape from the Blue Planet, Direct3D | 0.47 | 0.06 |
+
+`MOON_GAME=lostsouls` before any of these runs Lost Souls
+(docs/LOSTSOULS.md, "Running it").
+
 To play the original yourself, and have the game recorded for the replay
 harness, use `tools/recording.py start` (docs/HOOK.md, "Recordings").
 

@@ -240,6 +240,7 @@ int Class_00733060::FUN_004be0d0(int x, int y, unsigned layer, int facing, int a
         FUN_004bf850();
     if (field_10[0x50 / 4] & 4)
         field_2e = RANDOM(x, y);
+#ifndef LOSTSOULS
     if (field_10[0x50 / 4] & 0xc0) {
         field_34 = RANDOM_3(x, y, field_2e) * (1 / 255.0f);
         switch (field_10[0x50 / 4] & 0xc0) {
@@ -254,6 +255,7 @@ int Class_00733060::FUN_004be0d0(int x, int y, unsigned layer, int facing, int a
             break;
         }
     }
+#endif
     unsigned bits = field_10[0x50 / 4] & 0x300;
     if (bits) {
         int most;
