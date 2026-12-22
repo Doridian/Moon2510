@@ -108,5 +108,8 @@
 0071e940	func	bi_windup	zlib 1.1.3 trees.c: the same place among the 39 functions of the zlib region as the first game's (0x00706b00), and as many callees; its compiler's layout, 51% like ours, not byte for byte (MOON_GAME=lostsouls make zlib-check)
 0071e9d0	func	zcalloc	zlib 1.1.3 zutil.c, matches byte for byte (MOON_GAME=lostsouls make zlib-check)
 0071e9f0	func	zcfree	zlib 1.1.3 zutil.c, matches byte for byte (MOON_GAME=lostsouls make zlib-check)
+007368a5	func	wcslen	the C runtime's: counts 16-bit characters up to a 0 and returns how many; swscanf calls it
 00736b40	func	wcscmp	the CRT's, its code byte for byte LIBCMT.LIB's wcscmp.obj (12.00.8168's; tools/fcompare.py)
 00736b75	func	wcsncpy	the CRT's, its code byte for byte LIBCMT.LIB's wcsncpy.obj (12.00.8168's; tools/fcompare.py)
+00737460	func	towlower	the C runtime's: 0xffff comes back as it is; in the C locale 0x20 is added to 0x41 to 0x5a
+00737787	func	swscanf	the C runtime's: a string FILE to read (flags 0x49) of wcslen * 2 bytes, then the scanner with the format and the arguments; its formats are UTF-16
