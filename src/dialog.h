@@ -14,6 +14,9 @@
 #include "array.h"
 #include "arrays.h"
 #include "pages.h"
+#include "part.h"
+#include "player.h"
+#include "production.h"
 #include "mission.h"
 #include "daystats.h"
 #include "research.h"
@@ -104,6 +107,35 @@ class Class_00730aec;
 // Controls, by line and player or by place, and buttons, by column and row
 typedef PageArray<Class_0073badc *, Class_00731084> Controls;
 typedef PageArray<Class_0073b264 *, Class_00731084> Buttons;
+typedef PageArray<Class_0073b5e8 *, Class_00731084> Bars;
+
+// A word's place in an array, or -1
+static __forceinline int place_of(const Class_0072b6a0 &array, int value)
+{
+    for (int i = 0; i < array.field_8; i++) {
+        if (array.field_4[i] == value)
+            return i;
+    }
+    return -1;
+}
+
+// An object's place in an array, or -1
+static __forceinline int place_of(const Class_0072bcd4 &array, Class_0073d150 *object)
+{
+    int count = array.field_8;
+    for (int i = 0; i < count; i++) {
+        if (object == array.field_4[i])
+            return i;
+    }
+    return -1;
+}
+
+// How a picture is looked at when DAT_0078143c is set
+extern "C" float DAT_0074655c;
+extern "C" float DAT_00746554;
+extern "C" float DAT_00746558;
+extern "C" float DAT_00781440;
+extern "C" float DAT_00746560;
 
 // The construction and the production (0x3f8 bytes; kind 10)
 class Class_00734658 : public Class_0073b1bc {
@@ -136,23 +168,48 @@ public:
     void FUN_004fe4f0(int page);        // the models scrolled back
     void FUN_004fe720(int page);        // and on
     void FUN_004fe970(int model);       // or to one
+    void FUN_004fdf80();                // the button that changes a record, or shows it
+    void FUN_004fe260();                // the record chosen added to the level's
     void FUN_004feb90(int page);        // the parts scrolled back by one column, or by a page
     void FUN_004fec10(int page);        // and on
     void FUN_004fecd0(int part);        // or to one
     void FUN_004fed70(int button, int next);    // a part's button pressed; next: and the
                                         // next kind of parts shown
+    void FUN_004fee80();                // whether the design can be added or changed, its
+                                        // name or its script edited
     void FUN_004ff070(int button, int a, int b);    // a model's
     void FUN_00500970(Class_00730aec *object);
+    void FUN_00501470(int index, Type_006fe590 *name, int kind);    // a kind of parts' button
     void FUN_00501800(int part);        // a part chosen
+    void FUN_00501a60();                // and taken out
+    void FUN_00501c40(int kind, int places, int a); // the design changed at a kind of parts
+    void FUN_00502d30(int picture);     // the design shown
     void FUN_00502ef0(Class_00730aec *object);
     int FUN_00503530(Class_00730aec *a, Class_00730aec *b);     // whether two units are of the
                                         // same make: their chassis and what they carry
     void FUN_005036c0(Class_00730aec *object);  // the units of the same make as one marked
+    void FUN_00503800(int id);          // a record shown
+    void FUN_00503ba0(int id);          // and chosen in its page
+    void FUN_00503e30();                // a design from nothing
+    void FUN_00504010();                // the design added to the records
+    void FUN_005044a0(Class_00732cc0 *record);  // the page a record is on shown
+    void FUN_00504590();                // the record chosen changed to the design
+    void FUN_005047f0();                // the unit changed to it
+    void FUN_005058d0(int model);       // the models shown from one
     void FUN_00505cd0();                // the parts of the kind chosen shown
     void FUN_00505db0(int column);      // from a column
     int FUN_00506630(int part);         // the button a part is on, or -1
+    void FUN_00506420(GUID script);     // the scripts it can be given listed, one chosen
+    void FUN_005066c0();                // emptied
+    void FUN_005076a0();                // its models' controls closed
     void FUN_00507950();                // its parts' controls closed
+    void FUN_00507b20(const Type_004b9770 *design); // a design's picture
+    // Its bars and texts: hit points and shields, and what its equipment adds up to
+    void FUN_00507c10(int shown, int a, int b, int c, int d);
+    void FUN_00508300(int shown, int a, int b, int c, int d);
     void FUN_00508bb0(int shown, int cost);     // the cost shown, or not
+    void FUN_00508d70(int shown, int time);     // and the time
+    void FUN_00509090();                // the buttons that add and change
     void FUN_00509360(int on);          // the buttons that scroll: the parts back,
     void FUN_005093b0(int on);          // and on,
     void FUN_00509400();                // both as what's shown has them;
@@ -160,6 +217,9 @@ public:
     void FUN_005095c0(int on);          // and on,
     void FUN_00509610();                // both
     int FUN_00509890();                 // the cost
+    // A record's cost and time and its unit's first values; what a unit repairs
+    void FUN_00509770(Class_00732cc0 *record, int *cost, int *time, int *a, int *b, int *c, int *d);
+    int FUN_00509be0(const Type_00550230 *values);
     void FUN_00509c50(int kind);        // the parts of a kind listed
     int FUN_0050a340(int kind);         // the one chosen, by its place in the list
 
@@ -172,6 +232,78 @@ public:
                 button->FUN_0062b3e0(on ? 5 : 0);
             else
                 button->FUN_0062b220(on);
+        }
+    }
+
+    // The page of the record chosen shown
+    __forceinline void show_chosen_page()
+    {
+        if (field_288->field_6c != -1 && field_288->field_6c != field_16c) {
+            ((Class_00733da8 *)field_288->current())->FUN_004e6260(1, 0);
+            if (field_288->page(field_16c))
+                ((Class_00733da8 *)field_288->page(field_16c))->FUN_004e6260(0, 1);
+        }
+        field_288->FUN_00639e80(field_16c);
+    }
+
+    // Whether a model is one of those shown
+    __forceinline int model_shown(int model)
+    {
+        return model >= field_238 && model < field_24c + field_238;
+    }
+
+    // The ones of the same make as the model chosen shown pressed, or not
+    __forceinline void press_same(int pressed);
+
+    // The model chosen and those shown pressed
+    __forceinline void press_models()
+    {
+        if (field_168 != -1 && model_shown(field_168))
+            field_320.field_4[field_168 - field_238]->FUN_0062d470(1);
+        press_same(1);
+    }
+
+    // The buttons that scroll the models, as what's shown has them (0x509610
+    // inline)
+    __forceinline void model_buttons();
+
+    // A tab's page shown: the one before it told, and it
+    __forceinline void show_page(int index)
+    {
+        if (field_288->field_6c != -1 && field_288->field_6c != index) {
+            ((Class_00733da8 *)field_288->current())->FUN_004e6260(1, 0);
+            if (field_288->page(index))
+                ((Class_00733da8 *)field_288->page(index))->FUN_004e6260(0, 1);
+        }
+        field_288->FUN_00639e80(index);
+    }
+
+    // The button of a kind of parts pressed, the one before it not, and its
+    // parts shown
+    __forceinline void choose_kind(int kind)
+    {
+        if (field_164 != -1) {
+            field_2bc.field_4[field_164]->FUN_0062d470(0);
+            field_164 = -1;
+        }
+        field_164 = place_of(field_174, kind);
+        if (field_164 != -1) {
+            field_2bc.field_4[field_164]->FUN_0062d470(1);
+            FUN_00505cd0();
+        } else
+            FUN_00507950();
+    }
+
+    // A unit's state shown, or none
+    __forceinline void show_state(int shown, const Type_006fe590 &text)
+    {
+        Class_0073badc *control = (Class_0073badc *)FUN_0062a140(0x6026);
+        if (control) {
+            if (shown) {
+                control->FUN_0062b3e0(5);
+                control->FUN_0062b8c0(&text);
+            } else
+                control->FUN_0062b3e0(0);
         }
     }
 
@@ -197,19 +329,31 @@ public:
     int field_68;                       // 1: a building that builds or changes units
     int field_6c;                       // what it shows; 1: a unit there is
     int field_70;                       // whether it paused the game
-    BYTE unknown_74[0x164 - 0x74];
+    int field_74;                       // 1: a record there is, +0x78's, is changed
+    int field_78;                       // its id, or -1
+    Type_004b9770 field_7c;             // its design as it was
+    Class_00732cc0 field_ec;            // the record of the unit it changes, as it is
+    int field_13c;                      // the money shown
+    int field_140;                      // the record chosen, by its id, or -1
+    Class_007309d0 field_144;           // the scripts it can be given, by the list's lines
+    int field_158;                      // the kind of unit they're for, and its weapon's
+    int field_15c;
+    int field_160;
     int field_164;                      // the kind of parts chosen, by its place in +0x174
-    int field_168;
-    int field_16c;
+    int field_168;                      // the model chosen, or the record by its line, or -1
+    int field_16c;                      // the page the record is on, or -1
     int field_170;                      // the part chosen, by its place in +0x1f8
     Class_0072b6a0 field_174;           // the kinds of parts: -2 the chassis, -1 and 0 to 3 more
-    BYTE unknown_188[0x1f8 - 0x188];
+    Type_004b9770 field_188;            // the design shown
     Class_0072b6a0 field_1f8;           // the parts of the kind chosen
     Class_0072b6a0 field_20c;
-    BYTE unknown_220[0x228 - 0x220];
+    int field_220;                      // it can be added to the records,
+    int field_224;                      // or take the place of the one chosen
     int field_228;                      // 1: a button that can't scroll is hidden, not
                                         // disabled
-    BYTE unknown_22c[0x238 - 0x22c];
+    BYTE unknown_22c[0x230 - 0x22c];
+    int field_230;                      // the models have a bar of hit points,
+    int field_234;                      // and one of shields
     int field_238;                      // the first model shown
     int field_23c;                      // the first column of parts shown
     int field_240;                      // how wide a column is
@@ -219,29 +363,124 @@ public:
     BYTE unknown_254[0x264 - 0x254];
     RECT field_264;                     // where the parts are
     RECT field_274;                     // and the models
-    BYTE unknown_284[4];
+    Class_0073badc *field_284;          // the money's text
     Class_0073b520 *field_288;          // the tabs of what can be made
-    BYTE unknown_28c[0x2a0 - 0x28c];
+    Class_0073bd58 *field_28c;          // the picture of the design
+    Class_0073badc *field_290;          // the buttons that add it to the records
+    Class_0073badc *field_294;          // and that change one, or the only one shown
+    BYTE unknown_298[0x2a0 - 0x298];
     Class_0073badc *field_2a0;          // the cost's text
-    BYTE unknown_2a4[0x2bc - 0x2a4];
+    Class_0073badc *field_2a4;          // the time's
+    BYTE unknown_2a8[0x2bc - 0x2a8];
     Buttons field_2bc;                  // the buttons of the kinds of parts
     Buttons field_2d0;                  // of the parts
     Tips field_2e4;           // the parts' tips
     Controls field_2f8;
     Controls field_30c;
     Buttons field_320;                  // the models' buttons
-    BYTE unknown_334[0x3c0 - 0x334];
+    Tips field_334;                     // their tips
+    Controls field_348;                 // and the controls with them
+    Controls field_35c;
+    Controls field_370;
+    Controls field_384;                 // their states' texts
+    Bars field_398;                     // their bars of hit points
+    Bars field_3ac;                     // and of shields
     int field_3c0;                      // 1 while the right button is down,
     int field_3c4;                      // and once it has moved far enough
     int field_3c8;                      // where the mouse was
     int field_3cc;
-    BYTE unknown_3d0[0x3f8 - 0x3d0];
+    PageArray<int, Class_0072b6a0> field_3d0;   // the models' hit points, as shown
+    PageArray<int, Class_0072b6a0> field_3e4;   // and their shields
 };
 
-// Its tabs' pages (kind 11)
-class Class_007346f0 : public Class_0073c5d0 {
+// The dialog's own, kept while it's open: the ones of the same make as the one
+// it changes, and the building's units
+extern "C" Class_0072bcd4 DAT_00780df8;
+extern "C" Class_0072bcd4 DAT_00780e18;
+
+__forceinline void Class_00734658::press_same(int pressed)
+{
+    for (int i = 0; i < DAT_00780df8.field_8; i++) {
+        Class_0073d150 *object = DAT_00780df8.field_4[i];
+        int model = place_of(DAT_00780e18, object);
+        if (model != -1 && model_shown(model) && model - field_238 < field_320.field_8)
+            field_320.field_4[model - field_238]->FUN_0062d470(pressed);
+    }
+}
+
+__forceinline void Class_00734658::model_buttons()
+{
+    if (DAT_00780e18.field_8 <= field_24c) {
+        FUN_00509570(0);
+        FUN_005095c0(0);
+        return;
+    }
+    if (field_238 > 0)
+        set_button(0x6037, 1);
+    else
+        set_button(0x6037, 0);
+    if (DAT_00780e18.field_8 - field_238 <= field_24c)
+        set_button(0x6038, 0);
+    else
+        set_button(0x6038, 1);
+}
+
+// Its tabs' pages (0x24c bytes; kind 11), of the production's records
+class Class_007346f0 : public Class_00733da8 {
 public:
+    static const Vftable vftable;
+
+    Class_007346f0 *FUN_0050a750(unsigned flags);   // slot 0, the deleting destructor
+    int FUN_0050a7b0(Class_0073b520 *tabs, int index, unsigned kinds);  // made
     int FUN_0050aec0();                 // its kind
+    void FUN_0050aed0();                // filled again
+
+    // An item's button pressed, or not
+    __forceinline void press_item(int item, int pressed)
+    {
+        if (item < field_e8.field_8) {
+            field_e8.field_4[item] = pressed;
+            if (shown(item))
+                field_16c.field_4[item - field_210]->FUN_0062d470(pressed);
+        }
+    }
+
+    // Shown from an item on, but for the arrows
+    __forceinline void start_from(int first)
+    {
+        if (field_20c - first <= field_200) {
+            field_210 = field_20c - field_200;
+            if (field_210 < 0)
+                field_210 = 0;
+        } else
+            field_210 = first;
+        if (field_20c > field_200)
+            FUN_004e6bb0();
+    }
+    // The arrows (0x4e6720 inline), each by a call
+    __forceinline void arrow_forward()
+    {
+        if (field_20c - field_210 <= field_200)
+            FUN_004e66e0(0);
+        else
+            FUN_004e66e0(1);
+    }
+    __forceinline void arrows()
+    {
+        if (field_20c <= field_200) {
+            FUN_004e66a0(0);
+            FUN_004e66e0(0);
+        } else {
+            if (field_210 > 0)
+                FUN_004e66a0(1);
+            else
+                FUN_004e66a0(0);
+            arrow_forward();
+        }
+    }
+
+    unsigned field_234;                 // the records it has, by their +0xc's bits
+    PageArray<int, Class_0072b6b0> field_238;   // their ids
 };
 
 // A line of a lab's page (0x38 bytes): an item and what's done with it. One
