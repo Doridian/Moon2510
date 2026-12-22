@@ -266,6 +266,14 @@ class Original:
                         return self.known(i)
         return n
 
+    def reads_this(self, target: int, deep: int = 0) -> bool:
+        """Whether target reads ecx as it's called, itself or in a function it
+        calls with it still there (0x428600 hands its this to 0x428630)."""
+        f = self.flow(target)
+        return f.reads_first(x86.X86_REG_ECX) or deep < 4 and any(
+            self.text[0] <= t < self.text[1] and self.reads_this(t, deep + 1)
+            for t in f.passed_on(x86.X86_REG_ECX))
+
     def callee(self, target: int, symbol: str | None = None) -> Callee:
         """What's known of a call's target: a function of the original's, an
         import, or a virtual function's stub."""
@@ -287,7 +295,7 @@ class Original:
             if masks is not None and takes:
                 masks = {k: masks.get(k, 0) for k in range(takes // 4)}
             c = Callee(self.exe.name(target), takes, masks,
-                       True if f.reads_first(x86.X86_REG_ECX) else (None if tail or f.bad else False),
+                       True if self.reads_this(target) else (None if tail or f.bad else False),
                        f.reads_first(x86.X86_REG_EDX), not takes and f.varargs())
         else:
             raise CantRun(f"a call to {target:08x}, which isn't code")
