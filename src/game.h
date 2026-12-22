@@ -188,6 +188,7 @@ public:
     void FUN_0047d370();                // the game shown: a player's files given to it
     int cursor(int index);              // inline: a cursor,
     Class_0073d150 *only();             // and the one selected, 0 for none or several
+    Class_0072b6fc *own_building();     // the building of its own that is, or 0
     int FUN_0047f640();                 // whether the first is the player's and takes orders
     void FUN_00489e10(int a);
     void FUN_00489f80(int a, int b, int c);     // what the interface shows of it, again

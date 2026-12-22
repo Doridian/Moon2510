@@ -553,7 +553,7 @@ public:
     int FUN_00635f90(int x, int y, int keys);       // slot 21
     int FUN_00635ff0(int key, int keys);            // slot 23
     int FUN_00636a50(int focus);                    // slot 26
-    int FUN_00636b70(short lines, int last);        // slot 44: scrolled to a line
+    int FUN_00636b70(int lines, int last);        // slot 44: scrolled to a line
     int FUN_00636c80(short x, int last);            // slot 43: scrolled across
     int FUN_00636ca0(const WCHAR *text);             // slot 37: the text set
     const WCHAR *FUN_00636d50();                     // slot 36

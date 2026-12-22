@@ -266,14 +266,14 @@ void Class_0073cd9c::FUN_006a77c0(int key)
     if (!(DAT_00a66a1c & 0x100))
         return;
     switch (key) {
-    case 0x139:
+    case 0x17a:
         if (field_878 < 7) {
             PRESS(0);
             field_8a8 = ++field_878;
             PRESS(1);
         }
         break;
-    case 0x13a:
+    case 0x17b:
         if (field_878 > 0) {
             PRESS(0);
             field_8a8 = --field_878;
@@ -473,12 +473,12 @@ void Class_0073cd9c::FUN_006b5470(Class_0073a940 *level, int a)
 
 // --- its functions' statics, ended ------------------------------------------
 
-extern "C" Class_0072b690 DAT_00a40260;     // two arrays of strings 0x6b37e0 fills
-extern "C" Class_0072b690 DAT_00a40278;
+extern "C" LSClass_0074fc38 DAT_00a40260;     // two arrays of strings 0x6b37e0 fills
+extern "C" LSClass_0074fc38 DAT_00a40278;
 
-static __forceinline void end(Class_0072b690 *array)
+static __forceinline void end(LSClass_0074fc38 *array)
 {
-    set_vftable(array, &Class_0072b690::vftable);
+    set_vftable(array, &LSClass_0074fc38::vftable);
     if (array->field_4) {
         FUN_006ffd10(array->field_4, array->field_8);
         FUN_0071e2bc(array->field_4);

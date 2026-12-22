@@ -664,7 +664,8 @@ static __forceinline int ordered(int id)
     Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
     Class_00730a68 *orders = &part->field_8->field_d8;
     for (int i = 0; i < orders->field_8; i++)
-        if (orders->field_4[i].field_4->field_1c == id && orders->field_4[i].field_8 == part)
+        if (orders->field_4[i].field_4 && orders->field_4[i].field_4->field_1c == id
+            && orders->field_4[i].field_8 == part)
             count++;
     return count;
 }
@@ -2493,6 +2494,29 @@ void Class_007343b0::FUN_004f3900(Class_0073d150 *object)
     }
 }
 
+// Whether there's a page of a kind of buildings: the third is there when it
+// can be told to build one of some walls and tunnels, and any when its player's race has
+// a building of it
+extern "C" int __stdcall LS_004f40d0(Class_0072b6fc *object, int kind)
+{
+    if (kind == 2 && object
+        && (object->LS_00478fe0_s396(0x27) || object->LS_00478fe0_s396(0x28)
+            || object->LS_00478fe0_s396(0x26) || object->LS_00478fe0_s396(0x25)
+            || object->LS_00478fe0_s396(0x23) || object->LS_00478fe0_s396(0x22)
+            || object->LS_00478fe0_s396(0x21)))
+        return 1;
+    Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
+    int race = part->field_8->field_2c;
+    for (int i = 0; i < DAT_00767ac0.field_4.field_8; i++) {
+        int id = i << 16;
+        if (DAT_00767ac0.field_4.field_4[id >> 16].field_8 == 4
+            && DAT_00767ac0.field_4.field_4[id >> 16].field_4 == race
+            && (int)values_of(id)[33].word == kind)
+            return 1;
+    }
+    return 0;
+}
+
 void Class_007343b0::FUN_004f4040(Class_0073d150 *object)
 {
     if (field_94) {
@@ -2504,10 +2528,12 @@ void Class_007343b0::FUN_004f4040(Class_0073d150 *object)
     field_94 = tabs ? tabs->FUN_00639410() : 0;
     field_94->FUN_00639560(0x90000000, &FUN_006676d0(), this, 0x6014, 0);
     set_vehicle(DAT_00780ecc, object);
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0, tab = 0; i < 4; i++) {
+        if (!LS_004f40d0((Class_0072b6fc *)DAT_00780ecc, i))
+            continue;
         Class_00734550 *memory = (Class_00734550 *)FUN_006f32e0(sizeof *memory);
         Class_00734550 *page = memory ? memory->construct() : 0;
-        page->FUN_004f6600(field_94, i, i, i == 2);
+        page->FUN_004f6600(field_94, tab++, i, i == 2);
         if (page)
             page->give_up();
     }

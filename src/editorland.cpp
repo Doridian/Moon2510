@@ -312,10 +312,6 @@ void Class_0073cd9c::FUN_006be6f0()
     text.init();
     FUN_00408c50(&text, DAT_007536a8, (unsigned)(DAT_007411a0 * resources) / DAT_0074119c);
     field_14d4[3]->FUN_0062af90(0x52e, text.field_0->field_c);
-    level = DAT_00767abc;
-    for (y = level->field_8.top; y < level->field_8.bottom; y++)
-        for (x = level->field_8.left; x < level->field_8.right; x++)
-            DAT_00a469ec[y][x] = DAT_0099c8b8[y][x];
     text.release();
 }
 

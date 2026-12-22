@@ -511,8 +511,12 @@ extern "C" int __stdcall FUN_00668260(int x, int y, int keys)
 {
     KeptWindow window(DAT_00a3d2c4);
     if ((window.field_0 && DAT_00a3d2a8) || window.set(topmost(x, y))) {
-        if (window->FUN_00667c90(x, y, keys) == 0x10f)
-            return 0x25;
+        int cursor = window->FUN_00667c90(x, y, keys);
+        if (cursor == 0x10f) {
+            if (DAT_00767a68)
+                return 0x25;
+        } else if (cursor != -1)
+            return cursor;
         return 0;
     }
     return 0x24;

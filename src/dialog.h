@@ -297,7 +297,7 @@ public:
     // A unit's state shown, or none
     __forceinline void show_state(int shown, const LSType_00715ff0 &text)
     {
-        Class_0073badc *control = (Class_0073badc *)FUN_0062a140(0x6026);
+        Class_0073badc *control = (Class_0073badc *)FUN_0062a140(0x6028);
         if (control) {
             if (shown) {
                 control->FUN_0062b3e0(5);
