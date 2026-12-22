@@ -26,11 +26,11 @@ union Type_00752078 {
 // the window's and its text's, 0 for the usual ones. Its window, or 0
 // (src/dialogmade.cpp)
 extern "C" Class_0073b1bc *__stdcall FUN_006279d0(
-    const char *text, unsigned kind,
+    const WCHAR *text, unsigned kind,
     int (__stdcall *procedure)(Class_0073b1bc *window, unsigned message, int id, int param),
     int *out, Class_0073c898 *look, Class_0073c898 *text_look, int slides);
 
-// The level's map, scrolled (0x58 bytes; made by 0x6515f0): what it shows is
+// The level's map, scrolled (0x7c bytes; made by 0x6515f0): what it shows is
 // drawn from 0x569650 to 0x56c120, which it tells where it's scrolled and
 // pressed
 class Class_0073c760 : public Class_0073c134 {
@@ -51,7 +51,7 @@ public:
 
     static const Vftable vftable;
 
-    Class_0073b474 *field_54;           // the image the map's drawn on, or 0
+    Class_0073b474 *field_78;           // the image the map's drawn on, or 0
 };
 
 // The background of a page of the main menu, or a full screen's picture: a
@@ -60,7 +60,8 @@ class Class_00734d1c : public Class_0073b1bc {
 public:
     static const Vftable vftable;
 
-    Class_00734d1c *FUN_00519df0();     // the constructor
+    __forceinline Class_00734d1c *construct();      // the constructor
+    Class_00734d1c *FUN_00519df0();     // the same, out of line
     Class_00734d1c *FUN_00519e10(unsigned flags);   // the deleting destructor
     // Made: the image is that of a page's number, or of the other's (-1 for
     // none) without one, or of the first's

@@ -50,19 +50,19 @@ public:
     // A tick of +0x68 (0x554300, 0x5543f0): 10 less, to 0
     __forceinline void fade()
     {
-        BYTE value = field_68;
+        BYTE value = field_60;
         if (value > 0) {
             if (value > 10)
-                field_68 = value - 10;
+                field_60 = value - 10;
             else
-                field_68 = 0;
+                field_60 = 0;
         }
     }
-    __forceinline void move(const Type_004127b0 &position) { FUN_005541d0(&position, &field_2e); }
+    __forceinline void move(const Type_004127b0 &position) { FUN_005541d0(&position, &field_2a); }
     __forceinline void set_frame(int animation, int frame)
     {
         if (frame < field_14->frames(animation))
-            field_3c[animation] = (BYTE)frame;
+            field_34[animation] = (BYTE)frame;
     }
 
     Type_004127b0 field_f4;             // where it's going
@@ -107,6 +107,9 @@ public:
 
 // One that comes with a building and puts it up (0x14c bytes, kind
 // 0x1040101), up to two more like it with it
+// The pool of the lights (src/pool.cpp)
+extern "C" void *__stdcall FUN_00460b30(unsigned size);
+
 class Class_00738d7c : public Class_007387c8 {
 public:
     static const Vftable vftable;
@@ -128,7 +131,8 @@ public:
     int FUN_00555b30(int x, int y, int angle, int entry, Class_0073d150 *orderer,
                      int a, int b, int c, int d);
     void FUN_005561f0(const Type_004127b0 *position, const BYTE *angles,
-                      Class_0072c744 *building);    // to help another put one up
+                      Class_0072c744 *building, int how);   // to help another put one up,
+                                        // or (how is 2, its +0x10c) take one away
     void FUN_005562e0(const Type_004127b0 *position, const BYTE *angles);   // slot 363: moved
 
     // Its light let go of; none is the null object
@@ -143,9 +147,9 @@ public:
     __forceinline void level_with(Class_00738d7c *other)
     {
         if (other) {
-            Type_004127b0 position(other->field_28.field_0, other->field_28.field_2,
-                                   field_28.field_4);
-            other->FUN_005541d0(&position, &other->field_2e);
+            Type_004127b0 position(other->field_24.field_0, other->field_24.field_2,
+                                   field_24.field_4);
+            other->FUN_005541d0(&position, &other->field_2a);
         }
     }
 
@@ -164,6 +168,26 @@ public:
         int entry = field_124->field_c;
         FUN_00477690()->FUN_004ce330(stands, field_130, field_134, 0, field_138, entry, from);
     }
+    // Whether the one that was to be taken away is
+    __forceinline void told_taken(int taken)
+    {
+        Class_0072c744 *from = field_114;
+        FUN_00477690()->FUN_004ce330(taken, field_130, field_134, 0, field_138, -1, from);
+    }
+
+    // Whether it has the building it's to take away, still there
+    __forceinline int has_load() { return field_114 && (field_114->field_4 & 2); }
+
+    // Its light made anew, on a building
+    __forceinline void light_on(Class_0072c744 *const &building)
+    {
+        Class_0072c21c *light = (Class_0072c21c *)FUN_00460b30(sizeof(Class_0072c21c));
+        light = light ? light->FUN_00416b80() : 0;
+        let_go(field_120);
+        field_120 = light;
+        field_120->FUN_004768f0(field_10[0x88 / 4]);
+        field_120->FUN_00416e90(this, building);
+    }
 
     // And the AI
     __forceinline void told_ai()
@@ -173,8 +197,9 @@ public:
         FUN_00477690()->FUN_004cc8e0(field_130, field_134, 0, field_138, entry, from);
     }
 
-    // Off, with another, after a time
-    __forceinline void leave(Class_00738d7c *other, int ticks)
+    // Off, with another, after a time, with a building to take away or 0
+    __forceinline void leave(Class_00738d7c *other, int ticks, Class_0072c744 *load,
+                             Class_0073d150 *const &none)
     {
         if (other)
             hold(field_118, other);
@@ -183,13 +208,16 @@ public:
         field_110 = 1;
         field_108 = 3;
         field_12c = ticks;
+        hold(field_114, load);
+        clear(field_124, none);
     }
 
     int field_108;                      // its state: 1 down, 2 there, 3 off, 4 helping
                                         // another (0x5561f0)
-    int field_10c;                      // whether it was ordered from a building
+    int field_10c;                      // whether it was ordered from a building: 1 to bring
+                                        // it another, 2 to take it away
     int field_110;                      // 1 the one that has the building's order
-    Class_0072c744 *field_114;          // the building it was ordered from, held
+    Class_0072c744 *field_114;          // that building, held
     Class_00738d7c *field_118;          // the two others, held
     Class_00738d7c *field_11c;
     Class_0072c21c *field_120;          // its light, held
@@ -230,9 +258,13 @@ public:
                                         // vehicles) and 0x112 (to another level)
 
     void FUN_0055a0a0(Class_00733b90 *part);    // given to another part, its vehicles too
-    void FUN_0055ac10();
+    void FUN_0055ac10();                // +0x144 found again: a building's beside it, or a
+                                        // free tile
+    int FUN_0055a380(int height);       // the bits of its tile's heights moved to a height:
+                                        // 0 if it's taken
     int FUN_00557ac0(int a);            // slot 40: a tick
     void FUN_00558ef0(Class_00731024 *menu);    // slot 361: its commands added to a menu
+    Type_0047ae00 LS_0055cd60(int level);       // the command that sends it to a level
     int FUN_0055a150();                 // a tick down to its place: whether it isn't there yet
     int FUN_0055a2b0();                 // and up and away
     int FUN_0055a4a0(Class_0073d150 **object);  // the next vehicle waiting for it, held:
@@ -270,7 +302,7 @@ public:
     __forceinline void step()
     {
         --field_118;
-        set_frame(3, field_11c + field_3c[3]);
+        set_frame(3, field_11c + field_34[3]);
     }
     // Its tile's bits under its lowest (+0x108) set, and cleared
     __forceinline void take_tile()
@@ -279,8 +311,8 @@ public:
             field_10c = field_108 - 1;
             if (field_10c != -1) {
                 for (int bit = field_10c; bit >= 0; bit--) {
-                    int y = field_28.tile_y();
-                    int x = field_28.tile_x();
+                    int y = field_24.tile_y();
+                    int x = field_24.tile_x();
                     DAT_007e80a0[y][x] |= 1 << bit;
                 }
             }
@@ -290,8 +322,8 @@ public:
     {
         if (field_10c != -1) {
             for (int bit = field_10c; bit >= 0; bit--) {
-                int y = field_28.tile_y();
-                int x = field_28.tile_x();
+                int y = field_24.tile_y();
+                int x = field_24.tile_x();
                 DAT_007e80a0[y][x] &= ~(1 << bit);
             }
             field_10c = -1;
@@ -305,6 +337,18 @@ public:
             FUN_005463a0_s35(0);
         if (FUN_005463a0_s33(1))
             FUN_005463a0_s35(1);
+    }
+
+    // Whether another is its player's, and its part's
+    __forceinline int same_players(Class_00730aec *other)
+    {
+        WORD players = FUN_00477690()->field_8->field_30;
+        return players == other->FUN_00477690()->field_8->field_30;
+    }
+    __forceinline int same_part(Class_00730aec *other)
+    {
+        Class_00733b90 *part = FUN_00477690();
+        return other->FUN_00477690() == part;
     }
 
     int waiting() { return field_110 == 1 || field_110 == 4; }

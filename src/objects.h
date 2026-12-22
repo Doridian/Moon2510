@@ -22,6 +22,7 @@ public:
     int FUN_0045dc30(int entry);   // slot 6: made of an entry
     void FUN_0045dcc0(int a);           // slot 7
     void FUN_0045dd10();                // its place and angles on what it's on
+    void FUN_0045dd90();                // slot 5: what's on it off it, and let go of
     void FUN_0045de50();                // slots 14 and 15
     void FUN_0045de90(Class_0073a940 *level);
     int FUN_0045df00(Class_0073d078 *stream);   // slot 1: read
@@ -41,8 +42,11 @@ public:
     BYTE FUN_0045e660();                // the heading of what it's on
     BYTE FUN_0045e680(BYTE heading);    // the same with another for the last
     BYTE FUN_0045e6b0();
+    int FUN_0045e4c0(int a, int b);     // slot 66: what its entry says it leaves, there
+    void FUN_0045e6e0(Class_00730aec *part, Type_004127b0 *position);    // slots 31 and 32: the
+    void FUN_0045e740(Class_00730aec *part, BYTE *a, BYTE *b);   // place on it, and its angles
     int FUN_0045e770();                 // slot 39
-    void FUN_0045e790(Class_0073d150 *object);  // slot 17
+    BYTE FUN_0045e790(Class_0073d150 *object);  // slot 17
     void FUN_0045e7b0();                // slot 19
     int FUN_0045e7d0(int a);            // slot 40
     WORD FUN_0045ea70();                // slot 58, the first object's
@@ -50,23 +54,25 @@ public:
     void FUN_0045eab0(int a);           // slot 20
     WORD FUN_0045eae0();                // slot 44, of field_58's
 
-    Class_00730aec *field_44;           // the objects on it, held
-    Class_00730aec *field_48[4];
-    Class_00730aec *field_58;           // the unit or building it's on, through what's
+    Class_00730aec *field_3c;           // the objects on it, held
+    Class_00730aec *field_40[4];
+    Class_00730aec *field_50;           // the unit or building it's on, through what's
                                         // between (0x45dcc0)
-    BYTE field_5c;                      // how far it turns in a tick (0x45e980)
-    BYTE field_5d;
-    BYTE field_5e;                      // the middle of its turn
-    BYTE field_5f;                      // the heading it turns to
-    BYTE field_60;                      // how far it can turn: 0x80 all round
-    BYTE unknown_61[3];
-    int field_64;                       // whether it turns all round
-    BYTE field_68;
-    BYTE field_69;
-    WORD field_6a;                      // its place on what it's on
-    WORD field_6c;
-    WORD field_6e;
+    BYTE field_54;                      // how far it turns in a tick (0x45e980)
+    BYTE field_55;
+    BYTE field_56;                      // the middle of its turn
+    BYTE field_57;                      // the heading it turns to
+    BYTE field_58;                      // how far it can turn: 0x80 all round
+    BYTE unknown_59[3];
+    int field_5c;                       // whether it turns all round
+    BYTE field_60;
+    BYTE field_61;
+    WORD field_62;                      // its place on what it's on
+    WORD field_64;
+    WORD field_66;
 };
+
+template <class T> class Held;
 
 // One that has something of its own to do, step by step (kind 0x402)
 class Class_0072e3d8 : public Class_0072f50c {
@@ -87,8 +93,10 @@ public:
     int FUN_0045c0e0();
     int FUN_0045c120();                 // slot 202: whether there's an object in the first
                                         // of the four places
+    Held<Class_00730aec> FUN_0045c140();    // what's in it taken out, held,
+    void FUN_0045c1c0(Class_00730aec *load);    // and put in
 
-    int field_70;                       // the ticks left
+    int field_68;                       // the ticks left
 };
 
 class Class_0072eabc : public Class_007372b8 {
@@ -106,8 +114,8 @@ public:
     int FUN_0045c3a0(Class_0073d078 *stream);   // slot 2: written
     int FUN_0045c400(int a);            // slot 40, a tick: 0 once its time is up
 
-    int field_70;                       // the ticks left
-    int field_74;                       // of how many
+    int field_68;                       // the ticks left
+    int field_6c;                       // of how many
 };
 
 // With a position more (kind 0x100401)
@@ -122,7 +130,7 @@ public:
     int FUN_0045c500(Class_0073d078 *stream);   // slot 2: written
     void FUN_0045c540(Type_004127b0 *position); // slot 321: its position more
 
-    Type_004127b0 field_78;
+    Type_004127b0 field_70;
 };
 
 // Between two others, held: seen while both are (vtable 0x73a350; a
@@ -138,9 +146,11 @@ public:
     int FUN_0055b1c0(int a);            // slot 40, a tick: 1, its ticks over and over
     void FUN_0055b3f0();
     int FUN_0055b400(WORD bits);        // slot 304: whether players see both
+    // From a building's place to another's, by their number: turned that way
+    void FUN_0055b1e0(Class_0072c744 *to, Class_0072c744 *from, int slot);
 
-    Class_007372b8 *field_80;
-    Class_007372b8 *field_84;
+    Class_007372b8 *field_78;
+    Class_007372b8 *field_7c;
 };
 
 // The light between two objects (0x98 bytes, kind 0x2100401, from the pool
@@ -160,12 +170,12 @@ public:
     void FUN_004171a0();                // moved with them
     void FUN_00417250();                // both let go of
 
-    Class_00730aec *field_80;           // the one it comes from, held
-    Type_004127b0 field_84;             // where on it, by its mesh's slot 0x2d
-    BYTE unknown_8a[2];
-    Class_00730aec *field_8c;           // the one it goes to, held
-    Type_004127b0 field_90;             // and where on that
-    BYTE unknown_96[2];
+    Class_00730aec *field_78;           // the one it comes from, held
+    Type_004127b0 field_7c;             // where on it, by its mesh's slot 0x2d
+    BYTE unknown_82[2];
+    Class_00730aec *field_84;           // the one it goes to, held
+    Type_004127b0 field_88;             // and where on that
+    BYTE unknown_8e[2];
 };
 
 class Class_007367d0;
@@ -186,8 +196,10 @@ public:
     int FUN_0045ec30(Class_0073d078 *stream);   // slot 1: read
     int FUN_0045ec70(Class_0073d078 *stream);   // slot 2: written
     void FUN_0045ecb0();                // slot 291
+    int FUN_0045ed20(int a);            // slot 40: a tick
+    __forceinline int end();
 
-    int field_78;
+    int field_70;
 };
 
 // The same on another object, held (kind 0x1020401)
@@ -197,17 +209,20 @@ public:
 
     Class_0072fed8 *FUN_0045f5a0();     // the constructor
     Class_0072fed8 *FUN_0045f5d0(unsigned flags);   // slot 3, the deleting destructor
+    int FUN_0045f630(Class_0073d078 *stream);   // slots 1 and 2: read, written
+    int FUN_0045f710(Class_0073d078 *stream);
     void FUN_0045f7e0();                // slot 14
+    int FUN_0045fa60(int a);            // slot 40: a tick, moved and turned with its object
     void FUN_0045f830(Class_00730aec *object, int a);   // its object set
 
-    Class_00730aec *field_7c;           // the object
-    Type_004127b0 field_80;             // where it was
-    BYTE unknown_86[2];
-    int field_88;
-    BYTE field_8c;
-    BYTE field_8d;
-    WORD field_8e;
-    WORD field_90;
+    Class_00730aec *field_74;           // the object
+    Type_004127b0 field_78;             // where it was
+    BYTE unknown_7e[2];
+    int field_80;
+    BYTE field_84;
+    BYTE field_85;
+    WORD field_86;
+    WORD field_88;
 };
 
 // A piece thrown off, which may break into others (kind 0x40401)
@@ -229,16 +244,16 @@ public:
     void FUN_004629a0();                // the pieces it breaks into
     Class_00730438 *construct();        // 0x4620e0, inline
 
-    int field_78;                       // how far it goes in a tick, along
-    int field_7c;                       // and down the map,
-    int field_80;                       // and in all
-    int field_84;                       // its slope, in 1/65536 of a 256th of a turn, and
-    int field_88;                       // what's taken off it each tick
-    int field_8c;                       // the ticks until what's on the ground stops it too
-    Class_007367d0 *field_90;           // the puffs it leaves behind it, held
+    int field_70;                       // how far it goes in a tick, along
+    int field_74;                       // and down the map,
+    int field_78;                       // and in all
+    int field_7c;                       // its slope, in 1/65536 of a 256th of a turn, and
+    int field_80;                       // what's taken off it each tick
+    int field_84;                       // the ticks until what's on the ground stops it too
+    Class_007367d0 *field_88;           // the puffs it leaves behind it, held
 };
 
-// 51 numbers (vtable 0x72eaac, 0xd0 bytes; two of the game's own, 0x47b4b0):
+// 63 numbers (vtable 0x72eaac, 0x100 bytes; two of the game's own, 0x47b4b0):
 // each an index of DAT_007452d0
 class Class_0072eaac {
 public:
@@ -250,9 +265,10 @@ public:
     void FUN_0045c270(const Class_0072eaac *other); // another's where they're higher by
                                                     // the table
     void FUN_0045c2b0(int value);       // all set
+    void FUN_0054f920();                // the destructor
 
     struct Values {
-        int field_0[51];
+        int field_0[63];
     };
 
     Vftable *field_0;                   // the vtable
@@ -282,9 +298,9 @@ public:
     int FUN_00498700(WORD players);     // 304: whether one of these can
     void FUN_00498730(WORD players);    // 309: these see it
 
-    Class_00733b90 *field_70;           // its player's part
-    int field_74;                       // the ticks until it looks what's on it: 6 at first
-    WORD field_78;
+    Class_00733b90 *field_68;           // its player's part
+    int field_6c;                       // the ticks until it looks what's on it: 6 at first
+    WORD field_70;
 };
 
 // The pools' room for one of its size (src/pool.cpp)

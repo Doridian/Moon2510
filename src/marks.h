@@ -60,6 +60,7 @@ public:
     Class_00736760 *FUN_005376c0();     // the constructor
     __forceinline void construct();     // and inline
     __forceinline void destroy();       // the destructor, inline
+    void LS_00538400();                 // the destructor
     Class_00736760 *FUN_005377f0(const Class_00736760 *from);   // the assignment
 
     int field_4;                        // what it marks: 0 a building, 1 a tile a building's
@@ -99,12 +100,17 @@ public:
     Class_00736768 *FUN_0053f090();     // the constructor: empty
     void FUN_005449b0();                // the destructor
     void FUN_00544640(int size, int grow, int release);     // MFC's SetSize
+    __forceinline void remove_at(int index);
 
+    typedef Class_00736760 Element;
     Class_00736760 *field_4;            // the elements
     int field_8;                        // how many
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
 };
+
+// Its base
+class Class_00736778 { public: static const Vftable vftable; };
 
 // One unit's, or the player's buildings ordered (0x30 bytes; constructor
 // 0x537d20)
@@ -157,10 +163,10 @@ class __declspec(novtable) Type_005381f0 {
 public:
     virtual Type_005381f0 *FUN_005382e0(unsigned flags);    // the deleting destructor
 
+
     Type_005381f0 *FUN_005381f0();      // the constructor
     void FUN_00538460();                // the destructor
-    int FUN_00538560(Class_0073d078 *stream);   // read from a stream
-    int FUN_00538790(Class_0073d078 *stream);   // written to one
+    void LS_005398b0(Class_0073a940 *level);    // what's in a level let go of
 
     void FUN_005389c0();                // all of them again, the pictures too
     void FUN_00538a60();                // nothing held any more
@@ -278,11 +284,11 @@ public:
     Type_004127b0 field_42;             // the other end's
     BYTE field_48;                      // what 0x428600 and the like said of the tile
     int field_4c;                       // the entry of the building held
-    BYTE unknown_50[4];
+    int field_50;                       // saved, and not seen used
     Class_00730aec *field_54;           // one of it, held
     int field_58;                       // its direction, 0 to 3
     Class_00730aec *field_5c;           // 9's builder, held
-    RECT field_60;                      // the tiles the camera shows
+    Type_006ffa90 field_60;                    // the tiles the camera shows
     int field_70;                       // whether the buildings' reach is shown
     Class_0073679c field_74;
     int field_88;                       // and the ground's bit 19
@@ -291,5 +297,11 @@ public:
     Class_0073678c field_94;
     int field_a8;                       // how many of the player's buildings are ordered
 };
+
+// A mark and the lot of them written to a stream and read from one
+extern "C" Class_0073d078 *__stdcall FUN_005379a0(Class_0073d078 *stream, Class_00736760 *mark);
+extern "C" Class_0073d078 *__stdcall FUN_00537b40(Class_0073d078 *stream, Class_00736760 *mark);
+extern "C" Class_0073d078 *__stdcall FUN_00538560(Class_0073d078 *stream, Type_005381f0 *marks);
+extern "C" Class_0073d078 *__stdcall FUN_00538790(Class_0073d078 *stream, Type_005381f0 *marks);
 
 #endif

@@ -78,7 +78,7 @@ static __forceinline void remove_all(Class_00733bb4 *orders)
 {
     if (orders->field_8 > 0) {
         Type_004c99a0 *gone = orders->field_4;
-        for (int count = orders->field_8; count--; gone++)
+        for (int count = orders->field_8; count; count--, gone++)
             gone->FUN_004d2ad0(0);
         orders->field_8 = 0;
     }
@@ -120,28 +120,33 @@ int Class_00733b90::FUN_004c86b0(int a)
             switch (DAT_0076cfc0.field_4[k].field_0) {
             case 0: {
                 Class_0072dd94 *command = DAT_0076cfc0.field_4[k].field_4;
-                if (command->field_c >= 0x115 && command->field_c <= 0x126) {
+                if (command->field_c >= 0x151 && command->field_c <= 0x167) {
                     switch (command->field_c) {
-                    case 0x115:
-                    case 0x121:
-                    case 0x123:
+                    case 0x151:
+                    case 0x15d:
+                    case 0x15f:
+                    case 0x166:
+                    case 0x167:
                         FUN_004c9910(command, &DAT_0076cfc0.field_4[k].field_8);
                         break;
-                    case 0x116:
-                    case 0x117:
-                    case 0x118:
-                    case 0x119:
-                    case 0x11a:
-                    case 0x11b:
-                    case 0x11c:
-                    case 0x11d:
-                    case 0x11e:
-                    case 0x11f:
-                    case 0x120:
-                    case 0x122:
-                    case 0x124:
-                    case 0x125:
-                    case 0x126:
+                    case 0x152:
+                    case 0x153:
+                    case 0x154:
+                    case 0x155:
+                    case 0x156:
+                    case 0x157:
+                    case 0x158:
+                    case 0x159:
+                    case 0x15a:
+                    case 0x15b:
+                    case 0x15c:
+                    case 0x15e:
+                    case 0x160:
+                    case 0x161:
+                    case 0x162:
+                    case 0x163:
+                    case 0x164:
+                    case 0x165:
                         FUN_004c96e0(command);
                         break;
                     }
@@ -171,7 +176,7 @@ int Class_00733b90::FUN_004c86b0(int a)
             }
         if (DAT_0076cfc0.field_8 > 0) {
             Type_004c99a0 *gone = DAT_0076cfc0.field_4;
-            for (int count = DAT_0076cfc0.field_8; count--; gone++)
+            for (int count = DAT_0076cfc0.field_8; count; count--, gone++)
                 gone->FUN_004c9c50();
             DAT_0076cfc0.field_8 = 0;
         }
@@ -202,16 +207,7 @@ int Class_00733b90::FUN_004c86b0(int a)
         }
         release(unit);
     }
-    int waiting = field_e0.field_8;
-    for (int k = 0; k < waiting; )
-        if (field_e0.field_4[k].field_4-- <= 0) {
-            if (field_d8)
-                FUN_006755b0(field_d8, field_e0.field_4[k].field_0);
-            field_e0.remove_at(k);
-            waiting--;
-        } else {
-            k++;
-        }
+    LS_004cbf20();
     field_12c->FUN_0057a430(a);
     return 1;
 }
@@ -246,7 +242,7 @@ void Class_00733b90::FUN_004caaa0(Class_0073a940 *level)
     TELL_EACH(field_2c)
     TELL_EACH(field_30)
     TELL_EACH(field_34)
-    TELL_EACH(field_284)
+    TELL_EACH(field_280)
     TELL_EACH(field_38)
     TELL_EACH(field_40)
     int count = field_f4.field_8;
@@ -476,7 +472,7 @@ void Class_00733b90::FUN_004ca340(Class_0072b384 *objects)
             unit->FUN_00547ac0(-1);
             FUN_004cd3a0(unit);
             Class_0072dd94 *command = (Class_0072dd94 *)FUN_004614b0(sizeof(Class_0072dd94));
-            command = command ? command->FUN_00455b50(0x2c) : 0;
+            command = command ? command->FUN_00455b50(0x38) : 0;
             switch (kinds) {
             case 1:
                 command->field_10[0] = 0;

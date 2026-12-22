@@ -1,0 +1,135 @@
+# Values some cells are to have when tools/equivcheck.py runs a function (docs/HOOK.md).
+# Columns: address	cell	values (hex, by commas)	note
+00552d20	arg0	3,4	a place inside the edges
+00552d20	arg1	3,4	a place inside the edges
+00552d20	arg2	0,1	the layer
+00552d20	arg3	1,2,3,200	how far to look
+00552d20	[[ecx+0]+4dc]()	0,0,0,0,1	the tile given will do, seldom
+00552d20	[[[[[ecx+198]+0]+84]()+0]+0]()	c00101,c00101,c00101,c00101,1	what it carries is a vehicle
+00552d20	[[[[[ecx+198]+0]+84]()+10]+98]	0,8,10,18,20,28,30	of each kind of movement
+00552d20	[004c8bc0()+8]	0,1	the edges
+00552d20	[004c8bc0()+c]	0,1	the edges
+00552d20	[004c8bc0()+10]	6,7	the edges
+00552d20	[004c8bc0()+14]	6,7	the edges
+00552d20	[004c8bc0()+34]	0,1	the border
+00552d20	[008fd*]	3f000,3f000,3f000,3f000,3f000,3f000,3f000,3f000,3f000,0,1,c0002	the tiles: mostly taken
+00552d20	[008fe*]	3f000,3f000,3f000,3f000,3f000,3f000,3f000,3f000,3f000,0,1,c0002	the tiles: mostly taken
+00552d20	[008ff*]	3f000,3f000,3f000,3f000,3f000,3f000,3f000,3f000,3f000,0,1,c0002	the tiles: mostly taken
+00552d20	[00757e84]	ffff,1,8000,0	the kinds of ground to stand on
+00552d20	[00757e88]	ffff,1,8000,0	and to float on
+0055d7a0	[[009eda98]+8]	1,2,3	how many the tile's cell has
+0055d7a0	[ecx+24]	3000200	its tile
+0055d7a0	[ecx+28]	0,100	
+0055d7a0	[[[[009eda98]+4]+*]+4]	1,1,1,0	live
+0055d7a0	[[[[[009eda98]+4]+*]+0]+0]()	c00101,c00101,c00101,c00101,1	a vehicle
+0055d7a0	[[[[009eda98]+4]+*]+24]	3000200,3000200,3000200,3000200,3000300	on its tile
+0055d7a0	[[[[009eda98]+4]+*]+28]	0,0,0,0,2000	
+0055d7a0	[[[[ecx+0]+98]()+8]+30]	1	the players
+0055d7a0	[[[[[[[009eda98]+4]+*]+0]+98]()+8]+30]	1,1,1,1,2	
+0055d7a0	[[[[[009eda98]+4]+*]+10]+98]	18,1a,20,28,2a,0	how it moves
+0055d7a0	[[[[[009eda98]+4]+*]+0]+1d0]()	0,0,1	moving
+0055d7a0	[[[[009eda98]+4]+*]+138]	0,3	its route
+0055d7a0	[[[[009eda98]+4]+*]+13c]	0	
+0055d7a0	[[[[009eda98]+4]+*]+178]	0,10	its wings
+0055d550	[[009eda98]+8]	1,2,3	how many the tile's cell has
+0055d550	[ecx+24]	3000200	its tile
+0055d550	[ecx+28]	0,100	
+0055d550	[[[[009eda98]+4]+*]+4]	1,1,1,0	live
+0055d550	[[[[[009eda98]+4]+*]+0]+0]()	c00101,c00101,c00101,c00101,1	a vehicle
+0055d550	[[[[009eda98]+4]+*]+24]	3000200,3000200,3000200,3000200,3000300	on its tile
+0055d550	[[[[009eda98]+4]+*]+28]	0,0,0,0,2000	
+0055d550	[[[[ecx+0]+98]()+8]+30]	1	the players
+0055d550	[[[[[[[009eda98]+4]+*]+0]+98]()+8]+30]	1,1,1,1,2	
+0055d550	[[[[[009eda98]+4]+*]+10]+98]	18,1a,20,28,2a,0	how it moves
+0055d550	[[[[[009eda98]+4]+*]+0]+1d0]()	0,0,1	moving
+0055d550	[[[[009eda98]+4]+*]+138]	0,3	its route
+0055d550	[[[[009eda98]+4]+*]+13c]	0	
+0055d550	[[[[009eda98]+4]+*]+178]	0,10	its wings
+0055d7a0	[ecx+108]	3,e,ffffffff	the heights it takes
+0055d7a0	004b5d70()	0,0,1	
+0055d7a0	[ecx+144]	30002,300030,30030	where its vehicles go: near, far
+0055d7a0	[[[[009eda98]+4]+*]+d8]	0,0,0,1	
+0055d7a0	[ecx+e4]	0,0,20	
+0055d7a0	[[[[[009eda98]+4]+*]+fc]+c]	1d,1d,1d,7	the command it has
+0055d7a0	[[[[[009eda98]+4]+*]+fc]+24]	@ecx,@ecx,0	
+0055d7a0	[[[[[009eda98]+4]+*]+fc]+10]	302,302,3,30	
+00550ae0	[ecx+24]	3000200,3000200,3000200,2000200,3000100,2000100	its tile
+00550ae0	[ecx+28]	0,0,0,100,2000	
+00550ae0	[[ecx+10]+98]	0,0,1,18,20,28	how it moves
+00551be0	[ecx+24]	3000200,3000200,3000200,2000200,3000100,2000100	its tile
+00551be0	[ecx+28]	0,0,0,100,2000	
+00551be0	[[ecx+10]+98]	0,0,1,18,20,28	how it moves
+00550ae0	004a8be0()	0	its base does nothing
+00550ae0	[ecx+f8]	48,48,49,49,4a,4b,4b,4c,4d,4d,4d,4e,4f,50,51,1	its state
+00550ae0	[ecx+19c]	1,1,2,3	what it does
+00550ae0	[ecx+1a0]	30002,30002,30002,30003,30001,20002,40002,10001,40003,40001,80003,30008,40005,20000,80003,30001,40002,30001,20002,40002	the tile
+00550ae0	[ecx+1a4]	0,0,0,1	
+00550ae0	[[[00549ba0().out3+0]+10]+98]	100,118,119,11a,120,128,102,0	the vehicle there: whether it can be carried, how it moves
+00550ae0	[[[00549ba0().out3+0]+0]+1d0]()	0,0,0,1	moving
+00550ae0	[[00549ba0().out3+0]+138]	0,0,0,3	its route
+00550ae0	[[00549ba0().out3+0]+13c]	0	
+00550ae0	[[00549ba0().out3+0]+178]	0,0,10	its wings
+00550ae0	[[00549ba0().out3+0]+f8]	0,1,0,5	its state
+00550ae0	004a9cd0()	0,0,1	it still turns
+00550ae0	0045df40()	0,0,1	the mount moves
+00550ae0	0045df00()	0,0,1	
+00550ae0	[[[ecx+198]+0]+84]()	0,|0,|0	what it carries
+00550ae0	[[00549ba0().out3+0]+8]	1,2	the holds on it
+00550ae0	[[[[[ecx+198]+0]+84]()]+8]	0,1	
+00552340	[[[[ecx+f4]+8]+88]+*]	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1	few slots have a function
+00552340	[0077ae2c]	0	no text
+00552340	[[ecx+10]+98]	0,18,20,28	how it moves
+00555040	LoadStringA()	5,c,0	the length of a string resource, what LoadStringA gives
+00555260	LoadStringA()	5,c,0	the length of a string resource, what LoadStringA gives
+005554f0	LoadStringA()	5,c,0	the length of a string resource, what LoadStringA gives
+005555b0	LoadStringA()	5,c,0	the length of a string resource, what LoadStringA gives
+00555a10	LoadStringA()	5,c,0	the length of a string resource, what LoadStringA gives
+005561c0	LoadStringA()	5,c,0	the length of a string resource, what LoadStringA gives
+00555040	[007069a0().out-1+4]	1,1,1,0	the stream is open
+00555040	[007069a0().out-1+8]	0,0,0,2	and good
+00555260	[007069a0().out-1+4]	1,1,1,0	the stream is open
+00555260	[007069a0().out-1+8]	0,0,0,2	and good
+00555a10	[007069a0().out-1+4]	1,1,1,0	the stream is open
+00555a10	[007069a0().out-1+8]	0,0,0,2	and good
+005561c0	[007069a0().out-1+4]	1,1,1,0	the stream is open
+005561c0	[007069a0().out-1+8]	0,0,0,2	and good
+005569b0	[007069a0().out-1+4]	1,1,1,0	the stream is open
+005569b0	[007069a0().out-1+8]	0,0,0,2	and good
+00555040	[0070c020().out0+0]	d4955,3,1,2	the file's first word, or its kind
+00555260	[0070c020().out0+0]	d4955,3,1,2	the file's first word, or its kind
+00555260	arg2	3,1,2	the kind
+00555260	[[00716a40().out1+0]+8]	4	the length of the file's name
+00555260	lstrlenW()	4	and of the one looked for
+00555260	00736b40()	0,0,1	the same
+005561c0	arg1	3,3,1	the kind
+005561c0	[[00555260()+0]+8]	5,5,5,0	the file's length
+005561c0	[[007aaf8c]+8]	9,0,11,9	the scheme's length
+005561c0	[[007aaf8c]+c]	65746e49,0	its text
+005561c0	[[007aaf8c]+10]	63616672	
+005561c0	[[007aaf8c]+14]	65,66	
+005561c0	[[007aaf8c]+0]	1,2	
+005569b0	[00767c28]	3,3,1,80000000	the kind
+005569b0	[[00555260()+0]+8]	5,5,5,0	the file's length
+00555a10	arg1	0,1,2,3,ffffffff	the kind
+00555a10	[[00555260()+0]+8]	0,0,0,5	the file's length
+00554810	arg1	0,0,0,1,113,203,501	the message
+00554810	arg2	556,22,41,42,4d8,4d9	the control or the page
+00554810	arg3	0,4d8,4d9,1	
+00554810	[00771050]	2000,4000,6000,8000,a000	the race
+00554810	[[[arg0+0]+bc]()+64]	0,0,0,100000	one line is chosen
+00554810	[[[arg0+0]+bc]()+c8]	0,3,ffffffff	the line
+00554810	006374c0()	0,1,1	a name is given
+00554810	[[006374c0().out1+0]+8]	5,5,0	its length
+00554810	[[006374c0().out1+0]+c]	41,41,41,23	its text
+00554810	[[006374c0().out1+0]+0]	1,2	
+00554810	00716da0()	ffffffff,ffffffff,2	
+00554810	[007aaee4]	6,6,ffffffff	the answer
+00554810	005561c0()	0,1	
+00554810	00555a10()	0,1	
+00554810	[[00555260()+0]+8]	0,5	a file's length
+00554810	[00555260()+0]	|0,|0,|0,0	
+00554810	[[00555260()+0]+0]	1,2	
+005555b0	lstrlenW()	5	the name's length
+005555b0	arg2	0,1,2,3,ffffffff	the kind
+005555b0	0070f390()	0,1	whether there is such a file
+005555b0	[[00717cd0().out0+0]+8]	4,4,0	

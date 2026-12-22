@@ -25,15 +25,15 @@ static __forceinline int surface_ground(DWORD tile, int layer)
 
 static __forceinline bool is_at(const Class_00730aec *object, int x, int y, int layer)
 {
-    Type_004127b0 position(object->field_28.field_0, object->field_28.field_2,
-                           object->field_28.field_4);
+    Type_004127b0 position(object->field_24.field_0, object->field_24.field_2,
+                           object->field_24.field_4);
     return position.tile_x() == x && position.tile_y() == y && position.layer() == layer;
 }
 
 static __forceinline bool is_at(const Class_00730aec *object, int x, int y)
 {
-    Type_004127b0 position(object->field_28.field_0, object->field_28.field_2,
-                           object->field_28.field_4);
+    Type_004127b0 position(object->field_24.field_0, object->field_24.field_2,
+                           object->field_24.field_4);
     return position.tile_x() == x && position.tile_y() == y && !(position.field_4 & 0xe000);
 }
 
@@ -65,8 +65,8 @@ extern "C" void __stdcall FUN_005488c0(int x, int y, int layer, Class_0073d150 *
             if (!object->FUN_00546c50_s302()
                 || (object->FUN_0049bd90_s45() && !object->FUN_0049bd90_s46()))
                 continue;
-            if (object->field_5c) {
-                position.FUN_00413220(&object->field_28);
+            if (object->field_54) {
+                position.FUN_00413220(&object->field_24);
                 if (!(position.tile_x() == x && position.tile_y() == y
                       && position.layer() == layer))
                     continue;
@@ -89,7 +89,7 @@ extern "C" void __stdcall FUN_005488c0(int x, int y, int layer, Class_0073d150 *
             start(object, ((Class_00730aec *)cell->field_4[i])->FUN_004775a0());
             let_go(old);
             if (object->FUN_0049bd90_s45() && !object->FUN_0049bd90_s46()) {
-                position.copy(object->field_28);
+                position.copy(object->field_24);
                 if (position.tile_x() == x && position.tile_y() == y
                     && position.layer() == layer) {
                     hold(*out, (Class_0073d150 *)object);
@@ -118,7 +118,7 @@ extern "C" void __stdcall FUN_00548d30(int x, int y, int layer, Class_0073d150 *
             if (!object->FUN_00546c50_s302()
                 || (object->FUN_0049bd90_s45() && !object->FUN_0049bd90_s46()))
                 continue;
-            if (object->field_5c) {
+            if (object->field_54) {
                 if (!is_at(object, x, y, layer))
                     continue;
                 hold(*out, (Class_0073d150 *)object);
@@ -150,7 +150,7 @@ extern "C" void __stdcall FUN_00549010(int x, int y, int layer, Class_0073d150 *
             let_go(old);
             if (!object->FUN_0049bd90_s324())
                 continue;
-            if (object->field_5c) {
+            if (object->field_54) {
                 if (!is_at(object, x, y, layer))
                     continue;
                 hold(*out, (Class_0073d150 *)object);
@@ -185,7 +185,7 @@ extern "C" Class_007372b8 *__stdcall FUN_005492d0(int x, int y, int layer)
             int kind = ((Class_0072c744 *)object)->field_fc;
             if (kind != 0x10 && kind != 0x19)
                 continue;
-            if (object->field_5c) {
+            if (object->field_54) {
                 if (!is_at(object, x, y, layer))
                     continue;
                 let_go(object);
@@ -260,8 +260,8 @@ extern "C" void __stdcall FUN_005499b0(int x, int y, int layer, Class_0073d150 *
             start(object, ((Class_00730aec *)cell->field_4[i])->FUN_004775a0());
             let_go(old);
             if ((object->FUN_00404110() & 0xc00101) == 0xc00101 && is_at(object, x, y, layer)) {
-                int kind = object->field_10[0x98 / 4] & 0x38;
-                if ((kind != 0x18 && kind != 0x20 && kind != 0x28) || (object->field_4 & 0xc0000)) {
+                int kind = object->field_10[0x98 / 4] >> 3 & 7;
+                if ((kind != 3 && kind != 4 && kind != 5) || (object->field_4 & 0xc0000)) {
                     hold(*out, (Class_0073d150 *)object);
                     let_go(object);
                     return;

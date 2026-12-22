@@ -16,13 +16,13 @@ void Class_00730a1c::FUN_0046fce0(WORD bits)
 {
     if (!(field_30 & bits)) {
         field_3c |= bits;
-        field_3e = field_3c | field_30;
-        field_40 = ~field_3e;
-        field_42 &= ~bits;
-        field_44 &= ~bits;
+        field_42 = field_3c | field_30;
+        field_44 = ~field_42;
+        field_46 &= ~bits;
+        field_48 &= ~bits;
         for (int level = 0; level < 4; level++)
             if (field_8[level])
-                field_8[level]->field_24 = field_3e;
+                field_8[level]->field_20 = field_42;
     }
 }
 
@@ -31,13 +31,13 @@ void Class_00730a1c::FUN_0046fd40(WORD bits)
 {
     if (!(field_30 & bits)) {
         field_3c &= ~bits;
-        field_42 |= bits;
-        field_3e = field_3c | field_30;
-        field_40 = ~field_3e;
-        field_44 &= ~bits;
+        field_46 |= bits;
+        field_42 = field_3c | field_30;
+        field_44 = ~field_42;
+        field_48 &= ~bits;
         for (int level = 0; level < 4; level++)
             if (field_8[level])
-                field_8[level]->field_24 = field_3e;
+                field_8[level]->field_20 = field_42;
     }
 }
 
@@ -46,13 +46,13 @@ void Class_00730a1c::FUN_0046fda0(WORD bits)
 {
     if (!(field_30 & bits)) {
         field_3c &= ~bits;
-        field_42 &= ~bits;
-        field_3e = field_3c | field_30;
-        field_44 |= bits;
-        field_40 = ~field_3e;
+        field_46 &= ~bits;
+        field_42 = field_3c | field_30;
+        field_48 |= bits;
+        field_44 = ~field_42;
         for (int level = 0; level < 4; level++)
             if (field_8[level])
-                field_8[level]->field_24 = field_3e;
+                field_8[level]->field_20 = field_42;
     }
 }
 
@@ -61,19 +61,19 @@ void Class_00730a1c::FUN_0046fda0(WORD bits)
 void Class_00730a1c::FUN_004702b0(int player, int offered)
 {
     if (offered)
-        field_6e |= 1 << player;
+        field_72 |= 1 << player;
     else
-        field_6e &= ~(1 << player);
-    int count = field_70.field_8;
+        field_72 &= ~(1 << player);
+    int count = field_74.field_8;
     int i;
     for (i = 0; i < count; i++)
-        if (player == field_70.field_4[i])
+        if (player == field_74.field_4[i])
             break;
     if (offered) {
         if (i == count)
-            field_70.add_sized(player);
+            field_74.add_sized(player);
     } else if (i < count)
-        field_70.remove_at(i);
+        field_74.remove_at(i);
 }
 
 // An offer of an alliance between the two, either way, taken back (inline)
@@ -84,9 +84,9 @@ static __forceinline void clear(WORD &bits, int k)
 
 static __forceinline void withdraw(Class_00730a1c *player, int number, int other)
 {
-    if ((1 << other) & player->field_6c)
-        clear(player->field_6c, other);
-    if ((1 << number) & DAT_00767a6c[other]->field_6e)
+    if ((1 << other) & player->field_70)
+        clear(player->field_70, other);
+    if ((1 << number) & DAT_00767a6c[other]->field_72)
         DAT_00767a6c[other]->FUN_004702b0(number, 0);
 }
 
@@ -153,15 +153,15 @@ static __forceinline void ally(int number, int other)
 extern "C" void __stdcall FUN_00470000(int number, int other)
 {
     if (DAT_00767a6c[number] && DAT_00767a6c[other]) {
-        if (DAT_00767a6c[other]->field_48 == 2) {
-            if (DAT_00767a6c[other]->field_58->FUN_00576ee0(number)) {
+        if (DAT_00767a6c[other]->field_4c == 2) {
+            if (DAT_00767a6c[other]->field_5c->FUN_00576ee0(number)) {
                 ally(number, other);
                 if (DAT_00767a68)
                     DAT_00767a68->FUN_0048f790(number, other, 0);
             } else if (DAT_00767a68)
                 DAT_00767a68->FUN_0048f790(number, other, 4);
         } else {
-            DAT_00767a6c[number]->field_6c |= 1 << other;
+            DAT_00767a6c[number]->field_70 |= 1 << other;
             DAT_00767a6c[other]->FUN_004702b0(number, 1);
             if (DAT_00767a68)
                 DAT_00767a68->FUN_0048f790(number, other, 3);
@@ -175,9 +175,9 @@ extern "C" void __stdcall FUN_00470130(int number, int other, int accept)
 {
     Class_00730a1c *player = DAT_00767a6c[number];
     if (player && DAT_00767a6c[other]) {
-        if (accept && ((1 << other) & player->field_6c)
-            && ((1 << number) & DAT_00767a6c[other]->field_6e)) {
-            clear(player->field_6c, other);
+        if (accept && ((1 << other) & player->field_70)
+            && ((1 << number) & DAT_00767a6c[other]->field_72)) {
+            clear(player->field_70, other);
             DAT_00767a6c[other]->FUN_004702b0(number, 0);
             ally(number, other);
             if (DAT_00767a68)

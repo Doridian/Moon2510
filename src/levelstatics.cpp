@@ -61,7 +61,7 @@ static __forceinline void destruct_elements(void **, int) {}
 
 static __forceinline void destruct_elements(Class_0073d168 **elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (*elements)
             give_up(*elements);
 }
@@ -94,6 +94,51 @@ extern "C" void FUN_004a5950()
             }
             set_vftable(&mean->field_c, &Class_0072b394::vftable);
         }
+    }
+}
+
+static __forceinline void set_bounds(Mean &mean, int least, int first, int count)
+{
+    mean.field_0 = least;
+    mean.field_4 = first;
+    mean.field_8 = count;
+    mean.field_20 = 0;
+}
+
+extern "C" void FUN_004b5430()
+{
+    int i;
+    set_bounds(DAT_0076cc98[0], 5, 0x32, 0x14);
+    ((Class_00731084 *)&DAT_0076cc98[0].field_c)->FUN_00496090(0x14, -1, 1);
+    for (i = 0; i < 0x14; i++)
+        DAT_0076cc98[0].field_c.field_4[i] = 0;
+    set_bounds(DAT_0076cc98[1], 1, 4, 0x14);
+    array_set_size(&DAT_0076cc98[1].field_c, 0x14);
+    for (i = 0; i < 0x14; i++)
+        DAT_0076cc98[1].field_c.field_4[i] = 0;
+}
+
+// A tick: the oldest number out of each, and room for the new one
+extern "C" void FUN_004b55c0()
+{
+    for (int i = 0; i < 2; i++) {
+        Mean *mean = &DAT_0076cc98[i];
+        Class_0072b6a0 *numbers = &mean->field_c;
+        mean->field_20 -= numbers->field_4[mean->field_8 - 1];
+        int index = numbers->field_8 - 1;
+        int after = numbers->field_8 - index - 1;
+        if (after)
+            FUN_0071eb10(&numbers->field_4[index], &numbers->field_4[index + 1], after * sizeof(int));
+        numbers->field_8--;
+        if (numbers->field_8 <= 0) {
+            array_set_size(numbers, 1);
+        } else {
+            int size = numbers->field_8;
+            ((Class_00731084 *)numbers)->FUN_00496090(size + 1, -1, 1);
+            FUN_0071eb10(&numbers->field_4[1], &numbers->field_4[0], size * sizeof(int));
+            numbers->field_4[0] = 0;
+        }
+        numbers->field_4[0] = 0;
     }
 }
 

@@ -41,7 +41,7 @@ struct Class_0072dd80 {
 
 // A weapon's parameters, what its code reads of them (+0x10's)
 struct Type_0044c910 {
-    BYTE unknown_0[0x38];
+    BYTE unknown_00[0x38];
     int field_38;                       // its range: 0x455560 adds its unit's rank's
     unsigned field_3c;                  // bit 0: its barrel goes down from level, not up
     BYTE unknown_40[0x4c - 0x40];
@@ -52,7 +52,7 @@ struct Type_0044c910 {
     int field_5c;                       // how many shots it fires before it loads
     BYTE unknown_60[4];
     int field_64;                       // its ammunition's entry
-    unsigned field_68;                  // how it fires, 1 to 14: FUN_00455670's
+    unsigned field_68;                  // how it fires, 1 to 14 and 17: FUN_00455670's
     int field_6c;
     int field_70;                       // what it adds to its ammunition's distance
     int field_74;                       // what it adds to its ammunition's value 0x84
@@ -94,7 +94,7 @@ public:
     void FUN_0044cab0(int number);      // 7: put on a unit, by its number, -1 to ask it
     void FUN_0044d070();                // 14: its objects let go of
     void FUN_0044d160(Class_0073a940 *level);   // 15: those of a level
-    void FUN_00455450(Class_0073d150 *object);  // 17
+    BYTE FUN_00455450(Class_0073d150 *object);  // 17: a shot coming at it
     void FUN_004526f0(Class_0073d150 *object, Class_00730aec *other);   // 18: a target gone,
                                         // or its player's another
     WORD FUN_00455410();                 // 58, 59: its ammunition, with what's on it
@@ -159,53 +159,53 @@ public:
     int FUN_00455670();                 // how it fires, 0 to 14
 
     Type_0044c910 *values() { return (Type_0044c910 *)field_10; }
-    Class_0072b6fc *unit() { return (Class_0072b6fc *)field_58; }
+    Class_0072b6fc *unit() { return (Class_0072b6fc *)field_50; }
 
-    BYTE field_70;                      // its state: 0 at rest, 1 out of ammunition, 2 looking
+    BYTE field_68;                      // its state: 0 at rest, 1 out of ammunition, 2 looking
                                         // for a target, 3 and 4 turning to it (3 one that
                                         // doesn't turn), 5 firing, 6 and 7 done with it
-    BYTE unknown_71[3];
-    int field_74;                       // ticks until it looks at its target again
-    BYTE field_78;                      // 1: it looks for targets itself
-    BYTE field_79;                      // bits: 0 it waits for ammunition, 1 value 0x6c set,
+    BYTE unknown_69[3];
+    int field_6c;                       // ticks until it looks at its target again
+    BYTE field_70;                      // 1: it looks for targets itself
+    WORD field_72;                      // bits: 0 it waits for ammunition, 1 value 0x6c's bit 1,
                                         // 2 its unit flies, 3 its unit is a building, 4 it
                                         // shows its rockets, 5 it turns, 6 its barrel moves,
-                                        // 7 it fires as kinds 2 and 9 do
-    BYTE field_7a;
-    int field_7c;                       // ticks
-    int field_80;                       // its ammunition's entry
-    int field_84;                       // how much of it there is
-    int field_88;                       // the ticks it loads for (value 0x7c)
-    int field_8c;                       // value 0x84
-    int field_90;                       // the shots before it loads (value 0x5c)
-    int field_94;                       // how much ammunition it waits for: 1, or what it
+                                        // 7 it fires as kinds 2 and 9 do, 8 value 0x6c's bit 0
+    BYTE field_74;
+    int field_78;                       // ticks
+    int field_7c;                       // its ammunition's entry
+    int field_80;                       // how much of it there is
+    int field_84;                       // the ticks it loads for (value 0x7c)
+    int field_88;                       // value 0x84
+    int field_8c;                       // the shots before it loads (value 0x5c)
+    int field_90;                       // how much ammunition it waits for: 1, or what it
                                         // fires before it loads or half of that
-    int field_98;
-    BYTE field_9c;                      // its number on its unit
-    int field_a0;
-    int field_a4;                       // whether its target is a point
-    BYTE field_a8;                      // 1 or 2 (0x453bf0)
-    Class_0073d150 *field_ac;           // its target, held
-    BYTE field_b0;                      // the part of it aimed at (slot 23)
-    Type_004127b0 field_b2;             // its position
-    Type_004127b0 field_b8;
-    int field_c0;
-    BYTE field_c4;
-    Type_004127b0 field_c6;             // where its unit was as it got the target
-    Type_004127b0 field_cc;             // and the target
-    int field_d4;
-    int field_d8;                       // whether its barrel points at it, and
-    int field_dc;                       // whether it can hit
-    Class_0072dd6c *field_e0;           // its shots, 0 until it fires the first
-    Class_0073d150 *field_e4;           // held
+    int field_94;
+    BYTE field_98;                      // its number on its unit
+    int field_9c;
+    int field_a0;                       // whether its target is a point
+    BYTE field_a4;                      // 1 or 2 (0x453bf0)
+    Class_0073d150 *field_a8;           // its target, held
+    BYTE field_ac;                      // the part of it aimed at (slot 23)
+    Type_004127b0 field_ae;             // its position
+    Type_004127b0 field_b4;
+    int field_bc;
+    BYTE field_c0;
+    Type_004127b0 field_c2;             // where its unit was as it got the target
+    Type_004127b0 field_c8;             // and the target
+    int field_d0;
+    int field_d4;                       // whether its barrel points at it, and
+    int field_d8;                       // whether it can hit
+    Class_0072dd6c *field_dc;           // its shots, 0 until it fires the first
+    Class_0073d150 *field_e0;           // held
+    int field_e4;
     int field_e8;
-    int field_ec;
-    WORD field_f0;                      // how high its muzzle is (the mesh's first spot)
-    Class_0073d150 *field_f4;           // held
-    Type_004127b0 field_f8;
-    Type_004127b0 field_fe;
-    BYTE field_104;
-    BYTE field_105;                     // 4: 0x4526f0 lets go of +0xf4
+    WORD field_ec;                      // how high its muzzle is (the mesh's first spot)
+    Class_0073d150 *field_f0;           // held
+    Type_004127b0 field_f4;
+    Type_004127b0 field_fa;
+    BYTE field_100;
+    BYTE field_101;                     // 4: 0x4526f0 lets go of +0xf4
 };
 
 // Another mount (0x7c bytes; vtable 0x73118c): the kind 0x802
@@ -222,11 +222,11 @@ public:
     int FUN_004979e0(int a);            // 40: a tick
     void FUN_00497a30();                // what it does every 21 ticks
 
-    int field_70;                       // the ticks left: 21 at first
-    unsigned field_74;                  // its values' +0x4c, bits 0 to 3: 0x4b6aa0's and the
+    int field_68;                       // the ticks left: 21 at first
+    unsigned field_6c;                  // its values' +0x4c, bits 0 to 3: 0x4b6aa0's and the
                                         // three after it; 8 what 0x583ca0 looks for, 2 and 4
                                         // 0x583e10
-    int field_78;                       // and +0x54: how far it turns in a tick
+    int field_70;                       // and +0x54: how far it turns in a tick
 };
 
 #endif

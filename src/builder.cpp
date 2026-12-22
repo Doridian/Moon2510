@@ -13,7 +13,7 @@
 #include "transport.h"
 
 // The null object the builders store in a slot they clear: 0, in .rdata
-extern "C" Class_0073d150 *const DAT_0072d2e0;
+static Class_0073d150 *const DAT_0072d2e0 = 0;
 
 // By tile: its ground and what stands on it (src/vehicle.cpp), and a byte
 // that's 'A' where a tunnel can't be dug
@@ -67,7 +67,7 @@ static __forceinline void end_effects(Class_0072d2e4 *builder)
 static inline void set_frame(Class_00730aec *object, int animation, int frame)
 {
     if (frame < object->field_14->frames(animation))
-        object->field_3c[animation] = (BYTE)frame;
+        object->field_34[animation] = (BYTE)frame;
 }
 
 // MFC's RemoveAt for the first of the points
@@ -183,7 +183,8 @@ int Class_0072d2e4::FUN_0043a340(int entry)
 {
     if (!FUN_004a5ca0(entry))
         return 0;
-    if ((values_of(values()->field_c8)[0].word & 0x10101) == 0x10101)
+    if (values()->field_c8 != -1
+        && (values_of(values()->field_c8)[0].word & 0x10101) == 0x10101)
         field_1b8 = 1;
     else
         field_1b8 = 0;
@@ -737,7 +738,7 @@ void Class_0072d2e4::FUN_0043fa50(Class_0072cd10 *list, int x, int y, int z, int
     Type_004127b0 to((WORD)to_x, (WORD)to_y, 0);
     if (list->field_8 > 0)
         list->field_8 = 0;
-    FUN_0043fbe0(field_198, list, by_value(from), by_value(to), &field_28,
+    FUN_0043fbe0(field_198, list, by_value(from), by_value(to), &field_24,
                  &FUN_00477690()->FUN_004c82b0()->field_8, 1);
 }
 
@@ -800,7 +801,7 @@ int __stdcall FUN_0043fc90(int work, int x, int y, int layer, const Type_004127b
     if ((DAT_008dc8a0[y][x] >> (layer * 3 + 12) & 7) == 0
         && (layer || kind(DAT_008dc8a0[y][x]) != 5))
         return 1;
-    if (own && x == position->field_0 >> 8 && y == position->field_2 >> 8)
+    if (own && x == high_byte(position->field_0) && y == high_byte(position->field_2))
         return 1;
     return 0;
 }
@@ -832,8 +833,8 @@ int Class_0072d2e4::FUN_00440040()
         field_1a8 = (BYTE)tile_x();
         field_1a9 = (BYTE)tile_y();
     } else if (field_1d0.field_4 != 0xffff
-               && (absolute((field_28.field_0 >> 8) - field_1d0.field_0) == 1
-                   || absolute((field_28.field_2 >> 8) - field_1d0.field_2) == 1)
+               && (absolute((high_byte(field_24.field_0)) - field_1d0.field_0) == 1
+                   || absolute((high_byte(field_24.field_2)) - field_1d0.field_2) == 1)
                && kind(DAT_008dc8a0[field_1d0.field_2][field_1d0.field_0]) == 5) {
         field_1a8 = (BYTE)field_1d0.field_0;
         field_1a9 = (BYTE)field_1d0.field_2;
@@ -897,13 +898,13 @@ static __forceinline Class_007367d0 *effect_of(Class_007367d0 *&slot)
 static __forceinline void make_effect(Class_0072d2e4 *builder, Class_007367d0 *&slot, int number,
                                       Type_004127b0 &position, Type_004127b0 &point, BYTE *angles)
 {
-    if (builder->field_14->FUN_005f0030(number, builder->field_2e, &point)) {
+    if (builder->field_14->FUN_005f0030(number, builder->field_2a, &point)) {
         if (slot)
             slot->FUN_005461a0();
-        position.field_0 = builder->field_28.field_0 + point.field_0;
-        position.field_2 = builder->field_28.field_2 + point.field_2;
-        position.field_4 = builder->field_28.field_4 + point.field_4;
-        angles[0] = builder->field_2e + 0x80;
+        position.field_0 = builder->field_24.field_0 + point.field_0;
+        position.field_2 = builder->field_24.field_2 + point.field_2;
+        position.field_4 = builder->field_24.field_4 + point.field_4;
+        angles[0] = builder->field_2a + 0x80;
         Class_007367d0 *room = (Class_007367d0 *)FUN_00460670(0xb4);
         Class_007367d0 *effect = room ? room->FUN_00544f50() : 0;
         let_go(slot);
@@ -1132,7 +1133,7 @@ int Class_0072d2e4::FUN_0044b8a0(int x, int y, int z)
         if (z == 1)
             return 0;
         Class_0073a940 *level = FUN_00477690()->FUN_004c82b0();
-        point.field_4 = (WORD)FUN_0043fc90(field_198, point.field_0, point.field_2, z, &field_28,
+        point.field_4 = (WORD)FUN_0043fc90(field_198, point.field_0, point.field_2, z, &field_24,
                                            &level->field_8, 1, 0);
         if (!field_1bc.field_8 && !point.field_4)
             return 0;
@@ -1164,7 +1165,7 @@ int Class_0072d2e4::FUN_0044bab0(int x, int y, int z)
         if (z == 1)
             return 0;
         Class_0073a940 *level = FUN_00477690()->FUN_004c82b0();
-        return FUN_0043fc90(field_198, x, y, z, &field_28, &level->field_8, 1, 0);
+        return FUN_0043fc90(field_198, x, y, z, &field_24, &level->field_8, 1, 0);
     }
     if (ON_TILES)
         return 0;
@@ -1251,7 +1252,7 @@ int Class_0072d2e4::FUN_0044bec0()
 int Class_0072d2e4::FUN_0044bf60()
 {
     if (ON_SURFACE) {
-        int layer = field_28.field_4 >> 13;
+        int layer = field_24.field_4 >> 13;
         if (field_1bc.field_8) {
             field_1d6.copy(field_1d0);
             field_1d0.copy(field_1bc.field_4[0]);
@@ -1260,7 +1261,7 @@ int Class_0072d2e4::FUN_0044bf60()
             if (field_1bc.field_8) {
                 if (field_198 == 2 && field_1b8 == 1) {
                     Class_0073a940 *level = FUN_00477690()->FUN_004c82b0();
-                    if (FUN_0043fae0(field_198, &field_1bc, &field_1d0, &field_28, &level->field_8,
+                    if (FUN_0043fae0(field_198, &field_1bc, &field_1d0, &field_24, &level->field_8,
                                      1, 1))
                         return 1;
                 } else {
@@ -1268,7 +1269,7 @@ int Class_0072d2e4::FUN_0044bf60()
                         Class_0073a940 *level = FUN_00477690()->FUN_004c82b0();
                         Type_004127b0 *point = &field_1bc.field_4[0];
                         point->field_4 = (WORD)FUN_0043fc90(field_198, point->field_0,
-                                                            point->field_2, layer, &field_28,
+                                                            point->field_2, layer, &field_24,
                                                             &level->field_8, 1, 1);
                         if (field_1bc.field_4[0].field_4)
                             return 1;

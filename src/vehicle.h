@@ -106,8 +106,9 @@ extern "C" unsigned __int64 __stdcall FUN_00564e10(int x, int y, int layer, int 
 // tools/vtable.py (00732688 0073619c).
 class Class_00732688 : public Class_0073619c {
 public:
-    virtual int FUN_004a7da0_s368();
     virtual void FUN_004b32c0(Type_004127b0 *position, BYTE *facing, Class_00733b90 *part);
+    virtual void LS_004b3bc0(Type_004127b0 *position, BYTE *facing);    // put at a position
+                                        // in the air
     virtual int FUN_004b2d20(const Type_004127b0 *position);
 
     // Its own functions in the base's slots
@@ -128,6 +129,7 @@ public:
     void FUN_004b5bd0(int x, int y, int z);
     void FUN_004b5c40(int x, int y, int z, int e);
     void FUN_004b5ca0(Class_0072b6fc *object);  // 105, MoveToObject
+    void LS_004b6820(Class_0073d150 *object);   // Lost Souls' in that slot (111 there)
     void FUN_004b5e10();                // 106 to 109, StopMoving first: actions 10, 11, 9
     void FUN_004b5e40();                // and 12
     void FUN_004b5e70(int e);
@@ -193,18 +195,31 @@ public:
     void FUN_004b5870(int a);           // 343
     void FUN_004a9160(int *cursors);    // 350: what a click on each kind of thing does
     void FUN_004a7db0();                // 355
+    int LS_004b3d40();                  // 363: a tick of its fall, 1 if it isn't falling; the
+                                        // first game's is empty
     void FUN_004a7e20(Class_00733b90 *part, int b);     // 360, ChangePlayer
     void FUN_004a8980();                // 365: the action asked for taken up
     void FUN_004a8f40();                // 366: stopped, as its script is
     void FUN_004b52d0(int on);          // 367: bit 0x800000 of +4 cleared or set
 
     // Its other functions
+    int LS_004b2800();                  // whether it can start at once (+0x160)
+    void LS_004b2930(int x, int y, int size);   // the heights its route has taken, from a tile
+                                        // on, given back, and no more of it left than two steps
+    void LS_004b4030();                 // the kind 2: its rotor turning at once
+    void LS_004b4050();                 // and a tick of it
+    void FUN_004b2fc0(Class_0072b6fc *building, const Type_004127b0 *position);
+                                        // sent on to a position, if it was sent to the building
+                                        // or to one of those with it
     static const Vftable vftable;
     Class_00732688 *FUN_004a59b0();     // the constructor
     void FUN_004a5b60();                // the destructor
     Class_00732688 *FUN_004a5a10(unsigned flags);   // slot 3, the deleting destructor
     int FUN_004a6ff0(Class_0073d078 *stream);   // slots 1 and 2: read, written
     int FUN_004a7400(Class_0073d078 *stream);
+    void FUN_004a7810();                // slot 322
+    __forceinline void take_route(int x, int y);
+    __forceinline int cut_route();
     int FUN_004a7ef0();                 // slot 364: a tick of its action
     __forceinline int shares_air();
     __forceinline void drop();
@@ -245,15 +260,35 @@ public:
                                         // there, 0x80000001 can't
     int FUN_004ae810(int x, int y, int *height, int *after, int next);  // the same in the air,
                                         // with the height to fly at there and after
-    int FUN_004b38f0(int x, int y, int layer, int a, int b, int c, int d);
+    // One in the way at a tile told to make room (way 8: the one below, 9: above): 0 or
+    // more, negated, the ticks till it has; the route it mustn't get in the way of
+    int FUN_004b38f0(int x, int y, int layer, int way, int steps, unsigned __int64 route);
+    // How soon it could itself, and by which way (+0x15a), those in its own way included; -1
+    // if it can't
+    int FUN_004b3c20(int steps, unsigned __int64 route, int up);
+    int FUN_004b4190(int ticks, int way);   // and it does
+    int FUN_004aa490(int count, int *ways); // the ticks till it's free to go, and those that the
+                                        // steps after take
+    // Whether nothing on it has to be folded or put back before it goes
+    int is_free()
+    {
+        return field_16c == 0 && field_16e == 0 && field_172 == 0 && field_174 == 0
+            && !(field_4 & 0x2000);
+    }
+    // The same for one that flies, where some kinds' don't matter
+    int is_free_in_air()
+    {
+        return field_16c == 0 && field_16e == 0 && (field_172 == 0 || (field_10[38] & 7) == 3)
+            && (field_174 == 0 || (field_10[38] & 7) == 2) && field_170 == 0 && field_173 == 0;
+    }
     // A step along a curve: where it is after a part of it
     void follow_curve();
     void FUN_004b34c0(Class_0073d150 **slot, int a, int b, int c, int d, int e);
 
     // Its tile
-    int tile_x() { return field_28.field_0 >> 8; }
-    int tile_y() { return field_28.field_2 >> 8; }
-    int layer() { return field_28.field_4 >> 13; }
+    int tile_x() { return high_byte(field_24.field_0); }
+    int tile_y() { return high_byte(field_24.field_2); }
+    int layer() { return field_24.field_4 >> 13; }
     // Whether it flies and is down: not moving, and no route
     int is_down()
     {
@@ -323,7 +358,7 @@ public:
     int FUN_005323b0();                 // 364: a tick of its action
     void FUN_005326d0();                // 365: the action asked for taken up
     void FUN_005328f0();                // 366: stopped, as its script is
-    void FUN_005329b0();                // 363: every 12th time, it looks around it
+    int FUN_005329b0();                 // 363: every 12th time, it looks around it
     void FUN_00532ca0();                // 354: what's laid around it seen by its players
     WORD FUN_00533da0();                // 58 and 59: its ammunition with its weapons',
     WORD FUN_00533dc0();                // and the most
@@ -370,10 +405,10 @@ public:
     {
         if (field_10[0xe0 / 4] > field_10[0xdc / 4]) {
             field_1a8 = 1;
-            field_1a4 = field_10[0xe0 / 4] - field_3c[2];
+            field_1a4 = field_10[0xe0 / 4] - field_34[2];
         } else {
             field_1a8 = -1;
-            field_1a4 = field_3c[2] - field_10[0xe0 / 4];
+            field_1a4 = field_34[2] - field_10[0xe0 / 4];
         }
     }
 

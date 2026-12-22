@@ -10,7 +10,7 @@
 #include "serial.h"
 
 // The null object this file's functions store in a slot they clear: 0
-extern "C" Class_0073d150 *const DAT_007355dc;
+static Class_0073d150 *const DAT_007355dc = 0;
 
 // The tile slot 217 found, which 218 and 219 return the rest of
 extern "C" Type_004127b0 DAT_00781468;
@@ -19,7 +19,7 @@ extern "C" Type_004127b0 DAT_00781468;
 static __forceinline void show_frame(Class_00735148 *part, int frame)
 {
     if (frame < part->field_14->frames(2))
-        part->field_3c[2] = (BYTE)frame;
+        part->field_34[2] = (BYTE)frame;
 }
 
 // A unit or a building that's there: bits 1 and 2 of +4
@@ -32,6 +32,11 @@ static __forceinline int is_there(Class_0072b6fc *object)
 static __forceinline int is_building(Class_0073d150 *object)
 {
     return (object->FUN_00404110() & 0x10101) == 0x10101;
+}
+
+static __forceinline int is_vehicle(Class_0073d150 *object)
+{
+    return (object->FUN_00404110() & 0xc00101) == 0xc00101;
 }
 
 static __forceinline void hold(Class_00735148 *&slot, Class_00730aec *object)
@@ -50,8 +55,8 @@ Class_00735148 *Class_00735148::FUN_0052e2e0()
 {
     FUN_0045dac0();
     set_vftable(this, &vftable);
-    field_74 = 1;
-    field_75 = 0;
+    field_6c = 1;
+    field_6d = 0;
     return this;
 }
 
@@ -75,6 +80,16 @@ int Class_00735148::FUN_0052e330()
     return field_10[0x4c / 4] & 0x8;
 }
 
+int Class_00735148::LS_0052ee80()
+{
+    return field_10[0x4c / 4] & 0x40;
+}
+
+int Class_00735148::LS_0052ee90()
+{
+    return field_10[0x4c / 4] & 0x80;
+}
+
 int Class_00735148::FUN_0052e340()
 {
     return field_10[0x4c / 4] & 0x10;
@@ -93,9 +108,9 @@ int Class_00735148::FUN_0052e380(Class_0073d078 *stream)
 {
     if (!FUN_0045df00(stream))
         return 0;
-    read_value(stream, field_70);
-    read_value(stream, field_74);
-    read_value(stream, field_75);
+    read_value(stream, field_68);
+    read_value(stream, field_6c);
+    read_value(stream, field_6d);
     return 1;
 }
 
@@ -103,9 +118,9 @@ int Class_00735148::FUN_0052e3e0(Class_0073d078 *stream)
 {
     if (!FUN_0045e070(stream))
         return 0;
-    write_value(stream, field_70);
-    write_value(stream, field_74);
-    write_value(stream, field_75);
+    write_value(stream, field_68);
+    write_value(stream, field_6c);
+    write_value(stream, field_6d);
     return 1;
 }
 
@@ -113,109 +128,109 @@ int Class_00735148::FUN_0052e450(int a)
 {
     if (!FUN_0045e7d0(a))
         return 0;
-    if (field_75 & 1 && FUN_0045e980())
-        field_75 &= ~1;
+    if (field_6d & 1 && FUN_0045e980())
+        field_6d &= ~1;
     return 1;
 }
 
 void Class_00735148::FUN_0052e490()
 {
-    field_70 = field_10[0x6c / 4] - field_10[0x68 / 4];
-    show_frame(this, field_10[0x68 / 4]);
-    field_74 = 1;
+    field_68 = field_10[0x7c / 4] - field_10[0x78 / 4];
+    show_frame(this, field_10[0x78 / 4]);
+    field_6c = 1;
     FUN_00477830(0x10);
 }
 
 void Class_00735148::FUN_0052e4d0()
 {
-    field_70 = field_10[0x74 / 4] - field_10[0x70 / 4];
-    show_frame(this, field_10[0x70 / 4]);
-    field_74 = 1;
+    field_68 = field_10[0x84 / 4] - field_10[0x80 / 4];
+    show_frame(this, field_10[0x80 / 4]);
+    field_6c = 1;
     FUN_00477830(0x10);
 }
 
 void Class_00735148::FUN_0052e510()
 {
-    int from = field_10[0x78 / 4];
-    int to = field_10[0x7c / 4];
+    int from = field_10[0x88 / 4];
+    int to = field_10[0x8c / 4];
     show_frame(this, from);
     if (from < to) {
-        field_74 = 1;
-        field_70 = to - from;
+        field_6c = 1;
+        field_68 = to - from;
     } else {
-        field_74 = -1;
-        field_70 = from - to;
+        field_6c = -1;
+        field_68 = from - to;
     }
     FUN_00477830(0x10);
 }
 
 void Class_00735148::FUN_0052e560()
 {
-    field_70 = field_10[0x84 / 4] - field_10[0x80 / 4];
-    show_frame(this, field_10[0x80 / 4]);
-    field_74 = 1;
+    field_68 = field_10[0x94 / 4] - field_10[0x90 / 4];
+    show_frame(this, field_10[0x90 / 4]);
+    field_6c = 1;
     FUN_00477830(0x10);
 }
 
 void Class_00735148::FUN_0052e5b0()
 {
-    field_70 = field_10[0x8c / 4] - field_10[0x88 / 4];
-    show_frame(this, field_10[0x88 / 4]);
-    field_74 = 1;
+    field_68 = field_10[0x9c / 4] - field_10[0x98 / 4];
+    show_frame(this, field_10[0x98 / 4]);
+    field_6c = 1;
     FUN_00477830(0x10);
 }
 
 void Class_00735148::FUN_0052e600()
 {
-    int from = field_10[0x90 / 4];
-    int to = field_10[0x94 / 4];
+    int from = field_10[0xa0 / 4];
+    int to = field_10[0xa4 / 4];
     show_frame(this, from);
     if (from < to) {
-        field_74 = 1;
-        field_70 = to - from;
+        field_6c = 1;
+        field_68 = to - from;
     } else {
-        field_74 = -1;
-        field_70 = from - to;
+        field_6c = -1;
+        field_68 = from - to;
     }
     FUN_00477830(0x10);
 }
 
 void Class_00735148::FUN_0052e660()
 {
-    field_70 = field_10[0x9c / 4] - field_10[0x98 / 4];
-    show_frame(this, field_10[0x98 / 4]);
-    field_74 = 1;
+    field_68 = field_10[0xac / 4] - field_10[0xa8 / 4];
+    show_frame(this, field_10[0xa8 / 4]);
+    field_6c = 1;
     FUN_00477830(0x10);
 }
 
 void Class_00735148::FUN_0052e6b0()
 {
-    field_70 = field_10[0xa4 / 4] - field_10[0xa0 / 4];
-    show_frame(this, field_10[0xa0 / 4]);
-    field_74 = 1;
+    field_68 = field_10[0xb4 / 4] - field_10[0xb0 / 4];
+    show_frame(this, field_10[0xb0 / 4]);
+    field_6c = 1;
     FUN_00477830(0x10);
 }
 
 void Class_00735148::FUN_0052e700()
 {
-    int from = field_10[0xa8 / 4];
-    int to = field_10[0xac / 4];
+    int from = field_10[0xb8 / 4];
+    int to = field_10[0xbc / 4];
     show_frame(this, from);
     if (from < to) {
-        field_74 = 1;
-        field_70 = to - from;
+        field_6c = 1;
+        field_68 = to - from;
     } else {
-        field_74 = -1;
-        field_70 = from - to;
+        field_6c = -1;
+        field_68 = from - to;
     }
     FUN_00477830(0x10);
 }
 
 int Class_00735148::FUN_0052e760()
 {
-    if (field_70 > 0) {
-        field_70--;
-        show_frame(this, field_3c[2] + field_74);
+    if (field_68 > 0) {
+        field_68--;
+        show_frame(this, field_34[2] + field_6c);
         return 1;
     }
     FUN_00477880(0x10);
@@ -224,10 +239,10 @@ int Class_00735148::FUN_0052e760()
 
 int Class_00735148::FUN_0052e7b0(int heading)
 {
-    if (!field_64) {
+    if (!field_5c) {
         int turn = (BYTE)(heading - FUN_0045e660());
-        signed char off = turn - field_5e;
-        return (BYTE)(off < 0 ? -off : off) <= field_60 - 3;
+        signed char off = turn - field_56;
+        return (BYTE)(off < 0 ? -off : off) <= field_58 - 3;
     }
     return 1;
 }
@@ -242,7 +257,7 @@ int Class_00735148::FUN_0052e800(int heading)
     from.field_0 = 0;
     from.field_1 = 0;
     from.field_2 = 0;
-    field_75 &= ~1;
+    field_6d &= ~1;
     to.field_0 = heading;
     from.field_0 = FUN_0045e640();
     return Class_0072f50c::FUN_0045e810(&from, &to);
@@ -250,7 +265,7 @@ int Class_00735148::FUN_0052e800(int heading)
 
 void Class_00735148::FUN_0052e850()
 {
-    field_75 |= 1;
+    field_6d |= 1;
 }
 
 // --- the vehicle ------------------------------------------------------------
@@ -267,7 +282,7 @@ Class_007355e0 *Class_007355e0::FUN_0052e880()
     field_1a0 = 0;
     field_1aa.copy(Type_004127b0(0, 0, 0));
     set_vftable(this, &vftable);
-    field_ca |= 2;
+    field_c2 |= 2;
     field_1a4 = 0;
     field_1b4 = 0;
     field_1b8 = 0;
@@ -374,23 +389,49 @@ void Class_007355e0::FUN_0052ed10()
 void Class_007355e0::FUN_0052ede0(int *cursors)
 {
     FUN_004a9160(cursors);
-    cursors[8] = 10;
-    cursors[9] = 10;
-    cursors[12] = 11;
-    cursors[13] = 11;
-    cursors[18] = 11;
-    cursors[15] = 10;
-    cursors[21] = 10;
-    cursors[22] = 10;
-    cursors[25] = 10;
-    cursors[27] = 10;
-    cursors[29] = 10;
-    cursors[31] = 10;
-    cursors[33] = 10;
-    cursors[35] = 10;
-    cursors[37] = 10;
-    cursors[39] = 10;
-    cursors[41] = 10;
+    if (field_198->FUN_0049bd90_s228()) {
+        cursors[9] = 11;
+        cursors[10] = 11;
+        cursors[11] = 11;
+        cursors[12] = 11;
+    }
+    if (field_198->FUN_0049bd90_s230()) {
+        cursors[19] = 12;
+        cursors[20] = 12;
+        cursors[21] = 12;
+        cursors[22] = 12;
+        cursors[15] = 12;
+        cursors[16] = 12;
+    }
+    if (field_198->FUN_0049bd90_s231()) {
+        cursors[28] = 12;
+        cursors[26] = 12;
+    }
+    if (field_198->FUN_0049bd90_s229()) {
+        cursors[24] = 11;
+        cursors[31] = 11;
+        cursors[32] = 11;
+        cursors[35] = 11;
+        cursors[37] = 11;
+        cursors[39] = 11;
+        cursors[41] = 11;
+        cursors[43] = 11;
+        cursors[45] = 11;
+        cursors[47] = 11;
+        cursors[49] = 11;
+        cursors[51] = 11;
+        cursors[53] = 11;
+    }
+    if (field_198->LS_00557310_s244()) {
+        cursors[17] = 12;
+        cursors[18] = 12;
+        cursors[13] = 12;
+        cursors[14] = 12;
+    }
+    if (field_198->LS_00557310_s245()) {
+        cursors[27] = 12;
+        cursors[25] = 12;
+    }
 }
 
 void Class_007355e0::FUN_0052ee40(Class_00733b90 *part, int b)
@@ -399,6 +440,12 @@ void Class_007355e0::FUN_0052ee40(Class_00733b90 *part, int b)
     if (!own->is_friend(part))
         FUN_00530850(1);
     FUN_004a7e20(part, b);
+}
+
+// A record's name put together: UTF-16, whatever src/production.h says of it yet
+static __forceinline LSType_00715ff0 *name_of(LSType_00715ff0 *out, const Class_00732cc0 *record)
+{
+    return FUN_0052b650(out, record);
 }
 
 // The object made what its player could build now; if its name was the one put
@@ -414,17 +461,16 @@ __forceinline void Class_007355e0::better(Class_0072b6fc *object)
     if (field_19c & 1)
         ((Class_0072b6fc *)field_1a0)->FUN_004113b0();
     if (field_19c & 3 && (field_1a0->FUN_00404110() & 0x400101) == 0x400101) {
-        const char *text = ((Class_0073619c *)field_1a0)->field_118.field_0->field_c;
-        Type_006fe590 name;
-        const Type_006fe590 *made = FUN_0052b650(&name, &before);
-        int same = strlen(text) == made->field_0->field_8
-            && strcmp(made->field_0->field_c, text) == 0;
+        const WCHAR *text = ((Class_0073619c *)field_1a0)->field_118.field_0->field_c;
+        LSType_00715ff0 name;
+        const LSType_00715ff0 *made = name_of(&name, &before);
+        int same = made->is(text);
         name.release();
         if (same) {
             Class_0073619c *unit = (Class_0073619c *)field_1a0;
             Class_00732cc0 now;
-            Type_006fe590 now_name;
-            share(unit->field_118, *FUN_0052b650(&now_name, now.FUN_004b92c0(unit)));
+            LSType_00715ff0 now_name;
+            share(unit->field_118, *name_of(&now_name, now.FUN_004b92c0(unit)));
             now_name.release();
             now.FUN_004b9460();
         }
@@ -439,8 +485,9 @@ __forceinline int Class_007355e0::has_object()
     Class_0072b6fc *object = (Class_0072b6fc *)field_1a0;
     if (!object || !(object->field_4 & 2) || !(object->field_4 & 4) || !object->FUN_00477690())
         return 0;
-    Class_0073a940 *level = ((Class_0072b6fc *)field_1a0)->FUN_00477690()->FUN_004c82b0();
-    return level == FUN_00477690()->FUN_004c82b0();
+    Class_0072b6fc *same = (Class_0072b6fc *)field_1a0;
+    Class_0073a940 *level = FUN_00477690()->FUN_004c82b0();
+    return same->FUN_00477690()->FUN_004c82b0() == level;
 }
 
 static __forceinline int magnitude(int value)
@@ -451,7 +498,7 @@ static __forceinline int magnitude(int value)
 // Whether it's disabled or damaged
 static __forceinline int needs_repair(Class_0072b6fc *object)
 {
-    return object->field_4 & 8 || object->field_44 < object->FUN_005463b0_s49();
+    return object->field_4 & 8 || object->field_3c < object->FUN_005463b0_s49();
 }
 
 // Whether a position is still in the tile it works on
@@ -466,6 +513,17 @@ __forceinline int Class_007355e0::reaches(Class_0072b6fc *object)
 {
     return (!object->FUN_0049bd90_s45() || object->FUN_0049bd90_s46())
         && object->FUN_0054a3e0(tile_x(), tile_y(), layer());
+}
+
+// Whether its part can capture an object: a disabled one, or with two others of
+// the part's values one that isn't
+__forceinline int Class_007355e0::captures(Class_0072b6fc *object)
+{
+    if (object->field_4 & 8)
+        return is_vehicle(object) && field_198->FUN_0049bd90_s230()
+            || is_building(object) && field_198->FUN_0049bd90_s231();
+    return is_vehicle(object) && field_198->LS_00557310_s244()
+        || is_building(object) && field_198->LS_00557310_s245();
 }
 
 // The object moved: followed (field_1b4) if it can be worked on from here,
@@ -500,12 +558,12 @@ int Class_007355e0::FUN_0052ee90()
         if (has_object()) {
             if (field_1a4 == 1 || field_1a4 == 4)
                 ((Class_0072b6fc *)field_1a0)->FUN_005463a0_s342(
-                    (field_198->field_10[0x6c / 4] - field_198->field_10[0x68 / 4]) * 2 + 40);
+                    (field_198->field_10[0x7c / 4] - field_198->field_10[0x78 / 4]) * 2 + 40);
             else if (field_1a4 == 3)
                 ((Class_0072b6fc *)field_1a0)->FUN_005463a0_s342(
-                    (field_198->field_10[0x9c / 4] - field_198->field_10[0x98 / 4]) * 2 + 40);
+                    (field_198->field_10[0xac / 4] - field_198->field_10[0xa8 / 4]) * 2 + 40);
             Type_004127b0 position(0, 0, 0);
-            position.FUN_00413220(&((Class_0072b6fc *)field_1a0)->field_28);
+            position.FUN_00413220(&((Class_0072b6fc *)field_1a0)->field_24);
             field_1aa.field_0 = position.field_0 >> 8;
             field_1aa.field_2 = position.field_2 >> 8;
             field_1aa.field_4 = position.field_4 >> 13;
@@ -514,7 +572,7 @@ int Class_007355e0::FUN_0052ee90()
                 FUN_00535bb0(45);
                 return 1;
             }
-            FUN_004a9070(field_1b0 - field_198->field_5f & 0xe0);
+            FUN_004a9070(field_1b0 - field_198->field_57 & 0xe0);
             FUN_00535bb0(43);
             return 1;
         }
@@ -555,31 +613,39 @@ int Class_007355e0::FUN_0052ee90()
         if (field_1a4 == 1) {
             if (field_1a0)
                 ((Class_0072b6fc *)field_1a0)->FUN_005463a0_s342(
-                    field_198->field_10[0x74 / 4] - field_198->field_10[0x70 / 4] + 10);
+                    field_198->field_10[0x84 / 4] - field_198->field_10[0x80 / 4] + 10);
             field_198->FUN_0052e4d0();
             field_1a6 = (short)field_198->field_10[0x58 / 4];
             field_1b4 = 0;
             FUN_00535bb0(47);
         } else if (field_1a4 == 2) {
             field_198->FUN_0052e5b0();
-            field_1a6 = (short)field_198->field_10[0x5c / 4];
+            if (field_1a0 && !(field_1a0->field_4 >> 3 & 1)
+                && (field_198->LS_00557310_s245() || field_198->LS_00557310_s244()))
+                field_1a6 = (short)(is_building(field_1a0) ? field_198->field_10[0x68 / 4]
+                                                           : field_198->field_10[0x64 / 4]);
+            else
+                field_1a6 = (short)(is_building(field_1a0) ? field_198->field_10[0x60 / 4]
+                                                           : field_198->field_10[0x5c / 4]);
             FUN_00535bb0(48);
         } else if (field_1a4 == 3) {
+            int time = field_1a0 && is_building(field_1a0) ? field_198->field_10[0x70 / 4]
+                                                           : field_198->field_10[0x6c / 4];
             if (field_1a0)
                 ((Class_0072b6fc *)field_1a0)->FUN_005463a0_s342(
-                    field_198->field_10[0x60 / 4]
-                    + magnitude(field_198->field_10[0xac / 4] - field_198->field_10[0xa8 / 4]));
+                    time
+                    + magnitude(field_198->field_10[0xbc / 4] - field_198->field_10[0xb8 / 4]));
             field_198->FUN_0052e6b0();
-            field_1a6 = (short)field_198->field_10[0x60 / 4];
+            field_1a6 = (short)time;
             field_1b4 = 0;
             FUN_00535bb0(49);
         } else {
             if (field_1a0)
                 ((Class_0072b6fc *)field_1a0)->FUN_005463a0_s342(
-                    field_198->field_10[0x64 / 4]
-                    + magnitude(field_198->field_10[0x7c / 4] - field_198->field_10[0x78 / 4]));
+                    field_198->field_10[0x74 / 4]
+                    + magnitude(field_198->field_10[0x8c / 4] - field_198->field_10[0x88 / 4]));
             field_198->FUN_0052e4d0();
-            field_1a6 = (short)field_198->field_10[0x64 / 4];
+            field_1a6 = (short)field_198->field_10[0x74 / 4];
             field_1b4 = 0;
             FUN_00535bb0(50);
         }
@@ -591,7 +657,7 @@ int Class_007355e0::FUN_0052ee90()
                 Class_0072b6fc *object = (Class_0072b6fc *)field_1a0;
                 if (needs_repair(object)) {
                     object = (Class_0072b6fc *)field_1a0;
-                    if (in_tile(object->field_28, field_1aa)) {
+                    if (in_tile(object->field_24, field_1aa)) {
                         field_1b8 = !field_1b8;
                         if (object->FUN_0040ff20((WORD)field_198->field_10[0x50 / 4],
                                                  field_198->field_10[0x54 / 4], field_1b8))
@@ -616,24 +682,26 @@ int Class_007355e0::FUN_0052ee90()
         if (!field_1b4) {
             field_198->FUN_0052e4d0();
             ((Class_0072b6fc *)field_1a0)->FUN_005463a0_s342(
-                field_198->field_10[0x74 / 4] - field_198->field_10[0x70 / 4] + 10);
+                field_198->field_10[0x84 / 4] - field_198->field_10[0x80 / 4] + 10);
             FUN_00535bb0(47);
             return 1;
         }
         field_198->FUN_0052e510();
         ((Class_0072b6fc *)field_1a0)->FUN_005463a0_s342(
-            magnitude(field_198->field_10[0x7c / 4] - field_198->field_10[0x78 / 4]) * 2);
+            magnitude(field_198->field_10[0x8c / 4] - field_198->field_10[0x88 / 4]) * 2);
         FUN_00535bb0(52);
         return 1;
-    case 48:                            // captures it, while it's disabled
+    case 48:                            // captures it
         if (has_object()) {
             Class_0072b6fc *object = (Class_0072b6fc *)field_1a0;
-            if (object->field_4 & 8) {
+            if (object->field_4 & 8 || field_198->LS_00557310_s244()
+                || field_198->LS_00557310_s245()) {
                 if (field_1a6 > 0) {
                     field_1a6--;
                 } else {
                     object->ChangePlayer(FUN_00477690(), 0);
-                    ((Class_0072b6fc *)field_1a0)->FUN_00410200();
+                    if (field_1a0->field_4 & 8)
+                        ((Class_0072b6fc *)field_1a0)->FUN_00410200();
                     clear(field_1a0, DAT_007355dc);
                 }
             } else {
@@ -656,7 +724,7 @@ int Class_007355e0::FUN_0052ee90()
         if (!field_1b4) {
             if (has_object()) {
                 Class_0072b6fc *object = (Class_0072b6fc *)field_1a0;
-                if (in_tile(object->field_28, field_1aa)) {
+                if (in_tile(object->field_24, field_1aa)) {
                     if (field_1a6 > 0) {
                         field_1a6--;
                     } else {
@@ -684,14 +752,14 @@ int Class_007355e0::FUN_0052ee90()
         }
         field_198->FUN_0052e700();
         ((Class_0072b6fc *)field_1a0)->FUN_005463a0_s342(
-            magnitude(field_198->field_10[0xac / 4] - field_198->field_10[0xa8 / 4]) * 2);
+            magnitude(field_198->field_10[0xbc / 4] - field_198->field_10[0xb8 / 4]) * 2);
         FUN_00535bb0(52);
         return 1;
     case 50:                            // betters it
         if (!field_1b4) {
             if (has_object()) {
                 Class_0072b6fc *object = (Class_0072b6fc *)field_1a0;
-                if (in_tile(object->field_28, field_1aa)) {
+                if (in_tile(object->field_24, field_1aa)) {
                     if (field_1a6 > 0) {
                         field_1a6--;
                     } else {
@@ -718,7 +786,7 @@ int Class_007355e0::FUN_0052ee90()
         }
         field_198->FUN_0052e510();
         ((Class_0072b6fc *)field_1a0)->FUN_005463a0_s342(
-            magnitude(field_198->field_10[0x7c / 4] - field_198->field_10[0x78 / 4]) * 2);
+            magnitude(field_198->field_10[0x8c / 4] - field_198->field_10[0x88 / 4]) * 2);
         FUN_00535bb0(52);
         return 1;
     case 51:
@@ -805,9 +873,7 @@ void Class_007355e0::FUN_0052fef0()
         if (object && (object->FUN_00404110() & 0x101) == 0x101 && object != this
             && (FUN_00477690()->is_enemy(object->FUN_00477690())
                 || FUN_00477690()->is_neutral(object->FUN_00477690()))
-            && object->field_4 & 8
-            && (is_building(object) && field_198->FUN_0049bd90_s231()
-                || field_198->FUN_0049bd90_s230())
+            && captures(object)
             && reaches(object))
             what = 2;
         break;
@@ -954,7 +1020,7 @@ int Class_007355e0::FUN_00531060(Class_0072b6fc *object)
         return 0;
     if (object == this)
         return 0;
-    if (!(object->field_4 & 8) && object->field_44 >= object->FUN_005463b0_s49())
+    if (!(object->field_4 & 8) && object->field_3c >= object->FUN_005463b0_s49())
         return 0;
     if (is_building(object) && field_198->FUN_0049bd90_s229()
         || field_198->FUN_0049bd90_s228())
@@ -974,10 +1040,7 @@ int Class_007355e0::FUN_00531160(Class_0072b6fc *object)
     }
     if (object == this)
         return 0;
-    if (!(object->field_4 & 8))
-        return 0;
-    if (is_building(object) && field_198->FUN_0049bd90_s231()
-        || field_198->FUN_0049bd90_s230())
+    if (captures(object))
         return 1;
     return 0;
 }
@@ -1031,13 +1094,13 @@ int Class_007355e0::FUN_00531520(Class_0072b6fc *object)
     if (object) {
         int a, b, c, d;
         if (is_building(object))
-            ((Class_0072c744 *)object)->FUN_00429e00(object->field_28.field_0 >> 8,
-                object->field_28.field_2 >> 8, object->field_2e, &a, &b, &c, &d);
+            ((Class_0072c744 *)object)->FUN_00429e00(high_byte(object->field_24.field_0),
+                high_byte(object->field_24.field_2), object->field_2a, &a, &b, &c, &d);
         else
             a = b = c = d = -1;
-        if (!object->FUN_0054a610(&field_28, field_10[0x98 / 4] >> 3 & 7, a, b, c, d,
+        if (!object->FUN_0054a610(&field_24, field_10[0x98 / 4] >> 3 & 7, a, b, c, d,
                                   &DAT_00781468)) {
-            DAT_00781468.copy(object->field_28);
+            DAT_00781468.copy(object->field_24);
             DAT_00781468.field_0 = DAT_00781468.field_0 >> 8;
             DAT_00781468.field_2 = DAT_00781468.field_2 >> 8;
             DAT_00781468.field_4 = DAT_00781468.field_4 >> 13;
@@ -1057,7 +1120,7 @@ int Class_007355e0::FUN_00531670(Class_0072b6fc *object)
 
 int Class_007355e0::FUN_005316a0(Class_0072b6fc *object)
 {
-    return DAT_00781468.field_4;
+    return (WORD)DAT_00781468.field_4;
 }
 
 int Class_007355e0::FUN_005316d0(int color)

@@ -23,8 +23,17 @@
 extern "C" HINSTANCE DAT_00a6a104;      // the game's module
 extern "C" const char DAT_00759e7c[];   // ""
 
-// What a saved game is written by: 0x47, 0x53, then the version, 0.17
-#define SAVED_VERSION 0x11005347
+// What a saved game is written by: 0x47, 0x53, then the version, 80.0 (the
+// first game's was 0.17, and neither reads the other's)
+#define SAVED_VERSION 0x505347
+static __forceinline DWORD major(DWORD version)
+{
+    return LOBYTE(HIWORD(version));
+}
+static __forceinline DWORD minor(DWORD version)
+{
+    return version & 0xff000000;
+}
 
 // --- the streams ------------------------------------------------------------
 
@@ -43,6 +52,16 @@ static __forceinline void write_string(Class_0073d078 *stream, const char *text)
         write_word(stream, length);
         if (length)
             write_bytes(stream, text, length);
+    } else
+        write_word(stream, (int)0);
+}
+static __forceinline void write_string(Class_0073d078 *stream, const WCHAR *text)
+{
+    if (text) {
+        int length = lstrlenW(text);
+        write_word(stream, length);
+        if (length)
+            write_bytes(stream, text, length * sizeof(WCHAR));
     } else
         write_word(stream, (int)0);
 }
@@ -177,19 +196,12 @@ extern "C" int __stdcall FUN_00465d30(Class_0073d078 *stream)
     if (divisor == 0)
         divisor = 1;
     DAT_0074112c = divisor;
-    DWORD version = DAT_00767a4c;
-    int major = LOBYTE(HIWORD(version));
-    if (major >= 0 && (major > 0 || (int)(version >> 24) >= 3)) {
-        read_field(stream, &value);
-        DAT_00748e98 = value;
-        if (value <= 0)
-            DAT_00748e98 = 1;
-        read_field(stream, &value);
-        DAT_00748e9c = value > 0 ? value : 1;
-    } else {
+    read_field(stream, &value);
+    DAT_00748e98 = value;
+    if (value <= 0)
         DAT_00748e98 = 1;
-        DAT_00748e9c = 1;
-    }
+    read_field(stream, &value);
+    DAT_00748e9c = value > 0 ? value : 1;
     name.release();
     return 1;
 }
@@ -220,13 +232,15 @@ extern "C" bool __stdcall FUN_004b9f90(const Type_006fe590 *name, GUID *id, int 
 // level's name and time, the parameter files' names, ids and values, the
 // terrain's id, how many players there are, and the levels' names, ids and
 // edges
-extern "C" void __stdcall FUN_00466e10(Class_0073d078 *stream, const char *text)
+extern "C" void __stdcall FUN_00466e10(Class_0073d078 *stream, const WCHAR *text)
 {
     SYSTEMTIME now;
     int time;
-    Type_006fe590 name;
+    LSType_00715ff0 name;
     name.init();
-    Type_006fe590 title;
+    Type_006fe590 file;
+    file.init();
+    LSType_00715ff0 title;
     title.make(text);
     write_word(stream, (DWORD)SAVED_VERSION);
     write_string(stream, title.field_0->field_c);
@@ -260,17 +274,18 @@ extern "C" void __stdcall FUN_00466e10(Class_0073d078 *stream, const char *text)
     for (i = 0; i < 4; i++) {
         if (DAT_00767aac[i]) {
             Type_006fe590 path;
-            DAT_00759f58.FUN_006f7a70(&path, &DAT_00767aac[i]->field_44.field_4);
-            name.ref(&path);
+            DAT_00759f58.FUN_006f7a70(&path, &DAT_00767aac[i]->field_48.field_4);
+            file.ref(&path);
             drop(path);
-            bare(&name);
-            write_string(stream, name.field_0->field_c);
-            stream->FUN_006f4990(&DAT_00767aac[i]->field_44.field_4, sizeof(GUID));
+            bare(&file);
+            write_string(stream, file.field_0->field_c);
+            stream->FUN_006f4990(&DAT_00767aac[i]->field_48.field_4, sizeof(GUID));
             if (!((Type_006ffa90 *)&DAT_00767aac[i]->field_8)->FUN_006ffaf0(stream))
                 stream->field_8 = STATUS_MISUSE;
         }
     }
     drop(title);
+    file.release();
     name.release();
 }
 
@@ -291,14 +306,15 @@ extern "C" void FUN_00466b20();
 enum {
     SAVED_GOOD = 0,
     SAVED_OTHER_LEVEL = 1,              // a level's file isn't the one it was saved with
-    SAVED_NEWER = 2,                    // a later version's, or not one at all
+    SAVED_OTHER_VERSION = 2,            // another version's, or not one at all
     SAVED_NO_LEVEL = 3                  // a level's file is missing
 };
 
-// The header read: the first level's name that's missing or another one, the
+// The header read: the title, the first level's name that's missing or another one, the
 // terrain's id, how many levels, their edges, and how many players
-extern "C" BYTE __stdcall FUN_00466270(Class_0073d078 *stream, Type_006fe590 *missing, GUID *id,
-                                       int *levels, Class_007309b0 *edges, int *players)
+extern "C" BYTE __stdcall FUN_00466270(Class_0073d078 *stream, LSType_00715ff0 *title,
+                                       Type_006fe590 *missing, GUID *id, int *levels,
+                                       Class_007309b0 *edges, int *players)
 {
     Inline_006ffa90 edge;
     GUID level;
@@ -308,11 +324,11 @@ extern "C" BYTE __stdcall FUN_00466270(Class_0073d078 *stream, Type_006fe590 *mi
     int time;
     DWORD version;
     int count;
-    Type_006fe590 title;
-    title.init();
     Type_006fe590 parameters;
     parameters.init();
     count = 0;
+    LSType_00715ff0 played;
+    played.init();
     Type_006fe590 name;
     name.init();
     *id = DAT_0073ded8;
@@ -320,20 +336,18 @@ extern "C" BYTE __stdcall FUN_00466270(Class_0073d078 *stream, Type_006fe590 *mi
     empty_array(*edges);
     *players = 0;
     stream->FUN_006f4590(&version, sizeof version);
-    FUN_006ff0e0(stream, &title);
-    if ((version & 0xff0000) > (SAVED_VERSION & 0xff0000)
-        || ((version & 0xff0000) == (SAVED_VERSION & 0xff0000)
-            && (version & 0xff000000) > (SAVED_VERSION & 0xff000000))) {
+    LS_00716a40(stream, title);
+    if (major(version) < major(SAVED_VERSION) || major(version) > major(SAVED_VERSION)
+        || (major(version) == major(SAVED_VERSION) && minor(version) > minor(SAVED_VERSION))) {
         drop(name);
-        drop(parameters);
-        title.release();
-        return SAVED_NEWER;
+        drop(played);
+        parameters.release();
+        return SAVED_OTHER_VERSION;
     }
-    if ((version & 0xff0000) == (SAVED_VERSION & 0xff0000)
-        && (version & 0xff000000) <= (SAVED_VERSION & 0xff000000)) {
+    if (major(version) == major(SAVED_VERSION) && minor(version) <= minor(SAVED_VERSION)) {
         int i;
         stream->FUN_006f4590(&saved, sizeof saved);
-        FUN_006ff0e0(stream, &name);
+        LS_00716a40(stream, &played);
         stream->FUN_006f4590(&time, sizeof time);
         stream->FUN_006f4590(&count, sizeof count);
         for (i = 0; i < count; i++) {
@@ -371,8 +385,8 @@ extern "C" BYTE __stdcall FUN_00466270(Class_0073d078 *stream, Type_006fe590 *mi
                 empty_array(DAT_00767990);
                 empty_array(DAT_00767978);
                 drop(name);
-                drop(parameters);
-                title.release();
+                drop(played);
+                parameters.release();
                 return SAVED_NO_LEVEL;
             }
         }
@@ -385,22 +399,22 @@ extern "C" BYTE __stdcall FUN_00466270(Class_0073d078 *stream, Type_006fe590 *mi
                 empty_array(DAT_00767990);
                 empty_array(DAT_00767978);
                 drop(name);
-                drop(parameters);
-                title.release();
+                drop(played);
+                parameters.release();
                 return SAVED_OTHER_LEVEL;
             }
         }
         empty_array(DAT_00767990);
         empty_array(DAT_00767978);
         drop(name);
-        drop(parameters);
-        title.release();
+        drop(played);
+        parameters.release();
         return SAVED_GOOD;
     }
     drop(name);
-    drop(parameters);
-    title.release();
-    return SAVED_NEWER;
+    drop(played);
+    parameters.release();
+    return SAVED_OTHER_VERSION;
 }
 
 // Whether a file can be loaded: what FUN_00466270 finds; the file's own name
@@ -415,11 +429,14 @@ extern "C" BYTE __stdcall FUN_00466bc0(const char *file, Type_006fe590 *missing)
         return SAVED_NO_LEVEL;
     }
     make_once(DAT_00767960, DAT_00767974, 1, FUN_00466cf0);
+    LSType_00715ff0 title;
+    title.init();
     empty_array(DAT_00767960);
     GUID id;
     int levels;
     int players;
-    BYTE found = FUN_00466270(&stream, missing, &id, &levels, &DAT_00767960, &players);
+    BYTE found = FUN_00466270(&stream, &title, missing, &id, &levels, &DAT_00767960, &players);
+    drop(title);
     stream.FUN_006eeed0();
     return found;
 }
@@ -430,7 +447,7 @@ extern "C" int __stdcall FUN_00466d30(const char *file, SYSTEMTIME *saved)
     int version;
     Class_0073cfb0 stream;
     stream.FUN_006eee00(open(file, MODE_READ | 0x6000));
-    Type_006fe590 title;
+    LSType_00715ff0 title;
     title.init();
     if (!stream.good()) {
         drop(title);
@@ -438,9 +455,26 @@ extern "C" int __stdcall FUN_00466d30(const char *file, SYSTEMTIME *saved)
         return 0;
     }
     read_field(&stream, &version);
-    FUN_006ff0e0(&stream, &title);
+    LS_00716a40(&stream, &title);
     stream.FUN_006f4590(saved, sizeof *saved);
     drop(title);
+    stream.FUN_006eeed0();
+    return 1;
+}
+
+// Its title too
+extern "C" int __stdcall LS_004685c0(const char *file, SYSTEMTIME *saved, LSType_00715ff0 *title)
+{
+    int version;
+    Class_0073cfb0 stream;
+    stream.FUN_006eee00(open(file, MODE_READ | 0x6000));
+    if (!stream.good()) {
+        stream.FUN_006eeed0();
+        return 0;
+    }
+    read_field(&stream, &version);
+    LS_00716a40(&stream, title);
+    stream.FUN_006f4590(saved, sizeof *saved);
     stream.FUN_006eeed0();
     return 1;
 }
@@ -476,7 +510,7 @@ static __forceinline Class_0073d150 *counted(T *object)
     return (Class_0073d150 *)object;
 }
 
-extern "C" int __stdcall FUN_004655d0(const char *file, const char *title, int a)
+extern "C" int __stdcall FUN_004655d0(const char *file, const WCHAR *title, int a)
 {
     if (!title || !file)
         return 0;
@@ -493,7 +527,7 @@ extern "C" int __stdcall FUN_004655d0(const char *file, const char *title, int a
     if (CoCreateGuid(&id))
         stream.field_8 = STATUS_FAILED;
     else
-        stream.FUN_006f5d30(&id, title, SAVED_VERSION, 1);
+        stream.FUN_006f5d30(&id, 0, SAVED_VERSION, 1);
     DAT_00767b28 = 0;
     DAT_00767a2c = 0;
     FUN_00466e10(&stream, title);
@@ -549,27 +583,12 @@ static __forceinline int value_of(const char *file)
     Type_006f67d0 entry;
     entry.FUN_006f67d0();
     if (!DAT_00759f58.FUN_006f7530(file, &entry)) {
-        let_go(entry);
+        entry.FUN_00408670();
         return 0;
     }
     int value = entry.field_10;
     entry.FUN_00408670();
     return value;
-}
-
-// The name it has for one, the saved game's title, or 0. The entry's
-// reference to it is given up: the index holds another
-static __forceinline const char *title_of(const char *file)
-{
-    Type_006f67d0 entry;
-    entry.FUN_006f67d0();
-    if (!DAT_00759f58.FUN_006f7530(file, &entry)) {
-        let_go(entry);
-        return 0;
-    }
-    const char *title = entry.field_c.field_0->field_c;
-    entry.FUN_00408670();
-    return title;
 }
 
 static __forceinline void step_progress()
@@ -657,19 +676,23 @@ extern "C" void __stdcall FUN_00469c60(const GUID *terrain, int levels,
 }
 
 // The same for a level from its .lnd: a whole mission's (number 0) goes with
-// two tunnels more
+// two tunnels more, unless the scripts said how many levels there will be
+// (LSDAT_00763cfc), and none is made again after the first
 extern "C" void __stdcall FUN_00469ed0(const GUID *terrain, const RECT *, int number)
 {
+    int count = LSDAT_00763cfc;
     float shares[PROGRESS_PARTS];
     int counted[PROGRESS_PARTS];
     int part;
+    float weights[PROGRESS_PARTS] = {
+        0.0f, 1.5f, 0.7f, 1.0f, 1.8f, 0.0f, 0.0f, 0.8f, 1.0f, 0.7f, 0.5f, 0.9f
+    };
+    if (count == 0)
+        return;
     for (part = 0; part < PROGRESS_PARTS; part++)
         shares[part] = 0;
     for (part = 0; part < PROGRESS_PARTS; part++)
         counted[part] = 1;
-    float weights[PROGRESS_PARTS] = {
-        0.0f, 1.5f, 0.7f, 1.0f, 1.8f, 0.0f, 0.0f, 0.8f, 1.0f, 0.7f, 0.5f, 0.9f
-    };
     memset(DAT_007679f4, 0, PROGRESS_PARTS * sizeof *DAT_007679f4);
     if (!memcmp(&DAT_0091c8a8, terrain, sizeof *terrain)) {
         DAT_007679f4[1] = 0;
@@ -678,7 +701,8 @@ extern "C" void __stdcall FUN_00469ed0(const GUID *terrain, const RECT *, int nu
     counted[0] = 0;
     counted[5] = 0;
     counted[6] = 0;
-    int count = number > 0 ? 3 : 1;
+    if (count <= 0)
+        count = number > 0 ? 3 : 1;
     float left = 100.0f - count;
     float sum = 0;
     for (part = 0; part < PROGRESS_PARTS; part++)
@@ -695,6 +719,7 @@ extern "C" void __stdcall FUN_00469ed0(const GUID *terrain, const RECT *, int nu
         DAT_007679f4[1] = shares[1];
     }
     DAT_007679f0 = 0;
+    LSDAT_00763cfc = 0;
     there += count * 2;
     DAT_007679f4[2] = shares[2] / count;
     DAT_007679f4[3] = shares[3] / count;
@@ -707,7 +732,7 @@ extern "C" void __stdcall FUN_00469ed0(const GUID *terrain, const RECT *, int nu
 }
 
 // The progress window's title, unless it keeps its own, and a hundredth more
-extern "C" void __stdcall FUN_00469bf0(const char *title)
+static __forceinline void title_progress(const WCHAR *title)
 {
     Class_0073b1bc *window = DAT_00767a28;
     if (window && !DAT_00767b38) {
@@ -718,128 +743,132 @@ extern "C" void __stdcall FUN_00469bf0(const char *title)
     FUN_005d7010(0);
 }
 
+extern "C" void __stdcall FUN_00469bf0(const WCHAR *title)
+{
+    title_progress(title);
+}
+
+extern "C" const WCHAR LSDAT_0077ae2c[];        // ""
+
 extern "C" int __stdcall FUN_00464da0(const char *file, int a)
 {
     make_once(DAT_007679b0, DAT_007679c4, 1, FUN_00465550);
+    Type_006fe590 missing;
+    missing.init();
+    LSType_00715ff0 title;
+    title.init();
     empty_array(DAT_007679b0);
     Class_0073cfb0 stream;
     stream.FUN_006eee00(open(file, MODE_READ | 0x6000));
     DAT_00767a4c = value_of(file);
-    const char *title = title_of(file);
-    show_progress(title ? title : file, 0);
-    if (!stream.good()) {
-        hide_progress_called();
-        stream.FUN_006eeed0();
-        return 0;
-    }
-    DAT_00767b28 = 0;
-    DAT_00767a2c = 0;
-    GUID terrain;
-    int levels;
-    int players;
-    Type_006fe590 missing;
-    missing.init();
-    BYTE found = FUN_00466270(&stream, &missing, &terrain, &levels, &DAT_007679b0, &players);
-    if (found != SAVED_GOOD && found != SAVED_OTHER_LEVEL) {
-        hide_progress_called();
-        drop(missing);
-        stream.FUN_006eeed0();
-        return 0;
-    }
-    FUN_00469c60(&terrain, levels, &DAT_007679b0, players);
-    int state;
-    read_field(&stream, &state);
-    if (DAT_00745420 != 4) {
-        destroy_all(CALLS_DESTROY);
-        DAT_00767a50 = 0;
-        FUN_00658e90(4, 0);
-        DAT_009dcd60 = 0;
-        FUN_00697de0(4);
-        FUN_0040af20(0);
-        FUN_0040b2c0(DAT_00740f18, 5);
-        DAT_00745420 = 4;
-    }
-    step_progress();
-    if (!FUN_00465d30(&stream)) {
-        hide_progress_called();
-        drop(missing);
-        stream.FUN_006eeed0();
-        return 0;
-    }
-    FUN_00571140(&stream);
-    Class_0073a940 **level;
-    Class_00730a1c **player;
-    for (level = DAT_00767aac; level < DAT_00767aac + 4; level++)
-        stream.FUN_006ef240((Class_0073d150 **)level);
-    stream.FUN_006ef240((Class_0073d150 **)&DAT_00767abc);
-    for (player = DAT_00767a6c; player < DAT_00767a6c + 16; player++)
-        stream.FUN_006ef240((Class_0073d150 **)player);
-    read_field(&stream, &DAT_00767a50);
-    if (!DAT_00767a58.FUN_006ffa90(&stream))
-        stream.field_8 = STATUS_MISUSE;
-    read_field(&stream, &DAT_00767b34);
-    stream.FUN_006ef240((Class_0073d150 **)&DAT_00767a68);
-    FUN_00569510(&stream);
-    Class_0073a940 *current = DAT_00767abc;
-    for (level = DAT_00767aac; level < DAT_00767aac + 4; level++) {
-        if (*level) {
-            FUN_006589d0(*level);
-            if (!DAT_009d08c4)
-                FUN_00569ad0(*level);
-            DAT_00767abc = *level;
-            DAT_00767abc->FUN_0055e7b0();
-        }
-    }
-    DAT_00767abc = current;
-    for (player = DAT_00767a6c; player < DAT_00767a6c + 16; player++)
-        if (*player)
-            (*player)->FUN_0046ce30();
-    if (DAT_00767a68)
-        DAT_00767a68->FUN_0047cfa0();
-    for (int i = 0; i < 16; i++)
-        if (DAT_00767a6c[i])
-            FUN_005d9090(DAT_00767a6c[i]);
-    hide_progress();
-    FUN_00658e90(state, 1);
-    DAT_009dcd60 = state < 4;
-    FUN_00697de0(state);
-    FUN_0040b2c0(DAT_00740f18, state == 2 ? 1 : 5);
-    FUN_0040af20(1);
-    DAT_00745420 = state;
-    FUN_0064e860(&stream);
-    stream.FUN_006eef90();
-    FUN_0056b430(-1, -1, -1, -1, -1, 1);
-    if (DAT_00767a68)
-        DAT_00767a68->FUN_0047d370();
-    FUN_0040b260(DAT_00740f20);
-    if (a) {
-        int number = FUN_00467620(file);
-        if (number != -1) {
-            Type_006fe590 kept;
-            kept.init();
-            Type_006fe590 last;
-            last.init();
-            FUN_00467760(&kept, number + 100000);
-            if (is_in_index(kept.field_0->field_c)) {
-                FUN_00467760(&last, 999999);
-                FUN_006f6230(last.field_0->field_c, kept.field_0->field_c);
+    show_progress(LSDAT_0077ae2c, 0);
+    if (stream.good()) {
+        DAT_00767b28 = 0;
+        DAT_00767a2c = 0;
+        GUID terrain;
+        int levels;
+        int players;
+        BYTE found = FUN_00466270(&stream, &title, &missing, &terrain, &levels, &DAT_007679b0,
+                                    &players);
+        if (found == SAVED_GOOD || found == SAVED_OTHER_LEVEL) {
+            title_progress(title.field_0->field_c);
+            FUN_00469c60(&terrain, levels, &DAT_007679b0, players);
+            int state;
+            read_field(&stream, &state);
+            if (DAT_00745420 != 4) {
+                destroy_all(CALLS_DESTROY);
+                DAT_00767a50 = 0;
+                FUN_00658e90(4, 0);
+                DAT_009dcd60 = 0;
+                FUN_00697de0(4);
+                FUN_0040af20(0);
+                FUN_0040b2c0(DAT_00740f18, 5);
+                DAT_00745420 = 4;
             }
-            drop(last);
-            kept.release();
+            step_progress();
+            if (FUN_00465d30(&stream)) {
+                FUN_00571140(&stream);
+                Class_0073a940 **level;
+                Class_00730a1c **player;
+                for (level = DAT_00767aac; level < DAT_00767aac + 4; level++)
+                    stream.FUN_006ef240((Class_0073d150 **)level);
+                stream.FUN_006ef240((Class_0073d150 **)&DAT_00767abc);
+                for (player = DAT_00767a6c; player < DAT_00767a6c + 16; player++)
+                    stream.FUN_006ef240((Class_0073d150 **)player);
+                read_field(&stream, &DAT_00767a50);
+                if (!DAT_00767a58.FUN_006ffa90(&stream))
+                    stream.field_8 = STATUS_MISUSE;
+                read_field(&stream, &DAT_00767b34);
+                stream.FUN_006ef240((Class_0073d150 **)&DAT_00767a68);
+                FUN_00569510(&stream);
+                Class_0073a940 *current = DAT_00767abc;
+                for (level = DAT_00767aac; level < DAT_00767aac + 4; level++) {
+                    if (*level) {
+                        FUN_006589d0(*level);
+                        if (!DAT_009d08c4)
+                            FUN_00569ad0(*level);
+                        DAT_00767abc = *level;
+                        DAT_00767abc->FUN_0055e7b0();
+                    }
+                }
+                DAT_00767abc = current;
+                for (player = DAT_00767a6c; player < DAT_00767a6c + 16; player++)
+                    if (*player)
+                        (*player)->FUN_0046ce30();
+                if (DAT_00767a68)
+                    DAT_00767a68->FUN_0047cfa0();
+                for (int i = 0; i < 16; i++)
+                    if (DAT_00767a6c[i])
+                        FUN_005d9090(DAT_00767a6c[i]);
+                hide_progress_called();
+                FUN_00658e90(state, 1);
+                DAT_009dcd60 = state < 4;
+                FUN_00697de0(state);
+                FUN_0040b2c0(DAT_00740f18, state == 2 ? 1 : 5);
+                FUN_0040af20(1);
+                DAT_00745420 = state;
+                FUN_0064e860(&stream);
+                stream.FUN_006eef90();
+                FUN_0056b430(-1, -1, -1, -1, -1, 1);
+                if (DAT_00767a68)
+                    DAT_00767a68->FUN_0047d370();
+                FUN_0040b260(DAT_00740f20);
+                if (a) {
+                    int number = FUN_00467620(file);
+                    if (number != -1) {
+                        Type_006fe590 kept;
+                        kept.init();
+                        Type_006fe590 last;
+                        last.init();
+                        FUN_00467760(&kept, number + 100000);
+                        if (is_in_index(kept.field_0->field_c)) {
+                            FUN_00467760(&last, 999999);
+                            FUN_006f6230(last.field_0->field_c, kept.field_0->field_c);
+                        }
+                        drop(last);
+                        kept.release();
+                    }
+                }
+                if (DAT_009dc90c >= 0 && DAT_009dc90c <= 2 && DAT_00a3d22c[DAT_009dc90c])
+                    FUN_00654380(current, DAT_00a3d22c[DAT_009dc90c], 0);
+                stream.FUN_006eeed0();
+                drop(title);
+                missing.release();
+                return 1;
+            }
         }
     }
-    if (DAT_009dc90c >= 0 && DAT_009dc90c <= 2 && DAT_00a3d22c[DAT_009dc90c])
-        FUN_00654380(current, DAT_00a3d22c[DAT_009dc90c], 0);
-    drop(missing);
+    hide_progress_called();
     stream.FUN_006eeed0();
-    return 1;
+    drop(title);
+    missing.release();
+    return 0;
 }
 
 // --- the saved games' names -------------------------------------------------
 
-// A string formatted, and one whose format is a key of the language table
-extern "C" void __cdecl FUN_00408c50(Type_006fe590 *out, const char *format, ...);
-extern "C" void __cdecl FUN_00407fa0(Type_006fe590 *out, const char *key, ...);
+// A string whose format is a key of the language table
+extern "C" void __cdecl FUN_00407fa0(LSType_00715ff0 *out, const char *key, ...);
 
 // A file deleted, and its name taken out of the index: 1 if there was one
 extern "C" int __stdcall FUN_006f6150(const char *name);
@@ -847,7 +876,7 @@ extern "C" int __stdcall FUN_006f6150(const char *name);
 extern "C" const char DAT_00740cb0[];   // "%d"
 extern "C" const char DAT_00745528[];   // a saved game's path: the directory, its number and the
                                         // extension
-extern "C" const char DAT_00745534[];   // between the level's name and the time
+extern "C" const WCHAR LSDAT_00763e24[];   // between the level's name and the time
 extern "C" const char DAT_00745538[];   // the time's keys: minutes and seconds,
 extern "C" const char DAT_00745558[];   // and hours before them
 
@@ -860,7 +889,7 @@ static __forceinline Class_00730a1c *shown()
 // The title for a saved game: the name of the level it's on (the first, or
 // the one the shown player has a base's part in), and the ticks in it, -1
 // unless it's the first
-extern "C" void __stdcall FUN_00467360(Type_006fe590 *out, int *time)
+extern "C" void __stdcall FUN_00467360(LSType_00715ff0 *out, int *time)
 {
     int level;
     for (level = 0; level < 4; level++)
@@ -868,47 +897,50 @@ extern "C" void __stdcall FUN_00467360(Type_006fe590 *out, int *time)
             if (level == 0)
                 break;
             if (DAT_00767a68 && shown()->FUN_0046ded0(level)
-                && shown()->FUN_0046ded0(level)->field_26 == 1)
+                && shown()->FUN_0046ded0(level)->field_24 == 1)
                 break;
         }
     if (level < 4) {
         const char *key = DAT_00767aac[level]->field_18.field_0->field_c;
         if (key)
-            DAT_00757544(out, key);
+            look_up_text(out, key);
         else {
-            Type_006fe590 none;
+            LSType_00715ff0 none;
             none.init();
             out->ref(&none);
             none.release();
         }
         if (level == 0)
-            *time = DAT_00767aac[0]->field_3c;
+            *time = DAT_00767aac[0]->field_40;
         else
             *time = -1;
         return;
     }
     Type_006fe590 none;
     none.init();
-    out->ref(&none);
+    LSType_00715ff0 wide;
+    none.LS_00717dd0(&wide);
+    out->ref(&wide);
+    drop(wide);
     none.release();
 }
 
 // The same with the time after it, in hours, minutes and seconds
-extern "C" void __stdcall FUN_004674a0(Type_006fe590 *out)
+extern "C" void __stdcall FUN_004674a0(LSType_00715ff0 *out)
 {
     int time;
     FUN_00467360(out, &time);
     if (time != -1) {
-        Type_006fe590 text;
+        LSType_00715ff0 text;
         text.init();
         int hours = time / 72000;
         if (hours > 0)
             FUN_00407fa0(&text, DAT_00745558, hours, time / 1200 % 60, time / 20 % 60);
         else
             FUN_00407fa0(&text, DAT_00745538, time / 1200 % 60, time / 20 % 60);
-        Type_006fe590 joined;
-        Type_006fe590 named;
-        out->ref(FUN_006ff5c0(&joined, FUN_006ff6a0(&named, out, DAT_00745534), &text));
+        LSType_00715ff0 joined;
+        LSType_00715ff0 named;
+        out->ref(LS_00716de0(&joined, LS_00716ea0(&named, out, LSDAT_00763e24), &text));
         drop(joined);
         named.release();
         text.release();
@@ -969,9 +1001,10 @@ extern "C" BYTE DAT_0076795c;           // bit 0: DAT_00767958 is made
 
 // Set to share another's buffer, the count read again once it's
 // stored, which volatile is for
-static __forceinline void share(Type_006fe590 &string, const Type_006fe590 *other)
+template <class Text>
+static __forceinline void share(Text &string, const Text *other)
 {
-    Type_006fe590::Buffer *old = string.field_0;
+    Text::Buffer *old = string.field_0;
     if (old) {
         old->field_0--;
         if (!*(volatile unsigned *)&old->field_0)
@@ -1015,21 +1048,30 @@ extern "C" void __stdcall FUN_00467760(Type_006fe590 *out, int number)
 
 // --- the game's own saves ---------------------------------------------------
 
-extern "C" Type_006fe590 DAT_007679c8;      // the autosave's title,
-extern "C" Type_006fe590 DAT_007679cc;      // its first part, and the message shown
-extern "C" Type_006fe590 DAT_007679d0;
+extern "C" LSType_00715ff0 DAT_007679c8;      // the autosave's title,
+extern "C" LSType_00715ff0 DAT_007679cc;      // its first part, and the message shown
+extern "C" LSType_00715ff0 DAT_007679d0;
 extern "C" BYTE DAT_007679d4;               // bits 0 to 2: each is made, from the last
 extern "C" void FUN_00464d10();
 extern "C" void FUN_00464d40();
 extern "C" void FUN_00464d70();
 extern "C" const char DAT_007454ec[];       // the message's key
 extern "C" const char DAT_007454d4[];       // the first part's key
-extern "C" const char DAT_007454d0[];       // between the two
+extern "C" const WCHAR DAT_007454d0[];       // between the two
 
-extern "C" int __stdcall FUN_006595b0(const char *text);    // a message shown
+extern "C" int __stdcall FUN_006595b0(const WCHAR *text);    // a message shown
 
 // A function's static string made the first time
 static __forceinline void make_once(Type_006fe590 &string, BYTE &made, BYTE bit,
+                                    void (__cdecl *destroyed)())
+{
+    if (!(made & bit)) {
+        made |= bit;
+        string.init();
+        atexit(destroyed);
+    }
+}
+static __forceinline void make_once(LSType_00715ff0 &string, BYTE &made, BYTE bit,
                                     void (__cdecl *destroyed)())
 {
     if (!(made & bit)) {
@@ -1052,14 +1094,14 @@ extern "C" int FUN_00464b20()
         return 0;
     }
     if (DAT_007679d0.field_0->field_8 == 0) {
-        DAT_00757544(&DAT_007679d0, DAT_007454ec);
-        DAT_00757544(&DAT_007679cc, DAT_007454d4);
+        look_up_text(&DAT_007679d0, DAT_007454ec);
+        look_up_text(&DAT_007679cc, DAT_007454d4);
     }
     FUN_004674a0(&DAT_007679c8);
-    Type_006fe590 joined;
-    Type_006fe590 named;
+    LSType_00715ff0 joined;
+    LSType_00715ff0 named;
     share(DAT_007679c8,
-          FUN_006ff5c0(&joined, FUN_006ff6a0(&named, &DAT_007679cc, DAT_007454d0), &DAT_007679c8));
+          LS_00716de0(&joined, LS_00716ea0(&named, &DAT_007679cc, DAT_007454d0), &DAT_007679c8));
     drop(joined);
     named.release();
     FUN_00467760(&file, 99999);
@@ -1084,16 +1126,16 @@ extern "C" int __stdcall FUN_00465980(int mission)
     file.init();
     Type_006fe590 directory;
     directory.init();
-    Type_006fe590 title;
+    LSType_00715ff0 title;
     title.init();
-    Type_006fe590 level;
+    LSType_00715ff0 level;
     level.init();
     read_extension(DAT_007679a8, text);
     in_players(directory);
     FUN_00408c50(&file, DAT_00745528, directory.field_0->field_c, mission + 40000,
                  DAT_007679a8.field_0->field_c);
     FUN_00467360(&level, &time);
-    DAT_00757544(&title, DAT_00745508);
+    look_up_text(&title, DAT_00745508);
     title.append(level.field_0->field_c);
     int saved = FUN_004655d0(file.field_0->field_c, title.field_0->field_c, 1);
     drop(level);
@@ -1131,7 +1173,7 @@ extern "C" int FUN_004679e0()
     directory.init();
     Type_006fe590 file;
     file.init();
-    Type_006fe590 title;
+    LSType_00715ff0 title;
     title.init();
     read_extension(DAT_00767950, text);
     in_players(directory);
@@ -1161,10 +1203,10 @@ extern "C" int FUN_004679e0()
         }
     }
     slot_path(&file, &directory, slot);
-    Type_006fe590 now;
+    LSType_00715ff0 now;
     now.init();
     FUN_004674a0(&now);
-    DAT_00757544(&title, DAT_0074557c);
+    look_up_text(&title, DAT_0074557c);
     title.append(now.field_0->field_c);
     now.release();
     int saved = FUN_004655d0(file.field_0->field_c, title.field_0->field_c, 1);

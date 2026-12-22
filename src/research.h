@@ -14,14 +14,14 @@ class Class_00730a1c;
 static inline void construct_elements(Class_00732cc0 *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (elements)
             elements->FUN_004b9140();
 }
 
 static inline void destruct_elements(Class_00732cc0 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->FUN_004b91c0(0);
 }
 
@@ -70,7 +70,7 @@ public:
             FUN_0071eb10(&field_4[index + count], &field_4[index], (old - index) * sizeof *field_4);
             memset(&field_4[index], 0, count * sizeof *field_4);
         }
-        while (count--)
+        for (; count; count--)
             field_4[index++] = value;
     }
 
@@ -89,7 +89,7 @@ public:
             memset(&field_4[index], 0, count * sizeof *field_4);
         }
         int at = index;
-        while (count--)
+        for (; count; count--)
             field_4[at++] = value;
         return index;
     }
@@ -102,7 +102,7 @@ public:
     }
     static __forceinline void copy_elements(int *to, const int *from, int count)
     {
-        while (count--)
+        for (; count; count--)
             *to++ = *from++;
     }
 
@@ -112,7 +112,7 @@ public:
     {
         if (field_8 > 0) {
             int count = field_8;
-            while (count--)
+            for (; count--;)
                 ;
             field_8 = 0;
         }
@@ -223,7 +223,7 @@ public:
     {
         int count = 1;
         make_room(index, count);
-        while (count--)
+        for (; count; count--)
             field_4[index++] = record;
     }
     __forceinline void insert_at_grown(int index, const Class_00732cc0 &record)
@@ -233,14 +233,14 @@ public:
             array_set_size(this, index + count, -1, 1);
         else
             make_room(index, count);
-        while (count--)
+        for (; count; count--)
             field_4[index++] = record;
     }
     __forceinline void insert_at_called(int index, const Class_00732cc0 &record)
     {
         int count = 1;                  // the same, operator= called
         make_room(index, count);
-        while (count--)
+        for (; count; count--)
             field_4[index++].FUN_004d1fd0(&record);
     }
     __forceinline void make_room(int index, int count)
@@ -293,11 +293,11 @@ public:
     virtual Class_00735134 *FUN_005283f0(unsigned flags);  // the deleting destructor
 
     Class_00735134 *FUN_005281c0();     // the constructor
+    void FUN_00528420();                // the destructor
     void FUN_005289b0(int level);       // the level's buildings begun: field_6c's, none
                                         // held back (0x46d030)
     void FUN_00528a30(int level);       // the level's emptied, or every level's (-1)
-    void FUN_005294e0();                // the items the first updates give, by the
-                                        // levels there are (0x46df20)
+    void FUN_005294e0();                // does nothing (0x46df20 calls it)
     void FUN_00529b80(int item);        // the item into field_c, what it needed for
     void FUN_00529f70(int item);        // and what it makes possible
     // An entry into one of field_1b4's arrays: the first of its group is
@@ -306,10 +306,7 @@ public:
     // What a record's equipment adds up to by 0x455750 (each -1 for
     // nothing): the first and last sums, the others the most of any; the
     // last starts from the entry's own value 52
-    void FUN_0052b390(const Class_00732cc0 *record, int *a, int *b, int *c, int *d);
-#ifdef LOSTSOULS    // what it takes there; its callers in src/ are still the first game's
     void FUN_0052b390(const Class_00732cc0 *record, int *a, int *b, int *c, int *d, int *e);
-#endif
     // A record as a player can make it, with its own entries of the same
     // groups: 0 if it lacks one
     static int __stdcall FUN_005277b0(Class_00735134 *player, const Class_00732cc0 *from,
@@ -355,7 +352,7 @@ public:
 
     static const Vftable vftable;
 
-    int field_4;
+    Class_00730a1c *field_4;            // its player, held by none
     int field_8;                        // its player's race: 0x529b80 and 0x529f70 take
                                         // the items and groups of it, or of none
     // The research items it has, by their index (0x767ac0's items):
@@ -382,7 +379,7 @@ struct Type_0046e880 {
     int field_0;                        // the research item, by its index
     BYTE field_4;                       // 0 waiting, 1 held (0x46ec50 toggles it; not
                                         // numbered), 2 being researched (0x46f0f0)
-    BYTE unknown_5[3];
+    BYTE unknown_05[3];
     int field_8;                        // what's been paid for it: its cost less this is
                                         // what's left (0x46f0f0)
     int field_c[4];                     // what each of the player's parts paid: 0x46ea90
@@ -438,7 +435,7 @@ public:
         FUN_00474800(other->field_8, -1, 1);
         Type_0046e880 *to = field_4;
         const Type_0046e880 *from = other->field_4;
-        for (int n = other->field_8; n--;)
+        for (int n = other->field_8; n; n--)
             *to++ = *from++;
     }
     // The same with its SetSize inline too, as 0x50e360 has it
@@ -447,7 +444,7 @@ public:
         array_set_size(this, other->field_8);
         Type_0046e880 *to = field_4;
         const Type_0046e880 *from = other->field_4;
-        for (int n = other->field_8; n--;)
+        for (int n = other->field_8; n; n--)
             *to++ = *from++;
     }
     // MFC's RemoveAt with a count of one, inline; its DestructElements

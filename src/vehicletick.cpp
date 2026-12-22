@@ -25,7 +25,7 @@ static __forceinline void level_out(signed char &roll)
 // goes on to the same heights: what it holds there is the other's too
 __forceinline int Class_00732688::shares_air()
 {
-    Class_00733c70 **cell = &DAT_009cc8b8[(field_28.field_2 >> 10) * GRID_WIDTH + (field_28.field_0 >> 10)];
+    Class_00733c70 **cell = &DAT_009cc8b8[(field_24.field_2 >> 10) * GRID_WIDTH + (field_24.field_0 >> 10)];
     int i = -1;
     int shared = 0;
     while (List<Inline>::next_live(*cell, i)) {
@@ -33,9 +33,9 @@ __forceinline int Class_00732688::shares_air()
         if (other)
             ++other->field_8;
         if ((other->FUN_00404110() & 0xc00101) == 0xc00101 && other->flies()
-            && !((other->field_28.field_0 ^ field_28.field_0) & ~0xff)
-            && !((other->field_28.field_2 ^ field_28.field_2) & ~0xff)
-            && !((other->field_28.field_4 ^ field_28.field_4) & ~0x1fff)
+            && !((other->field_24.field_0 ^ field_24.field_0) & ~0xff)
+            && !((other->field_24.field_2 ^ field_24.field_2) & ~0xff)
+            && !((other->field_24.field_4 ^ field_24.field_4) & 0xe000)
             && (other->field_138 & 15) == (field_138 & 15)
             && (other->field_138 & 0xf0) == (field_138 & 0xf0)) {
             shared = 1;
@@ -102,28 +102,27 @@ __forceinline void Class_00732688::drop()
 int Class_00732688::FUN_004a7ef0()
 {
     __try {
-        FUN_004a7da0_s368();
         if ((BYTE)(field_10[38] & 7) == 3 && (IsMoving() || field_138))
-            field_2e += 2;
+            field_2a += 2;
         if ((BYTE)(field_10[38] & 7) == 2) {
             field_179 += field_178 / 6;
             int frame;
             for (frame = 3; frame > 0; frame--)
                 if (field_178 > DAT_00745df4[frame - 1])
                     break;
-            field_3c[1] = frame * 8;
+            field_34[1] = frame * 8;
         }
         if ((BYTE)(field_10[38] & 7) == 4)
-            field_3c[1] ^= 16;
+            field_34[1] ^= 16;
         if (field_f8 != 2 && field_f8 != 3) {
             if (flies()) {
                 level_out(field_175);
                 if ((BYTE)(field_10[38] & 7) != 3 && field_138 > 15)
-                    field_30 = field_175;
+                    field_2c = field_175;
             }
             if (field_10[20] == 2) {
                 level_out(field_175);
-                field_30 = field_175;
+                field_2c = field_175;
             }
             if ((BYTE)(field_10[38] & 7) == 2 && field_178 > field_16b)
                 field_178--;
@@ -137,7 +136,7 @@ int Class_00732688::FUN_004a7ef0()
                 if (FUN_004a9330())
                     return 1;
                 FUN_004a96c0();
-            } else if ((field_10[38] & 0x38) == 0x18 || (field_10[38] & 0x38) == 0x20) {
+            } else if ((field_10[38] >> 3 & 7) == 3 || (field_10[38] >> 3 & 7) == 4) {
                 if (FUN_004acf50())
                     return 1;
                 FUN_004ad420();

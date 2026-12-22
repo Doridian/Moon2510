@@ -185,8 +185,6 @@ void Class_0073619c::FUN_00535c60()
             FUN_00535ca0();
         break;
     }
-    default:
-        FUN_00535c50();
     }
 }
 
@@ -267,7 +265,7 @@ Class_0073619c *Class_0073619c::FUN_00535190()
     FUN_0040bb80();
     field_fc.FUN_005fff60();
     field_100.FUN_00535210();
-    field_118.FUN_006fe230();
+    field_118.LS_00535d50();
     set_vftable(this, &vftable);
     field_f4 = 0;
     field_f8 = 0;
@@ -317,13 +315,7 @@ int Class_0073619c::FUN_005352b0(Class_0073d078 *stream)
     FUN_00537610(stream, &field_fc);
     FUN_005353a0(stream, &field_100);
     stream->FUN_00458b80(field_114);
-    if (FUN_00464ae0(0, 13)) {
-        FUN_006ff0e0(stream, &field_118);
-    } else {
-        Type_006fe590 none;
-        field_118.FUN_00535370(none.FUN_006fe230());
-        none.FUN_0051a310();
-    }
+    LS_00716a40(stream, &field_118);
     return 1;
 }
 
@@ -349,18 +341,18 @@ int Class_0073619c::FUN_00535440(Class_0073d078 *stream)
     return 1;
 }
 
-const char *Type_006fe590::FUN_005354d0()
+const WCHAR *LSType_00715ff0::FUN_005354d0()
 {
     return field_0->field_c;
 }
 
-Class_0073d078 *Class_0073d078::FUN_005354e0(const char *text)
+Class_0073d078 *Class_0073d078::FUN_005354e0(const WCHAR *text)
 {
     if (text) {
-        int length = strlen(text);
+        int length = wcslen(text);
         write_value(this, length);
         if (length)
-            write_bytes(this, text, length);
+            write_bytes(this, text, length * sizeof(WCHAR));
     } else {
         write_value(this, 0);
     }
@@ -369,12 +361,6 @@ Class_0073d078 *Class_0073d078::FUN_005354e0(const char *text)
 
 // Slots 5, 14 and 15: its script told (handler 4) as the unit goes, and the
 // objects of a level that goes let go of
-
-void Class_0073619c::FUN_005356e0()
-{
-    FUN_006ce230(field_f4, 4);
-    FUN_0040c300();
-}
 
 void Class_0073619c::FUN_00535700()
 {
@@ -428,7 +414,7 @@ int Class_0073619c::FUN_00535910(Class_0072dd94 *command)
 
 int Class_0073619c::FUN_00535940()
 {
-    return field_cb & 0x11;
+    return field_c3 & 0x11;
 }
 
 // Slot 347: whether it's carrying a command out
@@ -437,12 +423,12 @@ int Class_0073619c::FUN_00535950()
     return field_fc.FUN_005375f0(0);
 }
 
-// The commands of types 5 to 0x7c are the script's: its handler of the
+// The commands of types 5 to 0x8a are the script's: its handler of the
 // type is called with the command's parameters. One it has no handler for
 // is done at once.
 void Class_0073619c::FUN_005359e0(Class_0072dd94 *command)
 {
-    if (!command || command->field_c < 5 || command->field_c > 0x7c)
+    if (!command || command->field_c < 5 || command->field_c > 0x8a)
         return;
     field_fc.FUN_005375c0(command);
     Type_004589d0 *entry = FUN_00458a60(command->field_c);
@@ -541,18 +527,18 @@ void Class_0073619c::FUN_00536110(GUID *id)
 
 // A handler slot's texts, value and flags, none while it has no function
 
-const char *Type_006ce670::FUN_00536230(int slot)
+const WCHAR *Type_006ce670::FUN_00536230(int slot)
 {
     if (field_8.field_0->has(slot))
         return field_8.field_0->FUN_006cfa00(slot, variables());
-    return DAT_00759e7c;
+    return LSDAT_0077ae2c;
 }
 
-const char *Type_006ce670::FUN_00536270(int slot)
+const WCHAR *Type_006ce670::FUN_00536270(int slot)
 {
     if (field_8.field_0->has(slot))
         return field_8.field_0->FUN_006cfb20(slot);
-    return DAT_00759e7c;
+    return LSDAT_0077ae2c;
 }
 
 int Type_006ce670::FUN_005362b0(int slot)
@@ -576,16 +562,16 @@ int Type_006ce670::FUN_00536330(int slot)
     return 0;
 }
 
-const char *Type_006ce670::FUN_00536370(int slot)
+const WCHAR *Type_006ce670::FUN_00536370(int slot)
 {
     if (field_8.field_0->has(slot))
         return field_8.field_0->FUN_006cfb60(slot);
-    return DAT_00759e7c;
+    return LSDAT_0077ae2c;
 }
 
-int Class_0073619c::FUN_00536560(int slot, Type_006fe590 *out)
+int Class_0073619c::FUN_00536560(int slot, LSType_00715ff0 *out)
 {
-    const char *text = field_f4->FUN_00536230(slot);
+    const WCHAR *text = field_f4->FUN_00536230(slot);
     if (text && *text) {
         out->FUN_005365a0(text);
         return 1;
@@ -593,7 +579,7 @@ int Class_0073619c::FUN_00536560(int slot, Type_006fe590 *out)
     return 0;
 }
 
-Type_006fe590 *Type_006fe590::FUN_005365a0(const char *text)
+LSType_00715ff0 *LSType_00715ff0::FUN_005365a0(const WCHAR *text)
 {
     assign(text);
     return this;
@@ -603,7 +589,7 @@ Type_006fe590 *Type_006fe590::FUN_005365a0(const char *text)
 
 int Class_00733b90::FUN_005367a0()
 {
-    return field_20;
+    return field_8->field_38;
 }
 
 int Class_0073619c::FUN_00536790()
@@ -676,7 +662,7 @@ int Class_00733b90::FUN_00536b40(Class_00733b90 *part)
 {
     if (!part)
         return 0;
-    return field_8->field_44 & part->field_8->field_30;
+    return field_8->field_48 & part->field_8->field_30;
 }
 
 int Class_0073619c::FUN_00536b70(Class_00730aec *object)
@@ -690,7 +676,7 @@ int Class_00733b90::FUN_00536bc0(Class_00733b90 *part)
 {
     if (!part)
         return 0;
-    return field_8->field_42 & part->field_8->field_30;
+    return field_8->field_46 & part->field_8->field_30;
 }
 
 int Class_0073619c::FUN_00536bf0(Class_00730aec *object)
@@ -704,7 +690,7 @@ int Class_00733b90::FUN_00536c40(Class_00733b90 *part)
 {
     if (!part)
         return 0;
-    return field_24 & part->field_8->field_30;
+    return field_20 & part->field_8->field_30;
 }
 
 int Class_0073619c::FUN_00536c70(Class_007372b8 *object)
@@ -736,7 +722,7 @@ int Class_0073a940::FUN_00536df0()
 
 int Class_0073a940::FUN_00536d00()
 {
-    return field_30;
+    return field_34;
 }
 
 int Class_0073619c::FUN_00536cb0()
@@ -765,17 +751,17 @@ int Class_0073619c::FUN_00536db0()
 
 int Class_0073619c::FUN_00536e30(int x, int y)
 {
-    return FUN_00537650(FUN_00537630((field_28.field_0 >> 8) - x),
-                        FUN_00537630((field_28.field_2 >> 8) - y));
+    return FUN_00537650(FUN_00537630((high_byte(field_24.field_0)) - x),
+                        FUN_00537630((high_byte(field_24.field_2)) - y));
 }
 
 // The base's small ones the natives call
 
 void Class_00730aec::FUN_00536f20(Type_004127b0 *position)
 {
-    position->field_0 = field_28.field_0;
-    position->field_2 = field_28.field_2;
-    position->field_4 = field_28.field_4;
+    position->field_0 = field_24.field_0;
+    position->field_2 = field_24.field_2;
+    position->field_4 = field_24.field_4;
 }
 
 int Class_00730aec::FUN_00536f50()
@@ -786,6 +772,11 @@ int Class_00730aec::FUN_00536f50()
 int Class_00730aec::FUN_00536f60()
 {
     return field_10[31] == 0x19;
+}
+
+int Class_00730aec::LS_00537a50()
+{
+    return field_10[31] == 0x1e;
 }
 
 int Class_00733b90::FUN_005371e0()
@@ -805,5 +796,5 @@ int Class_0072c744::FUN_005374f0()
 
 BYTE *Class_00730aec::FUN_00537540()
 {
-    return &field_2e;
+    return &field_2a;
 }

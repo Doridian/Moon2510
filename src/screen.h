@@ -12,7 +12,7 @@ extern "C" char DAT_00a308d0[SCREEN_ROWS][SCREEN_COLUMNS];
 extern "C" int DAT_00a3c8d0;            // where the next character goes
 extern "C" Class_0073ae70 *DAT_00a308cc;    // its two textures
 extern "C" Class_0073ae70 *DAT_00a308c4;
-extern "C" Class_0073ae70 *const DAT_0073b0d8;  // no texture
+static Class_0073ae70 *const DAT_0073b0d8 = 0;  // no texture
 
 // Printed at the end, a new line at \n and a stop every 8 columns at \t; the
 // page moves up a row when the screen's are full (16 pixels each)

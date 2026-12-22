@@ -145,8 +145,8 @@ extern "C" int __stdcall FUN_006af180(const int *heights)
 // height (its corners' mean), if one of its sides allows that. How much ground
 // that would move is always given as 0: the original adds it up at the end and
 // throws it away
-extern "C" int __stdcall FUN_006ae180(int left, int top, int right, int bottom,
-                                      const RECT *edges, int *height, float *volume)
+extern "C" int __stdcall FUN_006ae180(RECT tiles, const RECT *edges, int *height,
+                                      float *volume)
 {
     *volume = 0;
     int north = 0, south = 0, west = 0, east = 0;
@@ -154,18 +154,21 @@ extern "C" int __stdcall FUN_006ae180(int left, int top, int right, int bottom,
     int south_low = -0x1fff, south_high = 0x1fff;
     int west_low = -0x1fff, west_high = 0x1fff;
     int east_low = -0x1fff, east_high = 0x1fff;
-    if (top - 2 < edges->top || left - 2 < edges->left || right + 3 >= edges->right
-        || bottom + 3 >= edges->bottom)
+    if (tiles.top - 2 < edges->top || tiles.left - 2 < edges->left || tiles.right + 3 >= edges->right
+        || tiles.bottom + 3 >= edges->bottom)
         return 0;
-    SIDE(left, right, &DAT_0099c8b8[top - 2][left], 0x100, 0, 1, north_low, north_high, north)
-    SIDE(left, right, &DAT_0099c8b8[bottom + 2][left], 0, 0x100, 1, south_low, south_high, south)
-    SIDE(top, bottom, &DAT_0099c8b8[top][left - 2], 1, 0, 0x100, west_low, west_high, west)
-    SIDE(top, bottom, &DAT_0099c8b8[top][right + 2], 0, 1, 0x100, east_low, east_high, east)
+    SIDE(tiles.left, tiles.right, &DAT_0099c8b8[tiles.top - 2][tiles.left], 0x100, 0, 1,
+         north_low, north_high, north)
+    SIDE(tiles.left, tiles.right, &DAT_0099c8b8[tiles.bottom + 2][tiles.left], 0, 0x100, 1,
+         south_low, south_high, south)
+    SIDE(tiles.top, tiles.bottom, &DAT_0099c8b8[tiles.top][tiles.left - 2], 1, 0, 0x100, west_low, west_high, west)
+    SIDE(tiles.top, tiles.bottom, &DAT_0099c8b8[tiles.top][tiles.right + 2], 0, 1, 0x100,
+         east_low, east_high, east)
     if (!north && !south && !west && !east)
         return 0;
     int sum = 0, count = 0;
-    for (int y = top; y <= bottom; y++)
-        for (int x = left; x <= right; x++) {
+    for (int y = tiles.top; y <= tiles.bottom; y++)
+        for (int x = tiles.left; x <= tiles.right; x++) {
             sum += DAT_0099c8b8[y][x];
             count++;
         }
@@ -187,14 +190,14 @@ extern "C" int __stdcall FUN_006ae180(int left, int top, int right, int bottom,
 
 extern "C" int DAT_0074119c;
 extern "C" int DAT_007411a0;
-extern "C" const char DAT_007536a8[];   // %d
+extern "C" const WCHAR DAT_007536a8[];   // %d
 
 // A number shown in the resources' window, as the money it's worth
 static __forceinline void show_worth(Class_0073b1bc *const &window, int id, int resources)
 {
-    Type_006fe590 text;
+    LSType_00715ff0 text;
     text.init();
-    FUN_00408c50(&text, DAT_007536a8, (unsigned)(resources * DAT_007411a0) / DAT_0074119c);
+    LS_00408f00(&text, DAT_007536a8, (unsigned)(resources * DAT_007411a0) / DAT_0074119c);
     window->FUN_0062af90(id, text.field_0->field_c);
     text.release();
 }
@@ -204,26 +207,26 @@ void Class_0073cd9c::FUN_006b0480(int left, int top, int right, int bottom, int 
     if (keys & 1) {
         for (int y = top; y < bottom; y++)
             for (int x = left; x < right; x++) {
-                int now = DAT_009bc8b8[y][x] + field_89c;
+                int now = DAT_009bc8b8[y][x] + field_8f0;
                 if (now > 255)
                     now = 255;
-                field_8a0 += now - DAT_009bc8b8[y][x];
+                field_8f4 += now - DAT_009bc8b8[y][x];
                 DAT_009bc8b8[y][x] = now;
                 tell_map(4, x, y, 0);
             }
     } else if (keys & 2) {
         for (int y = top; y < bottom; y++)
             for (int x = left; x < right; x++) {
-                int now = DAT_009bc8b8[y][x] - field_89c;
+                int now = DAT_009bc8b8[y][x] - field_8f0;
                 if (now <= 0)
                     now = 0;
-                field_8a0 += now - DAT_009bc8b8[y][x];
+                field_8f4 += now - DAT_009bc8b8[y][x];
                 DAT_009bc8b8[y][x] = now;
                 tell_map(4, x, y, 0);
             }
     }
     if (keys)
-        show_worth(field_1480[3], 0x52d, field_8a0);
+        show_worth(field_14d4[3], 0x52d, field_8f4);
 }
 
 extern "C" DWORD DAT_00a40294[];        // the way back, 2 bits a step, 16 steps in each
@@ -308,14 +311,10 @@ void Class_0073cd9c::FUN_006be6f0()
         resources = FUN_006be830(column, row, &level->field_8);
     else
         resources = 0;
-    Type_006fe590 text;
+    LSType_00715ff0 text;
     text.init();
-    FUN_00408c50(&text, DAT_007536a8, (unsigned)(DAT_007411a0 * resources) / DAT_0074119c);
-    field_1480[3]->FUN_0062af90(0x52e, text.field_0->field_c);
-    level = DAT_00767abc;
-    for (y = level->field_8.top; y < level->field_8.bottom; y++)
-        for (x = level->field_8.left; x < level->field_8.right; x++)
-            DAT_00a469ec[y][x] = DAT_0099c8b8[y][x];
+    LS_00408f00(&text, DAT_007536a8, (unsigned)(DAT_007411a0 * resources) / DAT_0074119c);
+    field_14d4[3]->FUN_0062af90(0x52e, text.field_0->field_c);
     text.release();
 }
 
@@ -404,7 +403,7 @@ RECT Class_0073cd9c::FUN_006b0710(int x, int y, int keys)
 {
     Class_0073a940 *level = DAT_00767abc;
     int raised = keys & 1;
-    if (raised && !(field_10c0 & 1)) {
+    if (raised && !(field_1114 & 1)) {
         for (int row = level->field_8.top; row < level->field_8.bottom; row++)
             for (int column = level->field_8.left; column < level->field_8.right; column++)
                 DAT_00a469ec[row][column] = DAT_008180a0[row][column] & 0x1fff;
@@ -479,7 +478,7 @@ extern "C" void __stdcall FUN_006b1500(int x, int y)
         Class_00730aec *object = (Class_00730aec *)cell->field_4[index];
         if ((object->FUN_00404110() & 0x1020201) == 0x1020201
             || (object->FUN_00404110() & 0x201) == 0x201) {
-            Type_004127b0 position = object->field_28;
+            Type_004127b0 position = object->field_24;
             if (position.tile_x() == x && position.tile_y() == y) {
                 object->FUN_00476a20(0);
                 return;
@@ -554,7 +553,7 @@ extern "C" BYTE DAT_007b00a0[256][256];
 extern "C" void __stdcall FUN_006baf00()
 {
     Class_0073a940 *level = DAT_00767abc;
-    int border = level->field_30;
+    int border = level->field_34;
     const RECT &edges = level->field_8;
     for (int y = edges.top + border; y < edges.bottom - border; y++)
         for (int x = edges.left + border; x < edges.right - border; x++) {

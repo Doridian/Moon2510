@@ -49,10 +49,10 @@ static __forceinline BYTE standing(int x, int y, int layer)
     if (CAN_STAND(cell, layer) && ground(cell, layer) != 6                                        \
         && ((steep) || FUN_00445300(column, row, layer))) {                                       \
         int taken = DAT_008dc8a0[row][column] >> (layer * 3 + 12) & 7;                            \
-        if (!taken || column == field_28.field_0 >> 8 && row == field_28.field_2 >> 8) {          \
+        if (!taken || column == high_byte(field_24.field_0) && row == high_byte(field_24.field_2)) {          \
             found = 1;                                                                            \
-            int away_y = absolute(field_28.field_2 - row * 0x100 - 0x80);                         \
-            int away_x = absolute(field_28.field_0 - column * 0x100 - 0x80);                      \
+            int away_y = absolute(field_24.field_2 - row * 0x100 - 0x80);                         \
+            int away_x = absolute(field_24.field_0 - column * 0x100 - 0x80);                      \
             int away = length(away_x, away_y);                                                    \
             if (none_free || away < best) {                                                       \
                 none_free = 0;                                                                    \
@@ -62,8 +62,8 @@ static __forceinline BYTE standing(int x, int y, int layer)
             }                                                                                     \
         } else if (none_free && (taken == 2 || taken == 3 || taken == 1)) {                       \
             found = 1;                                                                            \
-            int away_y = absolute(field_28.field_2 - row * 0x100 - 0x80);                         \
-            int away_x = absolute(field_28.field_0 - column * 0x100 - 0x80);                      \
+            int away_y = absolute(field_24.field_2 - row * 0x100 - 0x80);                         \
+            int away_x = absolute(field_24.field_0 - column * 0x100 - 0x80);                      \
             int away = length(away_x, away_y);                                                    \
             if (away < best) {                                                                    \
                 out->field_0 = (WORD)column;                                                      \
@@ -88,8 +88,8 @@ int Class_0072d2e4::FUN_004443b0(int index, Type_004127b0 *out)
     Type_004127b0 *points = field_1bc.field_4;
     int x = points[index].field_0;
     int y = points[index].field_2;
-    int own_x = field_28.field_0 >> 8;
-    int own_y = field_28.field_2 >> 8;
+    int own_x = high_byte(field_24.field_0);
+    int own_y = high_byte(field_24.field_2);
     if (BESIDE(x, y, own_x, own_y)) {
         out->field_0 = (WORD)own_x;
         out->field_2 = (WORD)own_y;
@@ -144,11 +144,11 @@ int Class_0072d2e4::FUN_00444750(int work, Type_004127b0 *out, int distance)
     field_1b4 = values()->field_e0;
     FUN_00445d20();
     FUN_00446fe0();
-    int layer = field_28.field_4 >> 13;
+    int layer = field_24.field_4 >> 13;
 #define CAN_WORK(x, y, steep)                                                                     \
     (CAN_STAND(DAT_008dc8a0[y][x], layer) && ground(DAT_008dc8a0[y][x], layer) != 6               \
      && ((steep) || FUN_00445300(x, y, layer))                                                      \
-     && (!standing(x, y, layer) || (x) == field_28.field_0 >> 8 && (y) == field_28.field_2 >> 8))
+     && (!standing(x, y, layer) || (x) == high_byte(field_24.field_0) && (y) == high_byte(field_24.field_2)))
     // Round the corner from the last two points, for one across from the one
     // before last
     if (work == 3 && field_1d6.field_4) {
@@ -442,9 +442,9 @@ void Class_0072d2e4::FUN_00445d20()
 // the first of the tiles around that one can stand on
 void Class_0072d2e4::FUN_00445750()
 {
-    int layer = field_28.field_4 >> 13;
-    int y = field_28.field_2 >> 8;
-    int x = field_28.field_0 >> 8;
+    int layer = field_24.field_4 >> 13;
+    int y = high_byte(field_24.field_2);
+    int x = high_byte(field_24.field_0);
     DWORD own = DAT_008dc8a0[y][x];
     if (CAN_STAND(own, layer))
         return;
@@ -508,7 +508,7 @@ void Class_0072d2e4::FUN_00446fe0()
 {
     if (!field_1bc.field_8)
         return;
-    int layer = field_28.field_4 >> 13;
+    int layer = field_24.field_4 >> 13;
     int i = 0;
     while (i < field_1dc.field_8) {
         int y = field_1dc.field_4[i].field_1;

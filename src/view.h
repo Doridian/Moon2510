@@ -17,6 +17,7 @@ public:
     void FUN_0065b060(int x, int y, int at_once);   // to a place in its level
     Class_0073c824 *FUN_0065adb0(unsigned flags);   // slot 0: the deleting destructor, which
                                                     // takes its record away
+    Class_0073a940 *LS_006693b0();      // its record's level
 
     static const Vftable vftable;
 
@@ -70,26 +71,75 @@ public:
 
 // A camera's record (0xcc bytes; 0x5fb9b0 fills one: the level, where it looks)
 struct Type_005fb9b0 {
+    __forceinline Type_005fb9b0()
+    {
+        field_c0 = 0;
+        field_bc = 0;
+        field_1c = 10;
+        field_0[2] = 0;
+        field_c = 8;
+        field_2c = 0;
+        field_20[0] = 0;
+        field_20[1] = 0;
+        field_28 = 0;
+        field_54 = 0;
+        field_50 = 0;
+        field_3c = 0;
+        field_b4 = 0;
+        field_c4 = 0;
+    }
+
+    // Another's, its object held too (src/camera.cpp)
+    void copy(const Type_005fb9b0 &other);
+
+    // src/camera.cpp: moved, turned, brought nearer: a value below 0 leaves
+    // what it was. Kept within its level, and above the ground
+    void FUN_005fa7b0(float x, float y, float distance, float angle, float slope);
+    void FUN_005f9f00();                // a step of its way
+    // Sent on its way: how many steps, where to, and whether it turns up or down
+    void FUN_005fc400(int steps, float x, float y, float distance, float angle, float slope,
+                      int up);
+
     float field_0[3];                   // what brings the map to where it looks: added to x and
                                         // y; the depth is this z less the turned height and row
-    BYTE unknown_c[0x14 - 0xc];
-    float field_14[3];                  // where it is
-    BYTE unknown_20[0x3c - 0x20];
-    float field_3c;                     // its angles (0x5fa7b0's last two)
-    BYTE unknown_40[0x54 - 0x40];
-    float field_54;
+    float field_c;                      // the ground's height under it, followed slowly
+    float field_10;
+    float field_14[2];                  // where it looks, in tiles
+    float field_1c;                     // how far it is from there
+    float field_20[2];                  // how fast it's pushed ahead and aside
+    float field_28;
+    float field_2c;                     // how fast field_c moves
+    float field_30;
+    float field_34;                     // how fast it's turned,
+    float field_38;                     // and tilted
+    float field_3c;                     // its angle round, 0 to 2 pi,
+    int field_40;                       // and the same with 256 to a turn
+    float field_44;
+    float field_48;
+    int field_4c;                       // its slope with 256 to a turn
+    float field_50;                     // the slope: 0 from straight above
+    float field_54;                     // the slope asked for, before the ground is in the way
     float field_58;                     // the scale at depth 1
     float field_5c[2];                  // how x and y make the screen's x,
     float field_64[2];                  // the row's distance ahead,
     float field_6c[2];                  // the height and that distance the depth,
     float field_74[2];                  // and the screen's y
     float field_7c;                     // 1 over the farthest depth drawn
-    BYTE unknown_80[0x84 - 0x80];
+    float field_80;
     int field_84;                       // the layer it looks at: 0 the surface, else the tunnels
     int field_88;                       // its level's index in DAT_00767aac
-    BYTE unknown_8c[0xc0 - 0x8c];
-    Class_0073d150 *field_c0;           // counted, or 0
-    BYTE unknown_c4[0xcc - 0xc4];
+    float field_8c[3];                  // on its way: where to, and how far,
+    float field_98;                     // the angle
+    float field_9c;                     // and the slope;
+    float field_a0[3];                  // what a step adds to each
+    float field_ac;
+    float field_b0;
+    int field_b4;                       // whether it's on its way
+    int field_b8;                       // how many steps are left
+    int field_bc;
+    Class_0073d150 *field_c0;           // counted, or 0: the unit it follows
+    int field_c4;                       // whether it turns with the unit
+    int field_c8;                       // the ground's height is to be taken at once
 };
 
 // The cameras' records (vtable 0x73aec8; the array at DAT_009dc7e0, which
@@ -101,6 +151,8 @@ public:
     virtual void FUN_00404120_s2();
     virtual Class_0073aec8 *FUN_005fd000(unsigned flags);  // the deleting destructor
 
+    static const Vftable vftable;
+
     void FUN_005fcc20(int size, int grow, int release);     // MFC's SetSize
 
     // MFC's RemoveAt with a count of one, inline
@@ -108,7 +160,7 @@ public:
     {
         int move = field_8 - (index + 1);
         Type_005fb9b0 *gone = &field_4[index];
-        for (int count = 1; count--; gone++)
+        for (int count = 1; count; count--, gone++)
             if (gone->field_c0)
                 gone->field_c0->give_up();
         if (move)
@@ -118,6 +170,8 @@ public:
 
     Type_005fb9b0 *field_4;             // the records
     int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
 };
 
 extern "C" Class_0073c828 *DAT_00a3d22c[3];

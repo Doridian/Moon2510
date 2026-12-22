@@ -22,26 +22,28 @@ public:
     int FUN_0052e310();
     int FUN_0052e320();
     int FUN_0052e330();
+    int LS_0052ee80();                  // LS 244 and 245: bits 6 and 7
+    int LS_0052ee90();
     int FUN_0052e340();
 
     // The third animation's frames, run from one of its values to the next
-    void FUN_0052e490();                // 0x68 to 0x6c
-    void FUN_0052e4d0();                // 0x70 to 0x74
-    void FUN_0052e510();                // 0x78 to 0x7c, either way
-    void FUN_0052e560();                // 0x80 to 0x84
-    void FUN_0052e5b0();                // 0x88 to 0x8c
-    void FUN_0052e600();                // 0x90 to 0x94, either way
-    void FUN_0052e660();                // 0x98 to 0x9c
-    void FUN_0052e6b0();                // 0xa0 to 0xa4
-    void FUN_0052e700();                // 0xa8 to 0xac, either way
+    void FUN_0052e490();                // 0x78 to 0x7c
+    void FUN_0052e4d0();                // 0x80 to 0x84
+    void FUN_0052e510();                // 0x88 to 0x8c, either way
+    void FUN_0052e560();                // 0x90 to 0x94
+    void FUN_0052e5b0();                // 0x98 to 0x9c
+    void FUN_0052e600();                // 0xa0 to 0xa4, either way
+    void FUN_0052e660();                // 0xa8 to 0xac
+    void FUN_0052e6b0();                // 0xb0 to 0xb4
+    void FUN_0052e700();                // 0xb8 to 0xbc, either way
     int FUN_0052e760();                 // the next one: 0 at the end
     int FUN_0052e7b0(int heading);      // whether it can turn to a heading
     int FUN_0052e800(int heading);      // turned to one: 1 once it's there
     void FUN_0052e850();                // it turns back to its middle
 
-    int field_70;                       // how many frames are left
-    signed char field_74;               // 1 or -1: which way they go
-    BYTE field_75;                      // bit 0: it turns back
+    int field_68;                       // how many frames are left
+    signed char field_6c;               // 1 or -1: which way they go
+    BYTE field_6d;                      // bit 0: it turns back
 };
 
 // A vehicle with one (0x1c0 bytes; constructor 0x52e880): the actions 19 to
@@ -85,6 +87,11 @@ public:
     void FUN_00531750(int off);         // 221 to 223: bits 0 to 2 of +0x19c
     void FUN_005317a0(int off);
     void FUN_005317f0(int off);
+    int LS_00531d20();                  // LS 244 and 245: what its part can do
+    int LS_00531d50();
+    void FUN_00530950(Class_00731024 *commands);    // 361: its script's commands added, those
+                                        // its part can do
+    int LS_005317d0(int command);       // LS 396: whether it has one of them
     void FUN_0052ede0(int *cursors);    // 350: what a click on each kind of thing does
     void FUN_0052ee40(Class_00733b90 *part, int b);     // 360, ChangePlayer
     void FUN_0052fea0();                // 365: the action asked for taken up
@@ -111,6 +118,7 @@ public:
     }
     int has_object();
     int reaches(Class_0072b6fc *object);
+    int captures(Class_0072b6fc *object);
     void follow(Class_0072b6fc *object);
     void draw_in();
     void better(Class_0072b6fc *object);

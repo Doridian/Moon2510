@@ -6,6 +6,13 @@
 
 class Class_0073d078;
 
+// A word's high byte, read as a byte: Lost Souls' compiler does that to any
+// `>> 8` of a word in memory, ours only when told
+static __forceinline int high_byte(const WORD &word)
+{
+    return ((const BYTE *)&word)[1];
+}
+
 // Three words (constructor 0x4127b0, which clears them): a unit's at +0x28,
 // which 0x536f20 copies out. The scripts read each one's high byte, and the
 // third's top 3 bits (0x4b5fe0, 0x4b6000, 0x4b6020, 0x536e90 and its two
@@ -14,7 +21,7 @@ class Type_004127b0 {
 public:
     Type_004127b0();
     // Cleared or set inline
-    Type_004127b0(WORD x, WORD y, WORD z) : field_0(x), field_2(y), field_4(z) {}
+    __forceinline Type_004127b0(WORD x, WORD y, WORD z) : field_0(x), field_2(y), field_4(z) {}
 
     // Copied and added to, out of line where the game calls these and inline
     // elsewhere (copy, add)
@@ -41,8 +48,8 @@ public:
     }
 
     // The tile it's on, and its layer (0 the surface, 1 the tunnels)
-    int tile_x() const { return field_0 >> 8; }
-    int tile_y() const { return field_2 >> 8; }
+    int tile_x() const { return high_byte(field_0); }
+    int tile_y() const { return high_byte(field_2); }
     int layer() const { return field_4 >> 13; }
 
     int FUN_006ff8e0(Class_0073d078 *stream);   // read from a stream; 1
@@ -50,9 +57,9 @@ public:
     int FUN_006ff990(Class_0073d078 *stream);   // read, as 0x6ff8e0
     // Left alone until its words are given; and 0x44b790, which gives them
     enum Unset { unset };
-    Type_004127b0(Unset) {}
+    __forceinline Type_004127b0(Unset) {}
     // From another, word by word
-    Type_004127b0(const Type_004127b0 *other)
+    __forceinline Type_004127b0(const Type_004127b0 *other)
         : field_0(other->field_0), field_2(other->field_2), field_4(other->field_4) {}
     Type_004127b0 *FUN_0044b790(WORD x, WORD y, WORD z);
 

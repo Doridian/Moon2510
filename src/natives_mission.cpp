@@ -10,8 +10,10 @@
 #include "levels.h"
 #include "counted.h"
 #include "scripterror.h"
+#include "looks.h"
 #include "script.h"
 #include "views.h"
+#include "keys.h"
 
 // The natives' names, for their error reports
 extern "C" const char DAT_0074a540[];   // GetWorldNum
@@ -217,7 +219,7 @@ extern "C" int DAT_009d092c;            // 0x572a30 sets it, 0 to 255
 extern "C" int __stdcall GetMissionTime(Class_0073ac24 *mission)
 {
     if (mission)
-        return mission->field_4c->field_3c;
+        return mission->field_4c->field_40;
     ReportScriptError_V(DAT_0074a570, 0);
     return 0;
 }
@@ -225,7 +227,7 @@ extern "C" int __stdcall GetMissionTime(Class_0073ac24 *mission)
 extern "C" int __stdcall ResourcesLeftInMoney(Class_0073ac24 *mission)
 {
     if (mission)
-        return mission->field_4c->field_44.field_18 * DAT_007411a0 / DAT_0074119c;
+        return mission->field_4c->field_48.field_18 * DAT_007411a0 / DAT_0074119c;
     ReportScriptError_V(DAT_0074a70c, 0);
     return 0;
 }
@@ -296,7 +298,7 @@ extern "C" void __stdcall FUN_00571ae0(int a, const char *b, const char *c, cons
 extern "C" void __stdcall FUN_005723a0(int a, int b, int c, const char *)
 {
     if ((b == 1 || b == 2 || b == 3) && a >= 0 && a < 15)
-        FUN_00469510(a, b, c ? 0x10 : 0, c == 0, 1, 0);
+        FUN_00469510(a, a, b, c ? 0x10 : 0, c == 0, 1, 0);
 }
 
 extern "C" void __stdcall FUN_00571f70(int a, int b, int c);
@@ -320,7 +322,7 @@ extern "C" void __stdcall RegisterGoal_862(Class_0073ac24 *mission, int goal, co
         return;
     }
     grow_goals(mission, goal);
-    Type_006fe590 &text = mission->field_50.field_4[goal].field_0;
+    LSType_00715ff0 &text = mission->field_50.field_4[goal].field_0;
     text.assign(FUN_006eda90(key));
 }
 
@@ -368,7 +370,8 @@ extern "C" Class_0073d150 *__stdcall GetUnit_879(Class_0073ac24 *mission, int x,
 
 extern "C" const char DAT_0074a614[];   // ShowArea
 extern "C" const char DAT_0074a5fc[];   // KillArea
-extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, int a, int x, int y, int layer, int b);
+extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, int a, int x, int y, int layer, int b,
+                                      int c);
 extern "C" void __stdcall FUN_004d0920(Class_0073a940 *level, int a, int x, int y, int layer, int b);
 
 // a below 0x10000; the point (in tiles) in the level, in layer 0 or 1
@@ -387,7 +390,8 @@ extern "C" void __stdcall FUN_004d0920(Class_0073a940 *level, int a, int x, int 
         ReportScriptError_IIIII(report, mission, a, x, y, layer, b);         \
     }
 
-AREA_NATIVE(ShowArea, DAT_0074a614, FUN_004d1560)
+#define SHOW_AREA(level, a, x, y, layer, b) FUN_004d1560(level, a, x, y, layer, b, 0)
+AREA_NATIVE(ShowArea, DAT_0074a614, SHOW_AREA)
 AREA_NATIVE(KillArea, DAT_0074a5fc, FUN_004d0920)
 
 extern "C" const char DAT_0074a620[];   // HideArea
@@ -470,7 +474,7 @@ extern "C" void __stdcall FUN_005718c0(int a, const char *b, const char *c, cons
     DAT_009d091c[a].field_c = 0;
     DAT_009d091c[a].field_0.assign(c);
     DAT_009d091c[a].field_4.assign(b);
-    DAT_00757544(&DAT_009d091c[a].field_8, d);
+    look_up_text(&DAT_009d091c[a].field_8, d);
     DAT_009d091c[a].field_10 = e;
     DAT_009d091c[a].field_14 = f;
     DAT_009d091c[a].field_18 = g;
@@ -602,13 +606,17 @@ extern "C" int __stdcall FUN_00572ae0(int index)
 }
 
 // As 0x572280, with -1
+extern "C" int DAT_009d08d4;
+
 extern "C" void __stdcall FUN_00572240(int a, int b)
 {
     if (a >= 0 && a < 4) {
         if (a == 0)
             DAT_009d0900 = b;
-        if (b < DAT_009d0920 && b >= 0)
+        if (b < DAT_009d0920 && b >= 0) {
             FUN_00571f70(a, b, -1);
+            DAT_009d08d4 = 1;
+        }
     }
 }
 
@@ -672,9 +680,9 @@ extern "C" const char DAT_0074a744[];   // SetConsoleText
 extern "C" void __stdcall SetConsoleText(Class_0073ac24 *mission, const char *key)
 {
     if (mission) {
-        Type_006fe590 text;
+        LSType_00715ff0 text;
         text.init();
-        DAT_00757544(&text, key);
+        look_up_text(&text, key);
         DAT_00767a68->FUN_0048e690(mission->field_4c, text);
         text.release();
     } else
@@ -718,7 +726,7 @@ extern "C" void __stdcall FUN_00591310(int a)
 extern "C" Type_006fe590 *__stdcall FUN_006f5fb0(Type_006fe590 *out, const char *name);
 extern "C" void __stdcall FUN_005d9c30(const char *name);
 extern "C" void __stdcall FUN_00657bf0(int a);
-extern "C" void __stdcall FUN_00657b80(const char *text);
+extern "C" void __stdcall FUN_00657b80(const WCHAR *text);
 
 // The file to 0x5d9c30 if it's found; 0x657b80 either way
 extern "C" void __stdcall FUN_005724d0(const char *name)
@@ -741,10 +749,10 @@ extern "C" void __stdcall FUN_00572b10(int n, int a, int b, int c, int d)
 {
     if (n >= 0 && n <= 8) {
         if (DAT_009d0944)
-            FUN_006ce430(DAT_009d0944, n + 11, a, b, c, d);
+            FUN_006ce430(DAT_009d0944, n + 12, a, b, c, d);
         for (int i = 0; i < 4; i++)
-            if (DAT_00767aac[i] && DAT_00767aac[i]->field_1c->field_48)
-                FUN_006ce430(DAT_00767aac[i]->field_1c->field_48, n + 14, a, b, c, d);
+            if (DAT_00767aac[i] && DAT_00767aac[i]->field_20->field_48)
+                FUN_006ce430(DAT_00767aac[i]->field_20->field_48, n + 14, a, b, c, d);
     }
 }
 
@@ -829,9 +837,9 @@ extern "C" void __stdcall Wind(Class_0073ac24 *mission, int a, int b, int c, int
 // A text by its key to 0x6279d0
 extern "C" void __stdcall FUN_00572470(const char *key)
 {
-    Type_006fe590 text;
+    LSType_00715ff0 text;
     text.init();
-    DAT_00757544(&text, key);
+    look_up_text(&text, key);
     FUN_006279d0(text.field_0->field_c, 0, 0, 0, 0, 0, 0);
     text.release();
 }
@@ -865,11 +873,157 @@ extern "C" const char DAT_0074a754[];   // SetConsoleTextCol
 extern "C" void __stdcall SetConsoleTextCol(Class_0073ac24 *mission, int colour, const char *key)
 {
     if (mission) {
-        Type_006fe590 text;
+        LSType_00715ff0 text;
         text.init();
-        DAT_00757544(&text, key);
+        look_up_text(&text, key);
         DAT_00767a68->FUN_0048e990(mission->field_4c, colour, text);
         text.release();
     } else
         ReportScriptError_V(DAT_0074a754, 0);
+}
+
+// --- Lost Souls' own --------------------------------------------------------
+
+extern "C" void __stdcall LS_0046b500(int a);
+extern "C" void __stdcall LS_0046b520();
+extern "C" void __stdcall LS_0046b530();
+
+extern "C" void __stdcall LS_00574210(int a)
+{
+    LS_0046b500(a);
+}
+
+extern "C" void __stdcall LS_00574220()
+{
+    LS_0046b520();
+}
+
+extern "C" void __stdcall LS_00574230()
+{
+    LS_0046b530();
+}
+
+// A player's colour, by its number
+extern "C" int __stdcall LS_00574370(int number)
+{
+    if (DAT_00767a6c[number])
+        return DAT_00767a6c[number]->field_38;
+    return 0;
+}
+
+extern "C" void __stdcall LS_00574390(int number, int color)
+{
+    if (DAT_00767a6c[number] && color >= 0 && color < 16)
+        DAT_00767a6c[number]->field_38 = color;
+}
+
+extern "C" unsigned DAT_00752078;       // bits: the interface's, the panels shown
+
+// Bits 24 and 23 of the interface's (0x752078), set to turn off what they're for
+extern "C" void __stdcall LS_00574520(int on)
+{
+    if (on)
+        DAT_00752078 &= ~0x1000000;
+    else
+        DAT_00752078 |= 0x1000000;
+}
+
+extern "C" void __stdcall LS_00574550(int on)
+{
+    if (on)
+        DAT_00752078 &= ~0x800000;
+    else
+        DAT_00752078 |= 0x800000;
+}
+
+extern "C" int __stdcall FUN_00674740(const char *file);    // a track played (src/music.cpp)
+extern "C" Sound *__stdcall FUN_006762a0(const char *name); // a sound, a reference held
+extern "C" void __stdcall LS_00689fb0(Sound *sound, int volume);    // at one of six volumes
+
+extern "C" void __stdcall LS_00574bc0(const char *file)
+{
+    if (file)
+        FUN_00674740(file);
+}
+
+extern "C" void __stdcall LS_00574be0(const char *name)
+{
+    if (name) {
+        Sound *sound = FUN_006762a0(name);
+        FUN_006756a0((Type_006756a0 *)sound);
+        if (sound)
+            sound->slot_4();
+    }
+}
+
+extern "C" void __stdcall LS_00574c10(const char *name, int volume)
+{
+    if (name && volume >= 0 && volume <= 5) {
+        Sound *sound = FUN_006762a0(name);
+        LS_00689fb0(sound, volume);
+        if (sound)
+            sound->slot_4();
+    }
+}
+
+extern "C" void __stdcall LS_00574c50(unsigned bits, int on)
+{
+    if (on)
+        LSDAT_009f1b1c |= bits & 7;
+    else
+        LSDAT_009f1b1c &= ~(bits & 7);
+}
+
+// ShowArea with the last argument given
+extern "C" void __stdcall LS_00593d70(Class_0073ac24 *mission, unsigned a, int x, int y, int layer,
+                                      int b, int c)
+{
+    if (mission && !(a & 0xffff0000)) {
+        POINT pt = {x, y};
+        Class_0073a940 *level = mission->field_4c;
+        if (PtInRect(&level->field_8, pt) && (layer == 0 || layer == 1)) {
+            FUN_004d1560(mission->field_4c, a, x, y, layer, b, c);
+            return;
+        }
+    }
+    ReportScriptError_IIIII(DAT_0074a614, mission, a, x, y, layer, b);
+}
+
+extern "C" const char LSDAT_007695d4[]; // EnableUnitSounds
+extern "C" const char LSDAT_007695e8[]; // EnableBuildingSounds
+extern "C" const char LSDAT_00769600[]; // GetTerrainType
+
+// The mission's +0x7c, bits 2 and 3: set for no sounds
+extern "C" void __stdcall EnableUnitSounds(Class_0073ac24 *mission, int enable)
+{
+    if (mission) {
+        if (enable)
+            mission->field_7c &= ~4;
+        else
+            mission->field_7c |= 4;
+        return;
+    }
+    ReportScriptError_I(LSDAT_007695d4, 0, enable);
+}
+
+extern "C" void __stdcall EnableBuildingSounds(Class_0073ac24 *mission, int enable)
+{
+    if (mission) {
+        if (enable)
+            mission->field_7c &= ~8;
+        else
+            mission->field_7c |= 8;
+        return;
+    }
+    ReportScriptError_I(LSDAT_007695e8, 0, enable);
+}
+
+extern "C" DWORD DAT_0078b098;          // the terrain's type, its low byte (src/level.cpp)
+
+extern "C" int __stdcall GetTerrainType(Class_0073ac24 *mission)
+{
+    if (mission)
+        return (BYTE)DAT_0078b098;
+    ReportScriptError_V(LSDAT_00769600, 0);
+    return 0;
 }

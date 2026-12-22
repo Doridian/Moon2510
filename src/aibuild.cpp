@@ -35,7 +35,7 @@ struct DeletingSlot {
 };
 inline void destruct_elements(DeletingSlot *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         ((Type_00404820 *)elements)->FUN_00404820(0);
 }
 
@@ -66,7 +66,7 @@ static __forceinline void clear_slot(Class_00733594 *&slot)
 
 void Class_0073ab3c::FUN_00579230(Class_00733c60 *groups, int count)
 {
-    if (field_44->field_8->field_48 != 2)
+    if (field_44->field_8->field_4c != 2)
         return;
     int id, number;
     int i;
@@ -224,10 +224,10 @@ int Class_0073ab3c::FUN_00583620(Class_0073d150 *object, int a, int x, int y, in
                                  int *at_y)
 {
     Class_0073a940 *level = field_44->FUN_004c82b0();
-    int left = level->field_8.left + level->field_30;
-    int right = level->field_8.right - level->field_30;
-    int top = level->field_8.top + level->field_30;
-    int bottom = level->field_8.bottom - level->field_30;
+    int left = level->field_8.left + level->field_34;
+    int right = level->field_8.right - level->field_34;
+    int top = level->field_8.top + level->field_34;
+    int bottom = level->field_8.bottom - level->field_34;
     FUN_005786b0();
     memset(&DAT_009d8988, 0, sizeof DAT_009d8988);
     DAT_009d6978.clear();
@@ -324,7 +324,7 @@ static __forceinline void fill(Class_0072dd94 *command, unsigned x, unsigned y, 
 void Class_0073ab3c::FUN_00585140(unsigned x, unsigned y, int c, int d, int entry,
                                   Class_0073d150 *building)
 {
-    if (field_44->field_8->field_48 != 2)
+    if (field_44->field_8->field_4c != 2)
         return;
     int gives_up = next_random() % 17 > 12;
     Class_0072dd94 *kept;
@@ -340,7 +340,7 @@ void Class_0073ab3c::FUN_00585140(unsigned x, unsigned y, int c, int d, int entr
                 }
             return;
         }
-        Class_0072dd94 *command = make_command(0xf9);
+        Class_0072dd94 *command = make_command(0x121);
         fill(command, x, y, c, d, entry);
         kept = command;
         add_command(this, building, command);
@@ -350,12 +350,12 @@ void Class_0073ab3c::FUN_00585140(unsigned x, unsigned y, int c, int d, int entr
             return;
         }
         if (field_44->field_8->field_2c == 3) {
-            Class_0072dd94 *command = make_command(0x124);
+            Class_0072dd94 *command = make_command(0x160);
             fill(command, x, y, c, d, entry);
             kept = command;
             add_command(this, 0, command);
         } else {
-            Class_0072dd94 *command = make_command(0x1c);
+            Class_0072dd94 *command = make_command(0x20);
             fill(command, x, y, c, d, entry);
             kept = command;
             for (int i = 0; i < field_8.field_8; i++)

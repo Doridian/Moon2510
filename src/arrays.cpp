@@ -30,13 +30,13 @@ public:
 
 static __forceinline void destruct_elements(Type_0046b560 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->FUN_0046b4e0(0);
 }
 
 static __forceinline void destruct_elements(Type_004c93a0 *elements, int count)
 {
-    for (; count--; elements++) {
+    for (; count; count--, elements++) {
         elements->field_11c.release();
         elements->field_11c.field_0 = 0;
     }
@@ -45,7 +45,7 @@ static __forceinline void destruct_elements(Type_004c93a0 *elements, int count)
 static __forceinline void construct_elements(Type_004c93a0 *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (elements)
             elements->FUN_005263c0();
 }
@@ -124,7 +124,7 @@ Type_0046b560 *Type_0046b560::FUN_0046b4e0(unsigned flags)
     return this;
 }
 
-extern "C" Class_0073d150 *const DAT_00730a14;     // no object
+static Class_0073d150 *const DAT_00730a14 = 0;     // no object
 
 Type_0046b560 *Type_0046b560::FUN_0046b430()
 {
@@ -143,6 +143,8 @@ Type_0046b560 *Type_0046b560::FUN_0046b430()
     field_2c = 0;
     field_28 = 0;
     field_24 = 0;
+    field_34 = 0;
+    field_38 = 0;
     return this;
 }
 
@@ -162,6 +164,8 @@ extern "C" Class_0073d078 *__stdcall FUN_0046b730(Class_0073d078 *stream,
     write_value(stream, order->field_28);
     write_value(stream, order->field_2c);
     write_value(stream, order->field_30);
+    write_value(stream, order->field_34);
+    write_value(stream, order->field_38);
     return stream;
 }
 
@@ -181,6 +185,13 @@ extern "C" Class_0073d078 *__stdcall FUN_0046b830(Class_0073d078 *stream, Type_0
     read_value(stream, order->field_28);
     read_value(stream, order->field_2c);
     read_value(stream, order->field_30);
+    if (FUN_00464ae0(10, 1)) {
+        read_value(stream, order->field_34);
+        read_value(stream, order->field_38);
+    } else {
+        order->field_34 = 0;
+        order->field_38 = 0;
+    }
     return stream;
 }
 
@@ -261,7 +272,8 @@ void Class_00730a58::FUN_004741c0(int size, int grow, int release)
 template <class A>
 __forceinline void write_sizes(Class_0073d078 *stream, A *array)
 {
-    write_value(stream, array->field_8);
+    int size = array->field_8;
+    stream->FUN_006f4990(&size, sizeof size);
     write_value(stream, array->field_10);
 }
 
@@ -275,7 +287,7 @@ int Class_00730970::FUN_0046a430(Class_0073d078 *stream)
         field_10 = grow;
     if (field_4) {
         Type_004c93a0 *gone = field_4;
-        for (int count = field_8; count--; gone++)
+        for (int count = field_8; count; count--, gone++)
             gone->FUN_0046b3e0(0);
         FUN_0071e2bc(field_4);
         field_4 = 0;
@@ -306,13 +318,13 @@ int Class_00733bc4::FUN_004d1bb0(Class_0073d078 *stream)
 {
     int size = 0;
     int grow = 0;
-    read_word(stream, &size);
-    read_word(stream, &grow);
+    read_value(stream, size);
+    read_value(stream, grow);
     array_set_size(this, 0, grow, 1);
     for (int i = 0; i < size; i++) {
         Type_0046ae60 message;
-        read_word(stream, &message.field_0);
-        read_word(stream, &message.field_4);
+        read_value(stream, message.field_0);
+        read_value(stream, message.field_4);
         int index = field_8;
         FUN_0046ae60(index + 1, -1, 1);
         field_4[index] = message;
@@ -335,15 +347,15 @@ int Class_00730a58::FUN_004739d0(Class_0073d078 *stream)
 {
     int size = 0;
     int grow = 0;
-    read_word(stream, &size);
-    read_word(stream, &grow);
+    read_value(stream, size);
+    read_value(stream, grow);
     array_set_size(this, 0, grow, 1);
     for (int i = 0; i < size; i++) {
         Type_00473630 money;
-        read_word(stream, &money.field_0);
-        read_word(stream, &money.field_4);
-        read_word(stream, &money.field_8);
-        read_word(stream, &money.field_c);
+        read_value(stream, money.field_0);
+        read_value(stream, money.field_4);
+        read_value(stream, money.field_8);
+        read_value(stream, money.field_c);
         int index = field_8;
         FUN_004741c0(index + 1, -1, 1);
         field_4[index] = money;
@@ -383,7 +395,7 @@ static __forceinline void destruct(Type_004c99a0 *order)
 static __forceinline void construct_elements(Type_004c99a0 *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (elements)
             construct(elements);
 }
@@ -392,7 +404,7 @@ static __forceinline void construct_elements(Type_004c99a0 *elements, int count)
 // its elements' deleting destructors
 static __forceinline void destruct_elements(Type_004c99a0 *elements, int count)
 {
-    for (; count--; elements++) {
+    for (; count; count--, elements++) {
         elements->field_1c.FUN_004b9460();
         destruct_array(&elements->field_8, &Class_0072b374::vftable, (Type_00404820 *)0);
         let_go(elements->field_4);
@@ -401,7 +413,7 @@ static __forceinline void destruct_elements(Type_004c99a0 *elements, int count)
 
 static __forceinline void destruct_elements(Type_00404820 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->FUN_00404820(0);
 }
 
@@ -418,7 +430,7 @@ static __forceinline void copy_slot(Class_0073d150 **to, Class_0073d150 *const *
 static __forceinline void copy_elements(Class_0073d150 **to, Class_0073d150 *const *from,
                                         int count)
 {
-    while (count--) {
+    for (; count; count--) {
         Class_0073d150 *const *source = from++;
         copy_slot(to++, source);
     }
@@ -486,7 +498,7 @@ void __cdecl FUN_004c8f10()
         Type_004c99a0 *gone = DAT_0076cfc0.field_4;
         int count = DAT_0076cfc0.field_8;
         if (count)
-            for (; count--; gone++) {
+            for (; count; count--, gone++) {
                 gone->field_1c.FUN_004b9460();
                 destruct_array(&gone->field_8, &Class_0072b374::vftable, (Type_00404820 *)0);
                 let_go(gone->field_4);
@@ -509,7 +521,7 @@ void Class_00733bb4::FUN_004d22b0(int size, int grow, int release)
     if (size == 0 && release) {
         if (field_4) {
             Type_004c99a0 *gone = field_4;
-            for (int count = field_8; count--; gone++) {
+            for (int count = field_8; count; count--, gone++) {
                 gone->field_1c.FUN_004b9460();
                 gone->field_8.FUN_004d21f0();
                 let_go(gone->field_4);
@@ -577,7 +589,7 @@ int Class_00733bb4::FUN_004d1d20(Class_0073d078 *stream)
         field_10 = grow;
     if (field_4) {
         Type_004c99a0 *gone = field_4;
-        for (int count = field_8; count--; gone++)
+        for (int count = field_8; count; count--, gone++)
             gone->FUN_004d2ad0(0);
         FUN_0071e2bc(field_4);
         field_4 = 0;

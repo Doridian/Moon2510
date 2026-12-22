@@ -16,7 +16,7 @@ extern "C" int DAT_00a3d23c;
 extern "C" int DAT_00a3d21c;            // how the views share it: 4 for one that leaves the panels
                                         // room
 extern "C" Class_0073b1bc *DAT_00a3d2c4;    // a window the panels keep, or 0
-extern "C" Class_0073b1bc *const DAT_0073c734;  // the null one
+static Class_0073b1bc *const DAT_0073c734 = 0;  // the null one
 extern "C" int DAT_00a3d1e8;            // what a message's window was closed with: 6 for yes
 
 extern "C" void __stdcall FUN_00668980(Class_0073c8d0 *window);     // taken off the screen
@@ -101,7 +101,7 @@ extern "C" int FUN_006501e0()
 {
     if (DAT_00a3d254) {
         DAT_00a3d254->FUN_006278e0(-1);
-        Class_0073b1bc *none = DAT_0073c734;
+        Class_0073b1bc *none = 0;
         if (DAT_00a3d254)
             DAT_00a3d254->give_up();
         DAT_00a3d254 = none;
@@ -125,13 +125,13 @@ extern "C" void __stdcall FUN_00652a70(int show)
         return;
     if (!(DAT_00752078.bits & 0x20) && !show)
         return;
-    if (DAT_00a3d258->field_38 & 0x20 && !(DAT_00a3d25c->field_48 & 0xff000000)) {
+    if (DAT_00a3d258->field_5c & 0x20 && !(DAT_00a3d25c->field_6c & 0xff000000)) {
         // The panels placed for the one that takes the width, if it has changed
-        if (!(DAT_00a3d258->field_48 & 0xff000000) && !(DAT_00a3d258->field_38 & 0x10000000)) {
-            if ((DAT_00a3d25c->field_38 & 0x10000000 && !(DAT_00752078.bits & 0x20000))
-                || (!(DAT_00a3d25c->field_38 & 0x10000000) && DAT_00752078.bits & 0x20000)) {
+        if (!(DAT_00a3d258->field_6c & 0xff000000) && !(DAT_00a3d258->field_5c & 0x10000000)) {
+            if ((DAT_00a3d25c->field_5c & 0x10000000 && !(DAT_00752078.bits & 0x20000))
+                || (!(DAT_00a3d25c->field_5c & 0x10000000) && DAT_00752078.bits & 0x20000)) {
                 DWORD bits;
-                if (DAT_00a3d25c->field_38 & 0x10000000)
+                if (DAT_00a3d25c->field_5c & 0x10000000)
                     bits = DAT_00752078.bits | 0x20000;
                 else
                     bits = DAT_00752078.bits & ~0x20000;
@@ -198,16 +198,16 @@ extern "C" RECT __stdcall FUN_006547e0(const SIZE *size, int screen)
     return rect;
 }
 
-extern "C" int __stdcall FUN_00657b80(const char *text)
+extern "C" int __stdcall FUN_00657b80(const WCHAR *text)
 {
     if (!text) {
         DAT_00a3d1e8 = 6;
         return 1;
     }
     if (DAT_00767a68) {
-        if (DAT_00767a68->field_2e0)
+        if (DAT_00767a68->field_334)
             return 1;
-        DAT_00767a68->field_2e0 = 1;
+        DAT_00767a68->field_334 = 1;
     }
     FUN_006279d0(text, 0, 0, &DAT_00a3d1e8, 0, DAT_00a3d2ec[61], 0);
     return 1;
@@ -294,8 +294,8 @@ Class_0073c760 *Class_0073c760::FUN_0065a950(unsigned flags)
 {
     set_vftable(this, &vftable);
     FUN_00569ab0(this);
-    if (field_54)
-        field_54->give_up();
+    if (field_78)
+        field_78->give_up();
     FUN_00630f50();
     if (flags & 1)
         FUN_0071e2bc(this);
@@ -305,7 +305,7 @@ Class_0073c760 *Class_0073c760::FUN_0065a950(unsigned flags)
 // The image made over all of it
 __forceinline void Class_0073c760::cover(Class_0073b474 *image)
 {
-    image->FUN_0062bec0(0, 0x90080000, 0, &FUN_006676d0(), FUN_0049bd90(), -1);
+    image->FUN_0062bec0(LSDAT_0077ae2c, 0x90080000, 0, &FUN_006676d0(), FUN_0049bd90(), -1);
 }
 
 // Made, and the image on it: another reference to it is the window's, which has
@@ -316,9 +316,9 @@ int Class_0073c760::FUN_0065a9a0(const RECT *rect, Class_0073b1bc *window)
     if (!FUN_00630ff0(0x90000000, rect, look, window, 0x210f, 0x10))
         return 0;
     Class_0073b474 *image = (Class_0073b474 *)FUN_006f32e0(sizeof(Class_0073b474));
-    set_window(field_54, image ? image->FUN_0062be40() : 0);
-    cover(field_54);
-    ++field_54->field_4;
+    set_window(field_78, image ? image->FUN_0062be40() : 0);
+    cover(field_78);
+    ++field_78->field_4;
     FUN_00569650(this);
     FUN_0056b430(-1, -1, -1, -1, -1, 1);
     return 1;
@@ -329,11 +329,11 @@ void Class_0073c760::FUN_0065aa70(Class_0073ae70 *texture, int scale)
 {
     ImageParts parts = { scale, scale, 2 };
     ImageColour colour = { 0, 0, 0, 0 };
-    ++field_54->field_4;
-    Class_0073b474 *old = field_54;
+    ++field_78->field_4;
+    Class_0073b474 *old = field_78;
     ((Class_0073b1bc *)FUN_0049bd90())->FUN_00629300(old);
-    cover(field_54);
-    Class_0073b474 *image = field_54;
+    cover(field_78);
+    Class_0073b474 *image = field_78;
     colour.field_4 = (float)(image->field_20.right - image->field_20.left)
                      / (texture->field_1c.field_4->field_c * scale);
     colour.field_c = (float)(image->field_20.bottom - image->field_20.top)
@@ -344,20 +344,20 @@ void Class_0073c760::FUN_0065aa70(Class_0073ae70 *texture, int scale)
 int Class_0073c760::FUN_0065ab80(int value, int last)
 {
     if (last)
-        return FUN_0056bce0(value, field_48 ? field_48->field_58 : 0);
+        return FUN_0056bce0(value, field_6c ? field_6c->field_7c : 0);
     return 0;
 }
 
 int Class_0073c760::FUN_0065abc0(int value, int last)
 {
     if (last)
-        return FUN_0056bce0(field_44 ? field_44->field_58 : 0, value);
+        return FUN_0056bce0(field_68 ? field_68->field_7c : 0, value);
     return 0;
 }
 
 int Class_0073c760::FUN_0065ac00(int x, int y, int keys)
 {
-    if (!field_54)
+    if (!field_78)
         return 0;
     FUN_0049bd90()->FUN_005e4480(this, 1);
     return 1;
@@ -372,14 +372,14 @@ __forceinline int Class_0073c760::captured()
 int Class_0073c760::FUN_0065ac30(int x, int y, int keys)
 {
     if (captured()) {
-        if (field_50) {
+        if (field_74) {
             Class_0073badc::FUN_0062b640(x, y, keys);
             FUN_0049bd90()->FUN_005e4480(0, 0);
             return 1;
         }
         FUN_0049bd90()->FUN_005e4480(0, 0);
-        if (field_54 && FUN_00667a00(x, y))
-            return FUN_0056c000(x - field_54->field_20.left, y - field_54->field_20.top, keys);
+        if (field_78 && FUN_00667a00(x, y))
+            return FUN_0056c000(x - field_78->field_20.left, y - field_78->field_20.top, keys);
     }
     return 0;
 }
@@ -387,14 +387,14 @@ int Class_0073c760::FUN_0065ac30(int x, int y, int keys)
 int Class_0073c760::FUN_0065acf0(int x, int y, int keys)
 {
     if (captured()) {
-        if (field_50) {
+        if (field_74) {
             FUN_00631ee0(x, y, keys);
             FUN_0049bd90()->FUN_005e4480(0, 0);
             return 1;
         }
         FUN_0049bd90()->FUN_005e4480(0, 0);
-        if (field_54 && FUN_00667a00(x, y))
-            return FUN_0056c0a0(x - field_54->field_20.left, y - field_54->field_20.top, keys);
+        if (field_78 && FUN_00667a00(x, y))
+            return FUN_0056c0a0(x - field_78->field_20.left, y - field_78->field_20.top, keys);
     }
     return 0;
 }

@@ -24,6 +24,9 @@ struct Type_0061a5b0 {
     void FUN_0061a670(unsigned detail); // uploaded so
     void FUN_0061aaf0();                // let go of by the renderer: it's uploaded anew when used
     void FUN_0061ac90(DWORD color);     // all its pixels made this, and that
+    // src/textureread.cpp
+    int FUN_0061a2b0(DWORD flags, class Class_0073d078 *stream);    // read, after its flags
+    int FUN_0061ae50(BYTE *data, int size);     // its pixels taken from a JPEG file's
 
     int field_0;                        // the frame it was last drawn in (DAT_009dd0c8)
     DWORD field_4;                      // the .tex's flags: 0x70 it has alpha (0x10 one bit of it,
@@ -32,7 +35,8 @@ struct Type_0061a5b0 {
     unsigned field_c;                   // the width
     unsigned field_10;                  // the height
     unsigned field_14;                  // the levels
-    BYTE unknown_18[0x28 - 0x18];
+    int field_18[4];                    // four numbers a .tex can have (its flags 0x10000 to
+                                        // 0x80000)
     int field_28;                       // the pixels, all levels
     DWORD *field_2c;                    // the pixels: red in the low byte, alpha in the high; each
                                         // level after the one twice its size
@@ -215,7 +219,7 @@ public:
 // A monitor (0x48 bytes)
 struct Type_005ffd30 {
     int field_0;                        // its handle, what 0x5ffd30 looks for
-    BYTE unknown_4[0x14 - 0x4];
+    BYTE unknown_04[0x14 - 0x4];
     int field_14;                       // where its left top corner is
     int field_18;
     BYTE unknown_1c[0x28 - 0x1c];
@@ -232,7 +236,7 @@ extern "C" int __stdcall FUN_005ffd30(int monitor);
 struct Type_009dcfd0 {
     void FUN_0063b4f0(int size, int grow, int release);
 
-    BYTE unknown_0[0x4];
+    BYTE unknown_00[0x4];
     Class_0073d168 **field_4;           // the elements
     int field_8;                        // how many
     int field_c;                        // room for how many

@@ -16,7 +16,7 @@ extern "C" RECT DAT_00a3d240;           // the place of what's drawn
 extern "C" Type_00752078 DAT_00752078;
 
 // The null camera the slots are cleared with
-extern "C" Class_0073c824 *const DAT_0073c734;
+static Class_0073c824 *const DAT_0073c734 = 0;
 
 extern "C" void __stdcall FUN_005fb9b0(int camera, int level, int x, int y, int layer, int at_once);
 extern "C" void __stdcall FUN_005fb960(int view, int *place, int camera);  // its place told
@@ -55,7 +55,7 @@ extern "C" void FUN_00658430()
 // The last mark in a text, a number in hexadecimal or a star between angle
 // brackets (a doubled bracket isn't one): 0 without one. What it is goes to
 // out, a star as the empty text
-extern "C" int __stdcall FUN_0065a750(Type_006fe590 *text, Type_006fe590 *out)
+extern "C" int __stdcall FUN_0065a750(LSType_00715ff0 *text, LSType_00715ff0 *out)
 {
     int end = -1;
     for (int i = text->field_0->field_8 - 1; i >= 0; i--) {
@@ -66,13 +66,13 @@ extern "C" int __stdcall FUN_0065a750(Type_006fe590 *text, Type_006fe590 *out)
             && ((text->field_0->field_c[i + 1] == '0' && text->field_0->field_c[i + 2] == 'x')
                 || text->field_0->field_c[i + 1] == '*')) {
             if (text->field_0->field_c[i + 1] == '*') {
-                Type_006fe590 empty;
+                LSType_00715ff0 empty;
                 empty.init();
                 out->ref(&empty);
                 empty.release();
             } else {
-                Type_006fe590 part;
-                out->ref(text->FUN_006ff3b0(&part, i, end - i + 1));
+                LSType_00715ff0 part;
+                out->ref(text->LS_00716c10(&part, i, end - i + 1));
                 part.release();
             }
             return 1;
@@ -143,6 +143,8 @@ static __forceinline int view_at(int x, int y)
 extern "C" int FUN_00658490()
 {
     BYTE buttons = DAT_00a3d520;
+    if (!(DAT_00752078.bits & 0x800000))
+        return 0;
     if (DAT_00a3d1c4 != 0x24)
         return DAT_00a3d1c4;
     if (DAT_00a3d21c < 4) {
@@ -190,36 +192,31 @@ extern "C" int FUN_00658490()
 }
 
 // A view's current camera, and the level that looks at
-static inline Class_0073c824 *camera_of(Class_0073c828 *view)
-{
-    return view->field_20[view->field_1c];
-}
-
-static inline int level_number(Class_0073c824 *camera)
-{
-    return DAT_009dc7e0.field_4[camera->field_8].field_88;
-}
-
-static inline Class_0073a940 *level_of(Class_0073c824 *camera)
-{
-    return DAT_00767aac[level_number(camera)];
-}
-
 // The cursor over an object, or over a tile: 0x19 for neither in the current
 // view's level
 extern "C" int __stdcall FUN_00658780(Class_00730aec *object, int x, int y)
 {
     __try {
-        if (object && current_view() && camera_of(current_view())
-            && level_of(camera_of(current_view()))
-                   == FUN_00469320(object->field_28.tile_x(), object->field_28.tile_y()))
-            return DAT_00767a68->FUN_00482ac0(object);
-        if (x >= 0 && y >= 0 && current_view() && camera_of(current_view()) && DAT_00767a68
-            && level_of(camera_of(current_view())) == FUN_00469320(x, y))
+        if (object && FUN_00403080(-1) && FUN_00403080(-1)->FUN_004030c0(-1)) {
+            int row = object->field_24.field_2;
+            int column = object->field_24.field_0;
+            if (FUN_00403080(-1)->FUN_004030c0(-1)->LS_006693b0()
+                == FUN_00469320(column >> 8, row >> 8))
+                return DAT_00767a68->FUN_00482ac0(object);
+        }
+        if (x >= 0 && y >= 0 && FUN_00403080(-1) && FUN_00403080(-1)->FUN_004030c0(-1)
+            && DAT_00767a68
+            && FUN_00403080(-1)->FUN_004030c0(-1)->LS_006693b0() == FUN_00469320(x, y))
             return DAT_00767a68->FUN_004827c0(x, y);
     } __except (1) {
     }
     return 0x19;
+}
+
+// Its record's level
+Class_0073a940 *Class_0073c824::LS_006693b0()
+{
+    return DAT_00767aac[DAT_009dc7e0.field_4[field_8].field_88];
 }
 
 // --- a camera --------------------------------------------------------------------------
@@ -353,7 +350,7 @@ void Class_0073c828::FUN_0065b300(int record)
 
 __forceinline void destroy_elements(Class_0073c824 **elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (*elements)
             (*elements)->less();
 }

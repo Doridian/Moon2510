@@ -11,6 +11,7 @@
 #include "building.h"
 #include "command.h"
 #include "keys.h"
+#include "looks.h"
 #include "lists.h"
 #include "params.h"
 #include "mission.h"
@@ -19,16 +20,17 @@
 #include "dialog.h"
 #include "spans.h"
 
+extern "C" int FUN_00569c90();         // the minimap drawn anew (src/mapview.cpp)
 extern "C" int DAT_00a3ea10;            // bits; 2: it's one of several machines
 extern "C" int DAT_00745420;            // 3 and up: no game is shown
 extern "C" int DAT_00759f2c;            // the tick
 extern "C" unsigned DAT_00752078;       // bits: the panels shown
 
 extern "C" int FUN_0040b030();          // whether the game is paused
-extern "C" int __stdcall FUN_00657c20(const char *text, int a);     // the console's text shown
-extern "C" int __stdcall FUN_006595b0(const char *text);
-extern "C" void __stdcall FUN_005186e0(Type_006fe590 *text, int colour);    // in a colour,
-extern "C" void __stdcall FUN_00518410(Type_006fe590 *text, int race);      // or a race's
+extern "C" int __stdcall FUN_00657c20(const WCHAR *text, int a);    // the console's text shown
+extern "C" int __stdcall FUN_006595b0(const WCHAR *text);
+extern "C" void __stdcall FUN_005186e0(LSType_00715ff0 *text, int colour);    // in a colour,
+extern "C" void __stdcall FUN_00518410(LSType_00715ff0 *text, int race);      // or a race's
 extern "C" Class_0073b1bc *__stdcall FUN_0051a040(int a);   // a dialog made
 extern "C" void __stdcall FUN_005271d0(int index, const Class_00732cc0 *record);
 
@@ -40,9 +42,9 @@ static inline int player_number(const Class_00733b90 *part)
 // A string set to another (src/production.h's share) for a function's own
 // static string, whose count is read again
 // after it's written
-static __forceinline void share_static(Type_006fe590 &to, const Type_006fe590 &from)
+static __forceinline void share_static(LSType_00715ff0 &to, const LSType_00715ff0 &from)
 {
-    Type_006fe590::Buffer *buffer = to.field_0;
+    LSType_00715ff0::Buffer *buffer = to.field_0;
     if (buffer) {
         buffer->field_0--;
         if (!*(volatile unsigned *)&buffer->field_0)
@@ -53,12 +55,12 @@ static __forceinline void share_static(Type_006fe590 &to, const Type_006fe590 &f
 }
 
 // And to a text, or emptied without one
-static __forceinline void set_text(Type_006fe590 &to, const char *text)
+static __forceinline void set_text(LSType_00715ff0 &to, const WCHAR *text)
 {
     if (text)
         to.assign(text);
     else {
-        Type_006fe590 empty;
+        LSType_00715ff0 empty;
         empty.init();
         share(to, empty);
         empty.release();
@@ -79,18 +81,18 @@ Type_00455890 *Class_00730f90::FUN_0047edc0()
 
 void Class_00730f90::FUN_0047f9e0(Class_00730aec *object)
 {
-    field_2d0 = 1;
-    field_2d4 |= 1 << object->FUN_00477690()->FUN_004c82c0();
+    field_324 = 1;
+    field_328 |= 1 << object->FUN_00477690()->FUN_004c82c0();
 }
 
 Class_00731024 *Class_00730f90::FUN_0048de70()
 {
-    return &field_210;
+    return &field_240;
 }
 
 Class_0073a940 *Class_00730f90::FUN_0048e320()
 {
-    return field_250.FUN_004c82b0();
+    return field_2a4.FUN_004c82b0();
 }
 
 int Class_00730f90::FUN_0048e330(const Class_00732cc0 *record)
@@ -137,12 +139,12 @@ int Class_00731024::FUN_00477e00(int command)
 
 int Class_00730f90::FUN_004834b0()
 {
-    return DAT_00759f2c - field_1cc;
+    return DAT_00759f2c - field_1fc;
 }
 
-int Class_00730f90::FUN_004834c0()
+void Class_00730f90::FUN_004834c0()
 {
-    return FUN_00481a20();
+    FUN_00481a20();
 }
 
 // --- the settings of what it shows ------------------------------------------
@@ -169,13 +171,13 @@ extern "C" int FUN_004911e0()
 static __forceinline void show_again()
 {
     if (DAT_00745420 < 4 && DAT_00767a68) {
-        DAT_00767a68->field_320 = 0x80000000;
-        DAT_00767a68->field_324 = 0x80000000;
-        DAT_00767a68->field_330 = 0xff;
-        DAT_00767a68->field_331 = 0xff;
-        Type_006fe590 empty;
+        DAT_00767a68->field_374 = 0x80000000;
+        DAT_00767a68->field_378 = 0x80000000;
+        DAT_00767a68->field_384 = 0xff;
+        DAT_00767a68->field_385 = 0xff;
+        LSType_00715ff0 empty;
         empty.init();
-        share(DAT_00767a68->field_32c, empty);
+        share(DAT_00767a68->field_380, empty);
         empty.release();
     }
 }
@@ -265,46 +267,46 @@ extern "C" int FUN_004902e0()
 
 void Class_00730f90::FUN_004892c0(Class_0072c744 *building)
 {
-    if (field_2f8)
-        field_2f8->FUN_004eefd0();
+    if (field_34c)
+        field_34c->FUN_004eefd0();
     if (OPEN() && DIALOG(10))
-        ((Class_00734658 *)field_2e8)->FUN_004f9c60(building);
+        ((Class_00734658 *)field_33c)->FUN_004f9c60(building);
 }
 
 void Class_00730f90::FUN_00489490(Class_0073d150 *object)
 {
     if (OPEN() && DIALOG(10))
-        ((Class_00734658 *)field_2e8)->FUN_004f9be0(object);
+        ((Class_00734658 *)field_33c)->FUN_004f9be0(object);
 }
 
 void Class_00730f90::FUN_004894d0(Class_0073d150 *object)
 {
     if (OPEN() && DIALOG(10))
-        ((Class_00734658 *)field_2e8)->FUN_004f9c20(object);
+        ((Class_00734658 *)field_33c)->FUN_004f9c20(object);
 }
 
 void Class_00730f90::FUN_00489510(Class_0072c744 *building, int a)
 {
     if (building->field_fc == 1 || building->field_fc == 3) {
-        if (field_2d8 >= 0) {
+        if (field_32c >= 0) {
             if (!a)
-                field_2dc = 0;
+                field_330 = 0;
         } else {
-            field_2dc = a;
-            field_2d8 = 0;
+            field_330 = a;
+            field_32c = 0;
         }
     }
 }
 
 void Class_00730f90::FUN_00489560()
 {
-    field_288.FUN_004b89b0();
+    field_2dc.FUN_004b89b0();
 }
 
 void Class_00730f90::FUN_00489570(Class_00733594 *unit)
 {
-    if (field_2fc)
-        field_2fc->FUN_004f00c0();
+    if (field_350)
+        field_350->FUN_004f00c0();
     FUN_00489e10(0);
     FUN_00480330(0);
     if (unit)
@@ -314,22 +316,22 @@ void Class_00730f90::FUN_00489570(Class_00733594 *unit)
 
 void Class_00730f90::FUN_004895c0(Class_0073d150 *unit)
 {
-    if (field_2fc)
-        field_2fc->FUN_004f00c0();
+    if (field_350)
+        field_350->FUN_004f00c0();
 }
 
 void Class_00730f90::FUN_004897c0(Class_0072b6fc *vehicle, int kind, int a)
 {
-    if (vehicle && vehicle->FUN_00477690()->FUN_004c82c0() == field_1c && field_300)
-        field_300->FUN_004f18e0(vehicle);
+    if (vehicle && vehicle->FUN_00477690()->FUN_004c82c0() == field_1c && field_354)
+        field_354->FUN_004f18e0(vehicle);
     if (kind == 1 && vehicle && a)
         FUN_004907c0(vehicle, (Class_0072c744 *)a);
 }
 
 void Class_00730f90::FUN_00489820(Class_0072b6fc *vehicle)
 {
-    if (field_300)
-        field_300->FUN_004f1ae0(vehicle);
+    if (field_354)
+        field_354->FUN_004f1ae0(vehicle);
 }
 
 // A file of the kind 0x1701 found by a name: its number, or 0
@@ -347,8 +349,8 @@ static __forceinline void tell(const Type_006fe590 &name)
 
 void Class_00730f90::FUN_00489840(int item, int a)
 {
-    if (field_2f4)
-        field_2f4->FUN_004ee0f0();
+    if (field_348)
+        field_348->FUN_004ee0f0();
     if (DAT_00a3d258)
         DAT_00a3d258->FUN_004f3560(item);
     if (!a) {
@@ -360,12 +362,12 @@ void Class_00730f90::FUN_00489840(int item, int a)
             name.release();
         }
     }
-    field_250.FUN_00527a80(item);
+    field_2a4.FUN_00527a80(item);
     if (OPEN()) {
         if (DIALOG(10))
-            ((Class_00734658 *)field_2e8)->FUN_004fa240(item);
+            ((Class_00734658 *)field_33c)->FUN_004fa240(item);
         else if (DIALOG(14))
-            ((Class_00734a04 *)field_2e8)->FUN_00516810(item);
+            ((Class_00734a04 *)field_33c)->FUN_00516810(item);
     }
 }
 
@@ -379,7 +381,7 @@ void Class_00730f90::FUN_004899d0(int id, int other, BYTE change)
     if (DAT_00a3d258)
         DAT_00a3d258->FUN_004f34c0(id, other, change);
     if (OPEN() && DIALOG(10))
-        ((Class_00734658 *)field_2e8)->FUN_004f9da0(id, other, change);
+        ((Class_00734658 *)field_33c)->FUN_004f9da0(id, other, change);
 }
 
 void Class_00730f90::FUN_00489a40(int id)
@@ -387,36 +389,36 @@ void Class_00730f90::FUN_00489a40(int id)
     if (DAT_00a3d258)
         DAT_00a3d258->FUN_004f3510(id);
     if (OPEN() && DIALOG(10))
-        ((Class_00734658 *)field_2e8)->FUN_004f9d80(id);
+        ((Class_00734658 *)field_33c)->FUN_004f9d80(id);
 }
 
 // Something of an object changed: 1 and 2 a building's
 void Class_00730f90::FUN_00489aa0(Class_0072b6fc *unit, int a)
 {
-    if (field_2f0)
-        field_2f0->FUN_004da730(unit, a);
-    if (field_2f8 && (unit->FUN_00404110() & 0x10101) == 0x10101
+    if (field_344)
+        field_344->FUN_004da730(unit, a);
+    if (field_34c && (unit->FUN_00404110() & 0x10101) == 0x10101
         && ((BYTE)a == 1 || (BYTE)a == 2))
-        field_2f8->FUN_004eefd0();
-    if (OPEN() && DIALOG(10) && ((Class_00734658 *)field_2e8)->FUN_004f83c0()
+        field_34c->FUN_004eefd0();
+    if (OPEN() && DIALOG(10) && ((Class_00734658 *)field_33c)->FUN_004f83c0()
         && (unit->FUN_00404110() & 0x10101) == 0x10101)
-        ((Class_00734658 *)field_2e8)->FUN_004f9c80(unit, a);
+        ((Class_00734658 *)field_33c)->FUN_004f9c80(unit, a);
 }
 
 void Class_00730f90::FUN_00489b50()
 {
     if (OPEN()) {
         if (DIALOG(12))
-            ((Class_00734818 *)field_2e8)->FUN_0050c830();
+            ((Class_00734818 *)field_33c)->FUN_0050c830();
         else if (DIALOG(14))
-            ((Class_00734a04 *)field_2e8)->FUN_005168a0();
+            ((Class_00734a04 *)field_33c)->FUN_005168a0();
     }
 }
 
 void Class_00730f90::FUN_00489ba0(int entry, int enabled)
 {
-    if (field_2f4)
-        field_2f4->FUN_004ee0f0();
+    if (field_348)
+        field_348->FUN_004ee0f0();
     if (DAT_00a3d258)
         DAT_00a3d258->FUN_004f3570(entry, enabled);
 }
@@ -426,12 +428,12 @@ void Class_00730f90::FUN_00489ba0(int entry, int enabled)
 // The window at +0x334 closed and what it was for let go of, inline
 __forceinline void Class_00730f90::close_window()
 {
-    if (field_340 > 0) {
-        field_340 = 0;
-        clear_window(field_2cc);
-        if (field_334 && field_334->FUN_00546c50_s3())
-            field_334->FUN_0063aa60();
-        clear_window(field_334);
+    if (field_394 > 0) {
+        field_394 = 0;
+        clear_window(field_320);
+        if (field_388 && field_388->FUN_00546c50_s3())
+            field_388->FUN_0063aa60();
+        clear_window(field_388);
     }
 }
 
@@ -443,118 +445,124 @@ void Class_00730f90::FUN_00483400()
 // A mission ends: the dialog 0x51a040 makes is shown in place of any other
 void Class_00730f90::FUN_0048e370()
 {
-    if (field_2e8 && field_2e8->FUN_00546c50_s3())
-        field_2e8->FUN_00546c50();
+    if (field_33c && field_33c->FUN_00546c50_s3())
+        field_33c->FUN_00546c50();
     close_window();
-    set_window(field_2e8, FUN_0051a040(1));
+    set_window(field_33c, FUN_0051a040(1));
 }
 
-STATIC_STRING(DAT_0076c0f4, FUN_0048e660)
-STATIC_STRING(DAT_0076c0ec, FUN_0048e810)
-STATIC_STRING(DAT_0076c0e4, FUN_0048e960)
-STATIC_STRING(DAT_0076c0dc, FUN_0048ea20)
+// Its text is UTF-16 in Lost Souls: the cast goes when the players' names are too
+static __forceinline void colour_text(LSType_00715ff0 *text, int colour)
+{
+    FUN_005186e0((LSType_00715ff0 *)text, colour);
+}
+
+STATIC_TEXT(DAT_0076c0f4, FUN_0048e660)
+STATIC_TEXT(DAT_0076c0ec, FUN_0048e810)
+STATIC_TEXT(DAT_0076c0e4, FUN_0048e960)
+STATIC_TEXT(DAT_0076c0dc, FUN_0048ea20)
 extern "C" BYTE DAT_0076c0f8;
 extern "C" BYTE DAT_0076c0f0;
 extern "C" BYTE DAT_0076c0e8;
 extern "C" BYTE DAT_0076c0e0;
 
-void Class_00730f90::FUN_0048e460(Class_0073a940 *level, const char *text)
+void Class_00730f90::FUN_0048e460(Class_0073a940 *level, const WCHAR *text)
 {
     int index = level_index(level);
     START_STATIC(DAT_0076c0f4, DAT_0076c0f8, 1, FUN_0048e660)
-    share_static(DAT_0076c0f4, field_278[index]);
+    share_static(DAT_0076c0f4, field_2cc[index]);
     if (!text) {
-        Type_006fe590 empty;
+        LSType_00715ff0 empty;
         empty.init();
-        share(field_278[index], empty);
+        share(field_2cc[index], empty);
         empty.release();
     } else
-        field_278[index].assign(text);
-    if (!same(field_278[index], DAT_0076c0f4.field_0->field_c) && level == field_8->FUN_004c82b0()
+        field_2cc[index].assign(text);
+    if (!same(field_2cc[index], DAT_0076c0f4.field_0->field_c) && level == field_8->FUN_004c82b0()
         && !FUN_0040b030()) {
-        share(field_32c, field_278[index]);
-        FUN_00657c20(field_32c.field_0->field_c, 1);
+        share(field_380, field_2cc[index]);
+        FUN_00657c20(field_380.field_0->field_c, 1);
     }
 }
 
-void Class_00730f90::FUN_0048e690(Class_0073a940 *level, const Type_006fe590 &text)
+void Class_00730f90::FUN_0048e690(Class_0073a940 *level, const LSType_00715ff0 &text)
 {
     int index = level_index(level);
     START_STATIC(DAT_0076c0ec, DAT_0076c0f0, 1, FUN_0048e810)
-    share_static(DAT_0076c0ec, field_278[index]);
-    share(field_278[index], text);
-    if (!same(field_278[index], DAT_0076c0ec.field_0->field_c) && level == field_8->FUN_004c82b0()
+    share_static(DAT_0076c0ec, field_2cc[index]);
+    share(field_2cc[index], text);
+    if (!same(field_2cc[index], DAT_0076c0ec.field_0->field_c) && level == field_8->FUN_004c82b0()
         && !FUN_0040b030()) {
-        share(field_32c, field_278[index]);
-        FUN_00657c20(field_32c.field_0->field_c, 1);
+        share(field_380, field_2cc[index]);
+        FUN_00657c20(field_380.field_0->field_c, 1);
     }
 }
 
-void Class_00730f90::FUN_0048e840(Class_0073a940 *level, int colour, const char *text)
+void Class_00730f90::FUN_0048e840(Class_0073a940 *level, int colour, const WCHAR *text)
 {
     START_STATIC(DAT_0076c0e4, DAT_0076c0e8, 1, FUN_0048e960)
     if (text)
         DAT_0076c0e4.assign(text);
     else {
-        Type_006fe590 empty;
+        LSType_00715ff0 empty;
         empty.init();
         share_static(DAT_0076c0e4, empty);
         empty.release();
     }
-    FUN_005186e0(&DAT_0076c0e4, colour);
+    colour_text(&DAT_0076c0e4, colour);
     FUN_0048e690(level, DAT_0076c0e4);
 }
 
-void Class_00730f90::FUN_0048e990(Class_0073a940 *level, int colour, const Type_006fe590 &text)
+void Class_00730f90::FUN_0048e990(Class_0073a940 *level, int colour, const LSType_00715ff0 &text)
 {
     START_STATIC(DAT_0076c0dc, DAT_0076c0e0, 1, FUN_0048ea20)
     share_static(DAT_0076c0dc, text);
-    FUN_005186e0(&DAT_0076c0dc, colour);
+    colour_text(&DAT_0076c0dc, colour);
     FUN_0048e690(level, DAT_0076c0dc);
 }
 
 // --- the time, the money, the pause -----------------------------------------
 
-STATIC_STRING(DAT_0076c0a0, FUN_0048f330)
-STATIC_STRING(DAT_0076c09c, FUN_0048f300)
-STATIC_STRING(DAT_0076c094, FUN_0048f4a0)
-STATIC_STRING(DAT_0076c08c, FUN_0048f760)
+STATIC_TEXT(DAT_0076c0a0, FUN_0048f330)
+STATIC_TEXT(DAT_0076c09c, FUN_0048f300)
+STATIC_TEXT(DAT_0076c094, FUN_0048f4a0)
+STATIC_TEXT(DAT_0076c08c, FUN_0048f760)
 extern "C" BYTE DAT_0076c0a4;
 extern "C" BYTE DAT_0076c098;
 extern "C" BYTE DAT_0076c090;
 
 // Before noon and after, by the language table's formats
-void Class_00730f90::FUN_0048f220(int hour, int minute, Type_006fe590 *out)
+void Class_00730f90::FUN_0048f220(int hour, int minute, LSType_00715ff0 *out)
 {
     START_STATIC(DAT_0076c0a0, DAT_0076c0a4, 1, FUN_0048f330)
     START_STATIC(DAT_0076c09c, DAT_0076c0a4, 2, FUN_0048f300)
     if (!DAT_0076c0a0.field_0->field_8) {
-        DAT_00757544(&DAT_0076c0a0, "translateClockTimeAM");
-        DAT_00757544(&DAT_0076c09c, "translateClockTimePM");
+        look_up_text(&DAT_0076c0a0, "translateClockTimeAM");
+        look_up_text(&DAT_0076c09c, "translateClockTimePM");
     }
     if (hour >= 12) {
         if (hour > 12)
             hour -= 12;
-        FUN_00408c50(out, DAT_0076c09c.field_0->field_c, hour, minute);
+        LS_00408f00(out, DAT_0076c09c.field_0->field_c, hour, minute);
     } else
-        FUN_00408c50(out, DAT_0076c0a0.field_0->field_c, hour, minute);
+        LS_00408f00(out, DAT_0076c0a0.field_0->field_c, hour, minute);
 }
 
 void Class_00730f90::FUN_0048f360()
 {
-    field_318 = -1;
-    field_31c = -1;
+    field_36c = -1;
+    field_370 = -1;
 }
 
 void Class_00730f90::FUN_0048f370()
 {
     if (DAT_00745420 != 3 && child(DAT_00a3d254, 0x2110) && child(DAT_00a3d254, 0x2111)) {
         START_STATIC(DAT_0076c094, DAT_0076c098, 1, FUN_0048f4a0)
-        field_318 = field_8->field_48;
-        FUN_00408c50(&DAT_0076c094, "%d", field_318);
+        field_36c = field_8->field_48;
+        LS_00408f00(&DAT_0076c094, L"%d", field_36c);
         ((Class_0073badc *)child(DAT_00a3d254, 0x2110))->FUN_0062b8c0(&DAT_0076c094);
-        field_31c = field_8->FUN_004ce120();
-        FUN_00408c50(&DAT_0076c094, "%d", field_31c);
+        field_370 = field_8->FUN_004ce120();
+        LS_00408f00(&DAT_0076c094, L"%d", field_370);
         ((Class_0073badc *)child(DAT_00a3d254, 0x2111))->FUN_0062b8c0(&DAT_0076c094);
     }
 }
@@ -562,16 +570,16 @@ void Class_00730f90::FUN_0048f370()
 void Class_00730f90::FUN_0048f4d0(int resumed)
 {
     if (resumed) {
-        field_35c = 0;
+        field_3b0 = 0;
         FUN_0048f560(0, 0);
     }
     if (OPEN()) {
         if (DIALOG(10))
-            ((Class_00734658 *)field_2e8)->FUN_004f8f40();
+            ((Class_00734658 *)field_33c)->FUN_004f8f40();
         else if (DIALOG(12))
-            ((Class_00734818 *)field_2e8)->FUN_0050c6b0();
+            ((Class_00734818 *)field_33c)->FUN_0050c6b0();
         else if (DIALOG(14))
-            ((Class_00734a04 *)field_2e8)->FUN_00513cb0();
+            ((Class_00734a04 *)field_33c)->FUN_00513cb0();
     }
 }
 
@@ -582,20 +590,20 @@ void Class_00730f90::FUN_0048f560(int paused, int a)
     if (paused) {
         START_STATIC(DAT_0076c08c, DAT_0076c090, 1, FUN_0048f760)
         if (DAT_0076c08c.field_0->field_8 == 0)
-            DAT_00757544(&DAT_0076c08c, "translatePauseMode");
-        Type_006fe590 text;
+            look_up_text(&DAT_0076c08c, "translatePauseMode");
+        LSType_00715ff0 text;
         text.field_0 = DAT_0076c08c.field_0;
         text.field_0->field_0++;
         int bits = DAT_00a3ea10;
-        if (bits & 4 && (~bits & 1 || field_35c || a)) {
-            text.assign("<l4>");
+        if (bits & 4 && (~bits & 1 || field_3b0 || a)) {
+            text.assign(L"<l4>");
             text.append(DAT_0076c08c.field_0->field_c);
         }
         FUN_00657c20(text.field_0->field_c, 1);
         text.release();
     } else {
-        share(field_32c, field_278[field_1c]);
-        FUN_00657c20(field_32c.field_0->field_c, 1);
+        share(field_380, field_2cc[field_1c]);
+        FUN_00657c20(field_380.field_0->field_c, 1);
     }
 }
 
@@ -647,7 +655,7 @@ static __forceinline Class_0073b520 *tabs()
 void Class_00730f90::FUN_00486e40()
 {
     if (DAT_00752078 & 0x10 && DAT_00a3d25c && DAT_00a3d25c->FUN_0062a140(0x210d)
-        && tabs()->field_6c != -1) {
+        && tabs()->field_90 != -1) {
         if (tabs()->current()->FUN_00404110() == 1)
             ((Class_00733ce4 *)tabs()->current())->FUN_004e64d0();
         else
@@ -657,32 +665,78 @@ void Class_00730f90::FUN_00486e40()
 
 void Class_00730f90::FUN_00486f30()
 {
-    if (DAT_00752078 & 0x20 && DAT_00a3d258 && DAT_00a3d258->field_6c
-        && DAT_00a3d258->field_6c->field_6c != -1)
-        ((Class_00733da8 *)DAT_00a3d258->field_6c->current())->FUN_004e64d0();
+    if (DAT_00752078 & 0x20 && DAT_00a3d258 && DAT_00a3d258->field_94
+        && DAT_00a3d258->field_94->field_90 != -1)
+        ((Class_00733da8 *)DAT_00a3d258->field_94->current())->FUN_004e64d0();
+}
+
+// The items of the page shown by the panel (its bit of DAT_00752078 0x10) or
+// by the window (0x20) moved
+static __forceinline Class_00733ce4 *shown_page()
+{
+    return (Class_00733ce4 *)tabs()->current();
+}
+
+#define MOVE_ITEMS(in_panel, move_commands, move_items)                         \
+    if (in_panel) {                                                             \
+        if (DAT_00752078 & 0x10 && DAT_00a3d25c && DAT_00a3d25c->FUN_0062a140(0x210d) \
+            && tabs()->field_90 != -1) {                                        \
+            if (shown_page()->FUN_00404110() == 1) {                            \
+                Class_00733ce4 *page = shown_page();                            \
+                if (page->field_1d8 && page->field_1dc)                         \
+                    shown_page()->move_commands();                              \
+            } else {                                                            \
+                ((Class_00733da8 *)tabs()->current())->move_items(0);           \
+            }                                                                   \
+        }                                                                       \
+    } else if (DAT_00752078 & 0x20 && DAT_00a3d258 && DAT_00a3d258->field_94    \
+               && DAT_00a3d258->field_94->field_90 != -1) {                     \
+        ((Class_00733da8 *)DAT_00a3d258->field_94->current())->move_items(0);   \
+    }
+
+// The forms 0 and 1 of DAT_00752078 have the panel move by the first two and
+// the window by the others; in the forms 2 and 3 it's the other way round
+extern "C" void FUN_00487250()
+{
+    MOVE_ITEMS((DAT_00752078 & 3) == 0 || (DAT_00752078 & 3) == 1, FUN_004e3c90, FUN_004e6930)
+}
+
+extern "C" void FUN_004873d0()
+{
+    MOVE_ITEMS((DAT_00752078 & 3) == 0 || (DAT_00752078 & 3) == 1, FUN_004e3d80, FUN_004e6a60)
+}
+
+extern "C" void LS_00488190()
+{
+    MOVE_ITEMS((DAT_00752078 & 3) == 2 || (DAT_00752078 & 3) == 3, FUN_004e3c90, FUN_004e6930)
+}
+
+extern "C" void LS_00488330()
+{
+    MOVE_ITEMS((DAT_00752078 & 3) == 2 || (DAT_00752078 & 3) == 3, FUN_004e3d80, FUN_004e6a60)
 }
 
 void Class_00730f90::FUN_0048ba50()
 {
-    if (field_2f0 && DAT_00752078 & 0x10)
-        FUN_0048ba70(field_304[0]);
+    if (field_344 && DAT_00752078 & 0x10)
+        FUN_0048ba70(field_358[0]);
 }
 
 void Class_00730f90::FUN_0048ba70(int tab)
 {
-    if (tabs()->field_6c != -1 && tabs()->field_6c != tab) {
+    if (tabs()->field_90 != -1 && tabs()->field_90 != tab) {
         if (tabs()->current()->FUN_00404110() == 1)
             ((Class_00733ce4 *)tabs()->current())->FUN_004e3240(1, 0);
         else
             ((Class_00733da8 *)tabs()->current())->FUN_004e6260(1, 0);
-        if (tabs()->field_44.get(tab)) {
-            if (tabs()->field_44.get(tab)->FUN_00404110() == 1)
-                ((Class_00733ce4 *)tabs()->field_44.get(tab))->FUN_004e3240(0, 1);
+        if (tabs()->field_68.get(tab)) {
+            if (tabs()->field_68.get(tab)->FUN_00404110() == 1)
+                ((Class_00733ce4 *)tabs()->field_68.get(tab))->FUN_004e3240(0, 1);
             else
-                ((Class_00733da8 *)tabs()->field_44.get(tab))->FUN_004e6260(0, 1);
+                ((Class_00733da8 *)tabs()->field_68.get(tab))->FUN_004e6260(0, 1);
         }
     }
-    field_23c = tab;
+    field_290 = tab;
     tabs()->FUN_00639e80(tab);
 }
 
@@ -711,9 +765,9 @@ void Class_00730f90::FUN_0047d650(Class_00733b90 *part)
     if (!part)
         return;
     part->FUN_004c8230(this);
-    if (!field_250.field_4)
-        field_250.FUN_00526ec0(field_8->field_8->field_2c, 1);
-    field_288.FUN_004b8830(field_8->field_8->field_2c);
+    if (!field_2a4.field_4)
+        field_2a4.FUN_00526ec0(field_8->field_8->field_2c, 1);
+    field_2dc.FUN_004b8830(field_8->field_8->field_2c);
     int shown = 0;
     if (!field_3c.field_20) {
         shown = 1;
@@ -729,33 +783,33 @@ void Class_00730f90::FUN_0047d650(Class_00733b90 *part)
             }
             FUN_00489f80(1, 1, 0);
             if (child(DAT_00a3d224, 0x2112) && !FUN_0040b030()) {
-                share(field_32c, field_278[level]);
-                FUN_00657c20(field_32c.field_0->field_c, 1);
+                share(field_380, field_2cc[level]);
+                FUN_00657c20(field_380.field_0->field_c, 1);
             }
         }
     } else
         field_1c = 0;
     if (!shown)
         field_3c.FUN_00538b30(field_8);
-    if (field_2f4)
-        field_2f4->FUN_004ee0f0();
-    if (field_2f8)
-        field_2f8->FUN_004eefd0();
-    if (field_2fc)
-        field_2fc->FUN_004f00c0();
-    if (field_300)
-        field_300->FUN_004f0ea0();
-    if (field_2e8) {
-        if (field_2e8->FUN_00546c50_s3()) {
+    if (field_348)
+        field_348->FUN_004ee0f0();
+    if (field_34c)
+        field_34c->FUN_004eefd0();
+    if (field_350)
+        field_350->FUN_004f00c0();
+    if (field_354)
+        field_354->FUN_004f0ea0();
+    if (field_33c) {
+        if (field_33c->FUN_00546c50_s3()) {
             if (DIALOG(16) || DIALOG(17) || DIALOG(20) || DIALOG(22)
-                || DIALOG(10) && ((Class_00734658 *)field_2e8)->FUN_004f83b0()
+                || DIALOG(10) && ((Class_00734658 *)field_33c)->FUN_004f83b0()
                 || DIALOG(12) || DIALOG(14) || DIALOG(20)
-                || DIALOG(18) && ((Class_00734c84 *)field_2e8)->FUN_0062f4c0() == 1)
+                || DIALOG(18) && ((Class_00734c84 *)field_33c)->FUN_0062f4c0() == 1)
                 return;
-            field_2e8->FUN_006278e0(-1);
-            clear_window(field_2e8);
+            field_33c->FUN_006278e0(-1);
+            clear_window(field_33c);
         } else
-            clear_window(field_2e8);
+            clear_window(field_33c);
     }
 }
 
@@ -793,10 +847,10 @@ int Class_00730f90::FUN_0047f640()
 
 void Class_00730f90::FUN_00489310(Class_0072c744 *building)
 {
-    if (field_2f8)
-        field_2f8->FUN_004eefd0();
+    if (field_34c)
+        field_34c->FUN_004eefd0();
     if (OPEN() && DIALOG(10))
-        ((Class_00734658 *)field_2e8)->FUN_004f95f0(building, 0);
+        ((Class_00734658 *)field_33c)->FUN_004f95f0(building, 0);
     if (building && building->FUN_0042ea00()) {
         for (int i = 0; i < field_e8.field_8; i++)
             if (building == *&field_e8.field_4[i].field_0) {
@@ -816,24 +870,52 @@ static __forceinline int held(int key)
     return key ? DAT_00a3d420[key] & 0x80 : !FUN_00459290();
 }
 
-// Whether a key is a command's, by its place
-static __forceinline int is_key(int place, int key)
+// Whether there's more than the one level
+static __forceinline int several_levels()
 {
-    return DAT_0075eb70[place].field_4 == key && DAT_007422a8[place].field_4 & 0x10
-        && (DAT_007422a8[place].field_4 & 8 || held(DAT_0075eb70[place].field_8));
+    int levels = 0;
+    int i;
+    for (i = 0; i < 4; i++)
+        if (DAT_00767aac[i])
+            levels++;
+    if (levels > 1 || DAT_009d0944)
+        return 1;
+    for (i = 1; i < 4; i++)
+        if (DAT_00767aac[i])
+            return 1;
+    return DAT_009d0944 != 0;
+}
+
+// Whether a key is a command's, by its place: one that's for games with one
+// level or for those with more (bits 5 and 4)
+static __forceinline int gives(int place, int key, int more)
+{
+    return DAT_0075eb70[place].field_4 == key
+           && DAT_007422a8[place].field_4 & (more ? 0x10 : 0x20)
+           && (DAT_007422a8[place].field_4 & 8 || held(DAT_0075eb70[place].field_8));
 }
 
 extern "C" int __stdcall FUN_00483c00(int place, int key)
 {
-    if (is_key(place, key))
+    int more = several_levels();
+    if (gives(place, key, more))
         return 1;
     return 0;
 }
 
-// Whether command 216's key is held
+// Whether a command's key is down, by its number
+extern "C" BYTE __stdcall LS_004849b0(int number)
+{
+    if (!DAT_00a3d2c4 && DAT_00745420 < 4 && DAT_0075e3c8[number] != -1
+        && DAT_0075eb70[DAT_0075e3c8[number]].field_4)
+        return DAT_00a3d420[DAT_0075eb70[DAT_0075e3c8[number]].field_4] >> 7;
+    return 0;
+}
+
+// Whether command 234's key is held
 extern "C" int FUN_00483c70()
 {
-    int place = DAT_0075e3c8[216];
+    int place = DAT_0075e3c8[234];
     if (place != -1 && DAT_00a3d420[DAT_0075eb70[place].field_4] & 0x80
         && held(DAT_0075eb70[place].field_8))
         return 1;
@@ -843,19 +925,22 @@ extern "C" int FUN_00483c70()
 int Class_00730f90::FUN_00483a40(int key, int *paused)
 {
     *paused = 0;
-    if (DAT_0075e3c8[138] != -1 && is_key(DAT_0075e3c8[138], key)) {
-        FUN_00484c40();
+    if (DAT_0075e3c8[152] != -1 && FUN_00483c00(DAT_0075e3c8[152], key)) {
+        if (!(LSDAT_009f1b1c & 2))
+            FUN_00484c40();
         return 1;
     }
-    if (DAT_0075e3c8[139] != -1 && is_key(DAT_0075e3c8[139], key)) {
-        FUN_00484e20(0);
+    if (DAT_0075e3c8[153] != -1 && FUN_00483c00(DAT_0075e3c8[153], key)) {
+        if (!(LSDAT_009f1b1c & 1))
+            FUN_00484e20(0);
         return 1;
     }
-    if (DAT_0075e3c8[140] != -1 && is_key(DAT_0075e3c8[140], key)) {
-        FUN_00485360();
+    if (DAT_0075e3c8[154] != -1 && FUN_00483c00(DAT_0075e3c8[154], key)) {
+        if (!(LSDAT_009f1b1c & 4))
+            FUN_00485360();
         return 1;
     }
-    if (DAT_0075e3c8[154] != -1 && is_key(DAT_0075e3c8[154], key) && !(DAT_00a3ea10 & 4)) {
+    if (DAT_0075e3c8[168] != -1 && FUN_00483c00(DAT_0075e3c8[168], key) && !(DAT_00a3ea10 & 4)) {
         FUN_00486110();
         *paused = 1;
         return 1;
@@ -873,7 +958,7 @@ int Class_00730f90::FUN_00483980(unsigned key, BYTE state)
         return 1;
     }
     if (FUN_0040b030() && DAT_00a3ea10 & 4
-        && !(DAT_0075e3c8[154] != -1 && is_key(DAT_0075e3c8[154], key)))
+        && !(DAT_0075e3c8[168] != -1 && FUN_00483c00(DAT_0075e3c8[168], key)))
         return 1;
     return FUN_00483d00(key, 1);
 }
@@ -887,18 +972,19 @@ int Class_00730f90::FUN_00483cc0(BYTE key)
 
 int Class_00730f90::FUN_00483d00(int key, int pressed)
 {
-    for (int i = 0; i < 170; i++) {
-        if (is_key(i, key)
+    int more = several_levels();
+    for (int i = 0; i < 210; i++) {
+        if (gives(i, key, more)
             && (pressed ? DAT_007422a8[i].field_4 & 1 : DAT_007422a8[i].field_4 & 2)) {
             int command = DAT_007422a8[i].field_0;
-            if (command >= 122 && command <= 241) {
+            if (command >= 134 && command <= 281) {
                 FUN_00483e00(DAT_007422a8[i].field_0, pressed, 1);
                 return 1;
             }
-            int button = field_210.FUN_00477e00(command);
-            if (button != -1 && field_210.field_4[button].field_10) {
-                if (field_2f0)
-                    field_2f0->FUN_004e3360(button);
+            int button = field_240.FUN_00477e00(command);
+            if (button != -1 && field_240.field_4[button].field_10) {
+                if (field_344)
+                    field_344->FUN_004e3360(button);
                 return 1;
             }
         }
@@ -916,7 +1002,7 @@ int Class_00730f90::FUN_00487c60(const Type_004127b0 *position, BYTE keys)
 
 int Class_00730f90::FUN_00488410(int a, int b)
 {
-    field_20c = 1;
+    field_23c = 1;
     return 1;
 }
 
@@ -927,8 +1013,8 @@ int Class_00730f90::FUN_00488420(int a, int b)
 
 int Class_00730f90::FUN_00488430(int a, int b)
 {
-    if (field_20c) {
-        field_20c = 0;
+    if (field_23c) {
+        field_23c = 0;
         FUN_00487ac0();
     }
     return 1;
@@ -946,14 +1032,14 @@ static __forceinline int view_surface()
 // The cursor for what an order would do on the tile the mouse is over
 void Class_00730f90::FUN_004891f0(int keys)
 {
-    if (field_1d4 == 4) {
+    if (field_204 == 4) {
         int x = DAT_009dcd8c;
         int y = DAT_009dcd90;
         RECT edges = field_8->FUN_004c82b0()->field_8;
         if (x >= edges.left && x < edges.right && y >= edges.top && y < edges.bottom) {
             int cursor = field_3c.FUN_00539a20(x, y, !view_surface(), keys, 0, -1);
-            if (cursor != field_1dc) {
-                field_1dc = cursor;
+            if (cursor != field_20c) {
+                field_20c = cursor;
                 FUN_004834c0();
             }
         }
@@ -1056,22 +1142,22 @@ extern "C" int __stdcall FUN_004819a0(int x, int y)
 
 // --- the notices of diplomacy -----------------------------------------------
 
-STATIC_STRING(DAT_0076c084, FUN_00490090)
-STATIC_STRING(DAT_0076c074, FUN_0048ffd0)
-STATIC_STRING(DAT_0076c070, FUN_0048ffa0)
-STATIC_STRING(DAT_0076c06c, FUN_0048ff70)
-STATIC_STRING(DAT_0076c068, FUN_0048ff40)
-STATIC_STRING(DAT_0076c060, FUN_0048ff10)
-STATIC_STRING(DAT_0076c080, FUN_00490060)
-STATIC_STRING(DAT_0076c07c, FUN_00490030)
-STATIC_STRING(DAT_0076c078, FUN_00490000)
+STATIC_TEXT(DAT_0076c084, FUN_00490090)
+STATIC_TEXT(DAT_0076c074, FUN_0048ffd0)
+STATIC_TEXT(DAT_0076c070, FUN_0048ffa0)
+STATIC_TEXT(DAT_0076c06c, FUN_0048ff70)
+STATIC_TEXT(DAT_0076c068, FUN_0048ff40)
+STATIC_TEXT(DAT_0076c060, FUN_0048ff10)
+STATIC_TEXT(DAT_0076c080, FUN_00490060)
+STATIC_TEXT(DAT_0076c07c, FUN_00490030)
+STATIC_TEXT(DAT_0076c078, FUN_00490000)
 extern "C" BYTE DAT_0076c088;
 extern "C" BYTE DAT_0076c064;
 
 #define NOTICE(string, guard, bit, destroyed, key)                              \
     START_STATIC(string, guard, bit, destroyed)                                 \
     if (!string.field_0->field_8)                                               \
-        DAT_00757544(&string, key);
+        look_up_text(&string, key);
 
 // Whether a player's part in level 0 has an AI that isn't on (feature 0)
 static __forceinline int idle(int number)
@@ -1084,15 +1170,16 @@ static __forceinline int idle(int number)
 // Only in a skirmish: one level, and no script of its own
 void Class_00730f90::FUN_0048f790(int number, int other, int change)
 {
-    Type_006fe590 text;
+    LSType_00715ff0 text;
     text.init();
-    Type_006fe590 name;
+    LSType_00715ff0 name;
     name.init();
     int mission = 0;
-    Type_006fe590 other_name;
+    LSType_00715ff0 other_name;
     other_name.init();
     int own = player_number(field_8);
     if (DAT_00767a6c[number] && DAT_00767a6c[other]) {
+        FUN_00569c90();
         int levels = 0;
         for (int i = 0; i < 4; i++)
             if (DAT_00767aac[i])
@@ -1105,13 +1192,13 @@ void Class_00730f90::FUN_0048f790(int number, int other, int change)
                 break;
             }
         if (DAT_009d0944 || mission
-            || DAT_00767a6c[number]->field_48 == 2 && DAT_00767a6c[other]->field_48 == 2
+            || DAT_00767a6c[number]->field_4c == 2 && DAT_00767a6c[other]->field_4c == 2
             || number != own && other != own || idle(number) || idle(other))
             goto done;
-        DAT_00767a6c[number]->FUN_0046de40(&name);
+        DAT_00767a6c[number]->FUN_0046de40((LSType_00715ff0 *)&name);
         FUN_00518410(&name, DAT_00767a6c[number]->field_2c);
         FUN_005186e0(&name, DAT_00767a6c[number]->field_38);
-        DAT_00767a6c[other]->FUN_0046de40(&other_name);
+        DAT_00767a6c[other]->FUN_0046de40((LSType_00715ff0 *)&other_name);
         FUN_00518410(&other_name, DAT_00767a6c[other]->field_2c);
         FUN_005186e0(&other_name, DAT_00767a6c[other]->field_38);
         switch (change) {
@@ -1121,17 +1208,17 @@ void Class_00730f90::FUN_0048f790(int number, int other, int change)
                     break;
                 NOTICE(DAT_0076c084, DAT_0076c088, 1, FUN_00490090,
                        "translateDialogPlayerBecomeAlly")
-                FUN_00408c50(&text, DAT_0076c084.field_0->field_c, other_name.field_0->field_c);
+                LS_00408f00(&text, DAT_0076c084.field_0->field_c, other_name.field_0->field_c);
                 FUN_006595b0(text.field_0->field_c);
             } else if (own == other) {
                 NOTICE(DAT_0076c080, DAT_0076c088, 2, FUN_00490060,
                        "translateDialogPlayerBecomeAlly")
-                FUN_00408c50(&text, DAT_0076c080.field_0->field_c, name.field_0->field_c);
+                LS_00408f00(&text, DAT_0076c080.field_0->field_c, name.field_0->field_c);
                 FUN_006595b0(text.field_0->field_c);
             } else {
                 NOTICE(DAT_0076c07c, DAT_0076c088, 4, FUN_00490030,
                        "translateDialog2PlayersAllies")
-                FUN_00408c50(&text, DAT_0076c07c.field_0->field_c, name.field_0->field_c,
+                LS_00408f00(&text, DAT_0076c07c.field_0->field_c, name.field_0->field_c,
                              other_name.field_0->field_c);
                 FUN_006595b0(text.field_0->field_c);
             }
@@ -1142,12 +1229,12 @@ void Class_00730f90::FUN_0048f790(int number, int other, int change)
             if (own == other) {
                 NOTICE(DAT_0076c078, DAT_0076c088, 8, FUN_00490000,
                        "translateDialogPlayerBecomeNeutral")
-                FUN_00408c50(&text, DAT_0076c078.field_0->field_c, name.field_0->field_c);
+                LS_00408f00(&text, DAT_0076c078.field_0->field_c, name.field_0->field_c);
                 FUN_006595b0(text.field_0->field_c);
             } else {
                 NOTICE(DAT_0076c074, DAT_0076c088, 0x10, FUN_0048ffd0,
                        "translateDialog2PlayersNeutral")
-                FUN_00408c50(&text, DAT_0076c074.field_0->field_c, name.field_0->field_c,
+                LS_00408f00(&text, DAT_0076c074.field_0->field_c, name.field_0->field_c,
                              other_name.field_0->field_c);
                 FUN_006595b0(text.field_0->field_c);
             }
@@ -1158,12 +1245,12 @@ void Class_00730f90::FUN_0048f790(int number, int other, int change)
             if (own == other) {
                 NOTICE(DAT_0076c070, DAT_0076c088, 0x20, FUN_0048ffa0,
                        "translateDialogPlayerBecomeEnemy")
-                FUN_00408c50(&text, DAT_0076c070.field_0->field_c, name.field_0->field_c);
+                LS_00408f00(&text, DAT_0076c070.field_0->field_c, name.field_0->field_c);
                 FUN_006595b0(text.field_0->field_c);
             } else {
                 NOTICE(DAT_0076c06c, DAT_0076c088, 0x40, FUN_0048ff70,
                        "translateDialog2PlayersEnemies")
-                FUN_00408c50(&text, DAT_0076c06c.field_0->field_c, name.field_0->field_c,
+                LS_00408f00(&text, DAT_0076c06c.field_0->field_c, name.field_0->field_c,
                              other_name.field_0->field_c);
                 FUN_006595b0(text.field_0->field_c);
             }
@@ -1172,7 +1259,7 @@ void Class_00730f90::FUN_0048f790(int number, int other, int change)
             if (own == other) {
                 NOTICE(DAT_0076c068, DAT_0076c088, 0x80, FUN_0048ff40,
                        "translateDialogAllianceRequest")
-                FUN_00408c50(&text, DAT_0076c068.field_0->field_c, name.field_0->field_c);
+                LS_00408f00(&text, DAT_0076c068.field_0->field_c, name.field_0->field_c);
                 FUN_006595b0(text.field_0->field_c);
             }
             break;
@@ -1180,7 +1267,7 @@ void Class_00730f90::FUN_0048f790(int number, int other, int change)
             if (own == number) {
                 NOTICE(DAT_0076c060, DAT_0076c064, 1, FUN_0048ff10,
                        "translateDialogAllianceRejected")
-                FUN_00408c50(&text, DAT_0076c060.field_0->field_c, other_name.field_0->field_c);
+                LS_00408f00(&text, DAT_0076c060.field_0->field_c, other_name.field_0->field_c);
                 FUN_006595b0(text.field_0->field_c);
             }
             break;
@@ -1196,13 +1283,13 @@ done:
 
 // --- the end of a mission ---------------------------------------------------
 
-STATIC_STRING(DAT_0076c058, FUN_004902b0)
-STATIC_STRING(DAT_0076c054, FUN_00490280)
-STATIC_STRING(DAT_0076c050, FUN_00490250)
+STATIC_TEXT(DAT_0076c058, FUN_004902b0)
+STATIC_TEXT(DAT_0076c054, FUN_00490280)
+STATIC_TEXT(DAT_0076c050, FUN_00490250)
 extern "C" BYTE DAT_0076c05c;
 
 // The same as share, the count reached through the string shared
-static __forceinline void share_from(Type_006fe590 &to, const Type_006fe590 &from)
+static __forceinline void share_from(LSType_00715ff0 &to, const LSType_00715ff0 &from)
 {
     to.release();
     to.field_0 = from.field_0;
@@ -1211,16 +1298,16 @@ static __forceinline void share_from(Type_006fe590 &to, const Type_006fe590 &fro
 
 // What's asked before a mission is left: with the money the player's part in
 // the base has to send, and whether anyone there can take it
-void Class_00730f90::FUN_004900c0(Type_006fe590 *out)
+void Class_00730f90::FUN_004900c0(LSType_00715ff0 *out)
 {
     Class_00733b90 *base = field_8->field_8->FUN_0046ded0(0);
     START_STATIC(DAT_0076c058, DAT_0076c05c, 1, FUN_004902b0)
     START_STATIC(DAT_0076c054, DAT_0076c05c, 2, FUN_00490280)
     START_STATIC(DAT_0076c050, DAT_0076c05c, 4, FUN_00490250)
     if (!DAT_0076c058.field_0->field_8) {
-        DAT_00757544(&DAT_0076c058, "translateEndMissionQuestion");
-        DAT_00757544(&DAT_0076c054, "translateEndMissionQuestionGoodResources");
-        DAT_00757544(&DAT_0076c050, "translateEndMissionQuestionResourcesNotSecure");
+        look_up_text(&DAT_0076c058, "translateEndMissionQuestion");
+        look_up_text(&DAT_0076c054, "translateEndMissionQuestionGoodResources");
+        look_up_text(&DAT_0076c050, "translateEndMissionQuestionResourcesNotSecure");
     }
     int money;
     if (!base) {
@@ -1229,9 +1316,9 @@ void Class_00730f90::FUN_004900c0(Type_006fe590 *out)
     }
     if (base->FUN_004d0640(&money)) {
         if (base->FUN_004cffe0())
-            FUN_00408c50(out, DAT_0076c054.field_0->field_c, money);
+            LS_00408f00(out, DAT_0076c054.field_0->field_c, money);
         else
-            FUN_00408c50(out, DAT_0076c050.field_0->field_c, money);
+            LS_00408f00(out, DAT_0076c050.field_0->field_c, money);
     } else
         share_from(*out, DAT_0076c058);
 }
@@ -1239,45 +1326,45 @@ void Class_00730f90::FUN_004900c0(Type_006fe590 *out)
 // --- shown again ------------------------------------------------------------
 
 // A text added at the end, its length read again for each use
-static __forceinline void append_again(Type_006fe590 &to, const char *text)
+static __forceinline void append_again(LSType_00715ff0 &to, const WCHAR *text)
 {
-    unsigned length = strlen(text);
+    unsigned length = lstrlenW(text);
     if (!to.field_0)
-        to.FUN_006fe5c0(length);
+        to.LS_00716020(length);
     else if (to.field_0->field_0 > 1 || to.field_0->field_4 < to.field_0->field_8 + length)
-        to.FUN_006fe5c0(to.field_0->field_8 + length);
-    Type_006fe590::Buffer *buffer = to.field_0;
-    memcpy(buffer->field_c + buffer->field_8, text, length);
+        to.LS_00716020(to.field_0->field_8 + length);
+    LSType_00715ff0::Buffer *buffer = to.field_0;
+    memcpy(buffer->field_c + buffer->field_8, text, length * sizeof(WCHAR));
     buffer->field_c[buffer->field_8 + length] = 0;
     buffer->field_8 += length;
 }
 
-STATIC_STRING(DAT_0076c048, FUN_00490f60)
+STATIC_TEXT(DAT_0076c048, FUN_00490f60)
 extern "C" BYTE DAT_0076c04c;
 
 // The weather, the time and the console's text unknown, and shown again;
 // while the game is paused, the pause in the console's place
 void Class_00730f90::FUN_00490d60()
 {
-    field_320 = 0x80000000;
-    field_324 = 0x80000000;
-    field_330 = 0xff;
-    field_331 = 0xff;
-    Type_006fe590 empty;
+    field_374 = 0x80000000;
+    field_378 = 0x80000000;
+    field_384 = 0xff;
+    field_385 = 0xff;
+    LSType_00715ff0 empty;
     empty.init();
-    share(field_32c, empty);
+    share(field_380, empty);
     empty.release();
     FUN_0047e970();
     if (FUN_0040b030()) {
         START_STATIC(DAT_0076c048, DAT_0076c04c, 1, FUN_00490f60)
         if (DAT_0076c048.field_0->field_8 == 0)
-            DAT_00757544(&DAT_0076c048, "translatePauseMode");
-        Type_006fe590 text;
+            look_up_text(&DAT_0076c048, "translatePauseMode");
+        LSType_00715ff0 text;
         text.field_0 = DAT_0076c048.field_0;
         text.field_0->field_0++;
         int bits = DAT_00a3ea10;
-        if (bits & 4 && (~bits & 1 || field_35c)) {
-            text.assign("<l4>");
+        if (bits & 4 && (~bits & 1 || field_3b0)) {
+            text.assign(L"<l4>");
             append_again(text, DAT_0076c048.field_0->field_c);
         }
         FUN_00657c20(text.field_0->field_c, 1);
@@ -1321,10 +1408,10 @@ void Class_00730f90::FUN_00490f90()
     }
     if (DAT_0076c030.field_8 > 0)
         DAT_0076c030.field_8 = 0;
-    Class_00731014 *voices = &field_344;
+    Class_00731014 *voices = &field_398;
     if (voices->field_8 > 0) {
         Type_00497460 *gone = voices->field_4;
-        for (int count = voices->field_8; count--; gone++)
+        for (int count = voices->field_8; count; count--, gone++)
             gone->FUN_00497460(0);
         voices->field_8 = 0;
     }
@@ -1339,7 +1426,7 @@ void Class_00730f90::FUN_00490f90()
         if (never(entry))
             continue;
         const Type_00550230 *values = entry->field_18;
-        if ((values[0x98 / 4].word & 0x38) == 0x10)
+        if ((values[0x98 / 4].word >> 3 & 7) == 2)
             continue;
         unsigned voice = values[0x5c / 4].word;
         if (voice == -1)

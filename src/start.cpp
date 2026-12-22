@@ -4,6 +4,8 @@
 #include "script.h"
 #include "progress.h"
 #include "index.h"
+#include "mission.h"
+#include "setsize.h"
 #include "state.h"
 #include "saved.h"
 #include "editor.h"
@@ -81,7 +83,7 @@ static __forceinline void set_defaults()
 // --- a campaign -------------------------------------------------------------
 
 extern "C" const char DAT_007454a0[];   // the campaigns' directory
-extern "C" const char DAT_00745498[];   // and their files' extension
+extern "C" const char LSDAT_00763d7c[];   // and their files' extension
 extern "C" int __stdcall FUN_00570c60(const char *name);    // a campaign's script started
 
 // The name the index has for a file, or 0. The entry's reference to it is
@@ -103,26 +105,28 @@ static __forceinline const char *title_of(const char *file)
 // and saved as the last game
 extern "C" int __stdcall FUN_00463580(const char *name)
 {
+    reset_progress();
+    LSDAT_00788cbc = 0;
     DAT_00767a4c = 0;
     leave();
     destroy_all(CALLS_DESTROY);
     set_defaults();
     Type_006fe590 file;
     file.init();
-    Type_006fe590 title;
+    LSType_00715ff0 title;
     title.init();
     file.assign(DAT_007454a0);
     file.append(name);
-    file.append(DAT_00745498);
+    file.append(LSDAT_00763d7c);
     const char *key = title_of(file.field_0->field_c);
-    if (key && DAT_00757544(&title, key))
+    if (key && look_up_text(&title, key))
         show_progress(title.field_0->field_c, 1);
     if (FUN_00570c60(name)) {
         FUN_0040b260(20);
         change(0, CALLS_EVENT);
     }
     save_last();
-    drop(title);
+    title.release();
     file.release();
     return 1;
 }
@@ -133,9 +137,10 @@ extern "C" int __stdcall FUN_00463580(const char *name)
 struct Type_00464530 {
     int field_0[16];                    // the players: PLAYER_*, with the race in bits 8-9
     Type_006ce670 *field_40[16];        // their computers' scripts (0x46d000)
-    Type_006fe590 field_80[16];         // their names
-    int field_c0;                       // LoadMisAndLnd's
-    DWORD field_c4;                     // bits 0-3 and 30: LoadMisAndLnd's; bit 31: state 2
+    LSType_00715ff0 field_80[16];         // their names
+    Type_006ce670 *field_c0;            // the mission's script
+    DWORD field_c4;                     // bits 0-3 and 30: LoadMisAndLnd's; bit 29: the players'
+                                        // colours shuffled; bit 31: state 2
     GUID field_c8;                      // the level's .mis, by its id in the index
 };
 
@@ -145,25 +150,72 @@ enum {
     PLAYER_SHOWN = 0x20                 // the one played here
 };
 
-extern "C" int __stdcall LoadMisAndLnd(const GUID *id, int a, unsigned b, int c, int d);
+extern "C" int __stdcall LoadMisAndLnd(const GUID *id, Type_006ce670 *script, unsigned b, int c, int d);
+
+// A random number, 0 to 0x7fff
+static __forceinline int random()
+{
+    DAT_00757134 = DAT_00757134 * 0x343fd + 0x269ec3;
+    return DAT_00757134 >> 16 & 0x7fff;
+}
+
+// The players' colours: their own numbers' among those there are, shuffled
+// (by who plays and their races too, as the numbers go on by them)
+static __forceinline void shuffle(const Type_00464530 *settings, int *colours)
+{
+    int players = 0;
+    int i;
+    for (i = 0; i < 16; i++) {
+        if ((settings->field_0[i] & PLAYER_KIND) != PLAYER_NONE) {
+            int n;
+            for (n = i / 2; n > 0; n--)
+                random();
+            for (n = 0; n < (settings->field_0[i] >> 8 & 3); n++)
+                random();
+            players++;
+        }
+        colours[i] = i;
+    }
+    Class_0072b6a0 left;
+    construct_array(&left);
+    array_set_size(&left, players, -1, 1);
+    for (i = 0; i < left.field_8; i++)
+        left.field_4[i] = i;
+    for (i = 0; i < 16; i++)
+        if ((settings->field_0[i] & PLAYER_KIND) != PLAYER_NONE) {
+            int drawn = random() % left.field_8;
+            colours[i] = left.field_4[drawn];
+            left.remove_at(drawn);
+        }
+    if (left.field_4)
+        FUN_0071e2bc(left.field_4);
+}
 
 extern "C" int __stdcall FUN_00464530(const Type_00464530 *settings)
 {
+    reset_progress();
+    LSDAT_00788cbc = 0;
     DAT_00767a4c = 0;
     leave();
     destroy_all(CALLS_DESTROY);
     if (settings->field_c4 & 0x80000000)
         FUN_005625f0();
     set_defaults();
+    int colours[16];
     int i;
+    if (settings->field_c4 & 0x20000000)
+        shuffle(settings, colours);
+    else
+        for (i = 0; i < 16; i++)
+            colours[i] = i;
     for (i = 0; i < 16; i++) {
         int flags = settings->field_0[i];
         int kind = flags & PLAYER_KIND;
         if (kind != PLAYER_NONE) {
-            const char *name = settings->field_80[i].field_0->field_c;
+            const WCHAR *name = settings->field_80[i].field_0->field_c;
             int shown = flags & PLAYER_SHOWN;
             int race = (flags >> 8) & 3;
-            make_player(i, race, kind, shown, 0, name, true);
+            make_player(i, colours[i], race, kind, shown, 0, name, true);
         }
     }
     if (!LoadMisAndLnd(&settings->field_c8, settings->field_c0,
@@ -176,10 +228,7 @@ extern "C" int __stdcall FUN_00464530(const Type_00464530 *settings)
         if ((settings->field_0[i] & PLAYER_KIND) != PLAYER_NONE
             && (settings->field_0[i] & PLAYER_SHOWN))
             make_game(DAT_00767a6c[i], 0);
-    if (settings->field_c4 & 0x80000000)
-        FUN_0040b260(20);
-    else
-        FUN_0040b260(20);
+    FUN_0040b260(20);
     change(settings->field_c4 & 0x80000000 ? 2 : 1, CALLS_DESTROY | CALLS_EVENT);
     if (!(settings->field_c4 & 0x80000000))
         save_last();
@@ -188,9 +237,9 @@ extern "C" int __stdcall FUN_00464530(const Type_00464530 *settings)
 
 // --- the editor -------------------------------------------------------------
 
-extern "C" int __stdcall FUN_00552f10(const char *name, int a);     // a parameter file by its
-extern "C" int __stdcall FUN_005526f0(const char *name, int a);     // name, read and written
-extern "C" const char DAT_007454c8[];   // "Editor"
+extern "C" int __stdcall FUN_00552f10(const WCHAR *name, int kind); // a player by name, read,
+extern "C" int __stdcall FUN_005526f0(const WCHAR *name, int kind); // and made (src/profiles.cpp)
+extern "C" const WCHAR DAT_007454c8[];  // "Editor"
 
 // The editor started, on a flat level of 96 by 96 tiles
 extern "C" int FUN_004648e0()

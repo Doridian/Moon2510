@@ -200,7 +200,7 @@ public:
     // An animation's frame count, at least 1
     __forceinline int frames(int animation) const
     {
-        int count = field_14 >> (24 - animation * 8) & 0xff;
+        int count = ((const BYTE *)&field_14)[3 - animation];
         return count == 0 ? 1 : count;
     }
 

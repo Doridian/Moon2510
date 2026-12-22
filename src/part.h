@@ -118,7 +118,7 @@ public:
     {
         int move = field_8 - (index + 1);
         Type_004c99a0 *gone = &field_4[index];
-        for (int n = 1; n--; gone++)
+        for (int n = 1; n; n--, gone++)
             gone->FUN_004c9c50();
         if (move)
             memcpy((void *)&field_4[index], &field_4[index + 1], move * sizeof *field_4);
@@ -164,7 +164,7 @@ extern "C" void __stdcall FUN_0056d130(Class_0072bcd4 **slot);
 // The vtable of an order from the orbit
 class Class_00730a18 { public: static const Vftable vftable; };
 
-// A vehicle its player has ordered from the orbit (0x34 bytes; vtable the
+// A vehicle its player has ordered from the orbit (0x3c bytes; vtable the
 // one whose slot 0 takes the flags of a deleting destructor): paid for by a
 // part, then waited for (0x472760)
 class __declspec(novtable) Type_0046b560 {
@@ -190,6 +190,8 @@ public:
     int field_28;
     int field_2c;
     int field_30;
+    int field_34;
+    int field_38;
 };
 
 // Its orders (vtable 0x730a68; the player's +0xd4 and +0xe8)
@@ -212,7 +214,7 @@ public:
     {
         int move = field_8 - (index + 1);
         Type_0046b560 *gone = &field_4[index];
-        for (int n = 1; n--; gone++)
+        for (int n = 1; n; n--, gone++)
             gone->FUN_0046b4e0(0);
         if (move)
             memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
@@ -229,6 +231,8 @@ public:
 // constructor 0x54f880; a part's +0x50)
 class Class_00737de4 {
 public:
+    static const Vftable vftable;
+
     virtual unsigned FUN_00404110();
     virtual int FUN_0054f930(Class_0073d078 *stream);   // read from a stream
     virtual int FUN_0054fa00(Class_0073d078 *stream);   // written to one
@@ -252,7 +256,7 @@ class Type_00675a30 {
 public:
     int FUN_00675910();                 // a reference given up: how many are left
 
-    BYTE unknown_0[0x14];
+    BYTE unknown_00[0x14];
     int field_14;                       // the references
 };
 
@@ -393,7 +397,7 @@ struct Type_004c93a0 {
     int field_110;                      // the score (0x4c9540)
     int field_114;
     int field_118;
-    Type_006fe590 field_11c;            // the player's name,
+    LSType_00715ff0 field_11c;            // the player's name,
     int field_120;                      // its +0x48,
     int field_124;                      // its +0x50,
     int field_128;                      // its bit,

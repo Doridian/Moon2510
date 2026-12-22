@@ -12,7 +12,7 @@
 
 // Where it's drawn: only its rectangle is known
 struct Type_009d08c0 {
-    BYTE unknown_0[0x20];
+    BYTE unknown_00[0x20];
     RECT field_20;
 };
 
@@ -40,18 +40,18 @@ extern "C" void __stdcall FUN_00549750(int x, int y, int layer, Class_0073d150 *
 // level's bits 8 to 11 ask for: its own, its allies', neutrals', enemies'
 static __forceinline void refresh()
 {
-    int scale = DAT_009d08c4->field_20;
+    int scale = DAT_009d08c4->field_24;
     DAT_0078b094 = DAT_009d08c8->field_30;
     DAT_0078b096 = 0;
-    if (DAT_009d08c4->field_24 & 0x100)
+    if (DAT_009d08c4->field_28 & 0x100)
         DAT_0078b096 = DAT_009d08c8->field_30;
-    if (DAT_009d08c4->field_24 & 0x200)
+    if (DAT_009d08c4->field_28 & 0x200)
         DAT_0078b096 |= DAT_009d08c8->field_3c;
-    if (DAT_009d08c4->field_24 & 0x400)
-        DAT_0078b096 |= DAT_009d08c8->field_42;
-    if (DAT_009d08c4->field_24 & 0x800)
-        DAT_0078b096 |= DAT_009d08c8->field_44;
-    DAT_009d08c4->field_20 = 0;
+    if (DAT_009d08c4->field_28 & 0x400)
+        DAT_0078b096 |= DAT_009d08c8->field_46;
+    if (DAT_009d08c4->field_28 & 0x800)
+        DAT_0078b096 |= DAT_009d08c8->field_48;
+    DAT_009d08c4->field_24 = 0;
     FUN_00569f30(scale);
 }
 
@@ -139,8 +139,12 @@ extern "C" int __stdcall FUN_00569c70(Class_00730a1c *)
 
 extern "C" int FUN_00569c90()
 {
+    // The map's level is the current one meanwhile
+    Class_0073a940 *current = DAT_00767abc;
+    DAT_00767abc = DAT_009d08c4;
     if (DAT_009d08c0 && DAT_009d08c4 && DAT_009d08c8 && DAT_0078a06c)
         refresh();
+    DAT_00767abc = current;
     return 1;
 }
 
@@ -158,7 +162,7 @@ extern "C" int FUN_00569de0()
         return -1;
     RECT tiles = DAT_009d08c4->field_8;
     RECT room = DAT_009d08c0->field_20;
-    int edge = DAT_009d08c4->field_30;
+    int edge = DAT_009d08c4->field_34;
     tiles.left += edge;
     tiles.top += edge;
     tiles.right -= edge;
@@ -200,7 +204,7 @@ extern "C" int __stdcall FUN_0056aec0(int x, int y, int other_x, int other_y)
 {
     if (!DAT_009d08c4 || (x == other_x && y == other_y))
         return 0;
-    int scale = DAT_009d08c4->field_20;
+    int scale = DAT_009d08c4->field_24;
     if (scale >= 0)
         return 1;
     return (DAT_0078a000.left - x) / scale != (DAT_0078a000.left - other_x) / scale
@@ -213,7 +217,7 @@ extern "C" Class_0073a940 *__stdcall FUN_0056bf40(int *x, int *y, int *last_x, i
 {
     if (!DAT_009d08c4)
         return 0;
-    int scale = DAT_009d08c4->field_20;
+    int scale = DAT_009d08c4->field_24;
     if (scale > 0) {
         *x = *last_x = (*x + DAT_0078a000.left) / scale;
         *y = *last_y = (*y + DAT_0078a000.top) / scale;
@@ -322,9 +326,9 @@ extern "C" int __stdcall FUN_0055b450(int bits)
 {
     if (bits >= 0) {
         Class_0073a940 *level = DAT_00767abc;
-        level->field_24 = bits;
+        level->field_28 = bits;
         if (DAT_009d08c4 == level && DAT_009d08c0 && DAT_009d08c4 && DAT_009d08c8 && DAT_0078a06c)
             refresh();
     }
-    return DAT_00767abc->field_24;
+    return DAT_00767abc->field_28;
 }

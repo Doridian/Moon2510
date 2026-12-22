@@ -4,11 +4,7 @@
 
 #include <windows.h>
 
-#ifdef LOSTSOULS
 #define GAME "LostSouls.exe"
-#else
-#define GAME "Earth2150.exe"
-#endif
 
 static void fail(const char *what)
 {

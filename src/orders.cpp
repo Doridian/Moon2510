@@ -28,7 +28,7 @@ extern "C" void __stdcall FUN_00699610(BYTE *message, int size);    // a message
 extern "C" void FUN_0065a860();         // the speed, up, down and as at first
 extern "C" void FUN_0065a890();
 extern "C" void FUN_0065a8c0();
-extern "C" int __stdcall FUN_006595b0(const char *text);
+extern "C" int __stdcall FUN_006595b0(const WCHAR *text);
 
 // A part's player's number (0x5371e0), inline
 static inline int player_number(const Class_00733b90 *part)
@@ -148,10 +148,10 @@ void Class_00730f90::FUN_00491770(Class_0072dd94 *command, Class_0072b384 *objec
     if (!(DAT_00a3ea10 & 4)) {
         field_8->FUN_004c9fb0(command, &field_c[field_1c]);
         if (FUN_0040b030() && !(DAT_00a3ea10 & 4)) {
-            field_2e4 = 0;
+            field_338 = 0;
             FUN_00652db0(0);
         }
-    } else if (command->field_c != 0x123 || field_818) {
+    } else if (command->field_c != 0x15f || field_86c) {
         if (command && DAT_00767a68 && DAT_00767a68->field_8) {
             BYTE *message = 0;
             int size = FUN_00491f80(&message, command, objects);
@@ -161,34 +161,15 @@ void Class_00730f90::FUN_00491770(Class_0072dd94 *command, Class_0072b384 *objec
     }
 }
 
-int Type_00491cb0::FUN_00491cb0(Type_00491cb0_a given)
-{
-    Class_0072dd94 *const &command = given.field_0;
-    if (field_0) {
-        if (!command)
-            return 0;
-        if (field_0->field_10[0] == command->field_10[0]
-            && field_0->field_10[1] == command->field_10[1]
-            && field_0->field_10[2] == command->field_10[2]
-            && field_0->field_10[3] == command->field_10[3]
-            && field_0->field_10[4] == command->field_10[4]
-            && field_0->field_10[5] == command->field_10[5]
-            && field_0->field_18 == command->field_18 && field_0->field_1c == command->field_1c
-            && field_0->field_20 == command->field_20)
-            return 1;
-    }
-    return 0;
-}
-
 BYTE Class_00730f90::FUN_00492340(Type_00491420 *last, Type_00491420 *changed)
 {
-    Type_00491420 *selected = &field_378;
+    Type_00491420 *selected = &field_3cc;
     selected->field_4 = 0;
     {
         int index = -1;
         while (field_c[field_1c].FUN_00455890(&index))
             selected->FUN_004916e0(
-                ((Class_007372b8 *)field_c[field_1c].field_0->field_4[index])->FUN_00637f40());
+                ((Class_007372b8 *)field_c[field_1c].field_0->field_4[index])->LS_0054c0a0());
     }
     if (selected->field_4 == last->field_4
         && (!selected->field_4
@@ -196,13 +177,13 @@ BYTE Class_00730f90::FUN_00492340(Type_00491420 *last, Type_00491420 *changed)
         changed->field_4 = 0;
         return 1;
     }
-    if (field_378.field_4 != last->field_4 && field_378.field_4 && last->field_4) {
-        int more = field_378.field_4 - last->field_4;
+    if (field_3cc.field_4 != last->field_4 && field_3cc.field_4 && last->field_4) {
+        int more = field_3cc.field_4 - last->field_4;
         if ((more < 0 ? -more : more)
-            < (field_378.field_4 < last->field_4 ? field_378.field_4 : last->field_4)) {
-            if (field_378.field_4 > last->field_4) {
-                if (!memcmp(field_378.field_8, last->field_8, last->field_4 * sizeof(int))) {
-                    changed->FUN_004914b0(&field_378.field_8[last->field_4], more);
+            < (field_3cc.field_4 < last->field_4 ? field_3cc.field_4 : last->field_4)) {
+            if (field_3cc.field_4 > last->field_4) {
+                if (!memcmp(field_3cc.field_8, last->field_8, last->field_4 * sizeof(int))) {
+                    changed->FUN_004914b0(&field_3cc.field_8[last->field_4], more);
                     last->FUN_00491420(selected);
                     return 2;
                 }
@@ -213,9 +194,9 @@ BYTE Class_00730f90::FUN_00492340(Type_00491420 *last, Type_00491420 *changed)
             changed->field_4 = 0;
             int kept = 0;
             int i = 0;
-            while (kept < field_378.field_4 && i < last->field_4) {
+            while (kept < field_3cc.field_4 && i < last->field_4) {
                 int number = last->field_8[i];
-                if (field_378.field_8[kept] == number) {
+                if (field_3cc.field_8[kept] == number) {
                     kept++;
                     i++;
                 } else {
@@ -223,7 +204,7 @@ BYTE Class_00730f90::FUN_00492340(Type_00491420 *last, Type_00491420 *changed)
                     i++;
                 }
             }
-            if (kept == field_378.field_4) {
+            if (kept == field_3cc.field_4) {
                 if (i < last->field_4)
                     changed->FUN_00491530(&last->field_8[i], last->field_4 - i);
                 last->FUN_00491420(selected);
@@ -243,21 +224,21 @@ int Class_00730f90::FUN_00491f80(BYTE **out, Class_0072dd94 *command, Class_0072
 {
     BYTE kind;
     if (objects) {
-        field_36c.field_4 = 0;
+        field_3c0.field_4 = 0;
         for (int i = 0; i < objects->field_8; i++)
-            field_36c.add(((Class_007372b8 *)objects->field_4[i])->FUN_00637f40());
+            field_3c0.add(((Class_007372b8 *)objects->field_4[i])->LS_0054c0a0());
         kind = 4;
     } else
-        kind = FUN_00492340(&field_360, &field_36c);
-    int size = kind == 1 ? 0x28 : 0x28 + field_36c.count() * sizeof(int);
-    if (size > field_388) {
-        if (field_384)
-            FUN_0071e2bc(field_384);
-        field_388 = size;
-        field_384 = (BYTE *)FUN_006f32e0(size);
+        kind = FUN_00492340(&field_3b4, &field_3c0);
+    int size = kind == 1 ? 0x28 : 0x28 + field_3c0.count() * sizeof(int);
+    if (size > field_3dc) {
+        if (field_3d8)
+            FUN_0071e2bc(field_3d8);
+        field_3dc = size;
+        field_3d8 = (BYTE *)FUN_006f32e0(size);
     }
-    Type_00491f80 *message = (Type_00491f80 *)field_384;
-    *out = field_384;
+    Type_00491f80 *message = (Type_00491f80 *)field_3d8;
+    *out = field_3d8;
     if (!message || !command || !DAT_00767a68 || !DAT_00767a68->field_8)
         return 0;
     message->field_0 = 0;
@@ -273,18 +254,18 @@ int Class_00730f90::FUN_00491f80(BYTE **out, Class_0072dd94 *command, Class_0072
     message->field_14 = command->field_18;
     message->field_18 = command->field_1c;
     message->field_1c = command->field_20;
-    if (message->field_c == 0x123)
+    if (message->field_c == 0x15f)
         *(Type_0048e120 *)message->field_e = *(Type_0048e120 *)command->field_10;
     if (command->field_24 && (command->field_24->FUN_00404110() & 1) == 1)
-        message->field_20 = ((Class_007372b8 *)command->field_24)->FUN_00637f40();
+        message->field_20 = ((Class_007372b8 *)command->field_24)->LS_0054c0a0();
     else
         message->field_20 = 0;
     message->field_24 = kind;
     if (kind != 1) {
-        message->field_26 = field_36c.count();
+        message->field_26 = field_3c0.count();
         if (message->field_26 > 0) {
-            memcpy(message->field_28, field_36c.field_8, field_36c.field_4 * sizeof(int));
-            FUN_00494930(1, message->field_28, field_36c.field_4);
+            memcpy(message->field_28, field_3c0.field_8, field_3c0.field_4 * sizeof(int));
+            FUN_00494930(1, message->field_28, field_3c0.field_4);
         }
     } else
         message->field_26 = 0;
@@ -297,23 +278,23 @@ void Class_00730f90::FUN_00494930(int split, int *numbers, int count)
     if (!numbers || !count)
         return;
     int size = count * sizeof(int);
-    if (field_390 < size) {
-        if (field_38c)
-            FUN_0071e2bc(field_38c);
-        field_390 = size;
-        field_38c = (BYTE *)FUN_006f32e0(size);
+    if (field_3e4 < size) {
+        if (field_3e0)
+            FUN_0071e2bc(field_3e0);
+        field_3e4 = size;
+        field_3e0 = (BYTE *)FUN_006f32e0(size);
     }
     if (split) {
-        WORD *low = (WORD *)field_38c;
+        WORD *low = (WORD *)field_3e0;
         WORD *high = low + count;
         for (int i = 0; i < count; i++) {
             low[i] = numbers[i];
             high[i] = numbers[i] >> 16;
         }
-        memcpy(numbers, field_38c, size);
+        memcpy(numbers, field_3e0, size);
     } else {
-        memcpy(field_38c, numbers, size);
-        WORD *low = (WORD *)field_38c;
+        memcpy(field_3e0, numbers, size);
+        WORD *low = (WORD *)field_3e0;
         WORD *high = low + count;
         for (int i = 0; i < count; i++)
             numbers[i] = (high[i] << 16) + low[i];
@@ -330,52 +311,52 @@ void Class_00730f90::FUN_00494930(int split, int *numbers, int count)
 
 void Class_00730f90::FUN_00489bd0()
 {
-    GIVE(0xf2);
+    GIVE(0x11a);
 }
 
 void Class_00730f90::FUN_00489c30()
 {
-    GIVE(0xf3);
+    GIVE(0x11b);
 }
 
 void Class_00730f90::FUN_00489c90()
 {
-    GIVE(0xf5);
+    GIVE(0x11d);
 }
 
 void Class_00730f90::FUN_00489cf0()
 {
-    GIVE(0xf6);
+    GIVE(0x11e);
 }
 
 void Class_00730f90::FUN_00489d50()
 {
-    GIVE(0xf7);
+    GIVE(0x11f);
 }
 
 void Class_00730f90::FUN_00489db0()
 {
-    GIVE(0xf4);
+    GIVE(0x11c);
 }
 
 void Class_00730f90::FUN_0048b0f0()
 {
-    if (field_238) {
-        GIVE(0xf7);
-        field_238 = 0;
+    if (field_28c) {
+        GIVE(0x11f);
+        field_28c = 0;
     }
 }
 
 void Class_00730f90::FUN_0048b160()
 {
-    GIVE(0xf4);
-    field_238 = 0;
+    GIVE(0x11c);
+    field_28c = 0;
 }
 
 // The research queue's commands: an item queued, taken out and held (0x4c96e0)
 void Class_00730f90::FUN_0048d330(int item)
 {
-    Class_0072dd94 *command = make_command(0x116);
+    Class_0072dd94 *command = make_command(0x152);
     command->field_18 = item;
     FUN_00491770(command, 0);
     release(command);
@@ -383,7 +364,7 @@ void Class_00730f90::FUN_0048d330(int item)
 
 void Class_00730f90::FUN_0048d390(int item)
 {
-    Class_0072dd94 *command = make_command(0x117);
+    Class_0072dd94 *command = make_command(0x153);
     command->field_18 = item;
     FUN_00491770(command, 0);
     release(command);
@@ -391,7 +372,7 @@ void Class_00730f90::FUN_0048d390(int item)
 
 void Class_00730f90::FUN_0048d3f0(int item)
 {
-    Class_0072dd94 *command = make_command(0x118);
+    Class_0072dd94 *command = make_command(0x154);
     command->field_18 = item;
     FUN_00491770(command, 0);
     release(command);
@@ -399,7 +380,7 @@ void Class_00730f90::FUN_0048d3f0(int item)
 
 void Class_00730f90::FUN_0048d450(int a, BYTE b)
 {
-    Class_0072dd94 *command = make_command(0x105);
+    Class_0072dd94 *command = make_command(0x12e);
     command->field_18 = a;
     command->field_10[0] = b;
     FUN_00491770(command, 0);
@@ -408,7 +389,7 @@ void Class_00730f90::FUN_0048d450(int a, BYTE b)
 
 void Class_00730f90::FUN_0048d4c0(int a)
 {
-    Class_0072dd94 *command = make_command(0x15);
+    Class_0072dd94 *command = make_command(0x19);
     command->field_10[0] = a;
     FUN_00491770(command, 0);
     release(command);
@@ -417,7 +398,7 @@ void Class_00730f90::FUN_0048d4c0(int a)
 // Diplomacy's (src/diplomacy.cpp): the player shown and another
 void Class_00730f90::FUN_0048de80(int other)
 {
-    Class_0072dd94 *command = make_command(0x11f);
+    Class_0072dd94 *command = make_command(0x15b);
     command->field_10[0] = player_number(field_8);
     command->field_10[1] = other;
     FUN_00491770(command, 0);
@@ -426,7 +407,7 @@ void Class_00730f90::FUN_0048de80(int other)
 
 void Class_00730f90::FUN_0048def0(int other)
 {
-    Class_0072dd94 *command = make_command(0x11e);
+    Class_0072dd94 *command = make_command(0x15a);
     command->field_10[0] = player_number(field_8);
     command->field_10[1] = other;
     FUN_00491770(command, 0);
@@ -435,7 +416,7 @@ void Class_00730f90::FUN_0048def0(int other)
 
 void Class_00730f90::FUN_0048df60(int other)
 {
-    Class_0072dd94 *command = make_command(0x11d);
+    Class_0072dd94 *command = make_command(0x159);
     command->field_10[0] = player_number(field_8);
     command->field_10[1] = other;
     FUN_00491770(command, 0);
@@ -444,18 +425,18 @@ void Class_00730f90::FUN_0048df60(int other)
 
 void Class_00730f90::FUN_0048dfd0(int other, int accept)
 {
-    Class_0072dd94 *command = make_command(0x120);
+    Class_0072dd94 *command = make_command(0x15c);
     command->field_10[0] = other;
     command->field_10[1] = player_number(field_8);
     command->field_10[3] = accept;
     FUN_00491770(command, 0);
-    field_22c = 5;
+    field_280 = 5;
     release(command);
 }
 
 void Class_00730f90::FUN_0048e050(int a)
 {
-    Class_0072dd94 *command = make_command(0x121);
+    Class_0072dd94 *command = make_command(0x15d);
     command->field_10[0] = a;
     FUN_00491770(command, 0);
     release(command);
@@ -463,7 +444,7 @@ void Class_00730f90::FUN_0048e050(int a)
 
 void Class_00730f90::FUN_0048e0b0(int a, int b)
 {
-    Class_0072dd94 *command = make_command(0x122);
+    Class_0072dd94 *command = make_command(0x15e);
     command->field_10[0] = a;
     command->field_18 = b;
     FUN_00491770(command, 0);
@@ -472,16 +453,16 @@ void Class_00730f90::FUN_0048e0b0(int a, int b)
 
 void Class_00730f90::FUN_0048e120(Type_0048e120 a)
 {
-    Class_0072dd94 *command = make_command(0x123);
+    Class_0072dd94 *command = make_command(0x15f);
     *(Type_0048e120 *)command->field_10 = a;
     FUN_00491770(command, 0);
-    field_234 = 1;
+    field_288 = 1;
     release(command);
 }
 
 void Class_00730f90::FUN_0048e1a0(int a)
 {
-    Class_0072dd94 *command = make_command(0x126);
+    Class_0072dd94 *command = make_command(0x162);
     Class_00733b90 *part = field_8;
     int level = 0;
     for (; level < 4; level++)
@@ -497,7 +478,7 @@ found:
 
 void Class_00730f90::FUN_0048e240(int a, int b)
 {
-    Class_0072dd94 *command = make_command(0x11a);
+    Class_0072dd94 *command = make_command(0x156);
     command->field_18 = a;
     command->field_10[0] = b;
     command->field_10[1] = b >> 8;
@@ -509,7 +490,7 @@ void Class_00730f90::FUN_0048e240(int a, int b)
 
 void Class_00730f90::FUN_0048e2c0(int a)
 {
-    Class_0072dd94 *command = make_command(0x119);
+    Class_0072dd94 *command = make_command(0x155);
     command->field_18 = a;
     FUN_00491770(command, 0);
     release(command);
@@ -520,7 +501,7 @@ void Class_00730f90::FUN_004865d0(int a)
 {
     int bits = DAT_00a3ea10;
     if (bits & 4 && ~bits & 1) {
-        Class_0072dd94 *command = make_command(0x9e);
+        Class_0072dd94 *command = make_command(0xac);
         command->field_18 = a;
         FUN_00491770(command, 0);
         release(command);
@@ -531,7 +512,7 @@ void Class_00730f90::FUN_00486640(int a)
 {
     int bits = DAT_00a3ea10;
     if (bits & 4 && ~bits & 1) {
-        Class_0072dd94 *command = make_command(0x9f);
+        Class_0072dd94 *command = make_command(0xad);
         command->field_18 = a;
         FUN_00491770(command, 0);
         release(command);
@@ -541,7 +522,7 @@ void Class_00730f90::FUN_00486640(int a)
 void Class_00730f90::FUN_004866b0(BYTE a)
 {
     if (DAT_00a3ea10 & 4) {
-        Class_0072dd94 *command = make_command(0xa0);
+        Class_0072dd94 *command = make_command(0xae);
         command->field_10[0] = a;
         FUN_00491770(command, 0);
         release(command);
@@ -552,24 +533,24 @@ extern "C" BYTE DAT_0076c150;
 extern "C" BYTE DAT_0076c148;
 extern "C" BYTE DAT_0076c140;
 extern "C" BYTE DAT_0076c138;
-STATIC_STRING(DAT_0076c14c, FUN_00486270)
-STATIC_STRING(DAT_0076c144, FUN_00486380)
-STATIC_STRING(DAT_0076c13c, FUN_00486490)
-STATIC_STRING(DAT_0076c134, FUN_004865a0)
+STATIC_TEXT(DAT_0076c14c, FUN_00486270)
+STATIC_TEXT(DAT_0076c144, FUN_00486380)
+STATIC_TEXT(DAT_0076c13c, FUN_00486490)
+STATIC_TEXT(DAT_0076c134, FUN_004865a0)
 
 // The game faster, up to 50 ticks a second
 void Class_00730f90::FUN_004862a0()
 {
     if (DAT_00a3ea10 & 4) {
         if (DAT_00740f20 < 50) {
-            GIVE(0x9b);
+            GIVE(0xa9);
         }
     } else if (DAT_00740f20 < 50) {
         FUN_0065a860();
         if (DAT_0074570c) {
             START_STATIC(DAT_0076c144, DAT_0076c148, 1, FUN_00486380)
             if (!DAT_0076c144.field_0->field_8)
-                DAT_00757544(&DAT_0076c144, "translateMessageSpeedUp");
+                look_up_text(&DAT_0076c144, "translateMessageSpeedUp");
             FUN_006595b0(DAT_0076c144.field_0->field_c);
         }
     }
@@ -580,14 +561,14 @@ void Class_00730f90::FUN_004863b0()
 {
     if (DAT_00a3ea10 & 4) {
         if (DAT_00740f20 > 5) {
-            GIVE(0x9c);
+            GIVE(0xaa);
         }
     } else if (DAT_00740f20 > 5) {
         FUN_0065a890();
         if (DAT_0074570c) {
             START_STATIC(DAT_0076c13c, DAT_0076c140, 1, FUN_00486490)
             if (!DAT_0076c13c.field_0->field_8)
-                DAT_00757544(&DAT_0076c13c, "translateMessageSpeedDown");
+                look_up_text(&DAT_0076c13c, "translateMessageSpeedDown");
             FUN_006595b0(DAT_0076c13c.field_0->field_c);
         }
     }
@@ -598,14 +579,14 @@ void Class_00730f90::FUN_004864c0()
 {
     if (DAT_00a3ea10 & 4) {
         if (DAT_00740f20 != 20) {
-            GIVE(0x9d);
+            GIVE(0xab);
         }
     } else if (DAT_00740f20 != 20) {
         FUN_0065a8c0();
         if (DAT_0074570c) {
             START_STATIC(DAT_0076c134, DAT_0076c138, 1, FUN_004865a0)
             if (!DAT_0076c134.field_0->field_8)
-                DAT_00757544(&DAT_0076c134, "translateMessageSpeedDefault");
+                look_up_text(&DAT_0076c134, "translateMessageSpeedDefault");
             FUN_006595b0(DAT_0076c134.field_0->field_c);
         }
     }
@@ -619,27 +600,27 @@ void Class_00730f90::FUN_00486110()
     int bits = DAT_00a3ea10;
     if (bits & 4) {
         if (FUN_0040b030()) {
-            if (field_35c || (DAT_00745420 == 2 && DAT_00a3ea10 & 4 && ~DAT_00a3ea10 & 1))
+            if (field_3b0 || (DAT_00745420 == 2 && DAT_00a3ea10 & 4 && ~DAT_00a3ea10 & 1))
                 FUN_00699880(0);
-        } else if (!field_35c) {
-            if (field_358 < 5) {
-                Class_0072dd94 *command = make_command(0x9a);
+        } else if (!field_3b0) {
+            if (field_3ac < 5) {
+                Class_0072dd94 *command = make_command(0xa8);
                 command->field_10[0] = 1;
                 FUN_00491770(command, 0);
-                field_35c = 1;
-                field_358++;
+                field_3b0 = 1;
+                field_3ac++;
                 release(command);
             } else {
                 START_STATIC(DAT_0076c14c, DAT_0076c150, 1, FUN_00486270)
                 if (!DAT_0076c14c.field_0->field_8)
-                    DAT_00757544(&DAT_0076c14c, "translateNetMessagePauseLimitExeeded");
+                    look_up_text(&DAT_0076c14c, "translateNetMessagePauseLimitExeeded");
                 FUN_006595b0(DAT_0076c14c.field_0->field_c);
             }
         }
     } else {
         FUN_00652db0(!FUN_0040b030());
         if (!FUN_0040b030())
-            field_2e4 = -1;
+            field_338 = -1;
     }
 }
 
@@ -647,23 +628,23 @@ void Class_00730f90::FUN_00486110()
 // each kind of it has; the drag or the place given up; or nothing selected
 void Class_00730f90::FUN_00487ac0()
 {
-    switch (field_1d4) {
+    switch (field_204) {
     case 0:
-        if (field_238) {
-            if (field_238 == 1) {
+        if (field_28c) {
+            if (field_28c == 1) {
                 {
-                    GIVE(0xf3);
+                    GIVE(0x11b);
                 }
-                if (field_2f0)
-                    field_2f0->FUN_004e2ae0(0);
+                if (field_344)
+                    field_344->FUN_004e2ae0(0);
             } else {
                 {
-                    GIVE(0xf6);
+                    GIVE(0x11e);
                 }
-                if (field_2f0)
-                    field_2f0->FUN_004e2b20(0);
+                if (field_344)
+                    field_344->FUN_004e2b20(0);
             }
-            field_238 = 0;
+            field_28c = 0;
         } else {
             FUN_00489e10(0);
             FUN_00480330(0);
@@ -671,23 +652,23 @@ void Class_00730f90::FUN_00487ac0()
         }
         break;
     case 1:
-        field_1f4 = -1;
-        field_1f8 = -1;
-        field_3c.FUN_0053d860(0, &field_1fc, &field_202, field_208, field_1d5);
-        field_1d4 = 0;
-        field_1e4 = 2;
+        field_224 = -1;
+        field_228 = -1;
+        field_3c.FUN_0053d860(0, &field_22c, &field_232, field_238, field_205);
+        field_204 = 0;
+        field_214 = 2;
         FUN_004834c0();
         break;
     case 2:
     case 3:
-        field_1d4 = 0;
-        field_1e4 = 2;
+        field_204 = 0;
+        field_214 = 2;
         FUN_004834c0();
         break;
     case 4:
         field_3c.FUN_0053b500();
-        field_1d4 = 0;
-        field_1e4 = 2;
+        field_204 = 0;
+        field_214 = 2;
         FUN_004834c0();
         break;
     }

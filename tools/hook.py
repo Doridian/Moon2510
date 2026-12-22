@@ -24,6 +24,7 @@ addresses aren't relocated.
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import os
 import re
 import struct
@@ -48,7 +49,6 @@ PROBES = game.CONFIG / "probes.tsv"
 VC6 = ROOT / "tools" / "vc6.sh"
 GAME_FLAGS = ["/O2", "/Oy-"]      # the game's (CLAUDE.md); __cdecl by default
 OUR_FLAGS = ["/O1"]
-DEFINES = [] if game.THIS is game.FIRST else [f"/D{game.NAME.upper()}"]    # LOSTSOULS: what differs there
 BASE = 0x20000000                 # the DLL's fixed base
 LIBS = ["kernel32.lib", "user32.lib"]
 STATUS = ("match", "equiv", "fix")
@@ -63,6 +63,8 @@ class HookError(Exception):
 def load_table() -> list[tuple[int, str, str]]:
     """(address, name, status) from config/hooks.tsv. A game without its own
     has the first game's, at the addresses the pairs give its functions."""
+    if differ := game.pairs_differ():
+        raise HookError("the pairs differ: " + "; ".join(differ))
     if not TABLE.exists() and game.THIS is not game.FIRST:
         return placed()
     return read_table(TABLE)
@@ -137,22 +139,19 @@ def check_probes(probes: list[tuple[int, str, str]], exe: fcompare.Exe,
 
 # --- compiling ------------------------------------------------------------------
 
-def compile_dir(srcdir: Path, flags: list[str], outdir: Path, only: set[str] | None = None) -> list[Path]:
-    """Each .cpp in srcdir (or those in only) to outdir/NAME.obj, when the object is older than
+def compile_dir(srcdir: Path, flags: list[str], outdir: Path) -> list[Path]:
+    """Each .cpp in srcdir to outdir/NAME.obj, when the object is older than
     it or than any header in src/ or hook/ (hook/ includes src/'s)."""
     outdir.mkdir(parents=True, exist_ok=True)
     headers = max((h.stat().st_mtime for d in (ROOT / "src", ROOT / "hook")
                    for h in d.glob("*.h")), default=0)
-    objs: list[Path] = []
-    for cpp in sorted(srcdir.glob("*.cpp")):
-        if only is not None and cpp.name not in only:
-            continue
+
+    def compile_one(cpp: Path) -> Path:
         obj = outdir / (cpp.stem + ".obj")
-        objs.append(obj)
         if obj.exists() and obj.stat().st_mtime > max(cpp.stat().st_mtime, headers):
-            continue
+            return obj
         rel = os.path.relpath(obj, srcdir)
-        r = subprocess.run(["nice", "-n", "10", str(VC6), "/nologo", "/c", *flags, *DEFINES, "/W3",
+        r = subprocess.run(["nice", "-n", "10", str(VC6), "/nologo", "/c", *flags, "/W3",
                             f"/Fo{rel}", cpp.name], cwd=srcdir, capture_output=True, text=True)
         out = "\n".join(l for l in r.stdout.replace("\r", "").splitlines() if l.strip() != cpp.name)
         if out.strip():
@@ -160,18 +159,10 @@ def compile_dir(srcdir: Path, flags: list[str], outdir: Path, only: set[str] | N
         if r.returncode or not obj.exists():
             obj.unlink(missing_ok=True)
             raise HookError(f"{cpp.relative_to(ROOT)} doesn't compile")
-    return objs
+        return obj
 
-
-def sources(rows: list[tuple[int, str, str]]) -> set[str] | None:
-    """The files of src/ that go into the DLL: all of them in the first game,
-    whose code they are; in another, those that define what its own table
-    lists, each whole."""
-    if game.THIS is game.FIRST or not TABLE.exists():
-        return None
-    texts = {cpp.name: cpp.read_text() for cpp in SRC.glob("*.cpp")}
-    return {f for f, text in texts.items() for _, name, _ in rows
-            if re.search(rf"^\w.*\b{re.escape(name)}\([^;\n]*$", text, re.M)}
+    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        return list(pool.map(compile_one, sorted(srcdir.glob("*.cpp"))))
 
 
 REL32 = 0x14     # IMAGE_REL_I386_REL32
@@ -199,6 +190,67 @@ def through_original(obj: Path, names: set[str], out: Path) -> Path:
         i += 1 + d[o + 17]
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(d)
+    return out
+
+
+def apart(obj: Path, names: set[str], out: Path) -> Path:
+    """A copy of a src/ object where every use of a function of src/'s goes to
+    the original's address instead, as in through_original: those the table
+    lists come back by the jump there, the others (not moved yet, or turned
+    off) are the original's. names: src/'s functions that have an address. A function defined here keeps its name for the table, and its
+    uses get a new, undefined symbol."""
+    d = bytearray(obj.read_bytes())
+    nsec, _, symoff, nsym, optsz = struct.unpack_from("<HIIIH", d, 2)
+    strtab = symoff + 18 * nsym
+    sections = [20 + optsz + 40 * i for i in range(nsec)]
+    strings, more = bytearray(d[strtab:]), bytearray()
+    moved: dict[int, int] = {}
+    i = 0
+    while i < nsym:
+        o = symoff + 18 * i
+        sec, _, cls, aux = struct.unpack_from("<hHBB", d, o + 12)
+        if cls == 2 and sec >= 0:
+            if d[o:o + 4] == bytes(4):
+                at = struct.unpack_from("<I", d, o + 4)[0]
+                name = bytes(strings[at:strings.index(0, at)])
+            else:
+                name = bytes(d[o:o + 8]).rstrip(b"\0")
+            if name.decode("latin-1") in names:
+                moved[i] = nsym + len(more) // 18
+                more += struct.pack("<IIIhHBB", 0, len(strings), 0, 0, 0x20, 2, 0)
+                strings += ORIGINAL.encode() + name[1:] + b"\0"
+        i += 1 + aux
+    for o in sections:
+        at, n = struct.unpack_from("<I", d, o + 24)[0], struct.unpack_from("<H", d, o + 32)[0]
+        for r in range(at, at + 10 * n, 10):
+            si = struct.unpack_from("<I", d, r + 4)[0]
+            if si in moved:
+                struct.pack_into("<I", d, r + 4, moved[si])
+    struct.pack_into("<I", d, 12, nsym + len(more) // 18)
+    struct.pack_into("<I", strings, 0, len(strings))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(bytes(d[:strtab]) + bytes(more) + bytes(strings))
+    return out
+
+
+def without_address(objs: list[Path], missing: set[str]) -> dict[str, str]:
+    """{function: the first name in missing it reaches} in objs, by its own
+    references and those of what else it reaches there: such a function can't
+    be in the DLL's table."""
+    out: dict[str, str] = {}
+    for obj in objs:
+        c = fcompare.Coff(obj)
+        uses = {n: [c.symbols[si] for si, _ in s.relocs.values() if si in c.symbols]
+                for n, s in enumerate(c.sections, 1)}
+        for f in c.functions():
+            seen, todo = {f.sec}, [f.sec]
+            while todo:
+                for y in uses[todo.pop()]:
+                    if y.name in missing:
+                        out.setdefault(f.name, y.name)
+                    elif y.sec > 0 and y.sec not in seen:
+                        seen.add(y.sec)
+                        todo.append(y.sec)
     return out
 
 
@@ -495,41 +547,56 @@ def check(rows: list[tuple[int, str, str]], ours: dict[str, str]) -> None:
         if size < 5 and any(b not in (0x90, 0xCC) for b in exe.read(addr + size, 5 - size)):
             raise HookError(f"{TABLE.name}: {name} is under 5 bytes, with no padding after it for a jump")
     stray = sorted(set(ours) - listed)
-    if stray:
+    if stray and game.THIS is game.FIRST:   # elsewhere those are left the original's (apart)
         raise HookError(f"src/ defines functions {TABLE.name} doesn't list: {', '.join(stray)}")
 
 
 def cmd_build(args: argparse.Namespace) -> None:
     rows = load_table()
     probes = load_probes()
-    src_objs = compile_dir(SRC, GAME_FLAGS, OBJ / "src", sources(rows))
+    src_objs = compile_dir(SRC, GAME_FLAGS, OBJ / "src")
     hook_objs = compile_dir(HOOK, OUR_FLAGS, OBJ / "hook")
     load = OBJ / "hook" / "load.obj"
     defined, undefined = defined_and_undefined(src_objs)
     ours = functions(defined)
     check(rows, ours)
     address = {ours[name]: addr for addr, name, _ in rows}
-    dll_objs = [through_original(o, set(address), OBJ / "bound" / o.name)
+    stamp, imports, named = original_addresses()
+    ours_at = dict(address)
+    if game.THIS is not game.FIRST:
+        # not all of src/ is this game's yet: every call goes by the original
+        for sym in ours.values():
+            if sym not in ours_at and (at := resolve(sym, imports, named)) is not None:
+                ours_at[sym] = at
+        src_objs = [apart(o, set(ours_at), OBJ / "apart" / o.name) for o in src_objs]
+        defined, undefined = defined_and_undefined(src_objs)
+    dll_objs = [through_original(o, set(ours_at), OBJ / "bound" / o.name)
                 for o in hook_objs if o != load]
 
-    stamp, imports, named = original_addresses()
     absolutes: dict[str, int] = {}
     missing: list[str] = []
     # hook/ defines a few names src/ needs from a C runtime it isn't linked
     # with (_fltused)
     hook_defined, hook_undefined = defined_and_undefined(dll_objs)
+    originals = {ORIGINAL + sym[1:]: a for sym, a in ours_at.items()}
     for name in sorted(undefined - set(hook_defined)):
-        a = resolve(name, imports, named)
+        a = originals[name] if name in originals else resolve(name, imports, named)
         if a is None:
             missing.append(name)
         else:
             absolutes[name] = a
-    if missing:
+    if missing and game.THIS is game.FIRST:
         raise HookError("no address for: " + ", ".join(missing))
+    # elsewhere what isn't moved yet may use them, linked but never run
+    stuck = without_address(src_objs, set(missing))
+    bad = [f"{name} ({fcompare.plain(stuck[ours[name]])})" for _, name, _ in rows if ours[name] in stuck]
+    if bad:
+        raise HookError(f"{TABLE.name} lists {len(bad)} functions that use names without an address: " + ", ".join(bad))
+    absolutes.update(dict.fromkeys(missing, 0))
     # hook/ uses the original's names too (probes); its Windows calls are its own
-    for name, addr in address.items():
-        if ORIGINAL + name[1:] in hook_undefined:
-            absolutes[ORIGINAL + name[1:]] = addr
+    for name, addr in originals.items():
+        if name in hook_undefined:
+            absolutes[name] = addr
     for name in sorted(hook_undefined - set(defined)):
         if not name.startswith(("__imp_", ORIGINAL)):
             a = resolve(name, {}, named)
@@ -537,7 +604,7 @@ def cmd_build(args: argparse.Namespace) -> None:
                 absolutes.setdefault(name, a)
     exe = fcompare.Exe()
     check_probes(probes, exe, named, functions(hook_defined))
-    check_vftables(absolutes, exe)
+    check_vftables({n: a for n, a in absolutes.items() if a}, exe)
     called = called_relative(src_objs + dll_objs)
     write_absolutes(OBJ / "orig.obj", {n: a for n, a in absolutes.items() if n not in called})
     write_thunks(OBJ / "thunks.obj", {n: a for n, a in absolutes.items() if n in called})
@@ -555,6 +622,14 @@ def cmd_build(args: argparse.Namespace) -> None:
 def cmd_objects(args: argparse.Namespace) -> None:
     objs = compile_dir(SRC, GAME_FLAGS, OBJ / "src")
     print(f"hook: {len(objs)} objects in {(OBJ / 'src').relative_to(ROOT)}")
+    first: dict[str, Path] = {}
+    twice: list[str] = []
+    for obj in objs:
+        for sym in functions(defined_and_undefined([obj])[0]).values():
+            if re.search(r"_[0-9a-f]{8}$", fcompare.plain(sym)) and first.setdefault(sym, obj) != obj:
+                twice.append(f"{fcompare.plain(sym)} ({first[sym].stem}, {obj.stem})")
+    if twice:
+        raise HookError("defined twice, so the DLL won't link: " + ", ".join(twice))
 
 
 def cmd_check(args: argparse.Namespace) -> None:
@@ -563,8 +638,7 @@ def cmd_check(args: argparse.Namespace) -> None:
     if not TABLE.exists():
         print(f"hooks: no {TABLE.relative_to(ROOT)}; {len(rows)} of the first game's functions have a pair")
         return
-    files = sources(rows)       # others may have been compiled alone (objects)
-    objs = [o for o in sorted((OBJ / "src").glob("*.obj")) if files is None or f"{o.stem}.cpp" in files]
+    objs = sorted((OBJ / "src").glob("*.obj"))
     if objs:
         defined, undefined = defined_and_undefined(objs)
         check(rows, functions(defined))

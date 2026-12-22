@@ -19,11 +19,8 @@ extern "C" int DAT_00745420;            // the game's kind: 4 and more in the ma
 // The windows shown, the last the topmost
 extern "C" Class_0073b254 DAT_00a3d2b0;
 extern "C" Type_00752078 DAT_00752078;
-extern "C" int DAT_00a3d238;            // the screen's size
-extern "C" int DAT_00a3d23c;
-extern "C" const char DAT_00759e7c[];   // ""
 
-// Where it stands, in its slide: bits 24 to 31 of field_48
+// Where it stands, in its slide: bits 24 to 31 of field_6c
 const DWORD SLIDING = 0xff000000;
 
 // --- made --------------------------------------------------------------------------------
@@ -31,13 +28,14 @@ const DWORD SLIDING = 0xff000000;
 __forceinline void Class_0073b1bc::construct_window()
 {
     FUN_0065efc0();
-    field_34.field_0 = 0;
-    field_34.init();
-    field_38 = 0;
-    field_3c = 0;
-    field_48 = 0;
-    field_50 = 0;
-    construct_window_array(&field_54);
+    field_58.field_0 = 0;
+    field_58.init();
+    field_5c = 0;
+    field_60 = 0;
+    field_6c = 0;
+    field_74 = 0;
+    construct_window_array(&field_78);
+    field_8c = 0;
 }
 
 Class_0073b1bc *Class_0073b1bc::FUN_00626d60()
@@ -67,42 +65,46 @@ Class_0073b1bc *Class_0073b1bc::FUN_00626e10(unsigned style, const RECT *rect,
 void Class_0073b1bc::FUN_00626e70()
 {
     set_vftable(this, &vftable);
-    destroy_windows(&field_54);
-    let_go_window(field_50);
-    field_34.release();
-    field_34.field_0 = 0;
+    if (field_8c)
+        field_8c->LS_0066c210();
+    let_go_window(field_8c);
+    destroy_windows(&field_78);
+    let_go_window(field_74);
+    field_58.release();
+    field_58.field_0 = 0;
     FUN_0065f090();
 }
 
 int Class_0073b1bc::FUN_00626f10()
 {
-    field_48 &= ~0x8000;
+    field_6c &= ~0x8000;
     return 1;
 }
 
 int Class_0073b1bc::FUN_00626f20(unsigned style, const RECT *rect, Class_0073c898 *look)
 {
     RECT place = { 0, 0, 0, 0 };
-    if (field_38 || field_54.field_8)
+    if (field_5c || field_78.field_8)
         return 0;
     if (!look)
         look = DAT_00a3d2ec[0];
     place = FUN_00628840(rect, look, style);
     if (!Class_0073c8d0::FUN_0065f100(&place, look))
         return 0;
-    field_38 = style;
-    field_48 |= (style & 0x100 && look->values(0, 3) ? 0x40000 : 0) | 0xc000;
-    if (field_38 & 0x10000000) {
-        field_38 &= ~0x10000000;
-        if (field_48 & 0x40000)
+    field_5c = style;
+    field_6c |= (style & 0x100 && look->values(0, 3) ? 0x40000 : 0) | 0xc000;
+    if (field_5c & 0x10000000) {
+        field_5c &= ~0x10000000;
+        if (field_6c & 0x40000)
             FUN_00629d30(field_20.left, field_20.top, -1);
         FUN_00629520(5);
     }
+    take(field_8c, LS_0066c0f0(this));
     return 1;
 }
 
-// A size placed on the screen (src/views.cpp)
-extern "C" RECT __stdcall FUN_006547e0(const SIZE *size, int screen);
+// A size placed on the screen (src/windowbase.cpp)
+extern "C" RECT *__stdcall LS_0067c6a0(RECT *out, const SIZE *size, int);
 
 RECT Class_0073b1bc::FUN_00628840(const RECT *rect, Class_0073c898 *look, unsigned style)
 {
@@ -110,8 +112,8 @@ RECT Class_0073b1bc::FUN_00628840(const RECT *rect, Class_0073c898 *look, unsign
     if (style & 0x10000) {
         place.left = 0;
         place.top = 0;
-        place.right = DAT_00a3d238;
-        place.bottom = DAT_00a3d23c;
+        place.right = (int)DAT_009dcfc8;
+        place.bottom = (int)DAT_009dcfc4;
     } else if (style & WS_THICKFRAME) {
         place.left += GetSystemMetrics(SM_CXFRAME);
         place.right -= GetSystemMetrics(SM_CXFRAME);
@@ -138,26 +140,30 @@ RECT Class_0073b1bc::FUN_00628840(const RECT *rect, Class_0073c898 *look, unsign
         place.bottom += height(look->piece(0, 2));
     }
     SIZE size = { place.right - place.left, place.bottom - place.top };
-    if (style & 0x800 || style & 0x400)
-        place = FUN_006547e0(&size, style & 0x800);
+    if (style & 0x800 || style & 0x400) {
+        RECT placed;
+        place = *LS_0067c6a0(&placed, &size, style & 0x800);
+    }
     return place;
 }
 
 int Class_0073b1bc::FUN_006278e0(int a)
 {
-    if (field_48 & 0x8000) {
-        if (field_48 & 0x40000 && !(field_48 & 0x4000)) {
+    if (field_8c)
+        field_8c->LS_0066c210();
+    if (field_6c & 0x8000) {
+        if (field_6c & 0x40000 && !(field_6c & 0x4000)) {
             FUN_00629520(0);
             field_4c_result = a;
-            field_48 &= ~0x40000;
+            field_6c &= ~0x40000;
         } else {
-            field_48 &= ~0x8000;
+            field_6c &= ~0x8000;
             FUN_005e4480(0, 0);
             ++field_4;
             FUN_00668980(this);
-            if (field_3c)
+            if (field_60)
                 FUN_0062aff0(WM_DESTROY, 0, a);
-            if (field_48 & 0x200000)
+            if (field_6c & 0x200000)
                 FUN_00652cd0(0);
             give_up();
             return 1;
@@ -168,14 +174,14 @@ int Class_0073b1bc::FUN_006278e0(int a)
 
 int Class_0073b1bc::FUN_00627990()
 {
-    for (int i = field_54.field_8 - 1; i >= 0; i--)
-        ((Class_0073badc *)field_54.field_4[i])->FUN_0062b190();
+    for (int i = field_78.field_8 - 1; i >= 0; i--)
+        ((Class_0073badc *)field_78.field_4[i])->FUN_0062b190();
     return 1;
 }
 
 int Class_0073b1bc::FUN_006279c0()
 {
-    return field_48 & 0x8000;
+    return field_6c & 0x8000;
 }
 
 const int *Class_0073c898::FUN_00629170(WORD state, int kind)
@@ -183,102 +189,68 @@ const int *Class_0073c898::FUN_00629170(WORD state, int kind)
     return values(state, kind);
 }
 
-// A reference held over a call, let go at the end of its block: taken from a
-// slot in memory (copy) or from a value a call returned (set)
-struct HeldSlot {
-    __forceinline HeldSlot() : field_0(0) {}
-    __forceinline HeldSlot(Class_0073c8d0 *window) : field_0(window)
-    {
-        if (field_0)
-            field_0->more();
-    }
-    __forceinline void copy(Class_0073c8d0 *const &window)
-    {
-        Class_0073c8d0 *old = field_0;
-        field_0 = window;
-        if (field_0)
-            field_0->more();
-        if (old)
-            old->less();
-    }
-    __forceinline void set(Class_0073c8d0 *window)
-    {
-        Class_0073c8d0 *old = field_0;
-        field_0 = window;
-        if (field_0)
-            field_0->more();
-        if (old)
-            old->less();
-    }
-    __forceinline ~HeldSlot()
-    {
-        if (field_0)
-            field_0->less();
-    }
-
-    Class_0073c8d0 *field_0;
-};
-
 // --- its children ------------------------------------------------------------------------
 
 Class_0073c8d0 *Class_0073b1bc::FUN_006291e0(int index)
 {
-    if (index >= field_54.field_8)
+    if (index >= field_78.field_8)
         return 0;
-    HeldWindow held(field_54.field_4[index]);
+    HeldWindow held(field_78.field_4[index]);
     return held.field_0;
 }
 
 int Class_0073b1bc::FUN_00629220(Class_0073c8d0 *child)
 {
-    if (field_38 & 0x100 && field_48 & 0x40000) {
+    if (field_5c & 0x100 && field_6c & 0x40000) {
         // A child is placed for the window slid in
-        if (field_48 & 0x80000 && field_40 != field_20.top)
-            child->FUN_00667b20(0, field_20.top - field_40);
-        if (!(field_48 & 0x80000) && field_40 != field_20.left)
-            child->FUN_00667b20(field_20.left - field_40, 0);
+        if (field_6c & 0x80000 && field_64 != field_20.top)
+            child->FUN_00667b20(0, field_20.top - field_64);
+        if (!(field_6c & 0x80000) && field_64 != field_20.left)
+            child->FUN_00667b20(field_20.left - field_64, 0);
     }
-    for (int i = 0; i < field_54.field_8; i++)
-        if (field_54.field_4[i] == child)
+    for (int i = 0; i < field_78.field_8; i++)
+        if (field_78.field_4[i] == child)
             return 0;
-    field_54.add(child);
+    field_78.add(child);
     child->give_up();
     return 1;
 }
 
 int Class_0073b1bc::FUN_00629300(Class_0073c8d0 *child)
 {
-    if (field_38 & 0x100 && field_48 & 0x40000) {
-        if (field_48 & 0x80000 && field_40 != field_20.top)
-            child->FUN_00667b20(0, field_40 - field_20.top);
-        if (!(field_48 & 0x80000) && field_40 != field_20.left)
-            child->FUN_00667b20(field_40 - field_20.left, 0);
+    if (field_5c & 0x100 && field_6c & 0x40000) {
+        if (field_6c & 0x80000 && field_64 != field_20.top)
+            child->FUN_00667b20(0, field_64 - field_20.top);
+        if (!(field_6c & 0x80000) && field_64 != field_20.left)
+            child->FUN_00667b20(field_64 - field_20.left, 0);
     }
     int i;
-    for (i = field_54.field_8 - 1; i >= 0; i--)
-        if (field_54.field_4[i] == child)
+    for (i = field_78.field_8 - 1; i >= 0; i--)
+        if (field_78.field_4[i] == child)
             break;
-    field_54.remove_at(i);
-    if (child == field_50)
-        clear_slot(field_50);
+    field_78.remove_at(i);
+    if (child == field_74)
+        clear_slot(field_74);
     return 1;
 }
 
 int Class_0073b1bc::FUN_0062a030(Class_0073b1bc *other)
 {
-    for (int i = 0; i < other->field_54.field_8; i++) {
-        field_54.add(other->field_54.field_4[i]);
-        ((Class_0073badc *)other->field_54.field_4[i])->field_34 = this;
-        clear_slot(other->field_54.field_4[i]);
+    for (int i = 0; i < other->field_78.field_8; i++) {
+        field_78.add(other->field_78.field_4[i]);
+        ((Class_0073badc *)other->field_78.field_4[i])->field_58 = this;
+        clear_slot(other->field_78.field_4[i]);
     }
     return 1;
 }
 
 Class_0073c8d0 *Class_0073b1bc::FUN_0062a140(int id)
 {
-    for (int i = 0; i < field_54.field_8; i++) {
+    for (int i = 0; i < field_78.field_8; i++) {
         Class_0073c8d0 *found;
-        if ((found = ((Class_0073badc *)HeldWindow(field_54.field_4[i]).field_0)->FUN_0062b810(id)) != 0)
+        HeldWindow held(field_78.field_4[i]);
+        if (held.field_0
+            && (found = ((Class_0073badc *)HeldWindow(field_78.field_4[i]).field_0)->FUN_0062b810(id)) != 0)
             return found;
     }
     return 0;
@@ -286,50 +258,39 @@ Class_0073c8d0 *Class_0073b1bc::FUN_0062a140(int id)
 
 Class_0073badc *Class_0073b1bc::FUN_0062adb0(Class_0073badc *control, int *index)
 {
-    for (*index = field_54.field_8 - 1; *index >= 0; --*index)
-        if (HeldWindow(field_54.field_4[*index]).is(control))
+    for (*index = field_78.field_8 - 1; *index >= 0; --*index)
+        if (HeldWindow(field_78.field_4[*index]).is(control))
             break;
     while (*index >= 0
-           && (((Class_0073badc *)HeldWindow(field_54.field_4[*index]).field_0)->field_40
+           && (((Class_0073badc *)HeldWindow(field_78.field_4[*index]).field_0)->field_64
                & 0x80000000) == 0)
         --*index;
     if (*index < 0)
         *index = 0;
-    HeldWindow held(field_54.field_4[*index]);
+    HeldWindow held(field_78.field_4[*index]);
     return (Class_0073badc *)held.field_0;
 }
 
 // --- its controls' texts -----------------------------------------------------------------
 
-int Class_0073b1bc::FUN_0062ae70(int id, char *out, unsigned size)
-{
-    Class_0073badc *control = (Class_0073badc *)FUN_0062a140(id);
-    *out = 0;
-    if (control) {
-        strncpy(out, control->FUN_0062b510(), size);
-        return strlen(out);
-    }
-    return 0;
-}
-
-int Class_0073b1bc::FUN_0062aec0(int id, Type_006fe590 *out)
+int Class_0073b1bc::LS_006374c0(int id, LSType_00715ff0 *out)
 {
     Class_0073badc *control = (Class_0073badc *)FUN_0062a140(id);
     if (control)
         out->assign(control->FUN_0062b510());
     else
-        out->assign(DAT_00759e7c);
+        out->assign(LSDAT_0077ae2c);
     return out->field_0->field_8;
 }
 
-void Class_0073b1bc::FUN_0062af90(int id, const char *text)
+void Class_0073b1bc::FUN_0062af90(int id, const WCHAR *text)
 {
     Class_0073badc *control = (Class_0073badc *)FUN_0062a140(id);
     if (control)
         control->FUN_005463a0_s37(text);
 }
 
-void Class_0073b1bc::FUN_0062afc0(int id, const Type_006fe590 *text)
+void Class_0073b1bc::FUN_0062afc0(int id, const LSType_00715ff0 *text)
 {
     Class_0073badc *control = (Class_0073badc *)FUN_0062a140(id);
     if (control)
@@ -338,7 +299,7 @@ void Class_0073b1bc::FUN_0062afc0(int id, const Type_006fe590 *text)
 
 int Class_0073b1bc::FUN_0062aff0(int message, int id, int param)
 {
-    return field_3c(this, message, id, param);
+    return field_60(this, message, id, param);
 }
 
 // --- its procedure -----------------------------------------------------------------------
@@ -347,83 +308,37 @@ int Class_0073b1bc::FUN_00629420(int (__stdcall *procedure)(Class_0073b1bc *dial
                                                             unsigned message, int a, int b),
                                  int a, int modal, int b)
 {
-    if (!field_38)
+    if (!field_5c)
         return 2;
-    field_3c = procedure ? procedure : FUN_00629760;
+    field_60 = procedure ? procedure : FUN_00629760;
     if (modal)
         FUN_00651fe0();
-    if (!field_3c(this, WM_CREATE, 0, a))
+    if (!field_60(this, WM_CREATE, 0, a))
         return 2;
     if (modal) {
-        field_48 |= 0x810000;
+        field_6c |= 0x810000;
         FUN_006681b0(this, 1);
     }
     if (b)
-        field_48 |= 0x200000;
+        field_6c |= 0x200000;
     int last = DAT_00a3d2b0.field_8;
     if (last >= DAT_00a3d2b0.field_8)
         DAT_00a3d2b0.FUN_0063b4f0(last + 1, -1, 1);
     assign_window(DAT_00a3d2b0.field_4[last], this);
     FUN_0065f2c0();
-    if (field_48 & 0x200000 && DAT_00745420 < 4)
-        FUN_00652cd0(!(field_48 & SLIDING) && !(field_48 & 0x4000));
-    field_38 |= 0x20;
-    return 1;
-}
-
-// The slide over, and the window told, by message 0x14, if it's open
-__forceinline void Class_0073b1bc::slid()
-{
-    field_48 &= ~SLIDING;
-    if (field_48 & 0x8000)
+    if (field_6c & 0x200000 && DAT_00745420 < 4)
+        FUN_00652cd0(!(field_6c & SLIDING) && !(field_6c & 0x4000));
+    field_5c |= 0x20;
+    // One that doesn't slide in is there at once
+    if (!(field_6c & 0x40000) && field_6c & 0x8000)
         FUN_0062aff0(0x14, field_4c_result, 0);
-}
-
-extern "C" int __stdcall FUN_00629760(Class_0073b1bc *window, unsigned message, int id, int param)
-{
-    if (message == WM_CHAR)
-        return 1;
-    if (message == WM_TIMER && window->field_48 & SLIDING) {
-        int x;
-        int y;
-        if (window->field_1c->found_values_freed(0, 3)) {
-            if (((window->field_48 & SLIDING) != 0x1000000 || window->field_38 & 0x10000000)
-                && ((window->field_48 & SLIDING)
-                        != (DWORD)(*window->field_1c->found_values_freed(0, 3) + 3) << 24
-                    || !(window->field_38 & 0x10000000))) {
-                // The next step, forward or back
-                window->FUN_00629a10(&x, &y, ((int)window->field_48 >> 24) - 2);
-                window->FUN_00667b20(x, y);
-                window->field_48 += (window->field_38 & 0x10000000 ? 1 : -1) * 0x1000000;
-                return 1;
-            }
-            if (!(window->field_38 & 0x10000000)) {
-                window->field_48 |= 0x4000;
-                if (!(window->field_48 & 0x40000))
-                    window->FUN_006278e0(window->field_4c_result);
-                else
-                    window->FUN_0065f2c0();
-            }
-            window->slid();
-        } else {
-            window->FUN_00629c80(&x, &y);
-            if (x == 0 && y == 0) {
-                if (!(window->field_38 & 0x10000000))
-                    window->field_48 |= 0x4000;
-                if (!(window->field_48 & 0x40000))
-                    window->FUN_006278e0(window->field_4c_result);
-                window->slid();
-            } else
-                window->FUN_00667b20(x, y);
-        }
-    }
     return 1;
 }
 
 extern "C" int __stdcall FUN_006299b0(Class_0073b1bc *window, unsigned message, int id, int param)
 {
     if (message == 0) {
-        if (window->field_48 & 0x20000)
+        if (window->field_6c & 0x20000)
             FUN_00652db0(FUN_0040b030() == 0);
         if (window->field_4c)
             *window->field_4c = id;
@@ -438,7 +353,7 @@ int Class_0073b1bc::FUN_00629520(int show)
 {
     if (field_30 == -1)
         return 0;
-    unsigned style = field_38;
+    unsigned style = field_5c;
     if (!show) {
         if (!(style & 0x10000000))
             return style & 0x10000000;
@@ -448,98 +363,42 @@ int Class_0073b1bc::FUN_00629520(int show)
             return style & 0x10000000;
         style |= 0x10000000;
     }
-    field_38 = style;
-    if (field_48 & 0x40000
-        && (!(field_48 & SLIDING) || (field_48 & SLIDING) == 0x1000000
-            || (field_48 & SLIDING) == (DWORD)(*field_1c->values(0, 3) + 3) << 24)) {
-        int step = field_38 & 0x10000000 ? 3 : *field_1c->values(0, 3) + 1;
-        field_48 = field_48 & 0xffbfff | step << 24;
-        field_1c->play_called(~field_38 >> 28 & 1);
-    } else if (field_38 & 0x10000000)
-        field_48 &= ~0x4000;
-    else if (!(field_48 & SLIDING))
-        field_48 |= 0x4000;
-    if (field_48 & 0x200000)
-        FUN_00652cd0(!(field_48 & SLIDING) && !(field_48 & 0x4000));
+    field_5c = style;
+    if (field_6c & 0x40000
+        && (!(field_6c & SLIDING) || (field_6c & SLIDING) == 0x1000000
+            || (field_6c & SLIDING) == (DWORD)(*field_1c->values(0, 3) + 3) << 24)) {
+        int step = field_5c & 0x10000000 ? 3 : *field_1c->values(0, 3) + 1;
+        field_6c = field_6c & 0xffbfff | step << 24;
+        field_1c->play_called(~field_5c >> 28 & 1);
+    } else if (field_5c & 0x10000000)
+        field_6c &= ~0x4000;
+    else if (!(field_6c & SLIDING))
+        field_6c |= 0x4000;
+    if (field_6c & 0x200000)
+        FUN_00652cd0(!(field_6c & SLIDING) && !(field_6c & 0x4000));
     FUN_0065f2c0();
-    return ~field_38 >> 28 & 1;
-}
-
-void Class_0073b1bc::FUN_00629a10(int *x, int *y, int step)
-{
-    if (field_48 & 0x80000) {
-        *x = 0;
-        if (field_1c->values(0, 3)) {
-            int share = field_1c->values(0, 3)[step + 1];
-            if (share == 0) {
-                *y = field_44 - field_20.top;
-                return;
-            }
-            if (share == 100) {
-                *y = field_40 - field_20.top;
-                return;
-            }
-            *y = (field_40 - field_44) * share / 100 - field_20.top + field_44;
-        }
-    } else {
-        *y = 0;
-        if (field_1c->values(0, 3)) {
-            int share = field_1c->found_values_freed(0, 3)[step + 1];
-            if (share == 0) {
-                *x = field_44 - field_20.left;
-                return;
-            }
-            if (share == 100) {
-                *x = field_40 - field_20.left;
-                return;
-            }
-            *x = (field_40 - field_44) * share / 100 - field_20.left + field_44;
-        }
-    }
-}
-
-void Class_0073b1bc::FUN_00629c80(int *x, int *y)
-{
-    if (field_48 & 0x80000) {
-        *x = 0;
-        *y = (field_38 & 0x10000000 ? field_40 : field_44) - field_20.top;
-    } else {
-        *x = (field_38 & 0x10000000 ? field_40 : field_44) - field_20.left;
-        *y = 0;
-    }
-    int across = *x;
-    *x = across / 10;
-    int down = *y;
-    *x = down / 10;                     // the original's mistake: y isn't divided
-    if (across < 0)
-        --*x;
-    if (across > 0)
-        ++*x;
-    if (down < 0)
-        --*y;
-    if (down > 0)
-        ++*y;
+    return ~field_5c >> 28 & 1;
 }
 
 void Class_0073b1bc::FUN_00629d30(int left, int top, int upright)
 {
     RECT place = { left, top, left + width(field_20), top + height(field_20) };
-    if (!(field_48 & 0x40000)) {
+    if (!(field_6c & 0x40000)) {
         FUN_00667b20(left - field_20.left, top - field_20.top);
         return;
     }
-    field_44 = FUN_00629e80(&place, &upright);
+    field_68 = FUN_00629e80(&place, &upright);
     if (upright)
-        field_40 = place.top;
+        field_64 = place.top;
     else
-        field_40 = place.left;
-    field_48 = field_48 & ~0x80000 | (upright ? 0x80000 : 0);
-    if (!(field_48 & 0x4000)) {
+        field_64 = place.left;
+    field_6c = field_6c & ~0x80000 | (upright ? 0x80000 : 0);
+    if (!(field_6c & 0x4000)) {
         FUN_00667b20(left - field_20.left, top - field_20.top);
         return;
     }
     FUN_00667b20(left - field_20.left, top - field_20.top);
-    FUN_00629a10(&left, &top, 0);
+    FUN_00629a10(&left, &top, 0, 0, 0);
     FUN_00667b20(left, top);
 }
 
@@ -547,14 +406,14 @@ void Class_0073b1bc::FUN_00629e30(int upright, int to, int from)
 {
     if (to != from) {
         if (upright)
-            field_48 |= 0x80000;
+            field_6c |= 0x80000;
         else
-            field_48 &= ~0x80000;
-        field_48 |= 0x40000;
-        field_40 = to;
-        field_44 = from;
+            field_6c &= ~0x80000;
+        field_6c |= 0x40000;
+        field_64 = to;
+        field_68 = from;
     } else
-        field_48 &= ~0x40000;
+        field_6c &= ~0x40000;
 }
 
 // Whether a window can slide from an edge: the panels are on one
@@ -571,20 +430,24 @@ int Class_0073b1bc::FUN_00629e80(const RECT *place, int *upright)
         least = place->bottom;
         edge = 0;
     }
-    if (is_free(1) && DAT_00a3d23c - place->top < least
-        && (*upright == -1 || *upright == 1)) {
-        least = DAT_00a3d23c - place->top;
-        edge = 1;
+    if (is_free(1)) {
+        int left = (int)DAT_009dcfc4 - place->top;
+        if (left < least && (*upright == -1 || *upright == 1)) {
+            least = left;
+            edge = 1;
+        }
     }
     if (is_free(2) && place->right < least
         && (*upright == -1 || *upright == 2)) {
         least = place->right;
         edge = 2;
     }
-    if (is_free(3) && DAT_00a3d238 - place->left < least
-        && (*upright == -1 || *upright == 3)) {
-        least = DAT_00a3d238 - place->left;
-        edge = 3;
+    if (is_free(3)) {
+        int left = (int)DAT_009dcfc8 - place->left;
+        if (left < least && (*upright == -1 || *upright == 3)) {
+            least = left;
+            edge = 3;
+        }
     }
     switch (edge) {
     case 0:
@@ -613,52 +476,53 @@ RECT Class_0073b1bc::FUN_00629fb0()
 
 int Class_0073b1bc::FUN_0062a110()
 {
-    return field_48 & 0x4000 ? -1 : field_48 & 0x3fff;
+    return field_6c & 0x4000 ? -1 : field_6c & 0x1fff;
 }
 
 int Class_0073b1bc::FUN_0062a130()
 {
-    return field_48 & 0x200000;
+    return field_6c & 0x200000;
 }
 
 Class_0073c8d0 *Class_0073b1bc::FUN_0062a1d0(int *captured)
 {
-    *captured = field_48 & 0x400000;
-    return field_50;
+    *captured = field_6c & 0x400000;
+    return field_74;
 }
 
 void Class_0073b1bc::FUN_0062a1f0(Class_0073c8d0 *child, int capture)
 {
-    HeldWindow held(field_50);
-    if (child && child == field_50) {
+    HeldWindow held(field_74);
+    if (child && child == field_74) {
         if (capture)
-            field_48 |= 0x400000;
+            field_6c |= 0x400000;
         else
-            field_48 &= ~0x400000;
-        FUN_006681b0(this, field_48 & 0x10000 ? 1 : capture);
+            field_6c &= ~0x400000;
+        FUN_006681b0(this, field_6c & 0x10000 ? 1 : capture);
     } else {
-        if (field_50)
-            field_50->FUN_005463a0_s26(0);
+        if (field_74)
+            field_74->FUN_005463a0_s26(0);
         held.set(child);
         if (child) {
             if (capture)
-                field_48 |= 0x400000;
+                field_6c |= 0x400000;
             else
-                field_48 &= ~0x400000;
-            assign_window(field_50, child);
-            FUN_006681b0(this, field_48 & 0x10000 ? 1 : capture);
-            field_50->FUN_005463a0_s26(1);
+                field_6c &= ~0x400000;
+            assign_window(field_74, child);
+            FUN_006681b0(this, field_6c & 0x10000 ? 1 : capture);
+            field_74->FUN_005463a0_s26(1);
+            LS_0066c120(field_74);
         } else {
-            if (!field_50)
+            if (!field_74)
                 return;
-            if (!(field_48 & 0x10000)) {
-                field_48 &= ~0x800000;
+            if (!(field_6c & 0x10000)) {
+                field_6c &= ~0x800000;
                 FUN_006681b0(0, 0);
             } else {
-                field_48 |= 0x800000;
+                field_6c |= 0x800000;
                 FUN_006681b0(this, 1);
             }
-            clear_slot(field_50);
+            clear_slot(field_74);
             return;
         }
     }
@@ -668,14 +532,14 @@ int Class_0073b1bc::FUN_0062a350(int focus)
 {
     HeldSlot held;
     if (!focus) {
-        if (!field_50)
+        if (!field_74)
             return 1;
-        held.copy(field_50);
+        held.copy(field_74);
         held.field_0->FUN_005463a0_s26(0);
     } else {
-        if (!field_50)
+        if (!field_74)
             return 1;
-        held.copy(field_50);
+        held.copy(field_74);
         held.field_0->FUN_005463a0_s26(1);
     }
     return 1;
@@ -685,9 +549,9 @@ int Class_0073b1bc::FUN_0062a350(int focus)
 // unless the window slides
 #define HAND_ON(slot)                                                           \
     HeldSlot held;                                                            \
-    if (!(field_48 & SLIDING)) {                                                \
-        held.copy(field_50);                                                    \
-        if (held.field_0 && field_48 & 0x400000                                 \
+    if (!(field_6c & SLIDING)) {                                                \
+        held.copy(field_74);                                                    \
+        if (held.field_0 && field_6c & 0x400000                                 \
             || (held.set(FUN_00667ca0(x, y)), held.field_0))                    \
             return held.field_0->slot(x, y, keys);                              \
     }
@@ -696,7 +560,7 @@ int Class_0073b1bc::FUN_0062a3b0(int x, int y, int keys)
 {
     HAND_ON(FUN_00667c90_s17)
     if (!FUN_0062aff0(WM_LBUTTONDOWN, 0, MAKELPARAM(x, y))) {
-        field_48 |= 0x800000;
+        field_6c |= 0x800000;
         FUN_005e4480(0, 0);
         return 0;
     }
@@ -718,7 +582,7 @@ int Class_0073b1bc::FUN_0062a5d0(int x, int y, int keys)
 {
     HAND_ON(FUN_00667c90_s19)
     if (!FUN_0062aff0(WM_RBUTTONDOWN, 0, MAKELPARAM(x, y))) {
-        field_48 |= 0x800000;
+        field_6c |= 0x800000;
         FUN_005e4480(0, 0);
         return 0;
     }
@@ -756,21 +620,21 @@ int Class_0073b1bc::FUN_0062a9f0(int x, int y, unsigned keys)
 {
     HAND_ON(FUN_00667c90)
     FUN_0062aff0(WM_MOUSEMOVE, 0, MAKELPARAM(x, y));
-    return 1;
+    return -1;
 }
 
 int Class_0073b1bc::FUN_0062aad0(int key, int b)
 {
     HeldSlot held;
-    if (!(field_48 & SLIDING) && !(key & 0x3000000)) {
-        held.copy(field_50);
+    if (!(field_6c & SLIDING) && !(key & 0x3000000)) {
+        held.copy(field_74);
         if (held.field_0)
             return held.field_0->FUN_00630160(key, b);
     }
-    if (!(field_48 & SLIDING) && FUN_0062aca0(tolower(key >> 8 & 0xffff)))
+    if (!(field_6c & SLIDING) && FUN_0062aca0(tolower(key >> 8 & 0xffff)))
         return 1;
     if (!FUN_0062aff0(WM_KEYDOWN, 0, key)) {
-        field_48 |= 0x800000;
+        field_6c |= 0x800000;
         FUN_006681b0(0, 0);
         return 0;
     }
@@ -780,8 +644,8 @@ int Class_0073b1bc::FUN_0062aad0(int key, int b)
 int Class_0073b1bc::FUN_0062abe0(int key, int b)
 {
     HeldSlot held;
-    if (!(field_48 & SLIDING)) {
-        held.copy(field_50);
+    if (!(field_6c & SLIDING)) {
+        held.copy(field_74);
         if (held.field_0)
             return held.field_0->FUN_00630160_s24(key, b);
     }
@@ -797,8 +661,8 @@ int Class_0073b1bc::FUN_0062aca0(int id)
 {
     HeldSlot child;
     if (id)
-        for (int i = field_54.field_8 - 1; i >= 0; i--) {
-            child.copy(field_54.field_4[i]);
+        for (int i = field_78.field_8 - 1; i >= 0; i--) {
+            child.copy(field_78.field_4[i]);
             if (((Class_0073badc *)child.field_0)->FUN_005463a0_s35(id))
                 return 1;
         }
@@ -813,8 +677,8 @@ int Class_0073b1bc::FUN_0062ad30(DWORD ticks)
 Class_0073c8d0 *Class_0073b1bc::FUN_0062ad50(int x, int y)
 {
     HeldSlot found;
-    for (int i = field_54.field_8 - 1; i >= 0; i--) {
-        found.set(field_54.field_4[i]->FUN_00667ca0(x, y));
+    for (int i = field_78.field_8 - 1; i >= 0; i--) {
+        found.set(field_78.field_4[i]->FUN_00667ca0(x, y));
         if (found.field_0)
             return found.field_0;
     }

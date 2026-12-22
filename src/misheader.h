@@ -15,7 +15,7 @@ public:
     struct Start {
         BYTE field_0;                   // x, from the left edge: GetStartingPointX's
         BYTE field_1;                   // y, from the top edge: GetStartingPointY's
-        BYTE unknown_2[2];
+        BYTE unknown_02[2];
         DWORD field_4;                  // bit 0: the point is set and there's a player;
                                         // bits 2-3: its race (0x468060)
     };

@@ -15,6 +15,7 @@ class Class_00732cc0;
 
 // A string read from a stream, into a buffer of its own
 extern "C" Class_0073d078 *__stdcall FUN_006ff0e0(Class_0073d078 *stream, Type_006fe590 *out);
+extern "C" Class_0073d078 *__stdcall LS_00716a40(Class_0073d078 *stream, LSType_00715ff0 *out);
 
 // (src/paramfile.cpp reads with them too)
 // A field read and written as its bytes, a text with its length ahead (0
@@ -35,6 +36,17 @@ __forceinline void write_text(Class_0073d078 *stream, const char *text)
         write(stream, length);
         if (length)
             stream->FUN_006f4990(text, length);
+    } else
+        write(stream, 0);
+}
+
+__forceinline void write_text(Class_0073d078 *stream, const WCHAR *text)
+{
+    if (text) {
+        int length = wcslen(text);
+        write(stream, length);
+        if (length)
+            stream->FUN_006f4990(text, length * sizeof *text);
     } else
         write(stream, 0);
 }
@@ -102,7 +114,7 @@ struct Type_004b9770 {
     int field_4;                        // the shield's (Class_00732cc0's +0x18)
     GUID field_8;
     Place field_18[4];
-    Type_006fe590 field_68;             // its name
+    LSType_00715ff0 field_68;             // its name
     int field_6c;                       // 0 from a record; the constructor leaves it
 };
 
@@ -178,7 +190,7 @@ public:
                                         // (0x577000 reads the entry through it)
     unsigned field_c;                   // bits: 0x20 made in a building of kind
                                         // 5, 2 in one of kind 7, neither in one
-                                        // of kind 6 or 0x20 (0x57b690)
+                                        // of kind 6 or 0x21 (0x57b690)
     int field_10;                       // the sums of its entries' +0x14 and +0x10
     int field_14;                       // (0x52b1d0): its shield's cost in +0x14 too
     int field_18;                       // its shield: which of the entry's shields'
@@ -190,12 +202,19 @@ public:
         int field_0;                    // the equipment in the place: its entry, or -1
         int field_4;                    // and what's in the equipment's own place
     } field_2c[4];
-    Type_006fe590 field_4c;             // its name
+    LSType_00715ff0 field_4c;           // its name
 };
 
 // A name put together of a record's entries' (0x52b650) or a design's
 // (0x52baf0), through the language table (not decompiled)
-extern "C" Type_006fe590 *__stdcall FUN_0052b650(Type_006fe590 *out, const Class_00732cc0 *record);
-extern "C" Type_006fe590 *__stdcall FUN_0052baf0(Type_006fe590 *out, const Type_004b9770 *design);
+extern "C" LSType_00715ff0 *__stdcall FUN_0052b650(LSType_00715ff0 *out, const Class_00732cc0 *record);
+extern "C" LSType_00715ff0 *__stdcall FUN_0052baf0(LSType_00715ff0 *out, const Type_004b9770 *design);
+
+// Whether a record makes a design, its script and its name with it
+static __forceinline int makes(Class_00732cc0 *record, const Type_004b9770 &design)
+{
+    return record->FUN_004b9700(&design) && record->field_1c == design.field_8
+        && record->field_4c.is(design.field_68.chars());
+}
 
 #endif

@@ -88,10 +88,10 @@ public:
 // The slots are written by tools/vtable.py (00730f90 0073d138)
 class Class_00730f90 : public Class_0073d138 {
 public:
-    virtual int FUN_0047cfa0();
+    virtual void FUN_0047cfa0();        // a game begins
     virtual int FUN_0047e0b0(int a);
     virtual void FUN_0047d950(Class_0073a940 *level);  // a level shown first: its part's
-    virtual int FUN_0047d9a0(Class_0073a940 *level, int b);  // and one destroyed
+    virtual void FUN_0047d9a0(Class_0073a940 *level, int b);  // and one destroyed
     virtual int FUN_00482ac0(Class_00730aec *object);  // the cursor's number
                                                 // over an object, and over a tile
     virtual int FUN_004827c0(int x, int y);
@@ -109,16 +109,28 @@ public:
     virtual int FUN_004882c0(int a, int b);
     virtual int FUN_0048a3a0(Class_0073b1bc *window, unsigned message, int id, int param);
                                         // the procedure of the game's windows (0x654da0)
-    virtual int FUN_00481a20();  // arguments unknown
-    virtual int FUN_004834d0(int a, int b);
+    virtual void FUN_00481a20();        // the cursors, by what's selected
+    // What's shown and selected of a level, by index, or -1 for all, forgotten;
+    // pages: the panel's pages emptied too
+    virtual void FUN_004834d0(int index, int pages);
     virtual void FUN_00488d60(Held<Class_00730aec> object);   // the left button on an object
     virtual void FUN_004889f0(int x, int y);    // and on a tile
-    virtual int FUN_004834c0();
+    virtual void FUN_004834c0();
     virtual int FUN_00481e10(Class_00730aec *object);
     virtual int FUN_00481c60(int x, int y);
     virtual class Class_0073ca8c *FUN_0048a390();     // the menu on the bar
 
+    static const Vftable vftable;
+
     Class_00730f90 *FUN_0047b4b0();     // the constructor
+    void FUN_0047bbd0();                // the destructor
+    Class_00730f90 *FUN_0047ba20(unsigned flags);   // slot 3: the deleting destructor
+    void FUN_0047c130();                // a game loaded: its menu, and the files forgotten
+    int FUN_0047c300(Class_0073d078 *stream);   // slot 1: read
+    int FUN_0047c790(Class_0073d078 *stream);   // slot 2: written
+    Class_0072b6fc *FUN_0047edd0();     // the one vehicle selected, or 0
+    void FUN_0048a8d0();                // the panel brought up to date
+    void FUN_0048b4b0(int x, int y, int layer);     // the view brought to a tile
 
     // Text to the console in a level: SetConsoleText2's, and with a colour,
     // SetConsoleTextCol2's
@@ -127,13 +139,14 @@ public:
     // number: 0 allied, 1 neutral, 2 enemies, 3 an alliance offered, 4 one
     // refused (as src/diplomacy.cpp passes them)
     void FUN_0048f790(int number, int other, int change);
-    void FUN_0048e460(Class_0073a940 *level, const char *text);
-    void FUN_0048e840(Class_0073a940 *level, int colour, const char *text);
-    void FUN_004900c0(Type_006fe590 *out);      // the question whether the mission ends
+    void FUN_0048e460(Class_0073a940 *level, const WCHAR *text);
+    void FUN_0048e840(Class_0073a940 *level, int colour, const WCHAR *text);
+    void FUN_004900c0(LSType_00715ff0 *out);      // the question whether the mission ends
     Class_00733b90 *FUN_0047e0a0();     // a player's part, its +8: 0x5884b0 acts for it alone
     void FUN_00489990(const Type_006fe590 &text);   // 0x5723f0's
-    void FUN_0048e690(Class_0073a940 *level, const Type_006fe590 &text);    // SetConsoleText's
-    void FUN_0048e990(Class_0073a940 *level, int colour, const Type_006fe590 &text);  // SetConsoleTextCol's
+    void FUN_0048e690(Class_0073a940 *level, const LSType_00715ff0 &text); // SetConsoleText's
+    void FUN_0048e990(Class_0073a940 *level, int colour, const LSType_00715ff0 &text);
+        // SetConsoleTextCol's
     void FUN_004895e0(Class_00733594 *unit, Class_0073d150 *object);   // 0x4c6130's
     int FUN_0047fe50(Class_0073d150 *object);       // 0x5b55a0's, with its flag set
     int FUN_0047fe00(Class_0073d150 *object);       // 0x5b55a0's, with it clear
@@ -182,46 +195,54 @@ public:
     void FUN_0047efc0();                // what the tick's update does each 15 ticks:
     void FUN_0047f3e0();
     void FUN_0047e970();
-    void FUN_0047fa20();                // the levels in +0x2d0 brought up to date
+    void FUN_0047fa20();                // the levels in +0x324 brought up to date
     void FUN_004939c0();                // the player's files sent to the other machines
     void FUN_0047d370();                // the game shown: a player's files given to it
     int cursor(int index);              // inline: a cursor,
     Class_0073d150 *only();             // and the one selected, 0 for none or several
+    Class_0072b6fc *own_building();     // the building of its own that is, or 0
     int FUN_0047f640();                 // whether the first is the player's and takes orders
     void FUN_00489e10(int a);
     void FUN_00489f80(int a, int b, int c);     // what the interface shows of it, again
     Class_00731024 *FUN_0048de70();     // the commands it can be given
-    void FUN_0047f9e0(Class_00730aec *object);  // the object's level's bit in +0x2d4 set
+    void FUN_0047f9e0(Class_00730aec *object);  // the object's level's bit in +0x328 set
 
     // An item of a page pressed (src/pages.cpp)
-    void FUN_0048bc80(Class_0073d150 *object, int a, int ctrl, int shift);  // selected
-    void FUN_0048bea0(Class_0073d150 *object);
+    void FUN_0048bc80(Class_0073d150 *object, int a, int ctrl, int shift,
+                      int anothers);    // selected; another player's too, if it's seen
+    void FUN_0048bea0(Class_0073d150 *object, int anothers);    // looked at
     void FUN_0048c030(int index, int a, int ctrl);  // a unit with a list, by its place
     void FUN_0048c1b0(int index);
     void FUN_0048c410(int id);          // a building chosen to be put somewhere
     void FUN_0048c550(int id);
     void FUN_0048c900(Type_0047ae00 *command, int index);
+    void FUN_0048b1c0(int place);       // one of those selected, by its place, alone
+    void FUN_0048b5c0(int place);       // it's looked at,
+    void FUN_0048b820();                // and the first one
+    void FUN_0048c620(int order);       // where an order of the first one's queue goes
+    int is_alone(Class_0073d150 *object);   // inline: whether it's all that's selected
+    void leave_order();                 // and what 0x48d2d0 does, without what follows
 
     // The interface's windows and panels
     void close_window();                // as 0x483400, inline (src/interface.cpp)
-    void FUN_00483400();                // the window at +0x334 closed, while +0x340 is above 0
+    void FUN_00483400();                // the window at +0x388 closed, while +0x394 is above 0
     void FUN_0048ba50();                // the first tab chosen, while the panel's shown
     void FUN_0048ba70(int tab);         // a tab chosen
     void FUN_0048d2d0();                // the drag or the order's place no longer shown
-    void FUN_0048f220(int hour, int minute, Type_006fe590 *out);    // a time, as text
-    void FUN_0048ea80(int strength, int x, int y, Type_006fe590 *out);     // and a wind
+    void FUN_0048f220(int hour, int minute, LSType_00715ff0 *out);    // a time, as text
+    void FUN_0048ea80(int strength, int x, int y, LSType_00715ff0 *out);     // and a wind
     void FUN_0048f360();                // the money shown again: it's unknown,
     void FUN_0048f370();                // and now
     void FUN_0048f4d0(int resumed);     // the game let go on, or a dialog brought up to date
     void FUN_0048f560(int paused, int a);   // the pause shown in the console's place
     void FUN_00494900(int a);           // the same while it's paused
     void FUN_00490d60();                // what the panel shows of the weather and the time again
-    void FUN_00490f90();                // the voices in +0x344 found
+    void FUN_00490f90();                // the voices in +0x398 found
     int FUN_00490300(int group);        // the group a building's vehicles of the kind the mouse
                                         // is over go to: 0 without one
     void FUN_006c58d0();                // the screen made in the state 3 (0x64f0f0)
     int FUN_00483d00(int key, int pressed);     // a key's command, given
-    int FUN_00483e00(int command, int pressed, int a);
+    void FUN_00483e00(int command, int pressed, int a);
     void FUN_00486e40();                // the next tab,
     void FUN_00486f30();                // and the labs' panel's
     void FUN_004891f0(int keys);
@@ -244,11 +265,38 @@ public:
     void FUN_00484c40();                // the three dialogs' commands
     void FUN_00484e20(int a);
     void FUN_00485360();
+    void FUN_004855d0();                // the allies' dialog, in a game of one level
+    void FUN_00485740();                // money given: with 0 to those selected's owner's allies,
+    void FUN_004858a0();                // and with 1
+    // Where the view goes
+    void FUN_00485a20();                // where the building selected sends what it makes
+    void FUN_00485c70();                // the last places something happened, one after another
+    void FUN_00485f70();                // the unit selected followed, or no longer
+    void FUN_0048b330(Class_0073d150 *object);  // to an object,
+    void LS_00488a20(int number);       // where the view is, kept,
+    void LS_00488d00(int number);       // and gone back to
+    void LS_00488e90();                 // the player's next unit
+    void LS_004891d0();                 // where the first transporter selected takes things from,
+    void LS_00489400();                 // and where it puts them
+    // The groups, by number: made of what's selected, and selected
+    void FUN_00486720(int group);
+    void FUN_00486b40(int group);
+    // A building of a kind (FUN_004876f0's) chosen to be put somewhere
+    void FUN_00487550(int kind, int second);
 
     // The commands (src/orders.cpp): one given to what's selected, or sent
     // to the machines of a game of several, with the objects it's for (0:
     // what's selected)
     void FUN_00491770(Class_0072dd94 *command, Class_0072b384 *objects);
+    // Commands given to what's selected
+    void LS_00490140(BYTE a);           // 0x163, and nothing chosen for the next click
+    void LS_004901b0(BYTE a);           // 0x164
+    void LS_00490220();                 // 0x165
+    void FUN_0048af30(int on);          // 0x11a, or 0x11b as it's off again
+    void FUN_0048b010(int on);          // 0x11d, or 0x11e
+    void LS_00487cb0();                 // the buildings' tab chosen, if it has a page
+    void LS_00487cd0();                 // the units with lists',
+    void LS_00487cf0();                 // the vehicles'
     int FUN_00491f80(BYTE **out, Class_0072dd94 *command, Class_0072b384 *objects);     // encoded:
                                         // how many bytes
     BYTE FUN_00492340(Type_00491420 *last, Type_00491420 *changed);     // what's selected
@@ -269,7 +317,7 @@ public:
     void FUN_00493d70(const BYTE *message, int size, int player);   // a player's files' ids
     // The ids two dialogs show and what they're called: in a game of several
     // machines something was to be done with them, and nothing is
-    void FUN_00494000(Class_007309d0 *ids, class Class_007309e0 *names);
+    void FUN_00494000(Class_007309d0 *ids, class LSClass_0074facc *names);
     void FUN_00494020(Class_007309d0 *ids, class Class_007309e0 *names, class Class_0072b6a0 *kinds);
     void FUN_00494930(int split, int *numbers, int count);     // the numbers' low words put
                                         // before their high ones, or back
@@ -280,8 +328,8 @@ public:
     void FUN_00489cf0();                // 0xf6
     void FUN_00489d50();                // 0xf7
     void FUN_00489db0();                // 0xf4
-    void FUN_0048b0f0();                // 0xf7, while +0x238 is set
-    void FUN_0048b160();                // 0xf4, and +0x238 cleared
+    void FUN_0048b0f0();                // 0xf7, while +0x28c is set
+    void FUN_0048b160();                // 0xf4, and +0x28c cleared
     void FUN_0048d330(int item);        // 0x116: a research item queued
     void FUN_0048d390(int item);        // 0x117
     void FUN_0048d3f0(int item);        // 0x118
@@ -314,83 +362,85 @@ public:
     Type_005381f0 field_3c;
     Class_00731034 field_e8;            // buildings and the groups their vehicles go to
     Class_0072eaac field_fc;            // the cursors: a number for each of what's under the mouse
-    unsigned field_1cc;                 // a tick: 10000 before the start at first
-    int field_1d0;
-    BYTE field_1d4;                     // what the mouse is doing: 0 nothing, 1 to 4
-    BYTE field_1d5;
-    BYTE unknown_1d6[2];
-    int field_1d8;
-    int field_1dc;
-    BYTE field_1e0;
-    BYTE unknown_1e1[3];
-    int field_1e4;                      // the command a click gives; 2 at first
-    int field_1e8;
-    int field_1ec;
-    int field_1f0;                      // -1 at first
-    int field_1f4;                      // a tile, or -1
-    int field_1f8;
-    Type_004127b0 field_1fc;            // where a drag began
-    Type_004127b0 field_202;            // and where it is
+    unsigned field_1fc;                 // a tick: 10000 before the start at first
+    int field_200;
+    BYTE field_204;                     // what the mouse is doing: 0 nothing, 1 to 4
+    BYTE field_205;
+    BYTE unknown_206[2];
     int field_208;
     int field_20c;
-    Class_00731024 field_210;           // the commands what's selected can be given
+    BYTE field_210;
+    BYTE unknown_211[3];
+    int field_214;                      // the command a click gives; 2 at first
+    int field_218;
+    int field_21c;
+    int field_220;                      // -1 at first
+    int field_224;                      // a tile, or -1
     int field_228;
-    int field_22c;
-    int field_230;                      // 15 at first
-    int field_234;
-    BYTE field_238;                     // the vehicles held (1) or their orders kept (2): the
-                                        // orders 0xf2 and 0xf5; 0 neither
-    BYTE unknown_239[3];
+    Type_004127b0 field_22c;            // where a drag began
+    Type_004127b0 field_232;            // and where it is
+    int field_238;
     int field_23c;
-    int field_240;
-    Type_004127b0 field_244;            // its third word 0xffff at first
-    BYTE unknown_24a[2];
-    int field_24c;                      // -1 at first
-    Class_00735100 field_250;
-    Type_006fe590 field_278[4];         // the console's text, by level
-    Class_00732ca4 field_288;
-    Class_0073d150 *field_2cc;          // held
-    unsigned field_2d0;                 // levels, by bit
-    int field_2d4;
-    int field_2d8;                      // -1 at first
-    int field_2dc;
-    int field_2e0;                      // while set, Defeat says nothing of other players
-    int field_2e4;                      // -1 at first
-    Class_0073b1bc *field_2e8;          // the dialog shown, held
-    class Class_0073ca8c *field_2ec;    // the menu on the bar, or 0
-    Class_00733ce4 *field_2f0;          // the panel's pages, held: of what's selected,
-    Class_00733ed4 *field_2f4;          // of what can be built,
-    Class_00733fdc *field_2f8;          // of the buildings,
-    Class_007340e4 *field_2fc;          // of the units with lists,
-    Class_007341ec *field_300;          // of the vehicles
-    int field_304[5];                   // and their tabs, by index
-    int field_318;                      // the money shown, -1 for none
-    int field_31c;
-    unsigned field_320;                 // the weather shown, 0x80000000 for none
-    unsigned field_324;
-    unsigned field_328;
-    Type_006fe590 field_32c;
-    BYTE field_330;                     // the time shown, 0xff for none
-    BYTE field_331;
-    BYTE unknown_332[2];
-    Class_007310a8 *field_334;          // a building's tip, held
-    int field_338;
-    int field_33c;
-    int field_340;                      // above 0 while +0x334's is shown
-    Class_00731014 field_344;           // the voices of what's on the map (0x490f90)
-    int field_358;
-    int field_35c;
-    Type_00491420 field_360;            // what the last command sent named (0x491f80),
-    Type_00491420 field_36c;
-    Type_00491420 field_378;            // and what this machine's last did
-    BYTE *field_384;                    // commands waiting to be sent,
-    int field_388;                      // and how many bytes
-    BYTE *field_38c;                    // a command encoded,
-    int field_390;                      // and how many bytes there's room for
-    Type_00491420 field_394[16];        // the objects its last command was for, by player
-    Type_00455890 field_454;            // and those a message's is for
-    Type_00493d70 field_458[16];        // and the players' files, by player
-    int field_818;                      // while set, a command given goes to the others in a
+    Class_00731024 field_240;           // the commands what's selected can be given
+    LSClass_0074c954 field_258;
+    int field_26c[4];                 // -1 at first
+    int field_27c;
+    int field_280;
+    int field_284;                      // 15 at first
+    int field_288;
+    BYTE field_28c;                     // the vehicles held (1) or their orders kept (2): the
+                                        // orders 0xf2 and 0xf5; 0 neither
+    BYTE unknown_28d[3];
+    int field_290;
+    int field_294;
+    Type_004127b0 field_298;            // its third word 0xffff at first
+    BYTE unknown_29e[2];
+    int field_2a0;                      // -1 at first
+    Class_00735100 field_2a4;
+    LSType_00715ff0 field_2cc[4];       // the console's text, by level
+    Class_00732ca4 field_2dc;
+    Class_0073d150 *field_320;          // held
+    unsigned field_324;                 // levels, by bit
+    int field_328;
+    int field_32c;                      // -1 at first
+    int field_330;
+    int field_334;                      // while set, Defeat says nothing of other players
+    int field_338;                      // -1 at first
+    Class_0073b1bc *field_33c;          // the dialog shown, held
+    class Class_0073ca8c *field_340;    // the menu on the bar, or 0
+    Class_00733ce4 *field_344;          // the panel's pages, held: of what's selected,
+    Class_00733ed4 *field_348;          // of what can be built,
+    Class_00733fdc *field_34c;          // of the buildings,
+    Class_007340e4 *field_350;          // of the units with lists,
+    Class_007341ec *field_354;          // of the vehicles
+    int field_358[5];                   // and their tabs, by index
+    int field_36c;                      // the money shown, -1 for none
+    int field_370;
+    unsigned field_374;                 // the weather shown, 0x80000000 for none
+    unsigned field_378;
+    unsigned field_37c;
+    LSType_00715ff0 field_380;
+    BYTE field_384;                     // the time shown, 0xff for none
+    BYTE field_385;
+    BYTE unknown_386[2];
+    Class_007310a8 *field_388;          // a building's tip, held
+    int field_38c;
+    int field_390;
+    int field_394;                      // above 0 while +0x388's is shown
+    Class_00731014 field_398;           // the voices of what's on the map (0x490f90)
+    int field_3ac;
+    int field_3b0;
+    Type_00491420 field_3b4;            // what the last command sent named (0x491f80),
+    Type_00491420 field_3c0;
+    Type_00491420 field_3cc;            // and what this machine's last did
+    BYTE *field_3d8;                    // commands waiting to be sent,
+    int field_3dc;                      // and how many bytes
+    BYTE *field_3e0;                    // a command encoded,
+    int field_3e4;                      // and how many bytes there's room for
+    Type_00491420 field_3e8[16];        // the objects its last command was for, by player
+    Type_00455890 field_4a8;            // and those a message's is for
+    Type_00493d70 field_4ac[16];        // and the players' files, by player
+    int field_86c;                      // while set, a command given goes to the others in a
                                         // game of several machines
 };
 

@@ -49,6 +49,11 @@ SCRATCH = STACK[0] + 0x100      # for loading and storing st0
 ITSELF = STUBS[0] + 0x800       # a function's calls to itself, stood in for as the others
 CODE_FLD = STUBS[0] + 0x100
 CODE_FSTP = STUBS[0] + 0x110
+# imports that only compute, run as code of ours that does the same: __stdcall,
+# the length, 0 for a null pointer. (mov ecx, [esp+4]; xor eax, eax; test ecx, ecx;
+# jz end; next: cmp [ecx+eax(*2)], 0; jz end; inc eax; jmp next; end: ret 4)
+COMPUTED = {"lstrlenA": (STUBS[0] + 0x200, bytes.fromhex("8b4c240433c085c97409803c0100740340ebf7c20400")),
+            "lstrlenW": (STUBS[0] + 0x220, bytes.fromhex("8b4c240433c085c9740a66833c4100740340ebf6c20400"))}
 
 UNKNOWN, POINTER, CODE, FLOAT = range(4)
 # shapes made beforehand
@@ -95,6 +100,7 @@ class Layout:
         self.seen: set[Kind] = set()
         self.limits = SHORT
         self.hints: list[Hint] = []
+        self.stub_names: dict[int, str] = {}  # the imports' stubs
         # by call target: (argument, -1 ecx, None an address; + this; values)
         self.outputs: dict[int, list[tuple[int | None, int, list[int]]]] = {}
         self.hinted: dict[Kind, Hint | None] = {}
@@ -131,8 +137,11 @@ class Layout:
         if shape == REGS:
             return ("ecx", "edx")[off]
         if shape == RETS:
-            what = off % 16
-            return f"{off // 16:08x}()" + (f".out{what - 2}" if what else "")
+            what, k = off % 16, (off // 16 - CODES) // 16
+            # a call by a pointer: where the pointer is, not the stub made up for it
+            target = self.path(self.code_kinds[k]) if 0 <= k < len(self.code_kinds) else \
+                self.stub_names.get(off // 16, f"{off // 16:08x}")
+            return f"{target}()" + (f".out{what - 2}" if what else "")
         return f"[{self.names[shape]}{'+' if off >= 0 else '-'}{abs(off):x}]"
 
     def kind_of(self, addr: int) -> Kind:
@@ -288,8 +297,13 @@ class Image:
         self.data = data                    # the initialized part of .data
         self.starts = starts                # where functions start
         self.variables = variables or set()     # .data's dwords that the game changes
+        self.hinted: set[int] = set()           # and those the function's hints give values
         self.slots = {a: IMPORTS + 16 * i for i, a in enumerate(sorted(imports))}
         self.stub_names = {IMPORTS + 16 * i: imports[a] for i, a in enumerate(sorted(imports))}
+        for a, name in imports.items():
+            if name in COMPUTED:
+                self.slots[a] = COMPUTED[name][0]
+                self.stub_names[COMPUTED[name][0]] = name
         self.bytes = {r[0]: read(r[0], r[1] - r[0]).ljust(r[1] - r[0], b"\0") for r in (text, fixed, data)}
 
     def real(self, addr: int) -> int | None:
@@ -302,7 +316,7 @@ class Image:
         for lo, hi in (self.text, self.fixed, self.data):
             if lo <= addr < hi:
                 v = int.from_bytes(self.bytes[lo][addr - lo:addr - lo + 4], "little")
-                if lo == self.data[0] and addr & ~3 in self.variables and not self.text[0] <= v < self.text[1]:
+                if lo == self.data[0] and (addr & ~3 in self.variables or addr & ~3 in self.hinted) and not self.text[0] <= v < self.text[1]:
                     return None         # but a function's address there stays
                 return v
         return None
@@ -416,6 +430,8 @@ class Side:
         uc.mem_write(STUBS[0], b"\xF4" * (STUBS[1] - STUBS[0]))
         uc.mem_write(CODE_FLD, b"\xDD\x05" + struct.pack("<I", SCRATCH) + b"\xF4")
         uc.mem_write(CODE_FSTP, b"\xDD\x1D" + struct.pack("<I", SCRATCH) + b"\xF4")
+        for at, code in COMPUTED.values():
+            uc.mem_write(at, code)
         uc.mem_map(STACK[0], STACK[1] - STACK[0], rw)
         uc.mem_map(HEAP[0], HEAP[1] - HEAP[0], rw)
         for a, b in self.code:
