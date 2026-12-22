@@ -55,8 +55,14 @@
 004c9fb0	004caa10	func	the instructions 65% alike, and 3 of the calls of it in paired functions
 004ce120	004ce750	func	its place in Class_00730f90::FUN_0048f370, which matches
 004cf960	004cfd60	func	its place in EnableSendingToBase, which matches
+004d0190	004d0510	func	its place among Class_00733b90's methods and what it does
+004d02c0	004d0610	func	its place among Class_00733b90 methods and what it does
+004d03f0	004d0710	func	its place among Class_00733b90 methods and what it does
+004d0520	004d0800	func	its place among Class_00733b90 methods and what it does
 004d1fd0	004d2b70	func	the instructions 97% alike, and 2 of the calls of it in paired functions
+004f0c90	004f02e0	func	its caller and its first tests, field by field
 004f1ae0	004f1a00	func	its place in Class_00730f90::FUN_00489820, which matches
+004f2300	004f2260	func	the slot of Class_007341ec and the constants it returns
 005271d0	00528b70	func	the instructions 81% alike, and 1 of the calls of it in paired functions
 005273f0	00528d70	func	the instructions 94% alike, and 1 of the calls of it in paired functions
 005277b0	005290b0	func	the instructions 100% alike, and 1 of the calls of it in paired functions

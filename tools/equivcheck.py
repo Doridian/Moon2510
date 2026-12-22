@@ -53,7 +53,7 @@ REL32 = 0x14
 RUN = ("_ftol", "_alldiv", "_allmul", "_allshl", "_allshr", "_aullshr", "_aulldiv", "_allrem", "_aullrem",
        "strchr", "strncpy", "strstr", "strncat", "memchr", "strrchr", "strlen", "memset", "strcmp",
        "strncmp", "memcpy", "memmove", "memcmp", "strcpy", "strcat", "_chkstk", "_alloca_probe",
-       "toupper", "tolower")
+       "toupper", "tolower", "wcschr", "wcscmp", "wcslen", "wcsncpy")
 
 
 class CantRun(Exception):

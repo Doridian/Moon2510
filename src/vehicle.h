@@ -355,7 +355,7 @@ public:
     int FUN_005323b0();                 // 364: a tick of its action
     void FUN_005326d0();                // 365: the action asked for taken up
     void FUN_005328f0();                // 366: stopped, as its script is
-    void FUN_005329b0();                // 363: every 12th time, it looks around it
+    int FUN_005329b0();                 // 363: every 12th time, it looks around it
     void FUN_00532ca0();                // 354: what's laid around it seen by its players
     WORD FUN_00533da0();                // 58 and 59: its ammunition with its weapons',
     WORD FUN_00533dc0();                // and the most

@@ -30,6 +30,7 @@ public:
 class Class_0073ae40 : public OwnedArray<Class_0073ae70> {
 public:
     void FUN_0063b300(int size, int grow, int release);     // MFC's SetSize
+    void LS_0067dcf0();                 // the destructor
 
     static const Vftable vftable;
 };
@@ -62,8 +63,6 @@ struct Type_0065de70 {
     int LS_006700c0(DWORD character);   // another texture, for this one and those after it
     // Characters drawn by Windows: into their textures, or these pixels, so many across
     int LS_00670290(DWORD first, DWORD last, DWORD *pixels, int across);
-
-    void LS_0067dcf0();                 // the destructor
 
     // How far the shadow is, either way
     __forceinline static char size(char offset) { return offset < 0 ? -offset : offset; }
@@ -129,9 +128,14 @@ class Class_0073c0b0 : public Class_0073c02c {      // a progress bar's
 public:
     Class_0073c0b0 *FUN_00630e30(unsigned flags);   // slot 0: the deleting destructor
 
+    int LS_0063e1b0(const RECT *place, Class_0073c898 *look, Class_0073c8d0 *control, int upright,
+                    float share);       // made: that much of it is drawn
+    int LS_0063e270(Class_0073c8bc *made, const Class_0073c8bc *of);    // slot 16
+
     static const Vftable vftable;
 
-    BYTE unknown_5c[8];
+    float field_5c;                     // how much of its piece is shown
+    int field_60;                       // whether that's its height
 };
 
 class Class_0073c1e8 : public Class_0073c02c {      // the corner between two scroll bars
@@ -300,7 +304,7 @@ public:
     void FUN_00630c60(int low, int high);       // its range set
     void FUN_00630d40(int value);               // its value set
 
-    void fill(float share);
+    void LS_0063e080(float share);      // the full part made again, that much of the bar
 
     // Shown, with a value of a most, or hidden without a most
     __forceinline void show(int value, int most)
@@ -640,6 +644,7 @@ class Class_0073ba34 : public Class_0073badc {
 public:
     Class_0073ba34 *FUN_0062bd00(unsigned flags);   // slot 0: the deleting destructor
     __forceinline void construct_text();
+    Class_0073ba34 *LS_006384e0();      // the constructor
     int FUN_0062b940(const WCHAR *text, unsigned flags, const RECT *rect, Class_0073c898 *look,
                      Class_0073c8d0 *window, int id, unsigned where);   // made
     __forceinline int set_and_make(const WCHAR *text, unsigned flags, const RECT *rect,
@@ -780,6 +785,11 @@ public:
     Class_0073b264 *FUN_0062c570();     // the constructor
     int FUN_0062c660(const WCHAR *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
                      int id, Class_0073c898 *look);     // made
+    // Lost Souls' has one more, bits field_64 starts with, and one without them, which calls it
+    int FUN_0062c660(const WCHAR *text, unsigned flags, unsigned bits, const RECT *rect,
+                     Class_0073c8d0 *window, int id, Class_0073c898 *look);
+    int LS_00639810(const WCHAR *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
+                    int id, Class_0073c898 *look);
     int LS_00639730(const char *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
                     int id, Class_0073c898 *look);      // the same, from a text of bytes
     Class_0073b264 *FUN_0062f570(unsigned flags);   // slot 0: the deleting destructor
@@ -811,12 +821,71 @@ public:
     int FUN_0062df00(int key, int b);               // slot 23
     int FUN_0062df20(int key, int b);               // slot 24
     int FUN_0062df50(int key);                      // slot 35
+    unsigned FUN_0062e150(int enable);              // slot 40
 
     static const Vftable vftable;
 
     Class_0073b264 *field_6c;           // a button in it, counted
     Class_0073c8d0 *field_70[4];        // its parts, counted
     int field_80;                       // its key, or -1
+};
+
+// A mesh drawn with a button's (0x28 bytes)
+class LSClass_007595ac : public Class_0073d168 {
+public:
+    LSClass_007595ac *LS_0063c580(unsigned flags);  // slot 0: the deleting destructor
+
+    static const Vftable vftable;
+
+    Class_0073ae94 *field_8;
+    float field_c;                      // where it is, or how it's turned
+    float field_10;
+    float field_14;
+    float field_18;
+    float field_1c;
+    float field_20;
+    int field_24;                       // whether the mouse is on it, as it was drawn last
+};
+
+// One held
+struct LSType_0063c3c0 {
+    __forceinline LSType_0063c3c0() : field_0(0) {}
+    __forceinline void set(LSClass_007595ac *mesh);
+    void FUN_006cde90();                // let go of (Type_006cde90's, the same code)
+
+    LSClass_007595ac *field_0;
+};
+
+// Those by their number: an MFC CMap (vtable 0x73be04)
+class Class_0073be04 {
+public:
+    struct Entry {
+        Entry *field_0;                 // the next in its bucket, or free
+        unsigned field_4;               // the bucket's number
+        unsigned field_8;               // the mesh's
+        LSType_0063c3c0 field_c;
+    };
+
+    int LS_0064a7b0() const;            // MFC's GetStartPosition: -1, or 0 without any
+    void LS_0064a7c0(Entry *&position, unsigned &number, LSType_0063c3c0 &mesh) const;  // and
+                                        // GetNextAssoc
+
+    __forceinline Entry *entry(unsigned number, unsigned &bucket) const;
+    __forceinline LSClass_007595ac *lookup(unsigned number) const;
+    __forceinline LSType_0063c3c0 &at(unsigned number);
+    __forceinline Entry *new_entry();
+    __forceinline void remove(unsigned number);
+    __forceinline void remove_all();
+
+    static const Vftable vftable;
+
+    BYTE unknown_00[4];                 // its vtable
+    Entry **field_4;                    // the buckets, or 0
+    unsigned field_8;                   // how many: 17
+    int field_c;                        // how many entries
+    Entry *field_10;                    // the free ones
+    struct Type_006ffe20 *field_14;     // the blocks they come from (src/collection.h)
+    int field_18;                       // how many a block has: 10
 };
 
 // A button with a mesh in it (0xf0 bytes; constructor 0x62e270)
@@ -834,6 +903,12 @@ public:
                                         // without its meshes
     void FUN_0062ed90(float a, float b, float c);   // how it's turned
     void FUN_0062edc0(float *a, float *b, float *c);    // the same, or by now while it turns
+    Class_0073bd58 *FUN_0062e2f0(unsigned flags);   // slot 0: the deleting destructor
+    Class_0073c8d0 *FUN_0062ee40(int index);        // slot 7: the window the mesh is in
+    void FUN_0062e5b0(int how);                     // slot 5: drawn
+
+    static const Vftable vftable;
+
     // More meshes with it, by a number: one put in, where and how it's turned
     void FUN_0062ee60(unsigned index, Class_0073ae94 *mesh, float a, float b, float c, float d,
                       float e, float f);
@@ -847,7 +922,7 @@ public:
     float field_c0[3];
     int field_cc;
     int field_d0;                     // 0 as they're set (0x62ed50)
-    BYTE unknown_d4[0x1c];              // the meshes with it, by their numbers: an MFC CMap
+    Class_0073be04 field_d4;            // the meshes with it, by their numbers
 };
 
 // A combo box's button (0x88 bytes)
@@ -885,6 +960,8 @@ class Class_0073be14 : public Class_0073b1bc {
 public:
     void FUN_0062f4d0(int a);           // slot 5: its children drawn
     int FUN_0062f510(int show);         // slot 35: Class_0073c5d0's, the same code
+
+    static const Vftable vftable;
 
     Class_0073bd58 *field_90;         // the button
 };

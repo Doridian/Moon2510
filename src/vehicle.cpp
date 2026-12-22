@@ -241,27 +241,27 @@ void Class_00732688::FUN_004a8f40()
 
 // Turned to an angle
 
-inline void Class_00732688::FUN_004a9070(BYTE angle)
+static inline void turn(Class_00732688 *vehicle, BYTE angle)     // FUN_004a9070's
 {
-    FUN_004b2800(-1, -1, -1, angle, 0xff, -1);
-    if (!(field_4 & 0x1000)) {
-        if (flies())
-            FUN_004ad420();
+    vehicle->FUN_004b2800(-1, -1, -1, angle, 0xff, -1);
+    if (!(vehicle->field_4 & 0x1000)) {
+        if (vehicle->flies())
+            vehicle->FUN_004ad420();
         else
-            FUN_004a96c0();
+            vehicle->FUN_004a96c0();
     }
 }
 
-inline void Class_00732688::FUN_004a8fc0(BYTE angle, WORD height)
+static inline void turn_at(Class_00732688 *vehicle, BYTE angle, WORD height)     // FUN_004a8fc0's
 {
-    if (flies()) {
-        FUN_004b2800(-1, -1, 1, angle, 0xff, -1);
-        field_120 = height;
-        field_4 |= 0x200000;
-        FUN_004ad420();
+    if (vehicle->flies()) {
+        vehicle->FUN_004b2800(-1, -1, 1, angle, 0xff, -1);
+        vehicle->field_120 = height;
+        vehicle->field_4 |= 0x200000;
+        vehicle->FUN_004ad420();
         return;
     }
-    FUN_004a9070(angle);
+    turn(vehicle, angle);
 }
 
 void Class_00732688::FUN_004a8a40()
@@ -284,17 +284,17 @@ void Class_00732688::FUN_004a8a40()
         break;
     case 4:
         if (flies())
-            FUN_004b2800(action.field_2, action.field_4, 1, 0xff, 0xff, -1);
+            FUN_004b2800(action.field_2, action.field_4, 1, (BYTE)action.field_e, 0xff, -1);
         else
-            FUN_004b2800(action.field_2, action.field_4, action.field_6, 0xff, 0xff, -1);
+            FUN_004b2800(action.field_2, action.field_4, action.field_6, (BYTE)action.field_e, 0xff, -1);
         FUN_00536610(1);
         FUN_00535bf0(2);
         break;
     case 5:
         if (flies())
-            FUN_004b2800(action.field_2, action.field_4, 1, 0xff, 0xf1, -1);
+            FUN_004b2800(action.field_2, action.field_4, 1, (BYTE)action.field_e, 0xf1, -1);
         else
-            FUN_004b2800(action.field_2, action.field_4, action.field_6, 0xff, 0xf1, -1);
+            FUN_004b2800(action.field_2, action.field_4, action.field_6, (BYTE)action.field_e, 0xf1, -1);
         FUN_00536610(1);
         FUN_00535bf0(2);
         break;
@@ -353,7 +353,7 @@ void Class_00732688::FUN_004a8a40()
                     if (!((field_24.field_0 ^ position.field_0) & ~0xff)
                         && !((field_24.field_2 ^ position.field_2) & ~0xff)
                         && !((position.field_4 ^ field_24.field_4) & 0xe000)) {
-                        FUN_004a8fc0(angle, position.field_4);
+                        turn_at(this, angle, position.field_4);
                         FUN_00535bf0(4);
                     }
                 }
@@ -645,7 +645,8 @@ void Class_00732688::FUN_004b3290(int a, int in)
 
 void Class_00732688::FUN_004b32c0(Type_004127b0 *position, BYTE *facing, Class_00733b90 *part)
 {
-    FUN_004776b0(part);
+    if (part)
+        FUN_004776b0(part);
     FUN_00477700(position, facing, 1);
     int x = tile_x();
     int y = tile_y();
@@ -678,8 +679,10 @@ void Class_00732688::FUN_004b32c0(Type_004127b0 *position, BYTE *facing, Class_0
     field_140.FUN_0063b4f0(0, -1, 1);
     if (flies())
         field_4 |= 0x40000;
-    FUN_00477690()->FUN_004cb670(this, 4, 0);
-    FUN_00535960(6);
+    if (part) {
+        FUN_00477690()->FUN_004cb670(this, 4, 0);
+        FUN_00535960(6);
+    }
 }
 
 BYTE Class_00732688::FUN_004b50b0()
@@ -977,13 +980,11 @@ int Class_00732688::FUN_004b6180(int x, int y, int z)
     DWORD cell = DAT_008dc8a0[y][x];
     if (cell >> (z * 3 + 12) & 7)
         return 0;
-    if (flies())
-        return 1;
+    if (!(field_10[38] >> 3 & 7) || flies())
+        return 1 << ground(cell, z) & (WORD)DAT_0073a890;
     if ((field_10[38] >> 3 & 7) == 2)
         return 1 << ground(cell, z) & DAT_0073a894;
-    if ((field_10[38] >> 3 & 7) == 1)
-        return (WORD)DAT_0073a890 & 1 << ground(cell, z) || DAT_0073a894 & 1 << ground(cell, z);
-    return 1 << ground(cell, z) & (WORD)DAT_0073a890;
+    return (WORD)DAT_0073a890 & 1 << ground(cell, z) || DAT_0073a894 & 1 << ground(cell, z);
 }
 
 void Class_00732688::FUN_004b62e0()

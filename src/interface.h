@@ -201,6 +201,8 @@ public:
     virtual int FUN_004954a0(Class_0073d078 *stream);
     virtual Class_00731024 *FUN_00496c60(unsigned flags);  // the deleting destructor
 
+    static const Vftable vftable;
+
     typedef int (__cdecl *Order)(const Type_0047ae00 *a, const Type_0047ae00 *b);
 
     Class_00731024 *FUN_00495e50(Order order);  // the constructor

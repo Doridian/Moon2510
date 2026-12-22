@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""config/lostsouls/hooks.tsv from what our functions are found to be.
+
+  hooktable.py check [-j N] [--runs N] [NAME...]
+              equivcheck for each function in src/ that doesn't match (or
+              those named) and hasn't been checked as it's compiled now. The
+              verdicts are kept in build/lostsouls/equivcheck/verdicts.tsv by
+              a hash of the function's code
+  hooktable.py write [--notes TSV...]
+              the table: every function that matches the original's, those
+              equivcheck agrees on (equiv, with the verdict; a reason first
+              where a --notes line has one: address or name, ..., equiv,
+              reason), and the fixes already in it. Left out: what
+              config/lostsouls/hooks-out.tsv names, with why, and what uses a
+              name without a pair. Prints how many of each
+
+After make hook-objects. The first game's table is written by hand.
+"""
+from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import hashlib
+import os
+import re
+import subprocess
+import sys
+from collections import Counter
+from pathlib import Path
+from typing import NamedTuple
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fcompare  # noqa: E402
+import game  # noqa: E402
+import hook  # noqa: E402
+
+ROOT = game.ROOT
+OUT = game.CONFIG / "hooks-out.tsv"
+VERDICTS = game.THIS.build / "equivcheck" / "verdicts.tsv"
+AGREES = ("agrees", "agrees, part", "agrees, but")
+SHOWN = re.compile(r"([0-9a-f]{8})  ([a-z, ]+), (\d+)% of the blocks reached .*, (\d+) of \d+ runs ended: (.*)")
+
+
+class Ours(NamedTuple):
+    addr: int
+    name: str
+    match: bool
+    code: str           # a hash of its code and what that uses
+
+
+def compared(obj: Path) -> list[tuple[int, str, bool]]:
+    """fcompare's lines for an object: (address, name, whether it matches)."""
+    r = subprocess.run([sys.executable, "-I", str(ROOT / "tools" / "fcompare.py"), str(obj)],
+                       capture_output=True, text=True)
+    out: list[tuple[int, str, bool]] = []
+    for line in r.stdout.splitlines():
+        if m := re.match(r"\s*(match|reloc|\d+%)\s+([0-9a-f]{8})\s+(\S+)", line):
+            out.append((int(m[2], 16), m[3], m[1] == "match"))
+    return out
+
+
+def hashes(obj: Path, imports: dict[str, int], named: dict[str, int]) -> dict[str, str]:
+    """{function: a hash of its bytes and of where each name in it is}"""
+    coff = fcompare.Coff(obj)
+    out: dict[str, str] = {}
+    for f in coff.functions():
+        sec = coff.sections[f.sec - 1]
+        h = hashlib.sha1(sec.data[f.start:f.end])
+        for off, (si, _) in sorted(sec.relocs.items()):
+            if f.start <= off < f.end and si in coff.symbols:
+                s = coff.symbols[si]
+                h.update(f"{off - f.start} {s.name} {hook.resolve(s.name, imports, named)}\n".encode())
+        out[fcompare.plain(f.name)] = h.hexdigest()[:16]
+    return out
+
+
+def objects() -> list[Path]:
+    objs = sorted((hook.OBJ / "src").glob("*.obj"))
+    if not objs:
+        raise SystemExit("hooktable: no objects: make hook-objects")
+    return objs
+
+
+def all_ours() -> list[Ours]:
+    _, imports, named = hook.original_addresses()
+    objs = objects()
+    out: dict[int, Ours] = {}
+    with concurrent.futures.ThreadPoolExecutor(max(1, (os.cpu_count() or 2) // 2)) as pool:
+        for obj, rows in zip(objs, pool.map(compared, objs)):
+            code = hashes(obj, imports, named)
+            for addr, name, match in rows:
+                # two of ours at one address: the one that matches
+                if addr not in out or match and not out[addr].match:
+                    out[addr] = Ours(addr, name, match, code[name])
+    return [out[a] for a in sorted(out)]
+
+
+def verdicts() -> dict[tuple[str, str], tuple[str, str]]:
+    """{(name, hash): (verdict, how much was run)}"""
+    if not VERDICTS.exists():
+        return {}
+    rows = (line.split("\t") for line in VERDICTS.read_text().splitlines())
+    return {(r[0], r[1]): (r[2], r[3]) for r in rows}
+
+
+def cmd_check(args: argparse.Namespace) -> int:
+    known = verdicts()
+    todo = {o.name: o for o in all_ours()
+            if (o.name in args.function if args.function else not o.match and (o.name, o.code) not in known)}
+    print(f"hooktable: {len(todo)} to check", flush=True)
+    if not todo:
+        return 0
+    VERDICTS.parent.mkdir(parents=True, exist_ok=True)
+    p = subprocess.Popen([sys.executable, "-I", str(ROOT / "tools" / "equivcheck.py"), "-j", str(args.jobs),
+                          "--runs", str(args.runs), *todo], stdout=subprocess.PIPE, text=True)
+    assert p.stdout
+    count: Counter[str] = Counter()
+    with open(VERDICTS, "a") as f:
+        for line in p.stdout:
+            if (m := SHOWN.match(line)) and m[5] in todo:
+                f.write("\t".join((m[5], todo[m[5]].code, m[2], f"{m[4]} runs, {m[3]}% of the blocks")) + "\n")
+                f.flush()
+                count[m[2]] += 1
+            elif args.verbose:
+                print(line.rstrip())
+    p.wait()
+    print("hooktable: " + ", ".join(f"{n} {v}" for v, n in count.most_common()))
+    return 0
+
+
+def reasons(files: list[str]) -> dict[str, str]:
+    """{name: why it's an equivalent} from the notes: the name and the status
+    in the first columns, whichever way round the address and the name are."""
+    out: dict[str, str] = {}
+    for file in files:
+        for line in Path(file).read_text(errors="replace").splitlines():
+            c = [x.strip() for x in line.split("\t")]
+            if "equiv" in c[:-1]:
+                at = c.index("equiv")
+                why = " ".join(c[at + 1:]).split("; equivcheck")[0].strip(" ;")
+                for name in c[:at]:
+                    if why and not re.fullmatch(r"(0x)?[0-9a-f]{8}", name):
+                        out[name] = why
+    return out
+
+
+def cmd_write(args: argparse.Namespace) -> int:
+    ours = all_ours()
+    known = verdicts()
+    why = reasons(args.notes)
+    out_of = {line.split("\t")[0] for line in OUT.read_text().splitlines()
+              if line.strip() and not line.startswith("#")} if OUT.exists() else set[str]()
+    fixes = {r[1]: line for line in hook.TABLE.read_text().splitlines()
+             if len(r := line.split("\t")) > 3 and r[2] == "fix"}
+    objs = objects()
+    defined, undefined = hook.defined_and_undefined(objs)
+    symbol = hook.functions(defined)
+    _, imports, named = hook.original_addresses()
+    # what has no address: a name src/ doesn't define, or a function of its own
+    # that the original must have somewhere
+    missing = {n for n in undefined if n != "__fltused" and hook.resolve(n, imports, named) is None}
+    missing |= {s for p, s in symbol.items() if re.search(r"(FUN|LS)_[0-9a-f]{8}$", p)
+                and hook.resolve(s, imports, named) is None}
+    stuck = hook.without_address(objs, missing)
+    exe = fcompare.Exe()
+    rows: list[str] = []
+    listed: set[str] = set()
+    count: Counter[str] = Counter()
+    lacking: Counter[str] = Counter()
+    for o in ours:
+        size = exe.sizes.get(o.addr, 5)
+        verdict, ran = known.get((o.name, o.code), ("not checked", ""))
+        if o.name in fixes:
+            rows.append(fixes[o.name])
+            count["fix"] += 1
+        elif o.name in out_of:
+            count["left out (hooks-out.tsv)"] += 1
+        elif not o.match and verdict not in AGREES:
+            count[f"left out: {verdict}"] += 1
+        elif o.name in listed:
+            count["left out: the same name twice"] += 1
+        elif size < 5 and any(b not in (0x90, 0xCC) for b in exe.read(o.addr + size, 5 - size)):
+            count["left out: no room for a jump"] += 1
+        elif symbol[o.name] in stuck:
+            count["left out: uses a name without a pair"] += 1
+            lacking[fcompare.plain(stuck[symbol[o.name]])] += 1
+        else:
+            status = "match" if o.match else "equiv"
+            count[status] += 1
+            note = "" if o.match else "\t" + "; ".join(
+                filter(None, (why.get(o.name, ""), f"equivcheck {verdict}: {ran}")))
+            rows.append(f"{o.addr:08x}\t{o.name}\t{status}{note}")
+            listed.add(o.name)
+    head = [line for line in hook.TABLE.read_text().splitlines() if line.startswith("#")]
+    hook.TABLE.write_text("\n".join(head + rows) + "\n")
+    print(f"hooktable: {len(rows)} in {hook.TABLE.relative_to(ROOT)}: "
+          + ", ".join(f"{n} {k}" for k, n in count.most_common()))
+    if lacking:
+        print("hooktable: without a pair: " + ", ".join(f"{k} ({n})" for k, n in lacking.most_common()))
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("check")
+    s.add_argument("function", nargs="*")
+    s.add_argument("-j", "--jobs", type=int, default=8)
+    s.add_argument("--runs", type=int, default=600)
+    s.add_argument("-v", "--verbose", action="store_true")
+    s = sub.add_parser("write")
+    s.add_argument("--notes", nargs="*", default=[])
+    args = ap.parse_args()
+    if game.THIS is game.FIRST:
+        raise SystemExit("hooktable: MOON_GAME=lostsouls: the first game's table is written by hand")
+    return {"check": cmd_check, "write": cmd_write}[args.cmd](args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

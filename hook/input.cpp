@@ -107,9 +107,9 @@ static DWORD hash_window(DWORD hash, Class_0073c8d0 *window, int depth, int &cou
     hash = fnv(hash, &window->field_20, sizeof window->field_20);
     hash = fnv_int(hash, window->field_30);
     hash = fnv_int(hash, window->FUN_0049bd90_s10());
-    const char *text = window->FUN_0049bd90_s11();
+    const WCHAR *text = window->FUN_0049bd90_s11();
     if (text)
-        hash = fnv(hash, text, lstrlenA(text));
+        hash = fnv(hash, text, lstrlenW(text) * sizeof *text);
     if (depth < DEPTH)
         for (int i = 0;; i++) {
             Class_0073c8d0 *child = window->FUN_005463a0(i);
