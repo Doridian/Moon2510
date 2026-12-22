@@ -9,6 +9,8 @@
 #include "array.h"
 #include "counted.h"
 #include "part.h"
+#include "collection.h"
+#include "command.h"
 #include "research.h"
 #include "params.h"
 
@@ -20,6 +22,7 @@ class Class_0072b6fc;
 class Class_0072c744;
 class Class_0072dd94;
 class Class_0073d078;
+class Class_007372b8;
 class Type_006ce670;
 
 // The vtables the arrays' destructors start with, the array template's by its
@@ -380,6 +383,17 @@ struct Held_0073d150 {
     Class_0073d150 *field_0;
 };
 
+// A held slot assigned another's object: read from the other slot twice, as
+// an inline operator = of the holders has it
+__forceinline void assign_held(Class_0073d150 *&slot, Class_0073d150 *const &other)
+{
+    Class_0073d150 *old = slot;
+    slot = other;
+    if (slot)
+        ++slot->field_8;
+    release(old);
+}
+
 // A building ordered (0x5855a0) or a thing asked for of one (0x57ae90),
 // until it's done: who builds it, held, or 0; where; its kind and number,
 // as Class_0072c744's field_2ec
@@ -389,6 +403,15 @@ struct Type_0058edd0 {
     {
         if (field_0)
             field_0->give_up();
+    }
+    __forceinline Type_0058edd0 &operator=(const Type_0058edd0 &other)
+    {
+        assign_held(field_0, other.field_0);
+        field_4.field_0 = other.field_4.field_0;
+        field_4.field_2 = other.field_4.field_2;
+        field_4.field_4 = other.field_4.field_4;
+        field_c = other.field_c;
+        return *this;
     }
 
     Class_0073d150 *field_0;
@@ -411,7 +434,18 @@ struct Type_0058f070 {
         if (field_0)
             field_0->give_up();
     }
+    Type_0058f070 *FUN_00590080(unsigned flags);   // the deleting destructor
     Type_0058f070 &FUN_0058fff0(const Type_0058f070 &other);    // operator =
+    __forceinline Type_0058f070 &operator=(const Type_0058f070 &other)
+    {
+        assign_held(field_0, other.field_0);
+        field_4 = other.field_4;
+        field_8 = other.field_8;
+        field_c = other.field_c;
+        assign_held(field_10, other.field_10);
+        field_14 = other.field_14;
+        return *this;
+    }
 
     Class_0073d150 *field_0;
     int field_4;                        // its role (Class_0073aa64's field_10)
@@ -424,11 +458,36 @@ struct Type_0058f070 {
 // What 0x57d390 adds: something to build
 struct Type_0058f470 {
     Type_0058f470() : field_c(0) {}
+    __forceinline Type_0058f470(const Type_0058f470 &other)
+        : field_0(other.field_0), field_4(other.field_4), field_8(other.field_8),
+          field_c(other.field_c)
+    {
+        if (field_c)
+            ++field_c->field_8;
+        field_10 = other.field_10;
+        field_14 = other.field_14;
+        field_18 = other.field_18;
+        field_1c = other.field_1c;
+    }
     Type_0058f470 *FUN_0057d380();      // the same, out of line
     ~Type_0058f470()
     {
         if (field_c)
             field_c->give_up();
+    }
+    Type_0058f470 *FUN_00590100(unsigned flags);   // the deleting destructor
+    Type_0058f470 &FUN_0058fda0(const Type_0058f470 &other);    // operator =
+    __forceinline Type_0058f470 &operator=(const Type_0058f470 &other)
+    {
+        field_0 = other.field_0;
+        field_4 = other.field_4;
+        field_8 = other.field_8;
+        assign_held(field_c, other.field_c);
+        field_10 = other.field_10;
+        field_14 = other.field_14;
+        field_18 = other.field_18;
+        field_1c = other.field_1c;
+        return *this;
     }
 
     int field_0;
@@ -443,7 +502,7 @@ struct Type_0058f470 {
 
 // A unit wanted (0x580070 adds one)
 struct Type_0057d6b0 {
-    int field_0;                        // -1
+    int field_0;                        // -1, or 0x10 for role 6 (0x581a30)
     int field_4;                        // its role
 };
 
@@ -456,6 +515,7 @@ struct Type_0058f7a0 {
         if (field_0)
             field_0->give_up();
     }
+    void FUN_0058ff90();                // the destructor, out of line
 
     Class_0073d150 *field_0;
     Class_0073d150 *field_4;
@@ -470,6 +530,8 @@ public:
     virtual Class_0073aba0 *FUN_00578ec0(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
+
+    Class_0073aba0 *FUN_0058fbc0(unsigned flags);   // the template's deleting destructor
 
     __forceinline void construct()
     {
@@ -498,6 +560,8 @@ public:
 
     static const Vftable vftable;
 
+    Class_0073ab90 *FUN_0058fc50(unsigned flags);   // the template's deleting destructor
+
     __forceinline void construct()
     {
         construct_array(this);
@@ -524,6 +588,9 @@ public:
     virtual Class_0073ab80 *FUN_00579010(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
+
+    void FUN_0058f6f0();                // the destructor, out of line
+    Class_0073ab80 *FUN_0058fd10(unsigned flags);   // the template's deleting destructor
 
     __forceinline void construct()
     {
@@ -552,6 +619,9 @@ public:
 
     static const Vftable vftable;
 
+    void FUN_0058f770();                // the destructor, out of line
+    Class_0073ab70 *FUN_0058fe10(unsigned flags);   // the template's deleting destructor
+
     __forceinline void construct()
     {
         construct_array(this);
@@ -578,6 +648,9 @@ public:
     virtual Class_0073ab60 *FUN_005790e0(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
+
+    void FUN_0058fa70();                // the destructor, out of line
+    Class_0073ab60 *FUN_0058fe50(unsigned flags);   // the template's deleting destructor
 
     __forceinline void construct()
     {
@@ -608,6 +681,8 @@ public:
 
     static const Vftable vftable;
 
+    void FUN_0058f350();                // the destructor, out of line
+
     __forceinline void construct()
     {
         construct_array(this);
@@ -621,6 +696,160 @@ public:
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
 };
+
+// The regions seen by a search (0x1c bytes; vtable 0x73ac10): MFC's CMap by
+// the region's address, inline in 0x57ebb0. The only one is at 0x9d0950.
+class Class_0073ac10 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_0073ac10 *FUN_0058ff10(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    struct Entry {
+        Entry *field_0;                 // the next in its bucket, or free
+        unsigned field_4;               // the bucket's number
+        Class_0073d168 *field_8;        // the region
+        int field_c;                    // 0
+    };
+
+    Entry **field_4;                    // the buckets, or 0
+    unsigned field_8;                   // how many: 17
+    int field_c;                        // how many entries
+    Entry *field_10;                    // the free ones
+    Type_006ffe20 *field_14;            // the blocks they come from
+    int field_18;                       // how many a block has: 10
+
+    static __forceinline unsigned hash(const Class_0073d168 *key)
+    {
+        return (unsigned)(size_t)key >> 4;
+    }
+
+    __forceinline Entry *find(const Class_0073d168 *key, unsigned &bucket)
+    {
+        bucket = hash(key) % field_8;
+        if (!field_4)
+            return 0;
+        for (Entry *entry = field_4[bucket]; entry; entry = entry->field_0)
+            if (entry->field_8 == key)
+                return entry;
+        return 0;
+    }
+
+    // MFC's Lookup
+    __forceinline int lookup(const Class_0073d168 *key)
+    {
+        unsigned bucket;
+        return find(key, bucket) != 0;
+    }
+
+    // MFC's InitHashTable
+    __forceinline void init_table(unsigned size)
+    {
+        field_4 = (Entry **)FUN_006f32e0(size * sizeof(Entry *));
+        memset(field_4, 0, size * sizeof(Entry *));
+        field_8 = size;
+    }
+
+    // MFC's NewAssoc
+    __forceinline Entry *new_entry()
+    {
+        if (!field_10) {
+            // the entries start 8 bytes into a block
+            Entry *entry = (Entry *)(FUN_006ffe20(&field_14, field_18, sizeof(Entry)) + 1);
+            entry += field_18 - 1;
+            for (int i = field_18 - 1; i >= 0; i--, entry--) {
+                entry->field_0 = field_10;
+                field_10 = entry;
+            }
+        }
+        Entry *entry = field_10;
+        field_10 = entry->field_0;
+        field_c++;
+        entry->field_8 = 0;
+        entry->field_c = 0;
+        return entry;
+    }
+
+    // MFC's operator []
+    __forceinline int &at(Class_0073d168 *key)
+    {
+        unsigned bucket;
+        Entry *entry = find(key, bucket);
+        if (!entry) {
+            if (!field_4)
+                init_table(field_8);
+            entry = new_entry();
+            entry->field_4 = bucket;
+            entry->field_8 = key;
+            entry->field_0 = field_4[bucket];
+            field_4[bucket] = entry;
+        }
+        return entry->field_c;
+    }
+
+    // MFC's RemoveAll, its elements' destructors empty
+    __forceinline void remove_all()
+    {
+        if (field_4) {
+            for (unsigned i = 0; i < field_8; i++)
+                for (Entry *entry = field_4[i]; entry; entry = entry->field_0)
+                    ;
+        }
+        if (field_4)
+            FUN_0071e2bc(field_4);
+        field_4 = 0;
+        field_c = 0;
+        field_10 = 0;
+        field_14->FUN_006ffe50();
+        field_14 = 0;
+    }
+
+    __forceinline void destruct()
+    {
+        set_vftable(this, &vftable);
+        remove_all();
+        set_vftable(this, &Class_0072b394::vftable);
+    }
+};
+
+// The tiles to try, round and round
+struct Type_009d6978 {
+    __forceinline void clear()
+    {
+        field_2008 = 0;
+        field_2004 = 0x800;
+    }
+    __forceinline void put(int tile)
+    {
+        int at = field_2008;
+        field_2008 = (field_2008 + 1) % 0x801;
+        field_0[at] = tile;
+    }
+    __forceinline int take()
+    {
+        int at = field_2004;
+        field_2004 = (field_2004 + 1) % 0x801;
+        return field_0[at];
+    }
+
+    int field_0[0x801];                 // x and y << 16
+    int field_2004;                     // the next to try
+    int field_2008;                     // where the next goes
+};
+
+// A bit a tile: put there already
+struct Type_009d8988 {
+    __forceinline int has(int tile) { return field_0[tile >> 5] & 1 << (tile & 31); }
+    __forceinline void add(int tile) { field_0[tile >> 5] |= 1 << (tile & 31); }
+
+    unsigned field_0[256 * 256 / 32];
+};
+
+extern "C" Type_009d6978 DAT_009d6978;
+extern "C" Type_009d8988 DAT_009d8988;
 
 // What a player's part in a level makes at +0x12c (0x2cc bytes;
 // constructor 0x579570, given the part)
@@ -650,7 +879,9 @@ public:
     void FUN_005786b0();                // the tiles near some of them, into 0x9d0970
     const char *FUN_0057b290(int kind); // the parameter entry's name of a building's kind,
                                         // for the player's race, or 0
-    Class_0073d150 *FUN_0057afd0(const Class_0073d150 *building);
+    // A builder that's free (field_48's first alone is tried), or 0; for
+    // race 3, 1 if there's room to order the building, else 0
+    Class_0073d150 *FUN_0057afd0(const Class_007372b8 *building);
     void FUN_0057adf0(Class_0072b6fc *unit, int x, int y, int entry, int number);  // the
                                         // unit told to build it (0x1c)
     void FUN_0057b1c0(int x, int y, int entry, int number); // the same by a builder that's
@@ -658,22 +889,45 @@ public:
     void FUN_0057ae90(int number, WORD x, WORD y);  // a building told 0xf9 for the point
     int FUN_0057b690(int unused, int a, int role);  // the role's record ordered (0x105) of a
                                         // building free to make it; whether one was
-    void FUN_0057c510(int a);
-    int FUN_0057d390(int kind, int a, int b, int c, int d);
+    void FUN_0057c510(int a);           // its enemies found, and its units told of them
+    int FUN_0057d390(int kind, int number, int c, int d, int priority);    // a building to
+                                        // be built, if the player may; whether it may
+    Type_0058f470 *FUN_0057ceb0(int priority);  // one added to field_1d0: at the end for
+                                        // 0, else after the first
+    void FUN_0057cbd0(int a);           // the tiles the part's buildings and what's ordered
+                                        // take marked (DAT_009d4978)
+    void FUN_0057b940(Class_0072c744 *building, int x, int y, int a);  // those one takes
+    void FUN_0057be70(Class_0072c744 *building);    // enemies near one of its buildings:
+                                        // kept in field_ac, and a tower meant to be built
+    void FUN_0057c160();                // a tower meant to be built if there are few
+    void FUN_0057fc50();                // its builders without a region counted out
+    void FUN_00581a30();                // its transporters: wanted, and matched with the kind 0x10
+    void FUN_00581de0();                // the kinds 0xb to 0xe meant to be built as the enemy has
+    void FUN_00586280();                // power for the buildings without: what makes it
+    void FUN_00580b30();                // the kind 0x17 told to fire at its enemy's buildings
+    void FUN_00580830();                // the same for the kind 0x17
+    void FUN_00578850(Type_004127b0 *point);    // its middle: a building, a builder, its
+                                        // starting point or the level's middle, in tiles
+    void FUN_00588000();                // field_1f8's commands given, and it emptied
     void FUN_005855a0(Class_0073d150 *unit, WORD x, WORD y, int entry, int number);
     void FUN_005856a0(unsigned x, unsigned y);  // the building ordered at the point
                                         // taken off its orders
     void FUN_005857b0(unsigned x, unsigned y, Class_0072c744 *building);
     void FUN_00585110(Class_0072c744 *building);    // a building added
     void FUN_00585ab0(Class_0072c744 *building);    // and removed
-    void FUN_00585140(int a, int b, int c, int d, int e, int f);
+    // The point's order given again by a chance of 13 in 17, else given up;
+    // with a building, something asked for of it (0xf9); without, a building
+    // to be built (0x1c, or 0x124 for race 3)
+    void FUN_00585140(unsigned x, unsigned y, int c, int d, int entry, Class_0073d150 *building);
     void FUN_00586120(Class_0072c744 *a, Class_0072c744 *building);    // one of field_30's
                                         // added
 
     // Units
-    void FUN_00579230(Class_00733c60 *array, int index);
+    void FUN_00579230(Class_00733c60 *groups, int count);   // how many groups there are
     void FUN_00580070();
+    void FUN_00580330();                // builders wanted while there are few
     void FUN_00582160();
+    void FUN_0058dd80(Class_0072c744 *unit);    // its mounts' parts changed for better ones
     void FUN_0057e850();                // its enemy chosen again
     Class_00733b90 *FUN_00580650();     // its enemy's part in the level
     int FUN_005806b0();
@@ -690,7 +944,7 @@ public:
     void FUN_00583fd0(Class_0072b6fc *vehicle, int a);  // one added
     void FUN_00585ed0(Class_0072b6fc *vehicle); // and removed
     void FUN_0058e010(int bits, int set);   // field_1c4's (AIEnableFeatures')
-    void FUN_005881b0();
+    void FUN_005881b0();                // its bit 0 cleared, and the others told by a text
     // The object put on the map at a point, for the AI's player; 0 if it
     // couldn't be (0x588630 tries twice)
     int FUN_00583620(Class_0073d150 *object, int a, int x, int y, int *b, int *c);
@@ -741,5 +995,12 @@ public:
     BYTE unknown_2c4[4];                // not set by the constructor
     Type_006ce670 *field_2c8;           // its script, running: 0x58d4c0 sets it
 };
+
+extern "C" int DAT_009da990;            // what the next building is turned by, 0 to 3 (0x57e240)
+extern "C" int DAT_00749874;            // whether the AI's natives work
+extern "C" const char DAT_007498a8[];   // AIEnableFeatures
+extern "C" const char DAT_007498c8[];   // the AI players' scripts' directory
+extern "C" const char DAT_00745498[];   // the scripts' extension
+extern "C" const char DAT_00749d64[];   // the key of the text Defeat shows the others
 
 #endif

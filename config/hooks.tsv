@@ -3067,6 +3067,12 @@
 00572a90	FUN_00572a90	match
 00572ae0	FUN_00572ae0	match
 00572b10	FUN_00572b10	match
+00573000	Class_0073aa4c::FUN_00573000	match
+00573360	Class_0073aa4c::FUN_00573360	match
+00573410	TableEntry::FUN_00573410	match
+00573450	TableEntry::FUN_00573450	match
+005734b0	TableEntry::FUN_005734b0	match
+00573530	TableEntry::FUN_00573530	match
 005735f0	Class_0073aa64::FUN_005735f0	match
 005736e0	Class_0073aa64::FUN_005736e0	match
 00573820	Class_0073aab8::FUN_00573820	match
@@ -3101,6 +3107,7 @@
 005760e0	Class_0073aa64::FUN_005760e0	equiv	registers and stack slots only: the part's id and the count in each other's slot, and the scratch registers taken in another turn from there
 005762b0	Class_0073aa64::FUN_005762b0	equiv	registers and stack slots only, as 0x5760e0's
 00576480	Class_0073aa64::FUN_00576480	equiv	registers only: a scratch register's turn in the call of 0x52c2c0 and after, the arguments pushed from others, and the outer loop's index reloaded before the branch, not at its target
+00576620	Class_0073aa64::FUN_00576620	equiv	operand order and registers in the inlined kept rate (value 23 loaded before the +1 rather than after) and in the worth's sum; the same operations
 00576e90	Class_0073aa64::FUN_00576e90	match
 00576eb0	Class_0073aa64::FUN_00576eb0	match
 00576ee0	Class_0073aa64::FUN_00576ee0	match
@@ -3121,9 +3128,13 @@
 00577ff0	Class_0073aaa8::FUN_00577ff0	match
 005781d0	Class_0073aac8::FUN_005781d0	match
 00578210	Class_0073aa78::FUN_00578210	match
+00578250	FUN_00578250	match
+00578260	FUN_00578260	match
+005783a0	FUN_005783a0	equiv	the level index of the loop in another register, and one jump goes to a copy of the same return; the same operations
 005784a0	Class_0073ab3c::FUN_005784a0	match
 005785a0	Class_0073ab3c::FUN_005785a0	match
 005786b0	Class_0073ab3c::FUN_005786b0	equiv	registers only: the index times 4 in eax and the building in eax in the original, both in edi in ours, and the kind in ecx, not eax
+00578850	Class_0073ab3c::FUN_00578850	equiv	block order and registers of the four choices of a middle; the same tests in the same order
 00578b10	Class_0073ab3c::FUN_00578b10	match
 00578e90	Class_0073ab3c::FUN_00578e90	match
 00578ec0	Class_0073aba0::FUN_00578ec0	match
@@ -3132,22 +3143,46 @@
 005790a0	Class_0073ab70::FUN_005790a0	match
 005790e0	Class_0073ab60::FUN_005790e0	match
 005791a0	Class_0073ab50::FUN_005791a0	match
+00579230	Class_0073ab3c::FUN_00579230	match
 00579570	Class_0073ab3c::FUN_00579570	match
+00579900	Class_0073ab3c::FUN_00579900	match
 00579c80	Class_0073ab3c::FUN_00579c80	match
 0057a420	Class_0073ab3c::FUN_0057a420	match
+0057a430	Class_0073ab3c::FUN_0057a430	equiv	operand order of the element's address (base + index) in the inlined list walk; the same operations
 0057a710	Class_0073ab3c::FUN_0057a710	match
 0057aa60	Class_0073ab3c::FUN_0057aa60	match
 0057adf0	Class_0073ab3c::FUN_0057adf0	match
 0057ae90	Class_0073ab3c::FUN_0057ae90	equiv	the released command is tested against 0 one store later in the original (the order's third word, 0, is stored before the test, not after)
+0057afd0	Class_0073ab3c::FUN_0057afd0	equiv	VC6 8168 computes the address of the region number with a lea nothing uses; the same otherwise
 0057b1c0	Class_0073ab3c::FUN_0057b1c0	match
 0057b290	Class_0073ab3c::FUN_0057b290	match
 0057b690	Class_0073ab3c::FUN_0057b690	equiv	the code of the three searches is laid out in another order: the original returns 0 at the end of each and puts the third after the command is made; scratch registers follow. The same calls and tests in each
+0057b940	Class_0073ab3c::FUN_0057b940	equiv	register and stack-slot allocation of the loops; the same calls and stores in the same order
+0057be70	Class_0073ab3c::FUN_0057be70	equiv	register and stack-slot allocation: this in edi and the found object in ebx, where the original keeps this in ebx and the object on the stack; the same operations in the same order
+0057c160	Class_0073ab3c::FUN_0057c160	equiv	the random kind made with a mov and an add where the original has a lea; the same value
+0057c510	Class_0073ab3c::FUN_0057c510	equiv	register allocation in the inlined list walks; the same calls and stores in the same order
+0057cbd0	Class_0073ab3c::FUN_0057cbd0	match
+0057ceb0	Class_0073ab3c::FUN_0057ceb0	equiv	operand order of one address sum; the same address
 0057d380	Type_0058f470::FUN_0057d380	match
+0057d390	Class_0073ab3c::FUN_0057d390	match
+0057e240	FUN_0057e240	match
+0057e380	FUN_0057e380	match
+0057e3b0	FUN_0057e3b0	match
 0057e850	Class_0073ab3c::FUN_0057e850	match
+0057eae0	FUN_0057eae0	match
+0057eb20	FUN_0057eb20	match
+0057ebb0	FUN_0057ebb0	equiv	register allocation: zeros kept in a register, and the region number zero-extended before its test rather than after; the same operations
+0057fc50	Class_0073ab3c::FUN_0057fc50	equiv	VC6 8168 computes the address of the region number with a lea nothing uses; the same otherwise
 00580070	Class_0073ab3c::FUN_00580070	match
 00580320	Class_0073ab3c::FUN_00580320	match
+00580330	Class_0073ab3c::FUN_00580330	match
 00580650	Class_0073ab3c::FUN_00580650	match
 005806b0	Class_0073ab3c::FUN_005806b0	match
+00580830	Class_0073ab3c::FUN_00580830	match
+00580b30	Class_0073ab3c::FUN_00580b30	equiv	register allocation: this in ebx and the building's number in edi, where the original keeps both on the stack in the loop, and the wanted kind in ebx; the same calls in the same order
+00581a30	Class_0073ab3c::FUN_00581a30	equiv	VC6 8168 hoists the sum of the building's number out of the search loop, and registers; the same comparisons
+00581de0	Class_0073ab3c::FUN_00581de0	match
+00583620	Class_0073ab3c::FUN_00583620	match
 00583aa0	Class_0073ab3c::FUN_00583aa0	match
 00583b40	Class_0073ab3c::FUN_00583b40	match
 00583bf0	Class_0073ab3c::FUN_00583bf0	match
@@ -3155,6 +3190,7 @@
 00583e10	Class_0073ab3c::FUN_00583e10	match
 005850f0	FUN_005850f0	match
 00585110	Class_0073ab3c::FUN_00585110	match
+00585140	Class_0073ab3c::FUN_00585140	equiv	the kept command in another stack slot, and operand order of one element's address; the same operations
 005855a0	Class_0073ab3c::FUN_005855a0	equiv	the released unit is tested against 0 one store later in the original (the order's third word, 0, is stored before the test, not after)
 005856a0	Class_0073ab3c::FUN_005856a0	match
 005857b0	Class_0073ab3c::FUN_005857b0	match
@@ -3163,6 +3199,7 @@
 00585ed0	Class_0073ab3c::FUN_00585ed0	equiv	one address's operands: the original reads [offset+data], VC6 8168 [data+offset] (the same address)
 00586120	Class_0073ab3c::FUN_00586120	match
 00586250	Class_0073ab3c::FUN_00586250	match
+00586280	Class_0073ab3c::FUN_00586280	equiv	the needed power tested directly, where the original makes 0 or 1 of it (sbb, neg) and tests that; the count of kind 1 compared rather than counted down; registers; the same calls and the same draws of the generator
 005868e0	AddMoney	match
 00586910	SetMoney	match
 00586940	GetMoney	match
@@ -3215,8 +3252,10 @@
 00587f20	RegenerateTemperature	match
 00587f60	ChangePlayer	match
 00587fb0	Repaint	match
+00588000	Class_0073ab3c::FUN_00588000	match
 005880a0	IsPointLocated_450	match
 00588130	IsPointLocated_449	match
+005881b0	Class_0073ab3c::FUN_005881b0	match
 00588260	Defeat	match
 005883c0	Victory	match
 005884b0	FUN_005884b0	match
@@ -3226,6 +3265,7 @@
 005885f0	FUN_005885f0	match
 00588630	FUN_00588630	equiv	the reference taken on the made object and given back at once: the original stores the count twice, VC6 8168 folds the two into a test; and it reads +4 once where the original tests it per release
 00588740	FUN_00588740	equiv	as 0x588630: the reference taken on the made object and given back at once, the count stored twice in the original, folded into a test by VC6 8168; and +4 read once
+00588800	FUN_00588800	equiv	the original keeps 0 in ebx for its comparisons, and the shield's minimum is another block shape; the same results
 00588b50	SetPointToAssemble	equiv	MFC's SetSize inline with the position's constructor: the original calls it (0x4127b0) where the array is made or fits and inlines it where it grows; ours calls it in all three, as the position natives need. Otherwise the same
 00588da0	SetPointToGuard	equiv	MFC's SetSize inline with the position's constructor: the original calls it (0x4127b0) where the array is made or fits and inlines it where it grows; ours calls it in all three, as the position natives need. Otherwise the same
 00588ff0	SetPointToQuarter	equiv	MFC's SetSize inline with the position's constructor: the original calls it (0x4127b0) where the array is made or fits and inlines it where it grows; ours calls it in all three, as the position natives need. Otherwise the same
@@ -3339,8 +3379,12 @@
 0058dad0	FUN_0058dad0	match
 0058db20	FUN_0058db20	match
 0058db40	FUN_0058db40	match
+0058db80	FUN_0058db80	equiv	operand order and registers of the inlined string appends; the same strings
+0058dd80	Class_0073ab3c::FUN_0058dd80	equiv	register allocation, and |= 2 after a store of 1 folded into a store of 3; the same results
 0058dfc0	FUN_0058dfc0	match
 0058dff0	FUN_0058dff0	match
+0058e010	Class_0073ab3c::FUN_0058e010	match
+0058e050	FUN_0058e050	match
 0058e0d0	IsAlly	match
 0058e100	IsEnemy	match
 0058e140	IsNeutral	match
@@ -3350,11 +3394,36 @@
 0058e250	FUN_0058e250	match
 0058e280	FUN_0058e280	match
 0058e2a0	FUN_0058e2a0	match
+0058e2d0	Class_0073aba0::FUN_0058e2d0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+0058e470	Class_0073aba0::FUN_0058e470	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+0058e530	Class_0073ab90::FUN_0058e530	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+0058e780	Class_0073ab90::FUN_0058e780	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+0058e880	Class_0073ab80::FUN_0058e880	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+0058eaa0	Class_0073ab80::FUN_0058eaa0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+0058ebd0	Class_0073ab70::FUN_0058ebd0	match
+0058eca0	Class_0073ab70::FUN_0058eca0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+0058ed40	Class_0073ab50::FUN_0058ed40	match
 0058edd0	Class_0073aba0::FUN_0058edd0	match
 0058f070	Class_0073ab90::FUN_0058f070	match
+0058f350	Class_00733c50::FUN_0058f350	match
+0058f3e0	Class_00733c60::FUN_0058f3e0	match
 0058f470	Class_0073ab80::FUN_0058f470	match
+0058f6f0	Class_0073ab80::FUN_0058f6f0	match
+0058f770	Class_0073ab70::FUN_0058f770	match
 0058f7a0	Class_0073ab60::FUN_0058f7a0	match
-0058fff0	Type_0058f070::FUN_0058fff0	equiv	registers only: the other element in ebx and the old reference in edi in the original, the other way round in ours
+0058fa70	Class_0073ab60::FUN_0058fa70	match
+0058fb30	Class_0073ab50::FUN_0058fb30	match
+0058fbc0	Class_0073aba0::FUN_0058fbc0	match
+0058fc50	Class_0073ab90::FUN_0058fc50	match
+0058fd10	Class_0073ab80::FUN_0058fd10	match
+0058fda0	Type_0058f470::FUN_0058fda0	match
+0058fe10	Class_0073ab70::FUN_0058fe10	match
+0058fe50	Class_0073ab60::FUN_0058fe50	match
+0058ff10	Class_0073ac10::FUN_0058ff10	match
+0058ff90	Type_0058f7a0::FUN_0058ff90	match
+0058fff0	Type_0058f070::FUN_0058fff0	match
+00590080	Type_0058f070::FUN_00590080	match
+00590100	Type_0058f470::FUN_00590100	match
 005906a0	Class_0073ac24::FUN_005906a0	match
 005906f0	GetWorldNum	match
 00590740	FUN_00590740	match

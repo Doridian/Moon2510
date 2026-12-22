@@ -13,7 +13,7 @@
 // A value written to a stream, by its size (read, src/production.h, is the
 // other way round)
 template <class T>
-static __forceinline void write_value(Class_0073d078 *stream, T value)
+static __forceinline void write_plain(Class_0073d078 *stream, T value)
 {
     stream->FUN_006f4990(&value, sizeof value);
 }

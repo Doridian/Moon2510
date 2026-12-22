@@ -7,6 +7,7 @@
 #include "mission.h"
 #include "game.h"
 #include "serial.h"
+#include "vehicle.h"
 
 // Where it's drawn: only its rectangle is known
 struct Type_009d08c0 {
@@ -25,7 +26,6 @@ extern "C" int __stdcall FUN_00569f30(int scale);
 // What 0x56c310 looks up, by tile
 extern "C" int DAT_009d08b8;
 extern "C" DWORD DAT_008dc8a0[256][256];
-extern "C" BYTE DAT_0089c8a0[][512][256];
 extern "C" BYTE DAT_008ac8a0[][512][256];
 extern "C" BYTE DAT_008bc8a0[][512][256];
 extern "C" BYTE DAT_0078b09c[GRID_WIDTH][GRID_WIDTH];
@@ -249,7 +249,7 @@ extern "C" unsigned __stdcall FUN_0056c310(int x, int y, int layer)
             return result >> (layer + 18) & 1 ? 0 : 15;
         return result & 15;
     case 1:
-        return DAT_0089c8a0[layer][y][x];
+        return DAT_0089c8a0[layer][0][y][x];
     case 2:
         return DAT_008ac8a0[layer][y][x];
     case 3:

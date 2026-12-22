@@ -11,7 +11,6 @@
 #pragma inline_depth(255)
 
 // Their bases' vtables, which the destructors store
-class Class_0072b374 { public: static const Vftable vftable; };
 class __declspec(novtable) Class_00733be4 {
 public:
     virtual unsigned FUN_00404110();
@@ -154,15 +153,15 @@ extern "C" Class_0073d078 *__stdcall FUN_0046b730(Class_0073d078 *stream,
     stream->FUN_006ef0b0(order->field_4);
     stream->FUN_006ef0b0((Class_0073d150 *)order->field_8);
     stream->FUN_006ef0b0(order->field_c);
-    write_value(stream, order->field_10);
-    write_value(stream, order->field_14);
-    write_value(stream, order->field_18);
-    write_value(stream, order->field_1c);
-    write_value(stream, order->field_20);
-    write_value(stream, order->field_24);
-    write_value(stream, order->field_28);
-    write_value(stream, order->field_2c);
-    write_value(stream, order->field_30);
+    write_plain(stream, order->field_10);
+    write_plain(stream, order->field_14);
+    write_plain(stream, order->field_18);
+    write_plain(stream, order->field_1c);
+    write_plain(stream, order->field_20);
+    write_plain(stream, order->field_24);
+    write_plain(stream, order->field_28);
+    write_plain(stream, order->field_2c);
+    write_plain(stream, order->field_30);
     return stream;
 }
 
@@ -262,8 +261,8 @@ void Class_00730a58::FUN_004741c0(int size, int grow, int release)
 template <class A>
 __forceinline void write_sizes(Class_0073d078 *stream, A *array)
 {
-    write_value(stream, array->field_8);
-    write_value(stream, array->field_10);
+    write_plain(stream, array->field_8);
+    write_plain(stream, array->field_10);
 }
 
 int Class_00730970::FUN_0046a430(Class_0073d078 *stream)
@@ -326,8 +325,8 @@ int Class_00733bc4::FUN_004d1c80(Class_0073d078 *stream)
     write_sizes(stream, this);
     for (int i = 0; i < field_8; i++) {
         const Type_0046ae60 &message = field_4[i];
-        write_value(stream, message.field_0);
-        write_value(stream, message.field_4);
+        write_plain(stream, message.field_0);
+        write_plain(stream, message.field_4);
     }
     return 1;
 }
@@ -357,10 +356,10 @@ int Class_00730a58::FUN_00473ae0(Class_0073d078 *stream)
     write_sizes(stream, this);
     for (int i = 0; i < field_8; i++) {
         const Type_00473630 &money = field_4[i];
-        write_value(stream, money.field_0);
-        write_value(stream, money.field_4);
-        write_value(stream, money.field_8);
-        write_value(stream, money.field_c);
+        write_plain(stream, money.field_0);
+        write_plain(stream, money.field_4);
+        write_plain(stream, money.field_8);
+        write_plain(stream, money.field_c);
     }
     return 1;
 }
@@ -605,7 +604,7 @@ int Class_00733bb4::FUN_004d2070(Class_0073d078 *stream)
     write_sizes(stream, this);
     for (int i = 0; i < field_8; i++) {
         Type_004c99a0 *order = &field_4[i];
-        write_value(stream, order->field_0);
+        write_plain(stream, order->field_0);
         stream->FUN_006ef0b0(order->field_4);
         if (!order->field_8.FUN_00404720(stream))
             stream->field_8 = STATUS_MISUSE;

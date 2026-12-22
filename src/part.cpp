@@ -473,7 +473,7 @@ void Class_00733b90::FUN_004cb660()
         field_14->FUN_00489560();
 }
 
-void Class_00733b90::FUN_004cc8e0(int a, int b, int c, int d, int e, int f)
+void Class_00733b90::FUN_004cc8e0(int a, int b, int c, int d, int e, Class_0073d150 *f)
 {
     field_12c->FUN_00585140(a, b, c, d, e, f);
 }

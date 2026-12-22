@@ -558,7 +558,8 @@ public:
     void FUN_004cc440(Class_0073d150 *object);  // and from it
     void FUN_004cc640(Class_0072c744 *building);    // to +0x284
     void FUN_004cc6f0(Class_0072c744 *building);    // and from it
-    void FUN_004cc8e0(int a, int b, int c, int d, int e, int f);    // the AI's 0x585140
+    void FUN_004cc8e0(int a, int b, int c, int d, int e,
+                      Class_0073d150 *f);       // the AI's 0x585140
     void FUN_004cc910(Class_0072c744 *building, int a);     // the game's 0x489510
     Class_00733c60 **FUN_004cc930();    // +0x38
     Class_00733c50 **FUN_004cd390();    // +0x40

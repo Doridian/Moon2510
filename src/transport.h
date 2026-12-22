@@ -168,7 +168,7 @@ public:
     // And the AI
     __forceinline void told_ai()
     {
-        int from = (int)field_114;
+        Class_0072c744 *from = field_114;
         int entry = field_124->field_c;
         FUN_00477690()->FUN_004cc8e0(field_130, field_134, 0, field_138, entry, from);
     }
@@ -203,11 +203,6 @@ public:
     int field_140;
     int field_144;
     int field_148;
-};
-
-// The vehicles' array as a destructor leaves it first (vtable 0x733ca0)
-struct Class_00733ca0 {
-    static const Vftable vftable;
 };
 
 class Class_007398f0 : public Class_007387c8 {

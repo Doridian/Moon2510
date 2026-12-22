@@ -119,8 +119,8 @@ void __cdecl FUN_004d2f90()
 template <class A>
 static __forceinline void write_sizes(Class_0073d078 *stream, A *array)
 {
-    write_value(stream, array->field_8);
-    write_value(stream, array->field_10);
+    write_plain(stream, array->field_8);
+    write_plain(stream, array->field_10);
 }
 
 // The references' array written: each object by 0x6ef0b0
@@ -208,15 +208,15 @@ int Class_00730a48::FUN_00473f60(Class_0073d078 *stream)
     write_sizes(stream, this);
     for (int i = 0; i < field_8; i++) {
         const Type_0046e880 &entry = field_4[i];
-        write_value(stream, entry.field_0);
-        write_value(stream, entry.field_4);
-        write_value(stream, entry.field_8);
+        write_plain(stream, entry.field_0);
+        write_plain(stream, entry.field_4);
+        write_plain(stream, entry.field_8);
         for (int k = 0; k < 4; k++)
-            write_value(stream, entry.field_c[k]);
-        write_value(stream, entry.field_1c);
-        write_value(stream, entry.field_20);
-        write_value(stream, entry.field_24);
-        write_value(stream, entry.field_28);
+            write_plain(stream, entry.field_c[k]);
+        write_plain(stream, entry.field_1c);
+        write_plain(stream, entry.field_20);
+        write_plain(stream, entry.field_24);
+        write_plain(stream, entry.field_28);
     }
     return 1;
 }
@@ -276,7 +276,7 @@ int Class_00730990::FUN_0046a9d0(Class_0073d078 *stream)
 {
     write_sizes(stream, this);
     for (int i = 0; i < field_8; i++)
-        write_value(stream, field_4[i]);
+        write_plain(stream, field_4[i]);
     return 1;
 }
 
@@ -351,11 +351,11 @@ int Class_007309e0::FUN_0046a820(Class_0073d078 *stream)
         const char *text = field_4[i].field_0->field_c;
         if (text) {
             int length = strlen(text);
-            write_value(stream, length);
+            write_plain(stream, length);
             if (length)
                 stream->FUN_006f4990(text, length);
         } else {
-            write_value(stream, 0);
+            write_plain(stream, 0);
         }
     }
     return 1;
