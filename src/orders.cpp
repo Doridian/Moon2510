@@ -151,7 +151,7 @@ void Class_00730f90::FUN_00491770(Class_0072dd94 *command, Class_0072b384 *objec
             field_2e4 = 0;
             FUN_00652db0(0);
         }
-    } else if (command->field_c != 0x123 || field_818) {
+    } else if (command->field_c != 0x15f || field_818) {
         if (command && DAT_00767a68 && DAT_00767a68->field_8) {
             BYTE *message = 0;
             int size = FUN_00491f80(&message, command, objects);
@@ -273,7 +273,7 @@ int Class_00730f90::FUN_00491f80(BYTE **out, Class_0072dd94 *command, Class_0072
     message->field_14 = command->field_18;
     message->field_18 = command->field_1c;
     message->field_1c = command->field_20;
-    if (message->field_c == 0x123)
+    if (message->field_c == 0x15f)
         *(Type_0048e120 *)message->field_e = *(Type_0048e120 *)command->field_10;
     if (command->field_24 && (command->field_24->FUN_00404110() & 1) == 1)
         message->field_20 = ((Class_007372b8 *)command->field_24)->FUN_00637f40();
@@ -330,52 +330,52 @@ void Class_00730f90::FUN_00494930(int split, int *numbers, int count)
 
 void Class_00730f90::FUN_00489bd0()
 {
-    GIVE(0xf2);
+    GIVE(0x11a);
 }
 
 void Class_00730f90::FUN_00489c30()
 {
-    GIVE(0xf3);
+    GIVE(0x11b);
 }
 
 void Class_00730f90::FUN_00489c90()
 {
-    GIVE(0xf5);
+    GIVE(0x11d);
 }
 
 void Class_00730f90::FUN_00489cf0()
 {
-    GIVE(0xf6);
+    GIVE(0x11e);
 }
 
 void Class_00730f90::FUN_00489d50()
 {
-    GIVE(0xf7);
+    GIVE(0x11f);
 }
 
 void Class_00730f90::FUN_00489db0()
 {
-    GIVE(0xf4);
+    GIVE(0x11c);
 }
 
 void Class_00730f90::FUN_0048b0f0()
 {
     if (field_238) {
-        GIVE(0xf7);
+        GIVE(0x11f);
         field_238 = 0;
     }
 }
 
 void Class_00730f90::FUN_0048b160()
 {
-    GIVE(0xf4);
+    GIVE(0x11c);
     field_238 = 0;
 }
 
 // The research queue's commands: an item queued, taken out and held (0x4c96e0)
 void Class_00730f90::FUN_0048d330(int item)
 {
-    Class_0072dd94 *command = make_command(0x116);
+    Class_0072dd94 *command = make_command(0x152);
     command->field_18 = item;
     FUN_00491770(command, 0);
     release(command);
@@ -383,7 +383,7 @@ void Class_00730f90::FUN_0048d330(int item)
 
 void Class_00730f90::FUN_0048d390(int item)
 {
-    Class_0072dd94 *command = make_command(0x117);
+    Class_0072dd94 *command = make_command(0x153);
     command->field_18 = item;
     FUN_00491770(command, 0);
     release(command);
@@ -391,7 +391,7 @@ void Class_00730f90::FUN_0048d390(int item)
 
 void Class_00730f90::FUN_0048d3f0(int item)
 {
-    Class_0072dd94 *command = make_command(0x118);
+    Class_0072dd94 *command = make_command(0x154);
     command->field_18 = item;
     FUN_00491770(command, 0);
     release(command);
@@ -399,7 +399,7 @@ void Class_00730f90::FUN_0048d3f0(int item)
 
 void Class_00730f90::FUN_0048d450(int a, BYTE b)
 {
-    Class_0072dd94 *command = make_command(0x105);
+    Class_0072dd94 *command = make_command(0x12e);
     command->field_18 = a;
     command->field_10[0] = b;
     FUN_00491770(command, 0);
@@ -408,7 +408,7 @@ void Class_00730f90::FUN_0048d450(int a, BYTE b)
 
 void Class_00730f90::FUN_0048d4c0(int a)
 {
-    Class_0072dd94 *command = make_command(0x15);
+    Class_0072dd94 *command = make_command(0x19);
     command->field_10[0] = a;
     FUN_00491770(command, 0);
     release(command);
@@ -417,7 +417,7 @@ void Class_00730f90::FUN_0048d4c0(int a)
 // Diplomacy's (src/diplomacy.cpp): the player shown and another
 void Class_00730f90::FUN_0048de80(int other)
 {
-    Class_0072dd94 *command = make_command(0x11f);
+    Class_0072dd94 *command = make_command(0x15b);
     command->field_10[0] = player_number(field_8);
     command->field_10[1] = other;
     FUN_00491770(command, 0);
@@ -426,7 +426,7 @@ void Class_00730f90::FUN_0048de80(int other)
 
 void Class_00730f90::FUN_0048def0(int other)
 {
-    Class_0072dd94 *command = make_command(0x11e);
+    Class_0072dd94 *command = make_command(0x15a);
     command->field_10[0] = player_number(field_8);
     command->field_10[1] = other;
     FUN_00491770(command, 0);
@@ -435,7 +435,7 @@ void Class_00730f90::FUN_0048def0(int other)
 
 void Class_00730f90::FUN_0048df60(int other)
 {
-    Class_0072dd94 *command = make_command(0x11d);
+    Class_0072dd94 *command = make_command(0x159);
     command->field_10[0] = player_number(field_8);
     command->field_10[1] = other;
     FUN_00491770(command, 0);
@@ -444,7 +444,7 @@ void Class_00730f90::FUN_0048df60(int other)
 
 void Class_00730f90::FUN_0048dfd0(int other, int accept)
 {
-    Class_0072dd94 *command = make_command(0x120);
+    Class_0072dd94 *command = make_command(0x15c);
     command->field_10[0] = other;
     command->field_10[1] = player_number(field_8);
     command->field_10[3] = accept;
@@ -455,7 +455,7 @@ void Class_00730f90::FUN_0048dfd0(int other, int accept)
 
 void Class_00730f90::FUN_0048e050(int a)
 {
-    Class_0072dd94 *command = make_command(0x121);
+    Class_0072dd94 *command = make_command(0x15d);
     command->field_10[0] = a;
     FUN_00491770(command, 0);
     release(command);
@@ -463,7 +463,7 @@ void Class_00730f90::FUN_0048e050(int a)
 
 void Class_00730f90::FUN_0048e0b0(int a, int b)
 {
-    Class_0072dd94 *command = make_command(0x122);
+    Class_0072dd94 *command = make_command(0x15e);
     command->field_10[0] = a;
     command->field_18 = b;
     FUN_00491770(command, 0);
@@ -472,7 +472,7 @@ void Class_00730f90::FUN_0048e0b0(int a, int b)
 
 void Class_00730f90::FUN_0048e120(Type_0048e120 a)
 {
-    Class_0072dd94 *command = make_command(0x123);
+    Class_0072dd94 *command = make_command(0x15f);
     *(Type_0048e120 *)command->field_10 = a;
     FUN_00491770(command, 0);
     field_234 = 1;
@@ -481,7 +481,7 @@ void Class_00730f90::FUN_0048e120(Type_0048e120 a)
 
 void Class_00730f90::FUN_0048e1a0(int a)
 {
-    Class_0072dd94 *command = make_command(0x126);
+    Class_0072dd94 *command = make_command(0x162);
     Class_00733b90 *part = field_8;
     int level = 0;
     for (; level < 4; level++)
@@ -497,7 +497,7 @@ found:
 
 void Class_00730f90::FUN_0048e240(int a, int b)
 {
-    Class_0072dd94 *command = make_command(0x11a);
+    Class_0072dd94 *command = make_command(0x156);
     command->field_18 = a;
     command->field_10[0] = b;
     command->field_10[1] = b >> 8;
@@ -509,7 +509,7 @@ void Class_00730f90::FUN_0048e240(int a, int b)
 
 void Class_00730f90::FUN_0048e2c0(int a)
 {
-    Class_0072dd94 *command = make_command(0x119);
+    Class_0072dd94 *command = make_command(0x155);
     command->field_18 = a;
     FUN_00491770(command, 0);
     release(command);
@@ -520,7 +520,7 @@ void Class_00730f90::FUN_004865d0(int a)
 {
     int bits = DAT_00a3ea10;
     if (bits & 4 && ~bits & 1) {
-        Class_0072dd94 *command = make_command(0x9e);
+        Class_0072dd94 *command = make_command(0xac);
         command->field_18 = a;
         FUN_00491770(command, 0);
         release(command);
@@ -531,7 +531,7 @@ void Class_00730f90::FUN_00486640(int a)
 {
     int bits = DAT_00a3ea10;
     if (bits & 4 && ~bits & 1) {
-        Class_0072dd94 *command = make_command(0x9f);
+        Class_0072dd94 *command = make_command(0xad);
         command->field_18 = a;
         FUN_00491770(command, 0);
         release(command);
@@ -541,7 +541,7 @@ void Class_00730f90::FUN_00486640(int a)
 void Class_00730f90::FUN_004866b0(BYTE a)
 {
     if (DAT_00a3ea10 & 4) {
-        Class_0072dd94 *command = make_command(0xa0);
+        Class_0072dd94 *command = make_command(0xae);
         command->field_10[0] = a;
         FUN_00491770(command, 0);
         release(command);
@@ -562,7 +562,7 @@ void Class_00730f90::FUN_004862a0()
 {
     if (DAT_00a3ea10 & 4) {
         if (DAT_00740f20 < 50) {
-            GIVE(0x9b);
+            GIVE(0xa9);
         }
     } else if (DAT_00740f20 < 50) {
         FUN_0065a860();
@@ -580,7 +580,7 @@ void Class_00730f90::FUN_004863b0()
 {
     if (DAT_00a3ea10 & 4) {
         if (DAT_00740f20 > 5) {
-            GIVE(0x9c);
+            GIVE(0xaa);
         }
     } else if (DAT_00740f20 > 5) {
         FUN_0065a890();
@@ -598,7 +598,7 @@ void Class_00730f90::FUN_004864c0()
 {
     if (DAT_00a3ea10 & 4) {
         if (DAT_00740f20 != 20) {
-            GIVE(0x9d);
+            GIVE(0xab);
         }
     } else if (DAT_00740f20 != 20) {
         FUN_0065a8c0();
@@ -623,7 +623,7 @@ void Class_00730f90::FUN_00486110()
                 FUN_00699880(0);
         } else if (!field_35c) {
             if (field_358 < 5) {
-                Class_0072dd94 *command = make_command(0x9a);
+                Class_0072dd94 *command = make_command(0xa8);
                 command->field_10[0] = 1;
                 FUN_00491770(command, 0);
                 field_35c = 1;

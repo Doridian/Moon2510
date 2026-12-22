@@ -287,10 +287,10 @@ public:
     virtual int FUN_0049bd90_s229();
     virtual int FUN_0049bd90_s230();
     virtual int FUN_0049bd90_s231();
+    virtual int LS_00557310_s244();
+    virtual int LS_00557310_s245();
     virtual int FUN_0049bd90_s232();
     virtual int FUN_0049bd90_s233();
-    virtual int LS_00557310_s246();
-    virtual int LS_00557310_s247();
     virtual int FUN_005463a0_s234(Class_0073d150 *a);
     virtual int FUN_005463a0_s235(Class_0073d150 *a);
     virtual int FUN_005463a0_s236(Class_0073d150 *a);

@@ -386,7 +386,7 @@ void Class_00732688::FUN_004a9150()
 }
 
 // By the kind of thing a click is on, what it would do: 8 and 9 with
-// weapons, 15 without one
+// weapons, 16 without one
 
 void Class_00732688::FUN_004a9160(int *cursors)
 {
@@ -394,13 +394,15 @@ void Class_00732688::FUN_004a9160(int *cursors)
         cursors[1] = 8;
         cursors[3] = 8;
         cursors[6] = 8;
-        cursors[19] = 9;
-        cursors[21] = 9;
-        cursors[23] = 9;
-        cursors[51] = 8;
-        cursors[24] = 9;
-        cursors[25] = 9;
-        cursors[44] = 9;
+        cursors[29] = 9;
+        cursors[31] = 9;
+        cursors[33] = 9;
+        cursors[63] = 8;
+        cursors[34] = 9;
+        cursors[35] = 9;
+        cursors[36] = 10;
+        cursors[37] = 10;
+        cursors[56] = 9;
     }
     if (field_10[35] > 0)
         cursors[4] = 8;
@@ -413,16 +415,21 @@ void Class_00732688::FUN_004a9160(int *cursors)
         cursors[4] = 8;
         cursors[5] = 8;
         cursors[6] = 8;
-        cursors[51] = 8;
-        cursors[44] = 9;
+        cursors[63] = 8;
+        cursors[36] = 10;
+        cursors[37] = 10;
+        cursors[56] = 9;
     }
     if (field_c2 & 1) {
-        cursors[11] = 15;
-        cursors[12] = 15;
-        cursors[13] = 15;
-        cursors[17] = 15;
-        cursors[18] = 15;
-        cursors[48] = 15;
+        cursors[17] = 16;
+        cursors[18] = 16;
+        cursors[19] = 16;
+        cursors[20] = 16;
+        cursors[21] = 16;
+        cursors[22] = 16;
+        cursors[27] = 16;
+        cursors[28] = 16;
+        cursors[60] = 16;
     }
 }
 
@@ -795,50 +802,66 @@ Class_0073d150 *Class_00732688::FUN_004b58f0()
 
 void Class_00732688::FUN_004b5930(int x, int y, int z)
 {
-    if (FUN_00414dc0(x, y, z))
+    if (FUN_00414dc0(x, y, z)) {
+        field_4 &= ~0x2000000;
         FUN_00535ef0(2, x, y, z);
+    }
 }
 
 void Class_00732688::FUN_004b59a0(int x, int y, int z)
 {
-    if (FUN_00414dc0(x, y, z))
+    if (FUN_00414dc0(x, y, z)) {
+        field_4 &= ~0x2000000;
         FUN_00535ef0(3, x, y, z);
+    }
 }
 
 void Class_00732688::FUN_004b5a10(int x, int y, int z)
 {
-    if (FUN_00414dc0(x, y, z))
-        FUN_00535ef0(4, x, y, z);
+    if (FUN_00414dc0(x, y, z)) {
+        field_4 &= ~0x2000000;
+        FUN_00535f40(4, x, y, z, 0xff);
+    }
 }
 
 void Class_00732688::FUN_004b5a80(int x, int y, int z)
 {
-    if (FUN_00414dc0(x, y, z))
-        FUN_00535ef0(5, x, y, z);
+    if (FUN_00414dc0(x, y, z)) {
+        field_4 &= ~0x2000000;
+        FUN_00535f40(5, x, y, z, 0xff);
+    }
 }
 
 void Class_00732688::FUN_004b5af0(int x, int y, int z)
 {
-    if (FUN_00414dc0(x, y, z))
+    if (FUN_00414dc0(x, y, z)) {
+        field_4 &= ~0x2000000;
         FUN_00535ef0(6, x, y, z);
+    }
 }
 
 void Class_00732688::FUN_004b5b60(int x, int y, int z)
 {
-    if (FUN_00414dc0(x, y, z))
+    if (FUN_00414dc0(x, y, z)) {
+        field_4 &= ~0x2000000;
         FUN_00535ef0(7, x, y, z);
+    }
 }
 
 void Class_00732688::FUN_004b5bd0(int x, int y, int z)
 {
-    if (FUN_00414dc0(x, y, z))
+    if (FUN_00414dc0(x, y, z)) {
+        field_4 &= ~0x2000000;
         FUN_00535f40(8, x, y, z, 1);
+    }
 }
 
 void Class_00732688::FUN_004b5c40(int x, int y, int z, int e)
 {
-    if (FUN_00414dc0(x, y, z))
+    if (FUN_00414dc0(x, y, z)) {
+        field_4 &= ~0x2000000;
         FUN_00535f40(8, x, y, z, e);
+    }
 }
 
 // Sent to an object: a building of the kinds 0x10 and 0x19 at the point it

@@ -22,18 +22,20 @@ public:
     int FUN_0052e310();
     int FUN_0052e320();
     int FUN_0052e330();
+    int LS_0052ee80();                  // LS 244 and 245: bits 6 and 7
+    int LS_0052ee90();
     int FUN_0052e340();
 
     // The third animation's frames, run from one of its values to the next
-    void FUN_0052e490();                // 0x68 to 0x6c
-    void FUN_0052e4d0();                // 0x70 to 0x74
-    void FUN_0052e510();                // 0x78 to 0x7c, either way
-    void FUN_0052e560();                // 0x80 to 0x84
-    void FUN_0052e5b0();                // 0x88 to 0x8c
-    void FUN_0052e600();                // 0x90 to 0x94, either way
-    void FUN_0052e660();                // 0x98 to 0x9c
-    void FUN_0052e6b0();                // 0xa0 to 0xa4
-    void FUN_0052e700();                // 0xa8 to 0xac, either way
+    void FUN_0052e490();                // 0x78 to 0x7c
+    void FUN_0052e4d0();                // 0x80 to 0x84
+    void FUN_0052e510();                // 0x88 to 0x8c, either way
+    void FUN_0052e560();                // 0x90 to 0x94
+    void FUN_0052e5b0();                // 0x98 to 0x9c
+    void FUN_0052e600();                // 0xa0 to 0xa4, either way
+    void FUN_0052e660();                // 0xa8 to 0xac
+    void FUN_0052e6b0();                // 0xb0 to 0xb4
+    void FUN_0052e700();                // 0xb8 to 0xbc, either way
     int FUN_0052e760();                 // the next one: 0 at the end
     int FUN_0052e7b0(int heading);      // whether it can turn to a heading
     int FUN_0052e800(int heading);      // turned to one: 1 once it's there

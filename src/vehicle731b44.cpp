@@ -225,10 +225,10 @@ void Class_00731b44::FUN_00499260(int *cursors)
 {
     FUN_004a9160(cursors);
     cursors[6] = 4;
-    cursors[0x20] = 7;
-    cursors[0x21] = 7;
-    cursors[0x26] = 7;
-    cursors[0x27] = 7;
+    cursors[0x2c] = 7;
+    cursors[0x2d] = 7;
+    cursors[0x32] = 7;
+    cursors[0x33] = 7;
 }
 
 void Class_00731b44::FUN_004992a0(Class_00733b90 *part, int b)

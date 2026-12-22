@@ -93,12 +93,12 @@ int Class_0073a940::FUN_0045ca40()
 extern "C" Type_0075a030 DAT_0075f5c0;
 extern "C" Class_0073d150 *FUN_0045ca20()
 {
-    Class_0073a940 *object = (Class_0073a940 *)HEAP(0x1c0);
+    Class_0073a940 *object = (Class_0073a940 *)HEAP(0x1c4);
     return (Class_0073d150 *)(object ? object->FUN_0055bae0(0, 0) : 0);
 }
 extern "C" void FUN_0045ca50()
 {
-    DAT_0075f5c0.add(0x4004, 0x1c0, FUN_0045ca20);
+    DAT_0075f5c0.add(0x4004, 0x1c4, FUN_0045ca20);
 }
 // Class_0073aa64
 int Class_0073aa64::FUN_0045cab0()
