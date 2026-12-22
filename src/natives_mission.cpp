@@ -475,13 +475,13 @@ extern "C" void __stdcall FUN_005718c0(int a, const char *b, const char *c, cons
     DAT_009d091c[a].field_10 = e;
     DAT_009d091c[a].field_14 = f;
     DAT_009d091c[a].field_18 = g;
-    DAT_009d091c[a].field_20 = h;
-    DAT_009d091c[a].field_24 = i;
-    DAT_009d091c[a].field_28 = j;
-    DAT_009d091c[a].field_2c[0] = k;
-    DAT_009d091c[a].field_2c[1] = l;
-    DAT_009d091c[a].field_2c[2] = m;
-    DAT_009d091c[a].field_2c[3] = n;
+    DAT_009d091c[a].field_20[0] = h;
+    DAT_009d091c[a].field_20[1] = i;
+    DAT_009d091c[a].field_20[2] = j;
+    DAT_009d091c[a].field_20[3] = k;
+    DAT_009d091c[a].field_20[4] = l;
+    DAT_009d091c[a].field_20[5] = m;
+    DAT_009d091c[a].field_20[6] = n;
 }
 
 extern "C" void __stdcall FUN_00571a50(int a, const char *b, const char *c, const char *d, int e,
@@ -566,7 +566,7 @@ extern "C" int __stdcall FUN_00571e70(unsigned mask, unsigned bits)
 extern "C" int __stdcall FUN_00571ec0(int index, int which)
 {
     if (index < DAT_009d0920 && which < 4)
-        return DAT_009d091c[index].field_2c[which];
+        return DAT_009d091c[index].field_20[3 + which];
     return -1;
 }
 

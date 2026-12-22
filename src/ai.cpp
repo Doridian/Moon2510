@@ -1651,7 +1651,7 @@ int Class_0073ab3c::FUN_0057a710(Class_0073d078 *stream)
     STREAM_PART(field_70, FUN_004159c0);
     STREAM_PART(field_84, FUN_004159c0);
     STREAM_PART(field_98, FUN_004159c0);
-    STREAM_PART(field_ac, FUN_004159c0);
+    STREAM_PART(field_ac, FUN_004045d0);
     STREAM_PART(field_c0, FUN_004159c0);
     STREAM_PART(field_d4, FUN_004159c0);
     read_field(stream, &field_e8);
@@ -1695,7 +1695,7 @@ int Class_0073ab3c::FUN_0057aa60(Class_0073d078 *stream)
     STREAM_PART(field_70, FUN_00474150);
     STREAM_PART(field_84, FUN_00474150);
     STREAM_PART(field_98, FUN_00474150);
-    STREAM_PART(field_ac, FUN_00474150);
+    STREAM_PART(field_ac, FUN_00404720);
     STREAM_PART(field_c0, FUN_00474150);
     STREAM_PART(field_d4, FUN_00474150);
     write_word(stream, field_e8);

@@ -147,6 +147,13 @@ public:
 
     Class_0073d16c *FUN_006ffce0();     // the constructor: one reference
     void FUN_0054f920();                // the destructor: back to its root's vtable
+    int FUN_0046c620();                 // a reference given up: how many are left
+    // The same, inline: the last deletes it
+    __forceinline void give_up()
+    {
+        if (--field_4 == 0 && this)
+            FUN_006ef080(1);
+    }
 
     int field_4;                        // the references
 };

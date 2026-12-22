@@ -12,6 +12,10 @@
 #include "command.h"
 #include "lists.h"
 #include "stream.h"
+#include "arrays.h"
+#include "game.h"
+#include "mission.h"
+#include "index.h"
 
 // The null objects the game stores in a slot it clears: 0, in .rdata
 extern "C" Class_0073d150 *const DAT_00730a14;
@@ -75,10 +79,10 @@ Class_0072bcd4 *Class_0072bcd4::FUN_0046c640()
     return this;
 }
 
-int Class_0073aa64::FUN_0046c620()
+int Class_0073d16c::FUN_0046c620()
 {
     if (--field_4 == 0) {
-        Class_0073aa64 *self = this;
+        Class_0073d16c *self = this;
         if (self)
             self->FUN_006ef080(1);
         return 0;
@@ -539,7 +543,7 @@ extern "C" void __stdcall FUN_0046fa20(int x, int y, int layer)
     }
     Class_00733c70 *&cell = DAT_009cc8b8[y * GRID_WIDTH + x];
     int i = -1;
-    while (List<Inline>::next_live(cell, i))
+    while (List<Inline>::next_live_at(cell, i))
         static_cast<Class_00730aec *>(cell->field_4[i])->FUN_004775a0()->FUN_00547ac0_s318(1);
 }
 
@@ -758,4 +762,329 @@ int Class_00730a1c::FUN_00473090(Class_0072c744 *building)
         }
     }
     return 0;
+}
+
+// --- its constructor and destructor -------------------------------------------
+
+// The step the rate research takes time at, by how many labs (0x46ef20)
+extern "C" const float DAT_007455a4;
+
+static __forceinline void clear_position(Type_004127b0 *position)
+{
+    position->field_0 = 0;
+    position->field_2 = 0;
+    position->field_4 = 0;
+}
+
+Class_00730a1c *Class_00730a1c::FUN_0046b990()
+{
+    int i;
+    ((Class_0073d138 *)this)->FUN_006ffb60();
+    field_18.field_0 = 0;
+    field_18.init();
+    field_58 = 0;
+    construct_array(&field_70);
+    field_94 = 0;
+    field_98 = 0;
+    field_9c = 0;
+    field_b8 = 0;
+    construct_array(&field_c0);
+    construct_array(&field_d4);
+    construct_array(&field_e8);
+    construct_array(&field_114);
+    field_12c = 0;
+    field_158 = 0;
+    field_15c = 0;
+    Type_004127b0 *position = field_160;
+    for (i = 3; i--; position++)
+        clear_position(position);
+    for (i = 0; i < 20; i++)
+        field_1d4[i] = 0;
+    set_vftable(this, &vftable);
+    Class_00735134 *research = (Class_00735134 *)FUN_006f32e0(sizeof(Class_00735134));
+    field_54 = research ? research->FUN_005281c0() : 0;
+    field_1c = *(const Type_0046de70 *)&DAT_0073ded8;
+    field_30 = 1;
+    field_38 = field_34 = FUN_004c8120(1);
+    field_3c = 0;
+    WORD bits = field_30;
+    field_3e = bits;
+    field_44 = field_40 = ~bits;
+    field_42 = 0;
+    field_6c = 0;
+    field_6e = 0;
+    for (i = 0; i < 4; i++)
+        field_8[i] = 0;
+    field_a0 = 0;
+    for (i = 0; i < 4; i++)
+        field_a4[i] = 0;
+    field_b4 = 0;
+    field_bc = 0;
+    field_84 = 0;
+    field_88 = 0;
+    field_8c = 0;
+    field_90 = 0;
+    field_fc = 0;
+    for (i = 0; i < 4; i++)
+        field_100[i] = 0;
+    field_110 = 0;
+    field_128 = -1;
+    field_130 = 0;
+    for (i = 0; i < 4; i++)
+        field_134[i] = 0;
+    field_144 = DAT_007455a4;
+    field_148 = 0;
+    field_14c = 0;
+    field_154 = 0;
+    field_48 = 2;
+    field_4c = 0;
+    field_50 = 0;
+    field_5c = 1;
+    field_60 = 1;
+    field_64 = 150000;
+    field_68 = 0;
+    for (i = 0; i < 3; i++)
+        field_160[i].field_4 = 0xffff;
+    for (i = 0; i < 3; i++)
+        field_174[i] = 0;
+    field_180 = 0;
+    for (i = 0; i < 20; i++)
+        field_184[i] = 0;
+    Class_0073aa64 *made = (Class_0073aa64 *)FUN_006f32e0(sizeof(Class_0073aa64));
+    made = made ? made->FUN_00573920(this) : 0;
+    if (field_58)
+        field_58->give_up();
+    field_58 = made;
+    field_224 = 1;
+    field_228 = 1;
+    return this;
+}
+
+Class_00730a1c *Class_00730a1c::FUN_0046bc90(unsigned flags)
+{
+    FUN_0046bdb0();
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
+// A list's array given back, if it has one
+template <class A>
+static __forceinline void drop_list(A *&list)
+{
+    if (list) {
+        delete_array(list);
+        list = 0;
+    }
+}
+
+void Class_00730a1c::FUN_0046bdb0()
+{
+    int i;
+    Class_0073d150 **unit;
+    set_vftable(this, &vftable);
+    if (field_54)
+        field_54->FUN_005283f0(1);
+    for (i = 0; i < 4; i++)
+        if (field_8[i])
+            field_8[i]->FUN_004c7500(1);
+    unit = &field_1d4[20];
+    for (i = 20; i--; )
+        let_go(*--unit);
+    drop_list(field_15c);
+    let_go(field_158);
+    drop_list(field_12c);
+    field_114.FUN_00474a60();
+    field_e8.FUN_004747b0();
+    field_d4.FUN_004747b0();
+    field_c0.FUN_00474320();
+    drop_list(field_b8);
+    drop_list(field_9c);
+    drop_list(field_98);
+    let_go(field_94);
+    destruct_array(&field_70, &Class_0072b6b0::vftable, field_70.field_4);
+    if (field_58)
+        field_58->give_up();
+    field_18.release();
+    field_18.field_0 = 0;
+    set_vftable(this, &Class_0072b394::vftable);
+}
+
+// Parts, which aren't held: nothing to let go of
+static __forceinline void destruct_elements(Class_00733b90 **elements, int count)
+{
+    for (; count--; elements++)
+        ;
+}
+
+// --- its parts and the times between levels --------------------------------------
+
+void Class_00730a1c::FUN_00472a50(Class_00739eac *parts)
+{
+    if (parts->field_8 > 0)
+        parts->field_8 = 0;
+    for (int i = 0; i < 4; i++)
+        if (field_8[i] && field_8[i]->field_26 == 2 && FUN_005729e0(i)) {
+            Class_00733b90 *part = field_8[i];
+            int index = parts->field_8;
+            array_set_size(parts, index + 1);
+            parts->field_4[index] = part;
+        }
+}
+
+// A part's level's index
+static __forceinline int level_of(Class_00733b90 *part)
+{
+    for (int i = 0; i < 4; i++)
+        if (DAT_00767aac[i] == part->FUN_004c82b0())
+            return i;
+    return -1;
+}
+
+// The time between two parts' levels, by the missions' table: the base's
+// level is 0
+static __forceinline int time_between(Class_00733b90 *from, Class_00733b90 *to)
+{
+    int a = level_of(from);
+    int b = level_of(to);
+    if (a == b)
+        return 0;
+    if (a == 0)
+        return DAT_009d091c[DAT_009d0930[0]].field_20[b];
+    if (b == 0)
+        return DAT_009d091c[DAT_009d0930[0]].field_20[a];
+    return DAT_009d091c[DAT_009d0930[a - 1]].field_20[b - 1];
+}
+
+int Class_00730a1c::FUN_00472e90(Class_00733b90 *from, Class_00733b90 *to)
+{
+    return time_between(from, to);
+}
+
+// The ground's height by tile
+extern "C" WORD DAT_0099c8b8[256][256];
+
+// The ticks until the transport is at the building's height over it, or out
+// of its level: the way up or down at its speed (its entry's +0x7c), then
+// the time between the levels
+int Class_00730a1c::FUN_00473190(Class_0072c744 *building)
+{
+    if (field_158) {
+        int time;
+        Class_007398f0 *transport = field_158;
+        if (transport->field_110 == 1)
+            return (transport->field_28.field_4 - transport->field_f4.field_4)
+                   / transport->field_10[0x7c / 4];
+        int ground = DAT_0099c8b8[building->field_28.field_2 >> 8][building->field_28.field_0 >> 8];
+        if (ground + 0x1000 >= 0x1f00)
+            time = (0x1f00 - transport->field_10[0x88 / 4] - ground)
+                   / transport->field_10[0x7c / 4];
+        else
+            time = (0x1000 - transport->field_10[0x88 / 4]) / transport->field_10[0x7c / 4];
+        if (transport->field_110 == 0)
+            time += transport->field_114;
+        else {
+            time += (transport->field_f4.field_4 - transport->field_28.field_4)
+                    / transport->field_10[0x7c / 4];
+            Class_00733b90 *to = building->FUN_00477690();
+            Class_00733b90 *from = transport->FUN_00477690();
+            time += time_between(from, to);
+        }
+        return time;
+    }
+    return 0;
+}
+
+// --- money on its way ------------------------------------------------------------
+
+static __forceinline const int &smaller(const int &a, const int &b)
+{
+    return b < a ? b : a;
+}
+
+// Money sent to the base as a mission ends: a time it takes the shorter, the
+// more there is to carry it, by the race
+void Class_00730a1c::FUN_00473630()
+{
+    Type_00473630 money;
+    int amount;
+    int count;
+    int a, b, c;
+    Class_00733b90 *part;
+    if (field_48 != 1)
+        return;
+    part = field_8[0];
+    if (!part || !part->FUN_004d0640(&amount) || !part->FUN_004cffe0())
+        return;
+    money.field_0 = amount;
+    money.field_4 = 2000;
+    switch (field_2c) {
+    case 1:
+        a = part->FUN_004d0190();
+        b = part->FUN_004d0520();
+        count = b < a ? b : a;
+        money.field_8 = count > 0 ? 600 / count : 600;
+        break;
+    case 2:
+        a = part->FUN_004d02c0();
+        b = part->FUN_004d03f0();
+        c = part->FUN_004d0520();
+        b = smaller(b, c);
+        count = b < a ? b : a;
+        money.field_8 = count > 0 ? 600 / count : 600;
+        break;
+    case 3:
+        count = part->FUN_004d0520();
+        money.field_8 = count > 0 ? 600 / count : 600;
+        break;
+    default:
+        return;
+    }
+    money.field_c = money.field_8;
+    field_c0.add(money);
+}
+
+void Class_00730a1c::FUN_004738c0()
+{
+    int count = field_c0.field_8;
+    int i = 0;
+    while (i < count) {
+        if (field_c0.field_4[i].field_c-- <= 0) {
+            field_c0.field_4[i].field_c = field_c0.field_4[i].field_8;
+            if (field_94 && field_94->field_114) {
+                if (field_c0.field_4[i].field_0 > field_c0.field_4[i].field_4) {
+                    field_94->FUN_00423f10(field_c0.field_4[i].field_4);
+                    field_c0.field_4[i].field_0 -= field_c0.field_4[i].field_4;
+                } else {
+                    field_94->FUN_00423f10(field_c0.field_4[i].field_0);
+                    field_c0.remove_at(i);
+                    count--;
+                    continue;
+                }
+            }
+        }
+        i++;
+    }
+}
+
+int Class_00730a1c::FUN_004739b0()
+{
+    int sum = 0;
+    for (int i = 0; i < field_c0.field_8; i++)
+        sum += field_c0.field_4[i].field_0;
+    return sum;
+}
+
+Type_0046e880 *Type_0046e880::FUN_0046b960()
+{
+    field_0 = -1;
+    field_4 = 0;
+    field_8 = 0;
+    for (int i = 0; i < 4; i++)
+        field_c[i] = 0;
+    field_1c = 0;
+    field_20 = 0;
+    field_24 = 0;
+    field_28 = -1;
+    return this;
 }

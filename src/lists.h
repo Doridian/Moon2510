@@ -52,6 +52,11 @@ static __forceinline void delete_array(Class_00733c60 *array)
     array->FUN_004d2160(1);
 }
 
+static __forceinline void delete_array(Class_00730aa8 *array)
+{
+    array->FUN_00474bd0(1);
+}
+
 // A list's array made as its first element is added, inline
 template <class A>
 static __forceinline A *new_array(A *)
@@ -118,44 +123,71 @@ static __forceinline void empty(A *&list)
     }
 }
 
+// An array that loses one element: MFC's RemoveAt. As a member of the array
+// and not a function given it, VC6 gives the walks the original's registers.
+template <class Release, class A>
+struct Shrinking : A {
+    __forceinline void remove_at(int index)
+    {
+        int move = field_8 - (index + 1);
+        Class_0073d150 **gone = (Class_0073d150 **)&field_4[index];
+        for (int count = 1; count--; gone++)
+            Release::let_go(gone);
+        if (move)
+            memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
+        field_8--;
+    }
+};
+
 template <class Release>
 struct List {
     template <class A>
     static __forceinline void remove_at(A *array, int index)
     {
-        int move = array->field_8 - (index + 1);
-        Class_0073d150 **gone = (Class_0073d150 **)&array->field_4[index];
-        for (int count = 1; count--; gone++)
-            Release::let_go(gone);
-        if (move)
-            memcpy(&array->field_4[index], &array->field_4[index + 1],
-                   move * sizeof *array->field_4);
-        array->field_8--;
+        ((Shrinking<Release, A> *)array)->remove_at(index);
     }
 
     // The next live element after index (the object's bit 0 set), the ones no
-    // longer live let go of on the way; false at the end
+    // longer live let go of on the way; 0 at the end
     template <class A>
-    static __forceinline bool next_live(A *&list, int &index)
+    static __forceinline int next_live(A *&list, int &index)
     {
         if (!list)
-            return false;
+            return 0;
         if (index >= list->field_8)
-            return false;
+            return 0;
         ++index;
         while (index < list->field_8) {
             if (list->field_4[index]->field_4 & 1)
-                return true;
+                return 1;
+            ((Shrinking<Release, A> *)list)->remove_at(index);
+        }
+        return 0;
+    }
+
+    // The same through remove_at, where VC6 needs it for the original's
+    // registers
+    template <class A>
+    static __forceinline int next_live_at(A *&list, int &index)
+    {
+        if (!list)
+            return 0;
+        if (index >= list->field_8)
+            return 0;
+        ++index;
+        while (index < list->field_8) {
+            if (list->field_4[index]->field_4 & 1)
+                return 1;
             remove_at(list, index);
         }
-        return false;
+        return 0;
     }
 
     // An element let go of, and the array once it's empty
     template <class A>
-    static __forceinline void remove(A *&list, int index)
+    static __forceinline void remove(A *&list, const int &index)
     {
-        remove_at(list, index);
+        ((Shrinking<Release, A> *)list)->remove_at(index);
         if (list->field_8 == 0 && list) {
             delete_array(list);
             list = 0;

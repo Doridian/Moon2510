@@ -1546,6 +1546,38 @@ constructor and destructor (0x43a0d0, 0x43a1b0), its streams (0x43a750,
 ground (0x43c4c0 to 0x43f570) and how its points are laid (0x43fda0 to
 0x44a2c0, 0x44af60).
 
+### A part's tick, its arrays, and the player's making (`src/partorders.cpp`, `src/arrays.cpp`)
+
+`src/partorders.cpp` has the part's tick (0x4c86b0): it takes the orders
+kept for it (a command for objects, or a production record added or
+changed), carries them out, tells the buildings the time of day and the
+light, ticks the units made of several objects and says the messages that
+waited. Beside it are a level gone (0x4caaa0) and the making of such a unit
+(0x4ca340), with the id and number it gets (0x4cc940, 0x4cce50). The tick
+and 0x4caaa0 are the first functions in `src/` with `__try`: their frames
+use the game's `_except_handler3`, and `tools/hook.py` binds
+`__except_list` to 0, the offset in `fs`.
+
+`src/arrays.cpp` has the player's and the part's arrays: made, grown, let
+go of, read and written, the orders (0x4c99a0, 0x4c9d00, 0x4c9fb0 add
+them). `src/player.cpp` and `src/part.cpp` get the constructors and
+destructors, the travel-time table's users (0x472a50, 0x472e90, 0x473190),
+and what the waiting objects do (0x4ce360 to 0x4ceff0).
+
+Of the 66 new functions 42 match. The list walk's shape is found, and 21
+functions that were equivalent for it now match (`src/lists.h`): the
+remove is a member of the array, and `List::remove` takes `const int &`.
+What the 24 equivalents differ in: the streams' readers and writers leave
+the stream each call returns in a local nobody reads, the two `__try`
+functions have other stack slots, and the rest are registers and
+independent instructions in another order.
+
+The `__except` filters are constants: the original's scope tables (0x733bf8
+for the tick, 0x733c08 for 0x4caaa0; seven handlers in all) have filters
+that return 1, and each handler goes on with the next object, as ours do.
+So a fault in one object, an access violation included, is swallowed there.
+A port has no such frames: it needs to decide what replaces them.
+
 ### The meshes' readers
 
 `src/mesh.cpp`: the header every `.msh` starts with

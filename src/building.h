@@ -264,6 +264,7 @@ public:
 class Type_00437b30 {
 public:
     Type_00437b30 *FUN_00437b30();      // the constructor
+    Type_00437b30 *FUN_00437b60(const Type_00437b30 *from);     // the copy constructor
 
     __forceinline void construct();     // the same inline (src/building.cpp)
     __forceinline void construct(Class_0073d150 *object);   // with an object, held

@@ -49,10 +49,14 @@ public:
     virtual void FUN_0046d030(Class_0073a940 *level, int base);    // a part made for a level
     virtual void FUN_0046d0d0(Class_0073a940 *level, int a);    // and destroyed with it
 
+    static const Vftable vftable;
+
+    Class_00730a1c *FUN_0046b990();     // the constructor
+    void FUN_0046bdb0();                // the destructor
+
     void FUN_00473380(const char *name, int enabled);   // EnableResearch's
     void FUN_004733d0(int a, const char *name, int enabled);    // EnableBuilding's
     void FUN_00473510(int enabled);     // the military units limit on or off (+0x60)
-    Class_00730a1c *FUN_0046b990();     // the constructor
     void FUN_00473520(int limit);       // the military units limit (+0x64)
     int FUN_0062f630();                 // whether it's on (+0x60)
     int FUN_006320b0();                 // the military units limit (+0x64)
@@ -79,11 +83,12 @@ public:
     int FUN_00470340();                 // the first player whose offer it has, or -1
     void FUN_00470360(Class_0072c744 *building);    // its +0x94 set, held
     void FUN_004703b0(Class_0072c744 *building);    // let go of, if it's that one
+    void FUN_00472a50(Class_00739eac *parts);   // its parts whose +0x26 is 2 and that
+                                        // 0x5729e0 allows, into an array
     int FUN_004729c0(int level);        // whether it has a part in the level that
                                         // 0x5729e0 allows
     Class_00733b90 *FUN_004729f0();     // its part in the mission, or 0
     Class_00733b90 *FUN_00472a20();     // its part in the base, or 0
-    void FUN_00472a50(Class_00739eac *parts);   // its other parts, those 0x5729e0 allows
     void FUN_00472e40(Class_007398f0 *transport);   // its transport (+0x158) set, held
     int FUN_00472f60(Class_00730aec *object);   // whether the transport is on its way
                                         // to or from the object's level
@@ -226,7 +231,9 @@ public:
     WORD field_6e;                      // the players who have offered it one, by bit,
     Class_0072b6a0 field_70;            // and by number (0x4702b0)
     int field_84;                       // GetMoneySentToOrbit_440's
-    BYTE unknown_88[0x94 - 0x88];
+    int field_88;                       // how many times money was sent there,
+    int field_8c;                       // as it was when 0x471490 last spoke of it,
+    int field_90;                       // and how many of its 5 messages were said
     Class_0072c744 *field_94;           // its building of kind 0x1c, held (0x4cbae0,
                                         // 0x4cbca0)
     Class_0072bcd4 *field_98;           // buildings waiting for a vehicle (0x470d00)
@@ -238,7 +245,7 @@ public:
     Class_0072bcd4 *field_b8;           // those waiting (0x471660)
     int field_bc;                       // 1 while the building of kind 0x1c has one out
                                         // (0x4710c0)
-    BYTE unknown_c0[0xd4 - 0xc0];
+    Class_00730a58 field_c0;            // money on its way (0x473630)
     Class_00730a68 field_d4;            // the vehicles ordered (0x472760)
     Class_00730a68 field_e8;            // and those on their way (0x472650)
     int field_fc;                       // how many vehicles it waits for or has out,
@@ -456,7 +463,7 @@ public:
     virtual void FUN_006ffb80();
     virtual int FUN_004c86b0(int a);
     virtual void FUN_004ca940();
-    virtual void FUN_004caaa0(int a);
+    virtual void FUN_004caaa0(Class_0073a940 *level);
 
     void FUN_004c9220(int amount);      // AddMoney's
     void FUN_004c9250(int amount);      // SetMoney's
@@ -555,6 +562,10 @@ public:
     void FUN_004cc910(Class_0072c744 *building, int a);     // the game's 0x489510
     Class_00733c60 **FUN_004cc930();    // +0x38
     Class_00733c50 **FUN_004cd390();    // +0x40
+    // An id and a number for a new unit with a list, by the ones its others
+    // have; the second counts those with units in their lists only
+    void FUN_004cc940(int *id, int *number);
+    void FUN_004cce50(int *id, int *number);
     void FUN_004cd3a0(Class_00733594 *unit);    // a unit with a list added
     void FUN_004cd620(Class_00733594 *unit);    // and removed
     void FUN_004cdbb0(Class_0072b6fc *unit, int a);     // the game's 0x489aa0: with 3 after
@@ -577,7 +588,13 @@ public:
                       Class_0073d150 *orderer);
     void FUN_004cf5a0(Class_0072b6fc *a);
     int FUN_004cf5c0(Class_00733b90 *from, Class_00733b90 *to);
-    int FUN_004ce360(Class_0073d150 *object, int a);    // 0x434b10's
+    // An object to the building of kind 8 that has it already, or the best
+    // (0x4ce6f0), or kept in +0xf4 until there's one
+    void FUN_004ce360(Class_0073d150 *object, int a);
+    Class_0072c744 *FUN_004ce6f0(Class_0073d150 *object, Class_0072c744 *but);  // the best of
+                                        // them, by who it has, how far it is and
+                                        // how many wait
+    void FUN_004ceff0(Class_0072c744 *, Class_0073d150 *object, int tick);
     int FUN_004cf2d0();                 // how many buildings of kind 0x1d it has
     Class_0072c744 *FUN_004cf3d0();     // +0x120
     Class_0072c744 *FUN_004cf5e0();
@@ -596,6 +613,9 @@ public:
     int FUN_004d02c0();                 // and 0x10c00101, their electronics not 0x400
     int FUN_004d03f0();                 // how many of its buildings are kinds 9, 0x1e, 0x1f
     int FUN_004d0520();                 // and 0xb, 0x1f, their +0x110 and +0x114 set
+    int FUN_004d0640(int *money);       // whether it has money to send, and how much
+
+    static const Vftable vftable;
 
     Class_00733b90 *FUN_004c73b0();     // the constructor
 
@@ -604,9 +624,13 @@ public:
     int FUN_00536b40(Class_00733b90 *part); // its player's masks +0x44, +0x42 and +0x24
     int FUN_00536bc0(Class_00733b90 *part); // (its friends) against the other's bit
     int FUN_00536c40(Class_00733b90 *part);
+    void FUN_004c7660();                // the destructor
+    // Orders for its next tick: a production record added, one changed, and
+    // a command given to several objects (the live ones of the list)
+    void FUN_004c99a0(const Class_00732cc0 *record);
+    void FUN_004c9d00(const Class_00732cc0 *record);
+    void FUN_004c9fb0(Class_0072dd94 *command, Type_00455890 *objects);
     int FUN_005371e0();                 // its +0x1c, the player's number (0x5371a0)
-    void FUN_004c9fb0(Class_0072dd94 *command, Type_00455890 *objects);     // a command given
-                                        // to objects, or carried out if it's the player's
 
     BYTE unknown_04[4];
     Class_00730a1c *field_8;            // its player (FUN_004c8150)
@@ -633,7 +657,7 @@ public:
     Class_0072bcd4 *field_34;           // more objects (0x4cc200)
     Class_00733c60 *field_38;           // the units with lists (0x4cd3a0), sorted by their
                                         // +0x158
-    BYTE unknown_3c[4];
+    int field_3c;                       // 0 at first
     Class_00733c50 *field_40;           // the vehicles (0x4cb670)
     Type_004ce070 *field_44;            // sorted words by a parameter group, linked
     int field_48;                       // money
@@ -654,7 +678,7 @@ public:
     Class_0073ab3c *field_12c;          // made by the constructor
     int field_130;                      // 0x58db20 sets it
     Type_004c93a0 field_134;            // its record: money by reason, counts
-    BYTE unknown_280[4];
+    int field_280;                      // 0 at first
     Class_0072bcd4 *field_284;          // more buildings (0x4cc640)
 };
 
@@ -696,33 +720,6 @@ inline int player_count()
 // The names of two of the diplomacy natives, for their errors
 extern "C" const char DAT_00749a8c[];   // SetEnemy
 extern "C" const char DAT_00749a98[];   // SetNeutral
-
-// An array of a player's parts (0x14 bytes; vtable 0x739eac), which
-// 0x472a50 fills
-class __declspec(novtable) Class_00739eac {
-public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
-    virtual Class_00739eac *FUN_0055ae10(unsigned flags);  // the deleting destructor
-
-    static const Vftable vftable;
-
-    __forceinline Class_00739eac *empty()   // the constructor, inline
-    {
-        set_vftable(this, &vftable);
-        field_4 = 0;
-        field_10 = 0;
-        field_c = 0;
-        field_8 = 0;
-        return this;
-    }
-
-    Class_00733b90 **field_4;           // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
-};
 
 // A part's player's number
 static inline int number_of(const Class_00733b90 *player)

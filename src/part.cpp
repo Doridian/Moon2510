@@ -12,6 +12,7 @@
 #include "index.h"
 #include "game.h"
 #include "mission.h"
+#include "arrays.h"
 
 // The null object a slot is set to as it's let go of: 0, in .rdata
 extern "C" Class_0073d150 *const DAT_00733b8c;
@@ -1227,4 +1228,274 @@ void Class_00733b90::FUN_004ca820(GUID script, Class_0072b384 *objects)
                 unit->FUN_004c1880(script);
         }
     }
+}
+
+// --- its constructor and destructor -------------------------------------------
+
+Class_00733b90 *Class_00733b90::FUN_004c73b0()
+{
+    ((Class_0073d138 *)this)->FUN_006ffb60();
+    field_28 = 0;
+    field_2c = 0;
+    field_30 = 0;
+    field_34 = 0;
+    field_38 = 0;
+    field_40 = 0;
+    field_50.FUN_0054f880();
+    field_d8 = 0;
+    construct_array(&field_e0);
+    construct_array(&field_f4);
+    construct_array(&field_10c);
+    field_120 = 0;
+    field_12c = 0;
+    field_134.FUN_005263c0();
+    field_284 = 0;
+    set_vftable(this, &vftable);
+    field_48 = 0;
+    field_8 = 0;
+    field_14 = 0;
+    field_c = 0;
+    field_10 = 0;
+    field_26 = 0;
+    field_18 = 0;
+    field_1c = 0;
+    field_20 = 0;
+    field_24 = 0;
+    field_108 = 0;
+    field_dc = 0;
+    field_44 = 0;
+    field_124 = 1;
+    field_128 = 0;
+    field_130 = 1;
+    field_3c = 0;
+    Class_0073ab3c *made = (Class_0073ab3c *)FUN_006f32e0(sizeof(Class_0073ab3c));
+    made = made ? made->FUN_00579570(this) : 0;
+    if (field_12c)
+        field_12c->give_up();
+    field_12c = made;
+    field_280 = 0;
+    return this;
+}
+
+Class_00733b90 *Class_00733b90::FUN_004c7500(unsigned flags)
+{
+    FUN_004c7660();
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
+// A list's array given back, if it has one
+template <class A>
+static __forceinline void drop_list(A *&list)
+{
+    if (list) {
+        delete_array(list);
+        list = 0;
+    }
+}
+
+static __forceinline void delete_words(Type_004ce070 *words)
+{
+    if (words) {
+        words->field_4.FUN_00438a50();
+        FUN_0071e2bc(words);
+    }
+}
+
+void Class_00733b90::FUN_004c7660()
+{
+    set_vftable(this, &vftable);
+    while (field_44) {
+        Type_004ce070 *next = field_44->field_1c;
+        delete_words(field_44);
+        field_44 = next;
+    }
+    drop_list(field_284);
+    field_134.field_11c.release();
+    field_134.field_11c.field_0 = 0;
+    if (field_12c)
+        field_12c->FUN_0046c620();
+    let_go(field_120);
+    field_10c.FUN_004d2630();
+    field_f4.FUN_004d21f0();
+    field_e0.FUN_004d2280();
+    if (field_d8)
+        field_d8->FUN_00675910();
+    field_50.FUN_0054f920();
+    drop_list(field_40);
+    drop_list(field_38);
+    drop_list(field_34);
+    drop_list(field_30);
+    drop_list(field_2c);
+    drop_list(field_28);
+    set_vftable(this, &Class_0072b394::vftable);
+}
+
+// --- objects for its buildings of kind 8 ------------------------------------
+
+// Kept in +0xf4 until there's such a building, once
+template <class Release>
+static __forceinline void keep_waiting(Class_00733b90 *part, Class_0073d150 *object,
+                                       Release *how)
+{
+    for (int i = 0; i < part->field_f4.field_8; i++)
+        if (part->field_f4.field_4[i] == object)
+            return;
+    add_inline(&part->field_f4, object, how);
+}
+
+void Class_00733b90::FUN_004ce360(Class_0073d150 *object, int a)
+{
+    Class_0072c744 *building = 0;
+    int i = -1;
+    while (List<ByDeleting>::next_live(field_2c, i)) {
+        Class_0072c744 *found = building_at(field_2c, i);
+        if (found->field_fc == 8 && found->FUN_004315d0(object)) {
+            building = found;
+            break;
+        }
+    }
+    if (building) {
+        building->FUN_004313d0(object, -1, a);
+        return;
+    }
+    building = FUN_004ce6f0(object, 0);
+    if (building) {
+        building->FUN_004313d0(object, -1, a);
+        return;
+    }
+    keep_waiting(this, object, (ByDestructor *)0);
+}
+
+static __forceinline int magnitude(int a)
+{
+    return a < 0 ? -a : a;
+}
+
+// The longer side and half the shorter
+static __forceinline int distance(const Type_004127b0 &a, const Type_004127b0 &b)
+{
+    int y = magnitude(b.field_2 - a.field_2);
+    int x = magnitude(b.field_0 - a.field_0);
+    return x < y ? x / 2 + y : y / 2 + x;
+}
+
+// What a distance weighs: more by the cell the further it is
+static __forceinline int distance_weight(int distance)
+{
+    if (distance <= 0x1000)
+        return (distance >> 8) * 5;
+    if (distance <= 0x2400)
+        return (((distance - 0x1000) >> 8) + 8) * 10;
+    if (distance <= 0x6400)
+        return (((distance - 0x2400) >> 8) + 24) * 15;
+    return ((distance - 0x6400) >> 8) * 25 + 1680;
+}
+
+static __forceinline int weight(const Type_004127b0 &a, const Type_004127b0 &b,
+                                Class_0072c744 *building, int all, int idle)
+{
+    int away = distance(a, b);
+    int waiting = building->field_2a8.field_8;
+    int time = distance_weight(away);
+    return waiting * 10 - (idle + all) * 15 + time;
+}
+
+Class_0072c744 *Class_00733b90::FUN_004ce6f0(Class_0073d150 *object, Class_0072c744 *but)
+{
+    Type_004127b0 from(0, 0, 0);
+    Type_004127b0 to(0, 0, 0);
+    int best_all = 0;
+    Class_0072c744 *best = 0;
+    int least = 0x7fffffff;
+    from.FUN_00413220(&((Class_00730aec *)object)->field_28);
+    int i = -1;
+    while (List<ByDeleting>::next_live(field_2c, i)) {
+        Class_0072c744 *building = building_at(field_2c, i);
+        int all, idle;
+        if (building->field_fc != 8 || building == but)
+            continue;
+        building->FUN_00433000(&all, &idle);
+        if (!best) {
+            best = building;
+            best_all = all;
+            to.FUN_00413220(&building->field_28);
+            least = weight(from, to, building, all, idle);
+            continue;
+        }
+        if (best->field_114 && !building->field_114)
+            continue;
+        if (building->field_114 && !best->field_114) {
+            best = building;
+            best_all = all;
+            to.copy(building->field_28);
+            least = weight(from, to, building, all, idle);
+            continue;
+        }
+        if (best_all > 0 && all == 0)
+            continue;
+        if (all > 0 && best_all == 0) {
+            best = building;
+            best_all = all;
+            to.copy(building->field_28);
+            least = weight(from, to, building, all, idle);
+            continue;
+        }
+        to.copy(building->field_28);
+        int found = weight(from, to, building, all, idle);
+        if (found < least) {
+            least = found;
+            best = building;
+            best_all = all;
+        }
+    }
+    return best;
+}
+
+// An element of a building's orders, as a copy of it
+struct OrderCopy {
+    int words[sizeof(Type_00437b30) / 4];       // constructed by the copy alone
+
+    __forceinline Type_00437b30 *order()
+    {
+        return (Type_00437b30 *)words;
+    }
+    __forceinline OrderCopy(const Type_00437b30 *from)
+    {
+        order()->FUN_00437b60(from);
+    }
+    __forceinline ~OrderCopy()
+    {
+        order()->field_10.FUN_00438a50();
+        let_go(order()->field_0);
+    }
+};
+
+void Class_00733b90::FUN_004cec10(Class_0072c744 *but, Class_0072cd00 *objects)
+{
+    int count = objects->field_8;
+    for (int i = 0; i < count; i++) {
+        Class_0073d150 *object = OrderCopy(&objects->field_4[i]).order()->field_0;
+        if (!(object->field_4 & 2))
+            continue;
+        Class_0072c744 *building = FUN_004ce6f0(object, but);
+        if (building)
+            building->FUN_004313d0(object, OrderCopy(&objects->field_4[i]).order()->field_c,
+                                   OrderCopy(&objects->field_4[i]).order()->field_4);
+        else
+            keep_waiting(this, object, (ByDestructor *)0);
+    }
+}
+
+void Class_00733b90::FUN_004ceff0(Class_0072c744 *, Class_0073d150 *object, int tick)
+{
+    if (!(object->field_4 & 2))
+        return;
+    Class_0072c744 *building = FUN_004ce6f0(object, 0);
+    if (building) {
+        building->FUN_004313d0(object, tick, 0);
+        return;
+    }
+    keep_waiting(this, object, (Inline *)0);
 }

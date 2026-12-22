@@ -1246,7 +1246,7 @@ void Class_0072c744::FUN_00423250(int angle, int a)
 {
     if (field_174 && !a) {
         int i = -1;
-        while (List<Inline>::next_live(field_178, i))
+        while (List<Inline>::next_live_at(field_178, i))
             ((Class_0072c744 *)field_178->field_4[i])->FUN_00423250(angle, 1);
     }
     if (field_fc == 2) {
@@ -1604,7 +1604,7 @@ Class_0072b6fc *Class_0072c744::FUN_00432d30()
     Class_0072b6fc *found = 0;
     int shortest = 0x7fffffff;
     int i = -1;
-    while (List<ByDestructor>::next_live(field_2a0, i)) {
+    while (List<ByDestructor>::next_live_at(field_2a0, i)) {
         if (field_2a0->field_4[i]->FUN_0049bd90_s251())
             continue;
         Class_0072b6fc *unit = field_2a0->field_4[i];
@@ -1905,7 +1905,7 @@ void Class_0072c744::FUN_00422620(Class_0072c744 *building)
     if (building->field_fc == 1 || building->field_fc == 2 || building->field_fc == 3
         || building->field_fc == 4) {
         int i = -1;
-        while (List<Inline>::next_live(field_178, i)) {
+        while (List<Inline>::next_live_at(field_178, i)) {
             if (field_178->field_4[i] == building) {
                 List<ByDestructor>::remove(field_178, i);
                 if (building->field_110 && building->field_114 && building->field_fc == 4) {
@@ -1919,7 +1919,7 @@ void Class_0072c744::FUN_00422620(Class_0072c744 *building)
         }
     } else {
         int i = -1;
-        while (List<Inline>::next_live(field_17c, i)) {
+        while (List<Inline>::next_live_at(field_17c, i)) {
             if (field_17c->field_4[i] == building) {
                 List<ByDeleting>::remove(field_17c, i);
                 if (building->field_110 && building->field_114)
