@@ -684,6 +684,9 @@ public:
     int field_198;
     int field_19c;
     int field_1a0;                      // its state's ticks
+#ifdef LOSTSOULS
+    int ls_1a4;                         // the constructor (0x4176d0) clears it
+#endif
     Class_0072b6a0 field_1a4;           // the records it's to make, in turn
     int field_1b8;                      // the one it's making, or -1
     int field_1bc;

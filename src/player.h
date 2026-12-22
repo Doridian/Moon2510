@@ -211,6 +211,10 @@ public:
     // (all but itself at first). 0x58e140 and 0x58e100 test another
     // player's bit against the neutrals and the enemies.
     WORD field_3c;
+#ifdef LOSTSOULS
+    WORD ls_3e;                         // 0 and 0xffff from the constructor (0x46d190)
+    WORD ls_40;
+#endif
     WORD field_3e;
     WORD field_40;
     WORD field_42;
@@ -249,6 +253,9 @@ public:
     Class_00730a58 field_c0;            // money on its way (0x473630)
     Class_00730a68 field_d4;            // the vehicles ordered (0x472760)
     Class_00730a68 field_e8;            // and those on their way (0x472650)
+#ifdef LOSTSOULS
+    Class_00730a68 ls_100;              // a third of the class
+#endif
     int field_fc;                       // how many vehicles it waits for or has out,
     int field_100[4];                   // and by level (0x4725e0)
     int field_110;                      // the ticks until 0x472760 looks again, from 20
@@ -639,8 +646,12 @@ public:
     WORD field_18;                      // its player's bit (FUN_004c8150)
     BYTE unknown_1a[2];
     int field_1c;                       // the player's number: GetNumber's (FUN_004c8150)
+#ifdef LOSTSOULS
+    WORD field_20;
+#else
     int field_20;                       // slot 82's (0x536790); a unit's +0xa0 comes from
                                         // it (0x40de70)
+#endif
     WORD field_24;                      // its player's friends (its +0x3e), which 0x58e0d0
                                         // tests another player's bit against
     BYTE field_26;                      // 1 the base's part, 0 the mission's (0x558ef0

@@ -57,9 +57,10 @@ FIRST = GAMES["e2150"]          # whose addresses the names in src/ carry
 @functools.cache
 def pairs() -> dict[int, int]:
     """The first game's address -> this one's: the first two addresses in
-    each line of config/<game>/pairs.tsv and pairs-data.tsv, if they exist."""
+    each line of config/<game>/pairs.tsv and pairs-data.tsv, if they exist;
+    pairs-hand.tsv, found by reading, before both."""
     out: dict[int, int] = {}
-    for path in (CONFIG / "pairs.tsv", CONFIG / "pairs-data.tsv"):
+    for path in (CONFIG / "pairs-hand.tsv", CONFIG / "pairs.tsv", CONFIG / "pairs-data.tsv"):
         if path.exists():
             for line in path.read_text().splitlines():
                 at = [c for c in line.split("\t") if re.fullmatch(r"[0-9a-f]{8}", c)]

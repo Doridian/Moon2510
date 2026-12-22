@@ -67,6 +67,14 @@ static void dump_line(HANDLE f, int cell, const GridObject *o)
     WriteFile(f, line, lstrlenA(line), &n, NULL);
 }
 
+// The second kind of building that holds money: a kind was added before it
+// in Lost Souls
+#ifdef LOSTSOULS
+const int KIND_1F = 0x20;
+#else
+const int KIND_1F = 0x1f;
+#endif
+
 // What the harness compares of an object: its fields, and the slots the Get
 // natives read, which in every class on the map object read fields and call
 // nothing but other objects' same slot (docs/HOOK.md, "Probes")
@@ -100,7 +108,7 @@ static void read_object(ObjectRecord &r, int cell, const GridObject *object)
     r.commandAt = u->field_f0;
     if ((kind & 0x10101) == 0x10101) {
         const Class_0072c744 *b = static_cast<const Class_0072c744 *>(u);
-        if (b->field_fc == 0xb || b->field_fc == 0x1f)
+        if (b->field_fc == 0xb || b->field_fc == KIND_1F)
             r.money = b->field_218;
     }
 }

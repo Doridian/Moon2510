@@ -1,0 +1,7 @@
+# Lost Souls' functions that src/ replaces: the first game's table (config/hooks.tsv),
+# for what has been moved to Lost Souls and checked against its code. A file of src/
+# goes in whole (tools/hook.py, sources).
+# Columns: address	name	status	note. The names keep the first game's addresses;
+# pairs.tsv, pairs-data.tsv and pairs-hand.tsv give Lost Souls' for each.
+0070aa60	FUN_006f3060	fix	the clock: the performance counter, not rdtsc (src/clock.cpp)
+0070aa70	FUN_006f3070	fix	the clock's rate exactly, not a calibration whose use wraps at a 4.295 GHz TSC

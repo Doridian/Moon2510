@@ -80,7 +80,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import TypedDict
+from typing import NamedTuple, TypedDict
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game  # noqa: E402
@@ -96,7 +96,23 @@ PREFIX = Path(str(Path(os.environ.get("E2150_WINEPREFIX")
                        or Path.home() / ".local" / "share" / "moon2510" / "wine-game"))
               + ("" if game.NAME == "e2150" else f"-{game.NAME}") + SUFFIX)
 WIDTH, HEIGHT = 1024, 768
-KEY = game.THIS.registry
+
+
+class Install(NamedTuple):
+    """What a game needs to run, and its window."""
+    files: tuple[str, ...]      # what of orig it's run on
+    title: str                  # its main window's (CreateMainWindow, 0x40a790)
+    key: str                    # its key under Software (string resource 0x1f00)
+
+
+INSTALLS = {
+    "e2150": Install(("Earth2150.exe", "ijl10.dll", "Setup.exe", "WDFiles", "Music", "Video"),
+                     "Earth 2150", r"Software\Topware\Earth 2150\BaseGame"),
+    "lostsouls": Install(("LostSouls.exe", "IJL10.DLL", "Setup.exe", "WDFiles", "Music", "Video",
+                          "Interface", "Language"),
+                         "Lost Souls 2.1", r"Software\Reality Pump\LostSouls\BaseGame"),
+}
+FILES, TITLE, KEY = INSTALLS[game.NAME]
 
 
 class State(TypedDict, total=False):
@@ -244,7 +260,7 @@ def cmd_setup(args: argparse.Namespace | None = None, display: str | None = None
     if not game.EXE.exists():
         raise SystemExit(f"run: no {game.THIS.orig.name}/ (make import)")
     (RUN / "out").mkdir(parents=True, exist_ok=True)
-    for name in game.THIS.files:
+    for name in FILES:
         link = RUN / name
         if link.is_symlink() or link.exists():
             link.unlink()
@@ -345,7 +361,7 @@ def cmd_start(args: argparse.Namespace) -> None:
         raise SystemExit("run: --frames needs --frames-dir, --trace and --renderer opengl")
     if args.hook:
         for name in ("e2150hook.dll", "e2150load.exe"):
-            built = ROOT / "build" / "hook" / name
+            built = game.THIS.build / "hook" / name
             if not built.exists():
                 raise SystemExit("run: no hook DLL (tools/hook.py build)")
             (RUN / name).unlink(missing_ok=True)
@@ -393,7 +409,7 @@ def cmd_start(args: argparse.Namespace) -> None:
         print("run: up")
         return
     while time.time() < deadline:
-        if xdotool("search", "--name", f"^{re.escape(game.THIS.title)}$", check=False).strip():
+        if xdotool("search", "--name", f"^{re.escape(TITLE)}$", check=False).strip():
             print(f"run: up on {display}")
             return
         time.sleep(1)
@@ -445,7 +461,7 @@ def running() -> bool:
             return False
         return stat.rsplit(")", 1)[1].split()[0] != "Z"
     # the window goes with the game, the Wine desktop a little later
-    return bool(st) and bool(xdotool("search", "--name", f"^{re.escape(game.THIS.title)}$", check=False).strip())
+    return bool(st) and bool(xdotool("search", "--name", f"^{re.escape(TITLE)}$", check=False).strip())
 
 
 def cmd_shot(args: argparse.Namespace) -> None:

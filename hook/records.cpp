@@ -96,7 +96,13 @@ static void ask(Class_00730a1c *player, int id)
     for (i = 0; i < 4; i++)
         if (record->field_2c[i].field_0 != -1)
             answer(research->FUN_0052c0d0(record->field_2c[i].field_0));
+#ifdef LOSTSOULS
+    int e = 0;
+    research->FUN_0052b390(record, &a, &b, &c, &d, &e);
+    answer(e);
+#else
     research->FUN_0052b390(record, &a, &b, &c, &d);
+#endif
     answer(a);
     answer(b);
     answer(c);
