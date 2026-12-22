@@ -464,6 +464,7 @@ class Class_00730a00 {
 public:
     static const Vftable vftable;
 
+    __forceinline void construct();     // with 0x7309e0, the derived class's
     __forceinline void destruct()
     {
         set_vftable(this, &vftable);
@@ -483,5 +484,32 @@ public:
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
 };
+
+// An array of strings, as it is while in use, and how it is saved
+// (src/arraybases.cpp); Class_00730a00 is what it is let go of as
+class __declspec(novtable) Class_007309e0 {
+public:
+    static const Vftable vftable;
+
+    virtual unsigned FUN_00404110();
+    virtual int FUN_0046a720(Class_0073d078 *stream);   // read from a stream
+    virtual int FUN_0046a820(Class_0073d078 *stream);   // written to one
+
+    void FUN_004095a0(int size, int grow, int release);     // MFC's SetSize
+
+    Type_006fe590 *field_4;             // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
+__forceinline void Class_00730a00::construct()
+{
+    set_vftable(this, &Class_007309e0::vftable);
+    field_4 = 0;
+    field_10 = 0;
+    field_c = 0;
+    field_8 = 0;
+}
 
 #endif

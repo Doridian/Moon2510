@@ -18,6 +18,7 @@
 #include "part.h"
 #include "research.h"
 #include "script.h"
+#include "views.h"
 
 // The vtables the destructors of arrays of scripts and of queues store
 class Class_007309f0 {
@@ -857,19 +858,6 @@ public:
     Class_007309d0 field_68;            // the scripts, by entry
     int field_7c;                       // the entry the units have now: -1 none, -2 they
                                         // differ
-};
-
-// --- the picture behind the others ------------------------------------------
-
-// A full screen's picture (0x68 bytes; kind 19)
-class Class_00734d1c : public Class_0073b1bc {
-public:
-    static const Vftable vftable;
-
-    Class_00734d1c *FUN_00519df0();     // the constructor
-    Class_00734d1c *FUN_00519e10(unsigned flags);   // the deleting destructor
-    int FUN_00519e40(const RECT *where, int picture, int other, int a);     // opened
-    int FUN_0051a010();                 // its kind
 };
 
 // --- the statistics (src/statistics.cpp) --------------------------------------

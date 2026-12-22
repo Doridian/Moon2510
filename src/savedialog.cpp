@@ -40,10 +40,6 @@ extern "C" void __stdcall FUN_00652db0(int paused);
 extern "C" int __stdcall FUN_0064f300(int menu);
 extern "C" int __stdcall FUN_006595b0(const char *text);    // a text to the console
 
-// A message's window: its text, its buttons, where its answer goes
-extern "C" Class_0073b1bc *__stdcall FUN_006279d0(const char *text, unsigned buttons, int a,
-                                                  int *answer, Class_0073c898 *look, int b, int c);
-
 // The window behind closed, if it's open, and let go of
 static __forceinline void close_behind(Class_00734f14 *dialog)
 {

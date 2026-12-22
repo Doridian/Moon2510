@@ -146,8 +146,38 @@ public:
         found.FUN_006cde90();
         return values;
     }
+    // Both with the state looked up by a call and let go by another
+    __forceinline const RECT &freed_piece(WORD state, int index)
+    {
+        Type_006cde90 found;
+        found.field_0 = 0;
+        field_10.FUN_004961e0(state, &found.field_0);
+        const RECT &piece = found.field_0->field_10[index];
+        if (found.field_0)
+            found.field_0->FUN_00462c20();
+        return piece;
+    }
+    __forceinline const int *freed_values(WORD state, int kind)
+    {
+        Type_006cde90 found;
+        found.field_0 = 0;
+        field_10.FUN_004961e0(state, &found.field_0);
+        const int *values = found.field_0->field_8.FUN_0065bfe0(kind);
+        if (found.field_0)
+            found.field_0->FUN_00462c20();
+        return values;
+    }
     struct Type_0065de70 *font(Type_006cde90 &found);
     struct Type_0065de70 *font_called(Type_006cde90 &found);
+    struct Type_0065de70 *called_font(WORD state);
+    struct Type_0065de70 *called_font_first(WORD state);
+    struct Type_0065de70 *called_font_freed(WORD state);
+    struct Type_0065de70 *FUN_006378e0(WORD state);    // the font of a state, or 0
+    struct Type_0065de70 *found_font(WORD state);      // the same inline, with the look-up; its
+    struct Type_0065de70 *found_font_called(WORD state);    // the look-up by a call
+    struct Type_0065de70 *found_font_first(WORD state);     // first value by a call; the state
+    struct Type_0065de70 *found_font_freed(WORD state);     // let go by one; and inline
+    struct Type_0065de70 *found_font_let_go(WORD state);
     __forceinline const int *held_values(WORD state, int kind)
     {
         Type_006cde90 found;
@@ -181,6 +211,13 @@ class Class_0065ee00;
 
 class Class_0073c8d0;
 
+// An element of theirs as it's made: 0
+struct WindowSlot {
+    WindowSlot() : field_0(0) {}
+
+    Class_0073c8d0 *field_0;
+};
+
 // The windows' arrays (0x14 bytes): MFC's CArray with counted pointers for
 // elements, the same code for all but the vtable, whose first three slots
 // they share
@@ -198,6 +235,8 @@ public:
     {
         return index < field_8 ? field_4[index] : 0;
     }
+    __forceinline int count() const { return field_8; }
+    __forceinline T *at(int index) const { return field_4[index]; }
 
     // MFC's RemoveAt with a count of one, inline; the first with the
     // elements' destructor called
@@ -221,6 +260,64 @@ public:
         if (move)
             memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
         field_8--;
+    }
+
+    __forceinline void remove_at_freed(int index)       // the same with them let go by a call
+    {
+        int move = field_8 - (index + 1);
+        free_elements(&field_4[index], 1);
+        if (move)
+            memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
+        field_8--;
+    }
+
+    static __forceinline void free_elements(T **elements, int count)
+    {
+        for (; count--; elements++)
+            if (*elements)
+                (*elements)->FUN_00462c20();
+    }
+    static __forceinline void destroy_elements(Type_006cde90 *elements, int count)
+    {
+        for (; count--; elements++)
+            elements->FUN_006cdeb0(0);
+    }
+    static __forceinline void make_elements(WindowSlot *elements, int count)
+    {
+        memset((void *)elements, 0, count * sizeof *elements);
+        for (; count--; elements++)
+            ::new ((void *)elements) WindowSlot;
+    }
+
+    // MFC's Add, inline; the second with the one that was there let go by a
+    // call
+    __forceinline void add(T *element)
+    {
+        int index = field_8;
+        FUN_0063b4f0(index + 1, -1, 1);
+        assign_window(field_4[index], element);
+    }
+    __forceinline void add_called(T *element)
+    {
+        int index = field_8;
+        FUN_0063b4f0(index + 1, -1, 1);
+        assign_window_called(field_4[index], element);
+    }
+
+    // MFC's InsertAt, inline
+    __forceinline void insert_at(int index, T *element, int count)
+    {
+        if (index >= field_8) {
+            FUN_0063b4f0(index + count, -1, 1);
+        } else {
+            int size = field_8;
+            FUN_0063b4f0(size + count, -1, 1);
+            destroy_elements((Type_006cde90 *)&field_4[size], count);
+            FUN_0071eb10(&field_4[index + count], &field_4[index], (size - index) * sizeof *field_4);
+            make_elements((WindowSlot *)&field_4[index], count);
+        }
+        while (count--)
+            assign_window(field_4[index++], element);
     }
 
     void FUN_0063b4f0(int size, int step, int free);    // MFC's SetSize; step: -1 for the one it has
@@ -329,7 +426,7 @@ public:
 
 // A slot set to another window, which it holds
 template <class T>
-__forceinline void assign_window(T *&slot, Class_0073c8d0 *window)
+static __forceinline void assign_window(T *&slot, Class_0073c8d0 *window)
 {
     T *old = slot;
     slot = (T *)window;
@@ -337,6 +434,33 @@ __forceinline void assign_window(T *&slot, Class_0073c8d0 *window)
         ++window->field_4;
     if (old && --old->field_4 == 0)
         old->FUN_006ffca0(1);
+}
+
+template <class T>
+static __forceinline void assign_window_called(T *&slot, T *window)
+{
+    T *old = slot;
+    slot = window;
+    if (window)
+        ++window->field_4;
+    if (old)
+        old->FUN_00462c20();
+}
+
+// A window's reference given up by a call, and another taken over
+template <class T>
+static __forceinline void take_called(T *&slot, T *window)
+{
+    if (slot)
+        slot->FUN_00462c20();
+    slot = window;
+}
+
+// The window in a slot
+template <class T>
+static __forceinline T *window_in(T *const &slot)
+{
+    return slot;
 }
 
 // A window held by a local while it's called
@@ -420,14 +544,29 @@ public:
         return ~field_48 >> 14 & 1;
     }
     int FUN_006278e0(int a);            // closed
+
+    // Where it is once it has slid in (0x629fb0 inline)
+    __forceinline RECT shown_place() const
+    {
+        RECT place = field_20;
+        if (field_48 & 0x40000) {
+            if (field_48 & 0x80000)
+                OffsetRect(&place, 0, field_40 - place.top);
+            else
+                OffsetRect(&place, field_40 - place.left, 0);
+        }
+        return place;
+    }
     int FUN_00629220(Class_0073c8d0 *child);    // a child added to +0x54, taking its reference over
     int FUN_00629300(Class_0073c8d0 *child);    // and removed
     int FUN_00626f20(unsigned style, const RECT *rect, Class_0073c898 *look);   // made
     int FUN_00627070(int resource, Class_0073c898 *look);   // from a dialog's resource, its
                                         // controls too
+    int FUN_0062a030(Class_0073b1bc *other);    // the children of another put in it
 
     // The constructors: the second makes it at once
     Class_0073b1bc *FUN_00626d60();
+    Class_0073b1bc *FUN_00626db0(const char *name, Class_0073c898 *look);   // by its resource
     Class_0073b1bc *FUN_00626e10(unsigned style, const RECT *rect, Class_0073c898 *look);
     void FUN_00626e70();                // the destructor
     int FUN_00629420(int (__stdcall *procedure)(Class_0073b1bc *dialog, unsigned message,
@@ -442,9 +581,10 @@ public:
     unsigned field_38;                  // its style, as a dialog's resource has it; 0 until
                                         // it's made
     int (__stdcall *field_3c)(Class_0073b1bc *dialog, unsigned message, int a, int b);
-    BYTE unknown_40[0x48 - 0x40];
-    DWORD field_48;                     // bits; 14: it's hidden, 15: it's open, 22: field_50 keeps
-                                        // the mouse
+    int field_40;                       // its left once it has slid in, or its top
+    int field_44;                       // 0x629e80's: from which side
+    DWORD field_48;                     // bits; 14: it's hidden, 15: it's open, 18: it slides in,
+                                        // 19: upright, 22: field_50 keeps the mouse
     BYTE unknown_4c[0x50 - 0x4c];
     Class_0073c8d0 *field_50;           // the child with the focus, or 0
     Class_0073b254 field_54;            // the children

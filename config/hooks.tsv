@@ -4135,6 +4135,8 @@
 00630e90	Class_0073c134::FUN_00630e90	match
 00630f50	Class_0073c134::FUN_00630f50	match
 00630ff0	Class_0073c134::FUN_00630ff0	match
+00631020	Class_0073c134::FUN_00631020	equiv	two stack slots: the other bar's old value and the window are kept in two that VC6 8168 gives the other way about; every other instruction is the same
+00631710	Class_0073c134::FUN_00631710	equiv	two stack slots, as in 0x631020; every other instruction is the same
 00631e00	Class_0073c134::FUN_00631e00	match
 00631e50	Class_0073c134::FUN_00631e50	match
 00631eb0	Class_0073c134::FUN_00631eb0	match
@@ -4156,7 +4158,10 @@
 00632500	Class_0073b8b0::FUN_00632500	match
 006325b0	Class_0073b8b0::FUN_006325b0	match
 00632650	Class_0073b8b0::FUN_00632650	match
+006326d0	Class_0073b8b0::FUN_006326d0	equiv	in a __try, where VC6 keeps every inline function's arguments in the stack: a few of those stores, their slots, and register choice; the same steps in the same order
+006331e0	Class_0073b8b0::FUN_006331e0	equiv	in a __try, as 0x6326d0: the inline functions' stored arguments, their slots, and register choice; the same steps in the same order
 00633b60	Class_0073b8b0::FUN_00633b60	match
+00633cb0	Class_0073b8b0::FUN_00633cb0	equiv	in a __try, as 0x6326d0: the inline functions' stored arguments, their slots, and register choice; the same steps in the same order
 00634750	Class_0073b8b0::FUN_00634750	match
 006347a0	Class_0073b8b0::FUN_006347a0	match
 00634850	Class_0073b8b0::FUN_00634850	match
@@ -4187,16 +4192,20 @@
 00635e70	Class_0073b97c::FUN_00635e70	match
 00635f10	Class_0073b97c::FUN_00635f10	match
 00635f90	Class_0073b97c::FUN_00635f90	match
+00635ff0	Class_0073b97c::FUN_00635ff0	equiv	registers and stack slots, the order of a few instructions, and one block that each side has where the other jumps to a copy of it
 00636b70	Class_0073b97c::FUN_00636b70	equiv	the second state found shares a register rather than having a stack slot
 00636c80	Class_0073b97c::FUN_00636c80	match
 00636ca0	Class_0073b97c::FUN_00636ca0	match
 00636d50	Class_0073b97c::FUN_00636d50	match
+00637120	Class_0073b97c::FUN_00637120	equiv	registers and stack slots, and the order of a few instructions
+006378e0	Class_0073c898::FUN_006378e0	match
 00637b10	Class_0073b97c::FUN_00637b10	equiv	the base and the index are swapped in three addresses
 00637e20	Class_0073b97c::FUN_00637e20	match
 00637f40	Class_0073c490::FUN_00637f40	match
 00637f50	Class_0073c490::FUN_00637f50	match
 00637f70	Class_0073b744::FUN_00637f70	match
 00637fa0	Class_0073b744::FUN_00637fa0	match
+00638060	Class_0073b744::FUN_00638060	equiv	registers and stack slots, and the order of a few instructions
 00638c60	Class_0073b744::FUN_00638c60	equiv	the held child is let go once at the end, not in the first branch where the others jump to; the registers differ
 00638da0	Class_0073b744::FUN_00638da0	match
 00638dc0	Class_0073b744::FUN_00638dc0	match
@@ -4260,13 +4269,16 @@
 0064f0c0	FUN_0064f0c0	match
 0064f0f0	FUN_0064f0f0	match
 0064f220	FUN_0064f220	match
+0064f300	FUN_0064f300	equiv	the same calls and tests in the same order; the registers the page, a zero and the windows are kept in differ, and with them the places on the stack
 006501e0	FUN_006501e0	match
+00650240	FUN_00650240	equiv	the same calls and tests in the same order; the registers the gap and the place are read through differ, and with them the places on the stack
 00651fe0	FUN_00651fe0	match
 00652a70	FUN_00652a70	equiv	eax and edx are swapped in the call of 0x629520
 00652cd0	FUN_00652cd0	match
 00652db0	FUN_00652db0	match
 00652df0	FUN_00652df0	match
 006547e0	FUN_006547e0	match
+00654da0	FUN_00654da0	equiv	the same calls and tests in the same order; the original keeps the window, the message and the id in registers and the second string on the stack, here the string is in one and they are read again
 00657b80	FUN_00657b80	match
 00657bf0	FUN_00657bf0	match
 0065a860	FUN_0065a860	match

@@ -33,10 +33,7 @@ extern "C" int FUN_006515f0();
 extern "C" int FUN_006517c0();
 extern "C" int FUN_00652020();
 extern "C" int __stdcall FUN_0064eb40(int keep);
-extern "C" void __stdcall FUN_006681b0(const RECT *rect, int a);    // the screen drawn again
-// A message with a yes and a no: the answer to out
-extern "C" int __stdcall FUN_006279d0(const char *text, int a, int b, int *out, int c,
-                                      Class_0073c898 *look, int d);
+extern "C" void __stdcall FUN_006681b0(Class_0073b1bc *window, int a);  // the window with the keys
 
 // The level's map
 extern "C" int __stdcall FUN_00569ab0(Class_0073c760 *map);     // it's gone
