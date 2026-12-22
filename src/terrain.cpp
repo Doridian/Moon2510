@@ -1534,7 +1534,7 @@ __forceinline void put_water(int cell, unsigned x, unsigned y, const Type_005f12
 
 // The cell under the mouse, if it's the nearest so far
 __forceinline void look(const Type_005f12e0 &a, const Type_005f12e0 &b, const Type_005f12e0 &c,
-                        const Type_005f12e0 &d, unsigned x, unsigned y)
+                        const Type_005f12e0 &d, unsigned x, unsigned y, int layer = 0)
 {
     if (!DAT_00a308a8)
         return;
@@ -1557,7 +1557,7 @@ __forceinline void look(const Type_005f12e0 &a, const Type_005f12e0 &b, const Ty
     }
     if (DAT_00a308b8 < 0.0f || DAT_00a308b8 > depth) {
         DAT_00a308b8 = depth;
-        DAT_009dcd94 = 0;
+        DAT_009dcd94 = layer;
         DAT_009dcd8c = x;
         DAT_009dcd90 = y;
     }
@@ -1628,8 +1628,8 @@ extern "C" int DAT_00a30474[63];            // the editor's pictures
 
 // Whether a unit gets from a cell one of the ways, by the bits the cells
 // keep: up, right, down, left, then up left, up right, down right, down
-// left. A way back is the other cell's.
-__forceinline int way_open(int x, int y, int way)
+// left. A way back is the other cell's. In the tunnels, four bits on.
+__forceinline int way_open(int x, int y, int way, int layer)
 {
     int at_x = x;
     if (way == 1 || way == 6)
@@ -1638,7 +1638,7 @@ __forceinline int way_open(int x, int y, int way)
         at_x--;
     if (way == 7 || way == 2 || way == 6)
         y++;
-    return (DAT_008dc8a0[y][at_x] & 1 << (way % 2 + 4 + way / 4 * 2)) != 0;
+    return (DAT_008dc8a0[y][at_x] & 1 << (way % 2 + 4 + layer * 4 + way / 4 * 2)) != 0;
 }
 
 // Where in a square texture a corner is, as the texture's turned eighths of
@@ -1683,19 +1683,21 @@ __forceinline void take_bright(Type_00617880 &color, float bright)
 // What's shown over a cell: the ways off it if they are to be seen, and the
 // editor's picture. across: whether its triangles meet from its lower left to
 // its upper right. The corners at the sides have each other's colour.
+// fog_at, fog_below: the cells whose fog they take, its own and the one below.
 __forceinline void draw_marks(int arrows, int x, int y, const Type_005f12e0 *left_top,
                               const Type_005f12e0 *left_bottom, const Type_005f12e0 *right_top,
-                              const Type_005f12e0 *right_bottom, int across)
+                              const Type_005f12e0 *right_bottom, int across, int fog_at,
+                              int fog_below, int layer = 0)
 {
     int at = cell_index(x, y);
     int below = cell_index(x, y + 1);
     Type_00617880 left_top_color, left_bottom_color, right_top_color, right_bottom_color;
     if (arrows) {
         // Four in a picture, and then the four between
-        float right_bottom_fog = CELL(below + 1).field_14;
-        float right_top_fog = CELL(at + 1).field_14;
-        float left_bottom_fog = CELL(below).field_14;
-        float left_top_fog = CELL(at).field_14;
+        float right_bottom_fog = CELL(fog_below + 1).field_14;
+        float right_top_fog = CELL(fog_at + 1).field_14;
+        float left_bottom_fog = CELL(fog_below).field_14;
+        float left_top_fog = CELL(fog_at).field_14;
         Type_00615a90 turned(DAT_009dd0c0 * 0.03125f, DAT_009dd0c0 * 0.96875f);
         take_bright(left_top_color, CELL(at).field_c);
         take_bright(left_bottom_color, CELL(at + 1).field_c);
@@ -1703,13 +1705,13 @@ __forceinline void draw_marks(int arrows, int x, int y, const Type_005f12e0 *lef
         take_bright(right_bottom_color, CELL(below + 1).field_c);
         for (int i = 0; i < 2; i++) {
             int ways = 0;
-            if (way_open(x, y, i * 2))
+            if (way_open(x, y, i * 2, layer))
                 ways = 1;
-            if (way_open(x, y, 3 - i * 2))
+            if (way_open(x, y, 3 - i * 2, layer))
                 ways |= 2;
-            if (way_open(x, y, 4 + i * 2))
+            if (way_open(x, y, 4 + i * 2, layer))
                 ways |= 4;
-            if (way_open(x, y, 5 + i * 2))
+            if (way_open(x, y, 5 + i * 2, layer))
                 ways |= 8;
             if (!ways)
                 continue;
@@ -1740,11 +1742,11 @@ __forceinline void draw_marks(int arrows, int x, int y, const Type_005f12e0 *lef
         }
     }
 
-    float right_bottom_fog = CELL(below + 1).field_14;
-    float right_top_fog = CELL(at + 1).field_14;
-    float left_bottom_fog = CELL(below).field_14;
-    float left_top_fog = CELL(at).field_14;
-    unsigned picture = DAT_008dc8a0[y][x] >> 22 & 31;
+    float right_bottom_fog = CELL(fog_below + 1).field_14;
+    float right_top_fog = CELL(fog_at + 1).field_14;
+    float left_bottom_fog = CELL(fog_below).field_14;
+    float left_top_fog = CELL(fog_at).field_14;
+    unsigned picture = layer ? DAT_008dc8a0[y][x] >> 27 : DAT_008dc8a0[y][x] >> 22 & 31;
     if (!picture)
         return;
     float far_edge = DAT_009dd0c0 * 0.96875f, near_edge = DAT_009dd0c0 * 0.03125f;
@@ -1887,7 +1889,7 @@ extern "C" void FUN_00615a90()
                          LAVA(below + 1), high, high, CELL(below + 1).field_14, &right_top,
                          LAVA(at + 1), high, low, CELL(at + 1).field_14);
 
-            draw_marks(arrows, x, y, &left_top, &left_bottom, &right_top, &right_bottom, 1);
+            draw_marks(arrows, x, y, &left_top, &left_bottom, &right_top, &right_bottom, 1, at, below);
 #undef LAVA
         }
     }
@@ -2090,6 +2092,344 @@ extern "C" void FUN_006111e0()
                 }
                 draw_wall(wall, kind, low, high);
             }
+#undef ENDS
+#undef HEIGHT
+#undef SUM
+#undef HALF
+#undef CORNER
+#undef KIND
+#undef IS_TUNNEL
+        }
+    }
+}
+
+// The brighter of each colour
+__forceinline void take_brighter(Type_00617880 &color, const Type_00617880 &light)
+{
+    color.field_0[0] = most(light.field_0[0], color.field_0[0]);
+    color.field_0[1] = most(light.field_0[1], color.field_0[1]);
+    color.field_0[2] = most(light.field_0[2], color.field_0[2]);
+}
+
+// A cell's corner as the camera sees it, 8 up: the tunnels' floor. EXACT: the
+// scale and how far up it is stay as they are (double), or are rounded
+#define PUT_CORNER(point, at, x, y, EXACT)                                      \
+    {                                                                           \
+        double up = EXACT(LAST_Z(1, x, y, 8.0f) + DAT_009dc800.field_0[3][1]); \
+        float depth = rounded(LAST_Z(2, x, y, 8.0f) + DAT_009dc800.field_0[3][2]); \
+        double scale = EXACT((double)DAT_009dcd88 / depth);                     \
+        point.field_0[0] = (float)(((double)DAT_009dc800.field_0[1][0] * y      \
+                                    + (double)DAT_009dc800.field_0[0][0] * x    \
+                                    + DAT_009dc800.field_0[3][0]) * scale + DAT_009dcd1c); \
+        point.field_0[1] = (float)(scale * up + DAT_009dcd20);                  \
+        point.field_0[2] = depth;                                               \
+        DAT_00a202c0.field_4[at].field_0 = point;                               \
+    }
+
+// A side of a tunnel's cell, from the floor's corners (the first point of
+// each end) up
+struct Type_0060d7a0 {
+    Type_005f12e0 a[6];
+    Type_005f12e0 b[6];
+    float a_v[6];
+    float b_v[6];
+    Type_00617880 a_color[6];
+    Type_00617880 b_color[6];
+};
+
+__forceinline void take_wall(Type_00617880 &color, const Type_00617880 &light, const Type_0060d380 &one,
+                             const Type_0060d380 &other, int i)
+{
+    color = light;
+    double bright = ((double)one.field_0[i].field_c + other.field_0[i].field_c) * 0.5f;
+    color.field_0[0] = (float)(bright * color.field_0[0]);
+    color.field_0[1] = (float)(bright * color.field_0[1]);
+    color.field_0[2] = (float)(bright * color.field_0[2]);
+}
+
+__forceinline void draw_wall(const Type_0060d7a0 &wall, int kind, float low, float high)
+{
+    DAT_00a2037c->FUN_005ed240(kind, 0x1000 - DAT_00a30880);
+    for (int i = 0; i < 5; i++) {
+        DAT_009dd168(&wall.b[i], AS_COLOR(wall.b_color[i]), high, wall.b_v[i], 255.0f, &wall.b[i + 1],
+                     AS_COLOR(wall.b_color[i + 1]), high, wall.b_v[i + 1], 255.0f, &wall.a[i],
+                     AS_COLOR(wall.a_color[i]), low, wall.a_v[i], 255.0f);
+        DAT_009dd168(&wall.a[i], AS_COLOR(wall.a_color[i]), low, wall.a_v[i], 255.0f, &wall.b[i + 1],
+                     AS_COLOR(wall.b_color[i + 1]), high, wall.b_v[i + 1], 255.0f, &wall.a[i + 1],
+                     AS_COLOR(wall.a_color[i + 1]), low, wall.a_v[i + 1], 255.0f);
+    }
+}
+
+extern "C" int DAT_00a3089c;            // the tunnels' shapes have been read
+extern "C" int DAT_007518ec;            // Graph.Tunnels.Forbidden
+extern "C" unsigned __stdcall FUN_0056c310(int x, int y, int layer);
+
+const int ROCK = 'A';                   // of DAT_007b00a0: no tunnel can be dug
+
+// The tunnels seen from inside: their light, floors and walls
+extern "C" void FUN_0060d7a0()
+{
+    DAT_00a308b8 = 10000.0f;
+    if (!DAT_00a3089c) {
+        DAT_00a3089c = 1;
+        LoadTunnelsAtd();
+    }
+    if (!DAT_00a308a4)
+        return;
+    if (!DAT_007518dc) {
+        find_alike();
+        return;
+    }
+    if (DAT_00751900 == -1)
+        return;
+    int cell;
+    unsigned x, y;
+    for (cell = 0; cell < DAT_00a203f4; cell++)
+        DAT_00a203c8.field_4[cell] = DAT_00a30868;
+#define IS_TUNNEL(across, down) (DAT_008dc8a0[y + (down)][x + (across)] & TUNNEL)
+#define KIND(across, down) DAT_007b00a0[y + (down)][x + (across)]
+#define LIGHT(i, at)                                                            \
+    if (DAT_009dd1a0[KIND(0, 0)].field_90[i].field_0)                           \
+        take_brighter(DAT_00a20408.field_4[at].field_0, DAT_009dd1a0[KIND(0, 0)].field_90[i].field_c)
+    cell = 0;
+    for (y = DAT_00751900; y <= (unsigned)DAT_00751904; y++)
+        for (x = DAT_007518f8; x <= (unsigned)DAT_007518fc; x++) {
+            DAT_00a203c8.field_4[cell] = DAT_00a30868;
+            if (IS_TUNNEL(0, 0)) {
+                // The lamps along its walls, at two corners each
+                if (!IS_TUNNEL(0, -1)) {
+                    LIGHT(0, cell);
+                    if (x < (unsigned)DAT_007518fc)
+                        LIGHT(1, cell + 1);
+                }
+                if (!IS_TUNNEL(-1, 0)) {
+                    if (y < (unsigned)DAT_00751904)
+                        LIGHT(0, cell + DAT_00a2041c);
+                    LIGHT(1, cell);
+                }
+                if (y < (unsigned)DAT_00751904 && !IS_TUNNEL(0, 1)) {
+                    if (x < (unsigned)DAT_007518fc)
+                        LIGHT(0, cell + DAT_00a2041c + 1);
+                    LIGHT(1, cell + DAT_00a2041c);
+                }
+                if (x < (unsigned)DAT_007518fc && !IS_TUNNEL(1, 0)) {
+                    LIGHT(0, cell + 1);
+                    if (y < (unsigned)DAT_00751904)
+                        LIGHT(1, cell + DAT_00a2041c + 1);
+                }
+            }
+            DAT_00a203c8.field_4[cell].add(DAT_00a20408.field_4[cell].field_0);
+            Type_00617880 *own = &DAT_00a203c8.field_4[cell];
+            if (own->field_0[0] > 1.0f)
+                own->field_0[0] = 1.0f;
+            if (own->field_0[1] > 1.0f)
+                own->field_0[1] = 1.0f;
+            if (own->field_0[2] > 1.0f)
+                own->field_0[2] = 1.0f;
+            own = &DAT_00a203c8.field_4[cell];
+            if (own->field_0[0] < 0.0f)
+                own->field_0[0] = 0.0f;
+            if (own->field_0[1] < 0.0f)
+                own->field_0[1] = 0.0f;
+            if (own->field_0[2] < 0.0f)
+                own->field_0[2] = 0.0f;
+            float bright = DAT_00a20408.field_4[cell].field_c;
+            own = &DAT_00a203c8.field_4[cell];
+            own->field_0[0] *= bright;
+            own->field_0[1] *= bright;
+            own->field_0[2] *= bright;
+            cell++;
+        }
+#undef LIGHT
+    find_alike();
+
+    int width = DAT_007518fc - DAT_007518f8 + 1;
+    int lit = !(DAT_00a3d520 & 8);
+    int arrows = FUN_00483c70() || DAT_00a3088c;
+    int kinds = (DAT_00a3d520 & 0x20) || DAT_00a30890;
+    if (!DAT_00a30884) {
+        lit = 1;
+        kinds = 0;
+    }
+    if (arrows && !DAT_00a2038c)
+        set_texture(DAT_00a2038c, FUN_005ece90("Textures\\Arrows.tex"));
+    if (kinds && !DAT_00a20388)
+        set_texture(DAT_00a20388, FUN_005ece90("Textures\\Terrains.tex"));
+    float far_edge = DAT_009dd0c0 * (63 / 64.0f), near_edge = DAT_009dd0c0 * (1 / 64.0f);
+    float full = DAT_009dd0bc;
+
+    for (y = DAT_00751900; y < (unsigned)DAT_00751904; y++) {
+        for (x = DAT_007518f8; x < (unsigned)DAT_007518fc; x++) {
+            if (!((DAT_00a20474[x + 1][y + 1] | DAT_00a20474[x][y + 1] | DAT_00a20474[x + 1][y]
+                   | DAT_00a20474[x][y]) & 2))
+                continue;
+            int at = (y - DAT_00751900) * width - DAT_007518f8 + x;
+            int below = at + width;
+            Type_005f12e0 left_top, left_bottom, right_top, right_bottom;
+            {
+                float left = (float)x, top = (float)y, right = (float)(x + 1), bottom = (float)(y + 1);
+                PUT_CORNER(left_top, at, left, top, double);
+                PUT_CORNER(left_bottom, below, left, bottom, rounded);
+                PUT_CORNER(right_top, at + 1, right, top, double);
+                PUT_CORNER(right_bottom, below + 1, right, bottom, rounded);
+            }
+            int kind = KIND(0, 0);
+            if (least(least(left_top.field_0[0], left_bottom.field_0[0]),
+                      least(right_top.field_0[0], right_bottom.field_0[0])) < DAT_009dc7f8
+                && most(most(left_top.field_0[0], left_bottom.field_0[0]),
+                        most(right_top.field_0[0], right_bottom.field_0[0])) > DAT_009dc7f8
+                && least(least(left_top.field_0[1], left_bottom.field_0[1]),
+                         least(right_top.field_0[1], right_bottom.field_0[1])) < DAT_009dc7f4
+                && most(most(left_top.field_0[1], left_bottom.field_0[1]),
+                        most(right_top.field_0[1], right_bottom.field_0[1])) > DAT_009dc7f4)
+                look(left_top, left_bottom, right_top, right_bottom, x, y, 1);
+            int tunnel = IS_TUNNEL(0, 0) != 0;
+            if (!tunnel && !(DAT_008dc8a0[y][x] & 0xf8000000) && !arrows
+                && !(DAT_007518ec && KIND(0, 0) == ROCK))
+                continue;
+            int away = 0x1000 - (int)((double)(1 / 256.0f) / DAT_00751908 * DAT_00a20408.field_4[at].field_18);
+            if (kinds)
+                DAT_00a20388->FUN_005ed240(FUN_0056c310(x, y, 1), away - DAT_00a30880);
+            else if (tunnel)
+                DAT_00a20374->FUN_005ed240(kind, away - DAT_00a30880);
+            else if (KIND(0, 0) == ROCK)
+                DAT_00a20370->FUN_005ed240(0, away - DAT_00a30880);
+            else
+                DAT_00a2036c->FUN_005ed240(0, away - DAT_00a30880);
+            if (!lit) {
+                // Without light: a triangle in blue and one in green
+                Type_00617880 color;
+                set_color(&color, 0.0f, 0.0f, full);
+                DAT_009dd15c(&left_bottom, AS_COLOR(color), near_edge, far_edge, &right_bottom,
+                             AS_COLOR(color), far_edge, far_edge, &left_top, AS_COLOR(color), near_edge,
+                             near_edge);
+                set_color(&color, 0.0f, full, 0.0f);
+                DAT_009dd15c(&left_top, AS_COLOR(color), near_edge, near_edge, &right_bottom,
+                             AS_COLOR(color), far_edge, far_edge, &right_top, AS_COLOR(color), far_edge,
+                             near_edge);
+            } else {
+#define LEFT_TOP &left_top, AS_COLOR(DAT_00a203c8.field_4[at]), near_edge, near_edge, CELL(at).field_14
+#define LEFT_BOTTOM                                                             \
+    &left_bottom, AS_COLOR(DAT_00a203c8.field_4[below]), near_edge, far_edge, CELL(below).field_14
+#define RIGHT_TOP                                                               \
+    &right_top, AS_COLOR(DAT_00a203c8.field_4[at + 1]), far_edge, near_edge, CELL(at + 1).field_14
+#define RIGHT_BOTTOM                                                            \
+    &right_bottom, AS_COLOR(DAT_00a203c8.field_4[below + 1]), far_edge, far_edge, \
+        CELL(below + 1).field_14
+                DAT_009dd160(LEFT_BOTTOM, RIGHT_BOTTOM, LEFT_TOP);
+                DAT_009dd160(LEFT_TOP, RIGHT_BOTTOM, RIGHT_TOP);
+#undef LEFT_TOP
+#undef LEFT_BOTTOM
+#undef RIGHT_TOP
+#undef RIGHT_BOTTOM
+            }
+            draw_marks(arrows, x, y, &left_top, &left_bottom, &right_top, &right_bottom, 0, at, below, 1);
+            if (!IS_TUNNEL(0, 0) || !DAT_007518e4)
+                continue;
+
+            kind = KIND(0, 0);
+            const Type_0060d380 *own = &DAT_009dd1a0[kind];
+            Type_0060d7a0 wall;
+            int a_way, b_way, a_kind, b_kind, i;
+            // Around a corner: outwards along the next cell's side, straight on
+            // beside this one's, or inwards along its own
+#define CORNER(way, around, outer, next, outwards, inwards)                     \
+    if (IS_TUNNEL outer) {                                                      \
+        way = outwards;                                                         \
+        around = KIND outer;                                                    \
+    } else if (IS_TUNNEL next) {                                                \
+        way = 0;                                                                \
+        around = KIND next;                                                     \
+    } else {                                                                    \
+        way = inwards;                                                          \
+        around = kind;                                                          \
+    }
+#define HALF(profile, part)                                                     \
+    (((double)(profile).field_0[i].part + own->field_0[i].part) * 0.5f)
+#define SUM(profile) ((double)(profile).field_0[i].field_0[0] + own->field_0[i].field_0[0])
+#define HEIGHT(profile) (HALF(profile, field_0[1]) + 8.0f)
+#define ENDS                                                                    \
+    {                                                                           \
+        const Type_0060d380 &a = DAT_009dd1a0[a_kind], &b = DAT_009dd1a0[b_kind]; \
+        wall.a_v[i] = (float)(both - ((double)a.field_0[i].field_0[2] + own->field_0[i].field_0[2]) \
+                              * DAT_009dd0c0 * 0.5f);                           \
+        wall.b_v[i] = (float)(both - ((double)b.field_0[i].field_0[2] + own->field_0[i].field_0[2]) \
+                              * DAT_009dd0c0 * 0.5f);                           \
+        take_wall(wall.a_color[i], a_light, a, *own, i);                        \
+        take_wall(wall.b_color[i], b_light, b, *own, i);                        \
+    }
+#define WALL(a_corner, a_x, a_y, b_corner, b_x, b_y)                            \
+    float high = DAT_009dd0c0 * (63 / 64.0f), low = DAT_009dd0c0 * (1 / 64.0f); \
+    double both = low + high;                                                   \
+    const Type_00617880 &a_light = DAT_00a203c8.field_4[cell_index(a_x, a_y)];  \
+    const Type_00617880 &b_light = DAT_00a203c8.field_4[cell_index(b_x, b_y)];  \
+    wall.a[0] = a_corner;                                                       \
+    wall.b[0] = b_corner;                                                       \
+    i = 0;                                                                      \
+    ENDS;                                                                       \
+    for (i = 1; i < 6; i++) {                                                   \
+        const Type_0060d380 &a = DAT_009dd1a0[a_kind], &b = DAT_009dd1a0[b_kind];
+            if (!IS_TUNNEL(1, 0)) {
+                CORNER(a_way, a_kind, (1, -1), (0, -1), 1, -1);
+                CORNER(b_way, b_kind, (1, 1), (0, 1), -1, 1);
+                WALL(right_top, x + 1, y, right_bottom, x + 1, y + 1)
+                    float at_y = rounded((float)a_way * SUM(a) * 0.5f + (float)(int)y);
+                    double at_x = SUM(a) * 0.5f + (float)(int)(x + 1), height = HEIGHT(a);
+                    PUT_POINT(wall.a[i], at_x, at_y, height, LAST_Z, LAST_Z);
+                    at_y = rounded((float)b_way * SUM(b) * 0.5f + (float)(int)(y + 1));
+                    at_x = SUM(b) * 0.5f + (float)(int)(x + 1);
+                    height = HEIGHT(b);
+                    PUT_POINT(wall.b[i], at_x, at_y, height, LAST_X, LAST_X);
+                    ENDS;
+                }
+                draw_wall(wall, kind, low, high);
+            }
+            if (!IS_TUNNEL(-1, 0)) {
+                CORNER(b_way, b_kind, (-1, -1), (0, -1), 1, -1);
+                CORNER(a_way, a_kind, (-1, 1), (0, 1), -1, 1);
+                WALL(left_bottom, x, y + 1, left_top, x, y)
+                    float at_y = rounded((float)a_way * SUM(a) * 0.5f + (float)(int)(y + 1));
+                    double at_x = (float)(int)x - SUM(a) * 0.5f, height = HEIGHT(a);
+                    PUT_POINT(wall.a[i], at_x, at_y, height, LAST_Z, LAST_Z);
+                    at_y = rounded((float)b_way * SUM(b) * 0.5f + (float)(int)y);
+                    at_x = (float)(int)x - SUM(b) * 0.5f;
+                    height = HEIGHT(b);
+                    PUT_POINT(wall.b[i], at_x, at_y, height, LAST_Z, LAST_Z);
+                    ENDS;
+                }
+                draw_wall(wall, kind, low, high);
+            }
+            if (!IS_TUNNEL(0, 1)) {
+                CORNER(b_way, b_kind, (-1, 1), (-1, 0), 1, -1);
+                CORNER(a_way, a_kind, (1, 1), (1, 0), -1, 1);
+                WALL(right_bottom, x + 1, y + 1, left_bottom, x, y + 1)
+                    float at_y = rounded(SUM(a) * 0.5f + (float)(int)(y + 1));
+                    double at_x = (float)a_way * SUM(a) * 0.5f + (float)(int)(x + 1), height = HEIGHT(a);
+                    PUT_POINT(wall.a[i], at_x, at_y, height, LAST_Z, LAST_Z);
+                    at_y = rounded(SUM(b) * 0.5f + (float)(int)(y + 1));
+                    at_x = (float)b_way * SUM(b) * 0.5f + (float)(int)x;
+                    height = HEIGHT(b);
+                    PUT_POINT(wall.b[i], at_x, at_y, height, LAST_Z, LAST_Z);
+                    ENDS;
+                }
+                draw_wall(wall, kind, low, high);
+            }
+            if (!IS_TUNNEL(0, -1)) {
+                CORNER(a_way, a_kind, (-1, -1), (-1, 0), 1, -1);
+                CORNER(b_way, b_kind, (1, -1), (1, 0), -1, 1);
+                WALL(left_top, x, y, right_top, x + 1, y)
+                    float at_y = rounded((float)(int)y - SUM(a) * 0.5f);
+                    double at_x = (float)a_way * SUM(a) * 0.5f + (float)(int)x, height = HEIGHT(a);
+                    PUT_POINT(wall.a[i], at_x, at_y, height, LAST_X, LAST_X);
+                    at_y = rounded((float)(int)y - SUM(b) * 0.5f);
+                    at_x = (float)b_way * SUM(b) * 0.5f + (float)(int)(x + 1);
+                    height = HEIGHT(b);
+                    PUT_POINT(wall.b[i], at_x, at_y, height, LAST_X, LAST_X);
+                    ENDS;
+                }
+                draw_wall(wall, kind, low, high);
+            }
+#undef WALL
 #undef ENDS
 #undef HEIGHT
 #undef SUM
@@ -2317,7 +2657,7 @@ extern "C" void FUN_00612f30()
             // On whichever is above, the ground or the water
             draw_marks(arrows, x, y, &DAT_00a202c0.field_4[at].field_0,
                        &DAT_00a202c0.field_4[below].field_0, &DAT_00a202c0.field_4[at + 1].field_0,
-                       &DAT_00a202c0.field_4[below + 1].field_0, across);
+                       &DAT_00a202c0.field_4[below + 1].field_0, across, at, below);
         }
     }
     DAT_009dd104();
