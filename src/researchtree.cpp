@@ -6,6 +6,7 @@
 #include "game.h"
 #include "params.h"
 #include "player.h"
+#include "unitbase.h"
 
 extern "C" Class_0073d150 *const DAT_00733cb0;  // 0, in .rdata
 extern "C" float DAT_00a3d2e0;          // the screen's width in 640ths
@@ -22,11 +23,6 @@ static __forceinline void let_go(Type_006fe590 &text)
     Type_006fe590::Buffer *buffer = text.field_0;
     if (buffer && --buffer->field_0 == 0)
         FUN_0071e2bc(buffer);
-}
-
-static __forceinline int size_of(int x)
-{
-    return x < 0 ? -x : x;
 }
 
 // A distance, near enough: the longer side and half the shorter

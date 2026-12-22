@@ -564,6 +564,9 @@ public:
     // name: 64 bits, 0 when there's none
     Type_006fe590 *FUN_006f7a70(Type_006fe590 *out, const GUID *id);
     __int64 FUN_006f77c0(const char *name);
+    // Told of a device's coming or going (src/window.cpp); does nothing: 1,
+    // the same code as other functions'
+    int FUN_00488420(int event, int data);
 
     // The files matching pattern under directory, each added (0x6f8570):
     // "*", "?" and ">", which matches any path, across directories

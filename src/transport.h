@@ -105,18 +105,6 @@ public:
     Class_007367d0 *field_118;          // the puffs behind it, held
 };
 
-// The light between two objects (0x98 bytes, from the pool 0x460b30): what
-// Class_00738d7c builds with
-class Class_0072c21c : public Class_0072efe0 {
-public:
-    Class_0072c21c *FUN_00416b80();     // the constructor
-    void FUN_00416e90(Class_00730aec *from, Class_00730aec *to);
-    void FUN_004171a0();                // moved with them
-    void FUN_00417250();                // both let go of
-
-    BYTE unknown_80[0x98 - 0x80];
-};
-
 // One that comes with a building and puts it up (0x14c bytes, kind
 // 0x1040101), up to two more like it with it
 class Class_00738d7c : public Class_007387c8 {

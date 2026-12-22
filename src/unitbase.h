@@ -38,12 +38,90 @@ public:
     void FUN_0055afe0();                // off the map, if it's on it
 };
 
+__forceinline int size_of(int value)
+{
+    return value < 0 ? -value : value;
+}
+
+// How far apart two places are, about: the longer way and half the shorter
+__forceinline int far_apart(const Type_004127b0 &a, const Type_004127b0 &b)
+{
+    int down = size_of(a.field_2 - b.field_2);
+    int across = size_of(a.field_0 - b.field_0);
+    return across < down ? across / 2 + down : down / 2 + across;
+}
+
 // The array the units look for others in (0x75e160; its elements 8 bytes):
 // a unit, held, and what it's ordered by
 struct Type_0075e160 {
+    Type_0075e160()
+    {
+        field_0 = 0;
+        field_4 = 0x7fffffff;
+    }
+    Type_0075e160(const Type_0075e160 &other)
+    {
+        field_0 = other.field_0;
+        if (field_0)
+            field_0->field_8++;
+        field_4 = other.field_4;
+    }
+    __forceinline Type_0075e160 &operator=(const Type_0075e160 &other)
+    {
+        set(other.field_0);
+        field_4 = other.field_4;
+        return *this;
+    }
+    // Its object set, the one before let go of
+    __forceinline void set(Class_0073d150 *object)
+    {
+        Class_0073d150 *old = field_0;
+        field_0 = object;
+        if (object)
+            object->field_8++;
+        let_go(old);
+    }
+    ~Type_0075e160()
+    {
+        let_go(field_0);
+    }
+
     Class_0073d150 *field_0;
     int field_4;
 };
+
+// Arrays of them (0x14 bytes, and the order after), known by their vtables:
+// the first the sorted one's base, whose destructor stores it
+class Class_0072b6ec {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_004157c0(Class_0073d078 *stream);   // read, and
+    virtual int FUN_00415930(Class_0073d078 *stream);   // written: 1
+    virtual Class_0072b6ec *FUN_004162b0(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    void FUN_00415ba0(int size, int grow, int release);     // MFC's SetSize
+
+    Type_0075e160 *field_4;             // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
+class Class_0072b6dc : public Class_0072b6ec {
+public:
+    Class_0072b6dc *FUN_00415b10(unsigned flags);   // its deleting destructor
+    void FUN_00415e30(int first, int last);         // sorted (quicksort); last -1: all
+
+    static const Vftable vftable;
+
+    int (__stdcall *field_14)(const Type_0075e160 *a, const Type_0075e160 *b);  // whether a
+                                        // is before b
+};
+extern "C" Class_0072b6dc DAT_0075e160;
+extern "C" int __stdcall FUN_00415b80(const Type_0075e160 *a, const Type_0075e160 *b);
+
 extern "C" Type_0075e160 *DAT_0075e164;     // its elements
 extern "C" int DAT_0075e168;                // how many
 extern "C" int DAT_00740ff4;                // the one the next call gives (0x4141e0)

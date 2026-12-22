@@ -226,7 +226,7 @@ int Class_00730aec::FUN_004777d0(const Type_004127b0 *from, Type_004127b0 *out)
     return 0;
 }
 
-int Class_00730aec::FUN_00477800(int a, Type_004127b0 *position)
+int Class_00730aec::FUN_00477800(const Type_004127b0 *from, Type_004127b0 *position)
 {
     position->copy(field_28);
     return 0;

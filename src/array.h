@@ -20,6 +20,14 @@ struct Class_0072b394 {
     static const Vftable vftable;
 };
 
+// An element of the lists as its deleting destructor takes it (__thiscall on
+// the element; flags 0, so only the object is let go of)
+struct Type_00404820 {
+    Class_0073d150 *field_0;
+
+    Type_00404820 *FUN_00404820(unsigned flags);
+};
+
 // Another of the arrays (0x14 bytes; vtable 0x733c60, its first three slots
 // Class_0072bcd4's): the AI's six at +0x14c (0x579570 stores the vtable
 // inline), of units with lists (src/unit.h): Attack gives each a command

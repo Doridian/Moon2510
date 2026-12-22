@@ -89,6 +89,16 @@ static __forceinline void let_go(T *&slot)
         ((Class_0073d150 *)slot)->give_up();
 }
 
+// An array of them, from the last, as its destructor does
+template <class T>
+__forceinline void let_go_all(T **slots, int count)
+{
+    slots += count;
+    do {
+        let_go(*--slots);
+    } while (--count);
+}
+
 template <class T>
 static __forceinline void clear(T *&slot, Class_0073d150 *none)
 {

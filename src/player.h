@@ -680,7 +680,7 @@ public:
     Class_0073ab3c *field_12c;          // made by the constructor
     int field_130;                      // 0x58db20 sets it
     Type_004c93a0 field_134;            // its record: money by reason, counts
-    int field_280;                      // 0 at first
+    int field_280;                      // whose turn it is (0x413240); 0 at first
     Class_0072bcd4 *field_284;          // more buildings (0x4cc640)
 };
 

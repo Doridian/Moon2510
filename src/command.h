@@ -5,6 +5,7 @@
 
 #include <string.h>
 #include "counted.h"
+#include "array.h"
 #include "string.h"
 
 // A command (0x28 bytes, from the pool FUN_004614b0 allocates from;
@@ -106,19 +107,51 @@ public:
                                         // is before b
 };
 
+// The array the next derives from, known by the vtable its destructor sets
+struct Class_0072bcb8 {
+    static const Vftable vftable;
+};
+
 // A unit's commands, in turn (0x14 bytes, a member at the unit's +0xdc,
 // src/unit.h; its first three slots the arrays', src/array.h): the shape of
 // the game's arrays, its elements commands
 class Class_0072bca8 {
 public:
     virtual unsigned FUN_00404110();
-    virtual int FUN_004159c0(int a);
-    virtual int FUN_00474150(int a);
+    virtual int FUN_004159c0(Class_0073d078 *stream);   // read, and
+    virtual int FUN_00474150(Class_0073d078 *stream);   // written: 1
     virtual Class_0072bca8 *FUN_00416220(unsigned flags);  // the deleting destructor
 
     // The size (0x56cee0, which the counted arrays share); grow, unless -1,
     // the step; release: the elements let go of
     void FUN_0056cee0(int size, int grow, int release);
+
+    static const Vftable vftable;
+
+    // The constructor and the destructor, inline
+    __forceinline void construct()
+    {
+        field_4 = 0;
+        field_10 = 0;
+        field_c = 0;
+        field_8 = 0;
+        set_vftable(this, &vftable);
+    }
+    __forceinline void destruct()
+    {
+        set_vftable(this, &Class_0072bcb8::vftable);
+        if (field_4) {
+            destruct_elements(field_4, field_8);
+            FUN_0071e2bc(field_4);
+            field_4 = 0;
+        }
+        set_vftable(this, &Class_0072b394::vftable);
+    }
+    static __forceinline void destruct_elements(Class_0072dd94 **elements, int count)
+    {
+        for (; count--; elements++)
+            ((Type_00404820 *)elements)->FUN_00404820(0);
+    }
 
     // MFC's RemoveAll and RemoveAt, inline
     __forceinline void remove_all()

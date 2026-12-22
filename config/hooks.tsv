@@ -99,17 +99,33 @@
 0040a5f0	FUN_0040a5f0	match
 0040a630	FUN_0040a630	match
 0040a650	FUN_0040a650	match
-0040a690	FUN_0040a690	equiv	the same instructions; the interval's high half, 0, stored after the low one, in ours before
-0040a6c0	FUN_0040a6c0	equiv	the same instructions; the interval's high half, 0, stored after the low one, in ours before
-0040a6f0	FUN_0040a6f0	equiv	the same instructions; the interval's high half, 0, stored after the low one, in ours before
+0040a690	FUN_0040a690	match
+0040a6c0	FUN_0040a6c0	match
+0040a6f0	FUN_0040a6f0	match
 0040a950	FUN_0040a950	match
+0040b030	FUN_0040b030	match
 0040b060	FUN_0040b060	match
+0040b0b0	WindowProc	match
+0040b260	FUN_0040b260	match
+0040b2c0	FUN_0040b2c0	match
+0040b340	FUN_0040b340	match
+0040b3a0	FUN_0040b3a0	equiv	the last arm stores the interval's low half before its high one, the original after
+0040b4e0	FUN_0040b4e0	match
+0040b520	FUN_0040b520	match
+0040b530	FUN_0040b530	match
+0040baa0	FUN_0040baa0	match
+0040bae0	FUN_0040bae0	match
 0040bb50	Class_0073d150::FUN_0040bb50	match
+0040bb80	Class_0072b6fc::FUN_0040bb80	match
+0040bd30	Class_0072b6fc::FUN_0040bd30	match
+0040beb0	Class_0072b6fc::FUN_0040beb0	match
 0040c020	Class_0072b6fc::FUN_0040c020	match
 0040c260	Class_0072b6fc::FUN_0040c260	equiv	the same but for the registers the values' +0x5c goes through
 0040c300	Class_0072b6fc::FUN_0040c300	match
 0040c3d0	Class_0072b6fc::FUN_0040c3d0	match
 0040c7a0	Class_0072b6fc::FUN_0040c7a0	match
+0040c7b0	Class_0072b6fc::FUN_0040c7b0	equiv	VC6 8168 stores the stream calls' results, which nothing reads, at other points; the same calls and stores; and other registers after the voice's lookup
+0040cba0	Class_0072b6fc::FUN_0040cba0	equiv	VC6 8168 stores the stream calls' results, which nothing reads, at other points; the same calls and stores
 0040cf00	Class_0072b6fc::FUN_0040cf00	match
 0040cf20	FUN_0040cf20	equiv	the table's address: the original adds its offset and its base apart, VC6 8168 folds them; the across taken with the opposite test
 0040d030	FUN_0040d030	equiv	register choice: the entry's id kept in edx and its parts worked out in eax, where VC6 8168 has eax and ecx
@@ -133,6 +149,7 @@
 0040d7d0	Class_0072b6fc::FUN_0040d7d0	match
 0040d860	Class_0072b6fc::FUN_0040d860	match
 0040d870	Class_0072b6fc::FUN_0040d870	match
+0040d880	Class_0072b6fc::FUN_0040d880	match
 0040dbf0	Class_0072b6fc::Hit	match
 0040dcd0	Class_0072b6fc::HitByLaserWall	match
 0040dde0	Class_0072b6fc::FUN_0040dde0	match
@@ -145,6 +162,8 @@
 0040df50	Class_0072b6fc::FUN_0040df50	match
 0040e4b0	Class_0072b6fc::FUN_0040e4b0	equiv	twice, the array's elements read before +0xf0 is cleared, where the original reads them after
 0040e6e0	Class_0072b6fc::FUN_0040e6e0	match
+0040e800	Class_0072b6fc::FUN_0040e800	match
+0040eaf0	Class_0072b6fc::FUN_0040eaf0	match
 0040ed30	Class_0072b6fc::FUN_0040ed30	match
 0040fc20	Class_0072b6fc::FUN_0040fc20	equiv	register choice: ours keeps the point's column in a register beside its place in memory and the count in memory, and the two endings the other way round
 0040ff20	Class_0072b6fc::FUN_0040ff20	match
@@ -202,7 +221,12 @@
 00411e20	Class_0072b6fc::FUN_00411e20	match
 00411e50	Class_0072b6fc::FUN_00411e50	match
 00411e70	Class_0072b6fc::FUN_00411e70	match
+004127c0	Class_0072b6fc::FUN_004127c0	equiv	the same operations with other registers and stack slots, and the search's edges computed in another order
+00412f80	Class_0072b6fc::FUN_00412f80	match
 00413220	Type_004127b0::FUN_00413220	match
+00413240	Class_0072b6fc::FUN_00413240	equiv	the same calls and compares with other registers; the first loop's count is in ebx, not edi
+00413630	FUN_00413630	match
+00413fb0	FUN_00413fb0	equiv	the loop's end compares through eax where the original loads edi first
 004141b0	Class_0072b6fc::FUN_004141b0	match
 004141c0	Class_0072b6fc::FUN_004141c0	match
 004141e0	Class_0072b6fc::FUN_004141e0	match
@@ -230,7 +254,39 @@
 00415640	Class_0072b6fc::FUN_00415640	match
 00415750	Class_0072b6fc::FUN_00415750	match
 004157b0	Class_0072b6fc::FUN_004157b0	match
+004157c0	Class_0072b6ec::FUN_004157c0	equiv	VC6 8168 stores the stream calls' results, which nothing reads, at other points; the same calls and stores; the element's two first values stored in the other order
+00415930	Class_0072b6ec::FUN_00415930	equiv	VC6 8168 stores the stream calls' results, which nothing reads, at other points; the same calls and stores
+004159c0	Class_0072bca8::FUN_004159c0	equiv	VC6 8168 stores the stream calls' results, which nothing reads, at other points; the same calls and stores
+00415b10	Class_0072b6dc::FUN_00415b10	match
+00415b80	FUN_00415b80	match
+00415ba0	Class_0072b6ec::FUN_00415ba0	match
+00415e30	Class_0072b6dc::FUN_00415e30	equiv	the same instructions with an element's offset kept in a stack slot more, and other registers
 00416040	Class_0072cd10::FUN_00416040	match
+00416220	Class_0072bca8::FUN_00416220	match
+004162b0	Class_0072b6ec::FUN_004162b0	match
+00416340	Class_0072bcd4::FUN_00416340	match
+004163d0	Class_0072bcf8::FUN_004163d0	match
+00416410	Class_0072bcf8::FUN_00416410	match
+00416440	Class_0072bcf8::FUN_00416440	equiv	VC6 8168 stores the stream calls' results, which nothing reads, at other points; the same calls and stores
+004164f0	Class_0072bcf8::FUN_004164f0	equiv	VC6 8168 stores the stream calls' results, which nothing reads, at other points; the same calls and stores
+00416590	Class_0072bcf8::FUN_00416590	match
+004165d0	FUN_004165d0	match
+00416680	FUN_00416680	match
+00416710	Class_0072bcf8::FUN_00416710	match
+00416930	Class_0072bcf8::FUN_00416930	match
+004169e0	Class_0072bcf8::FUN_004169e0	match
+00416a30	Class_0072bcf8::FUN_00416a30	match
+00416a50	Class_0072bcf8::FUN_00416a50	match
+00416a70	Class_0072bcf8::FUN_00416a70	match
+00416b80	Class_0072c21c::FUN_00416b80	match
+00416bd0	Class_0072c21c::FUN_00416bd0	match
+00416c60	Class_0072c21c::FUN_00416c60	match
+00416cf0	Class_0072c21c::FUN_00416cf0	equiv	this in edi and the stream in ebx, where the original has ebx and edi
+00416dd0	Class_0072c21c::FUN_00416dd0	match
+00416e40	Class_0072c21c::FUN_00416e40	match
+00416e90	Class_0072c21c::FUN_00416e90	match
+004171a0	Class_0072c21c::FUN_004171a0	match
+00417250	Class_0072c21c::FUN_00417250	match
 00417cb0	Class_0072c744::FUN_00417cb0	match
 00418d30	Type_004127b0::FUN_00418d30	match
 0041a3f0	Class_0072c744::FUN_0041a3f0	match
@@ -2630,13 +2686,22 @@
 005462d0	Class_00736cf8::FUN_005462d0	match
 00546330	Class_00736cf8::FUN_00546330	match
 00546370	Class_00736cf8::FUN_00546370	match
+005463c0	FUN_005463c0	match
+00546400	FUN_00546400	match
 00546500	FUN_00546500	match
+00546520	Class_007372b8::FUN_00546520	match
+00546550	Class_007372b8::FUN_00546550	match
+005465c0	Class_007372b8::FUN_005465c0	match
 00546620	Class_007372b8::FUN_00546620	match
 005466c0	Class_007372b8::FUN_005466c0	match
 00546730	Class_007372b8::FUN_00546730	match
+005467b0	Class_007372b8::FUN_005467b0	match
+005469b0	Class_007372b8::FUN_005469b0	equiv	VC6 8168 stores the stream calls' results, which nothing reads, at other points; the same calls and stores; and other registers
+00546ac0	Class_007372b8::FUN_00546ac0	equiv	VC6 8168 stores the stream calls' results, which nothing reads, at other points; the same calls and stores
 00546bd0	Class_007372b8::FUN_00546bd0	match
 00546be0	Class_007372b8::FUN_00546be0	match
 00546c20	Class_007372b8::FUN_00546c20	match
+00546c60	Class_007372b8::FUN_00546c60	equiv	the player's number, a shift's count, in eax and then ecx where the original has it in ecx; other registers and stack slots
 00547360	Class_007372b8::FUN_00547360	match
 00547380	Class_007372b8::FUN_00547380	equiv	register choice throughout: the original keeps the layer in esi and the row in edx, ours the other way round, and the footprint's parts in other places
 005474c0	Class_007372b8::FUN_005474c0	equiv	register choice: the player's number, which is a shift's count, in ecx in the original and in eax in ours, with the cell's place moved over by that
@@ -2644,30 +2709,58 @@
 00547ac0	FUN_00547ac0	match
 00547ad0	Class_007372b8::FUN_00547ad0	match
 00547ba0	Class_007372b8::FUN_00547ba0	match
+00547c50	Class_007372b8::FUN_00547c50	match
+00547d50	FUN_00547d50	equiv	the same instructions, the two arms' blocks in the other order
 00548450	FUN_00548450	match
 005484b0	Class_007372b8::FUN_005484b0	equiv	registers in the release of what the place held, and in the last call's arguments
 00548560	Class_007372b8::FUN_00548560	match
 005485f0	Class_007372b8::FUN_005485f0	equiv	the same but for the register the null object goes through, as in 0x40d210
-005486d0	Class_007372b8::FUN_005486d0	equiv	the sides kept in memory and the bit in a register; the original has them the other way round
+005486d0	Class_007372b8::FUN_005486d0	match
 005487b0	Class_007372b8::FUN_005487b0	match
 00548850	Class_007372b8::FUN_00548850	match
+005488c0	FUN_005488c0	equiv	the same instructions with other registers and stack slots
+00548d30	FUN_00548d30	equiv	the walk's index scaled in another register, and other registers and stack slots; the same instructions otherwise
+00549010	FUN_00549010	equiv	the walk's index scaled in another register, and other registers and stack slots; the same instructions otherwise
+005492d0	FUN_005492d0	match
+00549510	FUN_00549510	equiv	the layer is tested before the tile is read, the original after; other registers
+00549750	FUN_00549750	match
+005499b0	FUN_005499b0	match
+00549e80	Class_007372b8::FUN_00549e80	match
+00549ef0	Class_007372b8::FUN_00549ef0	match
+00549f20	Class_007372b8::FUN_00549f20	match
+00549f90	Class_007372b8::FUN_00549f90	match
 0054a000	Class_007372b8::FUN_0054a000	match
+0054a070	Class_007372b8::FUN_0054a070	match
+0054a160	Class_007372b8::FUN_0054a160	match
 0054a1c0	Class_007372b8::FUN_0054a1c0	match
 0054a260	Class_007372b8::FUN_0054a260	match
 0054a280	FUN_0054a280	match
 0054a2d0	FUN_0054a2d0	match
+0054a320	FUN_0054a320	match
 0054a3e0	Class_007372b8::FUN_0054a3e0	match
+0054a420	Class_007372b8::FUN_0054a420	match
 0054a5c0	Class_007372b8::FUN_0054a5c0	match
 0054a610	Class_007372b8::FUN_0054a610	match
 0054b2a0	Class_007372b8::FUN_0054b2a0	match
+0054b690	Class_007372b8::FUN_0054b690	match
 0054b6a0	Class_007372b8::FUN_0054b6a0	match
 0054b6b0	Class_007372b8::FUN_0054b6b0	match
 0054b6c0	Class_007372b8::FUN_0054b6c0	match
+0054b6e0	Class_007372b8::FUN_0054b6e0	match
 0054b6f0	Class_007372b8::FUN_0054b6f0	match
 0054b700	Class_007372b8::FUN_0054b700	match
+0054b730	FUN_0054b730	equiv	the walk's index scaled in another register, and other registers and stack slots; the same instructions otherwise
+0054ba20	FUN_0054ba20	equiv	the walk's index scaled in another register, and other registers and stack slots; the same instructions otherwise
 0054bcc0	Class_007372b8::FUN_0054bcc0	match
+0054bcf0	FUN_0054bcf0	match
 0054be60	FUN_0054be60	match
 0054bf40	FUN_0054bf40	match
+0054bf50	FUN_0054bf50	match
+0054c020	Class_007372b8::FUN_0054c020	match
+0054c140	Class_007372b8::FUN_0054c140	match
+0054c2a0	FUN_0054c2a0	match
+0054c310	Class_007372a8::FUN_0054c310	match
+0054c3f0	Class_007372a8::FUN_0054c3f0	match
 0054e710	FUN_0054e710	match
 0054e740	FUN_0054e740	match
 0054e770	FUN_0054e770	match

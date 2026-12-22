@@ -1764,6 +1764,32 @@ Hashes say that two batches differ, not by how much. A renderer that isn't the
 original's, with vertices off in the last bit, will differ in most batches:
 compare its pictures, or the boxes, and record the values if that's not enough.
 
+### The units' ticks and arrays, artefacts, and the window
+
+The rest of the easier functions around the units' base class
+(`src/unitbase.cpp`, `src/unitroot.cpp`) and what stands beside them:
+
+- `src/unitbase.cpp`: the constructor and the destructors, how a unit is
+  saved (0x40c7b0, 0x40cba0), its tick (0x40e800, and 0x40eaf0 for an
+  artefact's carrier: cooling, the electronics coming back, repair every 16
+  ticks, the shield), a shot's hit (0x40d880), the best unit around by
+  distance, hit points or electronics (0x4127c0), and the nearest of its
+  player's buildings of a kind (0x412f80).
+- `src/unitarrays.cpp`: the arrays of commands and of units found
+  (0x75e160), with the quicksort (0x415e30) that 0x413fb0 has inline once,
+  and the building of a kind that's next in turn (0x413240).
+- `src/artefact.cpp`: `Class_0072bcf8`, 0x4163d0 to 0x416a70.
+- `src/objectmap.cpp`: the live objects by their number (0x789cd0), which
+  only a multiplayer game fills.
+- `src/mapfind.cpp`: the object on a tile of a layer, by kind.
+- `src/window.cpp`: `WindowProc`, whether the game stands still (0x40b030),
+  and the ticks' and frames' intervals (0x40b260 to 0x40b3a0). The three
+  intervals are `volatile`: every function that has them reads them again
+  after writing them, and 0x40a690 to 0x40a6f0 match because of it.
+
+An array whose size is known not to be 0 before the loop counts down
+without the test (`if (count != 0) for (; count--; )`), 0x413630.
+
 ### The meshes' readers
 
 `src/mesh.cpp`: the header every `.msh` starts with

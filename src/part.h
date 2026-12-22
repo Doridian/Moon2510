@@ -129,14 +129,6 @@ public:
     int field_10;                       // the step it grows by
 };
 
-// An element of the lists as its deleting destructor takes it (__thiscall on
-// the element; flags 0, so only the object is let go of)
-struct Type_00404820 {
-    Class_0073d150 *field_0;
-
-    Type_00404820 *FUN_00404820(unsigned flags);
-};
-
 // A list's slot as the functions out of line take it (__thiscall on the
 // slot): the arrays differ by their elements' types alone
 struct Type_00455890 {

@@ -567,10 +567,6 @@ extern "C" const Type_004e4970 *__stdcall FUN_004e4f30(int number, Class_0073ae9
     return look;
 }
 
-static __forceinline int size_of(int value)
-{
-    return value < 0 ? -value : value;
-}
 static __forceinline int length_of(int x, int y)
 {
     return x < y ? x / 2 + y : y / 2 + x;

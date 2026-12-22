@@ -179,7 +179,7 @@ __forceinline unsigned __int64 counts(unsigned milliseconds)
 
 // An interval of the clock's, in its counts, from milliseconds
 #define INTERVAL(interval, milliseconds, made)                                  \
-    extern "C" __int64 interval;                                                \
+    extern "C" volatile __int64 interval;                                       \
     extern "C" void made()                                                      \
     {                                                                           \
         interval = counts(milliseconds);                                        \

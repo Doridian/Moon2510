@@ -8,6 +8,7 @@
 #include "params.h"
 #include "player.h"
 #include "unit.h"
+#include "unitbase.h"
 
 extern "C" Class_0073d150 *const DAT_00733cb0;  // 0, in .rdata
 extern "C" float DAT_00a3d2e0;          // the screen's width in 640ths
@@ -30,11 +31,6 @@ extern "C" Class_00730aec *DAT_00780e0c;
 extern "C" Class_0072bcd4 DAT_00780df8;
 extern "C" Class_0072bcd4 DAT_00780e18;
 extern "C" BYTE DAT_00780c7c;
-
-static __forceinline int size_of(int x)
-{
-    return x < 0 ? -x : x;
-}
 
 // A distance, near enough: the longer side and half the shorter
 static __forceinline int distance(int x, int y)

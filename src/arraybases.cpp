@@ -72,8 +72,6 @@ Class_00733c60 *Class_00733c60::FUN_004d2140()
 
 // --- arrays 0x471870 keeps between its calls ---------------------------------
 
-class Class_0072bcb8 { public: static const Vftable vftable; };
-
 extern "C" Class_00733c70 DAT_00767b40;
 extern "C" Class_0072cd10 DAT_00767b58;
 

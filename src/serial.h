@@ -27,6 +27,16 @@ static __forceinline void write_bytes(Class_0073d078 *stream, const void *data, 
     Class_0073d078 *volatile result = stream->FUN_006f4990(data, size);
 }
 
+// A held object read: the one there let go of
+template <class T>
+static __forceinline void read_object(Class_0073d078 *stream, T *&slot)
+{
+    let_go(slot);
+    slot = 0;
+    Class_0073d078 *volatile result =
+        (Class_0073d078 *)stream->FUN_006ef240((Class_0073d150 **)&slot);
+}
+
 // The objects' classes a stream can make, by kind (src/counted.cpp): the
 // object written by its kind, and one made of the kind read
 extern "C" int __stdcall FUN_006ffe70(Class_0073d078 *stream, Class_0073d150 *object);

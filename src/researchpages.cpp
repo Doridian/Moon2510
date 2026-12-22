@@ -5,6 +5,7 @@
 #include "game.h"
 #include "params.h"
 #include "player.h"
+#include "unitbase.h"
 
 extern "C" float DAT_00a3d2e0;          // the screen's width in 640ths
 extern "C" int DAT_0078144c;            // 1: buttons that can't scroll are hidden
@@ -12,11 +13,6 @@ extern "C" int DAT_007466b4;            // whether the pages have tips
 extern "C" int DAT_007466b8;
 extern "C" int DAT_00740f20;            // ticks to a second of the times shown
 extern "C" BYTE DAT_00780bcc, DAT_00780b40, DAT_00780b30;
-
-static __forceinline int size_of(int x)
-{
-    return x < 0 ? -x : x;
-}
 
 // A distance, near enough: the longer side and half the shorter
 static __forceinline int distance(int x, int y)
