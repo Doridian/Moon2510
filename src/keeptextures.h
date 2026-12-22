@@ -9,7 +9,7 @@
 extern "C" struct Type_009dc3b8 {
     void FUN_0063b300(int size, int step, int free);    // MFC's SetSize
 
-    BYTE unknown_0[4];                  // its vtable
+    BYTE unknown_00[4];                  // its vtable
     Class_0073ae70 **field_4;           // the elements
     int field_8;                        // how many
 } DAT_009dc3b8;

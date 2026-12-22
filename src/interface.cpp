@@ -647,7 +647,7 @@ static __forceinline Class_0073b520 *tabs()
 void Class_00730f90::FUN_00486e40()
 {
     if (DAT_00752078 & 0x10 && DAT_00a3d25c && DAT_00a3d25c->FUN_0062a140(0x210d)
-        && tabs()->field_6c != -1) {
+        && tabs()->field_90 != -1) {
         if (tabs()->current()->FUN_00404110() == 1)
             ((Class_00733ce4 *)tabs()->current())->FUN_004e64d0();
         else
@@ -657,9 +657,9 @@ void Class_00730f90::FUN_00486e40()
 
 void Class_00730f90::FUN_00486f30()
 {
-    if (DAT_00752078 & 0x20 && DAT_00a3d258 && DAT_00a3d258->field_6c
-        && DAT_00a3d258->field_6c->field_6c != -1)
-        ((Class_00733da8 *)DAT_00a3d258->field_6c->current())->FUN_004e64d0();
+    if (DAT_00752078 & 0x20 && DAT_00a3d258 && DAT_00a3d258->field_94
+        && DAT_00a3d258->field_94->field_90 != -1)
+        ((Class_00733da8 *)DAT_00a3d258->field_94->current())->FUN_004e64d0();
 }
 
 void Class_00730f90::FUN_0048ba50()
@@ -670,16 +670,16 @@ void Class_00730f90::FUN_0048ba50()
 
 void Class_00730f90::FUN_0048ba70(int tab)
 {
-    if (tabs()->field_6c != -1 && tabs()->field_6c != tab) {
+    if (tabs()->field_90 != -1 && tabs()->field_90 != tab) {
         if (tabs()->current()->FUN_00404110() == 1)
             ((Class_00733ce4 *)tabs()->current())->FUN_004e3240(1, 0);
         else
             ((Class_00733da8 *)tabs()->current())->FUN_004e6260(1, 0);
-        if (tabs()->field_44.get(tab)) {
-            if (tabs()->field_44.get(tab)->FUN_00404110() == 1)
-                ((Class_00733ce4 *)tabs()->field_44.get(tab))->FUN_004e3240(0, 1);
+        if (tabs()->field_68.get(tab)) {
+            if (tabs()->field_68.get(tab)->FUN_00404110() == 1)
+                ((Class_00733ce4 *)tabs()->field_68.get(tab))->FUN_004e3240(0, 1);
             else
-                ((Class_00733da8 *)tabs()->field_44.get(tab))->FUN_004e6260(0, 1);
+                ((Class_00733da8 *)tabs()->field_68.get(tab))->FUN_004e6260(0, 1);
         }
     }
     field_23c = tab;

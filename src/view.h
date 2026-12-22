@@ -72,7 +72,7 @@ public:
 struct Type_005fb9b0 {
     float field_0[3];                   // what brings the map to where it looks: added to x and
                                         // y; the depth is this z less the turned height and row
-    BYTE unknown_c[0x14 - 0xc];
+    BYTE unknown_0c[0x14 - 0xc];
     float field_14[3];                  // where it is
     BYTE unknown_20[0x3c - 0x20];
     float field_3c;                     // its angles (0x5fa7b0's last two)

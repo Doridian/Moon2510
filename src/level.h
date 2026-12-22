@@ -347,7 +347,7 @@ struct Type_004b8190 {
 };
 
 struct Type_004b7d30 {
-    BYTE unknown_0[0x48];
+    BYTE unknown_00[0x48];
     Type_004b8190 field_48[8];
 };
 

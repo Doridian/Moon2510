@@ -160,7 +160,7 @@ Class_0073ca8c *Class_0073cd9c::FUN_006a1bf0()
 void Class_0073cd9c::FUN_006a3b80()
 {
     Class_0073b520 *tabs = (Class_0073b520 *)child(DAT_00a3d25c, 0x210d);
-    for (int page = tabs->field_58.field_8; --page >= 0;)
+    for (int page = tabs->field_7c.field_8; --page >= 0;)
         tabs->FUN_00639cd0(page);
     if (field_14a8) {
         field_14a8->FUN_00669b20();

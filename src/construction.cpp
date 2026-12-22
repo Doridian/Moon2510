@@ -56,10 +56,10 @@ int Class_00734658::FUN_004f8210(int made, Class_00730aec *building)
     RECT place = {0, 0, 0, 0};
     if (!(DAT_00a3ea10 & 4) && !FUN_0040b030() && (made == 0 ? FUN_004913a0() : FUN_004913e0())) {
         FUN_00652db0(1);
-        field_70 = 1;
+        field_98 = 1;
     } else
-        field_70 = 0;
-    field_68 = made;
+        field_98 = 0;
+    field_90 = made;
     Class_00730aec *old = DAT_00780e0c;
     DAT_00780e0c = building;
     if (building)
@@ -93,13 +93,13 @@ int Class_00734658::FUN_004f8210(int made, Class_00730aec *building)
 
 int Class_00734658::FUN_004f93c0(int x, int y, unsigned keys)
 {
-    if (is_in(&field_264, x, y))
+    if (is_in(&field_28c, x, y))
         return FUN_004f94c0(x, y, keys, 1);
-    if (field_68 == 1 && is_in(&field_274, x, y))
+    if (field_90 == 1 && is_in(&field_29c, x, y))
         return FUN_004f94c0(x, y, keys, 0);
-    if (field_68 == 0 && field_288 && field_288->current()) {
-        if (is_in(&field_288->FUN_006676d0(), x, y))
-            return field_288->current()->FUN_00667c90(x, y, keys);
+    if (field_90 == 0 && field_2b0 && field_2b0->current()) {
+        if (is_in(&field_2b0->FUN_006676d0(), x, y))
+            return field_2b0->current()->FUN_00667c90(x, y, keys);
     }
     return FUN_0062a9f0(x, y, keys);
 }
@@ -107,17 +107,17 @@ int Class_00734658::FUN_004f93c0(int x, int y, unsigned keys)
 int Class_00734658::FUN_004f94c0(int x, int y, unsigned keys, int parts)
 {
     if (keys & 2) {
-        if (!field_3c0) {
-            field_3c0 = 1;
-            field_3c8 = x;
-            field_3cc = y;
-        } else if (!field_3c4) {
-            if (distance(size_of(field_3c8 - x), size_of(field_3cc - y))
+        if (!field_3e8) {
+            field_3e8 = 1;
+            field_3f0 = x;
+            field_3f4 = y;
+        } else if (!field_3ec) {
+            if (distance(size_of(field_3f0 - x), size_of(field_3f4 - y))
                 >= (int)(DAT_00a3d2e0 * 5.0f))
-                field_3c4 = 1;
+                field_3ec = 1;
         }
-        if (field_3c4 && size_of(x - field_3c8) >= field_240 / 2) {
-            if (x < field_3c8) {
+        if (field_3ec && size_of(x - field_3f0) >= field_268 / 2) {
+            if (x < field_3f0) {
                 if (parts)
                     FUN_004fec10(0);
                 else
@@ -128,13 +128,13 @@ int Class_00734658::FUN_004f94c0(int x, int y, unsigned keys, int parts)
                 else
                     FUN_004fe4f0(0);
             }
-            field_3c8 = x;
-            field_3cc = y;
+            field_3f0 = x;
+            field_3f4 = y;
         }
         return 1;
     }
-    field_3c0 = 0;
-    field_3c4 = 0;
+    field_3e8 = 0;
+    field_3ec = 0;
     return 0;
 }
 
@@ -142,17 +142,17 @@ int Class_00734658::FUN_004f94c0(int x, int y, unsigned keys, int parts)
 
 void Class_00734658::FUN_004f9c80(Class_00730aec *object, int what)
 {
-    if (object && (object->FUN_00404110() & 0x10101) == 0x10101 && field_68 == 1) {
+    if (object && (object->FUN_00404110() & 0x10101) == 0x10101 && field_90 == 1) {
         if ((object->FUN_00404110() & 0x10101) == 0x10101) {
             FUN_00500970(object);
-            if (field_6c == 1) {
+            if (field_94 == 1) {
                 if (DAT_00780e0c == object) {
                     int model = place_of(DAT_00780e18, object);
                     if (model != -1) {
                         FUN_004fe970(model);
-                        FUN_004ff070(model - field_238, 0, 1);
+                        FUN_004ff070(model - field_260, 0, 1);
                     } else {
-                        field_168 = -1;
+                        field_190 = -1;
                         FUN_00502ef0(object);
                     }
                 } else {
@@ -221,8 +221,8 @@ void Class_00734658::FUN_005036c0(Class_00730aec *object)
         if (added)
             added->field_8++;
         release(old);
-        if (i >= field_238 && i < field_24c + field_238 && i - field_238 < field_320.field_8)
-            field_320.field_4[i - field_238]->FUN_0062d470(1);
+        if (i >= field_260 && i < field_274 + field_260 && i - field_260 < field_348.field_8)
+            field_348.field_4[i - field_260]->FUN_0062d470(1);
     }
 }
 
@@ -230,15 +230,15 @@ void Class_00734658::FUN_005036c0(Class_00730aec *object)
 
 void Class_00734658::FUN_004fe4f0(int page)
 {
-    if (field_238) {
+    if (field_260) {
         if (page) {
-            if (field_238 > field_24c)
-                field_238 -= field_24c;
+            if (field_260 > field_274)
+                field_260 -= field_274;
             else
-                field_238 = 0;
+                field_260 = 0;
         } else
-            field_238--;
-        FUN_005058d0(field_238);
+            field_260--;
+        FUN_005058d0(field_260);
         press_models();
     }
     model_buttons();
@@ -246,17 +246,17 @@ void Class_00734658::FUN_004fe4f0(int page)
 
 void Class_00734658::FUN_004fe720(int page)
 {
-    if (DAT_00780e18.field_8 - field_238 > field_24c) {
+    if (DAT_00780e18.field_8 - field_260 > field_274) {
         if (page) {
-            if (DAT_00780e18.field_8 - field_238 - field_24c <= field_24c) {
-                field_238 = DAT_00780e18.field_8 - field_24c;
-                if (field_238 < 0)
-                    field_238 = 0;
+            if (DAT_00780e18.field_8 - field_260 - field_274 <= field_274) {
+                field_260 = DAT_00780e18.field_8 - field_274;
+                if (field_260 < 0)
+                    field_260 = 0;
             } else
-                field_238 += field_24c;
+                field_260 += field_274;
         } else
-            field_238++;
-        FUN_005058d0(field_238);
+            field_260++;
+        FUN_005058d0(field_260);
         press_models();
     }
     model_buttons();
@@ -265,10 +265,10 @@ void Class_00734658::FUN_004fe720(int page)
 void Class_00734658::FUN_004fe970(int model)
 {
     if (!model_shown(model)) {
-        if (model < field_238)
+        if (model < field_260)
             FUN_005058d0(model);
         else
-            FUN_005058d0(model - field_24c + 1);
+            FUN_005058d0(model - field_274 + 1);
         press_models();
     }
     model_buttons();
@@ -276,15 +276,15 @@ void Class_00734658::FUN_004fe970(int model)
 
 void Class_00734658::FUN_004ff070(int button, int same, int keep)
 {
-    int model = field_238 + button;
-    if (field_168 != -1 && model_shown(field_168))
-        field_320.field_4[field_168 - field_238]->FUN_0062d470(0);
+    int model = field_260 + button;
+    if (field_190 != -1 && model_shown(field_190))
+        field_348.field_4[field_190 - field_260]->FUN_0062d470(0);
     press_same(0);
     if (model_shown(model))
-        field_320.field_4[model - field_238]->FUN_0062d470(1);
+        field_348.field_4[model - field_260]->FUN_0062d470(1);
     if (model >= DAT_00780e18.field_8)
         return;
-    field_168 = model;
+    field_190 = model;
     if (same)
         FUN_005036c0((Class_00730aec *)DAT_00780e18.field_4[model]);
     else if (keep)
@@ -297,22 +297,12 @@ void Class_00734658::FUN_004ff070(int button, int same, int keep)
         }
         DAT_00780df8.field_8 = 0;
     }
-    FUN_00502ef0((Class_00730aec *)DAT_00780e18.field_4[field_168]);
+    FUN_00502ef0((Class_00730aec *)DAT_00780e18.field_4[field_190]);
 }
 
 void Class_00734658::FUN_005076a0()
 {
     int i, count;
-    count = field_348.field_8;
-    for (i = 0; i < count; i++)
-        field_348.field_4[i]->FUN_0062b190();
-    if (field_348.field_8 > 0)
-        field_348.field_8 = 0;
-    count = field_35c.field_8;
-    for (i = 0; i < count; i++)
-        field_35c.field_4[i]->FUN_0062b190();
-    if (field_35c.field_8 > 0)
-        field_35c.field_8 = 0;
     count = field_370.field_8;
     for (i = 0; i < count; i++)
         field_370.field_4[i]->FUN_0062b190();
@@ -333,22 +323,32 @@ void Class_00734658::FUN_005076a0()
         field_3ac.field_4[i]->FUN_0062b190();
     if (field_3ac.field_8 > 0)
         field_3ac.field_8 = 0;
-    count = field_334.field_8;
+    count = field_3c0.field_8;
+    for (i = 0; i < count; i++)
+        field_3c0.field_4[i]->FUN_0062b190();
+    if (field_3c0.field_8 > 0)
+        field_3c0.field_8 = 0;
+    count = field_3d4.field_8;
+    for (i = 0; i < count; i++)
+        field_3d4.field_4[i]->FUN_0062b190();
+    if (field_3d4.field_8 > 0)
+        field_3d4.field_8 = 0;
+    count = field_35c.field_8;
     for (i = 0; i < count; i++) {
-        if (field_334.field_4[i] && field_334.field_4[i]->FUN_00546c50_s3())
-            field_334.field_4[i]->FUN_0063aa60();
+        if (field_35c.field_4[i] && field_35c.field_4[i]->FUN_00546c50_s3())
+            field_35c.field_4[i]->FUN_0063aa60();
         Class_0073c668 *none = *(Class_0073c668 *const *)&DAT_00733cb0;
-        set_window(field_334.field_4[i], none);
+        set_window(field_35c.field_4[i], none);
     }
-    if (field_334.field_8 > 0) {
-        Class_0073c668 **tip = field_334.field_4;
-        for (int n = field_334.field_8; n--; tip++) {
+    if (field_35c.field_8 > 0) {
+        Class_0073c668 **tip = field_35c.field_4;
+        for (int n = field_35c.field_8; n--; tip++) {
             if (*tip)
                 (*tip)->give_up();
         }
-        field_334.field_8 = 0;
+        field_35c.field_8 = 0;
     }
-    field_320.close_all();
+    field_348.close_all();
     set_button(0x6037, 0);
     set_button(0x6038, 0);
 }
@@ -357,15 +357,15 @@ void Class_00734658::FUN_005076a0()
 
 void Class_00734658::FUN_004feb90(int page)
 {
-    if (field_23c) {
+    if (field_264) {
         if (page) {
-            if (field_23c > field_250)
-                field_23c -= field_250;
+            if (field_264 > field_278)
+                field_264 -= field_278;
             else
-                field_23c = 0;
+                field_264 = 0;
         } else
-            field_23c--;
-        FUN_00505db0(field_23c);
+            field_264--;
+        FUN_00505db0(field_264);
         press_chosen();
     }
     FUN_00509400();
@@ -373,20 +373,20 @@ void Class_00734658::FUN_004feb90(int page)
 
 void Class_00734658::FUN_004fec10(int page)
 {
-    if (field_1f8.field_8 > field_250 * 2) {
+    if (field_220.field_8 > field_278 * 2) {
         int count = columns();
-        if (count - field_23c > field_250) {
+        if (count - field_264 > field_278) {
             if (page) {
-                count -= field_250;
-                if (count - field_23c <= field_250) {
-                    field_23c = count;
-                    if (field_23c < 0)
-                        field_23c = 0;
+                count -= field_278;
+                if (count - field_264 <= field_278) {
+                    field_264 = count;
+                    if (field_264 < 0)
+                        field_264 = 0;
                 } else
-                    field_23c += field_250;
+                    field_264 += field_278;
             } else
-                field_23c++;
-            FUN_00505db0(field_23c);
+                field_264++;
+            FUN_00505db0(field_264);
             press_chosen();
         }
     }
@@ -398,15 +398,15 @@ void Class_00734658::FUN_004fecd0(int part)
     if (FUN_00506630(part) == -1) {
         int count = columns();
         if (part < count) {
-            if (part < field_23c)
+            if (part < field_264)
                 FUN_00505db0(part);
             else
-                FUN_00505db0(part - field_250 + 1);
+                FUN_00505db0(part - field_278 + 1);
         } else {
-            if (part - count < field_23c)
+            if (part - count < field_264)
                 FUN_00505db0(part - count);
             else
-                FUN_00505db0(part - field_250 - count + 1);
+                FUN_00505db0(part - field_278 - count + 1);
         }
         press_chosen();
     }
@@ -415,57 +415,57 @@ void Class_00734658::FUN_004fecd0(int part)
 
 void Class_00734658::FUN_004fed70(int button, int next)
 {
-    if (field_170 != -1) {
-        int old = FUN_00506630(field_170);
+    if (field_198 != -1) {
+        int old = FUN_00506630(field_198);
         if (old != -1)
-            field_2d0.field_4[old]->FUN_0062d470(0);
+            field_2f8.field_4[old]->FUN_0062d470(0);
     }
-    if (button >= field_2d0.field_8)
+    if (button >= field_2f8.field_8)
         return;
-    field_2d0.field_4[button]->FUN_0062d470(1);
+    field_2f8.field_4[button]->FUN_0062d470(1);
     int part;
-    if (field_1f8.field_8 <= field_250 * 2)
+    if (field_220.field_8 <= field_278 * 2)
         part = button;
     else {
         int count = columns();
-        if (button < field_250)
-            part = field_23c + button;
+        if (button < field_278)
+            part = field_264 + button;
         else
-            part = field_23c - field_250 + count + button;
+            part = field_264 - field_278 + count + button;
     }
-    if (part != field_170)
+    if (part != field_198)
         FUN_00501800(part);
-    if (next == 1 && field_164 != -1 && field_164 < field_2bc.field_8 - 1
-        && field_164 < field_2bc.field_8) {
-        field_2bc.field_4[field_164]->FUN_0062d470(0);
-        field_2bc.field_4[field_164 + 1]->FUN_0062d470(1);
-        field_164++;
+    if (next == 1 && field_18c != -1 && field_18c < field_2e4.field_8 - 1
+        && field_18c < field_2e4.field_8) {
+        field_2e4.field_4[field_18c]->FUN_0062d470(0);
+        field_2e4.field_4[field_18c + 1]->FUN_0062d470(1);
+        field_18c++;
         FUN_00505cd0();
     }
 }
 
 void Class_00734658::FUN_00505cd0()
 {
-    if (field_1f8.field_8 > 0)
-        field_1f8.field_8 = 0;
-    if (field_20c.field_8 > 0)
-        field_20c.field_8 = 0;
-    if (field_164 != -1) {
-        FUN_00509c50(field_174.field_4[field_164]);
-        field_170 = FUN_0050a340(field_174.field_4[field_164]);
-        if (field_170 != -1) {
-            field_23c = 0;
-            int button = FUN_00506630(field_170);
+    if (field_220.field_8 > 0)
+        field_220.field_8 = 0;
+    if (field_234.field_8 > 0)
+        field_234.field_8 = 0;
+    if (field_18c != -1) {
+        FUN_00509c50(field_19c.field_4[field_18c]);
+        field_198 = FUN_0050a340(field_19c.field_4[field_18c]);
+        if (field_198 != -1) {
+            field_264 = 0;
+            int button = FUN_00506630(field_198);
             if (button != -1) {
                 FUN_00505db0(0);
-                field_2d0.field_4[button]->FUN_0062d470(1);
+                field_2f8.field_4[button]->FUN_0062d470(1);
             } else
-                FUN_004fecd0(field_170);
+                FUN_004fecd0(field_198);
             FUN_00509400();
             return;
         }
     } else
-        field_170 = -1;
+        field_198 = -1;
     FUN_00505db0(0);
     FUN_00509400();
 }
@@ -473,15 +473,15 @@ void Class_00734658::FUN_00505cd0()
 int Class_00734658::FUN_00506630(int part)
 {
     int button = -1;
-    if (field_1f8.field_8 <= field_250 * 2)
+    if (field_220.field_8 <= field_278 * 2)
         return part;
     int count = columns();
     if (part < count) {
-        if (part >= field_23c && part < field_23c + field_250)
-            button = part - field_23c;
+        if (part >= field_264 && part < field_264 + field_278)
+            button = part - field_264;
     } else {
-        if (part >= field_23c + count && part < field_23c + field_250 + count)
-            button = field_250 - field_23c - count + part;
+        if (part >= field_264 + count && part < field_264 + field_278 + count)
+            button = field_278 - field_264 - count + part;
     }
     return button;
 }
@@ -489,36 +489,36 @@ int Class_00734658::FUN_00506630(int part)
 void Class_00734658::FUN_00507950()
 {
     int i;
-    int count = field_2f8.field_8;
+    int count = field_320.field_8;
+    for (i = 0; i < count; i++)
+        field_320.field_4[i]->FUN_0062b190();
+    if (field_320.field_8 > 0)
+        field_320.field_8 = 0;
+    count = field_334.field_8;
+    for (i = 0; i < count; i++)
+        field_334.field_4[i]->FUN_0062b190();
+    if (field_334.field_8 > 0)
+        field_334.field_8 = 0;
+    count = field_30c.field_8;
+    for (i = 0; i < count; i++) {
+        if (field_30c.field_4[i] && field_30c.field_4[i]->FUN_00546c50_s3())
+            field_30c.field_4[i]->FUN_0063aa60();
+        Class_0073c668 *none = *(Class_0073c668 *const *)&DAT_00733cb0;
+        set_window(field_30c.field_4[i], none);
+    }
+    if (field_30c.field_8 > 0) {
+        Class_0073c668 **tip = field_30c.field_4;
+        for (int n = field_30c.field_8; n--; tip++) {
+            if (*tip)
+                (*tip)->give_up();
+        }
+        field_30c.field_8 = 0;
+    }
+    count = field_2f8.field_8;
     for (i = 0; i < count; i++)
         field_2f8.field_4[i]->FUN_0062b190();
     if (field_2f8.field_8 > 0)
         field_2f8.field_8 = 0;
-    count = field_30c.field_8;
-    for (i = 0; i < count; i++)
-        field_30c.field_4[i]->FUN_0062b190();
-    if (field_30c.field_8 > 0)
-        field_30c.field_8 = 0;
-    count = field_2e4.field_8;
-    for (i = 0; i < count; i++) {
-        if (field_2e4.field_4[i] && field_2e4.field_4[i]->FUN_00546c50_s3())
-            field_2e4.field_4[i]->FUN_0063aa60();
-        Class_0073c668 *none = *(Class_0073c668 *const *)&DAT_00733cb0;
-        set_window(field_2e4.field_4[i], none);
-    }
-    if (field_2e4.field_8 > 0) {
-        Class_0073c668 **tip = field_2e4.field_4;
-        for (int n = field_2e4.field_8; n--; tip++) {
-            if (*tip)
-                (*tip)->give_up();
-        }
-        field_2e4.field_8 = 0;
-    }
-    count = field_2d0.field_8;
-    for (i = 0; i < count; i++)
-        field_2d0.field_4[i]->FUN_0062b190();
-    if (field_2d0.field_8 > 0)
-        field_2d0.field_8 = 0;
     set_button(0x6023, 0);
     set_button(0x6024, 0);
 }
@@ -531,10 +531,10 @@ STATIC_STRING(DAT_00780c74, FUN_00508d10)
 void Class_00734658::FUN_00508bb0(int shown, int cost)
 {
     if (!shown) {
-        field_2a0->FUN_0062b3e0(0);
+        field_2c8->FUN_0062b3e0(0);
         return;
     }
-    field_2a0->FUN_0062b3e0(5);
+    field_2c8->FUN_0062b3e0(5);
     START_STATIC(DAT_00780c78, DAT_00780c7c, 1, FUN_00508d40)
     DAT_00780c78.assign(DAT_00759e7c);
     if (cost != -1) {
@@ -542,7 +542,7 @@ void Class_00734658::FUN_00508bb0(int shown, int cost)
         look_up(DAT_00780c74, "translateConstructorCost");
         FUN_00408c50(&DAT_00780c78, DAT_00780c74.field_0->field_c, cost);
     }
-    field_2a0->FUN_0062b8c0(&DAT_00780c78);
+    field_2c8->FUN_0062b8c0(&DAT_00780c78);
 }
 
 // --- the buttons that scroll -----------------------------------------------------
@@ -559,20 +559,20 @@ void Class_00734658::FUN_005093b0(int on)
 
 void Class_00734658::FUN_00509400()
 {
-    int parts = field_1f8.field_8;
-    if (parts <= field_250 * 2) {
+    int parts = field_220.field_8;
+    if (parts <= field_278 * 2) {
         set_button(0x6023, 0);
         FUN_005093b0(0);
         return;
     }
-    if (field_23c > 0)
+    if (field_264 > 0)
         set_button(0x6023, 1);
     else
         set_button(0x6023, 0);
     int count = parts / 2;
     if (parts % 2)
         count++;
-    if (count - field_23c <= field_250)
+    if (count - field_264 <= field_278)
         set_button(0x6024, 0);
     else
         set_button(0x6024, 1);
@@ -590,16 +590,16 @@ void Class_00734658::FUN_005095c0(int on)
 
 void Class_00734658::FUN_00509610()
 {
-    if (DAT_00780e18.field_8 <= field_24c) {
+    if (DAT_00780e18.field_8 <= field_274) {
         set_button(0x6037, 0);
         FUN_005095c0(0);
         return;
     }
-    if (field_238 > 0)
+    if (field_260 > 0)
         set_button(0x6037, 1);
     else
         set_button(0x6037, 0);
-    if (DAT_00780e18.field_8 - field_238 <= field_24c)
+    if (DAT_00780e18.field_8 - field_260 <= field_274)
         set_button(0x6038, 0);
     else
         set_button(0x6038, 1);

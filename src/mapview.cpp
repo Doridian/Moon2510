@@ -12,7 +12,7 @@
 
 // Where it's drawn: only its rectangle is known
 struct Type_009d08c0 {
-    BYTE unknown_0[0x20];
+    BYTE unknown_00[0x20];
     RECT field_20;
 };
 

@@ -319,10 +319,10 @@ public:
 #pragma pack(push, 1)
 struct Type_00491f80 {
     BYTE field_0;                       // 0: a command
-    BYTE unknown_1[3];
+    BYTE unknown_01[3];
     int field_4;                        // how many bytes in all
     BYTE field_8;                       // the player's number
-    BYTE unknown_9[3];
+    BYTE unknown_09[3];
     WORD field_c;                       // its type (src/command.h),
     BYTE field_e[6];                    // its parameters,
     int field_14;                       // its +0x18 to +0x20
@@ -373,10 +373,10 @@ struct Type_00491cb0 {
 // its name's characters after them)
 struct Type_00492230 {
     BYTE field_0;
-    BYTE unknown_1[3];
+    BYTE unknown_01[3];
     int field_4;                        // how many bytes in all
     BYTE field_8;                       // the player's number
-    BYTE unknown_9[3];
+    BYTE unknown_09[3];
     int field_c;                        // the record's +0x4 to +0x18
     int field_10;
     int field_14;
@@ -405,10 +405,10 @@ struct Type_00493d70 {
 // The message with them: the same, all of it of a fixed width
 struct Type_004939c0 {
     BYTE field_0;                       // 3: a player's files
-    BYTE unknown_1[3];
+    BYTE unknown_01[3];
     int field_4;                        // how many bytes in all
     BYTE field_8;                       // the player's number
-    BYTE unknown_9[3];
+    BYTE unknown_09[3];
     GUID field_c;
     GUID field_1c;
     int field_2c;                       // how many ids follow

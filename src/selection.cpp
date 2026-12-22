@@ -823,8 +823,8 @@ int Class_00730f90::FUN_004827c0(int x, int y)
 static __forceinline Class_007310a8 *construct(Class_007310a8 *tip)
 {
     tip->FUN_0063a730();
-    tip->field_5c.field_0 = 0;
-    tip->field_5c.init();
+    tip->field_80.field_0 = 0;
+    tip->field_80.init();
     set_vftable(tip, &Class_007310a8::vftable);
     return tip;
 }

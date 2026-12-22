@@ -8,7 +8,7 @@
 
 // An ammunition's parameters, what its shots' code reads of them (+0x10's)
 struct Type_0049bea0 {
-    BYTE unknown_0[0x24];
+    BYTE unknown_00[0x24];
     int field_24;                       // the entry of the effect it goes with, -1 for none
     BYTE unknown_28[0x54 - 0x28];
     int field_54;                       // its kind (0x49bda0 has what each does in a tick)

@@ -121,7 +121,7 @@ static __forceinline void next_line(RECT &rect)
 enum { GOAL_1 = 1, GOAL_2 = 2 };
 static __forceinline void set_look(Class_0073b310 *mark, unsigned state)
 {
-    mark->field_40 = mark->field_40 & ~0x3f00 | state << 8;
+    mark->field_64 = mark->field_64 & ~0x3f00 | state << 8;
 }
 
 // A goal's text shown, beside its mark

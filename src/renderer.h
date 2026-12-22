@@ -215,7 +215,7 @@ public:
 // A monitor (0x48 bytes)
 struct Type_005ffd30 {
     int field_0;                        // its handle, what 0x5ffd30 looks for
-    BYTE unknown_4[0x14 - 0x4];
+    BYTE unknown_04[0x14 - 0x4];
     int field_14;                       // where its left top corner is
     int field_18;
     BYTE unknown_1c[0x28 - 0x1c];
@@ -232,7 +232,7 @@ extern "C" int __stdcall FUN_005ffd30(int monitor);
 struct Type_009dcfd0 {
     void FUN_0063b4f0(int size, int grow, int release);
 
-    BYTE unknown_0[0x4];
+    BYTE unknown_00[0x4];
     Class_0073d168 **field_4;           // the elements
     int field_8;                        // how many
     int field_c;                        // room for how many

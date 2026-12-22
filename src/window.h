@@ -44,7 +44,7 @@ public:
 
     static const Vftable vftable;
 
-    BYTE unknown_0[4];                  // its vtable
+    BYTE unknown_00[4];                  // its vtable
     int *field_4;                       // the first; then each kind's: the kind in the high
                                         // half and how many in the low, and the values
 };
@@ -109,7 +109,7 @@ public:
         return 1;
     }
 
-    BYTE unknown_0[4];                  // its vtable
+    BYTE unknown_00[4];                  // its vtable
     Entry **field_4;                    // the hash table
     unsigned field_8;                   // its size: 17
     int field_c;                        // how many
@@ -447,14 +447,25 @@ public:
     virtual unsigned FUN_0049bd90_s13();    // the caret and what's selected
     virtual int FUN_00667a00(int x, int y);     // whether a point is on it
     virtual Class_0073c8d0 *FUN_00667ca0(int x, int y);     // it or its child at a point, or 0
+    virtual int LS_00671830(int a, int b);      // its frame's images made
+    virtual int LS_006745b0(int a, int b);      // its text's
+    virtual int LS_00404440();
+    virtual int LS_004082b0();          // whether its text scrolls (field_34)
     virtual int FUN_00667c90(int x, int y, int keys);       // the mouse moved
+    virtual int LS_00479fa0(int x, int y, int turned, int keys);    // its wheel turned
     virtual int FUN_00667c90_s17(int x, int y, int keys);   // its left button pressed
     virtual int FUN_00667c90_s18(int x, int y, int keys);   // and released
     virtual int FUN_00667c90_s19(int x, int y, int keys);   // the right one pressed
     virtual int FUN_00667c90_s20(int x, int y, int keys);   // and released
+    virtual int LS_0067b000_s26(int x, int y, int keys);    // the middle one pressed
+    virtual int LS_0067b000_s27(int x, int y, int keys);    // and released
     virtual int FUN_00667c90_s21(int x, int y, int keys);   // a press anywhere, while it has the
                                         // focus (its message is 0x210)
     virtual int FUN_00667c90_s22(int x, int y, int keys);   // a double click
+    virtual int LS_0067b000_s30(int x, int y, int keys);    // the right one pressed anywhere (0x211)
+    virtual int LS_0067b000_s31(int x, int y, int keys);    // and its double click
+    virtual int LS_0067b000_s32(int x, int y, int keys);    // the middle one's (0x212)
+    virtual int LS_0067b000_s33(int x, int y, int keys);    // and its double click
     virtual int FUN_00630160(int key, int b);       // a key pressed
     virtual int FUN_00630160_s24(int key, int b);   // and released
     virtual int FUN_00630160_s25(int x, int y);     // moved by this much
@@ -519,6 +530,14 @@ public:
     Class_0073c898 *field_1c;           // its look, or 0
     RECT field_20;                      // where it is on the screen
     DWORD field_30;                     // bits; 0: placed, 6: with a look, 7: hidden; -1: not made
+    int field_34;                     // 1: its text scrolls, and only the lines that show are
+    int field_38;                     // drawn (0x63bc80)
+    int field_3c;
+    int field_40;                     // the first line drawn, and the one after the last; -1 at
+    int field_44;                     // first
+    int field_48;                     // how far its text has scrolled (0x67a900, 0x67a980)
+    int field_4c;
+    BYTE unknown_50[8];
 };
 
 // A slot set to another window, which it holds
@@ -606,7 +625,7 @@ __forceinline int Class_0073c8d0::place(RECT &rect, Class_0073c898 *look, unsign
     return 1;
 }
 
-// A window with children (0x68 bytes; constructors 0x626d60, 0x626db0,
+// A window with children (0x90 bytes; constructors 0x626d60, 0x626db0,
 // 0x626e10): the dialogs and the panels
 class Class_0073b1bc : public Class_0073c8d0 {
 public:
@@ -618,6 +637,7 @@ public:
     virtual int FUN_0062aff0(int message, int id, int param);   // a control's message: Windows'
                                         // (WM_LBUTTONDOWN, WM_HSCROLL, ...), the control's id and
                                         // the message's parameter
+    virtual void LS_006354d0(int a, int b, int c, int d);
 
     Class_0073b1bc *FUN_0062f410(unsigned flags);   // slot 0: the deleting destructor
     __forceinline int show_window(int show)
@@ -626,21 +646,21 @@ public:
             return 0;
         DWORD bits;
         if (!show) {
-            bits = field_48;
+            bits = field_6c;
             if (bits & 0x4000)
                 goto same;
             bits |= 0x4000;
         } else {
-            bits = field_48;
+            bits = field_6c;
             if (!(bits & 0x4000))
                 goto same;
             bits &= ~0x4000;
         }
-        field_48 = bits;
+        field_6c = bits;
         FUN_0065f2c0();
-        return field_48 & 0x4000;
+        return field_6c & 0x4000;
     same:
-        return ~field_48 >> 14 & 1;
+        return ~field_6c >> 14 & 1;
     }
     int FUN_006278e0(int a);            // closed
 
@@ -648,15 +668,15 @@ public:
     __forceinline RECT shown_place() const
     {
         RECT place = rect();
-        if (field_48 & 0x40000) {
-            if (field_48 & 0x80000)
-                OffsetRect(&place, 0, field_40 - place.top);
+        if (field_6c & 0x40000) {
+            if (field_6c & 0x80000)
+                OffsetRect(&place, 0, field_64 - place.top);
             else
-                OffsetRect(&place, field_40 - place.left, 0);
+                OffsetRect(&place, field_64 - place.left, 0);
         }
         return place;
     }
-    int FUN_00629220(Class_0073c8d0 *child);    // a child added to +0x54, taking its reference over
+    int FUN_00629220(Class_0073c8d0 *child);    // a child added to +0x78, taking its reference over
     int FUN_00629300(Class_0073c8d0 *child);    // and removed
     int FUN_00626f20(unsigned style, const RECT *rect, Class_0073c898 *look);   // made
     int FUN_00627070(int resource, Class_0073c898 *look);   // from a dialog's resource, its
@@ -701,7 +721,7 @@ public:
     void FUN_0062af90(int id, const char *text);            // set
     void FUN_0062afc0(int id, const Type_006fe590 *text);
 
-    // The first of the group a control is in (field_40's bit 31), and its index
+    // The first of the group a control is in (field_64's bit 31), and its index
     Class_0073badc *FUN_0062adb0(Class_0073badc *control, int *index);
 
     // Its slots
@@ -727,25 +747,26 @@ public:
 
     static const Vftable vftable;
 
-    Type_006fe590 field_34;             // its title
-    unsigned field_38;                  // its style, as a dialog's resource has it; 0 until
+    Type_006fe590 field_58;             // its title
+    unsigned field_5c;                  // its style, as a dialog's resource has it; 0 until
                                         // it's made
-    int (__stdcall *field_3c)(Class_0073b1bc *dialog, unsigned message, int a, int b);
-    int field_40;                       // its left once it has slid in, or its top
-    int field_44;                       // 0x629e80's: from which side
-    DWORD field_48;                     // bits; 14: it's hidden, 15: it's open, 18: it slides in,
-                                        // 19: upright, 22: field_50 keeps the mouse
+    int (__stdcall *field_60)(Class_0073b1bc *dialog, unsigned message, int a, int b);
+    int field_64;                       // its left once it has slid in, or its top
+    int field_68;                       // 0x629e80's: from which side
+    DWORD field_6c;                     // bits; 14: it's hidden, 15: it's open, 18: it slides in,
+                                        // 19: upright, 22: field_74 keeps the mouse
     union {
         int *field_4c;                  // where a message's answer goes (0x6279d0), or 0
         int field_4c_result;            // what it's closed with, while it slides out
     };
-    Class_0073c8d0 *field_50;           // the child with the focus, or 0
-    Class_0073b254 field_54;            // the children
+    Class_0073c8d0 *field_74;           // the child with the focus, or 0
+    Class_0073b254 field_78;            // the children
+    int field_8c;
 };
 
 class Class_0073c668;
 
-// A control: a button, a text, and what derives from it (0x44 bytes;
+// A control: a button, a text, and what derives from it (0x68 bytes;
 // constructor 0x62b010). What happens to it goes to its window's slot 37 as
 // Windows' message.
 class Class_0073badc : public Class_0073c8d0 {
@@ -761,12 +782,12 @@ public:
     virtual int FUN_0062b7e0(int a);    // the focus taken
 
     Class_0073c8d0 *FUN_0062b010();     // the constructor
-    // Made, by the bits field_40 keeps, a place in the window, its look, the
+    // Made, by the bits field_64 keeps, a place in the window, its look, the
     // window, its id, and where the look is in the place (0x667a40's bits;
     // 0x10: the place is in pixels, not in the dialog's units)
     int FUN_0062b080(unsigned flags, const RECT *rect, Class_0073c898 *look, Class_0073c8d0 *window,
                      int id, unsigned where);
-    void FUN_0062b350(unsigned bits, int set);  // field_40's bits set or cleared
+    void FUN_0062b350(unsigned bits, int set);  // field_64's bits set or cleared
     void FUN_0062b8c0(const Type_006fe590 *text);   // its text set
     void FUN_0062b8a0(const char *text);
     void FUN_0062b830(Type_006fe590 *out);      // its text, copied
@@ -794,47 +815,47 @@ public:
     // Some of them set or cleared: 0x62b350 inline
     __forceinline void change_bits(DWORD bits, int on)
     {
-        DWORD now = field_40;
+        DWORD now = field_64;
         set_bits(on ? now | bits : now & ~bits);
     }
     __forceinline void change_bits_called(DWORD bits, int on)
     {
-        DWORD now = field_40;
+        DWORD now = field_64;
         set_bits_called(on ? now | bits : now & ~bits);
     }
 
     // The same with 0x63ac10 called
     __forceinline void set_bits_called(DWORD bits)
     {
-        if (field_40 != bits) {
-            field_40 = bits;
+        if (field_64 != bits) {
+            field_64 = bits;
             FUN_0065f2c0();
-            if (field_38 && field_40 & 0x4000)
-                tell_tip(~field_40 >> 14 & 1);
+            if (field_5c && field_64 & 0x4000)
+                tell_tip(~field_64 >> 14 & 1);
         }
     }
     __forceinline void tell_tip(int shown);
 
-    __forceinline int visible() { return ~field_40 & 0x4000; }
+    __forceinline int visible() { return ~field_64 & 0x4000; }
 
     static const Vftable vftable;
 
-    Class_0073c8d0 *field_34;           // the window it's in
-    Class_0073c668 *field_38;           // its tip, or 0
-    int field_3c;                       // its id, or -1
-    DWORD field_40;                     // bits; 0: disabled, 1: focused, 14: hidden, 15: open;
+    Class_0073c8d0 *field_58;           // the window it's in
+    Class_0073c668 *field_5c;           // its tip, or 0
+    int field_60;                       // its id, or -1
+    DWORD field_64;                     // bits; 0: disabled, 1: focused, 14: hidden, 15: open;
                                         // the others by the class
 };
 
 // A control's tip: a text shown by the mouse once it stays on the control
-// (0x5c bytes; constructor 0x63a730)
+// (0x80 bytes; constructor 0x63a730)
 class Class_0073c668 : public Class_0073c8d0 {
 public:
     virtual int FUN_0063aa60();         // closed
 
     Class_0073c668 *FUN_0063a730();     // the constructor
     // Made: the text, where it shows, which edge of its text is straight
-    // (field_34's bits 29 and 30), its look and its place, or 0 for there
+    // (field_58's bits 29 and 30), its look and its place, or 0 for there
     int FUN_0063a850(const char *text, const RECT *over, int align, Class_0073c898 *look,
                      const RECT *place, Class_0073c8d0 *control);
     // Made for a control, which holds it
@@ -851,29 +872,29 @@ public:
     __forceinline void turn(int on)
     {
         if (!on) {
-            if (!(field_34 & 0x4000)) {
-                field_34 |= 0x14000;
+            if (!(field_58 & 0x4000)) {
+                field_58 |= 0x14000;
                 FUN_0065f2c0();
             } else
-                field_34 |= 0x10000;
-            field_58 = -1;
+                field_58 |= 0x10000;
+            field_7c = -1;
         } else
-            field_34 &= ~0x10000;
+            field_58 &= ~0x10000;
     }
 
     static const Vftable vftable;
 
-    DWORD field_34;                     // bits; 14: hidden, 15: open, 16: off, 29 and 30: how its
+    DWORD field_58;                     // bits; 14: hidden, 15: open, 16: off, 29 and 30: how its
                                         // text is set
-    Type_006fe590 field_38;             // the text
-    RECT field_3c;                      // where the mouse has it shown
-    Class_0073c8d0 *field_4c;           // the control, or 0
-    int field_50;                       // where the mouse was
-    int field_54;
-    DWORD field_58;                     // when it's shown, in ticks, or -1
+    Type_006fe590 field_5c;             // the text
+    RECT field_60;                      // where the mouse has it shown
+    Class_0073c8d0 *field_70;           // the control, or 0
+    int field_74;                       // where the mouse was
+    int field_78;
+    DWORD field_7c;                     // when it's shown, in ticks, or -1
 };
 
-// The tip of a building the mouse stays on (0x68 bytes; vtable 0x7310a8, made
+// The tip of a building the mouse stays on (0x8c bytes; vtable 0x7310a8, made
 // by the game's slot 10): the interface has one at +0x334
 class Class_007310a8 : public Class_0073c668 {
 public:
@@ -885,29 +906,29 @@ public:
 
     static const Vftable vftable;
 
-    Type_006fe590 field_5c;             // the building's name
-    int field_60;                       // whether the money is shown,
-    int field_64;                       // and how much it was
+    Type_006fe590 field_80;             // the building's name
+    int field_84;                       // whether the money is shown,
+    int field_88;                       // and how much it was
 };
 
 __forceinline void Class_0073badc::tell_tip(int shown)
 {
-    field_38->FUN_0063ac10(shown);
+    field_5c->FUN_0063ac10(shown);
 }
 
 __forceinline int Class_0073badc::send(int message, int param)
 {
-    int id = field_3c;
+    int id = field_60;
     return outermost()->FUN_0062aff0(message, id, param);
 }
 
 __forceinline void Class_0073badc::set_bits(DWORD bits)
 {
-    if (field_40 != bits) {
-        field_40 = bits;
+    if (field_64 != bits) {
+        field_64 = bits;
         FUN_0065f2c0();
-        if (field_38 && field_40 & 0x4000)
-            field_38->turn(~field_40 >> 14 & 1);
+        if (field_5c && field_64 & 0x4000)
+            field_5c->turn(~field_64 >> 14 & 1);
     }
 }
 
@@ -932,7 +953,7 @@ public:
     static const Vftable vftable;
 };
 
-// Tabs, of whose pages one is shown (0x74 bytes; constructor 0x639410)
+// Tabs, of whose pages one is shown (0x98 bytes; constructor 0x639410)
 class Class_0073b520 : public Class_0073badc {
 public:
     Class_0073b520 *FUN_00639410();     // the constructor
@@ -962,23 +983,23 @@ public:
     // The page shown, or 0
     __forceinline Class_0073b1bc *current()
     {
-        return field_6c >= 0 ? field_44.field_4[field_6c] : 0;
+        return field_90 >= 0 ? field_68.field_4[field_90] : 0;
     }
 
     // A page by its index, or 0 past the last
     __forceinline Class_0073b1bc *page(int index)
     {
-        return index < field_44.field_8 ? field_44.field_4[index] : 0;
+        return index < field_68.field_8 ? field_68.field_4[index] : 0;
     }
     // Whether a page is the one shown
     __forceinline int shows(Class_0073b1bc *page) { return current() && current() == page; }
 
     static const Vftable vftable;
 
-    Class_0073b5d8 field_44;            // the pages
-    Class_0073b5c8 field_58;            // their labels
-    int field_6c;                       // the one shown, or -1
-    Class_0073c8d0 *field_70;           // counted
+    Class_0073b5d8 field_68;            // the pages
+    Class_0073b5c8 field_7c;            // their labels
+    int field_90;                       // the one shown, or -1
+    Class_0073c8d0 *field_94;           // counted
 };
 
 // The dialogs, by their kind (10 to 23), are in src/dialog.h

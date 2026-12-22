@@ -63,7 +63,7 @@ public:
 // by its work: for the works 1 and 2, 7 to 9, and 3 and 4; three each, as it
 // starts, goes on and ends
 struct Type_0043bf80 {
-    BYTE unknown_0[0xc8];
+    BYTE unknown_00[0xc8];
     int field_c8;                       // an entry: a kind with 0x10101 sets its +0x1b8
     BYTE unknown_cc[4];
     int field_d0;                       // an entry: what its commands 0x21 and 0x22 build
