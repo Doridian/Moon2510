@@ -143,6 +143,112 @@ registration pushes 8; no script calls it.
   commands among them; the old 43 and up are 12 higher.
 - Missions and game types, and the AI players, have the same ones.
 
+## The classes
+
+`MOON_GAME=lostsouls make classes` writes `config/lostsouls/classes.tsv` as
+docs/CLASSES.md describes; nothing in the tool is by address. `make
+class-pairs` sets the two lists side by side in
+`config/lostsouls/class-pairs.tsv`: each pair's sizes, slots added, removed,
+moved and overridden, its base and its evidence, and a note where something
+is known of a class only one game has.
+
+| | Escape from the Blue Planet | Lost Souls |
+| --- | --- | --- |
+| vtables, of candidates | 401 of 412 | 413 of 424 |
+| roots, with a base | 108, 293 | 104, 309 |
+| deepest | 6 | 6 |
+| bases flagged `?` | 14 | 11 |
+| operator new, delete | 0x6f32e0, 0x71e2bc | 0x70aca0, 0x735d24 |
+| `_purecall` | 0x71f1df | 0x736bdf |
+| paired (every one of the 48 kinds of map object among them) | 394 | 394 |
+| only here | 7 | 19 |
+
+**No class changed its base.** 279 pairs have paired bases and 98 none in
+either game. In the other 17 one game's code doesn't show the base, or shows
+one further off, and the slots agree with the other game's. So Lost Souls
+settles 15 of the first game's, among them: Class_0073c5d0 is on 0073b1bc,
+Class_0073bd58 on 0073b264, Class_0073c3d4 on 0073b8b0, and 00733ce4,
+00733da8, 007348b4 and 00734e68 on 0073c5d0.
+
+### The sizes
+
+105 pairs have a size in both games, and 39 didn't change. The file's sizes are of the last vtable
+stored in what `new` returned; `classes.tsv` takes the first constructor
+called, which can be a base's (Class_0073b7fc is 0x64 bytes, not 0x78), or
+of an object that only holds the class.
+
+| what changed | bytes | the classes on it |
+| --- | --- | --- |
+| Class_00730aec, a map object: 0x44 to 0x3c | -8 | 13 more by the same: the map object's fields move, their own don't |
+| Class_0072b6fc, CActive, and the vehicles and buildings on it | 0 | they took the 8 bytes back: 0xf4 in both |
+| Class_0073c8d0, the root of the windows and controls: 0x38 to 0x5c in Class_0073bb84, the smallest on it | +36 | 17 by that alone |
+| Class_0073b1bc, a window with children: 0x68 to 0x90 | +40 | 18 by that alone |
+| Class_00730f90: 0x81c to 0x870 | +84 | Class_0073cd9c by the same |
+| Class_00730a1c, a player: 0x22c to 0x2f0 | +196 | |
+| Class_00733b90, a player's part in one level: 0x288 to 0x2cc | +68 | |
+
+The others are Class_0072c744, 0073a940 (+4), 0073aa64, 0073d0b4 (+8),
+0072d8d4 (-4), 0073b3c8 (+32), 0073b100, 0073b97c, 0073c490 (+44), 00733ce4 (+48),
+0073b8b0, 0073c3d4 (+56) and 007341ec (+120, three times 40).
+
+### The slots
+
+292 pairs have vtables of the same length. The other 102 all come from six
+changes; every other slot is the first game's, moved up by those before it:
+
+| class | slots | new ones, by Lost Souls' numbers |
+| --- | --- | --- |
+| Class_00730aec, 0074c3a0: the map objects | 290 to 321 | 37, 41, 70, 80, 101, 102, 124, 126, 138, 155-157, 244, 245, 304-320 |
+| Class_007372b8, 00753810 | 327 to 358 | 338; its 293 is slot 41 now, the map object's |
+| CActive, 0072b6fc, 00746770 | 363 to 398 | 382, 383, 387, 396 |
+| Class_00732688, 0074e1e0 | 371 to 406 | 404; its 368, which did nothing, is gone |
+| Class_0073c8d0, 0075a2f8: the windows and controls | 33 to 44 | 16-19, 21, 26, 27, 30-33 |
+| Class_0073b1bc, 007587d8: the windows with children | 38 to 50 | those and 49 |
+
+A class's own slots keep their order after its base's. Where the functions
+beside a new slot have no pairs, its number may be one or two off: 368 and
+404 rest on the sizes of the functions there.
+
+### The new classes
+
+- **Two kinds of map object.** Class_00754f10 (kind 0x40c00101, 0x1c0 bytes,
+  on 0074e1e0) fills the 17 new slots 304 to 320, which the natives #325 to
+  #309 call, one each: it's the new kind of object the natives above belong
+  to. Class_007549f8 (kind 0x2002, 0x6c bytes, on 0074abc8) has one more
+  word than its base, which it saves.
+- **UTF-16 strings.** The first game's array of strings (Class_0073d17c, on
+  0072b690) has a counterpart for the narrow ones (0075ac34, on 00746700)
+  and another for UTF-16 ones (0075ac44, on 0074fc38), with 0074facc and
+  0074faa4 for a second such array and 00751158 for the lists cut from a
+  text. 0075aa38 is one more of the narrow ones.
+- **The text's drawing** was rewritten: 5 of the new classes are its
+  containers, and the looks lost their two maps of strings (0073c860,
+  0073c870).
+- The rest are containers too: an array of records in Class_0074c8c0
+  (0074c954, on 0074c9b4), two arrays in Class_00759be8, a map of strings
+  (0075a7a8) and the language table's map (0075aa28).
+
+Of the first game's, 0073b310 and 0073bcb0 are one class here, 00758a60,
+which what made the control 0073bc08 makes too, and three arrays have no
+certain counterpart (00732674, 00739eac, 0073c6f4).
+
+`make par-reads` finds 90 reads of a value in 936 functions of the map
+objects (75 in 870 in the first game).
+
+## The subsystems
+
+`MOON_GAME=lostsouls make subsystems` (docs/SUBSYSTEMS.md) finds the same
+482 run-time entry points. What differs:
+
+- **IMM32** is new (`ime`): 8 functions, 0x66c040 to 0x66d670.
+- **The CD check is gone**: no `GetDriveTypeA` or `GetVolumeInformationA`.
+- Text is drawn with `TextOutW` and measured with `GetCharWidthW`;
+  `DrawTextA`, `Rectangle` and `GetCharWidthA` are gone.
+- DirectPlay is at 0x650be0, 0x654530 to 0x655040, 0x690ef0 to 0x694940 and
+  0x6ad2c0 to 0x6ad350, winsock at 0x68fa50 and 0x691130 to 0x695410, the
+  renderers' loaders at 0x5cdce0 (OpenGL), 0x5cdd60 (Glide) and 0x5cddf0
+  (ijl10).
+
 ## The compiler
 
 The Rich header has 183 C++ objects of product 49 and 10 C objects of

@@ -11,7 +11,7 @@ deep chain (the units have 363 slots) this writes those declarations:
                                 CLASS, each with the slots it adds
 
 CLASS and ROOT are vtable addresses; the chain between them follows
-config/classes.tsv's base column, with --base VT=BASE for a base the
+config/classes.tsv's base column (MOON_GAME=lostsouls: that game's), with --base VT=BASE for a base the
 column has wrong or uncertain (a `?`). A slot's arguments are counted
 from its function's `ret N` (__thiscall: the callee pops them), each an
 `int` until known, and so is its return value. A function in several of
