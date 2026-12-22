@@ -31,14 +31,14 @@ void __cdecl FUN_00472030();
 static __forceinline void construct_elements(Type_0046b560 *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof *elements);
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (elements)
             elements->FUN_0046b430();
 }
 
 static __forceinline void destruct_elements(Type_0046b560 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->FUN_0046b4e0(0);
 }
 
@@ -87,7 +87,7 @@ void Class_00730a1c::FUN_00471870(Class_0072dd94 *command, Class_00733b90 *part)
         int count = DAT_00767b40.field_8;
         if (count > 0) {
             Type_00404820 *gone = (Type_00404820 *)DAT_00767b40.field_4;
-            for (; count--; gone++)
+            for (; count; count--, gone++)
                 gone->FUN_00404820(0);
             DAT_00767b40.field_8 = 0;
         }

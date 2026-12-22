@@ -67,7 +67,7 @@ int Class_00734658::FUN_004f8210(int made, Class_00730aec *building)
     release(old);
     if (DAT_00780df8.field_8 > 0) {
         Class_0073d150 **element = DAT_00780df8.field_4;
-        for (int n = DAT_00780df8.field_8; n--; element++) {
+        for (int n = DAT_00780df8.field_8; n; n--, element++) {
             if (*element)
                 (*element)->give_up();
         }
@@ -203,7 +203,7 @@ void Class_00734658::FUN_005036c0(Class_00730aec *object)
         return;
     if (DAT_00780df8.field_8 > 0) {
         Class_0073d150 **element = DAT_00780df8.field_4;
-        for (int n = DAT_00780df8.field_8; n--; element++)
+        for (int n = DAT_00780df8.field_8; n; n--, element++)
             FUN_00497010(element);
         DAT_00780df8.field_8 = 0;
     }
@@ -291,7 +291,7 @@ void Class_00734658::FUN_004ff070(int button, int same, int keep)
         press_same(1);
     else if (DAT_00780df8.field_8 > 0) {
         Class_0073d150 **element = DAT_00780df8.field_4;
-        for (int n = DAT_00780df8.field_8; n--; element++) {
+        for (int n = DAT_00780df8.field_8; n; n--, element++) {
             if (*element)
                 (*element)->give_up();
         }
@@ -342,7 +342,7 @@ void Class_00734658::FUN_005076a0()
     }
     if (field_35c.field_8 > 0) {
         Class_0073c668 **tip = field_35c.field_4;
-        for (int n = field_35c.field_8; n--; tip++) {
+        for (int n = field_35c.field_8; n; n--, tip++) {
             if (*tip)
                 (*tip)->give_up();
         }
@@ -508,7 +508,7 @@ void Class_00734658::FUN_00507950()
     }
     if (field_30c.field_8 > 0) {
         Class_0073c668 **tip = field_30c.field_4;
-        for (int n = field_30c.field_8; n--; tip++) {
+        for (int n = field_30c.field_8; n; n--, tip++) {
             if (*tip)
                 (*tip)->give_up();
         }

@@ -11,20 +11,20 @@
 
 static __forceinline void destruct_elements(EmptySlot *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         let_go(elements->field_0);
 }
 
 // The same by the element's deleting destructor
 static __forceinline void destruct_elements(Type_00404820 *elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         elements->FUN_00404820(0);
 }
 
 static __forceinline void destruct_elements(Class_0073d168 **elements, int count)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         if (*elements)
             (*elements)->less();
 }

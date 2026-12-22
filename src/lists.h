@@ -101,13 +101,13 @@ static __forceinline void insert_at(A *array, int index, Class_0073d150 *object)
         array->FUN_0056cee0(old_size + 1, -1, 1);
         Class_0073d150 **gone = (Class_0073d150 **)&array->field_4[old_size];
         int count;
-        for (count = 1; count--; gone++)
+        for (count = 1; count; count--, gone++)
             FUN_00497010(gone);
         FUN_0071eb10(&array->field_4[index + 1], &array->field_4[index],
                      (old_size - index) * sizeof *array->field_4);
         construct_elements((EmptySlot *)&array->field_4[index], 1);
     }
-    for (int n = 1; n--; index++)
+    for (int n = 1; n; n--, index++)
         hold(((Class_0073d150 **)array->field_4)[index], object);
 }
 
@@ -131,7 +131,7 @@ struct Shrinking : A {
     {
         int move = field_8 - (index + 1);
         Class_0073d150 **gone = (Class_0073d150 **)&field_4[index];
-        for (int count = 1; count--; gone++)
+        for (int count = 1; count; count--, gone++)
             Release::let_go(gone);
         if (move)
             memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
@@ -198,7 +198,7 @@ struct List {
 template <class Release>
 static __forceinline void destruct_held(Class_0073d150 **elements, int count, Release *)
 {
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         Release::let_go(elements);
 }
 
@@ -209,7 +209,7 @@ static __forceinline void set_size(A *array, int size, Release *form)
     if (size == 0) {
         if (array->field_4) {
             Type_00404820 *gone = (Type_00404820 *)array->field_4;
-            for (int count = array->field_8; count--; gone++)
+            for (int count = array->field_8; count; count--, gone++)
                 gone->FUN_00404820(0);
             FUN_0071e2bc(array->field_4);
             array->field_4 = 0;

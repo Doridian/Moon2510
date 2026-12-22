@@ -25,7 +25,7 @@ struct ViewSlot : public Type_009dcd6c {
 __forceinline void construct_elements(Type_009dcd6c *elements, int count)
 {
     memset((void *)elements, 0, count * sizeof(Type_009dcd6c));
-    for (; count--; elements++)
+    for (; count; count--, elements++)
         ::new ((void *)elements) ViewSlot;
 }
 

@@ -118,7 +118,7 @@ public:
     {
         int move = field_8 - (index + 1);
         Type_004c99a0 *gone = &field_4[index];
-        for (int n = 1; n--; gone++)
+        for (int n = 1; n; n--, gone++)
             gone->FUN_004c9c50();
         if (move)
             memcpy((void *)&field_4[index], &field_4[index + 1], move * sizeof *field_4);
@@ -214,7 +214,7 @@ public:
     {
         int move = field_8 - (index + 1);
         Type_0046b560 *gone = &field_4[index];
-        for (int n = 1; n--; gone++)
+        for (int n = 1; n; n--, gone++)
             gone->FUN_0046b4e0(0);
         if (move)
             memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);

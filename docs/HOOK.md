@@ -2225,7 +2225,8 @@ between two calls, and what's left in the frame, don't count.
   behind it may be other locals: unless the callee was seen to read them, a
   difference there is shown softly. Where a callee's runs show that its next
   argument is the size (the streams' calls), only that many bytes count.
-- `ecx` counts unless the callee's code sets it before reading it.
+- `ecx` counts if the callee reads it before setting it, or hands it on to a
+  function that does (0x428600 only passes its `this` to 0x428630).
 - An output the callee's code writes on every path to its return is always
   filled; one it writes on some paths is, in some runs.
 - Two addresses of constants are the same if all the bytes there are, never
@@ -2786,6 +2787,13 @@ original. The traces are short (each tick's own fields and its hash,
 `E2150_TRACE_TICKS=short`: 60 bytes a tick), as a long game's objects would take
 gigabytes. So a difference gives a tick, and `check --detail TICK` plays both
 again and compares every object of the ticks around it.
+
+**The first one played** was a skirmish of 80,681 ticks (67 minutes) and 875
+events. It found a crash no scripted game reached: 0x555a50 asks a building
+whether it can stand where a transport is to put it (0x428600), and ours called
+that as a function without a `this`. The replays never order a building from
+orbit (0x124), and `equivcheck` took `ecx` for nothing to a callee that only
+passes it on. With both put right, the game agrees in all its ticks.
 
 What can make a recording bad: an order to a unit that has no place in the grid
 (one carried by another, say), which `start` prints as "has no place"; an input

@@ -10,16 +10,42 @@
 #include "mesh.h"
 #include "array.h"
 
+// An array of what it deletes, from the last (0x14 bytes)
+template <class T>
+class OwnedArray {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+
+    typedef T Element;
+
+    T **field_4;                        // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
+// The textures'
+class Class_0073ae40 : public OwnedArray<Class_0073ae70> {
+public:
+    void FUN_0063b300(int size, int grow, int release);     // MFC's SetSize
+
+    static const Vftable vftable;
+};
+
 // A font: its characters' places in the images of the fonts' textures, drawn
 // there by Windows, twice each: once for a shadow and then in its own colour
 // (0x65de70)
 struct Type_0065de70 {
+#pragma pack(push, 1)
     struct Glyph {
         BYTE field_0;                   // where it is in its texture
         BYTE field_1;
         BYTE field_2;                   // how wide it is, less the shadow
-        BYTE field_3;                   // its texture, in DAT_00a3d2cc; 0xff the space's
-    } field_0[224];                     // from the space on
+        WORD field_3;                   // its texture, in field_52074; 0xffff the space's
+    };
+#pragma pack(pop)
 
     // Made as a file with fonts has it, its name's length read already: 0 if
     // the file's bad
@@ -31,13 +57,31 @@ struct Type_0065de70 {
     class Class_0073c8ac *FUN_0065e970(BYTE character, int x, int y, const RECT *place, DWORD color,
                                        BYTE blinks);
 
+    void LS_0067dcf0();                 // the destructor
+
     // How far the shadow is, either way
     __forceinline static char size(char offset) { return offset < 0 ? -offset : offset; }
-    __forceinline int line() const { return size(field_385) + field_380; }
+    __forceinline int line() const { return size(field_52065) + field_52060; }
 
-    int field_380;                      // the height of a line, less the shadow
-    char field_384;                     // where the shadow is from the characters:
-    char field_385;                     // to the right, and down
+    HDC field_0;                        // what the characters are drawn in by Windows
+    HFONT field_4;
+    TEXTMETRICA field_8;
+    HBITMAP field_40;                   // a character's bits, or 0
+    BITMAPINFO *field_44;               // how they're read from it
+    DWORD field_48;                     // the characters' colour
+    DWORD field_4c;                     // and their shadow's
+    BYTE unknown_50[0x58 - 0x50];
+    int field_58;                       // how wide the widest is
+    Glyph field_5c[0x10000];            // by the UTF-16 character
+    unsigned __int64 field_50060[0x400];    // a bit for each: whether it's drawn yet
+    int field_52060;                    // the height of a line, less the shadow
+    char field_52064;                   // where the shadow is from the characters:
+    char field_52065;                   // to the right, and down
+    BYTE unknown_52066[0x5206c - 0x52066];
+    int field_5206c;                    // the room all the characters take, in points
+    BYTE field_52070;                   // field_8's ascent
+    BYTE field_52071;                   // and its descent
+    Class_0073ae40 field_52074;         // the textures they're drawn into
 };
 
 extern "C" Type_0065de70 **DAT_00a3d304;
