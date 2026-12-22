@@ -818,7 +818,9 @@ def cmd_check(args: argparse.Namespace) -> int:
 def cmd_crossed(args: argparse.Namespace) -> int:
     """The games saved by the last check (save, savelc), each loaded by the
     other side: ours loads the original's and the original's ours. From the
-    load on both must agree with the original's own load in that check."""
+    load on both must agree with the original's own load in that check.
+    Doesn't work yet: the game can't open the save put there before it starts,
+    with the original's loading as with ours."""
     off_list = originals_list()
     jobs = [(game, ours) for game in ([args.game] if args.game else ["save", "savelc"]) for ours in (True, False)]
 
