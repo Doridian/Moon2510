@@ -1114,7 +1114,7 @@ int Class_0073b8b0::FUN_006326d0(int line, const WCHAR *text, BYTE data)
         } while (again);
         if (field_64 & 0x400000) {
             for (i = 0; i < field_78.count(); i++)
-                if (lstrcmpW(field_78.at(i).chars(), text) > 0)
+                if (wcscmp(field_78.at(i).chars(), text) > 0)
                     break;
             line = i;
         }
