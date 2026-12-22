@@ -656,29 +656,76 @@
 004592c0	FUN_004592c0	match
 00459320	FUN_00459320	match
 00459360	FUN_00459360	match
+00459380	Class_0072de08::FUN_00459380	equiv	the bits' load and a store change places; the same loads and stores
+00459410	Class_0072de08::FUN_00459410	match
+004594f0	Class_0072de08::FUN_004594f0	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
+004596b0	Class_0072de08::FUN_004596b0	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
+004597c0	Class_0072de08::FUN_004597c0	equiv	9044 ends with a jump to the base's function, 8168 calls it; the same calls and stores
+004598a0	Class_0072de08::FUN_004598a0	equiv	a push and the copy of this change places
+004599d0	Class_0072de08::FUN_004599d0	match
+00459a50	Class_0072de08::FUN_00459a50	equiv	9044 ends with a jump to the base's function, 8168 calls it
+00459a70	Class_0072de08::FUN_00459a70	equiv	this and the counter in each other's registers, and a push and a move change places
+00459b40	Class_0072de08::FUN_00459b40	equiv	one store of a constant comes earlier; the same stores
+00459b80	Class_0072de08::FUN_00459b80	match
+00459c50	Class_0072de08::FUN_00459c50	equiv	8168 lays the shared ends of the states out in other places and repeats some; the same calls and stores
+0045a720	Class_0072de08::FUN_0045a720	match
+0045a770	Class_0072de08::FUN_0045a770	equiv	9044 joins the like ends of the three actions, 8168 writes them out; the same tests, calls and stores
+0045ada0	Class_0072de08::FUN_0045ada0	match
+0045aeb0	Class_0072de08::FUN_0045aeb0	match
+0045af80	Class_0072de08::FUN_0045af80	equiv	8168 compares the tiles' high bytes as bytes, 9044 widened to words; the same tests
+0045b130	Class_0072de08::FUN_0045b130	equiv	other registers, and 8168 reads the slot again where 9044 keeps it; the same calls and stores
+0045b280	Class_0072de08::FUN_0045b280	equiv	8168 tests the building again before it counts the reference, and has a local of its own for the direction; the same calls and stores
+0045b450	Class_0072de08::FUN_0045b450	equiv	8168 tests the building again before it counts the reference, and has a local of its own for the direction; the same calls and stores
+0045b620	Class_0072de08::FUN_0045b620	match
+0045b630	Class_0072de08::FUN_0045b630	match
+0045b660	Class_0072de08::FUN_0045b660	match
+0045b670	Class_0072de08::FUN_0045b670	match
 0045b6a0	FUN_0045b6a0	match
+0045b6c0	Class_0072de08::FUN_0045b6c0	match
 0045b6d0	FUN_0045b6d0	match
+0045b6f0	Class_0072de08::FUN_0045b6f0	match
 0045b700	FUN_0045b700	match
+0045b730	Class_0072de08::FUN_0045b730	equiv	a push and the copy of this change places
 0045b770	FUN_0045b770	match
+0045b790	Class_0072de08::FUN_0045b790	match
 0045b7d0	FUN_0045b7d0	match
+0045b7f0	Class_0072de08::FUN_0045b7f0	match
 0045b830	FUN_0045b830	match
+0045b850	Class_0072de08::FUN_0045b850	match
 0045b860	FUN_0045b860	match
+0045b880	Class_0072de08::FUN_0045b880	match
 0045b8e0	FUN_0045b8e0	match
+0045b900	Class_0072de08::FUN_0045b900	match
 0045b960	FUN_0045b960	match
+0045b980	Class_0072de08::FUN_0045b980	match
 0045b9a0	FUN_0045b9a0	match
+0045b9c0	Class_0072de08::FUN_0045b9c0	match
 0045b9e0	FUN_0045b9e0	match
+0045ba00	Class_0072de08::FUN_0045ba00	match
 0045ba20	FUN_0045ba20	match
+0045ba40	Class_0072de08::FUN_0045ba40	match
 0045baa0	FUN_0045baa0	match
+0045bac0	Class_0072de08::FUN_0045bac0	match
 0045bb20	FUN_0045bb20	match
+0045bb40	Class_0072de08::FUN_0045bb40	match
 0045bb60	FUN_0045bb60	match
+0045bb80	Class_0072de08::FUN_0045bb80	match
 0045bba0	FUN_0045bba0	match
+0045bbc0	Class_0072de08::FUN_0045bbc0	match
 0045bbe0	FUN_0045bbe0	match
+0045bc10	Class_0072de08::FUN_0045bc10	match
 0045bd30	FUN_0045bd30	match
+0045bd60	Class_0072de08::FUN_0045bd60	match
 0045bd90	FUN_0045bd90	match
+0045bdc0	Class_0072de08::FUN_0045bdc0	equiv	the layer's word read as a word, by 9044 as 4 bytes and masked
 0045bdf0	FUN_0045bdf0	match
+0045be10	Class_0072de08::FUN_0045be10	match
 0045be30	FUN_0045be30	match
+0045be50	Class_0072de08::FUN_0045be50	match
 0045be70	FUN_0045be70	match
+0045be90	Class_0072de08::FUN_0045be90	match
 0045beb0	FUN_0045beb0	match
+0045bed0	Class_0072de08::FUN_0045bed0	match
 0045bef0	Class_0072e3d8::FUN_0045bef0	match
 0045bf10	Class_0072e3d8::FUN_0045bf10	match
 0045bf40	Class_0072e3d8::FUN_0045bf40	match
@@ -690,6 +737,8 @@
 0045c0b0	Class_0072e3d8::FUN_0045c0b0	match
 0045c0e0	Class_0072e3d8::FUN_0045c0e0	match
 0045c120	Class_0072e3d8::FUN_0045c120	match
+0045c140	Class_0072e3d8::FUN_0045c140	match
+0045c1c0	Class_0072e3d8::FUN_0045c1c0	match
 0045c1e0	Class_0072eaac::FUN_0045c1e0	match
 0045c200	Class_0072eaac::FUN_0045c200	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
 0045c230	Class_0072eaac::FUN_0045c230	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores

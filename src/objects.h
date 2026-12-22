@@ -68,6 +68,8 @@ public:
     WORD field_66;
 };
 
+template <class T> class Held;
+
 // One that has something of its own to do, step by step (kind 0x402)
 class Class_0072e3d8 : public Class_0072f50c {
 public:
@@ -87,6 +89,8 @@ public:
     int FUN_0045c0e0();
     int FUN_0045c120();                 // slot 202: whether there's an object in the first
                                         // of the four places
+    Held<Class_00730aec> FUN_0045c140();    // what's in it taken out, held,
+    void FUN_0045c1c0(Class_00730aec *load);    // and put in
 
     int field_68;                       // the ticks left
 };

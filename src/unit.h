@@ -722,6 +722,8 @@ public:
     int FUN_00415240();
     int FUN_004154f0();                 // RegenerateAmmo's, for weapons with bit 8 of +0x78
     int FUN_00415640();                 // and for those without it
+    Class_0073d150 *FUN_00414990(int radius);   // the nearest thing on the ground that can be
+                                        // taken (its values' bit 5 of +0x54), cells around it
     int FUN_00415750(int shield);       // a shield given, up to the best it takes
     Class_00733594 *FUN_0040def0();     // its +0x74 (0x537480)
     int FUN_00537280();                 // 0x5372f0's
