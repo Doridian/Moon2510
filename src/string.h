@@ -492,7 +492,7 @@ static __forceinline int look_up_text(LSType_00715ff0 *out, const char *key)
 // The function's own setting (0x6ee3e0 sets 0x6edd60 with it), and the one
 // before: the text is the key
 extern "C" void __stdcall FUN_006fe4c0(int (__stdcall *function)(Type_006fe590 *out, const char *key));
-extern "C" int __stdcall FUN_006fe4d0(Type_006fe590 *out, const char *key);
+extern "C" int __stdcall FUN_006fe4d0(LSType_00715ff0 *out, const char *key);
 
 // A string and a text joined, a text and a string (operator +), into out
 extern "C" Type_006fe590 *__stdcall FUN_006ff6a0(Type_006fe590 *out, const Type_006fe590 *a, const char *b);

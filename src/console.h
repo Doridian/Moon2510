@@ -280,7 +280,7 @@ public:
     Class_0073d024 *FUN_006f1d70();     // the constructor
     void FUN_006f1db0();                // the destructor
     // Where it writes, and a line to run first (or 0); 0 without the first
-    int FUN_006f1ed0(void (__stdcall *write)(const char *text), const char *line);
+    int FUN_006f1ed0(void (__stdcall *write)(const WCHAR *text), const char *line);
     // A line run: a command with its argument, "@" and a file of lines, or
     // "[+[+]]time[,period[,count]]:" and a line to run then
     int FUN_006f1f00(const char *line);
@@ -343,7 +343,7 @@ public:
     Class_0073d034 field_14;            // the waiting lines
     unsigned field_2c;                  // the time
     unsigned field_30;                  // the time of the last line made to wait
-    void (__stdcall *field_34)(const char *text);   // where it writes
+    void (__stdcall *field_34)(const WCHAR *text);   // where it writes
 };
 
 extern "C" Class_0073d024 DAT_00759fe0;
