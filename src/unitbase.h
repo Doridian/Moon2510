@@ -106,6 +106,8 @@ struct Type_0075e160 {
 // the first the sorted one's base, whose destructor stores it
 class Class_0072b6ec {
 public:
+    typedef Type_0075e160 Element;
+
     virtual unsigned FUN_00404110();
     virtual int FUN_004157c0(Class_0073d078 *stream);   // read, and
     virtual int FUN_00415930(Class_0073d078 *stream);   // written: 1

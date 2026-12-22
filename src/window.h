@@ -514,7 +514,6 @@ public:
     class Class_0073c8ac *LS_0063be90(int line, int index);     // the character after this one, or 0
     int LS_0063bef0(Class_0073c8ac *character);     // scrolled up to it if it's below: whether it
                                         // still is
-    void LS_0067a8b0(int how);          // and its children's
     void LS_0067a900();                 // its text scrolled so that its last line ends at its top,
     void LS_0067a980();                 // its first starts at its bottom
     void LS_0067db50(DWORD now, int from);  // or on, as long as it does

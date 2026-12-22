@@ -1913,7 +1913,7 @@ void Class_0072c744::FUN_00422620(Class_0072c744 *building)
         while (List<Inline>::next_live_at(field_178, i)) {
             if (field_178->field_4[i] == building) {
                 List<ByDestructor>::remove(field_178, i);
-                if (building->field_110 && building->field_114 && building->field_fc == 4) {
+                if (building->field_114 && building->field_fc == 4) {
                     if (building->field_150 == 0x28)
                         field_18c -= building->field_198;
                     else if (building->field_150 == 0x29)
@@ -1927,7 +1927,7 @@ void Class_0072c744::FUN_00422620(Class_0072c744 *building)
         while (List<Inline>::next_live_at(field_17c, i)) {
             if (field_17c->field_4[i] == building) {
                 List<ByDeleting>::remove(field_17c, i);
-                if (building->field_110 && building->field_114)
+                if (building->field_114)
                     field_184 -= building->values()->field_d4;
                 break;
             }
@@ -2108,7 +2108,7 @@ void Class_0072c744::FUN_0041f170()
                 if (field_180 - field_184 >= 0)
                     break;
                 Held<Class_0072c744> building((Class_0072c744 *)field_17c->field_4[i]);
-                if (building.field_0->field_110 && building.field_0->field_114) {
+                if (building.field_0->field_114) {
                     List<ByDeleting>::remove(field_17c, i);
                     i--;
                     field_184 -= building.field_0->values()->field_d4;
