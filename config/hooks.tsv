@@ -287,6 +287,8 @@
 00416e90	Class_0072c21c::FUN_00416e90	match
 004171a0	Class_0072c21c::FUN_004171a0	match
 00417250	Class_0072c21c::FUN_00417250	match
+00417640	Class_0072cd10::FUN_00417640	match
+00417730	Class_0072ccf0::FUN_00417730	equiv	one instruction of the walk in another order
 00417cb0	Class_0072c744::FUN_00417cb0	match
 00418d30	Type_004127b0::FUN_00418d30	match
 0041a3f0	Class_0072c744::FUN_0041a3f0	match
@@ -455,9 +457,25 @@
 00437b30	Type_00437b30::FUN_00437b30	match
 00438150	Class_0072ccf0::FUN_00438150	match
 004381b0	Class_0072cd70::FUN_004381b0	match
+004381d0	Class_0072cd00::FUN_004381d0	equiv	VC6 8168 stores the stream calls' results, which nothing reads, and has the element's destructor's shares otherwise; the same calls and other stores
+00438420	Class_0072cd00::FUN_00438420	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
+00438790	Class_0072cd10::FUN_00438790	equiv	VC6 8168 stores the stream calls' results, which nothing reads; the same calls and other stores
+00438870	Class_0072cd10::FUN_00438870	equiv	VC6 8168 stores the stream calls' results, which nothing reads, and walks by the index; the same calls and other stores
 004388f0	Class_0072cd50::FUN_004388f0	match
 00438910	Class_0072cd60::FUN_00438910	match
+00438930	Class_0072cd50::FUN_00438930	equiv	one push in another order
 004389c0	FUN_004389c0	match
+004389e0	Class_0072cd70::FUN_004389e0	match
+00438a50	Class_0072cd70::FUN_00438a50	match
+00438a80	Type_00438a80::FUN_00438a80	match
+00438ab0	Class_0072cd00::FUN_00438ab0	equiv	8168 has the words' arrays' constructor and destructor inline where 9044 calls them for some of the elements; the same results
+00438df0	Class_0072cd00::FUN_00438df0	match
+00438ec0	Class_0072ccf0::FUN_00438ec0	equiv	9044 ends with a jump to the root's destructor's code shared with the empty case, 8168 repeats it
+00438f80	Class_0072bcd4::FUN_00438f80	equiv	the end is shared with the empty case by 9044, repeated by 8168
+00439010	Class_0072cd00::FUN_00439010	equiv	9044 walks the elements by their words' arrays, 8168 by themselves; the same calls and stores
+00439280	Class_0072cd60::FUN_00439280	equiv	one push in another order
+00439310	Type_00455890::FUN_00439310	equiv	VC6 8168 stores the stream call's result, which nothing reads; the same calls and other stores
+00439380	Type_00437b30::FUN_00439380	match
 0043a340	Class_0072d2e4::FUN_0043a340	match
 0043a3b0	Class_0072d2e4::FUN_0043a3b0	match
 0043a540	Class_0072d2e4::FUN_0043a540	match
