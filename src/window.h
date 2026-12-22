@@ -498,6 +498,11 @@ public:
                       Class_0073ae70 *texture, int number, int first, int last, unsigned flags);
     int FUN_00667b20(int x, int y);     // it and its children moved by this much
     Class_0073c8d0 *FUN_00408000();     // the outermost window it's in
+    void LS_0063bc80(int how);          // its image drawn (0x66ee90's how)
+    void LS_0067a8b0(int how);          // and its children's
+    void LS_0067a900();                 // its text scrolled so that its last line ends at its top,
+    void LS_0067a980();                 // its first starts at its bottom
+    void LS_0067db50(DWORD now, int from);  // or on, as long as it does
     // Its images made of a texture's (Class_0073b474)
     int FUN_00666b40(Class_0073ae70 *texture, const ImageColour *colour, const ImageParts *parts,
                      int a, int b);
@@ -536,8 +541,10 @@ public:
     int field_40;                     // the first line drawn, and the one after the last; -1 at
     int field_44;                     // first
     int field_48;                     // how far its text has scrolled (0x67a900, 0x67a980)
-    int field_4c;
-    BYTE unknown_50[8];
+    int field_4c;                       // from where it starts to (0x67db50): 0 and 1 the window's
+                                        // top, 2 and 3 its bottom; even ones out of its sight
+    DWORD field_50;                     // the moment it did
+    void (__stdcall *field_54)(int ticks, int *scrolled);   // what moves it
 };
 
 // A slot set to another window, which it holds
