@@ -1238,6 +1238,55 @@ What the code told of VC6 here:
 - A pointer set through a reference to it is tested again after an inline
   that gives 0; set directly, VC6 jumps past the test.
 
+### The controls and the screen
+
+`src/widgets.cpp` and `src/views.cpp` are 0x62f410 to 0x63b290 and part of
+0x64f0c0 to 0x65b080. Neither is a renderer: the first is the game's own
+toolkit of controls, the second what puts the views and the panels on the
+screen. They draw nothing themselves. A window marks its images to be made
+again (slot 4, 0x65f2c0), and the code after 0x65b080 makes them from its
+look.
+
+- **Windows** (`src/window.h`): `Class_0073c8d0` is the root of all of them.
+  +0x1c is its look, +0x20 its place, and its slots are Windows' messages:
+  the mouse (16 to 22), keys (23, 24), focus (26 to 29), every frame (27).
+  `Class_0073b1bc` is one with children, `Class_0073badc` a control in one.
+  A control tells the outermost window it's in (slot 37) with the message's
+  number of Windows: 0x201 to 0x206 the mouse, 0x210 a press elsewhere,
+  0x114 and 0x115 a bar moved, 5 and 0x11 a combo box's list.
+- **Looks** (`Class_0073c898`): states by number, each with a font, a
+  sound, nine pieces (the middle, the edges, the corners) in its images, and
+  the looks of its parts.
+- **Controls** (`src/widgets.h`): sliders and scroll bars with their thumbs,
+  progress bars, the base that scrolls, lists, texts to edit, combo boxes,
+  tabs and their labels, tips, and windows in windows.
+- **The screen** (`src/views.h`): `DAT_00752078` has its state in bits. The
+  three views (`src/view.h`) have their place on it, and whether they're
+  shown. The rest is the pause, the speed (5 to 50 ticks a second), the
+  yes-or-no message, and the level's map (`Class_0073c760`), a scrolled
+  control that passes its scrolling and clicks to 0x56bce0, 0x56c000 and
+  0x56c0a0.
+
+193 functions, 173 matching and 20 equivalents, whose reasons are in
+`config/hooks.tsv`. The equivalents were run beside the original's code
+on random input, a few hundred runs each, and agree (0x63a010 reached
+only a tenth of its blocks); that found two of ours that didn't, since
+fixed. 0x635d80 is one only because the comparer takes its mask 0x840000
+for an address. Most of the others are registers, or a held reference that
+the compiler keeps elsewhere. A few of the original's oddities are kept:
+
+- Removing the first tab while it's shown shows the one after the new first,
+  which is past the end when only one is left.
+- Selecting a line in a list reads its first line's look without asking
+  whether it has a line.
+
+Still to do here: the scroll bars' making (0x631020, 0x631710), what adds a
+line to a list and places them (0x6326d0, 0x6331e0), a text's keys and
+drawing (0x635ff0, 0x637120), the combo box's making (0x638060), and the
+panels (0x64f300, 0x650240, 0x654da0). 0x63b7f0 to 0x64c990 is the network
+game's setup, which reads and writes the session: it goes with the
+multiplayer seam, not here.
+
 ### The meshes' readers
 
 `src/mesh.cpp`: the header every `.msh` starts with

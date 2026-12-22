@@ -711,9 +711,9 @@ void Class_00733da8::FUN_004e64d0()
 {
     int next;
     int index = tabs()->field_6c;
-    if (index < tabs()->field_60 - 1)
+    if (index < tabs()->field_58.field_8 - 1)
         next = tabs()->field_6c + 1;
-    else if (tabs()->field_60 > 0)
+    else if (tabs()->field_58.field_8 > 0)
         next = 0;
     else
         next = -1;
@@ -1264,6 +1264,13 @@ int Class_007340e4::FUN_004f04f0(int index)
 
 // --- the vehicles -----------------------------------------------------------
 
+// Whether a point is in a rectangle
+static __forceinline int is_in(const RECT &rect, int x, int y)
+{
+    POINT point = {x, y};
+    return PtInRect(&rect, point);
+}
+
 static __forceinline int width_of(const RECT &rect)
 {
     return rect.right - rect.left;
@@ -1443,10 +1450,7 @@ void Class_007341ec::FUN_004f0b80(int leaving, int entering)
 int Class_007341ec::FUN_004f0c20(int x, int y, unsigned keys)
 {
     if (keys & MK_RBUTTON && field_24c) {
-        RECT rect;
-        const RECT *where = field_24c->FUN_006676d0(&rect);
-        POINT point = {x, y};
-        if (PtInRect(where, point)) {
+        if (is_in(field_24c->FUN_006676d0(), x, y)) {
             FUN_0062a9f0(x, y, keys);
             return 1;
         }
@@ -1633,14 +1637,14 @@ int Class_007341ec::FUN_004f23a0()
     return DAT_0074658c;
 }
 
-Class_0073bf80 *Class_007341ec::FUN_004f23b0()
+Class_0073c898 *Class_007341ec::FUN_004f23b0()
 {
-    return DAT_00a3d2ec->field_114;
+    return DAT_00a3d2ec[0x45];
 }
 
-Class_0073bf80 *Class_007341ec::FUN_004f23c0()
+Class_0073c898 *Class_007341ec::FUN_004f23c0()
 {
-    return DAT_00a3d2ec->field_110;
+    return DAT_00a3d2ec[0x44];
 }
 
 // A vehicle added to the sorts it's of, among those the page has
@@ -1723,7 +1727,7 @@ Class_007342f8 *Class_007342f8::FUN_004f23d0(unsigned flags)
 }
 
 Class_007342f8 *Class_007342f8::FUN_004f2400(unsigned style, const RECT *where,
-                                             Class_0073bf80 *look)
+                                             Class_0073c898 *look)
 {
     FUN_00626e10(style, where, look);
     set_vftable(this, &vftable);
@@ -1947,17 +1951,17 @@ static __forceinline int place_of(Class_0073d150 *object)
 void Class_007343b0::FUN_004f3900(Class_0073d150 *object)
 {
     int place = place_of(object);
-    if (field_6c && field_6c->field_60) {
+    if (field_6c && field_6c->field_58.field_8) {
         int shown;
         if (place == -1)
             shown = 0;
         else {
             shown = DAT_00780ee0.field_4[place].field_4;
-            if (shown >= field_6c->field_60)
+            if (shown >= field_6c->field_58.field_8)
                 shown = 0;
             int count = DAT_00780ee0.field_4[place].field_8.field_8;
-            if (count > field_6c->field_60)
-                count = field_6c->field_60;
+            if (count > field_6c->field_58.field_8)
+                count = field_6c->field_58.field_8;
             Class_00733da8 *page;
             Class_0073b1bc *&slot = (Class_0073b1bc *&)page;
             for (int i = 0; i < count; i++) {
@@ -1984,8 +1988,7 @@ void Class_007343b0::FUN_004f4040(Class_0073d150 *object)
     FUN_004f4af0();
     Class_0073b520 *tabs = (Class_0073b520 *)FUN_006f32e0(sizeof *tabs);
     field_6c = tabs ? tabs->FUN_00639410() : 0;
-    RECT rect;
-    field_6c->FUN_00639560(0x90000000, FUN_006676d0(&rect), this, 0x6013, 0);
+    field_6c->FUN_00639560(0x90000000, &FUN_006676d0(), this, 0x6013, 0);
     set_vehicle(DAT_00780ecc, object);
     for (int i = 0; i < 4; i++) {
         Class_00734550 *memory = (Class_00734550 *)FUN_006f32e0(sizeof *memory);
@@ -2025,10 +2028,7 @@ Class_0073c5d0 *Class_007343b0::FUN_004f4bb0(int *id, int *index)
         field_6c->current()->FUN_00404110() == 8) {
         int y = DAT_00a3d534 / 8;
         int x = DAT_00a3d530 / 8;
-        RECT rect;
-        const RECT *where = FUN_006676d0(&rect);
-        POINT mouse = {x, y};
-        if (PtInRect(where, mouse)) {
+        if (is_in(FUN_006676d0(), x, y)) {
             ((Class_00734448 *)field_6c->current())->FUN_004f6220(id, index);
             return (Class_0073c5d0 *)field_6c->current();
         }

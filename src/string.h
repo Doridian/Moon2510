@@ -108,6 +108,14 @@ public:
         return field_0->field_c;
     }
 
+    // One of them, in the same way
+    __forceinline char &own_char(int index)
+    {
+        if (field_0->field_0 > 1)
+            FUN_006fe5c0(field_0->field_8);
+        return field_0->field_c[index];
+    }
+
     // Whether it has no characters, inline
     int is_empty()
     {

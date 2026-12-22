@@ -2969,8 +2969,201 @@
 0061b8e0	Class_00751cf0::FUN_0061b8e0	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same test, free and two stores
 0061b920	Class_00751ce0::FUN_0061b920	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same test, free and two stores
 0061b960	Class_00751cd0::FUN_0061b960	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same test, free and two stores
+0062e230	Class_0073b264::FUN_0062e230	match
+0062f410	Class_0073b1bc::FUN_0062f410	match
+0062f4c0	Class_0073c5d0::FUN_0062f4c0	match
+0062f4d0	Class_0073be14::FUN_0062f4d0	match
+0062f510	Class_0073be14::FUN_0062f510	equiv	0x63a690's code, with its reason
+0062f570	Class_0073b264::FUN_0062f570	match
+0062f630	Class_0073bed0::FUN_0062f630	match
+0062f640	Class_0073bed0::FUN_0062f640	match
+0062f660	Class_0073bf7c::FUN_0062f660	match
+0062f6d0	Class_0073bf7c::FUN_0062f6d0	match
+0062f720	Class_0073bf7c::FUN_0062f720	match
+0062fa70	Class_0073bf7c::FUN_0062fa70	match
+0062faf0	Class_0073bf7c::FUN_0062faf0	match
+0062fb10	Class_0073bf7c::FUN_0062fb10	match
+0062fb50	Class_0073bf7c::FUN_0062fb50	match
+0062fc00	Class_0073bf7c::FUN_0062fc00	match
+0062fd70	Class_0073bf7c::FUN_0062fd70	match
+0062fe90	Class_0073bf7c::FUN_0062fe90	match
+00630150	Class_0073bf7c::FUN_00630150	match
 00630160	FUN_00630160	match
+00630170	Class_0073c02c::FUN_00630170	match
+006301a0	Class_0073c02c::FUN_006301a0	match
+006301b0	Class_0073c02c::FUN_006301b0	match
+006301c0	Class_0073b7fc::FUN_006301c0	match
+006301f0	Class_0073b7fc::FUN_006301f0	match
+00630310	Class_0073b7fc::FUN_00630310	match
+006303e0	Class_0073b7fc::FUN_006303e0	match
+006304c0	Class_0073b7fc::FUN_006304c0	match
+00630530	Class_0073b7fc::FUN_00630530	match
+00630580	Class_0073b7fc::FUN_00630580	match
+006305e0	Class_0073b690::FUN_006305e0	match
+00630620	Class_0073b690::FUN_00630620	match
+00630700	Class_0073b690::FUN_00630700	match
+006307c0	Class_0073b690::FUN_006307c0	match
+00630860	Class_0073b690::FUN_00630860	match
+006308d0	Class_0073b690::FUN_006308d0	match
+00630960	Class_0073b5e8::FUN_00630960	match
+006309a0	Class_0073b5e8::FUN_006309a0	match
+00630a10	Class_0073b5e8::FUN_00630a10	equiv	the space between the ends is summed in another order (the piece's right and left)
+00630c60	Class_0073b5e8::FUN_00630c60	match
+00630d40	Class_0073b5e8::FUN_00630d40	match
+00630e30	Class_0073c0b0::FUN_00630e30	match
+00630e60	Class_0073c134::FUN_00630e60	match
+00630e90	Class_0073c134::FUN_00630e90	match
+00630f50	Class_0073c134::FUN_00630f50	match
+00630ff0	Class_0073c134::FUN_00630ff0	match
+00631e00	Class_0073c134::FUN_00631e00	match
+00631e50	Class_0073c134::FUN_00631e50	match
+00631eb0	Class_0073c134::FUN_00631eb0	match
+00631ee0	Class_0073c134::FUN_00631ee0	match
+00631f20	Class_0073c134::FUN_00631f20	match
+00631fa0	Class_0073c134::FUN_00631fa0	match
+00631fc0	Class_0073c134::FUN_00631fc0	match
+00632030	Class_0073c134::FUN_00632030	match
+00632080	Class_0073c134::FUN_00632080	match
 006320b0	Class_00730a1c::FUN_006320b0	match
+006320c0	Class_0073c26c::FUN_006320c0	match
+006320f0	Class_0073c320::FUN_006320f0	match
+00632140	Class_0073c320::FUN_00632140	match
+00632150	Class_0073c320::FUN_00632150	equiv	the flags' two bits are computed in the other order, in other registers
+00632190	Class_0073c320::FUN_00632190	match
+006321b0	Class_0073b8b0::FUN_006321b0	match
+006323a0	Class_0073b8b0::FUN_006323a0	match
+006324d0	Class_0073b8b0::FUN_006324d0	match
+00632500	Class_0073b8b0::FUN_00632500	match
+006325b0	Class_0073b8b0::FUN_006325b0	match
+00632650	Class_0073b8b0::FUN_00632650	match
+00633b60	Class_0073b8b0::FUN_00633b60	match
+00634750	Class_0073b8b0::FUN_00634750	match
+006347a0	Class_0073b8b0::FUN_006347a0	match
+00634850	Class_0073b8b0::FUN_00634850	match
+00634b80	Class_0073b8b0::FUN_00634b80	equiv	the focus is read from the stack again rather than kept in ebx
+00634ca0	Class_0073b8b0::FUN_00634ca0	equiv	the original also takes the line before from the new one and never uses it; the registers differ
+00634d80	Class_0073b8b0::FUN_00634d80	match
+00634dc0	Class_0073b8b0::FUN_00634dc0	match
+00634ec0	Class_0073b8b0::FUN_00634ec0	match
+00635000	Class_0073b8b0::FUN_00635000	match
+00635070	Class_0073b8b0::FUN_00635070	match
+006350c0	Class_0073b8b0::FUN_006350c0	match
+00635130	Class_0073b8b0::FUN_00635130	equiv	this is kept on the stack and the comparison's result in bl, the other way round in the original
+006351d0	Class_0073b8b0::FUN_006351d0	match
+00635260	Class_0073b8b0::FUN_00635260	match
+00635320	Class_0073b8b0::FUN_00635320	match
+006354a0	Class_0073b8b0::FUN_006354a0	match
+00635550	Class_0073b8b0::FUN_00635550	match
+00635590	Class_0073c3d4::FUN_00635590	match
+00635610	Class_0073c3d4::FUN_00635610	match
+00635620	Class_0073c3d4::FUN_00635620	match
+00635650	Class_0073c3d4::FUN_00635650	match
+00635690	Class_0073c3d4::FUN_00635690	match
+006356c0	Class_0073b97c::FUN_006356c0	match
+00635700	Class_0073b97c::FUN_00635700	match
+00635b90	Class_0073b97c::FUN_00635b90	match
+00635d80	Class_0073b97c::FUN_00635d80	equiv	the same instructions byte for byte: the mask 0x840000 lies in .data's range, so the comparer names it as an address (ours is the same constant)
+00635df0	Class_0073b97c::FUN_00635df0	match
+00635e70	Class_0073b97c::FUN_00635e70	match
+00635f10	Class_0073b97c::FUN_00635f10	match
+00635f90	Class_0073b97c::FUN_00635f90	match
+00636b70	Class_0073b97c::FUN_00636b70	equiv	the second state found shares a register rather than having a stack slot
+00636c80	Class_0073b97c::FUN_00636c80	match
+00636ca0	Class_0073b97c::FUN_00636ca0	match
+00636d50	Class_0073b97c::FUN_00636d50	match
+00637b10	Class_0073b97c::FUN_00637b10	equiv	the base and the index are swapped in three addresses
+00637e20	Class_0073b97c::FUN_00637e20	match
+00637f40	Class_0073c490::FUN_00637f40	match
+00637f50	Class_0073c490::FUN_00637f50	match
+00637f70	Class_0073b744::FUN_00637f70	match
+00637fa0	Class_0073b744::FUN_00637fa0	match
+00638c60	Class_0073b744::FUN_00638c60	equiv	the held child is let go once at the end, not in the first branch where the others jump to; the registers differ
+00638da0	Class_0073b744::FUN_00638da0	match
+00638dc0	Class_0073b744::FUN_00638dc0	match
+00638df0	Class_0073b744::FUN_00638df0	match
+00638e90	Class_0073b744::FUN_00638e90	match
+00638f10	Class_0073b744::FUN_00638f10	match
+00638f40	Class_0073b744::FUN_00638f40	match
+00638f70	Class_0073b744::FUN_00638f70	match
+00638fa0	Class_0073b744::FUN_00638fa0	match
+00638fd0	Class_0073b744::FUN_00638fd0	match
+00639000	Class_0073b744::FUN_00639000	match
+006390e0	Class_0073b744::FUN_006390e0	match
+00639120	Class_0073b744::FUN_00639120	match
+00639180	Class_0073b744::FUN_00639180	match
+00639190	Class_0073b744::FUN_00639190	match
+006391b0	Class_0073b744::FUN_006391b0	equiv	the original computes the address of the line's string twice, the first unused
+00639220	Class_0073b744::FUN_00639220	equiv	the address of the line's string is computed in one instruction, not two
+006392d0	Class_0073b744::FUN_006392d0	match
+00639370	Class_0073b744::FUN_00639370	equiv	the line selected is tested once in ecx; the original tests it with two jumps in eax
+00639410	Class_0073b520::FUN_00639410	match
+00639460	Class_0073b520::FUN_00639460	match
+00639cd0	Class_0073b520::FUN_00639cd0	match
+00639e80	Class_0073b520::FUN_00639e80	match
+00639ee0	Class_0073b520::FUN_00639ee0	match
+00639f60	Class_0073b520::FUN_00639f60	match
+00639fe0	Class_0073b520::FUN_00639fe0	match
+0063a010	Class_0073b520::FUN_0063a010	equiv	the look's state found is kept in ecx rather than stored on the stack and read back
+0063a190	Class_0073b520::FUN_0063a190	match
+0063a1c0	Class_0073b520::FUN_0063a1c0	match
+0063a1f0	Class_0073b520::FUN_0063a1f0	match
+0063a220	Class_0073b520::FUN_0063a220	match
+0063a250	Class_0073b520::FUN_0063a250	match
+0063a280	Class_0073b520::FUN_0063a280	match
+0063a2b0	Class_0073b520::FUN_0063a2b0	match
+0063a2e0	Class_0073b520::FUN_0063a2e0	match
+0063a350	Class_0073b520::FUN_0063a350	match
+0063a380	Class_0073b520::FUN_0063a380	match
+0063a3d0	Class_0073c548::FUN_0063a3d0	match
+0063a3f0	Class_0073c548::FUN_0063a3f0	match
+0063a400	Class_0073c548::FUN_0063a400	match
+0063a450	Class_0073c5d0::FUN_0063a450	match
+0063a4a0	Class_0073c5d0::FUN_0063a4a0	match
+0063a510	Class_0073c5d0::FUN_0063a510	match
+0063a540	Class_0073c5d0::FUN_0063a540	equiv	as 0x638c60's: the held child is let go once at the end
+0063a690	Class_0073c5d0::FUN_0063a690	equiv	the code that returns for an unchanged window is placed in the middle rather than last
+0063a6f0	Class_0073c5d0::FUN_0063a6f0	match
+0063a730	Class_0073c668::FUN_0063a730	match
+0063a770	Class_0073c548::FUN_0063a770	match
+0063a7c0	Class_0073c668::FUN_0063a7c0	match
+0063a850	Class_0073c668::FUN_0063a850	equiv	the look's state found has a stack slot of its own, where the original reuses the last argument's
+0063aa60	Class_0073c668::FUN_0063aa60	match
+0063aa80	Class_0073c668::FUN_0063aa80	match
+0063aa90	Class_0073c668::FUN_0063aa90	match
+0063aaa0	Class_0073c668::FUN_0063aaa0	equiv	the window's edges kept in registers where the original loads some of them again, the ticks argument loaded later, and the loads' order
+0063ac00	Class_0073c668::FUN_0063ac00	match
+0063ac10	Class_0073c668::FUN_0063ac10	match
+0063ac70	Class_0073c668::FUN_0063ac70	match
+0063b000	Class_0073b254::FUN_0063b000	match
+0063b1c0	Class_0073b5d8::FUN_0063b1c0	match
+0063b240	Class_0073b5c8::FUN_0063b240	match
+0064f0c0	FUN_0064f0c0	match
+0064f0f0	FUN_0064f0f0	match
+0064f220	FUN_0064f220	match
+006501e0	FUN_006501e0	match
+00651fe0	FUN_00651fe0	match
+00652a70	FUN_00652a70	equiv	eax and edx are swapped in the call of 0x629520
+00652cd0	FUN_00652cd0	match
+00652db0	FUN_00652db0	match
+00652df0	FUN_00652df0	match
+006547e0	FUN_006547e0	match
+00657b80	FUN_00657b80	match
+00657bf0	FUN_00657bf0	match
+0065a860	FUN_0065a860	match
+0065a890	FUN_0065a890	match
+0065a8c0	FUN_0065a8c0	match
+0065a8e0	FUN_0065a8e0	match
+0065a900	FUN_0065a900	match
+0065a920	FUN_0065a920	match
+0065a940	FUN_0065a940	match
+0065a950	Class_0073c760::FUN_0065a950	match
+0065ab80	Class_0073c760::FUN_0065ab80	match
+0065abc0	Class_0073c760::FUN_0065abc0	match
+0065ac00	Class_0073c760::FUN_0065ac00	match
+0065ac30	Class_0073c760::FUN_0065ac30	match
+0065acf0	Class_0073c760::FUN_0065acf0	match
+0065aff0	Class_0073c824::FUN_0065aff0	equiv	the edges' loads and the halving of the two sums are ordered otherwise
+0065b060	Class_0073c824::FUN_0065b060	match
 00667c90	FUN_00667c90	match
 006cdef0	ReportScriptError_IS	match
 006cdf20	ReportScriptError_S	match
