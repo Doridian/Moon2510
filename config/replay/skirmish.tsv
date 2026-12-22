@@ -39,6 +39,8 @@
 # the other way), then a source (EDBPP, kind 1) in cell 5,8; and another EDBPP,
 # an EDBBT and an EDBPB told to destroy themselves (0x103), which they do ten
 # seconds later.
+# Our builder, done with the research centre, is told to work the ground (src/builder.cpp) from
+# tile 23,28 to 24,29 at 7050 (0x1d, work 3), and to 24,28 at 7660 (0x1e, work 4): it digs.
 # Columns: tick (the world tick counter, before that tick)	type	params (0x14 bytes, hex)	target (cell:rank, or -)	units (cell:rank, or pN for player N,...)
 6200	0x7	303800000000000000000000ffffffffffffffff	-	326:1
 6300	0x1c	1c1a0000000000000000000000004700ffffffff	-	453:1
@@ -109,6 +111,7 @@
 6700	0x11b	0101000000000000000000000000ab00ffffffff	453:0	p0
 6702	0xfffe	ffffffffffffffffffffffffffffffffffffffff	453:0	p0
 7000	0xfffe	ffffffffffffffffffffffffffffffffffffffff	453:0	p0
+7050	0x1d	171c00181d00000000000000ffffffffffffffff	-	390:0
 7100	0x116	000000000000000005000000ffffffffffffffff	-	p0
 7200	0x118	000000000000000005000000ffffffffffffffff	-	p0
 7250	0x118	000000000000000005000000ffffffffffffffff	-	p0
@@ -123,6 +126,7 @@
 7550	0x11f	010000000000000000000000ffffffffffffffff	-	p1
 7600	0x120	010000010000000000000000ffffffffffffffff	-	p1
 7650	0x11d	000100000000000000000000ffffffffffffffff	-	p0
+7660	0x1e	171c00181c00000000000000ffffffffffffffff	-	454:1
 7700	0x11f	010000000000000000000000ffffffffffffffff	-	p1
 7750	0x120	010000000000000000000000ffffffffffffffff	-	p1
 7800	0x102	ff0000000000000000000000ffffffffffffffff	-	328:0,328:1

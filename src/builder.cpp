@@ -4,6 +4,7 @@
 // 0x43ea50) and the ways the points are laid (0x440820 to 0x44a200) aren't
 // here.
 #include <windows.h>
+#include <stdlib.h>
 #include "builder.h"
 #include "building.h"
 #include "params.h"
@@ -66,8 +67,8 @@ static __forceinline void end_effect(Class_007367d0 *&slot)
 
 static __forceinline void end_effects(Class_0072d2e4 *builder)
 {
-    end_effect(builder->field_230);
-    end_effect(builder->field_234);
+    end_effect(builder->field_230[0]);
+    end_effect(builder->field_230[1]);
 }
 
 // A frame of one of its mesh's four animations
@@ -231,6 +232,99 @@ void Class_0072d2e4::FUN_0043a730(int a)
     FUN_004a6000(a);
 }
 
+// Its state read. The facing is read twice, as it's written twice.
+int Class_0072d2e4::FUN_0043a750(Class_0073d078 *stream)
+{
+    if (!FUN_004a6ff0(stream))
+        return 0;
+    read_value(stream, field_198);
+    read_object(stream, field_19c);
+    read_object(stream, field_1a0);
+    read_value(stream, field_1a4);
+    read_value(stream, field_1a5);
+    read_value(stream, field_1a6);
+    read_value(stream, field_1a7);
+    read_value(stream, field_1a8);
+    read_value(stream, field_1a9);
+    read_value(stream, field_1aa);
+    read_value(stream, field_1ab);
+    read_value(stream, field_1ac);
+    read_value(stream, field_1b0);
+    read_value(stream, field_1b4);
+    read_value(stream, field_1a7);
+    read_value(stream, field_1b8);
+    if (!field_1bc.FUN_00438790(stream))
+        stream->field_8 = STATUS_MISUSE;
+    read_position(stream, field_1d0);
+    read_position(stream, field_1d6);
+    if (!field_1dc.FUN_0044c290(stream))
+        stream->field_8 = STATUS_MISUSE;
+    read_object(stream, field_1f0);
+    read_object(stream, field_1f4);
+    read_value(stream, field_1f8);
+    read_value(stream, field_1fc);
+    read_value(stream, field_200);
+    read_value(stream, field_204);
+    read_value(stream, field_208);
+    read_value(stream, field_20c);
+    read_value(stream, field_210);
+    if (!field_214.FUN_006ffa90(stream))
+        stream->field_8 = STATUS_MISUSE;
+    read_value(stream, field_224);
+    read_value(stream, field_228);
+    read_value(stream, field_22c);
+    read_value(stream, field_22d);
+    for (int i = 0; i < 2; i++)
+        read_object(stream, field_230[i]);
+    return 1;
+}
+
+int Class_0072d2e4::FUN_0043ab20(Class_0073d078 *stream)
+{
+    if (!FUN_004a7400(stream))
+        return 0;
+    write_value(stream, field_198);
+    stream->FUN_006ef0b0(field_19c);
+    stream->FUN_006ef0b0(field_1a0);
+    write_value(stream, field_1a4);
+    write_value(stream, field_1a5);
+    write_value(stream, field_1a6);
+    write_value(stream, field_1a7);
+    write_value(stream, field_1a8);
+    write_value(stream, field_1a9);
+    write_value(stream, field_1aa);
+    write_value(stream, field_1ab);
+    write_value(stream, field_1ac);
+    write_value(stream, field_1b0);
+    write_value(stream, field_1b4);
+    write_value(stream, field_1a7);
+    write_value(stream, field_1b8);
+    if (!field_1bc.FUN_00438870(stream))
+        stream->field_8 = STATUS_MISUSE;
+    write_position(stream, field_1d0);
+    write_position(stream, field_1d6);
+    if (!field_1dc.FUN_0044c400(stream))
+        stream->field_8 = STATUS_MISUSE;
+    stream->FUN_006ef0b0(field_1f0);
+    stream->FUN_006ef0b0(field_1f4);
+    write_value(stream, field_1f8);
+    write_value(stream, field_1fc);
+    write_value(stream, field_200);
+    write_value(stream, field_204);
+    write_value(stream, field_208);
+    write_value(stream, field_20c);
+    write_value(stream, field_210);
+    if (!field_214.FUN_006ffaf0(stream))
+        stream->field_8 = STATUS_MISUSE;
+    write_value(stream, field_224);
+    write_value(stream, field_228);
+    write_value(stream, field_22c);
+    write_value(stream, field_22d);
+    for (int i = 0; i < 2; i++)
+        stream->FUN_006ef0b0(field_230[i]);
+    return 1;
+}
+
 void Class_0072d2e4::FUN_0043ae70(int *cursors)
 {
     FUN_004a9160(cursors);
@@ -260,6 +354,12 @@ void Class_0072d2e4::FUN_0043af70()
         FUN_0044a350();
 }
 
+// Whether it has ground to put right when its work ends: not with a building,
+// the work 2, or 5 and 6 without the two at +0x204
+#define CHANGES_GROUND                                                                            \
+    (!(field_198 == 1 || field_198 == 2                                                           \
+       || (field_198 == 5 || field_198 == 6) && !field_204 && !field_208))
+
 // --- its action -------------------------------------------------------------
 
 void Class_0072d2e4::FUN_0043b860()
@@ -278,6 +378,90 @@ void Class_0072d2e4::FUN_0043b860()
     }
 }
 
+// The two actions, taken up while it's at rest or at work already: over to
+// the next step if it's where it can work from, on its way if not
+void Class_0072d2e4::FUN_0043b8b0()
+{
+    Type_00535210 action;
+    action.field_10.field_0 = 0;
+    action.FUN_0043bc50(field_100);
+    field_100.field_0 = 0;
+    clear(field_100.field_10.field_0, DAT_0072d2e0);
+    switch (action.field_0) {
+    case 0x1a:
+        if (field_198 >= 2 && field_198 <= 9 && FUN_0049bd90_s288()
+            && FUN_0043f570(tile_x(), tile_y(), layer())) {
+            FUN_00536610(0);
+            if (!is_working(this)) {
+                FUN_00535bf0(0x3f);
+            } else {
+                FUN_0043f8a0();
+                if (CHANGES_GROUND)
+                    FUN_004778a0(1);
+                FUN_0043c240();
+                if (field_1c & 0x20)
+                    FUN_00477880(0x20);
+                FUN_00535bf0(0x46);
+            }
+        } else if (!is_working(this)) {
+            FUN_00536610(1);
+            FUN_00535bf0(0);
+        } else {
+            FUN_0043f8a0();
+            if (CHANGES_GROUND)
+                FUN_004778a0(1);
+            FUN_0043c240();
+            FUN_00536610(0);
+            if (field_1c & 0x20)
+                FUN_00477880(0x20);
+            FUN_00535bf0(0x45);
+        }
+        break;
+    case 0x19:
+        if (field_198 == 1) {
+            int z = layer();
+            int y = tile_y();
+            int x = tile_x();
+            if (field_1a0
+                && ((Class_007372b8 *)field_1a0)->FUN_0054a420(field_1a4, field_1a5, field_1a6,
+                                                               field_1a7, x, y, z)) {
+                FUN_00536610(0);
+                if (!is_working(this)) {
+                    FUN_00535bf0(0x3f);
+                } else {
+                    FUN_0043f8a0();
+                    FUN_0043c240();
+                    if (field_1c & 0x20)
+                        FUN_00477880(0x20);
+                    FUN_00535bf0(0x46);
+                }
+            } else if (!is_working(this)) {
+                FUN_00536610(1);
+                FUN_00535bf0(0);
+            } else {
+                FUN_0043f8a0();
+                FUN_0043c240();
+                if (field_1c & 0x20)
+                    FUN_00477880(0x20);
+                FUN_00536610(0);
+                FUN_00535bf0(0x45);
+            }
+        } else if (!is_working(this)) {
+            FUN_00536610(1);
+            FUN_00535bf0(0);
+        } else {
+            FUN_0043f8a0();
+            FUN_0043c240();
+            if (field_1c & 0x20)
+                FUN_00477880(0x20);
+            FUN_00536610(0);
+            FUN_00535bf0(0x45);
+        }
+        break;
+    }
+    let_go(action.field_10.field_0);
+}
+
 void Class_0072d2e4::FUN_0043bce0(int all)
 {
     switch (field_f8) {
@@ -291,8 +475,7 @@ void Class_0072d2e4::FUN_0043bce0(int all)
     case 0x43:
     case 0x44:
         FUN_0043f8a0();
-        if (!(field_198 == 1 || field_198 == 2
-              || (field_198 == 5 || field_198 == 6) && !field_204 && !field_208))
+        if (CHANGES_GROUND)
             FUN_004778a0(1);
         FUN_0043c240();
         if (field_1c & 0x20)
@@ -674,8 +857,8 @@ void Class_0072d2e4::FUN_0044a350()
         Type_004127b0 position(0, 0, 0);
         BYTE angles[3];
         angles[2] = angles[1] = angles[0] = 0;
-        make_effect(this, field_230, 0x24, position, point, angles);
-        make_effect(this, field_234, 0x25, position, point, angles);
+        make_effect(this, field_230[0], 0x24, position, point, angles);
+        make_effect(this, field_230[1], 0x25, position, point, angles);
     }
 }
 
@@ -762,6 +945,137 @@ int Class_0072d2e4::FUN_0044aee0()
 int Class_0072d2e4::FUN_0044af10()
 {
     return field_1aa;
+}
+
+// The points from one place to another, before they go to its list: one array
+// for each kind of work, made as it's first needed
+extern "C" BYTE DAT_0075e344;           // which have been made
+
+#define POINTS(points, destroyed)                                                                 \
+    extern "C" Class_0072cd10 points;                                                             \
+    extern "C" void destroyed()                                                                   \
+    {                                                                                             \
+        set_vftable(&points, &Class_0072cd20::vftable);                                           \
+        if (points.field_4) {                                                                     \
+            FUN_0071e2bc(points.field_4);                                                         \
+            points.field_4 = 0;                                                                   \
+        }                                                                                         \
+        set_vftable(&points, &Class_0072b394::vftable);                                           \
+    }
+
+POINTS(DAT_0075e300, FUN_0044b7b0)
+POINTS(DAT_0075e318, FUN_0044b7f0)
+POINTS(DAT_0075e330, FUN_0044b830)
+
+#define NEED(points, bit, destroyed)                                                              \
+    if (!(DAT_0075e344 & bit)) {                                                                  \
+        DAT_0075e344 |= bit;                                                                      \
+        points.field_4 = 0;                                                                       \
+        points.field_10 = 0;                                                                      \
+        points.field_c = 0;                                                                       \
+        points.field_8 = 0;                                                                       \
+        set_vftable(&points, &Class_0072cd10::vftable);                                           \
+        atexit(destroyed);                                                                        \
+    }
+
+// MFC's CopyElements
+static __forceinline void copy_elements(Type_004127b0 *to, const Type_004127b0 *from, int count)
+{
+    for (; count; count--)
+        (to++)->copy(*from++);
+}
+
+// MFC's Append
+static __forceinline void append(Class_0072cd10 *list, Class_0072cd10 &points)
+{
+    int count = list->field_8;
+    list->FUN_00416040(count + points.field_8, -1, 1);
+    copy_elements(&list->field_4[count], points.field_4, points.field_8);
+}
+
+// A place in tiles, set by 0x44b790 and handed over by value
+#define PLACE(x, y)                                                                               \
+    *(Type_0042cb30 *)Type_004127b0(Type_004127b0::unset).FUN_0044b790((WORD)(x), (WORD)(y), 1)
+
+// The ways between two places in a tunnel, for the works 7 and 8
+extern "C" void __stdcall FUN_00443d40(Type_0042cb30 from, Type_0042cb30 to, Class_0072cd10 *list);
+extern "C" void __stdcall FUN_00444080(Type_0042cb30 from, Type_0042cb30 to, Class_0072cd10 *list);
+
+int Class_0072d2e4::FUN_0044af60(int x, int y, int z, int to_x, int to_y, int to_z)
+{
+    if (!FUN_00414dc0(x, y, z) || !FUN_00414dc0(to_x, to_y, to_z))
+        return 0;
+    if (ON_SURFACE) {
+        if (z == 1 || to_z == 1)
+            return 0;
+        if (!field_1bc.field_8) {
+            FUN_0043fa50(&field_1bc, x, y, z, to_x, to_y, to_z);
+            while (field_1bc.field_8) {
+                if (field_1bc.field_4->field_4)
+                    return 1;
+                remove_first(&field_1bc);
+            }
+            return 0;
+        }
+        NEED(DAT_0075e330, 1, FUN_0044b830)
+        FUN_0043fa50(&DAT_0075e330, x, y, z, to_x, to_y, to_z);
+        append(&field_1bc, DAT_0075e330);
+        if (DAT_0075e330.field_8 > 0)
+            DAT_0075e330.field_8 = 0;
+        return 1;
+    }
+    if (ON_TILES) {
+        if (z == 1 || to_z == 1 || field_1bc.field_8 > 0 || field_204 || field_208)
+            return 0;
+        if (field_198 == 5)
+            return FUN_00447450(x, y, z, to_x, to_y, to_z);
+        return FUN_00449280(x, y, z, to_x, to_y, to_z);
+    }
+    if (field_198 == 7) {
+        if (z != 1 || to_z != 1)
+            return 0;
+        if (!field_1bc.field_8) {
+            field_224 = 0;
+            FUN_00443d40(PLACE(x, y), PLACE(to_x, to_y), &field_1bc);
+            for (; field_224 < field_1bc.field_8; field_224++) {
+                Type_004127b0 &point = field_1bc.field_4[field_224];
+                if (point.field_4 == 1 && !(DAT_008dc8a0[point.field_2][point.field_0] & 0x80000))
+                    return 1;
+            }
+            field_1bc.FUN_00416040(0, -1, 1);
+            return 0;
+        }
+        NEED(DAT_0075e318, 2, FUN_0044b7f0)
+        FUN_00443d40(PLACE(x, y), PLACE(to_x, to_y), &DAT_0075e318);
+        append(&field_1bc, DAT_0075e318);
+        if (DAT_0075e318.field_8 > 0)
+            DAT_0075e318.field_8 = 0;
+        return 1;
+    }
+    if (field_198 == 8) {
+        if (z != 1 || to_z != 1)
+            return 0;
+        if (!field_1bc.field_8) {
+            field_224 = 0;
+            FUN_00444080(PLACE(x, y), PLACE(to_x, to_y), &field_1bc);
+            for (; field_224 < field_1bc.field_8; field_224++) {
+                Type_004127b0 &point = field_1bc.field_4[field_224];
+                if (point.field_4 == 1 && !(DAT_008dc8a0[point.field_2][point.field_0] & 0x80000))
+                    return 1;
+            }
+            field_1bc.FUN_00416040(0, -1, 1);
+            return 0;
+        }
+        NEED(DAT_0075e300, 4, FUN_0044b7b0)
+        FUN_00444080(PLACE(x, y), PLACE(to_x, to_y), &DAT_0075e300);
+        int count = field_1bc.field_8;
+        array_set_size_step(&field_1bc, count + DAT_0075e300.field_8, -1, 1);
+        copy_elements(&field_1bc.field_4[count], DAT_0075e300.field_4, DAT_0075e300.field_8);
+        if (DAT_0075e300.field_8 > 0)
+            DAT_0075e300.field_8 = 0;
+        return 1;
+    }
+    return 0;
 }
 
 int Class_0072d2e4::FUN_0044b8a0(int x, int y, int z)

@@ -358,8 +358,8 @@ struct Class_0072cd20 {
 class Class_0072cd10 {
 public:
     virtual unsigned FUN_00404110();
-    virtual int FUN_00438790(Class_0073d078 *stream);
-    virtual int FUN_00438870(Class_0073d078 *stream);
+    virtual int FUN_00438790(Class_0073d078 *stream);   // read
+    virtual int FUN_00438870(Class_0073d078 *stream);   // written
     virtual Class_0072cd10 *FUN_00417640(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;

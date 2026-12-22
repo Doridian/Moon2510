@@ -94,6 +94,7 @@ public:
 class Class_0072eabc : public Class_007372b8 {
 public:
     virtual int FUN_0045c430(int ticks);    // how long it lasts, set
+    virtual int FUN_0049bd90_s328();
 
     static const Vftable vftable;
 

@@ -1484,9 +1484,9 @@ textures' reader (0x619e40, 0x61a2b0, 0x61ae50).
 
 ### The weapons and the builders
 
-93 functions of the units' weapons (`src/weapon.h`, `src/weapon.cpp`) and of
-the vehicles that build (`src/builder.h`, `src/builder.cpp`), 69 matching and
-24 equivalents. Both lie in 0x43a000 to 0x456000.
+103 functions of the units' weapons (`src/weapon.h`, `src/weapon.cpp`) and of
+the vehicles that build (`src/builder.h`, `src/builder.cpp`), 73 matching and
+30 equivalents. Both lie in 0x43a000 to 0x456000.
 
 - `Class_0072d8d4`, a weapon (kind 0x102), on a unit's mount or a building.
   Its state (+0x70) is 0 at rest, 1 out of ammunition, 2 looking for a target,
@@ -1494,13 +1494,17 @@ the vehicles that build (`src/builder.h`, `src/builder.cpp`), 69 matching and
   read and written, put on its unit, loaded; its target given, checked and let
   go of; the turn and the raise of its barrel in a tick (0x44df20, 0x44e4b0),
   its muzzle's place (0x44e700), the way of a shot from one point to another
-  (0x44dc40), and what stands in the way of one (0x453580 to 0x453dd0).
+  (0x44dc40), and what stands in the way of one (0x453580 to 0x453dd0); its
+  tick (0x44f560), which goes through those states, and its firing (0x4511b0),
+  which makes the shots (`Class_00732114`) by the kind of its ammunition.
 - `Class_0072d2e4`, a builder (kind 0x2c00101), a `Class_00732688`. Its work
   (+0x198) is 1 for a building and 2 to 9 for the ground, done at the points of
   the list at +0x1bc. The actions 0x19 and 0x1a of its script start it
   (0x43b8b0), states 0x3f to 0x47 are its steps. In so far: its slots, the list
   (a point added, checked, gone on from), whether a tile is beside the point
-  it's at (0x43f570), and its animations and effects.
+  it's at (0x43f570), its animations and effects, its streams (0x43a750,
+  0x43ab20), its script's actions (0x43b8b0), and one of the ways its points
+  are laid (0x44af60).
 - The points' array's `SetSize` (`Class_0072cd10`, 0x416040), and the builder's
   second array's (`Class_0072d8b0`), with that one's streams.
 
@@ -1515,29 +1519,29 @@ What it showed about the code:
 
 The equivalents:
 
-- the by-value positions: 0x43fa50, 0x43fbe0 and 0x44f290;
+- the by-value positions: 0x43fa50, 0x43fbe0, 0x44af60 and 0x44f290;
 - registers and stack slots: 0x44a350, 0x44a6b0, 0x44b8a0, 0x44dc40, 0x44e4b0,
-  0x44e700, 0x455580;
-- what a stream returns, stored or tested though nothing looks at it: 0x44c290,
-  0x44c400, 0x44d4e0, 0x44d890;
+  0x44e700, 0x450e20, 0x4511b0, 0x455580;
+- what a stream returns, stored or tested though nothing looks at it: 0x43a750,
+  0x43ab20, 0x44c290, 0x44c400, 0x44d4e0, 0x44d890;
 - a walk's index set to -1 twice in the original, with no call between the two:
   0x44ef20, 0x44f290, 0x452990;
 - the blocks' order and shared returns: 0x43f570, 0x43fc90, 0x44bab0, 0x44be10,
-  0x44bf60, 0x44df20, 0x450b40; and 0x43f8a0, one rectangle's sides in another order.
+  0x44bf60, 0x44df20, 0x44f560, 0x450b40; and 0x43f8a0, one rectangle's sides in another order.
 
-All 24 were also run beside the original's code, on made-up states, with their
-callees stubbed. They agree, but for the two unset bytes after a by-value
-position that 0x43fbe0 and 0x43fa50 hand on, which nothing reads. The weakest
-checked were 0x44c290 and 0x44df20, which the first runs took through only 66%
-and 40% of their blocks; with inputs chosen for them it's 9 of 9 (394 runs) and
-91 of 92 (2062).
+All 30 were also run beside the original's code, on made-up states, with their
+callees stubbed (0x44af60 with 0x44b790 and 0x42cb30 run for real, 0x4511b0
+with 0x455980 and 0x56cee0). They agree, but for bytes nothing reads: the two
+unset ones after a by-value position that 0x43fbe0 and 0x43fa50 hand on, and
+the upper half of the `WORD` 0x4511b0 gives the shots' `FUN_0054b6f0`. 0x44c290
+and 0x44df20 needed inputs chosen for them to get past 66% and 40% of their
+blocks; it's 9 of 9 and 91 of 92 now. The weakest checked are 0x44af60 (83 of
+99 blocks), 0x44f560 (335 of 373) and 0x4511b0 (248 of 272).
 
-Not yet: the weapon's tick (0x44f560), its firing (0x4511b0), 0x450e20 and the
-shots' paths (0x452c80, 0x453620, 0x453fc0, 0x454af0); the builder's
-constructor and destructor (0x43a0d0, 0x43a1b0), its streams (0x43a750,
-0x43ab20), the step of its work (0x43afb0), 0x43b8b0, what it does to the
-ground (0x43c4c0 to 0x43f570) and how its points are laid (0x43fda0 to
-0x44a2c0, 0x44af60).
+Not yet: the shots' paths (0x452c80, 0x453620, 0x453fc0, 0x454af0); the
+builder's constructor and destructor (0x43a0d0, 0x43a1b0), the step of its work
+(0x43afb0), what it does to the ground (0x43c4c0 to 0x43f570) and how its other
+points are laid (0x43fda0 to 0x44a2c0).
 
 ### A part's tick, its arrays, and the player's making (`src/partorders.cpp`, `src/arrays.cpp`)
 
@@ -2098,6 +2102,13 @@ researches it, paying as it goes. The items are the parameters' items
 of ED's that needs no other. Then it's held and let go on (0x118, twice),
 taken out of the queue (0x117) and queued again, which plays the queue's
 code in `src/research.cpp`.
+
+A builder's works on the ground are the commands 0x1d to 0x1f and 0x21 to
+0x24, one for each of the works 2 to 8 (0x5401a0): the first tile's x, y and
+layer at +0x10 to +0x12 and the second's at +0x13 to +0x15. Our builder, done
+with the research centre, is given 0x1d (work 3) at tick 7050 and 0x1e (work
+4) at 7660, which play `src/builder.cpp`'s points: it digs, and stands lower in
+the trace.
 
 The production records' orders go in three ways. The game's own 0x119 and
 0x11a remove a record and move one to another's place. A design finished or

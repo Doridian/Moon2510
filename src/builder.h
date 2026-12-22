@@ -81,6 +81,8 @@ struct Type_0043bf80 {
 class Class_0072d2e4 : public Class_00732688 {
 public:
     // Its own functions in the base's slots
+    int FUN_0043a750(Class_0073d078 *stream);   // 1 and 2: read, written
+    int FUN_0043ab20(Class_0073d078 *stream);
     int FUN_0043a340(int entry) ;       // 6: made from a parameter entry
     void FUN_0043a3b0();                // 14 and 15: let go of by a level
     void FUN_0043a540(Class_0073a940 *level);
@@ -102,6 +104,8 @@ public:
     int FUN_0044a960(int x, int y, int z);  // 277: whether it can do it from a tile
     int FUN_0044aee0();                 // 279 and 280
     int FUN_0044af10();
+    int FUN_0044af60(int x, int y, int z, int to_x, int to_y, int to_z);  // 281: the points
+                                        // from one to another added
     int FUN_0044b8a0(int x, int y, int z);  // 282: a point added to its list
     int FUN_0044bab0(int x, int y, int z);  // 283: whether it's one that can be
     void FUN_0044bbd0();                // 284: the list and the rest cleared, the work kept
@@ -123,6 +127,8 @@ public:
     void FUN_0043fa50(Class_0072cd10 *list, int x, int y, int z, int to_x, int to_y, int to_z);
                                         // the points from one to another listed
     int FUN_00440040();
+    int FUN_00447450(int x, int y, int z, int to_x, int to_y, int to_z);    // 0x44af60's for
+    int FUN_00449280(int x, int y, int z, int to_x, int to_y, int to_z);    // the works 5, 6
     int FUN_0044a2c0(Type_004127b0 *out);   // the point it's at in the list
     void FUN_0044a350();                // its two effects made
     void FUN_00445750();
@@ -170,13 +176,12 @@ public:
     int field_208;
     int field_20c;
     int field_210;
-    RECT field_214;                     // the tiles the works 5 and 6 change
+    Type_006ffa90 field_214;            // the tiles the works 5 and 6 change
     int field_224;                      // the point it's at, by index; -1 none
     int field_228;
     BYTE field_22c;
     BYTE field_22d;
-    Class_007367d0 *field_230;          // the effects at its slots 0x24 and 0x25, held
-    Class_007367d0 *field_234;
+    Class_007367d0 *field_230[2];       // the effects at its slots 0x24 and 0x25, held
 };
 
 #endif
