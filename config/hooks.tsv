@@ -5167,6 +5167,9 @@
 005f9330	FUN_005f9330	equiv	the 0 and the result are in each other's register
 005f95d0	FUN_005f95d0	match
 005f99d0	FUN_005f99d0	match
+005f9a30	FUN_005f9a30	equiv	writes through the inline template, whose values are in other stack slots
+005f9bc0	FUN_005f9bc0	match
+005f9de0	FUN_005f9de0	equiv	keeps the current level and the time in other registers
 005f9f00	Type_005fb9b0::FUN_005f9f00	equiv	compares the two distances from the end unrounded, where the original rounds one to a float: it can stop a step sooner when a step is below a float's resolution; the same otherwise, run beside the original
 005fa3e0	FUN_005fa3e0	equiv	the comparisons test other flags, and the record's address is computed in other registers
 005fa4d0	FUN_005fa4d0	equiv	multiplies in another order and stores the zero as +0 where the original can store -0 (it multiplies by 0, VC6 8168 folds that); the same otherwise
@@ -5207,6 +5210,7 @@
 005fdc20	FUN_005fdc20	equiv	copies the three numbers as integers where the original loads and stores them as floats
 005fdc80	FUN_005fdc80	equiv	the three stores are in another order and registers
 005fead0	FUN_005fead0	match
+005feb80	FUN_005feb80	equiv	reads the first frame's index in another order; equivcheck differs in 4 of 402 runs, only in DAT_00751240 and not explained yet: maybe an index out of its array overlapping what's written there
 005fee20	FUN_005fee20	equiv	the switch's four ends are laid out in another order
 005ff700	FUN_005ff700	equiv	the name's digits are computed in another order and registers; equivcheck reaches a third of it, the rest read against FUN_005ff7e0, the same loop
 005ff7e0	FUN_005ff7e0	equiv	the name's digits are computed in another order and registers
@@ -5305,6 +5309,7 @@
 00619a60	Type_0061a5b0::FUN_00619a60	match
 00619b00	FUN_00619b00	match
 00619e20	Type_0061a5b0::FUN_00619e20	match
+00619e40	FUN_00619e40	equiv	ends each failure by its own copy of the same code; the array's size inline the same
 0061a5b0	Type_0061a5b0::FUN_0061a5b0	match
 0061a640	FUN_0061a640	match
 0061a670	Type_0061a5b0::FUN_0061a670	equiv	the same operations with other registers, without a count of elements let go that nothing uses; run with 0x61aaf0 beside the original on 20000 random runs of uploads that don't all fit, the same
