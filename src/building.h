@@ -37,7 +37,10 @@ struct Type_00417cb0 {
     BYTE unknown_30[0x6c - 0x30];
     unsigned field_6c[4];               // bit 30 clear in one that isn't 0: 0x434710
     int field_7c;                       // its kind
-    BYTE unknown_80[0xb8 - 0x80];
+    BYTE unknown_80[0xac - 0x80];
+    int field_ac;                       // the id of what one it carries stands on, or -1
+                                        // (0x41df00)
+    BYTE unknown_b0[0xb8 - 0xb0];
     int field_b8;                       // 0x42f840's, for 0x10
     BYTE unknown_bc[0xc0 - 0xbc];
     int field_c0;                       // and for the rest
@@ -392,7 +395,16 @@ public:
     void FUN_0041a5c0(const Type_004127b0 *position, const BYTE *angles, int height);
                                         // hung from a transport, to stand at the height
     void FUN_0041a7a0(int a);
-    void FUN_0041ad80(int x, int y, int direction);     // set down there
+    void FUN_0041ad80(int x, int y, int direction);      // set down there
+    int FUN_00419e10(int x, int y, int layer, int direction);   // 321: put there
+    void FUN_0041a9a0(int x, int y, int layer, int direction);  // a mark on each of its tiles
+    void FUN_0041ab70(int x, int y, int layer, int side, int entry);    // and at a tile's side
+    void FUN_0041df00(int x, int y, int direction);     // the next it's to carry put there
+    int LS_0041e5c0(int x, int y, Type_0042b000 sides); // the direction it's to have there
+    int FUN_0041e6e0(int x, int y, int layer, int height);
+    int FUN_0041e870(int x, int y, int layer, int height);
+    BYTE FUN_0042a030(const Type_004127b0 *position, int needed);
+    int FUN_0042a640(int x, int y, int layer);
     void FUN_0041aef0(int a, int b);
     void FUN_0041b270(const Type_004127b0 *position, const BYTE *directions);
     void FUN_0041b8b0();                // put on the map: switched on if it can be
@@ -489,8 +501,18 @@ public:
     Held<Class_00730aec> FUN_00423e10(int *amount);
     int FUN_00423ed0();
     void FUN_00423f10(int amount);
+    int FUN_00422db0();                 // what its source gives, and what more is needed
+    int FUN_0042eed0();
+    int FUN_0042ef50();
+    void FUN_0042be60(Class_0073d150 *object, Class_0072c744 *other);
+    int FUN_0042a790(int x, int y, int layer, const Type_004127b0 *position, int direction);
+    void FUN_0042ea30(int id, int on);
+    void LS_0042b930(Class_00730aec *object);
+    void FUN_0041eb80(Class_0072eaac *values);  // 381
     void FUN_004285a0(Class_00732114 *shot);    // the weapon that's ready shoots at a shot
     BYTE FUN_00428600(const Type_004127b0 *position, int direction, int a);
+    BYTE FUN_00428630(const Type_004127b0 *position, int direction, int a, int b,
+                      Type_004127b0 *out);
     BYTE FUN_004292d0(const Type_004127b0 *position, int direction, int a, int b,
                       Type_004127b0 *out);
                                         // whether it can stand there
@@ -725,11 +747,13 @@ public:
     BYTE unknown_236[2];
     Class_00730aec *field_238;          // held
     Type_004127b0 field_23c;
-    BYTE unknown_242[0x258 - 0x23e];
+    BYTE unknown_242[0x248 - 0x242];
+    int field_248;
+    BYTE unknown_24c[0x25c - 0x24c];
     int field_25c;                      // 0x422480's, with +0x122
     int field_260;                      // the height it goes down to (0x428430)
     DWORD field_264;                    // slot 62's two words (0x422480)
-    BYTE unknown_268[0x26c - 0x264];
+    Class_0072cd50 *field_268[2];       // for each of the next two: objects (0x42be60)
     Class_0072c744 *field_270[2];       // held
     int field_278[2];                   // whether each is on
     BYTE field_280;
