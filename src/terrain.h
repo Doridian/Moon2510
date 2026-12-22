@@ -257,7 +257,7 @@ extern "C" Class_0073ae70 *DAT_00a20374;    // Textures\TunnelFloor.tex
 extern "C" Class_0073ae70 *DAT_00a20370;    // Textures\TunnelForbidden.tex
 extern "C" Class_0073ae70 *DAT_00a2036c;    // Textures\TunnelAllowed.tex
 extern "C" Class_0073ae70 *DAT_00a20368;    // Textures\Symbolic.tex
-extern "C" Class_0073ae70 *const DAT_0073b05c;  // no texture
+static Class_0073ae70 *const DAT_0073b05c = 0;  // no texture
 
 // They're loaded, all but the arrows', the kinds' and the resources', for a
 // level with this tile set. Always 1.

@@ -14,7 +14,7 @@
 #include "progress.h"
 
 // The null voice a slot is set to: 0, in .rdata
-extern "C" Type_00675a30 *const DAT_00733b8c;
+static Type_00675a30 *const DAT_00733b8c = 0;
 
 // Whether the saved game being read is of the version or a later one
 extern "C" int __stdcall FUN_00464ae0(int major, int minor);

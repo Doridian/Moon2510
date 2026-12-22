@@ -16,7 +16,7 @@
 #include "params.h"
 
 // The null object a slot is set to as it's let go of: 0, in .rdata
-extern "C" Class_0073d150 *const DAT_00733b8c;
+static Class_0073d150 *const DAT_00733b8c = 0;
 
 // How many of the world's ticks a second has (20)
 extern "C" int DAT_00740f20;
@@ -262,7 +262,7 @@ int Class_00733b90::FUN_004c9280()
     while (List<Inline>::next_live(field_2c, i)) {
         Class_0072c744 *building = building_at(field_2c, i);
         if (building->field_fc == 0xb || building->field_fc == 0x1f)
-            held += building->field_218;
+            held += building->field_21c;
     }
     return field_48 + held;
 }
@@ -557,7 +557,7 @@ int Class_00733b90::FUN_004d0190()
     int i = -1;
     while (List<Inline>::next_live(field_40, i))
         if ((field_40->field_4[i]->FUN_00404110() & 0x4c00101) == 0x4c00101
-            && static_cast<Class_0072b6fc *>(field_40->field_4[i])->field_a2 != 0x400)
+            && static_cast<Class_0072b6fc *>(field_40->field_4[i])->field_9a != 0x400)
             count++;
     return count;
 }
@@ -568,7 +568,7 @@ int Class_00733b90::FUN_004d02c0()
     int i = -1;
     while (List<Inline>::next_live(field_40, i))
         if ((field_40->field_4[i]->FUN_00404110() & 0x10c00101) == 0x10c00101
-            && static_cast<Class_0072b6fc *>(field_40->field_4[i])->field_a2 != 0x400)
+            && static_cast<Class_0072b6fc *>(field_40->field_4[i])->field_9a != 0x400)
             count++;
     return count;
 }
@@ -639,7 +639,7 @@ static __forceinline int harvesters(Class_00733b90 *part)
     int i = -1;
     while (((Type_00455890 *)&part->field_40)->FUN_00455890(&i))
         if ((part->field_40->field_4[i]->FUN_00404110() & 0x4c00101) == 0x4c00101
-            && static_cast<Class_0072b6fc *>(part->field_40->field_4[i])->field_a2 != 0x400)
+            && static_cast<Class_0072b6fc *>(part->field_40->field_4[i])->field_9a != 0x400)
             count++;
     return count;
 }
@@ -670,7 +670,7 @@ static __forceinline int held(Class_00733b90 *part)
     while (((Type_00455890 *)&part->field_2c)->FUN_00455890(&i)) {
         Class_0072c744 *building = building_at(part->field_2c, i);
         if (is_refinery(building))
-            sum += building->field_214 + building->field_218;
+            sum += building->field_218 + building->field_21c;
     }
     return sum;
 }
@@ -777,11 +777,11 @@ extern "C" int __stdcall FUN_004cba20(Class_0072b6fc *unit)
         return 0;
     int cost = unit->field_10[4];
     int shield = unit->field_10[25];
-    if (shield != -1 && unit->field_b0 != -1) {
-        shield = (shield & 0xffff0000) + unit->field_b0;
+    if (shield != -1 && unit->field_a8 != -1) {
+        shield = (shield & 0xffff0000) + unit->field_a8;
         if (shield != -1)
             cost += DAT_00767ac0.field_4.field_4[shield >> 16].entry((WORD)shield)->field_18->word
-                - unit->field_bc;
+                - unit->field_b4;
     }
     for (int i = 0; i < 4; i++) {
         Class_00730aec *carried = unit->FUN_005463a0(i);
@@ -852,7 +852,7 @@ void Class_00733b90::FUN_004cb810(Class_0072b6fc *vehicle, int kind)
     switch (kind) {
     case 0:
         field_134.field_60++;
-        field_134.field_ec[vehicle->field_c2]++;
+        field_134.field_ec[vehicle->field_ba]++;
         if (field_8->FUN_0062f630() && (amount = FUN_004cba20(vehicle)) > 0)
             field_8->FUN_004734f0(amount);
         break;
@@ -1221,8 +1221,8 @@ int Class_00733b90::FUN_004cfcc0(int *mines)
                 sum += left_there;
                 ++*mines;
                 Class_0073a940 *level = field_c;
-                int x = building->field_28.tile_x();
-                int y = building->field_28.tile_y();
+                int x = building->field_24.tile_x();
+                int y = building->field_24.tile_y();
                 near_it.left = x - 3;
                 if (near_it.left < level->field_8.left)
                     near_it.left = level->field_8.left;
@@ -1364,7 +1364,7 @@ Type_004c93a0 *Class_00733b90::FUN_004c93a0()
     while (((Type_00455890 *)&field_40)->FUN_00455890(&i)) {
         Class_0072b6fc *vehicle = static_cast<Class_0072b6fc *>(field_40->field_4[i]);
         if ((vehicle->field_4 & 2) && (vehicle->field_4 & 4))
-            field_134.field_ec[vehicle->field_c2]++;
+            field_134.field_ec[vehicle->field_ba]++;
     }
     field_134.field_114 = 0;
     int j;
@@ -1593,7 +1593,7 @@ static __forceinline int weight(const Type_004127b0 &a, const Type_004127b0 &b,
                                 Class_0072c744 *building, int all, int idle)
 {
     int away = distance(a, b);
-    int waiting = building->field_2a8.field_8;
+    int waiting = building->field_2ac.field_8;
     int time = distance_weight(away);
     return waiting * 10 - (idle + all) * 15 + time;
 }
@@ -1605,7 +1605,7 @@ Class_0072c744 *Class_00733b90::FUN_004ce6f0(Class_0073d150 *object, Class_0072c
     int best_all = 0;
     Class_0072c744 *best = 0;
     int least = 0x7fffffff;
-    from.FUN_00413220(&((Class_00730aec *)object)->field_28);
+    from.FUN_00413220(&((Class_00730aec *)object)->field_24);
     int i = -1;
     while (List<ByDeleting>::next_live(field_2c, i)) {
         Class_0072c744 *building = building_at(field_2c, i);
@@ -1616,7 +1616,7 @@ Class_0072c744 *Class_00733b90::FUN_004ce6f0(Class_0073d150 *object, Class_0072c
         if (!best) {
             best = building;
             best_all = all;
-            to.FUN_00413220(&building->field_28);
+            to.FUN_00413220(&building->field_24);
             least = weight(from, to, building, all, idle);
             continue;
         }
@@ -1625,7 +1625,7 @@ Class_0072c744 *Class_00733b90::FUN_004ce6f0(Class_0073d150 *object, Class_0072c
         if (building->field_114 && !best->field_114) {
             best = building;
             best_all = all;
-            to.copy(building->field_28);
+            to.copy(building->field_24);
             least = weight(from, to, building, all, idle);
             continue;
         }
@@ -1634,11 +1634,11 @@ Class_0072c744 *Class_00733b90::FUN_004ce6f0(Class_0073d150 *object, Class_0072c
         if (all > 0 && best_all == 0) {
             best = building;
             best_all = all;
-            to.copy(building->field_28);
+            to.copy(building->field_24);
             least = weight(from, to, building, all, idle);
             continue;
         }
-        to.copy(building->field_28);
+        to.copy(building->field_24);
         int found = weight(from, to, building, all, idle);
         if (found < least) {
             least = found;

@@ -5,7 +5,7 @@
 #include "menu.h"
 
 // The null item the slots are cleared with
-extern "C" Class_0073c9f8 *const DAT_0073c9f4;
+static Class_0073c9f8 *const DAT_0073c9f4 = 0;
 
 extern "C" float DAT_00a3d2dc;          // the height a dialog's units are scaled by
 extern "C" float DAT_00a3d2e0;          // and the width

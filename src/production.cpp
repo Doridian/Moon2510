@@ -95,7 +95,7 @@ Class_00732cc0 *Class_00732cc0::FUN_004b92c0(Class_0072b6fc *unit)
     field_10 = 0;
     field_14 = 0;
     field_8 = unit->field_c;
-    field_18 = unit->field_b0;
+    field_18 = unit->field_a8;
     for (int i = 0; i < 4; i++) {
         Class_00730aec *part = (Class_00730aec *)unit->FUN_005463a0(i);
         if (part) {
@@ -248,12 +248,12 @@ Type_004b9770 *Type_004b9770::FUN_004b97c0(const Class_00732cc0 *record)
 
 int Class_0073832c::FUN_00550f10()
 {
-    if (field_70 == 2) {
+    if (field_68 == 2) {
         if (held(this))
             return held(this)->field_c;
-    } else if (field_78 & 1)
-        return field_7c;
-    else if (field_78 & 2) {
+    } else if (field_70 & 1)
+        return field_74;
+    else if (field_70 & 2) {
         if (held(this))
             return held(this)->field_c;
     }
@@ -262,20 +262,20 @@ int Class_0073832c::FUN_00550f10()
 
 int Class_0073832c::FUN_00550f50()
 {
-    if (field_70 == 2) {
+    if (field_68 == 2) {
         if (held(this) && held(held(this)))
             return held(held(this))->field_c;
-    } else if ((field_78 & 1) && (field_78 & 2))
-        return field_80;
-    else if (field_78 & 1) {
-        if (held(this) && held(held(this)) && field_7c != -1) {
-            const Type_00550230 *takes = values(field_7c);
+    } else if ((field_70 & 1) && (field_70 & 2))
+        return field_78;
+    else if (field_70 & 1) {
+        if (held(this) && held(held(this)) && field_74 != -1) {
+            const Type_00550230 *takes = values(field_74);
             const DWORD *fits = held(held(this))->field_10;
             if (FUN_0052c2c0(takes[16].word, fits[15]))
                 return held(held(this))->field_c;
         }
-    } else if (field_78 & 2)
-        return field_7c;
+    } else if (field_70 & 2)
+        return field_74;
     return -1;
 }
 

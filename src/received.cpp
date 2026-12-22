@@ -46,7 +46,7 @@ extern "C" unsigned __stdcall FUN_00475710(const Class_00732cc0 *record, int *we
 extern "C" void __stdcall FUN_00475970(unsigned kind, int weapon, int b, GUID *id, int first);
 
 // What the entries' slots are set to
-extern "C" Class_0073d150 *const DAT_00730f8c;
+static Class_0073d150 *const DAT_00730f8c = 0;
 
 // A part's player's number (0x5371e0), inline
 static inline int player_number(const Class_00733b90 *part)

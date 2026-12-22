@@ -428,7 +428,7 @@ int Class_0073619c::FUN_00535910(Class_0072dd94 *command)
 
 int Class_0073619c::FUN_00535940()
 {
-    return field_cb & 0x11;
+    return field_c3 & 0x11;
 }
 
 // Slot 347: whether it's carrying a command out
@@ -765,17 +765,17 @@ int Class_0073619c::FUN_00536db0()
 
 int Class_0073619c::FUN_00536e30(int x, int y)
 {
-    return FUN_00537650(FUN_00537630((field_28.field_0 >> 8) - x),
-                        FUN_00537630((field_28.field_2 >> 8) - y));
+    return FUN_00537650(FUN_00537630((high_byte(field_24.field_0)) - x),
+                        FUN_00537630((high_byte(field_24.field_2)) - y));
 }
 
 // The base's small ones the natives call
 
 void Class_00730aec::FUN_00536f20(Type_004127b0 *position)
 {
-    position->field_0 = field_28.field_0;
-    position->field_2 = field_28.field_2;
-    position->field_4 = field_28.field_4;
+    position->field_0 = field_24.field_0;
+    position->field_2 = field_24.field_2;
+    position->field_4 = field_24.field_4;
 }
 
 int Class_00730aec::FUN_00536f50()
@@ -805,5 +805,5 @@ int Class_0072c744::FUN_005374f0()
 
 BYTE *Class_00730aec::FUN_00537540()
 {
-    return &field_2e;
+    return &field_2a;
 }

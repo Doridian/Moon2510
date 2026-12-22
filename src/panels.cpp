@@ -23,7 +23,7 @@ extern "C" float DAT_00a3d2dc;          // and down
 extern "C" int DAT_00a3d2f0;            // how many looks there are
 extern "C" Class_0073b1bc *DAT_00a3d208;    // the main menu's page, held, or 0
 extern "C" Class_0073b1bc *DAT_00a3d228;    // the dialog on it, held, or 0
-extern "C" Class_0073b1bc *const DAT_0073c734;  // the null one
+static Class_0073b1bc *const DAT_0073c734 = 0;  // the null one
 extern "C" int DAT_00a3d1b8;            // the ticks until the menu's music starts, or 0
 extern "C" int DAT_00746584;            // whether the controls have tips
 extern "C" Class_0073b1bc *DAT_00a3d210;    // the window the bar goes above

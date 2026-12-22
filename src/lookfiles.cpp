@@ -260,7 +260,7 @@ extern "C" int __stdcall FUN_0065d500(const char *file)
 extern "C" Sound *__stdcall FUN_006762a0(const char *name);     // a sound, a reference held
 
 // No sound
-extern "C" Sound *const DAT_0073c82c;
+static Sound *const DAT_0073c82c = 0;
 
 // A look as it's made: no states
 __forceinline Class_0073c898 *make_look()

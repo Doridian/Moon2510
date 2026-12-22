@@ -130,8 +130,8 @@ extern "C" void __stdcall FUN_004d0920(Class_0073a940 *level, WORD players, int 
                     while (List<ByDestructor>::next_live(DAT_009cc8b8[cell], i)) {
                         Class_00730aec *object = ((Class_00730aec *)
                             DAT_009cc8b8[cell]->field_4[i])->FUN_004775a0();
-                        Type_004127b0 position(object->field_28.field_0, object->field_28.field_2,
-                                               object->field_28.field_4);
+                        Type_004127b0 position(object->field_24.field_0, object->field_24.field_2,
+                                               object->field_24.field_4);
                         if (is_for(object, players)
                             && position.field_4 >> 13 == layer
                             && length(magnitude((position.field_0 >> 8) - x),
@@ -189,8 +189,8 @@ extern "C" void __stdcall FUN_004d0ef0(Class_0073a940 *level, WORD players, int 
                     while (List<ByDestructor>::next_live(DAT_009cc8b8[cell], i)) {
                         Class_00730aec *object = ((Class_00730aec *)
                             DAT_009cc8b8[cell]->field_4[i])->FUN_004775a0();
-                        Type_004127b0 position(object->field_28.field_0, object->field_28.field_2,
-                                               object->field_28.field_4);
+                        Type_004127b0 position(object->field_24.field_0, object->field_24.field_2,
+                                               object->field_24.field_4);
                         if (is_for(object, players)
                             && position.field_4 >> 13 == layer
                             && length(magnitude((position.field_0 >> 8) - x),

@@ -327,8 +327,8 @@ Class_0072c744 *Class_0072b6fc::FUN_00413240(int kind)
     start(best, FUN_00412f80(kind));
     if (best) {
         add(DAT_0075a040, best);
-        at.FUN_00413220(&best->field_28);
-        int most = far_apart(field_28, at);
+        at.FUN_00413220(&best->field_24);
+        int most = far_apart(field_24, at);
         most += most / 2;
         Class_0072bcd4 **buildings = FUN_00477690()->FUN_004cb610();
         int i = -1;
@@ -338,10 +338,10 @@ Class_0072c744 *Class_0072b6fc::FUN_00413240(int kind)
                 continue;
             if (best->field_114 && !building->field_114)
                 continue;
-            at.field_0 = building->field_28.field_0;
-            at.field_2 = building->field_28.field_2;
-            at.field_4 = building->field_28.field_4;
-            if (far_apart(field_28, at) <= most)
+            at.field_0 = building->field_24.field_0;
+            at.field_2 = building->field_24.field_2;
+            at.field_4 = building->field_24.field_4;
+            if (far_apart(field_24, at) <= most)
                 add(DAT_0075a040, building);
         }
         int turn = FUN_00477690()->field_284++;

@@ -739,28 +739,28 @@ int Class_0073a9fc::FUN_0056f5c0()
                 int index = -1;
                 while (List<ByDeleting>::next_live(*cell, index)) {
                     Class_007372b8 *unit = (Class_007372b8 *)(*cell)->field_4[index];
-                    if ((unit->FUN_00404110() & 0x401) == 0x401 || unit->field_38
-                        || unit->field_28.layer())
+                    if ((unit->FUN_00404110() & 0x401) == 0x401 || unit->field_30
+                        || unit->field_24.layer())
                         continue;
                     some = 1;
-                    if (unit->field_68 + step > most)
-                        unit->field_68 = most;
+                    if (unit->field_60 + step > most)
+                        unit->field_60 = most;
                     else
-                        unit->field_68 += step;
+                        unit->field_60 += step;
                 }
             } else {
                 int index = -1;
                 while (List<ByDestructor>::next_live(*cell, index)) {
                     Class_007372b8 *unit = (Class_007372b8 *)(*cell)->field_4[index];
-                    if ((unit->FUN_00404110() & 0x401) == 0x401 || unit->field_38
-                        || unit->field_28.layer())
+                    if ((unit->FUN_00404110() & 0x401) == 0x401 || unit->field_30
+                        || unit->field_24.layer())
                         continue;
-                    int cover = unit->field_68;
+                    int cover = unit->field_60;
                     if (cover > 3) {
                         some = 1;
-                        unit->field_68 = cover - 3;
+                        unit->field_60 = cover - 3;
                     } else
-                        unit->field_68 = 0;
+                        unit->field_60 = 0;
                 }
             }
         }

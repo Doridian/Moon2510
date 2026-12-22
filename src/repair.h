@@ -39,9 +39,9 @@ public:
     int FUN_0052e800(int heading);      // turned to one: 1 once it's there
     void FUN_0052e850();                // it turns back to its middle
 
-    int field_70;                       // how many frames are left
-    signed char field_74;               // 1 or -1: which way they go
-    BYTE field_75;                      // bit 0: it turns back
+    int field_68;                       // how many frames are left
+    signed char field_6c;               // 1 or -1: which way they go
+    BYTE field_6d;                      // bit 0: it turns back
 };
 
 // A vehicle with one (0x1c0 bytes; constructor 0x52e880): the actions 19 to

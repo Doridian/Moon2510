@@ -1033,7 +1033,7 @@ static __forceinline void set_window(T *&slot, T *window)
 }
 
 // The null object the interface's slots are set to: 0, in .rdata
-extern "C" Class_0073d150 *const DAT_00730f8c;
+static Class_0073d150 *const DAT_00730f8c = 0;
 
 template <class T>
 static __forceinline void clear_window(T *&slot)

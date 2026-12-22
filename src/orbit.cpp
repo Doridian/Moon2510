@@ -17,7 +17,7 @@
 
 extern "C" WORD DAT_0099c8b8[256][256];     // the ground's height, by tile
 extern "C" Class_0073a940 *DAT_00767abc;    // the level whose part is in turn
-extern "C" Class_0073d150 *const DAT_00730a14;      // no object
+static Class_0073d150 *const DAT_00730a14 = 0;      // no object
 
 static __forceinline void destruct_elements(Type_0046b560 *elements, int count)
 {
@@ -84,7 +84,7 @@ Type_0046b560 *Type_0046b560::FUN_0046b560(Class_0072dd94 *command, Class_00733b
         Class_007398f0 *vehicle =
             (Class_007398f0 *)FUN_00475550(command->field_1c, part, 1);
         const DWORD *values = vehicle->field_10;
-        if (vehicle->field_5c)
+        if (vehicle->field_54)
             field_10 = 1;
         else
             field_10 = 3;

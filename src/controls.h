@@ -8,7 +8,7 @@
 #include "widgets.h"
 
 // The null windows' slots are cleared with
-extern "C" Class_0073c8d0 *const DAT_0073b1b8;
+static Class_0073c8d0 *const DAT_0073b1b8 = 0;
 
 __forceinline int magnitude(int value)
 {

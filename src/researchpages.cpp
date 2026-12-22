@@ -412,7 +412,7 @@ extern "C" void __stdcall FUN_00510e00(int state, Type_006fe590 *out)
 // --- made, and its lines ----------------------------------------------------------
 
 extern "C" int DAT_00780bd0;            // the space around a line's controls
-extern "C" Class_0073d150 *const DAT_00733cb0;  // 0, in .rdata
+static Class_0073d150 *const DAT_00733cb0 = 0;  // 0, in .rdata
 extern "C" BYTE DAT_00780be4;
 
 // How high a line is, with that space (__stdcall)

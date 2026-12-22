@@ -66,28 +66,28 @@ public:
 
     __forceinline void finish()
     {
-        field_80 = 3;
-        field_7c &= ~3;
-        field_84 = 100000;
-        field_88 = 100000;
+        field_78 = 3;
+        field_74 &= ~3;
+        field_7c = 100000;
+        field_80 = 100000;
     }
 
-    Type_00545c30 *field_78;            // its puffs, the last first
-    BYTE field_7c;                      // bits: 1 state 2 leads to 0, 2 to 4 (which lasts),
+    Type_00545c30 *field_70;            // its puffs, the last first
+    BYTE field_74;                      // bits: 1 state 2 leads to 0, 2 to 4 (which lasts),
                                         // 4 its puffs stay where they are, 8 it goes with
                                         // what it follows, 0x10 and turns with it, 0x20
                                         // seen by those who see that
-    int field_80;                       // its state
-    int field_84;                       // the ticks left in it
-    int field_88;                       // the ticks to the next puff
-    Type_004127b0 field_8c;             // where the last was left
-    Class_00730aec *field_94;           // what it follows, held
-    int field_98;                       // which of the meshes the last had
-    Type_004127b0 field_9c;             // where what it follows was
-    BYTE field_a2;                      // the angle from that to it, less that one's heading
-    WORD field_a4;                      // how far that is, and
-    WORD field_a6;                      // how much higher it is
-    Class_0073ae94 *field_a8[3];        // the puffs' meshes, held
+    int field_78;                       // its state
+    int field_7c;                       // the ticks left in it
+    int field_80;                       // the ticks to the next puff
+    Type_004127b0 field_84;             // where the last was left
+    Class_00730aec *field_8c;           // what it follows, held
+    int field_90;                       // which of the meshes the last had
+    Type_004127b0 field_94;             // where what it follows was
+    BYTE field_9a;                      // the angle from that to it, less that one's heading
+    WORD field_9c;                      // how far that is, and
+    WORD field_9e;                      // how much higher it is
+    Class_0073ae94 *field_a0[3];        // the puffs' meshes, held
 };
 
 // A unit (0xf4 bytes, kind 0x80101) shown at its tile as 0x50 (0x547ad0)
@@ -144,8 +144,8 @@ public:
     int FUN_004bfe60(const Type_004127b0 *place, int on, int *facing, int *height);
     int FUN_004bfb40(Type_004127b0 *place, int on, int *facing);    // where one goes to (0x45bc10)
 
-    BYTE field_70;                      // 0xff at first
-    BYTE unknown_71[3];
+    BYTE field_68;                      // 0xff at first
+    BYTE unknown_69[3];
 };
 
 // One that looks every 11 ticks for something on its tile (0x78 bytes, kind
@@ -168,8 +168,8 @@ public:
                                         // something is there, held: on the ground, and on
                                         // the tile or within 0xc0 of this one
 
-    BYTE field_74;                      // the ticks to the next look
-    BYTE unknown_75[3];
+    BYTE field_6c;                      // the ticks to the next look
+    BYTE unknown_6d[3];
 };
 
 // A weapon turned into another (0x88 bytes, kind 0x1002): in the weapon's
@@ -192,12 +192,12 @@ public:
     void FUN_00551080(Class_00730aec *part, Type_004127b0 *position);   // slot 31: what
                                         // it's on
 
-    int field_70;                       // its state; -1 at first
-    int field_74;                       // its place on the unit
-    unsigned field_78;                  // what changes: 1 the weapon, 2 the one on it
-    int field_7c;                       // the new weapon's entry, or -1
-    int field_80;                       // and the one's on it
-    int field_84;                       // the ticks in state 1: the two's values 0x14
+    int field_68;                       // its state; -1 at first
+    int field_6c;                       // its place on the unit
+    unsigned field_70;                  // what changes: 1 the weapon, 2 the one on it
+    int field_74;                       // the new weapon's entry, or -1
+    int field_78;                       // and the one's on it
+    int field_7c;                       // the ticks in state 1: the two's values 0x14
 };
 
 #endif

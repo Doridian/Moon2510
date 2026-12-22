@@ -18,7 +18,7 @@
 #include "index.h"
 
 // The null objects the game stores in a slot it clears: 0, in .rdata
-extern "C" Class_0073d150 *const DAT_00730a14;
+static Class_0073d150 *const DAT_00730a14 = 0;
 
 
 // Ticks a second (20)
@@ -756,8 +756,8 @@ int Class_00730a1c::FUN_00473090(Class_0072c744 *building)
             Type_004127b0 position;
             int a;
             building->FUN_00434600(&position, &a);
-            if (((field_170->field_28.field_0 ^ position.field_0) & ~0xff) == 0
-                && ((field_170->field_28.field_2 ^ position.field_2) & ~0xff) == 0)
+            if (((field_170->field_24.field_0 ^ position.field_0) & ~0xff) == 0
+                && ((field_170->field_24.field_2 ^ position.field_2) & ~0xff) == 0)
                 return 1;
         }
     }
@@ -981,9 +981,9 @@ int Class_00730a1c::FUN_00473190(Class_0072c744 *building)
         int time;
         Class_007398f0 *transport = field_170;
         if (transport->field_110 == 1)
-            return (transport->field_28.field_4 - transport->field_f4.field_4)
+            return (transport->field_24.field_4 - transport->field_f4.field_4)
                    / transport->field_10[0x7c / 4];
-        int ground = DAT_0099c8b8[building->field_28.field_2 >> 8][building->field_28.field_0 >> 8];
+        int ground = DAT_0099c8b8[high_byte(building->field_24.field_2)][high_byte(building->field_24.field_0)];
         if (ground + 0x1000 >= 0x1f00)
             time = (0x1f00 - transport->field_10[0x88 / 4] - ground)
                    / transport->field_10[0x7c / 4];
@@ -992,7 +992,7 @@ int Class_00730a1c::FUN_00473190(Class_0072c744 *building)
         if (transport->field_110 == 0)
             time += transport->field_114;
         else {
-            time += (transport->field_f4.field_4 - transport->field_28.field_4)
+            time += (transport->field_f4.field_4 - transport->field_24.field_4)
                     / transport->field_10[0x7c / 4];
             Class_00733b90 *to = building->FUN_00477690();
             Class_00733b90 *from = transport->FUN_00477690();

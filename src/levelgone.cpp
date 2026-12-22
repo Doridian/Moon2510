@@ -10,7 +10,7 @@
 #include "lists.h"
 #include "arrays.h"
 
-extern "C" Class_0073d150 *const DAT_00730a14;      // no object
+static Class_0073d150 *const DAT_00730a14 = 0;      // no object
 
 static __forceinline Class_00733b90 *part_of(Class_0073d150 *object)
 {

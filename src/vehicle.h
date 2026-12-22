@@ -106,8 +106,9 @@ extern "C" unsigned __int64 __stdcall FUN_00564e10(int x, int y, int layer, int 
 // tools/vtable.py (00732688 0073619c).
 class Class_00732688 : public Class_0073619c {
 public:
-    virtual int FUN_004a7da0_s368();
     virtual void FUN_004b32c0(Type_004127b0 *position, BYTE *facing, Class_00733b90 *part);
+    virtual int LS_004b3bc0(Type_004127b0 *position, BYTE *facing);    // put at a position
+                                        // in the air
     virtual int FUN_004b2d20(const Type_004127b0 *position);
 
     // Its own functions in the base's slots
@@ -193,6 +194,7 @@ public:
     void FUN_004b5870(int a);           // 343
     void FUN_004a9160(int *cursors);    // 350: what a click on each kind of thing does
     void FUN_004a7db0();                // 355
+    void LS_004b3d40();                 // 363; the first game's is empty
     void FUN_004a7e20(Class_00733b90 *part, int b);     // 360, ChangePlayer
     void FUN_004a8980();                // 365: the action asked for taken up
     void FUN_004a8f40();                // 366: stopped, as its script is
@@ -251,9 +253,9 @@ public:
     void FUN_004b34c0(Class_0073d150 **slot, int a, int b, int c, int d, int e);
 
     // Its tile
-    int tile_x() { return field_28.field_0 >> 8; }
-    int tile_y() { return field_28.field_2 >> 8; }
-    int layer() { return field_28.field_4 >> 13; }
+    int tile_x() { return high_byte(field_24.field_0); }
+    int tile_y() { return high_byte(field_24.field_2); }
+    int layer() { return field_24.field_4 >> 13; }
     // Whether it flies and is down: not moving, and no route
     int is_down()
     {
@@ -370,10 +372,10 @@ public:
     {
         if (field_10[0xe0 / 4] > field_10[0xdc / 4]) {
             field_1a8 = 1;
-            field_1a4 = field_10[0xe0 / 4] - field_3c[2];
+            field_1a4 = field_10[0xe0 / 4] - field_34[2];
         } else {
             field_1a8 = -1;
-            field_1a4 = field_3c[2] - field_10[0xe0 / 4];
+            field_1a4 = field_34[2] - field_10[0xe0 / 4];
         }
     }
 

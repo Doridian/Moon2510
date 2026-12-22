@@ -98,7 +98,7 @@ int __stdcall FUN_00440460(int x, int y, int side)
             Class_00733060 *part = 0;
             FUN_00549510(x, y, 0, &part);
             if (part) {
-                int height = part->field_28.field_4;
+                int height = part->field_24.field_4;
                 int next, next_height;
                 int to_x, to_y;
                 switch (side) {
@@ -139,7 +139,7 @@ int __stdcall FUN_00440460(int x, int y, int side)
                     FUN_00549510(to_x, to_y, 0, &part);
                     if (!part)
                         return 0;
-                    if (part->field_28.field_4 == height) {
+                    if (part->field_24.field_4 == height) {
                         let_go(part);
                         return 1;
                     }
@@ -431,7 +431,7 @@ int __stdcall FUN_00441370(Type_0042cb30 from, Type_0042cb30 to, Class_0072cd10 
         FUN_00549510(first->field_0, first->field_2, 0, &part);
         if (!part)
             return 0;
-        other = first_height = part->field_28.field_4;
+        other = first_height = part->field_24.field_4;
         let_go(part);
     } else {
         on_bridge = 0;
@@ -463,7 +463,7 @@ int __stdcall FUN_00441370(Type_0042cb30 from, Type_0042cb30 to, Class_0072cd10 
             } else {
                 Class_00733060 *part = 0;
                 FUN_00549510(point->field_0, point->field_2, 0, &part);
-                if (!part || part->field_28.field_4 != height) {
+                if (!part || part->field_24.field_4 != height) {
                     stopped = 1;
                     list->field_4[i].field_4 = 0;
                 } else {
