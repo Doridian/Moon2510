@@ -441,7 +441,10 @@ public:
     void FUN_0041f170();                // what it lacks or has over shared among those of kind
                                         // 4 it supplies, or some of the others let go
     int FUN_0041f9e0(int amount);
-    int FUN_0041fbb0();                 // a source found: whether it's on
+    int FUN_0041fbb0(int unless_on);    // a source found, unless told not to when it's on:
+                                        // whether it's on
+    int find_source();
+    void lose_source();
     void FUN_0041fef0(Class_0072c744 *building);    // one it now supplies
     void FUN_004200e0(Class_0072c744 *source);      // another source takes it, and those it
                                         // supplied
