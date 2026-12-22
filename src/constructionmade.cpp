@@ -393,7 +393,8 @@ void Class_00734658::FUN_004f95f0(Class_0072c744 *building, int added)
     old.field_4 = field_1b0.field_4;
     old.field_8 = field_1b0.field_8;
     memcpy(old.field_18, field_1b0.field_18, sizeof old.field_18);
-    old.field_68.ref(&field_1b0.field_68);
+    old.field_68.field_0 = field_1b0.field_68.field_0;
+    old.field_68.field_0->field_0++;
     old.field_6c = field_1b0.field_6c;
     FUN_00502ef0(DAT_00780e0c);
     int changed = 0;
