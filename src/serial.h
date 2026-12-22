@@ -36,4 +36,7 @@ extern "C" Class_0073d150 *__stdcall FUN_006fff30(unsigned kind);
 // A string read (src/strings.cpp)
 extern "C" Class_0073d078 *__stdcall FUN_006ff0e0(Class_0073d078 *stream, Type_006fe590 *string);
 
+// Whether the save being read is of this version or later (src/setup.cpp)
+extern "C" int __stdcall FUN_00464ae0(int major, int minor);
+
 #endif

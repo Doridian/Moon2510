@@ -2,10 +2,17 @@
 // of all of them at once, their places, and what the script natives ask of
 // the list through the base's slots.
 #include <windows.h>
-#include "unit.h"
+#include <string.h>
+#include "vehicle.h"
+#include "unitbase.h"
+#include "array.h"
 #include "player.h"
+#include "part.h"
+#include "ai.h"
+#include "command.h"
 #include "script.h"
 #include "index.h"
+#include "serial.h"
 
 // The null object the lists store in a slot they clear: 0, in .rdata
 extern "C" Class_0073d150 *const DAT_00733590;
@@ -14,10 +21,241 @@ extern "C" Class_0073d150 *const DAT_00733590;
 extern "C" const GUID DAT_00748dd8;
 extern "C" const GUID DAT_00748e78;
 
+// A script told (handler 0) and its block given back
+static __forceinline void end_script(Type_006ce670 *script)
+{
+    if (script) {
+        script->FUN_006ce200();
+        FUN_0071e2bc(script);
+    }
+}
+
 // What 0x4c5400 gives, kept until the next
 extern "C" int DAT_0076cee0[7];
 
+// What's known of a command's type (src/command.cpp)
+extern "C" Type_004589d0 *__stdcall FUN_00458a60(int type);
+
+// The list's elements: a unit, held, and its place
+
+Type_004c25a0 *Type_004c25a0::FUN_004c71f0(const Type_004c25a0 *other)
+{
+    *this = *other;
+    return this;
+}
+
+// MFC's DestructElements for them: each one's unit let go of
+inline void destruct_elements(Type_004c25a0 *elements, int count)
+{
+    for (; count--; elements++)
+        elements->~Type_004c25a0();
+}
+
+// The same, where the game calls the holder's destructor (0x404820), which
+// is the element's
+static __forceinline void destroy(Type_004c25a0 *elements, int count)
+{
+    for (; count--; elements++)
+        ((Type_00404820 *)elements)->FUN_00404820(0);
+}
+
+// MFC's RemoveAt with a count of one
+static __forceinline void remove_at(Class_00733b48 *array, int index)
+{
+    int move = array->field_8 - (index + 1);
+    destruct_elements(&array->field_4[index], 1);
+    if (move)
+        memcpy((void *)&array->field_4[index], (void *)&array->field_4[index + 1],
+               move * sizeof *array->field_4);
+    array->field_8--;
+}
+
+__forceinline void Class_00733b48::add(const Type_004c25a0 &element)
+{
+    int index = field_8;
+    FUN_004c6eb0(index + 1, -1, 1);
+    field_4[index].FUN_004c71f0(&element);
+}
+
+void Class_00733b48::FUN_004c6eb0(int size, int grow, int release)
+{
+    array_set_size_step(this, size, grow, release);
+}
+
+Class_00733b48 *Class_00733b48::FUN_004c7160(unsigned flags)
+{
+    set_vftable(this, &Class_00733b58::vftable);
+    if (field_4) {
+        destruct_elements(field_4, field_8);
+        FUN_0071e2bc(field_4);
+        field_4 = 0;
+    }
+    set_vftable(this, &Class_0072b394::vftable);
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
+int Class_00733b48::FUN_004c6bf0(Class_0073d078 *stream)
+{
+    int count = 0;
+    int grow = 0;
+    read_value(stream, count);
+    read_value(stream, grow);
+    if (grow != -1)
+        field_10 = grow;
+    if (field_4) {
+        destroy(field_4, field_8);
+        FUN_0071e2bc(field_4);
+        field_4 = 0;
+    }
+    field_8 = field_c = 0;
+    for (int i = 0; i < count; ++i) {
+        Type_004c25a0 element;
+        stream->FUN_006ef240((Class_0073d150 **)&element.field_0);
+        if (!element.field_4.FUN_006ff990(stream))
+            stream->field_8 = 2;
+        read_value(stream, element.field_c);
+        read_value(stream, element.field_10);
+        read_value(stream, element.field_14);
+        int index = field_8;
+        FUN_004c6eb0(index + 1, -1, 1);
+        field_4[index] = element;
+    }
+    return 1;
+}
+
+int Class_00733b48::FUN_004c6dc0(Class_0073d078 *stream)
+{
+    write_value(stream, field_8);
+    write_value(stream, field_10);
+    for (int i = 0; i < field_8; ++i) {
+        Type_004c25a0 *element = &field_4[i];
+        stream->FUN_006ef0b0(element->field_0);
+        if (!((Type_004127b0 *)&element->field_4)->FUN_006ff930(stream))
+            stream->field_8 = 2;
+        write_value(stream, element->field_c);
+        write_value(stream, element->field_10);
+        write_value(stream, element->field_14);
+    }
+    return 1;
+}
+
 // Made and let go of
+
+Class_00733594 *Class_00733594::FUN_004c12d0()
+{
+    FUN_0040bb80();
+    set_vftable(&field_114, &Class_00733b48::vftable);
+    field_114.field_4 = 0;
+    field_114.field_10 = 0;
+    field_114.field_c = 0;
+    field_114.field_8 = 0;
+    field_150 = 0;
+    field_130 = 0;
+    field_138 = field_13c = field_140 = field_144 = field_148 = field_14c = 0;
+    field_f4 = 0;
+    set_vftable(this, &vftable);
+    field_154 = 8;
+    field_128 = -1;
+    field_158 = -1;
+    return this;
+}
+
+Class_00733594 *Class_00733594::FUN_004c1360(unsigned flags)
+{
+    FUN_004c1390();
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
+void Class_00733594::FUN_004c1390()
+{
+    set_vftable(this, &vftable);
+    while (field_114.size())
+        FUN_004c25a0(field_114[0].field_0, 1, 0, 0);
+    Class_0072b6fc::FUN_0040c3d0();
+    if (field_f4) {
+        FUN_006ce230(field_f4, 4);
+        end_script(field_f4);
+        field_f4 = 0;
+    }
+    let_go(field_150);
+    set_vftable(&field_114, &Class_00733b58::vftable);
+    if (field_114.field_4) {
+        destruct_elements(field_114.field_4, field_114.size());
+        FUN_0071e2bc(field_114.field_4);
+        field_114.field_4 = 0;
+    }
+    set_vftable(&field_114, &Class_0072b394::vftable);
+    FUN_0040beb0();
+}
+
+int Class_00733594::FUN_004c1c00(Class_0073d078 *stream)
+{
+    if (!FUN_0040c7b0(stream))
+        return 0;
+    Type_006ce670_0 owner;
+    owner.unit = this;
+    if (!FUN_006ce550(stream, &field_f4, owner))
+        return 0;
+    if (!field_114.FUN_004c6bf0(stream))
+        stream->field_8 = 2;
+    read_value(stream, field_128);
+    read_value(stream, field_130);
+    read_value(stream, field_138);
+    read_value(stream, field_13c);
+    read_value(stream, field_140);
+    read_value(stream, field_144);
+    read_value(stream, field_148);
+    read_value(stream, field_14c);
+    read_value(stream, field_154);
+    let_go(field_150);
+    field_150 = 0;
+    stream->FUN_006ef240((Class_0073d150 **)&field_150);
+    read_value(stream, field_f8[0]);
+    read_value(stream, field_f8[1]);
+    read_value(stream, field_f8[2]);
+    read_value(stream, field_f8[3]);
+    read_value(stream, field_f8[4]);
+    read_value(stream, field_f8[5]);
+    read_value(stream, field_f8[6]);
+    if (FUN_00464ae0(0, 14))
+        read_value(stream, field_158);
+    else
+        field_158 = -1;
+    return 1;
+}
+
+int Class_00733594::FUN_004c1e00(Class_0073d078 *stream)
+{
+    if (!FUN_0040cba0(stream))
+        return 0;
+    if (!FUN_006ce5e0(stream, field_f4))
+        return 0;
+    if (!field_114.FUN_004c6dc0(stream))
+        stream->field_8 = 2;
+    write_value(stream, field_128);
+    write_value(stream, field_130);
+    write_value(stream, field_138);
+    write_value(stream, field_13c);
+    write_value(stream, field_140);
+    write_value(stream, field_144);
+    write_value(stream, field_148);
+    write_value(stream, field_14c);
+    write_value(stream, field_154);
+    stream->FUN_006ef0b0(field_150);
+    write_value(stream, field_f8[0]);
+    write_value(stream, field_f8[1]);
+    write_value(stream, field_f8[2]);
+    write_value(stream, field_f8[3]);
+    write_value(stream, field_f8[4]);
+    write_value(stream, field_f8[5]);
+    write_value(stream, field_f8[6]);
+    write_value(stream, field_158);
+    return 1;
+}
 
 int Class_00733594::FUN_004c1520(int entry, int a)
 {
@@ -56,6 +294,46 @@ void Class_00733594::FUN_004c1820(int which)
     }
 }
 
+// The script: another, by its file's id, if it's one for the list. The old
+// one is told (handler 4) and let go of, the new one started (handler 3).
+
+static __forceinline int same_id(const GUID &a, const GUID &b)
+{
+    return !memcmp(&a, &b, sizeof a);
+}
+
+static __forceinline GUID id_of(Type_006ce670 *script)
+{
+    return script->field_8.field_0->field_c8;
+}
+
+int Class_00733594::FUN_004c1880(GUID id)
+{
+    if (!same_id(id, DAT_0073ded8)) {
+        if (field_f4 && same_id(id, id_of(field_f4)))
+            return 1;
+        if (FUN_00476460(this, id)) {
+            if (field_f4) {
+                FUN_006ce230(field_f4, 4);
+                end_script(field_f4);
+            }
+            Class_0073ceec *script = FUN_006cf5b0(id);
+            field_f4 = 0;
+            if (script) {
+                Type_006ce670_0 owner;
+                owner.unit = this;
+                field_f4 = FUN_006ce670(script, owner);
+                FUN_006ce230(field_f4, 3);
+            }
+            FUN_004157b0();
+            if (script)
+                script->FUN_006cef40();
+            return 1;
+        }
+    }
+    return 0;
+}
+
 void Class_00733594::FUN_004c19a0(GUID *id)
 {
     if (field_f4)
@@ -75,13 +353,553 @@ void Class_00733594::FUN_004c1a00()
     FUN_0040c3d0();
 }
 
+// As a level goes: its units there, a command for something there, and the
+// script's told
+void Class_00733594::FUN_004c1a40(Class_0073a940 *level)
+{
+    FUN_0040c510(level);
+    int count = field_114.field_8;
+    for (int i = 0; i < count;) {
+        if (field_114.field_4[i].field_0
+            && field_114.field_4[i].field_0->FUN_00477690()->FUN_004c82b0() == level) {
+            FUN_004c25a0(field_114.field_4[i].field_0, 1, 0, 0);
+            --count;
+        } else {
+            ++i;
+        }
+    }
+    if (field_150 && field_150->field_24
+        && ((Class_00730aec *)field_150->field_24)->FUN_00477690()
+        && ((Class_00730aec *)field_150->field_24)->FUN_00477690()->FUN_004c82b0() == level)
+        clear(field_150, DAT_00733590);
+    if (field_f4)
+        FUN_006ce230(field_f4, 4);
+}
+
+// Given to another player, with its units: taken out of the one's lists and
+// put in the other's
+void Class_00733594::FUN_004c1b40(Class_00733b90 *part, int b)
+{
+    int i;
+    FUN_00477690()->FUN_004cd620(this);
+    for (i = 0; i < field_114.size(); ++i) {
+        field_114[i].field_0->FUN_0040df50(0);
+        field_114[i].field_0->ChangePlayer(part, b);
+    }
+    FUN_00410030(part, b);
+    for (i = 0; i < field_114.size(); ++i)
+        field_114[i].field_0->FUN_0040df50(this);
+    FUN_00477690()->FUN_004cd3a0(this);
+}
+
+// The commands of types 5 to 0x7c are the script's, as a unit's are
+// (0x5359e0): whether it has a handler for it
+int Class_00733594::FUN_004c2020(Class_0072dd94 *command)
+{
+    field_154 &= 0x7fffffff;
+    if (!command || command->field_c < 5 || command->field_c > 0x7c)
+        return 0;
+    Class_0073d150 *old = field_150;
+    field_150 = command;
+    if (field_150)
+        ++field_150->field_8;
+    release(old);
+    Type_004589d0 *entry = FUN_00458a60(command->field_c);
+    if (!entry)
+        return 0;
+    int taken = 0;
+    if (field_f4) {
+        switch (entry->field_6) {
+        case 0:
+            taken = FUN_006ce230(field_f4, command->field_c);
+            break;
+        case 1:
+            taken = FUN_006ce280(field_f4, command->field_c, (signed char)command->field_10[0]);
+            FUN_004157b0();
+            break;
+        case 2:
+            taken = FUN_006ce280(field_f4, command->field_c, command->field_10[0]);
+            FUN_004157b0();
+            break;
+        case 3:
+            taken = FUN_006ce280(field_f4, command->field_c, (int)command->field_24);
+            break;
+        case 4:
+            taken = FUN_006ce2c0(field_f4, command->field_c, command->field_10[0],
+                                 command->field_10[1], command->field_10[2]);
+            break;
+        case 5:
+            taken = FUN_006ce300(field_f4, command->field_c, command->field_10[0],
+                                 command->field_10[1], command->field_10[2],
+                                 command->field_10[3], command->field_1c);
+            break;
+        case 6:
+            taken = FUN_006ce350(field_f4, command->field_c, command->field_10[0],
+                                 command->field_10[1], command->field_10[2],
+                                 command->field_10[3], command->field_10[4],
+                                 command->field_10[5]);
+            break;
+        default:
+            taken = 0;
+        }
+    }
+    if (!taken) {
+        Class_0072b6fc::FUN_0040e4b0(field_150, 0);
+        clear(field_150, DAT_00733590);
+    }
+    return taken;
+}
+
+// Its messages, in the voice of its first unit, by that one's hit points: 0
+// above two thirds, 1 above a third, 2
+
+void Class_00733594::FUN_004c2250(int message)
+{
+    if (FUN_00477690()->FUN_004c8260() && field_114.size()) {
+        WORD hp = field_114[0].field_0->GetHP();
+        WORD most = field_114[0].field_0->FUN_005463b0_s49();
+        FUN_00477690()->FUN_004cb390(
+            field_114[0].field_0->field_9c, message,
+            hp > most * 2 / 3 ? 0 : (hp <= most / 3) + 1);
+    }
+}
+
+void Class_00733594::FUN_004c2310(int message, const Type_004127b0 *position)
+{
+    if (FUN_00477690()->FUN_004c8260() && field_114.size()) {
+        WORD hp = field_114[0].field_0->GetHP();
+        WORD most = field_114[0].field_0->FUN_005463b0_s49();
+        FUN_00477690()->FUN_004cb3d0(
+            field_114[0].field_0->field_9c, message, position,
+            hp > most * 2 / 3 ? 0 : (hp <= most / 3) + 1);
+    }
+}
+
+static __forceinline void swap(Type_004c25a0 &a, Type_004c25a0 &b)
+{
+    Type_004c25a0 old(a);
+    a = b;
+    b = old;
+}
+
+// Another made the first: the places from its own, and the two swapped
+void Class_00733594::FUN_004c23d0(int index)
+{
+    if (index) {
+        int x = field_114.field_4[index].field_4.field_0 - field_114.field_4[0].field_4.field_0;
+        int y = field_114.field_4[index].field_4.field_2 - field_114.field_4[0].field_4.field_2;
+        for (int i = 0; i < field_114.field_8; ++i) {
+            field_114.field_4[i].field_4.field_0 -= x;
+            field_114.field_4[i].field_4.field_2 -= y;
+        }
+        swap(field_114.field_4[0], field_114.field_4[index]);
+    }
+}
+
+// A unit let go of. One that moves is only marked (if asked), unless it's
+// forced; with none left in the mission's own level, the list isn't live any
+// more, and its player told.
+int Class_00733594::FUN_004c25a0(Class_0073d150 *unit, int force, int told, int mark)
+{
+    int i;
+    if (!force && ((Class_0072b6fc *)unit)->IsMoving()) {
+        if (mark) {
+            for (i = 0; i < field_114.size(); ++i) {
+                if (field_114[i].field_0 == unit) {
+                    field_114[i].field_14 |= 0x40;
+                    return 0;
+                }
+            }
+        }
+        return 0;
+    }
+    field_28.copy(field_114[0].field_0->field_28);
+    for (i = 0; i < field_114.size(); ++i) {
+        if (field_114[i].field_0 == unit) {
+            unit->field_4 &= ~0x400000;
+            ((Class_0072b6fc *)unit)->FUN_0040df00(0, 0);
+            if (i == 0 && field_114.size() > 1) {
+                FUN_004c23d0(1);
+                remove_at(&field_114, 1);
+            } else {
+                remove_at(&field_114, i);
+            }
+            if (FUN_0049bd90_s295())
+                ((Class_0072b6fc *)unit)->FUN_00410640(0, 1);
+            break;
+        }
+    }
+    if (!field_114.size() && FUN_00477690()->field_8->field_48 == 1) {
+        field_4 &= ~2;
+        if (told)
+            FUN_004107d0(12, &field_28, 0);
+    }
+    return 1;
+}
+
+// A unit joins, if it doesn't move and is of the list's kind: on the
+// ground (0, 1), afloat (2), flying (3 to 5). The first sets the kind.
+int Class_00733594::FUN_004c2a70(Class_0072b6fc *unit)
+{
+    if (unit->IsMoving())
+        return 0;
+    if (!field_114.field_8) {
+        field_128 = 0;
+        field_138 = unit->field_28.field_0;
+        field_13c = unit->field_28.field_2;
+        field_140 = unit->field_28.field_4 >> 13;
+        field_144 = field_138;
+        field_148 = field_13c;
+        field_14c = field_140;
+    }
+    if (!(field_154 & 7)) {
+        switch (unit->field_10[38] >> 3 & 7) {
+        case 0:
+        case 1:
+            field_154 = field_154 & ~7 | 2;
+            break;
+        case 2:
+            field_154 = field_154 & ~7 | 4;
+            break;
+        case 3:
+        case 4:
+        case 5:
+            field_154 = field_154 & ~7 | 1;
+            break;
+        }
+    }
+    switch (unit->field_10[38] >> 3 & 7) {
+    case 0:
+    case 1:
+        if (!(field_154 & 2))
+            return 0;
+        break;
+    case 2:
+        if (!(field_154 & 4))
+            return 0;
+        break;
+    case 3:
+    case 4:
+    case 5:
+        if (!(field_154 & 1))
+            return 0;
+        break;
+    }
+    {
+        Type_004c25a0 added;
+        added.field_0 = unit;
+        if (unit)
+            ++unit->field_8;
+        added.field_14 = 0;
+        field_114.add(added);
+        Type_004c25a0 *first = field_114.field_4;
+        Type_004c25a0 *last = &first[field_114.field_8 - 1];
+        Class_0073d150 *old = last->field_0;
+        last->field_0 = unit;
+        if (unit)
+            ++unit->field_8;
+        release(old);
+        last->field_4.field_0 =
+            (last->field_0->field_28.field_0 - first->field_0->field_28.field_0) >> 8;
+        last->field_4.field_2 =
+            (last->field_0->field_28.field_2 - first->field_0->field_28.field_2) >> 8;
+        last->field_4.field_4 = 0;
+        last->field_c = 0;
+        last->field_10 = 0;
+        last->field_14 = 0;
+        unit->field_4 |= 0x400000;
+        ((Class_00732688 *)unit)->field_130 = 0;
+        FUN_004c2860();
+        if (FUN_0049bd90_s134() || FUN_0049bd90_s133() || FUN_0049bd90_s132()) {
+            if (!unit->FUN_00477690()->FUN_004c8ff0()->FUN_0057a420()) {
+                FUN_00410bf0(2);
+                for (int i = 0; i < field_114.field_8; ++i)
+                    field_114.field_4[i].field_0->FUN_00547ac0_s116(2);
+            }
+        }
+    }
+    return 1;
+}
+
+static __forceinline DWORD least(const DWORD &a, const DWORD &b)
+{
+    return a < b ? a : b;
+}
+
+// The slowest speeds, by the kinds of ground
+void Class_00733594::FUN_004c2860()
+{
+    field_f8[0] = 0;
+    field_f8[1] = 0;
+    field_f8[2] = 0;
+    field_f8[3] = 0;
+    field_f8[4] = 0;
+    field_f8[5] = 0;
+    field_f8[6] = 0;
+    if (field_114.size()) {
+        field_f8[0] = field_114[0].field_0->field_10[31];
+        field_f8[1] = field_114[0].field_0->field_10[32];
+        field_f8[2] = field_114[0].field_0->field_10[33];
+        field_f8[3] = field_114[0].field_0->field_10[34];
+        field_f8[4] = field_114[0].field_0->field_10[35];
+        field_f8[5] = field_114[0].field_0->field_10[36];
+        field_f8[6] = field_114[0].field_0->field_10[37];
+    }
+    for (int i = 1; i < field_114.size(); ++i) {
+        field_f8[0] = least(field_f8[0], field_114[i].field_0->field_10[31]);
+        field_f8[1] = least(field_f8[1], field_114[i].field_0->field_10[32]);
+        field_f8[2] = least(field_f8[2], field_114[i].field_0->field_10[33]);
+        field_f8[3] = least(field_f8[3], field_114[i].field_0->field_10[34]);
+        field_f8[4] = least(field_f8[4], field_114[i].field_0->field_10[35]);
+        field_f8[5] = least(field_f8[5], field_114[i].field_0->field_10[36]);
+        field_f8[6] = least(field_f8[6], field_114[i].field_0->field_10[37]);
+    }
+}
+
+// What a click on each kind of thing does (0x4a9160 is a vehicle's own)
+void Class_00733594::FUN_004c2dd0(int *cursors)
+{
+    if (field_154 & 2) {
+        cursors[1] = 8;
+        cursors[3] = 8;
+        cursors[6] = 8;
+        cursors[19] = 9;
+        cursors[21] = 9;
+        cursors[23] = 9;
+        cursors[51] = 8;
+        cursors[24] = 9;
+        cursors[25] = 9;
+        cursors[44] = 9;
+    }
+    if (field_f8[4]) {
+        cursors[4] = 8;
+        cursors[5] = 8;
+    }
+    if (field_154 & 1) {
+        cursors[1] = 8;
+        cursors[2] = 8;
+        cursors[3] = 8;
+        cursors[4] = 8;
+        cursors[5] = 8;
+        cursors[6] = 8;
+        cursors[51] = 8;
+        cursors[44] = 9;
+    }
+    for (int i = 0; i < field_114.size(); ++i) {
+        if (field_114[i].field_0->FUN_00546c40_s294() & 1) {
+            cursors[11] = 15;
+            cursors[12] = 15;
+            cursors[13] = 15;
+            cursors[17] = 15;
+            cursors[18] = 15;
+            cursors[48] = 15;
+            break;
+        }
+    }
+}
+
+int Class_00733594::FUN_004c32c0(int slot, Type_006fe590 *out)
+{
+    const char *text;
+    if (field_f4->field_8.field_0->field_84.field_4[slot].field_0)
+        text = field_f4->field_8.field_0->FUN_006cfa00(slot, field_f4->variables());
+    else
+        text = DAT_00759e7c;
+    if (text && *text) {
+        out->assign(text);
+        return 1;
+    }
+    return 0;
+}
+
+// What stands on its units' tiles, cleared as a route is looked for, and put
+// back
+
+static __forceinline int way_out(Class_00730aec *unit)
+{
+    if (unit->field_4 & 0x1000 && unit->field_4 & 0x2000)
+        return (int)((Class_00732688 *)unit)->field_128 & 7;
+    return -1;
+}
+
+void Class_00733594::FUN_004c3370(int found)
+{
+    int i;
+    if (found) {
+        for (i = 0; i < field_114.size(); ++i) {
+            if (!(field_114[i].field_0->field_4 & 2)) {
+                int move = field_114.size() - (i + 1);
+                destroy(&field_114[i], 1);
+                if (move)
+                    memcpy((void *)&field_114[i], (void *)&field_114.field_4[i + 1],
+                           move * sizeof *field_114.field_4);
+                field_114.field_8--;
+                --i;
+            } else {
+                Class_00730aec *unit = field_114[i].field_0;
+                int x = unit->field_28.field_0 >> 8;
+                int y = unit->field_28.field_2 >> 8;
+                int layer = unit->field_28.field_4 >> 13;
+                field_114[i].field_c = occupant(x, y, layer);
+                if (field_114[i].field_c != 4 && field_114[i].field_c)
+                    set_occupant(x, y, layer, 0);
+                field_114[i].field_10 = 0;
+                if (field_114[i].field_0->field_4 & 0x2000) {
+                    step(x, y, way_out(field_114[i].field_0));
+                    field_114[i].field_10 =
+                        occupant(x, y, field_114[i].field_0->field_28.field_4 >> 13);
+                    if (field_114[i].field_10 != 4 && field_114[i].field_10)
+                        set_occupant(x, y, layer, 0);
+                }
+            }
+        }
+    } else {
+        for (i = 0; i < field_114.size(); ++i) {
+            if (!(field_114[i].field_0->field_4 & 2)) {
+                remove_at(&field_114, i);
+                --i;
+            } else {
+                field_114[i].field_c = 0;
+                field_114[i].field_10 = 0;
+            }
+        }
+    }
+}
+
+void Class_00733594::FUN_004c3680()
+{
+    for (int i = 0; i < field_114.field_8; ++i) {
+        int x = field_114.field_4[i].field_0->field_28.field_0 >> 8;
+        int y = field_114.field_4[i].field_0->field_28.field_2 >> 8;
+        int layer = field_114.field_4[i].field_0->field_28.field_4 >> 13;
+        if (field_114.field_4[i].field_c != 4 && field_114.field_4[i].field_c)
+            set_occupant(x, y, layer, field_114.field_4[i].field_c);
+        if (field_114.field_4[i].field_0->field_4 & 0x2000) {
+            step(x, y, way_out(field_114.field_4[i].field_0));
+            if (field_114.field_4[i].field_10 != 4 && field_114.field_4[i].field_10)
+                set_occupant(x, y, layer, field_114.field_4[i].field_10);
+        }
+    }
+}
+
+int Class_00733594::FUN_004c51b0(int index, unsigned __int64 route, int x, int y, int layer)
+{
+    for (int i = 0; i < route >> 59; ++i) {
+        int way = (int)(route >> i * 3) & 7;
+        int to_y = y;
+        int to_x = x;
+        if (way == 1 || way == 6)
+            ++to_x;
+        if (way == 7) {
+            --to_x;
+            ++to_y;
+        } else if (way == 2 || way == 6) {
+            ++to_y;
+        }
+        if (!(DAT_008dc8a0[to_y][to_x] & 1 << ((way / 4 + layer * 2 + 2) * 2 + way % 2)))
+            return 0;
+        step(x, y, way);
+        DWORD kind = field_114[index].field_0->field_10[38] >> 3 & 7;
+        if (kind == 1 && !field_f8[4])
+            kind = 0;
+        Class_0073a9c8 *region = region_at(x, y, layer, kind);
+        if (!region)
+            return 0;
+        if ((region->field_10 >> 1 & 3) != kind)
+            return 0;
+        if (occupant(x, y, layer) == 4)
+            return 0;
+    }
+    return 1;
+}
+
+int Class_00733594::FUN_004c5560(Class_00732c54 *regions, unsigned __int64 route,
+                                 Class_0072b6fc *unit)
+{
+    int x = unit->field_28.field_0 >> 8;
+    int y = unit->field_28.field_2 >> 8;
+    int layer = unit->field_28.field_4 >> 13;
+    DWORD kind = unit->field_10[38] >> 3 & 7;
+    if (!unit->FUN_0040def0())
+        return 0;
+    Class_0073a9c8 *region = region_at(x, y, layer, kind);
+    if (!region || (region->field_10 >> 1 & 3) != kind)
+        region = 0;
+    regions->add(region);
+    for (int i = 0; i < (int)(route >> 59); ++i) {
+        step(x, y, (int)(route >> i * 3) & 7);
+        Class_0073a9c8 *next = region_at(x, y, layer, kind);
+        if (!next)
+            return 0;
+        if ((next->field_10 >> 1 & 3) != kind)
+            return 0;
+        if (region != next) {
+            regions->add_inline(next);
+            region = next;
+        }
+    }
+    return 1;
+}
+
+// The first one's route for another, once it has been sent (bit 3): the
+// regions it goes through are added to the array
+__int64 Class_00733594::FUN_004c59f0(Class_0072b6fc *unit, Class_00732c54 *regions)
+{
+    for (int i = 0; i < field_114.field_8; ++i) {
+        if (field_114.field_4[i].field_0 == unit) {
+            if (field_114.field_4[i].field_14 & 8) {
+                field_114.field_4[i].field_14 &= ~8;
+                if (FUN_004c5560(regions, field_130, unit))
+                    return field_130 | (__int64)0x400000000000000;
+                FUN_004c3370(field_114.field_4[i].field_14 & 0x20);
+                field_114.field_4[i].field_14 &= ~0x20;
+                return 0;
+            }
+            FUN_004c3370(field_114.field_4[i].field_14 & 0x20);
+            field_114.field_4[i].field_14 &= ~0x20;
+            return 0;
+        }
+    }
+    return 0;
+}
+
+// Stopped where its first unit is, or steps to; the others by it
+static __forceinline int within(const int &value, const int &low, const int &high)
+{
+    return value < low ? low : value > high ? high : value;
+}
+
+void Class_00733594::FUN_004c65e0()
+{
+    int x, y, z;
+    BYTE angle;
+    ((Class_00732688 *)field_114[0].field_0)->FUN_004b29a0(&x, &y, &z, &angle);
+    field_138 = x;
+    field_144 = x;
+    field_13c = y;
+    field_148 = y;
+    field_140 = z;
+    field_14c = z;
+    for (int i = 1; i < field_114.size(); ++i) {
+        field_114[i].field_14 &= ~0x20;
+        field_114[i].field_0->MoveToPoint(
+            within(field_114[i].field_4.field_0 + x,
+                   field_114[i].field_0->FUN_0049bd90_s91(),
+                   field_114[i].field_0->FUN_0049bd90_s93()),
+            within(field_114[i].field_4.field_2 + y,
+                   field_114[i].field_0->FUN_0049bd90_s92(),
+                   field_114[i].field_0->FUN_0049bd90_s94()),
+            z);
+    }
+}
+
 // What's asked of all of them
 
 int Class_00733594::FUN_004c14c0(int a)
 {
     int all = 0;
-    for (int i = 0; i < field_11c; ++i) {
-        Class_0072b6fc *unit = (Class_0072b6fc *)field_118[i].field_0;
+    for (int i = 0; i < field_114.field_8; ++i) {
+        Class_0072b6fc *unit = field_114.field_4[i].field_0;
         if (unit->field_4 & 2)
             all |= unit->FUN_0054b6c0(a);
     }
@@ -95,15 +913,15 @@ void Class_00733594::FUN_004c2230(Class_0072dd94 *command, int b)
 
 void Class_00733594::FUN_004c2820(int a)
 {
-    for (int i = 0; i < field_11c; ++i)
-        ((Class_0072b6fc *)field_118[i].field_0)->FUN_005463a0_s346((Class_0072dd94 *)a);
+    for (int i = 0; i < field_114.field_8; ++i)
+        field_114.field_4[i].field_0->FUN_005463a0_s346((Class_0072dd94 *)a);
 }
 
 void Class_00733594::FUN_004c2d70(int on, int told)
 {
     Class_0072b6fc::FUN_00410640(on, told);
-    for (int i = 0; i < field_11c; ++i)
-        ((Class_0072b6fc *)field_118[i].field_0)->FUN_00410640(on, 0);
+    for (int i = 0; i < field_114.field_8; ++i)
+        field_114.field_4[i].field_0->FUN_00410640(on, 0);
 }
 
 // Its units' hit points, the most they can have, how many they are, and
@@ -114,11 +932,11 @@ void Class_00733594::FUN_004c2eb0(int *hp, int *max_hp, int *count, int *ammo)
     *hp = 0;
     *max_hp = 0;
     *ammo = -1;
-    *count = field_11c;
-    for (int i = 0; i < field_11c; ++i) {
-        *hp += field_118[i].field_0->GetHP();
-        *max_hp += field_118[i].field_0->FUN_005463b0_s49();
-        int left = ((Class_0072b6fc *)field_118[i].field_0)->FUN_00415120();
+    *count = field_114.field_8;
+    for (int i = 0; i < field_114.field_8; ++i) {
+        *hp += field_114.field_4[i].field_0->GetHP();
+        *max_hp += field_114.field_4[i].field_0->FUN_005463b0_s49();
+        int left = field_114.field_4[i].field_0->FUN_00415120();
         if (left != -1) {
             if (*ammo == -1)
                 *ammo = 0;
@@ -129,8 +947,8 @@ void Class_00733594::FUN_004c2eb0(int *hp, int *max_hp, int *count, int *ammo)
 
 Class_0072b6fc *Class_00733594::FUN_004c2f70()
 {
-    if (field_11c)
-        return (Class_0072b6fc *)field_118[field_128].field_0;
+    if (field_114.field_8)
+        return field_114.field_4[field_128].field_0;
     return 0;
 }
 
@@ -138,11 +956,11 @@ Class_0072b6fc *Class_00733594::FUN_004c2f70()
 
 int Class_00733594::FUN_004c37c0(int index)
 {
-    Type_004c25a0 *element = &field_118[index];
+    Type_004c25a0 *element = &field_114.field_4[index];
     Class_00730aec *unit = element->field_0;
-    Class_00730aec *first = field_118->field_0;
-    if ((unit->field_28.field_0 >> 8) - (first->field_28.field_0 >> 8) == element->field_4
-        && (unit->field_28.field_2 >> 8) - (first->field_28.field_2 >> 8) == element->field_6
+    Class_00730aec *first = field_114.field_4->field_0;
+    if ((unit->field_28.field_0 >> 8) - (first->field_28.field_0 >> 8) == element->field_4.field_0
+        && (unit->field_28.field_2 >> 8) - (first->field_28.field_2 >> 8) == element->field_4.field_2
         && !((first->field_28.field_4 ^ unit->field_28.field_4) & ~0x1fff))
         return 1;
     return 0;
@@ -159,10 +977,10 @@ int Class_00733594::FUN_004c4170(Class_00733594 *list, int b)
 {
     if (!list || list == this)
         return 0;
-    int count = field_11c;
+    int count = field_114.field_8;
     for (int i = 0; i < count;) {
-        if (!field_118[i].field_0->IsMoving()) {
-            Class_0072b6fc *unit = (Class_0072b6fc *)field_118[i].field_0;
+        if (!field_114.field_4[i].field_0->IsMoving()) {
+            Class_0072b6fc *unit = field_114.field_4[i].field_0;
             if (unit)
                 ++unit->field_8;
             FUN_004c25a0(unit, 0, 0, 0);
@@ -173,7 +991,7 @@ int Class_00733594::FUN_004c4170(Class_00733594 *list, int b)
             ++i;
         }
     }
-    if (!field_11c)
+    if (!field_114.field_8)
         FUN_00476a20(0);
     field_4 &= ~2;
     return 1;
@@ -183,8 +1001,8 @@ int Class_00733594::FUN_004c4260()
 {
     int sum = 0;
     int count = 0;
-    for (int i = 0; i < field_11c; ++i) {
-        sum += field_118[i].field_0->field_28.field_0;
+    for (int i = 0; i < field_114.field_8; ++i) {
+        sum += field_114.field_4[i].field_0->field_28.field_0;
         ++count;
     }
     return sum / count;
@@ -194,8 +1012,8 @@ int Class_00733594::FUN_004c4290()
 {
     int sum = 0;
     int count = 0;
-    for (int i = 0; i < field_11c; ++i) {
-        sum += field_118[i].field_0->field_28.field_2;
+    for (int i = 0; i < field_114.field_8; ++i) {
+        sum += field_114.field_4[i].field_0->field_28.field_2;
         ++count;
     }
     return sum / count;
@@ -273,7 +1091,7 @@ static inline int apart(int a, int b)
 
 int Class_00733594::FUN_004c4d30(int x, int y)
 {
-    Class_00730aec *first = field_118->field_0;
+    Class_00730aec *first = field_114.field_4->field_0;
     int down = apart(first->field_28.field_2 >> 8, y);
     int along = apart(first->field_28.field_0 >> 8, x);
     if (along < down)
@@ -283,49 +1101,49 @@ int Class_00733594::FUN_004c4d30(int x, int y)
 
 int Class_00733594::FUN_004c4d90()
 {
-    for (int i = 0; i < field_11c; ++i)
-        if (field_118[i].field_0->FUN_0049bd90_s131())
+    for (int i = 0; i < field_114.field_8; ++i)
+        if (field_114.field_4[i].field_0->FUN_0049bd90_s131())
             return 1;
     return 0;
 }
 
 int Class_00733594::FUN_004c4de0()
 {
-    for (int i = 0; i < field_11c; ++i)
-        if (field_118[i].field_0->FUN_0049bd90_s132())
+    for (int i = 0; i < field_114.field_8; ++i)
+        if (field_114.field_4[i].field_0->FUN_0049bd90_s132())
             return 1;
     return 0;
 }
 
 int Class_00733594::FUN_004c4e30()
 {
-    for (int i = 0; i < field_11c; ++i)
-        if (field_118[i].field_0->FUN_0049bd90_s133())
+    for (int i = 0; i < field_114.field_8; ++i)
+        if (field_114.field_4[i].field_0->FUN_0049bd90_s133())
             return 1;
     return 0;
 }
 
 int Class_00733594::FUN_004c4e80()
 {
-    for (int i = 0; i < field_11c; ++i)
-        if (field_118[i].field_0->FUN_0049bd90_s134())
+    for (int i = 0; i < field_114.field_8; ++i)
+        if (field_114.field_4[i].field_0->FUN_0049bd90_s134())
             return 1;
     return 0;
 }
 
 int Class_00733594::FUN_004c6590()
 {
-    for (int i = 0; i < field_11c; ++i)
-        if (field_118[i].field_0->IsMoving())
+    for (int i = 0; i < field_114.field_8; ++i)
+        if (field_114.field_4[i].field_0->IsMoving())
             return 1;
     return 0;
 }
 
 void Class_00733594::FUN_004c5160()
 {
-    for (int i = 0; i < field_11c; ++i) {
-        field_118[i].field_4 = i % 4;
-        field_118[i].field_6 = i / 4;
+    for (int i = 0; i < field_114.field_8; ++i) {
+        field_114.field_4[i].field_4.field_0 = i % 4;
+        field_114.field_4[i].field_4.field_2 = i / 4;
     }
 }
 
@@ -350,16 +1168,16 @@ const int *Class_00733594::FUN_004c5400(Class_0072b6fc *unit)
 
 void Class_00733594::FUN_004c54b0(int on)
 {
-    for (int i = 0; i < field_11c; ++i) {
-        Type_004c25a0 *element = &field_118[i];
+    for (int i = 0; i < field_114.size(); ++i) {
         if (on) {
-            element->field_14 |= 1;
+            field_114[i].field_14 |= 1;
             // The game takes the unit's place from itself, so always 0
-            Class_00730aec *unit = element->field_0;
-            element->field_4 = (unit->field_28.field_0 - unit->field_28.field_0) >> 8;
-            element->field_6 = (unit->field_28.field_2 - unit->field_28.field_2) >> 8;
+            field_114[i].field_4.field_0 = (field_114[i].field_0->field_28.field_0
+                                            - field_114[i].field_0->field_28.field_0) >> 8;
+            field_114[i].field_4.field_2 = (field_114[i].field_0->field_28.field_2
+                                            - field_114[i].field_0->field_28.field_2) >> 8;
         } else {
-            element->field_14 &= ~1;
+            field_114[i].field_14 &= ~1;
         }
     }
 }
@@ -371,10 +1189,10 @@ void Class_00733594::FUN_004c5ae0(int)
 
 void Class_00733594::FUN_004c5af0(Class_0073d150 *unit)
 {
-    for (int i = 0; i < field_11c; ++i) {
-        if (field_118[i].field_0 == unit) {
-            field_118[i].field_14 |= 4;
-            field_118[i].field_14 &= ~0x10;
+    for (int i = 0; i < field_114.field_8; ++i) {
+        if (field_114.field_4[i].field_0 == unit) {
+            field_114.field_4[i].field_14 |= 4;
+            field_114.field_4[i].field_14 &= ~0x10;
         }
     }
 }
@@ -384,30 +1202,30 @@ int Class_00733594::FUN_004c5b40(Class_0072b6fc *unit, Class_0072b6fc *other)
     if (unit->FUN_0040def0() != other->FUN_0040def0())
         return 0;
     int found = -1;
-    for (int i = 0; i < field_11c; ++i) {
-        if (field_118[i].field_0 == other && field_118[i].field_14 & 4)
+    for (int i = 0; i < field_114.field_8; ++i) {
+        if (field_114.field_4[i].field_0 == other && field_114.field_4[i].field_14 & 4)
             return 0;
-        if (field_118[i].field_0 == unit)
+        if (field_114.field_4[i].field_0 == unit)
             found = i;
     }
     if (found >= 0)
-        field_118[found].field_14 |= 0x10;
+        field_114.field_4[found].field_14 |= 0x10;
     return 1;
 }
 
 int Class_00733594::FUN_004c6730()
 {
-    return field_118->field_0->field_28.field_0 >> 8;
+    return field_114.field_4->field_0->field_28.field_0 >> 8;
 }
 
 int Class_00733594::FUN_004c6750()
 {
-    return field_118->field_0->field_28.field_2 >> 8;
+    return field_114.field_4->field_0->field_28.field_2 >> 8;
 }
 
 int Class_00733594::FUN_004c6770()
 {
-    return field_118->field_0->field_28.field_4 >> 13;
+    return field_114.field_4->field_0->field_28.field_4 >> 13;
 }
 
 // The places turned, by the angle: a quarter, a half, three quarters
@@ -417,21 +1235,21 @@ void Class_00733594::FUN_004c6b00(int angle)
     int i;
     switch (angle) {
     case 0x40:
-        for (i = 0; i < field_11c; ++i) {
-            short x = field_118[i].field_4;
-            field_118[i].field_4 = field_118[i].field_6;
-            field_118[i].field_6 = -x;
+        for (i = 0; i < field_114.field_8; ++i) {
+            short x = field_114.field_4[i].field_4.field_0;
+            field_114.field_4[i].field_4.field_0 = field_114.field_4[i].field_4.field_2;
+            field_114.field_4[i].field_4.field_2 = -x;
         }
         break;
     case 0x80:
-        for (i = 0; i < field_11c; ++i)
-            field_118[i].field_4 = -field_118[i].field_4;
+        for (i = 0; i < field_114.field_8; ++i)
+            field_114.field_4[i].field_4.field_0 = -field_114.field_4[i].field_4.field_0;
         break;
     case 0xc0:
-        for (i = 0; i < field_11c; ++i) {
-            short x = field_118[i].field_4;
-            field_118[i].field_4 = -field_118[i].field_6;
-            field_118[i].field_6 = x;
+        for (i = 0; i < field_114.field_8; ++i) {
+            short x = field_114.field_4[i].field_4.field_0;
+            field_114.field_4[i].field_4.field_0 = -field_114.field_4[i].field_4.field_2;
+            field_114.field_4[i].field_4.field_2 = x;
         }
         break;
     }

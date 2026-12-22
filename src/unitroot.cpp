@@ -385,16 +385,17 @@ int Class_007372b8::FUN_0054a3e0(int a, int b, int c)
                         field_2e, a, b, c);
 }
 
-int Class_007372b8::FUN_0054a5c0(int a, int b, int c)
+int Class_007372b8::FUN_0054a5c0(const Type_004127b0 *from, int kind, Type_004127b0 *found)
 {
     return FUN_0054a660(field_28.field_0 >> 8, field_28.field_2 >> 8, field_28.field_4 >> 13,
-                        field_2e, a, b, -1, -1, -1, -1, c);
+                        field_2e, from, kind, -1, -1, -1, -1, found);
 }
 
-int Class_007372b8::FUN_0054a610(int a, int b, int c, int d, int e, int f, int g)
+int Class_007372b8::FUN_0054a610(const Type_004127b0 *from, int kind, int c, int d, int e, int f,
+                                 Type_004127b0 *found)
 {
     return FUN_0054a660(field_28.field_0 >> 8, field_28.field_2 >> 8, field_28.field_4 >> 13,
-                        field_2e, a, b, c, d, e, f, g);
+                        field_2e, from, kind, c, d, e, f, found);
 }
 
 int Class_007372b8::FUN_0054b2a0(int a, int b, int c)

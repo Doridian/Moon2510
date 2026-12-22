@@ -1202,6 +1202,8 @@
 00492340	Class_00730f90::FUN_00492340	equiv	registers: ECX and EDX swapped for the count selected and its difference; two stores to locals in the other order
 00494900	Class_00730f90::FUN_00494900	match
 00494930	Class_00730f90::FUN_00494930	match
+00498110	Class_00731624::FUN_00498110	match
+00498130	Class_00731624::FUN_00498130	match
 0049b460	FUN_0049b460	match
 0049b490	FUN_0049b490	match
 0049b4c0	FUN_0049b4c0	match
@@ -1222,7 +1224,11 @@
 0049b9b0	FUN_0049b9b0	match
 0049b9f0	FUN_0049b9f0	match
 0049e670	Class_00732114::FUN_0049e670	match
+004a59b0	Class_00732688::FUN_004a59b0	equiv	one register holds the zeros the original keeps in three; the same call and stores
+004a5a10	Class_00732688::FUN_004a5a10	match
+004a5b60	Class_00732688::FUN_004a5b60	match
 004a5ca0	Class_00732688::FUN_004a5ca0	match
+004a5ce0	Class_00732688::FUN_004a5ce0	equiv	the fields' loads and stores in another order, and other registers; the same calls, tests and values
 004a5f90	Class_00732688::FUN_004a5f90	match
 004a5ff0	Class_00732688::FUN_004a5ff0	match
 004a6ef0	Class_00732688::FUN_004a6ef0	match
@@ -1238,6 +1244,13 @@
 004a9230	Class_00732688::FUN_004a9230	equiv	VC6 8168 holds the unit's place in other registers and orders the pushes otherwise (the same call with the same arguments)
 004a92a0	Class_00732688::FUN_004a92a0	match
 004a92d0	Class_00732688::FUN_004a92d0	match
+004a9330	Class_00732688::FUN_004a9330	equiv	other registers and stack slots; the same calls and arithmetic
+004b1e30	Class_00732688::FUN_004b1e30	match
+004b21d0	Class_00732688::FUN_004b21d0	equiv	the branches that store a height share it at another place, and other registers; the same calls and stores
+004b22f0	FUN_004b22f0	match
+004b23e0	FUN_004b23e0	equiv	other registers and stack slots; the same loops, tests and stores
+004b25c0	FUN_004b25c0	match
+004b26f0	FUN_004b26f0	equiv	other registers and stack slots; the same loops and tests
 004b2800	Class_00732688::FUN_004b2800	equiv	VC6 8168 holds x in edx where the original has eax, and widens the angle with xor/mov for movzx (register allocation; the same tests and stores)
 004b29a0	Class_00732688::FUN_004b29a0	match
 004b2a90	Class_00732688::FUN_004b2a90	match
@@ -1247,7 +1260,9 @@
 004b2de0	Class_00732688::FUN_004b2de0	equiv	VC6 8168 orders the loads and one store of 0 otherwise, and takes x's high byte by a shift and y's by a byte load where the original has them the other way round (the same values stored)
 004b3290	Class_00732688::FUN_004b3290	match
 004b32c0	Class_00732688::FUN_004b32c0	match
+004b37c0	Class_00732688::FUN_004b37c0	equiv	the bit is tested in place, not kept in a local, and the loads around the calls in another order; the same calls
 004b50b0	Class_00732688::FUN_004b50b0	match
+004b50c0	Class_00732688::FUN_004b50c0	match
 004b5210	Class_00732688::FUN_004b5210	match
 004b52d0	Class_00732688::FUN_004b52d0	match
 004b5770	Class_00732688::FUN_004b5770	match
@@ -1448,17 +1463,36 @@
 004bd790	FUN_004bd790	equiv	VC6 8168 sign-extends the group index cast to short with movsx, where the original has shl/sar 16 (the same value)
 004bd890	FUN_004bd890	equiv	VC6 8168 sign-extends the group index cast to short with movsx, where the original has shl/sar 16 (the same value)
 004bd970	Class_00732d38::FUN_004bd970	match
+004c12d0	Class_00733594::FUN_004c12d0	equiv	VC6 8168 stores the zeros and the -1s in another order, the -1 in another register; the same stores
+004c1360	Class_00733594::FUN_004c1360	match
+004c1390	Class_00733594::FUN_004c1390	match
 004c14c0	Class_00733594::FUN_004c14c0	match
 004c1520	Class_00733594::FUN_004c1520	match
 004c1560	Class_00733594::FUN_004c1560	match
 004c1820	Class_00733594::FUN_004c1820	match
+004c1880	Class_00733594::FUN_004c1880	match
 004c19a0	Class_00733594::FUN_004c19a0	match
 004c1a00	Class_00733594::FUN_004c1a00	match
+004c1a40	Class_00733594::FUN_004c1a40	match
+004c1b40	Class_00733594::FUN_004c1b40	match
+004c1c00	Class_00733594::FUN_004c1c00	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+004c1e00	Class_00733594::FUN_004c1e00	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+004c2020	Class_00733594::FUN_004c2020	equiv	VC6 8168 keeps the pushes the switch's cases share in another case, and uses other registers; the same operations
 004c2230	Class_00733594::FUN_004c2230	match
+004c2250	Class_00733594::FUN_004c2250	equiv	VC6 8168 loads two of a call's arguments, which don't depend on each other, in the other order
+004c2310	Class_00733594::FUN_004c2310	equiv	VC6 8168 loads two of a call's arguments, which don't depend on each other, in the other order
+004c23d0	Class_00733594::FUN_004c23d0	match
+004c25a0	Class_00733594::FUN_004c25a0	equiv	VC6 8168 uses other registers in the loop over the entries; the same operations
 004c2820	Class_00733594::FUN_004c2820	match
+004c2860	Class_00733594::FUN_004c2860	equiv	VC6 8168 swaps the base and the index register of the entries' addresses; the same operations
+004c2a70	Class_00733594::FUN_004c2a70	match
 004c2d70	Class_00733594::FUN_004c2d70	match
+004c2dd0	Class_00733594::FUN_004c2dd0	match
 004c2eb0	Class_00733594::FUN_004c2eb0	match
 004c2f70	Class_00733594::FUN_004c2f70	match
+004c32c0	Class_00733594::FUN_004c32c0	match
+004c3370	Class_00733594::FUN_004c3370	equiv	VC6 8168 keeps the entries' count and address in other registers and stack slots; the same operations
+004c3680	Class_00733594::FUN_004c3680	match
 004c37c0	Class_00733594::FUN_004c37c0	match
 004c40e0	FUN_004c40e0	match
 004c4100	FUN_004c4100	match
@@ -1501,9 +1535,12 @@
 004c50c0	FUN_004c50c0	match
 004c5110	FUN_004c5110	match
 004c5160	Class_00733594::FUN_004c5160	match
+004c51b0	Class_00733594::FUN_004c51b0	equiv	VC6 8168 uses other registers and stack slots, and puts the return of 0 last; the same operations
 004c5400	Class_00733594::FUN_004c5400	match
 004c54b0	Class_00733594::FUN_004c54b0	equiv	the original takes each unit's place from itself and stores the difference; VC6 8168 folds it to the 0 it always is, and keeps the counter in a register (the same bits and values stored)
 004c5540	FUN_004c5540	match
+004c5560	Class_00733594::FUN_004c5560	equiv	VC6 8168 has its releases of the empty region inline instead of calling 0x462c20 and uses other registers; the same operations
+004c59f0	Class_00733594::FUN_004c59f0	match
 004c5ae0	Class_00733594::FUN_004c5ae0	match
 004c5af0	Class_00733594::FUN_004c5af0	match
 004c5b40	Class_00733594::FUN_004c5b40	match
@@ -1535,6 +1572,7 @@
 004c6500	FUN_004c6500	match
 004c6550	FUN_004c6550	match
 004c6590	Class_00733594::FUN_004c6590	match
+004c65e0	Class_00733594::FUN_004c65e0	match
 004c6730	Class_00733594::FUN_004c6730	match
 004c6750	Class_00733594::FUN_004c6750	match
 004c6770	Class_00733594::FUN_004c6770	match
@@ -1549,6 +1587,11 @@
 004c6970	SwapListUnits	equiv	the kept copy's words read in another order, and registers
 004c6ae0	FUN_004c6ae0	match
 004c6b00	Class_00733594::FUN_004c6b00	match
+004c6bf0	Class_00733b48::FUN_004c6bf0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+004c6dc0	Class_00733b48::FUN_004c6dc0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+004c6eb0	Class_00733b48::FUN_004c6eb0	match
+004c7160	Class_00733b48::FUN_004c7160	match
+004c71f0	Type_004c25a0::FUN_004c71f0	match
 004c8000	Class_00733b90::FUN_004c8000	equiv	the list's walk with its shrinking inline (lists.h): VC6 8168 keeps the index times 4 in another register than the original, and the rest of the registers follow
 004c8100	Class_00733b90::FUN_004c8100	match
 004c8120	FUN_004c8120	match
@@ -1841,33 +1884,97 @@
 0052e030	Class_0072cd70::FUN_0052e030	match
 0052e210	Class_0072cd70::FUN_0052e210	match
 0052e290	Class_00735110::FUN_0052e290	match
+0052e2e0	Class_00735148::FUN_0052e2e0	match
+0052e300	Class_00735148::FUN_0052e300	match
+0052e310	Class_00735148::FUN_0052e310	match
+0052e320	Class_00735148::FUN_0052e320	match
+0052e330	Class_00735148::FUN_0052e330	match
+0052e340	Class_00735148::FUN_0052e340	match
+0052e350	Class_00735148::FUN_0052e350	match
+0052e380	Class_00735148::FUN_0052e380	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+0052e3e0	Class_00735148::FUN_0052e3e0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+0052e450	Class_00735148::FUN_0052e450	match
+0052e490	Class_00735148::FUN_0052e490	match
+0052e4d0	Class_00735148::FUN_0052e4d0	match
+0052e510	Class_00735148::FUN_0052e510	match
+0052e560	Class_00735148::FUN_0052e560	match
+0052e5b0	Class_00735148::FUN_0052e5b0	match
+0052e600	Class_00735148::FUN_0052e600	match
+0052e660	Class_00735148::FUN_0052e660	match
+0052e6b0	Class_00735148::FUN_0052e6b0	match
+0052e700	Class_00735148::FUN_0052e700	match
+0052e760	Class_00735148::FUN_0052e760	equiv	a load and a store change places; the same tests, stores and calls
+0052e7b0	Class_00735148::FUN_0052e7b0	match
+0052e800	Class_00735148::FUN_0052e800	match
+0052e850	Class_00735148::FUN_0052e850	match
+0052e860	FUN_0052e860	match
+0052e880	Class_007355e0::FUN_0052e880	match
+0052e8f0	Class_007355e0::FUN_0052e8f0	match
+0052e980	Class_007355e0::FUN_0052e980	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+0052eaf0	Class_007355e0::FUN_0052eaf0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+0052ec20	Class_007355e0::FUN_0052ec20	match
+0052ec70	Class_007355e0::FUN_0052ec70	match
+0052ece0	Class_007355e0::FUN_0052ece0	match
+0052ed10	Class_007355e0::FUN_0052ed10	match
+0052ede0	Class_007355e0::FUN_0052ede0	match
+0052ee40	Class_007355e0::FUN_0052ee40	match
+0052fea0	Class_007355e0::FUN_0052fea0	match
+00530850	Class_007355e0::FUN_00530850	match
+00530900	Class_007355e0::FUN_00530900	match
 00530ca0	FUN_00530ca0	match
+00530cc0	Class_007355e0::FUN_00530cc0	match
 00530ce0	FUN_00530ce0	match
+00530d00	Class_007355e0::FUN_00530d00	match
 00530d20	FUN_00530d20	match
+00530d40	Class_007355e0::FUN_00530d40	match
 00530d60	FUN_00530d60	match
+00530d80	Class_007355e0::FUN_00530d80	match
 00530da0	FUN_00530da0	match
+00530dc0	Class_007355e0::FUN_00530dc0	match
 00530e00	FUN_00530e00	match
+00530e20	Class_007355e0::FUN_00530e20	match
 00530e60	FUN_00530e60	match
+00530e80	Class_007355e0::FUN_00530e80	match
 00530ec0	FUN_00530ec0	match
+00530ee0	Class_007355e0::FUN_00530ee0	match
 00530f20	FUN_00530f20	match
+00530f40	Class_007355e0::FUN_00530f40	match
 00530f50	FUN_00530f50	match
+00530f70	Class_007355e0::FUN_00530f70	match
 00530f80	FUN_00530f80	match
+00530fa0	Class_007355e0::FUN_00530fa0	match
 00530fb0	FUN_00530fb0	match
+00530fd0	Class_007355e0::FUN_00530fd0	match
 00530fe0	FUN_00530fe0	match
+00531000	Class_007355e0::FUN_00531000	match
 00531010	FUN_00531010	match
+00531030	Class_007355e0::FUN_00531030	match
 00531040	FUN_00531040	match
+00531060	Class_007355e0::FUN_00531060	match
 00531140	FUN_00531140	match
+00531160	Class_007355e0::FUN_00531160	match
 00531260	FUN_00531260	match
+00531280	Class_007355e0::FUN_00531280	match
 00531310	FUN_00531310	match
+00531330	Class_007355e0::FUN_00531330	match
 005313f0	FUN_005313f0	match
+00531410	Class_007355e0::FUN_00531410	equiv	esi and edi change places; the same calls and arguments
 00531470	FUN_00531470	match
+005314a0	Class_007355e0::FUN_005314a0	match
 00531500	FUN_00531500	match
+00531520	Class_007355e0::FUN_00531520	match
 00531650	FUN_00531650	match
+00531670	Class_007355e0::FUN_00531670	match
 00531680	FUN_00531680	match
+005316a0	Class_007355e0::FUN_005316a0	equiv	the word is loaded by itself, not with the two bytes after it and masked; the same result
 005316b0	FUN_005316b0	match
+005316d0	Class_007355e0::FUN_005316d0	match
 00531730	FUN_00531730	match
+00531750	Class_007355e0::FUN_00531750	match
 00531780	FUN_00531780	match
+005317a0	Class_007355e0::FUN_005317a0	match
 005317d0	FUN_005317d0	match
+005317f0	Class_007355e0::FUN_005317f0	match
 00531820	Class_00735bb0::FUN_00531820	match
 00531840	Class_00735bb0::FUN_00531840	match
 005318b0	Class_00735bb0::FUN_005318b0	match
@@ -1877,27 +1984,75 @@
 00531eb0	Class_00735bb0::FUN_00531eb0	match
 00531ef0	Class_00735bb0::FUN_00531ef0	match
 00531f20	Class_00735bb0::FUN_00531f20	match
+00531f70	Class_00735bc4::FUN_00531f70	equiv	the bit's load and the vtables' stores are scheduled at other points; the same loads and stores
+00532000	Class_00735bc4::FUN_00532000	equiv	the vtable's store and a load change places; the same calls and stores
+00532060	Class_00735bc4::FUN_00532060	match
+005320b0	Class_00735bc4::FUN_005320b0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+005321a0	Class_00735bc4::FUN_005321a0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
+005322b0	Class_00735bc4::FUN_005322b0	match
+005323b0	Class_00735bc4::FUN_005323b0	equiv	jumps to another of the copies of the return the branches share; the same calls, tests and stores
+005326d0	Class_00735bc4::FUN_005326d0	match
+005327a0	Class_00735bc4::FUN_005327a0	match
+005328f0	Class_00735bc4::FUN_005328f0	match
+005329b0	Class_00735bc4::FUN_005329b0	match
+005329e0	Class_00735bc4::FUN_005329e0	equiv	the same calls and arithmetic; other registers and stack slots, and the loads in another order
+00532ca0	Class_00735bc4::FUN_00532ca0	equiv	the same loops, tests and stores; other registers and stack slots
+00532f50	Class_00735bc4::FUN_00532f50	equiv	the same calls and tests; other registers, the differences' signs tested by the flags, and arguments loaded as words
+00533200	Class_00735bc4::FUN_00533200	equiv	the tail that adds a step to the row's stores is shared at another place; the same tests and stores
+00533480	Class_00735bc4::FUN_00533480	equiv	the tail that adds a step to the row's stores is shared at another place; the same tests and stores
+00533880	Class_00735bc4::FUN_00533880	equiv	the tail that adds a step to the row's stores is shared at another place; the same tests and stores
+00533b50	Class_00735bc4::FUN_00533b50	match
+00533bf0	Class_00735bc4::FUN_00533bf0	match
+00533da0	Class_00735bc4::FUN_00533da0	match
+00533dc0	Class_00735bc4::FUN_00533dc0	match
+00533de0	Class_00735bc4::FUN_00533de0	match
+00533e00	Class_00735bc4::FUN_00533e00	equiv	the same loops, calls and stores; other registers
+00534050	Class_00735bc4::FUN_00534050	match
+005340a0	Class_00735bc4::FUN_005340a0	match
+00534100	Class_00735bc4::FUN_00534100	equiv	the same calls and sums; other registers and stack slots, and the zeros stored in another order
 005342d0	FUN_005342d0	match
+005342f0	Class_00735bc4::FUN_005342f0	match
 00534300	FUN_00534300	match
+00534320	Class_00735bc4::FUN_00534320	match
 00534350	FUN_00534350	match
+00534370	Class_00735bc4::FUN_00534370	match
 00534380	FUN_00534380	match
+005343a0	Class_00735bc4::FUN_005343a0	match
 005343b0	FUN_005343b0	match
+005343e0	Class_00735bc4::FUN_005343e0	match
 00534420	FUN_00534420	match
+00534460	Class_00735bc4::FUN_00534460	match
 005344e0	FUN_005344e0	match
+00534520	Class_00735bc4::FUN_00534520	match
 005345a0	FUN_005345a0	match
+005345e0	Class_00735bc4::FUN_005345e0	match
 00534660	FUN_00534660	match
+005346a0	Class_00735bc4::FUN_005346a0	equiv	the positions given by value are built inline, not by 0x44b790 and 0x42cb30, and other registers; the same calls, points and stores
+00534ab0	FUN_00534ab0	match
 00534af0	FUN_00534af0	match
+00534b20	Class_00735bc4::FUN_00534b20	equiv	one branch's positions are cleared inline, not by 0x4127b0, and other registers; the same calls and stores
 00534e30	FUN_00534e30	match
+00534e50	Class_00735bc4::FUN_00534e50	match
 00534e90	FUN_00534e90	match
+00534eb0	Class_00735bc4::FUN_00534eb0	match
 00534ec0	FUN_00534ec0	match
+00534ee0	Class_00735bc4::FUN_00534ee0	match
 00534f20	FUN_00534f20	match
+00534f40	Class_00735bc4::FUN_00534f40	match
 00534f90	FUN_00534f90	match
+00534fb0	Class_00735bc4::FUN_00534fb0	match
 00535000	FUN_00535000	match
+00535020	Class_00735bc4::FUN_00535020	equiv	the branches share their return at another place; the same tests and stores
 00535090	FUN_00535090	match
+005350b0	Class_00735bc4::FUN_005350b0	match
 005350d0	FUN_005350d0	match
+005350f0	Class_00735bc4::FUN_005350f0	match
 00535100	FUN_00535100	match
+00535120	Class_00735bc4::FUN_00535120	match
 00535130	FUN_00535130	match
+00535150	Class_00735bc4::FUN_00535150	match
 00535160	FUN_00535160	match
+00535180	Class_00735bc4::FUN_00535180	match
 00535190	Class_0073619c::FUN_00535190	match
 005351e0	Class_0073619c::FUN_005351e0	match
 00535210	Type_00535210::FUN_00535210	match

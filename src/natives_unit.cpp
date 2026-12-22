@@ -1613,67 +1613,67 @@ extern "C" void __stdcall FUN_004c6920(Class_00733594 *unit, unsigned bits, int 
 extern "C" int __stdcall IsInList(Class_00733594 *unit, Class_0073d150 *object)
 {
     if (unit)
-        for (int i = 0; i < unit->field_11c; i++)
-            if (unit->field_118[i].field_0 == object)
+        for (int i = 0; i < unit->field_114.field_8; i++)
+            if (unit->field_114.field_4[i].field_0 == object)
                 return 1;
     return 0;
 }
 
 extern "C" void __stdcall FUN_004c68b0(Class_00733594 *unit, int index)
 {
-    if (unit && index >= 0 && index < unit->field_11c)
+    if (unit && index >= 0 && index < unit->field_114.field_8)
         unit->FUN_004c23d0(index);
 }
 
 extern "C" int __stdcall FUN_004c6870(Class_00733594 *unit, int index)
 {
-    if (unit && index >= 0 && index < unit->field_11c)
-        return unit->field_118[index].field_6;
+    if (unit && index >= 0 && index < unit->field_114.field_8)
+        return unit->field_114.field_4[index].field_4.field_2;
     return 0;
 }
 
 extern "C" int __stdcall FUN_004c6830(Class_00733594 *unit, int index)
 {
-    if (unit && index >= 0 && index < unit->field_11c)
-        return unit->field_118[index].field_4;
+    if (unit && index >= 0 && index < unit->field_114.field_8)
+        return unit->field_114.field_4[index].field_4.field_0;
     return 0;
 }
 
 extern "C" void __stdcall FUN_004c67e0(Class_00733594 *unit, int index, int a, int b)
 {
-    if (unit && index >= 0 && index < unit->field_11c) {
-        unit->field_118[index].field_4 = a;
-        unit->field_118[index].field_6 = b;
+    if (unit && index >= 0 && index < unit->field_114.field_8) {
+        unit->field_114.field_4[index].field_4.field_0 = a;
+        unit->field_114.field_4[index].field_4.field_2 = b;
     }
 }
 
 extern "C" Class_00730aec *__stdcall GetListUnit(Class_00733594 *unit, int index)
 {
-    if (unit && index >= 0 && index < unit->field_11c)
-        return unit->field_118[index].field_0;
+    if (unit && index >= 0 && index < unit->field_114.field_8)
+        return unit->field_114.field_4[index].field_0;
     return 0;
 }
 
 extern "C" int __stdcall GetListSize(Class_00733594 *unit)
 {
     if (unit)
-        return unit->field_11c;
+        return unit->field_114.field_8;
     return 0;
 }
 
 // Slot 142 of a unit in the list
 extern "C" int __stdcall FUN_004c6500(Class_00733594 *unit, int index, int a, int b, int c, int d)
 {
-    if (unit && index < unit->field_11c && index >= 0)
-        unit->field_118[index].field_0->FUN_00478720_s142(a, b, c, d);
+    if (unit && index < unit->field_114.field_8 && index >= 0)
+        unit->field_114.field_4[index].field_0->FUN_00478720_s142(a, b, c, d);
     return 0;
 }
 
 // Slot 141 of a unit in the list
 extern "C" int __stdcall FUN_004c6550(Class_00733594 *unit, int index, int a, Class_0073d150 *b)
 {
-    if (unit && index < unit->field_11c && index >= 0)
-        unit->field_118[index].field_0->FUN_00630160_s141(a, b);
+    if (unit && index < unit->field_114.field_8 && index >= 0)
+        unit->field_114.field_4[index].field_0->FUN_00630160_s141(a, b);
     return 0;
 }
 
@@ -1681,22 +1681,22 @@ extern "C" int __stdcall FUN_004c6550(Class_00733594 *unit, int index, int a, Cl
 // own +0x138 to +0x140, read even without the object
 extern "C" int __stdcall GetPositionZ_301(Class_00733594 *unit)
 {
-    if (unit && unit->field_11c)
-        return unit->field_118[0].field_0->field_28.field_4 >> 13;
+    if (unit && unit->field_114.field_8)
+        return unit->field_114.field_4[0].field_0->field_28.field_4 >> 13;
     return unit->field_140;
 }
 
 extern "C" int __stdcall GetPositionY_302(Class_00733594 *unit)
 {
-    if (unit && unit->field_11c)
-        return unit->field_118[0].field_0->field_28.field_2 >> 8;
+    if (unit && unit->field_114.field_8)
+        return unit->field_114.field_4[0].field_0->field_28.field_2 >> 8;
     return unit->field_13c;
 }
 
 extern "C" int __stdcall GetPositionX_303(Class_00733594 *unit)
 {
-    if (unit && unit->field_11c)
-        return unit->field_118[0].field_0->field_28.field_0 >> 8;
+    if (unit && unit->field_114.field_8)
+        return unit->field_114.field_4[0].field_0->field_28.field_0 >> 8;
     return unit->field_138;
 }
 
@@ -1707,13 +1707,13 @@ extern "C" void __stdcall FUN_004c62b0(Class_00733594 *, int, int)
 
 extern "C" void __stdcall StopMoving_305(Class_00733594 *unit)
 {
-    if (unit && unit->field_11c)
+    if (unit && unit->field_114.field_8)
         unit->StopMoving();
 }
 
 extern "C" int __stdcall IsMoving_306(Class_00733594 *unit)
 {
-    if (unit && unit->field_11c)
+    if (unit && unit->field_114.field_8)
         return unit->IsMoving();
     return 0;
 }
@@ -1776,20 +1776,20 @@ extern "C" void __stdcall FUN_005b55a0(Class_0073d150 *object, int set)
 // Slot 127 of a unit in the list, or of each with -1
 extern "C" void __stdcall FUN_004c6020(Class_00733594 *unit, int index, int a, int b)
 {
-    if (unit && (index < unit->field_11c && index >= 0 || index == -1)) {
+    if (unit && (index < unit->field_114.field_8 && index >= 0 || index == -1)) {
         if (index == -1) {
-            for (int i = 0; i < unit->field_11c; i++)
-                unit->field_118[i].field_0->FUN_005e4480_s127(a, b);
+            for (int i = 0; i < unit->field_114.field_8; i++)
+                unit->field_114.field_4[i].field_0->FUN_005e4480_s127(a, b);
         } else
-            unit->field_118[index].field_0->FUN_005e4480_s127(a, b);
+            unit->field_114.field_4[index].field_0->FUN_005e4480_s127(a, b);
     }
 }
 
 // Slot 67 of a unit in the list, with what slot 39 of the first gives
 extern "C" int __stdcall FUN_004c4ed0(Class_00733594 *unit, int index, int a, int b, int c, int d)
 {
-    if (unit && index < unit->field_11c && index >= 0) {
-        Type_004c25a0 *list = unit->field_118;
+    if (unit && index < unit->field_114.field_8 && index >= 0) {
+        Type_004c25a0 *list = unit->field_114.field_4;
         Class_00730aec *first = list[0].field_0;
         Class_00730aec *target = list[index].field_0;
         return target->FUN_0049bd80_s67(a, b, c, d, first->FUN_0049bd90());
@@ -1807,7 +1807,7 @@ extern "C" void __stdcall FUN_004c5bc0(Class_00733594 *unit)
 
 extern "C" int __stdcall FUN_004c4d00(Class_00733594 *unit, int a, int b)
 {
-    if (unit && unit->field_11c)
+    if (unit && unit->field_114.field_8)
         return unit->DistanceTo(a, b);
     return 0;
 }
@@ -1830,7 +1830,7 @@ SLOT_NATIVE(FUN_00534660, FUN_00478730_s165)
 // An index into a unit's list, or -1 for all of it: valid?
 static inline int index_or_all(Class_00733594 *unit, int index)
 {
-    return index < unit->field_11c && index >= 0 || index == -1;
+    return index < unit->field_114.field_8 && index >= 0 || index == -1;
 }
 
 // Slot 116 of one unit in the list, or of all of them (-1), the holder's
@@ -1840,10 +1840,10 @@ extern "C" void __stdcall FUN_004c5bf0(Class_00733594 *unit, int index, int a)
     if (unit && index_or_all(unit, index)) {
         if (index == -1) {
             unit->FUN_00410bf0((BYTE)a);
-            for (int i = 0; i < unit->field_11c; i++)
-                unit->field_118[i].field_0->FUN_00547ac0_s116(a);
+            for (int i = 0; i < unit->field_114.field_8; i++)
+                unit->field_114.field_4[i].field_0->FUN_00547ac0_s116(a);
         } else
-            unit->field_118[index].field_0->FUN_00547ac0_s116(a);
+            unit->field_114.field_4[index].field_0->FUN_00547ac0_s116(a);
     }
 }
 
@@ -1852,26 +1852,26 @@ extern "C" void __stdcall FUN_004c5c80(Class_00733594 *unit, int index)
 {
     if (unit && index_or_all(unit, index)) {
         if (index == -1) {
-            for (int i = 0; i < unit->field_11c; i++)
-                unit->field_118[i].field_0->FUN_004a7da0_s118();
+            for (int i = 0; i < unit->field_114.field_8; i++)
+                unit->field_114.field_4[i].field_0->FUN_004a7da0_s118();
         } else
-            unit->field_118[index].field_0->FUN_004a7da0_s118();
+            unit->field_114.field_4[index].field_0->FUN_004a7da0_s118();
     }
 }
 
 // Slot 125 of one unit in the list; 0 if there's none at the index
 extern "C" int __stdcall FUN_004c5f80(Class_00733594 *unit, int index, int a, Class_0073d150 *b)
 {
-    if (unit && index < unit->field_11c && index >= 0)
-        return unit->field_118[index].field_0->FUN_00630160_s125(a, b);
+    if (unit && index < unit->field_114.field_8 && index >= 0)
+        return unit->field_114.field_4[index].field_0->FUN_00630160_s125(a, b);
     return 0;
 }
 
 // Slot 126 of one unit in the list; 0 if there's none at the index
 extern "C" int __stdcall FUN_004c5fd0(Class_00733594 *unit, int index, int a, int b, int c, int d)
 {
-    if (unit && index < unit->field_11c && index >= 0)
-        return unit->field_118[index].field_0->FUN_00478720(a, b, c, d);
+    if (unit && index < unit->field_114.field_8 && index >= 0)
+        return unit->field_114.field_4[index].field_0->FUN_00478720(a, b, c, d);
     return 0;
 }
 
@@ -1888,8 +1888,8 @@ extern "C" void __stdcall FUN_004c61d0(Class_00733594 *unit, Class_0073d150 *obj
 extern "C" int __stdcall FUN_004c6380(Class_00733594 *unit)
 {
     if (unit && (unit->FUN_00404110() & 0x20101) == 0x20101) {
-        for (int i = 0; i < unit->field_11c; i++)
-            if (unit->field_118[i].field_0->IsWaiting())
+        for (int i = 0; i < unit->field_114.field_8; i++)
+            if (unit->field_114.field_4[i].field_0->IsWaiting())
                 return 1;
         return 0;
     }
@@ -1901,10 +1901,10 @@ extern "C" void __stdcall FUN_004c5e50(Class_00733594 *unit, int index, int a, C
 {
     if (unit && index_or_all(unit, index)) {
         if (index == -1) {
-            for (int i = 0; i < unit->field_11c; i++)
-                unit->field_118[i].field_0->FUN_004c62b0_s123(a, b, c);
+            for (int i = 0; i < unit->field_114.field_8; i++)
+                unit->field_114.field_4[i].field_0->FUN_004c62b0_s123(a, b, c);
         } else
-            unit->field_118[index].field_0->FUN_004c62b0_s123(a, b, c);
+            unit->field_114.field_4[index].field_0->FUN_004c62b0_s123(a, b, c);
     }
 }
 
@@ -1913,10 +1913,10 @@ extern "C" void __stdcall FUN_004c5ee0(Class_00733594 *unit, int index, int a, i
 {
     if (unit && index_or_all(unit, index)) {
         if (index == -1) {
-            for (int i = 0; i < unit->field_11c; i++)
-                unit->field_118[i].field_0->FUN_0054b720(a, b, c, d, e);
+            for (int i = 0; i < unit->field_114.field_8; i++)
+                unit->field_114.field_4[i].field_0->FUN_0054b720(a, b, c, d, e);
         } else
-            unit->field_118[index].field_0->FUN_0054b720(a, b, c, d, e);
+            unit->field_114.field_4[index].field_0->FUN_0054b720(a, b, c, d, e);
     }
 }
 
@@ -1924,12 +1924,12 @@ extern "C" void __stdcall FUN_004c5ee0(Class_00733594 *unit, int index, int a, i
 // is tested against the list first, so -1 never gets that far
 extern "C" void __stdcall FUN_004c6490(Class_00733594 *unit, int index)
 {
-    if (unit && index < unit->field_11c && index >= 0) {
+    if (unit && index < unit->field_114.field_8 && index >= 0) {
         if (index == -1) {
-            for (int i = 0; i < unit->field_11c; i++)
-                unit->field_118[i].field_0->FUN_004a7da0_s136();
+            for (int i = 0; i < unit->field_114.field_8; i++)
+                unit->field_114.field_4[i].field_0->FUN_004a7da0_s136();
         } else
-            unit->field_118[index].field_0->FUN_004a7da0_s136();
+            unit->field_114.field_4[index].field_0->FUN_004a7da0_s136();
     }
 }
 
@@ -1937,13 +1937,13 @@ extern "C" void __stdcall FUN_004c6490(Class_00733594 *unit, int index)
 // that has one, asked again; for an index it's asked, and 0 returned
 extern "C" Class_0073d150 *__stdcall FUN_004c63f0(Class_00733594 *unit, int index)
 {
-    if (unit && index < unit->field_11c && index >= 0) {
+    if (unit && index < unit->field_114.field_8 && index >= 0) {
         if (index == -1) {
-            for (int i = 0; i < unit->field_11c; i++)
-                if (unit->field_118[i].field_0->FUN_0049bd90_s135())
-                    return unit->field_118[i].field_0->FUN_0049bd90_s135();
+            for (int i = 0; i < unit->field_114.field_8; i++)
+                if (unit->field_114.field_4[i].field_0->FUN_0049bd90_s135())
+                    return unit->field_114.field_4[i].field_0->FUN_0049bd90_s135();
         } else
-            unit->field_118[index].field_0->FUN_0049bd90_s135();
+            unit->field_114.field_4[index].field_0->FUN_0049bd90_s135();
     }
     return 0;
 }
@@ -2055,42 +2055,42 @@ REGENERATE_NATIVE(RegenerateTemperature, FUN_00415310, DAT_00749d24)
 // Slots 69 to 73 of a unit in the list
 extern "C" void __stdcall FUN_004c4f80(Class_00733594 *unit, int index)
 {
-    if (unit && index < unit->field_11c && index >= 0)
-        unit->field_118[index].field_0->FUN_004a7da0_s69();
+    if (unit && index < unit->field_114.field_8 && index >= 0)
+        unit->field_114.field_4[index].field_0->FUN_004a7da0_s69();
 }
 
 extern "C" int __stdcall FUN_004c4fc0(Class_00733594 *unit, int index)
 {
-    if (unit && index < unit->field_11c && index >= 0)
-        return unit->field_118[index].field_0->FUN_0049bd90_s70();
+    if (unit && index < unit->field_114.field_8 && index >= 0)
+        return unit->field_114.field_4[index].field_0->FUN_0049bd90_s70();
     return 0;
 }
 
 extern "C" int __stdcall FUN_004c5000(Class_00733594 *unit, int index)
 {
-    if (unit && index < unit->field_11c && index >= 0)
-        return unit->field_118[index].field_0->FUN_0049bd90_s71();
+    if (unit && index < unit->field_114.field_8 && index >= 0)
+        return unit->field_114.field_4[index].field_0->FUN_0049bd90_s71();
     return 0;
 }
 
 extern "C" int __stdcall FUN_004c5040(Class_00733594 *unit, int index)
 {
-    if (unit && index < unit->field_11c && index >= 0)
-        unit->field_118[index].field_0->FUN_0049bd90_s72();
+    if (unit && index < unit->field_114.field_8 && index >= 0)
+        unit->field_114.field_4[index].field_0->FUN_0049bd90_s72();
     return 0;
 }
 
 extern "C" void __stdcall FUN_004c5080(Class_00733594 *unit, int index)
 {
-    if (unit && index < unit->field_11c && index >= 0)
-        unit->field_118[index].field_0->FUN_004a7da0_s73();
+    if (unit && index < unit->field_114.field_8 && index >= 0)
+        unit->field_114.field_4[index].field_0->FUN_004a7da0_s73();
 }
 
 // Slot 81 of the first unit in the list, or 0
 extern "C" int __stdcall FUN_004c4970(Class_00733594 *unit)
 {
-    if (unit && unit->field_11c)
-        return unit->field_118[0].field_0->FUN_0049bd90_s81();
+    if (unit && unit->field_114.field_8)
+        return unit->field_114.field_4[0].field_0->FUN_0049bd90_s81();
     return 0;
 }
 
@@ -2106,8 +2106,8 @@ extern "C" int __stdcall FUN_004b7480(Class_00730aec *unit, int a)
 #define LIST_SLOT_NATIVE(name, slot)                                        \
     extern "C" int __stdcall name(Class_00733594 *unit, int index, int a)   \
     {                                                                       \
-        if (unit && index < unit->field_11c && index >= 0)                  \
-            return unit->field_118[index].field_0->slot(a);                 \
+        if (unit && index < unit->field_114.field_8 && index >= 0)                  \
+            return unit->field_114.field_4[index].field_0->slot(a);                 \
         return 0;                                                           \
     }
 
@@ -2150,17 +2150,17 @@ extern "C" int __stdcall FUN_00667c90(int a, int b, int c)
 extern "C" void __stdcall FUN_004c4100(Class_00733594 *unit, Class_0073d150 *object)
 {
     if (unit)
-        for (int i = 0; i < unit->field_11c; i++)
-            unit->field_118[i].field_0->FUN_004c62b0_s123(-1, object, -1);
+        for (int i = 0; i < unit->field_114.field_8; i++)
+            unit->field_114.field_4[i].field_0->FUN_004c62b0_s123(-1, object, -1);
 }
 
 // Slots 74, 75 and 68 of a unit in the list, given slot 39 of the list's
 // first unit; 0 (or nothing) if there's none at the index
 extern "C" int __stdcall FUN_004c50c0(Class_00733594 *unit, int index)
 {
-    if (unit && index < unit->field_11c && index >= 0)
+    if (unit && index < unit->field_114.field_8 && index >= 0)
     {
-        Type_004c25a0 *list = unit->field_118;
+        Type_004c25a0 *list = unit->field_114.field_4;
         Class_00730aec *first = list[0].field_0;
         Class_00730aec *target = list[index].field_0;
         return target->FUN_005463a0_s74(first->FUN_0049bd90());
@@ -2170,9 +2170,9 @@ extern "C" int __stdcall FUN_004c50c0(Class_00733594 *unit, int index)
 
 extern "C" int __stdcall FUN_004c5110(Class_00733594 *unit, int index, int a)
 {
-    if (unit && index < unit->field_11c && index >= 0)
+    if (unit && index < unit->field_114.field_8 && index >= 0)
     {
-        Type_004c25a0 *list = unit->field_118;
+        Type_004c25a0 *list = unit->field_114.field_4;
         Class_00730aec *first = list[0].field_0;
         Class_00730aec *target = list[index].field_0;
         return target->FUN_00630160_s75(a, first->FUN_0049bd90());
@@ -2182,9 +2182,9 @@ extern "C" int __stdcall FUN_004c5110(Class_00733594 *unit, int index, int a)
 
 extern "C" void __stdcall FUN_004c4f30(Class_00733594 *unit, int index, int a, int b, int c)
 {
-    if (unit && index < unit->field_11c && index >= 0)
+    if (unit && index < unit->field_114.field_8 && index >= 0)
     {
-        Type_004c25a0 *list = unit->field_118;
+        Type_004c25a0 *list = unit->field_114.field_4;
         Class_00730aec *first = list[0].field_0;
         Class_00730aec *target = list[index].field_0;
         target->FUN_004786d0_s68(a, b, c, first->FUN_0049bd90());
@@ -2208,10 +2208,10 @@ extern "C" void __stdcall FUN_004c60b0(Class_00733594 *unit, int index, int a)
 {
     if (unit && index_or_all(unit, index)) {
         if (index == -1) {
-            for (int i = 0; i < unit->field_11c; i++)
-                unit->field_118[i].field_0->FUN_00547ac0_s128(a);
+            for (int i = 0; i < unit->field_114.field_8; i++)
+                unit->field_114.field_4[i].field_0->FUN_00547ac0_s128(a);
         } else
-            unit->field_118[index].field_0->FUN_00547ac0_s128(a);
+            unit->field_114.field_4[index].field_0->FUN_00547ac0_s128(a);
     }
 }
 
@@ -2221,11 +2221,11 @@ extern "C" int __stdcall FUN_004c5d00(Class_00733594 *unit, int index)
     if (unit && index_or_all(unit, index)) {
         if (index == -1) {
             int sum = 0;
-            for (int i = 0; i < unit->field_11c; i++)
-                sum += unit->field_118[i].field_0->FUN_0049bd90_s119();
+            for (int i = 0; i < unit->field_114.field_8; i++)
+                sum += unit->field_114.field_4[i].field_0->FUN_0049bd90_s119();
             return sum;
         }
-        return unit->field_118[index].field_0->FUN_0049bd90_s119();
+        return unit->field_114.field_4[index].field_0->FUN_0049bd90_s119();
     }
     return 0;
 }
@@ -2233,9 +2233,9 @@ extern "C" int __stdcall FUN_004c5d00(Class_00733594 *unit, int index)
 // Two units of the list swapped, by their indices
 extern "C" void __stdcall SwapListUnits(Class_00733594 *unit, int a, int b)
 {
-    if (unit && a >= 0 && a < unit->field_11c && b >= 0 && b < unit->field_11c) {
-        Type_004c25a0 *first = &unit->field_118[a];
-        Type_004c25a0 *second = &unit->field_118[b];
+    if (unit && a >= 0 && a < unit->field_114.field_8 && b >= 0 && b < unit->field_114.field_8) {
+        Type_004c25a0 *first = &unit->field_114.field_4[a];
+        Type_004c25a0 *second = &unit->field_114.field_4[b];
         Type_004c25a0 kept(*first);
         *first = *second;
         *second = kept;

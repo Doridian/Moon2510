@@ -468,6 +468,7 @@ public:
     void FUN_00423840();                // and no more
     void FUN_00423850(int loads);
     int FUN_004239b0(int a);
+    void FUN_00429e00(int x, int y, int facing, int *a, int *b, int *c, int *d);
     void FUN_004239c0(BYTE a);
     void FUN_004239f0(int a);
     int FUN_00423a00(int a);

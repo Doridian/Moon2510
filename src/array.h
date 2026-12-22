@@ -261,6 +261,18 @@ __forceinline void array_construct(A *array)
     array->field_8 = array->field_c = array->field_10 = 0;
 }
 
+// MFC's RemoveAll
+template <class A>
+static __forceinline void array_remove_all(A *array)
+{
+    if (array->field_4) {
+        destruct_elements(array->field_4, array->field_8);
+        FUN_0071e2bc(array->field_4);
+        array->field_4 = 0;
+    }
+    array->field_8 = array->field_c = 0;
+}
+
 // An array of words (0x14 bytes; vtable 0x72b6a0, constructor 0x431550):
 // the AI's +0x2b0, which 0x58d980 adds to and 0x58dad0 empties
 class Class_0072b6a0 {
@@ -315,6 +327,12 @@ public:
     int field_10;                       // the step it grows by
 };
 
+// The positions' arrays' own base, known by its vtable: their destructors go
+// through it
+struct Class_0072cd20 {
+    static const Vftable vftable;
+};
+
 // An array of positions (0x14 bytes; vtable 0x72cd10, constructor
 // 0x53ff70): the AI's four at +0xf0, which the SetPointTo natives fill
 class Class_0072cd10 {
@@ -333,6 +351,16 @@ public:
     void set_size(int size)
     {
         array_set_size(this, size);
+    }
+
+    int size() const { return field_8; }
+    // MFC's RemoveAt with a count of one, inline
+    void remove_at(int index)
+    {
+        int move = field_8 - (index + 1);
+        if (move)
+            memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
+        field_8--;
     }
 
     Type_004127b0 *field_4;             // the elements
@@ -387,6 +415,10 @@ extern "C" BYTE DAT_0088a0a0[GRID_WIDTH * GRID_WIDTH][16];
 
 // The resources in each of the map's tiles, y first
 extern "C" BYTE DAT_009bc8b8[256][256];
+
+// By tile, y first: bits 0 to 3 the ground's kind, three bits a layer from
+// 12 on what stands there, one a layer from 18 the tunnels'
+extern "C" DWORD DAT_008dc8a0[256][256];
 // By cell, in the two layers (0 and 1, as IsPointLocated_450 and
 // CreateArtefact take them): players' bits (a player's at its +0x30)
 extern "C" WORD DAT_00767f70[2][GRID_WIDTH][GRID_WIDTH];

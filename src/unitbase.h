@@ -48,10 +48,6 @@ extern "C" Type_0075e160 *DAT_0075e164;     // its elements
 extern "C" int DAT_0075e168;                // how many
 extern "C" int DAT_00740ff4;                // the one the next call gives (0x4141e0)
 
-// By tile, y first: bits 0 to 3 the ground's kind, three bits a layer from
-// 12 on what stands there, one a layer from 18 the tunnels'
-extern "C" DWORD DAT_008dc8a0[256][256];
-
 // A cell's counts of a player's live objects, and the players' bits
 __forceinline void count_in(int x, int y, int player)
 {

@@ -103,15 +103,6 @@ static __forceinline int is_working(const Class_0072d2e4 *builder)
         || builder->field_f8 == 0x45 || builder->field_f8 == 0x46;
 }
 
-// A point as it's constructed: cleared
-struct EmptyPoint {
-    WORD field_0;
-    WORD field_2;
-    WORD field_4;
-
-    EmptyPoint() : field_0(0), field_2(0), field_4(0) {}
-};
-
 // --- its second array -------------------------------------------------------
 
 int Class_0072d8b0::FUN_0044c290(Class_0073d078 *stream)
@@ -188,42 +179,6 @@ void Class_0072d8b0::FUN_0044c530(int size, int grow, int release)
         Type_0044c530 *data = (Type_0044c530 *)FUN_006f32e0(room * sizeof *data);
         memcpy(data, field_4, field_8 * sizeof *data);
         construct_elements(&data[field_8], size - field_8);
-        FUN_0071e2bc(field_4);
-        field_4 = data;
-        field_8 = size;
-        field_c = room;
-    }
-}
-
-// The same of the points' array, which others use too
-void Class_0072cd10::FUN_00416040(int size, int grow, int release)
-{
-    if (grow != -1)
-        field_10 = grow;
-    if (size == 0 && release) {
-        if (field_4) {
-            FUN_0071e2bc(field_4);
-            field_4 = 0;
-        }
-        field_8 = field_c = 0;
-    } else if (!field_4) {
-        field_4 = (Type_004127b0 *)FUN_006f32e0(size * sizeof *field_4);
-        construct_elements((EmptyPoint *)field_4, size);
-        field_8 = field_c = size;
-    } else if (size <= field_c) {
-        if (size > field_8)
-            construct_elements((EmptyPoint *)&field_4[field_8], size - field_8);
-        field_8 = size;
-    } else {
-        int step = field_10;
-        if (step == 0) {
-            step = field_8 / 8;
-            step = step < 4 ? 4 : step > 1024 ? 1024 : step;
-        }
-        int room = size < field_c + step ? field_c + step : size;
-        Type_004127b0 *data = (Type_004127b0 *)FUN_006f32e0(room * sizeof *data);
-        memcpy(data, field_4, field_8 * sizeof *data);
-        construct_elements((EmptyPoint *)&data[field_8], size - field_8);
         FUN_0071e2bc(field_4);
         field_4 = data;
         field_8 = size;

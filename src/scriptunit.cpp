@@ -22,14 +22,8 @@ extern "C" int __stdcall FUN_005360c0(const GUID &a, const GUID &b)
     return !memcmp(&a, &b, sizeof a);
 }
 
-// Whether the script with the id is one for this kind of unit
-extern "C" int __stdcall FUN_00476460(Class_0073619c *unit, GUID id);
-
 // A held object written
 extern "C" void __stdcall FUN_006ce790(Class_0073d078 *stream, Type_00537590 *object);
-
-// Whether the save being read is of this version or later
-extern "C" int __stdcall FUN_00464ae0(int major, int minor);
 
 // The resources in a tile
 extern "C" int __stdcall FUN_00536900(int x, int y)
