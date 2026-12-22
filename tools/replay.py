@@ -693,6 +693,24 @@ def differing(a: bytes, b: bytes) -> tuple[int, set[int]]:
     return len(differ), {i for i in differ if not address(i)}
 
 
+def never_set(a: bytes, b: bytes) -> set[int]:
+    """Where two saved games hold what the original never sets: a rain's or a
+    snow's fields for storms and meteors (+0x28 to +0x30 of src/level.h's
+    Class_0073a9f0), which its makers (0x56e270, 0x56e3f0) copy from their
+    stack as it was. Found in both by the kind, the strength, and the sums
+    that they make of the effect's times."""
+    def effect(data: bytes, at: int) -> bool:
+        kind, _, x, y, radius, grow, stay, fade, strength = struct.unpack_from("<B8I", data, at)
+        ends = struct.unpack_from("<2I", data, at + 0x2d)
+        return (kind in (0, 1) and max(x, y) < 64 and 0 < radius < 32 and 0 < strength <= 255
+                and min(grow, stay, fade) > 0 and max(grow, stay, fade) < 1 << 28
+                and ends == (grow + stay, grow + stay + fade) and data[at + 0x35] <= 2)
+
+    return {k for at in range(min(len(a), len(b)) - 0x36)
+            if a[at:at + 0x21] == b[at:at + 0x21] and effect(a, at) and effect(b, at)
+            for k in range(at + 0x21, at + 0x2d)}
+
+
 def compare_saves(game: str) -> int:
     """A game's saved games with ours and without; 1 if there are others, if
     one is longer, or if one differs where two runs of the original's agree.
@@ -700,7 +718,7 @@ def compare_saves(game: str) -> int:
     to it, and with the numbers of the last frames it was drawn in; the
     header has the time and an id made for the file. So the bytes differ from
     run to run, the original's too: BASELINE is the original's run of the
-    check before."""
+    check before. What the original never sets (never_set) doesn't count."""
     ours, orig, base = (saved(game, side) for side in ("ours", "original", "baseline"))
     names = [sorted(f.name for f in d.glob("*.sav")) for d in (ours, orig)]
     if names[0] != names[1] or not names[0]:
@@ -715,6 +733,7 @@ def compare_saves(game: str) -> int:
             failed = 1
             continue
         count, other = differing(a, b)
+        other -= never_set(a, b)
         line = (f"replay: {game}: {name} is {len(a)} bytes with ours and without; {count} differ,"
                 f" {len(other)} of them not in an address")
         c = inflated(base / name) if (base / name).exists() else b""
