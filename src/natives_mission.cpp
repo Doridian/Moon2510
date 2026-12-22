@@ -13,6 +13,7 @@
 #include "looks.h"
 #include "script.h"
 #include "views.h"
+#include "keys.h"
 
 // The natives' names, for their error reports
 extern "C" const char DAT_0074a540[];   // GetWorldNum
@@ -964,8 +965,6 @@ extern "C" void __stdcall LS_00574c10(const char *name, int volume)
             sound->slot_4();
     }
 }
-
-extern "C" unsigned LSDAT_009f1b1c;     // bits 0 to 2 are the natives'
 
 extern "C" void __stdcall LS_00574c50(unsigned bits, int on)
 {

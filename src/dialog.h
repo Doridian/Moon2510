@@ -206,7 +206,7 @@ public:
     void FUN_00507b20(const Type_004b9770 *design); // a design's picture
     // Its bars and texts: hit points and shields, and what its equipment adds up to
     void FUN_00507c10(int shown, int a, int b, int c, int d);
-    void FUN_00508300(int shown, int a, int b, int c, int d);
+    void FUN_00508300(int shown, int a, int b, int c, int d, int e);
     void FUN_00508bb0(int shown, int cost);     // the cost shown, or not
     void FUN_00508d70(int shown, int time);     // and the time
     void FUN_00509090();                // the buttons that add and change
