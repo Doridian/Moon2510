@@ -105,7 +105,7 @@ void Type_006fe590::FUN_006fe4a0(int length)
 
 // --- the texts by key -------------------------------------------------------
 
-extern "C" void __stdcall FUN_006fe4c0(void (__stdcall *function)(Type_006fe590 *out, const char *key))
+extern "C" void __stdcall FUN_006fe4c0(int (__stdcall *function)(Type_006fe590 *out, const char *key))
 {
     DAT_00757544 = function;
 }

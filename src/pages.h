@@ -89,6 +89,8 @@ public:
         }
         set_vftable(this, &Class_0072b394::vftable);
     }
+    // MFC's ElementAt
+    __forceinline T &at(int index) { return field_4[index]; }
     // An element, or 0 past the end
     __forceinline T get(int index) { return index < field_8 ? field_4[index] : 0; }
     // SetSize(0) for plain elements, keeping the room
@@ -106,6 +108,13 @@ public:
         field_4[index] = element;
     }
     // MFC's Add, and its RemoveAt with a count of one, inline
+    __forceinline int index_of(T element) const
+    {
+        for (int i = 0; i < field_8; i++)
+            if (element == field_4[i])
+                return i;
+        return -1;
+    }
     __forceinline void add(T element)
     {
         set_at_grow(field_8, element);
@@ -117,6 +126,20 @@ public:
         if (move)
             memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
         field_8--;
+    }
+    // MFC's SetSize, inline
+    typedef T Element;
+    __forceinline void set_size(int size) { array_set_size(this, size); }
+    // MFC's Copy, of another's words
+    __forceinline void copy(const Class_0072b6a0 *other)
+    {
+        FUN_006c5cd0(other->field_8, -1, 1);
+        copy_elements(field_4, other->field_4, other->field_8);
+    }
+    static __forceinline void copy_elements(T *to, const T *from, int count)
+    {
+        while (count--)
+            *to++ = *from++;
     }
     // The same for strings
     __forceinline void empty()
@@ -163,6 +186,9 @@ extern "C" const float DAT_00733cc8;
 extern "C" const Type_004e4970 *__stdcall FUN_004e4970(Class_00730aec *object,
                                                        Class_0073ae94 **meshes, int page);
 extern "C" const Type_004e4970 *__stdcall FUN_004e4bd0(int id, Class_0073ae94 **meshes, int page);
+
+// An object's name, as the pages show it
+extern "C" void __stdcall FUN_004e1fd0(Class_0073d150 *object, Type_006fe590 *name);
 
 // Options of the interface's look, and what the pages keep of them
 extern "C" int DAT_0078144c;            // an arrow that can't be used is hidden, not greyed
@@ -338,6 +364,18 @@ static __forceinline void destruct_meshes(Class_0073ae94 **meshes, int count)
             (*meshes)->FUN_005efa20();
 }
 
+// A string made and let go of by the compiler: an argument of a call (empty,
+// for an item without that text), or a function's
+struct Text : public Type_006fe590 {
+    __forceinline Text() { init(); }
+    __forceinline Text(const char *text) { make(text); }
+    __forceinline ~Text()
+    {
+        release();
+        field_0 = 0;
+    }
+};
+
 // The base of the pages of items (0x234 bytes; constructor 0x4e4fe0). Its
 // last 25 slots are pure (0x71f1df): what each page answers for its items,
 // by index
@@ -401,6 +439,9 @@ public:
     int FUN_004ea200(Type_006fe590 *name, Type_006fe590 *second, Type_006fe590 *third,
                      Type_006fe590 *tip, int value, int value_2);   // an item added: its index
     void FUN_004ec680(int index, Type_006fe590 *text);  // its third text changed
+    void FUN_004ec280(int index, Type_006fe590 *text);  // the line of its tip
+    void FUN_004eccd0(int index, int whole, int left);  // an item being made: its bar
+    void FUN_004ed0d0();                // none being made: the bar gone
     void FUN_004ed3c0();                // its tips closed
     void FUN_004ed490();                // and made again
     void FUN_004edcb0(int index, int value);    // an item's first bar, or hidden below 0
@@ -518,6 +559,16 @@ public:
             field_e8.field_4[index] = pressed;
             if (shown(index))
                 field_16c.field_4[index - field_210]->FUN_0062d470(pressed);
+        }
+    }
+
+    // An item just added shown pressed
+    __forceinline void press_item(int index)
+    {
+        if (index < field_e8.field_8) {
+            field_e8.field_4[index] = 1;
+            if (shown(index))
+                field_16c.field_4[index - field_210]->FUN_0062d470(1);
         }
     }
 
@@ -658,7 +709,7 @@ public:
     void FUN_004f1460();                // the list of sorts made
     void FUN_004f1580(int choose);      // and filled: with choose, its first chosen if the
                                         // one it had is gone
-    static unsigned __stdcall FUN_004f1730(Class_00730aec *vehicle);    // the sorts a
+    unsigned FUN_004f1730(Class_00730aec *vehicle);    // the sorts a
                                         // vehicle is of, a bit each
     void FUN_004f18e0(Class_0072b6fc *vehicle);     // a vehicle added
     void FUN_004f1ae0(Class_0072b6fc *vehicle);     // and removed
@@ -711,11 +762,17 @@ public:
     float FUN_004f61d0();               // 54
     const Type_004e4970 *FUN_004f61e0(int index, Class_0073ae94 **meshes);  // 55
 
+    void count_text(Type_006fe590 &text, int next, int all);    // inline (src/pages.cpp)
+
     int field_234;
     PageArray<int, Class_0072b6a0> field_238;   // the records' ids
-    PageArray<int, Class_0072b6a0> field_24c;   // how many of each are asked for
-    PageArray<int, Class_0072b6a0> field_260;
-    int field_274;
+    PageArray<int, Class_0072b6a0> field_24c;   // how many of each are next in its queue
+    PageArray<int, Class_0072b6a0> field_260;   // and in all of it
+    int field_274;                      // whether the queue is made over and over: both are shown
+    int field_278;                      // the record being made, or -1
+    int field_27c;                      // how long that takes
+    int field_280;                      // and how much of it is done
+    int field_284;                      // whether the units limit holds it
 };
 
 // The page of what an object can build (0x254 bytes; kind 9), for the one
@@ -725,10 +782,12 @@ public:
     static const Vftable vftable;
 
     Class_00734550 *FUN_004f65a0(unsigned flags);   // slot 0, the deleting destructor
-    int FUN_004f6600(Class_0073b520 *tabs, int index, int a);    // made
+    int FUN_004f6600(Class_0073b520 *tabs, int index, int sort); // made
+    void count_commands();
     void FUN_004f6c50();                // filled again
     void FUN_004f74e0(int index, Class_0073ae94 **meshes, const Type_004e4970 **look);
                                         // a command's meshes
+    void FUN_004f72a0(int index, Type_006fe590 *name, Type_006fe590 *cost); // and its texts
 
     // Its slots
     int FUN_004f6c40();                 // 34: its kind
@@ -750,7 +809,7 @@ public:
         return this;
     }
 
-    int field_234;
+    int field_234;                      // which of the four: production, economy, defence, other
     PageArray<int, Class_0072b6a0> field_238;   // the buildings' ids
     int field_24c;                      // how many commands come after them
     unsigned field_250;                 // which of the eight, a bit each
@@ -807,6 +866,8 @@ public:
     int FUN_004f3350();                 // shows what's selected, if it's the player's lab or
                                         // factory
     void FUN_004f3580();                // its pages filled again
+    void FUN_004f35f0(Class_0073d150 *object);      // the page and the place kept for it
+    void FUN_004f3a70(Class_0073d150 *object);      // made to show what a building makes
     void FUN_004f3900(Class_0073d150 *object);      // the page and the place it had for an
                                         // object, shown again
     void FUN_004f4040(Class_0073d150 *object);      // made to show what an object can build

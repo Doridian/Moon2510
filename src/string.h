@@ -35,20 +35,22 @@ public:
     void FUN_006fe590(unsigned length);     // a buffer of this length: only while there's none
     __forceinline void make(const char *text);  // a string of the text, made inline (below)
 
-    // The text added at the end, inline wherever the game does it: a buffer
+    // Characters added at the end, inline wherever the game does it: a buffer
     // of its own with room first if this one is shared or too small
-    __forceinline void append(const char *text)
+    __forceinline void append(const char *text, unsigned length)
     {
-        unsigned length = strlen(text);
         if (!field_0)
             FUN_006fe5c0(length);
         else if (field_0->field_0 > 1 || field_0->field_4 < field_0->field_8 + length)
             FUN_006fe5c0(field_0->field_8 + length);
         Buffer *buffer = field_0;
-        memcpy(buffer->field_c + buffer->field_8, text, length);
-        buffer->field_c[buffer->field_8 + length] = 0;
-        buffer->field_8 += length;
+        unsigned &end = buffer->field_8;
+        memcpy(buffer->field_c + end, text, length);
+        buffer->field_c[end + length] = 0;
+        end += length;
     }
+    __forceinline void append(const char *text) { append(text, strlen(text)); }
+    __forceinline void append(char c) { append(&c, 1); }
     void FUN_006fe5c0(unsigned room);       // a buffer with this room, the characters kept
     void FUN_006fe660(unsigned room);       // an empty buffer with this room, the old one let go
     int FUN_006ff540(char c, int start);    // the first c after start: its index, or -1
@@ -205,11 +207,11 @@ __forceinline Type_006fe590 *Type_006fe590::give_part(Type_006fe590 *out)
 
 // A string's text from the language table, by its key (the pointer's
 // function, set elsewhere)
-extern "C" void (__stdcall *DAT_00757544)(Type_006fe590 *out, const char *key);
+extern "C" int (__stdcall *DAT_00757544)(Type_006fe590 *out, const char *key);
 
 // The function's own setting (0x6ee3e0 sets 0x6edd60 with it), and the one
 // before: the text is the key
-extern "C" void __stdcall FUN_006fe4c0(void (__stdcall *function)(Type_006fe590 *out, const char *key));
+extern "C" void __stdcall FUN_006fe4c0(int (__stdcall *function)(Type_006fe590 *out, const char *key));
 extern "C" int __stdcall FUN_006fe4d0(Type_006fe590 *out, const char *key);
 
 // A string and a text joined, a text and a string (operator +), into out
