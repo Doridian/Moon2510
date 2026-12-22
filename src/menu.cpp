@@ -66,9 +66,9 @@ __forceinline void Class_0073c9f8::set_up(Class_0073ca8c *menu, DWORD bits, int 
     field_64 = menu;
     field_60 = id;
     if (!key)
-        field_5c.assign(DAT_00759e7c);
+        field_5c.assign(LSDAT_0077ae2c);
     else
-        DAT_00757544(&field_5c, key);
+        look_up_text(&field_5c, key);
     field_58 = (bits & MF_MENUBARBREAK) >> 3 | (bits & MF_DISABLED) >> 1 | more
         | (bits & MF_POPUP) << 12 | (bits & MF_SEPARATOR) << 6 | (bits & MF_CHECKED ? 0xc : 0);
 }

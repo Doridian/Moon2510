@@ -5,6 +5,7 @@
 #include "collection.h"
 #include "globals.h"
 #include "index.h"
+#include "mission.h"
 #include "views.h"
 
 extern "C" int __stdcall FUN_006299b0(Class_0073b1bc *window, unsigned message, int id, int param);
@@ -17,7 +18,7 @@ extern "C" void __stdcall FUN_00401000(void *elements, unsigned size, int count,
                                        void (Type_00537590::*constructor)());
 
 // A string the function's end lets go of
-struct LocalText : public Type_006fe590 {
+struct LocalText : public LSType_00715ff0 {
     __forceinline LocalText() { init(); }
     __forceinline ~LocalText() { release(); }
 };
@@ -168,7 +169,7 @@ __forceinline void construct(Class_0073b1bc *window)
 }
 
 // A text made in a place, as 0x62baf0 does it for the styles it knows
-__forceinline int Class_0073b310::make(const char *text, unsigned style, const RECT *rect,
+__forceinline int Class_0073b310::make(const WCHAR *text, unsigned style, const RECT *rect,
                                        Class_0073c8d0 *window, int id, Class_0073c898 *look)
 {
     unsigned own = bits(style);
@@ -259,6 +260,13 @@ __forceinline void to_text(const WCHAR *from, char *to)
     WideCharToMultiByte(CP_ACP, 0, from, -1, to, MAX_PATH, 0, 0);
 }
 
+// Bytes as UTF-16
+struct WideText {
+    __forceinline WideText(const char *text) { MultiByteToWideChar(CP_ACP, 0, text, -1, field_0, MAX_PATH); }
+
+    WCHAR field_0[MAX_PATH];
+};
+
 int Class_0073b1bc::FUN_00627070(int resource, Class_0073c898 *look)
 {
     RECT place = { 0, 0, 0, 0 };
@@ -298,9 +306,8 @@ int Class_0073b1bc::FUN_00627070(int resource, Class_0073c898 *look)
         }
         at += 2;
         if (*at) {
-            to_text(at, text);
+            field_58.assign(at);
             at += wcslen(at) + 1;
-            field_58.assign(text);
         }
         if (field_5c & DS_SETFONT) {
             to_text(at + 3, text);
@@ -351,7 +358,7 @@ int Class_0073b1bc::FUN_00627070(int resource, Class_0073c898 *look)
             // What follows of its own
             int more = *at++;
             at = (const WCHAR *)((const BYTE *)aligned(at) + more);
-            FUN_00628b20(kind, &place, style, shown, id, image, text);
+            FUN_00628b20(kind, &place, style, shown, id, image, WideText(text).field_0);
         }
     } else {
         field_5c = in<DialogTemplate>(at)->field_0;
@@ -368,9 +375,8 @@ int Class_0073b1bc::FUN_00627070(int resource, Class_0073c898 *look)
         }
         at += 2;
         if (*at) {
-            to_text(at, text);
+            field_58.assign(at);
             at += wcslen(at) + 1;
-            field_58.assign(text);
         }
         if (field_5c & DS_SETFONT) {
             // The font's size is taken for its name's first letter, which
@@ -421,7 +427,7 @@ int Class_0073b1bc::FUN_00627070(int resource, Class_0073c898 *look)
             }
             int more = *at++;
             at = (const WCHAR *)((const BYTE *)at + more);
-            FUN_00628b20(kind, &place, style, 0, id, image, text);
+            FUN_00628b20(kind, &place, style, 0, id, image, WideText(text).field_0);
         }
     }
     field_6c |= (field_5c & 0x100 && look->values(0, 3) ? 0x40000 : 0) | 0xc000;
@@ -445,14 +451,26 @@ int Class_0073b1bc::FUN_00627070(int resource, Class_0073c898 *look)
     return field_6c & 0x8000;
 }
 
+// A text by its key, the key in UTF-16
+static __forceinline void look_up_wide(LSType_00715ff0 &words, const WCHAR *text)
+{
+    LSType_00715ff0 wide;
+    Type_006fe590 key;
+    wide.make(text);
+    wide.LS_00717cd0(&key);
+    look_up_text(&words, key.chars());
+    key.release();
+    wide.release();
+}
+
 int Class_0073b1bc::FUN_00628b20(int kind, const RECT *rect, DWORD style, DWORD extended, int id,
-                                 int image, const char *text)
+                                 int image, const WCHAR *text)
 {
     LocalText words;
     switch (kind) {
     case 0x80: {
         Class_0073b264 *button = made<Class_0073b264>();
-        DAT_00757544(&words, text);
+        look_up_wide(words, text);
         button->FUN_0062c660(words.chars(), style, rect, this, id, 0);
         break;
     }
@@ -461,7 +479,7 @@ int Class_0073b1bc::FUN_00628b20(int kind, const RECT *rect, DWORD style, DWORD 
         break;
     case 0x82: {
         Class_0073b310 *label = made<Class_0073b310>();
-        DAT_00757544(&words, text);
+        look_up_wide(words, text);
         label->make(words.chars(), style, rect, this, id, 0);
         break;
     }
@@ -493,7 +511,15 @@ int Class_0073b1bc::FUN_00628b20(int kind, const RECT *rect, DWORD style, DWORD 
         made<Class_0073b474>()->FUN_0062bec0(text, style, extended, rect, this, id);
         break;
     case 4:
-        made<Class_0073b3c8>()->FUN_0062c320(text, style, extended, rect, this, id);
+    {
+        Class_0073b3c8 *movie = made<Class_0073b3c8>();
+        LSType_00715ff0 file;
+        Type_006fe590 bytes;
+        file.make(text);
+        movie->FUN_0062c320(file.LS_00717cd0(&bytes)->chars(), style, extended, rect, this, id);
+        bytes.release();
+        file.release();
+    }
         break;
     case 5: {
         Class_0073bd58 *button = (Class_0073bd58 *)FUN_006f32e0(sizeof(Class_0073bd58));
@@ -559,9 +585,9 @@ public:
     int field_10;                       // the step it grows by
 };
 
-__forceinline void destruct(Class_0073d17c &strings)
+__forceinline void destruct(LSClass_00751158 &strings)
 {
-    set_vftable(&strings, &Class_0072b690::vftable);
+    set_vftable(&strings, &LSClass_0074fc38::vftable);
     if (strings.field_4) {
         FUN_006ffd10(strings.field_4, strings.field_8);
         FUN_0071e2bc(strings.field_4);
@@ -574,14 +600,14 @@ __forceinline void destruct(Class_0073d17c &strings)
 enum { OK, CANCEL, YES, NO, RETRY, ABORT, IGNORE_ };
 
 extern "C" Class_0073b1bc *__stdcall FUN_006279d0(
-    const char *text, unsigned kind,
+    const WCHAR *text, unsigned kind,
     int (__stdcall *procedure)(Class_0073b1bc *window, unsigned message, int id, int param),
     int *out, Class_0073c898 *look, Class_0073c898 *text_look, int slides)
 {
-    Class_0073d17c names;
-    names.FUN_006fff60();
-    Class_0073d17c labels;
-    labels.FUN_006fff60();
+    LSClass_00751158 names;
+    names.LS_00718670();
+    LSClass_00751158 labels;
+    labels.LS_00718670();
     Class_0073b3b8 ids;
     RECT place = { 0, 0, 0, 0 };
     if (!look)
@@ -590,12 +616,12 @@ extern "C" Class_0073b1bc *__stdcall FUN_006279d0(
         text_look = DAT_00a3d2ec[2];
     Class_0073c898 *button_look = DAT_00a3d2ec[3];
     {
-        Type_006fe590 all;
+        LSType_00715ff0 all;
         all.field_0 = 0;
-        DAT_00757544(&all, "translateInterfaceStandardButtons");
-        const char *chars = all.chars();
+        look_up_text(&all, "translateInterfaceStandardButtons");
+        const WCHAR *chars = all.chars();
         names.FUN_004095a0(0, -1, 1);
-        names.FUN_00700030(0, chars, ';');
+        names.LS_00718370(0, chars, ';');
         all.release();
     }
     // As Windows' MessageBox has them
@@ -654,8 +680,8 @@ extern "C" Class_0073b1bc *__stdcall FUN_006279d0(
     RECT whole = { 0, 0, size.cx, size.cy };
     if (!window->FUN_00626f20(0x10400801, &whole, look)) {
         ids.destruct();
-        labels.FUN_00409700();
-        names.FUN_00409700();
+        labels.destruct();
+        names.destruct();
         return 0;
     }
     place = window->FUN_006676d0();

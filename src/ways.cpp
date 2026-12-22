@@ -661,10 +661,10 @@ static __forceinline int price_of(int entry)
 // The price of what a command has it build, by its two entries'; 0 for others
 int Class_0072d2e4::FUN_004473e0(WORD command)
 {
-    if (command == 0x1f) {
+    if (command == 0x23) {
         if (values()->field_c8 != -1)
             return price_of(values()->field_c8);
-    } else if (command == 0x21 || command == 0x22) {
+    } else if (command == 0x25 || command == 0x26) {
         if (values()->field_d0 != -1)
             return price_of(values()->field_d0);
     }

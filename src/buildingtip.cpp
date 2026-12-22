@@ -34,11 +34,11 @@ static __forceinline Class_0072c744 *building()
     return (Class_0072c744 *)DAT_00767a68->field_320;
 }
 
-STATIC_STRING(DAT_0076bfa8, FUN_00494ea0)
-STATIC_STRING(DAT_0076bfa4, FUN_00494e70)
+STATIC_TEXT(DAT_0076bfa8, FUN_00494ea0)
+STATIC_TEXT(DAT_0076bfa4, FUN_00494e70)
 extern "C" BYTE DAT_0076bfac;
 
-int Class_007310a8::FUN_00494ab0(const char *text, int wide)
+int Class_007310a8::FUN_00494ab0(const WCHAR *text, int wide)
 {
     RECT rect = { 0, 0, 0, 0 };
     Class_0073c898 *look = DAT_00a3d2ec[19];
@@ -50,10 +50,10 @@ int Class_007310a8::FUN_00494ab0(const char *text, int wide)
         START_STATIC(DAT_0076bfa8, DAT_0076bfac, 1, FUN_00494ea0)
         START_STATIC(DAT_0076bfa4, DAT_0076bfac, 2, FUN_00494e70)
         if (!DAT_0076bfa8.field_0->field_8)
-            DAT_00757544(&DAT_0076bfa8, "translateBuildingCopulaMoneyShort");
+            look_up_text(&DAT_0076bfa8, "translateBuildingCopulaMoneyShort");
         FUN_00408c50(&DAT_0076bfa4, DAT_0076bfa8.field_0->field_c, field_88);
-        Type_006fe590 line, both;
-        share(field_5c, *FUN_006ff5c0(&both, FUN_006ff6a0(&line, &field_80, "\n"), &DAT_0076bfa4));
+        LSType_00715ff0 line, both;
+        share(field_5c, *LS_00716de0(&both, LS_00716ea0(&line, &field_80, L"\n"), &DAT_0076bfa4));
         both.release();
         both.field_0 = 0;
         line.release();
@@ -87,8 +87,8 @@ int Class_007310a8::FUN_00494ab0(const char *text, int wide)
     return 1;
 }
 
-STATIC_STRING(DAT_0076bf9c, FUN_004951c0)
-STATIC_STRING(DAT_0076bf98, FUN_00495190)
+STATIC_TEXT(DAT_0076bf9c, FUN_004951c0)
+STATIC_TEXT(DAT_0076bf98, FUN_00495190)
 extern "C" BYTE DAT_0076bfa0;
 
 static __forceinline int magnitude(int a)
@@ -106,7 +106,7 @@ int Class_007310a8::FUN_00494ed0(DWORD ticks)
         START_STATIC(DAT_0076bf9c, DAT_0076bfa0, 1, FUN_004951c0)
         START_STATIC(DAT_0076bf98, DAT_0076bfa0, 2, FUN_00495190)
         if (!DAT_0076bf9c.field_0->field_8)
-            DAT_00757544(&DAT_0076bf9c, "translateBuildingCopulaMoneyShort");
+            look_up_text(&DAT_0076bf9c, "translateBuildingCopulaMoneyShort");
         FUN_00408c50(&DAT_0076bf98, DAT_0076bf9c.field_0->field_c, field_88);
         share(field_5c, field_80);
         field_5c.append('\n');

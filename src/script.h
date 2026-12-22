@@ -198,6 +198,8 @@ public:
     Class_00751cb0 field_30;            // not read by the loaders
 };
 
+extern "C" const WCHAR LSDAT_0077ae2c[];    // no text, in UTF-16
+
 class Class_0073cf04 : public Class_0073cf1c {
 public:
     // A handler slot's function, an event's, a state's: 0 for none
@@ -213,9 +215,9 @@ public:
     }
 
     // A handler slot's texts, a value and flags, from the descriptors
-    const char *FUN_006cfa00(int slot, Type_006ce670_c *variables);
-    const char *FUN_006cfb20(int slot);
-    const char *FUN_006cfb60(int slot);
+    const WCHAR *FUN_006cfa00(int slot, Type_006ce670_c *variables);
+    const WCHAR *FUN_006cfb20(int slot);
+    const WCHAR *FUN_006cfb60(int slot);
     int FUN_006cfba0(int slot);
     int FUN_006cfbd0(int slot);
 
@@ -339,9 +341,9 @@ public:
     void FUN_006ce200();                // done with: handler 0, the script let go of
     Type_006ce670 *FUN_00535280(unsigned flags);    // the same, and with bit 0 the block given back
     GUID FUN_005360e0();                // its script's id
-    const char *FUN_00536230(int slot); // a handler slot's text and more, or none if the
-    const char *FUN_00536270(int slot); // script has no function in it
-    const char *FUN_00536370(int slot);
+    const WCHAR *FUN_00536230(int slot); // a handler slot's text and more, or none if the
+    const WCHAR *FUN_00536270(int slot); // script has no function in it
+    const WCHAR *FUN_00536370(int slot);
     int FUN_005362b0(int slot);
     int FUN_005362f0(int slot);         // the slot's flags: bit 0, bit 1
     int FUN_00536330(int slot);

@@ -59,24 +59,167 @@ __forceinline int size_of(char offset) { return offset < 0 ? -offset : offset; }
 
 // --- a character ------------------------------------------------------------------------
 
-Class_0073c8ac *Type_0065de70::FUN_0065e970(BYTE character, int x, int y, const RECT *place,
-                                            DWORD color, BYTE blinks)
+// A character drawn by Windows put in pixels, the bits that are set in this
+// colour. The bits' rows are padded to 4 bytes and go up.
+static __forceinline void put_bits(DWORD *row, int across, const BYTE *bits, int width, int height,
+                                   int bits_width, DWORD color)
 {
-    Class_0073c8ac *made = 0;
-    __try {
-        if (character < ' ')
-            return 0;
-        const Glyph &glyph = field_5c[character];
-        // its part of the texture, and where that goes: the shadow's with it
-        int left = glyph.field_0;
-        int right = glyph.field_2 + size_of(field_52064) + left;
-        int top = glyph.field_1;
-        int bottom = field_52060 + size_of(field_52065) + top;
-        RECT at;
-        at.left = x + (field_52064 > 0 ? 0 : field_52064);
-        at.top = y + (field_52065 > 0 ? 0 : field_52065);
-        at.right = right - left + at.left;
-        at.bottom = at.top - top + bottom;
+    for (int i = 0; i < height; i++) {
+        for (int j = 0; j < width; j++) {
+            if (bits[j / 8] & 1 << (7 - j % 8))
+                row[j] = color;
+        }
+        bits += (bits_width + 31) / 32 * 4;
+        row -= across;
+    }
+}
+
+int Type_0065de70::LS_006700c0(DWORD character)
+{
+    int sizes[4] = {256, 128, 64, 32};
+    int line = field_52060 + size_of(field_52065);
+    int i;
+    for (i = 0; i < 4; i++)
+        if ((unsigned)(sizes[i] * sizes[i]) <= (unsigned)(field_5206c * 9) / 10 || sizes[i] < line)
+            break;
+    if (i == 4 || sizes[i] < line)
+        i--;
+    int size = sizes[i];
+    field_54 = 0;
+    field_50 = 0;
+    Class_0073ae70 *texture = FUN_005ecb00(size, size, 1, 0x80, 0);
+    int last = field_52074.field_8;
+    field_52074.FUN_0063b300(last + 1, -1, 1);
+    Class_0073ae70 *&slot = field_52074.field_4[last];
+    Class_0073ae70 *old = slot;
+    slot = texture;
+    if (texture)
+        texture->field_4++;
+    if (old)
+        old->FUN_005ed2c0();
+    Class_0073ae70 *made = field_52074.field_4[field_52074.field_8 - 1];
+    made->field_8++;
+    memset(image(made, 0, 0, 0)->field_2c, 0, size * size * sizeof(DWORD));
+    made = field_52074.field_4[field_52074.field_8 - 1];
+    if (--made->field_8 == 0)
+        image(made, 0, 0, 0)->FUN_0061aaf0();
+    field_52074.field_4[field_52074.field_8 - 1]->FUN_005ed2c0();   // the one it was made with
+    field_52068 = field_52074.field_8 - 1;
+    field_5c[(WORD)character].field_3 = (WORD)field_52068;
+    return 1;
+}
+
+int Type_0065de70::LS_0066ff20(DWORD character)
+{
+    if (field_52068 == field_52074.field_8) {
+        LS_006700c0(character);
+        field_52068 = field_52074.field_8 - 1;
+    }
+    int line = field_52060 + size_of(field_52065);
+    Class_0073ae70 **texture = &field_52074.field_4[field_52068];
+    Glyph &glyph = field_5c[(WORD)character];
+    if (image(*texture, 0, 0, 0)->field_10 < (unsigned)(glyph.field_2 + field_50 + size_of(field_52064))) {
+        field_54 += line;
+        field_50 = 0;
+        if (image(*texture, 0, 0, 0)->field_10 < (unsigned)(field_54 + line))
+            LS_006700c0(character);
+    }
+    glyph.field_0 = (BYTE)field_50;
+    glyph.field_1 = (BYTE)field_54;
+    glyph.field_3 = (WORD)(field_52074.field_8 - 1);
+    field_5206c -= (glyph.field_2 + size_of(field_52064)) * line;
+    field_50 += glyph.field_2 + size_of(field_52064);
+    LS_00670290(character, character, 0, 0);
+    return 1;
+}
+
+int Type_0065de70::LS_00670290(DWORD first, DWORD last, DWORD *pixels, int across)
+{
+    if (!field_40) {
+        field_40 = CreateBitmap(field_58, field_8.tmHeight, 1, 1, 0);
+        SelectObject(field_0, field_40);
+        SelectObject(field_0, field_4);
+    }
+    int height = field_8.tmHeight;
+    WCHAR text[2];
+    text[1] = 0;
+    BYTE *bits = (BYTE *)FUN_006f32e0((field_58 + 31) / 32 * height * 4);
+    for (int character = (WORD)first; character <= (int)(WORD)last; character++) {
+        Glyph &glyph = field_5c[character];
+        if (!field_52074.field_4[glyph.field_3])
+            break;
+        text[0] = (WCHAR)character;
+        if (character == 0xf0)
+            text[0] = ' ';
+        int x, y;
+        if (!BitBlt(field_0, 0, 0, field_58, field_8.tmHeight, 0, 0, 0, BLACKNESS)) {
+            for (x = 0; x < field_58; x++)
+                for (y = 0; y < height; y++)
+                    SetPixelV(field_0, x, y, 0);
+        }
+        if (character == 1) {
+            // The line under a character
+            for (x = 0; x < field_5c[1].field_2; x++)
+                for (y = field_8.tmHeight - 1; y < field_8.tmHeight; y++)
+                    SetPixelV(field_0, x, y, 0xffffff);
+        } else if (character != '\n')
+            TextOutW(field_0, 0, 0, text, wcslen(text));
+        GetDIBits(field_0, field_40, 0, field_8.tmHeight, bits, field_44, DIB_RGB_COLORS);
+
+        // The shadow, then the character over it
+        x = field_52064 > 0 ? field_52064 : 0;
+        y = field_52065 > 0 ? field_52065 : 0;
+        if (!pixels) {
+            Class_0073ae70 *texture = field_52074.field_4[glyph.field_3];
+            int wide = texture->field_1c.field_4->field_c;
+            texture->field_8++;
+            put_bits(&image(texture, 0, 0, 0)->field_2c[(glyph.field_1 + y + field_8.tmHeight - 1) * wide
+                                                        + glyph.field_0 + x],
+                     wide, bits, glyph.field_2, field_8.tmHeight, field_58, field_4c);
+            texture->FUN_00569a50(0);
+        } else
+            put_bits(&pixels[(glyph.field_1 + y + field_8.tmHeight - 1) * across + glyph.field_0 + x],
+                     across, bits, glyph.field_2, field_8.tmHeight, field_58, field_4c);
+        x = field_52064 > 0 ? 0 : -field_52064;
+        y = field_52065 > 0 ? 0 : -field_52065;
+        if (!pixels) {
+            Class_0073ae70 *texture = field_52074.field_4[glyph.field_3];
+            int wide = texture->field_1c.field_4->field_c;
+            texture->field_8++;
+            put_bits(&image(texture, 0, 0, 0)->field_2c[(glyph.field_1 + y + field_8.tmHeight - 1) * wide
+                                                        + glyph.field_0 + x],
+                     wide, bits, glyph.field_2, field_8.tmHeight, field_58, field_48);
+            if (--texture->field_8 == 0)
+                image(texture, 0, 0, 0)->FUN_0061aaf0();
+        } else      // in the shadow's colour too, in the original
+            put_bits(&pixels[(glyph.field_1 + y + field_8.tmHeight - 1) * across + glyph.field_0 + x],
+                     across, bits, glyph.field_2, field_8.tmHeight, field_58, field_4c);
+        field_50060[character / 64] |= (unsigned __int64)1 << character % 64;
+    }
+    FUN_0071e2bc(bits);
+    return 1;
+}
+
+Class_0073c8ac *Type_0065de70::FUN_0065e970(DWORD character, int x, int y, const RECT *place,
+                                            DWORD color, DWORD blinks, DWORD shown, int underline,
+                                            int whole)
+{
+    DWORD drawn = underline ? 1 : character;
+    int index = (WORD)drawn;
+    if (!(field_50060[(unsigned)index / 64] & (unsigned __int64)1 << index % 64))
+        LS_0066ff20(drawn);
+    // its part of the texture, and where that goes: the shadow's with it
+    int left = field_5c[index].field_0;
+    int top = field_5c[index].field_1;
+    int more = underline ? -GetTextCharacterExtra(field_0) : size_of(field_52064);
+    int right = field_5c[(WORD)character].field_2 + more + left;
+    int bottom = field_52060 + size_of(field_52065) + top;
+    RECT at;
+    at.left = x + (field_52064 > 0 ? 0 : field_52064);
+    at.top = y + (field_52065 > 0 ? 0 : field_52065);
+    at.right = right - left + at.left;
+    at.bottom = at.top - top + bottom;
+    if (!whole) {
         if (at.left < place->left) {
             left += place->left - at.left;
             at.left = place->left;
@@ -95,17 +238,16 @@ Class_0073c8ac *Type_0065de70::FUN_0065e970(BYTE character, int x, int y, const 
         }
         if (at.right - at.left <= 0 || at.bottom - at.top <= 0)
             return 0;
-        made = new_rectangle(&at);
-        if (character != ' ') {
-            Class_0073ae70 *texture = field_52074.field_4[glyph.field_3];
-            float part[4];
-            part[0] = (DAT_009dd0f0 * 32.0f + left) / (int)texture->field_1c.field_4->field_c;
-            part[1] = (DAT_009dd0f8 * 32.0f + right) / (int)texture->field_1c.field_4->field_c;
-            part[2] = (DAT_009dd0f0 * 32.0f + top) / (int)image(texture, 0, 0, 0)->field_10;
-            part[3] = (DAT_009dd0f8 * 32.0f + bottom) / (int)image(texture, 0, 0, 0)->field_10;
-            made->LS_0066eda0(part, texture, 0, color, blinks, 1, 0, 0, 0, 0);
-        }
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    }
+    Class_0073c8ac *made = new_rectangle(&at);
+    if ((WORD)character != ' ' || underline) {
+        Class_0073ae70 *texture = field_52074.field_4[field_5c[index].field_3];
+        float part[4];
+        part[0] = (DAT_009dd0f0 * 32.0f + left) / (float)(unsigned)texture->field_1c.field_4->field_c;
+        part[1] = (DAT_009dd0f8 * 32.0f + right) / (float)(unsigned)texture->field_1c.field_4->field_c;
+        part[2] = (DAT_009dd0f0 * 32.0f + top) / image(texture, 0, 0, 0)->field_10;
+        part[3] = (DAT_009dd0f8 * 32.0f + bottom) / image(texture, 0, 0, 0)->field_10;
+        made->LS_0066eda0(part, texture, 0, color, (WORD)blinks, 1, 0, HIWORD(shown), LOWORD(shown), 0);
     }
     return made;
 }

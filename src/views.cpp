@@ -198,7 +198,7 @@ extern "C" RECT __stdcall FUN_006547e0(const SIZE *size, int screen)
     return rect;
 }
 
-extern "C" int __stdcall FUN_00657b80(const char *text)
+extern "C" int __stdcall FUN_00657b80(const WCHAR *text)
 {
     if (!text) {
         DAT_00a3d1e8 = 6;

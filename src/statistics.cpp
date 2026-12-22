@@ -11,7 +11,6 @@ extern "C" int DAT_00746398;            // the console's setting for 0x4b8930
 extern "C" int DAT_007465b4;
 extern "C" int DAT_00781454;            // 1 while the statistics are open
 extern "C" Type_006fe590 DAT_00789db0;  // the interface the game had before them
-extern "C" const char DAT_00759e7c[];   // ""
 extern "C" int DAT_00a3d238, DAT_00a3d23c;      // the screen's size
 
 // The level's part of them (0x767a3c): the parts', copied to the dialog
@@ -80,27 +79,35 @@ int Class_00734d1c::FUN_00519e40(const RECT *where, int picture, int other, int 
         shown = 0;
     if (FUN_00466910(0x1607, DAT_00759e7c, picture)) {
         Type_006fe590 file;
-        shown->FUN_0062bec0(FUN_00462c40(&file, 0x1607, DAT_00759e7c, picture)->field_0->field_c,
+        LSType_00715ff0 wide;
+        shown->FUN_0062bec0(FUN_00462c40(&file, 0x1607, DAT_00759e7c, picture)->LS_00717dd0(&wide)->field_0->field_c,
                             0x90000032, 0xd8f3, where, this, 0xffff);
-        drop_text(file);
+        drop_text(wide);
+        file.release();
     } else if (other != -1 && FUN_00466910(0x1607, DAT_00759e7c, other)) {
         Type_006fe590 file;
-        shown->FUN_0062bec0(FUN_00462c40(&file, 0x1607, DAT_00759e7c, other)->field_0->field_c,
+        LSType_00715ff0 wide;
+        shown->FUN_0062bec0(FUN_00462c40(&file, 0x1607, DAT_00759e7c, other)->LS_00717dd0(&wide)->field_0->field_c,
                             0x90000032, 0xd8f3, where, this, 0xffff);
-        drop_text(file);
+        drop_text(wide);
+        file.release();
     } else {
         picture &= ~0xe0;
         if (FUN_00466910(0x1607, DAT_00759e7c, picture)) {
             Type_006fe590 file;
+        LSType_00715ff0 wide;
             shown->FUN_0062bec0(
-                FUN_00462c40(&file, 0x1607, DAT_00759e7c, picture)->field_0->field_c,
+                FUN_00462c40(&file, 0x1607, DAT_00759e7c, picture)->LS_00717dd0(&wide)->field_0->field_c,
                 0x90000032, 0xd8f3, where, this, 0xffff);
-            drop_text(file);
+            drop_text(wide);
+        file.release();
         } else {
             Type_006fe590 file;
-            shown->FUN_0062bec0(FUN_00462c40(&file, 0x1607, DAT_00759e7c, 0)->field_0->field_c,
+        LSType_00715ff0 wide;
+            shown->FUN_0062bec0(FUN_00462c40(&file, 0x1607, DAT_00759e7c, 0)->LS_00717dd0(&wide)->field_0->field_c,
                                 0x90000032, 0xd8f3, where, this, 0xffff);
-            drop_text(file);
+            drop_text(wide);
+        file.release();
         }
     }
     return 1;
@@ -109,7 +116,7 @@ int Class_00734d1c::FUN_00519e40(const RECT *where, int picture, int other, int 
 // --- the dialog ------------------------------------------------------------------
 
 // A part's destructor: its name let go of
-struct Type_0051a310 : public Type_006fe590 {
+struct Type_0051a310 : public LSType_00715ff0 {
     void FUN_0051a310();
 };
 
@@ -242,7 +249,7 @@ void Class_00734db4::FUN_0051a5e0()
     close.left = inside.right - look->field_8;
     Class_0073b264 *button = (Class_0073b264 *)FUN_006f32e0(sizeof(Class_0073b264));
     button = button ? button->FUN_0062c570() : 0;
-    button->FUN_0062c660(DAT_00759e7c, 0x90000000, &close, this, 0x603c, DAT_00a3d2ec[45]);
+    button->FUN_0062c660(LSDAT_0077ae2c, 0x90000000, &close, this, 0x603c, DAT_00a3d2ec[45]);
     Class_0073b520 *tabs = (Class_0073b520 *)FUN_006f32e0(sizeof(Class_0073b520));
     field_94 = tabs ? tabs->FUN_00639410() : 0;
     field_94->FUN_00639560(0x90000000, &inside, this, 0x603b, 0);
@@ -431,7 +438,7 @@ int Class_00734e68::FUN_0051f140(int part, int what)
     }
 }
 
-STATIC_STRING(DAT_00780974, FUN_005206a0)
+STATIC_TEXT(DAT_00780974, FUN_005206a0)
 extern "C" BYTE DAT_00780978;
 
 void Class_00734e68::FUN_005204b0(int percent)
@@ -471,7 +478,7 @@ void Class_00734e68::FUN_005204b0(int percent)
             }
             if (field_9c.field_4[i].field_8 & 4) {
                 Class_0073badc *text = field_dc.field_4[control];
-                FUN_00408c50(&DAT_00780974, "%d", now);
+                FUN_00408c50(&DAT_00780974, L"%d", now);
                 if (text)
                     text->FUN_0062b8c0(&DAT_00780974);
             }
