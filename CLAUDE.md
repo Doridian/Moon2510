@@ -26,8 +26,10 @@ functions byte for byte; docs/DECOMPILING.md). The exact build
 The game's own code is `/O2 /Oy-`, `__cdecl`, no `/GX`. The map's first
 pass is in: the script natives (docs/SCRIPTS.md), 401 classes
 (`config/classes.tsv`, docs/CLASSES.md), the subsystems and the DirectPlay
-seam (docs/SUBSYSTEMS.md). Phase 2 is next. The map keeps growing, which
-is work for many hands (docs/CONTRIBUTING.md).
+seam (docs/SUBSYSTEMS.md). Phase 2 is under way: the game's functions
+decompiled into `src/` and played through the hook DLL (`make progress` says
+how far). The map keeps growing, which is work for many hands
+(docs/CONTRIBUTING.md).
 
 Other people, and their agents, work on this too: docs/CONTRIBUTING.md is
 what they read first, and pull requests are how their work comes in.
@@ -91,7 +93,8 @@ make hook           # src/ and the hook DLL with VC6: build/hook/ (docs/HOOK.md)
 tools/vtable.py CLASS ROOT  # C++ declarations of a class chain's vtable slots, from the executable
 tools/run.py start --hook   # the game with our functions in it (--hooks-off NAMES to bisect)
 make progress       # how much of the game's code is decompiled, by functions and bytes
-make replay-check   # four games with our functions and without, traced tick for tick (~4 min)
+make equivcheck     # our equiv functions run beside the original's in an emulator, compared (FN=NAME, OBJ=part; docs/HOOK.md)
+make replay-check   # six games with our functions and without, two of them saved and loaded, traced tick for tick (~4 min)
 make frames-check   # the skirmish drawn twice by the original's OpenGL renderer, chosen frames' GL calls and pictures compared
 ```
 
@@ -153,6 +156,8 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
   the comparer.
 - docs/SCRIPTS.md, docs/CLASSES.md, docs/SUBSYSTEMS.md: the map's script
   interface, classes, subsystems and objects.
+- docs/RENDERER.md: the renderer's interface slot by slot, with the vertex
+  and texture formats: where the port's renderer goes in.
 - docs/FORMATS.md: the game's file formats, from the code that reads them
   (the streams, the `.wd` archives, the `.eco` scripts, the `.tex`
   textures, the `.par` parameters, the `.lan` language table, the `.wpk`
