@@ -170,8 +170,9 @@ void Class_00730f90::FUN_0048a8d0()
 {
     if (!DAT_00a3d25c || !DAT_00a3d25c->FUN_0062a140(TABS))
         return;
-    for (int i = tabs()->field_7c.field_8; --i >= 0; )
-        tabs()->FUN_00639cd0(i);
+    Class_0073b520 *pages = tabs();
+    for (int i = pages->field_7c.field_8; --i >= 0; )
+        pages->FUN_00639cd0(i);
     take_page(field_344, make(&Class_00733ce4::FUN_004d3360));
     int tab = 0;
     field_358[0] = tab++;
