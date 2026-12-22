@@ -149,7 +149,7 @@ int Class_00731b44::FUN_00498d90(int entry)
     if (!FUN_004a5ca0(entry))
         return 0;
     int room = field_10[0xd0 / 4];
-    int frames = field_14->field_14 >> 8 & 0xff;
+    int frames = ((const BYTE *)&field_14->field_14)[1];
     if (!frames)
         frames = 1;
     if (room < frames)

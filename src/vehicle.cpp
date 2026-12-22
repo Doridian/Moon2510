@@ -76,7 +76,7 @@ static inline int angle_to(int from_x, int from_y, int to_x, int to_y)
     if (!y)
         return x < 0 ? 0xc0 : 0x40;
     if (!x)
-        return y < 0 ? 0 : 0x80;
+        return -(y >= 0) & 0x80;
     if (x > 0) {
         if (y > 0) {
             if (x > y)

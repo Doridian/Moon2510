@@ -212,6 +212,7 @@ public:
     int field_128;
     int field_12c;
     Class_007367d0 *field_130;          // an effect, held
+    BYTE field_134;                     // saved
 };
 
 #endif

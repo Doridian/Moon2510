@@ -179,7 +179,7 @@ int Class_00730aec::FUN_004776b0(Class_00733b90 *part)
 // How many frames a mesh has, at least 1
 static __forceinline unsigned frame_count(Class_0073ae94 *mesh)
 {
-    unsigned count = mesh->field_14 >> 24;
+    unsigned count = ((const BYTE *)&mesh->field_14)[3];
     return count ? count : 1;
 }
 

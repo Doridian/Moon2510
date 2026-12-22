@@ -182,8 +182,8 @@ void Class_0072c744::FUN_0041b370(int now)
     if ((field_bc & DAT_0078b094) && !(field_58 & DAT_0078b094))
         FUN_00547ac0_s318(0);
     field_bc = field_58;
-    WORD *players = &field_58;
-    *players = FUN_00477690()->field_20;
+    Class_00733b90 *part = FUN_00477690();
+    field_58 = part->field_22 | part->field_20;
     show();
 }
 
@@ -2434,7 +2434,7 @@ static __forceinline int direction_of(int x, int y)
     if (y == 0)
         return x < 0 ? 0xc0 : 0x40;
     if (x == 0)
-        return y < 0 ? 0 : 0x80;
+        return -(y >= 0) & 0x80;
     if (x > 0) {
         if (y > 0) {
             if (x > y)

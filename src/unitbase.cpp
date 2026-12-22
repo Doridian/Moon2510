@@ -63,7 +63,7 @@ Class_0072b6fc *Class_0072b6fc::FUN_0040bb80()
         clear(field_70[i], DAT_0072b6d8);
     for (i = 0; i < 4; i++)
         clear(field_80[i], DAT_0072b6d8);
-    field_98 = 0;
+    field_98 = 0xff;
     field_a8 = -1;
     field_f0 = -1;
     field_90 = -1;
@@ -81,8 +81,10 @@ Class_0072b6fc *Class_0072b6fc::FUN_0040bb80()
     field_c6 = 0;
     field_38 = 0;
     field_c7 = 0;
+    field_c8 = 0xff;
     field_d8 = 0;
     field_c2 = 0;
+    field_d0 = 0;
     return this;
 }
 
@@ -263,7 +265,9 @@ int Class_0072b6fc::FUN_0040c7b0(Class_0073d078 *stream)
     read_value(stream, field_c4);
     read_value(stream, field_c6);
     read_value(stream, field_c7);
+    read_value(stream, field_c8);
     read_object(stream, field_cc);
+    read_value(stream, field_d0);
     read_object(stream, field_d4);
     read_value(stream, field_d8);
     if (!field_dc.FUN_004159c0(stream))
@@ -310,7 +314,9 @@ int Class_0072b6fc::FUN_0040cba0(Class_0073d078 *stream)
     write_value(stream, field_c4);
     write_value(stream, field_c6);
     write_value(stream, field_c7);
+    write_value(stream, field_c8);
     stream->FUN_006ef0b0(field_cc);
+    write_value(stream, field_d0);
     stream->FUN_006ef0b0(field_d4);
     write_value(stream, (int)field_d8);
     if (!field_dc.FUN_00474150(stream))
@@ -714,9 +720,8 @@ int Class_0072b6fc::FUN_0040de70(Class_00733b90 *part)
 {
     field_68 = part;
     if (part) {
-        int held = part->field_8->field_38;
-        field_98 = (BYTE)held;
-        field_58 |= FUN_00477690()->field_20;
+        Class_00733b90 *own = FUN_00477690();
+        field_58 |= own->field_22 | own->field_20;
     }
     return 1;
 }
@@ -1016,7 +1021,7 @@ void Class_0072b6fc::FUN_00410030(Class_00733b90 *part, int b)
         DAT_00767a68->FUN_0047f9e0(this);
     if (field_4 & 4)
         count_in(field_24.field_0 >> 10, field_24.field_2 >> 10, FUN_00477690()->field_1c);
-    field_98 = (BYTE)FUN_00477690()->field_8->field_38;
+    field_98 = 0xff;
     if (FUN_0054b6c0(DAT_0078b094))
         FUN_00547ac0_s318(1);
 }
@@ -1116,9 +1121,15 @@ void Class_0072b6fc::FUN_004103e0(int a)
     if ((field_bc & DAT_0078b094) && !(field_58 & DAT_0078b094))
         FUN_00547ac0_s318(0);
     field_bc = field_58;
-    field_58 = FUN_00477690()->field_20;
+    Class_00733b90 *part = FUN_00477690();
+    field_58 = part->field_22 | part->field_20;
     field_c0 = field_be;
-    field_be = 0;
+    if (!field_38 && field_10[0x4c / 4] & 4) {
+        part = FUN_00477690();
+        field_be |= ~(part->field_22 | part->field_20);
+    } else {
+        field_be = 0;
+    }
     field_c3 <<= 4;
 }
 
@@ -1142,7 +1153,7 @@ int Class_0072b6fc::FUN_004104c0(WORD bits)
     WORD all = field_c0 | field_be;
     if (all && !(all & bits)) {
         Class_00733b90 *part = FUN_00477690();
-        if (!((field_bc | field_58) & ~part->field_20))
+        if (!(WORD)((field_bc | field_58) & ~(part->field_22 | part->field_20)))
             return 1;
     }
     return 0;

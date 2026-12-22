@@ -52,7 +52,7 @@ struct Type_0044c910 {
     int field_5c;                       // how many shots it fires before it loads
     BYTE unknown_60[4];
     int field_64;                       // its ammunition's entry
-    unsigned field_68;                  // how it fires, 1 to 14: FUN_00455670's
+    unsigned field_68;                  // how it fires, 1 to 14 and 17: FUN_00455670's
     int field_6c;
     int field_70;                       // what it adds to its ammunition's distance
     int field_74;                       // what it adds to its ammunition's value 0x84

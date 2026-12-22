@@ -1072,6 +1072,7 @@ Class_00732114 *Class_00732114::FUN_0049ba30()
     field_c0 = 0xff;
     field_120 = 0;
     field_104 = 0;
+    field_134 = 0;
     return this;
 }
 
@@ -1133,6 +1134,7 @@ int Class_00732114::FUN_0049c210(Class_0073d078 *stream)
     read_value(stream, field_128);
     read_value(stream, field_12c);
     read_object(stream, field_130);
+    read_value(stream, field_134);
     return 1;
 }
 
@@ -1188,6 +1190,7 @@ int Class_00732114::FUN_0049c600(Class_0073d078 *stream)
     write_value(stream, field_128);
     write_value(stream, field_12c);
     write_object(stream, field_130);
+    write_value(stream, field_134);
     return 1;
 }
 

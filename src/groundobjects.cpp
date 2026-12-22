@@ -345,7 +345,7 @@ void Class_00731624::FUN_004986c0(int a)
     if (field_70 & DAT_0078b094 && !(field_58 & DAT_0078b094))
         FUN_00547ac0_s318(0);
     field_70 = field_58;
-    field_58 = field_68->field_20;
+    field_58 = field_68->field_22 | field_68->field_20;
 }
 
 int Class_00731624::FUN_00498700(WORD players)

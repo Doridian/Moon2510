@@ -367,7 +367,7 @@ static inline int angle_to(int from_x, int from_y, int to_x, int to_y)
     if (!y)
         return x < 0 ? 0xc0 : 0x40;
     if (!x)
-        return y < 0 ? 0 : 0x80;
+        return -(y >= 0) & 0x80;
     if (x > 0) {
         if (y > 0) {
             if (x > y)
@@ -2228,6 +2228,8 @@ int Class_0072d8d4::FUN_00453bf0(Class_0073d150 *object, const Type_004127b0 *to
         if ((to->field_4 & 0xe000) == 0x2000 || (from->field_4 & 0xe000) == 0x2000)
             return 0;
         break;
+    case 17:
+        break;
     }
     return 1;
 }
@@ -2252,6 +2254,8 @@ int Class_0072d8d4::FUN_00453ce0(Type_0042cb30 to, const Type_004127b0 *from)
     case 14:
         if ((to.field_4 & 0xe000) == 0x2000 || (from->field_4 & 0xe000) == 0x2000)
             return 0;
+        break;
+    case 17:
         break;
     }
     return 1;
@@ -2314,6 +2318,8 @@ int Class_0072d8d4::FUN_00455670()
         return 13;
     case 14:
         return 14;
+    case 17:
+        return 15;
     }
     return 3;
 }
@@ -2337,7 +2343,8 @@ int Class_0072d8d4::FUN_00455580()
     case 11:
     case 12:
     case 13:
-    case 14: {
+    case 14:
+    case 17: {
         unsigned hit = shot[0x84 / 4].word;
         int all = (unit()->FUN_00410b80(2) * hit / 100 + own->field_74 + hit) * field_90;
         if (field_72 & 1 && values()->field_88 == 1)
@@ -2388,6 +2395,7 @@ extern "C" void __stdcall FUN_00455750(const Type_0044c910 *weapon, int *hits, i
     case 12:
     case 13:
     case 14:
+    case 17:
         *hits = (shot[0x84 / 4].word + weapon->field_74) * count;
         if (!(weapon->field_80 && weapon->field_88 == 1)) {
             int ticks = shot[0x70 / 4].word + weapon->field_7c;
@@ -2410,7 +2418,7 @@ extern "C" void __stdcall FUN_00455750(const Type_0044c910 *weapon, int *hits, i
         *flying = -1;
         break;
     default:
-        *flying = weapon->field_6c != 0;
+        *flying = weapon->field_6c >> 1 & 1;
         break;
     }
     *most = weapon->field_88;
