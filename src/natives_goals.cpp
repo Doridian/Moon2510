@@ -18,7 +18,9 @@ static __forceinline void report_text(Class_0073ac24 *mission, int goal, const W
     Type_006fe590 shown;
     shown.copy(&bytes);
     ReportScriptError_IS(DAT_0074a580, mission, goal, shown.chars());
-    shown.release();
+    shown.field_0->less();
+    if (shown.field_0->unused())
+        FUN_0071e2bc(shown.field_0);
     bytes.destroy();
     wide.release();
 }
