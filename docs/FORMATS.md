@@ -754,7 +754,7 @@ read by 0x607910). A node:
 | +0x70 | rotations | u32 count, 64 bytes each | a 4x4 matrix per frame (`TcbRotation`) |
 | +0x80 | animation | u32 | which of the four animations the keys follow (0 to 3) |
 | +0x84 | position | 3 floats | the node's place when it has no translations (`Position`) |
-| +0x90 | barrel | u8 | the barrel's number, with flag 0x200 (`Barrel`) |
+| +0x90 | barrel | u8 | the barrel's angle, 256 a turn (`Barrel`'s radians times 128/3.14159, 0x603300), with flag 0x200 |
 | +0x24 | more | u32 | not zero: another node follows (read into a new one) |
 
 The vertex blocks are four vertices side by side: field k of a block is

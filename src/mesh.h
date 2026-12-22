@@ -9,6 +9,25 @@
 #include "string.h"
 #include "stream.h"
 
+struct Type_0061a5b0;                   // an image (src/renderer.h)
+
+// A texture's images (0x14 bytes, CArray's shape)
+class __declspec(novtable) Class_0073ae50 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_0073ae50 *FUN_005edbb0(unsigned flags);  // the deleting destructor
+
+    typedef Type_0061a5b0 Element;
+    void FUN_0061b020(int size, int step, int free);    // the size, as Class_0073af94's
+
+    Type_0061a5b0 *field_4;             // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
 // A texture, kept by name (0x5ece90 makes or finds one; 0x60 bytes)
 class Class_0073ae70 {
 public:
@@ -22,7 +41,15 @@ public:
     const char *name() const { return field_5c.field_0->field_c; }
 
     int field_4;                        // the references
-    BYTE unknown_8[0x5c - 0x8];
+    int field_8;                        // how many are writing its pixels: once none is, the
+                                        // renderer lets go of its image, to take it anew
+    BYTE unknown_c[0x18 - 0xc];
+    BYTE field_18;                      // where the three parts of an image's number go in it:
+    BYTE field_19;                      // see image() in src/renderer.h (0x5ed670 sets these)
+    BYTE field_1a;
+    BYTE field_1b;
+    Class_0073ae50 field_1c;            // its images
+    BYTE unknown_30[0x5c - 0x30];
     Type_006fe590 field_5c;             // its name
 };
 
@@ -36,6 +63,10 @@ inline void set_texture(Class_0073ae70 *&slot, Class_0073ae70 *texture)
 }
 
 extern "C" Class_0073ae70 *__stdcall FUN_005ece90(const char *name);
+// One made, of so many images, each width by height and all 0; flags 0x80
+// gives them alpha. Its name, or 0 for one made up.
+extern "C" Class_0073ae70 *__stdcall FUN_005ecb00(int width, int height, int count, unsigned flags,
+                                                  const char *name);
 
 // The textures there are (vtable 0x73ae20)
 class Class_0073ae20 {
@@ -235,6 +266,7 @@ public:
     {
         array_set_size(this, size);
     }
+    void FUN_0046ae60(int size, int step, int free);    // the size, as Class_0073af94's
 
     Type_00603300 *field_4;             // the elements
     int field_8;                        // how many
@@ -256,7 +288,7 @@ struct Type_0073afb4 {
     float field_0[3];
 };
 
-class Class_0073afb4 {
+class __declspec(novtable) Class_0073afb4 {
 public:
     virtual unsigned FUN_00404110();
     virtual int FUN_00404120(int a);
@@ -272,6 +304,14 @@ public:
     {
         array_set_size(this, size);
     }
+    void FUN_004bd970(int size, int step, int free);    // the size, as Class_0073af94's
+    __forceinline int add(const Type_0073afb4 &element)
+    {
+        int index = field_8;
+        FUN_004bd970(index + 1, -1, 1);
+        field_4[index] = element;
+        return index;
+    }
 
     Type_0073afb4 *field_4;
     int field_8;
@@ -280,6 +320,33 @@ public:
 };
 
 struct Type_00608380 {
+    __forceinline void identity()
+    {
+        field_0[0][0] = 1.0f;
+        field_0[1][0] = 0.0f;
+        field_0[2][0] = 0.0f;
+        field_0[3][0] = 0.0f;
+        field_0[0][1] = 0.0f;
+        field_0[1][1] = 1.0f;
+        field_0[2][1] = 0.0f;
+        field_0[3][1] = 0.0f;
+        field_0[0][2] = 0.0f;
+        field_0[1][2] = 0.0f;
+        field_0[2][2] = 1.0f;
+        field_0[3][2] = 0.0f;
+        field_0[0][3] = 0.0f;
+        field_0[1][3] = 0.0f;
+        field_0[2][3] = 0.0f;
+        field_0[3][3] = 1.0f;
+    }
+    // Turned by an angle (radians), before what it does already: the rows y
+    // and z, x and z, x and y
+    void FUN_005ede80(float angle);
+    void FUN_005edf20(float angle);
+    void FUN_005edfc0(float angle);
+    // other, then what it did already
+    void FUN_005ee050(const Type_00608380 *other);
+
     float field_0[4][4];                // a rotation, rows the axes' images
 };
 
@@ -296,6 +363,10 @@ public:
     // The size (MFC's SetSize with its step, -1 to keep it), out of line;
     // free: the elements given back when the size is 0
     void FUN_00608380(int size, int grow, int free);
+    void set_size(int size)
+    {
+        array_set_size(this, size);
+    }
 
     Type_00608380 *field_4;
     int field_8;
@@ -365,7 +436,7 @@ public:
     Class_0073af94 field_6c;            // the rotations, one a frame
     DWORD field_80;                     // which animation the frames are of
     float field_84[3];                  // its position when it has no translations
-    BYTE field_90;                      // the barrel's number
+    BYTE field_90;                      // the barrel's angle, 256 a turn (Barrel's radians)
 };
 
 // A geometry mesh (vtable 0x73af5c, constructor 0x600980, 0x670 bytes)
@@ -386,7 +457,7 @@ public:
     int FUN_00601f30(Class_0073d078 *stream);
     // Its text source's origin, a corner of its cell, made its middle
     void FUN_00604010();
-    // The barrel's number, or 0 (an argument it doesn't use)
+    // The barrel's angle, or 0 (an argument it doesn't use)
     BYTE FUN_00605f20(int a);
     // A spot light's place, where the barrel it's on is turned to a
     // direction
@@ -394,6 +465,15 @@ public:
     void FUN_006070e0();                // the top level's extent (field_368)
     // and its slots: the Lines, for a node
     int FUN_00602090(Class_0073d078 *stream, Class_0073af84 *node);
+    int FUN_00602340(Class_0073d078 *stream);   // its lights
+    // An Animation for a node: its scales, translations and rotations, one a
+    // frame, from the ones the text has
+    int FUN_006027a0(Class_0073d078 *stream, Class_0073af84 *node);
+    // An Object and the ones in it, and the nodes they make after node: one
+    // for each texture its faces have. closed counts the levels closed
+    // since the last node.
+    int FUN_00603300(Class_0073d078 *stream, Class_0073af84 *node, Class_0073ae20 *textures,
+                     DWORD *closed);
     double FUN_006041c0();              // its top's height: the highest vertex
     void FUN_00607220();                // the footprint turned to each facing, and the extent
     // The shadow by the sun as it faces one way, made if it isn't yet or
