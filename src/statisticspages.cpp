@@ -24,7 +24,6 @@ extern "C" int __stdcall FUN_004e16a0(LSType_00715ff0 *text, int width, Class_00
 
 // The larger of two, as the library's max has it
 static __forceinline const int &larger_of(const int &a, const int &b) { return a < b ? b : a; }
-static __forceinline int scaled(float size) { return (int)(DAT_00a3d2e0 * size); }
 
 // --- the players' names ---------------------------------------------------------
 
