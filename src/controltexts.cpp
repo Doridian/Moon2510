@@ -125,7 +125,7 @@ Class_0073bf7c *Class_0073bf7c::LS_0063ca50()
 {
     construct_control(this);
     field_68 = 0;
-    set_vftable(this, &vftable);
+    keep_vftable(this, &vftable);
     return this;
 }
 
