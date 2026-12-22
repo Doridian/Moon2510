@@ -3410,6 +3410,65 @@
 00537650	FUN_00537650	match
 00537680	Type_00537590::FUN_00537680	match
 005376a0	Class_00751cf0::FUN_005376a0	match
+00538180	FUN_00538180	match
+005381f0	Type_005381f0::FUN_005381f0	match
+00538460	Type_005381f0::FUN_00538460	match
+005389c0	Type_005381f0::FUN_005389c0	match
+00538a60	Type_005381f0::FUN_00538a60	match
+00538b30	Type_005381f0::FUN_00538b30	match
+00539180	Type_005381f0::FUN_00539180	equiv	the order's state (+0x24) is stored after the count of orders is loaded instead of before; nothing in between. run beside the original in an emulator, the same results
+00539290	Type_005381f0::FUN_00539290	match
+005392d0	Type_005381f0::FUN_005392d0	match
+00539310	Type_005381f0::FUN_00539310	match
+005393b0	Type_005381f0::FUN_005393b0	match
+00539450	Type_005381f0::FUN_00539450	match
+00539490	Type_005381f0::FUN_00539490	match
+005394d0	Type_005381f0::FUN_005394d0	match
+00539510	Type_005381f0::FUN_00539510	equiv	0x475550's arguments and the release's vtable are loaded through other registers; the same loads and calls in the same order. run beside the original in an emulator, the same results
+00539600	Type_005381f0::FUN_00539600	equiv	the release's vtable is loaded through EDX and EAX instead of EAX and EDX. run beside the original in an emulator, the same results
+005396c0	Type_005381f0::FUN_005396c0	equiv	the answer of an ordinary command, written in three blocks of the original's, is one block here where VC6 merges them, and the list's walk keeps its values in other registers. run beside the original in an emulator, the same results
+0053b390	Type_005381f0::FUN_0053b390	match
+0053b500	Type_005381f0::FUN_0053b500	match
+0053b9a0	Type_005381f0::FUN_0053b9a0	match
+0053b9d0	Type_005381f0::FUN_0053b9d0	match
+0053ba90	Type_005381f0::FUN_0053ba90	match
+0053bad0	Type_005381f0::FUN_0053bad0	equiv	the test of a tile is laid out in other blocks and registers; the same tests with the same outcome. run beside the original in an emulator, the same results
+0053bd80	Type_005381f0::FUN_0053bd80	equiv	the tile's word is loaded into ESI before the mark is shifted instead of into ECX after it. run beside the original in an emulator, the same results
+0053be70	Type_005381f0::FUN_0053be70	equiv	the test of a tile is laid out in other blocks and registers, and the edges are kept in other slots; the same tests with the same outcome. run beside the original in an emulator, the same results
+0053c190	Type_005381f0::FUN_0053c190	equiv	the element's address is the array's plus the offset instead of the offset plus the array's, and one more stack slot is used. run beside the original in an emulator, the same results
+0053c300	Type_005381f0::FUN_0053c300	equiv	the element's address is the array's plus the offset instead of the offset plus the array's, and in the second loop the mask is anded with the tile's word instead of the word with the mask. run beside the original in an emulator, the same results
+0053c430	Type_005381f0::FUN_0053c430	equiv	the test of a tile is laid out in other blocks and registers, and the rows' addresses are computed each time instead of kept; the same tests with the same outcome. run beside the original in an emulator, the same results
+0053d0b0	Type_005381f0::FUN_0053d0b0	match
+0053d140	Type_005381f0::FUN_0053d140	match
+0053d270	Type_005381f0::FUN_0053d270	equiv	the loops over the orders' marks keep the offset, the count and the inner count in other registers and stack slots; the same calls in the same order. run beside the original in an emulator, the same results
+0053d410	Type_005381f0::FUN_0053d410	equiv	the level's edges are kept in registers alone, where the original has a frame and its bottom in a slot, and are compared in the same order. run beside the original in an emulator, the same results
+0053d500	Type_005381f0::FUN_0053d500	match
+0053d590	Type_005381f0::FUN_0053d590	match
+0053d5a0	Type_005381f0::FUN_0053d5a0	equiv	the loops over the orders' marks keep the offset, the count and the inner count in other registers and stack slots; the same calls in the same order. run beside the original in an emulator, the same results
+0053d720	Type_005381f0::FUN_0053d720	match
+0053d860	Type_005381f0::FUN_0053d860	match
+0053d8b0	Type_005381f0::FUN_0053d8b0	equiv	a tile's word is loaded and then anded with the mask instead of the mask with the word in memory. run beside the original in an emulator, the same results
+0053dab0	Type_005381f0::FUN_0053dab0	equiv	the tiles' words are pushed without their upper halves cleared, which 0x480ce0 shifts by 8 and cuts to 16 bits before any use, and the camera's record is computed in other registers. run beside the original in an emulator: those halves are the only difference
+0053dc90	Type_005381f0::FUN_0053dc90	equiv	the marking after the two branches is there twice where the original's branches share it from 0x53e5b0's call on; the same tests and calls in the same order. run beside the original in an emulator, the same results
+0053dd60	Type_005381f0::FUN_0053dd60	match
+0053e2b0	Type_005381f0::FUN_0053e2b0	match
+0053e350	Type_005381f0::FUN_0053e350	equiv	the edges, the distance and the bounds are kept in other registers and slots, and one jump over the first load is missing. run beside the original in an emulator, the same results
+0053e480	Type_005381f0::FUN_0053e480	match
+0053e5b0	Type_005381f0::FUN_0053e5b0	equiv	the mark, the cells' numbers and the tile's address are kept in other registers and slots. run beside the original in an emulator, the same results
+0053e6f0	Type_005381f0::FUN_0053e6f0	equiv	the loops over the orders' marks keep the offset, the count and the inner count in other registers and stack slots; the same calls in the same order. run beside the original in an emulator, the same results
+0053e7d0	Type_005381f0::FUN_0053e7d0	match
+0053f090	Class_00736768::FUN_0053f090	match
+0053f480	Type_005381f0::FUN_0053f480	equiv	0x475550's arguments and the four bytes copied go through other registers, and the player's bits are loaded in another order. run beside the original in an emulator, the same results
+0053ff70	Class_0072cd10::FUN_0053ff70	match
+00540ac0	Type_005381f0::FUN_00540ac0	equiv	the local mark's fields are cleared in another order and its parts let go of through other registers; the calls are the same in the same order. run beside the original in an emulator, the same results, but a third of the blocks (its parts' last references) not reached
+005429d0	Type_005381f0::FUN_005429d0	match
+00542b10	Type_005381f0::FUN_00542b10	match
+00543110	Type_005381f0::FUN_00543110	equiv	the five branches share fewer copies of the call to 0x4346e0, which each makes with the same arguments. run beside the original in an emulator, the same results
+00543220	Type_005381f0::FUN_00543220	match
+00543280	Type_005381f0::FUN_00543280	match
+005437a0	Type_005381f0::FUN_005437a0	match
+005439c0	Type_005381f0::FUN_005439c0	equiv	the arguments of 0x4292d0 are pushed through other registers and two counters are in each other's slot. run beside the original in an emulator, the same results
+00543cf0	Type_005381f0::FUN_00543cf0	match
 00544f50	Class_007367d0::FUN_00544f50	match
 00544fc0	Class_007367d0::FUN_00544fc0	match
 00545070	Class_007367d0::FUN_00545070	equiv	register choice in the loop that loads the meshes, and +0x88 stored first

@@ -488,6 +488,8 @@ public:
     void FUN_00423f10(int amount);
     void FUN_004285a0(Class_00732114 *shot);    // the weapon that's ready shoots at a shot
     BYTE FUN_00428600(const Type_004127b0 *position, int direction, int a);
+    BYTE FUN_004292d0(const Type_004127b0 *position, int direction, int a, int b,
+                      Type_004127b0 *out);
                                         // whether it can stand there
     void FUN_00423f50();
     int FUN_004240e0();

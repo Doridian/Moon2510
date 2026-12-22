@@ -13,6 +13,7 @@
 #include "part.h"
 #include "string.h"
 #include "position.h"
+#include "marks.h"
 
 class Class_0073a940;
 class Class_00733b90;
@@ -251,41 +252,6 @@ public:
     int field_8;                        // how many
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
-};
-
-// Where the interface shows an order's place: a building's to be put, a
-// line's, an area's (0xac bytes; constructor 0x5381f0; the game's +0x3c)
-class Type_005381f0 {
-public:
-    void FUN_00538b30(Class_00733b90 *part);
-    void FUN_00539510(int entry, BYTE kind);
-    int FUN_00539a20(int x, int y, int layer, int keys, int a, int b);     // the cursor to
-                                        // show over a tile
-    void FUN_0053b500();                // no longer shown
-    void FUN_00539310(int a);           // what the editor has shown at the mouse, one of four
-    void FUN_005393b0(int a);
-    void FUN_00539450(int a);
-    void FUN_00539490(int a);
-    // Where it is: the tile; the two; and with the entry and the direction
-    void FUN_0053b9a0(Type_004127b0 *tile);
-    void FUN_0053ba90(Type_004127b0 *from, Type_004127b0 *to);
-    void FUN_0053b9d0(int *entry, Type_004127b0 *tile, int *direction);
-    void FUN_0053d590();                // forgotten: placed again the next time
-    void FUN_0053d5a0();
-    void FUN_0053dd60(int a);
-    // The marks where a building can be put, by its tile and layer: whether
-    // it was given
-    int FUN_0053ae20(int x, int y, int layer);
-    void FUN_0053ea40();                // brought up to date, what's selected having changed
-    // The rectangle the player drags drawn, or taken away
-    void FUN_0053d860(int drawn, const Type_004127b0 *from, const Type_004127b0 *to, int camera,
-                      BYTE keys);
-
-    BYTE unknown_0[0x20];
-    int field_20;                       // while set, 0x538b30 is called first (0x47d650)
-    BYTE unknown_24[0x4c - 0x24];
-    int field_4c;                       // the entry of the building held
-    BYTE unknown_50[0xac - 0x50];
 };
 
 // The orders kept for later (0x28 bytes; vtable 0x735100; constructor

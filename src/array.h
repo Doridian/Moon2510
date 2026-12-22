@@ -373,6 +373,7 @@ public:
     // given back at 0
     void FUN_00416040(int size, int grow, int release);
 
+    Class_0072cd10 *FUN_0053ff70();     // the constructor: empty
     void FUN_00544610();                // the destructor, out of line
 
     typedef Type_004127b0 Element;

@@ -147,6 +147,7 @@ public:
     int FUN_004473e0(WORD command);     // the price of what a command builds
     int FUN_00447450(int x, int y, int z, int to_x, int to_y, int to_z);    // 0x44af60's for
     int FUN_00449280(int x, int y, int z, int to_x, int to_y, int to_z);    // the works 5, 6
+    int FUN_00449f50();                 // 0 if what it works on, held for a work of type 1, has bit 2 clear
     int FUN_0044a2c0(Type_004127b0 *out);   // the point it's at in the list
     void FUN_0044a350();                // its two effects made
     int FUN_004443b0(int index, Type_004127b0 *out);    // where to stand for a point in the

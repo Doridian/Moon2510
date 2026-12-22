@@ -2821,6 +2821,45 @@ the panel made again when the screen's size changes (0x6c58d0).
 - Not done: 73 of the editor's functions, among them its constructor and
   destructor, its procedure (0x6a3c20), its windows (0x6b6ca0, 0x6bd650), the
   cells' tiles chosen (0x6abd00) and a level made (0x6b37e0).
+### The marks on the tiles
+
+`src/marks.cpp` and `src/marks.h` are what the interface draws on the map's
+tiles, at 0x538180 to 0x544000: `Type_005381f0`, the game's +0x3c (vtable
+0x736788). What it is comes from the code. A mark is 5 bits of a tile's word
+(`DAT_008dc8a0`), from 22 for the surface and 27 for the tunnels.
+0x53d720 fills `DAT_00a30474`, which picks each mark's picture, and the one
+name in the code is the console variable that 0x538180 makes,
+`interface.DrawWaterBasePlaces`. It has:
+
+- **The place of the order being given.** 0x539180 to 0x539600 begin one,
+  each with its kind (+8, 0 to 9): 3 and 4 a bridge,
+  two tiles wide and one (0x4402b0, 0x4403e0), 7 from one tile to another,
+  8 a building turned a quarter at a time (0x53b390). 0x53b500 ends it, and 0x53d410
+  marks it again under the mouse. 0x5396c0 gives a command's marks and the
+  kinds of ground its units go on.
+- **The orders given** (+0x94, `Class_00736764`, 0x30 bytes): the player's
+  buildings ordered first, then one for each unit, each with its marks
+  (`Class_00736760`, 0x6c bytes). 0x5429d0 and 0x542b10 take the points a
+  builder or a mine layer is done with.
+- **How far the buildings reach** (+0x74, by their +0xe8, and by +0xec as a
+  source), and the tiles that are dug, bit 19 (+0x88).
+  0x53dc90, 0x53e480, 0x53e6f0 and 0x53e7d0, which 0x483e00 calls,
+  show each or not.
+- **Where a building of kind 7 can be** (0x5439c0), tile by tile as the
+  camera shows them, the answers kept in a bit a tile.
+
+0x53d5a0 brings it up to date every 10 or 15 calls.
+
+- **36 of 59 match.** The other 23 have their reasons in the table, most of
+  them registers and stack slots of the same loops.
+- Running the three that test a tile's ground (0x53bad0, 0x53be70, 0x53c430)
+  beside the original showed `DAT_008780a0` to be a byte a tile, not a word
+  of 32 bits.
+- Not done: the cursor over a tile (0x539a20, 5 KB) and its near copy
+  0x53ae20, a building's shape (0x53ca20), another by its
+  direction (0x53c770), the marks found of units' commands (0x53ea40 to 0x542ca0 but
+  for the above), what marks one (0x5432c0), the buildings' reach found (0x53de20), and
+  the saved games' reading and writing (0x538560, 0x538790, 0x543ec0).
 
 ## Not yet
 

@@ -1236,7 +1236,6 @@ extern "C" int FUN_0060a630()
 
 // --- the ground drawn ---------------------------------------------------------
 
-extern "C" int DAT_00a30474[63];        // cleared with each level; 0x53d720 and the editor fill it
 extern "C" BYTE DAT_00a3d520;           // what the editor shows, a bit each
 extern "C" int DAT_00a30884;            // 0: the ground isn't lit
 extern "C" int DAT_00a30890;            // the kinds of terrain shown
