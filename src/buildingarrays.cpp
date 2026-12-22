@@ -90,6 +90,35 @@ Type_00437b30 *Type_00437b30::FUN_00439380(unsigned flags)
     return this;
 }
 
+void Type_00437b30::FUN_00431570()
+{
+    destroy();
+}
+
+void Class_0072b6b0::FUN_00431d00()
+{
+    set_vftable(this, &Class_0072b394::vftable);
+}
+
+Type_00437b30 *Type_00437b30::FUN_00437b60(const Type_00437b30 *from)
+{
+    field_0 = 0;
+    field_10.field_4 = 0;
+    field_10.field_10 = 0;
+    field_10.field_c = 0;
+    field_10.field_8 = 0;
+    field_10.field_14 = FUN_004389c0;
+    set_vftable(&field_10, &Class_0072cd70::vftable);
+    hold(field_0, from->field_0);
+    field_4 = from->field_4;
+    field_8 = from->field_8;
+    field_c = from->field_c;
+    field_10.set_size(from->field_10.field_8);
+    Class_0072cd70::copy_elements(field_10.field_4, from->field_10.field_4,
+                                  from->field_10.field_8);
+    return this;
+}
+
 // --- the destructors ------------------------------------------------------------
 
 void Class_0072cd70::FUN_00438a50()
@@ -159,6 +188,41 @@ Class_0072cd70 *Class_0072cd70::FUN_004389e0(int (__stdcall *order)(const int *e
 void Class_0072cd00::FUN_00438ab0(int size, int grow, int release)
 {
     array_set_size(this, size, grow, release);
+}
+
+// One added: after those that go first, being flagged (+4) while it isn't, or
+// asked for sooner (+0xc) with 300 ticks less for each step of urgency
+// (+8) that it has more. MFC's InsertAt.
+void Class_0072cd00::FUN_00437d20(const Type_00437b30 *element)
+{
+    int count = field_8;
+    int index;
+    for (index = 0; index < count; index++) {
+        if (element->field_4 && !field_4[index].field_4)
+            break;
+        int more = element->field_8 - field_4[index].field_8;
+        if (more > 0
+            && (unsigned)element->field_c <= (unsigned)(field_4[index].field_c + more * 300))
+            break;
+    }
+    if (index < count) {
+        FUN_00438ab0(count + 1, -1, 1);
+        Type_00437b30 *gone = &field_4[count];
+        for (int n = 1; n; n--, gone++) {
+            gone->field_10.FUN_00438a50();
+            ::let_go(gone->field_0);
+        }
+        FUN_0071eb10(&field_4[index + 1], &field_4[index], (count - index) * sizeof *field_4);
+        construct_elements(&field_4[index], 1);
+    } else {
+        array_set_size(this, index + 1, -1, 1);
+    }
+    Type_00437b30 *to = &field_4[index];
+    hold(to->field_0, element->field_0);
+    to->field_4 = element->field_4;
+    to->field_8 = element->field_8;
+    to->field_c = element->field_c;
+    to->field_10.copy(element->field_10);
 }
 
 // --- saved games ------------------------------------------------------------------

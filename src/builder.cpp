@@ -183,7 +183,8 @@ int Class_0072d2e4::FUN_0043a340(int entry)
 {
     if (!FUN_004a5ca0(entry))
         return 0;
-    if ((values_of(values()->field_c8)[0].word & 0x10101) == 0x10101)
+    if (values()->field_c8 != -1
+        && (values_of(values()->field_c8)[0].word & 0x10101) == 0x10101)
         field_1b8 = 1;
     else
         field_1b8 = 0;

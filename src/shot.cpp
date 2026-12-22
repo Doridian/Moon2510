@@ -416,8 +416,11 @@ int Class_00732114::FUN_0049cd60(Class_0073d150 *object, int part)
         SHOOT_AT(object, part)
         break;
     }
-    if (values()->field_68 && field_74 != 7)
-        on_map(object)->FUN_00547ac0_s17(this);
+    if (values()->field_68 && field_74 != 7) {
+        field_134 = on_map(object)->FUN_00547ac0_s17(this);
+        if (field_134 & 2)
+            field_134 = 0;
+    }
     return 1;
 }
 
@@ -833,8 +836,11 @@ void Class_00732114::FUN_004a1030()
                 }
             }
         }
-    if (field_b0 && values()->field_68)
-        on_map(field_b0)->FUN_00547ac0_s17(this);
+    if (field_b0 && values()->field_68) {
+        field_134 = on_map(field_b0)->FUN_00547ac0_s17(this);
+        if (field_134 & 2)
+            field_134 = 0;
+    }
 }
 
 // --- set going -------------------------------------------------------------------

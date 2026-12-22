@@ -337,7 +337,7 @@ void Class_0073ab3c::FUN_0058dd80(Class_0072c744 *unit)
         unsigned first, second;
         int number = unit->field_2f0;
         field_44->field_8->FUN_0046def0()->FUN_00576f50(
-            unit, slot, &first, &second, ((number & 0xffff) + ((number >> 16) + slot)) % 2 + 1);
+            unit, slot, &first, &second, ((number & 0xffff) + ((number >> 16) + slot)) % 2 ? 2 : 1);
         Class_00730aec *mount = unit->FUN_005463a0(slot);
         if (mount && is_mount_802(mount))
             continue;

@@ -39,7 +39,7 @@ __forceinline void destroy_elements(Type_0065de70 **elements, int count)
         for (int i = count - 1; i >= 0; i--)
             if (elements[i]) {
                 Type_0065de70 *font = elements[i];
-                font->LS_0067dcf0();
+                font->field_52074.LS_0067dcf0();
                 FUN_0071e2bc(font);
             }
 }
