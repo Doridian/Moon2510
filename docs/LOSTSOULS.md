@@ -18,7 +18,9 @@ Its names, regions and classes are in `config/lostsouls/`.
 | executable | `Earth2150.exe` 2.8.7.1 | `LostSouls.exe` 2.1.0.1 |
 | linked | 26 July 2000 | 29 June 2004 |
 | game region | 8,407 functions, 3,061,741 bytes | 8,781 functions, 3,159,351 bytes |
-| C++ compiler (Rich header) | 12.00.8447 | 9044 (183 objects of product 49, 10 of product 48) |
+| C++ compiler (Rich header) | 12.00.8447 (179 objects) | 12.00.9044 (183 objects) |
+| zlib 1.1.3's compiler | the same, 10 C objects | the same, 10 C objects |
+| C runtime's objects | 12.00.8168 | 12.00.8047 |
 
 They're one source tree, years apart. A first pairing by the shape of the
 instructions (their mnemonics and kinds of operands) pairs 49% of the first
@@ -139,3 +141,103 @@ registration pushes 8; no script calls it.
   21 new; the old 18 to 42 are 22 to 46; 47 to 54 are new, the transporter's
   commands among them; the old 43 and up are 12 higher.
 - Missions and game types, and the AI players, have the same ones.
+## The compiler
+
+The Rich header has 183 C++ objects of product 49 and 10 C objects of
+product 48, build 9044, and one MASM object of product 42, build 8803. The
+public lists of these numbers call 48 and 49 "Utc12_2", C and C++, a second
+branch of VC6's compiler, and 42 MASM 6.15. That fits Visual C++ 6 with
+Service Pack 5 and the Processor Pack, which brought MASM 6.15. Not
+verified: we have neither that compiler nor a document of Microsoft's that
+names its build. What the code itself shows:
+
+- **The settings are the first game's.** Frame pointers: 5,945 of 8,781
+  functions have an `ebp` frame, and 4 of the others use `esp` (5,727 of
+  8,407 and 5). `__cdecl`: 13,569 calls are followed by `add esp`. No
+  `/GX`: no RTTI names, and the marks of C++ exceptions' frames are as many as
+  in the first game (7), all in the C runtime and its data. Functions are aligned to 16 bytes. Inlining
+  is `/Ob1` for the game, `/Ob2` for zlib.
+- **No SSE or 3DNow! of the compiler's.** The game region's SSE is in the
+  same five functions as in the first game's, with as many of each
+  instruction (855): written by hand. There is no MMX or 3DNow! outside the
+  asm region.
+- **zlib is the same 1.1.3**, its 39 functions in the same order, built with
+  the same flags. `MOON_GAME=lostsouls make zlib-check`: 21 match byte for
+  byte, 16% of zlib's bytes. In the first game all 39 do. The source is the
+  same, so this is the compiler alone.
+
+### How near ours comes
+
+8168's code beside 9044's, over our 4,714 matches in the first game (a
+first pairing found 4,100 of them in Lost Souls). 2,052 pairs have the same
+offsets, constants and as many calls, as far as counting them tells, so
+their source evidently didn't change; 1,738 of them, 85%, are byte for byte
+the same with addresses masked, and 59% of their bytes. It goes by size:
+
+| bytes | source the same | byte for byte |
+|---|---|---|
+| under 32 | 663 | 99% |
+| 32 to 63 | 730 | 95% |
+| 64 to 127 | 327 | 78% |
+| 128 to 255 | 209 | 49% |
+| 256 to 511 | 104 | 29% |
+| 512 and more | 19 | 11% |
+
+At these rates 8168 can give about 3,460 of the 4,714 byte for byte, 43% of
+their bytes, once the source is Lost Souls'. The other 2,048 pairs: 1,104
+have the same instructions with other offsets (a class that grew), and the
+rest differ in more than that, by the source or by both.
+
+What 9044 does otherwise, in the 314 that differ (a few of these are a
+buffer of another size, so the source's doing after all):
+
+- it doesn't test a value again that it has tested (86): the second null
+  test before a `delete` is gone, for example, and so is a `test` after an
+  instruction that set the flags (9);
+- it drops loads whose result nobody uses, which 8168 keeps when they come
+  from an inline function (23), and keeps more locals in registers (25);
+- it orders instructions differently (56): a `push` or `lea` goes above the
+  `mov` of `this` into `esi`;
+- a call just before the return becomes `pop` and `jmp` (9), with the old
+  `pop` and `ret` left behind it, unreached;
+- it reads a byte or word where 8168 reads all 4 bytes (3), and picks other
+  registers or another order of an address's (6).
+
+So for Lost Souls an equivalent function whose only differences are these
+is finished: write that as its reason. Where the difference is anything
+else, it's in the source.
+
+### 8168's flags
+
+None comes nearer. On zlib, where only the compiler differs, every
+documented code generation flag, and the back end's own through `/d2`
+(`noblend`, `p6gj`, `loopopt`, `Loop0` to `Loop255`, `nolock`, `bzalign`,
+`ehopt`, `noehopt`, `basic`, `ide`, `vol1`, `A1`, `off`, `stkfill`,
+`fastcap`, `cap`), give 21 matches or fewer, and most don't change the
+code. On `src/`, where plain `/O2 /Oy-` gives 1,751 of Lost Souls'
+functions, the documented flags and `noblend`, `p6gj`, `loopopt`, `Loop32`,
+`nolock`, `bzalign`, `ehopt` and `noehopt` give as many or fewer; `/G6` has 7
+that it hasn't, `/Oa` one, but they lose 786 and 129.
+
+The exact compiler would turn those estimated 3,460 into all 4,714, and
+zlib's 21 into 39: it would let the bytes decide for the larger functions,
+where now they rarely can. `tools/get_vc6.sh` takes a copy of `VC98` as it
+does the disc's.
+
+## The comparing tools
+
+`MOON_GAME=lostsouls` works for `tools/fcompare.py`, `tools/progress.py`,
+`tools/vtable.py` (once `config/lostsouls/classes.tsv` exists) and
+`tools/equivcheck.py`. The names in `src/` carry the first game's addresses;
+`game.here()` looks them up in `config/lostsouls/pairs.tsv` and
+`pairs-data.tsv`, and a function without a pair isn't compared.
+
+```
+MOON_GAME=lostsouls make hook-objects    # src/ compiled, build/lostsouls/hook/obj/src/
+MOON_GAME=lostsouls make compare OBJ=build/lostsouls/hook/obj/src/counted.obj V=1
+MOON_GAME=lostsouls make equivcheck FN=FUN_00572340 V=1
+MOON_GAME=lostsouls make progress        # what the first game's done functions pair with
+```
+
+`make hook` doesn't link for Lost Souls yet: every name `src/` uses needs an
+address there.
