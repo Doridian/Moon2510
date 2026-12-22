@@ -100,6 +100,7 @@ tools/vtable.py CLASS ROOT  # C++ declarations of a class chain's vtable slots, 
 tools/run.py start --hook   # the game with our functions in it (--hooks-off NAMES to bisect)
 make progress       # how much of the game's code is decompiled, by functions and bytes
 make equivcheck     # our equiv functions run beside the original's in an emulator, compared (FN=NAME, OBJ=part; docs/HOOK.md)
+tools/recording.py start  # play the original yourself, recorded into scratch/recordings/; `check` plays it again with ours and without (docs/HOOK.md)
 make replay-check   # seven games with our functions and without, two of them saved and loaded, traced tick for tick (~4 min)
 make frames-check   # the skirmish drawn twice by the original's OpenGL renderer, chosen frames' GL calls and pictures compared
 ```

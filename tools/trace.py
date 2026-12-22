@@ -128,11 +128,16 @@ class Tick(NamedTuple):
                 f"{self.setup()}")
 
 
+# The records' sizes, or none: a short trace has each tick's own fields alone
+SHORT = (0, 0)
+SIZES = ((PLAYER.size, OBJECT.size), SHORT)
+
+
 def check_header(d: bytes, path: str | Path) -> None:
     if len(d) < HEADER.size or d[:4] != MAGIC:
         raise SystemExit(f"trace: {path}: not a trace")
     _, version, size, psize, osize = HEADER.unpack_from(d)
-    if (version, size, psize, osize) != (VERSION, RECORD.size, PLAYER.size, OBJECT.size):
+    if (version, size) != (VERSION, RECORD.size) or (psize, osize) not in SIZES:
         raise SystemExit(f"trace: {path}: version {version}, record sizes {size}, {psize},"
                          f" {osize}: not this tool's")
 
@@ -141,12 +146,13 @@ def load(path: str | Path, details: bool = True) -> list[Tick]:
     """The trace's records; without details, the players and objects skipped."""
     d = Path(path).read_bytes()
     check_header(d, path)
+    psize, osize = HEADER.unpack_from(d)[3:]
     out: list[Tick] = []
     at = HEADER.size
     while at + RECORD.size <= len(d):
         head = RECORD.unpack_from(d, at)
         np, no = head[6], head[7]
-        end = at + RECORD.size + np * PLAYER.size + no * OBJECT.size
+        end = at + RECORD.size + np * psize + no * osize
         if end > len(d):
             break               # still being written
         out.append(Tick(*head, d[at + RECORD.size:end] if details else b""))
@@ -159,17 +165,24 @@ class Counter:
 
     def __init__(self, path: Path) -> None:
         self.path, self.at, self.n = path, HEADER.size, 0
+        self.sizes: tuple[int, int] | None = None
 
     def count(self) -> int:
         try:
             with open(self.path, "rb") as f:
+                if not self.sizes:
+                    head = f.read(HEADER.size)
+                    if len(head) < HEADER.size:
+                        return 0
+                    self.sizes = HEADER.unpack(head)[3:]
+                psize, osize = self.sizes
                 while True:
                     f.seek(self.at)
                     head = f.read(RECORD.size)
                     if len(head) < RECORD.size:
                         break
                     r = RECORD.unpack(head)
-                    end = self.at + RECORD.size + r[6] * PLAYER.size + r[7] * OBJECT.size
+                    end = self.at + RECORD.size + r[6] * psize + r[7] * osize
                     f.seek(0, 2)
                     if end > f.tell():
                         break

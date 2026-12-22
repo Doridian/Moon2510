@@ -40,6 +40,9 @@ map.
 `--debug +relay,-heap` sets `WINEDEBUG` (the log is `build/run/wine.log`).
 Relay traces grow fast: about 4 GB a minute in the menu.
 
+To play the original yourself, and have the game recorded for the replay
+harness, use `tools/recording.py start` (docs/HOOK.md, "Recordings").
+
 ## What the game needs
 
 Each of these comes from the code that reads it. The game reads its

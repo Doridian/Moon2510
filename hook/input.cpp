@@ -24,6 +24,7 @@
 #include "frames.h"
 #include "input.h"
 #include "orders.h"
+#include "recording.h"
 #include "trace.h"
 #include "../src/game.h"
 #include "../src/part.h"
@@ -278,6 +279,7 @@ static bool running()
 // 0x657ecd: the main thread's call of 0x66ec40, as a frame begins
 extern "C" int __stdcall probe_input(int a)
 {
+    recording_frame();
     if (!g_active)
         return FUN_0066ec40(a);
     while (!g_ticked && running()) {

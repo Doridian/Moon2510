@@ -2,10 +2,11 @@
 """The original game, run under Wine on a hidden X display (docs/RUNNING.md).
 
   run.py setup                  the Wine prefix, build/run/ and the registry
-  run.py start [--visible] [--music] [--debug CHANNELS] [--timeout S]
+  run.py start [--visible] [--fullscreen | --window] [--music] [--debug CHANNELS] [--timeout S]
                [--hook] [--hooks-off NAMES] [--trace FILE]
                [--orders FILE | --record FILE] [--calls FILE] [--speed N]
-               [--input FILE [--live]]
+               [--input FILE [--live]] [--size WxH]
+               [--record-dir DIR | --play-dir DIR] [--trace-ticks TICKS]
                [--renderer direct3d|opengl]
                [--frames TICKS --frames-dir DIR [--pin PINS] [--camera X,Y,Z,A,B]]
                                 setup, then the game in a Wine desktop on a fresh
@@ -21,6 +22,15 @@
                                 keyboard FILE has by frame (tools/inputs.py),
                                 and FILE's .log says what the interface shows;
                                 --live: at FILE's end, more is waited for;
+                                --size: the screen's (default 1024x768);
+                                --fullscreen: in gamescope, scaled to fill the
+                                main monitor (with --visible, for a person);
+                                --window: in gamescope, in a window;
+                                --record-dir, --play-dir: with --trace, a
+                                person's game recorded or played again
+                                (tools/recording.py does it all);
+                                --trace-ticks: "short" for a few numbers a
+                                tick, or FIRST-LAST for those world ticks only;
                                 --calls: each of ours's calls counted, to FILE
                                 (written every 20 traced ticks); --speed: the
                                 game's time N times as fast (docs/HOOK.md);
@@ -38,6 +48,7 @@
   run.py click [BUTTON] [--hold S]
                                 a mouse click (default 1); in a game, hold it
                                 (0.25 s): DirectInput misses a quick one
+  run.py running                "yes" or "no": whether the game has been left
   run.py stop                   the game, the prefix's Wine processes and our Xvfb
 
 The prefix is $E2150_WINEPREFIX, or ~/.local/share/moon2510/wine-game. It
@@ -56,6 +67,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -80,9 +92,11 @@ KEY = r"Software\Topware\Earth 2150\BaseGame"
 
 
 class State(TypedDict, total=False):
-    """state.json: a started game's display, and our Xvfb's pid (None: --visible)."""
+    """state.json: a started game's display, our Xvfb's pid (None: --visible),
+    and gamescope's (with --fullscreen)."""
     display: str
     xvfb: int | None
+    screen: int
 
 
 def env(display: str | None = None, music: bool = False, debug: str | None = None,
@@ -90,8 +104,15 @@ def env(display: str | None = None, music: bool = False, debug: str | None = Non
         record: str | None = None, calls: str | None = None, speed: int | None = None,
         frames: str | None = None, frames_dir: str | None = None, pin: str | None = None,
         camera: str | None = None,
-        inputs: str | None = None, live: bool = False) -> dict[str, str]:
+        inputs: str | None = None, live: bool = False, record_dir: str | None = None,
+        play_dir: str | None = None, trace_ticks: str | None = None) -> dict[str, str]:
     e = dict(os.environ)
+    if record_dir:
+        e["E2150_RECORD_DIR"] = winpath(Path(record_dir).resolve())
+    if play_dir:
+        e["E2150_PLAY_DIR"] = winpath(Path(play_dir).resolve())
+    if trace_ticks:
+        e["E2150_TRACE_TICKS"] = trace_ticks
     if frames and frames_dir:
         e["E2150_FRAMES"] = frames
         e["E2150_FRAMES_DIR"] = winpath(Path(frames_dir).resolve())
@@ -144,11 +165,24 @@ def need(*tools: str) -> None:
 RENDERERS = {"direct3d": (3, "display Direct3D HAL"), "opengl": (1, "OpenGL Hardware")}
 
 
-def registry(renderer: str = "direct3d") -> str:
+Size = tuple[int, int]
+
+
+def screen(text: str) -> Size:
+    """--size's WxH."""
+    width, height = text.split("x")
+    return int(width), int(height)
+
+
+def registry(renderer: str = "direct3d", size: Size = (WIDTH, HEIGHT), kept: bool = False) -> str:
     """REGEDIT4 text for the values the game needs. The 32-bit regedit writes
-    HKLM\\Software into Wow6432Node, where the 32-bit game reads it."""
+    HKLM\\Software into Wow6432Node, where the 32-bit game reads it. KEPT: the
+    game finds the players and the saved games of earlier runs, as in an install,
+    where the output directory is the data's."""
     data = winpath(RUN) + "/>"   # "<directory>/<pattern>", ';'-separated (0x6f6940)
     out = winpath(RUN / "out")
+    if kept:
+        data += ";" + out + "/>"
     renderer_type, device = RENDERERS[renderer]
 
     def esc(s: str) -> str:
@@ -166,7 +200,7 @@ def registry(renderer: str = "direct3d") -> str:
           "Hardware": dword(1), "Software": dword(0)}),
         (f"HKEY_CURRENT_USER\\{KEY}\\Graphics\\Default",
          {"RendererType": dword(renderer_type), "Renderer": f'"{device}"',
-          "Width": dword(WIDTH), "Height": dword(HEIGHT), "BitDepth": dword(32),
+          "Width": dword(size[0]), "Height": dword(size[1]), "BitDepth": dword(32),
           "FullScreen": dword(1)}),
         (f"HKEY_CURRENT_USER\\{KEY}\\Intro", {"ShowOnStart": dword(0)}),
         # the rest as Setup.exe saves them by default; without them a click's
@@ -191,7 +225,8 @@ def registry(renderer: str = "direct3d") -> str:
 
 
 def cmd_setup(args: argparse.Namespace | None = None, display: str | None = None,
-              renderer: str = "direct3d") -> None:
+              renderer: str = "direct3d", size: Size = (WIDTH, HEIGHT),
+              kept: bool = False) -> None:
     """Runs Wine on DISPLAY (none: no display), and waits for it to end: a
     Wine session started on another display keeps that display's size."""
     need("wine", "wineboot", "wineserver")
@@ -212,7 +247,7 @@ def cmd_setup(args: argparse.Namespace | None = None, display: str | None = None
         subprocess.run(["wineboot", "-i"], env=e, check=True,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     reg = RUN / "e2150.reg"
-    reg.write_text(registry(renderer), newline="")
+    reg.write_text(registry(renderer, size, kept), newline="")
     regedit = "C:\\windows\\syswow64\\regedit.exe"
     if not (PREFIX / "drive_c" / "windows" / "syswow64").exists():
         regedit = "regedit"   # a 32-bit prefix
@@ -253,11 +288,12 @@ def xdotool(*args: str, check: bool = True) -> str:
                           check=check, capture_output=True, text=True).stdout
 
 
-def start_xvfb() -> tuple[str, int]:
+def start_xvfb(size: Size) -> tuple[str, int]:
     need("Xvfb")
     r, w = os.pipe()
-    proc = subprocess.Popen(["Xvfb", "-displayfd", str(w), "-screen", "0",
-                             f"{WIDTH}x{HEIGHT}x24", "-nolisten", "tcp"],
+    # -r: no auto-repeat, which under load types a key twice
+    proc = subprocess.Popen(["Xvfb", "-r", "-displayfd", str(w), "-screen", "0",
+                             f"{size[0]}x{size[1]}x24", "-nolisten", "tcp"],
                             pass_fds=(w,), stdout=subprocess.DEVNULL,
                             stderr=subprocess.DEVNULL, start_new_session=True)
     os.close(w)
@@ -283,10 +319,11 @@ def cmd_start(args: argparse.Namespace) -> None:
         if not display:
             raise SystemExit("run: --visible needs $DISPLAY")
     else:
-        display, xvfb = start_xvfb()
+        display, xvfb = start_xvfb(args.size)
     RUN.mkdir(parents=True, exist_ok=True)
     STATE.write_text(json.dumps({"display": display, "xvfb": xvfb}))
-    cmd_setup(display=display, renderer=args.renderer)
+    cmd_setup(display=display, renderer=args.renderer, size=args.size,
+              kept=bool(args.record_dir))
     program = "Earth2150.exe"
     if args.trace and not args.hook:
         raise SystemExit("run: --trace needs --hook")
@@ -294,6 +331,8 @@ def cmd_start(args: argparse.Namespace) -> None:
         raise SystemExit("run: --orders and --record need --trace")
     if args.orders and args.record:
         raise SystemExit("run: --orders or --record, not both")
+    if (args.record_dir or args.play_dir or args.trace_ticks) and not args.trace:
+        raise SystemExit("run: --record-dir, --play-dir and --trace-ticks need --trace")
     if args.calls and not args.trace:
         raise SystemExit("run: --calls needs --trace")
     if args.speed and not args.hook:
@@ -313,14 +352,34 @@ def cmd_start(args: argparse.Namespace) -> None:
     # a Wine desktop: with no window manager, Wine never makes the game the
     # foreground window by itself, and DirectInput then sees no input
     # stdin: the OpenGL start calls scanf where it means sscanf (0x5f0530)
-    subprocess.Popen(["wine", "explorer", f"/desktop=E2150,{WIDTH}x{HEIGHT}",
-                      winpath(RUN / program)],
-                     cwd=RUN, env=env(display, args.music, args.debug, args.hooks_off, args.trace,
-                             args.orders, args.record, args.calls, args.speed,
-                             args.frames, args.frames_dir, args.pin, args.camera,
-                             args.input, args.live),
-                     stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
-                     start_new_session=True)
+    command = ["wine", "explorer", f"/desktop=E2150,{args.size[0]}x{args.size[1]}",
+               winpath(RUN / program)]
+    e = env(display, args.music, args.debug, args.hooks_off, args.trace,
+            args.orders, args.record, args.calls, args.speed,
+            args.frames, args.frames_dir, args.pin, args.camera,
+            args.input, args.live, args.record_dir, args.play_dir,
+            args.trace_ticks)
+    if args.fullscreen or args.window:
+        # gamescope: a screen of the game's size, in a window or scaled to the
+        # monitor's, that keeps the mouse; it has an X display of its own
+        need("gamescope")
+        wide, high = monitor() if args.visible and args.fullscreen else args.size
+        command = ["gamescope", *([] if args.visible else ["--backend", "headless"]),
+                   "-W", str(wide), "-H", str(high), "-w", str(args.size[0]),
+                   "-h", str(args.size[1]), *(["-f"] if args.fullscreen else []),
+                   "--force-grab-cursor", "--",
+                   "env", "-u", "WAYLAND_DISPLAY", *command]
+        if "WAYLAND_DISPLAY" in os.environ:
+            e["WAYLAND_DISPLAY"] = os.environ["WAYLAND_DISPLAY"]
+    game = subprocess.Popen(command, cwd=RUN, env=e, stdin=subprocess.DEVNULL, stdout=log,
+                            stderr=subprocess.STDOUT, start_new_session=True)
+    if args.fullscreen or args.window:      # its windows can't be searched from here: gamescope stands for them
+        STATE.write_text(json.dumps({"display": display, "xvfb": xvfb, "screen": game.pid}))
+        time.sleep(8)
+        if game.poll() is not None:
+            raise SystemExit(f"run: the game ended at once ({RUN / 'wine.log'})")
+        print("run: up")
+        return
     deadline = time.time() + args.timeout
     while time.time() < deadline:
         if xdotool("search", "--name", f"^{TITLE}$", check=False).strip():
@@ -328,6 +387,30 @@ def cmd_start(args: argparse.Namespace) -> None:
             return
         time.sleep(1)
     raise SystemExit(f"run: no window after {args.timeout}s ({RUN / 'wine.log'})")
+
+
+def monitor() -> Size:
+    """The person's main monitor's size: xrandr's primary, or its first."""
+    need("xrandr")
+    out = subprocess.run(["xrandr"], capture_output=True, text=True, check=True).stdout
+    found = (re.search(r" connected primary (\d+)x(\d+)", out)
+             or re.search(r" connected (\d+)x(\d+)", out))
+    if not found:
+        raise SystemExit("run: xrandr shows no monitor")
+    return int(found[1]), int(found[2])
+
+
+def running() -> bool:
+    """Whether the game that was started hasn't been left."""
+    st = load_state()
+    if "screen" in st:
+        try:
+            stat = Path(f"/proc/{st['screen']}/stat").read_text()
+        except OSError:
+            return False
+        return stat.rsplit(")", 1)[1].split()[0] != "Z"
+    # the window goes with the game, the Wine desktop a little later
+    return bool(st) and bool(xdotool("search", "--name", f"^{TITLE}$", check=False).strip())
 
 
 def cmd_shot(args: argparse.Namespace) -> None:
@@ -360,6 +443,8 @@ def main() -> None:
     sub.add_parser("setup")
     s = sub.add_parser("start")
     s.add_argument("--visible", action="store_true")
+    s.add_argument("--fullscreen", action="store_true")
+    s.add_argument("--window", action="store_true")
     s.add_argument("--music", action="store_true")
     s.add_argument("--debug", metavar="CHANNELS", help="WINEDEBUG, e.g. +relay,-heap")
     s.add_argument("--timeout", type=int, default=120)
@@ -377,6 +462,10 @@ def main() -> None:
     s.add_argument("--camera", metavar="X,Y,Z,A,B")
     s.add_argument("--input", metavar="FILE")
     s.add_argument("--live", action="store_true")
+    s.add_argument("--size", type=screen, default=(WIDTH, HEIGHT), metavar="WxH")
+    s.add_argument("--record-dir", metavar="DIR")
+    s.add_argument("--play-dir", metavar="DIR")
+    s.add_argument("--trace-ticks", metavar="TICKS")
     s = sub.add_parser("shot")
     s.add_argument("file", nargs="?")
     s = sub.add_parser("key")
@@ -389,9 +478,12 @@ def main() -> None:
     s = sub.add_parser("click")
     s.add_argument("button", nargs="?", default="1")
     s.add_argument("--hold", type=float, default=0, metavar="S")
+    sub.add_parser("running")
     sub.add_parser("stop")
     args = ap.parse_args()
-    if args.cmd == "key":
+    if args.cmd == "running":
+        print("yes" if running() else "no")
+    elif args.cmd == "key":
         xdotool("key", "--delay", "100", *args.keys)
     elif args.cmd == "type":
         xdotool("type", "--delay", "120", args.text)
