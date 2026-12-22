@@ -355,14 +355,14 @@ class Class_0073c320 : public Class_0073c8d0 {
 public:
     Class_0073c320 *FUN_006320f0(unsigned flags);   // slot 0: the deleting destructor
     int FUN_00632190();                 // slot 10: its state, or -1 when it's hidden
-    const char *FUN_00632140();         // slot 11: its text
+    const WCHAR *FUN_00632140();         // slot 11: its text
     unsigned FUN_00632150();            // slot 12: how its text is drawn
-    void show(const RECT *rect, Class_0073c898 *look, const char *text, int hidden, BYTE data,
+    void show(const RECT *rect, Class_0073c898 *look, const WCHAR *text, int hidden, BYTE data,
              unsigned tabs, unsigned plain, int across);
 
     static const Vftable vftable;
 
-    Type_006fe590 field_58;             // its text
+    LSType_00715ff0 field_58;             // its text
     int field_5c;                       // how far it's scrolled across
     DWORD field_60;                     // bits; 0: not selected, 14: hidden
 };
@@ -382,15 +382,15 @@ public:
 };
 
 // Strings, an array (0x14 bytes)
-class Class_0072b680 {
+class LSClass_00759cf0 {
 public:
     virtual unsigned FUN_00404110();
     virtual void FUN_00404120();
     virtual void FUN_00404120_s2();
-    virtual Class_0072b680 *FUN_006fd800(unsigned flags);  // the deleting destructor
+    virtual LSClass_00759cf0 *LS_0064a950(unsigned flags);  // the deleting destructor
 
     __forceinline int count() const { return field_8; }
-    __forceinline Type_006fe590 &at(int index) const { return field_4[index]; }
+    __forceinline LSType_00715ff0 &at(int index) const { return field_4[index]; }
     void FUN_004095a0(int size, int step, int free);    // MFC's SetSize
     // MFC's RemoveAt with a count of one, inline
     __forceinline void remove_at(int index)
@@ -401,11 +401,11 @@ public:
             memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
         field_8--;
     }
-    void FUN_0063adf0(int index, Type_00633190 text, int count);    // InsertAt: it takes the text
+    void FUN_0063adf0(int index, LSType_00715ff0 text, int count);    // InsertAt: it takes the text
 
     static const Vftable vftable;
 
-    Type_006fe590 *field_4;             // the elements
+    LSType_00715ff0 *field_4;             // the elements
     int field_8;                        // how many
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
@@ -427,17 +427,17 @@ public:
     unsigned FUN_00632500(int enable);              // slot 40
     void FUN_006325b0(Class_0073c8d0 *child, int capture);  // slot 29
     Class_0073c8d0 *FUN_00632650(int index);        // slot 7: the lines, then the bars
-    int FUN_006326d0(int line, const char *text, BYTE data);    // a line added: 0 if it can't be
-    __forceinline int add_last(const char *text)
+    int FUN_006326d0(int line, const WCHAR *text, BYTE data);    // a line added: 0 if it can't be
+    __forceinline int add_last(const WCHAR *text)
     {
         return FUN_006326d0(field_78.field_8, text, 0);
     }
-    __forceinline void append(const char *text, int data)
+    __forceinline void append(const WCHAR *text, int data)
     {
         FUN_006326d0(field_78.field_8, text, data);
     }
     // A line added at an index (the end with -1), in a colour
-    __forceinline void insert(int index, const char *text, int colour)
+    __forceinline void insert(int index, const WCHAR *text, int colour)
     {
         FUN_006326d0(index != -1 ? index : field_78.field_8, text, colour);
     }
@@ -455,17 +455,17 @@ public:
     int FUN_00634d80(int x, int last);              // slot 43: scrolled across
     void show_selected(int line, int select);
     int FUN_00634ec0(int line, int select);     // a line, or all by -1, selected or not
-    int FUN_00635000(int line, Type_006fe590 *text);    // a line's text: its length, or -1
-    int FUN_00635070(Class_0072b680 *lines);    // lines added at the end
+    int FUN_00635000(int line, LSType_00715ff0 *text);    // a line's text: its length, or -1
+    int FUN_00635070(LSClass_00759cf0 *lines);    // lines added at the end
     void FUN_006350c0();                // emptied
-    int FUN_00635130(int after, const char *text);  // the next line that starts with the text
-    int find(int after, const char *text);
-    int FUN_006351d0(int after, const char *text);  // or is it, whatever the case
-    int FUN_00635260(int after, const char *text);  // the same, and selected
+    int FUN_00635130(int after, const WCHAR *text);  // the next line that starts with the text
+    int find(int after, const WCHAR *text);
+    int FUN_006351d0(int after, const WCHAR *text);  // or is it, whatever the case
+    int FUN_00635260(int after, const WCHAR *text);  // the same, and selected
     void FUN_00635320(int line);        // scrolled to a line
     int FUN_006354a0(const POINT *point);   // the line at a point, or -1
 
-    const char *text(int line);
+    const WCHAR *text(int line);
     // The line selected, when it's one at a time
     __forceinline int chosen()
     {
@@ -491,7 +491,7 @@ public:
 
     static const Vftable vftable;
 
-    Class_0072b680 field_78;            // the lines' texts
+    LSClass_00759cf0 field_78;            // the lines' texts
     LSClass_00759ce0 field_8c;
     Class_00751cc0 field_a0;            // whether each is selected
     Class_00751cc0 field_b4;
@@ -508,7 +508,7 @@ class Class_0073b744;
 class Class_0073c3d4 : public Class_0073b8b0 {
 public:
     int FUN_00635590(const RECT *rect, Class_0073c8d0 *window, Class_0073b744 *box, int shown,
-                     int disabled, int a, Class_0073c898 *look);    // made
+                     int disabled, int a, int b, int c, Class_0073c898 *look);  // made
     Class_0073c8d0 *FUN_00635610();                 // slot 6: the combo box
     int FUN_00635620(int x, int y, int keys);       // slot 17
     int FUN_00635650(int key, int keys);            // slot 23
@@ -531,7 +531,7 @@ public:
     Class_0073b97c *FUN_00637e60(unsigned flags);   // slot 0: the deleting destructor
     void FUN_00635700();                // the destructor
     void FUN_00635b90(int on);          // field_64's bit 19: no bar across
-    const char *FUN_00635bc0();                     // slot 11: the text, or asterisks
+    const WCHAR *FUN_00635bc0();                     // slot 11: the text, or asterisks
     unsigned FUN_00635d80();                        // slot 12
     unsigned FUN_00635df0();                        // slot 13
     void FUN_00635e70(Class_0073c8d0 *child, int capture);  // slot 29
@@ -541,9 +541,9 @@ public:
     int FUN_00636a50(int focus);                    // slot 26
     int FUN_00636b70(short lines, int last);        // slot 44: scrolled to a line
     int FUN_00636c80(short x, int last);            // slot 43: scrolled across
-    int FUN_00636ca0(const char *text);             // slot 37: the text set
-    const char *FUN_00636d50();                     // slot 36
-    int FUN_00636d60(const char *text);     // the selection replaced: where it ends
+    int FUN_00636ca0(const WCHAR *text);             // slot 37: the text set
+    const WCHAR *FUN_00636d50();                     // slot 36
+    int FUN_00636d60(const WCHAR *text);     // the selection replaced: where it ends
     void FUN_00637120(int bars);        // scrolled until the caret shows; bars: made as they need be
     void FUN_00637980();                // what's selected removed
     void FUN_00637b10();                // what's selected copied to the clipboard
@@ -558,7 +558,7 @@ public:
     short field_84;                     // how far it's scrolled
     short field_86;
     int field_88;
-    Type_006fe590 field_8c;             // the text
+    LSType_00715ff0 field_8c;             // the text
     int field_90;                     // bits
     BYTE unknown_94[4];
 };
@@ -602,8 +602,8 @@ public:
     int FUN_00639000(int focus);                    // slot 26
     Class_0073c8d0 *FUN_006390e0(int index);        // slot 7
     Class_0073c8d0 *FUN_00639120(int x, int y);     // slot 15
-    const char *FUN_00639180();                     // slot 36: its text's
-    int FUN_00639190(const char *text);             // slot 37: the same
+    const WCHAR *FUN_00639180();                     // slot 36: its text's
+    int FUN_00639190(const WCHAR *text);             // slot 37: the same
 
     static const Vftable vftable;
 
@@ -633,28 +633,33 @@ class Class_0073ba34 : public Class_0073badc {
 public:
     Class_0073ba34 *FUN_0062bd00(unsigned flags);   // slot 0: the deleting destructor
     __forceinline void construct_text();
-    int FUN_0062b940(const char *text, unsigned flags, const RECT *rect, Class_0073c898 *look,
+    int FUN_0062b940(const WCHAR *text, unsigned flags, const RECT *rect, Class_0073c898 *look,
                      Class_0073c8d0 *window, int id, unsigned where);   // made
-    __forceinline int set_and_make(const char *text, unsigned flags, const RECT *rect,
+    __forceinline int set_and_make(const WCHAR *text, unsigned flags, const RECT *rect,
                                    Class_0073c898 *look, Class_0073c8d0 *window, int id,
                                    unsigned where);
-    const char *FUN_0062baa0();                     // slots 11 and 36: its text
+    const WCHAR *FUN_0062baa0();                     // slots 11 and 36: its text
     unsigned FUN_0062b9d0();                        // slot 12
-    int FUN_0062ba20(const char *text);             // slot 37
+    int FUN_0062ba20(const WCHAR *text);             // slot 37
     unsigned FUN_0062bc60(unsigned style);  // its bits for how a style sets the text
 
     static const Vftable vftable;
 
-    Type_006fe590 field_68;             // its text
+    LSType_00715ff0 field_68;             // its text
 };
 
 // A text (0x48 bytes; constructor 0x62bab0)
 class Class_0073b310 : public Class_0073ba34 {
 public:
     Class_0073b310 *FUN_0062bab0();     // the constructor
-    int FUN_0062baf0(const char *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
+    Class_0073c8d0 *LS_00638ad0(int x, int y);      // slot 15: it, if it takes the mouse (bit 22)
+    int LS_00638b10(int x, int y, int keys);        // slot 20
+    unsigned LS_00638b30();             // slot 12
+    int FUN_0062baf0(const WCHAR *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
                      int id, Class_0073c898 *look);     // made
-    __forceinline int make(const char *text, unsigned style, const RECT *rect,
+    int LS_00638770(const char *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
+                    int id, Class_0073c898 *look);      // the same, from a text of bytes
+    __forceinline int make(const WCHAR *text, unsigned style, const RECT *rect,
                            Class_0073c8d0 *window, int id, Class_0073c898 *look);
 
     static const Vftable vftable;
@@ -713,7 +718,10 @@ public:
     virtual int FUN_0062c260();         // drawn anew, after a change of what follows
 
     Class_0073b474 *FUN_0062be40();     // the constructor
-    int FUN_0062bec0(const char *file, unsigned flags, int a, const RECT *rect,
+    // The same, by the file's name in bytes
+    int LS_00638c90(const Type_006fe590 *file, unsigned flags, int a, const RECT *rect,
+                    Class_0073c8d0 *window, int id);
+    int FUN_0062bec0(const WCHAR *file, unsigned flags, int a, const RECT *rect,
                      Class_0073c8d0 *window, int id);   // made of a file
     int FUN_0062c020(Type_0063ac90 texture, unsigned flags, unsigned colour, const RECT *rect,
                      Class_0073c8d0 *window, int id);   // or of a texture
@@ -763,8 +771,10 @@ public:
     virtual int FUN_0062e230(int message, int param);   // the window told
 
     Class_0073b264 *FUN_0062c570();     // the constructor
-    int FUN_0062c660(const char *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
+    int FUN_0062c660(const WCHAR *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
                      int id, Class_0073c898 *look);     // made
+    int LS_00639730(const char *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
+                    int id, Class_0073c898 *look);      // the same, from a text of bytes
     Class_0073b264 *FUN_0062f570(unsigned flags);   // slot 0: the deleting destructor
     void FUN_0062d470(int pressed);     // shown pressed, or not
     int FUN_0062d460();                 // whether it is
@@ -783,8 +793,8 @@ public:
     }
 
     void FUN_0062c5c0();                            // slot 33: closed
-    const char *FUN_0062d690();                     // slot 36
-    int FUN_0062d5a0(const char *text);             // slot 37
+    const WCHAR *FUN_0062d690();                     // slot 36
+    int FUN_0062d5a0(const WCHAR *text);             // slot 37
     int FUN_0062d580();                             // slot 39: whether it's one of a group
     Class_0073c8d0 *FUN_0062e120(int index);        // slot 7: the button in it, then its parts
     int FUN_0062d780(int x, int y);                 // slot 14
@@ -853,12 +863,12 @@ public:
 
     Class_0073c548 *FUN_0063a770(unsigned flags);   // slot 0: the deleting destructor
     int FUN_0063a3d0();                 // slot 10: its state: 1 while its page is shown
-    const char *FUN_0063a3f0();         // slot 11: its text
+    const WCHAR *FUN_0063a3f0();         // slot 11: its text
 
     static const Vftable vftable;
 
     Class_0073b520 *field_58;           // the tabs
-    Type_006fe590 field_5c;             // its text
+    LSType_00715ff0 field_5c;             // its text
     int field_60;                       // its id, or -1
 };
 
@@ -970,7 +980,10 @@ __forceinline Type_0065de70 *Class_0073c898::found_font_let_go(WORD state)
 }
 
 // A text's size in a font
-extern "C" SIZE __stdcall FUN_00665980(const char *text, unsigned flags, Type_0065de70 *font,
+extern "C" SIZE __stdcall FUN_00665980(const WCHAR *text, unsigned flags, Type_0065de70 *font,
                                        int width, int *at);
+// And of UTF-16's
+extern "C" SIZE __stdcall LS_00678500(const WCHAR *text, unsigned flags, Type_0065de70 *font,
+                                      int length, int a);
 
 #endif

@@ -23,11 +23,13 @@ extern "C" const Type_004e4970 *__stdcall FUN_004e47c0(const Class_00732cc0 *rec
                                                        Class_0073ae94 **meshes, int page);
 // The scripts of a kind of unit: their ids and their names
 extern "C" void __stdcall FUN_00475ff0(unsigned kind, int weapon, int b, Class_007309d0 *ids,
-                                       Class_007309e0 *names);
+                                       LSClass_0074facc *names);
 
 // A mesh held: let go of
 struct Type_005247f0 {
     void FUN_005247f0();
+
+    Class_0073ae94 *field_0;
 };
 
 // An array's elements made, and unmade (the compiler's helpers)
@@ -35,6 +37,12 @@ extern "C" void __stdcall FUN_00401000(void *elements, unsigned size, int count,
                                        void (Type_00537590::*make)());
 extern "C" void __stdcall FUN_00404870(void *elements, unsigned size, int count,
                                        void (Type_005247f0::*unmake)());
+
+void Type_005247f0::FUN_005247f0()
+{
+    if (field_0)
+        field_0->FUN_005efa20();
+}
 
 // The guards of the functions' own static strings, and arrays
 extern "C" BYTE DAT_00780cf4, DAT_00780c5c, DAT_00780c70, DAT_00780d2c;
@@ -55,77 +63,77 @@ static __forceinline void drop_meshes(Class_0073ae94 **end)
 // --- the texts let go of at exit ---------------------------------------------------
 //
 // The strings of functions that aren't ours yet; the others are beside theirs
-STATIC_STRING(DAT_00780de4, FUN_004f9390)
-STATIC_STRING(DAT_00780d94, FUN_004fdc50)
-STATIC_STRING(DAT_00780d9c, FUN_004fdc80)
-STATIC_STRING(DAT_00780da0, FUN_004fdcb0)
-STATIC_STRING(DAT_00780da4, FUN_004fdce0)
-STATIC_STRING(DAT_00780da8, FUN_004fdd10)
-STATIC_STRING(DAT_00780dac, FUN_004fdd40)
-STATIC_STRING(DAT_00780db0, FUN_004fdd70)
-STATIC_STRING(DAT_00780db4, FUN_004fdda0)
-STATIC_STRING(DAT_00780db8, FUN_004fddd0)
-STATIC_STRING(DAT_00780dc0, FUN_004fde00)
-STATIC_STRING(DAT_00780dc4, FUN_004fde30)
-STATIC_STRING(DAT_00780dc8, FUN_004fde60)
-STATIC_STRING(DAT_00780dcc, FUN_004fde90)
-STATIC_STRING(DAT_00780dd0, FUN_004fdec0)
-STATIC_STRING(DAT_00780dd4, FUN_004fdef0)
-STATIC_STRING(DAT_00780dd8, FUN_004fdf20)
-STATIC_STRING(DAT_00780ddc, FUN_004fdf50)
-STATIC_STRING(DAT_00780d70, FUN_005007f0)
-STATIC_STRING(DAT_00780d74, FUN_00500820)
-STATIC_STRING(DAT_00780d78, FUN_00500850)
-STATIC_STRING(DAT_00780d7c, FUN_00500880)
-STATIC_STRING(DAT_00780d80, FUN_005008b0)
-STATIC_STRING(DAT_00780d84, FUN_005008e0)
-STATIC_STRING(DAT_00780d88, FUN_00500910)
-STATIC_STRING(DAT_00780d8c, FUN_00500940)
-STATIC_STRING(DAT_00780d68, FUN_00500cb0)
-STATIC_STRING(DAT_00780d5c, FUN_00501410)
-STATIC_STRING(DAT_00780d60, FUN_00501440)
-STATIC_STRING(DAT_00780d38, FUN_00502bb0)
-STATIC_STRING(DAT_00780d3c, FUN_00502be0)
-STATIC_STRING(DAT_00780d40, FUN_00502c10)
-STATIC_STRING(DAT_00780d44, FUN_00502c40)
-STATIC_STRING(DAT_00780d48, FUN_00502c70)
-STATIC_STRING(DAT_00780d4c, FUN_00502ca0)
-STATIC_STRING(DAT_00780d50, FUN_00502cd0)
-STATIC_STRING(DAT_00780d54, FUN_00502d00)
-STATIC_STRING(DAT_00780d30, FUN_00503500)
-STATIC_STRING(DAT_00780d04, FUN_00505ca0)
-STATIC_STRING(DAT_00780cf8, FUN_005063c0)
-STATIC_STRING(DAT_00780cfc, FUN_005063f0)
-STATIC_STRING(DAT_00780cc8, FUN_005075b0)
-STATIC_STRING(DAT_00780ccc, FUN_005075e0)
-STATIC_STRING(DAT_00780cd0, FUN_00507610)
-STATIC_STRING(DAT_00780cd4, FUN_00507640)
-STATIC_STRING(DAT_00780cd8, FUN_00507670)
-STATIC_STRING(DAT_00780cac, FUN_005081e0)
-STATIC_STRING(DAT_00780cb0, FUN_00508210)
-STATIC_STRING(DAT_00780cb4, FUN_00508240)
-STATIC_STRING(DAT_00780cb8, FUN_00508270)
-STATIC_STRING(DAT_00780cbc, FUN_005082a0)
-STATIC_STRING(DAT_00780cc0, FUN_005082d0)
-STATIC_STRING(DAT_00780c80, FUN_00508a00)
-STATIC_STRING(DAT_00780c88, FUN_00508a30)
-STATIC_STRING(DAT_00780c8c, FUN_00508a60)
-STATIC_STRING(DAT_00780c90, FUN_00508a90)
-STATIC_STRING(DAT_00780c94, FUN_00508ac0)
-STATIC_STRING(DAT_00780c98, FUN_00508af0)
-STATIC_STRING(DAT_00780c9c, FUN_00508b20)
-STATIC_STRING(DAT_00780ca0, FUN_00508b50)
-STATIC_STRING(DAT_00780ca4, FUN_00508b80)
-STATIC_STRING(DAT_00780c1c, FUN_0050ace0)
-STATIC_STRING(DAT_00780c20, FUN_0050ad10)
-STATIC_STRING(DAT_00780c28, FUN_0050ad40)
-STATIC_STRING(DAT_00780c2c, FUN_0050ad70)
-STATIC_STRING(DAT_00780c30, FUN_0050ada0)
-STATIC_STRING(DAT_00780c34, FUN_0050add0)
-STATIC_STRING(DAT_00780c38, FUN_0050ae00)
-STATIC_STRING(DAT_00780c3c, FUN_0050ae30)
-STATIC_STRING(DAT_00780c40, FUN_0050ae60)
-STATIC_STRING(DAT_00780c44, FUN_0050ae90)
+STATIC_TEXT(DAT_00780de4, FUN_004f9390)
+STATIC_TEXT(DAT_00780d94, FUN_004fdc50)
+STATIC_TEXT(DAT_00780d9c, FUN_004fdc80)
+STATIC_TEXT(DAT_00780da0, FUN_004fdcb0)
+STATIC_TEXT(DAT_00780da4, FUN_004fdce0)
+STATIC_TEXT(DAT_00780da8, FUN_004fdd10)
+STATIC_TEXT(DAT_00780dac, FUN_004fdd40)
+STATIC_TEXT(DAT_00780db0, FUN_004fdd70)
+STATIC_TEXT(DAT_00780db4, FUN_004fdda0)
+STATIC_TEXT(DAT_00780db8, FUN_004fddd0)
+STATIC_TEXT(DAT_00780dc0, FUN_004fde00)
+STATIC_TEXT(DAT_00780dc4, FUN_004fde30)
+STATIC_TEXT(DAT_00780dc8, FUN_004fde60)
+STATIC_TEXT(DAT_00780dcc, FUN_004fde90)
+STATIC_TEXT(DAT_00780dd0, FUN_004fdec0)
+STATIC_TEXT(DAT_00780dd4, FUN_004fdef0)
+STATIC_TEXT(DAT_00780dd8, FUN_004fdf20)
+STATIC_TEXT(DAT_00780ddc, FUN_004fdf50)
+STATIC_TEXT(DAT_00780d70, FUN_005007f0)
+STATIC_TEXT(DAT_00780d74, FUN_00500820)
+STATIC_TEXT(DAT_00780d78, FUN_00500850)
+STATIC_TEXT(DAT_00780d7c, FUN_00500880)
+STATIC_TEXT(DAT_00780d80, FUN_005008b0)
+STATIC_TEXT(DAT_00780d84, FUN_005008e0)
+STATIC_TEXT(DAT_00780d88, FUN_00500910)
+STATIC_TEXT(DAT_00780d8c, FUN_00500940)
+STATIC_TEXT(DAT_00780d68, FUN_00500cb0)
+STATIC_TEXT(DAT_00780d5c, FUN_00501410)
+STATIC_TEXT(DAT_00780d60, FUN_00501440)
+STATIC_TEXT(DAT_00780d38, FUN_00502bb0)
+STATIC_TEXT(DAT_00780d3c, FUN_00502be0)
+STATIC_TEXT(DAT_00780d40, FUN_00502c10)
+STATIC_TEXT(DAT_00780d44, FUN_00502c40)
+STATIC_TEXT(DAT_00780d48, FUN_00502c70)
+STATIC_TEXT(DAT_00780d4c, FUN_00502ca0)
+STATIC_TEXT(DAT_00780d50, FUN_00502cd0)
+STATIC_TEXT(DAT_00780d54, FUN_00502d00)
+STATIC_TEXT(DAT_00780d30, FUN_00503500)
+STATIC_TEXT(DAT_00780d04, FUN_00505ca0)
+STATIC_TEXT(DAT_00780cf8, FUN_005063c0)
+STATIC_TEXT(DAT_00780cfc, FUN_005063f0)
+STATIC_TEXT(DAT_00780cc8, FUN_005075b0)
+STATIC_TEXT(DAT_00780ccc, FUN_005075e0)
+STATIC_TEXT(DAT_00780cd0, FUN_00507610)
+STATIC_TEXT(DAT_00780cd4, FUN_00507640)
+STATIC_TEXT(DAT_00780cd8, FUN_00507670)
+STATIC_TEXT(DAT_00780cac, FUN_005081e0)
+STATIC_TEXT(DAT_00780cb0, FUN_00508210)
+STATIC_TEXT(DAT_00780cb4, FUN_00508240)
+STATIC_TEXT(DAT_00780cb8, FUN_00508270)
+STATIC_TEXT(DAT_00780cbc, FUN_005082a0)
+STATIC_TEXT(DAT_00780cc0, FUN_005082d0)
+STATIC_TEXT(DAT_00780c80, FUN_00508a00)
+STATIC_TEXT(DAT_00780c88, FUN_00508a30)
+STATIC_TEXT(DAT_00780c8c, FUN_00508a60)
+STATIC_TEXT(DAT_00780c90, FUN_00508a90)
+STATIC_TEXT(DAT_00780c94, FUN_00508ac0)
+STATIC_TEXT(DAT_00780c98, FUN_00508af0)
+STATIC_TEXT(DAT_00780c9c, FUN_00508b20)
+STATIC_TEXT(DAT_00780ca0, FUN_00508b50)
+STATIC_TEXT(DAT_00780ca4, FUN_00508b80)
+STATIC_TEXT(DAT_00780c1c, FUN_0050ace0)
+STATIC_TEXT(DAT_00780c20, FUN_0050ad10)
+STATIC_TEXT(DAT_00780c28, FUN_0050ad40)
+STATIC_TEXT(DAT_00780c2c, FUN_0050ad70)
+STATIC_TEXT(DAT_00780c30, FUN_0050ada0)
+STATIC_TEXT(DAT_00780c34, FUN_0050add0)
+STATIC_TEXT(DAT_00780c38, FUN_0050ae00)
+STATIC_TEXT(DAT_00780c3c, FUN_0050ae30)
+STATIC_TEXT(DAT_00780c40, FUN_0050ae60)
+STATIC_TEXT(DAT_00780c44, FUN_0050ae90)
 
 // --- a design ----------------------------------------------------------------------
 
@@ -253,9 +261,9 @@ void Class_00734658::FUN_00502d30(int picture)
     int cost, time;
     int a, b, c, d;
     FUN_00509770(&record, &cost, &time, &a, &b, &c, &d);
-    int e, f, g, h;
+    int e, f, g, h, k;
     Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
-    part->field_8->field_58->FUN_0052b390(&record, &e, &f, &g, &h);
+    part->field_8->field_58->FUN_0052b390(&record, &e, &f, &g, &h, &k);
     if (field_90 == 0) {
         FUN_00507c10(1, a, b, c, d);
         FUN_00508300(1, e, f, g, h);
@@ -271,7 +279,7 @@ void Class_00734658::FUN_00502d30(int picture)
     record.FUN_004b9460();
 }
 
-STATIC_STRING(DAT_00780d28, FUN_00503fe0)
+STATIC_TEXT(DAT_00780d28, FUN_00503fe0)
 
 void Class_00734658::FUN_00503e30()
 {
@@ -426,10 +434,10 @@ void Class_00734658::FUN_004fee80()
     for (int i = 0; i < 4; i++)
         if (field_1b0.field_18[i].field_0 & 1 && !(field_1b0.field_18[i].field_0 & 4))
             return;
-    Class_0073badc *name = (Class_0073badc *)FUN_0062a140(0x6027);
+    Class_0073badc *name = (Class_0073badc *)FUN_0062a140(0x6029);
     if (name)
         name->FUN_0062b830(&field_1b0.field_68);
-    int script = ((Class_0073b744 *)FUN_0062a140(0x6028))->field_6c->selection();
+    int script = ((Class_0073b744 *)FUN_0062a140(0x602a))->field_6c->selection();
     if (script != -1)
         field_1b0.field_8 = field_16c.field_4[script];
     else
@@ -449,10 +457,10 @@ void Class_00734658::FUN_004fee80()
 // The record chosen changed to the design, which is new from then on
 void Class_00734658::FUN_00504590()
 {
-    Class_0073badc *control = (Class_0073badc *)FUN_0062a140(0x6027);
+    Class_0073badc *control = (Class_0073badc *)FUN_0062a140(0x6029);
     if (control)
         control->FUN_0062b830(&field_1b0.field_68);
-    int script = ((Class_0073b744 *)FUN_0062a140(0x6028))->field_6c->FUN_00409090();
+    int script = ((Class_0073b744 *)FUN_0062a140(0x602a))->field_6c->FUN_00409090();
     if (script != -1)
         *(IdWords *)&field_1b0.field_8 = *(const IdWords *)&field_16c.field_4[script];
     else
@@ -461,9 +469,9 @@ void Class_00734658::FUN_00504590()
         Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
         Class_00732cc0 *old = part->field_8->field_58->FUN_0052d3a0(field_168);
         if (old) {
-            Type_006fe590 name;
+            LSType_00715ff0 name;
             int same = FUN_0052b650(&name, old)->is(field_1b0.field_68.chars());
-            drop_text(name);
+            name.release();
             if (same)
                 Class_00735134::FUN_0052bf90(&field_1b0);
         }
@@ -574,23 +582,23 @@ void Class_00734658::FUN_005066c0()
     field_2b8->FUN_0062b3e0(0);
     field_2bc->FUN_0062b3e0(0);
     {
-        Type_006fe590 text;
+        LSType_00715ff0 text;
         text.init();
         show_state(0, text);
         drop_text(text);
     }
     {
-        Type_006fe590 text;
+        LSType_00715ff0 text;
         text.init();
-        Class_0073badc *control = (Class_0073badc *)FUN_0062a140(0x6027);
+        Class_0073badc *control = (Class_0073badc *)FUN_0062a140(0x6029);
         if (control)
             control->FUN_0062b8c0(&text);
         drop_text(text);
     }
-    Class_0073b744 *list = (Class_0073b744 *)FUN_0062a140(0x6028);
+    Class_0073b744 *list = (Class_0073b744 *)FUN_0062a140(0x602a);
     if (list) {
         list->field_6c->FUN_006350c0();
-        list->field_68->FUN_0062b8a0(DAT_00759e7c);
+        list->field_68->FUN_0062b8a0(LSDAT_0077ae2c);
     }
     if (field_16c.field_8 > 0)
         field_16c.field_8 = 0;
@@ -668,11 +676,11 @@ extern "C" void FUN_00504f80()
 
 // --- the scripts ---------------------------------------------------------------------
 
-extern "C" Class_007309e0 DAT_00780ce0;     // their names
+extern "C" LSClass_0074facc DAT_00780ce0;     // their names
 
 extern "C" void FUN_005065e0()
 {
-    ((Class_00730a00 *)&DAT_00780ce0)->destruct();
+    DAT_00780ce0.destruct();
 }
 
 static __forceinline void empty_names()
@@ -689,21 +697,21 @@ void Class_00734658::FUN_00506420(GUID script)
         DAT_00780cf4 |= 1;
         DAT_00780ce0.field_4 = 0;
         DAT_00780ce0.field_8 = DAT_00780ce0.field_c = DAT_00780ce0.field_10 = 0;
-        set_vftable(&DAT_00780ce0, &Class_007309e0::vftable);
+        set_vftable(&DAT_00780ce0, &LSClass_0074facc::vftable);
         atexit(FUN_005065e0);
     }
     empty_names();
-    Class_0073b744 *list = (Class_0073b744 *)FUN_0062a140(0x6028);
+    Class_0073b744 *list = (Class_0073b744 *)FUN_0062a140(0x602a);
     if (list) {
         list->field_6c->FUN_006350c0();
-        list->field_68->FUN_0062b8a0(DAT_00759e7c);
+        list->field_68->FUN_0062b8a0(LSDAT_0077ae2c);
     }
     Class_007309d0 *scripts = &field_16c;
     if (scripts->field_8 > 0)
         scripts->field_8 = 0;
     FUN_00475ff0(field_180, field_184, field_188, scripts, &DAT_00780ce0);
     DAT_00767a68->FUN_00494000(scripts, &DAT_00780ce0);
-    Class_0073b744 *shown = (Class_0073b744 *)FUN_0062a140(0x6028);
+    Class_0073b744 *shown = (Class_0073b744 *)FUN_0062a140(0x602a);
     int count = DAT_00780ce0.field_8;
     for (int n = 0; n < count; n++) {
         Class_0073c3d4 *lines = shown->field_6c;
@@ -726,10 +734,10 @@ void Class_00734658::FUN_00506420(GUID script)
     empty_names();
 }
 
-STATIC_STRING(DAT_00780c58, FUN_00509330)
-STATIC_STRING(DAT_00780c54, FUN_00509300)
-STATIC_STRING(DAT_00780c50, FUN_005092d0)
-STATIC_STRING(DAT_00780c4c, FUN_005092a0)
+STATIC_TEXT(DAT_00780c58, FUN_00509330)
+STATIC_TEXT(DAT_00780c54, FUN_00509300)
+STATIC_TEXT(DAT_00780c50, FUN_005092d0)
+STATIC_TEXT(DAT_00780c4c, FUN_005092a0)
 
 void Class_00734658::FUN_00509090()
 {
@@ -759,10 +767,10 @@ void Class_00734658::FUN_00509090()
 
 // --- the time ------------------------------------------------------------------------
 
-STATIC_STRING(DAT_00780c6c, FUN_00509060)
-STATIC_STRING(DAT_00780c68, FUN_00509030)
-STATIC_STRING(DAT_00780c64, FUN_00509000)
-STATIC_STRING(DAT_00780c60, FUN_00508fd0)
+STATIC_TEXT(DAT_00780c6c, FUN_00509060)
+STATIC_TEXT(DAT_00780c68, FUN_00509030)
+STATIC_TEXT(DAT_00780c64, FUN_00509000)
+STATIC_TEXT(DAT_00780c60, FUN_00508fd0)
 
 void Class_00734658::FUN_00508d70(int shown, int time)
 {
@@ -772,7 +780,7 @@ void Class_00734658::FUN_00508d70(int shown, int time)
     }
     field_2cc->FUN_0062b3e0(5);
     START_STATIC(DAT_00780c6c, DAT_00780c70, 1, FUN_00509060)
-    DAT_00780c6c.assign(DAT_00759e7c);
+    DAT_00780c6c.assign(LSDAT_0077ae2c);
     if (time != -1) {
         int seconds = time / DAT_00740f20;
         if (seconds < 60) {

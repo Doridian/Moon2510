@@ -88,6 +88,7 @@ public:
     void FUN_006c16e0(int a, int b);
     void FUN_006c5070(int a);
     void FUN_006c5970(int a);           // the dialog it has open slid, or its screen made again
+    void FUN_006c4b20();                // told before a view changes its level or its layer
     void FUN_006ae700();
     void FUN_006afac0();
 

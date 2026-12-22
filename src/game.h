@@ -129,7 +129,7 @@ public:
     void FUN_0048f790(int number, int other, int change);
     void FUN_0048e460(Class_0073a940 *level, const WCHAR *text);
     void FUN_0048e840(Class_0073a940 *level, int colour, const WCHAR *text);
-    void FUN_004900c0(Type_006fe590 *out);      // the question whether the mission ends
+    void FUN_004900c0(LSType_00715ff0 *out);      // the question whether the mission ends
     Class_00733b90 *FUN_0047e0a0();     // a player's part, its +8: 0x5884b0 acts for it alone
     void FUN_00489990(const Type_006fe590 &text);   // 0x5723f0's
     void FUN_0048e690(Class_0073a940 *level, const LSType_00715ff0 &text); // SetConsoleText's
@@ -209,8 +209,8 @@ public:
     void FUN_0048ba50();                // the first tab chosen, while the panel's shown
     void FUN_0048ba70(int tab);         // a tab chosen
     void FUN_0048d2d0();                // the drag or the order's place no longer shown
-    void FUN_0048f220(int hour, int minute, Type_006fe590 *out);    // a time, as text
-    void FUN_0048ea80(int strength, int x, int y, Type_006fe590 *out);     // and a wind
+    void FUN_0048f220(int hour, int minute, LSType_00715ff0 *out);    // a time, as text
+    void FUN_0048ea80(int strength, int x, int y, LSType_00715ff0 *out);     // and a wind
     void FUN_0048f360();                // the money shown again: it's unknown,
     void FUN_0048f370();                // and now
     void FUN_0048f4d0(int resumed);     // the game let go on, or a dialog brought up to date
@@ -250,6 +250,15 @@ public:
     // to the machines of a game of several, with the objects it's for (0:
     // what's selected)
     void FUN_00491770(Class_0072dd94 *command, Class_0072b384 *objects);
+    // Commands given to what's selected
+    void LS_00490140(BYTE a);           // 0x163, and nothing chosen for the next click
+    void LS_004901b0(BYTE a);           // 0x164
+    void LS_00490220();                 // 0x165
+    void FUN_0048af30(int on);          // 0x11a, or 0x11b as it's off again
+    void FUN_0048b010(int on);          // 0x11d, or 0x11e
+    void LS_00487cb0();                 // the buildings' tab chosen, if it has a page
+    void LS_00487cd0();                 // the units with lists',
+    void LS_00487cf0();                 // the vehicles'
     int FUN_00491f80(BYTE **out, Class_0072dd94 *command, Class_0072b384 *objects);     // encoded:
                                         // how many bytes
     BYTE FUN_00492340(Type_00491420 *last, Type_00491420 *changed);     // what's selected
@@ -270,7 +279,7 @@ public:
     void FUN_00493d70(const BYTE *message, int size, int player);   // a player's files' ids
     // The ids two dialogs show and what they're called: in a game of several
     // machines something was to be done with them, and nothing is
-    void FUN_00494000(Class_007309d0 *ids, class Class_007309e0 *names);
+    void FUN_00494000(Class_007309d0 *ids, class LSClass_0074facc *names);
     void FUN_00494020(Class_007309d0 *ids, class Class_007309e0 *names, class Class_0072b6a0 *kinds);
     void FUN_00494930(int split, int *numbers, int count);     // the numbers' low words put
                                         // before their high ones, or back

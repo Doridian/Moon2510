@@ -2,6 +2,35 @@
 #include <windows.h>
 #include "world.h"
 
+// What the trace reads is where its name says, checked as this is compiled
+#define PLACED(object, field, at) \
+    typedef char placed_##object##_##field[(int)&((object *)0)->field_##field == at ? 1 : -1]
+PLACED(Class_00730aec, 24, 0x24);
+PLACED(Class_00730aec, 2a, 0x2a);
+PLACED(Class_00730aec, 30, 0x30);
+PLACED(Class_0072b6fc, 64, 0x64);
+PLACED(Class_0072b6fc, c7, 0xc7);
+PLACED(Class_0072b6fc, cc, 0xcc);
+PLACED(Class_0072b6fc, d4, 0xd4);
+PLACED(Class_0072b6fc, d8, 0xd8);
+PLACED(Class_0072b6fc, dc, 0xdc);
+PLACED(Class_0072b6fc, f0, 0xf0);
+PLACED(Class_0072c744, fc, 0xfc);
+PLACED(Class_0072c744, 21c, 0x21c);
+PLACED(Class_00730a1c, 8, 0x8);
+PLACED(Class_00730a1c, 3c, 0x3c);
+PLACED(Class_00730a1c, 58, 0x58);
+PLACED(Class_00730a1c, 70, 0x70);
+PLACED(Class_00730a1c, 72, 0x72);
+PLACED(Class_00730a1c, 74, 0x74);
+PLACED(Class_00730a1c, 12c, 0x12c);
+PLACED(Class_00730a1c, 140, 0x140);
+PLACED(Class_00733b90, 22, 0x22);
+PLACED(Class_00733b90, 48, 0x48);
+PLACED(Class_00733b90, 134, 0x134);
+PLACED(Class_00733b90, 10c, 0x10c);
+PLACED(Class_0073a940, 8, 0x8);
+
 extern "C" Class_0073a940 *DAT_00767abc;     // the current level; after the world tick, 0x4c82b0's
 
 // A level's cells, from the tiles it covers (+8 to +0x14), or false

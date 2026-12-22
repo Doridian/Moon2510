@@ -837,20 +837,20 @@ static __forceinline int has(Type_006ce670 *script, int slot)
     return script_of(script)->field_84.field_4[slot].field_0 != 0;
 }
 
-static __forceinline const char *name_of(Type_006ce670 *script, int slot)
+static __forceinline const WCHAR *name_of(Type_006ce670 *script, int slot)
 {
     return has(script, slot)
-        ? script_of(script)->FUN_006cfa00(slot, script->variables()) : DAT_00759e7c;
+        ? script_of(script)->FUN_006cfa00(slot, script->variables()) : LSDAT_0077ae2c;
 }
 
-static __forceinline const char *text_of(Type_006ce670 *script, int slot)
+static __forceinline const WCHAR *text_of(Type_006ce670 *script, int slot)
 {
-    return has(script, slot) ? script_of(script)->FUN_006cfb20(slot) : DAT_00759e7c;
+    return has(script, slot) ? script_of(script)->FUN_006cfb20(slot) : LSDAT_0077ae2c;
 }
 
-static __forceinline const char *description_of(Type_006ce670 *script, int slot)
+static __forceinline const WCHAR *description_of(Type_006ce670 *script, int slot)
 {
-    return has(script, slot) ? script_of(script)->FUN_006cfb60(slot) : DAT_00759e7c;
+    return has(script, slot) ? script_of(script)->FUN_006cfb60(slot) : LSDAT_0077ae2c;
 }
 
 static __forceinline int flag_of(Type_006ce670 *script, int slot, int bit)
@@ -863,7 +863,7 @@ static __forceinline int value_of(Type_006ce670 *script, int slot)
     return has(script, slot) ? script_of(script)->FUN_006cfba0(slot) : 0;
 }
 
-static __forceinline void put(Type_006fe590 &string, const char *text)
+static __forceinline void put(LSType_00715ff0 &string, const WCHAR *text)
 {
     if (text)
         string.assign(text);
@@ -873,10 +873,10 @@ void Class_00731b44::FUN_0049b120(Class_00731024 *commands)
 {
     Class_0072b6fc::FUN_00547ac0_s361(commands);
     for (int slot = 5; slot <= 124; slot++) {
-        const char *name = name_of(field_f4, slot);
+        const WCHAR *name = name_of(field_f4, slot);
         if (name && *name && (slot != 6 || flies())) {
-            const char *text = text_of(field_f4, slot);
-            const char *description = description_of(field_f4, slot);
+            const WCHAR *text = text_of(field_f4, slot);
+            const WCHAR *description = description_of(field_f4, slot);
             int first = flag_of(field_f4, slot, 1);
             int second = flag_of(field_f4, slot, 2);
             int value = value_of(field_f4, slot);

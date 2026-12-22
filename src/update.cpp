@@ -31,8 +31,8 @@ extern "C" void __stdcall FUN_00699610(BYTE *message, int size);    // a message
 extern "C" void __stdcall FUN_00475e30(Class_007309d0 *ids);
 extern "C" int DAT_0076cbb0;            // whether the temperature's shown,
 extern "C" int DAT_007456fc;            // and the time
-extern "C" void __stdcall FUN_005d94d0(Type_006fe590 *name, int player);    // a player's file
-                                        // read, by its name
+extern "C" void __stdcall FUN_005d94d0(Type_006fe590 *name, int colour);    // the file
+                                        // of a player's colour read, by its name
 
 
 // --- the player's files -----------------------------------------------------
@@ -121,7 +121,7 @@ static __forceinline void give_first(int player, const GUID *id)
     if (DAT_00767a6c[player] && memcmp(id, &DAT_0073ded8, sizeof *id) != 0) {
         Type_006fe590 name;
         DAT_00759f58.FUN_006f7a70(&name, id);
-        FUN_005d94d0(&name, player);
+        FUN_005d94d0(&name, DAT_00767a6c[player]->field_38);
         name.release();
     }
 }
@@ -205,18 +205,18 @@ void Class_00730f90::FUN_004939c0()
 
 // --- what's shown, each 15 ticks --------------------------------------------
 
-STATIC_STRING(DAT_0076c0d4, FUN_0048ea50)
+STATIC_TEXT(DAT_0076c0d4, FUN_0048ea50)
 extern "C" BYTE DAT_0076c0d8;
 
 // One of the panel's texts set, and to nothing
-static __forceinline void show(int id, Type_006fe590 &text)
+static __forceinline void show(int id, LSType_00715ff0 &text)
 {
     ((Class_0073badc *)child(DAT_00a3d224, id))->FUN_0062b8c0(&text);
 }
 
 static __forceinline void show_none(int id)
 {
-    Type_006fe590 empty;
+    LSType_00715ff0 empty;
     empty.init();
     show(id, empty);
     empty.release();
@@ -234,14 +234,14 @@ static __forceinline int tens(int minute)
 // changed
 void Class_00730f90::FUN_0047e970()
 {
-    Type_006fe590 text;
+    LSType_00715ff0 text;
     text.init();
     int temperature = field_8->FUN_004c82b0()->field_ec;
     if (temperature != field_374) {
         if (DAT_0076cbb0) {
             START_STATIC(DAT_0076c0d4, DAT_0076c0d8, 1, FUN_0048ea50)
             if (DAT_0076c0d4.field_0->field_8 == 0)
-                DAT_00757544(&DAT_0076c0d4, "translateTemperatureFormat");
+                look_up_text(&DAT_0076c0d4, "translateTemperatureFormat");
             FUN_00408c50(&text, DAT_0076c0d4.field_0->field_c, temperature);
             show(0x2110, text);
         } else if (field_374 == 0x80000000 && !DAT_007456fc)
@@ -268,7 +268,7 @@ void Class_00730f90::FUN_0047e970()
         if (field_8->FUN_004c82b0()->field_f8 > 0)
             FUN_0048ea80(field_8->FUN_004c82b0()->field_f8, x, y, &text);
         else {
-            Type_006fe590 empty;
+            LSType_00715ff0 empty;
             empty.init();
             text.ref(&empty);
             empty.release();
@@ -316,59 +316,59 @@ static __forceinline int angle_to(int x, int y)
     return 0x100 - DAT_00757140[x * 256 / y];
 }
 
-STATIC_STRING(DAT_0076c0a8, FUN_0048f070)
-STATIC_STRING(DAT_0076c0b0, FUN_0048f0a0)
-STATIC_STRING(DAT_0076c0b4, FUN_0048f0d0)
-STATIC_STRING(DAT_0076c0b8, FUN_0048f100)
-STATIC_STRING(DAT_0076c0bc, FUN_0048f130)
-STATIC_STRING(DAT_0076c0c0, FUN_0048f160)
-STATIC_STRING(DAT_0076c0c4, FUN_0048f190)
-STATIC_STRING(DAT_0076c0c8, FUN_0048f1c0)
-STATIC_STRING(DAT_0076c0cc, FUN_0048f1f0)
+STATIC_TEXT(DAT_0076c0a8, FUN_0048f070)
+STATIC_TEXT(DAT_0076c0b0, FUN_0048f0a0)
+STATIC_TEXT(DAT_0076c0b4, FUN_0048f0d0)
+STATIC_TEXT(DAT_0076c0b8, FUN_0048f100)
+STATIC_TEXT(DAT_0076c0bc, FUN_0048f130)
+STATIC_TEXT(DAT_0076c0c0, FUN_0048f160)
+STATIC_TEXT(DAT_0076c0c4, FUN_0048f190)
+STATIC_TEXT(DAT_0076c0c8, FUN_0048f1c0)
+STATIC_TEXT(DAT_0076c0cc, FUN_0048f1f0)
 extern "C" BYTE DAT_0076c0ac;
 extern "C" BYTE DAT_0076c0d0;
 
 // A static text, read from the language table the first time
-#define STATIC_TEXT(string, guard, bit, destroyed, key)                         \
+#define STATIC_LOOKED_UP(string, guard, bit, destroyed, key)                         \
     START_STATIC(string, guard, bit, destroyed)                                 \
     if (string.field_0->field_8 == 0)                                           \
-        DAT_00757544(&string, key);
+        look_up_text(&string, key);
 
 // A wind as text: its strength, and where it comes from. The game's bug: the
 // north-east is only 0x90 and 0x91, and the rest of it is called east.
-void Class_00730f90::FUN_0048ea80(int strength, int x, int y, Type_006fe590 *out)
+void Class_00730f90::FUN_0048ea80(int strength, int x, int y, LSType_00715ff0 *out)
 {
-    STATIC_TEXT(DAT_0076c0cc, DAT_0076c0d0, 1, FUN_0048f1f0, "translateWindFormat")
+    STATIC_LOOKED_UP(DAT_0076c0cc, DAT_0076c0d0, 1, FUN_0048f1f0, "translateWindFormat")
     BYTE angle = (BYTE)angle_to(x, y);
     FUN_00408c50(out, DAT_0076c0cc.field_0->field_c, strength);
-    Type_006fe590 from;
+    LSType_00715ff0 from;
     from.init();
     if (angle >= 0xf0 || angle < 0x10) {
-        STATIC_TEXT(DAT_0076c0c8, DAT_0076c0d0, 2, FUN_0048f1c0, "translateWindDirectionS")
+        STATIC_LOOKED_UP(DAT_0076c0c8, DAT_0076c0d0, 2, FUN_0048f1c0, "translateWindDirectionS")
         from.ref(&DAT_0076c0c8);
     } else if (angle < 0x30) {
-        STATIC_TEXT(DAT_0076c0c4, DAT_0076c0d0, 4, FUN_0048f190, "translateWindDirectionSW")
+        STATIC_LOOKED_UP(DAT_0076c0c4, DAT_0076c0d0, 4, FUN_0048f190, "translateWindDirectionSW")
         from.ref(&DAT_0076c0c4);
     } else if (angle < 0x50) {
-        STATIC_TEXT(DAT_0076c0c0, DAT_0076c0d0, 8, FUN_0048f160, "translateWindDirectionW")
+        STATIC_LOOKED_UP(DAT_0076c0c0, DAT_0076c0d0, 8, FUN_0048f160, "translateWindDirectionW")
         from.ref(&DAT_0076c0c0);
     } else if (angle < 0x70) {
-        STATIC_TEXT(DAT_0076c0bc, DAT_0076c0d0, 0x10, FUN_0048f130, "translateWindDirectionNW")
+        STATIC_LOOKED_UP(DAT_0076c0bc, DAT_0076c0d0, 0x10, FUN_0048f130, "translateWindDirectionNW")
         from.ref(&DAT_0076c0bc);
     } else if (angle < 0x90) {
-        STATIC_TEXT(DAT_0076c0b8, DAT_0076c0d0, 0x20, FUN_0048f100, "translateWindDirectionN")
+        STATIC_LOOKED_UP(DAT_0076c0b8, DAT_0076c0d0, 0x20, FUN_0048f100, "translateWindDirectionN")
         from.ref(&DAT_0076c0b8);
     } else if (angle < 0x92) {
-        STATIC_TEXT(DAT_0076c0b4, DAT_0076c0d0, 0x40, FUN_0048f0d0, "translateWindDirectionNE")
+        STATIC_LOOKED_UP(DAT_0076c0b4, DAT_0076c0d0, 0x40, FUN_0048f0d0, "translateWindDirectionNE")
         from.ref(&DAT_0076c0b4);
     } else if (angle < 0xd0) {
-        STATIC_TEXT(DAT_0076c0b0, DAT_0076c0d0, 0x80, FUN_0048f0a0, "translateWindDirectionE")
+        STATIC_LOOKED_UP(DAT_0076c0b0, DAT_0076c0d0, 0x80, FUN_0048f0a0, "translateWindDirectionE")
         from.ref(&DAT_0076c0b0);
     } else {
-        STATIC_TEXT(DAT_0076c0a8, DAT_0076c0ac, 1, FUN_0048f070, "translateWindDirectionSE")
+        STATIC_LOOKED_UP(DAT_0076c0a8, DAT_0076c0ac, 1, FUN_0048f070, "translateWindDirectionSE")
         from.ref(&DAT_0076c0a8);
     }
-    append(*out, ' ');
+    out->append(L" ", 1);
     out->append(from.field_0->field_c);
     from.release();
 }
@@ -534,7 +534,7 @@ static __forceinline void tidy(Class_00731034 *array)
 
 STATIC_STRING(DAT_0076cb88, FUN_0047e940)
 STATIC_STRING(DAT_0076cb84, FUN_0047e910)
-STATIC_STRING(DAT_0076cb80, FUN_0047e8e0)
+STATIC_TEXT(DAT_0076cb80, FUN_0047e8e0)
 extern "C" BYTE DAT_0076cb8c;
 
 int Class_00730f90::FUN_0047e0b0(int a)
@@ -644,13 +644,13 @@ int Class_00730f90::FUN_0047e0b0(int a)
         int money = field_8->field_48;
         if (money != field_36c) {
             field_36c = money;
-            FUN_00408c50(&DAT_0076cb80, "%d", money);
+            FUN_00408c50(&DAT_0076cb80, L"%d", money);
             ((Class_0073badc *)child(DAT_00a3d254, 0x2110))->FUN_0062b8c0(&DAT_0076cb80);
         }
         money = field_8->FUN_004ce120();
         if (money != field_370) {
             field_370 = money;
-            FUN_00408c50(&DAT_0076cb80, "%d", money);
+            FUN_00408c50(&DAT_0076cb80, L"%d", money);
             ((Class_0073badc *)child(DAT_00a3d254, 0x2111))->FUN_0062b8c0(&DAT_0076cb80);
         }
         FUN_0047e970();

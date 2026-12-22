@@ -455,22 +455,26 @@ void Class_0073af5c::FUN_00605700(int facing, int sun)
     Type_006055d0 &shadow = field_384[facing];
     clear(shadow, sun);
     float along = 0.0f;
+    // divided once and multiplied: the last bit of each is the original's
+    float part;
     switch (facing) {
     case 0:
         along = light.field_0[1] / (light.field_0[2] + 0.5f);
-        across = -(light.field_0[0] / (light.field_0[2] + 0.5f));
+        across = -1.0f / (light.field_0[2] + 0.5f) * light.field_0[0];
         break;
     case 1:
-        along = -(light.field_0[0] / (light.field_0[2] + 0.5f));
-        across = -(light.field_0[1] / (light.field_0[2] + 0.5f));
+        part = -1.0f / (light.field_0[2] + 0.5f);
+        along = light.field_0[0] * part;
+        across = light.field_0[1] * part;
         break;
     case 2:
-        along = -(light.field_0[1] / (light.field_0[2] + 0.5f));
+        along = -1.0f / (light.field_0[2] + 0.5f) * light.field_0[1];
         across = light.field_0[0] / (light.field_0[2] + 0.5f);
         break;
     case 3:
-        along = light.field_0[0] / (light.field_0[2] + 0.5f);
-        across = light.field_0[1] / (light.field_0[2] + 0.5f);
+        part = 1.0f / (light.field_0[2] + 0.5f);
+        along = light.field_0[0] * part;
+        across = light.field_0[1] * part;
         break;
     }
 

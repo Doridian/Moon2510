@@ -101,7 +101,7 @@ extern "C" int FUN_006501e0()
 {
     if (DAT_00a3d254) {
         DAT_00a3d254->FUN_006278e0(-1);
-        Class_0073b1bc *none = DAT_0073c734;
+        Class_0073b1bc *none = 0;
         if (DAT_00a3d254)
             DAT_00a3d254->give_up();
         DAT_00a3d254 = none;
@@ -198,7 +198,7 @@ extern "C" RECT __stdcall FUN_006547e0(const SIZE *size, int screen)
     return rect;
 }
 
-extern "C" int __stdcall FUN_00657b80(const char *text)
+extern "C" int __stdcall FUN_00657b80(const WCHAR *text)
 {
     if (!text) {
         DAT_00a3d1e8 = 6;
