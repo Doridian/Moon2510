@@ -730,8 +730,6 @@ public:
                     Class_0073c8d0 *window, int id);
     int FUN_0062bec0(const WCHAR *file, unsigned flags, int a, const RECT *rect,
                      Class_0073c8d0 *window, int id);   // made of a file
-    int LS_00638c90(const Type_006fe590 *file, unsigned flags, int a, const RECT *rect,
-                    Class_0073c8d0 *window, int id);    // the same, from a name in bytes
     int FUN_0062c020(Type_0063ac90 texture, unsigned flags, unsigned colour, const RECT *rect,
                      Class_0073c8d0 *window, int id);   // or of a texture
     // Another texture, or 0; and its colour and which of its images, or 0
