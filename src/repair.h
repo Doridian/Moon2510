@@ -35,8 +35,8 @@ public:
     void FUN_0052e6b0();                // 0xa0 to 0xa4
     void FUN_0052e700();                // 0xa8 to 0xac, either way
     int FUN_0052e760();                 // the next one: 0 at the end
-    int FUN_0052e7b0(BYTE heading);     // whether it can turn to a heading
-    int FUN_0052e800(BYTE heading);     // turned to one; whether it's there
+    int FUN_0052e7b0(int heading);      // whether it can turn to a heading
+    int FUN_0052e800(int heading);      // turned to one: 1 once it's there
     void FUN_0052e850();                // it turns back to its middle
 
     int field_70;                       // how many frames are left
@@ -93,6 +93,7 @@ public:
     // Its other functions
     void FUN_0052ed10();                // its part found: on it, or on one of its weapons
     void FUN_0052fef0();                // the actions 19 to 22 taken up
+    int FUN_0052ee90();                 // 364: a tick of its action
     void FUN_00530850(int done);        // what it does ended
 
     // Whether it's in a state all four are in
@@ -102,6 +103,19 @@ public:
             || field_f8 == 46;
     }
     __forceinline int is_ending() { return field_f8 == 51 || field_f8 == 52; }
+    // Whether its part is out: the states 46 to 52
+    __forceinline int is_out()
+    {
+        return field_f8 == 46 || field_f8 == 47 || field_f8 == 48 || field_f8 == 49
+            || field_f8 == 50 || field_f8 == 51 || field_f8 == 52;
+    }
+    int has_object();
+    int reaches(Class_0072b6fc *object);
+    void follow(Class_0072b6fc *object);
+    void draw_in();
+    void better(Class_0072b6fc *object);
+    void take_up(Class_0073d150 *object, BYTE what);
+    void refuse();
 
     Class_00735148 *field_198;          // its part, held
     BYTE field_19c;                     // what it betters: bit 0 weapons, 1 the chassis, 2

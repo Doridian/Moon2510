@@ -872,7 +872,6 @@ void Class_007372b8::FUN_0054b6f0(WORD bits)
 
 // Two tiles a byte, the even one in the high four bits: 0, or how many 64s
 // a value is over 0x180, rounded up
-extern "C" BYTE DAT_007e00a0[256][128];
 static __forceinline void set_half(int x, int y, BYTE value)
 {
     BYTE *half = &DAT_007e00a0[y][x / 2];

@@ -18,7 +18,7 @@ static __forceinline int standing(DWORD tile, int layer)
 }
 
 // The kind of ground, on the surface
-static __forceinline int ground(DWORD tile, int layer)
+static __forceinline int surface_ground(DWORD tile, int layer)
 {
     return layer == 0 ? tile & 15 : 0;
 }
@@ -54,7 +54,7 @@ extern "C" void __stdcall FUN_005488c0(int x, int y, int layer, Class_0073d150 *
     Class_007372b8 *object = 0, *old;
     Type_004127b0 position(0, 0, 0);
     DWORD tile = DAT_008dc8a0[y][x];
-    int any = standing(tile, layer) || ground(tile, layer) == 5;
+    int any = standing(tile, layer) || surface_ground(tile, layer) == 5;
     if (any) {
         Class_00733c70 *&cell = DAT_009cc8b8[(y >> 2) * GRID_WIDTH + (x >> 2)];
         int i = -1;
@@ -108,7 +108,7 @@ extern "C" void __stdcall FUN_00548d30(int x, int y, int layer, Class_0073d150 *
 {
     Class_007372b8 *object = 0, *old;
     DWORD tile = DAT_008dc8a0[y][x];
-    if (standing(tile, layer) || ground(tile, layer) == 5) {
+    if (standing(tile, layer) || surface_ground(tile, layer) == 5) {
         Class_00733c70 *&cell = DAT_009cc8b8[(y >> 2) * GRID_WIDTH + (x >> 2)];
         int i = -1;
         while (List<ByDeleting>::next_live_at(cell, i)) {
@@ -141,7 +141,7 @@ extern "C" void __stdcall FUN_00549010(int x, int y, int layer, Class_0073d150 *
 {
     Class_007372b8 *object = 0, *old;
     DWORD tile = DAT_008dc8a0[y][x];
-    if (standing(tile, layer) || ground(tile, layer) == 5) {
+    if (standing(tile, layer) || surface_ground(tile, layer) == 5) {
         Class_00733c70 *&cell = DAT_009cc8b8[(y >> 2) * GRID_WIDTH + (x >> 2)];
         int i = -1;
         while (List<ByDestructor>::next_live_at(cell, i)) {
@@ -205,7 +205,7 @@ extern "C" Class_007372b8 *__stdcall FUN_005492d0(int x, int y, int layer)
 extern "C" void __stdcall FUN_00549510(int x, int y, int layer, Class_0073d150 **out)
 {
     Class_007372b8 *object = 0, *old;
-    if (ground(DAT_008dc8a0[y][x], layer) == 5) {
+    if (surface_ground(DAT_008dc8a0[y][x], layer) == 5) {
         Class_00733c70 *&cell = DAT_009cc8b8[(y >> 2) * GRID_WIDTH + (x >> 2)];
         int i = -1;
         while (List<ByDestructor>::next_live_at(cell, i)) {

@@ -10,14 +10,10 @@
 #include "unitbase.h"
 #include "weapon.h"
 #include "resize.h"
+#include "serial.h"
 
 // The null object the vehicles store in a slot they clear: 0, in .rdata
 extern "C" Class_0073d150 *const DAT_00732684;
-
-// The kinds of ground a vehicle can stand on, by bit: on wheels and tracks,
-// and afloat
-extern "C" int DAT_0073a890;
-extern "C" WORD DAT_0073a894;
 
 // The angle of a slope, in 256ths of a turn: by 256 times the slope, -256 to
 // 256
@@ -52,12 +48,6 @@ static inline int is_mount_802(Class_00730aec *object)
 static inline int is_building(Class_0073d150 *object)
 {
     return (object->FUN_00404110() & 0x10101) == 0x10101;
-}
-
-// The kind of ground: on the surface, or in a tunnel (15; 0 where it's dug)
-static inline int ground(DWORD cell, int layer)
-{
-    return layer ? (cell >> (layer + 18) & 1 ? 0 : 15) : cell & 15;
 }
 
 // How high an object's mesh is, in its first cell
@@ -1440,4 +1430,108 @@ Class_00732c54 *Class_00732c54::FUN_004b7c50(unsigned flags)
     if (flags & 1)
         FUN_0071e2bc(this);
     return this;
+}
+
+// --- read and written ---------------------------------------------------------
+
+// An object read, held, into a slot
+static __forceinline void read_held(Class_0073d078 *stream, Class_0073d150 *&slot)
+{
+    let_go(slot);
+    slot = 0;
+    stream->FUN_006ef240(&slot);
+}
+
+int Class_00732688::FUN_004a6ff0(Class_0073d078 *stream)
+{
+    if (!FUN_005352b0(stream))
+        return 0;
+    read_value(stream, field_11c);
+    read_value(stream, field_11d);
+    read_value(stream, field_11e);
+    read_value(stream, field_120);
+    read_value(stream, field_128);
+    read_value(stream, field_138);
+    read_value(stream, field_130);
+    read_value(stream, field_154);
+    read_value(stream, field_155);
+    read_value(stream, field_158);
+    read_value(stream, field_15a);
+    read_value(stream, field_15c);
+    read_value(stream, field_15e);
+    read_value(stream, field_160);
+    read_value(stream, field_162);
+    read_value(stream, field_164);
+    read_value(stream, field_166);
+    read_value(stream, field_168);
+    read_value(stream, field_169);
+    read_value(stream, field_16a);
+    read_value(stream, field_16b);
+    read_value(stream, field_16c);
+    read_value(stream, field_16e);
+    read_value(stream, field_170);
+    read_value(stream, field_172);
+    read_value(stream, field_173);
+    read_value(stream, field_174);
+    read_value(stream, field_175);
+    read_value(stream, field_176);
+    read_value(stream, field_177);
+    read_value(stream, field_178);
+    read_value(stream, field_179);
+    read_held(stream, field_17c[0]);
+    read_held(stream, field_17c[1]);
+    read_held(stream, field_184[0]);
+    read_held(stream, field_184[1]);
+    read_value(stream, field_18c);
+    read_value(stream, field_18e);
+    read_value(stream, field_190);
+    read_held(stream, (Class_0073d150 *&)field_194);
+    return 1;
+}
+
+int Class_00732688::FUN_004a7400(Class_0073d078 *stream)
+{
+    if (!FUN_00535440(stream))
+        return 0;
+    write_value(stream, field_11c);
+    write_value(stream, field_11d);
+    write_value(stream, field_11e);
+    write_value(stream, field_120);
+    write_value(stream, field_128);
+    write_value(stream, field_138);
+    write_value(stream, field_130);
+    write_value(stream, field_154);
+    write_value(stream, field_155);
+    write_value(stream, field_158);
+    write_value(stream, field_15a);
+    write_value(stream, field_15c);
+    write_value(stream, field_15e);
+    write_value(stream, field_160);
+    write_value(stream, field_162);
+    write_value(stream, field_164);
+    write_value(stream, field_166);
+    write_value(stream, field_168);
+    write_value(stream, field_169);
+    write_value(stream, field_16a);
+    write_value(stream, field_16b);
+    write_value(stream, field_16c);
+    write_value(stream, field_16e);
+    write_value(stream, field_170);
+    write_value(stream, field_172);
+    write_value(stream, field_173);
+    write_value(stream, field_174);
+    write_value(stream, field_175);
+    write_value(stream, field_176);
+    write_value(stream, field_177);
+    write_value(stream, field_178);
+    write_value(stream, field_179);
+    stream->FUN_006ef0b0(field_17c[0]);
+    stream->FUN_006ef0b0(field_17c[1]);
+    stream->FUN_006ef0b0(field_184[0]);
+    stream->FUN_006ef0b0(field_184[1]);
+    write_value(stream, field_18c);
+    write_value(stream, field_18e);
+    write_value(stream, field_190);
+    stream->FUN_006ef0b0(field_194);
+    return 1;
 }

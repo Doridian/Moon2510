@@ -889,11 +889,6 @@ unsigned __stdcall Class_00735134::FUN_0052b570(const Class_00732cc0 *record)
     return bits;
 }
 
-// A name put together of a record's entries' (0x52b650) or a design's
-// (0x52baf0), through the language table (not decompiled)
-extern "C" Type_006fe590 *__stdcall FUN_0052b650(Type_006fe590 *out, const Class_00732cc0 *record);
-extern "C" Type_006fe590 *__stdcall FUN_0052baf0(Type_006fe590 *out, const Type_004b9770 *design);
-
 void __stdcall Class_00735134::FUN_0052bf90(Type_004b9770 *design)
 {
     Type_006fe590 name;

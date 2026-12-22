@@ -484,4 +484,9 @@ public:
 extern "C" WORD DAT_0099c8b8[256][256];
 extern "C" WORD DAT_008180a0[256][256];
 
+// An object put in a grid cell's array and taken out of it: the cell given,
+// or by its position
+extern "C" int __stdcall FUN_00561850(Class_00730aec *object, int x, int y);
+extern "C" int __stdcall FUN_00561ad0(Class_00730aec *object, int x, int y);
+
 #endif
