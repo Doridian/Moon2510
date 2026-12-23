@@ -8,10 +8,9 @@
 
 using namespace platform;
 
-extern "C" unsigned long FUN_0071e60a(void *, unsigned, unsigned (*start)(void *), void *, unsigned,
-                                      unsigned *id);
+extern "C" HANDLE moon_make_thread(void *(*start)(void *), void *argument, unsigned *id);
 
-static unsigned set_event(void *event)
+static void *set_event(void *event)
 {
     SetEvent((HANDLE)event);
     return 0;
@@ -32,7 +31,7 @@ void test_windows()
     HANDLE event = CreateEventA(0, TRUE, FALSE, 0), once = CreateSemaphoreA(0, 1, 1, 0);
     CHECK(WaitForSingleObject(event, 0) == 0x102 && WaitForSingleObject(once, 0) == WAIT_OBJECT_0);
     unsigned id = 0;
-    HANDLE thread = (HANDLE)FUN_0071e60a(0, 0, set_event, event, 0, &id);
+    HANDLE thread = moon_make_thread(set_event, event, &id);
     HANDLE both[] = {once, event};
     CHECK(id && WaitForMultipleObjects(2, both, FALSE, INFINITE) == WAIT_OBJECT_0 + 1);
     CHECK(WaitForSingleObject(thread, INFINITE) == WAIT_OBJECT_0);
