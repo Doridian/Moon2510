@@ -292,3 +292,11 @@ extern "C" void __cdecl FUN_006f3900(const char *format, ...)
     if (DAT_00a66eb8)
         SendMessageA(DAT_00a66eb8, EM_REPLACESEL, 0, (LPARAM)text);
 }
+
+// Where Windows' OutputDebugStringA is, kept as the program starts; nothing
+// reads it
+extern "C" void (__stdcall *DAT_00a66ea8)(const char *text);
+extern "C" void FUN_006f32d0()
+{
+    DAT_00a66ea8 = OutputDebugStringA;
+}
