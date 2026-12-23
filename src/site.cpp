@@ -293,7 +293,7 @@ int Class_0072cdc4::FUN_00439d20()
     return 0;
 }
 
-void Class_0072cdc4::FUN_00439fc0(int object, int, int, int, int)
+void Class_0072cdc4::FUN_00439fc0(Class_0073d150 *object, const Type_004127b0 *, int, int, int)
 {
     hold(field_70, (Class_00733060 *)object);
     field_74 = field_78 = field_70->field_10[0x14 / 4];
