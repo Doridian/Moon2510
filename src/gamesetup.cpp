@@ -318,14 +318,6 @@ void Type_00644e90::FUN_00644ff0()
     field_4.FUN_0064c320();
 }
 
-// Whether the players' races are given by the map: the box is on and the
-// script of the game's kind lets it
-__forceinline int Type_00644e90::ready(Class_0073b1bc *page)
-{
-    return ((Class_0073b264 *)page->FUN_0062a140(0x553))->FUN_0062d460() && field_e4
-           && !FUN_006ce3a0(field_e4, 9);
-}
-
 static __forceinline Class_0073b744 *box(Class_0073b1bc *page, int id)
 {
     return (Class_0073b744 *)page->FUN_0062a140(id);
@@ -384,20 +376,24 @@ BYTE Type_00644e90::LS_00655e30(Class_0073b1bc *page)
     LSClass_0074facc names;
     names.construct();
     Type_006fe590 bytes;
+    LSType_00715ff0 wide;
     LSType_00715ff0 name;
-    name.field_0 = 0;
-    if (DAT_00a3ea10 & 0x100000) {
+    int its_kind = DAT_00a3ea10 & 0x100000;
+    if (its_kind) {
         bytes.field_0 = DAT_00789da8.field_0;
         bytes.field_0->field_0++;
-        bytes.LS_00717dd0(&name);
+        bytes.LS_00717dd0(&wide);
+        name.copy(&wide);
     } else
-        name.ref(&DAT_00789db4);
+        name.copy(&DAT_00789db4);
     int index = names.field_8;
     names.FUN_004095a0(index + 1, -1, 1);
     names.field_4[index].ref(&name);
     name.release();
-    if (DAT_00a3ea10 & 0x100000)
+    if (its_kind) {
+        wide.release();
         bytes.release();
+    }
     GUID map;
     field_0 = FUN_006405d0(page, 0, 0, 1, &map, &names);
     page->FUN_006278e0(-1);

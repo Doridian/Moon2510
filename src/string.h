@@ -63,6 +63,7 @@ public:
     // Out of line (src/strings.cpp)
     Type_006fe590 *FUN_006fe230();          // the constructor: a reference to the empty string
     Type_006fe590 *FUN_006fe1f0(unsigned flags);    // the deleting destructor
+    Type_006fe590 *FUN_00633190(const char *text);  // the constructor of a text
     // The characters to write to, room for length of them, of its own (the
     // string's GetBuffer); empty first if clear
     char *FUN_006fe460(unsigned length, int clear);
@@ -235,6 +236,19 @@ __forceinline Type_006fe590 *Type_006fe590::give_part(Type_006fe590 *out)
             FUN_0071e2bc(field_0);
     }
     return out;
+}
+
+// Type_006fe590's assign, for a text of a length known
+static __forceinline void assign_text(Type_006fe590 &to, const char *text, unsigned length)
+{
+    if (!to.field_0)
+        to.FUN_006fe590(length);
+    else if (to.field_0->field_0 > 1 || to.field_0->field_4 < length)
+        to.FUN_006fe660(to.field_0->field_8 + length);
+    Type_006fe590::Buffer *buffer = to.field_0;
+    memcpy(buffer->field_c, text, length);
+    buffer->field_8 = length;
+    buffer->field_c[length] = 0;
 }
 
 // Lost Souls' other string, for what is shown: the same in UTF-16, named
@@ -519,7 +533,7 @@ extern "C" const WCHAR *__stdcall FUN_006eda90(const char *key);
 
 // Text to a string: the first through the language table (0x757544's
 // function), the others after it as they are, up to a 0
-extern "C" void __cdecl FUN_006fead0(LSType_00715ff0 *out, const char *first, ...);
+extern "C" void __cdecl FUN_006fead0(LSType_00715ff0 *out, const char *key, ...);
 
 // A string formatted (the string's Format: printf's)
 extern "C" void __cdecl LS_00408f00(LSType_00715ff0 *out, const WCHAR *format, ...);

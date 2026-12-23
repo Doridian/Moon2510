@@ -42,7 +42,8 @@ struct Type_00417cb0 {
     BYTE unknown_80[0xac - 0x80];
     int field_ac;                       // the id of what one it carries stands on, or -1
                                         // (0x41df00)
-    BYTE unknown_b0[0xb8 - 0xb0];
+    int field_b0;                       // the look of the tunnel dug under it, or -1
+    BYTE unknown_b4[0xb8 - 0xb4];
     int field_b8;                       // 0x42f840's, for 0x10
     BYTE unknown_bc[0xc0 - 0xbc];
     int field_c0;                       // and for the rest
@@ -131,6 +132,8 @@ struct Type_00438150 {
         FUN_00497010(&field_0);
     }
 
+    void FUN_004393f0(unsigned flags);  // the deleting destructor
+
     Class_0073d150 *field_0;
     Class_0073d150 *field_4;
 };
@@ -216,6 +219,7 @@ public:
     virtual Class_0072cd50 *FUN_00438930(unsigned flags);  // the deleting destructor
 
     Class_0072cd50 *FUN_004388f0();     // the constructor: empty
+    void FUN_0056cee0(int size, int grow, int release);     // Class_0072bcd4's
 
     static const Vftable vftable;
 
@@ -254,6 +258,10 @@ public:
 };
 
 // Given back, as src/lists.h's remove does with an empty one
+static __forceinline void delete_array(Class_0072cd50 *array)
+{
+    array->FUN_00438930(1);
+}
 static __forceinline void delete_array(Class_0072cd60 *array)
 {
     array->FUN_00439280(1);
@@ -564,12 +572,18 @@ public:
     void FUN_0041a9a0(int x, int y, int layer, int direction);  // a mark on each of its tiles
     void FUN_0041ab70(int x, int y, int layer, int side, int entry);    // and at a tile's side
     void FUN_0041df00(int x, int y, int direction);     // the next it's to carry put there
-    int LS_0041e5c0(int x, int y, Type_0042b000 sides); // the direction it's to have there
+    int FUN_0041e210(int x, int y, Type_0042b000 sides); // the direction it's to have there
     int FUN_0041e6e0(int x, int y, int layer, int height);
     int FUN_0041e870(int x, int y, int layer, int height);
     BYTE FUN_0042a030(const Type_004127b0 *position, int needed);
     int FUN_0042a640(int x, int y, int layer);
     void FUN_0041aef0(int a, int b);
+    void FUN_00420860(int a);           // slot 16: taken off the map
+    int FUN_00418310(int x, int y, int layer, int direction, int flags);   // slot 13: put at a tile
+    int FUN_00424100(Class_0072dd94 *command);     // slot 377: a command given it
+    __forceinline void forget(Class_0072c744 *other);   // of those it's joined to (+0x270)
+    void FUN_00419e80(int what, int x, int y, int layer, int direction);     // slot 357: on its
+                                        // tiles, or off them
     void FUN_0041b270(const Type_004127b0 *position, const BYTE *directions);
     void FUN_0041b8b0();                // put on the map: switched on if it can be
     void FUN_0041b990(int a);           // added to its player's part, by its kind
@@ -579,9 +593,17 @@ public:
     void FUN_0041d6a0(int on);
     Class_0072c744 *FUN_004172e0();     // the constructor
     void FUN_004177f0();                // the destructor
+    Class_0072c744 *FUN_00417610(unsigned flags);   // slot 3, the deleting destructor
     void FUN_00417ad0(int a);           // 7: with the weapons its entry names
     void FUN_0041a220();                // 350: gone from where it stood
     void FUN_0042cba0();                // what it was joined by gone too
+    // Its own functions in the base's slots (src/buildinggone.cpp)
+    void FUN_004211b0();                // 14: what it holds let go of
+    void LS_00421490(Class_0073a940 *level);    // 15: a level going
+    void FUN_00421a60();                // 61: destroyed
+    int FUN_00424f10(int a);            // 40: its tick
+    __forceinline void go_with(int flags);
+    __forceinline void both_go(Class_0072c744 *next);
     int FUN_0041bba0(Class_0073d078 *stream);   // 1: read (src/buildingsaved.cpp)
     int FUN_0041c560(Class_0073d078 *stream);   // 2: and written
     // What the kinds do in a tick (field_f4)
@@ -599,7 +621,7 @@ public:
     int FUN_004272a0();                 // 0x17: its panel turned and folded
     int FUN_004274d0();                 // 0x10 and 0x19: vehicles let through, under ground
     int FUN_004274e0();
-    int LS_00427f80();                  // 0x1a: a building put up or taken down
+    int FUN_00427d80();                  // 0x1a: a building put up or taken down
     int FUN_00428190();                 // 0x1c: its transport's door
     int LS_00428830();                  // 0x1e: vehicles recycled
     void FUN_0042a9e0(int facing, int *x, int *y, unsigned *side);  // its door's tile, of

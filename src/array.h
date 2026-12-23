@@ -117,6 +117,8 @@ public:
     virtual int FUN_00474150(Class_0073d078 *stream);
     virtual Class_00730aa8 *FUN_00474bd0(unsigned flags);  // the deleting destructor
 
+    Class_00730aa8 *LS_004761e0();      // the constructor, inline in the first game
+
     static const Vftable vftable;
 
     void FUN_0056cee0(int size, int grow, int release);     // Class_0072bcd4's

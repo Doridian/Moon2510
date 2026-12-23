@@ -42,6 +42,8 @@ static Class_0073d0c8 *const DAT_0073d06c = 0;
 // The entry flags (an archive header's and directory entry's, docs/FORMATS.md)
 enum {
     ENTRY_COMPRESSED = 0x01,            // zlib
+    ENTRY_DEFLATE = 0x02,               // a copy is to be compressed
+    ENTRY_TEXT = 0x04,                  // a copy is a text file's
     ENTRY_NAME = 0x08,                  // a name follows
     ENTRY_VALUE = 0x10,                 // a value follows
     ENTRY_ID = 0x20,                    // an id follows
@@ -86,6 +88,30 @@ struct Type_006f67d0 {
         field_14 = id;
     }
 
+    // The assignment (0x6f6890 inline)
+    __forceinline void assign(const Type_006f67d0 *other)
+    {
+        field_0 = other->field_0;
+        field_4 = other->field_4;
+        field_8 = other->field_8;
+        field_c.release();
+        field_c.field_0 = other->field_c.field_0;
+        field_c.field_0->field_0++;
+        field_10 = other->field_10;
+        field_18 = other->field_18;
+        if (Class_0073d0c8 *id = other->field_14) {
+            Class_0073d0c8 *old = field_14;
+            field_14 = id;
+            id->more();
+            if (old)
+                old->FUN_00462c20();
+        } else {
+            if (field_14)
+                field_14->FUN_00462c20();
+            field_14 = 0;
+        }
+    }
+
     // The copy constructor's body, inline (0x6f67f0): a reference to the
     // other's name and id
     __forceinline void copy(const Type_006f67d0 *other)
@@ -112,6 +138,7 @@ struct Type_006f67d0 {
     Type_006f67d0 *FUN_006f67f0(const Type_006f67d0 *other);    // the copy constructor
     Type_006f67d0 *FUN_006f6890(const Type_006f67d0 *other);    // assignment
     void FUN_00408670();                // the destructor, out of line
+    Type_006f67d0 *FUN_006fe2c0(unsigned flags);        // the deleting one
 };
 
 // --- the names --------------------------------------------------------------
@@ -247,9 +274,35 @@ public:
         return entry;
     }
 
+    // A new entry, its key and value made empty (MFC's NewAssoc)
+    Type_0073d10c *LS_00715420();
+
     // The key set to the value, which is the callee's (MFC's SetAt, the
     // value by value)
-    void FUN_006fd8c0(const char *key, Type_006f67d0 value);
+    __forceinline void set(const char *key, Type_006f67d0 *value, bool called = false)
+    {
+        unsigned hash = FUN_006ffde0(key) % field_8;
+        Type_0073d10c *entry = 0;
+        if (field_4) {
+            for (entry = field_4[hash]; entry; entry = entry->field_0)
+                if (FUN_006ffdb0(&entry->field_8, &key))
+                    break;
+        }
+        if (!entry) {
+            if (!field_4)
+                init_table(field_8);
+            entry = LS_00715420();
+            entry->field_4 = hash;
+            entry->field_8.assign(key);
+            entry->field_0 = field_4[hash];
+            field_4[hash] = entry;
+        }
+        if (called)                     // (the assignment not inline)
+            entry->field_c.FUN_006f6890(value);
+        else
+            entry->field_c.assign(value);
+        value->FUN_00408670();
+    }
 
     Type_0073d10c **field_4;            // the buckets
     unsigned field_8;                   // how many: 503 once built
@@ -373,6 +426,8 @@ public:
         }
     }
 
+    int FUN_006fdb10(GUID id, Type_006fe590 *name);     // whether an id is there, its name shared
+                                        // (MFC's Lookup)
     Type_0073d0fc *FUN_006fe250();      // a new entry, its name empty (MFC's NewAssoc)
 
     Type_0073d0fc **field_4;            // the buckets
@@ -394,6 +449,7 @@ struct Type_0073d0ec {
                                         // last-write time for a file (a FILETIME)
 
     Type_0073d0ec *FUN_006f7790(const Type_0073d0ec *other);    // the copy constructor
+    Type_0073d0ec *LS_007153b0(const Type_0073d0ec *other);     // the assignment
 };
 
 // The files (the shape of MFC's CArray)
@@ -440,8 +496,19 @@ public:
         field_8--;
     }
 
-    // One added at the end, which is the callee's; its index (MFC's Add)
-    int FUN_006fdbc0(Type_0073d0ec file);
+    typedef Type_0073d0ec Element;
+    void LS_00715520(int size, int step, int free);     // MFC's SetSize
+
+    // One added at the end, which is the callee's (MFC's Add)
+    __forceinline void add(Type_0073d0ec *file)
+    {
+        int index = field_8;
+        if (index >= field_8)
+            LS_00715520(index + 1, -1, 1);
+        field_4[index].LS_007153b0(file);
+        file->field_0.release();
+        file->field_0.field_0 = 0;
+    }
 
     Type_0073d0ec *field_4;             // the elements
     int field_8;                        // how many
@@ -449,8 +516,7 @@ public:
     int field_10;                       // the step
 };
 
-// The array at +0x4c (the shape of MFC's CArray): strings and a word,
-// which no code of the game's adds; only made and destroyed
+// The searches under way (the shape of MFC's CArray; 0x6fcd00)
 class Class_0073d0dc {
 public:
     virtual unsigned FUN_00404110();
@@ -469,9 +535,12 @@ public:
         field_10 = 0;
     }
 
+    // The next name's entry: -1 before the first, 0 after the last, and
+    enum { FIRST = -1, CLOSED = -2 };   // CLOSED in a place that's free
+
     struct Element {
-        Type_006fe590 field_0;
-        int field_4;
+        Type_006fe590 field_0;          // the pattern
+        int field_4;                    // where it is: an entry of the names (MFC's POSITION)
     } *field_4;                         // the elements
     int field_8;                        // how many
     int field_c;                        // room for how many
@@ -567,6 +636,7 @@ public:
     // id (as text) and value, held by the executable; the data directory
     // from the registry value data_value under key, and every file the
     // search list in its value search_value finds (docs/FORMATS.md)
+    void FUN_006f7300();                // the destructor
     Type_006f6940 *FUN_006f6940(const char *name, const char *title, const char *id,
                                 int value, const char *key, const char *search_value,
                                 const char *data_value);
@@ -586,8 +656,12 @@ public:
     int FUN_006fcd00(const char *pattern, Type_006fe590 *out);
     int FUN_006fd0b0(int search, Type_006fe590 *out);
     int FUN_006fd2d0(int search);
-    // A name no file has yet, made of a pattern whose ?s are its number
+    // A name no file has yet: the pattern with a number for its "?"s, one
+    // more than the highest there is, into out
     Type_006fe590 *FUN_006fd3c0(Type_006fe590 *out, const char *pattern);
+    // The name that is all of the file of name (an archive's own), or "". The
+    // file is looked up in the one index there is, the name in this one.
+    Type_006fe590 *FUN_006f7ba0(Type_006fe590 *out, const char *name);
     // Told of a device's coming or going (src/window.cpp); does nothing: 1,
     // the same code as other functions'
     int FUN_00488420(int event, int data);

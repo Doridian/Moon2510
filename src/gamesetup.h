@@ -129,6 +129,14 @@ public:
 
     Class_0073c714 *FUN_0064c850(unsigned flags);   // slot 3: the deleting destructor
     void FUN_0064d4c0(int size, int grow, int release);     // MFC's SetSize
+    // MFC's RemoveAt with a count of one, inline
+    __forceinline void remove_at(int index)
+    {
+        int move = field_8 - index - 1;
+        if (move)
+            memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
+        field_8--;
+    }
 
     static const Vftable vftable;
 
@@ -303,7 +311,41 @@ public:
     // Who plays in a place, chosen: a player of the machine's is in one place
     void FUN_00645440(Class_0073b1bc *page, int place, int who);
     BYTE LS_00655e30(Class_0073b1bc *page);  // the game started without a network
-    void FUN_0063f480(Class_0073b1bc *page, int a);
+    // The menu's pages' own functions of the setup (src/menu.cpp's part)
+    int FUN_0063d070(Class_0073b1bc *page, int a);
+    void FUN_0063f480(Class_0073b1bc *page, int a);     // a map chosen
+    void FUN_0063f8d0(Class_0073b1bc *page, int a);     // a script chosen
+    void FUN_0063fd60(Class_0073b1bc *page, int a, int b);  // a race chosen
+
+    // Between machines (src/setupnetwork.cpp). The host's page and a guest's:
+    BYTE FUN_006456c0(Class_0073b1bc *page);    // a session's page made
+    BYTE FUN_006461c0(Class_0073b1bc *page);    // the lines that came shown; 0 once it's over
+    BYTE FUN_00646310(Class_0073b1bc *page);    // a guest's time: 0 once the host is lost
+    BYTE FUN_00646460(Class_0073b1bc *page);    // the host's
+    BYTE FUN_00646570(Class_0073b1bc *page, int a);     // the host's map changed: all places anew
+    BYTE FUN_00646770(Class_0073b1bc *page, int a);     // its script changed
+    BYTE FUN_00646850(Class_0073b1bc *page, int a, int b);  // its players' races
+    BYTE FUN_00646eb0(Class_0073b1bc *page, int place); // a free place asked for
+    BYTE FUN_00647800(Class_0073b1bc *page);    // the races' box turned on or off
+    BYTE FUN_00647900(Class_0073b1bc *page, int tell);  // the files that come given up
+    void FUN_00649c70(int player);              // what's sent to a player given up
+    void FUN_0064a1c0(int player, int transfer);    // a file that was asked for comes
+    void FUN_0064a2b0(int player);              // one is sent no more
+    // A message to the others (SETUP_*); 0 if the session's lost
+    int FUN_0064b080(int message, Class_0073b1bc *page, const void *data);
+    void FUN_006486f0(int transfer, int player, int over); // a transfer's news: the host's,
+    void FUN_00648950(int transfer, int player, int over); // and a guest's
+    int FUN_006431d0(Class_0073b1bc *page);     // the messages come read, a guest's,
+    int FUN_00643920(Class_0073b1bc *page);     // and the host's
+    void FUN_006423d0(Class_0073b1bc *page, DWORD what, int a);     // the state sent by the host
+    int FUN_00641d90(Class_0073b1bc *page, int now);    // the places shown
+
+    // The session's over, and why: 6 it was lost
+    __forceinline void lose(int why)
+    {
+        field_0 = 0x200;
+        field_330 = why;
+    }
     // The game started with the map, the script and the places; the names are
     // the players'
     int FUN_006405d0(Class_0073b1bc *page, int own, int network, int a, const GUID *map,
@@ -361,6 +403,14 @@ public:
     int field_340;                      // what message 0x20 tells the others
     int field_344;
 };
+
+// Whether the players' races are given by the map: the box is on and the
+// script of the game's kind lets it
+__forceinline int Type_00644e90::ready(Class_0073b1bc *page)
+{
+    return ((Class_0073b264 *)page->FUN_0062a140(0x553))->FUN_0062d460() && field_e4
+           && !FUN_006ce3a0(field_e4, 9);
+}
 
 extern "C" Type_00644e90 DAT_00a3ce10;
 
