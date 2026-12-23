@@ -4,6 +4,7 @@
 // its own registrations of the same functions; they take the value alone,
 // with no object of the script's, though they're registered with flag 0.
 #include <windows.h>
+#include "address.h"
 #include "counted.h"
 #include "stream.h"
 
@@ -42,6 +43,9 @@ extern "C" void __stdcall PrintNumber(int value)
     FUN_00619740(LSDAT_0075eacc, value);
 }
 
+// A script's variable that holds an object: a word
+typedef ADDRESS_FIELD(Class_0073d150) ScriptObject;
+
 // The stream a script's state is saved to or loaded from: 0x6ce550 and
 // 0x6ce5e0 set it (0x6d1e20) before the script's variables go through it,
 // each type's through its first helper, given the variable
@@ -59,17 +63,39 @@ extern "C" void __stdcall ScriptHelper_SerializeInt(int *variable)
 }
 
 // A player variable: players aren't counted, so the one read replaces it
-extern "C" void __stdcall ScriptHelper_SerializePlayer(Class_0073d150 **variable)
+#ifdef ADDRESS_HANDLES
+extern "C" void __stdcall ScriptHelper_SerializePlayer(ScriptObject *variable)
+{
+    if (DAT_00a66d1c->field_4 & 1) {
+        Class_0073d150 *object;
+        DAT_00a66d1c->FUN_006ef240(&object);
+        *variable = object;
+    } else
+        DAT_00a66d1c->FUN_006ef0b0(*variable);
+}
+#else
+extern "C" void __stdcall ScriptHelper_SerializePlayer(ScriptObject *variable)
 {
     if (DAT_00a66d1c->field_4 & 1)
         DAT_00a66d1c->FUN_006ef240(variable);
     else
         DAT_00a66d1c->FUN_006ef0b0(*variable);
 }
+#endif
 
 // A variable of a counted type: the object it holds let go of before one is
 // read into it
-extern "C" void __stdcall ScriptHelper_SerializeCounted(Class_0073d150 **variable)
+#ifdef ADDRESS_HANDLES
+extern "C" void __stdcall ScriptHelper_SerializeCounted(ScriptObject *variable)
+{
+    if (DAT_00a66d1c->field_4 & 1) {
+        release(*variable);
+        variable->word = 0;
+    }
+    ScriptHelper_SerializePlayer(variable);
+}
+#else
+extern "C" void __stdcall ScriptHelper_SerializeCounted(ScriptObject *variable)
 {
     if (DAT_00a66d1c->field_4 & 1) {
         Class_0073d078 *stream = DAT_00a66d1c;
@@ -79,3 +105,4 @@ extern "C" void __stdcall ScriptHelper_SerializeCounted(Class_0073d150 **variabl
     } else
         DAT_00a66d1c->FUN_006ef0b0(*variable);
 }
+#endif

@@ -3,6 +3,7 @@
 // base's own functions in their slots. The units, the buildings and their
 // parts derive from it.
 #include <windows.h>
+#include "address.h"
 #include "unit.h"
 #include "mesh.h"
 #include "params.h"
@@ -86,7 +87,7 @@ int Class_00730aec::FUN_004768f0(unsigned id)
         field_10 = (DWORD *)DAT_00767ac0.values_by_id(field_c);
         if (!field_10)
             return 0;
-        Class_0073ae94 *mesh = FUN_005ef7a0((const char *)field_10[1]);
+        Class_0073ae94 *mesh = FUN_005ef7a0(WORD_ADDRESS(const char *, field_10[1]));
         if (!mesh)
             return 0;
         set_mesh(field_14, mesh);

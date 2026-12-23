@@ -43,6 +43,18 @@ static __forceinline void read_text(Class_0073d078 *stream, char *&text)
     }
 }
 
+// The same into an entry's value
+#ifdef ADDRESS_HANDLES
+static void read_value_text(Class_0073d078 *stream, Type_00550230 &value)
+{
+    char *text = 0;
+    read_text(stream, text);
+    value.text = text;
+}
+#else
+#define read_value_text(stream, value) read_text(stream, (char *&)(value).text)
+#endif
+
 // A text copied into memory of its own
 static __forceinline void copy_text(char *&to, const char *const &from)
 {
@@ -104,7 +116,7 @@ int Class_00738318::FUN_00550230(Class_0073d078 *stream)
     for (i = 0; i < field_10; i++) {
         if (field_14[i]) {
             field_18[i].word = 0;
-            read_text(stream, (char *&)field_18[i].text);
+            read_value_text(stream, field_18[i]);
         } else
             read(stream, field_18[i].word);
     }

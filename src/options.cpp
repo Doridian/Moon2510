@@ -25,6 +25,7 @@
 #include "pagetools.h"
 #include "interface.h"
 #include "port.h"
+#include "address.h"
 
 // An array of strings again, with a vtable of its own
 class Class_0072b680 : public Class_0072b690 {
@@ -577,7 +578,7 @@ extern "C" void FUN_004054b0()
         window = window->FUN_00626db0(MAKEINTRESOURCE(0x3ca0), 0);
     Type_00759ea8 *options = (Type_00759ea8 *)FUN_006f32e0(sizeof(Type_00759ea8));
     FUN_00404960(options);
-    window->FUN_00629420(FUN_00405520, (int)options, 1, 0);
+    window->FUN_00629420(FUN_00405520, ADDRESS_WORD(options), 1, 0);
     window->give_up();
 }
 
@@ -660,7 +661,7 @@ extern "C" int __stdcall FUN_00405520(Class_0073b1bc *window, unsigned message, 
     case 1: {                           // made
         LSDAT_0075eae0 = -1;
         DAT_00759ecc = 0;
-        DAT_00759ea8 = (Type_00759ea8 *)param;
+        DAT_00759ea8 = WORD_ADDRESS(Type_00759ea8 *, param);
         Class_0073b520 *tabs = (Class_0073b520 *)window->FUN_0062a140(0x4ee);
         Text name;
         look_up_text(&name, DAT_00740dfc);

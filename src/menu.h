@@ -102,7 +102,7 @@ public:
     int FUN_0066a3d0(HMENU menu);
     // An item put in at an index, or at the end by -1: its bits as AppendMenu has
     // them, with 0x10 the menu it is, which this one takes over, else its id
-    int FUN_0066a6a0(unsigned index, unsigned bits, unsigned item, const WCHAR *key);
+    int FUN_0066a6a0(unsigned index, unsigned bits, size_t item, const WCHAR *key);
     int FUN_0066a5d0();                 // slot 33: its items closed too
     // Slot 34: the bar's items side by side, a menu's in columns
     int FUN_0066ab10(RECT *rect, unsigned where, Class_0073c898 *look);
