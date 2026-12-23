@@ -179,7 +179,7 @@ int Type_0065de70::LS_00670290(DWORD first, DWORD last, DWORD *pixels, int acros
 }
 
 Class_0073c8ac *Type_0065de70::FUN_0065e970(DWORD character, int x, int y, const RECT *place,
-                                            DWORD color, DWORD blinks, DWORD shown, int underline,
+                                            DWORD color, WORD blinks, DWORD shown, int underline,
                                             int whole)
 {
     DWORD drawn = underline ? 1 : character;

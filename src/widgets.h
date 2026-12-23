@@ -62,7 +62,7 @@ struct Type_0065de70 {
     // with nothing to draw. blinks and shown (two halves): Class_0073c8ac's.
     // underline: the line under it, not it
     class Class_0073c8ac *FUN_0065e970(DWORD character, int x, int y, const RECT *place, DWORD color,
-                                       DWORD blinks, DWORD shown, int underline, int whole);
+                                       WORD blinks, DWORD shown, int underline, int whole);
     int LS_0066ff20(DWORD character);   // a character's place found and it's drawn there: the
                                         // first time it's needed
     int LS_006700c0(DWORD character);   // another texture, for this one and those after it

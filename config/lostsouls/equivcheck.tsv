@@ -1595,3 +1595,18 @@
 0067d3a0	[ecx+8]	200,300,40	
 0067d3a0	[ecx+4]	0,10	
 0067d3a0	[ecx+c]	0,20	
+00674fb0	[arg0+34]	1,2,3	the lines
+00674fb0	[arg1+4c]	0,1,2	the pieces of the other image
+00674fb0	[[arg0+30]+*]	00500005,40a01405,ffe00005	what each shows
+00674fb0	[arg0+78]	5,8	the characters
+00679740	[ecx+30]	0	its text isn't being changed
+00679740	[ecx+10]	1	its images
+00679740	[[[ecx+c]+0]+34]	1,2,3	the lines
+00679740	[[[ecx+c]+0]+28]	0,1	
+00679740	arg1	0,5,20,40	
+00679740	arg0	0,5,20,40	
+00679740	[[[[ecx+c]+0]+30]+*]	00500002,00a01404,ffe00004	what each shows
+00679740	[[00a60144]+*]	00980000	a font
+00679740	[009d2060]	10,20	its height
+00679740	[[[[[ecx+c]+0]+74]+*]+8]	0,4,10,30	the characters' sides
+00679740	[[[[[ecx+c]+0]+74]+*]+10]	8,20,50	
