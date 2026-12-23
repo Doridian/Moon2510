@@ -212,8 +212,10 @@ void Class_00730f90::FUN_00491810(Class_0072bca8 *commands)
             gone->FUN_00497490(0);
         DAT_0076c018.field_8 = 0;
     }
-    for (int i = 0, count = commands->field_8; i < count; i++) {
-        for (int j = 0; j < DAT_0076c018.field_8; j++)
+    int i, count;
+    for (i = 0, count = commands->field_8; i < count; i++) {
+        int j;
+        for (j = 0; j < DAT_0076c018.field_8; j++)
             if (((Type_00491cb0 *)DAT_0076c018.FUN_00496c40(j))
                     ->FUN_00491cb0(*(Type_00491cb0_a *)commands->FUN_004961d0(i)))
                 break;

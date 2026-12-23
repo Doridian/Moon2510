@@ -1557,7 +1557,7 @@ static __forceinline void set_size_held(A *array, T *, int size, int grow, int r
         }
         array->field_8 = array->field_c = 0;
     } else if (!array->field_4) {
-        array->field_4 = (A::Element *)FUN_006f32e0(size * sizeof(T));
+        array->field_4 = (typename A::Element *)FUN_006f32e0(size * sizeof(T));
         construct_elements((T *)array->field_4, size);
         array->field_8 = array->field_c = size;
     } else if (size <= array->field_c) {
@@ -1577,7 +1577,7 @@ static __forceinline void set_size_held(A *array, T *, int size, int grow, int r
         memcpy(data, array->field_4, array->field_8 * sizeof(T));
         construct_elements(&data[array->field_8], size - array->field_8);
         FUN_0071e2bc(array->field_4);
-        array->field_4 = (A::Element *)data;
+        array->field_4 = (typename A::Element *)data;
         array->field_8 = size;
         array->field_c = room;
     }

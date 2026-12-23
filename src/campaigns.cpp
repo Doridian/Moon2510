@@ -49,7 +49,7 @@ static __forceinline __int64 value_of(const char *file)
 template <class S>
 static __forceinline void set(S &element, const S &string)
 {
-    S::Buffer *old = element.field_0;
+    typename S::Buffer *old = element.field_0;
     if (old) {
         old->less();
         if (old->unused())

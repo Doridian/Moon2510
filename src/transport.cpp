@@ -11,6 +11,7 @@
 #include "level.h"
 #include "mapfind.h"
 #include "interface.h"
+#include "port.h"
 
 // The null references, in .rdata: each class has its own
 static Class_0073d150 *const DAT_00738d78 = 0;
@@ -955,7 +956,7 @@ int Class_00738d7c::FUN_00555b30(int x, int y, int direction, int entry, Class_0
     position.field_0 -= offset.field_0;
     position.field_2 -= offset.field_2;
     if ((field_124 ? field_124 : field_114)->field_54) {
-        FUN_005542b0(&Type_004127b0(position.field_0, position.field_2, field_12c + 0x300),
+        FUN_005542b0(TEMPORARY(Type_004127b0(position.field_0, position.field_2, field_12c + 0x300)),
                      angles);
         FUN_00554250(&position, angles);
         if (field_124)
@@ -970,7 +971,7 @@ int Class_00738d7c::FUN_00555b30(int x, int y, int direction, int entry, Class_0
         place.field_0 = (WORD)(position.field_0 + sine(field_138 + 0x40) * 384.0);
         place.field_2 = (WORD)(position.field_2 + cosine(field_138 + 0x40) * 384.0);
         field_118->FUN_005561f0(&place, turned, field_124, field_10c);
-        field_118->FUN_005542b0(&Type_004127b0(place.field_0, place.field_2, field_12c + 0x300),
+        field_118->FUN_005542b0(TEMPORARY(Type_004127b0(place.field_0, place.field_2, field_12c + 0x300)),
                                 turned);
         other = (Class_00738d7c *)(Class_0072b6fc *)FUN_00475550(field_c, FUN_00477690(), 1);
         let_go(field_11c);
@@ -978,11 +979,11 @@ int Class_00738d7c::FUN_00555b30(int x, int y, int direction, int entry, Class_0
         place.field_0 = (WORD)(position.field_0 + sine(field_138 - 0x6b) * 384.0);
         place.field_2 = (WORD)(position.field_2 + cosine(field_138 - 0x6b) * 384.0);
         field_11c->FUN_005561f0(&place, turned, field_124, field_10c);
-        field_11c->FUN_005542b0(&Type_004127b0(place.field_0, place.field_2, field_12c + 0x300),
+        field_11c->FUN_005542b0(TEMPORARY(Type_004127b0(place.field_0, place.field_2, field_12c + 0x300)),
                                 turned);
         position.field_0 = (WORD)(position.field_0 + sine(field_138 - 0x16) * 384.0);
         position.field_2 = (WORD)(position.field_2 + cosine(field_138 - 0x16) * 384.0);
-        FUN_005542b0(&Type_004127b0(position.field_0, position.field_2, field_12c + 0x300),
+        FUN_005542b0(TEMPORARY(Type_004127b0(position.field_0, position.field_2, field_12c + 0x300)),
                      angles);
         FUN_00554250(&position, angles);
         field_100 = field_10c == 2 ? field_10[0x7c / 4] * 2 : field_10[0x7c / 4];
@@ -1795,7 +1796,7 @@ int Class_007398f0::FUN_0055a150()
             FUN_0055a720();
             return 1;
         }
-        FUN_00477700(&Type_004127b0(field_24.field_0, field_24.field_2, field_f4.field_4), &field_2a, 3);
+        FUN_00477700(TEMPORARY(Type_004127b0(field_24.field_0, field_24.field_2, field_f4.field_4)), &field_2a, 3);
         return 0;
     }
     if (!FUN_0055a380(field_24.field_4 - field_100)) {
@@ -1804,10 +1805,10 @@ int Class_007398f0::FUN_0055a150()
                    (DAT_007c00a0[field_24.tile_y()][field_24.tile_x()] & 0xfff) * 2 - field_100;
         if (over / 64 < 15)
             return 1;
-        FUN_00477700(&Type_004127b0(field_24.field_0, field_24.field_2, field_24.field_4 - field_100), &field_2a, 3);
+        FUN_00477700(TEMPORARY(Type_004127b0(field_24.field_0, field_24.field_2, field_24.field_4 - field_100)), &field_2a, 3);
         return 1;
     }
-    FUN_00477700(&Type_004127b0(field_24.field_0, field_24.field_2, field_24.field_4 - field_100), &field_2a, 3);
+    FUN_00477700(TEMPORARY(Type_004127b0(field_24.field_0, field_24.field_2, field_24.field_4 - field_100)), &field_2a, 3);
     return 1;
 }
 
@@ -1816,11 +1817,11 @@ int Class_007398f0::FUN_0055a2b0()
     fade();
     if (field_24.field_4 + field_100 < field_f4.field_4) {
         if (FUN_0055a380(field_24.field_4 + field_100))
-            FUN_00477700(&Type_004127b0(field_24.field_0, field_24.field_2, field_24.field_4 + field_100), &field_2a, 3);
+            FUN_00477700(TEMPORARY(Type_004127b0(field_24.field_0, field_24.field_2, field_24.field_4 + field_100)), &field_2a, 3);
         return 1;
     }
     if (FUN_0055a380(field_f4.field_4)) {
-        FUN_00477700(&Type_004127b0(field_24.field_0, field_24.field_2, field_f4.field_4), &field_2a, 3);
+        FUN_00477700(TEMPORARY(Type_004127b0(field_24.field_0, field_24.field_2, field_f4.field_4)), &field_2a, 3);
         return 0;
     }
     return 1;

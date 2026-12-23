@@ -15,6 +15,7 @@
 #include "serial.h"
 #include "lists.h"
 #include "shot.h"
+#include "port.h"
 
 // The game's debug output's texts, by address
 extern "C" const char DAT_00740ff8[];
@@ -1281,7 +1282,7 @@ void Class_0072b6fc::FUN_00410890(int x, int y)
     for (int i = 0; i < 16; i++)
         if ((allies & (1 << i)) && DAT_00767a6c[i] && DAT_00767a6c[i]->FUN_0046ded0(level)) {
             DAT_00767a6c[i]->FUN_0046ded0(level)->FUN_004cb510(
-                0x15, &Type_004127b0((WORD)x, (WORD)y, 0), 0);
+                0x15, TEMPORARY(Type_004127b0((WORD)x, (WORD)y, 0)), 0);
         }
 }
 

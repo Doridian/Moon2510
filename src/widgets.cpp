@@ -6,6 +6,7 @@
 #include "globals.h"
 #include "looks.h"
 #include "controls.h"
+#include "port.h"
 
 // The mouse, in eighths of a pixel, and the screen's size
 extern "C" int DAT_00a3d530;
@@ -1234,7 +1235,7 @@ int Class_0073b8b0::FUN_006326d0(int line, const WCHAR *text, BYTE data)
         }
     }
     if (bar_changed())
-        FUN_00633cb0(&FUN_006676d0(), look);
+        FUN_00633cb0(TEMPORARY(FUN_006676d0()), look);
     return 1;
 }
 

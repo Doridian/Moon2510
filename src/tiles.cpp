@@ -30,7 +30,8 @@ extern "C" int __stdcall FUN_00562790(WORD *corners)
     int found = -1;
     int kinds = all & 0xfff;
     kinds |= kinds << 12;
-    for (int i = 0; i < 4; i++) {
+    int i;
+    for (i = 0; i < 4; i++) {
         int turned = kinds >> (i * 3) & 0xfff;
         if (turned < lowest) {
             found = i;

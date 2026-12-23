@@ -1,0 +1,100 @@
+// What VC6's dialect has and clang and gcc don't, for src/ built natively
+// (docs/PORT.md). Included before every file of src/ (-include), never by
+// the VC6 build. Ours, written from what src/ uses.
+#ifndef MOON_MSVC_H
+#define MOON_MSVC_H
+
+// The standard headers first: what's defined below isn't meant for them
+#include <ctype.h>
+#include <float.h>
+#include <limits.h>
+#include <math.h>
+#include <stdarg.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include <time.h>
+#include <wchar.h>
+#include <new>
+
+// The original's calling conventions matter only where its machine code
+// calls ours, which nothing in the port does
+#undef __cdecl
+#undef __stdcall
+#undef __fastcall
+#undef __thiscall
+#define __cdecl
+#define __stdcall
+#define __fastcall
+#define __thiscall
+
+#undef __forceinline
+#define __forceinline inline __attribute__((always_inline))
+
+#define __declspec(what) MOON_DECLSPEC_##what
+#define MOON_DECLSPEC_novtable
+#define MOON_DECLSPEC_dllimport
+
+#define __int64 long long
+
+// Structured exceptions: nothing in the port catches a fault. The handler's
+// block is compiled and never run (docs/PORT.md, "Faults caught")
+#define __try if (true)
+#define __except(filter) else
+
+// A name of the C library's that src/ has for its own
+#define random moon_random
+
+// VC6's C runtime by its own names
+#define _stricmp strcasecmp
+#define _strnicmp strncasecmp
+extern "C" int _memicmp(const void *a, const void *b, size_t size);
+
+// Its formatting returns -1 where the text doesn't fit and leaves it without
+// an end, so these aren't snprintf
+extern "C" int _snprintf(char *text, size_t size, const char *format, ...);
+extern "C" int _vsnprintf(char *text, size_t size, const char *format, va_list arguments);
+
+// Its functions over 16-bit characters. The C library's take 32-bit ones,
+// so they get names of our own (port/wide.cpp)
+extern "C++" {
+size_t moon_wcslen(const wchar_t *text);
+int moon_wcscmp(const wchar_t *a, const wchar_t *b);
+int moon_wcsncmp(const wchar_t *a, const wchar_t *b, size_t count);
+int moon_wcsicmp(const wchar_t *a, const wchar_t *b);
+int moon_wcsnicmp(const wchar_t *a, const wchar_t *b, size_t count);
+wchar_t *moon_wcscpy(wchar_t *to, const wchar_t *from);
+wchar_t *moon_wcsncpy(wchar_t *to, const wchar_t *from, size_t count);
+wchar_t *moon_wcscat(wchar_t *to, const wchar_t *from);
+wchar_t *moon_wcsnset(wchar_t *text, wchar_t value, size_t count);
+const wchar_t *moon_wcschr(const wchar_t *text, wchar_t wanted);
+wchar_t *moon_wcschr(wchar_t *text, wchar_t wanted);
+const wchar_t *moon_wcsstr(const wchar_t *text, const wchar_t *wanted);
+wchar_t *moon_wcsstr(wchar_t *text, const wchar_t *wanted);
+int32_t moon_wcstol(const wchar_t *text, wchar_t **end, int base);
+int moon_wtoi(const wchar_t *text);
+wchar_t moon_towlower(wchar_t c);
+int moon_swscanf(const wchar_t *text, const wchar_t *format, ...);
+int moon_vsnwprintf(wchar_t *text, size_t size, const wchar_t *format, va_list arguments);
+}
+#define wcslen moon_wcslen
+#define wcscmp moon_wcscmp
+#define wcsncmp moon_wcsncmp
+#define _wcsicmp moon_wcsicmp
+#define _wcsnicmp moon_wcsnicmp
+#define wcscpy moon_wcscpy
+#define wcsncpy moon_wcsncpy
+#define wcscat moon_wcscat
+#define _wcsnset moon_wcsnset
+#define wcschr moon_wcschr
+#define wcsstr moon_wcsstr
+#define wcstol moon_wcstol
+#define _wtoi moon_wtoi
+#define towlower moon_towlower
+#define swscanf moon_swscanf
+#define _vsnwprintf moon_vsnwprintf
+
+#endif

@@ -19,6 +19,7 @@
 #include "window.h"
 #include "widgets.h"
 #include "views.h"
+#include "port.h"
 
 #pragma inline_depth(255)
 
@@ -595,7 +596,7 @@ extern "C" int __stdcall FUN_005526f0(const WCHAR *name, int kind)
     Class_0073cfb0 stream;
     Class_0073d0b4 *opened = (Class_0073d0b4 *)FUN_006f32e0(sizeof(Class_0073d0b4));
     stream.FUN_006eee00(opened ? opened->FUN_006f5730(
-        text(FUN_005522d0(&Text(), name, kind))->chars(), MODE_WRITE | 0x6000) : 0);
+        text(FUN_005522d0(TEMPORARY(Text()), name, kind))->chars(), MODE_WRITE | 0x6000) : 0);
     write(&stream, MAGIC_PLAYER);
     write(&stream, kind);
     write_text(&stream, name);

@@ -12,6 +12,7 @@
 #include "research.h"
 #include "unit.h"
 #include "weapon.h"
+#include "port.h"
 
 // The null object this file's slots are set to: 0, in .rdata
 static Class_0073d150 *const DAT_00733cb0 = 0;
@@ -1129,7 +1130,7 @@ void Class_00733ed4::FUN_004ee0f0()
         else
             empty_text(DAT_00781080);
         name_of(field_25c.field_4[i], DAT_0078107c);
-        FUN_004ea200(&DAT_0078107c, &DAT_00781084, &DAT_00781080, &Text(), -1, -1);
+        FUN_004ea200(&DAT_0078107c, &DAT_00781084, &DAT_00781080, TEMPORARY(Text()), -1, -1);
     }
     FUN_004e7800();
 }
@@ -1323,7 +1324,7 @@ void Class_00733fdc::FUN_004eefd0()
         } else
             empty_text(DAT_00781048);
         name_of(building_of(i)->field_c, DAT_00781044);
-        int item = FUN_004ea200(&DAT_00781044, &Text(), &DAT_00781048, &Text(),
+        int item = FUN_004ea200(&DAT_00781044, TEMPORARY(Text()), &DAT_00781048, TEMPORARY(Text()),
                                 field_25c.at(i) * 100 / building_of(i)->FUN_005463b0_s49(),
                                 building_of(i)->FUN_005463b0_s51() > 0
                                     ? field_270.at(i) * 100 / building_of(i)->FUN_005463b0_s51()
@@ -1455,7 +1456,7 @@ void Class_007340e4::FUN_004f00c0()
         Class_00733594 *held = (*units)->field_4[i];
         unit = held;
         FUN_004e1fd0(held, &DAT_00781030);
-        int item = FUN_004ea200(&DAT_00781030, &Text(), &Text(), &Text(), -1, -1);
+        int item = FUN_004ea200(&DAT_00781030, TEMPORARY(Text()), TEMPORARY(Text()), TEMPORARY(Text()), -1, -1);
         if (held->FUN_0049bd90_s295())
             press_item(item);
     }
@@ -1922,7 +1923,7 @@ void Class_007341ec::FUN_004f1ff0()
             FUN_004e1fd0(vehicle_at(field_284, i), &DAT_00780ef4);
             field_29c[field_284].at(i) = vehicle_at(field_284, i)->GetHP();
             field_3b4[field_284].at(i) = vehicle_at(field_284, i)->GetShield();
-            int item = FUN_004ea200(&DAT_00780ef4, &Text(), &Text(), &Text(),
+            int item = FUN_004ea200(&DAT_00780ef4, TEMPORARY(Text()), TEMPORARY(Text()), TEMPORARY(Text()),
                                     vehicle_at(field_284, i)->FUN_005463b0_s49()
                                         ? field_29c[field_284].at(i) * 100 /
                                               vehicle_at(field_284, i)->FUN_005463b0_s49()
@@ -1984,7 +1985,7 @@ Class_0073c898 *Class_007341ec::FUN_004f23c0()
 __forceinline void Class_007341ec::show_vehicle(Class_0072b6fc *vehicle)
 {
     FUN_004e1fd0(vehicle, &DAT_00780efc);
-    int item = FUN_004ea200(&DAT_00780efc, &Text(), &Text(), &Text(),
+    int item = FUN_004ea200(&DAT_00780efc, TEMPORARY(Text()), TEMPORARY(Text()), TEMPORARY(Text()),
                             vehicle->FUN_005463b0_s49()
                                 ? vehicle->GetHP() * 100 / vehicle->FUN_005463b0_s49()
                                 : -1,
@@ -2526,7 +2527,7 @@ void Class_007343b0::FUN_004f4040(Class_0073d150 *object)
     FUN_004f4af0();
     Class_0073b520 *tabs = (Class_0073b520 *)FUN_006f32e0(sizeof *tabs);
     field_94 = tabs ? tabs->FUN_00639410() : 0;
-    field_94->FUN_00639560(0x90000000, &FUN_006676d0(), this, 0x6014, 0);
+    field_94->FUN_00639560(0x90000000, TEMPORARY(FUN_006676d0()), this, 0x6014, 0);
     set_vehicle(DAT_00780ecc, object);
     for (int i = 0, tab = 0; i < 4; i++) {
         if (!LS_004f40d0((Class_0072b6fc *)DAT_00780ecc, i))
@@ -2632,7 +2633,7 @@ void Class_00734448::FUN_004f5480()
     if (state != 1 || field_2a0 != made) {
         if (field_14c != -1 && field_2ac) {
             field_2ac = 0;
-            FUN_004ec280(field_14c, &Text());
+            FUN_004ec280(field_14c, TEMPORARY(Text()));
         }
         FUN_004ed0d0();
     }
@@ -2671,7 +2672,7 @@ void Class_00734448::FUN_004f5480()
             if (held != field_2ac) {
                 field_2ac = held;
                 if (field_14c != -1)
-                    FUN_004ec280(field_14c, held ? &limit : &Text());
+                    FUN_004ec280(field_14c, held ? &limit : TEMPORARY(Text()));
             }
         }
     }
@@ -3019,12 +3020,12 @@ void Class_00734550::FUN_004f6c50()
             }
             LS_00408f00(&DAT_00780e2c, L"%d", cost);
             name_of(buildings->field_4[i], DAT_00780e30);
-            FUN_004ea200(&DAT_00780e30, &DAT_00780e2c, &Text(), &Text(), -1, -1);
+            FUN_004ea200(&DAT_00780e30, &DAT_00780e2c, TEMPORARY(Text()), TEMPORARY(Text()), -1, -1);
         }
     }
     for (int j = 0; j < field_274; j++) {
         FUN_004f72a0(j, &DAT_00780e30, &DAT_00780e2c);
-        FUN_004ea200(&DAT_00780e30, &DAT_00780e2c, &Text(), &Text(), -1, -1);
+        FUN_004ea200(&DAT_00780e30, &DAT_00780e2c, TEMPORARY(Text()), TEMPORARY(Text()), -1, -1);
     }
     FUN_004e7800();
 }
