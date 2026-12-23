@@ -17,6 +17,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import blocks  # noqa: E402
+import emu  # noqa: E402
 import equivcheck  # noqa: E402
 import x86dead  # noqa: E402
 import x86flow  # noqa: E402
@@ -297,6 +298,14 @@ def turned(ours: bytes) -> tuple[str, str]:
                            MadeUpOurs(build(code, OURS[0] + 0x1000), b"<l4>\0"))
     settled[0][0].close()
     return r.verdict, r.unreached
+
+
+def far(offset: int) -> str:
+    """The verdict on two fields far into an object, and one of another."""
+    # mov ecx, [esp+4]; mov eax, [ecx+offset]; mov [ecx+offset+4], eax; mov edx, [esp+8]; mov eax, [edx]; ret
+    def code(at: int) -> list[bytes | int]:
+        return [ARG + b"\x8B\x81" + d(at) + b"\x89\x81" + d(at + 4) + b"\x8B\x54\x24\x08\x8B\x02" + RET]
+    return verdict(code(0x52068), code(offset))[0]
 
 
 def null_way(ours: bytes) -> tuple[str, str]:
@@ -662,6 +671,17 @@ def main() -> int:
              [equivcheck.both(*x) for x in (("10-30,50|5>9", "20-60,70>80|5-7"), ("1>2|-", "1>2,3>4|-"), ("10,?|-", "10,5>6|-"),
                                             ("10,?|-", "10-20|-"))]
              == ["20-30,50|5>9", "1>2|-", "10,5>6|-", "10,?|-"]),
+            ("an object of 300 KB", (far(0x52068), far(0x5206C)) == ("agrees", "disagrees")),
+            ("a string's length is asked of a string",        # push [esp+4]; call lstrlen; ret
+             verdict([b"\xFF\x74\x24\x04\xE8" + d(emu.COMPUTED["lstrlenA"][0] - FUNCTION - 9), RET],
+                     [b"\xFF\x74\x24\x04\xE8" + d(emu.COMPUTED["lstrlenA"][0] - OURS[0] - 0x1009), RET])[0] == "agrees"),
+            ("a division by what's read",                     # mov ecx, [esp+4]; mov eax, 100; cdq; idiv ecx; ret
+             [verdict([ARG + b"\xB8" + d(100) + b"\x99\xF7\xF9" + RET], [ARG + b"\xB8" + d(n) + b"\x99\xF7\xF9" + RET])[0]
+              for n in (100, 101)] == ["agrees", "disagrees"]),
+            ("edx from before a call that leaves it alone",   # mov edx, 5; g; mov [count], edx; xor eax, eax; ret
+             [verdict([b"\xBA" + d(5), IDLE, b"\x89\x15" + d(COUNT) + ZERO + RET],
+                      [b"\xBA" + d(n), IDLE, b"\x89\x15" + d(COUNT) + ZERO + RET])[0] for n in (5, 6)]
+             == ["agrees", "disagrees"]),
             ("blocks once read are read, while it's the same code", rows_read()),
             ("one that both have there", never(both=True) == "agrees, part"),
             ("a callee that there's no time to read isn't known whole", in_time(30.0) and not in_time(-1000.0)),

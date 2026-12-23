@@ -105,6 +105,10 @@ class Layout:
         self.kinds: dict[Kind, int] = {}
         self.objects: dict[Key, int] = {}
         self.slots: list[int] = []            # shape by heap slot
+        self.firsts: list[int] = []           # and the first slot of the object it's in
+        self.rooms: dict[int, int] = {}       # shape: how many slots its objects take, if more than one
+        self.moved: dict[int, int] = {}       # an object that was too small: the one in its place
+        self.grown: int | None = None         # a shape just found too small
         self.codes: dict[Kind, int] = {}
         self.code_kinds: list[Kind] = []
         self.constants: list[int] = [0]
@@ -128,6 +132,8 @@ class Layout:
         """Take back the objects made so far, for inputs that start anew."""
         self.objects.clear()
         self.slots.clear()
+        self.firsts.clear()
+        self.moved.clear()
 
     def shape(self, kind: Kind) -> int:
         s = self.shapes.get(kind)
@@ -162,7 +168,7 @@ class Layout:
         if addr >= HEAP[0]:
             slot = (addr - HEAP[0]) // SLOT
             if slot < len(self.slots):
-                return self.slots[slot], addr - (HEAP[0] + slot * SLOT + SLOT_BASE)
+                return self.slots[slot], addr - (HEAP[0] + self.firsts[slot] * SLOT + SLOT_BASE)
             raise Wild(addr)
         if in_frame(addr):
             return ARGS, (addr - TOP - 4) // 4
@@ -171,11 +177,44 @@ class Layout:
     def object(self, key: Key, kind: Kind) -> int:
         a = self.objects.get(key)
         if a is None:
-            if len(self.slots) >= (HEAP[1] - HEAP[0]) // SLOT:
-                raise Limit("too many objects")
-            a = self.objects[key] = HEAP[0] + len(self.slots) * SLOT + SLOT_BASE
-            self.slots.append(self.shape(kind))
+            a = self._made(key, self.shape(kind))
         return a
+
+    def _made(self, key: Key, shape: int) -> int:
+        n, first = self.rooms.get(shape, 1), len(self.slots)
+        if first + n > (HEAP[1] - HEAP[0]) // SLOT:
+            raise Limit("too many objects")
+        self.slots += [shape] * n
+        self.firsts += [first] * n
+        a = self.objects[key] = HEAP[0] + first * SLOT + SLOT_BASE
+        return a
+
+    def reach_out(self, base: int, addr: int) -> None:
+        """An instruction with a large offset of its own goes from a pointer to
+        addr: the pointer's object has to be that large (at most 2 MB)."""
+        slot = (base - HEAP[0]) // SLOT
+        if not 0 <= slot < len(self.slots):
+            return
+        shape, first = self.slots[slot], self.firsts[slot]
+        n = (addr + 0x100 - HEAP[0]) // SLOT - first + 1
+        if self.rooms.get(shape, 1) < n <= 256:
+            self.rooms[shape] = n
+            self.grown = shape
+            raise Wild(addr)
+
+    def grow(self) -> None:
+        """Move the objects of the shape found too small to where there's room."""
+        shape, self.grown = self.grown, None
+        for key, a in list(self.objects.items()):
+            if self.slots[(a - HEAP[0]) // SLOT] == shape:
+                self.moved[a] = self._made(key, shape)
+
+    def object_at(self, addr: int) -> tuple[int, int]:
+        """Where the object that addr is in starts and ends."""
+        slot = (addr - HEAP[0]) // SLOT
+        first = self.firsts[slot] if 0 <= slot < len(self.firsts) else slot
+        n = self.rooms.get(self.slots[slot], 1) if 0 <= slot < len(self.slots) else 1
+        return HEAP[0] + first * SLOT, HEAP[0] + (first + n) * SLOT
 
     def code(self, kind: Kind) -> int:
         a = self.codes.get(kind)
@@ -236,7 +275,9 @@ class World:
         v = self.values.get(key)
         if v is None:
             v = self.inp.set.get(key)
-            if v is None:
+            if v in self.layout.moved:
+                v = self.layout.moved[v]
+            elif v is None:
                 v = self.fresh(key, path)
                 if self.layout.hints:
                     v = self.advised(key, path, v)
@@ -381,6 +422,8 @@ class Trace:
 class Site:
     takes: int | None
     is_float: bool
+    ecx_kept: bool = False      # what's in ecx is used after the call, which doesn't touch it
+    edx_kept: bool = False
 
 
 REGISTERS = {x86.X86_REG_EAX: ux.UC_X86_REG_EAX, x86.X86_REG_EBX: ux.UC_X86_REG_EBX,
@@ -440,6 +483,9 @@ class Side:
                     if after and after.name == "add" and after.ops[0].type == x86.X86_OP_REG \
                             and after.ops[0].reg == x86.X86_REG_ESP and after.ops[1].type == x86.X86_OP_IMM:
                         self.args_at[i.end] = after.ops[1].imm
+        # instructions that go far from their pointer
+        self.far = {i.addr: op for f in flows for i in f.ins.values() for op in i.ops if op.type == x86.X86_OP_MEM
+                    and op.mem.base not in (0, x86.X86_REG_EBP, x86.X86_REG_ESP) and SLOT - SLOT_BASE - 0x100 <= op.mem.disp < IMAGE[0]}
         self.probe_hook: int | None = None
         self.forced: tuple[int, bytes] | None = None        # a jump made to go one way: its own code
         self.uc = unicorn.Uc(unicorn.UC_ARCH_X86, unicorn.UC_MODE_32)
@@ -587,6 +633,8 @@ class Side:
             if addr < 0x1000:
                 self._low(addr, size)
                 return
+            if self.far and (op := self.far.get(uc.reg_read(ux.UC_X86_REG_EIP))):
+                self.layout.reach_out(uc.reg_read(REGISTERS[op.mem.base]), addr)
             a = addr & ~3
             while a < addr + size:
                 old = self.synced.get(a)
@@ -612,6 +660,8 @@ class Side:
             if addr < 0x1000:
                 self._low(addr, size)
                 return
+            if self.far and (op := self.far.get(uc.reg_read(ux.UC_X86_REG_EIP))):
+                self.layout.reach_out(uc.reg_read(REGISTERS[op.mem.base]), addr)
             value &= (1 << 8 * size) - 1
             a = addr & ~3
             if a == addr and size == 4:
@@ -940,14 +990,17 @@ class Side:
             uc.emu_start(CODE_FLD, 0xFFFFFFF0)
             self.helping = False
         uc.reg_write(ux.UC_X86_REG_EAX, eax)
-        uc.reg_write(ux.UC_X86_REG_ECX, mix(self.inp.junk, 1, n))
+        # what the caller counts on the callee to leave alone (VC6 knows what its own file's functions use)
+        if not (site and site.ecx_kept):
+            uc.reg_write(ux.UC_X86_REG_ECX, mix(self.inp.junk, 1, n))
         edx = mix(self.inp.junk, 2, n)
         if info.result in ("_J", "_K"):
             high = (RETS, target * 16 + HIGH)
             edx = self.world.value((RET, n, 2), high)
             self.trace.reads.append((RET, n, 2))
             self.trace.paths[(RET, n, 2)] = high
-        uc.reg_write(ux.UC_X86_REG_EDX, edx)
+        if not (site and site.edx_kept) or info.result in ("_J", "_K"):
+            uc.reg_write(ux.UC_X86_REG_EDX, edx)
         uc.reg_write(ux.UC_X86_REG_ESP, esp + 4 + takes)
         return back
 

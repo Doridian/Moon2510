@@ -585,6 +585,31 @@ class Flow:
 
     # --- as a callee ------------------------------------------------------------
 
+    def read_after(self, at: int, reg: int) -> bool:
+        """Whether what's in reg at an instruction is read on some path before
+        it's set, a push that only makes room for a local apart."""
+        seen: set[int] = set()
+        work = [at]
+        while work:
+            a = work.pop()
+            while a in self.ins and a not in seen:
+                seen.add(a)
+                i = self.ins[a]
+                if i.name == "call" or i.name.startswith("ret") or i.name == "push" and i.ops[0].type == x86.X86_OP_REG:
+                    break
+                same = len(i.ops) == 2 and i.ops[0].type == i.ops[1].type == x86.X86_OP_REG and i.ops[0].reg == i.ops[1].reg
+                fixed = i.name in ("or", "and") and i.ops[1].type == x86.X86_OP_IMM and i.ops[0].type == x86.X86_OP_REG \
+                    and i.ops[1].imm & 0xFFFFFFFF == (0xFFFFFFFF if i.name == "or" else 0)
+                if reg in i.reads and not (same and i.name in ("xor", "sub")) and not (fixed and wide(i.ops[0].reg) == reg):
+                    return True
+                if reg in i.writes:
+                    break
+                if a in self.succ:
+                    work += self.succ[a]
+                    break
+                a = i.end
+        return False
+
     def reads_first(self, reg: int) -> bool:
         return self.fate(reg) == "read"
 
