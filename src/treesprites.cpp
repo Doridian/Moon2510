@@ -50,27 +50,27 @@ static __forceinline float tree_alpha(const Class_0073acf0 *tree, const Class_00
     double x0 = SIZE(0), x1 = SIZE(2), y0 = SIZE(1), y1 = SIZE(3);              \
     Type_005f12e0 corners[4];                                                   \
     {                                                                           \
-        double x = NODE(1, 0, x0) + rounded(NODE(2, 0, y1)) + PLACE(0);         \
-        double y = rounded((double)rounded(NODE(1, 1, x0)) + rounded(NODE(2, 1, y1)) + PLACE(1)); \
-        double z = FIRST((double)rounded(NODE(1, 2, x0)) + rounded(NODE(2, 2, y1)) + PLACE(2)); \
+        double x = added(NODE(1, 0, x0), rounded(NODE(2, 0, y1)), PLACE(0));    \
+        double y = rounded(added(rounded(NODE(1, 1, x0)), rounded(NODE(2, 1, y1)), PLACE(1))); \
+        double z = FIRST(added(rounded(NODE(1, 2, x0)), rounded(NODE(2, 2, y1)), PLACE(2))); \
         ON_SCREEN(corners[0], x, y, z, rounded(z), rounded, rounded);           \
     }                                                                           \
     {                                                                           \
-        double x = NODE(2, 0, y0) + NODE(1, 0, x0) + PLACE(0);                  \
-        double y = NODE(2, 1, y0) + rounded(NODE(1, 1, x0)) + PLACE(1);         \
-        double z = NODE(2, 2, y0) + rounded(NODE(1, 2, x0)) + PLACE(2);         \
+        double x = added(NODE(2, 0, y0), NODE(1, 0, x0), PLACE(0));             \
+        double y = added(NODE(2, 1, y0), rounded(NODE(1, 1, x0)), PLACE(1));    \
+        double z = added(NODE(2, 2, y0), rounded(NODE(1, 2, x0)), PLACE(2));    \
         ON_SCREEN(corners[1], x, y, z, z, rounded, rounded);                    \
     }                                                                           \
     {                                                                           \
-        double x = rounded(NODE(1, 0, x1) + rounded(NODE(2, 0, y1)) + PLACE(0)); \
-        double y = rounded(NODE(1, 1, x1) + rounded(NODE(2, 1, y1)) + PLACE(1)); \
-        double z = NODE(1, 2, x1) + rounded(NODE(2, 2, y1)) + PLACE(2);         \
+        double x = rounded(added(NODE(1, 0, x1), rounded(NODE(2, 0, y1)), PLACE(0))); \
+        double y = rounded(added(NODE(1, 1, x1), rounded(NODE(2, 1, y1)), PLACE(1))); \
+        double z = added(NODE(1, 2, x1), rounded(NODE(2, 2, y1)), PLACE(2));    \
         ON_SCREEN(corners[2], x, y, z, z, (double), (double));                  \
     }                                                                           \
     {                                                                           \
-        double x = (double)rounded(NODE(1, 0, x1)) + rounded(NODE(2, 0, y0)) + PLACE(0); \
-        double y = (double)rounded(NODE(1, 1, x1)) + rounded(NODE(2, 1, y0)) + PLACE(1); \
-        double z = NODE(1, 2, x1) + rounded(NODE(2, 2, y0)) + PLACE(2);         \
+        double x = added(rounded(NODE(1, 0, x1)), rounded(NODE(2, 0, y0)), PLACE(0)); \
+        double y = added(rounded(NODE(1, 1, x1)), rounded(NODE(2, 1, y0)), PLACE(1)); \
+        double z = added(NODE(1, 2, x1), rounded(NODE(2, 2, y0)), PLACE(2));    \
         ON_SCREEN(corners[3], x, y, z, z, rounded, rounded);                    \
     }
 
@@ -164,27 +164,27 @@ int Class_0073acf0::FUN_005c31a0(const Class_0072eabc *effect)
     float up_z = field_3b4;
     Type_005f12e0 corners[4];
     {
-        double x = rounded(NODE(2, 0, up_z) + rounded(NODE(0, 0, x0)) + rounded(NODE(1, 0, y1)) + PLACE(0));
-        double y = rounded(NODE(2, 1, up_z) + rounded(NODE(0, 1, x0)) + rounded(NODE(1, 1, y1)) + PLACE(1));
-        double z = NODE(2, 2, up_z) + PLACE(2) + rounded(NODE(0, 2, x0)) + rounded(NODE(1, 2, y1));
-        ON_SCREEN(corners[0], x, y, z, z, (double), (double));
+        double x = rounded(added(NODE(2, 0, up_z), rounded(NODE(0, 0, x0)), rounded(NODE(1, 0, y1)), PLACE(0)));
+        double y = rounded(added(NODE(2, 1, up_z), rounded(NODE(0, 1, x0)), rounded(NODE(1, 1, y1)), PLACE(1)));
+        double z = added(NODE(2, 2, up_z), PLACE(2), rounded(NODE(0, 2, x0)), rounded(NODE(1, 2, y1)));
+        ON_SCREEN_IN(corners[0], 0, x, 1, y, z, z, (double), (double));
     }
     {
-        double x = NODE(2, 0, up_z) + rounded(NODE(1, 0, y0)) + rounded(NODE(0, 0, x0)) + PLACE(0);
-        double y = NODE(2, 1, up_z) + rounded(NODE(1, 1, y0)) + rounded(NODE(0, 1, x0)) + PLACE(1);
-        double z = NODE(2, 2, up_z) + PLACE(2) + rounded(NODE(1, 2, y0)) + rounded(NODE(0, 2, x0));
+        double x = added(NODE(2, 0, up_z), rounded(NODE(1, 0, y0)), rounded(NODE(0, 0, x0)), PLACE(0));
+        double y = added(NODE(2, 1, up_z), rounded(NODE(1, 1, y0)), rounded(NODE(0, 1, x0)), PLACE(1));
+        double z = added(NODE(2, 2, up_z), PLACE(2), rounded(NODE(1, 2, y0)), rounded(NODE(0, 2, x0)));
         ON_SCREEN(corners[1], x, y, z, z, rounded, rounded);
     }
     {
-        double x = rounded(NODE(2, 0, up_z) + rounded(NODE(0, 0, x1)) + rounded(NODE(1, 0, y1)) + PLACE(0));
-        double y = rounded(NODE(2, 1, up_z) + rounded(NODE(0, 1, x1)) + rounded(NODE(1, 1, y1)) + PLACE(1));
-        double z = NODE(2, 2, up_z) + NODE(0, 2, x1) + PLACE(2) + rounded(NODE(1, 2, y1));
+        double x = rounded(added(NODE(2, 0, up_z), rounded(NODE(0, 0, x1)), rounded(NODE(1, 0, y1)), PLACE(0)));
+        double y = rounded(added(NODE(2, 1, up_z), rounded(NODE(0, 1, x1)), rounded(NODE(1, 1, y1)), PLACE(1)));
+        double z = added(NODE(2, 2, up_z), NODE(0, 2, x1), PLACE(2), rounded(NODE(1, 2, y1)));
         ON_SCREEN(corners[2], x, y, z, z, (double), (double));
     }
     {
-        double x = NODE(2, 0, up_z) + rounded(NODE(0, 0, x1)) + rounded(NODE(1, 0, y0)) + PLACE(0);
-        double y = NODE(2, 1, up_z) + rounded(NODE(0, 1, x1)) + rounded(NODE(1, 1, y0)) + PLACE(1);
-        double z = NODE(2, 2, up_z) + NODE(0, 2, x1) + PLACE(2) + rounded(NODE(1, 2, y0));
+        double x = added(NODE(2, 0, up_z), rounded(NODE(0, 0, x1)), rounded(NODE(1, 0, y0)), PLACE(0));
+        double y = added(NODE(2, 1, up_z), rounded(NODE(0, 1, x1)), rounded(NODE(1, 1, y0)), PLACE(1));
+        double z = added(NODE(2, 2, up_z), NODE(0, 2, x1), PLACE(2), rounded(NODE(1, 2, y0)));
         ON_SCREEN(corners[3], x, y, z, z, rounded, rounded);
     }
     draw_corners(this, corners, &color, left, top, right, bottom, fog);
@@ -201,14 +201,14 @@ int Class_0073acf0::FUN_005c31a0(const Class_0072eabc *effect)
 #define GROUND_CORNERS(LAST)                                                      \
     double a = SIZE(0), b = SIZE(2), c = SIZE(1), d = SIZE(3);                  \
     float corner_x[4], corner_y[3];                                             \
-    corner_x[0] = rounded(NODE(0, 0, c) + NODE(1, 0, a) + PLACE(0));            \
-    corner_y[0] = rounded(NODE(0, 1, c) + rounded(NODE(1, 1, a)) + PLACE(1));   \
-    corner_x[1] = rounded(NODE(0, 0, d) + NODE(1, 0, a) + PLACE(0));            \
-    corner_y[1] = rounded((double)rounded(NODE(0, 1, d)) + rounded(NODE(1, 1, a)) + PLACE(1)); \
-    corner_x[2] = rounded(NODE(1, 0, b) + rounded(NODE(0, 0, c)) + PLACE(0));   \
-    corner_y[2] = rounded(NODE(1, 1, b) + rounded(NODE(0, 1, c)) + PLACE(1));   \
-    corner_x[3] = rounded((double)rounded(NODE(1, 0, b)) + rounded(NODE(0, 0, d)) + PLACE(0)); \
-    double last_y = LAST(NODE(1, 1, b) + rounded(NODE(0, 1, d)) + PLACE(1));    \
+    corner_x[0] = rounded(added(NODE(0, 0, c), NODE(1, 0, a), PLACE(0)));       \
+    corner_y[0] = rounded(added(NODE(0, 1, c), rounded(NODE(1, 1, a)), PLACE(1))); \
+    corner_x[1] = rounded(added(NODE(0, 0, d), NODE(1, 0, a), PLACE(0)));       \
+    corner_y[1] = rounded(added(rounded(NODE(0, 1, d)), rounded(NODE(1, 1, a)), PLACE(1))); \
+    corner_x[2] = rounded(added(NODE(1, 0, b), rounded(NODE(0, 0, c)), PLACE(0))); \
+    corner_y[2] = rounded(added(NODE(1, 1, b), rounded(NODE(0, 1, c)), PLACE(1))); \
+    corner_x[3] = rounded(added(rounded(NODE(1, 0, b)), rounded(NODE(0, 0, d)), PLACE(0))); \
+    double last_y = LAST(added(NODE(1, 1, b), rounded(NODE(0, 1, d)), PLACE(1))); \
     float one = LESSER(corner_x[2], corner_x[3]);                               \
     float other = LESSER(corner_x[0], corner_x[1]);                             \
     float left = LESSER(other, one);                                            \

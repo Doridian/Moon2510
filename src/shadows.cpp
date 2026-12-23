@@ -151,9 +151,9 @@ static __forceinline Class_0073ae70 *shadow_of(Class_0073af5c *mesh)
 // The point, a corner of the box a little larger than the mesh
 #define BOX(point, x, y, UP, SCALE)                                             \
     {                                                                           \
-        double map_x = rounded(NODE(1, 0, y) + NODE(0, 0, x) + NODE(2, 0, 0.05f) + PLACE(0)); \
-        double map_y = rounded(NODE(1, 1, y) + NODE(0, 1, x) + NODE(2, 1, 0.05f) + PLACE(1)); \
-        double map_z = NODE(1, 2, y) + NODE(0, 2, x) + PLACE(2) + higher;       \
+        double map_x = rounded(added(NODE(1, 0, y), NODE(0, 0, x), NODE(2, 0, 0.05f), PLACE(0))); \
+        double map_y = rounded(added(NODE(1, 1, y), NODE(0, 1, x), NODE(2, 1, 0.05f), PLACE(1))); \
+        double map_z = added(NODE(1, 2, y), NODE(0, 2, x), PLACE(2), higher);   \
         ON_SCREEN(point, map_x, map_y, map_z, map_z, UP, SCALE);                \
     }
 
@@ -181,8 +181,8 @@ extern "C" void __stdcall FUN_005d0600(int how, float height, int direction, Cla
         float top = -mesh->field_368[0] * (1 / 256.0f), bottom = (float)EXTENT(1);
         Corners corners;
 #define CORNER(which, at_x, at_y)                                               \
-    corners.x[which] = rounded(NODE(1, 0, at_y) + NODE(0, 0, at_x) + PLACE(0)); \
-    corners.y[which] = rounded(NODE(1, 1, at_y) + NODE(0, 1, at_x) + PLACE(1))
+    corners.x[which] = rounded(added(NODE(1, 0, at_y), NODE(0, 0, at_x), PLACE(0))); \
+    corners.y[which] = rounded(added(NODE(1, 1, at_y), NODE(0, 1, at_x), PLACE(1)))
         CORNER(0, left, top);
         CORNER(1, right, top);
         CORNER(2, left, bottom);
@@ -221,8 +221,8 @@ extern "C" void __stdcall FUN_005d0600(int how, float height, int direction, Cla
     texture->FUN_005ed240(0, 0x1000);
     DAT_009dd110(0);
     int angle = (direction + DAT_009db804) & 0xff;
-    float along = rounded(-((double)DAT_00a69900[angle] * DAT_009db800 * high));
-    double across = (double)DAT_00a69d00[angle] * DAT_009db800 * high;
+    float along = rounded(-multiplied(DAT_00a69900[angle], DAT_009db800, high));
+    double across = multiplied(DAT_00a69d00[angle], DAT_009db800, high);
 
     // The box's four corners where the sun puts them, and on the ground
     const double larger = 1.03f;
