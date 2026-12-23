@@ -18,9 +18,11 @@ end give them again.
   compared yet. What isn't written is a stub that says its name and stops.
 - **Not yet**: sound in that window, films, the network, JPEG pictures. A
   32-bit SDL3 wasn't there to build with.
-- The x86-64 program links as well and crashes in the start-up functions.
-- The 32-bit build is the first to bring up: what's wrong there is the port's,
-  what's wrong only in the other is 64 bits'.
+- **The same skirmish is played for x86-64**, built by gcc: its 2,403 ticks
+  are the original's too, and gcc's address checker finds nothing in them
+  ("64 bits").
+- What's wrong in the 32-bit build is the port's, what's wrong only in the
+  other is 64 bits'.
 
 ## The build
 
@@ -254,6 +256,35 @@ stays so. Still to read: blocks given as `void *` with a size, 8 calls outside
 byte for byte but for those numbers, both ways: it makes the replay harness's
 saved games usable as tests.
 
+### 64 bits
+
+What counts on an address having 4 bytes mostly compiles without a word.
+`make port-width` (`tools/port_width.py`) lists it from clang's syntax trees,
+templates as they're used among them. Every line is a question; the kinds that
+found mistakes:
+
+| Kind | What was wrong |
+| --- | --- |
+| `cut` | a dialog's name through an `int`, by a cast to `size_t` in between |
+| `field` | an array's vtable declared as a `DWORD`; the music's file names in a parameter record |
+| `size` | arrays of addresses made and moved with the size of an `int` |
+| `zero` | the 0 after the last text of a `...`; a word that is an address (`AddressWord`) given for `...` |
+| `abi` | a C function declared otherwise than where it is: four numbers for a `RECT`, a class by its bytes for one with a copying of its own, a number for an address |
+| `union` | a console variable of 4 bytes read and written as one of 8 |
+
+The table of the keys' names came from the linker's notes ("addresses that
+start as a number"). What's left in the list has been read once and is one of
+these: room on the stack of the class's own size, objects of which only the
+vtable is used, unions whose parts are read as they were written, and results
+nobody reads.
+
+`port.py link --bits 64 --sanitize address` builds the program with gcc's
+checker, and `port_replay.py --bits 64 --program` plays with it. Two things of
+the original's are let through: a `strcpy` of a text onto itself
+(`src/gamesetup.cpp`; `suppressions=` with `interceptor_name:strcpy`), and a
+key's character given to `MultiByteToWideChar` without an end, which ours
+doesn't read past.
+
 ### Addresses in 32-bit words
 
 Three things keep an address in a word that has to stay 32 bits:
@@ -301,6 +332,8 @@ different game (docs/PLATFORM.md, "Numbers").
 
 - The 32-bit build uses the x87 (`-mno-sse`), with the control word set to
   0x027f in each thread: Linux starts at 64 bits. It's the reference.
+- The x86-64 build uses SSE so far, and the skirmish's ticks are the
+  original's all the same. That's one game, not a proof.
 - For x86-64, gcc can do the same (`-mfpmath=387`; tried on one file, it
   compiles to x87 code). clang can't, and other processors don't have it.
   The lasting way is `double` intermediates in the source of what a tick
@@ -548,6 +581,8 @@ it, no loop variable used after its loop. `tools/port.py compile` tells.
 make port-check      # every file of src/ compiled, both widths, against port/blocked.tsv (CXX=g++)
 make port-replay     # the replay's games by the native build, against the original's traces
 make address-check   # the handles for addresses in 32-bit words, without the game (CXX=g++)
+make port BITS=64    # the program for x86-64 (32 without)
+make port-width      # where src/ counts on addresses of 4 bytes (KIND=cut,abi)
 make port-missing    # what's missing to link, by kind; needs orig-lostsouls/ and make map
 make platform-check  # the platform layer's tests, headless and SDL3's side, without the game (CXX=g++)
 cmake -S port -B build/port && cmake --build build/port      # untested so far
