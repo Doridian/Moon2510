@@ -31,6 +31,8 @@ public:
 // The textures'
 class Class_0073ae40 : public OwnedArray<Class_0073ae70> {
 public:
+    typedef Class_0073ae70 *Element;
+
     void FUN_0063b300(int size, int grow, int release);     // MFC's SetSize
     void LS_0067dcf0();                 // the destructor
 
@@ -267,8 +269,7 @@ public:
 // A scroll bar of a control with one or two (0x8c bytes)
 class Class_0073c26c : public Class_0073b7fc {
 public:
-    Class_0073c8d0 *FUN_006320b0();             // slot 6: the control (one function with
-                                                // Class_00730a1c's)
+    Class_0073c8d0 *LS_0063fc30();             // slot 6: the control
     void FUN_006320c0(int value, int last);     // slot 44: the control told
     int make(unsigned flags, RECT rect, Class_0073c8d0 *window, class Class_0073c134 *control,
              Class_0073c898 *look);
@@ -750,7 +751,8 @@ public:
 // A texture held, as an argument by value
 struct Type_0063ac90 {
     __forceinline Type_0063ac90() : field_0(0) {}
-    Type_0063ac90(const Type_0063ac90 &other);      // 0x63ac90
+    Type_0063ac90(const Type_0063ac90 &other);
+    Type_0063ac90 *FUN_0063ac90(const Type_0063ac90 *other);    // the same, by its name
     __forceinline ~Type_0063ac90()
     {
         if (field_0)
@@ -930,6 +932,9 @@ public:
     __forceinline void remove_all();
 
     static const Vftable vftable;
+
+    Class_0073be04 *LS_0064a780(int block);     // the constructor
+    Class_0073be04 *FUN_0063b080(unsigned flags);   // slot 3: the deleting destructor
 
     BYTE unknown_00[4];                 // its vtable
     Entry **field_4;                    // the buckets, or 0

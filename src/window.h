@@ -1087,7 +1087,8 @@ public:
     int FUN_00639e80(int index);        // a page shown: the one before it
     int FUN_00639560(unsigned flags, const RECT *rect, Class_0073c8d0 *window, int id,
                      Class_0073c898 *look);     // made
-    int FUN_00639730(int index, class Class_0073c5d0 *page, const WCHAR *name, int a);  // a page added
+    int FUN_00639730(int index, class Class_0073c5d0 *page, const WCHAR *name,
+                     Class_0073c898 *look);     // a page added
     int FUN_00639cd0(int index);        // a page removed
     Class_0073b1bc *FUN_004f8f20(int index);    // page(), out of line
     Class_0073c8d0 *FUN_00639ee0(int index);    // slot 7: the labels and the pages by turns

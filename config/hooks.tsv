@@ -6057,6 +6057,7 @@
 0062f060	Class_0073bd58::FUN_0062f060	match
 0062f1c0	Class_0073bd58::FUN_0062f1c0	match
 0062f230	Class_0073bd58::FUN_0062f230	equiv	the entry found is tested once more after the search, and found and new ones meet later
+0062f3f0	FUN_0062f3f0	match
 0062f410	Class_0073b1bc::FUN_0062f410	match
 0062f4c0	Class_0073c5d0::FUN_0062f4c0	match
 0062f4d0	Class_0073be14::FUN_0062f4d0	match
@@ -6203,6 +6204,8 @@
 00639370	Class_0073b744::FUN_00639370	equiv	the line selected is tested once in ecx; the original tests it with two jumps in eax
 00639410	Class_0073b520::FUN_00639410	match
 00639460	Class_0073b520::FUN_00639460	match
+00639560	Class_0073b520::FUN_00639560	equiv	other registers and a state let go of in another place; equivcheck agrees (93% of the blocks)
+00639730	Class_0073b520::FUN_00639730	equiv	other registers and stack slots; equivcheck agrees (92% of the blocks, with its place known to be given back)
 00639cd0	Class_0073b520::FUN_00639cd0	match
 00639e80	Class_0073b520::FUN_00639e80	match
 00639ee0	Class_0073b520::FUN_00639ee0	match
@@ -6239,10 +6242,15 @@
 0063ac00	Class_0073c668::FUN_0063ac00	match
 0063ac10	Class_0073c668::FUN_0063ac10	match
 0063ac70	Class_0073c668::FUN_0063ac70	match
+0063ac90	Type_0063ac90::FUN_0063ac90	match
+0063acb0	Class_00751cc0::FUN_0063acb0	equiv	keeps the size's store after the elements' in one place; equivcheck agrees (90% of the blocks)
 0063b000	Class_0073b254::FUN_0063b000	match
+0063b080	Class_0073be04::FUN_0063b080	match
 0063b140	Class_0073b96c::FUN_0063b140	equiv	count and the elements in each other's registers
 0063b1c0	Class_0073b5d8::FUN_0063b1c0	match
 0063b240	Class_0073b5c8::FUN_0063b240	match
+0063b2c0	Class_0073b3b8::FUN_0063b2c0	match
+0063b300	Class_0073ae40::FUN_0063b300	equiv	drops tests of a new element's address, and other registers; equivcheck agrees (95% of the blocks)
 0064dbe0	FUN_0064dbe0	match
 0064dc00	FUN_0064dc00	match
 0064e820	LSClass_0075a15c::FUN_0064e820	match
