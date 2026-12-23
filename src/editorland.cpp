@@ -815,3 +815,98 @@ extern "C" float __stdcall FUN_006b5ff0(const float *point)
     float lower = (b - a) * across + a;
     return (lower - upper) * ((3.0f - (below + below)) * below * below) + upper;
 }
+
+// --- a ground made up -------------------------------------------------------
+
+// The level's heights made up: noise added ever finer, its amount changed by
+// a factor each time, then the whole raised or lowered to where the lowest is
+// 0x800. With flat they all start from there
+void Class_0073cd9c::FUN_006b5ca0(int times, float amount, float factor, int flat)
+{
+    Class_0073a940 *level = DAT_00767abc;
+    float lowest = 1e10f;
+    int x, y;
+    if (flat)
+        for (y = level->field_8.top; y < level->field_8.bottom; y++)
+            for (x = level->field_8.left; x < level->field_8.right; x++)
+                set_ground(x, y, 0x800);
+    for (int size = 3; times > 0; times--, size += 3) {
+        float across = (float)size / (level->field_8.right - level->field_8.left);
+        float down = (float)size / (level->field_8.bottom - level->field_8.top);
+        float point[2];
+        FUN_006b6130();
+        point[1] = 0;
+        for (y = level->field_8.top; y < level->field_8.bottom; y++) {
+            point[0] = 0;
+            for (x = level->field_8.left; x < level->field_8.right; x++) {
+                int height = DAT_0099c8b8[y][x];
+                set_ground(x, y, (WORD)(int)(FUN_006b5ff0(point) * amount + height));
+                point[0] += across;
+            }
+            point[1] += down;
+        }
+        amount *= factor;
+    }
+    for (y = level->field_8.top; y < level->field_8.bottom; y++)
+        for (x = level->field_8.left; x < level->field_8.right; x++)
+            if (DAT_0099c8b8[y][x] < lowest)
+                lowest = DAT_0099c8b8[y][x];
+    float raised = 2048.0f - lowest;
+    for (y = level->field_8.top; y < level->field_8.bottom; y++)
+        for (x = level->field_8.left; x < level->field_8.right; x++)
+            set_ground(x, y, (WORD)(int)(DAT_0099c8b8[y][x] + raised));
+    for (int i = 0; i < 3; i++) {
+        Class_0073c828 *view = view_by_index(i);
+        if (view)
+            camera(view)->FUN_0065b060(-1, -1, 1);
+    }
+}
+
+// Kinds by height, a fifth of what's between the lowest and the highest
+// each: 5, both by chance, 4, both by chance, 0. Then a point none of its
+// neighbours is like gets the kind of the one above it to the left
+void Class_0073cd9c::FUN_006ba4c0(RECT)
+{
+    Class_0073a940 *level = DAT_00767abc;
+    int highest = -1, lowest = 0x3300;
+    int x, y;
+    for (y = level->field_8.top + 1; y < level->field_8.bottom; y++)
+        for (x = level->field_8.left + 1; x < level->field_8.right; x++) {
+            int height = DAT_0099c8b8[y][x];
+            if (height > highest)
+                highest = height;
+            if (height < lowest)
+                lowest = height;
+        }
+    int limits[4];
+    int fifth = (highest - lowest) / 5;
+    for (int i = 0; i < 4; i++)
+        limits[i] = lowest + fifth * (i + 1);
+    for (y = level->field_8.top; y < level->field_8.bottom; y++)
+        for (x = level->field_8.left; x < level->field_8.right; x++) {
+            int height = DAT_0099c8b8[y][x];
+            if (height < limits[0])
+                set_kind(x, y, 5);
+            else if (height < limits[1])
+                set_kind(x, y, land_random() < 0x7fff / (limits[1] - limits[0]) * (limits[1] - height) ? 5 : 4);
+            else if (height < limits[2])
+                set_kind(x, y, 4);
+            else if (height < limits[3])
+                set_kind(x, y, land_random() < 0x7fff / (limits[3] - limits[2]) * (limits[3] - height) ? 4 : 0);
+            else
+                set_kind(x, y, 0);
+        }
+    FUN_006ba8f0(0.2f);
+    for (y = level->field_8.top + 1; y < level->field_8.bottom - 1; y++)
+        for (x = level->field_8.left + 1; x < level->field_8.right - 1; x++) {
+            int kind = kind_at(x, y);
+            if (kind != kind_at(x - 1, y - 1) && kind != kind_at(x, y - 1) && kind != kind_at(x + 1, y - 1)
+                && kind != kind_at(x + 1, y) && kind != kind_at(x + 1, y + 1) && kind != kind_at(x, y + 1)
+                && kind != kind_at(x - 1, y + 1) && kind != kind_at(x - 1, y))
+                set_kind(x, y, kind_at(x - 1, y - 1));
+        }
+    int kept = DAT_00a66a20;
+    DAT_00a66a20 = 1;
+    level->FUN_00561180(&level->field_8, 0);
+    DAT_00a66a20 = kept;
+}

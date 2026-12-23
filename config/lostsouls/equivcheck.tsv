@@ -3049,6 +3049,16 @@
 006c9620	[[00788c30]+14]	40,13	the level's edges
 006c9620	[ecx+87c]	1,3,5,18	the brush's size
 006c9620	[ecx+8a4]	1f8,0	near what has the slopes mended
+006ccd80	arg0	2,1,0	how many times
+006ccd80	arg3	0,1	flat first, or not
+006ccd80	[[00788c30]+8]	10	left
+006ccd80	[[00788c30]+c]	10	top
+006ccd80	[[00788c30]+10]	14,18	right
+006ccd80	[[00788c30]+14]	14,18	bottom
+006d1590	[[00788c30]+8]	10	left
+006d1590	[[00788c30]+c]	10	top
+006d1590	[[00788c30]+10]	14,18	right
+006d1590	[[00788c30]+14]	14,18	bottom
 006d65b0	arg0	1,0	with the message, or not
 006d65b0	[[00788c30]+8]	0	left
 006d65b0	[[00788c30]+c]	0	top

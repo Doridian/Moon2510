@@ -158,6 +158,9 @@ public:
     void FUN_006af330(RECT *tiles);
     void FUN_006c33d0(Type_004127b0 at);       // what an entry is put with, at a tile
     int FUN_006c5360(int player);
+    void FUN_006b5ca0(int times, float amount, float factor, int flat);    // heights by noise
+    void FUN_006ba4c0(RECT tiles);      // kinds by height, in the whole level
+    void FUN_006ba8f0(float a);
     void FUN_006b5610(Class_0073a940 *level);  // slot 8: a level shown
     int FUN_006bf630(int a);
     int FUN_006c4cb0(int a);
