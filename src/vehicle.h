@@ -187,7 +187,7 @@ public:
     int FUN_004b58d0();                 // 317: its height with twice that
     void FUN_004a9230(int a);           // 318
     void FUN_004b2de0(Type_004127b0 *position, BYTE *facing, int down); // 327: put at a point
-    void FUN_004b3290(int a, int in);   // 329
+    void FUN_004b3290(Class_0073d150 *building, int in); // 329
     void FUN_004b2c90(Type_004127b0 *position, BYTE *facing);   // 336: the middle of the
                                         // tile it's in, or steps to
     void FUN_004b7b80();                // 337 to 342: its script's events 0 to 5

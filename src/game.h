@@ -160,7 +160,7 @@ public:
     void FUN_00489560();
     void FUN_00489570(Class_00733594 *unit);        // a unit with a list added
     void FUN_004895c0(Class_0073d150 *unit);        // and removed
-    void FUN_004897c0(Class_0072b6fc *vehicle, int kind, int a);    // a vehicle added
+    void FUN_004897c0(Class_0072b6fc *vehicle, int kind, Class_0073d150 *building);    // a vehicle added
     void FUN_00489820(Class_0072b6fc *vehicle);     // and removed
     void FUN_00489840(int item, int a);             // a research item done
     void FUN_004899d0(int id, int other, BYTE change);   // a production record changed

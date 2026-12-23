@@ -2499,15 +2499,15 @@ static __forceinline void add_held(Class_00733c50 *array, Class_0073d150 *object
 }
 
 // The order a unit comes from, by who makes it: its place, or -1
-static __forceinline int order_of(Class_0073ab3c *ai, int maker)
+static __forceinline int order_of(Class_0073ab3c *ai, Class_0073d150 *maker)
 {
     for (int i = 0; i < ai->field_30.field_8; i++)
-        if ((int)(size_t)ai->field_30.field_4[i].field_0 == maker)
+        if (ai->field_30.field_4[i].field_0 == maker)
             return i;
     return -1;
 }
 
-static __forceinline void remove_unit_order(Class_0073ab3c *ai, int maker)
+static __forceinline void remove_unit_order(Class_0073ab3c *ai, Class_0073d150 *maker)
 {
     int index = order_of(ai, maker);
     if (index == -1)
@@ -2524,12 +2524,12 @@ static __forceinline void remove_unit_order(Class_0073ab3c *ai, int maker)
 // What finds the resources a miner starts at (src/ai.cpp)
 extern "C" int __stdcall FUN_005850f0(int unused, const int *x, const int *y);
 
-void Class_0073ab3c::FUN_00583fd0(Class_0072b6fc *vehicle, int a)
+void Class_0073ab3c::FUN_00583fd0(Class_0072b6fc *vehicle, Class_0073d150 *maker)
 {
     if (field_1c8 & 1)
         return;
     if (field_44->field_8->field_4c != 2) {
-        if (a)
+        if (maker)
             add_held(&field_d4, vehicle);
         return;
     }
@@ -2560,7 +2560,7 @@ void Class_0073ab3c::FUN_00583fd0(Class_0072b6fc *vehicle, int a)
             vehicle->FUN_005463a0_s346(command);
             release(command);
         }
-        index = order_of(this, a);
+        index = order_of(this, maker);
         if (index == -1)
             return;
         Class_0072c744 *building = numbered_by_call(field_44, field_30.field_4[index].field_14);
@@ -2568,7 +2568,7 @@ void Class_0073ab3c::FUN_00583fd0(Class_0072b6fc *vehicle, int a)
             send_to(vehicle, 0x1c, building);
     } else if ((vehicle->FUN_00404110() & 0x1c00101) == 0x1c00101) {
         add_held(&field_84, vehicle);
-        index = order_of(this, a);
+        index = order_of(this, maker);
         if (index == -1)
             return;
         Class_0072c744 *building = numbered_by_call(field_44, field_30.field_4[index].field_14);
@@ -2576,7 +2576,7 @@ void Class_0073ab3c::FUN_00583fd0(Class_0072b6fc *vehicle, int a)
             send_to(vehicle, 0x2d, building);
     } else if ((vehicle->FUN_00404110() & 0x10c00101) == 0x10c00101) {
         add_held(&field_5c, vehicle);
-        index = order_of(this, a);
+        index = order_of(this, maker);
         if (index == -1)
             return;
         Class_0072c744 *mine = 0;
@@ -2634,5 +2634,5 @@ void Class_0073ab3c::FUN_00583fd0(Class_0072b6fc *vehicle, int a)
             }
         }
     }
-    remove_unit_order(this, a);
+    remove_unit_order(this, maker);
 }

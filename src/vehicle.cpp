@@ -635,10 +635,10 @@ void Class_00732688::FUN_004b2de0(Type_004127b0 *position, BYTE *facing, int dow
     FUN_00535bb0(2);
 }
 
-void Class_00732688::FUN_004b3290(int a, int in)
+void Class_00732688::FUN_004b3290(Class_0073d150 *building, int in)
 {
     if (in)
-        FUN_00477690()->FUN_004cb670(this, 1, a);
+        FUN_00477690()->FUN_004cb670(this, 1, building);
 }
 
 // Put at a point as a player's, and its script told
