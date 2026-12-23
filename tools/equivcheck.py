@@ -950,6 +950,7 @@ class Difference:
     call: int = -1      # by then
     only: tuple[int, ...] = ()      # targets only one side calls, to run rather than stand in for
     soft: bool = False
+    uneven: list[int] = field(default_factory=list)     # targets one side calls more often
 
 
 def used(t: Trace, value: int) -> bool:
@@ -1802,6 +1803,9 @@ class Search:
             size = len(o.reads) + len(o.calls)
             if old is None or size < self.sizes[key]:
                 self.sizes[key] = size
+                if u is not None:
+                    n1, n2 = (Counter(c.target for c in x.calls) for x in (o, u))
+                    d.uneven = [t for t in n1 | n2 if n1[t] != n2[t]]
                 self.found[key] = (d, (old[1] if old else 0) + 1, inp)
             else:
                 self.found[key] = (old[0], old[1] + 1, old[2])
@@ -2303,6 +2307,11 @@ def settle(case: Case, s: Search, runs: int, notes: list[str]) -> Case | None:
             if n1[c.target] != n2[c.target] and can_run(c.target):
                 notes.append(f"runs {c.target:08x} itself: one side calls it more often")
                 return again(case.run_real | {c.target}, case.results, case.takes)
+        # the same as it was when it was found: what's learned since may have the input go another way now
+        for t in d.uneven:
+            if can_run(t):
+                notes.append(f"runs {t:08x} itself: one side called it more often")
+                return again(case.run_real | {t}, case.results, case.takes)
         if what in ("takes", "registers", "stack", "argument", "this", "fault", "calls"):
             for side, f in ((0, case.one.flow), (1, case.two.flow)):
                 for alt in f.other_takes[:4]:
