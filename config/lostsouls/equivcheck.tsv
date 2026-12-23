@@ -1253,3 +1253,7 @@
 004b6820	[[ecx+10]+98]	0,18,20,28	how it moves
 004ca030	[arg0+c]	152,153,154,155,156,157,158,159,15a,15b,15c,15d,15e,15f,160,161,162	the command
 004ca420	[ecx+114]	0,1,2	
+0067d3a0	[ecx+24]	61,72,63,6c	the side a paragraph's lines go to
+0067d3a0	[ecx+60]	2,1	its lines
+0067d3a0	[[ecx+5c]+8]	2,1	the first one's words
+0067d3a0	[[ecx+5c]+1c]	1,0	the second's

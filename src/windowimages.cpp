@@ -76,7 +76,7 @@ int Class_0073c8d0::FUN_00666320(Class_0073c8c0 *out, const RECT *rect, const RE
 // of the window's slot 13, all ones for none
 int Class_0073c8d0::FUN_006643a0(Class_0073c8bc *made, const Class_0073c8bc *of)
 {
-    const RECT &place = FUN_006676d0();
+    RECT place = FUN_006676d0();
     RECT at;
     at.left = at.top = at.right = at.bottom = 0;
     unsigned chosen = FUN_0049bd90_s13();
