@@ -120,7 +120,7 @@
 00664740	[00a60120]	@[00a5e42c],@[00a5e438],@[00a5e434]	the window that has the mouse
 00669400	[00763cf8]	0,1,2,3	the game's kind: below 4 there are views
 00669400	arg0	@[00788c20],@[00788c20],@[00788c24]	one of the levels
-00669400	arg0	@[00767aac],@[00767ab0],@[00767ab4]	one of the levels
+00669400	arg0	@[00788c20],@[00788c20],@[00788c24]	one of the levels
 00669400	[00a5e408]	0,0	no view yet
 00555040	LoadStringA()	5,c,0	the length of a string resource, what LoadStringA gives
 00555260	LoadStringA()	5,c,0	the length of a string resource, what LoadStringA gives
@@ -868,7 +868,7 @@
 00658680	[arg1+58]	0,1,5,ffffffff,ffffffff	who has the place
 00658680	[arg1+5c]	0,1,5,ffffffff,ffffffff	who has the place
 00658680	00650270()	1,1,0	the game's made
-0065c060	[[ecx+26c]+1c]	0,0,1	
+0065c060	[[ecx+26c]+1c]	0,1,2,3	how far they are
 004ca420	0070c020>arg0+0	0,1,2,ffffffff	how many are read
 004ca770	0070c020>arg0+0	0,1,2,ffffffff	how many are read
 004caa10	0070c020>arg0+0	0,1,2,ffffffff	how many are read
@@ -1078,7 +1078,7 @@
 00555260	[00716a40().out-1+8]	0	and good
 00555260	[00716a40().out0+4]	1	the stream, open after the name
 00555260	[00716a40().out0+8]	0	and good
-005555b0	[[00717cd0().out0+0]+8]	4,4,4,0	the bytes' length
+005555b0	[[00717cd0().out0+0]+8]	4,4,0	
 005555b0	[[00717cd0().out0+0]+0]	1,1,1,2	whether it is shared
 005555b0	[[00717cd0().out-1+0]+8]	4,4,4,0	the bytes' length
 005555b0	[[00717cd0().out-1+0]+0]	1,1,1,2	whether it is shared
@@ -1333,7 +1333,7 @@
 004b6820	[[arg0+0]+0]()	10101,10101,4040101,1	its kind
 004b6820	[[ecx+10]+98]	0,18,20,28	how it moves
 004ca030	[arg0+c]	152,153,154,155,156,157,158,159,15a,15b,15c,15d,15e,15f,160,161,162	the command
-004ca420	[ecx+114]	0	
+004ca420	[ecx+114]	0,1,2	
 004ca420	[ecx+114]	0,1,2	
 006313f0	arg1	1,2,14,100,202,113	the messages it answers
 006313f0	arg3	1b,0	Escape
@@ -1371,10 +1371,10 @@
 00631010	[00962060]	e,14	
 00631a60	[[[00497830>arg1+0]+c]+0]	0,1,2	a font's number
 006313f0	[[[00497830>arg1+0]+c]+0]	0,1,2	a font's number
-0067d3a0	[ecx+24]	61,72,63,6c	the side a paragraph's lines go to
-0067d3a0	[ecx+60]	2,1	its lines
-0067d3a0	[[ecx+5c]+8]	2,1	the first one's words
-0067d3a0	[[ecx+5c]+1c]	1,0	the second's
+0067d3a0	[ecx+24]	61,72,63,6c,61	the side its lines go to
+0067d3a0	[ecx+60]	1,2,3	its lines
+0067d3a0	[[ecx+5c]+8]	1,2,3,0	the first's words
+0067d3a0	[[ecx+5c]+1c]	2,1,0	the second's
 004529e0	004504d0>out arg1	0,1,2,3	which way it looks: a virtual call it hands it on to writes it
 00552340	run	007160c0	a text made its own, which leaves it alone where nobody shares it
 005555b0	[[00717cd0().out-1+0]+c]	41414141,41414141,41414141,41414141,417c415c	the bytes

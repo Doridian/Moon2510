@@ -6083,6 +6083,12 @@
 005c9be0	FUN_005be4d0	equiv	registers and order; frames-check: 125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 005cdcc0	UnloadOpenGL	match
 005cdce0	LoadOpenGL	match
+005dd1d0	FUN_005d1f70	equiv	registers and order; agrees, but
+005de060	FUN_005d2df0	equiv	registers and order; agrees, but
+005e1920	FUN_005d6220	equiv	registers and order; agrees, but
+005e3c60	FUN_005d85a0	equiv	registers and order; agrees, but
+005e3f60	FUN_005d88a0	equiv	registers and order; agrees, but
+005e43f0	FUN_005d8ba0	equiv	registers and order; agrees, but
 005f7870	FUN_005ec650	match
 005f78b0	FUN_005ec690	match
 005f7900	Class_0073ae20::FUN_005ec6e0	match
