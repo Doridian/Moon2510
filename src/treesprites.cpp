@@ -81,7 +81,7 @@ int Class_0073acf0::FUN_005c29c0(const Class_0072eabc *effect)
     field_414->FUN_005ed240(0, 0x1000);
 
     float part;
-    int frame = frame_of(this, effect->field_68, effect->field_6c, part);
+    int frame = frame_of(this, effect, part);
     float rest = rounded(1.0 - part);
     PICTURE;
 
@@ -106,7 +106,7 @@ void Class_0073acf0::FUN_005c52e0(const Class_0072eabc *effect)
     field_414->FUN_005ed240(0, 0x1000);
 
     float part;
-    int frame = frame_of(this, effect->field_68, effect->field_6c, part);
+    int frame = frame_of(this, effect, part);
     float rest = rounded(1.0 - part);
     PICTURE;
 
@@ -146,7 +146,7 @@ int Class_0073acf0::FUN_005c31a0(const Class_0072eabc *effect)
     field_414->FUN_005ed240(0, 0x1000);
 
     float part;
-    int frame = frame_of(this, effect->field_68, effect->field_6c, part);
+    int frame = frame_of(this, effect, part);
     float rest = rounded(1.0 - part);
     PICTURE;
 
@@ -226,7 +226,7 @@ int Class_0073acf0::FUN_005c3870(const Class_0072eabc *effect)
 {
     DAT_00751248 = 1.0f;
     float part;
-    int frame = frame_of(this, effect->field_68, effect->field_6c, part);
+    int frame = frame_of(this, effect, part);
     float rest = rounded(1.0 - part);
     field_414->FUN_005ed240(frame, 0x1000);
     if (field_3c0)
@@ -249,7 +249,7 @@ int Class_0073acf0::FUN_005c3c90(const Class_0072eabc *effect)
 {
     DAT_00751248 = 1.0f;
     float part;
-    int frame = frame_of(this, effect->field_68, effect->field_6c, part);
+    int frame = frame_of(this, effect, part);
     float rest = rounded(1.0 - part);
     field_414->FUN_005ed240(frame, 0x1000);
     if (field_3c0)

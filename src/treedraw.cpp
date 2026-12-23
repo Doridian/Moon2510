@@ -19,7 +19,7 @@ int Class_0073acf0::FUN_005c4070(const Type_00545c30 *puff)
     field_414->FUN_005ed240(0, 0x1000);
 
     float part;
-    int frame = frame_of(this, puff->field_c, puff->field_e, part);
+    int frame = frame_of(this, puff, part);
     float rest = rounded(1.0 - part);
     PICTURE;
 
@@ -88,7 +88,7 @@ int Class_0073acf0::FUN_005c48d0(const Type_00545c30 *puff)
     field_414->FUN_005ed240(0, 0x1000);
 
     float part;
-    int frame = frame_of(this, puff->field_c, puff->field_e, part);
+    int frame = frame_of(this, puff, part);
     float rest = rounded(1.0 - part);
     PICTURE;
 

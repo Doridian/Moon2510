@@ -3,25 +3,35 @@
 #ifndef E2150_TREEPICTURE_H
 #define E2150_TREEPICTURE_H
 
+#include "effects.h"
 #include "mesh.h"
+#include "objects.h"
 #include "renderer.h"
 #include "scene.h"
 #include "terrain.h"
 
 extern "C" DWORD DAT_00767a50;          // the time of day
 
-// Which picture it shows, and how far through them it is: with so many ticks
-// left of the whole, or by the clock
-static __forceinline int frame_of(const Class_0073acf0 *tree, int left, int whole, float &part)
+// The ticks what it's drawn for has, and has left
+static __forceinline int ticks(const Type_00545c30 *puff) { return puff->field_e; }
+static __forceinline int ticks_left(const Type_00545c30 *puff) { return puff->field_c; }
+static __forceinline int ticks(const Class_0072eabc *effect) { return effect->field_6c; }
+static __forceinline int ticks_left(const Class_0072eabc *effect) { return effect->field_68; }
+
+// Which picture it shows, and how far through them it is: by those ticks, or
+// by the clock, when there may be nothing it's drawn for
+template <class T>
+static __forceinline int frame_of(const Class_0073acf0 *tree, const T *drawn_for, float &part)
 {
     if (!tree->field_388) {
-        int done = whole - left;
+        int whole = ticks(drawn_for);
+        int done = whole - ticks_left(drawn_for);
         if (done == 0)
             done = 1;
         part = rounded((double)done / whole);
         return tree->field_37c * done / whole + tree->field_378;
     }
-    whole = tree->field_37c;
+    int whole = tree->field_37c;
     int done = DAT_00767a50 / tree->field_388 % (unsigned)whole;
     part = rounded((double)done / whole);
     return tree->field_378 + done;
