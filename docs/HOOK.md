@@ -2208,6 +2208,11 @@ to be text (a literal's end, an empty string some code scans). The inputs
 are steered: what was read before a branch nobody took is changed until the
 branch goes the other way.
 
+How many bytes a virtual call takes off the stack comes from the depths where
+paths meet and from the methods at that offset of the game's virtual tables
+(`config/classes.tsv`): none that takes another number is assumed as long as
+the function's own depths can be explained without.
+
 **What's compared.** The calls in order, each one's target, `this` and
 arguments; all memory outside the frame as it stands at each call and at the
 end; the result; the saved registers and the stack. The order of stores

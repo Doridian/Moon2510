@@ -261,10 +261,13 @@ class Flow:
 
     # --- the stack ------------------------------------------------------------
 
-    def solve(self, known: Callable[[Ins], int | None], chkstk: Callable[[Ins], bool]) -> None:
+    def solve(self, known: Callable[[Ins], int | None], chkstk: Callable[[Ins], bool],
+              methods: Callable[[int], frozenset[int]] = lambda disp: frozenset()) -> None:
         """Find what each call whose callee isn't known takes off the stack:
         the depths where paths meet, at a saved register's pop and at the
-        return must agree. known(call) gives what the known ones take."""
+        return must agree. known(call) gives what the known ones take,
+        methods(offset) what the methods at that offset of any virtual table
+        do: another number is the last to be tried."""
         if self.entry not in self.ins:
             return
         states: dict[int, State] = {}
@@ -352,7 +355,9 @@ class Flow:
                     break
             for s in self.succ.get(self.last(b), []):
                 work.append((s, State(depth, frame, saved, changed, max(0, pushed))))
-        self._settle(eqs, guess, room)
+        slots = {i.end: methods(i.ops[0].mem.disp) for i in self.ins.values()
+                 if i.name == "call" and i.end in guess and i.ops[0].type == x86.X86_OP_MEM and i.ops[0].mem.base}
+        self._settle(eqs, guess, room, slots)
         # one slot of a virtual table mostly is one method, or its overrides: what most
         # of the calls through it take is the better guess for the others
         by_slot: dict[int, list[int]] = {}
@@ -368,7 +373,7 @@ class Flow:
         if better != guess:
             first, others = self.takes, self.other_takes
             self.takes, self.other_takes = {}, []
-            self._settle(eqs, better, room)
+            self._settle(eqs, better, room, slots)
             if self.takes != first:
                 self.other_takes = [first, *self.other_takes]
             else:
@@ -377,7 +382,8 @@ class Flow:
             d = e.const - sum(c * self.takes.get(s, 0) for s, c in e.sites.items())
             self.arg_depth[(addr, oi)] = d
 
-    def _settle(self, eqs: list[Expr], guess: dict[int, int], room: dict[int, int]) -> None:
+    def _settle(self, eqs: list[Expr], guess: dict[int, int], room: dict[int, int],
+                slots: dict[int, frozenset[int]]) -> None:
         # each equation: const = sum(count * taken)
         rows: list[tuple[dict[int, int], int]] = []
         seen: set[tuple[tuple[tuple[int, int], ...], int]] = set()
@@ -416,7 +422,7 @@ class Flow:
                         group |= sites.keys()
                         grown = True
             left = [s for s in left if s not in group]
-            options.append(self._group(sorted(group), [r for r in rows if group & r[0].keys()], guess, room))
+            options.append(self._group(sorted(group), [r for r in rows if group & r[0].keys()], guess, room, slots))
         best = dict(done)
         for o in options:
             best.update(o[0])
@@ -427,12 +433,16 @@ class Flow:
 
     @staticmethod
     def _group(group: list[int], rows: list[tuple[dict[int, int], int]], guess: dict[int, int],
-               room: dict[int, int]) -> list[dict[int, int]]:
+               room: dict[int, int], slots: dict[int, frozenset[int]]) -> list[dict[int, int]]:
+        def far(s: int, n: int) -> int:
+            can = slots.get(s)
+            return abs(n - guess.get(s, 0)) + (1000 if can and n not in can else 0)
+
         ranges: list[list[int]] = []
         for s in group:
             g = guess.get(s, 0)
             top = min(64, max(g, room.get(s, 0)))
-            ranges.append(sorted(range(0, top + 4, 4), key=lambda n, g=g: (abs(n - g), n)))
+            ranges.append(sorted(range(0, top + 4, 4), key=lambda n, s=s: (far(s, n), n)))
         if not rows:
             return [dict(zip(group, (r[0] for r in ranges)))] \
                 + [{s: n} for s, r in zip(group, ranges) for n in r[1:3]]
@@ -440,6 +450,7 @@ class Flow:
         # depth first over the group, an equation checked once all its calls are set
         budget = [60000]
         value: dict[int, int] = {}
+        strict = True
         order = {s: k for k, s in enumerate(group)}
         ready: list[list[tuple[dict[int, int], int]]] = [[] for _ in group]
         for r in rows:
@@ -452,15 +463,22 @@ class Flow:
                 found.append((cost, dict(value)))
                 return
             for n in ranges[k]:
+                if strict and far(group[k], n) >= 1000:
+                    break
                 budget[0] -= 1
                 value[group[k]] = n
                 if all(sum(c * value[s] for s, c in sites.items()) == const for sites, const in ready[k]):
-                    go(k + 1, cost + abs(n - guess.get(group[k], 0)))
+                    go(k + 1, cost + far(group[k], n))
             value.pop(group[k], None)
 
-        go(0, 0)
-        if not found:
-            return [{s: guess.get(s, 0) for s in group}]
+        for strict in (True, False):    # the methods' own numbers alone, if they do
+            budget[0] = 60000
+            value.clear()
+            go(0, 0)
+            if found:
+                break
+        else:
+            return [{s: r[0] for s, r in zip(group, ranges)}]
         found.sort(key=lambda f: f[0])
         return [f[1] for f in found]
 

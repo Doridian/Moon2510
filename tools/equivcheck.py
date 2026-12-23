@@ -243,7 +243,7 @@ class Original:
             while self._cut_at_table(entry, f):
                 f = x86flow.Flow(self.read, entry, self.inside(entry))
             self._flows[entry] = f
-            f.solve(self.known, self.chkstk)
+            f.solve(self.known, self.chkstk, self.methods)
             self.declared(f)
         return f
 
@@ -282,6 +282,19 @@ class Original:
                 return self.takes_of_import.get(n) if n else self.takes_of_pointer.get(op.mem.disp & M32)
             return None
         return self.takes(t)
+
+    @functools.cache
+    def methods(self, disp: int) -> frozenset[int]:
+        """What the methods at this offset of the game's virtual tables take
+        off the stack (none if the offset is past every table)."""
+        out: set[int] = set()
+        if disp >= 0 and disp % 4 == 0:
+            for table, slots in vtables():
+                if disp // 4 < slots:
+                    n = self.takes(struct.unpack("<I", self.read(table + disp, 4))[0])
+                    if n is not None:
+                        out.add(n)
+        return frozenset(out)
 
     def chkstk(self, call: x86flow.Ins) -> bool:
         t = call.target()
@@ -616,6 +629,17 @@ def mangled(symbol: str) -> tuple[str, list[Width], str] | None:
         return result, [w for w, _ in mangled_args(s, at)], convention
     except (ValueError, IndexError):
         return None
+
+
+@functools.cache
+def vtables() -> list[tuple[int, int]]:
+    """(address, slots) of each class's virtual table (tools/classes.py)."""
+    try:
+        lines = (game.THIS.config / "classes.tsv").read_text().splitlines()
+    except OSError:
+        return []
+    rows = [line.split("\t") for line in lines if line and not line.startswith("#")]
+    return [(int(r[0], 16), int(r[3])) for r in rows[1:]]
 
 
 # Windows' own, whose sizes never change
@@ -1216,10 +1240,10 @@ class Case(Runner):
         real_flows = [o.flow(a) for a in real]
         real_code = [(a, o.read(a, o.end(a) - a)) for a in real]
         f1 = x86flow.Flow(o.read, self.addr, o.inside(self.addr))
-        f1.solve(o.known, o.chkstk)
+        f1.solve(o.known, o.chkstk, o.methods)
         lo, hi = next(t for t in self.ours.text if t[0] <= self.ours.entry < t[1])
         f2 = x86flow.Flow(self.ours.read, self.ours.entry, lambda a: lo <= a < hi)
-        f2.solve(self._known, o.chkstk)
+        f2.solve(self._known, o.chkstk, o.methods)
         for f, t in zip((f1, f2), self.takes):
             o.declared(f)
             f.takes.update(t)
@@ -1241,7 +1265,7 @@ class Case(Runner):
             if at != lo:
                 g = x86flow.Flow(self.ours.read, at, lambda a, at=at: any(x <= a < y for x, y in self.ours.text
                                                                        if x == at))
-                g.solve(self._known, o.chkstk)
+                g.solve(self._known, o.chkstk, o.methods)
                 helpers.append(g)
         self.two = Side("ours", self.layout, o.image, [*real_code, *self.ours.code], [f2, *real_flows, *helpers],
                         self.callee, self.ours.dword, o.writes, o.bounded, o.spares)
