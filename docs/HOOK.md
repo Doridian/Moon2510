@@ -1768,9 +1768,9 @@ OpenGL renderer's own was ours yet.
 Lost Souls' scenes are in `config/lostsouls/replay/scenes/`: marks, night,
 weather, effects, campaign and tutorial, 125 frames with the base's five
 (`MOON_GAME=lostsouls`; `build/lostsouls/frames/`). Its renderer lights the
-meshes with SSE functions when there's SSE, and those aren't written
-(docs/RENDERER.md), so `frames.py` plays it with `run.py start --no-sse`
-(`Processor\Katmai` 0), and `--sse` leaves them on. The menus are given their
+meshes with SSE functions when there's SSE, whose last bits are others
+(docs/RENDERER.md): `frames.py` plays it with `run.py start --no-sse`
+(`Processor\Katmai` 0), and `--sse` leaves them on, for both of what's compared. The menus are given their
 keys by the clock: with a hundred other programs at work a capture may not get
 through them, and says so; and one that got through at a second try can differ
 in the texture of the text at the bottom left, not in a pixel. Neither is a
@@ -1788,13 +1788,21 @@ them and the scene's own drawing ours (`src/scene.h` and the files that include
 it: the light, the objects gathered, their shadows, meshes, trees and marks),
 every call and pixel is still the original's.
 
+The scene beams shows what goes from one place to another: a builder's light on
+what it builds, the building's laser wall and an electrical cannon's flashes,
+by two orders of the harness's: 0xffee a beam between two units, 0xffed a shot,
+each by its entry in the parameters (`hook/scene.h`).
+
 What to do about a difference: `--hooks-off` with a seventh of our functions at
 a time, seven side by side, finds the one it comes from in four rounds. The
 rest was always rounding, the same four things: a value the original stores to
 a float and reads back (`rounded` in `src/terrain.h`), one it keeps in the FPU
 (a `double` here), the order a sum is made in, and which of two copies of a
 value, the stored one or the kept one, a later product takes. The original's
-`FST` against `FSTP` tells the last. equivcheck lets a last bit
+`FST` against `FSTP` tells the last. And VC6 adds up in its own order whatever
+the parentheses say, unless each addition is a statement (`added` in
+`src/terrain.h`), and works out `1 / 31.0f` when it compiles to a double where
+the original loads the float: such a number is written out. equivcheck lets a last bit
 pass ("agrees, but"), so only the frames show it.
 
 The FPU computes at 53 bits here: its control word is 0x027f in the thread that

@@ -21,7 +21,7 @@ functions under them, and compared (Lost Souls').
                                         video: what's said in a film read from its text, and put
                                         on it in as many lines as it needs (src/videopage.cpp)
                                         beams: the trees between two places, and the growing mesh:
-                                        every triangle, to a few bits (src/treebeams.cpp)
+                                        every triangle (src/treebeams.cpp)
 """
 from __future__ import annotations
 
