@@ -175,6 +175,7 @@
 005555b0	arg2	0,1,2,3,ffffffff	the kind
 005555b0	0070f390()	0,1	whether there is such a file
 005555b0	[[00717cd0().out0+0]+8]	4,4,0	
+004c3820	[[[[ecx+f4]+8]+88]+*]	0,0,0,0,0,0,0,1	a slot of the script it has or not
 004e81f0	[ecx+19c]	0,1,2	how many controls it closes, one by one
 004e81f0	[ecx+1b0]	0,1,2	how many controls it closes, one by one
 004e81f0	[ecx+1c4]	0,1,2	how many controls it closes, one by one
@@ -213,7 +214,6 @@
 00586510	[[ecx+34]+0]	@arg1	the first is this one
 00586510	[[[[004cbfe0()+0]+4]+*]+2f0]	@[[ecx+34]+14]	the building it names
 00586510	[[[[004cbfe0()+0]+4]+*]+fc]	9,1f,20,1
-004c3820	[[[[ecx+f4]+8]+88]+*]	0,0,0,0,0,0,0,1	a slot of the script it has or not
 004d46b0	[ecx+154]	0,1,2	how many tips it closes
 004d46b0	[ecx+168]	0,1
 004d46b0	[ecx+17c]	0,1
