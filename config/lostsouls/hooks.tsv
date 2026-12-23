@@ -2037,6 +2037,7 @@
 0049d040	Class_00732114::FUN_0049bc90	equiv	registers and order; agrees: 262 runs, 100%
 0049d120	Class_00730aec::FUN_004777a0	match
 0049d150	Class_00732114::FUN_0049bda0	equiv	the same work in other instructions (only there: ld ...; agrees: 299 of 299 runs, 100%
+0049d260	Class_00732114::FUN_0049bea0	equiv	registers and order; agrees: 350 runs, 100%
 0049d410	Class_00732114::FUN_0049c060	match
 0049d470	Class_00732114::FUN_0049c0d0	match
 0049d590	Class_00732114::FUN_0049c210	match

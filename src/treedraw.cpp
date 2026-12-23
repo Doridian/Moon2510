@@ -174,29 +174,32 @@ int Class_0073acf0::FUN_005c48d0(const Type_00545c30 *puff)
 
     // Its corners, along the node's x and y
     double x0 = SIZE(0), x1 = SIZE(2), y0 = SIZE(1), y1 = SIZE(3);
+    // Along its z, by a sum the original does too
+    float flat = rounded(0.0);
+    float flat_y = rounded(NODE(2, 1, flat)), flat_z = rounded(NODE(2, 2, flat));
     Type_005f12e0 corners[4];
     {
-        double x = NODE(0, 0, x0) + rounded(NODE(1, 0, y1)) + PLACE(0);
-        double y = rounded(NODE(0, 1, x0) + rounded(NODE(1, 1, y1)) + PLACE(1));
-        double z = (double)PLACE(2) + rounded(NODE(0, 2, x0)) + rounded(NODE(1, 2, y1));
+        double x = NODE(0, 0, x0) + rounded(NODE(1, 0, y1) + NODE(2, 0, flat)) + PLACE(0);
+        double y = rounded(NODE(0, 1, x0) + rounded(NODE(1, 1, y1) + flat_y) + PLACE(1));
+        double z = (double)PLACE(2) + rounded(NODE(0, 2, x0)) + rounded(NODE(1, 2, y1) + flat_z);
         ON_SCREEN(corners[0], x, y, z, rounded(z), rounded, rounded);
     }
     {
-        double x = (double)rounded(NODE(1, 0, y0)) + rounded(NODE(0, 0, x0)) + PLACE(0);
-        double y = NODE(1, 1, y0) + rounded(NODE(0, 1, x0)) + PLACE(1);
-        double z = (double)PLACE(2) + rounded(NODE(1, 2, y0)) + rounded(NODE(0, 2, x0));
+        double x = (double)rounded(NODE(1, 0, y0) + NODE(2, 0, flat)) + rounded(NODE(0, 0, x0)) + PLACE(0);
+        double y = NODE(1, 1, y0) + flat_y + rounded(NODE(0, 1, x0)) + PLACE(1);
+        double z = (double)PLACE(2) + rounded(NODE(1, 2, y0) + flat_z) + rounded(NODE(0, 2, x0));
         ON_SCREEN(corners[1], x, y, z, z, rounded, rounded);
     }
     {
-        double x = rounded(NODE(0, 0, x1) + rounded(NODE(1, 0, y1)) + PLACE(0));
-        double y = rounded(NODE(0, 1, x1) + rounded(NODE(1, 1, y1)) + PLACE(1));
-        double z = PLACE(2) + NODE(0, 2, x1) + rounded(NODE(1, 2, y1));
+        double x = rounded(NODE(0, 0, x1) + rounded(NODE(1, 0, y1) + NODE(2, 0, flat)) + PLACE(0));
+        double y = rounded(NODE(0, 1, x1) + rounded(NODE(1, 1, y1) + flat_y) + PLACE(1));
+        double z = PLACE(2) + NODE(0, 2, x1) + rounded(NODE(1, 2, y1) + flat_z);
         ON_SCREEN(corners[2], x, y, z, z, (double), (double));
     }
     {
-        double x = (double)rounded(NODE(0, 0, x1)) + rounded(NODE(1, 0, y0)) + PLACE(0);
-        double y = (double)rounded(NODE(0, 1, x1)) + rounded(NODE(1, 1, y0)) + PLACE(1);
-        double z = PLACE(2) + NODE(0, 2, x1) + rounded(NODE(1, 2, y0));
+        double x = (double)rounded(NODE(0, 0, x1)) + rounded(NODE(1, 0, y0) + NODE(2, 0, flat)) + PLACE(0);
+        double y = (double)rounded(NODE(0, 1, x1)) + rounded(NODE(1, 1, y0) + flat_y) + PLACE(1);
+        double z = PLACE(2) + NODE(0, 2, x1) + rounded(NODE(1, 2, y0) + flat_z);
         ON_SCREEN(corners[3], x, y, z, z, rounded, rounded);
     }
     draw_corners(this, corners, &color, left, top, right, bottom, fog);

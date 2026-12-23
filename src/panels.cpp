@@ -939,7 +939,7 @@ extern "C" int __stdcall FUN_00654da0(Class_0073b1bc *window, unsigned message, 
                     int result = 0;
                     int number;
                     if (answer == 6) {
-                        FUN_006958c0(-1);
+                        FUN_006958c0(0);
                         number = DAT_00767a68->FUN_0047e0a0()->field_1c;
                     } else {
                         if (DAT_00767aac[0] && DAT_00767aac[0]->field_20)
