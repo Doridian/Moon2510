@@ -139,12 +139,20 @@ extern "C" int __stdcall FUN_005d6480(Class_0073ae94 **meshes, const RECT *place
     return under_mouse;
 }
 
+// How far a place in the node is along one of the map's axes
+static __forceinline float on_map(int axis, float x, float y, float z)
+{
+    return z * DAT_009dccd0.field_0[2][axis] + y * DAT_009dccd0.field_0[1][axis]
+        + x * DAT_009dccd0.field_0[0][axis] + DAT_009dccd0.field_0[3][axis];
+}
+
 // Another, moved from the last and turned: whether the mouse is on it
 extern "C" int __stdcall FUN_005d6d60(Class_0073ae94 *mesh, float turn, float lean, float roll,
                                       float x, float y, float z)
 {
     push_matrix();
-    move(x, y, z);
+    for (int axis = 0; axis < 3; axis++)
+        DAT_009dccd0.field_0[3][axis] = on_map(axis, x, y, z);
     double direction = DAT_0073d12c * 0.5f + turn;
     double cosine = cos(direction), sine = sin(direction);
     double tilt_sine = sin(-lean);

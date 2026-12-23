@@ -40,7 +40,7 @@ import symbols  # noqa: E402
 import x86flow  # noqa: E402
 from emu import (  # noqa: E402
     ARGS, CELL, CODE, CODES, GLOBAL, HEAP, IMAGE, IMPORTS, ITSELF, LONG, M32, OURS, POINTER, REGS, RET, RETS, SLOT, SLOT_BASE, STUBS,
-    TOP, Callee, Hint, Hints, Image, Input, Kind, Key, Layout, Limit, Side, Trace, World, in_frame, mix)
+    TOP, Call, Callee, Hint, Hints, Image, Input, Kind, Key, Layout, Limit, Side, Trace, World, in_frame, mix)
 from emu import REG as REG_KEY  # noqa: E402
 from emu import REGISTERS  # noqa: E402
 from unicorn import x86_const as ux  # noqa: E402
@@ -950,6 +950,7 @@ class Difference:
     call: int = -1      # by then
     only: tuple[int, ...] = ()      # targets only one side calls, to run rather than stand in for
     soft: bool = False
+    uneven: list[int] = field(default_factory=list)     # targets one side calls more often
 
 
 def used(t: Trace, value: int) -> bool:
@@ -1332,11 +1333,22 @@ class Case(Runner):
         self.edx = conv in ("I",) or f1.reads_first(x86.X86_REG_EDX)
         self.layout.kinds[(REGS, 0)] = POINTER
         hints = load_hints().get(self.addr, Hints())
-        self.layout.hints, self.layout.outputs, self.layout.unread = hints.cells, hints.outputs, hints.unread
+        self.layout.hints = hints.cells
+        self.layout.outputs = {self._named(c): v for c, v in hints.outputs.items()}
+        self.layout.unread = {self._named(c): v for c, v in hints.unread.items()}
         self.layout.stub_names = self.orig.image.stub_names
         self.orig.image.hinted = {int(m.group(1), 16) & ~3 for h in self.layout.hints
                                   if (m := re.fullmatch(r"\\\[([0-9a-f]{8})\\\]", h.path.pattern))}
         self.total = (len(f1.leaders), len(f2.leaders))
+
+    def _named(self, callee: int | str) -> int:
+        """A hint's callee: its address, or an import's stub by its name."""
+        if isinstance(callee, int):
+            return callee
+        stub = next((a for a, n in self.orig.image.stub_names.items() if n == callee), None)
+        if stub is None:
+            raise CantRun(f"equivcheck.tsv names an import that isn't there: {callee}")
+        return stub
 
     def _known(self, call: x86flow.Ins) -> int | None:
         t = call.target()
@@ -1416,6 +1428,14 @@ class Case(Runner):
             return f"{v:08x} ({text[:50].decode()!r})"
         return f"{v:08x}"
 
+    def _this_as_argument(self, c: Call, d: Call) -> bool:
+        """Whether a virtual call may take the object as its first argument:
+        both sides push it, and a method at that slot doesn't read ecx."""
+        if c.target < CODES or not c.args or not d.args or not c.ecx == c.args[0] == d.args[0]:
+            return False
+        slot = self.layout.code_kinds[(c.target - CODES) // 16][1]
+        return any(self.orig.callee(m).ecx is False for m in self.orig.at_slot(slot))
+
     def compare(self, o: Trace, u: Trace, junk: list[Trace]) -> Difference | None:
         """The first thing the traces differ in, in the order they happened;
         one that may be nothing (soft) only if there's no other.
@@ -1469,10 +1489,8 @@ class Case(Runner):
                     self._object_of(c.target, c.args[0])
                 if not com and differs(c.ecx, d.ecx, [j.calls[k].ecx for j in junk]):
                     found = Difference("this", f"{c.target:x}", f"{n}: ecx is {self.shown(c.ecx)} in the original,"
-                                       f" {self.shown(d.ecx, True)} in ours", k, soft=self._plain_pointer(c.target) or
-                                       # the object is its first argument too, as a slot's that takes this there
-                                       bool(info.ecx is None and c.args and d.args and c.ecx == c.args[0] == d.args[0]
-                                            and self._object_of(c.target, c.args[0])))
+                                       f" {self.shown(d.ecx, True)} in ours", k, soft=self._plain_pointer(c.target)
+                                       or self._this_as_argument(c, d))
                     if not found.soft:
                         return found
                     maybe = maybe or found
@@ -1652,7 +1670,8 @@ def load_hints() -> dict[int, Hints]:
     search doesn't find its way by itself. One a line: the function's
     address, the cell's path as the reports print it (* for any hex digits),
     its values, comma-separated, and a note. Or, for the path, what a call
-    leaves somewhere: CALLEE>arg0+4, CALLEE>ecx+4, CALLEE>[address];
+    leaves somewhere: CALLEE>arg0+4, CALLEE>ecx+4, CALLEE>[address], an
+    import by its name;
     CALLEE>out arg0+4 where the callee doesn't read it first, so that what
     was there isn't compared. Or run, with callees' addresses for values: they
     run themselves, as with --real. What a virtual call returns is its pointer's path, [[ecx+0]+98](); an import's,
@@ -1672,9 +1691,9 @@ def load_hints() -> dict[int, Hints]:
             if path == "run":
                 of.run |= {int(v, 16) for v in values}
                 continue
-            m = re.fullmatch(r"([0-9a-f]{8})>(out )?(?:arg(\d+)|(ecx)|\[([0-9a-f]{8})\])(?:\+([0-9a-f]+))?", path)
+            m = re.fullmatch(r"([0-9a-f]{8}|[A-Z]\w+)>(out )?(?:arg(\d+)|(ecx)|\[([0-9a-f]{8})\])(?:\+([0-9a-f]+))?", path)
             if m:
-                callee = int(m.group(1), 16)
+                callee: int | str = m.group(1) if m.group(1)[0].isupper() else int(m.group(1), 16)
                 at = int(m.group(5) or "0", 16) + int(m.group(6) or "0", 16)
                 arg = None if m.group(5) else -1 if m.group(4) else int(m.group(3))
                 of.outputs.setdefault(callee, []).append((arg, at, [int(v, 16) for v in values]))
@@ -1796,6 +1815,9 @@ class Search:
             size = len(o.reads) + len(o.calls)
             if old is None or size < self.sizes[key]:
                 self.sizes[key] = size
+                if u is not None:
+                    n1, n2 = (Counter(c.target for c in x.calls) for x in (o, u))
+                    d.uneven = [t for t in n1 | n2 if n1[t] != n2[t]]
                 self.found[key] = (d, (old[1] if old else 0) + 1, inp)
             else:
                 self.found[key] = (old[0], old[1] + 1, old[2])
@@ -2297,6 +2319,11 @@ def settle(case: Case, s: Search, runs: int, notes: list[str]) -> Case | None:
             if n1[c.target] != n2[c.target] and can_run(c.target):
                 notes.append(f"runs {c.target:08x} itself: one side calls it more often")
                 return again(case.run_real | {c.target}, case.results, case.takes)
+        # the same as it was when it was found: what's learned since may have the input go another way now
+        for t in d.uneven:
+            if can_run(t):
+                notes.append(f"runs {t:08x} itself: one side called it more often")
+                return again(case.run_real | {t}, case.results, case.takes)
         if what in ("takes", "registers", "stack", "argument", "this", "fault", "calls"):
             for side, f in ((0, case.one.flow), (1, case.two.flow)):
                 for alt in f.other_takes[:4]:

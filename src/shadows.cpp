@@ -45,7 +45,8 @@ struct Corners {
         float top_x = rounded(NODE(1, 0, top));
         double top_y = NODE(1, 1, top);
         x[2] = rounded(NODE(1, 0, top) + right_x + PLACE(0));
-        y[2] = rounded(right_y + top_y + PLACE(1));
+        double right_top = right_y + top_y;
+        y[2] = rounded(right_top + PLACE(1));
         x[3] = rounded((double)top_x + left_x + PLACE(0));
         y[3] = rounded(top_y + left_y + PLACE(1));
     }

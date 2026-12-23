@@ -2,16 +2,9 @@
 // frame says, what's on its spots with them, and its spot lights' beams.
 #include <windows.h>
 #include <math.h>
-#include "mesh.h"
-#include "renderer.h"
 #include "scene.h"
-#include "terrain.h"
-#include "unit.h"
-#include "view.h"
 
-extern "C" int DAT_009dcd9c;            // what a unit's slot 41 gives: another angle
 extern "C" int DAT_009dcfe4;            // the frame, which is the clock the textures move by
-extern "C" int DAT_009dd098;            // an image drawn over all that has one's place, or 0
 extern "C" int DAT_009dd088;            // whether a triangle's corners have a colour each
 
 extern "C" Class_0073ae70 *DAT_009dc4f8;    // the snow over the meshes
@@ -25,22 +18,23 @@ extern "C" float DAT_00750e50;          // how bright a beam is,
 extern "C" float DAT_00750e58;          // and a flare
 extern "C" float DAT_00751248;          // how bright textures that aren't lit are
 
+// A place in a node, on the map
+#define TO_MAP(axis, x, y, z)                                                   \
+    ((z) * DAT_009dccd0.field_0[2][axis] + (y) * DAT_009dccd0.field_0[1][axis]  \
+     + (x) * DAT_009dccd0.field_0[0][axis] + DAT_009dccd0.field_0[3][axis])
+
+// The node moved, in its own axes
+static __forceinline void move(float x, float y, float z)
+{
+    DAT_009dccd0.field_0[3][0] = TO_MAP(0, x, y, z);
+    DAT_009dccd0.field_0[3][1] = TO_MAP(1, x, y, z);
+    DAT_009dccd0.field_0[3][2] = TO_MAP(2, x, y, z);
+}
+
 // An animation's current frame
 static __forceinline unsigned frame_of(const Class_0073ae94 *mesh, int animation)
 {
     return mesh->field_18 >> (24 - animation * 8) & 0xff;
-}
-
-// The node made a part's: put at a place in the one kept last, and turned as
-// the part is
-static __forceinline void turn_to(const Class_00730aec *part)
-{
-    DAT_009dcd80 = (BYTE)(part->field_2a + 0x40);
-    DAT_009dcd98 = 0;
-    // From the tables, 256 a turn
-    float sine = DAT_00a69d00[DAT_009dcd80], cosine = DAT_00a69900[DAT_009dcd80];
-    rotation(DAT_009dccd0, DAT_00a69d00[0], DAT_00a69900[0], sine, cosine, DAT_00a69d00[0],
-             DAT_00a69900[0], -((double)DAT_00a69d00[0] * cosine), (double)DAT_00a69d00[0] * sine);
 }
 
 unsigned __stdcall Class_0073af5c::FUN_00604410(Class_00730aec *object)

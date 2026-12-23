@@ -670,3 +670,27 @@ extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show)
     CoUninitialize();
     return 0;
 }
+
+// --- one of them at a time ----------------------------------------------------------------
+
+#ifndef PORT
+extern "C" const char LSDAT_0075ed84[]; // the mutex's name
+extern "C" HANDLE LSDAT_0077ae20;       // the mutex
+
+extern "C" void LS_0040b840()
+{
+    CloseHandle(LSDAT_0077ae20);
+}
+
+// As the program starts: it ends if another of it is running. The port lets
+// more than one run
+extern "C" void LS_0040b800()
+{
+    LSDAT_0077ae20 = CreateMutexA(0, TRUE, LSDAT_0075ed84);
+    if (!LSDAT_0077ae20 || GetLastError() == ERROR_ALREADY_EXISTS)
+        exit(0);
+    atexit(LS_0040b840);
+}
+#else
+extern "C" void LS_0040b800() {}
+#endif

@@ -45,7 +45,8 @@ with fake natives that answer small numbers from a seed and the calls
 before, so that comparisons go both ways, and compares the natives
 called, with what (a string or a variable's address by its offset), the
 answer and the variables after, for each of a few seeds. A division that
-faults faults both ways.
+faults faults both ways. The port's own machine for the scripts' code
+(port/runtime/eco_machine.h) plays the same beside them.
 
 The C is made from the player's own files and stays out of the repository
 like them: it goes to build/eco/ (ignored). eco.h, which declares what
@@ -676,6 +677,7 @@ def test_files(t: Translator, d: Path, seeds: int) -> None:
         f"#define CODE_SIZE {len(s.code)}\n#define STRINGS_SIZE {len(s.strings)}\n"
         f"#define VARIABLES {s.header}\n#define SEEDS {seeds}\n"
         f"static const int32_t NATIVE_ARGS[{count}] = {{{', '.join(map(str, nargs))}}};\n"
+        f"static const EcoLink LINKS[] = {{{''.join(f'{{{o}, {i}}}, ' for o, i in s.native_relocs)}{{0, 0}}}};\n"
         f"static const struct entry ENTRIES[] = {{\n    {(',' + chr(10) + '    ').join(entries)}\n}};\n")
     (d / "translated.c").write_text(translated)
 
@@ -726,8 +728,8 @@ def cmd_test(args: argparse.Namespace) -> None:
                 failed += 1
                 print(f"eco_c: {name}: {text}", file=sys.stderr)
     if failed:
-        raise SystemExit(f"eco_c: {failed} of {len(jobs)} scripts differ from their translation")
-    print(f"eco_c: all {len(jobs)} scripts' translations do as the original's code: "
+        raise SystemExit(f"eco_c: {failed} of {len(jobs)} scripts differ")
+    print(f"eco_c: all {len(jobs)} scripts' translations, and the port's machine, do as the original's code: "
           f"{runs} runs, {calls} native calls compared, {hit} of {blocks} blocks reached "
           f"({100 * hit / max(blocks, 1):.1f}%)")
 
