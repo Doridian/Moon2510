@@ -132,21 +132,21 @@ extern "C" void __stdcall FUN_004b8d40(int race);
 extern "C" int FUN_0040b030();
 extern "C" void __stdcall FUN_0056c120(int a);
 extern "C" void FUN_005ff7e0();         // a picture of the screen saved
-extern "C" int __stdcall FUN_006687c0(int key, int keys);
-extern "C" int __stdcall FUN_006688a0(int key, int keys);
-extern "C" int __stdcall FUN_00668340(int x, int y, int keys);
-extern "C" int __stdcall FUN_00668400(int x, int y, int keys);
-extern "C" int __stdcall FUN_006684c0(int x, int y, int keys);
-extern "C" int __stdcall FUN_00668580(int x, int y, int keys);
-extern "C" int __stdcall FUN_00668640(int x, int y, int keys);
-extern "C" int __stdcall FUN_00668700(int x, int y, int keys);
-extern "C" int __stdcall LS_0067ba20(int x, int y, int keys);
-extern "C" int __stdcall LS_0067bad0(int x, int y, int keys);
-extern "C" int __stdcall LS_0067bce0(int x, int y, int keys);
-extern "C" int __stdcall LS_0067bd90(int x, int y, int keys);
-extern "C" int __stdcall LS_0067be40(int x, int y, int keys);
-extern "C" int __stdcall LS_0067bef0(int x, int y, int keys);
-extern "C" int __stdcall LS_0067b6a0(int x, int y, int turned, int keys);
+extern "C" int __stdcall FUN_006687c0(int key, BYTE keys);
+extern "C" int __stdcall FUN_006688a0(int key, BYTE keys);
+extern "C" int __stdcall FUN_00668340(int x, int y, BYTE keys);
+extern "C" int __stdcall FUN_00668400(int x, int y, BYTE keys);
+extern "C" int __stdcall FUN_006684c0(int x, int y, BYTE keys);
+extern "C" int __stdcall FUN_00668580(int x, int y, BYTE keys);
+extern "C" int __stdcall FUN_00668640(int x, int y, BYTE keys);
+extern "C" int __stdcall FUN_00668700(int x, int y, BYTE keys);
+extern "C" int __stdcall LS_0067ba20(int x, int y, BYTE keys);
+extern "C" int __stdcall LS_0067bad0(int x, int y, BYTE keys);
+extern "C" int __stdcall LS_0067bce0(int x, int y, BYTE keys);
+extern "C" int __stdcall LS_0067bd90(int x, int y, BYTE keys);
+extern "C" int __stdcall LS_0067be40(int x, int y, BYTE keys);
+extern "C" int __stdcall LS_0067bef0(int x, int y, BYTE keys);
+extern "C" int __stdcall LS_0067b6a0(int x, int y, int turned, BYTE keys);
 extern "C" WORD DAT_00a3d190;           // the players a line for the others goes to, a bit each
 extern "C" LSType_00715ff0 DAT_00a3d194;    // whom they are, before the line: a static, its bit
 extern "C" BYTE DAT_00a3d198;           // and its destructor
@@ -2075,7 +2075,7 @@ struct LSType_00667b70 {
     int field_8;
 };
 
-extern "C" int __stdcall FUN_006570d0(unsigned message, const LSType_00667b70 *event, int keys)
+extern "C" int __stdcall FUN_006570d0(unsigned message, const LSType_00667b70 *event, BYTE keys)
 {
     if (!(~DAT_00752078.bits & 0x800000))
         return 0;
