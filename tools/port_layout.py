@@ -121,7 +121,7 @@ def trees(objects: dict[Path, list[str]], classes: list[str]) -> dict[Path, dict
 
 
 def inside_gdb() -> None:
-    import gdb  # ty: ignore[unresolved-import]
+    import gdb  # ty: ignore[import-not-found]
     made: dict[str, list[Any]] = {}
 
     def tree(t: Any) -> list[Any]:
