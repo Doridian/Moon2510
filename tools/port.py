@@ -81,6 +81,13 @@ def freetype_flags(source: Path) -> list[str]:
     return asked.stdout.split()
 
 
+def replaced() -> set[str]:
+    """The files left out at any width, whether they compile or not."""
+    rows = (line.split("\t") for line in (PORT / "blocked.tsv").read_text().splitlines()
+            if line and not line.startswith("#"))
+    return {r[0] for r in rows if r[1] == "all"}
+
+
 def blocked(bits: int) -> dict[str, str]:
     """{file: cause} for the files known not to compile."""
     rows = (line.split("\t") for line in (PORT / "blocked.tsv").read_text().splitlines()
@@ -143,7 +150,7 @@ def cmd_compile(args: argparse.Namespace) -> int:
     for d in done:
         for where, name in re.findall(r"^(\S+): warning: .*\[(-W[\w+-]+)=?\]?$", d.output, re.M):
             warnings.setdefault(name, set()).add(where)
-        if d.good and d.source.name in known:
+        if d.good and d.source.name in known and d.source.name not in replaced():
             print(f"port: {d.source.name} compiles: take it out of port/blocked.tsv")
             bad += 1
         elif not d.good and d.source.name not in known:
@@ -153,7 +160,7 @@ def cmd_compile(args: argparse.Namespace) -> int:
     for name, places in sorted(warnings.items(), key=lambda w: -len(w[1])):
         print(f"{len(places):6d} {name}")
     print(f"port: {args.cxx} -m{args.bits}: {sum(d.good for d in done)} of {len(done)} files compile, "
-          f"{len(known)} known not to")
+          f"{len(known)} left out")
     return bad > 0
 
 
