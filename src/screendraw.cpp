@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "film.h"
 #include "game.h"
 #include "globals.h"
 #include "array.h"
@@ -15,23 +16,6 @@
 #include "screen.h"
 #include "string.h"
 #include "window.h"
-
-// A film shown on a texture, by DirectShow: its interfaces and its pictures
-class Type_006790b0 {
-public:
-    int FUN_00678880() const { return field_0 != 0; }   // whether one is shown
-    void FUN_00678e90();                // its next picture drawn
-    void FUN_006790b0();                // let go of
-
-    IUnknown *field_0;
-    IUnknown *field_4;
-    IUnknown *field_8;
-    IUnknown *field_c;
-    IUnknown *field_10;
-    Class_0073ae70 *field_14;
-    Class_0073ae70 *field_18;
-};
-extern "C" Type_006790b0 DAT_009db808;
 
 extern "C" int __stdcall FUN_005fdcf0(int device, HWND window);     // the backend started,
 extern "C" void __stdcall FUN_005feb00(int window);                 // and let go of

@@ -105,12 +105,12 @@ extern "C" void FUN_005cff70()
 
     // Where the sun is, going round once a day: x and y, and z from them
     double angle = DAT_009db894 * (2 * PI_DOUBLE / DAY);
-    float x = (float)sin(angle);
+    float x = rounded(sin(angle));
     double y = -cos(angle) * DAT_00a69d00[DAT_007501a8];
-    float y_square = (float)(y * y);
-    float x_square = x * x;
+    float y_square = rounded(y * y);
+    float x_square = rounded((double)x * x);
     double square = (double)x * x + y_square;
-    float across = (float)square;
+    float across = rounded(square);
     double z = square < 1.0f ? sqrt(1.0f - square) : 0.0f;
     double scale = 1.0f / sqrt(z * z + x_square + y_square);
     DAT_009dd048.field_0[0] = (float)(x * scale);

@@ -360,6 +360,7 @@ DWORD GetCurrentThreadId();
 void Sleep(DWORD milliseconds);
 DWORD GetTickCount();
 DWORD GetLastError();
+void WINAPI OutputDebugStringA(LPCSTR text);
 void GetLocalTime(SYSTEMTIME *);
 void GetSystemTime(SYSTEMTIME *);
 BOOL SystemTimeToFileTime(const SYSTEMTIME *, FILETIME *);
