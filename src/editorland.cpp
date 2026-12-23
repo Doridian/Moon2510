@@ -572,10 +572,11 @@ extern "C" void FUN_006b6130()
         DAT_00a3fa4c[i] = i;
         for (int j = 0; j < 2; j++)
             DAT_00a3ea3c[i][j] = (land_random() % 512 - 256) * (1.0f / 256);
-        float length = (float)sqrt(DAT_00a3ea3c[i][0] * DAT_00a3ea3c[i][0]
-                                   + DAT_00a3ea3c[i][1] * DAT_00a3ea3c[i][1]);
-        DAT_00a3ea3c[i][0] /= length;
-        DAT_00a3ea3c[i][1] /= length;
+        // (Lost Souls multiplies by the reciprocal, the first game divided twice: other last bits)
+        float shorter = 1.0f / (float)sqrt(DAT_00a3ea3c[i][0] * DAT_00a3ea3c[i][0]
+                                           + DAT_00a3ea3c[i][1] * DAT_00a3ea3c[i][1]);
+        DAT_00a3ea3c[i][0] = shorter * DAT_00a3ea3c[i][0];
+        DAT_00a3ea3c[i][1] = shorter * DAT_00a3ea3c[i][1];
     }
     while (--i) {
         int number = DAT_00a3fa4c[i];
