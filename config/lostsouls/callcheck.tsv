@@ -145,3 +145,5 @@
 0070ff60	slot 0x0	the exits are written out at each place there, joined in ours; the maps' and texts' functions in line on one side or the other (index-check runs both)
 007147c0	slot 0x0	the entry's destructor in line there, 004088f0 in ours
 007152e0	00735d24	an array's release joined with the object's own delete in ours
+00718a60	unread	read by games: whole, beside the original; it ends with the call of exit()
+00719060	unread	the same six instructions; the map has no function there, so no size

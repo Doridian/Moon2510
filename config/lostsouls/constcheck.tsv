@@ -1,7 +1,10 @@
 # What tools/constcheck.py lists and is right: the compilers' doing. True of the code as it was then.
 # address	item	why
+00408f50	told:?=d2	read by games: the 210 keys gone through, their end by number in ours and by address there
 0040e130	bits:+d8&3	equivcheck agrees, every block run
 0040ede0	bits:+28&e000	read: the original has the loop twice, by day and by night
+0041a0d0	field:+180	read by games: the footprint's 16 heights by the four facings, the same places from other starts
+0041a0d0	field:+194	read by games: the footprint's 16 heights by the four facings, the same places from other starts
 0041e5c0	bits:?&e0	equivcheck agrees, every block run
 00420910	told:+28<2001	read: the layer by a comparison, there by a shift
 00424350	told:+fc=10	read: 0x10 is in a register there
@@ -34,6 +37,8 @@
 00486910	told:+fc=8	equivcheck agrees, every block run
 00486910	told:009fdadc<3	equivcheck agrees, every block run
 004879a0	told:009fdadc<3	equivcheck agrees, every block run
+004891d0	told:009fdadc<3	read by games: the current view asked for by an inline function, two of its tests joined in ours
+00489400	told:009fdadc<3	read by games: the current view asked for by an inline function, two of its tests joined in ours
 0048cb30	told:009fdadc<3	equivcheck agrees, every block run
 0048ccb0	told:009fdadc<3	equivcheck agrees, every block run
 0048d450	bits:00771050&10	read: an end or an inline test that the original has twice, ours once
@@ -48,11 +53,15 @@
 004a8be0	bits:+4&1000	read: an end or an inline test that the original has twice, ours once
 004a8be0	bits:+4&20000	read: an end or an inline test that the original has twice, ours once
 004a9f20	bits:+158&f0000	read: an end or an inline test that the original has twice, ours once
+004aa400	bits:008fda80&f	read by games: the ground of a tile by an inline function, its tests joined in ours
+004aa400	told:008fda80=3	read by games: the ground of a tile by an inline function, its tests joined in ours
 004ad940	bits:+158&f0000	read: an end or an inline test that the original has twice, ours once
 004adf70	told:+98=3	read: kind != 3, once more there; the same source
 004b21e0	told:+158<800000	read by calls: an angle with its low bits cleared against 0x80, there shifted by 4 against 8
 004ba560	bits:+18&1	equivcheck agrees, every block run
 004bae60	told:?=524150	equivcheck agrees, every block run
+004bf480	field:+180	read by games: the footprint's 16 heights by the four facings, the same places from other starts
+004c0570	told:+28<c00000	read by games: the facing's switch by comparisons in ours, by a table of jumps there
 004c1090	bits:008fda80&10	read by calls: whole, beside the original
 004c1090	bits:008fda80&20	read by calls: whole, beside the original
 004c1090	bits:008fda80&40	read by calls: whole, beside the original
@@ -69,6 +78,7 @@
 004da670	told:0077ade0<6	equivcheck agrees, every block run
 004e4100	bits:00764f3c&ffff0000	equivcheck agrees, every block run
 004e4340	field:+14	equivcheck agrees, every block run
+004e9930	bits:?&9000000c	read by games: a label's style by one test in all three places, 0x9080000c or 0x9000000c
 0050a170	bits:+64&ffff0000	equivcheck agrees, every block run
 0052a2d0	bits:+3b8&ffff0000	read: an identifier's upper half, kept as it is
 0052dc70	global:007463d4	read: an array's table, put into a copy on the stack
@@ -83,6 +93,8 @@
 00530a10	told:+f8=33	equivcheck agrees, every block run
 00530a10	told:+f8=34	equivcheck agrees, every block run
 0053a1f0	told:+98=10	read by calls: the kind of ground after a shift there (1, 2), masked in ours
+00540c00	told:+c<25	read by games: the orders' numbers, the switch's comparisons otherwise
+00548200	told:+50<2	read by games: the kind 2's height asked for at two ends, joined in ours
 00550ae0	told:+98=20	read: an end or an inline test that the original has twice, ours once
 00550ae0	told:+98=28	read: an end or an inline test that the original has twice, ours once
 00551be0	told:+100=1d	read: a switch counted down from 0x1b, all three cases there
@@ -96,6 +108,7 @@
 00571a50	bits:00775ea8&fff80000	read: the original keeps a sign's correction after a remainder of a random number that can't be negative
 00571a50	bits:00775ea8&fffc0000	read: the original keeps a sign's correction after a remainder of a random number that can't be negative
 0057bfc0	bits:+1c4&8	equivcheck agrees, every block run
+0057e620	bits:+70&1	read by games: a start's flag asked for x and for y, one test in ours
 00582330	bits:00775ea8&fff80000	read: the original keeps a sign's correction after a remainder of a random number that can't be negative
 005faec0	bits:+4&3	equivcheck agrees, every block run
 00600130	bits:00839280&1fff	the dword's high half masked here, its second word there, and tests written out more often there; equivcheck agrees, 96% of the blocks
@@ -159,12 +172,33 @@
 00688280	field:+34	read by calls: the channel by a pointer in ours, by its place in the array there
 0068b970	told:?=4b5057	the pack's mark compared as the same dword, 4b5057, from another slot; equivcheck agrees, 95%
 006a39d0	global:00989680	read: only 10,000,000, a number that looks like an address
+006aec40	global:00751158	read by games: the array's own table put in inline in ours, by its constructor there
+006b4290	bits:+1c&f	read by games: the machine's number read once more there, where number_of's two ends aren't joined; one of ours after the step back
+006b4290	bits:+8&f	read by games: the machine's number read once more there, where number_of's two ends aren't joined; one of ours after the step back
 006b5600	told:00a6186c<2	equivcheck agrees, every block run
+006b5b50	told:00a6186c<2	read: at most 1 in ours, less than 2 there
 006be910	bits:00a89a44&100000	equivcheck agrees, every block run
+006cd210	bits:00775eb4&fe000000	read by games: the remainder of a random number that can't be negative; the second half's copy goes by another end
+006cd210	bits:00775eb4&ff000000	read by games: the remainder of a random number that can't be negative; the second half's copy goes by another end
+006cd210	field:+800	read by games: the remainder of a random number that can't be negative; the second half's copy goes by another end
+006cd210	field:+804	read by games: the remainder of a random number that can't be negative; the second half's copy goes by another end
+006cd210	global:00a62268	read by games: the remainder of a random number that can't be negative; the second half's copy goes by another end
 006e52c0	field:+124	equivcheck agrees, every block run
 006e52c0	field:+138	equivcheck agrees, every block run
 006e6a20	told:?=4f4345	read by mvui: whole, beside the original
+00705b30	told:?=4e414c	read: the same test, in the frame there, of a register in ours
 00707160	global:007463d4	equivcheck agrees, every block run
 0070aa70	global:00a89dbc	the clock's rate exactly, by another way (hooks.tsv)
 0070aa70	told:?=7fffffff	the clock's rate exactly, by another way (hooks.tsv)
+0070c190	bits:+4&3	read by games: whether it's open, asked at the loop's start and end; one test in ours
+00713b80	global:007463d4	read by games: the base's table put into the array of names as it ends, on the stack
+00716140	told:+8<100640000	read by games: the same values of a conversion, compared in another order, the character kept in another parameter's place
+00716140	told:+8<740000	read by games: the same values of a conversion, compared in another order, the character kept in another parameter's place
+00716140	told:+8=430000	read by games: the same values of a conversion, compared in another order, the character kept in another parameter's place
+00716140	told:+8=530000	read by games: the same values of a conversion, compared in another order, the character kept in another parameter's place
+00716140	told:+8=630000	read by games: the same values of a conversion, compared in another order, the character kept in another parameter's place
+00716140	told:+c<100640000	read by games: the same values of a conversion, compared in another order, the character kept in another parameter's place
+00716140	told:+c<740000	read by games: the same values of a conversion, compared in another order, the character kept in another parameter's place
+00716140	told:+c=630000	read by games: the same values of a conversion, compared in another order, the character kept in another parameter's place
+00718a60	global:00776274	read by games: the last id's address there, the first's in ours; the names' numbers go with it
 00719060	global:00a8d148	equivcheck agrees, every block run

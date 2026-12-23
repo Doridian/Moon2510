@@ -9,6 +9,7 @@
 00472200	lost	00476a70	the element's assignment, inline in ours
 00482920	lost	00496e10	the list's walk, inline in ours
 00482920	lost	004976a0	the list's walk, inline in ours
+0049faa0	zero	+0xaa	read by games: angle_of's eight cases, the same tests; the y difference is followed through one register only
 004a5d10	zero	this	the object's test and a distance's meet under one name; the same tests
 004b3bc0	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
 004b6110	zero	+0x8	a list's count, never below 0
@@ -28,13 +29,25 @@
 005059a0	slot	[0xc]	the references are let go of inline, by a function in ours
 0050ecf0	slot	[0xc4]	inline in ours; the original calls 0050eb10, which calls it
 0050ecf0	slot	[0xcc]	inline in ours; the original calls 0050eb10, which calls it
+005184c0	slot	[0x14]	the references are let go of inline, by a function in ours
+005184c0	slot	[0xc]	the references are let go of inline, by a function in ours
 00526220	lost	00498990	an array's SetSize, inline in ours
+0052a2d0	slot	[0x228]	read by games: an array's comparison, called by the owner's place in ours, by the array's own there
+0052a2d0	slot	[0x240]	read by games: an array's comparison, called by the owner's place in ours, by the array's own there
+0052a2d0	slot	[0x258]	read by games: an array's comparison, called by the owner's place in ours, by the array's own there
+0052afc0	slot	[0x20]	read by games: an array's comparison, called by the owner's place in ours, by the array's own there
+0052b360	slot	[0x14]	read by games: an array's comparison, called by the owner's place in one, by the array's own in the other
+0052b360	slot	[0x1c8]	read by games: an array's comparison, called by the owner's place in one, by the array's own in the other
+0052b360	slot	[0x1e0]	read by games: an array's comparison, called by the owner's place in one, by the array's own in the other
+0055f890	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
 005682f0	jump	arg0x14	the route's steps, 0 to 19, counted down in the original and up in ours
 0056a110	slot	[0x0]	the references are let go of by a function in the original, inline in ours
 0056a110	slot	[0x14]	the references are let go of by a function in the original, inline in ours
 0056a110	slot	[0xc]	the references are let go of by a function in the original, inline in ours
+00581020	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
 00583a90	slot	[0x14]	the references are let go of inline, by a function in ours
 00583a90	slot	[0xc]	the references are let go of inline, by a function in ours
+00585370	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
 006259e0	slot	[0x8]	two textures let go of inline where the array shrinks, by the function for it in ours
 00635460	slot	[0xc4]	0x635430 inline, ours calls it
 006357d0	lost	00497830	an array's SetSize, inline in ours
@@ -56,4 +69,6 @@
 0070aa70	lost	00735fc0	the clock's rate: a fix of ours (docs/HOOK.md)
 0070dc80	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
 0070f390	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
+00713b80	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
 007147c0	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
+00718a60	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
