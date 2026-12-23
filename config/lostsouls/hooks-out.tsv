@@ -1,6 +1,4 @@
 # Functions of ours kept out of config/lostsouls/hooks.tsv for now (tools/hooktable.py).
 # Columns: name	why
-FUN_005f24d0	for the frames comparison to decide: read, every block the same, and equal with small exact floats (843 runs, 91%); colours differ in the last bits
 Class_00733da8::FUN_004ec680	with more values tried (wr3's equivcheck.py) 3 of 2,708 runs go another way at its fifth call
-FUN_005f3510	only the frames speak for it: the last bit of a vertex's place
-Class_00730f90::FUN_004814f0	wrong: lacks Lost Souls' test of a flag that skips objects
+FUN_005d7ed0	the test pictures: nothing has checked it

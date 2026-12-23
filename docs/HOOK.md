@@ -1783,6 +1783,11 @@ from outside) among them. `config/lostsouls/proven.tsv` has those that are in
 the table by this (`frames-check`): it's no proof of what the scenes don't
 reach.
 
+Two scenes more, bars and site, show the units' bars: 140 frames in all. With
+them and the scene's own drawing ours (`src/scene.h` and the files that include
+it: the light, the objects gathered, their shadows, meshes, trees and marks),
+every call and pixel is still the original's.
+
 What to do about a difference: `--hooks-off` with a seventh of our functions at
 a time, seven side by side, finds the one it comes from in four rounds. The
 rest was always rounding, the same four things: a value the original stores to
@@ -2228,6 +2233,11 @@ int it's unsigned), so look at the field's or parameter's type first.
 What was read and is right goes into `config/tellcheck.tsv` (Lost Souls':
 `config/lostsouls/tellcheck.tsv`) with why, and isn't listed again.
 
+`make consts-check` (`tools/constcheck.py`) does the same for the constants:
+the fields, the bits of a field, what a field is compared with and the
+variables that only one side has, or the original more often. What was read
+goes into `config/constcheck.tsv` or `config/lostsouls/constcheck.tsv`.
+
 Its silence proves little. Of 95 errors planted in our own `equiv` functions, a
 random few of each of fourteen kinds, it lists 17 by itself and 32 with
 `ALL=1`: every wrong string (8 of 8), 7 of the 24 wrong signs and widths, but
@@ -2373,6 +2383,12 @@ bytes of ours were broken, up to seven ways each, one at a time:
 | an offset changed | 484 | 95.7% | 2 | 19 |
 | all, in code it reached | 1593 | 96.2% | 9 | 52 |
 | all, in code it didn't | 41 | 17.1% | 1 | 33 |
+
+Again in December 2026, on 129 of Lost Souls' functions (up to five breaks
+each, the ones both versions had), before the checker learned to try values
+together, to leave unread outputs out and to guess less, and after it: of the
+breaks in code it reached, 96.9% of 524 were noticed before and 97.3% of 526
+after; 13 were missed.
 
 The misses that were read mostly change nothing a caller can see (a store
 that's written over, a limit that gives the same either way), but not all of

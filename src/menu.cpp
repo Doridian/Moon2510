@@ -337,10 +337,10 @@ int Class_0073ca8c::FUN_0066a3d0(HMENU menu)
             wide.release();
             name.release();
         }
-        unsigned item;
+        size_t item;
         if (info.hSubMenu) {
             Class_0073ca8c *made = (Class_0073ca8c *)FUN_006f32e0(sizeof(Class_0073ca8c));
-            item = (unsigned)(made ? made->construct_menu(info.hSubMenu) : 0);
+            item = (size_t)(made ? made->construct_menu(info.hSubMenu) : 0);
         } else {
             item = info.wID;
         }
@@ -385,7 +385,7 @@ __forceinline void let_go_called(Class_0073c9f8 **items, int count)
         gone->FUN_006cde90();
 }
 
-int Class_0073ca8c::FUN_0066a6a0(unsigned index, unsigned bits, unsigned item, const WCHAR *key)
+int Class_0073ca8c::FUN_0066a6a0(unsigned index, unsigned bits, size_t item, const WCHAR *key)
 {
     if (index >= (unsigned)field_68.field_8 && index != -1)
         return 0;
@@ -400,7 +400,7 @@ int Class_0073ca8c::FUN_0066a6a0(unsigned index, unsigned bits, unsigned item, c
         if (made) {
             made->construct_item();
             made->set_up(this, bits, item, key);
-            item = (unsigned)made;
+            item = (size_t)made;
         } else {
             item = 0;
         }

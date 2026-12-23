@@ -8,7 +8,7 @@
                     it, each game you played is a recording of its own, in
                     scratch/recordings/NAME-1, NAME-2, ... (NAME: the date and
                     time unless given)
-  recording.py check RECORDING [--ticks N] [--detail TICK]
+  recording.py check RECORDING [--window] [--ticks N] [--detail TICK]
                     the recording played again, first by the original, which
                     must do as it did when it was recorded (or the recording is
                     bad), then with our functions, which must do as the
@@ -52,6 +52,7 @@ import trace  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 RECORDINGS = ROOT / "scratch" / "recordings"
 INSTANCE = "record"             # run.py's, for the person's game
+WINDOWED = False                # check --window: drawn by the graphics card, on no screen
 WINDOW = "1920x1200"            # its resolution, in a window
 SPEED = 200                     # a recording played: as fast as the machine can
 STALLED = 120                  # seconds without a tick: it won't go on
@@ -300,6 +301,8 @@ def play_once(recording: Path, ours: bool, ticks: int, which: str) -> list[trace
     shutil.copyfile(recording / "start.sav", out / "replay.sav")
     start = ["start", "--hook", "--trace", str(path), "--trace-ticks", which, "--play-dir",
              str(recording), "--speed", str(SPEED), "--timeout", "300"]
+    if WINDOWED:
+        start.append("--window")
     about = json.loads((recording / "about.json").read_text())
     if about.get("wide"):       # the interface as it was fitted then
         start += ["--wide", "--size", about["size"]]
@@ -354,6 +357,8 @@ def same(a: list[trace.Tick], b: list[trace.Tick], names: str) -> int | None:
 
 
 def cmd_check(args: argparse.Namespace) -> int:
+    global WINDOWED
+    WINDOWED = args.window
     recording = Path(args.recording).resolve()
     about = json.loads((recording / "about.json").read_text())
     if (of := about.get("game", "e2150")) != game.NAME:
@@ -410,6 +415,7 @@ def main() -> int:
     s.add_argument("--hidden", action="store_true", help="on a hidden display, for tests")
     s = sub.add_parser("check")
     s.add_argument("recording")
+    s.add_argument("--window", action="store_true", help="drawn by the graphics card, on no screen")
     s.add_argument("--ticks", type=int, metavar="N")
     s.add_argument("--detail", type=int, metavar="TICK")
     s = sub.add_parser("show")

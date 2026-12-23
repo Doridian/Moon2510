@@ -5,6 +5,9 @@
 #define E2150_SCRIPTTYPES_H
 
 #include <windows.h>
+#ifdef PORT
+#include "../port/runtime/natives.h"
+#endif
 #include "array.h"
 #include "counted.h"
 #include "string.h"
@@ -121,7 +124,12 @@ public:
 
     LSClass_0075aa00 *FUN_006d18c0(unsigned flags);     // the deleting destructor of such an array
 };
-class LSClass_00770c30 { public: static const Vftable vftable; };
+class LSClass_00770c30 {
+public:
+    static const Vftable vftable;
+
+    void FUN_0061b480(unsigned flags);     // the deleting destructor of such an array
+};
 
 // A value with a name, and a name with a value; an array of either
 struct Type_006e7da0 {
@@ -184,10 +192,13 @@ public:
     static const Vftable vftable;
 
     void FUN_006d1b10(int size, int grow, int release);  // MFC's SetSize
+    void FUN_0061b400(unsigned flags);     // slot 3: the deleting destructor
 };
 class LSClass_00770c20 : public NamedArray<Type_0075a9d0_50, LSClass_00770c20> {
 public:
     static const Vftable vftable;
+
+    void FUN_0061b440(unsigned flags);     // slot 3: the deleting destructor
 };
 
 // The types of what a function takes, up to a 0: arguments of the
@@ -258,7 +269,9 @@ public:
                                  Class_0073cf38 *result, Types... types)
     {
         Class_0073cf38 *list[] = {type_or_end(types)...};
-        return FUN_006d13b0((const void *)native, flag, name, result, list);
+        Class_0073cf5c *made = FUN_006d13b0((const void *)native, flag, name, result, list);
+        moon_native(made->field_24, native);
+        return made;
     }
 #endif
     Class_0073cf5c *FUN_006d1640(unsigned flags);       // the deleting destructor

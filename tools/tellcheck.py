@@ -593,8 +593,10 @@ def function(obj: fcompare.Coff, fn: fcompare.Function, exe: fcompare.Exe, addr:
         if place.startswith("?"):
             f = names.get(place[1:])
             return None if f is None or f.start == fn.start and f.sec == fn.sec else helper(obj, f, exe, theirs)
+        if not re.fullmatch("[0-9a-f]{8}", place):      # a parameter that's called
+            return None
         at = int(place, 16)
-        return told_there(at) if re.fullmatch("[0-9a-f]{8}", place) and at in exe.sizes and at < exe.code_end else None
+        return told_there(at) if at in exe.sizes and at < exe.code_end else None
     for side, only in (a, whole - mine_too), (b, mine_too - pointed):
         for t in only - {""}:
             side.add("string", t, "there")

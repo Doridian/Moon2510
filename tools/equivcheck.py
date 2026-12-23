@@ -1279,12 +1279,35 @@ class Case(Runner):
         statics: dict[tuple[int, int], int] = {}
         for refs, places in zip(mine, theirs):
             ways = pairings(refs, places)
+            if len(ways) != 1 and refs is mine[1]:
+                ways = [found] if (found := self._by_what_they_touch({r[0] for r in refs}, {p[0] for p in places}, statics)) \
+                    else ways
             if len(ways) != 1:
                 raise CantRun(f"statics of its own, {len(ways) or 'no'} ways to pair them with the original's: "
                               + ", ".join(sorted({self.ours.names.get(r[0], "?") for r in refs})))
             statics.update(ways[0])
         self.ours.bind(statics)
         self.statics = {self.ours.names.get(k, "?"): v for k, v in statics.items()}
+
+    def _by_what_they_touch(self, ours: set[tuple[int, int]], theirs: set[int],
+                            statics: dict[tuple[int, int], int]) -> dict[tuple[int, int], int]:
+        """Our functions that atexit gets, each with the only one of the
+        original's that refers to the same statics; empty if one has none."""
+        o = self.orig
+        touched: dict[int, set[int]] = {}
+        for at in theirs & o.image.starts:
+            f = x86flow.Flow(o.read, at, o.inside(at))
+            touched[at] = {v for i in f.ins.values() for _, v in i.addresses()}
+        out: dict[tuple[int, int], int] = {}
+        for key in ours:
+            start = self.ours.sections[key[0]] + key[1]
+            end = next((hi for lo, hi in self.ours.text if lo <= start < hi), start)
+            wants = {statics[k] + more for place, k, more in self.ours.own if start <= place < end and k in statics}
+            fits = [at for at, has in touched.items() if wants and wants <= has]
+            if len(fits) != 1 or fits[0] in out.values():
+                return {}
+            out[key] = fits[0]
+        return out
 
     def build(self) -> None:
         o = self.orig
