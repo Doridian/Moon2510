@@ -3420,7 +3420,7 @@
 004fa1c0	Class_00734658::FUN_004f9d80	match
 004fa1e0	Class_00734658::FUN_004f9da0	equiv	agrees, part: 1010 runs, 83%
 004fa670	Class_00734658::FUN_004fa240	equiv	agrees, but: 1804 of 1928 runs, 98%
-004fb450	Class_00734658::FUN_004fb020	equiv	registers, stack slots and the order of blocks; agrees, but: 565 of 617 blocks (proven.tsv)
+004fb450	Class_00734658::FUN_004fb020	equiv	registers, stack slots and the order of blocks; agrees: 4046 of 5354 runs, 92%
 004fe780	FUN_004fdc50	match
 004fe7b0	FUN_004fdc80	match
 004fe7e0	FUN_004fdcb0	match

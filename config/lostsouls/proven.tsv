@@ -51,7 +51,7 @@
 004ca770	Class_00733b90::FUN_004c9d00	read by mvunit	whole, beside the original
 004caa10	Class_00733b90::FUN_004c9fb0	read by mvunit	whole, beside the original
 004d28d0	Class_00733bb4::FUN_004d1d20	read by mvunit	whole, beside the original
-004fb450	Class_00734658::FUN_004fb020	equivcheck	565 of 617 blocks, the units made and the buildings each by themselves, in longer runs (mvunit)
+004fb450	Class_00734658::FUN_004fb020	equivcheck	573 of 617 blocks, 4046 runs ended, in 25 minutes instead of 4
 005059a0	Class_00734658::FUN_00505000	read by mvbld	whole, beside the original
 0050a530	Class_00734658::FUN_00509c50	read by mvunit	whole, beside the original
 0050e9b0	Class_007348b4::FUN_0050d9d0	equivcheck, 916 runs	100% of the blocks
