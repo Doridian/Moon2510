@@ -6251,6 +6251,10 @@
 0063b240	Class_0073b5c8::FUN_0063b240	match
 0063b2c0	Class_0073b3b8::FUN_0063b2c0	match
 0063b300	Class_0073ae40::FUN_0063b300	equiv	drops tests of a new element's address, and other registers; equivcheck agrees (95% of the blocks)
+0063b700	FUN_0063b700	equiv	the entry's holder is let go of by a call, not inline; equivcheck agrees (100% of the blocks)
+0063b7f0	Type_0063b7f0::FUN_0063b7f0	equiv	the answer's byte is cut out of a register in other places; equivcheck agrees (100% of the blocks)
+0063b960	Type_0063b7f0::FUN_0063b960	equiv	other registers, and the answer's byte is cut out in other places; equivcheck agrees (97% of the blocks)
+0063f860	Type_00568a30::FUN_0063f860	equiv	saves a register before the name's zero, not after; equivcheck agrees (100% of the blocks)
 0064dbe0	FUN_0064dbe0	match
 0064dc00	FUN_0064dc00	match
 0064e820	LSClass_0075a15c::FUN_0064e820	match
