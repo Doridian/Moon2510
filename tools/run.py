@@ -9,7 +9,7 @@ $MOON_GAME chooses which (tools/game.py): the first game without it.
                [--orders FILE | --record FILE] [--calls FILE] [--speed N]
                [--input FILE [--live]] [--size WxH]
                [--record-dir DIR | --play-dir DIR] [--trace-ticks TICKS]
-               [--renderer direct3d|opengl]
+               [--renderer direct3d|opengl] [--no-sse]
                [--frames TICKS --frames-dir DIR [--pin PINS] [--camera X,Y,Z,A,B]]
                                 setup, then the game in a Wine desktop on a fresh
                                 Xvfb display (--visible: on $DISPLAY instead);
@@ -218,11 +218,12 @@ def screen(text: str) -> Size:
 
 
 def registry(renderer: str = "direct3d", size: Size = (WIDTH, HEIGHT), kept: bool = False,
-             silent: bool = True) -> str:
+             silent: bool = True, sse: bool = True) -> str:
     """REGEDIT4 text for the values the game needs. The 32-bit regedit writes
     HKLM\\Software into Wow6432Node, where the 32-bit game reads it. KEPT: the
     game finds the players and the saved games of earlier runs, as in an install,
-    where the output directory is the data's. SILENT: Wine without a sound
+    where the output directory is the data's. SSE: the renderer lights the
+    meshes with its SSE functions, else with the plain ones. SILENT: Wine without a sound
     driver, so that a run nobody sees isn't heard either."""
     data = winpath(RUN) + "/>"   # "<directory>/<pattern>", ';'-separated (0x6f6940)
     out = winpath(RUN / "out")
@@ -255,7 +256,7 @@ def registry(renderer: str = "direct3d", size: Size = (WIDTH, HEIGHT), kept: boo
         (f"HKEY_CURRENT_USER\\{KEY}\\Graphics\\Textures", {"ManualAdjust": dword(0)}),
         (f"HKEY_CURRENT_USER\\{KEY}\\Interface",
          {"AllFontsAtStart": dword(1), "Charset": dword(1), "TranslateNumKeys": dword(1)}),
-        (f"HKEY_CURRENT_USER\\{KEY}\\Processor", {"Katmai": dword(1)}),
+        (f"HKEY_CURRENT_USER\\{KEY}\\Processor", {"Katmai": dword(int(sse))}),
         (f"HKEY_CURRENT_USER\\{KEY}\\Sound",
          {"EnumerateEmulatedDrivers": dword(1), "Frequency": dword(22050),
           "HardwareChannels": dword(16), "SoftwareChannels": dword(16),
@@ -272,7 +273,7 @@ def registry(renderer: str = "direct3d", size: Size = (WIDTH, HEIGHT), kept: boo
 
 def cmd_setup(args: argparse.Namespace | None = None, display: str | None = None,
               renderer: str = "direct3d", size: Size = (WIDTH, HEIGHT),
-              kept: bool = False, silent: bool = True) -> None:
+              kept: bool = False, silent: bool = True, sse: bool = True) -> None:
     """Runs Wine on DISPLAY (none: no display), and waits for it to end: a
     Wine session started on another display keeps that display's size."""
     need("wine", "wineboot", "wineserver")
@@ -293,7 +294,7 @@ def cmd_setup(args: argparse.Namespace | None = None, display: str | None = None
         subprocess.run(["wineboot", "-i"], env=e, check=True,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     reg = RUN / "e2150.reg"
-    reg.write_text(registry(renderer, size, kept, silent), newline="")
+    reg.write_text(registry(renderer, size, kept, silent, sse), newline="")
     regedit = "C:\\windows\\syswow64\\regedit.exe"
     if not (PREFIX / "drive_c" / "windows" / "syswow64").exists():
         regedit = "regedit"   # a 32-bit prefix
@@ -362,7 +363,7 @@ def cmd_start(args: argparse.Namespace) -> None:
     if display:
         STATE.write_text(json.dumps({"display": display, "xvfb": xvfb}))
     cmd_setup(display=display, renderer=args.renderer, size=args.size,
-              kept=bool(args.record_dir), silent=not args.visible)
+              kept=bool(args.record_dir), silent=not args.visible, sse=not args.no_sse)
     program = game.THIS.exe
     if args.trace and not args.hook:
         raise SystemExit("run: --trace needs --hook")
@@ -528,6 +529,7 @@ def main() -> None:
     s.add_argument("--calls", metavar="FILE")
     s.add_argument("--speed", type=int, metavar="N")
     s.add_argument("--renderer", choices=tuple(RENDERERS), default="direct3d")
+    s.add_argument("--no-sse", action="store_true")
     s.add_argument("--frames", metavar="TICKS")
     s.add_argument("--frames-dir", metavar="DIR")
     s.add_argument("--pin", metavar="PINS", help="clock, pace (docs/HOOK.md, \"Frames\")")

@@ -10,7 +10,9 @@
               the table: every function that matches the original's, those
               equivcheck agrees on (equiv, with the verdict; a reason first
               where a --notes line has one: address or name, ..., equiv,
-              reason), and the fixes already in it. Left out: what
+              reason), the fixes already in it, and what
+              config/lostsouls/hooks-in.tsv names: played beside the original
+              with the same outcome, whatever equivcheck makes of it. Left out: what
               config/lostsouls/hooks-out.tsv names, with why, what uses a name
               without a pair, and what equivcheck reached little of, if no
               --notes line gives a reason. Prints how many of each
@@ -37,6 +39,7 @@ import hook  # noqa: E402
 
 ROOT = game.ROOT
 OUT = game.CONFIG / "hooks-out.tsv"
+IN = game.CONFIG / "hooks-in.tsv"
 VERDICTS = game.THIS.build / "equivcheck" / "verdicts.tsv"
 LEAST = 60          # per cent of the blocks equivcheck has to reach, if nobody noted a reading
 AGREES = ("agrees", "agrees, part", "agrees, but")
@@ -152,6 +155,8 @@ def cmd_write(args: argparse.Namespace) -> int:
     why = reasons(args.notes)
     out_of = {line.split("\t")[0] for line in OUT.read_text().splitlines()
               if line.strip() and not line.startswith("#")} if OUT.exists() else set[str]()
+    played = dict(line.split("\t")[:2] for line in IN.read_text().splitlines()
+                  if line.strip() and not line.startswith("#")) if IN.exists() else dict[str, str]()
     fixes = {r[1]: line for line in hook.TABLE.read_text().splitlines()
              if len(r := line.split("\t")) > 3 and r[2] == "fix"}
     objs = objects()
@@ -177,9 +182,9 @@ def cmd_write(args: argparse.Namespace) -> int:
             count["fix"] += 1
         elif o.name in out_of:
             count["left out (hooks-out.tsv)"] += 1
-        elif not o.match and verdict not in AGREES:
+        elif not o.match and o.name not in played and verdict not in AGREES:
             count[f"left out: {verdict}"] += 1
-        elif not o.match and o.name not in why and int(ran.split(", ")[1].split("%")[0]) < LEAST:
+        elif not o.match and o.name not in why and o.name not in played and int(ran.split(", ")[1].split("%")[0]) < LEAST:
             count[f"left out: under {LEAST}% of the blocks run, and no reason noted"] += 1
         elif o.name in listed:
             count["left out: the same name twice"] += 1
@@ -192,7 +197,8 @@ def cmd_write(args: argparse.Namespace) -> int:
             status = "match" if o.match else "equiv"
             count[status] += 1
             note = "" if o.match else "\t" + "; ".join(
-                filter(None, (why.get(o.name, ""), f"{verdict}: {ran.removesuffix(' of the blocks')}")))
+                filter(None, (why.get(o.name, ""), played.get(o.name, ""),
+                             f"{verdict}: {ran.removesuffix(' of the blocks')}")))
             rows.append(f"{o.addr:08x}\t{o.name}\t{status}{note}")
             listed.add(o.name)
     head = [line for line in hook.TABLE.read_text().splitlines() if line.startswith("#")]
