@@ -1956,7 +1956,7 @@
 0049d6c0	Class_00732114::FUN_0049d6c0	match
 0049d7b0	Class_00732114::FUN_0049d7b0	match
 0049d8b0	Class_00732114::FUN_0049d8b0	match
-0049da90	Class_00732114::FUN_0049da90	equiv	the same work in other instructions; the check, 67% of the blocks reached, differs only in ecx at calls of functions without an object; match 21%
+0049da90	Class_00732114::FUN_0049da90	equiv	the same work in other instructions; the check, 67% of the blocks reached, differs only in ecx at calls of the two orders, FUN_00495f50 and FUN_004a5300, which write ecx before they read it; match 21%
 0049e210	Class_00732114::FUN_0049e210	match
 0049e220	Class_00732114::FUN_0049e220	equiv	the same operations in the same order; other registers and stack slots, and an element's offset worked out again
 0049e540	Class_00732114::FUN_0049e540	match
@@ -2554,7 +2554,7 @@
 004c2dd0	Class_00733594::FUN_004c2dd0	match
 004c2eb0	Class_00733594::FUN_004c2eb0	match
 004c2f70	Class_00733594::FUN_004c2f70	match
-004c2f90	Class_00733594::FUN_004c2f90	equiv	the same work as FUN_00530950 without its conditions, in other registers; equivcheck agrees in part, only 3% of the blocks reached, the rest read beside the original; match 79%
+004c2f90	Class_00733594::FUN_004c2f90	equiv	the same work as FUN_00530950 without its conditions, in other registers; equivcheck agrees in part, 80% of the blocks reached; match 79%
 004c32c0	Class_00733594::FUN_004c32c0	match
 004c3370	Class_00733594::FUN_004c3370	equiv	VC6 8168 keeps the entries' count and address in other registers and stack slots; the same operations
 004c3680	Class_00733594::FUN_004c3680	match

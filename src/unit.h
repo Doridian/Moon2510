@@ -916,6 +916,7 @@ public:
                                         // entries' names together
     const WCHAR *LS_00538140();         // its name
     void FUN_00536180(Class_00731024 *commands);    // slot 361: its script's commands added
+    void LS_005380e0(const char *key);  // LS 101: its name given, by its key
     int LS_00537010(int command);       // whether its script has one, 5 to 0x8a
     int LS_00537160();                  // slot 383: its +0xc8, its part's if that's none
 

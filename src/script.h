@@ -116,6 +116,7 @@ public:
     typedef unsigned Element;
 
     void FUN_00496090(int size, int grow, int release);     // MFC's SetSize
+    void FUN_00524c00();                // the destructor
 
     unsigned *field_4;
     int field_8;
