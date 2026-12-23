@@ -985,6 +985,7 @@ class CalleeRun(Runner):
         self.ecx = f.reads_first(x86.X86_REG_ECX)
         self.edx = f.reads_first(x86.X86_REG_EDX)
         self.layout.kinds[(REGS, 0)] = POINTER
+        self.layout.hints = load_hints()[0].get(target, [])     # what its own check starts from, too
 
     def _go(self, side: Side, w: World) -> Trace:
         self.runs += 1
@@ -1328,6 +1329,9 @@ class Case(Runner):
                         am &= (1 << 8 * (c.args[j + 1] - 4 * m)) - 1
                     others = [x.calls[k].points.get(j, c.points[j])[m][0] for x in junk]
                     if am & bm and differs(a, b, others, am & bm):
+                        # what a hint has the callee write is its output: what was there before isn't its business
+                        if any((w, at) == (j, 4 * m) for w, at, _ in self.layout.outputs.get(c.target, ())):
+                            continue
                         # does the callee read it? Past the first dword it may be another variable
                         through = self.orig.through(c.target, j)
                         # what's straight at the pointer counts, unless all of the callee was seen not to read it

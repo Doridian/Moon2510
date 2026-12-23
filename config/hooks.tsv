@@ -568,7 +568,7 @@
 00434a60	Class_0072c744::FUN_00434a60	match
 00434b00	Class_0072c744::FUN_00434b00	match
 00434b10	Class_0072c744::FUN_00434b10	match
-00434b30	Class_0072c744::FUN_00434b30	equiv	8168 shares the stack of the commands made in turn and has other registers; the same commands, texts and calls
+00434b30	Class_0072c744::FUN_00434b30	equiv	8168 shares the texts' releases and the kinds' tests otherwise; the same texts and commands (equivcheck: 79% of the blocks, 11,408 runs, the only differences on what a stubbed text call leaves on the stack)
 004378f0	FUN_004378f0	equiv	9044 reads the count again to test it
 00437920	Class_0072c744::FUN_00437920	equiv	8168 compares the positions' high bytes without widening the words first; the same steps
 00437b30	Type_00437b30::FUN_00437b30	match
@@ -649,7 +649,7 @@
 00441b50	FUN_00441b50	match
 00441cc0	FUN_00441cc0	equiv	returns of 0 and 1 in full at each place in the original, jumps to shared ones in ours; the limit is kept in a register
 00441f90	FUN_00441f90	equiv	returns of 0 and 1 in full at each place in the original, jumps to shared ones in ours; the limit is kept in a register
-004421a0	FUN_004421a0	equiv	8168 has the corners' choices with other registers and arms; the same calls and stores (read against it; equivcheck reaches 4% only, the points come of a callee)
+004421a0	FUN_004421a0	equiv	8168 has the corners' choices with other registers and arms; read whole beside the original: the same calls and stores (equivcheck reaches 3%, the points come of a callee)
 00443270	FUN_00443270	match
 004432b0	FUN_004432b0	equiv	8168 has the corners' choices with other registers and arms; the same calls and stores
 00443ca0	FUN_00443ca0	match
@@ -2073,6 +2073,7 @@
 004a5ce0	Class_00732688::FUN_004a5ce0	equiv	the fields' loads and stores in another order, and other registers; the same calls, tests and values
 004a5f90	Class_00732688::FUN_004a5f90	match
 004a5ff0	Class_00732688::FUN_004a5ff0	match
+004a6000	Class_00732688::FUN_004a6000	equiv	8168 has the inline releases and the tiles' arms with other registers; the same calls and stores (equivcheck: one run of 2,000 differs, where a callee gives a pointer to nothing, which both read)
 004a6ef0	Class_00732688::FUN_004a6ef0	match
 004a6f70	Class_00732688::FUN_004a6f70	match
 004a6ff0	Class_00732688::FUN_004a6ff0	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
@@ -2096,7 +2097,10 @@
 004a9330	Class_00732688::FUN_004a9330	equiv	other registers and stack slots; the same calls and arithmetic
 004a96c0	Class_00732688::FUN_004a96c0	equiv	VC6 8168 keeps the next step in a slot where the original has it in a register, and other values in other registers and slots; the same operations
 004aa490	Class_00732688::FUN_004aa490	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 95% of the blocks reached; match 28%
+004aab10	Class_00732688::FUN_004aab10	equiv	8168 has the regions' lookups, the releases and the tiles' arms with other registers and joined ends; the same calls and stores (equivcheck reaches 58%)
+004acf50	Class_00732688::FUN_004acf50	equiv	8168 has the curve's arms and the roll's with other registers and joined ends; the same stores
 004ad420	Class_00732688::FUN_004ad420	equiv	other registers and stack slots, and heights kept where the original works them out again; an original bug kept: next and turn are read unset if +0x15a's low bits are none of 8 to 11; the same operations
+004ae810	Class_00732688::FUN_004ae810	equiv	8168 has the heights' loops and the releases with other registers and joined ends; the same calls and stores (equivcheck: 70% of the blocks, 8,000 runs, differing only in unset stack behind out arguments; the rest read)
 004b1b70	Class_00732688::FUN_004b1b70	equiv	VC6 8168 keeps a height less one in a slot where the original works it out again; other registers; the same operations
 004b1e30	Class_00732688::FUN_004b1e30	match
 004b21d0	Class_00732688::FUN_004b21d0	equiv	the branches that store a height share it at another place, and other registers; the same calls and stores
@@ -4656,13 +4660,13 @@
 0055d9a0	Class_0073a940::FUN_0055d9a0	equiv	the same operations and offsets; registers and the order of instructions
 0055dc00	Class_0073a940::FUN_0055dc00	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
 0055dde0	Class_0073a940::FUN_0055dde0	equiv	VC6 8168 stores the stream calls' results, which nothing reads, at other points and in other stack slots; the same calls and stores
-0055e070	Class_0073a940::FUN_0055e070	equiv	the slot 0x70f610 writes a name to starts with another value (its parameter's slot used again), and in 5 runs ours stops at an address read from a stand-in's result, not explained
+0055e070	Class_0073a940::FUN_0055e070	equiv	the same calls; the name's place on the stack used again for a result
 0055e520	Class_0073a940::FUN_0055e520	equiv	VC6 8168 stores the stream call's result, which nothing reads, at another point; the same calls and stores
 0055e7b0	Class_0073a940::FUN_0055e7b0	equiv	the same operations and offsets; registers and the order of instructions
 0055eb20	Class_0073a940::ReadMisBody	equiv	the same calls in the same order; the lists' walks and the stack's places differ
 0055f710	FUN_0055f710	match
 0055f750	FUN_0055f750	match
-0055f7d0	Class_0073a940::WriteMisBody	equiv	read: explained: the byte whether there's a cell is written the same, what lies beside it on the stack is compared too; the name's slot is only written by 0x70f610 and that code is the same; compared by the byte, 83% of the blocks in 1430 runs
+0055f7d0	Class_0073a940::WriteMisBody	equiv	the same calls; the lists' walks and the stack's places differ
 005602e0	FUN_005602e0	equiv	the same operations; the lists' walks in other registers
 00560c60	Class_0073a940::FUN_00560c60	equiv	the same operations and offsets; registers and the order of instructions
 00561180	Class_0073a940::FUN_00561180	equiv	the same operations and offsets; registers and the order of instructions
@@ -4670,6 +4674,7 @@
 00561450	Class_0073a940::FUN_00561450	match
 00561460	Class_0073a940::FUN_00561460	equiv	registers and stack slots only, in the walks over the cells: the original reads the cell's array from the grid again at each use, VC6 8168 keeps it (nothing between changes it)
 00561850	FUN_00561850	match
+00561ad0	FUN_00561ad0	equiv	the same operations; the lists' walks in other registers
 00561e90	FUN_00561e90	equiv	the original shifts the position's layer out of its third word before testing it and stores it in a stack slot nothing reads, VC6 8168 tests its bits in place (the same heights read, interpolated and returned)
 00561f70	FUN_00561f70	match
 00562030	LoadTerrainDat	equiv	the same calls and constants; the strings' releases and the map's insertion in other registers
@@ -4706,7 +4711,7 @@
 00567510	FUN_00567510	equiv	the same operations and offsets; registers and the order of instructions
 005677a0	FUN_005677a0	equiv	VC6 8168 copies the count with mov where the original has lea; the same loop
 00567820	FUN_00567820	equiv	the map ends the original at its first return, at 0x56783f, and has the rest as 0x567840; against both, VC6 8168 enters by another jump and stores the last 1 as a constant; the same operations; run beside the original (docs/HOOK.md)
-00567990	FUN_00567990	equiv	not run: no run of the original ends; only read against it
+00567990	FUN_00567990	equiv	the same search; registers and the queue's places
 00567d00	FUN_00567d00	equiv	the same operations; the least and its place in other slots
 00567ee0	Class_0073a940::FUN_00567ee0	match
 00567f10	Class_0073a940::FUN_00567f10	match
@@ -5007,6 +5012,7 @@
 0057eae0	FUN_0057eae0	match
 0057eb20	FUN_0057eb20	match
 0057ebb0	FUN_0057ebb0	equiv	register allocation: zeros kept in a register, and the region number zero-extended before its test rather than after; the same operations
+0057f040	Class_0073ab3c::FUN_0057f040	equiv	read: explained: the third number starts as 0 in both by the same instructions; the original's place for it held a list's index before, which the stand-in's value stays on
 0057fc50	Class_0073ab3c::FUN_0057fc50	equiv	VC6 8168 computes the address of the region number with a lea nothing uses; the same otherwise
 00580070	Class_0073ab3c::FUN_00580070	match
 00580320	Class_0073ab3c::FUN_00580320	match
@@ -5018,6 +5024,7 @@
 00581020	Class_0073ab3c::FUN_00581020	equiv	read: the same operations, read whole; the lists' walks in other registers
 00581a30	Class_0073ab3c::FUN_00581a30	equiv	VC6 8168 hoists the sum of the building's number out of the search loop, and registers; the same comparisons
 00581de0	Class_0073ab3c::FUN_00581de0	match
+00582160	Class_0073ab3c::FUN_00582160	equiv	the same calls through the same slots, each as often; the counts' loops in other registers
 00582f30	Class_0073ab3c::FUN_00582f30	equiv	read: explained: only ECX differs, at a call of a __stdcall function that doesn't take it
 00583620	Class_0073ab3c::FUN_00583620	match
 00583aa0	Class_0073ab3c::FUN_00583aa0	match
@@ -5025,6 +5032,7 @@
 00583bf0	Class_0073ab3c::FUN_00583bf0	match
 00583ca0	Class_0073ab3c::FUN_00583ca0	match
 00583e10	Class_0073ab3c::FUN_00583e10	match
+00583fd0	Class_0073ab3c::FUN_00583fd0	equiv	read: explained: the one difference is a made-up vtable's slot that leads into the original's own bytes, which ours hasn't got; the order's removal is one piece of code in ours
 005850f0	FUN_005850f0	match
 00585110	Class_0073ab3c::FUN_00585110	match
 00585140	Class_0073ab3c::FUN_00585140	equiv	the kept command in another stack slot, and operand order of one element's address; the same operations
