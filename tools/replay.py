@@ -161,6 +161,7 @@ if LOSTSOULS:                   # Duel: a builder a side, both UCS
     SETUP["ui"] = SETUP["skirmish"]
 SKIRMISHES = ("skirmish", "save", "ui")     # the games on the skirmish's menus: no briefings
 GAMES = tuple(SETUP)
+LONGER = {"ui": 6550} if LOSTSOULS else {}   # ticks a check plays a game for, if more than TICKS: its input goes on
 START_NEW = (187, 59)           # a campaign's menu: Start new game
 TUTORIAL = (187, 125 if LOSTSOULS else 117)     # and Tutorial
 PAUSED = 8                      # seconds without a tick: a briefing is up
@@ -645,7 +646,7 @@ def check_saves(orders: list[Order]) -> None:
 def cmd_play(args: argparse.Namespace) -> int:
     orders = read_tsv(Path(args.orders)) if args.orders else None
     calls = Path(args.calls).resolve() if args.calls else None
-    play(args.game, Path(args.trace).resolve(), args.ticks, args.hooks_off, orders, calls=calls)
+    play(args.game, Path(args.trace).resolve(), ticks_of(args.game, args), args.hooks_off, orders, calls=calls)
     return 0
 
 
@@ -660,7 +661,7 @@ def read_calls(path: Path) -> dict[str, int]:
 
 def cmd_record(args: argparse.Namespace) -> int:
     out = Path(args.orders).resolve()
-    play("skirmish", Path(args.trace).resolve(), args.ticks, None, record=out)
+    play("skirmish", Path(args.trace).resolve(), ticks_of("skirmish", args), None, record=out)
     for o in read_orders(out):
         print(tsv_line(o))
     return 0
@@ -781,6 +782,11 @@ def compare_saves(game: str) -> int:
     return failed
 
 
+def ticks_of(game: str, args: argparse.Namespace) -> int:
+    """How long to play a game for: --ticks, or its own length."""
+    return args.ticks or LONGER.get(game, TICKS)
+
+
 def cmd_check(args: argparse.Namespace) -> int:
     games = [args.game] if args.game else list(GAMES)
     off = originals()
@@ -793,10 +799,10 @@ def cmd_check(args: argparse.Namespace) -> int:
         _local.name = f"{game}-{'ours' if ours else 'original'}"
         orders = game_orders(game)
         if ours:
-            play(game, OUT / f"{game}.ours.trace", args.ticks, None, orders,
+            play(game, OUT / f"{game}.ours.trace", ticks_of(game, args), None, orders,
                  calls=OUT / f"{game}.calls.tsv")
         else:
-            play(game, OUT / f"{game}.original.trace", args.ticks, off_list, orders)
+            play(game, OUT / f"{game}.original.trace", ticks_of(game, args), off_list, orders)
         if any(o.type == SAVE_ORDER for o in orders):
             keep_saves(game, ours)
 
@@ -806,7 +812,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     ran: set[str] = set()
     counted: dict[str, int] = {}
     for game in games:
-        if compare_game(game, args.ticks, off, ran):
+        if compare_game(game, ticks_of(game, args), off, ran):
             return 1
         if any(o.type == SAVE_ORDER for o in game_orders(game)) and compare_saves(game):
             return 1
@@ -832,7 +838,7 @@ def cmd_crossed(args: argparse.Namespace) -> int:
         ours, side = sides[what]
         _local.name = f"{game}-crossed-{'ours' if ours else 'original'}-{side}"
         path = OUT / f"{_local.name}.trace"
-        play(game, path, args.ticks, None if ours else off_list,
+        play(game, path, ticks_of(game, args), None if ours else off_list,
              [o for o in game_orders(game) if o.type == LOAD_ORDER],
              calls=OUT / f"{_local.name}.calls.tsv" if ours else None, save=saved(game, side) / "replay.sav")
         return after_load(path)
@@ -905,7 +911,7 @@ def main() -> int:
     s = sub.add_parser("play")
     s.add_argument("trace")
     s.add_argument("--game", choices=GAMES, default="skirmish")
-    s.add_argument("--ticks", type=int, default=TICKS)
+    s.add_argument("--ticks", type=int)
     s.add_argument("--hooks-off", metavar="NAMES")
     s.add_argument("--orders", metavar="TSV")
     s.add_argument("--calls", metavar="TSV")
@@ -916,17 +922,17 @@ def main() -> int:
     s.add_argument("--game", choices=GAMES)
     s.add_argument("--jobs", type=int, default=0, metavar="N")
     s.add_argument("--window", action="store_true")
-    s.add_argument("--ticks", type=int, default=TICKS)
+    s.add_argument("--ticks", type=int)
     s = sub.add_parser("crossed")
     s.add_argument("--speed", type=int, default=CHECK_SPEED, metavar="N")
     s.add_argument("--game", choices=("save", "savelc"))
     s.add_argument("--jobs", type=int, default=0, metavar="N")
     s.add_argument("--window", action="store_true")
-    s.add_argument("--ticks", type=int, default=TICKS)
+    s.add_argument("--ticks", type=int)
     s = sub.add_parser("record")
     s.add_argument("trace")
     s.add_argument("orders")
-    s.add_argument("--ticks", type=int, default=TICKS)
+    s.add_argument("--ticks", type=int)
     s = sub.add_parser("orders")
     s.add_argument("orders")
     args = ap.parse_args()
