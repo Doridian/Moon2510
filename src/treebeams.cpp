@@ -16,6 +16,9 @@ extern "C" float DAT_00751248;          // how bright textures that aren't lit a
 extern "C" __int64 FUN_006f3060();      // the clock
 
 enum { ALONG = 31 };                   // along a lightning, on each of its sides
+// 1 / 31.0f as the float it is: VC6 would work it out at compile time and keep
+// it a double
+#define PIECE 0.032258063554763794
 
 // How far through its pictures a tree is, by its effect's ticks or by the
 // clock: the picture, and the part done and left
@@ -344,7 +347,7 @@ int Class_0073acf0::FUN_005c6160(const Class_0072eabc *effect)
     aside.y[0] = 0.0f;
     int i;
     for (i = 1; i <= ALONG / 2; i++) {
-        float z = rounded((double)fall * i * (1 / 31.0f) + sky);
+        float z = rounded((double)fall * i * PIECE + sky);
         double aside_x;
         float aside_y;
         go_aside(aside, i, across, down, aside_x, aside_y);
@@ -353,7 +356,7 @@ int Class_0073acf0::FUN_005c6160(const Class_0072eabc *effect)
         project_kept(left[i], Y_LAST);
     }
     for (; i < ALONG - 1; i++) {
-        float z = rounded((double)fall * i * (1 / 31.0f) + sky);
+        float z = rounded((double)fall * i * PIECE + sky);
         put_sides(right[i], left[i], at.x, at.y, z, aside.x[ALONG - 1 - i], aside.y[ALONG - 1 - i],
                   across, down);
         project_kept(right[i], X_LAST);
