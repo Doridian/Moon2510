@@ -149,10 +149,10 @@ static __forceinline int distance(const Class_00730aec *object)
 }
 
 // qsort's: the nearer first
-extern "C" int FUN_005d36d0(Class_00730aec **a, Class_00730aec **b)
+extern "C" int FUN_005d36d0(const void *a, const void *b)
 {
-    int first = distance(*a);
-    return distance(*b) - first;
+    int first = distance(*(Class_00730aec *const *)a);
+    return distance(*(Class_00730aec *const *)b) - first;
 }
 
 #define TILE (1 / 256.0f)               // a position's unit
@@ -314,7 +314,7 @@ extern "C" void __stdcall FUN_005d41e0(Class_00730aec **under)
     DAT_009db7dc = (int)(y * 256.0f);
     DAT_009db7d8 = (int)(z * 256.0f);
     qsort(DAT_009db430.field_4, DAT_009db430.field_8, sizeof *DAT_009db430.field_4,
-          (int(__cdecl *)(const void *, const void *))FUN_005d36d0);
+          FUN_005d36d0);
     for (int i = 0; i < DAT_009db430.field_8; i++) {
         Class_007372b8 *object = (Class_007372b8 *)DAT_009db430.field_4[i];
         Class_0073ae94 *mesh = object->field_14;

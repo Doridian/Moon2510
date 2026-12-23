@@ -56,6 +56,15 @@ static __forceinline void set_light(Type_00617880 &light, float red, float green
     light.field_0[2] = blue;
 }
 
+// A tick's within its day, also when it's before the first
+static __forceinline int within_day(int ticks)
+{
+    ticks %= DAY_TICKS;
+    if (ticks < 0)
+        ticks += DAY_TICKS;
+    return ticks;
+}
+
 #define TURN 256
 #define PI_DOUBLE 3.14159
 
@@ -65,7 +74,7 @@ extern "C" void FUN_005cff70()
     if (DAT_009db8c0)
         time = (unsigned)DAT_009dd0c8 % DAY;
     else
-        time = (int)((DAT_00767a50 & (DAY_TICKS - 1)) + DAT_009db8bc + PART / 2) % DAY_TICKS * DAY
+        time = within_day((int)((DAT_00767a50 & (DAY_TICKS - 1)) + DAT_009db8bc + PART / 2)) * DAY
             / DAY_TICKS;
     DAT_009db894 = time;
 

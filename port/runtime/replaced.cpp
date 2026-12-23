@@ -8,6 +8,7 @@ struct Type_006f3310 {
     Type_006f3310 *FUN_006f3310(int);
 };
 Type_006f3310 *Type_006f3310::FUN_006f3310(int) { return this; }
+extern "C" void FUN_006f32d0() {}       // where it finds OutputDebugStringA, kept as the program starts
 
 // What the processor can do, for the routines in assembler: there are none
 // here, so nothing is said to be there

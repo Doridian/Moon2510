@@ -45,6 +45,9 @@ extern "C" Class_0073ad48 DAT_009db430; // the meshes, the nearest first,
 extern "C" Class_0073ad48 DAT_009db418; // the trees,
 extern "C" Class_0073ad48 DAT_009db400; // and those of three kinds (0x5d36b0)
 
+// qsort's: which is further from the camera
+extern "C" int FUN_005d36d0(const void *a, const void *b);
+
 // --- the parts, in their order -----------------------------------------------------------
 
 extern "C" void FUN_005cff70();         // the light by the day's time
@@ -163,10 +166,10 @@ static __forceinline void rotation(Type_00608380 &matrix, double tilt_sine, floa
     matrix.field_0[0][0] = tilt_cosine * sine;
     matrix.field_0[1][2] = -(roll_sine * tilt_cosine);
     matrix.field_0[2][2] = roll_cosine * tilt_cosine;
-    matrix.field_0[2][1] = (float)(roll_cosine * down + roll_sine * sine);
-    matrix.field_0[1][1] = (float)(roll_cosine * sine - roll_sine * down);
-    matrix.field_0[2][0] = (float)(roll_cosine * along + roll_sine * cosine);
-    matrix.field_0[1][0] = (float)(roll_cosine * cosine - roll_sine * along);
+    matrix.field_0[2][1] = (float)(roll_cosine * down + (double)roll_sine * sine);
+    matrix.field_0[1][1] = (float)((double)roll_cosine * sine - roll_sine * down);
+    matrix.field_0[2][0] = (float)(roll_cosine * along + (double)roll_sine * cosine);
+    matrix.field_0[1][0] = (float)((double)roll_cosine * cosine - roll_sine * along);
 }
 
 static __forceinline void no_translation(Type_00608380 &matrix)
@@ -197,8 +200,8 @@ static __forceinline void face_camera()
 // The animations' frames an object is at
 static __forceinline DWORD frames_of(const Class_00730aec *object)
 {
-    return ((object->field_34[0] << 8 | object->field_34[1]) << 8 | object->field_34[2]) << 8
-        | object->field_34[3];
+    return ((((object->field_34[0] << 8) + object->field_34[1] << 8) + object->field_34[2]) << 8)
+        + object->field_34[3];
 }
 
 // The node made a part's: put at a place in the one kept last, and turned as
