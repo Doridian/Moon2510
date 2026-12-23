@@ -16,6 +16,9 @@
 #include "console.h"
 #include "builder.h"
 #include "vehicle.h"
+#include "vehicle731b44.h"
+#include "carrier.h"
+#include "transporter.h"
 #include "spans.h"
 #include "arrays.h"
 #include "marks.h"
@@ -1588,6 +1591,197 @@ int Type_005381f0::FUN_00542b10(Class_00735bc4 *layer, Class_00736760 *mark, BYT
     }
     *gone |= 2;
     return 0;
+}
+
+// Whether a mark's target is there, and in the level of the part shown
+static __forceinline int is_in_level(Class_00730aec *const &target, Class_00733b90 *const &shown)
+{
+    if (!target || !(target->field_4 & 2) || !(target->field_4 & 4))
+        return 0;
+    if (target->FUN_00477690()) {
+        Class_00733b90 *part = shown;
+        Class_0073a940 *level = target->FUN_00477690()->FUN_004c82b0();
+        if (level != part->FUN_004c82b0())
+            return 0;
+    }
+    return 1;
+}
+
+// The same for a unit that carries
+int Type_005381f0::FUN_00542ca0(Class_00732688 *unit, Class_00736760 *mark, BYTE *gone)
+{
+    if (mark->field_4 == 9) {
+        if (!mark->field_8)
+            hold(mark->field_68, (Class_00730aec *)unit->FUN_004b58f0());
+        if (is_in_level(mark->field_68, field_20) &&
+            (mark->field_8 || unit->FUN_004b58f0())) {
+            Type_004127b0 tile(&mark->field_68->field_24);
+            tile.field_0 = high_byte(tile.field_0);
+            tile.field_2 = high_byte(tile.field_2);
+            tile.field_4 >>= 13;
+            Type_004127b0 at(Type_004127b0::unset);
+            at.FUN_0042cb30(&tile);
+            if (at.field_0 != mark->field_60.field_0 || at.field_2 != mark->field_60.field_2 ||
+                at.field_4 != mark->field_60.field_4)
+                *gone |= 3;
+            return 1;
+        }
+        FUN_0053d140(mark->field_68, &mark->field_60, mark->field_28, 0);
+        *gone |= 2;
+        return 0;
+    }
+    if (mark->field_8)
+        return 1;
+    Type_004127b0 at(Type_004127b0::unset);
+    if ((unit->FUN_00404110() & 0x10c00101) == 0x10c00101) {
+        Class_0072de08 *carrier = (Class_0072de08 *)unit;
+        if (mark->field_4 == 10) {
+            if (!carrier->FUN_0045b620())
+                goto none;
+            at.clear();
+            carrier->FUN_0045b630(&at);
+        } else {
+            if (!carrier->FUN_0045b660())
+                goto none;
+            at.clear();
+            carrier->FUN_0045b670(&at);
+        }
+    } else if ((unit->FUN_00404110() & 0x4c00101) == 0x4c00101) {
+        Class_00731b44 *carrier = (Class_00731b44 *)unit;
+        if (mark->field_4 == 10) {
+            if (!carrier->FUN_0049b0a0())
+                goto none;
+            at.clear();
+            carrier->FUN_0049b0b0(&at);
+        } else {
+            if (!carrier->FUN_0049b0e0())
+                goto none;
+            at.clear();
+            carrier->FUN_0049b0f0(&at);
+        }
+    } else if ((unit->FUN_00404110() & 0x40c00101) == 0x40c00101) {
+        LSClass_00754f10 *carrier = (LSClass_00754f10 *)unit;
+        if (mark->field_4 == 10) {
+            if (!carrier->LS_005522c0())
+                goto none;
+            at.clear();
+            carrier->LS_005522d0(&at);
+        } else {
+            if (!carrier->LS_00552300())
+                goto none;
+            at.clear();
+            carrier->LS_00552310(&at);
+        }
+    } else
+        return 1;
+    if (at.field_0 != mark->field_60.field_0 || at.field_2 != mark->field_60.field_2 ||
+        at.field_4 != mark->field_60.field_4) {
+        set_mark(mark->field_60.field_0, mark->field_60.field_2, mark->field_60.field_4, 0);
+        mark->field_60.copy(at);
+        *gone |= 3;
+    }
+    return 1;
+
+none:
+    set_mark(mark->field_60.field_0, mark->field_60.field_2, mark->field_60.field_4, 0);
+    *gone |= 2;
+    return 0;
+}
+
+// One of an order's marks shown, or taken away: by its kind
+void Type_005381f0::FUN_005432c0(Class_00736760 *mark, int on)
+{
+    switch (mark->field_4) {
+    case 0: {
+        Type_004127b0 tile(mark->field_14, mark->field_18, mark->field_1c);
+        Class_00730aec *building = mark->field_10;
+        const RECT *edges = &field_20->FUN_004c82b0()->field_8;
+        FUN_0053ca20(edges, building, &tile, mark->field_20, mark->field_24, on);
+        break;
+    }
+    case 1: {
+        Type_004127b0 tile(mark->field_14, mark->field_18, mark->field_1c);
+        set_mark(tile.field_0, tile.field_2, tile.field_4,
+                 on ? gather_mark(mark->field_24) : 0);
+        break;
+    }
+    case 2: {
+        Type_004127b0 tile(mark->field_14, mark->field_18, mark->field_1c);
+        int shown;
+        if (on) {
+            if (mark->field_24 &&
+                !(DAT_00767f70[tile.field_4][tile.field_2 >> 2][tile.field_0 >> 2] &
+                  field_20->field_8->field_30))
+                shown = 0x14;
+            else
+                shown = 0x15;
+        } else
+            shown = 0;
+        set_mark(tile.field_0, tile.field_2, tile.field_4, shown);
+        break;
+    }
+    case 3:
+        FUN_0053bd80(&mark->field_30, mark->field_1c, mark->field_28, mark->field_2c, on);
+        break;
+    case 4:
+        FUN_0053c190(&mark->field_30, mark->field_1c, on);
+        break;
+    case 5:
+        FUN_0053c300(&mark->field_30, mark->field_1c, on);
+        break;
+    case 6: {
+        int border = field_20->FUN_004c82b0()->field_34;
+        FUN_0053be70(field_20->FUN_004c82b0()->field_8, border, &mark->field_30, mark->field_44,
+                     mark->field_48, mark->field_28, mark->field_2c, on);
+        break;
+    }
+    case 7:
+        if (mark->field_5c == -1) {
+            int border = field_20->FUN_004c82b0()->field_34;
+            FUN_0053c430(field_20->FUN_004c82b0()->field_8, border, &mark->field_4a,
+                         &mark->field_50, mark->field_4a.field_4, mark->field_44, mark->field_48,
+                         mark->field_2c, mark->field_28, on);
+        } else {
+            int border = field_20->FUN_004c82b0()->field_34;
+            FUN_0053c770(field_20->FUN_004c82b0()->field_8, border, &mark->field_4a,
+                         &mark->field_50, mark->field_4a.field_4, &mark->field_56, mark->field_5c,
+                         mark->field_44, mark->field_48, mark->field_2c, mark->field_28, on);
+        }
+        break;
+    case 8: {
+        int placing = field_8 == 0 && field_24 == 1;
+        int shown;
+        if (on) {
+            if (placing)
+                return;
+            shown = 0xf;
+        } else
+            shown = 0;
+        set_mark(mark->field_60.field_0, mark->field_60.field_2, mark->field_60.field_4, shown);
+        break;
+    }
+    case 9: {
+        Class_00730aec *target;
+        if (!mark->field_8)
+            target = mark->field_68;
+        else {
+            if (!mark->field_c)
+                return;
+            target = (Class_00730aec *)mark->field_c->field_24;
+        }
+        if (!target)
+            return;
+        if (on && !is_in_level(target, field_20))
+            return;
+        FUN_0053d140(target, &mark->field_60, mark->field_28, on);
+        break;
+    }
+    case 10:
+    case 11:
+        set_mark(mark->field_60.field_0, mark->field_60.field_2, mark->field_60.field_4,
+                 on ? mark->field_28 : 0);
+        break;
+    }
 }
 
 // A building ordered: its tile, and what's to be said of it

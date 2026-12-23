@@ -16,6 +16,7 @@ class Class_0072c744;
 class Class_0072b6fc;
 class Class_0072d2e4;
 class Class_00735bc4;
+class Class_00732688;
 class Class_0072dd94;
 class Type_0046b560;
 
@@ -218,6 +219,10 @@ public:
     void FUN_0053c430(RECT edges, int border,
                       const Type_004127b0 *from, const Type_004127b0 *to, int layer, int a,
                       int kinds, int other, int mark, int on);
+    // The two rectangles left of one between two corners as the corner at tile moves by a side
+    void FUN_0053c770(RECT edges, int border, const Type_004127b0 *from, const Type_004127b0 *to,
+                      int layer, const Type_004127b0 *tile, int side, int a, int kinds, int other,
+                      int mark, int on);
     void FUN_0053ca20(const RECT *edges, Class_00730aec *building, const Type_004127b0 *tile,
                       int direction, int how, int on);
     void FUN_0053d0b0(const Type_004127b0 *tile, int how, int on);
@@ -255,6 +260,9 @@ public:
     BYTE FUN_00540cf0();                // the orders again: bit 0 one new, 1 one gone
     int FUN_005429d0(Class_0072d2e4 *builder, Class_00736760 *mark, BYTE *gone);
     int FUN_00542b10(Class_00735bc4 *layer, Class_00736760 *mark, BYTE *gone);
+    // The same for a unit that carries: its target, or the tiles it takes
+    // from and brings to (marks 9, 10 and 11)
+    int FUN_00542ca0(Class_00732688 *unit, Class_00736760 *mark, BYTE *gone);
     BYTE FUN_00543110(Class_00736764 *orders);
     void FUN_00543220(int on);
     void FUN_00543280(Class_00736764 *orders, int on);

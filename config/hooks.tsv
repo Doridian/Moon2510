@@ -4196,9 +4196,11 @@
 00540ac0	Type_005381f0::FUN_00540ac0	equiv	the local mark's fields are cleared in another order and its parts let go of through other registers; the calls are the same in the same order. run beside the original in an emulator, the same results, but a third of the blocks (its parts' last references) not reached
 005429d0	Type_005381f0::FUN_005429d0	match
 00542b10	Type_005381f0::FUN_00542b10	match
+00542ca0	Type_005381f0::FUN_00542ca0	equiv	registers, and the tile marked cleared once where the original does it in two places
 00543110	Type_005381f0::FUN_00543110	equiv	the five branches share fewer copies of the call to 0x4346e0, which each makes with the same arguments. run beside the original in an emulator, the same results
 00543220	Type_005381f0::FUN_00543220	match
 00543280	Type_005381f0::FUN_00543280	match
+005432c0	Type_005381f0::FUN_005432c0	equiv	registers
 005437a0	Type_005381f0::FUN_005437a0	match
 005439c0	Type_005381f0::FUN_005439c0	equiv	the arguments of 0x4292d0 are pushed through other registers and two counters are in each other's slot. run beside the original in an emulator, the same results
 00543cf0	Type_005381f0::FUN_00543cf0	match
