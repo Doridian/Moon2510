@@ -143,3 +143,17 @@
 004e81f0	[ecx+228]	1,2,3	how many items it shows
 004e81f0	[ecx+234]	1,2,3,5	how many items there are
 004e81f0	[ecx+238]	0,1,2	the first item shown
+004d46b0	[ecx+154]	0,1,2	how many tips it closes
+004d46b0	[ecx+168]	0,1
+004d46b0	[ecx+17c]	0,1
+004d46b0	[ecx+108]	20,28,40	a button's size
+004d46b0	[00a60128]	3f800000,3f000000,3fc00000	the interface's scale
+004d46b0	[[[00a60130]+d0]+18]	1,7	a hash table's size, divided by
+004d46b0	[[[[[ecx+0]+18]()+0]+a8]().out0+0]	0,a	the page's place
+004d46b0	[[[[[ecx+0]+18]()+0]+a8]().out0+4]	0,14	the page's place
+004d46b0	[[[[[ecx+0]+18]()+0]+a8]().out0+8]	c8,280	the page's place
+004d46b0	[[[[[ecx+0]+18]()+0]+a8]().out0+c]	64,1e0	the page's place
+004d46b0	[[00497830().out1+0]+10]	0	a piece's size, divided by
+004d46b0	[[00497830().out1+0]+14]	0	a piece's size, divided by
+004d46b0	[[00497830().out1+0]+18]	8,10	a piece's size, divided by
+004d46b0	[[00497830().out1+0]+1c]	8,10	a piece's size, divided by
