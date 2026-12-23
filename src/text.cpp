@@ -16,6 +16,7 @@
 #include "looks.h"
 #include "mesh.h"
 #include "renderer.h"
+#include "textlayout.h"
 #include "widgets.h"
 
 // Added to the edges of a rectangle's part of a texture: the left and the
@@ -30,29 +31,6 @@ enum {
     TEXT_MARKED = 0x40,
     TEXT_ONE_LINE = 0x80,
     TEXT_EDITED = 0x100
-};
-
-// A string, as its class's constructor and destructor have it
-struct LocalText : public LSType_00715ff0 {
-    __forceinline LocalText() { init(); }
-    __forceinline ~LocalText() { destroy(); }
-};
-
-struct LocalLines : public Class_0073c974 {
-    __forceinline LocalLines()
-    {
-        set_vftable(this, &vftable);
-        field_4 = 0;
-        field_10 = 0;
-        field_c = 0;
-        field_8 = 0;
-    }
-    __forceinline ~LocalLines()
-    {
-        set_vftable(this, &vftable);
-        if (field_4)
-            FUN_0071e2bc(field_4);
-    }
 };
 
 __forceinline int size_of(char offset) { return offset < 0 ? -offset : offset; }

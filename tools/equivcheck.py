@@ -39,8 +39,8 @@ import hook  # noqa: E402
 import symbols  # noqa: E402
 import x86flow  # noqa: E402
 from emu import (  # noqa: E402
-    ARGS, CELL, CODE, CODES, GLOBAL, HEAP, IMAGE, IMPORTS, ITSELF, LONG, M32, OURS, POINTER, REGS, RET, RETS, SLOT, SLOT_BASE, STUBS, TOP,
-    Callee, Hint, Hints, Image, Input, Kind, Key, Layout, Limit, Side, Trace, World, in_frame, mix)
+    ARGS, CELL, CODE, CODES, GLOBAL, HEAP, IMAGE, IMPORTS, ITSELF, LONG, M32, OURS, POINTER, REGS, RET, RETS, SLOT, SLOT_BASE, STUBS,
+    TOP, Callee, Hint, Hints, Image, Input, Kind, Key, Layout, Limit, Side, Trace, World, in_frame, mix)
 from emu import REG as REG_KEY  # noqa: E402
 from emu import REGISTERS  # noqa: E402
 from unicorn import x86_const as ux  # noqa: E402
@@ -55,11 +55,14 @@ RUN = ("_ftol", "_alldiv", "_allmul", "_allshl", "_allshr", "_aullshr", "_aulldi
        "strncmp", "memcpy", "memmove", "memcmp", "strcpy", "strcat", "_chkstk", "_alloca_probe",
        "toupper", "tolower", "wcschr", "wcscmp", "wcslen", "wcsncpy")
 
-# callees whose argument is only an answer's place, whatever is there before:
-# read in the code, since no run reaches all of it
-ANSWERS = {"FUN_006f7a70": 0}   # both its ways to the end make the string there first
-# and those that take their second for the size of what the first points at: a stream's write and read
-SIZED = ("FUN_006f4990", "FUN_006f4590")
+# callees whose argument (-1: ecx) is only an answer's place, whatever is there before: read in
+# the code, since no run reaches all of it, or none ends. What a run does read there counts all the same
+ANSWERS = (("FUN_006f7a70", 0),     # both its ways to the end make the string there first
+           ("FUN_00576620", 1))     # set to 0 before anything else
+# those that take the argument after one for the size of what that points at: a stream's write and read
+SIZED = (("FUN_006f4990", 0), ("FUN_006f4590", 0))
+# and those that get as many dwords at one as another argument says: (name, the pointer, how many)
+COUNTED = (("FUN_004aa490", 1, 0),)
 
 
 class CantRun(Exception):
@@ -183,6 +186,7 @@ class Through:
     """What a callee does through a pointer it's given, by offset in dwords."""
     reads: set[int] = field(default_factory=set)        # before it writes there
     writes: set[int] = field(default_factory=set)
+    bytes: dict[int, int] = field(default_factory=dict)     # of each it reads, which bytes
     always: set[int] = field(default_factory=set)       # of those, the ones it writes on every path to its return
     full: bool = True       # the runs reached all its blocks
     within: int = 0         # runs that went no further through it than the next argument says; -1: some did
@@ -249,7 +253,7 @@ class Original:
             while self._cut_at_table(entry, f):
                 f = x86flow.Flow(self.read, entry, self.inside(entry))
             self._flows[entry] = f
-            f.solve(self.known, self.chkstk)
+            f.solve(self.known, self.chkstk, self.methods)
             self.declared(f)
         return f
 
@@ -288,6 +292,19 @@ class Original:
                 return self.takes_of_import.get(n) if n else self.takes_of_pointer.get(op.mem.disp & M32)
             return None
         return self.takes(t)
+
+    @functools.cache
+    def methods(self, disp: int) -> frozenset[int]:
+        """What the methods at this offset of the game's virtual tables take
+        off the stack (none if the offset is past every table)."""
+        out: set[int] = set()
+        if disp >= 0 and disp % 4 == 0:
+            for table, slots in vtables():
+                if disp // 4 < slots:
+                    n = self.takes(struct.unpack("<I", self.read(table + disp, 4))[0])
+                    if n is not None:
+                        out.add(n)
+        return frozenset(out)
 
     def chkstk(self, call: x86flow.Ins) -> bool:
         t = call.target()
@@ -360,9 +377,9 @@ class Original:
             except (CantRun, Limit):
                 got.clear()
                 got[None] = Through(known=False)
-            for name, answer in ANSWERS.items():
-                if target == game.named(name) and answer in got:
-                    got[answer].full = True
+            for answer in answers().get(target, ()):
+                into = got.setdefault(answer, Through())
+                into.full = into.known = True
         return got.get(arg) or got.get(None) or Through()
 
     @functools.cache
@@ -419,7 +436,7 @@ class Original:
         """Whether target takes its next argument for the size of what this one points at."""
         if arg < 0 or not self.text[0] <= target < self.text[1]:
             return False
-        if arg == 0 and any(target == game.named(name) for name in SIZED):
+        if (target, arg) in sized():
             return True
         t = self.through(target, arg)
         return t.within >= 1 and t.empty >= 3
@@ -515,6 +532,8 @@ class Original:
                     if deep < 3 and c.target < STUBS[0]:
                         further = self.through(c.target, j, deep + 1)
                         p[0].reads |= {m + p[1] for m in further.reads}
+                        for m in further.reads:
+                            p[0].bytes[m + p[1]] = p[0].bytes.get(m + p[1], 0) | further.bytes.get(m, 15)
                         p[0].writes |= {m + p[1] for m in further.writes}
                         p[0].full &= further.full
                         by_call = does.setdefault(c.back, set())
@@ -532,20 +551,26 @@ class Original:
                 # what a call has written before isn't what was there
                 if p and first.get(key, -1) < filled.get(key[1], len(t.reads)):
                     p[0].reads.add(p[1])
+                    p[0].bytes[p[1]] = p[0].bytes.get(p[1], 0) | t.bytes.get(key[1], 15)
         if not ended:
             raise CantRun("no run ended")
         calls = {i.end: i.addr for i in flow.ins.values() if i.name == "call"}
         got[None] = Through()       # the arguments no run read
         for arg in unfollowed:
             got.setdefault(arg, Through()).known = False
-        # a copy of a made-up length that ran from another object into the argument's
+        # a copy of a made-up length runs on: into the argument's object from another, past its start, or far.
+        # That isn't what it writes
         to: dict[tuple[int, int], set[int]] = {}
+        astray: set[int] = set()
         for i, what in does.items():
-            for w3 in what - {None}:
-                assert w3 is not None
+            stored = [w3 for w3 in what if w3 is not None]
+            for w3 in stored:
                 to.setdefault(w3[:2], set()).add(i)
+            if i in flow.ins and flow.ins[i].name.startswith("rep") \
+                    and (None in what or len(stored) > 0x100 or any(off < 0 for _, off, _ in stored)):
+                astray.add(i)
         for (arg2, off), by in to.items():
-            if all(i in flow.ins and flow.ins[i].name.startswith("rep") and None in does[i] for i in by):
+            if by <= astray:
                 got[arg2].writes.discard(off)
         for arg, through in got.items():
             through.full &= reached >= set(flow.leaders)
@@ -583,7 +608,44 @@ def mangled_type(s: str, at: int, seen: list[str]) -> tuple[str, int, int]:
     raise ValueError(s[at:])
 
 
-def mangled(symbol: str) -> tuple[str, list[int | None], str] | None:
+@functools.cache
+def plain_structs() -> dict[str, tuple[int, ...]]:
+    """The structs of src/ made of numbers only, by name: which bits of each
+    dword are theirs. One passed by value leaves the rest as it was."""
+    widths = {"BYTE": 1, "char": 1, "WORD": 2, "short": 2, "int": 4, "unsigned": 4, "DWORD": 4, "float": 4}
+    out: dict[str, tuple[int, ...]] = {}
+    for p in sorted(SRC.glob("*.h")):
+        for m in re.finditer(r"^struct (\w+) \{\n(.*?)^\};", p.read_text(), re.M | re.S):
+            bits = at = 0
+            for line in m.group(2).splitlines():
+                f = re.match(r"    (\w+) (\w+(?:\[\d+\])?(?:, \w+)*);", line)
+                if f and f.group(1) in widths:
+                    w = widths[f.group(1)]
+                    n = re.search(r"\[(\d+)\]", f.group(2))
+                    for _ in range(int(n.group(1)) if n else f.group(2).count(",") + 1):
+                        at = -(-at // w) * w
+                        bits |= (1 << 8 * w) - 1 << 8 * at
+                        at += w
+                elif re.match(r"    [^/ #].*[^)];", line) and not re.search(r"\(", line):
+                    break               # a field of some other type
+                elif "virtual" in line:
+                    break
+            else:
+                if at:
+                    out[m.group(1)] = tuple(bits >> 32 * k & M32 for k in range(-(-at // 4)))
+    return out
+
+
+def copies_plain(symbol: str) -> bool:
+    """Whether a symbol is the copy constructor of such a struct."""
+    m = re.fullmatch(r"\?\?0(\w+)@@QAE@ABU0@@Z", symbol)
+    return bool(m) and m.group(1) in plain_structs()
+
+
+Width = int | tuple[int, ...] | None       # an argument's bytes, a struct's bits by dwords, or not known
+
+
+def mangled(symbol: str) -> tuple[str, list[Width], str] | None:
     """(result, each argument's width, convention) from a C++ symbol."""
     m = re.match(r"^\?(\?[01])?[\w@]*?@@(Q|U|A|I|M|E|Y|S)", symbol)
     if not m:
@@ -603,26 +665,104 @@ def mangled(symbol: str) -> tuple[str, list[int | None], str] | None:
             result, _, at = mangled_type(s, at, [])
             if s[0] == "?" and result in ("U", "V", "T"):
                 result = "hidden"
-        args: list[int | None] = []
-        types: list[int] = []
-        while at < len(s) and s[at] not in "@Z":
-            if s[at].isdigit():
-                args.append(types[int(s[at])])
-                at += 1
-                continue
-            t, w, end = mangled_type(s, at, [])
-            if t == "X":
-                break
-            if end - at > 1:
-                types.append(w)
-            args.append(w or None)
-            at = end
-        return result, args, convention
+        return result, [w for w, _ in mangled_args(s, at)], convention
     except (ValueError, IndexError):
         return None
 
 
-def masks_of(args: list[int | None], hidden: bool) -> dict[int, int]:
+@functools.cache
+def vtables() -> list[tuple[int, int]]:
+    """(address, slots) of each class's virtual table (tools/classes.py)."""
+    try:
+        lines = (game.THIS.config / "classes.tsv").read_text().splitlines()
+    except OSError:
+        return []
+    rows = [line.split("\t") for line in lines if line and not line.startswith("#")]
+    return [(int(r[0], 16), int(r[3])) for r in rows[1:]]
+
+
+# Windows' own, whose sizes never change
+SIZES = {"tagRECT": 16, "tagPOINT": 8, "tagSIZE": 8, "_GUID": 16, "_FILETIME": 8, "_SYSTEMTIME": 16}
+
+
+@functools.cache
+def answers() -> dict[int, tuple[int, ...]]:
+    return {at: tuple(k for n, k in ANSWERS if n == name) for name, _ in ANSWERS if (at := game.named(name))}
+
+
+@functools.cache
+def sized() -> set[tuple[int, int]]:
+    return {(at, k) for name, k in SIZED if (at := game.named(name))}
+
+
+@functools.cache
+def counted() -> dict[int, tuple[int, int]]:
+    return {at: (k, n) for name, k, n in COUNTED if (at := game.named(name))}
+
+
+def mangled_args(s: str, at: int) -> list[tuple[Width, int]]:
+    """Each argument's width, and how large the one struct is that it points
+    at (0: not known, or not a struct)."""
+    args: list[tuple[Width, int]] = []
+    types: list[tuple[Width, int]] = []
+    while at < len(s) and s[at] not in "@Z":
+        if s[at].isdigit():
+            args.append(types[int(s[at])])
+            at += 1
+            continue
+        t, w, end = mangled_type(s, at, [])
+        if t == "X":
+            break
+        width: Width = w or None
+        size = 0
+        if t == "U" and (tag := re.match(r"U(\w+)@@", s[at:])):
+            width = plain_structs().get(tag.group(1))
+        elif tag := re.match(r"[PQA][AB]U(\w+)@@", s[at:]):
+            size = SIZES.get(tag.group(1), 0)
+        if end - at > 1:
+            types.append((width, size))
+        args.append((width, size))
+        at = end
+    return args
+
+
+def pointed_sizes(symbol: str) -> dict[int, int]:
+    """{dword of the arguments: how large the one struct is that it points at}"""
+    m = re.match(r"^\?(\?[01])?[\w@]*?@@(Q|U|A|I|M|E|Y|S)", symbol)
+    if m is None or m.group(1):
+        return {}
+    s = symbol[m.end():]
+    s = s[1:] if m.group(2) in ("Y", "S") else s[2:]
+    try:
+        by_value = s[0] == "?"
+        out, k = {}, int(by_value)
+        for w, size in mangled_args(s, mangled_type(s, 2 if by_value else 0, [])[2]):
+            if w is None:
+                break
+            if size:
+                out[k] = size
+            k += len(w) if isinstance(w, tuple) else 2 if w == 8 else 1
+        return out
+    except (ValueError, IndexError):
+        return {}
+
+
+def bits_of(some: int) -> int:
+    """The bits of these bytes of a dword."""
+    return sum(0xFF << 8 * k for k in range(4) if some >> k & 1)
+
+
+def rounded(a: int, b: int) -> bool:
+    """Whether two dwords may be one number, the last bits of its rounding
+    apart (the x87 adds up in the order the compiler chose), or both not a
+    number: the one the x87 makes, whose sign is nothing's."""
+    x, y = a & 0x7FFFFFFF, b & 0x7FFFFFFF
+    if x > 0x7F800000 and y > 0x7F800000 and 0x7FC00000 in (x, y):     # not any two small negative ints
+        return True
+    return a >> 31 == b >> 31 and 0x30000000 <= min(x, y) and max(x, y) < 0x60000000 and abs(x - y) <= 16
+
+
+def masks_of(args: list[Width], hidden: bool) -> dict[int, int]:
     """{dword: the bits that count} up to the first argument of unknown size."""
     out: dict[int, int] = {}
     k = 0
@@ -632,6 +772,10 @@ def masks_of(args: list[int | None], hidden: bool) -> dict[int, int]:
     for w in args:
         if w is None:
             break
+        if isinstance(w, tuple):
+            out.update(enumerate(w, k))
+            k += len(w)
+            continue
         out[k] = M32 if w >= 4 else (1 << 8 * w) - 1
         if w == 8:
             out[k + 1] = M32
@@ -656,6 +800,27 @@ def source_results() -> dict[str, str]:
                 t = m.group(1).strip()
                 t = t.removeprefix("unsigned ").removeprefix("signed ")
                 out[m.group(2)] = C_TYPES.get(t, "H")
+    return out
+
+
+@functools.cache
+def source_args() -> dict[str, list[Width]]:
+    """The arguments src/ gives its extern "C" functions, by name."""
+    widths: dict[str, Width] = {"BYTE": 1, "char": 1, "bool": 1, "WORD": 2, "short": 2, "int": 4, "unsigned": 4,
+                                "DWORD": 4, "float": 4, "double": 8, **plain_structs()}
+    out: dict[str, list[Width]] = {}
+    for p in sorted(SRC.glob("*.*")):
+        if p.suffix not in (".cpp", ".h"):
+            continue
+        for m in re.finditer(r"^extern \"C\" [^;{}()]*?\b(\w+)\(([^(){};]*)\)", p.read_text(), re.M):
+            args: list[Width] = []
+            for a in m.group(2).split(","):
+                a = re.sub(r"\bconst\b|/\*.*?\*/|//.*", "", a).strip()
+                if a in ("", "void", "..."):
+                    continue
+                w = 4 if re.search(r"[*&]|\[", a) else widths.get(a.split()[0])
+                args.append(w)
+            out.setdefault(m.group(1), args)
     return out
 
 
@@ -1041,7 +1206,7 @@ class Case(Runner):
     name: str
     obj: Path
     run_real: set[int] = field(default_factory=set)
-    results: dict[int, str] = field(default_factory=dict)       # callee: result, assumed
+    results: dict[int | str, str] = field(default_factory=dict)       # callee: result, assumed
     takes: tuple[dict[int, int], dict[int, int]] = field(default_factory=lambda: ({}, {}))
     loaded: Loaded | None = None        # ours, if it isn't to come from obj
     ours_again: Trace | None = None # ours on the last input, with other junk
@@ -1113,15 +1278,18 @@ class Case(Runner):
     def build(self) -> None:
         o = self.orig
         self.layout = Layout()
+        # what copies a struct where it's pushed writes an argument: it runs itself
+        self.run_real = self.run_real | {a for a, s in self.ours.symbols.items()
+                                         if copies_plain(s) and o.text[0] <= a < o.text[1]}
         run = o.run | self.run_real
         real = sorted(a for a in run if a != self.addr)
         real_flows = [o.flow(a) for a in real]
         real_code = [(a, o.read(a, o.end(a) - a)) for a in real]
         f1 = x86flow.Flow(o.read, self.addr, o.inside(self.addr))
-        f1.solve(o.known, o.chkstk)
+        f1.solve(o.known, o.chkstk, o.methods)
         lo, hi = next(t for t in self.ours.text if t[0] <= self.ours.entry < t[1])
         f2 = x86flow.Flow(self.ours.read, self.ours.entry, lambda a: lo <= a < hi)
-        f2.solve(self._known, o.chkstk)
+        f2.solve(self._known, o.chkstk, o.methods)
         for f, t in zip((f1, f2), self.takes):
             o.declared(f)
             f.takes.update(t)
@@ -1143,7 +1311,7 @@ class Case(Runner):
             if at != lo:
                 g = x86flow.Flow(self.ours.read, at, lambda a, at=at: any(x <= a < y for x, y in self.ours.text
                                                                        if x == at))
-                g.solve(self._known, o.chkstk)
+                g.solve(self._known, o.chkstk, o.methods)
                 helpers.append(g)
         self.two = Side("ours", self.layout, o.image, [*real_code, *self.ours.code], [f2, *real_flows, *helpers],
                         self.callee, self.ours.dword, o.writes, o.bounded, o.spares)
@@ -1177,17 +1345,21 @@ class Case(Runner):
             sym = self.ours.symbol if target == ITSELF else self.ours.symbols.get(target)
             if sym:
                 m = mangled(sym)
+                name = fcompare.plain(sym)
+                if m is None and name in source_args():
+                    m = ({"X": "X"}.get(source_results().get(name, ""), ""), source_args()[name], "")
                 if m:
                     masks = masks_of(m[1], m[0] == "hidden")
                     if c.masks is not None:
                         masks = {k: c.masks[k] & masks.get(k, M32) for k in c.masks}
                     else:
                         masks = {k: masks.get(k, M32) for k in range(max((c.takes or 0) // 4, len(masks)))}
-                    c = dataclasses.replace(c, reads=c.masks, masks=masks, result=m[0])
+                    c = dataclasses.replace(c, reads=c.masks, masks=masks, result=m[0], sizes=pointed_sizes(sym))
                 else:
-                    c = dataclasses.replace(c, result={"X": "X"}.get(source_results().get(c.name, ""), ""))
-            if target in self.results:
-                c = dataclasses.replace(c, result=self.results[target])
+                    c = dataclasses.replace(c, result={"X": "X"}.get(source_results().get(name, ""), ""))
+            how = self.results.get(target) or target >= CODES and self.results.get(self.target(target))
+            if how:
+                c = dataclasses.replace(c, result=how)
             self.callees[target] = c
         return c
 
@@ -1259,8 +1431,11 @@ class Case(Runner):
                         path = self.layout.path(self.layout.kind_of(a))
                         when = f"at call {k + 1} ({self.target(o.calls[k].target)})" if k < len(o.calls) \
                             else "at the end"
-                        return Difference("memory", f"{path}", f"{path} is {self.shown(x)} in the original, {self.shown(y, True)} in"
-                                          f" ours, {when}", k)
+                        found = Difference("memory", f"{path}", f"{path} is {self.shown(x)} in the original,"
+                                           f" {self.shown(y, True)} in ours, {when}", k, soft=rounded(x, y))
+                        if not found.soft:
+                            return found
+                        maybe = maybe or found
             if k >= len(o.calls) and k >= len(u.calls):
                 break
             if k >= len(o.calls) or k >= len(u.calls):
@@ -1305,7 +1480,7 @@ class Case(Runner):
                             or x is not None and k < len(x.calls) and j < len(x.calls[k].args) \
                             and (x.calls[k].args[j] ^ b) >> 16 != 0
                     found = Difference("argument", f"{c.target:x}:{j}", f"{n}: argument {j} is {self.shown(a)} in the"
-                                       f" original, {self.shown(b, True)} in ours", k, soft=narrow)
+                                       f" original, {self.shown(b, True)} in ours", k, soft=narrow or rounded(a, b))
                     if not found.soft:
                         return found
                     maybe = maybe or found
@@ -1319,6 +1494,10 @@ class Case(Runner):
                     continue
                 for m, ((a, am), (b, bm)) in enumerate(zip(c.points[j], d.points[j])):
                     if m and not (am and bm):
+                        break
+                    if 0 < info.sizes.get(j, 0) <= 4 * m and 4 * m not in self.orig.through(c.target, j).reads:
+                        break
+                    if (many := counted().get(c.target)) and many[0] == j and m >= c.args[many[1]] == d.args[many[1]]:
                         break
                     # past the size the callee takes, or at the saved ebp, it's something else
                     if self.orig.bounded(c.target, j) and j + 1 < len(c.args) and 4 * m >= c.args[j + 1] == d.args[j + 1]:
@@ -1342,7 +1521,10 @@ class Case(Runner):
                         found = Difference("pointed", f"{c.target:x}:{j}:{m}", f"{n}: what argument {j} points at"
                                            f"{f'+{4 * m:x}' if m else ''} is {self.shown(a)} in the original,"
                                            f" {self.shown(b, True)} in ours", k,
-                                           soft=unread and (m > 0 or through.known and
+                                           # bytes no run saw it read: a turn's three, and the frame's own after them
+                                           soft=rounded(a, b) or through.known and not unread
+                                           and not differs(a, b, others, am & bm & bits_of(through.bytes.get(4 * m, 15)))
+                                           or unread and (m > 0 or through.known and
                                                            (through.full or 4 * m in through.always)))
                         if not found.soft:
                             return found
@@ -1372,10 +1554,15 @@ class Case(Runner):
         return maybe
 
     def _plain_pointer(self, target: int) -> bool:
-        """Whether target is a function pointer out of a global, or one a
-        function gave back: no method, so ecx is nothing to it."""
+        """Whether target is a function pointer out of a global, or a field of
+        an object (a sort's comparison, not a slot of a virtual table, which
+        an object has at its start), or what a function gave back: no method, so ecx is nothing to it."""
         k = (target - CODES) // 16
-        return 0 <= k < len(self.layout.code_kinds) and self.layout.code_kinds[k][0] in (GLOBAL, RETS)
+        if not 0 <= k < len(self.layout.code_kinds):
+            return False
+        holder = self.layout.code_kinds[k][0]
+        return holder == GLOBAL or not any(at == 0 and what == holder and of not in (ARGS, REGS, RETS)
+                                           for (of, at), what in self.layout.shapes.items())
 
     def _object_of(self, target: int, this: int) -> bool:
         """Whether target came from the virtual table of the object at this
@@ -1503,6 +1690,7 @@ class Result:
     total: tuple[int, int] = (0, 0)
     runs: int = 0
     skipped: int = 0
+    stops: list[str] = field(default_factory=list)      # where the original's runs that didn't end stopped
     junk: int = 0
     found: list[tuple[str, Difference, int, str]] = field(default_factory=list)  # class, what, times, story
     notes: list[str] = field(default_factory=list)
@@ -1528,6 +1716,8 @@ class Search:
         self.stop_at_first = stop_at_first
         self.seed = seed or case.addr
         self.n = self.skipped = self.junk = 0
+        self.stops: Counter[str] = Counter()
+        self.taught: dict[Kind, list[int]] = {}     # values that led somewhere new, by where they're read
         self.always = False         # every input has the calls write their arguments
         self.full = False           # no room left for the objects its pointers point at
         self.reached: tuple[set[int], set[int]] = (set(), set())
@@ -1546,12 +1736,14 @@ class Search:
         self.n += 1
         try:
             got, o, u, d, inp = self.case.check(inp)
-        except Limit:
+        except Limit as e:
             self.full = True
             self.skipped += 1
+            self.stops[f"a limit: {e}"] += 1
             return False
         if got == "skip":
             self.skipped += 1
+            self.stops[f"{o.fault[0]:08x} {o.why}" if o.status == "fault" else o.why] += 1
             return False
         if got == "junk":
             self.junk += 1
@@ -1615,6 +1807,7 @@ class Search:
                     continue
                 if not self.steer(*f, dead.get(f, 0)):
                     dead[f] = dead.get(f, 0) + 1
+        self.together()
         self.edges()
         # what's left: more seeds over what was reached, and calls that change things
         left = max(40, min(200, self.limit // 3))
@@ -1625,6 +1818,44 @@ class Search:
             b = base[j % len(base)]
             self.tryout(b.but(seed=b.seed if j % 5 == 0 else mix(self.seed, 1000 + j), small=j % 3,
                               change=j % 4 == 1, clobber=self.always or j % 4 == 2))
+
+    def together(self) -> None:
+        """For the blocks still not reached: the values that led somewhere, or
+        the constants the code has, several at once, their bits together. A
+        flag tested on one way may have to be set beside another tested before."""
+        flags = sorted({op.imm for f in (self.case.one.flow, self.case.two.flow) for i in f.ins.values()
+                        if i.name in ("test", "and") for op in i.ops if op.type == x86.X86_OP_IMM
+                        and op.imm > 0 and op.imm & op.imm - 1 == 0})
+        for side, block, want in self.frontiers()[:24]:
+            starts = self.reach.get((side, block), [])
+            if want in self.reached[side] or not starts:
+                continue
+            for j in range(24):
+                # past the limit on runs, as the edges are
+                if self.full or time.time() > self.until or sum(f[1] for f in self.found.values()) > 60 \
+                        or self.stop_at_first and self.done():
+                    return
+                if want in self.reached[side]:
+                    break
+                try:
+                    t, w, inp = self.case.first(starts[j % len(starts)])
+                except Limit:
+                    self.full = True
+                    return
+                more: dict[Key, int] = {}
+                for n, (key, kind) in enumerate(t.paths.items()):
+                    known = self.taught.get(kind)
+                    if known and (r := mix(self.seed, block, want, j, n)) % 4:
+                        more[key] = known[r % len(known)]
+                        for other in set(known):
+                            if mix(r, other) % 2:
+                                more[key] |= other
+                    elif not known and flags and w.values.get(key, M32) < 0x10000 and mix(self.seed, block, j, n) % 2:
+                        more[key] = w.values[key]
+                        for k, flag in enumerate(flags):
+                            if mix(self.seed, block, want, j, n, k) % 2:
+                                more[key] |= flag
+                self.tryout(inp.but(set={**inp.set, **more}))
 
     def edges(self) -> None:
         """Each comparison's own edge: equal, one more, one less, on the
@@ -1700,6 +1931,8 @@ class Search:
                 break
             self.tryout(inp.but(set={**inp.set, change[0]: change[1]}))
             if want in self.reached[side]:
+                if (kind := t.paths.get(change[0])) is not None:
+                    self.taught.setdefault(kind, []).append(change[1])
                 return True
         # or another seed altogether, with the same choices
         for j in range(4):
@@ -1833,6 +2066,10 @@ def examine(orig: Original, addr: int, name: str, status: str, obj: Path, runs: 
             res.notes[:] = dict.fromkeys(res.notes)
             case.close()
             case = better
+        for (how, what, _), (d, _, inp) in list(s.found.items()):
+            if not how and not d.soft and what in ("argument", "pointed") and only_unwritten(case, d, inp):
+                d.soft = True
+                d.text += ": not if a call before it writes where it's told to"
         if settled is not None:
             settled.append(case)
         if case.void_unknown:
@@ -1841,9 +2078,16 @@ def examine(orig: Original, addr: int, name: str, status: str, obj: Path, runs: 
             res.notes.append("its own statics are the original's: "
                              + ", ".join(f"{n} {v:08x}" for n, v in case.statics.items()))
         res.runs, res.skipped, res.junk = s.n, s.skipped, s.junk
+        res.stops = [f"{n} at {why}" for why, n in s.stops.most_common(4)]
         res.reached = (len(s.reached[0] & set(case.one.flow.leaders)), len(s.reached[1]))
         res.total = case.total
         res.missing = sorted(set(case.one.flow.leaders) - s.reached[0])
+        # what only a run could show, however few the blocks are: a call or a store none came to
+        does = [b for b in res.missing if any(i.name == "call" or i.ops and i.ops[0].type == x86.X86_OP_MEM
+                                              and i.name.startswith("mov") for i in case.one.flow.body(b))]
+        if does:
+            res.notes.append("a call or a store in blocks not reached: " + " ".join(f"{b:08x}" for b in does[:12])
+                             + (f" and {len(does) - 12} more" if len(does) > 12 else ""))
         plain = [v for k, v in s.found.items() if not k[0] and not v[0].soft]
         soft = [v for k, v in s.found.items() if k[0] or v[0].soft]
         if s.n == s.skipped + s.junk:
@@ -1866,12 +2110,24 @@ def examine(orig: Original, addr: int, name: str, status: str, obj: Path, runs: 
     return res
 
 
+def only_unwritten(case: Case, d: Difference, inp: Input) -> bool:
+    """Whether a difference in what a call gets goes away once the calls before
+    it write where their arguments point: a variable of the frame that only
+    they fill, and that holds in each version what was there before."""
+    if inp.clobber:
+        return False
+    how, o, u, other, _ = case.check(inp.but(clobber=True))
+    return u is not None and how in ("ok", "differs") and d.call <= min(len(o.calls), len(u.calls)) \
+        and (other is None or other.soft) and o.calls[:d.call] != [] \
+        and [c.target for c in o.calls[:d.call]] == [c.target for c in case.first(inp)[0].calls[:d.call]]
+
+
 def settle(case: Case, s: Search, runs: int, notes: list[str]) -> Case | None:
     """The case with an assumption changed that a disagreement may rest on,
     if one makes that disagreement go away."""
     orig = case.orig
 
-    def again(run: set[int], results: dict[int, str],
+    def again(run: set[int], results: dict[int | str, str],
               takes: tuple[dict[int, int], dict[int, int]]) -> Case:
         return Case(orig, case.addr, case.name, case.obj, run, results, takes, case.loaded)
 
@@ -1896,24 +2152,20 @@ def settle(case: Case, s: Search, runs: int, notes: list[str]) -> Case | None:
                 return again(case.run_real | {t}, case.results, case.takes)
         o, w, _ = case.first(inp)
         u = case._go(case.two, w)
-        # ours follows a pointer the original doesn't: what it calls next may, and ours have it inline
-        if what == "fault" and len(o.calls) > len(u.calls):
-            t = o.calls[len(u.calls)].target
-            if can_run(t):
-                notes.append(f"runs {t:08x} itself: ours goes on where the original calls it")
-                return again(case.run_real | {t}, case.results, case.takes)
-        # a callee one side calls more often than the other: inline there
-        n1, n2 = (Counter(c.target for c in t.calls) for t in (o, u))
-        for c in o.calls + u.calls:
-            if n1[c.target] != n2[c.target] and u.status == "ok" and can_run(c.target):
-                notes.append(f"runs {c.target:08x} itself: one side calls it more often")
-                return again(case.run_real | {c.target}, case.results, case.takes)
         # a call that gives back the pointer it was given
         for c in o.calls[max(0, d.call - 8):d.call + 1]:
-            if c.target in case.results or case.callee(c.target).result:
+            if c.target in case.results or case.callee(c.target).result not in ("", "P", "A"):
                 continue
             for how, v in (("hidden", c.args[0] if c.args else 0), ("this", c.ecx)):
-                if v and (in_frame(v) or HEAP[0] <= v < HEAP[1]):
+                if c.target >= CODES and how == "hidden" and in_frame(v) and case.target(c.target) not in case.results:
+                    # a virtual one: only what it makes better tells
+                    other = again(case.run_real, {**case.results, case.target(c.target): how}, case.takes)
+                    now = hard(case) if now is None else now
+                    if hard(other) * 4 < now:
+                        notes.append(f"{case.target(c.target)} returns its argument")
+                        return other
+                    other.close()
+                elif v and (in_frame(v) or HEAP[0] <= v < HEAP[1]):
                     other = again(case.run_real, {**case.results, c.target: how}, case.takes) \
                         if c.target < STUBS[0] else None
                     if other is None or not orig.returns(c.target, how):
@@ -1925,6 +2177,21 @@ def settle(case: Case, s: Search, runs: int, notes: list[str]) -> Case | None:
                         notes.append(f"{c.target:08x} returns its {'this' if how == 'this' else 'argument'}")
                         return other
                     other.close()
+        # ours follows a pointer the original doesn't: what it calls next may, and ours have it inline
+        if what == "fault" and len(o.calls) > len(u.calls):
+            t = o.calls[len(u.calls)].target
+            if can_run(t):
+                notes.append(f"runs {t:08x} itself: ours goes on where the original calls it")
+                return again(case.run_real | {t}, case.results, case.takes)
+        # a callee one side calls more often than the other: inline there
+        n1, n2 = (Counter(c.target for c in t.calls) for t in (o, u))
+        apart = next((k for k, (c, d) in enumerate(zip(o.calls, u.calls)) if c.target != d.target),
+                     min(len(o.calls), len(u.calls)))
+        # where ours went wrong, only the first ones that differ tell
+        for c in o.calls + u.calls if u.status == "ok" else o.calls[apart:apart + 1] + u.calls[apart:apart + 1]:
+            if n1[c.target] != n2[c.target] and can_run(c.target):
+                notes.append(f"runs {c.target:08x} itself: one side calls it more often")
+                return again(case.run_real | {c.target}, case.results, case.takes)
         if what in ("takes", "registers", "stack", "argument", "this", "fault", "calls"):
             for side, f in ((0, case.one.flow), (1, case.two.flow)):
                 for alt in f.other_takes[:4]:
@@ -2170,6 +2437,7 @@ def write(results: list[Result]) -> None:
             log.write_text(f"{r.name} ({r.status}): {r.verdict}, {r.percent()}% of the blocks, {r.runs} runs,"
                            f" {r.skipped} didn't end, {r.junk} rested on what nothing wrote\n"
                            + "".join(f"note: {n}\n" for n in r.notes)
+                           + (f"not ended: {'; '.join(r.stops)}\n" if r.stops else "")
                            + (f"the original's blocks not reached: {' '.join(f'{m:08x}' for m in r.missing)}\n"
                               if r.missing else "")
                            + "".join(f"\n{d.what}{f' ({k})' if k else ''}, {c} times: {st}\n"
