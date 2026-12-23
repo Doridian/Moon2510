@@ -6535,8 +6535,8 @@
 006262a0	Class_00751cf0::FUN_0061b8e0	equiv	looks built by another compiler (frame, stack use); agrees: 220 runs, 100%
 006262e0	Class_00751ce0::FUN_0061b920	equiv	looks built by another compiler (frame, stack use); agrees: 220 runs, 100%
 00626320	Class_00751cd0::FUN_0061b960	equiv	looks built by another compiler (frame, stack use); agrees: 220 runs, 100%
-00627ca0	FUN_0061d2e0	equiv	SSE instructions; hand-check: 3000 runs the same to the last bit, 99 of 106 blocks
-0062c690	FUN_00621cd0	equiv	another compiler's; hand-check: 3000 runs the same to the last bit, 102 of 105 blocks
+00627ca0	FUN_0061d2e0	equiv	SSE instructions; hand-check: 3000 runs the same to the last bit, 99 of 106 blocks; frames-check --sse: 31 frames of base and effects, every call and pixel the original's with SSE
+0062c690	FUN_00621cd0	equiv	another compiler's; hand-check: 3000 runs the same to the last bit, 102 of 105 blocks; frames-check --sse: 31 frames of base and effects, every call and pixel the original's with SSE
 0062ec10	FUN_00624250	match
 0062ec80	FUN_006242c0	equiv	the same calls, constants and addresses, in other ...; agrees, part: 550 runs, 88%
 0062ed10	FUN_00624350	match
