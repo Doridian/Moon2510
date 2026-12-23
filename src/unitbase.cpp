@@ -8,6 +8,7 @@
 #include "game.h"
 #include "mesh.h"
 #include "building.h"
+#include "vehicle.h"
 #include "command.h"
 #include "part.h"
 #include "stream.h"
@@ -2016,6 +2017,15 @@ static __forceinline int length_of(int x, int y, int z)
 // the middle: the first and the last column in it, the middle one 32
 extern "C" int DAT_0075a158[][64][2];
 
+extern "C" WORD DAT_0073a894;           // the kinds of ground with water, by bit
+
+// The kind of ground a unit stands on
+static __forceinline int ground_under(Class_0072b6fc *unit)
+{
+    return ground(DAT_008dc8a0[unit->field_24.field_2 >> 8][unit->field_24.field_0 >> 8],
+                  unit->field_24.layer());
+}
+
 Class_0072b6fc *Class_0072b6fc::FUN_004127c0(int kinds, unsigned players, int measure, int layers,
                                              int radius)
 {
@@ -2066,17 +2076,28 @@ Class_0072b6fc *Class_0072b6fc::FUN_004127c0(int kinds, unsigned players, int me
                     continue;
                 if (!object->FUN_0054b6c0(own) || object == this)
                     continue;
+                if (object->field_10[0x4c / 4] & 8)
+                    continue;
                 Type_004127b0 at(object->field_24.field_0, object->field_24.field_2,
                                  object->field_24.field_4);
                 if (at.layer() != layer)
                     continue;
                 if (object->FUN_0049bd90_s45() && !object->FUN_0049bd90_s46() && !(kinds & 2))
                     continue;
-                if ((object->FUN_00404110() & 0xc00101) == 0xc00101
-                    && (object->field_10[0x98 / 4] >> 3 & 7) == 2 && !(kinds & 1))
-                    continue;
-                if ((object->FUN_00404110() & 0xc00101) == 0xc00101 && !(kinds & 4))
-                    continue;
+                if ((object->FUN_00404110() & 0xc00101) == 0xc00101) {
+                    int moves = object->field_10[0x98 / 4] >> 3 & 7;
+                    if ((moves == 2 || moves == 1 && 1 << ground_under(object) & DAT_0073a894)
+                        && !(kinds & 1))
+                        continue;
+                }
+                if ((object->FUN_00404110() & 0xc00101) == 0xc00101) {
+                    int moves = object->field_10[0x98 / 4] >> 3 & 7;
+                    if ((moves == 0 || moves == 1 && 1 << ground_under(object) & (WORD)DAT_0073a890
+                         || object->FUN_0049bd90_s45()
+                                && ((Class_00732688 *)object)->is_down())
+                        && !(kinds & 4))
+                        continue;
+                }
                 if ((object->FUN_00404110() & 0x10101) == 0x10101) {
                     if (!(kinds & 8))
                         continue;
