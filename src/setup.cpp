@@ -192,10 +192,15 @@ extern "C" void FUN_0040a560()
 }
 
 // What the processor can do, found out
-extern "C" int FUN_006f2f30();
+struct Type_006f2f30 {
+    Type_006f2f30 *FUN_006f2f30();      // the constructor
+
+    BYTE unknown_00[4];
+};
+extern "C" Type_006f2f30 DAT_00759edc;
 extern "C" void FUN_00409910()
 {
-    FUN_006f2f30();
+    DAT_00759edc.FUN_006f2f30();
 }
 
 // Windows' version, asked for

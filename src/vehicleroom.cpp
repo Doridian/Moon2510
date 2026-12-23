@@ -344,3 +344,78 @@ void Class_00732688::FUN_004b34c0(Class_0073d150 **slots, int kind, int first, i
         put_effect(this, slots[1], kind, 0, point, stays, b);
     }
 }
+
+extern "C" const BYTE DAT_00a671fc[256];    // how many bits a byte has
+
+// Something held where another was, and that let go of
+static __forceinline void hold_found(Class_00732688 *&slot, Class_00732688 *object)
+{
+    Class_00732688 *old = slot;
+    slot = object;
+    if (object)
+        ++object->field_8;
+    release(old);
+}
+
+// Whether there's room on a tile for the vehicles that fly: the ground's
+// steepness (its number in DAT_007e00a0) and what's over it leave some
+int Class_00732688::FUN_004b4c30(int left, __int64 ways, int *x, int *y, int strict)
+{
+    int best = 0x7fffffff;
+    int i = -1;
+    Class_00732688 *other = 0;
+    if (left < -5)
+        return 0x7fffffff;
+    int bits = 0;
+    unsigned over = DAT_007e80a0[*y][*x];
+    for (unsigned byte = 0; byte < 4; byte++)
+        bits += DAT_00a671fc[((BYTE *)&over)[byte]];
+    if ((!strict || bits < 3) && top_half(*x, *y) + bits < 10)
+        return 0;
+    if (left == 1) {
+        int waiting = -1;
+        Class_00733c70 **cell = &DAT_009cc8b8[(*y >> 2) * GRID_WIDTH + (*x >> 2)];
+        while (List<ByDestructor>::next_live(*cell, i)) {
+            hold_found(other, (Class_00732688 *)((Class_00730aec *)(*cell)->field_4[i])->FUN_004775a0());
+            if ((other->FUN_00404110() & 0xc00101) == 0xc00101
+                && other->field_24.field_0 == (*x << 8 | 0x80)
+                && other->field_24.field_2 == (*y << 8 | 0x80)
+                && !(other->field_24.field_4 & 0xe000) && flies() && other->field_138)
+                waiting++;
+        }
+        if ((!strict || !waiting) && waiting < 4 - (top_half(*x, *y) + 2) / 3) {
+            let_go(other);
+            return 0;
+        }
+    }
+    int best_x, best_y;
+    for (int turn = field_138 & 15; turn < (int)(field_138 & 15) + 1; turn++) {
+        if (left > 0 && (int)(ways & 7) == turn % 9)
+            continue;
+        int way = turn % 9;
+        if (way == 8) {
+            if (left <= 0)
+                continue;
+            way = (int)(ways & 7);
+        }
+        int next_x = DAT_0073a878[way] + *x;
+        int next_y = DAT_0073a880[way] + *y;
+        if ((DAT_007c00a0[next_y][next_x] & 0xf000) == 0xf000)
+            continue;
+        int steps = FUN_004b4c30(left - 1, (int)((unsigned __int64)ways >> 3), &next_x, &next_y,
+                                 strict);
+        if (steps < best) {
+            best_x = next_x;
+            best_y = next_y;
+            best = steps;
+        }
+    }
+    if (best < 0x7fffffff) {
+        *x = best_x;
+        *y = best_y;
+        let_go(other);
+        return best + 1;
+    }
+    let_go(other);
+    return 0;
+}

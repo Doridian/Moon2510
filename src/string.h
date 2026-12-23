@@ -63,6 +63,7 @@ public:
     // Out of line (src/strings.cpp)
     Type_006fe590 *FUN_006fe230();          // the constructor: a reference to the empty string
     Type_006fe590 *FUN_006fe1f0(unsigned flags);    // the deleting destructor
+    Type_006fe590 *FUN_00633190(const char *text);  // the constructor of a text
     // The characters to write to, room for length of them, of its own (the
     // string's GetBuffer); empty first if clear
     char *FUN_006fe460(unsigned length, int clear);
@@ -531,7 +532,7 @@ extern "C" const WCHAR *__stdcall FUN_006eda90(const char *key);
 
 // Text to a string: the first through the language table (0x757544's
 // function), the others after it as they are, up to a 0
-extern "C" void __cdecl FUN_006fead0(LSType_00715ff0 *out, const char *first, ...);
+extern "C" void __cdecl FUN_006fead0(LSType_00715ff0 *out, const char *key, ...);
 
 // A string formatted (the string's Format: printf's)
 extern "C" void __cdecl LS_00408f00(LSType_00715ff0 *out, const WCHAR *format, ...);
