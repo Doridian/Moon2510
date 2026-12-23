@@ -23,7 +23,7 @@ extern "C" {
 void FUN_00700ef0(unsigned) {}
 
 // --- pictures in JPEG, by a library of Intel's ------------------------------------
-// None yet: a picture in that format isn't read (docs/PORT.md, "Left to decide")
+// None: no file of the game's has a picture in that format (docs/PORT.md)
 
 int FUN_005c2860(const char *) { return 0; }    // the library loaded,
 int FUN_005c2850() { return 0; }                // whether it's there,
