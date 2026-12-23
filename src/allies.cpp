@@ -1104,7 +1104,7 @@ void Class_00734fbc::FUN_005236f0()
             START_ARRAY(DAT_0076cfd8, 0x20, FUN_00523ee0)
             empty_scripts();
             FUN_00475ac0(&DAT_0076d020, (LSClass_00751158 *)&DAT_0076d008, &DAT_0076cff0);
-            DAT_00767a68->FUN_00494020(&DAT_0076d020, &DAT_0076d008, &DAT_0076cff0);
+            DAT_00767a68->FUN_004c62b0(&DAT_0076d020, &DAT_0076d008, &DAT_0076cff0);
             int count = DAT_0076d020.field_8;
             for (int n = 0; n < count; n++)
                 DAT_0076cfd8.add_sized(0);
@@ -1119,10 +1119,8 @@ void Class_00734fbc::FUN_005236f0()
                     ((Class_0073619c *)object)->FUN_00536110(&script);
                 else if ((object->FUN_00404110() & 0x20101) == 0x20101)
                     ((Class_00733594 *)object)->FUN_004c19a0(&script);
-                else {
-                    field_a4 = -2;
+                else
                     continue;
-                }
                 int known = 0;
                 for (int k = 0; k < count; k++) {
                     int same = !memcmp(&script, &DAT_0076d020.field_4[k], sizeof(GUID));
