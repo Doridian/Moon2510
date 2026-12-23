@@ -378,7 +378,7 @@ class Flow:
             need = max((short.get(s, 0) for s in self.succ.get(self.last(b), [])), default=0)
             if need > pushed:
                 guess[site] = max(0, guess[site] - (need - pushed))
-        slots = {i.end: methods(i.ops[0].mem.disp) for i in self.ins.values()
+        slots = {i.end: frozenset({guess[i.end]}) if self.this_pushed(i) else methods(i.ops[0].mem.disp) for i in self.ins.values()
                  if i.name == "call" and i.end in guess and i.ops[0].type == x86.X86_OP_MEM and i.ops[0].mem.base}
         self._settle(eqs, guess, room, slots)
         # one slot of a virtual table mostly is one method, or its overrides: what most
@@ -409,6 +409,31 @@ class Flow:
         for addr, oi, e in refs:
             d = e.const - sum(c * self.takes.get(s, 0) for s, c in e.sites.items())
             self.arg_depth[(addr, oi)] = d
+
+    def this_pushed(self, call: Ins) -> bool:
+        """Whether a call through a table pushes the object last, as COM's
+        methods want it: it takes what was pushed, whatever the game's own
+        methods at that offset do."""
+        table = call.ops[0].mem.base
+        before = [i for i in self.ins.values() if call.addr - 40 <= i.addr < call.addr]
+        before.sort(key=lambda i: -i.addr)
+        pushed = 0
+        for i in before:
+            if i.addr in self.leaders and not pushed or i.name == "call" or i.name.startswith("j"):
+                return False
+            if i.name == "push" and not pushed:
+                if i.ops[0].type != x86.X86_OP_REG:
+                    return False
+                pushed = i.ops[0].reg
+                if pushed in (table, x86.X86_REG_ECX):
+                    return False
+            elif i.name == "mov" and i.ops[0].type == x86.X86_OP_REG and i.ops[0].reg == table:
+                op = i.ops[1]
+                return bool(pushed) and op.type == x86.X86_OP_MEM and op.mem.base == pushed \
+                    and not op.mem.disp and not op.mem.index
+            elif x86.X86_REG_ECX in i.writes and table != x86.X86_REG_ECX or pushed and pushed in i.writes:
+                return False            # a this of its own
+        return False
 
     def _settle(self, eqs: list[Expr], guess: dict[int, int], room: dict[int, int],
                 slots: dict[int, frozenset[int]]) -> None:
