@@ -384,8 +384,11 @@ def named() -> bool:
 
 def type_name() -> None:
     """The box clicked, which gives it the focus, and the name typed: a click
-    that was lost leaves nothing to see but that the name doesn't come."""
+    that was lost leaves nothing to see but that the name doesn't come. On a
+    slow machine the menu's key, pressed again, has got into the box: another
+    name makes the saves another length."""
     at(*NEW_PLAYER)
+    run("key", *["BackSpace"] * 24)
     run("type", "replay")
 
 

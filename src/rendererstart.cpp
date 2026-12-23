@@ -280,6 +280,12 @@ extern "C" int FUN_005fff70()
                 }
         }
     }
+#ifdef PORT
+    // There's no setup program that chooses: the first device, in the mode
+    // it has from the start
+    if (DAT_009dcfd0.field_8 > 0 && ((Class_0073acdc *)DAT_009dcfd0.field_4[0])->field_14)
+        return 0;
+#endif
     return -1;
 }
 
@@ -298,7 +304,11 @@ extern "C" int FUN_00600560()
     if (chosen.has(DAT_007514dc) && chosen.has(DAT_007514e0) && chosen.has(DAT_007514e4)
         && chosen.has(DAT_007514e8) && chosen.has(DAT_007514ec))
         return chosen.read_or(DAT_007514ec, -1);
+#ifdef PORT
+    return 1;                               // OpenGL, the only one there is
+#else
     return -1;
+#endif
 }
 
 // --- the edges of the pictures --------------------------------------------------------------

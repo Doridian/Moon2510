@@ -357,7 +357,7 @@ int Class_0073b1bc::FUN_00627070(int resource, Class_0073c898 *look)
         return 0;
     if (!look)
         look = DAT_00a3d2ec[0];
-    HRSRC found = FindResourceA(DAT_00759ee0, (LPCSTR)resource, RT_DIALOG);
+    HRSRC found = FindResourceA(DAT_00759ee0, (LPCSTR)(size_t)resource, RT_DIALOG);
     if (!found)
         return 0;
     HGLOBAL loaded = LoadResource(DAT_00759ee0, found);
@@ -570,7 +570,7 @@ int Class_0073b1bc::FUN_00628b20(int kind, const RECT *rect, DWORD style, DWORD 
     case 0x80: {
         Class_0073b264 *button = made<Class_0073b264>();
         look_up_wide(words, text);
-        button->LS_00639840(words.chars(), style, rect, this, id, 0);
+        button->LS_00639840(words.chars(), style, extended, rect, this, id, 0);
         break;
     }
     case 0x81:
@@ -614,6 +614,10 @@ int Class_0073b1bc::FUN_00628b20(int kind, const RECT *rect, DWORD style, DWORD 
         Class_0073b3c8 *movie = made<Class_0073b3c8>();
         LSType_00715ff0 file;
         Type_006fe590 bytes;
+        if (!text) {
+            movie->FUN_0062c320(0, style, extended, rect, this, id);
+            break;
+        }
         file.make(text);
         movie->FUN_0062c320(file.LS_00717cd0(&bytes)->chars(), style, extended, rect, this, id);
         bytes.release();
@@ -766,11 +770,13 @@ extern "C" Class_0073b1bc *__stdcall FUN_006279d0(
         ids.add(IDIGNORE);
         break;
     }
-    // As wide as the widest button's text
+    // As wide as the widest button's text, with its sides
     SIZE size;
     int widest = 0;
     for (int i = 0; i < labels.field_8; i++) {
         size = FUN_00665980(labels.field_4[i].chars(), 0, button_look->found_font_first(0), -1, 0);
+        size.cx += width(button_look->freed_piece(0, 3)) + width(button_look->freed_piece(0, 4));
+        size.cy += height(button_look->freed_piece(0, 1)) + height(button_look->freed_piece(0, 2));
         if (size.cx > widest)
             widest = size.cx;
     }
@@ -813,7 +819,7 @@ extern "C" Class_0073b1bc *__stdcall FUN_006279d0(
         else
             button = 0;
         button->LS_00639840(labels.field_4[n].chars(),
-                             (n == (int)(kind >> 8 & 7) ? 1 : 0) | WS_POPUP | WS_VISIBLE, &place,
+                             (n == (int)(kind >> 8 & 7) ? 1 : 0) | WS_POPUP | WS_VISIBLE, 0, &place,
                              window, ids.field_4[n], 0);
         place.left = button_look->field_c + place.right;
     }

@@ -239,6 +239,8 @@ class World:
                 v = self.fresh(key, path)
                 if self.layout.hints:
                     v = self.advised(key, path, v)
+            elif not any(v + k in self.layout.constants for k in (-1, 0, 1)):
+                v = self.not_code(v)
             self.values[key] = v
             if self.layout.hints:
                 self.by_path[self.layout.path(path)] = v
@@ -270,7 +272,14 @@ class World:
 
     def number(self, r: int, q: int) -> int:
         v = self._number(r, q)
-        return v & 0xFFFFF if MADE_UP[0] <= v < MADE_UP[1] else v
+        return v & 0xFFFFF if MADE_UP[0] <= v < MADE_UP[1] else self.not_code(v)
+
+    def not_code(self, v: int) -> int:
+        """v, or another number for an address in the code: called, it would
+        run in the original, whose own code is there, not in ours, or be a
+        function given what it doesn't take."""
+        inside = self.image.text[0] <= v < self.image.text[1]
+        return v & 0xFFFF if inside else v
 
     def _number(self, r: int, q: int) -> int:
         s = self.inp.small
@@ -354,6 +363,7 @@ class Trace:
     why: str = ""
     fault: tuple[int, int, bool] = (0, 0, False)    # instruction, address, a fetch
     calls: list[Call] = field(default_factory=list)
+    parts: set[int] = field(default_factory=set)    # the dwords it stored a byte or a word of
     stores: list[dict[int, int]] = field(default_factory=lambda: [{}])   # by call: {cell: dword then}
     regs: dict[str, int] = field(default_factory=dict)
     st0: int = 0
@@ -620,6 +630,7 @@ class Side:
         if self.trace.sites is not None:
             self.trace.sites.add((self.uc.reg_read(ux.UC_X86_REG_EIP), a, mask == M32))
         if mask != M32:
+            self.trace.parts.add(a)
             v = self._dword(a, False) & ~mask & M32 | v & mask
             self.synced.pop(a, None)
         else:

@@ -83,6 +83,12 @@ ARRAY(Class_007309a0, FUN_004644f0)
 ARRAY(Class_007309c0, FUN_00465590)
 ARRAY(Class_007309f0, FUN_00466aa0)
 
+// The one WinMain has of its own, destroyed out of line
+extern "C" void __fastcall FUN_0040a4f0(Class_0072b6c4 *array)
+{
+    array->destruct();
+}
+
 // A static one's destructor
 #define ARRAY_GONE(array, Class, destroyed)                                     \
     extern "C" Class array;                                                     \
@@ -207,16 +213,23 @@ extern "C" void FUN_00409910()
 struct LSType_00719060 {
     LSType_00719060 *LS_00719060();     // the constructor
 };
+extern "C" OSVERSIONINFO LSDAT_00a8d148;
+LSType_00719060 *LSType_00719060::LS_00719060()
+{
+    LSDAT_00a8d148.dwOSVersionInfoSize = sizeof LSDAT_00a8d148;
+    GetVersionEx(&LSDAT_00a8d148);
+    return this;
+}
+
 extern "C" LSType_00719060 LSDAT_0077ae26;
 extern "C" void FUN_0040b560()
 {
     LSDAT_0077ae26.LS_00719060();
 }
 
-// The game's own checks of the disc and the settings, twice: 1 says to
-// complain
+// Whether the game's installed, and its last archive the right one
 struct Type_00700870 {
-    int FUN_00700870(int complain);
+    Type_00700870 *FUN_00700870(int what);  // the constructor
 };
 extern "C" Type_00700870 LSDAT_0077ae25;
 extern "C" Type_00700870 DAT_0075a024;
@@ -233,14 +246,23 @@ extern "C" void FUN_0040ba60()
 // What's written of a crash
 struct Type_006f3310 {
     Type_006f3310 *FUN_006f3310(int a); // the constructor: Windows is to tell it
+    void LS_0070acf0();                 // the destructor: its file closed
 };
 extern "C" Type_006f3310 DAT_0075a018;
 extern "C" HANDLE DAT_00756c04;         // its file
-extern "C" void FUN_0040b650()
+
+#pragma inline_depth(0)
+void Type_006f3310::LS_0070acf0()
 {
     if (DAT_00756c04 != INVALID_HANDLE_VALUE)
         CloseHandle(DAT_00756c04);
 }
+
+extern "C" void FUN_0040b650()
+{
+    DAT_0075a018.LS_0070acf0();
+}
+#pragma inline_depth()
 
 extern "C" void FUN_0040b630()
 {

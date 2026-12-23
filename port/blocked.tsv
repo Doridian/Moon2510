@@ -1,31 +1,20 @@
 # Files of src/ the native build leaves out (docs/PORT.md, "What's left out").
 # Columns: file	bits it doesn't compile for (32, 64 or all)	cause
 briefing.cpp	64	an address kept in an int
-buildinglater.cpp	64	an object given as an int to a slot or a function that declares one
-buildingticks.cpp	64	an object given as an int to a slot or a function that declares one
-dialogmade.cpp	64	an address kept in an int
+crash.cpp	all	the crash's report, by i386 registers and COFF symbols: the system's own dump says more
 effects.cpp	64	a parameter record's value that holds a text's address; an address written to a save as a number
-gameinterface.cpp	64	an object given as an int to a slot or a function that declares one
 input.cpp	all	DirectInput: replaced behind the platform layer
-interface.cpp	64	an object given as an int to a slot or a function that declares one
 mapobject.cpp	64	a parameter record's value that holds a text's address
 menu.cpp	64	an address kept in an int
-meshbutton.cpp	64	an address kept in an int
-objectfiles.cpp	64	a parameter record's value that holds a text's address; an object given as an int to a slot or a function that declares one
+objectfiles.cpp	64	a parameter record's value that holds a text's address
 objectstream.cpp	64	an address written to a save as a number
 options.cpp	64	an address kept in an int
-panels.cpp	64	an address kept in an int
-scenery.cpp	64	an object returned as an int by a slot
+processor.cpp	all	the processor's features, for assembler that isn't here; Windows kept awake: the platform's window does
 script.cpp	64	the script's own i386 code: replaced by its C (eco_c)
 scriptload.cpp	64	the script's own i386 code: replaced by its C (eco_c)
-scriptunit.cpp	64	an object given as an int to a slot or a function that declares one
-site.cpp	64	an object given as an int to a slot or a function that declares one
+scriptunit.cpp	64	an object given to a script's command, which takes ints
 sound.cpp	all	DirectSound and ACM: replaced behind the platform layer
 trackreader.cpp	all	DirectShow: replaced behind the platform layer
 unitbase.cpp	64	a parameter record's value that holds a text's address
-unitlist.cpp	64	an object given as an int to a slot or a function that declares one
-vehiclegone.cpp	64	an object given as an int to a slot or a function that declares one
-vehicleway.cpp	64	an object given as an int to a slot or a function that declares one
-weapon.cpp	64	an object returned as an int by a slot
-widgets.cpp	64	an address kept in an int
-windows.cpp	64	an address kept in an int
+unitlist.cpp	64	an object given to a script's command, which takes ints
+vehicle.cpp	64	an object given to a script's event, which takes ints

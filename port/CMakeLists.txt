@@ -1,6 +1,7 @@
 # The native build of src/ (docs/PORT.md): clang or gcc, x86-64 or i386
-# (-DMOON_32BIT=ON). So far an object library: what's missing to link is
-# in docs/PORT.md, and tools/port.py lists it.
+# (-DMOON_32BIT=ON). So far object libraries: the program also needs the
+# tables tools/port_link.py makes from the player's executable, over several
+# links, and `tools/port.py link` does all of it (docs/PORT.md, "Linking").
 cmake_minimum_required(VERSION 3.20)
 project(Moon2510 CXX)
 
@@ -56,4 +57,39 @@ target_compile_options(game PRIVATE ${flags} "SHELL:-include msvc.h")
 if(MOON_32BIT)
     # The x87, as the original's code has it (docs/PORT.md, "Numbers")
     target_compile_options(game PRIVATE -m32 -march=i686 -mno-sse)
+endif()
+
+# The layer between the game and the system (docs/PORT.md, "The platform
+# layer"), with one of its two sides
+option(MOON_HEADLESS "No window and no sound: for replays and tests" ${MOON_32BIT})
+set(side sdl)
+if(MOON_HEADLESS)
+    set(side headless)
+endif()
+file(GLOB layer CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/platform/*.cpp"
+     "${CMAKE_CURRENT_SOURCE_DIR}/platform/${side}/*.cpp")
+add_library(platform OBJECT ${layer})
+target_compile_definitions(platform PRIVATE PORT)
+target_include_directories(platform PRIVATE include)
+target_compile_options(platform PRIVATE ${flags} "SHELL:-include msvc.h")
+if(MOON_32BIT)
+    target_compile_options(platform PRIVATE -m32 -march=i686 -mno-sse)
+endif()
+# The texts' fonts (at 32 bits, the 32-bit library of the same version)
+find_package(Freetype REQUIRED)
+target_include_directories(platform PRIVATE ${FREETYPE_INCLUDE_DIRS})
+target_link_libraries(platform PUBLIC Freetype::Freetype)
+if(NOT MOON_HEADLESS)
+    find_package(SDL3 REQUIRED CONFIG)
+    target_link_libraries(platform PUBLIC SDL3::SDL3)
+endif()
+
+# The start, the original's data and VC6's C runtime (docs/PORT.md, "Linking")
+file(GLOB runtime CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/runtime/*.cpp")
+add_library(runtime OBJECT ${runtime})
+target_compile_definitions(runtime PRIVATE PORT)
+target_include_directories(runtime PRIVATE include)
+target_compile_options(runtime PRIVATE ${flags} "SHELL:-include msvc.h")
+if(MOON_32BIT)
+    target_compile_options(runtime PRIVATE -m32 -march=i686 -mno-sse)
 endif()

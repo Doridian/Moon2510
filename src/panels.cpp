@@ -150,7 +150,7 @@ static __forceinline void show_image(Class_0073b474 *image, const RECT *rect, in
 {
     Type_006fe590 path;
     LSType_00715ff0 wide;
-    FUN_00462c40(&path, 0x1607, DAT_00759e7c, (const char *)number)->LS_00717dd0(&wide);
+    FUN_00462c40(&path, 0x1607, DAT_00759e7c, (const char *)(size_t)number)->LS_00717dd0(&wide);
     image->FUN_0062bec0(wide.field_0->field_c, 0x90000032, 0xd8f3, rect, DAT_00a3d208, 0xffff);
     wide.release();
     path.release();
@@ -158,7 +158,7 @@ static __forceinline void show_image(Class_0073b474 *image, const RECT *rect, in
 
 static __forceinline int has_image(int number)
 {
-    return FUN_00466910(0x1607, DAT_00759e7c, (const char *)number) != 0;
+    return FUN_00466910(0x1607, DAT_00759e7c, (const char *)(size_t)number) != 0;
 }
 
 // A text of the program's resources, made a string
@@ -321,7 +321,7 @@ extern "C" int __stdcall FUN_0064f300(int page)
             Class_0073b264 *button = new_button();
             rect.left = gap;
             rect.right = gap + out;
-            button->LS_00639840(LSDAT_00a5e374.field_0->field_c, 0x90000000, &rect, DAT_00a3d208, 0x10b, 0);
+            button->LS_00639810(LSDAT_00a5e374.field_0->field_c, 0x90000000, &rect, DAT_00a3d208, 0x10b, 0);
             if (previous) {
                 Class_0073b264 *button = new_button();
                 rect.left = out + gap * 2;
@@ -329,7 +329,7 @@ extern "C" int __stdcall FUN_0064f300(int page)
                 LSType_00715ff0 text;
                 text.field_0 = 0;
                 look_up_text(&text, "translateSlideShowPrev");
-                button->LS_00639840(text.field_0->field_c, 0x90000000, &rect, DAT_00a3d208,
+                button->LS_00639810(text.field_0->field_c, 0x90000000, &rect, DAT_00a3d208,
                                      page - 1, 0);
                 text.release();
             }
@@ -340,7 +340,7 @@ extern "C" int __stdcall FUN_0064f300(int page)
                 LSType_00715ff0 text;
                 text.field_0 = 0;
                 look_up_text(&text, "translateSlideShowNext");
-                button->LS_00639840(text.field_0->field_c, 0x90000000, &rect, DAT_00a3d208,
+                button->LS_00639810(text.field_0->field_c, 0x90000000, &rect, DAT_00a3d208,
                                      page + 1, 0);
                 text.release();
             }
@@ -398,7 +398,7 @@ static __forceinline Class_0073b264 *new_bar_button(const RECT *place, unsigned 
                                                     Class_0073c898 *look)
 {
     Class_0073b264 *button = new_button();
-    button->LS_00639840(LSDAT_0077ae2c, style, place, DAT_00a3d254, id, look);
+    button->LS_00639810(LSDAT_0077ae2c, style, place, DAT_00a3d254, id, look);
     return button;
 }
 

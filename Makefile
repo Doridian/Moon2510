@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port-check port-missing equivcheck equivcheck-test tellcheck register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing port-slots port-types platform-check equivcheck equivcheck-test tellcheck register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check
 
 all: check
 
@@ -157,6 +157,16 @@ port-check:
 port-missing:
 	$(PY) tools/port.py missing
 
+# the i386 program, linked with stubs that say their name and stop (docs/PORT.md, "Linking"); needs orig-lostsouls/ and make map
+port:
+	$(PY) tools/port.py link
+
+# the vtables' slots as declared against the functions there; and names declared differently in two files
+port-slots:
+	$(PY) tools/port.py slots
+port-types:
+	$(PY) tools/port.py types
+
 # how much of the game's own code is in config/hooks.tsv, by functions and bytes
 progress:
 	$(PY) tools/progress.py
@@ -192,6 +202,10 @@ index-check:
 # A network game's turns by several machines in an emulator, ours against the original's
 queue-check:
 	$(PY) tools/queuecheck.py --runs 300
+
+# functions that equivcheck can't take far, run whole with ours and the original's (Lost Souls)
+hand-check:
+	$(PY) tools/handcheck.py
 
 # the RegisterGoal_* natives by ours and the original's, compared
 goal-check:
@@ -238,3 +252,8 @@ guard:
 selftest: guard symbols-check objects-check hooks-check pairs-check class-pairs-check
 	for f in tools/*.sh; do sh -n $$f; done
 	python3 -I -m py_compile tools/*.py
+
+# the platform layer's tests, headless at 64 and 32 bits, and its SDL3 side where SDL3 is (docs/PORT.md)
+platform-check: PORT_CXX := $(if $(filter command environment,$(firstword $(origin CXX))),$(CXX),clang++)
+platform-check:
+	$(PY) tools/platform_check.py --cxx $(PORT_CXX) --bits 64 --bits 32

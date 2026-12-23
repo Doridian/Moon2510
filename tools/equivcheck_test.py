@@ -27,6 +27,7 @@ COUNT = DATA + 0x30         # a variable: STORE writes it
 MADE = DATA + 0x40          # a pointer to KEEPS
 TABLE = DATA + 0x70         # two numbers
 OBJECT = DATA + 0x80        # zero, never stored to directly
+METHODS = DATA + 0xA0       # a virtual table: GIVES at 14h
 LOADS = FIXED + 0x10        # LoadStringA's import
 EMPTY = DATA + 0x60         # the shared empty string
 
@@ -48,7 +49,8 @@ IDLE = TEXT + 0x2C0         # takes its argument and does nothing with it
 WORDS = TEXT + 0x2D0        # reads the two bytes its argument points at
 EACH = TEXT + 0x2E0         # reads as many dwords there as its second says
 AGAIN = TEXT + 0x300        # reads what's there, has SETS write it, and reads it again
-END = TEXT + 0x340
+GIVES = TEXT + 0x340        # a method that returns its argument, and takes it off
+END = TEXT + 0x360
 
 LITERAL = OURS[0] + 0x2000  # ours: its own copy of a literal
 STATIC = OURS[0] + 0x3000   # ours: its own static, two dwords; the original's is COUNT
@@ -69,6 +71,7 @@ class MadeUpExe:
         for at, look in ((HALF, b""), (CHECKS, b"\x83\x38\x09")):
             then = b"\x8B\x44\x24\x04" + look + b"\xC7\x00" + d(7)
             code[at] = b"\x83\x3D" + d(COUNT) + b"\x05\x75" + bytes([len(then)]) + then + b"\x33\xC0\x85\xC0\x74\x01\xF4\xC3"
+        code[GIVES] = b"\x8B\x44\x24\x04\xC2\x04\0"
         code |= {SOMETIMES: b"\x83\x3D" + d(COUNT) + b"\x05\x75\x0A\x8B\x44\x24\x04\xC7\x00" + d(7) + b"\xC3",
                  IDLE: b"\x8B\x44\x24\x04\x33\xC0\xC3", WORDS: b"\x8B\x44\x24\x04\x0F\xB7\x00\xC3",
                  # mov ecx, [esp+8]; mov edx, [esp+4]; next: dec ecx; js out; mov eax, [edx+ecx*4]; jmp next; out: ret
@@ -76,7 +79,7 @@ class MadeUpExe:
                  AGAIN: build([b"\x8B\x44\x24\x04\x8B\x08\x50", SETS, b"\x59\x8B\x4C\x24\x04\x8B\x01", RET], AGAIN)}
         self.mem = bytearray(b"\xCC" * 0x1000 + b"\0" * (DATA + 0x100 - TEXT - 0x1000))
         for a, b in [*code.items(), (WORD, b"<l4>"), (OTHER, b"tran"), (COUNT, d(5)), (MADE, d(KEEPS)),
-                     (TABLE, d(1) + d(2))]:
+                     (TABLE, d(1) + d(2)), (METHODS + 0x14, d(GIVES))]:
             self.mem[a - TEXT:a - TEXT + len(b)] = b
         # something refers to each, or the data isn't cut into pieces
         refs = b"".join(b"\x68" + d(a) for a in (WORD, OTHER, COUNT, MADE, DATA + 0x50, EMPTY, EMPTY + 4, TABLE, TABLE + 8, OBJECT, OBJECT + 4,
@@ -251,6 +254,25 @@ def told(name: str, value: object) -> Generator[None]:
         setattr(equivcheck, name, real)
 
 
+def called_below() -> str:
+    """The verdict on an argument that's called unless it's above FUNCTION."""
+    code = b"\x8B\x44\x24\x04" + b"\x3D" + d(FUNCTION) + b"\x76\x01" + RET + b"\xFF\xD0" + RET
+    return verdict([code], [b"\x90" + code])[0]
+
+
+def never(both: bool = False) -> str:
+    """The verdict on a call behind a condition that can't be."""
+    calls: list[bytes | int] = [ZERO + b"\x75\x01" + RET, SETS, RET]
+    return verdict(calls if both else [ZERO + b"\x75\x01" + RET, b"\x90" * 5, RET], calls)[0]
+
+
+def in_time(seconds: float) -> bool:
+    """Whether a callee read for so long is known whole."""
+    with told("reading", seconds):
+        t = MadeUp(RET).through(SETS, 0)
+        return t.known and t.full
+
+
 def answer(callee: int, listed: bool = True) -> str:
     """The verdict on a local that has another value before a call of one
     of the functions listed as only writing there."""
@@ -299,13 +321,14 @@ def result_of(symbol: str) -> str:
             case.close()
 
 
-def by_value() -> str:
+def by_value(tables: list[tuple[int, int]]) -> str:
     """The verdict on struct s = method(...), a virtual one that gives back
     the pointer it's given: read through it, or where it points."""
     # sub esp, 8; lea eax, [esp]; push eax; mov eax, [ecx]; call [eax+14h]; mov eax, [eax] or [esp]; add esp, 8; ret
     def code(read: bytes) -> list[bytes | int]:
         return [b"\x83\xEC\x08\x8D\x04\x24\x50\x8B\x01\xFF\x50\x14" + read + b"\x83\xC4\x08", RET]
-    return verdict(code(b"\x8B\x00"), code(b"\x8B\x04\x24"))[0]
+    with told("vtables", tables):
+        return verdict(code(b"\x8B\x00"), code(b"\x8B\x04\x24"))[0]
 
 
 def takes(code: bytes, methods: frozenset[int] = frozenset()) -> list[int]:
@@ -417,6 +440,9 @@ def main() -> int:
             ("the last bits of a number's rounding are only a hint",
              verdict([b"\xC7\x41\x04" + d(0x3F800000), RET], [b"\xC7\x41\x04" + d(0x3F800001), RET])[0]
              == "agrees, but"),
+            ("but not a byte stored in what may be one",       # mov dword [ecx+4], 1.0; mov byte [ecx+4], 1 or 2
+             verdict([b"\xC7\x41\x04" + d(0x3F800000) + b"\xC6\x41\x04\x01", RET],
+                     [b"\xC7\x41\x04" + d(0x3F800000) + b"\xC6\x41\x04\x02", RET])[0] == "disagrees"),
             ("so is ecx where a function's address in a field is called",
              verdict([b"\x8B\x41\x14\xFF\xD0", RET], [b"\x8B\x41\x14\x33\xC9\xFF\xD0", RET])[0]
              == "agrees, but"),
@@ -443,6 +469,12 @@ def main() -> int:
             ("and count where it reads them", verdict(local(SELDOM, 0x1000003), local(SELDOM, 0x2000003))[0]
              == "disagrees"),
             ("a local that a call before may have written is a hint", after(SOMETIMES) == "agrees, but"),
+            ("a class of three words leaves half a dword as it was",
+             equivcheck.mangled("?f@@YGXVType_004127b0@@@Z") == ("X", [(0xFFFFFFFF, 0xFFFF)], "G")),
+            ("a number compared with a function's address isn't called as one", called_below() == "agrees, part"),
+            ("a call that only ours has, where no run comes", never() == "agrees, but"),       # xor eax, eax; jnz
+            ("one that both have there", never(both=True) == "agrees, part"),
+            ("a callee that there's no time to read isn't known whole", in_time(30.0) and not in_time(-1000.0)),
             ("but not what's worked out from it", after(SOMETIMES, b"\xFF\x04\x24") == "disagrees"),     # inc [esp]
             ("nor if that call never writes", after(IDLE) == "disagrees"),
             ("a listed function's answer isn't compared before it", answer(HALF) == "agrees"),
@@ -454,7 +486,12 @@ def main() -> int:
             ("the dwords it does get count", beyond(EACH, 2, "counted", {EACH: (0, 1)}) == "disagrees"),
             ("what lies behind a struct isn't the callee's", rect(HALF) == "agrees"),
             ("unless it reads on", rect(EACH) == "disagrees"),
-            ("a struct returned by a virtual call is where its pointer says", by_value().startswith("agrees")),
+            ("a struct returned by a virtual call is where its pointer says",
+             by_value([(METHODS, 6)]).startswith("agrees")),
+            ("if a method there does that", by_value([]) == "disagrees"),
+            ("an argument too many isn't guessed away",      # ours pushes 5 and 6 where the original pushes 6
+             verdict([FRAME + b"\x6A\x06" + VIRTUAL + UNFRAME], [FRAME + b"\x6A\x05\x6A\x06" + VIRTUAL + UNFRAME])[0]
+             == "disagrees"),
             ("a copy that runs far with a made-up length isn't known to write anything",
              # push edi; mov edi, [esp+8]; mov ecx, [esp+12]; shl ecx, 9; rep stosd; pop edi; ret
              MadeUp(b"\x57\x8B\x7C\x24\x08\x8B\x4C\x24\x0C\xC1\xE1\x09\xF3\xAB\x5F\xC3").writes(FUNCTION, 0) == {}),

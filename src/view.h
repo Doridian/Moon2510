@@ -139,7 +139,7 @@ struct Type_005fb9b0 {
     float field_b0;
     int field_b4;                       // whether it's on its way
     int field_b8;                       // how many steps are left
-    int field_bc;
+    float field_bc;                     // how much it shakes
     Class_0073d150 *field_c0;           // counted, or 0: the unit it follows
     int field_c4;                       // whether it turns with the unit
     int field_c8;                       // the ground's height is to be taken at once

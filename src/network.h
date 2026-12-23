@@ -5,6 +5,8 @@
 #ifndef E2150_NETWORK_H
 #define E2150_NETWORK_H
 
+#include "turntransport.h"
+
 // A message to all the others, in full and in order: 0 if the session's lost
 extern "C" int __stdcall FUN_00696a20(const void *data, int size);
 // The next message come put in a buffer: its size, more than there's room for
@@ -14,6 +16,7 @@ extern "C" int __stdcall FUN_00696a70(void *buffer, int size);
 extern "C" int __stdcall FUN_006969b0(int player, void *buffer, int size);
 // A player, by its index, put out of the session
 extern "C" int __stdcall FUN_00696f40(int player);
+// The files between them (src/transfers.cpp, over src/turnlink.h).
 // A file, by its id, sent to a player, by its index: the transfer's number
 extern "C" int __stdcall FUN_00697020(const GUID *id, int player);
 // A file from another player awaited under a transfer's number, by a name or 0
@@ -34,19 +37,14 @@ extern "C" int __stdcall FUN_00696ea0(const char *text, BYTE *buffer, int size);
 extern "C" void __stdcall FUN_00685330(const char *line);
 extern "C" void __stdcall FUN_006954b0(int a);
 extern "C" void __cdecl FUN_00695d60();
+
 // What's known of a player, by its number, in bits (NETWORK_HOST: it's the
-// host): 0 when the connection has said so. The game asks DirectPlay itself.
+// host): 0 when the connection has said so. The game asks the transport itself.
 enum { NETWORK_HOST = 0x100 };
-#ifdef PORT
-int network_player_flags(int player, DWORD *flags);
-#else
-#include <dplay.h>
-extern "C" IDirectPlay3 *DAT_00a3ea00;  // the session (an IDirectPlay4A, which is one)
 static __forceinline int network_player_flags(int player, DWORD *flags)
 {
     return DAT_00a3ea00->GetPlayerFlags(player, flags);
 }
-#endif
 
 // What it tells the game, which the menu's pages look at with DAT_00a3e9b4 held
 extern "C" HANDLE DAT_00a3e9b4;         // a semaphore of one
