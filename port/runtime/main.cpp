@@ -10,6 +10,9 @@
 
 extern "C" int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR line, int show);
 
+// Only where the harness is linked in (port/harness/harness.cpp)
+extern "C" __attribute__((weak)) void moon_harness_start();
+
 const char *moon_install;
 
 // Address and function; the last has neither. A function that's 0 is one
@@ -162,5 +165,7 @@ int main(int count, char **arguments)
         fclose(stdin);
     moon_start_fpu();
     moon_run_starts();
+    if (moon_harness_start)
+        moon_harness_start();
     return WinMain(0, 0, command_line(count - 1, arguments + 1), SW_SHOWNORMAL);
 }

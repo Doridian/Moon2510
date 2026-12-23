@@ -7,15 +7,17 @@
         Fails when a file doesn't compile that port/blocked.tsv doesn't
         list, or one it lists does.
   port.py link [--cxx g++] [--bits 32] [--again] [--window sdl|x11|headless]
-               [--sanitize address]
+               [--harness] [--sanitize address]
         the program, build/<game>/port/<cxx>-<bits>/moon2510, from src/,
         port/runtime/, port/platform/ and the tables tools/port_link.py
         makes. What isn't written says its name and stops when it's called
         (tables/stubs.txt there; tables/notes.txt has what the tables had
         to assume). --again: only what changed is compiled. --window: what
         makes the window, moon2510-sdl or moon2510-x11 then; without it
-        there's none, and no picture. --sanitize: with the compiler's
-        checks, in a directory of its own.
+        there's none, and no picture. --harness: the replay harness's
+        probes in it (docs/HOOK.md), moon2510-...-harness: E2150_TRACE,
+        E2150_ORDERS_IN and E2150_SPEED as the hook DLL has them. --sanitize: with the
+        compiler's checks, in a directory of its own.
   port.py slots
         the vtables' slots as src/ declares them against the functions there
         (tools/port_slots.py): slots.tsv.
@@ -102,7 +104,7 @@ SANITIZE: list[str] = []                 # link's --sanitize
 
 
 def objects(cxx: str, bits: int) -> Path:
-    return OUT / "-".join([Path(cxx).name, str(bits), *SANITIZE])
+    return OUT / ("-".join([Path(cxx).name, str(bits), *SANITIZE]) + os.environ.get("MOON_BUILD", ""))
 
 
 def sanitizing() -> list[str]:
@@ -119,10 +121,18 @@ SIDES = {
 }
 
 
-def sources(side: str = "headless") -> list[Path]:
+# The replay harness in the native build (link --harness): the hook DLL's own
+# files, and what stands for the rest of it. What the linker sends to a probe
+HARNESS = ["port/harness/*.cpp", *(f"hook/{f}.cpp" for f in ("trace", "world", "orders", "records",
+                                                             "saves", "scene"))]
+PROBED = ["FUN_00469610", "FUN_00657ec0", "FUN_006f3060", "glXSwapBuffers"]
+
+
+def sources(side: str = "headless", harness: bool = False) -> list[Path]:
     """src/'s files, and the port's own."""
     of_side = [f"port/platform/{pattern}" for pattern in SIDES[side][0]]
-    return [s for pattern in ("src/*.cpp", "port/runtime/*.cpp", "port/platform/*.cpp", *of_side)
+    more = HARNESS if harness else []
+    return [s for pattern in ("src/*.cpp", "port/runtime/*.cpp", "port/platform/*.cpp", *of_side, *more)
             for s in sorted(ROOT.glob(pattern))]
 
 
@@ -130,7 +140,8 @@ def object_of(out: Path, source: Path) -> Path:
     return out / f"{'' if source.parent.name == 'src' else source.parent.name + '.'}{source.stem}.o"
 
 
-def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless") -> list[Done]:
+def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless",
+                harness: bool = False) -> list[Done]:
     """Every file compiled; again: but those whose object is newer than
     everything they could include."""
     out = objects(cxx, bits)
@@ -143,13 +154,14 @@ def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless"
         if again and obj.exists() and obj.stat().st_mtime > max(headers, source.stat().st_mtime):
             return Done(source, True, obj.with_suffix(".log").read_text())
         obj.unlink(missing_ok=True)
-        r = subprocess.run(["nice", "-n", "10", cxx, *flags(cxx, bits), *freetype_flags(source), *sanitizing(), "-O1", "-g", "-c", str(source), "-o", str(obj)],
+        more = ["-include", str(PORT / "harness" / "windows_more.h")] if source.parent.name == "hook" else []
+        r = subprocess.run(["nice", "-n", "10", cxx, *flags(cxx, bits), *freetype_flags(source), *more, *sanitizing(), *os.environ.get("MOON_CXXFLAGS", "").split(), "-O1", "-g", "-c", str(source), "-o", str(obj)],
                            capture_output=True, text=True)
         obj.with_suffix(".log").write_text(r.stderr)
         return Done(source, r.returncode == 0, r.stderr)
 
     with ThreadPoolExecutor(16) as pool:
-        return list(pool.map(one, sources(side)))
+        return list(pool.map(one, sources(side, harness)))
 
 
 def cmd_compile(args: argparse.Namespace) -> int:
@@ -182,14 +194,15 @@ def nm(obj: Path) -> list[tuple[str, str]]:
     return [(c[-2], c[-1]) for c in (line.split() for line in lines)]
 
 
-def sizes_of(cxx: str, bits: int, source: Path, names: list[str]) -> dict[str, int]:
-    """The size of each of the original's globals as a file declares it: an
-    array of that size defined beside it, for nm to tell."""
+def sizes_of(cxx: str, bits: int, source: Path, names: list[str], of: str = "sizeof") -> dict[str, int]:
+    """The size of each of the original's globals as a file declares it (or
+    with __alignof__ its alignment): an array of that size defined beside it,
+    for nm to tell."""
     out = objects(cxx, bits)
     probe, obj = out / f"{source.stem}.sizes.cpp", out / f"{source.stem}.sizes.o"
     while names:
         text = [f'#include "{source}"']
-        text += [f'extern "C" char size_of_{n}[sizeof({n})]; char size_of_{n}[sizeof({n})];' for n in names]
+        text += [f'extern "C" char size_of_{n}[{of}({n})]; char size_of_{n}[{of}({n})];' for n in names]
         probe.write_text("\n".join(text) + "\n")
         r = subprocess.run([cxx, *flags(cxx, bits), "-w", "-c", str(probe), "-o", str(obj)],
                            capture_output=True, text=True)
@@ -352,7 +365,7 @@ def layouts_of(cxx: str, wanted: dict[str, list[str]], sizes: dict[str, int]) ->
 def cmd_link(args: argparse.Namespace) -> int:
     SANITIZE[:] = [s for s in args.sanitize.split(",") if s]
     import port_link
-    done = compile_all(args.cxx, args.bits, args.again, args.window)
+    done = compile_all(args.cxx, args.bits, args.again, args.window, args.harness)
     known = blocked(args.bits)
     bad = [d for d in done if not d.good and d.source.name not in known]
     for d in bad:
@@ -361,7 +374,7 @@ def cmd_link(args: argparse.Namespace) -> int:
         return 1
     out = objects(args.cxx, args.bits)
     objs = [object_of(out, d.source) for d in done
-            if d.good and not (d.source.parent.name == "src" and d.source.name in known)]
+            if d.good and not (d.source.name in known and d.source.parent.name == "src")]
     if "clang" in args.cxx:
         # Its tables give way to the original's, as gcc's do that are weak already
         for obj in objs:
@@ -395,11 +408,22 @@ def cmd_link(args: argparse.Namespace) -> int:
     # where its bytes could be a short text
     pointers = {name for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")
                 for name in re.findall(r"^extern .*\*(?:const )?((?:LS)?DAT_[0-9a-f]{8})[;\[]", f.read_text(), re.M)}
-    linker = port_link.Linker(args.cxx, args.bits, out, sizes, sorted(defined), fastcall, pointers,
+    # No address is in one whose fields are all bytes and halves, or that is
+    # declared as numbers, whatever its bytes look like
+    numbers = {name for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")
+               for name in re.findall(r'^extern (?:"C" )?(?:const )?(?:int|unsigned|DWORD|float|double|__int64|unsigned __int64|GUID)'
+                                      r" ((?:LS)?DAT_[0-9a-f]{8})[;\[]", f.read_text(), re.M)}
+    with ThreadPoolExecutor(16) as pool:
+        for found in pool.map(lambda w: sizes_of(args.cxx, args.bits, ROOT / "src" / f"{w[0]}.cpp", w[1], "__alignof__"),
+                              wanted.items()):
+            numbers |= {name for name, alignment in found.items() if alignment < 4}
+    linker = port_link.Linker(args.cxx, args.bits, out, sizes, sorted(defined), fastcall, pointers, numbers,
                               layouts_of(args.cxx, wanted, sizes) if args.bits == 64 else {})
-    program = out / ("moon2510" + ("" if args.window == "headless" else f"-{args.window}"))
+    program = out / ("moon2510" + ("" if args.window == "headless" else f"-{args.window}") + ("-harness" if args.harness else ""))
+    wrapped = [f"-Wl,--wrap={name}" for name in PROBED] if args.harness else []
     try:
-        linker.link(objs, [*sanitizing(), "-rdynamic", "-lz", "-lGL", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1]], program)
+        linker.link(objs, [*sanitizing(), "-rdynamic", "-lz", "-lGL", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1], *wrapped,
+                          *os.environ.get("MOON_LDFLAGS", "").split()], program)
     except port_link.LinkError as e:
         print(f"port: {e}")
         return 1
@@ -464,6 +488,7 @@ def main() -> int:
             sub.add_argument("--again", action="store_true")
             sub.add_argument("--sanitize", default="", help="gcc's and clang's -fsanitize, e.g. address")
             sub.add_argument("--window", choices=SIDES, default="headless")
+            sub.add_argument("--harness", action="store_true")
         sub.add_argument("--bits", type=int, choices=(32, 64), default=bits)
     args = parser.parse_args()
     return {"compile": cmd_compile, "missing": cmd_missing, "link": cmd_link, "slots": cmd_slots, "types": cmd_types}[args.command](args)

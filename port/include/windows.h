@@ -192,6 +192,7 @@ struct MSG { HWND hwnd; UINT message; WPARAM wParam; LPARAM lParam; DWORD time; 
 #define TCN_SELCHANGING (0u - 552u)
 #define SW_SHOWNORMAL 1
 #define SW_SHOWMAXIMIZED 3
+#define SW_SHOW 5
 #define SM_CYCAPTION 4
 #define SM_CXBORDER 5
 #define SM_CYBORDER 6

@@ -65,6 +65,11 @@ extern "C" int _memicmp(const void *a, const void *b, size_t size);
 extern "C" int _snprintf(char *text, size_t size, const char *format, ...);
 extern "C" int _vsnprintf(char *text, size_t size, const char *format, va_list arguments);
 
+// VC6 copies upwards, word by word, and the arrays that lose an element rely
+// on it: a copy down over itself is right. memcpy here may go any way
+#include <string.h>
+#define memcpy memmove
+
 // The simulation relies on what these two give (port/runtime/crt.cpp)
 extern "C" int moon_rand();
 extern "C" void moon_srand(unsigned seed);
@@ -73,6 +78,8 @@ extern "C" void moon_qsort(void *base, size_t count, size_t size,
 #include <cstdlib>              // (it undoes such names)
 namespace std { using ::moon_rand; }    // the library's templates mean this one by it
 #define rand moon_rand
+#undef RAND_MAX
+#define RAND_MAX 0x7fff
 #define srand moon_srand
 #define qsort moon_qsort
 
