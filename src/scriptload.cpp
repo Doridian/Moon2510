@@ -18,7 +18,7 @@ extern "C" void __stdcall FUN_006ce770(Class_0073d078 *stream, Type_006ce730 *sc
 
 // --- the arrays ---------------------------------------------------------------
 
-void Class_00751cb0::LS_006e6470(int size, int step, int free)
+void Class_00751cb0::FUN_006cff00(int size, int step, int free)
 {
     array_set_size(this, size, step, free);
 }
@@ -78,7 +78,7 @@ Class_0073cf04 *Class_0073cf04::FUN_006cf3f0()
     field_1c.FUN_00496090(0, 0x1000, 1);
     construct();
     array_set_size(&field_48, 0, 0x1000, 1);
-    field_30.LS_006e6470(0, 0x1000, 1);
+    field_30.FUN_006cff00(0, 0x1000, 1);
     return this;
 }
 
@@ -89,7 +89,7 @@ static __forceinline void made(Class_0073cf04 *image)
     image->field_1c.FUN_00496090(0, 0x1000, 1);
     image->construct();
     image->field_48.FUN_0063acb0(0, 0x1000, 1);
-    image->field_30.LS_006e6470(0, 0x1000, 1);
+    image->field_30.FUN_006cff00(0, 0x1000, 1);
 }
 
 Class_0073ceec *Class_0073ceec::FUN_006ce8a0()
@@ -386,6 +386,16 @@ int Class_0073ceec::FUN_006cfea0(Class_0073d078 *stream)
 }
 
 // --- a running copy saved ------------------------------------------------------
+
+// A slot's deleting destructor
+Type_00751cb0 *Type_00751cb0::FUN_006d01e0(unsigned flags)
+{
+    if (field_4)
+        field_4->FUN_00462c20();
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
 
 extern "C" int __stdcall FUN_006ce550(Class_0073d078 *stream, Type_006ce670 **copy,
                                       Type_006ce670_0 owner)

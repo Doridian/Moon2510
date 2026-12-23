@@ -836,3 +836,11 @@ extern "C" int __stdcall FUN_004165d0(const char *name, int x, int y, int layer,
         return 0;
     return FUN_00416680(entry, x, y, layer, number, message, player);
 }
+
+// Out of line, where the game calls it: no point yet
+Type_004127b0::Type_004127b0() : field_0(0), field_2(0), field_4(0) {}
+
+Class_0072b6dc *Class_0072b6fc::FUN_00413fa0()
+{
+    return &DAT_0075e160;
+}

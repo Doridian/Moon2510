@@ -1023,3 +1023,13 @@ Class_0072c744 *Class_00731b44::FUN_0049ba10()
         return building;
     return 0;
 }
+
+// Whether its script has a name for a command, 6 only while it flies
+int Class_00731b44::LS_0049c7d0(int command)
+{
+    if (command == 6) {
+        const WCHAR *name = name_of(field_f4, command);
+        return name && *name && flies();
+    }
+    return LS_00537010(command);
+}

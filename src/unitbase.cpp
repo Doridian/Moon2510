@@ -1987,9 +1987,9 @@ void Type_004127b0::FUN_00413220(const Type_004127b0 *from)
     copy(*from);
 }
 
-int Class_0072b6fc::FUN_0040c7a0()
+void Class_0072b6fc::FUN_0040c7a0()
 {
-    return Class_00730aec::FUN_004a7da0();
+    Class_00730aec::FUN_004a7da0();
 }
 
 // How long a way is, about: its longest side, half the next and a quarter
@@ -2046,4 +2046,19 @@ Class_0072c744 *Class_0072b6fc::FUN_00412f80(int kind)
     }
     let_go(best);
     return best;
+}
+
+// --- the base's own slots, empty, which other classes' share ---------------------
+
+void Class_00730aec::FUN_004a7da0()
+{
+}
+
+void Class_00730aec::FUN_0054b720(int, int, int, int, int)
+{
+}
+
+Class_00730aec *Class_00730aec::FUN_005463a0(int)
+{
+    return 0;
 }
