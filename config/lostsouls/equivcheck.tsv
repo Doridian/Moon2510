@@ -629,6 +629,19 @@
 00560f40	0070f610>out arg0	0	the name it makes: always written, let go of after
 005625a0	0070f610>out arg0	0	the name it makes: always written, let go of after
 0056a240	run	00736570	memmove: the queue's shifted by it
+00717170	[arg0+0]	332e3525,20642a25,20636c25,2e383025	formats with every kind of item
+00717170	[arg0+4]	2d252073,25206325,20636825,25206533	formats with every kind of item
+00717170	[arg0+8]	20646c38,70252066,20736c25,20734c2b	formats with every kind of item
+00717170	[arg0+c]	20736825,256e2520,25207825,25207525	formats with every kind of item
+00717170	[arg0+10]	5325,25,2e252047,732a2e	formats with every kind of item
+00717170	[arg0+14]	0,0,6434,0	formats with every kind of item
+00716140	[arg0+0]	350025,2a0025,680025,2e0025	formats with every kind of item
+00716140	[arg0+4]	33002e,200064,200073,73002a	formats with every kind of item
+00716140	[arg0+8]	200073,660025,470025,250020	formats with every kind of item
+00716140	[arg0+c]	2d0025,250020,250020,75004c	formats with every kind of item
+00716140	[arg0+10]	6c0038,200070,34002e,250020	formats with every kind of item
+00716140	[arg0+14]	64,6e0025,64,65	formats with every kind of item
+00716140	[arg0+18]	0,0,0,0	formats with every kind of item
 0056a240	arg0	1,2,3,4	a tile to come to, in a small level
 0056a240	arg1	1,2,3,4
 0056a240	arg2	1,2,3
