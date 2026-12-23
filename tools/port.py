@@ -76,7 +76,7 @@ def objects(cxx: str, bits: int) -> Path:
 
 def sources() -> list[Path]:
     """src/'s files, and the port's own."""
-    return [s for d in ("src", "port/runtime", "port/platform") for s in sorted((ROOT / d).glob("*.cpp"))]
+    return [s for d in ("src", "port/runtime", "port/platform", "port/platform/headless") for s in sorted((ROOT / d).glob("*.cpp"))]
 
 
 def object_of(out: Path, source: Path) -> Path:

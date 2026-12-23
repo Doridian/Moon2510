@@ -17,8 +17,7 @@ struct Address {
 };
 extern "C" const Load moon_loads[];
 extern "C" const Address moon_addresses[];
-extern "C" const char moon_executable[];        // its name,
-extern "C" const char moon_executable_sha1[];   // and its hash
+extern "C" const char moon_executable_sha1[];
 
 static uint32_t word(const unsigned char *at)
 {
@@ -96,7 +95,7 @@ int moon_load_data(const char *directory)
     }
     for (const Address *address = moon_addresses; address->at; address++)
         *address->at = address->target;
-    free(file);
+    moon_keep_executable(file, size);
     return good;
 }
 

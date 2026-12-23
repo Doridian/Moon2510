@@ -24,6 +24,7 @@ from __future__ import annotations
 import re
 import struct
 import subprocess
+from collections.abc import Collection
 from pathlib import Path
 from typing import NamedTuple
 
@@ -47,10 +48,18 @@ class Entry(NamedTuple):
     symbol: str
 
 
+class Call(NamedTuple):
+    """A call of a function with constants."""
+    function: int
+    on: int | None              # the object's address
+    arguments: list[int]
+
+
 class Stores(NamedTuple):
     """What a start-up function nobody has written stores."""
     words: dict[int, int]       # {global: a constant}
     shares: dict[int, int]      # {global: the global whose text it shares}
+    calls: list[Call]           # functions of ours to call, after that
 
 
 class Start(NamedTuple):
@@ -104,14 +113,14 @@ class Original:
     def read(self, address: int, size: int) -> bytes:
         """The bytes the program finds there when it starts: 0 past what the file has."""
         for s in self.pe.sections:
-            offset = address - self.base - s.VirtualAddress
-            if 0 <= offset < max(s.Misc_VirtualSize, s.SizeOfRawData):
+            offset = address - self.base - (s.VirtualAddress or 0)
+            if 0 <= offset < max(s.Misc_VirtualSize or 0, s.SizeOfRawData or 0):
                 return s.get_data()[offset:s.SizeOfRawData][:size].ljust(size, b"\0")
         return bytes(size)
 
     def starts_as_zero(self, address: int) -> bool:
         """Whether it's in the part of a section the file has nothing for."""
-        return any(s.SizeOfRawData <= address - self.base - s.VirtualAddress < s.Misc_VirtualSize
+        return any((s.SizeOfRawData or 0) <= address - self.base - (s.VirtualAddress or 0) < (s.Misc_VirtualSize or 0)
                    for s in self.pe.sections)
 
     def words(self, address: int, count: int) -> list[int]:
@@ -151,15 +160,17 @@ def startup_table(original: Original) -> list[int]:
     return [w for w in best if w]
 
 
-def what_it_stores(original: Original, address: int, at_exit: int | None) -> Stores | None:
+def what_it_stores(original: Original, address: int, at_exit: int | None, ours: Collection[int]) -> Stores | None:
     """What a function stores that does nothing else than store constants, share a text that is there already
-    (its count one more) and ask for another function to be called at the exit; None for one that does more."""
+    (its count one more), call functions of ours with constants and ask for another function to be called at
+    the exit; None for one that does more."""
     machine = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
     machine.detail = True
     x86 = capstone.x86
     registers: dict[int, int] = {}
     held: dict[int, int] = {}           # registers with a global's value: which
-    made = Stores({}, {})
+    made = Stores({}, {}, [])
+    pushed: list[int | None] = []
     counted: set[int] = set()
     zero = False
     at = address
@@ -182,14 +193,27 @@ def what_it_stores(original: Original, address: int, at_exit: int | None) -> Sto
 
         if i.mnemonic == "ret":
             return made if counted == set(made.shares.values()) else None
-        if i.mnemonic == "jmp" and ops[0].type == x86.X86_OP_IMM:
+        if i.mnemonic in ("call", "jmp") and ops[0].type == x86.X86_OP_IMM and ops[0].imm in ours \
+                and ops[0].imm != at_exit:
+            arguments = [p for p in reversed(pushed) if p is not None]
+            if len(arguments) != len(pushed):
+                return None
+            made.calls.append(Call(ops[0].imm, registers.get(x86.X86_REG_ECX), arguments))
+            if i.mnemonic == "jmp":
+                return made if counted == set(made.shares.values()) else None
+            pushed.clear()
+            registers.clear()
+            held.clear()
+        elif i.mnemonic == "jmp" and ops[0].type == x86.X86_OP_IMM:
             at = ops[0].imm
         elif i.mnemonic == "jne" and not zero:
             at = ops[0].imm
-        elif i.mnemonic in ("nop", "pop", "jne", "push"):
+        elif i.mnemonic == "push":
+            pushed.append(value(ops[0]) if ops[0].type != x86.X86_OP_MEM else None)
+        elif i.mnemonic in ("nop", "pop", "jne"):
             pass
         elif i.mnemonic == "call" and ops[0].type == x86.X86_OP_IMM and ops[0].imm == at_exit:
-            pass
+            pushed.clear()
         elif i.mnemonic == "xor" and ops[0].type == ops[1].type == x86.X86_OP_REG and ops[0].reg == ops[1].reg:
             registers[ops[0].reg] = 0
             if ops[0].reg == x86.X86_REG_EAX:
@@ -262,6 +286,7 @@ class Linker:
         self.texts: dict[int, int] = {}     # texts only a table points at
         self.variables: set[int] = set()    # words only a table points at
         self.starts: list[Start] = []
+        self.objects_of_starts: set[int] = set()
         # The compiler's own tables, which lack the overrides, give way to
         # the original's: a constructor of the compiler's stores them
         for symbol in defined:
@@ -424,6 +449,9 @@ class Linker:
         for address in sorted(self.variables):
             name = f"moon_word_{address:08x}"
             data += [self.section(name, "bss"), ".balign 8", f".globl {name}", f"{name}:", f".skip {self.size}"]
+        for address in sorted(self.objects_of_starts):
+            name = f"moon_object_{address:08x}"
+            data += [self.section(name, "bss"), ".balign 8", f".globl {name}", f"{name}:", ".skip 256"]
         (self.out / "data.s").write_text("\n".join(data) + "\n")
         load = [".data", ".balign 8", ".globl moon_loads", "moon_loads:"]
         load += [f"{self.word} {name}, {address:#x}, {size}" for name, address, size in loads]
@@ -463,6 +491,14 @@ class Linker:
             return f"moon_word_{word:08x}"
         return None
 
+    def object_at(self, address: int, entries: list[Entry]) -> str:
+        """A global by its address; one nobody names gets room of its own."""
+        for e in entries:
+            if e.address <= address < e.address + max(e.size, 1):
+                return f"{e.symbol}+{address - e.address}" if address > e.address else e.symbol
+        self.objects_of_starts.add(address)
+        return f"moon_object_{address:08x}"
+
     def loads(self, entries: list[Entry]) -> tuple[list[tuple[str, int, int]], list[tuple[str, int, str]]]:
         loads: list[tuple[str, int, int]] = []
         addresses: list[tuple[str, int, str]] = []
@@ -493,6 +529,12 @@ class Linker:
                     self.note("words a start-up function stores, not known", f"{address:08x} {word:08x}")
                 else:
                     addresses.append((inside.symbol, address - inside.address, target))
+            for call in start.stores.calls if start.stores else []:
+                if call.on is not None:
+                    self.object_at(call.on, entries)
+                for a in call.arguments:
+                    if self.original.base + 0x1000 <= a < self.original.end:
+                        self.target(a, entries)     # it may be a text to load
         loads += [(f"moon_text_{a:08x}", a, size) for a, size in sorted(self.texts.items())]
         return loads, addresses
 
@@ -500,7 +542,7 @@ class Linker:
         at_exit = self.original.place("FUN_0071e4c5")
         for address in startup_table(self.original):
             symbol = self.function(address, False) if address in self.ours else None
-            stores = None if symbol else what_it_stores(self.original, address, at_exit)
+            stores = None if symbol else what_it_stores(self.original, address, at_exit, self.ours)
             self.starts.append(Start(address, symbol, stores))
             if symbol is None and stores is None:
                 self.note("start-up functions nobody has written", f"{address:08x}")
@@ -508,19 +550,32 @@ class Linker:
     def write_starts(self) -> None:
         lines = [".data", ".balign 8", ".globl moon_starts", "moon_starts:"]
         code = [".text"]
+        entries = self.entries()
+        known = {address: symbol for symbol, address in self.globals.items()}
         for start in self.starts:
             if start.symbol is not None or start.stores is None:
                 lines.append(f"{self.word} {start.symbol or 0}, {start.address:#x}")
-            elif start.stores.shares:
-                known = {address: symbol for symbol, address in self.globals.items()}
+            else:
                 names = [(known[to], known[of]) for to, of in start.stores.shares.items() if to in known and of in known]
-                if names:
+                if names or start.stores.calls:
                     name = f"moon_start_{start.address:08x}"
                     lines.append(f"{self.word} {name}, {start.address:#x}")
                     code += [f"{name}:"]
                     for to, of in names:
                         code += [f"movl {of}, %eax", f"movl %eax, {to}", "incl (%eax)"] if self.bits == 32 else \
                             [f"movq {of}(%rip), %rax", f"movq %rax, {to}(%rip)", "incl (%rax)"]
+                    for call in start.stores.calls:
+                        function = self.function(call.function, call.on is not None)
+                        given = [self.object_at(call.on, entries)] if call.on is not None else []
+                        given += [(self.target(a, entries) if a > self.original.base else None) or f"{a:#x}"
+                                  for a in call.arguments]
+                        if self.bits == 32:
+                            code += [f"pushl ${g}" for g in reversed(given)]
+                            code += [f"call {function}", f"addl ${4 * len(given)}, %esp"]
+                        else:
+                            code += ["subq $8, %rsp"]
+                            code += [f"movabsq ${g}, {r}" for g, r in zip(given, ("%rdi", "%rsi", "%rdx", "%rcx"), strict=False)]
+                            code += [f"call {function}", "addq $8, %rsp"]
                     code += ["ret"]
         lines.append(f"{self.word} 0, 0")
         digest = next(line.split()[0] for line in game.THIS.sums.read_text().splitlines()

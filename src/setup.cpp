@@ -207,16 +207,23 @@ extern "C" void FUN_00409910()
 struct LSType_00719060 {
     LSType_00719060 *LS_00719060();     // the constructor
 };
+extern "C" OSVERSIONINFO LSDAT_00a8d148;
+LSType_00719060 *LSType_00719060::LS_00719060()
+{
+    LSDAT_00a8d148.dwOSVersionInfoSize = sizeof LSDAT_00a8d148;
+    GetVersionEx(&LSDAT_00a8d148);
+    return this;
+}
+
 extern "C" LSType_00719060 LSDAT_0077ae26;
 extern "C" void FUN_0040b560()
 {
     LSDAT_0077ae26.LS_00719060();
 }
 
-// The game's own checks of the disc and the settings, twice: 1 says to
-// complain
+// Whether the game's installed, and its last archive the right one
 struct Type_00700870 {
-    int FUN_00700870(int complain);
+    Type_00700870 *FUN_00700870(int what);  // the constructor
 };
 extern "C" Type_00700870 LSDAT_0077ae25;
 extern "C" Type_00700870 DAT_0075a024;

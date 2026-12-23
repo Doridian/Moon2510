@@ -3,6 +3,7 @@
 #ifndef MOON_RUNTIME_H
 #define MOON_RUNTIME_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 // Where the player's install is: the directory LostSouls.exe was read from
@@ -15,6 +16,10 @@ extern "C" [[noreturn]] void moon_missing(const char *name);
 // The original's globals filled from the player's executable, once its sha1
 // is the known one's; or a message and 0
 int moon_load_data(const char *directory);
+
+// The executable's name, and the whole of it kept for its resources (executable.cpp)
+extern "C" const char moon_executable[];
+void moon_keep_executable(const void *file, size_t size);
 
 // The functions the original's C runtime calls before WinMain
 void moon_run_starts();
