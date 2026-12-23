@@ -222,6 +222,9 @@ bool open_window(const char *title, int width, int height)
                            InputOutput, visual->visual, CWColormap | CWBorderPixel | CWEventMask, &about);
     inside = {width, height};
     XStoreName(display, window, title);
+    char name[] = "moon2510";
+    XClassHint hint = {name, name};
+    XSetClassHint(display, window, &hint);
     close_message = XInternAtom(display, "WM_DELETE_WINDOW", False);
     XSetWMProtocols(display, window, &close_message, 1);
     XkbSetDetectableAutoRepeat(display, True, nullptr);
