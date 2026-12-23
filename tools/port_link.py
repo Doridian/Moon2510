@@ -299,6 +299,8 @@ class Linker:
         self.word = ".long" if bits == 32 else ".quad"
         self.size = bits // 8
         self.statics = static_members()
+        self.tables = {name for f in (game.ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")    # by their addresses
+                       for name in re.findall(r'^extern "C" const Vftable (\w+);', f.read_text(), re.M)}
         self.fastcall = fastcall        # C names whose first argument is an object, as a member's is
         self.numbers = numbers          # and those that hold no address
         self.pointers = pointers        # globals src/ declares as pointers
@@ -384,7 +386,7 @@ class Linker:
                     self.stubs[symbol] = name
                 continue
             address = self.original.place(short)
-            if short.endswith("::vftable") and address is not None:
+            if address is not None and (short.endswith("::vftable") or short in self.tables):
                 self.vtables[symbol] = address
             elif short.endswith("::vftable"):
                 self.vtables[symbol] = 0
