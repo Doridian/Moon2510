@@ -316,6 +316,44 @@ public:
         return true;
     }
 
+    // How a value goes to a function and back: an address, a number, one with
+    // a point, a class by its bytes or, with a copying of its own, by address
+    std::string passed(QualType type)
+    {
+        type = bare(type);
+        if (type->isVoidType())
+            return "nothing";
+        if (is_address(type) || type->isArrayType() || type->isFunctionType())
+            return "address";
+        if (type->isFloatingType())
+            return "float" + std::to_string(context.getTypeSize(type));
+        if (const CXXRecordDecl *record = type->getAsCXXRecordDecl()) {
+            record = record->getDefinition();
+            if (!record)
+                return "class";
+            return (record->canPassInRegisters() ? "bytes" : "place of")
+                   + std::to_string(context.getTypeSizeInChars(type).getQuantity());
+        }
+        return context.getTypeSize(type) > 32 ? "long" : "number";
+    }
+
+    bool VisitFunctionDecl(FunctionDecl *function)
+    {
+        if (!function->isExternC() || function->getType()->isDependentType())
+            return true;
+        SourceManager &sources = context.getSourceManager();
+        PresumedLoc at = sources.getPresumedLoc(sources.getExpansionLoc(function->getLocation()));
+        if (at.isInvalid() || !strstr(at.getFilename(), "/src/"))
+            return true;
+        std::string way = passed(function->getReturnType()) + " (";
+        for (const ParmVarDecl *one : function->parameters())
+            way += (way.back() == '(' ? "" : ", ") + passed(one->getType());
+        way += function->isVariadic() ? ", ...)" : ")";
+        llvm::outs() << "abi\t" << at.getFilename() << '\t' << at.getLine() << '\t' << function->getNameAsString()
+                     << '\t' << way << '\t' << (function->isThisDeclarationADefinition() ? "here" : "") << '\n';
+        return true;
+    }
+
     bool VisitCXXRecordDecl(CXXRecordDecl *record)
     {
         if (!record->isUnion() || !record->isCompleteDefinition() || record->isDependentType())

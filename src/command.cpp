@@ -577,12 +577,12 @@ extern "C" int FUN_00459290()
 
 // What a code has in DAT_00743040, sorted by it, or 0
 struct Type_00743040 {
-    int field_0;
-    int field_4;
+    int field_0;                        // a key's code,
+    const char *field_4;                // and its name's in the language table
 };
 extern "C" const Type_00743040 DAT_00743040[120];
 
-extern "C" int __stdcall FUN_004592c0(int code)
+extern "C" const char *__stdcall FUN_004592c0(int code)
 {
     int low = 0;
     int high = 120;

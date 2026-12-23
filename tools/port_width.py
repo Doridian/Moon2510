@@ -19,6 +19,9 @@ trees, templates as they're used among them (docs/PORT.md, "64 bits").
         zero     a plain 0, or an object, given for `...`, where an address may
                  be read
         union    an address that shares its place with something else
+        abi      a C function declared in one file as it isn't in the one that
+                 has it: a number for an address, a class by its bytes or by
+                 its place, a result that's cut
         call     a function cast to one that has a number where it has an
                  address, or the other way
 
@@ -38,7 +41,7 @@ import port  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 READER = ROOT / "tools" / "port_width.cpp"
-KINDS = ["cut", "field", "object", "unknown", "offset", "size", "saved", "zero", "union", "call"]
+KINDS = ["cut", "field", "object", "unknown", "offset", "size", "saved", "zero", "union", "abi", "call"]
 
 
 def build() -> Path:
@@ -48,6 +51,13 @@ def build() -> Path:
         subprocess.run(["clang++", "-std=c++20", "-fno-rtti", "-O1", "-w", str(READER), "-o", str(program),
                         "-lclang-cpp", "-lLLVM"], check=True)
     return program
+
+
+def same_way(declared: str, ours: str) -> bool:
+    """Whether a caller that has one declaration can call the other: what comes
+    back may be left unread."""
+    a, b = declared.split(" (", 1), ours.split(" (", 1)
+    return a[1] == b[1] and (a[0] == b[0] or a[0] == "nothing" and not b[0].startswith(("bytes", "place")))
 
 
 def main() -> int:
@@ -64,6 +74,7 @@ def main() -> int:
     with ThreadPoolExecutor(8) as pool:
         runs = list(pool.map(lambda f: subprocess.run([str(program), str(f), *flags], capture_output=True, text=True), files))
     seen: set[tuple[str, str, int, str, str, str]] = set()
+    declared: dict[str, dict[str, tuple[str, int, bool]]] = {}
     bad = 0
     for file, run in zip(files, runs, strict=True):
         if run.returncode:
@@ -71,7 +82,17 @@ def main() -> int:
             print(f"{file.name}: not read whole: {run.stderr[:300]}", file=sys.stderr)
         for line in run.stdout.splitlines():
             kind, name, number, a, b, more = line.split("\t")
+            if kind == "abi":
+                places = declared.setdefault(a, {})
+                if b not in places or more:
+                    places[b] = (str(Path(name).resolve().relative_to(ROOT)), int(number), bool(more))
+                continue
             seen.add((kind, str(Path(name).resolve().relative_to(ROOT)), int(number), a, b, more))
+    for ways in declared.values():
+        ours = next((w for w, place in ways.items() if place[2]), None)
+        for way, (name, number, _) in ways.items():
+            if ours and not same_way(way, ours):
+                seen.add(("abi", name, number, way, ours, ""))
     for kind, name, number, a, b, more in sorted(seen):
         if kind in args.kind.split(","):
             text = (ROOT / name).read_text().splitlines()[number - 1].strip()

@@ -9,7 +9,7 @@
 #include "scripterror.h"
 
 extern "C" const char DAT_0074a6ac[];   // AddBriefing
-extern "C" void __stdcall FUN_006242c0(int a);
+extern "C" void __stdcall FUN_006242c0(const char *text);
 
 // The level the current view's camera looks at, or 0 without a view, by the
 // functions out of line

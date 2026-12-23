@@ -3,7 +3,7 @@
 "The replay"), against the original's own traces.
 
   port_replay.py [--game G,...] [--ticks N] [--speed N] [--original DIR]
-                 [--bits 32|64] [--compare] [--shot PNG] [--frames TICK,... DIR]
+                 [--bits 32|64] [--program PATH] [--compare] [--shot PNG] [--frames TICK,... DIR]
                     each game (default: those it can play, GAMES) played by
                     the native build, on a hidden display of its own, by the
                     menus and with the orders of tools/replay.py; its trace,
@@ -13,6 +13,7 @@
                     needs Wine and the hook DLL. --compare: only the traces
                     there are. --shot: the screen at the end. --bits: which
                     build plays (default: 32); 64's traces are G-64.trace.
+                    --program: another build of that width (link --sanitize)
                     --frames: the frames of these ticks into DIR, TICK.bmp,
                     pinned and with the camera as tools/frames.py has them
 
@@ -50,7 +51,7 @@ class Native:
     program: subprocess.Popen[bytes] | None = None
     screen: subprocess.Popen[bytes] | None = None
     display = ""
-    bits = 32
+    path = PROGRAMS[32]
     shot: str | None = None
     frames: tuple[str, str] | None = None
 
@@ -91,7 +92,7 @@ class Native:
             e |= {"E2150_FRAMES": self.frames[0], "E2150_FRAMES_DIR": str(Path(self.frames[1]).resolve()),
                   "E2150_CAMERA": frames.CAMERA}
         with open(directory / "log.txt", "wb") as log:
-            self.program = subprocess.Popen(["nice", "-n", "10", str(PROGRAMS[self.bits]), "--install", str(which.THIS.orig)],
+            self.program = subprocess.Popen(["nice", "-n", "10", str(self.path), "--install", str(which.THIS.orig)],
                                             env=e, stdout=log, stderr=log)
 
     def alive(self) -> None:
@@ -196,6 +197,7 @@ def main() -> int:
     ap.add_argument("--speed", type=int, default=4)
     ap.add_argument("--original", type=Path, default=replay.OUT)
     ap.add_argument("--bits", type=int, choices=tuple(PROGRAMS), default=32)
+    ap.add_argument("--program", type=Path)
     ap.add_argument("--compare", action="store_true")
     ap.add_argument("--shot")
     ap.add_argument("--frames", nargs=2, metavar=("TICKS", "DIR"))
@@ -203,7 +205,7 @@ def main() -> int:
     native = Native()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))       # so that stop() is reached
     native.shot = args.shot
-    native.bits = args.bits
+    native.path = args.program or PROGRAMS[args.bits]
     native.frames = tuple(args.frames) if args.frames else None
     OUT.mkdir(parents=True, exist_ok=True)
     replay._local.name = RUN if args.bits == 32 else f"{RUN}{args.bits}"
