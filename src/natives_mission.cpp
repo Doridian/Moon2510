@@ -370,7 +370,7 @@ extern "C" Class_0073d150 *__stdcall GetUnit_879(Class_0073ac24 *mission, int x,
 
 extern "C" const char DAT_0074a614[];   // ShowArea
 extern "C" const char DAT_0074a5fc[];   // KillArea
-extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, int a, int x, int y, int layer, int b,
+extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, WORD a, int x, int y, int layer, int b,
                                       int c);
 extern "C" void __stdcall FUN_004d0920(Class_0073a940 *level, int a, int x, int y, int layer, int b);
 
@@ -937,7 +937,6 @@ extern "C" void __stdcall LS_00574550(int on)
 }
 
 extern "C" int __stdcall FUN_00674740(const char *file);    // a track played (src/music.cpp)
-extern "C" Sound *__stdcall FUN_006762a0(const char *name); // a sound, a reference held
 extern "C" void __stdcall LS_00689fb0(Sound *sound, int volume);    // at one of six volumes
 
 extern "C" void __stdcall LS_00574bc0(const char *file)
@@ -950,9 +949,9 @@ extern "C" void __stdcall LS_00574be0(const char *name)
 {
     if (name) {
         Sound *sound = FUN_006762a0(name);
-        FUN_006756a0((Type_006756a0 *)sound);
+        FUN_006756a0(sound);
         if (sound)
-            sound->slot_4();
+            sound->FUN_00676180();
     }
 }
 
@@ -962,7 +961,7 @@ extern "C" void __stdcall LS_00574c10(const char *name, int volume)
         Sound *sound = FUN_006762a0(name);
         LS_00689fb0(sound, volume);
         if (sound)
-            sound->slot_4();
+            sound->FUN_00676180();
     }
 }
 

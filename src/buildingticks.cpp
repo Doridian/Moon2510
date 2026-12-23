@@ -84,7 +84,7 @@ void Class_0072c744::FUN_004180b0()
     else if (field_fc == 0x19)
         field_f4 = &Class_0072c744::FUN_004274d0;
     else if (field_fc == 0x1a)
-        field_f4 = &Class_0072c744::LS_00427f80;
+        field_f4 = &Class_0072c744::FUN_00427d80;
     else if (field_fc == 0x1b)
         field_f4 = &Class_0072c744::FUN_004280d0;
     else if (field_fc == 0x1c)
@@ -624,7 +624,7 @@ int Class_0072c744::FUN_00425750()
             FUN_00410c40(&from, &direction);
             FUN_005e4480_s331(&to, &other);
             directions[0] = direction;
-            field_1d0->FUN_004c62b0_s327((int)&from, (int)directions, 1);
+            field_1d0->FUN_004c62b0_s327(&from, directions, 1);
             if (field_1cc == 1)
                 field_1c8++;
             else
@@ -652,7 +652,7 @@ int Class_0072c744::FUN_00425750()
         int other;
         FUN_005e4480_s331(&to, &other);
         field_150 = 7;
-        field_1d0->FUN_005e4480_s328((int)this, (int)&to);
+        field_1d0->FUN_005e4480_s328(this, &to);
         FUN_004107d0(10, &field_24, 0);
         break;
     }
@@ -945,7 +945,7 @@ int Class_0072c744::FUN_004274e0()
             int other;
             FUN_005e4480_s331(&to, &other);
             field_150 = 7;
-            field_1d0->FUN_005e4480_s328((int)this, (int)&to);
+            field_1d0->FUN_005e4480_s328(this, &to);
         } else {
             field_150 = 0;
         }
@@ -970,7 +970,7 @@ int Class_0072c744::FUN_004274e0()
         int direction;
         FUN_00410c40(&from, &direction);
         directions[0] = direction;
-        field_1d0->FUN_004c62b0_s327((int)&from, (int)directions, 0);
+        field_1d0->FUN_004c62b0_s327(&from, directions, 0);
         field_1d0->FUN_0054b6f0(field_1d0->FUN_00477df0() | FUN_00477df0());
         field_1d0->FUN_00414ec0();
         if (field_14->frames(1) > 1) {
@@ -1204,7 +1204,7 @@ int Class_0072c744::FUN_0042b470()
     return 1;
 }
 
-int Class_0072c744::LS_00427f80()
+int Class_0072c744::FUN_00427d80()
 {
     switch (field_150) {
     case 0x13:

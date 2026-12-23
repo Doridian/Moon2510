@@ -57,6 +57,7 @@ public:
     void FUN_0049af70();                // its two effects ended
     int FUN_0049b0a0();                 // whether it has a tile, and the tile
     void FUN_0049b0b0(Type_004127b0 *tile);
+    int LS_0049c7d0(int command);       // LS 396: whether its script has a command
     int FUN_0049b0e0();                 // whether it has a building, and its place's tile
     void FUN_0049b0f0(Type_004127b0 *tile);
 

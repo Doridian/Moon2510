@@ -22,7 +22,7 @@ extern "C" Type_006fe590 *__stdcall FUN_006fcb80(Type_006fe590 *out, const GUID 
 
 extern "C" GUID __stdcall FUN_006fcc20(const char *name)
 {
-    unsigned long data1;
+    DWORD data1;
     int data2, data3;
     int b0, b1, b2, b3, b4, b5, b6, b7;
     Type_006fe590 text;
@@ -376,62 +376,24 @@ Type_0073d0fc *Class_0073d0fc::FUN_006fe250()
     return entry;
 }
 
-void Class_0073d10c::FUN_006fd8c0(const char *key, Type_006f67d0 value)
+Type_0073d10c *Class_0073d10c::LS_00715420()
 {
-    unsigned hash = FUN_006ffde0(key) % field_8;
-    Type_0073d10c *entry = 0;
-    if (field_4) {
-        for (entry = field_4[hash]; entry; entry = entry->field_0)
-            if (FUN_006ffdb0(&entry->field_8, &key))
-                break;
-    }
-    if (!entry) {
-        if (!field_4)
-            init_table(field_8);
-        // a new entry (MFC's NewAssoc), its value made empty
-        if (!field_10) {
-            Type_006ffe20 *block = FUN_006ffe20(&field_14, field_18, sizeof(Type_0073d10c));
-            Type_0073d10c *free = (Type_0073d10c *)(block + 1) + field_18 - 1;
-            for (int i = field_18 - 1; i >= 0; i--, free--) {
-                free->field_0 = field_10;
-                field_10 = free;
-            }
+    if (!field_10) {
+        Type_006ffe20 *block = FUN_006ffe20(&field_14, field_18, sizeof(Type_0073d10c));
+        Type_0073d10c *free = (Type_0073d10c *)(block + 1) + field_18 - 1;
+        for (int i = field_18 - 1; i >= 0; i--, free--) {
+            free->field_0 = field_10;
+            field_10 = free;
         }
-        entry = field_10;
-        field_10 = entry->field_0;
-        field_c++;
-        FUN_006ffcf0(&entry->field_8, 1);
-        memset(&entry->field_c, 0, sizeof entry->field_c);
-        for (int n = 1; n--; )
-            entry->field_c.init();
-        entry->field_4 = hash;
-        entry->field_8.assign(key);
-        entry->field_0 = field_4[hash];
-        field_4[hash] = entry;
     }
-    Type_006f67d0 *held = &entry->field_c;
-    held->field_0 = value.field_0;
-    held->field_4 = value.field_4;
-    held->field_8 = value.field_8;
-    held->field_c.release();
-    held->field_c.field_0 = value.field_c.field_0;
-    held->field_c.field_0->field_0++;
-    held->field_10 = value.field_10;
-    held->field_18 = value.field_18;
-    if (Class_0073d0c8 *id = value.field_14) {
-        Class_0073d0c8 *old = held->field_14;
-        held->field_14 = id;
-        id->field_4++;
-        if (old && --old->field_4 == 0)
-            old->FUN_006ffca0(1);
-    } else {
-        Class_0073d0c8 *none = DAT_0073d06c;
-        if (held->field_14 && --held->field_14->field_4 == 0 && held->field_14)
-            held->field_14->FUN_006ffca0(1);
-        held->field_14 = none;
-    }
-    // the value was the callee's
-    value.release();
+    Type_0073d10c *entry = field_10;
+    field_10 = entry->field_0;
+    field_c++;
+    FUN_006ffcf0(&entry->field_8, 1);
+    memset(&entry->field_c, 0, sizeof entry->field_c);
+    for (int n = 1; n--; )
+        entry->field_c.init();
+    return entry;
 }
 
 // --- the builder ------------------------------------------------------------
@@ -535,8 +497,8 @@ Type_006f6940 *Type_006f6940::FUN_006f6940(const char *name, const char *title, 
         entry.field_14->FUN_006ffca0(1);
     entry.field_14 = held;
     Type_006f67d0 copy;
-    copy.copy(&entry);
-    field_0.FUN_006fd8c0(name, copy);
+    copy.FUN_006f67f0(&entry);
+    field_0.set(name, &copy);
     if (entry.field_14)
         field_1c.at(entry.field_14->field_8)->assign(name);
     char *path = (char *)FUN_006f32e0(260);
@@ -546,7 +508,13 @@ Type_006f6940 *Type_006f6940::FUN_006f6940(const char *name, const char *title, 
     file.field_0.field_0 = module.field_0;
     file.field_0.field_0->field_0++;
     file.field_8 = 0;
-    field_38.FUN_006fdbc0(file);
+    int index = field_38.field_8;
+    if (index >= field_38.field_8)
+        field_38.LS_00715520(index + 1, -1, 1);
+    field_38.field_4[index].field_0.ref(&file.field_0);
+    field_38.field_4[index].field_4 = file.field_4;
+    field_38.field_4[index].field_8 = file.field_8;
+    file.field_0.release();
     FUN_0071e2bc(path);
     if (DAT_00a6a250 == user)
         DAT_00a6a250 = 0;
@@ -746,7 +714,10 @@ add_file:
                            | found.ftLastWriteTime.dwLowDateTime;
             Type_0073d0ec copy = file;
             copy.field_0.field_0->field_0++;
-            field_38.FUN_006fdbc0(copy);
+            Type_0073d0ec added_file;
+            added_file.FUN_006f7790(&copy);
+            field_38.add(&added_file);
+            copy.field_0.release();
             added = 1;
         }
     }
@@ -788,8 +759,8 @@ add_file:
             Type_006fe590 other;
             alias(&other, old.field_14);
             Type_006f67d0 copy;
-            copy.copy(&old);
-            field_0.FUN_006fd8c0(other.field_0->field_c, copy);
+            copy.FUN_006f67f0(&old);
+            field_0.set(other.field_0->field_c, &copy, true);
             field_1c.at(old.field_14->field_8)->assign(other.field_0->field_c);
             other.release();
         } else {
@@ -800,8 +771,8 @@ add_file:
     }
     {
         Type_006f67d0 copy;
-        copy.copy(&header);
-        field_0.FUN_006fd8c0(path, copy);
+        copy.FUN_006f67f0(&header);
+        field_0.set(path, &copy, true);
         if (header.field_14)
             field_1c.at(header.field_14->field_8)->assign(path);
     }
@@ -865,7 +836,10 @@ add_file:
                     file.field_0.assign(text);
                     Type_0073d0ec copy = file;
                     copy.field_0.field_0->field_0++;
-                    field_38.FUN_006fdbc0(copy);
+                    Type_0073d0ec added_file;
+                    added_file.FUN_006f7790(&copy);
+                    field_38.add(&added_file);
+                    copy.field_0.release();
                     added = 1;
                 }
                 header.field_18 = i;
@@ -907,8 +881,8 @@ add_file:
                     Type_006fe590 other;
                     alias(&other, old.field_14);
                     Type_006f67d0 copy;
-                    copy.copy(&old);
-                    field_0.FUN_006fd8c0(other.field_0->field_c, copy);
+                    copy.FUN_006f67f0(&old);
+                    field_0.set(other.field_0->field_c, &copy);
                     field_1c.at(old.field_14->field_8)->assign(other.field_0->field_c);
                     other.release();
                 } else {
@@ -918,8 +892,8 @@ add_file:
                 }
             }
             Type_006f67d0 copy;
-            copy.copy(&header);
-            field_0.FUN_006fd8c0(path, copy);
+            copy.FUN_006f67f0(&header);
+            field_0.set(path, &copy);
             if (header.field_14)
                 field_1c.at(header.field_14->field_8)->assign(path);
         }
@@ -976,6 +950,147 @@ extern "C" int __stdcall FUN_006f6150(const char *name)
     if (entry.field_8 == -1)
         DeleteFileA(path);
     DAT_00759f58.FUN_006fc3d0(name);
+    entry.release();
+    return 1;
+}
+
+#define COPY_BLOCK 0x4000
+
+// The file a name is in, or its part of an archive, copied to another name in
+// the data directory, which goes into the index; whether it was
+extern "C" int __stdcall FUN_006f6230(const char *to, const char *from)
+{
+    Type_006f67d0 entry;
+    entry.init();
+    const char *path = DAT_00759f58.FUN_006f7530(from, &entry);
+    if (!path) {
+        entry.FUN_00408670();
+        return 0;
+    }
+    if (entry.field_8 == -1) {
+        Type_006fe590 joined, directory;
+        directory.copy(&DAT_00759fb8);
+        int copied = CopyFileA(path, FUN_006ff6a0(&joined, &directory, to)->field_0->field_c, FALSE);
+        joined.release();
+        joined.field_0 = 0;
+        directory.release();
+        if (!copied) {
+            entry.release();
+            return 0;
+        }
+    } else if (entry.field_0 & ENTRY_COMPRESSED ? entry.field_0 & ENTRY_DEFLATE
+                                                : !(entry.field_0 & (ENTRY_DEFLATE | ENTRY_TEXT))) {
+        // as it is in the archive
+        Class_0073d08c in;
+        in.FUN_006f3db0();
+        in.field_30 = INVALID_HANDLE_VALUE;
+        set_vftable(&in, &Class_0073d08c::vftable);
+        in.FUN_006f4c80(path, MODE_READ, entry.field_4, entry.field_8);
+        Type_006fe590 joined, directory;
+        directory.copy(&DAT_00759fb8);
+        const char *name = FUN_006ff6a0(&joined, &directory, to)->field_0->field_c;
+        Class_0073d08c out;
+        out.FUN_006f3db0();
+        out.field_30 = INVALID_HANDLE_VALUE;
+        set_vftable(&out, &Class_0073d08c::vftable);
+        out.FUN_006f4c80(name, MODE_WRITE, 0, -1);
+        joined.release();
+        joined.field_0 = 0;
+        directory.release();
+        int left = entry.field_8;
+        // (never freed)
+        char *block = (char *)FUN_006f32e0(left < COPY_BLOCK ? left : COPY_BLOCK);
+        for (; left > COPY_BLOCK; left -= COPY_BLOCK) {
+            in.FUN_006f4590(block, COPY_BLOCK);
+            out.FUN_006f4990(block, COPY_BLOCK);
+        }
+        in.FUN_006f4590(block, left);
+        out.FUN_006f4990(block, left);
+        if (!in.good() || !out.good()) {
+            set_vftable(&out, &Class_0073d08c::vftable);
+            out.FUN_006f4d80();
+            out.FUN_006f3e00();
+            set_vftable(&in, &Class_0073d08c::vftable);
+            in.FUN_006f4d80();
+            in.FUN_006f3e00();
+            entry.FUN_00408670();
+            return 0;
+        }
+        in.FUN_006f3f60();
+        if (in.field_30)
+            CloseHandle(in.field_30);
+        in.field_30 = 0;
+        out.FUN_006f3f60();
+        if (out.field_30)
+            CloseHandle(out.field_30);
+        out.field_30 = 0;
+        Type_006fe590 where;
+        where.copy(&DAT_00759fb8);
+        DAT_00759f58.FUN_006f8570(where.field_0->field_c, to);
+        where.release();
+        set_vftable(&out, &Class_0073d08c::vftable);
+        out.FUN_006f4d80();
+        out.FUN_006f3e00();
+        set_vftable(&in, &Class_0073d08c::vftable);
+        in.FUN_006f4d80();
+        in.FUN_006f3e00();
+        entry.release();
+        return 1;
+    } else {
+        // inflated, a byte at a time
+        Class_0073d0b4 in;
+        in.FUN_006f4b70();
+        in.field_38.field_0 = 0;
+        in.field_38.init();
+        set_vftable(&in, &Class_0073d0b4::vftable);
+        in.FUN_006f59d0(from, MODE_READ);
+        Class_0073d0b4 out;
+        out.FUN_006f4b70();
+        out.field_38.field_0 = 0;
+        out.field_38.init();
+        set_vftable(&out, &Class_0073d0b4::vftable);
+        out.FUN_006f59d0(to, MODE_WRITE | (entry.field_0 & ENTRY_TEXT ? MODE_TEXT : 0)
+                                 | (entry.field_0 & ENTRY_DEFLATE ? 0x6000 : 0));
+        char c;
+        if (in.FUN_006f7250())
+            c = in.field_c[in.field_18++];
+        while (in.good() && out.good()) {
+            if (out.FUN_006f72b0()) {
+                out.field_c[out.field_18++] = c;
+                if (out.field_18 + out.field_1c > out.field_20)
+                    out.field_20 = out.field_18 + out.field_1c;
+            }
+            if (in.FUN_006f7250())
+                c = in.field_c[in.field_18++];
+        }
+        int copied = out.good() && (in.field_8 & STATUS_END);
+        if (copied) {
+            in.FUN_006f5bf0();
+            out.FUN_006f5bf0();
+        } else {
+            out.field_8 = STATUS_FAILED;        // it doesn't go into the index
+        }
+        set_vftable(&out, &Class_0073d0b4::vftable);
+        out.FUN_006f5bf0();
+        out.field_38.release();
+        out.field_38.field_0 = 0;
+        out.FUN_006f4c40();
+        set_vftable(&in, &Class_0073d0b4::vftable);
+        in.FUN_006f5bf0();
+        in.field_38.release();
+        in.field_38.field_0 = 0;
+        in.FUN_006f4c40();
+        if (!copied) {
+            entry.FUN_00408670();
+            return 0;
+        }
+        entry.release();
+        return 1;
+    }
+    Type_006fe590 where;
+    where.copy(&DAT_00759fb8);
+    DAT_00759f58.FUN_006f8570(where.field_0->field_c, to);
+    where.release();
     entry.release();
     return 1;
 }
@@ -1050,4 +1165,10 @@ Class_0073d078 *Class_0073d078::FUN_006f5d30(const GUID *id, const char *name, i
     if (restart)
         FUN_006f4a60();
     return this;
+}
+
+void Type_006f67d0::FUN_00408670()
+{
+    release();
+    field_c.field_0 = 0;
 }

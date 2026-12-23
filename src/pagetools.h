@@ -48,8 +48,9 @@ static __forceinline void close_tip_called(Class_0073c668 *&tip)
         }                                                                      \
     }
 
-// The same by calls
-#define CLOSE_TIPS_CALLED(tips)                                                \
+// The same by calls, DESTROY of each slot at the end
+#define CLOSE_TIPS_CALLED(tips) CLOSE_TIPS_BY(tips, FUN_006cdeb0(0))
+#define CLOSE_TIPS_BY(tips, DESTROY)                                           \
     {                                                                          \
         int count = tips.field_8;                                              \
         for (int i = 0; i < count; i++) {                                      \
@@ -62,7 +63,7 @@ static __forceinline void close_tip_called(Class_0073c668 *&tip)
         if (tips.field_8 > 0) {                                                \
             Type_006cde90 *tip = (Type_006cde90 *)tips.field_4;                \
             for (int left = tips.field_8; left; left--, tip++)                 \
-                tip->FUN_006cdeb0(0);                                          \
+                tip->DESTROY;                                                  \
             tips.field_8 = 0;                                                  \
         }                                                                      \
     }

@@ -262,6 +262,8 @@
 0065bf60	0066dae0	func	yes	its place in FUN_0065bf40, which matches
 0065c070	0066dbf0	func	yes	puts the pairs of the same vtables back, and between the same neighbours
 0065dcc0	0066ee90	func	yes	called by the pair of its only caller, with the same globals in the same order; 0066f130 is called after it and uses the same ones
+0065de70	0066f400	func	yes	the font made from a file: 0066e190 calls it on the font as 0065c660 does
+0065e790	0066f400	func	no	0065de70 is its pair
 0065e970	00670980	func	yes	draws a character of a font; three more arguments
 0065ee70	00670cf0	func	yes	slot 0 in both, the deleting destructor; 00670d20 is the destructor, which the first has inside it
 00665b70	006788a0	func	yes	text.cpp: the lines; called by 006785d0
@@ -297,6 +299,7 @@
 006f52f0	0070cd90	func	yes	the instructions 100% alike, and 9 of the calls of it in paired functions
 006f6940	0070e3d0	func	yes	the instructions 84% alike, and 1 of the calls of it in paired functions
 006f8570	0070ff60	func	yes	4 uses of it in paired functions
+006fd8c0	00715420	func	no	a map's SetAt; 00715420 is a NewAssoc, which Lost Souls' SetAt has inline
 006fe4a0	007170b0	func	yes	4 uses of it in paired functions
 006fe4d0	00715f20	func	yes	mvplay: by the callers' aligned code
 006fe590	00715ff0	func	yes	452 uses of it in paired functions; 2 others say 007160c0
@@ -583,6 +586,7 @@
 00a3d520	00a60368	data	yes	35 uses of it in paired functions
 00a3d530	00a6036c	data	yes	18 uses of it in paired functions; 1 others say 00a60370
 00a3d534	00a60370	data	yes	19 uses of it in paired functions
+00a3e9a0	00a619c0	data	yes	its one reader, 0068e3c0, loads it four times and 006a39d0 this one in the same places; the seven that write it store the same time in 00a3e828 (00a61850) beside it, in either order
 00a40260	00a63288	data	yes	its two users are pairs
 00a40278	00a6329c	data	yes	its two users are pairs
 00a66d74	00a89d94	data	yes	31 uses of it in paired functions

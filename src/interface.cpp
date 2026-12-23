@@ -320,12 +320,12 @@ void Class_00730f90::FUN_004895c0(Class_0073d150 *unit)
         field_350->FUN_004f00c0();
 }
 
-void Class_00730f90::FUN_004897c0(Class_0072b6fc *vehicle, int kind, int a)
+void Class_00730f90::FUN_004897c0(Class_0072b6fc *vehicle, int kind, Class_0073d150 *building)
 {
     if (vehicle && vehicle->FUN_00477690()->FUN_004c82c0() == field_1c && field_354)
         field_354->FUN_004f18e0(vehicle);
-    if (kind == 1 && vehicle && a)
-        FUN_004907c0(vehicle, (Class_0072c744 *)a);
+    if (kind == 1 && vehicle && building)
+        FUN_004907c0(vehicle, (Class_0072c744 *)building);
 }
 
 void Class_00730f90::FUN_00489820(Class_0072b6fc *vehicle)
@@ -1000,18 +1000,18 @@ int Class_00730f90::FUN_00487c60(const Type_004127b0 *position, BYTE keys)
     return 1;
 }
 
-int Class_00730f90::FUN_00488410(int a, int b)
+int Class_00730f90::FUN_00488410(const Type_004127b0 *position, int b)
 {
     field_23c = 1;
     return 1;
 }
 
-int Class_00730f90::FUN_00488420(int a, int b)
+int Class_00730f90::FUN_00488420(const Type_004127b0 *position, int b)
 {
     return 1;
 }
 
-int Class_00730f90::FUN_00488430(int a, int b)
+int Class_00730f90::FUN_00488430(const Type_004127b0 *position, int b)
 {
     if (field_23c) {
         field_23c = 0;
@@ -1440,11 +1440,11 @@ void Class_00730f90::FUN_00490f90()
         int index = DAT_0076c030.field_8;
         DAT_0076c030.FUN_00496090(index + 1, -1, 1);
         DAT_0076c030.field_4[index] = voice;
-        Type_00675a30 *made = FUN_00675a30(values[0x5c / 4].word);
+        Class_0073cc3c *made = FUN_00675a30(values[0x5c / 4].word);
         if (made) {
             int last = voices->field_8;
             voices->FUN_004970f0(last + 1, -1, 1);
-            Type_00675a30 *old = voices->field_4[last].field_0;
+            Class_0073cc3c *old = voices->field_4[last].field_0;
             voices->field_4[last].field_0 = made;
             made->field_14++;
             if (old)

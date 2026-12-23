@@ -7211,7 +7211,7 @@
 0065cf90	0066e9a0	func	calls+data+order	56
 0065dc90	0066ebe0	func	order	85
 0065dcc0	0066ee90	func	read+data+order	69
-0065e790	0066f400	func	place	16
+0065de70	0066f400	func	read+calls+data+order	31
 0065e970	00670980	func	read+data+order	9
 0065ee00	00670c40	func	calls+data+order	65
 0065ee70	00670cf0	func	read+order	18
@@ -7273,7 +7273,7 @@
 006695b0	0067e7d0	func	data+vtable+order	77
 00669630	0067e840	func	data+vtable+order	77
 006696b0	0067e8b0	func	read+data+vtable+order	100
-006696f0	0067e990	func	read+order	51
+006696f0	0067e990	func	read+calls+order	51
 006698a0	0067ec70	func	calls+order	88
 00669920	006b8660	func	bytes	100
 00669990	0067ee20	func	data+vtable+order	93
@@ -8129,7 +8129,6 @@
 006fd3c0	00714ab0	func	calls+data+order	63
 006fd800	004098d0	func	data+vtable	100
 006fd850	00714fe0	func	calls+order	94
-006fd8c0	00715420	func	place	21
 006fdb10	00715050	func	calls+order	99
 006fdcb0	00715100	func	data+vtable+order	53
 006fdd90	007151d0	func	data+vtable+order	100

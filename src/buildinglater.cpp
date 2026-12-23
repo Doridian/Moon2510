@@ -114,7 +114,7 @@ int Class_0072c744::FUN_00437920(Class_0072b6fc *vehicle, int a, int b)
     int to_x = point.tile_x();
     int to_y = point.tile_y();
     if (field_1d0 != vehicle) {
-        int let_in = FUN_005463a0_s335((int)vehicle);
+        int let_in = FUN_005463a0_s335((Class_0073619c *)vehicle);
         if (!let_in)
             return -1;
         if (let_in == -1)
@@ -129,7 +129,7 @@ int Class_0072c744::FUN_00437920(Class_0072b6fc *vehicle, int a, int b)
         if (x == to_x && y == to_y) {
             if (vehicle->IsMoving())
                 return 0x80000001;
-            FUN_00547ac0_s332((int)vehicle);
+            FUN_00547ac0_s332(vehicle);
             return 0x80000002;
         }
         return step_to(to_x - x, to_y - y);
@@ -140,7 +140,7 @@ int Class_0072c744::FUN_00437920(Class_0072b6fc *vehicle, int a, int b)
         if (x == to_x && y == to_y) {
             if (vehicle->IsMoving())
                 return 0x80000001;
-            FUN_00547ac0_s333((int)vehicle);
+            FUN_00547ac0_s333(vehicle);
             break;
         }
         return step_to(to_x - x, to_y - y);
@@ -298,7 +298,7 @@ static __forceinline int looks_itself(Class_00730aec *object)
 void Class_0072c744::LS_004353d0(BYTE how)
 {
     if (how == 0xff)
-        how = LS_00435480() == 0;
+        how = (BYTE)LS_00435480() == 0;
     for (int i = 0; i < 4; i++) {
         Class_00730aec *weapon = FUN_005463a0(i);
         if (!weapon)
@@ -312,7 +312,7 @@ void Class_0072c744::LS_004353d0(BYTE how)
 }
 
 // Whether the first of them does
-BYTE Class_0072c744::LS_00435480()
+int Class_0072c744::LS_00435480()
 {
     for (int i = 0; i < 4; i++) {
         Class_00730aec *weapon = FUN_005463a0(i);

@@ -54,27 +54,6 @@ __forceinline void destroy_image(Class_0073c8bc *image) { image->LS_00670d20(); 
 
 extern "C" BYTE DAT_00a3d2a4;           // bits: those destroyed
 
-// MFC's RemoveAll of a map, inline
-template <class M>
-__forceinline void destroy_map(M *map)
-{
-    set_vftable(map, &M::vftable);
-    map->remove_all();
-    set_vftable(map, &Class_0072b394::vftable);
-}
-
-template <class M>
-__forceinline void construct_map(M *map)
-{
-    set_vftable(map, &M::vftable);
-    map->field_4 = 0;
-    map->field_8 = 17;
-    map->field_c = 0;
-    map->field_10 = 0;
-    map->field_14 = 0;
-    map->field_18 = 10;
-}
-
 #define STATIC_ARRAY(array, bit, make, destroy)                                 \
     void __cdecl destroy()                                                      \
     {                                                                           \
@@ -94,23 +73,6 @@ STATIC_ARRAY(DAT_00a3d300, 2, FUN_0065ba20, FUN_0065ba50)
 STATIC_ARRAY(DAT_00a3d318, 4, FUN_0065bad0, FUN_0065bb00)
 STATIC_ARRAY(DAT_00a3d330, 8, FUN_0065bb70, FUN_0065bba0)
 
-#define STATIC_MAP(map, bit, make, destroy)                                     \
-    void __cdecl destroy()                                                      \
-    {                                                                           \
-        if (!(DAT_00a3d2a4 & bit)) {                                            \
-            DAT_00a3d2a4 |= bit;                                                \
-            destroy_map(&map);                                                  \
-        }                                                                       \
-    }                                                                           \
-    void __cdecl make()                                                         \
-    {                                                                           \
-        construct_map(&map);                                                    \
-        FUN_0071e4c5(destroy);                                                  \
-    }
-
-STATIC_MAP(DAT_00a3d288, 0x10, FUN_0065bc10, FUN_0065bc50)
-STATIC_MAP(DAT_00a3d268, 0x20, FUN_0065bd00, FUN_0065bd40)
-STATIC_ARRAY(DAT_00a3d2c8, 0x40, FUN_0065bdf0, FUN_0065be20)
 STATIC_ARRAY(DAT_00a3d2b0, 0x10, FUN_0065be90, FUN_0065bec0)
 
 void __cdecl FUN_0065bf60()
@@ -128,12 +90,10 @@ void __cdecl FUN_0065bf40()
     FUN_0071e4c5(FUN_0065bf60);
 }
 
-// The arrays' and the maps' deleting destructors
+// The arrays' deleting destructors
 DELETING(Class_0073c830, destroy_array, FUN_006692c0)
 DELETING(Class_0073c840, destroy_array, FUN_00669330)
 DELETING(Class_0073c850, destroy_array, FUN_006693b0)
-DELETING(Class_0073c860, destroy_map, FUN_00669420)
-DELETING(Class_0073c870, destroy_map, FUN_006694b0)
 DELETING(Class_0073c8c0, destroy_array, FUN_00669540)
 DELETING(Class_0073c954, destroy_array, FUN_006695b0)
 DELETING(Class_0073c880, destroy_array, FUN_00669630)
@@ -275,31 +235,6 @@ int Class_0073c898::FUN_006635f0(WORD state, int index)
 
 // --- the fonts ------------------------------------------------------------------------
 
-// A font's record passed over in a file with fonts: whether the file is still
-// good after it
-extern "C" int __stdcall FUN_0065e790(Class_0073d078 *stream, unsigned length)
-{
-    char name[260];
-    WORD a;
-    WORD b;
-    BYTE c;
-    BYTE d;
-    BYTE e;
-    DWORD f;
-    DWORD g;
-    stream->FUN_006f4590(name, length);
-    stream->FUN_006f4590(&a, 2);
-    stream->FUN_006f4590(&b, 2);
-    stream->FUN_006f4590(&c, 1);
-    stream->FUN_006f4590(&d, 1);
-    stream->FUN_006f4590(&e, 1);
-    stream->FUN_006f4590(&f, 4);
-    stream->FUN_006f4590(&g, 4);
-    if (!stream->good())
-        return 0;
-    return 1;
-}
-
 // A character of a font drawn by Windows put in a texture's first image: the
 // bits that are set are this colour. The bits' rows are padded to 4 bytes and
 // go up.
@@ -336,7 +271,7 @@ static Class_0073ae70 *const LSDAT_0075a25c = 0;    // no texture
 __forceinline void Class_0073c8ac::let_go()
 {
     if (field_50)
-        field_50->slot_4();
+        field_50->FUN_00676180();
     field_50 = 0;
 }
 
@@ -446,7 +381,7 @@ Class_0073c8ac *Class_0073c8ac::FUN_0065dc90(unsigned flags)
 {
     set_vftable(this, &vftable);
     if (field_50)
-        field_50->slot_4();
+        field_50->FUN_00676180();
     if (field_4)
         field_4->FUN_005ed2c0();
     if (flags & 1)
@@ -643,4 +578,15 @@ DELETING(Class_0073c8d0, destroy_window, FUN_0065f000)
 void Class_0073c8d0::FUN_0065f090()
 {
     destroy_window(this);
+}
+
+// What a window does where its class has nothing of its own: closed at once,
+// and nothing more to do as the mouse is set
+int Class_0073c8d0::FUN_00546c50()
+{
+    return 1;
+}
+
+void Class_0073c8d0::FUN_005e4480(Class_0073c8d0 *, int)
+{
 }

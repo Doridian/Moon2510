@@ -101,6 +101,11 @@ void Class_00733ec0::FUN_00524c30()
     end_array(this, &vftable, field_4);
 }
 
+void Class_00731084::FUN_00524c00()
+{
+    end_array(this, &vftable, field_4);
+}
+
 void Class_00733eb0::FUN_00524cf0()
 {
     end_array(this, &vftable, field_4);

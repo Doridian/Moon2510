@@ -38,10 +38,11 @@ extern "C" void __stdcall FUN_006681b0(Class_0073b1bc *window, int a);  // the w
 
 // The level's map
 extern "C" int __stdcall FUN_00569ab0(Class_0073c760 *map);     // it's gone
-extern "C" int __stdcall FUN_00569650(Class_0073c760 *map);     // it's this one: its surfaces made
-extern "C" int __stdcall FUN_0056b430(int left, int top, int right, int bottom, int a, int b);
-extern "C" int __stdcall FUN_0056bce0(int x, int y);            // scrolled there
-extern "C" int __stdcall FUN_0056c000(int x, int y, int keys);  // its buttons released
+
+
+
+#include "mapview.h"
+#include "port.h"
 extern "C" int __stdcall FUN_0056c0a0(int x, int y, int keys);
 
 // A camera's record filled: the level, where it looks, the layer, and
@@ -305,7 +306,7 @@ Class_0073c760 *Class_0073c760::FUN_0065a950(unsigned flags)
 // The image made over all of it
 __forceinline void Class_0073c760::cover(Class_0073b474 *image)
 {
-    image->FUN_0062bec0(LSDAT_0077ae2c, 0x90080000, 0, &FUN_006676d0(), FUN_0049bd90(), -1);
+    image->FUN_0062bec0(LSDAT_0077ae2c, 0x90080000, 0, TEMPORARY(FUN_006676d0()), FUN_0049bd90(), -1);
 }
 
 // Made, and the image on it: another reference to it is the window's, which has

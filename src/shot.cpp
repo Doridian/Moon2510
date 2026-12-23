@@ -1378,6 +1378,8 @@ void Class_00732114::FUN_004a0490()
     Type_004127b0 to((WORD)(field_d4 >> 8), (WORD)(field_d8 >> 8), (WORD)(field_dc >> 8));
     if ((short)to.field_4 < 0)
         to.field_4 = 0;
+    if (field_24.layer() == 0 && to.field_4 > 0x1f7f)
+        to.field_4 = 0x1f7f;
     FLY(to, angles, x, y, z, AT_POINT, met, field_b8)
 }
 
@@ -1750,4 +1752,100 @@ void Class_00732114::FUN_004a08a0()
         return;
     }
     }
+}
+
+int Class_00732114::FUN_0049da90(const Type_004127b0 *position)
+{
+    Found found;
+    int any = 0;
+    RECT edges = DAT_00767abc->field_8;
+    int layer = field_24.field_4 >> 13;
+    int reach = values()->field_7c << 8;
+    int left = (position->field_0 - reach) >> 8;
+    if (left < edges.left)
+        left = edges.left;
+    left >>= 2;
+    int top = (position->field_2 - reach) >> 8;
+    if (top < edges.top)
+        top = edges.top;
+    top >>= 2;
+    int right = (position->field_0 + reach) >> 8;
+    if (right >= edges.right)
+        right = edges.right - 1;
+    right >>= 2;
+    int bottom = (position->field_2 + reach) >> 8;
+    if (bottom >= edges.bottom)
+        bottom = edges.bottom - 1;
+    bottom >>= 2;
+    Class_0073d150 *held = 0;
+    Type_004127b0 nearest(0, 0, 0);
+    Type_004127b0 middle(0, 0, 0);
+    Class_00733b90 *own = 0;
+    if (field_b8)
+        own = field_b8->FUN_00477690();
+    for (int x = left; x <= right; x++)
+        for (int y = top; y <= bottom; y++) {
+            Class_00733c70 **cell = &DAT_009cc8b8[y * GRID_WIDTH + x];
+            int i = -1;
+            while (List<ByDestructor>::next_live(*cell, i)) {
+                Class_0072b6fc *object = ((Class_00730aec *)(*cell)->field_4[i])->FUN_004775a0();
+                Class_00733b90 *part = object->FUN_00477690();
+                if (field_74 == 8) {
+                    if (part && part->field_8->field_30 & own->field_20)
+                        continue;
+                    if (is_away(object) || object->field_10[0x4c / 4] & 2)
+                        continue;
+                }
+                if (field_74 == 0x11) {
+                    if ((object->FUN_00404110() & 0x10101) != 0x10101)
+                        continue;
+                    if (part && part->field_8->field_30 & own->field_20)
+                        continue;
+                }
+                if (field_74 == 0xb && is_away(object))
+                    continue;
+                if (!object->FUN_00546c50_s302() && (object->FUN_00404110() & 0x801) != 0x801)
+                    continue;
+                if (object->field_24.field_4 >> 13 != layer && field_74 != 0x11)
+                    continue;
+                object->FUN_004777d0(&field_24, &nearest);
+                object->FUN_004777a0(&middle);
+                int distance;
+                int other;
+                if (field_74 == 8 || field_74 == 0x11) {
+                    distance = length_of(magnitude(nearest.field_0 - position->field_0),
+                                         magnitude(nearest.field_2 - position->field_2));
+                    other = length_of(magnitude(object->field_24.field_0 - position->field_0),
+                                      magnitude(object->field_24.field_2 - position->field_2));
+                } else {
+                    int to_middle = (middle.field_4 & 0x1fff) - (position->field_4 & 0x1fff);
+                    int to_nearest = (nearest.field_4 & 0x1fff) - (position->field_4 & 0x1fff);
+                    int up = magnitude(to_middle) <= magnitude(to_nearest)
+                                 ? magnitude(to_middle) : magnitude(to_nearest);
+                    distance = length_of(magnitude(nearest.field_0 - position->field_0),
+                                         magnitude(nearest.field_2 - position->field_2), up * 2);
+                    other = length_of(magnitude(object->field_24.field_0 - position->field_0),
+                                      magnitude(object->field_24.field_2 - position->field_2),
+                                      up * 2);
+                }
+                if (distance >= other)
+                    distance = other;
+                if (distance < reach && found.array()->index_of(object) == -1) {
+                    found.array()->insert(object);
+                    share_object(held, object);
+                    add_with_distance(&field_8c, object, distance);
+                    any = 1;
+                }
+            }
+        }
+    sort_all(&field_8c);
+    field_68 = reach / 64;
+    field_70 = &Class_00732114::FUN_0049e220;
+    field_a4 = 0;
+    field_74 = 0x13;
+    FUN_004a47d0(0, by_value(*position), 0);
+    field_24.field_4 = 1;
+    field_4 &= ~2;
+    let_go(held);
+    return any;
 }

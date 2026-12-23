@@ -13,6 +13,7 @@
 #include "levels.h"
 #include "lists.h"
 #include "region.h"
+#include "port.h"
 
 extern "C" BYTE DAT_007b00a0[256][256];         // by tile, below 0x40 where a tunnel is dug
 extern "C" WORD DAT_0095c8b8[2][256][256];      // the heights of what stands, by layer
@@ -40,23 +41,9 @@ static __forceinline bool open_land(Class_0073cfb0 &land, const char *name, cons
 {
     Class_0073d0b4 *file = (Class_0073d0b4 *)FUN_006f32e0(sizeof(Class_0073d0b4));
     land.FUN_006eee00(file ? file->FUN_006f5730(
-        FUN_00462c40(&Name_maps(), NAME_LND, DAT_00759e7c, name)->chars(), MODE_READ | 0x6000) : 0);
+        FUN_00462c40(TEMPORARY(Name_maps()), NAME_LND, DAT_00759e7c, name)->chars(), MODE_READ | 0x6000) : 0);
     magic = value_of(id);
     return read_magic(land, magic, MAGIC_LND_4, MAGIC_LND_3);
-}
-
-static __forceinline void skip_land_header(Class_0073cfb0 &land, unsigned magic, Type_006fe590 &name)
-{
-    int skipped;
-    land.FUN_006f4590(&skipped, sizeof skipped);    // the size,
-    land.FUN_006f4590(&skipped, sizeof skipped);
-    land.FUN_006f4590(&skipped, sizeof skipped);
-    FUN_006ff0e0(&land, &name);                     // the name,
-    if ((magic & 0xffff0000) == (MAGIC_LND_4 & 0xffff0000)) {
-        GUID tiles;
-        land.FUN_006f4590(&tiles, sizeof tiles);    // and the tile set, by its id or its name
-    } else
-        FUN_006ff0e0(&land, &name);
 }
 
 // The grids of the level's land read from its file

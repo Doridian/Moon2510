@@ -7,6 +7,7 @@
 #include "string.h"
 #include "keys.h"
 #include "array.h"
+#include "building.h"
 #include "mission.h"
 #include "globals.h"
 #include "levels.h"
@@ -14,6 +15,7 @@
 #include "pages.h"
 #include "pagetools.h"
 #include "interface.h"
+#include "port.h"
 
 extern "C" int __stdcall FUN_00459260(int code);
 extern "C" const char *__stdcall FUN_004592c0(int code);
@@ -41,10 +43,35 @@ extern "C" const char DAT_00740e54[];
 extern "C" BYTE DAT_00759e84;
 STATIC_TEXT(DAT_00759e80, FUN_00408c70)
 
+extern "C" BYTE DAT_00759e85;           // bit 0: the array of them is gone
+extern "C" void FUN_004086e0()
+{
+    if (!(DAT_00759e85 & 1)) {
+        DAT_00759e85 |= 1;
+        set_vftable(&DAT_00759e88, &Class_0072b6b0::vftable);
+        if (DAT_00759e88.field_4) {
+            FUN_0071e2bc(DAT_00759e88.field_4);
+            DAT_00759e88.field_4 = 0;
+        }
+        set_vftable(&DAT_00759e88, &Class_0072b394::vftable);
+    }
+}
+
+extern "C" void FUN_004086b0()
+{
+    DAT_00759e88.field_4 = 0;
+    DAT_00759e88.field_10 = 0;
+    DAT_00759e88.field_c = 0;
+    DAT_00759e88.field_8 = 0;
+    set_vftable(&DAT_00759e88, &Class_0072b6a0::vftable);
+    atexit(FUN_004086e0);
+}
+
 // A string formatted (the string's Format: printf's)
 extern "C" void __cdecl LS_00408f00(LSType_00715ff0 *out, const WCHAR *format, ...)
 {
-    out->LS_00716140(format, (char *)(&format + 1));
+    TAKE_ARGUMENTS(format)
+    out->LS_00716140(format, ARGUMENTS_AFTER(format));
 }
 
 // A command's keys as a text: the key held with it before it, and the

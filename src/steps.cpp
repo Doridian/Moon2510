@@ -26,11 +26,15 @@ static __forceinline float sine(int angle) { return DAT_00a69900[angle]; }
 // To the nearest whole number, as the FPU rounds
 static __forceinline void round_to(float value, int *whole)
 {
+#ifdef PORT
+    *whole = (int)lrintf(value);
+#else
     __asm {
         fld value
         mov eax, whole
         fistp dword ptr [eax]
     }
+#endif
 }
 
 __forceinline Class_00732c88 *Class_00732c88::construct()

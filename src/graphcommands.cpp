@@ -43,14 +43,6 @@ extern "C" int DAT_007510a0;
 extern "C" float DAT_007510c0;
 extern "C" float DAT_007510c4;
 extern "C" int DAT_009dd08c;
-extern "C" float LSDAT_009fe288;
-extern "C" float DAT_009dd0e4;
-extern "C" float LSDAT_009fe298;
-extern "C" float LSDAT_009fe2a0;
-extern "C" float DAT_009dd0e0;
-extern "C" float DAT_009dd0e8;
-extern "C" float DAT_009dd0f0;
-extern "C" float DAT_009dd0f8;
 extern "C" int DAT_00751234;
 extern "C" float DAT_00751250;
 extern "C" int DAT_00751254;
@@ -118,18 +110,35 @@ extern "C" void FUN_005f9330()
             ->FUN_006f1410(0.0f, 100.0f)->FUN_006f1480();
 }
 
+// For objects that need nothing made
+extern "C" void FUN_005f9000()
+{
+}
+
+extern "C" void FUN_005f9010()
+{
+}
+
+extern "C" void FUN_005f9020()
+{
+}
+
+extern "C" void FUN_005fd310()
+{
+}
+
 // The renderer's
 extern "C" void FUN_005fd330()
 {
     DAT_009dcdd4 = Command().FUN_006f0090("Graph.Katmai", DAT_009dd08c)->FUN_006f1480()
-            && Command().FUN_006f0430("Graph.X1", LSDAT_009fe288)->FUN_006f1480()
-            && Command().FUN_006f0430("Graph.X2", DAT_009dd0e4)->FUN_006f1480()
-            && Command().FUN_006f0430("Graph.S1", LSDAT_009fe298)->FUN_006f1480()
-            && Command().FUN_006f0430("Graph.S2", LSDAT_009fe2a0)->FUN_006f1480()
-            && Command().FUN_006f0430("Graph.X1B", DAT_009dd0e0)->FUN_006f1480()
-            && Command().FUN_006f0430("Graph.X2B", DAT_009dd0e8)->FUN_006f1480()
-            && Command().FUN_006f0430("Graph.S1B", DAT_009dd0f0)->FUN_006f1480()
-            && Command().FUN_006f0430("Graph.S2B", DAT_009dd0f8)->FUN_006f1480()
+            && Command().FUN_006f0430("Graph.X1", DAT_009dd0dc[0])->FUN_006f1480()
+            && Command().FUN_006f0430("Graph.X2", DAT_009dd0e4[0])->FUN_006f1480()
+            && Command().FUN_006f0430("Graph.S1", DAT_009dd0ec[0])->FUN_006f1480()
+            && Command().FUN_006f0430("Graph.S2", DAT_009dd0f4[0])->FUN_006f1480()
+            && Command().FUN_006f0430("Graph.X1B", DAT_009dd0dc[1])->FUN_006f1480()
+            && Command().FUN_006f0430("Graph.X2B", DAT_009dd0e4[1])->FUN_006f1480()
+            && Command().FUN_006f0430("Graph.S1B", DAT_009dd0ec[1])->FUN_006f1480()
+            && Command().FUN_006f0430("Graph.S2B", DAT_009dd0f4[1])->FUN_006f1480()
             && Command().FUN_006f0090("Graph.Lights", DAT_00751234)
             ->FUN_006f1410(0, 1)->FUN_006f1480()
             && Command().FUN_006f0090("Graph.Smooth.Shades", DAT_00751238)
@@ -154,6 +163,11 @@ extern "C" void FUN_00605660()
             
             ->FUN_006f1410(0.0f, 1.0f)->FUN_006f1480();
     DAT_009dd198 = added != 0;
+}
+
+extern "C" void FUN_005fd320()
+{
+    FUN_005fd330();
 }
 
 // The terrain's
@@ -223,4 +237,9 @@ extern "C" void FUN_006198c0()
             ->FUN_006f1410(0, 1)->FUN_006f1480()
             && Command().FUN_006f0090("Graph.Textures", DAT_00751c48)
             ->FUN_006f1410(0, 1)->FUN_006f1480();
+}
+
+extern "C" void FUN_00608770()
+{
+    FUN_00608780();
 }

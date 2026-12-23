@@ -12,6 +12,7 @@
 #include "mission.h"
 #include "script.h"
 #include "ai.h"
+#include "port.h"
 
 // The natives' names, the original's strings, which their reports give
 extern "C" const char DAT_00749aa4[];   // AddMoney
@@ -243,7 +244,7 @@ extern "C" void __stdcall ChooseEnemy(Class_00733b90 *player, Class_00733b90 *en
         return;
     }
     // the message prints the enemy as a 32-bit word, as the original does
-    ReportScriptError_X(DAT_00749e74, player, (unsigned)enemy);
+    ReportScriptError_X(DAT_00749e74, player, SHOWN_ADDRESS(enemy));
 }
 
 // The player's command of this type about the other player, carried out
@@ -264,7 +265,7 @@ extern "C" void __stdcall SetEnemy(Class_00733b90 *player, Class_00733b90 *enemy
         diplomacy(0x159, player, enemy);
         return;
     }
-    ReportScriptError_X(DAT_00749a8c, player, (unsigned)enemy);
+    ReportScriptError_X(DAT_00749a8c, player, SHOWN_ADDRESS(enemy));
 }
 
 extern "C" void __stdcall SetAlly(Class_00733b90 *player, Class_00733b90 *ally)
@@ -273,7 +274,7 @@ extern "C" void __stdcall SetAlly(Class_00733b90 *player, Class_00733b90 *ally)
         diplomacy(0x15b, player, ally);
         return;
     }
-    ReportScriptError_X(DAT_00749b68, player, (unsigned)ally);
+    ReportScriptError_X(DAT_00749b68, player, SHOWN_ADDRESS(ally));
 }
 
 extern "C" void __stdcall SetNeutral(Class_00733b90 *player, Class_00733b90 *other)
@@ -282,7 +283,7 @@ extern "C" void __stdcall SetNeutral(Class_00733b90 *player, Class_00733b90 *oth
         diplomacy(0x15a, player, other);
         return;
     }
-    ReportScriptError_X(DAT_00749a98, player, (unsigned)other);
+    ReportScriptError_X(DAT_00749a98, player, SHOWN_ADDRESS(other));
 }
 
 extern "C" void __stdcall AIEnableFeatures(Class_00733b90 *player, unsigned features, int enable)
@@ -322,6 +323,11 @@ void Class_00730a1c::FUN_00473510(int enabled)
 void Class_00730a1c::FUN_00473520(int limit)
 {
     field_68 = limit;
+}
+
+int Class_00730a1c::LS_0054c0a0()
+{
+    return field_64;
 }
 
 int Class_00730a1c::FUN_006320b0()
@@ -842,14 +848,14 @@ extern "C" void __stdcall GiveAllUnitsTo_465(Class_00733b90 *player, Class_00733
                                              int b, int c)
 {
     if (!player || !other)
-        ReportScriptError_X2(DAT_00749ba0, player, (unsigned)other, a, b, c);
+        ReportScriptError_X2(DAT_00749ba0, player, SHOWN_ADDRESS(other), a, b, c);
 }
 
 extern "C" void __stdcall GiveAllBuildingsTo_463(Class_00733b90 *player, Class_00733b90 *other,
                                                  int a, int b, int c)
 {
     if (!player || !other)
-        ReportScriptError_X2(DAT_00749bb0, player, (unsigned)other, a, b, c);
+        ReportScriptError_X2(DAT_00749bb0, player, SHOWN_ADDRESS(other), a, b, c);
 }
 
 // A unit to the other player (slot 360, ChangePlayer's)
@@ -859,7 +865,7 @@ extern "C" void __stdcall GiveTo(Class_00733b90 *player, Class_00733b90 *other, 
         unit->ChangePlayer(other, 1);
         return;
     }
-    ReportScriptError_XX(DAT_00749bc4, player, (unsigned)other, (unsigned)unit);
+    ReportScriptError_XX(DAT_00749bc4, player, SHOWN_ADDRESS(other), SHOWN_ADDRESS(unit));
 }
 
 // As IsPointLocated_450, in layer 0
@@ -928,7 +934,7 @@ extern "C" void __stdcall Attack_421(Class_00733b90 *player, Class_0073d150 *tar
         release(command);
         return;
     }
-    ReportScriptError_X(DAT_0074a510, player, (unsigned)target);
+    ReportScriptError_X(DAT_0074a510, player, SHOWN_ADDRESS(target));
 }
 
 extern "C" const char DAT_0074a518[];   // RussianAttack
@@ -979,7 +985,7 @@ extern "C" void __stdcall RussianAttack_420(Class_00733b90 *player, Class_0073d1
         release(command);
         return;
     }
-    ReportScriptError_X(DAT_0074a518, player, (unsigned)target);
+    ReportScriptError_X(DAT_0074a518, player, SHOWN_ADDRESS(target));
 }
 
 // An object made from its names (0x588800) put at a point through its slot
@@ -1193,7 +1199,7 @@ extern "C" void __stdcall AddUnitToSpecialTab(Class_00733b90 *player, Class_0073
         player->field_8->LS_00475560(unit, added, place);
         return;
     }
-    ReportScriptError_X(LSDAT_00768aec, player, (unsigned)unit);
+    ReportScriptError_X(LSDAT_00768aec, player, SHOWN_ADDRESS(unit));
 }
 
 extern "C" void __stdcall LS_005913f0(Class_00733b90 *player, int value)

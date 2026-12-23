@@ -560,7 +560,7 @@ extern "C" void __stdcall FUN_005f3cd0(float left, float right, float top, float
 // Its settings: whether each backend is enumerated ("Graphics/Enumeration")
 
 extern "C" void FUN_005c1540();                                 // Direct3D's objects let go of
-extern "C" void FUN_0040a810();                                 // the window back in its place
+extern "C" int FUN_0040a810();                                  // the window back in its place
 extern "C" int __stdcall FUN_0040a880(int width, int height);   // the window that large inside
 extern "C" int FUN_0040a910();                                  // the window over the whole screen
 extern "C" void __stdcall FUN_0040b4e0(int x, int y);           // the window moved there
@@ -799,7 +799,8 @@ extern "C" int __stdcall FUN_005f4d50(const Class_0073aec0 *device, HWND window)
     if (device->field_1c) {
         int monitor = FUN_005ffd30(device->field_1c);
         if (monitor >= 0)
-            FUN_0040b4e0(DAT_009dcf9c[monitor].field_14, DAT_009dcf9c[monitor].field_18);
+            FUN_0040b4e0(DAT_009dcf98.field_4[monitor].field_14.left,
+                         DAT_009dcf98.field_4[monitor].field_14.top);
     }
     int started = FUN_005f0530(device->field_2c.field_0->field_c, window, device->field_18,
                                device->field_14->field_c, device->field_14->field_10,
@@ -1006,9 +1007,9 @@ static __forceinline Class_0073aec0 *new_device(int monitors, int monitor)
     device->field_20[1] = 0;
     device->field_20[2] = 0;
     if (monitors) {
-        device->field_8.assign(DAT_009dcf9c[monitor].field_28);
+        device->field_8.assign(DAT_009dcf98.field_4[monitor].field_28);
         device->field_8.append(DAT_00745534);
-        device->field_1c = DAT_009dcf9c[monitor].field_0;
+        device->field_1c = DAT_009dcf98.field_4[monitor].field_0;
     }
     return device;
 }
@@ -1043,12 +1044,13 @@ extern "C" void __stdcall FUN_005f3e20(HWND window, const char *library, const c
     int software = key.read_or(DAT_0074cc84, 0);
     int hardware = key.read_or(DAT_0074cc78, 1);
     int monitors = 0;
-    if (DAT_009dcfa0 > 1)
+    if (DAT_009dcf98.field_8 > 1)
         monitors = 1;
-    for (int monitor = 0; monitor < (DAT_009dcfa0 < 1 ? 1 : DAT_009dcfa0); monitor++) {
+    for (int monitor = 0; monitor < (DAT_009dcf98.field_8 < 1 ? 1 : DAT_009dcf98.field_8); monitor++) {
         FUN_0040b4e0(0, 0);
         if (monitors)
-            FUN_0040b4e0(DAT_009dcf9c[monitor].field_14, DAT_009dcf9c[monitor].field_18);
+            FUN_0040b4e0(DAT_009dcf98.field_4[monitor].field_14.left,
+                         DAT_009dcf98.field_4[monitor].field_14.top);
         if (!LoadOpenGL(library))
             return;
         HDC dc = GetDC(window);
@@ -1184,7 +1186,7 @@ extern "C" int DAT_009dcfe4;                    // the clock the textures move b
 // doesn't reach
 extern "C" float DAT_009dd028[3];
 extern "C" float DAT_009dcff8[3];
-extern "C" const float DAT_00751248;            // 1: how bright textures of flags 0x40 are
+extern "C" float DAT_00751248;                  // 1: how bright textures of flags 0x40 are
 
 // The cells near a node: how many a row, and the first one's place
 extern "C" Class_0073b080 *DAT_009dcf80;
@@ -1266,11 +1268,15 @@ __forceinline int nearest(float value)
 {
     int whole;
     int *at = &whole;
+#ifdef PORT
+    *at = (int)lrintf(value);
+#else
     __asm {
         fld value
         mov eax, at
         fistp dword ptr [eax]
     }
+#endif
     return whole;
 }
 
@@ -2235,4 +2241,21 @@ extern "C" void __stdcall FUN_005f7de0(int x1, int y1, int x2, int y2, float x, 
         }
     }
     DAT_009dd118(1);
+}
+
+Class_0073aec0 *Class_0073aec0::FUN_005f4b50(unsigned flags)
+{
+    field_2c.release();
+    field_2c.field_0 = 0;
+    set_vftable(this, &Class_0073acdc::vftable);
+    if (field_14)
+        field_14->less();
+    if (field_10)
+        field_10->less();
+    field_8.release();
+    field_8.field_0 = 0;
+    FUN_006ffcd0();
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
 }

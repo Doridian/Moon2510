@@ -14,7 +14,7 @@
 #include "progress.h"
 
 // The null voice a slot is set to: 0, in .rdata
-static Type_00675a30 *const DAT_00733b8c = 0;
+static Class_0073cc3c *const DAT_00733b8c = 0;
 
 // Whether the saved game being read is of the version or a later one
 extern "C" int __stdcall FUN_00464ae0(int major, int minor);
@@ -149,7 +149,7 @@ static __forceinline void read_numbers(Class_0073d078 *stream, Type_004ce070 *nu
     numbers->field_1c = next;
 }
 
-static __forceinline void set_voice(Type_00675a30 *&slot, Type_00675a30 *voice)
+static __forceinline void set_voice(Class_0073cc3c *&slot, Class_0073cc3c *voice)
 {
     if (slot)
         slot->FUN_00675910();

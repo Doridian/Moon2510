@@ -52,6 +52,7 @@ import symbols  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 EXE = game.EXE
 MAP = game.MAP / "functions.tsv"
+SIZES = game.CONFIG / "sizes.tsv"
 HOOKS = game.FIRST.config / "hooks.tsv"     # what src/ defines, by the first game's addresses
 IMAGE = game.THIS.image
 
@@ -175,6 +176,15 @@ class Exe:
             starts = sorted(self.sizes)
             for a, following in zip(starts, starts[1:]):
                 self.sizes[a] = min(self.sizes[a], following - a)
+            # what the analysis cuts short or into pieces: the pieces are no
+            # functions
+            if SIZES.exists():
+                whole = {int(c[0], 16): int(c[1]) for c in
+                         (line.split("\t") for line in SIZES.read_text().splitlines() if line[:1] != "#")}
+                for a, size in whole.items():
+                    for piece in [s for s in starts if a < s < a + size]:
+                        self.sizes.pop(piece, None)
+                    self.sizes[a] = size
         self.names.update({a: n for n, a in symbols.addresses().items()})
         # where each name is, the other way round; more than one address for
         # some of the library's

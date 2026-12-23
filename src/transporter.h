@@ -39,7 +39,7 @@ public:
     void LS_005505a0();                 // 387: seen by its players, and by the carried's
     void LS_005506c0();                 // 14 and 15: let go of by a level
     void LS_00550700(Class_0073a940 *level);
-    int LS_005507b0(int a);             // 16
+    void LS_005507b0(int a);             // 16
     void LS_00550850();                 // 8
     int LS_00550860();                  // 47: whether it flies
     void LS_00550920(int *cursors);     // 381: what a click on each kind of thing does

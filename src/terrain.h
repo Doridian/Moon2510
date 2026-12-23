@@ -41,6 +41,9 @@ public:
     virtual unsigned FUN_00404110();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
+    virtual Class_0073aed8 *FUN_005fd0a0(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
 
     void FUN_0065b380(int size, int grow, int release);     // MFC's SetSize
 
@@ -52,6 +55,23 @@ public:
     int field_10;                       // the step it grows by
 };
 extern "C" Class_0073aed8 DAT_009dcd68;
+
+// A value as a float in memory has it. What isn't given to it stays at the
+// 53 bits the FPU computes at: those are doubles here, so that they are the
+// same whatever computes them. The bits are copied as an integer because VC6
+// goes on with the unrounded value in the FPU after a store, even to a
+// volatile float.
+union Type_00609d70 {
+    float value;
+    DWORD bits;
+};
+__forceinline float rounded(double value)
+{
+    Type_00609d70 stored, copy;
+    stored.value = (float)value;
+    copy.bits = stored.bits;
+    return copy.value;
+}
 
 // The layer the current view looks at: 0 the surface, else the tunnels
 __forceinline int view_layer()
@@ -106,6 +126,8 @@ public:
 
     void FUN_004bd970(int size, int step, int free);    // the size
 
+    typedef Type_00617880 Element;
+
     Type_00617880 *field_4;
     int field_8;
     int field_c;
@@ -128,6 +150,8 @@ public:
     static const Vftable vftable;
 
     void FUN_004741c0(int size, int step, int free);    // the size
+
+    typedef Type_0073b070 Element;
 
     Type_0073b070 *field_4;
     int field_8;
@@ -158,12 +182,19 @@ public:
     int field_10;
 };
 
-// The snow in a cell: up to 40 flakes (0x1e8 bytes)
+// A flake of snow, or a drop: x, y, z, in tiles
+struct Type_0073b090_flake {
+    Type_0073b090_flake *FUN_0060c270();    // the constructor: nothing
+
+    float field_0[3];
+};
+
+// The snow or the rain in a cell: up to 40 flakes (0x1e8 bytes)
 struct Type_0073b090 {
-    float field_0[40][3];
+    Type_0073b090_flake field_0[40];
     WORD field_1e0;                     // the cell: x, y
     WORD field_1e2;
-    int field_1e4;                      // how many
+    unsigned field_1e4;                 // how many
 };
 
 class Class_0073b090 {
@@ -174,6 +205,8 @@ public:
     virtual Class_0073b090 *FUN_00618e20(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
+
+    typedef Type_0073b090 Element;
 
     Type_0073b090 *field_4;
     int field_8;
@@ -279,6 +312,12 @@ extern "C" void FUN_00612c80();
 extern "C" void FUN_00617cc0();
 // Shows where the height to stand on isn't the ground's
 extern "C" void FUN_00615020();
+// The tunnels' walls drawn, when they're to be see-through
+extern "C" void FUN_006111e0();
+// The water drawn, in a level that has water or ice
+extern "C" void FUN_00612f30();
+// The lava drawn, in a level that has it for water
+extern "C" void FUN_00615a90();
 // Whether two cells are lit the same
 extern "C" int __stdcall FUN_005be4d0(const Type_00612c80 *a, const Type_00612c80 *b);
 // A point of the map (in tiles) as the camera sees it: x and y on the

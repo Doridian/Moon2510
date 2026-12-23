@@ -10,6 +10,18 @@
 #include <gl/gl.h>
 #include "mesh.h"
 
+// What of Direct3D's an image holds, let go of with it
+struct Type_0061b340 {
+    void FUN_0061b340();                // the destructor
+    __forceinline void let_go()
+    {
+        if (field_0)
+            field_0->Release();
+    }
+
+    IUnknown *field_0;
+};
+
 // A texture's image as the renderer gets it (0x88 bytes, an element of
 // Class_0073ae70's array; 0x61a2b0 reads one from a .tex). The game keeps
 // the ones a backend holds in 0xa3c8e4's array, and lets go of the oldest
@@ -46,8 +58,8 @@ struct Type_0061a5b0 {
     unsigned field_54;                  // the detail to upload: 0x1000 all, one less for each level
                                         // left out
     unsigned field_58;                  // the detail uploaded, 0 when it isn't
-    IUnknown *field_5c;                 // Direct3D's surface
-    IUnknown *field_60;                 // and texture
+    Type_0061b340 field_5c;             // Direct3D's surface
+    Type_0061b340 field_60;                // and texture
     BYTE unknown_64[0x84 - 0x64];
     int field_84;                       // one of Glide's small ones, kept together
 };
@@ -58,6 +70,24 @@ __forceinline Type_0061a5b0 *image(const Class_0073ae70 *texture, unsigned side,
     return &texture->field_1c.field_4[texture->image(side, b, c)];
 }
 
+// A texture's image, held while its pixels are used
+struct HeldPixels {
+    __forceinline HeldPixels(Class_0073ae70 *texture)
+    {
+        held = texture;
+        texture->field_8++;
+        pixels = image(texture, 0, 0, 0)->field_2c;
+    }
+    __forceinline ~HeldPixels()
+    {
+        if (--held->field_8 == 0)
+            image(held, 0, 0, 0)->FUN_0061aaf0();
+    }
+
+    Class_0073ae70 *held;
+    DWORD *pixels;
+};
+
 // The images a backend holds (vtable 0x73adf8; 0x6199e0 makes it)
 class Class_0073adf8 {
 public:
@@ -65,6 +95,8 @@ public:
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
     virtual Class_0073adf8 *FUN_005eb410(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
 
     typedef Type_0061a5b0 *Element;
     void FUN_006c5cd0(int size, int step, int free);    // MFC's SetSize (src/array.h)
@@ -135,6 +167,10 @@ public:
     virtual int FUN_00404120_s2(int a);
     virtual Class_0073af1c *FUN_005ffe30(unsigned flags);  // the deleting destructor
 
+    static const Vftable vftable;
+
+    typedef Type_005f3510 Element;
+
     Type_005f3510 *field_4;             // the elements
     int field_8;                        // how many
     int field_c;                        // room for how many
@@ -146,6 +182,10 @@ extern "C" Class_0073af1c DAT_009dcf50;
 
 // What a kept face is drawn with
 struct Type_005fff60 {
+    // The deleting destructor, the same as a texture's alone (src/mesh.h)
+    void FUN_005ca120(unsigned flags) { ((Type_005ca120 *)&field_0)->FUN_005ca120(flags); }
+    void FUN_005fff60();                // the constructor: empty
+
     Class_0073ae70 *field_0;            // the texture, a counted reference
     int field_4;                        // which of its images
 };
@@ -157,6 +197,10 @@ public:
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
     virtual Class_0073af44 *FUN_005ffef0(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    typedef Type_005fff60 Element;
 
     Type_005fff60 *field_4;
     int field_8;
@@ -197,6 +241,8 @@ public:
 // 0x5c20c0); each backend's enumeration makes its own from it
 class Class_0073acdc : public Class_0073d168 {
 public:
+    static const Vftable vftable;
+
     Class_0073acdc *FUN_005c20c0();     // the constructor
 
     Type_006fe590 field_8;              // its name
@@ -212,6 +258,8 @@ class Class_0073aec0 : public Class_0073acdc {
 public:
     static const Vftable vftable;
 
+    Class_0073aec0 *FUN_005f4b50(unsigned flags);   // slot 0: the deleting destructor
+
     int field_20[3];                    // the pixel format for 16, 24 and 32 bits
     Type_006fe590 field_2c;             // the library's name
 };
@@ -219,15 +267,31 @@ public:
 // A monitor (0x48 bytes)
 struct Type_005ffd30 {
     int field_0;                        // its handle, what 0x5ffd30 looks for
-    BYTE unknown_04[0x14 - 0x4];
-    int field_14;                       // where its left top corner is
-    int field_18;
-    BYTE unknown_1c[0x28 - 0x1c];
+    RECT field_4;                       // where it is,
+    RECT field_14;                      // and that without the taskbar
+    DWORD field_24;                     // 1: the first of them
     char field_28[0x20];                // its name
 };
 
-extern "C" Type_005ffd30 *DAT_009dcf9c;
-extern "C" int DAT_009dcfa0;            // how many
+// The monitors' array (vtable 0x73af0c)
+class Class_0073af0c {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_0073af0c *FUN_005ffdf0(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    typedef Type_005ffd30 Element;
+
+    Type_005ffd30 *field_4;
+    int field_8;
+    int field_c;
+    int field_10;
+};
+
+extern "C" Class_0073af0c DAT_009dcf98;
 // The monitor's index in them, or -1
 extern "C" int __stdcall FUN_005ffd30(int monitor);
 
@@ -243,6 +307,17 @@ struct Type_009dcfd0 {
     int field_10;                       // the step it grows by
 };
 extern "C" Type_009dcfd0 DAT_009dcfd0;
+
+// The last twenty frames: when each was, and what it drew
+struct Type_009dcde8 {
+    __int64 field_0;
+    int field_8;
+    int field_c;
+};
+enum { FRAMES = 20 };
+extern "C" Type_009dcde8 DAT_009dcde8[FRAMES];
+extern "C" int DAT_009dcddc;            // where the next goes,
+extern "C" int DAT_009dcde0;            // and the first
 
 // The state the backends share
 extern "C" int DAT_009dd09c;            // a backend is running
@@ -263,6 +338,13 @@ extern "C" int DAT_009dd0b0;            // and drawn
 extern "C" float DAT_009dcf48;          // the depth range's near end
 extern "C" float DAT_009dcfbc;          // and far
 extern "C" int DAT_009dd094;            // which of a texture's images the faces take
+
+// What's added to a picture's left and top, and to its right and bottom, on
+// the screen and in its image: without the filter, and with it
+extern "C" float DAT_009dd0dc[2];
+extern "C" float DAT_009dd0e4[2];
+extern "C" float DAT_009dd0ec[2];
+extern "C" float DAT_009dd0f4[2];
 
 // Settings
 extern "C" int DAT_00751238;            // Gouraud shading

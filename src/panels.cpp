@@ -62,7 +62,6 @@ extern "C" int DAT_00757618;
 extern "C" int DAT_00a6a1c4;
 extern "C" Class_00730a00 DAT_00789d50; // the video pages' items: they need one
 
-extern "C" int __stdcall FUN_00700d10(Type_006fe590 *out);  // the program's version, as text
 // The procedures of the main menu's pages
 extern "C" int __stdcall FUN_00551530(Class_0073b1bc *window, unsigned message, int id, int param);
 extern "C" int __stdcall FUN_0063bc30(Class_0073b1bc *window, unsigned message, int id, int param);
@@ -83,7 +82,9 @@ extern "C" int __stdcall FUN_00654860(Class_0073b1bc *window, unsigned message, 
 extern "C" void __stdcall FUN_004639f0(const char *directory, const char *name,
                                        Class_00730a00 *a, LSClass_0074faa4 *b,
                                        LSClass_0074faa4 *c);
-extern "C" int __stdcall FUN_00463580(const char *directory);   // the only one started
+extern "C" int __stdcall FUN_00463580(const char *file);    // a campaign started
+extern "C" int __stdcall LS_00718e40(Type_006fe590 *out);   // the version, as text
+extern "C" void __stdcall LS_00666f00();    // told once that files are missing (src/missingfiles.cpp)
 extern "C" Class_0073b1bc *__stdcall FUN_005241f0(Class_00730a00 *a, LSClass_0074faa4 *b,
                                                   LSClass_0074faa4 *c, int campaigns,
                                                   Class_00734d1c *background);  // their page
@@ -149,7 +150,7 @@ static __forceinline void show_image(Class_0073b474 *image, const RECT *rect, in
 {
     Type_006fe590 path;
     LSType_00715ff0 wide;
-    FUN_00462c40(&path, 0x1607, DAT_00759e7c, (const char *)number)->LS_00717dd0(&wide);
+    FUN_00462c40(&path, 0x1607, DAT_00759e7c, (const char *)(size_t)number)->LS_00717dd0(&wide);
     image->FUN_0062bec0(wide.field_0->field_c, 0x90000032, 0xd8f3, rect, DAT_00a3d208, 0xffff);
     wide.release();
     path.release();
@@ -157,7 +158,7 @@ static __forceinline void show_image(Class_0073b474 *image, const RECT *rect, in
 
 static __forceinline int has_image(int number)
 {
-    return FUN_00466910(0x1607, DAT_00759e7c, (const char *)number) != 0;
+    return FUN_00466910(0x1607, DAT_00759e7c, (const char *)(size_t)number) != 0;
 }
 
 // A text of the program's resources, made a string
@@ -594,6 +595,87 @@ static __forceinline void load_list(Class_0073d17c &list, unsigned id, char *tex
     line.release();
 }
 
+// The campaigns of one of the directories the resources name, as
+// FUN_004639f0 gives them
+struct Campaigns {
+    __forceinline Campaigns(Class_0073d17c &directories, unsigned number) : directories(directories)
+    {
+        char buffer[256];
+        load_list(directories, 0x1807, buffer);
+        own.FUN_006fff60();
+        load_list(own, 0x1808, buffer);
+        titles.construct();
+        set_vftable(&titles, &LSClass_0074facc::vftable);
+        descriptions.construct();
+        set_vftable(&descriptions, &LSClass_0074facc::vftable);
+        names.construct();
+        find(number);
+    }
+    __forceinline void find(unsigned number)
+    {
+        FUN_004639f0(directories.field_4[number].field_0->field_c, own.field_4[number].field_0->field_c,
+                     &names, &titles, &descriptions);
+    }
+    __forceinline ~Campaigns()
+    {
+        descriptions.destruct();
+        titles.destruct();
+        names.destruct();
+        own.destruct();
+    }
+
+    Class_0073d17c &directories;
+    Class_0073d17c own;                 // what a directory's own begin with
+    Class_00730a00 names;
+    LSClass_0074faa4 titles;
+    LSClass_0074faa4 descriptions;
+};
+
+// Whether a side has no campaign: neither of its two directories
+static __forceinline int no_campaign(Class_0073d17c &directories, unsigned first, unsigned second)
+{
+    Campaigns found(directories, first);
+    if (found.names.field_8)
+        return 0;
+    found.find(second);
+    return found.names.field_8 <= 0;
+}
+
+// Whether there's no mission of one's own: the game's have a "!" in their names
+static __forceinline int no_mission()
+{
+    int none = 1;
+    Type_006fe590 file;
+    file.init();
+    int search;
+    {
+        Type_006fe590 pattern;
+        search = DAT_00759f58.FUN_006fcd00(
+            FUN_00462c40(&pattern, 0x1302, DAT_00759e7c, "*")->field_0->field_c, &file);
+        pattern.release();
+    }
+    if (search >= 0) {
+        do {
+            if (file.FUN_006ff540('!', -1) < 0) {
+                none = 0;
+                break;
+            }
+        } while (!DAT_00759f58.FUN_006fd0b0(search, &file));
+        DAT_00759f58.FUN_006fd2d0(search);
+    }
+    file.release();
+    return none;
+}
+
+static __forceinline void say_locked()
+{
+    LSType_00715ff0 text;
+    text.init();
+    look_up_text(&text, "translateLockedOption");
+    FUN_006279d0(text.field_0->field_c, 0, 0, 0, DAT_00a3d2ec[58], 0, 0);
+    text.release();
+}
+
 static __forceinline int has_video(const char *name)
 {
     return FUN_00466910(0x1701, DAT_00759e7c, name) != 0;
@@ -615,7 +697,7 @@ static __forceinline void show_version()
 {
     Type_006fe590 version;
     version.init();
-    if (FUN_00700d10(&version) && !DAT_00a3d208->FUN_0062a140(0x123)) {
+    if (LS_00718e40(&version) && !DAT_00a3d208->FUN_0062a140(0x123)) {
         LSType_00715ff0 text;
         text.init();
         LSType_00715ff0 type;
@@ -708,7 +790,10 @@ extern "C" int __stdcall FUN_00654da0(Class_0073b1bc *window, unsigned message, 
             if (version)
                 DAT_00a3d208->FUN_00629300(version);
         }
-        if (message == 0) {
+        if (DAT_00a3d208 && message == 0x14) {
+            if (!(page & ~0xe0))
+                LS_00666f00();
+        } else if (message == 0) {
             if ((id & ~0xe0) == 8) {
                 const char *name;
                 switch ((unsigned)id >> 5 & 7) {
@@ -740,7 +825,26 @@ extern "C" int __stdcall FUN_00654da0(Class_0073b1bc *window, unsigned message, 
                     return 1;
                 }
             }
-            if (id == 0x10a || id == 0x10b || !DAT_00a6a1c8 || DAT_00757618 || !DAT_00a6a1c4) {
+            if (id == 0x21 || id == 0x41 || id == 0x61 || id == 0xa1) {
+                int locked;
+                if (id == 0xa1)
+                    locked = no_mission();
+                else
+                    locked = no_campaign(lines, (id >> 5) - 1, (id >> 5) + 2);
+                if (locked) {
+                    say_locked();
+                    LEAVE();
+                    return 1;
+                }
+            } else if (id >= 0x101 && id <= 0x106) {
+                Campaigns found(lines, id - 0x101);
+                if (!found.names.field_8) {
+                    say_locked();
+                    LEAVE();
+                    return 1;
+                }
+            }
+            if (id == 0x10a || id == 0x10b) {
                 if (DAT_00a3d1e4 == -1 && id != 0x10b) {
                     LSType_00715ff0 question;
                     question.init();
@@ -781,7 +885,7 @@ extern "C" int __stdcall FUN_00654da0(Class_0073b1bc *window, unsigned message, 
                 FUN_004639f0(lines.field_4[param - 0x101].field_0->field_c,
                              names.field_4[param - 0x101].field_0->field_c, &a, &b, &c);
                 if (a.field_8 <= 1) {
-                    if (!FUN_00463580(lines.field_4[param - 0x101].field_0->field_c)) {
+                    if (!a.field_8 || !FUN_00463580(a.field_4[0].field_0->field_c)) {
                         DAT_00752078.bits &= 0xffff00ff;
                         FUN_0064f300(0);
                     }

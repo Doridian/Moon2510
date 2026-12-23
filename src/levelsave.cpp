@@ -203,7 +203,6 @@ extern "C" WORD DAT_0097c8b8[256][256];
 extern "C" BYTE DAT_0089c8a0[2][2][256][256];
 
 // A tile of the map view drawn again (src/player.cpp)
-extern "C" int __stdcall FUN_0056a730(unsigned a, unsigned x, unsigned y, unsigned layer);
 
 // The grid emptied: its objects, the regions its ways are found through,
 // and what is kept by tile
@@ -232,7 +231,8 @@ void Class_0073a940::FUN_0055cdb0()
             }
         }
     }
-    for (int layer = 0; layer < 2; layer++)
+    int layer;
+    for (layer = 0; layer < 2; layer++)
         for (x = field_8.left / 16; x <= (field_8.right - 1) / 16; x++)
             for (y = field_8.top / 16; y <= (field_8.bottom - 1) / 16; y++) {
                 Class_00732c54 *regions = &DAT_0089a0a0[y + layer * 16][x];
