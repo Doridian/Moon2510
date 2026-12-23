@@ -224,6 +224,129 @@ Class_0072b6fc *Class_0072b6fc::LS_00414330(BYTE kinds, int radius)
     return best.field_0;
 }
 
+Class_0072b6fc *Class_0072b6fc::FUN_004127c0(int kinds, unsigned players, int measure, int layers,
+                                             int radius)
+{
+    int nearest = 0x7fffffff;
+    int least = 0x7fffffff;
+    int most = -1;
+    int hottest = -1;
+    Class_0072b6fc *best = 0;
+    WORD bits = 0;
+    WORD own = FUN_00477690()->field_8->field_30;
+    if (players & 1)
+        bits = FUN_00477690()->field_8->field_48;
+    if (players & 2)
+        bits |= FUN_00477690()->field_8->field_3c;
+    if (players & 4)
+        bits |= FUN_00477690()->field_8->field_46;
+    if (players & 8)
+        bits |= FUN_00477690()->field_8->field_30;
+    if (kinds & 0x30)
+        bits |= 0x8000;
+    else
+        bits &= 0x7fff;
+    int x = field_24.field_0 >> 10;
+    int y = field_24.field_2 >> 10;
+    int layer = field_24.layer();
+    const RECT edges = FUN_00477690()->FUN_004c82b0()->field_8;
+    int left = x - radius < edges.left >> 2 ? edges.left >> 2 : x - radius;
+    int right = x + radius < edges.right >> 2 ? x + radius : (edges.right - 1) >> 2;
+    int top = y - radius < edges.top >> 2 ? edges.top >> 2 : y - radius;
+    int bottom = y + radius < edges.bottom >> 2 ? y + radius : (edges.bottom - 1) >> 2;
+    for (int row = top; row <= bottom; row++) {
+        const int *span = DAT_0075a158[radius][radius - row + y];
+        int column = span[0] + x - 32 < left ? left : span[0] + x - 32;
+        int last = span[1] + x - 32 > right ? right : span[1] + x - 32;
+        for (; column <= last; column++) {
+            int cell = row * GRID_WIDTH + column;
+            if (!(DAT_008880a0[cell] & bits))
+                continue;
+            int i = -1;
+            while (List<Inline>::next_live(DAT_009cc8b8[cell], i)) {
+                Class_0072b6fc *object = ((Class_00730aec *)DAT_009cc8b8[cell]->field_4[i])->FUN_004775a0();
+                if (!is_aimed_at(object, kinds, bits))
+                    continue;
+                if (!object->FUN_0054b6c0(own) || object == this
+                    || (object->field_10[0x4c / 4] & 8))
+                    continue;
+                Type_004127b0 at(object->field_24.field_0, object->field_24.field_2,
+                                 object->field_24.field_4);
+                if (at.layer() != layer || left_alone(object, kinds))
+                    continue;
+                if ((object->FUN_00404110() & 0x10101) == 0x10101) {
+                    if (!(kinds & 8))
+                        continue;
+                    if ((kinds & 0x40)
+                        && (((Class_0072c744 *)object)->field_fc == 0x19
+                            || ((Class_0072c744 *)object)->field_fc == 0x10))
+                        continue;
+                }
+                int on = object->FUN_00546c40_s294();
+                if (on & 1) {
+                    if (!(layers & 2))
+                        continue;
+                } else if (on & 2) {
+                    if (!(layers & 4))
+                        continue;
+                } else if (on & 0x10) {
+                    if (!(layers & 8))
+                        continue;
+                } else if (!(layers & 1))
+                    continue;
+                switch (measure) {
+                case 1: {
+                    int length = length_of(size_of(field_24.field_0 - at.field_0),
+                                           size_of(field_24.field_2 - at.field_2),
+                                           size_of(field_24.field_4 - at.field_4));
+                    if (length < nearest) {
+                        nearest = length;
+                        hold(best, object);
+                    }
+                    break;
+                }
+                case 2: {
+                    int hp = object->GetHP();
+                    if (hp < least) {
+                        least = hp;
+                        hold(best, object);
+                    }
+                    break;
+                }
+                case 4: {
+                    int hp = object->GetHP();
+                    if (hp > most) {
+                        most = hp;
+                        hold(best, object);
+                    }
+                    break;
+                }
+                case 8:
+                    if ((object->FUN_00404110() & 0x101) == 0x101) {
+                        int over = object->field_9a - object->field_10[0x48 / 4];
+                        if (over > hottest) {
+                            hottest = over;
+                            hold(best, object);
+                        }
+                    }
+                    break;
+                case 16:
+                    if (object->GetHP() < object->FUN_005463b0_s49()) {
+                        int part = object->GetHP() * 100 / object->FUN_005463b0_s49();
+                        if (part < least) {
+                            least = part;
+                            hold(best, object);
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+    }
+    let_go(best);
+    return best;
+}
+
 // The units' array found again: all that its player sees within so many cells
 // of a position, of the kinds, the players (1 its enemies, 2 and 4 its
 // allies' sorts, 8 its own) and the layers asked for, each with how far it is

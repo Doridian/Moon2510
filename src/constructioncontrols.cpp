@@ -120,8 +120,42 @@ static __forceinline const int *found_values(Class_0073c898 *look, int kind)
     return values;
 }
 
+// A local text let go of: it always has one
+static __forceinline void drop(LSType_00715ff0 &text)
+{
+    if (--text.field_0->field_0 == 0)
+        FUN_0071e2bc(text.field_0);
+}
+
+static __forceinline void give_text(LSType_00715ff0 &to, const LSType_00715ff0 &from)
+{
+    drop(to);
+    to.field_0 = from.field_0;
+    to.field_0->field_0++;
+}
+
+// The first state's font, by the call that finds a state's first
+static __forceinline int title_line()
+{
+    Type_006cde90 found;
+    found.field_0 = 0;
+    DAT_00a3d2ec[TITLE]->field_10.FUN_004961e0(0, &found.field_0);
+    Class_0073c894 *state = found.field_0;
+    int font = state->field_8.FUN_00494e60();
+    Type_0065de70 *made;
+    if (font < 0) {
+        if (state)
+            state->FUN_00462c20();
+        made = 0;
+    } else {
+        made = DAT_00a3d304[font];
+        found.FUN_006cde90();
+    }
+    return made->line();
+}
+
 #define SIZE_IN(text, look)                                                    \
-    FUN_00665980(text.field_0->field_c, 0, DAT_00a3d2ec[look]->called_font(0), -1, 0)
+    FUN_00665980(text.field_0->field_c, 0, DAT_00a3d2ec[look]->found_font_called(0), -1, 0)
 #define WIDTH_OF(text, look)                                                   \
     FUN_00665980(text.field_0->field_c, 0, DAT_00a3d2ec[look]->found_font_first(0), -1, 0).cx
 
@@ -175,7 +209,7 @@ void Class_00734658::FUN_004fb020()
     // The title
     START_STATIC(DAT_00780ddc, LSDAT_007a1f8c, 1, FUN_004fdf50)
     RECT place = { 0, 0, 0, 0 };
-    int line = DAT_00a3d2ec[TITLE]->called_font_first(0)->line();
+    int line = title_line();
     if (field_90 == 0) {
         FORMAT(DAT_00780dd8, LSDAT_007a1f8c, 2, FUN_004fdf20, "translateConstructorDialogTitle")
         DAT_00780ddc.ref(&DAT_00780dd8);
@@ -199,7 +233,15 @@ void Class_00734658::FUN_004fb020()
         int width = 0;
         if (LSDAT_007650b0
             && DAT_00767a68->FUN_0047e0a0()->field_8->field_58->field_1b4[6].field_8 > 0) {
-            if (!LSDAT_007a2640) {
+            if (LSDAT_007a2640) {
+                FUN_00667850(&place);
+                place.right -= DAT_00a3d2ec[CLOSE]->field_8;
+                width = DAT_00a3d2ec[PAUSED]->field_8;
+                place.left = place.right - width;
+                place.bottom = DAT_00a3d2ec[PAUSED]->field_c + place.top;
+                new_button()->FUN_0062c660(DAT_00759e7c, 0x90000000, &place, this, 0x603f,
+                                          DAT_00a3d2ec[field_434 ? NOT_PAUSED : PAUSED]);
+            } else {
                 FORMAT(DAT_00780dd0, LSDAT_007a1f8c, 8, FUN_004fdec0,
                        "translateUpgradeAllShieldsInBuildings")
                 FUN_00667850(&place);
@@ -211,26 +253,18 @@ void Class_00734658::FUN_004fb020()
                 new_button()->LS_00639810(DAT_00780dd0.field_0->field_c, 0x90000000, &place, this,
                                           0x603f, DAT_00a3d2ec[BUTTON]);
                 width += scaled(2.0f);
-            } else {
-                FUN_00667850(&place);
-                place.right -= DAT_00a3d2ec[CLOSE]->field_8;
-                width = DAT_00a3d2ec[PAUSED]->field_8;
-                place.left = place.right - width;
-                place.bottom = DAT_00a3d2ec[PAUSED]->field_c + place.top;
-                new_button()->FUN_0062c660(DAT_00759e7c, 0x90000000, &place, this, 0x603f,
-                                          DAT_00a3d2ec[field_434 ? NOT_PAUSED : PAUSED]);
             }
         }
         FORMAT(LSDAT_007a1f78, LSDAT_007a1f8c, 0x10, LS_004fea50, "translateConstructionCenterMoney")
         SIZE word = SIZE_IN(LSDAT_007a1f78, TEXT);
-        SIZE number = LS_00678500("7654321", 0, DAT_00a3d2ec[TEXT]->called_font(0), -1, 0);
+        SIZE number = LS_00678500("7654321", 0, DAT_00a3d2ec[TEXT]->found_font_called(0), -1, 0);
         FUN_00667850(&place);
         place.right += -scaled(10.0f) - DAT_00a3d2ec[CLOSE]->field_8 - width;
         place.left = place.right - number.cx;
         int high = DAT_00a3d2ec[CLOSE]->field_c;
-        Type_0065de70 *font = DAT_00a3d2ec[TEXT]->called_font(0);
+        Type_0065de70 *font = DAT_00a3d2ec[TEXT]->found_font_called(0);
         place.top += (high - font->field_52060 - font->size(font->field_52065)) / 2;
-        place.bottom = DAT_00a3d2ec[TEXT]->called_font(0)->line() + place.top;
+        place.bottom = DAT_00a3d2ec[TEXT]->found_font_called(0)->line() + place.top;
         START_STATIC(DAT_00780dcc, LSDAT_007a1f8c, 0x20, FUN_004fde90)
         field_164 = DAT_00767a68->FUN_0047e0a0()->field_48;
         LS_00408f00(&DAT_00780dcc, L"%d", field_164);
@@ -246,18 +280,26 @@ void Class_00734658::FUN_004fb020()
         LSType_00715ff0 paused;
         paused.init();
         if (FUN_0040b030())
-            share_text(paused, LSDAT_007a1f70);
+            give_text(paused, LSDAT_007a1f70);
         size = SIZE_IN(LSDAT_007a1f70, TEXT);
         place.right = place.left - scaled(10.0f);
         place.left = place.right - size.cx;
         new_label()->FUN_0062baf0(paused.field_0->field_c, 0x90000000, &place, this, 0x603d,
                                   DAT_00a3d2ec[TEXT]);
-        paused.release();
+        drop(paused);
     } else {
         int width = 0;
         field_434 = DAT_00767a68->FUN_0047e0a0()->field_8->field_298;
         if (LSDAT_007650ac) {
-            if (!LSDAT_007a263c) {
+            if (LSDAT_007a263c) {
+                FUN_00667850(&place);
+                width = DAT_00a3d2ec[PAUSED]->field_8;
+                place.right -= DAT_00a3d2ec[CLOSE]->field_8;
+                place.left = place.right - width;
+                place.bottom = DAT_00a3d2ec[PAUSED]->field_c + place.top;
+                new_button()->FUN_0062c660(DAT_00759e7c, 0x90000000, &place, this, 0x603e,
+                                          DAT_00a3d2ec[field_434 ? NOT_PAUSED : PAUSED]);
+            } else {
                 START_STATIC(LSDAT_007a1f6c, LSDAT_007a1f8c, 0x80, LS_004fe9c0)
                 START_STATIC(LSDAT_007a1f64, LSDAT_007a1f68, 1, LS_004fe990)
                 if (!LSDAT_007a1f6c.field_0->field_8) {
@@ -267,9 +309,9 @@ void Class_00734658::FUN_004fb020()
                 LSType_00715ff0 text;
                 text.init();
                 if (DAT_00767a68->FUN_0047e0a0()->field_8->field_298)
-                    share_text(text, LSDAT_007a1f64);
+                    give_text(text, LSDAT_007a1f64);
                 else
-                    share_text(text, LSDAT_007a1f6c);
+                    give_text(text, LSDAT_007a1f6c);
                 FUN_00667850(&place);
                 int resume = SIZE_IN(LSDAT_007a1f64, BUTTON).cx;
                 int pause = SIZE_IN(LSDAT_007a1f6c, BUTTON).cx;
@@ -280,15 +322,7 @@ void Class_00734658::FUN_004fb020()
                 new_button()->LS_00639810(text.field_0->field_c, 0x90000000, &place, this, 0x603e,
                                           DAT_00a3d2ec[BUTTON]);
                 width += scaled(2.0f);
-                text.release();
-            } else {
-                FUN_00667850(&place);
-                width = DAT_00a3d2ec[PAUSED]->field_8;
-                place.right -= DAT_00a3d2ec[CLOSE]->field_8;
-                place.left = place.right - width;
-                place.bottom = DAT_00a3d2ec[PAUSED]->field_c + place.top;
-                new_button()->FUN_0062c660(DAT_00759e7c, 0x90000000, &place, this, 0x603e,
-                                          DAT_00a3d2ec[field_434 ? NOT_PAUSED : PAUSED]);
+                drop(text);
             }
         }
         FORMAT(LSDAT_007a1f60, LSDAT_007a1f68, 2, LS_004fe960, "translateFullDialogInfoGamePaused")
@@ -297,16 +331,16 @@ void Class_00734658::FUN_004fb020()
         place.right += -scaled(10.0f) - DAT_00a3d2ec[CLOSE]->field_8 - width;
         place.left = place.right - size.cx;
         int high = DAT_00a3d2ec[CLOSE]->field_c;
-        Type_0065de70 *font = DAT_00a3d2ec[TEXT]->called_font(0);
+        Type_0065de70 *font = DAT_00a3d2ec[TEXT]->found_font_called(0);
         place.top += (high - font->field_52060 - font->size(font->field_52065)) / 2;
-        place.bottom = DAT_00a3d2ec[TEXT]->called_font(0)->line() + place.top;
+        place.bottom = DAT_00a3d2ec[TEXT]->found_font_called(0)->line() + place.top;
         LSType_00715ff0 paused;
         paused.init();
         if (FUN_0040b030())
-            share_text(paused, LSDAT_007a1f60);
+            give_text(paused, LSDAT_007a1f60);
         new_label()->FUN_0062baf0(paused.field_0->field_c, 0x90000000, &place, this, 0x603d,
                                   DAT_00a3d2ec[TEXT]);
-        paused.release();
+        drop(paused);
     }
 
     // The frames
@@ -327,7 +361,7 @@ void Class_00734658::FUN_004fb020()
     RECT quarter = { 0, 0, 0, 0 };
     int margin = magnitude(DAT_00a3d2ec[DESCRIPTION]->field_c) / 2 - scaled(-4.0f);
     Class_0073c898 *values = DAT_00a3d2ec[VALUES];
-    line = values->called_font(0)->line();
+    line = values->found_font_called(0)->line();
     int half = (about.right - magnitude(DAT_00a3d2ec[GAP]->field_8) - about.left) / 2 + about.left;
     quarter.left = about.left + margin;
     quarter.top = about.top + margin;
@@ -579,7 +613,7 @@ void Class_00734658::FUN_004fb020()
             fresh->FUN_0062ed00(DAT_00746564, DAT_00781444, DAT_00781448);
         else
             fresh->FUN_0062ed00(0.125f, 0.0f, 0.0f);
-        line = DAT_00a3d2ec[NEW]->found_font(0)->line();
+        line = DAT_00a3d2ec[NEW]->found_font_freed(0)->line();
         FORMAT(DAT_00780d94, LSDAT_007a1f44, 8, FUN_004fdc50, "translateConstructorNew")
         fresh->FUN_00667850(&scroll);
         if (!field_254) {
