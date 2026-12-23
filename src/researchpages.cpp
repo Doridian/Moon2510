@@ -198,6 +198,30 @@ extern "C" void __cdecl FUN_0050e040()
     destroy_array(DAT_00780bb8, &Class_0072b6b0::vftable);
 }
 
+__forceinline void Class_007348b4::items_of_kind(Class_0072b6a0 *out, int kind)
+{
+    Class_0072cd70 *items = DAT_00767a68->FUN_0047e0a0()->FUN_004c96a0();
+    empty(*out);
+    int count = items->field_8;
+    for (int i = 0; i < count; i++) {
+        int item = items->field_4[i];
+        if (DAT_00767ac0.field_18.field_4[item].field_24 == kind)
+            out->add_sized(item);
+    }
+}
+
+__forceinline void Class_007348b4::queue_of_kind(Class_00730a48 *out, int kind)
+{
+    Class_00730a48 *queue = DAT_00767a68->FUN_0047e0a0()->FUN_004c96b0();
+    empty(*out);
+    int count = queue->field_8;
+    int i;
+    for (i = 0; i < count; i++) {
+        if (DAT_00767ac0.field_18.field_4[queue->field_4[i].field_0].field_24 == kind)
+            out->add(queue->field_4[i]);
+    }
+}
+
 void Class_007348b4::FUN_0050dd40(int all)
 {
     if (!(DAT_00780bcc & 1)) {
@@ -213,8 +237,8 @@ void Class_007348b4::FUN_0050dd40(int all)
     int changed = 0;
     empty(DAT_00780bb8);
     empty(DAT_00780ba0);
-    FUN_0050e9a0(&DAT_00780bb8, field_f8);
-    FUN_0050eab0(&DAT_00780ba0, field_f8);
+    items_of_kind(&DAT_00780bb8, field_f8);
+    queue_of_kind(&DAT_00780ba0, field_f8);
     if (!all) {
         changed = DAT_00780ba0.field_8 != field_110.field_8
             || (DAT_00780ba0.field_4 && field_110.field_4
@@ -245,30 +269,6 @@ void Class_007348b4::FUN_0050dd40(int all)
         FUN_0050e360(&DAT_00780bb8, &DAT_00780ba0, changed);
     empty(DAT_00780bb8);
     empty(DAT_00780ba0);
-}
-
-void Class_007348b4::FUN_0050e9a0(Class_0072b6a0 *out, int kind)
-{
-    Class_0072cd70 *items = DAT_00767a68->FUN_0047e0a0()->FUN_004c96a0();
-    empty(*out);
-    int count = items->field_8;
-    for (int i = 0; i < count; i++) {
-        int item = items->field_4[i];
-        if (DAT_00767ac0.field_18.field_4[item].field_24 == kind)
-            out->add_sized(item);
-    }
-}
-
-void Class_007348b4::FUN_0050eab0(Class_00730a48 *out, int kind)
-{
-    Class_00730a48 *queue = DAT_00767a68->FUN_0047e0a0()->FUN_004c96b0();
-    empty(*out);
-    int count = queue->field_8;
-    int i;
-    for (i = 0; i < count; i++) {
-        if (DAT_00767ac0.field_18.field_4[queue->field_4[i].field_0].field_24 == kind)
-            out->add(queue->field_4[i]);
-    }
 }
 
 extern "C" int __stdcall FUN_0050ec10(int item, const Class_00730a48 *queue)

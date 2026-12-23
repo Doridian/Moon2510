@@ -2350,3 +2350,78 @@
 006b2d30	SystemTimeToFileTime>arg1+0	1,80000000,ffffffff	the time, both its halves: the import fills in all eight bytes
 006b2d30	SystemTimeToFileTime>arg1+4	1c0,0,1c1	the time, both its halves: the import fills in all eight bytes
 004f8d90	run	00526200,00464400	a font found let go: one side has it inline where the other calls it
+00479ff0	00735dfc()	8,4,5,3,2	how much of the text is there
+00479ff0	00735dfc>arg5+0	41,41,41,0	a name, or two with @ between
+00479ff0	00735dfc>arg6+0	41,0,404041,41404041	
+00479ff0	00735dfc>arg7+0	41,0,404041,41404041	
+00479ff0	00735dfc>arg8+0	0,41,41404041,404041	
+00479ff0	00735dfc>arg9+0	0,41,41404041	
+00479ff0	00735dfc>arg4+0	41,41,0	the angle, or the first name
+00479ff0	004bb340()	10001,1,20003,ffffffff	an object by its name, or none
+0047a380	00735dfc()	e,e,d,a,9,6,8	how much of the text is there
+0047a380	00735dfc>arg10+0	41,41,41,0	a name, or two with @ between
+0047a380	00735dfc>arg11+0	41,0,404041,41404041	
+0047a380	00735dfc>arg12+0	41,0,404041,41404041	
+0047a380	00735dfc>arg13+0	0,41,41404041,404041	
+0047a380	00735dfc>arg14+0	0,41,41404041	
+0047a380	00735dfc>arg5+0	0,1,3,f,10,ffffffff	its numbers, inside and past their ends
+0047a380	00735dfc>arg6+0	0,32,64,65,ffffffff	its numbers, inside and past their ends
+0047a380	00735dfc>arg7+0	0,3fc,3fd,ffffffff	its numbers, inside and past their ends
+0047a380	00735dfc>arg8+0	0,32,64,65,ffffffff	its numbers, inside and past their ends
+0047a380	00735dfc>arg9+0	0,1,2,3,ffffffff,fffffffe	its numbers, inside and past their ends
+0047a380	004bb340()	10001,1,20003,ffffffff	an object by its name, or none
+0047ac70	00735dfc()	12,12,e,a,9,6,8	how much of the text is there
+0047ac70	00735dfc>arg11+0	41,41,0,41,ffffffff	names, in either form, or numbers
+0047ac70	00735dfc>arg12+0	41,41,0,41,ffffffff	names, in either form, or numbers
+0047ac70	00735dfc>arg13+0	41,0,404041,41404041	names, in either form, or numbers
+0047ac70	00735dfc>arg14+0	41,0,404041,41404041	names, in either form, or numbers
+0047ac70	00735dfc>arg15+0	41,0,404041,41404041	names, in either form, or numbers
+0047ac70	00735dfc>arg16+0	41,0,404041,41404041	names, in either form, or numbers
+0047ac70	00735dfc>arg17+0	41,0,404041,41404041	names, in either form, or numbers
+0047ac70	00735dfc>arg18+0	41,0,404041,41404041	names, in either form, or numbers
+0047ac70	00735dfc>arg19+0	41,0,404041,41404041	names, in either form, or numbers
+0047ac70	00735dfc>arg2+0	41,5,41	a number, or a name
+0047ac70	004bb340()	10001,1,20003,ffffffff	an object by its name, or none
+004c40d0	run	0068a020,004c4970	one field read each, inline in ours
+00714320	00735dfc>arg2+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
+00714320	00735dfc>arg3+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
+00714320	00735dfc>arg4+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
+00714320	00735dfc>arg5+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
+00714320	00735dfc>arg6+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
+00714320	00735dfc>arg7+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
+00714320	00735dfc>arg8+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
+00714320	00735dfc>arg9+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
+00714320	00735dfc>arg10+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
+00714320	00735dfc>arg11+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
+00714320	00735dfc>arg12+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
+00714320	00735dfc()	b,b,b,a,0	how many numbers are there
+0070a780	run	00737afe	strtol itself: where the number ends
+006c2db0	[arg0+0]	0,1,2,3,4,5,6,7	a corner's height above the lowest or its kind, below 8: it counts them in an array
+006c2db0	[arg0+4]	0,1,2,3,4,5,6,7	
+006c2db0	[arg0+8]	0,1,2,3,4,5,6,7	
+006c2db0	[arg0+c]	0,1,2,3,4,5,6,7	
+004cb520	run	004d2630	the place in the array, inline in ours
+004cb520	[[ecx+2c]+8]	0,1,2,3	how many it has
+004cb520	[[[[ecx+2c]+4]+*]+4]	1,1,0	there, or gone
+004cb520	[[ecx+30]+8]	0,1,2,3	how many it has
+004cb520	[[[[ecx+30]+4]+*]+4]	1,1,0	there, or gone
+004cb520	[[ecx+34]+8]	0,1,2,3	how many it has
+004cb520	[[[[ecx+34]+4]+*]+4]	1,1,0	there, or gone
+004cb520	[[ecx+280]+8]	0,1,2,3	how many it has
+004cb520	[[[[ecx+280]+4]+*]+4]	1,1,0	there, or gone
+004cb520	[[ecx+38]+8]	0,1,2,3	how many it has
+004cb520	[[[[ecx+38]+4]+*]+4]	1,1,0	there, or gone
+004cb520	[[ecx+40]+8]	0,1,2,3	how many it has
+004cb520	[[[[ecx+40]+4]+*]+4]	1,1,0	there, or gone
+004cb520	[ecx+fc]	0,1,2,3	how many wait
+004cb520	[ecx+114]	0,1,2,3	how many orders
+004cb520	[[ecx+110]+10]	0,1,2	objects of the first order
+0047a380	[[00476b40()+10]+7c]	19,16,17,14,15,0	the kind of building made
+0047a380	[[00476b40()+0]+0]()	10101,10101,101,201	what it is
+0047a380	[00476b40()+4]	5,4,1	it was put there, or not
+0047ac70	[[00476b40()+10]+7c]	19,1b,1b,1b,1c,1d,0	the kind of building made
+0047ac70	[00476b40()+4]	5,5,5,1	it was put there, or not
+0047ac70	[[00476b40()+0]+0]()	10101,10101,10101,101,201	what it is
+006cc100	[[006374c0>arg1+0]+c]	210041,21	the name in the control, with ! first or not
+006cc100	[[006374c0>arg1+0]+8]	0,1,2	its length
+00500340	run	00409790	an array grown: inline in the original where ours calls it

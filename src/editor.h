@@ -29,7 +29,7 @@ extern "C" Class_0073d150 *DAT_00a669f0[5];     // held
 extern "C" Class_0073b1bc *DAT_00a469c4;        // the dialog it has open, held, or 0
 extern "C" RECT DAT_00a469c8;                   // the tiles water has run over (0x6b1160)
 extern "C" Type_006fe590 DAT_00a469dc;
-extern "C" Type_006fe590 DAT_00a469e0;
+extern "C" LSType_00715ff0 DAT_00a469e0;
 extern "C" int DAT_00a469e4;
 extern "C" int DAT_00a469e8;
 extern "C" WORD DAT_00a469ec[256][256];         // by tile: heights kept, or the tiles seen
@@ -81,7 +81,7 @@ public:
     void FUN_006a7110(unsigned mode);   // another mode
     void FUN_006a76b0(int change);      // the brush's force greater (0), less (1) or shown (2)
     __forceinline void set_force(unsigned bit, int heights, int resources);
-    void FUN_006a77c0(int key);         // the terrain's kind before (0x13a) or after (0x139)
+    void FUN_006a77c0(int key);         // the terrain's kind before (0x17b) or after (0x17a)
     void FUN_006a7890(int kind);        // a terrain's kind to paint with
     void FUN_006a8180();                // the brush shown
     int FUN_006b2770(int a, int b);     // slot 21: what's put with the mouse let go of

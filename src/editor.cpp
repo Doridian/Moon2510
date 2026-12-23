@@ -101,23 +101,32 @@ extern "C" void FUN_006a15a0()
     atexit(FUN_006a15d0);
 }
 
-extern "C" void FUN_006a1660()
+extern "C" void LS_006b8b20()
 {
     if (!(DAT_00a469d8 & 1)) {
         DAT_00a469d8 |= 1;
-        DAT_00a469dc.destroy();
-    }
-    if (!(DAT_00a469d8 & 2)) {
-        DAT_00a469d8 |= 2;
         DAT_00a469e0.destroy();
     }
 }
 
-extern "C" void FUN_006a1630()
+extern "C" void LS_006b8b00()
 {
     DAT_00a469e0.init();
+    atexit(LS_006b8b20);
+}
+
+extern "C" void LS_006b8b80()
+{
+    if (!(DAT_00a469d8 & 2)) {
+        DAT_00a469d8 |= 2;
+        DAT_00a469dc.destroy();
+    }
+}
+
+extern "C" void LS_006b8b60()
+{
     DAT_00a469dc.init();
-    atexit(FUN_006a1660);
+    atexit(LS_006b8b80);
 }
 
 extern "C" void FUN_006a16e0()
@@ -145,9 +154,9 @@ extern "C" void FUN_006a1700()
 
 // --- its state --------------------------------------------------------------
 
-static __forceinline void set_empty(Type_006fe590 &string)
+template <class STRING> static __forceinline void set_empty(STRING &string)
 {
-    Type_006fe590 empty;
+    STRING empty;
     empty.init();
     string.ref(&empty);
     empty.release();
@@ -294,14 +303,14 @@ void Class_0073cd9c::FUN_006a77c0(int key)
     if (!(DAT_00a66a1c & 0x100))
         return;
     switch (key) {
-    case 0x139:
+    case 0x17a:
         if (field_878 < 7) {
             PRESS(0);
             field_8a8 = ++field_878;
             PRESS(1);
         }
         break;
-    case 0x13a:
+    case 0x17b:
         if (field_878 > 0) {
             PRESS(0);
             field_8a8 = --field_878;

@@ -2251,6 +2251,7 @@
 007544b4	0077369c	data	text	100
 007544c0	007736a8	data	text	100
 007544c8	007736b0	data	text	100
+007544e0	007736c8	data	read	100
 007544e4	007736d0	data	text	100
 00754500	007736ec	data	text	100
 00754514	00773700	data	text	100
@@ -6446,6 +6447,7 @@
 00a469cc	00a699f0	data	operands	84
 00a469d0	00a699f4	data	operands	81
 00a469d4	00a699f8	data	operands	80
+00a469d8	00a69a00	data	read	100
 00a469dc	00a699fc	data	operands	83
 00a469e0	00a69a04	data	operands	70
 00a469e4	00a69a08	data	operands	100
@@ -6710,6 +6712,7 @@
 00a69cfc	00a8cd34	data	operands	100
 00a69d00	00a8cd38	data	operands	90
 00a69e00	00a8ce38	data	operands	100
+00a6a100	00a8d138	data	read	100
 00a6a104	00a8d140	data	operands	97
 00a6a118	00a8d158	data	operands	100
 00a6a250	00a8d1dc	data	operands	97
