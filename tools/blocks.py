@@ -41,7 +41,6 @@ import equivcheck  # noqa: E402
 import fcompare  # noqa: E402
 import game  # noqa: E402
 import hook  # noqa: E402
-import hooktable  # noqa: E402
 import x86flow  # noqa: E402
 from emu import IMAGE, ITSELF, OURS, Input, mix  # noqa: E402
 
@@ -147,14 +146,14 @@ def cmd_check() -> int:
     if not any((hook.OBJ / "src").glob("*.obj")):
         print(f"blocks: {len(got)} rows, well-formed; no objects to tell whether their code's the same")
         return 0
-    ours = {o.name: o for o in hooktable.all_ours()}
     where = equivcheck.objects()
+    table = {name: at for at, name, _ in hook.load_table()}
     bad = 0
     for r in got:
-        o = ours.get(r.name)
-        now = o.code if o else equivcheck.codes(where[r.name]).get(r.name) if r.name in where else None
+        now = equivcheck.codes(where[r.name]).get(r.name) if r.name in where else None
+        at = table.get(r.name)
         why = "isn't in src/" if now is None else "has changed since it was read: read it again" if now != r.code \
-            else f"is at {o.addr:08x}, not {r.addr}" if o and f"{o.addr:08x}" != r.addr else ""
+            else f"is at {at:08x}, not {r.addr}" if at is not None and f"{at:08x}" != r.addr else ""
         if why:
             print(f"{r.addr}  {r.name} {why} ({r.who})")
             bad += 1
@@ -163,20 +162,18 @@ def cmd_check() -> int:
 
 
 def cmd_list(first: int, last: int) -> int:
-    ours = {o.name: o for o in hooktable.all_ours() if not o.match}
-    state = covered({n: o.code for n, o in ours.items()})
-    table = {r[1] for r in hook.load_table() if r[2] == "equiv"}
+    where = equivcheck.objects()
+    rows_ = [(at, name) for at, name, status in hook.load_table() if status == "equiv" and first <= at < last]
+    state = covered({name: equivcheck.codes(where[name])[name] for _, name in rows_ if name in where})
     count: Counter[str] = Counter()
-    for name, o in ours.items():
-        if not first <= o.addr < last or name not in table:
-            continue
+    for at, name in rows_:
         if name not in state:
             count["not run as they're compiled now"] += 1
         elif state[name][0]:
             count["all run or read"] += 1
         else:
             count["to be read"] += 1
-            print(f"{o.addr:08x}  {name}  {state[name][1]}")
+            print(f"{at:08x}  {name}  {state[name][1]}")
     print("blocks: " + ", ".join(f"{n} {k}" for k, n in count.most_common()))
     return 0
 

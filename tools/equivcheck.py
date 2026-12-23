@@ -2599,7 +2599,7 @@ def work(job: tuple[int, str, str, Path, int]) -> Result:
         return Result(addr, name, status, "not run", notes=[f"the tool failed: {e!r}", traceback.format_exc()])
 
 
-@functools.lru_cache(4)
+@functools.lru_cache(None)
 def codes(obj: Path) -> dict[str, str]:
     """{function: tools/hooktable.py's hash of its code}"""
     return hooktable.hashes(obj, original().imports, original().named)
