@@ -93,6 +93,7 @@ class Type_006ff9e0 {
 public:
     int FUN_006ff9e0(Class_0073d078 *stream);   // read from a stream; 1
     int FUN_006ffa30(Class_0073d078 *stream);   // written to one; 1
+    void LS_005593f0(const Type_006ff9e0 *from);    // made another's
 
     BYTE field_0;
     BYTE field_1;

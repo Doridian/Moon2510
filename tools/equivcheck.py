@@ -39,7 +39,7 @@ import hook  # noqa: E402
 import symbols  # noqa: E402
 import x86flow  # noqa: E402
 from emu import (  # noqa: E402
-    ARGS, CELL, CODE, CODES, GLOBAL, HEAP, IMAGE, IMPORTS, ITSELF, LONG, M32, OURS, POINTER, REGS, RET, SLOT, SLOT_BASE, STUBS, TOP,
+    ARGS, CELL, CODE, CODES, GLOBAL, HEAP, IMAGE, IMPORTS, ITSELF, LONG, M32, OURS, POINTER, REGS, RET, RETS, SLOT, SLOT_BASE, STUBS, TOP,
     Callee, Hint, Image, Input, Kind, Key, Layout, Limit, Side, Trace, World, in_frame, mix)
 from emu import REG as REG_KEY  # noqa: E402
 from emu import REGISTERS  # noqa: E402
@@ -1340,10 +1340,10 @@ class Case(Runner):
         return maybe
 
     def _plain_pointer(self, target: int) -> bool:
-        """Whether target is a function pointer out of a global: no method,
-        so ecx is nothing to it."""
+        """Whether target is a function pointer out of a global, or one a
+        function gave back: no method, so ecx is nothing to it."""
         k = (target - CODES) // 16
-        return 0 <= k < len(self.layout.code_kinds) and self.layout.code_kinds[k][0] == GLOBAL
+        return 0 <= k < len(self.layout.code_kinds) and self.layout.code_kinds[k][0] in (GLOBAL, RETS)
 
     def _object_of(self, target: int, this: int) -> bool:
         """Whether target came from the virtual table of the object at this

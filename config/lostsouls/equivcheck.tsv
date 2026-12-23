@@ -1,5 +1,36 @@
 # Values some cells are to have when tools/equivcheck.py runs a function (docs/HOOK.md).
 # Columns: address	cell	values (hex, by commas)	note
+00548200	00547f50()	564ad0,5649f0,5487e0	the functions there are
+00548200	[[ecx+10]+50]	0,1,2,3	how it moves
+00548200	arg2	0,1	
+00548200	arg3	0,0,1	
+00548200	00564ad0()	100,200,300,180,0	heights
+00548200	005649f0()	100,200,300,180,0	
+00548200	005487e0()	100,200,300,180,0	
+00548200	[00767a8c]	4,8	how far it may lean
+00549df0	004b5d70()	0,1	whether its route takes it up
+00549df0	arg0	0,1	the tile
+00549df0	arg1	0,1	
+00549df0	arg2	0,1	
+0054a7d0	arg0	10,11,20	the place
+0054a7d0	arg1	10,11,20	
+0054a7d0	arg2	0,1	
+0054a7d0	arg5	0,1,2	the kind
+0054a7d0	arg6	ffffffff,ffffffff,f,10	a tile it isn't to be
+0054a7d0	arg7	ffffffff,f,10	
+0054a7d0	arg8	ffffffff,ffffffff,f,10	and another
+0054a7d0	arg9	ffffffff,f,10	
+0054a7d0	[arg4+0]	11000f80,14800f80,8001000	the point
+0054aed0	arg0	10,11,20	the place
+0054aed0	arg1	10,11,20	
+0054aed0	arg2	0,1	
+0054aed0	arg5	0,1,2	the kind
+0054aed0	arg6	100,200,800	the height
+0054aed0	arg7	ffffffff,ffffffff,f,10	a tile it isn't to be
+0054aed0	arg8	ffffffff,f,10	
+0054aed0	arg9	ffffffff,ffffffff,f,10	and another
+0054aed0	arg10	ffffffff,f,10	
+0054aed0	[arg4+0]	11000f80,14800f80,8001000	the point
 00552d20	arg0	3,4	a place inside the edges
 00552d20	arg1	3,4	a place inside the edges
 00552d20	arg2	0,1	the layer
