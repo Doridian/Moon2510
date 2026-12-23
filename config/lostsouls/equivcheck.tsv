@@ -829,6 +829,7 @@
 004ee800	[[[[007a2244]+*]+0]+514]()	0,1	
 004ee800	004e9930()	0,1,ffffffff	
 004ee800	[ecx+228]	2	
+004f8d90	run	00526200,00464400	a font found let go: one side has it inline where the other calls it
 004fb450	[ecx+90]	0,1	the units made, or the buildings that make them
 004fb450	[ecx+268]	50,78	how high a row is
 004fb450	[ecx+254]	0,1	tips, not texts
@@ -2966,6 +2967,8 @@
 0067d3a0	[ecx+c]	0,20	
 006b14e0	SystemTimeToFileTime>out arg1+0	10,5000	a time: the import fills it in
 006b14e0	SystemTimeToFileTime>out arg1+4	1d0,1d1	
+006b2d30	SystemTimeToFileTime>arg1+0	1,80000000,ffffffff	the time, both its halves: the import fills in all eight bytes
+006b2d30	SystemTimeToFileTime>arg1+4	1c0,0,1c1	the time, both its halves: the import fills in all eight bytes
 006c2ee0	arg1	2,3,4,5	a few cells, at the edges or not
 006c2ee0	arg2	2,3,4,5	
 006c2ee0	arg3	4,5,6,7,8	up to past the last
