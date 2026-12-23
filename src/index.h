@@ -636,6 +636,7 @@ public:
     // id (as text) and value, held by the executable; the data directory
     // from the registry value data_value under key, and every file the
     // search list in its value search_value finds (docs/FORMATS.md)
+    void FUN_006f7300();                // the destructor
     Type_006f6940 *FUN_006f6940(const char *name, const char *title, const char *id,
                                 int value, const char *key, const char *search_value,
                                 const char *data_value);
@@ -661,7 +662,6 @@ public:
     // The name that is all of the file of name (an archive's own), or "". The
     // file is looked up in the one index there is, the name in this one.
     Type_006fe590 *FUN_006f7ba0(Type_006fe590 *out, const char *name);
-    void FUN_006f7300();                // the destructor
     // Told of a device's coming or going (src/window.cpp); does nothing: 1,
     // the same code as other functions'
     int FUN_00488420(int event, int data);
