@@ -163,7 +163,7 @@ int Class_00730f90::FUN_0047fed0(Class_0072b6fc *unit, int told, int level)
     if (unit->field_10[0x13] & 0x10)
         return 1;
     int i = -1;
-    while (List<ByDeleting>::next_live(field_c[level].field_0, i)) {
+    while (List<ByDestructor>::next_live(field_c[level].field_0, i)) {
         if (field_c[level].field_0->field_4[i] == unit)
             return 1;
         if (unit->FUN_0040def0() && at(&field_c[level], i) == unit->FUN_0040def0())

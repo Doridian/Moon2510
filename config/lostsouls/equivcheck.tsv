@@ -806,3 +806,20 @@
 004caa10	0070c020>arg0+0	0,1,2,ffffffff	how many are read
 00496ee0	0070c020>arg0+0	0,1,2,ffffffff	how many are read
 00499750	0070c020>arg0+0	0,1,2,ffffffff	how many are read
+004700b0	004709b0()	ffffffff	not found yet
+00475f50	[0070c020().out0+0]	0,1,2	how many, and each's fields
+00479430	[[ecx+10]+34]	0,1	a kind of its own
+00479430	[ecx+4]	0,4	it lives
+0048a510	[[ecx+0]+7c]()	3,4,5,8,10,18,20,28,30,34	the cursor over the tile
+0048a510	[0045ad90()+4]	100,200,300	
+00479430	[ecx+30]	0,0,|0	what carries it
+00479430	[[ecx+30]+30]	0,0,|0	and what carries that
+00479430	[[[ecx+30]+30]+30]	0	
+00479430	00477220()	@[ecx+10]	the unit it makes
+0047c810	[ecx+344]	0,|0	what's open
+0047c810	[ecx+4bc]	0,1,2	
+00489f80	[[ecx+0]+7c]()	2,3,5,8,10	the cursor over the tile
+00491610	[[00788*]+4c]	0,1,2	the kind of ground
+004973b0	[0070c020().out0+0]	0,1,2	how many, and each's fields
+00496ee0	[0070c020().out0+0]	0,1,2	how many, and each's fields
+004a3370	run	4a3580	it keeps ecx, which its caller goes on with
