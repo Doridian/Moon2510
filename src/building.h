@@ -131,6 +131,8 @@ struct Type_00438150 {
         FUN_00497010(&field_0);
     }
 
+    void FUN_004393f0(unsigned flags);  // the deleting destructor
+
     Class_0073d150 *field_0;
     Class_0073d150 *field_4;
 };
@@ -216,6 +218,7 @@ public:
     virtual Class_0072cd50 *FUN_00438930(unsigned flags);  // the deleting destructor
 
     Class_0072cd50 *FUN_004388f0();     // the constructor: empty
+    void FUN_0056cee0(int size, int grow, int release);     // Class_0072bcd4's
 
     static const Vftable vftable;
 
@@ -254,6 +257,10 @@ public:
 };
 
 // Given back, as src/lists.h's remove does with an empty one
+static __forceinline void delete_array(Class_0072cd50 *array)
+{
+    array->FUN_00438930(1);
+}
 static __forceinline void delete_array(Class_0072cd60 *array)
 {
     array->FUN_00439280(1);
@@ -582,6 +589,13 @@ public:
     void FUN_00417ad0(int a);           // 7: with the weapons its entry names
     void FUN_0041a220();                // 350: gone from where it stood
     void FUN_0042cba0();                // what it was joined by gone too
+    // Its own functions in the base's slots (src/buildinggone.cpp)
+    void FUN_004211b0();                // 14: what it holds let go of
+    void LS_00421490(Class_0073a940 *level);    // 15: a level going
+    void FUN_00421a60();                // 61: destroyed
+    int FUN_00424f10(int a);            // 40: its tick
+    __forceinline void go_with(int flags);
+    __forceinline void both_go(Class_0072c744 *next);
     int FUN_0041bba0(Class_0073d078 *stream);   // 1: read (src/buildingsaved.cpp)
     int FUN_0041c560(Class_0073d078 *stream);   // 2: and written
     // What the kinds do in a tick (field_f4)
