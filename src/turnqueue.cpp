@@ -16,6 +16,7 @@
 #include "building.h"
 #include "setsize.h"
 #include "stream.h"
+#include "turnlink.h"
 
 // What a message, or a part of one, is, where it isn't orders
 enum {
@@ -34,39 +35,6 @@ enum {
 };
 
 extern "C" int DAT_00a3ea10;            // the game running (TURNS_FOLLOWS and so on)
-
-// DirectPlay's interface, by the slots used (docs/ROADMAP.md, "Multiplayer")
-class TurnTransport {
-public:
-    virtual LONG __stdcall QueryInterface(const GUID &id, void **out) = 0;
-    virtual DWORD __stdcall AddRef() = 0;
-    virtual DWORD __stdcall Release() = 0;
-    virtual LONG __stdcall slot_3() = 0;
-    virtual LONG __stdcall slot_4() = 0;
-    virtual LONG __stdcall slot_5() = 0;
-    virtual LONG __stdcall slot_6() = 0;
-    virtual LONG __stdcall slot_7() = 0;
-    virtual LONG __stdcall slot_8() = 0;
-    virtual LONG __stdcall DestroyPlayer(DWORD id) = 0;
-    virtual LONG __stdcall slot_10() = 0;
-    virtual LONG __stdcall slot_11() = 0;
-    virtual LONG __stdcall slot_12() = 0;
-    virtual LONG __stdcall slot_13() = 0;
-    virtual LONG __stdcall slot_14() = 0;
-    virtual LONG __stdcall slot_15() = 0;
-    virtual LONG __stdcall slot_16() = 0;
-    virtual LONG __stdcall slot_17() = 0;
-    virtual LONG __stdcall slot_18() = 0;
-    virtual LONG __stdcall slot_19() = 0;
-    virtual LONG __stdcall GetPlayerData(DWORD id, BYTE *data, DWORD *size, DWORD flags) = 0;
-    virtual LONG __stdcall slot_21() = 0;
-    virtual LONG __stdcall slot_22() = 0;
-    virtual LONG __stdcall slot_23() = 0;
-    virtual LONG __stdcall slot_24() = 0;
-    virtual LONG __stdcall slot_25() = 0;
-    virtual LONG __stdcall Send(DWORD from, DWORD to, DWORD flags, const BYTE *data, DWORD size) = 0;
-};
-extern "C" TurnTransport *DAT_00a3ea00;
 
 // The clock (src/clock.cpp)
 extern "C" unsigned __int64 FUN_006f3060();
@@ -128,32 +96,6 @@ extern "C" int __stdcall FUN_00657b80(const WCHAR *text);   // a text that ends 
 extern "C" int __stdcall FUN_00657c20(const WCHAR *text, int lasting);
 extern "C" int __stdcall FUN_0067d650(int a);
 
-// A file sent among the machines (0x2c bytes, counted)
-class Class_0075a82c {
-public:
-    virtual Class_0075a82c *FUN_00697220(unsigned flags);    // the deleting destructor
-
-    int field_4;                    // the references
-    LSType_00715ff0 field_8;
-    LSType_00715ff0 field_c;
-    FILETIME field_10;              // when it last went on
-    int field_18;                   // its number
-    int field_1c;                   // the message on its way, -1 when it's received
-    int field_20;
-    int field_24;                   // the parts so far, -1 when it's done
-    DWORD field_28;                 // the machine
-    __forceinline void less()
-    {
-        if (--field_4 == 0)
-            FUN_00697220(1);
-    }
-};
-extern "C" Class_0075a82c **DAT_00a3e78c;
-extern "C" int DAT_00a3e790;            // how many
-// A part of one received; and one told of as over, whether it's all there
-extern "C" int __stdcall FUN_006978a0(Class_0075a82c *file, const BYTE *part, int size);
-extern "C" int __stdcall FUN_00640f10(int number, DWORD machine, int done);
-
 // A machine's orders kept aside (src/turns.h has the queue): only its SetSize here
 class Class_006a0cc0 {
 public:
@@ -187,11 +129,6 @@ struct DataMessage : Message {
     DWORD kind;
     DWORD id;
 };
-struct ChatText {
-    DWORD size;
-    DWORD flags;
-    const WCHAR *text;
-};
 struct ChatMessage : Message {
     int field_4[4];
     const ChatText *chat;
@@ -207,9 +144,6 @@ struct SentMessage : Message {
 extern "C" unsigned __int64 DAT_00a3e9e0;   // when the data was last set
 extern "C" HANDLE DAT_00a3e8d8;         // held by who uses the others' lines
 extern "C" LSClass_00751158 DAT_00a3e8e0;
-// The next file to go on with, or 0; its next part sent: 0 nothing more, 1 sent, less when it failed
-extern "C" Class_0075a82c *__stdcall FUN_006973a0();
-extern "C" int __stdcall FUN_006976e0(Class_0075a82c *file);
 extern "C" void __stdcall FUN_005e4480(int machine, int value);  // does nothing
 
 // What a turn does, set by whether this machine decides
@@ -223,15 +157,6 @@ extern "C" int (__stdcall *DAT_00a3e90c)(BYTE machine);
 extern "C" int __stdcall FUN_0069b640(const Message *message, int size);
 
 // --- what all of it uses -----------------------------------------------------
-
-static __forceinline unsigned __int64 time_now()
-{
-    SYSTEMTIME time;
-    unsigned __int64 now;
-    GetSystemTime(&time);
-    SystemTimeToFileTime(&time, (FILETIME *)&now);
-    return now;
-}
 
 static __forceinline int read_int(const BYTE *from) { return *(const int *)from; }
 static __forceinline void write_int(BYTE *to, int value) { *(int *)to = value; }
@@ -298,16 +223,6 @@ static __forceinline void free_sizes(Class_0072b6a0 *sizes)
     if (sizes->field_4)
         FUN_0071e2bc(sizes->field_4);
 }
-static __forceinline void remove_file(int index)
-{
-    int moved = DAT_00a3e790 - (index + 1);
-    if (DAT_00a3e78c[index])
-        DAT_00a3e78c[index]->less();
-    if (moved)
-        memcpy(&DAT_00a3e78c[index], &DAT_00a3e78c[index + 1], moved * sizeof(Class_0075a82c *));
-    DAT_00a3e790--;
-}
-
 static __forceinline void remove_machine(int index)
 {
     int moved = DAT_00a3e9e8.field_8 - (index + 1);
@@ -424,14 +339,14 @@ static __forceinline void send_state(DWORD to, int state, int number)
 static __forceinline void take_file(const BYTE *part, int size, DWORD from)
 {
     int i;
-    for (i = DAT_00a3e790 - 1; i >= 0; i--)
-        if (DAT_00a3e78c[i]->field_18 == read_int(part) && DAT_00a3e78c[i]->field_28 == from
-            && DAT_00a3e78c[i]->field_1c == -1)
+    for (i = DAT_00a3e788.field_8 - 1; i >= 0; i--)
+        if (DAT_00a3e788.field_4[i]->field_18 == read_int(part) && DAT_00a3e788.field_4[i]->field_28 == from
+            && DAT_00a3e788.field_4[i]->field_1c == -1)
             break;
     if (i >= 0) {
-        int more = FUN_006978a0(DAT_00a3e78c[i], part + 4, size - 4);
-        if (!more || DAT_00a3e78c[i]->field_24 == -1) {
-            FUN_00640f10(DAT_00a3e78c[i]->field_18, from, DAT_00a3e78c[i]->field_24 == -1);
+        int more = FUN_006978a0(DAT_00a3e788.field_4[i], part + 4, size - 4);
+        if (!more || DAT_00a3e788.field_4[i]->field_24 == -1) {
+            FUN_00640f10(DAT_00a3e788.field_4[i]->field_18, from, DAT_00a3e788.field_4[i]->field_24 == -1);
             remove_file(i);
         }
     }
@@ -824,30 +739,30 @@ static __forceinline void take_line(const ChatMessage *message)
 static __forceinline void part_sent(const SentMessage *message)
 {
     int i;
-    for (i = DAT_00a3e790 - 1; i >= 0; i--)
-        if (message->number == DAT_00a3e78c[i]->field_1c && DAT_00a3e78c[i]->field_28 == message->to)
+    for (i = DAT_00a3e788.field_8 - 1; i >= 0; i--)
+        if (message->number == DAT_00a3e788.field_4[i]->field_1c && DAT_00a3e788.field_4[i]->field_28 == message->to)
             break;
     if (i < 0)
         return;
     if (message->result) {
-        FUN_00640f10(DAT_00a3e78c[i]->field_18, DAT_00a3ea14, 0);
+        FUN_00640f10(DAT_00a3e788.field_4[i]->field_18, DAT_00a3ea14, 0);
     } else {
-        int more = FUN_006976e0(DAT_00a3e78c[i]);
+        int more = FUN_006976e0(DAT_00a3e788.field_4[i]);
         if (more < 0)
-            FUN_00640f10(DAT_00a3e78c[i]->field_18, DAT_00a3ea14, 0);
+            FUN_00640f10(DAT_00a3e788.field_4[i]->field_18, DAT_00a3ea14, 0);
         else if (more == 0)
-            FUN_00640f10(DAT_00a3e78c[i]->field_18, DAT_00a3ea14, 1);
+            FUN_00640f10(DAT_00a3e788.field_4[i]->field_18, DAT_00a3ea14, 1);
         if (more > 0)
             return;
     }
-    if (i < DAT_00a3e790)
+    if (i < DAT_00a3e788.field_8)
         remove_file(i);
     while (Class_0075a82c *file = FUN_006973a0()) {
         if (FUN_006976e0(file) < 0) {
             FUN_00640f10(file->field_18, DAT_00a3ea14, 0);
-            for (i = 0; i < DAT_00a3e790; i++) {
-                if (DAT_00a3e78c[i] == file) {
-                    if (i < DAT_00a3e790)
+            for (i = 0; i < DAT_00a3e788.field_8; i++) {
+                if (DAT_00a3e788.field_4[i] == file) {
+                    if (i < DAT_00a3e788.field_8)
                         remove_file(i);
                     break;
                 }
