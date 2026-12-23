@@ -163,6 +163,8 @@ def verdict(original: list[bytes | int], ours: list[bytes | int], literal: bytes
 
 
 RET = b"\xC3"
+# mov eax, [esp+4]; test eax, eax; jz ret; mov eax, [the image's last byte and three past it]; ret
+PAST: list[bytes | int] = [b"\x8B\x44\x24\x04\x85\xC0\x74\x05\xA1" + d(emu.IMAGE[1] - 1), RET]
 SQUARE_IS_3 = b"\x8B\x44\x24\x04\x0F\xAF\xC0\x83\xF8\x03\x74\x01"     # x = arg0; if (x * x != 3) one byte's instruction
 ZERO = b"\x33\xC0"                                          # xor eax, eax
 ARG = b"\x8B\x4C\x24\x04"                                   # mov ecx, [esp+4]
@@ -744,7 +746,9 @@ def main() -> int:
             ("nor is a hint believed that says so of what the callee does read", output(CHECKS, True) == "disagrees"),
             ("a REP over 0x5000 dwords ends", verdict(cleared(0), cleared(0))[0] == "agrees"),
             ("and what comes after it is compared", verdict(cleared(0), cleared(1))[0] == "disagrees"),
-            ("a short loop's steps count whole", verdict(SPINS, SPINS)[0] == "not run")]
+            ("a short loop's steps count whole", verdict(SPINS, SPINS)[0] == "not run"),
+            ("a read across the end of what's mapped stops the run, not the tool",
+             verdict(PAST, PAST)[0].startswith("agrees"))]
     for what, right in more:
         if not right:
             print(f"equivcheck-test: {what}: no")
