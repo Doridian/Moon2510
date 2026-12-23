@@ -70,11 +70,14 @@
 0052afc0	slot 0x20	the arrays' compare function called by its place in the array there, in the object in ours
 0052b360	slot 0x1c8	the arrays' compare function called by its place in the array there, in the object in ours
 0052b360	slot 0x1e0	the arrays' compare function called by its place in the array there, in the object in ours
+00540220	005382e0	a mark's constructor by 005382e0 at one place there, in line in ours
 00541680	005384b0	the made orders are empty: their arrays' copy is in line there, by 00538aa0 in ours
 00541680	00538aa0	the made orders are empty: their arrays' copy is in line there, by 00538aa0 in ours
 00541680	00544dc0	the made orders are empty: their arrays' copy is in line there, by 00538aa0 in ours
 00541680	slot 0x14	the made orders are empty: their arrays' copy is in line there, by 00538aa0 in ours
 00541680	slot 0xc	the made orders are empty: their arrays' copy is in line there, by 00538aa0 in ours
+00542b10	005382e0	a mark's constructor by 005382e0 at one place there, in line in ours
+005555b0	00715ff0	a text's assignment in line there at one of two places; 99% of the blocks agree
 005561c0	00715ff0	a text's assignment in line there, where it can't be null
 0055d7a0	00404990	an element let go of by a function there, in line in ours
 00565650	00735d24	an element of the array is let go of by 00526200 there, in line in ours
@@ -89,6 +92,15 @@
 00586510	?release	an element of two references let go of by 00592e80 there, by each in ours
 00590550	00715ff0	a text's assignment in line there, where it can't be null
 00590bf0	00715ff0	a text's assignment in line there, where it can't be null
+005dd1d0	004126d0	a place's constructor called in ours, in line there
+005df420	005f84b0	the texture let go of at the one end in ours, at both there; the arrays' destructors in line there
+005e3c60	005f8430	the loop over three lines unrolled there
+005e3c60	009fe210	the loop over three lines unrolled there
+005e3c60	009fe2b4	the loop over three lines unrolled there
+005e51a0	005fa880	the loops over the five marks unrolled there
+005e51a0	005fab10	the loops over the five marks unrolled there
+005e51a0	00715ff0	the loops over the five marks unrolled there
+005e51a0	007160c0	the loops over the five marks unrolled there
 0060bb90	005f84b0	the textures let go of in line at two exits there, by 0060ae70 in ours
 00635f10	slot 0x0	the window held is let go of in three places by the original, two of them alike
 00640380	00497830	a line's text set by 00640fe0 there, in line in ours

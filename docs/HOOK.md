@@ -2268,6 +2268,12 @@ Arguments, conditions and the order of calls aren't looked at. `make calls-test`
 runs the tool on small made-up functions, among them one call too many, one
 missing and one to another function.
 
+How much it sees was tried with errors planted in our compiled functions (three
+in each that has nothing listed, `--plant 3`): of the calls turned to another
+function 2,337 of 2,607 are listed, of those made twice 1,958 of 2,603, of those
+dropped 2,072 of 2,791. The rest hide where equal ends are joined or a callee is
+in line, so an empty list doesn't replace reading what no run reached.
+
 ## Running both
 
 `make equivcheck` (`tools/equivcheck.py`) runs the original function and our
