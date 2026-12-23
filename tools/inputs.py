@@ -16,6 +16,10 @@ pixels of the 1024x768 screen run.py sets up.
                           in six frames
   key     NAME[+NAME...]  the keys pressed in turn, and let go of the next
                           frame, the last first
+  type    TEXT            the keys of a text, two frames each, shift with those
+                          that need it
+  console TEXT            the same between two of return: the console opened, and
+                          the line given
   down    NAME            a key or a button pressed, and
   up      NAME            let go of
   camera  X,Y,Z,A,B       the camera put, as run.py's --camera
@@ -51,6 +55,10 @@ KEYS |= {c: 0x2C + i for i, c in enumerate("zxcvbnm")}
 KEYS |= {f"pad{n}": code for n, code in zip("7894561230", (0x47, 0x48, 0x49, 0x4B, 0x4C, 0x4D,
                                                           0x4F, 0x50, 0x51, 0x52))}
 KEYS |= {f"f{i + 1}": 0x3B + i for i in range(10)} | {"f11": 0x57, "f12": 0x58}
+# A text's characters that aren't a key's name, on the keyboard Wine has
+CHARACTERS = {" ": "space", ".": "period", ",": "comma", "-": "minus", "=": "equals", "/": "slash",
+              "_": "shift+minus", "!": "shift+1", "@": "shift+2", "#": "shift+3", "*": "shift+8",
+              "(": "shift+9", ")": "shift+0", "+": "shift+equals", ":": "shift+semicolon"}
 
 
 class InputError(Exception):
@@ -92,6 +100,11 @@ def expand(frame: int, what: str, args: list[str]) -> list[Event]:
         keys = [KEYS[k] for k in args[0].split("+")]
         return ([Event(frame, KEY, (k, 1)) for k in keys]
                 + [Event(frame + 1, KEY, (k, 0)) for k in reversed(keys)])
+    if what in ("type", "console"):
+        names = [CHARACTERS.get(c) or ("shift+" if c.isupper() else "") + c.lower() for c in args[0]]
+        if what == "console":
+            names = ["return", *names, "return"]
+        return [e for i, name in enumerate(names) for e in expand(frame + 2 * i, "key", [name])]
     if what in ("down", "up"):
         kind, table = (BUTTON, BUTTONS) if args[0] in BUTTONS else (KEY, KEYS)
         return [Event(frame, kind, (table[args[0]], int(what == "down")))]
