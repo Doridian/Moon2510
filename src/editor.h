@@ -147,6 +147,25 @@ static __forceinline void set_ground(int x, int y, int height)
 const int LOWEST = 0x300;               // the ground's bounds: below, the water's floor,
 const int HIGHEST = 0x1a3f;             // and above, what 13 bits leave
 
+// A player's starting point, from the level's edges: -1 without one
+static __forceinline int starting_x(Class_0073a940 *level, int player)
+{
+    const Type_00568a30::Start &start = level->field_48.field_24[player];
+    int x = !(start.field_4 & 1) ? -1 : start.field_0;
+    if (x >= 0)
+        x += level->field_8.left;
+    return x;
+}
+
+static __forceinline int starting_y(Class_0073a940 *level, int player)
+{
+    const Type_00568a30::Start &start = level->field_48.field_24[player];
+    int y = !(start.field_4 & 1) ? -1 : start.field_1;
+    if (y >= 0)
+        y += level->field_8.top;
+    return y;
+}
+
 // What the editor's commands are, by their type (a Class_0072dd94's +0xc);
 // one of another type is as the game's
 enum {
@@ -225,6 +244,8 @@ public:
     void FUN_006c2270(Class_0073b1bc *window, int id);  // a button that does something at once
     __forceinline void drop_chosen();
     __forceinline void hide_building();
+    __forceinline void settle_ground();
+    __forceinline void change_number(Class_0073b1bc *window, int more);
     void FUN_006c0e80(int id);          // a command of the menu
     void FUN_006c1190(Class_0073b1bc *window, int page);    // a page of the panel shown
     int FUN_006b22c0(Class_0073b1bc *window, unsigned message, int id, int param);
@@ -268,7 +289,7 @@ public:
     void FUN_006bd650(int line, int entry);
     void FUN_006bc570(RECT tiles, unsigned what);   // tiles changed: what's drawn of them again
     void mark_at(int x, int y);         // inline: what's held at the mouse marked at a tile
-    void FUN_006ae700();
+    void FUN_006ae700();                // what's chosen shown in the window beside the panel
     void FUN_006afac0();
 
     int field_870;                      // 1 at first
@@ -317,7 +338,8 @@ public:
     unsigned field_f84;                 // and which of those, by bit: one of them at random
     int field_f88;
     int field_f8c;                      // whether the tunnels under the brush are marked
-    BYTE unknown_f90[8];
+    BYTE unknown_f90[4];
+    int field_f94;                      // whether the button 0x52c is pressed
     char field_f98[4][0x20];            // the entries' names of what's laid from tile to tile
     int field_1018;                     // and which of them is chosen
     Class_0073d150 *field_101c;         // the object put with the mouse, held

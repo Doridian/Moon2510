@@ -303,25 +303,6 @@ void Class_0073cd9c::FUN_006a5fe0(int x, int y)
 
 // --- its windows' procedure -------------------------------------------------
 
-// A player's starting point, from the level's edges: -1 without one
-static __forceinline int starting_x(Class_0073a940 *level, int player)
-{
-    const Type_00568a30::Start &start = level->field_48.field_24[player];
-    int x = !(start.field_4 & 1) ? -1 : start.field_0;
-    if (x >= 0)
-        x += level->field_8.left;
-    return x;
-}
-
-static __forceinline int starting_y(Class_0073a940 *level, int player)
-{
-    const Type_00568a30::Start &start = level->field_48.field_24[player];
-    int y = !(start.field_4 & 1) ? -1 : start.field_1;
-    if (y >= 0)
-        y += level->field_8.top;
-    return y;
-}
-
 int Class_0073cd9c::FUN_006b22c0(Class_0073b1bc *window, unsigned message, int id, int param)
 {
     char text[8];
