@@ -23,6 +23,8 @@ public:
     virtual int FUN_00404120_s2(int a);
     virtual Class_0073ad48 *FUN_005d9d20(unsigned flags);  // the deleting destructor
 
+    static const Vftable vftable;
+
     void FUN_006c5cd0(int size, int grow, int release);     // MFC's SetSize
 
     // MFC's Add
