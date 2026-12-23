@@ -13,7 +13,6 @@
 
 extern "C" __int64 FUN_006f3060();      // the clock
 extern "C" void __stdcall FUN_005fc0a0(float *x, float *y, float *z);   // where the camera is
-extern "C" int FUN_005d36d0(const void *a, const void *b);  // which is further from it
 extern "C" int DAT_009db7e0;            // where that was, in 1/256
 extern "C" int DAT_009db7dc;
 extern "C" int DAT_009db7d8;

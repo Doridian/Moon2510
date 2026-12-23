@@ -45,6 +45,9 @@ extern "C" Class_0073ad48 DAT_009db430; // the meshes, the nearest first,
 extern "C" Class_0073ad48 DAT_009db418; // the trees,
 extern "C" Class_0073ad48 DAT_009db400; // and those of three kinds (0x5d36b0)
 
+// qsort's: which is further from the camera
+extern "C" int FUN_005d36d0(const void *a, const void *b);
+
 // --- the parts, in their order -----------------------------------------------------------
 
 extern "C" void FUN_005cff70();         // the light by the day's time
