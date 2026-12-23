@@ -12,8 +12,9 @@
               where a --notes line has one: address or name, ..., equiv,
               reason), and the fixes already in it. Left out: what
               config/lostsouls/hooks-out.tsv names, with why, what uses a name
-              without a pair, and what equivcheck reached little of. Prints how
-              many of each
+              without a pair, what equivcheck reached little of, and the rest of a
+              group of config/lostsouls/hooks-together.tsv that lacks one of
+              them. Prints how many of each
   hooktable.py read NAME WHY
               a function equivcheck disagrees on, read by somebody who didn't
               write it, against the original block by block, and the same: what
@@ -286,6 +287,13 @@ def cmd_write(args: argparse.Namespace) -> int:
                 filter(None, (textwrap.shorten(why.get(o.name, ""), NOTE, placeholder=" ..."), ": ".join(by) if by else f"{verdict}: {ran.removesuffix(' of the blocks')}")))
             rows.append(f"{o.addr:08x}\t{o.name}\t{status}{note}")
             listed.add(o.name)
+    for group, _ in hook.together():
+        some = [r for r in rows if int(r[:8], 16) in group]
+        if len(some) < len(group):
+            rows = [r for r in rows if r not in some]
+            count["left out: not all of its group (hooks-together.tsv)"] += len(some)
+            for r in some:
+                count[r.split("\t")[2]] -= 1
     head = [line for line in hook.TABLE.read_text().splitlines() if line.startswith("#")]
     hook.TABLE.write_text("\n".join(head + rows) + "\n")
     print(f"hooktable: {len(rows)} in {hook.TABLE.relative_to(ROOT)}: "

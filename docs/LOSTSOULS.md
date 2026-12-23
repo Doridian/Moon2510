@@ -558,8 +558,10 @@ Three more are played by input, frame by frame (docs/HOOK.md, "Input"):
   whose turn it is (`SwitchToPlayer`), without ammunition until `IDKFA` fills
   up what's selected.
 
-**A function's address.** 0x547f50 (`FUN_00547ba0`) gives the function that
-says how high the ground is, and its two callers compare that with one's
-address. With a copy of ours in the table and a caller that isn't, they're
-never equal, and what floats lies 32 too high. Those three are in the table
-together or not at all. It's the only such comparison with a function of ours.
+**A function's address.** 0x547f50 (`FUN_00547ba0`) and 0x548120 give the
+function that says how high the ground is, and 0x548020 and 0x548200 compare
+that with one's address, 0x564ad0. With some of them ours and some not, it's
+never equal, and what floats lies 32 too high. `hooks-together.tsv` lists such
+groups, which are in the table together or not at all: `hooks-check` refuses
+half of one, and any other comparison with a listed function's address. A
+bisecting by `--hooks-off` mustn't cut one in two either.
