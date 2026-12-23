@@ -26,6 +26,7 @@
 0047c810	Class_00730f90::FUN_0047b4b0	read by mvunit	whole, beside the original
 0047f7d0	Class_00730f90::FUN_0047e970	read by mvunit	whole, beside the original
 0047fd50	Class_00730f90::FUN_0047efc0	read by mvunit	whole, beside the original
+00484bf0	Class_00730f90::FUN_00483e00	read by mvunit	whole, beside the original
 00493f70	Class_00730f90::FUN_00492340	equivcheck, 1754 runs	89% of the blocks
 00496ee0	Class_00731044::FUN_004957c0	read by mvunit	whole, beside the original
 004973b0	LSClass_0074c954::LS_004973b0	read by mvunit	whole, beside the original
@@ -59,6 +60,7 @@
 00589660	GetNumberOfUnits_460	read by mvunit	whole, beside the original
 00590710	FUN_0058d690	read by mvunit	whole, beside the original
 00591670	Class_0073ab90::FUN_0058e530	equivcheck, 759 runs	90% of the blocks
+005fef40	FUN_005f3e20	read by mvunit	whole, beside the original
 00600040	FUN_005f4fe0	read by mvui	whole, beside the original
 00609ed0	FUN_005fef40	read by mvui	whole, beside the original
 0060a660	FUN_005ff700	read by mvui	whole, beside the original
