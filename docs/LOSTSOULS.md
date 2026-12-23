@@ -469,8 +469,8 @@ The loader and the DLL work as in the first game, with a table of its own,
   and has no verdict yet for its code as it is.
 - `hooktable.py write` puts in what matches, what equivcheck agrees on, and
   the two fixes of the clock. It leaves out what equivcheck disagrees on or
-  can't run, what it reached under 60% of the blocks of (unless a note gives
-  a reason), what uses a name without a pair, and what
+  can't run, what it reached under 60% of the blocks of (unless
+  `config/lostsouls/proven.tsv` says what else proves it), what uses a name without a pair, and what
   `config/lostsouls/hooks-out.tsv` lists with its reason.
 
 `config/hooks.tsv` still lists every function `src/` defines that the first

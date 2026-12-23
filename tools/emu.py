@@ -345,6 +345,7 @@ class Call:
     args: tuple[int, ...]               # the 16 dwords above the return address
     points: dict[int, list[tuple[int, int]]]    # argument (-1: ecx) into the frame: (dword, mask written)
     takes: int
+    read: int = 0                       # how many reads there were before it
 
 
 @dataclass
@@ -358,7 +359,7 @@ class Trace:
     st0: int = 0
     reads: list[Key] = field(default_factory=list)
     paths: dict[Key, Kind] = field(default_factory=dict)
-    when: dict[Key, int] = field(default_factory=dict)      # how many calls it had made when it first read it
+    bytes: dict[int, int] = field(default_factory=dict)     # which bytes of a dword it read, by address
     blocks: set[int] = field(default_factory=set)
     probed: list[tuple[int, int, int]] = field(default_factory=list)     # (a, b, reads by then)
     sites: set[tuple[int, int, bool]] | None = None     # if asked for: (instruction, dword it stored to, all of it)
@@ -390,6 +391,7 @@ class Callee:
     more: bool = False                  # it may read more arguments than its masks say (...)
     result: str = ""                    # its return type, as MSVC mangles it
     reads: dict[int, int] | None = None     # masks before our declaration narrowed them
+    sizes: dict[int, int] = field(default_factory=dict)     # argument: how large the one struct it points at is
 
 
 class Side:
@@ -539,7 +541,6 @@ class Side:
             self.layout.seen.add(kind)
             self.trace.reads.append(key)
             self.trace.paths[key] = kind
-            self.trace.when[key] = len(self.trace.calls)
             if len(self.trace.paths) > self.max_cells:
                 raise Limit("cells")
         return self.world.value(key, kind)
@@ -569,6 +570,8 @@ class Side:
                     self.synced[a] = self.trace.reads[n:]
                 elif old:
                     self.trace.reads += old
+                lo, hi = max(addr, a) - a, min(addr + size, a + 4) - a
+                self.trace.bytes[a] = self.trace.bytes.get(a, 0) | (1 << hi) - (1 << lo)
                 a += 4
         except Exception as e:     # not through Unicorn's C code
             self._stop(e)
@@ -852,7 +855,7 @@ class Side:
                 self.given[v] = (n, j, target)
                 if v & 3 == 0:
                     # an argument's own slot that nothing stored to is mostly passed on as an output
-                    if self.inp.clobber or v > TOP and not self.fmask.get(v) and v not in self.rewritten and not self.spares(target, j):
+                    if self.inp.clobber and not self.spares(target, j) or v > TOP and not self.fmask.get(v) and v not in self.rewritten and not self.spares(target, j):
                         self.fmask[v] = 0
                         self.rewritten.add(v)
                     # what the callee is known to write, it writes: always, or some of the time
@@ -872,7 +875,7 @@ class Side:
                 self.when[to] = n
                 if in_frame(to):
                     self.fmask[to] = M32
-        self.trace.calls.append(Call(target, back, ecx, edx, args, points, takes))
+        self.trace.calls.append(Call(target, back, ecx, edx, args, points, takes, len(self.trace.reads)))
         self.trace.stores.append({})
         self.synced.clear()
         kind = (RETS, target * 16)

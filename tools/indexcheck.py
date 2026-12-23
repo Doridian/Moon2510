@@ -58,12 +58,19 @@ class File:
 Files = dict[str, File]                 # by path under DIRECTORY
 
 
+LOADED: dict[tuple[str, int], equivcheck.Loaded] = {}   # ours, by name and place
+
+
 class Stuck(Exception):
     pass
 
 
 class Machine:
     """The executable in memory, ours in place of its functions if asked."""
+
+    table = OURS                        # its functions of ours, and their objects
+    prefix = CLASS                      # the class they're of
+    step = 0x1000000                    # the room for each
 
     def __init__(self, orig: equivcheck.Original, ours: bool, files: Files) -> None:
         import unicorn
@@ -90,16 +97,21 @@ class Machine:
         self.error: Exception | None = None
         self.blocks: set[int] = set()
         self.entry: dict[str, int] = {}
-        for name, obj in OURS.items():
-            at = orig.named.get(CLASS + name) or game.named(name)
-            assert at is not None
+        for name in self.table:
+            at = orig.named.get(self.prefix + name) or game.named(name)
+            assert at is not None, name
             self.entry[name] = at
         self.ranges = [(a, orig.end(a)) for a in self.entry.values()]
         if ours:
             self.ranges = []
-            for i, (name, obj) in enumerate(OURS.items()):
-                setattr(equivcheck, "OURS", (PLACE + 0x1000000 * i, PLACE + 0x1000000 * (i + 1)))
-                self._place(equivcheck.Loaded(orig, hook.OBJ / "src" / f"{obj}.obj", CLASS + name), self.entry[name])
+            for i, (name, obj) in enumerate(self.table.items()):
+                setattr(equivcheck, "OURS", (PLACE + self.step * i, PLACE + self.step * (i + 1)))
+                setattr(equivcheck, "ITSELF", self.entry[name])     # where it calls itself
+                loaded = LOADED.get((self.prefix + name, i))
+                if loaded is None:
+                    loaded = equivcheck.Loaded(orig, hook.OBJ / "src" / f"{obj}.obj", self.prefix + name)
+                    LOADED[self.prefix + name, i] = loaded
+                self._place(loaded, self.entry[name])
         uc.hook_add(unicorn.UC_HOOK_CODE, self._windows, begin=WINDOWS, end=WINDOWS + len(self.names))
         for at in (MALLOC, CALLOC, FREE):
             uc.hook_add(unicorn.UC_HOOK_CODE, self._heap, begin=at, end=at)

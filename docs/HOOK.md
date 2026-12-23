@@ -2228,6 +2228,11 @@ to be text (a literal's end, an empty string some code scans). The inputs
 are steered: what was read before a branch nobody took is changed until the
 branch goes the other way.
 
+How many bytes a virtual call takes off the stack comes from the depths where
+paths meet and from the methods at that offset of the game's virtual tables
+(`config/classes.tsv`): none that takes another number is assumed as long as
+the function's own depths can be explained without.
+
 **What's compared.** The calls in order, each one's target, `this` and
 arguments; all memory outside the frame as it stands at each call and at the
 end; the result; the saved registers and the stack. The order of stores
@@ -2412,6 +2417,15 @@ registry calls answered from made-up files, and compares the two indexes; with
 `--install`, from the install's files, also with what `tools/wd.py` reads.
 Locals are filled with one byte first: the original compares a file's stamp it
 hasn't set when the index has the file already.
+
+`make goal-check` does it for the `RegisterGoal_*` natives, 126 of one
+shape, whose strings equivcheck doesn't make up.
+
+`config/lostsouls/proven.tsv` names what such a check proves, with what it
+covered, and what somebody other than its writer read whole:
+`tools/hooktable.py` puts those in the table by it, and says so in their
+notes. Everything else has to have 60% of its blocks run by equivcheck.
+Nothing notices when a function in that file changes, so check it again then.
 
 ## Probes
 

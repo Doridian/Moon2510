@@ -238,10 +238,10 @@ extern "C" void __stdcall FUN_004d0ef0(Class_0073a940 *level, WORD players, int 
         }                                                                      \
     }
 
-extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, int players, int x, int y, int layer,
+extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, WORD players, int x, int y, int layer,
                                       int radius, int kinds)
 {
-    int others = ~players;
+    WORD others = (WORD)~players;
     int held = 0;
     if (kinds & 6)
         held = 0x7fff;
@@ -264,12 +264,12 @@ extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, int players, int x
     if (bottom > ((edges.bottom - 1) >> 2))
         bottom = (edges.bottom - 1) >> 2;
     int row, column;
-    if (DAT_0078b094 & (WORD)players) {
+    if (DAT_0078b094 & players) {
         for (row = top; row <= bottom; row++)
             for (column = left; column <= right; column++)
                 if (length(magnitude(column - cell_x), magnitude(row - cell_y)) <= reach) {
                     WORD &cell = DAT_00767f70[layer][row][column];
-                    if (cell & (WORD)players) {
+                    if (cell & players) {
                         cell &= others;
                         FUN_0046fa20(column, row, layer);
                     } else {
