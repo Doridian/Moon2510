@@ -1,13 +1,18 @@
 # What tools/constcheck.py lists and is right: the compilers' doing. True of the code as it was then.
 # address	item	why
+00408410	global:007463d4	read: the base's vtable set in an array that is gone after it
 00408f50	told:?=d2	read by games: the 210 keys gone through, their end by number in ours and by address there
 0040e130	bits:+d8&3	equivcheck agrees, every block run
 0040ede0	bits:+28&e000	read: the original has the loop twice, by day and by night
+00419000	bits:008fda80&7000	read: the original has the loop's body twice, for docks and for the rest
+00419000	bits:008fda80&f	read: the original has the loop's body twice, for docks and for the rest
+00419000	told:008fda80=5	read: the original has the loop's body twice, for docks and for the rest
 0041a0d0	field:+180	read by games: the footprint's 16 heights by the four facings, the same places from other starts
 0041a0d0	field:+194	read by games: the footprint's 16 heights by the four facings, the same places from other starts
 0041e5c0	bits:?&e0	equivcheck agrees, every block run
 00420910	told:+28<2001	read: the layer by a comparison, there by a shift
 00424350	told:+fc=10	read: 0x10 is in a register there
+004251e0	bits:00775ea8&ffe00000	read: the seed's upper word read by itself, there; shifted down in ours
 00425a10	told:+34<200	read: x - 1 <= 0, there x <= 1
 00427530	told:+34<20000	read: x - 1 <= 0, there x <= 1
 00427770	bits:+124&ffff0000	read: an end or an inline test that the original has twice, ours once
@@ -23,11 +28,18 @@
 00429280	told:008fda80=4	read by wr4: whole, beside the original
 0042be50	told:+260<800	read: compared with 0x800 the other way round
 0042be50	told:008fda80=5	read: an end or an inline test that the original has twice, ours once
+0042dc10	bits:0077f098&1	read: the static's guard, which has no name in ours
+0042dc10	bits:??$S206@?1??FUN_0042d460@Class_0072c744@@QAEHPBVType_004127b0@@HH@Z@4EA&1	read: the static's guard, 0077f098 there
 0042e230	bits:0077f080&1	equivcheck agrees, every block run
 0042e230	bits:??$S208@?1??FUN_0042dab0@Class_0072c744@@QAEHPAV2@@Z@4EA&1	equivcheck agrees, every block run
 00430a20	told:+14<20000	read: more than 1 frame, there in two tests
 00435500	told:+150=26	read: an end or an inline test that the original has twice, ours once
 00439c20	told:+150=5	equivcheck agrees, every block run
+0043f230	bits:+d0&ffff0000	read: a part on the way and one at its end are put by two copies there
+00440540	bits:008fda80&f	read: a step up and a step down are two copies there
+00440540	told:008fda80=5	read: a step up and a step down are two copies there
+00451060	bits:+24&3	read: a copy more of the distance to its target there
+00451060	bits:+70&80000	read: the time between shots, 30 or 40, at the end of each way there
 0045c890	told:+f8=24	read: an end or an inline test that the original has twice, ours once
 0045c890	told:+f8=25	read: an end or an inline test that the original has twice, ours once
 0045c890	told:+f8=26	read: an end or an inline test that the original has twice, ours once
@@ -48,6 +60,15 @@
 00490940	told:0078d25c<50	read: the same test; the register's value is followed wrongly past a loop or a jump
 00490940	told:0078d268<50	read: the same test; the register's value is followed wrongly past a loop or a jump
 00490940	told:0078d268<70	read: the same test; the register's value is followed wrongly past a loop or a jump
+004a5830	field:+b4	read: it is field_b8 ([edi+b8] at 004a5ae8), and ours reads that
+004a5830	bits:+8c&ffff0000	read: the mark is made by two copies there, with an object and without
+004a5830	bits:00839280&1fff	read: the ground's height in two copies there, with an object and without
+004a6fc0	told:+158<800000	read: one of the ways under 8 is asked by another comparison
+004a6fc0	bits:+128&7	read: the original has copies more of the same tail
+004a6fc0	bits:+158&f0000	read: who waits, taken from a byte there
+004a6fc0	bits:+4&10000	read: the one that waits is told to go on at the end of each way there
+004a6fc0	bits:+4&2000	read: the one that waits is told to go on at the end of each way there
+004a6fc0	bits:+4&4000	read: the one that waits is told to go on at the end of each way there
 004a8590	bits:+24&fffffe00	read by calls: whole, beside the original
 004a8590	told:+98=18	read by calls: whole, beside the original
 004a8be0	bits:+4&1000	read: an end or an inline test that the original has twice, ours once
@@ -55,8 +76,16 @@
 004a9f20	bits:+158&f0000	read: an end or an inline test that the original has twice, ours once
 004aa400	bits:008fda80&f	read by games: the ground of a tile by an inline function, its tests joined in ours
 004aa400	told:008fda80=3	read by games: the ground of a tile by an inline function, its tests joined in ours
+004ab810	bits:+128&fffffffc	read: the way % 4, which is & 3 in ours: it is 0 to 7
+004ab810	bits:+128&7	read: the way % 4 is & 3 in ours, so its & 7 is gone
+004ab810	bits:+98&38	read: how it moves, asked once for two regions in ours
 004ad940	bits:+158&f0000	read: an end or an inline test that the original has twice, ours once
 004adf70	told:+98=3	read: kind != 3, once more there; the same source
+004af2b0	told:+158<900000	read: who waits, 9 to 11, asked by another comparison
+004af2b0	told:+158<c00000	read: who waits, 9 to 11, asked by another comparison
+004af2b0	bits:0078dd90&1	read: the parity of a tile's x, taken from the table each time there
+004af2b0	bits:0078dd90&fffffffe	read: the parity of a tile's x, taken from the table each time there
+004af2b0	bits:0078ddb4&1000000	read: a tile's flag, tested at the loop's start and at its end there
 004b21e0	told:+158<800000	read by calls: an angle with its low bits cleared against 0x80, there shifted by 4 against 8
 004ba560	bits:+18&1	equivcheck agrees, every block run
 004bae60	told:?=524150	equivcheck agrees, every block run
