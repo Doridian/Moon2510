@@ -16,6 +16,7 @@ extern "C" int __stdcall FUN_00696a70(void *buffer, int size);
 extern "C" int __stdcall FUN_006969b0(int player, void *buffer, int size);
 // A player, by its index, put out of the session
 extern "C" int __stdcall FUN_00696f40(int player);
+// The files between them (src/transfers.cpp, over src/turnlink.h).
 // A file, by its id, sent to a player, by its index: the transfer's number
 extern "C" int __stdcall FUN_00697020(const GUID *id, int player);
 // A file from another player awaited under a transfer's number, by a name or 0

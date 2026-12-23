@@ -4360,6 +4360,7 @@
 0053f420	FUN_0053f420	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 100% of the blocks reached; match 75%
 0053f480	Type_005381f0::FUN_0053f480	equiv	0x475550's arguments and the four bytes copied go through other registers, and the player's bits are loaded in another order. run beside the original in an emulator, the same results
 0053f690	Type_005381f0::FUN_0053f690	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part, 79% of the blocks reached; match 7%
+0053f9f0	Type_005381f0::FUN_0053f9f0	equiv	other registers, the marks destroyed inline; what no run reached lets go of a target the mark never has
 0053ff70	Class_0072cd10::FUN_0053ff70	match
 0053ff90	Type_005381f0::FUN_0053ff90	equiv	other registers
 005401a0	Type_005381f0::FUN_005401a0	equiv	other registers; the tiles are made before they're copied where the original makes them as it hands them over
@@ -6660,6 +6661,40 @@
 0064dbe0	FUN_0064dbe0	match
 0064dc00	FUN_0064dc00	match
 0064dc30	FUN_0064dc30	equiv	the temporaries share a place in the frame, so the bytes a command leaves unset differ in its copy; equivcheck: disagrees, 95%, match 63%
+0064df40	FUN_0064df40	match
+0064df60	FUN_0064df60	match
+0064dfa0	FUN_0064dfa0	match
+0064dfc0	FUN_0064dfc0	match
+0064e000	FUN_0064e000	match
+0064e020	FUN_0064e020	match
+0064e060	FUN_0064e060	match
+0064e080	FUN_0064e080	match
+0064e0c0	FUN_0064e0c0	match
+0064e0e0	FUN_0064e0e0	match
+0064e120	FUN_0064e120	match
+0064e140	FUN_0064e140	match
+0064e180	FUN_0064e180	match
+0064e1a0	FUN_0064e1a0	match
+0064e1e0	FUN_0064e1e0	match
+0064e200	FUN_0064e200	match
+0064e240	FUN_0064e240	match
+0064e260	FUN_0064e260	match
+0064e2a0	FUN_0064e2a0	match
+0064e2c0	FUN_0064e2c0	match
+0064e300	FUN_0064e300	match
+0064e330	FUN_0064e330	match
+0064e3b0	FUN_0064e3b0	match
+0064e3d0	FUN_0064e3d0	match
+0064e410	FUN_0064e410	match
+0064e430	FUN_0064e430	match
+0064e450	FUN_0064e450	match
+0064e470	FUN_0064e470	match
+0064e490	FUN_0064e490	match
+0064e4d0	FUN_0064e4d0	match
+0064e4f0	FUN_0064e4f0	match
+0064e510	FUN_0064e510	match
+0064e540	FUN_0064e540	match
+0064e570	FUN_0064e570	match
 0064e820	LSClass_0075a15c::FUN_0064e820	match
 0064e860	FUN_0064e860	equiv	the blocks equivcheck leaves are for a view -1, which the loop never has; equivcheck: agrees, part, 72%, match 74%
 0064e960	FUN_0064e960	equiv	the blocks equivcheck leaves are for a view -1, which the loop never has, and a camera of a level read side by side, the same; equivcheck: agrees, part, 57%, match 59%

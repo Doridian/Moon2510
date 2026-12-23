@@ -406,6 +406,7 @@ BOOL UpdateWindow(HWND);
 BOOL AdjustWindowRect(RECT *, DWORD style, BOOL menu);
 BOOL SetWindowPos(HWND, HWND after, int x, int y, int width, int height, UINT flags);
 BOOL MoveWindow(HWND, int x, int y, int width, int height, BOOL draw);
+HWND GetForegroundWindow(void);        // ours, or none: which other it is, nobody asks
 BOOL SetForegroundWindow(HWND);
 LRESULT DefWindowProcA(HWND, UINT, WPARAM, LPARAM);
 LRESULT DispatchMessageA(const MSG *);
