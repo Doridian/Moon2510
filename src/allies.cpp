@@ -226,7 +226,8 @@ void Class_00734b54::FUN_00518850()
 // The first button that does nothing yet
 __forceinline void Class_00734b54::give(const LSType_00715ff0 *text, int what)
 {
-    for (int i = 0; i < 4; i++)
+    int i;
+    for (i = 0; i < 4; i++)
         if (!field_ac[i])
             break;
     if (i < 4) {

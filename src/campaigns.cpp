@@ -14,7 +14,7 @@ extern "C" BYTE DAT_007679ec;           // bit 0: it's made
 extern "C" void FUN_004644b0();
 
 extern "C" void __stdcall FUN_006ffcf0(Type_006fe590 *elements, int count); // strings made
-extern "C" void *__cdecl FUN_0071eb10(void *to, const void *from, size_t size); // memmove
+extern "C" void *__cdecl FUN_0071eb10(void *to, const void *from, unsigned size); // memmove
 
 // A text of the language's, by its key: whether there is one
 extern "C" int __stdcall FUN_006ee020(LSType_00715ff0 *out, const char *key);
@@ -49,7 +49,7 @@ static __forceinline __int64 value_of(const char *file)
 template <class S>
 static __forceinline void set(S &element, const S &string)
 {
-    S::Buffer *old = element.field_0;
+    typename S::Buffer *old = element.field_0;
     if (old) {
         old->less();
         if (old->unused())

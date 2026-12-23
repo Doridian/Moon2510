@@ -19,6 +19,7 @@
 #include "names.h"
 #include "playerdir.h"
 #include "arrays.h"
+#include "port.h"
 
 extern "C" HINSTANCE DAT_00a6a104;      // the game's module
 extern "C" const char DAT_00759e7c[];   // ""
@@ -113,18 +114,19 @@ static __forceinline void in_directory(Type_006fe590 *out, unsigned id, const ch
 extern "C" Type_006fe590 *__cdecl FUN_00462c40(Type_006fe590 *out, unsigned id,
                                                const char *format, ...)
 {
+    TAKE_ARGUMENTS(format)
     char text[256];
     Type_006fe590 directory;
     Type_006fe590 name;
     const char *form = format;
     load(&directory, id & 0xffffff00, text);
     if (form && *form) {
-        FUN_006f5e50(out, directory.field_0->field_c, form, (va_list)(&format + 1));
+        FUN_006f5e50(out, directory.field_0->field_c, form, ARGUMENTS_AFTER(format));
         directory.release();
         return out;
     }
     load(&name, id, text);
-    FUN_006f5e50(out, directory.field_0->field_c, name.field_0->field_c, (va_list)(&format + 1));
+    FUN_006f5e50(out, directory.field_0->field_c, name.field_0->field_c, ARGUMENTS_AFTER(format));
     drop(name);
     directory.release();
     return out;
@@ -134,8 +136,9 @@ extern "C" Type_006fe590 *__cdecl FUN_00462c40(Type_006fe590 *out, unsigned id,
 // reference is given up while its id is still pointed at
 extern "C" const GUID *__cdecl FUN_00465e80(unsigned id, const char *format, ...)
 {
+    TAKE_ARGUMENTS(format)
     Type_006fe590 name;
-    in_directory(&name, id, format, (va_list)(&format + 1));
+    in_directory(&name, id, format, ARGUMENTS_AFTER(format));
     const GUID *found;
     Type_006f67d0 entry;
     const char *text = name.field_0->field_c;
@@ -162,8 +165,9 @@ extern "C" const GUID *__cdecl FUN_00465e80(unsigned id, const char *format, ...
 // What the index has for such a name (0x6f77c0), 0 when there's none
 extern "C" __int64 __cdecl FUN_00466910(unsigned id, const char *format, ...)
 {
+    TAKE_ARGUMENTS(format)
     Type_006fe590 name;
-    in_directory(&name, id, format, (va_list)(&format + 1));
+    in_directory(&name, id, format, ARGUMENTS_AFTER(format));
     __int64 found = DAT_00759f58.FUN_006f77c0(name.field_0->field_c);
     name.release();
     return found;
@@ -1004,7 +1008,7 @@ extern "C" BYTE DAT_0076795c;           // bit 0: DAT_00767958 is made
 template <class Text>
 static __forceinline void share(Text &string, const Text *other)
 {
-    Text::Buffer *old = string.field_0;
+    typename Text::Buffer *old = string.field_0;
     if (old) {
         old->field_0--;
         if (!*(volatile unsigned *)&old->field_0)
