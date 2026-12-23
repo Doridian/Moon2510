@@ -185,6 +185,34 @@
 004e81f0	[ecx+228]	1,2,3	how many items it shows
 004e81f0	[ecx+234]	1,2,3,5	how many items there are
 004e81f0	[ecx+238]	0,1,2	the first item shown
+0070c410	[ecx+4]	3,2,1	a stream open for writing: the copy is behind these
+0070c410	[ecx+8]	0	no error yet
+0070c410	[ecx+14]	1000	its buffer's size, more than any count
+0070c410	[ecx+18]	0,10	what it holds
+0070c410	arg1	0,1,2,4,8	a count of bytes
+0056a240	run	00736570	memmove: the queue's shifted by it
+0056a240	arg0	1,2,3,4	a tile to come to, in a small level
+0056a240	arg1	1,2,3,4
+0056a240	arg2	1,2,3
+0056a240	arg3	1,2,3
+0056a240	[[00788c30]+8]	0,1	the level's edges
+0056a240	[[00788c30]+c]	0,1
+0056a240	[[00788c30]+10]	3,4,5
+0056a240	[[00788c30]+14]	3,4,5
+00560f40	0070f610>out arg0	0	the name it makes: always written, let go of after
+005625a0	0070f610>out arg0	0	the name it makes: always written, let go of after
+00586510	00585370>out arg3	0,1,40,ff	the point it finds
+00586510	00585370>out arg4	0,1,40,ff
+00581020	0057a7d0>out arg0+4	0,1	its middle's layer
+0057f0c0	00585370>out arg3	0,1,40,ff	the point it finds
+0057f0c0	00585370>out arg4	0,1,40,ff
+00586510	[[arg0+0]+0]()	4c00101,1c00101,10c00101,10c00101,20c00101,101	what kind of vehicle it is
+00586510	[ecx+1c8]	0
+00586510	[[[ecx+44]+8]+4c]	2,2,2,2,0	the computer plays it
+00586510	[ecx+38]	1,1,2	the orders
+00586510	[[ecx+34]+0]	@arg1	the first is this one
+00586510	[[[[004cbfe0()+0]+4]+*]+2f0]	@[[ecx+34]+14]	the building it names
+00586510	[[[[004cbfe0()+0]+4]+*]+fc]	9,1f,20,1
 004c3820	[[[[ecx+f4]+8]+88]+*]	0,0,0,0,0,0,0,1	a slot of the script it has or not
 004d46b0	[ecx+154]	0,1,2	how many tips it closes
 004d46b0	[ecx+168]	0,1
@@ -372,6 +400,24 @@
 00435500	[[00715f20().out0+0]+8]	3,4,0	
 00435500	[[00715f20().out0+0]+c]	20002a,2a0020,410020	
 00435500	[[00715f20().out0+0]+10]	420041	
+00650270	00562ff0>arg1+2c	1,5,9,d,0	a starting point: whether it's set, and its race
+00650270	00562ff0>arg1+34	1,5,9,d,0	a starting point: whether it's set, and its race
+00650270	00562ff0>arg1+3c	1,5,9,d,0	a starting point: whether it's set, and its race
+00650270	00562ff0>arg1+44	1,5,9,d,0	a starting point: whether it's set, and its race
+00650270	00562ff0>arg1+4c	1,5,9,d,0	a starting point: whether it's set, and its race
+00650270	00562ff0>arg1+9c	1,5,9,d,0	a starting point: whether it's set, and its race
+0066f400	[arg0+4]	1	a stream open for reading
+0066f400	[arg0+8]	0	and good
+0066a240	arg0	900000	a text, over statics
+0066a240	arg1	8,14,28,64	the width
+0066a240	arg2	0,1	
+0066a240	arg3	980000	a font, over statics: it's more than the tool's objects have
+0066a240	[0090*]	0,620061,610020,6e005c,5c005c,20003a,61003c,3c003c,3e0061,3e003c,61003e,200061,3a0061	letters, spaces, new lines, colons and marks, two a cell
+0066a240	[0098*]	5050505,3030303,8080808	the characters' widths
+0066a240	006785d0()	8,18,40,80	how wide it is
+00656040	00496160>arg0+8	0,1,2,3	how many files there are
+0065b9e0	arg0	1,2,4,8,10,20,40,80	the message
+0065b9e0	00496160>arg0+8	0,1,2,3	how many files there are
 0050bd60	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
 0050bd60	00497830>arg1+0	980000	a look has that state
 0050bd60	[98000c]	990000	its pieces
@@ -408,24 +454,6 @@
 0053a530	[ecx+24]	2,2,4,6,8,a,1,3,5,7,9,b	how far the order's come
 0053a530	[ecx+8]	0,1,2,3,4,5,6,7,8,8,8,9	which kind it is
 0053a530	[ecx+9]	3,3,3,1,2	the layers
-00650270	00562ff0>arg1+2c	1,5,9,d,0	a starting point: whether it's set, and its race
-00650270	00562ff0>arg1+34	1,5,9,d,0	a starting point: whether it's set, and its race
-00650270	00562ff0>arg1+3c	1,5,9,d,0	a starting point: whether it's set, and its race
-00650270	00562ff0>arg1+44	1,5,9,d,0	a starting point: whether it's set, and its race
-00650270	00562ff0>arg1+4c	1,5,9,d,0	a starting point: whether it's set, and its race
-00650270	00562ff0>arg1+9c	1,5,9,d,0	a starting point: whether it's set, and its race
-0066f400	[arg0+4]	1	a stream open for reading
-0066f400	[arg0+8]	0	and good
-0066a240	arg0	900000	a text, over statics
-0066a240	arg1	8,14,28,64	the width
-0066a240	arg2	0,1	
-0066a240	arg3	980000	a font, over statics: it's more than the tool's objects have
-0066a240	[0090*]	0,620061,610020,6e005c,5c005c,20003a,61003c,3c003c,3e0061,3e003c,61003e,200061,3a0061	letters, spaces, new lines, colons and marks, two a cell
-0066a240	[0098*]	5050505,3030303,8080808	the characters' widths
-0066a240	006785d0()	8,18,40,80	how wide it is
-00656040	00496160>arg0+8	0,1,2,3	how many files there are
-0065b9e0	arg0	1,2,4,8,10,20,40,80	the message
-0065b9e0	00496160>arg0+8	0,1,2,3	how many files there are
 0050fa60	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
 0050fa60	00497830>arg1+0	980000	a look has that state
 0050fa60	[98000c]	990000	its pieces
@@ -539,11 +567,6 @@
 0052b360	[ecx+20]()	0	found
 0052b360	0047c510()	1,2,3	the sort
 0052bbb0	[[[[[00788c40]+*]+*]+18]+64]	20000,30000	a shield's group
-0070c410	[ecx+4]	3,2,1	a stream open for writing: the copy is behind these
-0070c410	[ecx+8]	0	no error yet
-0070c410	[ecx+14]	1000	its buffer's size, more than any count
-0070c410	[ecx+18]	0,10	what it holds
-0070c410	arg1	0,1,2,4,8	a count of bytes
 005409d0	[0045ad90()+4]	50003,40000,30000,40000	its kind
 005409d0	[arg1+c]	20,24,28,29,2c,7,8,9,1d,2f,31,33,2	the command
 005409d0	[ecx+90]	1,1,0	every unit's shown
@@ -626,9 +649,6 @@
 0055f5a0	arg3	0,0,10,40	
 0055f5a0	[00788bc4]	0,1400,2000,3000,3800	the time of day
 0055f5a0	00564b90()	1,1,0	the tile set is read
-00560f40	0070f610>out arg0	0	the name it makes: always written, let go of after
-005625a0	0070f610>out arg0	0	the name it makes: always written, let go of after
-0056a240	run	00736570	memmove: the queue's shifted by it
 00717170	[arg0+0]	332e3525,20642a25,20636c25,2e383025	formats with every kind of item
 00717170	[arg0+4]	2d252073,25206325,20636825,25206533	formats with every kind of item
 00717170	[arg0+8]	20646c38,70252066,20736c25,20734c2b	formats with every kind of item
@@ -642,14 +662,6 @@
 00716140	[arg0+10]	6c0038,200070,34002e,250020	formats with every kind of item
 00716140	[arg0+14]	64,6e0025,64,65	formats with every kind of item
 00716140	[arg0+18]	0,0,0,0	formats with every kind of item
-0056a240	arg0	1,2,3,4	a tile to come to, in a small level
-0056a240	arg1	1,2,3,4
-0056a240	arg2	1,2,3
-0056a240	arg3	1,2,3
-0056a240	[[00788c30]+8]	0,1	the level's edges
-0056a240	[[00788c30]+c]	0,1
-0056a240	[[00788c30]+10]	3,4,5
-0056a240	[[00788c30]+14]	3,4,5
 00560f40	0070f610>arg0	0	the name it makes: always written, let go of after
 005625a0	0070f610>arg0	0	the name it makes: always written, let go of after
 00586510	00585370>arg3	0,1,40,ff	the point it finds
@@ -657,15 +669,3 @@
 00581020	0057a7d0>arg0+4	0,1	its middle's layer
 0057f0c0	00585370>arg3	0,1,40,ff	the point it finds
 0057f0c0	00585370>arg4	0,1,40,ff
-0057f0c0	00585370>out arg3	0,1,40,ff	the point it finds
-0057f0c0	00585370>out arg4	0,1,40,ff
-00581020	0057a7d0>out arg0+4	0,1	its middle's layer
-00586510	00585370>out arg3	0,1,40,ff	the point it finds
-00586510	00585370>out arg4	0,1,40,ff
-00586510	[[arg0+0]+0]()	4c00101,1c00101,10c00101,10c00101,20c00101,101	what kind of vehicle it is
-00586510	[ecx+1c8]	0
-00586510	[[[ecx+44]+8]+4c]	2,2,2,2,0	the computer plays it
-00586510	[ecx+38]	1,1,2	the orders
-00586510	[[ecx+34]+0]	@arg1	the first is this one
-00586510	[[[[004cbfe0()+0]+4]+*]+2f0]	@[[ecx+34]+14]	the building it names
-00586510	[[[[004cbfe0()+0]+4]+*]+fc]	9,1f,20,1
