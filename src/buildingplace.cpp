@@ -410,7 +410,7 @@ void Class_0072c744::FUN_0041df00(int x, int y, int direction)
             base->FUN_0054b6f0(FUN_00477df0());
             Type_004127b0 position((WORD)x, (WORD)y, field_24.layer());
             field_134->FUN_0054b720_s322(building, &position, direction << 6, 1, 0);
-            BYTE facing = LS_0041e5c0(x, y, field_134->values()->field_134);
+            BYTE facing = FUN_0041e210(x, y, field_134->values()->field_134);
             field_134->FUN_0049bd80(position.field_0, position.field_2, position.field_4, facing, 1);
         } else {
             hold(field_134, building);
@@ -439,7 +439,7 @@ static __forceinline int facing_from(int x, int y, int other_x, int other_y, int
 
 // The direction to give one on a tile, so that the first of its sides that
 // joins is to this or to one it carries; 0 beside neither
-int Class_0072c744::LS_0041e5c0(int x, int y, Type_0042b000 sides)
+int Class_0072c744::FUN_0041e210(int x, int y, Type_0042b000 sides)
 {
     if (sides.bits_0 & 2)
         return 0;

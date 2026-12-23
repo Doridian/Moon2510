@@ -262,6 +262,8 @@
 0065bf60	0066dae0	func	yes	its place in FUN_0065bf40, which matches
 0065c070	0066dbf0	func	yes	puts the pairs of the same vtables back, and between the same neighbours
 0065dcc0	0066ee90	func	yes	called by the pair of its only caller, with the same globals in the same order; 0066f130 is called after it and uses the same ones
+0065de70	0066f400	func	yes	the font made from a file: 0066e190 calls it on the font as 0065c660 does
+0065e790	0066f400	func	no	0065de70 is its pair
 0065e970	00670980	func	yes	draws a character of a font; three more arguments
 0065ee70	00670cf0	func	yes	slot 0 in both, the deleting destructor; 00670d20 is the destructor, which the first has inside it
 00665b70	006788a0	func	yes	text.cpp: the lines; called by 006785d0

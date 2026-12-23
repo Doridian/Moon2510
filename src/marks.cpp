@@ -19,6 +19,8 @@
 #include "spans.h"
 #include "arrays.h"
 #include "marks.h"
+#include "mesh.h"
+#include "points.h"
 #include "serial.h"
 
 // The null objects the game stores in a slot it clears: 0, in .rdata
@@ -1969,4 +1971,955 @@ void Type_005381f0::LS_005398b0(Class_0073a940 *level)
         }
         i++;
     }
+}
+
+// --- the footprint of a building --------------------------------------------
+
+void Type_005381f0::FUN_0053ca20(const RECT *edges, Class_00730aec *building,
+                                 const Type_004127b0 *tile, int direction, int how, int on)
+{
+    if (!building)
+        return;
+    DWORD print = building->field_14->field_1ac[direction];
+    int cells = print & 0xffff;
+    int corner_x = print >> 30;
+    int corner_y = print >> 28 & 3;
+    int left, right, top, bottom;
+    if (tile->field_0 - edges->left < corner_x)
+        left = edges->left - tile->field_0 + corner_x;
+    else
+        left = 0;
+    if (tile->field_0 - corner_x + 4 > edges->right)
+        right = edges->right - tile->field_0 + corner_x;
+    else
+        right = 4;
+    if (tile->field_2 - edges->top < corner_y)
+        top = edges->top - tile->field_2 + corner_y;
+    else
+        top = 0;
+    if (tile->field_2 - corner_y + 4 > edges->bottom)
+        bottom = edges->bottom - tile->field_2 + corner_y;
+    else
+        bottom = 4;
+    int mark;
+    if (on) {
+        if (how == 0)
+            mark = 6;
+        else if (how == 1)
+            mark = 7;
+        else if (how == 2)
+            mark = 8;
+        else
+            mark = how == 3 ? 9 : 6;
+    } else
+        mark = 0;
+    int row, column;
+    for (row = top; row < bottom; row++)
+        for (column = left; column < right; column++)
+            if (cells & 1 << (15 - row * 4 - column))
+                set_mark(tile->field_0 - corner_x + column, tile->field_2 - corner_y + row,
+                         tile->field_4, mark);
+    // The two tiles 0x429e00 gives
+    int first_x, first_y, second_x, second_y;
+    ((Class_0072c744 *)building)->FUN_00429e00(tile->field_0, tile->field_2, direction << 6,
+                                               &first_x, &first_y, &second_x, &second_y);
+    int way = on ? 10 : 0;
+    if (first_x != -1 && first_x >= edges->left && first_x < edges->right && first_y >= edges->top
+        && first_y < edges->bottom)
+        set_mark(first_x, first_y, tile->field_4, way);
+    if (second_x != -1 && second_x >= edges->left && second_x < edges->right
+        && second_y >= edges->top && second_y < edges->bottom)
+        set_mark(second_x, second_y, tile->field_4, way);
+    // An arrow before the middle of its front
+    int x = 0, y = 0;
+    int any = 0;
+    int low = 5;
+    int high = -1;
+#define FRONT_CELL(along)                                                                   \
+    if (cells & 1 << (15 - row * 4 - column)) {                                             \
+        if (along < low)                                                                    \
+            low = along;                                                                    \
+        if (along > high)                                                                   \
+            high = along;                                                                   \
+        any = 1;                                                                            \
+    }
+    switch (direction) {
+    case 0:
+        mark = 11;
+        for (row = top; row < bottom; row++) {
+            for (column = left; column < right; column++)
+                FRONT_CELL(column)
+            if (any) {
+                y = row;
+                switch (high - low) {
+                case 0:
+                case 1:
+                    x = low;
+                    break;
+                case 2:
+                case 3:
+                    x = low + 1;
+                    break;
+                default:
+                    x = 0;
+                }
+                break;
+            }
+        }
+        y--;
+        break;
+    case 1:
+        mark = 12;
+        for (column = right - 1; column >= left; column--) {
+            for (row = top; row < bottom; row++)
+                FRONT_CELL(row)
+            if (any) {
+                x = column;
+                switch (high - low) {
+                case 0:
+                case 1:
+                    y = low;
+                    break;
+                case 2:
+                case 3:
+                    y = low + 1;
+                    break;
+                default:
+                    y = 0;
+                }
+                break;
+            }
+        }
+        x++;
+        break;
+    case 2:
+        mark = 13;
+        for (row = bottom - 1; row >= top; row--) {
+            for (column = left; column < right; column++)
+                FRONT_CELL(column)
+            if (any) {
+                y = row;
+                switch (high - low) {
+                case 0:
+                case 1:
+                    x = high;
+                    break;
+                case 2:
+                case 3:
+                    x = high - 1;
+                    break;
+                default:
+                    x = 0;
+                }
+                break;
+            }
+        }
+        y++;
+        break;
+    case 3:
+        mark = 14;
+        for (column = left; column < right; column++) {
+            for (row = top; row < bottom; row++)
+                FRONT_CELL(row)
+            if (any) {
+                x = column;
+                switch (high - low) {
+                case 0:
+                case 1:
+                    y = high;
+                    break;
+                case 2:
+                case 3:
+                    y = high - 1;
+                    break;
+                default:
+                    y = 0;
+                }
+                break;
+            }
+        }
+        x--;
+        break;
+    default:
+        mark = 11;
+        y = 0;
+        break;
+    }
+    x += tile->field_0 - corner_x;
+    y += tile->field_2 - corner_y;
+    if (first_x != -1 && x == first_x && y == first_y
+        || second_x != -1 && x == second_x && y == second_y) {
+        switch (direction) {
+        case 0:
+            y--;
+            break;
+        case 1:
+            x++;
+            break;
+        case 2:
+            y++;
+            break;
+        case 3:
+            x--;
+            break;
+        }
+    }
+    if (x >= edges->left && x < edges->right && y >= edges->top && y < edges->bottom)
+        set_mark(x, y, tile->field_4, on ? mark : 0);
+}
+
+void Type_005381f0::FUN_0053c770(RECT edges, int border, const Type_004127b0 *from,
+                                 const Type_004127b0 *to, int layer, const Type_004127b0 *tile,
+                                 int side, int a, int kinds, int other, int mark, int on)
+{
+    Type_004127b0 end(0, 0, 0);
+    Type_004127b0 first(0, 0, 0);
+    Type_004127b0 last(0, 0, 0);
+    switch (side) {
+    case 0:
+        end.field_0 = to->field_0;
+        end.field_2 = tile->field_2;
+        first.field_0 = from->field_0;
+        first.field_2 = tile->field_2 + 1;
+        last = *to;
+        break;
+    case 1:
+        end.field_0 = to->field_0;
+        end.field_2 = tile->field_2;
+        first = *from;
+        last.field_0 = to->field_0;
+        last.field_2 = tile->field_2 - 1;
+        break;
+    case 2:
+        end.field_0 = from->field_0;
+        end.field_2 = tile->field_2;
+        first.field_0 = from->field_0;
+        first.field_2 = tile->field_2 + 1;
+        last = *to;
+        break;
+    case 3:
+        end.field_0 = from->field_0;
+        end.field_2 = tile->field_2;
+        first = *from;
+        last.field_0 = to->field_0;
+        last.field_2 = tile->field_2 - 1;
+        break;
+    case 4:
+        end.field_0 = tile->field_0;
+        end.field_2 = to->field_2;
+        first.field_0 = tile->field_0 + 1;
+        first.field_2 = from->field_2;
+        last = *to;
+        break;
+    case 5:
+        end.field_0 = tile->field_0;
+        end.field_2 = to->field_2;
+        first = *from;
+        last.field_0 = tile->field_0 - 1;
+        last.field_2 = to->field_2;
+        break;
+    case 6:
+        end.field_0 = tile->field_0;
+        end.field_2 = from->field_2;
+        first.field_0 = tile->field_0 + 1;
+        first.field_2 = from->field_2;
+        last = *to;
+        break;
+    case 7:
+        end.field_0 = tile->field_0;
+        end.field_2 = from->field_2;
+        first = *from;
+        last.field_0 = tile->field_0 - 1;
+        last.field_2 = to->field_2;
+        break;
+    default:
+        return;
+    }
+    FUN_0053c430(edges, border, tile, &end, layer, a, kinds, other, mark, on);
+    if (first.field_0 <= last.field_0 && first.field_2 <= last.field_2)
+        FUN_0053c430(edges, border, &first, &last, layer, a, kinds, other, mark, on);
+}
+
+// --- an order's place, tile by tile -----------------------------------------
+
+// A tile put in one of its fields
+static __forceinline void put_tile(Type_004127b0 &tile, int x, int y, int layer)
+{
+    tile.field_0 = x;
+    tile.field_2 = y;
+    tile.field_4 = layer;
+}
+
+static __forceinline int is_tile(const Type_004127b0 &tile, int x, int y, int layer)
+{
+    return x == tile.field_0 && y == tile.field_2 && layer == tile.field_4;
+}
+
+int Type_005381f0::FUN_0053ae20(int x, int y, int layer)
+{
+    switch (field_24) {
+    case 1:
+        switch (field_8) {
+        case 0:
+            if (field_c) {
+                set_mark(field_3c.field_0, field_3c.field_2, field_3c.field_4, 0);
+                mark_all(1);
+            }
+            break;
+        case 8:
+        case 9:
+            if (DRAWS_WATER)
+                FUN_005439c0(&field_60, field_3c.field_4, field_58, 0);
+            if (!field_48)
+                return 0;
+            if (field_8 == 8) {
+                mark_building(0);
+                mark_all(1);
+            } else {
+                FUN_0053d0b0(&field_3c, field_48, 0);
+                show();
+            }
+            clear(field_54, DAT_0073675c);
+            clear(field_5c, DAT_0073675c);
+            break;
+        default:
+            return 1;
+        }
+        field_24 = 0;
+        return 1;
+    case 2:
+        put_tile(field_3c, x, y, layer);
+        field_24 = 3;
+        return 0;
+    case 3:
+        switch (field_8) {
+        case 1:
+        case 2:
+            FUN_0053bd80(&field_28, field_3c.field_4, field_18, field_1c, 0);
+            mark_all(1);
+            break;
+        case 7:
+            mark_between(0);
+            show();
+            break;
+        }
+        field_24 = 0;
+        return 1;
+    case 4:
+        FUN_0053d270(0);
+        put_tile(field_3c, x, y, layer);
+        field_24 = 5;
+        return 0;
+    case 5:
+        FUN_0053c190(&field_28, field_3c.field_4, 0);
+        show();
+        field_24 = 0;
+        return 1;
+    case 6:
+        FUN_0053d270(0);
+        put_tile(field_3c, x, y, layer);
+        field_24 = 7;
+        return 0;
+    case 7:
+        FUN_0053c190(&field_28, field_3c.field_4, 0);
+        show();
+        field_24 = 0;
+        return 1;
+    case 8:
+        put_tile(field_3c, x, y, layer);
+        field_24 = 9;
+        return 0;
+    case 9:
+        FUN_0053c300(&field_28, field_3c.field_4, 0);
+        show();
+        field_24 = 0;
+        return 1;
+    case 10:
+        put_tile(field_3c, x, y, layer);
+        field_24 = 11;
+        return 0;
+    case 11:
+        FUN_0053c300(&field_28, field_3c.field_4, 0);
+        show();
+        field_24 = 0;
+        return 1;
+    }
+    return 1;
+}
+
+extern "C" int FUN_0040b030();          // whether the game is paused
+
+// Whether the part shown hasn't seen a tile (it's its player's bit, set)
+#define UNSEEN(x, y, layer)                                                                 \
+    (DAT_00767f70[layer][(y) >> 2][(x) >> 2] & field_20->field_8->field_30)
+#define UNSEEN_TILE(tile) UNSEEN((tile).field_0, (tile).field_2, (tile).field_4)
+
+// While the game is paused what the camera shows may have changed: the
+// places a bridge can begin at marked again
+#define SHOW_AGAIN                                                                          \
+    if (FUN_0040b030()) {                                                                   \
+        Inline_006ffa90 shown;                                                              \
+        DAT_00767a68->FUN_00481360(&shown);                                                 \
+        if (!same(shown, field_60)) {                                                       \
+            FUN_0053d270(0);                                                                \
+            show();                                                                         \
+            field_60 = shown;                                                               \
+            FUN_0053d270(1);                                                                \
+        }                                                                                   \
+    }
+
+int Type_005381f0::FUN_00539a20(int x, int y, int layer, int keys, int a, int b)
+{
+    if (!a) {
+        switch (field_24) {
+        case 0:
+        case 1:
+        case 2:
+            if (is_tile(field_3c, x, y, layer))
+                return field_48;
+            break;
+        case 3:
+            if (is_tile(field_42, x, y, layer))
+                return field_48;
+            break;
+        case 4:
+        case 6:
+        case 8:
+        case 10:
+            if (is_tile(field_3c, x, y, layer))
+                return field_48;
+            break;
+        case 5:
+        case 7:
+        case 9:
+        case 11:
+            if (is_tile(field_42, x, y, layer))
+                return field_48;
+            break;
+        default:
+            return 1;
+        }
+    }
+    switch (field_8) {
+    case 0:
+        if (field_c) {
+            set_mark(field_3c.field_0, field_3c.field_2, field_3c.field_4, 0);
+            show();
+        }
+        put_tile(field_3c, x, y, layer);
+        if (field_c)
+            set_mark(field_3c.field_0, field_3c.field_2, field_3c.field_4, field_c);
+        if (UNSEEN_TILE(field_3c))
+            field_48 = 0;
+        else
+            field_48 = 1;
+        return field_48;
+    case 1:
+    case 2:
+        if (field_24 == 2) {
+            put_tile(field_3c, x, y, layer);
+            if (!UNSEEN_TILE(field_3c) && fits(field_9, layer)
+                && (!(field_14 & 0x20)
+                    || field_20->LS_004d1090(field_3c.field_0, field_3c.field_2, field_3c.field_4)))
+                field_48 = 1;
+            else
+                field_48 = 0;
+            return field_48;
+        }
+        FUN_0053bd80(&field_28, field_3c.field_4, field_18, field_1c, 0);
+        show();
+        put_tile(field_42, x, y, layer);
+        FUN_00411ea0(by_value(field_3c), by_value(field_42), field_8 == 1 ? 1 : 2, &field_28);
+        {
+            int border = field_20->FUN_004c82b0()->field_34;
+            const RECT *edges = &field_20->FUN_004c82b0()->field_8;
+            FUN_0053bad0(*edges, border, &field_28, field_3c.field_4, field_10, field_14);
+        }
+        if (!fits(field_9, layer)) {
+            field_48 = 0;
+            return field_48;
+        }
+        FUN_0053bd80(&field_28, field_3c.field_4, field_18, field_1c, 1);
+        if (UNSEEN_TILE(field_42))
+            field_48 = 0;
+        else
+            field_48 = 1;
+        return field_48;
+    case 3:
+        if (field_24 == 4) {
+            SHOW_AGAIN
+            put_tile(field_3c, x, y, layer);
+            if (UNSEEN_TILE(field_3c))
+                field_48 = 0;
+            else
+                field_48 = FUN_004402b0(field_3c.field_0, field_3c.field_2, field_3c.field_4);
+            return field_48;
+        } else {
+            FUN_0053c190(&field_28, field_3c.field_4, 0);
+            mark_all(1);
+            put_tile(field_42, x, y, layer);
+            int height;
+            field_48 = FUN_00440820(by_value(field_3c), by_value(field_42), &field_28, &height);
+            if (UNSEEN_TILE(field_42))
+                field_48 = 0;
+            if (!fits(field_9, layer))
+                return 0;
+            FUN_0053c190(&field_28, field_3c.field_4, 1);
+            return field_48;
+        }
+    case 4:
+        if (field_24 == 6) {
+            SHOW_AGAIN
+            put_tile(field_3c, x, y, layer);
+            if (UNSEEN_TILE(field_3c))
+                field_48 = 0;
+            else
+                field_48 = FUN_004403e0(field_3c.field_0, field_3c.field_2, field_3c.field_4);
+            return field_48;
+        } else {
+            FUN_0053c190(&field_28, field_3c.field_4, 0);
+            mark_all(1);
+            put_tile(field_42, x, y, layer);
+            int height;
+            field_48 = FUN_00441370(by_value(field_3c), by_value(field_42), &field_28, &height);
+            if (UNSEEN_TILE(field_42))
+                field_48 = 0;
+            if (!fits(field_9, layer))
+                return 0;
+            FUN_0053c190(&field_28, field_3c.field_4, 1);
+            return field_48;
+        }
+    case 5:
+        if (field_24 == 8) {
+            put_tile(field_3c, x, y, layer);
+            field_48 = FUN_00443ce0(field_3c.field_0, field_3c.field_2, field_3c.field_4);
+            if (field_48 && UNSEEN(field_3c.field_0, field_3c.field_2, field_3c.field_4)
+                && UNSEEN(field_3c.field_0 - 1, field_3c.field_2, field_3c.field_4)
+                && UNSEEN(field_3c.field_0 + 1, field_3c.field_2, field_3c.field_4)
+                && UNSEEN(field_3c.field_0, field_3c.field_2 + 1, field_3c.field_4))
+                field_48 = 0;
+            return field_48;
+        }
+        FUN_0053c300(&field_28, field_3c.field_4, 0);
+        mark_all(1);
+        put_tile(field_42, x, y, layer);
+        field_48 = FUN_00443d40(by_value(field_3c), by_value(field_42), &field_28);
+        if (!fits(field_9, layer))
+            return 0;
+        FUN_0053c300(&field_28, field_3c.field_4, 1);
+        return field_48;
+    case 6:
+        if (field_24 == 10) {
+            put_tile(field_3c, x, y, layer);
+            field_48 = FUN_00443ce0(field_3c.field_0, field_3c.field_2, field_3c.field_4);
+            if (field_48 && UNSEEN(field_3c.field_0, field_3c.field_2, field_3c.field_4)
+                && UNSEEN(field_3c.field_0 - 1, field_3c.field_2, field_3c.field_4)
+                && UNSEEN(field_3c.field_0 + 1, field_3c.field_2, field_3c.field_4)
+                && UNSEEN(field_3c.field_0, field_3c.field_2 + 1, field_3c.field_4))
+                field_48 = 0;
+            return field_48;
+        }
+        FUN_0053c300(&field_28, field_3c.field_4, 0);
+        mark_all(1);
+        put_tile(field_42, x, y, layer);
+        field_48 = FUN_00444080(by_value(field_3c), by_value(field_42), &field_28);
+        if (!fits(field_9, layer))
+            return 0;
+        FUN_0053c300(&field_28, field_3c.field_4, 1);
+        return field_48;
+    case 7:
+        if (field_24 == 2) {
+            put_tile(field_3c, x, y, layer);
+            if (!UNSEEN_TILE(field_3c) && fits(field_9, layer))
+                field_48 = 1;
+            else
+                field_48 = 0;
+            return field_48;
+        }
+        mark_between(0);
+        show();
+        put_tile(field_42, x, y, layer);
+        if (!fits(field_9, layer)) {
+            field_48 = 0;
+            return field_48;
+        }
+        mark_between(1);
+        if (UNSEEN_TILE(field_42))
+            field_48 = 0;
+        else
+            field_48 = 1;
+        return field_48;
+    case 8:
+        if (!field_54)
+            return 0;
+        mark_building(0);
+        show();
+        if (DRAWS_WATER)
+            FUN_005439c0(&field_60, field_3c.field_4, field_58, 1);
+        put_tile(field_3c, x, y, layer);
+        if (UNSEEN_TILE(field_3c))
+            field_48 = 0;
+        else {
+            // Asked for a player who isn't the one shown: its for the time
+            Class_00733b90 *part = 0;
+            if (b != -1 && DAT_00767a6c[b] && DAT_00767a6c[b]->FUN_0046ded0(0)) {
+                part = field_54->FUN_00477690();
+                field_54->FUN_004776b0(DAT_00767a6c[b]->FUN_0046ded0(0));
+            }
+            int kind = ((Type_00417cb0 *)field_54->field_10)->field_7c;
+            if (kind == 0x16 || kind == 0x17 || kind == 0x14 || kind == 0x15)
+                field_48 = ((Class_0072c744 *)field_54)->FUN_00429c40(&field_3c);
+            else if (b == -1 && field_20->field_8->field_2c != 3) {
+                // Whether one of the builders selected can come to it
+                Class_0072bcd4 **selected = (Class_0072bcd4 **)DAT_00767a68->FUN_0047edc0();
+                Class_00730aec *builder = 0;
+                int i = -1;
+                while (List<Inline>::next_live(*selected, i)) {
+                    Class_00730aec *object = (Class_00730aec *)(*selected)->field_4[i];
+                    if ((object->FUN_00404110() & 0x2c00101) == 0x2c00101
+                        && object->FUN_00477690()
+                        && DAT_00767a68->FUN_0047e0a0()->field_8->field_30
+                               == object->FUN_00477690()->field_8->field_30) {
+                        builder = object;
+                        break;
+                    }
+                }
+                if (builder) {
+                    ++builder->field_8;
+                    Type_004127b0 from;
+                    from.field_0 = builder->field_24.tile_x();
+                    from.field_2 = builder->field_24.tile_y();
+                    from.field_4 = builder->field_24.field_4 >> 13;
+                    field_48 = ((Class_0072c744 *)field_54)
+                                   ->FUN_00428630(&field_3c, field_58, 0, 1, &from);
+                    release(builder);
+                } else
+                    field_48 = ((Class_0072c744 *)field_54)->FUN_00428600(&field_3c, field_58, 0);
+            } else
+                field_48 = ((Class_0072c744 *)field_54)->FUN_00428600(&field_3c, field_58, 0);
+            if (part)
+                field_54->FUN_004776b0(part);
+        }
+        if (FUN_0040b030())
+            FUN_00543cf0(0);
+        if (!fits(field_9, layer))
+            return 0;
+        if (layer == 1 && ((Class_0072c744 *)field_54)->field_fc != 0x19)
+            return 0;
+        mark_building(1);
+        return field_48 != 0;
+    case 9:
+        if (!field_5c || !field_54)
+            return 0;
+        FUN_0053d0b0(&field_3c, field_48, 0);
+        mark_all(1);
+        put_tile(field_3c, x, y, layer);
+        if (UNSEEN_TILE(field_3c))
+            field_48 = 0;
+        else
+            field_48 = ((Class_0072c744 *)field_5c)
+                           ->FUN_0041e4c0((Class_0072c744 *)field_54, field_3c.field_0,
+                                          field_3c.field_2, field_3c.field_4, 0, 0);
+        if (!fits(field_9, layer))
+            return 0;
+        FUN_0053d0b0(&field_3c, field_48, 1);
+        return field_48 != 0;
+    }
+    return 0;
+}
+
+// --- how far the buildings reach, found -------------------------------------
+
+static __forceinline void put_reach(Type_00544a00 &to, Class_00730aec *building)
+{
+    const Type_00417cb0 *values = (const Type_00417cb0 *)building->field_10;
+    Type_004127b0 at(&building->field_24);
+    to.field_0.field_0 = at.field_0 >> 8;
+    to.field_0.field_2 = at.field_2 >> 8;
+    to.field_0.field_4 = 0;
+    to.field_8 = values->field_e8;
+    to.field_c = values->field_ec;
+}
+
+// Its fields alone: what lies between them stays as it was
+static __forceinline void copy_reach(Type_00544a00 &to, const Type_00544a00 &from)
+{
+    to.field_0.copy(from.field_0);
+    to.field_8 = from.field_8;
+    to.field_c = from.field_c;
+}
+
+static __forceinline void construct_elements(Type_00544a00 *elements, int count)
+{
+    memset((void *)elements, 0, count * sizeof *elements);
+    for (; count; count--, elements++)
+        new (&elements->field_0) Type_004127b0;
+}
+
+void Type_005381f0::FUN_0053de20()
+{
+    Type_00544a00 reach;
+    if (field_74.field_8 > 0)
+        field_74.field_8 = 0;
+    if (field_20->field_8->field_2c == 3)
+        return;
+    Class_0072bcd4 **sources = field_20->FUN_004c82d0();
+    int i = -1;
+    while (List<ByDeleting>::next_live(*sources, i)) {
+        Class_0072c744 *source = (Class_0072c744 *)(*sources)->field_4[i];
+        put_reach(reach, source);
+        int index = field_74.field_8;
+        field_74.FUN_00544a00(index + 1, -1, 1);
+        copy_reach(field_74.field_4[index], reach);
+        Class_0072bcd4 **supplied = &((Class_0072c744 *)(*sources)->field_4[i])->field_178;
+        int j = -1;
+        while (List<ByDestructor>::next_live(*supplied, j)) {
+            put_reach(reach, (Class_00730aec *)(*supplied)->field_4[j]);
+            index = field_74.field_8;
+            array_set_size(&field_74, index + 1);
+            copy_reach(field_74.field_4[index], reach);
+        }
+    }
+}
+
+// --- the orders found -------------------------------------------------------
+
+static __forceinline void construct_elements(Class_00736764 *elements, int count)
+{
+    memset((void *)elements, 0, count * sizeof *elements);
+    for (; count; count--, elements++)
+        if (elements)
+            elements->FUN_00537d20();
+}
+
+// MFC's RemoveAll
+static __forceinline void remove_all(Class_00736768 *marks)
+{
+    if (marks->field_8 > 0) {
+        destruct_elements(marks->field_4, marks->field_8);
+        marks->field_8 = 0;
+    }
+}
+
+static __forceinline void remove_all(Class_00730a68 *ordered)
+{
+    if (ordered->field_8 > 0) {
+        Type_0046b560 *gone = ordered->field_4;
+        for (int count = ordered->field_8; count; count--, gone++)
+            gone->FUN_0046b4e0(0);
+        ordered->field_8 = 0;
+    }
+}
+
+// One added at the end, and one put first
+static __forceinline void add(Class_00736768 *marks, const Class_00736760 *mark)
+{
+    int index = marks->field_8;
+    marks->FUN_00544640(index + 1, -1, 1);
+    marks->field_4[index].FUN_005377f0(mark);
+}
+
+static __forceinline void add(Class_0073678c *orders, const Class_00736764 *one)
+{
+    int index = orders->field_8;
+    orders->FUN_00544be0(index + 1, -1, 1);
+    orders->field_4[index].FUN_00537e60(one);
+}
+
+static __forceinline void put_first(Class_0073678c *orders, const Class_00736764 *one)
+{
+    int size = orders->field_8;
+    if (size <= 0)
+        orders->FUN_00544be0(1, -1, 1);
+    else {
+        orders->FUN_00544be0(size + 1, -1, 1);
+        destruct_elements(&orders->field_4[size], 1);
+        FUN_0071eb10(&orders->field_4[1], orders->field_4, size * sizeof *orders->field_4);
+        construct_elements(orders->field_4, 1);
+    }
+    orders->field_4[0].FUN_00537e60(one);
+}
+
+// An empty one on the stack, its destructor inline
+#define MADE_ORDERS(name)                                                                   \
+    int name##_room[sizeof(Class_00736764) / sizeof(int)];                                  \
+    Class_00736764 &name = *(Class_00736764 *)name##_room;                                  \
+    name.field_c = 0;                                                                       \
+    construct_array(&name.field_1c);                                                        \
+    set_vftable(&name, &Class_00736764::vftable);                                           \
+    name.field_8 = 0
+static __forceinline void destroy(Class_00736764 &orders)
+{
+    set_vftable(&orders, &Class_00736764::vftable);
+    orders.field_1c.FUN_005449b0();
+    let_go(orders.field_c);
+}
+
+static __forceinline int is_of_kind(Class_0073d150 *object, unsigned kind)
+{
+    return (object->FUN_00404110() & kind) == kind;
+}
+
+void Type_005381f0::FUN_0053ea40()
+{
+    BYTE changed = 0;
+    if (!field_8c)
+        return;
+    if (field_20->field_8->field_2c == 3
+        && (field_94.field_8 == 0 || field_94.field_4[0].field_4 != 0)) {
+        MADE_ORDERS(made);
+        put_first(&field_94, &made);
+        destroy(made);
+        FUN_0053f0b0(&field_94.field_4[0]);
+        changed = 1;
+    }
+    int count = field_94.field_8;
+    for (int n = 0; n < count;) {
+        Class_00736764 *orders = &field_94.field_4[n];
+        if ((orders->field_4 == 1 || orders->field_4 == 2)
+            && !(orders->field_c && orders->field_c->FUN_0049bd90_s295()
+                 && field_94.field_4[n].field_c->field_4 & 4
+                 && field_94.field_4[n].field_c->FUN_00477690()->FUN_004c82b0()
+                        == field_20->FUN_004c82b0())) {
+            mark_one(this, &field_94.field_4[n], 0);
+            field_94.remove_at(n);
+            count--;
+            changed |= 2;
+        } else
+            n++;
+    }
+    Class_0072bcd4 **selected = (Class_0072bcd4 **)DAT_00767a68->FUN_0047edc0();
+    int i = -1;
+    while (List<ByDestructor>::next_live(*selected, i)) {
+        Class_0072b6fc *object = (Class_0072b6fc *)(*selected)->field_4[i];
+        if (object->FUN_00477690()->field_8->field_30 != field_20->field_8->field_30)
+            continue;
+        if (!(is_of_kind(object, 0x2c00101) || is_of_kind(object, 0x8c00101)
+              || field_90 && (is_of_kind(object, 0xc00101) || is_of_kind(object, 0x20101))
+              || is_of_kind(object, 0x10101)
+                 && (((Class_0072c744 *)object)->FUN_0042ea00()
+                     || ((Class_0072c744 *)object)->field_fc == 8
+                     || ((Class_0072c744 *)object)->field_fc == 0x1d
+                     || ((Class_0072c744 *)object)->field_fc == 0x10
+                     || ((Class_0072c744 *)object)->field_fc == 0x19)))
+            continue;
+        int known = field_94.field_8;
+        int k;
+        for (k = 0; k < known; k++)
+            if (field_94.field_4[k].field_c == object)
+                break;
+        if (k == known) {
+            if (is_of_kind(object, 0x10101)) {
+                MADE_ORDERS(made);
+                add(&field_94, &made);
+                destroy(made);
+                FUN_00540ac0(object, &field_94.field_4[field_94.field_8 - 1]);
+            } else {
+                MADE_ORDERS(made);
+                add(&field_94, &made);
+                destroy(made);
+                FUN_0053f690(object, &field_94.field_4[field_94.field_8 - 1]);
+            }
+            changed |= 1;
+        }
+    }
+    FUN_005437a0(changed);
+}
+
+// The player's buildings ordered, those on their way after them
+extern "C" Class_00730a68 DAT_007814a0;
+extern "C" BYTE DAT_007814b4;           // bit 0 once it's made
+
+extern "C" void __cdecl FUN_0053f420()
+{
+    set_vftable(&DAT_007814a0, &Class_00730a88::vftable);
+    if (DAT_007814a0.field_4) {
+        Type_0046b560 *gone = DAT_007814a0.field_4;
+        for (int count = DAT_007814a0.field_8; count; count--, gone++)
+            gone->FUN_0046b4e0(0);
+        FUN_0071e2bc(DAT_007814a0.field_4);
+        DAT_007814a0.field_4 = 0;
+    }
+    set_vftable(&DAT_007814a0, &Class_0072b394::vftable);
+}
+
+static __forceinline void copy_ordered(Type_0046b560 *to, const Type_0046b560 *from, int count)
+{
+    while (count--)
+        (to++)->FUN_00474cd0(from++);
+}
+
+void Type_005381f0::FUN_0053f0b0(Class_00736764 *orders)
+{
+    orders->field_4 = 0;
+    orders->field_10 = -1;
+    orders->field_14 = -1;
+    orders->field_18 = 0;
+    clear(orders->field_c, DAT_0073675c);
+    remove_all(&orders->field_1c);
+    if (!(DAT_007814b4 & 1)) {
+        DAT_007814b4 |= 1;
+        construct_array(&DAT_007814a0);
+        atexit(FUN_0053f420);
+    }
+    remove_all(&DAT_007814a0);
+    const Class_00730a68 *from = &field_20->field_8->field_d8;
+    DAT_007814a0.FUN_00474350(from->field_8, -1, 1);
+    copy_ordered(DAT_007814a0.field_4, from->field_4, from->field_8);
+    from = &field_20->field_8->field_ec;
+    int waiting = DAT_007814a0.field_8;
+    DAT_007814a0.FUN_00474350(waiting + from->field_8, -1, 1);
+    copy_ordered(&DAT_007814a0.field_4[waiting], from->field_4, from->field_8);
+    field_a8 = DAT_007814a0.field_8;
+    int count = DAT_007814a0.field_8;
+    for (int i = 0; i < count; i++) {
+        const Type_0046b560 *ordered = &DAT_007814a0.field_4[i];
+        if (ordered->field_4 && ordered->field_8 == field_20) {
+            MADE_MARK(mark);
+            FUN_0053f480(&mark, ordered, waiting <= i);
+            add(&orders->field_1c, &mark);
+            mark.destroy();
+        }
+    }
+    remove_all(&DAT_007814a0);
+}
+
+void Type_005381f0::FUN_0053f690(Class_0072b6fc *unit, Class_00736764 *orders)
+{
+    remove_all(&orders->field_1c);
+    orders->field_4 = 1;
+    hold(orders->field_c, unit);
+    Class_0072dd94 *command = 0;
+    if (!unit)
+        return;
+    if (is_of_kind(unit, 0xc00101))
+        command = (Class_0072dd94 *)((Class_0073619c *)unit)->field_fc.field_0;
+    else if (is_of_kind(unit, 0x20101))
+        command = ((Class_00733594 *)unit)->field_150;
+    if (command) {
+        MADE_MARK(mark);
+        if (FUN_0053ff90(unit, command, 1, &mark))
+            add(&orders->field_1c, &mark);
+        mark.destroy();
+    }
+    int repeats = unit->field_d8 & 1;
+    int count = unit->field_dc.field_8;
+    int i = unit->field_f0;
+    orders->field_10 = i;
+    orders->field_14 = count;
+    orders->field_18 = repeats;
+    if (i < 0) {
+        if (repeats || i == -2)
+            i = 0;
+    } else if (command)
+        i++;
+    if (i >= 0)
+        for (; i < count; i++) {
+            MADE_MARK(mark);
+            if (FUN_0053ff90(unit, (Class_0072dd94 *)unit->field_dc.field_4[i], 0, &mark))
+                add(&orders->field_1c, &mark);
+            mark.destroy();
+        }
+    if (field_90)
+        FUN_0053f9f0(unit, orders);
 }
