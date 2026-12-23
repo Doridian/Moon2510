@@ -157,3 +157,35 @@
 005555b0	arg2	0,1,2,3,ffffffff	the kind
 005555b0	0070f390()	0,1	whether there is such a file
 005555b0	[[00717cd0().out0+0]+8]	4,4,0	
+0050bd60	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+0050bd60	00497830>arg1+0	980000	a look has that state
+0050bd60	[98000c]	990000	its pieces
+0050bd60	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+0050e0b0	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+0050e0b0	00497830>arg1+0	980000	a look has that state
+0050e0b0	[98000c]	990000	its pieces
+0050e0b0	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+00511850	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+00511850	00497830>arg1+0	980000	a look has that state
+00511850	[98000c]	990000	its pieces
+00511850	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+00512710	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+00512710	00497830>arg1+0	980000	a look has that state
+00512710	[98000c]	990000	its pieces
+00512710	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+00515430	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+00515430	00497830>arg1+0	980000	a look has that state
+00515430	[98000c]	990000	its pieces
+00515430	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+005159b0	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+005159b0	00497830>arg1+0	980000	a look has that state
+005159b0	[98000c]	990000	its pieces
+005159b0	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+00515df0	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+00515df0	00497830>arg1+0	980000	a look has that state
+00515df0	[98000c]	990000	its pieces
+00515df0	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+00511ee0	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+00511ee0	00497830>arg1+0	980000	a look has that state
+00511ee0	[98000c]	990000	its pieces
+00511ee0	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
