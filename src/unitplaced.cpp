@@ -254,6 +254,8 @@ void Class_00733060::FUN_004c0710()
 
 // --- a group's commands -----------------------------------------------------
 
+extern "C" const WCHAR LSDAT_0077ae2c[];     // no text
+
 static __forceinline int has(Type_006ce670 *script, int slot)
 {
     return script->field_8.field_0->field_84.field_4[slot].field_0 != 0;
@@ -265,12 +267,12 @@ void Class_00733594::FUN_004c2f90(Class_00731024 *commands)
         return;
     for (int i = 5; i <= 0x8a; i++) {
         const WCHAR *name = has(field_f4, i)
-            ? field_f4->field_8.field_0->FUN_006cfa00(i, field_f4->variables()) : L"";
+            ? field_f4->field_8.field_0->FUN_006cfa00(i, field_f4->variables()) : LSDAT_0077ae2c;
         if (!name || !*name)
             continue;
-        const WCHAR *second = has(field_f4, i) ? field_f4->field_8.field_0->FUN_006cfb20(i) : L"";
+        const WCHAR *second = has(field_f4, i) ? field_f4->field_8.field_0->FUN_006cfb20(i) : LSDAT_0077ae2c;
         const WCHAR *description = has(field_f4, i) ? field_f4->field_8.field_0->FUN_006cfb60(i)
-                                                    : L"";
+                                                    : LSDAT_0077ae2c;
         int d = has(field_f4, i) ? field_f4->field_8.field_0->FUN_006cfbd0(i) & 1 : 0;
         int c = has(field_f4, i) ? field_f4->field_8.field_0->FUN_006cfbd0(i) & 2 : 0;
         int key = has(field_f4, i) ? field_f4->field_8.field_0->FUN_006cfba0(i) : 0;
