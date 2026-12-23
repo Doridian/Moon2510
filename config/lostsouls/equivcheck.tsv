@@ -1301,9 +1301,45 @@
 005f9d10	[009fd6bc]	0,1,2	how many are held
 005f9d10	[009fd6c0]	2,3,4	room for how many
 005f9d10	[[009fd6b8]+*]	0	none is where the next goes
+00609b20	[009fdfac]	0,5,13	the last frame
+00609b20	[009fdfb0]	0,1,5,6,13	and the first
+00609ed0	[007701d4]	1	the test is on
+00609ed0	005f7d20()	971000,972000	the two textures
+00609ed0	[00971008]	1,2	
+00609ed0	[00971018]	0	
+00609ed0	[00971020]	973000	
+00609ed0	[0097302c]	974000	
+00609ed0	[00972008]	1,2	
+00609ed0	[00972018]	0	
+00609ed0	[00972020]	973200	
+00609ed0	[0097322c]	976000	
+00609ed0	[009fe2cc]()	1,1,1,1,0	begun
+00609ed0	[009fe10c]	40,41	the screen's size
+00609ed0	[009fe110]	80,60	
+0060a660	[009fe2a8]	1	a picture is asked for
+0060a660	0070f390()	0,0,0,1	whether there's a file of the name
 0060e1f0	00735dfc>arg2	0,3f800000,c0000000	where it stands: always written when it's read
 0060e1f0	00735dfc>arg3	0,3f800000,c0000000	where it stands: always written when it's read
 0060e1f0	00735dfc>arg4	0,3f800000,c0000000	where it stands: always written when it's read
+00624860	0070d1d0>ecx+4	3,3,3,3,0	the file is open
+00624860	0070d1d0>ecx+8	0	and good
+00624860	[0070c020()+4]	3,3,3,3,0	read
+00624860	[0070c020()+8]	0	
+00624860	0070c020>arg0+0	584554,584554,584554,1,2,4	what's read
+00624860	0070c020>arg0+4	1	
+00624860	0070c020>arg0+8	0,80000000,40000000,10000000,d0000000	
+00624860	[arg0+8]	0,1,2,6	how many it has
+00624860	[arg0+c]	0,1,8	room for
+00624860	[arg0+10]	0,4	
+00624860	00624cb0()	1,1,1,0	
+006254b0	[ecx+58]	1	it's in the card's memory
+006254b0	[00a5da80]	3,1,2,9	how many are
+006254b0	[00a5da7c]	970000,970000,970000,0	
+006254b0	[00970000]	@ecx,0	
+006254b0	[00970004]	@ecx,0	
+006254b0	[00970008]	@ecx,0	
+006254b0	[00a5da84]	1,8,2,3	room for
+006254b0	[00a5da88]	0,4	and by how many more
 006259e0	arg0	0,1,2,3	how many
 006259e0	arg1	ffffffff,0,1	how it's to grow
 006259e0	arg2	0,1,1	let go of all
@@ -1317,6 +1353,14 @@
 0062f890	006300f0>arg2	0,0,1	and where the next part starts
 0062f890	[[[00497830().out1+0]+c]+0]	0,1,2,ffffffff	the look's font
 0062f890	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+00630980	arg2	0,2	from
+00630980	arg3	10,20	to
+00630980	arg4	40,60	how wide it is
+00630980	arg5	1,3,5,20	how many spaces
+00630980	[arg6+fc]	40000,60000	a space's width
+00630980	arg7	100,80	how wide it's to be
+00630980	00716da0()	4,8,12,ffffffff	the next space
+00630980	lstrlenW()	2,1	
 00631010	[00a5e414]	280,400	the screen's size
 00631010	[00a5e418]	1e0,300	
 00631010	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
