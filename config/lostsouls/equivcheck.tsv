@@ -991,6 +991,9 @@
 00500340	[98000c]	990000	its pieces
 00500340	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
 00500340	run	006b7aa0	the tips' array grown: a call in ours, inline there
+00500340	[ecx+364]	0,1,2	the tips there are
+00500340	[ecx+368]	4,0,2	the room for them
+00500340	[ecx+36c]	0
 00502020	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
 00502020	00497830>arg1+0	980000	a look has that state
 00502020	[98000c]	990000	its pieces
