@@ -24,7 +24,7 @@ public:
     Class_0073ae70 *field_18;
     BYTE unknown_1c[4];
     __int64 field_20;                   // how long it is
-    BYTE unknown_28[4];
+    int field_28;                       // whether it goes on
     float field_2c[4];                  // where it's shown
 };
 extern "C" Type_006790b0 DAT_009db808;
