@@ -529,9 +529,9 @@ void Class_0072b6fc::FUN_0040d750()
             field_70[i]->FUN_00477960();
 }
 
-int Class_0072b6fc::FUN_0040d780(int a, int b)
+Class_00730aec *Class_0072b6fc::FUN_0040d780(int a, int b)
 {
-    int result = Class_00730aec::FUN_00477b80(a, b);
+    Class_00730aec *result = Class_00730aec::FUN_00477b80(a, b);
     for (int i = 0; i < 4; i++)
         if (field_70[i])
             field_70[i]->FUN_00477b80(0, 0);
@@ -1888,12 +1888,12 @@ void Class_0072b6fc::FUN_00414210()
     }
 }
 
-int Class_0072b6fc::FUN_00414270(int a)
+Class_0072b6fc *Class_0072b6fc::FUN_00414270(int a)
 {
     return FUN_0049bd80_s67(15, 1, 1, 15, a);
 }
 
-int Class_0072b6fc::FUN_00414290(int a, int b)
+Class_0072b6fc *Class_0072b6fc::FUN_00414290(int a, int b)
 {
     return FUN_0049bd80_s67(a, 1, 1, 15, b);
 }
