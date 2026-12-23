@@ -3206,11 +3206,11 @@ the panel made again when the screen's size changes (0x6c58d0).
 - `config/equivcheck.tsv` has its first values: a place inside the level's
   edges for 0x6ae180, without which a tenth of it is reached, and the kinds
   for 0x6abbd0.
-- For Lost Souls 35 more are written: the constructor and destructor, the
+- For Lost Souls 36 more are written: the constructor and destructor, the
   level shown and checked before it's saved (`src/editorlevel.cpp`), the
   objects (`src/editorobjects.cpp`), the modes, the brush and a ground from a
   .bmp (`src/editorbrush.cpp`), the painting (`src/editorpaint.cpp`), the
-  mouse (`src/editorinput.cpp`) and the menu (`src/editordialogs.cpp`). 34 are
+  mouse (`src/editorinput.cpp`) and the menu (`src/editordialogs.cpp`). 33 are
   still the original's: its tick (0x6a3c20), its windows made (0x6a1f80), the
   panel's pages, the heights under the brush, the tunnels, three dialogs and
   the players' window. Nobody has played these in the editor yet.
