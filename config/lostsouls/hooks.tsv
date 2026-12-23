@@ -6120,7 +6120,7 @@
 005cfe70	Class_0073acf0::FUN_005c48d0	equiv	registers and order; agrees, but: 382 of 400 runs, 83%
 005d04b0	Class_0073acf0::FUN_005c4f00	equiv	registers and order; agrees, 97%
 005d0890	Class_0073acf0::FUN_005c52e0	equiv	registers and order; agrees, but: 583 of 600 runs, 96%
-005d1120	Class_0073acf0::FUN_005c5b70	equiv	registers and order; agrees, but: 64 of 69 runs, 100%; hand-check: 600 runs of the five to the last bit
+005d1120	Class_0073acf0::FUN_005c5b70	equiv	registers and order; agrees, but: 64 of 69 runs, 100%; hand-check: 600 runs of the five to the last bit; no mesh of the game's is of its kind, so no scene can show it
 005d16f0	Class_0073acf0::FUN_005c6160	equiv	registers and order; agrees, but: 61 of 65 runs, 100%; hand-check: 600 runs of the five to the last bit
 005d2330	Class_0073acf0::FUN_005c6e10	equiv	registers and order; agrees, but: 291 of 300 runs, 97%; hand-check: 600 runs of the five to the last bit
 005d2f00	Class_0073acf0::FUN_005c7a70	equiv	registers and order; agrees, but: 63 of 70 runs, 100%; hand-check: 600 runs of the five to the last bit
