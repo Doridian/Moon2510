@@ -3,6 +3,7 @@
 // CActive (0x741084). Its own base's functions are in src/unitroot.cpp.
 #include <windows.h>
 #include <math.h>
+#include "address.h"
 #include "unitbase.h"
 #include "player.h"
 #include "game.h"
@@ -1516,7 +1517,7 @@ void Class_0072b6fc::FUN_00411ce0()
         if (values && values[0] == field_10[0]) {
             field_c = id;
             field_10 = values;
-            Class_0073ae94 *mesh = FUN_005ef7a0((const char *)values[1]);
+            Class_0073ae94 *mesh = FUN_005ef7a0(WORD_ADDRESS(const char *, values[1]));
             if (mesh) {
                 if (field_14)
                     field_14->FUN_005efa20();

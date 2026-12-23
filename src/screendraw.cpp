@@ -13,31 +13,12 @@
 #include "mesh.h"
 #include "player.h"
 #include "renderer.h"
+#include "scene.h"
 #include "screen.h"
 #include "string.h"
 #include "terrain.h"
 #include "view.h"
 #include "window.h"
-
-// The objects to draw this frame, in the order they're drawn in (vtable
-// 0x73ad48)
-class Class_0073ad48 {
-public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
-    virtual Class_0073ad48 *FUN_005d9d20(unsigned flags);  // the deleting destructor
-
-    typedef Class_00730aec *Element;
-
-    Class_00730aec **field_4;           // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
-};
-extern "C" Class_0073ad48 DAT_009db430;
-extern "C" Class_0073ad48 DAT_009db418;
-extern "C" Class_0073ad48 DAT_009db400;
 
 // A film shown on a texture, by DirectShow: its interfaces and its pictures
 class Type_006790b0 {

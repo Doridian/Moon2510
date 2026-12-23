@@ -441,6 +441,10 @@ values, a variable's case or a native's answer. Two deliberate mistakes
 in the translator (`jl` as `<=`, a product off by one) each make dozens
 of scripts differ.
 
+In a 64-bit build of the port a variable stays 32 bits, and an object in one is
+a handle: docs/PORT.md, "Addresses in 32-bit words", with what the scripts do
+with objects and strings.
+
 ## Not established yet
 
 - The type objects beyond the four above.

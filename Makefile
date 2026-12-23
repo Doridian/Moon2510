@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing port-slots port-types platform-check equivcheck equivcheck-test tellcheck register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types platform-check equivcheck equivcheck-test tellcheck register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check
 
 all: check
 
@@ -152,6 +152,15 @@ port-check: PORT_CXX := $(if $(filter command environment,$(firstword $(origin C
 port-check:
 	$(PY) tools/port.py compile --cxx $(PORT_CXX) --bits 32
 	$(PY) tools/port.py compile --cxx $(PORT_CXX) --bits 64
+
+# the handles that stand for addresses in 32-bit words (src/address.h), without the game
+address-check: PORT_CXX := $(if $(filter command environment,$(firstword $(origin CXX))),$(CXX),clang++)
+address-check:
+	mkdir -p build/port
+	for bits in 64 32; do \
+		$(PORT_CXX) -m$$bits -std=gnu++17 -Wall -Wextra -DPORT -pthread \
+			port/runtime/addresses.cpp port/tests/addresses.cpp -o build/port/addresses-$$bits \
+			&& build/port/addresses-$$bits 2>/dev/null || exit 1; done
 
 # what it's missing to link: functions, vtables, data, Windows' functions
 port-missing:

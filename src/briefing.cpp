@@ -4,6 +4,7 @@
 // 0x626d5f), of which only what ends it and what reads a line are here.
 #include <windows.h>
 #include <stdlib.h>
+#include "address.h"
 #include "console.h"
 #include "credits.h"
 #include "dialog.h"
@@ -79,7 +80,7 @@ extern "C" int __stdcall FUN_006242c0(const char *text)
     DAT_00a3c954 = -1;
     Class_0073b1bc *dialog = (Class_0073b1bc *)FUN_006f32e0(sizeof(Class_0073b1bc));
     dialog = dialog ? dialog->FUN_00626db0(MAKEINTRESOURCE(0x88), 0) : 0;
-    dialog->FUN_00629420(FUN_00624360, (int)text, 1, 0);
+    dialog->FUN_00629420(FUN_00624360, ADDRESS_WORD(text), 1, 0);
     dialog->give_up();
     return 1;
 }
@@ -236,7 +237,7 @@ extern "C" int __stdcall FUN_00624590(Class_0073b1bc *dialog, int text)
     if ((unsigned)text > 1) {
         LSType_00715ff0 own;
         own.init();
-        look_up_text(&own, (const char *)text);
+        look_up_text(&own, WORD_ADDRESS(const char *, text));
         FUN_00624ad0(page, own);
         own.destroy();
         words.release();

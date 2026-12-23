@@ -323,6 +323,8 @@ public:
     int FUN_005c9470(Class_0073d078 *stream);   // its slot 4: reads it
     Class_0073acf0 *FUN_005c28c0();     // the constructor
     int FUN_005c8610(Class_0073d078 *stream);   // its text source read: 0 if it isn't one
+    int FUN_005c4070(const struct Type_00545c30 *puff);     // drawn for a puff (src/effects.h),
+    int FUN_005c48d0(const Type_00545c30 *puff);    // and the fourteenth effect
 
     int field_370;                      // which effect, 1 to 14; 0 none
     int field_374;                      // LightType

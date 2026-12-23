@@ -116,8 +116,8 @@ public:
     Class_0073d078 *FUN_00458b80(int &value);   // a number read, and
     Class_0073d078 *FUN_00458bf0(int value);    // one written (src/command.cpp)
     Class_0073d078 *FUN_005354e0(const WCHAR *text);     // writes a text, its length first
-    int FUN_006ef240(Class_0073d150 **object);  // an object read, into its variable
-    int FUN_006ef0b0(Class_0073d150 *object);   // an object written (both src/objectstream.cpp:
+    Class_0073d078 *FUN_006ef240(Class_0073d150 **object);  // an object read, into its variable
+    Class_0073d078 *FUN_006ef0b0(Class_0073d150 *object);   // an object written (both src/objectstream.cpp:
                                         // a Class_0073cfb0 only)
     // A header written (docs/FORMATS.md, ".wd"): the tag and flags, then
     // the name, value and id there are (none of them: nothing); with

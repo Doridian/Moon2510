@@ -1469,7 +1469,10 @@ class Case(Runner):
                     self._object_of(c.target, c.args[0])
                 if not com and differs(c.ecx, d.ecx, [j.calls[k].ecx for j in junk]):
                     found = Difference("this", f"{c.target:x}", f"{n}: ecx is {self.shown(c.ecx)} in the original,"
-                                       f" {self.shown(d.ecx, True)} in ours", k, soft=self._plain_pointer(c.target))
+                                       f" {self.shown(d.ecx, True)} in ours", k, soft=self._plain_pointer(c.target) or
+                                       # the object is its first argument too, as a slot's that takes this there
+                                       bool(info.ecx is None and c.args and d.args and c.ecx == c.args[0] == d.args[0]
+                                            and self._object_of(c.target, c.args[0])))
                     if not found.soft:
                         return found
                     maybe = maybe or found
