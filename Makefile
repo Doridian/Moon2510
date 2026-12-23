@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port-check port-missing platform-check equivcheck equivcheck-test tellcheck register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port-check port-missing platform-check equivcheck equivcheck-test tellcheck calls-check calls-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts
 
 all: check
 
@@ -179,6 +179,15 @@ equivcheck: $(HOOK)
 # (docs/HOOK.md, "What the instructions tell"); FN=NAME|ADDRESS, ALL=1: the weak kinds too
 tellcheck: hook-objects
 	$(PY) tools/tellcheck.py $(FN) $(if $(ALL),--all)
+
+# whom our functions call and how often against the original's, what the compiler does by itself set aside
+# (docs/HOOK.md, "Whom they call"); FN=NAME|ADDRESS, ALL=1: what's only likely explained too
+calls-check: hook-objects
+	$(PY) tools/callcheck.py $(FN) $(if $(ALL),--all)
+
+# and callcheck itself, on made-up functions with errors planted (the venv, but neither the game nor VC6)
+calls-test:
+	$(PY) tools/callcheck_test.py
 
 # the scripts' natives registered by ours (after hook-objects) as by Lost Souls': the same calls, in order
 register-check:
