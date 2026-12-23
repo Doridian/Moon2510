@@ -61,7 +61,7 @@ extern "C" int _vsnprintf(char *text, size_t size, const char *format, va_list a
 
 // Its functions over 16-bit characters. The C library's take 32-bit ones,
 // so they get names of our own (port/wide.cpp)
-extern "C++" {
+extern "C" {
 size_t moon_wcslen(const wchar_t *text);
 int moon_wcscmp(const wchar_t *a, const wchar_t *b);
 int moon_wcsncmp(const wchar_t *a, const wchar_t *b, size_t count);
@@ -71,16 +71,17 @@ wchar_t *moon_wcscpy(wchar_t *to, const wchar_t *from);
 wchar_t *moon_wcsncpy(wchar_t *to, const wchar_t *from, size_t count);
 wchar_t *moon_wcscat(wchar_t *to, const wchar_t *from);
 wchar_t *moon_wcsnset(wchar_t *text, wchar_t value, size_t count);
+int32_t moon_wcstol(const wchar_t *text, wchar_t **end, int base);
+int moon_wtoi(const wchar_t *text);
+wchar_t moon_towlower(wchar_t c);
+int moon_iswspace(wchar_t c);
+int moon_swscanf(const wchar_t *text, const wchar_t *format, ...);
+int moon_vsnwprintf(wchar_t *text, size_t size, const wchar_t *format, va_list arguments);
+}
 const wchar_t *moon_wcschr(const wchar_t *text, wchar_t wanted);
 wchar_t *moon_wcschr(wchar_t *text, wchar_t wanted);
 const wchar_t *moon_wcsstr(const wchar_t *text, const wchar_t *wanted);
 wchar_t *moon_wcsstr(wchar_t *text, const wchar_t *wanted);
-int32_t moon_wcstol(const wchar_t *text, wchar_t **end, int base);
-int moon_wtoi(const wchar_t *text);
-wchar_t moon_towlower(wchar_t c);
-int moon_swscanf(const wchar_t *text, const wchar_t *format, ...);
-int moon_vsnwprintf(wchar_t *text, size_t size, const wchar_t *format, va_list arguments);
-}
 #define wcslen moon_wcslen
 #define wcscmp moon_wcscmp
 #define wcsncmp moon_wcsncmp
@@ -95,6 +96,7 @@ int moon_vsnwprintf(wchar_t *text, size_t size, const wchar_t *format, va_list a
 #define wcstol moon_wcstol
 #define _wtoi moon_wtoi
 #define towlower moon_towlower
+#define iswspace moon_iswspace
 #define swscanf moon_swscanf
 #define _vsnwprintf moon_vsnwprintf
 
