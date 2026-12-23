@@ -583,9 +583,7 @@ def main() -> int:
     args = ap.parse_args()
     if not fcompare.EXE.exists():
         raise SystemExit(f"callcheck: {game.missing()}")
-    wanted = tellcheck.rows()
-    if args.names:
-        wanted = {n: a for n, a in wanted.items() if n in args.names or f"{a:08x}" in args.names}
+    wanted = tellcheck.chosen(args.names)
     objects = sorted(str(p) for p in tellcheck.OBJECTS.glob("*.obj"))
     found: list[Found] = []
     lost: list[str] = []
