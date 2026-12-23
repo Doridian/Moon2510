@@ -92,7 +92,7 @@ def blocked(bits: int) -> dict[str, str]:
 
 
 def objects(cxx: str, bits: int) -> Path:
-    return OUT / f"{Path(cxx).name}-{bits}"
+    return OUT / f"{Path(cxx).name}-{bits}{os.environ.get('MOON_BUILD', '')}"
 
 
 # The three ways to have a window: none, SDL3's, and Xlib's, which is for the
@@ -139,7 +139,7 @@ def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless"
             return Done(source, True, obj.with_suffix(".log").read_text())
         obj.unlink(missing_ok=True)
         more = ["-include", str(PORT / "harness" / "windows_more.h")] if source.parent.name == "hook" else []
-        r = subprocess.run(["nice", "-n", "10", cxx, *flags(cxx, bits), *freetype_flags(source), *more, "-O1", "-g", "-c", str(source), "-o", str(obj)],
+        r = subprocess.run(["nice", "-n", "10", cxx, *flags(cxx, bits), *freetype_flags(source), *more, *os.environ.get("MOON_CXXFLAGS", "").split(), "-O1", "-g", "-c", str(source), "-o", str(obj)],
                            capture_output=True, text=True)
         obj.with_suffix(".log").write_text(r.stderr)
         return Done(source, r.returncode == 0, r.stderr)
@@ -359,7 +359,8 @@ def cmd_link(args: argparse.Namespace) -> int:
     program = out / ("moon2510" + ("" if args.window == "headless" else f"-{args.window}") + ("-harness" if args.harness else ""))
     wrapped = [f"-Wl,--wrap={name}" for name in PROBED] if args.harness else []
     try:
-        linker.link(objs, ["-rdynamic", "-lz", "-lGL", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1], *wrapped], program)
+        linker.link(objs, ["-rdynamic", "-lz", "-lGL", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1], *wrapped,
+                          *os.environ.get("MOON_LDFLAGS", "").split()], program)
     except port_link.LinkError as e:
         print(f"port: {e}")
         return 1
