@@ -55,6 +55,9 @@ The games:
             frame by frame (tools/inputs.py; docs/HOOK.md, "Input"), with a
             frame to each tick. What the interface shows is in the ticks'
             hashes, and in build/replay/ui-ours.input.log as it changes
+  battle    Lost Souls' (and ui2 with it): the skirmish by input again, two
+            armies of every race made by the console out of battle.*.con, set
+            on each other, and saved and loaded in the fight
 
 For save and savelc `check` compares the traces before and after the load, and
 the saved games: the harness's and the game's own, kept in build/replay/.
@@ -158,10 +161,10 @@ if LOSTSOULS:                   # Duel: a builder a side, both UCS
              "tutorial": "players=1:1,3:3 cells=0,0-40,40 objects=133:866200c3"}
     SETUP["save"] = SETUP["skirmish"]
     SETUP["savelc"] = SETUP["lc"]
-    SETUP["ui"] = SETUP["ui2"] = SETUP["skirmish"]
-SKIRMISHES = ("skirmish", "save", "ui", "ui2")     # the games on the skirmish's menus: no briefings
+    SETUP["ui"] = SETUP["ui2"] = SETUP["battle"] = SETUP["skirmish"]
+SKIRMISHES = ("skirmish", "save", "ui", "ui2", "battle")     # the games on the skirmish's menus: no briefings
 GAMES = tuple(SETUP)
-LONGER = {"ui": 6550, "ui2": 5000} if LOSTSOULS else {}   # ticks a check plays a game for, if more than TICKS: its input goes on
+LONGER = {"ui": 6550, "ui2": 5000, "battle": 5000} if LOSTSOULS else {}   # ticks a check plays a game for, if more than TICKS: its input goes on
 PLAYED = {"ui2": 3}             # the parts of a game's trace, if more than one: ui2 sets the clock, and starts another game
 START_NEW = (187, 59)           # a campaign's menu: Start new game
 TUTORIAL = (187, 125 if LOSTSOULS else 117)     # and Tutorial
@@ -497,6 +500,12 @@ def input_args(game: str) -> list[str]:
     except inputs.InputError as e:
         raise ReplayError(str(e)) from None
     shutil.rmtree(run_dir() / "out" / "Players", ignore_errors=True)
+    # Lines for the game's console, read by its @NAME.con: it knows the files that
+    # are there as it starts
+    for lines in ORDERS.glob(f"{game}.*.con"):
+        run_dir().mkdir(parents=True, exist_ok=True)
+        (run_dir() / lines.name.removeprefix(f"{game}.")).write_bytes(
+            lines.read_bytes().replace(b"\n", b"\r\n"))
     return ["--pin", "clock", "--input", str(scratch("input.bin"))]
 
 
