@@ -11,7 +11,7 @@ namespace {
 
 const DWORD NOT_FOUND = 2, INVALID_HANDLE = 6, INVALID_PARAMETER = 87, MORE_DATA = 234,
             NO_MORE_ITEMS = 259;
-const DWORD REG_SZ = 1;
+
 
 struct FileObject : Object {
     File *file() override { return &held; }

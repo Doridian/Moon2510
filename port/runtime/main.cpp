@@ -1,5 +1,7 @@
 // The port's start: the original's data, what its C runtime calls before
 // WinMain, then WinMain.
+#include "../platform/files.h"
+#include "../platform/settings.h"
 #include <execinfo.h>
 #include <unistd.h>
 #include <windows.h>
@@ -62,6 +64,20 @@ static char *command_line(int count, char **arguments)
     return line;
 }
 
+// What the game's installer leaves in the registry: where the files are.
+// The names are the executable's.
+static void write_machine_settings()
+{
+    char root[256], part[256], name[256];
+    LoadStringA(0, 0x1f00, root, sizeof root);
+    LoadStringA(0, 0x1f03, part, sizeof part);
+    std::string key = std::string(root) + "\\" + part;
+    LoadStringA(0, 0x1f10, name, sizeof name);
+    platform::write_text(platform::Root::Machine, key.c_str(), name, "G:\\/>;U:\\/>");
+    LoadStringA(0, 0x1f11, name, sizeof name);
+    platform::write_text(platform::Root::Machine, key.c_str(), name, "U:\\");
+}
+
 int main(int count, char **arguments)
 {
     const char *directory = getenv("MOON_INSTALL");
@@ -70,9 +86,17 @@ int main(int count, char **arguments)
         arguments += 2;
         count -= 2;
     }
+    const char *own = getenv("MOON_USER");
+    std::string user = own ? own : platform::user_directory();
     moon_install = directory ? directory : ".";
     if (!moon_load_data(moon_install))
         return 2;
+    if (!platform::files_start(moon_install, user)
+        || !platform::settings_start(user + "/moon2510.ini")) {
+        fprintf(stderr, "moon2510: can't use %s and %s\n", moon_install, user.c_str());
+        return 2;
+    }
+    write_machine_settings();
     moon_start_fpu();
     moon_run_starts();
     return WinMain(0, 0, command_line(count - 1, arguments + 1), SW_SHOWNORMAL);
