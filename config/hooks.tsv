@@ -6776,26 +6776,29 @@
 0066d960	FUN_0066d960	match
 0066dfa0	FUN_0066dfa0	match
 0068e3c0	FUN_0068e3c0	equiv	the same text and seconds; the calls equivcheck compares get a buffer that its stand-ins have changed; equivcheck: agrees, but, 96% of the blocks; match 39%
-00697de0	FUN_00697de0	equiv	only there: 00a619c0 DAT_00a619c0; only there: 00a619c4 DAT_00a619c4; only ours: ?_7LSClass_00751158 and more; equivcheck: agrees, part, 65% of the blocks; match 90%
-00699610	FUN_00699610	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 83%
+00697de0	FUN_00697de0	equiv	the same work, its registers and order otherwise; equivcheck: agrees, part, 65% of the blocks; queue-check: begun so in 300 games
+00699610	FUN_00699610	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 25 of 29 blocks
 00699880	FUN_00699880	match
 00699970	FUN_00699970	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 90% of the blocks; match 98%
-00699a20	FUN_00699a20	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 57%
-00699b70	FUN_00699b70	equiv	the same; the high half of the data's time is stored after the next GetSystemTime instead of before it; equivcheck: disagrees, 89% of the blocks; match 43%
-0069a0d0	FUN_0069a0d0	equiv	only there: 0077ad10 DAT_0077ad10; only there: 0077ad14 DAT_0077ad14; only there: 00a619c0 DAT_00a619c0 and more; equivcheck: agrees, part, 73% of the blocks; match 49%
-0069a900	FUN_0069a900	equiv	only ours: Class_0072b6a0::add_sized; only ours: Class_0072b6a0::remove_at; equivcheck: agrees, 95% of the blocks; match 58%
-0069b030	FUN_0069b030	equiv	only there: 00a619c0 DAT_00a619c0; only there: 00a619c4 DAT_00a619c4; only ours: DAT_00a3e9a0; equivcheck: agrees, 96% of the blocks; match 82%
-0069b280	FUN_0069b280	equiv	the same; equivcheck's stand-in for SystemTimeToFileTime leaves the time's high half unset, and only that differs; equivcheck: disagrees, 100% of the blocks; match 84%
-0069b450	FUN_0069b450	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 72%
-0069b640	FUN_0069b640	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, part, 62% of the blocks; match 66%
-0069cff0	FUN_0069cff0	equiv	only there: 00a619c0 DAT_00a619c0; only there: 00a619c4 DAT_00a619c4; only ours: DAT_00a3e9a0; equivcheck: agrees, 100% of the blocks; match 52%
-0069d320	FUN_0069d320	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, part, 67% of the blocks; match 54%
-0069d590	FUN_0069d590	equiv	only there: 00a619c0 DAT_00a619c0; only there: 00a619c4 DAT_00a619c4; only ours: DAT_00a3e9a0; equivcheck: agrees, 100% of the blocks; match 97%
-0069d7e0	FUN_0069d7e0	equiv	only ours: DAT_00a3e854+0x40; equivcheck: agrees, 97% of the blocks; match 46%
-0069dca0	FUN_0069dca0	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 38%
-0069e210	FUN_0069e210	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 47%
+00699a20	FUN_00699a20	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 18 of 18 blocks
+00699b70	FUN_00699b70	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 69 of 129 blocks
+0069a0d0	FUN_0069a0d0	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 102 of 122 blocks
+0069a900	FUN_0069a900	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 121 of 129 blocks
+0069b030	FUN_0069b030	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 27 of 27 blocks
+0069b280	FUN_0069b280	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 28 of 30 blocks
+0069b450	FUN_0069b450	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 32 of 34 blocks
+0069b640	FUN_0069b640	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 77 of 145 blocks
+0069be20	FUN_0069be20	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 109 of 143 blocks
+0069c8b0	FUN_0069c8b0	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 124 of 133 blocks
+0069cff0	FUN_0069cff0	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 43 of 48 blocks
+0069d320	FUN_0069d320	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 44 of 50 blocks
+0069d590	FUN_0069d590	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 41 of 44 blocks
+0069d7e0	FUN_0069d7e0	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 75 of 82 blocks
+0069dca0	FUN_0069dca0	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 73 of 87 blocks
+0069e210	FUN_0069e210	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 81 of 87 blocks
+0069e7f0	FUN_0069e7f0	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 43 of 50 blocks
 0069ec00	FUN_0069ec00	match
-0069ed10	FUN_0069ed10	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 97%
+0069ed10	FUN_0069ed10	equiv	the same work, its registers and order otherwise; queue-check: the same messages, orders carried out and events in 300 games, 6 of 7 blocks
 0069edd0	FUN_0069edd0	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 88%
 006a12d0	FUN_006a12d0	match
 006a1340	FUN_006a1340	match	
