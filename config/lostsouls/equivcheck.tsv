@@ -192,8 +192,6 @@
 0056a240	[[00788c30]+c]	0,1
 0056a240	[[00788c30]+10]	3,4,5
 0056a240	[[00788c30]+14]	3,4,5
-00560f40	0070f610>out arg0	0	the name it makes: always written, let go of after
-005625a0	0070f610>out arg0	0	the name it makes: always written, let go of after
 00586510	00585370>out arg3	0,1,40,ff	the point it finds
 00586510	00585370>out arg4	0,1,40,ff
 00581020	0057a7d0>out arg0+4	0,1	its middle's layer
