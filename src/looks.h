@@ -14,18 +14,6 @@
 // from
 extern "C" void __stdcall FUN_00461390(void *block);
 
-// A sound as this has it: its slot 4 gives up a reference
-class Sound {
-public:
-    virtual void slot_0();
-    virtual void slot_1();
-    virtual void slot_2();
-    virtual void slot_3();
-    virtual void slot_4();
-
-    int field_4;                        // the references
-};
-
 // A rectangle of a texture on the screen (0x5c bytes; vtable 0x73c8ac, one
 // slot). Its moments are ticks (DAT_00759f2c).
 class Class_0073c8ac {
