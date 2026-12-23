@@ -575,7 +575,7 @@ def link(args: Sequence[str | Path]) -> None:
 
 
 def together() -> list[tuple[set[int], str]]:
-    """config/lostsouls/hooks-together.tsv's groups: the functions that go into
+    """hooks-together.tsv's groups: the functions that go into
     the table all or none, and why."""
     if not TOGETHER.exists():
         return []
