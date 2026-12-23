@@ -5,6 +5,9 @@
 #define E2150_SCRIPTTYPES_H
 
 #include <windows.h>
+#ifdef PORT
+#include "../port/runtime/natives.h"
+#endif
 #include "array.h"
 #include "counted.h"
 #include "string.h"
@@ -253,7 +256,9 @@ public:
                                  Class_0073cf38 *result, Types... types)
     {
         Class_0073cf38 *list[] = {type_or_end(types)...};
-        return FUN_006d13b0((const void *)native, flag, name, result, list);
+        Class_0073cf5c *made = FUN_006d13b0((const void *)native, flag, name, result, list);
+        moon_native(made->field_24, native);
+        return made;
     }
 #endif
     Class_0073cf5c *FUN_006d1640(unsigned flags);       // the deleting destructor

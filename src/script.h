@@ -45,6 +45,10 @@ struct Type_006ce670_c {
 class Type_006ce670;
 typedef DWORD Type_006ce670_f;
 #define FUNCTION_AT(code, offset) ((offset) + 1)
+class Class_00751cc0;
+// A text's offset, at a place in the code, made what the scripts' machine
+// takes for that text
+void script_text_linked(Class_00751cc0 *code, unsigned place);
 int run_script(Type_006ce670 *copy, Type_006ce670_f function, const int *arguments, int count);
 template <class... Words>
 inline int call_script(Type_006ce670 *copy, Type_006ce670_f function, Words... words)
