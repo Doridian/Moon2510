@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types port-replay platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types port-replay platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test floats-check floats-test
 
 all: check
 
@@ -233,6 +233,15 @@ consts-check: hook-objects
 # and constcheck itself, on made-up functions with errors planted (the venv, but neither the game nor VC6)
 consts-test:
 	$(PY) tools/constcheck_test.py
+
+# and in which order they add their floats, and where they round them (tools/floatcheck.py); FN as above; ALL=1:
+# also what only one side computes; OUT=1: those of ours that no table has
+floats-check: hook-objects
+	$(PY) tools/floatcheck.py $(FN) $(if $(ALL),--all) $(if $(OUT),--out)
+
+# and floatcheck itself, on made-up functions with an order or a rounding planted
+floats-test:
+	$(PY) tools/floatcheck_test.py
 
 # the scripts' natives registered by ours (after hook-objects) as by Lost Souls': the same calls, in order
 register-check:

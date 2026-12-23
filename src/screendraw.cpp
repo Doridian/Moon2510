@@ -395,8 +395,9 @@ static __forceinline void draw_zoomed(int below, int lines, float at)
     texture->FUN_005ed240(0, 0x1000);
     DAT_009dd150(0, 0);
     int size = DAT_009db8d8 * ZOOMED;
-    float from = 1.0f / DAT_009db8d8 * DAT_009dd0ec[0];
-    float to = 1.0f / DAT_009db8d8 * DAT_009dd0f4[0] + 1.0f;
+    double part = 1.0f / DAT_009db8d8;
+    float to = part * DAT_009dd0f4[0] + 1.0f;
+    float from = (double)rounded(part) * DAT_009dd0ec[0];
     DAT_009dd064(DAT_009dd0dc[0] + at, (float)(size + (int)at) + DAT_009dd0e4[0],
                  DAT_009dd0dc[0] + 100.0f, (float)(size + 100) + DAT_009dd0dc[0],
                  from, to, from, to, WHITE, NEAREST);
@@ -475,9 +476,10 @@ extern "C" void __stdcall FUN_005d88a0(Class_00730aec *object)
     if (DAT_009db8b8)
         width = height = (float)DAT_009db8b8;
     DAT_009dc7f8 = (float)(DAT_00a3d530 / 8);
-    DAT_009dc7f4 = (float)(DAT_00a3d534 / 8);
+    double down = DAT_00a3d534 / 8;
     if (DAT_009dd034 > 0)
-        DAT_009dc7f4 = DAT_009dcfc4 - DAT_009dc7f4;
+        down = DAT_009dcfc4 - down;
+    DAT_009dc7f4 = (float)down;
     if (DAT_009db8d8 > 0 && DAT_009db8d8 < 5) {
         draw_zoomed(0, 0, 200.0f);
         draw_zoomed(1, ZOOMED - 1, 400.0f);

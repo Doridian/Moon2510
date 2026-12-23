@@ -93,6 +93,11 @@
 00586510	?release	an element of two references let go of by 00592e80 there, by each in ours
 00590550	00715ff0	a text's assignment in line there, where it can't be null
 00590bf0	00715ff0	a text's assignment in line there, where it can't be null
+005d04b0	005c1510	the tree's colour taken by a function there, in line in ours: the same four values
+005d1120	005c1510	the tree's colour taken by a function there, in line in ours; hand-check beams: 600 runs, every colour to the last bit
+005d16f0	005c1510	the tree's colour taken by a function there, in line in ours; hand-check beams: 600 runs, every colour to the last bit
+005d2f00	005c1510	the tree's colour taken by a function there, in line in ours; hand-check beams: 600 runs, every colour to the last bit
+005d3730	005c1510	the tree's colour taken by a function there, in line in ours; hand-check beams: 600 runs, every colour to the last bit
 005dd1d0	004126d0	a place's constructor called in ours, in line there
 005df420	005f84b0	the texture let go of at the one end in ours, at both there; the arrays' destructors in line there
 005e3c60	005f8430	the loop over three lines unrolled there

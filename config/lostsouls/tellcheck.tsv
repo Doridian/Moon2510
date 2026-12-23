@@ -33,6 +33,7 @@
 0056a110	slot	[0x0]	the references are let go of by a function in the original, inline in ours
 0056a110	slot	[0x14]	the references are let go of by a function in the original, inline in ours
 0056a110	slot	[0xc]	the references are let go of by a function in the original, inline in ours
+0056bc10	lost	006254b0	a use of an image given up in line there, by the texture's 00569a50 in ours
 00583a90	slot	[0x14]	the references are let go of inline, by a function in ours
 00583a90	slot	[0xc]	the references are let go of inline, by a function in ours
 006259e0	slot	[0x8]	two textures let go of inline where the array shrinks, by the function for it in ours

@@ -6464,7 +6464,7 @@
 00614fd0	FUN_0060a2b0	equiv	other stack slots, what it rounds copied as an integer; agrees: 523 runs, 100%
 00615300	FUN_0060a5f0	match
 00615330	FUN_0060a620	match
-00615340	FUN_0060a630	equiv	read whole against the original, equal; read by mvui: whole, beside the original
+00615340	FUN_0060a630	equiv	read by mvui: the same operations; some sums of its light rounded or ordered otherwise (last bits), being mended
 00616840	FUN_0060bb70	equiv	loads and products in another order, the same roundings; agrees, part: 989 runs, 88%
 00616ed0	Type_0073b090_flake::FUN_0060c270	match
 00616ee0	FUN_0060c280	equiv	registers and order; the same roundings, by the frames; agrees, but: 856 runs, 86%
