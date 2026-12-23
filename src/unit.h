@@ -90,6 +90,7 @@ public:
     virtual int FUN_0049bd90_s46();
     virtual DWORD FUN_00477680();
     virtual WORD GetHP();               // GetHP's and GetMaxHP's (+0x44 in Class_007372b8)
+    WORD FUN_005463b0();                // 49 to 61: none
     virtual WORD FUN_005463b0_s49();
     virtual WORD GetShield();           // GetShield's and GetMaxShield's
     virtual WORD FUN_005463b0_s51();
@@ -497,7 +498,7 @@ public:
                      int kinds, int *held, int now);    // 60: hit by a shot
     void FUN_0054b6b0(WORD hp);         // the hit points set
     virtual int FUN_0054bcc0(int a, int b, int c, int d);
-    virtual int FUN_00546bc0();
+    virtual void FUN_00546bc0();
     virtual int FUN_005463a0_s292(int a);
     virtual int FUN_00546c40_s294();
     virtual int FUN_0049bd90_s295();

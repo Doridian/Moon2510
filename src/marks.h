@@ -41,6 +41,8 @@ public:
 
     void FUN_00544a00(int size, int grow, int release);     // MFC's SetSize
 
+    typedef Type_00544a00 Element;
+
     Type_00544a00 *field_4;             // the elements
     int field_8;                        // how many
     int field_c;                        // room for how many
@@ -145,6 +147,7 @@ public:
     static const Vftable vftable;
 
     void FUN_00544be0(int size, int grow, int release);     // MFC's SetSize
+    typedef Class_00736764 Element;
     __forceinline void remove_at(int index);
     __forceinline void remove_all();
 

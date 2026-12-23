@@ -1915,6 +1915,183 @@ extern "C" Class_0073d078 *__stdcall FUN_00538790(Class_0073d078 *stream, Type_0
     return stream;
 }
 
+// The arrays, saved and read: how many, the step they grow by, and each element
+
+// Their elements made: MFC's ConstructElements, the constructors inline
+static __forceinline void construct_elements(Type_00544a00 *elements, int count)
+{
+    memset((void *)elements, 0, count * sizeof *elements);
+    for (; count; count--, elements++)
+        if (elements)
+            elements->field_0.clear();
+}
+
+static __forceinline void construct_elements(Class_00736764 *elements, int count)
+{
+    memset((void *)elements, 0, count * sizeof *elements);
+    for (; count; count--, elements++)
+        if (elements) {
+            elements->field_c = 0;
+            construct_array(&elements->field_1c);
+            set_vftable(elements, &Class_00736764::vftable);
+            elements->field_8 = 0;
+        }
+}
+
+void Class_0072cd10::FUN_00544610()
+{
+    destroy_array(this, &Class_0072cd20::vftable);
+}
+
+void Class_00736768::FUN_005449b0()
+{
+    destroy_array(this, &Class_00736778::vftable);
+}
+
+void Class_00736768::FUN_00544640(int size, int grow, int release)
+{
+    array_set_size_step(this, size, grow, release);
+}
+
+void Class_0073679c::FUN_00544a00(int size, int grow, int release)
+{
+    array_set_size_step(this, size, grow, release);
+}
+
+void Class_0073678c::FUN_00544be0(int size, int grow, int release)
+{
+    array_set_size_step(this, size, grow, release);
+}
+
+int Class_00736768::FUN_00543ec0(Class_0073d078 *stream)
+{
+    int count = 0;
+    int grow = 0;
+    read_value(stream, count);
+    read_value(stream, grow);
+    array_set_size_step(this, 0, grow, 1);
+    for (int i = 0; i < count; i++) {
+        MADE_MARK(mark);
+        FUN_00537b40(stream, &mark);
+        int index = field_8;
+        FUN_00544640(index + 1, -1, 1);
+        field_4[index].FUN_005377f0(&mark);
+        set_vftable(&mark, &Class_00736760::vftable);
+        let_go(mark.field_68);
+        mark.field_30.FUN_00544610();
+        let_go(mark.field_10);
+        let_go(mark.field_c);
+    }
+    return 1;
+}
+
+int Class_00736768::FUN_00544090(Class_0073d078 *stream)
+{
+    write_value(stream, field_8);
+    write_value(stream, field_10);
+    for (int i = 0; i < field_8; i++)
+        FUN_005379a0(stream, &field_4[i]);
+    return 1;
+}
+
+int Class_0073679c::FUN_00544110(Class_0073d078 *stream)
+{
+    int count = 0;
+    int grow = 0;
+    read_value(stream, count);
+    read_value(stream, grow);
+    array_set_size_step(this, 0, grow, 1);
+    for (int i = 0; i < count; i++) {
+        Type_00544a00 reach;
+        reach.field_0.clear();
+        read_position(stream, reach.field_0);
+        read_value(stream, reach.field_8);
+        read_value(stream, reach.field_c);
+        int index = field_8;
+        FUN_00544a00(index + 1, -1, 1);
+        field_4[index] = reach;
+    }
+    return 1;
+}
+
+int Class_0073679c::FUN_00544230(Class_0073d078 *stream)
+{
+    write_value(stream, field_8);
+    write_value(stream, field_10);
+    for (int i = 0; i < field_8; i++) {
+        Type_00544a00 &reach = field_4[i];
+        write_position(stream, reach.field_0);
+        write_value(stream, reach.field_8);
+        write_value(stream, reach.field_c);
+    }
+    return 1;
+}
+
+int Class_0073678c::FUN_00544300(Class_0073d078 *stream)
+{
+    int count = 0;
+    int grow = 0;
+    read_value(stream, count);
+    read_value(stream, grow);
+    array_set_size_step(this, 0, grow, 1);
+    for (int i = 0; i < count; i++) {
+        int room[sizeof(Class_00736764) / sizeof(int)];
+        Class_00736764 &orders = *(Class_00736764 *)room;
+        orders.field_c = 0;
+        construct_array(&orders.field_1c);
+        set_vftable(&orders, &Class_00736764::vftable);
+        orders.field_8 = 0;
+        read_value(stream, orders.field_4);
+        read_value(stream, orders.field_8);
+        read_object(stream, orders.field_c);
+        read_value(stream, orders.field_10);
+        read_value(stream, orders.field_14);
+        read_value(stream, orders.field_18);
+        STREAM_PART(orders.field_1c, FUN_00543ec0);
+        int index = field_8;
+        FUN_00544be0(index + 1, -1, 1);
+        field_4[index].FUN_00537e60(&orders);
+        set_vftable(&orders, &Class_00736764::vftable);
+        orders.field_1c.FUN_005449b0();
+        let_go(orders.field_c);
+    }
+    return 1;
+}
+
+int Class_0073678c::FUN_005444f0(Class_0073d078 *stream)
+{
+    write_value(stream, field_8);
+    write_value(stream, field_10);
+    for (int i = 0; i < field_8; i++) {
+        Class_00736764 &orders = field_4[i];
+        write_value(stream, orders.field_4);
+        write_value(stream, orders.field_8);
+        stream->FUN_006ef0b0(orders.field_c);
+        write_value(stream, orders.field_10);
+        write_value(stream, orders.field_14);
+        write_value(stream, orders.field_18);
+        STREAM_PART(orders.field_1c, FUN_00544090);
+    }
+    return 1;
+}
+
+// A position's words, and its height without its layer
+
+WORD Type_004127b0::FUN_00544f20()
+{
+    return field_0;
+}
+
+WORD Type_004127b0::FUN_00544f30()
+{
+    return field_2;
+}
+
+WORD Type_004127b0::FUN_00544f40()
+{
+    return field_4 & 0x1fff;
+}
+
 // Whether an object is of a part in the level
 static __forceinline int is_in(Class_00730aec *object, Class_0073a940 *level)
 {

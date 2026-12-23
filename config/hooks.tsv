@@ -4202,7 +4202,21 @@
 005437a0	Type_005381f0::FUN_005437a0	match
 005439c0	Type_005381f0::FUN_005439c0	equiv	the arguments of 0x4292d0 are pushed through other registers and two counters are in each other's slot. run beside the original in an emulator, the same results
 00543cf0	Type_005381f0::FUN_00543cf0	match
+00543ec0	Class_00736768::FUN_00543ec0	equiv	registers
+00544090	Class_00736768::FUN_00544090	equiv	registers
+00544110	Class_0073679c::FUN_00544110	equiv	registers
+00544230	Class_0073679c::FUN_00544230	equiv	registers
+00544300	Class_0073678c::FUN_00544300	equiv	registers
+005444f0	Class_0073678c::FUN_005444f0	equiv	registers
+00544610	Class_0072cd10::FUN_00544610	match
+00544640	Class_00736768::FUN_00544640	equiv	the elements' constructor called where the original has it inline
+005449b0	Class_00736768::FUN_005449b0	match
+00544a00	Class_0073679c::FUN_00544a00	equiv	registers
+00544be0	Class_0073678c::FUN_00544be0	equiv	registers
 00544ee0	Class_0073679c::FUN_00544ee0	match
+00544f20	Type_004127b0::FUN_00544f20	match
+00544f30	Type_004127b0::FUN_00544f30	match
+00544f40	Type_004127b0::FUN_00544f40	match
 00544f50	Class_007367d0::FUN_00544f50	match
 00544fc0	Class_007367d0::FUN_00544fc0	match
 00545070	Class_007367d0::FUN_00545070	equiv	register choice in the loop that loads the meshes, and +0x88 stored first
@@ -4230,6 +4244,7 @@
 00546330	Class_00736cf8::FUN_00546330	match
 00546370	Class_00736cf8::FUN_00546370	match
 005463a0	Class_00730aec::FUN_005463a0	match
+005463b0	Class_00730aec::FUN_005463b0	match
 005463c0	FUN_005463c0	match
 00546400	FUN_00546400	match
 00546500	FUN_00546500	match
@@ -4242,9 +4257,11 @@
 005467b0	Class_007372b8::FUN_005467b0	match
 005469b0	Class_007372b8::FUN_005469b0	equiv	VC6 8168 stores the stream calls' results, which nothing reads, at other points; the same calls and stores; and other registers
 00546ac0	Class_007372b8::FUN_00546ac0	equiv	VC6 8168 stores the stream calls' results, which nothing reads, at other points; the same calls and stores
+00546bc0	Class_007372b8::FUN_00546bc0	match
 00546bd0	Class_007372b8::FUN_00546bd0	match
 00546be0	Class_007372b8::FUN_00546be0	match
 00546c20	Class_007372b8::FUN_00546c20	match
+00546c40	Class_00730aec::FUN_00546c40	match
 00546c60	Class_007372b8::FUN_00546c60	equiv	the player's number, a shift's count, in eax and then ecx where the original has it in ecx; other registers and stack slots
 00547360	Class_007372b8::FUN_00547360	match
 00547380	Class_007372b8::FUN_00547380	equiv	register choice throughout: the original keeps the layer in esi and the row in edx, ours the other way round, and the footprint's parts in other places

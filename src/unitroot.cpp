@@ -165,6 +165,23 @@ int Class_007372b8::FUN_00546ac0(Class_0073d078 *stream)
     return 1;
 }
 
+// Its number, in a multiplayer game
+void Class_007372b8::FUN_00546bc0()
+{
+    FUN_0054c020();
+}
+
+// Slots of the base's that say none: 49 to 61, 41 and 324
+WORD Class_00730aec::FUN_005463b0()
+{
+    return 0;
+}
+
+BYTE Class_00730aec::FUN_00546c40()
+{
+    return 0;
+}
+
 Class_007372b8 *Class_007372b8::FUN_00546bd0()
 {
     return field_4 & 1 ? this : 0;
