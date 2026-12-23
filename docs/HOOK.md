@@ -2286,7 +2286,7 @@ the function's own depths can be explained without.
 
 **What's compared.** The calls in order, each one's target, `this` and
 arguments; all memory outside the frame as it stands at each call and at the
-end; the result; the saved registers and the stack. The order of stores
+end; the result (both halves of one of 64 bits); the saved registers and the stack. The order of stores
 between two calls, and what's left in the frame, don't count.
 
 - A narrow argument or result counts only in the bytes its type has: VC6
@@ -2533,11 +2533,15 @@ tools/blocks.py check                     # rows whose code has changed since (m
 tools/blocks.py take FILE                 # what equivcheck --blocks printed on another machine
 ```
 
+After the holes come the ways: where runs came to a block and to one it leads
+to, but never went from the one to the other. A wrong turn there shows in no
+block.
+
 A row has the address, the name, the hash of our code, the blocks (offsets,
-the original's `|` ours), who read them and what was found. It holds for the
+the original's `|` ours; `50>75` is a way), who read them and what was found. It holds for the
 code with that hash only. A later run that reaches more leaves it as it is; one
 that stops elsewhere shows the blocks that weren't read. Runs of the same code
-add up in `build/lostsouls/equivcheck/reached.tsv`.
+add up in `build/lostsouls/equivcheck/unreached.tsv`.
 
 Two kinds of block aren't left to the reader. `tools/x86dead.py` works out, for
 each version by itself, which blocks no state leads to (VC6 leaves many where a

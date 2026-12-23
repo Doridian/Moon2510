@@ -14,13 +14,16 @@ against the original's (docs/HOOK.md, "Reading what no run reached").
   blocks.py check               every row's well-formed, and whose code has
                                 changed since: those need reading again
   blocks.py take FILE...        what equivcheck --blocks printed elsewhere, or
-                                another tree's reached.tsv, into this one's
+                                another tree's unreached.tsv, into this one's
 
-What was reached is in build/lostsouls/equivcheck/reached.tsv, which equivcheck
+What was reached is in build/lostsouls/equivcheck/unreached.tsv, which equivcheck
 adds to on each run: name, code (tools/hooktable.py's hash of ours), verdict,
 runs that ended, and the blocks not reached, as "1a-3c,50|1e-40": offsets from
 the function's start in the original | in ours. A range covers every block that
-starts in it. Runs of the same code add up. The rows of blocks-read.tsv have
+starts in it; 50>75 is the way from one block to another where runs came to both,
+but never went from the first to the second: a wrong turn there shows nowhere
+else; ? is where an older equivcheck didn't look at the ways. Runs of the same
+code add up. The rows of blocks-read.tsv have
 the blocks in the same form.
 """
 from __future__ import annotations
@@ -48,7 +51,8 @@ READ = game.CONFIG / "blocks-read.tsv"
 HEAD = """\
 # Blocks of the table's equivalents that no run of equivcheck reached, read against the original by somebody
 # (tools/blocks.py read; docs/HOOK.md, "Reading what no run reached"). Good for the code with this hash only.
-# blocks: offsets in the original's function|in ours; 1a-3c is every block that starts there.
+# blocks: offsets in the original's function|in ours; 1a-3c is every block that starts there, 50>75 the way from
+# one that was reached to another.
 # Columns: address\tname\tcode\tblocks\twho\tfound
 """
 WIDTH = 62
@@ -73,7 +77,7 @@ def rows() -> list[Row]:
         if not line.strip() or line.startswith("#"):
             continue
         c = line.split("\t")
-        part = r"(-|[0-9a-f]+(-[0-9a-f]+)?(,[0-9a-f]+(-[0-9a-f]+)?)*)"
+        part = r"(-|[0-9a-f]+([->][0-9a-f]+)?(,[0-9a-f]+([->][0-9a-f]+)?)*)"
         if len(c) != 6 or not all(x.strip() for x in c) or not re.fullmatch("[0-9a-f]{8}", c[0]) \
                 or not re.fullmatch(part + r"\|" + part, c[3]):
             raise SystemExit(f"blocks: {READ.name}:{n}: not address, name, code, blocks, who, found")
@@ -85,18 +89,21 @@ def rows() -> list[Row]:
 
 def reached() -> dict[str, tuple[str, str, int, str]]:
     """{name: (code, verdict, runs, the blocks not reached)}"""
-    path = equivcheck.OUT / "reached.tsv"
+    path = equivcheck.OUT / "unreached.tsv"
     got = (line.split("\t") for line in (path.read_text().splitlines() if path.exists() else []))
     return {c[0]: (c[1], c[2], int(c[3]), c[4]) for c in got}
 
 
-def left(missing: str, read: str) -> tuple[list[int], list[int]]:
-    """Where a range not reached starts or ends that isn't within one that
-    was read: the original's, ours."""
-    out: tuple[list[int], list[int]] = [], []
+def left(missing: str, read: str) -> tuple[list[str], list[str]]:
+    """Where a range not reached starts that isn't within one that was read,
+    and the ways not taken from or to no such block: the original's, ours."""
+    out: tuple[list[str], list[str]] = [], []
     for k, (m, r) in enumerate(zip(missing.split("|"), read.split("|"))):
         was = equivcheck.ranges(r)
-        out[k].extend(p for p, q in equivcheck.ranges(m) if not any(a <= p and q <= b for a, b in was))
+        out[k].extend(f"{p:x}" for p, q in equivcheck.ranges(m) if not any(a <= p and q <= b for a, b in was))
+        out[k].extend(f"{b:x}>{t:x}" for b, t in equivcheck.ways_of(m) if (b, t) not in equivcheck.ways_of(r)
+                      and not any(p <= x <= q for x in (b, t) for p, q in was))
+        out[k].extend("?" for part in m.split(",") if part == "?")
     return out
 
 
@@ -109,7 +116,7 @@ def covered(code: dict[str, str]) -> dict[str, tuple[bool, str]]:
     for name, (h, _, _, missing) in reached().items():
         if code.get(name) == h:
             some = left(missing, read.get((name, h), "-|-"))
-            out[name] = not any(some), "|".join(",".join(f"{a:x}" for a in x) or "-" for x in some)
+            out[name] = not any(some), "|".join(",".join(x) or "-" for x in some)
     return out
 
 
@@ -179,8 +186,13 @@ def cmd_list(first: int, last: int) -> int:
 
 
 def cmd_take(files: list[str]) -> int:
-    lines = [line.removeprefix("blocks\t") for f in files for line in Path(f).read_text(errors="replace").splitlines()
-             if line.startswith("blocks\t") or Path(f).name == "reached.tsv"]
+    lines = []
+    for f in files:
+        for line in Path(f).read_text(errors="replace").splitlines():
+            if line.startswith("blocks\t"):         # from before it looked at the ways: they aren't known
+                lines.append(line.removeprefix("blocks\t").replace("|", ",?|") + ",?")
+            elif line.startswith("unreached\t") or Path(f).name == "unreached.tsv":
+                lines.append(line.removeprefix("unreached\t"))
     good = [line for line in lines if line.count("\t") == 4 and line.split("\t")[1]]
     print(f"blocks: {equivcheck.add_reached(good)} of {len(lines)} lines taken")
     return 0
@@ -206,7 +218,8 @@ class Hole:
 class Version:
     """One side of a function: its flow, what was reached, and by which inputs."""
 
-    def __init__(self, case: equivcheck.Case, side: int, seen: set[int]) -> None:
+    def __init__(self, case: equivcheck.Case, side: int, seen: set[int], untaken: list[Edge]) -> None:
+        self.untaken = untaken
         self.case = case
         self.ours = side == 1
         self.side = case.two if side else case.one
@@ -415,13 +428,14 @@ def beside(one_: Version, two: Version, a: list[int], b: list[int], whole: bool)
 # --- run with a jump turned -----------------------------------------------------------
 
 def by_force(case: equivcheck.Case, s: equivcheck.Search, one_: Version, two: Version,
-             pair: tuple[list[Hole], list[Hole]]) -> tuple[str, set[int], set[int]]:
+             pair: tuple[list[Hole], list[Hole]]) -> str:
     """What the two do when both are made to go into the hole, from where
     runs came to the jump before it: a hint, since the state isn't one that
     leads there. What's in there is compared; what leads there isn't."""
     ways = [(same_runs(one_, two, a[0], b[0]), a, b) for h in pair[0] for a in h.ways for g in pair[1] for b in g.ways
             if len(one_.flow.succ[one_.flow.last(a[0])]) > 1 and len(two.flow.succ[two.flow.last(b[0])]) > 1]
-    best: tuple[int, str, set[int], set[int]] | None = None
+    best: tuple[int, str] | None = None
+    inside = any(b not in v.seen for v, k in ((one_, 0), (two, 1)) for h in pair[k] for b in h.blocks)
     into = {b for h in pair[0] for b in h.blocks}, {b for h in pair[1] for b in h.blocks}
     for like, a, b in sorted(ways, reverse=True)[:4]:
         if like < 0.3 and best:
@@ -431,12 +445,12 @@ def by_force(case: equivcheck.Case, s: equivcheck.Search, one_: Version, two: Ve
         try:
             t = equivcheck.Search(case, 120, seed=s.seed)
             starts = s.reach.get((0, a[0]), []) + s.reach.get((1, b[0]), [])
-            for n in range(24):
+            for n in range(24 if inside else 10):
                 if not starts or sum(f[1] for f in t.found.values() if not f[0].soft) > 3:
                     break
                 inp: Input = starts[n % len(starts)]
                 t.tryout(inp if n < len(starts) else inp.but(seed=mix(inp.seed, n), small=n % 3))
-            for side, x, want in t.frontiers():
+            for side, x, want in t.frontiers() if inside else ():
                 if want in into[side] and not t.done():
                     t.steer(side, x, want, 0)
         finally:
@@ -451,12 +465,31 @@ def by_force(case: equivcheck.Case, s: equivcheck.Search, one_: Version, two: Ve
         how = f"both made to go in there (+{one_.flow.last(a[0]) - one_.flow.entry:x}, " \
               f"+{two.flow.last(b[0]) - two.flow.entry:x}): " \
               + (f"{worst} of {ended} runs differ: {hard[0][0].text}" if hard else f"the same in {ended} runs") \
-              + f"; {len(ran[0])} of {len(into[0])} and {len(ran[1])} of {len(into[1])} blocks run so"
+              + (f"; {len(ran[0])} of {len(into[0])} and {len(ran[1])} of {len(into[1])} blocks run so"
+                 if inside else "")
         if best is None or worst < best[0]:
-            best = worst, how, *ran
+            best = worst, how
         if not hard:
             break
-    return (best[1], best[2], best[3]) if best else ("no run ended with both made to go in there", set(), set())
+    return best[1] if best else "no run ended with both made to go in there"
+
+
+def pair_ways(one_: Version, two: Version) -> list[tuple[Edge | None, Edge | None]]:
+    """The ways the original never took, with ours: from blocks the same runs
+    came to, by the same condition, to blocks that do the same."""
+    def tells(v: Version, w: Edge) -> Counter[str]:
+        turned = v.flow.ins[v.flow.last(w[0])].end == w[1]
+        return Counter([v.text(i, True) for i in v.condition(w)] + [f"goes on: {turned}"])
+
+    scores = [(2 * same_runs(one_, two, a[0], b[0]) + same_runs(one_, two, a[1], b[1]) + alike(tells(one_, a), tells(two, b))
+               + alike(one_.does(a[1]), two.does(b[1])), a, b) for a in one_.untaken for b in two.untaken]
+    out: list[tuple[Edge | None, Edge | None]] = []
+    for score, a, b in sorted(scores, key=lambda s: (-s[0], s[1], s[2])):
+        if score > 2.2 and not any(a == x or b == y for x, y in out):
+            out.append((a, b))
+    out += [(a, None) for a in one_.untaken if not any(a == x for x, _ in out)]
+    out += [(None, b) for b in two.untaken if not any(b == y for _, y in out)]
+    return sorted(out, key=lambda p: (p[0] or (IMAGE[1], 0), p[1] or (0, 0)))
 
 
 def cmd_show(what: str, minutes: float, runs: int, whole: bool) -> int:
@@ -471,21 +504,23 @@ def cmd_show(what: str, minutes: float, runs: int, whole: bool) -> int:
     equivcheck.add_reached([equivcheck.block_line(res)])
     case, s = settled[0]
     before = reached().get(name)
-    seen = s.seen()
+    seen, untaken = s.seen(), s.untaken()
     if before and before[0] == res.code:        # and what other runs of the same code reached
         for side, part in enumerate(before[3].split("|")):
             f = (case.one, case.two)[side].flow
             out = equivcheck.ranges(part)
             seen[side].update(b for b in f.leaders if not any(p <= b - f.entry <= q for p, q in out))
-    print("\n".join(sides(case, s, seen, whole)))
+            untaken[side][:] = [(b + f.entry, t + f.entry) for b, t in equivcheck.ways_of(part)]
+    print("\n".join(sides(case, s, seen, untaken, whole)))
     return 0
 
 
-def sides(case: equivcheck.Case, s: equivcheck.Search, seen: tuple[set[int], set[int]], whole: bool) -> list[str]:
+def sides(case: equivcheck.Case, s: equivcheck.Search, seen: tuple[set[int], set[int]],
+          untaken: tuple[list[Edge], list[Edge]], whole: bool) -> list[str]:
     """What cmd_show prints of a function that has been run."""
-    one_, two = Version(case, 0, seen[0]), Version(case, 1, seen[1])
-    if not one_.holes and not two.holes:
-        return ["every block of both was reached"]
+    one_, two = (Version(case, k, seen[k], untaken[k]) for k in (0, 1))
+    if not any((one_.holes, two.holes, *untaken)):
+        return ["every block of both was reached, by every way"]
     inputs = list({id(i): i for i in [*s.corpus, *(i for _, i in s.deepest.values())]}.values())[:120]
     for n, inp in enumerate(inputs):
         try:
@@ -499,24 +534,38 @@ def sides(case: equivcheck.Case, s: equivcheck.Search, seen: tuple[set[int], set
     out = [f"the original's {sum(len(h.blocks) for h in one_.holes)} blocks and ours {sum(len(h.blocks) for h in two.holes)}"
            " that no run reached. Equal lines may differ in registers and in where locals are;"
            " | marks the others. Offsets are from each function's start."]
+    n = 0
+
+    def decides(v: Version, way: Edge) -> str:
+        last = v.flow.last(way[0])
+        goes = "always" if len(v.flow.succ[last]) < 2 else "not taken" if way[1] == v.flow.ins[last].end else "taken"
+        return f"  {'ours' if v.ours else 'the original'} goes there from +{way[0] - v.flow.entry:x}: " \
+               + "; ".join(v.text(i, False) for i in v.condition(way)) + f" ({goes})"
+
     for n, pair in enumerate(pair_holes(one_, two), 1):
         a, b = ([x for h in hs for x in h.blocks] for hs in pair)
         out.append(f"\n--- {n}: " + ("only the original has this" if not b else "only ours has this" if not a else
                                      f"the original's +{a[0] - one_.flow.entry:x} ({len(a)}), ours +{b[0] - two.flow.entry:x} ({len(b)})"))
         for v, hs in ((one_, pair[0]), (two, pair[1])):
-            for way in [w for h in hs for w in h.ways][:4]:
-                last = v.flow.last(way[0])
-                goes = "always" if len(v.flow.succ[last]) < 2 else "not taken" if way[1] == v.flow.ins[last].end else "taken"
-                out.append(f"  {'ours' if v.ours else 'the original'} goes there from +{way[0] - v.flow.entry:x}: "
-                           + "; ".join(v.text(i, False) for i in v.condition(way)) + f" ({goes})")
+            out += [decides(v, w) for w in [w for h in hs for w in h.ways][:4]]
         if a and b:
             x, y = (sum((h.does for h in hs), Counter()) for hs in pair)
             for who, more in (("the original", x - y), ("ours", y - x)):
                 if more:
                     out.append(f"  only {who} has: " + ", ".join(f"{k}{f' ({c})' if c > 1 else ''}"
                                                                for k, c in sorted(more.items())[:14]))
-            out.append("  " + by_force(case, s, one_, two, pair)[0])
+            out.append("  " + by_force(case, s, one_, two, pair))
         out += beside(one_, two, a, b, whole)
+    for n, (p, q) in enumerate(pair_ways(one_, two), n + 1):
+        out.append(f"\n--- {n}: a way no run took, though runs came to both its ends: "
+                   + ", ".join(f"{who} +{w[0] - v.flow.entry:x} to +{w[1] - v.flow.entry:x}"
+                               for who, v, w in (("the original's", one_, p), ("ours", two, q)) if w)
+                   + ("" if p and q else " (the other has none like it)"))
+        out += [decides(v, w) for v, w in ((one_, p), (two, q)) if w]
+        if p and q:
+            out.append("  " + by_force(case, s, one_, two, ([Hole([p[1]], [p])], [Hole([q[1]], [q])])))
+        there = beside(one_, two, [p[1]] if p else [], [q[1]] if q else [], whole)
+        out += there[:6] + (["         ..."] if len(there) > 6 else [])
     return out
 
 

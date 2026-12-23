@@ -31,6 +31,7 @@ M32 = 0xFFFFFFFF
 Key = tuple[int, int, int]      # what an input's value is of: (CELL, address, call), (RET, call, 0), ...
 CELL, RET, MADE, REG = range(4)
 Kind = tuple[int, int]          # a cell by path: (shape, offset)
+HIGH = 15                       # what a call returns in edx, the upper half of 64 bits (Layout.target_shape's what)
 
 IMAGE = (game.THIS.image[0], game.THIS.image[1] + 0xFFFF & ~0xFFFF)
 HEAP = (0x21000000, 0x2D000000)
@@ -153,7 +154,7 @@ class Layout:
             # a call by a pointer: where the pointer is, not the stub made up for it
             target = self.path(self.code_kinds[k]) if 0 <= k < len(self.code_kinds) else \
                 self.stub_names.get(off // 16, f"{off // 16:08x}")
-            return f"{target}()" + (f".out{what - 2}" if what else "")
+            return f"{target}()" + (".high" if what == HIGH else f".out{what - 2}" if what else "")
         return f"[{self.names[shape]}{'+' if off >= 0 else '-'}{abs(off):x}]"
 
     def kind_of(self, addr: int) -> Kind:
@@ -371,6 +372,7 @@ class Trace:
     paths: dict[Key, Kind] = field(default_factory=dict)
     bytes: dict[int, int] = field(default_factory=dict)     # which bytes of a dword it read, by address
     blocks: set[int] = field(default_factory=set)
+    ways: set[tuple[int, int]] = field(default_factory=set)     # from a block to the next
     probed: list[tuple[int, int, int]] = field(default_factory=list)     # (a, b, reads by then)
     sites: set[tuple[int, int, bool]] | None = None     # if asked for: (instruction, dword it stored to, all of it)
 
@@ -691,6 +693,7 @@ class Side:
         # its own, however short, is)
         self.weight = 1 / 64 if addr == self.last_block and size <= 4 and self._repeats(addr) else 1
         self.nblocks += self.weight
+        self.after.setdefault((self.last_block, addr), self.ncalls)
         self.last_block = addr
         self.trace.blocks.add(addr)
         self.sizes[addr] = size
@@ -775,6 +778,7 @@ class Side:
         self.last_block = 0
         self.sizes: dict[int, int] = {}
         self.since: dict[int, int] = {}         # a block: the calls there were when it was first come to
+        self.after: dict[tuple[int, int], int] = {}     # a block and the one after it: the calls there were
         self.reps: dict[int, bool] = {}
         self.error: Exception | None = None
         self.bad: tuple[int, int, bool] | None = None
@@ -937,7 +941,13 @@ class Side:
             self.helping = False
         uc.reg_write(ux.UC_X86_REG_EAX, eax)
         uc.reg_write(ux.UC_X86_REG_ECX, mix(self.inp.junk, 1, n))
-        uc.reg_write(ux.UC_X86_REG_EDX, mix(self.inp.junk, 2, n))
+        edx = mix(self.inp.junk, 2, n)
+        if info.result in ("_J", "_K"):
+            high = (RETS, target * 16 + HIGH)
+            edx = self.world.value((RET, n, 2), high)
+            self.trace.reads.append((RET, n, 2))
+            self.trace.paths[(RET, n, 2)] = high
+        uc.reg_write(ux.UC_X86_REG_EDX, edx)
         uc.reg_write(ux.UC_X86_REG_ESP, esp + 4 + takes)
         return back
 
@@ -977,4 +987,19 @@ class Side:
                 if a in f.ins and (before is None or self.since[a] < before):
                     out.add(f.block(a))
                     out.update(x86flow.between(lead, a, a + size))
+        return out
+
+    def went(self, before: int | None = None) -> set[tuple[int, int]]:
+        """The ways from block to block the last run took; before as in reached()."""
+        f = self.flow
+        out: set[tuple[int, int]] = set()
+        for (p, a), n in self.after.items():
+            if p in f.ins and a in f.ins and p in self.sizes and (before is None or n < before):
+                b = f.block(p + self.sizes[p] - 1)
+                if a in f.succ.get(f.last(b), []):
+                    out.add((b, a))
+        for a, size in self.sizes.items():      # and what runs on into the next, one block to the emulator
+            if a in f.ins and (before is None or self.since[a] < before):
+                line = [f.block(a), *x86flow.between(f.leaders, a + 1, a + size)]
+                out.update((b, t) for b, t in zip(line, line[1:]) if t in f.succ.get(f.last(b), []))
         return out
