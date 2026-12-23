@@ -47,7 +47,7 @@ bool Semaphore::take()
     return true;
 }
 
-void Event::set()
+void Signal::set()
 {
     Waiting &all = waiting();
     std::lock_guard<std::mutex> held(all.lock);
@@ -55,13 +55,13 @@ void Event::set()
     all.changed.notify_all();
 }
 
-void Event::reset()
+void Signal::reset()
 {
     std::lock_guard<std::mutex> held(waiting().lock);
     on = false;
 }
 
-bool Event::take()
+bool Signal::take()
 {
     if (!on)
         return false;

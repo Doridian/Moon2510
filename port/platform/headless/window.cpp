@@ -19,7 +19,16 @@ bool open_window(const char *, int width, int height)
 
 void close_window() { made = false; }
 bool window_open() { return made; }
-void show_window(bool) {}
+// As the system would: it has the focus once it is shown
+void show_window(bool shown)
+{
+    Event event = {};
+    event.kind = Event::Focus;
+    event.down = shown;
+    if (made)
+        push_event(event);
+}
+
 void size_window(int width, int height) { inside = {width, height}; }
 void move_window(int, int) {}
 void fill_screen(bool) {}

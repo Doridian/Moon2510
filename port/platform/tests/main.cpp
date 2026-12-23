@@ -32,7 +32,7 @@ int main(int count, char **arguments)
     static const struct { const char *name; void (*test)(); } tests[] = {
         {"clock", test_clock}, {"threads", test_threads}, {"files", test_files},
         {"settings", test_settings}, {"window", test_window}, {"mixer", test_mixer},
-        {"track", test_track}, {"windows", test_windows},
+        {"track", test_track}, {"windows", test_windows}, {"input", test_game_input},
     };
     for (const auto &one : tests) {
         int before = failures;

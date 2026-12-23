@@ -8,7 +8,7 @@ namespace {
 
 struct Shared {
     Semaphore one{1, 1};
-    Event go{false};
+    Signal go{false};
     int sum = 0;
 };
 
@@ -27,7 +27,7 @@ unsigned add(void *argument)
 unsigned sleep_long(void *argument)
 {
     clock_sleep(1000000);
-    ((Event *)argument)->set();
+    ((Signal *)argument)->set();
     return 0;
 }
 
@@ -39,7 +39,7 @@ void test_threads()
     CHECK(two.wait(0) && two.wait(0) && !two.wait(0));
     CHECK(two.release(2) && !two.release());
 
-    Event manual(true), itself(true, true);
+    Signal manual(true), itself(true, true);
     CHECK(manual.wait(0) && manual.wait(0));
     manual.reset();
     CHECK(!manual.wait(0));
@@ -72,7 +72,7 @@ void test_threads()
 
     // A wait goes on until the clock is stepped to its end
     clock_mode(ClockMode::Stepped);
-    static Event woken(false);
+    static Signal woken(false);
     Thread sleeper;
     CHECK(sleeper.start(sleep_long, &woken));
     for (int i = 0; i < 2000 && !woken.wait(0); i++)

@@ -42,9 +42,9 @@ private:
 };
 
 // Set or not. One that resets itself lets one waiter through each time
-class Event final : public Waitable {
+class Signal final : public Waitable {
 public:
-    explicit Event(bool set, bool resets_itself = false) : on(set), resets_itself(resets_itself) {}
+    explicit Signal(bool set, bool resets_itself = false) : on(set), resets_itself(resets_itself) {}
     void set();
     void reset();
 

@@ -24,5 +24,6 @@ void test_window();
 void test_mixer();
 void test_track();
 void test_windows();
+void test_game_input();
 
 #endif
