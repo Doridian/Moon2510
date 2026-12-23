@@ -645,14 +645,16 @@ static __forceinline int no_campaign(Class_0073d17c &directories, unsigned first
 static __forceinline int no_mission()
 {
     int none = 1;
+    Type_006fe590 pattern;
+    pattern.init();
     Type_006fe590 file;
     file.init();
     int search;
     {
-        Type_006fe590 pattern;
-        search = DAT_00759f58.FUN_006fcd00(
-            FUN_00462c40(&pattern, 0x1302, DAT_00759e7c, "*")->field_0->field_c, &file);
-        pattern.release();
+        Type_006fe590 made;
+        pattern.ref(FUN_00462c40(&made, 0x1302, DAT_00759e7c, "*"));
+        search = DAT_00759f58.FUN_006fcd00(pattern.field_0->field_c, &file);
+        made.release();
     }
     if (search >= 0) {
         do {
@@ -664,6 +666,7 @@ static __forceinline int no_mission()
         DAT_00759f58.FUN_006fd2d0(search);
     }
     file.release();
+    pattern.release();
     return none;
 }
 
