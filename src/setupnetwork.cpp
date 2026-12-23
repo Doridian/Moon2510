@@ -2573,6 +2573,7 @@ static __forceinline void set_made(Type_006fe590 &to, const Type_006fe590 *made)
 // A string a function has made, let go of once it's been handed on
 struct Made : public Type_006fe590 {
     __forceinline ~Made() { destroy(); }
+    __forceinline Type_006fe590 *to() { return this; }
 };
 
 // A path no file has yet: a map's or its .lnd's name, with a number if there's
@@ -2588,18 +2589,18 @@ extern "C" Type_006fe590 *__stdcall FUN_0064b430(Type_006fe590 *out, const Type_
     Type_006fe590 number;
     number.init();
     if (land) {
-        set_made(path, FUN_00462c40(&Made(), 0x1301, DAT_00759e7c, name->field_0->field_c));
+        set_made(path, FUN_00462c40(Made().to(), 0x1301, DAT_00759e7c, name->field_0->field_c));
         while (DAT_00759f58.FUN_006f77c0(path.field_0->field_c)) {
             FUN_00408c50(&number, DAT_0075201c, i++);
-            set_made(numbered, FUN_006ff5c0(&Made(), name, &number));
-            set_made(path, FUN_00462c40(&Made(), 0x1301, DAT_00759e7c, numbered.field_0->field_c));
+            set_made(numbered, FUN_006ff5c0(Made().to(), name, &number));
+            set_made(path, FUN_00462c40(Made().to(), 0x1301, DAT_00759e7c, numbered.field_0->field_c));
         }
     } else {
-        set_made(path, FUN_00462c40(&Made(), 0x1302, DAT_00759e7c, name->field_0->field_c));
+        set_made(path, FUN_00462c40(Made().to(), 0x1302, DAT_00759e7c, name->field_0->field_c));
         while (DAT_00759f58.FUN_006f77c0(path.field_0->field_c)) {
             FUN_00408c50(&number, DAT_0075201c, i++);
-            set_made(numbered, FUN_006ff5c0(&Made(), name, &number));
-            set_made(path, FUN_00462c40(&Made(), 0x1302, DAT_00759e7c, numbered.field_0->field_c));
+            set_made(numbered, FUN_006ff5c0(Made().to(), name, &number));
+            set_made(path, FUN_00462c40(Made().to(), 0x1302, DAT_00759e7c, numbered.field_0->field_c));
         }
     }
     out->copy(&path);
