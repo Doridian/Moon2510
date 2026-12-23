@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A person's game, recorded to be played again (docs/HOOK.md, "Recordings").
 
-  recording.py start [NAME] [--size WxH] [--fullscreen] [--no-music]
+  recording.py start [NAME] [--size WxH] [--fullscreen] [--no-music] [--wide]
                     the original in a window (--size: its resolution, 1920x1200
                     unless given; --fullscreen: filling your main monitor), with its music and sound if GStreamer has the
                     plugins for them (gst-plugins-good), to play as you like: load a saved game, or start one. Once you leave
@@ -22,7 +22,7 @@
 
 A recording is a directory: start.sav, the saved game it starts from; events.bin,
 what reached the world (hook/recording.cpp); trace.gz, some numbers of each tick;
-about.json. It has no paths, and the player's name in start.sav is
+about.json (with --wide it says so, and the size: check plays it the same). It has no paths, and the player's name in start.sav is
 replaced. The games you save while you record stay in
 build/run-record/out/Players/NAME/ (Lost Souls': build/lostsouls/run-record/...):
 to go on from a saved game of another
@@ -172,6 +172,8 @@ def players() -> list[str]:
 def pack(raw: Path) -> list[Path]:
     """The recordings of a session's directory: one for each game loaded in it."""
     whole = (raw / "trace").read_bytes()
+    screen = raw / "screen.json"
+    shown = json.loads(screen.read_text()) if screen.exists() else {}
     trace.check_header(whole, raw / "trace")
     ticks = whole[trace.HEADER.size:]
     size = trace.RECORD.size
@@ -199,7 +201,7 @@ def pack(raw: Path) -> list[Path]:
             z.write(whole[:trace.HEADER.size] + ticks[first * size:last * size])
         campaign = trace.RECORD.unpack_from(ticks, first * size)[2] == CAMPAIGN
         about = {"ticks": last - first, "first": events[0].tick + 1, "events": len(events) - 1,
-                 "campaign": campaign, "game": game.NAME}
+                 "campaign": campaign, "game": game.NAME, **shown}
         (to / "about.json").write_text(json.dumps(about, indent=1) + "\n")
         made.append(to)
         print(f"recording: {to}: {about['ticks']} ticks ({about['ticks'] / 1200:.1f} minutes),"
@@ -225,11 +227,15 @@ def cmd_start(args: argparse.Namespace) -> int:
         raise replay.ReplayError(f"{RECORDINGS / name}: there's one already")
     raw.mkdir(parents=True)
     os.environ["E2150_RUN"] = INSTANCE
+    size = args.size or ("{}x{}".format(*run.monitor()) if args.fullscreen else WINDOW)
+    (raw / "screen.json").write_text(json.dumps({"size": size, "wide": args.wide}))
     start = ["start", "--hook", "--hooks-off", replay.originals_list(), "--trace",
              str(raw / "trace"), "--trace-ticks", "short", "--record-dir", str(raw),
-             "--size", args.size or ("{}x{}".format(*run.monitor()) if args.fullscreen else WINDOW)]
+             "--size", size]
     if not args.hidden:
         start.append("--visible")
+    if args.wide:
+        start.append("--wide")
     start.append("--fullscreen" if args.fullscreen else "--window")
     if args.no_music:
         pass
@@ -270,7 +276,18 @@ def read_trace(path: Path) -> list[trace.Tick]:
 
 
 def play(recording: Path, ours: bool, ticks: int, which: str) -> list[trace.Tick]:
-    """The recording played, with ours or the original's, and its trace."""
+    """The recording played, with ours or the original's, and its trace. A game
+    that never gets to its first tick is started once more: the graphics
+    driver can stand still for minutes (docs/HOOK.md, "Recordings"). One that
+    doesn't get there the second time either has no ticks, which same() says."""
+    played = play_once(recording, ours, ticks, which)
+    if not played:
+        print("recording: not one tick: started again")
+        played = play_once(recording, ours, ticks, which)
+    return played
+
+
+def play_once(recording: Path, ours: bool, ticks: int, which: str) -> list[trace.Tick]:
     side = "ours" if ours else "original"
     replay._local.name = f"play-{side}"
     path = replay.OUT / f"{recording.name}.{side}.trace"
@@ -283,6 +300,9 @@ def play(recording: Path, ours: bool, ticks: int, which: str) -> list[trace.Tick
     shutil.copyfile(recording / "start.sav", out / "replay.sav")
     start = ["start", "--hook", "--trace", str(path), "--trace-ticks", which, "--play-dir",
              str(recording), "--speed", str(SPEED), "--timeout", "300"]
+    about = json.loads((recording / "about.json").read_text())
+    if about.get("wide"):       # the interface as it was fitted then
+        start += ["--wide", "--size", about["size"]]
     if ours:
         start += ["--calls", str(replay.OUT / f"{recording.name}.calls.tsv")]
     else:
@@ -386,6 +406,7 @@ def main() -> int:
     s.add_argument("--size", metavar="WxH")
     s.add_argument("--fullscreen", action="store_true")
     s.add_argument("--no-music", action="store_true")
+    s.add_argument("--wide", action="store_true", help="the interface fitted to a screen wider than 4:3")
     s.add_argument("--hidden", action="store_true", help="on a hidden display, for tests")
     s = sub.add_parser("check")
     s.add_argument("recording")

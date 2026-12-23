@@ -56,6 +56,26 @@ extern "C" Type_006fe590 *__stdcall FUN_00698820(Type_006fe590 *out, const char 
                                         // a text as the matchmaker's lines have it
 extern "C" int DAT_00759f2c;            // the time
 extern "C" SessionsArray DAT_00a3e988;  // the sessions found
+
+class Class_0073ccc0 { public: static const Vftable vftable; };
+SessionsArray *SessionsArray::FUN_0069ff40(unsigned flags)
+{
+    set_vftable(this, &Class_0073ccc0::vftable);
+    if (field_4) {
+        Type_0064cee0 *session = field_4;
+        for (int count = field_8; count; count--, session++) {
+            session->field_50.release();
+            session->field_50.field_0 = 0;
+        }
+        FUN_0071e2bc(field_4);
+        field_4 = 0;
+    }
+    set_vftable(this, &Class_0072b394::vftable);
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
 extern "C" const char DAT_00751f6c[];   // the sound of a line come
 extern "C" void __stdcall FUN_00494620(Class_007309d0 *ids);    // the ids of the game's files
 extern "C" void __stdcall FUN_0069ec00(LSClass_00751158 *out);  // the lines come from others
@@ -1638,12 +1658,14 @@ int Type_00644e90::FUN_006431d0(Class_0073b1bc *page)
         stream.FUN_006f4590(&player, 4);
         while (player) {
             FUN_006ff0e0(&stream, &name);
-            Type_0064c990 none;
-            int index = DAT_00a3e9e8.field_8;
-            Type_0064c990 copy(none);
-            if (index >= DAT_00a3e9e8.field_8)
-                DAT_00a3e9e8.FUN_0064c990(index + 1, -1, 1);
-            DAT_00a3e9e8.field_4[index].LS_0065d8c0(copy);
+            {
+                Type_0064c990 none;
+                int index = DAT_00a3e9e8.field_8;
+                Type_0064c990 copy(none);
+                if (index >= DAT_00a3e9e8.field_8)
+                    DAT_00a3e9e8.FUN_0064c990(index + 1, -1, 1);
+                DAT_00a3e9e8.field_4[index].LS_0065d8c0(copy);
+            }
             DAT_00a3e9e8.field_4[DAT_00a3e9e8.field_8 - 1].field_8 = 0;
             DAT_00a3e9e8.field_4[DAT_00a3e9e8.field_8 - 1].field_0 = player;
             DAT_00a3e9e8.field_4[DAT_00a3e9e8.field_8 - 1].field_4.ref(&name);

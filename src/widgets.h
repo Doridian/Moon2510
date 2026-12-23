@@ -486,7 +486,7 @@ public:
     int LS_00642d30(int x, int y, int keys);        // its slot 27
     int scroll(int line, int room);
     void mark(int line, int select);
-    void mark_all(int &line, int end, int select);
+    void mark_all(int &line, const int &from, int past, int select);
     // Whether a line's marked, when several can be, or -1
     __forceinline int marked(int line) const
     {
@@ -845,8 +845,9 @@ public:
     virtual int FUN_0062e230(int message, int param);   // the window told
 
     Class_0073b264 *FUN_0062c570();     // the constructor
-    // Made, with the window's extended style, and by one without it, which calls it
-    int LS_00639840(const WCHAR *text, unsigned style, unsigned extended, const RECT *rect,
+    // Made; extended: its extended style, of which bit 4 is field_64's bit 20. The second one
+    // has none and calls the first
+    int LS_00639840(const WCHAR *text, unsigned flags, unsigned extended, const RECT *rect,
                      Class_0073c8d0 *window, int id, Class_0073c898 *look);
     int LS_00639810(const WCHAR *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
                     int id, Class_0073c898 *look);

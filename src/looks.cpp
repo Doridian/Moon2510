@@ -106,6 +106,26 @@ Class_0073c974 *Class_0073c974::FUN_006696b0(unsigned flags)
     return this;
 }
 
+// Rectangles deleted, from the last on: what MFC's arrays call of theirs
+// (and of the looks', whose code is the same)
+extern "C" void __stdcall LS_0067a880(Class_0073c8ac **rectangles, int count)
+{
+    while (--count >= 0) {
+        Class_0073c8ac *rectangle = rectangles[count];
+        if (rectangle)
+            rectangle->FUN_0065dc90(1);
+    }
+}
+
+Type_006775f0 *Type_006775f0::FUN_006775f0(unsigned flags)
+{
+    if (field_0)
+        field_0->FUN_00676180();
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
 // --- a look and its states ---------------------------------------------------------
 
 __forceinline void destroy_values(Class_0073c890 *values)
@@ -178,6 +198,18 @@ struct StateSlot {
 
     Class_0073c894 *field_0;
 };
+
+Class_0073c89c *Class_0073c89c::LS_0067dd40(int block)
+{
+    field_4 = 0;
+    field_c = 0;
+    field_10 = 0;
+    field_14 = 0;
+    set_vftable(this, &Class_0073c89c::vftable);
+    field_8 = 17;
+    field_18 = block;
+    return this;
+}
 
 Class_0073c89c::Entry *Class_0073c89c::FUN_006698a0()
 {
@@ -578,4 +610,15 @@ DELETING(Class_0073c8d0, destroy_window, FUN_0065f000)
 void Class_0073c8d0::FUN_0065f090()
 {
     destroy_window(this);
+}
+
+// What a window does where its class has nothing of its own: closed at once,
+// and nothing more to do as the mouse is set
+int Class_0073c8d0::FUN_00546c50()
+{
+    return 1;
+}
+
+void Class_0073c8d0::FUN_005e4480(Class_0073c8d0 *, int)
+{
 }

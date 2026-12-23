@@ -12,6 +12,7 @@
 /build/
 /build
 /scratch/
+/scratch
 
 # The game's kinds of file, wherever they turn up
 *.exe

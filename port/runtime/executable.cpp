@@ -1,30 +1,35 @@
-// What Windows gives of the running program and of others: its resources,
-// read from the player's executable as it's loaded (data.cpp), its version,
-// libraries (there are none) and programs to start (none either).
+// What Windows gives of the running program: its resources, read from the
+// player's executable as it's loaded (data.cpp), and its version.
 #include <windows.h>
 #include "runtime.h"
 
 // --- the resources --------------------------------------------------------------
 
 static const unsigned char *image;      // the executable as the file has it
-static size_t image_size;
 static const unsigned char *resources;  // the section's start
 static uint32_t resources_address;      // and where the program finds it
 static uint32_t resources_size;
 
+// What's in it is only believed as far as it reaches: a place outside is
+// none, or 0
 static uint16_t half(const unsigned char *at) { return at[0] | at[1] << 8; }
 static uint32_t word(const unsigned char *at) { return half(at) | (uint32_t)half(at + 2) << 16; }
 
 void moon_keep_executable(const void *file, size_t size)
 {
+    const uint32_t HEADERS = 24 + 96 + 3 * 8;   // up to the resources' directory
     image = (const unsigned char *)file;
-    image_size = size;
+    resources = 0;
+    resources_size = 0;
+    if (size < 0x40 || size < HEADERS || word(image + 0x3c) > size - HEADERS)
+        return;
     const unsigned char *header = image + word(image + 0x3c);
     int sections = half(header + 6);
     const unsigned char *section = header + 24 + half(header + 20);
     uint32_t directory = word(header + 24 + 96 + 2 * 8);
-    for (int i = 0; i < sections; i++, section += 40)
-        if (word(section + 12) == directory && word(section + 20) + word(section + 16) <= size) {
+    for (int i = 0; i < sections && section + 40 <= image + size; i++, section += 40)
+        if (word(section + 12) == directory && word(section + 16) <= size
+            && word(section + 20) <= size - word(section + 16)) {
             resources = image + word(section + 20);
             resources_address = directory;
             resources_size = word(section + 16);
@@ -39,9 +44,12 @@ static int named(uint32_t entry, LPCSTR name)
         return entry == (uint32_t)(uintptr_t)name;
     if (!(entry & 0x80000000))
         return 0;
-    const unsigned char *text = resources + (entry & 0x7fffffff);
+    uint32_t at = entry & 0x7fffffff;
+    if (at + 2 > resources_size)
+        return 0;
+    const unsigned char *text = resources + at;
     size_t length = half(text);
-    if (length != strlen(name))
+    if (length != strlen(name) || at + 2 + 2 * length > resources_size)
         return 0;
     for (size_t i = 0; i < length; i++)
         if (toupper(half(text + 2 + 2 * i)) != toupper((unsigned char)name[i]))
@@ -70,11 +78,12 @@ static const unsigned char *resource(LPCSTR type, LPCSTR name, uint32_t *size)
     uint32_t names = entry_of(0, type);
     uint32_t languages = names ? entry_of(names & 0x7fffffff, name) : 0;
     uint32_t place = languages ? entry_of(languages & 0x7fffffff, 0) : 0;
-    if (!place || place + 16 > resources_size)
+    if (!place || place >= resources_size || resources_size - place < 16)
         return 0;
     uint32_t offset = word(resources + place) - resources_address;
     *size = word(resources + place + 4);
-    return offset <= resources_size && *size <= resources_size - offset ? resources + offset : 0;
+    return !(offset & 1) && offset <= resources_size && *size <= resources_size - offset
+        ? resources + offset : 0;
 }
 
 HRSRC FindResourceA(HMODULE, LPCSTR name, LPCSTR type)
@@ -93,8 +102,11 @@ int LoadStringA(HINSTANCE, UINT id, LPSTR text, int size)
     const unsigned char *at = resource(MAKEINTRESOURCE(6), MAKEINTRESOURCE((id >> 4) + 1), &length);
     if (!at || size <= 0)
         return 0;
-    for (UINT i = id & 15; i; i--)
+    const unsigned char *end = at + length;
+    for (UINT i = id & 15; i && end - at >= 2; i--)
         at += 2 + 2 * half(at);
+    if (end - at < 2 || (end - at - 2) / 2 < half(at))
+        return 0;
     int count = half(at);
     if (count > size - 1)
         count = size - 1;
@@ -116,10 +128,14 @@ struct Menu {
     Item items[64];
 };
 
-// A menu's items up to its last one; each menu below another follows its item
-static const unsigned char *read_menu(const unsigned char *at, Menu *menu)
+// A menu's items up to its last one; each menu below another follows its
+// item, eight deep at most. 0: they go on past the end
+static const unsigned char *read_menu(const unsigned char *at, const unsigned char *end,
+                                      Menu *menu, int depth)
 {
     for (int last = 0; !last;) {
+        if (end - at < 4)
+            return 0;
         Item item = {half(at), 0, 0, 0};
         at += 2;
         last = item.flags & 0x80;
@@ -128,13 +144,19 @@ static const unsigned char *read_menu(const unsigned char *at, Menu *menu)
             at += 2;
         }
         const WCHAR *text = (const WCHAR *)at;
-        size_t length = wcslen(text);
+        size_t length = 0;
+        while ((size_t)(end - at) / 2 > length && half(at + 2 * length))
+            length++;
+        if ((size_t)(end - at) / 2 <= length)
+            return 0;
         at += 2 * (length + 1);
         item.text = (char *)calloc(2 * length + 1, 1);
         WideCharToMultiByte(CP_ACP, 0, text, (int)length, item.text, (int)(2 * length), 0, 0);
         if (item.flags & MF_POPUP) {
             Menu *below = (Menu *)calloc(1, sizeof(Menu));
-            at = read_menu(at, below);
+            at = depth ? read_menu(at, end, below, depth - 1) : 0;
+            if (!at)
+                return 0;
             item.below = (HMENU)below;
         }
         if (menu->count < 64)
@@ -148,11 +170,10 @@ HMENU LoadMenuA(HINSTANCE, LPCSTR name)
 {
     uint32_t size;
     const unsigned char *at = resource(MAKEINTRESOURCE(4), name, &size);
-    if (!at || half(at))                // (1 is the extended kind)
+    if (!at || size < 4 || half(at) || half(at + 2) > size - 4 || half(at + 2) & 1)   // (1 is the extended kind)
         return 0;
     Menu *menu = (Menu *)calloc(1, sizeof(Menu));
-    read_menu(at + 4 + half(at + 2), menu);
-    return (HMENU)menu;
+    return read_menu(at + 4 + half(at + 2), at + size, menu, 8) ? (HMENU)menu : 0;
 }
 
 int GetMenuItemCount(HMENU menu) { return menu ? ((Menu *)menu)->count : -1; }
@@ -197,7 +218,9 @@ DWORD GetFileVersionInfoSizeA(LPCSTR, DWORD *handle)
     uint32_t size = 0;
     if (handle)
         *handle = 0;
-    return resource(MAKEINTRESOURCE(16), MAKEINTRESOURCE(1), &size) ? size : 0;
+    // (with room for what VerQueryValueA gives)
+    return resource(MAKEINTRESOURCE(16), MAKEINTRESOURCE(1), &size)
+            && size >= 40 + sizeof(VS_FIXEDFILEINFO) ? size : 0;
 }
 
 BOOL GetFileVersionInfoA(LPCSTR, DWORD, DWORD room, void *data)
@@ -236,19 +259,4 @@ LONG RegOpenKeyExA(HKEY key, LPCSTR name, DWORD, DWORD access, HKEY *open)
 {
     DWORD made;
     return RegCreateKeyExA(key, name, 0, 0, 0, access, 0, open, &made);
-}
-
-// --- libraries and programs -----------------------------------------------------------
-
-HMODULE LoadLibraryExA(LPCSTR, HANDLE, DWORD) { return 0; }
-HMODULE LoadLibraryA(LPCSTR) { return 0; }
-BOOL FreeLibrary(HMODULE) { return TRUE; }
-FARPROC GetProcAddress(HMODULE, LPCSTR) { return 0; }
-
-BOOL CreateProcessA(LPCSTR, LPSTR command, void *, void *, BOOL, DWORD, void *, LPCSTR,
-                    STARTUPINFOA *, PROCESS_INFORMATION *made)
-{
-    fprintf(stderr, "moon2510: not started: %s\n", command);
-    memset(made, 0, sizeof *made);
-    return FALSE;
 }

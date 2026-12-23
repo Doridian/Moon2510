@@ -5,17 +5,19 @@ $MOON_GAME chooses which (tools/game.py): the first game without it.
 
   run.py setup                  the Wine prefix, build/run/ and the registry
   run.py start [--visible] [--fullscreen | --window] [--music] [--debug CHANNELS] [--timeout S]
-               [--hook] [--hooks-off NAMES] [--trace FILE]
+               [--hook] [--hooks-off NAMES] [--wide] [--trace FILE]
                [--orders FILE | --record FILE] [--calls FILE] [--speed N]
                [--input FILE [--live]] [--size WxH]
                [--record-dir DIR | --play-dir DIR] [--trace-ticks TICKS]
-               [--renderer direct3d|opengl]
+               [--renderer direct3d|opengl] [--no-sse]
                [--frames TICKS --frames-dir DIR [--pin PINS] [--camera X,Y,Z,A,B]]
                                 setup, then the game in a Wine desktop on a fresh
                                 Xvfb display (--visible: on $DISPLAY instead);
                                 returns once its window is up. --hook: through
                                 the hook DLL (tools/hook.py build, docs/HOOK.md),
                                 with NAMES (comma-separated, or *) left original;
+                                --wide: with it, the interface fitted to a screen
+                                wider than 4:3 (the original crashes on 16:9);
                                 --trace: the probes on, their trace to FILE
                                 (tools/trace.py reads it); with it, --orders
                                 gives the orders FILE holds by tick, --record
@@ -39,7 +41,9 @@ $MOON_GAME chooses which (tools/game.py): the first game without it.
                                 (written every 20 traced ticks); --speed: the
                                 game's time N times as fast (docs/HOOK.md);
                                 --renderer: the game's, in the registry (default
-                                direct3d; docs/RUNNING.md); --frames: with
+                                direct3d; docs/RUNNING.md); --no-sse: Lost
+                                Souls' lights the meshes without its SSE
+                                functions; --frames: with
                                 opengl and --trace, the GL calls and a picture
                                 of the frame after each of these world ticks
                                 (comma-separated), into DIR (tools/frames.py)
@@ -60,7 +64,9 @@ holds nothing but this game, so stop's `wineserver -k` touches nothing else.
 build/run/ links the player's files from orig/; the game writes its own
 files (players, saves) to build/run/out/. Lost Souls has its own of each:
 that prefix's path with -lostsouls after it, and build/lostsouls/run/.
-Without --visible the game is silent: the prefix has no sound driver.
+Without --visible the game is silent: the prefix has no sound driver, or the
+one $E2150_AUDIO names (pulse, for a sound server of a test's own in
+$PULSE_SERVER).
 
 Several games run side by side as instances: with $E2150_RUN=NAME, every
 command works on its own run directory, build/run-NAME/, and its own prefix,
@@ -143,7 +149,8 @@ def env(display: str | None = None, music: bool = False, debug: str | None = Non
         frames: str | None = None, frames_dir: str | None = None, pin: str | None = None,
         camera: str | None = None,
         inputs: str | None = None, live: bool = False, record_dir: str | None = None,
-        play_dir: str | None = None, trace_ticks: str | None = None) -> dict[str, str]:
+        play_dir: str | None = None, trace_ticks: str | None = None,
+        wide: bool = False) -> dict[str, str]:
     e = dict(os.environ)
     if record_dir:
         e["E2150_RECORD_DIR"] = winpath(Path(record_dir).resolve())
@@ -163,6 +170,9 @@ def env(display: str | None = None, music: bool = False, debug: str | None = Non
         e["E2150_INPUT_LOG"] = winpath(Path(inputs).resolve().with_suffix(".log"))
         if live:
             e["E2150_INPUT_LIVE"] = "1"
+    e.pop("E2150_WIDE", None)
+    if wide:
+        e["E2150_WIDE"] = "1"
     if speed:
         e["E2150_SPEED"] = str(speed)
     if calls:
@@ -217,12 +227,22 @@ def screen(text: str) -> Size:
     return int(width), int(height)
 
 
+def own_sound() -> str:
+    """The sound driver of a game that must not be heard: none, or
+    $E2150_AUDIO with a server that isn't the machine's."""
+    driver = os.environ.get("E2150_AUDIO", "")
+    if driver and (driver != "pulse" or not os.environ.get("PULSE_SERVER")):
+        raise SystemExit("run: E2150_AUDIO is for pulse, with a server of its own in PULSE_SERVER")
+    return driver
+
+
 def registry(renderer: str = "direct3d", size: Size = (WIDTH, HEIGHT), kept: bool = False,
-             silent: bool = True) -> str:
+             silent: bool = True, sse: bool = True) -> str:
     """REGEDIT4 text for the values the game needs. The 32-bit regedit writes
     HKLM\\Software into Wow6432Node, where the 32-bit game reads it. KEPT: the
     game finds the players and the saved games of earlier runs, as in an install,
-    where the output directory is the data's. SILENT: Wine without a sound
+    where the output directory is the data's. SSE: the renderer lights the
+    meshes with its SSE functions, else with the plain ones. SILENT: Wine without a sound
     driver, so that a run nobody sees isn't heard either."""
     data = winpath(RUN) + "/>"   # "<directory>/<pattern>", ';'-separated (0x6f6940)
     out = winpath(RUN / "out")
@@ -255,12 +275,12 @@ def registry(renderer: str = "direct3d", size: Size = (WIDTH, HEIGHT), kept: boo
         (f"HKEY_CURRENT_USER\\{KEY}\\Graphics\\Textures", {"ManualAdjust": dword(0)}),
         (f"HKEY_CURRENT_USER\\{KEY}\\Interface",
          {"AllFontsAtStart": dword(1), "Charset": dword(1), "TranslateNumKeys": dword(1)}),
-        (f"HKEY_CURRENT_USER\\{KEY}\\Processor", {"Katmai": dword(1)}),
+        (f"HKEY_CURRENT_USER\\{KEY}\\Processor", {"Katmai": dword(int(sse))}),
         (f"HKEY_CURRENT_USER\\{KEY}\\Sound",
          {"EnumerateEmulatedDrivers": dword(1), "Frequency": dword(22050),
           "HardwareChannels": dword(16), "SoftwareChannels": dword(16),
           "MixerType": dword(0), "SoundType": dword(2)}),
-        (r"HKEY_CURRENT_USER\Software\Wine\Drivers", {"Audio": '""' if silent else "-"}),
+        (r"HKEY_CURRENT_USER\Software\Wine\Drivers", {"Audio": f'"{own_sound()}"' if silent else "-"}),
     ]
     lines = ["REGEDIT4", ""]
     for key, values in keys:
@@ -272,7 +292,7 @@ def registry(renderer: str = "direct3d", size: Size = (WIDTH, HEIGHT), kept: boo
 
 def cmd_setup(args: argparse.Namespace | None = None, display: str | None = None,
               renderer: str = "direct3d", size: Size = (WIDTH, HEIGHT),
-              kept: bool = False, silent: bool = True) -> None:
+              kept: bool = False, silent: bool = True, sse: bool = True) -> None:
     """Runs Wine on DISPLAY (none: no display), and waits for it to end: a
     Wine session started on another display keeps that display's size."""
     need("wine", "wineboot", "wineserver")
@@ -293,7 +313,7 @@ def cmd_setup(args: argparse.Namespace | None = None, display: str | None = None
         subprocess.run(["wineboot", "-i"], env=e, check=True,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     reg = RUN / "e2150.reg"
-    reg.write_text(registry(renderer, size, kept, silent), newline="")
+    reg.write_text(registry(renderer, size, kept, silent, sse), newline="")
     regedit = "C:\\windows\\syswow64\\regedit.exe"
     if not (PREFIX / "drive_c" / "windows" / "syswow64").exists():
         regedit = "regedit"   # a 32-bit prefix
@@ -362,7 +382,7 @@ def cmd_start(args: argparse.Namespace) -> None:
     if display:
         STATE.write_text(json.dumps({"display": display, "xvfb": xvfb}))
     cmd_setup(display=display, renderer=args.renderer, size=args.size,
-              kept=bool(args.record_dir), silent=not args.visible)
+              kept=bool(args.record_dir), silent=not args.visible, sse=not args.no_sse)
     program = game.THIS.exe
     if args.trace and not args.hook:
         raise SystemExit("run: --trace needs --hook")
@@ -376,6 +396,8 @@ def cmd_start(args: argparse.Namespace) -> None:
         raise SystemExit("run: --calls needs --trace")
     if args.speed and not args.hook:
         raise SystemExit("run: --speed needs --hook")
+    if args.wide and not args.hook:
+        raise SystemExit("run: --wide needs --hook")
     if args.frames and not (args.trace and args.frames_dir and args.renderer == "opengl"):
         raise SystemExit("run: --frames needs --frames-dir, --trace and --renderer opengl")
     if args.hook:
@@ -397,7 +419,7 @@ def cmd_start(args: argparse.Namespace) -> None:
             args.orders, args.record, args.calls, args.speed,
             args.frames, args.frames_dir, args.pin, args.camera,
             args.input, args.live, args.record_dir, args.play_dir,
-            args.trace_ticks)
+            args.trace_ticks, args.wide)
     if args.fullscreen or args.window:
         # gamescope: a screen of the game's size, in a window or scaled to the
         # monitor's, that keeps the mouse; it has an X display of its own
@@ -522,12 +544,14 @@ def main() -> None:
     s.add_argument("--timeout", type=int, default=120)
     s.add_argument("--hook", action="store_true")
     s.add_argument("--hooks-off", metavar="NAMES")
+    s.add_argument("--wide", action="store_true")
     s.add_argument("--trace", metavar="FILE")
     s.add_argument("--orders", metavar="FILE")
     s.add_argument("--record", metavar="FILE")
     s.add_argument("--calls", metavar="FILE")
     s.add_argument("--speed", type=int, metavar="N")
     s.add_argument("--renderer", choices=tuple(RENDERERS), default="direct3d")
+    s.add_argument("--no-sse", action="store_true")
     s.add_argument("--frames", metavar="TICKS")
     s.add_argument("--frames-dir", metavar="DIR")
     s.add_argument("--pin", metavar="PINS", help="clock, pace (docs/HOOK.md, \"Frames\")")

@@ -2026,14 +2026,20 @@ int Class_0073b97c::FUN_00635ff0(int key, int keys)
         if (key == VK_INSERT && keys & 4 && field_78 >= 0)
             FUN_00637c20();
         if (key == VK_BACK && field_78 > 0) {
-            LSType_00715ff0 part;
-            field_78--;
-            text.ref(field_8c.LS_00716d20(&part, field_8c.field_0->field_8 - field_78 - 1));
-            part.release();
-            field_8c.ref(field_8c.LS_00716ca0(&part, field_78));
-            part.release();
-            field_8c.append(text.field_0->field_c);
-            FUN_00637120(1);
+            if (field_7c < field_80) {      // what's selected goes, else one before the caret
+                FUN_00637980();
+                FUN_00637120(1);
+                FUN_0065f2c0();
+            } else {
+                LSType_00715ff0 part;
+                field_78--;
+                text.ref(field_8c.LS_00716d20(&part, field_8c.field_0->field_8 - field_78 - 1));
+                part.release();
+                field_8c.ref(field_8c.LS_00716ca0(&part, field_78));
+                part.release();
+                field_8c.append(text.field_0->field_c);
+                FUN_00637120(1);
+            }
         }
         if (key == VK_INSERT && !(keys & 0xc))
             field_64 ^= 0x80000000;
@@ -2806,7 +2812,7 @@ int Class_0073b520::FUN_00639fe0(int x, int y, int keys)
 {
     if (field_90 >= 0)
         return field_68.field_4[field_90]->FUN_00667c90(x, y, keys);
-    return 0;
+    return -1;
 }
 
 int Class_0073b520::FUN_0063a010(int x, int y, int keys)
@@ -3190,6 +3196,8 @@ unsigned Class_0073c668::FUN_0063ac70()
     unsigned flags = 0;
     if (!(field_58 & 0x40000000))
         flags = field_58 & 0x20000000 ? 8 : 4;
+    if (field_58 & 0x1000000)
+        flags |= 0x40;
     return flags;
 }
 
