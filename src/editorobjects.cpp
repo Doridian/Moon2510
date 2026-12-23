@@ -69,8 +69,9 @@ void Class_0073cd9c::FUN_006bfee0(Class_0072c744 *building)
     Class_0072bcd4 *gone = &DAT_00a3ea20;
     int i;
     if (gone->field_8 > 0) {
-        for (i = 0; i < gone->field_8; i++)
-            FUN_00497010((Class_0073d150 **)&gone->field_4[i]);
+        Class_0073d150 **slot = (Class_0073d150 **)gone->field_4;
+        for (int count = gone->field_8; count; count--, slot++)
+            FUN_00497010(slot);
         gone->field_8 = 0;
     }
     gone->FUN_0056cee0(building->field_158.field_8, -1, 1);
@@ -82,8 +83,7 @@ void Class_0073cd9c::FUN_006bfee0(Class_0072c744 *building)
         ((Class_0072c744 *)gone->field_4[i])->FUN_00476a20(0);
     }
     if (gone->field_8 > 0) {
-        for (i = 0; i < gone->field_8; i++)
-            let_go(((Class_0073d150 **)gone->field_4)[i]);
+        destruct_elements((Class_0073d150 **)gone->field_4, gone->field_8);
         gone->field_8 = 0;
     }
     building->FUN_00476a20(0);
@@ -307,7 +307,7 @@ void Class_0073cd9c::FUN_006c3c90()
     }
     DAT_00a66a1c = bits;
     if (bits & EDIT_KEEP)
-        FUN_006bd650(((Class_0073b744 *)field_14d4[2]->FUN_0062a140(0x52b))->field_6c->chosen(),
+        FUN_006bd650(((Class_0073b744 *)field_14d4[2]->FUN_0062a140(0x52b))->field_6c->selection(),
                      field_8b8);
 }
 

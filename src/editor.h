@@ -31,7 +31,7 @@ extern "C" Class_0073d150 *DAT_00a669f0[5];     // held
 extern "C" Class_0073b1bc *DAT_00a469c4;        // the dialog it has open, held, or 0
 extern "C" RECT DAT_00a469c8;                   // the tiles water has run over (0x6b1160)
 extern "C" Type_006fe590 DAT_00a469dc;
-extern "C" Type_006fe590 DAT_00a469e0;
+extern "C" LSType_00715ff0 DAT_00a469e0;
 extern "C" int DAT_00a469e4;
 extern "C" int DAT_00a469e8;
 extern "C" WORD DAT_00a469ec[256][256];         // by tile: heights kept, or the tiles seen
@@ -51,6 +51,8 @@ extern "C" WORD DAT_008180a0[256][256];         // the water's, bits 0 to 12
 
 extern "C" int __stdcall FUN_0056a730(unsigned what, unsigned x, unsigned y, unsigned layer);
 
+extern "C" int DAT_0074119c;            // the resources to money: divided by it,
+extern "C" int DAT_007411a0;            // and multiplied
 extern "C" int DAT_0075713c;            // the editor's random numbers
 
 static __forceinline int land_random()
@@ -111,6 +113,7 @@ public:
     void FUN_006a76b0(int change);      // the brush's force greater (0), less (1) or shown (2)
     __forceinline void set_force(unsigned bit, int heights, int resources);
     void FUN_006a77c0(int key);         // the terrain's kind before (0x13a) or after (0x139)
+    void FUN_006a7970(int shape);       // the way the heights are changed: 0 to 8, or 9 and 10
     void FUN_006a7890(int kind);        // a terrain's kind to paint with
     void FUN_006a8180();                // the brush shown
     int FUN_006b2770(int a, int b);     // slot 21: what's put with the mouse let go of
@@ -150,9 +153,12 @@ public:
     int field_890;
     int field_894;
     int field_898;                      // 8 at first
-    BYTE unknown_89c[0xc];
+    int field_89c;                      // the brush's force, for the noise and the slopes
+    int field_8a0;                      // the brush's size in the heights' mode (0x200)
+    BYTE unknown_8a4[4];
     int field_8a8;                      // the terrain's kind whose button is pressed
-    BYTE unknown_8ac[8];
+    int field_8ac;                      // the brush's size in tiles, of the other modes,
+    int field_8b0;                      // and its index in the kinds' mode (0x100)
     int field_8b4;                      // which of two things is shown at the mouse
     int field_8b8;
     int field_8bc;                      // 0 at first
@@ -167,7 +173,10 @@ public:
     Class_0073d150 *field_8ec;          // held
     int field_8f0;                      // the brush's force, for the resources
     int field_8f4;                      // the resources in the level
-    BYTE unknown_8f8[0xe04 - 0x8f8];
+    BYTE unknown_8f8[0xb7c - 0x8f8];
+    int field_b7c;
+    BYTE unknown_b80[0xe00 - 0xb80];
+    int field_e00;
     Class_0073d150 *field_e04;          // held
     BYTE unknown_e08[0xf88 - 0xe08];
     int field_f88;
@@ -194,7 +203,7 @@ public:
     RECT field_1118;                    // tiles, empty at first,
     RECT field_1128;                    // those marked under the brush,
     RECT field_1138;
-    int field_1148[15][15];             // the brush's shape (0x6be0a0)
+    BYTE field_1148[30][30];            // the brush's shape (0x6a8180), one more each way
     BYTE unknown_14cc[8];
     Class_0073b1bc *field_14d4[9];      // its windows, held
     int field_14f8;                     // the panel's state
