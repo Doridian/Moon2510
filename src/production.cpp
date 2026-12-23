@@ -739,6 +739,257 @@ void Class_00735134::FUN_0052db90(const char *name, int enabled)
     }
 }
 
+// An entry of a group into an array: the first one added, a later one in the
+// place of the one before it
+static __forceinline void put_entry(Class_0072cd70 &array, int id)
+{
+    int level = id & 0xffff;
+    if (level) {
+        int i = array.FUN_0052e210((id & 0xffff0000) - 1 + level);
+        if (i != -1)
+            array.field_4[i] = id;
+    } else
+        array.FUN_0052e030(id);
+}
+
+void Class_00735134::FUN_00529f70(int item)
+{
+    int groups = DAT_00767ac0.field_4.field_8;
+    for (int g = 0; g < groups; g++) {
+        Class_00730f78 *group = DAT_00767ac0.field_4.at(g);
+        if (group->field_4 != field_8
+            && (group->field_4 != 0 || (group->field_8 != 3 && group->field_8 != 7)))
+            continue;
+        int entries = group->field_c;
+        for (int n = 0; n < entries; n++) {
+            int id = (g << 16) + n;
+            Class_00738318 *entry = &group->field_10[id & 0xffff];
+            int k;
+            for (k = 0; k < entry->field_8; k++)
+                if (entry->field_c[k] == item)
+                    goto needed;
+            continue;
+needed:
+            for (k = 0; k < entry->field_8; k++)
+                if (field_c.index_of(entry->field_c[k]) == -1)
+                    goto next;
+            switch (group->field_8) {
+            case 1: {
+                int sort = group->FUN_0047b1b0(id);
+                if (sort == 1) {
+                    if (id & 0xffff) {
+                        int i = field_1b4[0].FUN_0052e210((id & 0xffff0000) - 1 + (id & 0xffff));
+                        if (i != -1)
+                            field_1b4[0].field_4[i] = id;
+                    } else
+                        field_1b4[0].insert(id);
+                    FUN_0052a7e0(&field_260[0], id, 1);
+                    FUN_0052a7e0(&field_260[1], id, 1);
+                } else if (sort == 2) {
+                    if (id & 0xffff) {
+                        int i = field_1b4[1].FUN_0052e210((id & 0xffff0000) - 1 + (id & 0xffff));
+                        if (i != -1)
+                            field_1b4[1].field_4[i] = id;
+                    } else
+                        field_1b4[1].insert(id);
+                    FUN_0052a7e0(&field_260[2], id, 1);
+                } else if (sort == 3) {
+                    put_entry(field_1b4[2], id);
+                    FUN_0052a7e0(&field_260[0], id, 1);
+                    FUN_0052a7e0(&field_260[1], id, 1);
+                }
+                break;
+            }
+            case 2:
+                put_entry(field_1b4[3], id);
+                FUN_0052a7e0(&field_260[0], id, 2);
+                FUN_0052a7e0(&field_260[1], id, 2);
+                FUN_0052a7e0(&field_260[2], id, 2);
+                break;
+            case 3:
+                put_entry(field_1b4[5], id);
+                break;
+            case 4:
+                FUN_0052a570(&field_6c, id);
+                for (k = 0; k < 4; k++) {
+                    if (!field_84[k])
+                        continue;
+                    if (field_154[k].FUN_0052e210(id) != -1)
+                        field_f4[k].FUN_0052e030(id);
+                    else
+                        FUN_0052a570(&field_94[k], id);
+                }
+                break;
+            case 6:
+                put_entry(field_1b4[4], id);
+                FUN_0052a7e0(&field_260[0], id, 6);
+                FUN_0052a7e0(&field_260[1], id, 6);
+                FUN_0052a7e0(&field_260[2], id, 6);
+                break;
+            case 7:
+                put_entry(field_1b4[6], id);
+                break;
+            }
+next:       ;
+        }
+    }
+}
+
+// What there is without research: the items that need none, the first
+// entries of the groups that need none
+void Class_00735134::FUN_00528a90(Class_00730a1c *player, int race)
+{
+    int i;
+    field_8 = race;
+    field_4 = player;
+    field_c.FUN_006c5cd0(0, -1, 1);
+    field_24.FUN_006c5cd0(0, -1, 1);
+    field_6c.FUN_006c5cd0(0, -1, 1);
+    for (i = 0; i < 4; i++)
+        field_84[i] = 0;
+    for (i = 0; i < 4; i++) {
+        field_94[i].FUN_006c5cd0(0, -1, 1);
+        field_f4[i].FUN_006c5cd0(0, -1, 1);
+        field_154[i].FUN_006c5cd0(0, -1, 1);
+    }
+    field_1b4[0].FUN_006c5cd0(0, -1, 1);
+    field_1b4[1].FUN_006c5cd0(0, -1, 1);
+    field_1b4[2].FUN_006c5cd0(0, -1, 1);
+    field_1b4[3].FUN_006c5cd0(0, -1, 1);
+    field_1b4[4].FUN_006c5cd0(0, -1, 1);
+    field_1b4[5].FUN_006c5cd0(0, -1, 1);
+    field_1b4[6].FUN_006c5cd0(0, -1, 1);
+    field_260[0].FUN_00527f10(0, -1, 1);
+    field_260[1].FUN_00527f10(0, -1, 1);
+    field_260[2].FUN_00527f10(0, -1, 1);
+    field_260[3].FUN_00527f10(0, -1, 1);
+    int count = DAT_00767ac0.field_18.field_8;
+    for (i = 0; i < count; i++) {
+        Class_00735bb0 *it = &DAT_00767ac0.field_18.field_4[i];
+        if ((it->field_8 != field_8 && it->field_8 != 0) || it->field_30 != 0)
+            continue;
+        if (field_54.index_of(i) == -1)
+            field_24.insert(i);
+        else
+            field_3c.insert(i);
+    }
+    count = DAT_00767ac0.field_4.field_8;
+    for (int g = 0; g < count; g++) {
+        int id = g << 16;
+        Class_00730f78 *group = &DAT_00767ac0.field_4.field_4[id >> 16];
+        if (group->field_4 != field_8
+            && (group->field_4 != 0 || (group->field_8 != 3 && group->field_8 != 7)))
+            continue;
+        if (group->field_10->field_8 != 0)
+            continue;
+        switch (group->field_8) {
+        case 1:
+            switch (group->FUN_0047b1b0(id)) {
+            case 1:
+                field_1b4[0].insert(id);
+                break;
+            case 2:
+                field_1b4[1].insert(id);
+                break;
+            case 3:
+                field_1b4[2].insert(id);
+                break;
+            }
+            break;
+        case 2:
+            field_1b4[3].insert(id);
+            break;
+        case 3:
+            field_1b4[5].insert(id);
+            break;
+        case 4:
+            field_6c.FUN_0052e030(id);
+            for (i = 0; i < 4; i++) {
+                if (!field_84[i])
+                    continue;
+                if (field_154[i].FUN_0052e210(id) != -1)
+                    field_f4[i].FUN_0052e030(id);
+                else
+                    FUN_0052a570(&field_94[i], id);
+            }
+            break;
+        case 6:
+            field_1b4[4].insert(id);
+            break;
+        case 7:
+            field_1b4[6].insert(id);
+            break;
+        }
+    }
+}
+
+void Class_00735134::FUN_0052a7e0(Class_00735110 *records, unsigned id, int kind)
+{
+    int level = id & 0xffff;
+    if (!level)
+        return;
+    unsigned group = id & 0xffff0000;
+    int count = records->field_8;
+    for (int n = 0; n < count; n++) {
+        Class_00732cc0 *record = &records->field_4[n];
+        if (kind == 1) {
+            if ((record->field_8 & 0xffff0000) != group)
+                continue;
+            LSType_00715ff0 name;
+            FUN_0052b650(&name, record);
+            record->field_8 = id;
+            FUN_0052b1d0(record);
+            if (name.is(record->field_4c.chars())) {
+                LSType_00715ff0 made;
+                share(record->field_4c, *FUN_0052b650(&made, record));
+                made.release();
+            }
+            name.release();
+        } else if (kind == 7) {
+            const Type_00550230 *entry = DAT_00767ac0.values(record->field_8);
+            if ((entry[0x64 / 4].word & 0xffff0000) != group)
+                continue;
+            int most = entry[0x68 / 4].word;
+            if (level < most)
+                record->field_18 = level;
+            else
+                record->field_18 = most;
+            FUN_0052b1d0(record);
+        } else {
+            LSType_00715ff0 name;
+            int changed = 0;
+            int first = 0;
+            name.init();
+            for (int i = 0; i < 4; i++) {
+                if ((record->field_2c[i].field_0 & 0xffff0000) == group) {
+                    // The first place's is in the name
+                    if (i == 0) {
+                        LSType_00715ff0 old;
+                        first = 1;
+                        share(name, *FUN_0052b650(&old, record));
+                        old.release();
+                    }
+                    record->field_2c[i].field_0 = id;
+                    changed = 1;
+                }
+                if ((record->field_2c[i].field_4 & 0xffff0000) == group) {
+                    record->field_2c[i].field_4 = id;
+                    changed = 1;
+                }
+            }
+            if (changed) {
+                FUN_0052b1d0(record);
+                if (first && name.is(record->field_4c.chars())) {
+                    LSType_00715ff0 made;
+                    share(record->field_4c, *FUN_0052b650(&made, record));
+                    made.release();
+                }
+            }
+            name.release();
+        }
+    }
+}
+
 void __stdcall Class_00735134::FUN_0052a570(Class_0072cd70 *array, unsigned id)
 {
     unsigned level = id & 0xffff;
@@ -890,6 +1141,63 @@ unsigned __stdcall Class_00735134::FUN_0052b570(const Class_00732cc0 *record)
             bits |= 0x20;
     }
     return bits;
+}
+
+// A text shared with a new empty one
+static __forceinline void empty_text(LSType_00715ff0 &text)
+{
+    LSType_00715ff0 empty;
+    empty.init();
+    text.release();
+    text.copy(&empty);
+    empty.release();
+}
+
+// An entry's name in the player's language, by its id, or its group's short
+// one: an empty text where there's none
+static __forceinline void entry_name(LSType_00715ff0 &name, int id, const char *start, int first)
+{
+    if ((id & 0xffff) < DAT_00767ac0.field_4.field_4[id >> 16].field_c) {
+        Type_006fe590 key;
+        key.make(start);
+        key.append(DAT_00767ac0.field_4.field_4[id >> 16].field_10[first ? 0 : id & 0xffff].field_4);
+        if (!look_up_text(&name, key.field_0->field_c))
+            empty_text(name);
+        key.release();
+    } else
+        empty_text(name);
+}
+
+// What the two below do: the name of what's made, and the short one of what
+// it has in its first place
+static __forceinline LSType_00715ff0 *made_name(LSType_00715ff0 *out, int id, int part)
+{
+    LSType_00715ff0 name;
+    name.init();
+    if (id != -1) {
+        entry_name(name, id, "translate", 0);
+        if (part != -1) {
+            LSType_00715ff0 other;
+            other.init();
+            entry_name(other, part, "translateShort", 1);
+            if (other.field_0->field_8 != 0) {
+                name.append(L' ');
+                name.append(other.chars());
+            }
+            other.release();
+        }
+    }
+    return name.give(out);
+}
+
+extern "C" LSType_00715ff0 *__stdcall FUN_0052b650(LSType_00715ff0 *out, const Class_00732cc0 *record)
+{
+    return made_name(out, record->field_8, record->field_2c[0].field_0);
+}
+
+extern "C" LSType_00715ff0 *__stdcall FUN_0052baf0(LSType_00715ff0 *out, const Type_004b9770 *design)
+{
+    return made_name(out, design->field_0, design->field_18[0].field_8);
 }
 
 void __stdcall Class_00735134::FUN_0052bf90(Type_004b9770 *design)

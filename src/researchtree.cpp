@@ -17,6 +17,9 @@ extern "C" BYTE DAT_00780af8;
 // A tip's text, made from a place (__stdcall)
 extern "C" void __stdcall FUN_00514cb0(Type_00511020 *place, LSType_00715ff0 *out);
 
+// Whether an item needs another and all it needs are had, or are that one
+extern "C" int __stdcall LS_00517300(const Class_00735bb0 *item, int given, Class_0072cd70 *placed);
+
 // Whether an item can be at the top of the tree: all it needs are items that
 // are had and need nothing but themselves (src/laterorders.cpp)
 extern "C" int __stdcall LS_00516cf0(const Class_00735bb0 *item, Class_0072cd70 *items);
@@ -79,6 +82,50 @@ Class_00734a04 *Class_00734a04::FUN_00511500()
     field_dc = 0;
     field_198 = 0;
     return this;
+}
+
+void Class_00734a04::FUN_00511690()
+{
+    int i;
+    set_vftable(this, &Class_00734a04::vftable);
+    for (i = 0; i < field_90.field_8; i++) {
+        Type_00511020 *place = field_90.field_4[i];
+        if (place) {
+            place->FUN_00511020();
+            FUN_0071e2bc(place);
+            field_90.field_4[i] = 0;
+        }
+    }
+    field_90.FUN_006c5cd0(0, -1, 1);
+    for (i = 0; i < field_160.field_8; i++) {
+        if (field_160.field_4[i]) {
+            if (field_160.field_4[i]->FUN_00546c50_s3())
+                field_160.field_4[i]->FUN_0063aa60();
+            Class_0073c668 *none = 0;
+            set_window(field_160.field_4[i], none);
+        }
+    }
+    field_160.FUN_0063b4f0(0, -1, 1);
+    destroy_array(field_174, &Class_00731084::vftable);
+    set_vftable(&field_160, &Class_00733d90::vftable);
+    if (field_160.field_4) {
+        Type_006cde90 *tip = (Type_006cde90 *)field_160.field_4;
+        for (int count = field_160.field_8; count; count--, tip++)
+            tip->FUN_006cdeb0(0);
+        FUN_0071e2bc(field_160.field_4);
+        field_160.field_4 = 0;
+    }
+    set_vftable(&field_160, &Class_0072b394::vftable);
+    destroy_array(field_14c, &Class_00731084::vftable);
+    destroy_array(field_138, &Class_00734968::vftable);
+    destroy_array(field_124, &Class_00731084::vftable);
+    field_c0.FUN_00474a60();
+    set_vftable(&field_a4, &Class_00734a9c::vftable);
+    map_empty(field_a4);
+    field_a4.field_14 = 0;
+    set_vftable(&field_a4, &Class_0072b394::vftable);
+    destroy_array(field_90, &Class_00734968::vftable);
+    FUN_00626e70();
 }
 
 int Class_00734a04::FUN_005136c0(int x, int y, unsigned keys)
@@ -330,6 +377,73 @@ void Class_00734a04::FUN_005165f0(Type_00511020 *place, int by, Class_00734aac *
     map_at(*taken, where(place), 0)->field_c = 1;
     for (int i = place->field_1c.field_8 - 1; i >= 0; i--)
         FUN_005165f0(place->field_1c.field_4[i], by, taken);
+}
+
+Type_00511020 *Class_00734a04::FUN_005158e0(Type_00511020 *above, int item, Class_00733b90 *part,
+                                            int race, Class_0072cd70 *hidden,
+                                            Class_0072cd70 *items, Class_00730a48 *queue,
+                                            int column, int row, int *columns, int *rows)
+{
+    if (column >= 50)
+        return 0;
+    Class_00735bb0 *made = &DAT_00767ac0.field_18.field_4[item];
+    Type_00511020 *place = (Type_00511020 *)FUN_006f32e0(sizeof *place);
+    if (place)
+        place->start();
+    else
+        place = 0;
+    map_at(field_a4, item, 1)->field_c = place;
+    place->field_0 = item;
+    place->field_4 = items->index_of(item) != -1;
+    if (!place->field_4) {
+        int index = in_queue(queue, item);
+        if (index != -1) {
+            place->field_10 = queue->field_4[index].field_4;
+            place->field_14 = queue->field_4[index].field_28;
+            place->field_8 = queue->field_4[index].field_1c - queue->field_4[index].field_8;
+            place->field_c = queue->field_4[index].field_20;
+        } else {
+            place->field_8 = made->FUN_00531eb0();
+            place->field_c = part->FUN_004c96c0(made->FUN_00531f20());
+        }
+        if (above && !above->field_4) {
+            place->field_8 += above->field_8;
+            place->field_c += above->field_c;
+        }
+    }
+    place->field_18 = above;
+    place->field_30 = column;
+    place->field_34 = row;
+    if (row > *rows)
+        *rows = row;
+    if (place->field_30 > *columns)
+        *columns = place->field_30;
+    // Those that need it, by their kind
+    int count = DAT_00767ac0.field_18.field_8;
+    for (int kind = 0; kind < 4; kind++) {
+        for (int n = 0; n < count; n++) {
+            if (n == item)
+                continue;
+            Class_00735bb0 *other = &DAT_00767ac0.field_18.field_4[n];
+            if ((other->field_8 != race && other->field_8) || other->field_24 != kind
+                || other->field_30 <= 0)
+                continue;
+            if (other->field_30 == 1 ? other->field_34[0] != item
+                                     : !LS_00517300(other, item, items))
+                continue;
+            if (hidden->index_of(n) != -1)
+                continue;
+            Type_00511020 *under = FUN_005158e0(place, n, part, race, hidden, items, queue,
+                                                column + 1, row, columns, rows);
+            if (under) {
+                int size = place->field_1c.field_8;
+                array_set_size(&place->field_1c, size + 1);
+                place->field_1c.field_4[size] = under;
+                row = *rows + 1;
+            }
+        }
+    }
+    return place;
 }
 
 void Class_00734a04::FUN_005154e0()
