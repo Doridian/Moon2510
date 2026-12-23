@@ -1,10 +1,12 @@
 // The harness's own orders that make something to draw (hook/scene.cpp): by
-// tick, as any order (hook/orders.h), but for nobody's unit. Their parameters
+// tick, as any order (hook/orders.h), most of them for nobody's unit. Their parameters
 // are WORDs, signed.
 #ifndef E2150_SCENE_H
 #define E2150_SCENE_H
 
 #include <windows.h>
+
+class Class_00730aec;
 
 // The camera put, as E2150_CAMERA puts it (0x5725c0): x, y, height, the two
 // angles, then 1 for the tunnels, and the level's index
@@ -26,6 +28,21 @@ const WORD MARKED = 0xFFF4;
 // for another game.
 const WORD WAITED = 0xFFF3;
 
-bool scene_order(WORD type, const BYTE *params);    // whether it was one of these
+// Which bars there are over the units (src/bars.cpp): BAR_ bits
+const WORD BARRED = 0xFFF2;
+const WORD BAR_HP = 1, BAR_SHIELD = 2, BAR_ELECTRONICS = 4, BAR_AMMO = 8, BAR_RANK = 0x10,
+           BAR_TEMPERATURE = 0x20, BAR_UNDER_MOUSE = 0x40, BAR_HIT_LATELY = 0x80,
+           BAR_OTHERS_MARKS = 0x100;
+// Those with units: they alone selected by the player,
+const WORD SELECTED = 0xFFF1;
+// one platoon made of them,
+const WORD GROUPED = 0xFFF0;
+// and a value of each set: STATE_, then the value
+const WORD STATED = 0xFFEF;
+enum { STATE_HP, STATE_SHIELD_KIND, STATE_SHIELD, STATE_ELECTRONICS, STATE_TEMPERATURE, STATE_RANK,
+       STATE_HIT_NOW, STATE_SEEN };      // the last: by which players, by bit
+
+// Whether it was one of these; its units are the objects, count of them
+bool scene_order(WORD type, const BYTE *params, Class_00730aec *const *objects, int count);
 
 #endif

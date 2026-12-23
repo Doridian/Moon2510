@@ -23,6 +23,8 @@ public:
     virtual int FUN_00404120_s2(int a);
     virtual Class_0073ad48 *FUN_005d9d20(unsigned flags);  // the deleting destructor
 
+    static const Vftable vftable;
+
     void FUN_006c5cd0(int size, int grow, int release);     // MFC's SetSize
 
     // MFC's Add
@@ -200,7 +202,7 @@ static __forceinline void face_camera()
 // The animations' frames an object is at
 static __forceinline DWORD frames_of(const Class_00730aec *object)
 {
-    return ((((object->field_34[0] << 8) + object->field_34[1] << 8) + object->field_34[2]) << 8)
+    return ((((((DWORD)object->field_34[0] << 8) + object->field_34[1]) << 8) + object->field_34[2]) << 8)
         + object->field_34[3];
 }
 

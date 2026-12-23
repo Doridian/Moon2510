@@ -137,7 +137,7 @@ extern "C" void __stdcall FUN_0040a950(int show)
 
 extern "C" void __stdcall FUN_00657ec0(int ticks);      // the interface
 extern "C" void FUN_005f9de0();                         // the camera, for a frame
-extern "C" int __stdcall FUN_005d7010(int a);           // the screen drawn
+extern "C" void __stdcall FUN_005d7010(int a);           // the screen drawn
 extern "C" int __stdcall FUN_00674190(int a);           // the sounds
 extern "C" int __stdcall FUN_00469610(unsigned bits);   // the game's tick
 extern "C" int __stdcall FUN_00699a20(int a);           // the network's
@@ -392,7 +392,7 @@ public:
 };
 
 extern "C" void __stdcall FUN_00700ef0(unsigned state);     // Windows' SetThreadExecutionState
-extern "C" int __stdcall FUN_005c2860(const char *library); // the movies' library loaded,
+extern "C" int __stdcall FUN_005c2860(const char *library); // the JPEG library loaded,
 extern "C" void FUN_005c2830();                             // and freed
 extern "C" int FUN_005c24c0();                              // a movie: whether they can be shown,
 extern "C" int __stdcall FUN_005c25a0(const char *file);    // one shown,
@@ -429,7 +429,7 @@ extern "C" int FUN_00695d70();
 extern "C" void LS_00401030();
 extern "C" Class_00730aec *DAT_009dcd10;    // the object the mouse is over
 
-extern "C" const char DAT_00740f08[];   // the movies' library
+extern "C" const char DAT_00740f08[];   // the JPEG library
 extern "C" const char DAT_00740ef0[];   // the registry's keys and values
 extern "C" const char DAT_00740ed8[];
 extern "C" const char DAT_00740ecc[];

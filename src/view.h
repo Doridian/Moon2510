@@ -94,6 +94,7 @@ struct Type_005fb9b0 {
 
     // Another's, its object held too (src/camera.cpp)
     void copy(const Type_005fb9b0 &other);
+    Type_005fb9b0 &FUN_005d6b70(const Type_005fb9b0 &other);    // the same, out of line
 
     // src/camera.cpp: moved, turned, brought nearer: a value below 0 leaves
     // what it was. Kept within its level, and above the ground

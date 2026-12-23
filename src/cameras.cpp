@@ -11,7 +11,7 @@
 #include "views.h"
 
 extern "C" int DAT_00a3d21c;            // how the views share the screen: 4 and up for none
-extern "C" int DAT_00a3d1bc;
+extern "C" Class_0073ae70 *DAT_00a3d1bc;     // the compass' texture
 extern "C" RECT DAT_00a3d240;           // the place of what's drawn
 extern "C" Type_00752078 DAT_00752078;
 
@@ -24,7 +24,8 @@ extern "C" void __stdcall FUN_005fb990(int view, int camera);   // its camera to
 extern "C" int __stdcall FUN_005fbd40(int view, int shown);     // told it's shown or not
 extern "C" int __stdcall FUN_005fba90(int view);    // the current one
 extern "C" int __stdcall FUN_005fc5a0(int view);
-extern "C" void __stdcall FUN_005d9620(int left, int top, int right, int bottom, int a, int b);
+extern "C" void __stdcall FUN_005d9620(int left, int top, int right, int bottom, int direction,
+                                       Class_0073ae70 *texture);
 extern "C" void FUN_00667f40();
 
 __forceinline void clear_camera(Class_0073c824 *&slot)
@@ -365,4 +366,9 @@ Class_0073c748 *Class_0073c748::FUN_0065b8f0(unsigned flags)
     if (flags & 1)
         FUN_0071e2bc(this);
     return this;
+}
+
+// What ends the two places above: there's nothing to end
+extern "C" void __cdecl FUN_006589b0()
+{
 }

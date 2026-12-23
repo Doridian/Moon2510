@@ -33,7 +33,7 @@ extern "C" Class_0073ae94 *DAT_009db864;
 extern "C" Class_0073ae94 *LSDAT_009fca30;
 extern "C" Class_0073ae94 *LSDAT_009fca2c;
 
-extern "C" const char DAT_00750bf8[];   // the title of what tells of a mesh with no texture
+extern "C" const char DAT_00750bf8[];   // what tells of a mesh with no texture
 extern "C" const char DAT_00750c0c[];   // that texture's file
 
 // --- gathered ----------------------------------------------------------------------------
@@ -169,7 +169,7 @@ extern "C" int FUN_005d36d0(const void *a, const void *b)
 // The node at an object's slot for the marks, turned as the object is
 static __forceinline void put_mark(const Class_00730aec *object)
 {
-    Type_004127b0 point;
+    Type_004127b0 point(0, 0, 0);
     object->field_14->FUN_005f0030(MARK_SLOT, 0, &point);
     put_node((WORD)object->field_24.field_0 * TILE, (WORD)object->field_24.field_2 * TILE,
              height_of(object) * TILE);
@@ -325,7 +325,7 @@ extern "C" void __stdcall FUN_005d41e0(Class_00730aec **under)
                   -object->field_2b & 0xff, object->field_2c);
         set_looks(object, texture);
         if (!((Class_0073af5c *)mesh)->field_5d8.field_2c)
-            MessageBoxA(0, mesh->field_8.chars(), DAT_00750bf8, 0);
+            MessageBoxA(0, DAT_00750bf8, mesh->field_8.chars(), 0);
         if (mesh->FUN_00604410(object) && DAT_009db570 && object->FUN_00546c50_s297())
             UNDER_MOUSE(object_depth(object));
         for (int slot = 0; slot < 4; slot++) {

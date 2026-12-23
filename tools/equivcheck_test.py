@@ -9,6 +9,7 @@ import os
 import re
 import struct
 import sys
+import types
 import tempfile
 from collections.abc import Generator
 from pathlib import Path
@@ -16,7 +17,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import equivcheck  # noqa: E402
 import x86flow  # noqa: E402
-from emu import OURS, Hint, Hints, Image, Input  # noqa: E402
+from emu import ITSELF, OURS, Hint, Hints, Image, Input  # noqa: E402
 
 TEXT = 0x00401000
 FIXED = 0x0072B000
@@ -321,6 +322,68 @@ def result_of(symbol: str) -> str:
             case.close()
 
 
+def leftover(tables: list[tuple[int, int]]) -> str:
+    """The verdicts on object->method(object), ecx the object in one and 5 in
+    the other, for a method that doesn't read ecx and a slot without one."""
+    # mov eax, [ecx]; push ecx; (mov ecx, 5 or nops as long); call [eax+14h or 18h]; xor eax, eax
+    def code(ecx: bytes, slot: bytes) -> list[bytes | int]:
+        return [FRAME + b"\x8B\x01\x51" + ecx + b"\xFF\x50" + slot + b"\x33\xC0" + UNFRAME]
+    with told("vtables", tables):
+        return "; ".join(verdict(code(b"\x90" * 5, slot), code(b"\xB9" + d(5), slot))[0] for slot in (b"\x14", b"\x18"))
+
+
+def recursive(second: int) -> str:
+    """The verdict on int f(int x) { return x ? f(x - 1) : 7 }, ours with
+    another number."""
+    def code(n: int, base: int, to: int) -> bytes:
+        front = b"\x8B\x44\x24\x04\x85\xC0\x74\x0B\x48\x50"
+        return front + call(base + len(front), to) + b"\x59\xC3\x90\x90\xB8" + d(n) + RET
+    return verdict([code(7, FUNCTION, FUNCTION)], [code(second, OURS[0] + 0x1000, ITSELF)])[0]
+
+
+def import_leaves(value: int) -> str:
+    """The verdict on whether what LoadStringA leaves at its third argument
+    is 7, against never, with a hint that it leaves value there."""
+    real = equivcheck.load_hints
+    given = Hints(outputs={"LoadStringA": [(2, 0, [value])]})
+    equivcheck.load_hints = lambda: {FUNCTION: given}  # type: ignore
+    # int s; LoadStringA(0, 0, &s, 4); return s == 7
+    front = FRAME + b"\x51\x8D\x45\xFC\x6A\x04\x50\x6A\0\x6A\0\xFF\x15" + d(LOADS)
+    try:
+        return verdict([front + b"\x33\xC0\x83\x7D\xFC\x07\x0F\x94\xC0" + UNFRAME], [front + ZERO + UNFRAME])[0]
+    finally:
+        equivcheck.load_hints = real
+
+
+def at_least(jump: bytes) -> str:
+    """The verdict on int f(int x) { if (x < 5) x = 5; g(&x); h(&x); }, ours
+    storing where they're equal too, or not."""
+    # mov eax, [ebp+8]; cmp eax, 5; jcc +7; mov [ebp+8], 5; lea eax, [ebp+8]; push eax; g; pop ecx; and again
+    front = FRAME + b"\x8B\x45\x08\x83\xF8\x05"
+    rest: list[bytes | int] = [b"\x8D\x45\x08\x50", SOMETIMES, b"\x59\x8D\x45\x08\x50", AGAIN, b"\x59" + ZERO + UNFRAME]
+    store = b"\x07\xC7\x45\x08" + d(5)
+    return verdict([front + b"\x7F" + store, *rest], [front + jump + store, *rest])[0]
+
+
+def exits(shared: bool) -> dict[tuple[int, int], int]:
+    """Two functions of ours that atexit gets, paired with the original's by
+    the static each clears; shared: both of ours clear the same one."""
+    # and dword [a static], 0; ret
+    clears = [bytes.fromhex("8325") + d(a) + b"\0" + RET for a in (COUNT, OBJECT)]
+    made, exe = MadeUp(RET), MadeUpExe(RET)
+    at = [TEXT + 0x800, TEXT + 0x810]
+    for a, code in zip(at, clears):
+        exe.mem[a - TEXT:a - TEXT + len(code)] = code
+    made.exe = exe
+    made.image.starts |= set(at)
+    made.inside = lambda f: lambda a: f <= a < f + 8  # type: ignore
+    ours = types.SimpleNamespace(sections={4: OURS[0], 5: OURS[0] + 0x10}, text=[(OURS[0], OURS[0] + 8), (OURS[0] + 0x10, OURS[0] + 0x18)],
+                                 own=[(OURS[0] + 2, (1, 0), 0), (OURS[0] + 0x12, (1, 0 if shared else 4), 0)])
+    case = types.SimpleNamespace(orig=made, ours=ours)
+    return equivcheck.Case._by_what_they_touch(case, {(4, 0), (5, 0)}, {*at, TEXT + 0x900},  # type: ignore
+                                               {(1, 0): OBJECT, (1, 4): COUNT})
+
+
 def by_value(tables: list[tuple[int, int]]) -> str:
     """The verdict on struct s = method(...), a virtual one that gives back
     the pointer it's given: read through it, or where it points."""
@@ -472,6 +535,19 @@ def main() -> int:
             ("a class of three words leaves half a dword as it was",
              equivcheck.mangled("?f@@YGXVType_004127b0@@@Z") == ("X", [(0xFFFFFFFF, 0xFFFF)], "G")),
             ("a number compared with a function's address isn't called as one", called_below() == "agrees, part"),
+            ("COM's object is pushed: what's pushed is taken, not what the game's methods there take",
+             # mov eax, [ebp+8]; push 0; push 10h; mov ecx, [eax]; push eax; call [ecx+24h]
+             takes(FRAME + b"\x8B\x45\x08\x6A\0\x6A\x10\x8B\x08\x50\xFF\x51\x24" + UNFRAME, frozenset({0, 4, 8})) == [12]),
+            ("unless ecx is given it too",      # mov edx, [eax]; mov ecx, eax; push eax; call [edx+24h]
+             takes(FRAME + b"\x8B\x45\x08\x6A\0\x6A\x10\x8B\x10\x8B\xC8\x50\xFF\x52\x24" + UNFRAME,
+                   frozenset({0, 4, 8})) == [8]),
+            ("another ecx is a hint where a method there takes the object pushed, and doesn't read ecx",
+             leftover([(METHODS, 6)]) == "agrees, but; disagrees"),
+            ("a function's call to itself", (recursive(7), recursive(8)) == ("agrees", "disagrees")),
+            ("what an import leaves, by its name", (import_leaves(7), import_leaves(8)) == ("disagrees", "agrees")),
+            ("what atexit gets is paired by the statics it clears",
+             (exits(False), exits(True)) == ({(4, 0): TEXT + 0x810, (5, 0): TEXT + 0x800}, {})),
+            ("a parameter that's read and passed on isn't an output, stored to or not", at_least(b"\x7D") == "agrees"),
             ("a call that only ours has, where no run comes", never() == "agrees, but"),       # xor eax, eax; jnz
             ("one that both have there", never(both=True) == "agrees, part"),
             ("a callee that there's no time to read isn't known whole", in_time(30.0) and not in_time(-1000.0)),

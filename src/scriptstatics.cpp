@@ -93,6 +93,20 @@ LSClass_0075aa00 *LSClass_0075aa00::FUN_006d18c0(unsigned flags)
     return this;
 }
 
+// The other arrays' deleting destructors, which give nothing back
+#define ARRAY_DELETED(type, as, deleting)                                       \
+    void type::deleting(unsigned flags)                                         \
+    {                                                                           \
+        ((as *)this)->destroy();                                                \
+        if (flags & 1)                                                          \
+            FUN_0071e2bc(this);                                                 \
+    }
+
+typedef HeldObjects<Class_0073cf38, LSClass_00770c30> HeldTypes;
+ARRAY_DELETED(LSClass_00770c10, LSClass_00770c10, FUN_0061b400)
+ARRAY_DELETED(LSClass_00770c20, LSClass_00770c20, FUN_0061b440)
+ARRAY_DELETED(LSClass_00770c30, HeldTypes, FUN_0061b480)
+
 // A type that's kept, 0 at first
 #define TYPE_KEPT(type, bit, made, destroyed)                                   \
     extern "C" void destroyed()                                                 \

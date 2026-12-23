@@ -1,0 +1,166 @@
+# The game `battle` (tools/replay.py, tools/inputs.py): the skirmish with two
+# armies out of the console (battle.ours.con, battle.theirs.con), of every
+# race's units, weapons and buildings, set on each other, and saved and loaded
+# in the middle. A camera's "14" up is 63 pixels a tile.
+#
+# frame	what	args
+# Both armies made, and each side's filled up with ammunition
+0	move	500,300
+10	console	cheater
+36	console	I_wanna_cheat
+74	console	I_wanna_cheat
+112	console	@ours.con
+# The repairer and a tank, as groups before they drive off
+154	camera	20,91,14,0,0
+162	drag	430,210	560,340
+194	console	IDKFA
+216	click	530,623
+226	click	530,651
+236	key	ctrl+1
+244	camera	28,91,14,0,0
+252	drag	430,210	560,340
+284	key	ctrl+2
+# The other side
+292	console	SwitchToPlayer 1
+336	console	@theirs.con
+382	camera	56,97,26,0,0
+390	drag	5,5	1000,540
+424	console	IDKFA
+446	camera	57,88,26,0,0
+454	drag	5,5	1000,540
+488	console	IDKFA
+510	console	SwitchToPlayer 0
+554	camera	22,102,26,0,0
+562	drag	5,40	1000,540
+596	console	IDKFA
+# The repairer: a chassis of the enemy's captured, one of ours repaired
+618	camera	20,89,14,0,0
+626	key	1
+634	click	606,262
+648	move	500,300
+688	move	510,300
+728	move	500,300
+768	move	510,300
+808	click	354,262
+822	move	500,300
+862	move	510,300
+# The mine layer: a line, a point
+902	camera	24,91,14,0,0
+910	drag	430,210	560,340
+942	console	IDKFA
+964	click	530,679
+974	click	700,150
+988	click	700,300
+1002	move	510,300
+1042	move	500,300
+1082	move	510,300
+1122	click	530,623
+1132	click	300,420
+1146	move	500,300
+1186	move	510,300
+# A tank into the transporter, money to it
+1226	camera	28,89,14,0,0
+1234	key	2
+1242	click	480,388
+1256	move	500,300
+1296	move	510,300
+1336	move	500,300
+1376	move	510,300
+1416	camera	28,87,14,0,0
+1424	drag	430,210	560,340
+1456	click	390,623
+1466	move	510,300
+# The tanks at the enemy, then the aircraft
+1506	camera	52,102,26,0,0
+1514	click	440,300
+1528	camera	24,115,30,0,0
+1536	drag	5,40	1000,540
+1570	console	IDKFA
+1592	camera	50,100,26,0,0
+1600	click	440,250
+1614	move	510,300
+1654	move	500,300
+1694	move	510,300
+1734	move	500,300
+1774	move	510,300
+# Saved in the fight
+1814	camera	44,100,26,0,0
+1822	key	alt+f2
+1848	click	450,150
+1874	click	358,440
+1914	move	500,300
+1954	move	510,300
+1994	move	500,300
+2034	move	510,300
+2074	move	500,300
+2114	move	510,300
+2154	move	500,300
+2194	move	510,300
+2234	move	500,300
+2274	move	510,300
+# Every aircraft: land, supply, reload, patrol, escort
+2314	camera	46,100,30,0,0
+2322	drag	5,40	1000,540
+2356	click	530,679
+2366	click	300,300
+2380	move	510,300
+2420	move	500,300
+2460	move	510,300
+2500	click	530,623
+2510	move	500,300
+2550	move	510,300
+2590	click	670,623
+2600	move	510,300
+2640	click	530,651
+2650	click	600,200
+2664	click	390,623
+2674	click	530,707
+2684	click	500,300
+2698	move	510,300
+2738	move	500,300
+2778	move	510,300
+2818	move	500,300
+2858	move	510,300
+# Mines among them, wrath from above
+2898	camera	48,100,20,0,0
+2906	console	HotGround
+2936	console	Smash
+2958	console	world.CreateMeteor 50, 100, 2
+3028	move	510,300
+3068	move	500,300
+3108	move	510,300
+3148	camera	48,104,20,0,0
+3156	console	JudgementDay
+3192	move	500,300
+3232	move	510,300
+# The saved game again
+3272	key	alt+f3
+3312	click	450,135
+3338	click	344,430
+3938	console	cheater
+3964	console	I_wanna_cheat
+4002	console	I_wanna_cheat
+4040	camera	44,100,26,0,0
+4048	move	500,300
+4088	move	510,300
+4128	move	500,300
+4168	move	510,300
+4208	move	500,300
+4248	move	510,300
+4288	move	500,300
+4328	move	510,300
+4368	move	500,300
+4408	move	510,300
+4448	camera	70,100,26,0,0
+4456	console	Tromaville
+4488	console	Shower
+4512	move	500,300
+4552	move	510,300
+4592	move	500,300
+4632	move	510,300
+4672	move	500,300
+4712	move	510,300
+4752	move	500,300
+4792	move	510,300
+4832	move	500,300
+4872	move	510,300
