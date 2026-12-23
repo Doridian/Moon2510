@@ -2300,10 +2300,14 @@ the reports print it (`*` for any hex digits), its values in hex separated
 by commas (`|80` sets bits, `@PATH` copies another cell), and a note. Four
 runs in five then use them. For the path, `CALLEE>arg0+4`, `CALLEE>ecx+4` or
 `CALLEE>[address]` says what a call leaves there (an array's length, say).
-What a call returns is `CALLEE()`; a virtual one, `[[ecx+0]+98]()`. What a
-call is said to leave somewhere isn't compared before it, so give it only for
-what the callee doesn't read. A callee's own lines hold too when it's run by
-itself to see what it reads and writes.
+What a call returns is `CALLEE()`; a virtual one, `[[ecx+0]+98]()`. A
+callee's own lines hold too when it's run by itself to see what it reads and
+writes. `CALLEE>out arg0` says besides that the callee doesn't read the place
+before it writes it, so that what was there isn't compared: read all of the
+callee before giving one. Where a run shows that it does read it, it's compared
+all the same. And `run` for the path, with callees' addresses for values, runs
+those themselves instead of standing in for them (`--real` for one function:
+a `memmove` that shifts a queue).
 
 **How well it does** (December 2026). Of 800 `match` functions, picked by a
 hash, none disagrees; 98% of their blocks are reached. Then 300 functions'

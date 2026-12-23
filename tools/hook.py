@@ -30,7 +30,7 @@ import re
 import struct
 import subprocess
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -193,18 +193,45 @@ def through_original(obj: Path, names: set[str], out: Path) -> Path:
     return out
 
 
-def apart(obj: Path, names: set[str], out: Path) -> Path:
+def probed_calls(rows: list[tuple[int, str, str]], probes: list[tuple[int, str, str]], ours: dict[str, str],
+                 decorated: dict[str, str], exe: fcompare.Exe) -> dict[str, dict[int, str]]:
+    """{a listed function whose original has a probe on a call: {the callee's
+    address: the probe}}. The original's call never runs while ours is on, so
+    ours has to call the probe itself."""
+    out: dict[str, dict[int, str]] = {}
+    for site, callee, probe in probes:
+        for addr, name, _ in rows:
+            if addr <= site < addr + exe.sizes.get(addr, 0):
+                out.setdefault(ours[name], {})[resolve_named(callee)] = decorated[probe]
+    return out
+
+
+def apart(obj: Path, names: set[str], out: Path, probed: dict[str, dict[int, str]] | None = None,
+          where: Callable[[str], int | None] = lambda name: None) -> Path:
     """A copy of a src/ object where every use of a function of src/'s goes to
     the original's address instead, as in through_original: those the table
     lists come back by the jump there, the others (not moved yet, or turned
     off) are the original's. names: src/'s functions that have an address. A function defined here keeps its name for the table, and its
-    uses get a new, undefined symbol."""
+    uses get a new, undefined symbol. probed: of a function here, the callees
+    (by address, which where gives for a name) whose calls go to a probe."""
     d = bytearray(obj.read_bytes())
     nsec, _, symoff, nsym, optsz = struct.unpack_from("<HIIIH", d, 2)
     strtab = symoff + 18 * nsym
     sections = [20 + optsz + 40 * i for i in range(nsec)]
     strings, more = bytearray(d[strtab:]), bytearray()
     moved: dict[int, int] = {}
+    calls: dict[tuple[int, int, int], str] = {}     # (section, offset, symbol) of a relocation: its probe
+    if probed:
+        coff = fcompare.Coff(obj)
+        for f in coff.functions():
+            for off, (si, _) in coff.sections[f.sec - 1].relocs.items() if f.name in probed else ():
+                at = where(coff.symbols[si].name) if f.start <= off < f.end and si in coff.symbols else None
+                if at in probed[f.name]:
+                    calls[f.sec, off, si] = probed[f.name][at]
+        missed = {n for n in probed if any(f.name == n for f in coff.functions())} - {
+            f.name for f in coff.functions() for (sec, off, _) in calls if f.sec == sec and f.start <= off < f.end}
+        if missed:
+            raise HookError(f"{obj.name}: the probed call isn't in {', '.join(sorted(missed))}")
     i = 0
     while i < nsym:
         o = symoff + 18 * i
@@ -226,6 +253,11 @@ def apart(obj: Path, names: set[str], out: Path) -> Path:
             si = struct.unpack_from("<I", d, r + 4)[0]
             if si in moved:
                 struct.pack_into("<I", d, r + 4, moved[si])
+            probe = calls.get((sections.index(o) + 1, struct.unpack_from("<I", d, r)[0], si))
+            if probe:
+                struct.pack_into("<I", d, r + 4, nsym + len(more) // 18)
+                more += struct.pack("<IIIhHBB", 0, len(strings), 0, 0, 0x20, 2, 0)
+                strings += probe.encode() + b"\0"
     struct.pack_into("<I", d, 12, nsym + len(more) // 18)
     struct.pack_into("<I", strings, 0, len(strings))
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -568,7 +600,10 @@ def cmd_build(args: argparse.Namespace) -> None:
         for sym in ours.values():
             if sym not in ours_at and (at := resolve(sym, imports, named)) is not None:
                 ours_at[sym] = at
-        src_objs = [apart(o, set(ours_at), OBJ / "apart" / o.name) for o in src_objs]
+        ours_hook = functions(defined_and_undefined([o for o in hook_objs if o != load])[0])
+        probed = probed_calls(rows, probes, ours, ours_hook, fcompare.Exe())
+        src_objs = [apart(o, set(ours_at), OBJ / "apart" / o.name, probed,
+                          lambda name: resolve(name, imports, named)) for o in src_objs]
         defined, undefined = defined_and_undefined(src_objs)
     dll_objs = [through_original(o, set(ours_at), OBJ / "bound" / o.name)
                 for o in hook_objs if o != load]

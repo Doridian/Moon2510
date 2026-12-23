@@ -12,6 +12,7 @@
 #include "unit.h"
 #include "unitbase.h"
 #include "widgets.h"
+#include "designstart.h"
 
 static Class_0073d150 *const DAT_00733cb0 = 0;  // 0, in .rdata
 extern "C" float DAT_00a3d2e0;          // the screen's width in 640ths
@@ -56,7 +57,7 @@ void Type_005247f0::FUN_005247f0()
 }
 
 // The guards of the functions' own static strings, and arrays
-extern "C" BYTE DAT_00780cf4, DAT_00780c5c, DAT_00780c70, DAT_00780d2c;
+extern "C" BYTE DAT_00780cf4, DAT_00780c5c, DAT_00780c70;
 
 static __forceinline const Type_00550230 *values_of(int id)
 {
@@ -74,23 +75,8 @@ static __forceinline void drop_meshes(Class_0073ae94 **end)
 // --- the texts let go of at exit ---------------------------------------------------
 //
 // The strings of functions that aren't ours yet; the others are beside theirs
-STATIC_TEXT(DAT_00780d94, FUN_004fdc50)
-STATIC_TEXT(DAT_00780d9c, FUN_004fdc80)
-STATIC_TEXT(DAT_00780da0, FUN_004fdcb0)
-STATIC_TEXT(DAT_00780da4, FUN_004fdce0)
-STATIC_TEXT(DAT_00780da8, FUN_004fdd10)
-STATIC_TEXT(DAT_00780dac, FUN_004fdd40)
-STATIC_TEXT(DAT_00780db0, FUN_004fdd70)
-STATIC_TEXT(DAT_00780db4, FUN_004fdda0)
-STATIC_TEXT(DAT_00780db8, FUN_004fddd0)
-STATIC_TEXT(DAT_00780dc0, FUN_004fde00)
 STATIC_TEXT(DAT_00780dc4, FUN_004fde30)
 STATIC_TEXT(DAT_00780dc8, FUN_004fde60)
-STATIC_TEXT(DAT_00780dcc, FUN_004fde90)
-STATIC_TEXT(DAT_00780dd0, FUN_004fdec0)
-STATIC_TEXT(DAT_00780dd4, FUN_004fdef0)
-STATIC_TEXT(DAT_00780dd8, FUN_004fdf20)
-STATIC_TEXT(DAT_00780ddc, FUN_004fdf50)
 STATIC_TEXT(DAT_00780d70, FUN_005007f0)
 STATIC_TEXT(DAT_00780d74, FUN_00500820)
 STATIC_TEXT(DAT_00780d78, FUN_00500850)
@@ -290,22 +276,6 @@ void Class_00734658::FUN_00502d30(int picture)
 }
 
 STATIC_TEXT(DAT_00780d28, FUN_00503fe0)
-
-// A design from nothing
-__forceinline void Class_00734658::start_design()
-{
-    FUN_005066c0();
-    field_9c = 0;
-    field_a0 = -1;
-    Type_004b9770 empty;
-    field_a4 = *empty.FUN_004b9770();
-    empty.field_68.release();
-    START_STATIC(DAT_00780d28, DAT_00780d2c, 1, FUN_00503fe0)
-    look_up(DAT_00780d28, "translateConstructorRadioChassis");
-    FUN_00501470(0, &DAT_00780d28, -2);
-    choose_kind(-2);
-    field_94 = 2;
-}
 
 void Class_00734658::FUN_00503e30()
 {
@@ -700,7 +670,7 @@ void Class_00734658::FUN_005066c0()
 // --- the picture's place, and an array ------------------------------------------------
 
 // A picture's square in the middle of a room, and what's left and right of it
-extern "C" void __stdcall FUN_004ff730(const RECT *room, RECT *left, RECT *middle, RECT *right)
+void Class_00734658::FUN_004ff730(const RECT *room, RECT *left, RECT *middle, RECT *right)
 {
     int size = room->bottom - 2 * -(int)(DAT_00a3d2e0 * -8.0f) - room->top;
     middle->left = room->left + (room->right - room->left) / 2 - size / 2;
