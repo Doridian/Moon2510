@@ -6231,6 +6231,7 @@
 00625620	FUN_00625620	equiv	other stack slots; the float constants are its own file's; equivcheck agrees, 90% of the blocks
 00625900	FUN_00625900	match
 006259f0	FUN_006259f0	equiv	the place is copied from the one returned, which the original has made in place; other registers; equivcheck agrees (96% of the blocks)
+00626090	FUN_00626090	equiv	other stack slots and registers; equivcheck agrees (95% of the blocks) but for what the last text's place holds before the call that makes it
 00626560	Class_0073b100::FUN_00626560	match
 00626590	FUN_00626590	equiv	other stack slots and registers; both ways out let go of the strings apart; equivcheck agrees, part (68% of the blocks; the rest, a line added to the text, read)
 00626cd0	FUN_00626cd0	match
