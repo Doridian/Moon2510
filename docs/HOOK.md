@@ -2296,6 +2296,9 @@ sides move the same bytes. Two statics of the same kind exchanged throughout.
 At most four minutes of the processor's time (`--time 2`: twice that, for a
 slower machine) go into one function, so the largest are barely covered
 (0x6f8570: 19%, 0x6f6940: 8%).
+Reading what one callee does with its arguments stops after an eighth of that.
+Blocks that no run comes to: a callee that only one side has there makes the
+verdict `agrees, but` and is named; a store there isn't compared.
 A read of a local that nothing has set, where the original does it too. And
 it runs our function alone, not the hook around it: `make replay-check` is
 still needed.
