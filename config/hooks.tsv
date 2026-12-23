@@ -4362,7 +4362,7 @@
 00540f60	Type_005381f0::FUN_00540f60	equiv	registers, and the constructors of a mark's parts called or not
 00541480	FUN_00541480	equiv	registers
 005414e0	Type_005381f0::FUN_005414e0	equiv	registers, and which of the arrays' and marks' own functions are called
-00542430	Type_005381f0::FUN_00542430	equiv	the marks' destructor inline in each branch; the last branch (a plain unit's target) read, not run: its constructor isn't run by equivcheck
+00542430	Type_005381f0::FUN_00542430	equiv	the marks' destructor inline in each branch; equivcheck with the constructor and destructor run themselves (--real) reaches all but the release of a pointer just set to 0
 005429d0	Type_005381f0::FUN_005429d0	match
 00542b10	Type_005381f0::FUN_00542b10	match
 00542ca0	Type_005381f0::FUN_00542ca0	equiv	registers, and the tile marked cleared once where the original does it in two places
