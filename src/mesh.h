@@ -325,6 +325,7 @@ public:
     int FUN_005c8610(Class_0073d078 *stream);   // its text source read: 0 if it isn't one
     int FUN_005c4070(const struct Type_00545c30 *puff);     // drawn for a puff (src/effects.h),
     int FUN_005c48d0(const Type_00545c30 *puff);    // and the fourteenth effect
+    int FUN_005d36b0();                 // whether it's one of three effects (src/scenemeshes.cpp)
 
     int field_370;                      // which effect, 1 to 14; 0 none
     int field_374;                      // LightType

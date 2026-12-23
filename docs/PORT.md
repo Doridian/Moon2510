@@ -119,7 +119,16 @@ port does without so far (JPEG pictures, films, Direct3D, Glide, DirectPlay).
 
 Of the start-up functions, those nobody wrote mostly store constants, share an
 empty text or call a constructor of ours. The generator reads that out of the
-machine code and does the same. 7 are left out, and the program says so.
+machine code and does the same. One is left out, and the program says so:
+0x5e57e0, which registers Glide's console commands.
+
+The game has no JPEG pictures to read. A `.tex` can hold them (format
+0x20000888, `Type_0061a5b0::FUN_0061ae50`, by Intel's library), but none of
+the 6090 images in Lost Souls' `.tex` files and none of the first game's 5655
+does: all are 0x8888. Nothing else in `src/` uses the library. So `FUN_005c2850`
+keeps saying it isn't there, and the port needs no JPEG library unless it's to
+read other people's `.tex` files. For that, `stb_image` or libjpeg-turbo does:
+nothing needs Intel's exact pixels.
 
 Written wrong, these fail without a word:
 

@@ -1,7 +1,7 @@
-// The scene drawn: what its parts share. The matrices a point goes through to
-// the screen, an object's put there; the objects gathered for a frame, and
-// their shadows (src/objectsdraw.cpp, src/shadows.cpp, src/treedraw.cpp,
-// src/meshdraw.cpp, src/screendraw.cpp).
+// The scene drawn: what its parts share (src/screendraw.cpp calls them in
+// turn). The objects gathered for a frame; the day's light and the sun, for
+// the shadows; the matrices a point goes through to the screen, and an
+// object's put there; a texture's image held.
 #ifndef E2150_SCENE_H
 #define E2150_SCENE_H
 
@@ -12,6 +12,7 @@
 #include "renderer.h"
 #include "terrain.h"
 #include "unit.h"
+#include "view.h"
 
 // The objects to draw this frame, in the order they're drawn in (vtable
 // 0x73ad48)
@@ -22,6 +23,17 @@ public:
     virtual int FUN_00404120_s2(int a);
     virtual Class_0073ad48 *FUN_005d9d20(unsigned flags);  // the deleting destructor
 
+    void FUN_006c5cd0(int size, int grow, int release);     // MFC's SetSize
+
+    // MFC's Add
+    __forceinline void add(Class_00730aec *object)
+    {
+        int index = field_8;
+        if (index >= field_8)
+            FUN_006c5cd0(index + 1, -1, 1);
+        field_4[index] = object;
+    }
+
     typedef Class_00730aec *Element;
 
     Class_00730aec **field_4;           // the elements
@@ -29,10 +41,92 @@ public:
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
 };
-extern "C" Class_0073ad48 DAT_009db430;
-extern "C" Class_0073ad48 DAT_009db418;
-extern "C" Class_0073ad48 DAT_009db400;
+extern "C" Class_0073ad48 DAT_009db430; // the meshes, the nearest first,
+extern "C" Class_0073ad48 DAT_009db418; // the trees,
+extern "C" Class_0073ad48 DAT_009db400; // and those of three kinds (0x5d36b0)
 
+// --- the parts, in their order -----------------------------------------------------------
+
+extern "C" void FUN_005cff70();         // the light by the day's time
+// The objects in sight gathered: all, or what the player sees; the surface's
+// (0) or a tunnel's
+extern "C" void __stdcall FUN_005d3020(int all, int layer);
+// The meshes drawn. object: what's under the mouse, held
+extern "C" void __stdcall FUN_005d41e0(Class_00730aec **object);
+extern "C" void FUN_005d5690();
+extern "C" void FUN_005d6050();
+extern "C" void FUN_005d38d0();
+extern "C" void __stdcall FUN_005d6220(Class_00730aec *object);
+extern "C" void FUN_005d7ed0();
+
+// --- the light ---------------------------------------------------------------------------
+
+// A day's, in six parts of it (0x5cff70), and what each part has
+#define PARTS 6
+extern "C" float DAT_009db4e0[PARTS][3];
+extern "C" float DAT_009db498[PARTS][3];
+extern "C" float DAT_009db740[PARTS][3];    // the light everywhere,
+extern "C" float DAT_009db6f8[PARTS][3];    // the sun's,
+extern "C" float DAT_009db528[PARTS][3];    // the fog's colour,
+extern "C" float DAT_009db450[PARTS][3];    // and where the sun is
+extern "C" float DAT_009db698[PARTS][4];    // the rain's and the snow's colours
+extern "C" float DAT_009db638[PARTS][4];    // (src/rainsnow.cpp)
+extern "C" float DAT_009db5d8[PARTS][4];
+extern "C" float DAT_009db578[PARTS][4];
+extern "C" float DAT_009db7c0[PARTS];       // the fog's three numbers (src/terrain.cpp)
+extern "C" float DAT_009db7a8[PARTS];
+extern "C" float DAT_009db790[PARTS];
+
+// Now
+extern "C" float DAT_009db7f0[3];       // the fog's colour
+extern "C" Type_00617880 DAT_009dcff8;  // the light everywhere, as an object takes it,
+extern "C" Type_00617880 DAT_009dcfe8;  // and as it was before that
+extern "C" int DAT_007501a8;            // how high the sun goes, 256 to a turn
+
+// The sun, for the shadows
+extern "C" int DAT_009db804;            // the direction it shines in, 256 a turn,
+extern "C" float DAT_009db800;          // and how far a shadow goes for a height of 1
+extern "C" int DAT_009db894;            // where it is, as the shadows' pictures are made by
+extern "C" int DAT_009db8ec;            // the shadows are of a picture for testing
+
+// An image of a texture, by its number (Class_0073ae70::image), held while
+// its pixels are used
+struct HeldImage {
+    __forceinline HeldImage(Class_0073ae70 *texture, unsigned number)
+        : held(texture), index(texture->image(number))
+    {
+        held->field_8++;
+        pixels = held->field_1c.field_4[index].field_2c;
+    }
+    __forceinline ~HeldImage()
+    {
+        if (--held->field_8 == 0)
+            held->field_1c.field_4[index].FUN_0061aaf0();
+    }
+
+    Class_0073ae70 *held;
+    int index;
+    DWORD *pixels;
+};
+
+#define NEAREST 0.0005f                 // over everything on the screen
+
+// --- the view ----------------------------------------------------------------------------
+
+extern "C" int DAT_009db8d0;            // the mouse is in the view that's drawn
+extern "C" int DAT_009db570;            // what's under it is looked for
+
+// The record of the current view's camera
+__forceinline Type_005fb9b0 &view_camera()
+{
+    return DAT_009dc7e0.field_4[DAT_009dcd6c[DAT_009dc90c].field_30];
+}
+
+// --- the node's matrix -------------------------------------------------------------------
+
+// The matrices a node's was made from: how many are kept
+extern "C" Type_00608380 DAT_009dc910[15];
+extern "C" int DAT_009dcd7c;
 extern "C" Type_00608380 DAT_009dccd0;  // the node's to the map
 extern "C" Type_00608380 DAT_009dc800;  // the map's to the camera
 extern "C" float DAT_009dcd88;          // pixels to a tile at a depth of 1
@@ -41,15 +135,21 @@ extern "C" float DAT_009dcd20;
 
 extern "C" int DAT_009dcd80;            // the direction it faces, and 0x40
 extern "C" int DAT_009dcd98;            // its barrel's angle
+extern "C" int DAT_009dcd9c;            // what a unit's slot 41 gives: another angle
+extern "C" int DAT_009dd098;            // an image drawn over all that has one's place, or 0
 extern "C" int DAT_009dc880;            // the camera's direction,
 extern "C" int DAT_009dc88c;            // how far it looks down, 256 a turn both,
 extern "C" float DAT_009dc8bc;          // and how near depths can be to each other
 
-// The sun, for the shadows
-extern "C" int DAT_009db804;            // the direction it shines in, 256 a turn,
-extern "C" float DAT_009db800;          // and how far a shadow goes for a height of 1
-extern "C" int DAT_009db894;            // where it is, as the shadows' pictures are made by
-extern "C" int DAT_009db8ec;            // the shadows are of a picture for testing
+static __forceinline void push_matrix()
+{
+    DAT_009dc910[DAT_009dcd7c++] = DAT_009dccd0;
+}
+
+static __forceinline void pop_matrix()
+{
+    DAT_009dccd0 = DAT_009dc910[--DAT_009dcd7c];
+}
 
 // A rotation from three angles' sines and cosines: how far it's tilted,
 // where it faces, and how far it's rolled. down and along are -(tilt_sine *
@@ -99,6 +199,33 @@ static __forceinline DWORD frames_of(const Class_00730aec *object)
 {
     return ((((object->field_34[0] << 8) + object->field_34[1] << 8) + object->field_34[2]) << 8)
         + object->field_34[3];
+}
+
+// The node made a part's: put at a place in the one kept last, and turned as
+// the part is
+static __forceinline void turn_to(const Class_00730aec *part)
+{
+    DAT_009dcd80 = (BYTE)(part->field_2a + 0x40);
+    DAT_009dcd98 = 0;
+    // From the tables, 256 a turn
+    float sine = DAT_00a69d00[DAT_009dcd80], cosine = DAT_00a69900[DAT_009dcd80];
+    rotation(DAT_009dccd0, DAT_00a69d00[0], DAT_00a69900[0], sine, cosine, DAT_00a69d00[0],
+             DAT_00a69900[0], -((double)DAT_00a69d00[0] * cosine), (double)DAT_00a69d00[0] * sine);
+}
+
+static __forceinline void from_the_last()
+{
+    Type_00608380 matrix = DAT_009dc910[DAT_009dcd7c - 1];
+    matrix.FUN_005ee050(&DAT_009dccd0);
+    DAT_009dccd0 = matrix;
+}
+
+static __forceinline void put_at(const float *place)
+{
+    DAT_009dccd0.field_0[3][0] = place[0];
+    DAT_009dccd0.field_0[3][1] = place[1];
+    DAT_009dccd0.field_0[3][2] = place[2];
+    DAT_009dccd0.field_0[3][3] = 1.0f;
 }
 
 // Where the node is on the map, in tiles

@@ -311,7 +311,10 @@ __forceinline void Class_0073ceec::link()
     field_d8.FUN_006d0920(this);
     FUN_006d02d0((void *const *)DAT_00a66ce0.field_4);
     int i;
-#ifndef PORT
+#ifdef PORT
+    for (i = 0; i < field_70.field_8; i++)
+        script_text_linked(&field_8, field_70.field_4[i]);
+#else
     for (i = 0; i < field_70.field_8; i++)
         *(BYTE **)&field_8.field_4[field_70.field_4[i]] += (unsigned)field_48.field_4;
 #endif
