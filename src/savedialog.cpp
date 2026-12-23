@@ -150,9 +150,9 @@ extern "C" Class_00734f14 *__stdcall FUN_00520950(int load, int number, Class_00
     } else
         close_behind(dialog);
     if (!dialog->field_98)
-        dialog->FUN_00627070(0x9d, 0);
+        dialog->FUN_00627070((const char *)0x9d, 0);
     else
-        dialog->FUN_00627070(0x3caa, 0);
+        dialog->FUN_00627070((const char *)0x3caa, 0);
     dialog->FUN_00629420(FUN_005221d0, 0, 1, 0);
     if (number == -1) {
         POINT place;

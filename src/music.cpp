@@ -3,6 +3,7 @@
 // game's Class_00732ca4 (src/game.h) goes from one to the next; around it
 // 0x4b8d40 and 0x4b8f50 play one track again and again.
 #include <windows.h>
+#include "address.h"
 #include "game.h"
 #include "params.h"
 #include "serial.h"

@@ -175,6 +175,16 @@ public:
         const Expr *from = cast->getSubExprAsWritten();
         if (cast->getType()->isDependentType() || from->getType()->isDependentType())
             return true;
+        // Between an address and a narrower number, by whatever is between
+        const Expr *first = from->IgnoreParenCasts();
+        if (!isa<CastExpr>(from->IgnoreParenImpCasts()) || first == from)
+            ;
+        else if (is_address(bare(first->getType())) && cast->getType()->isIntegerType()
+                 && context.getTypeSize(cast->getType()) < 64)
+            say("cut", cast->getBeginLoc(), first->getType(), cast->getType());
+        else if (first->getType()->isIntegerType() && context.getTypeSize(first->getType()) < 64
+                 && !isa<IntegerLiteral>(first) && is_address(bare(cast->getType())))
+            say("cut", cast->getBeginLoc(), first->getType(), cast->getType());
         const FunctionProtoType *a = function(from->IgnoreParenImpCasts()->getType());
         const FunctionProtoType *b = function(cast->getType());
         // (void (*)() is any function's address on its way)

@@ -4,6 +4,8 @@ trees, templates as they're used among them (docs/PORT.md, "64 bits").
 
   port_width.py [--kind K,...] [FILE.cpp ...]
         each place once, with its kind and the two types:
+        cut      an address made a number of 32 bits or less, or the other way,
+                 by a cast to another between the two, which no warning sees
         field    a cast between something that holds addresses and something
                  that doesn't: numbers read as an address or an object, or an
                  object read as numbers
@@ -35,7 +37,7 @@ import port  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 READER = ROOT / "tools" / "port_width.cpp"
-KINDS = ["field", "object", "unknown", "offset", "size", "saved", "zero", "union", "call"]
+KINDS = ["cut", "field", "object", "unknown", "offset", "size", "saved", "zero", "union", "call"]
 
 
 def build() -> Path:

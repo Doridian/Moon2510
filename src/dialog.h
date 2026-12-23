@@ -45,7 +45,7 @@ typedef int (__stdcall *DialogProcedure)(Class_0073b1bc *dialog, unsigned messag
 static __forceinline void open_dialog(Class_0073b1bc *dialog, int resource,
                                       DialogProcedure procedure)
 {
-    dialog->FUN_00627070(resource, 0);
+    dialog->FUN_00627070((const char *)(size_t)resource, 0);
     dialog->FUN_00629420(procedure, 0, 1, 0);
     POINT place;
     FUN_004f7600(dialog->field_20.right - dialog->field_20.left,
