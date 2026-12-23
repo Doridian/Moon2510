@@ -1066,6 +1066,7 @@ public:
     int FUN_004c37c0(int index);        // whether a unit is in its place
     void LS_004c36d0();                 // those that don't move out of it, and it gone if none is
                                         // left
+    void FUN_004c2f90(Class_00731024 *commands);    // slot 361: its script's commands added
     int LS_004c3b50(int slot);          // whether its script has a name for a command
     int LS_004c4970();                  // bit 2 of +0x154
     int LS_004c50f0();                  // bit 0

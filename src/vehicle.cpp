@@ -1579,3 +1579,70 @@ int Class_00732688::FUN_004a7400(Class_0073d078 *stream)
     stream->FUN_006ef0b0(field_194);
     return 1;
 }
+
+// --- only in Lost Souls ----------------------------------------------------------
+
+// Where LS_004b8410 found what it looked for (src/natives_unit.cpp)
+extern "C" int LSDAT_0078de1c;          // x
+extern "C" int LSDAT_0078de18;          // y
+extern "C" int LSDAT_0078de14;          // the layer
+
+int Class_00732688::LS_004b70a0()
+{
+    if (flies() && !(field_4 & 0xc0000))
+        return 0;
+    return 1;
+}
+
+int Class_00732688::LS_004b7150()
+{
+    return field_10[0x98 / 4] >> 8 & 1;
+}
+
+// Whether something it carries is a weapon with bit 0x100 of its +0x72
+static __forceinline int is_marked(Class_00730aec *object)
+{
+    return (object->FUN_00404110() & 0x102) == 0x102
+           && static_cast<Class_0072d8d4 *>(object)->field_72 & 0x100;
+}
+
+int Class_00732688::LS_004b78e0(int weapon)
+{
+    if (weapon < 0) {
+        for (int i = 0; i < 4; i++) {
+            Class_00730aec *held = FUN_005463a0(i);
+            if (held) {
+                if (is_marked(held))
+                    return 1;
+                held = held->FUN_005463a0(0);
+                if (held && is_marked(held))
+                    return 1;
+            }
+        }
+    } else {
+        Class_0072d8d4 *mount = FUN_004b5770(weapon);
+        if (mount)
+            return mount->field_72 & 0x100;
+    }
+    return 0;
+}
+
+Class_0073d150 *Class_00732688::FUN_004b6ce0()
+{
+    return FUN_0040de10();
+}
+
+int Class_00732688::LS_004b84b0()
+{
+    return LSDAT_0078de1c;
+}
+
+int Class_00732688::LS_004b84e0()
+{
+    return LSDAT_0078de18;
+}
+
+int Class_00732688::LS_004b8510()
+{
+    return LSDAT_0078de14;
+}
