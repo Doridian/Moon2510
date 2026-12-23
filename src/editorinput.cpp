@@ -1,10 +1,20 @@
 // What the mouse and the keys do in the map editor (0x6a56b0 to 0x6a5fe0,
 // 0x6b22c0 to 0x6b27e0).
 #include <windows.h>
+#include <stdio.h>
 #include "editor.h"
 #include "points.h"
 #include "params.h"
 #include "marks.h"
+#include "string.h"
+#include "mission.h"
+
+extern "C" const char DAT_00740cb0[];    // %d
+extern "C" BYTE DAT_00a3d44a;           // bit 7: the left shift key is down
+extern "C" BYTE DAT_00a3d520;           // bits: the mouse's buttons down
+extern "C" int __stdcall FUN_006544c0(int a, Class_0073c828 *view, int b);
+extern "C" void __stdcall FUN_006b1260(int left, int top, int right, int bottom);
+extern "C" void __stdcall FUN_006b1500(int x, int y);
 
 extern "C" int __stdcall FUN_00443e00(WORD x, WORD y, WORD to_x, WORD to_y, int look);
 extern "C" int __stdcall FUN_00444140(WORD x, WORD y, WORD to_x, WORD to_y, int look);
@@ -124,4 +134,225 @@ void Class_0073cd9c::FUN_006a5fe0(int x, int y)
             field_8d8 = 0;
         }
     }
+}
+
+// --- its windows' procedure -------------------------------------------------
+
+// A player's starting point, from the level's edges: -1 without one
+static __forceinline int starting_x(Class_0073a940 *level, int player)
+{
+    const Type_00568a30::Start &start = level->field_48.field_24[player];
+    int x = !(start.field_4 & 1) ? -1 : start.field_0;
+    if (x >= 0)
+        x += level->field_8.left;
+    return x;
+}
+
+static __forceinline int starting_y(Class_0073a940 *level, int player)
+{
+    const Type_00568a30::Start &start = level->field_48.field_24[player];
+    int y = !(start.field_4 & 1) ? -1 : start.field_1;
+    if (y >= 0)
+        y += level->field_8.top;
+    return y;
+}
+
+int Class_0073cd9c::FUN_006b22c0(Class_0073b1bc *window, unsigned message, int id, int param)
+{
+    char text[8];
+    switch (message) {
+    case 0:                             // a button
+        FUN_006c16e0(window, id);
+        break;
+    case 5:
+        FUN_006c0620(window, id);
+        break;
+    case 0x11:                          // a line of a list
+        if (id != 0x528)
+            break;
+        if (DAT_00a66a1c & 0x400) {
+            Class_0073c828 *view = DAT_00a3d22c[0];
+            if (DAT_00a66a1c & 1) {     // the starting points: the view goes to one
+                Class_0073a940 *level = DAT_00767abc;
+                int left = param + 1, number;
+                for (number = 0; number < 16; number++) {
+                    if (starting_x(level, number) >= 0)
+                        left--;
+                    if (!left)
+                        break;
+                }
+                field_8e0 = number;
+                sprintf(text, DAT_00740cb0, number);
+                window->LS_00637590(0x500, text);
+                if (view) {
+                    level = DAT_00767abc;
+                    int y = starting_y(level, number);
+                    camera(view)->FUN_0065b060(starting_x(level, number), y, 1);
+                }
+            } else if (DAT_00a66a1c & 4) {  // or the level's points
+                int left = param + 1, number;
+                int x = -1, y = -1;
+                unsigned z = -1;
+                WORD w;
+                for (number = 0; number < 0x400; number++) {
+                    if (DAT_00767abc->FUN_00562890(number, &x, &y, &z, &w))
+                        left--;
+                    if (!left)
+                        break;
+                }
+                field_1108 = number;
+                sprintf(text, DAT_00740cb0, number);
+                window->LS_00637590(0x500, text);
+                if (view) {
+                    if (current_view())
+                        FUN_006544c0(z == 0, current_view(), 0);
+                    camera(view)->FUN_0065b060(x, y, 1);
+                }
+            } else {
+                if (field_8c4 >= 0 && field_8b8 > 0 && field_8ec && is_kind(field_8ec, 0x10101))
+                    field_3c.FUN_0053b500();
+                field_8c4 = param;
+                FUN_006afac0();
+                FUN_006ae700();
+            }
+        } else if (DAT_00a66a1c & 0x1000) {
+            field_87c = 1;
+            field_8c8 = param;
+            FUN_006ae700();
+        }
+        break;
+    case 0x110:
+        if (param == 1)
+            FUN_006b2c40();
+        break;
+    case 0x111:                         // the menu
+        FUN_006c0e80(id);
+        break;
+    case 0x114:                         // a slider: a brush's size or force
+    case 0x115: {
+        RECT none = {0, 0, 0, 0};
+        FUN_006aa750(none);
+        switch (id) {
+        case 0x420:
+            field_8b0 = param;
+            DAT_00753b80 = param;
+            FUN_006a6e30(-1);
+            break;
+        case 0x421:
+            field_89c = param;
+            FUN_006a8180();
+            break;
+        case 0x449:
+            field_8a0 = param;
+            DAT_00753b80 = param;
+            FUN_006a6e30(-1);
+            break;
+        case 0x48e:
+            DAT_00753b80 = param;
+            field_8b4 = param;
+            FUN_006a6e30(-1);
+            if (DAT_00a66a1c & 0x800)
+                FUN_006a5eb0();
+            break;
+        }
+        break;
+    }
+    case (unsigned)-0x228:              // the panel's tabs
+        if (id == 0x210d)
+            FUN_006c1190(window, param);
+        break;
+    }
+    return 1;
+}
+
+// --- the mouse over a tile --------------------------------------------------
+
+// Tiles brought within the level's edges
+static __forceinline void keep_within(RECT &tiles)
+{
+    Class_0073a940 *level = DAT_00767abc;
+    if (tiles.left <= level->field_8.left)
+        tiles.left = level->field_8.left;
+    if (tiles.right >= level->field_8.right)
+        tiles.right = level->field_8.right;
+    if (tiles.top <= level->field_8.top)
+        tiles.top = level->field_8.top;
+    if (tiles.bottom >= level->field_8.bottom)
+        tiles.bottom = level->field_8.bottom;
+}
+
+int Class_0073cd9c::FUN_006b27e0(const Type_004127b0 *position, BYTE keys)
+{
+    int x = position->tile_x(), y = position->tile_y();
+    int pressed = 0;                    // 1 the left button, 2 the right, or shift and the left
+    if (DAT_00a3d520 & 2)
+        pressed = 0;
+    else if (DAT_00a3d520 & 1)
+        pressed = (DAT_00a3d44a & 0x80 ? 1 : 0) + 1;
+    int changed = 0;
+    if (x < 0 || y < 0) {
+        DAT_00a66a24 = 1;
+        return 1;
+    }
+    DAT_00a66a24 = 0;
+    if (pressed == 2)
+        FUN_006b1500(x, y);
+    if (field_110c != x || field_1110 != y)
+        field_870 = 1;
+    int beside = DAT_00a66a1c & 0x200 ? (field_87c - 1) >> 1 : field_87c >> 1;
+    RECT tiles;
+    tiles.left = x - beside;
+    tiles.top = y - beside;
+    tiles.right = tiles.left + field_87c;
+    tiles.bottom = tiles.top + field_87c;
+    if (shown_surface()) {
+        unsigned bits = DAT_00a66a1c;
+        if (bits & 0x100 && (!(bits & 0x10) || pressed != 1)) {
+            keep_within(tiles);
+            FUN_006a9ee0(tiles, pressed);
+            changed = 1;
+        } else if (bits & 0x4000) {
+            tiles = FUN_006b0710(x, y, pressed);
+            changed = 1;
+        } else if (bits & 0x40)
+            FUN_006b0480(tiles.left, tiles.top, tiles.right, tiles.bottom, pressed);
+        else if (bits & 0x200) {
+            FUN_006a8820(tiles, pressed);
+            field_8a4 += field_880;
+            if (field_8a4 > 0x200) {
+                FUN_006c3d80(DAT_00a469c8, 1, 0x200);
+                field_8a4 = 0;
+            }
+            tiles.left--;
+            changed = 1;
+        } else if (bits & 0x18000) {
+            if (pressed & 1) {
+                keep_within(tiles);
+                FUN_006b1670(tiles);
+                changed = 1;
+            } else if (pressed & 2) {
+                keep_within(tiles);
+                FUN_006b1260(tiles.left, tiles.top, tiles.right, tiles.bottom);
+                changed = 1;
+            }
+        }
+    }
+    if (DAT_00a66a1c & 0x80 && !field_874)
+        FUN_006b9480(tiles, pressed);
+    if (changed) {
+        if (DAT_00a469c8.left >= tiles.left - 1)
+            DAT_00a469c8.left = tiles.left - 1;
+        if (DAT_00a469c8.top >= tiles.top - 1)
+            DAT_00a469c8.top = tiles.top - 1;
+        if (DAT_00a469c8.right <= tiles.right)
+            DAT_00a469c8.right = tiles.right;
+        if (DAT_00a469c8.bottom <= tiles.bottom)
+            DAT_00a469c8.bottom = tiles.bottom;
+        keep_within(DAT_00a469c8);
+    }
+    field_1114 = pressed;
+    field_870 = 1;
+    field_110c = x;
+    field_1110 = y;
+    return 1;
 }

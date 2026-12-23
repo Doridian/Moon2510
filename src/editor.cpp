@@ -220,10 +220,7 @@ Class_0073cd9c *Class_0073cd9c::FUN_006a18d0()
 {
     int i;
     FUN_0047b4b0();
-    field_884 = 0;
-    field_888 = 0;
-    field_88c = 0;
-    field_890 = 0;
+    memset(&field_884, 0, sizeof field_884);
     field_8ec = 0;
     field_e04 = 0;
     field_101c = 0;

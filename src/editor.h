@@ -140,7 +140,20 @@ public:
     void FUN_006b51c0();                // the kinds chosen painted over, all of the level
     void FUN_006b5470(Class_0073a940 *level, int a);    // slot 9: what it holds given up
     void FUN_006be6f0();                // the resources beside the mouse's tile counted and shown
-    void FUN_006c16e0(int a, int b);
+    void FUN_006c16e0(Class_0073b1bc *window, int id);  // a button pressed, and
+    void FUN_006c0620(Class_0073b1bc *window, int id);  // one held down
+    void FUN_006c0e80(int id);          // a command of the menu
+    void FUN_006c1190(Class_0073b1bc *window, int page);    // a page of the panel shown
+    int FUN_006b22c0(Class_0073b1bc *window, unsigned message, int id, int param);
+                                        // slot 24: its windows' procedure
+    int FUN_006b27e0(const Type_004127b0 *position, BYTE keys);    // slot 15: the mouse over a tile
+    void FUN_006b2c40();
+    void FUN_006aa750(RECT tiles);
+    void FUN_006a8820(RECT tiles, int keys);    // the heights changed by the brush
+    void FUN_006b1670(RECT tiles);
+    void FUN_006b9480(RECT tiles, int keys);    // tunnels dug and filled
+    int FUN_006bf630(int a);
+    int FUN_006c4cb0(int a);
     void FUN_006c5070(int a);
     void FUN_006c5970(int a);           // the dialog it has open slid, or its screen made again
     void FUN_006c4b20();                // told before a view changes its level or its layer
@@ -168,10 +181,7 @@ public:
     int field_878;                      // the terrain's kind to paint
     int field_87c;                      // the brush's size in tiles
     int field_880;                      // its force, for the heights
-    int field_884;                      // 0 at first
-    int field_888;
-    int field_88c;
-    int field_890;
+    RECT field_884;                     // where the dialog it opens goes
     int field_894;
     int field_898;                      // 8 at first
     int field_89c;                      // the brush's force, for the noise and the slopes

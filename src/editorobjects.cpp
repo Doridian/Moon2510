@@ -302,6 +302,37 @@ extern "C" void __stdcall FUN_006b1260(int left, int top, int right, int bottom)
     }
 }
 
+// What stands on some tiles of a layer, by bit: 1 a kind 0x201, 2 a kind
+// 0xc00101, 4 a kind 0x1020201 (they have the bits of the first too: never)
+// and 8 a building
+extern "C" int __stdcall FUN_006c5a00(const RECT *tiles, int layer)
+{
+    int found = 0;
+    for (int cell_y = tiles->top >> 2; cell_y <= tiles->bottom >> 2; cell_y++)
+        for (int cell_x = tiles->left >> 2; cell_x <= tiles->right >> 2; cell_x++) {
+            Class_00733c70 *&cell = DAT_009cc8b8[cell_y * GRID_WIDTH + cell_x];
+            int index = -1;
+            while (List<Inline>::next_live(cell, index)) {
+                Class_00730aec *object = (Class_00730aec *)cell->field_4[index];
+                Type_004127b0 position(0, 0, 0);
+                position.copy(object->field_24);
+                int x = position.tile_x(), y = position.tile_y();
+                if (position.layer() != layer || x < tiles->left || x >= tiles->right
+                    || y < tiles->top || y >= tiles->bottom)
+                    continue;
+                if (is_kind(object, 0x201))
+                    found |= 1;
+                else if (is_kind(object, 0xc00101))
+                    found |= 2;
+                else if (is_kind(object, 0x1020201))
+                    found |= 4;
+                else if (is_kind(object, 0x10101))
+                    found |= 8;
+            }
+        }
+    return found;
+}
+
 // Every object of the level that's on the surface put on the ground again
 extern "C" void __stdcall FUN_006c0430()
 {

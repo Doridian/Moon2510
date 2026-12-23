@@ -789,3 +789,29 @@ extern "C" void FUN_006b6130()
             DAT_00a3ea3c[256 + i][j] = DAT_00a3ea3c[i][j];
     }
 }
+
+// The noise at a point: between the directions of the four corners of its
+// square (Perlin's, with 3 t t - 2 t t t)
+static __forceinline float along(int number, float x, float y)
+{
+    return y * DAT_00a3ea3c[number][1] + x * DAT_00a3ea3c[number][0];
+}
+
+extern "C" float __stdcall FUN_006b5ff0(const float *point)
+{
+    float x = point[0] + 4096.0f;
+    int column = (int)x & 255, next_column = column + 1 & 255;
+    float right = x - (int)x, left = right - 1.0f;
+    float y = point[1] + 4096.0f;
+    int row = (int)y & 255, next_row = row + 1 & 255;
+    float below = y - (int)y, above = below - 1.0f;
+    int first = DAT_00a3fa4c[column], second = DAT_00a3fa4c[next_column];
+    float across = (3.0f - (right + right)) * right * right;
+    float a = along(DAT_00a3fa4c[first + row], right, below);
+    float b = along(DAT_00a3fa4c[second + row], left, below);
+    float upper = (b - a) * across + a;
+    a = along(DAT_00a3fa4c[first + next_row], right, above);
+    b = along(DAT_00a3fa4c[second + next_row], left, above);
+    float lower = (b - a) * across + a;
+    return (lower - upper) * ((3.0f - (below + below)) * below * below) + upper;
+}

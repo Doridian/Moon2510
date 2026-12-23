@@ -1,6 +1,8 @@
-// The map editor's painting of the ground's kinds (0x6a9ee0).
+// The map editor's painting of the ground's kinds (0x6a9ee0, 0x6b51c0).
 #include <windows.h>
 #include "editor.h"
+
+extern "C" int __stdcall FUN_006abbd0(const int *corners);
 
 // The four corners of a cell, as 0x562620 takes them: round it, from its first
 static __forceinline void corners_of(int *corners, int x, int y)
@@ -118,4 +120,30 @@ void Class_0073cd9c::FUN_006a9ee0(RECT tiles, int keys)
             round.bottom = level->field_8.bottom;
         FUN_006bc570(round, 1);
     }
+}
+
+// Every cell of the level painted, the kinds that are to be painted over
+void Class_0073cd9c::FUN_006b51c0()
+{
+    Class_0073a940 *level = DAT_00767abc;
+    for (int y = level->field_8.top; y < level->field_8.bottom - 1; y++)
+        for (int x = level->field_8.left; x < level->field_8.right - 1; x++) {
+            int corners[4];
+            WORD tiles[16];
+            corners_of(corners, x, y);
+            for (int i = 0; i < 4; i++)
+                if (DAT_00753b60[corners[i]])
+                    corners[i] = field_878;
+            int count = FUN_00562620(corners, 0, tiles, 0);
+            set_kind(x, y, corners[0]);
+            set_kind(x + 1, y, corners[1]);
+            set_kind(x + 1, y + 1, corners[2]);
+            set_kind(x, y + 1, corners[3]);
+            // One of the tiles that have them, at random
+            DAT_0091c8b8[y][x]
+                = tiles[-(int)((land_random() - 1) * count * -3.0518509e-05f)];
+            DAT_008dc8a0[y][x] = DAT_008dc8a0[y][x] & ~15 | FUN_006abbd0(corners);
+            tell_map(1, x, y, 0);
+        }
+    FUN_006bc570(level->field_8, 0x29);
 }
