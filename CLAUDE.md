@@ -98,6 +98,7 @@ make par-reads      # where the map objects' code reads their parameter values: 
 make script-bindings  # the script natives' registrations, build/map/script_bindings.tsv
 make classes        # config/classes.tsv regenerated from the project (keeps names); classes-check verifies it
 make subsystems     # functions tagged by API family, build/map/subsystems.tsv
+make imports        # every import and the functions that use it, build/map/imports.tsv (docs/PLATFORM.md)
 make objects        # object-boundary candidates in build/; objects-check checks config/objects.tsv
 make selftest       # the checks CI runs
 tools/run.py start  # the original under Wine on a hidden display (docs/RUNNING.md); shot, key, move, click, stop
@@ -174,6 +175,9 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
   interface, classes, subsystems and objects.
 - docs/RENDERER.md: the renderer's interface slot by slot, with the vertex
   and texture formats: where the port's renderer goes in.
+- docs/PLATFORM.md: what the game asks of Windows besides drawing (window,
+  input, clock, threads, sound, files, settings, text) and where the port
+  cuts it.
 - docs/FORMATS.md: the game's file formats, from the code that reads them
   (the streams, the `.wd` archives, the `.eco` scripts, the `.tex`
   textures, the `.par` parameters, the `.lan` language table, the `.wpk`
