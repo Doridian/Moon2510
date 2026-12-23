@@ -161,7 +161,7 @@ static __forceinline void pop_matrix()
 // cosine) and tilt_sine * sine, rounded or not as the caller has them.
 static __forceinline void rotation(Type_00608380 &matrix, double tilt_sine, float tilt_cosine,
                                    float sine, float cosine, float roll_sine, float roll_cosine,
-                                   double down, double along, double along_again)
+                                   double down, double along)
 {
     matrix.field_0[0][2] = (float)-tilt_sine;
     matrix.field_0[0][1] = -(tilt_cosine * cosine);
@@ -171,14 +171,7 @@ static __forceinline void rotation(Type_00608380 &matrix, double tilt_sine, floa
     matrix.field_0[2][1] = (float)(roll_cosine * down + (double)roll_sine * sine);
     matrix.field_0[1][1] = (float)((double)roll_cosine * sine - roll_sine * down);
     matrix.field_0[2][0] = (float)(roll_cosine * along + (double)roll_sine * cosine);
-    matrix.field_0[1][0] = (float)((double)roll_cosine * cosine - roll_sine * along_again);
-}
-
-static __forceinline void rotation(Type_00608380 &matrix, double tilt_sine, float tilt_cosine,
-                                   float sine, float cosine, float roll_sine, float roll_cosine,
-                                   double down, double along)
-{
-    rotation(matrix, tilt_sine, tilt_cosine, sine, cosine, roll_sine, roll_cosine, down, along, along);
+    matrix.field_0[1][0] = (float)((double)roll_cosine * cosine - roll_sine * along);
 }
 
 static __forceinline void no_translation(Type_00608380 &matrix)

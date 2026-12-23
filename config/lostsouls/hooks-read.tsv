@@ -19,16 +19,16 @@ Class_00734e68::FUN_0051b3c0	370f5533afc934cb	2 runs of 2,130 end with the frame
 Class_007355e0::FUN_00530950	a6086242ef0fca0b	read, every block the same; its loop over 134 commands is more than a run may take
 Class_00737dc0::FUN_0054f500	447b2d322d7b335c	read by mvunit: every block the same but that the original calls the destructor of the element's array when the array is emptied, where ours has it in line; read again by calls, the same
 Class_0073a9c8::FUN_00562d50	374eceec603458d8	read, every block the same but one: past the end the original gives back the index as it was, ours 0; no caller asks for one that isn't there
-Class_0073ae50::FUN_0061b020	bfb4f66ac00b152b	read by wr7, every block the same; a texture leaving the drawn ones' list is a call there and inline in ours
 Class_0073ae50::FUN_0061b020	bfb4f66ac00b152b	ecx at the renderer's two functions, which take their argument on the stack; read by low, 23 Dec: the elements' ends in the shrinking branch, inline in the original, are 00625cd0 twice and 005f8c50
+Class_0073ae50::FUN_0061b020	bfb4f66ac00b152b	read by wr7, every block the same; a texture leaving the drawn ones' list is a call there and inline in ours
 Class_0073af5c::FUN_00602340	bd52f35e1366ccbf	read by wr7, every block the same; a NaN's sign
 Class_0073af5c::FUN_00605700	8ba76737beed8e89	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it
 Class_0073af5c::FUN_006070e0	bed24d3f813f6d37	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it
 Class_0073b1bc::FUN_00627070	0a94717670579d53	read by low, 23 Dec, whole beside the original: both kinds of template field by field; equivcheck agrees on 67% of the blocks
 Class_0073b264::LS_00639840	46846370a69bfa8e	read by wr7, every block the same; towlower takes 16 bits, and ours leaves what was above them
 Class_0073b690::FUN_00630700	0a92f8c644f5fd5c	read by wr7, the same but for a NaN (an empty range, 0/0), for which the original draws again and ours doesn't
-Class_0073b744::FUN_00638060	c65d348f59ecd979	read by wr7, every block the same; no run of the original ends
 Class_0073b744::FUN_00638060	c65d348f59ecd979	read by low, 23 Dec, whole beside the original: the three kinds, the styles bit by bit; ours calls 00643e10 (a match) where the original has it inline for kinds 2 and 3, so what differs is what that writes
+Class_0073b744::FUN_00638060	c65d348f59ecd979	read by wr7, every block the same; no run of the original ends
 Class_0073b7fc::FUN_00630310	365e00f7b6156baf	read by wr7, the same but for a NaN (an empty range, 0/0), for which the original draws again and ours doesn't
 Class_0073b8b0::FUN_00633b60	f62c716d7a68cdb3	read by wr7, every block the same; the tool doesn't know that the virtual call gives back its hidden argument
 Class_0073b8b0::FUN_006340e0	b896686fcb02bcf3	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it (the screen's scale)
@@ -44,6 +44,7 @@ FUN_00521e70	e38e42de5f9a3663	read whole from 0x523500, the same; the tool ends 
 FUN_00561ad0	10a77ef42cf3de90	every block the same; made-up lists: 28 of 221 runs end, and an object let go of is called out of line in one
 FUN_00564e10	ede623d9462ea6ef	read, every block the same; a variable the callee only writes, before it does
 FUN_0056af50	99f284bc943ef424	read, every block the same; the tool doesn't know that the virtual call gives back its hidden argument
+FUN_005d17b0	ceaa5e160284eedc	leftover ecx at the renderer's calls ([9fe2bc], [9fe178]), which take theirs on the stack; every block run or read
 FUN_005f12e0	5dfd99a79f29f226	equivcheck run without values that aren't numbers: 100% of the blocks, all agree; with them the compilers' tests go other ways
 FUN_005f1540	97361a9fa54980b0	equivcheck run without values that aren't numbers: 100% of the blocks, all agree; with them the compilers' tests go other ways
 FUN_005f17a0	2c031e62e0bf2f87	equivcheck run without values that aren't numbers: 100% of the blocks, all agree; with them the compilers' tests go other ways

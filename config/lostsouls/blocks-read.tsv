@@ -21,15 +21,15 @@
 00465ce0	FUN_00464530	e353bc51995446bd	170,439,4b0|437,4ac	low	the same: a null where nothing could be made, and the calls that end a level
 00467270	FUN_00465980	e46db7ee97237164	a8,17b,1e5,281,301,31f,33d|a9,17c,1e6,27e,2fe,31c,33a	low	the same
 004a5830	Class_00732114::FUN_004a47d0	d1ddac7130cff983	379|21e,3b6	low	the same
-005cfe70	Class_0073acf0::FUN_005c48d0	341212110d31322c	-|-	scene	the same: its picture by the ticks a puff has left, one done at least
+005cfe70	Class_0073acf0::FUN_005c48d0	82d160af4e12681c	-|-	scene	the same: every block run
 005d0890	Class_0073acf0::FUN_005c52e0	e8e5b13e5559ee8b	2b1|31b	scene	the same: a colour over 1 is 1
 005d2330	Class_0073acf0::FUN_005c6e10	d49fa6e17a9fa16d	1be,1c6|-	scene	the same: the way's length each way, made positive
 005d3730	Class_0073acf0::FUN_005c8370	84b43f2dafe00879	2f|2f	scene	the same: the mesh it had let go of
 005d95f0	FUN_005ce270	cbb59bee27262a20	787,868,906,9a5,ad8-ae8|787,868,906,9a5,adc-aec	scene	the same: the text's memory, the angle read
 005db2b0	FUN_005cff70	4c7997c93a939d7b	8b|91	scene	the same: past every part of the day, which their sum rules out: the first and the second
 005db930	FUN_005d0600	6dcaea6aabf50344	db3>1187,10c5>1187|e98>1269,11af>1269	scene	the same: no texture to give back at either end
-005dcac0	FUN_005d17b0	7a9d9374a2444df1	2b4-2d6|2e3-2f7	scene	the same: facing 0x80 and 0xc0, the shadow's edges in the order of each
-005e2760	FUN_005d7010	8c9baeb534a7710c	1c3,2fd,333,444-4e1,511-565,929-a2c,b9e,c22,ca9,d54-d61,ddd-e4b|fc-180,2b0,3ef,425,526-5ac,5f2-632,9b4-a7c,be2,c66,c99,d81-d8e,dff-e72	scene	the same: the camera shaken, a view in the tunnels, the later views' ground, the views' colours, the banners, the longest of three frames
+005dcac0	FUN_005d17b0	ceaa5e160284eedc	2b4-2d6|2e3-2f7	scene	the same: facing 0x80 and 0xc0, the shadow's edges in the order of each
+005e2760	FUN_005d7010	5225ea469d48a7b2	1c3,4aa,4da,511-565,929-a2c,b9e,ca9,d54-d61,de8,e14,47>d6a,99>ad,bb>167,f9>135,231>acf,251>ab8,6c1>6d7,706>749,880>aa7,88c>aa7,acf>b0b,b0b>b2e,b2e>b75,b8b>bae,bbc>c1a,c27>d25,e4b>e6d|10f,13a,16f-180,2b0,56d,5a5,5f2-632,9b4-a7c,be2,c99,d81-d8e,e12,e3d,4b>94,185>199,1bc>250,1fb>214,32e>b19,347>b02,78f>7a5,7d5>818,924>aeb,930>aeb,b19>b55,b55>b72,b72>bba,bcf>bf2,c00>c5e,c6b>d47,e72>e91	scene	the same: the camera shaken, a view in the tunnels, the later views' ground, the views' colours, the longest of three frames
 005e3c60	FUN_005d85a0	904019ba420e70fa	3f,6d,9b|3e,67,90	scene	the same: a logo's part it had let go of before the new one
 005e48f0	FUN_005d9090	3e5112c981014c53	-|-	scene	the same: a text's last reference let go of
 005e51a0	FUN_005d9990	e94d7f8273cc23b5	77,87,d8,139,19a,1fb|84	scene	the same: texts with no room yet, or shared, made to hold the line

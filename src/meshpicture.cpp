@@ -158,9 +158,20 @@ extern "C" int __stdcall FUN_005d6d60(Class_0073ae94 *mesh, float turn, float le
     double cosine = cos(direction), sine = sin(direction);
     double tilt_sine = sin(-lean);
     Type_00608380 matrix;
+    // As rotation has it, but for what's rounded to a float
+    float tilt_cosine = rounded(cos(-lean));
+    float roll_sine = rounded(sin(roll)), roll_cosine = rounded(cos(roll));
+    float lower = rounded(-(tilt_sine * cosine));
     double along = tilt_sine * sine;
-    rotation(matrix, tilt_sine, rounded(cos(-lean)), (float)sine, (float)cosine, (float)sin(roll),
-             (float)cos(roll), rounded(-(tilt_sine * cosine)), along, rounded(along));
+    matrix.field_0[0][2] = (float)-tilt_sine;
+    matrix.field_0[0][1] = (float)-(tilt_cosine * cosine);
+    matrix.field_0[0][0] = (float)(tilt_cosine * sine);
+    matrix.field_0[1][2] = -(roll_sine * tilt_cosine);
+    matrix.field_0[2][2] = roll_cosine * tilt_cosine;
+    matrix.field_0[2][1] = (float)(lower * roll_cosine + roll_sine * sine);
+    matrix.field_0[1][1] = (float)(roll_cosine * sine - lower * roll_sine);
+    matrix.field_0[2][0] = (float)(along * roll_cosine + roll_sine * cosine);
+    matrix.field_0[1][0] = (float)(roll_cosine * cosine - rounded(along) * roll_sine);
     no_translation(matrix);
     DAT_009dccd0.FUN_005ee050(&matrix);
     int under_mouse = draw(mesh);
