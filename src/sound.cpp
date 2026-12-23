@@ -609,8 +609,9 @@ static __forceinline void take_out(unsigned index)
 {
     if (index < DAT_00a3d9a4 - 1) {
         Channel kept = DAT_00a3d9b0[index];
-        DAT_00a3d9b0[index].FUN_00675750(&DAT_00a3d9b0[DAT_00a3d9a4 - 1]);
-        DAT_00a3d9b0[DAT_00a3d9a4 - 1].FUN_00675750(&kept);
+        Channel &last = DAT_00a3d9b0[DAT_00a3d9a4 - 1];
+        DAT_00a3d9b0[index].FUN_00675750(&last);
+        last.FUN_00675750(&kept);
     }
     DAT_00a3d9a4--;
 }
