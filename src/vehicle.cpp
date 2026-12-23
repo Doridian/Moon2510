@@ -3,6 +3,7 @@
 // destination, and the tile a vehicle is in or steps to. The steps
 // themselves are in src/vehiclemove.cpp.
 #include <windows.h>
+#include "address.h"
 #include "vehicle.h"
 #include "angles.h"
 #include "building.h"
@@ -1455,7 +1456,7 @@ void Class_00732688::FUN_004b7bb0(Class_0073d150 *weapon)
 
 void Class_00732688::FUN_004b7bd0(Class_0073d150 *weapon, Class_0073d150 *target)
 {
-    FUN_005359a0(3, FUN_004b57f0(weapon), (int)target);
+    FUN_005359a0(3, FUN_004b57f0(weapon), ADDRESS_WORD(target));
 }
 
 void Class_00732688::FUN_004b7c00(Class_0073d150 *weapon, int a)

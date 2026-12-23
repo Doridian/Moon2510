@@ -5,6 +5,7 @@
 // (the base's slots 82 to 95).
 #include <windows.h>
 #include <string.h>
+#include "address.h"
 #include "unit.h"
 #include "building.h"
 #include "player.h"
@@ -71,7 +72,7 @@ Class_0073d150 **Type_00537590::FUN_00537680()
 }
 
 // A held object read (0x535da0's kind of reference)
-extern "C" int __stdcall FUN_00537610(Class_0073d078 *stream, Type_00537590 *object)
+extern "C" Class_0073d078 *__stdcall FUN_00537610(Class_0073d078 *stream, Type_00537590 *object)
 {
     return stream->FUN_006ef240(object->FUN_00537680());
 }
@@ -448,7 +449,7 @@ void Class_0073619c::FUN_005359e0(Class_0072dd94 *command)
         FUN_004157b0();
         break;
     case 3:
-        taken = FUN_006ce280(field_f4, command->field_c, (int)holder(command->field_24)->FUN_004a5110());
+        taken = FUN_006ce280(field_f4, command->field_c, ADDRESS_WORD(holder(command->field_24)->FUN_004a5110()));
         break;
     case 4:
         taken = FUN_006ce2c0(field_f4, command->field_c, command->field_10[0],

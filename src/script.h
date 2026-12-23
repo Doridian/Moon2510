@@ -36,6 +36,30 @@ struct Type_006ce670_c {
 // A function of a script's, linked: __stdcall, the variables first, then
 // the arguments the call site gives. A state function returns the ticks to
 // wait; what the others return is whatever the code left in EAX.
+//
+// The port runs the scripts' code its own way, so there it's a place: the
+// offset in the code + 1. FUNCTION_AT makes either of a file's offset, and
+// CALL_n calls one with a running copy's variables and n arguments, words
+// (an object goes in as ADDRESS_WORD, src/address.h).
+#ifdef PORT
+class Type_006ce670;
+typedef DWORD Type_006ce670_f;
+#define FUNCTION_AT(code, offset) ((offset) + 1)
+int run_script(Type_006ce670 *copy, Type_006ce670_f function, const int *arguments, int count);
+template <class... Words>
+inline int call_script(Type_006ce670 *copy, Type_006ce670_f function, Words... words)
+{
+    const int arguments[] = {words..., 0};
+    return run_script(copy, function, arguments, sizeof...(words));
+}
+#define CALL_0(copy, f) call_script(copy, f)
+#define CALL_1(copy, f, a) call_script(copy, f, a)
+#define CALL_2(copy, f, a, b) call_script(copy, f, a, b)
+#define CALL_3(copy, f, a, b, c) call_script(copy, f, a, b, c)
+#define CALL_4(copy, f, a, b, c, d) call_script(copy, f, a, b, c, d)
+#define CALL_5(copy, f, a, b, c, d, e) call_script(copy, f, a, b, c, d, e)
+#define CALL_6(copy, f, a, b, c, d, e, g) call_script(copy, f, a, b, c, d, e, g)
+#else
 typedef int (__stdcall *Type_006ce670_f)(Type_006ce670_c *variables);
 typedef int (__stdcall *Type_006ce670_f1)(Type_006ce670_c *variables, int a);
 typedef int (__stdcall *Type_006ce670_f2)(Type_006ce670_c *variables, int a, int b);
@@ -46,6 +70,15 @@ typedef int (__stdcall *Type_006ce670_f5)(Type_006ce670_c *variables, int a, int
                                           int d, int e);
 typedef int (__stdcall *Type_006ce670_f6)(Type_006ce670_c *variables, int a, int b, int c,
                                           int d, int e, int f);
+#define FUNCTION_AT(code, offset) ((Type_006ce670_f)((code) + (unsigned)(offset)))
+#define CALL_0(copy, f) f(&copy->field_c)
+#define CALL_1(copy, f, a) ((Type_006ce670_f1)f)(&copy->field_c, a)
+#define CALL_2(copy, f, a, b) ((Type_006ce670_f2)f)(&copy->field_c, a, b)
+#define CALL_3(copy, f, a, b, c) ((Type_006ce670_f3)f)(&copy->field_c, a, b, c)
+#define CALL_4(copy, f, a, b, c, d) ((Type_006ce670_f4)f)(&copy->field_c, a, b, c, d)
+#define CALL_5(copy, f, a, b, c, d, e) ((Type_006ce670_f5)f)(&copy->field_c, a, b, c, d, e)
+#define CALL_6(copy, f, a, b, c, d, e, g) ((Type_006ce670_f6)f)(&copy->field_c, a, b, c, d, e, g)
+#endif
 
 // A handler slot (20 bytes; the .eco's handlers block)
 struct Type_00751cf0 {
