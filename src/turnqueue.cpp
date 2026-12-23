@@ -169,7 +169,7 @@ struct SentMessage : Message {
     DWORD to;
     int field_c[4];
     int number;
-    long result;
+    LONG result;
 };
 
 extern "C" unsigned __int64 DAT_00a3e9e0;   // when the data was last set
@@ -828,9 +828,9 @@ static __forceinline void part_sent(const SentMessage *message)
 static __forceinline DWORD machine_data(DWORD id, BYTE *data)
 {
     DWORD size = 0x104;
-    long result = DAT_00a3ea00->GetPlayerData(id, data, &size, 0);
+    LONG result = DAT_00a3ea00->GetPlayerData(id, data, &size, 0);
     time_now();
-    return result == 0 || result == (long)0x8877001e ? size : 0;
+    return result == 0 || result == (LONG)0x8877001e ? size : 0;
 }
 
 // The data read: two numbers, and after 0x80 a third

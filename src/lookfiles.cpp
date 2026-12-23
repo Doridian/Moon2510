@@ -1,8 +1,7 @@
 // What the windows look like, read from the game's files: a file with looks
 // (0x65c660) names textures and sounds, says which of Windows' fonts are used
 // and how the looks' states are cut out of the textures. The fonts are drawn
-// by Windows into textures (0x65de70, not here yet). Where the setting asks for it
-// (DAT_00752418), every file's fonts are made at the start and kept.
+// by Windows into textures (0x65de70, not here yet).
 #include <windows.h>
 #include "array.h"
 #include "globals.h"
@@ -14,10 +13,6 @@
 #include "settings.h"
 #include "stream.h"
 
-// Set while the game keeps its fonts' files (0x65cf90): the first game's
-// arrays then don't own the fonts
-extern "C" int DAT_00752418;
-
 extern "C" HINSTANCE DAT_00a6a104;      // the game's module, for its resources
 extern "C" int DAT_00a3d238;            // the screen's size
 extern "C" int DAT_00a3d23c;
@@ -25,9 +20,6 @@ extern "C" int DAT_00a3d23c;
 // how the screen's size is to the one the file is for
 extern "C" float DAT_00a3d2e0;
 extern "C" float DAT_00a3d2dc;
-
-extern "C" void FUN_0065d190();
-extern "C" int __stdcall FUN_0065e790(Class_0073d078 *stream, unsigned length);   // src/looks.cpp
 
 // A text of the program's resources, while it's used
 class ResourceText : public Type_006fe590 {
@@ -165,25 +157,6 @@ int Class_0073c898::FUN_0065c130(Class_0073d078 *stream)
 
 // --- a file -----------------------------------------------------------------------------
 
-// MFC's Copy, of arrays of plain elements and of textures
-__forceinline void copy_fonts(Class_0073c840 *to, const Class_0073c840 *from)
-{
-    to->FUN_006696f0(from->field_8, -1, 1);
-    Type_0065de70 **target = to->field_4;
-    Type_0065de70 **source = from->field_4;
-    for (int count = from->field_8; count; count--)
-        *target++ = *source++;
-}
-
-__forceinline void copy_textures(Class_0073ae40 *to, const Class_0073ae40 *from)
-{
-    to->FUN_0063b300(from->field_8, -1, 1);
-    Class_0073ae70 **target = to->field_4;
-    Class_0073ae70 **source = from->field_4;
-    for (int count = from->field_8; count; count--)
-        hold_texture(*target++, *source++);
-}
-
 __forceinline void add_font(Class_0073c840 *fonts, Type_0065de70 *font)
 {
     int last = fonts->field_8;
@@ -191,76 +164,6 @@ __forceinline void add_font(Class_0073c840 *fonts, Type_0065de70 *font)
         fonts->FUN_006696f0(last + 1, -1, 1);
     fonts->field_4[last] = font;
 }
-
-template <class A>
-static __forceinline A *new_array(A *)
-{
-    A *array = (A *)FUN_006f32e0(sizeof(A));
-    if (array) {
-        set_vftable(array, &A::vftable);
-        array->field_4 = 0;
-        array->field_10 = 0;
-        array->field_c = 0;
-        array->field_8 = 0;
-        return array;
-    }
-    return 0;
-}
-
-// A file's fonts made and kept, with their textures, under its name
-extern "C" int __stdcall FUN_0065d500(const char *file)
-{
-    Class_0073d0b4 stream;
-    char name[260];
-    short width;
-    short height;
-    BYTE length;
-    stream.FUN_006f5730(file, 1);
-    // the size of the screen it's for, and its scale
-    stream.FUN_006f4590(&width, 2);
-    stream.FUN_006f4590(&height, 2);
-    stream.FUN_006f4590(&DAT_00a3d2e0, 4);
-    stream.FUN_006f4590(&DAT_00a3d2dc, 4);
-    DAT_00a3d2e0 = (float)DAT_00a3d238 / width * DAT_00a3d2e0;
-    DAT_00a3d2dc = (float)DAT_00a3d23c / height * DAT_00a3d2dc;
-    // the textures' names, and the sounds'
-    stream.FUN_006f4590(&length, 1);
-    while (length > 0) {
-        stream.FUN_006f4590(name, length);
-        stream.FUN_006f4590(&length, 1);
-    }
-    stream.FUN_006f4590(&length, 1);
-    while (length > 0) {
-        stream.FUN_006f4590(name, length);
-        stream.FUN_006f4590(&length, 1);
-    }
-    stream.FUN_006f4590(&length, 1);
-    Class_0073c840 *fonts = new_array((Class_0073c840 *)0);
-    while (length != 0xff) {
-        Type_0065de70 *font = (Type_0065de70 *)FUN_006f32e0(sizeof(Type_0065de70));
-        if (!font || !font->FUN_0065de70(&stream, length)) {
-            stream.FUN_006f5910();
-            return 0;
-        }
-        add_font(fonts, font);
-        stream.FUN_006f4590(&length, 1);
-    }
-    DAT_00a3d288.at(file) = fonts;
-    Class_0073ae40 *textures = new_array((Class_0073ae40 *)0);
-    copy_textures(textures, &DAT_00a3d2c8);
-    DAT_00a3d268.at(file) = textures;
-    if (DAT_00a3d2c8.field_4) {
-        destroy_elements(DAT_00a3d2c8.field_4, DAT_00a3d2c8.field_8);
-        FUN_0071e2bc(DAT_00a3d2c8.field_4);
-        DAT_00a3d2c8.field_4 = 0;
-    }
-    DAT_00a3d2c8.field_c = 0;
-    DAT_00a3d2c8.field_8 = 0;
-    int good = stream.good();
-    stream.FUN_006f5910();
-    return good;
-}
-
 
 // No sound
 static Sound *const DAT_0073c82c = 0;
@@ -395,118 +298,11 @@ extern "C" int __stdcall FUN_0065c660(const char *file)
     return good;
 }
 
-// The index's searches for the names like a pattern. (Declared in the index's
-// class itself they cost 0x546400, in src/objectmap.cpp, its match.)
-struct IndexSearch : public Type_006f6940 {
-    int FUN_006fcd00(const char *pattern, Type_006fe590 *found);    // begun: its number, or below
-                                                                    // 0 with none
-    int FUN_006fd0b0(int search, Type_006fe590 *found);     // the next; not 0 after the last
-    int FUN_006fd2d0(int search);                           // ended
-};
+// --- the setting ------------------------------------------------------------------------
 
-__forceinline IndexSearch &index_search() { return (IndexSearch &)DAT_00759f58; }
-
-// --- the fonts kept -------------------------------------------------------------------
-
-// The setting read, 1 without one, and the fonts made
+// The key the first game had its setting in, to keep every file's fonts, is
+// opened; nothing is read from it any more and no fonts are kept
 extern "C" void FUN_0065cf90()
 {
-    if (DAT_00752418 != -1)
-        return;
     Type_005f4bf0 key(ResourceText(0x1f37).chars());
-    DAT_00752418 = key.read_or(ResourceText(0x1f3a).chars(), 1);
-    if (DAT_00752418)
-        FUN_0065d190();
-}
-
-__forceinline void assign_resource(Type_006fe590 &out, unsigned id)
-{
-    char text[256];
-    unsigned length = LoadStringA(DAT_00a6a104, id, text, 255);
-    if (!out.field_0)
-        out.FUN_006fe590(length);
-    else if (out.field_0->field_0 > 1 || out.field_0->field_4 < length)
-        out.FUN_006fe660(out.field_0->field_8 + length);
-    Type_006fe590::Buffer *buffer = out.field_0;
-    memcpy(buffer->field_c, text, length);
-    buffer->field_8 = length;
-    buffer->field_c[length] = 0;
-}
-
-// The value the index has for a file, or 0
-__forceinline int value_of(const char *file)
-{
-    Type_006f67d0 entry;
-    entry.FUN_006f67d0();
-    if (!DAT_00759f58.FUN_006f7530(file, &entry)) {
-        if (entry.field_14)
-            entry.field_14->FUN_00462c20();
-        entry.field_c.destroy();
-        return 0;
-    }
-    int value = entry.field_10;
-    entry.FUN_00408670();
-    return value;
-}
-
-// Every file with looks there is: its first line names the file, whose value
-// in the index has to be a file with looks'
-extern "C" void FUN_0065d190()
-{
-    LocalText found;
-    LocalText pattern;
-    LocalText file;
-    char line[260];
-    DAT_00a3d288.remove_all();
-    DAT_00a3d268.remove_all();
-    assign_resource(pattern, 0x160d);
-    const char *like = pattern.chars();
-    int search = index_search().FUN_006fcd00(like, &found);
-    if (search < 0)
-        return;
-    do {
-        Class_0073d0b4 stream;
-        stream.FUN_006f5730(found.chars(), 1);
-        stream.FUN_006f4370(line, sizeof line, 4, 0);
-        Type_006fe590 made;
-        file.ref(FUN_00462c40(&made, 0x1602, DAT_00759e7c, line));
-        made.destroy();
-        if (value_of(file.chars()) == 0x1004449)
-            FUN_0065d500(file.chars());
-        stream.FUN_006f5910();
-    } while (!index_search().FUN_006fd0b0(search, &found));
-    index_search().FUN_006fd2d0(search);
-}
-
-// Another deleting destructor of a kept array: slot 3
-struct Deleted {
-    virtual void slot_0();
-    virtual void slot_1();
-    virtual void slot_2();
-    virtual Deleted *slot_3(unsigned flags);
-};
-
-// All of a map's arrays deleted, and its entries
-template <class M>
-static __forceinline void delete_all(M *map, Type_006fe590 &name)
-{
-    typename M::Entry *position = map->first();
-    while (position) {
-        typename M::Value *value;
-        map->next(position, name, value);
-        if (value)
-            ((Deleted *)value)->slot_3(1);
-    }
-    map->remove_all();
-}
-
-// The fonts kept let go of, as the game ends
-extern "C" void FUN_0065da50()
-{
-    Type_006fe590 name;
-    name.init();
-    DAT_00752418 = 0;
-    delete_all(&DAT_00a3d288, name);
-    delete_all(&DAT_00a3d268, name);
-    name.release();
 }

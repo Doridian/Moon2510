@@ -111,7 +111,7 @@ STATIC_TEXT(LSDAT_007a1c98, LS_00514010)
              title_text, title_destroyed, title_key, money_text, money_destroyed,         \
              number_text, number_destroyed, money, money_label, paused_text,              \
              paused_destroyed, close_id, other_id, stop_id, title_id, number_id,          \
-             paused_id)                                                                   \
+             paused_id, stop_font, text_font)                                             \
     RECT area = {0, 0, 0, 0};                                                             \
     if (!paused) {                                                                        \
         if (!(DAT_00a3ea10 & 4) && !FUN_0040b030() && FUN_004913c0()) {                   \
@@ -176,9 +176,9 @@ STATIC_TEXT(LSDAT_007a1c98, LS_00514010)
             else                                                                          \
                 share_text(text, stop_text);                                              \
             int on_width = FUN_00665980(on_text.chars(), 0,                               \
-                                        DAT_00a3d2ec[3]->found_font_first(0), -1, 0).cx;  \
+                                        DAT_00a3d2ec[3]->stop_font(0), -1, 0).cx;         \
             int stop_width = FUN_00665980(stop_text.chars(), 0,                           \
-                                          DAT_00a3d2ec[3]->found_font_first(0), -1, 0).cx; \
+                                          DAT_00a3d2ec[3]->stop_font(0), -1, 0).cx;       \
             int across = (on_width > stop_width ? on_width : stop_width)                  \
                 + magnitude(DAT_00a3d2ec[3]->field_8);                                    \
             at.right = at.left - (int)(DAT_00a3d2e0 + DAT_00a3d2e0);                      \
@@ -217,8 +217,8 @@ STATIC_TEXT(LSDAT_007a1c98, LS_00514010)
     at = area;                                                                            \
     at.right = area.right - (int)DAT_00a3d2e0 - used;                                     \
     at.left = at.right - digits;                                                          \
-    at.top += (DAT_00a3d2ec[45]->field_c - DAT_00a3d2ec[2]->found_font(0)->line()) / 2;   \
-    at.bottom = DAT_00a3d2ec[2]->found_font(0)->line() + at.top;                          \
+    at.top += (DAT_00a3d2ec[45]->field_c - DAT_00a3d2ec[2]->text_font(0)->line()) / 2;    \
+    at.bottom = DAT_00a3d2ec[2]->text_font(0)->line() + at.top;                           \
     START_STATIC(number_text, guard, 0x20, number_destroyed)                              \
     money = all_money();                                                                  \
     LS_00408f00(&number_text, L"%d", money);                                              \
@@ -236,7 +236,7 @@ STATIC_TEXT(LSDAT_007a1c98, LS_00514010)
     if (FUN_0040b030())                                                                   \
         share_text(shown, paused_text);                                                   \
     SIZE size = FUN_00665980(paused_text.chars(), 0,                                      \
-                             DAT_00a3d2ec[2]->found_font(0), -1, 0);                      \
+                             DAT_00a3d2ec[2]->text_font(0), -1, 0);                       \
     if (LSDAT_007650c0 && !LSDAT_007a263c && !DAT_00781460) {                             \
         at.right = area.right;                                                            \
         at.left = area.right - size.cx;                                                   \
@@ -282,7 +282,7 @@ int Class_00734818::FUN_0050b580(int paused, int page, int item)
          LSDAT_007a1da0, LS_0050ce40, LSDAT_007a1d9c, LS_0050ce10,
          "translateResearchesDialogTitle", LSDAT_007a1d98, LS_0050cde0, DAT_00780bfc,
          FUN_0050c120, field_94, field_98, DAT_00780bf8, FUN_0050c0f0, 0x6018, 0x6019, 0x601d,
-         0x601a, 0x601b, 0x601c)
+         0x601a, 0x601b, 0x601c, found_font_first, found_font)
     field_90 = new_tabs();
     field_90->FUN_00639560(0x90000000, &area, this, 0x6015, 0);
     for (int i = 0; i < 4; i++) {
@@ -459,11 +459,11 @@ int Class_00734a04::FUN_00511940(int paused, int page, int item)
          LSDAT_007a1ca8, FUN_00512e30, LSDAT_007a1ca4, FUN_00512e00,
          "translateResearchTreeDialogTitle", LSDAT_007a1ca0, FUN_00512dd0, LSDAT_007a1c9c,
          LS_00514040, field_e4, field_110, LSDAT_007a1c98, LS_00514010, 0x6046, 0x6047, 0x604e,
-         0x6045, 0x6048, 0x6049)
+         0x6045, 0x6048, 0x6049, found_font_called, found_font_first)
     // The buttons that scroll it: up and down under it, left and right beside it
     int down_height = DAT_00a3d2ec[44]->field_c;
     int down_width = DAT_00a3d2ec[44]->field_8;
-    const RECT *piece = &DAT_00a3d2ec[44]->held_piece(0, 0);
+    const RECT *piece = &DAT_00a3d2ec[44]->found_piece_freed(0, 0);
     down_width = magnitude(down_width) + (piece->right - piece->left) * 3;
     at.left = (area.right - area.left) / 2 - down_width + area.left;
     at.right = down_width + at.left;
@@ -479,7 +479,7 @@ int Class_00734a04::FUN_00511940(int paused, int page, int item)
     button->FUN_0062c660(DAT_00759e7c, 0x90000000, &at, this, 0x604c, DAT_00a3d2ec[44]);
     int side_width = DAT_00a3d2ec[42]->field_8;
     int side_height = DAT_00a3d2ec[42]->field_c;
-    piece = &DAT_00a3d2ec[42]->held_piece(0, 0);
+    piece = &DAT_00a3d2ec[42]->found_piece_freed(0, 0);
     side_height = magnitude(side_height) + (piece->bottom - piece->top) * 3;
     at.left = area.right - scaled(4.0f) - side_width;
     at.right = at.left + side_width;

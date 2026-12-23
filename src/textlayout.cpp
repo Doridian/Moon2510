@@ -984,7 +984,11 @@ int Class_0073c8d0::LS_006745b0(Class_0073c8bc *made, const Class_0073c8bc *of)
     int state = FUN_0049bd90_s10();
     int across = flags >> 12 & 0x3ff;   // how far it's scrolled
     int down = flags >> 22;
+#ifdef PORT
+    RECT place = FUN_006676d0();
+#else
     RECT &place = FUN_006676d0();
+#endif
     Type_0065de70 *font = field_1c->called_font_first((WORD)state);
     static LocalLines lines;
     static LSClass_0075a3dc tabs;

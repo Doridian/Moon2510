@@ -253,17 +253,8 @@ public:
 
 class Class_0073c860 : public NameMap<Class_0073c860, Class_0073c840> {
 public:
-    Class_0073c860 *FUN_00669420(unsigned flags);   // slot 3: the deleting destructor
     Entry *FUN_00669920();              // a new entry, of no bucket yet (MFC's NewAssoc)
     __forceinline Entry *new_entry() { return FUN_00669920(); }
-
-    static const Vftable vftable;
-};
-
-class Class_0073c870 : public NameMap<Class_0073c870, Class_0073ae40> {
-public:
-    Class_0073c870 *FUN_006694b0(unsigned flags);   // slot 3: the deleting destructor
-    __forceinline Entry *new_entry() { return make_entry(); }
 
     static const Vftable vftable;
 };
@@ -384,9 +375,6 @@ extern "C" Class_0073c830 DAT_00a3d2e8;     // the looks
 extern "C" Class_0073c840 DAT_00a3d300;     // the fonts
 extern "C" Class_0073c850 DAT_00a3d318;     // the sounds
 extern "C" Class_0073ae40 DAT_00a3d330;     // the looks' textures
-extern "C" Class_0073ae40 DAT_00a3d2c8;     // the fonts'
-extern "C" Class_0073c860 DAT_00a3d288;     // the fonts kept by their file
-extern "C" Class_0073c870 DAT_00a3d268;     // and their textures
 
 // An array's destructor, inline
 template <class A>

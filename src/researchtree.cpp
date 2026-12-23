@@ -344,7 +344,8 @@ int Class_00734a04::FUN_005160d0(Type_00511020 *place, int by, Class_00734aac *t
     map_remove(*taken, where(place));
     place->field_34 -= by;
     map_at(*taken, where(place), 1)->field_c = 1;
-    for (int i = 0; i < place->field_1c.field_8; i++) {
+    int i;
+    for (i = 0; i < place->field_1c.field_8; i++) {
         if (!FUN_005160d0(place->field_1c.field_4[i], by, taken))
             break;
     }

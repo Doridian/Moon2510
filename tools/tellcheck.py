@@ -43,6 +43,7 @@ from __future__ import annotations
 import argparse
 import concurrent.futures as cf
 import contextlib
+import functools
 import io
 import os
 import re
@@ -74,12 +75,16 @@ class Value:
     unsigned: bool = False      # can't be negative: widened without a sign, or masked
     low: bool = False           # only its low bytes were loaded: the rest is what was there
     moved: bool = False         # something was added or taken away
+    plus: int = 0               # how far past what it points at, by its own lea
+    less: int = 0               # what was taken away from it, a case at a time
 
 
 @dataclass
 class Told:
     """What one side's code says: kind -> place -> the ways it was treated."""
     ways: dict[str, dict[str, Counter[str]]] = field(default_factory=lambda: defaultdict(lambda: defaultdict(Counter)))
+    numbers: set[int] = field(default_factory=set)      # every one in it, an offset or a mask too
+    leas: set[int] = field(default_factory=set)         # those a pointer is moved by
 
     def add(self, kind: str, place: str, way: str) -> None:
         self.ways[kind][place][way] += 1
@@ -113,7 +118,8 @@ def told(code: bytes, base: int, address: Callable[[int, int, bool], str | None]
         if base_reg in ("ebp", "esp"):
             return (f"arg{m.disp:#x}" if base_reg == "ebp" and m.disp >= 8 and not m.index else ""), \
                 m.disp if base_reg == "ebp" and not m.index else None
-        return f"+{m.disp:#x}" if m.disp >= 4 else "", None
+        at = m.disp + (regs.get(base_reg, NOTHING).plus if base_reg else 0)
+        return f"+{at:#x}" if at >= 4 else "", None
 
     def value(ins: Any, op: Any) -> Value:
         if op.type == x86.X86_OP_REG:
@@ -133,20 +139,31 @@ def told(code: bytes, base: int, address: Callable[[int, int, bool], str | None]
         name: str = ins.mnemonic
         ops = ins.operands
         off = ins.address - base
+        for op in ops:
+            if op.type == x86.X86_OP_MEM:
+                out.numbers.add(op.mem.disp & 0xFFFFFFFF)
+                if name == "lea":
+                    out.leas.add(op.mem.disp)
+            elif op.type == x86.X86_OP_IMM:
+                out.numbers.add(op.imm & 0xFFFFFFFF)
+                if name in ("add", "sub"):
+                    out.leas.add(op.imm)
         for i, op in enumerate(ops):
             if op.type == x86.X86_OP_MEM and name != "lea" and not name.startswith("nop"):
                 place, at = memory(ins, op)
-                if place.startswith("+") and name != "call":
+                if place.startswith("+") and name not in ("call", "jmp"):
                     writes = i == 0 and name.startswith(("mov", "add", "sub", "or", "and", "inc", "dec", "fst", "xor"))
                     for b in range(op.size):
-                        out.add("field", f"+{op.mem.disp + b:#x}", "written" if writes else "read")
+                        out.add("field", f"+{int(place, 16) + b:#x}", "written" if writes else "read")
             elif op.type == x86.X86_OP_IMM and not ins.group(x86.X86_GRP_BRANCH_RELATIVE):
                 v = op.imm & 0xFFFFFFFF
+                signed = op.imm - (1 << 8 * op.size) if op.imm >> 8 * op.size - 1 == 1 else op.imm
                 sp = ops[0].type == x86.X86_OP_REG and ins.reg_name(ops[0].reg) in ("esp", "ebp")
                 # (masks are cut to bytes, sums folded, by either compiler as it likes)
                 if (ins.imm_size != 4 or address(off + ins.imm_offset, v, False) is None) \
                         and not sp and name in ("mov", "push", "cmp", "imul"):
-                    out.add("number", f"{v:#x}", "there")
+                    out.add("number", f"{signed & 0xFFFFFFFF:#x}", "compared" if name == "cmp" else "passed"
+                            if name == "push" else "stored" if ops[0].type == x86.X86_OP_MEM else "loaded")
         if name in ("cmp", "test"):
             same = name == "test" and ops[0].type == ops[1].type == x86.X86_OP_REG and ops[0].reg == ops[1].reg
             number = ops[1].imm if ops[1].type == x86.X86_OP_IMM else 0 if same else None
@@ -263,13 +280,16 @@ def told(code: bytes, base: int, address: Callable[[int, int, bool], str | None]
                     m = ops[1].mem
                     v = regs.get(ins.reg_name(m.base), NOTHING) if m.base else NOTHING
                     regs[full] = Value(v.place if v.place != "0" else "", v.unsigned and not m.index and m.disp >= 0,
-                                       moved=True)
+                                       moved=True, plus=0 if m.index or v.place == "0" else v.plus + m.disp)
                 else:
                     v = regs.get(full, NOTHING)
                     other = value(ins, ops[1]) if len(ops) > 1 else NOTHING
                     stays = name in ("add", "inc", "shl", "imul", "or") and v.unsigned and (
                         len(ops) < 2 or other.unsigned or ops[1].type == x86.X86_OP_IMM and ops[1].imm >= 0)
-                    regs[full] = Value(v.place if v.place != "0" else other.place, stays,
+                    less = v.less + (1 if len(ops) < 2 else ops[1].imm if ops[1].type == x86.X86_OP_IMM else 0) \
+                        if name in ("sub", "dec") else 0
+                    out.numbers.add(less & 0xFFFFFFFF)
+                    regs[full] = Value(v.place if v.place != "0" else other.place, stays, less=less,
                                        moved=name in ("add", "sub", "inc", "dec"))
                 # its flags: compared with 0
                 compared = None
@@ -318,7 +338,11 @@ def differences(orig: Told, ours: Told) -> list[tuple[str, str, str, str]]:
                 near = {f"{int(place, 16) + by & 0xFFFFFFFF:#x}" for by in (-1, 1)}
                 if bool(x) != bool(y) and not near & set(b if x else a):
                     out.append((kind, place, shown(x), shown(y)))
-            elif kind in ("slot", "string", "call", "field"):
+            elif kind == "field":
+                # (what's read again is the compiler's to choose)
+                if not x or not y or ("written" in x) != ("written" in y):
+                    out.append((kind, place, shown(x), shown(y)))
+            elif kind in ("slot", "string", "call"):
                 if set(x) != set(y):
                     out.append((kind, place, shown(x), shown(y)))
             elif x and y and (not set(x) & set(y) or
@@ -331,12 +355,88 @@ def differences(orig: Told, ours: Told) -> list[tuple[str, str, str, str]]:
     return out
 
 
+def explained(kind: str, place: str, way: str, there: Told, callees: list[Told], callee: Told | None) -> bool:
+    """Whether what one side alone has is the compiler's doing: inlined on the
+    other side, or called there (callees: what the other side calls), folded
+    into another number or a pointer's offset."""
+    if kind == "call":
+        if callee is None:
+            return False
+        has = [(k, p) for k in ("call", "slot", "field", "string") for p in callee.ways[k]]
+        shifts = there.leas | {0}
+        found = sum(p in there.ways[k] or any(p in c.ways[k] for c in callees)
+                    or k == "field" and any(f"+{int(p, 16) + by:#x}" in there.ways[k] for by in shifts) for k, p in has)
+        return 2 * found >= len(has)
+    if kind == "number":
+        n = int(place, 16)
+        near = {n, n + 1, n - 1, -n & 0xFFFFFFFF, ~n & 0xFFFFFFFF, n >> 1, n << 1}
+        return n in (0, 1, 2, 4, 0xFFFFFFFF) or bool(near & there.numbers) or any(n in c.numbers for c in callees) \
+            or f"{n:08x}" in there.ways["call"]
+    # through a pointer moved by a loop or kept in the middle, or a word where
+    # the other side has its dword
+    offset, here = int(place, 16), there.ways[kind]
+    return any(f"+{offset - by:#x}" in c.ways[kind] for c in callees for by in there.leas | {0} if offset >= by) \
+        or any(offset == by or f"+{abs(offset - by):#x}" in here for by in there.leas if by) \
+        or f"+{offset & ~3:#x}" in here and way == "read"
+
+
 # --- both sides' addresses by the original's -------------------------------------
+
+@functools.lru_cache(maxsize=None)
+def whole_size(addr: int) -> int:
+    """The original's size with what the map leaves out: what its branches and
+    its switches' tables go to past the end, each up to a return or a jump."""
+    import capstone
+    exe = fcompare.Exe()
+    size = exe.sizes.get(addr, 0)
+    after = min((a for a in exe.sizes if a > addr + size and a % 16 == 0), default=addr + size)
+    if not size:
+        return 0
+    code = exe.read(addr, min(after - addr, 0x8000))
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    end = size
+    while True:
+        past = set()
+        for ins in md.disasm(code[:end], addr):
+            if ins.mnemonic.startswith("j") and ins.op_str.startswith("0x"):
+                past.add(int(ins.op_str, 16) - addr)
+            m = re.fullmatch(r"dword ptr \[e..\*4 \+ (0x[0-9a-f]+)\]", ins.op_str) if ins.mnemonic == "jmp" else None
+            if m and size <= int(m[1], 16) - addr < len(code):
+                return int(m[1], 16) - addr
+        past = {p for p in past if end <= p < len(code)}
+        if not past:
+            return end
+        for ins in md.disasm(code[max(past):], addr + max(past)):
+            end = ins.address - addr + ins.size
+            if ins.mnemonic.startswith(("ret", "jmp")):
+                break
+
+
+@functools.lru_cache(maxsize=None)
+def told_there(addr: int) -> Told:
+    """What a function of the original says, its calls by their addresses."""
+    exe = fcompare.Exe()
+    return told(exe.read(addr, whole_size(addr)), addr, lambda off, val, branch: f"{val:08x}"
+                if branch or fcompare.IMAGE[0] <= val < fcompare.IMAGE[1] else None)
+
+
+def helper(obj: fcompare.Coff, fn: fcompare.Function, exe: fcompare.Exe, theirs: set[str]) -> Told:
+    """The same of one of ours that the original has inline."""
+    sec = obj.sections[fn.sec - 1]
+
+    def name(off: int, val: int, branch: bool) -> str | None:
+        r = sec.relocs.get(fn.start + off)
+        if r is None:
+            return None
+        named = {f"{p:08x}" for p in exe.addresses(obj.symbols[r[0]].name)}
+        return min(named & theirs or named, default="?" + fcompare.plain(obj.symbols[r[0]].name))
+    return told(sec.data[fn.start:fn.end], 0, name)
+
 
 def function(obj: fcompare.Coff, fn: fcompare.Function, exe: fcompare.Exe, addr: int) -> list[tuple[str, str, str, str]]:
     sec = obj.sections[fn.sec - 1]
     code = sec.data[fn.start:fn.end]
-    size = exe.sizes.get(addr) or len(code)
+    size = whole_size(addr) or len(code)
     theirs: set[str] = set()                # the addresses it has
     # the original's strings, any that it points at (into the middle of one
     # too), and ours
@@ -393,10 +493,33 @@ def function(obj: fcompare.Coff, fn: fcompare.Function, exe: fcompare.Exe, addr:
 
     a = told(exe.read(addr, size), addr, original)
     b = told(code, 0, mine)
+    names = {fcompare.plain(f.name): f for f in obj.functions()}
+
+    def callee(place: str) -> Told | None:
+        """What a function called says itself."""
+        if re.fullmatch("[0-9a-f]{8}", place) and exe.code_end <= int(place, 16) < fcompare.IMAGE[1]:
+            to = int.from_bytes(exe.data(int(place, 16), 4), "little")      # a table's function called directly
+            return told_there(to) if to in exe.sizes else None
+        if place.startswith("?"):
+            f = names.get(place[1:])
+            return None if f is None or f.start == fn.start and f.sec == fn.sec else helper(obj, f, exe, theirs)
+        at = int(place, 16)
+        return told_there(at) if re.fullmatch("[0-9a-f]{8}", place) and at in exe.sizes and at < exe.code_end else None
     for side, only in (a, whole - mine_too), (b, mine_too - pointed):
         for t in only - {""}:
             side.add("string", t, "there")
     out = differences(a, b)
+    calls_of = [[c for p in side.ways["call"] if (c := callee(p)) is not None] for side in (a, b)]
+    kept: list[tuple[str, str, str, str]] = []
+    for d in out:
+        if d[0] in WEAK:
+            ours_too = d[3] != "-" and (d[2] == "-" or "written" in d[3])
+            there, callees = (a, calls_of[0]) if ours_too else (b, calls_of[1])
+            mine_is = d[0] == "call" and d[1] == f"{addr:08x}"
+            if mine_is or explained(d[0], d[1], (d[2] if d[3] == "-" else d[3]).split("*")[0], there, callees, callee(d[1]) if d[0] == "call" else None):
+                continue
+        kept.append(d)
+    out = kept
     out += [("lost", *d[1:]) for d in out if d[0] == "call" and d[3] == "-"
             and re.fullmatch("[0-9a-f]{8}", d[1]) and exe.sizes.get(int(d[1], 16), 0) >= 90
             and int(d[1], 16) < exe.code_end]

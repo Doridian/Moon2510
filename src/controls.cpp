@@ -206,10 +206,6 @@ void Class_0073badc::FUN_0062b8c0(const LSType_00715ff0 *text)
     FUN_005463a0_s37(text->field_0->field_c);
 }
 
-unsigned Class_0073badc::FUN_0062b8e0(unsigned style)
-{
-    return bits(style);
-}
 
 Class_0073c8d0 *Class_0073badc::FUN_0062bd70(int x, int y)
 {

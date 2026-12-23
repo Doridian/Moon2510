@@ -2,6 +2,12 @@
 // (src/scripttypes.h).
 #include "scripttypes.h"
 
+#ifdef PORT
+#define TYPES_AFTER(result) types
+#else
+#define TYPES_AFTER(result) (&result + 1)
+#endif
+
 // --- a function's description -------------------------------------------------
 
 __forceinline void Class_0073cecc::construct()
@@ -28,24 +34,24 @@ __forceinline void Class_0073cecc::take_types(Class_0073cf38 *result, Class_0073
 }
 
 Class_0073cecc *__cdecl Class_0073cecc::FUN_006cdba0(const char *name, Class_0073cf38 *result,
-                                                         ...)
+                                                         TYPES)
 {
     construct();
     set_vftable(this, &Class_0073cecc::vftable);
     field_8.assign(name);
-    take_types(result, &result + 1);
+    take_types(result, TYPES_AFTER(result));
     field_2c = 0;
     field_24 = -1;
     return this;
 }
 
 Class_0073cecc *__cdecl Class_0073cecc::FUN_006d1010(const char *name, Class_0073cf38 *result,
-                                                         ...)
+                                                         TYPES)
 {
     construct();
     set_vftable(this, &Class_0073cf40::vftable);
     field_8.assign(name);
-    take_types(result, &result + 1);
+    take_types(result, TYPES_AFTER(result));
     field_2c = 0;
     field_24 = -1;
     return this;
@@ -60,7 +66,7 @@ Class_0073cecc *Class_0073cecc::LS_006e4490(unsigned flags)
 }
 
 Class_0073cf5c *__cdecl Class_0073cf5c::FUN_006d13b0(const void *native, int flag,
-                                                     const char *name, Class_0073cf38 *result, ...)
+                                                     const char *name, Class_0073cf38 *result, TYPES)
 {
     construct();
     set_vftable(this, &Class_0073cf5c::vftable);
@@ -69,8 +75,8 @@ Class_0073cf5c *__cdecl Class_0073cf5c::FUN_006d13b0(const void *native, int fla
     field_8.assign(name);
     if (result) {
         field_c.hold(result);
-        Class_0073cf38 **types = &result + 1;
-        for (Class_0073cf38 *type = *types; type; type = *++types)
+        Class_0073cf38 **type_at = TYPES_AFTER(result);
+        for (Class_0073cf38 *type = *type_at; type; type = *++type_at)
             field_10.add(type);
     }
     int index = DAT_00a66ce0.field_8;
