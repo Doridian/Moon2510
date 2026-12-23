@@ -210,6 +210,10 @@ def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     replay._local.name = RUN if args.bits == 32 else f"{RUN}{args.bits}"
     replay.SPEED[0] = args.speed
+    # A count is 1.6 pixels here to the last one; under Wine the cursor comes
+    # some 20 further, on the button, which this would miss
+    if which.NAME == "lostsouls":
+        setattr(replay, "STARTING", (384, 222))
     setattr(replay, "run", lambda *a: shot(native, a[1]) if a[0] == "shot" else native.run(*a))
     records = replay.records
 

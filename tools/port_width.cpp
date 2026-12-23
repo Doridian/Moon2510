@@ -299,12 +299,17 @@ public:
                         say("size", call->getBeginLoc(), of, to);
             }
         }
-        StringRef text(name);
-        if (text.contains_insensitive("read") || text.contains_insensitive("write")
-            || text.contains_insensitive("serial"))
-            for (const Expr *argument : call->arguments())
-                if (argument->getType()->isIntegerType() && wide_size(argument))
-                    say("saved", call->getBeginLoc(), QualType(), QualType());
+        // The streams' reads and writes have only addresses for names
+        bool moved = name == "FUN_006f4590" || name == "FUN_006f4990" || StringRef(name).contains_insensitive("read")
+                     || StringRef(name).contains_insensitive("write") || StringRef(name).contains_insensitive("serial");
+        for (unsigned i = 0; moved && i < call->getNumArgs(); i++) {
+            const Expr *argument = call->getArg(i);
+            if (argument->getType()->isIntegerType() && wide_size(argument))
+                say("saved", call->getBeginLoc(), QualType(), QualType());
+            QualType to = argument->getType()->isIntegerType() ? QualType() : given(argument->IgnoreParenCasts());
+            if (!to.isNull() && !to->isDependentType() && !bytes(to) && holds(to) && !to->isRecordType())
+                say("saved", call->getBeginLoc(), to, QualType());
+        }
         if (callee->isVariadic())
             for (unsigned i = callee->getNumParams(); i < call->getNumArgs(); i++) {
                 uint64_t value;

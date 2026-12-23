@@ -14,8 +14,8 @@ trees, templates as they're used among them (docs/PORT.md, "64 bits").
         offset   a number of bytes added to an object that holds addresses
         size     memory asked for, cleared, copied or sorted with a size that
                  isn't of the type it's for
-        saved    a sizeof that differs between 32 and 64 bits, given to
-                 something that reads or writes a file
+        saved    the size of something that holds addresses, or an address
+                 itself, given to something that reads or writes a file
         zero     a plain 0, or an object, given for `...`, where an address may
                  be read
         union    an address that shares its place with something else

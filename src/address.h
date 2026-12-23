@@ -59,7 +59,7 @@ struct AddressWord<const T> {
 
 // A list's link written to a save, where only whether there's one is read
 #ifdef PORT
-#define SAVED_LINK(link) ((link) != 0)
+#define SAVED_LINK(link) ((link) != 0 ? 1 : 0)
 #else
 #define SAVED_LINK(link) ((int)(link))
 #endif

@@ -247,7 +247,8 @@ move, and what wrote an address is done:
   its events and states 4, as in the file (`src/script.h`);
 - an object's number in a save is its `ADDRESS_WORD` (next section);
 - lists that write each link only to say that there's one more write 1
-  (`SAVED_LINK`), and read a number. The meshes' nodes (`src/mesh.cpp`) still
+  (`SAVED_LINK`), and read a number. The 1 is an `int`: as a `bool` it was one
+  byte where four are read, and no save with such a list loaded. The meshes' nodes (`src/mesh.cpp`) still
   read 4 bytes into the link itself, which its constructor cleared.
 
 `read_value` and `write_value` refuse addresses with a `static_assert`, so it
