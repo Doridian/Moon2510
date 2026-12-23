@@ -556,6 +556,7 @@
 0049c4a0	[[ecx+f4]+0]	41,0,420041	
 0049c4a0	[[ecx+f4]+4]	0	
 0049d260	[ecx+74]	11,8,7,1,2,3,f,6,9,a,4	the kind
+0049eca0	run	00457440	an element assigned: a call in ours, inline there; not left to be found out, which takes time
 004a3370	run	4a3580	it keeps ecx, which its caller goes on with
 004a4c80	004a5610()	0,1	
 004a4c80	[[00788c30]+8]	0	the level's edges
@@ -727,6 +728,7 @@
 004d46b0	[[00497830().out1+0]+1c]	8,10	a piece's size, divided by
 004d46b0	[ecx+168]	0,1	
 004d46b0	[ecx+17c]	0,1	
+004d46b0	run	0067ec30,00526200	a window of the tips let go of: called in ours, inline there
 004d8ce0	[0045ad90()+4]	30000,40000,50000,60000,30000,70000	what the command wants
 004d8ce0	004796d0()	0,1,ffffffff	its place
 004d8ce0	[[[arg1+24]+0]+0]()	101,101,400101,1	what it is
@@ -988,7 +990,7 @@
 00500340	00497830>arg1+0	980000	a look has that state
 00500340	[98000c]	990000	its pieces
 00500340	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
-00500340	run	00409790	an array grown: inline in the original where ours calls it
+00500340	run	006b7aa0	the tips' array grown: a call in ours, inline there
 00502020	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
 00502020	00497830>arg1+0	980000	a look has that state
 00502020	[98000c]	990000	its pieces
@@ -1035,6 +1037,7 @@
 00512710	00497830>arg1+0	980000	a look has that state
 00512710	[98000c]	990000	its pieces
 00512710	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+00512710	run	0067ec30,00464400	a window let go of: by its deleting destructor there, by the counted release in ours
 00515430	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
 00515430	00497830>arg1+0	980000	a look has that state
 00515430	[98000c]	990000	its pieces
@@ -1626,6 +1629,41 @@
 005b48d0	[00716520().out0+0]	@[0077ade0]	the text made
 005b4ac0	[00716520().out0+0]	@[0077ade0]	the text made
 005b4cb0	[00716520().out0+0]	@[0077ade0]	the text made
+005d8f70	00736a5c()	6,6,6,6,6,5	how many follow, by the line
+005d8f70	0070bde0>arg0+0	7b,7b,7b,7b20,207b,7d,7d,7d,417d,0,20,2020	a line: a block's start or end, with room about it, or not
+005d8f70	007368d0()	0,0,0,1	the line is one of them
+005d8f70	00735dfc()	3,3,3,3,3,3,3,2	so many numbers read
+005d8f70	00735dfc>arg2+0	3f800000,3f000000,0	the number read
+005d8f70	00735dfc>arg3+0	3f800000,3f000000,0	the number read
+005d8f70	00735dfc>arg4+0	3f800000,3f000000,0	the number read
+005d9190	00736a5c()	6,6,6,6,6,5	how many follow, by the line
+005d9190	0070bde0>arg0+0	7b,7b,7b,7b20,207b,7d,7d,7d,417d,0,20,2020	a line: a block's start or end, with room about it, or not
+005d9190	007368d0()	0,0,0,1	the line is one of them
+005d9190	00735dfc()	3,3,3,3,3,3,3,2	so many numbers read
+005d9190	00735dfc>arg2+0	3f800000,3f000000,0	the number read
+005d9190	00735dfc>arg3+0	3f800000,3f000000,0	the number read
+005d9190	00735dfc>arg4+0	3f800000,3f000000,0	the number read
+005d93c0	00736a5c()	6,6,6,6,6,5	how many follow, by the line
+005d93c0	0070bde0>arg0+0	7b,7b,7b,7b20,207b,7d,7d,7d,417d,0,20,2020	a line: a block's start or end, with room about it, or not
+005d93c0	007368d0()	0,0,0,1	the line is one of them
+005d93c0	00735dfc()	4,4,4,4,4,4,4,3	so many numbers read
+005d93c0	00735dfc>arg2+0	3f800000,3f000000,0	the number read
+005d93c0	00735dfc>arg3+0	3f800000,3f000000,0	the number read
+005d93c0	00735dfc>arg4+0	3f800000,3f000000,0	the number read
+005d93c0	00735dfc>arg5+0	3f800000,3f000000,0	the number read
+005d95f0	00614930()	1,1,1,0	the tiles read
+005d95f0	0070d460()	1,1,1,0	the file open
+005d95f0	00736a70()	0,0,0,1	the line is that
+005d95f0	007368d0()	1,1,1,1,1,0	the line begins so
+005d95f0	0070bde0>arg0+0	41414141,7d,7d,4120,204120	a line
+005d95f0	0070bde0>arg0+4	41414141,41414141,0	
+005d95f0	0070bde0>arg0+8	41412020,41414141	
+005d95f0	0070bde0>arg0+c	41204141,0,204141	
+005d95f0	0070bde0>arg0+10	41,0	
+005dcac0	00610340>arg2+0	0,bf000000,40a00000,3f800000	an edge of the shadow: written before it is read
+005dcac0	00610340>arg3+0	3f800000,0,40400000	an edge of the shadow: written before it is read
+005dcac0	00610340>arg4+0	0,bf800000,3e99999a	an edge of the shadow: written before it is read
+005dcac0	00610340>arg5+0	3f800000,40a00000,3dcccccd	an edge of the shadow: written before it is read
 005de290	arg0	0,0,1	all, or what's seen
 005de290	arg1	0	the surface
 005de290	[00770880]	0,0,ffffffff	what's in sight
@@ -1685,6 +1723,14 @@
 005df420	[0076f0f0]	ffffffff,20	
 005df420	[arg0+0]	0,1000000	what's under the mouse
 005df420	[009fdf48]	0,1,2	matrices kept: few, as they go into an array
+005e2760	[009fc5c4]	0,1,2,3	the last frame's of four times kept: only this counts it, round and round, from 0
+005e2760	[009fc5c0]	0,1,2,3	and the first's
+005e35f0	0056c190()	0	the texture's first picture
+005e35f0	[005f7d20()+18]	0	
+005e35f0	[[005f7d20()+20]+2c]	900000	its pixels, up to 128 by 128: in the globals' room
+005e35f0	[005f7d20()+8]	0,1	its references
+005e35f0	[009fcaac]	0,1,2	the view
+005e35f0	longer	8	five pictures' pixels
 005e46b0	00735dfc>arg2+0	3f800000,3f000000	the number read
 005e46b0	00735dfc>arg3+0	3f800000,3f000000	the number read
 005e46b0	00735dfc>arg4+0	3f800000,3f000000	the number read
@@ -3180,47 +3226,3 @@
 00717170	[arg0+c]	20736825,256e2520,25207825,25207525	formats with every kind of item
 00717170	[arg0+10]	5325,25,2e252047,732a2e	formats with every kind of item
 00717170	[arg0+14]	0,0,6434,0	formats with every kind of item
-005d8f70	00736a5c()	6,6,6,6,6,5	how many follow, by the line
-005d8f70	0070bde0>arg0+0	7b,7b,7b,7b20,207b,7d,7d,7d,417d,0,20,2020	a line: a block's start or end, with room about it, or not
-005d8f70	007368d0()	0,0,0,1	the line is one of them
-005d8f70	00735dfc()	3,3,3,3,3,3,3,2	so many numbers read
-005d8f70	00735dfc>arg2+0	3f800000,3f000000,0	the number read
-005d8f70	00735dfc>arg3+0	3f800000,3f000000,0	the number read
-005d8f70	00735dfc>arg4+0	3f800000,3f000000,0	the number read
-005d9190	00736a5c()	6,6,6,6,6,5	how many follow, by the line
-005d9190	0070bde0>arg0+0	7b,7b,7b,7b20,207b,7d,7d,7d,417d,0,20,2020	a line: a block's start or end, with room about it, or not
-005d9190	007368d0()	0,0,0,1	the line is one of them
-005d9190	00735dfc()	3,3,3,3,3,3,3,2	so many numbers read
-005d9190	00735dfc>arg2+0	3f800000,3f000000,0	the number read
-005d9190	00735dfc>arg3+0	3f800000,3f000000,0	the number read
-005d9190	00735dfc>arg4+0	3f800000,3f000000,0	the number read
-005d93c0	00736a5c()	6,6,6,6,6,5	how many follow, by the line
-005d93c0	0070bde0>arg0+0	7b,7b,7b,7b20,207b,7d,7d,7d,417d,0,20,2020	a line: a block's start or end, with room about it, or not
-005d93c0	007368d0()	0,0,0,1	the line is one of them
-005d93c0	00735dfc()	4,4,4,4,4,4,4,3	so many numbers read
-005d93c0	00735dfc>arg2+0	3f800000,3f000000,0	the number read
-005d93c0	00735dfc>arg3+0	3f800000,3f000000,0	the number read
-005d93c0	00735dfc>arg4+0	3f800000,3f000000,0	the number read
-005d93c0	00735dfc>arg5+0	3f800000,3f000000,0	the number read
-005e35f0	0056c190()	0	the texture's first picture
-005e35f0	[005f7d20()+18]	0	
-005e35f0	[[005f7d20()+20]+2c]	900000	its pixels, up to 128 by 128: in the globals' room
-005e35f0	[005f7d20()+8]	0,1	its references
-005e35f0	[009fcaac]	0,1,2	the view
-005e35f0	longer	8	five pictures' pixels
-005d95f0	00614930()	1,1,1,0	the tiles read
-005d95f0	0070d460()	1,1,1,0	the file open
-005d95f0	00736a70()	0,0,0,1	the line is that
-005d95f0	007368d0()	1,1,1,1,1,0	the line begins so
-005d95f0	0070bde0>arg0+0	41414141,7d,7d,4120,204120	a line
-005d95f0	0070bde0>arg0+4	41414141,41414141,0	
-005d95f0	0070bde0>arg0+8	41412020,41414141	
-005d95f0	0070bde0>arg0+c	41204141,0,204141	
-005d95f0	0070bde0>arg0+10	41,0	
-005dcac0	00610340>arg2+0	0,bf000000,40a00000,3f800000	an edge of the shadow: written before it is read
-005dcac0	00610340>arg3+0	3f800000,0,40400000	an edge of the shadow: written before it is read
-005dcac0	00610340>arg4+0	0,bf800000,3e99999a	an edge of the shadow: written before it is read
-005dcac0	00610340>arg5+0	3f800000,40a00000,3dcccccd	an edge of the shadow: written before it is read
-005e2760	[009fc5c4]	0,1,2,3	the last frame's of four times kept: only this counts it, round and round, from 0
-005e2760	[009fc5c0]	0,1,2,3	and the first's
-00512710	run	0067ec30,00464400	a window let go of: by its deleting destructor there, by the counted release in ours

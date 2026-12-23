@@ -65,4 +65,8 @@
 006ae370	FUN_006974e0	d0acbd5c5a1569c9	ae|a9	loose	the same, or joined on one side
 006ae740	FUN_006978a0	1780ae557bab6a87	1a4,1d9,218,c0>18f,18f>1ad,1ad>1e2,203>221,268>28a,2da>2fc|1a8,1dd,220,c2>193,193>1b1,1b1>1e6,1e6>20b,20b>229,270>292,2e2>304,323>36f	loose	the same, or joined on one side
 006aee30	FUN_00697fd0	c1e12fe3150095c6	312,255>2cb,269>27f|339,27b>2f3,28f>2a5	loose	the same, or joined on one side
+006b30e0	FUN_0069b640	5ed825845c07fc39	1bd-1c3,287-2ac,2d8,6d6,762-783,af>122,12b>145,195>19d,217>222,222>217,241>383,271>27c,352>35d,4ea>7b3,591>7b3,5e0>623,5ea>609,6b6>703,6e7>6fc|1ac-1b2,27e-29b,2cd,6c0,74b-76c,a0>113,11c>134,184>18c,206>211,211>206,262>26d,347>352,3ed>417,4e3>79c,58f>79c,5f1>633,5fb>619,6a7>6eb,6ab>6d1,6d1>6e5,79c>7b6	loose	the same: an array set smaller, its count stored after, at another place in ours
+006b7f60	Class_006a0cc0::FUN_006a0cc0	deff06c218a39652	2d4,c6>ef,123>1eb,161>188,1ab>1f1,2b3>2e5|10b>16d,181>1c3	loose	the same, or joined on one side
+006c5d30	FUN_006aec60	db16b759899d2d64	da,eb,f9,108,48f,121>229|-	loose	bits tested right after they're cleared, never set; then only whether any was set counts, as in ours
 006d2e00	FUN_006bbd40	dd8631e5b1c71c20	118-124,13f,23a,25f-295,2aa,32e,428,45b,4eb,4fc-51d,52a,5b9,5e0,6b5,6dc,91>187,c6>165,151>f6,165>c6,24b>2b5,2be>381,30c>33a,360>30c,381>399,3a8>48b,405>43a,473>405,48b>625,4d7>535,4ef>535,53e>610,5f2>597,610>625,634>1eb,6a2>6c1,6ee>693|14e-153,1a1,1d5,1fa,cb>d9,d0>d9,114>183,174>12d,183>114,1ac>20b	loose	whole function read beside the original: its bits of the square kept from cell to cell, ours looks at the square again for each
+006e55f0	FUN_006cf060	60656cbb6dca475c	24a-24e,1aa>1bc,1bc>1aa|229,19a>1af,1af>19a	loose	the same, a table's entry found or not
