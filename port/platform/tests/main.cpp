@@ -33,6 +33,7 @@ int main(int count, char **arguments)
         {"clock", test_clock}, {"threads", test_threads}, {"files", test_files},
         {"settings", test_settings}, {"window", test_window}, {"mixer", test_mixer},
         {"track", test_track}, {"windows", test_windows}, {"input", test_game_input},
+        {"resources", test_resources}, {"font", test_font}, {"gdi", test_gdi},
     };
     for (const auto &one : tests) {
         int before = failures;
@@ -40,7 +41,7 @@ int main(int count, char **arguments)
         mkdir(test_directory.c_str(), 0777);
         platform::clock_mode(platform::ClockMode::Real);
         one.test();
-        printf("%-8s %s\n", one.name, failures == before ? "ok" : "FAILED");
+        printf("%-9s %s\n", one.name, failures == before ? "ok" : "FAILED");
     }
     nftw(made.c_str(), remove_one, 16, FTW_DEPTH | FTW_PHYS);
     return failures != 0;

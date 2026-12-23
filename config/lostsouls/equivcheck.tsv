@@ -1296,16 +1296,16 @@
 004136f0	[004c8bc0()+c]	0,1	the edges
 004136f0	[004c8bc0()+10]	80,7f	the edges
 004136f0	[004c8bc0()+14]	80,7f	the edges
-004136f0	[arg3+0]	14001400,20002400	a place inside the edges
-004136f0	arg4	1,2,3	how far
-004136f0	arg0	1,2,3,7,8,f,30,40,48,4f,ff	the kinds looked for
-004136f0	arg1	1,2,4,8,f	whose
-004136f0	arg2	1,2,4,8,f	where they may be
 004136f0	[008a9*]	ffffffff,ffffffff,0	whose are in the cell
 004136f0	[008aa*]	ffffffff,ffffffff,0	whose are in the cell
 004136f0	[008ab*]	ffffffff,ffffffff,0	whose are in the cell
 004136f0	[[009ed*]+8]	1,2	how many are in the cell
 004136f0	[[009ee*]+8]	1,2	how many are in the cell
+004136f0	[arg3+0]	14001400,20002400	a place inside the edges
+004136f0	arg0	1,2,3,7,8,f,30,40,48,4f,ff	the kinds looked for
+004136f0	arg1	1,2,4,8,f	whose
+004136f0	arg2	1,2,4,8,f	where they may be
+004136f0	arg4	1,2,3	how far
 00717170	[arg0+0]	332e3525,20642a25,20636c25,2e383025	formats with every kind of item
 00717170	[arg0+4]	2d252073,25206325,20636825,25206533	formats with every kind of item
 00717170	[arg0+8]	20646c38,70252066,20736c25,20734c2b	formats with every kind of item
@@ -1375,14 +1375,10 @@
 0067d3a0	[[ecx+5c]+8]	2,1	the first one's words
 0067d3a0	[[ecx+5c]+1c]	1,0	the second's
 004529e0	004504d0>out arg1	0,1,2,3	which way it looks: a virtual call it hands it on to writes it
-006345e0	[00634e40()+0]	1,2	the thumb's look
-006345e0	arg0	0,1,2,3,4,5,80,81,82,83,84,85,6	the kinds of control
-006345e0	arg2	0,1,2,c,80000000,10000000,8800000,20001	the styles
-00664ca0	arg1	0,0,0,0,1,2,2,14,111,113	the messages
-00664ca0	arg2	8,28,48,68,99,24,21,41,61,a1,101,103,106,10a,10b,200,2100,2101,2102,2103,2105,2106,2107,2108,2109,210a,200a,2009,2008,9da8	what's pressed
-00664ca0	arg3	0,1,20,3a,101,106,107,10a,10b,200	where to
-00664ca0	[00a5e3f4]	0,4,5,5	whether a game goes on
-00664ca0	[00763cf8]	1,2,3	the kinds of game
+00552340	run	007160c0	a text made its own, which leaves it alone where nobody shares it
+005555b0	[[00717cd0().out-1+0]+c]	41414141,41414141,41414141,41414141,417c415c	the bytes
+005555b0	[[00717cd0().out0+0]+c]	41414141,41414141,41414141,41414141,417c415c	the bytes
+005555b0	run	007160c0,0070f390	a text made its own, which leaves it alone where nobody shares it; a file's size, in edx too
 0060e1f0	00735dfc>arg2	0,3f800000,c0000000	where it stands: always written when it's read
 0060e1f0	00735dfc>arg3	0,3f800000,c0000000	where it stands: always written when it's read
 0060e1f0	00735dfc>arg4	0,3f800000,c0000000	where it stands: always written when it's read
@@ -1418,11 +1414,15 @@
 00549760	[[[[[[009eeed8]+4]+*]+0]+64]()+28]	10	
 00549760	[[[[[[[009eeed8]+4]+*]+0]+64]()+0]+0]()	201,10201	a building
 00549760	[[[[[[[009eeed8]+4]+*]+0]+64]()+10]+54]	100,300,0	
-00552340	run	007160c0	a text made its own, which leaves it alone where nobody shares it
-005555b0	[[00717cd0().out0+0]+c]	41414141,41414141,41414141,41414141,417c415c	the bytes
-005555b0	[[00717cd0().out-1+0]+c]	41414141,41414141,41414141,41414141,417c415c	the bytes
-005555b0	run	007160c0,0070f390	a text made its own, which leaves it alone where nobody shares it; a file's size, in edx too
 0055f890	[0070c410()+4]	1,3,1,1,1,1,1,2,1,1,1,1,1,1,1,0	the stream is good
 0055f890	[0070c410()+8]	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1	and had no error
 00499750	[00404990()+10]	@[ecx+68]	its kind, some object of its own
 00499750	[00404990()+54]	0,1	
+006345e0	[00634e40()+0]	1,2	the thumb's look
+006345e0	arg0	0,1,2,3,4,5,80,81,82,83,84,85,6	the kinds of control
+006345e0	arg2	0,1,2,c,80000000,10000000,8800000,20001	the styles
+00664ca0	[00763cf8]	1,2,3	the kinds of game
+00664ca0	[00a5e3f4]	0,4,5,5	whether a game goes on
+00664ca0	arg1	0,0,0,0,1,2,2,14,111,113	the messages
+00664ca0	arg2	8,28,48,68,99,24,21,41,61,a1,101,103,106,10a,10b,200,2100,2101,2102,2103,2105,2106,2107,2108,2109,210a,200a,2009,2008,9da8	what's pressed
+00664ca0	arg3	0,1,20,3a,101,106,107,10a,10b,200	where to

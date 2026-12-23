@@ -70,6 +70,14 @@ def flags(cxx: str, bits: int) -> list[str]:
     return found
 
 
+def freetype_flags(source: Path) -> list[str]:
+    """Where FreeType's headers are, for the port's own files."""
+    if source.parent == ROOT / "src":
+        return []
+    asked = subprocess.run(["pkg-config", "--cflags", "freetype2"], capture_output=True, text=True, check=False)
+    return asked.stdout.split()
+
+
 def blocked(bits: int) -> dict[str, str]:
     """{file: cause} for the files known not to compile."""
     rows = (line.split("\t") for line in (PORT / "blocked.tsv").read_text().splitlines()
@@ -103,7 +111,7 @@ def compile_all(cxx: str, bits: int, again: bool = False) -> list[Done]:
         if again and obj.exists() and obj.stat().st_mtime > max(headers, source.stat().st_mtime):
             return Done(source, True, obj.with_suffix(".log").read_text())
         obj.unlink(missing_ok=True)
-        r = subprocess.run(["nice", "-n", "10", cxx, *flags(cxx, bits), "-O1", "-g", "-c", str(source), "-o", str(obj)],
+        r = subprocess.run(["nice", "-n", "10", cxx, *flags(cxx, bits), *freetype_flags(source), "-O1", "-g", "-c", str(source), "-o", str(obj)],
                            capture_output=True, text=True)
         obj.with_suffix(".log").write_text(r.stderr)
         return Done(source, r.returncode == 0, r.stderr)
@@ -311,7 +319,7 @@ def cmd_link(args: argparse.Namespace) -> int:
     linker = port_link.Linker(args.cxx, args.bits, out, sizes, sorted(defined), fastcall)
     program = out / "moon2510"
     try:
-        linker.link(objs, ["-rdynamic", "-lz", "-lGL", "-lpthread", "-lm"], program)
+        linker.link(objs, ["-rdynamic", "-lz", "-lGL", "-lfreetype", "-lpthread", "-lm"], program)
     except port_link.LinkError as e:
         print(f"port: {e}")
         return 1
