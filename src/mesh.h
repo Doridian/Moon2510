@@ -332,10 +332,10 @@ public:
     int FUN_005c3870(const Class_0072eabc *effect);
     int FUN_005c3c90(const Class_0072eabc *effect);
     void FUN_005c52e0(const Class_0072eabc *effect);
-    void FUN_005c6160(const Class_0072eabc *effect);
-    void FUN_005c5b70(const Class_0072eabc *effect);
-    void FUN_005c6e10(const Class_0072eabc *effect);
-    void FUN_005c7a70(const Class_0072eabc *effect);
+    int FUN_005c6160(const Class_0072eabc *effect);
+    int FUN_005c5b70(const Class_0072eabc *effect);
+    int FUN_005c6e10(const Class_0072eabc *effect);
+    int FUN_005c7a70(const Class_0072eabc *effect);
     void FUN_005c8370(const Class_0072eabc *effect);
     int FUN_005c8610(Class_0073d078 *stream);   // its text source read: 0 if it isn't one
     int FUN_005c8710(Class_0073d078 *stream);   // a tree of it, from its line on, and its children
