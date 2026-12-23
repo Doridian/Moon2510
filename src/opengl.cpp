@@ -12,6 +12,7 @@
 #include "game.h"
 #include "openglprocs.h"
 #include "player.h"
+#include "port.h"
 #include "renderer.h"
 #include "settings.h"
 #include "terrain.h"
@@ -1636,7 +1637,7 @@ extern "C" int __stdcall FUN_005f24d0(const Class_0073af84 *node)
     // How high the water is above the node
     int column = nearest(DAT_009dccd0.field_0[3][0]);
     int row = nearest(DAT_009dccd0.field_0[3][1]);
-    float water = (DAT_008180a0[row][column] & 0x1fff) * 0.00390625f - DAT_009dccd0.field_0[3][2];
+    float water = STORED((DAT_008180a0[row][column] & 0x1fff) * 0.00390625f - DAT_009dccd0.field_0[3][2]);
     if (DAT_009dc7e0.field_4[DAT_009dcd6c[DAT_009dc90c].field_30].field_84)
         water = -100.0f;
     LIGHT
@@ -2156,13 +2157,14 @@ __forceinline float in_range(float depth)
 
 // The corner itself, and the one below it
 #define PLACE(v, height) \
-    depth = camera.field_0[2][2] * height * 0.00390625f + across.field_0[2]; \
+    depth = STORED(camera.field_0[2][2] * height * 0.00390625f + across.field_0[2]); \
     v.field_0.field_0[0] = DAT_009dcd88 / depth * across.field_0[0] + DAT_009dcd1c; \
     v.field_0.field_0[1] = (camera.field_0[2][1] * height * 0.00390625f + across.field_0[1]) \
         * (DAT_009dcd88 / depth) + DAT_009dcd20
 
 #define PLACE_BELOW(v, height) \
-    depth = added(across.field_0[2], camera.field_0[1][2], camera.field_0[2][2] * height * 0.00390625f); \
+    depth = STORED(added(across.field_0[2], camera.field_0[1][2], \
+                         camera.field_0[2][2] * height * 0.00390625f)); \
     v.field_0.field_0[0] = (across.field_0[0] + camera.field_0[1][0]) * (DAT_009dcd88 / depth) \
         + DAT_009dcd1c; \
     v.field_0.field_0[1] = added(camera.field_0[2][1] * height * 0.00390625f, camera.field_0[1][1], \
@@ -2170,9 +2172,9 @@ __forceinline float in_range(float depth)
         * (DAT_009dcd88 / depth) + DAT_009dcd20
 
 #define NEXT_CELL \
-    across.field_0[0] += camera.field_0[0][0]; \
-    across.field_0[1] += camera.field_0[0][1]; \
-    across.field_0[2] += camera.field_0[0][2]
+    across.field_0[0] = STORED(across.field_0[0] + camera.field_0[0][0]); \
+    across.field_0[1] = STORED(across.field_0[1] + camera.field_0[0][1]); \
+    across.field_0[2] = STORED(across.field_0[2] + camera.field_0[0][2])
 
 // A corner sent in one colour
 #define SEND_IN(v, red, green, blue) \
@@ -2260,12 +2262,12 @@ extern "C" void __stdcall FUN_005f50d0(int a, int arrows, int terrains, int reso
     int width = DAT_007518fc - DAT_007518f8 + 1;
     for (y = DAT_00751900; y < (unsigned)DAT_00751904; y++) {
         Type_005f12e0 across;
-        across.field_0[0] = camera.field_0[1][0] * y + camera.field_0[0][0] * (unsigned)DAT_007518f8
-            + camera.field_0[3][0];
-        across.field_0[1] = camera.field_0[1][1] * y + camera.field_0[0][1] * (unsigned)DAT_007518f8
-            + camera.field_0[3][1];
-        across.field_0[2] = camera.field_0[1][2] * y + camera.field_0[0][2] * (unsigned)DAT_007518f8
-            + camera.field_0[3][2];
+        across.field_0[0] = STORED(camera.field_0[1][0] * y + camera.field_0[0][0] * (unsigned)DAT_007518f8
+                                   + camera.field_0[3][0]);
+        across.field_0[1] = STORED(camera.field_0[1][1] * y + camera.field_0[0][1] * (unsigned)DAT_007518f8
+                                   + camera.field_0[3][1]);
+        across.field_0[2] = STORED(camera.field_0[1][2] * y + camera.field_0[0][2] * (unsigned)DAT_007518f8
+                                   + camera.field_0[3][2]);
         for (x = DAT_007518f8; x < (unsigned)DAT_007518fc; x++) {
             int at = (y - DAT_00751900) * width - DAT_007518f8 + x;
             BYTE &mark = DAT_00a20474[x][y];
