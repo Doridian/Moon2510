@@ -2368,7 +2368,8 @@ before it writes it, so that what was there isn't compared: read all of the
 callee before giving one. Where a run shows that it does read it, it's compared
 all the same. And `run` for the path, with callees' addresses for values, runs
 those themselves instead of standing in for them (`--real` for one function:
-a `memmove` that shifts a queue).
+a `memmove` that shifts a queue). `longer`, with a number, lets a run do so
+many times as much as the longest otherwise: a loop over a picture's pixels.
 
 **How well it does** (December 2026). Of 800 `match` functions, picked by a
 hash, none disagrees; 98% of their blocks are reached. Then 300 functions'

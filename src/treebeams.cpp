@@ -107,25 +107,75 @@ static __forceinline float node_fog()
 
 static __forceinline void set_point(Type_005f12e0 &point, double x, double y, double z)
 {
-    point.field_0[0] = (float)x;
-    point.field_0[1] = (float)y;
-    point.field_0[2] = (float)z;
+    point.field_0[0] = rounded(x);
+    point.field_0[1] = rounded(y);
+    point.field_0[2] = rounded(z);
 }
 
-// A point of the map on the screen. The camera never leans to a side
-static __forceinline void project(Type_005f12e0 &point)
+// The camera's numbers. What's computed of them below is seen to its last bit
+// (docs/HOOK.md, "Frames"): so which of three products the original adds last,
+// and what it rounds on the way, is said for each point.
+#define CAMERA(row, column) (double)DAT_009dc800.field_0[row][column]
+enum Last { X_LAST, Y_LAST, Z_LAST };
+
+// A statement each, or VC6 adds them in its own order
+static __forceinline double added(double a, double b, double c)
 {
-    float x = point.field_0[0], y = point.field_0[1], z = point.field_0[2];
-    float depth = DAT_009dc800.field_0[0][2] * x + DAT_009dc800.field_0[1][2] * y
-        + DAT_009dc800.field_0[2][2] * z + DAT_009dc800.field_0[3][2];
+    double sum = a;
+    sum += b;
+    sum += c;
+    return sum;
+}
+
+static __forceinline double summed(double x, double y, double z, double rest, Last last)
+{
+    double sum = last == Z_LAST ? x : z;
+    sum += last == Y_LAST ? x : y;
+    sum += last == X_LAST ? x : last == Y_LAST ? y : z;
+    sum += rest;
+    return sum;
+}
+
+static __forceinline double depth_of(double x, double y, double z, Last last)
+{
+    return summed(CAMERA(0, 2) * x, CAMERA(1, 2) * y, CAMERA(2, 2) * z, CAMERA(3, 2), last);
+}
+
+static __forceinline double across_of(double x, double y)
+{
+    // The camera never leans to a side
+    return CAMERA(1, 0) * y + CAMERA(0, 0) * x + CAMERA(3, 0);
+}
+
+static __forceinline double down_of(double x, double y, double z, Last last)
+{
+    return summed(CAMERA(0, 1) * x, CAMERA(1, 1) * y, CAMERA(2, 1) * z, CAMERA(3, 1), last);
+}
+
+// A place on the screen: its depth as stored, and as it's divided by
+static __forceinline void put_on_screen(Type_005f12e0 &point, double across, double down,
+                                        float depth, double divisor)
+{
+    double scale = DAT_009dcd88 / divisor;
+    point.field_0[0] = rounded(scale * across + DAT_009dcd1c);
+    point.field_0[1] = rounded(scale * down + DAT_009dcd20);
     point.field_0[2] = depth;
-    double scale = DAT_009dcd88 / point.field_0[2];
-    point.field_0[0] = (float)(scale * (DAT_009dc800.field_0[0][0] * x + DAT_009dc800.field_0[1][0] * y
-                                        + DAT_009dc800.field_0[3][0])
-                               + DAT_009dcd1c);
-    point.field_0[1] = (float)(scale * (DAT_009dc800.field_0[0][1] * x + DAT_009dc800.field_0[1][1] * y
-                                        + DAT_009dc800.field_0[2][1] * z + DAT_009dc800.field_0[3][1])
-                               + DAT_009dcd20);
+}
+
+// A point of the map on the screen
+static __forceinline void project(Type_005f12e0 &point, Last last)
+{
+    double x = point.field_0[0], y = point.field_0[1], z = point.field_0[2];
+    float depth = rounded(depth_of(x, y, z, last));
+    put_on_screen(point, across_of(x, y), down_of(x, y, z, last), depth, depth);
+}
+
+// The same, divided by the depth before it's rounded
+static __forceinline void project_kept(Type_005f12e0 &point, Last last)
+{
+    double x = point.field_0[0], y = point.field_0[1], z = point.field_0[2];
+    double depth = depth_of(x, y, z, last);
+    put_on_screen(point, across_of(x, y), down_of(x, y, z, last), rounded(depth), depth);
 }
 
 // A place in 1/256ths of a tile, in tiles
@@ -162,14 +212,17 @@ static __forceinline void take_width(const Class_0073acf0 *tree, int direction, 
 static __forceinline void put_corners(Type_005f12e0 *right, Type_005f12e0 *left, const Place &from,
                                       const Place &to, float across, float down)
 {
-    set_point(right[0], from.x + across, from.y - down, from.z);
-    set_point(left[0], from.x - across, from.y + down, from.z);
-    set_point(right[1], to.x + across, to.y - down, to.z);
-    set_point(left[1], to.x - across, to.y + down, to.z);
-    project(right[0]);
-    project(left[0]);
-    project(right[1]);
-    project(left[1]);
+    // The first isn't rounded before it's on the screen
+    double x = (double)from.x + across, y = (double)from.y - down;
+    float depth = rounded(depth_of(x, y, from.z, X_LAST));
+    put_on_screen(right[0], rounded(across_of(x, y)), rounded(down_of(x, y, from.z, X_LAST)), depth,
+                  depth);
+    set_point(left[0], (double)from.x - across, (double)from.y + down, from.z);
+    set_point(right[1], (double)to.x + across, (double)to.y - down, to.z);
+    set_point(left[1], (double)to.x - across, (double)to.y + down, to.z);
+    project(left[0], X_LAST);
+    project(right[1], X_LAST);
+    project(left[1], X_LAST);
 }
 
 // 6: a laser, from the effect to where it goes
@@ -251,21 +304,22 @@ struct Aside {
     float x[ALONG / 2 + 1];
     float y[ALONG / 2 + 1];
 };
-static __forceinline void go_aside(Aside &aside, int i, float along_x, float along_y)
+static __forceinline void go_aside(Aside &aside, int i, float along_x, float along_y, double &x,
+                                   float &y)
 {
-    float step = ((rand() & 0x3f) - 0x10) * 0.0625f;
-    aside.x[i] = along_x * step + aside.x[i - 1];
-    aside.y[i] = aside.y[i - 1] - step * along_y;
+    double step = ((rand() & 0x3f) - 0x10) * 0.0625;
+    x = along_x * step + aside.x[i - 1];
+    y = rounded(aside.y[i - 1] - step * along_y);
+    aside.x[i] = (float)x;
+    aside.y[i] = y;
 }
 
-// The flash's two sides about a point, on the screen
-static __forceinline void put_sides(Type_005f12e0 &right, Type_005f12e0 &left, float x, float y,
-                                    float z, float aside_x, float aside_y, float across, float down)
+// The flash's two sides about a point of its first half
+static __forceinline void put_sides(Type_005f12e0 &right, Type_005f12e0 &left, double x, double y,
+                                    float z, double aside_x, float aside_y, float across, float down)
 {
-    set_point(right, x + aside_x + across, y - down + aside_y, z);
-    set_point(left, x - across + aside_x, aside_y + y + down, z);
-    project(right);
-    project(left);
+    set_point(right, added(x, aside_x, across), added(y, -down, aside_y), z);
+    set_point(left, added(x, -across, aside_x), added(aside_y, y, down), z);
 }
 
 // 12: a lightning, from 12 tiles above where the effect goes
@@ -288,10 +342,10 @@ int Class_0073acf0::FUN_005c6160(const Class_0072eabc *effect)
     take_place(at, end);
     float sky = at.z + 12.0f;
     Type_005f12e0 right[ALONG], left[ALONG];
-    set_point(right[0], at.x + across, at.y - down, sky);
-    set_point(left[0], at.x - across, at.y + down, sky);
-    set_point(right[ALONG - 1], at.x + across, at.y - down, at.z);
-    set_point(left[ALONG - 1], at.x - across, at.y + down, at.z);
+    set_point(right[0], (double)at.x + across, (double)at.y - down, sky);
+    set_point(left[0], (double)at.x - across, (double)at.y + down, sky);
+    set_point(right[ALONG - 1], (double)at.x + across, (double)at.y - down, at.z);
+    set_point(left[ALONG - 1], (double)at.x - across, (double)at.y + down, at.z);
     srand((unsigned)FUN_006f3060());
     float fall = at.z - sky;
     Aside aside;
@@ -299,19 +353,25 @@ int Class_0073acf0::FUN_005c6160(const Class_0072eabc *effect)
     aside.y[0] = 0.0f;
     int i;
     for (i = 1; i <= ALONG / 2; i++) {
-        float z = (float)(fall * i * (1 / 31.0f) + sky);
-        go_aside(aside, i, across, down);
-        put_sides(right[i], left[i], at.x, at.y, z, aside.x[i], aside.y[i], across, down);
+        float z = rounded((double)fall * i * (1 / 31.0f) + sky);
+        double aside_x;
+        float aside_y;
+        go_aside(aside, i, across, down, aside_x, aside_y);
+        put_sides(right[i], left[i], at.x, at.y, z, aside_x, aside_y, across, down);
+        project_kept(right[i], X_LAST);
+        project_kept(left[i], Y_LAST);
     }
     for (; i < ALONG - 1; i++) {
-        float z = (float)(i * fall * (1 / 31.0f) + sky);
+        float z = rounded((double)fall * i * (1 / 31.0f) + sky);
         put_sides(right[i], left[i], at.x, at.y, z, aside.x[ALONG - 1 - i], aside.y[ALONG - 1 - i],
                   across, down);
+        project_kept(right[i], X_LAST);
+        project_kept(left[i], Y_LAST);
     }
-    project(right[0]);
-    project(left[0]);
-    project(right[ALONG - 1]);
-    project(left[ALONG - 1]);
+    project(right[0], Y_LAST);
+    project(left[0], Y_LAST);
+    project(right[ALONG - 1], X_LAST);
+    project(left[ALONG - 1], X_LAST);
 
     field_414->FUN_005ed240(0, 0x1000);
     Type_005f0a20 color;
@@ -353,36 +413,44 @@ int Class_0073acf0::FUN_005c6e10(const Class_0072eabc *effect)
     count = count < 5 ? 5 : count > ALONG / 2 ? ALONG / 2 : count;
     count = count * 2 + 1;
     Type_005f12e0 right[ALONG], left[ALONG];
-    set_point(right[0], from.x + across, from.y - down, from.z);
-    set_point(left[0], from.x - across, from.y + down, from.z);
-    set_point(right[count - 1], to.x + across, to.y - down, to.z);
-    set_point(left[count - 1], to.x - across, to.y + down, to.z);
+    set_point(right[0], (double)from.x + across, (double)from.y - down, from.z);
+    set_point(left[0], (double)from.x - across, (double)from.y + down, from.z);
+    set_point(right[count - 1], (double)to.x + across, (double)to.y - down, to.z);
+    set_point(left[count - 1], (double)to.x - across, (double)to.y + down, to.z);
     srand((unsigned)FUN_006f3060());
     float way_x = to.x - from.x, way_y = to.y - from.y, way_z = to.z - from.z;
     float pieces = (float)count;
-    float step_x = way_x * 0.5f / pieces, step_y = way_y * 0.5f / pieces;
+    float step_x = rounded((double)way_x * 0.5f / pieces);
+    float step_y = rounded((double)way_y * 0.5f / pieces);
     Aside aside;
     aside.x[0] = 0.0f;
     aside.y[0] = 0.0f;
     int i;
     for (i = 1; i <= count / 2; i++) {
-        float x = way_x * i / pieces + from.x;
-        float y = way_y * i / pieces + from.y;
-        float z = way_z * i / pieces + from.z;
-        go_aside(aside, i, step_y, step_x);
-        put_sides(right[i], left[i], x, y, z, aside.x[i], aside.y[i], across, down);
+        float x = rounded((double)way_x * i / pieces + from.x);
+        float y = rounded((double)way_y * i / pieces + from.y);
+        float z = rounded((double)way_z * i / pieces + from.z);
+        double aside_x;
+        float aside_y;
+        go_aside(aside, i, step_y, step_x, aside_x, aside_y);
+        put_sides(right[i], left[i], x, y, z, aside_x, aside_y, across, down);
+        project_kept(right[i], Y_LAST);
+        project_kept(left[i], X_LAST);
     }
     for (; i < count - 1; i++) {
-        float x = way_x * i / pieces + from.x;
-        float y = way_y * i / pieces + from.y;
-        float z = way_z * i / pieces + from.z;
-        put_sides(right[i], left[i], x, y, z, aside.x[count - 1 - i], aside.y[count - 1 - i], across,
-                  down);
+        float x = rounded((double)way_x * i / pieces + from.x);
+        float y = rounded((double)way_y * i / pieces + from.y);
+        float z = rounded((double)way_z * i / pieces + from.z);
+        double aside_x = aside.x[count - 1 - i], aside_y = aside.y[count - 1 - i];
+        set_point(right[i], added(x, across, aside_x), added(y, -down, aside_y), z);
+        set_point(left[i], added(x, -across, aside_x), added(y, down, aside_y), z);
+        project_kept(right[i], X_LAST);
+        project_kept(left[i], Z_LAST);
     }
-    project(right[0]);
-    project(left[0]);
-    project(right[count - 1]);
-    project(left[count - 1]);
+    project(right[0], X_LAST);
+    project(left[0], X_LAST);
+    project_kept(right[count - 1], X_LAST);
+    project_kept(left[count - 1], X_LAST);
 
     field_414->FUN_005ed240(0, 0x1000);
     Type_005f0a20 color;
@@ -415,7 +483,7 @@ void Class_0073acf0::FUN_005c8370(const Class_0072eabc *effect)
     take_progress(this, effect, progress);
     DAT_009dd094 = progress.frame;
     field_414->FUN_005ed240(progress.frame, 0x1000);
-    float scale = progress.done * field_3ec + progress.rest * field_3f0;
+    float scale = rounded((double)progress.done * field_3ec + (double)progress.rest * field_3f0);
     Type_005f0a20 color;
     take_color(this, effect, progress, color);
     for (int row = 0; row < 3; row++) {

@@ -2345,3 +2345,31 @@
 005555b0	[009a0010]	0,5c0041	
 005555b0	[009a0014]	0	
 004c3820	[[[[ecx+f4]+8]+88]+*]	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1	a slot of the script it has or not
+005d8f70	00736a5c()	6,6,6,6,6,5	how many follow, by the line
+005d8f70	0070bde0>arg0+0	7b,7b,7b,7b20,207b,7d,7d,7d,417d,0,20,2020	a line: a block's start or end, with room about it, or not
+005d8f70	007368d0()	0,0,0,1	the line is one of them
+005d8f70	00735dfc()	3,3,3,3,3,3,3,2	so many numbers read
+005d8f70	00735dfc>arg2+0	3f800000,3f000000,0	the number read
+005d8f70	00735dfc>arg3+0	3f800000,3f000000,0	the number read
+005d8f70	00735dfc>arg4+0	3f800000,3f000000,0	the number read
+005d9190	00736a5c()	6,6,6,6,6,5	how many follow, by the line
+005d9190	0070bde0>arg0+0	7b,7b,7b,7b20,207b,7d,7d,7d,417d,0,20,2020	a line: a block's start or end, with room about it, or not
+005d9190	007368d0()	0,0,0,1	the line is one of them
+005d9190	00735dfc()	3,3,3,3,3,3,3,2	so many numbers read
+005d9190	00735dfc>arg2+0	3f800000,3f000000,0	the number read
+005d9190	00735dfc>arg3+0	3f800000,3f000000,0	the number read
+005d9190	00735dfc>arg4+0	3f800000,3f000000,0	the number read
+005d93c0	00736a5c()	6,6,6,6,6,5	how many follow, by the line
+005d93c0	0070bde0>arg0+0	7b,7b,7b,7b20,207b,7d,7d,7d,417d,0,20,2020	a line: a block's start or end, with room about it, or not
+005d93c0	007368d0()	0,0,0,1	the line is one of them
+005d93c0	00735dfc()	4,4,4,4,4,4,4,3	so many numbers read
+005d93c0	00735dfc>arg2+0	3f800000,3f000000,0	the number read
+005d93c0	00735dfc>arg3+0	3f800000,3f000000,0	the number read
+005d93c0	00735dfc>arg4+0	3f800000,3f000000,0	the number read
+005d93c0	00735dfc>arg5+0	3f800000,3f000000,0	the number read
+005e35f0	0056c190()	0	the texture's first picture
+005e35f0	[005f7d20()+18]	0	
+005e35f0	[[005f7d20()+20]+2c]	900000	its pixels, up to 128 by 128: in the globals' room
+005e35f0	[005f7d20()+8]	0,1	its references
+005e35f0	[009fcaac]	0,1,2	the view
+005e35f0	longer	8	five pictures' pixels
