@@ -60,7 +60,9 @@ holds nothing but this game, so stop's `wineserver -k` touches nothing else.
 build/run/ links the player's files from orig/; the game writes its own
 files (players, saves) to build/run/out/. Lost Souls has its own of each:
 that prefix's path with -lostsouls after it, and build/lostsouls/run/.
-Without --visible the game is silent: the prefix has no sound driver.
+Without --visible the game is silent: the prefix has no sound driver, or the
+one $E2150_AUDIO names (pulse, for a sound server of a test's own in
+$PULSE_SERVER).
 
 Several games run side by side as instances: with $E2150_RUN=NAME, every
 command works on its own run directory, build/run-NAME/, and its own prefix,
@@ -217,6 +219,15 @@ def screen(text: str) -> Size:
     return int(width), int(height)
 
 
+def own_sound() -> str:
+    """The sound driver of a game that must not be heard: none, or
+    $E2150_AUDIO with a server that isn't the machine's."""
+    driver = os.environ.get("E2150_AUDIO", "")
+    if driver and (driver != "pulse" or not os.environ.get("PULSE_SERVER")):
+        raise SystemExit("run: E2150_AUDIO is for pulse, with a server of its own in PULSE_SERVER")
+    return driver
+
+
 def registry(renderer: str = "direct3d", size: Size = (WIDTH, HEIGHT), kept: bool = False,
              silent: bool = True) -> str:
     """REGEDIT4 text for the values the game needs. The 32-bit regedit writes
@@ -260,7 +271,7 @@ def registry(renderer: str = "direct3d", size: Size = (WIDTH, HEIGHT), kept: boo
          {"EnumerateEmulatedDrivers": dword(1), "Frequency": dword(22050),
           "HardwareChannels": dword(16), "SoftwareChannels": dword(16),
           "MixerType": dword(0), "SoundType": dword(2)}),
-        (r"HKEY_CURRENT_USER\Software\Wine\Drivers", {"Audio": '""' if silent else "-"}),
+        (r"HKEY_CURRENT_USER\Software\Wine\Drivers", {"Audio": f'"{own_sound()}"' if silent else "-"}),
     ]
     lines = ["REGEDIT4", ""]
     for key, values in keys:
