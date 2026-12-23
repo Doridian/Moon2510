@@ -323,6 +323,7 @@ public:
     int FUN_005c9470(Class_0073d078 *stream);   // its slot 4: reads it
     Class_0073acf0 *FUN_005c28c0();     // the constructor
     int FUN_005c8610(Class_0073d078 *stream);   // its text source read: 0 if it isn't one
+    int FUN_005d36b0();                 // whether it's one of three effects (src/scenemeshes.cpp)
 
     int field_370;                      // which effect, 1 to 14; 0 none
     int field_374;                      // LightType
