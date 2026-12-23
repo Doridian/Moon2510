@@ -1,0 +1,3 @@
+# Functions of config/lostsouls/hooks.tsv that go into it all or none (tools/hook.py checks it, tools/hooktable.py write keeps to it).
+# Columns: addresses	why
+00547f50 00548020 00548120 00548200 00564ad0	00547f50 and 00548120 hand out the address of 00564ad0, which 00548020 and 00548200 compare it with: ours isn't the original's, and what floats lies 32 too high
