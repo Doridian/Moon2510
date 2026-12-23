@@ -538,6 +538,8 @@ def main() -> int:
             ("COM's object is pushed: what's pushed is taken, not what the game's methods there take",
              # mov eax, [ebp+8]; push 0; push 10h; mov ecx, [eax]; push eax; call [ecx+24h]
              takes(FRAME + b"\x8B\x45\x08\x6A\0\x6A\x10\x8B\x08\x50\xFF\x51\x24" + UNFRAME, frozenset({0, 4, 8})) == [12]),
+            ("and so where ecx is what holds it",        # mov ecx, [ebp+8]; push 0; push 10h; mov edx, [ecx]; push ecx; call [edx+24h]
+             takes(FRAME + b"\x8B\x4D\x08\x6A\0\x6A\x10\x8B\x11\x51\xFF\x52\x24" + UNFRAME, frozenset({0, 4, 8})) == [12]),
             ("unless ecx is given it too",      # mov edx, [eax]; mov ecx, eax; push eax; call [edx+24h]
              takes(FRAME + b"\x8B\x45\x08\x6A\0\x6A\x10\x8B\x10\x8B\xC8\x50\xFF\x52\x24" + UNFRAME,
                    frozenset({0, 4, 8})) == [8]),

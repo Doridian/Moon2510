@@ -413,7 +413,8 @@ class Flow:
     def this_pushed(self, call: Ins) -> bool:
         """Whether a call through a table pushes the object last, as COM's
         methods want it: it takes what was pushed, whatever the game's own
-        methods at that offset do."""
+        methods at that offset do. In ecx too, it may be one of the game's
+        that's given itself, but what's pushed is the better guess there."""
         table = call.ops[0].mem.base
         before = [i for i in self.ins.values() if call.addr - 40 <= i.addr < call.addr]
         before.sort(key=lambda i: -i.addr)
@@ -425,13 +426,14 @@ class Flow:
                 if i.ops[0].type != x86.X86_OP_REG:
                     return False
                 pushed = i.ops[0].reg
-                if pushed in (table, x86.X86_REG_ECX):
+                if pushed == table:
                     return False
             elif i.name == "mov" and i.ops[0].type == x86.X86_OP_REG and i.ops[0].reg == table:
                 op = i.ops[1]
                 return bool(pushed) and op.type == x86.X86_OP_MEM and op.mem.base == pushed \
                     and not op.mem.disp and not op.mem.index
-            elif x86.X86_REG_ECX in i.writes and table != x86.X86_REG_ECX or pushed and pushed in i.writes:
+            elif x86.X86_REG_ECX in i.writes and table != x86.X86_REG_ECX and pushed != x86.X86_REG_ECX \
+                    or pushed and pushed in i.writes:
                 return False            # a this of its own
         return False
 
