@@ -15,20 +15,26 @@ enum {
     TURNS_RUNNING = 8,              // its turns go on
     TURNS_WAITING = 0x200,          // for others
     TURNS_WAITED_FOR = 0x400,       // others wait
+    TURNS_WAITS = 0x800,            // and one that follows waits too
     TURNS_PAUSE_ASKED = 0x1000,
     TURNS_PAUSED = 0x2000,
     TURNS_STOPPED = 0x4000,         // nothing sent
+    TURNS_NEW = 0x8000,             // this machine decides only since another left
     TURNS_LOBBY = 0x100000,         // started from the online lobby
     TURNS_GO_ON = 0x1000000,        // the pause ends once the others are there
+    TURNS_TOLD = 0x10000000,        // the lobby knows that it goes on
     TURNS_TEXT = 0x20000000,        // DAT_00a3e8c0 is to be shown at the turn's end
 };
 
 // A machine in the game (0x28 bytes)
 struct Type_0068fbf0 {
     DWORD field_0;                  // DirectPlay's number for it
-    int field_4[5];
-    BYTE field_18;                  // and the game's
-    int field_1c[3];
+    Type_006fe590 field_4;          // its name
+    int field_8;                    // whether it's to be asked for its data
+    int field_c;
+    unsigned __int64 field_10;      // when it came, or last told something
+    BYTE field_18;                  // and the game's number for it
+    int field_1c[3];                // with 0x18's, 0x28 bytes
 };
 
 // The orders of a machine, or of all in a turn (0x14 bytes)
