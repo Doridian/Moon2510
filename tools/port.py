@@ -25,6 +25,7 @@ MOON_GAME=lostsouls for Lost Souls' data; src/ is the same.
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import re
 import subprocess
 import sys
@@ -315,17 +316,30 @@ def cmd_link(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_slots(args: argparse.Namespace) -> int:
+    import port_slots
+    compile_all(args.cxx, args.bits, True)
+    wrong, looked = port_slots.check(args.cxx, args.bits)
+    port_slots.write(OUT / "slots.tsv", wrong)
+    by_file = Counter(w.file for w in wrong if w.why != "class")
+    print(f"port: {looked} slots with a function of ours: " +
+          ", ".join(f"{n} {why}" for why, n in Counter(w.why for w in wrong).most_common()))
+    for file, n in by_file.most_common():
+        print(f"{n:6d} {file}.cpp")
+    return 1 if by_file else 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
-    for name, bits in (("compile", 64), ("missing", 32), ("link", 32)):
+    for name, bits in (("compile", 64), ("missing", 32), ("link", 32), ("slots", 32)):
         sub = commands.add_parser(name)
         sub.add_argument("--cxx", default="g++" if name == "link" else "clang++")
         if name == "link":
             sub.add_argument("--again", action="store_true")
         sub.add_argument("--bits", type=int, choices=(32, 64), default=bits)
     args = parser.parse_args()
-    return {"compile": cmd_compile, "missing": cmd_missing, "link": cmd_link}[args.command](args)
+    return {"compile": cmd_compile, "missing": cmd_missing, "link": cmd_link, "slots": cmd_slots}[args.command](args)
 
 
 if __name__ == "__main__":
