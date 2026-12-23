@@ -75,8 +75,9 @@ minute). In a git worktree the worktree's name comes before NAME, so that
 two checkouts' runs of one name don't meet; its prefixes (400 MB each) stay
 when it's deleted. One prefix serves one game at a time, so each instance
 has one. The registry values are those the game's code reads
-(docs/RUNNING.md has each with its reader). """ from __future__ import
-annotations
+(docs/RUNNING.md has each with its reader).
+"""
+from __future__ import annotations
 
 import argparse
 import json
