@@ -9,10 +9,6 @@
 #include "unit.h"
 #include "view.h"
 
-// The matrices a node's was made from: how many are kept
-extern "C" Type_00608380 DAT_009dc910[15];
-extern "C" int DAT_009dcd7c;
-
 extern "C" int DAT_009dcd9c;            // what a unit's slot 41 gives: another angle
 extern "C" int DAT_009dcfe4;            // the frame, which is the clock the textures move by
 extern "C" int DAT_009dd098;            // an image drawn over all that has one's place, or 0
@@ -28,29 +24,6 @@ extern "C" float DAT_00750e48;          // how much nearer a flare is than its p
 extern "C" float DAT_00750e50;          // how bright a beam is,
 extern "C" float DAT_00750e58;          // and a flare
 extern "C" float DAT_00751248;          // how bright textures that aren't lit are
-
-static __forceinline void push_matrix()
-{
-    DAT_009dc910[DAT_009dcd7c++] = DAT_009dccd0;
-}
-
-static __forceinline void pop_matrix()
-{
-    DAT_009dccd0 = DAT_009dc910[--DAT_009dcd7c];
-}
-
-// A place in a node, on the map
-#define TO_MAP(axis, x, y, z)                                                   \
-    ((z) * DAT_009dccd0.field_0[2][axis] + (y) * DAT_009dccd0.field_0[1][axis]  \
-     + (x) * DAT_009dccd0.field_0[0][axis] + DAT_009dccd0.field_0[3][axis])
-
-// The node moved, in its own axes
-static __forceinline void move(float x, float y, float z)
-{
-    DAT_009dccd0.field_0[3][0] = TO_MAP(0, x, y, z);
-    DAT_009dccd0.field_0[3][1] = TO_MAP(1, x, y, z);
-    DAT_009dccd0.field_0[3][2] = TO_MAP(2, x, y, z);
-}
 
 // An animation's current frame
 static __forceinline unsigned frame_of(const Class_0073ae94 *mesh, int animation)
@@ -68,21 +41,6 @@ static __forceinline void turn_to(const Class_00730aec *part)
     float sine = DAT_00a69d00[DAT_009dcd80], cosine = DAT_00a69900[DAT_009dcd80];
     rotation(DAT_009dccd0, DAT_00a69d00[0], DAT_00a69900[0], sine, cosine, DAT_00a69d00[0],
              DAT_00a69900[0], -((double)DAT_00a69d00[0] * cosine), (double)DAT_00a69d00[0] * sine);
-}
-
-static __forceinline void from_the_last()
-{
-    Type_00608380 matrix = DAT_009dc910[DAT_009dcd7c - 1];
-    matrix.FUN_005ee050(&DAT_009dccd0);
-    DAT_009dccd0 = matrix;
-}
-
-static __forceinline void put_at(const float *place)
-{
-    DAT_009dccd0.field_0[3][0] = place[0];
-    DAT_009dccd0.field_0[3][1] = place[1];
-    DAT_009dccd0.field_0[3][2] = place[2];
-    DAT_009dccd0.field_0[3][3] = 1.0f;
 }
 
 unsigned __stdcall Class_0073af5c::FUN_00604410(Class_00730aec *object)
