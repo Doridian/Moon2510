@@ -15,3 +15,68 @@
 0070e3d0	Type_006f6940::FUN_006f6940	index-check	116 of 149 blocks, the same index; played in five games
 0070ff60	Type_006f6940::FUN_006f8570	index-check	682 of 855 blocks, the same index; played in five games
 00713b80	Type_006f6940::FUN_006fc3d0	index-check	102 of 115 blocks, the same index; no game calls it
+004176d0	Class_0072c744::FUN_004172e0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00428830	Class_0072c744::LS_00428830	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+0042b650	Class_0072c744::FUN_0042ad00	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, effects
+0042e450	Class_0072c744::FUN_0042dcf0	frames-check	125 frames of seven scenes, every call and pixel the same; called in campaign
+00464560	FUN_00462da0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00553c60	Class_0073832c::FUN_00550920	frames-check	125 frames of seven scenes, every call and pixel the same; called in campaign
+00562ff0	FUN_005602e0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, weather, effects
+00564b90	LoadTerrainDat	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+0056afe0	Class_0073a940::FUN_005687b0	frames-check	125 frames of seven scenes, every call and pixel the same; called in night, weather, effects
+005820a0	Class_0073ab3c::LS_005820a0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, effects
+005c9be0	FUN_005be4d0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+005fbb10	FUN_005f0a20	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+005fbbf0	FUN_005f0b00	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+005fc3b0	FUN_005f12e0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+005fc620	FUN_005f1540	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+005fcb50	FUN_005f1a40	frames-check	125 frames of seven scenes, every call and pixel the same; called in marks, effects
+005fcdf0	FUN_005f1cc0	frames-check	125 frames of seven scenes, every call and pixel the same; called in night, weather, effects
+005fd050	FUN_005f1f00	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+005fd2b0	FUN_005f2140	frames-check	125 frames of seven scenes, every call and pixel the same; called in marks, effects
+005fd650	FUN_005f24d0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+005fe1e0	FUN_005f30e0	frames-check	125 frames of seven scenes, every call and pixel the same; called in marks, night, weather
+005fe610	FUN_005f3510	frames-check	125 frames of seven scenes, every call and pixel the same; called in campaign
+005fec30	FUN_005f3b20	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+005fedf0	FUN_005f3cd0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00600040	FUN_005f4fe0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00600130	FUN_005f50d0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+006021b0	FUN_005f7130	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, effects
+00602820	FUN_005f7770	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00603550	FUN_005f8480	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00603d40	FUN_005f8c60	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00608d10	FUN_005fdcf0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00609b20	FUN_005feb80	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00609ed0	FUN_005fef40	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+0060aa20	FUN_005ffae0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+0060aea0	FUN_005fff70	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+0060b490	FUN_00600560	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+0060f100	Class_0073af5c::FUN_00604410	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00610470	Class_0073af5c::FUN_00605700	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00610ff0	Class_0073af5c::FUN_00606290	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00614fd0	FUN_0060a2b0	frames-check	125 frames of seven scenes, every call and pixel the same; called in marks, effects
+00616840	FUN_0060bb70	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00616ee0	FUN_0060c280	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00617720	FUN_0060cab0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00618430	FUN_0060d7a0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+0061bbc0	FUN_00610ff0	frames-check	125 frames of seven scenes, every call and pixel the same; called in marks, night, campaign, tutorial, effects
+0061bdc0	FUN_006111e0	frames-check	125 frames of seven scenes, every call and pixel the same; called in marks, effects
+0061daa0	FUN_00612f30	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+006204c0	FUN_00615a90	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00621f40	FUN_00617610	frames-check	125 frames of seven scenes, every call and pixel the same; called in marks, night, weather, effects
+006225f0	FUN_00617cc0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00623aa0	FUN_00619000	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00623e40	FUN_006193f0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+006259e0	Class_0073ae50::FUN_0061b020	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+0062f0f0	FUN_00624590	frames-check	125 frames of seven scenes, every call and pixel the same; called in campaign, tutorial
+0063b790	Class_0073bd58::FUN_0062e5b0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00640380	Class_0073b8b0::FUN_006326d0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00641030	Class_0073b8b0::FUN_006331e0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00641ec0	Class_0073b8b0::FUN_00633cb0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, effects
+006497e0	Class_0073b520::FUN_00639fe0	frames-check	125 frames of seven scenes, every call and pixel the same; called in campaign
+0066ff20	Type_0065de70::LS_0066ff20	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+006700c0	Type_0065de70::LS_006700c0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00670980	Type_0065de70::FUN_0065e970	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+006785d0	FUN_00665980	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+006788a0	FUN_00665b70	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00717170	Type_006fe590::FUN_006fe6e0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
