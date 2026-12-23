@@ -3416,7 +3416,7 @@
 004fee80	Class_00734658::FUN_004fee80	equiv	8168 writes the script's id through a pointer to the field, the original at its offset from the dialog; the rest is byte for byte but for the registers that follow
 004ff070	Class_00734658::FUN_004ff070	match
 004ff290	Class_00734658::FUN_004ff290	equiv	registers
-004ff730	FUN_004ff730	match
+004ff730	Class_00734658::FUN_004ff730	match
 004ff840	Class_00734658::FUN_004ff840	equiv	the same work in other instructions; equivcheck agrees but for what calls write over a local, 86% of the blocks
 005007f0	FUN_005007f0	match
 00500820	FUN_00500820	match

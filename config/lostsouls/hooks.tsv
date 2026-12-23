@@ -3326,7 +3326,7 @@
 004ff8b0	Class_00734658::FUN_004fed70	match
 004ff9c0	Class_00734658::FUN_004fee80	equiv	agrees: 878 runs, 91%
 004ffb80	Class_00734658::FUN_004ff070	equiv	the same work in other instructions (only there: none; only ours: add 0x4 x2; ref <DAT_007a1fb4>); agrees: 451 runs, 100%
-00500230	FUN_004ff730	equiv	the same work in other instructions (only there: none; only ours: shl 0x1); agrees: 212 runs, 100%
+00500230	Class_00734658::FUN_004ff730	equiv	the same work in other instructions (only there: none; only ours: shl 0x1); agrees: 212 runs, 100%
 00500340	Class_00734658::FUN_004ff840	equiv	the same work in other instructions; agrees, part: 3 runs, 65%
 00501420	FUN_005007f0	match
 00501450	FUN_00500820	match
