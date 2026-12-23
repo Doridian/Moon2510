@@ -275,7 +275,7 @@ def what_it_stores(original: Original, address: int, at_exit: int | None, ours: 
 
 class Linker:
     def __init__(self, cxx: str, bits: int, objects: Path, sizes: dict[str, int], defined: list[str],
-                 fastcall: set[str], pointers: set[str]) -> None:
+                 fastcall: set[str], pointers: set[str], numbers: set[str]) -> None:
         self.cxx, self.bits, self.objects = cxx, bits, objects
         self.out = objects / "tables"
         self.out.mkdir(exist_ok=True)
@@ -283,6 +283,7 @@ class Linker:
         self.word = ".long" if bits == 32 else ".quad"
         self.size = bits // 8
         self.fastcall = fastcall        # C names whose first argument is an object, as a member's is
+        self.numbers = numbers          # and those that hold no address
         self.pointers = pointers        # globals src/ declares as pointers
         self.sizes = sizes
         self.notes: dict[str, list[str]] = {}
@@ -474,6 +475,10 @@ class Linker:
         load += [f"{self.word} {name}, {address:#x}, {size}" for name, address, size in loads]
         load += [f"{self.word} 0, 0, 0", ".globl moon_addresses", "moon_addresses:"]
         load += [f"{self.word} {name} + {offset}, {target}" for name, offset, target in addresses]
+        load += [f"{self.word} 0, 0", ".globl moon_vtables", "moon_vtables:"]
+        head = 2 * self.bits // 8       # past the two words before gcc's table
+        load += [f"{self.word} {symbol} + {head if symbol.startswith('_ZTV') else 0}, {address:#x}"
+                 for symbol, address in sorted(self.vtables.items()) if address]
         load += [f"{self.word} 0, 0"]
         (self.out / "load.s").write_text("\n".join(load) + "\n")
 
@@ -526,6 +531,8 @@ class Linker:
             loads.append((e.symbol, e.address, e.size))
             import port
             if e.symbol not in self.pointers and port.text_size(data) == e.size:
+                continue
+            if e.symbol in self.numbers:
                 continue
             for offset in range(-e.address % 4, e.size - 3, 4):
                 word = struct.unpack_from("<I", data, offset)[0]
@@ -602,11 +609,13 @@ class Linker:
         (self.out / "startup.s").write_text("\n".join(lines + code) + "\n")
 
     def write_stubs(self) -> None:
+        # At even addresses: an odd one in a pointer to a member function is
+        # a slot's place in the table
         lines: list[str] = []
         for symbol, target in sorted(self.aliases.items()):
-            lines += [self.section(symbol, "ax"), f".globl {symbol}", f"{symbol}: jmp {target}"]
+            lines += [self.section(symbol, "ax"), ".balign 16", f".globl {symbol}", f"{symbol}: jmp {target}"]
         for thunk, target in sorted(self.thunks.items()):
-            lines += [self.section(thunk, "ax"), f".globl {thunk}", f"{thunk}:"]
+            lines += [self.section(thunk, "ax"), ".balign 16", f".globl {thunk}", f"{thunk}:"]
             if self.bits == 32:     # eight words of arguments again, without the object
                 lines += ["pushl 36(%esp)"] * 8 + [f"call {target}", "addl $32, %esp", "ret"]
             else:
@@ -615,7 +624,7 @@ class Linker:
                 lines += [f"jmp {target}"]
         for symbol, say in sorted(self.stubs.items()):
             text = say.replace("\\", "\\\\").replace('"', '\\"')
-            lines += [self.section(symbol, "ax"), f".globl {symbol}", f"{symbol}:"]
+            lines += [self.section(symbol, "ax"), ".balign 16", f".globl {symbol}", f"{symbol}:"]
             lines += ["pushl $1f", "call moon_missing", "addl $4, %esp"] if self.bits == 32 else \
                 ["subq $8, %rsp", "leaq 1f(%rip), %rdi", "call moon_missing", "addq $8, %rsp"]
             lines += ["xorl %eax, %eax", "ret"]
