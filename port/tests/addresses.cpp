@@ -1,5 +1,5 @@
 // The handles of src/address.h, without the game. Exit code 0 if all's well.
-#include "address.h"
+#include "../../src/address.h"
 
 #include <set>
 #include <stdio.h>

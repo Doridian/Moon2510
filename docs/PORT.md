@@ -303,6 +303,57 @@ player's machine. See the first of the owner's decisions.
 - The C runtime: VC6's `rand`, `qsort`, `_vsnprintf` and the 16-bit character
   functions that `port/include/msvc.h` declares, written by us.
 
+### The platform layer
+
+`port/platform/` stands between the game and the system. Its headers have
+neither SDL nor Windows in them:
+
+| Header | What |
+| --- | --- |
+| `clock.h` | ticks at 10 MHz, sleep, dates; it can stand still and be stepped by hand |
+| `threads.h` | semaphores, signals (Windows' events), threads, waiting for any of several |
+| `files.h` | the game's paths: `G:` is the player's install, never written, `U:` the user's own directory; case ignored |
+| `settings.h` | the registry's keys and values, the player's in an .ini file |
+| `window.h` | the one window, what's pressed in it, OpenGL's context, the clipboard |
+| `sound.h`, `track.h` | the device, the mixer of the game's 32 channels, our own reader of the music (MPEG-1 layer II) |
+| `error.h` | message boxes, the log |
+
+The program is built from `port/platform/*.cpp` and one of two directories:
+
+- `headless/`, at any width, without a library: no window, events only by
+  `push_event`, and as many samples made each frame as the clock has gone on.
+- `sdl/`, with SDL3. So far only at 64 bits, for want of a 32-bit SDL3
+  where it was written. `make platform-check` tries it with SDL's drivers
+  that show and play nothing. Under Xvfb its window, a compatibility context,
+  the keys and the mouse worked; full screen and a real sound device are
+  untried.
+
+Over them come `game_input.cpp` and `game_sound.cpp`, which define the
+functions of the three files left out, and `windows_*.cpp`, the functions of
+`windows.h` that belong here. A handle there is an object of ours.
+
+How the original behaves is kept, but for these:
+
+- The device asks for samples from its own thread. The original's own wrote
+  some 280 ms ahead, so a sound is heard sooner here. A sound's memory is let
+  go of only by the game's threads.
+- Sums too large for 16 bits are limited, not wrapped.
+- A track that can't be read is logged once, not tried again each time.
+- Closing the window quits, as the game's own way out does; the original
+  ignores it. The window doesn't take the front back by force.
+- Keys are told their characters by the player's layout and the code page
+  `set_code_page` chose (1252 at first; 1250 and 1251 are there), one byte
+  each, as the original has them.
+
+`main` calls `files_start` and `settings_start`, and writes the machine's
+settings (`DataPath`, `OutputDir`), before anything of the game's runs.
+Resources, GDI's text and bitmaps, libraries and processes aren't in this
+layer.
+
+`make platform-check` builds the layer with its tests (`port/platform/tests/`)
+at 64 and 32 bits and runs them, without the game. `game_sound.cpp` needs
+the game to link, so it's only compiled so far.
+
 ## The order
 
 1. `make` the CMake build where there's a CMake, and put both widths in CI.
@@ -356,5 +407,6 @@ it, no loop variable used after its loop. `tools/port.py compile` tells.
 make port-check      # every file of src/ compiled, both widths, against port/blocked.tsv (CXX=g++)
 make address-check   # the handles for addresses in 32-bit words, without the game (CXX=g++)
 make port-missing    # what's missing to link, by kind; needs orig-lostsouls/ and make map
+make platform-check  # the platform layer's tests, headless and SDL3's side, without the game (CXX=g++)
 cmake -S port -B build/port && cmake --build build/port      # untested so far
 ```

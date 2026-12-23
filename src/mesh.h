@@ -148,7 +148,7 @@ class Class_0073ae20 {
 public:
     virtual unsigned FUN_00404110();
     virtual int FUN_005eda90(int a);
-    virtual int FUN_00474150(int a);
+    virtual int FUN_00474150(class Class_0073d078 *stream);
     virtual Class_0073ae20 *FUN_005ec6e0(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;

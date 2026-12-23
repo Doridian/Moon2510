@@ -1,7 +1,7 @@
 // The handles that stand for addresses in the game's 32-bit words (src/address.h).
 // A handle is a place in the table and the count of times the place was taken,
 // so that an old one is known for what it is.
-#include "address.h"
+#include "../../src/address.h"
 
 #ifdef ADDRESS_HANDLES
 

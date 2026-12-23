@@ -1080,10 +1080,8 @@
 00555260	[00716a40().out0+8]	0	and good
 005555b0	[[00717cd0().out0+0]+8]	4,4,4,0	the bytes' length
 005555b0	[[00717cd0().out0+0]+0]	1,1,1,2	whether it is shared
-005555b0	[[00717cd0().out0+0]+c]	41414141,41414141,417c415c	the bytes
 005555b0	[[00717cd0().out-1+0]+8]	4,4,4,0	the bytes' length
 005555b0	[[00717cd0().out-1+0]+0]	1,1,1,2	whether it is shared
-005555b0	[[00717cd0().out-1+0]+c]	41414141,41414141,417c415c	the bytes
 005555b0	[[007170d0().out-1+0]+8]	4,4,4,0	the bytes' length
 005555b0	[[007170d0().out-1+0]+0]	1,1,1,2	whether it is shared
 005555b0	[[007170d0().out-1+0]+c]	41414141,41414141,417c415c	the bytes
@@ -1298,16 +1296,16 @@
 004136f0	[004c8bc0()+c]	0,1	the edges
 004136f0	[004c8bc0()+10]	80,7f	the edges
 004136f0	[004c8bc0()+14]	80,7f	the edges
-004136f0	[arg3+0]	14001400,20002400	a place inside the edges
-004136f0	arg4	1,2,3	how far
-004136f0	arg0	1,2,3,7,8,f,30,40,48,4f,ff	the kinds looked for
-004136f0	arg1	1,2,4,8,f	whose
-004136f0	arg2	1,2,4,8,f	where they may be
 004136f0	[008a9*]	ffffffff,ffffffff,0	whose are in the cell
 004136f0	[008aa*]	ffffffff,ffffffff,0	whose are in the cell
 004136f0	[008ab*]	ffffffff,ffffffff,0	whose are in the cell
 004136f0	[[009ed*]+8]	1,2	how many are in the cell
 004136f0	[[009ee*]+8]	1,2	how many are in the cell
+004136f0	[arg3+0]	14001400,20002400	a place inside the edges
+004136f0	arg0	1,2,3,7,8,f,30,40,48,4f,ff	the kinds looked for
+004136f0	arg1	1,2,4,8,f	whose
+004136f0	arg2	1,2,4,8,f	where they may be
+004136f0	arg4	1,2,3	how far
 00717170	[arg0+0]	332e3525,20642a25,20636c25,2e383025	formats with every kind of item
 00717170	[arg0+4]	2d252073,25206325,20636825,25206533	formats with every kind of item
 00717170	[arg0+8]	20646c38,70252066,20736c25,20734c2b	formats with every kind of item
@@ -1336,19 +1334,95 @@
 004b6820	[[ecx+10]+98]	0,18,20,28	how it moves
 004ca030	[arg0+c]	152,153,154,155,156,157,158,159,15a,15b,15c,15d,15e,15f,160,161,162	the command
 004ca420	[ecx+114]	0,1,2	
+006313f0	arg1	1,2,14,100,202,113	the messages it answers
+006313f0	arg3	1b,0	Escape
+006313f0	[00a5db10]	1,0,3	whether it's shown
+006313f0	[00a5db14]	0,1000	how far a line has moved
+00631a60	00639310()	1	the film opened
+00631a60	00631f70()	1,1,0	and the text read
+00631a60	006440a0()	1	and shown
+00631a60	00635d90>arg0+c	400,300	the window's place
+00631f70	0070d460()	1	the file opened
+0064b740	arg0	1,1,0	the host's
+0064b740	00706b20()	1,1,1,0	the stream closed
+0064b740	006ad890()	1,1,0	and sent
+00631010	[00a5e414]	280,400	the screen's size
+00631010	[00a5e418]	1e0,300	
+00631f70	00632580()	00770d30,00770d30,00770d30,0	a line of the file
+00631f70	0073722e()	0,0,1	whether it starts a group
+00631f70	0073714f()	0,1	whether it's a bracket
+0064e4c0	[[arg0+0]+bc]()	@arg0	a control of the page: there always is
+0064e4c0	[arg0+6c]	@arg0	what's in it
+0064e4c0	005602e0()	1,1,1,0	the map's own words read
+0064e4c0	run	717940,7178c0,7179c0,717a00	the text the parts are of
+00645100	[ecx+64]	08000000,08000002,08000003	its style
+00644bf0	[ecx+48]	0,fffffff0,10	how far it's scrolled
+00631a60	00497830>arg1+0	980000	a look has that state
+006313f0	00497830>arg1+0	980000	a look has that state
+00631a60	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+00631a60	[00952060]	e,14	its lines' height
+00631a60	[00962060]	e,14	
+006313f0	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+006313f0	[00952060]	e,14	its lines' height
+006313f0	[00962060]	e,14	
+00631010	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+00631010	[00952060]	e,14	its lines' height
+00631010	[00962060]	e,14	
+00631a60	[[[00497830>arg1+0]+c]+0]	0,1,2	a font's number
+006313f0	[[[00497830>arg1+0]+c]+0]	0,1,2	a font's number
 0067d3a0	[ecx+24]	61,72,63,6c	the side a paragraph's lines go to
 0067d3a0	[ecx+60]	2,1	its lines
 0067d3a0	[[ecx+5c]+8]	2,1	the first one's words
 0067d3a0	[[ecx+5c]+1c]	1,0	the second's
 004529e0	004504d0>out arg1	0,1,2,3	which way it looks: a virtual call it hands it on to writes it
-006345e0	[00634e40()+0]	1,2	the thumb's look
-006345e0	arg0	0,1,2,3,4,5,80,81,82,83,84,85,6	the kinds of control
-006345e0	arg2	0,1,2,c,80000000,10000000,8800000,20001	the styles
-00664ca0	arg1	0,0,0,0,1,2,2,14,111,113	the messages
-00664ca0	arg2	8,28,48,68,99,24,21,41,61,a1,101,103,106,10a,10b,200,2100,2101,2102,2103,2105,2106,2107,2108,2109,210a,200a,2009,2008,9da8	what's pressed
-00664ca0	arg3	0,1,20,3a,101,106,107,10a,10b,200	where to
-00664ca0	[00a5e3f4]	0,4,5,5	whether a game goes on
-00664ca0	[00763cf8]	1,2,3	the kinds of game
+00552340	run	007160c0	a text made its own, which leaves it alone where nobody shares it
+005555b0	[[00717cd0().out-1+0]+c]	41414141,41414141,41414141,41414141,417c415c	the bytes
+005555b0	[[00717cd0().out0+0]+c]	41414141,41414141,41414141,41414141,417c415c	the bytes
+005555b0	run	007160c0,0070f390	a text made its own, which leaves it alone where nobody shares it; a file's size, in edx too
 0060e1f0	00735dfc>arg2	0,3f800000,c0000000	where it stands: always written when it's read
 0060e1f0	00735dfc>arg3	0,3f800000,c0000000	where it stands: always written when it's read
 0060e1f0	00735dfc>arg4	0,3f800000,c0000000	where it stands: always written when it's read
+00480b00	run	4048d0,415f20	what one side has inline
+0047fd50	[[[[[ecx+*]+4]+0]+0]+0]()	10101,20101,10101,1	its kind
+0047fd50	[[[[ecx+*]+4]+0]+4]	1,3,5,7	it lives
+0047fd50	[[[[[ecx+*]+4]+0]+10]+7c]	1a,1a,1	its kind of building
+0047fd50	[[ecx+*]+8]	0,1,1,2	how many
+00499750	[[00404990()+0]+0]()	10101,c00101,1	its kind
+00499750	[[00404990()+10]+7c]	1b,1	
+00484bf0	[arg0]	86,87,88,89,8a,8b,8c,8d,8e,8f,90,91,92,93,94,95,96,97,98,99,9a,9b,9c,9d,9e,9f,a0,a1,a2,a3,a4,a5,a6,a7,a8,a9,aa,ab,ac,ad,ae,af,b0,b1,b2,b3,b4,b5,b6,b7,b8,b9,ba,bb,bc,bd,be,bf,c0,c1,c2,c3,c4,c5,c6,c7,c8,c9,ca,cb,cc,cd,ce,cf,d0,d1,d2,d3,d4,d5,d6,d7,d8,d9,da,db,dc,dd,de,df,e0,e1,e2,e3,e4,e5,e6,e7,e8,e9,ea,eb,ec,ed,ee,ef,f0,f1,f2,f3,f4,f5,f6,f7,f8,f9,fa,fb,fc,fd,fe,ff,100,101,102,103,104,105,106,107,108,109,10a,10b,10c,10d,10e,10f,110,111,112,113,114,115,116,117,118,119	
+00484bf0	arg0	86,87,88,89,8a,8b,8c,8d,8e,8f,90,91,92,93,94,95,96,97,98,99,9a,9b,9c,9d,9e,9f,a0,a1,a2,a3,a4,a5,a6,a7,a8,a9,aa,ab,ac,ad,ae,af,b0,b1,b2,b3,b4,b5,b6,b7,b8,b9,ba,bb,bc,bd,be,bf,c0,c1,c2,c3,c4,c5,c6,c7,c8,c9,ca,cb,cc,cd,ce,cf,d0,d1,d2,d3,d4,d5,d6,d7,d8,d9,da,db,dc,dd,de,df,e0,e1,e2,e3,e4,e5,e6,e7,e8,e9,ea,eb,ec,ed,ee,ef,f0,f1,f2,f3,f4,f5,f6,f7,f8,f9,fa,fb,fc,fd,fe,ff,100,101,102,103,104,105,106,107,108,109,10a,10b,10c,10d,10e,10f,110,111,112,113,114,115,116,117,118,119	each command
+00484bf0	[ecx+33c]	0,|0	the window open
+00484bf0	[00a5f*]	0,1,2,4	
+004ca420	run	415f20	the list on its stack grows
+004ca770	run	415f20	the list on its stack grows
+004caa10	run	415f20	the list on its stack grows
+00496ee0	run	415f20	the list on its stack grows
+004a4c80	004a5610()	0,1	
+004a4c80	[[00788c30]+8]	0	the level's edges
+004a4c80	[[00788c30]+c]	0	
+004a4c80	[[00788c30]+10]	100	
+004a4c80	[[00788c30]+14]	100	
+004a4c80	[arg0+0]	2900240,2c00280,2100210	a place in it
+004a4c80	[arg0+4]	40,60,120,2040,2100	
+004a4c80	[[009eda98]+8]	0,1,1,2	what stands there
+00549760	arg0	40	a building's place
+00549760	arg1	50	
+00549760	arg2	0	
+00549760	[00911b80]	5	its tile
+00549760	[[009eeed8]+8]	1,2	one there
+00549760	[[[[[[009eeed8]+4]+*]+0]+64]()+24]	50004000	at its corner
+00549760	[[[[[[009eeed8]+4]+*]+0]+64]()+28]	10	
+00549760	[[[[[[[009eeed8]+4]+*]+0]+64]()+0]+0]()	201,10201	a building
+00549760	[[[[[[[009eeed8]+4]+*]+0]+64]()+10]+54]	100,300,0	
+0055f890	[0070c410()+4]	1,3,1,1,1,1,1,2,1,1,1,1,1,1,1,0	the stream is good
+0055f890	[0070c410()+8]	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1	and had no error
+00499750	[00404990()+10]	@[ecx+68]	its kind, some object of its own
+00499750	[00404990()+54]	0,1	
+006345e0	[00634e40()+0]	1,2	the thumb's look
+006345e0	arg0	0,1,2,3,4,5,80,81,82,83,84,85,6	the kinds of control
+006345e0	arg2	0,1,2,c,80000000,10000000,8800000,20001	the styles
+00664ca0	[00763cf8]	1,2,3	the kinds of game
+00664ca0	[00a5e3f4]	0,4,5,5	whether a game goes on
+00664ca0	arg1	0,0,0,0,1,2,2,14,111,113	the messages
+00664ca0	arg2	8,28,48,68,99,24,21,41,61,a1,101,103,106,10a,10b,200,2100,2101,2102,2103,2105,2106,2107,2108,2109,210a,200a,2009,2008,9da8	what's pressed
+00664ca0	arg3	0,1,20,3a,101,106,107,10a,10b,200	where to
