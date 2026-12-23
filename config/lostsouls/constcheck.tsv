@@ -9,6 +9,10 @@
 00427530	told:+34<20000	read: x - 1 <= 0, there x <= 1
 00427770	bits:+124&ffff0000	read: an end or an inline test that the original has twice, ours once
 00427f80	told:+34<200	read: x - 1 <= 0, there x <= 1
+00428830	bits:+98&38	read by calls: the test of a vehicle to recycle in line twice there, joined in ours
+00428830	told:+98=18	read by calls: the test of a vehicle to recycle in line twice there, joined in ours
+00428830	told:+98=20	read by calls: the test of a vehicle to recycle in line twice there, joined in ours
+00428830	told:+98=28	read by calls: the test of a vehicle to recycle in line twice there, joined in ours
 00429280	bits:008fda80&f	read by wr4: whole, beside the original
 00429280	told:+7c<19	read by wr4: whole, beside the original
 00429280	told:+7c<6	read by wr4: whole, beside the original
@@ -39,11 +43,14 @@
 00490940	told:0078d25c<50	read: the same test; the register's value is followed wrongly past a loop or a jump
 00490940	told:0078d268<50	read: the same test; the register's value is followed wrongly past a loop or a jump
 00490940	told:0078d268<70	read: the same test; the register's value is followed wrongly past a loop or a jump
+004a8590	bits:+24&fffffe00	read by calls: whole, beside the original
+004a8590	told:+98=18	read by calls: whole, beside the original
 004a8be0	bits:+4&1000	read: an end or an inline test that the original has twice, ours once
 004a8be0	bits:+4&20000	read: an end or an inline test that the original has twice, ours once
 004a9f20	bits:+158&f0000	read: an end or an inline test that the original has twice, ours once
 004ad940	bits:+158&f0000	read: an end or an inline test that the original has twice, ours once
 004adf70	told:+98=3	read: kind != 3, once more there; the same source
+004b21e0	told:+158<800000	read by calls: an angle with its low bits cleared against 0x80, there shifted by 4 against 8
 004ba560	bits:+18&1	equivcheck agrees, every block run
 004bae60	told:?=524150	equivcheck agrees, every block run
 004d6aa0	told:0077ade0<6	equivcheck agrees, every block run
@@ -70,6 +77,7 @@
 00530a10	told:+f8=32	equivcheck agrees, every block run
 00530a10	told:+f8=33	equivcheck agrees, every block run
 00530a10	told:+f8=34	equivcheck agrees, every block run
+0053a1f0	told:+98=10	read by calls: the kind of ground after a shift there (1, 2), masked in ours
 00550ae0	told:+98=20	read: an end or an inline test that the original has twice, ours once
 00550ae0	told:+98=28	read: an end or an inline test that the original has twice, ours once
 00551be0	told:+100=1d	read: a switch counted down from 0x1b, all three cases there
@@ -102,6 +110,7 @@
 0066ee90	bits:+44&fff0000	equivcheck agrees, every block run
 0066f130	bits:+44&fff0000	equivcheck agrees, every block run
 006874d0	field:+30	equivcheck agrees, every block run
+00688280	field:+34	read by calls: the channel by a pointer in ours, by its place in the array there
 006a39d0	global:00989680	read: only 10,000,000, a number that looks like an address
 006b5600	told:00a6186c<2	equivcheck agrees, every block run
 006be910	bits:00a89a44&100000	equivcheck agrees, every block run
