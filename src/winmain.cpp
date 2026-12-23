@@ -345,7 +345,8 @@ extern "C" int FUN_0040ae50()
     {
         LSType_00715ff0 wide;
         Type_006fe590 bytes;
-        name.ref(FUN_00695bd0(&wide)->LS_00717cd0(&bytes));
+        FUN_00695bd0(&wide)->LS_00717cd0(&bytes);
+        name.ref(&bytes);
         bytes.destroy();
         wide.release();
     }

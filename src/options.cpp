@@ -294,7 +294,7 @@ extern "C" void __stdcall FUN_00404960(Type_00759ea8 *options)
     options->field_68 = DAT_00a3e46c & 3;
     for (int i = 0; i < 210; i++) {
         options->field_ac[i].field_0 = 1;
-        if (!DAT_0075eb70[i].field_4) {
+        if (!DAT_0075eb70[i].field_0) {
             options->field_ac[i].field_4 = DAT_007422a8[i].field_c;
             options->field_ac[i].field_8 = DAT_007422a8[i].field_10;
         } else {
@@ -1116,7 +1116,7 @@ extern "C" int __stdcall FUN_00405520(Class_0073b1bc *window, unsigned message, 
         if (DAT_00745420 == 3)
             page = 2;
         if (((Class_0073b520 *)window->outermost()->FUN_0062a140(0x4ee))->field_90 == page)
-            FUN_00408ca0(window, DAT_00759ea8, id & 0xff);
+            FUN_00408ca0(window, DAT_00759ea8, param & 0xff);
         break;
     }
     case WM_TIMER:
@@ -1276,7 +1276,8 @@ extern "C" void __stdcall FUN_00408150(Class_0073b1bc *page, Class_0072b680 *sch
             look_up_text(&title, key.chars());
             box->field_6c->add_last(title.chars());
             Type_006fe590 part;
-            file.ref(file.FUN_006ff3b0(&part, start, file.FUN_006ff540('.', -1) - start));
+            Type_006fe590 *found = &files.field_4[i];
+            file.ref(found->FUN_006ff3b0(&part, start, found->FUN_006ff540('.', -1) - start));
             part.release();
             Type_006fe590 scheme;
             scheme.copy(&file);
