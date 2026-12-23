@@ -1449,3 +1449,4 @@
 00561980	0047ac70>out arg2	0,1,ffffffff	written before it's read
 00561980	0047ac70>out arg3	0,1,ffffffff	the same
 00561980	0047ac70>out arg4	0,1,ffffffff	the same
+00585370	run	526200	a reference let go: the original's where ours has it inline
