@@ -1,4 +1,5 @@
 # What tools/callcheck.py finds and is right: address, callee, why (docs/HOOK.md, "Whom they call")
+# (Calls only, not what is passed: 006875f0 and 00688280, read by wr4 and mvveh as the same, passed Unlock other pointers.)
 00404f40	00715ff0	a text's assignment in line there at one of two places, where it can't be null
 00409a90	0040a630	an array that nothing uses isn't made in ours; the registry's keys closed in line; 005e5620 only gives a global's address
 00409a90	005e5620	an array that nothing uses isn't made in ours; the registry's keys closed in line; 005e5620 only gives a global's address

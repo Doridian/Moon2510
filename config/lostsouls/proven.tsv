@@ -180,7 +180,8 @@
 006788a0	FUN_00665b70	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 00678e70	FUN_00665ed0	read by mvunit	whole, beside the original
 006845d0	FUN_0066ef40	read by wr4	whole, beside the original
-006875f0	FUN_00672580	read by wr4	whole, beside the original
+006875f0	FUN_00672580	read by calls	whole, beside the original, after mending; wr4's reading (22 Dec, whole) and mvveh's had missed that Unlock gets the places past what was written
+00688280	FUN_006732b0	read by calls	whole, beside the original, after mending; mvveh's reading had missed that Unlock gets the places past what was written
 00688600	FUN_00673630	read by calls	whole, beside the original
 0068e370	FUN_0067a810	hand-check	video: 72 of 83 blocks, 600 runs the same
 0068f220	FUN_0067b780	hand-check	video: 73 of 85 blocks, 600 runs the same
