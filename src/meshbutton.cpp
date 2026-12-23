@@ -9,15 +9,16 @@
 #include "names.h"
 #include "renderer.h"
 
-// The scene's: its light (a direction or a place, by three numbers of 0 to
-// 255), a button's nine meshes drawn at a place on the screen, and one more
-// by what turns and moves it: whether the mouse is on it; the last ends it
-extern "C" void __stdcall FUN_005d6380(int colour, int ambient, float x, float y, float z);
-extern "C" void __stdcall FUN_005d6480(Class_0073ae94 **meshes, const RECT *place, float a,
-                                       float distance, float e, float x, float y, float z,
-                                       float b, float c, int colour);
-extern "C" int __stdcall FUN_005d6d60(Class_0073ae94 *mesh, float a, float b, float c, float d,
-                                      float e, float f);
+// The scene's (src/meshpicture.cpp): its light, everywhere and the sun's, with
+// the sun's direction; a design's nine meshes drawn at a place on the screen,
+// and one more from there, turned and moved: whether the mouse is on it; the
+// last ends it
+extern "C" void __stdcall FUN_005d6380(unsigned ambient, unsigned sun, float x, float y, float z);
+extern "C" int __stdcall FUN_005d6480(Class_0073ae94 **meshes, const RECT *place, float distance,
+                                      float angle, float slope, float x, float y, float z,
+                                      float right, float down, int image);
+extern "C" int __stdcall FUN_005d6d60(Class_0073ae94 *mesh, float turn, float lean, float roll,
+                                      float x, float y, float z);
 extern "C" void __stdcall FUN_005d6f30(const RECT *place);
 
 extern "C" int DAT_00751230;

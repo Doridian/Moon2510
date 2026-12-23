@@ -812,7 +812,8 @@ struct Type_00677620 {
     int FUN_006776f0(Class_0073ae70 *texture);      // its picture put on it: 0 once it's over
     int FUN_00677800(const char *file); // a file opened
     int FUN_00678720(int on);           // run, or stopped
-    int FUN_006787b0(int a);
+    float FUN_00678770();               // where in it it is, 0 to 1,
+    int FUN_006787b0(float at);         // and put there
     void FUN_00678800();                // all it holds let go of
 
     int field_0;
