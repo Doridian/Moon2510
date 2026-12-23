@@ -544,7 +544,7 @@ skirmish is one of the effects among the trees (`FUN_005c52e0`), only drawn.
 | savelc | 2409 | the same, before and after |
 | battle, battle2 | | not yet: see below |
 
-The first five are the same with `--bits 64`.
+The first five are the same with `--bits 64`, and so is the recording below.
 
 `tools/port_replay.py --recording DIR` plays a person's game
 (tools/recording.py) from its saved game on. The one of 98 minutes, 117,955
