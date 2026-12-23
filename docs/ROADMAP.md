@@ -285,7 +285,8 @@ of its time did), when, and how it checks that the players agree.
 
 - [ ] Phase 3: find the seam. The game's network messages, the
       command stream, and the sync check, decompiled and documented
-      (docs/NETPLAY.md). DirectPlay's side stubbed.
+      (docs/NETPLAY.md: done from Lost Souls, whose original turns out to
+      have no sync check). DirectPlay's side stubbed.
 - [ ] Phase 6: **a modern connector** behind that seam. Deterministic
       lockstep over a pluggable transport: first a direct UDP or WebRTC
       session (libdatachannel is a candidate), with a lobby or invite codes; desyncs detected

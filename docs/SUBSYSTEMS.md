@@ -122,6 +122,8 @@ kind of game uses. What the game's side asks, and src/network.h declares:
   whole state (0x6529e0) every 5 seconds and when something changed. A guest
   takes the host as lost after 45 seconds of silence.
 
+docs/NETPLAY.md has the messages in full, and the turns of a game.
+
 ### Files and the `.wd` archives
 
 The file and stream layer runs from 0x6eed30 to 0x6f8570:

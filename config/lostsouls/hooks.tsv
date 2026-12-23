@@ -84,6 +84,7 @@
 00409480	FUN_00409260	equiv	agrees: 250 runs, 100%
 00409550	FUN_00409330	equiv	agrees: 841 runs, 95%
 00409790	Class_0072b6a0::FUN_006c5cd0	equiv	registers and order; agrees: 823 runs, 90%
+00409a90	WinMain	equiv	start-check: called once; a skirmish of 400 ticks the same as without it, the menu shown, left by Exit
 0040a660	Class_0072b6c4::FUN_0040a520	match
 0040a6b0	FUN_0040a570	match
 0040a6d0	FUN_0040a590	match
@@ -94,7 +95,9 @@
 0040a7d0	FUN_0040a690	equiv	agrees: 220 runs, 100%
 0040a800	FUN_0040a6c0	match
 0040a830	FUN_0040a6f0	equiv	agrees: 220 runs, 100%
+0040a8d0	CreateMainWindow	equiv	start-check: called once; a skirmish of 400 ticks the same as without it, the menu shown, left by Exit
 0040ab20	FUN_0040a950	match
+0040ab60	FUN_0040a980	equiv	start-check: called once; a skirmish of 400 ticks the same as without it, the menu shown, left by Exit
 0040b320	FUN_0040b030	match
 0040b350	FUN_0040b060	match
 0040b3b0	WindowProc	equiv	agrees: 876 runs, 100%
@@ -105,6 +108,7 @@
 0040b7a0	FUN_0040b4e0	match
 0040b7e0	FUN_0040b520	match
 0040b7f0	FUN_0040b530	match
+0040b890	FUN_0040b650	match
 0040bd70	FUN_0040baa0	match
 0040bdb0	FUN_0040bae0	match
 0040be20	Class_0073d150::FUN_0040bb50	match
@@ -6733,6 +6737,7 @@
 0070aa60	FUN_006f3060	fix	the clock: the performance counter, not rdtsc (src/clock.cpp)
 0070aa70	FUN_006f3070	fix	the clock's rate exactly, not a calibration whose use wraps at a 4.295 GHz TSC
 0070aca0	FUN_006f32e0	match
+0070acf0	Type_006f3310::LS_0070acf0	match
 0070b6a0	Class_0073d078::FUN_006f3db0	match
 0070b6c0	Class_0073d078::FUN_006f3dd0	match
 0070b6f0	Class_0073d078::FUN_006f3e00	match
