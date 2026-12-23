@@ -273,6 +273,22 @@ def what_it_stores(original: Original, address: int, at_exit: int | None, ours: 
 
 # --- the tables --------------------------------------------------------------------
 
+def static_members() -> set[str]:
+    """The functions src/ declares static in a class. One can fill a slot, whose
+    caller gives it an object first: VC6 leaves that in a register."""
+    found: set[str] = set()
+    for f in sorted((game.ROOT / "src").iterdir()):
+        if f.suffix not in (".h", ".cpp"):
+            continue
+        within = ""
+        for line in f.read_text().splitlines():
+            if m := re.match(r"(?:class|struct) (?:__declspec\(\w+\) )?(\w+)", line):
+                within = m[1]
+            elif within and (m := re.match(r"\s+static [^=(]*?\b(\w+)\(", line)):
+                found.add(f"{within}::{m[1]}")
+    return found
+
+
 class Linker:
     def __init__(self, cxx: str, bits: int, objects: Path, sizes: dict[str, int], defined: list[str],
                  fastcall: set[str], pointers: set[str], numbers: set[str]) -> None:
@@ -282,6 +298,9 @@ class Linker:
         self.original = Original()
         self.word = ".long" if bits == 32 else ".quad"
         self.size = bits // 8
+        self.statics = static_members()
+        self.tables = {name for f in (game.ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")    # by their addresses
+                       for name in re.findall(r'^extern "C" const Vftable (\w+);', f.read_text(), re.M)}
         self.fastcall = fastcall        # C names whose first argument is an object, as a member's is
         self.numbers = numbers          # and those that hold no address
         self.pointers = pointers        # globals src/ declares as pointers
@@ -324,7 +343,8 @@ class Linker:
 
     def takes_object(self, symbol: str) -> bool:
         """Whether a function's first argument is the object it's called on."""
-        return self.member(symbol) or bare(self.plain.get(symbol, symbol)) in self.fastcall
+        name = bare(self.plain.get(symbol, symbol))
+        return name in self.fastcall or self.member(symbol) and name not in self.statics
 
     def function(self, address: int, member: bool, say: str | None = None) -> str:
         """Our function at an address, for a caller that gives an object
@@ -366,7 +386,7 @@ class Linker:
                     self.stubs[symbol] = name
                 continue
             address = self.original.place(short)
-            if short.endswith("::vftable") and address is not None:
+            if address is not None and (short.endswith("::vftable") or short in self.tables):
                 self.vtables[symbol] = address
             elif short.endswith("::vftable"):
                 self.vtables[symbol] = 0
@@ -380,7 +400,8 @@ class Linker:
                     self.stubs[symbol] = name
             elif self.original.is_code(address):
                 if address in self.ours:
-                    self.aliases[symbol] = self.function(address, self.member(symbol) or short in self.fastcall)
+                    self.plain.setdefault(symbol, name)
+                    self.aliases[symbol] = self.function(address, self.takes_object(symbol))
                 else:
                     self.stubs[symbol] = f"{name} ({address:08x})"
             elif address >= self.original.exe.code_end:
@@ -391,8 +412,10 @@ class Linker:
     # --- writing them
 
     def section(self, name: str, kind: str = "aw") -> str:
-        return f'.section .{"bss" if kind == "bss" else "data" if kind == "aw" else "text"}.{name},' + (
-            '"aw",@nobits' if kind == "bss" else '"aw",@progbits' if kind == "aw" else '"ax",@progbits')
+        """kind: aw data, bss, a constants (the vtables: the original's are read-only too), ax code."""
+        of = {"aw": "data", "bss": "bss", "a": "rodata", "ax": "text"}[kind]
+        flags = '"aw",@nobits' if kind == "bss" else f'"{kind}",@progbits'
+        return f".section .{of}.{name},{flags}"
 
     def write_vtables(self) -> None:
         lines: list[str] = []
@@ -404,11 +427,11 @@ class Linker:
                 if not address:
                     stub = f"moon_no_{symbol}"
                     self.stubs[stub] = f"a slot of {demangled([symbol])[symbol]}, which has no address here"
-                    lines += [self.section(symbol), ".balign 8", f".globl {symbol}", f"{symbol}:"]
+                    lines += [self.section(symbol, "a"), ".balign 8", f".globl {symbol}", f"{symbol}:"]
                     lines += [f"{self.word} {stub}"] * 400
                     continue
                 slots = self.original.table(address)
-                lines += [self.section(symbol), ".balign 8", f".globl {symbol}"]
+                lines += [self.section(symbol, "a"), ".balign 8", f".globl {symbol}"]
                 head = [f"{self.word} 0, 0"] if symbol.startswith("_ZTV") else []
                 lines += [f"{symbol}:", *head]
                 lines += [f"{self.word} {self.function(a, True, f'slot {i} of {address:08x}: {a:08x}')}"
