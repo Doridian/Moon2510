@@ -112,14 +112,14 @@ extern "C" void __stdcall FUN_004639f0(const char *directory, const char *name,
     path.init();
     Type_006fe590 file;
     file.init();
-    LSType_00715ff0 title;
-    title.init();
     Type_006fe590 bare;
     bare.init();
-    LSType_00715ff0 description;
-    description.init();
     Type_006fe590 key;
     key.init();
+    LSType_00715ff0 title;
+    title.init();
+    LSType_00715ff0 description;
+    description.init();
     struct Text19 { char text[19]; };
     struct Text12 { char text[12]; };
     Text19 scripts = *(const Text19 *)DAT_007454a0;
@@ -134,10 +134,10 @@ extern "C" void __stdcall FUN_004639f0(const char *directory, const char *name,
     path.append(DAT_007454b4);
     int search = DAT_00759f58.FUN_006fcd00(path.field_0->field_c, &file);
     if (search < 0) {
-        key.destroy();
         description.destroy();
-        bare.destroy();
         title.destroy();
+        key.destroy();
+        bare.destroy();
         file.destroy();
         path.destroy();
         return;
@@ -201,10 +201,10 @@ extern "C" void __stdcall FUN_004639f0(const char *directory, const char *name,
     } while (!DAT_00759f58.FUN_006fd0b0(search, &file));
     DAT_00759f58.FUN_006fd2d0(search);
     empty_array(DAT_007679d8);
-    key.destroy();
     description.destroy();
-    bare.destroy();
     title.destroy();
+    key.destroy();
+    bare.destroy();
     file.destroy();
     path.destroy();
 }

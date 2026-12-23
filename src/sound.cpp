@@ -654,7 +654,8 @@ extern "C" int __stdcall FUN_006724d0(int owner, Sound *sound, int left, int rig
 }
 
 // Two channels' samples into two pieces of a buffer, from one or from two
-static __forceinline const short *put_mono(const short *from, short *to, DWORD size)
+// (where it's put is left past the end: it's what the buffers' Unlock gets then)
+static __forceinline const short *put_mono(const short *from, short *&to, DWORD size)
 {
     for (unsigned i = 0; i < size / 4; i++) {
         to[0] = *from;
@@ -664,7 +665,7 @@ static __forceinline const short *put_mono(const short *from, short *to, DWORD s
     return from;
 }
 
-static __forceinline const short *put_stereo(const short *from, short *to, DWORD size)
+static __forceinline const short *put_stereo(const short *from, short *&to, DWORD size)
 {
     for (unsigned i = 0; i < size / 4; i++) {
         to[0] = from[0];

@@ -176,9 +176,10 @@ void Class_00730a1c::FUN_0046ef20()
     else
         field_15c = DAT_007455a4[3];
     int count = field_12c.field_8;
+    // (Lost Souls multiplies by the reciprocal first: cut to whole numbers, the order could show)
     for (int i = 0; i < count; i++) {
-        field_12c.field_4[i].field_20 = (int)(field_15c / old * field_12c.field_4[i].field_20);
-        field_12c.field_4[i].field_24 = (int)(field_15c / old * field_12c.field_4[i].field_24);
+        field_12c.field_4[i].field_20 = (int)(field_12c.field_4[i].field_20 * (1.0f / old) * field_15c);
+        field_12c.field_4[i].field_24 = (int)(field_12c.field_4[i].field_24 * (1.0f / old) * field_15c);
     }
     if (field_140 != -1) {
         field_160 = 0;

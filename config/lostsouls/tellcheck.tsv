@@ -4,7 +4,7 @@
 00439e60	slot	[0x14]	the references are let go of inline, by a function in ours
 00439e60	slot	[0xc]	the references are let go of inline, by a function in ours
 0043a020	lost	0043bea0	the elements' destructor, inline in ours
-00455a70	shift	00735e80()>>8	the low 16 bits after it: the same, taken as the two bytes
+00455a70	shift	00735e80()>>8	only 16 bits of it are kept, where signed or not is the same
 00457210	shift	+0x6c>>1	the bit 1 of a byte, masked after it
 00472200	lost	00476a70	the element's assignment, inline in ours
 00482920	lost	00496e10	the list's walk, inline in ours
@@ -18,6 +18,7 @@
 004cb520	slot	[0xc]	the references are let go of by a function in the original, inline in ours
 004d28d0	lost	004d2b70	the elements' destructor, inline in ours
 004d28d0	slot	[0x4]	two calls through the vtable are direct in ours, to the same functions
+004db5d0	slot	[0x0]	two windows let go of inline at its end, by the function for it in ours
 004e0350	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
 004ec480	lost	00497830	an array's SetSize, inline in ours
 004ec890	lost	00497830	an array's SetSize, inline in ours
@@ -39,7 +40,7 @@
 00581020	slot	[0x0]	an object let go of inline in ours, by a function in the original
 00583a90	slot	[0x14]	the references are let go of inline, by a function in ours
 00583a90	slot	[0xc]	the references are let go of inline, by a function in ours
-006259e0	slot	[0x8]	the array's elements let go of inline in the original, in ours by array_set_size_step's own
+006259e0	slot	[0x8]	two textures let go of inline where the array shrinks, by the function for it in ours
 00635460	slot	[0xc4]	0x635430 inline, ours calls it
 006357d0	lost	00497830	an array's SetSize, inline in ours
 00638770	lost	006385c0	ours calls 0x638900, which the original has inline
