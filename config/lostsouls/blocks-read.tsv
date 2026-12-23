@@ -91,6 +91,7 @@
 0053feb0	Type_005381f0::FUN_0053f690	e80ff892e71278f9	122,15d-179,29e-2ac,2c2-2e2|128,167-183,19a,1b4-1d0,1e0-1fc,321-32e,345,35f-37b	rc	the same, read whole
 00540220	Type_005381f0::FUN_0053f9f0	092e79ee5c31b30b	6f7-70e|123,13d-15a,16b-188,290,2aa-2c6,2da-2fa,440,45a-478,488-4a4,5ad,5c7-5e3,5f7-614,733,74d-76b,77b-797,8a0,8ba-8d8,8e8-904,a48,a66,a80-a9c,ab0-acd,c6e,c88-ca4,cb4-cd0	rc	the same
 005409d0	Type_005381f0::FUN_0053ff90	77a0d37195eea209	120>137|120>137	rc	the same
+00540c00	Type_005381f0::FUN_005401a0	bba3dd55b82fc314	552|59c	rc	the same; the block isn't reachable: a tunnel's order asked whether it's a bridge's. A run may say pointed (call 4): the word past the tile's three is a neighbouring local; 00429280 is handed three words
 00541470	Type_005381f0::FUN_00540ac0	302fda36faf4ff53	159-177,18e,1ac-1ca,1da-1f8|148-166,17d,19b-1b9,1c9-1e7,6e>b0,b0>c1	rc	the same
 00541680	Type_005381f0::FUN_00540cf0	bf1eb8490bdba36e	e5,13c-13f,16f-18d|ed-109	rc	the same
 00541890	Type_005381f0::FUN_00540f60	f8241ba518e145e6	140-155,1bf-1e3,2f5-309,320,3ef-405,415,458-46e|147-15f,1c6-1f6,206,2ed-301,3e8-406,41d,467-483	rc	the same
@@ -118,6 +119,7 @@
 0054bb90	FUN_0054ba20	7039989f67bd6991	1d9|1d5	rc	the same
 0054e320	Class_007377f4::FUN_0054e490	6d61098e7f48c905	149,150>186|22b,232>268	rc	the same
 0054f050	Class_00737dc0::FUN_0054f220	84eab52fa5679b7c	92,10f-1d1|92,10c-1ce	rc	the same
+0054f310	Class_00737dc0::FUN_0054f500	447b2d322d7b335c	96>ea,cd>e1,10e>1db,142>156,173>1de,284>298|d3>12d,10b>124,14e>21d,17d>196,1b3>220,2c2>2db	rc	the same: a list's size set; ours has the array's destructor inline and so its vtable stored where the original is about to call 0043b2e0, which stores the same first
 0054fc10	Class_00737df8::FUN_0054fdb0	3e0f38b0131595ca	82-a0|82-a0	rc	the same
 00551be0	LSClass_00754f10::LS_00551be0	fc4896ecaa1921c0	1f2,1fd-22b,326-368|128-157,23e,249-267	rc	the same, read whole
 00552090	LSClass_00754f10::LS_00552090	1206cf5d0ff85404	bf>eb|-	rc	the same
@@ -127,6 +129,7 @@
 00553c60	Class_0073832c::FUN_00550920	0cf3e75c222aa55f	46,430|46,466	rc	the same
 00554810	FUN_00551530	9a5bbbdfd9a4ec66	3a8-3b4,3d9,46f,52f,559,684,712-731,7e7-821|3ea-3f6,435,47a,4ff,585,6ff,71a,784-7d4,8a4-8bb,8e3	rc	the same, read whole
 00555040	FUN_00551cf0	48d7df1bf0cf8079	152-175,8f>aa,aa>c8,1a7>1cd,1cd>1eb|153-176,90>ab,ab>c9,1a8>1ce,1ce>1ec	rc	the same
+00555260	FUN_00551ec0	c0f8f832de1ce279	161>1bc,204>241,241>25f,25f>27d,269>27d|158>195,195>1b3,1b3>1d1,1bd>1d1,1e7>242	rc	the same: the ways left are strings let go of that are there or not
 005554f0	FUN_00552210	90a54b0039015b17	3e,64>b6|3f,65>b7	rc	the same
 005555b0	FUN_005522d0	65356a25e6cd34c8	1b8,1d2,11f>1e7,15b>1e7,1ad>1e7,1c7>1e7,26f>28a,302>31d,360>38a,3c6>3e4|1c6,1e0,0>95,12d>1f5,169>1f5,1bb>1f5,1d5>1f5,27f>29a,316>331,374>39e,3da>3f8	rc	the same
 00555a10	FUN_005526f0	ad942ddfb1a1d243	3cc,435,676,289>2a4,773>799|3d6,445,690,293>2ae,3ee>405,45d>474,5ae>5d6,790>7bd	rc	the same
