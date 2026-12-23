@@ -61,8 +61,17 @@ extern "C" int _memicmp(const void *a, const void *b, size_t size);
 extern "C" int _snprintf(char *text, size_t size, const char *format, ...);
 extern "C" int _vsnprintf(char *text, size_t size, const char *format, va_list arguments);
 
+// The simulation relies on what these two give (port/runtime/crt.cpp)
+extern "C" int moon_rand();
+extern "C" void moon_srand(unsigned seed);
+extern "C" void moon_qsort(void *base, size_t count, size_t size,
+                           int (*compare)(const void *, const void *));
+#define rand moon_rand
+#define srand moon_srand
+#define qsort moon_qsort
+
 // Its functions over 16-bit characters. The C library's take 32-bit ones,
-// so they get names of our own (port/wide.cpp)
+// so they get names of our own (port/runtime/wide.cpp)
 extern "C" {
 size_t moon_wcslen(const wchar_t *text);
 int moon_wcscmp(const wchar_t *a, const wchar_t *b);

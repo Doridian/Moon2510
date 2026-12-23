@@ -6,6 +6,12 @@
         port/CMakeLists.txt does, into build/<game>/port/<cxx>-<bits>/.
         Fails when a file doesn't compile that port/blocked.tsv doesn't
         list, or one it lists does.
+  port.py link [--cxx g++] [--bits 32] [--again]
+        the program, build/<game>/port/<cxx>-<bits>/moon2510, from src/,
+        port/runtime/, port/platform/ and the tables tools/port_link.py
+        makes. What isn't written says its name and stops when it's called
+        (tables/stubs.txt there; tables/notes.txt has what the tables had
+        to assume). --again: only what changed is compiled.
   port.py missing [--cxx clang++] [--bits 32]
         what those objects leave undefined, by kind: functions nobody has
         written, ones written under another name (a stub that fills many
@@ -68,20 +74,35 @@ def objects(cxx: str, bits: int) -> Path:
     return OUT / f"{Path(cxx).name}-{bits}"
 
 
-def compile_all(cxx: str, bits: int) -> list[Done]:
+def sources() -> list[Path]:
+    """src/'s files, and the port's own."""
+    return [s for d in ("src", "port/runtime", "port/platform") for s in sorted((ROOT / d).glob("*.cpp"))]
+
+
+def object_of(out: Path, source: Path) -> Path:
+    return out / f"{'' if source.parent.name == 'src' else source.parent.name + '.'}{source.stem}.o"
+
+
+def compile_all(cxx: str, bits: int, again: bool = False) -> list[Done]:
+    """Every file compiled; again: but those whose object is newer than
+    everything they could include."""
     out = objects(cxx, bits)
     out.mkdir(parents=True, exist_ok=True)
+    headers = max(f.stat().st_mtime for d in ("src", "port") for f in (ROOT / d).rglob("*")
+                  if f.suffix in (".h", ".txt"))
 
     def one(source: Path) -> Done:
-        obj = out / f"{source.stem}.o"
+        obj = object_of(out, source)
+        if again and obj.exists() and obj.stat().st_mtime > max(headers, source.stat().st_mtime):
+            return Done(source, True, obj.with_suffix(".log").read_text())
         obj.unlink(missing_ok=True)
-        r = subprocess.run(["nice", "-n", "10", cxx, *flags(cxx, bits), "-O1", "-c", str(source), "-o", str(obj)],
+        r = subprocess.run(["nice", "-n", "10", cxx, *flags(cxx, bits), "-O1", "-g", "-c", str(source), "-o", str(obj)],
                            capture_output=True, text=True)
-        (out / f"{source.stem}.log").write_text(r.stderr)
+        obj.with_suffix(".log").write_text(r.stderr)
         return Done(source, r.returncode == 0, r.stderr)
 
     with ThreadPoolExecutor(16) as pool:
-        return list(pool.map(one, sorted((ROOT / "src").glob("*.cpp"))))
+        return list(pool.map(one, sources()))
 
 
 def cmd_compile(args: argparse.Namespace) -> int:
@@ -93,7 +114,7 @@ def cmd_compile(args: argparse.Namespace) -> int:
         for where, name in re.findall(r"^(\S+): warning: .*\[(-W[\w+-]+)=?\]?$", d.output, re.M):
             warnings.setdefault(name, set()).add(where)
         if d.good and d.source.name in known:
-            print(f"port: src/{d.source.name} compiles: take it out of port/blocked.tsv")
+            print(f"port: {d.source.name} compiles: take it out of port/blocked.tsv")
             bad += 1
         elif not d.good and d.source.name not in known:
             first = next((line for line in d.output.splitlines() if "error:" in line), d.output[:200])
@@ -157,8 +178,8 @@ def text_size(data: bytes) -> int | None:
 
 
 def cmd_missing(args: argparse.Namespace) -> int:
-    import fcompare
     import hook
+    import port_link
     compile_all(args.cxx, args.bits)
     out = objects(args.cxx, args.bits)
     defined: set[str] = set()
@@ -176,8 +197,8 @@ def cmd_missing(args: argparse.Namespace) -> int:
     _, imports, named = hook.original_addresses()
     # functions and data, told apart by how the objects use them: by the
     # name, and by where the address is in the executable
-    exe = fcompare.Exe()
-    base = exe.pe.OPTIONAL_HEADER.ImageBase
+    original = port_link.Original()
+    exe, base = original.exe, original.base
     ours = {address for name in demangled(sorted(defined)).values()
             if (address := hook.resolve("_" + name.split("(")[0], {}, named)) is not None}
     left_out = {address for file in blocked(args.bits)
@@ -218,7 +239,7 @@ def cmd_missing(args: argparse.Namespace) -> int:
     for symbol in kinds.get("data", []):
         address = addresses[symbol]
         size = sizes.get(symbol)
-        data = exe.pe.get_data(address - base, size or 0x1000)
+        data = original.read(address, size or 0x1000)
         text = text_size(data) if size is None else None
         words = [int.from_bytes(data[i:i + 4], "little") for i in range(0, len(data) - 3, 4)]
         if text is not None:
@@ -247,15 +268,64 @@ def cmd_missing(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_link(args: argparse.Namespace) -> int:
+    import port_link
+    done = compile_all(args.cxx, args.bits, args.again)
+    known = blocked(args.bits)
+    bad = [d for d in done if not d.good and d.source.name not in known]
+    for d in bad:
+        print("port: " + next((line for line in d.output.splitlines() if "error:" in line), d.output[:200]))
+    if bad:
+        return 1
+    out = objects(args.cxx, args.bits)
+    objs = [object_of(out, d.source) for d in done if d.good]
+    defined: set[str] = set()
+    users: dict[str, list[str]] = {}
+    source_of = {object_of(out, d.source): d.source for d in done}
+    for obj in objs:
+        for kind, name in nm(obj):
+            if kind == "U":
+                if re.fullmatch(r"(LS)?DAT_[0-9a-f]{8}|[a-z]_\w+|LONG\w*", name) and source_of[obj].parent.name == "src":
+                    users.setdefault(name, []).append(obj.stem)
+            elif kind != "w":
+                defined.add(name)
+    wanted: dict[str, list[str]] = {}
+    for name in sorted(set(users) - defined):
+        for user in users[name]:
+            wanted.setdefault(user, []).append(name)
+    sizes: dict[str, int] = {}
+    with ThreadPoolExecutor(16) as pool:
+        for found in pool.map(lambda w: sizes_of(args.cxx, args.bits, ROOT / "src" / f"{w[0]}.cpp", w[1]),
+                              wanted.items()):
+            for name, size in found.items():
+                sizes[name] = max(size, sizes.get(name, 0))
+    fastcall = {name for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")
+                for name in re.findall(r"__fastcall (\w+)\(", f.read_text())}
+    linker = port_link.Linker(args.cxx, args.bits, out, sizes, sorted(defined), fastcall)
+    program = out / "moon2510"
+    try:
+        linker.link(objs, ["-rdynamic", "-lz", "-lGL", "-lpthread", "-lm"], program)
+    except port_link.LinkError as e:
+        print(f"port: {e}")
+        return 1
+    print(f"port: {program.relative_to(ROOT)}: {len(linker.vtables)} vtables, {len(linker.globals)} globals, "
+          f"{len(linker.stubs)} names that stop")
+    for kind, texts in linker.notes.items():
+        print(f"{len(texts):6d} {kind}")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
-    for name, bits in (("compile", 64), ("missing", 32)):
+    for name, bits in (("compile", 64), ("missing", 32), ("link", 32)):
         sub = commands.add_parser(name)
-        sub.add_argument("--cxx", default="clang++")
+        sub.add_argument("--cxx", default="g++" if name == "link" else "clang++")
+        if name == "link":
+            sub.add_argument("--again", action="store_true")
         sub.add_argument("--bits", type=int, choices=(32, 64), default=bits)
     args = parser.parse_args()
-    return cmd_compile(args) if args.command == "compile" else cmd_missing(args)
+    return {"compile": cmd_compile, "missing": cmd_missing, "link": cmd_link}[args.command](args)
 
 
 if __name__ == "__main__":

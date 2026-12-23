@@ -1,0 +1,29 @@
+// What the port has under the game's code beside the platform layer
+// (docs/PORT.md): the start, the original's data, VC6's C runtime.
+#ifndef MOON_RUNTIME_H
+#define MOON_RUNTIME_H
+
+#include <stdint.h>
+
+// Where the player's install is: the directory LostSouls.exe was read from
+extern const char *moon_install;
+
+// Says that something the port hasn't got was called, and by whom, and stops.
+// The stubs tools/port_link.py makes call it.
+extern "C" [[noreturn]] void moon_missing(const char *name);
+
+// The original's globals filled from the player's executable, once its sha1
+// is the known one's; or a message and 0
+int moon_load_data(const char *directory);
+
+// The functions the original's C runtime calls before WinMain
+void moon_run_starts();
+
+// The FPU as Windows starts each thread with it: 53 bits, nearest. Every
+// thread that runs the game's code calls it first.
+void moon_start_fpu();
+
+// The hash of a block, as 40 digits and an end
+void moon_sha1(const void *data, size_t size, char *digits);
+
+#endif

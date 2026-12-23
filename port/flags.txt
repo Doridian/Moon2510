@@ -9,6 +9,12 @@
 -fno-delete-null-pointer-checks
 -ffp-contract=off
 gnu: -fno-lifetime-dse
+# A slot is called through the table the object has: the compiler's idea of
+# its class leaves out the overrides (docs/PORT.md, "Vtables")
+gnu: -fno-devirtualize
+# The linker drops what nothing reaches
+-ffunction-sections
+-fdata-sections
 -fno-exceptions
 -fno-rtti
 # No pointer is cut to an int in silence: gcc refuses the cast itself
