@@ -1,5 +1,6 @@
 # Values some cells are to have when tools/equivcheck.py runs a function (docs/HOOK.md).
 # Columns: address	cell	values (hex, by commas)	note
+0044cd90	run	0044d560	the point's constructor, inlined in ours: by its own code, or what it is given is not in the arguments
 00552d20	arg0	3,4	a place inside the edges
 00552d20	arg1	3,4	a place inside the edges
 00552d20	arg2	0,1	the layer
