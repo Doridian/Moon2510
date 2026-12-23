@@ -1197,6 +1197,7 @@
 004666a0	FUN_00464d10	match
 004666d0	FUN_00464d40	match
 00466700	FUN_00464d70	match
+00466730	FUN_00464da0	equiv	agrees: 1250 runs, 100%
 00466e90	FUN_00465550	match
 00466ed0	FUN_004655d0	equiv	the same work in other instructions (only there: cmp 0x10; cmp 0x40; only ours: ld 32:[0] x2; ref <DAT_00788c20>; ref <DAT_00788c30>); agrees: 346 runs, 100%
 00467160	FUN_00465870	match
@@ -1207,12 +1208,14 @@
 00467630	FUN_00465d30	equiv	the same work in other instructions (only there: call <FUN_00717570>; only ours: call <FUN_00716a40>); agrees: 281 runs, 100%
 00467750	FUN_00465e80	equiv	the same work in other instructions (only there: call <FUN_00735d24>; only ours: and 0x0); agrees: 301 runs, 100%
 00467960	FUN_00466090	equiv	the same work in other instructions (only there: none; only ours: call <FUN_0070c410>; push 0x4); agrees: 893 runs, 95%
+00467b20	FUN_00466270	equiv	agrees, part: 1901 runs, 75%
 004682b0	FUN_00466ae0	match
 004682f0	FUN_00466b20	match
 00468340	FUN_00466bc0	equiv	registers and order; agrees: 849 runs, 100%
 004684a0	FUN_00466cf0	match
 004684e0	FUN_00466d30	equiv	registers and order; agrees: 260 runs, 100%
 004685c0	LS_004685c0	equiv	the file stream is 0x40 bytes there, 0x38 in ours; the same calls and stores; agrees: 236 runs, 100%
+00468650	FUN_00466e10	equiv	agrees: 1685 runs, 95%
 00468ab0	FUN_004672a0	match
 00468b70	FUN_00467360	equiv	the same work in other instructions (only there: cmp 0x4; only ours: add 0x4; cmp 0x0; ld 32:[0]; ref <DAT_00788c20>; ref <DAT_00788c30>); agrees: 576 runs, 100%
 00468ce0	FUN_004674a0	equiv	the same work in other instructions (only there: none; only ours: mov 0x66666667; sar 0x3; shr 0x1f); agrees: 293 runs, 100%
