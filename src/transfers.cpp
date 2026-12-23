@@ -105,16 +105,20 @@ extern "C" int __stdcall FUN_006970f0(Class_0073d08c *file, int player);
 // A file, by its id, sent to a player, by its index: the transfer's number
 extern "C" int __stdcall FUN_00697020(const GUID *id, int player)
 {
+    Type_006fe590 name;
+    Type_006fe590 path;
+    int made = 0;                   // which of the two there are
     Class_0073d08c *file = (Class_0073d08c *)FUN_006f32e0(0x38);
     if (file) {
-        Type_006fe590 name;
-        Type_006fe590 path;
         DAT_00759f58.FUN_006f7a70(&name, id);
+        made = 3;
         file = file->FUN_006f4bf0(FUN_006f5fb0(&path, name.field_0->field_c)->field_0->field_c,
                                   MODE_READ, 0, -1);
-        path.destroy();
-        name.destroy();
     }
+    if (made & 2)
+        path.destroy();
+    if (made & 1)
+        name.destroy();
     if (!file)
         return -1;
     return FUN_006970f0(file, player);

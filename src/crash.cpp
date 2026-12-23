@@ -9,8 +9,6 @@
 #include "string.h"
 #include "index.h"
 
-#pragma function(strcmp)            // the CRT's, called
-
 struct Type_006f3310 {
     Type_006f3310 *FUN_006f3310(int a); // the constructor: Windows is to tell it
     void LS_0070acf0();                 // the destructor (src/setup.cpp)
@@ -133,7 +131,7 @@ extern "C" void __stdcall FUN_006f3550(const void *address, HMODULE module)
 {
     char path[260];
     GetModuleFileNameA(module, path, sizeof path);
-    if (strcmp(path, DAT_00a66ff4)) {
+    if (_stricmp(path, DAT_00a66ff4)) {
         strcpy(DAT_00a66ff4, path);
         FUN_006f3900(DAT_007570b0, DAT_00a66ff4);
     }
@@ -194,7 +192,7 @@ extern "C" void __stdcall FUN_006f3730(DWORD offset)
     }
     if (found) {
         const char *name = (const char *)((const IMAGE_AUX_SYMBOL *)(found + 1))->File.Name;
-        if (strcmp(DAT_00a66ef0, name)) {
+        if (_stricmp(DAT_00a66ef0, name)) {
             strcpy(DAT_00a66ef0, name);
             FUN_006f3900(DAT_00757100, name);
         }
@@ -233,7 +231,8 @@ extern "C" void __stdcall LS_0070b1f0(DWORD offset)
 // A line written; the first makes the file, and says when and which program
 extern "C" void __cdecl FUN_006f3900(const char *format, ...)
 {
-    char text[260] = "";
+    char text[260];
+    memset(text, 0, sizeof text);
     DWORD written;
     if (DAT_00756c04 == INVALID_HANDLE_VALUE) {
         Type_006fe590 directory;

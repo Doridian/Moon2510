@@ -3,8 +3,6 @@
 #include <windows.h>
 #include <string.h>
 
-#pragma function(strcmp)            // the CRT's, called
-
 // Who made it, by the processor's own twelve letters
 struct Vendor {
     DWORD field_0;
@@ -40,7 +38,7 @@ Type_006f2f30 *Type_006f2f30::FUN_006f2f30()
     DWORD third = 0;
 #ifndef PORT
     __asm {
-        pushad
+        pusha
         pushfd
         pop eax
         mov ebx, eax
@@ -69,7 +67,7 @@ Type_006f2f30 *Type_006f2f30::FUN_006f2f30()
         cpuid
         mov extended, edx
     done:
-        popad
+        popa
     }
 #endif
     DAT_00a66d7c.field_0 = first;
@@ -84,9 +82,9 @@ Type_006f2f30 *Type_006f2f30::FUN_006f2f30()
     DAT_00a66d9c = features & 0x10;
     DAT_00a66d98 = features & 0x800000;
     DAT_00a66da0 = features & 0x8000;
-    if (!strcmp((const char *)&DAT_00a66d7c, DAT_00756b48) && (int)DAT_00a66d8c < 0)
+    if (!_stricmp((const char *)&DAT_00a66d7c, DAT_00756b48) && (int)DAT_00a66d8c < 0)
         DAT_00a66d94 = 1;
-    if (!strcmp((const char *)&DAT_00a66d7c, DAT_00756b38))
+    if (!_stricmp((const char *)&DAT_00a66d7c, DAT_00756b38))
         FUN_006f3270();
     return this;
 }

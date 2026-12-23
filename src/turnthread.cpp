@@ -24,7 +24,7 @@ extern "C" int DAT_00a3e9d4;            // a turn's length in ticks
 extern "C" int DAT_00a3e840;            // the ticks until the next message
 extern "C" int DAT_00a3e9d0;            // and at first
 extern "C" int DAT_00a3e79c;            // how many may wait to go before one that needn't arrive isn't sent
-extern "C" DWORD DAT_00a3e7ac;          // how long one that must arrive may take
+extern "C" DWORD DAT_00a3e7ac;          // how long one that needn't arrive may wait to go
 extern "C" unsigned __int64 DAT_00a3e828;   // the others were last heard of
 extern "C" unsigned __int64 DAT_00a3e830;   // a message that must arrive was last sent
 extern "C" unsigned __int64 DAT_00a3e838;   // and any
@@ -150,7 +150,7 @@ extern "C" void __stdcall FUN_00698330(DWORD to, BYTE *message, int size, int su
     DAT_00a3e840 = DAT_00a3e9d0;
     DAT_00a3e838 = time_now();
     DAT_00a3ea00->SendEx(DAT_00a3ea14, to, sure ? 0x601 : 0x600, message, length, 0,
-                         sure ? DAT_00a3e7ac : 0, 0, 0);
+                         sure ? 0 : DAT_00a3e7ac, 0, 0);
 }
 
 // --- what's said -----------------------------------------------------------
