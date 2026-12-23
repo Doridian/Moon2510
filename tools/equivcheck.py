@@ -2209,7 +2209,9 @@ def examine(orig: Original, addr: int, name: str, status: str, obj: Path, runs: 
         elif 100 * sum(res.reached) < 90 * sum(res.total):
             res.verdict = "agrees, part"        # of its code: the rest wasn't reached
         res.found = [(k[0] or ("soft" if v[0].soft else ""), v[0], v[1],
-                      story(case, v[2], v[0])) for k, v in sorted(s.found.items())]
+                      story(case, v[2], v[0]))
+                     # only the first few are shown: what makes the verdict before the hints
+                     for k, v in sorted(s.found.items(), key=lambda kv: (bool(kv[0][0]) or kv[1][0].soft, kv[0]))]
         if settled is None:
             case.close()
     except CantRun as e:
