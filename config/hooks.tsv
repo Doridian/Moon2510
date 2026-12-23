@@ -6652,7 +6652,6 @@
 0066d960	FUN_0066d960	match
 0066dfa0	FUN_0066dfa0	match
 0068e3c0	FUN_0068e3c0	equiv	the same text and seconds; the calls equivcheck compares get a buffer that its stand-ins have changed; equivcheck: agrees, but, 96% of the blocks; match 39%
-006958c0	FUN_006958c0	equiv	read, 19% of the blocks reached: only a game started from the lobby gets past the first test; equivcheck: agrees, part, 19% of the blocks; match 58%
 00697de0	FUN_00697de0	equiv	only there: 00a619c0 DAT_00a619c0; only there: 00a619c4 DAT_00a619c4; only ours: ?_7LSClass_00751158 and more; equivcheck: agrees, part, 65% of the blocks; match 90%
 00699610	FUN_00699610	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 83%
 00699880	FUN_00699880	match
@@ -6665,8 +6664,6 @@
 0069b280	FUN_0069b280	equiv	the same; equivcheck's stand-in for SystemTimeToFileTime leaves the time's high half unset, and only that differs; equivcheck: disagrees, 100% of the blocks; match 84%
 0069b450	FUN_0069b450	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, 100% of the blocks; match 72%
 0069b640	FUN_0069b640	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, part, 62% of the blocks; match 66%
-0069be20	FUN_0069be20	equiv	read twice, but equivcheck reaches 23% of the blocks, and no game played has another machine; equivcheck: agrees, part, 23% of the blocks; match 43%
-0069c8b0	FUN_0069c8b0	equiv	the same; what differs is the size array's unset fields and the time's high half, which equivcheck's stand-in leaves unset; equivcheck: disagrees, 97% of the blocks; match 57%
 0069cff0	FUN_0069cff0	equiv	only there: 00a619c0 DAT_00a619c0; only there: 00a619c4 DAT_00a619c4; only ours: DAT_00a3e9a0; equivcheck: agrees, 100% of the blocks; match 52%
 0069d320	FUN_0069d320	equiv	the same calls, constants and addresses, in other registers and another order; equivcheck: agrees, part, 67% of the blocks; match 54%
 0069d590	FUN_0069d590	equiv	only there: 00a619c0 DAT_00a619c0; only there: 00a619c4 DAT_00a619c4; only ours: DAT_00a3e9a0; equivcheck: agrees, 100% of the blocks; match 97%
