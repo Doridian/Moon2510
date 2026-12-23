@@ -7,13 +7,17 @@ end give them again.
 
 ## In short
 
-- **`src/` compiles.** Of its 279 files, 276 compile for i386 and for x86-64,
-  with clang 23 and gcc 16 alike. Three are DirectX's own side and stay out
-  for good.
-- **It links and starts for i386**, with gcc and with clang. What isn't
-  written is a stub that says its name and stops. All that comes before
-  `WinMain` runs, then `WinMain` up to the renderer's start, over the
-  platform layer without a window. `FUN_005cf050` (0x5da360) stops it.
+- **`src/` compiles**: 302 of its 309 files. The 7 others are DirectX's own
+  side, the crash's report and the processor's features, and stay out for good
+  (`port/blocked.tsv`).
+- **A skirmish is played for i386**, built by gcc: the menus, the map loaded,
+  its scripts run, 2,429 ticks the same as the original's in every object,
+  player and random state ("The replay"). It's drawn by the original's OpenGL
+  backend, on a window of X11's. The menu's picture is the original's but for
+  the edges of its images and the turning cursor; a match's hasn't been
+  compared yet. What isn't written is a stub that says its name and stops.
+- **Not yet**: sound in that window, films, the network, JPEG pictures. A
+  32-bit SDL3 wasn't there to build with.
 - The x86-64 program links as well and crashes in the start-up functions.
 - The 32-bit build is the first to bring up: what's wrong there is the port's,
   what's wrong only in the other is 64 bits'.
@@ -76,11 +80,12 @@ changes.
 
 ## What's left out
 
-`port/blocked.tsv` is the list. `input.cpp`, `sound.cpp` and
-`trackreader.cpp` are DirectInput, DirectSound, ACM and DirectShow. They're
-replaced, not ported: docs/PLATFORM.md says at which functions. `opengl.cpp`
-and `winmain.cpp` compile, though their halves that talk to `wgl` and make the
-window go the same way.
+`port/blocked.tsv` is the list. `input.cpp`, `sound.cpp`, `trackreader.cpp`,
+`film.cpp` and `displaymode.cpp` are DirectInput, DirectSound, ACM, DirectShow
+and DirectDraw. They're replaced, not ported: docs/PLATFORM.md says at which
+functions. `crash.cpp` and `processor.cpp` have nothing to do here. `opengl.cpp`
+and `winmain.cpp` compile; the `wgl` and window calls they make are answered by
+the platform layer.
 
 Nothing else is left out, at either width. The 26 files that cut an address
 to 32 bits were done in three ways: a slot or a function that took an object
@@ -316,32 +321,29 @@ port's own bugs, and jumping out of it isn't defined.
 
 ### Scripts
 
+The scripts' i386 code is read and carried out one instruction at a time
+(`port/runtime/eco_machine.h`, called by `port/runtime/scripts.cpp`): 25
+instructions, whose memory operands are the script's variables and the
+function's frame only. No memory is made executable, and nothing of a script
+is compiled into the port.
+
 A script's cell stays 32 bits. An object in one is a handle ("Addresses in
-32-bit words"). In the port a script's function is a place in its code, not an
-address (`Type_006ce670_f`, the offset + 1), and every entry from the game goes
-through `run_script` (`src/script.h`), **which nobody has written yet**. What
-it has to do besides running the code:
+32-bit words"); a text and a variable's address are offsets from a base of
+their own. A function is a place in the code (`Type_006ce670_f`, the offset +
+1), and every entry from the game goes through `run_script` (`src/script.h`).
+Each native is called by its C++ types: a template makes the call where it's
+registered (`port/runtime/natives.h`). Anything the scripts' compiler doesn't
+make, or that leaves the code, the stack or the variables, ends that call with
+a message that names the script and the place.
 
-- give each native its arguments by its own types: `WORD_ADDRESS` for an
-  object, the script's text at that offset for a string, the variable's own
-  address for the three `ScriptHelper_Serialize` functions;
-- take an object a native returns as `ADDRESS_WORD`.
+`make eco-c-test` runs every script's every entry through it beside the
+original's code, with the same made-up natives: 190 scripts, 102,624 runs, 3.2
+million native calls, no difference; 79% of the blocks were reached. Scripts
+damaged on purpose haven't been tried.
 
-A script's native calls and texts are left unlinked for it (`field_5c`,
-`field_70`).
-
-`make eco-c` translates every script to C from the player's files. Its
-`eco_word` is still as wide as a pointer; with 32-bit cells it becomes an
-`int32_t`, texts and variables' addresses their offsets. The runtime to write
-is `eco.h`'s other side: `eco_native(index, argc, argv)`, the variables,
-the states. The registration already goes through a template that knows each
-native's full type (`src/scripttypes.h`, `#ifdef PORT`). It's where a wrapper
-that unpacks `argv` is made, for all of them at once and checked by the
-compiler. `Class_0073cf04`'s loading and calling of machine code is replaced
-under `#ifdef PORT`.
-
-The translation can't be shipped, and compiling it needs a compiler on the
-player's machine. See the first of the owner's decisions.
+The natives' numbers are the order VC6 makes them in, the last argument first.
+C++17 makes the first first, so in the port `src/scriptregister.cpp` turns each
+type's numbers round once its list is made.
 
 ### Behind the two seams
 
@@ -373,7 +375,8 @@ neither SDL nor Windows in them:
 | `error.h` | message boxes, the log |
 | `font.h` | characters as pictures of one bit a pixel, and their widths |
 
-The program is built from `port/platform/*.cpp` and one of two directories:
+The program is built from `port/platform/*.cpp` and one of three directories
+(`tools/port.py link --window`):
 
 - `headless/`, at any width, without a library: no window, events only by
   `push_event`, and as many samples made each frame as the clock has gone on.
@@ -382,6 +385,14 @@ The program is built from `port/platform/*.cpp` and one of two directories:
   that show and play nothing. Under Xvfb its window, a compatibility context,
   the keys and the mouse worked; full screen and a real sound device are
   untried.
+
+- `x11/`, with Xlib and GLX, for the 32-bit build where there's no SDL3 of that
+  width: one window, a compatibility context, the keys and the mouse. No
+  sound, and no full screen. Its settings, players and saves are in
+  `MOON_USER`.
+
+A player's first settings, which the original's own setup program leaves, are
+written at the first start (`port/runtime/main.cpp`): 1024 by 768, OpenGL.
 
 Over them come `game_input.cpp` and `game_sound.cpp`, which define the
 functions of the three files left out, and `windows_*.cpp`, the functions of
@@ -446,6 +457,45 @@ A width is the outline's, rounded, not what the hinting makes of it. The game
 keeps widths in files (`FontsCache`); the port turns that off
 (`UseFontsCache`), since they'd be wrong once another font is found.
 
+## The replay
+
+`make port-replay` plays the replay harness's games (docs/HOOK.md) with the
+native build and compares its traces with the original's, tick for tick:
+
+```
+make replay-check                       # once, with Wine: the original's traces
+make port-replay                        # skirmish, save, lc, savelc and tutorial
+make port-replay GAME=skirmish ORIGINAL=DIR SHOT=scratch/end.png
+```
+
+The program is `tools/port.py link --window x11 --harness`: the hook DLL's own
+trace and orders (`hook/`) linked in, with `port/harness/` for the rest of it.
+The linker sends the world tick's call to the probe. `E2150_TRACE`,
+`E2150_ORDERS_IN` and `E2150_SPEED` are the hook DLL's. `tools/port_replay.py`
+drives the menus as `tools/replay.py` does, on a hidden display, with
+`MOON_GO_ON=1`: it names what the program went on without, which in the
+skirmish is one of the effects among the trees (`FUN_005c52e0`), only drawn.
+
+| Game | Ticks | Against the original's trace |
+| --- | --- | --- |
+| skirmish | 2429 | the same: every object, player and random state |
+
+That's the 32-bit build by g++. What it took, besides what `src/` and the
+tables already had:
+
+- **`memcpy` over itself.** An array that loses an element copies the rest
+  down. VC6 copies upwards; here it's `memmove` (`port/include/msvc.h`).
+- **`RAND_MAX`** is 0x7fff: the table of random bytes was all zeros.
+- **Numbers that look like addresses.** The tables' generator took bytes of
+  the curves' table for an address. A global of numbers, or whose fields are
+  all shorter than four bytes, has none now.
+- **`there ? one : Type()`** makes a copy of `one` where VC6 makes none, and
+  its destructor lets go of what nobody held. `-Wdeprecated-copy-dtor` finds
+  them.
+
+`MOON_GO_ON=1` makes a function that isn't written say so once and give 0,
+instead of stopping.
+
 ## The order
 
 1. `make` the CMake build where there's a CMake, and put both widths in CI.
@@ -455,13 +505,11 @@ keeps widths in files (`FontsCache`); the port turns that off
    Lost Souls address.
 4. `port/runtime`: the C runtime's part, files, clock, threads. First run: the
    32-bit build without window or sound, loading the archives and the
-   parameters. *Begun*: it runs up to `FUN_005cf050`, the renderer's start.
-   Some 30 functions of the drawing (0x5c0f60 to 0x5efe90) come after it and
-   aren't written either.
-5. The scripts' runtime. First test: a level loaded and ticked without
-   drawing, its hashes against the original's replays.
+   parameters. *Done.*
+5. The scripts' runtime. First test: a level loaded and ticked, its hashes
+   against the original's replays. *Done* for the skirmish ("The replay").
 6. The window, the input and the original's OpenGL backend. First pictures,
-   against `make frames-check`'s.
+   against `make frames-check`'s. *Begun*: the menus and a match are drawn.
 7. 64 bits: the saves' blocks, the numbers. The same replays.
 8. Sound, films, the OpenGL 3.3 renderer, settings, packages.
 
@@ -498,6 +546,7 @@ it, no loop variable used after its loop. `tools/port.py compile` tells.
 
 ```
 make port-check      # every file of src/ compiled, both widths, against port/blocked.tsv (CXX=g++)
+make port-replay     # the replay's games by the native build, against the original's traces
 make address-check   # the handles for addresses in 32-bit words, without the game (CXX=g++)
 make port-missing    # what's missing to link, by kind; needs orig-lostsouls/ and make map
 make platform-check  # the platform layer's tests, headless and SDL3's side, without the game (CXX=g++)
