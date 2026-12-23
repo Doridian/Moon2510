@@ -14,6 +14,10 @@ struct Type_0063b4f0 {
     Type_0063b4f0() : field_0(0) {}
     Type_0063b4f0(Class_0073a9c8 *region) : field_0(region) {}
     ~Type_0063b4f0();
+#ifdef PORT
+    // `there ? one : Type_0063b4f0()` makes a copy where VC6 makes none: held
+    inline Type_0063b4f0(const Type_0063b4f0 &other);
+#endif
     void set(Class_0073a9c8 *region);
 
     Class_0073a9c8 *field_0;
@@ -162,6 +166,14 @@ inline Type_0063b4f0::~Type_0063b4f0()
     if (field_0)
         field_0->less();
 }
+
+#ifdef PORT
+inline Type_0063b4f0::Type_0063b4f0(const Type_0063b4f0 &other) : field_0(other.field_0)
+{
+    if (field_0)
+        field_0->more();
+}
+#endif
 
 __forceinline void Type_0063b4f0::set(Class_0073a9c8 *region)
 {
