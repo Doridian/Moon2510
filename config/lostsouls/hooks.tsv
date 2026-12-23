@@ -1611,7 +1611,6 @@
 00482000	FUN_004812f0	equiv	the same work in other instructions; agrees: 247 runs, 100%
 00482070	Class_00730f90::FUN_00481360	equiv	registers and order; agrees: 291 runs, 100%
 004821c0	Class_00730f90::FUN_004814b0	match
-00482200	Class_00730f90::FUN_004814f0	equiv	agrees, part: 1336 of 1480 runs, 71%
 00482640	FUN_00481960	match
 00482680	FUN_004819a0	match
 00482700	Class_00730f90::FUN_00481a20	equiv	the same work, its instructions, registers or order otherwise; agrees, part: 305 of 391 runs, 61%
@@ -2034,7 +2033,6 @@
 0049d040	Class_00732114::FUN_0049bc90	equiv	registers and order; agrees: 262 runs, 100%
 0049d120	Class_00730aec::FUN_004777a0	match
 0049d150	Class_00732114::FUN_0049bda0	equiv	the same work in other instructions (only there: ld 32:[0x49d208]; ref <FUN_004a22f0>; ...; agrees: 299 of 299 runs, 100%
-0049d260	Class_00732114::FUN_0049bea0	equiv	the same work in other instructions (only there: cmp 0x11; only ours: callv ...; agrees: 351 runs, 100%
 0049d410	Class_00732114::FUN_0049c060	match
 0049d470	Class_00732114::FUN_0049c0d0	match
 0049d590	Class_00732114::FUN_0049c210	match
@@ -2658,7 +2656,6 @@
 004c4a10	Class_00733594::FUN_004c4170	equiv	registers or order only; agrees: 294 runs, 100%
 004c4af0	Class_00733594::FUN_004c4260	equiv	registers or order only; agrees: 158 of 228 runs, 100%
 004c4b20	Class_00733594::FUN_004c4290	equiv	registers or order only; agrees: 152 of 228 runs, 100%
-004c4b50	Class_00733594::FUN_004c42c0	equiv	equivcheck agrees, part, 71%; agrees, part: 957 of 1040 runs, 71%
 004c50f0	Class_00733594::LS_004c50f0	match
 004c5100	Class_00733594::FUN_004c48f0	match
 004c5160	FUN_004c4950	match
@@ -5199,7 +5196,7 @@
 0057e9a0	Class_0073ab3c::FUN_0057ceb0	equiv	the compiler has the same otherwise (LS shl 0x5; ours add 0x7ffffff; mov 0x0; push ...; agrees, part: 815 runs, 64%
 0057edb0	Type_0058f470::FUN_0057d380	match
 0057edc0	Class_0073ab3c::FUN_0057d390	equiv	registers or order only; agrees, but: 593 runs, 100%
-0057f0c0	Class_0073ab3c::FUN_0057d6b0	equiv	agrees, but: 826 of 907 runs, 60%
+0057f0c0	Class_0073ab3c::FUN_0057d6b0	equiv	registers and order; agrees, but: 1133 of 1264 runs, 75% (lscheck 2a55a91): what ...; agrees, but: 826 of 907 runs, 60%
 0057fad0	FUN_0057e240	match
 0057fc10	FUN_0057e380	match
 0057fc40	FUN_0057e3b0	equiv	the compiler has the same otherwise (LS lea 32:[-0x303] x5; mov 0x0 x2; ours lea ...; agrees, but: 599 runs, 98%
