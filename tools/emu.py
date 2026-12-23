@@ -89,9 +89,9 @@ class Hint:
 class Hints:
     """What config/equivcheck.tsv says of one function."""
     cells: list[Hint] = field(default_factory=list)
-    # by call target: (argument, -1 ecx, None an address; + this; values)
-    outputs: dict[int, list[tuple[int | None, int, list[int]]]] = field(default_factory=dict)
-    unread: dict[int, set[tuple[int | None, int]]] = field(default_factory=dict)
+    # by call target, an import by its name: (argument, -1 ecx, None an address; + this; values)
+    outputs: dict[int | str, list[tuple[int | None, int, list[int]]]] = field(default_factory=dict)
+    unread: dict[int | str, set[tuple[int | None, int]]] = field(default_factory=dict)
     run: set[int] = field(default_factory=set)      # callees to run themselves
 
 
