@@ -60,43 +60,46 @@ static __forceinline BYTE place_of(int player)
     return 0xff;
 }
 
-// An element put in the array, which grows for it (MFC's SetAtGrow)
-static __forceinline void put_player(PlayersArray *players, int index, Type_0064c990 player)
+// An empty one put after the players, for which the array grows (MFC's SetAtGrow)
+static __forceinline void add_player()
 {
-    if (index >= players->field_8)
-        players->FUN_0064c990(index + 1, -1, 1);
-    players->field_4[index].LS_0065d8c0(player);
+    int index = DAT_00a3e9e8.field_8;
+    Type_0064c990 player;
+    Type_0064c990 copy(player);
+    if (index >= DAT_00a3e9e8.field_8)
+        DAT_00a3e9e8.FUN_0064c990(index + 1, -1, 1);
+    DAT_00a3e9e8.field_4[index].LS_0065d8c0(copy);
 }
+
+// A text of bytes, let go of at the end
+struct OwnName : public Type_006fe590 {
+    __forceinline OwnName() { init(); }
+    __forceinline ~OwnName() { release(); }
+};
 
 // The host's own player, the first of the session, and the empty game sent.
 // Not the host's: nothing but its name read
 extern "C" int __stdcall FUN_0063c100(int host)
 {
-    Type_006fe590 name;
-    name.init();
-    {
+    OwnName name;
+    if (DAT_00a3ea10 & 0x100000) {
+        Type_006fe590 bytes;
+        bytes.copy(&DAT_00789da8);
+        name.ref(&bytes);
+        bytes.release();
+    } else {
         Type_006fe590 bytes;
         LSType_00715ff0 own;
-        own.field_0 = 0;
-        if (DAT_00a3ea10 & 0x100000) {
-            bytes.copy(&DAT_00789da8);
-        } else {
-            own.copy(&DAT_00789db4);
-            own.LS_00717cd0(&bytes);
-        }
-        name.ref(&bytes);
+        own.copy(&DAT_00789db4);
+        name.ref(own.LS_00717cd0(&bytes));
         bytes.release();
         own.release();
     }
     if (host) {
-        {
-            Type_0064c990 player;
-            put_player(&DAT_00a3e9e8, DAT_00a3e9e8.field_8, player);
-        }
-        Type_0064c990 *player = DAT_00a3e9e8.field_4;
-        player->field_4.ref(&name);
-        player->field_8 = 0;
-        player->field_0 = DAT_00a3ea14;
+        add_player();
+        DAT_00a3e9e8.field_4->field_4.ref(&name);
+        DAT_00a3e9e8.field_4->field_8 = 0;
+        DAT_00a3e9e8.field_4->field_0 = DAT_00a3ea14;
         SYSTEMTIME system;
         union {
             FILETIME file;
@@ -119,19 +122,14 @@ extern "C" int __stdcall FUN_0063c100(int host)
         }
         write_number(&stream, 0);
         write_number(&stream, 0);
-        if (!stream.FUN_006eef90()) {
-            name.release();
+        if (!stream.FUN_006eef90())
             return 0;
-        }
         if (bytes) {
-            if (!FUN_00696a20(bytes, size)) {
-                name.release();
+            if (!FUN_00696a20(bytes, size))
                 return 0;
-            }
             FUN_0071e2bc(bytes);
         }
     }
-    name.release();
     return 1;
 }
 

@@ -1,0 +1,300 @@
+# The network game
+
+What the machines of a network game tell each other, how they stay
+together, and where the port's own connector goes (docs/ROADMAP.md,
+"Multiplayer"). DirectPlay itself isn't decompiled; this is the game's side,
+read from the code and played by `make queue-check` with two to four
+emulated machines (docs/HOOK.md). No game between real machines has been
+played for it.
+
+Addresses are Lost Souls'. The code is in `src/turnqueue.cpp` and
+`src/turns.cpp` (the turns), `src/setupnetwork.cpp` and `src/setupstart.cpp`
+(before a game), `src/orders.cpp` and `src/received.cpp` (the orders).
+All numbers are little-endian; an int is 32 bits.
+
+## In short
+
+- **Lockstep.** Every machine runs the whole world. Only orders are sent,
+  gathered in turns, and all machines carry out the same turn at the same
+  tick.
+- **One machine decides.** The session's host puts everyone's orders in
+  turns and sends those. The others follow: they send their orders to it, and
+  carry them out only when they come back in a turn.
+- **Messages may be lost, late or out of order.** Turns and orders are
+  numbered, kept until the others have them, and asked for again. Only a
+  change of the deciding machine needs messages that surely arrive.
+- **Nothing checks that the worlds are the same.** See "Being in step".
+
+## Orders
+
+An order is one of four messages of the game's, by its first byte. They're
+given to the queue by 0x6b0f80 and carried out by 0x4925a0, which gets the
+bytes and the number of the player they're from.
+
+| kind | what | written by | carried out by |
+|---|---|---|---|
+| 0 | a command (`Type_00491f80`) | `FUN_00491770` | `FUN_00492700` |
+| 1, 2 | a record of the production | `FUN_00491e60`, `FUN_00491ef0` | `FUN_004c99a0`, `FUN_004c9d00` |
+| 3 | a player's files (`Type_004939c0`) | `FUN_004939c0` | `FUN_00493d70` |
+
+A command:
+
+| at | size | |
+|---|---|---|
+| 0 | 1 | 0 |
+| 4 | 4 | how many bytes in all |
+| 8 | 1 | the player's number |
+| 0xc | 2 | the command's type (`src/command.h`) |
+| 0xe | 6 | its parameters |
+| 0x14 | 12 | three more numbers |
+| 0x20 | 4 | its target's number, or 0 |
+| 0x24 | 1 | which kind of objects it's for |
+| 0x26 | 2 | how many objects' numbers follow |
+| 0x28 | | their low words, then their high ones |
+
+A player's files: 3; at 4 the size; at 8 the player's number; at 0xc and
+0x1c two ids; at 0x2c how many ids follow, 16 bytes each. Each machine sends
+its own once a game has begun. The command 0x15f and the records of the
+production aren't sent until every player's have come (`field_86c`).
+
+A record of the production: 1 or 2; at 4 the size; at 8 the player's number;
+from 0xc seven numbers; at 0x34 four pairs of them; at 0x54 the length of a
+name and at 0x58 the name, in UTF-16.
+
+The bytes between the fields aren't set, so two machines' orders can't be
+compared byte for byte. The turns' length and the ticks a second are changed
+by commands too (0xac, for one), so all machines change them in the same turn.
+
+## Turns
+
+The clock ticks 20 times a second. A turn is five ticks unless a command
+changed it, so a quarter of a second. A thread (0x6aee30) receives; each tick
+(0x6b1390) carries out the next turn if it's due and sends what there is.
+
+A follower gives its orders numbers when it first sends them; all orders in
+one message share a number. The machine that decides takes, for each player,
+the orders up to the next number it expects, puts them in the turn, and sends
+the turn to all. A turn without orders gets an empty one of the deciding
+machine's own, so every turn is sent and can be missed.
+
+Every message starts with its size and `PART_SEVERAL`, then has parts, each
+with its size first (which counts itself). With a single part the first eight
+bytes are left out. After a part's size comes a number: 0 or more is a turn's
+or an order's, less is one of these.
+
+| part | name | what follows |
+|---|---|---|
+| -1 | `PART_SEVERAL` | parts |
+| -2 | `PART_AGAIN` | ints: the turns that are missing. From the machine that decides: a byte, whose orders, then ints, their numbers |
+| -3 | `PART_FILE` | a part of a file: an int, the transfer's number, then the bytes |
+| -4 | `PART_HAVE` | from a follower: the last turn carried out, the last order's number it has given. From the machine that decides: the last turn that all have (an int) and who is waited for (a byte, 0xff nobody) |
+| -5 | `PART_STATE` | an int, one of the states below, and what goes with it |
+
+A turn, from the machine that decides: the size, the turn's number, then for
+each order
+
+| at | size | |
+|---|---|---|
+| 0 | 4 | this order's size, these nine bytes counted |
+| 4 | 4 | the order's number, as its owner gave it |
+| 8 | 1 | whose it is, 0 to 15 |
+| 9 | | the order |
+
+Orders, from a follower: the size, their number, then for each an int (its
+size, these four bytes counted) and the order.
+
+The states:
+
+| state | name | what follows | what |
+|---|---|---|---|
+| 2 | `STATE_WAITS` | from the machine that decides, a turn | the sender waits, or all are to at that turn |
+| 3 | `STATE_PAUSE` | a byte | a follower asks for the pause, or for its end |
+| 4 | `STATE_NEW` | a turn | the sender decides from now on |
+| 5 | `STATE_HAS` | turns and orders | what a follower has, for the new one |
+| 6 | `STATE_ALL` | a turn | everyone has answered: the game goes on |
+
+What isn't confirmed is repeated while a message stays under 0x200 bytes. A
+turn is dropped by the machine that decides once all 16 bits of its mask are
+set; places without a machine count as having it.
+
+The times, all set by 0x690ef0:
+
+| | |
+|---|---|
+| a machine behind is waited for | 45 s, in the first turn 180 s |
+| everyone's answer to a new deciding machine | 45 s; followers wait 90 s for one |
+| something is sent at least every | 2 s |
+| between two messages that must arrive | at least 10 s |
+
+A follower whose next turn hasn't come stops two ticks before it's due, and
+goes on when it comes. The machine that decides stops when somebody is too
+many turns behind. Who is waited for, and for how long still, is shown.
+
+## Being in step
+
+There's **no check of the worlds**. The four kinds of orders above are all
+that anything gives the queue (0x6b0f80 has four callers), and the queue's
+parts are the five above: none has a sum, a count or a random number of the
+world's. The queue makes sure of the same orders in the same turns, and the
+rest is trust. Machines that have drifted apart go on so, unnoticed.
+
+What the worlds' agreeing rests on:
+
+- `DAT_00757134`, the world's random numbers, starts at 1 on every machine
+  (`FUN_0063cc90`), and so do six numbers beside it. `DAT_00757138` is for marks on the
+  ground and other looks, and may differ once a game runs.
+- The programs must be the same: the host's state begins with the id of its
+  executable, and a guest with another one can't join. The kind of game, the
+  map and the map's terrain are compared by their ids, and sent if missing.
+- The ticks a second, the turn's length and the number command 0xad sets are
+  the host's, sent with the start.
+
+The port has to add a check. What the replay harness traces of the world each
+tick (docs/HOOK.md) is where to start.
+
+## Before a game
+
+The host makes the session; a guest finds and joins it. These pages
+(0x650be0, 0x654530, 0x655040) call DirectPlay themselves and aren't ported.
+Then all sit at the session's page. Messages here must arrive, in order.
+
+**A guest's**, to all, written by `FUN_0064b080`: the sender's number and a
+kind, both ints, then
+
+| kind | what |
+|---|---|
+| 1 | two bytes: the place and the race it has chosen |
+| 2 | a file it lacks: the id (16 bytes) and the transfer's bits |
+| 4 | an int: the number of a transfer it now awaits |
+| 8 | nothing: it wants no files |
+| 0x10 | an int: the number of a transfer it has begun |
+| 0x20 | an int: what it lacks, 0 for nothing. Every 3 seconds: it's alive |
+| 0x40 | an int, how many, and the ids of the files it has |
+
+**The host's** is the whole state each time, written by `FUN_006423d0`, every
+5 seconds and when something changes:
+
+1. The game (`Type_0063b7f0`): its executable's id; a count of the states
+   sent; an int of bits (0: the races are the map's, 2: the game starts, 4:
+   it's called off, 8: the start is near); who is in each of the 15 places,
+   an int each (-1 closed, 0 free, less than 0x100 a computer player, else
+   0x100 and a player's index); 15 bytes, their races; the size of the kind of
+   game's choices, and those; how many scripts of computer players there are;
+   how many ids follow, and those.
+2. The players: each its number and its name, then 0.
+3. What's said to single players: the player's number, what (1 a file comes,
+   2 send this one, 3 stop a transfer, 4 a file comes after all, 5 which files
+   have you), and what goes with it; then 0. In the start's message there are
+   three ints here instead: command 0xad's number, the turn's length and the
+   ticks a second.
+
+A guest is ready when it has told its files, says that it lacks none, and has
+none that the host still wants. The host's start needs two players that are
+ready and puts out the others. It counts five seconds down, then sends the
+start; every machine then starts the game by itself, from the state.
+
+A player not heard of for 45 seconds is put out; a host not heard of for as
+long ends the session for a guest.
+
+## Leaving
+
+- **A follower** that leaves, or that the connection says is gone, is taken
+  out by the machine that decides (0x6b5160): its bit is set in every turn, so
+  nobody waits for it, and its player is told gone. One that is waited for
+  too long is put out the same way. The followers don't decide that by
+  themselves.
+- **The machine that decides**: DirectPlay names a new host, and that machine
+  takes over.
+
+The takeover:
+
+1. The new one (0x6b5600) drops the turns that weren't begun, takes its own
+   orders back out of them and numbers them anew. It sends `STATE_NEW` with
+   the first turn it doesn't have.
+2. Each follower (0x6b5b50) stops, drops the turns not begun as well, takes
+   its own orders back, and answers with `STATE_HAS`: the turns from that one
+   on that it has carried out, each as in a turn's message, then
+   {8, -1, the first order's number} and its waiting orders, each a size and
+   the bytes.
+3. The new one (0x6b6120) puts in the turns it lacks and keeps the orders.
+   With everyone's answer, or once 45 seconds are over, it sends `STATE_ALL`,
+   and the game goes on.
+
+These three must arrive.
+
+## The seam
+
+`src/network.h` declares what the game asks of a connection before a game.
+A connector of the port's fills in:
+
+| | |
+|---|---|
+| `FUN_00696a20` | a message to all the others |
+| `FUN_00696a70`, `FUN_006969b0` | the next message, from any player or from one |
+| `FUN_00696f40` | a player put out |
+| `FUN_00697020`, `FUN_006974e0` | a file sent, a file awaited |
+| `FUN_00697ce0`, `FUN_006972a0` | a transfer given up, or stopped |
+| `FUN_00696c90`, `FUN_00696ad0`, `FUN_00696ea0` | the session's description read, set, and that of one found |
+| `network_player_flags` | who is the host |
+| `DAT_00a3e9b4`, `DAT_00a3e9dc`, `DAT_00a3e9e0`, `DAT_00a3ea14` | held while they look; something changed; the host was heard of; the own player |
+
+`FUN_00685330`, `FUN_006954b0` and `FUN_00695d60` belong to the matchmaker,
+and can do nothing.
+
+In a game the queue and its thread need six things, which
+`tools/queuecheck.py` answers in Python and is the example to follow:
+
+- a message sent to one or to all, surely or not;
+- the next message, with its sender;
+- how many messages still wait to be sent (above a few, unsure ones are left
+  out);
+- a player's data (its number 0 to 15);
+- a player put out;
+- the news: a player came, is gone, or changed its data; this machine is the
+  host now; a line of chat; a message has been sent.
+
+Order isn't needed, nor is arrival except where it's said above. So UDP with a
+sure channel beside it serves: an unreliable and a reliable data channel of
+libdatachannel's.
+
+## What the port should do otherwise
+
+Our C++ does what the original does, these included. They were seen in games
+of `tools/queuecheck.py`, whose network loses, delays and swaps messages and
+names the new host itself; the game's number is its `--first`. All but the
+pause come with a takeover.
+
+- **The orders' numbers (0x6b5600).** The new machine numbers its waiting
+  orders from the place where the last one was taken back. If one before it
+  was never sent, it keeps `INT_MIN`, which then becomes the next number
+  expected, and 0x6b4290 counts two thousand million missing ones: the game
+  hangs. Five games of the 600 played, each traced to this (3, 216, 1047, 1238,
+  1272). Number from the first order without a number.
+- **The owner (the same place).** An order taken back isn't told whose it is:
+  the field is whatever the stack held. Set it.
+- **An order freed twice (0x6b6120).** For each order in a turn it lacked, the
+  new machine removes one of that player's waiting orders, without asking
+  whether there is one. With none left it reads, frees and removes past the
+  array's end (game 1226). Check the index.
+- **A turn lost (0x6b5b50, 0x6b5600).** With one tick or none left to the next
+  turn, that turn is meant to be kept. The search compares with the number
+  after it, so the turn is dropped, its tick passes with nothing carried out,
+  and the machine is out of step from there on (game 1046). Compare with the
+  turn's own number.
+- **Orders carried out twice.** In three games of 500, some of a follower's
+  orders came in a turn before the takeover and in another after it, on all
+  machines alike (games 92, 182, 448). Why isn't traced yet.
+- **A follower's pause (0x6b38c0).** The machine that decides reads the
+  pause's byte from the wrong place, where there's always 0, so a follower
+  can't pause the game. Read the byte after the state.
+
+And of its own:
+
+- Sums of the world sent with `PART_HAVE`, and compared by the machine that
+  decides, with a word to the players when they differ.
+- Every size and count in a message checked against what came. The original
+  trusts them all, orders and files included.
+- The new host agreed on, for instance the lowest number still there. DirectPlay
+  did that.
+- A version of the protocol and of the port in place of the executable's id,
+  and the ids of the game's own data.
