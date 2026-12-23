@@ -2486,6 +2486,10 @@ covered, and what somebody other than its writer read whole:
 notes. Everything else has to have 60% of its blocks run by equivcheck.
 Nothing notices when a function in that file changes, so check it again then.
 
+What equivcheck disagrees on goes in only by `config/lostsouls/hooks-read.tsv`
+(`hooktable.py read`): somebody who didn't write it read it block by block and
+says what the difference is, for the code with that hash and no other.
+
 ## Probes
 
 The replay harness (docs/ROADMAP.md, phase 2) records the game's state as
