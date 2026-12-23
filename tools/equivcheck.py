@@ -1834,7 +1834,8 @@ def load_hints() -> dict[int, Hints]:
     import by its name;
     CALLEE>out arg0+4 where the callee doesn't read it first, so that what
     was there isn't compared. Or run, with callees' addresses for values: they
-    run themselves, as with --real. What a virtual call returns is its pointer's path, [[ecx+0]+98](); an import's,
+    run themselves, as with --real; or longer, with how many times what a
+    run may do at most (a loop over a picture). What a virtual call returns is its pointer's path, [[ecx+0]+98](); an import's,
     its name: lstrlenW(). A dword
     that .data starts with a value for, and that no store shows to change,
     changes for the functions that have it here."""
@@ -1850,6 +1851,9 @@ def load_hints() -> dict[int, Hints]:
             of = out.setdefault(addr, Hints())
             if path == "run":
                 of.run |= {int(v, 16) for v in values}
+                continue
+            if path == "longer":
+                of.times = int(values[0], 16)
                 continue
             m = re.fullmatch(r"([0-9a-f]{8}|[A-Z]\w+)>(out )?(?:arg(\d+)|(ecx)|\[([0-9a-f]{8})\])(?:\+([0-9a-f]+))?", path)
             if m:
@@ -2046,10 +2050,13 @@ class Search:
 
     def search(self) -> None:
         k = 0
+        times = load_hints().get(self.case.addr, Hints()).times
+        if times:
+            self.case.layout.limits = (LONG[0] * times, LONG[1] * times, LONG[2] * times)
         while k < 12 and not self.done():
             self.tryout(Input(mix(self.seed, k), small=(1, 2, 0)[k % 3], clobber=self.always or k % 4 == 3))
             k += 1
-            if k == 6 and self.skipped == k:
+            if k == 6 and self.skipped == k and not times:
                 self.case.layout.limits = LONG
             if k == 9 and self.skipped == k and not self.always:
                 # it needs what a call writes over a local set before

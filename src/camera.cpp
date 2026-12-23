@@ -219,9 +219,9 @@ void Type_005fb9b0::FUN_005fa7b0(float x, float y, float distance, float angle, 
         if (distance < DAT_007510b0)
             distance = DAT_007510b0;
         while (angle > TWO_PI)
-            angle -= TWO_PI;
+            angle = rounded(angle - TWO_PI);
         while (angle < 0)
-            angle += TWO_PI;
+            angle = rounded(angle + TWO_PI);
     }
 
     double cosine = cos(angle);
@@ -235,7 +235,7 @@ void Type_005fb9b0::FUN_005fa7b0(float x, float y, float distance, float angle, 
     field_64[1] = (float)cosine;
 
     double down = cos(slope);
-    float ahead = (float)sin(slope);
+    float ahead = rounded(sin(slope));
     turn = (int)(slope * 40.7436981f) & 0xff;
     field_6c[0] = (float)down;
     field_74[0] = -ahead;
@@ -261,7 +261,7 @@ void Type_005fb9b0::FUN_005fa7b0(float x, float y, float distance, float angle, 
     field_2c = DAT_00751094 * way - DAT_00751098 * field_2c;
     if (absolute(field_2c) < DAT_00751098 * 0.01f)
         field_2c = 0;
-    float ground = field_c + field_2c;
+    float ground = rounded(field_c + field_2c);
     field_14[0] = x;
     field_c = ground;
     field_14[1] = y;
@@ -269,11 +269,11 @@ void Type_005fb9b0::FUN_005fa7b0(float x, float y, float distance, float angle, 
 
     if (field_88 >= 0) {
         field_54 = slope;
+        double camera_z = rounded(down * distance) + ground;
         for (;;) {
             // What's under the camera itself: while that's in the way, it goes up
-            float camera_x = x - ahead * field_5c[1] * distance;
-            float camera_y = ahead * field_64[1] * distance + y;
-            double camera_z = down * distance + ground;
+            float camera_x = rounded(x - ahead * field_5c[1] * distance);
+            float camera_y = rounded(ahead * field_64[1] * distance + y);
             column = (int)camera_x;
             row = (int)camera_y;
             if (column < level->field_8.left + 1 || column > level->field_8.right - 2
@@ -281,7 +281,7 @@ void Type_005fb9b0::FUN_005fa7b0(float x, float y, float distance, float angle, 
                 break;
             if (height_around(camera_x, camera_y, column, row, field_84, level) + 3.0f <= camera_z)
                 break;
-            slope -= 0.0174532793f;
+            slope = rounded(slope - 0.0174532793f);
             int last = 0;
             if (DAT_0075109c) {
                 if (slope < DAT_007510a8) {
@@ -293,7 +293,7 @@ void Type_005fb9b0::FUN_005fa7b0(float x, float y, float distance, float angle, 
                 last = 1;
             }
             down = cos(slope);
-            ahead = (float)sin(slope);
+            ahead = rounded(sin(slope));
             field_4c = (int)(slope * 40.7436981f) & 0xff;
             field_50 = slope;
             field_54 = slope;
@@ -305,11 +305,12 @@ void Type_005fb9b0::FUN_005fa7b0(float x, float y, float distance, float angle, 
             field_6c[1] = ahead;
             if (last)
                 break;
+            camera_z = down * distance + ground;
         }
     }
 
     if (field_88 >= 0) {
-        float camera_z = (float)(down * distance + ground);
+        float camera_z = rounded(down * distance + ground);
         column = (int)(x - ahead * field_5c[1] * distance);
         row = (int)(ahead * field_64[1] * distance + y);
         if (column >= level->field_8.left + 1 && column <= level->field_8.right - 2
@@ -336,7 +337,7 @@ static __forceinline int step_to(float &value, float step, float end)
     double after = next - end;
     if (after < 0)
         after = -after;
-    if (absolute(value - end) <= after)
+    if (absolute(rounded(value - end)) <= after)
         value = end;
     else
         value = (float)next;
@@ -527,19 +528,20 @@ extern "C" void __stdcall FUN_005fb680(int setting)
 // How loud a sound at a place is in each ear, 0 to 1
 extern "C" void __stdcall FUN_005fb6c0(float x, float y, float z, float *left, float *right)
 {
-    float camera_x = DAT_009dc840.field_14[0]
-        - DAT_009dc840.field_1c * DAT_009dc840.field_6c[1] * DAT_009dc840.field_5c[1];
-    float camera_y = DAT_009dc840.field_1c * DAT_009dc840.field_6c[1] * DAT_009dc840.field_64[1]
-        + DAT_009dc840.field_14[1];
+    float camera_x = rounded(DAT_009dc840.field_14[0]
+        - DAT_009dc840.field_1c * DAT_009dc840.field_6c[1] * DAT_009dc840.field_5c[1]);
+    float camera_y = rounded(DAT_009dc840.field_1c * DAT_009dc840.field_6c[1] * DAT_009dc840.field_64[1]
+        + DAT_009dc840.field_14[1]);
     double above = DAT_009dc840.field_1c * DAT_009dc840.field_6c[0] + DAT_009dc840.field_c - z;
-    float beside_x = DAT_007510c0 * DAT_009dc840.field_5c[0];
-    float beside_y = DAT_007510c0 * DAT_009dc840.field_5c[1];
-    float right_x = x - (beside_x + camera_x);
-    float right_y = y - (beside_y + camera_y);
-    float left_x = x - (camera_x - beside_x);
-    float left_y = y - (camera_y - beside_y);
-    *left = (float)(DAT_007510c4 / sqrt(right_y * right_y + above * above + right_x * right_x));
-    *right = (float)(DAT_007510c4 / sqrt(left_x * left_x + left_y * left_y + above * above));
+    double beside_x = DAT_007510c0 * DAT_009dc840.field_5c[0];
+    double beside_y = DAT_007510c0 * DAT_009dc840.field_5c[1];
+    float right_x = rounded(x - (beside_x + camera_x));
+    float right_y = rounded(y - (beside_y + camera_y));
+    float left_x = rounded(x - (camera_x - rounded(beside_x)));
+    float left_y = rounded(y - (camera_y - rounded(beside_y)));
+    float kept = rounded(above);        // the second time from memory
+    *left = (float)(DAT_007510c4 / sqrt(above * above + right_y * right_y + right_x * right_x));
+    *right = (float)(DAT_007510c4 / sqrt(left_x * left_x + left_y * left_y + kept * kept));
     *left = *left < 0 ? 0 : *left > 1.0f ? 1.0f : *left;
     *right = *right < 0 ? 0 : *right > 1.0f ? 1.0f : *right;
 }

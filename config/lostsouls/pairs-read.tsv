@@ -260,6 +260,7 @@
 00656880	00666ce0	func	yes	a static string's destructor
 00658780	00669240	func	yes	the cursor over an object or a tile, in cameras.cpp; Lost Souls has it in __try, and the camera level in a method of its own, 0x6693b0
 006589b0	006693e0	func	yes	the empty destructor handed to atexit (00667b70)
+006589c0	006693f0	func	yes	the corner DAT_00a3d180 destroyed at the end: given to atexit at the same place of a pair (00658490, 00668f50)
 0065ba50	0066d7e0	func	yes	its place in FUN_0065ba20, which matches
 0065bf60	0066dae0	func	yes	its place in FUN_0065bf40, which matches
 0065c070	0066dbf0	func	yes	puts the pairs of the same vtables back, and between the same neighbours
@@ -586,6 +587,7 @@
 00a3d240	00a5e41c	data	yes	the rectangle that 00653ea0 (00663e20) fills
 00a3d2b0	00a6010c	data	yes	5 uses of it in paired functions
 00a3d2e8	00a6012c	data	yes	the looks' array, 4 before the next: its four users are pairs
+00a3d2f0	00a60134	data	yes	the looks' count, 8 into their array 00a3d2e8 (00a6012c), used by three of its four pairs
 00a3d520	00a60368	data	yes	35 uses of it in paired functions
 00a3d530	00a6036c	data	yes	18 uses of it in paired functions; 1 others say 00a60370
 00a3d534	00a60370	data	yes	19 uses of it in paired functions

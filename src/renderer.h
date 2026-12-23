@@ -141,6 +141,8 @@ struct Type_005f0a20 {
         field_0[1] = green;
         field_0[2] = blue;
     }
+    Type_005f0a20 *FUN_005b5c30(const float *from);     // three of them, and the alpha full
+                                                        // (src/treesprites.cpp)
 
     float field_0[4];
 };

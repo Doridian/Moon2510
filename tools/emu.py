@@ -94,6 +94,7 @@ class Hints:
     outputs: dict[int | str, list[tuple[int | None, int, list[int]]]] = field(default_factory=dict)
     unread: dict[int | str, set[tuple[int | None, int]]] = field(default_factory=dict)
     run: set[int] = field(default_factory=set)      # callees to run themselves
+    times: int = 0      # so many times the blocks, reads and cells a run may have at most
 
 
 class Layout:
