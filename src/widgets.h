@@ -10,6 +10,8 @@
 #include "mesh.h"
 #include "array.h"
 
+class Class_00734fac;                // src/mission.h
+
 // An array of what it deletes, from the last (0x14 bytes)
 template <class T>
 class OwnedArray {
@@ -492,6 +494,9 @@ public:
     void show_selected(int line, int select);
     int FUN_00634ec0(int line, int select);     // a line, or all by -1, selected or not
     int FUN_00635000(int line, LSType_00715ff0 *text);    // a line's text: its length, or -1
+    int LS_006436b0(int line, Type_006fe590 *text);     // the same, in bytes
+    int LS_006437e0(Class_00734fac *lines);     // lines of bytes added at the end: 0 if one can't be
+    void LS_00641a50(int width);        // this wide, and as high as all its lines
     int FUN_00635070(LSClass_00759cf0 *lines);    // lines added at the end
     void FUN_006350c0();                // emptied
     int LS_006401e0(int *room);         // how many lines fit from the first shown, and the
@@ -547,6 +552,7 @@ class Class_0073b744;
 // A combo box's list (0xec bytes)
 class Class_0073c3d4 : public Class_0073b8b0 {
 public:
+    Class_0073c3d4 *LS_00643df0();      // the constructor
     int FUN_00635590(const RECT *rect, Class_0073c8d0 *window, Class_0073b744 *box, int shown,
                      int disabled, int a, int b, int c, Class_0073c898 *look);  // made
     Class_0073c8d0 *FUN_00635610();                 // slot 6: the combo box
@@ -589,6 +595,19 @@ public:
     void FUN_00637b10();                // what's selected copied to the clipboard
     void FUN_00637c20();                // the clipboard's text put in
     int FUN_006661e0(int x, int y);     // the character at a point, or -1
+    SIZE LS_00644670();                 // how far the caret is from the text's start
+    // A text to read (field_64's bit 27) is dragged with the right or the
+    // middle button, and turned by the wheel; Lost Souls' slots
+    int LS_00644bf0();                              // 18: the bar moved to where its text scrolled
+    int LS_00644ce0(int x, int y, int keys);        // 20: the mouse moved
+    int LS_00645100(int x, int y, int turned, int keys);    // 21
+    int LS_00645330(int x, int y, int keys);        // 24 and 25: the right button
+    int LS_006453b0(int x, int y, int keys);
+    int LS_00645490(int x, int y, int keys);        // 26 and 27: the middle one
+    int LS_00645510(int x, int y, int keys);
+    __forceinline int let_go(int message, int x, int y, int keys);
+    __forceinline void scroll_to(int line);
+    __forceinline int line_height();
 
     static const Vftable vftable;
 
@@ -599,8 +618,9 @@ public:
     short field_86;
     int field_88;
     LSType_00715ff0 field_8c;             // the text
-    int field_90;                     // bits
-    BYTE unknown_94[4];
+    int field_90;                     // bits; 18: a button that drags it's pressed, 19: it's dragged
+    WORD field_94;                    // where it was pressed
+    WORD field_96;
 };
 
 // A combo box's text (0x9c bytes)

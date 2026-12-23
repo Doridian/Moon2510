@@ -632,6 +632,8 @@ public:
             LS_0066c040(1);
     }
 
+    Class_0073c8d0 *LS_0066c140(Class_0073c8d0 *control);   // the control to write in: the
+                                        // one before, or 0
     int LS_0066c210();                  // given up: the control it was for
     int LS_0066c280(class Class_0073b8b0 *list, int entry);     // a candidate chosen, if this is
                                         // their list
