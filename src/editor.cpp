@@ -457,7 +457,7 @@ extern "C" void FUN_006bf560()
 
 // The buildings of a player's part that have their +0x118 set, brought up
 // to date
-extern "C" void __stdcall FUN_006c0250(Class_00733b90 *part)
+void Class_0073cd9c::FUN_006c0250(Class_00733b90 *part)
 {
     if (part) {
         Class_0072bcd4 **list = part->FUN_004cb610();

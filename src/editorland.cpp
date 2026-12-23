@@ -9,17 +9,6 @@
 #include "string.h"
 #include "view.h"
 
-// A view's camera, and whether it shows the surface
-static __forceinline Class_0073c824 *camera(const Class_0073c828 *view)
-{
-    return view->field_20[view->field_1c];
-}
-
-static __forceinline int surface(const Class_0073c824 *camera)
-{
-    return DAT_009dc7e0.field_4[camera->field_8].field_84 == 0;
-}
-
 // --- the kinds of the ground ------------------------------------------------
 
 // Which ground a cell is, by its corners' kinds: the kind most of them have,
@@ -478,8 +467,6 @@ extern "C" void __stdcall FUN_006b1500(int x, int y)
         }
     }
 }
-
-const DWORD TUNNEL = 0x80000;           // a tile's bit: a tunnel
 
 // The tunnels' walls again, by which of the tiles around have a tunnel
 extern "C" int __stdcall FUN_006b9ac0(int left, int top, int right, int bottom)

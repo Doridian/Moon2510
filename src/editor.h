@@ -12,6 +12,8 @@
 #include "levels.h"
 #include "array.h"
 #include "index.h"
+#include "view.h"
+#include "unit.h"
 
 // The null object its slots are cleared with
 static Class_0073d150 *const DAT_0073cd98 = 0;
@@ -64,11 +66,38 @@ static __forceinline void tell_map(unsigned what, int x, int y, int layer)
         FUN_0056a730(what, x, y, layer);
 }
 
+// A view's camera, and whether it shows the surface
+static __forceinline Class_0073c824 *camera(const Class_0073c828 *view)
+{
+    return view->field_20[view->field_1c];
+}
+
+static __forceinline int surface(const Class_0073c824 *camera)
+{
+    return DAT_009dc7e0.field_4[camera->field_8].field_84 == 0;
+}
+
+// Whether the current view shows the surface: 0 without one
+static __forceinline int shown_surface()
+{
+    Class_0073c828 *view = current_view();
+    return view ? surface(camera(view)) : 0;
+}
+
+// Whether an object is of a kind (0x101 a unit's or a building's, 0x10101 a
+// building's, 0x80101 a starting point's)
+static __forceinline int is_kind(Class_0073d150 *object, unsigned kind)
+{
+    return (object->FUN_00404110() & kind) == kind;
+}
+
+const DWORD TUNNEL = 0x80000;           // a tile's bit: a tunnel
+
 // The game object while the map is edited (0x1504 bytes; constructor
 // 0x6a18d0)
 class Class_0073cd9c : public Class_00730f90 {
 public:
-    virtual int FUN_006a1f80(int width, int height, int a);
+    virtual int FUN_006a1f80(int width, int height, int a);   // its windows made
     virtual int FUN_00547ac0(int a);
 
     static const Vftable vftable;
@@ -97,42 +126,80 @@ public:
     void FUN_006c5070(int a);
     void FUN_006c5970(int a);           // the dialog it has open slid, or its screen made again
     void FUN_006c4b20();                // told before a view changes its level or its layer
+    void FUN_006a1c30();                // the destructor
+    Class_0073cd9c *FUN_006a1c00(unsigned flags);   // slot 3: the deleting destructor
+    void FUN_006a6680(Held<Class_00730aec> clicked);    // slot 27: the left button on an object
+    void FUN_006bfc50(int player);      // a player and what it has in the level gone
+    void FUN_006bfee0(Class_0072c744 *building);    // a building gone, and those it carries
+    void FUN_006c0250(Class_00733b90 *part);    // a player's buildings brought up to date
+    void FUN_006c3c90();                // the points of the level shown as objects
+    void FUN_006bd650(int line, int entry);
+    void FUN_006bc570(RECT tiles, unsigned what);   // tiles changed: what's drawn of them again
+    void mark_at(int x, int y);         // inline: what's held at the mouse marked at a tile
     void FUN_006ae700();
     void FUN_006afac0();
 
-    BYTE unknown_870[4];
+    int field_870;                      // 1 at first
     int field_874;                      // whether something is shown at the mouse
     int field_878;                      // the terrain's kind to paint
     int field_87c;                      // the brush's size in tiles
     int field_880;                      // its force, for the heights
-    BYTE unknown_884[0x854 - 0x830];
+    int field_884;                      // 0 at first
+    int field_888;
+    int field_88c;
+    int field_890;
+    int field_894;
+    int field_898;                      // 8 at first
+    BYTE unknown_89c[0xc];
     int field_8a8;                      // the terrain's kind whose button is pressed
-    BYTE unknown_8ac[0x860 - 0x858];
+    BYTE unknown_8ac[8];
     int field_8b4;                      // which of two things is shown at the mouse
     int field_8b8;
-    BYTE unknown_8bc[0x870 - 0x868];
+    int field_8bc;                      // 0 at first
+    int field_8c0;
     int field_8c4;                      // -1 at first
-    BYTE unknown_8c8[0x884 - 0x874];
-    int field_8d8;
-    BYTE unknown_8dc[0x898 - 0x888];
+    int field_8c8;                      // -1 at first
+    BYTE unknown_8cc[0xc];
+    int field_8d8;                      // whether what's at the mouse may be put there
+    BYTE unknown_8dc[4];
+    int field_8e0;
+    BYTE unknown_8e4[8];
     Class_0073d150 *field_8ec;          // held
     int field_8f0;                      // the brush's force, for the resources
     int field_8f4;                      // the resources in the level
-    BYTE unknown_8f8[0xdb0 - 0x8a4];
+    BYTE unknown_8f8[0xe04 - 0x8f8];
     Class_0073d150 *field_e04;          // held
-    BYTE unknown_e08[0xf34 - 0xdb4];
+    BYTE unknown_e08[0xf88 - 0xe08];
     int field_f88;
-    BYTE unknown_f8c[0xfc8 - 0xf38];
-    Class_0073d150 *field_101c;          // the object put with the mouse, held
-    BYTE unknown_1020[0x106c - 0xfcc];
-    Class_0073d150 *field_10c0[16];     // by player, held
-    BYTE unknown_1100[0x10c0 - 0x10ac];
-    BYTE field_1114;                    // the mouse's buttons at the last step
-    BYTE unknown_1115[0x1480 - 0x10c1];
+    int field_f8c;                      // whether the tunnels under the brush are marked
+    BYTE unknown_f90[8];
+    char field_f98[4][0x20];            // the entries' names of what's laid from tile to tile
+    int field_1018;                     // and which of them is chosen
+    Class_0073d150 *field_101c;         // the object put with the mouse, held
+    Class_0073d17c field_1020;          // names: eight lists
+    Class_0073d17c field_1034;
+    Class_0073d17c field_1048;
+    Class_0073d17c field_105c;
+    Class_0073d17c field_1070;
+    Class_0073d17c field_1084;
+    Class_0073d17c field_1098;
+    Class_0073d17c field_10ac;
+    Class_0073d150 *field_10c0[16];     // the starting points' objects, by player, held
+    int field_1100;
+    int field_1104;                     // the entry of the points' objects
+    int field_1108;
+    int field_110c;                     // the tile of the last step,
+    int field_1110;
+    int field_1114;                     // and the mouse's buttons
+    RECT field_1118;                    // tiles, empty at first,
+    RECT field_1128;                    // those marked under the brush,
+    RECT field_1138;
+    int field_1148[15][15];             // the brush's shape (0x6be0a0)
+    BYTE unknown_14cc[8];
     Class_0073b1bc *field_14d4[9];      // its windows, held
     int field_14f8;                     // the panel's state
     Class_0073ca8c *field_14fc;         // the menu on the bar
-    BYTE unknown_1500[4];
+    int field_1500;
 };
 
 #endif
