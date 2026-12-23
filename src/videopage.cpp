@@ -63,7 +63,7 @@ extern "C" Class_007309e0 DAT_00a3e220; // the films to show after this,
 extern "C" Class_007309e0 DAT_00a3e238; // and those in the list
 extern "C" Subtitles DAT_00a3e250;
 extern "C" WCHAR *DAT_00a3e268;         // the line read last, from its first character
-extern "C" WCHAR DAT_00a3e270[0x200];
+extern "C" WCHAR LSDAT_00a610a0[0x200];
 extern "C" int DAT_007529a4;            // which film is shown, or -1,
 extern "C" int DAT_007529a8;            // and which of its texts is next, or -1
 extern "C" int LSDAT_007719c4;          // the page of the menu after this one, or -1
@@ -305,13 +305,13 @@ static __forceinline int is_over(const TextFile *file) { return file->field_8 & 
 extern "C" int __stdcall FUN_0067ae70(TextFile *file)
 {
     do {
-        if (is_over(file) || !file->LS_0070bc40(DAT_00a3e270, 0x200, '\n')->good())
+        if (is_over(file) || !file->LS_0070bc40(LSDAT_00a610a0, 0x200, '\n')->good())
             return 0;
-        for (DAT_00a3e268 = DAT_00a3e270; *DAT_00a3e268 == ' ' || *DAT_00a3e268 == '\t';
+        for (DAT_00a3e268 = LSDAT_00a610a0; *DAT_00a3e268 == ' ' || *DAT_00a3e268 == '\t';
              DAT_00a3e268++)
             ;
-        for (int i = wcslen(DAT_00a3e270); i && DAT_00a3e270[i - 1] <= ' ' && DAT_00a3e270[i - 1]; i--)
-            DAT_00a3e270[i - 1] = 0;
+        for (int i = wcslen(LSDAT_00a610a0); i && LSDAT_00a610a0[i - 1] <= ' ' && LSDAT_00a610a0[i - 1]; i--)
+            LSDAT_00a610a0[i - 1] = 0;
     } while (DAT_00a3e268[0] == '/' && DAT_00a3e268[1] == '/' || !DAT_00a3e268[0]);
     return 1;
 }
@@ -323,8 +323,8 @@ static __forceinline int read_subtitles(TextFile *file)
 {
     float at;
     float height = 0.95f;
-    while (wcscmp(DAT_00a3e268, L"}")) {
-        if (!wcsnicmp(DAT_00a3e268, L"text", 4)) {
+    while (_wcsicmp(DAT_00a3e268, L"}")) {
+        if (!_wcsnicmp(DAT_00a3e268, L"text", 4)) {
             if (swscanf(DAT_00a3e268 + 5, L"%f", &at) != 1)
                 return 0;
             int start = 5;
@@ -350,7 +350,7 @@ static __forceinline int read_subtitles(TextFile *file)
             added.field_4 = said.field_4;
             added.field_8 = said.field_8;
             said.field_0.destroy();
-        } else if (wcsnicmp(DAT_00a3e268, L"PosY", 4)
+        } else if (_wcsnicmp(DAT_00a3e268, L"PosY", 4)
                    || swscanf(DAT_00a3e268 + 5, L"%f", &height) != 1) {
             return 0;
         }
@@ -374,7 +374,7 @@ extern "C" int __stdcall FUN_0067a810(const Type_006fe590 *film)
     DAT_00a3e250.FUN_005b5870(0, -1, 1);
     if (file.FUN_006f59d0(path.field_0->field_c, 0x41)) {
         while (!is_over(&file) && FUN_0067ae70(&file)) {
-            if (wcsnicmp(DAT_00a3e268, L"cutscene", 8))
+            if (_wcsnicmp(DAT_00a3e268, L"cutscene", 8))
                 continue;
             LSType_00715ff0 found;
             found.make(DAT_00a3e268 + 9);
@@ -385,7 +385,7 @@ extern "C" int __stdcall FUN_0067a810(const Type_006fe590 *film)
             found.destroy();
             if (!same)
                 continue;
-            if (FUN_0067ae70(&file) && !wcscmp(DAT_00a3e268, L"{") && FUN_0067ae70(&file)) {
+            if (FUN_0067ae70(&file) && !_wcsicmp(DAT_00a3e268, L"{") && FUN_0067ae70(&file)) {
                 if (read_subtitles(&file)) {
                     file.FUN_006f5910();
                     path.destroy();
@@ -491,7 +491,7 @@ extern "C" void __stdcall FUN_0067bc80(Class_0073b1bc *window, float at)
     if (!window->FUN_0062a140(VIDEO_TIME)) {
         RECT place = window->FUN_0062a140(VIDEO_MOVIE)->field_20;
         Class_0073b310 *label = new_label();
-        SIZE size = FUN_00665980(L"WWW", 0, DAT_00a3d2ec[2]->found_font_freed(0), -1, 0);
+        SIZE size = LS_00678500("WWW", 0, DAT_00a3d2ec[2]->found_font_freed(0), -1, 0);
         place.bottom = size.cy + place.top;
         place.left += (place.right - place.left) / 2;
         label->LS_00638770(DAT_00759e7c, 0x90000002, &place, window, VIDEO_TIME, DAT_00a3d2ec[51]);
