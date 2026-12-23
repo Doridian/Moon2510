@@ -80,7 +80,7 @@ extern "C" int __stdcall FUN_006a1440()
 // --- what's there from the program's start to its end -----------------------
 
 extern "C" BYTE DAT_00a669ec;           // those already ended, by bit
-extern "C" BYTE DAT_00a469d8;
+extern "C" BYTE LSDAT_00a69a00;
 
 extern "C" void FUN_006a15d0()
 {
@@ -103,8 +103,8 @@ extern "C" void FUN_006a15a0()
 
 extern "C" void LS_006b8b20()
 {
-    if (!(DAT_00a469d8 & 1)) {
-        DAT_00a469d8 |= 1;
+    if (!(LSDAT_00a69a00 & 1)) {
+        LSDAT_00a69a00 |= 1;
         DAT_00a469e0.destroy();
     }
 }
@@ -117,8 +117,8 @@ extern "C" void LS_006b8b00()
 
 extern "C" void LS_006b8b80()
 {
-    if (!(DAT_00a469d8 & 2)) {
-        DAT_00a469d8 |= 2;
+    if (!(LSDAT_00a69a00 & 2)) {
+        LSDAT_00a69a00 |= 2;
         DAT_00a469dc.destroy();
     }
 }
@@ -139,8 +139,8 @@ extern "C" void FUN_006a16e0()
 
 extern "C" void FUN_006a1720()
 {
-    if (!(DAT_00a469d8 & 4)) {
-        DAT_00a469d8 |= 4;
+    if (!(LSDAT_00a69a00 & 4)) {
+        LSDAT_00a69a00 |= 4;
         if (DAT_00a469c4)
             DAT_00a469c4->give_up();
     }

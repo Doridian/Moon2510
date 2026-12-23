@@ -310,6 +310,109 @@ static __forceinline void set_ground(int x, int y, int height)
     DAT_0095c8b8[0][y][x] += height - old;
 }
 
+const int LOWEST = 0x300;               // the ground's bounds: below, the water's floor,
+const int HIGHEST = 0x1a3f;             // and above, what 13 bits leave
+
+extern "C" int __stdcall FUN_0056b430(int left, int top, int right, int bottom, int layer, int now);
+
+int Class_0073cd9c::FUN_006ab5f0(int how)
+{
+    Class_0073a940 *level = DAT_00767abc;
+    int lowest = HIGHEST, highest = LOWEST;
+    int x, y;
+    if (how == 2) {
+        for (y = level->field_8.top; y < level->field_8.bottom; y++)
+            for (x = level->field_8.left; x < level->field_8.right; x++) {
+                if (DAT_0099c8b8[y][x] < LOWEST)
+                    set_ground(x, y, LOWEST);
+                else if (DAT_0099c8b8[y][x] > HIGHEST)
+                    set_ground(x, y, HIGHEST);
+            }
+        return 1;
+    }
+    for (y = level->field_8.top; y < level->field_8.bottom; y++)
+        for (x = level->field_8.left; x < level->field_8.right; x++) {
+            int height = DAT_0099c8b8[y][x];
+            if (highest < height)
+                highest = height;
+            else if (lowest > height)
+                lowest = height;
+        }
+    if (how != 1 && highest <= HIGHEST && lowest >= LOWEST)
+        return 0;
+    DAT_00a66a1c &= ~2;
+    int room = lowest - highest + (HIGHEST - LOWEST);
+    if (room <= 0) {
+        room = 0;
+        DAT_00a66a1c |= 2;
+    }
+    int rise = room / 2 - lowest + LOWEST;
+    for (y = level->field_8.top; y < level->field_8.bottom; y++)
+        for (x = level->field_8.left; x < level->field_8.right; x++) {
+            int height = DAT_0099c8b8[y][x] + rise;
+            if (height < LOWEST)
+                height = LOWEST;
+            else if (height > HIGHEST)
+                height = HIGHEST;
+            set_ground(x, y, height);
+            int water = DAT_008180a0[y][x] & 0x1fff;
+            if (water) {
+                water += rise;
+                if (water < 0)
+                    water = 0;
+                else if (water > HIGHEST)
+                    water = HIGHEST;
+                DAT_008180a0[y][x] = DAT_008180a0[y][x] & 0xe000 | water;
+                tell_map(2, x, y, 0);
+            }
+        }
+    for (int i = 0; i < 3; i++) {
+        Class_0073c828 *view = view_by_index(i);
+        if (view)
+            camera(view)->FUN_0065b060(-1, -1, 1);
+    }
+    if (rise == 0)
+        return 0;
+    int middle = (highest - lowest) / 2 + rise + lowest;
+    if (middle > HIGHEST)
+        middle = HIGHEST;
+    level->field_2c = middle;
+    if (DAT_009d08c4 == level)
+        FUN_0056b430(-1, -1, -1, -1, -1, 1);
+    for (y = level->field_8.top >> 2; y < level->field_8.bottom >> 2; y++)
+        for (x = level->field_8.left >> 2; x < level->field_8.right >> 2; x++) {
+            Class_00733c70 *&cell = DAT_009cc8b8[y * GRID_WIDTH + x];
+            int index = -1;
+            while (List<Inline>::next_live(cell, index)) {
+                Class_00730aec *object = (Class_00730aec *)cell->field_4[index];
+                Type_004127b0 position(0, 0, 0);
+                position.copy(object->field_24);
+                if (position.layer() != 0)
+                    continue;
+                BYTE directions[3];
+                directions[0] = object->field_2a;
+                directions[1] = object->field_2b;
+                directions[2] = object->field_2c;
+                // One that floats or stands in the water is at its height
+                unsigned stands;
+                if (is_kind(object, 0xc00101)
+                    && ((stands = object->field_10[38] >> 3 & 7) == 2 || stands == 1))
+                    position.field_4
+                        = DAT_008180a0[position.tile_y()][position.tile_x()] & 0x1fff;
+                else {
+                    int height = position.field_4 + rise;
+                    if (height >= HIGHEST)
+                        height = HIGHEST;
+                    else if (height < 0)
+                        height = 0;
+                    position.field_4 = height;
+                }
+                object->FUN_00477700(&position, directions, 0);
+            }
+        }
+    return 1;
+}
+
 // The ground upside down, its lowest point 0x300 high
 extern "C" int FUN_006b6280()
 {
@@ -377,8 +480,117 @@ extern "C" int __stdcall FUN_006c4a80(int *heights, int corner, int step)
 
 // --- the water --------------------------------------------------------------
 
-extern "C" RECT __stdcall FUN_006b08a0(int x, int y, int height);   // the water filled from a tile
-extern "C" RECT __stdcall FUN_006b0cd0(int x, int y, int height);   // or lowered: the tiles changed
+// The ways from a point of the ground to the eight round it
+static __forceinline int step_x(int direction)
+{
+    static const int x[8] = {0, 1, 1, 1, 0, -1, -1, -1};
+    return x[direction];
+}
+
+static __forceinline int step_y(int direction)
+{
+    static const int y[8] = {-1, -1, 0, 1, 1, 1, 0, -1};
+    return y[direction];
+}
+
+// Whether a cell's diagonal lets water from a point go across it
+static __forceinline int goes_across(int x, int y, int direction)
+{
+    static const int cell[4][2] = {{0, -1}, {0, 0}, {-1, 0}, {-1, -1}};
+    const int *beside = cell[direction >> 1];
+    int turned = DAT_008780a0[y + beside[1]][x + beside[0]] & 0x80;
+    return direction & 2 ? !turned : turned;
+}
+
+static __forceinline void set_water(int x, int y, int height)
+{
+    DAT_008180a0[y][x] = DAT_008180a0[y][x] & 0xe000 | height;
+    tell_map(2, x, y, 0);
+}
+
+// The water at a height from a point on, over every point next to it whose
+// water is lower (rising) or higher, to the shore: the points from the first
+// to the last it came to, or four times -1 if the way back is too long. The
+// way back has 3 bits a step, ten steps in each number
+static __forceinline RECT fill_water(int x, int y, int height, int rising, int room)
+{
+    Class_0073a940 *level = DAT_00767abc;
+    int shift = 27, place = 0, direction = 0;
+    RECT filled;
+    filled.left = filled.right = x;
+    filled.top = filled.bottom = y;
+    DAT_00a40294[0] = 0;
+    set_water(x, y, height);
+    for (;;) {
+        while (direction < 8) {
+            int next_x = x + step_x(direction), next_y = y + step_y(direction);
+            int goes = 0;
+            if (next_x > level->field_8.left && next_x < level->field_8.right
+                && next_y > level->field_8.top && next_y < level->field_8.bottom) {
+                int water = DAT_008180a0[next_y][next_x] & 0x1fff;
+                if (rising ? water < height : water > height) {
+                    int ground = DAT_0099c8b8[next_y][next_x];
+                    int shore = rising ? ground >= height : ground - height > 5;
+                    if (!(direction & 1) || shore) {
+                        set_water(next_x, next_y, height);
+                        goes = !shore;
+                    } else if (goes_across(x, y, direction)) {
+                        set_water(next_x, next_y, height);
+                        goes = 1;
+                    }
+                }
+            }
+            if (!goes) {
+                direction++;
+                continue;
+            }
+            x = next_x;
+            y = next_y;
+            if (filled.left >= x)
+                filled.left = x;
+            if (filled.right <= x)
+                filled.right = x;
+            if (filled.top >= y)
+                filled.top = y;
+            if (filled.bottom <= y)
+                filled.bottom = y;
+            DAT_00a40294[place] |= direction << shift;
+            direction = 0;
+            shift -= 3;
+            if (shift < 0) {
+                if (++place >= room) {
+                    RECT none = {-1, -1, -1, -1};
+                    return none;
+                }
+                shift = 27;
+                DAT_00a40294[place] = 0;
+            }
+        }
+        shift += 3;
+        if (shift > 27) {
+            shift = 0;
+            place--;
+        }
+        if (place < 0)
+            return filled;
+        direction = DAT_00a40294[place] >> shift & 7;
+        DAT_00a40294[place] &= ~7 << shift;
+        x -= step_x(direction);         // the same direction again: its water is right now
+        y -= step_y(direction);
+    }
+}
+
+extern "C" RECT __stdcall FUN_006b08a0(int x, int y, int height)    // raised,
+{
+    return fill_water(x, y, height, 1, 6604);
+}
+
+extern "C" RECT __stdcall FUN_006b0cd0(int x, int y, int height)    // or lowered
+{
+    const RECT &edges = DAT_00767abc->field_8;
+    return fill_water(x, y, height, 0,
+                      (edges.bottom - edges.top + 1) * (edges.right - edges.left + 1));
+}
 
 RECT Class_0073cd9c::FUN_006b0710(int x, int y, int keys)
 {

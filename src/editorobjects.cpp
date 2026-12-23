@@ -265,6 +265,43 @@ void Class_0073cd9c::FUN_006a6680(Held<Class_00730aec> clicked)
     }
 }
 
+// The objects of the kind 0x201 on some tiles taken away
+extern "C" void __stdcall FUN_006b1260(int left, int top, int right, int bottom)
+{
+    Class_0073a940 *level = DAT_00767abc;
+    if (right >= level->field_8.right - 1)
+        right = level->field_8.right - 1;
+    if (bottom >= level->field_8.bottom - 1)
+        bottom = level->field_8.bottom - 1;
+    WORD first_y = top;
+    int columns = 0, rows = 0;
+    for (int cell_y = top >> 2; cell_y <= bottom >> 2; cell_y++) {
+        WORD first_x = left;
+        for (int cell_x = left >> 2; cell_x <= right >> 2; cell_x++) {
+            Class_00733c70 *&cell = DAT_009cc8b8[cell_y * GRID_WIDTH + cell_x];
+            rows = 0;
+            for (int y = first_y; y >> 2 == cell_y && y < bottom; y++) {
+                columns = 0;
+                for (int x = first_x; x >> 2 == cell_x && x < right; x++) {
+                    int index = -1;
+                    while (List<Inline>::next_live(cell, index)) {
+                        Class_00730aec *object = (Class_00730aec *)cell->field_4[index];
+                        if (is_kind(object, 0x201)) {
+                            WORD at_x = object->field_24.field_0, at_y = object->field_24.field_2;
+                            if (at_x >> 8 == x && at_y >> 8 == y)
+                                object->FUN_00476a20(0);
+                        }
+                    }
+                    columns++;
+                }
+                rows++;
+            }
+            first_x += columns;
+        }
+        first_y += rows;
+    }
+}
+
 // Every object of the level that's on the surface put on the ground again
 extern "C" void __stdcall FUN_006c0430()
 {

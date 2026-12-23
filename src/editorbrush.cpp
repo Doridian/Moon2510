@@ -341,7 +341,7 @@ void Class_0073cd9c::FUN_006a8180()
     case 2:
     case 7: {                           // a hill of random heights
         float step = 3.1415925f / (field_87c + 1);
-        ROUND((land_random() - 0x3fff) * 6.1037019e-05f * (cos(distance * step) * force) + 100.0f)
+        ROUND((land_random() - 0x3fff) * 6.1038882e-05f * (cos(distance * step) * force) + 100.0f)
         break;
     }
     case 3:

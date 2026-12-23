@@ -55,6 +55,15 @@ extern "C" int DAT_0074119c;            // the resources to money: divided by it
 extern "C" int DAT_007411a0;            // and multiplied
 extern "C" int DAT_0075713c;            // the editor's random numbers
 
+extern "C" int __stdcall FUN_00562620(const int *corners, int second, WORD *tiles, int direction);
+extern "C" int __stdcall FUN_006acc90(int kind, int second, int x, int y);
+
+// A point's terrain kind
+static __forceinline int kind_at(int x, int y)
+{
+    return DAT_008780a0[y][x] & 7;
+}
+
 static __forceinline int land_random()
 {
     DAT_0075713c = DAT_0075713c * 0x343fd + 0x269ec3;
@@ -95,6 +104,12 @@ static __forceinline int is_kind(Class_0073d150 *object, unsigned kind)
 
 const DWORD TUNNEL = 0x80000;           // a tile's bit: a tunnel
 
+static __forceinline void set_kind(int x, int y, int kind)
+{
+    DAT_008780a0[y][x] = DAT_008780a0[y][x] & ~7 | (BYTE)kind;
+    tell_map(8, x, y, 0);
+}
+
 // The game object while the map is edited (0x1504 bytes; constructor
 // 0x6a18d0)
 class Class_0073cd9c : public Class_00730f90 {
@@ -134,6 +149,12 @@ public:
     void FUN_006a6680(Held<Class_00730aec> clicked);    // slot 27: the left button on an object
     void FUN_006bfc50(int player);      // a player and what it has in the level gone
     void FUN_006bfee0(Class_0072c744 *building);    // a building gone, and those it carries
+    int FUN_006ab5f0(int how);          // the heights brought within their bounds: 2 each
+                                        // alone, 1 all of them moved, 0 if any is out
+    void FUN_006a9ee0(RECT tiles, int keys);    // the ground's kind painted
+    void FUN_006a5fe0(int x, int y);    // slot 28: the left button on a tile
+    void FUN_006ad5f0(Type_004127b0 tile);  // what's chosen put on a tile
+    int FUN_006c3d80(RECT tiles, int a, unsigned mode);
     void FUN_006c0250(Class_00733b90 *part);    // a player's buildings brought up to date
     void FUN_006c3c90();                // the points of the level shown as objects
     void FUN_006bd650(int line, int entry);
@@ -155,7 +176,7 @@ public:
     int field_898;                      // 8 at first
     int field_89c;                      // the brush's force, for the noise and the slopes
     int field_8a0;                      // the brush's size in the heights' mode (0x200)
-    BYTE unknown_8a4[4];
+    int field_8a4;                      // 0 at first, and after the heights changed (0x6a5fe0)
     int field_8a8;                      // the terrain's kind whose button is pressed
     int field_8ac;                      // the brush's size in tiles, of the other modes,
     int field_8b0;                      // and its index in the kinds' mode (0x100)
@@ -178,7 +199,9 @@ public:
     BYTE unknown_b80[0xe00 - 0xb80];
     int field_e00;
     Class_0073d150 *field_e04;          // held
-    BYTE unknown_e08[0xf88 - 0xe08];
+    BYTE unknown_e08[0xf80 - 0xe08];
+    int field_f80;                      // the tunnels' looks: which sixteen,
+    unsigned field_f84;                 // and which of those, by bit: one of them at random
     int field_f88;
     int field_f8c;                      // whether the tunnels under the brush are marked
     BYTE unknown_f90[8];
