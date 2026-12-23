@@ -2135,18 +2135,18 @@ extern "C" int __stdcall FUN_006570d0(unsigned message, const LSType_00667b70 *e
                 DAT_00a3d1d8 = mouse_tile();
                 return DAT_00767a68->FUN_00487e70(&DAT_00a3d1d8, keys);
             case 0x202:
-                DAT_00767a68->FUN_00487f10((int)&mouse_tile(), keys);
+                DAT_00767a68->FUN_00487f10(&mouse_tile(), keys);
                 DAT_00a3d1d8.field_4 = 0xfffe;
                 return 1;
             case 0x203:
-                DAT_00767a68->FUN_004882c0((int)&mouse_tile(), keys);
+                DAT_00767a68->FUN_004882c0(&mouse_tile(), keys);
                 return 1;
             case 0x204:
                 DAT_00a3d1c8 = mouse_tile();
-                DAT_00767a68->FUN_00488410((int)&DAT_00a3d1c8, keys);
+                DAT_00767a68->FUN_00488410(&DAT_00a3d1c8, keys);
                 return 1;
             case 0x205:
-                DAT_00767a68->FUN_00488420((int)&DAT_00a3d1c8, keys);
+                DAT_00767a68->FUN_00488420(&DAT_00a3d1c8, keys);
                 DAT_00a3d1c8.field_4 = 0xfffe;
                 return 1;
             case 0x207:
@@ -2160,7 +2160,7 @@ extern "C" int __stdcall FUN_006570d0(unsigned message, const LSType_00667b70 *e
                 return 1;
             case 0x211:
                 if (DAT_00a3d22c[view]->field_4 == DAT_009dc90c)
-                    return DAT_00767a68->FUN_00488430((int)&mouse_tile(), keys);
+                    return DAT_00767a68->FUN_00488430(&mouse_tile(), keys);
                 // Another view the current one, exchanged with the first if AutoFlip is on
                 if (DAT_00752078.bits & 0x40000 && view) {
                     FUN_00654070(0, view);

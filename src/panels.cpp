@@ -150,7 +150,7 @@ static __forceinline void show_image(Class_0073b474 *image, const RECT *rect, in
 {
     Type_006fe590 path;
     LSType_00715ff0 wide;
-    FUN_00462c40(&path, 0x1607, DAT_00759e7c, (const char *)number)->LS_00717dd0(&wide);
+    FUN_00462c40(&path, 0x1607, DAT_00759e7c, (const char *)(size_t)number)->LS_00717dd0(&wide);
     image->FUN_0062bec0(wide.field_0->field_c, 0x90000032, 0xd8f3, rect, DAT_00a3d208, 0xffff);
     wide.release();
     path.release();
@@ -158,7 +158,7 @@ static __forceinline void show_image(Class_0073b474 *image, const RECT *rect, in
 
 static __forceinline int has_image(int number)
 {
-    return FUN_00466910(0x1607, DAT_00759e7c, (const char *)number) != 0;
+    return FUN_00466910(0x1607, DAT_00759e7c, (const char *)(size_t)number) != 0;
 }
 
 // A text of the program's resources, made a string

@@ -26,7 +26,7 @@ public:
     int FUN_00439d20();                 // of building: 1 once it's done
     void FUN_0043a0a0(Class_00733b90 *part);    // the part that pays,
     void FUN_0043a0b0(int height, signed char kind);    // a bridge's height and kind
-    void FUN_00439fc0(int object, int, int, int, int);   // slot 322: told what it's to be
+    void FUN_00439fc0(Class_0073d150 *object, const Type_004127b0 *, int, int, int);  // slot 322: told what it's to be
 
     Class_00733b90 *field_6c;           // the part that pays for it
     Class_00733060 *field_70;           // what it's to be, held

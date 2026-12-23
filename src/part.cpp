@@ -860,7 +860,7 @@ extern "C" int __stdcall LS_004cc3f0(Class_0072b6fc *unit)
     return military_cost(unit);
 }
 
-void Class_00733b90::FUN_004cb670(Class_0072b6fc *vehicle, int kind, int a)
+void Class_00733b90::FUN_004cb670(Class_0072b6fc *vehicle, int kind, Class_0073d150 *building)
 {
     if (!field_40)
         field_40 = new_array(field_40);
@@ -885,16 +885,16 @@ void Class_00733b90::FUN_004cb670(Class_0072b6fc *vehicle, int kind, int a)
         break;
     }
     if (field_12c)
-        field_12c->FUN_00583fd0(vehicle, a);
+        field_12c->FUN_00583fd0(vehicle, building);
     if (field_14) {
-        field_14->FUN_004897c0(vehicle, kind, a);
+        field_14->FUN_004897c0(vehicle, kind, building);
         return;
     }
     if (field_8->field_54) {
         for (int level = 0; level < 4; level++)
             if (field_8->FUN_0046ded0(level) && field_8->FUN_0046ded0(level)->field_14) {
                 Class_00733b90 *shown = field_8->FUN_0046ded0(level);
-                shown->field_14->FUN_004897c0(vehicle, kind, a);
+                shown->field_14->FUN_004897c0(vehicle, kind, building);
                 return;
             }
     }
