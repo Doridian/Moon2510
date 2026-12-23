@@ -323,6 +323,20 @@ public:
     int FUN_005c9470(Class_0073d078 *stream);   // its slot 4: reads it
     Class_0073acf0 *FUN_005c28c0();     // the constructor
     int FUN_005c9bf0(Class_0073d078 *stream);   // and slot 5: writes it
+    unsigned __stdcall FUN_005c4f00(Class_00730aec *object);    // slot 6: drawn, for the effect
+    void FUN_005c8060(const Class_00730aec *object);    // slot 7: its light put on the ground
+    float FUN_005c82c0(const class Class_0072eabc *effect);     // how bright that is now
+    // Drawn, by what they are (field_370): 1, 5, 4, 2, 13, 12, 6, 11, 7 and 3
+    void FUN_005c29c0(const Class_0072eabc *effect);
+    void FUN_005c31a0(const Class_0072eabc *effect);
+    void FUN_005c3870(const Class_0072eabc *effect);
+    void FUN_005c3c90(const Class_0072eabc *effect);
+    void FUN_005c52e0(const Class_0072eabc *effect);
+    void FUN_005c6160(const Class_0072eabc *effect);
+    void FUN_005c5b70(const Class_0072eabc *effect);
+    void FUN_005c6e10(const Class_0072eabc *effect);
+    void FUN_005c7a70(const Class_0072eabc *effect);
+    void FUN_005c8370(const Class_0072eabc *effect);
     int FUN_005c8610(Class_0073d078 *stream);   // its text source read: 0 if it isn't one
     int FUN_005c8710(Class_0073d078 *stream);   // a tree of it, from its line on, and its children
     int FUN_005d36b0();                 // whether it's one of three effects (src/scenemeshes.cpp)
