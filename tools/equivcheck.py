@@ -801,6 +801,11 @@ def bits_of(some: int) -> int:
     return sum(0xFF << 8 * k for k in range(4) if some >> k & 1)
 
 
+def last_bits() -> int:
+    """How far apart two roundings of one number may be: --exact allows none."""
+    return 0 if os.environ.get("E2150_EQUIV_EXACT") else 16
+
+
 def rounded(a: int, b: int) -> bool:
     """Whether two dwords may be one number, the last bits of its rounding
     apart (the x87 adds up in the order the compiler chose), or both not a
@@ -808,7 +813,7 @@ def rounded(a: int, b: int) -> bool:
     x, y = a & 0x7FFFFFFF, b & 0x7FFFFFFF
     if x > 0x7F800000 and y > 0x7F800000 and 0x7FC00000 in (x, y):     # not any two small negative ints
         return True
-    return a >> 31 == b >> 31 and 0x30000000 <= min(x, y) and max(x, y) < 0x60000000 and abs(x - y) <= 16
+    return a >> 31 == b >> 31 and 0x30000000 <= min(x, y) and max(x, y) < 0x60000000 and abs(x - y) <= last_bits()
 
 
 def masks_of(args: list[Width], hidden: bool) -> dict[int, int]:
@@ -2935,9 +2940,13 @@ def main() -> int:
     ap.add_argument("--runs", type=int, default=5000, help="at most this many inputs a function (5000)")
     ap.add_argument("-j", "--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 4))
     ap.add_argument("--break", dest="breaks", type=int, metavar="N", help="test the tool: break each N ways")
+    ap.add_argument("--exact", action="store_true",
+                    help="floats to the last bit: with the original's own order of sums and roundings")
     ap.add_argument("--blocks", action="store_true", help="print which blocks weren't reached (blocks.py take)")
     ap.add_argument("-v", "--verbose", action="store_true", help="print the disagreements' details")
     args = ap.parse_args()
+    if args.exact:
+        os.environ["E2150_EQUIV_EXACT"] = "1"
     if args.time:
         os.environ["E2150_EQUIV_TIME"] = str(args.time)      # the workers read it
     if args.real:

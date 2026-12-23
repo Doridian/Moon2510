@@ -139,6 +139,12 @@
 0057bfc0	bits:+1c4&8	equivcheck agrees, every block run
 0057e620	bits:+70&1	read by games: a start's flag asked for x and for y, one test in ours
 00582330	bits:00775ea8&fff80000	read: the original keeps a sign's correction after a remainder of a random number that can't be negative
+005d16f0	field:+40	read: the corners' y, 16 floats after their x, by the register that goes along the x in ours
+005d3730	global:009fdec8	read: the node's nine values scaled one by one there, by a loop over its three rows in ours
+005db930	float:-1.03	read: the product with 1.03 negated there, a product with -1.03 in ours: the same number
+005e0bf0	bits:+24&1fff	read: an object over water has its height taken in both ways of the test for the water there, once before it in ours
+005e3f60	bits:0076f0ec&ff0000	read: the cursor's third and fourth bytes loaded from the stack and tested there, tested in place in ours
+005e3f60	bits:0076f0ec&ff000000	read: the cursor's third and fourth bytes loaded from the stack and tested there, tested in place in ours
 005faec0	bits:+4&3	equivcheck agrees, every block run
 00600130	bits:00839280&1fff	the dword's high half masked here, its second word there, and tests written out more often there; equivcheck agrees, 96% of the blocks
 00600130	bits:00839280&1fff0000	the dword's high half masked here, its second word there, and tests written out more often there; equivcheck agrees, 96% of the blocks
@@ -148,6 +154,8 @@
 00602050	field:+200	equivcheck agrees, every block run
 00610ff0	float:-0.0625	equivcheck agrees, every block run
 00614a90	bits:00839280&1fff	equivcheck agrees, every block run
+00615340	told:+5c<2	read: lava is asked for twice in both, for the depth and for the glow
+00615340	told:00770854=2	read: the mode's two comparisons with it in line twice there, joined in ours by the compiler; the same ways out
 00618430	bits:008fd680&80000	a vertex's fields from the array's start here, from the vertex there; a square's tests written out for each corner there; equivcheck agrees, 86%
 00618430	bits:008fda7c&80000	a vertex's fields from the array's start here, from the vertex there; a square's tests written out for each corner there; equivcheck agrees, 86%
 00618430	field:+3c	a vertex's fields from the array's start here, from the vertex there; a square's tests written out for each corner there; equivcheck agrees, 86%
@@ -178,6 +186,8 @@
 006204c0	field:+c0	a vertex's fields from the array's start here, from the vertex there; equivcheck agrees, 91%
 006225f0	told:00770854=2	the kind asked once here, twice there; equivcheck without values that aren't numbers agrees, 93%
 00624860	told:?=584554	read by mvui: whole, beside the original
+00627ca0	*	SSE there, with its constants four times over in memory of its own; hand-check sse: 3000 runs to the last bit, 99 of 106 blocks
+0062c690	*	SSE there, with its constants four times over in memory of its own; hand-check sse: 3000 runs to the last bit, 102 of 105 blocks
 00635200	bits:+5c&10000000	read: an end or an inline test that the original has twice, ours once
 00635430	told:?=102	equivcheck agrees, every block run
 006354d0	bits:+6c&4000	a test written out once more there; equivcheck agrees, 97%
