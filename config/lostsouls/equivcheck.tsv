@@ -426,10 +426,22 @@
 0050e0b0	00497830>arg1+0	980000	a look has that state
 0050e0b0	[98000c]	990000	its pieces
 0050e0b0	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+0050fa60	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+0050fa60	00497830>arg1+0	980000	a look has that state
+0050fa60	[98000c]	990000	its pieces
+0050fa60	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+005107b0	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+005107b0	00497830>arg1+0	980000	a look has that state
+005107b0	[98000c]	990000	its pieces
+005107b0	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
 00511850	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
 00511850	00497830>arg1+0	980000	a look has that state
 00511850	[98000c]	990000	its pieces
 00511850	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+00511ee0	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+00511ee0	00497830>arg1+0	980000	a look has that state
+00511ee0	[98000c]	990000	its pieces
+00511ee0	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
 00512710	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
 00512710	00497830>arg1+0	980000	a look has that state
 00512710	[98000c]	990000	its pieces
@@ -446,24 +458,12 @@
 00515df0	00497830>arg1+0	980000	a look has that state
 00515df0	[98000c]	990000	its pieces
 00515df0	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
-00511ee0	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
-00511ee0	00497830>arg1+0	980000	a look has that state
-00511ee0	[98000c]	990000	its pieces
-00511ee0	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
 0053a530	arg4	1,1,1,0	mostly asked whatever the tile was
 0053a530	[ecx+24]	2,2,4,6,8,a,1,3,5,7,9,b	how far the order's come
 0053a530	[ecx+8]	0,1,2,3,4,5,6,7,8,8,8,9	which kind it is
 0053a530	[ecx+9]	3,3,3,1,2	the layers
 00560f40	0070f610>out arg0	0	the name it makes: always written, let go of after
 005625a0	0070f610>out arg0	0	the name it makes: always written, let go of after
-0050fa60	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
-0050fa60	00497830>arg1+0	980000	a look has that state
-0050fa60	[98000c]	990000	its pieces
-0050fa60	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
-005107b0	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
-005107b0	00497830>arg1+0	980000	a look has that state
-005107b0	[98000c]	990000	its pieces
-005107b0	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
 00542b10	[[[arg0+c]+0]+0]()	10c00101,4c00101,40c00101,c00101,1c00101,20c00101	the unit's kind
 00542b10	[arg0+8]	0,1,2,4,6	what's marked already
 00541dc0	[[[arg0+c]+0]+0]()	10c00101,4c00101,2c00101,8c00101,c00101,20101	the unit's kind
@@ -785,6 +785,13 @@
 00717170	[arg0+c]	20736825,256e2520,25207825,25207525	formats with every kind of item
 00717170	[arg0+10]	5325,25,2e252047,732a2e	formats with every kind of item
 00717170	[arg0+14]	0,0,6434,0	formats with every kind of item
+00560f40	0070f610>arg0	0	the name it makes: always written, let go of after
+005625a0	0070f610>arg0	0	the name it makes: always written, let go of after
+0057f0c0	00585370>arg3	0,1,40,ff	the point it finds
+0057f0c0	00585370>arg4	0,1,40,ff
+00581020	0057a7d0>arg0+4	0,1	its middle's layer
+00586510	00585370>arg3	0,1,40,ff	the point it finds
+00586510	00585370>arg4	0,1,40,ff
 00716140	[arg0+0]	350025,2a0025,680025,2e0025	formats with every kind of item
 00716140	[arg0+4]	33002e,200064,200073,73002a	formats with every kind of item
 00716140	[arg0+8]	200073,660025,470025,250020	formats with every kind of item
@@ -792,13 +799,6 @@
 00716140	[arg0+10]	6c0038,200070,34002e,250020	formats with every kind of item
 00716140	[arg0+14]	64,6e0025,64,65	formats with every kind of item
 00716140	[arg0+18]	0,0,0,0	formats with every kind of item
-00560f40	0070f610>arg0	0	the name it makes: always written, let go of after
-005625a0	0070f610>arg0	0	the name it makes: always written, let go of after
-00586510	00585370>arg3	0,1,40,ff	the point it finds
-00586510	00585370>arg4	0,1,40,ff
-00581020	0057a7d0>arg0+4	0,1	its middle's layer
-0057f0c0	00585370>arg3	0,1,40,ff	the point it finds
-0057f0c0	00585370>arg4	0,1,40,ff
 00467b20	0070f610>arg0	0	the name it makes: always written, let go of after
 00468650	0070f610>arg0	900000	the name it makes, over statics: always written, read after
 004ca420	0070c020>arg0+0	0,1,2,ffffffff	how many are read
