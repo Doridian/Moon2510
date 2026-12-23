@@ -84,8 +84,11 @@ static __forceinline int in_heights(int height)
 __forceinline int Class_00732688::stands_at(int x, int y)
 {
     Type_004127b0 position(x << 8, y << 8, 0);
-    BYTE facing = field_2a;
-    return (WORD)FUN_00547e30(&position, &facing, 1, 0);
+    BYTE facing[3];                     // with how it leans, which is put there
+    facing[0] = field_2a;
+    facing[1] = 0;
+    facing[2] = 0;
+    return (WORD)FUN_00547e30(&position, facing, 1, 0);
 }
 
 // MFC's RemoveAll, the regions' destructor called
