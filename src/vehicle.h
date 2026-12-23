@@ -269,6 +269,7 @@ public:
     int FUN_004b38f0(int x, int y, int layer, int way, int steps, unsigned __int64 route);
     // How soon it could itself, and by which way (+0x15a), those in its own way included; -1
     // if it can't
+    __forceinline void leave_route(int x, int y, int size);
     int FUN_004b3c20(int steps, unsigned __int64 route, int up);
     int FUN_004b4190(int ticks, int way);   // and it does
     int FUN_004aa490(int count, int *ways); // the ticks till it's free to go, and those that the
@@ -433,5 +434,22 @@ public:
                                         // or up, or to the right or the left
     Class_0072cd10 field_1c0;           // the list
 };
+
+// The heights its route has taken, from a tile, but for the first
+__forceinline void Class_00732688::leave_route(int x, int y, int size)
+{
+    int left = 8;
+    int ways = 0;
+    unsigned __int64 route = field_138 >> 8;
+    while (route) {
+        step(x, y, (int)((unsigned __int64)field_128 >> ways) & 7);
+        FUN_004b22f0(0, x, y, ((int)route & 15) - 1, ((int)(field_138 >> (left + 4)) & 15) - 1,
+                     size);
+        ways += 3;
+        left += 8;
+        route = field_138 >> left;
+    }
+    field_138 &= 0xff;
+}
 
 #endif
