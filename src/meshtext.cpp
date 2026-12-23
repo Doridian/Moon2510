@@ -9,6 +9,7 @@
 #include "array.h"
 #include "meshtext.h"
 #include "stream.h"
+#include "terrain.h"
 #include "globals.h"
 #include "widgets.h"
 #include "resize.h"
@@ -732,12 +733,12 @@ int Class_0073af5c::FUN_00603300(Class_0073d078 *stream, Class_0073af84 *node,
             Type_0073afb4 a = vertex_place(made, made_face->field_0[0]);
             Type_0073afb4 b = vertex_place(made, made_face->field_0[1]);
             Type_0073afb4 c = vertex_place(made, made_face->field_0[2]);
-            float x1 = b.x() - a.x(), y1 = b.y() - a.y(), z1 = b.z() - a.z();
-            float x2 = c.x() - b.x(), y2 = c.y() - b.y(), z2 = c.z() - b.z();
-            float x = z1 * y2 - y1 * z2;
-            float y = z2 * x1 - z1 * x2;
-            float z = y1 * x2 - y2 * x1;
-            float scale = 1.0f / (float)sqrt(z * z + y * y + x * x);
+            float x1 = rounded(b.x() - a.x()), x2 = rounded(c.x() - b.x()), y2 = rounded(c.y() - b.y());
+            double y1 = b.y() - a.y(), z1 = b.z() - a.z(), z2 = c.z() - b.z();
+            float x = rounded(z1 * y2 - y1 * z2);
+            double y = z2 * x1 - z1 * x2, exact = y1 * x2 - y2 * x1;
+            float z = rounded(exact);
+            float scale = rounded(1.0 / sqrt(added(exact * z, y * y, x * x)));
             if (z * scale > 0.5f)
                 made_face->field_6 |= 2;
             face++;

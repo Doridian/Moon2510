@@ -158,8 +158,9 @@ extern "C" int __stdcall FUN_005d6d60(Class_0073ae94 *mesh, float turn, float le
     double cosine = cos(direction), sine = sin(direction);
     double tilt_sine = sin(-lean);
     Type_00608380 matrix;
-    rotation(matrix, tilt_sine, (float)cos(-lean), (float)sine, (float)cosine, (float)sin(roll),
-             (float)cos(roll), rounded(-(tilt_sine * cosine)), tilt_sine * sine);
+    double along = tilt_sine * sine;
+    rotation(matrix, tilt_sine, rounded(cos(-lean)), (float)sine, (float)cosine, (float)sin(roll),
+             (float)cos(roll), rounded(-(tilt_sine * cosine)), along, rounded(along));
     no_translation(matrix);
     DAT_009dccd0.FUN_005ee050(&matrix);
     int under_mouse = draw(mesh);

@@ -272,8 +272,8 @@ void Type_005fb9b0::FUN_005fa7b0(float x, float y, float distance, float angle, 
         double camera_z = rounded(down * distance) + ground;
         for (;;) {
             // What's under the camera itself: while that's in the way, it goes up
-            float camera_x = rounded(x - ahead * field_5c[1] * distance);
-            float camera_y = rounded(ahead * field_64[1] * distance + y);
+            float camera_x = rounded(x - multiplied(ahead, field_5c[1], distance));
+            float camera_y = rounded(multiplied(ahead, field_64[1], distance) + y);
             column = (int)camera_x;
             row = (int)camera_y;
             if (column < level->field_8.left + 1 || column > level->field_8.right - 2
@@ -311,8 +311,8 @@ void Type_005fb9b0::FUN_005fa7b0(float x, float y, float distance, float angle, 
 
     if (field_88 >= 0) {
         float camera_z = rounded(down * distance + ground);
-        column = (int)(x - ahead * field_5c[1] * distance);
-        row = (int)(ahead * field_64[1] * distance + y);
+        column = (int)(x - multiplied(ahead, field_5c[1], distance));
+        row = (int)(multiplied(ahead, field_64[1], distance) + y);
         if (column >= level->field_8.left + 1 && column <= level->field_8.right - 2
             && row >= level->field_8.top + 1 && row <= level->field_8.bottom - 2) {
             float least = highest(column - 2, column + 2, row - 2, row + 2, field_84, level)
@@ -479,29 +479,30 @@ extern "C" void __stdcall FUN_005fa730(int view, float by)
 // The map's matrix, of the current camera
 extern "C" void FUN_005fa4d0()
 {
+    // (a statement for each step: the last bit shows what is multiplied by what first)
+    double across = DAT_009dd038 * LSDAT_0077004c;
     DAT_009dc800.field_0[3][3] = DAT_009dc840.field_7c;
-    DAT_009dc800.field_0[0][0] = DAT_009dd038 * LSDAT_0077004c * DAT_009dc840.field_5c[0];
-    DAT_009dc800.field_0[1][0] = DAT_009dd038 * DAT_009dc840.field_5c[1] * LSDAT_0077004c;
-    DAT_009dc800.field_0[2][0] = DAT_009dd038 * LSDAT_0077004c * 0.0f;
-    DAT_009dc800.field_0[3][0] = (DAT_009dc840.field_0[0] * DAT_009dc840.field_5c[0]
-        + DAT_009dc840.field_0[1] * DAT_009dc840.field_5c[1]) * DAT_009dd038 * LSDAT_0077004c;
-    double ahead = DAT_009dc840.field_64[0] * DAT_009dc840.field_0[0]
-        + DAT_009dc840.field_64[1] * DAT_009dc840.field_0[1];
-    DAT_009dc800.field_0[0][1] = -(DAT_009dc840.field_74[1] * DAT_009dc840.field_64[0]
-        * DAT_009dd034 * LSDAT_0077004c);
-    DAT_009dc800.field_0[1][1] = -(DAT_009dd034 * DAT_009dc840.field_74[1]
-        * DAT_009dc840.field_64[1] * LSDAT_0077004c);
-    DAT_009dc800.field_0[2][1] = -(DAT_009dd034 * DAT_009dc840.field_74[0] * LSDAT_0077004c);
-    DAT_009dc800.field_0[3][1] = (float)-(DAT_009dd034 * DAT_009dc840.field_74[1]
-        * LSDAT_0077004c * ahead);
-    DAT_009dc800.field_0[0][2] = -(DAT_009dc840.field_7c * DAT_009dc840.field_6c[1]
-        * DAT_009dc840.field_64[0]);
-    DAT_009dc800.field_0[1][2] = -(DAT_009dc840.field_7c * DAT_009dc840.field_6c[1]
-        * DAT_009dc840.field_64[1]);
+    DAT_009dc800.field_0[0][0] = (float)(DAT_009dc840.field_5c[0] * across);
+    DAT_009dc800.field_0[1][0] = (float)multiplied(DAT_009dd038, DAT_009dc840.field_5c[1], LSDAT_0077004c);
+    DAT_009dc800.field_0[2][0] = (float)(across * 0.0f);
+    double beside = DAT_009dc840.field_0[1] * DAT_009dc840.field_5c[1]
+        + DAT_009dc840.field_0[0] * DAT_009dc840.field_5c[0];
+    DAT_009dc800.field_0[3][0] = (float)multiplied(beside, DAT_009dd038, LSDAT_0077004c);
+    double ahead = DAT_009dc840.field_64[1] * DAT_009dc840.field_0[1]
+        + DAT_009dc840.field_64[0] * DAT_009dc840.field_0[0];
+    DAT_009dc800.field_0[0][1] = (float)-(multiplied(DAT_009dc840.field_74[1], DAT_009dc840.field_64[0],
+                                                     DAT_009dd034) * LSDAT_0077004c);
+    double leaned = DAT_009dd034 * DAT_009dc840.field_74[1];
+    DAT_009dc800.field_0[1][1] = (float)-multiplied(DAT_009dc840.field_64[1], leaned, LSDAT_0077004c);
+    DAT_009dc800.field_0[2][1] = (float)-multiplied(DAT_009dd034, DAT_009dc840.field_74[0], LSDAT_0077004c);
+    DAT_009dc800.field_0[3][1] = (float)-multiplied(leaned, LSDAT_0077004c, ahead);
+    double deep = DAT_009dc840.field_7c * DAT_009dc840.field_6c[1];
+    DAT_009dc800.field_0[0][2] = (float)-(DAT_009dc840.field_64[0] * deep);
+    DAT_009dc800.field_0[1][2] = (float)-(deep * DAT_009dc840.field_64[1]);
     DAT_009dc800.field_0[2][2] = -(DAT_009dc840.field_6c[0] * DAT_009dc840.field_7c);
     DAT_009dc800.field_0[3][2] = (float)((DAT_009dc840.field_0[2]
         - DAT_009dc840.field_6c[1] * ahead) * DAT_009dc840.field_7c);
-    DAT_009dcd88 = DAT_009dcd18.field_2c * DAT_009dc840.field_58 * DAT_009dc840.field_7c;
+    DAT_009dcd88 = (float)multiplied(DAT_009dcd18.field_2c, DAT_009dc840.field_58, DAT_009dc840.field_7c);
 }
 
 // --- the speakers -----------------------------------------------------------------------
@@ -540,8 +541,8 @@ extern "C" void __stdcall FUN_005fb6c0(float x, float y, float z, float *left, f
     float left_x = rounded(x - (camera_x - rounded(beside_x)));
     float left_y = rounded(y - (camera_y - rounded(beside_y)));
     float kept = rounded(above);        // the second time from memory
-    *left = (float)(DAT_007510c4 / sqrt(above * above + right_y * right_y + right_x * right_x));
-    *right = (float)(DAT_007510c4 / sqrt(left_x * left_x + left_y * left_y + kept * kept));
+    *left = (float)(DAT_007510c4 / sqrt(added(above * above, right_y * right_y, right_x * right_x)));
+    *right = (float)(DAT_007510c4 / sqrt(added(kept * kept, left_y * left_y, left_x * left_x)));
     *left = *left < 0 ? 0 : *left > 1.0f ? 1.0f : *left;
     *right = *right < 0 ? 0 : *right > 1.0f ? 1.0f : *right;
 }

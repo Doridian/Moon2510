@@ -653,14 +653,14 @@ extern "C" void __stdcall FUN_0066dfa0(Class_0073b1bc *window)
                             DAT_009d091c[DAT_00752438].field_18 * DAT_0073d12c * (1.0f / 180), 0.0f,
                             0.0f, 0.0f, 0.0f);
         // Ten steps, the shorter way round
-        DAT_00a3d378 -= DAT_00a3d370;
-        DAT_00a3d37c -= DAT_00a3d374;
-        if (DAT_00a3d378 > DAT_0073d12c)
-            DAT_00a3d378 -= DAT_0073d12c * 2;
-        else if (DAT_00a3d378 < -DAT_0073d12c)
-            DAT_00a3d378 += DAT_0073d12c * 2;
-        DAT_00a3d378 *= 0.1f;
-        DAT_00a3d37c *= 0.1f;
+        double across = DAT_00a3d378 - DAT_00a3d370;
+        double down = DAT_00a3d37c - DAT_00a3d374;
+        if (across > DAT_0073d12c)
+            across -= DAT_0073d12c * 2;
+        else if (across < -DAT_0073d12c)
+            across += DAT_0073d12c * 2;
+        DAT_00a3d378 = (float)(across * 0.1f);
+        DAT_00a3d37c = (float)(down * 0.1f);
         DAT_00a3d388 = DAT_00a3d388 & ~MISSION_FLASH | MISSION_MARK_X | MISSION_MARK_Y;
         DAT_00a3d344 = 0x1010101;
         DAT_00a3d39c = 1;
