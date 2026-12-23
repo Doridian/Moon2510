@@ -2293,7 +2293,8 @@ the inlined half of a `SetSize(0)`, say); the `.txt` lists them. A loop that
 runs for thousands of blocks. The upper bytes of a result we declare
 narrow, or a `void` function's that only virtual calls use. Whether a declared type is right, if both
 sides move the same bytes. Two statics of the same kind exchanged throughout.
-At most four minutes go into one function, so the largest are barely covered
+At most four minutes of the processor's time (`--time 2`: twice that, for a
+slower machine) go into one function, so the largest are barely covered
 (0x6f8570: 19%, 0x6f6940: 8%).
 A read of a local that nothing has set, where the original does it too. And
 it runs our function alone, not the hook around it: `make replay-check` is

@@ -804,3 +804,4 @@
 00496ee0	0070c020>arg0+0	0,1,2,ffffffff	how many are read
 00540220	[[arg0+0]+0]()	10c00101,4c00101,40c00101,c00101,1c00101,20c00101,1	what it is
 00540220	[004b6430()+4]	6,6,7,2,0	whether the target is on the map
+004529e0	004504d0>out arg1	0,1,2,3	which way it looks: a virtual call it hands it on to writes it
