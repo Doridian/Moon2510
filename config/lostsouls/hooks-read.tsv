@@ -1,0 +1,27 @@
+# Functions of ours that equivcheck disagrees on, or can't run, and that were read against the original
+# block by block: what the difference is. Good for the code with this hash only (tools/hooktable.py read).
+# Columns: name	code	why
+Class_00733ce4::FUN_004d7370	e27f773ac7755971	one run of 394 returns into a made-up address; read block by block, the same
+Class_007355e0::FUN_00530950	a6086242ef0fca0b	its loop over 134 commands is more than a run may take; read block by block, the same
+Class_0073a940::WriteMisBody	7845f6ac96c64948	what the frame had before in the bytes after a one- or two-byte value that's written to a stream
+Class_0073a9c8::FUN_00562d50	374eceec603458d8	past the end the original gives back the index as it was, ours 0: no caller asks for one that isn't there
+Class_0073a9f0::FUN_0056d620	ca5367e5122a29f3	what the frame had before in the bytes after a one- or two-byte value that's written to a stream
+FUN_0051abb0	a46484fb98ef4091	copies as many characters as the stand-in for LoadStringA says, past what it was seen to write: the frame's own after the text
+FUN_0051ea30	80ac36a6a7416fa1	the original is the same static string's destructor; its end isn't known to the tool
+FUN_0051ea60	5908377d58b3abbb	the original is the same static string's destructor; its end isn't known to the tool
+FUN_00521e70	e38e42de5f9a3663	the original is the same static string's destructor; its end isn't known to the tool
+FUN_00551cf0	48d7df1bf0cf8079	copies as many characters as the stand-in for LoadStringA says, past what it was seen to write: the frame's own after the text
+FUN_005526f0	ad942ddfb1a1d243	copies as many characters as the stand-in for LoadStringA says, past what it was seen to write: the frame's own after the text
+FUN_00564e10	ede623d9462ea6ef	a variable the callee only writes, before it does
+FUN_00569070	1c79c1c77316c9ec	copies as many characters as the stand-in for LoadStringA says, past what it was seen to write: the frame's own after the text
+FUN_005695a0	80924f3cdfae1116	what the frame had before in the bytes after a one- or two-byte value that's written to a stream
+FUN_0056af50	244db4bb45e7c922	without a level the tiles stay what the frame had before, in both
+FUN_005f12e0	5dfd99a79f29f226	only where a vertex isn't a number: the two compilers' tests go other ways for that
+FUN_005f1540	97361a9fa54980b0	only where a vertex isn't a number: the two compilers' tests go other ways for that
+FUN_005f17a0	2c031e62e0bf2f87	only where a vertex isn't a number: the two compilers' tests go other ways for that
+FUN_005f1a40	e27c34249f480d88	only where a vertex isn't a number: the two compilers' tests go other ways for that
+FUN_005f1cc0	30d26c25330ff4d6	only where a vertex isn't a number: the two compilers' tests go other ways for that
+FUN_005f1f00	a2fb88a34327e972	only where a vertex isn't a number: the two compilers' tests go other ways for that
+FUN_005f24d0	21748247bf2bf499	only where a vertex isn't a number: the two compilers' tests go other ways for that
+FUN_005f30e0	c465eb4f7702b510	the last bits of sums that nearly cancel: another order of the same terms on the x87
+FUN_005f3510	171f448450205d27	the last bits of sums that nearly cancel: another order of the same terms on the x87

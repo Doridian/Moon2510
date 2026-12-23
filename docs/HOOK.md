@@ -2418,6 +2418,15 @@ registry calls answered from made-up files, and compares the two indexes; with
 Locals are filled with one byte first: the original compares a file's stamp it
 hasn't set when the index has the file already.
 
+`make goal-check` does it for the `RegisterGoal_*` natives, 126 of one
+shape, whose strings equivcheck doesn't make up.
+
+`config/lostsouls/proven.tsv` names what such a check proves, with what it
+covered, and what somebody other than its writer read whole:
+`tools/hooktable.py` puts those in the table by it, and says so in their
+notes. Everything else has to have 60% of its blocks run by equivcheck.
+Nothing notices when a function in that file changes, so check it again then.
+
 ## Probes
 
 The replay harness (docs/ROADMAP.md, phase 2) records the game's state as
