@@ -474,6 +474,10 @@ class Linker:
         load += [f"{self.word} {name}, {address:#x}, {size}" for name, address, size in loads]
         load += [f"{self.word} 0, 0, 0", ".globl moon_addresses", "moon_addresses:"]
         load += [f"{self.word} {name} + {offset}, {target}" for name, offset, target in addresses]
+        load += [f"{self.word} 0, 0", ".globl moon_vtables", "moon_vtables:"]
+        head = 2 * self.bits // 8       # past the two words before gcc's table
+        load += [f"{self.word} {symbol} + {head if symbol.startswith('_ZTV') else 0}, {address:#x}"
+                 for symbol, address in sorted(self.vtables.items()) if address]
         load += [f"{self.word} 0, 0"]
         (self.out / "load.s").write_text("\n".join(load) + "\n")
 
