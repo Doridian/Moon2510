@@ -280,6 +280,7 @@ public:
     int FUN_004b38f0(int x, int y, int layer, int way, int steps, unsigned __int64 route);
     // How soon it could itself, and by which way (+0x15a), those in its own way included; -1
     // if it can't
+    __forceinline int stands_at(int x, int y);
     __forceinline void leave_route(int x, int y, int size);
     int FUN_004b3c20(int steps, unsigned __int64 route, int up);
     int FUN_004b4190(int ticks, int way);   // and it does
