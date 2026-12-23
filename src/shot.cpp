@@ -1309,7 +1309,7 @@ void Class_00732114::FUN_004a1710()
     Type_004127b0 to((WORD)(field_d4 >> 8), (WORD)(field_d8 >> 8), (WORD)(field_dc >> 8));
     if ((short)to.field_4 < 0)
         to.field_4 = 0;
-    FLY(to, &field_2a, x, y, z, AT_POINT, field_b8, met)
+    FLY(to, &field_2a, x, y, z, AT_POINT, met, field_b8)
 }
 
 // Falling on the way it goes along the ground: what it goes up by its slope
@@ -1380,7 +1380,7 @@ void Class_00732114::FUN_004a0490()
         to.field_4 = 0;
     if (field_24.layer() == 0 && to.field_4 > 0x1f7f)
         to.field_4 = 0x1f7f;
-    FLY(to, angles, x, y, z, AT_POINT, met, field_b8)
+    FLY(to, angles, x, y, z, AT_POINT, field_b8, met)
 }
 
 static __forceinline int part_of(float part, int distance)

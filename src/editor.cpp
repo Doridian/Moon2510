@@ -47,7 +47,8 @@ extern "C" int __stdcall LS_006d7470(int number)
     Class_0073cd9c *editor = (Class_0073cd9c *)DAT_00767a68;
     let_go(editor->field_101c);
     editor->field_101c = 0;
-    let_go(((Class_0073cd9c *)DAT_00767a68)->field_e04);
+    editor = (Class_0073cd9c *)DAT_00767a68;
+    let_go(editor->field_e04);
     editor->field_e04 = 0;
     return 1;
 }

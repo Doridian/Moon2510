@@ -282,8 +282,9 @@ extern "C" void __stdcall FUN_005d6220(Class_00730aec *under_mouse)
         Class_0072b6fc *object = static_cast<Class_0072b6fc *>(DAT_009db434[i]);
         int hidden = 1;
         if (object->FUN_00477690()) {
+            Class_00730f90 *game = DAT_00767a68;
             Class_00733b90 *player = object->FUN_00477690();
-            Class_00733b90 *own = DAT_00767a68->FUN_0047e0a0();
+            Class_00733b90 *own = game->FUN_0047e0a0();
             if (player && (bit_of(player) & own->field_20))
                 hidden = 0;
         }
