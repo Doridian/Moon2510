@@ -2414,8 +2414,8 @@ extern "C" Class_0072c744 *__stdcall FUN_00429ca0(Class_0072c744 *building, int 
     Held<Class_0072c744> found(0, 0);
     int i = 0;
     for (;;) {
+        Class_00733b90 *party;
         Class_0072c744 *carrier;
-        Class_00733b90 *owner;
         int at_x;
         int at_y;
         switch (i) {
@@ -2445,8 +2445,8 @@ extern "C" Class_0072c744 *__stdcall FUN_00429ca0(Class_0072c744 *building, int 
             goto next;
         if ((found.field_0->FUN_00404110() & 0x10101) != 0x10101)
             goto next;
-        owner = building->FUN_00477690();
-        if (found.field_0->FUN_00477690() != owner)
+        party = building->FUN_00477690();
+        if (found.field_0->FUN_00477690() != party)
             goto next;
         if (found.field_0->field_c == building->field_c)
             carrier = found.field_0->field_154;

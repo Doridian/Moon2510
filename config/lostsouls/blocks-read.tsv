@@ -3,18 +3,24 @@
 # blocks: offsets in the original's function|in ours; 1a-3c is every block that starts there, 50>75 the way from
 # one that was reached to another.
 # Columns: address	name	code	blocks	who	found
+004029c0	FUN_00402590	40f6bfe6808aa0d6	1da>23d|197>1fa	agent ra	the same, side by side; registers
+004030e0	FUN_00402ca0	f65a512cca4ba354	c3>d8,157>164|bd>d2,153>160	agent ra	the same, side by side; registers
 00405650	FUN_00405520	45b6d79aa89880bb	c7e,1348,1361-1373,1390,18c7,19e6-1a24,1cc0,206b,2325,24ab-24fc,2531-25cf,260e-2a7b|134c-1353,137b-137f,18b0,1a00-1a2d,1cc9,2078,23c3,24e9-2611,2650-2a50,2aa2-2af2	calls	the lines the listing marks as different, only: a name compared with its operands loaded earlier, a divided loop, releases; the same work
 00408410	FUN_00408150	7592daf45e372b64	88,280,3b2|89,28a,3b4,4d5-4e0	low	the same: strings kept in room made elsewhere, one given by value held once more now
 00408ca0	FUN_00408990	09d8d46b37fe8574	a7>cd,fc>122,219>236|f1>117,14c>172,22f>24c	agent ra	the same, side by side; registers
 00408f50	FUN_00408ca0	58bf5e6033bab0b2	21b-230,237-23c|248-25d	agent ra	the same, side by side; registers
 00409550	FUN_00409330	1cbb846ec4cc679c	cb|cd	agent ra	the same, side by side; registers
+00409790	Class_0072b6a0::FUN_006c5cd0	fccc792872c8c107	0-138|0-138	agent ra	whole beside the original: the same
+00409a90	WinMain	62001f387d1dc4c2	0-b9b|0-b9b	agent ra	whole beside the original: the same; the array nobody uses isn't made (0x40a630)
 0040ab60	FUN_0040a980	61f25cd008e407ca	179,13f>10,152>10,15a>10|17b,141>10,154>10,15c>10	agent ra	the same, beside the original
 0040ad30	FUN_0040ab40	0c70cbe25362d61a	23b,269>27f,2a3>2e1,2b9>2e1,2c3>2e1,2dd>2e1|21c,24a>266,290>2c1,29f>2c1,2a6>2c1,2bd>2c1	agent ra	the same, side by side; registers
 0040b040	FUN_0040ae50	29caf431bc46aeae	23>52,cc>e7,11e>139,168>183,183>1a0|1f>3a,40>6f,6f>95,ee>109,144>15f,192>1ad,1ad>1ca	agent ra	the same, side by side; registers
 0040b680	FUN_0040b3a0	3e0c3c2f5e2dcf1d	d8>f1|e8>118	agent ra	the same, side by side; registers
+0040c340	Class_0072b6fc::FUN_0040c020	3edca063491183f5	152>178|160>186	agent ra	the same, side by side; registers
 0040e130	Class_0072b6fc::FUN_0040df70	a234990929eeeb6c	303,24>1dd|38b,24>1c3,2d8>305,342>378,3c1>3e6,3e6>4e8,41f>450	agent ra	the same, side by side; registers
 0040e620	Class_0072b6fc::FUN_0040e4b0	4b615a0e79b8e2ef	d1,177,96>db|e7,1bb,5f>141,aa>f1,125>141,141>1e6	agent ra	the same, side by side; registers
 0040e7c0	Class_0072b6fc::FUN_0040e6e0	c21f83dd2512ce92	ad-f9,5b>115,66>115|b2-ff,63>11b,6e>11b	agent ra	the same, side by side; registers
+0040e8e0	Class_0072b6fc::FUN_0040e800	483196f3da3b4d1d	26>56|26>56	agent ra	the same, side by side; registers
 0040ede0	Class_0072b6fc::FUN_0040ed90	a649248eae1a478f	3ab,3c9,414,5a0,6c3-7e4,46d>48f,5ac>5c1|27d,382-3f0,443,462,4b9>4db	agent ra	the same, whole function beside the original: by day and by night, the original has the loops twice
 0040f5e0	Class_0072b6fc::FUN_0040f650	62504ac8496fdf5a	15d-18b,20a-218,274-35c,1c3>36f,1d2>36f,222>236|152-181,208-216,282-359,1bf>36c,1ca>36c,220>234,234>36c	agent ra	the same, side by side; registers, and the ways turned
 00410930	Class_0072b6fc::FUN_004109a0	accd6affe5cc6266	78>c2|83>cf	agent ra	the same, side by side; registers
@@ -35,7 +41,9 @@
 0041bb10	Class_0072c744::FUN_0041b520	89df32a662cf1c58	102-10f|100-10e	agent ra	the same, side by side; registers
 0041e5c0	Class_0072c744::FUN_0041e210	fd24fb6a1b256261	1fa>26a|124>213	agent ra	the same, side by side; registers
 0041e880	Class_0072c744::FUN_0041e4c0	ee1b21cc5609e31c	175-20f|17d-212	low	the same; what 006c5320 is to write is another spent argument's place
+0041fb80	Class_0072c744::FUN_0041f9e0	990c7f1d1d5dea4f	e3>f6,146>153,16d>17a|e3>f6,14e>15b,179>186	agent ra	the same, side by side; registers
 00420030	Class_0072c744::FUN_0041fef0	2ac538011f24abcc	14e|154	agent ra	the same, side by side; registers
+00420760	Class_0072c744::FUN_00420680	758c61d83dd1eaab	100>113,113>13e,13e>81,153>160,171>194,17e>18b|100>113,113>13e,13e>81,153>160,171>194,17e>18b	agent ra	the same, side by side; registers
 00420910	Class_0072c744::FUN_00420860	427ffe061de8f971	aa-ee,105|bb,f4-126	agent ra	the same, side by side; registers
 00422530	Class_0072c744::FUN_00422620	ed4580ab025948c6	99,1f6,25a-308|99,1ee,247-2f5	agent ra	the same, side by side; registers only
 00423500	Class_0072c744::FUN_00423250	8198244cf5bb4999	85|87	agent ra	the same, side by side; registers
@@ -75,6 +83,7 @@
 004333b0	Class_0072c744::FUN_00433000	c7f4bfacffcd285e	77|84	agent ra	the same, side by side; registers
 00433ff0	FUN_00433cb0	0260cf67b9fa9c45	2bc,441,126>51c,3bd>475|2c9,45c,4c0	agent ra	the same, side by side; registers
 00434520	Class_0072c744::FUN_004341e0	793b529309f155a1	1f9,215-225|2f,1fa,216-226	agent ra	the same, side by side; registers
+00435500	Class_0072c744::FUN_00434b30	66ce588cb45a6969	0-4584|0-4584	agent ra	every condition, key, command and parameter beside the original: the same; the copying and letting go of the texts (inline, the same helper everywhere) not line by line
 00439c20	Class_0072c744::FUN_00437920	2c7026ba40c61577	-|83>90	agent ra	the same, side by side; registers
 0043a020	Class_0072cd00::FUN_00437d20	657a1d4fd335a613	77-a7,15b-179,1a2-1a9,32f-345,e9>f4,f4>e9,13c>147,1be>240,21d>23a,23a>21d,2ad>30e|2a8-321,34d-354,439-44f,8e>62,dc>415,1f6>219,219>1f6,240>297,26e>291,361>3f1,3ca>3eb,3eb>3ca	agent ra	the same, beside the original; the list's growth is the common one's
 0043a420	Class_00731024::FUN_004951f0	bb98ab909b78d47e	92,195-25c|92,195-260	agent ra	the same, whole function beside the original; in letting the old names go ours tests for null as the original does
@@ -145,11 +154,18 @@
 004751f0	Class_00730a1c::FUN_00473630	3decb67c9c333e36	db-ee,105,190-197,63>8d,144>224|a2,fd-114,12b,1c1-1c8,58>de,72>9c,a4>de,170>195	agent ra	the same, beside the original: the list emptied and grown; the same, side by side; registers
 00475560	Class_00730a1c::LS_00475560	3fe2ff7edab778ae	6e,105-11f,1c0-1f1|65,e4-fe,1a4-1d1	agent ra	the same: the place's bounds and the list's growth, beside the original
 00475880	FUN_00518410	7cf10ac67a4e1f4c	75>8b,e8>fe,15c>172,1cf>1e5|75>8b,eb>101,162>178,1d8>1ee	agent ra	the same, side by side; registers
+00475b40	Class_00730a58::FUN_004739d0	b1308ea7fb9fd9c9	5e>5e,5e>d1|5e>5e,5e>d1	agent ra	the same, side by side; registers
 00475ce0	Class_00730a68::FUN_00473bc0	3d3ee4e45864f175	8d,d1-1d6,0>3b|8d,ce-1ce,0>3b	agent ra	the same, side by side; registers only
 00476b40	FUN_00474d90	5750a9d540749c02	220-22b,356-3e7,451>477,477>49d,562>596,596>5bc|216-221,24a,2bc>2e2,347>36d,463>489,489>4af,574>5a8,5a8>5ce	agent ra	the same: the script by the record's id or the kind's own, and the ways out, beside the original
+00477a00	FUN_00475e30	22fb0e19218ab821	d1|-	agent ra	the same, side by side; registers
 00477bb0	FUN_00475ff0	05f7cdc23f64d5a6	11d-14b,1d0-338|12c-15a,1d3-340,35c>370	agent ra	the same, whole function beside the original: the lists' cuts and the first put in front
-00479430	Class_00730aec::FUN_00477b80	0e9d508d2a632434	cd-eb,fc-123|e1-ee	agent ra	the same: what the new one's place let go of is always null there
+00478480	Class_00730aec::FUN_00476a50	c07b73ebfab61766	69>bf|65>89	agent ra	the same, side by side; registers
+004789e0	FUN_00477030	27b1e5a2baefb3f4	dd|dd	agent ra	the same, side by side; registers
+00479430	Class_00730aec::FUN_00477b80	0e9d508d2a632434	cd-eb,fc-123|e1-ee	agent ra	the same: what the new one's place let go of is always null there; the same, side by side; registers
 00479700	Class_00731024::FUN_00477e30	831ecc27ec8479d0	da-f5,16d-17c,195-21b,2d9-308,332-33a,46c,32>37,240>2c5,26f>2bf,2bf>26f,352>40e,3b8>408,408>3b8,436>475,475>49d,49d>4c5|d6-eb,15c-16b,181-1f6,2a2-2c5,2f1-2f8,412,5a>30,219>291,248>28b,28b>248,308>3b4,36b>3ae,3ae>36b,3d9>41b,41b>443,443>46b	agent ra	the same, beside the original: where the names differ, the array's growth and cut; ours lets a command go by 43be20(0) where the original calls 47c100, which does the same
+0047b560	FUN_00479d50	6e1782e50b6f5d2e	406,529,573,606,697,731|40e,52a,591,624,6b5,74f	agent ra	the same, side by side; registers
+0047e940	Class_00730f90::FUN_0047d9a0	7c0f7e32eea73ff0	2c4,45a,4b0|2a2,453,4a5	agent ra	the same, side by side; registers
+0047ef70	Class_00730f90::FUN_0047e0b0	a073d66a97c3c9ca	24b,25f,4dc,58c-595|24b,25f,4da,596-5a3	agent ra	the same, side by side; registers
 004a5830	Class_00732114::FUN_004a47d0	d1ddac7130cff983	379|21e,3b6	low	the same
 005cfe70	Class_0073acf0::FUN_005c48d0	341212110d31322c	-|-	scene	the same: its picture by the ticks a puff has left, one done at least
 005d0890	Class_0073acf0::FUN_005c52e0	b27f5d4b108733cc	2b1|31b	scene	the same: a colour over 1 is 1
