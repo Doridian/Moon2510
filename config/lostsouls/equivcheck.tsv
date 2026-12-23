@@ -171,8 +171,8 @@
 004fb450	[007a1f44]	0,ff	
 004fb450	0040b030()	0,1	paused
 004fb450	[00a60128]	3f800000,3fcccccd	the interface's scale
-004fb450	004969b0()	0,0,0,ffffffff	a font by its place, or none
-004fb450	[[[00497830().out1+0]+c]+0]	0,0,0,ffffffff	
+004fb450	004969b0()	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,ffffffff	a font by its place, or none
+004fb450	[[[00497830().out1+0]+c]+0]	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,ffffffff	
 004fb450	[[[00a60130]+*]+18]	1	a look's buckets
 004fb450	[[[[[00a60130]+*]+14]+0]+8]	0	its first state
 004fb450	[0066db50()+0]	2,7	a look by its number
@@ -180,3 +180,19 @@
 004fb450	[[[00a60130]+*]+c]	8,fffffff8,20	
 004fb450	[[00a60144]+0]	4fe780,4fd000,4fc3a0	a font: any place that can be read
 004fb450	[[[ecx+2b0]+90]	ffffffff,0,1	the tab shown
+004fb450	0070aca0()	0,@[00a60144],@[00a60144],@[00a60144]	what was made, or 0
+004fb450	[0066db50()]	2,7	
+00493f70	[arg0+4]	0,1,2	how many
+00493f70	004933a0>ecx+4	1,2	
+00591670	0070c020>arg0+0	0,1,2,ffffffff	how many are read
+00582330	[ecx+1c8]	|8	
+00582330	[ecx+78]	1,2	how many there are
+00582330	[ecx+38]	0,1,2	
+00582330	[[[ecx+74]+*]+fc]	0,0,1	
+00582cd0	[00788be*]	0,@[ecx+44]	the level
+00582cd0	00462dc0()	0,1	
+004126e0	[[00*]+8]	1,2,0	how many the tile has
+004126e0	[008*]	ffffffff,0	what's on the tiles
+0057d920	00548c10>arg3+0	0,21000400	what's found: the object itself, for one with a vtable
+0057d920	[[ecx+0]+0]()	101,0	its kind
+004c40d0	[00*]	24924924,49249249,92492492,0	the tiles' kinds

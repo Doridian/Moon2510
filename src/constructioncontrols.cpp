@@ -105,6 +105,21 @@ struct NineMeshes {
     Class_0073ae94 *field_0[9];
 };
 
+// What a look says of a kind in its first state, or 0
+static __forceinline const int *found_values(Class_0073c898 *look, int kind)
+{
+    Type_006cde90 found;
+    found.field_0 = 0;
+    look->field_10.find(0, found);
+    if (!found.field_0) {
+        found.FUN_006cde90();
+        return 0;
+    }
+    const int *values = found.field_0->field_8.FUN_0065bfe0(kind);
+    found.FUN_006cde90();
+    return values;
+}
+
 #define SIZE_IN(text, look)                                                    \
     FUN_00665980(text.field_0->field_c, 0, DAT_00a3d2ec[look]->called_font(0), -1, 0)
 #define WIDTH_OF(text, look)                                                   \
@@ -115,7 +130,7 @@ struct NineMeshes {
         FORMAT(text, guard, bit, destroyed, key)                               \
         Class_0073c668 *tip = new_tip();                                       \
         tip->FUN_0063a7c0(text.field_0->field_c, button, 1, 0, 0);             \
-        ADD_TIP(field_2d0, tip)                                                \
+        field_2d0.add_window(tip);                                                    \
     }
 
 extern "C" BYTE LSDAT_007a1f8c, LSDAT_007a1f68, LSDAT_007a1f44;
@@ -473,7 +488,7 @@ void Class_00734658::FUN_004fb020()
     // taken out, and moved
     if (field_90 == 0) {
         Class_0073c898 *tabs = DAT_00a3d2ec[TABS];
-        Class_0073c898 *tab = DAT_00a3d2ec[*tabs->values(0, 2)];
+        Class_0073c898 *tab = DAT_00a3d2ec[*found_values(tabs, 2)];
         int around = DAT_00a3d2ec[FRAME]->field_c;
         int border = tabs->field_c;
         int edge = tab->field_c;
@@ -574,7 +589,7 @@ void Class_00734658::FUN_004fb020()
         } else {
             Class_0073c668 *tip = new_tip();
             tip->FUN_0063a7c0(DAT_00780d94.field_0->field_c, fresh, 1, 0, 0);
-            ADD_TIP(field_2d0, tip)
+            field_2d0.add_window(tip);
         }
         meshes.drop();
     }
