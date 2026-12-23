@@ -733,10 +733,10 @@ void Class_00733da8::FUN_004e52a0()
     field_138.FUN_00438a50();
     field_124.FUN_00438a50();
     field_110.FUN_00438a50();
-    field_fc.FUN_00409700();
-    field_e8.FUN_00409700();
-    field_d4.FUN_00409700();
-    field_c0.FUN_00409700();
+    field_fc.LS_005265f0();
+    field_e8.LS_005265f0();
+    field_d4.LS_005265f0();
+    field_c0.LS_005265f0();
     FUN_00626e70();
 }
 

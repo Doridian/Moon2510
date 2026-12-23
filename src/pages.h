@@ -117,7 +117,8 @@ public:
     void FUN_005259a0(int size, int grow, int release);     // for meshes
     // The destructors, out of line
     void FUN_00438a50();                // of words
-    void FUN_00409700();                // of strings
+    void FUN_00409700();                // of strings of bytes
+    void LS_005265f0();                 // and of UTF-16
     void FUN_00524c30();                // of meshes
     void FUN_00524cf0();                // of how they're looked at
     void FUN_00524c00();                // of controls

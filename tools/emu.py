@@ -375,6 +375,7 @@ class Callee:
     more: bool = False                  # it may read more arguments than its masks say (...)
     result: str = ""                    # its return type, as MSVC mangles it
     reads: dict[int, int] | None = None     # masks before our declaration narrowed them
+    sizes: dict[int, int] = field(default_factory=dict)     # argument: how large the one struct it points at is
 
 
 class Side:
