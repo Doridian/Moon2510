@@ -500,8 +500,19 @@ game has, by the first game's addresses.
   is 0x20 (0x1c in the first game), production 0x12e (0x105), and research
   0x152 (0x116).
 
+The frames' captures work, with scenes of Lost Souls' own (docs/HOOK.md,
+"Frames").
+
 The input by frame (`ui`, below) and the recordings (docs/HOOK.md,
 "Recordings") work here too.
+
+### The script functions registered
+
+`ScriptNatives_RegisterAll` (0x6e8190, 118,559 bytes, `src/scriptregister.cpp`)
+is in the table by `make register-check`: ours makes the same 5,144 calls with
+the same arguments (1,346 natives) and 20 writes, in the same order. All 1,188
+functions it names are written, and all but one are in the table (0x479fc0 is a
+bare `ret`). All six games play with it.
 
 ### The game `ui`
 

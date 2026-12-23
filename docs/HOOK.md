@@ -1765,6 +1765,33 @@ same 11 frames, with 3378 functions ours. 902 of them were called there: 11 of
 the terrain's 30, 45 of the pages' 145 and 84 of the windows' 196. None of the
 OpenGL renderer's own was ours yet.
 
+Lost Souls' scenes are in `config/lostsouls/replay/scenes/`: marks, night,
+weather, effects, campaign and tutorial, 125 frames with the base's five
+(`MOON_GAME=lostsouls`; `build/lostsouls/frames/`). Its renderer lights the
+meshes with SSE functions when there's SSE, and those aren't written
+(docs/RENDERER.md), so `frames.py` plays it with `run.py start --no-sse`
+(`Processor\Katmai` 0), and `--sse` leaves them on. The menus are given their
+keys by the clock: with a hundred other programs at work a capture may not get
+through them, and says so; and one that got through at a second try can differ
+in the texture of the text at the bottom left, not in a pixel. Neither is a
+difference: play it again.
+
+Two runs of the original agree in all 125 frames, and ours with it, in every
+call and every pixel, with 7,067 functions ours: 3,335 of them were called, 114
+of the 162 between 0x5fa000 and 0x60ffff (the OpenGL renderer and the terrain
+from outside) among them. `config/lostsouls/proven.tsv` has those that are in
+the table by this (`frames-check`): it's no proof of what the scenes don't
+reach.
+
+What to do about a difference: `--hooks-off` with a seventh of our functions at
+a time, seven side by side, finds the one it comes from in four rounds. The
+rest was always rounding, the same four things: a value the original stores to
+a float and reads back (`rounded` in `src/terrain.h`), one it keeps in the FPU
+(a `double` here), the order a sum is made in, and which of two copies of a
+value, the stored one or the kept one, a later product takes. The original's
+`FST` against `FSTP` tells the last. equivcheck lets a last bit
+pass ("agrees, but"), so only the frames show it.
+
 The FPU computes at 53 bits here: its control word is 0x027f in the thread that
 draws, under OpenGL and under Direct3D, and in the tick thread. That's under
 Wine. For a Direct3D device Windows' DirectDraw may set 24 bits, which wasn't
@@ -2309,6 +2336,9 @@ sides move the same bytes. Two statics of the same kind exchanged throughout.
 At most four minutes of the processor's time (`--time 2`: twice that, for a
 slower machine) go into one function, so the largest are barely covered
 (0x6f8570: 19%, 0x6f6940: 8%).
+Reading what one callee does with its arguments stops after an eighth of that.
+Blocks that no run comes to: a callee that only one side has there makes the
+verdict `agrees, but` and is named; a store there isn't compared.
 A read of a local that nothing has set, where the original does it too. And
 it runs our function alone, not the hook around it: `make replay-check` is
 still needed.
@@ -2434,12 +2464,18 @@ hasn't set when the index has the file already.
 
 `make queue-check` (`tools/queuecheck.py`) plays a network game's turns with
 two to four machines, each an emulator with the whole executable, by our
-functions and by the original's. The original's receiving thread and its
-sender run under the queue; DirectPlay's slots are answered by a network that
+functions and by the original's, the receiving thread and its sender too.
+DirectPlay's slots are answered by a network that
 loses, delays and reorders what needn't arrive, while orders are given and
 machines pause, stall, fall silent and leave. Every message, order carried
 out and event has to be the same, byte for byte, and the machines left have to
 carry out the same orders in the same sequence.
+
+`make hand-check` (`tools/handcheck.py`) runs single functions that
+equivcheck's made-up callees can't take far, with the game's own functions
+under them and Windows answered: the texts' coding, a line of chat, the
+start's check of the files, the crash's report, numbers and ids read from a
+line, texts put together and cut, a script's image read, linked and kept.
 
 `make goal-check` does it for the `RegisterGoal_*` natives, 126 of one
 shape, whose strings equivcheck doesn't make up.
@@ -2449,6 +2485,10 @@ covered, and what somebody other than its writer read whole:
 `tools/hooktable.py` puts those in the table by it, and says so in their
 notes. Everything else has to have 60% of its blocks run by equivcheck.
 Nothing notices when a function in that file changes, so check it again then.
+
+What equivcheck disagrees on goes in only by `config/lostsouls/hooks-read.tsv`
+(`hooktable.py read`): somebody who didn't write it read it block by block and
+says what the difference is, for the code with that hash and no other.
 
 ## Probes
 

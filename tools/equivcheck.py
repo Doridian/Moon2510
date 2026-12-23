@@ -26,7 +26,7 @@ import struct
 import sys
 import time
 from collections import Counter
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -473,7 +473,8 @@ class Original:
         # by instruction: the (argument, offset, whole dword) it stored to; None: elsewhere
         does: dict[int, set[tuple[int, int, bool] | None]] = {}
         run.sites = True
-        search = Search(run, 120)       # steered to all its blocks
+        # steered to all its blocks, or as many as there's time for: what isn't reached counts as not known
+        search = Search(run, 120, until=time.process_time() + reading())
         search.search()
         sized = len(run.ended)
         unfollowed = run.as_pointers(search.corpus)
@@ -623,7 +624,7 @@ def plain_structs() -> dict[str, tuple[int, ...]]:
     widths = {"BYTE": 1, "char": 1, "WORD": 2, "short": 2, "int": 4, "unsigned": 4, "DWORD": 4, "float": 4}
     out: dict[str, tuple[int, ...]] = {}
     for p in sorted(SRC.glob("*.h")):
-        for m in re.finditer(r"^struct (\w+) \{\n(.*?)^\};", p.read_text(), re.M | re.S):
+        for m in re.finditer(r"^(?:struct|class) (\w+) \{\n(.*?)^\};", p.read_text(), re.M | re.S):
             bits = at = 0
             for line in m.group(2).splitlines():
                 f = re.match(r"    (\w+) (\w+(?:\[\d+\])?(?:, \w+)*);", line)
@@ -634,9 +635,9 @@ def plain_structs() -> dict[str, tuple[int, ...]]:
                         at = -(-at // w) * w
                         bits |= (1 << 8 * w) - 1 << 8 * at
                         at += w
-                elif re.match(r"    [^/ #].*[^)];", line) and not re.search(r"\(", line):
+                elif re.match(r"    (?!enum |typedef |static |friend )[^/ #].*[^)];", line) and not re.search(r"\(", line):
                     break               # a field of some other type
-                elif "virtual" in line:
+                elif "virtual" in line or re.match(r"    (?:union|struct|class)\b", line):
                     break
             else:
                 if at:
@@ -723,7 +724,7 @@ def mangled_args(s: str, at: int) -> list[tuple[Width, int]]:
             break
         width: Width = w or None
         size = 0
-        if t == "U" and (tag := re.match(r"U(\w+)@@", s[at:])):
+        if t in ("U", "V") and (tag := re.match(r"[UV](\w+)@@", s[at:])):
             width = plain_structs().get(tag.group(1))
         elif tag := re.match(r"[PQA][AB]U(\w+)@@", s[at:]):
             size = SIZES.get(tag.group(1), 0)
@@ -1720,6 +1721,12 @@ class Result:
 LONGEST = 240 * float(os.environ.get("E2150_EQUIV_TIME", "1"))
 
 
+def reading() -> float:
+    """Seconds for the runs that tell what one callee does with its arguments."""
+    return LONGEST / 8
+
+
+
 class Search:
     """Runs a case on inputs chosen to reach what hasn't been."""
 
@@ -1799,6 +1806,11 @@ class Search:
                                                                    for k, v in self.found.items())) \
             or sum(v[1] for v in self.found.values() if not v[0].soft) > 60
 
+    def late(self) -> bool:
+        """Whether the time for what comes after the blocks is up too: the
+        comparisons' edges, and the last seeds."""
+        return time.process_time() > self.until + LONGEST / 8
+
     def search(self) -> None:
         k = 0
         while k < 12 and not self.done():
@@ -1828,7 +1840,8 @@ class Search:
         left = max(40, min(200, self.limit // 3))
         base = self.corpus or [Input(mix(self.seed, 1))]
         for j in range(left):
-            if self.full or sum(v[1] for v in self.found.values()) > 60 or self.stop_at_first and self.done():
+            if self.full or self.late() or sum(v[1] for v in self.found.values()) > 60 \
+                    or self.stop_at_first and self.done():
                 break
             b = base[j % len(base)]
             self.tryout(b.but(seed=b.seed if j % 5 == 0 else mix(self.seed, 1000 + j), small=j % 3,
@@ -1883,6 +1896,8 @@ class Search:
             ins = self.setter(s.flow, block, end)
             if ins is None:
                 continue
+            if self.late():
+                return
             s.set_probe(ins)
             try:
                 t, w, inp = self.case.first(inp)
@@ -1896,7 +1911,8 @@ class Search:
             for n, (key, v) in enumerate(self.guesses(s, ins, t, w, end, 0)):
                 if n >= 8:
                     break
-                if self.full or sum(f[1] for f in self.found.values()) > 60 or self.stop_at_first and self.done():
+                if self.full or self.late() or sum(f[1] for f in self.found.values()) > 60 \
+                        or self.stop_at_first and self.done():
                     return
                 self.tryout(inp.but(set={**inp.set, key: v}))
 
@@ -1938,8 +1954,7 @@ class Search:
         if round_ >= 2:
             changes = iter(sorted(set(changes), key=lambda c: mix(block, round_, c[1], *c[0])))
         for change in changes:
-            # a function's own address, or one inside it, in a made-up object would be called: ours has no code there
-            if change in done or change[1] in case.orig.image.starts or change[1] in case.one.flow.ins:
+            if change in done:
                 continue
             done.add(change)
             tries += 1
@@ -2058,6 +2073,35 @@ def story(case: Case, inp: Input, d: Difference) -> str:
     return "\n".join(out)
 
 
+def unrun_calls(case: Case, reached: tuple[set[int], set[int]]) -> list[str]:
+    """The callees that one side has only in blocks no run came to, and the
+    other nowhere: runs can't tell of those."""
+    def called(f: x86flow.Flow, blocks: Iterable[int]) -> dict[str, int]:
+        out: dict[str, int] = {}
+        for i in (i for b in blocks for i in f.body(b)):
+            t = i.target()
+            if t is not None and (i.name == "call" or i.name == "jmp" and t not in f.ins):
+                if not OURS[0] <= t < OURS[1]:
+                    out.setdefault(f"{case.addr if t == ITSELF else t:08x}", i.addr)
+            elif i.name == "call" and i.ops[0].type == x86.X86_OP_MEM:
+                m = i.ops[0].mem
+                out.setdefault(f"[+{m.disp:x}]" if m.base else f"[{m.disp & M32:08x}]", i.addr)
+        return out
+
+    one, two = case.one.flow, case.two.flow
+    sides = [called(one, one.leaders), called(two, two.leaders)]
+    for g in case.two.flows:
+        if g is not two and OURS[0] <= min(g.ins, default=0) < OURS[1]:     # a function of ours beside it
+            sides[1] |= called(g, g.leaders)
+    out = []
+    for f, who, there, seen, other in ((one, "the original", sides[0], reached[0], sides[1]),
+                                       (two, "ours", sides[1], reached[1], sides[0])):
+        ran = called(f, set(f.leaders) & seen)
+        out += [f"{who} calls {t} at {at:08x}" for t, at in called(f, set(f.leaders) - seen).items()
+                if t in there and t not in ran and t not in other]
+    return out
+
+
 def examine(orig: Original, addr: int, name: str, status: str, obj: Path, runs: int,
             settled: list[Case] | None = None, loaded: Loaded | None = None) -> Result:
     """Check one function, settling first what stands between the tool and
@@ -2104,6 +2148,10 @@ def examine(orig: Original, addr: int, name: str, status: str, obj: Path, runs: 
         if does:
             res.notes.append("a call or a store in blocks not reached: " + " ".join(f"{b:08x}" for b in does[:12])
                              + (f" and {len(does) - 12} more" if len(does) > 12 else ""))
+        unrun = unrun_calls(case, (s.reached[0], s.reached[1]))
+        if unrun:
+            res.notes.append("only in blocks not reached, and not in the other: " + ", ".join(unrun[:6])
+                             + (f" and {len(unrun) - 6} more" if len(unrun) > 6 else ""))
         plain = [v for k, v in s.found.items() if not k[0] and not v[0].soft]
         soft = [v for k, v in s.found.items() if k[0] or v[0].soft]
         if s.n == s.skipped + s.junk:
@@ -2111,7 +2159,7 @@ def examine(orig: Original, addr: int, name: str, status: str, obj: Path, runs: 
             res.notes.append("no run of the original ended")
         elif plain:
             res.verdict = "disagrees" if status != "fix" else "differs: fix"
-        elif soft:
+        elif soft or unrun:
             res.verdict = "agrees, but"
         elif 100 * sum(res.reached) < 90 * sum(res.total):
             res.verdict = "agrees, part"        # of its code: the rest wasn't reached

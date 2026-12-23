@@ -6666,6 +6666,40 @@
 0064dbe0	FUN_0064dbe0	match
 0064dc00	FUN_0064dc00	match
 0064dc30	FUN_0064dc30	equiv	the temporaries share a place in the frame, so the bytes a command leaves unset differ in its copy; equivcheck: disagrees, 95%, match 63%
+0064df40	FUN_0064df40	match
+0064df60	FUN_0064df60	match
+0064dfa0	FUN_0064dfa0	match
+0064dfc0	FUN_0064dfc0	match
+0064e000	FUN_0064e000	match
+0064e020	FUN_0064e020	match
+0064e060	FUN_0064e060	match
+0064e080	FUN_0064e080	match
+0064e0c0	FUN_0064e0c0	match
+0064e0e0	FUN_0064e0e0	match
+0064e120	FUN_0064e120	match
+0064e140	FUN_0064e140	match
+0064e180	FUN_0064e180	match
+0064e1a0	FUN_0064e1a0	match
+0064e1e0	FUN_0064e1e0	match
+0064e200	FUN_0064e200	match
+0064e240	FUN_0064e240	match
+0064e260	FUN_0064e260	match
+0064e2a0	FUN_0064e2a0	match
+0064e2c0	FUN_0064e2c0	match
+0064e300	FUN_0064e300	match
+0064e330	FUN_0064e330	match
+0064e3b0	FUN_0064e3b0	match
+0064e3d0	FUN_0064e3d0	match
+0064e410	FUN_0064e410	match
+0064e430	FUN_0064e430	match
+0064e450	FUN_0064e450	match
+0064e470	FUN_0064e470	match
+0064e490	FUN_0064e490	match
+0064e4d0	FUN_0064e4d0	match
+0064e4f0	FUN_0064e4f0	match
+0064e510	FUN_0064e510	match
+0064e540	FUN_0064e540	match
+0064e570	FUN_0064e570	match
 0064e820	LSClass_0075a15c::FUN_0064e820	match
 0064e860	FUN_0064e860	equiv	the blocks equivcheck leaves are for a view -1, which the loop never has; equivcheck: agrees, part, 72%, match 74%
 0064e960	FUN_0064e960	equiv	the blocks equivcheck leaves are for a view -1, which the loop never has, and a camera of a level read side by side, the same; equivcheck: agrees, part, 57%, match 59%
