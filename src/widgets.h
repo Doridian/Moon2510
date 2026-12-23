@@ -34,6 +34,7 @@ public:
     typedef Class_0073ae70 *Element;
 
     void FUN_0063b300(int size, int grow, int release);     // MFC's SetSize
+    Class_0073ae40 *FUN_005edd30(unsigned flags);   // the deleting destructor
     void LS_0067dcf0();                 // the destructor
 
     static const Vftable vftable;
@@ -470,6 +471,7 @@ public:
     {
         FUN_006326d0(index != -1 ? index : field_78.field_8, text, colour);
     }
+    void FUN_004090b0(int index, const WCHAR *text, int colour);   // insert, out of line
     int FUN_006331e0(int line);         // a line taken out
     int FUN_00633b60(int line);         // scrolled until a line shows
     void FUN_00633cb0(const RECT *rect, Class_0073c898 *look);  // the lines made again
@@ -926,7 +928,7 @@ public:
         LSType_0063c3c0 field_c;
     };
 
-    int LS_0064a7b0() const;            // MFC's GetStartPosition: -1, or 0 without any
+    Entry *LS_0064a7b0() const;         // MFC's GetStartPosition: -1, or 0 without any
     void LS_0064a7c0(Entry *&position, unsigned &number, LSType_0063c3c0 &mesh) const;  // and
                                         // GetNextAssoc
 

@@ -354,11 +354,13 @@ class Trace:
     why: str = ""
     fault: tuple[int, int, bool] = (0, 0, False)    # instruction, address, a fetch
     calls: list[Call] = field(default_factory=list)
+    parts: set[int] = field(default_factory=set)    # the dwords it stored a byte or a word of
     stores: list[dict[int, int]] = field(default_factory=lambda: [{}])   # by call: {cell: dword then}
     regs: dict[str, int] = field(default_factory=dict)
     st0: int = 0
     reads: list[Key] = field(default_factory=list)
     paths: dict[Key, Kind] = field(default_factory=dict)
+    bytes: dict[int, int] = field(default_factory=dict)     # which bytes of a dword it read, by address
     blocks: set[int] = field(default_factory=set)
     probed: list[tuple[int, int, int]] = field(default_factory=list)     # (a, b, reads by then)
     sites: set[tuple[int, int, bool]] | None = None     # if asked for: (instruction, dword it stored to, all of it)
@@ -390,6 +392,7 @@ class Callee:
     more: bool = False                  # it may read more arguments than its masks say (...)
     result: str = ""                    # its return type, as MSVC mangles it
     reads: dict[int, int] | None = None     # masks before our declaration narrowed them
+    sizes: dict[int, int] = field(default_factory=dict)     # argument: how large the one struct it points at is
 
 
 class Side:
@@ -568,6 +571,8 @@ class Side:
                     self.synced[a] = self.trace.reads[n:]
                 elif old:
                     self.trace.reads += old
+                lo, hi = max(addr, a) - a, min(addr + size, a + 4) - a
+                self.trace.bytes[a] = self.trace.bytes.get(a, 0) | (1 << hi) - (1 << lo)
                 a += 4
         except Exception as e:     # not through Unicorn's C code
             self._stop(e)
@@ -616,6 +621,7 @@ class Side:
         if self.trace.sites is not None:
             self.trace.sites.add((self.uc.reg_read(ux.UC_X86_REG_EIP), a, mask == M32))
         if mask != M32:
+            self.trace.parts.add(a)
             v = self._dword(a, False) & ~mask & M32 | v & mask
             self.synced.pop(a, None)
         else:
@@ -851,7 +857,7 @@ class Side:
                 self.given[v] = (n, j, target)
                 if v & 3 == 0:
                     # an argument's own slot that nothing stored to is mostly passed on as an output
-                    if self.inp.clobber or v > TOP and not self.fmask.get(v) and v not in self.rewritten and not self.spares(target, j):
+                    if self.inp.clobber and not self.spares(target, j) or v > TOP and not self.fmask.get(v) and v not in self.rewritten and not self.spares(target, j):
                         self.fmask[v] = 0
                         self.rewritten.add(v)
                     # what the callee is known to write, it writes: always, or some of the time

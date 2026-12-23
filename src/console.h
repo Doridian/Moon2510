@@ -311,7 +311,8 @@ public:
     // 0x6f29a0 inline
     __forceinline int find(const char *name)
     {
-        for (int i = field_8 - 1; i >= 0; i--) {
+        int i;
+        for (i = field_8 - 1; i >= 0; i--) {
             Type_006f0090 *command = field_4[i];
             if (_stricmp(command->field_0.field_0->field_c, name) == 0)
                 break;

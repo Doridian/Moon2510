@@ -5,6 +5,7 @@
 #include <windows.h>
 #include "unit.h"
 #include "scripterror.h"
+#include "port.h"
 
 static inline int is_unit(Class_0073d150 *object)
 {
@@ -149,7 +150,7 @@ extern "C" void __stdcall CommandAttack(Class_0073d150 *unit, Class_0073d150 *ta
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_00749ea4, unit, (unsigned)target);
+    ReportScriptError_X(DAT_00749ea4, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandAttackOnPoint(Class_0073d150 *unit, int x, int y, int z)
@@ -173,7 +174,7 @@ extern "C" void __stdcall CommandEscort(Class_0073d150 *unit, Class_0073d150 *ta
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_00749ecc, unit, (unsigned)target);
+    ReportScriptError_X(DAT_00749ecc, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandHoldPosition(Class_0073d150 *unit)
@@ -219,7 +220,7 @@ extern "C" void __stdcall CommandRepair(Class_0073d150 *unit, Class_0073d150 *ta
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_00749f18, unit, (unsigned)target);
+    ReportScriptError_X(DAT_00749f18, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandConvert(Class_0073d150 *unit, Class_0073d150 *target)
@@ -230,7 +231,7 @@ extern "C" void __stdcall CommandConvert(Class_0073d150 *unit, Class_0073d150 *t
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_00749f28, unit, (unsigned)target);
+    ReportScriptError_X(DAT_00749f28, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandRepaint(Class_0073d150 *unit, Class_0073d150 *target)
@@ -241,7 +242,7 @@ extern "C" void __stdcall CommandRepaint(Class_0073d150 *unit, Class_0073d150 *t
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_00749f38, unit, (unsigned)target);
+    ReportScriptError_X(DAT_00749f38, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandUpgrade(Class_0073d150 *unit, Class_0073d150 *target)
@@ -252,7 +253,7 @@ extern "C" void __stdcall CommandUpgrade(Class_0073d150 *unit, Class_0073d150 *t
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_00749f48, unit, (unsigned)target);
+    ReportScriptError_X(DAT_00749f48, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandSetContainerSource(Class_0073d150 *unit, Class_0073d150 *target)
@@ -263,7 +264,7 @@ extern "C" void __stdcall CommandSetContainerSource(Class_0073d150 *unit, Class_
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_00749f58, unit, (unsigned)target);
+    ReportScriptError_X(DAT_00749f58, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandGetSingleContainer(Class_0073d150 *unit, Class_0073d150 *target)
@@ -274,7 +275,7 @@ extern "C" void __stdcall CommandGetSingleContainer(Class_0073d150 *unit, Class_
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_00749f74, unit, (unsigned)target);
+    ReportScriptError_X(DAT_00749f74, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandSetContainerDestination(Class_0073d150 *unit, Class_0073d150 *target)
@@ -285,7 +286,7 @@ extern "C" void __stdcall CommandSetContainerDestination(Class_0073d150 *unit, C
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_00749f90, unit, (unsigned)target);
+    ReportScriptError_X(DAT_00749f90, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandEnter(Class_0073d150 *unit, Class_0073d150 *target)
@@ -296,7 +297,7 @@ extern "C" void __stdcall CommandEnter(Class_0073d150 *unit, Class_0073d150 *tar
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_00749fb0, unit, (unsigned)target);
+    ReportScriptError_X(DAT_00749fb0, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandSendSupplyRequest(Class_0073d150 *unit)
@@ -325,7 +326,7 @@ extern "C" void __stdcall CommandSetTransporterSupplyCenter(Class_0073d150 *unit
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_00749ff0, unit, (unsigned)target);
+    ReportScriptError_X(DAT_00749ff0, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandMoveToSupplyCenterForLoading(Class_0073d150 *unit)
@@ -435,7 +436,7 @@ extern "C" void __stdcall CommandUserObject0(Class_0073d150 *unit, Class_0073d15
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_0074a100, unit, (unsigned)target);
+    ReportScriptError_X(DAT_0074a100, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandUserObject1(Class_0073d150 *unit, Class_0073d150 *target)
@@ -446,7 +447,7 @@ extern "C" void __stdcall CommandUserObject1(Class_0073d150 *unit, Class_0073d15
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_0074a114, unit, (unsigned)target);
+    ReportScriptError_X(DAT_0074a114, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandUserObject2(Class_0073d150 *unit, Class_0073d150 *target)
@@ -457,7 +458,7 @@ extern "C" void __stdcall CommandUserObject2(Class_0073d150 *unit, Class_0073d15
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_0074a128, unit, (unsigned)target);
+    ReportScriptError_X(DAT_0074a128, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandUserObject3(Class_0073d150 *unit, Class_0073d150 *target)
@@ -468,7 +469,7 @@ extern "C" void __stdcall CommandUserObject3(Class_0073d150 *unit, Class_0073d15
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_0074a13c, unit, (unsigned)target);
+    ReportScriptError_X(DAT_0074a13c, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandUserObject4(Class_0073d150 *unit, Class_0073d150 *target)
@@ -479,7 +480,7 @@ extern "C" void __stdcall CommandUserObject4(Class_0073d150 *unit, Class_0073d15
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_0074a150, unit, (unsigned)target);
+    ReportScriptError_X(DAT_0074a150, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandUserObject5(Class_0073d150 *unit, Class_0073d150 *target)
@@ -490,7 +491,7 @@ extern "C" void __stdcall CommandUserObject5(Class_0073d150 *unit, Class_0073d15
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_0074a164, unit, (unsigned)target);
+    ReportScriptError_X(DAT_0074a164, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandUserObject6(Class_0073d150 *unit, Class_0073d150 *target)
@@ -501,7 +502,7 @@ extern "C" void __stdcall CommandUserObject6(Class_0073d150 *unit, Class_0073d15
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_0074a178, unit, (unsigned)target);
+    ReportScriptError_X(DAT_0074a178, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandUserObject7(Class_0073d150 *unit, Class_0073d150 *target)
@@ -512,7 +513,7 @@ extern "C" void __stdcall CommandUserObject7(Class_0073d150 *unit, Class_0073d15
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_0074a18c, unit, (unsigned)target);
+    ReportScriptError_X(DAT_0074a18c, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandUserObject8(Class_0073d150 *unit, Class_0073d150 *target)
@@ -523,7 +524,7 @@ extern "C" void __stdcall CommandUserObject8(Class_0073d150 *unit, Class_0073d15
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_0074a1a0, unit, (unsigned)target);
+    ReportScriptError_X(DAT_0074a1a0, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandUserObject9(Class_0073d150 *unit, Class_0073d150 *target)
@@ -534,7 +535,7 @@ extern "C" void __stdcall CommandUserObject9(Class_0073d150 *unit, Class_0073d15
         give(unit, command);
         return;
     }
-    ReportScriptError_X(DAT_0074a1b4, unit, (unsigned)target);
+    ReportScriptError_X(DAT_0074a1b4, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandUserPoint0(Class_0073d150 *unit, int x, int y, int z)
@@ -1145,7 +1146,7 @@ extern "C" void __stdcall CommandTransporterGetUnit(Class_0073d150 *unit, Class_
         give(unit, command);
         return;
     }
-    ReportScriptError_X(LSDAT_00768ce0, unit, (unsigned)target);
+    ReportScriptError_X(LSDAT_00768ce0, unit, SHOWN_ADDRESS(target));
 }
 
 extern "C" void __stdcall CommandTransporterPutUnit(Class_0073d150 *unit)

@@ -1206,7 +1206,7 @@ void Class_00733594::FUN_004c54b0(int on)
     }
 }
 
-void Class_00733594::FUN_004c5ae0(int)
+void Class_00733594::FUN_004c5ae0(Class_0072b6fc *)
 {
     FUN_004c3680();
 }
@@ -1441,7 +1441,7 @@ int Class_00733594::FUN_004c42c0(int)
             }
             if (arrived) {
                 if (field_144 == field_138 && field_148 == field_13c && field_14c == field_140) {
-                    if (field_154 & 0x20000000 && !(field_154 & 1) && !(field_154 & 0x10000000)) {
+                    if (field_154 & 0x20000000 && !LS_004c50f0() && !(field_154 & 0x10000000)) {
                         for (int n = 0; n < field_114.field_8; ++n) {
                             int x = within(field_114.field_4[n].field_4.field_0 + field_138,
                                            field_114.field_4[n].field_0->FUN_0049bd90_s91(),
@@ -1476,17 +1476,7 @@ int Class_00733594::FUN_004c42c0(int)
         }
         if (field_4 & 2)
             return 1;
-        int count = field_114.field_8;
-        for (i = 0; i < count;) {
-            if (!field_114.field_4[i].field_0->IsMoving()) {
-                FUN_004c25a0(field_114.field_4[i].field_0, 0, 0, 0);
-                --count;
-            } else {
-                ++i;
-            }
-        }
-        if (!field_114.field_8)
-            FUN_00476a20(0);
+        LS_004c36d0();
         if (field_114.field_8)
             return 1;
     } __except (1) {

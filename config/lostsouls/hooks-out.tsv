@@ -4,6 +4,6 @@ FUN_00651d20	not confirmed
 FUN_00652020	not confirmed
 FUN_00654860	not confirmed
 FUN_006589d0	not confirmed
-Class_00734e68::FUN_0051b3c0	not explained: edi at the end differs in 2 of 2,130 runs
-FUN_005f24d0	not explained: a copied vertex differs in 4 of 602 runs with small exact floats
+FUN_005f24d0	for the frames comparison to decide: read, every block the same, and equal with small exact floats (843 runs, 91%); colours differ in the last bits
 Class_00733da8::FUN_004ec680	with more values tried (wr3's equivcheck.py) 3 of 2,708 runs go another way at its fifth call
+FUN_005f3510	only the frames speak for it: the last bit of a vertex's place

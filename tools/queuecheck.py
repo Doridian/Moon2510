@@ -36,7 +36,8 @@ if TYPE_CHECKING:
 QUEUE = ["FUN_0069a0d0", "FUN_0069a900", "FUN_0069b030", "FUN_0069b280", "FUN_0069b450", "FUN_00699b70",
          "FUN_0069b640", "FUN_0069be20", "FUN_0069c8b0", "FUN_0069cff0", "FUN_0069d320", "FUN_0069d590",
          "FUN_0069d7e0", "FUN_0069dca0", "FUN_0069e210", "FUN_0069e7f0"]
-TURNS = ["FUN_00697de0", "FUN_00699610", "FUN_00699880", "FUN_00699a20", "FUN_0069ed10", "FUN_0069edd0"]
+TURNS = ["FUN_00697de0", "FUN_00699610", "FUN_00699880", "FUN_00699970", "FUN_00699a20", "FUN_0069ec00",
+         "FUN_0069ed10", "FUN_0069edd0"]
 
 # Lost Souls' addresses
 RECEIVE = 0x6AEE30              # the thread
@@ -82,6 +83,7 @@ class Player(indexcheck.Machine):
         self.inbox: list[tuple[float, int, int, bytes]] = []    # when, its order, from, what
         self.gone = False
         self.next_tick = self.next_thread = 0.0
+        self.stalled = 0.0
         self.waits = 0
         self.thread_result = 0
         self.last_sure = b"\0" * 8
@@ -199,7 +201,13 @@ class Player(indexcheck.Machine):
         return 0
 
     def data(self, who: int, data: int, size: int, flags: int) -> int:
-        return 0x80004005
+        kind = self.net.now * 7 % 4
+        if kind < 1 or self.dword(size) < 12:
+            return 0x80004005
+        what = struct.pack("<III", who & 0xFF, 0x80 if kind < 3 else 3, int(self.net.now))[:12 if kind < 3 else 8]
+        self.uc.mem_write(data, what)
+        self.set(size, len(what))
+        return 0
 
     def receive(self, source: int, to: int, flags: int, data: int, size: int) -> int:
         due = [m for m in self.inbox if m[0] <= self.net.now]
@@ -232,6 +240,40 @@ class Player(indexcheck.Machine):
     def queued(self, source: int, to: int, flags: int, messages: int, size: int) -> int:
         self.set(messages, self.net.queued)
         return 0
+
+    def win_WideCharToMultiByte(self, page: int, flags: int, wide: int, n: int, out: int, room: int, default: int,
+                                used: int) -> int:
+        text = b""
+        while (c := self.stretch(wide + 2 * len(text), 2)) != b"\0\0":
+            text += c[:1]
+        if room:
+            self.uc.mem_write(out, text[:room - 1] + b"\0")
+        return len(text) + 1
+
+    def win_lstrlenW(self, at: int) -> int:
+        n = 0
+        while self.stretch(at + 2 * n, 2) != b"\0\0":
+            n += 1
+        return n
+
+    def wide(self, text: str) -> int:
+        at = self.static(2 * len(text) + 2)
+        self.uc.mem_write(at, text.encode("utf-16-le"))
+        return at
+
+    def lines(self) -> None:
+        """The others' lines taken, as the console does each frame."""
+        if not self.console:
+            self.console = self.static(0x18)
+        self.call("FUN_0069ec00", 0, self.console)
+        n = self.dword(self.console + 8)
+        self.trace.append(("lines", [self.line(self.dword(self.console + 4) + 4 * i) for i in range(n)]))
+
+    console = 0
+
+    def line(self, at: int) -> bytes:
+        block = self.dword(at)
+        return self.stretch(block + 12, self.dword(block + 8) * 2)
 
     def win_GetSystemTime(self, at: int) -> int:
         self.uc.mem_write(at, struct.pack("<QQ", int(self.net.now), 0))
@@ -355,9 +397,18 @@ class Network:
         if r.random() < .5:
             for who in r.sample(range(self.count), r.choice((1, 1, 2)) if self.count > 2 else 1):
                 out.append((self.now + r.random() * length, "leave", who, 0))
-        if r.random() < .1:
+        for what in ("chat", "data", "text", "lines"):
+            for _ in range(r.choice((0, 0, 3))):
+                out.append((self.now + r.random() * length, what, r.randrange(self.count), r.randrange(1 << 30)))
+        for _ in range(r.choice((0, 0, 0, 1, 3))):
+            out.append((self.now + r.random() * length, "stall", r.randrange(self.count), r.choice((300, 2000, 9000))))
+        more = 3000
+        if r.random() < .12:
             out.append((self.now + r.random() * length, "silent", r.randrange(self.count), 0))
-        out.append((self.now + length + 3000, "end", 0, 0))
+            more = r.choice((3000, 60000, 200000))
+        out.append((self.now + length + more, "end", 0, 0))
+        if r.random() < .2:
+            out.append((self.now + length + more - 20, "joined", 0, 0x7000 + r.randrange(9)))
         return sorted(out)
 
     def deliver(self, to: Player, source: int, what: bytes, sure: bool) -> None:
@@ -409,6 +460,24 @@ class Network:
             who.call("FUN_0069ed10", 0, value)
         elif what == "leave":
             self.dropped(who.id, None)
+        elif what == "stall":
+            who.next_tick = max(who.next_tick, self.now) + value
+            who.next_thread = max(who.next_thread, self.now) + value
+            who.stalled = self.now + value
+        elif what == "chat":
+            text = who.wide(f"line {value & 0xFFF}")
+            chat = who.static(12)
+            who.set(chat, 12, 0, text)
+            self.deliver(who, 0, struct.pack("<IIIIII", 0x109, 0, 0, 0, 0, chat), True)
+        elif what == "data":
+            whose = (1, *(p.id for p in self.players))[value % (self.count + 1)]
+            self.deliver(who, 0, struct.pack("<III", 0x102, 1, whose), True)
+        elif what == "text":
+            who.call("FUN_00699970", 0, who.wide(f"text {value & 0xFFF}"))
+        elif what == "lines":
+            who.lines()
+        elif what == "joined":
+            self.deliver(who, 0, struct.pack("<IIIIIIIIIIII", 3, 1, value, *[0] * 5, who.wide("joined"), 0, 0, 0), True)
         elif what == "silent":
             who.gone = True             # and nobody is told
 
@@ -424,7 +493,7 @@ class Network:
                     times.append((p.next_tick, 1, p.number))
                     times.append((p.next_thread, 2, p.number))
                     if p.inbox:
-                        times.append((min(p.inbox)[0], 3, p.number))
+                        times.append((max(min(p.inbox)[0], p.stalled), 3, p.number))
                 at, kind, number = min(times)
                 self.now = max(self.now, at)
                 p = self.players[number]
@@ -451,9 +520,11 @@ def differs(a: object, b: object) -> str:
 
 
 def out_of_step(net: Network) -> str:
-    """Where two machines carry out different orders, or nothing."""
-    for p in net.players:
-        for q in net.players[:p.number]:
+    """Where two machines carry out different orders, or nothing. One that left
+    may have carried out some that nobody else heard of."""
+    left = [p for p in net.players if not p.gone]
+    for n, p in enumerate(left):
+        for q in left[:n]:
             for i, (x, y) in enumerate(zip(q.orders, p.orders)):
                 if x != y:
                     return f"machines {q.number} and {p.number} from order {i}"
@@ -500,6 +571,7 @@ def main() -> int:
     args = ap.parse_args()
     orig = equivcheck.Original()
     ORIGINAL.append(orig)
+    setattr(indexcheck, "LIMIT", 5_000_000)     # (a call of the queue's takes some thousands)
     seen: set[int] = set()
     bad = apart = carried = 0
     stopped: dict[str, int] = {}

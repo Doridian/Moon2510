@@ -163,7 +163,7 @@ int Class_00730f90::FUN_0047fed0(Class_0072b6fc *unit, int told, int level)
     if (unit->field_10[0x13] & 0x10)
         return 1;
     int i = -1;
-    while (List<ByDeleting>::next_live(field_c[level].field_0, i)) {
+    while (List<ByDestructor>::next_live(field_c[level].field_0, i)) {
         if (field_c[level].field_0->field_4[i] == unit)
             return 1;
         if (unit->FUN_0040def0() && at(&field_c[level], i) == unit->FUN_0040def0())
@@ -266,21 +266,32 @@ int Class_00730f90::FUN_0047f7c0()
     return 0;
 }
 
-STATIC_TEXT(DAT_0076c114, FUN_0048dc90)
-STATIC_TEXT(DAT_0076c110, FUN_0048dc60)
 STATIC_TEXT(DAT_0076c10c, FUN_0048dc30)
 STATIC_TEXT(DAT_0076c108, FUN_0048dc00)
 extern "C" BYTE DAT_0076c118;
+// and a platoon's and those for special units (src/gamels.cpp)
+extern "C" LSType_00715ff0 LSDAT_0078d2bc;
+extern "C" LSType_00715ff0 LSDAT_0078d2b8;
+extern "C" void LS_0048fb00();
+extern "C" void LS_0048fad0();
+extern "C" LSType_00715ff0 LSDAT_0078d2a8;
+extern "C" LSType_00715ff0 LSDAT_0078d2ac;
+extern "C" LSType_00715ff0 LSDAT_0078d2b0;
+extern "C" LSType_00715ff0 LSDAT_0078d2b4;
+extern "C" void LS_0048fa10();
+extern "C" void LS_0048fa40();
+extern "C" void LS_0048fa70();
+extern "C" void LS_0048faa0();
 
 // A command added to those what's selected can be given
 static __forceinline void add_command(Class_00731024 *commands, int number, const WCHAR *text,
-                                      int value, const WCHAR *description)
+                                      int value, const WCHAR *description, int c = 0)
 {
     Type_0047ae00 command;
     command.field_0 = number;
     command.field_4 = 0;
     command.field_8 = 0;
-    command.field_c = 0;
+    command.field_c = c;
     command.field_10 = 1;
     put(command.field_14, text);
     command.field_18 = 0;
@@ -289,26 +300,64 @@ static __forceinline void add_command(Class_00731024 *commands, int number, cons
     commands->FUN_00477e30(command);
 }
 
+// A command taken out of them
+static __forceinline void take_out(Class_00731024 *commands, int index)
+{
+    int rest = commands->field_8 - index - 1;
+    Type_0047ae00 *command = &commands->field_4[index];
+    command->field_24.destroy();
+    command->field_1c.destroy();
+    command->field_14.destroy();
+    if (rest)
+        memcpy(command, command + 1, rest * sizeof *command);
+    commands->field_8--;
+}
+
+// What's selected can be given: its objects' commands, a platoon's, a special
+// unit's if the first is the player's, the units given away; without those
+// that are disabled
 void Class_00730f90::FUN_0048d690()
 {
+    Class_00731024 *commands = &field_240;
     int i = -1;
     int count = 0;
-    field_240.FUN_00478340();
+    commands->FUN_00478340();
     while (List<ByDeleting>::next_live_at(field_c[field_1c].field_0, i)) {
         Class_0072b6fc *object = (Class_0072b6fc *)field_c[field_1c].field_0->field_4[i];
-        object->FUN_00547ac0_s361(&field_240);
+        object->FUN_00547ac0_s361(commands);
         object->field_4 &= ~0x100;
         count++;
     }
     if (count > 1) {
-        START_STATIC(DAT_0076c114, DAT_0076c118, 1, FUN_0048dc90)
-        START_STATIC(DAT_0076c110, DAT_0076c118, 2, FUN_0048dc60)
-        if (DAT_0076c114.field_0->field_8 == 0) {
-            look_up_text(&DAT_0076c114, "translateCommandFormPlatoon");
-            look_up_text(&DAT_0076c110, "translateCommandFormPlatoonDescription");
+        START_STATIC(LSDAT_0078d2bc, DAT_0076c118, 1, LS_0048fb00)
+        START_STATIC(LSDAT_0078d2b8, DAT_0076c118, 2, LS_0048fad0)
+        if (LSDAT_0078d2bc.field_0->field_8 == 0) {
+            look_up_text(&LSDAT_0078d2bc, "translateCommandFormPlatoon");
+            look_up_text(&LSDAT_0078d2b8, "translateCommandFormPlatoonDescription");
         }
-        add_command(&field_240, 0x151, DAT_0076c114.field_0->field_c, 0,
-                    DAT_0076c110.field_0->field_c);
+        add_command(commands, 0x151, LSDAT_0078d2bc.field_0->field_c, 0,
+                    LSDAT_0078d2b8.field_0->field_c);
+    }
+    if (live(&field_c[field_1c])) {
+        int first = -1;
+        field_c[field_1c].FUN_00455890(&first);
+        Class_00730aec *object = (Class_00730aec *)at(&field_c[field_1c], first);
+        if (object->FUN_00477690() && bit_of(object->FUN_00477690()) == bit_of(field_8)) {
+            START_STATIC(LSDAT_0078d2b4, DAT_0076c118, 4, LS_0048faa0)
+            START_STATIC(LSDAT_0078d2b0, DAT_0076c118, 8, LS_0048fa70)
+            START_STATIC(LSDAT_0078d2ac, DAT_0076c118, 0x10, LS_0048fa40)
+            START_STATIC(LSDAT_0078d2a8, DAT_0076c118, 0x20, LS_0048fa10)
+            if (LSDAT_0078d2b4.field_0->field_8 == 0) {
+                look_up_text(&LSDAT_0078d2b4, "translateCommandAddUnitToSpecialTab");
+                look_up_text(&LSDAT_0078d2b0, "translateCommandAddUnitToSpecialTabDescription");
+                look_up_text(&LSDAT_0078d2ac, "translateCommandRemoveUnitFromSpecialTab");
+                look_up_text(&LSDAT_0078d2a8, "translateCommandRemoveUnitFromSpecialTabDescription");
+            }
+            add_command(commands, 0x166, LSDAT_0078d2b4.field_0->field_c, 0,
+                        LSDAT_0078d2b0.field_0->field_c, 1);
+            add_command(commands, 0x167, LSDAT_0078d2ac.field_0->field_c, 0,
+                        LSDAT_0078d2a8.field_0->field_c, 1);
+        }
     }
     if (field_8->FUN_004c9000() && FUN_0047f7c0()) {
         int levels = 0;
@@ -316,17 +365,27 @@ void Class_00730f90::FUN_0048d690()
             if (DAT_00767aac[j])
                 levels++;
         if (levels <= 1 && field_8->field_8->field_28c) {
-            START_STATIC(DAT_0076c10c, DAT_0076c118, 4, FUN_0048dc30)
-            START_STATIC(DAT_0076c108, DAT_0076c118, 8, FUN_0048dc00)
+            START_STATIC(DAT_0076c10c, DAT_0076c118, 0x40, FUN_0048dc30)
+            START_STATIC(DAT_0076c108, DAT_0076c118, 0x80, FUN_0048dc00)
             if (DAT_0076c10c.field_0->field_8 == 0) {
                 look_up_text(&DAT_0076c10c, "translateCommandGiveUnits");
                 look_up_text(&DAT_0076c108, "translateCommandGiveUnitsDescription");
             }
-            add_command(&field_240, 0x8e, DAT_0076c10c.field_0->field_c, 0x100,
+            add_command(commands, 0x9c, DAT_0076c10c.field_0->field_c, 0x100,
                         DAT_0076c108.field_0->field_c);
         }
     }
-    field_240.FUN_004783d0();
+    commands->FUN_004783d0();
+    Class_0072cd70 *disabled = &field_8->field_288;
+    if (disabled->field_8 > 0) {
+        int left = commands->field_8;
+        for (int j = 0; j < left;)
+            if (disabled->index_of(commands->field_4[j].field_0) != -1) {
+                take_out(commands, j);
+                left--;
+            } else
+                j++;
+    }
 }
 
 // What's selected can be given other commands: found again, once one of the
@@ -1309,7 +1368,7 @@ int Class_00730f90::FUN_00487e70(const Type_004127b0 *position, int a)
 
 // The left button let go of after a drag: what the rectangle holds selected,
 // by the tiles or by the camera (a switch)
-int Class_00730f90::FUN_00487f10(int a, int b)
+int Class_00730f90::FUN_00487f10(const Type_004127b0 *position, int b)
 {
     if (stopped())
         return 1;
@@ -1744,7 +1803,7 @@ static __forceinline void first_tab(Class_00730f90 *game)
 }
 
 // A double click: every vehicle of the kind of the one under the mouse
-int Class_00730f90::FUN_004882c0(int a, int b)
+int Class_00730f90::FUN_004882c0(const Type_004127b0 *position, int b)
 {
     if (stopped())
         return 1;

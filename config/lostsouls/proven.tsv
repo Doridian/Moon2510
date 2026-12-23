@@ -5,6 +5,9 @@
 -	RegisterGoal_*	goal-check	400 calls of each; 25 of 26 blocks
 00402cc0	FUN_00402860	read by mvui	whole, beside the original
 004040f0	FUN_00403da0	read by mvui	whole, beside the original
+00409a90	WinMain	start-check	called once; a skirmish of 400 ticks the same as without it, the menu shown, left by Exit
+0040a8d0	CreateMainWindow	start-check	called once; a skirmish of 400 ticks the same as without it, the menu shown, left by Exit
+0040ab60	FUN_0040a980	start-check	called once; a skirmish of 400 ticks the same as without it, the menu shown, left by Exit
 004126e0	Class_0072b6fc::FUN_004127c0	equivcheck, 2055 runs	76% of the blocks
 004136f0	Class_0072b6fc::FUN_004136b0	read by wr4	whole, beside the original
 0041ec30	Class_0072c744::FUN_0041e870	read by mvunit	whole, beside the original
@@ -87,6 +90,13 @@
 00678e70	FUN_00665ed0	read by mvunit	whole, beside the original
 006845d0	FUN_0066ef40	read by wr4	whole, beside the original
 006875f0	FUN_00672580	read by wr4	whole, beside the original
+006b14e0	FUN_00699b70	queue-check	69 of 129 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b1bf0	FUN_0069a0d0	queue-check	102 of 122 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b2d30	FUN_0069b280	queue-check	28 of 30 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b38c0	FUN_0069be20	queue-check	109 of 143 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b4290	FUN_0069c8b0	queue-check	124 of 133 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b4c90	FUN_0069d320	queue-check	44 of 50 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b6120	FUN_0069e7f0	queue-check	43 of 50 blocks, 300 games of 2 to 4 machines the same; no real network game played
 006e54c0	Class_0073ceec::FUN_006cef40	read by mvui	whole, beside the original
 006e6a20	Class_0073cf04::FUN_006d0520	read by mvui	whole, beside the original
 006e8190	ScriptNatives_RegisterAll	register-check	the same 5,144 calls and 20 writes in order

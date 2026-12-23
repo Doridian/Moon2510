@@ -1,0 +1,37 @@
+// What Windows' handles are here: the platform layer's own, not for the game.
+#ifndef MOON_PLATFORM_WINDOWS_OBJECTS_H
+#define MOON_PLATFORM_WINDOWS_OBJECTS_H
+
+#include <windows.h>
+#undef min
+#undef max
+#include <memory>
+#include "threads.h"
+
+namespace platform {
+
+struct Object {
+    virtual ~Object() {}                // by CloseHandle
+    virtual Waitable *waited() { return nullptr; }
+    virtual bool set(bool) { return false; }            // an event's
+    virtual bool release(int) { return false; }         // a semaphore's
+    virtual class File *file() { return nullptr; }
+};
+
+// 0 for a handle that's none
+inline Object *object_of(HANDLE handle)
+{
+    return handle && handle != INVALID_HANDLE_VALUE ? (Object *)handle : nullptr;
+}
+
+void set_windows_error(DWORD error);    // for GetLastError
+
+// The code page of the game's texts in bytes: 1250, 1251 or 1252, which it
+// is at first
+void set_code_page(int page);
+int byte_of(char16_t c);                // -1: the page hasn't got it
+char16_t wide_of(unsigned char c);
+
+}
+
+#endif
