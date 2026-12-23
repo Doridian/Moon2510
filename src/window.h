@@ -455,7 +455,8 @@ public:
     virtual Class_0073c8d0 *FUN_00667ca0(int x, int y);     // it or its child at a point, or 0
     virtual int LS_00671830(Class_0073c8bc *made, const Class_0073c8bc *of);     // its
                                         // frame's images made, or another's taken
-    virtual int LS_006745b0(int a, int b);      // its text's
+    virtual int LS_006745b0(Class_0073c8bc *made, const Class_0073c8bc *of);     // its
+                                        // text's
     virtual int LS_00404440();
     virtual int LS_004082b0();          // whether its text scrolls (field_34)
     virtual int FUN_00667c90(int x, int y, int keys);       // the mouse moved
@@ -513,6 +514,14 @@ public:
     class Class_0073c8ac *LS_0063be90(int line, int index);     // the character after this one, or 0
     int LS_0063bef0(Class_0073c8ac *character);     // scrolled up to it if it's below: whether it
                                         // still is
+    int FUN_006643a0(Class_0073c8bc *made, const Class_0073c8bc *of);   // the caret and what's
+                                        // selected (src/windowimages.cpp)
+    // One line of its text put into an image (src/textlayout.cpp)
+    int LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsigned flags, int left, int *top,
+                    const RECT *place, struct Type_0065de70 **own, struct Type_0065de70 *first,
+                    DWORD first_color, int *numbers, DWORD *color, WORD *blinks, DWORD *shown,
+                    int *unused, class LSClass_0075a3dc *tabs, class LSClass_0075a3c8 *paragraph,
+                    int *moment, DWORD *delay, class Sound **sound);
     void LS_0067a900();                 // its text scrolled so that its last line ends at its top,
     void LS_0067a980();                 // its first starts at its bottom
     void LS_0067db50(DWORD now, int from);  // or on, as long as it does
