@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """config/lostsouls/hooks.tsv from what our functions are found to be.
 
-  hooktable.py check [-j N] [--runs N] [NAME...]
+  hooktable.py check [-j N] [--runs N] [--time N] [--through CMD] [NAME...]
               equivcheck for each function in src/ that doesn't match (or
               those named) and hasn't been checked as it's compiled now. The
               verdicts are kept in build/lostsouls/equivcheck/verdicts.tsv by
-              a hash of the function's code
+              a hash of the function's code. --through: the command that runs
+              it elsewhere, given equivcheck.py and its arguments (a script
+              that copies the tree to a server first). The hashes are this
+              tree's as it starts, so the tree may change while it runs
   hooktable.py write [--notes TSV...]
               the table: every function that matches the original's, those
               equivcheck agrees on (equiv, with the verdict; a reason first
@@ -39,6 +42,7 @@ import fnmatch
 import hashlib
 import os
 import re
+import shlex
 import subprocess
 import sys
 import textwrap
@@ -174,19 +178,41 @@ def cmd_check(args: argparse.Namespace) -> int:
     if not todo:
         return 0
     VERDICTS.parent.mkdir(parents=True, exist_ok=True)
-    p = subprocess.Popen([sys.executable, "-I", str(ROOT / "tools" / "equivcheck.py"), "-j", str(args.jobs),
-                          "--runs", str(args.runs), *todo], stdout=subprocess.PIPE, text=True)
-    assert p.stdout
+    first = shlex.split(args.through) if args.through else [sys.executable, "-I"]
     count: Counter[str] = Counter()
+    left = dict(todo)
     with open(VERDICTS, "a") as f:
-        for name, verdict, ran in shown(p.stdout):
-            if name in todo:
-                f.write("\t".join((name, todo[name].code, verdict, ran)) + "\n")
-                f.flush()
-                count[verdict] += 1
-    p.wait()
+        while left:
+            p = subprocess.Popen([*first, "tools/equivcheck.py", "-j", str(args.jobs), "--runs", str(args.runs),
+                                  *(["--time", str(args.time)] if args.time else []), *left],
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=ROOT)
+            assert p.stdout
+            said: list[str] = []
+            for name, verdict, ran in shown(kept(p.stdout, said)):
+                if name in left:
+                    f.write("\t".join((name, left.pop(name).code, verdict, ran)) + "\n")
+                    f.flush()
+                    count[verdict] += 1
+            p.wait()
+            # it refuses the whole list for a name it doesn't know: without those, once more
+            refused = {n for line in said if line.startswith("equivcheck: not in") for n in line.replace(",", " ").split() if n in left}
+            if not refused:
+                break
+            print("hooktable: equivcheck doesn't know " + ", ".join(sorted(refused)), flush=True)
+            for n in refused:
+                del left[n]
     print("hooktable: " + ", ".join(f"{n} {v}" for v, n in count.most_common()))
-    return 0
+    if left:
+        print(f"hooktable: {len(left)} without a verdict; equivcheck ended with {p.returncode}: " + "".join(said[-3:]))
+    return 1 if left else 0
+
+
+def kept(lines: Iterable[str], last: list[str]) -> Iterator[str]:
+    """The lines, and the last of them in LAST too."""
+    for line in lines:
+        last.append(line)
+        del last[:-20]
+        yield line
 
 
 def reasons(files: list[str]) -> dict[str, str]:
@@ -302,6 +328,8 @@ def main() -> int:
     s.add_argument("function", nargs="*")
     s.add_argument("-j", "--jobs", type=int, default=8)
     s.add_argument("--runs", type=int, default=600)
+    s.add_argument("--time", type=int, metavar="N")
+    s.add_argument("--through", metavar="CMD")
     s = sub.add_parser("write")
     s.add_argument("--notes", nargs="*", default=[])
     s = sub.add_parser("read")
