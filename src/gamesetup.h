@@ -355,7 +355,7 @@ public:
                                                 // a file comes: 0 if the session's lost
     // The host's: what the players sent
     int FUN_00643920(Class_0073b1bc *page);
-    void FUN_00649d30(Class_0073b1bc *page, int player, char place, char race);     // a choice
+    void FUN_00649d30(Class_0073b1bc *page, int player, int place, int race);   // a choice
     void FUN_00649e60(Class_0073b1bc *page, int player, int index, GUID *id, DWORD bits);
                                                 // a file sent to it
     BYTE FUN_0064a320(Class_0073b1bc *page);    // the game started

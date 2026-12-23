@@ -805,10 +805,9 @@ extern "C" void __stdcall FUN_00643fb0(Class_0073b310 *control, const LSType_007
 
 // --- the players' places --------------------------------------------------------
 
-void Type_00644e90::FUN_00649d30(Class_0073b1bc *page, int player, char at, char race)
+void Type_00644e90::FUN_00649d30(Class_0073b1bc *page, int player, int place, int race)
 {
     int i;
-    int place = at;
     for (i = 0; i < PLACES; i++) {
         if (field_2cc[i] == player) {
             field_2cc[i] = 0;
@@ -1053,6 +1052,16 @@ struct __declspec(novtable) MemoryStream : public Class_0073cfb0 {
 
 enum { READ_BYTES = 0x6001, WRITE_BYTES = 0x6002 };
 
+static __forceinline void add_text(LSClass_0074facc *texts, const LSType_00715ff0 *text)
+{
+    LSType_00715ff0 held;
+    held.copy(text);
+    int index = texts->field_8;
+    texts->FUN_004095a0(index + 1, -1, 1);
+    texts->field_4[index].ref(&held);
+    held.release();
+}
+
 static __forceinline void add_id(Class_007309d0 *ids, const GUID &id)
 {
     int index = ids->field_8;
@@ -1067,7 +1076,7 @@ static __forceinline void write_number(Class_0073cfb0 *stream, int value)
 
 static __forceinline void write_text(Class_0073cfb0 *stream, const char *text)
 {
-    int length = strlen(text);
+    int length = text ? strlen(text) : 0;
     write_number(stream, length);
     if (length)
         stream->FUN_006f4990(text, length);
@@ -1555,9 +1564,7 @@ BYTE Type_00644e90::FUN_0064a320(Class_0073b1bc *page)
     for (i = 0; i < DAT_00a3e9e8.field_8; i++) {
         LSType_00715ff0 name;
         DAT_00a3e9e8.field_4[i].field_4.LS_00717dd0(&name);
-        j = names.field_8;
-        names.FUN_004095a0(j + 1, -1, 1);
-        names.field_4[j].ref(&name);
+        add_text(&names, &name);
         name.release();
     }
     GUID map;
@@ -1879,9 +1886,7 @@ BYTE Type_00644e90::FUN_00647d70(Class_0073b1bc *page, const Type_0063b7f0 *game
         for (i = 0; i < DAT_00a3e9e8.field_8; i++) {
             LSType_00715ff0 name;
             DAT_00a3e9e8.field_4[i].field_4.LS_00717dd0(&name);
-            int index = names.field_8;
-            names.FUN_004095a0(index + 1, -1, 1);
-            names.field_4[index].ref(&name);
+            add_text(&names, &name);
             name.release();
         }
         GUID map = game->field_10.field_4[1];
@@ -2423,14 +2428,25 @@ BYTE Type_00644e90::FUN_006473b0(Class_0073b1bc *page)
 }
 
 // What a session says of itself, in bytes
-static __forceinline void session_text(Type_006fe590 *out, const Type_0064cee0::Session *its)
-{
+struct SessionText {
+    __forceinline SessionText(const Type_0064cee0::Session *its)
+    {
+        wide.field_0 = 0;
+        wide.make(its->name);
+        wide.LS_00717cd0(&made);
+        text.copy(&made);
+    }
+    __forceinline ~SessionText()
+    {
+        text.release();
+        made.release();
+        wide.release();
+    }
+
     LSType_00715ff0 wide;
-    wide.field_0 = 0;
-    wide.make(its->name);
-    wide.LS_00717cd0(out);
-    wide.release();
-}
+    Type_006fe590 made;
+    Type_006fe590 text;
+};
 
 static __forceinline void add_session(Class_0073b8b0 *list, const char *text)
 {
@@ -2439,7 +2455,10 @@ static __forceinline void add_session(Class_0073b8b0 *list, const char *text)
     name.make(text);
     LSType_00715ff0 wide;
     name.LS_00717dd0(&wide);
-    list->FUN_006326d0(list->field_78.field_8, wide.field_0->field_c, 0);
+    LSType_00715ff0 held;
+    held.copy(&wide);
+    list->FUN_006326d0(list->field_78.field_8, held.field_0->field_c, 0);
+    held.release();
     wide.release();
     name.release();
 }
@@ -2447,11 +2466,8 @@ static __forceinline void add_session(Class_0073b8b0 *list, const char *text)
 // Whether that's what the one in the list says
 static __forceinline int renamed(int i, const Type_0064cee0::Session *its)
 {
-    Type_006fe590 text;
-    session_text(&text, its);
-    int other = !same(DAT_00a3e988.field_4[i].field_50, text.field_0->field_c);
-    text.release();
-    return other;
+    SessionText said(its);
+    return !same(DAT_00a3e988.field_4[i].field_50, said.text.field_0->field_c);
 }
 
 // A session the connection found, put in the list, or what it says of itself
@@ -2469,14 +2485,14 @@ extern "C" int __stdcall FUN_00641970(const Type_0064cee0::Session *its, DWORD *
     int i = DAT_00a3e988.field_8 - 1;
     while (i >= 0 && memcmp(&DAT_00a3e988.field_4[i].field_0.instance, &its->instance, sizeof(GUID)))
         i--;
-    Type_006fe590 made;
     if (i >= 0) {
         if (renamed(i, its) || DAT_00a3e988.field_4[i].field_0.players != its->players
             || DAT_00a3e988.field_4[i].field_0.most_players != its->most_players) {
             if (renamed(i, its)) {
-                session_text(&made, its);
-                shown[FUN_00696ea0(made.field_0->field_c, shown, 0x104)] = 0;
-                made.release();
+                {
+                    SessionText said(its);
+                    shown[FUN_00696ea0(said.text.field_0->field_c, shown, 0x104)] = 0;
+                }
                 if (shown[0] == '1') {
                     add_session(list, (const char *)shown + 1);
                 } else if (shown[0] == '3' || shown[0] == 8) {
@@ -2492,18 +2508,19 @@ extern "C" int __stdcall FUN_00641970(const Type_0064cee0::Session *its, DWORD *
                 }
             }
             DAT_00a3e988.field_4[i].field_0 = *its;
-            session_text(&made, its);
-            DAT_00a3e988.field_4[i].field_50.ref(&made);
-            made.release();
+            SessionText said(its);
+            DAT_00a3e988.field_4[i].field_50.ref(&said.text);
         }
     } else {
         Type_0064cee0::Session session = *its;
-        session_text(&made, its);
-        text.ref(&made);
-        made.release();
-        session_text(&made, its);
-        shown[FUN_00696ea0(made.field_0->field_c, shown, 0x104)] = 0;
-        made.release();
+        {
+            SessionText said(its);
+            text.ref(&said.text);
+        }
+        {
+            SessionText said(its);
+            shown[FUN_00696ea0(said.text.field_0->field_c, shown, 0x104)] = 0;
+        }
         {
             Type_0064cee0 found(session, &text);
             i = DAT_00a3e988.field_8;

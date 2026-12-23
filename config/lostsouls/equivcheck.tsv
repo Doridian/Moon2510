@@ -187,6 +187,7 @@
 0065bd30	0070f390()	0,0,0,1	whether there's a file of the name
 0065bd30	arg2	0,1	a map, or its .lnd
 006562b0	[[ecx+310]+0]	31,42,62,31,33	what the session says of itself
+006562b0	006adb40>arg0+0	31,42,62,31,33	what the session says of itself
 00659260	arg0	5	the transfer
 00659260	arg1	1,2	whose
 00659260	arg2	0,1,1	whether it's over
@@ -211,7 +212,7 @@
 00659260	[[ecx+26c]+44]	0,1,2,3	how far they are
 00659260	[[ecx+26c]+48]	0,3	
 00659260	[[ecx+26c]+4c]	0,3	
-00659260	[00a3ea14]	1	this machine's player
+00659260	[00a61a3c]	1	this machine's player
 00659260	[ecx+140]	1,2	how many computer players' scripts
 00659260	[[ecx+13c]+0]	0	the scripts
 00659260	[[ecx+13c]+4]	0	the scripts
@@ -221,33 +222,33 @@
 00659260	[[ecx+13c]+14]	0,1	the scripts
 00659260	[[ecx+13c]+18]	0,1	the scripts
 00659260	[[ecx+13c]+1c]	0,1	the scripts
-00651760	[00a3e990]	0,1,2,3	how many sessions there are
+00651760	[00a619ac]	0,1,2,3	how many sessions there are
 00651760	[arg0+8]	0	the session's id
 00651760	[arg0+c]	0	the session's id
 00651760	[arg0+10]	0	the session's id
 00651760	[arg0+14]	0	the session's id
-00651760	[[00a3e98c]+8]	0	theirs
-00651760	[[00a3e98c]+c]	0	theirs
-00651760	[[00a3e98c]+10]	0	theirs
-00651760	[[00a3e98c]+14]	0	theirs
-00651760	[[00a3e98c]+5c]	0,1	theirs
-00651760	[[00a3e98c]+60]	0,1	theirs
-00651760	[[00a3e98c]+64]	0,1	theirs
-00651760	[[00a3e98c]+68]	0,1	theirs
-00651760	[[00a3e98c]+b0]	0,1	theirs
-00651760	[[00a3e98c]+b4]	0,1	theirs
-00651760	[[00a3e98c]+b8]	0,1	theirs
-00651760	[[00a3e98c]+bc]	0,1	theirs
+00651760	[[00a619a8]+8]	0	theirs
+00651760	[[00a619a8]+c]	0	theirs
+00651760	[[00a619a8]+10]	0	theirs
+00651760	[[00a619a8]+14]	0	theirs
+00651760	[[00a619a8]+5c]	0,1	theirs
+00651760	[[00a619a8]+60]	0,1	theirs
+00651760	[[00a619a8]+64]	0,1	theirs
+00651760	[[00a619a8]+68]	0,1	theirs
+00651760	[[00a619a8]+b0]	0,1	theirs
+00651760	[[00a619a8]+b4]	0,1	theirs
+00651760	[[00a619a8]+b8]	0,1	theirs
+00651760	[[00a619a8]+bc]	0,1	theirs
 00651760	006addc0()	1,2,8	how long its text is
 00651760	006addc0>arg1+0	31,33,8,32	and what it says
-00652060	[00a3e9f0]	3	how many players there are
-00652060	[[00a3e9ec]+0]	1	their numbers
-00652060	[[00a3e9ec]+18]	7,7,3	and whether they're ready
-00652060	[[00a3e9ec]+28]	2	their numbers
-00652060	[[00a3e9ec]+40]	7,7,3	and whether they're ready
-00652060	[[00a3e9ec]+50]	3	their numbers
-00652060	[[00a3e9ec]+68]	7,7,3	and whether they're ready
-00652060	[00a3ea14]	1,1,2	this machine's
+00652060	[00a61a18]	3	how many players there are
+00652060	[[00a61a14]+0]	1	their numbers
+00652060	[[00a61a14]+18]	7,7,3	and whether they're ready
+00652060	[[00a61a14]+28]	2	their numbers
+00652060	[[00a61a14]+40]	7,7,3	and whether they're ready
+00652060	[[00a61a14]+50]	3	their numbers
+00652060	[[00a61a14]+68]	7,7,3	and whether they're ready
+00652060	[00a61a3c]	1,1,2	this machine's
 00652060	[ecx+290]	100	who has the place
 00652060	[ecx+2cc]	1,1,2	and its player
 00652060	[ecx+294]	100	who has the place
@@ -304,16 +305,16 @@
 00652060	[[[arg0+0]+bc]()+64]	0	a line's chosen
 00652060	[[[arg0+0]+bc]()+c8]	0	the first
 00652060	[[[[arg0+0]+bc]()+6c]+64]	4000	shown
-00652060	[00a3d170]	0,1	whether the names that blink show
+00652060	[00a5e34c]	0,1	whether the names that blink show
 00652060	0073722e()	0,0,1	whether the name is coloured
-006579d0	[00a3e9f0]	2,3,3	how many players there are
-006579d0	[[00a3e9ec]+0]	1	their numbers
-006579d0	[[00a3e9ec]+18]	7,7,7,3	and whether they're ready
-006579d0	[[00a3e9ec]+28]	2	their numbers
-006579d0	[[00a3e9ec]+40]	7,7,7,3	and whether they're ready
-006579d0	[[00a3e9ec]+50]	3	their numbers
-006579d0	[[00a3e9ec]+68]	7,7,7,3	and whether they're ready
-006579d0	[00a3ea14]	1,1,2	this machine's
+006579d0	[00a61a18]	2,3,3	how many players there are
+006579d0	[[00a61a14]+0]	1	their numbers
+006579d0	[[00a61a14]+18]	7,7,7,3	and whether they're ready
+006579d0	[[00a61a14]+28]	2	their numbers
+006579d0	[[00a61a14]+40]	7,7,7,3	and whether they're ready
+006579d0	[[00a61a14]+50]	3	their numbers
+006579d0	[[00a61a14]+68]	7,7,7,3	and whether they're ready
+006579d0	[00a61a3c]	1,1,2	this machine's
 006579d0	[ecx+290]	100	who has the place
 006579d0	[ecx+2cc]	1,1,2	and its player
 006579d0	[ecx+294]	100	who has the place
@@ -365,14 +366,14 @@
 006579d0	[[ecx+26c]+44]	0,1,2,3	how far they are
 006579d0	[[ecx+26c]+48]	0,3	
 006579d0	[[ecx+26c]+4c]	0,3	
-00653db0	[00a3e9f0]	1,2,3	how many players there are
-00653db0	[[00a3e9ec]+0]	1	their numbers
-00653db0	[[00a3e9ec]+18]	7,7,3	and whether they're ready
-00653db0	[[00a3e9ec]+28]	2	their numbers
-00653db0	[[00a3e9ec]+40]	7,7,3	and whether they're ready
-00653db0	[[00a3e9ec]+50]	3	their numbers
-00653db0	[[00a3e9ec]+68]	7,7,3	and whether they're ready
-00653db0	[00a3ea14]	1,1,2	this machine's
+00653db0	[00a61a18]	1,2,3	how many players there are
+00653db0	[[00a61a14]+0]	1	their numbers
+00653db0	[[00a61a14]+18]	7,7,3	and whether they're ready
+00653db0	[[00a61a14]+28]	2	their numbers
+00653db0	[[00a61a14]+40]	7,7,3	and whether they're ready
+00653db0	[[00a61a14]+50]	3	their numbers
+00653db0	[[00a61a14]+68]	7,7,3	and whether they're ready
+00653db0	[00a61a3c]	1,1,2	this machine's
 00653db0	[ecx+270]	0,1	how many files come and go
 00653db0	[[ecx+26c]+0]	0	their files
 00653db0	[[ecx+26c]+4]	0	their files
@@ -394,16 +395,16 @@
 00653db0	[[ecx+26c]+44]	0,1,2,3	how far they are
 00653db0	[[ecx+26c]+48]	0,3	
 00653db0	[[ecx+26c]+4c]	0,3	
-00653db0	[[00a3e9ec]+8]	1,1,0	a message waits
-00653db0	[[00a3e9ec]+30]	1,1,0	a message waits
-00653db0	[[00a3e9ec]+58]	1,1,0	a message waits
+00653db0	[[00a61a14]+8]	1,1,0	a message waits
+00653db0	[[00a61a14]+30]	1,1,0	a message waits
+00653db0	[[00a61a14]+58]	1,1,0	a message waits
 00653db0	0070c020>arg0+0	1,2,4,8,10,20,40,0,3	what's read
 00653db0	[ecx+0]	0,18,100,1000100,2000100,3000118,40	the setup's bits
 00653db0	006ad820()	0,8,c,14	the message's size
 00653db0	[ecx+284]	0,1	how many players' files are known
 00653db0	[[ecx+280]+0]	1,2,3	whose
 00653db0	[[ecx+280]+4]	0,1	
-006536a0	[00a3e9dc]	1,1,0	something changed
+006536a0	[00a61a04]	1,1,0	something changed
 006536a0	[ecx+314]	100	the buffer's room
 006536a0	006ad8e0()	10,20,100,120,0	the message's size
 006536a0	[ecx+0]	0,1,2,10,1000,3000	the setup's bits
@@ -412,14 +413,14 @@
 006536a0	006589a0()	1,1,1,0	all's said
 006536a0	00659ec0()	1,1,1,0	what's changed is asked for
 006536a0	00659ec0>arg3+0	0,60,63,20	what's changed
-0065acb0	[00a3e9f0]	2,3,3	how many players there are
-0065acb0	[[00a3e9ec]+0]	1	their numbers
-0065acb0	[[00a3e9ec]+18]	7,7,3	and whether they're ready
-0065acb0	[[00a3e9ec]+28]	2	their numbers
-0065acb0	[[00a3e9ec]+40]	7,7,3	and whether they're ready
-0065acb0	[[00a3e9ec]+50]	3	their numbers
-0065acb0	[[00a3e9ec]+68]	7,7,3	and whether they're ready
-0065acb0	[00a3ea14]	1,1,2	this machine's
+0065acb0	[00a61a18]	2,3,3	how many players there are
+0065acb0	[[00a61a14]+0]	1	their numbers
+0065acb0	[[00a61a14]+18]	7,7,3	and whether they're ready
+0065acb0	[[00a61a14]+28]	2	their numbers
+0065acb0	[[00a61a14]+40]	7,7,3	and whether they're ready
+0065acb0	[[00a61a14]+50]	3	their numbers
+0065acb0	[[00a61a14]+68]	7,7,3	and whether they're ready
+0065acb0	[00a61a3c]	1,1,2	this machine's
 0065acb0	[ecx+290]	100	who has the place
 0065acb0	[ecx+2cc]	1,1,2	and its player
 0065acb0	[ecx+294]	100	who has the place
@@ -451,14 +452,14 @@
 0065acb0	[ecx+2c8]	0,1,2,5,ffffffff,ffffffff	who has the place
 0065acb0	[ecx+304]	0	and its player
 0065acb0	00650270()	1,1,0	the game's made
-006529e0	[00a3e9f0]	2,3,3	how many players there are
-006529e0	[[00a3e9ec]+0]	1	their numbers
-006529e0	[[00a3e9ec]+18]	1,0,7	and whether they're ready
-006529e0	[[00a3e9ec]+28]	2	their numbers
-006529e0	[[00a3e9ec]+40]	1,0,7	and whether they're ready
-006529e0	[[00a3e9ec]+50]	3	their numbers
-006529e0	[[00a3e9ec]+68]	1,0,7	and whether they're ready
-006529e0	[00a3ea14]	1,1,2	this machine's
+006529e0	[00a61a18]	2,3,3	how many players there are
+006529e0	[[00a61a14]+0]	1	their numbers
+006529e0	[[00a61a14]+18]	1,0,7	and whether they're ready
+006529e0	[[00a61a14]+28]	2	their numbers
+006529e0	[[00a61a14]+40]	1,0,7	and whether they're ready
+006529e0	[[00a61a14]+50]	3	their numbers
+006529e0	[[00a61a14]+68]	1,0,7	and whether they're ready
+006529e0	[00a61a3c]	1,1,2	this machine's
 006529e0	[ecx+290]	100	who has the place
 006529e0	[ecx+2cc]	1,1,2	and its player
 006529e0	[ecx+294]	100	who has the place
@@ -559,10 +560,44 @@
 006589a0	[[ecx+26c]+44]	0,1,2,3	how far they are
 006589a0	[[ecx+26c]+48]	0,3	
 006589a0	[[ecx+26c]+4c]	0,3	
-006589a0	[00a3ea14]	1,2,3	this machine's player
-006599f0	[00a3d160]	0	the host's program's id
-006599f0	[00a3d164]	0	the host's program's id
-006599f0	[00a3d168]	0	the host's program's id
-006599f0	[00a3d16c]	0	the host's program's id
+006589a0	[00a61a3c]	1,2,3	this machine's player
+006599f0	[00a5e33c]	0	the host's program's id
+006599f0	[00a5e340]	0	the host's program's id
+006599f0	[00a5e344]	0	the host's program's id
+006599f0	[00a5e348]	0	the host's program's id
 006599f0	0070f120()	0,0,1	whether the index has the file
 006599f0	[arg0+4]	1,2,3	how many computer players' scripts
+00651760	[arg0+30]	0090010c	what the session says
+00651760	[00900100]	5	a text
+00651760	[00900104]	10	a text
+00651760	[00900108]	2	a text
+00651760	[0090010c]	410031	a text
+00651760	[00900110]	0	a text
+006562b0	00715f20>arg0+0	900100	the text of a key
+006562b0	[00900100]	5	a text
+006562b0	[00900104]	10	a text
+006562b0	[00900108]	2	a text
+006562b0	[0090010c]	410031	a text
+006562b0	[00900110]	0	a text
+00658680	[00a61a18]	1,2,3	how many players there are
+00658680	[00a61a3c]	1,1,2	this machine's
+00658680	[[00a61a14]+0]	1	their numbers
+00658680	[[00a61a14]+28]	2	their numbers
+00658680	[[00a61a14]+50]	3	their numbers
+00658680	[arg1+24]	100	who has the place
+00658680	[arg1+28]	101,1	who has the place
+00658680	[arg1+2c]	0,2,102	who has the place
+00658680	[arg1+30]	0,1,5,ffffffff,ffffffff	who has the place
+00658680	[arg1+34]	0,1,5,ffffffff,ffffffff	who has the place
+00658680	[arg1+38]	0,1,5,ffffffff,ffffffff	who has the place
+00658680	[arg1+3c]	0,1,5,ffffffff,ffffffff	who has the place
+00658680	[arg1+40]	0,1,5,ffffffff,ffffffff	who has the place
+00658680	[arg1+44]	0,1,5,ffffffff,ffffffff	who has the place
+00658680	[arg1+48]	0,1,5,ffffffff,ffffffff	who has the place
+00658680	[arg1+4c]	0,1,5,ffffffff,ffffffff	who has the place
+00658680	[arg1+50]	0,1,5,ffffffff,ffffffff	who has the place
+00658680	[arg1+54]	0,1,5,ffffffff,ffffffff	who has the place
+00658680	[arg1+58]	0,1,5,ffffffff,ffffffff	who has the place
+00658680	[arg1+5c]	0,1,5,ffffffff,ffffffff	who has the place
+00658680	00650270()	1,1,0	the game's made
+0065c060	[[ecx+26c]+1c]	0,0,1	
