@@ -1125,8 +1125,9 @@ def pairings(refs: list[tuple[tuple[int, int], int, int]],
 
 
 def numbers(constants: set[int], image: Image) -> list[int]:
-    """Those that aren't addresses of data."""
-    return sorted(c for c in constants if not image.fixed[0] <= c < IMAGE[1]
+    """Those that aren't addresses of data or of functions: one of these in
+    a made-up object would be called, and only the original has its code."""
+    return sorted(c for c in constants if not image.fixed[0] <= c < IMAGE[1] and c not in image.starts
                   and not OURS[0] <= c < OURS[1]) or [0]
 
 
@@ -1702,7 +1703,9 @@ class Result:
         return 100 * r // t if t else 0
 
 
-LONGEST = 240       # seconds for one function: only the largest take more
+# seconds of the processor's for one function: only the largest take more. Its own time, so that what else
+# the machine does changes nothing; --time stretches it where the machine itself is slower
+LONGEST = 240 * float(os.environ.get("E2150_EQUIV_TIME", "1"))
 
 
 class Search:
@@ -1780,7 +1783,7 @@ class Search:
         return new
 
     def done(self) -> bool:
-        return self.full or time.time() > self.until or self.n >= self.limit or (self.stop_at_first and any(not k[0] and not v[0].soft
+        return self.full or time.process_time() > self.until or self.n >= self.limit or (self.stop_at_first and any(not k[0] and not v[0].soft
                                                                    for k, v in self.found.items())) \
             or sum(v[1] for v in self.found.values() if not v[0].soft) > 60
 
@@ -1832,7 +1835,7 @@ class Search:
                 continue
             for j in range(24):
                 # past the limit on runs, as the edges are
-                if self.full or time.time() > self.until or sum(f[1] for f in self.found.values()) > 60 \
+                if self.full or time.process_time() > self.until or sum(f[1] for f in self.found.values()) > 60 \
                         or self.stop_at_first and self.done():
                     return
                 if want in self.reached[side]:
@@ -1923,7 +1926,8 @@ class Search:
         if round_ >= 2:
             changes = iter(sorted(set(changes), key=lambda c: mix(block, round_, c[1], *c[0])))
         for change in changes:
-            if change in done:
+            # a function's own address, or one inside it, in a made-up object would be called: ours has no code there
+            if change in done or change[1] in case.orig.image.starts or change[1] in case.one.flow.ins:
                 continue
             done.add(change)
             tries += 1
@@ -2047,15 +2051,15 @@ def examine(orig: Original, addr: int, name: str, status: str, obj: Path, runs: 
     """Check one function, settling first what stands between the tool and
     a verdict: callees one side has inline (run in both), what a call takes
     off the stack or returns."""
-    began = time.time()
+    began = time.process_time()
     res = Result(addr, name, status)
     try:
         case = Case(orig, addr, name, obj, loaded=loaded)
         for round_ in range(14):
             s = Search(case, runs, until=began + LONGEST)
             s.search()
-            if time.time() > s.until:
-                res.notes.append(f"stopped after {LONGEST // 60} minutes")
+            if time.process_time() > s.until:
+                res.notes.append(f"stopped after {LONGEST / 60:g} minutes")
                 break
             hard = [(k, v) for k, v in s.found.items() if not v[0].soft]
             if not hard or round_ == 13:
@@ -2106,20 +2110,37 @@ def examine(orig: Original, addr: int, name: str, status: str, obj: Path, runs: 
     except CantRun as e:
         res.verdict = "not run"
         res.notes.append(str(e))
-    res.seconds = time.time() - began
+    res.seconds = time.process_time() - began
     return res
 
 
 def only_unwritten(case: Case, d: Difference, inp: Input) -> bool:
     """Whether a difference in what a call gets goes away once the calls before
     it write where their arguments point: a variable of the frame that only
-    they fill, and that holds in each version what was there before."""
+    they fill, and that holds in each version what was there before. The two
+    values must be just those that lie where such a call was seen to write,
+    now and then: what's worked out from them, or lies elsewhere, counts."""
     if inp.clobber:
         return False
+    _, o, u, _, inp = case.check(inp)
+    if u is None or d.call >= min(len(o.calls), len(u.calls)):
+        return False
+    _, j, *m = d.where.split(":")
+    x, y = o.calls[d.call], u.calls[d.call]
+    try:
+        given = (x.args[int(j)], y.args[int(j)]) if d.what == "argument" else \
+            (x.points[int(j)][int(m[0])][0], y.points[int(j)][int(m[0])][0])
+    except (KeyError, IndexError, ValueError):
+        return False
+    if not any((e[0], f[0]) == given and 4 * at in case.orig.writes(c.target, k)
+               for c, e_call in zip(o.calls[:d.call], u.calls[:d.call]) if c.target == e_call.target
+               for k in c.points.keys() & e_call.points.keys()
+               for at, (e, f) in enumerate(zip(c.points[k], e_call.points[k]))):
+        return False
+    before = [c.target for c in o.calls[:d.call]]
     how, o, u, other, _ = case.check(inp.but(clobber=True))
     return u is not None and how in ("ok", "differs") and d.call <= min(len(o.calls), len(u.calls)) \
-        and (other is None or other.soft) and o.calls[:d.call] != [] \
-        and [c.target for c in o.calls[:d.call]] == [c.target for c in case.first(inp)[0].calls[:d.call]]
+        and (other is None or other.soft) and [c.target for c in o.calls[:d.call]] == before
 
 
 def settle(case: Case, s: Search, runs: int, notes: list[str]) -> Case | None:
@@ -2465,12 +2486,15 @@ def main() -> int:
     ap.add_argument("--status", help="rows of config/hooks.tsv with this status (comma-separated)")
     ap.add_argument("--sample", type=int, help="only this many of them, always the same")
     ap.add_argument("--tree", type=Path, help="check another checkout's objects (its make hook run there)")
+    ap.add_argument("--time", type=float, metavar="N", help="N times the time for a function, on a slower machine")
     ap.add_argument("--real", metavar="ADDR,...", help="callees to run themselves, on both sides, not stood in for")
     ap.add_argument("--runs", type=int, default=1500, help="at most this many inputs a function (1500)")
     ap.add_argument("-j", "--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 4))
     ap.add_argument("--break", dest="breaks", type=int, metavar="N", help="test the tool: break each N ways")
     ap.add_argument("-v", "--verbose", action="store_true", help="print the disagreements' details")
     args = ap.parse_args()
+    if args.time:
+        os.environ["E2150_EQUIV_TIME"] = str(args.time)      # the workers read it
     if args.real:
         os.environ["E2150_EQUIV_REAL"] = args.real
     if not fcompare.EXE.exists():

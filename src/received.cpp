@@ -668,18 +668,19 @@ static __forceinline void add_id(Class_007309d0 *ids, const GUID &id)
 // A player given its files (as in src/update.cpp)
 static __forceinline void give_first(int player, const GUID *id)
 {
-    if (DAT_00767a6c[player] && !is_none(id)) {
+    Class_00730a1c *whose = DAT_00767a6c[player];
+    if (whose && !is_none(id)) {
         Type_006fe590 name;
-        DAT_00759f58.FUN_006f7a70(&name, id);
-        FUN_005d94d0(&name, DAT_00767a6c[player]->field_38);
+        FUN_005d94d0(DAT_00759f58.FUN_006f7a70(&name, id), whose->field_38);
         name.release();
     }
 }
 
 static __forceinline void give_second(int player, const GUID *id)
 {
-    if (DAT_00767a6c[player] && !is_none(id))
-        DAT_00767a6c[player]->FUN_0046de70((const Type_0046de70 *)id);
+    Class_00730a1c *whose = DAT_00767a6c[player];
+    if (whose && !is_none(id))
+        whose->FUN_0046de70((const Type_0046de70 *)id);
 }
 
 // Its files' ids kept, and the two it's given that this machine has too;

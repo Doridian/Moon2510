@@ -2242,3 +2242,20 @@ extern "C" void __stdcall FUN_005f7de0(int x1, int y1, int x2, int y2, float x, 
     }
     DAT_009dd118(1);
 }
+
+Class_0073aec0 *Class_0073aec0::FUN_005f4b50(unsigned flags)
+{
+    field_2c.release();
+    field_2c.field_0 = 0;
+    set_vftable(this, &Class_0073acdc::vftable);
+    if (field_14)
+        field_14->less();
+    if (field_10)
+        field_10->less();
+    field_8.release();
+    field_8.field_0 = 0;
+    FUN_006ffcd0();
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}

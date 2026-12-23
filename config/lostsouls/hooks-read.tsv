@@ -18,3 +18,4 @@ FUN_005f1cc0	30d26c25330ff4d6	equivcheck run without values that aren't numbers:
 FUN_005f1f00	a2fb88a34327e972	equivcheck run without values that aren't numbers: 100% of the blocks, all agree; with them the compilers' tests go other ways
 FUN_005f30e0	c465eb4f7702b510	equivcheck run with small exact floats: 100% of the blocks, all agree; with others the last bits of sums that nearly cancel
 FUN_005f3510	171f448450205d27	the last bit of a vertex's place on the screen, by the order of the same terms on the x87
+Class_00734e68::FUN_0051b3c0	370f5533afc934cb	2 runs of 2,130 end with the frame's address in edi on both sides: a made-up vtable slot was a real function that takes nothing off the stack
