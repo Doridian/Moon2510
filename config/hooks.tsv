@@ -4238,12 +4238,14 @@
 00547360	Class_007372b8::FUN_00547360	match
 00547380	Class_007372b8::FUN_00547380	equiv	register choice throughout: the original keeps the layer in esi and the row in edx, ours the other way round, and the footprint's parts in other places
 005474c0	Class_007372b8::FUN_005474c0	equiv	register choice: the player's number, which is a shift's count, in ecx in the original and in eax in ours, with the cell's place moved over by that
+00547570	Class_007372b8::FUN_00547570	equiv	registers, and the tiles kept in the ways' order
 00547a70	Class_007372b8::FUN_00547a70	match
 00547ac0	FUN_00547ac0	match
 00547ad0	Class_007372b8::FUN_00547ad0	match
 00547ba0	Class_007372b8::FUN_00547ba0	match
 00547c50	Class_007372b8::FUN_00547c50	match
 00547d50	FUN_00547d50	equiv	the same instructions, the two arms' blocks in the other order
+00547e30	Class_007372b8::FUN_00547e30	equiv	registers and where the locals are
 00548450	FUN_00548450	match
 005484b0	Class_007372b8::FUN_005484b0	equiv	registers in the release of what the place held, and in the last call's arguments
 00548560	Class_007372b8::FUN_00548560	match
@@ -4258,6 +4260,7 @@
 00549510	FUN_00549510	equiv	the layer is tested before the tile is read, the original after; other registers
 00549750	FUN_00549750	match
 005499b0	FUN_005499b0	match
+00549c30	FUN_00549c30	equiv	registers
 00549e80	Class_007372b8::FUN_00549e80	match
 00549ef0	Class_007372b8::FUN_00549ef0	match
 00549f20	Class_007372b8::FUN_00549f20	match
@@ -4274,6 +4277,8 @@
 0054a420	Class_007372b8::FUN_0054a420	match
 0054a5c0	Class_007372b8::FUN_0054a5c0	match
 0054a610	Class_007372b8::FUN_0054a610	match
+0054a660	Class_007372b8::FUN_0054a660	equiv	registers
+0054ad70	Class_007372b8::FUN_0054ad70	equiv	registers
 0054b2a0	Class_007372b8::FUN_0054b2a0	match
 0054b690	Class_007372b8::FUN_0054b690	match
 0054b6a0	Class_007372b8::FUN_0054b6a0	match

@@ -527,7 +527,7 @@ public:
     virtual int FUN_0049bd90_s316();
     virtual int FUN_0054b700();
     virtual int FUN_00547ac0_s318(int a);
-    virtual int FUN_00547570();
+    virtual void FUN_00547570();        // taken off the ways between tiles
     virtual void FUN_00547a70();
     virtual int FUN_00547ac0_s321(int a);
     virtual int FUN_0054b720_s322(Class_0073d150 *object, const Type_004127b0 *position,

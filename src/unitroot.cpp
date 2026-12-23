@@ -1,6 +1,7 @@
 // The base of what stands on the map (Class_007372b8, src/unit.h): the
 // units' base (src/unitbase.cpp), the artefacts and others derive from it.
 #include <windows.h>
+#include <math.h>
 #include "unitbase.h"
 #include "angles.h"
 #include "player.h"
@@ -621,6 +622,233 @@ extern "C" int __stdcall FUN_00547d50(int x, int y)
     return height;
 }
 
+// The ways its tiles shut opened again: those between them and their
+// neighbours', and those across a corner where neither tile beside it is
+// blocked and its mesh has nothing there
+#define SHUT(way_x, way_y, shift) DAT_008dc8a0[way_y][way_x] &= ~(1 << (shift));
+
+static __forceinline bool is_blocked(DWORD tile, int layer)
+{
+    return (tile >> (layer * 3 + 12) & 7) == 4 || (layer == 0 && (tile & 15) == 5);
+}
+
+void Class_007372b8::FUN_00547570()
+{
+    if ((FUN_00404110() & 0xc00101) == 0xc00101)
+        return;
+    int x = high_byte(field_24.field_0);
+    int y = high_byte(field_24.field_2);
+    int layer = field_24.field_4 >> 13;
+    int facing = field_2a >> 6;
+    int bit = 0x8000;
+    DWORD footprint = field_14->field_1ac[facing];
+    unsigned __int64 corners = field_14->field_1c0[facing].field_0;
+    unsigned __int64 corner = (unsigned __int64)0x80000000 << 32;
+    int at = 63;
+    x -= footprint >> 30;
+    y -= (footprint >> 28) & 3;
+    footprint &= 0xffff;
+    for (int row = 0; row < 4; row++)
+        for (int column = 0; column < 4; column++) {
+            if (bit & footprint) {
+                int tile_x = x + column;
+                int tile_y = y + row;
+                SHUT(tile_x, tile_y, (layer * 2 + 2) * 2)
+                SHUT(tile_x + 1, tile_y, (layer * 2 + 2) * 2 + 1)
+                SHUT(tile_x, tile_y + 1, (layer * 2 + 2) * 2)
+                SHUT(tile_x, tile_y, (layer * 2 + 2) * 2 + 1)
+                SHUT(tile_x, tile_y, (layer * 2 + 3) * 2)
+                SHUT(tile_x, tile_y, (layer * 2 + 3) * 2 + 1)
+                SHUT(tile_x - 1, tile_y + 1, (layer * 2 + 3) * 2 + 1)
+                SHUT(tile_x + 1, tile_y + 1, (layer * 2 + 3) * 2)
+                if (!is_blocked(DAT_008dc8a0[tile_y - 1][tile_x], layer)
+                    && !is_blocked(DAT_008dc8a0[tile_y][tile_x - 1], layer)
+                    && !((corner & corners) >> at))
+                    SHUT(tile_x - 1, tile_y, (layer * 2 + 3) * 2 + 1)
+                corner >>= 1;
+                at--;
+                if (!is_blocked(DAT_008dc8a0[tile_y][tile_x + 1], layer)
+                    && !is_blocked(DAT_008dc8a0[tile_y - 1][tile_x], layer)
+                    && !((corner & corners) >> at))
+                    SHUT(tile_x + 1, tile_y, (layer * 2 + 3) * 2)
+                corner >>= 1;
+                at--;
+                if (!is_blocked(DAT_008dc8a0[tile_y + 1][tile_x], layer)
+                    && !is_blocked(DAT_008dc8a0[tile_y][tile_x + 1], layer)
+                    && !((corner & corners) >> at))
+                    SHUT(tile_x, tile_y + 1, (layer * 2 + 3) * 2 + 1)
+                corner >>= 1;
+                at--;
+                if (!is_blocked(DAT_008dc8a0[tile_y][tile_x - 1], layer)
+                    && !is_blocked(DAT_008dc8a0[tile_y + 1][tile_x], layer)
+                    && !((corner & corners) >> at))
+                    SHUT(tile_x, tile_y + 1, (layer * 2 + 3) * 2)
+                corner >>= 1;
+                at--;
+            } else {
+                corner >>= 4;
+                at -= 4;
+            }
+            bit >>= 1;
+        }
+}
+
+extern "C" WORD DAT_0099c8b8[256][256];     // the ground's height, by tile
+extern "C" float DAT_00a69900[256];     // the sine and the cosine of an angle
+extern "C" float DAT_00a69d00[256];
+extern "C" int DAT_00748ed4;            // how far one hovering sways
+
+template <class T>
+static __forceinline const T &greater_of(const T &a, const T &b)
+{
+    return a < b ? b : a;
+}
+
+// A slope's angle, in 256ths of a turn
+static __forceinline BYTE tilt_of(int rise, int length)
+{
+    return (BYTE)(int)(atan2(rise, length) * 40.74486710170301);
+}
+
+// Put as high as the ground is under it, and turned as the ground slopes: its
+// position's height, and its pitch and roll (facing's second and third) unless
+// only the height's asked for. What hovers sways; what flies keeps its own roll.
+// Without a, places above water, on bridges and under ground are left alone.
+// Gives the height
+int Class_007372b8::FUN_00547e30(Type_004127b0 *position, BYTE *facing, int a, int only_height)
+{
+    int x = high_byte(position->field_0);
+    int y = high_byte(position->field_2);
+    int layer = position->field_4 >> 13;
+    int highest = 0;                    // the corner
+    int corners[2][2] = { { 0, 1 }, { 2, 3 } };
+    Type_004127b0 point(0, 0, 0);
+    Class_0073d150 *bridge = 0;
+    int most = -1;
+    int under = ground(DAT_008dc8a0[y][x], layer);
+    int height = 0;
+    int kind = field_10[0x50 / 4];
+    if (!layer && under != 5) {
+        Type_00547ba0 function = FUN_00547ba0(under);
+        height = function(position);
+        float across = DAT_00a69d00[facing[0]];
+        float down = DAT_00a69900[facing[0]];
+        const WORD *extent = field_14->field_368;
+        int way[4];
+        way[0] = (int)(extent[2] * across - extent[0] * down);
+        way[1] = (int)(extent[1] * across + extent[2] * down);
+        way[2] = (int)(extent[3] * across + extent[1] * down);
+        way[3] = (int)(extent[3] * down - extent[0] * across);
+        point.field_4 = position->field_4;
+        int heights[5];                 // the last isn't set, but read
+#ifdef PORT
+        heights[4] = 0;
+#endif
+        for (int i = 0; i < 2; i++) {
+            int to_x = way[corners[i][0]];
+            int to_y = way[corners[i][1]];
+            point.field_0 = position->field_0 + to_x;
+            point.field_2 = position->field_2 - to_y;
+            heights[i] = function(&point);
+            if (heights[i] > most) {
+                highest = i;
+                most = heights[i];
+            }
+            point.field_0 = position->field_0 - to_x;
+            point.field_2 = position->field_2 + to_y;
+            heights[i + 2] = function(&point);
+            if (heights[i + 2] > most) {
+                most = heights[i + 2];
+                highest = i + 2;
+            }
+        }
+        height = greater_of(greater_of(height, (heights[0] + heights[2]) / 2),
+                            (heights[3] + heights[1]) / 2);
+        if (!only_height) {
+            int second = highest & 1 ? (heights[2] <= heights[4] ? 4 : 2)
+                : (heights[1] <= heights[3] ? 3 : 1);
+            if (highest > second) {
+                int other = highest;
+                highest = second;
+                second = other;
+            }
+            int pitch;
+            int roll;
+            if (highest == 0) {
+                if (second == 1) {
+                    pitch = (heights[0] + heights[1]) / 2 - height;
+                    roll = (heights[0] - heights[1]) / 2;
+                } else {
+                    pitch = (heights[0] - heights[3]) / 2;
+                    roll = (heights[0] + heights[3]) / 2 - height;
+                }
+            } else if (highest == 1) {
+                pitch = (heights[1] - heights[2]) / 2;
+                roll = height - (heights[2] + heights[1]) / 2;
+            } else {
+                pitch = height - (heights[2] + heights[3]) / 2;
+                roll = (heights[3] - heights[2]) / 2;
+            }
+            facing[1] = tilt_of(pitch, field_14->field_368[2]);
+            if (kind == 1)
+                facing[2] = tilt_of(roll, field_14->field_368[0]);
+            else if (kind == 3 && !((x * y ^ DAT_00767a50) & 8)) {
+                BYTE angle = tilt_of(roll, field_14->field_368[0]);
+                signed char now = field_2c;
+                if (now - angle > DAT_00748ed4)
+                    facing[2] = angle + DAT_00748ed4;
+                else if (angle - now > DAT_00748ed4)
+                    facing[2] = angle - DAT_00748ed4;
+                else
+                    facing[2] = now;
+                angle += DAT_00748ed4;
+                DAT_00757134 = DAT_00757134 * 0x343fd + 0x269ec3;
+                int by = (DAT_00757134 >> 16 & 0x7fff) * DAT_00748ed4 * 3 / 0x7fff;
+                if (by < (signed char)angle - (signed char)facing[2])
+                    facing[2]++;
+                else if (by < DAT_00748ed4 * 2)
+                    facing[2]--;
+            }
+        }
+        if (kind == 1) {
+            if (function == FUN_00561f70)
+                height -= DAT_00748ed0;
+        } else if (kind == 2)
+            height += DAT_00748ecc;
+        position->field_4 = (position->field_4 & 0xe000) | height;
+    } else if (a) {
+        if (layer) {
+            height = 0x800;
+            position->field_4 = (position->field_4 & 0xe000) | height;
+            if (kind == 2)
+                height += DAT_00748ecc;
+            if (!only_height) {
+                facing[2] = 0;
+                facing[1] = 0;
+            }
+        } else if (under == 5) {
+            FUN_00549510(x, y, 0, &bridge);
+            height = bridge ? ((Class_007372b8 *)bridge)->field_24.field_4 : DAT_0099c8b8[y][x];
+            position->field_4 = (position->field_4 & 0xe000) | height;
+            if (kind == 2)
+                height += DAT_00748ecc;
+            if (!only_height) {
+                facing[2] = 0;
+                facing[1] = 0;
+            }
+        }
+    }
+    if (!only_height && kind == 2) {
+        const Class_00732688 *vehicle = (const Class_00732688 *)this;
+        if (vehicle->field_16c == 0 && vehicle->field_16e == 0)
+            facing[2] = 0;
+        else
+            facing[2] = vehicle->field_175;
+    }
+    let_go(bridge);
+    return height;
+}
+
 int Class_007372b8::FUN_005484b0(int a, int b, int c)
 {
     for (int i = 0; i < 3; i++)
@@ -844,6 +1072,174 @@ int Class_007372b8::FUN_0054a610(const Type_004127b0 *from, int kind, int c, int
 {
     return FUN_0054a660(high_byte(field_24.field_0), high_byte(field_24.field_2), field_24.field_4 >> 13,
                         field_2a, from, kind, c, d, e, f, found);
+}
+
+// Whether something of a kind can stand on a tile's ground: 0 on land, 2 on
+// water, 1 on either
+static __forceinline bool can_stand(int column, int row, int layer, int kind)
+{
+    if (kind == 0)
+        return ((WORD)DAT_0073a890 & 1 << ground(DAT_008dc8a0[row][column], layer)) != 0;
+    if (kind == 2)
+        return (DAT_0073a894 & 1 << ground(DAT_008dc8a0[row][column], layer)) != 0;
+    if (kind == 1)
+        return ((WORD)DAT_0073a890 & 1 << ground(DAT_008dc8a0[row][column], layer))
+            || (DAT_0073a894 & 1 << ground(DAT_008dc8a0[row][column], layer));
+    return false;
+}
+
+// About how far a point is from a tile's middle
+static __forceinline int far_from(const Type_004127b0 *from, int column, int row)
+{
+    int down = size_of(from->field_2 - row * 256 - 0x80);
+    int across = size_of(from->field_0 - column * 256 - 0x80);
+    return across < down ? across / 2 + down : down / 2 + across;
+}
+
+#define FOUND(column, row)                                                     \
+    {                                                                          \
+        any = 1;                                                               \
+        nearest = away;                                                         \
+        found->field_0 = (WORD)(column);                                       \
+        found->field_2 = (WORD)(row);                                          \
+        found->field_4 = (WORD)layer;                                          \
+    }
+
+// A tile taken if it's the nearest: a free one, or the point's own; or, while
+// there's none of those, one something small or passing stands on
+#define TRY_TILE(column, row)                                                  \
+    if (!(c != -1 && (column) == c && (row) == d) && !(e != -1 && (column) == e && (row) == f)) {   \
+        if (can_stand(column, row, layer, kind)) {                                    \
+            int what = DAT_008dc8a0[row][column] >> (layer * 3 + 12) & 7;                           \
+            if (!what || ((column) == from->tile_x() && (row) == from->tile_y())) {    \
+                any = 1;                                                       \
+                int away = far_from(from, column, row);                         \
+                if (first || away < nearest) {                                  \
+                    first = 0;                                                 \
+                    FOUND(column, row)                                         \
+                }                                                              \
+            } else if (first && (what == 2 || what == 1)) {                    \
+                any = 1;                                                       \
+                int away = far_from(from, column, row);                         \
+                if (away < nearest)                                             \
+                    FOUND(column, row)                                         \
+            }                                                                  \
+        }                                                                      \
+    }
+
+// The tile beside its footprint nearest to a point, on the four sides, that
+// something of a kind can stand on; c and d, e and f two that won't do, or -1
+int Class_007372b8::FUN_0054a660(int x, int y, int layer, BYTE facing, const Type_004127b0 *from,
+                                 int kind, int c, int d, int e, int f, Type_004127b0 *found)
+{
+    int nearest = 0x7fffffff;
+    int any = 0;
+    int first = 1;
+    if (field_54) {
+        for (int row = y - 1; row <= y + 1; row++)
+            for (int column = x - 1; column <= x + 1; column++)
+                if (column == x ? row != y : row == y)
+                    TRY_TILE(column, row)
+        if (any)
+            return 1;
+        return 0;
+    }
+    DWORD footprint = field_14->field_1ac[facing >> 6];
+    int left = footprint >> 30;
+    int top = (footprint >> 28) & 3;
+    footprint &= 0xffff;
+    unsigned __int64 around;
+    unsigned __int64 under;
+    join(DAT_00748f60, footprint, &around);
+    spread(footprint, &under);
+    around &= ~under;
+    for (int down = 0; down < 6; down++)
+        for (int across = 0; across < 6; across++)
+            if (((unsigned __int64)1 << (45 - down * 8 - across)) & around) {
+                int column = across + x - left - 1;
+                int row = down + y - top - 1;
+                TRY_TILE(column, row)
+            }
+    return any != 0;
+}
+
+#define FOUND_FLATTER(column, row)                                             \
+    {                                                                          \
+        rough = slope;                                                         \
+        FOUND(column, row)                                                     \
+    }
+
+// How steep the ground is at a tile's corners, those of the footprint as high
+// as it is to stand: nothing below 32, and the most of all by the shore
+#define SLOPE_AT                                                               \
+    int slope = high - low;                                                    \
+    if (layer == 0 && (DAT_008dc8a0[row][column] & 15) == 6)                                        \
+        slope = 0x7fffffff;                                                    \
+    else if (slope < 0x20)                                                     \
+        slope = 0;
+
+// The same for one to be built at a height: the flattest first
+int Class_007372b8::FUN_0054ad70(int x, int y, int layer, BYTE facing, const Type_004127b0 *from,
+                                 int kind, int height, int c, int d, int e, int f,
+                                 Type_004127b0 *found)
+{
+    int rough = 0x7fffffff;
+    int nearest = 0x7fffffff;
+    RECT edges = { 0, 0, 0, 0 };
+    int any = 0;
+    int first = 1;
+    DWORD footprint = field_14->field_1ac[facing >> 6];
+    int left = footprint >> 30;
+    int top = (footprint >> 28) & 3;
+    footprint &= 0xffff;
+    unsigned __int64 around;
+    unsigned __int64 under;
+    join(DAT_00748f60, footprint, &around);
+    spread(footprint, &under);
+    around &= ~under;
+    FUN_0054a320(under, x - left - 1, y - top - 1, &edges);
+    for (int down = 0; down < 6; down++)
+        for (int across = 0; across < 6; across++) {
+            if (!(((unsigned __int64)1 << (45 - down * 8 - across)) & around))
+                continue;
+            int column = across - left + x - 1;
+            int row = down - top + y - 1;
+            if ((c != -1 && column == c && row == d) || (e != -1 && column == e && row == f))
+                continue;
+            if (!can_stand(column, row, layer, kind))
+                continue;
+            int low = 0x7fffffff;
+            int high = 0x80000000;
+            for (int j = row; j <= row + 1; j++)
+                for (int i = column; i <= column + 1; i++) {
+                    int here;
+                    if (i >= edges.left && i <= edges.right && j >= edges.top && j <= edges.bottom)
+                        here = height;
+                    else
+                        here = layer == 0 ? DAT_0099c8b8[j][i] : 0x800;
+                    if (here < low)
+                        low = here;
+                    if (here > high)
+                        high = here;
+                }
+            int what = DAT_008dc8a0[row][column] >> (layer * 3 + 12) & 7;
+            if (!what || (column == from->tile_x() && row == from->tile_y())) {
+                any = 1;
+                SLOPE_AT
+                int away = far_from(from, column, row);
+                if (first || slope < rough || (slope == rough && away < nearest)) {
+                    first = 0;
+                    FOUND_FLATTER(column, row)
+                }
+            } else if (first && (what == 2 || what == 1)) {
+                any = 1;
+                SLOPE_AT
+                int away = far_from(from, column, row);
+                if (slope < rough || (slope == rough && away < nearest))
+                    FOUND_FLATTER(column, row)
+            }
+        }
+    return any != 0;
 }
 
 BYTE Class_007372b8::FUN_0054b2a0(int a, int b, int c)
