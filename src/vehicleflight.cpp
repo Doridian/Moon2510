@@ -109,9 +109,9 @@ int Class_00732688::FUN_004ae810(int x, int y, int *height, int *after, int next
     Held<Class_0072c744> building((Class_0073d150 *)0, 0);
     Held<Class_00732688> found((Class_0073d150 *)0, 0);
     int ended = 0;
-    // The original doesn't set it: its slot still has the ground's height at a corner of the
-    // vehicle, that its caller has just asked for, never 0 on the game's maps; or 0, where
-    // the rest of a route was given up on arriving. With 1 it waits 40, not 20
+    // The original reads it unset: its slot has the height its caller found at a corner of the
+    // vehicle (the ground's, 768 or more on every map, or the water's), or 0 where a route's
+    // rest was given up on arriving. With 1 it waits 40, not 20
     int searched = 1;
     if (field_4 & 0x2000) {
         int to_x = x, to_y = y;
