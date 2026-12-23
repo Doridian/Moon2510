@@ -418,6 +418,8 @@ public:
     void FUN_0063fd60(Class_0073b1bc *page, int which, int state);  // one of its choices
 
     int FUN_0063ff70(const struct Type_0063b7f0 *game, unsigned *found, GUID *missing);
+    void FUN_0063e7f0(Class_0073b1bc *page, const struct Type_0063b7f0 *game, unsigned changed);
+                                        // the host's game shown
                                         // whether a file the session's game needs isn't here
 
     __forceinline int ready(Class_0073b1bc *page);
