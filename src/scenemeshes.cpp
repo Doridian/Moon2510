@@ -195,19 +195,14 @@ static __forceinline void found(Class_00730aec **under, Class_00730aec *object)
         old->give_up();
 }
 
-// A point of the node on the map, all three of its coordinates the same
-#define PLACED(axis, along)                                                      \
-    ((DAT_009dccd0.field_0[0][axis] + DAT_009dccd0.field_0[1][axis]              \
-      + DAT_009dccd0.field_0[2][axis]) * (along) + DAT_009dccd0.field_0[3][axis])
-#define ORIGIN 0.0f
-
-// The depth of the node's origin, as the renderer has it. It's no number where
-// the node's matrix isn't one, as the original's.
+// The depth of the node's origin, as the renderer has it. (The original adds
+// the matrix's rows times 0, the origin's coordinates, which VC6 leaves out
+// here: that's something only where the matrix isn't of numbers.)
 static __forceinline double node_depth()
 {
-    double x = PLACED(0, ORIGIN) + DAT_009dc840.field_0[0];
-    double y = PLACED(1, ORIGIN) + DAT_009dc840.field_0[1];
-    double z = PLACED(2, ORIGIN);
+    double x = (double)DAT_009dccd0.field_0[3][0] + DAT_009dc840.field_0[0];
+    double y = (double)DAT_009dccd0.field_0[3][1] + DAT_009dc840.field_0[1];
+    double z = DAT_009dccd0.field_0[3][2];
     return (DAT_009dc840.field_0[2]
             - ((x * DAT_009dc840.field_64[0] + y * DAT_009dc840.field_64[1])
                    * DAT_009dc840.field_6c[1]

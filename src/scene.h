@@ -116,6 +116,16 @@ struct HeldImage {
 
 #define NEAREST 0.0005f                 // over everything on the screen
 
+// Three added in this order, which the last bit shows: a statement each, or VC6
+// adds them in its own
+__forceinline double added(double a, double b, double c)
+{
+    double sum = a;
+    sum += b;
+    sum += c;
+    return sum;
+}
+
 // --- the view ----------------------------------------------------------------------------
 
 extern "C" int DAT_009db8d0;            // the mouse is in the view that's drawn

@@ -118,15 +118,6 @@ static __forceinline void set_point(Type_005f12e0 &point, double x, double y, do
 #define CAMERA(row, column) (double)DAT_009dc800.field_0[row][column]
 enum Last { X_LAST, Y_LAST, Z_LAST };
 
-// A statement each, or VC6 adds them in its own order
-static __forceinline double added(double a, double b, double c)
-{
-    double sum = a;
-    sum += b;
-    sum += c;
-    return sum;
-}
-
 static __forceinline double summed(double x, double y, double z, double rest, Last last)
 {
     double sum = last == Z_LAST ? x : z;
@@ -204,8 +195,8 @@ static __forceinline void draw_piece(const Type_005f12e0 *right, const Type_005f
 // How wide it is to its right, as it faces: across and down
 static __forceinline void take_width(const Class_0073acf0 *tree, int direction, float &across, float &down)
 {
-    across = DAT_00a69900[direction] * tree->field_3b8;
-    down = -(DAT_00a69d00[direction] * tree->field_3b8);
+    across = rounded((double)DAT_00a69900[direction] * tree->field_3b8);
+    down = rounded(-((double)DAT_00a69d00[direction] * tree->field_3b8));
 }
 
 // The four corners between two places, on the screen
