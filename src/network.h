@@ -14,6 +14,20 @@ extern "C" int __stdcall FUN_00697ce0(int transfer, int player);
 // A transfer to another player stopped, which is told of it
 extern "C" int __stdcall FUN_006972a0(int transfer);
 
+// What's known of a player, by its number, in bits (NETWORK_HOST: it's the
+// host): 0 when the connection has said so. The game asks DirectPlay itself.
+enum { NETWORK_HOST = 0x100 };
+#ifdef PORT
+int network_player_flags(int player, DWORD *flags);
+#else
+#include <dplay.h>
+extern "C" IDirectPlay3 *DAT_00a3ea00;  // the session (an IDirectPlay4A, which is one)
+static __forceinline int network_player_flags(int player, DWORD *flags)
+{
+    return DAT_00a3ea00->GetPlayerFlags(player, flags);
+}
+#endif
+
 // What it tells the game, which the menu's pages look at with DAT_00a3e9b4 held
 extern "C" HANDLE DAT_00a3e9b4;         // a semaphore of one
 extern "C" int DAT_00a3e9dc;            // the players or what they've chosen changed
