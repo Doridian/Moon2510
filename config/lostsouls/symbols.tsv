@@ -891,6 +891,9 @@
 0071e940	func	bi_windup	zlib 1.1.3 trees.c: the same place among the 39 functions of the zlib region as the first game's (0x00706b00), and as many callees; its compiler's layout, 51% like ours, not byte for byte (MOON_GAME=lostsouls make zlib-check)
 0071e9d0	func	zcalloc	zlib 1.1.3 zutil.c, matches byte for byte (MOON_GAME=lostsouls make zlib-check)
 0071e9f0	func	zcfree	zlib 1.1.3 zutil.c, matches byte for byte (MOON_GAME=lostsouls make zlib-check)
+00735cca	func	VerQueryValueA	import: a jump through the import table's entry of that name in version.dll
+00735cd0	func	GetFileVersionInfoA	import: a jump through the import table's entry of that name in version.dll
+00735cd6	func	GetFileVersionInfoSizeA	import: a jump through the import table's entry of that name in version.dll
 00735dfc	func	sscanf	paired with 0071e39c (bytes+calls+order), whose evidence is in config/symbols.tsv
 00735f25	func	atexit	paired with 0071e4c5 (calls+order), whose evidence is in config/symbols.tsv
 00735f66	func	sprintf	paired with 0071e506 (bytes+calls+order), whose evidence is in config/symbols.tsv
@@ -918,9 +921,12 @@
 00737578	func	wcstol	the C runtime's: passes its three arguments and 0 on, as strtol does to strtoxl
 00737736	func	_snprintf	paired with 0071fb78 (bytes+calls), whose evidence is in config/symbols.tsv
 00737787	func	swscanf	the C runtime's: makes a string FILE (flags 0x49) of twice wcslen bytes and passes its variable arguments on
+007377bd	func	_wcsnset	the C runtime's: sets characters of two bytes until the 0 or the count's end, and gives the string back
+007377e3	func	wcsstr	the C runtime's: the first place in a string of two-byte characters where all of another is, or 0
 00737824	func	isalpha	paired with 0071fda1 (calls+data), whose evidence is in config/symbols.tsv
 00737852	func	isdigit	paired with 0071fdcf (calls+data+order), whose evidence is in config/symbols.tsv
 0073787a	func	isspace	paired with 0071fdf7 (calls+data+order), whose evidence is in config/symbols.tsv
+007378d0	func	iswspace	the C runtime's: its character and 8 (_SPACE) go to iswctype
 00737a2f	func	ceil	paired with 0071f71f (bytes+calls), whose evidence is in config/symbols.tsv
 00737afe	func	strtol	paired with 0071f945 (calls), whose evidence is in config/symbols.tsv
 00737d1a	func	strtoul	paired with 0071fb61 (calls+order), whose evidence is in config/symbols.tsv

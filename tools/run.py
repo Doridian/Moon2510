@@ -385,7 +385,7 @@ def cmd_start(args: argparse.Namespace) -> None:
             if not built.exists():
                 raise SystemExit("run: no hook DLL (tools/hook.py build)")
             (RUN / name).unlink(missing_ok=True)
-            (RUN / name).symlink_to(built)
+            shutil.copyfile(built, RUN / name)      # its own: a build would pull the DLL from under a game being played
         program = "e2150load.exe"
         (RUN / "hook.log").unlink(missing_ok=True)
     log = open(RUN / "wine.log", "w")

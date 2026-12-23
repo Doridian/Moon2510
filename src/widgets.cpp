@@ -1658,6 +1658,13 @@ void Class_0073b8b0::FUN_00635320(int line)
         field_6c->set(field_e0);
 }
 
+int Class_0073b8b0::FUN_00409090()
+{
+    if ((field_64 & 0x300000) || field_c8 < 0)
+        return -1;
+    return field_c8;
+}
+
 int Class_0073b8b0::FUN_006354a0(const POINT *point)
 {
     if (is_in(FUN_006676d0(), point) && field_cc.field_8) {
@@ -2723,20 +2730,6 @@ Class_0073b520 *Class_0073b520::FUN_00639460(unsigned flags)
     if (flags & 1)
         FUN_0071e2bc(this);
     return this;
-}
-
-// A page shown and the one before it hidden, inline
-__forceinline int Class_0073b520::show(int index)
-{
-    int before = field_90;
-    field_90 = index;
-    if (before != -1) {
-        field_7c.field_4[before]->FUN_0065f2c0();
-        field_68.field_4[before]->FUN_00629520(0);
-    }
-    field_7c.field_4[field_90]->FUN_0065f2c0();
-    field_68.field_4[field_90]->FUN_00629520(1);
-    return before;
 }
 
 int Class_0073b520::FUN_00639cd0(int index)

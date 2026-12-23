@@ -39,6 +39,12 @@ Type_006fe590 *Type_006fe590::FUN_006fe1f0(unsigned flags)
     return this;
 }
 
+Type_006fe590 *Type_006fe590::FUN_00633190(const char *text)
+{
+    make(text);
+    return this;
+}
+
 void Type_006fe590::FUN_006fe590(unsigned length)
 {
     field_0 = (Buffer *)FUN_006f32e0(length * sizeof(WCHAR) + sizeof(Buffer));
@@ -234,22 +240,17 @@ void Type_006fe590::FUN_006fe6e0(const char *format, va_list arguments)
             item = 2;
             va_arg(arguments, int);
             break;
-        case 's': {
+        // The original measures the wide ones as bytes too, so to their first
+        // zero byte
+        case 's':
+        case 'S':
+        case 's' | FORMAT_LONG:
+        case 'S' | FORMAT_LONG: {
             const char *text = va_arg(arguments, const char *);
             if (!text) {
                 item = 6;               // "(null)"
             } else {
-                item = lstrlenA(text);
-                item = max(1, item);
-            }
-            break;
-        }
-        case 'S': {
-            const wchar_t *text = va_arg(arguments, const wchar_t *);
-            if (!text) {
-                item = 6;
-            } else {
-                item = wcslen(text);
+                item = strlen(text);
                 item = max(1, item);
             }
             break;
@@ -261,17 +262,6 @@ void Type_006fe590::FUN_006fe6e0(const char *format, va_list arguments)
                 item = 6;
             } else {
                 item = lstrlenA(text);
-                item = max(1, item);
-            }
-            break;
-        }
-        case 's' | FORMAT_LONG:
-        case 'S' | FORMAT_LONG: {
-            const wchar_t *text = va_arg(arguments, const wchar_t *);
-            if (!text) {
-                item = 6;
-            } else {
-                item = wcslen(text);
                 item = max(1, item);
             }
             break;

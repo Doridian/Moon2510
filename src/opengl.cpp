@@ -560,7 +560,7 @@ extern "C" void __stdcall FUN_005f3cd0(float left, float right, float top, float
 // Its settings: whether each backend is enumerated ("Graphics/Enumeration")
 
 extern "C" void FUN_005c1540();                                 // Direct3D's objects let go of
-extern "C" void FUN_0040a810();                                 // the window back in its place
+extern "C" int FUN_0040a810();                                  // the window back in its place
 extern "C" int __stdcall FUN_0040a880(int width, int height);   // the window that large inside
 extern "C" int FUN_0040a910();                                  // the window over the whole screen
 extern "C" void __stdcall FUN_0040b4e0(int x, int y);           // the window moved there

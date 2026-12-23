@@ -74,6 +74,7 @@ extern "C" int __stdcall FUN_00404570();
 extern "C" int __stdcall FUN_004045a0();
 extern "C" void __stdcall FUN_00404910();
 extern "C" void __stdcall FUN_004b8930(int value);
+extern "C" void __stdcall LS_00607c80(int up);
 
 REGISTER(FUN_00401030, DAT_00759e64, FUN_006f0d00, DAT_00740860, FUN_004027c0)
 REGISTER(FUN_004010a0, DAT_00759e60, FUN_006f1080, DAT_00740870, FUN_00402820)
@@ -126,7 +127,7 @@ REGISTER(FUN_004048a0, DAT_00759e6c, FUN_006f0600, DAT_00740cb4, FUN_00404910)
     extern "C" void function()                                                  \
     {                                                                           \
         done = Command().record(name, handler)                                  \
-                   ->FUN_006f1410(Type_006f0080(0), Type_006f0080(160))->FUN_006f1480();        \
+                   ->FUN_006f1410(0, 160)->FUN_006f1480();        \
     }
 
 extern "C" void __stdcall FUN_0040b260(int rate);
@@ -149,6 +150,125 @@ extern "C" void FUN_00402440()
 {
     DAT_00759db4 = Command().FUN_006f0090(DAT_00740b5c, DAT_0074119c)->FUN_006f1480()
                    && Command().FUN_006f0090(DAT_00740b40, DAT_007411a0)->FUN_006f1480();
+}
+
+// And the map view's bits, 0 at least, with a variable
+extern "C" int DAT_0078a090;
+extern "C" int DAT_009d08b8;
+extern "C" const char DAT_00749450[];
+extern "C" const char DAT_0074943c[];
+extern "C" int __stdcall FUN_0055b450(int bits);
+extern "C" void FUN_0055b550()
+{
+    DAT_0078a090 = Command().FUN_006f0ec0(DAT_00749450, FUN_0055b450)
+                       ->FUN_006f1460(-1)->FUN_006f1480()
+                   && Command().FUN_006f0090(DAT_0074943c, DAT_009d08b8)->FUN_006f1480();
+}
+
+// What the hint to ask for the cheats does: the map drawn upside down
+extern "C" int __stdcall LS_004029b0()
+{
+    LS_00607c80(1);
+    return 1;
+}
+
+// The commands that cheat, which WinMain registers: their names are hidden
+// in the program, each letter raised by 17 and 7 more for each before it
+#define HIDDEN(letter, place) (char)((letter) + 0x11 + 7 * (place))
+
+extern "C" char LSDAT_0077ab68[];       // a name as it's registered
+
+static __forceinline char *shown(char *hidden)
+{
+    char *to = LSDAT_0077ab68;
+    char raised = 0x11;
+    do {
+        *to++ = *hidden++ - raised;
+        raised += 7;
+    } while (*hidden);
+    *to = 0;
+    return LSDAT_0077ab68;
+}
+
+#define CHEAT(hidden, record, handler)                                          \
+    shown(hidden);                                                              \
+    Command().record(LSDAT_0077ab68, handler)->FUN_006f1480();
+
+extern "C" void LS_00401030()
+{
+    char name_0[] = {HIDDEN('c', 0), HIDDEN('h', 1), HIDDEN('e', 2), HIDDEN('a', 3), HIDDEN('t', 4),
+        HIDDEN('e', 5), HIDDEN('r', 6), 0};
+    char name_1[] = {HIDDEN('I', 0), HIDDEN('_', 1), HIDDEN('w', 2), HIDDEN('a', 3), HIDDEN('n', 4),
+        HIDDEN('n', 5), HIDDEN('a', 6), HIDDEN('_', 7), HIDDEN('c', 8), HIDDEN('h', 9),
+        HIDDEN('e', 10), HIDDEN('a', 11), HIDDEN('t', 12), 0};
+    char name_2[] = {HIDDEN('N', 0), HIDDEN('e', 1), HIDDEN('w', 2), HIDDEN('O', 3), HIDDEN('n', 4),
+        HIDDEN('e', 5), 0};
+    char name_3[] = {HIDDEN('I', 0), HIDDEN('D', 1), HIDDEN('K', 2), HIDDEN('F', 3), HIDDEN('A', 4),
+        0};
+    char name_4[] = {HIDDEN('H', 0), HIDDEN('o', 1), HIDDEN('t', 2), HIDDEN('G', 3), HIDDEN('r', 4),
+        HIDDEN('o', 5), HIDDEN('u', 6), HIDDEN('n', 7), HIDDEN('d', 8), 0};
+    char name_5[] = {HIDDEN('M', 0), HIDDEN('o', 1), HIDDEN('n', 2), HIDDEN('e', 3), HIDDEN('y', 4),
+        HIDDEN('F', 5), HIDDEN('o', 6), HIDDEN('r', 7), HIDDEN('N', 8), HIDDEN('o', 9),
+        HIDDEN('t', 10), HIDDEN('h', 11), HIDDEN('i', 12), HIDDEN('n', 13), HIDDEN('g', 14), 0};
+    char name_6[] = {HIDDEN('L', 0), HIDDEN('i', 1), HIDDEN('m', 2), HIDDEN('i', 3), HIDDEN('t', 4),
+        HIDDEN('_', 5), HIDDEN('u', 6), HIDDEN('p', 7), 0};
+    char name_7[] = {HIDDEN('N', 0), HIDDEN('o', 1), HIDDEN('b', 2), HIDDEN('e', 3), HIDDEN('l', 4),
+        HIDDEN('P', 5), HIDDEN('r', 6), HIDDEN('i', 7), HIDDEN('z', 8), HIDDEN('e', 9), 0};
+    char name_8[] = {HIDDEN('M', 0), HIDDEN('y', 1), HIDDEN('B', 2), HIDDEN('r', 3), HIDDEN('a', 4),
+        HIDDEN('i', 5), HIDDEN('n', 6), HIDDEN('I', 7), HIDDEN('s', 8), HIDDEN('F', 9),
+        HIDDEN('a', 10), HIDDEN('s', 11), HIDDEN('t', 12), HIDDEN('e', 13), HIDDEN('r', 14), 0};
+    char name_9[] = {HIDDEN('U', 0), HIDDEN('l', 1), HIDDEN('t', 2), HIDDEN('r', 3), HIDDEN('a', 4),
+        HIDDEN('S', 5), HIDDEN('c', 6), HIDDEN('i', 7), HIDDEN('e', 8), HIDDEN('n', 9),
+        HIDDEN('c', 10), HIDDEN('e', 11), 0};
+    char name_10[] = {HIDDEN('S', 0), HIDDEN('c', 1), HIDDEN('i', 2), HIDDEN('e', 3),
+        HIDDEN('n', 4), HIDDEN('c', 5), HIDDEN('e', 6), HIDDEN('F', 7), HIDDEN('o', 8),
+        HIDDEN('r', 9), HIDDEN('N', 10), HIDDEN('o', 11), HIDDEN('t', 12), HIDDEN('h', 13),
+        HIDDEN('i', 14), HIDDEN('n', 15), HIDDEN('g', 16), 0};
+    char name_11[] = {HIDDEN('J', 0), HIDDEN('u', 1), HIDDEN('d', 2), HIDDEN('g', 3),
+        HIDDEN('e', 4), HIDDEN('m', 5), HIDDEN('e', 6), HIDDEN('n', 7), HIDDEN('t', 8),
+        HIDDEN('D', 9), HIDDEN('a', 10), HIDDEN('y', 11), 0};
+    char name_12[] = {HIDDEN('S', 0), HIDDEN('m', 1), HIDDEN('a', 2), HIDDEN('s', 3),
+        HIDDEN('h', 4), 0};
+    char name_13[] = {HIDDEN('G', 0), HIDDEN('o', 1), HIDDEN('H', 2), HIDDEN('o', 3),
+        HIDDEN('m', 4), HIDDEN('e', 5), HIDDEN('!', 6), 0};
+    char name_14[] = {HIDDEN('B', 0), HIDDEN('y', 1), HIDDEN('e', 2), HIDDEN('B', 3),
+        HIDDEN('y', 4), HIDDEN('e', 5), 0};
+    char name_15[] = {HIDDEN('T', 0), HIDDEN('r', 1), HIDDEN('o', 2), HIDDEN('m', 3),
+        HIDDEN('a', 4), HIDDEN('v', 5), HIDDEN('i', 6), HIDDEN('l', 7), HIDDEN('l', 8),
+        HIDDEN('e', 9), 0};
+    char name_16[] = {HIDDEN('M', 0), HIDDEN('o', 1), HIDDEN('o', 2), HIDDEN('n', 3),
+        HIDDEN('l', 4), HIDDEN('i', 5), HIDDEN('g', 6), HIDDEN('h', 7), HIDDEN('t', 8), 0};
+    char name_17[] = {HIDDEN('H', 0), HIDDEN('i', 1), HIDDEN('d', 2), HIDDEN('e', 3), 0};
+    char name_18[] = {HIDDEN('H', 0), HIDDEN('e', 1), HIDDEN('r', 2), HIDDEN('e', 3),
+        HIDDEN('Y', 4), HIDDEN('o', 5), HIDDEN('u', 6), HIDDEN('A', 7), HIDDEN('r', 8),
+        HIDDEN('e', 9), HIDDEN('!', 10), 0};
+    char name_19[] = {HIDDEN('B', 0), HIDDEN('e', 1), HIDDEN('a', 2), HIDDEN('u', 3),
+        HIDDEN('t', 4), HIDDEN('i', 5), HIDDEN('f', 6), HIDDEN('u', 7), HIDDEN('l', 8),
+        HIDDEN('M', 9), HIDDEN('o', 10), HIDDEN('o', 11), HIDDEN('n', 12), 0};
+    char name_20[] = {HIDDEN('S', 0), HIDDEN('h', 1), HIDDEN('o', 2), HIDDEN('w', 3),
+        HIDDEN('e', 4), HIDDEN('r', 5), 0};
+
+    CHEAT(name_0, FUN_006f0d00, FUN_004027c0)
+    CHEAT(name_1, FUN_006f0d00, LS_004029b0)
+    CHEAT(name_2, FUN_006f1080, FUN_00402820)
+    CHEAT(name_3, FUN_006f0d00, FUN_00402ca0)
+    CHEAT(name_4, FUN_006f0d00, FUN_00402e40)
+    CHEAT(name_5, FUN_006f0ec0, FUN_00403280)
+    CHEAT(name_6, FUN_006f1080, FUN_004039f0)
+    CHEAT(name_7, FUN_006f0ec0, FUN_00403a50)
+    CHEAT(name_8, FUN_006f0ec0, FUN_00403a90)
+    CHEAT(name_9, FUN_006f0d00, FUN_00404540)
+    CHEAT(name_10, FUN_006f0d00, FUN_00404570)
+    CHEAT(name_11, FUN_006f0d00, FUN_00403ad0)
+    CHEAT(name_12, FUN_006f0d00, FUN_00403b90)
+    CHEAT(name_13, FUN_006f0d00, FUN_00403c30)
+    CHEAT(name_14, FUN_006f0d00, FUN_00403da0)
+    CHEAT(name_15, FUN_006f0d00, FUN_00404200)
+    CHEAT(name_16, FUN_006f0d00, FUN_004042c0)
+    CHEAT(name_17, FUN_006f0d00, FUN_00404490)
+    CHEAT(name_18, FUN_006f0d00, FUN_004045a0)
+    CHEAT(name_19, FUN_006f0d00, FUN_00404400)
+    CHEAT(name_20, FUN_006f0d00, FUN_00404370)
 }
 
 // --- what they do -----------------------------------------------------------
@@ -214,6 +334,8 @@ extern "C" int DAT_009db8c4;
 extern "C" int DAT_009d08b8;
 extern "C" int DAT_00a30898;
 
+extern "C" void __stdcall LS_00607c80(int up);     // src/camera.cpp
+
 extern "C" void FUN_004027d0()
 {
     DAT_00759e68 = 0;
@@ -226,6 +348,7 @@ extern "C" void FUN_004027d0()
     DAT_009db8c4 = 0;
     DAT_009d08b8 = 0;
     DAT_00a30898 = 0;
+    LS_00607c80(0);
 }
 
 extern "C" int __stdcall FUN_00478740(const char *text);
@@ -581,7 +704,7 @@ extern "C" void __stdcall FUN_004d0920(Class_0073a940 *level, WORD players, int 
                                        int layer, int radius);
 extern "C" void __stdcall FUN_004d0ef0(Class_0073a940 *level, WORD players, int x, int y,
                                        int layer, int radius, int a);
-extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, int players, int x, int y,
+extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, WORD players, int x, int y,
                                        int layer, int radius, int kinds);
 extern "C" void __stdcall FUN_004d1800(Class_0073a940 *level, WORD players, int x, int y,
                                        int layer, int radius);

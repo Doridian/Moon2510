@@ -174,20 +174,25 @@ Type_006f0090 *Type_006f0090::FUN_006f1410(Type_006f0080 lowest, Type_006f0080 h
     return this;
 }
 
-Type_006f0090 *Type_006f0090::FUN_006f1430(int bits)
+Type_006f0090 *Type_006f0090::FUN_006f1430(Type_006f0080 bits)
 {
     field_c.field_0 = 0;
     field_10.field_0 = 1;
     field_8 |= COMMAND_BIT;
-    field_18 = bits;
+    field_18 = bits.field_0.field_0;
     return this;
 }
 
-Type_006f0090 *Type_006f0090::FUN_006f1460(Type_006f1910 value)
+Type_006f0090 *Type_006f0090::FUN_006f1460(Type_006f0080 value)
 {
-    field_14 = value;
+    field_14 = value.field_0;
     field_8 |= COMMAND_DEFAULT;
     return this;
+}
+
+Type_006f0080::Type_006f0080(int value)
+{
+    field_0.field_0 = value;
 }
 
 int Type_006f0090::FUN_006f1480()
@@ -843,4 +848,44 @@ extern "C" const char *__stdcall FUN_006f2da0(const char *text, int count, int *
             at++;
     }
     return text + at;
+}
+
+// --- the console's own commands ------------------------------------------------------
+
+extern "C" const char DAT_00756b00[];   // their names
+extern "C" const char DAT_00756af0[];
+extern "C" const char DAT_00756ae0[];
+extern "C" int DAT_00a66d70;            // whether they were all added
+
+// One made to be added, "" standing for a missing argument
+static __forceinline int add_own(Type_006f0090 *command)
+{
+    command->field_14.field_0_text = DAT_00759e7c;
+    command->field_8 |= COMMAND_DEFAULT;
+    if (DAT_00759fe0.FUN_006f29a0(command->field_0.field_0->field_c) >= 0)
+        return 0;
+    Type_006f0090 *copy = (Type_006f0090 *)FUN_006f32e0(sizeof(Type_006f0090));
+    if (copy)
+        copy = copy->FUN_006f2800();
+    copy->FUN_006f15d0(command);
+    return DAT_00759fe0.FUN_006f2830(copy);
+}
+
+// The help, the lines waiting and one of those deleted: a static's start
+extern "C" void __stdcall FUN_006efe20()
+{
+    Type_006f0090 help;
+    int added = add_own(help.FUN_006f0b40(DAT_00756b00, FUN_006f29e0));
+    if (added) {
+        Type_006f0090 list;
+        added = add_own(list.FUN_006f1080(DAT_00756af0, FUN_006f2c00));
+        list.destruct();
+        if (added) {
+            Type_006f0090 remove;
+            added = add_own(remove.FUN_006f1080(DAT_00756ae0, FUN_006f2ca0));
+            remove.destruct();
+        }
+    }
+    DAT_00a66d70 = added != 0;
+    help.FUN_004630c0();
 }

@@ -49,6 +49,13 @@ int Type_006ff9e0::FUN_006ffa30(Class_0073d078 *stream)
     return 1;
 }
 
+void Type_006ff9e0::LS_005593f0(const Type_006ff9e0 *from)
+{
+    field_0 = from->field_0;
+    field_1 = from->field_1;
+    field_2 = from->field_2;
+}
+
 int Type_006ffa90::FUN_006ffa90(Class_0073d078 *stream)
 {
     read_value(stream, left);

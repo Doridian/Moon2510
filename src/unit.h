@@ -36,13 +36,14 @@ class Class_0073ae94;
 class Class_0073ceec;
 class Class_0073d078;
 class Type_006ce670;
-class Type_00675a30;
+class Class_0073cc3c;
+class Class_007372b8;
 
 class Class_00730aec : public Class_0073d150 {
 public:
     virtual int FUN_004768f0(unsigned a);   // its parameter entry given: 0 if it has no mesh
     virtual int FUN_00547ac0(int a);
-    virtual int FUN_004a7da0();
+    virtual void FUN_004a7da0();
     virtual int FUN_00547ac0_s9(int a);
     virtual int FUN_00547ac0_s10(int a);
     virtual int FUN_00547ac0_s11(int a);
@@ -62,7 +63,7 @@ public:
     virtual int FUN_00477800(const Type_004127b0 *from, Type_004127b0 *position);
     virtual Class_0072b6fc *FUN_004775a0();     // the vehicle it is, or is part of (0x46fa20
                                         // calls its slot 318)
-    virtual int FUN_004775b0(int a);
+    virtual Class_007372b8 *FUN_004775b0(int which);    // the same for some of them (0x546be0)
     virtual Class_00730aec *FUN_005463a0(int index);    // one of what it holds, by its place (a
                                         // unit's weapons, 0 to 3), or 0: 0x4cba20 counts it
     virtual int FUN_00667c90(Class_00730aec *object, int index, int c);  // one put in its place
@@ -90,6 +91,7 @@ public:
     virtual int FUN_0049bd90_s46();
     virtual DWORD FUN_00477680();
     virtual WORD GetHP();               // GetHP's and GetMaxHP's (+0x44 in Class_007372b8)
+    WORD FUN_005463b0();                // 49 to 61: none
     virtual WORD FUN_005463b0_s49();
     virtual WORD GetShield();           // GetShield's and GetMaxShield's
     virtual WORD FUN_005463b0_s51();
@@ -175,7 +177,7 @@ public:
     virtual int FUN_005463a0_s121(int a);
     virtual int FUN_005463a0_s122(int a);
     virtual int FUN_004c62b0_s123(int a, Class_0073d150 *b, int c);
-    virtual int FUN_0054b720(int a, int b, int c, int d, int e);
+    virtual void FUN_0054b720(int a, int b, int c, int d, int e);
     virtual int FUN_00630160_s125(int a, Class_0073d150 *b);
     virtual int FUN_00478720(int a, int b, int c, int d);
     virtual int FUN_005e4480_s127(int a, int b);
@@ -404,7 +406,7 @@ public:
     DWORD *field_10;                    // that entry's values (Class_00738318's), one a
                                         // field: a word, or a string by the entry's kinds
     Class_0073ae94 *field_14;           // its mesh, counted: the entry's value 1 names it
-    Type_00675a30 *field_18;            // made from the entry's value 7 unless that's -1, counted
+    Class_0073cc3c *field_18;            // made from the entry's value 7 unless that's -1, counted
     BYTE field_1c;                      // bits; the low four last 20 ticks from +0x20
                                         // (0x477850); its high four are kept in the unit's
                                         // +0xcf while bit 3 of +4 is set (0x411e50)
@@ -497,7 +499,7 @@ public:
                      int kinds, int *held, int now);    // 60: hit by a shot
     void FUN_0054b6b0(WORD hp);         // the hit points set
     virtual int FUN_0054bcc0(int a, int b, int c, int d);
-    virtual int FUN_00546bc0();
+    virtual void FUN_00546bc0();
     virtual int FUN_005463a0_s292(int a);
     virtual int FUN_00546c40_s294();
     virtual int FUN_0049bd90_s295();
@@ -527,7 +529,7 @@ public:
     virtual int FUN_0049bd90_s316();
     virtual int FUN_0054b700();
     virtual int FUN_00547ac0_s318(int a);
-    virtual int FUN_00547570();
+    virtual void FUN_00547570();        // taken off the ways between tiles
     virtual void FUN_00547a70();
     virtual int FUN_00547ac0_s321(int a);
     virtual int FUN_0054b720_s322(Class_0073d150 *object, const Type_004127b0 *position,
@@ -539,9 +541,10 @@ public:
     // faces
     virtual void FUN_00547380(int what, int x, int y, int layer, int facing);
 
+    BYTE LS_0054b830(Class_0073d150 *object);   // 17: Lost Souls' own
     void LS_005477a0(const Type_004127b0 *position);    // its position set, nothing else
     int FUN_00547c50(int x, int y, int layer);  // the height of the ground at a tile
-    int LS_0054c0a0();                 // its +0x6c
+    int LS_0054c0a0();                 // its +0x64
 
     WORD field_3c;                      // the hit points: slot 48 (0x54b690), GetHP's
     WORD field_3e;                      // the most it can have, without its rank's (0x410220)
@@ -765,7 +768,7 @@ public:
     void FUN_004107b0(int message, int a);  // its part's message (0x4cb420)
     int FUN_00535fa0(GUID script);      // the command 0x123's, for a vehicle
     void FUN_00410d60(int a, int b, int c, int d);     // the command 0x11b's
-    int FUN_0040c7a0();                 // its slot 8 (the base's own call of it)
+    void FUN_0040c7a0();                 // its slot 8 (the base's own call of it)
     int FUN_0040d880(Class_00732114 *shot, const Type_004127b0 *position, int b, int amount,
                      int kinds, int *held, int now);    // 60: hit by a shot; 1 if it's gone
     int FUN_0040e800(int a);            // 40: its tick; 0 while it's stopped
@@ -780,7 +783,7 @@ public:
                                         // is the sum of their slot 58s
     Class_00730aec *field_80[4];        // set and counted the same way
     int field_90;                       // slots 11 and 12's
-    Type_00675a30 *field_94;            // counted: by its values' +0x5c, if its player
+    Class_0073cc3c *field_94;            // counted: by its values' +0x5c, if its player
                                         // has any (+0x50, 0x40c260)
     BYTE field_98;                      // a player's number, as its part's +0x20 gives it
                                         // (Repaint's, 0x40deb0)
@@ -857,7 +860,7 @@ struct Type_00535210 {
 class Class_0073619c : public Class_0072b6fc {
 public:
     virtual int FUN_004a7da0_s363();
-    int FUN_004a7da0();                         // Class_00732688's in that slot: nothing
+    void FUN_004a7da0();                        // Class_00732688's in that slot: nothing
     virtual int FUN_00535c00();         // its action's tick: 1 while it waits (state 1)
                                         // or does nothing (0); the vehicles' 0x4a7ef0
                                         // carries out the rest
@@ -914,6 +917,7 @@ public:
                                         // entries' names together
     const WCHAR *LS_00538140();         // its name
     void FUN_00536180(Class_00731024 *commands);    // slot 361: its script's commands added
+    void LS_005380e0(const char *key);  // LS 101: its name given, by its key
     int LS_00537010(int command);       // whether its script has one, 5 to 0x8a
     int LS_00537160();                  // slot 383: its +0xc8, its part's if that's none
 
@@ -1066,6 +1070,7 @@ public:
     int FUN_004c37c0(int index);        // whether a unit is in its place
     void LS_004c36d0();                 // those that don't move out of it, and it gone if none is
                                         // left
+    void FUN_004c2f90(Class_00731024 *commands);    // slot 361: its script's commands added
     int LS_004c3b50(int slot);          // whether its script has a name for a command
     int LS_004c4970();                  // bit 2 of +0x154
     int LS_004c50f0();                  // bit 0

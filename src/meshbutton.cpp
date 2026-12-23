@@ -146,6 +146,28 @@ __forceinline void Class_0073be04::remove_all()
     field_14 = 0;
 }
 
+Class_0073be04 *Class_0073be04::LS_0064a780(int block)
+{
+    field_4 = 0;
+    field_c = 0;
+    field_10 = 0;
+    field_14 = 0;
+    set_vftable(this, &vftable);
+    field_8 = 17;
+    field_18 = block;
+    return this;
+}
+
+Class_0073be04 *Class_0073be04::FUN_0063b080(unsigned flags)
+{
+    set_vftable(this, &vftable);
+    remove_all();
+    set_vftable(this, &Class_0072b394::vftable);
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
 // MFC's RemoveKey
 __forceinline void Class_0073be04::remove(unsigned number)
 {

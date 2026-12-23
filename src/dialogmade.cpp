@@ -23,6 +23,12 @@ struct LocalText : public LSType_00715ff0 {
     __forceinline ~LocalText() { release(); }
 };
 
+// The same in bytes
+struct LocalBytes : public Type_006fe590 {
+    __forceinline LocalBytes() { init(); }
+    __forceinline ~LocalBytes() { release(); }
+};
+
 // The controls' constructors, where the game calls their base's and has the
 // rest inline
 template <class T>
@@ -269,15 +275,84 @@ struct WideText {
     WCHAR field_0[MAX_PATH];
 };
 
+// A control of an extended template, before it's made: they're made once all
+// are read
+struct LSType_00632a80 {
+    __forceinline LSType_00632a80()
+    {
+        field_4.left = field_4.top = field_4.right = field_4.bottom = 0;
+        field_24.field_0 = 0;
+        field_24.init();
+    }
+    __forceinline ~LSType_00632a80() { field_24.release(); }
+
+    int field_0;                        // its class, as FUN_00628b20 takes them all
+    RECT field_4;
+    DWORD field_14;                     // the style
+    DWORD field_18;                     // the extended one
+    int field_1c;                       // its id
+    int field_20;                       // its image
+    LSType_00715ff0 field_24;
+};
+
+// Those read so far. Its functions are those of the class of words
+struct LSClass_00a5db34 {
+    __forceinline void make_empty()
+    {
+        set_vftable(this, &Class_00731084::vftable);
+        field_4 = 0;
+        field_10 = 0;
+        field_c = 0;
+        field_8 = 0;
+    }
+    __forceinline void add(LSType_00632a80 *control)
+    {
+        int index = field_8;
+        ((Class_00731084 *)this)->FUN_00496090(index + 1, -1, 1);
+        field_4[index] = control;
+    }
+
+    Vftable *field_0;                   // the vtable
+    LSType_00632a80 **field_4;
+    int field_8;
+    int field_c;
+    int field_10;
+};
+extern "C" LSClass_00a5db34 LSDAT_00a5db34;
+extern "C" BYTE LSDAT_00a5db48;
+
+extern "C" void LS_00633400()
+{
+    set_vftable(&LSDAT_00a5db34, &Class_00731084::vftable);
+    if (LSDAT_00a5db34.field_4) {
+        FUN_0071e2bc(LSDAT_00a5db34.field_4);
+        LSDAT_00a5db34.field_4 = 0;
+    }
+    set_vftable(&LSDAT_00a5db34, &Class_0072b394::vftable);
+}
+
+static __forceinline LSType_00632a80 *new_control()
+{
+    void *memory = FUN_006f32e0(sizeof(LSType_00632a80));
+    return memory ? new (memory) LSType_00632a80 : 0;
+}
+
 int Class_0073b1bc::FUN_00627070(int resource, Class_0073c898 *look)
 {
     RECT place = { 0, 0, 0, 0 };
-    LocalText unused;
+    LocalBytes unused;
     // The controls that have no number of their own, by their class
     const char *classes[6] = { "msctls_trackbar32", "msctls_progress32", "SysTabControl32", "Tex",
                                "Video", "AnimButton" };
     DWORD extended = 0;
     char text[MAX_PATH];
+    if (!(LSDAT_00a5db48 & 1)) {
+        LSDAT_00a5db48 |= 1;
+        LSDAT_00a5db34.make_empty();
+        atexit(LS_00633400);
+    }
+    if (LSDAT_00a5db34.field_8 > 0)
+        LSDAT_00a5db34.field_8 = 0;
     if (field_5c || field_78.field_8)
         return 0;
     if (!look)
@@ -360,7 +435,26 @@ int Class_0073b1bc::FUN_00627070(int resource, Class_0073c898 *look)
             // What follows of its own
             int more = *at++;
             at = (const WCHAR *)((const BYTE *)aligned(at) + more);
-            FUN_00628b20(kind, &place, style, shown, id, image, WideText(text).field_0);
+            WideText wide(text);
+            LSType_00632a80 *control = new_control();
+            control->field_0 = kind;
+            control->field_4 = place;
+            control->field_14 = style;
+            control->field_18 = shown;
+            control->field_1c = id;
+            control->field_20 = image;
+            control->field_24.assign(wide.field_0);
+            LSDAT_00a5db34.add(control);
+        }
+        for (int n = 0; n < LSDAT_00a5db34.field_8; n++) {
+            LSType_00632a80 *control = LSDAT_00a5db34.field_4[n];
+            FUN_00628b20(control->field_0, &control->field_4, control->field_14, control->field_18,
+                         control->field_1c, control->field_20, control->field_24.chars());
+            control = LSDAT_00a5db34.field_4[n];
+            if (control) {
+                control->~LSType_00632a80();
+                FUN_0071e2bc(control);
+            }
         }
     } else {
         field_5c = in<DialogTemplate>(at)->field_0;
@@ -450,6 +544,9 @@ int Class_0073b1bc::FUN_00627070(int resource, Class_0073c898 *look)
         }
         FUN_00629520(5);
     }
+    take(field_8c, LS_0066c0f0(this));
+    if (LSDAT_00a5db34.field_8 > 0)
+        LSDAT_00a5db34.field_8 = 0;
     return field_6c & 0x8000;
 }
 
@@ -579,6 +676,7 @@ public:
             field_4[index++] = number;
     }
     void FUN_006c5cd0(int size, int grow, int release);     // SetSize
+    Class_0073b3b8 *FUN_0063b2c0(unsigned flags);   // slot 3: the deleting destructor
 
     Vftable *field_0;                   // the vtable
     int *field_4;                       // the elements
@@ -586,6 +684,14 @@ public:
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
 };
+
+Class_0073b3b8 *Class_0073b3b8::FUN_0063b2c0(unsigned flags)
+{
+    destruct();
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
 
 __forceinline void destruct(LSClass_00751158 &strings)
 {
