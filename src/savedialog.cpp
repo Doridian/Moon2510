@@ -28,9 +28,6 @@ extern "C" void __stdcall FUN_004674a0(LSType_00715ff0 *out);
 
 // A string passed by value: a copy, which who gets it lets go of
 struct Passed_text : public Type_006fe590 {
-#ifdef PORT                             // as the one it's given to has it (src/saved.cpp)
-    Passed_text(const Passed_text &other) { copy(&other); }
-#endif
     __forceinline Passed_text(const Type_006fe590 &text)
     {
         *(Buffer *volatile *)&field_0 = 0;

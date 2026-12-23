@@ -3087,7 +3087,7 @@ void Class_0072c744::FUN_0041b520()
                 Type_004127b0 point(field_24.field_0 + offset.field_0,
                                     field_24.field_2 + offset.field_2,
                                     field_24.field_4 + offset.field_4);
-                Class_007367d0 *made = (Class_007367d0 *)FUN_00460670(0xac);
+                Class_007367d0 *made = (Class_007367d0 *)FUN_00460670(sizeof(Class_007367d0));
                 made = made ? made->FUN_00544f50() : 0;
                 if (field_124[i])
                     field_124[i]->give_up();

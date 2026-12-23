@@ -67,6 +67,8 @@ def flags(cxx: str, bits: int) -> list[str]:
     found = ["-std=gnu++17", "-DPORT", f"-I{PORT / 'include'}", "-include", "msvc.h", f"-m{bits}"]
     if bits == 32:
         found += ["-march=i686", "-mno-sse"]
+    elif kind == "gnu":                 # the x87 as at 32 bits (docs/PORT.md, "Numbers"); clang can't
+        found += ["-mfpmath=387", "-fexcess-precision=standard"]
     for line in (PORT / "flags.txt").read_text().splitlines():
         if not line or line.startswith("#"):
             continue
@@ -149,6 +151,11 @@ def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless"
     out.mkdir(parents=True, exist_ok=True)
     headers = max(f.stat().st_mtime for d in ("src", "port") for f in (ROOT / d).rglob("*")
                   if f.suffix in (".h", ".txt"))
+    # The flags the objects there were compiled with: others, and none counts
+    given = " ".join([*flags(cxx, bits), *sanitizing(), os.environ.get("MOON_CXXFLAGS", "")])
+    stamp = out / "flags"
+    again = again and stamp.exists() and stamp.read_text() == given
+    stamp.unlink(missing_ok=True)
 
     def one(source: Path) -> Done:
         obj = object_of(out, source)
@@ -162,7 +169,9 @@ def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless"
         return Done(source, r.returncode == 0, r.stderr)
 
     with ThreadPoolExecutor(16) as pool:
-        return list(pool.map(one, sources(side, harness)))
+        done = list(pool.map(one, sources(side, harness)))
+    stamp.write_text(given)
+    return done
 
 
 def cmd_compile(args: argparse.Namespace) -> int:

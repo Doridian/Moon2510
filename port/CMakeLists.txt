@@ -57,6 +57,9 @@ target_compile_options(game PRIVATE ${flags} "SHELL:-include msvc.h")
 if(MOON_32BIT)
     # The x87, as the original's code has it (docs/PORT.md, "Numbers")
     target_compile_options(game PRIVATE -m32 -march=i686 -mno-sse)
+elseif(kind STREQUAL "gnu")
+    # and in 64 bits, which clang can't
+    target_compile_options(game PRIVATE -mfpmath=387 -fexcess-precision=standard)
 endif()
 
 # The layer between the game and the system (docs/PORT.md, "The platform
