@@ -1559,6 +1559,10 @@
 005f9d10	[009fd6bc]	0,1,2	how many are held
 005f9d10	[009fd6c0]	2,3,4	room for how many
 005f9d10	[[009fd6b8]+*]	0	none is where the next goes
+00608ca0	00735dfc()	3,3,2	how many numbers the text has
+00608ca0	00735dfc>out arg2+0	3f000000,3f800000	the light's red,
+00608ca0	00735dfc>out arg3+0	3e800000,0	green
+00608ca0	00735dfc>out arg4+0	3f400000,40000000	and blue
 00609b20	[009fdfac]	0,5,13	the last frame
 00609b20	[009fdfb0]	0,1,5,6,13	and the first
 00609ed0	[007701d4]	1	the test is on
