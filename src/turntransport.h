@@ -5,6 +5,13 @@
 
 #include <windows.h>
 
+// A line of chat
+struct ChatText {
+    DWORD size;
+    DWORD flags;
+    const WCHAR *text;
+};
+
 // The session, whose layout is DirectPlay's (IDirectPlay4's slots, those used
 // by their names). The port gives one of its own.
 class TurnTransport {
@@ -34,7 +41,7 @@ public:
     virtual LONG __stdcall slot_22() = 0;
     virtual LONG __stdcall slot_23() = 0;
     virtual LONG __stdcall slot_24() = 0;
-    virtual LONG __stdcall slot_25() = 0;
+    virtual LONG __stdcall Receive(DWORD *from, DWORD *to, DWORD flags, BYTE *data, DWORD *size) = 0;
     virtual LONG __stdcall Send(DWORD from, DWORD to, DWORD flags, const BYTE *data, DWORD size) = 0;
     virtual LONG __stdcall slot_27() = 0;
     virtual LONG __stdcall slot_28() = 0;
@@ -49,13 +56,20 @@ public:
     virtual LONG __stdcall slot_37() = 0;
     virtual LONG __stdcall slot_38() = 0;
     virtual LONG __stdcall slot_39() = 0;
-    virtual LONG __stdcall slot_40() = 0;
+    virtual LONG __stdcall SendChatMessage(DWORD from, DWORD to, DWORD flags, ChatText *chat) = 0;
     virtual LONG __stdcall slot_41() = 0;
     virtual LONG __stdcall slot_42() = 0;
     virtual LONG __stdcall slot_43() = 0;
     virtual LONG __stdcall slot_44() = 0;
     virtual LONG __stdcall slot_45() = 0;
     virtual LONG __stdcall GetPlayerFlags(DWORD id, DWORD *flags) = 0;
+    virtual LONG __stdcall slot_47() = 0;
+    virtual LONG __stdcall slot_48() = 0;
+    virtual LONG __stdcall SendEx(DWORD from, DWORD to, DWORD flags, const BYTE *data, DWORD size,
+                                  DWORD priority, DWORD timeout, int *context, int *number) = 0;
+    virtual LONG __stdcall GetMessageQueue(DWORD from, DWORD to, DWORD flags, int *count,
+                                           DWORD *bytes) = 0;
+    virtual LONG __stdcall CancelMessage(int number, DWORD flags) = 0;
 };
 extern "C" TurnTransport *DAT_00a3ea00;
 

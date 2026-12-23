@@ -163,10 +163,10 @@ static __forceinline void add_flake(Type_0073b090 *flakes, unsigned x, unsigned 
 }
 
 // Whether it's still in the air, over the cells in sight
-static __forceinline int in_air(float x, float y, float z)
+static __forceinline int in_air(float x, float y, double z)
 {
     int column = (int)x, row = (int)y;
-    float height = z * 256.0f;
+    float height = rounded(z * 256.0f);
     return x >= (unsigned)DAT_007518f8 && x <= (unsigned)DAT_007518fc
         && y >= (unsigned)DAT_00751900 && y <= (unsigned)DAT_00751904
         && DAT_0099c8b8[row][column] <= height && DAT_0099c8b8[row][column + 1] <= height
@@ -190,14 +190,15 @@ static __forceinline void fallen(Type_0073b090 *flakes, Type_0073b090_flake *fla
     }
 }
 
+// Where the camera sees a point: summed from z to x, unrounded
 #define CAMERA_UP(x, y, z)                                                      \
-    (DAT_009dc800.field_0[0][1] * (x) + DAT_009dc800.field_0[1][1] * (y)        \
-     + DAT_009dc800.field_0[2][1] * (z) + DAT_009dc800.field_0[3][1])
+    ((double)DAT_009dc800.field_0[2][1] * (z) + (double)DAT_009dc800.field_0[1][1] * (y) \
+     + (double)DAT_009dc800.field_0[0][1] * (x) + DAT_009dc800.field_0[3][1])
 #define CAMERA_DEPTH(x, y, z)                                                   \
-    (DAT_009dc800.field_0[0][2] * (x) + DAT_009dc800.field_0[1][2] * (y)        \
-     + DAT_009dc800.field_0[2][2] * (z) + DAT_009dc800.field_0[3][2])
+    ((double)DAT_009dc800.field_0[2][2] * (z) + (double)DAT_009dc800.field_0[1][2] * (y) \
+     + (double)DAT_009dc800.field_0[0][2] * (x) + DAT_009dc800.field_0[3][2])
 #define CAMERA_ACROSS(x, y)                                                     \
-    (DAT_009dc800.field_0[0][0] * (x) + DAT_009dc800.field_0[1][0] * (y)        \
+    ((double)DAT_009dc800.field_0[1][0] * (y) + (double)DAT_009dc800.field_0[0][0] * (x) \
      + DAT_009dc800.field_0[3][0])
 
 static __forceinline int on_screen(float x, float y, float depth)
@@ -224,13 +225,14 @@ extern "C" void FUN_0060c280()
     int width = DAT_007518fc - DAT_007518f8;
     DAT_009dd130(0);
     DAT_009dd108();
-    float step = 1.0f / (DAT_00751240 * 0.05f);
-    float wind_x = DAT_00767abc->field_fc * step * 0.025f;
-    float wind_y = DAT_00767abc->field_100 * step * 0.025f;
-    float fall = step * -0.3f;
+    double often = (double)DAT_00751240 * 0.05f;
+    double step = 1.0f / often;
+    float wind_x = rounded(DAT_00767abc->field_fc * step * 0.025f);
+    float wind_y = rounded(DAT_00767abc->field_100 * step * 0.025f);
+    float fall = rounded(step * -0.3f);
     Type_005f0a20 color = DAT_00a20450;
     Type_005f0a20 end = DAT_00a20440;
-    float length = DAT_00a20460 * (DAT_00751240 * 0.05f);
+    float length = rounded(DAT_00a20460 * often);
     limit_color(color);
     take_color(color);
     take_color(end);
@@ -246,34 +248,35 @@ extern "C" void FUN_0060c280()
                 add_flake(flakes, x, y, highest);
             for (unsigned i = 0; i < flakes->field_1e4; i++) {
                 Type_0073b090_flake *drop = &flakes->field_0[i];
-                float fallen_by = ((i & 7) * 0.08f + 1.0f) * fall;
+                float fallen_by = rounded(((double)(i & 7) * 0.08f + 1.0f) * fall);
                 if (DAT_007518f0) {
-                    float at_x = wind_x + drop->field_0[0];
+                    float at_x = rounded(wind_x + drop->field_0[0]);
                     drop->field_0[0] = at_x;
-                    float at_y = wind_y + drop->field_0[1];
+                    float at_y = rounded(wind_y + drop->field_0[1]);
                     drop->field_0[1] = at_y;
-                    float at_z = drop->field_0[2] += fallen_by;
+                    double at_z = (double)drop->field_0[2] + fallen_by;     // the height tested isn't rounded
+                    drop->field_0[2] = (float)at_z;
                     if (!in_air(at_x, at_y, at_z))
                         fallen(flakes, drop, most);
                 }
-                float up = CAMERA_UP(drop->field_0[0], drop->field_0[1], drop->field_0[2]);
-                float depth = CAMERA_DEPTH(drop->field_0[0], drop->field_0[1], drop->field_0[2]);
-                float scale = DAT_009dcd88 / depth;
-                float across = CAMERA_ACROSS(drop->field_0[0], drop->field_0[1]) * scale
-                    + DAT_009dcd1c;
-                up = scale * up + DAT_009dcd20;
+                float up = rounded(CAMERA_UP(drop->field_0[0], drop->field_0[1], drop->field_0[2]));
+                float depth = rounded(CAMERA_DEPTH(drop->field_0[0], drop->field_0[1], drop->field_0[2]));
+                float scale = rounded((double)DAT_009dcd88 / depth);
+                float across = rounded(CAMERA_ACROSS(drop->field_0[0], drop->field_0[1]) * scale
+                                       + DAT_009dcd1c);
+                up = rounded((double)scale * up + DAT_009dcd20);
                 // Where it was a while ago
-                float before_x = drop->field_0[0] - length * wind_x;
-                float before_y = drop->field_0[1] - length * wind_y;
-                float before_z = drop->field_0[2] - fallen_by * length;
-                float before_up = CAMERA_UP(before_x, before_y, before_z);
-                float before_depth = CAMERA_DEPTH(before_x, before_y, before_z);
-                float before_scale = DAT_009dcd88 / before_depth;
+                float before_x = rounded((double)drop->field_0[0] - rounded((double)length * wind_x));
+                float before_y = rounded((double)drop->field_0[1] - rounded((double)length * wind_y));
+                double before_z = drop->field_0[2] - (double)fallen_by * length;
+                float before_up = rounded(CAMERA_UP(before_x, before_y, before_z));
+                float before_depth = rounded(CAMERA_DEPTH(before_x, before_y, before_z));
+                float before_scale = rounded((double)DAT_009dcd88 / before_depth);
                 if (on_screen(across, up, depth)) {
                     Type_005f12e0 a, b, c;
                     put(a, across, up, depth);
-                    put(c, CAMERA_ACROSS(before_x, before_y) * before_scale + DAT_009dcd1c,
-                        before_scale * before_up + DAT_009dcd20, before_depth);
+                    put(c, (float)(CAMERA_ACROSS(before_x, before_y) * before_scale + DAT_009dcd1c),
+                        (float)((double)before_scale * before_up + DAT_009dcd20), before_depth);
                     put(b, across + 1.0f, up, depth);
                     DAT_009dd16c(&a, &color, 0.0f, 0.0f, &b, &color, 0.0f, 0.0f, &c, &end, 0.0f,
                                  0.0f);
@@ -294,10 +297,11 @@ extern "C" void FUN_0060cab0()
     int width = DAT_007518fc - DAT_007518f8;
     DAT_009dd130(0);
     DAT_009dd108();
-    float step = 1.0f / (DAT_00751240 * 0.05f);
-    float wind_x = DAT_00767abc->field_fc * step * 0.025f;
-    float wind_y = DAT_00767abc->field_100 * step * 0.025f;
-    float fall = step * -0.05f;
+    double often = (double)DAT_00751240 * 0.05f;
+    double step = 1.0f / often;
+    float wind_x = rounded(DAT_00767abc->field_fc * step * 0.025f);
+    float wind_y = rounded(DAT_00767abc->field_100 * step * 0.025f);
+    float fall = rounded(step * -0.05f);
     Type_005f0a20 color = DAT_00a20430;
     Type_005f0a20 end = DAT_00a20420;
     limit_color(color);
@@ -316,32 +320,33 @@ extern "C" void FUN_0060cab0()
             for (unsigned i = 0; i < flakes->field_1e4; i++) {
                 Type_0073b090_flake *flake = &flakes->field_0[i];
                 if (DAT_007518f0) {
-                    float at_x = wind_x + flake->field_0[0];
+                    float at_x = rounded(wind_x + flake->field_0[0]);
                     flake->field_0[0] = at_x;
-                    float at_y = wind_y + flake->field_0[1];
+                    float at_y = rounded(wind_y + flake->field_0[1]);
                     flake->field_0[1] = at_y;
-                    float at_z = flake->field_0[2] += ((i & 7) * 0.08f + 1.0f) * fall;
+                    double at_z = ((double)(i & 7) * 0.08f + 1.0f) * fall + flake->field_0[2];
+                    flake->field_0[2] = (float)at_z;
                     if (!in_air(at_x, at_y, at_z))
                         fallen(flakes, flake, most);
                 }
-                float up = CAMERA_UP(flake->field_0[0], flake->field_0[1], flake->field_0[2]);
-                float depth = CAMERA_DEPTH(flake->field_0[0], flake->field_0[1], flake->field_0[2]);
-                float scale = DAT_009dcd88 / depth;
-                float across = CAMERA_ACROSS(flake->field_0[0], flake->field_0[1]) * scale
-                    + DAT_009dcd1c;
-                up = scale * up + DAT_009dcd20;
+                float up = rounded(CAMERA_UP(flake->field_0[0], flake->field_0[1], flake->field_0[2]));
+                float depth = rounded(CAMERA_DEPTH(flake->field_0[0], flake->field_0[1], flake->field_0[2]));
+                float scale = rounded((double)DAT_009dcd88 / depth);
+                float across = rounded(CAMERA_ACROSS(flake->field_0[0], flake->field_0[1]) * scale
+                                       + DAT_009dcd1c);
+                up = rounded((double)scale * up + DAT_009dcd20);
                 // A twentieth of a tile higher, for how large it looks
-                float higher = flake->field_0[2] + 0.05f;
-                scale = DAT_009dcd88 / CAMERA_DEPTH(flake->field_0[0], flake->field_0[1], higher);
-                float higher_up = CAMERA_UP(flake->field_0[0], flake->field_0[1], higher) * scale;
-                scale = CAMERA_ACROSS(flake->field_0[0], flake->field_0[1]) * scale + DAT_009dcd1c;
-                float tall = DAT_009dcd20 + higher_up - up;
+                double higher = flake->field_0[2] + (double)0.05f;
+                scale = rounded(DAT_009dcd88 / CAMERA_DEPTH(flake->field_0[0], flake->field_0[1], higher));
+                float higher_up = rounded(CAMERA_UP(flake->field_0[0], flake->field_0[1], higher) * scale);
+                scale = rounded(CAMERA_ACROSS(flake->field_0[0], flake->field_0[1]) * scale + DAT_009dcd1c);
+                double tall = (double)DAT_009dcd20 + higher_up - up;
                 if (tall < 0.0f)
                     tall = -tall;
-                float wide = scale - across;
+                double wide = (double)scale - across;
                 if (wide < 0.0f)
                     wide = -wide;
-                float size = wide < tall ? wide * 0.5f + tall : tall * 0.5f + wide;
+                float size = rounded(wide < tall ? wide * 0.5f + tall : tall * 0.5f + wide);
                 if (size < 2.0f)
                     size = 2.0f;
                 else if (size > 6.0f)

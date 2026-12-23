@@ -14,6 +14,7 @@
 // written there every 20 world ticks while tracing (calls_tick). Calls from
 // one of ours to another in src/ go straight there and aren't counted, but one
 // that ran only so is given 1 (reach.cpp).
+// E2150_WIDE fits the interface to a wide screen (src/wide.h).
 // hook.log, in the working directory, says what was done.
 
 #include <windows.h>
@@ -24,6 +25,7 @@
 #include "frames.h"
 #include "input.h"
 #include "recording.h"
+#include "wide.h"
 #include "../src/globals.h"
 
 struct Probe {
@@ -158,6 +160,20 @@ static void speed_install()
     say(line);
 }
 
+// A call site pointed at its probe, and what came of it
+static void probe_install(const Probe &p)
+{
+    char line[256];
+    const BYTE *site = (const BYTE *)p.site;
+    const char *what = "on";
+    if (site[0] != 0xE8 || p.site + 5 + *(const LONG *)(site + 1) != p.callee)
+        what = "NOT A CALL";    // the table is checked; this is the executable
+    else if (!patch(p.site, p.ours, 0xE8))
+        what = "FAILED";
+    wsprintfA(line, "%08lx probe %s %s\r\n", p.site, what, p.name);
+    say(line);
+}
+
 static bool install()
 {
     static char off[1 << 20];
@@ -228,6 +244,13 @@ static bool install()
     wsprintfA(line, "hook: %lu of %lu functions ours\r\n", on, g_hookCount);
     say(line);
     speed_install();
+    const char *wide = wide_install();
+    if (wide) {
+        say(wide);
+        for (i = 0; i < g_probeCount; i++)
+            if (wide_probe(g_probes[i].name))
+                probe_install(g_probes[i]);
+    }
 
     char trace[MAX_PATH];
     if (!GetEnvironmentVariableA("E2150_TRACE", trace, sizeof trace))
@@ -252,15 +275,8 @@ static bool install()
                            trace_short() ? 0 : sizeof(ObjectRecord) };
     trace_write(&header, sizeof header);
     for (i = 0; i < g_probeCount; i++) {
-        const Probe &p = g_probes[i];
-        const BYTE *site = (const BYTE *)p.site;
-        const char *what = "on";
-        if (site[0] != 0xE8 || p.site + 5 + *(const LONG *)(site + 1) != p.callee)
-            what = "NOT A CALL";    // the table is checked; this is the executable
-        else if (!patch(p.site, p.ours, 0xE8))
-            what = "FAILED";
-        wsprintfA(line, "%08lx probe %s %s\r\n", p.site, what, p.name);
-        say(line);
+        if (!wide_probe(g_probes[i].name))      // on already
+            probe_install(g_probes[i]);
     }
     return true;
 }
