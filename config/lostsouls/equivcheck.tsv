@@ -334,7 +334,6 @@
 0048a510	[[ecx+0]+7c]()	3,4,5,8,10,18,20,28,30,34	the cursor over the tile
 0048a510	[0045ad90()+4]	100,200,300	
 00491610	[[00788*]+4c]	0,1,2	the kind of ground
-00496ee0	0070c020>arg0+0	0,1,2,ffffffff	how many are read
 00496ee0	[0070c020().out0+0]	0,1,2	how many, and each's fields
 004973b0	[0070c020().out0+0]	0,1,2	how many, and each's fields
 00499750	0070c020>arg0+0	0,1,2,ffffffff	how many are read
@@ -1321,7 +1320,6 @@
 004b6820	[[arg0+0]+0]()	10101,10101,4040101,1	its kind
 004b6820	[[ecx+10]+98]	0,18,20,28	how it moves
 004ca030	[arg0+c]	152,153,154,155,156,157,158,159,15a,15b,15c,15d,15e,15f,160,161,162	the command
-004ca420	[ecx+114]	0,1,2	
 00480b00	run	4048d0,415f20	what one side has inline
 0047fd50	[[[[[ecx+*]+4]+0]+0]+0]()	10101,20101,10101,1	its kind
 0047fd50	[[[[ecx+*]+4]+0]+4]	1,3,5,7	it lives
@@ -1329,14 +1327,10 @@
 0047fd50	[[ecx+*]+8]	0,1,1,2	how many
 00499750	[[00404990()+0]+0]()	10101,c00101,1	its kind
 00499750	[[00404990()+10]+7c]	1b,1	
-00484bf0	[arg0]	86,87,88,89,8a,8b,8c,8d,8e,8f,90,91,92,93,94,95,96,97,98,99,9a,9b,9c,9d,9e,9f,a0,a1,a2,a3,a4,a5,a6,a7,a8,a9,aa,ab,ac,ad,ae,af,b0,b1,b2,b3,b4,b5,b6,b7,b8,b9,ba,bb,bc,bd,be,bf,c0,c1,c2,c3,c4,c5,c6,c7,c8,c9,ca,cb,cc,cd,ce,cf,d0,d1,d2,d3,d4,d5,d6,d7,d8,d9,da,db,dc,dd,de,df,e0,e1,e2,e3,e4,e5,e6,e7,e8,e9,ea,eb,ec,ed,ee,ef,f0,f1,f2,f3,f4,f5,f6,f7,f8,f9,fa,fb,fc,fd,fe,ff,100,101,102,103,104,105,106,107,108,109,10a,10b,10c,10d,10e,10f,110,111,112,113,114,115,116,117,118,119	
 00484bf0	arg0	86,87,88,89,8a,8b,8c,8d,8e,8f,90,91,92,93,94,95,96,97,98,99,9a,9b,9c,9d,9e,9f,a0,a1,a2,a3,a4,a5,a6,a7,a8,a9,aa,ab,ac,ad,ae,af,b0,b1,b2,b3,b4,b5,b6,b7,b8,b9,ba,bb,bc,bd,be,bf,c0,c1,c2,c3,c4,c5,c6,c7,c8,c9,ca,cb,cc,cd,ce,cf,d0,d1,d2,d3,d4,d5,d6,d7,d8,d9,da,db,dc,dd,de,df,e0,e1,e2,e3,e4,e5,e6,e7,e8,e9,ea,eb,ec,ed,ee,ef,f0,f1,f2,f3,f4,f5,f6,f7,f8,f9,fa,fb,fc,fd,fe,ff,100,101,102,103,104,105,106,107,108,109,10a,10b,10c,10d,10e,10f,110,111,112,113,114,115,116,117,118,119	each command
 00484bf0	[ecx+33c]	0,|0	the window open
 00484bf0	[00a5f*]	0,1,2,4	
-004ca420	run	415f20	the list on its stack grows
-004ca770	run	415f20	the list on its stack grows
 004caa10	run	415f20	the list on its stack grows
-00496ee0	run	415f20	the list on its stack grows
 004a4c80	004a5610()	0,1	
 004a4c80	[[00788c30]+8]	0	the level's edges
 004a4c80	[[00788c30]+c]	0	
@@ -1356,3 +1350,21 @@
 00549760	[[[[[[[009eeed8]+4]+*]+0]+64]()+10]+54]	100,300,0	
 00499750	[00404990()+10]	@[ecx+68]	its kind, some object of its own
 00499750	[00404990()+54]	0,1	
+004ca770	run	415f20	the list on its stack grows
+004ca420	run	415f20	the list on its stack grows
+004ca770	[[ecx+110]+4]	0	a new element, cleared as the array grows
+004ca770	[[ecx+110]+c]	0	a new element, cleared as the array grows
+004ca770	[[ecx+110]+10]	0	a new element, cleared as the array grows
+004ca770	[[ecx+110]+14]	0	a new element, cleared as the array grows
+004ca420	[[ecx+110]+4]	0	a new element, cleared as the array grows
+004ca420	[[ecx+110]+c]	0	a new element, cleared as the array grows
+004ca420	[[ecx+110]+10]	0	a new element, cleared as the array grows
+004ca420	[[ecx+110]+14]	0	a new element, cleared as the array grows
+004ca420	[ecx+114]	0	
+004ca770	[ecx+114]	0	
+004db5d0	run	526200	a handle let go of, inline on one side
+00496ee0	run	00497aa0,00415f20	the array's
+00496ee0	0070c020>out arg0	1,2	its count
+00496ee0	0070c020>arg0+0	0,1,2,ffffffff	how many are read
+004d28d0	run	004d3030,00415f20,004b9f30	the array's
+004d28d0	0070c020>out arg0	1,2	its count
