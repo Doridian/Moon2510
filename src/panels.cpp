@@ -468,7 +468,7 @@ extern "C" int FUN_00650240()
     Class_0073b264 *button = new_bar_button(&part, 0x90000003, 0x2100, look);
     button->FUN_0062d470(DAT_00752078.bits & 0x40);
     if (DAT_00746584)
-        add_bar_tip(text, "translateInterfaceBarMap", 200, button);
+        add_bar_tip(text, "translateInterfaceBarMap", 214, button);
 
     look = DAT_00a3d2ec[28];
     if (!right) {
@@ -483,7 +483,7 @@ extern "C" int FUN_00650240()
     button = new_bar_button(&part, 0x90000003, 0x2101, look);
     button->FUN_0062d470(DAT_00752078.bits & 0x10);
     if (DAT_00746584)
-        add_bar_tip(text, "translateInterfaceBarPanel", 201, button);
+        add_bar_tip(text, "translateInterfaceBarPanel", 215, button);
 
     int levels = 0;
     for (int i = 0; i < 4; i++)
@@ -496,7 +496,7 @@ extern "C" int FUN_00650240()
         free.left = part.right + gap;
         button = new_bar_button(&part, 0x90000000, 0x2103, look);
         if (DAT_00746584)
-            add_bar_tip(text, "translateInterfaceBarNextLand", 203, button);
+            add_bar_tip(text, "translateInterfaceBarNextLand", 217, button);
     }
 
     look = DAT_00a3d2ec[24];
@@ -512,7 +512,7 @@ extern "C" int FUN_00650240()
     free.left = part.right + gap;
     button = new_bar_button(&part, 0x90000003, 0x2105, look);
     if (DAT_00746584)
-        add_bar_tip(text, "translateInterfaceBarTunnels", 202, button);
+        add_bar_tip(text, "translateInterfaceBarTunnels", 216, button);
 
     look = DAT_00a3d2ec[29];
     part.left = free.left;
@@ -521,7 +521,7 @@ extern "C" int FUN_00650240()
     button = new_bar_button(&part, 0x90000003, 0x2102, look);
     button->FUN_0062d470(DAT_00752078.bits & 0x80);
     if (DAT_00746584)
-        add_bar_tip(text, "translateInterfaceBarView", 204, button);
+        add_bar_tip(text, "translateInterfaceBarView", 222, button);
 
     if (DAT_00a3d21c == 0 || DAT_00a3d21c == 1 || DAT_00a3d21c == 2) {
         look = DAT_00a3d2ec[57];
@@ -530,7 +530,7 @@ extern "C" int FUN_00650240()
         free.left = part.right + gap;
         button = new_bar_button(&part, 0x90000000, 0x2106, look);
         if (DAT_00746584)
-            add_bar_tip(text, "translateInterfaceBarResearch", 139, button);
+            add_bar_tip(text, "translateInterfaceBarResearch", 153, button);
 
         look = DAT_00a3d2ec[58];
         part.left = free.left;
@@ -538,7 +538,7 @@ extern "C" int FUN_00650240()
         free.left = part.right + gap;
         button = new_bar_button(&part, 0x90000000, 0x2107, look);
         if (DAT_00746584)
-            add_bar_tip(text, "translateInterfaceBarConstructor", 138, button);
+            add_bar_tip(text, "translateInterfaceBarConstructor", 152, button);
     }
 
     part.right = free.right;
