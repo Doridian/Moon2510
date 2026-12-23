@@ -3,6 +3,7 @@
 // the list through the base's slots.
 #include <windows.h>
 #include <string.h>
+#include "address.h"
 #include "vehicle.h"
 #include "unitbase.h"
 #include "array.h"
@@ -422,7 +423,7 @@ int Class_00733594::FUN_004c2020(Class_0072dd94 *command)
             FUN_004157b0();
             break;
         case 3:
-            taken = FUN_006ce280(field_f4, command->field_c, (int)command->field_24);
+            taken = FUN_006ce280(field_f4, command->field_c, ADDRESS_WORD(command->field_24));
             break;
         case 4:
             taken = FUN_006ce2c0(field_f4, command->field_c, command->field_10[0],
