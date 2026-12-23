@@ -43,7 +43,7 @@ import x86flow  # noqa: E402
 from emu import (  # noqa: E402
     ARGS, CELL, CODE, CODES, GLOBAL, HEAP, IMAGE, IMPORTS, ITSELF, LONG, M32, OURS, POINTER, REGS, RET, RETS, SLOT, SLOT_BASE, STUBS,
     COMPUTED,
-    TOP, Call, Callee, Hint, Hints, Image, Input, Kind, Key, Layout, Limit, Side, Trace, World, in_frame, mix)
+    TOP, Call, Callee, Hint, Hints, Image, Input, Kind, Key, Layout, Limit, Side, Trace, Wild, World, in_frame, mix)
 from emu import REG as REG_KEY  # noqa: E402
 from emu import REGISTERS  # noqa: E402
 from unicorn import x86_const as ux  # noqa: E402
@@ -1253,6 +1253,7 @@ class CalleeRun(Runner):
                     if HEAP[0] <= w.values.get(key, 0) < HEAP[1]:
                         was.add(path[1])
         left = cells.keys() - was
+        self.runs = 0           # what the search took doesn't count for these
         for arg in sorted(left):
             key, path = cells[arg]
             had = self.layout.kinds.get(path)
@@ -1261,7 +1262,10 @@ class CalleeRun(Runner):
                 self.layout.kinds[path] = POINTER
                 value = inp.set[key] = self.layout.object(key, path)
                 before = len(self.ended)
-                self.check(inp)
+                try:
+                    self.check(inp)
+                except Limit:
+                    return set(left)
                 if len(self.ended) > before:
                     if self.ended[-1][1].values.get(key) == value:
                         left = left - {arg}
@@ -1979,7 +1983,7 @@ class Search:
                     k.append(inp)
             if t.ways - self.ways[side]:
                 self.ways[side].update(t.ways)
-                new = True
+                new |= isinstance(self.case, Case)      # of a callee, only what each of its blocks does is asked
         if new:
             self.corpus.append(inp)
         if d:
@@ -1998,7 +2002,11 @@ class Search:
 
     def stop_alike(self, case: Case, inp: Input) -> None:
         """What an input reaches that has the original stop, if ours does so too."""
-        if (got := case.check_stopped(inp)) is None:
+        try:
+            got = case.check_stopped(inp)
+        except Wild:            # its stack is gone: nothing to compare
+            return
+        if got is None:
             return
         blocks, ways, d = got
         if d is None or d.soft:
@@ -2150,7 +2158,8 @@ class Search:
             gone = self.ways[side] | (self.case.dead_ways[side] if isinstance(self.case, Case) else set())
             for b in sorted(self.reached[side]):
                 if b in s.flow.ins:
-                    out += [(side, b, t) for t in s.flow.succ.get(s.flow.last(b), []) if (b, t) not in gone]
+                    out += [(side, b, t) for t in s.flow.succ.get(s.flow.last(b), []) if (b, t) not in gone
+                            and (t not in self.reached[side] or isinstance(self.case, Case))]
         return sorted(out, key=lambda f: f[2] in self.reached[f[0]])
 
     def steer(self, side: int, block: int, want: int, round_: int) -> bool:
