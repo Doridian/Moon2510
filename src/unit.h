@@ -36,7 +36,8 @@ class Class_0073ae94;
 class Class_0073ceec;
 class Class_0073d078;
 class Type_006ce670;
-class Type_00675a30;
+class Class_0073cc3c;
+class Class_007372b8;
 
 class Class_00730aec : public Class_0073d150 {
 public:
@@ -62,7 +63,7 @@ public:
     virtual int FUN_00477800(const Type_004127b0 *from, Type_004127b0 *position);
     virtual Class_0072b6fc *FUN_004775a0();     // the vehicle it is, or is part of (0x46fa20
                                         // calls its slot 318)
-    virtual int FUN_004775b0(int a);
+    virtual Class_007372b8 *FUN_004775b0(int which);    // the same for some of them (0x546be0)
     virtual Class_00730aec *FUN_005463a0(int index);    // one of what it holds, by its place (a
                                         // unit's weapons, 0 to 3), or 0: 0x4cba20 counts it
     virtual int FUN_00667c90(Class_00730aec *object, int index, int c);  // one put in its place
@@ -405,7 +406,7 @@ public:
     DWORD *field_10;                    // that entry's values (Class_00738318's), one a
                                         // field: a word, or a string by the entry's kinds
     Class_0073ae94 *field_14;           // its mesh, counted: the entry's value 1 names it
-    Type_00675a30 *field_18;            // made from the entry's value 7 unless that's -1, counted
+    Class_0073cc3c *field_18;            // made from the entry's value 7 unless that's -1, counted
     BYTE field_1c;                      // bits; the low four last 20 ticks from +0x20
                                         // (0x477850); its high four are kept in the unit's
                                         // +0xcf while bit 3 of +4 is set (0x411e50)
@@ -782,7 +783,7 @@ public:
                                         // is the sum of their slot 58s
     Class_00730aec *field_80[4];        // set and counted the same way
     int field_90;                       // slots 11 and 12's
-    Type_00675a30 *field_94;            // counted: by its values' +0x5c, if its player
+    Class_0073cc3c *field_94;            // counted: by its values' +0x5c, if its player
                                         // has any (+0x50, 0x40c260)
     BYTE field_98;                      // a player's number, as its part's +0x20 gives it
                                         // (Repaint's, 0x40deb0)

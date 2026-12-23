@@ -154,7 +154,7 @@ __forceinline void Class_0073c898::play(WORD state)
             found.field_0->FUN_00462c20();
         return;
     }
-    Type_006756a0 *made = DAT_00a3d31c[sound];
+    Sound *made = DAT_00a3d31c[sound];
     if (found.field_0)
         found.field_0->FUN_00462c20();
     if (made)
@@ -173,7 +173,7 @@ __forceinline void Class_0073c898::play_called(WORD state)
             found.field_0->FUN_00462c20();
         return;
     }
-    Type_006756a0 *made = DAT_00a3d31c[sound];
+    Sound *made = DAT_00a3d31c[sound];
     found.FUN_006cde90();
     if (made)
         FUN_006756a0(made);
@@ -190,7 +190,7 @@ __forceinline void Class_0073c898::play_let_go(WORD state)
             found.field_0->FUN_00462c20();
         return;
     }
-    Type_006756a0 *made = DAT_00a3d31c[sound];
+    Sound *made = DAT_00a3d31c[sound];
     found.let_go();
     if (made)
         FUN_006756a0(made);
