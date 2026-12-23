@@ -292,7 +292,7 @@ void Class_0073c8d0::FUN_00663690(Class_0073c8c0 *out, const RECT *rect, WORD st
 // it goes, and its last at the end
 void Class_0073c8d0::FUN_006668e0(Class_0073c8c0 *out, const RECT *rect, const RECT *piece,
                                   Class_0073ae70 *texture, int number, int first, int last,
-                                  unsigned flags)
+                                  BYTE flags)
 {
     RECT to = *rect;
     RECT from = *piece;
@@ -320,7 +320,7 @@ void Class_0073c8d0::FUN_006668e0(Class_0073c8c0 *out, const RECT *rect, const R
 // The same across
 void Class_0073c8d0::FUN_00666a10(Class_0073c8c0 *out, const RECT *rect, const RECT *piece,
                                   Class_0073ae70 *texture, int number, int first, int last,
-                                  unsigned flags)
+                                  BYTE flags)
 {
     RECT to = *rect;
     RECT from = *piece;
@@ -523,6 +523,12 @@ extern "C" int __stdcall FUN_00668260(int x, int y, int keys)
         return 0;
     }
     return 0x24;
+}
+
+// A window's own for the mouse's buttons: nothing done, and -1 for it
+extern "C" int __stdcall LS_0067b000(int x, int y, int keys)
+{
+    return -1;
 }
 
 // Its buttons
