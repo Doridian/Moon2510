@@ -7,6 +7,9 @@
 
 // A key of the settings, the player's and the machine's
 struct Type_005f4bf0 {
+    // The names of the keys under both, each once, into names (src/versiontext.cpp)
+    int FUN_007005c0(class Class_0072b690 *names);
+
     __forceinline Type_005f4bf0(const char *name, DWORD *disposition)
     {
         field_0 = 0;
