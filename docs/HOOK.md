@@ -2866,6 +2866,13 @@ hidden display with five games, a skirmish and the Lunar Corporation's campaign:
 building, orders, an order in a pause, saving and loading, speeds, a mission
 chosen on the globe and lost. The original and ours agree in all of them.
 
+**A black window that never ticks** was seen once (22 December, 17:53) in more
+than a hundred starts. Within the same ten minutes the desktop's compositor
+logged 45 page flips timed out in the nvidia driver, against 11 in the rest of
+the day. The game hadn't drawn the menu's 60 frames before the save is loaded,
+so none of the recording had been played. `check` starts such a run once more and
+says so; if it stands still again, look for the cause in the game.
+
 **The first one played** was a skirmish of 80,681 ticks (67 minutes) and 875
 events. It found a crash no scripted game reached: 0x555a50 asks a building
 whether it can stand where a transport is to put it (0x428600), and ours called
