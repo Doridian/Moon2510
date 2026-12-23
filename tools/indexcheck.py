@@ -98,7 +98,7 @@ class Machine:
         if ours:
             self.ranges = []
             for i, (name, obj) in enumerate(OURS.items()):
-                equivcheck.OURS = (PLACE + 0x1000000 * i, PLACE + 0x1000000 * (i + 1))
+                setattr(equivcheck, "OURS", (PLACE + 0x1000000 * i, PLACE + 0x1000000 * (i + 1)))
                 self._place(equivcheck.Loaded(orig, hook.OBJ / "src" / f"{obj}.obj", CLASS + name), self.entry[name])
         uc.hook_add(unicorn.UC_HOOK_CODE, self._windows, begin=WINDOWS, end=WINDOWS + len(self.names))
         for at in (MALLOC, CALLOC, FREE):
@@ -250,6 +250,9 @@ class Machine:
         name = self._path(path)
         self.calls.append(("open", name, access, how))
         hits = [p for p in self.files if p.lower() == name.lower()]
+        self.opened += 1
+        if self.opened == self.failing:
+            return M32
         if not hits:
             return M32
         self.handle += 4
@@ -323,9 +326,14 @@ class Machine:
 
     # --- running ---
 
+    def _error(self) -> Exception | None:
+        return self.error
+
     search = DIRECTORY[:-1] + "/>"
     directory = DIRECTORY[:-1]
     unset = 0
+    failing = 0                         # which opening of a file fails, 0 none
+    opened = 0
     user = False                        # the values are the user's, not the machine's
 
     def call(self, name: str, this: int, *args: int) -> int:
@@ -342,8 +350,8 @@ class Machine:
             self.uc.emu_start(self.entry[name], STOP, count=LIMIT)
         except unicorn.UcError as e:
             raise Stuck(f"{name}: {e} at {self.uc.reg_read(self.x.UC_X86_REG_EIP):08x}") from None
-        if self.error:
-            raise Stuck(f"{name}: {self.error}")
+        if (error := self._error()) is not None:
+            raise Stuck(f"{name}: {error}")
         if self.uc.reg_read(self.x.UC_X86_REG_EIP) != STOP:
             raise Stuck(f"{name}: goes on")
         if self.uc.reg_read(self.x.UC_X86_REG_ESP) != esp + 4 + 4 * len(args):
@@ -395,9 +403,10 @@ Step = tuple[str, str]                  # what's done after the building: "add" 
 
 
 def run(orig: equivcheck.Original, ours: bool, files: Files, steps: list[Step], later: Files,
-        way: Way | None = None, unset: int = 0) -> tuple[dict[str, object], Machine]:
+        way: Way | None = None, unset: int = 0,
+        failing: int = 0) -> tuple[dict[str, object], Machine]:
     m = Machine(orig, ours, files)
-    m.unset = unset
+    m.unset, m.failing = unset, failing
     key = KEY[:-1]
     if way:
         m.search, m.directory, m.user, key = way
@@ -422,13 +431,24 @@ def run(orig: equivcheck.Original, ours: bool, files: Files, steps: list[Step], 
 
 # --- made-up files ------------------------------------------------------------
 
-NAMES = ["a.txt", "B.txt", "dir\\c.msh", "dir\\sub\\d.tex", "e.wd", "dir\\F.WD", "g.wd", "h"]
+NAMES = ["a.txt", "B.txt", "dir\\c.msh", "dir\\sub\\d.tex", "e.wd", "dir\\F.WD", "g.wd", "h",
+         "Program"]             # (the name the builder gives its own entry)
+
+# Names in one bucket of the names' 503 with a.txt, e.wd and x1, and ids in one
+# of the ids' 199 with 01...01 and 02...02: chains to walk
+BESIDE = ["qafg", "qcaf", "qbia", "qabk"]
+IDS_BESIDE = [bytes.fromhex("0000b201010101010101010101010101"), bytes.fromhex("00002902020202020202020202020202")]
 
 
 def made(r: random.Random) -> tuple[Files, list[Step], Files, Way]:
     """Files whose names, ids and stamps meet, some of them archives."""
-    few = NAMES[:r.choice((3, 5, 8))] + ["e.wd", "g.wd"]
-    ids = [bytes([i]) * 16 for i in range(1, 5)]
+    few = NAMES[:r.choice((3, 5, 8))] + ["e.wd", "g.wd"] + ["Program"] * (r.random() < .1)
+    chained = r.random() < .5
+    if chained:
+        few += BESIDE[:3]
+    ids = [bytes([i]) * 16 for i in range(1, r.choice((2, 5)))] + [uuid.UUID(int=77).bytes_le] * (r.random() < .1)
+    if chained:
+        ids += IDS_BESIDE
 
     def optional(kind: int) -> tuple[int, bytes | None, int | None, bytes | None]:
         flags = r.choice((0, 0, wd.ID, wd.ID, wd.NAME, wd.NAME | wd.ID)) | kind
@@ -440,7 +460,7 @@ def made(r: random.Random) -> tuple[Files, list[Step], Files, Way]:
         body = bytes(r.randrange(256) for _ in range(r.randrange(40)))
         if r.random() < .5:
             entries, contents = [], []
-            for n in r.sample(sorted(set(few)) + ["x1", "x2"], r.randrange(1, 6)):
+            for n in r.sample(sorted(set(few)) + ["x1", "x2"] + BESIDE[3:] * chained, r.randrange(1, 6)):
                 flags, title, _, id_ = optional(0)
                 flags |= r.choice((0, wd.COMPRESSED))
                 value = None
@@ -472,6 +492,9 @@ def made(r: random.Random) -> tuple[Files, list[Step], Files, Way]:
             head = wd.Header(flags, title, value, id_).pack()
             if r.random() < .1:
                 head = head[:r.randrange(3, len(head) + 1)]
+            if len(head) > 3 and r.random() < .15:      # held by another file, whose name follows
+                other = r.choice((b"C:\\Game\\e.wd", b"none.wd", DIRECTORY.encode() + name.encode()))
+                head = head[:3] + bytes([head[3] | wd.ARCHIVE]) + head[4:] + bytes([len(other)]) + other
             return File((zlib.compress(head) if zipped else head) + body, stamp)
         return File(body, stamp)
 
@@ -479,16 +502,21 @@ def made(r: random.Random) -> tuple[Files, list[Step], Files, Way]:
     names = r.sample(few, r.randrange(1, len(few) + 1))
     files = {n: one(n) for n in names}
     later = {n: one(n) for n in r.sample(few, r.randrange(4))}
+    alone = r.random() < .3             # the index emptied first: what's taken out can be the last
     steps: list[Step] = [("add", n) for n in later]
     for _ in range(r.randrange(6)):
         steps.append((r.choice(("remove", "remove", "add")), r.choice(NAMES + ["x1", "x2", "nothing"])))
     r.shuffle(steps)
+    if alone:
+        files = {} if r.random() < .5 else files
+        first = [("remove", n) for n in [*files, "Program"]]
+        steps = first + steps + [("remove", n) for n in r.sample(few, r.randrange(3))] + r.sample(steps, len(steps))
     game_dir = DIRECTORY[:-1]
     way: Way = (r.choice([game_dir + "/>"] * 12 + [
         game_dir + "/*.wd;" + game_dir + "/dir/>", ";;" + game_dir + "/dir\\>;relative/>;C:\\Ga*/>;" + game_dir + "/>",
         game_dir + "/d?r\\*.*", "", game_dir, "\\\\share/>"]),
         r.choice((game_dir, game_dir, game_dir, DIRECTORY, "")), r.random() < .3,
-        KEY[:-1] if r.random() > .02 else b"")
+        KEY[:-1] if r.random() > .12 else b"")
     return files, steps, later, way
 
 
@@ -573,7 +601,7 @@ def main() -> int:
         return 1 if lost else 0
     for n in range(args.first, args.first + args.runs):
         files, steps, later, way = made(random.Random(n))
-        got = [run(orig, side, dict(files), steps, later, way, n * 37 & 0xFF) for side in (False, True)]
+        got = [run(orig, side, dict(files), steps, later, way, n * 37 & 0xFF, n % 5 and n // 5 % 24) for side in (False, True)]
         for i in (0, 1):
             seen[i] |= got[i][1].blocks
         if d := differs(got[0][0], got[1][0]):
