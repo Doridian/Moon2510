@@ -2373,13 +2373,13 @@ extern "C" int __stdcall LS_00538090(Class_00730aec *unit)
     return 0;
 }
 
-extern "C" void __stdcall LS_005380c0(Class_00730aec *unit, int a)
+extern "C" void __stdcall LS_005380c0(Class_00730aec *unit, const char *key)
 {
     if (unit)
-        unit->LS_006ccd70_s101(a);
+        unit->LS_006ccd70_s101(key);
 }
 
-extern "C" int __stdcall LS_00538120(Class_00730aec *unit)
+extern "C" const WCHAR *__stdcall LS_00538120(Class_00730aec *unit)
 {
     if (unit)
         return unit->LS_00557310_s102();

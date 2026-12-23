@@ -146,8 +146,8 @@ public:
     virtual int FUN_0049bd90_s94();
     virtual int DistanceTo(int a, int b);   // to a point (0x536e30)
     virtual int FUN_004a7da0_s96();
-    virtual int LS_006ccd70_s101(int a);
-    virtual int LS_00557310_s102();
+    virtual int LS_006ccd70_s101(const char *key);
+    virtual const WCHAR *LS_00557310_s102();
     virtual int MoveToPoint(int a, int b, int c);   // the vehicles' action 2 (0x4b5930)
     virtual int FUN_004c62b0_s98(int a, int b, int c);
     virtual int FUN_004c62b0_s99(int a, int b, int c);
