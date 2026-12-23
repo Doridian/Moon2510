@@ -1017,12 +1017,27 @@ int Class_0072c744::FUN_004274e0()
 // --- one being put up or taken down ------------------------------------------
 
 // What it's worth now, by its hit points
+static __forceinline unsigned by_hit_points(Class_0072b6fc *const &held, unsigned money)
+{
+    if (held->FUN_005463b0_s49() > 0) {
+        Class_0072b6fc *unit = held;
+        money = unit->GetHP() * money / unit->FUN_005463b0_s49();
+    }
+    return money / 100;
+}
+
 static __forceinline unsigned worth_now(Class_0072b6fc *unit, unsigned money)
 {
     money *= unit->LS_00415d20();
-    if (unit->FUN_005463b0_s49() > 0)
-        money = unit->GetHP() * money / unit->FUN_005463b0_s49();
-    return money / 100;
+    return by_hit_points(unit, money);
+}
+
+// A vehicle's, whose cost is added up from its parts after the share is asked
+static __forceinline unsigned worth_now(Class_0072b6fc *const &held)
+{
+    Class_0072b6fc *vehicle = held;
+    unsigned share = vehicle->LS_00415d20();
+    return by_hit_points(held, share * FUN_004cba20(vehicle));
 }
 
 __forceinline void Class_0072c744::take_off_map()
@@ -1474,7 +1489,7 @@ int Class_0072c744::LS_00428830()
             flash_door(0);
         field_1a0 = values()->field_f8;
         FUN_00477690();
-        set_money(worth_now(field_1d0, FUN_004cba20(field_1d0)));
+        set_money(worth_now(field_1d0));
         if (field_1d0->field_4 & 4)
             field_1d0->FUN_00476a20(0);
         else if (FUN_005463a0_s33(0))
