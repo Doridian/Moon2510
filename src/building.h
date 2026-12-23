@@ -578,6 +578,7 @@ public:
     int FUN_0042a640(int x, int y, int layer);
     void FUN_0041aef0(int a, int b);
     void FUN_00420860(int a);           // slot 16: taken off the map
+    int FUN_00424100(Class_0072dd94 *command);     // slot 377: a command given it
     __forceinline void forget(Class_0072c744 *other);   // of those it's joined to (+0x270)
     void FUN_00419e80(int what, int x, int y, int layer, int direction);     // slot 357: on its
                                         // tiles, or off them
