@@ -779,7 +779,7 @@ int Class_0072c744::FUN_00434b00()
     return field_2ef;
 }
 
-int Class_0072c744::FUN_00434b10(int a)
+int Class_0072c744::FUN_00434b10(Class_0073d150 *weapon)
 {
     FUN_00477690()->FUN_004ce360(this, 0);
     return 1;

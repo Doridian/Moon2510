@@ -555,7 +555,7 @@ public:
     int FUN_0042eff0();                 // 351
     int FUN_0042f060();                 // 352
     int FUN_0042f840(int a);            // 353
-    int FUN_00434b10(int a);            // 338
+    int FUN_00434b10(Class_0073d150 *weapon);  // 338
     void FUN_00422480(int a, int b);    // 62: destroyed
     void FUN_00430150(Class_0072b6fc *vehicle);     // 332: a vehicle let out
 
