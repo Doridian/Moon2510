@@ -192,6 +192,13 @@ def main() -> int:
     replay._local.name = RUN
     replay.SPEED[0] = args.speed
     setattr(replay, "run", lambda *a: shot(native, a[1]) if a[0] == "shot" else native.run(*a))
+    records = replay.records
+
+    def counted(path: Path) -> int:
+        native.alive()
+        return records(path)
+
+    setattr(replay, "records", counted)
     setattr(replay, "check_hook_log", lambda hooks_off: None)
     bad = 0
     for name in args.game.split(","):

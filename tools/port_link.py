@@ -609,11 +609,13 @@ class Linker:
         (self.out / "startup.s").write_text("\n".join(lines + code) + "\n")
 
     def write_stubs(self) -> None:
+        # At even addresses: an odd one in a pointer to a member function is
+        # a slot's place in the table
         lines: list[str] = []
         for symbol, target in sorted(self.aliases.items()):
-            lines += [self.section(symbol, "ax"), f".globl {symbol}", f"{symbol}: jmp {target}"]
+            lines += [self.section(symbol, "ax"), ".balign 16", f".globl {symbol}", f"{symbol}: jmp {target}"]
         for thunk, target in sorted(self.thunks.items()):
-            lines += [self.section(thunk, "ax"), f".globl {thunk}", f"{thunk}:"]
+            lines += [self.section(thunk, "ax"), ".balign 16", f".globl {thunk}", f"{thunk}:"]
             if self.bits == 32:     # eight words of arguments again, without the object
                 lines += ["pushl 36(%esp)"] * 8 + [f"call {target}", "addl $32, %esp", "ret"]
             else:
@@ -622,7 +624,7 @@ class Linker:
                 lines += [f"jmp {target}"]
         for symbol, say in sorted(self.stubs.items()):
             text = say.replace("\\", "\\\\").replace('"', '\\"')
-            lines += [self.section(symbol, "ax"), f".globl {symbol}", f"{symbol}:"]
+            lines += [self.section(symbol, "ax"), ".balign 16", f".globl {symbol}", f"{symbol}:"]
             lines += ["pushl $1f", "call moon_missing", "addl $4, %esp"] if self.bits == 32 else \
                 ["subq $8, %rsp", "leaq 1f(%rip), %rdi", "call moon_missing", "addq $8, %rsp"]
             lines += ["xorl %eax, %eax", "ret"]
