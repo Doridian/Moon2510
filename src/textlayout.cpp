@@ -871,8 +871,8 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
             character = text[i];
         }
         if ((character == '\t' || character == '\f') && !numbers) {
-            if (character == '\t')      // two spaces, and src/text.cpp counts eight
-                x = at + (*own)->field_5c[' '].field_2 * 2;
+            if (character == '\t')
+                x = at + (*own)->field_5c[' '].field_2 * 8;
             else
                 x = ((at - 1) / ((*own)->field_5c[' '].field_2 * 8) + 1) * (*own)->field_5c[' '].field_2
                     * 8;
