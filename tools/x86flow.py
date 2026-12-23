@@ -82,6 +82,10 @@ for _full, _parts in ((x86.X86_REG_EAX, (x86.X86_REG_AX, x86.X86_REG_AL, x86.X86
         _WIDE[_p] = _full
 
 
+def reg_name(reg: int) -> str:
+    return _md.reg_name(reg) or "?"
+
+
 def wide(reg: int) -> int:
     """The 32-bit register reg is part of."""
     return _WIDE.get(reg, reg)

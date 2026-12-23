@@ -36,6 +36,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fcompare  # noqa: E402
 import game  # noqa: E402
 import hook  # noqa: E402
+import hooktable  # noqa: E402
 import symbols  # noqa: E402
 import x86flow  # noqa: E402
 from emu import (  # noqa: E402
@@ -1752,6 +1753,8 @@ class Result:
     notes: list[str] = field(default_factory=list)
     seconds: float = 0
     missing: list[int] = field(default_factory=list)
+    unreached: str = ""         # both sides' blocks no run came to, as tools/blocks.py writes them
+    code: str = ""              # tools/hooktable.py's hash of ours, if it was asked for
 
     def percent(self) -> int:
         r, t = sum(self.reached), sum(self.total)
@@ -2118,6 +2121,19 @@ def story(case: Case, inp: Input, d: Difference) -> str:
     return "\n".join(out)
 
 
+def spans(some: list[int], others: list[int]) -> str:
+    """Offsets of blocks, in hex: 1a-3c for all from the one at 1a to the one
+    at 3c, where none of the others is between; - for none."""
+    out: list[list[int]] = []
+    rest = sorted(others)
+    for b in sorted(some):
+        if out and bisect.bisect(rest, b) == bisect.bisect(rest, out[-1][0]):
+            out[-1][1] = b
+        else:
+            out.append([b, b])
+    return ",".join(f"{a:x}" if a == b else f"{a:x}-{b:x}" for a, b in out) or "-"
+
+
 def unrun_calls(case: Case, reached: tuple[set[int], set[int]]) -> list[str]:
     """The callees that one side has only in blocks no run came to, and the
     other nowhere: runs can't tell of those."""
@@ -2148,7 +2164,7 @@ def unrun_calls(case: Case, reached: tuple[set[int], set[int]]) -> list[str]:
 
 
 def examine(orig: Original, addr: int, name: str, status: str, obj: Path, runs: int,
-            settled: list[Case] | None = None, loaded: Loaded | None = None) -> Result:
+            settled: list[tuple[Case, Search]] | None = None, loaded: Loaded | None = None) -> Result:
     """Check one function, settling first what stands between the tool and
     a verdict: callees one side has inline (run in both), what a call takes
     off the stack or returns."""
@@ -2176,7 +2192,7 @@ def examine(orig: Original, addr: int, name: str, status: str, obj: Path, runs: 
                 d.soft = True
                 d.text += ": not if a call before it writes where it's told to"
         if settled is not None:
-            settled.append(case)
+            settled.append((case, s))
         if case.void_unknown:
             res.notes.append("declared void; eax at the return differs, and only pointers lead to it: does a caller use it?")
         if case.statics:
@@ -2187,6 +2203,8 @@ def examine(orig: Original, addr: int, name: str, status: str, obj: Path, runs: 
         res.reached = (len(s.reached[0] & set(case.one.flow.leaders)), len(s.reached[1]))
         res.total = case.total
         res.missing = sorted(set(case.one.flow.leaders) - s.reached[0])
+        res.unreached = "|".join(spans([b - f.entry for b in f.leaders if b not in seen], [b - f.entry for b in f.leaders if b in seen])
+                                 for f, seen in ((case.one.flow, s.reached[0]), (case.two.flow, s.reached[1])))
         # what only a run could show, however few the blocks are: a call or a store none came to
         does = [b for b in res.missing if any(i.name == "call" or i.ops and i.ops[0].type == x86.X86_OP_MEM
                                               and i.name.startswith("mov") for i in case.one.flow.body(b))]
@@ -2418,12 +2436,12 @@ def break_work(job: tuple[int, str, str, Path, int, int]) -> tuple[str, list[tup
     whether the unbroken runs reached its block)])"""
     addr, name, status, obj, runs, count = job
     out: list[tuple[str, str, str, bool]] = []
-    settled: list[Case] = []
+    settled: list[tuple[Case, Search]] = []
     try:
         res = examine(original(), addr, name, status, obj, runs, settled)
         if not settled or not res.verdict.startswith("agrees"):
             return name, []
-        case = settled[0]
+        case = settled[0][0]
         s = Search(case, runs)
         s.search()
         ways = sorted(breaks(case), key=lambda b: mix(addr, b[1].addr, len(b[0]), 99))
@@ -2481,10 +2499,18 @@ def ready(tree: Path | None) -> None:
 def work(job: tuple[int, str, str, Path, int]) -> Result:
     addr, name, status, obj, runs = job
     try:
-        return examine(original(), addr, name, status, obj, runs)
+        r = examine(original(), addr, name, status, obj, runs)
+        r.code = codes(obj).get(name, "")
+        return r
     except Exception as e:
         import traceback
         return Result(addr, name, status, "not run", notes=[f"the tool failed: {e!r}", traceback.format_exc()])
+
+
+@functools.lru_cache(4)
+def codes(obj: Path) -> dict[str, str]:
+    """{function: tools/hooktable.py's hash of its code}"""
+    return hooktable.hashes(obj, original().imports, original().named)
 
 
 def objects() -> dict[str, Path]:
@@ -2578,6 +2604,44 @@ def pick(args: argparse.Namespace) -> list[tuple[int, str, str, Path, int]]:
     return [(a, n, s, where[n], args.runs) for a, n, s in chosen]
 
 
+def add_reached(lines: Iterable[str]) -> int:
+    """Add to reached.tsv what no run of a function reached: of the same code
+    the runs add up. Only agreements count, so a run that disagrees replaces
+    nothing but another."""
+    path = OUT / "reached.tsv"
+    known = {line.split("\t")[0]: line.split("\t") for line in path.read_text().splitlines()} if path.exists() else {}
+    added = 0
+    for line in lines:
+        new = line.split("\t")
+        old = known.get(new[0])
+        if old and old[1] == new[1]:
+            if new[2].startswith("agrees") and old[2].startswith("agrees"):
+                new[3] = str(int(old[3]) + int(new[3]))
+                new[4] = both(old[4], new[4])
+            elif old[2].startswith("agrees"):
+                continue
+        known[new[0]] = new
+        added += 1
+    OUT.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join("\t".join(known[k]) + "\n" for k in sorted(known)))
+    return added
+
+
+def both(a: str, b: str) -> str:
+    """What's in both of two functions' blocks (original's|ours)."""
+    out = []
+    for x, y in zip(a.split("|"), b.split("|")):
+        # a range of one can only be cut by blocks the other reached
+        got = [(max(p, r), min(q, s)) for p, q in ranges(x) for r, s in ranges(y) if max(p, r) <= min(q, s)]
+        out.append(",".join(f"{p:x}" if p == q else f"{p:x}-{q:x}" for p, q in sorted(got)) or "-")
+    return "|".join(out)
+
+
+def ranges(text: str) -> list[tuple[int, int]]:
+    """spans() read back."""
+    return [(int(p[0], 16), int(p[-1], 16)) for part in text.split(",") if part != "-" for p in [part.split("-")]]
+
+
 def write(results: list[Result]) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / "results.tsv"
@@ -2617,6 +2681,11 @@ def show(r: Result) -> None:
         print(f"        {n.splitlines()[0]}")
 
 
+def block_line(r: Result) -> str:
+    """A line for reached.tsv (tools/blocks.py)."""
+    return "\t".join((r.name, r.code, r.verdict, str(r.runs - r.skipped - r.junk), r.unreached))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("function", nargs="*")
@@ -2629,6 +2698,7 @@ def main() -> int:
     ap.add_argument("--runs", type=int, default=1500, help="at most this many inputs a function (1500)")
     ap.add_argument("-j", "--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 4))
     ap.add_argument("--break", dest="breaks", type=int, metavar="N", help="test the tool: break each N ways")
+    ap.add_argument("--blocks", action="store_true", help="print which blocks weren't reached (blocks.py take)")
     ap.add_argument("-v", "--verbose", action="store_true", help="print the disagreements' details")
     args = ap.parse_args()
     if args.time:
@@ -2645,16 +2715,22 @@ def main() -> int:
         show_breaks(jobs, args.breaks, args.jobs, args.tree)
         return 0
     results: list[Result] = []
+
+    def told(r: Result) -> None:
+        show(r)
+        if args.blocks and r.unreached:
+            print("blocks\t" + block_line(r), flush=True)
+
     if len(jobs) == 1 or args.jobs == 1:
         for r in map(work, jobs):
             results.append(r)
-            show(r)
+            told(r)
     else:
         with concurrent.futures.ProcessPoolExecutor(args.jobs, initializer=ready, initargs=(args.tree,)) as pool:
             futures = [pool.submit(work, j) for j in jobs]
             for f in concurrent.futures.as_completed(futures):
                 results.append(f.result())
-                show(results[-1])
+                told(results[-1])
     if args.verbose:
         for r in results:
             for _, _, _, st in r.found:
@@ -2662,6 +2738,7 @@ def main() -> int:
             for n in r.notes:
                 print(n)
     write(results)
+    add_reached(block_line(r) for r in results if r.unreached and r.code)
     verdicts = Counter(r.verdict for r in results)
     mean = sum(r.percent() for r in results) / max(1, len(results))
     print(f"equivcheck: {len(results)} functions: " + ", ".join(f"{n} {v}" for v, n in verdicts.most_common())

@@ -439,6 +439,7 @@ class Side:
                             and after.ops[0].reg == x86.X86_REG_ESP and after.ops[1].type == x86.X86_OP_IMM:
                         self.args_at[i.end] = after.ops[1].imm
         self.probe_hook: int | None = None
+        self.forced: tuple[int, bytes] | None = None        # a jump made to go one way: its own code
         self.uc = unicorn.Uc(unicorn.UC_ARCH_X86, unicorn.UC_MODE_32)
         self._map()
         self.probe: x86flow.Ins | None = None
@@ -482,6 +483,19 @@ class Side:
                      for a, b in self.code]
         self.uc.mem_write(addr, code)
         self.uc.ctl_remove_cache(addr & ~0xFFF, (addr & ~0xFFF) + 0x2000)
+
+    def force(self, way: tuple[int, int] | None) -> None:
+        """Have the jump at way[0] always go to way[1], one of the two (or, by
+        a table, more) places it can go; None: as it was."""
+        if self.forced:
+            self.patch(*self.forced)
+            self.forced = None
+        if way:
+            ins = self.flow.ins[way[0]]
+            self.forced = ins.addr, ins.raw
+            to = b"" if way[1] == ins.end else b"\xEB" + struct.pack("b", way[1] - ins.addr - 2) if ins.size < 5 \
+                else b"\xE9" + struct.pack("<i", way[1] - ins.addr - 5)
+            self.patch(ins.addr, to.ljust(ins.size, b"\x90"))
 
     # --- memory ---------------------------------------------------------------
 
