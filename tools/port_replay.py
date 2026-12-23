@@ -20,7 +20,7 @@
 
 The program is tools/port.py link --window x11 --harness: ours, with the hook
 DLL's trace and orders in it. Its settings, its players and its saved games are
-in build/<game>/run-native/, new each time. It needs Xvfb, xdotool and
+in build/<game>/run-native/ ($E2150_RUN: another name), new each time. It needs Xvfb, xdotool and
 ImageMagick, and the 32-bit OpenGL of Mesa, which draws without a card.
 """
 from __future__ import annotations
@@ -45,7 +45,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PROGRAM = which.THIS.build / "port" / "g++-32" / "moon2510-x11-harness"
 OUT = which.THIS.build / "port" / "replay"
 GAMES = ["skirmish", "save", "lc", "savelc", "tutorial", "battle", "battle2"]
-RUN = "native"
+RUN = os.environ.get("E2150_RUN", "native")
 
 
 class Native:
