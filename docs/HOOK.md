@@ -2376,6 +2376,16 @@ matches. The equivalents:
 - 0x49da90 is written but left out: the emulator never gets into its walk over
   the map's cells, and no replay calls it.
 
+Two functions are too long for that search and have a check of their own, for
+Lost Souls. `make register-check` runs the natives' registration once on each
+side and compares its calls in order. `make index-check` (`tools/indexcheck.py`)
+runs the index's builder, its reader of files and archives and its removal of
+names whole, over the original's own streams and maps, with Windows' file and
+registry calls answered from made-up files, and compares the two indexes; with
+`--install`, from the install's files, also with what `tools/wd.py` reads.
+Locals are filled with one byte first: the original compares a file's stamp it
+hasn't set when the index has the file already.
+
 ## Probes
 
 The replay harness (docs/ROADMAP.md, phase 2) records the game's state as

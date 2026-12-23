@@ -847,3 +847,50 @@ int Class_0073d078::FUN_006f72b0()
         return 0;
     return 1;
 }
+
+// Text up to the character or size characters of UTF-16; the one before it
+// dropped too if it's a "\r" before a "\n". As 0x6f4200 does for bytes.
+Class_0073d078 *Class_0073d078::LS_0070bc40(WCHAR *text, unsigned size, WCHAR end)
+{
+    if (!size)
+        return this;
+    *text = 0;
+    if (!good())
+        return this;
+    if (!(field_4 & MODE_READ)) {
+        field_8 = STATUS_MISUSE;
+        return this;
+    }
+    if (field_18 == field_14)
+        FUN_006f4030(Z_NO_FLUSH);
+    while (good()) {
+        while (good() && field_14 < field_18 + 2)
+            FUN_006f4030(Z_NO_FLUSH);
+        int start = field_18;
+        unsigned count = (unsigned)(field_14 - start) >> 1;
+        if (count > size)
+            count = size;
+        unsigned length = 0;
+        int at = start;
+        for (; length < count * sizeof(WCHAR); length += sizeof(WCHAR), at += sizeof(WCHAR))
+            if (*(WCHAR *)(field_c + at) == end)
+                break;
+        memcpy(text, field_c + start, length);
+        unsigned characters = length / sizeof(WCHAR);
+        text[characters] = 0;
+        if (characters && end == '\n' && text[characters - 1] == '\r')
+            text[characters - 1] = 0;
+        text += characters;
+        WCHAR *stopped = (WCHAR *)(field_c + at);
+        field_18 += length + (*stopped == end && length < count * sizeof(WCHAR) ? sizeof(WCHAR) : 0);
+        if (*stopped == end && length < count * sizeof(WCHAR))
+            return this;
+        size -= count;
+        if (!good() || !size) {
+            if (field_8 == STATUS_END && *(WCHAR *)(field_c + at) != end)
+                field_8 = STATUS_GOOD;
+            return this;
+        }
+    }
+    return this;
+}

@@ -250,7 +250,7 @@ Class_0073c668 *Class_00734964::FUN_0050f9a0(Class_0073b1bc *window, int tips, i
         field_2c = -1;
         field_20 = -1;
         field_34 = -1;
-        Class_00735bb0 *research = &DAT_00767ac0.field_18.field_4[item];
+        Class_00735bb0 *research = &DAT_00767ac0.field_18.field_4[field_14];
         Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
         START_STATIC(DAT_00780b78, DAT_00780b80, 2, FUN_005109f0)
         look_up_once(DAT_00780b78, "translateResearchesCost");

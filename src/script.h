@@ -65,6 +65,7 @@ struct Type_00751d00 {
 // A word and a counted object
 struct Type_00751cb0 {
     Type_00751cb0() : field_4(0) {}
+    Type_00751cb0 *FUN_006d01e0(unsigned flags);        // the deleting destructor
 
     unsigned field_0;
     Class_0073d168 *field_4;
@@ -135,7 +136,7 @@ public:
 
     typedef Type_00751cb0 Element;
 
-    void LS_006e6470(int size, int step, int free);     // MFC's SetSize
+    void FUN_006cff00(int size, int step, int free);     // MFC's SetSize
 
     Type_00751cb0 *field_4;
     int field_8;

@@ -289,7 +289,8 @@ public:
 
     static const Vftable vftable;
 
-    BYTE unknown_88[0x90 - 0x88];
+    int field_88;                       // set to 5 for the options' slider of the game's rate
+    int field_8c;                       // the same; what reads them isn't found
     int field_90;                       // the lowest its value can be
     int field_94;                       // and the highest
     int field_98;                       // its value

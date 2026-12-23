@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress equivcheck equivcheck-test register-check pairs pairs-check pairs-symbols shifts
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress equivcheck equivcheck-test register-check index-check pairs pairs-check pairs-symbols shifts
 
 all: check
 
@@ -168,6 +168,11 @@ equivcheck: $(HOOK)
 # the scripts' natives registered by ours (after hook-objects) as by Lost Souls': the same calls, in order
 register-check:
 	$(PY) tools/registercheck.py
+
+# the index of the game's files by our functions and the original's, compared
+index-check:
+	$(PY) tools/indexcheck.py
+	$(PY) tools/indexcheck.py --install
 
 # equivcheck itself on made-up functions (the venv, but neither the game nor VC6)
 equivcheck-test:

@@ -7,6 +7,7 @@
 #include <string.h>
 #include <wchar.h>
 #include "collection.h"
+#include "serial.h"
 #include "string.h"
 
 // --- buffers ----------------------------------------------------------------
@@ -222,6 +223,79 @@ void LSType_00715ff0::LS_00716140(const WCHAR *format, va_list arguments)
     field_0->field_8 = _vsnwprintf(field_0->field_c, longest + 1, format, first);
 }
 
+// What stands where a text asks for an argument there isn't
+extern "C" const WCHAR DAT_0075759c[];
+
+// A text by its key with the arguments in it: "<%0>" is the first of them,
+// "<%1>" the second. After the last argument comes a 0.
+extern "C" void __cdecl FUN_006fead0(LSType_00715ff0 *out, const char *key, ...)
+{
+    enum { PLAIN, OPENED, PERCENT, NUMBER };
+
+    LSType_00715ff0 text;
+    text.init();
+    look_up_text(&text, key);
+    int length = text.field_0->field_8;
+    int longest = length + 1;
+    const WCHAR *argument;
+    va_list arguments;
+    va_start(arguments, key);
+    while ((argument = va_arg(arguments, const WCHAR *)) != 0)
+        longest += lstrlenW(argument);
+    new_room(out, longest);
+    int state = PLAIN;
+    int number = 0;
+    for (int i = 0; i < length; i++) {
+        if (!text.own_char(i))
+            break;
+        switch (state) {
+        case PLAIN:
+            if (text.own_char(i) == '<')
+                state = OPENED;
+            else
+                out->append(text.own_char(i));
+            break;
+        case OPENED:
+            if (text.own_char(i) == '%') {
+                state = PERCENT;
+                number = 0;
+            } else {
+                out->append((WCHAR)'<');
+                state = PLAIN;
+                out->append(text.own_char(i));
+            }
+            break;
+        case PERCENT:
+            if (text.own_char(i) >= '0' && text.own_char(i) <= '9') {
+                state = NUMBER;
+                number = number * 10 + text.own_char(i) - '0';
+            } else {
+                out->append((WCHAR)'<');
+                out->append((WCHAR)'%');
+                state = PLAIN;
+                out->append(text.own_char(i));
+            }
+            break;
+        case NUMBER:
+            if (text.own_char(i) >= '0' && text.own_char(i) <= '9') {
+                number = number * 10 + text.own_char(i) - '0';
+            } else if (text.own_char(i) == '>') {
+                va_start(arguments, key);
+                while ((argument = va_arg(arguments, const WCHAR *)) != 0 && number)
+                    number--;
+                out->append(argument ? argument : DAT_0075759c);
+                state = PLAIN;
+            } else {
+                out->append((WCHAR)'<');
+                state = PLAIN;
+                out->append(text.own_char(i));
+            }
+            break;
+        }
+    }
+    text.release();
+}
+
 // --- parts --------------------------------------------------------------------
 
 // The spaces at its end taken off
@@ -305,6 +379,21 @@ int LSType_00715ff0::LS_00716da0(WCHAR c, int start)
     return found - field_0->field_c;
 }
 
+// --- in a stream ----------------------------------------------------------------
+
+// A string read: its length in characters, then those. The stream, for the
+// next.
+extern "C" Class_0073d078 *__stdcall LS_00716a40(Class_0073d078 *stream, LSType_00715ff0 *string)
+{
+    int length = 0;
+    stream->FUN_006f4590(&length, 4);
+    new_room(string, length);
+    stream->FUN_006f4590(string->field_0->field_c, length * sizeof(WCHAR));
+    string->field_0->field_8 = length;
+    string->field_0->field_c[length] = 0;
+    return stream;
+}
+
 // --- joined -------------------------------------------------------------------
 
 // The assignment with the new buffer's code inline
@@ -323,6 +412,26 @@ static __forceinline void assign_inline(T *string, const C *text, unsigned lengt
     memcpy(buffer->field_c, text, length * sizeof(C));
     buffer->field_8 = length;
     buffer->field_c[length] = 0;
+}
+
+extern "C" LSType_00715ff0 *__stdcall LS_00716de0(LSType_00715ff0 *out, const LSType_00715ff0 *a,
+                                                  const LSType_00715ff0 *b)
+{
+    LSType_00715ff0 joined;
+    joined.init();
+    joined.ref(a);
+    joined.append(b->field_0->field_c);
+    return joined.give(out);
+}
+
+extern "C" LSType_00715ff0 *__stdcall LS_00716ea0(LSType_00715ff0 *out, const LSType_00715ff0 *a,
+                                                  const WCHAR *b)
+{
+    LSType_00715ff0 joined;
+    joined.init();
+    joined.ref(a);
+    joined.append(b);
+    return joined.give(out);
 }
 
 extern "C" LSType_00715ff0 *__stdcall LS_00716f50(LSType_00715ff0 *out, const WCHAR *a,
