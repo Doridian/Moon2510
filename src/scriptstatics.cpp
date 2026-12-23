@@ -93,14 +93,13 @@ LSClass_0075aa00 *LSClass_0075aa00::FUN_006d18c0(unsigned flags)
     return this;
 }
 
-// The other arrays' deleting destructors
+// The other arrays' deleting destructors, which give nothing back
 #define ARRAY_DELETED(type, as, deleting)                                       \
-    type *type::deleting(unsigned flags)                                        \
+    void type::deleting(unsigned flags)                                         \
     {                                                                           \
         ((as *)this)->destroy();                                                \
         if (flags & 1)                                                          \
             FUN_0071e2bc(this);                                                 \
-        return this;                                                            \
     }
 
 typedef HeldObjects<Class_0073cf38, LSClass_00770c30> HeldTypes;

@@ -128,7 +128,7 @@ class LSClass_00770c30 {
 public:
     static const Vftable vftable;
 
-    LSClass_00770c30 *FUN_0061b480(unsigned flags);     // the deleting destructor of such an array
+    void FUN_0061b480(unsigned flags);     // the deleting destructor of such an array
 };
 
 // A value with a name, and a name with a value; an array of either
@@ -192,13 +192,13 @@ public:
     static const Vftable vftable;
 
     void FUN_006d1b10(int size, int grow, int release);  // MFC's SetSize
-    LSClass_00770c10 *FUN_0061b400(unsigned flags);     // slot 3: the deleting destructor
+    void FUN_0061b400(unsigned flags);     // slot 3: the deleting destructor
 };
 class LSClass_00770c20 : public NamedArray<Type_0075a9d0_50, LSClass_00770c20> {
 public:
     static const Vftable vftable;
 
-    LSClass_00770c20 *FUN_0061b440(unsigned flags);     // slot 3: the deleting destructor
+    void FUN_0061b440(unsigned flags);     // slot 3: the deleting destructor
 };
 
 // The types of what a function takes, up to a 0: arguments of the

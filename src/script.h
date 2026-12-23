@@ -167,7 +167,7 @@ public:
     virtual unsigned FUN_00404110();
     virtual int FUN_00404120(int a);
     virtual int FUN_00404120_s2(int a);
-    virtual Class_00751cb0 *FUN_0061b500(unsigned flags);  // the deleting destructor
+    virtual void FUN_0061b500(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;
 

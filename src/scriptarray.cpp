@@ -25,7 +25,7 @@ ARRAY_DESTRUCTORS(Class_00751ce0, FUN_0061b920, FUN_0061b5c0)
 ARRAY_DESTRUCTORS(Class_00751cd0, FUN_0061b960, FUN_0061b600)
 
 // The pairs of a word and an object, which are let go of
-Class_00751cb0 *Class_00751cb0::FUN_0061b500(unsigned flags)
+void Class_00751cb0::FUN_0061b500(unsigned flags)
 {
     set_vftable(this, &vftable);
     if (field_4) {
@@ -39,5 +39,4 @@ Class_00751cb0 *Class_00751cb0::FUN_0061b500(unsigned flags)
     set_vftable(this, &Class_0072b394::vftable);
     if (flags & 1)
         FUN_0071e2bc(this);
-    return this;
 }
