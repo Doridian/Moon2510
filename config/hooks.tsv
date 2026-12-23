@@ -2099,7 +2099,7 @@
 004aab10	Class_00732688::FUN_004aab10	equiv	8168 has the regions' lookups, the releases and the tiles' arms with other registers and joined ends; the same calls and stores (equivcheck reaches 58%)
 004acf50	Class_00732688::FUN_004acf50	equiv	8168 has the curve's arms and the roll's with other registers and joined ends; the same stores
 004ad420	Class_00732688::FUN_004ad420	equiv	other registers and stack slots, and heights kept where the original works them out again; an original bug kept: next and turn are read unset if +0x15a's low bits are none of 8 to 11; the same operations
-004ae810	Class_00732688::FUN_004ae810	equiv	8168 has the heights' loops, the regions' lookups and the releases with other registers and joined ends; the same calls and stores (equivcheck reaches 64%; 6 runs of 3,000 differ, in what 00547e30, run itself, makes of its own unset stack)
+004ae810	Class_00732688::FUN_004ae810	equiv	8168 has the heights' loops and the releases with other registers and joined ends; the same calls and stores (equivcheck: 70% of the blocks, 8,000 runs, differing only in unset stack behind out arguments; the rest read)
 004b1b70	Class_00732688::FUN_004b1b70	equiv	VC6 8168 keeps a height less one in a slot where the original works it out again; other registers; the same operations
 004b1e30	Class_00732688::FUN_004b1e30	match
 004b21d0	Class_00732688::FUN_004b21d0	equiv	the branches that store a height share it at another place, and other registers; the same calls and stores
