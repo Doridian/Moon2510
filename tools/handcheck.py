@@ -18,6 +18,8 @@ functions under them, and compared (Lost Souls').
                                         original's with SSE, to a few bits (src/opengl.cpp)
                                         cell: whether the mouse is in a cell of the ground on the
                                         screen (src/opengl.cpp)
+                                        video: what's said in a film read from its text, and put
+                                        on it in as many lines as it needs (src/videopage.cpp)
 """
 from __future__ import annotations
 
@@ -25,6 +27,7 @@ import argparse
 import math
 import os
 import random
+import re
 import struct
 import sys
 from typing import TYPE_CHECKING
@@ -52,7 +55,8 @@ KINDS = {"coded": {BYTES: "coded", WIDE: "coded"}, "said": {SAID: "turnthread"},
          "tiles": dict.fromkeys((GROUND, PAINT, "FUN_006aec60", "FUN_006b1f60", "FUN_006bb010", "FUN_006bbd40"),
                                 "groundtiles"),
          "sse": dict.fromkeys(("FUN_00621cd0", "FUN_0061d2e0"), "opengl"),
-         "cell": {"FUN_005be520": "opengl"}}
+         "cell": {"FUN_005be520": "opengl"},
+         "video": dict.fromkeys(("FUN_0067a810", "FUN_0067ae70", "FUN_0067b780"), "videopage")}
 # Lost Souls' addresses
 EMPTY_WIDE = 0x77ADE0
 STATE, OWN, MACHINES, PLAYERS = 0xA61A38, 0xA61A3C, 0xA61A14, 0x788BE0
@@ -74,6 +78,11 @@ TO_MAP, TO_CAMERA, VERTICES, LIT_CELLS = 0x9FDEA0, 0x9FD9D0, 0x9FE134, 0x9FE148
 LIT_WIDTH, LIT_TOP, LIT_LEFT = 0x9FE144, 0x9FE150, 0x9FE158
 SCREEN, MOUSE, CENTRE, NEARNESS, DEPTH_OFFSET = 0x9FE188, 0x9FD9C4, 0x9FDEEC, 0x9FDF54, 0x9FD744
 SUNLIGHT, CLOCK, TEXTURE_SIZE = 0x9FE1B4, 0x9FE1A4, 0x9FE26C
+FILE_MADE, FILE_OPENED, FILE_ENDED, LINE_READ = 0x70CF90, 0x70D460, 0x70D3A0, 0x70BC40
+CHILD, CLOSED, MOVED, LABEL, LABEL_MADE, WORDS_SET, MEASURED = 0x635F10, 0x6379B0, 0x67AE30, 0x638730, 0x638770, \
+    0x637740, 0x6785D0
+SCANNED = 0x737787                      # swscanf: the emulator's start hasn't set up its floats
+LOOKS, FONTS, SUBTITLES = 0xA60130, 0xA60144, 0xA61080
 VIEW, VIEWS, LEVELS_SEEN = 0x9FDADC, 0x9FDF38, 0x9FD9B4
 
 
@@ -95,9 +104,13 @@ class Machine(indexcheck.Machine):
         hooks = {"files": {EXIT: 0, SIZE_OF: 4, FIND: 8}, "crash": {TIME: 0, LOCALTIME: 0, ASCTIME: 0},
                  "texts": {BY_KEY: 8},
                  "script": {FIND: 8, STREAM_OPENED: 8, STREAM_ENDED: 0, STREAM_READ: 8},
-                 "tiles": {CANDIDATES: 16, TELL: 16, OBJECTS: 8, OBJECTS_THEN: 8}}.get(kind, {})
+                 "tiles": {CANDIDATES: 16, TELL: 16, OBJECTS: 8, OBJECTS_THEN: 8},
+                 "video": {FILE_MADE: 0, FILE_OPENED: 8, FILE_ENDED: 0, LINE_READ: 12, CHILD: 4, CLOSED: 0,
+                           MOVED: 8, LABEL: 0, LABEL_MADE: 24, WORDS_SET: 8, MEASURED: 20, SCANNED: 0}}.get(kind, {})
         self.words = ""
         self.image, self.at = b"", 0
+        self.children: dict[int, int] = {}      # a window's controls by their numbers
+        self.each = 7                   # a letter's width
         self.there = 1.0                # how many of the ground's corners have tiles
         self.pops = hooks
         for at in hooks:
@@ -146,6 +159,54 @@ class Machine(indexcheck.Machine):
                     self._return(b, 8)
                 else:
                     self._return(0, 8)
+            elif at in (FILE_MADE, LABEL):
+                self._return(uc.reg_read(self.x.UC_X86_REG_ECX), 0)
+            elif at == FILE_OPENED:
+                self.at = 0
+                self.set(uc.reg_read(self.x.UC_X86_REG_ECX) + 4, 1, 0)
+                self.trace.append(("open", self.text(a), b))
+                self._return(1, 8)
+            elif at == FILE_ENDED:
+                self.trace.append("closed")
+                self._return(0, 0)
+            elif at == LINE_READ:
+                this = uc.reg_read(self.x.UC_X86_REG_ECX)
+                lines = self.words.split("\n")
+                if self.at < len(lines):
+                    uc.mem_write(a, lines[self.at].encode("utf-16-le") + b"\0\0")
+                self.at += 1
+                self.set(this + 8, int(self.at >= len(lines)) if self.at <= len(lines) else 1)
+                if self.at >= len(lines):
+                    self.set(this + 8, 1)
+                self._return(this, 12)
+            elif at == SCANNED:
+                raw = bytes(uc.mem_read(a, 80)).decode("utf-16-le", "replace").split("\0")[0]
+                number = re.match(r"\s*(\d*\.?\d+)", raw)
+                if number:
+                    uc.mem_write(self._args(3)[2], struct.pack("<f", float(number[1])))
+                self._return(1 if number else 0 if raw.strip() else M32, 0)
+            elif at == CHILD:
+                self._return(self.children.get(a, 0), 4)
+            elif at == CLOSED:
+                self.trace.append(("closed", self.named_child(uc.reg_read(self.x.UC_X86_REG_ECX))))
+                self._return(0, 0)
+            elif at == MOVED:
+                self.trace.append(("moved", self.named_child(uc.reg_read(self.x.UC_X86_REG_ECX)), a, b))
+                self._return(0, 8)
+            elif at == LABEL_MADE:
+                got = self._args(6)
+                self.trace.append(("label", got[1], struct.unpack("<4i", uc.mem_read(got[2], 16)), got[4], got[5]))
+                self._return(1, 24)
+            elif at == WORDS_SET:
+                held = self.dword(b)
+                self.trace.append(("words", a, bytes(uc.mem_read(held + 12, 2 * self.dword(held + 8)))))
+                self._return(0, 8)
+            elif at == MEASURED:
+                size = 0
+                while uc.mem_read(a + 2 * size, 2) != b"\0\0":
+                    size += 1
+                self._return(size * self.each, 20)
+                uc.reg_write(self.x.UC_X86_REG_EDX, 14)
             elif at == CANDIDATES:
                 corners, second, out, way = self._args(4)
                 kinds = tuple(self.uc.mem_read(corners + 4 * i, 1)[0] for i in range(4))
@@ -497,6 +558,49 @@ class Machine(indexcheck.Machine):
             kept()
         return out
 
+    def named_child(self, at: int) -> int:
+        return next((k for k, v in self.children.items() if v == at), -1)
+
+    def video(self, r: random.Random) -> object:
+        """A file with several films' texts, read for one, and each of them shown."""
+        words = "we the base attack enemies in formidable commander of ore".split()
+        names = [r.choice(("One", "Two", "Three", "FOUR")) for _ in range(r.randint(1, 4))]
+        lines = []
+        for name in names:
+            lines += [r.choice(("", "// more", "  ")), f"cutscene {name}", r.choice(("{", " {", "\t{ ", "x"))]
+            for _ in range(r.randint(0, 5)):
+                said = " ".join(r.choice(words) for _ in range(r.randint(1, 30)))
+                lines.append(r.choice((f' text {r.random():.4f} "{said}"',) * 6 + (f"PosY {r.random():.3f}", "PosY", "text",
+                                       "", "//x", f'text {r.random():.3f} {said}', f'text 0.5 "{said}')))
+            lines.append(r.choice(("}", "}", "}", "")))
+        self.words = "\n".join(lines)
+        out: list[object] = [self.run("FUN_0067a810", 0, self.held(r.choice(names + ["Five"])))]
+        count = self.dword(SUBTITLES + 8)
+        texts = []
+        for i in range(count):
+            held, at, down = struct.unpack("<Iff", self.uc.mem_read(self.dword(SUBTITLES + 4) + 12 * i, 12))
+            texts.append((bytes(self.uc.mem_read(held + 12, 2 * self.dword(held + 8))), at, down))
+        out.append(texts)
+        state = self.given(0, 1000, 0, self.given(0), 1)
+        entry = self.given(0, 0, 0, state)
+        look = self.given(0, 0, 0, 0, 0, self.given(entry), 1, 0)
+        self.set(LOOKS, self.given(*[look] * 60))
+        self.set(FONTS, self.given(0x1234))
+        table = self.given(*[CLOSED if i == 44 else CHILD if i == 47 else 0 for i in range(60)])
+        window = self.given(table, *[0] * 40)
+        left, top = r.randint(0, 300), r.randint(0, 200)
+        for number in (0x488, *(n for n in range(0x2429, 0x2433) if r.random() < 0.4)):
+            self.children[number] = self.given(table, *[0] * 7, left, top, left + r.choice((256, 384)),
+                                               top + r.choice((192, 288)), *[0] * 30)
+        self.each = r.choice((3, 5, 7))
+        for index in (M32, *range(min(count, 5))):
+            try:
+                self.run("FUN_0067b780", 0, window, index)
+            except Stuck:               # a text without a letter: both divide by its 0 lines
+                out.append("divided")
+                self.error = None
+        return out
+
     def cell(self, r: random.Random) -> object:
         """A point among four corners, sometimes on them, seen from either side."""
         def bits(*values: float) -> tuple[int, ...]:
@@ -607,7 +711,7 @@ class Machine(indexcheck.Machine):
 
 
 ONE = {"coded": Machine.coded, "said": Machine.said, "files": Machine.files_there, "crash": Machine.crash,
-       "texts": Machine.texts, "script": Machine.script, "tiles": Machine.tiles, "sse": Machine.sse, "cell": Machine.cell}
+       "texts": Machine.texts, "script": Machine.script, "tiles": Machine.tiles, "sse": Machine.sse, "cell": Machine.cell, "video": Machine.video}
 
 
 def as_near(a: object, b: object) -> bool:

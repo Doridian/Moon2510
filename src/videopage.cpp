@@ -430,6 +430,9 @@ extern "C" void __stdcall FUN_0067b780(Class_0073b1bc *window, int index)
                              DAT_00a3d2ec[2]->found_font_first(0), -1, 0);
     int width = place.right - place.left;
     int lines = (int)ceil((double)size.cx / width);
+    // (the original goes on past the ten there's room for)
+    if (lines > LINES)
+        lines = LINES;
     int starts[LINES + 1];
     starts[0] = 0;
     int each = said->field_0.field_0->field_8 / (unsigned)lines;
@@ -449,7 +452,7 @@ extern "C" void __stdcall FUN_0067b780(Class_0073b1bc *window, int index)
                 for (end--; end > starts[i - 1] && said->field_0.own_char(end) != ' '; end--)
                     ;
             starts[i] = end + 1;
-            if (i == lines && (int)said->field_0.field_0->field_8 != end + 1)
+            if (i == lines && lines < LINES && (int)said->field_0.field_0->field_8 != end + 1)
                 lines++;
         } else {
             starts[i] = said->field_0.field_0->field_8;

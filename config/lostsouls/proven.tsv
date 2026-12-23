@@ -79,6 +79,7 @@
 00590710	FUN_0058d690	read by mvunit	whole, beside the original
 00591670	Class_0073ab90::FUN_0058e530	equivcheck, 759 runs	90% of the blocks
 005c9be0	FUN_005be4d0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+005c9c30	FUN_005be520	hand-check	cell: 28 of 28 blocks, 200 runs of 40 points the same
 005fbb10	FUN_005f0a20	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 005fbbf0	FUN_005f0b00	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 005fc3b0	FUN_005f12e0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
@@ -129,6 +130,8 @@
 00625330	FUN_0061a960	read by mvui	whole, beside the original
 006254b0	Type_0061a5b0::FUN_0061aaf0	read by mvui	whole, beside the original
 006259e0	Class_0073ae50::FUN_0061b020	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+00627ca0	FUN_0061d2e0	hand-check	sse: 99 of 106 blocks, 1500 runs the same to 1 in 1000
+0062c690	FUN_00621cd0	hand-check	sse: 102 of 105 blocks, 1500 runs the same to 1 in 1000
 0062f0f0	FUN_00624590	frames-check	125 frames of seven scenes, every call and pixel the same; called in campaign, tutorial
 00630980	LS_00630980	read by mvunit	whole, beside the original
 0063b790	Class_0073bd58::FUN_0062e5b0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
@@ -149,6 +152,8 @@
 00678e70	FUN_00665ed0	read by mvunit	whole, beside the original
 006845d0	FUN_0066ef40	read by wr4	whole, beside the original
 006875f0	FUN_00672580	read by wr4	whole, beside the original
+0068e370	FUN_0067a810	hand-check	video: 72 of 83 blocks, 600 runs the same
+0068f220	FUN_0067b780	hand-check	video: 73 of 85 blocks, 600 runs the same
 006aec40	FUN_00697de0	queue-check	7 of 23 blocks, 300 games of 2 to 4 machines the same; no real network game played
 006aee30	FUN_00697fd0	queue-check	50 of 53 blocks, 300 games of 2 to 4 machines the same; no real network game played
 006af190	FUN_00698330	queue-check	9 of 11 blocks, 300 games of 2 to 4 machines the same; no real network game played
