@@ -315,10 +315,10 @@
 00451060	[ecx+84]	0,0,1	the ticks to the next
 00451060	[ecx+88]	0,0,1	the ticks to the next shot
 004529e0	004504d0>out arg1	0,1,2,3	which way it looks: a virtual call it hands it on to writes it
-004652f0	00715f20>ecx	900000	a wide text's buffer, over statics
 004652f0	00717810>out arg0	900000	a part of a text
 004652f0	007178c0>out arg0	900000	a part of a text
 004652f0	run	00717dd0	the text made wide: the original reads it back from where it was told to, ours from what it returns, the same place
+004652f0	00715f20>out arg0	900000	a wide text made, over statics: it goes in where it's told to, ecx isn't read
 00467b20	0070f610>arg0	0	the name it makes: always written, let go of after
 00467b20	0070c020>arg0+0	500000,500000,1,2,0	what's read: the version, or how many
 00467b20	[00788b0c]	0,1	
@@ -1918,8 +1918,6 @@
 00647850	[0098070c]	0,1	
 00647850	[00980710]	0,1	
 00647850	[00980714]	0,1	
-00647850	[[[00a60144]+0]+52060]	10	the font's height
-00647850	[[[00a60144]+4]+52060]	c	
 00647850	[arg1+0]	10	
 00647850	[arg1+4]	10	its place
 00647850	[arg1+8]	60	
@@ -1928,6 +1926,10 @@
 00647850	[arg2+2c]	80,200	
 00647850	arg0	1,2,3,0,401,402,403,80000001,80000002,80000003,18000002,10020003,31,32,33	the kinds and the style
 00647850	arg4	0,980500	a look, made up
+00647850	[00a60144]	980800	the fonts
+00647850	[00980800]	900000	one made up, over statics
+00647850	[00980804]	900000	
+00647850	[00952060]	10,c	its height
 0064b740	arg0	1,1,0	the host's
 0064b740	00706b20()	1,1,1,0	the stream closed
 0064b740	006ad890()	1,1,0	and sent
