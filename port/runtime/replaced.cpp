@@ -40,6 +40,8 @@ int FUN_005c2570() { return 0; }                // and the window back
 // --- the other renderers -------------------------------------------------------------
 // Direct3D's and Glide's find no device: OpenGL's is the only one
 
+int FUN_005c21a0(int, int, int, int) { return 1; }  // the screen's mode set: the window's
+                                                // (1: it is)
 int FUN_005c14b0() { return 0; }                // Direct3D started,
 void FUN_005c1bf0() {}                          // its devices found,
 void FUN_005c1540() {}                          // its objects let go of

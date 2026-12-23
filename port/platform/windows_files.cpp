@@ -3,7 +3,10 @@
 #include "files.h"
 #include "settings.h"
 #include <algorithm>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 using namespace platform;
 
@@ -126,6 +129,50 @@ BOOL FlushFileBuffers(HANDLE handle)
 }
 
 BOOL DeleteFileA(LPCSTR path) { return delete_file(path); }
+
+// The directory for passing files, with a separator after it
+DWORD GetTempPathA(DWORD size, LPSTR directory)
+{
+    const char *set = getenv("TMPDIR");
+    std::string path = set && *set ? set : "/tmp";
+    if (path.back() != '/')
+        path += '/';
+    if (path.size() >= size)
+        return (DWORD)path.size() + 1;
+    strcpy(directory, path.c_str());
+    return (DWORD)path.size();
+}
+
+// A name nobody has, its file made, when no number is given
+UINT GetTempFileNameA(LPCSTR directory, LPCSTR prefix, UINT number, LPSTR path)
+{
+    static unsigned next = (unsigned)time(0);
+    std::string before = directory;
+    if (!before.empty() && before.back() != '/' && before.back() != '\\')
+        before += '/';
+    before += std::string(prefix).substr(0, 3);
+    for (int tries = 0; tries < 0x10000; tries++) {
+        UINT used = number ? number & 0xffff : next++ & 0xffff;
+        char name[16];
+        sprintf(name, "%x.tmp", used);
+        std::string whole = before + name;
+        if (whole.size() >= MAX_PATH)
+            return 0;
+        FileInfo there;
+        if (!number) {
+            if (!used || file_info(whole.c_str(), &there))
+                continue;
+            HANDLE made = CreateFileA(whole.c_str(), GENERIC_WRITE, 0, 0, CREATE_ALWAYS, 0, 0);
+            if (made == INVALID_HANDLE_VALUE)
+                return 0;
+            CloseHandle(made);
+        }
+        strcpy(path, whole.c_str());
+        return used;
+    }
+    return 0;
+}
+
 BOOL CreateDirectoryA(LPCSTR path, void *) { return make_directory(path); }
 BOOL RemoveDirectoryA(LPCSTR path) { return remove_directory(path); }
 

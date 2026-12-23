@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types platform-check equivcheck equivcheck-test tellcheck register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types port-replay platform-check equivcheck equivcheck-test tellcheck blocks blocks-check register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test
 
 all: check
 
@@ -174,6 +174,12 @@ port-missing:
 port:
 	$(PY) tools/port.py link
 
+# the replay's games by the native build, against the original's traces (make replay-check leaves
+# them; or ORIGINAL=DIR; GAME=skirmish,lc; SHOT=PNG): docs/PORT.md, "The replay"
+port-replay:
+	$(PY) tools/port.py link --window x11 --harness --again
+	$(PY) tools/port_replay.py $(if $(GAME),--game $(GAME)) $(if $(ORIGINAL),--original $(ORIGINAL)) $(if $(SHOT),--shot $(SHOT))
+
 # the vtables' slots as declared against the functions there; and names declared differently in two files
 port-slots:
 	$(PY) tools/port.py slots
@@ -202,6 +208,14 @@ equivcheck: $(HOOK)
 # (docs/HOOK.md, "What the instructions tell"); FN=NAME|ADDRESS, ALL=1: the weak kinds too
 tellcheck: hook-objects
 	$(PY) tools/tellcheck.py $(FN) $(if $(ALL),--all)
+
+# the blocks no run of equivcheck reached, ours beside the original's, and those read so far (tools/blocks.py,
+# docs/HOOK.md, "Reading what no run reached"); FN=NAME|ADDRESS, ALL=1: long stretches of equal lines too
+blocks: hook-objects
+	$(PY) tools/blocks.py show $(FN) $(if $(ALL),--all)
+
+blocks-check:
+	$(PY) tools/blocks.py check
 
 # and which fields, bits, bounds and variables only one side has (tools/constcheck.py); FN, ALL=1 as above
 consts-check: hook-objects
