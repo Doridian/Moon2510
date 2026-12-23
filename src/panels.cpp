@@ -837,9 +837,14 @@ extern "C" int __stdcall FUN_00654da0(Class_0073b1bc *window, unsigned message, 
                     return 1;
                 }
             } else if (id >= 0x101 && id <= 0x106) {
-                Campaigns found(lines, id - 0x101);
-                if (!found.names.field_8) {
-                    say_locked();
+                int none;
+                {
+                    Campaigns found(lines, id - 0x101);
+                    none = !found.names.field_8;
+                    if (none)
+                        say_locked();
+                }
+                if (none) {
                     LEAVE();
                     return 1;
                 }
