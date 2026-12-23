@@ -9,6 +9,7 @@ import os
 import re
 import struct
 import sys
+import types
 import tempfile
 from collections.abc import Generator
 from pathlib import Path
@@ -354,6 +355,35 @@ def import_leaves(value: int) -> str:
         equivcheck.load_hints = real
 
 
+def at_least(jump: bytes) -> str:
+    """The verdict on int f(int x) { if (x < 5) x = 5; g(&x); h(&x); }, ours
+    storing where they're equal too, or not."""
+    # mov eax, [ebp+8]; cmp eax, 5; jcc +7; mov [ebp+8], 5; lea eax, [ebp+8]; push eax; g; pop ecx; and again
+    front = FRAME + b"\x8B\x45\x08\x83\xF8\x05"
+    rest: list[bytes | int] = [b"\x8D\x45\x08\x50", SOMETIMES, b"\x59\x8D\x45\x08\x50", AGAIN, b"\x59" + ZERO + UNFRAME]
+    store = b"\x07\xC7\x45\x08" + d(5)
+    return verdict([front + b"\x7F" + store, *rest], [front + jump + store, *rest])[0]
+
+
+def exits(shared: bool) -> dict[tuple[int, int], int]:
+    """Two functions of ours that atexit gets, paired with the original's by
+    the static each clears; shared: both of ours clear the same one."""
+    # and dword [a static], 0; ret
+    clears = [bytes.fromhex("8325") + d(a) + b"\0" + RET for a in (COUNT, OBJECT)]
+    made, exe = MadeUp(RET), MadeUpExe(RET)
+    at = [TEXT + 0x800, TEXT + 0x810]
+    for a, code in zip(at, clears):
+        exe.mem[a - TEXT:a - TEXT + len(code)] = code
+    made.exe = exe
+    made.image.starts |= set(at)
+    made.inside = lambda f: lambda a: f <= a < f + 8  # type: ignore
+    ours = types.SimpleNamespace(sections={4: OURS[0], 5: OURS[0] + 0x10}, text=[(OURS[0], OURS[0] + 8), (OURS[0] + 0x10, OURS[0] + 0x18)],
+                                 own=[(OURS[0] + 2, (1, 0), 0), (OURS[0] + 0x12, (1, 0 if shared else 4), 0)])
+    case = types.SimpleNamespace(orig=made, ours=ours)
+    return equivcheck.Case._by_what_they_touch(case, {(4, 0), (5, 0)}, {*at, TEXT + 0x900},  # type: ignore
+                                               {(1, 0): OBJECT, (1, 4): COUNT})
+
+
 def by_value(tables: list[tuple[int, int]]) -> str:
     """The verdict on struct s = method(...), a virtual one that gives back
     the pointer it's given: read through it, or where it points."""
@@ -515,6 +545,9 @@ def main() -> int:
              leftover([(METHODS, 6)]) == "agrees, but; disagrees"),
             ("a function's call to itself", (recursive(7), recursive(8)) == ("agrees", "disagrees")),
             ("what an import leaves, by its name", (import_leaves(7), import_leaves(8)) == ("disagrees", "agrees")),
+            ("what atexit gets is paired by the statics it clears",
+             (exits(False), exits(True)) == ({(4, 0): TEXT + 0x810, (5, 0): TEXT + 0x800}, {})),
+            ("a parameter that's read and passed on isn't an output, stored to or not", at_least(b"\x7D") == "agrees"),
             ("a call that only ours has, where no run comes", never() == "agrees, but"),       # xor eax, eax; jnz
             ("one that both have there", never(both=True) == "agrees, part"),
             ("a callee that there's no time to read isn't known whole", in_time(30.0) and not in_time(-1000.0)),
