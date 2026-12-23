@@ -38,6 +38,17 @@ extern "C" void __stdcall FUN_00401000(void *elements, unsigned size, int count,
 extern "C" void __stdcall FUN_00404870(void *elements, unsigned size, int count,
                                        void (Type_005247f0::*unmake)());
 
+// The second, from the last down
+extern "C" void __stdcall FUN_00404870(void *elements, unsigned size, int count,
+                                       void (Type_005247f0::*unmake)())
+{
+    BYTE *element = (BYTE *)elements + size * count;
+    while (--count >= 0) {
+        element -= size;
+        (((Type_005247f0 *)element)->*unmake)();
+    }
+}
+
 void Type_005247f0::FUN_005247f0()
 {
     if (field_0)

@@ -1538,19 +1538,6 @@ extern "C" void __stdcall FUN_00658c30(Class_0073a940 *level)
     }
 }
 
-// Type_006fe590's assign, for a text of a length known
-static __forceinline void assign_text(Type_006fe590 &to, const char *text, unsigned length)
-{
-    if (!to.field_0)
-        to.FUN_006fe590(length);
-    else if (to.field_0->field_0 > 1 || to.field_0->field_4 < length)
-        to.FUN_006fe660(to.field_0->field_8 + length);
-    Type_006fe590::Buffer *buffer = to.field_0;
-    memcpy(buffer->field_c, text, length);
-    buffer->field_8 = length;
-    buffer->field_c[length] = 0;
-}
-
 static __forceinline void drop_view(Class_0073c828 *&view)
 {
     if (view)
@@ -2040,13 +2027,19 @@ extern "C" int FUN_00651d20()
     int wide = inside.top - DAT_00a3d2ec[35]->field_8 - inside.bottom + DAT_00a3d238;
     int tall = first_font(DAT_00a3d2ec[2])->line();
     rect.bottom -= 5;
-    if ((DAT_00752078.bits & 3) == 1 && DAT_00752078.bits & 0x40 && !(DAT_00752078.bits & 4))
-        rect.bottom = min(DAT_00a3d250->FUN_00629fb0().top, DAT_00a3d25c->FUN_00629fb0().top) - 5;
+    if ((DAT_00752078.bits & 3) == 1 && DAT_00752078.bits & 0x40 && !(DAT_00752078.bits & 4)) {
+        const RECT &first = DAT_00a3d25c->FUN_00629fb0();
+        rect.bottom = (DAT_00a3d250->FUN_00629fb0().top > first.top ? DAT_00a3d25c->FUN_00629fb0().top
+                       : DAT_00a3d250->FUN_00629fb0().top) - 5;
+    }
     rect.top = rect.bottom - tall;
     rect.right = wide * 2 / 3 - 5 + rect.left;
     rect.left += 5;
-    if ((DAT_00752078.bits & 3) == 2 && DAT_00752078.bits & 0x40 && DAT_00752078.bits & 4)
-        rect.left = max(DAT_00a3d25c->FUN_00629fb0().right, DAT_00a3d250->FUN_00629fb0().right) + 5;
+    if ((DAT_00752078.bits & 3) == 2 && DAT_00752078.bits & 0x40 && DAT_00752078.bits & 4) {
+        const RECT &first = DAT_00a3d25c->FUN_00629fb0();
+        rect.left = (DAT_00a3d250->FUN_00629fb0().right > first.right ? DAT_00a3d250->FUN_00629fb0().right
+                     : DAT_00a3d25c->FUN_00629fb0().right) + 5;
+    }
     if (DAT_00a3d224)
         messages = DAT_00a3d224->field_20;
     // Off the messages
