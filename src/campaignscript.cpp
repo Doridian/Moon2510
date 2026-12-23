@@ -404,3 +404,27 @@ extern "C" void __stdcall FUN_00571f70(int level, int index, int number)
         script->FUN_006cef40();
     path.release();
 }
+
+// --- the table made as the program starts, and destroyed as it ends --------------
+
+extern "C" BYTE DAT_009d0904;           // bit 0 once it's destroyed
+
+extern "C" void __cdecl FUN_00570a50()
+{
+    if (!(DAT_009d0904 & 1)) {
+        DAT_009d0904 |= 1;
+        set_vftable(&DAT_009d0918, &Class_0073aa4c::vftable);
+        if (DAT_009d0918.field_4) {
+            destruct_elements(DAT_009d0918.field_4, DAT_009d0918.field_8);
+            FUN_0071e2bc(DAT_009d0918.field_4);
+            DAT_009d0918.field_4 = 0;
+        }
+        set_vftable(&DAT_009d0918, &Class_0072b394::vftable);
+    }
+}
+
+extern "C" void __cdecl FUN_00570a20()
+{
+    construct_array((Class_0073aa3c *)&DAT_009d0918);
+    atexit(FUN_00570a50);
+}

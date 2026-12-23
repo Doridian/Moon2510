@@ -970,3 +970,33 @@ Class_00732d58 *Class_00732d58::FUN_004bcf60(unsigned flags)
         FUN_0071e2bc(this);
     return this;
 }
+
+// The deleting destructors, a group's and its entries', one or a whole array
+Class_00730f78 *Class_00730f78::FUN_0047aea0(unsigned flags)
+{
+    set_vftable(this, &vftable);
+    if (field_10)
+        field_10->FUN_0047afe0(3);
+    set_vftable(this, &Class_0072b394::vftable);
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
+
+Class_00738318 *Class_00738318::FUN_0047afe0(unsigned flags)
+{
+    if (flags & 2) {
+        int *start = (int *)this - 1;
+        int count = *start;
+        Class_00738318 *entry = this + count;
+        while (--count >= 0)
+            (--entry)->FUN_005501a0();
+        if (flags & 1)
+            FUN_0071e2bc(start);
+        return (Class_00738318 *)start;
+    }
+    FUN_005501a0();
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
