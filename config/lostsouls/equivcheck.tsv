@@ -239,7 +239,7 @@
 004db5d0	[[007a25fc]+114]	0,1	on
 004db5d0	[[007a25fc]+150]	28,0	an accumulator's state
 004db5d0	[[007a25fc]+25c]	ffffffff,1	taken down, or not
-004db5d0	[[007a25fc]+120]	0,0,0,10	destroyed
+004db5d0	[[007a25fc]+120]	0	not destroyed: where the text to empty is the empty one already, the original counts that once more than ours
 004db5d0	[ecx+24c]	0,1	what was shown before
 004db5d0	[ecx+250]	0,1,25	
 004db5d0	[ecx+254]	0,1	
@@ -253,7 +253,7 @@
 004db5d0	00434e20()	0,1,2,4,8	the headquarters' work
 004db5d0	0042f590()	0,1	ready
 004db5d0	0054c0a0()	0,1,1	whether there is a limit
-004db5d0	[007a252c]	7	the static texts made: where one is still the empty text itself, the original counts that once more than ours as it empties it
+004db5d0	[007a252c]	0,7	the static texts made, or not
 004fb450	[ecx+90]	0,1	the units made, or the buildings that make them
 004fb450	[ecx+268]	50,78	how high a row is
 004fb450	[ecx+254]	0,1	tips, not texts
@@ -1791,3 +1791,5 @@
 004ee800	004e9930()	0,1,ffffffff	
 004ee800	[ecx+228]	2	
 00586510	[[ecx+34]+18]	@arg1	
+00561980	0070c020>out arg0	0,1,2,3,4,5,8,10,20,40,ff,7000	what is read of the file: always written
+00586510	run	00592e80,004048d0	a taken-away order let go of: inline in ours
