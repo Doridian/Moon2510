@@ -94,7 +94,7 @@
 00664740	[[00a5e434]+6c]	0,0,1000000	sliding
 00664740	[00771050]	0,10,20,30,40,50,60,70,10050,10010,20030,20020,20070,10070,30070,40000070	the panels' bits
 00664740	[00a60120]	@[00a5e42c],@[00a5e438],@[00a5e434]	the window that has the mouse
-00669400	[00763cf8]	0,1,2,3,3,4	the game's kind: below 4 there are views
+00669400	[00763cf8]	0,1,2,3	the game's kind: below 4 there are views
 00669400	arg0	@[00788c20],@[00788c20],@[00788c24]	one of the levels
 00669400	[00a5e408]	0,0	no view yet
 00555040	LoadStringA()	5,c,0	the length of a string resource, what LoadStringA gives
@@ -151,3 +151,11 @@
 005555b0	arg2	0,1,2,3,ffffffff	the kind
 005555b0	0070f390()	0,1	whether there is such a file
 005555b0	[[00717cd0().out0+0]+8]	4,4,0	
+00650270	00562ff0>arg1+2c	1,5,9,d,0	a starting point: whether it's set, and its race
+00650270	00562ff0>arg1+34	1,5,9,d,0	a starting point: whether it's set, and its race
+00650270	00562ff0>arg1+3c	1,5,9,d,0	a starting point: whether it's set, and its race
+00650270	00562ff0>arg1+44	1,5,9,d,0	a starting point: whether it's set, and its race
+00650270	00562ff0>arg1+4c	1,5,9,d,0	a starting point: whether it's set, and its race
+00650270	00562ff0>arg1+9c	1,5,9,d,0	a starting point: whether it's set, and its race
+0066f400	[arg0+4]	1	a stream open for reading
+0066f400	[arg0+8]	0	and good
