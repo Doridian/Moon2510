@@ -841,14 +841,19 @@ extern "C" int __stdcall FUN_0056bdb0(int *x, int *y, int *last_x, int *last_y, 
     return at;
 }
 
+// The camera of the view shown now
+static __forceinline Class_0073c824 *shown_camera()
+{
+    return view_by_index(DAT_009dc90c)->field_20[view_by_index(DAT_009dc90c)->field_1c];
+}
+
 // The right button released on it: the camera goes there
 extern "C" int __stdcall FUN_0056c000(int x, int y, int)
 {
     int last_x, last_y;
     if (FUN_0056bf40(&x, &y, &last_x, &last_y) && !(DAT_00752078.bits & 0x1000000)) {
-        Class_0073c824 *camera = view_by_index(DAT_009dc90c)->field_20[view_by_index(DAT_009dc90c)->field_1c];
-        camera->FUN_0065aff0(DAT_009d08c4);
-        camera->FUN_0065b060((last_x + x) / 2, (last_y + y) / 2, 1);
+        shown_camera()->FUN_0065aff0(DAT_009d08c4);
+        shown_camera()->FUN_0065b060((last_x + x) / 2, (last_y + y) / 2, 1);
     }
     return 1;
 }
