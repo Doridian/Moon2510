@@ -42,7 +42,8 @@ struct Type_00417cb0 {
     BYTE unknown_80[0xac - 0x80];
     int field_ac;                       // the id of what one it carries stands on, or -1
                                         // (0x41df00)
-    BYTE unknown_b0[0xb8 - 0xb0];
+    int field_b0;                       // the look of the tunnel dug under it, or -1
+    BYTE unknown_b4[0xb8 - 0xb4];
     int field_b8;                       // 0x42f840's, for 0x10
     BYTE unknown_bc[0xc0 - 0xbc];
     int field_c0;                       // and for the rest
@@ -578,6 +579,7 @@ public:
     int FUN_0042a640(int x, int y, int layer);
     void FUN_0041aef0(int a, int b);
     void FUN_00420860(int a);           // slot 16: taken off the map
+    int FUN_00418310(int x, int y, int layer, int direction, int flags);   // slot 13: put at a tile
     int FUN_00424100(Class_0072dd94 *command);     // slot 377: a command given it
     __forceinline void forget(Class_0072c744 *other);   // of those it's joined to (+0x270)
     void FUN_00419e80(int what, int x, int y, int layer, int direction);     // slot 357: on its
