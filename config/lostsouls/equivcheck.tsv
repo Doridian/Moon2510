@@ -1942,3 +1942,13 @@
 00561980	0070c020>out arg0	0,1,2,3,4,5,8,10,20,40,ff,7000	what is read of the file: always written
 004db5d0	[[007a25fc]+120]	0	not destroyed: where the text to empty is the empty one already, the original counts that once more than ours
 00586510	run	00592e80,004048d0	a taken-away order let go of: inline in ours
+00561980	[ecx+8]	0,1	a small map
+00561980	[ecx+c]	0,1	
+00561980	[ecx+10]	4,5,8	
+00561980	[ecx+14]	4,5,8	
+00561980	0046a6e0()	0,1	
+00561980	00415f20>[007aafd4]	1,1,2	the links read
+00561980	[007aafd4]	0,0,1	
+00561980	005492c0>out arg3	0,900300,900300	what stands there: a building
+00561980	[00900300]	900400	its vtable
+00561980	[[00900300]+0]()	10101,10101,101	
