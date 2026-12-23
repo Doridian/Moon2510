@@ -446,7 +446,7 @@ run beside the first game.
 ```
 MOON_GAME=lostsouls make hook                       # build/lostsouls/hook/, the hook DLL
 MOON_GAME=lostsouls tools/run.py start --hook       # shot, key, move, click, stop as ever
-MOON_GAME=lostsouls make replay-check               # eight games, each played twice, tick for tick
+MOON_GAME=lostsouls make replay-check               # nine games, each played twice, tick for tick
 MOON_GAME=lostsouls tools/replay.py check --window  # the same, drawn by the graphics card
 ```
 
@@ -529,7 +529,7 @@ A listed function of ours calls the probe that its original has on a call
 and the other way round, and each its own as a control: all agree for `save` and
 `savelc`, but for one random generator that no save holds.
 
-### The eight games
+### The nine games
 
 `skirmish`, `lc`, `tutorial`, `save` and `savelc`, with orders in
 `config/lostsouls/replay/`. The skirmish is on the menu's first map with its
@@ -545,7 +545,7 @@ fixes), the five agree in every tick, also after the loads, and the saves
 differ as two runs of the original's do. The games call 2,602 of the 6,848;
 the others have only been run by equivcheck, or match.
 
-Three more are played by input, frame by frame (docs/HOOK.md, "Input"):
+Four more are played by input, frame by frame (docs/HOOK.md, "Input"):
 
 - `ui`: the skirmish through its interface (above).
 - `ui2`: the console, a defeat, the menus after it, a campaign's start.
@@ -557,6 +557,14 @@ Three more are played by input, frame by frame (docs/HOOK.md, "Input"):
   `NewOne x, y, angle CHASSIS # WEAPON@SMALL_ONE` makes a unit for the player
   whose turn it is (`SwitchToPlayer`), without ammunition until `IDKFA` fills
   up what's selected.
+
+- `battle2`: what `battle` leaves out: the transporters that carry a vehicle, a
+  builder's bridge, artefacts, artillery, earthquakes, capture, and a save
+  loaded again.
+
+`battle` (5,000 ticks) and `battle2` (3,900) agree with the original's in every
+tick with 7,687 functions ours. The nine games call 4,180 of the 7,687
+between them.
 
 **A function's address.** 0x547f50 (`FUN_00547ba0`) and 0x548120 give the
 function that says how high the ground is, and 0x548020 and 0x548200 compare

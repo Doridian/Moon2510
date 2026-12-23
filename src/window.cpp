@@ -31,14 +31,15 @@ extern "C" void (__cdecl *DAT_00a66eac)();      // called as the window is made 
 extern "C" void (__cdecl *DAT_00a66eb0)();      // and as it no longer is
 
 extern "C" void __stdcall FUN_0066ea40(int active);
-extern "C" void __stdcall FUN_00681360(int sound, int done, int first);
-extern "C" void __stdcall FUN_006816e0(int sound, int value, int done);
+extern "C" void __stdcall FUN_00681360(int request, int done, int first);
+extern "C" void __stdcall FUN_006816e0(int socket, int event, int done);
 
 
-// The messages that the sounds' threads send the window
-const UINT WM_SOUND_1 = WM_USER + 1;
-const UINT WM_SOUND_2 = WM_USER + 2;
-const UINT WM_SOUND_3 = WM_USER + 3;
+// What Winsock tells the window (docs/PLATFORM.md): a host's address found,
+// for one of two askers, and what a socket is ready for
+const UINT WM_HOST_FIRST = WM_USER + 1;
+const UINT WM_HOST_SECOND = WM_USER + 2;
+const UINT WM_SOCKET = WM_USER + 3;
 
 LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM a, LPARAM b)
 {
@@ -88,11 +89,11 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM a, LPARAM b)
     case WM_DEVICECHANGE:
         DAT_00759f58.FUN_00488420(a, b);
         break;
-    case WM_SOUND_1:
-    case WM_SOUND_2:
-        FUN_00681360(a, HIWORD(b) == 0, message == WM_SOUND_1);
+    case WM_HOST_FIRST:
+    case WM_HOST_SECOND:
+        FUN_00681360(a, HIWORD(b) == 0, message == WM_HOST_FIRST);
         break;
-    case WM_SOUND_3:
+    case WM_SOCKET:
         FUN_006816e0(a, b, HIWORD(b) == 0);
         break;
     }
