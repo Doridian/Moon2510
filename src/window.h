@@ -647,6 +647,8 @@ public:
     int LS_0066c280(class Class_0073b8b0 *list, int entry);     // a candidate chosen, if this is
                                         // their list
     int LS_0066cd50();                  // put beside the caret
+    int LS_0066ce30(int key, BYTE keys);    // a key pressed, told again if the method has no use
+                                        // for it: 0 if no method is open
 
     int field_4;                        // the references to it
     class Class_0073b8b0 *field_8;      // the candidates' list
@@ -658,6 +660,9 @@ public:
     BYTE field_20;
     BYTE unknown_21[3];
 };
+extern "C" int LSDAT_00a60054;          // an input method is open
+extern "C" LSClass_0075a268 *LSDAT_00a60058;    // the one that has the control with the focus
+__forceinline LSClass_0075a268 *open_method() { return LSDAT_00a60054 ? LSDAT_00a60058 : 0; }
 extern "C" LSClass_0075a268 *__stdcall LS_0066c0f0(class Class_0073b1bc *window);   // made for one
 extern "C" Class_0073c8d0 *__stdcall LS_0066c120(Class_0073c8d0 *control);  // the control with
                                         // the focus told: the one before
