@@ -84,7 +84,7 @@ void Class_0072c744::FUN_004180b0()
     else if (field_fc == 0x19)
         field_f4 = &Class_0072c744::FUN_004274d0;
     else if (field_fc == 0x1a)
-        field_f4 = &Class_0072c744::LS_00427f80;
+        field_f4 = &Class_0072c744::FUN_00427d80;
     else if (field_fc == 0x1b)
         field_f4 = &Class_0072c744::FUN_004280d0;
     else if (field_fc == 0x1c)
@@ -1204,7 +1204,7 @@ int Class_0072c744::FUN_0042b470()
     return 1;
 }
 
-int Class_0072c744::LS_00427f80()
+int Class_0072c744::FUN_00427d80()
 {
     switch (field_150) {
     case 0x13:

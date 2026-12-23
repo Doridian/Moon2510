@@ -92,7 +92,7 @@ public:
     // Set while it's made, each giving itself: the limits, the bits (its
     // values 0 and 1), what stands for a missing argument
     Type_006f0090 *FUN_006f1410(Type_006f0080 lowest, Type_006f0080 highest);
-    Type_006f0090 *FUN_006f1430(int bits);
+    Type_006f0090 *FUN_006f1430(Type_006f0080 bits);
     Type_006f0090 *FUN_006f1460(Type_006f1910 value);
 
     void FUN_004630c0();                // the destructor, out of line (src/setup.cpp)
