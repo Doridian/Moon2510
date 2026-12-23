@@ -336,7 +336,7 @@
 00479430	00477220()	@[ecx+10]	the unit it makes
 0047c810	[ecx+344]	0,|0	what's open
 0047c810	[ecx+4bc]	0,1,2	
-00489f80	[[ecx+0]+7c]()	2,3,5,8,10	the cursor over the tile
+00489f80	[[ecx+0]+7c]()	0,0,1	
 0048a510	[[ecx+0]+7c]()	3,4,5,8,10,18,20,28,30,34	the cursor over the tile
 0048a510	[0045ad90()+4]	100,200,300	
 00491610	[[00788*]+4c]	0,1,2	the kind of ground
@@ -1657,6 +1657,93 @@
 0063f040	[0066db50()+4]	0,1	a look
 0063f040	[0066db50()+8]	0,1	a look
 0049d260	[ecx+74]	11,8,7,1,2,3,f,6,9,a,4	the kind
+00489f80	[00a60368]	0	no dialog over it
+00489f80	[009fdee0]	0,|0	what the mouse is on
+00489f80	[ecx+204]	0,1,2,3,4,4,4	what the mouse does
+00489f80	[004c8bc0()+8]	0	the view's edges
+00489f80	[004c8bc0()+c]	0	
+00489f80	[004c8bc0()+10]	100	
+00489f80	[004c8bc0()+14]	100	
+00489f80	[004c8bc0()+34]	4	
+00489f80	[009fdf58]	50,50,50,2	the mouse
+00489f80	[009fdf5c]	40	
+00489f80	[ecx+210]	7,7,0	
+00489f80	[ecx+88]	5,ffffffff	
+00489f80	[ecx+28c]	1,1,0	
+00489f80	[[[ecx+8]+8]+2c]	3,0	
+00489f80	[0077f480]	0,0,ffffffff	a key held
+00489f80	[0077faec]	41	
+00489f80	[00a602a9]	80,0	
+00483990	[ecx+1c]	0,1	
+00483990	[00764044]	1,1,1,0	the names shown
+00483990	[[arg0+0]+0]()	30101,10101,10101,0	a unit
+00483990	[[arg0+0]+98]()	@[ecx+8]	of the player's
+00483990	[ecx+320]	0,0,@arg0,|0	the unit named last
+00483990	[ecx+394]	0,5,14,20	how long
+00483990	[ecx+38c]	64,65,80	where the mouse was
+00483990	[ecx+390]	64,65,80	
+00483990	[00a6036c]	320	the mouse
+00483990	[00a60370]	320	
+00483990	[0078dd64]	5	
+00483990	[arg0+fc]	1a,1a,1,0	its kind
+00473050	[arg0+c]	160,161,161	the two kinds
+00473050	00441da0()	1,0,1	a way found
+00473050	[00788cf4]	|0	its tiles
+00473050	[00788cf8]	1,2,3	how many
+00473050	[00788ce4]	1,0,2	the orders made
+00473050	[ecx+dc]	0,|0,|0	the orders kept
+00473050	[ecx+e0]	0,1,2,ffffffff	how many
+00473050	[ecx+e4]	0,2,4	room for
+00473050	[ecx+e8]	0,4	
+00481690	[0078d328]	3	the first row's columns
+00481690	[0078d32c]	3	
+00481690	[0078d3*]	ffffffff	the other rows, empty
+00481690	[0078d4*]	ffffffff	
+00481690	[0078d528]	0	the first row of tiles
+00481690	[0078d52c]	10	
+00481690	[0078d5*]	ffffffff	
+00481690	arg4	0	
+00481690	arg6	0,1,2	
+00481690	[009edaa4]	|0	who stands there
+00481690	[[009edaa4]+8]	1,1,2	
+00481690	[[[[009edaa4]+4]+*]+4]	1,1,1,0	
+00481690	[[[[[[009edaa4]+4]+*]+0]+64]()+24]	300	his place
+00481690	[[[[[[009edaa4]+4]+*]+0]+64]()+26]	0	
+00481690	[[[[[[009edaa4]+4]+*]+0]+64]()+28]	0	
+00481690	[[[[[[[009edaa4]+4]+*]+0]+64]()+10]+4c]	0,0,0,10	
+00481690	[[[[[[[009edaa4]+4]+*]+0]+64]()+0]+0]()	101,501,501,0	
+00481690	[[[[[[[009edaa4]+4]+*]+0]+64]()+0]+538]()	1,1,0	
+00491610	arg0	0,1	two players
+00491610	arg1	1,0,2	
+00491610	arg2	0,1,2,3,4	what is asked
+00491610	[00788be*]	|0	the players
+00491610	[[00788be*]+4c]	1,1,2	
+00491610	[00788c20]	1,0	the teams
+00491610	[00788c24]	0	
+00491610	[00788c28]	0	
+00491610	[00788c2c]	0	
+00491610	[009f1b24]	0	
+00491610	0046f700()	0,0,1	
+00491610	[[ecx+8]+1c]	0,1,2	us
+0049c4a0	[[[[ecx+f4]+8]+88]+*]	1,1,1,0	a player there
+0049c4a0	006e6080()	@[ecx+f4]	his name, some text
+0049c4a0	006e60c0()	@[ecx+f4],0	
+0049c4a0	006e5f60()	@[ecx+f4]	
+0049c4a0	[[ecx+f4]+0]	41,0,420041	
+0049c4a0	[[ecx+f4]+4]	0	
+004b4d90	[ecx+25]	50	its tile
+004b4d90	[ecx+27]	40	
+004b4d90	[ecx+28]	0	on the ground
+004b4d90	[ecx+15a]	0,1,2,3,4,5,6,7	the way it's turned
+004b4d90	[[ecx+10]+98]	0,8,18,20,28	its chassis
+004b4d90	[0090d*]	0,0,1000,2000	the tiles, free or taken
+004b4d90	[008c*]	0,1	what's shown there
+004b4d90	[008d*]	0,1	
+004b4d90	[ecx+11c]	50,50,51	where it goes
+004b4d90	[ecx+11d]	40	
+004b4d90	[ecx+11e]	0,8,0	
+004b4d90	[[ecx+0]+1d0]()	0,1	
+004b4d90	004ab1b0()	0,1	
 0065bd30	0070f390()	0,0,0,1	whether there's a file of the name
 00653db0	0070c020>arg0+0	1,2,4,8,10,20,40,0,3	what's read
 005de290	arg0	0,0,1	all, or what's seen
