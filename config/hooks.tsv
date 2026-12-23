@@ -4399,6 +4399,38 @@
 00550f50	Class_0073832c::FUN_00550f50	match
 00551060	Class_0073832c::FUN_00551060	match
 00551080	Class_0073832c::FUN_00551080	match
+005510a0	FUN_005510a0	match
+005510c0	FUN_005510c0	match
+00551100	FUN_00551100	match
+00551120	FUN_00551120	match
+00551160	FUN_00551160	match
+00551180	FUN_00551180	match
+005511c0	FUN_005511c0	match
+005511e0	FUN_005511e0	match
+00551220	FUN_00551220	match
+00551240	FUN_00551240	match
+00551280	FUN_00551280	match
+005512a0	FUN_005512a0	match
+00551300	FUN_00551300	match
+00551320	FUN_00551320	match
+00551380	FUN_00551380	match
+005513a0	FUN_005513a0	match
+005513e0	FUN_005513e0	equiv	the array counted by its end instead of down from 3
+00551420	FUN_00551420	match
+005514a0	FUN_005514a0	match
+005514d0	FUN_005514d0	match
+00551530	FUN_00551530	equiv	other registers and shared ends, by equivcheck, which finds only the stack beside an argument different
+00551cf0	FUN_00551cf0	equiv	other registers
+00551ec0	FUN_00551ec0	equiv	other registers; the end where a file is found stands elsewhere
+00552210	FUN_00552210	equiv	other registers
+005522d0	FUN_005522d0	equiv	other registers
+005526f0	FUN_005526f0	equiv	other registers and shared ends
+00552f10	FUN_00552f10	equiv	other registers and shared ends, by equivcheck, which finds only the stack beside an argument different
+00553420	FUN_00553420	equiv	other registers
+00553750	FUN_00553750	equiv	other registers, by equivcheck, which finds only the stack beside an argument different
+00553ae0	FUN_00553ae0	equiv	an address kept in a register over the loop
+00553c60	FUN_00553c60	equiv	an address kept in a register over the loop
+00553de0	FUN_00553de0	equiv	other registers
 00553f00	Class_007387c8::FUN_00553f00	equiv	VC6 8168 stores the vtable before the fields, the original after them
 00553f50	Class_007387c8::FUN_00553f50	match
 00553f80	Class_007387c8::FUN_00553f80	match

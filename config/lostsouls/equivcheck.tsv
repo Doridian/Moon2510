@@ -98,8 +98,6 @@
 00555040	[0070c020().out0+0]	d4955,3,1,2	the file's first word, or its kind
 00555260	[0070c020().out0+0]	d4955,3,1,2	the file's first word, or its kind
 00555260	arg2	3,1,2	the kind
-00555260	[[00716a40().out1+0]+8]	4	the length of the file's name
-00555260	lstrlenW()	4	and of the one looked for
 00555260	00736b40()	0,0,1	the same
 005561c0	arg1	3,3,1	the kind
 005561c0	[[00555260()+0]+8]	5,5,5,0	the file's length
@@ -129,7 +127,33 @@
 00554810	[[00555260()+0]+8]	0,5	a file's length
 00554810	[00555260()+0]	|0,|0,|0,0	
 00554810	[[00555260()+0]+0]	1,2	
+00555260	[[00716a40().out1+0]+8]	2,2,4	the length of the file's name
+00555260	[[00716a40().out1+0]+c]	410041	its name in the file
+00555260	[[00716a40().out1+0]+10]	0	and its end
+00555260	[arg1+0]	410041	the name looked for
+00555260	[arg1+4]	0	
+00555260	[0070c020().out-1+4]	1	still open after the reads
+00555260	[0070c020().out-1+8]	0	and good
+00555260	[00716a40().out-1+4]	1	and after the name
+00555260	[00716a40().out-1+8]	0	and good
+00555260	[00716a40().out0+4]	1	the stream, open after the name
+00555260	[00716a40().out0+8]	0	and good
 005555b0	lstrlenW()	5	the name's length
 005555b0	arg2	0,1,2,3,ffffffff	the kind
 005555b0	0070f390()	0,1	whether there is such a file
-005555b0	[[00717cd0().out0+0]+8]	4,4,0	
+005555b0	[[00717cd0().out0+0]+8]	4,4,4,0	the bytes' length
+005555b0	[[00717cd0().out0+0]+0]	1,1,1,2	whether it is shared
+005555b0	[[00717cd0().out0+0]+c]	41414141,41414141,417c415c	the bytes
+005555b0	[[00717cd0().out-1+0]+8]	4,4,4,0	the bytes' length
+005555b0	[[00717cd0().out-1+0]+0]	1,1,1,2	whether it is shared
+005555b0	[[00717cd0().out-1+0]+c]	41414141,41414141,417c415c	the bytes
+005555b0	[[007170d0().out-1+0]+8]	4,4,4,0	the bytes' length
+005555b0	[[007170d0().out-1+0]+0]	1,1,1,2	whether it is shared
+005555b0	[[007170d0().out-1+0]+c]	41414141,41414141,417c415c	the bytes
+005555b0	[[007160c0().out-1+0]+8]	4,4,4,0	the bytes' length
+005555b0	[[007160c0().out-1+0]+0]	1,1,1,2	whether it is shared
+005555b0	[[007160c0().out-1+0]+c]	41414141,41414141,417c415c	the bytes
+005555b0	[[00717cd0().out0+0]+10]	0	and their end
+005555b0	[[00717cd0().out-1+0]+10]	0	and their end
+005555b0	[[007170d0().out-1+0]+10]	0	and their end
+005555b0	[[007160c0().out-1+0]+10]	0	and their end

@@ -864,6 +864,8 @@ class Side:
                 eax = eax & 0xFFFF | mix(self.inp.junk, 6, n) & 0xFFFF0000
             elif info.result == "X":
                 eax = mix(self.inp.junk, 6, n)
+        if self.image.stub_names.get(target) in ("LoadStringA", "LoadStringW") and args[3]:
+            eax %= args[3]              # never more than its room, the 0 at the end included
         if info.result in ("M", "N") or not info.result and site and site.is_float:
             f = FLOATS[mix(self.inp.seed, 4, n) % len(FLOATS)]
             uc.mem_write(SCRATCH, struct.pack("<d", struct.unpack("<f", struct.pack("<I", f))[0]))
