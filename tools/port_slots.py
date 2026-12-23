@@ -68,7 +68,7 @@ def layouts_in(cxx: str, bits: int, file: str, classes: list[str]) -> dict[str, 
 
 def arguments(name: str) -> list[str]:
     """The types between a declaration's last brackets."""
-    m = re.search(r"\((.*)\)(?: const)?(?: \[\w+\])?$", name)
+    m = re.search(r"\((.*)\)(?: const)?(?: \[.*\])?$", name)
     found: list[str] = []
     depth, start = 0, 0
     inside = m[1] if m else ""
