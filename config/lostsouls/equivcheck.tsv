@@ -39,6 +39,8 @@
 0041c1f0	0040ca20()	1	the base class could be read
 0041c1f0	00715920()	1	read without a fault
 0041c1f0	00715a50()	1	read without a fault
+0041dae0	[ecx+0]	747940	its class's own vtable
+0041dae0	00430660>out arg1	0,40,e0	which way it stands: always written there
 0041ec30	arg0	1,2	the tile
 0041ec30	arg1	1,2	
 0041ec30	arg2	0,1	the layer
@@ -152,6 +154,29 @@
 0042b650	[[arg0+0]+0]()	10101,10101,1	a building
 0042b650	[arg0+fc]	19,19,1	the end of a way under ground
 0042b650	arg4	0,0,1	the first of the two
+0042c9c0	run	0042d320	a point handed over by its copy constructor
+0042d7f0	run	0042d320	a point handed over by its copy constructor
+0042d7f0	arg0	0,1	which end
+0042d7f0	[ecx+270]	991000,991000,0	the building at the other
+0042d7f0	[ecx+274]	991000,991000,0	
+0042d7f0	[ecx+278]	1,1,0	on
+0042d7f0	[ecx+27c]	1,1,0	
+0042d7f0	[ecx+28]	0,2000	its layer
+0042d7f0	00412330>[0077f0a4]	3,4	the tiles between the two
+0042d7f0	00412330>[0077f0a0]	980000	made up
+0042d7f0	[00980006]	10	a tile
+0042d7f0	[00980008]	10	
+0042d7f0	[00901ac0]	1000,8000,4000,0	what stands on it
+0042d7f0	00549050>arg3+0	0,0,990000	a building there
+0042d7f0	00549ba0>out arg3	0,992000,992000	a vehicle beside it
+0042d7f0	[00990000]	990400	its vtable
+0042d7f0	[00992000]	992400	
+0042d7f0	[[00990000]+0]()	10101,201,20201	
+0042d7f0	[[00992000]+0]()	c00101,c00101,101	
+0042d7f0	004b3340()	0,1,1	
+0042d7f0	[00990008]	1,5	
+0042d7f0	[00992008]	1,5	
+0042dc10	run	0042d320	a point handed over by its copy constructor
 0042e450	00412330>[0077f05c]	3,4	the tiles between the two
 0042e450	00412330>[0077f058]	980000	made up
 0042e450	[00980006]	10	a tile
@@ -233,6 +258,10 @@
 00440540	[ecx+1c4]	2,3,1	how many tiles
 00440540	[ecx+1e4]	1,2,3	how many steps
 00440540	[ecx+28]	0,0,2000	the height it is at
+00441d10	run	0042d320	a point handed over by its copy constructor
+00441eb0	run	0042d320	a point handed over by its copy constructor
+00442a30	run	0042d320	a point handed over by its copy constructor
+004434b0	run	0042d320	a point handed over by its copy constructor
 004442a0	00442a30()	5,4,3,2	how many tiles the way has
 004442a0	00442a30>out arg4+4	a70000	its tiles, over statics
 004442a0	00442a30>out arg4+8	5,4,3	how many
@@ -254,6 +283,8 @@
 004442a0	arg1	10,11,12	from where
 004442a0	arg2	10,11,e,14	to where
 004442a0	arg3	10,11,e,14	to where
+004442a0	run	0042d320	a point handed over by its copy constructor
+00445340	run	0042d320	a point handed over by its copy constructor
 00445e20	00445d60()	1,1,1,0	whether there is a way
 00445e20	00445d60>out arg4+4	a70000	its tiles, over statics
 00445e20	00445d60>out arg4+8	1,3,4,5	how many
@@ -265,6 +296,7 @@
 00445e20	[00a70014]	10010,10013	y of the fourth, and what it is
 00445e20	[00a70018]	100014,140010,10000c,c0010	the fifth
 00445e20	[00a7001c]	150001	what it is, and x of the sixth
+00445e20	run	0042d320	a point handed over by its copy constructor
 00446150	00446090()	1,1,1,0	whether there is a way
 00446150	00446090>out arg4+4	a70000	its tiles, over statics
 00446150	00446090>out arg4+8	1,3,4,5	how many
@@ -276,6 +308,7 @@
 00446150	[00a70014]	10010,10013	y of the fourth, and what it is
 00446150	[00a70018]	100014,140010,10000c,c0010	the fifth
 00446150	[00a7001c]	150001	what it is, and x of the sixth
+00446150	run	0042d320	a point handed over by its copy constructor
 00449170	00442a30()	1,1,1,0	whether there is a way
 00449170	[00901ac0]	0,5,0	the ground: water or not
 00449170	[00901ac4]	0,5,0	the ground: water or not
@@ -298,6 +331,7 @@
 00449170	arg1	10,11,12	from where
 00449170	arg2	10,11,e,14	to where
 00449170	arg3	10,11,e,14	to where
+00449170	run	0042d320	a point handed over by its copy constructor
 0044c040	006e5f60()	763d84,763d84,763d98,77ae2c,0	a kind's name
 0044c040	006e6080()	763d84,77ae2c,0	its second text
 0044c040	006e60c0()	763d98,77ae2c,0	its description
@@ -307,6 +341,7 @@
 0044cd90	run	0044d560	the point's constructor, inlined in ours: by its own code, or what it is given is not in the arguments
 0044e060	0070c020>arg0+0	1,2,3,0	what's read: how many, and each
 0044e060	run	0044e290	the array grows
+00450dc0	run	0042d320	a point handed over by its copy constructor
 00451060	00460630()	1,1,1,0	whether it is there
 00451060	[[ecx+10]+88]	5	how many shots it holds
 00451060	[ecx+68]	2,3,4,5,6,7	what it is doing
@@ -315,6 +350,9 @@
 00451060	[ecx+84]	0,0,1	the ticks to the next
 00451060	[ecx+88]	0,0,1	the ticks to the next shot
 004529e0	004504d0>out arg1	0,1,2,3	which way it looks: a virtual call it hands it on to writes it
+00454730	run	0042d320	a point handed over by its copy constructor
+00454730	[[ecx+50]+0]	749240	a vehicle's own vtable, whose slot 0x5bc always writes the angle
+00454730	004b33b0>out arg1	0,20,40,c0	
 004652f0	00717810>out arg0	900000	a part of a text
 004652f0	007178c0>out arg0	900000	a part of a text
 004652f0	run	00717dd0	the text made wide: the original reads it back from where it was told to, ours from what it returns, the same place
@@ -409,7 +447,6 @@
 00484bf0	arg0	86,87,88,89,8a,8b,8c,8d,8e,8f,90,91,92,93,94,95,96,97,98,99,9a,9b,9c,9d,9e,9f,a0,a1,a2,a3,a4,a5,a6,a7,a8,a9,aa,ab,ac,ad,ae,af,b0,b1,b2,b3,b4,b5,b6,b7,b8,b9,ba,bb,bc,bd,be,bf,c0,c1,c2,c3,c4,c5,c6,c7,c8,c9,ca,cb,cc,cd,ce,cf,d0,d1,d2,d3,d4,d5,d6,d7,d8,d9,da,db,dc,dd,de,df,e0,e1,e2,e3,e4,e5,e6,e7,e8,e9,ea,eb,ec,ed,ee,ef,f0,f1,f2,f3,f4,f5,f6,f7,f8,f9,fa,fb,fc,fd,fe,ff,100,101,102,103,104,105,106,107,108,109,10a,10b,10c,10d,10e,10f,110,111,112,113,114,115,116,117,118,119	each command
 00484bf0	[ecx+33c]	0,|0	the window open
 00484bf0	[00a5f*]	0,1,2,4	
-00489f80	[[ecx+0]+7c]()	2,3,5,8,10	the cursor over the tile
 00489f80	[00a60368]	0	no dialog over it
 00489f80	[009fdee0]	0,|0	what the mouse is on
 00489f80	[ecx+204]	0,1,2,3,4,4,4	what the mouse does
@@ -427,6 +464,7 @@
 00489f80	[0077f480]	0,0,ffffffff	a key held
 00489f80	[0077faec]	41	
 00489f80	[00a602a9]	80,0	
+00489f80	[[ecx+0]+7c]()	2,3,5,8,10	the cursor over the tile
 0048a510	[[ecx+0]+7c]()	3,4,5,8,10,18,20,28,30,34	the cursor over the tile
 0048a510	[0045ad90()+4]	100,200,300	
 00491610	[[00788*]+4c]	0,1,2	the kind of ground
@@ -637,8 +675,8 @@
 004db5d0	00434e20()	0,1,2,4,8	the headquarters' work
 004db5d0	0042f590()	0,1	ready
 004db5d0	0054c0a0()	0,1,1	whether there is a limit
-004db5d0	run	526200	a handle let go of, inline on one side
 004db5d0	[007a252c]	0,7	the static texts made, or not
+004db5d0	run	526200	a handle let go of, inline on one side
 004db5d0	[[007a25fc]+120]	0	not destroyed: where the text to empty is the empty one already, the original counts that once more than ours
 004e0ff0	[007a2370]	0,1	the static list made, or not
 004e0ff0	[007a2364]	0,0,2	
@@ -1559,9 +1597,71 @@
 005f9d10	[009fd6bc]	0,1,2	how many are held
 005f9d10	[009fd6c0]	2,3,4	room for how many
 005f9d10	[[009fd6b8]+*]	0	none is where the next goes
+00609b20	[009fdfac]	0,5,13	the last frame
+00609b20	[009fdfb0]	0,1,5,6,13	and the first
+00609ed0	[007701d4]	1	the test is on
+00609ed0	005f7d20()	971000,972000	the two textures
+00609ed0	[00971008]	1,2	
+00609ed0	[00971018]	0	
+00609ed0	[00971020]	973000	
+00609ed0	[0097302c]	974000	
+00609ed0	[00972008]	1,2	
+00609ed0	[00972018]	0	
+00609ed0	[00972020]	973200	
+00609ed0	[0097322c]	976000	
+00609ed0	[009fe2cc]()	1,1,1,1,0	begun
+00609ed0	[009fe10c]	40,41	the screen's size
+00609ed0	[009fe110]	80,60	
+0060a660	[009fe2a8]	1	a picture is asked for
+0060a660	0070f390()	0,0,0,1	whether there's a file of the name
 0060e1f0	00735dfc>arg2	0,3f800000,c0000000	where it stands: always written when it's read
 0060e1f0	00735dfc>arg3	0,3f800000,c0000000	where it stands: always written when it's read
 0060e1f0	00735dfc>arg4	0,3f800000,c0000000	where it stands: always written when it's read
+00617720	[00a51a40]	1	the weather is on
+00617720	[0077085c]	1	
+00617720	0056a9a0()	1	
+00617720	[00770888]	0,4	the squares seen
+00617720	[0077088c]	6,5	
+00617720	[00770880]	0,2	
+00617720	[00770884]	3,4	
+00617720	[009fdadc]	0,1	which view
+00617720	[00a41488]	971000	the squares' drops
+00617720	[00a4149c]	971000	
+00617720	[00a414c4]	972000	which square has which
+00617720	[00a414d8]	972000	
+00617720	[00972*]	0,1	
+00617720	[009711e4]	0,2,5	how many it has
+00617720	[009713cc]	0,2,5	
+00617720	[00971*]	3f800000,40000000,0,40800000	where they are
+00617720	[00770878]	1,1,0	they move
+00617720	[007ac2*]	ffffffff,0,80808080	how many are to be
+00617720	[00788c30]	973000	the level
+00617720	[009730fc]	1,0	the wind
+00617720	[00973100]	0,1	
+00617720	[007701c8]	42000000,41f00000	pictures a second
+00617720	[009fe268]	3f800000,3f000000	
+00617720	[00a415c*]	3f000000,3e800000,0	the light
+00617720	[00a415d*]	3f000000,3e800000,40000000	
+00617720	[009bd*]	0,0,ffffffff	the ground
+00624860	0070d1d0>ecx+4	3,3,3,3,0	the file is open
+00624860	0070d1d0>ecx+8	0	and good
+00624860	[0070c020()+4]	3,3,3,3,0	read
+00624860	[0070c020()+8]	0	
+00624860	0070c020>arg0+0	584554,584554,584554,1,2,4	what's read
+00624860	0070c020>arg0+4	1	
+00624860	0070c020>arg0+8	0,80000000,40000000,10000000,d0000000	
+00624860	[arg0+8]	0,1,2,6	how many it has
+00624860	[arg0+c]	0,1,8	room for
+00624860	[arg0+10]	0,4	
+00624860	00624cb0()	1,1,1,0	
+006254b0	[ecx+58]	1	it's in the card's memory
+006254b0	[00a5da80]	3,1,2,9	how many are
+006254b0	[00a5da7c]	970000,970000,970000,0	
+006254b0	[00970000]	@ecx,0	
+006254b0	[00970004]	@ecx,0	
+006254b0	[00970008]	@ecx,0	
+006254b0	[00a5da84]	1,8,2,3	room for
+006254b0	[00a5da88]	0,4	and by how many more
 006259e0	arg0	0,1,2,3	how many
 006259e0	arg1	ffffffff,0,1	how it's to grow
 006259e0	arg2	0,1,1	let go of all
@@ -1569,6 +1669,21 @@
 006259e0	[ecx+c]	2,2,4,1	their room
 006259e0	[ecx+10]	0,1,2	how it grows
 006259e0	run	00625cd0,005f8c50	the elements let go of, inline on one side
+0062f890	00716da0()	ffffffff,ffffffff,3,3,0	where the line ends
+0062f890	[[00716c10().out0+0]+8]	0,0,5	the rest of the text gets shorter
+0062f890	[[00716ca0().out0+0]+8]	0,3,5	the line's length
+0062f890	[arg1+8]	0,5,8	the text's length
+0062f890	006300f0>arg2	0,0,1	and where the next part starts
+0062f890	[[[00497830().out1+0]+c]+0]	0,1,2,ffffffff	the look's font
+0062f890	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+00630980	arg2	0,2	from
+00630980	arg3	10,20	to
+00630980	arg4	40,60	how wide it is
+00630980	arg5	1,3,5,20	how many spaces
+00630980	[arg6+fc]	40000,60000	a space's width
+00630980	arg7	100,80	how wide it's to be
+00630980	00716da0()	4,8,12,ffffffff	the next space
+00630980	lstrlenW()	2,1	
 00631010	[00a5e414]	280,400	the screen's size
 00631010	[00a5e418]	1e0,300	
 00631010	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
@@ -1669,8 +1784,34 @@
 00644ce0	arg2	2,10,1,0	the keys
 00644ce0	[ecx+94]	00500050	where it was taken
 00644ce0	arg1	10,90,50	and where it is
+00644ce0	[[ecx+6c]+7c]	0,3,5,a	the bar's place, between its ends
+00644ce0	[[ecx+6c]+80]	0,0,2	
+00644ce0	[[ecx+6c]+84]	a,14,5	
+00644ce0	[ecx+1c]	900000	its look, whose states are one bucket's
+00644ce0	[00900018]	1	
+00644ce0	[00900014]	900100	
+00644ce0	[00900100]	900200,900200,0	the state's entry
+00644ce0	[00900200]	0	
+00644ce0	[00900208]	0	
+00644ce0	[0090020c]	900300	
+00644ce0	[00900304]	2	
+00644ce0	[0090030c]	900400	
+00644ce0	[00900400]	0,1	the font's number
+00644ce0	[00a60144]	900500	
+00644ce0	[00900500]	900600	
+00644ce0	[00900504]	900604	
+00644ce0	[00952660]	c,1	a line's height
+00644ce0	[00952664]	10	
 00645100	[ecx+64]	08000000,08000002,08000003	its style
-00647850	004969b0()	0,1,0,ffffffff	its font
+00645100	[[ecx+1c]+18]	1	the look's states: one bucket, of one
+00645100	[[[[ecx+1c]+14]+0]+8]	0	
+00645100	[[[[[ecx+1c]+14]+0]+c]+c]	0	
+00647850	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+00647850	[[[00497830().out1+0]+c]+0]	0,1,2	the look's font
+00647850	[0066db50()+*]	1,2,3	the looks its parts have
+00647850	[00634e40()+*]	1,2,3	
+00647850	004969b0()	0,1,2,ffffffff	the font's number
+00647850	arg0	80000001,80000002,80000003,1,2,3,80000423,80000032,88000001,90000003	its kind
 00647850	00497830>arg1+0	980200	a state, made up
 00647850	00639810()	1,1,0	
 00647850	0063ff70()	1,1,0	
@@ -1695,7 +1836,6 @@
 00647850	[arg1+c]	90,90,18	
 00647850	[arg2+24]	0,60	the window's place
 00647850	[arg2+2c]	80,200	
-00647850	arg0	1,2,3,0,401,402,403,80000001,80000002,80000003,18000002,10020003,31,32,33	the kinds and the style
 00647850	[00a60144]	980800	the fonts
 00647850	[00980800]	900000	one made up, over statics
 00647850	[00980804]	900000	
@@ -1711,7 +1851,6 @@
 00647850	[00980708]	20006	six looks
 00647850	[0098071c]	0,1	
 00647850	[00980720]	0,1	
-00647850	[[00a60130]+*]	980500	every look the same
 0064b740	arg0	1,1,0	the host's
 0064b740	00706b20()	1,1,1,0	the stream closed
 0064b740	006ad890()	1,1,0	and sent
@@ -1729,6 +1868,11 @@
 00650270	00562ff0>arg1+44	1,5,9,d,0	a starting point: whether it's set, and its race
 00650270	00562ff0>arg1+4c	1,5,9,d,0	a starting point: whether it's set, and its race
 00650270	00562ff0>arg1+9c	1,5,9,d,0	a starting point: whether it's set, and its race
+00650270	0070f610>arg0+0	900500	a script's path
+00650270	[00900500]	5	
+00650270	arg2	0,1	
+00650270	arg3	1,1,0	
+00650270	[ecx+140]	0,1,2	how many scripts there are
 00651760	[00a619ac]	0,1,2,3	how many sessions there are
 00651760	[arg0+8]	0	the session's id
 00651760	[arg0+c]	0	the session's id
@@ -1820,6 +1964,7 @@
 00652060	[[[[arg0+0]+bc]()+6c]+64]	4000	shown
 00652060	[00a5e34c]	0,1	whether the names that blink show
 00652060	0073722e()	0,0,1	whether the name is coloured
+00652060	run	00717dd0,00715ff0,00641030,00716de0,00717cd0	strings made: one side has more of them inline
 006529e0	[00a61a18]	2,3,3	how many players there are
 006529e0	[[00a61a14]+0]	1	their numbers
 006529e0	[[00a61a14]+18]	1,0,7	and whether they're ready
@@ -2032,7 +2177,6 @@
 00658680	[arg1+58]	0,1,5,ffffffff,ffffffff	who has the place
 00658680	[arg1+5c]	0,1,5,ffffffff,ffffffff	who has the place
 00658680	00650270()	1,1,0	the game's made
-006589a0	0070c020>arg0+0	0,1,2,3,4,5	what's read
 006589a0	[ecx+270]	0,1,2	how many files come and go
 006589a0	[[ecx+26c]+0]	0	their files
 006589a0	[[ecx+26c]+4]	0	their files
@@ -2055,6 +2199,24 @@
 006589a0	[[ecx+26c]+48]	0,3	
 006589a0	[[ecx+26c]+4c]	0,3	
 006589a0	[00a61a3c]	1,2,3	this machine's player
+006589a0	run	0070c020	a stream's read itself: what it leaves unset stays so
+006589a0	[arg1+4]	1	
+006589a0	[arg1+8]	0	
+006589a0	[arg1+c]	900000	
+006589a0	[arg1+14]	100	
+006589a0	[arg1+18]	0	
+006589a0	[00900000]	1,2,3	the first player
+006589a0	[00900004]	1,2,3,4,5	what it says
+006589a0	[00900008]	2,3,0	a number, or a file's id
+006589a0	[0090000c]	0,1,2,3	
+006589a0	[00900010]	0,0,1,2,3	
+006589a0	[00900014]	0,1,2,3	
+006589a0	[00900018]	0,1,2,3	
+006589a0	[0090001c]	0,0,1,2,3	
+006589a0	[00900020]	0,1,2,3	
+006589a0	[00900024]	0,1,2,3,4,5	
+006589a0	[00900028]	0,1,2,3	
+006589a0	[0090002c]	0	
 00659260	arg0	5	the transfer
 00659260	arg1	1,2	whose
 00659260	arg2	0,1,1	whether it's over
@@ -2135,24 +2297,15 @@
 0065acb0	[ecx+304]	0	and its player
 0065acb0	00650270()	1,1,0	the game's made
 0065b290	0063a630()	0,8	whether a box is ticked
+0065b290	[[[ecx+e4]+8]+c0]	0,4,9	the variables' bytes
+0065b290	[ecx+140]	0,1,2	how many scripts
+0065b290	[ecx+284]	0,1,2	how many players' files are known
+0065b290	[[ecx+280]+4]	1,1,0	whether they are
+0065b290	[[ecx+280]+10]	0,1,2	and how many
+0065b290	[[ecx+280]+20]	1,1,0	
+0065b290	[[ecx+280]+2c]	0,1	
 0065b9e0	arg0	1,2,4,8,10,20,40,80	the message
 0065b9e0	00496160>arg0+8	0,1,2,3	how many files there are
-0065bd30	arg2	0,1	a map, or its .lnd
-0065bd30	run	0070f390	whether a file is there: its result is of 64 bits, so it's run itself
-0065bd30	[0077ad5c]	900000	the files, by their names
-0065bd30	[0077ad60]	1	
-0065bd30	[00900000]	900100	one there
-0065bd30	[00900100]	0	and none after it
-0065bd30	00715d10()	0	
-0065bd30	00715ce0()	0,0,1	whether that's the name
-0065bd30	0070e330>ecx+0	0	an entry's bits,
-0065bd30	0070e330>ecx+14	0	
-0065bd30	0070e330>ecx+18	0	and its place in the archives' list
-0065bd30	[0077ad94]	900200	
-0065bd30	[00900200]	900300	an archive's name
-0065bd30	[00900208]	1	and when it was made
-0065bd30	[0090020c]	0	
-0065bd30	[00900300]	5	
 0065bd30	0070f390()	0,0,0,1	whether there's a file of the name
 0065c060	[ecx+270]	1,2	how many files come and go
 0065c060	[[ecx+26c]+0]	0	their files
@@ -2178,17 +2331,55 @@
 0065c060	arg1	5	the transfer
 0065c060	arg2	1,2,4,8,80	its kind
 0065c440	00735dfc()	b,b,b,b,a	how much of it is there
-0065c440	00735dfc>arg2+0	12345678,5	an id read, as the original has it, in its place
-0065c440	00735dfc>arg3+0	10,a1b2	
-0065c440	00735dfc>arg4+0	3,4,ffee	
-0065c440	00735dfc>arg5+0	7	
-0065c440	00735dfc>arg6+0	80	
-0065c440	00735dfc>arg7+0	ff	
-0065c440	00735dfc>arg8+0	1	
-0065c440	00735dfc>arg9+0	2,3	
-0065c440	00735dfc>arg10+0	4	
-0065c440	00735dfc>arg11+0	5	
 0065c440	00735dfc>arg12+0	c1	
+0065c440	00735dfc>arg2+0	12345678	an id read, each number four bytes of it in its place: the original has them side by side
+0065c440	00735dfc>arg3+0	30010	
+0065c440	00735dfc>arg4+0	80070003	
+0065c440	00735dfc>arg5+0	1ff8007	
+0065c440	00735dfc>arg6+0	201ff80	
+0065c440	00735dfc>arg7+0	40201ff	
+0065c440	00735dfc>arg8+0	5040201	
+0065c440	00735dfc>arg9+0	c1050402	
+0065c440	00735dfc>arg10+0	c10504	
+0065c440	00735dfc>arg11+0	c105	
+0065db60	007370ff>arg0+0	64636261	a text formatted
+0065db60	007370ff>arg0+4	0	
+0065db60	007370ff()	4	and its length
+0065db60	00708aa0>arg0+8	0	a setting's description: what its kind doesn't use is left unset, and copied
+0065db60	00708aa0>arg0+c	0	
+0065db60	00708aa0>arg0+10	0	
+0065db60	00708aa0>arg0+14	0	
+0065db60	00708aa0>arg0+18	0	
+0065db60	00708aa0>arg0+1c	0	
+0065db60	00708aa0>arg0+20	0	
+0065db60	007088e0>arg0+8	0	
+0065db60	007088e0>arg0+c	0	
+0065db60	007088e0>arg0+10	0	
+0065db60	007088e0>arg0+14	0	
+0065db60	007088e0>arg0+18	0	
+0065db60	007088e0>arg0+1c	0	
+0065db60	007088e0>arg0+20	0	
+0065db60	007081e0>arg0+8	0	
+0065db60	007081e0>arg0+c	0	
+0065db60	007081e0>arg0+10	0	
+0065db60	007081e0>arg0+14	0	
+0065db60	007081e0>arg0+18	0	
+0065db60	007081e0>arg0+1c	0	
+0065db60	007081e0>arg0+20	0	
+0065db60	00707c80>arg0+8	0	
+0065db60	00707c80>arg0+c	0	
+0065db60	00707c80>arg0+10	0	
+0065db60	00707c80>arg0+14	0	
+0065db60	00707c80>arg0+18	0	
+0065db60	00707c80>arg0+1c	0	
+0065db60	00707c80>arg0+20	0	
+0065db60	00707ab0>arg0+8	0	
+0065db60	00707ab0>arg0+c	0	
+0065db60	00707ab0>arg0+10	0	
+0065db60	00707ab0>arg0+14	0	
+0065db60	00707ab0>arg0+18	0	
+0065db60	00707ab0>arg0+1c	0	
+0065db60	00707ab0>arg0+20	0	
 00661cd0	[[[00497830>arg1+0]+c]+0]	0,1,2,ffffffff	a font's number, or none
 00661cd0	[00771050]	0,1,2,41,42,45,46,ffffffff	the panels' bits
 00661cd0	[[00a60144]+*]	900000,980000	a font: 0x52068 bytes, more than the tool's objects have, so over statics
@@ -2215,10 +2406,25 @@
 00664ca0	[00a5e3c4]	ffffffff,ffffffff,1,6	the question's answer
 00664ca0	[00a5e400]	0,1	
 00664ca0	run	0065cab0,0065c970,00409750	the arrays of texts let go of, inline on one side
-006665d0	arg1	1,106,501,106,501	the message
-006665d0	arg2	2120,2120,7	the control
-006665d0	arg3	1,26,28,1b,1	the key, or what the control says
+006665d0	run	00497830	the look of a state found: the original has it in place, ours calls it
+006665d0	[00a5e370]	1,0	the text made
 006665d0	[00763cf8]	2,2,1	a game with others
+006665d0	arg1	1,106,501	the message
+006665d0	[00a60130]	970000	the looks
+006665d0	[009700c8]	971000	
+006665d0	[00971018]	1	one bucket of one state
+006665d0	[00971014]	972000	
+006665d0	[00972000]	973000	
+006665d0	[00973000]	0	
+006665d0	[00973008]	0	
+006665d0	[0097300c]	974000	
+006665d0	[00974004]	3	
+006665d0	[0097400c]	975000,975000,0	
+006665d0	[00975000]	0,1,ffffffff	its font
+006665d0	[00a60144]	976000	
+006665d0	[00a5e368]	1,1,0	whom it goes to
+006665d0	arg3	28,26,1b,1,41	the key, or what happened
+006665d0	arg2	2120,2120,7	the control
 006665d0	[00a5e3f4]	2,1	the same
 006665d0	[0077ade0]	900100	the empty text, over statics
 006665d0	[00a5e36c]	900200	another
@@ -2271,6 +2477,211 @@
 0066e190	0066f400()	0,1,1,1	a font read
 0066f400	[arg0+4]	1	a stream open for reading
 0066f400	[arg0+8]	0	and good
+0066f400	run	0070c020	a stream's read itself: some of two bytes and of one, wherever each side has them
+0066f400	[arg0+c]	900000	what it holds
+0066f400	[arg0+14]	100	how much
+0066f400	[arg0+18]	0	and from where
+0066f400	arg1	4,8	the name's length
+0066f400	[00900000]	6c616941	
+0066f400	[00900004]	0,2020202	
+0066f400	[00900008]	2bc000a,1900010	
+0066f400	[0090000c]	1020301,0	
+0066f400	[00900010]	10203,ffffff	
+0066f400	RegQueryValueExA>arg4+0	0,1,2,4	the setting, a dword
+0066f400	RegQueryValueExA()	0,0,1	
+0066f400	RegCreateKeyExA()	0	
+0066ff20	ecx	900000	the font
+0066ff20	arg0	41,20,1,123,10041	the character
+0066ff20	[00900008]	4,2,c	its height
+0066ff20	[00900040]	0,50001	the bitmap
+0066ff20	[00900044]	974000	
+0066ff20	[00900048]	11223344	the shadow's colour
+0066ff20	[0090004c]	ffeeddcc	and the character's
+0066ff20	[00900050]	0,40,fe	the next character's place
+0066ff20	[00900054]	0,20,f0	
+0066ff20	[00900058]	8,28	
+0066ff20	[00900060]	08080400	the parts of the texture: 1, 0a, 20, 41, 42, f0, 123
+0066ff20	[00900064]	1,0	
+0066ff20	[0090008c]	10100000	
+0066ff20	[00900090]	5	
+0066ff20	[009000fc]	00040010	
+0066ff20	[00900100]	0	
+0066ff20	[009001a0]	06102000	
+0066ff20	[009001a4]	02010000,02010001	
+0066ff20	[009001a8]	5	
+0066ff20	[0090050c]	00060101	
+0066ff20	[00900510]	0	
+0066ff20	[00900608]	30000000	
+0066ff20	[0090060c]	704	
+0066ff20	[0090*]	00060800,07000000,0,01050000	other characters
+0066ff20	[00950*]	0,ffffffff	which characters are there
+0066ff20	[00952060]	c,10	a line's height
+0066ff20	[00952064]	0,ff01,1ff,202,fefe	the shadow's place
+0066ff20	[00952068]	0,1,2	
+0066ff20	[0095206c]	4000,100,c00	the room left
+0066ff20	[00952070]	3,9	
+0066ff20	[00952078]	970000	the textures
+0066ff20	[0095207c]	2,1	
+0066ff20	[00952080]	2,4	
+0066ff20	[00970000]	971000,971000,971000,0	
+0066ff20	[00970004]	971000	
+0066ff20	[00970008]	971000	
+0066ff20	[00970*]	971000	
+0066ff20	[00971004]	2	
+0066ff20	[00971008]	1,0	
+0066ff20	[00971018]	0	
+0066ff20	[00971020]	972000	
+0066ff20	[0097200c]	100,80	
+0066ff20	[00972010]	100,80,40	
+0066ff20	[0097202c]	973000	
+006700c0	ecx	900000	the font
+006700c0	arg0	41,20,1,123,10041	the character
+006700c0	[00900008]	4,2,c	its height
+006700c0	[00900040]	0,50001	the bitmap
+006700c0	[00900044]	974000	
+006700c0	[00900048]	11223344	the shadow's colour
+006700c0	[0090004c]	ffeeddcc	and the character's
+006700c0	[00900050]	0,40,fe	the next character's place
+006700c0	[00900054]	0,20,f0	
+006700c0	[00900058]	8,28	
+006700c0	[00900060]	08080400	the parts of the texture: 1, 0a, 20, 41, 42, f0, 123
+006700c0	[00900064]	1,0	
+006700c0	[0090008c]	10100000	
+006700c0	[00900090]	5	
+006700c0	[009000fc]	00040010	
+006700c0	[00900100]	0	
+006700c0	[009001a0]	06102000	
+006700c0	[009001a4]	02010000,02010001	
+006700c0	[009001a8]	5	
+006700c0	[0090050c]	00060101	
+006700c0	[00900510]	0	
+006700c0	[00900608]	30000000	
+006700c0	[0090060c]	704	
+006700c0	[0090*]	00060800,07000000,0,01050000	other characters
+006700c0	[00950*]	0,ffffffff	which characters are there
+006700c0	[00952060]	c,10	a line's height
+006700c0	[00952064]	0,ff01,1ff,202,fefe	the shadow's place
+006700c0	[00952068]	0,1,2	
+006700c0	[0095206c]	4000,100,c00	the room left
+006700c0	[00952070]	3,9	
+006700c0	[00952078]	970000	the textures
+006700c0	[0095207c]	2,1	
+006700c0	[00952080]	2,4	
+006700c0	[00970000]	971000,971000,971000,0	
+006700c0	[00970004]	971000	
+006700c0	[00970008]	971000	
+006700c0	[00970*]	971000	
+006700c0	[00971004]	2	
+006700c0	[00971008]	1,0	
+006700c0	[00971018]	0	
+006700c0	[00971020]	972000	
+006700c0	[0097200c]	100,80	
+006700c0	[00972010]	100,80,40	
+006700c0	[0097202c]	973000	
+00670290	ecx	900000	the font
+00670290	arg0	41,1,a,f0,42,10041	the first
+00670290	arg1	41,42,1,a,f0	the last
+00670290	arg2	0,0,975000	the pixels
+00670290	arg3	10,40	
+00670290	0070aca0()	976000	the bits
+00670290	[00976*]	a5c37e81,ffffffff,0,0f0f3355	
+00670290	[00900008]	4,2,c	its height
+00670290	[00900040]	0,50001	the bitmap
+00670290	[00900044]	974000	
+00670290	[00900048]	11223344	the shadow's colour
+00670290	[0090004c]	ffeeddcc	and the character's
+00670290	[00900050]	0,40,fe	the next character's place
+00670290	[00900054]	0,20,f0	
+00670290	[00900058]	8,28	
+00670290	[00900060]	08080400	the parts of the texture: 1, 0a, 20, 41, 42, f0, 123
+00670290	[00900064]	1,0	
+00670290	[0090008c]	10100000	
+00670290	[00900090]	5	
+00670290	[009000fc]	00040010	
+00670290	[00900100]	0	
+00670290	[009001a0]	06102000	
+00670290	[009001a4]	02010000,02010001	
+00670290	[009001a8]	5	
+00670290	[0090050c]	00060101	
+00670290	[00900510]	0	
+00670290	[00900608]	30000000	
+00670290	[0090060c]	704	
+00670290	[0090*]	00060800,07000000,0,01050000	other characters
+00670290	[00950*]	0,ffffffff	which characters are there
+00670290	[00952060]	c,10	a line's height
+00670290	[00952064]	0,ff01,1ff,202,fefe	the shadow's place
+00670290	[00952068]	0,1,2	
+00670290	[0095206c]	4000,100,c00	the room left
+00670290	[00952070]	3,9	
+00670290	[00952078]	970000	the textures
+00670290	[0095207c]	2,1	
+00670290	[00952080]	2,4	
+00670290	[00970000]	971000,971000,971000,0	
+00670290	[00970004]	971000	
+00670290	[00970008]	971000	
+00670290	[00970*]	971000	
+00670290	[00971004]	2	
+00670290	[00971008]	1,0	
+00670290	[00971018]	0	
+00670290	[00971020]	972000	
+00670290	[0097200c]	100,80	
+00670290	[00972010]	100,80,40	
+00670290	[0097202c]	973000	
+00670980	ecx	900000	the font
+00670980	arg0	41,20,123,10041	the character
+00670980	arg1	10,40	where
+00670980	arg2	10,40	
+00670980	arg3	977000	the place it's cut by
+00670980	[00977000]	0,14,42	
+00670980	[00977004]	0,14,42	
+00670980	[00977008]	100,43,12	
+00670980	[0097700c]	100,1c,12	
+00670980	arg7	0,0,1	a line under it
+00670980	arg8	0,0,1	
+00670980	[009fe29c]	0,3f000000	
+00670980	[009fe2a4]	0,3f000000	
+00670980	[00900008]	4,2,c	its height
+00670980	[00900040]	0,50001	the bitmap
+00670980	[00900044]	974000	
+00670980	[00900048]	11223344	the shadow's colour
+00670980	[0090004c]	ffeeddcc	and the character's
+00670980	[00900050]	0,40,fe	the next character's place
+00670980	[00900054]	0,20,f0	
+00670980	[00900058]	8,28	
+00670980	[00900060]	08080400	the parts of the texture: 1, 0a, 20, 41, 42, f0, 123
+00670980	[00900064]	1,0	
+00670980	[0090008c]	10100000	
+00670980	[00900090]	5	
+00670980	[009000fc]	00040010	
+00670980	[00900100]	0	
+00670980	[009001a0]	06102000	
+00670980	[009001a4]	02010000,02010001	
+00670980	[009001a8]	5	
+00670980	[0090050c]	00060101	
+00670980	[00900510]	0	
+00670980	[00900608]	30000000	
+00670980	[0090060c]	704	
+00670980	[0090*]	00060800,07000000,0,01050000	other characters
+00670980	[00950*]	0,ffffffff	which characters are there
+00670980	[00952060]	c,10	a line's height
+00670980	[00952064]	0,ff01,1ff,202,fefe	the shadow's place
+00670980	[00952068]	0,1,2	
+00670980	[0095206c]	4000,100,c00	the room left
+00670980	[00952070]	3,9	
+00670980	[00952078]	970000	the textures
+00670980	[0095207c]	2,1	
+00670980	[00952080]	2,4	
+00670980	[00970000]	971000,971000,971000,0	
+00670980	[00970004]	971000	
+00670980	[00970008]	971000	
+00670980	[00970*]	971000	
+00670980	[00971004]	2	
+00670980	[00971008]	1,0	
+00670980	[00971018]	0	
+00670980	[00971020]	972000	
+00670980	[0097200c]	100,80	
+00670980	[00972010]	100,80,40	
+00670980	[0097202c]	973000	
 00671830	arg1	0,0,0,0,0,0,0,@arg0	an image to take it from
 00671830	[ecx+20]	0,0,10	its place
 00671830	[ecx+24]	0,0,20	
@@ -2331,6 +2742,218 @@
 00671830	[0099000c]	28,40	
 00671830	[00990010]	18,40	
 00671830	0056c190()	0	
+006745b0	arg1	0,0,@arg1	another of its images
+006745b0	[[ecx+0]+30]()	0,1,2,4,8,48,104,4040,1000001,108	its text's flags
+006745b0	[arg0+34]	0,1	
+006745b0	006788a0>out arg4+4	980000	the lines
+006745b0	006788a0>out arg4+8	0,1,2	
+006745b0	[00980000]	40	
+006745b0	[00980004]	0,1	
+006745b0	[00980008]	2,5	
+006745b0	[00980010]	30	
+006745b0	[00980014]	2	
+006745b0	[00980018]	1,4	
+006745b0	lstrlenW()	3,8	
+006745b0	[arg1+78]	1,2	its characters
+006745b0	[arg1+34]	0,1,2	and lines
+00674fb0	[arg0+34]	1,2,3	the lines
+00674fb0	[arg1+4c]	0,1,2	the pieces of the other image
+00674fb0	[[arg0+30]+*]	00500005,40a01405,ffe00005	what each shows
+00674fb0	[arg0+78]	5,8	the characters
+00675800	arg2	40,40,40,0,60	the text's flags
+00675800	arg9	0,0,0,@arg13	an edited text's numbers
+00675800	[[ecx+0]+4c]()	0,1	a line that scrolls
+00675800	[arg1+0]	2a003c,61003c,62003c,66003c,67003c,69003c,6c003c,70003c,72003c,73003c,74003c,3c003c,610026,620061,410009,41000c,410020	a mark, or characters
+00675800	[arg1+4]	3e0031,3e0072,3e002d,3e002f,3e002b,41003e,3e0068,320031	and the mark's end
+00675800	[arg1+8]	41,42003e,0,20003e	
+00675800	[arg1+c]	41,0	
+00675800	[arg1+10]	0	
+00675800	00737460()	2a,61,62,66,67,69,6c,70,72,73,74,3c	the mark's letter
+00675800	00737787()	1,2,2,3,4,5,8,9	how much of it is read
+00675800	00737787>out arg2+0	1,2,20,68,6c,72,63,64	what's read of it
+00675800	00737787>out arg3+0	3e,3e,2c,66,62,2	
+00675800	00737787>out arg4+0	3e,5,68	
+00675800	00737787>out arg5+0	3e,62,6c,72	
+00675800	00737787>out arg6+0	3e,5	
+00675800	00737787>out arg7+0	69,3e	
+00675800	00737787>out arg8+0	64	
+00675800	00737787>out arg9+0	3e	
+00675800	[arg14+8]	0,1,2,3	the tabs
+00675800	[[arg14+4]+0]	0,8	
+00675800	[[arg14+4]+4]	6c,72,63	
+00675800	[[arg14+4]+8]	40,60	
+00675800	[[arg14+4]+c]	6c,72,63	
+00675800	[arg15+20]	0,1	a paragraph is begun
+00675800	[arg17+0]	0,630003,770003	the characters' delay
+00675800	[arg0+78]	0,1,4	the characters
+00675800	[arg0+64]	1,2	the lines that scroll
+006785d0	006788a0>[00a600a0]	976000	
+006785d0	[00976004]	0	where each starts
+006785d0	[00976008]	3	and how long it is
+006785d0	[00976014]	3	
+006785d0	[00976018]	2,4	
+006785d0	arg0	974000	the text
+006785d0	[00974000]	610061,610020	
+006785d0	[00974004]	a0061,0	
+006785d0	[00974008]	0	
+006785d0	arg1	100,110,120	an edited text
+006785d0	arg4	975000,975000,0	
+006785d0	[00975000]	0,1,2,4	the character asked for
+006785d0	006788a0>[00a600a4]	2,1	how many lines
+006788a0	arg1	40,40,40,0,60,20	the text's flags
+006788a0	arg2	900000	its font
+006788a0	arg3	100,40,10	the width
+006788a0	[arg0+0]	66003c,61003c,69003c,70003c,73003c,3c003c,610026,620061,41000a,410009,41000c,3c0041	a mark, or characters
+006788a0	[arg0+4]	3e0031,2d0066,3e0068,410042,31,3e002d,320061	and the mark's end
+006788a0	[arg0+8]	41,42003e,3e,20003e,9	
+006788a0	[arg0+c]	41,0,42	
+006788a0	[arg0+10]	0	
+006788a0	00737460()	61,66,69,70,73,3c	the mark's letter
+006788a0	00737787()	2,8,2,5,8,4,9,1	how much of it is read
+006788a0	00737787>out arg2+0	1,6c,72,20,62	what's read of it
+006788a0	00737787>out arg3+0	3e,3e,66,66,62,6a	
+006788a0	00737787>out arg4+0	3e,5	
+006788a0	00737787>out arg5+0	72	
+006788a0	00737787>out arg6+0	0,5	
+006788a0	00737787>out arg7+0	69	
+006788a0	00737787>out arg8+0	10	
+006788a0	00737787>out arg9+0	3e
+006788a0	lstrlenW()	3,2,6	a name's length	
+006788a0	005f8090()	971000,971000,0	the picture
+006788a0	00641c80()	900000	another font
+006788a0	[00a60134]	64,5	the looks
+006788a0	[00a60130]	978000	
+006788a0	[00978008]	979000	
+006788a0	[0097818c]	979000,0	
+006788a0	[0097901c]	2	
+006788a0	[009fe18c]	44800000	the screen's width
+006788a0	[00900008]	4,2,c	its height
+006788a0	[00900040]	0,50001	the bitmap
+006788a0	[00900044]	974000	
+006788a0	[00900048]	11223344	the shadow's colour
+006788a0	[0090004c]	ffeeddcc	and the character's
+006788a0	[00900050]	0,40,fe	the next character's place
+006788a0	[00900054]	0,20,f0	
+006788a0	[00900058]	8,28	
+006788a0	[00900060]	08080400	the parts of the texture: 1, 0a, 20, 41, 42, f0, 123
+006788a0	[00900064]	1,0	
+006788a0	[0090008c]	10100000	
+006788a0	[00900090]	5	
+006788a0	[009000fc]	00040010	
+006788a0	[00900100]	0	
+006788a0	[009001a0]	06102000	
+006788a0	[009001a4]	02010000,02010001	
+006788a0	[009001a8]	5	
+006788a0	[0090050c]	00060101	
+006788a0	[00900510]	0	
+006788a0	[00900608]	30000000	
+006788a0	[0090060c]	704	
+006788a0	[0090*]	00060800,07000000,0,01050000	other characters
+006788a0	[00950*]	0,ffffffff	which characters are there
+006788a0	[00952060]	c,10	a line's height
+006788a0	[00952064]	0,ff01,1ff,202,fefe	the shadow's place
+006788a0	[00952068]	0,1,2	
+006788a0	[0095206c]	4000,100,c00	the room left
+006788a0	[00952070]	3,9	
+006788a0	[00952078]	970000	the textures
+006788a0	[0095207c]	2,1	
+006788a0	[00952080]	2,4	
+006788a0	[00970000]	971000,971000,971000,0	
+006788a0	[00970004]	971000	
+006788a0	[00970008]	971000	
+006788a0	[00970*]	971000	
+006788a0	[00971004]	2	
+006788a0	[00971008]	1,0	
+006788a0	[00971018]	0	
+006788a0	[00971020]	972000	
+006788a0	[0097200c]	100,80	
+006788a0	[00972010]	100,80,40	
+006788a0	[0097202c]	973000	
+00678e70	arg1	40,40,40,0,60,20	the text's flags
+00678e70	arg2	900000	its font
+00678e70	arg4	0,980000	an edited text's character
+00678e70	[00980000]	0,1,2,3	
+00678e70	arg5	0,981000	how much is above
+00678e70	[00981000]	0,5,20	
+00678e70	arg6	0,982000	the font at its start
+00678e70	[00982000]	900000	
+00678e70	[arg0+0]	66003c,61003c,69003c,70003c,73003c,3c003c,610026,620061,41000a,410009,41000c,3c0041	a mark, or characters
+00678e70	[arg0+4]	3e0031,2d0066,3e0068,410042,31,3e002d,320061	and the mark's end
+00678e70	[arg0+8]	41,42003e,3e,20003e,9	
+00678e70	[arg0+c]	41,0,42	
+00678e70	[arg0+10]	0	
+00678e70	00737460()	61,66,69,70,73,3c	the mark's letter
+00678e70	00737787()	2,8,2,5,8,4,9,1	how much of it is read
+00678e70	00737787>out arg2+0	1,6c,72,20,62	what's read of it
+00678e70	00737787>out arg3+0	3e,3e,66,66,62,6a	
+00678e70	00737787>out arg4+0	3e,5	
+00678e70	00737787>out arg5+0	72	
+00678e70	00737787>out arg6+0	0,5	
+00678e70	00737787>out arg7+0	69	
+00678e70	00737787>out arg8+0	10	
+00678e70	00737787>out arg9+0	3e
+00678e70	lstrlenW()	3,2,6	a name's length	
+00678e70	005f8090()	971000,971000,0	the picture
+00678e70	00641c80()	900000	another font
+00678e70	[00a60134]	64,5	the looks
+00678e70	[00a60130]	978000	
+00678e70	[00978008]	979000	
+00678e70	[0097818c]	979000,0	
+00678e70	[0097901c]	2	
+00678e70	[009fe18c]	44800000	the screen's width
+00678e70	[00900008]	4,2,c	its height
+00678e70	[00900040]	0,50001	the bitmap
+00678e70	[00900044]	974000	
+00678e70	[00900048]	11223344	the shadow's colour
+00678e70	[0090004c]	ffeeddcc	and the character's
+00678e70	[00900050]	0,40,fe	the next character's place
+00678e70	[00900054]	0,20,f0	
+00678e70	[00900058]	8,28	
+00678e70	[00900060]	08080400	the parts of the texture: 1, 0a, 20, 41, 42, f0, 123
+00678e70	[00900064]	1,0	
+00678e70	[0090008c]	10100000	
+00678e70	[00900090]	5	
+00678e70	[009000fc]	00040010	
+00678e70	[00900100]	0	
+00678e70	[009001a0]	06102000	
+00678e70	[009001a4]	02010000,02010001	
+00678e70	[009001a8]	5	
+00678e70	[0090050c]	00060101	
+00678e70	[00900510]	0	
+00678e70	[00900608]	30000000	
+00678e70	[0090060c]	704	
+00678e70	[0090*]	00060800,07000000,0,01050000	other characters
+00678e70	[00950*]	0,ffffffff	which characters are there
+00678e70	[00952060]	c,10	a line's height
+00678e70	[00952064]	0,ff01,1ff,202,fefe	the shadow's place
+00678e70	[00952068]	0,1,2	
+00678e70	[0095206c]	4000,100,c00	the room left
+00678e70	[00952070]	3,9	
+00678e70	[00952078]	970000	the textures
+00678e70	[0095207c]	2,1	
+00678e70	[00952080]	2,4	
+00678e70	[00970000]	971000,971000,971000,0	
+00678e70	[00970004]	971000	
+00678e70	[00970008]	971000	
+00678e70	[00970*]	971000	
+00678e70	[00971004]	2	
+00678e70	[00971008]	1,0	
+00678e70	[00971018]	0	
+00678e70	[00971020]	972000	
+00678e70	[0097200c]	100,80	
+00678e70	[00972010]	100,80,40	
+00678e70	[0097202c]	973000	
+00679740	[ecx+30]	0	its text isn't being changed
+00679740	[ecx+10]	1	its images
+00679740	[[[ecx+c]+0]+34]	1,2,3	the lines
+00679740	[[[ecx+c]+0]+28]	0,1	
+00679740	arg1	0,5,20,40	
+00679740	arg0	0,5,20,40	
+00679740	[[[[ecx+c]+0]+30]+*]	00500002,00a01404,ffe00004	what each shows
+00679740	[[00a60144]+*]	00980000	a font
+00679740	[009d2060]	10,20	its height
+00679740	[[[[[ecx+c]+0]+74]+*]+8]	0,4,10,30	the characters' sides
+00679740	[[[[[ecx+c]+0]+74]+*]+10]	8,20,50	
 0067a010	[arg2+0]	1,2,3	the tiles across,
 0067a010	[arg2+4]	1,2,3	down
 0067a010	[arg2+8]	1,2	and the layers
@@ -2421,3 +3044,46 @@
 00717170	[arg0+c]	20736825,256e2520,25207825,25207525	formats with every kind of item
 00717170	[arg0+10]	5325,25,2e252047,732a2e	formats with every kind of item
 00717170	[arg0+14]	0,0,6434,0	formats with every kind of item
+005d8f70	00736a5c()	6,6,6,6,6,5	how many follow, by the line
+005d8f70	0070bde0>arg0+0	7b,7b,7b,7b20,207b,7d,7d,7d,417d,0,20,2020	a line: a block's start or end, with room about it, or not
+005d8f70	007368d0()	0,0,0,1	the line is one of them
+005d8f70	00735dfc()	3,3,3,3,3,3,3,2	so many numbers read
+005d8f70	00735dfc>arg2+0	3f800000,3f000000,0	the number read
+005d8f70	00735dfc>arg3+0	3f800000,3f000000,0	the number read
+005d8f70	00735dfc>arg4+0	3f800000,3f000000,0	the number read
+005d9190	00736a5c()	6,6,6,6,6,5	how many follow, by the line
+005d9190	0070bde0>arg0+0	7b,7b,7b,7b20,207b,7d,7d,7d,417d,0,20,2020	a line: a block's start or end, with room about it, or not
+005d9190	007368d0()	0,0,0,1	the line is one of them
+005d9190	00735dfc()	3,3,3,3,3,3,3,2	so many numbers read
+005d9190	00735dfc>arg2+0	3f800000,3f000000,0	the number read
+005d9190	00735dfc>arg3+0	3f800000,3f000000,0	the number read
+005d9190	00735dfc>arg4+0	3f800000,3f000000,0	the number read
+005d93c0	00736a5c()	6,6,6,6,6,5	how many follow, by the line
+005d93c0	0070bde0>arg0+0	7b,7b,7b,7b20,207b,7d,7d,7d,417d,0,20,2020	a line: a block's start or end, with room about it, or not
+005d93c0	007368d0()	0,0,0,1	the line is one of them
+005d93c0	00735dfc()	4,4,4,4,4,4,4,3	so many numbers read
+005d93c0	00735dfc>arg2+0	3f800000,3f000000,0	the number read
+005d93c0	00735dfc>arg3+0	3f800000,3f000000,0	the number read
+005d93c0	00735dfc>arg4+0	3f800000,3f000000,0	the number read
+005d93c0	00735dfc>arg5+0	3f800000,3f000000,0	the number read
+005e35f0	0056c190()	0	the texture's first picture
+005e35f0	[005f7d20()+18]	0	
+005e35f0	[[005f7d20()+20]+2c]	900000	its pixels, up to 128 by 128: in the globals' room
+005e35f0	[005f7d20()+8]	0,1	its references
+005e35f0	[009fcaac]	0,1,2	the view
+005e35f0	longer	8	five pictures' pixels
+005d95f0	00614930()	1,1,1,0	the tiles read
+005d95f0	0070d460()	1,1,1,0	the file open
+005d95f0	00736a70()	0,0,0,1	the line is that
+005d95f0	007368d0()	1,1,1,1,1,0	the line begins so
+005d95f0	0070bde0>arg0+0	41414141,7d,7d,4120,204120	a line
+005d95f0	0070bde0>arg0+4	41414141,41414141,0	
+005d95f0	0070bde0>arg0+8	41412020,41414141	
+005d95f0	0070bde0>arg0+c	41204141,0,204141	
+005d95f0	0070bde0>arg0+10	41,0	
+005dcac0	00610340>arg2+0	0,bf000000,40a00000,3f800000	an edge of the shadow: written before it is read
+005dcac0	00610340>arg3+0	3f800000,0,40400000	an edge of the shadow: written before it is read
+005dcac0	00610340>arg4+0	0,bf800000,3e99999a	an edge of the shadow: written before it is read
+005dcac0	00610340>arg5+0	3f800000,40a00000,3dcccccd	an edge of the shadow: written before it is read
+005e2760	[009fc5c4]	0,1,2,3	the last frame's of four times kept: only this counts it, round and round, from 0
+005e2760	[009fc5c0]	0,1,2,3	and the first's

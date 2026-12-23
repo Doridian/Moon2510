@@ -160,13 +160,14 @@ extern "C" void FUN_005feb80()
     DAT_009dcde8[last].field_0 = now();
     DAT_009dcde8[last].field_8 = DAT_009dd0ac;
     DAT_009dcde8[last].field_c = DAT_009dd0b0;
-    int first = DAT_009dcde0;
-    DAT_009dcddc = last + 1 >= FRAMES ? last + 1 - FRAMES : last + 1;
+    __int64 elapsed = DAT_009dcde8[last].field_0 - DAT_009dcde8[DAT_009dcde0].field_0;
+    DAT_009dcddc++;
+    if (DAT_009dcddc >= FRAMES)
+        DAT_009dcddc -= FRAMES;
     if (DAT_009dcddc == DAT_009dcde0)
         DAT_009dcde0++;
     if (DAT_009dcde0 >= FRAMES)
         DAT_009dcde0 -= FRAMES;
-    __int64 elapsed = DAT_009dcde8[last].field_0 - DAT_009dcde8[first].field_0;
     if (elapsed) {
         char text[100];
         float time = seconds(elapsed);
