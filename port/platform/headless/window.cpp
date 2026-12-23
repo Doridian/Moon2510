@@ -40,16 +40,31 @@ void show_cursor(bool) {}
 void keep_awake(bool) {}
 Lights keyboard_lights() { return {true, false, false}; }
 
-bool make_context(int, int)
+// An OpenGL that takes everything and draws nothing, so that the original's
+// renderer runs as it does with one
+bool make_context(int, int) { return made; }
+
+static int gl_nothing() { return 0; }
+static const unsigned char *gl_text(unsigned) { return (const unsigned char *)""; }
+
+static void gl_names(int count, unsigned *names)
 {
-    set_last_error("no OpenGL without a window");
-    return false;
+    static unsigned last;
+    for (int i = 0; i < count; i++)
+        names[i] = ++last;
 }
+
+static void gl_number(unsigned, int *value) { *value = 0; }
 
 void end_context() {}
 void show_frame() {}
 void swap_interval(int) {}
-void *gl_function(const char *) { return nullptr; }
+void *gl_function(const char *name)
+{
+    std::string wanted = name;
+    return wanted == "glGetString" ? (void *)gl_text : wanted == "glGenTextures" ? (void *)gl_names
+        : wanted == "glGetIntegerv" ? (void *)gl_number : (void *)gl_nothing;
+}
 
 std::string clipboard_text() { return clipboard; }
 

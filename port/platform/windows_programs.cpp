@@ -1,4 +1,5 @@
-// Windows' libraries that the game looks for as it runs. Of the libraries two are there, as far as the game asks: OpenGL's,
+// Windows' libraries that the game looks for as it runs, and programs it
+// starts. Of the libraries two are there, as far as the game asks: OpenGL's,
 // over the window's context, and user32's list of the monitors. The others
 // (Glide's, kernel32's extras) aren't, which the game expects of old systems.
 #include "windows_objects.h"
@@ -177,6 +178,15 @@ FARPROC GetProcAddress(HMODULE library, LPCSTR name)
             return one->function;
     // OpenGL's own; a name of Windows' that isn't above stays empty
     return opengl && strncmp(name, "wgl", 3) ? (FARPROC)gl_function(name) : 0;
+}
+
+// The game starts its setup, a Windows program, and ends: refused, and said
+BOOL CreateProcessA(LPCSTR file, LPSTR command, void *, void *, BOOL, DWORD, void *, LPCSTR,
+                    STARTUPINFOA *, PROCESS_INFORMATION *made)
+{
+    log_line("not started: %s", command ? command : file);
+    memset(made, 0, sizeof *made);
+    return FALSE;
 }
 
 }

@@ -1,6 +1,5 @@
-// What Windows gives of the running program and of others: its resources,
-// read from the player's executable as it's loaded (data.cpp), its version,
-// and programs to start (there are none).
+// What Windows gives of the running program: its resources, read from the
+// player's executable as it's loaded (data.cpp), and its version.
 #include <windows.h>
 #include "runtime.h"
 
@@ -260,14 +259,4 @@ LONG RegOpenKeyExA(HKEY key, LPCSTR name, DWORD, DWORD access, HKEY *open)
 {
     DWORD made;
     return RegCreateKeyExA(key, name, 0, 0, 0, access, 0, open, &made);
-}
-
-// --- programs -----------------------------------------------------------
-
-BOOL CreateProcessA(LPCSTR, LPSTR command, void *, void *, BOOL, DWORD, void *, LPCSTR,
-                    STARTUPINFOA *, PROCESS_INFORMATION *made)
-{
-    fprintf(stderr, "moon2510: not started: %s\n", command);
-    memset(made, 0, sizeof *made);
-    return FALSE;
 }

@@ -330,7 +330,11 @@ def cmd_link(args: argparse.Namespace) -> int:
                 sizes[name] = max(size, sizes.get(name, 0))
     fastcall = {name for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")
                 for name in re.findall(r"__fastcall (\w+)\(", f.read_text())}
-    linker = port_link.Linker(args.cxx, args.bits, out, sizes, sorted(defined), fastcall)
+    # The globals declared as pointers: what's in one is an address, even
+    # where its bytes could be a short text
+    pointers = {name for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")
+                for name in re.findall(r"^extern .*\*(?:const )?((?:LS)?DAT_[0-9a-f]{8})[;\[]", f.read_text(), re.M)}
+    linker = port_link.Linker(args.cxx, args.bits, out, sizes, sorted(defined), fastcall, pointers)
     program = out / ("moon2510" + ("" if args.window == "headless" else f"-{args.window}"))
     try:
         linker.link(objs, ["-rdynamic", "-lz", "-lGL", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1]], program)
