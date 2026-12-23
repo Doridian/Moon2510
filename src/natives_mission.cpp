@@ -370,7 +370,7 @@ extern "C" Class_0073d150 *__stdcall GetUnit_879(Class_0073ac24 *mission, int x,
 
 extern "C" const char DAT_0074a614[];   // ShowArea
 extern "C" const char DAT_0074a5fc[];   // KillArea
-extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, int a, int x, int y, int layer, int b,
+extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, WORD a, int x, int y, int layer, int b,
                                       int c);
 extern "C" void __stdcall FUN_004d0920(Class_0073a940 *level, int a, int x, int y, int layer, int b);
 

@@ -12,6 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import equivcheck  # noqa: E402
+import x86flow  # noqa: E402
 from emu import OURS, Hint, Image, Input  # noqa: E402
 
 TEXT = 0x00401000
@@ -215,6 +216,16 @@ def hinted(value: int) -> int:
     return sum(run.first(Input(k))[1].by_path["arg0"] == value for k in range(50))
 
 
+def taken_after_branch() -> int:
+    """What a virtual call takes whose argument is pushed two blocks before:
+    push ebp; mov ebp, esp; push 0; test ecx, ecx; je +2; mov eax, [ecx];
+    call [eax+4]; mov esp, ebp; pop ebp; ret."""
+    code = b"\x55\x8B\xEC\x6A\x00\x85\xC9\x74\x02\x8B\x01\xFF\x50\x04\x8B\xE5\x5D\xC3"
+    f = x86flow.Flow(lambda a, n: code[a:a + n], 0, lambda a: 0 <= a < len(code))
+    f.solve(lambda i: None, lambda i: False)
+    return f.takes[14]
+
+
 def main() -> int:
     bad = 0
     for what, original, ours, agree, literal in CASES:
@@ -228,7 +239,19 @@ def main() -> int:
              == {0: False}),
             ("a caller that uses the result is found, one that doesn't isn't taken for it",
              bool(callers(b"\x50\xE8" + d(READS - CALLER - 11))) and callers(ZERO) == 0),
-            ("a hint's value is used", 30 < hinted(0x1234567) < 50)]
+            ("a hint's value is used", 30 < hinted(0x1234567) < 50),
+            ("the last bits of a number's rounding are only a hint",
+             verdict([b"\xC7\x41\x04" + d(0x3F800000), RET], [b"\xC7\x41\x04" + d(0x3F800001), RET])[0]
+             == "agrees, but"),
+            ("so is ecx where a function's address in a field is called",
+             verdict([b"\x8B\x41\x14\xFF\xD0", RET], [b"\x8B\x41\x14\x33\xC9\xFF\xD0", RET])[0]
+             == "agrees, but"),
+            ("but not where it's a virtual one's",
+             verdict([b"\x8B\x01\xFF\x50\x14", RET], [b"\x8B\x01\x33\xC9\xFF\x50\x14", RET])[0]
+             == "disagrees"),
+            ("an argument pushed before a branch is the call's after it", taken_after_branch() == 4),
+            ("a struct's unused half doesn't count",
+             equivcheck.masks_of([(0xFFFFFFFF, 0xFFFF), 4], False) == {0: 0xFFFFFFFF, 1: 0xFFFF, 2: 0xFFFFFFFF})]
     for what, right in more:
         if not right:
             print(f"equivcheck-test: {what}: no")
