@@ -613,7 +613,7 @@ public:
     int FUN_004272a0();                 // 0x17: its panel turned and folded
     int FUN_004274d0();                 // 0x10 and 0x19: vehicles let through, under ground
     int FUN_004274e0();
-    int LS_00427f80();                  // 0x1a: a building put up or taken down
+    int FUN_00427d80();                  // 0x1a: a building put up or taken down
     int FUN_00428190();                 // 0x1c: its transport's door
     int LS_00428830();                  // 0x1e: vehicles recycled
     void FUN_0042a9e0(int facing, int *x, int *y, unsigned *side);  // its door's tile, of
