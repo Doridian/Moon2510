@@ -571,7 +571,7 @@ public:
     void FUN_0041a9a0(int x, int y, int layer, int direction);  // a mark on each of its tiles
     void FUN_0041ab70(int x, int y, int layer, int side, int entry);    // and at a tile's side
     void FUN_0041df00(int x, int y, int direction);     // the next it's to carry put there
-    int LS_0041e5c0(int x, int y, Type_0042b000 sides); // the direction it's to have there
+    int FUN_0041e210(int x, int y, Type_0042b000 sides); // the direction it's to have there
     int FUN_0041e6e0(int x, int y, int layer, int height);
     int FUN_0041e870(int x, int y, int layer, int height);
     BYTE FUN_0042a030(const Type_004127b0 *position, int needed);
@@ -586,6 +586,7 @@ public:
     void FUN_0041d6a0(int on);
     Class_0072c744 *FUN_004172e0();     // the constructor
     void FUN_004177f0();                // the destructor
+    Class_0072c744 *FUN_00417610(unsigned flags);   // slot 3, the deleting destructor
     void FUN_00417ad0(int a);           // 7: with the weapons its entry names
     void FUN_0041a220();                // 350: gone from where it stood
     void FUN_0042cba0();                // what it was joined by gone too
