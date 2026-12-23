@@ -577,6 +577,8 @@ public:
     BYTE FUN_0042a030(const Type_004127b0 *position, int needed);
     int FUN_0042a640(int x, int y, int layer);
     void FUN_0041aef0(int a, int b);
+    void FUN_00419e80(int what, int x, int y, int layer, int direction);     // slot 357: on its
+                                        // tiles, or off them
     void FUN_0041b270(const Type_004127b0 *position, const BYTE *directions);
     void FUN_0041b8b0();                // put on the map: switched on if it can be
     void FUN_0041b990(int a);           // added to its player's part, by its kind
