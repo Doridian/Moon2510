@@ -949,7 +949,7 @@ extern "C" void __stdcall LS_00574be0(const char *name)
 {
     if (name) {
         Sound *sound = FUN_006762a0(name);
-        FUN_006756a0((Type_006756a0 *)sound);
+        FUN_006756a0(sound);
         if (sound)
             sound->FUN_00676180();
     }

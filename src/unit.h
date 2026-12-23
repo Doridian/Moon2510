@@ -37,6 +37,7 @@ class Class_0073ceec;
 class Class_0073d078;
 class Type_006ce670;
 class Class_0073cc3c;
+class Class_007372b8;
 
 class Class_00730aec : public Class_0073d150 {
 public:
@@ -62,7 +63,7 @@ public:
     virtual int FUN_00477800(const Type_004127b0 *from, Type_004127b0 *position);
     virtual Class_0072b6fc *FUN_004775a0();     // the vehicle it is, or is part of (0x46fa20
                                         // calls its slot 318)
-    virtual int FUN_004775b0(int a);
+    virtual Class_007372b8 *FUN_004775b0(int which);    // the same for some of them (0x546be0)
     virtual Class_00730aec *FUN_005463a0(int index);    // one of what it holds, by its place (a
                                         // unit's weapons, 0 to 3), or 0: 0x4cba20 counts it
     virtual int FUN_00667c90(Class_00730aec *object, int index, int c);  // one put in its place

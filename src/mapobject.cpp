@@ -131,7 +131,7 @@ Class_0072b6fc *Class_00730aec::FUN_004775a0()
     return field_30->FUN_004775a0();
 }
 
-int Class_00730aec::FUN_004775b0(int a)
+Class_007372b8 *Class_00730aec::FUN_004775b0(int a)
 {
     if (!field_30)
         return 0;
