@@ -1010,22 +1010,22 @@ int Class_0073c8d0::LS_006745b0(Class_0073c8bc *made, const Class_0073c8bc *of)
             tabs.field_8 = 0;
         made->field_2c.FUN_00496090(0, -1, 1);
         SIZE size = FUN_00665b70(text, flags, font, place.right - place.left, &lines);
+        // The text's top may be above the window's, whose edges still cut it
+        int top;
         if (down)
-            place.top -= down;
-        else if (flags & TEXT_TOP) {
-            if (font->field_52065 < 0)
-                place.top -= font->field_52065;
-        } else if (flags & TEXT_BOTTOM)
-            place.top = place.bottom - font->field_52060 * lines.field_8
+            top = place.top - down;
+        else if (flags & TEXT_TOP)
+            top = place.top - (font->field_52065 < 0 ? font->field_52065 : 0);
+        else if (flags & TEXT_BOTTOM)
+            top = place.bottom - font->field_52060 * lines.field_8
                 - (font->field_52065 > 0 ? font->field_52065 : 0);
         else
-            place.top = (place.bottom - size_of(font->field_52065) - place.top - size.cy) / 2 + place.top;
+            top = (place.bottom - size_of(font->field_52065) - place.top - size.cy) / 2 + place.top;
         int edited = flags & TEXT_EDITED;
         if (edited)
-            made->field_28 = place.top;
+            made->field_28 = top;
         Type_0065de70 *first = font;
         DWORD first_color = color;
-        int top = place.top;
         LSClass_0075a3c8 paragraph(this, made);
         DWORD delay = 0;
         int moment = DAT_00759f2c;
