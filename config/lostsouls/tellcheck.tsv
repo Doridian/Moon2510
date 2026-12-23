@@ -11,6 +11,7 @@
 004a5d10	zero	this	the object's test and a distance's meet under one name; the same tests
 004b3bc0	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
 004b6110	zero	+0x8	a list's count, never below 0
+004c4b50	slot	[0x0]	the region's reference let go of inline; the original calls 00464400
 004c8f70	slot	[0x10]	the guarded block's handler, which the map's size of the original leaves out
 004cb520	slot	[0x14]	the references are let go of by a function in the original, inline in ours
 004cb520	slot	[0xc]	the references are let go of by a function in the original, inline in ours
@@ -23,6 +24,8 @@
 00504b60	lost	00503fa0	an assignment, inline in ours
 005059a0	slot	[0x14]	the references are let go of inline, by a function in ours
 005059a0	slot	[0xc]	the references are let go of inline, by a function in ours
+0050ecf0	slot	[0xc4]	inline in ours; the original calls 0050eb10, which calls it
+0050ecf0	slot	[0xcc]	inline in ours; the original calls 0050eb10, which calls it
 00526220	lost	00498990	an array's SetSize, inline in ours
 005682f0	jump	arg0x14	the route's steps, 0 to 19, counted down in the original and up in ours
 0056a110	slot	[0x0]	the references are let go of by a function in the original, inline in ours
