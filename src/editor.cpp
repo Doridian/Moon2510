@@ -41,6 +41,7 @@ extern "C" int __stdcall LS_006d7470(int number)
     Class_00730aec *object = (Class_00730aec *)((Class_0073cd9c *)DAT_00767a68)->field_101c;
     if (!object || (object->FUN_00404110() & 0x101) != 0x101)
         return 0;
+    object = (Class_00730aec *)((Class_0073cd9c *)DAT_00767a68)->field_101c;
     object->FUN_004776b0(DAT_00767a6c[number]->FUN_0046ded0(0));
     DAT_00767a68->FUN_0047fe00(0);
     Class_0073cd9c *editor = (Class_0073cd9c *)DAT_00767a68;

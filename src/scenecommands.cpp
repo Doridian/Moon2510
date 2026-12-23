@@ -131,10 +131,11 @@ extern "C" void __stdcall FUN_005d9990()
     Class_0073ae94 **marks[5] = {
         &DAT_009db86c, &DAT_009db868, &DAT_009db864, &LSDAT_009fca30, &LSDAT_009fca2c,
     };
-    Type_006fe590 names[5];
+    Type_006fe590 names[5], unused;
     int i;
     for (i = 0; i < 5; i++)
         names[i].init();
+    unused.init();
     for (i = 0; i < 5; i++) {
         names[i].assign((*marks[i])->field_8.chars());
     }
@@ -150,8 +151,12 @@ extern "C" void __stdcall FUN_005d9990()
             (*marks[i])->FUN_005efa20();
         *marks[i] = mesh;
     }
-    for (i = 4; i >= 0; i--)
-        names[i].release();
+    names[4].release();
+    names[3].release();
+    names[2].release();
+    unused.release();
+    names[1].release();
+    names[0].release();
 }
 
 // A texture to show
