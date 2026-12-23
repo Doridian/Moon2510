@@ -37,18 +37,17 @@ struct Corners {
         double right_x = NODE(0, 0, right), bottom_x = NODE(1, 0, bottom);
         float right_y = rounded(NODE(0, 1, right));
         double bottom_y = NODE(1, 1, bottom);
-        x[0] = rounded(right_x + bottom_x + PLACE(0));
-        y[0] = rounded(NODE(0, 1, right) + bottom_y + PLACE(1));
+        x[0] = rounded(added(right_x, bottom_x, PLACE(0)));
+        y[0] = rounded(added(NODE(0, 1, right), bottom_y, PLACE(1)));
         float left_x = rounded(NODE(0, 0, left)), left_y = rounded(NODE(0, 1, left));
-        x[1] = rounded(NODE(0, 0, left) + bottom_x + PLACE(0));
-        y[1] = rounded(NODE(0, 1, left) + bottom_y + PLACE(1));
+        x[1] = rounded(added(NODE(0, 0, left), bottom_x, PLACE(0)));
+        y[1] = rounded(added(NODE(0, 1, left), bottom_y, PLACE(1)));
         float top_x = rounded(NODE(1, 0, top));
         double top_y = NODE(1, 1, top);
-        x[2] = rounded(NODE(1, 0, top) + right_x + PLACE(0));
-        double right_top = right_y + top_y;
-        y[2] = rounded(right_top + PLACE(1));
-        x[3] = rounded((double)top_x + left_x + PLACE(0));
-        y[3] = rounded(top_y + left_y + PLACE(1));
+        x[2] = rounded(added(NODE(1, 0, top), right_x, PLACE(0)));
+        y[2] = rounded(added(right_y, top_y, PLACE(1)));
+        x[3] = rounded(added(top_x, left_x, PLACE(0)));
+        y[3] = rounded(added(top_y, left_y, PLACE(1)));
     }
     __forceinline float first(const float *of) const
     {
