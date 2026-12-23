@@ -622,6 +622,13 @@ extern "C" int __stdcall FUN_00547d50(int x, int y)
     return height;
 }
 
+void Class_007372b8::LS_005477a0(const Type_004127b0 *position)
+{
+    field_24.field_0 = position->field_0;
+    field_24.field_2 = position->field_2;
+    field_24.field_4 = position->field_4;
+}
+
 // The ways its tiles shut opened again: those between them and their
 // neighbours', and those across a corner where neither tile beside it is
 // blocked and its mesh has nothing there
@@ -1287,6 +1294,12 @@ WORD Class_007372b8::FUN_0054b690()
 WORD Class_007372b8::FUN_0054b6e0()
 {
     return field_58;
+}
+
+// Its own in slot 17: no shot's coming
+BYTE Class_007372b8::LS_0054b830(Class_0073d150 *object)
+{
+    return 0;
 }
 
 void Class_007372b8::FUN_0054b6b0(WORD hp)
