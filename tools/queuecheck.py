@@ -155,7 +155,7 @@ class Player(indexcheck.Machine):
 
     # --- what's answered ---
 
-    def data(self, at: int, size: int) -> bytes:
+    def stretch(self, at: int, size: int) -> bytes:
         return bytes(self.uc.mem_read(at, size)) if size else b""
 
     def _long(self, value: int) -> None:
@@ -169,7 +169,7 @@ class Player(indexcheck.Machine):
         name, popped, result = GAME[at]
         a = self._args(popped // 4)
         if name == "carried out":
-            data = self.data(a[0], a[1])
+            data = self.stretch(a[0], a[1])
             self.trace.append((name, data, a[2]))
             self.orders.append(data)
         elif name == "text":
@@ -217,14 +217,14 @@ class Player(indexcheck.Machine):
         return 0
 
     def send(self, source: int, to: int, flags: int, data: int, size: int) -> int:
-        what = self.data(data, size)
+        what = self.stretch(data, size)
         self.trace.append(("sent", source, to, flags, what))
         self.net.send(self, to, what, bool(flags & 1))
         return 0
 
     def send_ex(self, source: int, to: int, flags: int, data: int, size: int, priority: int, wait: int,
                 context: int, number: int) -> int:
-        what = self.data(data, size)
+        what = self.stretch(data, size)
         self.trace.append(("sent by the thread's way", source, to, flags, wait, what))
         self.net.send(self, to, what, bool(flags & 1))
         return 0
@@ -238,7 +238,7 @@ class Player(indexcheck.Machine):
         return 0
 
     def win_SystemTimeToFileTime(self, time: int, out: int) -> int:
-        ms = struct.unpack("<Q", self.data(time, 8))[0]
+        ms = struct.unpack("<Q", self.stretch(time, 8))[0]
         self.uc.mem_write(out, struct.pack("<Q", EPOCH + ms * 10000))
         return 1
 
@@ -284,7 +284,7 @@ class Player(indexcheck.Machine):
         if self.waits == 1:
             self.uc.mem_write(LAST_SURE, self.last_sure)    # (what the thread's start sets anew)
             return self.thread_result
-        self.last_sure = self.data(LAST_SURE, 8)
+        self.last_sure = self.stretch(LAST_SURE, 8)
         self.signalled[self.dword(END)] = True
         return 1
 
@@ -311,8 +311,8 @@ class Player(indexcheck.Machine):
         """The orders or turns there are."""
         out = []
         for i in range(self.dword(at + 8)):
-            number, _, whose, has, data, size = struct.unpack("<IIBxHII", self.data(self.dword(at + 4) + 0x14 * i, 0x14))
-            out.append((number, whose if at == ORDERS else 0, has, self.data(data, size)))
+            number, _, whose, has, data, size = struct.unpack("<IIBxHII", self.stretch(self.dword(at + 4) + 0x14 * i, 0x14))
+            out.append((number, whose if at == ORDERS else 0, has, self.stretch(data, size)))
         return out
 
     def end(self) -> dict[str, object]:
