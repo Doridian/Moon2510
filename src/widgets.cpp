@@ -2393,7 +2393,7 @@ __forceinline int Class_0073bed0::make(const RECT *rect, Class_0073c8d0 *window,
     field_84 = box;
     if (!look)
         look = DAT_00a3d2ec[0x2f];
-    if (!LS_00639840(LSDAT_0077ae2c, 0x90000000 | (disabled ? 0x8000000 : 0), rect, window, 0, look))
+    if (!LS_00639810(LSDAT_0077ae2c, 0x90000000 | (disabled ? 0x8000000 : 0), rect, window, 0, look))
         return 0;
     ((Class_0073b1bc *)window)->FUN_00629300(this);
     return 1;
@@ -2812,7 +2812,7 @@ int Class_0073b520::FUN_00639fe0(int x, int y, int keys)
 {
     if (field_90 >= 0)
         return field_68.field_4[field_90]->FUN_00667c90(x, y, keys);
-    return 0;
+    return -1;
 }
 
 int Class_0073b520::FUN_0063a010(int x, int y, int keys)
@@ -3196,6 +3196,8 @@ unsigned Class_0073c668::FUN_0063ac70()
     unsigned flags = 0;
     if (!(field_58 & 0x40000000))
         flags = field_58 & 0x20000000 ? 8 : 4;
+    if (field_58 & 0x1000000)
+        flags |= 0x40;
     return flags;
 }
 

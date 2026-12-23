@@ -14,3 +14,4 @@
 0065597e	FUN_00463580	probe_campaign	the same, from 0x654da0
 006562e3	FUN_006f1f00	probe_console	the console's window giving it a line; recorded (hook/recording.cpp)
 00657ecd	FUN_0066ec40	probe_input	the main thread reading the mouse and the keyboard as a frame begins (0x657ec0); input by frame (hook/input.cpp)
+00667f2f	FUN_0065c660	probe_looks	the looks read, with their scales: on only with E2150_WIDE (hook/wide.cpp)
