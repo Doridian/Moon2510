@@ -83,6 +83,12 @@ ARRAY(Class_007309a0, FUN_004644f0)
 ARRAY(Class_007309c0, FUN_00465590)
 ARRAY(Class_007309f0, FUN_00466aa0)
 
+// The one WinMain has of its own, destroyed out of line
+extern "C" void __fastcall FUN_0040a4f0(Class_0072b6c4 *array)
+{
+    array->destruct();
+}
+
 // A static one's destructor
 #define ARRAY_GONE(array, Class, destroyed)                                     \
     extern "C" Class array;                                                     \

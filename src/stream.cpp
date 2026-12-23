@@ -894,3 +894,15 @@ Class_0073d078 *Class_0073d078::LS_0070bc40(WCHAR *text, unsigned size, WCHAR en
     }
     return this;
 }
+
+// The root's slots, which every class that has none of its own keeps: what
+// kind it is, none; and read from a stream, which does nothing
+unsigned Class_0073d004::FUN_00404110()
+{
+    return 0;
+}
+
+int Class_0073d004::FUN_00404120(Class_0073d078 *)
+{
+    return 1;
+}
