@@ -5,7 +5,7 @@ $MOON_GAME chooses which (tools/game.py): the first game without it.
 
   run.py setup                  the Wine prefix, build/run/ and the registry
   run.py start [--visible] [--fullscreen | --window] [--music] [--debug CHANNELS] [--timeout S]
-               [--hook] [--hooks-off NAMES] [--trace FILE]
+               [--hook] [--hooks-off NAMES] [--wide] [--trace FILE]
                [--orders FILE | --record FILE] [--calls FILE] [--speed N]
                [--input FILE [--live]] [--size WxH]
                [--record-dir DIR | --play-dir DIR] [--trace-ticks TICKS]
@@ -16,6 +16,8 @@ $MOON_GAME chooses which (tools/game.py): the first game without it.
                                 returns once its window is up. --hook: through
                                 the hook DLL (tools/hook.py build, docs/HOOK.md),
                                 with NAMES (comma-separated, or *) left original;
+                                --wide: with it, the interface fitted to a screen
+                                wider than 4:3 (the original crashes on 16:9);
                                 --trace: the probes on, their trace to FILE
                                 (tools/trace.py reads it); with it, --orders
                                 gives the orders FILE holds by tick, --record
@@ -143,7 +145,8 @@ def env(display: str | None = None, music: bool = False, debug: str | None = Non
         frames: str | None = None, frames_dir: str | None = None, pin: str | None = None,
         camera: str | None = None,
         inputs: str | None = None, live: bool = False, record_dir: str | None = None,
-        play_dir: str | None = None, trace_ticks: str | None = None) -> dict[str, str]:
+        play_dir: str | None = None, trace_ticks: str | None = None,
+        wide: bool = False) -> dict[str, str]:
     e = dict(os.environ)
     if record_dir:
         e["E2150_RECORD_DIR"] = winpath(Path(record_dir).resolve())
@@ -163,6 +166,9 @@ def env(display: str | None = None, music: bool = False, debug: str | None = Non
         e["E2150_INPUT_LOG"] = winpath(Path(inputs).resolve().with_suffix(".log"))
         if live:
             e["E2150_INPUT_LIVE"] = "1"
+    e.pop("E2150_WIDE", None)
+    if wide:
+        e["E2150_WIDE"] = "1"
     if speed:
         e["E2150_SPEED"] = str(speed)
     if calls:
@@ -376,6 +382,8 @@ def cmd_start(args: argparse.Namespace) -> None:
         raise SystemExit("run: --calls needs --trace")
     if args.speed and not args.hook:
         raise SystemExit("run: --speed needs --hook")
+    if args.wide and not args.hook:
+        raise SystemExit("run: --wide needs --hook")
     if args.frames and not (args.trace and args.frames_dir and args.renderer == "opengl"):
         raise SystemExit("run: --frames needs --frames-dir, --trace and --renderer opengl")
     if args.hook:
@@ -397,7 +405,7 @@ def cmd_start(args: argparse.Namespace) -> None:
             args.orders, args.record, args.calls, args.speed,
             args.frames, args.frames_dir, args.pin, args.camera,
             args.input, args.live, args.record_dir, args.play_dir,
-            args.trace_ticks)
+            args.trace_ticks, args.wide)
     if args.fullscreen or args.window:
         # gamescope: a screen of the game's size, in a window or scaled to the
         # monitor's, that keeps the mouse; it has an X display of its own
@@ -522,6 +530,7 @@ def main() -> None:
     s.add_argument("--timeout", type=int, default=120)
     s.add_argument("--hook", action="store_true")
     s.add_argument("--hooks-off", metavar="NAMES")
+    s.add_argument("--wide", action="store_true")
     s.add_argument("--trace", metavar="FILE")
     s.add_argument("--orders", metavar="FILE")
     s.add_argument("--record", metavar="FILE")
