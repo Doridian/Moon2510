@@ -47,6 +47,11 @@ public:
         field_4 = 0;
     }
 
+    // Its words, the height without its layer, out of line
+    WORD FUN_00544f20();
+    WORD FUN_00544f30();
+    WORD FUN_00544f40();
+
     // The tile it's on, and its layer (0 the surface, 1 the tunnels)
     int tile_x() const { return high_byte(field_0); }
     int tile_y() const { return high_byte(field_2); }

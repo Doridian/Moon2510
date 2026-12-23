@@ -308,6 +308,8 @@ public:
     int FUN_00572b90(Class_0073d078 *stream);   // slot 1: read
     int FUN_00572da0(Class_0073d078 *stream);   // slot 2: written
     Class_0073aa3c *FUN_00570b10(unsigned flags);   // slot 3: the deleting destructor
+
+    static const Vftable vftable;
 };
 
 // The table itself; its elements above are its fields
