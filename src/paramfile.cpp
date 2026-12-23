@@ -1000,3 +1000,11 @@ Class_00738318 *Class_00738318::FUN_0047afe0(unsigned flags)
         FUN_0071e2bc(this);
     return this;
 }
+
+int Class_00730f78::FUN_0047b230(unsigned id)
+{
+    const Type_00550230 *values = field_10[id & 0xffff].field_18;
+    if ((values[0].word & 0xc00101) == 0xc00101)
+        return values[38].word >> 3 & 7;
+    return 0;
+}
