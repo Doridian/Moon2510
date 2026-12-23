@@ -1638,12 +1638,14 @@ int Type_00644e90::FUN_006431d0(Class_0073b1bc *page)
         stream.FUN_006f4590(&player, 4);
         while (player) {
             FUN_006ff0e0(&stream, &name);
-            Type_0064c990 none;
-            int index = DAT_00a3e9e8.field_8;
-            Type_0064c990 copy(none);
-            if (index >= DAT_00a3e9e8.field_8)
-                DAT_00a3e9e8.FUN_0064c990(index + 1, -1, 1);
-            DAT_00a3e9e8.field_4[index].LS_0065d8c0(copy);
+            {
+                Type_0064c990 none;
+                int index = DAT_00a3e9e8.field_8;
+                Type_0064c990 copy(none);
+                if (index >= DAT_00a3e9e8.field_8)
+                    DAT_00a3e9e8.FUN_0064c990(index + 1, -1, 1);
+                DAT_00a3e9e8.field_4[index].LS_0065d8c0(copy);
+            }
             DAT_00a3e9e8.field_4[DAT_00a3e9e8.field_8 - 1].field_8 = 0;
             DAT_00a3e9e8.field_4[DAT_00a3e9e8.field_8 - 1].field_0 = player;
             DAT_00a3e9e8.field_4[DAT_00a3e9e8.field_8 - 1].field_4.ref(&name);

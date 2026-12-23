@@ -239,8 +239,6 @@ class World:
                 v = self.fresh(key, path)
                 if self.layout.hints:
                     v = self.advised(key, path, v)
-            else:
-                v = self.not_code(v)
             self.values[key] = v
             if self.layout.hints:
                 self.by_path[self.layout.path(path)] = v
@@ -272,13 +270,7 @@ class World:
 
     def number(self, r: int, q: int) -> int:
         v = self._number(r, q)
-        return v & 0xFFFFF if MADE_UP[0] <= v < MADE_UP[1] else self.not_code(v)
-
-    def not_code(self, v: int) -> int:
-        """v, or another number for an address inside a function (one off a constant that is a
-        function's address): called, it would run in the original, whose own code is there, not in ours."""
-        inside = self.image.text[0] <= v < self.image.text[1] and v not in self.image.starts
-        return v & 0xFFFF if inside else v
+        return v & 0xFFFFF if MADE_UP[0] <= v < MADE_UP[1] else v
 
     def _number(self, r: int, q: int) -> int:
         s = self.inp.small
