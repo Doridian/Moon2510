@@ -782,23 +782,25 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                 else if (character == '\'')
                     read = 2;
                 if (read == 1) {
-                    if (number > 0 && number <= tabs->field_8) {
-                        tab = number - 1;
-                        outside = 0;
-                        x = tabs->field_4[tab].field_0 + left;
-                    }
+                    // Where there's no such tab the '>' is shown
+                    if (number <= 0 || number > tabs->field_8)
+                        break;
+                    tab = number - 1;
+                    outside = 0;
+                    x = tabs->field_4[tab].field_0 + left;
                 } else if (read == 4 || read == 5) {
                     if (read == 5) {
                         RECT inside = FUN_006676d0();
                         second = (inside.right - inside.left) * (second % 100) / 100;
                         kind = next;
                     }
-                    number--;
-                    if (number <= tabs->field_8 && second >= 0) {
+                    // The number stays as it was read, for a mark after it that isn't
+                    int index = number - 1;
+                    if (index <= tabs->field_8 && second >= 0) {
                         RECT inside = FUN_006676d0();
                         if (second <= inside.right - inside.left) {
-                            if (number < tabs->field_8) {
-                                tabs->field_4[number].field_0 = second;
+                            if (index < tabs->field_8) {
+                                tabs->field_4[index].field_0 = second;
                                 if (second == 1) {
                                     outside = 0;
                                     x = left + 1;
@@ -807,7 +809,7 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                                 TextTab added;
                                 added.field_0 = second;
                                 added.field_4 = is_side(kind) ? kind : 'l';
-                                int index = tabs->field_8;
+                                index = tabs->field_8;
                                 tabs->FUN_0046ae60(index + 1, -1, 1);
                                 tabs->field_4[index] = added;
                                 if (texts.field_8 < tabs->field_8)
