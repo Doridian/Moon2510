@@ -493,7 +493,7 @@ void Class_00732114::FUN_0049bea0(int more, int distance, Class_00730aec *unit, 
             field_110 += 0x20;
             FUN_0045c430((unsigned)(field_110 << 8) / values()->field_6c);
         }
-    } else if (field_74 == 8)
+    } else if (field_74 == 8 || field_74 == 17)
         FUN_0045c430(1);
     else if (!values()->field_6c)
         FUN_0045c430(1);

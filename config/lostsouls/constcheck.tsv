@@ -1,0 +1,114 @@
+# What tools/constcheck.py lists and is right: the compilers' doing. True of the code as it was then.
+# address	item	why
+0040e130	bits:+d8&3	equivcheck agrees, every block run
+0040ede0	bits:+28&e000	read: the original has the loop twice, by day and by night
+0041e5c0	bits:?&e0	equivcheck agrees, every block run
+00420910	told:+28<2001	read: the layer by a comparison, there by a shift
+00424350	told:+fc=10	read: 0x10 is in a register there
+00425a10	told:+34<200	read: x - 1 <= 0, there x <= 1
+00427530	told:+34<20000	read: x - 1 <= 0, there x <= 1
+00427770	bits:+124&ffff0000	read: an end or an inline test that the original has twice, ours once
+00427f80	told:+34<200	read: x - 1 <= 0, there x <= 1
+00429280	bits:008fda80&f	read by wr4: whole, beside the original
+00429280	told:+7c<19	read by wr4: whole, beside the original
+00429280	told:+7c<6	read by wr4: whole, beside the original
+00429280	told:008fda80=2	read by wr4: whole, beside the original
+00429280	told:008fda80=4	read by wr4: whole, beside the original
+0042be50	told:+260<800	read: compared with 0x800 the other way round
+0042be50	told:008fda80=5	read: an end or an inline test that the original has twice, ours once
+0042e230	bits:0077f080&1	equivcheck agrees, every block run
+0042e230	bits:??$S208@?1??FUN_0042dab0@Class_0072c744@@QAEHPAV2@@Z@4EA&1	equivcheck agrees, every block run
+00430a20	told:+14<20000	read: more than 1 frame, there in two tests
+00435500	told:+150=26	read: an end or an inline test that the original has twice, ours once
+00439c20	told:+150=5	equivcheck agrees, every block run
+0045c890	told:+f8=24	read: an end or an inline test that the original has twice, ours once
+0045c890	told:+f8=25	read: an end or an inline test that the original has twice, ours once
+0045c890	told:+f8=26	read: an end or an inline test that the original has twice, ours once
+0045c890	told:+f8=27	read: an end or an inline test that the original has twice, ours once
+0045c890	told:+f8=28	read: an end or an inline test that the original has twice, ours once
+00470800	float:1	equivcheck agrees, every block run
+00486910	told:+fc=8	equivcheck agrees, every block run
+00486910	told:009fdadc<3	equivcheck agrees, every block run
+004879a0	told:009fdadc<3	equivcheck agrees, every block run
+0048cb30	told:009fdadc<3	equivcheck agrees, every block run
+0048ccb0	told:009fdadc<3	equivcheck agrees, every block run
+0048d450	bits:00771050&10	read: an end or an inline test that the original has twice, ours once
+0048df30	told:+4<70000	equivcheck agrees, every block run
+0048df30	told:009fdadc<3	equivcheck agrees, every block run
+00490940	told:0078d258<70	read: the same test; the register's value is followed wrongly past a loop or a jump
+00490940	told:0078d25c<50	read: the same test; the register's value is followed wrongly past a loop or a jump
+00490940	told:0078d268<50	read: the same test; the register's value is followed wrongly past a loop or a jump
+00490940	told:0078d268<70	read: the same test; the register's value is followed wrongly past a loop or a jump
+004a8be0	bits:+4&1000	read: an end or an inline test that the original has twice, ours once
+004a8be0	bits:+4&20000	read: an end or an inline test that the original has twice, ours once
+004a9f20	bits:+158&f0000	read: an end or an inline test that the original has twice, ours once
+004ad940	bits:+158&f0000	read: an end or an inline test that the original has twice, ours once
+004adf70	told:+98=3	read: kind != 3, once more there; the same source
+004ba560	bits:+18&1	equivcheck agrees, every block run
+004bae60	told:?=524150	equivcheck agrees, every block run
+004d6aa0	told:0077ade0<6	equivcheck agrees, every block run
+004d6f40	told:+a0=4	equivcheck agrees, every block run
+004d6f40	told:+c4=4	equivcheck agrees, every block run
+004d6f40	told:+c8=4	equivcheck agrees, every block run
+004d6f40	told:+cc=4	equivcheck agrees, every block run
+004d6f40	told:+dc=4	equivcheck agrees, every block run
+004d7320	told:0077ade0<6	equivcheck agrees, every block run
+004d77a0	told:0077ade0<6	equivcheck agrees, every block run
+004da670	told:0077ade0<6	equivcheck agrees, every block run
+004e4100	bits:00764f3c&ffff0000	equivcheck agrees, every block run
+004e4340	field:+14	equivcheck agrees, every block run
+0050a170	bits:+64&ffff0000	equivcheck agrees, every block run
+0052a2d0	bits:+3b8&ffff0000	read: an identifier's upper half, kept as it is
+0052dc70	global:007463d4	read: an array's table, put into a copy on the stack
+00530a10	told:+1a4=2	equivcheck agrees, every block run
+00530a10	told:+1a4=4	equivcheck agrees, every block run
+00530a10	told:+8=5	equivcheck agrees, every block run
+00530a10	told:+f8=2e	equivcheck agrees, every block run
+00530a10	told:+f8=2f	equivcheck agrees, every block run
+00530a10	told:+f8=30	equivcheck agrees, every block run
+00530a10	told:+f8=31	equivcheck agrees, every block run
+00530a10	told:+f8=32	equivcheck agrees, every block run
+00530a10	told:+f8=33	equivcheck agrees, every block run
+00530a10	told:+f8=34	equivcheck agrees, every block run
+00550ae0	told:+98=20	read: an end or an inline test that the original has twice, ours once
+00550ae0	told:+98=28	read: an end or an inline test that the original has twice, ours once
+00551be0	told:+100=1d	read: a switch counted down from 0x1b, all three cases there
+0055e610	global:007463d4	equivcheck agrees, every block run
+005664d0	global:008cda80	read by mvunit: the original has the loop unrolled
+0056a590	told:007e1280<10000	read: x >> 12 == 15
+0056b820	global:007f7f7f	equivcheck agrees, every block run
+00570750	bits:00775ea8&ff000000	read: the original keeps a sign's correction after a remainder of a random number that can't be negative
+00571860	bits:00775ea8&ff000000	read: the original keeps a sign's correction after a remainder of a random number that can't be negative
+00571a50	bits:00775ea8&ff000000	read: the original keeps a sign's correction after a remainder of a random number that can't be negative
+00571a50	bits:00775ea8&fff80000	read: the original keeps a sign's correction after a remainder of a random number that can't be negative
+00571a50	bits:00775ea8&fffc0000	read: the original keeps a sign's correction after a remainder of a random number that can't be negative
+0057bfc0	bits:+1c4&8	equivcheck agrees, every block run
+00582330	bits:00775ea8&fff80000	read: the original keeps a sign's correction after a remainder of a random number that can't be negative
+005faec0	bits:+4&3	equivcheck agrees, every block run
+00602050	field:+200	equivcheck agrees, every block run
+00610ff0	float:-0.0625	equivcheck agrees, every block run
+00614a90	bits:00839280&1fff	equivcheck agrees, every block run
+0061fb10	told:0097da98=800	read: 0x800 is GROUND's, for the surface
+00624860	told:?=584554	read by mvui: whole, beside the original
+00635200	bits:+5c&10000000	read: an end or an inline test that the original has twice, ours once
+00635430	told:?=102	equivcheck agrees, every block run
+00637c10	bits:+64&4000	equivcheck agrees, every block run
+00641ec0	bits:+64&4000000	read: an end or an inline test that the original has twice, ours once
+00656040	global:007463d4	equivcheck agrees, every block run
+00658680	global:007463d4	equivcheck agrees, every block run
+006619c0	bits:00771050&80	equivcheck agrees, every block run
+00664740	bits:00771050&40	read: an end or an inline test that the original has twice, ours once
+0066ee90	bits:+44&40000000	equivcheck agrees, every block run
+0066ee90	bits:+44&fff0000	equivcheck agrees, every block run
+0066f130	bits:+44&fff0000	equivcheck agrees, every block run
+006874d0	field:+30	equivcheck agrees, every block run
+006a39d0	global:00989680	read: only 10,000,000, a number that looks like an address
+006b5600	told:00a6186c<2	equivcheck agrees, every block run
+006be910	bits:00a89a44&100000	equivcheck agrees, every block run
+006e52c0	field:+124	equivcheck agrees, every block run
+006e52c0	field:+138	equivcheck agrees, every block run
+006e6a20	told:?=4f4345	read by mvui: whole, beside the original
+00707160	global:007463d4	equivcheck agrees, every block run
+0070aa70	global:00a89dbc	the clock's rate exactly, by another way (hooks.tsv)
+0070aa70	told:?=7fffffff	the clock's rate exactly, by another way (hooks.tsv)
+00719060	global:00a8d148	equivcheck agrees, every block run
