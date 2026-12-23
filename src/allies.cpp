@@ -8,6 +8,9 @@
 #include "player.h"
 #include "part.h"
 #include "lists.h"
+#include "repair.h"
+#include "mission.h"
+#include "resize.h"
 
 extern "C" BYTE DAT_00780a2c, DAT_00780a3c, DAT_00780a4c, DAT_00780a60, DAT_00780a68;
 extern "C" BYTE DAT_00780a7c, DAT_00780a14, DAT_00780a8c, DAT_00780ab0, DAT_00780ac4;
@@ -115,6 +118,52 @@ extern "C" int __stdcall FUN_00516e10(Class_0073b1bc *window, unsigned message, 
 }
 
 STATIC_TEXT(DAT_00780ac8, FUN_005171f0)
+
+// The players' names, the one's shown first, and the one what's selected paints
+// with now selected, when it's the same for all
+void Class_00734abc::FUN_00516f10()
+{
+    START_STATIC(DAT_00780ac8, DAT_00780acc, 1, FUN_005171f0)
+    int own = DAT_00767a68->FUN_0047e0a0()->field_8->field_38;
+    Class_0073b8b0 *list = (Class_0073b8b0 *)FUN_0062a140(0x509);
+    DAT_00767a68->FUN_0047e0a0()->field_8->FUN_0046de40((LSType_00715ff0 *)&DAT_00780ac8);
+    FUN_00518410(&DAT_00780ac8, DAT_00767a68->FUN_0047e0a0()->field_8->field_2c);
+    field_90.add_sized(own);
+    list->append(DAT_00780ac8.field_0->field_c, own + 1);
+    for (Class_00730a1c **slot = DAT_00767a6c; slot < DAT_00767a6c + 16; slot++) {
+        Class_00730a1c *player = *slot;
+        if (!player || player->field_38 == own)
+            continue;
+        int number = player->field_38;
+        player->FUN_0046de40((LSType_00715ff0 *)&DAT_00780ac8);
+        FUN_00518410(&DAT_00780ac8, player->field_2c);
+        field_90.add_sized(number);
+        list->append(DAT_00780ac8.field_0->field_c, number + 1);
+    }
+    Class_0072bcd4 **selected = &DAT_00767a68->FUN_0047edc0()->field_0;
+    int i = -1;
+    int painted = -1;
+    int found = 0;
+    while (List<ByDeleting>::next_live(*selected, i)) {
+        Class_007355e0 *unit = (Class_007355e0 *)(*selected)->field_4[i];
+        if (!unit || (unit->FUN_00404110() & 0x20c00101) != 0x20c00101
+            || !unit->FUN_0049bd90_s232())
+            continue;
+        if (!found) {
+            found = 1;
+            painted = unit->field_1a8;
+        } else if (painted != -1 && unit->field_1a8 != painted)
+            painted = -1;
+    }
+    if (painted != -1) {
+        int n;
+        for (n = 0; n < field_90.field_8; n++)
+            if (field_90.field_4[n] == painted)
+                break;
+        if (n < field_90.field_8)
+            list->FUN_00634dc0(n);
+    }
+}
 
 // --- the alliances ----------------------------------------------------------
 
@@ -980,4 +1029,133 @@ extern "C" int __stdcall FUN_005235d0(Class_0073b1bc *window, unsigned message, 
         FUN_00629760(window, message, a, b);
         return 1;
     }
+}
+
+// --- the scripts there are for what's selected ------------------------------
+
+extern "C" BYTE DAT_0076d03c;
+extern "C" Class_007309d0 DAT_0076d020;     // the scripts: their ids,
+extern "C" LSClass_0074facc DAT_0076d008;   // what they're called,
+extern "C" Class_0072b6a0 DAT_0076cff0;     // the sorts of units they're for
+extern "C" Class_0072b6a0 DAT_0076cfd8;     // and whether each is in the list
+
+STATIC_TEXT(DAT_0076d038, FUN_00524020)
+STATIC_TEXT(DAT_0076d034, FUN_00523ff0)
+
+extern "C" void __cdecl FUN_00523fb0() { destroy_array(DAT_0076d020, &Class_007309f0::vftable); }
+extern "C" void __cdecl FUN_00523f60() { DAT_0076d008.destruct(); }
+extern "C" void __cdecl FUN_00523f20() { destroy_array(DAT_0076cff0, &Class_0072b6b0::vftable); }
+extern "C" void __cdecl FUN_00523ee0() { destroy_array(DAT_0076cfd8, &Class_0072b6b0::vftable); }
+
+#define START_ARRAY(array, bit, destroyed)                                     \
+    if (!(DAT_0076d03c & bit)) {                                               \
+        DAT_0076d03c |= bit;                                                   \
+        construct_array(&array);                                               \
+        atexit(destroyed);                                                     \
+    }
+
+static __forceinline void empty_scripts()
+{
+    if (DAT_0076d020.field_8 > 0)
+        DAT_0076d020.field_8 = 0;
+    if (DAT_0076d008.field_8 > 0) {
+        FUN_006ffd10((Type_006fe590 *)DAT_0076d008.field_4, DAT_0076d008.field_8);
+        DAT_0076d008.field_8 = 0;
+    }
+    if (DAT_0076cff0.field_8 > 0)
+        DAT_0076cff0.field_8 = 0;
+    if (DAT_0076cfd8.field_8 > 0)
+        DAT_0076cfd8.field_8 = 0;
+}
+
+extern "C" void __stdcall FUN_00475ac0(Class_007309d0 *ids, LSClass_00751158 *titles,
+                                       Class_0072b6a0 *sorts);
+extern "C" int __stdcall FUN_00476690(Class_00730aec *object, int sort);
+
+void Class_00734fbc::FUN_005236f0()
+{
+    Class_0072bcd4 **selected = &DAT_00767a68->FUN_0047edc0()->field_0;
+    Class_0073badc *title = (Class_0073badc *)FUN_0062a140(0x55f);
+    LSType_00715ff0 text;
+    text.init();
+    int i = -1;
+    int several = 0;
+    if (List<ByDeleting>::next_live(*selected, i) && List<ByDeleting>::next_live(*selected, i))
+        several = 1;
+    if (several) {
+        START_STATIC(DAT_0076d038, DAT_0076d03c, 1, FUN_00524020)
+        look_up(DAT_0076d038, "translateChangeScriptSelectScriptMultiple");
+        share_text(text, DAT_0076d038);
+    } else {
+        START_STATIC(DAT_0076d034, DAT_0076d03c, 2, FUN_00523ff0)
+        look_up(DAT_0076d034, "translateChangeScriptSelectScriptSingle");
+        share_text(text, DAT_0076d034);
+    }
+    if (title)
+        title->FUN_0062b8c0(&text);
+    i = -1;
+    if (List<ByDestructor>::next_live(*selected, i)) {
+        Class_00730aec *first = (Class_00730aec *)(*selected)->field_4[0];
+        if (first->FUN_00477690() && first->FUN_00477690() == DAT_00767a68->FUN_0047e0a0()) {
+            Class_0073b8b0 *list = (Class_0073b8b0 *)FUN_0062a140(0x55e);
+            START_ARRAY(DAT_0076d020, 4, FUN_00523fb0)
+            START_ARRAY(DAT_0076d008, 8, FUN_00523f60)
+            START_ARRAY(DAT_0076cff0, 0x10, FUN_00523f20)
+            START_ARRAY(DAT_0076cfd8, 0x20, FUN_00523ee0)
+            empty_scripts();
+            FUN_00475ac0(&DAT_0076d020, (LSClass_00751158 *)&DAT_0076d008, &DAT_0076cff0);
+            DAT_00767a68->FUN_004c62b0(&DAT_0076d020, &DAT_0076d008, &DAT_0076cff0);
+            int count = DAT_0076d020.field_8;
+            for (int n = 0; n < count; n++)
+                DAT_0076cfd8.add_sized(0);
+            int lines = 0;
+            GUID chosen;
+            field_a4 = -1;
+            i = -1;
+            while (List<ByDestructor>::next_live(*selected, i)) {
+                Class_00730aec *object = (Class_00730aec *)(*selected)->field_4[i];
+                GUID script;
+                if ((object->FUN_00404110() & 0x400101) == 0x400101)
+                    ((Class_0073619c *)object)->FUN_00536110(&script);
+                else if ((object->FUN_00404110() & 0x20101) == 0x20101)
+                    ((Class_00733594 *)object)->FUN_004c19a0(&script);
+                else
+                    continue;
+                int known = 0;
+                for (int k = 0; k < count; k++) {
+                    int same = !memcmp(&script, &DAT_0076d020.field_4[k], sizeof(GUID));
+                    if (same)
+                        known = 1;
+                    if (!FUN_00476690(object, DAT_0076cff0.field_4[k]))
+                        continue;
+                    if (!DAT_0076cfd8.field_4[k]) {
+                        list->append(DAT_0076d008.field_4[k].field_0->field_c, 0);
+                        int at = field_90.field_8;
+                        const GUID *id = &DAT_0076d020.field_4[k];
+                        field_90.FUN_004741c0(at + 1, -1, 1);
+                        field_90.field_4[at] = *id;
+                        DAT_0076cfd8.field_4[k] = 1;
+                        if (field_a4 != -2 && same) {
+                            if (field_a4 >= 0)
+                                field_a4 = -2;
+                            else {
+                                field_a4 = lines;
+                                chosen = script;
+                            }
+                        }
+                        lines++;
+                    } else if (field_a4 >= 0 && same && memcmp(&script, &chosen, sizeof(GUID)))
+                        field_a4 = -2;
+                }
+                if (!known)
+                    field_a4 = -2;
+            }
+            if (field_a4 >= 0) {
+                list->FUN_00634dc0(field_a4);
+                list->FUN_00633b60(field_a4);
+            }
+            empty_scripts();
+        }
+    }
+    text.release();
 }

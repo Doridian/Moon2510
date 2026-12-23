@@ -319,6 +319,9 @@ public:
     // machines something was to be done with them, and nothing is
     void FUN_00494000(Class_007309d0 *ids, class LSClass_0074facc *names);
     void FUN_00494020(Class_007309d0 *ids, class Class_007309e0 *names, class Class_0072b6a0 *kinds);
+    // The second in Lost Souls, whose linker made one of all the empty
+    // functions of three arguments
+    void FUN_004c62b0(Class_007309d0 *ids, class LSClass_0074facc *names, class Class_0072b6a0 *kinds);
     void FUN_00494930(int split, int *numbers, int count);     // the numbers' low words put
                                         // before their high ones, or back
     // Those an order or a click makes, by the command's type

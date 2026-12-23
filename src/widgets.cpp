@@ -1658,6 +1658,13 @@ void Class_0073b8b0::FUN_00635320(int line)
         field_6c->set(field_e0);
 }
 
+int Class_0073b8b0::FUN_00409090()
+{
+    if ((field_64 & 0x300000) || field_c8 < 0)
+        return -1;
+    return field_c8;
+}
+
 int Class_0073b8b0::FUN_006354a0(const POINT *point)
 {
     if (is_in(FUN_006676d0(), point) && field_cc.field_8) {

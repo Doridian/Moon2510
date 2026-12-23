@@ -538,7 +538,7 @@ class Side:
         try:
             if self.helping:
                 return
-            self.events += 1
+            self.events += self.weight
             if self.events > self.max_events:
                 raise Limit("reads and writes")
             if addr < 0x1000:
@@ -561,7 +561,7 @@ class Side:
         try:
             if self.helping:
                 return
-            self.events += 1
+            self.events += self.weight
             if self.events > self.max_events:
                 raise Limit("reads and writes")
             if addr < 0x1000:
@@ -643,7 +643,10 @@ class Side:
         self.uc.emu_stop()
 
     def _on_block(self, uc: unicorn.Uc, addr: int, size: int, _: object) -> None:
-        self.nblocks += 1
+        # each step of a REP is a block again: a big memset isn't a loop without an end
+        self.weight = 1 if size > 3 or addr != self.last_block else 1 / 64
+        self.nblocks += self.weight
+        self.last_block = addr
         self.trace.blocks.add(addr)
         self.sizes[addr] = size
         if self.nblocks > self.max_blocks:
@@ -713,8 +716,10 @@ class Side:
         self.rewritten: set[int] = set()        # of its arguments' own cells, those a call wrote to
         self.synced: dict[int, list[Key]] = {}
         self.ncalls = 0
-        self.events = 0
-        self.nblocks = 0
+        self.events: float = 0
+        self.nblocks: float = 0
+        self.weight: float = 1
+        self.last_block = 0
         self.sizes: dict[int, int] = {}
         self.error: Exception | None = None
         self.bad: tuple[int, int, bool] | None = None
