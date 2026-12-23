@@ -12,6 +12,7 @@
 004126e0	Class_0072b6fc::FUN_004127c0	equivcheck, 2055 runs	76% of the blocks
 004136f0	Class_0072b6fc::FUN_004136b0	read by wr4	whole, beside the original
 004176d0	Class_0072c744::FUN_004172e0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+004176d0	Class_0072c744::FUN_004172e0	read by low	whole, beside the original: each field; the blocks not reached let go of what was just set to 0
 0041ec30	Class_0072c744::FUN_0041e870	read by mvunit	whole, beside the original
 00422860	Class_0072c744::FUN_004229e0	read by mvunit	whole, beside the original
 00424350	Class_0072c744::FUN_00424100	read by wr4	whole, beside the original
@@ -25,6 +26,7 @@
 00432280	Class_0072c744::FUN_00431d10	read by mvunit	whole, beside the original
 00434e80	Class_0072c744::LS_00434e80	read by mvunit	whole, beside the original
 00439b50	Class_0072c744::LS_00439b50	read by mvunit	whole, beside the original
+00439b50	Class_0072c744::LS_00439b50	read by low	whole, beside the original: the list's end, 0x28 bytes and three texts an element
 00439e60	Type_00437b30::FUN_00437b60	read by mvunit	whole, beside the original
 0043a8a0	Class_0072cd00::FUN_004381d0	read by mvunit	whole, beside the original
 0043aba0	Class_0072cd10::FUN_00438790	read by mvunit	whole, beside the original
@@ -65,7 +67,12 @@
 0050e9b0	Class_007348b4::FUN_0050d9d0	equivcheck, 916 runs	100% of the blocks
 00517660	Class_00734a04::FUN_005160d0	read by mvunit	whole, beside the original
 00525ff0	LSClass_00751158::LS_00525ff0	read by mvunit	whole, beside the original
+00526740	Class_00734390::FUN_00524d20	read by low	whole, beside the original
+005279f0	Class_00734f00::FUN_00525f80	read by low	whole, beside the original: the elements made and let go of in the same order
 0052f9f0	Class_007355e0::FUN_0052ee90	equivcheck, 2181 runs	67% of the blocks
+0053f330	Type_005381f0::FUN_0053ea40	read by low	whole, beside the original
+00541dc0	Type_005381f0::FUN_005414e0	read by low	whole, beside the original
+0054f310	Class_00737dc0::FUN_0054f500	read by low	whole, beside the original
 00553c60	Class_0073832c::FUN_00550920	frames-check	125 frames of seven scenes, every call and pixel the same; called in campaign
 0055b450	Class_007398f0::FUN_00557ac0	equivcheck, 2052 runs	61% of the blocks
 0055e3c0	FUN_0055b450	read by mvbld	whole, beside the original
@@ -73,6 +80,7 @@
 00562ff0	FUN_005602e0	read by mvbld	whole, beside the original
 00564b90	LoadTerrainDat	read by wr4	whole, beside the original
 00565a80	FUN_00562fb0	read by mvunit	whole, beside the original
+00566170	FUN_005636f0	read by low	whole, beside the original; the link of two regions is inline there
 005664d0	FUN_00563a60	read by mvunit	whole, beside the original
 005683e0	FUN_00565a50	read by mvunit	whole, beside the original
 005688c0	FUN_00565f40	read by mvbld	whole, beside the original
