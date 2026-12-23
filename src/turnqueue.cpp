@@ -17,8 +17,6 @@
 #include "setsize.h"
 #include "stream.h"
 #include "turnlink.h"
-#include "building.h"
-#include "setsize.h"
 
 // What a message, or a part of one, is, where it isn't orders
 enum {

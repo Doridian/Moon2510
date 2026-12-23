@@ -6,7 +6,7 @@ functions under them, and compared (Lost Souls').
     handcheck.py [NAME...] [--runs N]   coded: texts with the characters that mean something in them
                                         written otherwise, and back (src/coded.cpp)
                                         said: what a player says, with the name (src/turnthread.cpp)
-                                        files: the files and the registry value there must be (src/setup.cpp)
+                                        files: the files and the registry value there must be (src/installcheck.cpp)
                                         crash: the report's lines, and a place's source file and
                                         function by the symbols (src/crash.cpp)
 """
@@ -32,7 +32,7 @@ SAID = "FUN_006985e0"
 FILES = "Type_00700870::FUN_00700870"
 SYMBOLS, LINE = "FUN_006f3730", "FUN_006f3900"
 KINDS = {"coded": {BYTES: "coded", WIDE: "coded"}, "said": {SAID: "turnthread"},
-         "files": {FILES: "setup"}, "crash": {SYMBOLS: "crash", LINE: "crash"}}
+         "files": {FILES: "installcheck"}, "crash": {SYMBOLS: "crash", LINE: "crash"}}
 # Lost Souls' addresses
 EMPTY_WIDE = 0x77ADE0
 STATE, OWN, MACHINES, PLAYERS = 0xA61A38, 0xA61A3C, 0xA61A14, 0x788BE0

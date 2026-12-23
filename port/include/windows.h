@@ -204,6 +204,8 @@ struct MSG { HWND hwnd; UINT message; WPARAM wParam; LPARAM lParam; DWORD time; 
 #define MB_YESNOCANCEL 3
 #define MB_YESNO 4
 #define MB_RETRYCANCEL 5
+#define MB_ICONERROR 0x10
+#define REG_SZ 1
 #define MB_TYPEMASK 0xf
 #define IDOK 1
 #define IDCANCEL 2
@@ -322,6 +324,10 @@ struct PIXELFORMATDESCRIPTOR {
         bReserved;
     DWORD dwLayerMask, dwVisibleMask, dwDamageMask;
 };
+struct OSVERSIONINFO {
+    DWORD dwOSVersionInfoSize, dwMajorVersion, dwMinorVersion, dwBuildNumber, dwPlatformId;
+    CHAR szCSDVersion[128];
+};
 struct MENUITEMINFO {
     UINT cbSize, fMask, fType, fState, wID; HMENU hSubMenu; HBITMAP hbmpChecked, hbmpUnchecked;
     UINT_PTR dwItemData; LPSTR dwTypeData; UINT cch;
@@ -378,6 +384,8 @@ void *LockResource(HGLOBAL);
 DWORD GetFileVersionInfoSizeA(LPCSTR path, DWORD *);
 BOOL GetFileVersionInfoA(LPCSTR path, DWORD, DWORD size, void *data);
 BOOL VerQueryValueA(const void *data, LPCSTR what, void **value, UINT *size);
+int MessageBoxA(HWND, LPCSTR text, LPCSTR title, UINT kind);
+LONG RegOpenKeyExA(HKEY, LPCSTR name, DWORD, DWORD access, HKEY *);
 LONG RegCloseKey(HKEY);
 LONG RegQueryValueExA(HKEY, LPCSTR name, DWORD *, DWORD *type, BYTE *data, DWORD *size);
 LONG RegQueryInfoKeyA(HKEY, LPSTR, DWORD *, DWORD *, DWORD *keys, DWORD *longest_key, DWORD *,
@@ -408,6 +416,8 @@ BOOL SetCursorPos(int x, int y);
 BOOL GetKeyboardState(BYTE *keys);
 UINT MapVirtualKeyA(UINT code, UINT how);
 int GetMenuItemCount(HMENU);
+BOOL GetVersionExA(OSVERSIONINFO *);
+#define GetVersionEx GetVersionExA
 HDC GetDC(HWND);
 int ReleaseDC(HWND, HDC);
 HDC CreateCompatibleDC(HDC);

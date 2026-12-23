@@ -1077,7 +1077,7 @@ int Class_0073b8b0::LS_006401e0(int *room)
     int all = 0;
     while (all <= height(FUN_006676d0()) && field_e0 + lines < field_78.count()) {
         SIZE size = FUN_00665980(field_78.at(field_e0 + lines).chars(), field_64 >> 20 & 0x40,
-                                 look->found_font_freed(0), (WORD)(int)room, 0);
+                                 look->found_font_freed(0), (WORD)(size_t)room, 0);
         lines++;
         all += size.cy;
     }
@@ -2026,14 +2026,20 @@ int Class_0073b97c::FUN_00635ff0(int key, int keys)
         if (key == VK_INSERT && keys & 4 && field_78 >= 0)
             FUN_00637c20();
         if (key == VK_BACK && field_78 > 0) {
-            LSType_00715ff0 part;
-            field_78--;
-            text.ref(field_8c.LS_00716d20(&part, field_8c.field_0->field_8 - field_78 - 1));
-            part.release();
-            field_8c.ref(field_8c.LS_00716ca0(&part, field_78));
-            part.release();
-            field_8c.append(text.field_0->field_c);
-            FUN_00637120(1);
+            if (field_7c < field_80) {      // what's selected goes, else one before the caret
+                FUN_00637980();
+                FUN_00637120(1);
+                FUN_0065f2c0();
+            } else {
+                LSType_00715ff0 part;
+                field_78--;
+                text.ref(field_8c.LS_00716d20(&part, field_8c.field_0->field_8 - field_78 - 1));
+                part.release();
+                field_8c.ref(field_8c.LS_00716ca0(&part, field_78));
+                part.release();
+                field_8c.append(text.field_0->field_c);
+                FUN_00637120(1);
+            }
         }
         if (key == VK_INSERT && !(keys & 0xc))
             field_64 ^= 0x80000000;

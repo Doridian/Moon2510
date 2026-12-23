@@ -1166,3 +1166,9 @@ Class_0073d078 *Class_0073d078::FUN_006f5d30(const GUID *id, const char *name, i
         FUN_006f4a60();
     return this;
 }
+
+void Type_006f67d0::FUN_00408670()
+{
+    release();
+    field_c.field_0 = 0;
+}
