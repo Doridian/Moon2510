@@ -214,3 +214,11 @@
 00511ee0	00497830>arg1+0	980000	a look has that state
 00511ee0	[98000c]	990000	its pieces
 00511ee0	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+00542b10	[[[arg0+c]+0]+0]()	10c00101,4c00101,40c00101,c00101,1c00101,20c00101	the unit's kind
+00542b10	[arg0+8]	0,1,2,4,6	what's marked already
+00541dc0	[[[arg0+c]+0]+0]()	10c00101,4c00101,2c00101,8c00101,c00101,20101	the unit's kind
+00541dc0	[arg0+24]	0,1,2,3	how many marks
+00541dc0	[[arg0+c]+e4]	0,1,2,3	how many commands
+00541dc0	[[arg0+c]+f0]	0,1,ffffffff,fffffffe	the one carried out
+00541dc0	[[arg0+20]+8]	0,1,2	whose a mark is
+00541dc0	[[arg0+20]+4]	0,3,6,7,9,a,b	its kind

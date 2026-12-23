@@ -4194,6 +4194,11 @@
 0053f480	Type_005381f0::FUN_0053f480	equiv	0x475550's arguments and the four bytes copied go through other registers, and the player's bits are loaded in another order. run beside the original in an emulator, the same results
 0053ff70	Class_0072cd10::FUN_0053ff70	match
 00540ac0	Type_005381f0::FUN_00540ac0	equiv	the local mark's fields are cleared in another order and its parts let go of through other registers; the calls are the same in the same order. run beside the original in an emulator, the same results, but a third of the blocks (its parts' last references) not reached
+00540cf0	Type_005381f0::FUN_00540cf0	equiv	registers, and MFC's SetSize called where the original has it inline
+00540f60	Type_005381f0::FUN_00540f60	equiv	registers, and the constructors of a mark's parts called or not
+00541480	FUN_00541480	equiv	registers
+005414e0	Type_005381f0::FUN_005414e0	equiv	registers, and which of the arrays' and marks' own functions are called
+00542430	Type_005381f0::FUN_00542430	equiv	the marks' destructor inline in each branch; the last branch (a plain unit's target) read, not run: its constructor isn't run by equivcheck
 005429d0	Type_005381f0::FUN_005429d0	match
 00542b10	Type_005381f0::FUN_00542b10	match
 00542ca0	Type_005381f0::FUN_00542ca0	equiv	registers, and the tile marked cleared once where the original does it in two places
