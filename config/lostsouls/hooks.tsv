@@ -2660,7 +2660,6 @@
 004c4a10	Class_00733594::FUN_004c4170	equiv	registers or order only; agrees: 294 runs, 100%
 004c4af0	Class_00733594::FUN_004c4260	equiv	registers or order only; agrees: 158 of 228 runs, 100%
 004c4b20	Class_00733594::FUN_004c4290	equiv	registers or order only; agrees: 152 of 228 runs, 100%
-004c4b50	Class_00733594::FUN_004c42c0	equiv	the same work, its instructions, registers or order otherwise; read whole; agrees, part: 506 runs, 71%
 004c50f0	Class_00733594::LS_004c50f0	match
 004c5100	Class_00733594::FUN_004c48f0	match
 004c5160	FUN_004c4950	match
@@ -3600,7 +3599,6 @@
 0050ec60	Class_007348b4::FUN_0050dcb0	match
 0050ec90	Class_007348b4::FUN_0050dce0	match
 0050ecc0	Class_007348b4::FUN_0050dd10	match
-0050ecf0	Class_007348b4::FUN_0050dd40	equiv	the same work, its instructions, registers or order otherwise; read whole; agrees, part: 794 runs, 86%
 0050f090	FUN_0050e000	match
 0050f0d0	FUN_0050e040	match
 0050f110	Class_007348b4::FUN_0050e080	equiv	the same work in other instructions (only there: ...; agrees: 772 runs, 97%
@@ -6755,7 +6753,6 @@
 006453b0	Class_0073b97c::LS_006453b0	equiv	the message sent written out twice where the original ...; agrees: 257 runs, 100%
 00645490	Class_0073b97c::LS_00645490	equiv	one more register set before a call; agrees: 227 runs, 100%
 00645510	Class_0073b97c::LS_00645510	equiv	the message sent written out twice where the original ...; agrees: 256 runs, 100%
-006455f0	Class_0073b97c::FUN_00635ff0	equiv	registers and order, strings let go of inline; agrees, part: 2297 runs, 83%
 00646150	Class_0073b97c::FUN_00636a50	equiv	other registers; agrees: 857 runs, 96%
 006463c0	Class_0073b97c::FUN_00636c80	match
 006463e0	Class_0073b97c::FUN_00636ca0	equiv	agrees, but: 774 runs, 88%
