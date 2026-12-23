@@ -69,6 +69,9 @@ class MadeUpExe:
         self.mem[0x800:0x800 + len(refs)] = refs
         self.sizes = {a: len(b) for a, b in code.items()} | {END: 1}
 
+    def data(self, addr: int, size: int) -> bytes:
+        return self.read(addr, size)
+
     def read(self, addr: int, size: int) -> bytes:
         o = addr - TEXT
         return bytes(self.mem[o:o + size]) if o >= 0 else b""
