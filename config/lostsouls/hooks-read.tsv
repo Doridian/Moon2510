@@ -12,10 +12,25 @@ Class_00734e68::FUN_0051b3c0	370f5533afc934cb	2 runs of 2,130 end with the frame
 Class_007355e0::FUN_00530950	a6086242ef0fca0b	read, every block the same; its loop over 134 commands is more than a run may take
 Class_00737dc0::FUN_0054f500	447b2d322d7b335c	read by mvunit: every block the same but that the original calls the destructor of the element's array when the array is emptied, where ours has it in line; read again by calls, the same
 Class_0073a9c8::FUN_00562d50	374eceec603458d8	read, every block the same but one: past the end the original gives back the index as it was, ours 0; no caller asks for one that isn't there
+Class_0073ae50::FUN_0061b020	bfb4f66ac00b152b	read by wr7, every block the same; a texture leaving the drawn ones' list is a call there and inline in ours
 Class_0073ae50::FUN_0061b020	bfb4f66ac00b152b	ecx at the renderer's two functions, which take their argument on the stack; read by low, 23 Dec: the elements' ends in the shrinking branch, inline in the original, are 00625cd0 twice and 005f8c50
+Class_0073af5c::FUN_00602340	bd52f35e1366ccbf	read by wr7, every block the same; a NaN's sign
+Class_0073af5c::FUN_00605700	8ba76737beed8e89	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it
+Class_0073af5c::FUN_006070e0	bed24d3f813f6d37	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it
 Class_0073b1bc::FUN_00627070	0a94717670579d53	read by low, 23 Dec, whole beside the original: both kinds of template field by field; equivcheck agrees on 67% of the blocks
+Class_0073b264::LS_00639840	46846370a69bfa8e	read by wr7, every block the same; towlower takes 16 bits, and ours leaves what was above them
+Class_0073b690::FUN_00630700	0a92f8c644f5fd5c	read by wr7, the same but for a NaN (an empty range, 0/0), for which the original draws again and ours doesn't
+Class_0073b744::FUN_00638060	c65d348f59ecd979	read by wr7, every block the same; no run of the original ends
 Class_0073b744::FUN_00638060	c65d348f59ecd979	read by low, 23 Dec, whole beside the original: the three kinds, the styles bit by bit; ours calls 00643e10 (a match) where the original has it inline for kinds 2 and 3, so what differs is what that writes
+Class_0073b7fc::FUN_00630310	365e00f7b6156baf	read by wr7, the same but for a NaN (an empty range, 0/0), for which the original draws again and ours doesn't
+Class_0073b8b0::FUN_00633b60	f62c716d7a68cdb3	read by wr7, every block the same; the tool doesn't know that the virtual call gives back its hidden argument
+Class_0073b8b0::FUN_006340e0	b896686fcb02bcf3	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it (the screen's scale)
 Class_0073c134::FUN_00631710	07596e76082ebf84	read by low, 23 Dec, whole beside the original: both bars, the corner, the slip kept; the original has the pieces' and values' look-ups and the bar's move inline
+Class_00751cc0::FUN_0061b4c0	330ca1c7ada166a2	read by wr7, the same but for what eax holds at the end, a deleting destructor's, which delete doesn't look at
+Class_00751cd0::FUN_0061b600	34ad895cfdfe2b0c	read by wr7, the same but for what eax holds at the end, a deleting destructor's, which delete doesn't look at
+Class_00751ce0::FUN_0061b5c0	7f4168643fbfedce	read by wr7, the same but for what eax holds at the end, a deleting destructor's, which delete doesn't look at
+Class_00751cf0::FUN_0061b580	46a2c5a2817dc7fa	read by wr7, the same but for what eax holds at the end, a deleting destructor's, which delete doesn't look at
+Class_00751d00::FUN_0061b540	8c26f2ef4dde2874	read by wr7, the same but for what eax holds at the end, a deleting destructor's, which delete doesn't look at
 FUN_0051ea30	80ac36a6a7416fa1	read whole from 0x520020, the same; the tool ends the original too early
 FUN_0051ea60	5908377d58b3abbb	read whole from 0x520050, the same; the tool ends the original too early
 FUN_00521e70	e38e42de5f9a3663	read whole from 0x523500, the same; the tool ends the original too early
@@ -28,8 +43,14 @@ FUN_005f17a0	2c031e62e0bf2f87	equivcheck run without values that aren't numbers:
 FUN_005f1a40	e27c34249f480d88	equivcheck run without values that aren't numbers: 100% of the blocks, all agree; with them the compilers' tests go other ways
 FUN_005f1cc0	30d26c25330ff4d6	equivcheck run without values that aren't numbers: 100% of the blocks, all agree; with them the compilers' tests go other ways
 FUN_005f1f00	a2fb88a34327e972	equivcheck run without values that aren't numbers: 100% of the blocks, all agree; with them the compilers' tests go other ways
+FUN_005f24d0	b011445275f8cbb2	read by wr7, every block the same; NaNs and last bits of floats
 FUN_005f30e0	c465eb4f7702b510	equivcheck run with small exact floats: 100% of the blocks, all agree; with others the last bits of sums that nearly cancel
-FUN_005f3510	171f448450205d27	the last bit of a vertex's place on the screen, by the order of the same terms on the x87
+FUN_005f3510	c1b96a5d70ae71e1	read by wr7, every block the same; NaNs and last bits of floats
+FUN_00601830	22f56aca23b4df14	read by wr7, every block the same; the tool's sscanf writes neither of the two numbers, which then are what each frame held
+FUN_00610ff0	918047939ccb22c7	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it
+FUN_00617610	c73ffcf913d2d67a	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it
+FUN_00617cc0	2e12abd1674c8d8b	read by wr7, every block the same; a NaN goes the other way at a float compare, as the two compilers have it
+FUN_006279d0	744500e2c8d97497	read by wr7, every block the same; the original is still at work when a run's time is up
 FUN_00654da0	ac6a361aedd55ca1	read by low, 23 Dec, whole beside the original: every message, page and mission's branch. What's reached differs softly only: past the array handed to 004652f0, where the next local's vtable lies
 FUN_0065c660	082ebb7e8a265e01	read by low, 23 Dec, whole beside the original; what isn't reached is the arrays' growing and a font's end, inline in the original
 FUN_006abd00	1d71ddc6bad87a78	read by wr6 whole, every block the same (the clamps of its rect written another way since, the same values); what differs is past the four corners' kinds that calls are given, stack that neither has set; the original divides by 0 where there's no tile for a cell and takes one past the last by chance, ours doesn't
