@@ -1077,7 +1077,7 @@ int Class_0073b8b0::LS_006401e0(int *room)
     int all = 0;
     while (all <= height(FUN_006676d0()) && field_e0 + lines < field_78.count()) {
         SIZE size = FUN_00665980(field_78.at(field_e0 + lines).chars(), field_64 >> 20 & 0x40,
-                                 look->found_font_freed(0), (WORD)(int)room, 0);
+                                 look->found_font_freed(0), (WORD)(size_t)room, 0);
         lines++;
         all += size.cy;
     }

@@ -200,9 +200,9 @@ LSClass_007595ac *LSClass_007595ac::LS_0063c580(unsigned flags)
     return this;
 }
 
-int Class_0073be04::LS_0064a7b0() const
+Class_0073be04::Entry *Class_0073be04::LS_0064a7b0() const
 {
-    return field_c == 0 ? 0 : -1;
+    return field_c == 0 ? 0 : (Entry *)-1;
 }
 
 void Class_0073be04::LS_0064a7c0(Entry *&position, unsigned &number, LSType_0063c3c0 &mesh) const
@@ -505,7 +505,7 @@ void Class_0073bd58::FUN_0062e5b0(int how)
                              (field_64 & 0x100000 ? LS_0063bc00() : 1) * field_c0[2],
                              field_ac[1], field_ac[2], field_cc);
             }
-            Class_0073be04::Entry *position = (Class_0073be04::Entry *)field_d4.LS_0064a7b0();
+            Class_0073be04::Entry *position = field_d4.LS_0064a7b0();
             while (position) {
                 unsigned number;
                 field_d4.LS_0064a7c0(position, number, more);

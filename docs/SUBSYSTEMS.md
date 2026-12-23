@@ -138,6 +138,8 @@ kind of game uses. What the game's side asks, and src/network.h declares:
   over; the matchmaker's kinds of session have letters of their own (0x656730,
   0x6579d0). 0x651760 is called for each session found.
 
+docs/NETPLAY.md has the messages in full, and the turns of a game.
+
 ### Files and the `.wd` archives
 
 The file and stream layer runs from 0x6eed30 to 0x6f8570:

@@ -26,13 +26,15 @@ public:
     int field_10;                       // the step it grows by
 };
 
+class Class_0073d078;                // src/stream.h
+
 // Objects kept sorted, each once (0x18 bytes; vtable 0x731178, its base's
 // 0x731094's own and 0x731084 as it's destroyed)
 class Class_00731178 {
 public:
     virtual unsigned FUN_00404110();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
+    virtual int FUN_00404120(Class_0073d078 *stream);
+    virtual int FUN_00404120_s2(Class_0073d078 *stream);
     virtual Class_00731178 *FUN_00495fa0(unsigned flags);  // the deleting destructor
 
     typedef int (__stdcall *Order)(Class_0073d150 *const *element, Class_0073d150 *object);
