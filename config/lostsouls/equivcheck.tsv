@@ -1,5 +1,6 @@
 # Values some cells are to have when tools/equivcheck.py runs a function (docs/HOOK.md).
 # Columns: address	cell	values (hex, by commas)	note
+0044c040	[[[[ecx+f4]+8]+88]+*]	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1	most kinds of command absent: with all 134 there a run is over its calls
 0044cd90	run	0044d560	the point's constructor, inlined in ours: by its own code, or what it is given is not in the arguments
 00552d20	arg0	3,4	a place inside the edges
 00552d20	arg1	3,4	a place inside the edges
@@ -1427,3 +1428,52 @@
 00664ca0	arg1	0,0,0,0,1,2,2,14,111,113	the messages
 00664ca0	arg2	8,28,48,68,99,24,21,41,61,a1,101,103,106,10a,10b,200,2100,2101,2102,2103,2105,2106,2107,2108,2109,210a,200a,2009,2008,9da8	what's pressed
 00664ca0	arg3	0,1,20,3a,101,106,107,10a,10b,200	where to
+0040ab60	PeekMessageA>out arg0+4	12,12,f	WM_QUIT, or the loop never ends
+0040ab60	[00a89d94]	3e8,64	the clock's rate
+0040ab60	[0077ace8]	0,0,1	whether it is timed
+0040ab60	[0077acec]	0,0,1	the same, the upper half
+0044c040	007160c0>ecx	900000	a text's buffer made larger, over statics
+0044c040	00715ff0>ecx	900000	a text's buffer, over statics
+0044c040	006e5f60()	763d84,763d84,763d98,77ae2c,0	a kind's name
+0044c040	006e6080()	763d84,77ae2c,0	its second text
+0044c040	006e60c0()	763d98,77ae2c,0	its description
+004691f0	run	00717a40,0070f390	two texts joined: what it returns is where it was told to; and a file's time, 0 if there is none (both halves)
+004691f0	00715ff0>ecx	900000	a text's buffer, over statics
+004691f0	007160c0>ecx	900000	a text's buffer made larger, over statics
+004691f0	007170d0>ecx	900000	the same, what was in it kept
+004691f0	004675e0>out arg0	900000	the slot's name
+004691f0	00468f70>out arg0	900000	the slot's path
+004691f0	[00788ac8]	900000	the saved games' extension
+004691f0	[0077add0]	900000	the empty text
+004691f0	[0077ade0]	900000	the empty text, wide
+004691f0	00468ce0>out arg0	900000	the time as text
+004691f0	00716020>ecx	900000	a wide text's buffer made larger
+0043a8a0	0043b310>ecx+4	900000	the array made larger: its items, over statics
+0043aba0	00416590>ecx+4	900000	the array made larger: its items, over statics
+00422860	00415f20>ecx+4	900000	the array made larger: its items, over statics
+00402cc0	00735dfc()	5,5,6,4,0	how many the line has
+00402cc0	00735dfc>out arg6	61	the first text read
+00402cc0	00735dfc>out arg7	61,0	the second
+0043d880	004a8be0()	0,0,0,1	whether that is all for the tick
+0043d880	[ecx+f8]	3f,40,41,42,43,44,45,46,47	what it is doing
+0043d880	[ecx+198]	1,2,3,4,5,6,7,8,9	the work
+0043d880	[ecx+1c4]	1,2,3,0	how many points
+0043d880	[ecx+224]	0,0,1	the point it is at
+004126e0	004c8bc0()	900000	the level: its edges are given
+004126e0	[00900008]	0	left
+004126e0	[0090000c]	0	top
+004126e0	[00900010]	100	right
+004126e0	[00900014]	100	bottom
+004652f0	run	00717dd0	the text made wide: the original reads it back from where it was told to, ours from what it returns, the same place
+004652f0	00715f20>ecx	900000	a wide text's buffer, over statics
+004652f0	00717810>out arg0	900000	a part of a text
+004652f0	007178c0>out arg0	900000	a part of a text
+004126e0	[0077a*]	20,20,1f,21	the rows' first and last tiles
+00451060	00460630()	1,1,1,0	whether it is there
+00451060	[ecx+68]	2,3,4,5,6,7	what it is doing
+00451060	[ecx+6c]	0,1,2	the ticks left
+00451060	[ecx+80]	0,0,8	its shots
+00451060	[ecx+84]	0,0,1	the ticks to the next
+00451060	[ecx+88]	0,0,1	the ticks to the next shot
+00451060	[[ecx+10]+88]	5	how many shots it holds
+00405650	run	00526200	a reference given up, inlined in ours: else the calls after it are counted one off
