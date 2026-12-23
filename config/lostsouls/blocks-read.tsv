@@ -2,3 +2,4 @@
 # (tools/blocks.py read; docs/HOOK.md, "Reading what no run reached"). Good for the code with this hash only.
 # blocks: offsets in the original's function|in ours; 1a-3c is every block that starts there.
 # Columns: address	name	code	blocks	who	found
+00405650	FUN_00405520	628c531f78b32d92	c75,c7e,1348,1361-1373,1390,18c7,1a1b,1a24,206b,2325,2393,24ab-24fc,2531-25cf,260e-27af,27eb-2a7b|13b7-13c9,13e6-13ea,191b,1a8f,1a98,20e3,239e,2436,252d,255c-2684,26c3-2884,28c0-2af3,2b45-2b95	calls	what the listing marks as different is the same: the volumes' bounds in another order, releases, absolute values by other instructions

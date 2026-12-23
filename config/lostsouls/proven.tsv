@@ -249,3 +249,8 @@
 00717170	Type_006fe590::FUN_006fe6e0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 00718370	LSClass_00751158::LS_00718370	read by mvui	whole, beside the original
 00718a60	Type_00700870::FUN_00700870	hand-check	files: 200 of 200 runs the same, 40 of 46 blocks
+00419000	Class_0072c744::FUN_00418d50	read by calls	whole, beside the original
+004442a0	FUN_004421a0	read by calls	whole, beside the original
+00449170	Class_0072d2e4::FUN_00447450	read by calls	whole, beside the original
+004c1090	Class_00733060::FUN_004c0710	read by calls	whole, beside the original
+00651760	FUN_00641970	read by calls	whole, beside the original
