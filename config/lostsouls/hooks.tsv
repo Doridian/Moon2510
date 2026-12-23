@@ -2650,7 +2650,7 @@
 004c36d0	Class_00733594::LS_004c36d0	match
 004c3740	Class_00733594::FUN_004c2eb0	match
 004c3800	Class_00733594::FUN_004c2f70	match
-004c3820	Class_00733594::FUN_004c2f90	equiv	the same work as FUN_00530950 without its conditions, in other registers; agrees, part: 28 of 221 runs, 80%
+004c3820	Class_00733594::FUN_004c2f90	equiv	the same work as FUN_00530950 without its conditions, in other registers; agrees: 1043 of 1275 runs, 92%
 004c3b50	Class_00733594::LS_004c3b50	equiv	the same calls and stores in other registers or another ...; agrees: 260 runs, 100%
 004c3bb0	Class_00733594::FUN_004c32c0	equiv	registers or order only; agrees: 820 runs, 91%
 004c3c60	Class_00733594::FUN_004c3370	equiv	the compiler has the same otherwise (LS ld 32:[0x118]; ...; agrees: 478 runs, 100%
@@ -4670,7 +4670,7 @@
 005522d0	LSClass_00754f10::LS_005522d0	match
 00552300	LSClass_00754f10::LS_00552300	match
 00552310	LSClass_00754f10::LS_00552310	match
-00552340	LSClass_00754f10::LS_00552340	equiv	the same operations; the texts' lengths and copies, registers; agrees: 27 of 221 runs, 92%
+00552340	LSClass_00754f10::LS_00552340	equiv	the same operations; the texts' lengths and copies, registers; agrees: 730 of 883 runs, 93%
 005526d0	LSClass_00754f10::LS_005526d0	equiv	the same operations and offsets; registers and the order ...; agrees: 570 runs, 100%
 00552790	LS_00552790	match
 005527c0	LSClass_00754f10::LS_005527c0	equiv	the same operations and offsets; registers and the order ...; agrees: 220 runs, 100%
@@ -4748,7 +4748,7 @@
 00555040	FUN_00551cf0	equiv	other registers; agrees: 577 runs, 100%
 00555260	FUN_00551ec0	equiv	other registers; the end where a file is found stands ...; agrees, part: 863 runs, 64%
 005554f0	FUN_00552210	equiv	other registers; agrees: 822 of 840 runs, 90%
-005555b0	FUN_005522d0	equiv	other registers; agrees: 43 of 221 runs, 93%
+005555b0	FUN_005522d0	equiv	other registers; agrees, but: 1020 of 1073 runs, 99%
 00555a10	FUN_005526f0	equiv	other registers and shared ends; agrees: 1197 of 1280 runs, 94%
 005561c0	FUN_00552f10	equiv	other registers and shared ends, by equivcheck, which ...; agrees, but: 594 of 600 runs, 94%
 00556680	FUN_00553420	equiv	other registers; agrees: 428 of 480 runs, 100%
@@ -4928,7 +4928,7 @@
 00568fd0	FUN_00566690	equiv	registers and order; agrees: 278 runs, 100%
 005690f0	FUN_005667b0	equiv	the same operations and offsets; registers and the order ...; agrees: 842 runs, 99%
 00569670	FUN_00566d40	equiv	the same operations and offsets; registers and the order ...; agrees, part: 943 runs, 80%
-00569920	FUN_00566ff0	equiv	the same operations and offsets; registers and the order of instructions; agrees, but: 34 of 221 runs, 70%
+00569920	FUN_00566ff0	equiv	the same operations and offsets; registers and the order of instructions; agrees, but: 562 of 712 runs, 72%
 00569e10	FUN_00567510	equiv	the same operations and offsets; registers and the order ...; agrees: 854 runs, 100%
 0056a090	FUN_005677a0	match
 0056a110	FUN_00567820	equiv	registers and order; read by mvunit: whole, beside the original
