@@ -567,6 +567,7 @@ public:
     // id (as text) and value, held by the executable; the data directory
     // from the registry value data_value under key, and every file the
     // search list in its value search_value finds (docs/FORMATS.md)
+    void FUN_006f7300();                // the destructor
     Type_006f6940 *FUN_006f6940(const char *name, const char *title, const char *id,
                                 int value, const char *key, const char *search_value,
                                 const char *data_value);
