@@ -1657,6 +1657,8 @@ extern "C" unsigned __stdcall FUN_00674a20(void *)
         LS_00687470();
         DAT_00a3e15c = 0;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
+        ReleaseSemaphore(DAT_00a3d914.field_0, 1, 0);
+        DAT_00a3e15c = 0;
     }
     CoUninitialize();
     return 1;
