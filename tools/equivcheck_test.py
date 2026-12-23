@@ -226,6 +226,17 @@ def taken_after_branch() -> int:
     return f.takes[14]
 
 
+def taken_under_another() -> int:
+    """The same where two of the three pushed stay for the next call, which
+    takes them and the result: push ebp; mov ebp, esp; push 1; push 2;
+    push 0; mov eax, [ecx]; call [eax+4]; push eax; call a function that
+    takes 12; mov esp, ebp; pop ebp; ret."""
+    code = b"\x55\x8B\xEC\x6A\x01\x6A\x02\x6A\x00\x8B\x01\xFF\x50\x04\x50\xE8\x00\x01\0\0\x8B\xE5\x5D\xC3"
+    f = x86flow.Flow(lambda a, n: code[a:a + n], 0, lambda a: 0 <= a < len(code))
+    f.solve(lambda i: 12 if i.raw[0] == 0xE8 else None, lambda i: False)
+    return f.takes[14]
+
+
 def main() -> int:
     bad = 0
     for what, original, ours, agree, literal in CASES:
@@ -250,6 +261,7 @@ def main() -> int:
              verdict([b"\x8B\x01\xFF\x50\x14", RET], [b"\x8B\x01\x33\xC9\xFF\x50\x14", RET])[0]
              == "disagrees"),
             ("an argument pushed before a branch is the call's after it", taken_after_branch() == 4),
+            ("what a known call takes wasn't the one's before it", taken_under_another() == 4),
             ("a struct's unused half doesn't count",
              equivcheck.masks_of([(0xFFFFFFFF, 0xFFFF), 4], False) == {0: 0xFFFFFFFF, 1: 0xFFFF, 2: 0xFFFFFFFF})]
     for what, right in more:

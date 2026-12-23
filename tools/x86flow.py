@@ -270,6 +270,8 @@ class Flow:
         states: dict[int, State] = {}
         eqs: list[Expr] = []
         guess: dict[int, int] = {}
+        short: dict[int, int] = {}          # a block: what its calls take that it didn't push
+        last: dict[int, tuple[int, int]] = {}       # a block: its last guessed call, what it pushed since
         room: dict[int, int] = {}
         work: list[tuple[int, State]] = [(self.entry, State(Expr()))]
         refs: list[tuple[int, int, Expr]] = []
@@ -281,6 +283,8 @@ class Flow:
             states[b] = st
             depth, frame, saved, changed = st.depth, st.frame, dict(st.saved), st.changed
             framed = 0                  # where the frame is set up, past its instruction
+            unknown: list[int] = []     # the calls in it whose pops are guessed
+            here = 0                    # what's pushed in it, less what's taken
             pushed = st.pushed          # an argument may be pushed before a branch
             for i in self.body(b):
                 for oi, op in enumerate(i.ops):
@@ -299,6 +303,7 @@ class Flow:
                     depth = depth.add(4)
                     if i.addr != framed or i.raw != b"\x51":
                         pushed += 4
+                        here += 4
                 elif i.name == "pop":
                     depth = depth.add(-4)
                     if op0 and op0.type == x86.X86_OP_REG and op0.reg in saved:
@@ -324,9 +329,20 @@ class Flow:
                         room[i.end] = max(pushed, depth.const - base)
                         depth = depth.take(i.end)
                         pushed = 0
+                        unknown.append(i.end)
+                        here = 0
                     else:
                         depth = depth.add(-n)
+                        # what it takes and wasn't pushed since was there under the last guessed call's own
+                        for site in reversed(unknown):
+                            if n > pushed:
+                                left = min(guess[site], n - pushed)
+                                guess[site] -= left
+                                pushed += left
                         pushed = max(0, pushed - n)
+                        here -= n
+                        if not unknown and here < 0:
+                            short[b] = max(short.get(b, 0), -here)
                 elif i.name.startswith("ret"):
                     eqs.append(depth)
                 elif op0 is not None and op0.type == x86.X86_OP_REG and op0.reg == x86.X86_REG_ESP:
@@ -352,6 +368,13 @@ class Flow:
                     break
             for s in self.succ.get(self.last(b), []):
                 work.append((s, State(depth, frame, saved, changed, max(0, pushed))))
+            if unknown:
+                last[b] = unknown[-1], max(0, pushed)
+        # the same where the known call is in the next block
+        for b, (site, pushed) in last.items():
+            need = max((short.get(s, 0) for s in self.succ.get(self.last(b), [])), default=0)
+            if need > pushed:
+                guess[site] = max(0, guess[site] - (need - pushed))
         self._settle(eqs, guess, room)
         # one slot of a virtual table mostly is one method, or its overrides: what most
         # of the calls through it take is the better guess for the others

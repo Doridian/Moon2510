@@ -133,3 +133,5 @@
 005555b0	arg2	0,1,2,3,ffffffff	the kind
 005555b0	0070f390()	0,1	whether there is such a file
 005555b0	[[00717cd0().out0+0]+8]	4,4,0	
+004e6fc0	[[007a22f8]+8]	0,1,4	a short text
+004e6fc0	[[0077ade0]+8]	0	the empty one
