@@ -661,22 +661,25 @@ extern "C" void __stdcall FUN_00469c60(const GUID *terrain, int levels,
         return;
     for (part = 0; part < PROGRESS_PARTS; part++)
         if (counted[part])
-            shares[part] = weights[part] * 100.0f / sum;
+            shares[part] = 100.0f / sum * weights[part];
     if (DAT_00745420 != 4)
         DAT_007679f4[0] = shares[0];
     if (memcmp(&DAT_0091c8a8, terrain, sizeof *terrain))
         DAT_007679f4[1] = shares[1];
     DAT_007679f0 = 0;
-    DAT_007679f4[2] = shares[2] / levels;
-    DAT_007679f4[3] = shares[3] / levels;
-    DAT_007679f4[4] = shares[4] / cells;
+    // (Lost Souls multiplies by the reciprocals, all but the players')
+    float a_level = 1.0f / levels;
+    DAT_007679f4[2] = shares[2] * a_level;
+    DAT_007679f4[3] = shares[3] * a_level;
+    float a_cell = 1.0f / cells;
+    DAT_007679f4[4] = shares[4] * a_cell;
     DAT_007679f4[5] = shares[5] / players;
-    DAT_007679f4[6] = shares[6] / cells * 0.5f;
-    DAT_007679f4[7] = shares[7] / levels;
-    DAT_007679f4[8] = shares[8] / levels * 0.5f;
-    DAT_007679f4[9] = shares[9] / levels * 0.5f;
-    DAT_007679f4[10] = shares[10] / levels;
-    DAT_007679f4[11] = shares[11] / levels;
+    DAT_007679f4[6] = a_cell * shares[6] * 0.5f;
+    DAT_007679f4[7] = shares[7] * a_level;
+    DAT_007679f4[8] = shares[8] * a_level * 0.5f;
+    DAT_007679f4[9] = shares[9] * a_level * 0.5f;
+    DAT_007679f4[10] = shares[10] * a_level;
+    DAT_007679f4[11] = a_level * shares[11];
 }
 
 // The same for a level from its .lnd: a whole mission's (number 0) goes with
@@ -716,7 +719,7 @@ extern "C" void __stdcall FUN_00469ed0(const GUID *terrain, const RECT *, int nu
         return;
     for (part = 0; part < PROGRESS_PARTS; part++)
         if (counted[part])
-            shares[part] = left * weights[part] / sum;
+            shares[part] = left / sum * weights[part];
     int there = 0;
     if (memcmp(&DAT_0091c8a8, terrain, sizeof *terrain)) {
         there = count_levels();
@@ -725,14 +728,18 @@ extern "C" void __stdcall FUN_00469ed0(const GUID *terrain, const RECT *, int nu
     DAT_007679f0 = 0;
     LSDAT_00763cfc = 0;
     there += count * 2;
-    DAT_007679f4[2] = shares[2] / count;
-    DAT_007679f4[3] = shares[3] / count;
-    DAT_007679f4[4] = shares[4] / count;
-    DAT_007679f4[7] = shares[7] / count;
-    DAT_007679f4[8] = shares[8] / (there * 2);
-    DAT_007679f4[9] = shares[9] / (there * 2);
-    DAT_007679f4[10] = shares[10] / there;
-    DAT_007679f4[11] = shares[11] / there;
+    // (by the reciprocals, as above)
+    float a_level = 1.0f / count;
+    DAT_007679f4[2] = shares[2] * a_level;
+    DAT_007679f4[3] = shares[3] * a_level;
+    DAT_007679f4[4] = shares[4] * a_level;
+    DAT_007679f4[7] = a_level * shares[7];
+    float a_half = 1.0f / (there * 2);
+    DAT_007679f4[8] = shares[8] * a_half;
+    DAT_007679f4[9] = a_half * shares[9];
+    float a_whole = 1.0f / there;
+    DAT_007679f4[10] = shares[10] * a_whole;
+    DAT_007679f4[11] = a_whole * shares[11];
 }
 
 // The progress window's title, unless it keeps its own, and a hundredth more
