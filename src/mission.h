@@ -42,7 +42,7 @@ class Class_00734fac {
 public:
     virtual void FUN_00404110();
     virtual int FUN_005246a0(Class_0073d078 *stream);   // read from a stream
-    virtual int FUN_0046a820(int a);
+    virtual int FUN_0046a820(Class_0073d078 *stream);
     virtual Class_00734fac *FUN_00520900(unsigned flags);  // the deleting destructor
 
     // The size; grow, unless -1, the step it grows by; release as the

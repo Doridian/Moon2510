@@ -1,6 +1,7 @@
 // Games started (0x463370 to 0x464a60): a campaign, one from the dialogs'
 // settings, the editor's flat level; and the hash tables set up at the start
 #include <windows.h>
+#include "gamestart.h"
 #include "script.h"
 #include "progress.h"
 #include "index.h"
@@ -133,17 +134,6 @@ extern "C" int __stdcall FUN_00463580(const char *name)
 
 // --- a game from the dialogs ------------------------------------------------
 
-// What a game is started with
-struct Type_00464530 {
-    int field_0[16];                    // the players: PLAYER_*, with the race in bits 8-9
-    Type_006ce670 *field_40[16];        // their computers' scripts (0x46d000)
-    LSType_00715ff0 field_80[16];         // their names
-    Type_006ce670 *field_c0;            // the mission's script
-    DWORD field_c4;                     // bits 0-3 and 30: LoadMisAndLnd's; bit 29: the players'
-                                        // colours shuffled; bit 31: state 2
-    GUID field_c8;                      // the level's .mis, by its id in the index
-};
-
 enum {
     PLAYER_KIND = 0x1f,
     PLAYER_NONE = 0x11,
@@ -161,7 +151,7 @@ static __forceinline int random()
 
 // The players' colours: their own numbers' among those there are, shuffled
 // (by who plays and their races too, as the numbers go on by them)
-static __forceinline void shuffle(const Type_00464530 *settings, int *colours)
+static __forceinline void shuffle(const Type_0046a2b0 *settings, int *colours)
 {
     int players = 0;
     int i;
@@ -191,7 +181,7 @@ static __forceinline void shuffle(const Type_00464530 *settings, int *colours)
         FUN_0071e2bc(left.field_4);
 }
 
-extern "C" int __stdcall FUN_00464530(const Type_00464530 *settings)
+extern "C" int __stdcall FUN_00464530(const Type_0046a2b0 *settings)
 {
     reset_progress();
     LSDAT_00788cbc = 0;

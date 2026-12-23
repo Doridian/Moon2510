@@ -24,6 +24,7 @@
 #include "pages.h"
 #include "pagetools.h"
 #include "interface.h"
+#include "port.h"
 
 // An array of strings again, with a vtable of its own
 class Class_0072b680 : public Class_0072b690 {
@@ -535,10 +536,11 @@ Class_0073c8d0 *Class_0073c8d0::FUN_00408000()
 // A text of the language table formatted (printf's)
 extern "C" void __cdecl FUN_00407fa0(LSType_00715ff0 *out, const char *key, ...)
 {
+    TAKE_ARGUMENTS(key)
     LSType_00715ff0 format;
     format.init();
     look_up_text(&format, key);
-    out->LS_00716140(format.chars(), (char *)(&key + 1));
+    out->LS_00716140(format.chars(), ARGUMENTS_AFTER(key));
     format.destroy();
 }
 

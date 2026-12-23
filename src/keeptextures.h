@@ -9,9 +9,13 @@
 extern "C" struct Type_009dc3b8 {
     void FUN_0063b300(int size, int step, int free);    // MFC's SetSize
 
+    typedef Class_0073ae70 *Element;
+
     BYTE unknown_00[4];                 // its vtable
     Class_0073ae70 **field_4;           // the elements
     int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
 } DAT_009dc3b8;
 
 // A slot given a texture it holds a reference to, the old one let go of

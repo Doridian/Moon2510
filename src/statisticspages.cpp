@@ -476,6 +476,9 @@ static __forceinline void add_line(Class_00734f00 &lines, New_line &made)
     copy_words(added.field_1c, line.field_1c);
     copy_words(added.field_30, line.field_30);
 }
+#ifdef PORT
+static __forceinline void add_line(Class_00734f00 &lines, New_line &&made) { add_line(lines, made); }
+#endif
 
 // The most of a number that a player has
 static __forceinline int most_of(Class_00734e68 *page, int what)

@@ -1368,7 +1368,7 @@ int Class_00730f90::FUN_00487e70(const Type_004127b0 *position, int a)
 
 // The left button let go of after a drag: what the rectangle holds selected,
 // by the tiles or by the camera (a switch)
-int Class_00730f90::FUN_00487f10(int a, int b)
+int Class_00730f90::FUN_00487f10(const Type_004127b0 *position, int b)
 {
     if (stopped())
         return 1;
@@ -1803,7 +1803,7 @@ static __forceinline void first_tab(Class_00730f90 *game)
 }
 
 // A double click: every vehicle of the kind of the one under the mouse
-int Class_00730f90::FUN_004882c0(int a, int b)
+int Class_00730f90::FUN_004882c0(const Type_004127b0 *position, int b)
 {
     if (stopped())
         return 1;

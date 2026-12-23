@@ -241,6 +241,8 @@ public:
 // 0x5c20c0); each backend's enumeration makes its own from it
 class Class_0073acdc : public Class_0073d168 {
 public:
+    static const Vftable vftable;
+
     Class_0073acdc *FUN_005c20c0();     // the constructor
 
     Type_006fe590 field_8;              // its name
@@ -255,6 +257,8 @@ public:
 class Class_0073aec0 : public Class_0073acdc {
 public:
     static const Vftable vftable;
+
+    Class_0073aec0 *FUN_005f4b50(unsigned flags);   // slot 0: the deleting destructor
 
     int field_20[3];                    // the pixel format for 16, 24 and 32 bits
     Type_006fe590 field_2c;             // the library's name
