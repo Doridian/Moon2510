@@ -14,6 +14,11 @@
               config/lostsouls/hooks-out.tsv names, with why, what uses a name
               without a pair, and what equivcheck reached little of, if no
               --notes line gives a reason. Prints how many of each
+  hooktable.py read NAME WHY
+              a function equivcheck disagrees on, read against the original
+              block by block and the same: what the difference really is goes
+              into config/lostsouls/hooks-read.tsv with the hash of its code,
+              and write takes it as an equivalent while that's its code
 
 After make hook-objects. The first game's table is written by hand.
 """
@@ -37,6 +42,7 @@ import hook  # noqa: E402
 
 ROOT = game.ROOT
 OUT = game.CONFIG / "hooks-out.tsv"
+READ = game.CONFIG / "hooks-read.tsv"
 VERDICTS = game.THIS.build / "equivcheck" / "verdicts.tsv"
 LEAST = 60          # per cent of the blocks equivcheck has to reach, if nobody noted a reading
 AGREES = ("agrees", "agrees, part", "agrees, but")
@@ -105,6 +111,28 @@ def verdicts() -> dict[tuple[str, str], tuple[str, str]]:
     return {(r[0], r[1]): (r[2], r[3]) for r in rows}
 
 
+def read_ones() -> dict[tuple[str, str], str]:
+    """{(name, hash): what equivcheck's difference is}"""
+    if not READ.exists():
+        return {}
+    rows = (line.split("\t") for line in READ.read_text().splitlines() if line and not line.startswith("#"))
+    return {(r[0], r[1]): r[2] for r in rows}
+
+
+def cmd_read(args: argparse.Namespace) -> int:
+    code = next((o.code for o in all_ours() if o.name == args.name), None)
+    if code is None:
+        raise SystemExit(f"hooktable: no {args.name} in src/'s objects")
+    kept = [line for line in READ.read_text().splitlines() if line.split("\t")[0] != args.name] if READ.exists() else [
+        "# Functions of ours that equivcheck disagrees on and that were read against the original block by block:",
+        "# what the difference is. Good for the code with this hash only (tools/hooktable.py read).",
+        "# Columns: name\tcode\twhy"]
+    head = [line for line in kept if line.startswith("#")]
+    rows = sorted([line for line in kept if not line.startswith("#")] + [f"{args.name}\t{code}\t{args.why}"])
+    READ.write_text("\n".join(head + rows) + "\n")
+    return 0
+
+
 def cmd_check(args: argparse.Namespace) -> int:
     known = verdicts()
     todo = {o.name: o for o in all_ours()
@@ -150,6 +178,7 @@ def cmd_write(args: argparse.Namespace) -> int:
     ours = all_ours()
     known = verdicts()
     why = reasons(args.notes)
+    read = read_ones()
     out_of = {line.split("\t")[0] for line in OUT.read_text().splitlines()
               if line.strip() and not line.startswith("#")} if OUT.exists() else set[str]()
     fixes = {r[1]: line for line in hook.TABLE.read_text().splitlines()
@@ -177,6 +206,11 @@ def cmd_write(args: argparse.Namespace) -> int:
             count["fix"] += 1
         elif o.name in out_of:
             count["left out (hooks-out.tsv)"] += 1
+        elif not o.match and verdict not in AGREES and (o.name, o.code) in read and size >= 5 \
+                and symbol[o.name] not in stuck and o.name not in listed:
+            rows.append(f"{o.addr:08x}\t{o.name}\tequiv\tread: {read[o.name, o.code]}")
+            count["equiv, read"] += 1
+            listed.add(o.name)
         elif not o.match and verdict not in AGREES:
             count[f"left out: {verdict}"] += 1
         elif not o.match and o.name not in why and int(ran.split(", ")[1].split("%")[0]) < LEAST:
@@ -214,10 +248,13 @@ def main() -> int:
     s.add_argument("-v", "--verbose", action="store_true")
     s = sub.add_parser("write")
     s.add_argument("--notes", nargs="*", default=[])
+    s = sub.add_parser("read")
+    s.add_argument("name")
+    s.add_argument("why")
     args = ap.parse_args()
     if game.THIS is game.FIRST:
         raise SystemExit("hooktable: MOON_GAME=lostsouls: the first game's table is written by hand")
-    return {"check": cmd_check, "write": cmd_write}[args.cmd](args)
+    return {"check": cmd_check, "write": cmd_write, "read": cmd_read}[args.cmd](args)
 
 
 if __name__ == "__main__":
