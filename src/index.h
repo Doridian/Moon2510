@@ -586,6 +586,8 @@ public:
     int FUN_006fcd00(const char *pattern, Type_006fe590 *out);
     int FUN_006fd0b0(int search, Type_006fe590 *out);
     int FUN_006fd2d0(int search);
+    // A name no file has yet, made of a pattern whose ?s are its number
+    Type_006fe590 *FUN_006fd3c0(Type_006fe590 *out, const char *pattern);
     // Told of a device's coming or going (src/window.cpp); does nothing: 1,
     // the same code as other functions'
     int FUN_00488420(int event, int data);
