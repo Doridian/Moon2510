@@ -12,6 +12,8 @@ functions under them, and compared (Lost Souls').
                                         texts: numbers in a line, an id from its text, a text with
                                         others in it, two in one, one cut into many
                                         script: a script's image read, linked and kept (src/scriptload.cpp)
+                                        tiles: a level's ground worked out from its corners, all of
+                                        it and parts, and corners painted (src/groundtiles.cpp)
 """
 from __future__ import annotations
 
@@ -37,10 +39,13 @@ SYMBOLS, LINE = "FUN_006f3730", "FUN_006f3900"
 NUMBERS, ID, FILLED, JOINED, CUT = "FUN_006f2da0", "FUN_006fcc20", "FUN_006fead0", "LS_00716f50", \
     "LSClass_00751158::LS_00718370"
 READ, BY_PATH, BY_ID = "Class_0073cf04::FUN_006d0520", "FUN_006cf060", "FUN_006cf5b0"
+GROUND, PAINT = "FUN_006abd00", "FUN_006acc90"
 KINDS = {"coded": {BYTES: "coded", WIDE: "coded"}, "said": {SAID: "turnthread"},
          "files": {FILES: "installcheck"}, "crash": {SYMBOLS: "crash", LINE: "crash"},
          "texts": {NUMBERS: "console", ID: "index", FILLED: "widestrings", JOINED: "widestrings", CUT: "collection"},
-         "script": {READ: "scriptload", BY_PATH: "scriptload", BY_ID: "scriptload"}}
+         "script": {READ: "scriptload", BY_PATH: "scriptload", BY_ID: "scriptload"},
+         "tiles": dict.fromkeys((GROUND, PAINT, "FUN_006aec60", "FUN_006b1f60", "FUN_006bb010", "FUN_006bbd40"),
+                                "groundtiles")}
 # Lost Souls' addresses
 EMPTY_WIDE = 0x77ADE0
 STATE, OWN, MACHINES, PLAYERS = 0xA61A38, 0xA61A3C, 0xA61A14, 0x788BE0
@@ -54,6 +59,10 @@ ASKED, BY_KEY = 0x776324, 0x705A70                       # a text by its key, fr
 STREAM_OPENED, STREAM_ENDED, STREAM_READ = 0x70D220, 0x70D3A0, 0x70C020
 IMAGE_MADE = 0x6E5960
 SCRIPTS, NATIVES = 0xA89CE8, 0xA89D08
+CANDIDATES, TELL, OBJECTS, OBJECTS_THEN = 0x565130, 0x56CE70, 0x54B8D0, 0x54BB90
+LEVEL, SHOWN, TO_PAINT, RANDOM, SMOOTHED = 0x788C30, 0x9F1AA4, 0x772D20, 0x775EB4, 0xA89A48
+DIVIDED = "at 006c32ff"                 # where the original has no tile for a cell
+KIND_GRID, HEIGHTS, SHOWN_TILES, CELLS, WATER = 0x899280, 0x9BDA98, 0x93DA98, 0x8FDA80, 0x839280
 
 
 class Ended(Exception):
@@ -73,9 +82,11 @@ class Machine(indexcheck.Machine):
         self.set(EMPTY_WIDE, self.given(100000, 0, 0, 0))
         hooks = {"files": {EXIT: 0, SIZE_OF: 4, FIND: 8}, "crash": {TIME: 0, LOCALTIME: 0, ASCTIME: 0},
                  "texts": {BY_KEY: 8},
-                 "script": {FIND: 8, STREAM_OPENED: 8, STREAM_ENDED: 0, STREAM_READ: 8}}.get(kind, {})
+                 "script": {FIND: 8, STREAM_OPENED: 8, STREAM_ENDED: 0, STREAM_READ: 8},
+                 "tiles": {CANDIDATES: 16, TELL: 16, OBJECTS: 8, OBJECTS_THEN: 8}}.get(kind, {})
         self.words = ""
         self.image, self.at = b"", 0
+        self.there = 1.0                # how many of the ground's corners have tiles
         self.pops = hooks
         for at in hooks:
             self.uc.hook_add(unicorn.UC_HOOK_CODE, self._answer, begin=at, end=at)
@@ -123,6 +134,20 @@ class Machine(indexcheck.Machine):
                     self._return(b, 8)
                 else:
                     self._return(0, 8)
+            elif at == CANDIDATES:
+                corners, second, out, way = self._args(4)
+                kinds = tuple(self.uc.mem_read(corners + 4 * i, 1)[0] for i in range(4))
+                chance = self.of("tiles", kinds, second)
+                count = chance.randint(1, 7) if len(set(kinds)) == 1 or chance.random() < self.there else 0
+                tiles = sorted(chance.sample(range(0x200), count))
+                self.uc.mem_write(out, struct.pack(f"<{count}H", *(t | way << 9 for t in tiles)))
+                self._return(count, 16)
+            elif at == TELL:
+                self.trace.append(("tell", *self._args(4)))
+                self._return(0, 16)
+            elif at in (OBJECTS, OBJECTS_THEN):
+                self.trace.append((hex(at), struct.unpack("<4i", uc.mem_read(a, 16)), b))
+                self._return(self.of("objects").randint(0, 1), 8)
             elif at == BY_KEY:
                 self._return(self.words_put(a), 8)
             elif at == STREAM_OPENED:
@@ -407,6 +432,59 @@ class Machine(indexcheck.Machine):
                                  else self.give(bytes([which]) * 16)))
         return got, [self.seen(at, 0x19C) for at in sorted({v for v in got if v})], len(self.live)
 
+    def tiles(self, r: random.Random) -> object:
+        """A small level's ground, all of it, then parts with something changed."""
+        self.there = r.choice((0.2, 0.6, 0.95))
+        left, top = r.randint(4, 200), r.randint(4, 200)
+        wide, high = r.randint(6, 26), r.randint(6, 26)
+        level = self.give(bytes(0x1C4))
+        self.set(level + 8, left, top, left + wide, top + high)
+        self.set(level + 0x34, r.randint(0, 3), r.choice((0, 3, 12, 40)), r.randint(0, 5))
+        self.uc.mem_write(level + 0x5C, bytes([r.randint(0, 2)]))
+        self.set(LEVEL, level)
+        self.set(SHOWN, r.choice((0, level)))
+        self.set(SMOOTHED, r.randint(0, 1))
+        self.set(RANDOM, r.getrandbits(32))
+        self.set(TO_PAINT, *(int(r.random() < 0.85) for _ in range(8)))
+        rise = r.choice((8, 40, 90, 200, 600))
+        kinds = r.choice(((1,), (0, 1), (1, 2, 3), range(8)))
+        around, flat, sea = r.randint(0x300, 0x900), r.random(), r.randint(-300, 500)
+        for y in range(top - 4, top + high + 4):
+            for x in range(left - 4, left + wide + 4):
+                at = y * 256 + x
+                self.uc.mem_write(KIND_GRID + at, bytes([r.choice(kinds) | r.choice((0, 0, 8, 0x80))]))
+                up = 0 if r.random() < flat else r.randint(0, rise)
+                self.uc.mem_write(HEIGHTS + at * 2, struct.pack("<H", around + up))
+                self.uc.mem_write(WATER + at * 2, struct.pack("<H", max(0, around + sea) | r.getrandbits(3) << 13))
+                self.set(SHOWN_TILES + at * 4, r.getrandbits(16))
+                self.set(CELLS + at * 4, r.choice((0, 0, 0, 5, 11, 12)) | r.getrandbits(4) << 4
+                         | (0x4000 if r.random() < 0.05 else 0))
+        out: list[object] = []
+
+        def kept() -> None:
+            out.extend(hash(bytes(self.uc.mem_read(at + (top - 4) * 256 * size, (high + 8) * 256 * size)))
+                       for at, size in ((KIND_GRID, 1), (HEIGHTS, 2), (WATER, 2), (SHOWN_TILES, 4), (CELLS, 4)))
+            out.extend((self.dword(RANDOM), len(self.trace)))
+
+        for _ in range(8):
+            out.append(self.run(PAINT, 0, r.choice((M32, 0, 1, 2, 3, 4)), r.choice((0, 0, 1)),
+                                r.randint(left, left + wide - 1), r.randint(top, top + high - 1)))
+            kept()
+        for step in range(4):
+            area = left, top, left + wide, top + high
+            if step:
+                x, y = r.randint(left, left + wide - 1), r.randint(top, top + high - 1)
+                area = x, y, r.randint(x, left + wide), r.randint(y, top + high)
+            layer = int(step == 3)
+            try:
+                got = self.run(GROUND, 0, level, *area, layer)
+            except Stuck as e:
+                out.append(str(e))
+                return out
+            out.append(bool(got) if layer else got)     # it ors what it hasn't set
+            kept()
+        return out
+
     def seen(self, at: int, size: int) -> object:
         """An object, and what it has in memory of its own."""
         held = bytes(self.uc.mem_read(at, size))
@@ -425,7 +503,7 @@ class Machine(indexcheck.Machine):
 
 
 ONE = {"coded": Machine.coded, "said": Machine.said, "files": Machine.files_there, "crash": Machine.crash,
-       "texts": Machine.texts, "script": Machine.script}
+       "texts": Machine.texts, "script": Machine.script, "tiles": Machine.tiles}
 
 
 def main() -> int:
@@ -436,18 +514,26 @@ def main() -> int:
     orig = equivcheck.Original()
     failed = 0
     for kind in args.name or KINDS:
-        bad = 0
+        bad = skipped = 0
         seen: set[int] = set()
         for n in range(args.runs):
             sides = [Machine(orig, ours, kind, n) for ours in (False, True)]
             given = [(ONE[kind](m, random.Random(n)), m.trace) for m in sides]
             seen |= sides[0].blocks
+            one = given[0][0]
+            if kind == "tiles" and isinstance(one, list) and isinstance(one[-1], str) and DIVIDED in one[-1]:
+                skipped += 1            # the original has divided by 0: so far, then
+                before, ours_too = one[:-1], given[1][0]
+                given = [(before, []), (ours_too[:len(before)] if isinstance(ours_too, list) else ours_too, [])]
+            if kind == "tiles":         # what the map is told, in whichever order
+                given = [(got, sorted(trace, key=str)) for got, trace in given]
             if given[0] != given[1]:
                 bad += 1
                 if bad <= 3:
                     print(f"handcheck: {kind} {n}: the original's {given[0]}\n  ours {given[1]}")
         failed += bad
-        print(f"handcheck: {kind}: {args.runs} runs, {bad} differ; the original's blocks: " + ", ".join(
+        print(f"handcheck: {kind}: {args.runs} runs, {bad} differ"
+              + (f", {skipped} the original doesn't end" if skipped else "") + "; the original's blocks: " + ", ".join(
             f"{name} {len(starts & seen)} of {len(starts)}" for name in KINDS[kind]
             for starts in [set(orig.flow(sides[0].entry[name]).leaders)]))
     return 1 if failed else 0

@@ -20,14 +20,6 @@ static __forceinline int surface(const Class_0073c824 *camera)
     return DAT_009dc7e0.field_4[camera->field_8].field_84 == 0;
 }
 
-extern "C" int DAT_0075713c;            // the editor's random numbers
-
-static __forceinline int land_random()
-{
-    DAT_0075713c = DAT_0075713c * 0x343fd + 0x269ec3;
-    return DAT_0075713c >> 16 & 0x7fff;
-}
-
 // --- the kinds of the ground ------------------------------------------------
 
 // Which ground a cell is, by its corners' kinds: the kind most of them have,
