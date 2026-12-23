@@ -308,9 +308,11 @@ struct LSClass_00a5db34 {
     __forceinline void add(LSType_00632a80 *control)
     {
         int index = field_8;
-        ((Class_00731084 *)this)->FUN_00496090(index + 1, -1, 1);
+        SET_SIZE_BY(Class_00731084, this, index + 1, -1, 1);
         field_4[index] = control;
     }
+
+    typedef LSType_00632a80 *Element;
 
     Vftable *field_0;                   // the vtable
     LSType_00632a80 **field_4;
