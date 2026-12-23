@@ -158,8 +158,10 @@ if LOSTSOULS:                   # Duel: a builder a side, both UCS
              "tutorial": "players=1:1,3:3 cells=0,0-40,40 objects=133:866200c3"}
     SETUP["save"] = SETUP["skirmish"]
     SETUP["savelc"] = SETUP["lc"]
+    SETUP["ui"] = SETUP["skirmish"]
 SKIRMISHES = ("skirmish", "save", "ui")     # the games on the skirmish's menus: no briefings
 GAMES = tuple(SETUP)
+LONGER = {"ui": 6550} if LOSTSOULS else {}   # ticks a check plays a game for, if more than TICKS: its input goes on
 START_NEW = (187, 59)           # a campaign's menu: Start new game
 TUTORIAL = (187, 125 if LOSTSOULS else 117)     # and Tutorial
 PAUSED = 8                      # seconds without a tick: a briefing is up
@@ -644,7 +646,7 @@ def check_saves(orders: list[Order]) -> None:
 def cmd_play(args: argparse.Namespace) -> int:
     orders = read_tsv(Path(args.orders)) if args.orders else None
     calls = Path(args.calls).resolve() if args.calls else None
-    play(args.game, Path(args.trace).resolve(), args.ticks, args.hooks_off, orders, calls=calls)
+    play(args.game, Path(args.trace).resolve(), ticks_of(args.game, args), args.hooks_off, orders, calls=calls)
     return 0
 
 
@@ -659,7 +661,7 @@ def read_calls(path: Path) -> dict[str, int]:
 
 def cmd_record(args: argparse.Namespace) -> int:
     out = Path(args.orders).resolve()
-    play("skirmish", Path(args.trace).resolve(), args.ticks, None, record=out)
+    play("skirmish", Path(args.trace).resolve(), ticks_of("skirmish", args), None, record=out)
     for o in read_orders(out):
         print(tsv_line(o))
     return 0
@@ -780,6 +782,11 @@ def compare_saves(game: str) -> int:
     return failed
 
 
+def ticks_of(game: str, args: argparse.Namespace) -> int:
+    """How long to play a game for: --ticks, or its own length."""
+    return args.ticks or LONGER.get(game, TICKS)
+
+
 def cmd_check(args: argparse.Namespace) -> int:
     games = [args.game] if args.game else list(GAMES)
     off = originals()
@@ -792,10 +799,10 @@ def cmd_check(args: argparse.Namespace) -> int:
         _local.name = f"{game}-{'ours' if ours else 'original'}"
         orders = game_orders(game)
         if ours:
-            play(game, OUT / f"{game}.ours.trace", args.ticks, None, orders,
+            play(game, OUT / f"{game}.ours.trace", ticks_of(game, args), None, orders,
                  calls=OUT / f"{game}.calls.tsv")
         else:
-            play(game, OUT / f"{game}.original.trace", args.ticks, off_list, orders)
+            play(game, OUT / f"{game}.original.trace", ticks_of(game, args), off_list, orders)
         if any(o.type == SAVE_ORDER for o in orders):
             keep_saves(game, ours)
 
@@ -805,7 +812,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     ran: set[str] = set()
     counted: dict[str, int] = {}
     for game in games:
-        if compare_game(game, args.ticks, off, ran):
+        if compare_game(game, ticks_of(game, args), off, ran):
             return 1
         if any(o.type == SAVE_ORDER for o in game_orders(game)) and compare_saves(game):
             return 1
@@ -817,36 +824,47 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 def cmd_crossed(args: argparse.Namespace) -> int:
     """The games saved by the last check (save, savelc), each loaded by the
-    other side: ours loads the original's and the original's ours. From the
-    load on both must agree with the original's own load in that check.
-    Doesn't work yet: the game can't open the save put there before it starts,
-    with the original's loading as with ours."""
+    other side in a game of its own: ours loads the original's, the
+    original ours, and the original its own. From the load on the first two
+    must agree with the third, and the third with the load in that check, but
+    for the generator no save holds (random2)."""
     off_list = originals_list()
-    jobs = [(game, ours) for game in ([args.game] if args.game else ["save", "savelc"]) for ours in (True, False)]
+    games = [args.game] if args.game else ["save", "savelc"]
+    sides = {"ours loads the original's save": (True, "original"), "the original loads ours": (False, "ours"),
+             "the original loads its own": (False, "original")}
 
-    def one(job: tuple[str, bool]) -> str:
-        game, ours = job
-        _local.name = f"{game}-crossed-{'ours' if ours else 'original'}"
-        orders = [o for o in game_orders(game) if o.type == LOAD_ORDER]
+    def one(job: tuple[str, str]) -> list[trace.Tick]:
+        game, what = job
+        ours, side = sides[what]
+        _local.name = f"{game}-crossed-{'ours' if ours else 'original'}-{side}"
         path = OUT / f"{_local.name}.trace"
-        save = saved(game, "original" if ours else "ours") / "replay.sav"
-        play(game, path, args.ticks, None if ours else off_list, orders,
-             calls=OUT / f"{_local.name}.calls.tsv" if ours else None, save=save)
-        a, b = trace.games(trace.load(path)), trace.games(trace.load(OUT / f"{game}.original.trace"))
-        what = "ours loads the original's save" if ours else "the original loads ours"
-        if len(a) < 2 or len(b) < 2:
-            return f"FAILED: {game}: {what}: no game after the load"
-        n = min(len(a[-1]), len(b[-1]))
-        d = trace.first_difference(a[-1][:n], b[-1][:n])
-        if d:
-            return f"FAILED: {game}: {what}: differ {d[0]} ticks after the load: {'; '.join(d[1][:6])}"
-        return f"{game}: {what}: agree over {n} ticks after it"
+        play(game, path, ticks_of(game, args), None if ours else off_list,
+             [o for o in game_orders(game) if o.type == LOAD_ORDER],
+             calls=OUT / f"{_local.name}.calls.tsv" if ours else None, save=saved(game, side) / "replay.sav")
+        return after_load(path)
 
+    jobs = [(game, what) for game in games for what in sides]
     with ThreadPoolExecutor(max_workers=args.jobs or len(jobs)) as pool:
-        lines = [f.result() for f in [pool.submit(one, job) for job in jobs]]
-    for line in lines:
-        print(f"replay: {line}")
-    return 1 if any(line.startswith("FAILED") for line in lines) else 0
+        ticks = dict(zip(jobs, pool.map(one, jobs)))
+    bad = 0
+    for (game, what), a in ticks.items():
+        own = what == "the original loads its own"
+        b = after_load(OUT / f"{game}.original.trace") if own else ticks[game, "the original loads its own"]
+        if own:
+            a, b = ([t._replace(random2=0) for t in x]
+                    for x in (a, b))
+        n = min(len(a), len(b))
+        d = trace.first_difference(a[:n], b[:n]) if n else (0, ["no game after the load"])
+        bad += d is not None
+        print(f"replay: {game}: {what}: " + (f"FAILED: differ {d[0]} ticks after it: {'; '.join(d[1][:6])}" if d
+                                             else f"agree over {n} ticks after it"))
+    return 1 if bad else 0
+
+
+def after_load(path: Path) -> list[trace.Tick]:
+    """The ticks of a trace's game that was loaded."""
+    games = trace.games(trace.load(path))
+    return games[-1] if len(games) > 1 else []
 
 
 def compare_game(game: str, ticks: int, off: list[str], ran: set[str]) -> int:
@@ -893,7 +911,7 @@ def main() -> int:
     s = sub.add_parser("play")
     s.add_argument("trace")
     s.add_argument("--game", choices=GAMES, default="skirmish")
-    s.add_argument("--ticks", type=int, default=TICKS)
+    s.add_argument("--ticks", type=int)
     s.add_argument("--hooks-off", metavar="NAMES")
     s.add_argument("--orders", metavar="TSV")
     s.add_argument("--calls", metavar="TSV")
@@ -904,17 +922,17 @@ def main() -> int:
     s.add_argument("--game", choices=GAMES)
     s.add_argument("--jobs", type=int, default=0, metavar="N")
     s.add_argument("--window", action="store_true")
-    s.add_argument("--ticks", type=int, default=TICKS)
+    s.add_argument("--ticks", type=int)
     s = sub.add_parser("crossed")
     s.add_argument("--speed", type=int, default=CHECK_SPEED, metavar="N")
     s.add_argument("--game", choices=("save", "savelc"))
     s.add_argument("--jobs", type=int, default=0, metavar="N")
     s.add_argument("--window", action="store_true")
-    s.add_argument("--ticks", type=int, default=TICKS)
+    s.add_argument("--ticks", type=int)
     s = sub.add_parser("record")
     s.add_argument("trace")
     s.add_argument("orders")
-    s.add_argument("--ticks", type=int, default=TICKS)
+    s.add_argument("--ticks", type=int)
     s = sub.add_parser("orders")
     s.add_argument("orders")
     args = ap.parse_args()
