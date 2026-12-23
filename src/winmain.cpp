@@ -269,13 +269,14 @@ extern "C" unsigned __stdcall FUN_0040ab40(void *)
 // The ticks' thread stopped (0), or started: whether it wasn't already
 extern "C" int __stdcall FUN_0040af20(int run)
 {
+    int stopped = is_set(DAT_00759f00);
     if (run) {
-        if (is_set(DAT_00759f00)) {
+        if (stopped) {
             ResetEvent(DAT_00759f00.field_0);
             DAT_00759f08 = (HANDLE)FUN_0071e60a(0, 0, FUN_0040ab40, 0, 0, &DAT_00759f0c);
             return 1;
         }
-    } else if (!is_set(DAT_00759f00)) {
+    } else if (!stopped) {
         SetEvent(DAT_00759f00.field_0);
         if (DAT_00759f0c != GetCurrentThreadId() && DAT_00759f08)
             WaitForSingleObject(DAT_00759f08, INFINITE);
@@ -287,14 +288,14 @@ extern "C" int __stdcall FUN_0040af20(int run)
 // The game stopped, or on again: whether it wasn't already
 extern "C" int __stdcall FUN_0040afc0(int pause)
 {
-    if (pause) {
-        if (is_set(DAT_00759f24)) {
-            ResetEvent(DAT_00759f24.field_0);
+    if (!pause) {
+        if (!is_set(DAT_00759f24)) {
+            SetEvent(DAT_00759f24.field_0);
             DAT_00759f20 = 1;
             return 1;
         }
-    } else if (!is_set(DAT_00759f24)) {
-        SetEvent(DAT_00759f24.field_0);
+    } else if (is_set(DAT_00759f24)) {
+        ResetEvent(DAT_00759f24.field_0);
         DAT_00759f20 = 1;
         return 1;
     }

@@ -38,6 +38,17 @@ public:
         field_c = 0;
         field_8 = 0;
     }
+    __forceinline void destruct()
+    {
+        set_vftable(this, &vftable);
+        if (field_4) {
+            FUN_006ffd10(field_4, field_8);
+            FUN_0071e2bc(field_4);
+            field_4 = 0;
+        }
+        set_vftable(this, &Class_0072b394::vftable);
+    }
+    Class_0072b680 *FUN_006fd800(unsigned flags);   // slot 3: the deleting destructor
     __forceinline void add(Type_006fe590 text)      // MFC's Add
     {
         int index = field_8;
@@ -46,6 +57,14 @@ public:
         field_4[index].ref(&text);
     }
 };
+
+Class_0072b680 *Class_0072b680::FUN_006fd800(unsigned flags)
+{
+    destruct();
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
+}
 
 // The slider between the saves of its own: a press on it tells the options'
 // window where

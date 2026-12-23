@@ -191,6 +191,13 @@ extern "C" void FUN_0040a560()
     DAT_00759f0c = 0;
 }
 
+// What the processor can do, found out
+extern "C" int FUN_006f2f30();
+extern "C" void FUN_00409910()
+{
+    FUN_006f2f30();
+}
+
 // Windows' version, asked for
 struct LSType_00719060 {
     LSType_00719060 *LS_00719060();     // the constructor
@@ -242,9 +249,8 @@ extern "C" HKEY DAT_00759fd0;           // set back to none only: the two roots 
 extern "C" HKEY DAT_00759fd4;
 extern "C" HINSTANCE DAT_00a6a104;      // the texts' module
 
-static __forceinline void make_from(Type_006fe590 &string, unsigned id)
+static __forceinline void make_from(Type_006fe590 &string, unsigned id, char *text)
 {
-    char text[256];
     unsigned length = LoadStringA(DAT_00a6a104, id, text, 255);
     string.make(text, length);
 }
@@ -268,12 +274,13 @@ extern "C" void FUN_0040b660()
     DAT_00759fd0 = 0;
     DAT_00759fd4 = 0;
     DWORD disposition;
+    char text[256];
     Type_006fe590 name;
-    make_from(name, 0x1f00);
+    make_from(name, 0x1f00, text);
     RegCreateKeyExA(HKEY_CURRENT_USER, name.chars(), 0, 0, 0, KEY_ALL_ACCESS, 0, &DAT_00a6a250,
                     &disposition);
     name.release();
-    make_from(name, 0x1f00);
+    make_from(name, 0x1f00, text);
     RegCreateKeyExA(HKEY_LOCAL_MACHINE, name.chars(), 0, 0, 0, KEY_READ, 0, &DAT_00a6a254,
                     &disposition);
     name.release();
@@ -323,12 +330,15 @@ extern "C" void FUN_0040ba50()
 
 extern "C" void FUN_0040b8b0()
 {
+    char data_text[256];
+    char search_text[256];
+    char key_text[256];
     Type_006fe590 data;
-    make_from(data, 0x1f11);
+    make_from(data, 0x1f11, data_text);
     Type_006fe590 search;
-    make_from(search, 0x1f10);
+    make_from(search, 0x1f10, search_text);
     Type_006fe590 key;
-    make_from(key, 0x1f03);
+    make_from(key, 0x1f03, key_text);
     DAT_00759f58.FUN_006f6940(LSDAT_0075ed90, LSDAT_0075eda0, LSDAT_0075eda8, 0x4745, key.chars(),
                               search.chars(), data.chars());
     key.destroy();
