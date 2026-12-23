@@ -2318,7 +2318,8 @@ still needed.
 the reports print it (`*` for any hex digits), its values in hex separated
 by commas (`|80` sets bits, `@PATH` copies another cell), and a note. Four
 runs in five then use them. For the path, `CALLEE>arg0+4`, `CALLEE>ecx+4` or
-`CALLEE>[address]` says what a call leaves there (an array's length, say).
+`CALLEE>[address]` says what a call leaves there (an array's length, say); an
+import goes by its name, `SystemTimeToFileTime>arg1+0`.
 What a call returns is `CALLEE()`; a virtual one, `[[ecx+0]+98]()`. A
 callee's own lines hold too when it's run by itself to see what it reads and
 writes. `CALLEE>out arg0` says besides that the callee doesn't read the place

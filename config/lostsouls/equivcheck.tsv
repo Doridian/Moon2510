@@ -432,6 +432,19 @@
 00650270	00562ff0>arg1+9c	1,5,9,d,0	a starting point: whether it's set, and its race
 0066f400	[arg0+4]	1	a stream open for reading
 0066f400	[arg0+8]	0	and good
+0066f400	run	0070c020	a stream's read itself: some of two bytes and of one, wherever each side has them
+0066f400	[arg0+c]	900000	what it holds
+0066f400	[arg0+14]	100	how much
+0066f400	[arg0+18]	0	and from where
+0066f400	arg1	4,8	the name's length
+0066f400	[00900000]	6c616941	
+0066f400	[00900004]	0,2020202	
+0066f400	[00900008]	2bc000a,1900010	
+0066f400	[0090000c]	1020301,0	
+0066f400	[00900010]	10203,ffffff	
+0066f400	RegQueryValueExA>arg4+0	0,1,2,4	the setting, a dword
+0066f400	RegQueryValueExA()	0,0,1	
+0066f400	RegCreateKeyExA()	0	
 0066a240	arg0	900000	a text, over statics
 0066a240	arg1	8,14,28,64	the width
 0066a240	arg2	0,1	
@@ -452,22 +465,6 @@
 006665d0	[00900100]	5	its references
 006665d0	[00900200]	5	its references
 006665d0	[00a5e390]	0,1,2	whom it's chosen
-0065bd30	arg2	0,1	a map, or its .lnd
-0065bd30	run	0070f390	whether a file is there: its result is of 64 bits, so it's run itself
-0065bd30	[0077ad5c]	900000	the files, by their names
-0065bd30	[0077ad60]	1	
-0065bd30	[00900000]	900100	one there
-0065bd30	[00900100]	0	and none after it
-0065bd30	00715d10()	0	
-0065bd30	00715ce0()	0,0,1	whether that's the name
-0065bd30	0070e330>ecx+0	0	an entry's bits,
-0065bd30	0070e330>ecx+14	0	
-0065bd30	0070e330>ecx+18	0	and its place in the archives' list
-0065bd30	[0077ad94]	900200	
-0065bd30	[00900200]	900300	an archive's name
-0065bd30	[00900208]	1	and when it was made
-0065bd30	[0090020c]	0	
-0065bd30	[00900300]	5	
 006562b0	[[ecx+310]+0]	31,42,62,31,33	what the session says of itself
 006562b0	006adb40>arg0+0	31,42,62,31,33	what the session says of itself
 00659260	arg0	5	the transfer
@@ -1448,14 +1445,52 @@
 00549760	[[[[[[[009eeed8]+4]+*]+0]+64]()+10]+54]	100,300,0	
 0065b290	0063a630()	0,8	whether a box is ticked
 0065c440	00735dfc()	b,b,b,b,a	how much of it is there
-0065c440	00735dfc>arg2+0	12345678,5	an id read, as the original has it, in its place
-0065c440	00735dfc>arg3+0	10,a1b2	
-0065c440	00735dfc>arg4+0	3,4,ffee	
-0065c440	00735dfc>arg5+0	7	
-0065c440	00735dfc>arg6+0	80	
-0065c440	00735dfc>arg7+0	ff	
-0065c440	00735dfc>arg8+0	1	
-0065c440	00735dfc>arg9+0	2,3	
-0065c440	00735dfc>arg10+0	4	
-0065c440	00735dfc>arg11+0	5	
+0065c440	00735dfc>arg2+0	12345678	an id read, each number four bytes of it in its place: the original has them side by side
+0065c440	00735dfc>arg3+0	30010	
+0065c440	00735dfc>arg4+0	80070003	
+0065c440	00735dfc>arg5+0	1ff8007	
+0065c440	00735dfc>arg6+0	201ff80	
+0065c440	00735dfc>arg7+0	40201ff	
+0065c440	00735dfc>arg8+0	5040201	
+0065c440	00735dfc>arg9+0	c1050402	
+0065c440	00735dfc>arg10+0	c10504	
+0065c440	00735dfc>arg11+0	c105	
 0065c440	00735dfc>arg12+0	c1	
+0065db60	007370ff>arg0+0	64636261	a text formatted
+0065db60	007370ff>arg0+4	0	
+0065db60	007370ff()	4	and its length
+0065db60	00708aa0>arg0+8	0	a setting's description: what its kind doesn't use is left unset, and copied
+0065db60	00708aa0>arg0+c	0	
+0065db60	00708aa0>arg0+10	0	
+0065db60	00708aa0>arg0+14	0	
+0065db60	00708aa0>arg0+18	0	
+0065db60	00708aa0>arg0+1c	0	
+0065db60	00708aa0>arg0+20	0	
+0065db60	007088e0>arg0+8	0	
+0065db60	007088e0>arg0+c	0	
+0065db60	007088e0>arg0+10	0	
+0065db60	007088e0>arg0+14	0	
+0065db60	007088e0>arg0+18	0	
+0065db60	007088e0>arg0+1c	0	
+0065db60	007088e0>arg0+20	0	
+0065db60	007081e0>arg0+8	0	
+0065db60	007081e0>arg0+c	0	
+0065db60	007081e0>arg0+10	0	
+0065db60	007081e0>arg0+14	0	
+0065db60	007081e0>arg0+18	0	
+0065db60	007081e0>arg0+1c	0	
+0065db60	007081e0>arg0+20	0	
+0065db60	00707c80>arg0+8	0	
+0065db60	00707c80>arg0+c	0	
+0065db60	00707c80>arg0+10	0	
+0065db60	00707c80>arg0+14	0	
+0065db60	00707c80>arg0+18	0	
+0065db60	00707c80>arg0+1c	0	
+0065db60	00707c80>arg0+20	0	
+0065db60	00707ab0>arg0+8	0	
+0065db60	00707ab0>arg0+c	0	
+0065db60	00707ab0>arg0+10	0	
+0065db60	00707ab0>arg0+14	0	
+0065db60	00707ab0>arg0+18	0	
+0065db60	00707ab0>arg0+1c	0	
+0065db60	00707ab0>arg0+20	0	

@@ -1642,13 +1642,22 @@ class Case(Runner):
 HINTS = game.CONFIG / "equivcheck.tsv"
 
 
+def import_stub(name: str) -> int:
+    """Where the stub of an import stands, by its name."""
+    for a, n in original().image.stub_names.items():
+        if n == name:
+            return a
+    raise ValueError(f"no import {name}")
+
+
 @functools.cache
 def load_hints() -> dict[int, Hints]:
     """config/equivcheck.tsv: the values some cells are to have, where the
     search doesn't find its way by itself. One a line: the function's
     address, the cell's path as the reports print it (* for any hex digits),
     its values, comma-separated, and a note. Or, for the path, what a call
-    leaves somewhere: CALLEE>arg0+4, CALLEE>ecx+4, CALLEE>[address];
+    leaves somewhere: CALLEE>arg0+4, CALLEE>ecx+4, CALLEE>[address] (an import
+    by its name);
     CALLEE>out arg0+4 where the callee doesn't read it first, so that what
     was there isn't compared. Or run, with callees' addresses for values: they
     run themselves, as with --real. What a virtual call returns is its pointer's path, [[ecx+0]+98](); an import's,
@@ -1668,9 +1677,9 @@ def load_hints() -> dict[int, Hints]:
             if path == "run":
                 of.run |= {int(v, 16) for v in values}
                 continue
-            m = re.fullmatch(r"([0-9a-f]{8})>(out )?(?:arg(\d+)|(ecx)|\[([0-9a-f]{8})\])(?:\+([0-9a-f]+))?", path)
+            m = re.fullmatch(r"([0-9a-f]{8}|[A-Z]\w+)>(out )?(?:arg(\d+)|(ecx)|\[([0-9a-f]{8})\])(?:\+([0-9a-f]+))?", path)
             if m:
-                callee = int(m.group(1), 16)
+                callee = import_stub(m.group(1)) if m.group(1)[0].isupper() else int(m.group(1), 16)
                 at = int(m.group(5) or "0", 16) + int(m.group(6) or "0", 16)
                 arg = None if m.group(5) else -1 if m.group(4) else int(m.group(3))
                 of.outputs.setdefault(callee, []).append((arg, at, [int(v, 16) for v in values]))

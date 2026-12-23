@@ -6632,7 +6632,7 @@
 0064a8e0	Type_00644e90::FUN_0064a8e0	equiv	equivcheck's stand-ins give one run a list that doesn't end within its limit in ours; the arrays grow by a call, inline in the original; equivcheck: disagrees, 93%, match 27%
 0064ae60	Type_00644e90::FUN_0064ae60	equiv	the same work, its instructions, registers or order otherwise; equivcheck: agrees, 100%, match 41%
 0064b080	Type_00644e90::FUN_0064b080	equiv	what differs is what the stack had where equivcheck's calls write nothing; equivcheck: agrees, but, 94%, match 61%
-0064b430	FUN_0064b430	equiv	equivcheck's 64-bit result is never 0, so no run of the original ends: the whole of it read side by side, the same; equivcheck: not run, 0%, match 45%
+0064b430	FUN_0064b430	match
 0064b780	Type_00644e90::FUN_0064b780	equiv	the blocks equivcheck leaves read side by side, the same; equivcheck: agrees, part, 70%, match 60%
 0064bb60	Type_00644e90::FUN_0064bb60	equiv	equivcheck's sscanf writes nothing, so the ids are what the stack had: read side by side, the same; equivcheck: disagrees, 86%, match 53%
 0064c030	Class_00730a00::FUN_0064c030	match
