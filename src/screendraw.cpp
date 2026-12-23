@@ -10,34 +10,11 @@
 #include "globals.h"
 #include "array.h"
 #include "levels.h"
-#include "mesh.h"
 #include "player.h"
-#include "renderer.h"
+#include "scene.h"
 #include "screen.h"
 #include "string.h"
-#include "terrain.h"
-#include "view.h"
 #include "window.h"
-
-// The objects to draw this frame, in the order they're drawn in (vtable
-// 0x73ad48)
-class Class_0073ad48 {
-public:
-    virtual unsigned FUN_00404110();
-    virtual int FUN_00404120(int a);
-    virtual int FUN_00404120_s2(int a);
-    virtual Class_0073ad48 *FUN_005d9d20(unsigned flags);  // the deleting destructor
-
-    typedef Class_00730aec *Element;
-
-    Class_00730aec **field_4;           // the elements
-    int field_8;                        // how many
-    int field_c;                        // room for how many
-    int field_10;                       // the step it grows by
-};
-extern "C" Class_0073ad48 DAT_009db430;
-extern "C" Class_0073ad48 DAT_009db418;
-extern "C" Class_0073ad48 DAT_009db400;
 
 // A film shown on a texture, by DirectShow: its interfaces and its pictures
 class Type_006790b0 {
@@ -78,17 +55,6 @@ extern "C" void FUN_005fa4d0();                     // the camera's matrix made 
 extern "C" __int64 FUN_006f3060();                  // the clock
 extern "C" int FUN_006f3070();                      // its rate measured
 
-// The scene's parts, which aren't in src/ yet: the light by the day's time,
-// the objects gathered and drawn, what's under the mouse, the shots, the marks
-extern "C" void FUN_005cff70();
-extern "C" void __stdcall FUN_005d3020(int a, int b);
-extern "C" void __stdcall FUN_005d41e0(Class_00730aec **object);
-extern "C" void FUN_005d5690();
-extern "C" void FUN_005d6050();
-extern "C" void FUN_005d38d0();
-extern "C" void __stdcall FUN_005d6220(Class_00730aec *object);
-extern "C" void FUN_005d7ed0();
-
 extern "C" HWND DAT_00759f34;           // the game's window
 extern "C" int DAT_00759f2c;            // the tick
 extern "C" int DAT_00745420;            // the game's state: 4 and up, no game is shown
@@ -101,7 +67,6 @@ extern "C" float DAT_009dc7f4;
 extern "C" int DAT_009dcd8c;            // the tile it's over
 extern "C" int DAT_009dcd90;
 extern "C" Class_00730aec *DAT_009dcd10;    // the object it's over
-extern "C" int DAT_009db8d0;            // it's in the view that's drawn
 extern "C" Type_009dcd6c DAT_009dcd18;  // the current view's place, copied
 extern "C" int DAT_009dcd70;            // how many views there are
 extern "C" int DAT_009dd0a0;            // the frames drawn
@@ -168,26 +133,6 @@ extern "C" int DAT_009db904;            // how much longer the logo is shown
 
 extern "C" Type_006fe590 DAT_009db7e4;  // the name of a movie to show
 
-// A day's light, in six parts of it (0x5cff70): the sky's, the sun's and
-// where it comes from, the fog's, the clouds', the rain's
-#define PARTS 6
-extern "C" float DAT_009db4e0[PARTS][3];
-extern "C" float DAT_009db498[PARTS][3];
-extern "C" float DAT_009db740[PARTS][3];
-extern "C" float DAT_009db6f8[PARTS][3];
-extern "C" float DAT_009db528[PARTS][3];
-extern "C" float DAT_009db450[PARTS][3];
-extern "C" float DAT_009db698[PARTS][4];
-extern "C" float DAT_009db638[PARTS][4];
-extern "C" float DAT_009db5d8[PARTS][4];
-extern "C" float DAT_009db578[PARTS][4];
-extern "C" float DAT_009db7c0[PARTS];
-extern "C" float DAT_009db7a8[PARTS];
-extern "C" float DAT_009db790[PARTS];
-extern "C" float DAT_009db7f0[3];       // the fog's colour now
-
-extern "C" int DAT_007501a8;
-extern "C" int DAT_009db570;
 extern "C" int DAT_009db788;
 extern "C" int DAT_009db8a0;
 extern "C" int DAT_009db8a4;
@@ -200,7 +145,6 @@ extern "C" int DAT_009db88c;
 extern "C" int DAT_009db890;
 extern "C" int LSDAT_009fca4c;
 
-#define NEAREST 0.0005f                 // over everything
 #define CLOSE 0.001f
 #define WHITE 0xffffffff
 
@@ -212,26 +156,6 @@ __forceinline void set_mesh(Class_0073ae94 *&slot, Class_0073ae94 *mesh)
         slot->FUN_005efa20();
     slot = mesh;
 }
-
-// An image of a texture, by its number (Class_0073ae70::image), held while
-// its pixels are used
-struct HeldImage {
-    __forceinline HeldImage(Class_0073ae70 *texture, unsigned number)
-        : held(texture), index(texture->image(number))
-    {
-        held->field_8++;
-        pixels = held->field_1c.field_4[index].field_2c;
-    }
-    __forceinline ~HeldImage()
-    {
-        if (--held->field_8 == 0)
-            held->field_1c.field_4[index].FUN_0061aaf0();
-    }
-
-    Class_0073ae70 *held;
-    int index;
-    DWORD *pixels;
-};
 
 #define BANNER 32                       // a banner's width and height
 #define BANNERS 16
@@ -626,12 +550,6 @@ static __forceinline void draw_logo()
         x += LOGO_PART;
     }
     DAT_009db904 -= 4;
-}
-
-// The record of the current view's camera
-__forceinline Type_005fb9b0 &view_camera()
-{
-    return DAT_009dc7e0.field_4[DAT_009dcd6c[DAT_009dc90c].field_30];
 }
 
 // A colour the fog has now, or black, as the backend takes it
