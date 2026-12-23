@@ -95,7 +95,7 @@
 00664740	[00771050]	0,10,20,30,40,50,60,70,10050,10010,20030,20020,20070,10070,30070,40000070	the panels' bits
 00664740	[00a60120]	@[00a5e42c],@[00a5e438],@[00a5e434]	the window that has the mouse
 00669400	[00763cf8]	0,1,2,3	the game's kind: below 4 there are views
-00669400	arg0	@[00788c20],@[00788c20],@[00788c24]	one of the levels
+00669400	arg0	@[00767aac],@[00767ab0],@[00767ab4]	one of the levels
 00669400	[00a5e408]	0,0	no view yet
 00555040	LoadStringA()	5,c,0	the length of a string resource, what LoadStringA gives
 00555260	LoadStringA()	5,c,0	the length of a string resource, what LoadStringA gives
@@ -174,3 +174,13 @@
 0070c410	[ecx+14]	1000	its buffer's size, more than any count
 0070c410	[ecx+18]	0,10	what it holds
 0070c410	arg1	0,1,2,4,8	a count of bytes
+006665d0	arg1	1,106,501,106,501	the message
+006665d0	arg2	2120,2120,7	the control
+006665d0	arg3	1,26,28,1b,1	the key, or what the control says
+006665d0	[00763cf8]	2,2,1	a game with others
+006665d0	[00a5e3f4]	2,1	the same
+006665d0	[0077ade0]	900100	the empty text, over statics
+006665d0	[00a5e36c]	900200	another
+006665d0	[00900100]	5	its references
+006665d0	[00900200]	5	its references
+006665d0	[00a5e390]	0,1,2	whom it's chosen

@@ -2326,12 +2326,14 @@ static __forceinline void choose_told(int forward)
     made.destroy();
 }
 
-// Whom the line goes to, left in the window; and the place that's left
-static __forceinline void show_told(Class_0073b1bc *window, RECT &rect)
+// Whom the line goes to, left in the window; and the place that's left,
+// in rect. ask: rect isn't the window's own yet
+static __forceinline void show_told(Class_0073b1bc *window, RECT &rect, int ask)
 {
     SIZE size = FUN_00665980(DAT_00a3d194.field_0->field_c, 0x40,
                              first_font(DAT_00a3d2ec[50]), -1, 0);
-    rect = window->FUN_006676d0();
+    if (ask)
+        rect = window->FUN_006676d0();
     rect.right = size.cx + rect.left;
     Class_0073bcb0 *label = new_line();
     label->FUN_0062baf0(DAT_00a3d194.field_0->field_c, 0x9080000c, &rect, window,
@@ -2378,7 +2380,7 @@ extern "C" int __stdcall FUN_006561a0(Class_0073b1bc *window, unsigned message, 
                 text.release();
                 return 0;
             }
-            show_told(window, rect);
+            show_told(window, rect, 0);
         }
         show_typed(window, rect);
         break;
@@ -2398,7 +2400,7 @@ extern "C" int __stdcall FUN_006561a0(Class_0073b1bc *window, unsigned message, 
             } else if (before != DAT_00a3d1b4) {
                 ((Class_0073badc *)window->FUN_0062a140(0x56b))->FUN_0062b190();
                 ((Class_0073badc *)window->FUN_0062a140(0x2120))->FUN_0062b190();
-                show_told(window, rect);
+                show_told(window, rect, 1);
                 show_typed(window, rect);
             }
         }
