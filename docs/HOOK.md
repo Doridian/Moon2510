@@ -2228,6 +2228,11 @@ int it's unsigned), so look at the field's or parameter's type first.
 What was read and is right goes into `config/tellcheck.tsv` (Lost Souls':
 `config/lostsouls/tellcheck.tsv`) with why, and isn't listed again.
 
+`make consts-check` (`tools/constcheck.py`) does the same for the constants:
+the fields, the bits of a field, what a field is compared with and the
+variables that only one side has, or the original more often. What was read
+goes into `config/constcheck.tsv` or `config/lostsouls/constcheck.tsv`.
+
 Its silence proves little. Of 95 errors planted in our own `equiv` functions, a
 random few of each of fourteen kinds, it lists 17 by itself and 32 with
 `ALL=1`: every wrong string (8 of 8), 7 of the 24 wrong signs and widths, but
