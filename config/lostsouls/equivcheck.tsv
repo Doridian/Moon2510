@@ -133,3 +133,26 @@
 005555b0	arg2	0,1,2,3,ffffffff	the kind
 005555b0	0070f390()	0,1	whether there is such a file
 005555b0	[[00717cd0().out0+0]+8]	4,4,0	
+004db5d0	[[007a25fc]+fc]	1,2,16,17,4,6,8,9,20,a,b,d,e,f,10,11,14,15,18,18,1a,1c,1d,1d,24	each kind of building
+004db5d0	[[[007a25fc]+10]+d4]	0,1,1	whether it takes power
+004db5d0	[[[007a25fc]+10]+e0]	0,5	how many it carries
+004db5d0	[[007a25fc]+154]	0,|0	carried or not
+004db5d0	[[007a25fc]+190]	64,c8	the most it stores
+004db5d0	[[007a25fc]+114]	0,1	on
+004db5d0	[[007a25fc]+150]	28,0	an accumulator's state
+004db5d0	[[007a25fc]+25c]	ffffffff,1	taken down, or not
+004db5d0	[[007a25fc]+120]	0,0,0,10	destroyed
+004db5d0	[ecx+24c]	0,1	what was shown before
+004db5d0	[ecx+250]	0,1,25	
+004db5d0	[ecx+254]	0,1	
+004db5d0	[ecx+258]	0,1,2,4,8	
+004db5d0	[ecx+25c]	0,1	
+004db5d0	[ecx+260]	0,1	
+004db5d0	[ecx+19c]	0,1	the long texts
+004db5d0	00434d40()	25,25,26,0	the weather control's state
+004db5d0	004349b0()	0,1,1	landing
+004db5d0	004349d0()	5,3c,41,78,79	seconds to land
+004db5d0	00434e20()	0,1,2,4,8	the headquarters' work
+004db5d0	0042f590()	0,1	ready
+004db5d0	0054c0a0()	0,1,1	whether there is a limit
+004db5d0	[007a252c]	0,7	the static texts made, or not
