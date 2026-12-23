@@ -327,10 +327,10 @@ public:
     void FUN_005c8060(const Class_00730aec *object);    // slot 7: its light put on the ground
     float FUN_005c82c0(const class Class_0072eabc *effect);     // how bright that is now
     // Drawn, by what they are (field_370): 1, 5, 4, 2, 13, 12, 6, 11, 7 and 3
-    void FUN_005c29c0(const Class_0072eabc *effect);
-    void FUN_005c31a0(const Class_0072eabc *effect);
-    void FUN_005c3870(const Class_0072eabc *effect);
-    void FUN_005c3c90(const Class_0072eabc *effect);
+    int FUN_005c29c0(const Class_0072eabc *effect);
+    int FUN_005c31a0(const Class_0072eabc *effect);
+    int FUN_005c3870(const Class_0072eabc *effect);
+    int FUN_005c3c90(const Class_0072eabc *effect);
     void FUN_005c52e0(const Class_0072eabc *effect);
     void FUN_005c6160(const Class_0072eabc *effect);
     void FUN_005c5b70(const Class_0072eabc *effect);
