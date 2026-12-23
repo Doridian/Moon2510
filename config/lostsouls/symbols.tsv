@@ -897,6 +897,7 @@
 00735dfc	func	sscanf	paired with 0071e39c (bytes+calls+order), whose evidence is in config/symbols.tsv
 00735f25	func	atexit	paired with 0071e4c5 (calls+order), whose evidence is in config/symbols.tsv
 00735f66	func	sprintf	paired with 0071e506 (bytes+calls+order), whose evidence is in config/symbols.tsv
+00736285	func	exit	VC6's CRT: ends the program after the message at the start's checks
 0073635e	func	_initterm	paired with 0071e8fe (calls+order), whose evidence is in config/symbols.tsv
 00736470	func	_except_handler3	paired with 0071ea10 (bytes+calls+order), whose evidence is in config/symbols.tsv
 007368a5	func	wcslen	paired with 0071f7ee (calls), whose evidence is in config/symbols.tsv
@@ -931,6 +932,12 @@
 00737afe	func	strtol	paired with 0071f945 (calls), whose evidence is in config/symbols.tsv
 00737d1a	func	strtoul	paired with 0071fb61 (calls+order), whose evidence is in config/symbols.tsv
 00737f8f	func	strtod	paired with 0071ffad (bytes+calls+data+order), whose evidence is in config/symbols.tsv
+00738204	func	__CxxFrameHandler	VC6's CRT: what a try block's handler (mov eax, its table) jumps to
+00738460	func	strncpy	VC6's CRT: a text, one to copy, the most
+0073855e	func	localtime	VC6's CRT: given a time_t's address, the struct tm that asctime is given
+007386be	func	time	VC6's CRT: given 0, the time_t that localtime is given
+0073879a	func	asctime	VC6's CRT: a struct tm made the text of 26 letters; used with the next two for the crash's report
+00738890	func	strncat	VC6's CRT: a text, one to add, the most
 00738a97	func	toupper	paired with 00720907 (bytes+calls+data+order), whose evidence is in config/symbols.tsv
 00738bd2	func	_vsnwprintf	the C runtime's: a string FILE (flags 0x42) of twice as many bytes, _output's wide twin, two bytes of 0 after
 00738c41	func	_wtoi	the C runtime's: converts to bytes with WideCharToMultiByte into 20 bytes of stack and calls atol

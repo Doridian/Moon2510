@@ -321,7 +321,7 @@ extern "C" int __stdcall FUN_0064f300(int page)
             Class_0073b264 *button = new_button();
             rect.left = gap;
             rect.right = gap + out;
-            button->LS_00639840(LSDAT_00a5e374.field_0->field_c, 0x90000000, &rect, DAT_00a3d208, 0x10b, 0);
+            button->LS_00639810(LSDAT_00a5e374.field_0->field_c, 0x90000000, &rect, DAT_00a3d208, 0x10b, 0);
             if (previous) {
                 Class_0073b264 *button = new_button();
                 rect.left = out + gap * 2;
@@ -329,7 +329,7 @@ extern "C" int __stdcall FUN_0064f300(int page)
                 LSType_00715ff0 text;
                 text.field_0 = 0;
                 look_up_text(&text, "translateSlideShowPrev");
-                button->LS_00639840(text.field_0->field_c, 0x90000000, &rect, DAT_00a3d208,
+                button->LS_00639810(text.field_0->field_c, 0x90000000, &rect, DAT_00a3d208,
                                      page - 1, 0);
                 text.release();
             }
@@ -340,7 +340,7 @@ extern "C" int __stdcall FUN_0064f300(int page)
                 LSType_00715ff0 text;
                 text.field_0 = 0;
                 look_up_text(&text, "translateSlideShowNext");
-                button->LS_00639840(text.field_0->field_c, 0x90000000, &rect, DAT_00a3d208,
+                button->LS_00639810(text.field_0->field_c, 0x90000000, &rect, DAT_00a3d208,
                                      page + 1, 0);
                 text.release();
             }
@@ -398,7 +398,7 @@ static __forceinline Class_0073b264 *new_bar_button(const RECT *place, unsigned 
                                                     Class_0073c898 *look)
 {
     Class_0073b264 *button = new_button();
-    button->LS_00639840(LSDAT_0077ae2c, style, place, DAT_00a3d254, id, look);
+    button->LS_00639810(LSDAT_0077ae2c, style, place, DAT_00a3d254, id, look);
     return button;
 }
 
