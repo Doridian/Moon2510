@@ -1135,8 +1135,7 @@
 005409d0	[arg1+c]	20,24,28,29,2c,7,8,9,1d,2f,31,33,2	the command
 005409d0	[ecx+90]	1,1,0	every unit's shown
 00540c00	[arg1+c]	20,21,22,23,24,25,26,27,28	the command
-00540c00	0053a1f0>out arg1	0,1	whether a mark asks for a kind of ground: always written
-00540c00	0053a1f0>out arg2	1,11,18	and the kinds
+00540c00	run	0053a1f0,00446090	they fill two locals of this, and take a tile by value of which they read the words alone
 005411f0	[arg1+c]	29,2a,2b,2c	the command
 00548200	00547f50()	564ad0,5649f0,5487e0	the functions there are
 00548200	[[ecx+10]+50]	0,1,2,3	how it moves
