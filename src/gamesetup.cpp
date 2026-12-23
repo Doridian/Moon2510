@@ -318,14 +318,6 @@ void Type_00644e90::FUN_00644ff0()
     field_4.FUN_0064c320();
 }
 
-// Whether the players' races are given by the map: the box is on and the
-// script of the game's kind lets it
-__forceinline int Type_00644e90::ready(Class_0073b1bc *page)
-{
-    return ((Class_0073b264 *)page->FUN_0062a140(0x553))->FUN_0062d460() && field_e4
-           && !FUN_006ce3a0(field_e4, 9);
-}
-
 static __forceinline Class_0073b744 *box(Class_0073b1bc *page, int id)
 {
     return (Class_0073b744 *)page->FUN_0062a140(id);

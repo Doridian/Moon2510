@@ -166,3 +166,6 @@
 0066a240	[0090*]	0,620061,610020,6e005c,5c005c,20003a,61003c,3c003c,3e0061,3e003c,61003e,200061,3a0061	letters, spaces, new lines, colons and marks, two a cell
 0066a240	[0098*]	5050505,3030303,8080808	the characters' widths
 0066a240	006785d0()	8,18,40,80	how wide it is
+00656040	00496160>arg0+8	0,1,2,3	how many files there are
+0065b9e0	arg0	1,2,4,8,10,20,40,80	the message
+0065b9e0	00496160>arg0+8	0,1,2,3	how many files there are
