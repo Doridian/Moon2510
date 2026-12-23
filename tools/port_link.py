@@ -616,8 +616,9 @@ class Linker:
         for symbol, say in sorted(self.stubs.items()):
             text = say.replace("\\", "\\\\").replace('"', '\\"')
             lines += [self.section(symbol, "ax"), f".globl {symbol}", f"{symbol}:"]
-            lines += ["pushl $1f", "call moon_missing"] if self.bits == 32 else \
-                ["leaq 1f(%rip), %rdi", "call moon_missing"]
+            lines += ["pushl $1f", "call moon_missing", "addl $4, %esp"] if self.bits == 32 else \
+                ["subq $8, %rsp", "leaq 1f(%rip), %rdi", "call moon_missing", "addq $8, %rsp"]
+            lines += ["xorl %eax, %eax", "ret"]
             lines += [f'1: .asciz "{text}"']
         (self.out / "stubs.s").write_text("\n".join(lines) + "\n")
 

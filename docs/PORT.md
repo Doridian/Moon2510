@@ -7,10 +7,9 @@ end give them again.
 
 ## In short
 
-- **`src/` compiles.** Of its 282 files, 279 compile for i386 and 266 for
-  x86-64, with clang 23 and gcc 16 alike. Three are DirectX's own side and
-  stay out for good; 13 cut an address to 32 bits somewhere and are left out
-  of the 64-bit build until they don't.
+- **`src/` compiles.** Of its 279 files, 276 compile for i386 and for x86-64,
+  with clang 23 and gcc 16 alike. Three are DirectX's own side and stay out
+  for good.
 - **It links and starts for i386**, with gcc and with clang. What isn't
   written is a stub that says its name and stops. All that comes before
   `WinMain` runs, then `WinMain` up to the renderer's start, over the
@@ -83,23 +82,11 @@ replaced, not ported: docs/PLATFORM.md says at which functions. `opengl.cpp`
 and `winmain.cpp` compile, though their halves that talk to `wgl` and make the
 window go the same way.
 
-The other 13 (26 at first, which the counts below are of) are left out of the 64-bit build only:
-
-- **Objects in slots that say `int`** (12 files). A slot's argument is `int`
-  until it's known, and the caller casts. Each needs its type found, in
-  `src/unit.h` mostly. This is decompiling work that VC6 can check: a pointer
-  for an `int` changes no code.
-- **Texts in parameter records** (4). A record's values are 32-bit words, and
-  where one is a text the word is its address. The port's records hold an
-  index into the texts, or values of their own type.
-- **An address kept in an `int`** (8): menus, dialogs' parameters, a map's
-  position. `INT_PTR`-like fields, one by one.
-- **The scripts' machine code** (2, `script.cpp` and `scriptload.cpp`): goes
-  with "Scripts".
-
-`effects.cpp` and `objectstream.cpp` also write an address to a save as a
-number. Whoever reads it back has to be read first: `scriptload.cpp` says of
-its own that only zero or not is used.
+Nothing else is left out, at either width. The 26 files that cut an address
+to 32 bits were done in three ways: a slot or a function that took an object
+as an `int` now takes the object, menus' items are a `size_t`, and where the
+original really keeps an address in a word there's a handle ("Addresses in
+32-bit words").
 
 ## Linking
 
@@ -191,25 +178,15 @@ with one would run the base's function.
    only 20 functions we don't have. Nothing here uses RTTI, `virtual`
    destructors or virtual bases. Classes with a second vtable inside
    (`parts` in config/lostsouls/classes.tsv) get theirs the same way.
-2. **Before 64 bits, the slots' types.** A call goes by the declaration, the
-   callee by its own. On x86-64 an `int` argument leaves the upper half of
-   the register undefined, so a function expecting an address there crashes,
-   and no compiler says so. Comparing each slot's declaration with the
-   function in it finds 911 slots, 52 distinct pairs, where one side has a
-   number and the other an address. 2632 more hold functions with C names,
-   whose parameters the object files don't tell, and results aren't compared
-   at all.
-
-   *Done since*: `make port-slots` does the check for the arguments, from
-   clang's layout of each class and our functions' own names. Functions that
-   look at nothing they're given pass. The slots' types were corrected in
-   `src/`, and none of 16772 is left. It lists 278 more as `class`: bodies the
-   original's linker shared between classes, right as long as both layouts
-   agree. That holds on 32 bits; on 64 each needs a look. Slots with C
-   functions (2695) aren't checked, nor are results.
-   `make port-types` finds the same kind of fault between files: 129 names
-   that two files declare with different types, 48 of them in an argument and
-   17 in the result.
+2. **The slots' types.** A call goes by the declaration, the callee by its
+   own. On x86-64 an `int` argument leaves the upper half of the register
+   undefined, so a function expecting an address there crashes, and no
+   compiler says so. 911 slots, 52 distinct pairs, had a number on one side and
+   an address on the other. In 790 the function never looks at it; the others
+   are declared right now, but for 18 that hold another class's function, one
+   body the linker kept for several (119 such functions in 359 slots). There
+   the generator has to make a function for the slot's own class: the layouts
+   differ at 64 bits. It refuses a mismatch.
 3. **Later, real overrides.** Derived functions renamed to the slot they fill
    and `set_vftable` replaced by constructors. That touches most of `src/`,
    VC6 would write its own vtable stores, and matches would move. It buys
@@ -257,18 +234,58 @@ again.
 Nearly none matters: objects are saved field by field, through `read_value`
 and `write_value` or the stream's two functions under them, and refer to each
 other by number. All instances of those calls were listed with the type they
-move. The exceptions:
+move, and what wrote an address is done:
 
-- the handlers' slots of a script (`Type_00751cf0`, 20 bytes that become 24),
-  its functions' addresses, and `Type_004ce070 *` and `Class_0073af84 *`,
-  read or written as if they were numbers. Each needs a 32-bit form for the
-  file;
-- blocks given as `void *` with a size, which the listing can't see through:
-  8 calls outside `src/serial.h`, and its helpers' callers.
+- a script's functions are places in its code, so its slots are 20 bytes and
+  its events and states 4, as in the file (`src/script.h`);
+- an object's number in a save is its `ADDRESS_WORD` (next section);
+- lists that write each link only to say that there's one more write 1
+  (`SAVED_LINK`), and read a number. The meshes' nodes (`src/mesh.cpp`) still
+  read 4 bytes into the link itself, which its constructor cleared.
 
-Then `read_value` and `write_value` refuse pointers with a `static_assert`,
-so it stays so. The goal is the original's saves, byte for byte, both ways:
-it makes the replay harness's saved games usable as tests.
+`read_value` and `write_value` refuse addresses with a `static_assert`, so it
+stays so. Still to read: blocks given as `void *` with a size, 8 calls outside
+`src/serial.h`, and its helpers' callers. The goal is the original's saves,
+byte for byte but for those numbers, both ways: it makes the replay harness's
+saved games usable as tests.
+
+### Addresses in 32-bit words
+
+Three things keep an address in a word that has to stay 32 bits:
+
+- a script's variables and what its functions are given: `.eco` code and saves
+  count on 4 bytes each;
+- a parameter record's values, a number or a text: the code finds them by
+  their byte offset, 4 bytes a value;
+- what a dialog's procedure is given when it's made (the options', the
+  briefing's).
+
+`src/address.h` has the one pair of conversions, `ADDRESS_WORD` and
+`WORD_ADDRESS`, and `ADDRESS_FIELD` for a field that is such a word. For VC6
+and in a 32-bit build the word is the address, so no code changes. In a 64-bit
+build it's a handle from `port/runtime/addresses.cpp`:
+
+- one address has one handle, the same until its block is given back. The
+  game's memory release (0x71e2bc) calls `forget_address` for every block;
+  nearly all have no handle, which is known without the lock;
+- 20 bits are the place in the table and 11 count how often it was taken, so
+  an old handle isn't mistaken for the block that came after. A place rests
+  behind 1024 others before it's taken again;
+- 0 stands for none, addresses under 64 K are numbers and stand for
+  themselves, and handles are positive;
+- a wrong or an old handle gives 0 and a line on stderr.
+
+Whether scripts can bear it was checked over the 119 scripts Lost Souls loads,
+by following each value through their code. Objects are only compared for
+being the same, with 0 or with each other: never added to, never ordered, and
+never given to a native as a number. Each variable that holds one is saved by
+the helper for objects (`ScriptHelper_SerializePlayer`, `_SerializeCounted`),
+none by the integers'. Strings are constants given straight to a native, never
+kept in a variable. A save refers to an object by its address as a number and
+only matches those numbers with each other as it's read, so a handle there
+reads the same, in the original too.
+
+`make address-check` tests the table without the game, at 64 and 32 bits.
 
 ### Numbers
 
@@ -299,9 +316,24 @@ port's own bugs, and jumping out of it isn't defined.
 
 ### Scripts
 
-`make eco-c` translates every script to C from the player's files, and
-`eco_word` is as wide as a pointer, so 64 bits are covered. The runtime to
-write is `eco.h`'s other side: `eco_native(index, argc, argv)`, the variables,
+A script's cell stays 32 bits. An object in one is a handle ("Addresses in
+32-bit words"). In the port a script's function is a place in its code, not an
+address (`Type_006ce670_f`, the offset + 1), and every entry from the game goes
+through `run_script` (`src/script.h`), **which nobody has written yet**. What
+it has to do besides running the code:
+
+- give each native its arguments by its own types: `WORD_ADDRESS` for an
+  object, the script's text at that offset for a string, the variable's own
+  address for the three `ScriptHelper_Serialize` functions;
+- take an object a native returns as `ADDRESS_WORD`.
+
+A script's native calls and texts are left unlinked for it (`field_5c`,
+`field_70`).
+
+`make eco-c` translates every script to C from the player's files. Its
+`eco_word` is still as wide as a pointer; with 32-bit cells it becomes an
+`int32_t`, texts and variables' addresses their offsets. The runtime to write
+is `eco.h`'s other side: `eco_native(index, argc, argv)`, the variables,
 the states. The registration already goes through a template that knows each
 native's full type (`src/scripttypes.h`, `#ifdef PORT`). It's where a wrapper
 that unpacks `argv` is made, for all of them at once and checked by the
@@ -430,20 +462,16 @@ keeps widths in files (`FontsCache`); the port turns that off
    drawing, its hashes against the original's replays.
 6. The window, the input and the original's OpenGL backend. First pictures,
    against `make frames-check`'s.
-7. 64 bits: the slots' types, the 13 files, the save's exceptions, the
-   numbers. The same replays.
+7. 64 bits: the saves' blocks, the numbers. The same replays.
 8. Sound, films, the OpenGL 3.3 renderer, settings, packages.
 
 ## For a quiet moment
 
 Edits too wide to make while many work on `src/`:
 
-- the slots' types (the 52 pairs), in `src/unit.h`, `src/building.h` and
-  `src/window.h`;
 - the `extern` globals declared in several `.cpp` files, each into one
   header, so the generators read one declaration;
-- the arrays without a length that aren't texts (19);
-- `static_assert`s in `src/serial.h`.
+- the arrays without a length that aren't texts (19).
 
 New code can help now: no address in an `int`, no `&last + 1` for the
 arguments, `DWORD` and `LONG` for `long`, `typename` where a template needs
@@ -470,9 +498,7 @@ it, no loop variable used after its loop. `tools/port.py compile` tells.
 
 ```
 make port-check      # every file of src/ compiled, both widths, against port/blocked.tsv (CXX=g++)
-make port            # the i386 program, as far as it goes
-make port-slots      # the slots' declarations against the functions there
-make port-types      # names two files of src/ declare differently
+make address-check   # the handles for addresses in 32-bit words, without the game (CXX=g++)
 make port-missing    # what's missing to link, by kind; needs orig-lostsouls/ and make map
 make platform-check  # the platform layer's tests, headless and SDL3's side, without the game (CXX=g++)
 cmake -S port -B build/port && cmake --build build/port      # untested so far

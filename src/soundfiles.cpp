@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <stdlib.h>
 #include <string.h>
+#include "address.h"
 #include "console.h"
 #include "counted.h"
 #include "setsize.h"
@@ -419,7 +420,7 @@ int Class_0073cc3c::FUN_00675c20(int entry)
     field_18 = entry;
     Class_00738318 *values = DAT_00767ac0.entry_by_id(field_18);
     int count = values->field_10;
-    const char **names = (const char **)values->field_18;
+    ADDRESS_FIELD(const char) *names = (ADDRESS_FIELD(const char) *)values->field_18;
     array_set_size(this, count, -1, 1);
     for (int i = 0; i < count; i++)
         if (names[i]) {
