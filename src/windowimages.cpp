@@ -59,7 +59,7 @@ int Class_0073c8d0::FUN_00666320(Class_0073c8c0 *out, const RECT *rect, const RE
     if (height > 1)
         bottom += (height - part.bottom + part.top) / (height - 1);
     shown[3] = (bottom + DAT_009dd0f8 * 32.0f)
-        / texture->field_1c.field_4[texture->image((unsigned)number >> 24 & 0xf,
+        / (int)texture->field_1c.field_4[texture->image((unsigned)number >> 24 & 0xf,
                                                    (unsigned)number >> 12 & texture->field_10,
                                                    texture->field_c & number)].field_10;
     Class_0073c8ac *made = new_rectangle(rect);

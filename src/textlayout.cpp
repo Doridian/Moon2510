@@ -471,7 +471,7 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                         break;
                     *sound = FUN_006762a0(name);
                     if (*sound)
-                        (*sound)->slot_4();
+                        (*sound)->FUN_00676180();
                 } else if (character != '>')
                     break;
                 character = 0;
@@ -653,7 +653,7 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                         made->field_40 = *moment;
                         if (*sound) {
                             if (made->field_50)
-                                made->field_50->slot_4();
+                                made->field_50->FUN_00676180();
                             made->field_50 = *sound;
                         }
                     }
@@ -903,7 +903,7 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                         made->field_40 = *moment;
                         if (*sound) {
                             if (made->field_50)
-                                made->field_50->slot_4();
+                                made->field_50->FUN_00676180();
                             made->field_50 = *sound;
                         }
                     }

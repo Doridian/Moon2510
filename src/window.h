@@ -521,7 +521,7 @@ public:
                     const RECT *place, struct Type_0065de70 **own, struct Type_0065de70 *first,
                     DWORD first_color, int *numbers, DWORD *color, WORD *blinks, DWORD *shown,
                     int *unused, class LSClass_0075a3dc *tabs, class LSClass_0075a3c8 *paragraph,
-                    int *moment, DWORD *delay, class Sound **sound);
+                    int *moment, DWORD *delay, Sound **sound);
     void LS_0067a900();                 // its text scrolled so that its last line ends at its top,
     void LS_0067a980();                 // its first starts at its bottom
     void LS_0067db50(DWORD now, int from);  // or on, as long as it does
