@@ -362,6 +362,8 @@
 00473050	[ecx+e0]	0,1,2,ffffffff	how many
 00473050	[ecx+e4]	0,2,4	room for
 00473050	[ecx+e8]	0,4	
+00473050	00415f20>[00788ce4]	1,2,3	the array grown
+00473050	004d1090()	1,1,0	a place to be seen
 00475f50	[0070c020().out0+0]	0,1,2	how many, and each's fields
 00479430	[[ecx+10]+34]	0,1	a kind of its own
 00479430	[ecx+4]	0,4	it lives
@@ -369,6 +371,45 @@
 00479430	[[ecx+30]+30]	0,0,|0	and what carries that
 00479430	[[[ecx+30]+30]+30]	0	
 00479430	00477220()	@[ecx+10]	the unit it makes
+00479ff0	00735dfc()	8,4,5,3,2	how much of the text is there
+00479ff0	00735dfc>arg5+0	41,41,41,0	a name, or two with @ between
+00479ff0	00735dfc>arg6+0	41,0,404041,41404041	
+00479ff0	00735dfc>arg7+0	41,0,404041,41404041	
+00479ff0	00735dfc>arg8+0	0,41,41404041,404041	
+00479ff0	00735dfc>arg9+0	0,41,41404041	
+00479ff0	00735dfc>arg4+0	41,41,0	the angle, or the first name
+00479ff0	004bb340()	10001,1,20003,ffffffff	an object by its name, or none
+0047a380	00735dfc()	e,e,d,a,9,6,8	how much of the text is there
+0047a380	00735dfc>arg10+0	41,41,41,0	a name, or two with @ between
+0047a380	00735dfc>arg11+0	41,0,404041,41404041	
+0047a380	00735dfc>arg12+0	41,0,404041,41404041	
+0047a380	00735dfc>arg13+0	0,41,41404041,404041	
+0047a380	00735dfc>arg14+0	0,41,41404041	
+0047a380	00735dfc>arg5+0	0,1,3,f,10,ffffffff	its numbers, inside and past their ends
+0047a380	00735dfc>arg6+0	0,32,64,65,ffffffff	its numbers, inside and past their ends
+0047a380	00735dfc>arg7+0	0,3fc,3fd,ffffffff	its numbers, inside and past their ends
+0047a380	00735dfc>arg8+0	0,32,64,65,ffffffff	its numbers, inside and past their ends
+0047a380	00735dfc>arg9+0	0,1,2,3,ffffffff,fffffffe	its numbers, inside and past their ends
+0047a380	004bb340()	10001,1,20003,ffffffff	an object by its name, or none
+0047a380	[[00476b40()+10]+7c]	19,16,17,14,15,0	the kind of building made
+0047a380	[[00476b40()+0]+0]()	10101,10101,101,201	what it is
+0047a380	[00476b40()+4]	5,4,1	it was put there, or not
+0047a380	run	004034e0	the current view's thing, inline in ours
+0047ac70	00735dfc()	12,12,e,a,9,6,8	how much of the text is there
+0047ac70	00735dfc>arg11+0	41,41,0,41,ffffffff	names, in either form, or numbers
+0047ac70	00735dfc>arg12+0	41,41,0,41,ffffffff	names, in either form, or numbers
+0047ac70	00735dfc>arg13+0	41,0,404041,41404041	names, in either form, or numbers
+0047ac70	00735dfc>arg14+0	41,0,404041,41404041	names, in either form, or numbers
+0047ac70	00735dfc>arg15+0	41,0,404041,41404041	names, in either form, or numbers
+0047ac70	00735dfc>arg16+0	41,0,404041,41404041	names, in either form, or numbers
+0047ac70	00735dfc>arg17+0	41,0,404041,41404041	names, in either form, or numbers
+0047ac70	00735dfc>arg18+0	41,0,404041,41404041	names, in either form, or numbers
+0047ac70	00735dfc>arg19+0	41,0,404041,41404041	names, in either form, or numbers
+0047ac70	00735dfc>arg2+0	41,5,41	a number, or a name
+0047ac70	004bb340()	10001,1,20003,ffffffff	an object by its name, or none
+0047ac70	[[00476b40()+10]+7c]	19,1b,1b,1b,1c,1d,0	the kind of building made
+0047ac70	[00476b40()+4]	5,5,5,1	it was put there, or not
+0047ac70	[[00476b40()+0]+0]()	10101,10101,10101,101,201	what it is
 0047c810	[ecx+344]	0,|0	what's open
 0047c810	[ecx+4bc]	0,1,2	
 0047fd50	[[[[[ecx+*]+4]+0]+0]+0]()	10101,20101,10101,1	its kind
@@ -442,6 +483,22 @@
 00491610	[009f1b24]	0	
 00491610	0046f700()	0,0,1	
 00491610	[[ecx+8]+1c]	0,1,2	us
+004934d0	[00a61a38]	4,4,4,0	a network game
+004934d0	[arg0+8]	1,2,3	commands
+004934d0	run	007153a0,004983e0	an element of an array each
+004934d0	00498be0>[0078d1b8]	1,2	the array grown by one
+004934d0	[0078d1c4]	1,1,0	made before
+004934d0	00415f20>ecx+8	0,1	an array grown
+004934d0	[[[arg0+4]+*]+10]	0,0,1	the same command as the one before, or not
+004934d0	[[[0078d1b4]+*]+10]	0,0,1
+004934d0	[[[arg0+4]+*]+14]	0,0,1	the same command as the one before, or not
+004934d0	[[[0078d1b4]+*]+14]	0,0,1
+004934d0	[[[arg0+4]+*]+18]	0,0,1	the same command as the one before, or not
+004934d0	[[[0078d1b4]+*]+18]	0,0,1
+004934d0	[[[arg0+4]+*]+1c]	0,0,1	the same command as the one before, or not
+004934d0	[[[0078d1b4]+*]+1c]	0,0,1
+004934d0	[[[arg0+4]+*]+20]	0,0,1	the same command as the one before, or not
+004934d0	[[[0078d1b4]+*]+20]	0,0,1
 00493f70	[arg0+4]	0,1,2	how many
 00493f70	004933a0>ecx+4	1,2	
 00496ee0	0070c020>arg0+0	0,1,2,ffffffff	how many are read
@@ -576,6 +633,7 @@
 004c3820	[0077ae2c]	0	no text
 004c3820	[[[[ecx+f4]+8]+88]+*]	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1	a slot of the script it has or not
 004c40d0	[00*]	24924924,49249249,92492492,0	the tiles' kinds
+004c40d0	run	0068a020,004c4970	one field read each, inline in ours
 004ca030	[arg0+c]	152,153,154,155,156,157,158,159,15a,15b,15c,15d,15e,15f,160,161,162	the command
 004ca420	0070c020>arg0+0	0,1,2,ffffffff	how many are read
 004ca420	[ecx+114]	0	
@@ -593,6 +651,28 @@
 004ca770	[ecx+114]	0	
 004caa10	0070c020>arg0+0	0,1,2,ffffffff	how many are read
 004caa10	run	415f20	the list on its stack grows
+004cb520	run	004d2630	the place in the array, inline in ours
+004cb520	[[ecx+2c]+8]	0,1,2,3	how many it has
+004cb520	[[[[ecx+2c]+4]+*]+4]	1,1,0	there, or gone
+004cb520	[[ecx+30]+8]	0,1,2,3	how many it has
+004cb520	[[[[ecx+30]+4]+*]+4]	1,1,0	there, or gone
+004cb520	[[ecx+34]+8]	0,1,2,3	how many it has
+004cb520	[[[[ecx+34]+4]+*]+4]	1,1,0	there, or gone
+004cb520	[[ecx+280]+8]	0,1,2,3	how many it has
+004cb520	[[[[ecx+280]+4]+*]+4]	1,1,0	there, or gone
+004cb520	[[ecx+38]+8]	0,1,2,3	how many it has
+004cb520	[[[[ecx+38]+4]+*]+4]	1,1,0	there, or gone
+004cb520	[[ecx+40]+8]	0,1,2,3	how many it has
+004cb520	[[[[ecx+40]+4]+*]+4]	1,1,0	there, or gone
+004cb520	[ecx+fc]	0,1,2,3	how many wait
+004cb520	[ecx+114]	0,1,2,3	how many orders
+004cb520	[[ecx+110]+10]	0,1,2	objects of the first order
+004ce290	[[ecx+44]+0]	10001,10002	a group of its kind there
+004ce290	[arg0+c]	10005,10001,10003,20001	the kind asked for
+004ce290	[[ecx+44]+c]	0,1,2,3	the numbers taken
+004ce290	[[[ecx+44]+8]+0]	1,1,1,2	in order, with a gap or without
+004ce290	[[[ecx+44]+8]+4]	2,2,3,5
+004ce290	[[[ecx+44]+8]+8]	3,4,6
 004d28d0	run	004d3030,00415f20,004b9f30	the array's
 004d28d0	0070c020>out arg0	1,2	its count
 004d46b0	[ecx+154]	0,1,2	how many tips it closes
@@ -829,6 +909,7 @@
 004ee800	[[[[007a2244]+*]+0]+514]()	0,1	
 004ee800	004e9930()	0,1,ffffffff	
 004ee800	[ecx+228]	2	
+004f8d90	run	00526200,00464400	a font found let go: one side has it inline where the other calls it
 004fb450	[ecx+90]	0,1	the units made, or the buildings that make them
 004fb450	[ecx+268]	50,78	how high a row is
 004fb450	[ecx+254]	0,1	tips, not texts
@@ -869,10 +950,21 @@
 00500340	00497830>arg1+0	980000	a look has that state
 00500340	[98000c]	990000	its pieces
 00500340	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+00500340	run	00409790	an array grown: inline in the original where ours calls it
 00502020	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
 00502020	00497830>arg1+0	980000	a look has that state
 00502020	[98000c]	990000	its pieces
 00502020	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+00504b60	[ecx+94]	3,3,2	changing a plan that's there
+00504b60	[ecx+168]	1,5,ffffffff
+00504b60	0052e240()	1,1,0
+00504b60	run	004b9f30,004ba000	the copy's name
+00504b60	[0052c820()+0]	@[ecx+218],@[0077ade0]	the name it'd be given
+00504b60	[[ecx+218]+8]	2	two characters
+00504b60	[[ecx+218]+c]	420041
+00504b60	[[ecx+218]+10]	0
+00504b60	[[0077ade0]+8]	0	the empty text
+00504b60	[[0077ade0]+c]	0
 0050ad10	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
 0050ad10	00497830>arg1+0	980000	a look has that state
 0050ad10	[98000c]	990000	its pieces
@@ -933,6 +1025,17 @@
 00524eb0	004780b0()	1,1,0	it can have the script
 00524eb0	[0078e1bc]	3	the scripts
 00524eb0	[[0078e1b8]+*]	d1d1d1d3,1	their ids
+00529380	[00788c44]	1,2	how many kinds
+00529380	[[00788c40]+4]	0,0,1	whose they are
+00529380	[ecx+10]	0,0,1
+00529380	[[00788c40]+8]	1,2,6,7,3
+00529380	[[[00788c40]+10]+8]	1,2	how much it needs
+00529380	[[[[00788c40]+10]+c]+0]	5
+00529380	arg0	5,5,5,6
+00529380	[[[0047ef60()+8]+58]+14]	1,2,3,0	what's known
+00529380	[ecx+1c]	1,2,3	the plans
+00529380	005292e0()	1,1,0
+00529380	005290b0()	1,1,0
 0052a2d0	[00788c44]	7	the groups
 0052a2d0	arg1	1	the race
 0052a2d0	[[00788c40]+4]	1,1,0,2	its race
@@ -1030,6 +1133,7 @@
 0053a530	[ecx+24]	2,2,4,6,8,a,1,3,5,7,9,b	how far the order's come
 0053a530	[ecx+8]	0,1,2,3,4,5,6,7,8,8,8,9	which kind it is
 0053a530	[ecx+9]	3,3,3,1,2	the layers
+0053f330	run	00545110	the list of a new entry, empty: the original leaves one of its destructions out
 00540220	[[arg0+0]+0]()	10c00101,4c00101,40c00101,c00101,1c00101,20c00101,1	what it is
 00540220	[004b6430()+4]	6,6,7,2,0	whether the target is on the map
 00540220	005384b0>arg0+68	0,900100	the copied mark's target, let go after
@@ -2381,6 +2485,12 @@
 0067d3a0	[ecx+c]	0,20	
 006b14e0	SystemTimeToFileTime>out arg1+0	10,5000	a time: the import fills it in
 006b14e0	SystemTimeToFileTime>out arg1+4	1d0,1d1	
+006b2d30	SystemTimeToFileTime>arg1+0	1,80000000,ffffffff	the time, both its halves: the import fills in all eight bytes
+006b2d30	SystemTimeToFileTime>arg1+4	1c0,0,1c1	the time, both its halves: the import fills in all eight bytes
+006c2db0	[arg0+0]	0,1,2,3,4,5,6,7	a corner's height above the lowest or its kind, below 8: it counts them in an array
+006c2db0	[arg0+4]	0,1,2,3,4,5,6,7	
+006c2db0	[arg0+8]	0,1,2,3,4,5,6,7	
+006c2db0	[arg0+c]	0,1,2,3,4,5,6,7	
 006c2ee0	arg1	2,3,4,5	a few cells, at the edges or not
 006c2ee0	arg2	2,3,4,5	
 006c2ee0	arg3	4,5,6,7,8	up to past the last
@@ -2403,11 +2513,37 @@
 006c3e30	[[00788c30]+14]	7,8	the edges
 006c3e30	[00772d*]	1,1,1,0	painted over
 006c3e30	00565130()	1,1,2,5,0	so many tiles
+006c5320	arg0	10,14	the area, inside its edges
+006c5320	arg1	10,14
+006c5320	arg2	14,15,16,10
+006c5320	arg3	14,15,16,10
+006c5320	[arg4+0]	0,0,0,10	the edges
+006c5320	[arg4+4]	0,0,0,10
+006c5320	[arg4+8]	40
+006c5320	[arg4+c]	40
+006c5320	[00767f24]	10,20,4	the slope that counts as flat
+006c5320	[009b*]	1000100,1000100,1000100,1000108,1100100,1000120,1800100	two tiles' heights
+006c5320	[009c*]	1000100,1000100,1000100,1000108,1100100,1000120,1800100
+006cc100	[[006374c0>arg1+0]+c]	210041,21	the name in the control, with ! first or not
+006cc100	[[006374c0>arg1+0]+8]	0,1,2	its length
+0070a780	run	00737afe,00737b15	strtol itself: where the number ends
 0070c410	[ecx+4]	3,2,1	a stream open for writing: the copy is behind these
 0070c410	[ecx+8]	0	no error yet
 0070c410	[ecx+14]	1000	its buffer's size, more than any count
 0070c410	[ecx+18]	0,10	what it holds
 0070c410	arg1	0,1,2,4,8	a count of bytes
+00714320	00735dfc>arg2+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
+00714320	00735dfc>arg3+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
+00714320	00735dfc>arg4+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
+00714320	00735dfc>arg5+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
+00714320	00735dfc>arg6+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
+00714320	00735dfc>arg7+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
+00714320	00735dfc>arg8+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
+00714320	00735dfc>arg9+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
+00714320	00735dfc>arg10+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
+00714320	00735dfc>arg11+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
+00714320	00735dfc>arg12+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
+00714320	00735dfc()	b,b,b,a,0	how many numbers are there
 00716140	[arg0+0]	350025,2a0025,680025,2e0025	formats with every kind of item
 00716140	[arg0+4]	33002e,200064,200073,73002a	formats with every kind of item
 00716140	[arg0+8]	200073,660025,470025,250020	formats with every kind of item
@@ -2421,81 +2557,3 @@
 00717170	[arg0+c]	20736825,256e2520,25207825,25207525	formats with every kind of item
 00717170	[arg0+10]	5325,25,2e252047,732a2e	formats with every kind of item
 00717170	[arg0+14]	0,0,6434,0	formats with every kind of item
-006b2d30	SystemTimeToFileTime>arg1+0	1,80000000,ffffffff	the time, both its halves: the import fills in all eight bytes
-006b2d30	SystemTimeToFileTime>arg1+4	1c0,0,1c1	the time, both its halves: the import fills in all eight bytes
-004f8d90	run	00526200,00464400	a font found let go: one side has it inline where the other calls it
-00479ff0	00735dfc()	8,4,5,3,2	how much of the text is there
-00479ff0	00735dfc>arg5+0	41,41,41,0	a name, or two with @ between
-00479ff0	00735dfc>arg6+0	41,0,404041,41404041	
-00479ff0	00735dfc>arg7+0	41,0,404041,41404041	
-00479ff0	00735dfc>arg8+0	0,41,41404041,404041	
-00479ff0	00735dfc>arg9+0	0,41,41404041	
-00479ff0	00735dfc>arg4+0	41,41,0	the angle, or the first name
-00479ff0	004bb340()	10001,1,20003,ffffffff	an object by its name, or none
-0047a380	00735dfc()	e,e,d,a,9,6,8	how much of the text is there
-0047a380	00735dfc>arg10+0	41,41,41,0	a name, or two with @ between
-0047a380	00735dfc>arg11+0	41,0,404041,41404041	
-0047a380	00735dfc>arg12+0	41,0,404041,41404041	
-0047a380	00735dfc>arg13+0	0,41,41404041,404041	
-0047a380	00735dfc>arg14+0	0,41,41404041	
-0047a380	00735dfc>arg5+0	0,1,3,f,10,ffffffff	its numbers, inside and past their ends
-0047a380	00735dfc>arg6+0	0,32,64,65,ffffffff	its numbers, inside and past their ends
-0047a380	00735dfc>arg7+0	0,3fc,3fd,ffffffff	its numbers, inside and past their ends
-0047a380	00735dfc>arg8+0	0,32,64,65,ffffffff	its numbers, inside and past their ends
-0047a380	00735dfc>arg9+0	0,1,2,3,ffffffff,fffffffe	its numbers, inside and past their ends
-0047a380	004bb340()	10001,1,20003,ffffffff	an object by its name, or none
-0047ac70	00735dfc()	12,12,e,a,9,6,8	how much of the text is there
-0047ac70	00735dfc>arg11+0	41,41,0,41,ffffffff	names, in either form, or numbers
-0047ac70	00735dfc>arg12+0	41,41,0,41,ffffffff	names, in either form, or numbers
-0047ac70	00735dfc>arg13+0	41,0,404041,41404041	names, in either form, or numbers
-0047ac70	00735dfc>arg14+0	41,0,404041,41404041	names, in either form, or numbers
-0047ac70	00735dfc>arg15+0	41,0,404041,41404041	names, in either form, or numbers
-0047ac70	00735dfc>arg16+0	41,0,404041,41404041	names, in either form, or numbers
-0047ac70	00735dfc>arg17+0	41,0,404041,41404041	names, in either form, or numbers
-0047ac70	00735dfc>arg18+0	41,0,404041,41404041	names, in either form, or numbers
-0047ac70	00735dfc>arg19+0	41,0,404041,41404041	names, in either form, or numbers
-0047ac70	00735dfc>arg2+0	41,5,41	a number, or a name
-0047ac70	004bb340()	10001,1,20003,ffffffff	an object by its name, or none
-004c40d0	run	0068a020,004c4970	one field read each, inline in ours
-00714320	00735dfc>arg2+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
-00714320	00735dfc>arg3+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
-00714320	00735dfc>arg4+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
-00714320	00735dfc>arg5+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
-00714320	00735dfc>arg6+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
-00714320	00735dfc>arg7+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
-00714320	00735dfc>arg8+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
-00714320	00735dfc>arg9+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
-00714320	00735dfc>arg10+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
-00714320	00735dfc>arg11+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
-00714320	00735dfc>arg12+0	12345678,5,ffffffff,0	a number of the id: sscanf sets all it counts
-00714320	00735dfc()	b,b,b,a,0	how many numbers are there
-0070a780	run	00737afe	strtol itself: where the number ends
-006c2db0	[arg0+0]	0,1,2,3,4,5,6,7	a corner's height above the lowest or its kind, below 8: it counts them in an array
-006c2db0	[arg0+4]	0,1,2,3,4,5,6,7	
-006c2db0	[arg0+8]	0,1,2,3,4,5,6,7	
-006c2db0	[arg0+c]	0,1,2,3,4,5,6,7	
-004cb520	run	004d2630	the place in the array, inline in ours
-004cb520	[[ecx+2c]+8]	0,1,2,3	how many it has
-004cb520	[[[[ecx+2c]+4]+*]+4]	1,1,0	there, or gone
-004cb520	[[ecx+30]+8]	0,1,2,3	how many it has
-004cb520	[[[[ecx+30]+4]+*]+4]	1,1,0	there, or gone
-004cb520	[[ecx+34]+8]	0,1,2,3	how many it has
-004cb520	[[[[ecx+34]+4]+*]+4]	1,1,0	there, or gone
-004cb520	[[ecx+280]+8]	0,1,2,3	how many it has
-004cb520	[[[[ecx+280]+4]+*]+4]	1,1,0	there, or gone
-004cb520	[[ecx+38]+8]	0,1,2,3	how many it has
-004cb520	[[[[ecx+38]+4]+*]+4]	1,1,0	there, or gone
-004cb520	[[ecx+40]+8]	0,1,2,3	how many it has
-004cb520	[[[[ecx+40]+4]+*]+4]	1,1,0	there, or gone
-004cb520	[ecx+fc]	0,1,2,3	how many wait
-004cb520	[ecx+114]	0,1,2,3	how many orders
-004cb520	[[ecx+110]+10]	0,1,2	objects of the first order
-0047a380	[[00476b40()+10]+7c]	19,16,17,14,15,0	the kind of building made
-0047a380	[[00476b40()+0]+0]()	10101,10101,101,201	what it is
-0047a380	[00476b40()+4]	5,4,1	it was put there, or not
-0047ac70	[[00476b40()+10]+7c]	19,1b,1b,1b,1c,1d,0	the kind of building made
-0047ac70	[00476b40()+4]	5,5,5,1	it was put there, or not
-0047ac70	[[00476b40()+0]+0]()	10101,10101,10101,101,201	what it is
-006cc100	[[006374c0>arg1+0]+c]	210041,21	the name in the control, with ! first or not
-006cc100	[[006374c0>arg1+0]+8]	0,1,2	its length
-00500340	run	00409790	an array grown: inline in the original where ours calls it

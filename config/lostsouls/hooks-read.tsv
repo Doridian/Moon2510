@@ -16,6 +16,7 @@ Class_0073ae50::FUN_0061b020	bfb4f66ac00b152b	ecx at the renderer's two function
 Class_0073b1bc::FUN_00627070	0a94717670579d53	read by low, 23 Dec, whole beside the original: both kinds of template field by field; equivcheck agrees on 67% of the blocks
 Class_0073b744::FUN_00638060	c65d348f59ecd979	read by low, 23 Dec, whole beside the original: the three kinds, the styles bit by bit; ours calls 00643e10 (a match) where the original has it inline for kinds 2 and 3, so what differs is what that writes
 Class_0073c134::FUN_00631710	07596e76082ebf84	read by low, 23 Dec, whole beside the original: both bars, the corner, the slip kept; the original has the pieces' and values' look-ups and the bar's move inline
+Class_0073cd9c::FUN_006b0710	c74f08889ae6ce84	read whole by loose: the same; equivcheck: ours copies the rectangle through a temporary and by the address its callee returns, which the stand-in gives no memory; the original hands on its own
 FUN_0051ea30	80ac36a6a7416fa1	read whole from 0x520020, the same; the tool ends the original too early
 FUN_0051ea60	5908377d58b3abbb	read whole from 0x520050, the same; the tool ends the original too early
 FUN_00521e70	e38e42de5f9a3663	read whole from 0x523500, the same; the tool ends the original too early
