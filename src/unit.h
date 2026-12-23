@@ -1078,7 +1078,7 @@ public:
     int LS_004c56a0();                  // whether one of them is of the kind 0x20c00101
     void FUN_004c5160();                // places given, four a row
     const int *FUN_004c5400(Class_0072b6fc *unit);      // its speeds, by the kinds of ground
-    void FUN_004c5ae0(int);
+    void FUN_004c5ae0(Class_0072b6fc *);
     void FUN_004c3680();
     void FUN_004c5af0(Class_0073d150 *unit);    // a unit's bits 2 set and 4 cleared
     int FUN_004c5b40(Class_0072b6fc *unit, Class_0072b6fc *other);  // bit 4 set, unless
