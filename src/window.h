@@ -675,6 +675,7 @@ public:
 extern "C" int LSDAT_00a60054;          // an input method is open
 extern "C" LSClass_0075a268 *LSDAT_00a60058;    // the one that has the control with the focus
 __forceinline LSClass_0075a268 *open_method() { return LSDAT_00a60054 ? LSDAT_00a60058 : 0; }
+extern "C" WCHAR *__stdcall LS_006711e0(int length);  // room for so many characters, the one buffer
 extern "C" LSClass_0075a268 *__stdcall LS_0066c0f0(class Class_0073b1bc *window);   // made for one
 extern "C" Class_0073c8d0 *__stdcall LS_0066c120(Class_0073c8d0 *control);  // the control with
                                         // the focus told: the one before
