@@ -721,7 +721,7 @@ static __forceinline void close_page(Class_0073b1bc *window, DWORD bits)
 
 // The slider's place taken: the film goes on from there, and its texts from
 // the last one before it
-static __forceinline void go_to(Class_0073b1bc *window, int place)
+static __forceinline void go_to(Class_0073b1bc *window, unsigned place)
 {
     int before = DAT_007529a8;
     float at = place * 0.01f;

@@ -104,6 +104,9 @@
 00600130	bits:00a41610&10	the dword's high half masked here, its second word there, and tests written out more often there; equivcheck agrees, 96% of the blocks
 00600130	bits:00a41610&1000	the dword's high half masked here, its second word there, and tests written out more often there; equivcheck agrees, 96% of the blocks
 00602050	field:+200	equivcheck agrees, every block run
+0060e1f0	bits:+4&3	read whole by wr7: a corner's place by a function in line, three times there
+00610930	field:+7c	equivcheck agrees, every block run
+00610930	bits:+4&3	equivcheck agrees, every block run
 00610ff0	float:-0.0625	equivcheck agrees, every block run
 00614a90	bits:00839280&1fff	equivcheck agrees, every block run
 00618430	bits:008fd680&80000	a vertex's fields from the array's start here, from the vertex there; a square's tests written out for each corner there; equivcheck agrees, 86%
@@ -136,28 +139,42 @@
 006204c0	field:+c0	a vertex's fields from the array's start here, from the vertex there; equivcheck agrees, 91%
 006225f0	told:00770854=2	the kind asked once here, twice there; equivcheck without values that aren't numbers agrees, 93%
 00624860	told:?=584554	read by mvui: whole, beside the original
+00633540	global:00751158	the texts' list: its constructor's vtable there is 0075ac44, another copy with the same three methods
 00635200	bits:+5c&10000000	read: an end or an inline test that the original has twice, ours once
 00635430	told:?=102	equivcheck agrees, every block run
 006354d0	bits:+6c&4000	a test written out once more there; equivcheck agrees, 97%
 00637c10	bits:+64&4000	equivcheck agrees, every block run
+0063f040	bits:+64&10000	read whole by wr7 and low: a jump over the second test there
 00641ec0	bits:+64&4000000	read: an end or an inline test that the original has twice, ours once
+0064bbe0	told:00a61a38=5	the machine's kind by subtractions there; equivcheck runs all but one of the blocks
+0064c760	global:00751158	the texts' list: its constructor's vtable there is 0075ac44, another copy with the same three methods
 00651760	told:00a619ac<2	read by calls: whole, beside the original
 00656040	global:007463d4	equivcheck agrees, every block run
+006562b0	global:00751158	the texts' list: its constructor's vtable there is 0075ac44, another copy with the same three methods
 00658680	global:007463d4	equivcheck agrees, every block run
 00659ec0	bits:+18&1	a test written out once more there; equivcheck agrees, 94%
 006619c0	bits:00771050&80	equivcheck agrees, every block run
 006622e0	told:00771050=2	the holes read by high: the same, two windows' branches written out there
 00664740	bits:00771050&40	read: an end or an inline test that the original has twice, ours once
+00664ca0	global:00751158	the texts' list: its constructor's vtable there is 0075ac44, another copy with the same three methods
 00667b70	global:006693e0	what gives atexit 0x6693e0 in ours is written out for each place; a test of the kind of game once more there; equivcheck agrees, its ten holes too when made to go in
 00667b70	told:00a5e3f4<4	what gives atexit 0x6693e0 in ours is written out for each place; a test of the kind of game once more there; equivcheck agrees, its ten holes too when made to go in
+00668f50	global:006693e0	equivcheck agrees, every block run: the two empty exit functions, by address there as well
+00668f50	global:006693f0	equivcheck agrees, every block run: the two empty exit functions, by address there as well
 00669850	bits:00771050&80	the byte at +1 compared with 8f there, the dword's bits with 8f00 here; equivcheck agrees, 90%
 00669850	told:00771050=8f00	the byte at +1 compared with 8f there, the dword's bits with 8f00 here; equivcheck agrees, 90%
 0066ee90	bits:+44&40000000	equivcheck agrees, every block run
 0066ee90	bits:+44&fff0000	equivcheck agrees, every block run
 0066f130	bits:+44&fff0000	equivcheck agrees, every block run
+0067d3a0	told:+24=72	equivcheck agrees, every block run: the letters compared one after the other there, by a switch's subtractions in ours
+0067d3a0	told:?=63	equivcheck agrees, every block run: the letters compared one after the other there, by a switch's subtractions in ours
+0067d3a0	told:?=6c	equivcheck agrees, every block run: the letters compared one after the other there, by a switch's subtractions in ours
+00681910	global:00751158	the texts' list: its constructor's vtable there is 0075ac44, another copy with the same three methods
 006874d0	field:+30	equivcheck agrees, every block run
 00688280	field:+34	read by calls: the channel by a pointer in ours, by its place in the array there
 0068b970	told:?=4b5057	the pack's mark compared as the same dword, 4b5057, from another slot; equivcheck agrees, 95%
+0068e980	float:192	the compiler takes -(int)(-192 x) for (int)(192 x): rounded to nought, the same
+0068e980	float:-192	the compiler takes -(int)(-192 x) for (int)(192 x): rounded to nought, the same
 006a39d0	global:00989680	read: only 10,000,000, a number that looks like an address
 006b5600	told:00a6186c<2	equivcheck agrees, every block run
 006be910	bits:00a89a44&100000	equivcheck agrees, every block run

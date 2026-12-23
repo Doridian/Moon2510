@@ -1716,6 +1716,7 @@
 006259e0	[ecx+c]	2,2,4,1	their room
 006259e0	[ecx+10]	0,1,2	how it grows
 006259e0	run	00625cd0,005f8c50	the elements let go of, inline on one side
+0062f890	returns	[[[[arg0+0]+bc]()+0]+a4]	the text's place
 0062f890	00716da0()	ffffffff,ffffffff,3,3,0	where the line ends
 0062f890	[[00716c10().out0+0]+8]	0,0,5	the rest of the text gets shorter
 0062f890	[[00716ca0().out0+0]+8]	0,3,5	the line's length
@@ -1787,6 +1788,8 @@
 006345e0	[00634e40()+0]	1,2	the thumb's look
 006345e0	arg0	0,1,2,3,4,5,80,81,82,83,84,85,6	the kinds of control
 006345e0	arg2	0,1,2,c,80000000,10000000,8800000,20001	the styles
+0063bef0	returns	[[ecx+0]+a4]	the window's place
+0063bf40	returns	[[ecx+0]+a4]	the window's place
 0063f040	[[[ecx+0]+a4]()+0]	0	
 0063f040	[[[ecx+0]+a4]()+4]	0	its place
 0063f040	[[[ecx+0]+a4]()+8]	50	
@@ -1824,6 +1827,7 @@
 0063f040	[ecx+6c]	0,0,990000	a button, made up
 0063f040	arg0	0,5,9,9	the first
 0063f040	arg1	6,9,5,9	the last
+00641a50	returns	[[ecx+0]+a4]	the list's place
 00644bf0	[ecx+48]	0,fffffff0,10	how far it's scrolled
 00644ce0	[00a60128]	3f800000,40000000	the interface's scale
 00644ce0	[ecx+90]	00040000,000c0000,0	whether it is dragged
@@ -1903,6 +1907,44 @@
 0064b740	arg0	1,1,0	the host's
 0064b740	00706b20()	1,1,1,0	the stream closed
 0064b740	006ad890()	1,1,0	and sent
+0064c760	[ecx+234]	0	the lists grow by themselves
+0064c760	[ecx+148]	0	the lists grow by themselves
+0064c760	[ecx+10c]	0	the lists grow by themselves
+0064c760	[ecx+f8]	0	the lists grow by themselves
+0064c760	[00715f20().out0+0]	920000	a text looked up
+0064c760	[00920000]	2000	held by many
+0064c760	[00920004]	10	its room
+0064c760	[00920008]	3	its length
+0064c760	[0092000c]	410041	its characters
+0064c760	[00920010]	41	and its end
+0064c760	[0077add0]	900000	the empty text
+0064c760	[0077ade0]	910000	the empty text, wide
+0064c760	[00900000]	2000	held by many
+0064c760	[00900004]	0	no room
+0064c760	[00900008]	0	no length
+0064c760	[0090000c]	0	its end
+0064c760	[00910000]	2000	held by many
+0064c760	[00910004]	0	no room
+0064c760	[00910008]	0	no length
+0064c760	[0091000c]	0	its end
+0064c760	run	00409920,006234c0,00718670,00715ff0,007160c0,005265f0	the lists grow, the texts take their room
+0064c760	[ecx+228]	0	the players' lines, none yet
+0064c760	[ecx+22c]	0	none
+0064c760	[ecx+230]	0	and no room
+0064c760	[ecx+13c]	0	the players' files, none yet
+0064c760	[ecx+140]	0	none
+0064c760	[ecx+144]	0	and no room
+0064c760	[ecx+100]	0	the kinds, none yet
+0064c760	[ecx+104]	0	none
+0064c760	[ecx+108]	0	and no room
+0064c760	[ecx+ec]	0	the maps, none yet
+0064c760	[ecx+f0]	0	none
+0064c760	[ecx+f4]	0	and no room
+0064c760	[ecx+118]	0,1,2	the known kinds
+0064c760	00714460()	1,1,1,1,ffffffff	the files looked for
+0064c760	007147c0()	1,1,0	the last of them
+0064c760	00562ff0()	1,1,0	a map's header read
+0064c760	00568b50()	2,4,1	for so many players
 0064e4c0	arg2	71,72,73,70,60,0,1,31	what changed and which files there are
 0064e4c0	[ecx+0]	0,10	the setup's bits
 0064e4c0	[ecx+118]	0,1	the kinds known
@@ -2805,6 +2847,9 @@
 006745b0	lstrlenW()	3,8	
 006745b0	[arg1+78]	1,2	its characters
 006745b0	[arg1+34]	0,1,2	and lines
+00674fb0	[arg1+40]	@[[ecx+0]+34](),@[[ecx+0]+34](),0	what the caret and the selection were: the same again
+00674fb0	[[ecx+0]+34]()	3ff,0,100401,3ff00000	the caret, the first and the last selected
+00674fb0	returns	[[ecx+0]+a4]	the window's place
 00674fb0	[arg0+34]	1,2,3	the lines
 00674fb0	[arg1+4c]	0,1,2	the pieces of the other image
 00674fb0	[[arg0+30]+*]	00500005,40a01405,ffe00005	what each shows
