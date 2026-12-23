@@ -6118,7 +6118,13 @@
 005cf220	Class_0073acf0::FUN_005c3c90	equiv	registers and order; agrees, but: 61 of 64 runs, 100%
 005cf600	Class_0073acf0::FUN_005c4070	equiv	registers and order; agrees, but: 291 of 300 runs, 100%; frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, weather, effects, site
 005cfe70	Class_0073acf0::FUN_005c48d0	equiv	registers and order; agrees, but: 382 of 400 runs, 83%
+005d04b0	Class_0073acf0::FUN_005c4f00	equiv	registers and order; agrees, 97%
 005d0890	Class_0073acf0::FUN_005c52e0	equiv	registers and order; agrees, but: 583 of 600 runs, 96%
+005d1120	Class_0073acf0::FUN_005c5b70	equiv	registers and order; agrees, but: 64 of 69 runs, 100%
+005d16f0	Class_0073acf0::FUN_005c6160	equiv	registers and order; agrees, but: 61 of 65 runs, 100%
+005d2330	Class_0073acf0::FUN_005c6e10	equiv	registers and order; agrees, but: 291 of 300 runs, 97%
+005d2f00	Class_0073acf0::FUN_005c7a70	equiv	registers and order; agrees, but: 63 of 70 runs, 100%
+005d3730	Class_0073acf0::FUN_005c8370	equiv	registers and order; agrees, but: 290 of 300 runs, 94%
 005d5a90	FUN_005ca6b0	match
 005d5aa0	FUN_005ca6c0	equiv	registers and order; agrees: 900 of 902 runs, 97%; frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
 005d95f0	FUN_005ce270	equiv	registers and order; agrees, part: 809 of 830 runs, 41%; frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
