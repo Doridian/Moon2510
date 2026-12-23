@@ -46,6 +46,11 @@ OBJ = OUT / "obj"
 TABLE = game.CONFIG / "hooks.tsv"
 CLASSES = game.CONFIG / "classes.tsv"
 PROBES = game.CONFIG / "probes.tsv"
+TOGETHER = game.CONFIG / "hooks-together.tsv"
+# cmp with a 32-bit constant: eax's own form, a register, memory at a register
+# (with a byte, with 32 bits, with neither) or at an address; a SIB byte first or not
+COMPARES = re.compile(rb"\x3d|\x81(?:[\xf8-\xff]|[\x38-\x3b\x3e\x3f]|\x3c.|\x3d.{4}"
+                      rb"|[\x78-\x7b\x7d-\x7f].|\x7c..|[\xb8-\xbb\xbd-\xbf].{4}|\xbc.{5})", re.S)
 VC6 = ROOT / "tools" / "vc6.sh"
 GAME_FLAGS = ["/O2", "/Oy-"]      # the game's (CLAUDE.md); __cdecl by default
 OUR_FLAGS = ["/O1"]
@@ -569,6 +574,41 @@ def link(args: Sequence[str | Path]) -> None:
         raise HookError("link failed")
 
 
+def together() -> list[tuple[set[int], str]]:
+    """hooks-together.tsv's groups: the functions that go into
+    the table all or none, and why."""
+    if not TOGETHER.exists():
+        return []
+    rows = [line.split("\t") for line in TOGETHER.read_text().splitlines()
+            if line.strip() and not line.startswith("#")]
+    return [({int(a, 16) for a in c[0].split()}, c[1]) for c in rows]
+
+
+def check_together(rows: list[tuple[int, str, str]]) -> None:
+    listed = {a: name for a, name, _ in rows}
+    for group, _ in together():
+        if (some := group & listed.keys()) and some != group:
+            raise HookError(f"{TABLE.name}: {', '.join(listed[a] for a in sorted(some))} without "
+                            f"{', '.join(f'{a:08x}' for a in sorted(group - some))} ({TOGETHER.name})")
+
+
+def check_compared(rows: list[tuple[int, str, str]], exe: fcompare.Exe) -> None:
+    """Every listed function whose address the original's code compares
+    something with is in one of the groups: a copy of ours never equals it."""
+    listed = {a.to_bytes(4, "little"): name for a, name, _ in rows}
+    grouped = {a for group, _ in together() for a in group}
+    text = exe.pe.sections[0]
+    code = text.get_data()
+    base = exe.pe.OPTIONAL_HEADER.ImageBase + text.VirtualAddress
+    at = -1
+    while m := COMPARES.search(code, at + 1):
+        at = m.start()                  # any byte may begin an instruction
+        with_ = code[m.end():m.end() + 4]
+        if with_ in listed and int.from_bytes(with_, "little") not in grouped:
+            raise HookError(f"{TABLE.name}: {listed[with_]}'s address is compared with at {base + at:08x}: "
+                            f"it, what compares it and what hands it out need a line in {TOGETHER.name}")
+
+
 def check(rows: list[tuple[int, str, str]], ours: dict[str, str]) -> None:
     """Every function in src/ is in the table, and every one there is in src/."""
     exe = fcompare.Exe()
@@ -580,6 +620,8 @@ def check(rows: list[tuple[int, str, str]], ours: dict[str, str]) -> None:
         # the jump is five bytes: a shorter function needs padding after it
         if size < 5 and any(b not in (0x90, 0xCC) for b in exe.read(addr + size, 5 - size)):
             raise HookError(f"{TABLE.name}: {name} is under 5 bytes, with no padding after it for a jump")
+    check_together(rows)
+    check_compared(rows, exe)
     stray = sorted(set(ours) - listed)
     if stray and game.THIS is game.FIRST:   # elsewhere those are left the original's (apart)
         raise HookError(f"src/ defines functions {TABLE.name} doesn't list: {', '.join(stray)}")
@@ -672,6 +714,7 @@ def cmd_objects(args: argparse.Namespace) -> None:
 def cmd_check(args: argparse.Namespace) -> None:
     rows = load_table()
     load_probes()
+    check_together(rows)                # without objects or the game too
     if not TABLE.exists():
         print(f"hooks: no {TABLE.relative_to(ROOT)}; {len(rows)} of the first game's functions have a pair")
         return

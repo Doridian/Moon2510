@@ -193,6 +193,28 @@ ARRAY_RESIZED(Class_0073a9b8, FUN_00525b90)
 ARRAY_RESIZED(Class_0073494c, FUN_00525ce0)
 ARRAY_RESIZED(Class_00734f00, FUN_00525f80)
 
+// A goal made: 0s, and no text
+static __forceinline void construct_elements(Class_0073ac34::Element *elements, int count)
+{
+    memset(elements, 0, count * sizeof *elements);
+    for (; count; count--, elements++)
+        if (elements) {
+            elements->field_0.field_0 = 0;
+            elements->field_0.init();
+        }
+}
+
+static __forceinline void destruct_elements(Class_0073ac34::Element *elements, int count)
+{
+    for (; count; count--, elements++)
+        elements->field_0.destroy();
+}
+
+void Class_0073ac34::FUN_005b5870(int size, int grow, int release)
+{
+    resize(this, field_4, size, grow, release);
+}
+
 // --- saved --------------------------------------------------------------------
 
 extern "C" Class_0073d078 *__stdcall LS_00716a40(Class_0073d078 *stream, LSType_00715ff0 *string);
@@ -229,6 +251,59 @@ int LSClass_00751158::LS_00525ff0(Class_0073d078 *stream)
         FUN_004095a0(index + 1, -1, 1);
         field_4[index].assign(chars);
         text.release();
+    }
+    return 1;
+}
+
+// The goals, one by one
+int Class_0073ac34::FUN_005b55f0(Class_0073d078 *stream)
+{
+    int count = 0, grow = 0;
+    read_value(stream, count);
+    read_value(stream, grow);
+    if (grow != -1)
+        field_10 = grow;
+    if (field_4) {
+        Element *goal = field_4;
+        for (int i = field_8; i; i--, goal++)
+            ((Type_006fe590 *)&goal->field_0)->FUN_006fe1f0(0);
+        FUN_0071e2bc(field_4);
+        field_4 = 0;
+    }
+    field_8 = field_c = 0;
+    for (int i = 0; i < count; i++) {
+        Element goal;
+        goal.field_0.init();
+        LS_00716a40(stream, &goal.field_0);
+        read_value(stream, goal.field_4);
+        read_value(stream, goal.field_8);
+        int index = field_8;
+        FUN_005b5870(index + 1, -1, 1);
+        Element *added = &field_4[index];
+        added->field_0.ref(&goal.field_0);
+        added->field_4 = goal.field_4;
+        added->field_8 = goal.field_8;
+        goal.field_0.release();
+    }
+    return 1;
+}
+
+int Class_0073ac34::FUN_005b5750(Class_0073d078 *stream)
+{
+    write_size(this, stream);
+    for (int i = 0; i < field_8; i++) {
+        const Element &goal = field_4[i];
+        const WCHAR *text = goal.field_0.chars();
+        if (text) {
+            int length = wcslen(text);
+            write_value(stream, length);
+            if (length)
+                write_bytes(stream, text, length * sizeof *text);
+        } else {
+            write_value(stream, 0);
+        }
+        write_value(stream, goal.field_4);
+        write_value(stream, goal.field_8);
     }
     return 1;
 }

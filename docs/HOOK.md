@@ -1783,6 +1783,11 @@ from outside) among them. `config/lostsouls/proven.tsv` has those that are in
 the table by this (`frames-check`): it's no proof of what the scenes don't
 reach.
 
+Two scenes more, bars and site, show the units' bars: 140 frames in all. With
+them and the scene's own drawing ours (`src/scene.h` and the files that include
+it: the light, the objects gathered, their shadows, meshes, trees and marks),
+every call and pixel is still the original's.
+
 What to do about a difference: `--hooks-off` with a seventh of our functions at
 a time, seven side by side, finds the one it comes from in four rounds. The
 rest was always rounding, the same four things: a value the original stores to
@@ -2228,11 +2233,17 @@ int it's unsigned), so look at the field's or parameter's type first.
 What was read and is right goes into `config/tellcheck.tsv` (Lost Souls':
 `config/lostsouls/tellcheck.tsv`) with why, and isn't listed again.
 
+`make consts-check` (`tools/constcheck.py`) does the same for the constants:
+the fields, the bits of a field, what a field is compared with and the
+variables that only one side has, or the original more often. What was read
+goes into `config/constcheck.tsv` or `config/lostsouls/constcheck.tsv`.
+
 Its silence proves little. Of 95 errors planted in our own `equiv` functions, a
 random few of each of fourteen kinds, it lists 17 by itself and 32 with
 `ALL=1`: every wrong string (8 of 8), 7 of the 24 wrong signs and widths, but
 only 3 of 18 dropped conditions, 4 of 17 dropped calls or stores and 10 of 27
 wrong bounds, comparisons and numbers, all but two of these only with `ALL=1`.
+Of 68 numbers put off by one in comparisons, `--kind bound` lists 54 (79%).
 A sign shows
 only where the value is widened, shifted or compared, and what's kept in a
 local isn't followed far. So it goes beside `equivcheck` and reading, not
@@ -2482,7 +2493,8 @@ carry out the same orders in the same sequence.
 equivcheck's made-up callees can't take far, with the game's own functions
 under them and Windows answered: the texts' coding, a line of chat, the
 start's check of the files, the crash's report, numbers and ids read from a
-line, texts put together and cut, a script's image read, linked and kept.
+line, texts put together and cut, a script's image read, linked and kept, a level's
+ground worked out.
 
 `make goal-check` does it for the `RegisterGoal_*` natives, 126 of one
 shape, whose strings equivcheck doesn't make up.

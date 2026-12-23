@@ -23,12 +23,12 @@ enum {
     CHARACTERS = 0x10000,
     MAGIC_WIDTHS = 0x1004346,           // "FC", 0, 1
     SETTINGS_KEY = 0x1f37,              // the texts in the program: the settings' key, and
-    QUALITY = 0x1f38                    // what's asked of Windows for a font
+    CHARSET = 0x1f38                    // the characters' set a font is asked for with
 };
 
 // The widths from the file for this font: 0 if there's none
 extern "C" int __stdcall LS_0066fb70(int *widths, short height, short weight, int italic,
-                                     int quality, const char *font)
+                                     int charset, const char *font)
 {
     Type_006fe590 name;
     name.field_0 = 0;
@@ -48,12 +48,12 @@ extern "C" int __stdcall LS_0066fb70(int *widths, short height, short weight, in
                 short its_height;
                 short its_weight;
                 int its_italic;
-                int its_quality;        // not compared
+                int its_charset;        // not compared
                 char its_font[512];
                 stream.FUN_006f4590(&its_height, 2);
                 stream.FUN_006f4590(&its_weight, 2);
                 stream.FUN_006f4590(&its_italic, 4);
-                stream.FUN_006f4590(&its_quality, 4);
+                stream.FUN_006f4590(&its_charset, 4);
                 FUN_006ff0e0(&stream, &text);
                 strcpy(its_font, text.field_0->field_c);
                 text.release();
@@ -77,7 +77,7 @@ extern "C" int __stdcall LS_0066fb70(int *widths, short height, short weight, in
 
 // And written to a new one
 extern "C" void __stdcall LS_0066fd80(const int *widths, short height, short weight, int italic,
-                                      int quality, const char *font)
+                                      int charset, const char *font)
 {
     Class_0073cfb0 stream;
     Type_006fe590 name;
@@ -95,7 +95,7 @@ extern "C" void __stdcall LS_0066fd80(const int *widths, short height, short wei
     stream.FUN_006f4990(&height, 2);
     stream.FUN_006f4990(&weight, 2);
     stream.FUN_006f4990(&italic, 4);
-    stream.FUN_006f4990(&quality, 4);
+    stream.FUN_006f4990(&charset, 4);
     Type_006fe590 text;
     text.make(font);
     int length = strlen(text.field_0->field_c);
@@ -120,20 +120,20 @@ static __forceinline void program_text(Type_006fe590 *text, unsigned id)
 
 // The characters' widths in a font: kept ones, or Windows' own, which are kept
 extern "C" void __stdcall LS_0066f940(HDC dc, int *widths, int height, int weight, int italic,
-                                      int quality, const char *font)
+                                      int charset, const char *font)
 {
     Type_006fe590 key;
     program_text(&key, SETTINGS_KEY);
     Type_005f4bf0 settings(key.field_0->field_c);
     key.release();
     int keep = settings.read_or(LSDAT_00771484, 1);
-    if (keep && LS_0066fb70(widths, height, weight, italic, quality, font))
+    if (keep && LS_0066fb70(widths, height, weight, italic, charset, font))
         return;
     for (int i = 0; i < CHARACTERS - 1; i++)
         GetCharWidthW(dc, i, i, &widths[i]);
     widths[CHARACTERS - 1] = 0;
     if (keep)
-        LS_0066fd80(widths, height, weight, italic, quality, font);
+        LS_0066fd80(widths, height, weight, italic, charset, font);
 }
 
 static __forceinline void white_on_black(HDC dc)
@@ -176,10 +176,10 @@ int Type_0065de70::FUN_0065de70(Class_0073d078 *stream, int length)
     key.release();
     int height = (int)((short)length * DAT_00a3d2dc);
     Type_006fe590 name;
-    program_text(&name, QUALITY);
-    int quality = settings.read_or(name.field_0->field_c, 1);
+    program_text(&name, CHARSET);
+    int charset = settings.read_or(name.field_0->field_c, 1);
     name.release();
-    field_4 = CreateFontA(-(short)height, 0, 0, 0, weight, italic, 0, 0, quality, 0, 0, 0, 0, font);
+    field_4 = CreateFontA(-(short)height, 0, 0, 0, weight, italic, 0, 0, charset, 0, 0, 0, 0, font);
     SelectObject(field_0, field_4);
     GetTextMetricsA(field_0, &field_8);
     field_52070 = (BYTE)field_8.tmAscent;
@@ -187,7 +187,7 @@ int Type_0065de70::FUN_0065de70(Class_0073d078 *stream, int length)
     int *widths = (int *)FUN_006f32e0(CHARACTERS * sizeof(int));
     if (!widths)
         return 0;
-    LS_0066f940(field_0, widths, height, weight, italic, quality, font);
+    LS_0066f940(field_0, widths, height, weight, italic, charset, font);
     white_on_black(field_0);
     field_40 = 0;
     widths[0xf0] = widths[0x20];

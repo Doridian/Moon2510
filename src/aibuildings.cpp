@@ -132,8 +132,8 @@ void Class_0073ab3c::FUN_00586280()
             if (supplier->FUN_0042efe0() >= most)
                     continue;
                 int needed = building->values()->field_d4;
-                int used = supplier->FUN_00422d70();
-                if (supplier->FUN_00422d30() - used < needed) {
+                int most_given = supplier->FUN_00422d30();
+                if (most_given - supplier->FUN_00422d70() < needed) {
                     int number = supplier->field_2f0;
                     int count = supplier->FUN_0042efe0() + 1;
                     plan_carried(this, number, count);

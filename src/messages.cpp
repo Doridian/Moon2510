@@ -141,6 +141,7 @@ extern "C" int __stdcall FUN_006596e0(const LSType_00715ff0 *text)
     line = line ? line->FUN_0062bdb0() : 0;
     line->FUN_0062baf0(text->field_0->field_c, 0x9080000c, &rect, DAT_00a3d224, 0xffff,
                        DAT_00a3d2ec[50]);
+    line->field_64 |= 0x800000;
     DAT_00a3d1f0.FUN_0065b5a0(DAT_0075207c - 1, line, 1);
     unused.release();
     return 1;

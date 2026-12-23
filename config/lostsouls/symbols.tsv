@@ -928,6 +928,8 @@
 00737852	func	isdigit	paired with 0071fdcf (calls+data+order), whose evidence is in config/symbols.tsv
 0073787a	func	isspace	paired with 0071fdf7 (calls+data+order), whose evidence is in config/symbols.tsv
 007378d0	func	iswspace	the C runtime's: its character and 8 (_SPACE) go to iswctype
+007378de	func	_findfirst	the C runtime's: FindFirstFileA, its error to errno, and the found file into a _finddata_t; called with a path and one (0068e980)
+007379ab	func	_findclose	the C runtime's: FindClose of the handle 007378de gave; 0, or -1 with EINVAL
 00737a2f	func	ceil	paired with 0071f71f (bytes+calls), whose evidence is in config/symbols.tsv
 00737afe	func	strtol	paired with 0071f945 (calls), whose evidence is in config/symbols.tsv
 00737d1a	func	strtoul	paired with 0071fb61 (calls+order), whose evidence is in config/symbols.tsv
