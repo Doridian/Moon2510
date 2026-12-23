@@ -9,6 +9,9 @@ functions under them, and compared (Lost Souls').
                                         files: the files and the registry value there must be (src/installcheck.cpp)
                                         crash: the report's lines, and a place's source file and
                                         function by the symbols (src/crash.cpp)
+                                        texts: numbers in a line, an id from its text, a text with
+                                        others in it, two in one, one cut into many
+                                        script: a script's image read, linked and kept (src/scriptload.cpp)
 """
 from __future__ import annotations
 
@@ -31,8 +34,13 @@ BYTES, WIDE = "FUN_00698820", "LS_006b0230"
 SAID = "FUN_006985e0"
 FILES = "Type_00700870::FUN_00700870"
 SYMBOLS, LINE = "FUN_006f3730", "FUN_006f3900"
+NUMBERS, ID, FILLED, JOINED, CUT = "FUN_006f2da0", "FUN_006fcc20", "FUN_006fead0", "LS_00716f50", \
+    "LSClass_00751158::LS_00718370"
+READ, BY_PATH, BY_ID = "Class_0073cf04::FUN_006d0520", "FUN_006cf060", "FUN_006cf5b0"
 KINDS = {"coded": {BYTES: "coded", WIDE: "coded"}, "said": {SAID: "turnthread"},
-         "files": {FILES: "installcheck"}, "crash": {SYMBOLS: "crash", LINE: "crash"}}
+         "files": {FILES: "installcheck"}, "crash": {SYMBOLS: "crash", LINE: "crash"},
+         "texts": {NUMBERS: "console", ID: "index", FILLED: "widestrings", JOINED: "widestrings", CUT: "collection"},
+         "script": {READ: "scriptload", BY_PATH: "scriptload", BY_ID: "scriptload"}}
 # Lost Souls' addresses
 EMPTY_WIDE = 0x77ADE0
 STATE, OWN, MACHINES, PLAYERS = 0xA61A38, 0xA61A3C, 0xA61A14, 0x788BE0
@@ -42,6 +50,10 @@ TIME, LOCALTIME, ASCTIME = 0x7386BE, 0x73855E, 0x73879A
 LAST_ID = 0x776344                      # the id that the last file has
 REPORT, CONTROL, DATA_DIRECTORY = 0x77596C, 0xA89EDC, 0x77ADB8
 LAST_FILE, LONG_NAMES, SYMBOL_COUNT, SYMBOL_TABLE = 0xA89F18, 0xA89EF8, 0xA89EFC, 0xA89F00
+ASKED, BY_KEY = 0x776324, 0x705A70                       # a text by its key, from the language table
+STREAM_OPENED, STREAM_ENDED, STREAM_READ = 0x70D220, 0x70D3A0, 0x70C020
+IMAGE_MADE = 0x6E5960
+SCRIPTS, NATIVES = 0xA89CE8, 0xA89D08
 
 
 class Ended(Exception):
@@ -59,7 +71,11 @@ class Machine(indexcheck.Machine):
         self.seed = seed
         self.trace: list[object] = []
         self.set(EMPTY_WIDE, self.given(100000, 0, 0, 0))
-        hooks = {"files": {EXIT: 0, SIZE_OF: 4, FIND: 8}, "crash": {TIME: 0, LOCALTIME: 0, ASCTIME: 0}}.get(kind, {})
+        hooks = {"files": {EXIT: 0, SIZE_OF: 4, FIND: 8}, "crash": {TIME: 0, LOCALTIME: 0, ASCTIME: 0},
+                 "texts": {BY_KEY: 8},
+                 "script": {FIND: 8, STREAM_OPENED: 8, STREAM_ENDED: 0, STREAM_READ: 8}}.get(kind, {})
+        self.words = ""
+        self.image, self.at = b"", 0
         self.pops = hooks
         for at in hooks:
             self.uc.hook_add(unicorn.UC_HOOK_CODE, self._answer, begin=at, end=at)
@@ -107,6 +123,22 @@ class Machine(indexcheck.Machine):
                     self._return(b, 8)
                 else:
                     self._return(0, 8)
+            elif at == BY_KEY:
+                self._return(self.words_put(a), 8)
+            elif at == STREAM_OPENED:
+                name = bytes(uc.mem_read(a, 16))
+                self.trace.append(("opened", name, b))
+                this = uc.reg_read(self.x.UC_X86_REG_ECX)
+                self.set(this + 4, 1, 0 if self.of("opened", name).random() < 0.9 else 8)
+                self.at = 0
+                self._return(this, 8)
+            elif at == STREAM_ENDED:
+                self.trace.append("closed")
+                self._return(0, 0)
+            elif at == STREAM_READ:
+                self.uc.mem_write(a, self.image[self.at:self.at + b].ljust(b, b"\0"))
+                self.at += b
+                self._return(uc.reg_read(self.x.UC_X86_REG_ECX), 8)
             elif at == ASCTIME:
                 when = struct.unpack("<9i", uc.mem_read(a, 36))
                 self.trace.append(("time", when[:7], when[8]))
@@ -296,6 +328,91 @@ class Machine(indexcheck.Machine):
         self.call(SYMBOLS, 0, r.randrange(120))
         return self.text(LAST_FILE)
 
+    def words_put(self, out: int) -> int:
+        self.set(out, self.dword(self.held(self.words, True)))
+        return 1
+
+    def unwound(self, name: str, *args: int) -> None:
+        """A call that leaves its arguments (__cdecl)."""
+        try:
+            self.call(name, 0, *args)
+        except Stuck as e:
+            if "the stack isn't as it was" not in str(e):
+                raise
+
+    def texts(self, r: random.Random) -> object:
+        name = r.choice((NUMBERS, ID, FILLED, FILLED, JOINED, CUT))
+
+        def wide(letters: str, most: int) -> str:
+            return "".join(r.choice(letters) for _ in range(r.randrange(most)))
+
+        def given(text: str) -> int:
+            return self.give(text.encode("utf-16-le") + b"\0")
+        if name == NUMBERS:
+            numbers = self.given(*([7] * 6))
+            text = self.give(wide("0123,,,, \tx-", 16).encode())
+            return self.call(name, 0, text, r.randrange(6), numbers) - text, bytes(self.uc.mem_read(numbers, 24))
+        if name == ID:
+            line = "-".join("".join(r.choice("0123456789abcdefABCDEF") for _ in range(n)) for n in (8, 4, 4, 4, 12))
+            if r.random() < 0.4:
+                line = line[:r.randrange(36)] + r.choice(("", "g", "-", " "))
+            out = self.given(0, 0, 0, 0)
+            self.call(name, 0, out, self.give(line.encode()))
+            return bytes(self.uc.mem_read(out, 16)), len(self.live)
+        out = self.given(0)
+        if name == FILLED:
+            self.set(ASKED, BY_KEY)
+            self.words = wide("<<%%%0123>>ab", 40) + r.choice(("", "<%0>", "<%1>a", "<%2>"))
+            self.unwound(name, out, self.give(b"key"), *(given(wide("xyz<", 9)) for _ in range(r.randrange(4))), 0)
+            return self.made(out, 2), len(self.live)
+        if name == JOINED:
+            self.call(name, 0, out, given(wide("abc", 30)), self.held(wide("xyz", 30), True))
+            return self.made(out, 2), len(self.live)
+        array = self.given(0x751158, 0, 0, 0, 0)
+        got = []
+        for _ in range(3):
+            got.append(self.call(name, array, r.randrange(1 + self.dword(array + 8)), given(wide("ab;;", 20)), ord(";")))
+        n, held = self.dword(array + 8), self.dword(array + 4)
+        return got, n, self.dword(array + 12), [self.made(held + 4 * i, 2) for i in range(n)], len(self.live)
+
+    def script(self, r: random.Random) -> object:
+        """An image made up: a data block, the strings' relocations, the
+        natives' calls, the states, the handlers, the events, the code."""
+        def block(values: list[int], width: int = 1) -> bytes:
+            return struct.pack(f"<I{len(values)}I", len(values) // width, *values)
+        code = r.randrange(40, 90)
+        data = r.randrange(50)
+        self.image = struct.pack("<III", r.choice((0x4F4345,) * 9 + (1,)), r.choice((2,) * 9 + (1,)), r.randrange(99)) \
+            + struct.pack("<I", data) + r.randbytes(data) \
+            + block([4 * i for i in range(r.randrange(4))]) \
+            + block([v for i in range(r.randrange(4)) for v in (16 + 4 * i, r.randrange(4))], 2) \
+            + block([r.randrange(code) for _ in range(r.randrange(4))]) \
+            + block([v for _ in range(r.randrange(5)) for v in (r.choice((0, r.randrange(1, code))), 4, 0, 0, 0)], 5) \
+            + block([r.choice((0, r.randrange(1, code))) for _ in range(r.randrange(5))]) \
+            + struct.pack("<I", code) + r.randbytes(code)
+        self.set(NATIVES + 4, self.given(0x401000, 0x402000, 0x403000, 0x404000), 4, 4)
+        name = r.choice((READ, BY_PATH, BY_ID, BY_ID))
+        if name == READ:
+            this = self.alloc(0xC4)
+            self.uc.mem_write(this, bytes(0xC4))
+            self.entry["made"] = IMAGE_MADE
+            self.call("made", this)
+            got = [self.call(name, this, 0)]
+            return got, self.seen(this, 0xC4), len(self.live)
+        self.set(SCRIPTS, 0x75A974, 0, 17, 0, 0, 0, 10)
+        got = []
+        for _ in range(4):
+            which = r.randrange(2)
+            got.append(self.call(name, 0, self.give(b"file%d" % which) if name == BY_PATH
+                                 else self.give(bytes([which]) * 16)))
+        return got, [self.seen(at, 0x19C) for at in sorted({v for v in got if v})], len(self.live)
+
+    def seen(self, at: int, size: int) -> object:
+        """An object, and what it has in memory of its own."""
+        held = bytes(self.uc.mem_read(at, size))
+        return held, [bytes(self.uc.mem_read(v, self.live[v])) for v in struct.unpack(f"<{size // 4}I", held)
+                      if v in self.live]
+
     def call_line(self, r: random.Random) -> None:
         """The report's line, of its caller's arguments (__cdecl), no longer
         than there's room for: a longer one isn't ended, in the original."""
@@ -307,7 +424,8 @@ class Machine(indexcheck.Machine):
                 raise
 
 
-ONE = {"coded": Machine.coded, "said": Machine.said, "files": Machine.files_there, "crash": Machine.crash}
+ONE = {"coded": Machine.coded, "said": Machine.said, "files": Machine.files_there, "crash": Machine.crash,
+       "texts": Machine.texts, "script": Machine.script}
 
 
 def main() -> int:

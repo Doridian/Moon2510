@@ -4,21 +4,47 @@
 00409a90	WinMain	start-check	called once; a skirmish of 400 ticks the same as without it, the menu shown, left by Exit
 0040a8d0	CreateMainWindow	start-check	called once; a skirmish of 400 ticks the same as without it, the menu shown, left by Exit
 0040ab60	FUN_0040a980	start-check	called once; a skirmish of 400 ticks the same as without it, the menu shown, left by Exit
-006aee30	FUN_00697fd0	queue-check	40 games, 50 of 53 blocks
+006aec40	FUN_00697de0	queue-check	7 of 23 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006aee30	FUN_00697fd0	queue-check	50 of 53 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006af190	FUN_00698330	queue-check	9 of 11 blocks, 300 games of 2 to 4 machines the same; no real network game played
 006af430	FUN_006985e0	hand-check	said: 200 of 200 runs the same, 54 of 62 blocks
 006af720	FUN_00698820	hand-check	coded: 200 of 200 texts the same, 147 of 175 blocks
 006b0230	LS_006b0230	hand-check	coded: 200 of 200 texts the same, 143 of 172 blocks
+006b0f80	FUN_00699610	queue-check	25 of 29 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b11f0	FUN_00699880	queue-check	13 of 13 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b12e0	FUN_00699970	queue-check	10 of 10 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b1390	FUN_00699a20	queue-check	18 of 18 blocks, 300 games of 2 to 4 machines the same; no real network game played
 006b14e0	FUN_00699b70	queue-check	69 of 129 blocks, 300 games of 2 to 4 machines the same; no real network game played
 006b1bf0	FUN_0069a0d0	queue-check	102 of 122 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b23e0	FUN_0069a900	queue-check	121 of 129 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b2af0	FUN_0069b030	queue-check	27 of 27 blocks, 300 games of 2 to 4 machines the same; no real network game played
 006b2d30	FUN_0069b280	queue-check	28 of 30 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b2f00	FUN_0069b450	queue-check	32 of 34 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b30e0	FUN_0069b640	queue-check	77 of 145 blocks, 300 games of 2 to 4 machines the same; no real network game played
 006b38c0	FUN_0069be20	queue-check	109 of 143 blocks, 300 games of 2 to 4 machines the same; no real network game played
 006b4290	FUN_0069c8b0	queue-check	124 of 133 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b4980	FUN_0069cff0	queue-check	43 of 48 blocks, 300 games of 2 to 4 machines the same; no real network game played
 006b4c90	FUN_0069d320	queue-check	44 of 50 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b4f10	FUN_0069d590	queue-check	41 of 44 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b5160	FUN_0069d7e0	queue-check	75 of 82 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b5600	FUN_0069dca0	queue-check	73 of 87 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b5b50	FUN_0069e210	queue-check	81 of 87 blocks, 300 games of 2 to 4 machines the same; no real network game played
 006b6120	FUN_0069e7f0	queue-check	43 of 50 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b6510	FUN_0069ec00	queue-check	8 of 11 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b6610	FUN_0069ed10	queue-check	6 of 7 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006b66d0	FUN_0069edd0	queue-check	4 of 5 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006e55f0	FUN_006cf060	hand-check	39 of 52 blocks, 300 runs of the group the same
+006e5b20	FUN_006cf5b0	hand-check	29 of 38 blocks, 300 runs of the group the same
+006e6a20	Class_0073cf04::FUN_006d0520	hand-check	26 of 50 blocks, 300 runs of the group the same
 006e8190	ScriptNatives_RegisterAll	register-check	the same 5,144 calls and 20 writes in order; played in five games
+0070a780	FUN_006f2da0	hand-check	22 of 22 blocks, 300 runs of the group the same
 0070b030	FUN_006f3730	hand-check	crash: 200 of 200 runs the same, all 32 blocks
 0070b260	FUN_006f3900	hand-check	crash: 200 of 200 runs the same, 14 of 15 blocks
 0070e3d0	Type_006f6940::FUN_006f6940	index-check	116 of 149 blocks, the same index; played in five games
 0070ff60	Type_006f6940::FUN_006f8570	index-check	682 of 855 blocks, the same index; played in five games
 00713b80	Type_006f6940::FUN_006fc3d0	index-check	102 of 115 blocks, the same index; no game calls it
+00714320	FUN_006fcc20	hand-check	6 of 6 blocks, 300 runs of the group the same
+00716520	FUN_006fead0	hand-check	80 of 112 blocks, 300 runs of the group the same
+00716f50	LS_00716f50	hand-check	8 of 11 blocks, 300 runs of the group the same
+00718370	LSClass_00751158::LS_00718370	hand-check	25 of 31 blocks, 300 runs of the group the same
 00718a60	Type_00700870::FUN_00700870	hand-check	files: 200 of 200 runs the same, 40 of 46 blocks
