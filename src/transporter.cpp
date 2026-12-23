@@ -216,14 +216,14 @@ void LSClass_00754f10::LS_00550700(Class_0073a940 *level)
     }
 }
 
-int LSClass_00754f10::LS_005507b0(int a)
+void LSClass_00754f10::LS_005507b0(int a)
 {
     if (field_198->carried() && (a == 0 || a == 2) && field_198->carried()->FUN_00477690()) {
         LSClass_007549f8 *mount = field_198;
         Class_00732688 *unit = mount->carried();
         unit->FUN_00477690()->FUN_004cb810(mount->carried(), a ? 3 : 0);
     }
-    return FUN_004a6000(a);
+    FUN_004a6000(a);
 }
 
 void LSClass_00754f10::LS_00550850()

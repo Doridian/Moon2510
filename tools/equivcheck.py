@@ -55,6 +55,12 @@ RUN = ("_ftol", "_alldiv", "_allmul", "_allshl", "_allshr", "_aullshr", "_aulldi
        "strncmp", "memcpy", "memmove", "memcmp", "strcpy", "strcat", "_chkstk", "_alloca_probe",
        "toupper", "tolower", "wcschr", "wcscmp", "wcslen", "wcsncpy")
 
+# callees whose argument is only an answer's place, whatever is there before:
+# read in the code, since no run reaches all of it
+ANSWERS = {"FUN_006f7a70": 0}   # both its ways to the end make the string there first
+# and those that take their second for the size of what the first points at: a stream's write and read
+SIZED = ("FUN_006f4990", "FUN_006f4590")
+
 
 class CantRun(Exception):
     pass
@@ -354,6 +360,9 @@ class Original:
             except (CantRun, Limit):
                 got.clear()
                 got[None] = Through(known=False)
+            for name, answer in ANSWERS.items():
+                if target == game.named(name) and answer in got:
+                    got[answer].full = True
         return got.get(arg) or got.get(None) or Through()
 
     @functools.cache
@@ -410,6 +419,8 @@ class Original:
         """Whether target takes its next argument for the size of what this one points at."""
         if arg < 0 or not self.text[0] <= target < self.text[1]:
             return False
+        if arg == 0 and any(target == game.named(name) for name in SIZED):
+            return True
         t = self.through(target, arg)
         return t.within >= 1 and t.empty >= 3
 
@@ -527,6 +538,15 @@ class Original:
         got[None] = Through()       # the arguments no run read
         for arg in unfollowed:
             got.setdefault(arg, Through()).known = False
+        # a copy of a made-up length that ran from another object into the argument's
+        to: dict[tuple[int, int], set[int]] = {}
+        for i, what in does.items():
+            for w3 in what - {None}:
+                assert w3 is not None
+                to.setdefault(w3[:2], set()).add(i)
+        for (arg2, off), by in to.items():
+            if all(i in flow.ins and flow.ins[i].name.startswith("rep") and None in does[i] for i in by):
+                got[arg2].writes.discard(off)
         for arg, through in got.items():
             through.full &= reached >= set(flow.leaders)
             for off in through.writes:
