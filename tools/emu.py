@@ -94,6 +94,8 @@ class Hints:
     unread: dict[int | str, set[tuple[int | None, int]]] = field(default_factory=dict)
     run: set[int] = field(default_factory=set)      # callees to run themselves
     times: int = 0      # so many times the blocks, reads and cells a run may have at most
+    # callees (addresses, or a virtual one's path) that return where they were told to write to ("hidden")
+    returns: dict[int | str, str] = field(default_factory=dict)
 
 
 class Layout:
