@@ -104,15 +104,12 @@
 004088b0	FUN_004088b0	equiv	registers and order; equivcheck: agrees, 100%, match 94%
 00408990	FUN_00408990	equiv	the same work in other instructions (only there: ref <DAT_0075ec18>; ref <DAT_0075ec24>; ref <DAT_0075ec34>; only ours: add 0xc; ref <const> x3); equivcheck: agrees, 97%, match 60%
 00408c70	FUN_00408c70	match
-<<<<<<< HEAD
 00408ca0	FUN_00408ca0	equiv	the same work in other instructions (only there: mov 0x1; only ours: cmp 0xd2; mov 0x0; or 0xffffffff; ref <DAT_0075eae4> and more); equivcheck: agrees, but, 90%, match 74%
+00409090	Class_0073b8b0::FUN_00409090	match
 004090d0	FUN_004090d0	equiv	registers and order; equivcheck: agrees, 100%, match 88%
 00409190	FUN_00409190	equiv	registers and order; equivcheck: agrees, 100%, match 96%
 00409260	FUN_00409260	equiv	registers and order; equivcheck: agrees, 100%, match 97%
 00409330	FUN_00409330	equiv	the same work in other instructions (only there: none; only ours: mov 0x0); equivcheck: agrees, 95%, match 75%
-=======
-00409090	Class_0073b8b0::FUN_00409090	match
->>>>>>> wr5
 00409530	Class_0072b6a0::FUN_00409530	match
 0040a520	Class_0072b6c4::FUN_0040a520	match
 0040a570	FUN_0040a570	match
@@ -3848,6 +3845,7 @@
 00524aa0	Class_00730980::FUN_00524aa0	match
 00524b20	FUN_00524b20	match
 00524b50	Class_00734e4c::FUN_00524b50	match
+00524c00	Class_00731084::FUN_00524c00	match
 00524c30	Class_00733ec0::FUN_00524c30	match
 00524c80	Class_00733d90::FUN_00524c80	match
 00524cf0	Class_00733eb0::FUN_00524cf0	match
@@ -4282,6 +4280,8 @@
 00539510	Type_005381f0::FUN_00539510	equiv	0x475550's arguments and the release's vtable are loaded through other registers; the same loads and calls in the same order. run beside the original in an emulator, the same results
 00539600	Type_005381f0::FUN_00539600	equiv	the release's vtable is loaded through EDX and EAX instead of EAX and EDX. run beside the original in an emulator, the same results
 005396c0	Type_005381f0::FUN_005396c0	equiv	the answer of an ordinary command, written in three blocks of the original's, is one block here where VC6 merges them, and the list's walk keeps its values in other registers. run beside the original in an emulator, the same results
+00539a20	Type_005381f0::FUN_00539a20	equiv	the same work in other instructions; the check, 70% of the blocks reached, differs only in the tiles handed on by value to 0x411ea0 and 0x440820, which FUN_0042cb30 copies: the check does not run it; match 15%
+0053ae20	Type_005381f0::FUN_0053ae20	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 100% of the blocks reached; match 76%
 0053b390	Type_005381f0::FUN_0053b390	match
 0053b500	Type_005381f0::FUN_0053b500	match
 0053b9a0	Type_005381f0::FUN_0053b9a0	match
@@ -4293,6 +4293,8 @@
 0053c190	Type_005381f0::FUN_0053c190	equiv	the element's address is the array's plus the offset instead of the offset plus the array's, and one more stack slot is used. run beside the original in an emulator, the same results
 0053c300	Type_005381f0::FUN_0053c300	equiv	the element's address is the array's plus the offset instead of the offset plus the array's, and in the second loop the mask is anded with the tile's word instead of the word with the mask. run beside the original in an emulator, the same results
 0053c430	Type_005381f0::FUN_0053c430	equiv	the test of a tile is laid out in other blocks and registers, and the rows' addresses are computed each time instead of kept; the same tests with the same outcome. run beside the original in an emulator, the same results
+0053c770	Type_005381f0::FUN_0053c770	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 100% of the blocks reached; match 26%
+0053ca20	Type_005381f0::FUN_0053ca20	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 93% of the blocks reached; match 49%
 0053d0b0	Type_005381f0::FUN_0053d0b0	match
 0053d140	Type_005381f0::FUN_0053d140	match
 0053d270	Type_005381f0::FUN_0053d270	equiv	the loops over the orders' marks keep the offset, the count and the inner count in other registers and stack slots; the same calls in the same order. run beside the original in an emulator, the same results
@@ -4306,14 +4308,19 @@
 0053dab0	Type_005381f0::FUN_0053dab0	equiv	the tiles' words are pushed without their upper halves cleared, which 0x480ce0 shifts by 8 and cuts to 16 bits before any use, and the camera's record is computed in other registers. run beside the original in an emulator: those halves are the only difference
 0053dc90	Type_005381f0::FUN_0053dc90	equiv	the marking after the two branches is there twice where the original's branches share it from 0x53e5b0's call on; the same tests and calls in the same order. run beside the original in an emulator, the same results
 0053dd60	Type_005381f0::FUN_0053dd60	match
+0053de20	Type_005381f0::FUN_0053de20	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part, 82% of the blocks reached; match 37%
 0053e2b0	Type_005381f0::FUN_0053e2b0	match
 0053e350	Type_005381f0::FUN_0053e350	equiv	the edges, the distance and the bounds are kept in other registers and slots, and one jump over the first load is missing. run beside the original in an emulator, the same results
 0053e480	Type_005381f0::FUN_0053e480	match
 0053e5b0	Type_005381f0::FUN_0053e5b0	equiv	the mark, the cells' numbers and the tile's address are kept in other registers and slots. run beside the original in an emulator, the same results
 0053e6f0	Type_005381f0::FUN_0053e6f0	equiv	the loops over the orders' marks keep the offset, the count and the inner count in other registers and stack slots; the same calls in the same order. run beside the original in an emulator, the same results
 0053e7d0	Type_005381f0::FUN_0053e7d0	match
+0053ea40	Type_005381f0::FUN_0053ea40	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part, 85% of the blocks reached; match 15%
 0053f090	Class_00736768::FUN_0053f090	match
+0053f0b0	Type_005381f0::FUN_0053f0b0	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part, 75% of the blocks reached; match 11%
+0053f420	FUN_0053f420	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 100% of the blocks reached; match 75%
 0053f480	Type_005381f0::FUN_0053f480	equiv	0x475550's arguments and the four bytes copied go through other registers, and the player's bits are loaded in another order. run beside the original in an emulator, the same results
+0053f690	Type_005381f0::FUN_0053f690	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part, 79% of the blocks reached; match 7%
 0053ff70	Class_0072cd10::FUN_0053ff70	match
 00540ac0	Type_005381f0::FUN_00540ac0	equiv	the local mark's fields are cleared in another order and its parts let go of through other registers; the calls are the same in the same order. run beside the original in an emulator, the same results, but a third of the blocks (its parts' last references) not reached
 005429d0	Type_005381f0::FUN_005429d0	match
