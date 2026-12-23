@@ -59,7 +59,9 @@ int Class_0073c8d0::FUN_00666320(Class_0073c8c0 *out, const RECT *rect, const RE
     if (height > 1)
         bottom += (height - part.bottom + part.top) / (height - 1);
     shown[3] = (bottom + DAT_009dd0f8 * 32.0f)
-        / texture->field_1c.field_4[texture->FUN_00569a10(number)].field_10;
+        / texture->field_1c.field_4[texture->image((unsigned)number >> 24 & 0xf,
+                                                   (unsigned)number >> 12 & texture->field_10,
+                                                   texture->field_c & number)].field_10;
     Class_0073c8ac *made = new_rectangle(rect);
     if (!made)
         return 0;
@@ -74,7 +76,7 @@ int Class_0073c8d0::FUN_00666320(Class_0073c8c0 *out, const RECT *rect, const RE
 // of the window's slot 13, all ones for none
 int Class_0073c8d0::FUN_006643a0(Class_0073c8bc *made, const Class_0073c8bc *of)
 {
-    RECT place = FUN_006676d0();
+    const RECT &place = FUN_006676d0();
     RECT at;
     at.left = at.top = at.right = at.bottom = 0;
     unsigned chosen = FUN_0049bd90_s13();

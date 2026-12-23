@@ -180,7 +180,7 @@ int LSClass_0075a3c8::LS_0067c7d0(int width, int wrapped)
             add_number(line->field_4[line->field_8 - 1], above.field_4[above.field_8 - 1]);
             LineCharacters &cut = line[-1].field_4[line[-1].field_8 - 1];
             remove_number(cut, cut.field_8 - 1);
-            LineCharacters &word = line->field_4[line->field_8 - 1];
+            LineCharacters &word = line->field_4[0];
             RECT &moved = place(word.field_4[word.field_8 - 1]);
             OffsetRect(&moved, field_10 - moved.left, 0);
         }
@@ -787,13 +787,13 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                     }
                 } else if (read == 4 || read == 5) {
                     if (read == 5) {
-                        RECT inside = FUN_006676d0();
+                        const RECT &inside = FUN_006676d0();
                         second = (inside.right - inside.left) * (second % 100) / 100;
                         kind = next;
                     }
                     number--;
                     if (number <= tabs->field_8 && second >= 0) {
-                        RECT inside = FUN_006676d0();
+                        const RECT &inside = FUN_006676d0();
                         if (second <= inside.right - inside.left) {
                             if (number < tabs->field_8) {
                                 tabs->field_4[number].field_0 = second;
@@ -931,7 +931,7 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                 if (i < tabs->field_8 - 1)
                     next = tabs->field_4[i + 1];
                 else {
-                    RECT inside = FUN_006676d0();
+                    const RECT &inside = FUN_006676d0();
                     next.field_0 = inside.right - inside.left;
                     next.field_4 = 'l';
                 }
@@ -946,7 +946,7 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                 if (i < tabs->field_8 - 1)
                     next = tabs->field_4[i + 1];
                 else {
-                    RECT inside = FUN_006676d0();
+                    const RECT &inside = FUN_006676d0();
                     next.field_0 = inside.right - inside.left;
                     next.field_4 = 'l';
                 }
@@ -984,7 +984,7 @@ int Class_0073c8d0::LS_006745b0(Class_0073c8bc *made, const Class_0073c8bc *of)
     int state = FUN_0049bd90_s10();
     int across = flags >> 12 & 0x3ff;   // how far it's scrolled
     int down = flags >> 22;
-    RECT place = FUN_006676d0();
+    RECT &place = FUN_006676d0();
     Type_0065de70 *font = field_1c->called_font_first((WORD)state);
     static LocalLines lines;
     static LSClass_0075a3dc tabs;
