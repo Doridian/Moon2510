@@ -355,13 +355,16 @@ different game (docs/PLATFORM.md, "Numbers").
 
 - The 32-bit build uses the x87 (`-mno-sse`), with the control word set to
   0x027f in each thread: Linux starts at 64 bits. It's the reference.
-- The x86-64 build uses SSE so far, and the skirmish's ticks are the
-  original's all the same. That's one game, not a proof.
-- For x86-64, gcc can do the same (`-mfpmath=387`; tried on one file, it
-  compiles to x87 code). clang can't, and other processors don't have it.
-  The lasting way is `double` intermediates in the source of what a tick
-  reaches, checked by the replay hashes. Start with gcc's x87 and move file
-  by file.
+- The x86-64 build by gcc uses the x87 too, for `src/`:
+  `-mfpmath=387 -fexcess-precision=standard`. The first alone isn't enough: a
+  `float` expression made a whole number went through a `float` in memory, for
+  SSE's conversion. With SSE the skirmish, the saved game and the tutorial were
+  the original's all the same, and the campaign's mission wasn't: a point on a
+  vehicle, `(int)(sine * a + cosine * b)`, came out a hair under a whole number
+  on the x87 and on it in `float`s (`FUN_005f0030`).
+- clang can't do that, and other processors have no x87. The lasting way is
+  `double` intermediates in the source of what a tick reaches, checked by the
+  replay hashes, file by file.
 - `sin`, `cos`, `atan2` and the others: VC6's are the FPU's instructions. The
   32-bit reference uses those, and x86-64 can too.
 

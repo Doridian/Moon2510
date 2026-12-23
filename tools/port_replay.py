@@ -124,9 +124,10 @@ class Native:
         # In one go, as run.py: the game rounds each. But the program reads how
         # far the pointer has gone, which the screen's edge stops
         x, y = int(dx), int(dy)
-        steps = 1 if max(abs(x), abs(y)) <= 380 else 10
-        for _ in range(steps):
-            self.tool("mousemove_relative", "--", str(max(-380, min(380, x))), str(max(-380, min(380, y))))
+        while x or y:
+            by_x, by_y = max(-380, min(380, x)), max(-380, min(380, y))
+            self.tool("mousemove_relative", "--", str(by_x), str(by_y))
+            x, y = x - by_x, y - by_y
             time.sleep(0.03)
 
     def click(self, *args: str) -> None:

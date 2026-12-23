@@ -678,7 +678,8 @@ class Linker:
             target = self.target(word, entries) if self.original.base + 0x1000 <= word < self.original.end else None
             if target is None:
                 self.note("addresses that start as a number", f"{e.symbol}+{p.at32:#x} {word:08x}")
-            addresses.append((e.symbol, p.at64, target or f"{word:#x}"))
+            # -1 is a handle that's none (INVALID_HANDLE_VALUE), at any width
+            addresses.append((e.symbol, p.at64, target or str(word - (word >> 31 << 32))))
 
     def find_starts(self) -> None:
         at_exit = self.original.place("FUN_0071e4c5")
