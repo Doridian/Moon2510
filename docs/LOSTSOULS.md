@@ -446,7 +446,7 @@ run beside the first game.
 ```
 MOON_GAME=lostsouls make hook                       # build/lostsouls/hook/, the hook DLL
 MOON_GAME=lostsouls tools/run.py start --hook       # shot, key, move, click, stop as ever
-MOON_GAME=lostsouls make replay-check               # nine games, each played twice, tick for tick
+MOON_GAME=lostsouls make replay-check               # eleven games, each played twice, tick for tick
 MOON_GAME=lostsouls tools/replay.py check --window  # the same, drawn by the graphics card
 ```
 
@@ -529,7 +529,7 @@ A listed function of ours calls the probe that its original has on a call
 and the other way round, and each its own as a control: all agree for `save` and
 `savelc`, but for one random generator that no save holds.
 
-### The nine games
+### The eleven games
 
 `skirmish`, `lc`, `tutorial`, `save` and `savelc`, with orders in
 `config/lostsouls/replay/`. The skirmish is on the menu's first map with its
@@ -561,6 +561,17 @@ Four more are played by input, frame by frame (docs/HOOK.md, "Input"):
 - `battle2`: what `battle` leaves out: the transporters that carry a vehicle, a
   builder's bridge, artefacts, artillery, earthquakes, capture, and a save
   loaded again.
+- `battle3`: supply depots and the vehicles that bring ammunition, a mine and a
+  harvester, minelayers' areas, lines and points, repairers' modes, a tunnel's
+  entrance and a tunnel dug below it, a pair of teleports, and a save loaded
+  while that goes on. The console's `camera` brings the view back to the
+  surface; Tab goes below. An area is two clicks, not a drag. An entrance the
+  console makes has nothing below it: a builder's has. A supplier works for a
+  depot once it's selected and the depot clicked.
+- `mission`: a mission of the Lunar Corporation's campaign played to its end.
+  `mission.tsv` sends the player there, the console's cheats take the enemy's
+  base away, the script sees its goals reached, and the button that ends it
+  shows the statistics. The next is chosen on the globe, saved and loaded.
 
 `battle` (5,000 ticks) and `battle2` (3,900) agree with the original's in every
 tick with 7,687 functions ours. The nine games call 4,180 of the 7,687
