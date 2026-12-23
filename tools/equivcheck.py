@@ -68,6 +68,16 @@ SIZED = (("FUN_006f4990", 0), ("FUN_006f4590", 0))
 COUNTED = (("FUN_004aa490", 1, 0),)
 
 
+# what Windows fills in, all of it: an import's argument and the bytes there. Of the second kind it reads what's
+# there first
+FILLS = {"FileTimeToLocalFileTime": {1: 8}, "FileTimeToSystemTime": {1: 16}, "FindFirstFileA": {1: 320},
+         "FindNextFileA": {1: 320}, "GetFileTime": {1: 8, 2: 8, 3: 8}, "GetLocalTime": {0: 16}, "GetStartupInfoA": {0: 68},
+         "GetSystemTime": {0: 16}, "GetTextMetricsA": {1: 56}, "GetTimeZoneInformation": {0: 172}, "PeekMessageA": {0: 28},
+         "QueryPerformanceCounter": {0: 8}, "QueryPerformanceFrequency": {0: 8}, "ReadFile": {3: 4}, "WriteFile": {3: 4},
+         "SystemTimeToFileTime": {1: 8}, "SystemTimeToTzSpecificLocalTime": {2: 16}}
+CHANGES = {"AdjustWindowRect": {0: 16}, "ClientToScreen": {1: 8}, "OffsetRect": {0: 16}}
+
+
 class CantRun(Exception):
     pass
 
@@ -486,6 +496,8 @@ class Original:
 
     def writes(self, target: int, arg: int) -> dict[int, bool]:
         """{offset it writes: whether it always does}"""
+        if name := self.image.stub_names.get(target):
+            return dict.fromkeys(range(0, {**FILLS, **CHANGES}.get(name, {}).get(arg, 0), 4), True)
         if not self.text[0] <= target < self.text[1]:
             return {}
         t = self.through(target, arg)
@@ -1415,6 +1427,10 @@ class Case(Runner):
         self.layout.outputs = {self._named(c): v for c, v in hints.outputs.items()}
         self.layout.unread = {self._named(c): v for c, v in hints.unread.items()}
         self.layout.stub_names = self.orig.image.stub_names
+        for stub, name in self.layout.stub_names.items():
+            if name in FILLS:
+                self.layout.unread.setdefault(stub, set()).update((arg, off) for arg, size in FILLS[name].items()
+                                                                  for off in range(0, size, 4))
         self.orig.image.hinted = {int(m.group(1), 16) & ~3 for h in self.layout.hints
                                   if (m := re.fullmatch(r"\\\[([0-9a-f]{8})\\\]", h.path.pattern))}
         x, y = x86dead.Dead(f1), x86dead.Dead(f2)

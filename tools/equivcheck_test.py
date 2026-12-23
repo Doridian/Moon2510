@@ -441,6 +441,25 @@ def import_leaves(value: int) -> str:
         equivcheck.load_hints = real
 
 
+def filled(listed: bool) -> str:
+    """The verdict on the second dword of what LoadStringA fills in, 8 bytes
+    at its third argument, if it's listed: before it, the original has 1
+    there, ours 2."""
+    # int s[2]; s[1] = n; LoadStringA(0, 0, s, 4); return s[1]
+    def code(n: int) -> list[bytes | int]:
+        return [FRAME + b"\x83\xEC\x08\xC7\x45\xFC" + d(n) + b"\x8D\x45\xF8\x6A\x04\x50\x6A\0\x6A\0\xFF\x15" + d(LOADS)
+                + b"\x8B\x45\xFC" + UNFRAME]
+    with mock.patch.object(equivcheck, "FILLS", {"LoadStringA": {2: 8}} if listed else {}):
+        return verdict(code(1), code(2))[0]
+
+
+def set_to(value: int) -> int:
+    """What an input that sets a field to a value has there."""
+    layout = emu.Layout()
+    key = (emu.CELL, emu.HEAP[0], 0)
+    return emu.World(layout, MadeUp(RET).image, Input(1, set={key: value})).value(key, (9, 0))
+
+
 def at_least(jump: bytes) -> str:
     """The verdict on int f(int x) { if (x < 5) x = 5; g(&x); h(&x); }, ours
     storing where they're equal too, or not."""
@@ -642,6 +661,8 @@ def main() -> int:
              leftover([(METHODS, 6)]) == "agrees, but; disagrees"),
             ("a function's call to itself", (recursive(7), recursive(8)) == ("agrees", "disagrees")),
             ("what an import leaves, by its name", (import_leaves(7), import_leaves(8)) == ("disagrees", "agrees")),
+            ("all of a structure that Windows fills in", (filled(True), filled(False)) == ("agrees", "disagrees")),
+            ("no number that's read is a place in the frame", (set_to(0x2F3BFFD7), set_to(0x1234)) == (0xBFFD7, 0x1234)),
             ("what atexit gets is paired by the statics it clears",
              (exits(False), exits(True)) == ({(4, 0): TEXT + 0x810, (5, 0): TEXT + 0x800}, {})),
             ("unless the callee writes there: its slot may be used again", reused(SOMETIMES).startswith("agrees")),

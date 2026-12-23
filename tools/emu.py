@@ -277,6 +277,8 @@ class World:
             v = self.inp.set.get(key)
             if v in self.layout.moved:
                 v = self.layout.moved[v]
+            elif v is not None and STACK[0] <= v < STACK[1]:
+                v &= 0xFFFFF            # only the function itself makes a pointer into its frame
             elif v is None:
                 v = self.fresh(key, path)
                 if self.layout.hints:
