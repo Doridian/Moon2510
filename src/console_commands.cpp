@@ -333,6 +333,7 @@ extern "C" void FUN_004027d0()
     DAT_009db8c4 = 0;
     DAT_009d08b8 = 0;
     DAT_00a30898 = 0;
+    LS_00607c80(0);
 }
 
 extern "C" int __stdcall FUN_00478740(const char *text);
