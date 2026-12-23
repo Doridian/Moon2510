@@ -4,6 +4,7 @@
 #include <math.h>
 #include "mesh.h"
 #include "renderer.h"
+#include "scene.h"
 #include "terrain.h"
 #include "unit.h"
 #include "view.h"
@@ -59,24 +60,6 @@ static __forceinline void move(float x, float y, float z)
     DAT_009dccd0.field_0[3][0] = TO_MAP(0, x, y, z);
     DAT_009dccd0.field_0[3][1] = TO_MAP(1, x, y, z);
     DAT_009dccd0.field_0[3][2] = TO_MAP(2, x, y, z);
-}
-
-// A rotation from three angles' sines and cosines: how far it's tilted,
-// where it faces, and how far it's rolled. down and along are -(tilt_sine *
-// cosine) and tilt_sine * sine, rounded or not as the caller has them.
-static __forceinline void rotation(Type_00608380 &matrix, double tilt_sine, float tilt_cosine,
-                                   float sine, float cosine, float roll_sine, float roll_cosine,
-                                   double down, double along)
-{
-    matrix.field_0[0][2] = (float)-tilt_sine;
-    matrix.field_0[0][1] = -(tilt_cosine * cosine);
-    matrix.field_0[0][0] = tilt_cosine * sine;
-    matrix.field_0[1][2] = -(roll_sine * tilt_cosine);
-    matrix.field_0[2][2] = roll_cosine * tilt_cosine;
-    matrix.field_0[2][1] = (float)(roll_cosine * down + roll_sine * sine);
-    matrix.field_0[1][1] = (float)(roll_cosine * sine - roll_sine * down);
-    matrix.field_0[2][0] = (float)(roll_cosine * along + roll_sine * cosine);
-    matrix.field_0[1][0] = (float)(roll_cosine * cosine - roll_sine * along);
 }
 
 static __forceinline void no_translation(Type_00608380 &matrix)

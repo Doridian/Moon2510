@@ -13,6 +13,7 @@
 #include "mesh.h"
 #include "player.h"
 #include "renderer.h"
+#include "scene.h"
 #include "screen.h"
 #include "string.h"
 #include "terrain.h"
@@ -200,7 +201,6 @@ extern "C" int DAT_009db88c;
 extern "C" int DAT_009db890;
 extern "C" int LSDAT_009fca4c;
 
-#define NEAREST 0.0005f                 // over everything
 #define CLOSE 0.001f
 #define WHITE 0xffffffff
 
@@ -212,26 +212,6 @@ __forceinline void set_mesh(Class_0073ae94 *&slot, Class_0073ae94 *mesh)
         slot->FUN_005efa20();
     slot = mesh;
 }
-
-// An image of a texture, by its number (Class_0073ae70::image), held while
-// its pixels are used
-struct HeldImage {
-    __forceinline HeldImage(Class_0073ae70 *texture, unsigned number)
-        : held(texture), index(texture->image(number))
-    {
-        held->field_8++;
-        pixels = held->field_1c.field_4[index].field_2c;
-    }
-    __forceinline ~HeldImage()
-    {
-        if (--held->field_8 == 0)
-            held->field_1c.field_4[index].FUN_0061aaf0();
-    }
-
-    Class_0073ae70 *held;
-    int index;
-    DWORD *pixels;
-};
 
 #define BANNER 32                       // a banner's width and height
 #define BANNERS 16
@@ -499,7 +479,7 @@ static __forceinline void draw_zoomed(int below, int lines, float at)
 // One of the cursors' images drawn, its point at x and y: the .tex says
 // where that is in it, how many ticks each of its four quarters is shown for,
 // and whether they go back and forth. once: only once, by the game's own count
-static void __stdcall FUN_005d8ba0(float x, float y, float width, float height, int cursor, int once)
+extern "C" void __stdcall FUN_005d8ba0(float x, float y, float width, float height, int cursor, int once)
 {
     DAT_009db860->FUN_005ed240(cursor, 0x1000);
     const Type_0061a5b0 *image = &DAT_009db860->field_1c.field_4[cursor];
@@ -553,7 +533,7 @@ static void __stdcall FUN_005d8ba0(float x, float y, float width, float height, 
 #define VIEW_CURSORS 0x24               // the numbers from here on: the view's to choose
 
 // The cursor drawn: up to four images over each other, a byte each
-static __forceinline void draw_cursor(Class_00730aec *object)
+extern "C" void __stdcall FUN_005d88a0(Class_00730aec *object)
 {
     int x = DAT_009dcd8c;
     int y = DAT_009dcd90;
@@ -596,7 +576,7 @@ __forceinline void load_texture(Class_0073ae70 *&slot, const char *file)
 }
 
 // The logo over a black screen that goes away
-static __forceinline void draw_logo()
+extern "C" void FUN_005d85a0()
 {
     if (DAT_009db904 <= 0) {
         DAT_009db904 = 0;
@@ -878,14 +858,14 @@ extern "C" void __stdcall FUN_005d7010(int still)
         FUN_00619810(3, 8, text);
         FUN_006193f0();
         if (DAT_007501b4)
-            draw_cursor(object);
+            FUN_005d88a0(object);
         Class_00730aec *old = DAT_009dcd10;
         DAT_009dcd10 = object;
         if (object)
             object->field_8++;
         if (old)
             old->give_up();
-        draw_logo();
+        FUN_005d85a0();
         if (DAT_009db874.field_0 && DAT_009db874.field_0->field_8) {
             Class_0073ae70 *texture = FUN_005ece90(DAT_009db874.chars());
             texture->FUN_005ed240(0, 0x1000);
