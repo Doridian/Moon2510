@@ -1424,3 +1424,5 @@
 005555b0	run	007160c0,0070f390	a text made its own, which leaves it alone where nobody shares it; a file's size, in edx too
 0055f890	[0070c410()+4]	1,3,1,1,1,1,1,2,1,1,1,1,1,1,1,0	the stream is good
 0055f890	[0070c410()+8]	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1	and had no error
+00499750	[00404990()+10]	@[ecx+68]	its kind, some object of its own
+00499750	[00404990()+54]	0,1	
