@@ -39,6 +39,12 @@ Type_006fe590 *Type_006fe590::FUN_006fe1f0(unsigned flags)
     return this;
 }
 
+Type_006fe590 *Type_006fe590::FUN_00633190(const char *text)
+{
+    make(text);
+    return this;
+}
+
 void Type_006fe590::FUN_006fe590(unsigned length)
 {
     field_0 = (Buffer *)FUN_006f32e0(length * sizeof(WCHAR) + sizeof(Buffer));
