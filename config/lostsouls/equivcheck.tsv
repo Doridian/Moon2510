@@ -1424,3 +1424,11 @@
 005555b0	run	007160c0,0070f390	a text made its own, which leaves it alone where nobody shares it; a file's size, in edx too
 0055f890	[0070c410()+4]	1,3,1,1,1,1,1,2,1,1,1,1,1,1,1,0	the stream is good
 0055f890	[0070c410()+8]	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1	and had no error
+00540220	005384b0>arg0+68	0,900100	the copied mark's target, let go after
+00540220	[00900100]	900200	its vtable
+00540220	[00900104]	0,1	told of its end, or not
+00540220	[00900108]	1,1,2	the last reference, or not
+00542b10	005384b0>arg0+68	0,900100	the copied mark's target, let go after
+00542b10	[00900100]	900200	its vtable
+00542b10	[00900104]	0,1	told of its end, or not
+00542b10	[00900108]	1,1,2	the last reference, or not
