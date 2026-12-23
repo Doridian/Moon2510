@@ -694,10 +694,3 @@ extern "C" void LS_0040b800()
 #else
 extern "C" void LS_0040b800() {}
 #endif
-
-// Where the debugger's texts go, kept by the log
-extern "C" void (WINAPI *LSDAT_00a89ec8)(const char *);
-extern "C" void FUN_006f32d0()
-{
-    LSDAT_00a89ec8 = OutputDebugStringA;
-}
