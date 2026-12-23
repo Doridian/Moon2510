@@ -607,7 +607,7 @@ extern "C" void __stdcall FUN_00475ff0(unsigned kind, int weapon, int b, Class_0
         after = titles->field_8 - i - 1;
         FUN_006ffd10(&titles->field_4[i], 1);
         if (after)
-            memcpy(&titles->field_4[i], &titles->field_4[i + 1], after * sizeof(int));
+            memcpy(&titles->field_4[i], &titles->field_4[i + 1], after * sizeof *titles->field_4);
         titles->field_8--;
         after = DAT_0076bf78.field_8 - i - 1;
         if (after)
@@ -629,7 +629,7 @@ extern "C" void __stdcall FUN_00475ff0(unsigned kind, int weapon, int b, Class_0
         after = titles->field_8 - j - 1;
         FUN_006ffd10(&titles->field_4[j], 1);
         if (after)
-            memcpy(&titles->field_4[j], &titles->field_4[j + 1], after * sizeof(int));
+            memcpy(&titles->field_4[j], &titles->field_4[j + 1], after * sizeof *titles->field_4);
         titles->field_8--;
 
         int size = ids->field_8;

@@ -254,8 +254,8 @@ int Type_006f0090::FUN_006f1650(const char *text)
             result.field_0 = (field_1c.variable->field_0 & field_18) != 0;
         } else {
             if (given)
-                *field_1c.variable = argument;
-            result = *field_1c.variable;
+                field_1c.variable->field_0 = argument.field_0;
+            result.field_0 = field_1c.variable->field_0;
         }
     } else if (!field_20) {
         switch (field_8 >> 4 & 0xf) {
