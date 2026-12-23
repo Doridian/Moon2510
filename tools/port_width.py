@@ -16,7 +16,8 @@ trees, templates as they're used among them (docs/PORT.md, "64 bits").
                  isn't of the type it's for
         saved    a sizeof that differs between 32 and 64 bits, given to
                  something that reads or writes a file
-        zero     a plain 0 given for `...`, where an address may be read
+        zero     a plain 0, or an object, given for `...`, where an address may
+                 be read
         union    an address that shares its place with something else
         call     a function cast to one that has a number where it has an
                  address, or the other way

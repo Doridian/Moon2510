@@ -308,6 +308,8 @@ public:
         if (callee->isVariadic())
             for (unsigned i = callee->getNumParams(); i < call->getNumArgs(); i++) {
                 uint64_t value;
+                if (call->getArg(i)->getType()->isRecordType())
+                    say("zero", call->getBeginLoc(), call->getArg(i)->getType(), QualType());
                 if (call->getArg(i)->getType()->isIntegerType() && number(call->getArg(i), context, value) && !value)
                     say("zero", call->getBeginLoc(), QualType(), QualType());
             }

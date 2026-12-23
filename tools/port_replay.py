@@ -3,7 +3,7 @@
 "The replay"), against the original's own traces.
 
   port_replay.py [--game G,...] [--ticks N] [--speed N] [--original DIR]
-                 [--compare] [--shot PNG] [--frames TICK,... DIR]
+                 [--bits 32|64] [--compare] [--shot PNG] [--frames TICK,... DIR]
                     each game (default: those it can play, GAMES) played by
                     the native build, on a hidden display of its own, by the
                     menus and with the orders of tools/replay.py; its trace,
@@ -11,7 +11,8 @@
                     with the original's, DIR/G.original.trace. DIR is where
                     replay.py check leaves them (build/<game>/replay), which
                     needs Wine and the hook DLL. --compare: only the traces
-                    there are. --shot: the screen at the end.
+                    there are. --shot: the screen at the end. --bits: which
+                    build plays (default: 32); 64's traces are G-64.trace.
                     --frames: the frames of these ticks into DIR, TICK.bmp,
                     pinned and with the camera as tools/frames.py has them
 
@@ -38,7 +39,7 @@ import replay  # noqa: E402
 import trace  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-PROGRAM = which.THIS.build / "port" / "g++-32" / "moon2510-x11-harness"
+PROGRAMS = {bits: which.THIS.build / "port" / f"g++-{bits}" / "moon2510-x11-harness" for bits in (32, 64)}
 OUT = which.THIS.build / "port" / "replay"
 GAMES = ["skirmish", "save", "lc", "savelc", "tutorial"]
 RUN = "native"
@@ -49,6 +50,7 @@ class Native:
     program: subprocess.Popen[bytes] | None = None
     screen: subprocess.Popen[bytes] | None = None
     display = ""
+    bits = 32
     shot: str | None = None
     frames: tuple[str, str] | None = None
 
@@ -89,7 +91,7 @@ class Native:
             e |= {"E2150_FRAMES": self.frames[0], "E2150_FRAMES_DIR": str(Path(self.frames[1]).resolve()),
                   "E2150_CAMERA": frames.CAMERA}
         with open(directory / "log.txt", "wb") as log:
-            self.program = subprocess.Popen(["nice", "-n", "10", str(PROGRAM), "--install", str(which.THIS.orig)],
+            self.program = subprocess.Popen(["nice", "-n", "10", str(PROGRAMS[self.bits]), "--install", str(which.THIS.orig)],
                                             env=e, stdout=log, stderr=log)
 
     def alive(self) -> None:
@@ -149,8 +151,12 @@ def shot(native: Native, path: str) -> None:
     native.picture(path)
 
 
-def compare(game: str, original: Path, ticks: int) -> int:
-    ours = OUT / f"{game}.trace"
+def traced(game: str, bits: int) -> Path:
+    return OUT / (f"{game}.trace" if bits == 32 else f"{game}-{bits}.trace")
+
+
+def compare(game: str, original: Path, ticks: int, bits: int) -> int:
+    ours = traced(game, bits)
     theirs = original / f"{game}.original.trace"
     for path in (ours, theirs):
         if not path.exists():
@@ -180,6 +186,7 @@ def main() -> int:
     ap.add_argument("--ticks", type=int, default=0)
     ap.add_argument("--speed", type=int, default=4)
     ap.add_argument("--original", type=Path, default=replay.OUT)
+    ap.add_argument("--bits", type=int, choices=tuple(PROGRAMS), default=32)
     ap.add_argument("--compare", action="store_true")
     ap.add_argument("--shot")
     ap.add_argument("--frames", nargs=2, metavar=("TICKS", "DIR"))
@@ -187,9 +194,10 @@ def main() -> int:
     native = Native()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))       # so that stop() is reached
     native.shot = args.shot
+    native.bits = args.bits
     native.frames = tuple(args.frames) if args.frames else None
     OUT.mkdir(parents=True, exist_ok=True)
-    replay._local.name = RUN
+    replay._local.name = RUN if args.bits == 32 else f"{RUN}{args.bits}"
     replay.SPEED[0] = args.speed
     setattr(replay, "run", lambda *a: shot(native, a[1]) if a[0] == "shot" else native.run(*a))
     records = replay.records
@@ -205,10 +213,10 @@ def main() -> int:
         ticks = args.ticks or replay.LONGER.get(name, replay.TICKS)
         try:
             if not args.compare:
-                replay.play(name, OUT / f"{name}.trace", ticks, None, replay.game_orders(name))
+                replay.play(name, traced(name, args.bits), ticks, None, replay.game_orders(name))
         except replay.ReplayError as e:
             print(f"port_replay: {name}: {e}")
-        bad += compare(name, args.original, ticks)
+        bad += compare(name, args.original, ticks, args.bits)
     return 1 if bad else 0
 
 

@@ -223,7 +223,8 @@ void Class_00732ca4::FUN_004b89c0()
     {                                                                           \
         Type_006fe590 file, made, empty;                                        \
         empty.init();                                                           \
-        Type_006fe590 *named = FUN_00462c40(&made, 0x1901, DAT_00759e7c, name); \
+        Type_006fe590 *named = FUN_00462c40(&made, 0x1901, DAT_00759e7c,        \
+                                            (const char *)(name));              \
         empty.release();                                                        \
         file.copy(named);                                                       \
         made.release();                                                         \
