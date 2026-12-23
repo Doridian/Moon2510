@@ -124,7 +124,7 @@ public:
     void FUN_006a3b80();                // slot 5: its windows let go of
     void FUN_006a5eb0();                // what's held or shown at the mouse given up
     void FUN_006a6e30(int change);      // the brush larger (0), smaller (1) or shown (2)
-    void FUN_006a7110(unsigned mode);   // another mode
+    void FUN_006a7110(int mode);        // another mode
     void FUN_006a76b0(int change);      // the brush's force greater (0), less (1) or shown (2)
     __forceinline void set_force(unsigned bit, int heights, int resources);
     void FUN_006a77c0(int key);         // the terrain's kind before (0x17b) or after (0x17a)

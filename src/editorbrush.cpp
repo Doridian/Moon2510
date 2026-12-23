@@ -130,7 +130,7 @@ static __forceinline int building_mark(int kind)
     return 0;
 }
 
-void Class_0073cd9c::FUN_006a7110(unsigned mode)
+void Class_0073cd9c::FUN_006a7110(int mode)
 {
     switch (DAT_00a66a1c & MODE_ALL) {  // the mode before let go of
     case MODE_TUNNELS:

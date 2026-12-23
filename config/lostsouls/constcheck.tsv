@@ -160,7 +160,20 @@
 0068b970	told:?=4b5057	the pack's mark compared as the same dword, 4b5057, from another slot; equivcheck agrees, 95%
 006a39d0	global:00989680	read: only 10,000,000, a number that looks like an address
 006b5600	told:00a6186c<2	equivcheck agrees, every block run
+006b8d80	global:00800100	the mode it starts with, 0x800100: a number, not an address, and ours has it
 006be910	bits:00a89a44&100000	equivcheck agrees, every block run
+006bf3c0	field:+1128	read: the 3 by 3 loop on +0x1148 unrolled, a row and a column before
+006bf3c0	field:+1144	read: the 3 by 3 loop on +0x1148 unrolled, a column before
+006c1140	bits:+100&700	read: the point one row on, 0x100 after the pointer to this one's kind
+006c1140	field:+100	read: the point one row on, 0x100 after the pointer to this one's kind
+006c1140	bits:00899280&7	read: painted by one way for each button there, ours by one for both
+006c7860	bits:00839280&e000	read: the water set on two ways, which ours joins
+006c7bf0	bits:00839280&e000	read: the water set on two ways, which ours joins
+006cc710	bits:+70&1	read: whether the point's set asked twice in a row there
+006d1590	bits:00899280&2	read: the two kinds by chance each have their own store there
+006d1590	bits:00899280&3	read: the two kinds by chance each have their own store there
+006d1590	bits:00899280&4	read: the two kinds by chance each have their own store there
+006d1590	bits:00899280&5	read: the two kinds by chance each have their own store there
 006e52c0	field:+124	equivcheck agrees, every block run
 006e52c0	field:+138	equivcheck agrees, every block run
 006e6a20	told:?=4f4345	read by mvui: whole, beside the original

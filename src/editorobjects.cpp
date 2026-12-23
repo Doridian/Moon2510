@@ -75,9 +75,10 @@ void Class_0073cd9c::FUN_006bfee0(Class_0072c744 *building)
         gone->field_8 = 0;
     }
     gone->FUN_0056cee0(building->field_158.field_8, -1, 1);
-    for (i = 0; i < building->field_158.field_8; i++)
-        hold(((Class_0073d150 **)gone->field_4)[i],
-             ((Class_0073d150 **)building->field_158.field_4)[i]);
+    int carried = building->field_158.field_8;
+    Class_0073d150 **from = (Class_0073d150 **)building->field_158.field_4;
+    for (Class_0073d150 **to = (Class_0073d150 **)gone->field_4; carried; carried--, to++, from++)
+        hold(*to, *from);
     for (i = 0; i < gone->field_8; i++) {
         ((Class_0072c744 *)gone->field_4[i])->FUN_00421990();
         ((Class_0072c744 *)gone->field_4[i])->FUN_00476a20(0);
