@@ -12,6 +12,8 @@
 // shows the world as the last tick left it). E2150_FRAMES_DIR: where to, a
 // file per frame (frames.h) and a .bmp beside it. Both need E2150_TRACE,
 // whose probe tells the ticks.
+// E2150_FRAMES_BATCH=N: the values of that batch of the first of them (its place
+// among the records, as tools/frames.py diff has it) into hook.log, as hex.
 // E2150_FRAMES_PIN: what's pinned, of clock, pace and sse.
 // E2150_CAMERA=X,Y,Z,A,B: the camera put there at the first world tick, as
 // the script natives put it (FUN_005725c0: tiles, and 128ths of pi).
@@ -131,6 +133,8 @@ static DWORD g_tick;                    // and its tick
 static BYTE g_buffer[65536];
 static DWORD g_used;
 static bool g_inBatch;
+static int g_record;                    // the records so far, but the state's
+static int g_told = -1;                 // the batch whose values are told
 static BatchRecord g_batch;
 
 static DWORD fnv(DWORD hash, const void *data, DWORD size)
@@ -180,6 +184,8 @@ static void put(const void *data, DWORD size)
 static void put_record(WORD what, const DWORD *words, DWORD count)
 {
     WORD head[2] = { what, (WORD)count };
+    if (what != FRAME_STATE)
+        g_record++;
     put(head, sizeof head);
     put(words, count * sizeof *words);
 }
@@ -243,7 +249,11 @@ static void frame_begin(DWORD tick)
         say(", OpenGL ");
         say(getString(0x1f02));
         WORD control;           // the FPU's precision, as the game draws
+#ifdef PORT
+        __asm__ __volatile__("fnstcw %0" : "=m"(control));
+#else
         __asm fnstcw control
+#endif
         wsprintfA(path, ", FPU control word %04x\r\n", control);
         say(path);
     }
@@ -414,6 +424,15 @@ static void *__cdecl gl_call(DWORD index, const DWORD *a)
         const DWORD *values = a;
         if (s && s->pointer)
             values = (const DWORD *)a[s->pointer - 1];
+        if (g_inBatch && g_record == g_told && s) {
+            char line[96];
+            for (DWORD k = 0; k < (DWORD)(s->pointer ? s->pointed : s->words); k++) {
+                wsprintfA(line, "%s%08lx", k ? " " : "", values[k]);
+                say(line);
+            }
+            wsprintfA(line, " %s\r\n", s->name);
+            say(line);
+        }
         if (kind == BEGIN) {
             g_inBatch = true;
             ZeroMemory(&g_batch, sizeof g_batch);
@@ -448,6 +467,33 @@ static void *__cdecl gl_call(DWORD index, const DWORD *a)
 // A stub pushed its call's index and jumped here: the index's place on the
 // stack gets the real call's address, and ret goes there, with the
 // registers and the arguments as the game left them
+#ifdef PORT
+// (what gl_call calls wants the stack on 16 bytes; the stubs are made here)
+extern "C" __attribute__((visibility("hidden"))) BYTE moon_gl_stubs[];
+extern "C" void *moon_gl_call(DWORD index, const DWORD *a) { return gl_call(index, a); }
+__asm__(".text\n"
+        "moon_gl_entry:\n"
+        "pusha\n"
+        "movl %esp, %ebp\n"
+        "leal 40(%ebp), %eax\n"
+        "andl $-16, %esp\n"
+        "subl $8, %esp\n"
+        "pushl %eax\n"
+        "pushl 32(%ebp)\n"
+        "call moon_gl_call\n"
+        "movl %ebp, %esp\n"
+        "movl %eax, 32(%esp)\n"
+        "popa\n"
+        "ret\n"
+        ".globl moon_gl_stubs\n"
+        "moon_gl_stubs:\n"
+        ".set index, 0\n"
+        ".rept 355\n"                  // GL_PROCS
+        ".byte 0x68\n.long index\n"    // push imm32
+        ".byte 0xe9\n.long moon_gl_entry - . - 4\n"    // jmp rel32
+        ".set index, index + 1\n"
+        ".endr\n");
+#else
 static __declspec(naked) void gl_entry()
 {
     __asm {
@@ -462,6 +508,7 @@ static __declspec(naked) void gl_entry()
         ret
     }
 }
+#endif
 
 // --- installing ----------------------------------------------------------------
 
@@ -488,7 +535,7 @@ static FARPROC WINAPI get_proc_address(HMODULE module, LPCSTR name)
     if (p && module == g_hOpenGL)
         for (int i = 0; i < GL_PROCS; i++)
             if (g_OpenGLProcs[i].name == name) {
-                g_real[i] = p;
+                g_real[i] = (void *)p;
                 if (lstrcmpA(name, "wglGetCurrentContext") == 0)
                     g_currentContext = (HANDLE (__stdcall *)())p;
                 return (FARPROC)(g_stubs + STUB_SIZE * i);
@@ -496,6 +543,17 @@ static FARPROC WINAPI get_proc_address(HMODULE module, LPCSTR name)
     return p;
 }
 
+#ifdef PORT
+// The linker sends the game's calls of the two here (tools/port.py, PROBED)
+extern "C" FARPROC __real_GetProcAddress(HMODULE module, LPCSTR name);
+extern "C" FARPROC __wrap_GetProcAddress(HMODULE module, LPCSTR name)
+{
+    return g_getProcAddress ? get_proc_address(module, name) : __real_GetProcAddress(module, name);
+}
+
+static unsigned __int64 pinned_clock();
+extern "C" unsigned __int64 __wrap_FUN_006f3060() { return pinned_clock(); }
+#else
 // The executable's import slot for a function of KERNEL32's
 static DWORD *import_slot(const char *function)
 {
@@ -516,6 +574,7 @@ static DWORD *import_slot(const char *function)
     }
     return NULL;
 }
+#endif
 
 // The game's clock while the frames are pinned: the performance counter
 // until the first world tick, then a time that moves only with the ticks,
@@ -572,12 +631,14 @@ static void pins_install()
     // The clock at the game's address, for its callers, and ours, which our
     // functions call directly. FUN_006f3060 here is neither: a thunk to the
     // game's address (tools/hook.py, through_original).
+#ifndef PORT
     if (g_pins)
         for (i = 0; i < (int)g_hookCount; i++)
             if (lstrcmpA(g_hooks[i].name, "FUN_006f3060") == 0) {
                 patch(g_hooks[i].original, pinned_clock);
                 patch((DWORD)g_hooks[i].ours, pinned_clock);
             }
+#endif
 }
 
 void frames_install()
@@ -594,6 +655,7 @@ void frames_install()
         say("hook: frames: E2150_FRAMES wants ticks, and E2150_FRAMES_DIR\r\n");
         return;
     }
+#ifndef PORT
     DWORD *slot = import_slot("GetProcAddress"), old;
     g_stubs = (BYTE *)VirtualAlloc(NULL, STUB_SIZE * GL_PROCS, MEM_COMMIT, PAGE_EXECUTE_READWRITE);
     g_textures = (DWORD *)VirtualAlloc(NULL, TEXTURES * sizeof(DWORD), MEM_COMMIT, PAGE_READWRITE);
@@ -602,21 +664,35 @@ void frames_install()
         say("hook: frames: can't wrap OpenGL\r\n");
         return;
     }
+#else
+    g_stubs = moon_gl_stubs;
+    g_textures = (DWORD *)calloc(TEXTURES, sizeof(DWORD));
+#endif
     for (i = 0; i < GL_PROCS; i++) {
+#ifndef PORT
         BYTE *s = g_stubs + STUB_SIZE * i;
         s[0] = 0x68;            // push imm32
         *(DWORD *)(s + 1) = i;
         s[5] = 0xE9;            // jmp rel32
         *(DWORD *)(s + 6) = (DWORD)gl_entry - (DWORD)(s + STUB_SIZE);
+#endif
         g_kind[i] = (BYTE)kind_of(g_OpenGLProcs[i].name);
         for (int j = 0; j < sizeof SIGNATURES / sizeof *SIGNATURES; j++)
             if (lstrcmpA(SIGNATURES[j].name, g_OpenGLProcs[i].name) == 0)
                 g_signature[i] = &SIGNATURES[j];
     }
+#ifndef PORT
     g_getProcAddress = (FARPROC (WINAPI *)(HMODULE, LPCSTR))*slot;
     *slot = (DWORD)get_proc_address;
     VirtualProtect(slot, sizeof *slot, old, &old);
+#else
+    g_getProcAddress = __real_GetProcAddress;
+#endif
 
+    if (GetEnvironmentVariableA("E2150_FRAMES_BATCH", text, sizeof text)) {
+        p = text;
+        number(p, g_told);
+    }
     if (GetEnvironmentVariableA("E2150_CAMERA", text, sizeof text)) {
         p = text;
         for (i = 0; i < 5 && number(p, g_camera[i]); i++)

@@ -2,14 +2,21 @@
 # the original, or shown by other runs, as each says. Good for the code with this hash only
 # (tools/hooktable.py read).
 # Columns: name	code	why
+Class_0072c744::FUN_0041bba0	e722fe5c826e9b57	whether an array follows is read into a byte that nothing set where the stream is in error, and it lies elsewhere in ours: with the original's stale byte there every run agrees (wr1, 1,515 runs)
+Class_0072c744::FUN_0041d6a0	a4fc09c56b50721b	the way it stands, unset before slot 0x5a4, whose methods for a building (00430660) always write it; the rest past three-byte angles; every block run or read
 Class_0072c744::FUN_004324b0	f0b8058575f42272	ecx at the array's own comparison, a function that takes its two on the stack; every block run or read
 Class_0072cd00::FUN_00438ab0	6bd88b63ba06ab1d	read by mvunit: every block the same but that the original calls the constructor and destructor of the element's array for some elements, where ours has them in line; read again by calls, the same
 Class_0072d2e4::FUN_0043afb0	b55572803ba4a692	the byte angle handed to 004a9070 (LS 004a9c70) has other upper bytes, which only that byte is used of; every block run or read
+Class_0072d2e4::FUN_0043cbb0	b9f199e8210d9cba	arguments read before two getters or after them, seen only where a call changes memory
+Class_0072d2e4::FUN_0043e0b0	c12dbffd1ce6fd40	a tile read again after 0056ce70 there, seen only where that call changes memory: it only draws the map
+Class_0072d2e4::FUN_00447450	b330f3d831ccf302	its count read again after an allocation there, seen only where a stood-in call changes memory
 Class_0072d2e4::FUN_0044af60	3a3c7167c652d253	the padding after a six-byte point given by value, of which 00445d60 and 00446090 use the six; every block run or read
 Class_0072d8d4::FUN_0044f560	0210bedc89dc4fe6	the padding after a six-byte point and after three angles, which 0049e6c0's reading leaves alone; every block run or read
 Class_0072d8d4::FUN_00450e20	9c64543f87e97454	the owner at +0x50, which ours keeps over its own getter's call; the third word past a six-byte point; every block run or read
+Class_0072d8d4::FUN_00452c80	ca0486e8ed7be9f4	the byte its slot 0x5bc's methods always write (004157c0, 004b33b0) is unset where they are stood in for: with the vehicle's vtable given 457 of 478 runs agree
 Class_0072fed8::FUN_0045fa60	105adcaa9ac42ce4	the fourth byte after its three angles, which nothing sets and both of slot 0xb0's methods (005470b0, 00479070) leave alone; every block run
 Class_00732114::FUN_004a47d0	d1ddac7130cff983	the fourth byte after a shot's three angles, which nothing sets and both of slot 0xb0's methods (005470b0, 00479070) leave alone; every block run or read
+Class_00732688::FUN_004a6000	026bb7d9963c0731	past the pointer 00549ba0 and 00549df0 write what they found to
 Class_00733ce4::FUN_004d7370	e27f773ac7755971	read, every block the same; one run in 394 returns into a made-up address
 Class_00733ce4::FUN_004da780	62dfdf3a8b0ff35d	shown by other runs, one kind of building at a time (mvunit): 826 of 866 blocks; read by loose. Where the empty text takes its own place the original counts its holders one too high, which nothing but the count shows; the others are the check's made-up lengths and pointers
 Class_00734658::FUN_004ff840	9231f65745223d5a	every block the same; ours calls the growing of an array that the original has inline, and the stand-in gives no memory
@@ -42,6 +49,10 @@ Class_00751cd0::FUN_0061b600	34ad895cfdfe2b0c	read by wr7, the same but for what
 Class_00751ce0::FUN_0061b5c0	7f4168643fbfedce	read by wr7, the same but for what eax holds at the end, a deleting destructor's, which delete doesn't look at
 Class_00751cf0::FUN_0061b580	46a2c5a2817dc7fa	read by wr7, the same but for what eax holds at the end, a deleting destructor's, which delete doesn't look at
 Class_00751d00::FUN_0061b540	8c26f2ef4dde2874	read by wr7, the same but for what eax holds at the end, a deleting destructor's, which delete doesn't look at
+FUN_00440820	722fdb4566ae8040	past the pointer 00549760 writes; every block run or read
+FUN_004421a0	3961692776dbb224	past the pointer 004c0a60 writes a facing to
+FUN_00443e00	1abbdf34c4a3f42b	the padding after a six-byte point given by value: 00445d60 uses its six
+FUN_00444140	f6f3574eb5b0bf0e	the padding after a six-byte point given by value: 00446090 uses its six
 FUN_0051ea30	80ac36a6a7416fa1	read whole from 0x520020, the same; the tool ends the original too early
 FUN_0051ea60	5908377d58b3abbb	read whole from 0x520050, the same; the tool ends the original too early
 FUN_00521e70	e38e42de5f9a3663	read whole from 0x523500, the same; the tool ends the original too early

@@ -1,12 +1,12 @@
 // The window and its events by Xlib and GLX, for the 32-bit build where there
-// is no 32-bit SDL3. It's for trying the port, not for playing: the clipboard
-// is the program's own, a full screen is a window as large, there's no
-// sound, and a message box is a line of the log (headless/).
+// is no 32-bit SDL3. The clipboard is the program's own, and a message box is a
+// line of the log (headless/).
 #include "../clock.h"
 #include "../error.h"
 #include "../events.h"
 #include <string.h>
 #include <GL/glx.h>
+#include <X11/XKBlib.h>
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -19,12 +19,26 @@ static Window window;
 static XVisualInfo *visual;
 static GLXContext context;
 static Atom close_message;
+static bool pressed[256];               // the keys, by X's numbers
 static WindowSize inside;
 static bool focused;
 static bool held;                       // the mouse
 static int mouse_x, mouse_y;            // where it was last
 static Cursor no_cursor;
 static std::string clipboard;
+
+// When it happened, by our clock: the server counts milliseconds too, from
+// another start. An event that came at once says how far they're apart
+static uint32_t time_of(Time server)
+{
+    static bool known;
+    static uint32_t apart;
+    uint32_t now = clock_milliseconds(), found = now - (uint32_t)server;
+    if (!known || (int32_t)(found - apart) < 0)
+        apart = found;
+    known = true;
+    return (uint32_t)server + apart;
+}
 
 // DirectInput's numbers are the keyboard's own, which X has 8 higher up to
 // F12; the others by their names
@@ -49,9 +63,13 @@ static int key_of(XKeyEvent *event)
 
 static void push_key(XKeyEvent *from, bool down)
 {
+    bool &was = pressed[from->keycode & 0xff];
+    if (was == down)                    // a key that repeats is only pressed again and again
+        return;
+    was = down;
     Event event = {};
     event.kind = Event::Key;
-    event.time = clock_milliseconds();
+    event.time = time_of(from->time);
     event.down = down;
     event.key = key_of(from);
     event.windows_key = american_key(event.key);
@@ -72,11 +90,11 @@ static void centre_mouse()
     XWarpPointer(display, None, window, 0, 0, 0, 0, mouse_x, mouse_y);
 }
 
-static void push_motion(int x, int y)
+static void push_motion(int x, int y, Time time)
 {
     Event event = {};
     event.kind = Event::Motion;
-    event.time = clock_milliseconds();
+    event.time = time_of(time);
     event.x = x - mouse_x;
     event.y = y - mouse_y;
     mouse_x = x;
@@ -88,10 +106,10 @@ static void push_motion(int x, int y)
         centre_mouse();
 }
 
-static void push_button(unsigned button, bool down)
+static void push_button(unsigned button, bool down, Time time)
 {
     Event event = {};
-    event.time = clock_milliseconds();
+    event.time = time_of(time);
     event.down = down;
     event.kind = Event::Button;
     switch (button) {
@@ -131,35 +149,27 @@ static void push_window(Event::Kind kind, bool down, int x, int y)
 void pump_events()
 {
     while (display && XPending(display)) {
-        XEvent event, next;
+        XEvent event;
         XNextEvent(display, &event);
         switch (event.type) {
         case KeyPress:
             push_key(&event.xkey, true);
             break;
         case KeyRelease:
-            // A key that repeats is let go of and pressed again at once
-            if (XPending(display)) {
-                XPeekEvent(display, &next);
-                if (next.type == KeyPress && next.xkey.keycode == event.xkey.keycode
-                    && next.xkey.time == event.xkey.time) {
-                    XNextEvent(display, &next);
-                    break;
-                }
-            }
             push_key(&event.xkey, false);
             break;
         case MotionNotify:
-            push_motion(event.xmotion.x, event.xmotion.y);
+            push_motion(event.xmotion.x, event.xmotion.y, event.xmotion.time);
             break;
         case ButtonPress:
         case ButtonRelease:
-            push_button(event.xbutton.button, event.type == ButtonPress);
+            push_button(event.xbutton.button, event.type == ButtonPress, event.xbutton.time);
             break;
         case FocusIn:
         case FocusOut:
             if (focused != (event.type == FocusIn)) {
                 focused = !focused;
+                memset(pressed, 0, sizeof pressed);     // what's let go of elsewhere isn't told
                 push_window(Event::Focus, focused, 0, 0);
             }
             break;
@@ -175,6 +185,16 @@ void pump_events()
             break;
         }
     }
+}
+
+// The player can't make it another size: the game has its own list of them
+static void keep_size(int width, int height)
+{
+    XSizeHints hints = {};
+    hints.flags = PMinSize | PMaxSize;
+    hints.min_width = hints.max_width = width;
+    hints.min_height = hints.max_height = height;
+    XSetWMNormalHints(display, window, &hints);
 }
 
 bool open_window(const char *title, int width, int height)
@@ -204,6 +224,9 @@ bool open_window(const char *title, int width, int height)
     XStoreName(display, window, title);
     close_message = XInternAtom(display, "WM_DELETE_WINDOW", False);
     XSetWMProtocols(display, window, &close_message, 1);
+    XkbSetDetectableAutoRepeat(display, True, nullptr);
+    memset(pressed, 0, sizeof pressed);
+    keep_size(width, height);
     char nothing = 0;
     Pixmap empty = XCreateBitmapFromData(display, window, &nothing, 1, 1);
     XColor black = {};
@@ -255,6 +278,7 @@ void size_window(int width, int height)
 {
     if (!window || width <= 0 || height <= 0)
         return;
+    keep_size(width, height);
     XResizeWindow(display, window, width, height);
     XSync(display, False);
     inside = {width, height};

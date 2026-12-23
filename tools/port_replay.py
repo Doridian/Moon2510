@@ -4,6 +4,7 @@
 
   port_replay.py [--game G,...] [--ticks N] [--speed N] [--original DIR]
                  [--compare] [--shot PNG] [--frames TICK,... DIR]
+                 [--recording DIR]
                     each game (default: those it can play, GAMES) played by
                     the native build, on a hidden display of its own, by the
                     menus and with the orders of tools/replay.py; its trace,
@@ -12,12 +13,15 @@
                     replay.py check leaves them (build/<game>/replay), which
                     needs Wine and the hook DLL. --compare: only the traces
                     there are. --shot: the screen at the end.
-                    --frames: the frames of these ticks into DIR, TICK.bmp,
-                    pinned and with the camera as tools/frames.py has them
+                    --frames: the frames of these ticks into DIR, TICK.gl and
+                    TICK.bmp, pinned and with the camera as tools/frames.py
+                    has them, whose diff compares them
+                    --recording: a person's game (tools/recording.py) instead,
+                    --ticks of it or all, against the trace that was recorded
 
 The program is tools/port.py link --window x11 --harness: ours, with the hook
 DLL's trace and orders in it. Its settings, its players and its saved games are
-in build/<game>/run-native/, new each time. It needs Xvfb, xdotool and
+in build/<game>/run-native/ ($E2150_RUN: another name), new each time. It needs Xvfb, xdotool and
 ImageMagick, and the 32-bit OpenGL of Mesa, which draws without a card.
 """
 from __future__ import annotations
@@ -34,14 +38,15 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import frames  # noqa: E402
 import game as which  # noqa: E402
+import recording  # noqa: E402
 import replay  # noqa: E402
 import trace  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PROGRAM = which.THIS.build / "port" / "g++-32" / "moon2510-x11-harness"
 OUT = which.THIS.build / "port" / "replay"
-GAMES = ["skirmish", "save", "lc", "savelc", "tutorial"]
-RUN = "native"
+GAMES = ["skirmish", "save", "lc", "savelc", "tutorial", "battle", "battle2"]
+RUN = os.environ.get("E2150_RUN", "native")
 
 
 class Native:
@@ -51,6 +56,7 @@ class Native:
     display = ""
     shot: str | None = None
     frames: tuple[str, str] | None = None
+    recorded: Path | None = None
 
     def run(self, *args: str) -> str:
         words = [a for a in args[1:] if a != "--"]
@@ -65,9 +71,13 @@ class Native:
         self.stop()
         given = dict(zip(args, args[1:]))
         directory = replay.run_dir()
+        # the lines for the game's console, which replay.input_args has put there
+        lines = {f.name: f.read_bytes() for f in directory.glob("*.con")} if "--input" in given else {}
         shutil.rmtree(directory, ignore_errors=True)
         user = directory / "out"
         user.mkdir(parents=True)
+        for name, text in lines.items():
+            (user / name).write_bytes(text)
         r, w = os.pipe()
         self.screen = subprocess.Popen(["Xvfb", "-r", "-displayfd", str(w), "-screen", "0",
                                         "1024x768x24", "-nolisten", "tcp"], pass_fds=(w,),
@@ -84,12 +94,20 @@ class Native:
         if orders := given.get("--orders"):
             shutil.copyfile(orders, user / "orders.bin")
             e["E2150_ORDERS_IN"] = "U:\\orders.bin"
+        if given_input := given.get("--input"):
+            shutil.copyfile(given_input, user / "input.bin")
+            e |= {"E2150_INPUT_IN": "U:\\input.bin", "E2150_INPUT_LOG": "U:\\input.log",
+                  "E2150_FRAMES_PIN": given["--pin"]}
         if self.frames:
-            Path(self.frames[1]).mkdir(parents=True, exist_ok=True)
-            e |= {"E2150_FRAMES": self.frames[0], "E2150_FRAMES_DIR": str(Path(self.frames[1]).resolve()),
-                  "E2150_CAMERA": frames.CAMERA}
+            (user / "frames").mkdir()
+            e |= {"E2150_FRAMES": self.frames[0], "E2150_FRAMES_DIR": "U:\\frames",
+                  "E2150_FRAMES_PIN": "clock,pace", "E2150_CAMERA": frames.CAMERA}
+        if self.recorded:
+            shutil.copyfile(self.recorded / "start.sav", user / "replay.sav")
+            shutil.copyfile(self.recorded / "events.bin", user / "events.bin")
+            e |= {"E2150_PLAY_DIR": "U:", "E2150_TRACE_TICKS": "short"}
         with open(directory / "log.txt", "wb") as log:
-            self.program = subprocess.Popen(["nice", "-n", "10", str(PROGRAM), "--install", str(which.THIS.orig)],
+            self.program = subprocess.Popen(["nice", "-n", "10", *os.environ.get("MOON_UNDER", "").split(), str(PROGRAM), "--install", str(which.THIS.orig)],
                                             env=e, stdout=log, stderr=log)
 
     def alive(self) -> None:
@@ -99,18 +117,18 @@ class Native:
             raise replay.ReplayError(f"it ended ({self.program.returncode}, {log}): " + " / ".join(last))
 
     def move(self, dx: str, dy: str) -> None:
-        # the program reads how far the pointer has gone, and a step of the
-        # whole screen's width can't be told from the screen's edge
+        # In one go, as run.py: the game rounds each. But the program reads how
+        # far the pointer has gone, which the screen's edge stops
         x, y = int(dx), int(dy)
-        steps = max(1, min(12, max(abs(x), abs(y)) // 100 + 1))
-        for i in range(steps):
-            at = [(v * (i + 1) // steps) - (v * i // steps) for v in (max(-1500, min(1500, x)), max(-1500, min(1500, y)))]
-            self.tool("mousemove_relative", "--", str(at[0]), str(at[1]))
+        steps = 1 if max(abs(x), abs(y)) <= 380 else 10
+        for _ in range(steps):
+            self.tool("mousemove_relative", "--", str(max(-380, min(380, x))), str(max(-380, min(380, y))))
             time.sleep(0.03)
 
     def click(self, *args: str) -> None:
+        # (it's no click to the game after 200 ms)
         self.tool("mousedown", "1")
-        time.sleep(0.2)
+        time.sleep(0.1)
         self.tool("mouseup", "1")
 
     def key(self, *keys: str) -> None:
@@ -141,6 +159,11 @@ class Native:
                     process.wait(10)
                 except subprocess.TimeoutExpired:
                     process.kill()
+        if self.frames and self.program:
+            to = Path(self.frames[1])
+            to.mkdir(parents=True, exist_ok=True)
+            for f in (replay.run_dir() / "out" / "frames").iterdir():
+                shutil.copyfile(f, to / f.name)
         self.program = self.screen = None
 
 
@@ -183,6 +206,38 @@ def compare(game: str, original: Path, ticks: int) -> int:
     return 0 if count >= min(ticks, sum(map(len, a))) else 1
 
 
+def play_recording(native: Native, directory: Path, ticks: int) -> int:
+    """A person's game, from its saved game on, with what the player did."""
+    recorded = recording.read_trace(directory / "trace.gz")
+    if ticks:
+        recorded = recorded[:ticks]
+    path = OUT / f"{directory.name}.trace"
+    path.unlink(missing_ok=True)
+    native.recorded = directory
+    began = changed = time.monotonic()
+    n = last = 0
+    native.start("--trace", str(path), "--speed", str(recording.SPEED))
+    try:
+        while (n := replay.records(path) if path.exists() else 0) < len(recorded):
+            if n != last:
+                last, changed = n, time.monotonic()
+            if time.monotonic() - changed > recording.STALLED:
+                print(f"port_replay: no tick for {recording.STALLED} seconds, after {n}")
+                break
+            time.sleep(1)
+    except replay.ReplayError as e:
+        print(f"port_replay: {directory.name}: {e}")
+    finally:
+        native.stop()
+    print(f"port_replay: {n} ticks in {time.monotonic() - began:.0f} seconds")
+    for line in (replay.run_dir() / "hook.log").read_text(errors="replace").splitlines():
+        if line.startswith("recording: ") and line.split()[1] in ("tick", "an", "can't", "not"):
+            print(f"port_replay: {line}")
+    unwritten()
+    ours = trace.load(path)[:len(recorded)] if n else []
+    return 0 if recording.same(recorded, ours, f"{directory.name}, recorded / native") is None else 1
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--game", default=",".join(GAMES))
@@ -192,6 +247,7 @@ def main() -> int:
     ap.add_argument("--compare", action="store_true")
     ap.add_argument("--shot")
     ap.add_argument("--frames", nargs=2, metavar=("TICKS", "DIR"))
+    ap.add_argument("--recording", type=Path)
     args = ap.parse_args()
     native = Native()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))       # so that stop() is reached
@@ -209,6 +265,8 @@ def main() -> int:
 
     setattr(replay, "records", counted)
     setattr(replay, "check_hook_log", lambda hooks_off: None)
+    if args.recording:
+        return play_recording(native, args.recording.resolve(), args.ticks)
     bad = 0
     for name in args.game.split(","):
         ticks = args.ticks or replay.LONGER.get(name, replay.TICKS)

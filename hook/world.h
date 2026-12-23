@@ -38,7 +38,7 @@ GridObject *grid_at(WORD cell, WORD rank);
 #ifdef PORT
 DWORD original_vtable(const void *table);   // port/harness/harness.cpp
 #endif
-inline DWORD class_of(const GridObject *object)
+inline DWORD class_of(const void *object)
 {
 #ifdef PORT
     return original_vtable(*(const void *const *)object);
