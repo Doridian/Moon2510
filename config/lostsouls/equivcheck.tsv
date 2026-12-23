@@ -110,6 +110,80 @@
 0043d880	[ecx+198]	1,2,3,4,5,6,7,8,9	the work
 0043d880	[ecx+1c4]	1,2,3,0	how many points
 0043d880	[ecx+224]	0,0,1	the point it is at
+00440540	[ecx+1b4]	0,0,1,2,ffffffff	the ticks left
+00440540	[ecx+1e4]	1,2,3	how many steps
+00440540	[ecx+1c4]	2,3,1	how many tiles
+00440540	[ecx+28]	0,0,2000	the height it is at
+00440540	[ecx+1b8]	1	the ways
+00440540	[[ecx+1e0]+4]	10,20	what a step moves
+00440540	[[ecx+1e0]+8]	8,20	and has moved
+00440540	[009f1aa4]	5	the level shown
+00440540	[00788c30]	5,5,6	the level
+004442a0	00442a30()	5,4,3,2	how many tiles the way has
+004442a0	00442a30>out arg4+4	a70000	its tiles, over statics
+004442a0	00442a30>out arg4+8	5,4,3	how many
+004442a0	[00901ac0]	0,5,0	the ground: water or not
+004442a0	[00901ac4]	0,5,0	the ground: water or not
+004442a0	[00901ac8]	0,5,0	the ground: water or not
+004442a0	[00901ec0]	0,5,0	the ground: water or not
+004442a0	[00901ec4]	0,5,0	the ground: water or not
+004442a0	[009bf*]	1000100,1400100,800080,1800040	the heights
+004442a0	[00a70000]	100010,100010,130010	the way, six bytes a tile: x, y, what it is
+004442a0	[00a70004]	110002,100002,f0002,110001	what the first is, and x of the second
+004442a0	[00a70008]	20010,20011,2000f,10010	y of the second, and what it is
+004442a0	[00a7000c]	100012,120010,10000e,e0010,110011	the third
+004442a0	[00a70010]	130002,100002,d0002,110001	what it is, and x of the fourth
+004442a0	[00a70014]	20010,20013,2000d,10012	y of the fourth, and what it is
+004442a0	[00a70018]	100014,140010,10000c,c0010	the fifth
+004442a0	[00a7001c]	150002,100002,b0002,110001,0	what it is, and x of the sixth
+004442a0	arg0	10,11,12	from where
+004442a0	arg1	10,11,12	from where
+004442a0	arg2	10,11,e,14	to where
+004442a0	arg3	10,11,e,14	to where
+00445e20	00445d60()	1,1,1,0	whether there is a way
+00445e20	00445d60>out arg4+4	a70000	its tiles, over statics
+00445e20	00445d60>out arg4+8	1,3,4,5	how many
+00445e20	[00a70000]	100010,100010,130010	the way, six bytes a tile: x, y, what it is
+00445e20	[00a70004]	110001,100001	what the first is, and x of the second
+00445e20	[00a70008]	10010,10011,20011	y of the second, and what it is
+00445e20	[00a7000c]	100012,120010,10000e,e0010,110011	the third
+00445e20	[00a70010]	130001,100001	what it is, and x of the fourth
+00445e20	[00a70014]	10010,10013	y of the fourth, and what it is
+00445e20	[00a70018]	100014,140010,10000c,c0010	the fifth
+00445e20	[00a7001c]	150001	what it is, and x of the sixth
+00446150	00446090()	1,1,1,0	whether there is a way
+00446150	00446090>out arg4+4	a70000	its tiles, over statics
+00446150	00446090>out arg4+8	1,3,4,5	how many
+00446150	[00a70000]	100010,100010,130010	the way, six bytes a tile: x, y, what it is
+00446150	[00a70004]	110001,100001	what the first is, and x of the second
+00446150	[00a70008]	10010,10011,20011	y of the second, and what it is
+00446150	[00a7000c]	100012,120010,10000e,e0010,110011	the third
+00446150	[00a70010]	130001,100001	what it is, and x of the fourth
+00446150	[00a70014]	10010,10013	y of the fourth, and what it is
+00446150	[00a70018]	100014,140010,10000c,c0010	the fifth
+00446150	[00a7001c]	150001	what it is, and x of the sixth
+00449170	00442a30()	1,1,1,0	whether there is a way
+00449170	[ecx+1c4]	5,4,3	how many tiles it has
+00449170	[ecx+1c0]	a70000	its tiles, over statics
+00449170	[ecx+228]	100,180,40	the height
+00449170	[00901ac0]	0,5,0	the ground: water or not
+00449170	[00901ac4]	0,5,0	the ground: water or not
+00449170	[00901ac8]	0,5,0	the ground: water or not
+00449170	[00901ec0]	0,5,0	the ground: water or not
+00449170	[00901ec4]	0,5,0	the ground: water or not
+00449170	[009bf*]	1000100,1400100,800080,1800040	the heights
+00449170	[00a70000]	100010,100010,130010	the way, six bytes a tile: x, y, what it is
+00449170	[00a70004]	110002,100002,f0002,110001	what the first is, and x of the second
+00449170	[00a70008]	20010,20011,2000f,10010	y of the second, and what it is
+00449170	[00a7000c]	100012,120010,10000e,e0010,110011	the third
+00449170	[00a70010]	130002,100002,d0002,110001	what it is, and x of the fourth
+00449170	[00a70014]	20010,20013,2000d,10012	y of the fourth, and what it is
+00449170	[00a70018]	100014,140010,10000c,c0010	the fifth
+00449170	[00a7001c]	150002,100002,b0002,110001,0	what it is, and x of the sixth
+00449170	arg0	10,11,12	from where
+00449170	arg1	10,11,12	from where
+00449170	arg2	10,11,e,14	to where
+00449170	arg3	10,11,e,14	to where
 0044c040	[[[[ecx+f4]+8]+88]+*]	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1	most kinds of command absent: with all 134 there a run is over its calls
 0044c040	007160c0>ecx	900000	a text's buffer made larger, over statics
 0044c040	00715ff0>ecx	900000	a text's buffer, over statics
@@ -290,8 +364,8 @@
 004d28d0	run	004d3030,00415f20,004b9f30	the array's
 004d28d0	0070c020>out arg0	1,2	its count
 004d46b0	[ecx+154]	0,1,2	how many tips it closes
-004d46b0	[ecx+168]	0,1
-004d46b0	[ecx+17c]	0,1
+004d46b0	[ecx+168]	0,1	
+004d46b0	[ecx+17c]	0,1	
 004d46b0	[ecx+108]	20,28,40	a button's size
 004d46b0	[00a60128]	3f800000,3f000000,3fc00000	the interface's scale
 004d46b0	[[[00a60130]+d0]+18]	1,7	a hash table's size, divided by
@@ -786,19 +860,19 @@
 005625a0	0070f610>arg0	0	the name it makes: always written, let go of after
 0056a240	run	00736570	memmove: the queue's shifted by it
 0056a240	arg0	1,2,3,4	a tile to come to, in a small level
-0056a240	arg1	1,2,3,4
-0056a240	arg2	1,2,3
-0056a240	arg3	1,2,3
+0056a240	arg1	1,2,3,4	
+0056a240	arg2	1,2,3	
+0056a240	arg3	1,2,3	
 0056a240	[[00788c30]+8]	0,1	the level's edges
-0056a240	[[00788c30]+c]	0,1
-0056a240	[[00788c30]+10]	3,4,5
-0056a240	[[00788c30]+14]	3,4,5
+0056a240	[[00788c30]+c]	0,1	
+0056a240	[[00788c30]+10]	3,4,5	
+0056a240	[[00788c30]+14]	3,4,5	
 0057d920	00548c10>arg3+0	0,21000400	what's found: the object itself, for one with a vtable
 0057d920	[[ecx+0]+0]()	101,0	its kind
 0057f0c0	00585370>out arg3	0,1,40,ff	the point it finds
-0057f0c0	00585370>out arg4	0,1,40,ff
+0057f0c0	00585370>out arg4	0,1,40,ff	
 0057f0c0	00585370>arg3	0,1,40,ff	the point it finds
-0057f0c0	00585370>arg4	0,1,40,ff
+0057f0c0	00585370>arg4	0,1,40,ff	
 00581020	0057a7d0>out arg0+4	0,1	its middle's layer
 00581020	0057a7d0>arg0+4	0,1	its middle's layer
 00582330	[ecx+1c8]	|8	
@@ -808,16 +882,16 @@
 00582cd0	[00788be*]	0,@[ecx+44]	the level
 00582cd0	00462dc0()	0,1	
 00586510	00585370>out arg3	0,1,40,ff	the point it finds
-00586510	00585370>out arg4	0,1,40,ff
+00586510	00585370>out arg4	0,1,40,ff	
 00586510	[[arg0+0]+0]()	4c00101,1c00101,10c00101,10c00101,20c00101,101	what kind of vehicle it is
-00586510	[ecx+1c8]	0
+00586510	[ecx+1c8]	0	
 00586510	[[[ecx+44]+8]+4c]	2,2,2,2,0	the computer plays it
 00586510	[ecx+38]	1,1,2	the orders
 00586510	[[ecx+34]+0]	@arg1	the first is this one
 00586510	[[[[004cbfe0()+0]+4]+*]+2f0]	@[[ecx+34]+14]	the building it names
-00586510	[[[[004cbfe0()+0]+4]+*]+fc]	9,1f,20,1
+00586510	[[[[004cbfe0()+0]+4]+*]+fc]	9,1f,20,1	
 00586510	00585370>arg3	0,1,40,ff	the point it finds
-00586510	00585370>arg4	0,1,40,ff
+00586510	00585370>arg4	0,1,40,ff	
 00591670	0070c020>arg0+0	0,1,2,ffffffff	how many are read
 005a54d0	[00716520().out0+0]	@[0077ade0]	the text made
 005a56a0	[00716520().out0+0]	@[0077ade0]	the text made
