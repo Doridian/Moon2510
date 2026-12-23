@@ -118,7 +118,7 @@ public:
     // Its own functions in the base's slots
     int FUN_004a5ca0(int entry);        // 6: made from a parameter entry
     void FUN_004a5ff0();                // 5: the base's
-    int FUN_004a6000(int a);            // 16
+    void FUN_004a6000(int a);           // 16
     void FUN_004a6ef0();                // 14 and 15: let go of by a level
     void FUN_004a6f70(Class_0073a940 *level);
     int FUN_004a5f90(int x, int y, int z, int facing);  // 290: off its tile, put at another
@@ -207,6 +207,17 @@ public:
     void FUN_004b52d0(int on);          // 367: bit 0x800000 of +4 cleared or set
 
     // Its other functions
+    int LS_004b70a0();                  // LS 124: whether it's on the ground
+    int LS_004b7150();                  // LS 126: bit 8 of its values' +0x98
+    int LS_004b78e0(int weapon);        // LS 139: whether a weapon has bit 0x100 of +0x72,
+                                        // or any of them for -1
+    Class_0073d150 *FUN_004b6ce0();     // 135: +0xd0
+    int LS_004b84b0();                  // LS 155 to 157: x, y and the layer of what
+    int LS_004b84e0();                  // LS_004b8410 found last
+    int LS_004b8510();
+    // A place to go to from x, y within as many steps: how many it takes, 0x7fffffff if
+    // there's none; the way it goes first left in x and y
+    int FUN_004b4c30(int left, __int64 ways, int *x, int *y, int strict);
     int LS_004b2800();                  // whether it can start at once (+0x160)
     void LS_004b2930(int x, int y, int size);   // the heights its route has taken, from a tile
                                         // on, given back, and no more of it left than two steps
@@ -269,6 +280,8 @@ public:
     int FUN_004b38f0(int x, int y, int layer, int way, int steps, unsigned __int64 route);
     // How soon it could itself, and by which way (+0x15a), those in its own way included; -1
     // if it can't
+    __forceinline int stands_at(int x, int y);
+    __forceinline void leave_route(int x, int y, int size);
     int FUN_004b3c20(int steps, unsigned __int64 route, int up);
     int FUN_004b4190(int ticks, int way);   // and it does
     int FUN_004aa490(int count, int *ways); // the ticks till it's free to go, and those that the
@@ -287,6 +300,8 @@ public:
     }
     // A step along a curve: where it is after a part of it
     void follow_curve();
+    __forceinline void roll_on(int before);
+    __forceinline void drop_waiting();
     void FUN_004b34c0(Class_0073d150 **slot, int a, int b, int c, int d, int e);
 
     // Its tile
@@ -431,5 +446,22 @@ public:
                                         // or up, or to the right or the left
     Class_0072cd10 field_1c0;           // the list
 };
+
+// The heights its route has taken, from a tile, but for the first
+__forceinline void Class_00732688::leave_route(int x, int y, int size)
+{
+    int left = 8;
+    int ways = 0;
+    unsigned __int64 route = field_138 >> 8;
+    while (route) {
+        step(x, y, (int)((unsigned __int64)field_128 >> ways) & 7);
+        FUN_004b22f0(0, x, y, ((int)route & 15) - 1, ((int)(field_138 >> (left + 4)) & 15) - 1,
+                     size);
+        ways += 3;
+        left += 8;
+        route = field_138 >> left;
+    }
+    field_138 &= 0xff;
+}
 
 #endif

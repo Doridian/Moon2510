@@ -1303,7 +1303,7 @@ extern "C" void __stdcall FUN_0050a480(int shown)
         Class_0073b1bc *page;
         for (int i = 0; (page = tabs->page(i)) != 0; i++) {
             int on = shown ? tabs->current() == page : 0;
-            if (page->FUN_0049bd90_s32() == 1) {
+            if (page->FUN_00404110() == 1) {
                 Class_00733ce4 *selected = (Class_00733ce4 *)page;
                 selected->turn_tips(on);
                 selected->turn_picture_tip(on);

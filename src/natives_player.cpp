@@ -324,6 +324,11 @@ void Class_00730a1c::FUN_00473520(int limit)
     field_68 = limit;
 }
 
+int Class_00730a1c::LS_0054c0a0()
+{
+    return field_64;
+}
+
 int Class_00730a1c::FUN_006320b0()
 {
     return field_68;

@@ -471,7 +471,7 @@ extern "C" Type_006fe590 *__stdcall FUN_005522d0(Type_006fe590 *out, const WCHAR
         look_up_text(&extension, "translatePlayerNameExtensionLC");
         break;
     case KIND_SKIRMISH:
-        look_up_text(&extension, "translatePlayerNameExtensionSkirmish");
+        look_up_text(&extension, "translatePlayerNameExtensionSkirmishNetwork");
         break;
     case KIND_EDITOR:
         FUN_00552210(&path, 0x1b05, base.chars());

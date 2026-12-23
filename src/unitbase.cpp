@@ -8,6 +8,7 @@
 #include "game.h"
 #include "mesh.h"
 #include "building.h"
+#include "vehicle.h"
 #include "command.h"
 #include "part.h"
 #include "stream.h"
@@ -177,7 +178,7 @@ void Class_0072b6fc::FUN_0040c260(int a)
     Class_00730aec::FUN_00547ac0(a);
     field_9e = field_a0 = (WORD)((FUN_00477690()->FUN_004c82b0()->field_ec + 45) * field_9c / 345);
     if (field_10[0x5c / 4] != -1 && FUN_00477690()->field_8->field_54) {
-        Type_00675a30 *held = FUN_00675a30(field_10[0x5c / 4]);
+        Class_0073cc3c *held = FUN_00675a30(field_10[0x5c / 4]);
         if (held) {
             if (field_94)
                 field_94->FUN_00675910();
@@ -235,7 +236,7 @@ int Class_0072b6fc::FUN_0040c7b0(Class_0073d078 *stream)
         read_object(stream, field_80[i]);
     read_value(stream, field_90);
     if (field_10[0x5c / 4] != -1 && FUN_00477690()->field_8->field_54) {
-        Type_00675a30 *voice = FUN_00675a30(field_10[0x5c / 4]);
+        Class_0073cc3c *voice = FUN_00675a30(field_10[0x5c / 4]);
         if (!voice)
             return 0;
         if (field_94)
@@ -1015,7 +1016,7 @@ void Class_0072b6fc::FUN_00410030(Class_00733b90 *part, int b)
         count_out(field_24.field_0 >> 10, field_24.field_2 >> 10, FUN_00477690()->field_1c);
     FUN_004776b0(part);
     if (!field_94 && field_10[0x5c / 4] != -1 && FUN_00477690()->field_8->field_54) {
-        Type_00675a30 *held = FUN_00675a30(field_10[0x5c / 4]);
+        Class_0073cc3c *held = FUN_00675a30(field_10[0x5c / 4]);
         if (held) {
             if (field_94)
                 field_94->FUN_00675910();
@@ -1987,9 +1988,9 @@ void Type_004127b0::FUN_00413220(const Type_004127b0 *from)
     copy(*from);
 }
 
-int Class_0072b6fc::FUN_0040c7a0()
+void Class_0072b6fc::FUN_0040c7a0()
 {
-    return Class_00730aec::FUN_004a7da0();
+    Class_00730aec::FUN_004a7da0();
 }
 
 // How long a way is, about: its longest side, half the next and a quarter
@@ -2015,140 +2016,6 @@ static __forceinline int length_of(int x, int y, int z)
 // By a circle's radius, in cells, and the row of its square, from 32 before
 // the middle: the first and the last column in it, the middle one 32
 extern "C" int DAT_0075a158[][64][2];
-
-Class_0072b6fc *Class_0072b6fc::FUN_004127c0(int kinds, unsigned players, int measure, int layers,
-                                             int radius)
-{
-    int nearest = 0x7fffffff;
-    int least = 0x7fffffff;
-    int most = -1;
-    int hottest = -1;
-    Class_0072b6fc *best = 0;
-    WORD bits = 0;
-    WORD own = FUN_00477690()->field_8->field_30;
-    if (players & 1)
-        bits = FUN_00477690()->field_8->field_48;
-    if (players & 2)
-        bits |= FUN_00477690()->field_8->field_3c;
-    if (players & 4)
-        bits |= FUN_00477690()->field_8->field_46;
-    if (players & 8)
-        bits |= FUN_00477690()->field_8->field_30;
-    if (kinds & 0x30)
-        bits |= 0x8000;
-    else
-        bits &= 0x7fff;
-    int x = field_24.field_0 >> 10;
-    int y = field_24.field_2 >> 10;
-    int layer = field_24.layer();
-    const RECT edges = FUN_00477690()->FUN_004c82b0()->field_8;
-    int left = x - radius < edges.left >> 2 ? edges.left >> 2 : x - radius;
-    int right = x + radius < edges.right >> 2 ? x + radius : (edges.right - 1) >> 2;
-    int top = y - radius < edges.top >> 2 ? edges.top >> 2 : y - radius;
-    int bottom = y + radius < edges.bottom >> 2 ? y + radius : (edges.bottom - 1) >> 2;
-    for (int row = top; row <= bottom; row++) {
-        const int *span = DAT_0075a158[radius][radius - row + y];
-        int column = span[0] + x - 32 < left ? left : span[0] + x - 32;
-        int last = span[1] + x - 32 > right ? right : span[1] + x - 32;
-        for (; column <= last; column++) {
-            int cell = row * GRID_WIDTH + column;
-            if (!(DAT_008880a0[cell] & bits))
-                continue;
-            int i = -1;
-            while (List<Inline>::next_live(DAT_009cc8b8[cell], i)) {
-                Class_0072b6fc *object = ((Class_00730aec *)DAT_009cc8b8[cell]->field_4[i])->FUN_004775a0();
-                if (!(object->FUN_00477690() && (object->FUN_00477690()->field_8->field_30 & bits))
-                    && !((kinds & 0x10) && (object->FUN_00404110() & 0x201) == 0x201
-                         && (object->field_10[0x54 / 4] & 6))
-                    && !((kinds & 0x20) && (object->FUN_00404110() & 0x201) == 0x201
-                         && (object->field_10[0x54 / 4] & 0x80)
-                         && (object->FUN_00404110() & 0x20201) != 0x20201))
-                    continue;
-                if (!object->FUN_0054b6c0(own) || object == this)
-                    continue;
-                Type_004127b0 at(object->field_24.field_0, object->field_24.field_2,
-                                 object->field_24.field_4);
-                if (at.layer() != layer)
-                    continue;
-                if (object->FUN_0049bd90_s45() && !object->FUN_0049bd90_s46() && !(kinds & 2))
-                    continue;
-                if ((object->FUN_00404110() & 0xc00101) == 0xc00101
-                    && (object->field_10[0x98 / 4] >> 3 & 7) == 2 && !(kinds & 1))
-                    continue;
-                if ((object->FUN_00404110() & 0xc00101) == 0xc00101 && !(kinds & 4))
-                    continue;
-                if ((object->FUN_00404110() & 0x10101) == 0x10101) {
-                    if (!(kinds & 8))
-                        continue;
-                    if ((kinds & 0x40)
-                        && (((Class_0072c744 *)object)->field_fc == 0x19
-                            || ((Class_0072c744 *)object)->field_fc == 0x10))
-                        continue;
-                }
-                int on = object->FUN_00546c40_s294();
-                if (on & 1) {
-                    if (!(layers & 2))
-                        continue;
-                } else if (on & 2) {
-                    if (!(layers & 4))
-                        continue;
-                } else if (on & 0x10) {
-                    if (!(layers & 8))
-                        continue;
-                } else if (!(layers & 1))
-                    continue;
-                switch (measure) {
-                case 1: {
-                    int length = length_of(size_of(field_24.field_0 - at.field_0),
-                                           size_of(field_24.field_2 - at.field_2),
-                                           size_of(field_24.field_4 - at.field_4));
-                    if (length < nearest) {
-                        nearest = length;
-                        hold(best, object);
-                    }
-                    break;
-                }
-                case 2: {
-                    int hp = object->GetHP();
-                    if (hp < least) {
-                        least = hp;
-                        hold(best, object);
-                    }
-                    break;
-                }
-                case 4: {
-                    int hp = object->GetHP();
-                    if (hp > most) {
-                        most = hp;
-                        hold(best, object);
-                    }
-                    break;
-                }
-                case 8:
-                    if ((object->FUN_00404110() & 0x101) == 0x101) {
-                        int over = object->field_9a - object->field_10[0x48 / 4];
-                        if (over > hottest) {
-                            hottest = over;
-                            hold(best, object);
-                        }
-                    }
-                    break;
-                case 16:
-                    if (object->GetHP() < object->FUN_005463b0_s49()) {
-                        int part = object->GetHP() * 100 / object->FUN_005463b0_s49();
-                        if (part < least) {
-                            least = part;
-                            hold(best, object);
-                        }
-                    }
-                    break;
-                }
-            }
-        }
-    }
-    let_go(best);
-    return best;
-}
 
 Class_0072c744 *Class_0072b6fc::FUN_00412f80(int kind)
 {
@@ -2180,4 +2047,19 @@ Class_0072c744 *Class_0072b6fc::FUN_00412f80(int kind)
     }
     let_go(best);
     return best;
+}
+
+// --- the base's own slots, empty, which other classes' share ---------------------
+
+void Class_00730aec::FUN_004a7da0()
+{
+}
+
+void Class_00730aec::FUN_0054b720(int, int, int, int, int)
+{
+}
+
+Class_00730aec *Class_00730aec::FUN_005463a0(int)
+{
+    return 0;
 }
