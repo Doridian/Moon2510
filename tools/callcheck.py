@@ -122,6 +122,8 @@ def read_calls(read: x86flow.Read, entry: int, inside: Callable[[int], bool], na
                 to, op = ins.target(), ins.ops[0]
                 if to is not None:
                     label[ins.addr] = name(to, True)
+                elif op.type == x86.X86_OP_MEM and op.mem.base in (x86.X86_REG_EBP, x86.X86_REG_ESP):
+                    label[ins.addr] = "a pointer"       # kept in the frame, or a parameter
                 elif op.type == x86.X86_OP_MEM and op.mem.base and not op.mem.index:
                     label[ins.addr] = f"slot {op.mem.disp:#x}"
                 elif op.type == x86.X86_OP_MEM and not op.mem.base and not op.mem.index:
