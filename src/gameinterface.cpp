@@ -2423,3 +2423,8 @@ extern "C" int __stdcall FUN_006561a0(Class_0073b1bc *window, unsigned message, 
     text.release();
     return result;
 }
+
+extern "C" void __cdecl FUN_00656880()
+{
+    DAT_00a3d194.destroy();
+}

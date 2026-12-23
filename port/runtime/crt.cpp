@@ -2,10 +2,17 @@
 // otherwise, and its functions src/ calls by their address.
 #include <windows.h>
 #include "runtime.h"
+#include "../../src/address.h"
 
 // --- memory, the exit -----------------------------------------------------------
 
-extern "C" void FUN_0071e2bc(void *block) { free(block); }
+extern "C" void FUN_0071e2bc(void *block)
+{
+#ifdef ADDRESS_HANDLES
+    forget_address(block);
+#endif
+    free(block);
+}
 
 extern "C" void *FUN_0071eb10(void *to, const void *from, unsigned size)
 {
