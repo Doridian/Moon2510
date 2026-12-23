@@ -114,7 +114,7 @@ int Class_0072c744::FUN_00437920(Class_0072b6fc *vehicle, int a, int b)
     int to_x = point.tile_x();
     int to_y = point.tile_y();
     if (field_1d0 != vehicle) {
-        int let_in = FUN_005463a0_s335((int)vehicle);
+        int let_in = FUN_005463a0_s335((Class_0073619c *)vehicle);
         if (!let_in)
             return -1;
         if (let_in == -1)
@@ -129,7 +129,7 @@ int Class_0072c744::FUN_00437920(Class_0072b6fc *vehicle, int a, int b)
         if (x == to_x && y == to_y) {
             if (vehicle->IsMoving())
                 return 0x80000001;
-            FUN_00547ac0_s332((int)vehicle);
+            FUN_00547ac0_s332(vehicle);
             return 0x80000002;
         }
         return step_to(to_x - x, to_y - y);

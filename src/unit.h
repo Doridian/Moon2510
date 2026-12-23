@@ -24,6 +24,7 @@
 #include "string.h"
 
 class Class_0072b6fc;
+class Class_0073619c;
 class Class_00732114;
 class Class_0072b6dc;
 class Class_0072c744;
@@ -569,10 +570,10 @@ public:
     virtual int FUN_005e4480_s329(Class_0073d150 *a, int b);
     virtual void FUN_00410c40(Type_004127b0 *position, int *facing);  // 0x536e90's
     virtual int FUN_005e4480_s331(Type_004127b0 *position, int *b);
-    virtual int FUN_00547ac0_s332(int a);
+    virtual int FUN_00547ac0_s332(Class_0072b6fc *vehicle);
     virtual int FUN_00547ac0_s333(int a);
     virtual int FUN_00547ac0_s334(int a);
-    virtual int FUN_005463a0_s335(int a);
+    virtual int FUN_005463a0_s335(Class_0073619c *vehicle);
     virtual void FUN_004152c0(Type_004127b0 *position, BYTE *facing);
     virtual int FUN_0049bd90_s337();
     virtual int FUN_005463a0_s338(Class_0073d150 *weapon);
