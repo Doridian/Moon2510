@@ -56,6 +56,7 @@
 0052d3a0	0052e240	func	the instructions 100% alike, and 11 of the calls of it in paired functions
 0052d460	0052e300	func	the instructions 70% alike, between paired neighbours
 0052e290	0052edc0	func	the instructions 77% alike, and 4 of the calls of it in paired functions
+0054c140	0054c260	func	the same list as its neighbours 0054c020 and 0054c150, and its slot
 005526f0	00555a10	func	the instructions 79% alike, and 1 of the calls of it in paired functions
 00552f10	005561c0	func	the instructions 84% alike, and 3 of the calls of it in paired functions
 00567ee0	0056a760	func	the instructions 100% alike, and 3 of the calls of it in paired functions
@@ -89,6 +90,7 @@
 0072b384	007463c4	vtable	15 uses of it in paired functions
 0072b6a0	00746710	vtable	13 uses of it in paired functions
 0072dd94	007491cc	vtable	4 uses of it in paired functions
+0072e86c	00749db0	data	the orders by cursor, which FUN_004889f0 and FUN_00488d60 index
 0072f9b0	0074b0e8	vtable	4 uses of it in paired functions
 00730a1c	0074c2d0	vtable	2 uses of it in paired functions
 00730f90	0074c8c0	vtable	2 uses of it in paired functions
@@ -127,6 +129,8 @@
 00767abc	00788c30	data	414 uses of it in paired functions; 6 others say 009f1aa4
 00767ac0	00788c38	data	78 uses of it in paired functions
 00767b3c	00788cc0	data	3 uses of it in paired functions
+0076c110	0078d2b8	data	the second text FUN_0048d690 looks up, beside 0076c118
+0076c114	0078d2bc	data	the first text FUN_0048d690 looks up, beside 0076c118
 0099c8b8	009bda98	data	285 uses of it in paired functions; 2 others say 009bde9c
 009cc8b8	009eda98	data	23 uses of it in paired functions
 009d08d8	009f1ab4	data	5 uses of it in paired functions

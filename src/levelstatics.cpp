@@ -3,6 +3,7 @@
 // the one that ends it.
 #include <windows.h>
 #include <stdlib.h>
+#include "mean.h"
 #include "player.h"
 #include "script.h"
 #include "vehicle.h"
@@ -64,18 +65,7 @@ static __forceinline void destruct_elements(Class_0073d168 **elements, int count
             give_up(*elements);
 }
 
-// A mean of the last numbers given (0x24 bytes): made with the two bounds at
-// their highest and no numbers
-struct Mean {
-    int field_0;
-    int field_4;
-    int field_8;
-    Class_0072b6a0 field_c;     // the numbers
-    int field_20;
-};
-
 extern "C" BYTE DAT_0076cc94;       // whether they've ended
-extern "C" Mean DAT_0076cc98[2];    // 0x4b5430 sets their bounds
 
 extern "C" void FUN_004a5950()
 {

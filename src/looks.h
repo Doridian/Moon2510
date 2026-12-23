@@ -5,6 +5,7 @@
 #define E2150_LOOKS_H
 
 #include <string.h>
+#include "sound.h"
 #include "collection.h"
 #include "building.h"
 #include "widgets.h"

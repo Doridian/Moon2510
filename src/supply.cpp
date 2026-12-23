@@ -373,7 +373,7 @@ void Class_007377f4::FUN_0054ccf0(int *cursors)
     cursors[53] = 0x2a;
 }
 
-int Class_007377f4::FUN_0054cd20(int a)
+void Class_007377f4::FUN_0054cd20(int a)
 {
     if (a != 1) {
         FUN_0054d950();
@@ -382,7 +382,7 @@ int Class_007377f4::FUN_0054cd20(int a)
             clear(field_198, DAT_007377e0);
         }
     }
-    return FUN_004a6000(a);
+    FUN_004a6000(a);
 }
 
 void Class_007377f4::FUN_0054cd90(Class_00733b90 *part, int b)
