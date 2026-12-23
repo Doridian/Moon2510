@@ -140,7 +140,6 @@ class State:
     frame: Expr | None = None                       # the depth when ebp was set to esp
     saved: dict[int, Expr] = field(default_factory=dict)   # register: depth just before its push
     changed: frozenset[int] = frozenset()           # callee-saved registers written so far
-    pushed: int = 0                                 # bytes pushed that no call has taken yet
 
 
 class Flow:
@@ -159,6 +158,7 @@ class Flow:
         self._discover()
         self.block_of_end = {self.last(b): b for b in self.leaders}
         self.takes: dict[int, int] = {}              # indirect call's return address: bytes it takes
+        self.call_before = {i.end: i for i in self.ins.values() if i.name == "call"}
         self.other_takes: list[dict[int, int]] = []  # other solutions, likeliest first
         self.pushed: dict[int, int] = {}             # a call's return address: bytes pushed for it, at most
         self.arg_depth: dict[tuple[int, int], int] = {}     # (instruction, operand): the depth it reaches
@@ -270,8 +270,6 @@ class Flow:
         states: dict[int, State] = {}
         eqs: list[Expr] = []
         guess: dict[int, int] = {}
-        short: dict[int, int] = {}          # a block: what its calls take that it didn't push
-        last: dict[int, tuple[int, int]] = {}       # a block: its last guessed call, what it pushed since
         room: dict[int, int] = {}
         work: list[tuple[int, State]] = [(self.entry, State(Expr()))]
         refs: list[tuple[int, int, Expr]] = []
@@ -282,10 +280,7 @@ class Flow:
                 continue
             states[b] = st
             depth, frame, saved, changed = st.depth, st.frame, dict(st.saved), st.changed
-            framed = 0                  # where the frame is set up, past its instruction
-            unknown: list[int] = []     # the calls in it whose pops are guessed
-            here = 0                    # what's pushed in it, less what's taken
-            pushed = st.pushed          # an argument may be pushed before a branch
+            pushed = 0
             for i in self.body(b):
                 for oi, op in enumerate(i.ops):
                     if op.type != x86.X86_OP_MEM or op.mem.segment:
@@ -301,9 +296,7 @@ class Flow:
                         saved[op0.reg] = depth
                         pushed = -4         # it and what's below aren't arguments
                     depth = depth.add(4)
-                    if i.addr != framed or i.raw != b"\x51":
-                        pushed += 4
-                        here += 4
+                    pushed += 4
                 elif i.name == "pop":
                     depth = depth.add(-4)
                     if op0 and op0.type == x86.X86_OP_REG and op0.reg in saved:
@@ -329,20 +322,9 @@ class Flow:
                         room[i.end] = max(pushed, depth.const - base)
                         depth = depth.take(i.end)
                         pushed = 0
-                        unknown.append(i.end)
-                        here = 0
                     else:
                         depth = depth.add(-n)
-                        # what it takes and wasn't pushed since was there under the last guessed call's own
-                        for site in reversed(unknown):
-                            if n > pushed:
-                                left = min(guess[site], n - pushed)
-                                guess[site] -= left
-                                pushed += left
                         pushed = max(0, pushed - n)
-                        here -= n
-                        if not unknown and here < 0:
-                            short[b] = max(short.get(b, 0), -here)
                 elif i.name.startswith("ret"):
                     eqs.append(depth)
                 elif op0 is not None and op0.type == x86.X86_OP_REG and op0.reg == x86.X86_REG_ESP:
@@ -361,44 +343,21 @@ class Flow:
                         and op0.reg == x86.X86_REG_EBP and i.ops[1].type == x86.X86_OP_REG \
                         and i.ops[1].reg == x86.X86_REG_ESP:
                     frame = depth
-                    pushed = 0          # ebp's own; push ecx next makes room for a local
-                    framed = i.end
                 changed |= i.writes & set(SAVED) if i.name != "pop" else frozenset()
                 if i.addr in self.succ:
                     break
             for s in self.succ.get(self.last(b), []):
-                work.append((s, State(depth, frame, saved, changed, max(0, pushed))))
-            if unknown:
-                last[b] = unknown[-1], max(0, pushed)
-        # the same where the known call is in the next block
-        for b, (site, pushed) in last.items():
-            need = max((short.get(s, 0) for s in self.succ.get(self.last(b), [])), default=0)
-            if need > pushed:
-                guess[site] = max(0, guess[site] - (need - pushed))
+                work.append((s, State(depth, frame, saved, changed)))
         self._settle(eqs, guess, room)
-        # one slot of a virtual table mostly is one method, or its overrides: what most
-        # of the calls through it take is the better guess for the others
-        by_slot: dict[int, list[int]] = {}
-        for i in self.ins.values():
-            if i.name == "call" and i.end in guess and i.ops[0].type == x86.X86_OP_MEM and i.ops[0].mem.base:
-                by_slot.setdefault(i.ops[0].mem.disp, []).append(i.end)
-        better = dict(guess)
-        for sites in by_slot.values():
-            taken = [self.takes.get(s, 0) for s in sites]
-            most = max(set(taken), key=lambda n: (taken.count(n), -n))
-            if taken.count(most) * 2 > len(taken) > taken.count(most):
-                better.update(dict.fromkeys(sites, most))
-        if better != guess:
-            first, others = self.takes, self.other_takes
-            self.takes, self.other_takes = {}, []
-            self._settle(eqs, better, room)
-            if self.takes != first:
-                self.other_takes = [first, *self.other_takes]
-            else:
-                self.other_takes = others
         for addr, oi, e in refs:
             d = e.const - sum(c * self.takes.get(s, 0) for s, c in e.sites.items())
             self.arg_depth[(addr, oi)] = d
+
+    def _slot(self, after: int) -> int | None:
+        """The slot's offset, if the call returning there is a virtual one."""
+        i = self.call_before.get(after)
+        m = i.ops[0].mem if i and i.ops and i.ops[0].type == x86.X86_OP_MEM else None
+        return m.disp if m and m.base and not m.index else None
 
     def _settle(self, eqs: list[Expr], guess: dict[int, int], room: dict[int, int]) -> None:
         # each equation: const = sum(count * taken)
@@ -444,6 +403,16 @@ class Flow:
         for o in options:
             best.update(o[0])
         self.takes = best
+        # another way: a slot takes the same everywhere, the least pushed for it (more
+        # is the next call's, pushed early). By the slot's place alone, so only if asked
+        least: dict[int, int] = {}
+        for s in guess:
+            d = self._slot(s)
+            if d is not None:
+                least[d] = min(least.get(d, guess[s]), guess[s])
+        alike = {s: least[d] for s in guess if s not in done and (d := self._slot(s)) is not None}
+        if any(best.get(s) != n for s, n in alike.items()):
+            self.other_takes.append({**best, **alike})
         for o in options:
             for alt in o[1:6]:
                 self.other_takes.append({**best, **alt})

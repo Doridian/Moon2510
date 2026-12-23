@@ -482,6 +482,7 @@ static __forceinline void destruct_meshes(Class_0073ae94 **meshes, int count)
 struct Text : public LSType_00715ff0 {
     __forceinline Text() { init(); }
     __forceinline Text(const WCHAR *text) { make(text); }
+    __forceinline Text(const LSType_00715ff0 &text) { copy(&text); }
     __forceinline ~Text()
     {
         release();

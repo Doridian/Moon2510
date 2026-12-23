@@ -16,6 +16,7 @@ class Class_0072c744;
 class Class_0072b6fc;
 class Class_0072d2e4;
 class Class_00735bc4;
+class Class_00732688;
 class Class_0072dd94;
 class Type_0046b560;
 
@@ -147,6 +148,7 @@ public:
     static const Vftable vftable;
 
     void FUN_00544be0(int size, int grow, int release);     // MFC's SetSize
+    typedef Class_00736764 Element;
     __forceinline void remove_at(int index);
     __forceinline void remove_all();
 
@@ -251,14 +253,27 @@ public:
     void FUN_0053e7d0();                // and every unit's
     void FUN_0053ea40();                // brought up to date, what's selected having changed
     void FUN_0053f0b0(Class_00736764 *orders);
-    void FUN_0053f9f0(Class_0072b6fc *unit, Class_00736764 *orders);    // an area's commands
+    void FUN_0053f9f0(Class_0072b6fc *unit, Class_00736764 *orders);    // what it does of itself
     void FUN_0053f480(Class_00736760 *mark, const Type_0046b560 *ordered, int a);
     void FUN_0053f690(Class_0072b6fc *unit, Class_00736764 *orders);
     int FUN_0053ff90(Class_00730aec *unit, Class_0072dd94 *command, int a, Class_00736760 *mark);
+    // A builder's command, and that of one that lays
+    int FUN_005401a0(Class_0072d2e4 *builder, Class_0072dd94 *command, int now,
+                     Class_00736760 *mark);
+    int FUN_00540820(Class_00735bc4 *layer, Class_0072dd94 *command, int now,
+                     Class_00736760 *mark);
     void FUN_00540ac0(Class_0072b6fc *unit, Class_00736764 *orders);
     BYTE FUN_00540cf0();                // the orders again: bit 0 one new, 1 one gone
+    // One's: the player's orders from the orbit, and a unit's commands
+    BYTE FUN_00540f60(Class_00736764 *orders);
+    BYTE FUN_005414e0(Class_00736764 *orders);
+    // A carrier's own target and tiles marked too
+    void FUN_00542430(Class_00736764 *orders, BYTE *found);
     int FUN_005429d0(Class_0072d2e4 *builder, Class_00736760 *mark, BYTE *gone);
     int FUN_00542b10(Class_00735bc4 *layer, Class_00736760 *mark, BYTE *gone);
+    // The same for a unit that carries: its target, or the tiles it takes
+    // from and brings to (marks 9, 10 and 11)
+    int FUN_00542ca0(Class_00732688 *unit, Class_00736760 *mark, BYTE *gone);
     BYTE FUN_00543110(Class_00736764 *orders);
     void FUN_00543220(int on);
     void FUN_00543280(Class_00736764 *orders, int on);

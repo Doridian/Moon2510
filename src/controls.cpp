@@ -84,7 +84,7 @@ __forceinline int key_of(const WCHAR *text)
 {
     for (int i = 0; i < (int)lstrlenW(text) - 1; i++)
         if (text[i] == '&')
-            return tolower(text[i + 1]);
+            return towlower(text[i + 1]);
     return -1;
 }
 
@@ -870,7 +870,7 @@ int Class_0073b264::FUN_0062d9c0(int x, int y, int keys)
             }
         }
         if (id != -1) {
-            Type_006756a0 *sound = field_1c->FUN_0062dc70(FUN_0049bd90_s10());
+            Sound *sound = field_1c->FUN_0062dc70(FUN_0049bd90_s10());
             if (sound)
                 FUN_006756a0(sound);
             FUN_0062e230(0, 0);
@@ -879,7 +879,7 @@ int Class_0073b264::FUN_0062d9c0(int x, int y, int keys)
     return 1;
 }
 
-Type_006756a0 *Class_0073c898::FUN_0062dc70(WORD state)
+Sound *Class_0073c898::FUN_0062dc70(WORD state)
 {
     Type_006cde90 found;
     found.field_0 = 0;
@@ -889,7 +889,7 @@ Type_006756a0 *Class_0073c898::FUN_0062dc70(WORD state)
         found.let_go();
         return 0;
     }
-    Type_006756a0 *made = DAT_00a3d31c[sound];
+    Sound *made = DAT_00a3d31c[sound];
     found.let_go();
     return made;
 }

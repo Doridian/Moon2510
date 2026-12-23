@@ -245,9 +245,11 @@ class World:
         return v
 
     def advised(self, key: Key, path: Kind, v: int) -> int:
-        """v, or what a hint says instead, but for one seed in five."""
+        """v, or what a hint says instead, but for one seed in five
+        (not for what's called: nothing is known of a function made up)."""
         h = self.layout.hint(path)
-        if h is None or mix(self.inp.seed, 11) % 5 == 0:
+        if h is None or mix(self.inp.seed, 11) % 5 == 0 \
+                and not all(v[0] not in "@|" and self.image.text[0] <= int(v, 16) < self.image.text[1] for v in h.values):
             return v
         choice = h.values[mix(self.inp.seed, 12, *key) % len(h.values)]
         if choice.startswith("@"):
@@ -356,6 +358,7 @@ class Trace:
     st0: int = 0
     reads: list[Key] = field(default_factory=list)
     paths: dict[Key, Kind] = field(default_factory=dict)
+    when: dict[Key, int] = field(default_factory=dict)      # how many calls it had made when it first read it
     blocks: set[int] = field(default_factory=set)
     probed: list[tuple[int, int, int]] = field(default_factory=list)     # (a, b, reads by then)
     sites: set[tuple[int, int, bool]] | None = None     # if asked for: (instruction, dword it stored to, all of it)
@@ -387,7 +390,6 @@ class Callee:
     more: bool = False                  # it may read more arguments than its masks say (...)
     result: str = ""                    # its return type, as MSVC mangles it
     reads: dict[int, int] | None = None     # masks before our declaration narrowed them
-    sizes: dict[int, int] = field(default_factory=dict)     # argument: how large the one struct it points at is
 
 
 class Side:
@@ -537,6 +539,7 @@ class Side:
             self.layout.seen.add(kind)
             self.trace.reads.append(key)
             self.trace.paths[key] = kind
+            self.trace.when[key] = len(self.trace.calls)
             if len(self.trace.paths) > self.max_cells:
                 raise Limit("cells")
         return self.world.value(key, kind)
@@ -891,6 +894,8 @@ class Side:
                 eax = eax & 0xFFFF | mix(self.inp.junk, 6, n) & 0xFFFF0000
             elif info.result == "X":
                 eax = mix(self.inp.junk, 6, n)
+        if self.image.stub_names.get(target) in ("LoadStringA", "LoadStringW") and args[3]:
+            eax %= args[3]              # never more than its room, the 0 at the end included
         if info.result in ("M", "N") or not info.result and site and site.is_float:
             f = FLOATS[mix(self.inp.seed, 4, n) % len(FLOATS)]
             uc.mem_write(SCRATCH, struct.pack("<d", struct.unpack("<f", struct.pack("<I", f))[0]))

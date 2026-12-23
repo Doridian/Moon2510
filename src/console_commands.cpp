@@ -127,7 +127,7 @@ REGISTER(FUN_004048a0, DAT_00759e6c, FUN_006f0600, DAT_00740cb4, FUN_00404910)
     extern "C" void function()                                                  \
     {                                                                           \
         done = Command().record(name, handler)                                  \
-                   ->FUN_006f1410(Type_006f0080(0), Type_006f0080(160))->FUN_006f1480();        \
+                   ->FUN_006f1410(0, 160)->FUN_006f1480();        \
     }
 
 extern "C" void __stdcall FUN_0040b260(int rate);
@@ -150,6 +150,19 @@ extern "C" void FUN_00402440()
 {
     DAT_00759db4 = Command().FUN_006f0090(DAT_00740b5c, DAT_0074119c)->FUN_006f1480()
                    && Command().FUN_006f0090(DAT_00740b40, DAT_007411a0)->FUN_006f1480();
+}
+
+// And the map view's bits, 0 at least, with a variable
+extern "C" int DAT_0078a090;
+extern "C" int DAT_009d08b8;
+extern "C" const char DAT_00749450[];
+extern "C" const char DAT_0074943c[];
+extern "C" int __stdcall FUN_0055b450(int bits);
+extern "C" void FUN_0055b550()
+{
+    DAT_0078a090 = Command().FUN_006f0ec0(DAT_00749450, FUN_0055b450)
+                       ->FUN_006f1460(-1)->FUN_006f1480()
+                   && Command().FUN_006f0090(DAT_0074943c, DAT_009d08b8)->FUN_006f1480();
 }
 
 // What the hint to ask for the cheats does: the map drawn upside down
