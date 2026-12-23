@@ -2373,7 +2373,7 @@ bytes of ours were broken, up to seven ways each, one at a time:
 | all, in code it reached | 1593 | 96.2% | 9 | 52 |
 | all, in code it didn't | 41 | 17.1% | 1 | 33 |
 
-Again in December 2026, on 130 of Lost Souls' functions (up to five breaks
+Again in December 2026, on 129 of Lost Souls' functions (up to five breaks
 each, the ones both versions had), before the checker learned to try values
 together, to leave unread outputs out and to guess less, and after it: of the
 breaks in code it reached, 96.9% of 524 were noticed before and 97.3% of 526
