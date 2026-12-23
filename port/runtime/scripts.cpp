@@ -1,6 +1,7 @@
 // The scripts run (src/script.h): their code by eco_machine.h, their natives
 // by the table that their registration fills (src/scriptregister.cpp).
 #include <stdio.h>
+#include <stdlib.h>
 #include <vector>
 #include "../../src/script.h"
 #include "eco_machine.h"
@@ -67,6 +68,14 @@ void moon_native(int index, AnyFunction native, NativeCall call, int arguments)
     all[(size_t)index] = {native, call, arguments};
 }
 
+void moon_natives_exchanged(int one, int other)
+{
+    std::vector<Native> &all = natives();
+    Native held = all[(size_t)one];
+    all[(size_t)one] = all[(size_t)other];
+    all[(size_t)other] = held;
+}
+
 void script_text_linked(Class_00751cc0 *code, unsigned place)
 {
     unsigned offset;
@@ -101,8 +110,10 @@ void *cell_variable(const ScriptCells &cells, int cell)
     return (char *)cells.variables + offset;
 }
 
+void moon_natives_print() { FILE *f = fopen(getenv("NP"), "w"); if (!f) return; for (size_t i = 0; i < natives().size(); i++) fprintf(f, "%d %d\n", (int)i, natives()[i].arguments); fclose(f); }
 int run_script(Type_006ce670 *copy, Type_006ce670_f function, const int *arguments, int count)
 {
+    static bool np; if (!np && getenv("NP")) { np = true; moon_natives_print(); }
     const Class_0073ceec *script = copy->field_8.FUN_004a5110();
     ScriptCells cells;
     cells.strings = (const char *)script->field_48.field_4;
