@@ -31,8 +31,9 @@
 #define __fastcall
 #define __thiscall
 
+// VC6 takes it as a wish too: some of these call themselves
 #undef __forceinline
-#define __forceinline inline __attribute__((always_inline))
+#define __forceinline inline
 
 #define __declspec(what) MOON_DECLSPEC_##what
 #define MOON_DECLSPEC_novtable
@@ -43,6 +44,7 @@
 
 // Structured exceptions: nothing in the port catches a fault. The handler's
 // block is compiled and never run (docs/PORT.md, "Faults caught")
+#undef __try                            // libstdc++ has one of its own
 #define __try if (true)
 #define __except(filter) else
 

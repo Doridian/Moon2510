@@ -29,4 +29,13 @@ inline T *address_of_temporary(T &&value) { return &value; }
 #define COPY_ARGUMENTS(to, from) va_list to = from
 #endif
 
+// An object's address as a number that is only shown (the scripts' error
+// messages print one with %X): its low 32 bits do.
+#ifdef PORT
+#include <stdint.h>
+#define SHOWN_ADDRESS(pointer) ((unsigned)(uintptr_t)(pointer))
+#else
+#define SHOWN_ADDRESS(pointer) ((unsigned)pointer)
+#endif
+
 #endif

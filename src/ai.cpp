@@ -14,6 +14,7 @@
 #include "script.h"
 #include "transport.h"
 #include "weapon.h"
+#include "port.h"
 
 // Whether two masks match: the same bit 0, and another bit in both
 extern "C" int __stdcall FUN_0052c2c0(unsigned a, unsigned b);
@@ -2406,7 +2407,7 @@ static __forceinline void make_diplomacy(WORD type, const char *name, Class_0073
         release(command);
         return;
     }
-    ReportScriptError_X(name, player, (unsigned)other);
+    ReportScriptError_X(name, player, SHOWN_ADDRESS(other));
 }
 
 static __forceinline int may_be_enemy(Class_00733b90 *part)
