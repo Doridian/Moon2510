@@ -2932,7 +2932,7 @@ def main() -> int:
     ap.add_argument("--tree", type=Path, help="check another checkout's objects (its make hook run there)")
     ap.add_argument("--time", type=float, metavar="N", help="N times the time for a function, on a slower machine")
     ap.add_argument("--real", metavar="ADDR,...", help="callees to run themselves, on both sides, not stood in for")
-    ap.add_argument("--runs", type=int, default=1500, help="at most this many inputs a function (1500)")
+    ap.add_argument("--runs", type=int, default=5000, help="at most this many inputs a function (5000)")
     ap.add_argument("-j", "--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 4))
     ap.add_argument("--break", dest="breaks", type=int, metavar="N", help="test the tool: break each N ways")
     ap.add_argument("--blocks", action="store_true", help="print which blocks weren't reached (blocks.py take)")
