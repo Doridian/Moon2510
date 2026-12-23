@@ -611,3 +611,14 @@ void Class_0073c8d0::FUN_0065f090()
 {
     destroy_window(this);
 }
+
+// What a window does where its class has nothing of its own: closed at once,
+// and nothing more to do as the mouse is set
+int Class_0073c8d0::FUN_00546c50()
+{
+    return 1;
+}
+
+void Class_0073c8d0::FUN_005e4480(Class_0073c8d0 *, int)
+{
+}

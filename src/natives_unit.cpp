@@ -2367,6 +2367,11 @@ extern "C" int __stdcall LS_00537f60(Class_00730aec *unit)
     return 0;
 }
 
+int Class_00730aec::LS_005380b0(unsigned bits)
+{
+    return field_4 & bits;
+}
+
 extern "C" int __stdcall LS_00538090(Class_00730aec *unit)
 {
     if (unit)

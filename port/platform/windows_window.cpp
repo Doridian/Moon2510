@@ -3,6 +3,7 @@
 // how large it is inside.
 #include "windows_objects.h"
 #include "clock.h"
+#include "error.h"
 #include "window.h"
 #include <random>
 #include <stdlib.h>
@@ -19,32 +20,6 @@ static int cursor_count;                // shown from 0 up
 static int16_t *copied;                 // what the clipboard gave last
 
 static HWND window_handle() { return (HWND)&the_window; }
-
-static std::string utf8_of(const WCHAR *text)
-{
-    std::string made;
-    for (; *text; text++) {
-        uint32_t c = (char16_t)*text;
-        if (c >= 0xd800 && c < 0xdc00 && (char16_t)text[1] >= 0xdc00 && (char16_t)text[1] < 0xe000)
-            c = 0x10000 + ((c - 0xd800) << 10) + ((char16_t)*++text - 0xdc00);
-        if (c < 0x80) {
-            made += (char)c;
-        } else if (c < 0x800) {
-            made += (char)(0xc0 | c >> 6);
-            made += (char)(0x80 | (c & 0x3f));
-        } else {
-            if (c < 0x10000) {
-                made += (char)(0xe0 | c >> 12);
-            } else {
-                made += (char)(0xf0 | c >> 18);
-                made += (char)(0x80 | (c >> 12 & 0x3f));
-            }
-            made += (char)(0x80 | (c >> 6 & 0x3f));
-            made += (char)(0x80 | (c & 0x3f));
-        }
-    }
-    return made;
-}
 
 // What isn't UTF-8 is left out
 static std::u16string utf16_of(const std::string &text)
@@ -108,6 +83,8 @@ BOOL ShowWindow(HWND, int how)
 }
 
 BOOL UpdateWindow(HWND) { return TRUE; }
+// The game draws while this is its own
+HWND GetForegroundWindow() { return window_focused() ? window_handle() : 0; }
 // As it loses the focus the game would take it back; it can't
 BOOL SetForegroundWindow(HWND) { return FALSE; }
 BOOL AdjustWindowRect(RECT *, DWORD, BOOL) { return TRUE; }
@@ -251,6 +228,31 @@ HRESULT CoCreateGuid(GUID *made)
     made->Data3 = (WORD)((made->Data3 & 0x0fff) | 0x4000);
     made->Data4[0] = (BYTE)((made->Data4[0] & 0x3f) | 0x80);
     return S_OK;
+}
+
+int MessageBoxA(HWND, LPCSTR text, LPCSTR title, UINT kind)
+{
+    // (by MB_OK, MB_OKCANCEL, MB_ABORTRETRYIGNORE and so on)
+    static const Choices choices[] = {Choices::Ok, Choices::OkCancel, Choices::AbortRetryIgnore,
+                                      Choices::YesNoCancel, Choices::YesNo, Choices::RetryCancel};
+    UINT which = kind & MB_TYPEMASK;
+    switch (ask(utf8_of_bytes(title).c_str(), utf8_of_bytes(text).c_str(),
+                which < 6 ? choices[which] : Choices::Ok)) {
+    case Answer::Ok:
+        return IDOK;
+    case Answer::Yes:
+        return IDYES;
+    case Answer::No:
+        return IDNO;
+    case Answer::Retry:
+        return IDRETRY;
+    case Answer::Abort:
+        return IDABORT;
+    case Answer::Ignore:
+        return IDIGNORE;
+    default:
+        return IDCANCEL;
+    }
 }
 
 }

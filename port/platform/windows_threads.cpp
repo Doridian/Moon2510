@@ -27,9 +27,11 @@ struct SemaphoreObject : Object {
 
 struct ThreadObject : Object {
     Waitable *waited() override { return &thread; }
+    struct Start {
+        void *(*function)(void *);
+        void *argument;
+    };
     Thread thread;
-    unsigned (*function)(void *);
-    void *argument;
 };
 
 thread_local DWORD windows_error;
@@ -57,15 +59,20 @@ HANDLE CreateSemaphoreA(void *, LONG count, LONG most, LPCSTR)
     return count < 0 || most <= 0 || count > most ? 0 : new SemaphoreObject(count, most);
 }
 
-// The C runtime's _beginthreadex, whose result is a handle
-unsigned long FUN_0071e60a(void *, unsigned, unsigned (*start)(void *), void *argument, unsigned,
-                           unsigned *id)
+// A thread as a handle, for the C runtime's _beginthreadex (port/runtime/crt.cpp)
+HANDLE moon_make_thread(void *(*start)(void *), void *argument, unsigned *id)
 {
     ThreadObject *made = new ThreadObject;
-    made->thread.start(start, argument);
+    made->thread.start([](void *object) {
+        // its own object: the handle may be closed before it has begun
+        ThreadObject::Start begin = *(ThreadObject::Start *)object;
+        delete (ThreadObject::Start *)object;
+        begin.function(begin.argument);
+        return 0u;
+    }, new ThreadObject::Start{start, argument});
     if (id)
         *id = made->thread.id();
-    return (unsigned long)(uintptr_t)static_cast<Object *>(made);
+    return static_cast<Object *>(made);
 }
 
 BOOL CloseHandle(HANDLE handle)

@@ -2026,7 +2026,7 @@ int Class_0073b97c::FUN_00635ff0(int key, int keys)
         if (key == VK_INSERT && keys & 4 && field_78 >= 0)
             FUN_00637c20();
         if (key == VK_BACK && field_78 > 0) {
-            if (field_7c < field_80) {
+            if (field_7c < field_80) {      // what's selected goes, else one before the caret
                 FUN_00637980();
                 FUN_00637120(1);
                 FUN_0065f2c0();
