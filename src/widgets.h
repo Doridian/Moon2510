@@ -783,7 +783,7 @@ public:
 
 // What plays a movie on a texture (0x28 bytes); only what our code calls
 struct Type_00677620 {
-    void FUN_00677620();                // the constructor
+    Type_00677620 *FUN_00677620();      // the constructor
     void FUN_00677640();                // the destructor
     int FUN_006776f0(Class_0073ae70 *texture);      // its picture put on it: 0 once it's over
     int FUN_00677800(const char *file); // a file opened
@@ -791,7 +791,12 @@ struct Type_00677620 {
     int FUN_006787b0(int a);
     void FUN_00678800();                // all it holds let go of
 
-    BYTE unknown_00[0x28];
+    int field_0;
+    int field_4;
+    int field_8;
+    int field_c;
+    int field_10;
+    BYTE unknown_14[0x14];
 };
 
 // A movie (0xb0 bytes). field_64's bit 17: it starts again at its end

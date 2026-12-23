@@ -109,7 +109,15 @@ public:
 };
 
 // The vtable it has as it ends
-class Class_0073cb70 { public: static const Vftable vftable; };
+class Class_0073cb70 {
+public:
+    Class_0073cb70 *FUN_0066f950(unsigned flags);   // the deleting destructor
+
+    static const Vftable vftable;
+
+    const Vftable *field_0;
+    LSType_00667b70 *field_4;           // the elements
+};
 
 // Where the mouse is, in eighths of a pixel, and how far the wheel has turned
 struct Type_00a3d530 {
@@ -674,4 +682,17 @@ found:
 extern "C" int __stdcall FUN_0066f8e0(const LSType_00667b70 *a, LSType_00667b70 b)
 {
     return (a->field_0 & 0xff) < (b.field_0 & 0xff);
+}
+
+Class_0073cb70 *Class_0073cb70::FUN_0066f950(unsigned flags)
+{
+    set_vftable(this, &Class_0073cb70::vftable);
+    if (field_4) {
+        FUN_0071e2bc(field_4);
+        field_4 = 0;
+    }
+    set_vftable(this, &Class_0072b394::vftable);
+    if (flags & 1)
+        FUN_0071e2bc(this);
+    return this;
 }
