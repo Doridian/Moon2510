@@ -787,13 +787,13 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                     }
                 } else if (read == 4 || read == 5) {
                     if (read == 5) {
-                        const RECT &inside = FUN_006676d0();
+                        RECT inside = FUN_006676d0();
                         second = (inside.right - inside.left) * (second % 100) / 100;
                         kind = next;
                     }
                     number--;
                     if (number <= tabs->field_8 && second >= 0) {
-                        const RECT &inside = FUN_006676d0();
+                        RECT inside = FUN_006676d0();
                         if (second <= inside.right - inside.left) {
                             if (number < tabs->field_8) {
                                 tabs->field_4[number].field_0 = second;
@@ -931,7 +931,7 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                 if (i < tabs->field_8 - 1)
                     next = tabs->field_4[i + 1];
                 else {
-                    const RECT &inside = FUN_006676d0();
+                    RECT inside = FUN_006676d0();
                     next.field_0 = inside.right - inside.left;
                     next.field_4 = 'l';
                 }
@@ -946,7 +946,7 @@ int Class_0073c8d0::LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsign
                 if (i < tabs->field_8 - 1)
                     next = tabs->field_4[i + 1];
                 else {
-                    const RECT &inside = FUN_006676d0();
+                    RECT inside = FUN_006676d0();
                     next.field_0 = inside.right - inside.left;
                     next.field_4 = 'l';
                 }
