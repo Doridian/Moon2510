@@ -10,8 +10,10 @@
 extern const char *moon_install;
 
 // Says that something the port hasn't got was called, and by whom, and stops.
-// The stubs tools/port_link.py makes call it.
-extern "C" [[noreturn]] void moon_missing(const char *name);
+// The stubs tools/port_link.py makes call it. With MOON_GO_ON in the
+// environment it says so once and goes on, as if the function gave 0: to
+// find what else is missing.
+extern "C" void moon_missing(const char *name);
 
 // The original's globals filled from the player's executable, once its sha1
 // is the known one's; or a message and 0

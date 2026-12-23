@@ -1783,6 +1783,11 @@ from outside) among them. `config/lostsouls/proven.tsv` has those that are in
 the table by this (`frames-check`): it's no proof of what the scenes don't
 reach.
 
+Two scenes more, bars and site, show the units' bars: 140 frames in all. With
+them and the scene's own drawing ours (`src/scene.h` and the files that include
+it: the light, the objects gathered, their shadows, meshes, trees and marks),
+every call and pixel is still the original's.
+
 What to do about a difference: `--hooks-off` with a seventh of our functions at
 a time, seven side by side, finds the one it comes from in four rounds. The
 rest was always rounding, the same four things: a value the original stores to

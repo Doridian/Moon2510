@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
+#include "address.h"
 #include "unit.h"
 #include "mesh.h"
 #include "params.h"
@@ -125,7 +126,7 @@ int Class_00730aec::FUN_00476a50(Class_0073d078 *stream)
     field_10 = (DWORD *)DAT_00767ac0.values_by_id(field_c);
     if (!field_10)
         return 0;
-    Class_0073ae94 *mesh = FUN_005ef7a0((const char *)field_10[1]);
+    Class_0073ae94 *mesh = FUN_005ef7a0(WORD_ADDRESS(const char *, field_10[1]));
     if (!mesh)
         return 0;
     if (field_14)

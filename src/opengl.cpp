@@ -1420,6 +1420,106 @@ __forceinline void clamp(float *red, float *green, Blue *blue)
 #define ACROSS(v, k, near_part, far_part, far_at) \
     v->field_2c[k] = cells[far_at].field_0.field_0[k] * far_part + cells[at].field_0.field_0[k] * near_part
 
+// The vertices of a node: their places on its texture, and the sun's light on
+// them; and their colours, the water that high above the node: below it
+// they're darker. (In the two transforms' own code, as the original has them.)
+#define PLACE_AND_SUN \
+    if (flags & 8) { \
+        float moved = (DAT_009dcfe4 >> 3 & 3) * DAT_009dd0c0 * 0.25f; \
+        for (i = 0; i < count; i++) { \
+            Type_005f3510 *v = &DAT_009dcf68.field_4[i]; \
+            v->field_20[1] = node->field_4[i >> 2].field_70[i & 3]; \
+            v->field_20[0] = node->field_4[i >> 2].field_60[i & 3] + moved; \
+        } \
+    } else if (flags & 0x20) { \
+        float moved = (DAT_009dcfe4 & 0x3f) * DAT_009dd0c0 * 0.015625f; \
+        for (i = 0; i < count; i++) { \
+            Type_005f3510 *v = &DAT_009dcf68.field_4[i]; \
+            v->field_20[1] = node->field_4[i >> 2].field_70[i & 3]; \
+            v->field_20[0] = node->field_4[i >> 2].field_60[i & 3] + moved; \
+        } \
+    } else { \
+        for (i = 0; i < count; i++) { \
+            Type_005f3510 *v = &DAT_009dcf68.field_4[i]; \
+            v->field_20[1] = node->field_4[i >> 2].field_70[i & 3]; \
+            v->field_20[0] = node->field_4[i >> 2].field_60[i & 3]; \
+        } \
+    } \
+    for (i = 0; i < count; i++) { \
+        Type_005f3510 *v = &DAT_009dcf68.field_4[i]; \
+        WORD same = node->field_4[i >> 2].field_90[i & 3]; \
+        if (same == 0xffff) { \
+            Type_005f12e0 normal, turned; \
+            normal.field_0[0] = node->field_4[i >> 2].field_30[0][i & 3]; \
+            normal.field_0[1] = node->field_4[i >> 2].field_30[1][i & 3]; \
+            normal.field_0[2] = node->field_4[i >> 2].field_30[2][i & 3]; \
+            turned.field_0[0] = rounded(TURNED(normal, 0)); \
+            double across = normal.field_0[0] * DAT_009dccd0.field_0[0][1] \
+                + normal.field_0[1] * DAT_009dccd0.field_0[1][1]; \
+            turned.field_0[1] = rounded(across + normal.field_0[2] * DAT_009dccd0.field_0[2][1]); \
+            double last = TURNED(normal, 2); \
+            double sum = last * DAT_009dd048.field_0[2] + turned.field_0[1] * DAT_009dd048.field_0[1]; \
+            v->field_3c = sum + turned.field_0[0] * DAT_009dd048.field_0[0]; \
+            if (v->field_3c < 0.0f) \
+                v->field_3c = 0; \
+        } else \
+            v->field_3c = DAT_009dcf68.field_4[same].field_3c; \
+    }
+
+#define LIGHT \
+    if (flags & 0x40) { \
+        for (i = 0; i < count; i++) { \
+            Type_005f3510 *v = &DAT_009dcf68.field_4[i]; \
+            double bright = v->field_38; \
+            double below = water - node->field_4[i >> 2].field_0[2][i & 3]; \
+            if (below > 0.0f) { \
+                below = (1.0f - below) * DAT_00751248; \
+                if (below < 0.0f) \
+                    below = 0.0f; \
+                bright *= below; \
+            } else \
+                bright *= DAT_00751248; \
+            v->field_c.field_0[0] = v->field_c.field_0[1] = v->field_c.field_0[2] = bright; \
+        } \
+    } else { \
+        for (i = 0; i < count; i++) { \
+            Type_005f3510 *v = &DAT_009dcf68.field_4[i]; \
+            double bright = v->field_38; \
+            double below = water - node->field_4[i >> 2].field_0[2][i & 3]; \
+            float red, green; \
+            double blue, sum; \
+            if (below > 0.0f) { \
+                sum = ((DAT_009dd018[0] - DAT_009dd028[0]) * below + DAT_009dd028[0]) * v->field_3c \
+                    + (DAT_009dd008[0] - DAT_009dcff8[0]) * below; \
+                sum += DAT_009dcff8[0]; \
+                red = rounded(sum + v->field_2c[0]); \
+                sum = ((DAT_009dd018[1] - DAT_009dd028[1]) * below + DAT_009dd028[1]) * v->field_3c \
+                    + (DAT_009dd008[1] - DAT_009dcff8[1]) * below; \
+                sum += DAT_009dcff8[1]; \
+                green = rounded(sum + v->field_2c[1]); \
+                blue = ((DAT_009dd018[2] - DAT_009dd028[2]) * below + DAT_009dd028[2]) * v->field_3c \
+                    + (DAT_009dd008[2] - DAT_009dcff8[2]) * below; \
+                blue += DAT_009dcff8[2]; \
+                blue += v->field_2c[2]; \
+                clamp(&red, &green, &blue); \
+                v->field_c.field_0[0] = red * bright; \
+                v->field_c.field_0[1] = green * bright; \
+                v->field_c.field_0[2] = blue * bright; \
+            } else { \
+                sum = DAT_009dd028[0] * v->field_3c + DAT_009dcff8[0]; \
+                red = rounded(sum + v->field_2c[0]); \
+                sum = DAT_009dd028[1] * v->field_3c + DAT_009dcff8[1]; \
+                green = rounded(sum + v->field_2c[1]); \
+                blue = DAT_009dd028[2] * v->field_3c + DAT_009dcff8[2]; \
+                blue += v->field_2c[2]; \
+                clamp(&red, &green, &blue); \
+                v->field_c.field_0[0] = red * bright; \
+                v->field_c.field_0[1] = green * bright; \
+                v->field_c.field_0[2] = blue * bright; \
+            } \
+        } \
+    }
+
 // The transform with the lights near the node: the sun's, the map's, and
 // darker where the node goes under the water
 extern "C" int __stdcall FUN_005f24d0(const Class_0073af84 *node)
@@ -1529,105 +1629,133 @@ extern "C" int __stdcall FUN_005f24d0(const Class_0073af84 *node)
             bottom = v->field_0.field_0[1];
     }
     BYTE flags = (BYTE)node->field_2c->field_44;
-    if (flags & 8) {
-        float moved = (DAT_009dcfe4 >> 3 & 3) * DAT_009dd0c0 * 0.25f;
-        for (i = 0; i < count; i++) {
-            Type_005f3510 *v = &DAT_009dcf68.field_4[i];
-            v->field_20[1] = node->field_4[i >> 2].field_70[i & 3];
-            v->field_20[0] = node->field_4[i >> 2].field_60[i & 3] + moved;
-        }
-    } else if (flags & 0x20) {
-        float moved = (DAT_009dcfe4 & 0x3f) * DAT_009dd0c0 * 0.015625f;
-        for (i = 0; i < count; i++) {
-            Type_005f3510 *v = &DAT_009dcf68.field_4[i];
-            v->field_20[1] = node->field_4[i >> 2].field_70[i & 3];
-            v->field_20[0] = node->field_4[i >> 2].field_60[i & 3] + moved;
-        }
-    } else {
-        for (i = 0; i < count; i++) {
-            Type_005f3510 *v = &DAT_009dcf68.field_4[i];
-            v->field_20[1] = node->field_4[i >> 2].field_70[i & 3];
-            v->field_20[0] = node->field_4[i >> 2].field_60[i & 3];
-        }
-    }
-    for (i = 0; i < count; i++) {
-        Type_005f3510 *v = &DAT_009dcf68.field_4[i];
-        WORD same = node->field_4[i >> 2].field_90[i & 3];
-        if (same == 0xffff) {
-            Type_005f12e0 normal, turned;
-            normal.field_0[0] = node->field_4[i >> 2].field_30[0][i & 3];
-            normal.field_0[1] = node->field_4[i >> 2].field_30[1][i & 3];
-            normal.field_0[2] = node->field_4[i >> 2].field_30[2][i & 3];
-            turned.field_0[0] = rounded(TURNED(normal, 0));
-            double across = normal.field_0[0] * DAT_009dccd0.field_0[0][1]
-                + normal.field_0[1] * DAT_009dccd0.field_0[1][1];
-            turned.field_0[1] = rounded(across + normal.field_0[2] * DAT_009dccd0.field_0[2][1]);
-            double last = TURNED(normal, 2);
-            double sum = last * DAT_009dd048.field_0[2] + turned.field_0[1] * DAT_009dd048.field_0[1];
-            v->field_3c = sum + turned.field_0[0] * DAT_009dd048.field_0[0];
-            if (v->field_3c < 0.0f)
-                v->field_3c = 0;
-        } else
-            v->field_3c = DAT_009dcf68.field_4[same].field_3c;
-    }
-    // How high the water is above the node: a vertex below it is darker
+    PLACE_AND_SUN
+    // How high the water is above the node
     int column = nearest(DAT_009dccd0.field_0[3][0]);
     int row = nearest(DAT_009dccd0.field_0[3][1]);
     float water = (DAT_008180a0[row][column] & 0x1fff) * 0.00390625f - DAT_009dccd0.field_0[3][2];
     if (DAT_009dc7e0.field_4[DAT_009dcd6c[DAT_009dc90c].field_30].field_84)
         water = -100.0f;
-    if (flags & 0x40) {
-        for (i = 0; i < count; i++) {
-            Type_005f3510 *v = &DAT_009dcf68.field_4[i];
-            double bright = v->field_38;
-            double below = water - node->field_4[i >> 2].field_0[2][i & 3];
-            if (below > 0.0f) {
-                below = (1.0f - below) * DAT_00751248;
-                if (below < 0.0f)
-                    below = 0.0f;
-                bright *= below;
-            } else
-                bright *= DAT_00751248;
-            v->field_c.field_0[0] = v->field_c.field_0[1] = v->field_c.field_0[2] = bright;
+    LIGHT
+    return left <= DAT_009dc7f8 && DAT_009dc7f8 <= right && top <= DAT_009dc7f4
+        && DAT_009dc7f4 <= bottom;
+}
+
+// The same for SSE, whatever the backend: small nodes as above, the others'
+// places four at a time. For those it isn't quite the same: the map's lights
+// count whole, nothing is brighter than 255, a vertex as near as 0 is still
+// drawn, and there's water in the tunnels.
+extern "C" int __stdcall FUN_0061d2e0(int, const Class_0073af84 *node, int, int);
+
+extern "C" int __stdcall FUN_00621cd0(const Class_0073af84 *node)
+{
+    if (node->field_14 >= 16)
+        return FUN_0061d2e0(0, node, 0, 0);
+    return FUN_005f24d0(node);
+}
+
+// A row of a matrix's column by a place, as SSE adds it up: each step a float
+static __forceinline float column_by(const Type_005f3510_matrix &matrix, int axis, float x, float y,
+                                     float z)
+{
+    float across = rounded(rounded((double)matrix.field_0[0][axis] * x)
+                           + (double)rounded((double)matrix.field_0[1][axis] * y));
+    float up = rounded(rounded((double)matrix.field_0[2][axis] * z)
+                       + (double)matrix.field_0[3][axis]);
+    return rounded((double)across + up);
+}
+
+// The map's light between two cells, by how far it is to the second
+static __forceinline void between(Type_005f3510 *v, const Type_00612c80 &near_cell,
+                                  const Type_00612c80 &far_cell, float part)
+{
+    double rest = 1.0f - part;
+    for (int k = 0; k < 3; k++)
+        v->field_2c[k] = (float)(far_cell.field_0.field_0[k] * part + near_cell.field_0.field_0[k] * rest);
+    v->field_38 = (float)(near_cell.field_c * rest + far_cell.field_c * part);
+}
+
+extern "C" int __stdcall FUN_0061d2e0(int, const Class_0073af84 *node, int, int)
+{
+    int count = node->field_14;
+    float left = 10000.0f, right = -10000.0f;
+    float top = 10000.0f, bottom = -10000.0f;
+    int i;
+    for (i = 0; i < count; i++) {
+        Type_005f3510 *v = &DAT_009dcf68.field_4[i];
+        const Type_00608100 &four = node->field_4[i >> 2];
+        float across = four.field_0[0][i & 3], along = four.field_0[1][i & 3];
+        float height = four.field_0[2][i & 3];
+        float x = column_by(DAT_009dccd0, 0, across, along, height);
+        float y = column_by(DAT_009dccd0, 1, across, along, height);
+        float z = column_by(DAT_009dccd0, 2, across, along, height);
+        float depth = column_by(DAT_009dc800, 2, x, y, z);
+        float scale = rounded((double)DAT_009dcd88 / depth);
+        float screen_x = rounded(rounded((double)column_by(DAT_009dc800, 0, x, y, z) * scale)
+                                 + (double)DAT_009dcd1c);
+        float screen_y = rounded(rounded((double)column_by(DAT_009dc800, 1, x, y, z) * scale)
+                                 + (double)DAT_009dcd20);
+        v->field_0.field_0[0] = screen_x;
+        v->field_0.field_0[1] = screen_y;
+        v->field_0.field_0[2] = depth * DAT_00750f78 + DAT_009dc570;
+        CLIP(v, 0.0f);
+
+        // The map's lights and brightness there, from the cells it's between
+        int column = nearest(x - 0.5f);
+        int row = nearest(y - 0.5f);
+        int at = (row - DAT_009dcf88) * DAT_009dcf7c + (column - DAT_009dcf90);
+        if (at >= DAT_009dcf80->field_8)
+            at = DAT_009dcf80->field_8 - 1;
+        if (at < 0)
+            at = 0;
+        const Type_00612c80 *cells = &DAT_009dcf80->field_4[at];
+        switch (cells->field_10) {
+        case 1:
+            between(v, cells[0], cells[DAT_009dcf7c], y - row);
+            break;
+        case 2:
+            between(v, cells[0], cells[1], x - column);
+            break;
+        case 3:
+            v->field_2c[0] = cells->field_0.field_0[0];
+            v->field_2c[1] = cells->field_0.field_0[1];
+            v->field_2c[2] = cells->field_0.field_0[2];
+            v->field_38 = cells->field_c;
+            break;
+        default: {
+            const Type_00612c80 &b = cells[1], &c = cells[DAT_009dcf7c], &d = cells[DAT_009dcf7c + 1];
+            float over = x - column, down = y - row;
+            double parts[4];
+            parts[0] = (1.0f - over) * (1.0f - down);
+            parts[1] = (1.0f - down) * over;
+            parts[2] = down * (1.0f - over);
+            parts[3] = over * down;
+            for (int k = 0; k < 3; k++)
+                v->field_2c[k] = (float)(cells->field_0.field_0[k] * parts[0] + c.field_0.field_0[k] * parts[2]
+                                         + b.field_0.field_0[k] * parts[1] + d.field_0.field_0[k] * parts[3]);
+            v->field_38 = (float)(cells->field_c * parts[0] + c.field_c * parts[2] + b.field_c * parts[1]
+                                  + d.field_c * parts[3]);
+            break;
         }
-    } else {
-        for (i = 0; i < count; i++) {
-            Type_005f3510 *v = &DAT_009dcf68.field_4[i];
-            double bright = v->field_38;
-            double below = water - node->field_4[i >> 2].field_0[2][i & 3];
-            float red, green;
-            double blue, sum;
-            if (below > 0.0f) {
-                sum = ((DAT_009dd018[0] - DAT_009dd028[0]) * below + DAT_009dd028[0]) * v->field_3c
-                    + (DAT_009dd008[0] - DAT_009dcff8[0]) * below;
-                sum += DAT_009dcff8[0];
-                red = rounded(sum + v->field_2c[0]);
-                sum = ((DAT_009dd018[1] - DAT_009dd028[1]) * below + DAT_009dd028[1]) * v->field_3c
-                    + (DAT_009dd008[1] - DAT_009dcff8[1]) * below;
-                sum += DAT_009dcff8[1];
-                green = rounded(sum + v->field_2c[1]);
-                blue = ((DAT_009dd018[2] - DAT_009dd028[2]) * below + DAT_009dd028[2]) * v->field_3c
-                    + (DAT_009dd008[2] - DAT_009dcff8[2]) * below;
-                blue += DAT_009dcff8[2];
-                blue += v->field_2c[2];
-                clamp(&red, &green, &blue);
-                v->field_c.field_0[0] = red * bright;
-                v->field_c.field_0[1] = green * bright;
-                v->field_c.field_0[2] = blue * bright;
-            } else {
-                sum = DAT_009dd028[0] * v->field_3c + DAT_009dcff8[0];
-                red = rounded(sum + v->field_2c[0]);
-                sum = DAT_009dd028[1] * v->field_3c + DAT_009dcff8[1];
-                green = rounded(sum + v->field_2c[1]);
-                blue = DAT_009dd028[2] * v->field_3c + DAT_009dcff8[2];
-                blue += v->field_2c[2];
-                clamp(&red, &green, &blue);
-                v->field_c.field_0[0] = red * bright;
-                v->field_c.field_0[1] = green * bright;
-                v->field_c.field_0[2] = blue * bright;
-            }
         }
+        if (v->field_38 > 255.0f)
+            v->field_38 = 255.0f;
+
+        if (left > screen_x)
+            left = screen_x;
+        else if (right < screen_x)
+            right = screen_x;
+        if (top > screen_y)
+            top = screen_y;
+        else if (bottom < screen_y)
+            bottom = screen_y;
     }
+    BYTE flags = (BYTE)node->field_2c->field_44;
+    PLACE_AND_SUN
+    int column = nearest(DAT_009dccd0.field_0[3][0]);
+    int row = nearest(DAT_009dccd0.field_0[3][1]);
+    float water = (DAT_008180a0[row][column] & 0x1fff) * 0.00390625f - DAT_009dccd0.field_0[3][2];
+    LIGHT
     return left <= DAT_009dc7f8 && DAT_009dc7f8 <= right && top <= DAT_009dc7f4
         && DAT_009dc7f4 <= bottom;
 }
@@ -2269,4 +2397,43 @@ Class_0073aec0 *Class_0073aec0::FUN_005f4b50(unsigned flags)
     if (flags & 1)
         FUN_0071e2bc(this);
     return this;
+}
+
+// Whether a point is in a triangle, its corners in the order that faces the
+// viewer: under Glide, whose y goes the other way, the other order
+static __forceinline int is_in(float x, float y, float ax, float ay, float bx, float by, float cx,
+                               float cy, int glide)
+{
+    float ab_x = rounded(bx - ax), ab_y = rounded(by - ay);
+    float bc_x = rounded(cx - bx), bc_y = rounded(cy - by);
+    float ca_x = rounded(ax - cx), ca_y = rounded(ay - cy);
+    if (!glide)
+        return bc_y * ab_x - ab_y * bc_x > 0.0f
+            && ab_y * (ax - x) - (ay - y) * ab_x >= 0.0f
+            && bc_y * (bx - x) - (by - y) * bc_x >= 0.0f
+            && ca_y * (cx - x) - (cy - y) * ca_x >= 0.0f;
+    return bc_y * ab_x - ab_y * bc_x < 0.0f
+        && ab_y * (ax - x) - (ay - y) * ab_x <= 0.0f
+        && bc_y * (bx - x) - (by - y) * bc_x <= 0.0f
+        && ca_y * (cx - x) - (cy - y) * ca_x <= 0.0f;
+}
+
+extern "C" int __stdcall FUN_005be520(float x, float y, float *nearest, float x0, float y0, float z0,
+                                      float x1, float y1, float z1, float x2, float y2, float z2,
+                                      float x3, float y3, float z3, int glide)
+{
+    if (!DAT_00a308a8)
+        return 0;
+    double depth;
+    if (is_in(x, y, x0, y0, x1, y1, x3, y3, glide))
+        depth = z0 + z1;
+    else if (is_in(x, y, x0, y0, x3, y3, x2, y2, glide))
+        depth = z0 + z2;
+    else
+        return 0;
+    depth += z3;
+    if (*nearest >= 0.0f && *nearest <= depth)
+        return 0;
+    *nearest = (float)depth;
+    return 1;
 }

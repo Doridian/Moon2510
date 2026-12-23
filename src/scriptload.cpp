@@ -2,6 +2,7 @@
 // made, read, written and linked, the scripts loaded by their file's id, a
 // running copy saved, and the texts of a handler slot's descriptor.
 #include <string.h>
+#include "address.h"
 #include "script.h"
 #include "names.h"
 #include "scripttypes.h"
@@ -310,12 +311,17 @@ __forceinline void Class_0073ceec::link()
     field_d8.FUN_006d0920(this);
     FUN_006d02d0((void *const *)DAT_00a66ce0.field_4);
     int i;
+#ifdef PORT
+    for (i = 0; i < field_70.field_8; i++)
+        script_text_linked(&field_8, field_70.field_4[i]);
+#else
     for (i = 0; i < field_70.field_8; i++)
         *(BYTE **)&field_8.field_4[field_70.field_4[i]] += (unsigned)field_48.field_4;
+#endif
     for (i = 0; i < field_84.field_8; i++) {
         Type_00751cf0 *slot = &field_84.field_4[i];
         if (slot->field_0)
-            slot->field_0 = (Type_006ce670_f)(field_8.field_4 + (unsigned)slot->field_0);
+            slot->field_0 = FUNCTION_AT(field_8.field_4, slot->field_0);
     }
 }
 
@@ -367,10 +373,10 @@ int Class_0073ceec::FUN_006cfc00(Class_0073d078 *stream)
     for (i = 0; i < field_98.field_8; i++) {
         Type_006ce670_f *event = &field_98.field_4[i];
         if (*event)
-            *event = (Type_006ce670_f)(field_8.field_4 + (unsigned)*event);
+            *event = FUNCTION_AT(field_8.field_4, *event);
     }
     for (i = 0; i < field_ac.field_8; i++)
-        field_ac.field_4[i] = (Type_006ce670_f)((unsigned)field_ac.field_4[i] + field_8.field_4);
+        field_ac.field_4[i] = FUNCTION_AT(field_8.field_4, field_ac.field_4[i]);
     DAT_00a66cb8.at(field_c8) = this;
     return 1;
 }
@@ -419,7 +425,7 @@ extern "C" int __stdcall FUN_006ce550(Class_0073d078 *stream, Type_006ce670 **co
 
 extern "C" int __stdcall FUN_006ce5e0(Class_0073d078 *stream, Type_006ce670 *copy)
 {
-    stream->FUN_00458bf0((int)copy);    // only whether it's 0 is read back
+    stream->FUN_00458bf0(SAVED_LINK(copy));    // only whether it's 0 is read back
     if (copy) {
         stream->FUN_00458bf0(copy->field_8.FUN_004a5110()->FUN_006ce650());
         FUN_006ce790(stream, &copy->field_8);

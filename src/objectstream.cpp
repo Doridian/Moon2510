@@ -5,6 +5,7 @@
 #include <windows.h>
 #include <new.h>
 #include <string.h>
+#include "address.h"
 #include "collection.h"
 #include "stream.h"
 #include "found.h"
@@ -209,7 +210,7 @@ static __forceinline void write_object(Class_0073cfb0 *stream, Class_0073d150 *o
         write_value(stream, 0);
         return;
     }
-    write_value(stream, (int)object);
+    write_value(stream, ADDRESS_WORD(object));
     if (find(&stream->field_34, object) >= 0)
         return;
     add(&stream->field_34, object);
@@ -226,10 +227,10 @@ int LSClass_0075aa8c::FUN_006ef460(Class_0073cfb0 *stream)
     return 1;
 }
 
-int Class_0073d078::FUN_006ef0b0(Class_0073d150 *object)
+Class_0073d078 *Class_0073d078::FUN_006ef0b0(Class_0073d150 *object)
 {
     write_object((Class_0073cfb0 *)this, object);
-    return (int)this;
+    return this;
 }
 
 // --- an object read ----------------------------------------------------------------
@@ -247,7 +248,7 @@ static __forceinline int find(LSClass_0075aa7c *array, const Class_0073d004 &key
 
 // One met before is the same object again. The new one is known by its
 // number before it's read: what it holds may refer to it.
-int Class_0073d078::FUN_006ef240(Class_0073d150 **object)
+Class_0073d078 *Class_0073d078::FUN_006ef240(Class_0073d150 **object)
 {
     Class_0073cfb0 *stream = (Class_0073cfb0 *)this;
     unsigned number = 0;
@@ -284,7 +285,7 @@ int Class_0073d078::FUN_006ef240(Class_0073d150 **object)
 read:
     if (!stream->good())
         *object = 0;
-    return (int)this;
+    return this;
 }
 
 // --- the stream ----------------------------------------------------------------------

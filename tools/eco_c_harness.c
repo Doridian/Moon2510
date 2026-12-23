@@ -5,7 +5,8 @@
    applied for CODE_BASE and STR_BASE, its natives' argument counts and its
    entry points. Runs every entry point both ways, from the same variables,
    with the same fake natives, and compares the natives' calls, the answer
-   and the variables. Prints one line: the runs and calls compared, and
+   and the variables. Then the port's own way of running the same code
+   (port/runtime/eco_machine.h) against the original's, likewise. Prints one line: the runs and calls compared, and
    the first difference if there is one. Our code; it reads only what
    eco_c.py hands it. */
 #define _GNU_SOURCE
@@ -20,12 +21,14 @@
 static unsigned char hits[1 << 16];
 #define ECO_HIT(n) (hits[n] = 1)
 #include TRANSLATED
+#include "../port/runtime/eco_machine.h"
 
 #define CODE_BASE 0x13570000u
 #define STR_BASE 0x24680000u
 #define STUB_BASE 0x35790000u
 #define STUB_SIZE 16u
 #define REGION 0x00100000u
+#define VARS_AT 0x468a0000u              /* the variables' address for the port's machine */
 
 struct entry { uint32_t off; int argc; eco_entry fn; const char *what; int answer; };
 #include TABLE
@@ -42,7 +45,7 @@ struct run {
     int64_t vars[MAX_VARS];
 };
 
-static struct run runs[2];
+static struct run runs[3];            /* the original's, the translation's, the port's */
 static struct run *now;
 static uint32_t seed, counter;
 static eco_word var_block[VARS_BEFORE + MAX_VARS];
@@ -56,6 +59,8 @@ static int64_t normal(eco_word w, const char *strings)
     uintptr_t v = (uintptr_t)var_block;
     if (u >= (uintptr_t)strings && u < (uintptr_t)strings + STRINGS_SIZE + 1)
         return 0x5000000000LL + (int64_t)(u - (uintptr_t)strings);
+    if (u >= VARS_AT && u < VARS_AT + VARIABLES)
+        return 0x6000000000LL + VARS_BEFORE * (int64_t)sizeof(eco_word) + (int64_t)(u - VARS_AT);
     if (u >= v && u < v + sizeof var_block)
         return 0x6000000000LL + (int64_t)(u - v);
     return (int64_t)(int32_t)w;
@@ -137,6 +142,42 @@ __asm__(
     "    jmp *%ecx\n");
 extern char dispatch[];
 
+/* The port's machine: the same code, its texts at STR_BASE */
+static int machine_native(EcoMachine *m, uint32_t index, const int32_t *argv, uint32_t available,
+                          int32_t *answer)
+{
+    (void)m;
+    if (index >= sizeof NATIVE_ARGS / sizeof NATIVE_ARGS[0] || (uint32_t)NATIVE_ARGS[index] > available)
+        return -1;
+    *answer = native32((int32_t)index, NATIVE_ARGS[index], argv);
+    return NATIVE_ARGS[index];
+}
+
+static int32_t interpreted(const struct entry *e, eco_word *vars, const eco_word *a)
+{
+    int32_t args[8];
+    EcoMachine m;
+    memset(&m, 0, sizeof m);
+    m.code = (const uint8_t *)(uintptr_t)CODE_BASE;
+    m.code_size = CODE_SIZE;
+    m.links = LINKS;
+    m.link_count = sizeof LINKS / sizeof LINKS[0] - 1;
+    m.variables = (int32_t *)vars;
+    m.variables_size = VARIABLES;
+    m.variables_at = VARS_AT;
+    m.owner = (int32_t)vars[-3];
+    m.native = machine_native;
+    for (int i = 0; i < 8; i++)
+        args[i] = (int32_t)a[i];
+    int32_t answer = eco_run(&m, e->off, args, (uint32_t)e->argc);
+    if (m.error) {
+        if (!strstr(m.error, "division"))
+            printf("the port's machine: %s at %#x\n", m.error, m.error_at);
+        now->fault = 1;
+    }
+    return answer;
+}
+
 static void on_fault(int sig)
 {
     (void)sig;
@@ -207,16 +248,18 @@ static void play(int which, const struct entry *e, const eco_word *args)
         r->fault = 1;
     } else if (which == 0) {
         r->answer = original(e, vars, args);
+    } else if (which == 2) {
+        r->answer = interpreted(e, vars, args);
     } else {
         r->answer = (int32_t)e->fn(vars, args);
     }
     for (int i = 0; i < VARIABLES / 4 && i < MAX_VARS; i++)
-        r->vars[i] = normal(vars[i], which ? STR : (const char *)(uintptr_t)STR_BASE);
+        r->vars[i] = normal(vars[i], which == 1 ? STR : (const char *)(uintptr_t)STR_BASE);
 }
 
-static int compare(const struct entry *e)
+static int compare(const struct entry *e, int which)
 {
-    struct run *a = &runs[0], *b = &runs[1];
+    struct run *a = &runs[0], *b = &runs[which];
     const char *what = 0;
     int at = -1;
     if (a->fault != b->fault)
@@ -240,9 +283,9 @@ static int compare(const struct entry *e)
             }
     }
     if (what) {
-        printf("differ %s seed %u at %#x: %s (%d)\n", e->what, seed, e->off, what, at);
+        printf("%s: differ %s seed %u at %#x: %s (%d)\n", which == 1 ? "the translation" : "the port's machine", e->what, seed, e->off, what, at);
         if (at >= 0 && at < a->calls && at < MAX_CALLS)
-            printf("  original native %d (%d args) %llx %llx, translation native %d (%d args) %llx %llx\n",
+            printf("  original native %d (%d args) %llx %llx, the other native %d (%d args) %llx %llx\n",
                    a->call[at].index, a->call[at].argc, (long long)a->call[at].argv[0],
                    (long long)a->call[at].argv[1], b->call[at].index, b->call[at].argc,
                    (long long)b->call[at].argv[0], (long long)b->call[at].argv[1]);
@@ -289,9 +332,10 @@ int main(int argc, char **argv)
                                         : (eco_word)(int32_t)((seed * 7u + (uint32_t)k * 3u) % 6u) - 1;
             play(0, &ENTRIES[i], args);
             play(1, &ENTRIES[i], args);
+            play(2, &ENTRIES[i], args);
             runs_done++;
             calls += runs[0].calls;
-            if (compare(&ENTRIES[i])) {
+            if (compare(&ENTRIES[i], 1) + compare(&ENTRIES[i], 2)) {
                 differ++;
                 break;
             }

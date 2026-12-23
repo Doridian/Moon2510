@@ -5,6 +5,7 @@
 // for the saved games.
 #include <windows.h>
 #include <string.h>
+#include "address.h"
 #include "string.h"
 #include "array.h"
 #include "arrays.h"
@@ -607,7 +608,7 @@ extern "C" int __stdcall FUN_005526f0(const WCHAR *name, int kind)
         check(&stream, records->FUN_00527e90(&stream));
     remove_all(DAT_00789d50);
     if (kind >= KIND_UCS && kind <= KIND_LC) {
-        const char **video = (const char **)DAT_00767ac0.values(
+        ADDRESS_FIELD(const char) *video = (ADDRESS_FIELD(const char) *)DAT_00767ac0.values(
             (DAT_00767ac0.FUN_004ba710(0x10) & 0xffff0000) + kind);
         if (video && *video && FUN_00466910(0x1701, DAT_00759e7c, *video)) {
             Type_006fe590 made;

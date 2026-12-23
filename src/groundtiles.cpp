@@ -55,6 +55,17 @@ static __forceinline void kinds_around(int x, int y, int *kinds)
 static __forceinline int lower(int a, int b) { return a < b ? a : b; }
 static __forceinline int higher(int a, int b) { return a >= b ? a : b; }
 
+static __forceinline void at_least(LONG &value, int least)
+{
+    if (value <= least)
+        value = least;
+}
+static __forceinline void at_most(LONG &value, int most)
+{
+    if (value >= most)
+        value = most;
+}
+
 static __forceinline int magnitude(int value) { return value < 0 ? -value : value; }
 
 // --- a corner painted -----------------------------------------------------------------
@@ -680,8 +691,8 @@ extern "C" int __stdcall FUN_006abd00(Class_0073a940 *level, RECT tiles, int lay
     // All of it: then each cell gets another tile
     int whole = tiles.left == edges.left && tiles.top == edges.top && tiles.right == edges.right
         && tiles.bottom == edges.bottom;
-    tiles.right = lower(tiles.right, edges.right - 1);
-    tiles.bottom = lower(tiles.bottom, edges.bottom - 1);
+    at_most(tiles.right, edges.right - 1);
+    at_most(tiles.bottom, edges.bottom - 1);
     if (layer == 1) {
         // (the original ors a variable to it that it hasn't set)
         int changed = FUN_006b9ac0(tiles.left, tiles.top, tiles.right, tiles.bottom);
@@ -840,10 +851,10 @@ extern "C" int __stdcall FUN_006abd00(Class_0073a940 *level, RECT tiles, int lay
     FUN_006b1f60(tiles);
 
     // The water, within the border
-    tiles.top = higher(tiles.top, edges.top + level->field_34 + 1);
-    tiles.left = higher(tiles.left, edges.left + level->field_34 + 1);
-    tiles.right = lower(tiles.right, edges.right - level->field_34 - 1);
-    tiles.bottom = lower(tiles.bottom, edges.bottom - level->field_34 - 1);
+    at_least(tiles.top, edges.top + level->field_34 + 1);
+    at_least(tiles.left, edges.left + level->field_34 + 1);
+    at_most(tiles.right, edges.right - level->field_34 - 1);
+    at_most(tiles.bottom, edges.bottom - level->field_34 - 1);
     int bare = level->field_48.field_14 != 2;
     for (y = tiles.top; y <= tiles.bottom; y++)
         for (x = tiles.left; x <= tiles.right; x++) {
