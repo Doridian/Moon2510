@@ -2249,6 +2249,31 @@ only where the value is widened, shifted or compared, and what's kept in a
 local isn't followed far. So it goes beside `equivcheck` and reading, not
 instead of them.
 
+## Whom they call
+
+`make calls-check` (`tools/callcheck.py`, after the objects are built) counts the
+calls in each function that isn't a `match`, by whom they call (a function, a
+vtable's slot, an import), and compares the counts with the original's. Nothing
+is run. What the compiler does by itself is taken out by rule: equal ends joined
+or repeated, a slot's call that is direct on the other side, a function in line
+on one side, the C library's own. What's left is `missing` (ours never makes the
+call), `extra` (the original never does) or `count`, with `not run` where no run
+of `equivcheck` got to it.
+
+What was read and is right goes into `config/callcheck.tsv` (Lost Souls':
+`config/lostsouls/callcheck.tsv`): address, callee, why. What comes up after
+that is new: read it first.
+
+Arguments, conditions and the order of calls aren't looked at. `make calls-test`
+runs the tool on small made-up functions, among them one call too many, one
+missing and one to another function.
+
+How much it sees was tried with errors planted in our compiled functions (three
+in each that has nothing listed, `--plant 3`): of the calls turned to another
+function 2,337 of 2,607 are listed, of those made twice 1,958 of 2,603, of those
+dropped 2,072 of 2,791. The rest hide where equal ends are joined or a callee is
+in line, so an empty list doesn't replace reading what no run reached.
+
 ## Running both
 
 `make equivcheck` (`tools/equivcheck.py`) runs the original function and our
