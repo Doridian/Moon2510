@@ -43,3 +43,9 @@ Type_006fe330 *Type_006fe330::FUN_006fe330()
         DAT_00a672fc[i] = rand() * 255 / RAND_MAX;
     return this;
 }
+
+extern "C" Type_006fe330 DAT_00a6a100;
+extern "C" void FUN_006fe320()
+{
+    DAT_00a6a100.FUN_006fe330();
+}

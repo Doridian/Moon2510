@@ -194,6 +194,12 @@ Type_006f0080::Type_006f0080(int value)
 {
     field_0.field_0 = value;
 }
+#ifdef PORT                             // (the original has one for both)
+Type_006f0080::Type_006f0080(float value)
+{
+    field_0.field_0_float = value;
+}
+#endif
 
 int Type_006f0090::FUN_006f1480()
 {
