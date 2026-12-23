@@ -26,8 +26,7 @@ extern "C" int DAT_00a3e844;            // the ticks left of this one
 extern "C" int DAT_00a3e7d8;            // the ticks it may be late
 
 // The machines
-extern "C" Type_0068fbf0 *DAT_00a3e9ec;
-extern "C" int DAT_00a3e9f0;            // how many
+extern "C" Class_0068fbf0 DAT_00a3e9e8;
 extern "C" DWORD DAT_00a3ea14;          // this one
 extern "C" DWORD DAT_00a3ea18;          // the one that decides
 
@@ -90,9 +89,9 @@ static __forceinline unsigned clock_rate()
 // The game's number of this machine, 0xff when it isn't there
 static __forceinline void own_number(BYTE *number)
 {
-    for (int i = 0; i < DAT_00a3e9f0; i++) {
-        if (DAT_00a3e9ec[i].field_0 == DAT_00a3ea14) {
-            *number = DAT_00a3e9ec[i].field_18;
+    for (int i = 0; i < DAT_00a3e9e8.field_8; i++) {
+        if (DAT_00a3e9e8.field_4[i].field_0 == DAT_00a3ea14) {
+            *number = DAT_00a3e9e8.field_4[i].field_18;
             return;
         }
     }
@@ -200,7 +199,7 @@ extern "C" int __stdcall FUN_00699880(int pause)
 // A text shown: at the turn's end, where this machine decides for others
 extern "C" int __stdcall FUN_00699970(const WCHAR *text)
 {
-    if (~DAT_00a3ea10 & TURNS_FOLLOWS && DAT_00a3e9f0 > 1) {
+    if (~DAT_00a3ea10 & TURNS_FOLLOWS && DAT_00a3e9e8.field_8 > 1) {
         DAT_00a3e8c0.assign(text);
         DAT_00a3ea10 |= TURNS_TEXT;
         return 1;
@@ -339,6 +338,21 @@ extern "C" int __stdcall FUN_006958c0(int result)
     game.release();
     line.release();
     return 0;
+}
+
+// --- a machine's name ---------------------------------------------------------
+
+void Type_0068fbf0::FUN_0064cec0()
+{
+    field_4.field_0 = 0;
+    field_4.init();
+}
+
+void Type_0068fbf0::FUN_0064da80(unsigned flags)
+{
+    field_4.destroy();
+    if (flags & 1)
+        FUN_0071e2bc(this);
 }
 
 // --- the array --------------------------------------------------------------

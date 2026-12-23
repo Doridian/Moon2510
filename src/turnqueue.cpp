@@ -14,6 +14,8 @@
 #include "player.h"
 #include "collection.h"
 #include "building.h"
+#include "setsize.h"
+#include "stream.h"
 
 // What a message, or a part of one, is, where it isn't orders
 enum {
@@ -98,8 +100,7 @@ extern "C" int DAT_00a3e7cc;            // the ticks after which the lobby is to
 extern "C" int __stdcall FUN_006954b0(int a);
 
 // The machines
-extern "C" Type_0068fbf0 *DAT_00a3e9ec;
-extern "C" int DAT_00a3e9f0;            // how many
+extern "C" Class_0068fbf0 DAT_00a3e9e8;
 extern "C" int DAT_00a3e9dc;            // whether they've changed
 extern "C" DWORD DAT_00a3ea14;          // this one
 extern "C" DWORD DAT_00a3ea18;          // the one that decides
@@ -135,7 +136,7 @@ public:
     int field_4;                    // the references
     LSType_00715ff0 field_8;
     LSType_00715ff0 field_c;
-    unsigned __int64 field_10;      // when it last went on
+    FILETIME field_10;              // when it last went on
     int field_18;                   // its number
     int field_1c;                   // the message on its way, -1 when it's received
     int field_20;
@@ -162,15 +163,64 @@ public:
 };
 extern "C" Class_006a0cc0 DAT_00a3e7e0;
 
+// DirectPlay's own messages, as it documents them
+struct Message {
+    DWORD type;
+};
+enum {
+    MESSAGE_CREATED = 3,
+    MESSAGE_DESTROYED = 5,
+    MESSAGE_HOST = 0x101,           // this machine is the session's host from now on
+    MESSAGE_DATA = 0x102,           // a machine's data was set
+    MESSAGE_CHAT = 0x109,
+    MESSAGE_SENT = 0x10d,           // one of the messages sent went, or failed
+};
+struct MachineMessage : Message {
+    DWORD kind;                     // 1: a player, not a group
+    DWORD id;
+    int field_c[5];
+    const WCHAR *name;              // when it's created
+    int field_24[3];
+    DWORD flags;                    // when it's destroyed: 0x100 for the server's player
+};
+struct DataMessage : Message {
+    DWORD kind;
+    DWORD id;
+};
+struct ChatText {
+    DWORD size;
+    DWORD flags;
+    const WCHAR *text;
+};
+struct ChatMessage : Message {
+    int field_4[4];
+    const ChatText *chat;
+};
+struct SentMessage : Message {
+    DWORD from;
+    DWORD to;
+    int field_c[4];
+    int number;
+    long result;
+};
+
+extern "C" unsigned __int64 DAT_00a3e9e0;   // when the data was last set
+extern "C" HANDLE DAT_00a3e8d8;         // held by who uses the others' lines
+extern "C" LSClass_00751158 DAT_00a3e8e0;
+// The next file to go on with, or 0; its next part sent: 0 nothing more, 1 sent, less when it failed
+extern "C" Class_0075a82c *__stdcall FUN_006973a0();
+extern "C" int __stdcall FUN_006976e0(Class_0075a82c *file);
+extern "C" void __stdcall FUN_005e4480(int machine, int value);  // does nothing
+
 // What a turn does, set by whether this machine decides
-extern "C" int (__stdcall *DAT_00a3e924)(const DWORD *message, int size);  // DirectPlay's own messages
+extern "C" int (__stdcall *DAT_00a3e924)(const Message *message, int size);  // DirectPlay's own messages
 extern "C" int (__stdcall *DAT_00a3e920)(const BYTE *message, int size, DWORD from);
 extern "C" int (__stdcall *DAT_00a3e91c)(BYTE **message, int *size, int *room);
 extern "C" int (__stdcall *DAT_00a3e918)();
 extern "C" int (__stdcall *DAT_00a3e914)();
 extern "C" int (__stdcall *DAT_00a3e910)();
 extern "C" int (__stdcall *DAT_00a3e90c)(BYTE machine);
-extern "C" int __stdcall FUN_0069b640(const DWORD *message, int size);
+extern "C" int __stdcall FUN_0069b640(const Message *message, int size);
 
 // --- what all of it uses -----------------------------------------------------
 
@@ -199,9 +249,9 @@ static __forceinline int ticks_late()
 
 static __forceinline BYTE machine_number(DWORD id)
 {
-    for (int i = 0; i < DAT_00a3e9f0; i++)
-        if (DAT_00a3e9ec[i].field_0 == id)
-            return DAT_00a3e9ec[i].field_18;
+    for (int i = 0; i < DAT_00a3e9e8.field_8; i++)
+        if (DAT_00a3e9e8.field_4[i].field_0 == id)
+            return DAT_00a3e9e8.field_4[i].field_18;
     return 0xff;
 }
 static __forceinline BYTE own_number() { return machine_number(DAT_00a3ea14); }
@@ -260,11 +310,11 @@ static __forceinline void remove_file(int index)
 
 static __forceinline void remove_machine(int index)
 {
-    int moved = DAT_00a3e9f0 - (index + 1);
-    DAT_00a3e9ec[index].field_4.destroy();
+    int moved = DAT_00a3e9e8.field_8 - (index + 1);
+    DAT_00a3e9e8.field_4[index].field_4.destroy();
     if (moved)
-        memcpy(&DAT_00a3e9ec[index], &DAT_00a3e9ec[index + 1], moved * sizeof(Type_0068fbf0));
-    DAT_00a3e9f0--;
+        memcpy(&DAT_00a3e9e8.field_4[index], &DAT_00a3e9e8.field_4[index + 1], moved * sizeof(Type_0068fbf0));
+    DAT_00a3e9e8.field_8--;
     DAT_00a3e9dc = 1;
 }
 
@@ -428,6 +478,7 @@ extern "C" void FUN_0068e3c0()
 // --- a machine that follows ----------------------------------------------------
 
 extern "C" int __stdcall FUN_0069e210(int turn);
+extern "C" int __stdcall FUN_0069dca0();
 
 // A message, or a part of one, received from a machine
 extern "C" int __stdcall FUN_0069a0d0(const BYTE *message, int size, DWORD from)
@@ -752,6 +803,167 @@ extern "C" int __stdcall FUN_0069b450(int a)
             unused.release();
             return 0;
         }
+    }
+    unused.release();
+    return 1;
+}
+
+// A line from another machine kept until the console takes it
+static __forceinline void take_line(const ChatMessage *message)
+{
+    const WCHAR *text = message->chat->text;
+    WaitForSingleObject(DAT_00a3e8d8, INFINITE);
+    int index = DAT_00a3e8e0.field_8;
+    if (index >= DAT_00a3e8e0.field_8)
+        DAT_00a3e8e0.FUN_004095a0(index + 1, -1, 1);
+    DAT_00a3e8e0.field_4[index].assign(text);
+    ReleaseSemaphore(DAT_00a3e8d8, 1, 0);
+}
+
+// A part of a file went: the next one is sent, or another file's
+static __forceinline void part_sent(const SentMessage *message)
+{
+    int i;
+    for (i = DAT_00a3e790 - 1; i >= 0; i--)
+        if (message->number == DAT_00a3e78c[i]->field_1c && DAT_00a3e78c[i]->field_28 == message->to)
+            break;
+    if (i < 0)
+        return;
+    if (message->result) {
+        FUN_00640f10(DAT_00a3e78c[i]->field_18, DAT_00a3ea14, 0);
+    } else {
+        int more = FUN_006976e0(DAT_00a3e78c[i]);
+        if (more < 0)
+            FUN_00640f10(DAT_00a3e78c[i]->field_18, DAT_00a3ea14, 0);
+        else if (more == 0)
+            FUN_00640f10(DAT_00a3e78c[i]->field_18, DAT_00a3ea14, 1);
+        if (more > 0)
+            return;
+    }
+    if (i < DAT_00a3e790)
+        remove_file(i);
+    while (Class_0075a82c *file = FUN_006973a0()) {
+        if (FUN_006976e0(file) < 0) {
+            FUN_00640f10(file->field_18, DAT_00a3ea14, 0);
+            for (i = 0; i < DAT_00a3e790; i++) {
+                if (DAT_00a3e78c[i] == file) {
+                    if (i < DAT_00a3e790)
+                        remove_file(i);
+                    break;
+                }
+            }
+        }
+    }
+}
+
+// A machine's data, into 0x104 bytes; how many there are, or 0
+static __forceinline DWORD machine_data(DWORD id, BYTE *data)
+{
+    DWORD size = 0x104;
+    long result = DAT_00a3ea00->GetPlayerData(id, data, &size, 0);
+    time_now();
+    return result == 0 || result == (long)0x8877001e ? size : 0;
+}
+
+// The data read: two numbers, and after 0x80 a third
+static __forceinline Class_0073d0a0 *memory_stream(BYTE *data, int size)
+{
+    Class_0073d0a0 *memory = (Class_0073d0a0 *)FUN_006f32e0(sizeof(Class_0073d0a0));
+    if (memory)
+        memory = memory->FUN_006f5250(&data, &size, 0x6001, -1, 0);
+    return memory;
+}
+
+// One of DirectPlay's own messages, to a machine that follows
+extern "C" int __stdcall FUN_00699b70(const Message *message, int size)
+{
+    Type_006fe590 unused;
+    unused.init();
+    int i;
+    switch (message->type) {
+    case MESSAGE_HOST:
+        if (DAT_00a3ea10 & TURNS_RUNNING) {
+            int result = FUN_0069dca0();
+            unused.release();
+            return result;
+        }
+        break;
+    case MESSAGE_DESTROYED: {
+        const MachineMessage *gone = (const MachineMessage *)message;
+        if (gone->kind != 1)
+            break;
+        if (DAT_00a3ea10 & TURNS_RUNNING && machine_number(gone->id) != 0xff) {
+            DAT_00a3ea1c |= 1 << machine_number(gone->id);
+            if (gone->id == DAT_00a3ea18
+                || gone->flags == 0x100 && machine_number(gone->id) != 0xff) {
+                DAT_00a3ea10 |= TURNS_STOPPED;
+                FUN_0068e3c0();
+            }
+            for (i = DAT_00a3e9e8.field_8 - 1; i >= 0; i--)
+                if (DAT_00a3e9e8.field_4[i].field_0 == gone->id)
+                    break;
+            if (i >= 0) {
+                if (gone->id == DAT_00a3ea18)
+                    DAT_00a3e820 = DAT_00a3e9e8.field_4[i].field_18;
+                remove_machine(i);
+            }
+        }
+        if (DAT_00a3ea14 == gone->id)
+            FUN_00657b80(0);
+        break;
+    }
+    case MESSAGE_DATA: {
+        DWORD id = ((const DataMessage *)message)->id;
+        BYTE data[0x104];
+        int kind;
+        int number;
+        if (id != 1 && machine_number(id) != 0xff) {
+            if (id == DAT_00a3ea14)
+                break;
+            for (i = 0; i < DAT_00a3e9e8.field_8; i++) {
+                if (DAT_00a3e9e8.field_4[i].field_0 == ((const DataMessage *)message)->id) {
+                    DWORD count = machine_data(DAT_00a3e9e8.field_4[i].field_0, data);
+                    if (count) {
+                        Class_0073cfb0 stream;
+                        stream.FUN_006eee00(memory_stream(data, count));
+                        stream.FUN_006f4590(&number, sizeof number);
+                        stream.FUN_006f4590(&kind, sizeof kind);
+                        if (kind == 0x80) {
+                            int value = 0;
+                            stream.FUN_006f4590(&value, sizeof value);
+                            FUN_005e4480(i, value);
+                        }
+                        stream.FUN_006eeed0();
+                        break;
+                    }
+                }
+            }
+            break;
+        }
+        if (id == 1) {
+            // The session's own, read and not used
+            DWORD count = 0x104;
+            if (DAT_00a3ea00->GetPlayerData(1, data, &count, 0) == 0) {
+                kind = -1;
+                number = -1;
+                Class_0073cfb0 stream;
+                stream.FUN_006eee00(memory_stream(data, count));
+                stream.FUN_006f4590(&number, sizeof number);
+                stream.FUN_006f4590(&kind, sizeof kind);
+                stream.FUN_006eeed0();
+            }
+        }
+        DAT_00a3e9dc = 1;
+        DAT_00a3e9e0 = time_now();
+        time_now();
+        break;
+    }
+    case MESSAGE_CHAT:
+        take_line((const ChatMessage *)message);
+        break;
+    case MESSAGE_SENT:
+        part_sent((const SentMessage *)message);
+        break;
     }
     unused.release();
     return 1;
@@ -1289,11 +1501,11 @@ extern "C" int __stdcall FUN_0069d7e0(BYTE machine)
         DAT_00a3ea1c |= 1 << gone;
         if (DAT_00767a68)
             DAT_00767a68->FUN_004866b0(gone);
-        for (i = 0; i < DAT_00a3e9f0; i++)
-            if (DAT_00a3e9ec[i].field_18 == gone)
+        for (i = 0; i < DAT_00a3e9e8.field_8; i++)
+            if (DAT_00a3e9e8.field_4[i].field_18 == gone)
                 break;
-        if (i < DAT_00a3e9f0) {
-            DWORD id = DAT_00a3e9ec[i].field_0;
+        if (i < DAT_00a3e9e8.field_8) {
+            DWORD id = DAT_00a3e9e8.field_4[i].field_0;
             if (DAT_00a3ea14 == id) {
                 FUN_0067d650(0);
             } else {
@@ -1491,5 +1703,90 @@ extern "C" int __stdcall FUN_0069e210(int from)
     DAT_00a3ea00->Send(DAT_00a3ea14, DAT_00a3ea18, 1, message, at);
     FUN_0071e2bc(message);
     free_sizes(&sizes);
+    return 1;
+}
+
+// --- the machines -----------------------------------------------------------------
+
+static __forceinline void construct_elements(Type_0068fbf0 *elements, int count)
+{
+    memset(elements, 0, count * sizeof(Type_0068fbf0));
+    for (; count; count--, elements++)
+        if (elements)
+            elements->FUN_0064cec0();
+}
+static __forceinline void destruct_elements(Type_0068fbf0 *elements, int count)
+{
+    for (; count; count--, elements++)
+        elements->FUN_0064da80(0);
+}
+
+// One of DirectPlay's own messages, to the machine that decides
+extern "C" int __stdcall FUN_0069b640(const Message *message, int size)
+{
+    Type_006fe590 unused;
+    unused.init();
+    int i;
+    switch (message->type) {
+    case MESSAGE_CREATED: {
+        const MachineMessage *made = (const MachineMessage *)message;
+        if (made->kind != 1)
+            break;
+        for (i = DAT_00a3e9e8.field_8 - 1; i >= 0; i--)
+            if (made->id == DAT_00a3e9e8.field_4[i].field_0)
+                break;
+        if (i >= 0)
+            break;
+        array_set_size(&DAT_00a3e9e8, DAT_00a3e9e8.field_8 + 1, -1, 1);
+        LSType_00715ff0 wide;
+        wide.make(made->name);
+        Type_006fe590 name;
+        wide.LS_00717cd0(&name);
+        DAT_00a3e9e8.field_4[DAT_00a3e9e8.field_8 - 1].field_4.ref(&name);
+        name.destroy();
+        wide.destroy();
+        DAT_00a3e9e8.field_4[DAT_00a3e9e8.field_8 - 1].field_0 = made->id;
+        DAT_00a3e9e8.field_4[DAT_00a3e9e8.field_8 - 1].field_10 = time_now();
+        DAT_00a3e9e8.field_4[DAT_00a3e9e8.field_8 - 1].field_8 = 1;
+        break;
+    }
+    case MESSAGE_DESTROYED: {
+        const MachineMessage *gone = (const MachineMessage *)message;
+        if (gone->kind != 1)
+            break;
+        BYTE number = machine_number(gone->id);
+        for (i = DAT_00a3e9e8.field_8 - 1; i >= 0; i--)
+            if (DAT_00a3e9e8.field_4[i].field_0 == gone->id)
+                break;
+        if (i >= 0)
+            remove_machine(i);
+        if (DAT_00a3ea10 & TURNS_RUNNING && gone->kind == 1 && number != 0xff)
+            FUN_0069d7e0(number);
+        if (DAT_00a3ea14 == gone->id)
+            FUN_00657b80(0);
+        break;
+    }
+    case MESSAGE_DATA: {
+        const DataMessage *data = (const DataMessage *)message;
+        if (data->id == DAT_00a3ea14)
+            break;
+        for (i = DAT_00a3e9e8.field_8 - 1; i >= 0; i--)
+            if (DAT_00a3e9e8.field_4[i].field_0 == data->id)
+                break;
+        if (i >= 0) {
+            DAT_00a3e9e8.field_4[i].field_8 = 1;
+            DAT_00a3e9e8.field_4[i].field_10 = time_now();
+            time_now();
+        }
+        break;
+    }
+    case MESSAGE_CHAT:
+        take_line((const ChatMessage *)message);
+        break;
+    case MESSAGE_SENT:
+        part_sent((const SentMessage *)message);
+        break;
+    }
+    unused.release();
     return 1;
 }

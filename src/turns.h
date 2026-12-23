@@ -28,6 +28,9 @@ enum {
 
 // A machine in the game (0x28 bytes)
 struct Type_0068fbf0 {
+    void FUN_0064cec0();            // the constructor: a name, empty
+    void FUN_0064da80(unsigned flags);  // the deleting destructor
+
     DWORD field_0;                  // DirectPlay's number for it
     Type_006fe590 field_4;          // its name
     int field_8;                    // whether it's to be asked for its data
@@ -35,6 +38,17 @@ struct Type_0068fbf0 {
     unsigned __int64 field_10;      // when it came, or last told something
     BYTE field_18;                  // and the game's number for it
     int field_1c[3];                // with 0x18's, 0x28 bytes
+};
+
+// MFC's CArray of them
+struct Class_0068fbf0 {
+    typedef Type_0068fbf0 Element;
+
+    const Vftable *field_0;         // the vtable
+    Type_0068fbf0 *field_4;         // the elements
+    int field_8;                    // how many
+    int field_c;                    // room for how many
+    int field_10;                   // the step it grows by
 };
 
 // The orders of a machine, or of all in a turn (0x14 bytes)
