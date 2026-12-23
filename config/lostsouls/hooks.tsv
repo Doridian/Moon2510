@@ -1307,6 +1307,7 @@
 0046f700	Class_00730a1c::FUN_0046ded0	match
 0046f710	Class_00730a1c::FUN_0046def0	match
 0046f720	Class_00730a1c::FUN_0046df00	match
+0046f740	Class_00730a1c::FUN_0046df20	equiv	the same work, its instructions, registers or order otherwise; agrees: 318 runs, 100%
 0046fa10	Class_00730a1c::FUN_0046e170	equiv	registers and order; agrees: 438 runs, 100%
 0046fb90	Class_00730a1c::FUN_0046e2f0	equiv	agrees, part: 925 runs, 79%
 0046fee0	Class_00730a1c::FUN_0046e680	equiv	agrees, part: 817 runs, 83%
@@ -2559,6 +2560,7 @@
 004c4a10	Class_00733594::FUN_004c4170	equiv	registers or order only; agrees: 294 runs, 100%
 004c4af0	Class_00733594::FUN_004c4260	equiv	registers or order only; agrees: 158 runs, 100%
 004c4b20	Class_00733594::FUN_004c4290	equiv	registers or order only; agrees: 152 runs, 100%
+004c4b50	Class_00733594::FUN_004c42c0	equiv	the same work, its instructions, registers or order otherwise; read whole; agrees, part: 506 runs, 71%
 004c50f0	Class_00733594::LS_004c50f0	match
 004c5100	Class_00733594::FUN_004c48f0	match
 004c5160	FUN_004c4950	match
@@ -3456,6 +3458,7 @@
 0050d500	Class_00734818::FUN_0050c7b0	match
 0050d520	Class_00734818::FUN_0050c7c0	match
 0050d5a0	Class_00734818::FUN_0050c830	equiv	agrees: 225 runs, 100%
+0050d5d0	Class_00734818::FUN_0050c860	equiv	the same work, its instructions, registers or order otherwise; agrees: 490 runs, 100%
 0050d920	FUN_0050c940	match
 0050d950	Class_007348b4::FUN_0050c970	match
 0050da50	Class_007348b4::FUN_0050ca60	equiv	the same work in other instructions (only there: <FUN_0050e8a0>; only ours: <Class_007348b4::FUN_0050d8b0>); agrees: 261 runs, 100%
@@ -3475,6 +3478,7 @@
 0050ec60	Class_007348b4::FUN_0050dcb0	match
 0050ec90	Class_007348b4::FUN_0050dce0	match
 0050ecc0	Class_007348b4::FUN_0050dd10	match
+0050ecf0	Class_007348b4::FUN_0050dd40	equiv	the same work, its instructions, registers or order otherwise; read whole; agrees, part: 794 runs, 86%
 0050f090	FUN_0050e000	match
 0050f0d0	FUN_0050e040	match
 0050f110	Class_007348b4::FUN_0050e080	equiv	the same work in other instructions (only there: <FUN_0050e8a0>;ld[0x114]; only ours: <Class_007348b4::FUN_0050d8b0>;shl 0x1); agrees: 772 runs, 97%
@@ -3499,6 +3503,7 @@
 00514b60	Class_00734a04::FUN_005138f0	equiv	the same work in other instructions (only there: none; only ours: callv[0xcc];ld[0] x4;ld[0x114];ld[0x118];ld[0x11c];ld[0x120];push 0x0 x4); agrees: 281 runs, 100%
 00514c90	Class_00734a04::FUN_00513a50	match
 00514d50	Class_00734a04::FUN_00513b00	match
+00514e10	Class_00734a04::FUN_00513bb0	equiv	the same work, its instructions, registers or order otherwise; agrees: 490 runs, 91%
 00515150	FUN_00513c80	match
 00515250	FUN_00513d80	match
 00515280	Class_00734a04::FUN_00513db0	match
@@ -4926,6 +4931,7 @@
 0057d920	Class_0073ab3c::FUN_0057be70	equiv	the compiler has the same otherwise (LS add -0x5; add 0x100; add 0x8; cmp 0x2; ld 32:[0xb4]; mov 0xfffffffe; ours ld 32:[0x8]; lea 32:[-0x2]; lea 32:[0x8]; mov 0x5); agrees, part: 724 runs, 29%
 0057dc20	Class_0073ab3c::FUN_0057c160	equiv	the compiler has the same otherwise (LS cmp 0x11; cmp 0x12; cmp 0x13; cmp 0x14; cmp 0x15; cmp 0x16; ld 16:[0x2f2] x6; lea 32:[0x11]; ref <DAT_00775eaa>; ours add 0x11; and 0xffff0000 x6; cmp 0x110000; cmp 0x120000; cmp 0x130000; cmp 0x140000; cmp 0x150000; cmp 0x160000; ld 32:[0x2f0] x6; sar 0x10); agrees, but: 403 runs, 100%
 0057dfa0	Class_0073ab3c::FUN_0057c510	equiv	the compiler has the same otherwise (LS ld 32:[0x4]; lea 32:[0]; lea 32:[0x1] x3; st 32:[0x8]; ours add 0x4; ld 32:[0]; mov 0x4; shl 0x2); agrees, part: 1053 runs, 82%
+0057e620	Class_0073ab3c::FUN_0057cbd0	equiv	the same work, its instructions, registers or order otherwise; agrees: 570 runs, 94%
 0057e9a0	Class_0073ab3c::FUN_0057ceb0	equiv	the compiler has the same otherwise (LS shl 0x5; ours add 0x7ffffff; mov 0x0; push -0x1; push 0x1; st 32:[0x1dc] x2); agrees, part: 815 runs, 64%
 0057edb0	Type_0058f470::FUN_0057d380	match
 0057edc0	Class_0073ab3c::FUN_0057d390	equiv	registers or order only; agrees, but: 593 runs, 100%
