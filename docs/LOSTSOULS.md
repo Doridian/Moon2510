@@ -500,8 +500,9 @@ game has, by the first game's addresses.
   is 0x20 (0x1c in the first game), production 0x12e (0x105), and research
   0x152 (0x116).
 
-The input by frame (the first game's `ui`), the frames' captures and the
-recordings build but haven't been tried: the mouse's variables, for one, lie
+The frames' captures work, with scenes of Lost Souls' own (docs/HOOK.md,
+"Frames"). The input by frame (the first game's `ui`) and the recordings build
+but haven't been tried: the mouse's variables, for one, lie
 closer together here.
 
 ### The five games

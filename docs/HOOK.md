@@ -1765,6 +1765,33 @@ same 11 frames, with 3378 functions ours. 902 of them were called there: 11 of
 the terrain's 30, 45 of the pages' 145 and 84 of the windows' 196. None of the
 OpenGL renderer's own was ours yet.
 
+Lost Souls' scenes are in `config/lostsouls/replay/scenes/`: marks, night,
+weather, effects, campaign and tutorial, 125 frames with the base's five
+(`MOON_GAME=lostsouls`; `build/lostsouls/frames/`). Its renderer lights the
+meshes with SSE functions when there's SSE, and those aren't written
+(docs/RENDERER.md), so `frames.py` plays it with `run.py start --no-sse`
+(`Processor\Katmai` 0), and `--sse` leaves them on. The menus are given their
+keys by the clock: with a hundred other programs at work a capture may not get
+through them, and says so; and one that got through at a second try can differ
+in the texture of the text at the bottom left, not in a pixel. Neither is a
+difference: play it again.
+
+Two runs of the original agree in all 125 frames, and ours with it, in every
+call and every pixel, with 7,067 functions ours: 3,335 of them were called, 114
+of the 162 between 0x5fa000 and 0x60ffff (the OpenGL renderer and the terrain
+from outside) among them. `config/lostsouls/proven.tsv` has those that are in
+the table by this (`frames-check`): it's no proof of what the scenes don't
+reach.
+
+What to do about a difference: `--hooks-off` with a seventh of our functions at
+a time, seven side by side, finds the one it comes from in four rounds. The
+rest was always rounding, the same four things: a value the original stores to
+a float and reads back (`rounded` in `src/terrain.h`), one it keeps in the FPU
+(a `double` here), the order a sum is made in, and which of two copies of a
+value, the stored one or the kept one, a later product takes. The original's
+`FST` against `FSTP` tells the last. equivcheck lets a last bit
+pass ("agrees, but"), so only the frames show it.
+
 The FPU computes at 53 bits here: its control word is 0x027f in the thread that
 draws, under OpenGL and under Direct3D, and in the tick thread. That's under
 Wine. For a Direct3D device Windows' DirectDraw may set 24 bits, which wasn't

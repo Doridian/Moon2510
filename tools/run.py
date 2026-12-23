@@ -39,7 +39,9 @@ $MOON_GAME chooses which (tools/game.py): the first game without it.
                                 (written every 20 traced ticks); --speed: the
                                 game's time N times as fast (docs/HOOK.md);
                                 --renderer: the game's, in the registry (default
-                                direct3d; docs/RUNNING.md); --frames: with
+                                direct3d; docs/RUNNING.md); --no-sse: Lost
+                                Souls' lights the meshes without its SSE
+                                functions; --frames: with
                                 opengl and --trace, the GL calls and a picture
                                 of the frame after each of these world ticks
                                 (comma-separated), into DIR (tools/frames.py)
