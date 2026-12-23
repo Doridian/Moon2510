@@ -1197,8 +1197,9 @@ extern "C" int DAT_009dcf88;
 // A vertex on the screen, and whether it's off it: by 200 pixels, or its
 // depth outside near to 1. The camera never leans to a side, so x across
 // doesn't need z.
-#define PROJECT(v, x, y, z) \
-    float up = DAT_009dc800.field_0[0][1] * x + DAT_009dc800.field_0[1][1] * y \
+#define PROJECT(v, x, y, z) PROJECT_UP(v, x, y, z, float)
+#define PROJECT_UP(v, x, y, z, kept) \
+    kept up = DAT_009dc800.field_0[0][1] * x + DAT_009dc800.field_0[1][1] * y \
         + DAT_009dc800.field_0[2][1] * z + DAT_009dc800.field_0[3][1]; \
     float depth = DAT_009dc800.field_0[0][2] * x + DAT_009dc800.field_0[1][2] * y \
         + DAT_009dc800.field_0[2][2] * z + DAT_009dc800.field_0[3][2]; \
@@ -1442,7 +1443,7 @@ extern "C" int __stdcall FUN_005f24d0(const Class_0073af84 *node)
         double d = DAT_009dccd0.field_0[0][2] * v->field_0.field_0[0] + DAT_009dccd0.field_0[2][2] * z;
         d += DAT_009dccd0.field_0[1][2] * v->field_0.field_0[1];
         z = d + DAT_009dccd0.field_0[3][2];
-        PROJECT(v, x, y, z);
+        PROJECT_UP(v, x, y, z, double);
         int column = nearest(x - 0.5f);
         int row = nearest(y - 0.5f);
         int at = DAT_009dcf7c * row - first + column;
@@ -1489,23 +1490,26 @@ extern "C" int __stdcall FUN_005f24d0(const Class_0073af84 *node)
             const Type_00612c80 *b = &cells[at + 1];
             const Type_00612c80 *c = &cells[at + DAT_009dcf7c];
             const Type_00612c80 *d = &cells[at + DAT_009dcf7c + 1];
+            float rest = rounded(1.0f - across);
             double part[4];
             part[3] = along * across;
             part[1] = across * (1.0f - along);
-            part[2] = along * (1.0f - across);
-            part[0] = (1.0f - across) * (1.0f - along);
-            double red = b->field_0.field_0[0] * part[1] + cells[at].field_0.field_0[0] * part[0];
-            red += d->field_0.field_0[0] * part[3];
-            v->field_2c[0] = red + c->field_0.field_0[0] * part[2];
-            v->field_2c[1] = cells[at].field_0.field_0[1] * part[0] + c->field_0.field_0[1] * part[2]
-                + d->field_0.field_0[1] * part[3] + b->field_0.field_0[1] * part[1];
-            v->field_2c[2] = c->field_0.field_0[2] * part[2] + cells[at].field_0.field_0[2] * part[0]
-                + d->field_0.field_0[2] * part[3] + b->field_0.field_0[2] * part[1];
+            part[2] = along * rest;
+            part[0] = rest * (1.0f - along);
+            double sum = b->field_0.field_0[0] * part[1] + cells[at].field_0.field_0[0] * part[0];
+            sum += d->field_0.field_0[0] * part[3];
+            v->field_2c[0] = sum + c->field_0.field_0[0] * part[2];
+            sum = cells[at].field_0.field_0[1] * part[0] + c->field_0.field_0[1] * part[2];
+            sum += d->field_0.field_0[1] * part[3];
+            v->field_2c[1] = sum + b->field_0.field_0[1] * part[1];
+            sum = c->field_0.field_0[2] * part[2] + cells[at].field_0.field_0[2] * part[0];
+            sum += d->field_0.field_0[2] * part[3];
+            v->field_2c[2] = sum + b->field_0.field_0[2] * part[1];
             DIM(v);
             cells = DAT_009dcf80->field_4;
-            v->field_38 = part[2] * cells[at + DAT_009dcf7c].field_c
-                + part[3] * cells[at + DAT_009dcf7c + 1].field_c
-                + part[0] * cells[at].field_c + part[1] * cells[at + 1].field_c;
+            sum = part[2] * cells[at + DAT_009dcf7c].field_c + part[3] * cells[at + DAT_009dcf7c + 1].field_c;
+            sum += part[0] * cells[at].field_c;
+            v->field_38 = sum + part[1] * cells[at + 1].field_c;
             break;
         }
         }
@@ -1549,13 +1553,13 @@ extern "C" int __stdcall FUN_005f24d0(const Class_0073af84 *node)
             normal.field_0[0] = node->field_4[i >> 2].field_30[0][i & 3];
             normal.field_0[1] = node->field_4[i >> 2].field_30[1][i & 3];
             normal.field_0[2] = node->field_4[i >> 2].field_30[2][i & 3];
-            turned.field_0[0] = TURNED(normal, 0);
+            turned.field_0[0] = rounded(TURNED(normal, 0));
             double across = normal.field_0[0] * DAT_009dccd0.field_0[0][1]
                 + normal.field_0[1] * DAT_009dccd0.field_0[1][1];
             turned.field_0[1] = rounded(across + normal.field_0[2] * DAT_009dccd0.field_0[2][1]);
             double last = TURNED(normal, 2);
-            v->field_3c = turned.field_0[0] * DAT_009dd048.field_0[0] + turned.field_0[1] * DAT_009dd048.field_0[1]
-                + last * DAT_009dd048.field_0[2];
+            double sum = last * DAT_009dd048.field_0[2] + turned.field_0[1] * DAT_009dd048.field_0[1];
+            v->field_3c = sum + turned.field_0[0] * DAT_009dd048.field_0[0];
             if (v->field_3c < 0.0f)
                 v->field_3c = 0;
         } else
