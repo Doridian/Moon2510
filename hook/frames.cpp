@@ -14,7 +14,7 @@
 // whose probe tells the ticks.
 // E2150_FRAMES_BATCH=N: the values of that batch of the first of them (its place
 // among the records, as tools/frames.py diff has it) into hook.log, as hex.
-// E2150_FRAMES_PIN: what's pinned, of clock and pace.
+// E2150_FRAMES_PIN: what's pinned, of clock, pace and sse.
 // E2150_CAMERA=X,Y,Z,A,B: the camera put there at the first world tick, as
 // the script natives put it (FUN_005725c0: tiles, and 128ths of pi).
 #include <windows.h>
@@ -30,6 +30,7 @@ struct GLProc {
 };
 
 const int GL_PROCS = 355;               // up to 0x74d7bc, where LoadOpenGL stops
+extern "C" int DAT_00a66da4;            // the processor has SSE
 extern "C" const GLProc g_OpenGLProcs[GL_PROCS];
 extern "C" HMODULE g_hOpenGL;
 extern "C" DWORD DAT_00767a50;          // the world tick counter
@@ -622,6 +623,8 @@ static void pins_install()
                 g_pins |= PIN_CLOCK;
             else if (*p == 'p')
                 g_pins |= PIN_PACE;
+            else if (*p == 's')
+                g_pins |= PIN_SSE;
             while (*p && p[1] && *p != ',')
                 p++;
         }
@@ -721,6 +724,8 @@ void clock_step()
 
 void frames_before_tick()
 {
+    if (g_pins & PIN_SSE)
+        DAT_00a66da4 = 1;
     if (g_pins & PIN_PACE) {
         if (!g_ticks)
             g_pace = DAT_00759ee8;

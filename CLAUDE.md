@@ -148,10 +148,13 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
   nobody would have written, there only to match. Look for the natural form
   first (each value its own variable, a declaration's place, an `x = a + x`),
   and try again later: many turn out not to be needed.
-- **Don't guess names.** Real names only from evidence: the game's debug
-  and script strings, the libraries' known code, the Win32/DirectX APIs.
-  The evidence goes beside the name in `config/`. Everything else keeps
-  its address name.
+- **Names say what the code does, and whose they are.** The developers' own
+  names only from evidence: the game's debug and script strings, the
+  libraries' known code, the Win32/DirectX APIs; they come first, with the
+  evidence beside them in `config/`. Everything else gets a descriptive name
+  of ours, marked as ours there with what in the code it rests on. It says
+  what's been read, not what's supposed: what isn't understood yet keeps its
+  address name. A name found wrong is changed.
 - **Everything typed, every field a field.** Classes with real fields
   and virtual functions, no byte offsets or `void *` placeholders. Each
   type defined once.

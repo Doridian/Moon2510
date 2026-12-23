@@ -622,10 +622,14 @@ extern "C" void __stdcall FUN_00668980(Class_0073c8d0 *window)
     }
 }
 
-// One moved right above another
+// One moved right above another, if there is one
 extern "C" void __stdcall FUN_00668b20(Class_0073c8d0 *window, Class_0073c8d0 *other)
 {
+    if (!window)
+        return;
     KeptWindow held(window);
+    if (!other)
+        return;
     DAT_00a3d2b0.remove_at(find_shown(window));
     DAT_00a3d2b0.insert_at_inline(find_shown(other) + 1, window);
 }
@@ -633,7 +637,11 @@ extern "C" void __stdcall FUN_00668b20(Class_0073c8d0 *window, Class_0073c8d0 *o
 // And right below it
 extern "C" void __stdcall FUN_00668cd0(Class_0073c8d0 *window, Class_0073c8d0 *other)
 {
+    if (!window)
+        return;
     KeptWindow held(window);
+    if (!other)
+        return;
     DAT_00a3d2b0.remove_at(find_shown(window));
     DAT_00a3d2b0.insert_at_inline(find_shown(other), window);
 }

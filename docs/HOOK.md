@@ -1768,9 +1768,11 @@ OpenGL renderer's own was ours yet.
 Lost Souls' scenes are in `config/lostsouls/replay/scenes/`: marks, night,
 weather, effects, campaign and tutorial, 125 frames with the base's five
 (`MOON_GAME=lostsouls`; `build/lostsouls/frames/`). Its renderer lights the
-meshes with SSE functions when there's SSE, and those aren't written
-(docs/RENDERER.md), so `frames.py` plays it with `run.py start --no-sse`
-(`Processor\Katmai` 0), and `--sse` leaves them on. The menus are given their
+meshes with SSE functions when there's SSE, whose last bits are others
+(docs/RENDERER.md): `frames.py` plays it with `run.py start --no-sse`
+(`Processor\Katmai` 0), and `--sse` has them, for both of what's compared. The
+game takes them on Intel's processors only, by the name `cpuid` gives, so
+`--sse` also says that there's SSE (the recorder's pin `sse`). The menus are given their
 keys by the clock: with a hundred other programs at work a capture may not get
 through them, and says so; and one that got through at a second try can differ
 in the texture of the text at the bottom left, not in a pixel. Neither is a
@@ -1788,13 +1790,21 @@ them and the scene's own drawing ours (`src/scene.h` and the files that include
 it: the light, the objects gathered, their shadows, meshes, trees and marks),
 every call and pixel is still the original's.
 
+The scene beams shows what goes from one place to another: a builder's light on
+what it builds, the building's laser wall and an electrical cannon's flashes,
+by two orders of the harness's: 0xffee a beam between two units, 0xffed a shot,
+each by its entry in the parameters (`hook/scene.h`).
+
 What to do about a difference: `--hooks-off` with a seventh of our functions at
 a time, seven side by side, finds the one it comes from in four rounds. The
 rest was always rounding, the same four things: a value the original stores to
 a float and reads back (`rounded` in `src/terrain.h`), one it keeps in the FPU
 (a `double` here), the order a sum is made in, and which of two copies of a
 value, the stored one or the kept one, a later product takes. The original's
-`FST` against `FSTP` tells the last. equivcheck lets a last bit
+`FST` against `FSTP` tells the last. And VC6 adds up in its own order whatever
+the parentheses say, unless each addition is a statement (`added` in
+`src/terrain.h`), and works out `1 / 31.0f` when it compiles to a double where
+the original loads the float: such a number is written out. equivcheck lets a last bit
 pass ("agrees, but"), so only the frames show it.
 
 The FPU computes at 53 bits here: its control word is 0x027f in the thread that
@@ -2249,6 +2259,31 @@ only where the value is widened, shifted or compared, and what's kept in a
 local isn't followed far. So it goes beside `equivcheck` and reading, not
 instead of them.
 
+## Whom they call
+
+`make calls-check` (`tools/callcheck.py`, after the objects are built) counts the
+calls in each function that isn't a `match`, by whom they call (a function, a
+vtable's slot, an import), and compares the counts with the original's. Nothing
+is run. What the compiler does by itself is taken out by rule: equal ends joined
+or repeated, a slot's call that is direct on the other side, a function in line
+on one side, the C library's own. What's left is `missing` (ours never makes the
+call), `extra` (the original never does) or `count`, with `not run` where no run
+of `equivcheck` got to it.
+
+What was read and is right goes into `config/callcheck.tsv` (Lost Souls':
+`config/lostsouls/callcheck.tsv`): address, callee, why. What comes up after
+that is new: read it first.
+
+Arguments, conditions and the order of calls aren't looked at. `make calls-test`
+runs the tool on small made-up functions, among them one call too many, one
+missing and one to another function.
+
+How much it sees was tried with errors planted in our compiled functions (three
+in each that has nothing listed, `--plant 3`): of the calls turned to another
+function 2,337 of 2,607 are listed, of those made twice 1,958 of 2,603, of those
+dropped 2,072 of 2,791. The rest hide where equal ends are joined or a callee is
+in line, so an empty list doesn't replace reading what no run reached.
+
 ## Running both
 
 `make equivcheck` (`tools/equivcheck.py`) runs the original function and our
@@ -2368,7 +2403,8 @@ before it writes it, so that what was there isn't compared: read all of the
 callee before giving one. Where a run shows that it does read it, it's compared
 all the same. And `run` for the path, with callees' addresses for values, runs
 those themselves instead of standing in for them (`--real` for one function:
-a `memmove` that shifts a queue).
+a `memmove` that shifts a queue). `longer`, with a number, lets a run do so
+many times as much as the longest otherwise: a loop over a picture's pixels.
 
 **How well it does** (December 2026). Of 800 `match` functions, picked by a
 hash, none disagrees; 98% of their blocks are reached. Then 300 functions'
@@ -2508,6 +2544,48 @@ Nothing notices when a function in that file changes, so check it again then.
 What equivcheck disagrees on goes in only by `config/lostsouls/hooks-read.tsv`
 (`hooktable.py read`): somebody who didn't write it read it block by block and
 says what the difference is, for the code with that hash and no other.
+
+### Reading what no run reached
+
+`agrees, part` says nothing about the blocks no run came to: somebody has to
+read them against the original, and a table row counts once that's done.
+`make blocks FN=NAME` (`tools/blocks.py`) makes it short. It runs the function
+for a minute, then shows each hole: the blocks of the original's that hang
+together and that nothing reached, and beside them ours that correspond, found
+by the branches that lead there (the same runs came to them), the calls, the
+numbers, the fields and the variables. Lines that are the same but for the
+registers stand beside each other, a `|` marks the others, and what only one
+side has is named first. It shows by what condition each side goes there, which
+is the first thing to read: what's inside is of no use behind the wrong one.
+"Both made to go in there" is a hint: from runs that came to the jump before,
+the jump is turned on both sides, and what they do then is compared. That says
+something about what's in the hole, nothing about the condition.
+
+```
+tools/blocks.py show NAME --minutes 5     # a longer run first; what it reaches needn't be read
+tools/blocks.py read NAME WHO "the same"  # recorded: config/lostsouls/blocks-read.tsv
+tools/blocks.py list 500000 580000        # the table's functions with something left to read
+tools/blocks.py check                     # rows whose code has changed since (make blocks-check)
+tools/blocks.py take FILE                 # what equivcheck --blocks printed on another machine
+```
+
+A row has the address, the name, the hash of our code, the blocks (offsets,
+the original's `|` ours), who read them and what was found. It holds for the
+code with that hash only. A later run that reaches more leaves it as it is; one
+that stops elsewhere shows the blocks that weren't read. Runs of the same code
+add up in `build/lostsouls/equivcheck/reached.tsv`.
+
+Two kinds of block aren't left to the reader. `tools/x86dead.py` works out, for
+each version by itself, which blocks no state leads to (VC6 leaves many where a
+destructor is inlined after its pointer was set to null): they aren't counted.
+It knows a range, a few numbers or some bits of each register and cell, forgets
+all memory at a call but the locals nothing points at, and all that a pointer
+may point at when another is written through. Of the blocks that runs of 7,831
+functions reached, it calls none dead; equivcheck refuses a function where a run
+reaches one. And a block that's reached only where the original then stops (at a
+null pointer, in a loop of billions) counts if ours stops at the same: the calls
+and memory up to there are compared, but of what's stored after the last call
+only what both stored. The report says how many those are.
 
 ## Probes
 

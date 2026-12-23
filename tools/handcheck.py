@@ -15,13 +15,13 @@ functions under them, and compared (Lost Souls').
                                         tiles: a level's ground worked out from its corners, all of
                                         it and parts, and corners painted (src/groundtiles.cpp)
                                         sse: a node's vertices put on the screen and lit, the
-                                        original's with SSE, to a few bits (src/opengl.cpp)
+                                        original's with SSE (src/opengl.cpp)
                                         cell: whether the mouse is in a cell of the ground on the
                                         screen (src/opengl.cpp)
                                         video: what's said in a film read from its text, and put
                                         on it in as many lines as it needs (src/videopage.cpp)
                                         beams: the trees between two places, and the growing mesh:
-                                        every triangle, to a few bits (src/treebeams.cpp)
+                                        every triangle (src/treebeams.cpp)
 """
 from __future__ import annotations
 
@@ -86,6 +86,7 @@ FILE_MADE, FILE_OPENED, FILE_ENDED, LINE_READ = 0x70CF90, 0x70D460, 0x70D3A0, 0x
 CHILD, CLOSED, MOVED, LABEL, LABEL_MADE, WORDS_SET, MEASURED = 0x635F10, 0x6379B0, 0x67AE30, 0x638730, 0x638770, \
     0x637740, 0x6785D0
 CLOCK_READ, PICTURE_TAKEN = 0x70AA60, 0x5F8430
+RANDOM, RANDOM_SEEDED = 0x736E1A, 0x736E0D      # the C runtime's: a thread's own, which there is none of here
 # what the backend's pointers (at the second) are given: places nothing else runs
 BACKEND = {0x6A54F0 + 16 * i: (at, pops) for i, (at, pops) in enumerate((
     (0x9FE2BC, 4), (0x9FE31C, 60), (0x9FE2B0, 0), (0x9FE2AC, 0), (0x9FE2C4, 4), (0x9FE328, 12), (0x9FE2D4, 12)))}
@@ -104,8 +105,10 @@ class Machine(indexcheck.Machine):
 
     def __init__(self, orig: equivcheck.Original, ours: bool, kind: str, seed: int) -> None:
         import unicorn
+        import unicorn.x86_const
         setattr(self, "table", KINDS[kind])
         super().__init__(orig, ours, {})
+        self.uc.reg_write(unicorn.x86_const.UC_X86_REG_FPCW, 0x27F)      # 53 bits, as the game computes
         self.unset = 0x5A
         self.seed = seed
         self.trace: list[object] = []
@@ -116,11 +119,12 @@ class Machine(indexcheck.Machine):
                  "tiles": {CANDIDATES: 16, TELL: 16, OBJECTS: 8, OBJECTS_THEN: 8},
                  "video": {FILE_MADE: 0, FILE_OPENED: 8, FILE_ENDED: 0, LINE_READ: 12, CHILD: 4, CLOSED: 0,
                            MOVED: 8, LABEL: 0, LABEL_MADE: 24, WORDS_SET: 8, MEASURED: 20, SCANNED: 0},
-                 "beams": {CLOCK_READ: 0, PICTURE_TAKEN: 8, WHERE_TO: 4, **{a: p for a, (_, p) in BACKEND.items()}}}.get(kind, {})
+                 "beams": {CLOCK_READ: 0, RANDOM: 0, RANDOM_SEEDED: 0, PICTURE_TAKEN: 8, WHERE_TO: 4, **{a: p for a, (_, p) in BACKEND.items()}}}.get(kind, {})
         self.words = ""
         self.image, self.at = b"", 0
         self.children: dict[int, int] = {}      # a window's controls by their numbers
         self.each = 7                   # a letter's width
+        self.chance = 1                 # what rand() goes on from
         self.end = (0, 0, 0)            # where an effect goes
         self.there = 1.0                # how many of the ground's corners have tiles
         self.pops = hooks
@@ -190,6 +194,12 @@ class Machine(indexcheck.Machine):
                 if self.at >= len(lines):
                     self.set(this + 8, 1)
                 self._return(this, 12)
+            elif at == RANDOM_SEEDED:
+                self.chance = a
+                self._return(0, 0)
+            elif at == RANDOM:
+                self.chance = (self.chance * 214013 + 2531011) & M32
+                self._return(self.chance >> 16 & 0x7FFF, 0)
             elif at == CLOCK_READ:
                 self._return(self.seed * 7919, 0)
                 uc.reg_write(self.x.UC_X86_REG_EDX, 0)
@@ -803,15 +813,6 @@ ONE = {"coded": Machine.coded, "said": Machine.said, "files": Machine.files_ther
        "texts": Machine.texts, "script": Machine.script, "tiles": Machine.tiles, "sse": Machine.sse, "cell": Machine.cell, "video": Machine.video, "beams": Machine.beams}
 
 
-def as_near(a: object, b: object) -> bool:
-    """The same to 1 in 1000, or 0.005: what floats in another order come to."""
-    if isinstance(a, list) and isinstance(b, list):
-        return len(a) == len(b) and all(as_near(x, y) for x, y in zip(a, b))
-    if isinstance(a, float) and isinstance(b, float):
-        return abs(a - b) <= max(0.005, abs(a) / 1000)
-    return a == b
-
-
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("name", nargs="*", choices=[*KINDS, []], help="which; all without")
@@ -833,7 +834,7 @@ def main() -> int:
                 given = [(before, []), (ours_too[:len(before)] if isinstance(ours_too, list) else ours_too, [])]
             if kind == "tiles":         # what the map is told, in whichever order
                 given = [(got, sorted(trace, key=str)) for got, trace in given]
-            if given[0] != given[1] and not (kind in ("sse", "beams") and as_near(given[0][0], given[1][0])):
+            if given[0] != given[1]:
                 bad += 1
                 if bad <= 3:
                     print(f"handcheck: {kind} {n}: the original's {given[0]}\n  ours {given[1]}")
