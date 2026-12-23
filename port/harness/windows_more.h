@@ -6,6 +6,7 @@
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <windows.h>
 
 struct CRITICAL_SECTION {
@@ -27,6 +28,19 @@ BOOL KillTimer(HWND window, UINT id);
 inline LONG InterlockedIncrement(LONG *number) { return __sync_add_and_fetch(number, 1); }
 #define wsprintfA sprintf
 
+#define FILE_SHARE_WRITE 2
+#define VK_SHIFT 0x10
+// Whoever tells a key here says what it gives (port/harness/input.cpp)
+inline BOOL SetKeyboardState(BYTE *) { return TRUE; }
+#define MEM_RELEASE 0x8000
+#define MOVEFILE_REPLACE_EXISTING 1
+inline BOOL VirtualFree(void *memory, size_t, DWORD) { free(memory); return TRUE; }
+inline BOOL MoveFileExA(const char *from, const char *to, DWORD) 
+{
+    return CopyFileA(from, to, FALSE) && DeleteFileA(from);
+}
+inline int lstrcmpA(const char *a, const char *b) { return strcmp(a, b); }
+#define ZeroMemory(memory, size) memset(memory, 0, size)
 #define MEM_COMMIT 0x1000
 #define PAGE_READWRITE 4
 inline void *VirtualAlloc(void *, size_t size, DWORD, DWORD) { return calloc(size, 1); }

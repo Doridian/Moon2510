@@ -29,6 +29,14 @@ struct InputRecord {
     int values[5];
 };
 
+// DirectInput's DIDEVICEOBJECTDATA
+struct InputEvent {
+    DWORD what;         // the mouse: 0xc a button, by its number; the keyboard: the key
+    DWORD data;         // 0x80: down
+    DWORD time;         // milliseconds
+    DWORD sequence;
+};
+
 const char *input_install();    // from E2150_INPUT_IN; a line for hook.log, or NULL
 void input_after_tick();        // on the tick thread, after each world tick's record
 
