@@ -1952,3 +1952,37 @@
 00561980	005492c0>out arg3	0,900300,900300	what stands there: a building
 00561980	[00900300]	900400	its vtable
 00561980	[[00900300]+0]()	10101,10101,101	
+004c3820	006e5f60()	9a000c,9a000c,9a000c,0,9a0100	a command's name
+004c3820	006e6080()	9a000c,9a000c,0	its second
+004c3820	006e60c0()	9a000c,9a000c,0	and what it says
+004c3820	[009a000c]	410041	a text
+004c3820	[009a0010]	0	
+004c3820	[009a0100]	0	no text
+004c3820	lstrlenW()	2	
+00552340	006e5f60()	9a000c,9a000c,9a000c,0,9a0100	a command's name
+00552340	006e6080()	9a000c,9a000c,0	its second
+00552340	006e60c0()	9a000c,9a000c,0	and what it says
+00552340	[009a000c]	410041	a text
+00552340	[009a0010]	0	
+00552340	[009a0100]	0	no text
+00552340	lstrlenW()	2	
+004c3820	run	007160c0	
+004c3820	[0077ae2c]	0	no text
+00569920	arg0	8,9,1f	where from
+00569920	arg1	8,9,1f	
+00569920	arg2	0,1	the layer
+00569920	arg3	0,1	
+00569920	arg4	ffffffff,ffffffff,1,5	the number, or any
+00569920	[007a*]	50005,40003,30002,20001,10000,60006,0	how far
+00569920	[008f*]	ffffffff,ffffffff,7f7f7f7f	all ways open
+00569920	[0090*]	ffffffff,ffffffff,7f7f7f7f	all ways open
+00569920	[0091*]	ffffffff,ffffffff,7f7f7f7f	all ways open
+00569920	[0092*]	ffffffff,ffffffff,7f7f7f7f	all ways open
+00569920	[0093*]	ffffffff,ffffffff,7f7f7f7f	all ways open
+00569920	[008b*]	0,0,0,1010101	no regions
+00569920	[008c*]	0,0,0,1010101	
+005555b0	[0077ad60]	10	the index's size
+005555b0	arg1	9a000c	the name
+005555b0	[009a000c]	410041	
+005555b0	[009a0010]	0,5c0041	
+005555b0	[009a0014]	0	
