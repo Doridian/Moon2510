@@ -33,10 +33,11 @@ MOON_GAME=lostsouls for Lost Souls' data; src/ is the same.
 from __future__ import annotations
 
 import argparse
-from collections import Counter
+import os
 import re
 import subprocess
 import sys
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import NamedTuple
@@ -308,6 +309,12 @@ def cmd_link(args: argparse.Namespace) -> int:
         return 1
     out = objects(args.cxx, args.bits)
     objs = [object_of(out, d.source) for d in done if d.good]
+    if "clang" in args.cxx:
+        # Its tables give way to the original's, as gcc's do that are weak already
+        for obj in objs:
+            stamp = obj.stat()
+            subprocess.run(["objcopy", "--wildcard", "--weaken-symbol=_ZTV*", str(obj)], check=True)
+            os.utime(obj, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
     defined: set[str] = set()
     users: dict[str, list[str]] = {}
     source_of = {object_of(out, d.source): d.source for d in done}

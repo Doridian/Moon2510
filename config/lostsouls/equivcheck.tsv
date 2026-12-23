@@ -174,6 +174,7 @@
 00554810	[[00555260()+0]+0]	1,2	
 005555b0	lstrlenW()	5	the name's length
 005555b0	arg2	0,1,2,3,ffffffff	the kind
+005555b0	0070f390()	0,1	whether there is such a file
 005555b0	[[00717cd0().out0+0]+8]	4,4,0	
 004c3820	[[[[ecx+f4]+8]+88]+*]	0,0,0,0,0,0,0,1	a slot of the script it has or not
 004e6fc0	[[007a22f8]+8]	0,1,4	a short text
@@ -1079,10 +1080,8 @@
 00555260	[00716a40().out0+8]	0	and good
 005555b0	[[00717cd0().out0+0]+8]	4,4,4,0	the bytes' length
 005555b0	[[00717cd0().out0+0]+0]	1,1,1,2	whether it is shared
-005555b0	[[00717cd0().out0+0]+c]	41414141,41414141,417c415c	the bytes
 005555b0	[[00717cd0().out-1+0]+8]	4,4,4,0	the bytes' length
 005555b0	[[00717cd0().out-1+0]+0]	1,1,1,2	whether it is shared
-005555b0	[[00717cd0().out-1+0]+c]	41414141,41414141,417c415c	the bytes
 005555b0	[[007170d0().out-1+0]+8]	4,4,4,0	the bytes' length
 005555b0	[[007170d0().out-1+0]+0]	1,1,1,2	whether it is shared
 005555b0	[[007170d0().out-1+0]+c]	41414141,41414141,417c415c	the bytes
@@ -1251,10 +1250,52 @@
 005b4ac0	[00716520().out0+0]	@[0077ade0]	the text made
 005b4cb0	[00716520().out0+0]	@[0077ade0]	the text made
 00540c00	run	0053a1f0,00446090	they fill two locals of this, and take a tile by value of which they read the words alone
-004136f0	[004c8bc0()+10]	80,7f	the edges
-004136f0	[004c8bc0()+14]	80,7f	the edges
+00424350	[ecx+4]	6,6,6,7	there and live
+00424350	[arg0+c]	8,9,1e,38,39,120,121,122,123,124,125,126,127,128,129,12a,12b,12c,12d,12e,12f,130,131,132,133,134,135,136,137,138,139,13a,13b,13c,13d,13e,13f,140,141,142,143,144,145,146,147,148,149	every command it knows
+00424350	[arg0+10]	0,1,2,3,4,ff,10	its numbers
+00424350	[arg0+14]	0,1,2,3,10	likewise
+00424350	[ecx+fc]	0,1,2,3,4,5,6,7,8,9,a,b,c,d,e,f,10,11,12,13,14,15,16,17,18	the kind of building
+00429e80	[arg0+0]	100010,120011,80020	a place inside the edges
+00429e80	[arg0+4]	0,0,0,2000	the ground
+00429e80	arg1	0,1,2,3	the way it faces
+00429e80	[[ecx+14]+1ac]	6660,2,8000,e000,46600000,50000660	the cells it covers
+00429e80	[[ecx+14]+1b0]	6660,2,8000,e000,46600000,50000660	the cells it covers
+00429e80	[[ecx+14]+1b4]	6660,2,8000,e000,46600000,50000660	the cells it covers
+00429e80	[[ecx+14]+1b8]	6660,2,8000,e000,46600000,50000660	the cells it covers
+00429e80	[00757e88]	ffff,ffff,1,8000	the kinds of water
+00429e80	[004c8bc0()+8]	0,1	the edges
+00429e80	[004c8bc0()+c]	0,1	the edges
+00429e80	[004c8bc0()+10]	80,7f	the edges
+00429e80	[004c8bc0()+14]	80,7f	the edges
+00429e80	[004c8bc0()+34]	0,1	the border
+0041c1f0	[arg0+4]	1	the stream is open to read
+0041c1f0	[arg0+8]	0	and good
+0041c1f0	[arg0+14]	2000	much in its buffer
+0041c1f0	[arg0+18]	0	from the start
+0041c1f0	0040ca20()	1	the base class could be read
+0041c1f0	00715920()	1	read without a fault
+0041c1f0	00715a50()	1	read without a fault
+00429280	[004c8bc0()+8]	0,1	the edges
+00429280	[004c8bc0()+c]	0,1	the edges
+00429280	[004c8bc0()+10]	80,7f	the edges
+00429280	[004c8bc0()+14]	80,7f	the edges
+00429280	run	0054a400,0054a450	which cells lie around and in it
+00429280	[arg0+0]	100010,120011,80020	a place inside the edges
+00429280	[arg0+4]	0,0,1	the layer
+00429280	arg1	0,1,2,3	the way it faces
+00429280	[[ecx+14]+1ac]	6660,2,8000,e000,46600000,50000660	the cells it covers
+00429280	[[ecx+14]+1b0]	6660,2,8000,e000,46600000,50000660	the cells it covers
+00429280	[[ecx+14]+1b4]	6660,2,8000,e000,46600000,50000660	the cells it covers
+00429280	[[ecx+14]+1b8]	6660,2,8000,e000,46600000,50000660	the cells it covers
+00429280	[[ecx+10]+7c]	0,1,6,9,19,19,1f,20	the kind of building
+00429280	004d1090()	1	the place is the player's to see
+00429280	[008fd*]	0,2,4,7,80000,80002,80004,1	the ground
+00429280	[008fe*]	0,2,4,7,80000,80002,80004,1	the ground
+00429280	[008ff*]	0,2,4,7,80000,80002,80004,1	the ground
 004136f0	[004c8bc0()+8]	0,1	the edges
 004136f0	[004c8bc0()+c]	0,1	the edges
+004136f0	[004c8bc0()+10]	80,7f	the edges
+004136f0	[004c8bc0()+14]	80,7f	the edges
 004136f0	[008a9*]	ffffffff,ffffffff,0	whose are in the cell
 004136f0	[008aa*]	ffffffff,ffffffff,0	whose are in the cell
 004136f0	[008ab*]	ffffffff,ffffffff,0	whose are in the cell
@@ -1265,48 +1306,6 @@
 004136f0	arg1	1,2,4,8,f	whose
 004136f0	arg2	1,2,4,8,f	where they may be
 004136f0	arg4	1,2,3	how far
-0041c1f0	0040ca20()	1	the base class could be read
-0041c1f0	00715920()	1	read without a fault
-0041c1f0	00715a50()	1	read without a fault
-0041c1f0	[arg0+14]	2000	much in its buffer
-0041c1f0	[arg0+18]	0	from the start
-0041c1f0	[arg0+4]	1	the stream is open to read
-0041c1f0	[arg0+8]	0	and good
-00424350	[arg0+10]	0,1,2,3,4,ff,10	its numbers
-00424350	[arg0+14]	0,1,2,3,10	likewise
-00424350	[arg0+c]	8,9,1e,38,39,120,121,122,123,124,125,126,127,128,129,12a,12b,12c,12d,12e,12f,130,131,132,133,134,135,136,137,138,139,13a,13b,13c,13d,13e,13f,140,141,142,143,144,145,146,147,148,149	every command it knows
-00424350	[ecx+4]	6,6,6,7	there and live
-00424350	[ecx+fc]	0,1,2,3,4,5,6,7,8,9,a,b,c,d,e,f,10,11,12,13,14,15,16,17,18	the kind of building
-00429280	004d1090()	1	the place is the player's to see
-00429280	[004c8bc0()+10]	80,7f	the edges
-00429280	[004c8bc0()+14]	80,7f	the edges
-00429280	[004c8bc0()+8]	0,1	the edges
-00429280	[004c8bc0()+c]	0,1	the edges
-00429280	[008fd*]	0,2,4,7,80000,80002,80004,1	the ground
-00429280	[008fe*]	0,2,4,7,80000,80002,80004,1	the ground
-00429280	[008ff*]	0,2,4,7,80000,80002,80004,1	the ground
-00429280	[[ecx+10]+7c]	0,1,6,9,19,19,1f,20	the kind of building
-00429280	[[ecx+14]+1ac]	6660,2,8000,e000,46600000,50000660	the cells it covers
-00429280	[[ecx+14]+1b0]	6660,2,8000,e000,46600000,50000660	the cells it covers
-00429280	[[ecx+14]+1b4]	6660,2,8000,e000,46600000,50000660	the cells it covers
-00429280	[[ecx+14]+1b8]	6660,2,8000,e000,46600000,50000660	the cells it covers
-00429280	[arg0+0]	100010,120011,80020	a place inside the edges
-00429280	[arg0+4]	0,0,1	the layer
-00429280	arg1	0,1,2,3	the way it faces
-00429280	run	0054a400,0054a450	which cells lie around and in it
-00429e80	[004c8bc0()+10]	80,7f	the edges
-00429e80	[004c8bc0()+14]	80,7f	the edges
-00429e80	[004c8bc0()+34]	0,1	the border
-00429e80	[004c8bc0()+8]	0,1	the edges
-00429e80	[004c8bc0()+c]	0,1	the edges
-00429e80	[00757e88]	ffff,ffff,1,8000	the kinds of water
-00429e80	[[ecx+14]+1ac]	6660,2,8000,e000,46600000,50000660	the cells it covers
-00429e80	[[ecx+14]+1b0]	6660,2,8000,e000,46600000,50000660	the cells it covers
-00429e80	[[ecx+14]+1b4]	6660,2,8000,e000,46600000,50000660	the cells it covers
-00429e80	[[ecx+14]+1b8]	6660,2,8000,e000,46600000,50000660	the cells it covers
-00429e80	[arg0+0]	100010,120011,80020	a place inside the edges
-00429e80	[arg0+4]	0,0,0,2000	the ground
-00429e80	arg1	0,1,2,3	the way it faces
 00717170	[arg0+0]	332e3525,20642a25,20636c25,2e383025	formats with every kind of item
 00717170	[arg0+4]	2d252073,25206325,20636825,25206533	formats with every kind of item
 00717170	[arg0+8]	20646c38,70252066,20736c25,20734c2b	formats with every kind of item
@@ -1334,7 +1333,48 @@
 004b6820	[[arg0+0]+0]()	10101,10101,4040101,1	its kind
 004b6820	[[ecx+10]+98]	0,18,20,28	how it moves
 004ca030	[arg0+c]	152,153,154,155,156,157,158,159,15a,15b,15c,15d,15e,15f,160,161,162	the command
+004ca420	[ecx+114]	0	
 004ca420	[ecx+114]	0,1,2	
+006313f0	arg1	1,2,14,100,202,113	the messages it answers
+006313f0	arg3	1b,0	Escape
+006313f0	[00a5db10]	1,0,3	whether it's shown
+006313f0	[00a5db14]	0,1000	how far a line has moved
+00631a60	00639310()	1	the film opened
+00631a60	00631f70()	1,1,0	and the text read
+00631a60	006440a0()	1	and shown
+00631a60	00635d90>arg0+c	400,300	the window's place
+00631f70	0070d460()	1	the file opened
+0064b740	arg0	1,1,0	the host's
+0064b740	00706b20()	1,1,1,0	the stream closed
+0064b740	006ad890()	1,1,0	and sent
+00631010	[00a5e414]	280,400	the screen's size
+00631010	[00a5e418]	1e0,300	
+00631f70	00632580()	00770d30,00770d30,00770d30,0	a line of the file
+00631f70	0073722e()	0,0,1	whether it starts a group
+00631f70	0073714f()	0,1	whether it's a bracket
+0064e4c0	[[arg0+0]+bc]()	@arg0	a control of the page: there always is
+0064e4c0	[arg0+6c]	@arg0	what's in it
+0064e4c0	005602e0()	1,1,1,0	the map's own words read
+0064e4c0	run	717940,7178c0,7179c0,717a00	the text the parts are of
+00645100	[ecx+64]	08000000,08000002,08000003	its style
+00644bf0	[ecx+48]	0,fffffff0,10	how far it's scrolled
+00631a60	00497830>arg1+0	980000	a look has that state
+006313f0	00497830>arg1+0	980000	a look has that state
+00631a60	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+00631a60	[00952060]	e,14	its lines' height
+00631a60	[00962060]	e,14	
+006313f0	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+006313f0	[00952060]	e,14	its lines' height
+006313f0	[00962060]	e,14	
+00631010	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+00631010	[00952060]	e,14	its lines' height
+00631010	[00962060]	e,14	
+00631a60	[[[00497830>arg1+0]+c]+0]	0,1,2	a font's number
+006313f0	[[[00497830>arg1+0]+c]+0]	0,1,2	a font's number
+0067d3a0	[ecx+24]	61,72,63,6c	the side a paragraph's lines go to
+0067d3a0	[ecx+60]	2,1	its lines
+0067d3a0	[[ecx+5c]+8]	2,1	the first one's words
+0067d3a0	[[ecx+5c]+1c]	1,0	the second's
 004529e0	004504d0>out arg1	0,1,2,3	which way it looks: a virtual call it hands it on to writes it
 00552340	run	007160c0	a text made its own, which leaves it alone where nobody shares it
 005555b0	[[00717cd0().out-1+0]+c]	41414141,41414141,41414141,41414141,417c415c	the bytes
@@ -1351,7 +1391,129 @@
 00664ca0	arg1	0,0,0,0,1,2,2,14,111,113	the messages
 00664ca0	arg2	8,28,48,68,99,24,21,41,61,a1,101,103,106,10a,10b,200,2100,2101,2102,2103,2105,2106,2107,2108,2109,210a,200a,2009,2008,9da8	what's pressed
 00664ca0	arg3	0,1,20,3a,101,106,107,10a,10b,200	where to
-0067d3a0	[[ecx+5c]+1c]	1,0	the second's
-0067d3a0	[[ecx+5c]+8]	2,1	the first one's words
-0067d3a0	[ecx+24]	61,72,63,6c	the side a paragraph's lines go to
-0067d3a0	[ecx+60]	2,1	its lines
+00480b00	run	4048d0,415f20	what one side has inline
+0047fd50	[[[[[ecx+*]+4]+0]+0]+0]()	10101,20101,10101,1	its kind
+0047fd50	[[[[ecx+*]+4]+0]+4]	1,3,5,7	it lives
+0047fd50	[[[[[ecx+*]+4]+0]+10]+7c]	1a,1a,1	its kind of building
+0047fd50	[[ecx+*]+8]	0,1,1,2	how many
+00499750	[[00404990()+0]+0]()	10101,c00101,1	its kind
+00499750	[[00404990()+10]+7c]	1b,1	
+00484bf0	arg0	86,87,88,89,8a,8b,8c,8d,8e,8f,90,91,92,93,94,95,96,97,98,99,9a,9b,9c,9d,9e,9f,a0,a1,a2,a3,a4,a5,a6,a7,a8,a9,aa,ab,ac,ad,ae,af,b0,b1,b2,b3,b4,b5,b6,b7,b8,b9,ba,bb,bc,bd,be,bf,c0,c1,c2,c3,c4,c5,c6,c7,c8,c9,ca,cb,cc,cd,ce,cf,d0,d1,d2,d3,d4,d5,d6,d7,d8,d9,da,db,dc,dd,de,df,e0,e1,e2,e3,e4,e5,e6,e7,e8,e9,ea,eb,ec,ed,ee,ef,f0,f1,f2,f3,f4,f5,f6,f7,f8,f9,fa,fb,fc,fd,fe,ff,100,101,102,103,104,105,106,107,108,109,10a,10b,10c,10d,10e,10f,110,111,112,113,114,115,116,117,118,119	each command
+00484bf0	[ecx+33c]	0,|0	the window open
+00484bf0	[00a5f*]	0,1,2,4	
+004ca420	run	415f20	the list on its stack grows
+004ca770	run	415f20	the list on its stack grows
+004caa10	run	415f20	the list on its stack grows
+00496ee0	run	00497aa0,00415f20	the array's
+004a4c80	004a5610()	0,1	
+004a4c80	[[00788c30]+8]	0	the level's edges
+004a4c80	[[00788c30]+c]	0	
+004a4c80	[[00788c30]+10]	100	
+004a4c80	[[00788c30]+14]	100	
+004a4c80	[arg0+0]	2900240,2c00280,2100210	a place in it
+004a4c80	[arg0+4]	40,60,120,2040,2100	
+004a4c80	[[009eda98]+8]	0,1,1,2	what stands there
+00549760	arg0	40	a building's place
+00549760	arg1	50	
+00549760	arg2	0	
+00549760	[00911b80]	5	its tile
+00549760	[[009eeed8]+8]	1,2	one there
+00549760	[[[[[[009eeed8]+4]+*]+0]+64]()+24]	50004000	at its corner
+00549760	[[[[[[009eeed8]+4]+*]+0]+64]()+28]	10	
+00549760	[[[[[[[009eeed8]+4]+*]+0]+64]()+0]+0]()	201,10201	a building
+00549760	[[[[[[[009eeed8]+4]+*]+0]+64]()+10]+54]	100,300,0	
+0055f890	[0070c410()+4]	1,3,1,1,1,1,1,2,1,1,1,1,1,1,1,0	the stream is good
+0055f890	[0070c410()+8]	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1	and had no error
+00499750	[00404990()+10]	@[ecx+68]	its kind, some object of its own
+00499750	[00404990()+54]	0,1	
+004ca770	[[ecx+110]+4]	0	a new element, cleared as the array grows
+004ca770	[[ecx+110]+c]	0	a new element, cleared as the array grows
+004ca770	[[ecx+110]+10]	0	a new element, cleared as the array grows
+004ca770	[[ecx+110]+14]	0	a new element, cleared as the array grows
+004ca420	[[ecx+110]+4]	0	a new element, cleared as the array grows
+004ca420	[[ecx+110]+c]	0	a new element, cleared as the array grows
+004ca420	[[ecx+110]+10]	0	a new element, cleared as the array grows
+004ca420	[[ecx+110]+14]	0	a new element, cleared as the array grows
+004ca770	[ecx+114]	0	
+004db5d0	run	526200	a handle let go of, inline on one side
+00496ee0	0070c020>out arg0	1,2	its count
+004d28d0	run	004d3030,00415f20,004b9f30	the array's
+004d28d0	0070c020>out arg0	1,2	its count
+0067a010	[arg2+0]	1,2,3	the tiles across,
+0067a010	[arg2+4]	1,2,3	down
+0067a010	[arg2+8]	1,2	and the layers
+0067a010	[arg1+0]	0,3e800000	the part shown
+0067a010	[arg1+4]	3f800000,3f000000	
+0067a010	[arg1+8]	0,3e800000	
+0067a010	[arg1+c]	3f800000,3f000000	
+0067a010	[[arg0+20]+c]	40,100	the texture's size
+0067a010	[ecx+20]	10,0	its place
+0067a010	[ecx+24]	20,0	
+0067a010	[ecx+28]	110,60	
+0067a010	[ecx+2c]	120,50	
+0067a010	[009fe298]	0,3c800000	the edges
+0067a010	[009fe2a0]	0,3c800000	
+0067a010	0066eda0()	1,1,1,1,1,1,1,1,1,0	
+00671830	arg1	0,0,0,0,0,0,0,@arg0	an image to take it from
+00671830	[ecx+20]	0,0,10	its place
+00671830	[ecx+24]	0,0,20	
+00671830	[ecx+28]	30,90,a0,20	
+00671830	[ecx+2c]	20,80,88,10	
+00671830	[[ecx+1c]+4]	0,0,0,0,4,8,d0	the look's bits
+00671830	[[ecx+0]+28]()	0,0,0,1	the state
+00671830	[[ecx+1c]+18]	1	its states: one bucket, of one
+00671830	[[[[ecx+1c]+14]+0]+8]	0	
+00671830	[[[[ecx+1c]+14]+0]+c]	980000	the state, over statics
+00671830	00497830>arg1+0	980000	and looked up by a call
+00671830	[00980010]	8,8,8,0	its pieces
+00671830	[00980014]	8,8,8,0	
+00671830	[00980018]	28,28,28,28,28,28,28,2c	
+00671830	[0098001c]	18,18,18,18,18,18,18,1c	
+00671830	[00980020]	8,8,8,8,8,8,8,c	
+00671830	[00980024]	0,0,0,0,0,0,0,4	
+00671830	[00980028]	28,28,28,28,28,28,28,2c	
+00671830	[0098002c]	8,8,8,8,8,8,8,0	
+00671830	[00980030]	8,8,8,8,8,8,8,c	
+00671830	[00980034]	18,18,18,18,18,18,18,1c	
+00671830	[00980038]	28,28,28,28,28,28,28,2c	
+00671830	[0098003c]	20,20,20,20,20,20,20,18	
+00671830	[00980040]	0,0,0,0,0,0,0,4	
+00671830	[00980044]	8,8,8,8,8,8,8,c	
+00671830	[00980048]	8,8,8,8,8,8,8,0	
+00671830	[0098004c]	18,18,18,18,18,18,18,1c	
+00671830	[00980050]	28,28,28,28,28,28,28,2c	
+00671830	[00980054]	8,8,8,8,8,8,8,c	
+00671830	[00980058]	30,30,30,30,30,30,30,28	
+00671830	[0098005c]	18,18,18,18,18,18,18,1c	
+00671830	[00980060]	0,0,0,0,0,0,0,4	
+00671830	[00980064]	0,0,0,0,0,0,0,4	
+00671830	[00980068]	8,8,8,8,8,8,8,c	
+00671830	[0098006c]	8,8,8,8,8,8,8,c	
+00671830	[00980070]	28,28,28,28,28,28,28,2c	
+00671830	[00980074]	0,0,0,0,0,0,0,4	
+00671830	[00980078]	30,30,30,30,30,30,30,34	
+00671830	[0098007c]	8,8,8,8,8,8,8,c	
+00671830	[00980080]	0,0,0,0,0,0,0,4	
+00671830	[00980084]	18,18,18,18,18,18,18,1c	
+00671830	[00980088]	8,8,8,8,8,8,8,c	
+00671830	[0098008c]	20,8	
+00671830	[00980090]	28,28,28,28,28,28,28,2c	
+00671830	[00980094]	18,18,18,18,18,18,18,1c	
+00671830	[00980098]	30,30,30,30,30,30,30,34	
+00671830	[0098009c]	20,8	
+00671830	[009800a0]	0,0,0,0,0,0,0,100	and their images
+00671830	[009800a4]	0,0,0,0,0,0,0,100	
+00671830	[009800a8]	0,0,0,0,0,0,0,100	
+00671830	[009800ac]	0,0,0,0,0,0,0,100	
+00671830	[009800b0]	0,0,0,0,0,0,0,100	
+00671830	[009800b4]	0,0,0,0,0,0,0,100	
+00671830	[009800b8]	0,0,0,0,0,0,0,100	
+00671830	[009800bc]	0,0,0,0,0,0,0,100	
+00671830	[009800c0]	0,0,0,0,0,0,0,100	
+00671830	[[[00a6016c]+0]+20]	990000	the texture's images
+00671830	[0099000c]	28,40	
+00671830	[00990010]	18,40	
+00671830	0056c190()	0	
+0067a010	[ecx+10]	0,1,2	the pictures it has
+0067a010	[arg0+18]	0	no image but the first
+0067a010	[arg0+1a]	0	
