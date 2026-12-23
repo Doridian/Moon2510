@@ -335,6 +335,9 @@ public:
     int FUN_0052df60(int item);         // whether it has every item the item needs
     void FUN_00529640(int item);        // the item researched: into field_c
     void FUN_00528a90(Class_00730a1c *player, int race);    // its player set (0x46ce50)
+    // The records changed for a new entry of a group: 1 what they make,
+    // 7 their shields, else what's in their places
+    void FUN_0052a7e0(Class_00735110 *records, unsigned id, int kind);
     void FUN_005296d0(Class_00730a1c *other);   // the other player's (0x46f960)
     // The four by what a unit has: a shield's and ammunition's by its own
     // and its weapon's values, a part's, a kind's
