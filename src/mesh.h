@@ -295,13 +295,65 @@ public:
     WORD field_368[4];                  // the top level's extent, in 1/256 (0x6070e0)
 };
 
-// A tree (0x430 bytes)
+// A tree's children (vtable 0x73ad18)
+class Class_0073ad18 {
+public:
+    virtual unsigned FUN_00404110();
+    virtual int FUN_00404120(int a);
+    virtual int FUN_00404120_s2(int a);
+    virtual Class_0073ad18 *FUN_005ca0e0(unsigned flags);  // the deleting destructor
+
+    static const Vftable vftable;
+
+    typedef class Class_0073acf0 *Element;
+
+    Class_0073acf0 **field_4;           // the elements
+    int field_8;                        // how many
+    int field_c;                        // room for how many
+    int field_10;                       // the step it grows by
+};
+
+// A tree: an effect, or several, its children (0x430 bytes; docs/FORMATS.md,
+// "Trees")
 class Class_0073acf0 : public Class_0073ae94 {
 public:
+    static const Vftable vftable;
+
+    Class_0073acf0 *FUN_005c2920(unsigned flags);  // the deleting destructor
+    int FUN_005c9470(Class_0073d078 *stream);   // its slot 4: reads it
     Class_0073acf0 *FUN_005c28c0();     // the constructor
     int FUN_005c8610(Class_0073d078 *stream);   // its text source read: 0 if it isn't one
 
-    BYTE unknown_370[0x430 - 0x370];
+    int field_370;                      // which effect, 1 to 14; 0 none
+    int field_374;                      // LightType
+    int field_378;                      // Frames: the first,
+    int field_37c;                      // how many,
+    int field_380;                      // and its fourth, fifth and third values
+    int field_384;
+    int field_388;
+    float field_38c;                    // 1 over the fourth
+    float field_390;                    // and the fifth
+    float field_394[4];                 // Size: x0, y0, x1, y1
+    float field_3a4[4];                 // Size2
+    float field_3b4;                    // Size's fifth value,
+    float field_3b8;                    // and half its width
+    float field_3bc;
+    int field_3c0;                      // Additive
+    float field_3c4[3];                 // Light, by the fourth value
+    float field_3d0[3];                 // Color
+    float field_3dc;                    // and its alpha
+    int field_3e0;                      // Alpha
+    float field_3e4;
+    float field_3e8;
+    float field_3ec;                    // Scale
+    float field_3f0;
+    float field_3f4[3];                 // Position
+    float field_400[3];                 // Position2
+    Class_0073ae94 *field_40c;          // its Mesh,
+    Type_006fe590 field_410;            // by this name
+    Class_0073ae70 *field_414;          // its Texture
+    Class_0073ad18 field_418;           // its children
+    BYTE unknown_42c[4];
 };
 
 // A mesh by its name, held: kept in a table by name, loaded if it isn't there

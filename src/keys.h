@@ -73,7 +73,7 @@ struct Type_00759ea8 {
 extern "C" unsigned LSDAT_009f1b1c;     // what the scripts keep the player from (0x574c50):
                                         // bits 0 to 2 the commands 153, 152 and 154
 
-extern "C" BYTE DAT_00a3d420[];         // the keyboard's state (DirectInput's: 0x80 down)
+extern "C" BYTE DAT_00a3d420[256];        // the keyboard's state (DirectInput's: 0x80 down)
 extern "C" int FUN_00459290();          // the first of the six keys of DAT_00743028 that's
                                         // down, or 0
 

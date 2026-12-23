@@ -259,7 +259,7 @@ def what_it_stores(original: Original, address: int, at_exit: int | None, ours: 
 
 class Linker:
     def __init__(self, cxx: str, bits: int, objects: Path, sizes: dict[str, int], defined: list[str],
-                 fastcall: set[str]) -> None:
+                 fastcall: set[str], pointers: set[str]) -> None:
         self.cxx, self.bits, self.objects = cxx, bits, objects
         self.out = objects / "tables"
         self.out.mkdir(exist_ok=True)
@@ -267,6 +267,7 @@ class Linker:
         self.word = ".long" if bits == 32 else ".quad"
         self.size = bits // 8
         self.fastcall = fastcall        # C names whose first argument is an object, as a member's is
+        self.pointers = pointers        # globals src/ declares as pointers
         self.sizes = sizes
         self.notes: dict[str, list[str]] = {}
         self.ours: dict[int, list[str]] = {}
@@ -508,7 +509,7 @@ class Linker:
                 continue
             loads.append((e.symbol, e.address, e.size))
             import port
-            if port.text_size(data) == e.size:
+            if e.symbol not in self.pointers and port.text_size(data) == e.size:
                 continue
             for offset in range(-e.address % 4, e.size - 3, 4):
                 word = struct.unpack_from("<I", data, offset)[0]

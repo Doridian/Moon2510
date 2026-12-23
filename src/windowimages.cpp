@@ -33,7 +33,7 @@ static __forceinline int piece_start(int start, int end, int size, int how)
 }
 
 int Class_0073c8d0::FUN_00666320(Class_0073c8c0 *out, const RECT *rect, const RECT *piece,
-                                 Class_0073ae70 *texture, int number, unsigned flags)
+                                 Class_0073ae70 *texture, int number, BYTE flags)
 {
     RECT part = *piece;
     if (!(flags & 4)) {
