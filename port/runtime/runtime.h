@@ -24,8 +24,8 @@ void moon_keep_executable(const void *file, size_t size);
 // The functions the original's C runtime calls before WinMain
 void moon_run_starts();
 
-// The FPU as Windows starts each thread with it: 53 bits, nearest. Every
-// thread that runs the game's code calls it first.
+// The FPU as Windows starts each thread with it: 53 bits, nearest. The
+// threads made after that have it from the one that makes them.
 void moon_start_fpu();
 
 // The hash of a block, as 40 digits and an end

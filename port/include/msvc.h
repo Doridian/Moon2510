@@ -66,6 +66,8 @@ extern "C" int moon_rand();
 extern "C" void moon_srand(unsigned seed);
 extern "C" void moon_qsort(void *base, size_t count, size_t size,
                            int (*compare)(const void *, const void *));
+#include <cstdlib>              // (it undoes such names)
+namespace std { using ::moon_rand; }    // the library's templates mean this one by it
 #define rand moon_rand
 #define srand moon_srand
 #define qsort moon_qsort

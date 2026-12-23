@@ -231,6 +231,13 @@ BOOL GetVersionExA(OSVERSIONINFO *info)
     return TRUE;
 }
 
+// The machine's keys are the port's own (main.cpp): one asked for is there
+LONG RegOpenKeyExA(HKEY key, LPCSTR name, DWORD, DWORD access, HKEY *open)
+{
+    DWORD made;
+    return RegCreateKeyExA(key, name, 0, 0, 0, access, 0, open, &made);
+}
+
 // --- libraries and programs -----------------------------------------------------------
 
 HMODULE LoadLibraryExA(LPCSTR, HANDLE, DWORD) { return 0; }

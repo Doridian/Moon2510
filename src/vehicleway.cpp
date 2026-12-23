@@ -356,7 +356,7 @@ int Class_00732688::FUN_004aab10(int x, int y, int layer, int next)
                                      field_10[38] >> 3 & 7, &DAT_0076cc4c, DAT_00746388,
                                      &field_140);
             if (field_4 & 0x400000 && field_6c)
-                field_6c->FUN_004c5ae0((int)this);
+                field_6c->FUN_004c5ae0(this);
         }
         if (field_4 & 0x400000)
             field_130 = field_128;

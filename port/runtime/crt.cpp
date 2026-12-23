@@ -1,10 +1,9 @@
 // VC6's C runtime, where the game's code relies on what the system's does
 // otherwise, and its functions src/ calls by their address.
-#include <pthread.h>
 #include <windows.h>
 #include "runtime.h"
 
-// --- memory, the exit, threads --------------------------------------------------
+// --- memory, the exit -----------------------------------------------------------
 
 extern "C" void FUN_0071e2bc(void *block) { free(block); }
 
@@ -16,33 +15,6 @@ extern "C" void *FUN_0071eb10(void *to, const void *from, unsigned size)
 // atexit: what ends the static objects. The port's process ends without:
 // they only give back memory.
 extern "C" int FUN_0071e4c5(void (*)()) { return 0; }
-
-struct Begin {
-    unsigned (*start)(void *);
-    void *argument;
-};
-
-static void *begin(void *given)
-{
-    Begin begin = *(Begin *)given;
-    free(given);
-    moon_start_fpu();
-    begin.start(begin.argument);
-    return 0;
-}
-
-// _beginthreadex. The handle can be waited for and closed: the platform
-// layer makes it (docs/PLATFORM.md, "The threads")
-extern "C" HANDLE moon_make_thread(void *(*start)(void *), void *argument, unsigned *id);
-
-extern "C" unsigned long FUN_0071e60a(void *, unsigned, unsigned (*start)(void *), void *argument,
-                              unsigned, unsigned *id)
-{
-    Begin *given = (Begin *)malloc(sizeof(Begin));
-    given->start = start;
-    given->argument = argument;
-    return (unsigned long)moon_make_thread(begin, given, id);
-}
 
 // --- numbers ----------------------------------------------------------------------
 

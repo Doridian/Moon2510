@@ -928,7 +928,7 @@ public:
         LSType_0063c3c0 field_c;
     };
 
-    int LS_0064a7b0() const;            // MFC's GetStartPosition: -1, or 0 without any
+    Entry *LS_0064a7b0() const;         // MFC's GetStartPosition: -1, or 0 without any
     void LS_0064a7c0(Entry *&position, unsigned &number, LSType_0063c3c0 &mesh) const;  // and
                                         // GetNextAssoc
 

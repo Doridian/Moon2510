@@ -4363,7 +4363,7 @@
 00540f60	Type_005381f0::FUN_00540f60	equiv	registers, and the constructors of a mark's parts called or not
 00541480	FUN_00541480	equiv	registers
 005414e0	Type_005381f0::FUN_005414e0	equiv	registers, and which of the arrays' and marks' own functions are called
-00542430	Type_005381f0::FUN_00542430	equiv	the marks' destructor inline in each branch; the last branch (a plain unit's target) read, not run: its constructor isn't run by equivcheck
+00542430	Type_005381f0::FUN_00542430	equiv	the marks' destructor inline in each branch; equivcheck with the constructor and destructor run themselves (--real) reaches all but the release of a pointer just set to 0
 005429d0	Type_005381f0::FUN_005429d0	match
 00542b10	Type_005381f0::FUN_00542b10	match
 00542ca0	Type_005381f0::FUN_00542ca0	equiv	registers, and the tile marked cleared once where the original does it in two places
@@ -6201,6 +6201,7 @@
 0061ac90	Type_0061a5b0::FUN_0061ac90	match
 0061ae50	Type_0061a5b0::FUN_0061ae50	equiv	other registers; equivcheck agrees, all blocks
 0061b020	Class_0073ae50::FUN_0061b020	equiv	calls the image's constructor and destructor (0x619e20, 0x61b350) where the original has them inline; run beside the original on 20000 random runs of sizes, the same
+0061b330	Type_0061b330::FUN_0061b330	match
 0061b350	Type_0061a5b0::FUN_0061b350	match
 0061b4c0	Class_00751cc0::FUN_0061b4c0	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same destructor, test and free, but what the original leaves in eax isn't `this`, and its callers don't read it
 0061b540	Class_00751d00::FUN_0061b540	equiv	the original's comes from another compiler than VC6 (it aligns the stack for its calls, as the SSE functions beside it do); the same destructor, test and free, but what the original leaves in eax isn't `this`, and its callers don't read it

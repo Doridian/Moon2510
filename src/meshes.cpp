@@ -499,7 +499,7 @@ static __forceinline int kind_of(const char *name)
         if (DAT_00759f58.FUN_006f7530(path.field_0->field_c, &entry))
             kind = entry.field_10;
         if (entry.field_14)
-            entry.field_14->FUN_00462c20();
+            entry.field_14->less();
         entry.field_c.release();
         entry.field_c.field_0 = 0;
     }
