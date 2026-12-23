@@ -539,13 +539,13 @@ public:
     RECT field_4;                       // where it is
     int field_14;                       // the item
     int field_18;                       // its number: its controls' ids are from it
-    int field_1c;
-    int field_20;
-    int field_24;
-    int field_28;
-    int field_2c;
+    int field_1c;                       // whether it's in the queue; if so, as last shown:
+    int field_20;                       // what's left to pay,
+    int field_24;                       // the time left,
+    int field_28;                       // and all of it,
+    int field_2c;                       // the time as its text has it
     int field_30;                       // the byte of the queue's entry's +4
-    int field_34;
+    int field_34;                       // its number in the queue, or -1
 };
 
 // Such lines, an array (0x14 bytes)
@@ -742,6 +742,24 @@ public:
 class Type_00511020 {
 public:
     void FUN_00511020();                // the destructor, the ones under it let go of too
+
+    // As it's made
+    __forceinline void start()
+    {
+        start_empty(field_1c, &Class_00734968::vftable);
+        field_4 = 0;
+        field_8 = 0;
+        field_c = 0;
+        field_18 = 0;
+        field_40 = 0;
+        field_0 = -1;
+        field_10 = -1;
+        field_14 = -1;
+        field_34 = -1;
+        field_30 = -1;
+        field_3c = -1;
+        field_38 = -1;
+    }
 
     int field_0;                        // the research item, by its index
     int field_4;                        // 1 once it's done
