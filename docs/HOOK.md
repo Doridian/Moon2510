@@ -2205,7 +2205,8 @@ Its silence proves little. Of 95 errors planted in our own `equiv` functions, a
 random few of each of fourteen kinds, it lists 17 by itself and 32 with
 `ALL=1`: every wrong string (8 of 8), 7 of the 24 wrong signs and widths, but
 only 3 of 18 dropped conditions, 4 of 17 dropped calls or stores and 10 of 27
-wrong bounds, comparisons and numbers, most of those with `ALL=1`. A sign shows
+wrong bounds, comparisons and numbers, all but two of these only with `ALL=1`.
+A sign shows
 only where the value is widened, shifted or compared, and what's kept in a
 local isn't followed far. So it goes beside `equivcheck` and reading, not
 instead of them.
@@ -2239,6 +2240,11 @@ an instruction stores to and what starts as zero, unless the code shows that
 to be text (a literal's end, an empty string some code scans). The inputs
 are steered: what was read before a branch nobody took is changed until the
 branch goes the other way.
+
+How many bytes a virtual call takes off the stack comes from the depths where
+paths meet and from the methods at that offset of the game's virtual tables
+(`config/classes.tsv`): none that takes another number is assumed as long as
+the function's own depths can be explained without.
 
 **What's compared.** The calls in order, each one's target, `this` and
 arguments; all memory outside the frame as it stands at each call and at the
@@ -2424,6 +2430,15 @@ registry calls answered from made-up files, and compares the two indexes; with
 `--install`, from the install's files, also with what `tools/wd.py` reads.
 Locals are filled with one byte first: the original compares a file's stamp it
 hasn't set when the index has the file already.
+
+`make queue-check` (`tools/queuecheck.py`) plays a network game's turns with
+two to four machines, each an emulator with the whole executable, by our
+functions and by the original's. The original's receiving thread and its
+sender run under the queue; DirectPlay's slots are answered by a network that
+loses, delays and reorders what needn't arrive, while orders are given and
+machines pause, stall, fall silent and leave. Every message, order carried
+out and event has to be the same, byte for byte, and the machines left have to
+carry out the same orders in the same sequence.
 
 `make goal-check` does it for the `RegisterGoal_*` natives, 126 of one
 shape, whose strings equivcheck doesn't make up.

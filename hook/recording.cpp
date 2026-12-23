@@ -38,8 +38,8 @@
 extern "C" int __stdcall FUN_00464da0(const char *file, int a);         // a saved game loaded
 extern "C" BYTE __stdcall FUN_00466bc0(const char *file, Type_006fe590 *missing);    // whether it can
 extern "C" int __stdcall FUN_00463580(const char *name);                // a campaign started
-struct Type_00464530;
-extern "C" int __stdcall FUN_00464530(const Type_00464530 *settings);   // a game started
+class Type_0046a2b0;
+extern "C" int __stdcall FUN_00464530(const Type_0046a2b0 *settings);   // a game started
 extern "C" void __stdcall FUN_005d7010(int a);                          // a frame drawn
 extern "C" int __stdcall FUN_005526f0(const char *name, int a);         // a player's settings written,
 extern "C" int __stdcall FUN_00552f10(const char *name, int a);         // and read
@@ -139,7 +139,7 @@ extern "C" int __stdcall probe_campaign(const char *name)
     return started;
 }
 
-extern "C" int __stdcall probe_game(const Type_00464530 *settings)
+extern "C" int __stdcall probe_game(const Type_0046a2b0 *settings)
 {
     end_recording();
     int started = FUN_00464530(settings);

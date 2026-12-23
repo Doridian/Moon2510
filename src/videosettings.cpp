@@ -1,6 +1,8 @@
-// The console's variables over the videos and the network.
+// The console's variables over the videos and the network, and what plays a
+// movie as it's made.
 #include <windows.h>
 #include "console.h"
+#include "widgets.h"
 
 // A setting between 0 and 1
 #define VARIABLE(function, done, name, variable)                                \
@@ -55,4 +57,14 @@ extern "C" void FUN_0067d160()
         && Command().FUN_006f0090("Network.Up1", DAT_00752e64)->FUN_006f1480()
         && Command().FUN_006f0090("Network.Down1", DAT_00752e68)->FUN_006f1480()
         && Command().FUN_006f0ec0("Network.Info", FUN_0069f440)->FUN_006f1480();
+}
+
+Type_00677620 *Type_00677620::FUN_00677620()
+{
+    field_0 = 0;
+    field_4 = 0;
+    field_8 = 0;
+    field_c = 0;
+    field_10 = 0;
+    return this;
 }
