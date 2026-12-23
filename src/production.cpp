@@ -486,6 +486,8 @@ needed:
         for (k = 0; k < needs; k++)
             if (field_c.index_of(it->field_34[k]) == -1)
                 goto next;
+        if (field_c.index_of(i) != -1)
+            goto next;
         if (field_54.index_of(i) == -1)
             field_24.insert(i);
         else
