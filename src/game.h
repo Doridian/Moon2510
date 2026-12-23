@@ -101,12 +101,12 @@ public:
     virtual int FUN_00487c60(const Type_004127b0 *position, BYTE keys);
     virtual int FUN_00487c80(const Type_004127b0 *from, const Type_004127b0 *position, BYTE keys);
     virtual int FUN_00487e70(const Type_004127b0 *position, int a);
-    virtual int FUN_00487f10(int a, int b);
-    virtual int FUN_00488410(int a, int b);
-    virtual int FUN_00488420(int a, int b);
-    virtual int FUN_00488430(int a, int b);
+    virtual int FUN_00487f10(const Type_004127b0 *position, int b);
+    virtual int FUN_00488410(const Type_004127b0 *position, int b);
+    virtual int FUN_00488420(const Type_004127b0 *position, int b);
+    virtual int FUN_00488430(const Type_004127b0 *position, int b);
     virtual int FUN_004880f0(const Type_004127b0 *position, int a);
-    virtual int FUN_004882c0(int a, int b);
+    virtual int FUN_004882c0(const Type_004127b0 *position, int b);
     virtual int FUN_0048a3a0(Class_0073b1bc *window, unsigned message, int id, int param);
                                         // the procedure of the game's windows (0x654da0)
     virtual void FUN_00481a20();        // the cursors, by what's selected

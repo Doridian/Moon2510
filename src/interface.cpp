@@ -1000,18 +1000,18 @@ int Class_00730f90::FUN_00487c60(const Type_004127b0 *position, BYTE keys)
     return 1;
 }
 
-int Class_00730f90::FUN_00488410(int a, int b)
+int Class_00730f90::FUN_00488410(const Type_004127b0 *position, int b)
 {
     field_23c = 1;
     return 1;
 }
 
-int Class_00730f90::FUN_00488420(int a, int b)
+int Class_00730f90::FUN_00488420(const Type_004127b0 *position, int b)
 {
     return 1;
 }
 
-int Class_00730f90::FUN_00488430(int a, int b)
+int Class_00730f90::FUN_00488430(const Type_004127b0 *position, int b)
 {
     if (field_23c) {
         field_23c = 0;
