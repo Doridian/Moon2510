@@ -24,6 +24,8 @@ place that the two sides treat differently:
   divide  idiv or div, and a signed division by a power of two (cdq)
   slot    a virtual call by an offset that the other side never calls by
   string  a string only one side has
+  lost    a function of 90 bytes or more that only the original calls: its
+          call may be missing, or inline in ours
   ret     the bytes of arguments taken off
   call    a function that only one side calls (weak: an inline one)
   number  a constant only one side has (weak)
@@ -55,7 +57,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fcompare  # noqa: E402
 import game  # noqa: E402
 
-STRONG = ("jump", "zero", "extend", "shift", "divide", "slot", "string", "ret")
+STRONG = ("jump", "zero", "extend", "shift", "divide", "slot", "string", "lost", "ret")
 WEAK = ("call", "number", "field")
 KNOWN = game.THIS.config / "tellcheck.tsv"
 OBJECTS = game.THIS.build / "hook" / "obj" / "src"
@@ -394,7 +396,11 @@ def function(obj: fcompare.Coff, fn: fcompare.Function, exe: fcompare.Exe, addr:
     for side, only in (a, whole - mine_too), (b, mine_too - pointed):
         for t in only - {""}:
             side.add("string", t, "there")
-    return differences(a, b)
+    out = differences(a, b)
+    out += [("lost", *d[1:]) for d in out if d[0] == "call" and d[3] == "-"
+            and re.fullmatch("[0-9a-f]{8}", d[1]) and exe.sizes.get(int(d[1], 16), 0) >= 90
+            and int(d[1], 16) < exe.code_end]
+    return out
 
 
 def in_object(path: str, wanted: dict[str, int]) -> list[Difference]:
