@@ -2,7 +2,7 @@
 #include "scriptnatives.h"
 #include "scripttypes.h"
 
-void LSClass_00770c10::LS_006e7da0(int size, int grow, int release)
+void LSClass_00770c10::FUN_006d1b10(int size, int grow, int release)
 {
     array_set_size_step(this, size, grow, release);
 }
@@ -82,7 +82,7 @@ extern "C" void ScriptNatives_RegisterAll()
 {
     Type type;
     Class_0073cf5c *native;
-    LSClass_0075a964 *function;
+    Class_0073cecc *function;
 
     keep(DAT_00a66d18, NEW_TYPE(FUN_006d0250(1)));
     keep(DAT_00a66d0c, NEW_TYPE(FUN_006d0250(2)));
@@ -139,7 +139,7 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((PrintString, ALONE, "", integer, string, 0))
         NATIVE((FUN_00547ac0, ALONE, "", integer, integer, 0))
         NATIVE((PrintNumber, ALONE, "", integer, integer, 0))
-        NATIVE((LS_00479fc0, ALONE, "", integer, 0))
+        NATIVE((FUN_004a7da0, ALONE, "", integer, 0))
         NATIVE((ScriptHelper_SerializeInt, WITH_OWNER, "", nothing, integer, 0))
         NATIVE((FUN_00630160, ALONE, "", integer, integers, integer, 0))
         NATIVE((FUN_00667c90, ALONE, "", nothing, integer, integers, integer, 0))
@@ -573,8 +573,8 @@ extern "C" void ScriptNatives_RegisterAll()
         NATIVE((FUN_00530fb0, WITH_OWNER, "", integer, 0))
         NATIVE((LS_00531d00, WITH_OWNER, "", integer, 0))
         NATIVE((LS_00531d30, WITH_OWNER, "", integer, 0))
-        NATIVE((LS_00531d60, WITH_OWNER, "", integer, 0))
-        NATIVE((LS_00531d90, WITH_OWNER, "", integer, 0))
+        NATIVE((FUN_00530fe0, WITH_OWNER, "", integer, 0))
+        NATIVE((FUN_00531010, WITH_OWNER, "", integer, 0))
         NATIVE((FUN_00531040, WITH_OWNER, "", integer, unit, 0))
         NATIVE((FUN_00531140, WITH_OWNER, "", integer, unit, 0))
         NATIVE((FUN_00531260, WITH_OWNER, "", integer, unit, 0))

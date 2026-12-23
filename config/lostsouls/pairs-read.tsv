@@ -297,6 +297,7 @@
 006f52f0	0070cd90	func	yes	the instructions 100% alike, and 9 of the calls of it in paired functions
 006f6940	0070e3d0	func	yes	the instructions 84% alike, and 1 of the calls of it in paired functions
 006f8570	0070ff60	func	yes	4 uses of it in paired functions
+006fd8c0	00715420	func	no	a map's SetAt; 00715420 is a NewAssoc, which Lost Souls' SetAt has inline
 006fe4a0	007170b0	func	yes	4 uses of it in paired functions
 006fe4d0	00715f20	func	yes	mvplay: by the callers' aligned code
 006fe590	00715ff0	func	yes	452 uses of it in paired functions; 2 others say 007160c0
