@@ -702,7 +702,7 @@ Class_0072c744 *Class_0072c744::FUN_00430d00()
     return field_294;
 }
 
-void Class_0072c744::FUN_004303b0(int a)
+void Class_0072c744::FUN_004303b0(Class_0072b6fc *vehicle)
 {
     if (field_14->frames(1) > 1) {
         field_150 = 8;
@@ -1474,7 +1474,7 @@ void Class_0072c744::FUN_0042fab0()
     }
 }
 
-void Class_0072c744::FUN_00430400(int a)
+void Class_0072c744::FUN_00430400(Class_0072b6fc *vehicle)
 {
     clear(field_1d0, DAT_0072c740);
     FUN_00430770();

@@ -551,7 +551,7 @@ public:
     int FUN_0042aff0();                 // 323: whether it's of kind 0x1a
     void FUN_0042ffd0(Type_004127b0 *point, int *direction);   // 330
     void FUN_00430090(Type_004127b0 *point, int *direction);   // 331
-    void FUN_004303b0(int a);           // 333
+    void FUN_004303b0(Class_0072b6fc *vehicle);           // 333
     int FUN_0042eff0();                 // 351
     int FUN_0042f060();                 // 352
     int FUN_0042f840(int a);            // 353
@@ -854,7 +854,7 @@ public:
     void FUN_0042fab0();                // 356
     int FUN_0042d460(const Type_004127b0 *point, int x, int y); // whether a tile isn't on its
                                         // way to a point
-    void FUN_00430400(int a);           // 334
+    void FUN_00430400(Class_0072b6fc *vehicle);           // 334
     void FUN_00434a60(int a);
     int FUN_00434b00();
     // What a unit that waits is brought, and what it weighs and costs: 0 there

@@ -140,7 +140,7 @@ int Class_0072c744::FUN_00437920(Class_0072b6fc *vehicle, int a, int b)
         if (x == to_x && y == to_y) {
             if (vehicle->IsMoving())
                 return 0x80000001;
-            FUN_00547ac0_s333((int)vehicle);
+            FUN_00547ac0_s333(vehicle);
             break;
         }
         return step_to(to_x - x, to_y - y);
