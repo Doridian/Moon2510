@@ -567,7 +567,7 @@ public:
     Class_0072bcd4 **FUN_004cb640();    // +0x280
     Class_00730a68 *FUN_004cb650();     // its player's +0xd4
     void FUN_004cb660();                // the game's 0x489560
-    void FUN_004cb670(Class_0072b6fc *vehicle, int kind, int a);    // a vehicle added
+    void FUN_004cb670(Class_0072b6fc *vehicle, int kind, Class_0073d150 *building);    // a vehicle added
     void FUN_004cb810(Class_0072b6fc *vehicle, int kind);   // and removed
     void FUN_004cbae0(Class_0072c744 *building);    // a building added
     void FUN_004cbca0(Class_0072c744 *building);    // and removed

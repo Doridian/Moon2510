@@ -357,7 +357,7 @@ int Class_0073b1bc::FUN_00627070(int resource, Class_0073c898 *look)
         return 0;
     if (!look)
         look = DAT_00a3d2ec[0];
-    HRSRC found = FindResourceA(DAT_00759ee0, (LPCSTR)resource, RT_DIALOG);
+    HRSRC found = FindResourceA(DAT_00759ee0, (LPCSTR)(size_t)resource, RT_DIALOG);
     if (!found)
         return 0;
     HGLOBAL loaded = LoadResource(DAT_00759ee0, found);
