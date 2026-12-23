@@ -144,7 +144,7 @@ static __forceinline int view_at(int x, int y)
 extern "C" int FUN_00658490()
 {
     BYTE buttons = DAT_00a3d520;
-    if (!(DAT_00752078.bits & 0x800000))
+    if (DAT_00752078.bits & 0x800000)
         return 0;
     if (DAT_00a3d1c4 != 0x24)
         return DAT_00a3d1c4;
@@ -370,5 +370,9 @@ Class_0073c748 *Class_0073c748::FUN_0065b8f0(unsigned flags)
 
 // What ends the two places above: there's nothing to end
 extern "C" void __cdecl FUN_006589b0()
+{
+}
+
+extern "C" void __cdecl FUN_006589c0()
 {
 }
