@@ -240,9 +240,9 @@ static __forceinline int can_do(const Type_0043bf80 *values, int command)
     if (command == 0x22)
         return (unsigned)values->field_dc > 0;
     if (command == 0x24)
-        return values->field_d8 > 0;
+        return (unsigned)values->field_d8 > 0;
     if (in(command, 0x27, 0x28))
-        return values->field_e4 > 0;
+        return (unsigned)values->field_e4 > 0;
     return 1;
 }
 
