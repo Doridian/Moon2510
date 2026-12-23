@@ -14,10 +14,13 @@ functions under them, and compared (Lost Souls').
                                         script: a script's image read, linked and kept (src/scriptload.cpp)
                                         tiles: a level's ground worked out from its corners, all of
                                         it and parts, and corners painted (src/groundtiles.cpp)
+                                        sse: a node's vertices put on the screen and lit, the
+                                        original's with SSE, to a few bits (src/opengl.cpp)
 """
 from __future__ import annotations
 
 import argparse
+import math
 import os
 import random
 import struct
@@ -45,7 +48,8 @@ KINDS = {"coded": {BYTES: "coded", WIDE: "coded"}, "said": {SAID: "turnthread"},
          "texts": {NUMBERS: "console", ID: "index", FILLED: "widestrings", JOINED: "widestrings", CUT: "collection"},
          "script": {READ: "scriptload", BY_PATH: "scriptload", BY_ID: "scriptload"},
          "tiles": dict.fromkeys((GROUND, PAINT, "FUN_006aec60", "FUN_006b1f60", "FUN_006bb010", "FUN_006bbd40"),
-                                "groundtiles")}
+                                "groundtiles"),
+         "sse": dict.fromkeys(("FUN_00621cd0", "FUN_0061d2e0"), "opengl")}
 # Lost Souls' addresses
 EMPTY_WIDE = 0x77ADE0
 STATE, OWN, MACHINES, PLAYERS = 0xA61A38, 0xA61A3C, 0xA61A14, 0x788BE0
@@ -63,6 +67,11 @@ CANDIDATES, TELL, OBJECTS, OBJECTS_THEN = 0x565130, 0x56CE70, 0x54B8D0, 0x54BB90
 LEVEL, SHOWN, TO_PAINT, RANDOM, SMOOTHED = 0x788C30, 0x9F1AA4, 0x772D20, 0x775EB4, 0xA89A48
 DIVIDED = "at 006c32ff"                 # where the original has no tile for a cell
 KIND_GRID, HEIGHTS, SHOWN_TILES, CELLS, WATER = 0x899280, 0x9BDA98, 0x93DA98, 0x8FDA80, 0x839280
+TO_MAP, TO_CAMERA, VERTICES, LIT_CELLS = 0x9FDEA0, 0x9FD9D0, 0x9FE134, 0x9FE148
+LIT_WIDTH, LIT_TOP, LIT_LEFT = 0x9FE144, 0x9FE150, 0x9FE158
+SCREEN, MOUSE, CENTRE, NEARNESS, DEPTH_OFFSET = 0x9FE188, 0x9FD9C4, 0x9FDEEC, 0x9FDF54, 0x9FD744
+SUNLIGHT, CLOCK, TEXTURE_SIZE = 0x9FE1B4, 0x9FE1A4, 0x9FE26C
+VIEW, VIEWS, LEVELS_SEEN = 0x9FDADC, 0x9FDF38, 0x9FD9B4
 
 
 class Ended(Exception):
@@ -485,6 +494,75 @@ class Machine(indexcheck.Machine):
             kept()
         return out
 
+    def sse(self, r: random.Random) -> object:
+        """A node somewhere before the camera, among cells with their own light."""
+        def floats(at: int, *values: float) -> None:
+            self.uc.mem_write(at, struct.pack(f"<{len(values)}f", *values))
+
+        def turned(at: int, *place: float) -> None:
+            a, b = r.uniform(-3.2, 3.2), r.uniform(-1.3, 1.3)
+            ca, sa, cb, sb = math.cos(a), math.sin(a), math.cos(b), math.sin(b)
+            floats(at, ca, sa * cb, sa * sb, 0, -sa, ca * cb, ca * sb, 0, 0, -sb, cb, 0, *place, 1)
+
+        x, y = r.uniform(20, 200), r.uniform(20, 200)
+        turned(TO_MAP, x, y, r.uniform(0, 8))
+        turned(TO_CAMERA, 0, 0, 0)
+        m = struct.unpack("<16f", self.uc.mem_read(TO_CAMERA, 64))
+        away = r.choice((3, 12, 40, 200))
+        floats(TO_CAMERA + 48, *(r.uniform(-1, 1) - x * m[k] - y * m[4 + k] + (away if k == 2 else 0) for k in range(3)))
+        count = r.choice((1, 3, 8, 15, 16, 17, 23, 40))
+        fours = (count + 3) // 4
+        node, texture = self.give(bytes(0x60)), self.give(bytes(0x80))
+        data = b""
+        for _ in range(fours):
+            data += struct.pack("<40f", *(r.uniform(-3, 3) for _ in range(12)), *(r.uniform(-1, 1) for _ in range(12)),
+                                *(r.uniform(0, 1) for _ in range(12)), 0, 0, 0, 0)[:0x90]
+            data += struct.pack("<8H", *[0xFFFF] * 8)
+        vertices = bytearray(data)
+        for i in range(1, count):
+            for word in (0x90, 0x98):
+                if r.random() < 0.2:
+                    same = r.randrange(i)
+                    if vertices[same // 4 * 0xA0 + word + same % 4 * 2:][:2] != b"\xff\xff":
+                        continue
+                    struct.pack_into("<H", vertices, i // 4 * 0xA0 + word + i % 4 * 2, same)
+                    for row in range(3):
+                        of, to = ((v // 4 * 0xA0 + (0x30 if word == 0x90 else 0) + row * 16 + v % 4 * 4) for v in (same, i))
+                        vertices[to:to + 4] = vertices[of:of + 4]
+        self.set(node + 4, self.give(bytes(vertices)))
+        self.set(node + 0x14, count)
+        self.set(node + 0x2C, texture)
+        self.set(texture + 0x44, r.choice((0, 0, 8, 0x20, 0x40, 0x48)))
+        self.set(VERTICES, self.give(bytes(0x40 * fours * 4)))
+        wide, high = r.randint(4, 30), r.randint(4, 30)
+        cells = self.give(b"".join(
+            struct.pack("<4fI2f", *(r.uniform(0, 0.6) for _ in range(3)), r.choice((r.uniform(20, 254), 255.0)),
+                        r.randint(0, 3), 255, 1) for _ in range(wide * (high + 2) + 2)))
+        self.set(LIT_CELLS, self.given(0, cells, wide * high))
+        self.set(LIT_WIDTH, wide)
+        self.set(LIT_TOP, int(y) - high // 2)
+        self.set(LIT_LEFT, int(x) - wide // 2)
+        floats(SCREEN, 768, 1024)
+        floats(MOUSE, r.uniform(0, 768), r.uniform(0, 1024))
+        floats(CENTRE, 512, 384)
+        floats(NEARNESS, 800)
+        floats(DEPTH_OFFSET, 0)
+        floats(TEXTURE_SIZE, 1)
+        floats(SUNLIGHT, *(r.uniform(0, 1) for _ in range(12)), *(0.4, -0.5, 0.76))
+        self.uc.mem_write(SUNLIGHT + 0x40, struct.pack("<3f", 0.4, -0.5, 0.76))
+        self.set(CLOCK, r.getrandbits(16))
+        self.set(VIEW, 0)
+        self.set(VIEWS, self.give(bytes(0x48)))
+        self.set(LEVELS_SEEN, self.give(bytes(0x84) + struct.pack("<I", count < 16 and r.random() < 0.2) + bytes(0x50)))
+        for row in range(256):
+            self.uc.mem_write(WATER + row * 512, struct.pack("<H", r.randint(0, 0x900)) * 256)
+        got = self.run("FUN_00621cd0", 0, node)
+        out: list[object] = [got]
+        for i in range(count):
+            v = struct.unpack("<16f", self.uc.mem_read(self.dword(VERTICES) + 0x40 * i, 64))
+            out.append([*v[:6], v[8], v[9], self.dword(self.dword(VERTICES) + 0x40 * i + 0x28), *v[11:]])
+        return out
+
     def seen(self, at: int, size: int) -> object:
         """An object, and what it has in memory of its own."""
         held = bytes(self.uc.mem_read(at, size))
@@ -503,7 +581,16 @@ class Machine(indexcheck.Machine):
 
 
 ONE = {"coded": Machine.coded, "said": Machine.said, "files": Machine.files_there, "crash": Machine.crash,
-       "texts": Machine.texts, "script": Machine.script, "tiles": Machine.tiles}
+       "texts": Machine.texts, "script": Machine.script, "tiles": Machine.tiles, "sse": Machine.sse}
+
+
+def as_near(a: object, b: object) -> bool:
+    """The same to 1 in 1000, or 0.005: what floats in another order come to."""
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(as_near(x, y) for x, y in zip(a, b))
+    if isinstance(a, float) and isinstance(b, float):
+        return abs(a - b) <= max(0.005, abs(a) / 1000)
+    return a == b
 
 
 def main() -> int:
@@ -527,7 +614,7 @@ def main() -> int:
                 given = [(before, []), (ours_too[:len(before)] if isinstance(ours_too, list) else ours_too, [])]
             if kind == "tiles":         # what the map is told, in whichever order
                 given = [(got, sorted(trace, key=str)) for got, trace in given]
-            if given[0] != given[1]:
+            if given[0] != given[1] and not (kind == "sse" and as_near(given[0][0], given[1][0])):
                 bad += 1
                 if bad <= 3:
                     print(f"handcheck: {kind} {n}: the original's {given[0]}\n  ours {given[1]}")
