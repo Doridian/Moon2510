@@ -143,6 +143,7 @@ Class_00734818 *Class_00734818::FUN_0050b520()
     field_94 = 0;
     field_9c = 0;
     field_a0 = 0;
+    field_a4 = 0;
     set_vftable(this, &Class_00734818::vftable);
     return this;
 }
@@ -165,7 +166,7 @@ STATIC_TEXT(DAT_00780bf0, FUN_0050c780)
 
 void Class_00734818::FUN_0050c6b0()
 {
-    SAY_PAUSED(0x601b, DAT_00780bf0, DAT_00780bf4, FUN_0050c780)
+    SAY_PAUSED(0x601c, DAT_00780bf0, DAT_00780bf4, FUN_0050c780)
 }
 
 int Class_00734818::FUN_0050c7b0()
@@ -186,7 +187,7 @@ int Class_00734818::FUN_0050c7d0(int x, int y, unsigned keys)
 {
     if (field_90 && field_90->current() && !field_90->current()->FUN_00667c90(x, y, keys))
         FUN_0062a9f0(x, y, keys);
-    return 1;
+    return -1;
 }
 
 void Class_00734818::FUN_0050c830()
@@ -346,7 +347,7 @@ STATIC_TEXT(DAT_00780afc, FUN_00513d80)
 
 void Class_00734a04::FUN_00513cb0()
 {
-    SAY_PAUSED(0x6043, DAT_00780afc, DAT_00780b00, FUN_00513d80)
+    SAY_PAUSED(0x6049, DAT_00780afc, DAT_00780b00, FUN_00513d80)
 }
 
 int Class_00734a04::FUN_00513db0()

@@ -176,16 +176,8 @@
 005555b0	0070f390()	0,1	whether there is such a file
 005555b0	[[00717cd0().out0+0]+8]	4,4,0	
 004c3820	[[[[ecx+f4]+8]+88]+*]	0,0,0,0,0,0,0,1	a slot of the script it has or not
-004e81f0	[ecx+19c]	0,1,2	how many controls it closes, one by one
-004e81f0	[ecx+1b0]	0,1,2	how many controls it closes, one by one
-004e81f0	[ecx+1c4]	0,1,2	how many controls it closes, one by one
-004e81f0	[ecx+1d8]	0,1,2	how many controls it closes, one by one
-004e81f0	[ecx+1ec]	0,1,2	how many controls it closes, one by one
-004e81f0	[ecx+200]	0,1,2	how many controls it closes, one by one
-004e81f0	[ecx+214]	0,1,2	how many controls it closes, one by one
-004e81f0	[ecx+228]	1,2,3	how many items it shows
-004e81f0	[ecx+234]	1,2,3,5	how many items there are
-004e81f0	[ecx+238]	0,1,2	the first item shown
+004e6fc0	[[007a22f8]+8]	0,1,4	a short text
+004e6fc0	[[0077ade0]+8]	0	the empty one
 0070c410	[ecx+4]	3,2,1	a stream open for writing: the copy is behind these
 0070c410	[ecx+8]	0	no error yet
 0070c410	[ecx+14]	1000	its buffer's size, more than any count
@@ -214,6 +206,16 @@
 00586510	[[ecx+34]+0]	@arg1	the first is this one
 00586510	[[[[004cbfe0()+0]+4]+*]+2f0]	@[[ecx+34]+14]	the building it names
 00586510	[[[[004cbfe0()+0]+4]+*]+fc]	9,1f,20,1
+004e81f0	[ecx+19c]	0,1,2	how many controls it closes, one by one
+004e81f0	[ecx+1b0]	0,1,2	how many controls it closes, one by one
+004e81f0	[ecx+1c4]	0,1,2	how many controls it closes, one by one
+004e81f0	[ecx+1d8]	0,1,2	how many controls it closes, one by one
+004e81f0	[ecx+1ec]	0,1,2	how many controls it closes, one by one
+004e81f0	[ecx+200]	0,1,2	how many controls it closes, one by one
+004e81f0	[ecx+214]	0,1,2	how many controls it closes, one by one
+004e81f0	[ecx+228]	1,2,3	how many items it shows
+004e81f0	[ecx+234]	1,2,3,5	how many items there are
+004e81f0	[ecx+238]	0,1,2	the first item shown
 004d46b0	[ecx+154]	0,1,2	how many tips it closes
 004d46b0	[ecx+168]	0,1
 004d46b0	[ecx+17c]	0,1
@@ -569,6 +571,132 @@
 0052bbb0	[[[[[00788c40]+*]+*]+18]+64]	20000,30000	a shield's group
 00540220	[[arg0+0]+0]()	10c00101,4c00101,40c00101,c00101,1c00101,20c00101,1	what it is
 00540220	[004b6430()+4]	6,6,7,2,0	whether the target is on the map
+005a54d0	[00716520().out0+0]	@[0077ade0]	the text made
+005a56a0	[00716520().out0+0]	@[0077ade0]	the text made
+005a5860	[00716520().out0+0]	@[0077ade0]	the text made
+005a5a50	[00716520().out0+0]	@[0077ade0]	the text made
+005a5c30	[00716520().out0+0]	@[0077ade0]	the text made
+005a5e10	[00716520().out0+0]	@[0077ade0]	the text made
+005a5fe0	[00716520().out0+0]	@[0077ade0]	the text made
+005a61e0	[00716520().out0+0]	@[0077ade0]	the text made
+005a63d0	[00716520().out0+0]	@[0077ade0]	the text made
+005a65c0	[00716520().out0+0]	@[0077ade0]	the text made
+005a67a0	[00716520().out0+0]	@[0077ade0]	the text made
+005a6990	[00716520().out0+0]	@[0077ade0]	the text made
+005a6b70	[00716520().out0+0]	@[0077ade0]	the text made
+005a6d50	[00716520().out0+0]	@[0077ade0]	the text made
+005a6f20	[00716520().out0+0]	@[0077ade0]	the text made
+005a7130	[00716520().out0+0]	@[0077ade0]	the text made
+005a7330	[00716520().out0+0]	@[0077ade0]	the text made
+005a7530	[00716520().out0+0]	@[0077ade0]	the text made
+005a7720	[00716520().out0+0]	@[0077ade0]	the text made
+005a7920	[00716520().out0+0]	@[0077ade0]	the text made
+005a7b10	[00716520().out0+0]	@[0077ade0]	the text made
+005a7d00	[00716520().out0+0]	@[0077ade0]	the text made
+005a7ee0	[00716520().out0+0]	@[0077ade0]	the text made
+005a80e0	[00716520().out0+0]	@[0077ade0]	the text made
+005a82d0	[00716520().out0+0]	@[0077ade0]	the text made
+005a84c0	[00716520().out0+0]	@[0077ade0]	the text made
+005a86a0	[00716520().out0+0]	@[0077ade0]	the text made
+005a8890	[00716520().out0+0]	@[0077ade0]	the text made
+005a8a70	[00716520().out0+0]	@[0077ade0]	the text made
+005a8c50	[00716520().out0+0]	@[0077ade0]	the text made
+005a8e20	[00716520().out0+0]	@[0077ade0]	the text made
+005a9040	[00716520().out0+0]	@[0077ade0]	the text made
+005a9250	[00716520().out0+0]	@[0077ade0]	the text made
+005a9460	[00716520().out0+0]	@[0077ade0]	the text made
+005a9660	[00716520().out0+0]	@[0077ade0]	the text made
+005a9870	[00716520().out0+0]	@[0077ade0]	the text made
+005a9a70	[00716520().out0+0]	@[0077ade0]	the text made
+005a9c70	[00716520().out0+0]	@[0077ade0]	the text made
+005a9e60	[00716520().out0+0]	@[0077ade0]	the text made
+005aa070	[00716520().out0+0]	@[0077ade0]	the text made
+005aa270	[00716520().out0+0]	@[0077ade0]	the text made
+005aa470	[00716520().out0+0]	@[0077ade0]	the text made
+005aa660	[00716520().out0+0]	@[0077ade0]	the text made
+005aa860	[00716520().out0+0]	@[0077ade0]	the text made
+005aaa50	[00716520().out0+0]	@[0077ade0]	the text made
+005aac40	[00716520().out0+0]	@[0077ade0]	the text made
+005aae20	[00716520().out0+0]	@[0077ade0]	the text made
+005ab030	[00716520().out0+0]	@[0077ade0]	the text made
+005ab230	[00716520().out0+0]	@[0077ade0]	the text made
+005ab430	[00716520().out0+0]	@[0077ade0]	the text made
+005ab620	[00716520().out0+0]	@[0077ade0]	the text made
+005ab820	[00716520().out0+0]	@[0077ade0]	the text made
+005aba10	[00716520().out0+0]	@[0077ade0]	the text made
+005abc00	[00716520().out0+0]	@[0077ade0]	the text made
+005abde0	[00716520().out0+0]	@[0077ade0]	the text made
+005abfe0	[00716520().out0+0]	@[0077ade0]	the text made
+005ac1d0	[00716520().out0+0]	@[0077ade0]	the text made
+005ac3c0	[00716520().out0+0]	@[0077ade0]	the text made
+005ac5a0	[00716520().out0+0]	@[0077ade0]	the text made
+005ac790	[00716520().out0+0]	@[0077ade0]	the text made
+005ac970	[00716520().out0+0]	@[0077ade0]	the text made
+005acb50	[00716520().out0+0]	@[0077ade0]	the text made
+005acd20	[00716520().out0+0]	@[0077ade0]	the text made
+005acf60	[00716520().out0+0]	@[0077ade0]	the text made
+005ad180	[00716520().out0+0]	@[0077ade0]	the text made
+005ad3a0	[00716520().out0+0]	@[0077ade0]	the text made
+005ad5b0	[00716520().out0+0]	@[0077ade0]	the text made
+005ad7d0	[00716520().out0+0]	@[0077ade0]	the text made
+005ad9e0	[00716520().out0+0]	@[0077ade0]	the text made
+005adbf0	[00716520().out0+0]	@[0077ade0]	the text made
+005addf0	[00716520().out0+0]	@[0077ade0]	the text made
+005ae010	[00716520().out0+0]	@[0077ade0]	the text made
+005ae220	[00716520().out0+0]	@[0077ade0]	the text made
+005ae430	[00716520().out0+0]	@[0077ade0]	the text made
+005ae630	[00716520().out0+0]	@[0077ade0]	the text made
+005ae840	[00716520().out0+0]	@[0077ade0]	the text made
+005aea40	[00716520().out0+0]	@[0077ade0]	the text made
+005aec40	[00716520().out0+0]	@[0077ade0]	the text made
+005aee40	[00716520().out0+0]	@[0077ade0]	the text made
+005af060	[00716520().out0+0]	@[0077ade0]	the text made
+005af270	[00716520().out0+0]	@[0077ade0]	the text made
+005af480	[00716520().out0+0]	@[0077ade0]	the text made
+005af680	[00716520().out0+0]	@[0077ade0]	the text made
+005af890	[00716520().out0+0]	@[0077ade0]	the text made
+005afa90	[00716520().out0+0]	@[0077ade0]	the text made
+005afc90	[00716520().out0+0]	@[0077ade0]	the text made
+005afe90	[00716520().out0+0]	@[0077ade0]	the text made
+005b00a0	[00716520().out0+0]	@[0077ade0]	the text made
+005b02a0	[00716520().out0+0]	@[0077ade0]	the text made
+005b04a0	[00716520().out0+0]	@[0077ade0]	the text made
+005b06a0	[00716520().out0+0]	@[0077ade0]	the text made
+005b08a0	[00716520().out0+0]	@[0077ade0]	the text made
+005b0aa0	[00716520().out0+0]	@[0077ade0]	the text made
+005b0ca0	[00716520().out0+0]	@[0077ade0]	the text made
+005b0e90	[00716520().out0+0]	@[0077ade0]	the text made
+005b10b0	[00716520().out0+0]	@[0077ade0]	the text made
+005b12c0	[00716520().out0+0]	@[0077ade0]	the text made
+005b14d0	[00716520().out0+0]	@[0077ade0]	the text made
+005b16d0	[00716520().out0+0]	@[0077ade0]	the text made
+005b18e0	[00716520().out0+0]	@[0077ade0]	the text made
+005b1ae0	[00716520().out0+0]	@[0077ade0]	the text made
+005b1ce0	[00716520().out0+0]	@[0077ade0]	the text made
+005b1ee0	[00716520().out0+0]	@[0077ade0]	the text made
+005b20f0	[00716520().out0+0]	@[0077ade0]	the text made
+005b22f0	[00716520().out0+0]	@[0077ade0]	the text made
+005b24f0	[00716520().out0+0]	@[0077ade0]	the text made
+005b26f0	[00716520().out0+0]	@[0077ade0]	the text made
+005b28f0	[00716520().out0+0]	@[0077ade0]	the text made
+005b2af0	[00716520().out0+0]	@[0077ade0]	the text made
+005b2cf0	[00716520().out0+0]	@[0077ade0]	the text made
+005b2ee0	[00716520().out0+0]	@[0077ade0]	the text made
+005b30f0	[00716520().out0+0]	@[0077ade0]	the text made
+005b32f0	[00716520().out0+0]	@[0077ade0]	the text made
+005b34f0	[00716520().out0+0]	@[0077ade0]	the text made
+005b36f0	[00716520().out0+0]	@[0077ade0]	the text made
+005b38f0	[00716520().out0+0]	@[0077ade0]	the text made
+005b3af0	[00716520().out0+0]	@[0077ade0]	the text made
+005b3cf0	[00716520().out0+0]	@[0077ade0]	the text made
+005b3ee0	[00716520().out0+0]	@[0077ade0]	the text made
+005b40e0	[00716520().out0+0]	@[0077ade0]	the text made
+005b42e0	[00716520().out0+0]	@[0077ade0]	the text made
+005b44e0	[00716520().out0+0]	@[0077ade0]	the text made
+005b46d0	[00716520().out0+0]	@[0077ade0]	the text made
+005b48d0	[00716520().out0+0]	@[0077ade0]	the text made
+005b4ac0	[00716520().out0+0]	@[0077ade0]	the text made
+005b4cb0	[00716520().out0+0]	@[0077ade0]	the text made
 005409d0	[0045ad90()+4]	50003,40000,30000,40000	its kind
 005409d0	[arg1+c]	20,24,28,29,2c,7,8,9,1d,2f,31,33,2	the command
 005409d0	[ecx+90]	1,1,0	every unit's shown
