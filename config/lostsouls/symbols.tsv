@@ -918,6 +918,8 @@
 00737578	func	wcstol	the C runtime's: passes its three arguments and 0 on, as strtol does to strtoxl
 00737736	func	_snprintf	paired with 0071fb78 (bytes+calls), whose evidence is in config/symbols.tsv
 00737787	func	swscanf	the C runtime's: makes a string FILE (flags 0x49) of twice wcslen bytes and passes its variable arguments on
+007377bd	func	_wcsnset	the C runtime's: sets characters of two bytes until the 0 or the count's end, and gives the string back
+007377e3	func	wcsstr	the C runtime's: the first place in a string of two-byte characters where all of another is, or 0
 00737824	func	isalpha	paired with 0071fda1 (calls+data), whose evidence is in config/symbols.tsv
 00737852	func	isdigit	paired with 0071fdcf (calls+data+order), whose evidence is in config/symbols.tsv
 0073787a	func	isspace	paired with 0071fdf7 (calls+data+order), whose evidence is in config/symbols.tsv
