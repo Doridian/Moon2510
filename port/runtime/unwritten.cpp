@@ -45,3 +45,7 @@ void CountedArray::LS_006b7aa0(int size, int grow, int release)
         memset(elements + count, 0, (size - count) * sizeof *elements);
     count = size;
 }
+
+// The window's messages also given to the text being typed (0x66ce70):
+// till that's written, nothing is typed
+extern "C" void LS_0066be60(HWND) {}

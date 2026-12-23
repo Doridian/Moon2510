@@ -1,0 +1,181 @@
+// Windows' libraries that the game looks for as it runs, and programs it
+// starts. Of the libraries two are there, as far as the game asks: OpenGL's,
+// over the window's context, and user32's list of the monitors. The others
+// (Glide's, kernel32's extras) aren't, which the game expects of old systems.
+#include "windows_objects.h"
+#include "error.h"
+#include "window.h"
+#include <string.h>
+#include <strings.h>
+
+using namespace platform;
+
+namespace {
+
+char opengl_library, user_library;      // their handles are these ones' addresses
+char window_context;                    // so is the window's,
+char gl_context;                        // and OpenGL's
+bool context_current;
+
+// --- opengl32's own functions, which SDL has otherwise ------------------------------
+
+// The one format there is: the window's
+int describe_format(HDC, int index, UINT size, PIXELFORMATDESCRIPTOR *format)
+{
+    if (!format)
+        return 1;
+    if (index != 1 || size < sizeof *format)
+        return 0;
+    memset(format, 0, sizeof *format);
+    format->nSize = sizeof *format;
+    format->nVersion = 1;
+    format->dwFlags = PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER;
+    format->iPixelType = PFD_TYPE_RGBA;
+    format->cColorBits = 32;
+    format->cRedBits = format->cGreenBits = format->cBlueBits = format->cAlphaBits = 8;
+    format->cRedShift = 16;
+    format->cGreenShift = 8;
+    format->cAlphaShift = 24;
+    format->cDepthBits = 24;
+    format->cStencilBits = 8;
+    return 1;
+}
+
+int choose_format(HDC, const PIXELFORMATDESCRIPTOR *) { return 1; }
+BOOL set_format(HDC, int, const PIXELFORMATDESCRIPTOR *) { return TRUE; }
+
+HGLRC create_context(HDC)
+{
+    if (!make_context(24, 8)) {
+        log_line("no OpenGL context: %s", last_error());
+        return 0;
+    }
+    return (HGLRC)&gl_context;
+}
+
+BOOL make_current(HDC, HGLRC context)
+{
+    context_current = context != 0;     // it stays the thread's: there's no other
+    return TRUE;
+}
+
+BOOL delete_context(HGLRC)
+{
+    context_current = false;
+    end_context();
+    return TRUE;
+}
+
+HDC current_dc() { return context_current ? (HDC)&window_context : 0; }
+HGLRC current_context() { return context_current ? (HGLRC)&gl_context : 0; }
+
+BOOL swap_buffers(HDC)
+{
+    show_frame();
+    return TRUE;
+}
+
+FARPROC extension(LPCSTR name) { return (FARPROC)gl_function(name); }
+
+// --- user32's monitors: the one the window is on --------------------------------------
+
+struct MonitorInfo {                    // MONITORINFOEXA
+    DWORD size;
+    RECT whole;
+    RECT work;
+    DWORD flags;
+    char name[32];
+};
+
+RECT whole_screen()
+{
+    WindowSize size = screen_size();
+    return {0, 0, size.width, size.height};
+}
+
+BOOL monitor_info(int, MonitorInfo *info)
+{
+    const DWORD PRIMARY = 1;
+    info->whole = info->work = whole_screen();
+    info->flags = PRIMARY;
+    strcpy(info->name, "DISPLAY");
+    return TRUE;
+}
+
+BOOL each_monitor(HDC, const RECT *, BOOL (*each)(int, HDC, RECT *, LPARAM), LPARAM data)
+{
+    RECT place = whole_screen();
+    each(1, 0, &place, data);
+    return TRUE;
+}
+
+struct Named {
+    const char *name;
+    FARPROC function;
+};
+
+#define NAMED(name, function) {name, (FARPROC)(void *)function}
+const Named OPENGL[] = {
+    NAMED("wglChoosePixelFormat", choose_format), NAMED("wglDescribePixelFormat", describe_format),
+    NAMED("wglSetPixelFormat", set_format), NAMED("wglCreateContext", create_context),
+    NAMED("wglMakeCurrent", make_current), NAMED("wglDeleteContext", delete_context),
+    NAMED("wglGetCurrentDC", current_dc), NAMED("wglGetCurrentContext", current_context),
+    NAMED("wglSwapBuffers", swap_buffers), NAMED("wglGetProcAddress", extension),
+    {0, 0}
+};
+const Named USER[] = {
+    NAMED("GetMonitorInfoA", monitor_info), NAMED("EnumDisplayMonitors", each_monitor), {0, 0}
+};
+
+// A file's name without its directory and ".dll"
+std::string library_name(LPCSTR file)
+{
+    std::string name(file ? file : "");
+    size_t start = name.find_last_of("\\/");
+    if (start != std::string::npos)
+        name.erase(0, start + 1);
+    if (name.size() > 4 && !strcasecmp(name.c_str() + name.size() - 4, ".dll"))
+        name.resize(name.size() - 4);
+    return name;
+}
+
+}
+
+extern "C" {
+
+HMODULE LoadLibraryExA(LPCSTR file, HANDLE, DWORD)
+{
+    std::string name = library_name(file);
+    if (!strcasecmp(name.c_str(), "opengl32") && gl_function("glClear"))
+        return (HMODULE)&opengl_library;
+    if (!strcasecmp(name.c_str(), "user32"))
+        return (HMODULE)&user_library;
+    log_line("no library %s", name.c_str());
+    return 0;
+}
+
+HMODULE LoadLibraryA(LPCSTR file) { return LoadLibraryExA(file, 0, 0); }
+BOOL FreeLibrary(HMODULE) { return TRUE; }
+
+FARPROC GetProcAddress(HMODULE library, LPCSTR name)
+{
+    bool opengl = library == (HMODULE)&opengl_library;
+    if (!opengl && library != (HMODULE)&user_library)
+        return 0;
+    for (const Named *one = opengl ? OPENGL : USER; one->name; one++)
+        if (!strcmp(one->name, name))
+            return one->function;
+    // OpenGL's own; a name of Windows' that isn't above stays empty
+    return opengl && strncmp(name, "wgl", 3) ? (FARPROC)gl_function(name) : 0;
+}
+
+// The game starts its setup, a Windows program, and ends: refused, and said
+BOOL CreateProcessA(LPCSTR file, LPSTR command, void *, void *, BOOL, DWORD, void *, LPCSTR,
+                    STARTUPINFOA *, PROCESS_INFORMATION *made)
+{
+    log_line("not started: %s", command ? command : file);
+    memset(made, 0, sizeof *made);
+    return FALSE;
+}
+
+}
