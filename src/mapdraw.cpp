@@ -61,7 +61,7 @@ static __forceinline int surfaces()
 
 static __forceinline DWORD lighter(DWORD colour)
 {
-    return (colour | 0xff800000) * 2;
+    return (colour | 0x800000) * 2;
 }
 
 static __forceinline DWORD darker(DWORD colour)

@@ -2418,6 +2418,15 @@ registry calls answered from made-up files, and compares the two indexes; with
 Locals are filled with one byte first: the original compares a file's stamp it
 hasn't set when the index has the file already.
 
+`make queue-check` (`tools/queuecheck.py`) plays a network game's turns with
+two to four machines, each an emulator with the whole executable, by our
+functions and by the original's. The original's receiving thread and its
+sender run under the queue; DirectPlay's slots are answered by a network that
+loses, delays and reorders what needn't arrive, while orders are given and
+machines pause, stall, fall silent and leave. Every message, order carried
+out and event has to be the same, byte for byte, and the machines left have to
+carry out the same orders in the same sequence.
+
 `make goal-check` does it for the `RegisterGoal_*` natives, 126 of one
 shape, whose strings equivcheck doesn't make up.
 
