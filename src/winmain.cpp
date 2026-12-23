@@ -137,7 +137,7 @@ extern "C" void __stdcall FUN_0040a950(int show)
 
 extern "C" void __stdcall FUN_00657ec0(int ticks);      // the interface
 extern "C" void FUN_005f9de0();                         // the camera, for a frame
-extern "C" int __stdcall FUN_005d7010(int a);           // the screen drawn
+extern "C" void __stdcall FUN_005d7010(int a);           // the screen drawn
 extern "C" int __stdcall FUN_00674190(int a);           // the sounds
 extern "C" int __stdcall FUN_00469610(unsigned bits);   // the game's tick
 extern "C" int __stdcall FUN_00699a20(int a);           // the network's

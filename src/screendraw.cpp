@@ -317,8 +317,8 @@ extern "C" void __stdcall FUN_005d94d0(Type_006fe590 *name, int colour)
 {
     Class_0073ae70 *texture = FUN_005ece90(name->chars());
     if (texture) {
-        HeldImage banner(DAT_009db848, BANNER_NUMBER(colour));
         {
+            HeldImage banner(DAT_009db848, BANNER_NUMBER(colour));
             HeldImage from(texture, 0);
             for (int i = 0; i < BANNER * BANNER; i++)
                 banner.pixels[i] = from.pixels[i];
