@@ -1770,7 +1770,9 @@ weather, effects, campaign and tutorial, 125 frames with the base's five
 (`MOON_GAME=lostsouls`; `build/lostsouls/frames/`). Its renderer lights the
 meshes with SSE functions when there's SSE, whose last bits are others
 (docs/RENDERER.md): `frames.py` plays it with `run.py start --no-sse`
-(`Processor\Katmai` 0), and `--sse` leaves them on, for both of what's compared. The menus are given their
+(`Processor\Katmai` 0), and `--sse` has them, for both of what's compared. The
+game takes them on Intel's processors only, by the name `cpuid` gives, so
+`--sse` also says that there's SSE (the recorder's pin `sse`). The menus are given their
 keys by the clock: with a hundred other programs at work a capture may not get
 through them, and says so; and one that got through at a second try can differ
 in the texture of the text at the bottom left, not in a pixel. Neither is a
