@@ -30,7 +30,7 @@ public:
     Class_00730aec *FUN_0045e1a0(int a);    // slot 27: the first object on it
     int FUN_0045e1b0(Class_00730aec *object, int a, int b); // slot 28: put on it
     int FUN_0045e220(int a);            // slot 29: taken off it
-    void FUN_0045e210(int a, int b);    // slot 30: the same, by slot 29
+    void FUN_0045e210(Class_00730aec *part, int b);    // slot 30: the same, by slot 29
     Class_00730aec *FUN_0045e280(int place);    // slot 33: one of the four more
     int FUN_0045e290(Class_00730aec *object, int place);    // slot 34: one of them put on it,
                                         // in the first place free with -1
