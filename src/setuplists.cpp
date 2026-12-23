@@ -182,7 +182,9 @@ int Type_00644e90::FUN_0063d070(Class_0073b1bc *page, int session)
     path.init();
     Type_006fe590 name;
     name.init();
-    Text text;
+    LSType_00715ff0 text;
+    text.field_0 = 0;
+    text.init();
 
     // The players' lines: none, or a place that's closed, the scripts', and
     // the player's own
@@ -269,11 +271,13 @@ int Type_00644e90::FUN_0063d070(Class_0073b1bc *page, int session)
     box(page, KINDS_ID)->FUN_006391b0(0);
 
     {
-        Text list;
+        LSType_00715ff0 list;
+        list.field_0 = 0;
         look_up_text(&list, "translateInterfaceRaces");
         const WCHAR *parts = list.field_0->field_c;
         races.FUN_004095a0(0, -1, 1);
         races.LS_00718370(0, parts, ';');
+        list.release();
     }
     {
         for (int i = 0; i < PLACES; i++) {
@@ -390,6 +394,7 @@ int Type_00644e90::FUN_0063d070(Class_0073b1bc *page, int session)
         maps.destruct();
     }
 end:
+    text.release();
     name.release();
     path.release();
     pattern.release();
