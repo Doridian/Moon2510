@@ -564,8 +564,8 @@ public:
 
 class Class_0072b6fc : public Class_007372b8 {
 public:
-    virtual int FUN_004c62b0_s327(int a, int b, int c);
-    virtual int FUN_005e4480_s328(int a, int b);
+    virtual int FUN_004c62b0_s327(Type_004127b0 *position, BYTE *facing, int down);
+    virtual int FUN_005e4480_s328(Class_0072b6fc *building, const Type_004127b0 *position);
     virtual int FUN_005e4480_s329(Class_0073d150 *a, int b);
     virtual void FUN_00410c40(Type_004127b0 *position, int *facing);  // 0x536e90's
     virtual int FUN_005e4480_s331(Type_004127b0 *position, int *b);
