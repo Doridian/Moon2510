@@ -85,6 +85,16 @@ class Hint:
     values: list[str]       # numbers in hex; |BITS: with those set; @PATH: what's in another cell
 
 
+@dataclass
+class Hints:
+    """What config/equivcheck.tsv says of one function."""
+    cells: list[Hint] = field(default_factory=list)
+    # by call target: (argument, -1 ecx, None an address; + this; values)
+    outputs: dict[int, list[tuple[int | None, int, list[int]]]] = field(default_factory=dict)
+    unread: dict[int, set[tuple[int | None, int]]] = field(default_factory=dict)
+    run: set[int] = field(default_factory=set)      # callees to run themselves
+
+
 class Layout:
     """What's known of a function's cells, over all its inputs."""
 
@@ -103,6 +113,8 @@ class Layout:
         self.stub_names: dict[int, str] = {}  # the imports' stubs
         # by call target: (argument, -1 ecx, None an address; + this; values)
         self.outputs: dict[int, list[tuple[int | None, int, list[int]]]] = {}
+        # of those, by call target, the ones the callee is said not to read before it writes them
+        self.unread: dict[int, set[tuple[int | None, int]]] = {}
         self.hinted: dict[Kind, Hint | None] = {}
 
     def hint(self, kind: Kind) -> Hint | None:
@@ -539,7 +551,7 @@ class Side:
         try:
             if self.helping:
                 return
-            self.events += 1
+            self.events += self.weight
             if self.events > self.max_events:
                 raise Limit("reads and writes")
             if addr < 0x1000:
@@ -562,7 +574,7 @@ class Side:
         try:
             if self.helping:
                 return
-            self.events += 1
+            self.events += self.weight
             if self.events > self.max_events:
                 raise Limit("reads and writes")
             if addr < 0x1000:
@@ -644,11 +656,22 @@ class Side:
         self.uc.emu_stop()
 
     def _on_block(self, uc: unicorn.Uc, addr: int, size: int, _: object) -> None:
-        self.nblocks += 1
+        # each step of a REP is a block again: a big memset isn't a loop without an end (one of
+        # its own, however short, is)
+        self.weight = 1 / 64 if addr == self.last_block and size <= 4 and self._repeats(addr) else 1
+        self.nblocks += self.weight
+        self.last_block = addr
         self.trace.blocks.add(addr)
         self.sizes[addr] = size
         if self.nblocks > self.max_blocks:
             self._stop(Limit("blocks"))
+
+    def _repeats(self, addr: int) -> bool:
+        got = self.reps.get(addr)
+        if got is None:
+            code = bytes(self.uc.mem_read(addr, 2))
+            got = self.reps[addr] = (code[1] if code[0] == 0x66 else code[0]) in (0xF2, 0xF3)
+        return got
 
     def _on_bad(self, uc: unicorn.Uc, access: int, addr: int, size: int, value: int, _: object) -> bool:
         fetch = access in (unicorn.UC_MEM_FETCH_UNMAPPED, unicorn.UC_MEM_FETCH_PROT)
@@ -714,9 +737,12 @@ class Side:
         self.rewritten: set[int] = set()        # of its arguments' own cells, those a call wrote to
         self.synced: dict[int, list[Key]] = {}
         self.ncalls = 0
-        self.events = 0
-        self.nblocks = 0
+        self.events: float = 0
+        self.nblocks: float = 0
+        self.weight: float = 1
+        self.last_block = 0
         self.sizes: dict[int, int] = {}
+        self.reps: dict[int, bool] = {}
         self.error: Exception | None = None
         self.bad: tuple[int, int, bool] | None = None
         self.helping = False

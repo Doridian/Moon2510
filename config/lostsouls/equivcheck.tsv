@@ -79,6 +79,24 @@
 00552340	[[[[ecx+f4]+8]+88]+*]	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1	few slots have a function
 00552340	[0077ae2c]	0	no text
 00552340	[[ecx+10]+98]	0,18,20,28	how it moves
+00661cd0	[[[00497830>arg1+0]+c]+0]	0,1,2,ffffffff	a font's number, or none
+00661cd0	[00771050]	0,1,2,41,42,45,46,ffffffff	the panels' bits
+00661fe0	004969b0()	0,1,2,ffffffff	a font's number, or none
+00661cd0	[[00a60144]+*]	900000,980000	a font: 0x52068 bytes, more than the tool's objects have, so over statics
+00661fe0	[[00a60144]+*]	900000,980000	a font: 0x52068 bytes, more than the tool's objects have, so over statics
+00664740	arg1	14,14,14,113	the messages it answers
+00664740	arg0	@[00a5e42c],@[00a5e438],@[00a5e434],@[00a5e434],@[00a5e434]	the three panels
+00664740	[00a5e400]	0,0,1	
+00664740	[[00a5e42c]+5c]	0,10000000	in or out
+00664740	[[00a5e438]+5c]	0,10000000	in or out
+00664740	[[00a5e434]+5c]	0,10000000	in or out
+00664740	[[00a5e42c]+6c]	0	sliding
+00664740	[[00a5e434]+6c]	0,0,1000000	sliding
+00664740	[00771050]	0,10,20,30,40,50,60,70,10050,10010,20030,20020,20070,10070,30070,40000070	the panels' bits
+00664740	[00a60120]	@[00a5e42c],@[00a5e438],@[00a5e434]	the window that has the mouse
+00669400	[00763cf8]	0,1,2,3	the game's kind: below 4 there are views
+00669400	arg0	@[00788c20],@[00788c20],@[00788c24]	one of the levels
+00669400	[00a5e408]	0,0	no view yet
 00555040	LoadStringA()	5,c,0	the length of a string resource, what LoadStringA gives
 00555260	LoadStringA()	5,c,0	the length of a string resource, what LoadStringA gives
 005554f0	LoadStringA()	5,c,0	the length of a string resource, what LoadStringA gives
@@ -135,3 +153,49 @@
 005555b0	[[00717cd0().out0+0]+8]	4,4,0	
 004e6fc0	[[007a22f8]+8]	0,1,4	a short text
 004e6fc0	[[0077ade0]+8]	0	the empty one
+0070c410	[ecx+4]	3,2,1	a stream open for writing: the copy is behind these
+0070c410	[ecx+8]	0	no error yet
+0070c410	[ecx+14]	1000	its buffer's size, more than any count
+0070c410	[ecx+18]	0,10	what it holds
+0070c410	arg1	0,1,2,4,8	a count of bytes
+0056a240	run	00736570	memmove: the queue's shifted by it
+0056a240	arg0	1,2,3,4	a tile to come to, in a small level
+0056a240	arg1	1,2,3,4
+0056a240	arg2	1,2,3
+0056a240	arg3	1,2,3
+0056a240	[[00788c30]+8]	0,1	the level's edges
+0056a240	[[00788c30]+c]	0,1
+0056a240	[[00788c30]+10]	3,4,5
+0056a240	[[00788c30]+14]	3,4,5
+00560f40	0070f610>out arg0	0	the name it makes: always written, let go of after
+005625a0	0070f610>out arg0	0	the name it makes: always written, let go of after
+00586510	00585370>out arg3	0,1,40,ff	the point it finds
+00586510	00585370>out arg4	0,1,40,ff
+00581020	0057a7d0>out arg0+4	0,1	its middle's layer
+0057f0c0	00585370>out arg3	0,1,40,ff	the point it finds
+0057f0c0	00585370>out arg4	0,1,40,ff
+00586510	[[arg0+0]+0]()	4c00101,1c00101,10c00101,10c00101,20c00101,101	what kind of vehicle it is
+00586510	[ecx+1c8]	0
+00586510	[[[ecx+44]+8]+4c]	2,2,2,2,0	the computer plays it
+00586510	[ecx+38]	1,1,2	the orders
+00586510	[[ecx+34]+0]	@arg1	the first is this one
+00586510	[[[[004cbfe0()+0]+4]+*]+2f0]	@[[ecx+34]+14]	the building it names
+00586510	[[[[004cbfe0()+0]+4]+*]+fc]	9,1f,20,1
+00650270	00562ff0>arg1+2c	1,5,9,d,0	a starting point: whether it's set, and its race
+00650270	00562ff0>arg1+34	1,5,9,d,0	a starting point: whether it's set, and its race
+00650270	00562ff0>arg1+3c	1,5,9,d,0	a starting point: whether it's set, and its race
+00650270	00562ff0>arg1+44	1,5,9,d,0	a starting point: whether it's set, and its race
+00650270	00562ff0>arg1+4c	1,5,9,d,0	a starting point: whether it's set, and its race
+00650270	00562ff0>arg1+9c	1,5,9,d,0	a starting point: whether it's set, and its race
+0066f400	[arg0+4]	1	a stream open for reading
+0066f400	[arg0+8]	0	and good
+0066a240	arg0	900000	a text, over statics
+0066a240	arg1	8,14,28,64	the width
+0066a240	arg2	0,1	
+0066a240	arg3	980000	a font, over statics: it's more than the tool's objects have
+0066a240	[0090*]	0,620061,610020,6e005c,5c005c,20003a,61003c,3c003c,3e0061,3e003c,61003e,200061,3a0061	letters, spaces, new lines, colons and marks, two a cell
+0066a240	[0098*]	5050505,3030303,8080808	the characters' widths
+0066a240	006785d0()	8,18,40,80	how wide it is
+00656040	00496160>arg0+8	0,1,2,3	how many files there are
+0065b9e0	arg0	1,2,4,8,10,20,40,80	the message
+0065b9e0	00496160>arg0+8	0,1,2,3	how many files there are

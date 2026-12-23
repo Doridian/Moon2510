@@ -332,7 +332,7 @@
 0041d9b0	Class_0072c744::FUN_0041d550	match
 0041e2c0	Type_0041dee0::FUN_0041dee0	match
 0041e2e0	Class_0072c744::FUN_0041df00	equiv	the same work in other instructions (only there: ld 16:[0xe]; ld 32:[0x4]; ld 32:[0x8]; st 32:[0x8] x2; only ours: and 0xffff; callv 32:[0x34]; ld 32:[0]; ld 32:[0x134] x2 and more); agrees: 351 runs, 100%
-0041e5c0	Class_0072c744::LS_0041e5c0	equiv	the same work in other instructions (only there: and 0xf0; and 0xff x6; lea 32:[0]; mov 0x40 and more; only ours: and 0x10; mov 0x0 x3; or 0x20; shl 0x4 and more); agrees: 548 runs, 100%
+0041e5c0	Class_0072c744::FUN_0041e210	equiv	the same work in other instructions (only there: and 0xf0; and 0xff x6; lea 32:[0]; mov 0x40 and more; only ours: and 0x10; mov 0x0 x3; or 0x20; shl 0x4 and more); agrees: 548 runs, 100%
 0041eaa0	Class_0072c744::FUN_0041e6e0	equiv	the same work in other instructions (only there: ld 16:[0x2]; lea 32:[0]; only ours: none); agrees: 361 runs, 100%
 0041ec30	Class_0072c744::FUN_0041e870	equiv	the same work in other instructions (only there: add 0x8; ld 32:[0]; ld 32:[0x4]; lea 32:[0xc]; only ours: add 0x4; ld 32:[0x10]; ld 32:[0x14]); agrees, part: 844 runs, 53%
 0041edc0	Class_0072c744::FUN_0041ea40	match
@@ -409,7 +409,7 @@
 00427680	Class_0072c744::FUN_004273f0	match
 00427760	Class_0072c744::FUN_004274d0	match
 00427770	Class_0072c744::FUN_004274e0	equiv	agrees, part: 1019 runs, 75%
-00427f80	Class_0072c744::LS_00427f80	equiv	agrees, but: 1284 runs, 98%
+00427f80	Class_0072c744::FUN_00427d80	equiv	agrees, but: 1284 runs, 98%
 00428510	Class_0072c744::FUN_004280d0	match
 00429090	Class_0072c744::FUN_00428430	equiv	registers and order; agrees: 829 runs, 100%
 004291f0	Class_0072c744::FUN_004285a0	match

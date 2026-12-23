@@ -2280,7 +2280,14 @@ the reports print it (`*` for any hex digits), its values in hex separated
 by commas (`|80` sets bits, `@PATH` copies another cell), and a note. Four
 runs in five then use them. For the path, `CALLEE>arg0+4`, `CALLEE>ecx+4` or
 `CALLEE>[address]` says what a call leaves there (an array's length, say).
-What a call returns is `CALLEE()`; a virtual one, `[[ecx+0]+98]()`.
+What a call returns is `CALLEE()`; a virtual one, `[[ecx+0]+98]()`. A
+callee's own lines hold too when it's run by itself to see what it reads and
+writes. `CALLEE>out arg0` says besides that the callee doesn't read the place
+before it writes it, so that what was there isn't compared: read all of the
+callee before giving one. Where a run shows that it does read it, it's compared
+all the same. And `run` for the path, with callees' addresses for values, runs
+those themselves instead of standing in for them (`--real` for one function:
+a `memmove` that shifts a queue).
 
 **How well it does** (December 2026). Of 800 `match` functions, picked by a
 hash, none disagrees; 98% of their blocks are reached. Then 300 functions'
@@ -2375,6 +2382,16 @@ matches. The equivalents:
 - 0x498170 agrees, 79% of its blocks reached.
 - 0x49da90 is written but left out: the emulator never gets into its walk over
   the map's cells, and no replay calls it.
+
+Two functions are too long for that search and have a check of their own, for
+Lost Souls. `make register-check` runs the natives' registration once on each
+side and compares its calls in order. `make index-check` (`tools/indexcheck.py`)
+runs the index's builder, its reader of files and archives and its removal of
+names whole, over the original's own streams and maps, with Windows' file and
+registry calls answered from made-up files, and compares the two indexes; with
+`--install`, from the install's files, also with what `tools/wd.py` reads.
+Locals are filled with one byte first: the original compares a file's stamp it
+hasn't set when the index has the file already.
 
 ## Probes
 

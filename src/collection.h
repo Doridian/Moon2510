@@ -68,6 +68,8 @@ public:
 
     static const Vftable vftable;
 
+    typedef Type_006fe590 Element;
+
     Class_0073d17c *FUN_006fff60();     // the constructor: empty (of a text's parts is
                                         // LSClass_00751158's)
 

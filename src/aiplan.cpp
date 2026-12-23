@@ -23,6 +23,7 @@
 #include "params.h"
 #include "transport.h"
 #include "views.h"
+#include "angles.h"
 
 // --- the console's commands -----------------------------------------------------
 
@@ -2090,4 +2091,542 @@ void Class_0073ab3c::FUN_00581020()
         return;
     }
     }
+}
+
+// --- the groups sent out -------------------------------------------------------------------------
+
+// Something of the enemy's in the level: a building of a kind (any for -1),
+// the first of the list, or 0
+static __forceinline Class_0072c744 *enemy_building(Class_0073ab3c *ai, int kind)
+{
+    Class_00730a1c *enemy = DAT_00767a6c[ai->field_ec];
+    Class_0073a940 *level = ai->field_44->FUN_004c82b0();
+    if (!enemy)
+        return 0;
+    Type_00455890 *list =
+        (Type_00455890 *)enemy->FUN_0046ded0(level_index(level))->FUN_004cb610();
+    int i = -1;
+    while (list->FUN_00455890(&i)) {
+        Class_0072c744 *building = building_at(&list->field_0, i);
+        if (building->field_fc == kind || kind < 0)
+            return building;
+    }
+    return 0;
+}
+
+// A group's command, and that it's on its way
+static __forceinline void send_groups(Class_00733c60 *groups, Class_0072dd94 *command)
+{
+    for (int i = 0; i < groups->field_8; i++)
+        if (groups->field_4[i]->field_114.field_8) {
+            groups->field_4[i]->FUN_005463a0_s346(command);
+            groups->field_4[i]->field_154 |= 0x10;
+        }
+}
+
+static __forceinline void tell_groups(Class_00733c60 *groups, int type)
+{
+    Class_0072dd94 *command = make_command(type);
+    for (int i = 0; i < groups->field_8; i++)
+        if (groups->field_4[i]->field_114.field_8)
+            groups->field_4[i]->FUN_005463a0_s346(command);
+    release(command);
+}
+
+// Whether the first of some groups has its share of units
+static __forceinline int is_full(const Class_00733c60 *groups, int most, int share)
+{
+    return groups->field_8 && groups->field_4[0]->field_114.field_8 >= most / share;
+}
+
+// Of no use on the first pass if there's no way to it
+static __forceinline Class_0072c744 *if_reached(Class_0072c744 *target, Class_0073d168 *region,
+                                                int pass)
+{
+    if (pass && (!region || !FUN_0057ebb0(target, region)))
+        return 0;
+    return target;
+}
+
+static __forceinline void to_tile(Class_0072dd94 *command, const Class_0072c744 *target)
+{
+    command->field_10[0] = high_byte(target->field_24.field_0);
+    command->field_10[1] = high_byte(target->field_24.field_2);
+    command->field_10[2] = (BYTE)(target->field_24.field_4 >> 13);
+}
+
+extern "C" int __stdcall FUN_00565a50(int x, int y, int layer, int *to_x, int *to_y, int *to_layer,
+                                      unsigned kind);
+
+void Class_0073ab3c::FUN_0057f040()
+{
+    if (!(field_1c4 & 0x4000))
+        return;
+    FUN_0057e850();
+    FUN_00580b30();
+    if (field_ec < 0)
+        return;
+    int share = 1;
+    if (field_1c4 & 0x10000000)
+        share = 2;
+    int at_limit = 0;
+    if (field_44->field_8->LS_0054c0a0()) {
+        Class_00730a1c *player = field_44->field_8;
+        int limit = player->FUN_006320b0();
+        if (player->FUN_004734c0() < limit / 10)
+            at_limit = 1;
+    }
+    if ((is_full(&field_14c, field_140, share) || is_full(&field_174, field_148, share)
+         || is_full(&field_160, field_144, share))
+            && (!(next_random() & 7) || field_1c4 & 0x10000000)
+        || at_limit) {
+        DAT_009d0950.remove_all();
+        Class_0073d168 *region = 0;
+        Class_00733594 *group = field_14c.field_4[0];
+        if (group->field_114.field_8) {
+            int layer = group->FUN_004c6770();
+            int y = group->FUN_004c6750();
+            int x = group->FUN_004c6730();
+            region = region_at(x, y, layer);
+        }
+        while (field_20c.field_8 && !(field_20c.field_4[0]->field_4 & 2))
+            List<ByDestructor>::remove_at(&field_20c, 0);
+        // First only what the first group can come to, then anything
+        Class_0072c744 *target = 0;
+        for (int pass = 1; pass >= 0; pass--) {
+            if (target)
+                break;
+            if (field_20c.field_8)
+                target = if_reached((Class_0072c744 *)field_20c.field_4[0], region, pass);
+            // (the original's: with kinds to look for, that one isn't kept)
+            for (int i = 0; i < field_2b0.field_8; i++) {
+                target = if_reached(enemy_building(this, field_2b0.field_4[i]), region, pass);
+                if (target)
+                    break;
+            }
+            if (!target)
+                target = enemy_building(this, 1);
+            target = if_reached(target, region, pass);
+            if (!target)
+                target = enemy_building(this, 2);
+            target = if_reached(target, region, pass);
+            if (!target)
+                target = enemy_building(this, -1);
+            target = if_reached(target, region, pass);
+        }
+        if (!target) {
+            // One of its units
+            Class_00730a1c *enemy = DAT_00767a6c[field_ec];
+            Class_0073a940 *level = field_44->FUN_004c82b0();
+            if (enemy) {
+                Class_00733c50 **units = enemy->FUN_0046ded0(level_index(level))->FUN_004cd390();
+                int i = -1;
+                if (List<ByDestructor>::next_live(*units, i))
+                    target = (Class_0072c744 *)(*units)->field_4[0];
+            }
+        }
+        if (target) {
+            Class_0072dd94 *command = make_command(7);
+            to_tile(command, target);
+            field_2a8.field_0 = command->field_10[0];
+            field_2a8.field_2 = command->field_10[1];
+            field_2a8.field_4 = command->field_10[2];
+            send_groups(&field_14c, command);
+            send_groups(&field_174, command);
+            send_groups(&field_160, command);
+            if (field_1c4 & 0x10000000) {
+                Class_0072dd94 *second = make_command(7);
+                to_tile(second, target);
+                send_groups(&field_188, second);
+                send_groups(&field_1b0, second);
+                send_groups(&field_19c, second);
+                release(second);
+            }
+            release(command);
+        }
+        field_1c4 &= ~0x10000000;
+    }
+    if (field_1c8 & 0x400 && !LS_00580e60(field_ec) && !LS_00580e60(field_44->field_1c)) {
+        // Its enemy's hero or its own not fetched: an ally's, else anyone's
+        int fetched = 0;
+        int i;
+        for (i = 0; i < 16; i++) {
+            Class_00730a1c *player = DAT_00767a6c[i];
+            if (!player)
+                continue;
+            Class_00733b90 *part = player->FUN_0046ded0(level_index(field_44->FUN_004c82b0()));
+            if (part && field_44->field_8->field_48 & part->field_8->field_30
+                && (fetched = LS_00580e60(i)) != 0)
+                break;
+        }
+        if (fetched)
+            for (i = 0; i < 16; i++) {
+                Class_00730a1c *player = DAT_00767a6c[i];
+                if (player && player->FUN_0046ded0(level_index(field_44->FUN_004c82b0()))
+                    && LS_00580e60(i))
+                    break;
+            }
+    }
+    if (field_14c.field_8 && field_14c.field_4[0]->field_114.field_8
+        && field_2a8.field_0 != (WORD)0x8000) {
+        int x = field_14c.field_4[0]->FUN_004c6730();
+        int y = field_14c.field_4[0]->FUN_004c6750();
+        int layer = field_14c.field_4[0]->FUN_004c6770();
+        int to_x = (short)field_2a8.field_0;
+        int to_y = (short)field_2a8.field_2;
+        int to_layer = (short)field_2a8.field_4;
+        int there = FUN_00565a50(x, y, layer, &to_x, &to_y, &to_layer, 0);
+        Inline_004127b0 home;
+        FUN_00578850((Type_004127b0 *)&home);
+        to_x = home.field_0;
+        to_y = home.field_2;
+        to_layer = home.field_4;
+        int back = FUN_00565a50(x, y, layer, &to_x, &to_y, &to_layer, 0);
+        if (there < back) {
+            int far_off = length_of(magnitude(to_x - x), magnitude(to_y - y),
+                                    magnitude(to_layer - layer));
+            if (far_off > 5) {
+                tell_groups(&field_14c, 0x4a);
+                return;
+            }
+        }
+    }
+    tell_groups(&field_14c, 0x4b);
+}
+
+// --- its tick ------------------------------------------------------------------------------------
+
+extern "C" unsigned DAT_00749878;       // what of the computer player runs, a bit each
+
+static __forceinline int its_turn(Class_00733b90 *part, unsigned every, unsigned tick)
+{
+    return (unsigned)part->FUN_004c82b0()->field_40 % every == tick;
+}
+
+// The units some groups at home have room for
+static __forceinline int room_in(const Class_00733c60 *groups, int most)
+{
+    int room = 0;
+    for (int i = 0; i < groups->field_8; i++)
+        if (!(groups->field_4[i]->field_154 & 0x10))
+            room += most - groups->field_4[i]->field_114.field_8;
+    return room;
+}
+
+static __forceinline int called_count(Class_0073ab3c *ai, int role)
+{
+    int called = 0;
+    for (int i = 0; i < ai->field_1e4.field_8; i++)
+        if (ai->field_1e4.field_4[i].field_4 == role)
+            called++;
+    return called;
+}
+
+// A unit wanted for a role while fewer are ordered than there's room for,
+// one at a time
+static __forceinline void want_up_to(Class_0073ab3c *ai, int role, int wanted)
+{
+    if (ordered_count(ai, role) < wanted && !called_count(ai, role))
+        add_unit(ai, role, -1);
+}
+
+static __forceinline int may_make(Class_0073ab3c *ai, int role, unsigned bit)
+{
+    return ai->field_44->field_8->FUN_0046def0()->FUN_005759f0(role, 0) != -1
+           && DAT_00749878 & bit && ai->field_1cc & 2;
+}
+
+static __forceinline void make_groups(Class_0073ab3c *ai)
+{
+    ai->field_1c4 &= ~4;
+    ai->FUN_00579230(&ai->field_14c, 3);
+    ai->FUN_00579230(&ai->field_160, 3);
+    ai->FUN_00579230(&ai->field_174, 1);
+    ai->FUN_00579230(&ai->field_188, 1);
+    ai->FUN_00579230(&ai->field_19c, 1);
+    ai->FUN_00579230(&ai->field_1b0, 0);
+}
+
+// How many of the groups that a role's unit goes with have units and lack it
+#define LACKING(count, role, has)                                                       \
+    int count = 0;                                                                      \
+    int n;                                                                              \
+    if (!field_44->field_8->FUN_0046def0()->FUN_00577000(role)) {                       \
+        for (n = 0; n < field_14c.field_8; n++)                                         \
+            if (!field_14c.field_4[n]->has() && field_14c.field_4[n]->field_114.field_8) \
+                count++;                                                                \
+    } else {                                                                            \
+        for (n = 0; n < field_160.field_8; n++)                                         \
+            if (!field_160.field_4[n]->has() && field_160.field_4[n]->field_114.field_8) \
+                count++;                                                                \
+    }
+
+void Class_0073ab3c::FUN_00582160()
+{
+    if (!DAT_00749878)
+        return;
+    int i;
+    if (field_1c8 & 1 && (unsigned)field_44->FUN_004c82b0()->field_40 >= 3) {
+        // The units it began with
+        field_1c8 &= ~1;
+        Class_00733c50 **units = field_44->FUN_004cd390();
+        i = -1;
+        while (List<ByDeleting>::next_live_at(*units, i))
+            FUN_00583fd0((Class_0072b6fc *)(*units)->field_4[i], 0);
+        field_44->field_8->FUN_0046def0()->FUN_00576e90();
+    }
+    if (field_1c4 & 4)
+        make_groups(this);
+    if (field_2c8)
+        FUN_006ce4f0(field_2c8);
+    if (field_1c8 & 0x400)
+        for (i = 0; i < field_98.field_8; i++) {
+            if (!((Class_0072b6fc *)field_98.field_4[i])->LS_00557310_s310())
+                continue;
+            Class_0072dd94 *current = (Class_0072dd94 *)((Class_0073619c *)field_98.field_4[i])->field_fc.field_0;
+            if (current)
+                current->field_8++;
+            if (!current || current->field_c != 0x33) {
+                int x, y;
+                LS_00580870(&x, &y);
+                Class_0072dd94 *command = make_command(0x33);
+                command->field_10[0] = (BYTE)x;
+                command->field_10[1] = (BYTE)y;
+                ((Class_0072b6fc *)field_98.field_4[i])->FUN_005463a0_s346(command);
+                release(command);
+            }
+            if (current)
+                release(current);
+        }
+    FUN_00588000();
+    if (its_turn(field_44, 200, 25) && DAT_00749878 & 1)
+        FUN_0057c510(0);
+    if (its_turn(field_44, field_2a4, 50) && DAT_00749878 & 2)
+        FUN_0057f040();
+    if (its_turn(field_44, 200, 65) && DAT_00749878 & 4 && field_1cc & 2
+        && field_1c4 & 0x20000000) {
+        Type_00455890 *list = (Type_00455890 *)field_44->FUN_004cb610();
+        i = -1;
+        while (list->FUN_00455890(&i))
+            FUN_0058dd80(building_at(&list->field_0, i));
+    }
+    if (its_turn(field_44, 200, 10) && DAT_00749878 & 8)
+        FUN_00581020();
+    if (its_turn(field_44, 20, 5) && DAT_00749878 & 0x10)
+        for (i = 0; i < field_1e4.field_8; i++)
+            if (FUN_0057b690(-1, field_1e4.field_4[i].field_0, field_1e4.field_4[i].field_4)) {
+                int move = field_1e4.field_8 - i - 1;
+                if (move)
+                    memcpy(&field_1e4.field_4[i], &field_1e4.field_4[i + 1],
+                           move * sizeof *field_1e4.field_4);
+                field_1e4.field_8--;
+                i--;
+            }
+    if (its_turn(field_44, 200, 125) && DAT_00749878 & 0x20) {
+        LS_00583d10();
+        if (field_1cc & 2)
+            FUN_00581a30();
+    }
+    if (its_turn(field_44, 200, 150) && DAT_00749878 & 0x40 && field_1cc & 2) {
+        if (field_1c4 & 0x800 && FUN_005785a0(0xf) < FUN_005806b0())
+            FUN_0057d390(0xf, -1, -1, -1, 0);
+        if (field_1c4 & 0x1000)
+            field_44->field_8->FUN_0046def0()->FUN_00573ed0();
+    }
+    if (its_turn(field_44, 200, 175) && DAT_00749878 & 0x80) {
+        FUN_0057fc50();
+        FUN_00580330();
+        FUN_00580070();
+        FUN_00586280();
+        LS_005820a0();
+        FUN_00580830();
+    }
+    if (its_turn(field_44, 200, 185) && DAT_00749878 & 0x100)
+        FUN_00581de0();
+    if (its_turn(field_44, 20, 10) && DAT_00749878 & 0x200)
+        FUN_0057d6b0();
+    if (its_turn(field_44, 200, 198) && DAT_00749878 & 0x400 && field_1cc & 2)
+        FUN_0057c160();
+    // The groups' units
+    if (field_1c4 & 0x200000 && may_make(this, 8, 0x800)) {
+        int room = room_in(&field_14c, field_140);
+        want_up_to(this, 8, room + room_in(&field_188, field_140));
+    }
+    if (field_1c4 & 0x400000 && may_make(this, 0xd, 0x1000)) {
+        int room = room_in(&field_174, field_148);
+        want_up_to(this, 0xd, room + room_in(&field_1b0, field_148));
+    }
+    if (field_1c4 & 0x800000 && may_make(this, 0xb, 0x2000)) {
+        int room = room_in(&field_160, field_144);
+        want_up_to(this, 0xb, room + room_in(&field_19c, field_144));
+    }
+    // What goes with them (the original's: the first of these never has its turn)
+    if (its_turn(field_44, 10, 10) && field_1c4 & 0x20000 && may_make(this, 2, 0x4000)) {
+        LACKING(lacking, 2, FUN_0049bd90_s134)
+        want_up_to(this, 2, lacking);
+    }
+    if (its_turn(field_44, 20, 15) && field_1c4 & 0x40000 && may_make(this, 3, 0x8000)) {
+        LACKING(lacking, 3, FUN_0049bd90_s133)
+        want_up_to(this, 3, lacking);
+    } else if (its_turn(field_44, 20, 8) && field_1c4 & 0x40000 && may_make(this, 4, 0x8000)) {
+        LACKING(lacking, 3, FUN_0049bd90_s132)
+        want_up_to(this, 4, lacking);
+    } else if (its_turn(field_44, 20, 11) && field_1c8 & 0x100 && may_make(this, 0xe, 0x8000)) {
+        LACKING(lacking, 0xe, LS_004c56a0)
+        if (ordered_count(this, 0xe) < lacking && !called_count(this, 0xe))
+            want_unit(this, 0xe);
+    }
+    if (its_turn(field_44, 400, 191) && DAT_00749878 & 0x80) {
+        field_44->field_8->FUN_0046def0()->FUN_005759f0(8, 1);
+        field_44->field_8->FUN_0046def0()->FUN_005759f0(0xd, 1);
+        field_44->field_8->FUN_0046def0()->FUN_005759f0(0xb, 1);
+    }
+}
+
+// --- a unit added --------------------------------------------------------------------------------
+
+static __forceinline void add_held(Class_00733c50 *array, Class_0073d150 *object)
+{
+    int index = array->field_8;
+    array->FUN_0056cee0(index + 1, -1, 1);
+    hold(array->field_4[index], object);
+}
+
+// The order a unit comes from, by who makes it: its place, or -1
+static __forceinline int order_of(Class_0073ab3c *ai, int maker)
+{
+    for (int i = 0; i < ai->field_30.field_8; i++)
+        if ((int)(size_t)ai->field_30.field_4[i].field_0 == maker)
+            return i;
+    return -1;
+}
+
+static __forceinline void remove_unit_order(Class_0073ab3c *ai, int maker)
+{
+    int index = order_of(ai, maker);
+    if (index == -1)
+        return;
+    Type_0058f070 *order = &ai->field_30.field_4[index];
+    int move = ai->field_30.field_8 - index - 1;
+    order->~Type_0058f070();
+    if (move)
+        memcpy(&ai->field_30.field_4[index], &ai->field_30.field_4[index + 1],
+               move * sizeof *ai->field_30.field_4);
+    ai->field_30.field_8--;
+}
+
+// What finds the resources a miner starts at (src/ai.cpp)
+extern "C" int __stdcall FUN_005850f0(int unused, const int *x, const int *y);
+
+void Class_0073ab3c::FUN_00583fd0(Class_0072b6fc *vehicle, int a)
+{
+    if (field_1c8 & 1)
+        return;
+    if (field_44->field_8->field_4c != 2) {
+        if (a)
+            add_held(&field_d4, vehicle);
+        return;
+    }
+    if (field_1c4 & 4)
+        make_groups(this);
+    int index;
+    if ((vehicle->FUN_00404110() & 0x2c00101) == 0x2c00101)
+        add_held(&field_48, vehicle);
+    else if ((vehicle->FUN_00404110() & 0x20c00101) == 0x20c00101) {
+        if (vehicle->LS_00557310_s245() || vehicle->LS_00557310_s244())
+            LS_00586400(vehicle, &field_14c, &field_188);
+        else
+            add_held(&field_c0, vehicle);
+    } else if ((vehicle->FUN_00404110() & 0x8c00101) == 0x8c00101)
+        add_held(&field_70, vehicle);
+    else if ((vehicle->FUN_00404110() & 0x4c00101) == 0x4c00101) {
+        add_held(&field_5c, vehicle);
+        int x, y;
+        if (FUN_00582f30(0, high_byte(vehicle->field_24.field_0),
+                         high_byte(vehicle->field_24.field_2), &x, &y, (Right)FUN_005850f0, 0)) {
+            Class_0072dd94 *command = make_command(0xd);
+            command->field_10[0] = (BYTE)x;
+            command->field_10[1] = (BYTE)y;
+            command->field_10[2] = 0;
+            if (command->field_24)
+                command->field_24->give_up();
+            command->field_24 = 0;
+            vehicle->FUN_005463a0_s346(command);
+            release(command);
+        }
+        index = order_of(this, a);
+        if (index == -1)
+            return;
+        Class_0072c744 *building = numbered_by_call(field_44, field_30.field_4[index].field_14);
+        if (building)
+            send_to(vehicle, 0x1c, building);
+    } else if ((vehicle->FUN_00404110() & 0x1c00101) == 0x1c00101) {
+        add_held(&field_84, vehicle);
+        index = order_of(this, a);
+        if (index == -1)
+            return;
+        Class_0072c744 *building = numbered_by_call(field_44, field_30.field_4[index].field_14);
+        if (building)
+            send_to(vehicle, 0x2d, building);
+    } else if ((vehicle->FUN_00404110() & 0x10c00101) == 0x10c00101) {
+        add_held(&field_5c, vehicle);
+        index = order_of(this, a);
+        if (index == -1)
+            return;
+        Class_0072c744 *mine = 0;
+        Type_00455890 *list = (Type_00455890 *)field_44->FUN_004cb610();
+        int i = -1;
+        while (list->FUN_00455890(&i)) {
+            Class_0072c744 *building = building_at(&list->field_0, i);
+            if ((building->field_fc == 9 || building->field_fc == 0x1f || building->field_fc == 0x20)
+                && building->FUN_00423600()) {
+                mine = building;
+                break;
+            }
+        }
+        Class_0072c744 *building = numbered_by_call(field_44, field_30.field_4[index].field_14);
+        if (building)
+            send_to(vehicle, 0x1c, building);
+        if (mine)
+            send_to(vehicle, 0x1a, mine);
+    } else if ((vehicle->FUN_00404110() & 0x40c00101) == 0x40c00101)
+        add_held(&field_98, vehicle);
+    else {
+        Class_00730aec *mount = vehicle->FUN_005463a0(0);
+        if (mount && (mount->FUN_00404110() & 0x802) == 0x802) {
+            switch (vehicle->field_10[0x98 / 4] >> 3 & 7) {
+            case 0:
+            case 1:
+                if (!FUN_00583ca0(vehicle, &field_14c, &field_188))
+                    FUN_00583e10(vehicle, &field_14c, &field_188);
+                break;
+            case 2:
+                if (!FUN_00583ca0(vehicle, &field_174, &field_1b0))
+                    FUN_00583e10(vehicle, &field_174, &field_1b0);
+                break;
+            case 3:
+            case 4:
+            case 5:
+                if (!FUN_00583ca0(vehicle, &field_160, &field_19c))
+                    FUN_00583e10(vehicle, &field_160, &field_19c);
+                break;
+            }
+        } else if (!(vehicle->field_10[0x98 / 4] & 0x1000)) {
+            switch (vehicle->field_10[0x98 / 4] >> 3 & 7) {
+            case 0:
+            case 1:
+                FUN_00583bf0(&field_14c, &field_188, vehicle, field_140);
+                break;
+            case 2:
+                FUN_00583bf0(&field_174, &field_1b0, vehicle, field_148);
+                break;
+            case 3:
+            case 4:
+            case 5:
+                FUN_00583bf0(&field_160, &field_19c, vehicle, field_144);
+                break;
+            }
+        }
+    }
+    remove_unit_order(this, a);
 }

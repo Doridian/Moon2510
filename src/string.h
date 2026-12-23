@@ -238,6 +238,19 @@ __forceinline Type_006fe590 *Type_006fe590::give_part(Type_006fe590 *out)
     return out;
 }
 
+// Type_006fe590's assign, for a text of a length known
+static __forceinline void assign_text(Type_006fe590 &to, const char *text, unsigned length)
+{
+    if (!to.field_0)
+        to.FUN_006fe590(length);
+    else if (to.field_0->field_0 > 1 || to.field_0->field_4 < length)
+        to.FUN_006fe660(to.field_0->field_8 + length);
+    Type_006fe590::Buffer *buffer = to.field_0;
+    memcpy(buffer->field_c, text, length);
+    buffer->field_8 = length;
+    buffer->field_c[length] = 0;
+}
+
 // Lost Souls' other string, for what is shown: the same in UTF-16, named
 // after 0x715ff0, which makes a buffer. Where the two have the same code
 // the linker kept one of it.
