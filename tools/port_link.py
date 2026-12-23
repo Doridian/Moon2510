@@ -172,6 +172,8 @@ def what_it_stores(original: Original, address: int, at_exit: int | None, ours: 
     made = Stores({}, {}, [])
     pushed: list[int | None] = []
     counted: set[int] = set()
+    counts: dict[int, tuple[int, int]] = {}     # registers with a text's count: whose, and how many more
+    frame = {x86.X86_REG_ESP, x86.X86_REG_EBP}
     zero = False
     at = address
     for _ in range(4096):
@@ -218,6 +220,13 @@ def what_it_stores(original: Original, address: int, at_exit: int | None, ours: 
             registers[ops[0].reg] = 0
             if ops[0].reg == x86.X86_REG_EAX:
                 registers[x86.X86_REG_AX] = 0
+        elif i.mnemonic in ("add", "mov") and ops[0].type == x86.X86_OP_REG and ops[0].reg in frame:
+            pass                                # the stack's frame
+        elif i.mnemonic == "mov" and ops[0].type == x86.X86_OP_MEM and ops[0].mem.base == x86.X86_REG_ESP \
+                and not ops[0].mem.disp:
+            pushed = [value(ops[1])]            # Intel's compiler puts an argument there
+        elif i.mnemonic == "inc" and ops[0].type == x86.X86_OP_REG and ops[0].reg in counts:
+            counts[ops[0].reg] = (counts[ops[0].reg][0], counts[ops[0].reg][1] + 1)
         elif i.mnemonic in ("add", "dec") and ops[0].type == x86.X86_OP_REG and ops[0].reg in registers:
             by = -1 if i.mnemonic == "dec" else value(ops[1])
             if by is None:
@@ -229,7 +238,10 @@ def what_it_stores(original: Original, address: int, at_exit: int | None, ours: 
         elif i.mnemonic == "mov" and ops[0].type == x86.X86_OP_REG:
             registers.pop(ops[0].reg, None)
             held.pop(ops[0].reg, None)
-            if ops[1].type == x86.X86_OP_MEM:
+            counts.pop(ops[0].reg, None)
+            if ops[1].type == x86.X86_OP_MEM and ops[1].mem.base in held and not ops[1].mem.disp:
+                counts[ops[0].reg] = (held[ops[1].mem.base], 0)
+            elif ops[1].type == x86.X86_OP_MEM:
                 source = place(ops[1])
                 if source is None or ops[1].size != 4:
                     return None
@@ -240,6 +252,10 @@ def what_it_stores(original: Original, address: int, at_exit: int | None, ours: 
                     return None
                 registers[ops[0].reg] = word
         elif i.mnemonic == "mov":
+            if ops[0].mem.base in held and not ops[0].mem.disp and ops[1].type == x86.X86_OP_REG \
+                    and counts.get(ops[1].reg) == (held[ops[0].mem.base], 1):
+                counted.add(held[ops[0].mem.base])
+                continue
             to = place(ops[0])
             if to is None:
                 return None
@@ -600,8 +616,9 @@ class Linker:
         for symbol, say in sorted(self.stubs.items()):
             text = say.replace("\\", "\\\\").replace('"', '\\"')
             lines += [self.section(symbol, "ax"), f".globl {symbol}", f"{symbol}:"]
-            lines += ["pushl $1f", "call moon_missing"] if self.bits == 32 else \
-                ["leaq 1f(%rip), %rdi", "call moon_missing"]
+            lines += ["pushl $1f", "call moon_missing", "addl $4, %esp"] if self.bits == 32 else \
+                ["subq $8, %rsp", "leaq 1f(%rip), %rdi", "call moon_missing", "addq $8, %rsp"]
+            lines += ["xorl %eax, %eax", "ret"]
             lines += [f'1: .asciz "{text}"']
         (self.out / "stubs.s").write_text("\n".join(lines) + "\n")
 

@@ -2,6 +2,7 @@
 // src/player.h) written to a saved game and read from one, field by field.
 #include <windows.h>
 #include <string.h>
+#include "address.h"
 #include "player.h"
 #include "widgets.h"
 #include "unit.h"
@@ -97,11 +98,11 @@ int Class_00733b90::FUN_004c7ce0(Class_0073d078 *stream)
     write_value(stream, field_3c);
     check(stream, slot_of(field_40)->FUN_004970b0(stream));
     // The sorted words: whether there's a first, and after each whether there's another
-    write_value(stream, field_44);
+    write_value(stream, SAVED_LINK(field_44));
     for (Type_004ce070 *numbers = field_44; numbers; numbers = numbers->field_1c) {
         FUN_00476f40(stream, numbers->field_0);
         check(stream, (&numbers->field_4)->FUN_00409530(stream));
-        write_value(stream, numbers->field_1c);
+        write_value(stream, SAVED_LINK(numbers->field_1c));
     }
     write_value(stream, field_48);
     write_value(stream, field_4c);
@@ -144,9 +145,9 @@ static __forceinline void read_numbers(Class_0073d078 *stream, Type_004ce070 *nu
     FUN_00476ea0(stream, (int *)&numbers->field_0);
     check(stream, (&numbers->field_4)->FUN_00409470(stream));
     // whether there's another: the next, once it's read
-    Type_004ce070 *next;
+    int next;
     read_value(stream, next);
-    numbers->field_1c = next;
+    numbers->field_1c = (Type_004ce070 *)(size_t)next;
 }
 
 static __forceinline void set_voice(Class_0073cc3c *&slot, Class_0073cc3c *voice)
@@ -187,9 +188,9 @@ int Class_00733b90::FUN_004c77c0(Class_0073d078 *stream)
     check(stream, ((Type_004d29f0 *)&field_38)->FUN_004d29f0(stream));
     read_value(stream, field_3c);
     check(stream, ((Type_004d2a60 *)&field_40)->FUN_004d2a60(stream));
-    Type_004ce070 *first;
+    int first;
     read_value(stream, first);
-    field_44 = first;
+    field_44 = (Type_004ce070 *)(size_t)first;
     if (field_44) {
         Type_004ce070 *numbers = new_numbers();
         field_44 = numbers;
@@ -470,7 +471,7 @@ int Class_00730a1c::FUN_0046bfa0(Class_0073d078 *stream)
 
 // --- the bar while a level or a saved game loads -----------------------------
 
-extern "C" int __stdcall FUN_005d7010(int a);   // the screen drawn
+extern "C" void __stdcall FUN_005d7010(int a);   // the screen drawn
 
 extern "C" void __stdcall FUN_0046a0d0(int step)
 {

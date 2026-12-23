@@ -148,6 +148,8 @@
 0040b7a0	FUN_0040b4e0	match
 0040b7e0	FUN_0040b520	match
 0040b7f0	FUN_0040b530	match
+0040b800	LS_0040b800	match
+0040b840	LS_0040b840	match
 0040b850	FUN_0040b560	match
 0040b860	LS_0040b860	match
 0040b870	FUN_0040b630	match
@@ -281,6 +283,7 @@
 00411d80	Class_0072b6fc::FUN_00411e20	match
 00411db0	Class_0072b6fc::FUN_00411e50	match
 00411dd0	Class_0072b6fc::FUN_00411e70	match
+00411e00	FUN_00411ea0	equiv	other registers; the additions to the list are shared where the original has each; what no run reached takes the last point away where it isn't by the two before; agrees: 2162 of 2196 runs, 92%
 00412330	FUN_004123e0	equiv	SetSize inline: our compiler calls the positions' ...; agrees: 961 of 1040 runs, 92%
 004126e0	Class_0072b6fc::FUN_004127c0	equiv	was wrong (the tile's kind under a vehicle, flying ones that are down and bit 3 of ...; equivcheck, 2055 runs: 76% of the blocks
 00412f50	Class_0072b6fc::FUN_00412f80	equiv	the compiler has the same otherwise (LS st 32:[0x8] x2); agrees: 919 of 992 runs, 97%
@@ -2649,6 +2652,7 @@
 004c36d0	Class_00733594::LS_004c36d0	match
 004c3740	Class_00733594::FUN_004c2eb0	match
 004c3800	Class_00733594::FUN_004c2f70	match
+004c3820	Class_00733594::FUN_004c2f90	equiv	the same work as FUN_00530950 without its conditions, in other registers; agrees: 1043 of 1275 runs, 92%
 004c3b50	Class_00733594::LS_004c3b50	equiv	the same calls and stores in other registers or another ...; agrees: 260 runs, 100%
 004c3bb0	Class_00733594::FUN_004c32c0	equiv	registers or order only; agrees: 820 runs, 91%
 004c3c60	Class_00733594::FUN_004c3370	equiv	the compiler has the same otherwise (LS ld 32:[0x118]; ...; agrees: 478 runs, 100%
@@ -2977,6 +2981,7 @@
 004d8ad0	Class_00733ce4::FUN_004d7ef0	equiv	agrees: 298 runs, 100%
 004d8c80	FUN_004d8090	match
 004d8cb0	FUN_004d80c0	match
+004d8ce0	Class_00733ce4::FUN_004d80f0	equiv	registers and shared tails; agrees: 1833 of 1920 runs, 94%
 004d9690	FUN_004d8ad0	match
 004d96c0	FUN_004d8b00	match
 004d96f0	FUN_004d8b30	match
@@ -3011,6 +3016,7 @@
 004db520	FUN_004da6d0	match
 004db550	FUN_004da700	match
 004db580	Class_00733ce4::FUN_004da730	match
+004db5d0	Class_00733ce4::FUN_004da780	equiv	registers, stack slots and the order of blocks; shown by other runs (hooks-read.tsv): 826 of 866 blocks
 004df300	FUN_004df980	match
 004df330	FUN_004df9b0	match
 004df360	FUN_004df9e0	match
@@ -3110,8 +3116,10 @@
 004e0f60	FUN_004e1610	match
 004e0f90	FUN_004e1640	match
 004e0fc0	FUN_004e1670	match
+004e0ff0	FUN_004e16a0	equiv	registers, the font's look-up and shared tails; agrees, but: 1381 of 1500 runs, 88%
 004e1850	FUN_004e1f80	match
 004e18a0	FUN_004e1fd0	equiv	registers and shared tails; agrees: 1073 runs, 93%
+004e1dd0	Class_00733ce4::FUN_004e25c0	equiv	registers and shared tails; agrees: 648 of 661 runs, 100%
 004e22b0	Class_00733ce4::FUN_004e2a90	match
 004e22f0	Class_00733ce4::FUN_004e2ae0	match
 004e2330	Class_00733ce4::FUN_004e2b20	match
@@ -3150,6 +3158,7 @@
 004e4aa0	Class_00733da8::FUN_004e52a0	equiv	agrees: 867 runs, 100%
 004e4d40	Class_00733da8::FUN_004e5550	equiv	agrees: 915 runs, 97%
 004e4f70	FUN_004e5760	match
+004e4fa0	Class_00733da8::FUN_004e5790	equiv	registers; agrees: 1519 of 1763 runs, 96%
 004e54d0	Class_00733da8::FUN_004e5c90	equiv	agrees: 462 runs, 100%
 004e5840	Class_00733da8::FUN_004e6000	equiv	the same work in other instructions (only there: none; ...; agrees: 434 of 450 runs, 100%
 004e5a80	Class_00733da8::FUN_004e6260	match
@@ -3160,6 +3169,7 @@
 004e5f30	Class_00733da8::FUN_004e6720	equiv	the same work in other instructions (only there: none; ...; agrees: 257 of 278 runs, 100%
 004e6000	Class_00733da8::FUN_004e6810	equiv	the same work in other instructions (only there: none; ...; agrees: 269 of 287 runs, 100%
 004e6120	Class_00733da8::FUN_004e6930	equiv	the same work in other instructions (only there: none; ...; agrees: 289 of 303 runs, 100%
+004e6240	Class_00733da8::FUN_004e6a60	equiv	registers and order; agrees: 943 of 980 runs, 96%
 004e6ed0	FUN_004e7710	match
 004e6f00	FUN_004e7740	match
 004e6f30	FUN_004e7770	match
@@ -3171,10 +3181,12 @@
 004e7cc0	FUN_004e8530	match
 004e7cf0	Class_00733da8::FUN_004e8560	equiv	the same work in other instructions (only there: none; ...; agrees: 473 of 485 runs, 100%
 004e7e10	Class_00733da8::FUN_004e86a0	equiv	the same work in other instructions (only there: mov ...; agrees: 975 runs, 100%
+004e81f0	Class_00733da8::FUN_004e8a80	equiv	registers; where the locals are, one of them in the word past a RECT; agrees, but: 62 of 84 runs, 89%
 004e9870	FUN_004ea140	match
 004e98a0	FUN_004ea170	match
 004e98d0	FUN_004ea1a0	match
 004e9900	FUN_004ea1d0	match
+004e9930	Class_00733da8::FUN_004ea200	equiv	registers; where the locals are, one of them in the word past a RECT; agrees, but: 98 of 129 runs, 85%
 004eaf80	FUN_004eb830	match
 004eafb0	FUN_004eb860	match
 004eafe0	FUN_004eb890	match
@@ -3233,6 +3245,7 @@
 004ee760	Class_00733fdc::FUN_004eef30	match
 004ee770	Class_00733fdc::FUN_004eef40	match
 004ee7d0	Class_00733fdc::FUN_004eefa0	match
+004ee800	Class_00733fdc::FUN_004eefd0	equiv	the same operations; an element's address is the offset plus the array, in the original the array plus the offset; agrees, but: 911 of 1000 runs, 94%
 004ef010	FUN_004ef800	match
 004ef040	FUN_004ef830	match
 004ef070	FUN_004ef860	match
@@ -3407,6 +3420,7 @@
 004fa1c0	Class_00734658::FUN_004f9d80	match
 004fa1e0	Class_00734658::FUN_004f9da0	equiv	agrees, part: 1010 runs, 83%
 004fa670	Class_00734658::FUN_004fa240	equiv	agrees, but: 1804 of 1928 runs, 98%
+004fb450	Class_00734658::FUN_004fb020	equiv	registers, stack slots and the order of blocks; agrees: 4046 of 5354 runs, 92%
 004fe780	FUN_004fdc50	match
 004fe7b0	FUN_004fdc80	match
 004fe7e0	FUN_004fdcb0	match
@@ -3438,6 +3452,7 @@
 004ff8b0	Class_00734658::FUN_004fed70	match
 004ff9c0	Class_00734658::FUN_004fee80	equiv	agrees: 878 of 920 runs, 91%
 004ffb80	Class_00734658::FUN_004ff070	equiv	the same work in other instructions (only there: none; ...; agrees: 451 runs, 100%
+004ffd90	Class_00734658::FUN_004ff290	equiv	registers; agrees: 1818 of 2020 runs, 93%
 00500230	Class_00734658::FUN_004ff730	equiv	one instruction: add eax,eax against shl eax,1; agrees: 212 runs, 100%
 00501420	FUN_005007f0	match
 00501450	FUN_00500820	match
@@ -4374,6 +4389,7 @@
 0053fc40	FUN_0053f420	equiv	the same work, its instructions, registers or order ...; agrees: 201 runs, 100%
 0053fca0	Type_005381f0::FUN_0053f480	equiv	the same work in other instructions (only there: mov 0x0 ...; agrees: 285 runs, 100%
 0053feb0	Type_005381f0::FUN_0053f690	equiv	the same work, its instructions, registers or order ...; agrees: 957 runs, 91%
+00540220	Type_005381f0::FUN_0053f9f0	equiv	other registers, the marks destroyed inline; what no run reached lets go of a target the mark never has; agrees, but: 2475 of 2516 runs, 70%
 005409b0	Class_0072cd10::FUN_0053ff70	match
 005409d0	Type_005381f0::FUN_0053ff90	equiv	other registers; agrees: 851 of 877 runs, 100%
 00540c00	Type_005381f0::FUN_005401a0	equiv	other registers; the tiles are made before they're ...; agrees, but: 1117 of 1144 runs, 98%
@@ -4383,6 +4399,7 @@
 00541890	Type_005381f0::FUN_00540f60	equiv	agrees, but: 788 runs, 66%
 00541d60	FUN_00541480	equiv	registers; agrees: 200 runs, 100%
 00541dc0	Type_005381f0::FUN_005414e0	equiv	agrees, part: 1481 runs, 83%
+00542b10	Type_005381f0::FUN_00542430	equiv	the marks' destructor inline in each branch; agrees, but: 2476 of 2500 runs, 62%
 00543270	Type_005381f0::FUN_005429d0	equiv	the same work in other instructions (only there: none; ...; agrees: 317 runs, 100%
 005433b0	Type_005381f0::FUN_00542b10	equiv	the same work in other instructions (only there: none; ...; agrees: 334 runs, 100%
 00543540	Type_005381f0::FUN_00542ca0	equiv	agrees: 1033 runs, 100%
@@ -4395,6 +4412,7 @@
 00544510	Type_005381f0::FUN_00543cf0	equiv	registers and order; agrees: 1000 runs, 94%
 005446e0	Class_00736768::FUN_00543ec0	equiv	agrees: 283 runs, 100%
 005448a0	Class_00736768::FUN_00544090	equiv	agrees: 228 runs, 100%
+00544910	Class_0073679c::FUN_00544110	equiv	registers; agrees, but: 532 of 686 runs, 100%
 00544a10	Class_0073679c::FUN_00544230	equiv	agrees: 236 runs, 100%
 00544ac0	Class_0073678c::FUN_00544300	equiv	agrees, part: 816 runs, 84%
 00544c90	Class_0073678c::FUN_005444f0	equiv	agrees: 232 runs, 100%
@@ -4654,6 +4672,7 @@
 005522d0	LSClass_00754f10::LS_005522d0	match
 00552300	LSClass_00754f10::LS_00552300	match
 00552310	LSClass_00754f10::LS_00552310	match
+00552340	LSClass_00754f10::LS_00552340	equiv	the same operations; the texts' lengths and copies, registers; agrees: 730 of 883 runs, 93%
 005526d0	LSClass_00754f10::LS_005526d0	equiv	the same operations and offsets; registers and the order ...; agrees: 570 runs, 100%
 00552790	LS_00552790	match
 005527c0	LSClass_00754f10::LS_005527c0	equiv	the same operations and offsets; registers and the order ...; agrees: 220 runs, 100%
@@ -4731,6 +4750,7 @@
 00555040	FUN_00551cf0	equiv	other registers; agrees: 577 runs, 100%
 00555260	FUN_00551ec0	equiv	other registers; the end where a file is found stands ...; agrees, part: 863 runs, 64%
 005554f0	FUN_00552210	equiv	other registers; agrees: 822 of 840 runs, 90%
+005555b0	FUN_005522d0	equiv	other registers; agrees, but: 1020 of 1073 runs, 99%
 00555a10	FUN_005526f0	equiv	other registers and shared ends; agrees: 1197 of 1280 runs, 94%
 005561c0	FUN_00552f10	equiv	other registers and shared ends, by equivcheck, which ...; agrees, but: 594 of 600 runs, 94%
 00556680	FUN_00553420	equiv	other registers; agrees: 428 of 480 runs, 100%
@@ -4866,6 +4886,7 @@
 00560f40	Class_0073a940::FUN_0055e070	equiv	the same calls; the name's place on the stack used again ...; agrees: 1073 runs, 96%
 005613e0	Class_0073a940::FUN_0055e520	equiv	the same calls, constants and addresses, in other ...; agrees: 246 of 278 runs, 100%
 00561670	Class_0073a940::FUN_0055e7b0	equiv	the same operations and offsets; registers and the order ...; agrees, part: 855 of 992 runs, 80%
+00561980	Class_0073a940::ReadMisBody	equiv	the same calls in the same order; the lists' walks and the stack's places differ; agrees, but: 697 of 720 runs, 63%
 005624e0	FUN_0055f710	match
 00562520	FUN_0055f750	match
 005625a0	Class_0073a940::WriteMisBody	equiv	the same calls; the lists' walks and the stack's places ...; agrees, but: 894 runs, 78%
@@ -4909,6 +4930,7 @@
 00568fd0	FUN_00566690	equiv	registers and order; agrees: 278 runs, 100%
 005690f0	FUN_005667b0	equiv	the same operations and offsets; registers and the order ...; agrees: 842 runs, 99%
 00569670	FUN_00566d40	equiv	the same operations and offsets; registers and the order ...; agrees, part: 943 runs, 80%
+00569920	FUN_00566ff0	equiv	the same operations and offsets; registers and the order of instructions; agrees, but: 562 of 712 runs, 72%
 00569e10	FUN_00567510	equiv	the same operations and offsets; registers and the order ...; agrees: 854 runs, 100%
 0056a090	FUN_005677a0	match
 0056a110	FUN_00567820	equiv	registers and order; read by mvunit: whole, beside the original
@@ -4969,6 +4991,7 @@
 0056da00	FUN_0056b300	equiv	the same operations; registers; agrees, but: 191 of 212 runs, 100%
 0056db30	FUN_0056b430	equiv	the same operations; the fills as loops, registers; agrees, part: 1271 runs, 88%
 0056e370	FUN_0056bce0	equiv	the same operations; the level's rectangle copied whole; agrees: 229 runs, 100%
+0056e440	FUN_0056bdb0	equiv	explained: a rectangle's result address, which a stand-in doesn't give; with it written through a parameter ours agrees (all blocks); agrees: 391 of 391 runs, 100%
 0056e5b0	FUN_0056bf40	match
 0056e670	FUN_0056c000	equiv	the same operations; the view looked up the same way, ...; agrees, but: 804 runs, 82%
 0056e710	FUN_0056c0a0	equiv	registers and order; agrees: 220 runs, 100%
@@ -5153,6 +5176,7 @@
 00578f30	Class_0073aa64::FUN_00576e90	match
 00578f50	Class_0073aa64::FUN_00576eb0	match
 00578f80	Class_0073aa64::FUN_00576ee0	match
+00578ff0	Class_0073aa64::FUN_00576f50	equiv	registers only: this in ebx and the first result's address in edi in the original, the other way round in ours; the slot is read before the two stores there, after them here; agrees: 224 of 244 runs, 100%
 005790a0	Class_0073aa64::FUN_00577000	match
 00579100	Class_0073aac8::FUN_00577060	equiv	the compiler has the same otherwise (ours and 0x1 x11; ...; agrees, part: 531 runs, 66%
 00579240	Class_0073aac8::FUN_005771e0	equiv	the compiler has the same otherwise (ours mov 0x1; ret 0x4); agrees: 226 runs, 100%
@@ -5229,6 +5253,7 @@
 00583a90	Class_0073ab3c::FUN_00581a30	equiv	the compiler has the same otherwise (LS add 0x4; callv ...; agrees: 835 runs, 91%
 00583d10	Class_0073ab3c::LS_00583d10	equiv	the same operations; registers and the branches' order; agrees, part: 864 runs, 77%
 00583ed0	Class_0073ab3c::FUN_00581de0	equiv	the compiler has the same otherwise (LS cmp 0x4 x2; cmp ...; agrees: 505 runs, 100%
+00585370	Class_0073ab3c::FUN_00582f30	equiv	explained: only ECX differs, at a call of a __stdcall function that doesn't take it; agrees, but: 319 of 341 runs, 86%
 00585a50	Class_0073ab3c::FUN_00583620	match
 00585ed0	Class_0073ab3c::FUN_00583aa0	match
 00585f70	Class_0073ab3c::FUN_00583b40	equiv	the compiler has the same otherwise (ours shl 0x1); agrees: 817 runs, 90%
@@ -5248,7 +5273,7 @@
 00588130	Class_0073ab3c::FUN_00585ed0	equiv	registers or order only; agrees: 480 runs, 100%
 005882f0	Class_0073ab3c::FUN_00586120	equiv	registers or order only; agrees: 519 runs, 100%
 005883f0	Class_0073ab3c::FUN_00586250	match
-00588420	Class_0073ab3c::FUN_00586280	equiv	the compiler has the same otherwise; agrees, part: 1246 of 1337 runs, 84%
+00588420	Class_0073ab3c::FUN_00586280	equiv	the compiler has the same otherwise (LS cmp 0x1; ld ...; agrees, part: 1087 runs, 82%
 005889f0	AddMoney	match
 00588a20	SetMoney	match
 00588a50	GetMoney	match
@@ -6083,8 +6108,52 @@
 005c0f30	GetTerrainType	equiv	the same work, its instructions, registers or order ...; agrees: 220 runs, 100%
 005c1400	Type_006fe590::FUN_006fe1f0	match
 005c9be0	FUN_005be4d0	equiv	registers and order; frames-check: 125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+005cd6b0	Class_0073acdc::FUN_005c20c0	match
 005cdcc0	UnloadOpenGL	match
 005cdce0	LoadOpenGL	match
+005cf600	Class_0073acf0::FUN_005c4070	equiv	registers and order; agrees, but: 291 of 300 runs, 100%; frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, weather, effects, site
+005cfe70	Class_0073acf0::FUN_005c48d0	equiv	registers and order; agrees, but: 382 of 400 runs, 83%
+005d5a90	FUN_005ca6b0	match
+005d5aa0	FUN_005ca6c0	equiv	registers and order; agrees: 900 of 902 runs, 97%; frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005d95f0	FUN_005ce270	equiv	registers and order; agrees, part: 809 of 830 runs, 41%; frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005da360	FUN_005cf050	equiv	registers and order; agrees: 425 of 448 runs, 96%; frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005db150	FUN_005cfdf0	match
+005db2b0	FUN_005cff70	equiv	registers and order; agrees: 652 of 661 runs, 95%; frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005db930	FUN_005d0600	equiv	registers and order; agrees, but: 400 of 400 runs, 96%; frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005dcac0	FUN_005d17b0	equiv	registers and order; agrees, but: 400 of 400 runs, 95%; frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005dcef0	FUN_005d1c90	equiv	registers and order; agrees, but: 61 of 61 runs, 100%; frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, effects, bars, site
+005dd1d0	FUN_005d1f70	equiv	registers and order; agrees, but
+005de060	FUN_005d2df0	equiv	registers and order; agrees, but
+005de290	FUN_005d3020	equiv	registers and order; agrees, part: 1010 of 1101 runs, 85%; frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005de910	Class_0073acf0::FUN_005d36b0	match
+005de930	FUN_005d36d0	equiv	registers and order; agrees: 269 of 273 runs, 100%; frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005deb20	FUN_005d38d0	equiv	registers and order; agrees, but: 84 of 101 runs, 100%; frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005df420	FUN_005d41e0	equiv	the parts' matrices and registers; a depth that isn't a number counts as nearer in ours only (another compiler's test); disagrees: 455 of 513 runs, 58%; frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005e0bf0	FUN_005d5690	equiv	registers and order; agrees: 236 of 265 runs, 100%; frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005e1750	FUN_005d6050	equiv	registers and order; agrees: 157 of 169 runs, 100%; frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005e1920	FUN_005d6220	equiv	registers and order; agrees, but
+005e22b0	Type_005d6b60::FUN_005d6b60	equiv	registers and order; agrees: 145 of 145 runs, 100%; frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005e26d0	FUN_005d6f80	equiv	registers and order; agrees: 169 of 169 runs, 100%; frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005e2760	FUN_005d7010	equiv	registers and order; agrees, but: 372 of 400 runs, 61%; frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005e35f0	FUN_005d7ed0	equiv	registers and order
+005e3c60	FUN_005d85a0	equiv	registers and order; agrees, but
+005e3f60	FUN_005d88a0	equiv	registers and order; agrees, but
+005e43f0	FUN_005d8ba0	equiv	registers and order; agrees, but
+005e4680	FUN_005d8e20	match
+005e4690	FUN_005d8e30	match
+005e46b0	FUN_005d8e50	equiv	registers and order; agrees: 154 of 154 runs, 100%
+005e4720	FUN_005d8ec0	equiv	registers and order; agrees: 177 of 177 runs, 100%
+005e4770	FUN_005d8f10	equiv	registers and order; agrees: 161 of 161 runs, 100%
+005e47c0	FUN_005d8f60	match
+005e47f0	FUN_005d8f90	match
+005e4810	FUN_005d8fb0	match
+005e4830	FUN_005d8fd0	equiv	registers and order; agrees: 157 of 161 runs, 100%
+005e48f0	FUN_005d9090	equiv	registers and order; agrees: 755 of 773 runs, 97%; frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005e4cd0	FUN_005d94d0	equiv	registers and order; agrees, but: 170 of 177 runs, 100%; frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
+005e51a0	FUN_005d9990	equiv	registers and order; agrees: 1441 of 1528 runs, 93%
+005e55b0	FUN_005d9c30	match
+005e5620	FUN_005d9ca0	match
+005e5630	FUN_005d9cb0	match
 005f7870	FUN_005ec650	match
 005f78b0	FUN_005ec690	match
 005f7900	Class_0073ae20::FUN_005ec6e0	match
@@ -7276,6 +7345,7 @@
 0068be90	Class_0073cc7c::FUN_00677580	match
 0068bf00	Type_006775f0::FUN_005fff60	equiv	other registers and order; agrees, 100%; agrees: 212 runs, 100%
 0068bf10	Type_00677620::FUN_00677620	match
+0068ca80	Type_006790b0::FUN_006790b0	match
 0068cd20	FUN_006793b0	match
 0068cdb0	FUN_00679440	match
 0068cde0	LS_0068cde0	match
@@ -7320,6 +7390,7 @@
 006b86d0	LSClass_0075aa28::FUN_006a1260	equiv	agrees: 232 runs, 100%
 006b8740	FUN_006a12d0	match
 006b87b0	FUN_006a1340	match
+006b8840	LS_006b8840	match
 006b88b0	FUN_006a13d0	match
 006b8920	FUN_006a1440	match
 006b8930	FUN_006a1450	match
@@ -7328,6 +7399,7 @@
 006b8a80	FUN_006a15a0	match
 006b8ab0	FUN_006a15d0	match
 006b8bc0	FUN_006a16e0	match
+006b8be0	FUN_006a1700	match
 006b9090	Class_0073cd9c::FUN_006a1bf0	match
 006baf30	Class_0073cd9c::FUN_006a3b80	equiv	registers and order; agrees: 855 runs, 93%
 006bd1e0	Class_0073cd9c::FUN_006a5eb0	equiv	the same work in other instructions (only there: none; ...; agrees: 339 runs, 100%
@@ -7354,6 +7426,7 @@
 006d57d0	FUN_006be830	equiv	the same work in other instructions (only there: cmp 0x0;cmp; agrees: 905 of 1048 runs, 100%
 006d64e0	FUN_006bf560	equiv	the same work in other instructions (only there: none; ...; agrees: 792 runs, 92%
 006d7140	FUN_006c0250	equiv	agrees: 826 runs, 96%
+006d7470	LS_006d7470	equiv	registers and order; agrees, but: 241 of 245 runs, 100%
 006db740	FUN_006c4a80	match
 006dc4e0	Class_00730f90::FUN_006c58d0	equiv	registers and order; agrees: 300 runs, 100%
 006dc570	Class_0073cd9c::FUN_006c5970	equiv	registers and order; agrees: 285 runs, 100%
@@ -7692,5 +7765,6 @@
 00718720	FUN_00700530	match
 00718780	FUN_00700590	match
 007187b0	Type_005f4bf0::FUN_007005c0	equiv	an order of two pushes; agrees: 909 runs, 93%
+00718a60	Type_00700870::FUN_00700870	equiv	registers and order; frames-check: 140 frames of nine scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects, bars, site
 00718e40	LS_00718e40	equiv	other registers; agrees: 851 runs, 95%
 00719060	LSType_00719060::LS_00719060	equiv	agrees: 212 of 212 runs, 100%

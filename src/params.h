@@ -5,6 +5,9 @@
 
 #include <windows.h>
 #include <string.h>
+#ifdef PORT
+#include "address.h"
+#endif
 #include "string.h"
 #include "collection.h"
 #include "index.h"
@@ -16,8 +19,15 @@ class Class_0073d078;
 // byte offset into the values, as the schema gives them: 4 bytes a value.
 union Type_00550230 {
     unsigned word;
+#ifdef PORT
+    ADDRESS_FIELD(const char) text;     // src/address.h
+#else
     const char *text;
+#endif
 };
+#ifdef PORT
+static_assert(sizeof(Type_00550230) == 4, "a value is a word");
+#endif
 
 // An entry (0x1c bytes; reader 0x550230): a name, words, and values
 class __declspec(novtable) Class_00738318 {

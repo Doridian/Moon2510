@@ -97,6 +97,12 @@ __forceinline void Type_005fb9b0::copy(const Type_005fb9b0 &other)
     field_c8 = other.field_c8;
 }
 
+Type_005fb9b0 &Type_005fb9b0::FUN_005d6b70(const Type_005fb9b0 &other)
+{
+    copy(other);
+    return *this;
+}
+
 static __forceinline float absolute(float value)
 {
     return value < 0 ? -value : value;

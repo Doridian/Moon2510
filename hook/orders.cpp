@@ -121,6 +121,20 @@ DWORD orders_hash()
     return g_answers;
 }
 
+// One of the harness's own that make something to draw, with its units found
+static bool given_to_scene(const OrderRecord *r)
+{
+    const UnitRef *refs = (const UnitRef *)(r + 1);
+    GridObject *objects[UNITS];
+    int count = 0;
+    for (WORD k = 0; k < r->units && count < UNITS; k++) {
+        GridObject *unit = refs[k].cell != PLAYER_CELL ? grid_at(refs[k].cell, refs[k].rank) : NULL;
+        if (unit && is_unit(unit))
+            objects[count++] = unit;
+    }
+    return scene_order(r->type, r->params, objects, count);
+}
+
 // An order for a player, carried out by its part at once (PLAYER_CELL), or
 // one of the harness's own
 static void give_player(WORD type, const BYTE *params, WORD number, GridObject *target)
@@ -190,7 +204,7 @@ bool orders_before_tick()
             g_inAt = end;
             load_game();
             return false;
-        } else if (r->tick == DAT_00767a50 && !scene_order(r->type, r->params)) {
+        } else if (r->tick == DAT_00767a50 && !given_to_scene(r)) {
             const UnitRef *refs = (const UnitRef *)(r + 1);
             GridObject *target = target_of(*r);
             for (WORD k = 0; k < r->units; k++) {

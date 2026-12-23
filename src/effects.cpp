@@ -2,6 +2,7 @@
 // (src/effects.h): the puffs behind an object, what goes off as something
 // comes near, the change of a weapon.
 #include <windows.h>
+#include "address.h"
 #include "effects.h"
 #include "building.h"
 #include "lists.h"
@@ -206,7 +207,7 @@ int Class_007367d0::FUN_00545070(unsigned entry)
     field_80 = 0;
     field_6c = 2;
     for (int i = 0; i < 3; i++)
-        set_mesh(field_a0[i], FUN_005ef7a0((const char *)field_10[0x54 / 4 + i]));
+        set_mesh(field_a0[i], FUN_005ef7a0(WORD_ADDRESS(const char *, field_10[0x54 / 4 + i])));
     return 1;
 }
 
@@ -230,7 +231,7 @@ static __forceinline void read_puff(Class_0073d078 *stream, Class_007367d0 *owne
     read_value(stream, puff->field_e);
     int more;
     read_value(stream, more);
-    puff->field_10 = (Type_00545c30 *)more;
+    puff->field_10 = (Type_00545c30 *)(size_t)more;
 }
 
 int Class_007367d0::FUN_00545160(Class_0073d078 *stream)
@@ -238,10 +239,10 @@ int Class_007367d0::FUN_00545160(Class_0073d078 *stream)
     if (!FUN_0045c350(stream))
         return 0;
     for (int i = 0; i < 3; i++)
-        set_mesh(field_a0[i], FUN_005ef7a0((const char *)field_10[0x54 / 4 + i]));
+        set_mesh(field_a0[i], FUN_005ef7a0(WORD_ADDRESS(const char *, field_10[0x54 / 4 + i])));
     int more;
     read_value(stream, more);
-    field_70 = (Type_00545c30 *)more;
+    field_70 = (Type_00545c30 *)(size_t)more;
     if (more) {
         Type_00545c30 *first = new_puff();
         field_70 = first;
@@ -276,7 +277,7 @@ int Class_007367d0::FUN_005454d0(Class_0073d078 *stream)
 {
     if (!FUN_0045c3a0(stream))
         return 0;
-    write_value(stream, (int)field_70);
+    write_value(stream, SAVED_LINK(field_70));
     for (Type_00545c30 *puff = field_70; puff; puff = puff->field_10) {
         write_value(stream, puff->field_0.field_0);
         write_value(stream, puff->field_0.field_2);
@@ -285,7 +286,7 @@ int Class_007367d0::FUN_005454d0(Class_0073d078 *stream)
         write_value(stream, puff->field_7);
         write_value(stream, puff->field_c);
         write_value(stream, puff->field_e);
-        write_value(stream, (int)puff->field_10);
+        write_value(stream, SAVED_LINK(puff->field_10));
     }
     write_value(stream, field_74);
     write_value(stream, field_78);
