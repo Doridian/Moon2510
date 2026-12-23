@@ -48,12 +48,61 @@ void FUN_005e4490() {}                          // Glide's found
 
 // --- the network -----------------------------------------------------------------------
 // DirectPlay's side isn't ported (docs/ROADMAP.md, "Multiplayer"): the object
-// WinMain keeps for it does nothing, and there's no session to end
+// WinMain keeps for it has no DirectPlay, and there's no session to end. It
+// does set what the turns go by, which a game of one has too
+
+extern "C" {
+extern __int64 DAT_00a3e770;            // these are src/turns.h's and src/turns.cpp's
+extern __int64 DAT_00a3e768;
+extern int DAT_00a3e9d4;
+extern int DAT_00a3e9c0;
+extern int DAT_00a3e75c;
+extern int DAT_00a3e844;
+extern int DAT_00a3e848;
+extern int DAT_00a3e9d0;
+extern __int64 DAT_00a3e9c8;
+extern unsigned __int64 DAT_00a3e778;
+extern __int64 DAT_00a3e760;
+extern int DAT_00a3e758;
+extern int DAT_00a3e7d8;
+extern int DAT_00a3e7cc;
+extern unsigned __int64 DAT_00a3e818;
+extern unsigned __int64 DAT_00a3e810;
+extern unsigned __int64 DAT_00a3e808;
+extern DWORD DAT_00a3ea10;
+extern DWORD DAT_00a3ea14;
+extern WORD DAT_00a3ea1c;
+extern int DAT_00a3e840;
+}
 
 struct Type_0067d410 {
     Type_0067d410 *FUN_0067d410();
     void FUN_0067d630();
 };
-Type_0067d410 *Type_0067d410::FUN_0067d410() { return this; }
+Type_0067d410 *Type_0067d410::FUN_0067d410()
+{
+    DAT_00a3e770 = 2000000;             // times are in tenths of microseconds
+    DAT_00a3e768 = 2000000;
+    DAT_00a3e9d4 = 5;
+    DAT_00a3e9c0 = 5;
+    DAT_00a3e75c = 5;
+    DAT_00a3e844 = 5;
+    DAT_00a3e848 = 0;
+    DAT_00a3e9d0 = 40;
+    DAT_00a3e9c8 = 20000000;
+    DAT_00a3e778 = 100000000;
+    DAT_00a3e760 = 1000000;
+    DAT_00a3e758 = 2;
+    DAT_00a3e7d8 = 10;
+    DAT_00a3e7cc = 6000;
+    DAT_00a3e818 = 450000000;
+    DAT_00a3e810 = 1800000000;
+    DAT_00a3e808 = 900000000;
+    DAT_00a3ea10 = 0;
+    DAT_00a3ea14 = 0;
+    DAT_00a3ea1c = 0;
+    DAT_00a3e840 = 0x7fffffff;
+    return this;
+}
 void Type_0067d410::FUN_0067d630() {}
 extern "C" int FUN_00695d70() { return 0; }
