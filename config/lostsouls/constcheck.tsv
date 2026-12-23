@@ -44,6 +44,7 @@
 004a9f20	bits:+158&f0000	read: an end or an inline test that the original has twice, ours once
 004ad940	bits:+158&f0000	read: an end or an inline test that the original has twice, ours once
 004adf70	told:+98=3	read: kind != 3, once more there; the same source
+004b21e0	told:+158<800000	read: the top four bits against 8, by the byte +0x15a there
 004ba560	bits:+18&1	equivcheck agrees, every block run
 004bae60	told:?=524150	equivcheck agrees, every block run
 004d6aa0	told:0077ade0<6	equivcheck agrees, every block run
@@ -98,6 +99,7 @@
 00658680	global:007463d4	equivcheck agrees, every block run
 006619c0	bits:00771050&80	equivcheck agrees, every block run
 00664740	bits:00771050&40	read: an end or an inline test that the original has twice, ours once
+00669850	told:00771050=8f00	read: the second byte against 0x8f there, masked here
 0066ee90	bits:+44&40000000	equivcheck agrees, every block run
 0066ee90	bits:+44&fff0000	equivcheck agrees, every block run
 0066f130	bits:+44&fff0000	equivcheck agrees, every block run
@@ -105,6 +107,7 @@
 0067d3a0	told:?=63	read: a switch's 'c'
 0067d3a0	told:?=6c	read: a switch's 'l'
 006874d0	field:+30	equivcheck agrees, every block run
+0068b970	told:?=4b5057	read: the same comparison, of the record on the stack
 006a39d0	global:00989680	read: only 10,000,000, a number that looks like an address
 006af190	bits:?&600	read: 0x600 or 0x601, put together there, chosen here
 006b30e0	told:+18=ff	read: the machine's number against 0xff is there, of a value kept in a register
@@ -114,7 +117,9 @@
 006e52c0	field:+124	equivcheck agrees, every block run
 006e52c0	field:+138	equivcheck agrees, every block run
 006e6a20	told:?=4f4345	read by mvui: whole, beside the original
+00705b30	told:?=4e414c	read: the same comparison, of a word on the stack
 00707160	global:007463d4	equivcheck agrees, every block run
 0070aa70	global:00a89dbc	the clock's rate exactly, by another way (hooks.tsv)
 0070aa70	told:?=7fffffff	the clock's rate exactly, by another way (hooks.tsv)
+00718a60	global:00776274	read: the end less 0xd0 there, the same start
 00719060	global:00a8d148	equivcheck agrees, every block run

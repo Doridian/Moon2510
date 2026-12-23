@@ -3,7 +3,7 @@
 # (tools/hooktable.py read).
 # Columns: name	code	why
 Class_00733ce4::FUN_004d7370	e27f773ac7755971	read, every block the same; one run in 394 returns into a made-up address
-Class_00733ce4::FUN_004da780	1b1ed1ccc2803808	shown by other runs, one kind of building at a time (mvunit): 826 of 866 blocks. The differences: the empty text counted once more by the original where it takes its own place, which nothing but its count shows; writes past made-up lengths; a made-up pointer both read
+Class_00733ce4::FUN_004da780	3857d79a84498e47	shown by other runs, one kind of building at a time (mvunit): 826 of 866 blocks; read by loose. Where the empty text takes its own place the original counts its holders one too high, which nothing but the count shows; the others are the check's made-up lengths and pointers
 Class_00734658::FUN_004ff840	9231f65745223d5a	every block the same; ours calls the growing of an array that the original has inline, and the stand-in gives no memory
 Class_00734658::FUN_00504010	7eba95d35350cd60	every block the same; the check has 493b40 write below the record it's given, over the saved registers of both, where it writes nothing
 Class_00734a04::FUN_00511940	9d593a06c7749207	every block the same; made-up counts and arrays of a window that isn't made: 4 of 121 runs end
