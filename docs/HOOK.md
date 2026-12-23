@@ -2434,12 +2434,17 @@ hasn't set when the index has the file already.
 
 `make queue-check` (`tools/queuecheck.py`) plays a network game's turns with
 two to four machines, each an emulator with the whole executable, by our
-functions and by the original's. The original's receiving thread and its
-sender run under the queue; DirectPlay's slots are answered by a network that
+functions and by the original's, the receiving thread and its sender too.
+DirectPlay's slots are answered by a network that
 loses, delays and reorders what needn't arrive, while orders are given and
 machines pause, stall, fall silent and leave. Every message, order carried
 out and event has to be the same, byte for byte, and the machines left have to
 carry out the same orders in the same sequence.
+
+`make hand-check` (`tools/handcheck.py`) runs single functions that
+equivcheck's made-up callees can't take far, with the game's own functions
+under them and Windows answered: the texts' coding, a line of chat, the
+start's check of the files, the crash's report.
 
 `make goal-check` does it for the `RegisterGoal_*` natives, 126 of one
 shape, whose strings equivcheck doesn't make up.

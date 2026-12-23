@@ -232,8 +232,6 @@ A connector of the port's fills in:
 | `FUN_00696a20` | a message to all the others |
 | `FUN_00696a70`, `FUN_006969b0` | the next message, from any player or from one |
 | `FUN_00696f40` | a player put out |
-| `FUN_00697020`, `FUN_006974e0` | a file sent, a file awaited |
-| `FUN_00697ce0`, `FUN_006972a0` | a transfer given up, or stopped |
 | `FUN_00696c90`, `FUN_00696ad0`, `FUN_00696ea0` | the session's description read, set, and that of one found |
 | `network_player_flags` | who is the host |
 | `DAT_00a3e9b4`, `DAT_00a3e9dc`, `DAT_00a3e9e0`, `DAT_00a3ea14` | held while they look; something changed; the host was heard of; the own player |
@@ -241,8 +239,11 @@ A connector of the port's fills in:
 `FUN_00685330`, `FUN_006954b0` and `FUN_00695d60` belong to the matchmaker,
 and can do nothing.
 
-In a game the queue and its thread need six things, which
-`tools/queuecheck.py` answers in Python and is the example to follow:
+The files sent beside the turns (`src/transfers.cpp`), the thread
+(`src/turnthread.cpp`) and the chat are ours, over `TurnTransport` in
+`src/turnlink.h`. With the queue they need nine things of the connection; the
+first six are answered in Python by `tools/queuecheck.py`, the example to
+follow:
 
 - a message sent to one or to all, surely or not;
 - the next message, with its sender;
@@ -251,7 +252,11 @@ In a game the queue and its thread need six things, which
 - a player's data (its number 0 to 15);
 - a player put out;
 - the news: a player came, is gone, or changed its data; this machine is the
-  host now; a line of chat; a message has been sent.
+  host now; a line of chat; a message has been sent;
+- a part of a file sent, surely, with a number for the message: the news that
+  it has gone has the next part sent;
+- such a message cancelled;
+- a line of chat sent to one or to all.
 
 Order isn't needed, nor is arrival except where it's said above. So UDP with a
 sure channel beside it serves: an unreliable and a reliable data channel of
