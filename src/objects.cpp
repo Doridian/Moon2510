@@ -111,7 +111,7 @@ int Class_0072f50c::FUN_0045e1b0(Class_00730aec *object, int a, int b)
     return 1;
 }
 
-void Class_0072f50c::FUN_0045e210(int a, int b)
+void Class_0072f50c::FUN_0045e210(Class_00730aec *part, int b)
 {
     FUN_005463a0_s29(-1);
 }

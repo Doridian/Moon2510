@@ -7,6 +7,7 @@
 #include <string.h>
 #include <wchar.h>
 #include "serial.h"
+#include "port.h"
 
 // --- buffers ----------------------------------------------------------------
 
@@ -172,7 +173,7 @@ enum {
 // from the format, then the text printed into a buffer of that size
 void Type_006fe590::FUN_006fe6e0(const char *format, va_list arguments)
 {
-    va_list first = arguments;
+    COPY_ARGUMENTS(first, arguments);
     int longest = 0;
     for (const char *c = format; *c; c++) {
         if (*c != '%' || *++c == '%') {
@@ -240,22 +241,17 @@ void Type_006fe590::FUN_006fe6e0(const char *format, va_list arguments)
             item = 2;
             va_arg(arguments, int);
             break;
-        case 's': {
+        // The original measures the wide ones as bytes too, so to their first
+        // zero byte
+        case 's':
+        case 'S':
+        case 's' | FORMAT_LONG:
+        case 'S' | FORMAT_LONG: {
             const char *text = va_arg(arguments, const char *);
             if (!text) {
                 item = 6;               // "(null)"
             } else {
-                item = lstrlenA(text);
-                item = max(1, item);
-            }
-            break;
-        }
-        case 'S': {
-            const wchar_t *text = va_arg(arguments, const wchar_t *);
-            if (!text) {
-                item = 6;
-            } else {
-                item = wcslen(text);
+                item = strlen(text);
                 item = max(1, item);
             }
             break;
@@ -267,17 +263,6 @@ void Type_006fe590::FUN_006fe6e0(const char *format, va_list arguments)
                 item = 6;
             } else {
                 item = lstrlenA(text);
-                item = max(1, item);
-            }
-            break;
-        }
-        case 's' | FORMAT_LONG:
-        case 'S' | FORMAT_LONG: {
-            const wchar_t *text = va_arg(arguments, const wchar_t *);
-            if (!text) {
-                item = 6;
-            } else {
-                item = wcslen(text);
                 item = max(1, item);
             }
             break;

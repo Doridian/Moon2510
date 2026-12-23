@@ -262,7 +262,7 @@ static __forceinline Class_00730aec *make_for(unsigned id, Class_00733b90 *part)
 
 // The entry its value 13 names (a wreck, what's left of a building) made in
 // its place, with the damage it went by; not if bit 27 of +4 is set
-int Class_00730aec::FUN_00477b80(int amount, int kinds)
+Class_00730aec *Class_00730aec::FUN_00477b80(int amount, int kinds)
 {
     if (field_10[0x34 / 4] == 0xffffffff || field_4 & 0x8000000)
         return 0;
@@ -272,7 +272,7 @@ int Class_00730aec::FUN_00477b80(int amount, int kinds)
     if (!field_30) {
         position.copy(field_24);
     } else {
-        Type_004127b0 on(0, 0, 0);
+        Type_004127b0 on;
         field_30->FUN_004775d0(&position);
         field_30->FUN_005e4480_s31(this, &on);
         position.FUN_00418d30(&on);
@@ -294,7 +294,7 @@ int Class_00730aec::FUN_00477b80(int amount, int kinds)
         made->FUN_00477700(&position, angles, 1);
     }
     release(made);
-    return (int)made;
+    return made;
 }
 
 // --- a record's kind -------------------------------------------------------
@@ -762,7 +762,7 @@ extern "C" Class_0073d150 *__stdcall FUN_00474d90(const Class_00732cc0 *record,
         }
         if (!script)
             FAILED
-        made->FUN_00547ac0_s9((int)script);
+        made->FUN_00547ac0_s9(script);
         if (record->field_4c.field_0->field_8)
             ((Class_0073619c *)made)->field_118.ref(&record->field_4c);
         else if (record->field_4 == -1) {

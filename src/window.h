@@ -144,6 +144,16 @@ public:
         found.FUN_006cde90();
         return piece;
     }
+    __forceinline const RECT &found_piece_freed(WORD state, int index)  // let go by a call
+    {
+        Type_006cde90 found;
+        found.field_0 = 0;
+        field_10.find(state, found);
+        const RECT &piece = found.field_0->field_10[index];
+        if (found.field_0)
+            found.field_0->FUN_00462c20();
+        return piece;
+    }
     // What a state says of a kind
     __forceinline const int *values(WORD state, int kind)
     {
@@ -455,7 +465,8 @@ public:
     virtual Class_0073c8d0 *FUN_00667ca0(int x, int y);     // it or its child at a point, or 0
     virtual int LS_00671830(Class_0073c8bc *made, const Class_0073c8bc *of);     // its
                                         // frame's images made, or another's taken
-    virtual int LS_006745b0(int a, int b);      // its text's
+    virtual int LS_006745b0(Class_0073c8bc *made, const Class_0073c8bc *of);     // its
+                                        // text's
     virtual int LS_00404440();
     virtual int LS_004082b0();          // whether its text scrolls (field_34)
     virtual int FUN_00667c90(int x, int y, int keys);       // the mouse moved
@@ -513,6 +524,14 @@ public:
     class Class_0073c8ac *LS_0063be90(int line, int index);     // the character after this one, or 0
     int LS_0063bef0(Class_0073c8ac *character);     // scrolled up to it if it's below: whether it
                                         // still is
+    int FUN_006643a0(Class_0073c8bc *made, const Class_0073c8bc *of);   // the caret and what's
+                                        // selected (src/windowimages.cpp)
+    // One line of its text put into an image (src/textlayout.cpp)
+    int LS_00675800(Class_0073c8bc *image, const WCHAR *text, unsigned flags, int left, int *top,
+                    const RECT *place, struct Type_0065de70 **own, struct Type_0065de70 *first,
+                    DWORD first_color, int *numbers, DWORD *color, WORD *blinks, DWORD *shown,
+                    int *unused, class LSClass_0075a3dc *tabs, class LSClass_0075a3c8 *paragraph,
+                    int *moment, DWORD *delay, Sound **sound);
     void LS_0067a900();                 // its text scrolled so that its last line ends at its top,
     void LS_0067a980();                 // its first starts at its bottom
     void LS_0067db50(DWORD now, int from);  // or on, as long as it does
@@ -638,6 +657,8 @@ public:
     int LS_0066c280(class Class_0073b8b0 *list, int entry);     // a candidate chosen, if this is
                                         // their list
     int LS_0066cd50();                  // put beside the caret
+    int LS_0066ce30(int key, BYTE keys);    // a key pressed, told again if the method has no use
+                                        // for it: 0 if no method is open
 
     int field_4;                        // the references to it
     class Class_0073b8b0 *field_8;      // the candidates' list
@@ -649,6 +670,9 @@ public:
     BYTE field_20;
     BYTE unknown_21[3];
 };
+extern "C" int LSDAT_00a60054;          // an input method is open
+extern "C" LSClass_0075a268 *LSDAT_00a60058;    // the one that has the control with the focus
+__forceinline LSClass_0075a268 *open_method() { return LSDAT_00a60054 ? LSDAT_00a60058 : 0; }
 extern "C" LSClass_0075a268 *__stdcall LS_0066c0f0(class Class_0073b1bc *window);   // made for one
 extern "C" Class_0073c8d0 *__stdcall LS_0066c120(Class_0073c8d0 *control);  // the control with
                                         // the focus told: the one before
@@ -908,7 +932,6 @@ public:
     void FUN_0062b830(LSType_00715ff0 *out);      // its text, copied
     void LS_00638340(Type_006fe590 *out);       // copied in bytes, and set from them: it takes
     void LS_006383f0(Type_006fe590 text);       // the string
-    unsigned FUN_0062b8e0(unsigned style);      // its bits for a style a dialog's resource has
     int FUN_0062b320();                 // its id
     void FUN_0062b4b0(Class_0073c668 *tip);     // its tip set, or none
     Class_0073badc *FUN_0062b030(unsigned flags);   // slot 0: the deleting destructor

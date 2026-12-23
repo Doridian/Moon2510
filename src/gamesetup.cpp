@@ -149,6 +149,11 @@ static __forceinline void destruct_header(Type_00568f70 &header)
     header.field_0.field_0.field_0 = 0;
 }
 
+void Type_0064db00::FUN_00645650()
+{
+    destruct_header(field_0);
+}
+
 void *Type_0064db00::FUN_0064db00(unsigned flags)
 {
     destruct_header(field_0);
@@ -183,17 +188,6 @@ __forceinline void Class_0073c724::destruct_entries()
         for (unsigned i = 0; i < field_8; i++)
             for (Entry *entry = field_4[i]; entry; entry = entry->field_0)
                 destruct_header(entry->field_18.field_0);
-}
-
-__forceinline void Class_0073c724::remove_all()
-{
-    if (field_4)
-        FUN_0071e2bc(field_4);
-    field_4 = 0;
-    field_c = 0;
-    field_10 = 0;
-    field_14->FUN_006ffe50();
-    field_14 = 0;
 }
 
 void Class_0073c724::FUN_0064c320()
@@ -631,7 +625,7 @@ void Type_00644e90::FUN_0064bb60(unsigned resource)
             file.FUN_006f4370(line, sizeof line, 4, 0);
             trim(line);
         } while (!line[0] && file.field_4 & (MODE_READ | MODE_WRITE) && !file.field_8);
-        unsigned long data1;
+        DWORD data1;
         int data2, data3;
         int bytes[8];
         if (sscanf(line, DAT_00752024, &data1, &data2, &data3, &bytes[0], &bytes[1], &bytes[2],
@@ -648,4 +642,32 @@ void Type_00644e90::FUN_0064bb60(unsigned resource)
         field_110.field_4[index] = id;
     }
     file.FUN_006f5910();
+}
+
+void Class_00730a00::FUN_0064c030()
+{
+    destruct();
+}
+
+void LSClass_0074faa4::LS_0065cab0()
+{
+    destruct();
+}
+
+Type_0064cee0 *Type_0064cee0::LS_00652030(const Type_0064cee0 &other)
+{
+    field_0 = other.field_0;
+    field_50.field_0 = 0;
+    field_50.copy(&other.field_50);
+    return this;
+}
+
+Class_007309d0 *Class_007309d0::FUN_006431b0()
+{
+    field_4 = 0;
+    field_10 = 0;
+    field_c = 0;
+    field_8 = 0;
+    set_vftable(this, &vftable);
+    return this;
 }

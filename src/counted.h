@@ -148,8 +148,8 @@ inline Type_00537590 *holder(Class_0073d150 *&slot)
 class Class_0073d16c {
 public:
     virtual unsigned FUN_00404110();    // the kind
-    virtual int FUN_00404120(int a);    // read: 1
-    virtual int FUN_00404120_s2(int a); // written: 1
+    virtual int FUN_00404120(Class_0073d078 *stream);    // read: 1
+    virtual int FUN_00404120_s2(Class_0073d078 *stream); // written: 1
     virtual Class_0073d16c *FUN_006ef080(unsigned flags);  // the deleting destructor
 
     static const Vftable vftable;

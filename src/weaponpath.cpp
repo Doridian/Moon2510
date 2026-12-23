@@ -192,7 +192,7 @@ int Class_0072d8d4::FUN_00453fc0(const Type_004127b0 *from, int angle, Class_007
     int x = middle.field_0 << 8;
     int y = middle.field_2 << 8;
     int curve_z = middle.field_4 << 8;
-    int z = curve_z - field_66;     // a 256th of what it's raised by, as the original has it
+    int z = curve_z - (short)field_66;     // a 256th of what it's raised by, as the original has it
     int length = between(from, to);
     int way_x, way_y, way_z;
     if (length > 0) {

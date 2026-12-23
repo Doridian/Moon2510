@@ -42,14 +42,6 @@ LSType_00715ff0 *LSType_00715ff0::LS_00640fe0(const WCHAR *text)
     return this;
 }
 
-// The words a dialog's template is read into, given back at the end
-extern "C" Class_00731084 LSDAT_00a5db34;
-
-extern "C" void LS_00633400()
-{
-    array_destruct(&LSDAT_00a5db34);
-}
-
 Class_0073c8d0 *Class_0073c26c::LS_0063fc30()
 {
     return field_88;

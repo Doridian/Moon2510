@@ -73,7 +73,8 @@ int Type_005f4bf0::FUN_007005c0(Class_0072b690 *names)
             length = longest + 1;
             if (!RegEnumKeyExA(field_4, count, name.FUN_006fe460(longest, 0), &length, 0, 0, 0, 0)) {
                 name.FUN_006fe4a0(length);
-                for (int i = names->field_8 - 1; i >= 0; i--)
+                int i;
+                for (i = names->field_8 - 1; i >= 0; i--)
                     if (!_stricmp(names->field_4[i].field_0->field_c, name.field_0->field_c))
                         break;
                 if (i < 0)

@@ -21,6 +21,7 @@ extern "C" int __stdcall FUN_005d6d60(Class_0073ae94 *mesh, float a, float b, fl
 extern "C" void __stdcall FUN_005d6f30(const RECT *place);
 
 extern "C" int DAT_00751230;
+extern "C" int DAT_009dc90c;           // the current view, below 0 for the interface's
 extern "C" float DAT_009dd0dc[2];       // what's added to a left and a top, and to a right and a
 extern "C" float DAT_009dd0e4[2];       // bottom, by the filter (src/looks.cpp)
 extern "C" unsigned DAT_00767a50;       // the game's tick
@@ -199,9 +200,9 @@ LSClass_007595ac *LSClass_007595ac::LS_0063c580(unsigned flags)
     return this;
 }
 
-int Class_0073be04::LS_0064a7b0() const
+Class_0073be04::Entry *Class_0073be04::LS_0064a7b0() const
 {
-    return field_c == 0 ? 0 : -1;
+    return field_c == 0 ? 0 : (Entry *)-1;
 }
 
 void Class_0073be04::LS_0064a7c0(Entry *&position, unsigned &number, LSType_0063c3c0 &mesh) const
@@ -504,7 +505,7 @@ void Class_0073bd58::FUN_0062e5b0(int how)
                              (field_64 & 0x100000 ? LS_0063bc00() : 1) * field_c0[2],
                              field_ac[1], field_ac[2], field_cc);
             }
-            Class_0073be04::Entry *position = (Class_0073be04::Entry *)field_d4.LS_0064a7b0();
+            Class_0073be04::Entry *position = field_d4.LS_0064a7b0();
             while (position) {
                 unsigned number;
                 field_d4.LS_0064a7c0(position, number, more);
@@ -520,6 +521,13 @@ void Class_0073bd58::FUN_0062e5b0(int how)
             LS_0063be50(0);
         }
     } __except (1) {
+        // a view that was begun is ended
+        if (DAT_009dc90c < 0) {
+            RECT whole = FUN_006676d0();
+            FUN_005d6f30(&whole);
+            if (field_64 & 0x200000)
+                DAT_009dd114(1);
+        }
     }
     if (more.field_0)
         more.field_0->less();

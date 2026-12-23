@@ -9,6 +9,7 @@
 #include "game.h"
 #include "scripterror.h"
 #include "names.h"
+#include "port.h"
 
 extern "C" void __stdcall FUN_0044a5c0(Class_00730aec *unit)
 {
@@ -1508,7 +1509,7 @@ extern "C" void __stdcall ChangePlayer(Class_0072b6fc *unit, Class_00733b90 *pla
             unit->ChangePlayer(player, 1);
         return;
     }
-    ReportScriptError_X(DAT_00749d3c, unit, (unsigned)player);
+    ReportScriptError_X(DAT_00749d3c, unit, SHOWN_ADDRESS(player));
 }
 
 // Slot 76 with its argument and what slot 39 returns
@@ -1728,14 +1729,14 @@ extern "C" int __stdcall FUN_0044af20(Class_00730aec *unit, int a, int b, int c,
 }
 
 // Slot 74 of what slot 39 gives
-extern "C" int __stdcall FUN_004b7450(Class_00730aec *unit)
+extern "C" Class_0072b6fc *__stdcall FUN_004b7450(Class_00730aec *unit)
 {
     if (unit)
         return unit->FUN_005463a0_s74(unit->FUN_0049bd90());
     return 0;
 }
 
-extern "C" int __stdcall FUN_004b7330(Class_00730aec *unit, int a, int b, int c, int d)
+extern "C" Class_0072b6fc *__stdcall FUN_004b7330(Class_00730aec *unit, int a, int b, int c, int d)
 {
     if (unit)
         return unit->FUN_0049bd80_s67(a, b, c, d, unit->FUN_0049bd90());
@@ -1777,7 +1778,7 @@ extern "C" void __stdcall FUN_004c6020(Class_00733594 *unit, int index, int a, i
 }
 
 // Slot 67 of a unit in the list, with what slot 39 of the first gives
-extern "C" int __stdcall FUN_004c4ed0(Class_00733594 *unit, int index, int a, int b, int c, int d)
+extern "C" Class_0072b6fc *__stdcall FUN_004c4ed0(Class_00733594 *unit, int index, int a, int b, int c, int d)
 {
     if (unit && index < unit->field_114.field_8 && index >= 0) {
         Type_004c25a0 *list = unit->field_114.field_4;
@@ -2086,7 +2087,7 @@ extern "C" int __stdcall FUN_004c4970(Class_00733594 *unit)
 }
 
 // Slot 75 of the unit, with slot 39's answer
-extern "C" int __stdcall FUN_004b7480(Class_00730aec *unit, int a)
+extern "C" Class_0072b6fc *__stdcall FUN_004b7480(Class_00730aec *unit, int a)
 {
     if (unit)
         return unit->FUN_00630160_s75(a, unit->FUN_0049bd90());
@@ -2123,7 +2124,7 @@ extern "C" void __stdcall Repaint(Class_0073d150 *object, Class_00733b90 *player
         static_cast<Class_0072b6fc *>(object)->FUN_0040deb0(player->field_1c);
         return;
     }
-    ReportScriptError_X(DAT_00749d4c, object, (unsigned)player);
+    ReportScriptError_X(DAT_00749d4c, object, SHOWN_ADDRESS(player));
 }
 
 // Natives the game leaves empty: 0 for anything (also slots of the units')
@@ -2147,7 +2148,7 @@ extern "C" void __stdcall FUN_004c4100(Class_00733594 *unit, Class_0073d150 *obj
 
 // Slots 74, 75 and 68 of a unit in the list, given slot 39 of the list's
 // first unit; 0 (or nothing) if there's none at the index
-extern "C" int __stdcall FUN_004c50c0(Class_00733594 *unit, int index)
+extern "C" Class_0072b6fc *__stdcall FUN_004c50c0(Class_00733594 *unit, int index)
 {
     if (unit && index < unit->field_114.field_8 && index >= 0)
     {
@@ -2159,7 +2160,7 @@ extern "C" int __stdcall FUN_004c50c0(Class_00733594 *unit, int index)
     return 0;
 }
 
-extern "C" int __stdcall FUN_004c5110(Class_00733594 *unit, int index, int a)
+extern "C" Class_0072b6fc *__stdcall FUN_004c5110(Class_00733594 *unit, int index, int a)
 {
     if (unit && index < unit->field_114.field_8 && index >= 0)
     {
@@ -2373,13 +2374,13 @@ extern "C" int __stdcall LS_00538090(Class_00730aec *unit)
     return 0;
 }
 
-extern "C" void __stdcall LS_005380c0(Class_00730aec *unit, int a)
+extern "C" void __stdcall LS_005380c0(Class_00730aec *unit, const char *key)
 {
     if (unit)
-        unit->LS_006ccd70_s101(a);
+        unit->LS_006ccd70_s101(key);
 }
 
-extern "C" int __stdcall LS_00538120(Class_00730aec *unit)
+extern "C" const WCHAR *__stdcall LS_00538120(Class_00730aec *unit)
 {
     if (unit)
         return unit->LS_00557310_s102();
