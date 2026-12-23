@@ -57,7 +57,7 @@ static __forceinline void close_behind(Class_00734f14 *dialog)
 template <class Text>
 static __forceinline void construct(Text &text)
 {
-    *(Text::Buffer *volatile *)&text.field_0 = 0;
+    *(typename Text::Buffer *volatile *)&text.field_0 = 0;
     text.init();
 }
 

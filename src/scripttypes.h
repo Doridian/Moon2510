@@ -185,6 +185,17 @@ public:
     static const Vftable vftable;
 };
 
+// The types of what a function takes, up to a 0: arguments of the
+// constructors', found on the stack. The port gives them as an array, the
+// 0 a pointer too.
+#ifdef PORT
+#define TYPES Class_0073cf38 **types
+inline Class_0073cf38 *type_or_end(Class_0073cf38 *type) { return type; }
+inline Class_0073cf38 *type_or_end(int) { return 0; }
+#else
+#define TYPES ...
+#endif
+
 // A function a script's text can name: a state function, or (0x75a964) an
 // event, 0x3c bytes. The base of the natives
 class __declspec(novtable) Class_0073cecc : public Class_0073d168 {
@@ -193,8 +204,22 @@ public:
 
     // The constructors, whose own argument is on the stack for the types at
     // their end: what it gives and takes, then 0
-    Class_0073cecc *__cdecl FUN_006cdba0(const char *name, Class_0073cf38 *result, ...);
-    Class_0073cecc *__cdecl FUN_006d1010(const char *name, Class_0073cf38 *result, ...);
+    Class_0073cecc *__cdecl FUN_006cdba0(const char *name, Class_0073cf38 *result, TYPES);
+    Class_0073cecc *__cdecl FUN_006d1010(const char *name, Class_0073cf38 *result, TYPES);
+#ifdef PORT
+    template <class... Types>
+    Class_0073cecc *FUN_006cdba0(const char *name, Class_0073cf38 *result, Types... types)
+    {
+        Class_0073cf38 *list[] = {type_or_end(types)...};
+        return FUN_006cdba0(name, result, list);
+    }
+    template <class... Types>
+    Class_0073cecc *FUN_006d1010(const char *name, Class_0073cf38 *result, Types... types)
+    {
+        Class_0073cf38 *list[] = {type_or_end(types)...};
+        return FUN_006d1010(name, result, list);
+    }
+#endif
     Class_0073cecc *LS_006e4490(unsigned flags);      // the deleting destructor
 
     __forceinline void construct();
@@ -221,7 +246,16 @@ public:
 
     // flag: 0 when the function takes the script's owner before its arguments
     Class_0073cf5c *__cdecl FUN_006d13b0(const void *native, int flag, const char *name,
-                                         Class_0073cf38 *result, ...);
+                                         Class_0073cf38 *result, TYPES);
+#ifdef PORT
+    template <class Result, class... Arguments, class... Types>
+    Class_0073cf5c *FUN_006d13b0(Result (*native)(Arguments...), int flag, const char *name,
+                                 Class_0073cf38 *result, Types... types)
+    {
+        Class_0073cf38 *list[] = {type_or_end(types)...};
+        return FUN_006d13b0((const void *)native, flag, name, result, list);
+    }
+#endif
     Class_0073cf5c *FUN_006d1640(unsigned flags);       // the deleting destructor
     void FUN_006d1710();                                // the destructor
     Class_0073cf5c *LS_007051d0();                      // field_30 set

@@ -30,7 +30,8 @@ extern "C" int __stdcall FUN_00562790(WORD *corners)
     int found = -1;
     int kinds = all & 0xfff;
     kinds |= kinds << 12;
-    for (int i = 0; i < 4; i++) {
+    int i;
+    for (i = 0; i < 4; i++) {
         int turned = kinds >> (i * 3) & 0xfff;
         if (turned < lowest) {
             found = i;
@@ -70,7 +71,8 @@ extern "C" int __stdcall FUN_00562620(const int *corners, int second, WORD *tile
     Class_0073a9b8 *found;
     if (!DAT_0078a070.lookup(key, found))
         return 0;
-    for (int i = 0; i < found->field_8; i++) {
+    int i;
+    for (i = 0; i < found->field_8; i++) {
         WORD tile = found->field_4[i];
         int mirror = tile >> 9 & 4;
         int turn = ((tile >> 9 & 3) - turned + 4) % 4;

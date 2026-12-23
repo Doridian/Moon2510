@@ -24,6 +24,7 @@
 #include "string.h"
 
 class Class_0072b6fc;
+class Class_0073619c;
 class Class_00732114;
 class Class_0072b6dc;
 class Class_0072c744;
@@ -44,7 +45,7 @@ public:
     virtual int FUN_004768f0(unsigned a);   // its parameter entry given: 0 if it has no mesh
     virtual int FUN_00547ac0(int a);
     virtual void FUN_004a7da0();
-    virtual int FUN_00547ac0_s9(int a);
+    virtual int FUN_00547ac0_s9(Class_0073ceec *script);
     virtual int FUN_00547ac0_s10(int a);
     virtual int FUN_00547ac0_s11(int a);
     virtual int FUN_004769d0();
@@ -75,7 +76,7 @@ public:
                                         // and put there by s34 (0x423670)
     virtual int FUN_00630160_s34(Class_00730aec *a, int b);
     virtual int FUN_005463a0_s35(int a);
-    virtual int FUN_00630160_s36(int a, int b);
+    virtual int FUN_00630160_s36(Class_00730aec *part, int place);
     virtual int LS_00557310_s37();
     virtual Class_00733b90 *FUN_00477690();  // its player's part: GetNumberOfUnits'
     virtual int FUN_004776b0(Class_00733b90 *part);     // its player's part set
@@ -110,10 +111,10 @@ public:
     virtual int FUN_004a7da0_s61();
     virtual void FUN_00477900(int a, int b);
     virtual void FUN_00477960();
-    virtual int FUN_00477b80(int a, int b);
+    virtual Class_00730aec *FUN_00477b80(int amount, int kinds);    // gone: what it leaves
     virtual int FUN_004786b0();        // its position's x and y
     virtual int FUN_004786c0();
-    virtual int FUN_0049bd80_s67(int a, int b, int c, int d, int e);
+    virtual Class_0072b6fc *FUN_0049bd80_s67(int a, int b, int c, int d, int e);
     virtual int LS_00479f80(int a, int b, int c, const Type_004127b0 *position, int d);    // a unit's
                                         // next slot calls it with its own position
     virtual int FUN_004786d0_s68(int a, int b, int c, int d);
@@ -122,8 +123,8 @@ public:
     virtual int FUN_0049bd90_s71();
     virtual Class_0073d150 *FUN_0049bd90_s72();
     virtual int FUN_004a7da0_s73();
-    virtual int FUN_005463a0_s74(int a);
-    virtual int FUN_00630160_s75(int a, int b);
+    virtual Class_0072b6fc *FUN_005463a0_s74(int a);
+    virtual Class_0072b6fc *FUN_00630160_s75(int a, int b);
     virtual Class_0073d150 *FUN_00630160_s76(int a, int b);  // 0x4b74b0's
     virtual Class_00730aec *LS_00479f90_s80(int a, int b);  // an object, or 0
     virtual int Wait(int a);            // so many ticks: Class_0073619c's action 1 (0x536690)
@@ -146,8 +147,8 @@ public:
     virtual int FUN_0049bd90_s94();
     virtual int DistanceTo(int a, int b);   // to a point (0x536e30)
     virtual int FUN_004a7da0_s96();
-    virtual int LS_006ccd70_s101(int a);
-    virtual int LS_00557310_s102();
+    virtual int LS_006ccd70_s101(const char *key);
+    virtual const WCHAR *LS_00557310_s102();
     virtual int MoveToPoint(int a, int b, int c);   // the vehicles' action 2 (0x4b5930)
     virtual int FUN_004c62b0_s98(int a, int b, int c);
     virtual int FUN_004c62b0_s99(int a, int b, int c);
@@ -531,7 +532,7 @@ public:
     virtual int FUN_00547ac0_s318(int a);
     virtual void FUN_00547570();        // taken off the ways between tiles
     virtual void FUN_00547a70();
-    virtual int FUN_00547ac0_s321(int a);
+    virtual int FUN_00547ac0_s321(Type_004127b0 *position);
     virtual int FUN_0054b720_s322(Class_0073d150 *object, const Type_004127b0 *position,
                                   int direction, int d, int e);     // 0x41df00's
     virtual int FUN_0049bd90_s323();
@@ -564,15 +565,15 @@ public:
 
 class Class_0072b6fc : public Class_007372b8 {
 public:
-    virtual int FUN_004c62b0_s327(int a, int b, int c);
-    virtual int FUN_005e4480_s328(int a, int b);
+    virtual int FUN_004c62b0_s327(Type_004127b0 *position, BYTE *facing, int down);
+    virtual int FUN_005e4480_s328(Class_0072b6fc *building, const Type_004127b0 *position);
     virtual int FUN_005e4480_s329(Class_0073d150 *a, int b);
     virtual void FUN_00410c40(Type_004127b0 *position, int *facing);  // 0x536e90's
     virtual int FUN_005e4480_s331(Type_004127b0 *position, int *b);
-    virtual int FUN_00547ac0_s332(int a);
-    virtual int FUN_00547ac0_s333(int a);
-    virtual int FUN_00547ac0_s334(int a);
-    virtual int FUN_005463a0_s335(int a);
+    virtual int FUN_00547ac0_s332(Class_0072b6fc *vehicle);
+    virtual int FUN_00547ac0_s333(Class_0072b6fc *vehicle);
+    virtual int FUN_00547ac0_s334(Class_0072b6fc *vehicle);
+    virtual int FUN_005463a0_s335(Class_0073619c *vehicle);
     virtual void FUN_004152c0(Type_004127b0 *position, BYTE *facing);
     virtual int FUN_0049bd90_s337();
     virtual int FUN_005463a0_s338(Class_0073d150 *weapon);
@@ -603,7 +604,7 @@ public:
     virtual int ChangePlayer(Class_00733b90 *player, int b);   // ChangePlayer's and GiveTo's (b 1)
     virtual int FUN_00547ac0_s361(Class_00731024 *commands);   // the commands it can be given added
     virtual int LS_00478fe0_s396(int a);
-    virtual int FUN_00630160_s362(int a, int b);
+    virtual int FUN_00630160_s362(int slot, LSType_00715ff0 *out);
 
     static const Vftable vftable;
 
@@ -656,7 +657,7 @@ public:
     WORD FUN_00410350();                // 59: the most
     void FUN_0040d6e0();                // 61
     void FUN_0040d750();                // 63
-    int FUN_0040d780(int a, int b);     // 64
+    Class_00730aec *FUN_0040d780(int a, int b);     // 64
     int FUN_0040d2f0();                 // 81: +0x98, or its player's colour
     void FUN_004157b0();                // 96: bit 8 of +4 set
     Class_0073d150 *FUN_0040de10();     // 135: +0xd0
@@ -742,8 +743,8 @@ public:
     Class_0073d150 *FUN_004141e0();
     void FUN_00414210();
     Class_0072b6dc *FUN_00413fa0();     // the array 74 to 78 find others in
-    int FUN_00414270(int a);            // 74 and 75: slot 67, with 1, 1, 15
-    int FUN_00414290(int a, int b);
+    Class_0072b6fc *FUN_00414270(int a);            // 74 and 75: slot 67, with 1, 1, 15
+    Class_0072b6fc *FUN_00414290(int a, int b);
     int FUN_00415240();
     int FUN_004154f0();                 // RegenerateAmmo's, for weapons with bit 8 of +0x78
     int FUN_00415640();                 // and for those without it
@@ -1077,7 +1078,7 @@ public:
     int LS_004c56a0();                  // whether one of them is of the kind 0x20c00101
     void FUN_004c5160();                // places given, four a row
     const int *FUN_004c5400(Class_0072b6fc *unit);      // its speeds, by the kinds of ground
-    void FUN_004c5ae0(int);
+    void FUN_004c5ae0(Class_0072b6fc *);
     void FUN_004c3680();
     void FUN_004c5af0(Class_0073d150 *unit);    // a unit's bits 2 set and 4 cleared
     int FUN_004c5b40(Class_0072b6fc *unit, Class_0072b6fc *other);  // bit 4 set, unless

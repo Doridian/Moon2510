@@ -210,6 +210,7 @@ struct Type_0064c990 {
         field_4.release();
         field_4.field_0 = 0;
     }
+    __forceinline Type_0064c990(const Type_0064c990 &other) { LS_0065caf0(other); }
     Type_0064c990 *LS_0065caf0(const Type_0064c990 &other);     // the copy constructor
     Type_0064c990 &LS_0065d8c0(const Type_0064c990 &other);     // assigned
 
@@ -357,15 +358,15 @@ public:
     BYTE FUN_006473b0(Class_0073b1bc *page);     // the session left: 0 if not
     BYTE FUN_00647a20(Class_0073b1bc *page);   // the page left: all of it emptied
     // The messages come read. A guest's: the state the host sends
-    BYTE FUN_006431d0(Class_0073b1bc *page);
-    BYTE FUN_00649080(const Type_0063b7f0 *game);   // the first: 0 if the programs differ
-    BYTE FUN_00647d70(Class_0073b1bc *page, const Type_0063b7f0 *game, int a, int b, int rate);
+    int FUN_006431d0(Class_0073b1bc *page);
+    int FUN_00649080(const Type_0063b7f0 *game);   // the first: 0 if the programs differ
+    int FUN_00647d70(Class_0073b1bc *page, const Type_0063b7f0 *game, int a, int b, int rate);
                                                 // the game starts
     void FUN_00647c00(Class_0073b1bc *page, const Type_0063b7f0 *game);     // it's about to
     int FUN_00648050(Class_0073b1bc *page, Class_0073d078 *stream);     // what's said to each
-    BYTE FUN_00649500(Class_0073b1bc *page, const Type_0063b7f0 *game, int *missing,
+    int FUN_00649500(Class_0073b1bc *page, const Type_0063b7f0 *game, int *missing,
                       unsigned *changed);       // what has changed
-    BYTE FUN_00649800(Class_0073b1bc *page);    // a file that's missing asked for
+    int FUN_00649800(Class_0073b1bc *page);     // a file that's missing asked for
     void FUN_00649b40(Class_0073b1bc *page);    // that it comes, shown
     void FUN_00648d80(Class_0073b1bc *page, int missing);   // the places shown
     void FUN_0063e7f0(Class_0073b1bc *page, const Type_0063b7f0 *game, unsigned changed);
@@ -376,14 +377,14 @@ public:
     void FUN_00649d30(Class_0073b1bc *page, int player, int place, int race);   // a choice
     void FUN_00649e60(Class_0073b1bc *page, int player, int index, GUID *id, DWORD bits);
                                                 // a file sent to it
-    BYTE FUN_0064a320(Class_0073b1bc *page);    // the game started
+    int FUN_0064a320(Class_0073b1bc *page);    // the game started
     // The state sent by the host; what: SEND_*, more: more of its bits
-    BYTE FUN_006423d0(Class_0073b1bc *page, DWORD what, int more);
+    int FUN_006423d0(Class_0073b1bc *page, DWORD what, int more);
     void FUN_0064a8e0(Type_0063b7f0 *game, Class_0073b1bc *page);   // it, made of the page
     void FUN_0064ae60();                // the files the host lacks asked for
-    BYTE FUN_00641d90(Class_0073b1bc *page, int now);   // the places shown
-    BYTE FUN_006486f0(int transfer, int player, int over);  // a transfer's news: the host's,
-    BYTE FUN_00648950(int transfer, int player, int over);  // and a guest's
+    int FUN_00641d90(Class_0073b1bc *page, int now);   // the places shown
+    int FUN_006486f0(int transfer, int player, int over);  // a transfer's news: the host's,
+    int FUN_00648950(int transfer, int player, int over);  // and a guest's
 
     __forceinline int races_open()      // whether the kind of game lets the races be chosen
     {

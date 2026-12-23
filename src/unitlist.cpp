@@ -1206,7 +1206,7 @@ void Class_00733594::FUN_004c54b0(int on)
     }
 }
 
-void Class_00733594::FUN_004c5ae0(int)
+void Class_00733594::FUN_004c5ae0(Class_0072b6fc *)
 {
     FUN_004c3680();
 }

@@ -21,6 +21,7 @@
 #include "terrain.h"
 #include "ai.h"
 #include "console.h"
+#include "port.h"
 
 extern "C" int DAT_00745420;            // the game's state: 0 to 2 a game's, 3 the editor's
 extern "C" Type_00752078 DAT_00752078;
@@ -784,7 +785,7 @@ extern "C" int FUN_006517c0()
     DAT_00a3d25c->FUN_00629420(FUN_00654da0, 0, 0, 0);
     Class_0073b520 *tabs = (Class_0073b520 *)FUN_006f32e0(sizeof *tabs);
     tabs = tabs ? tabs->FUN_00639410() : 0;
-    tabs->FUN_00639560(0x90000000, &DAT_00a3d25c->FUN_006676d0(), DAT_00a3d25c, 0x210d, 0);
+    tabs->FUN_00639560(0x90000000, TEMPORARY(DAT_00a3d25c->FUN_006676d0()), DAT_00a3d25c, 0x210d, 0);
     FUN_00668cd0(DAT_00a3d25c, DAT_00a3d254);
     return FUN_00654da0(DAT_00a3d25c, 0x110, 0, 1);
 }
@@ -1563,7 +1564,8 @@ extern "C" void __stdcall FUN_00658e90(int state, int make)
         DAT_009dcd60 = 1;
         Class_0073c824 *cameras[3][4];
         memset(cameras, 0, sizeof cameras);
-        for (int level = 0; level < 4; level++)
+        int level;
+        for (level = 0; level < 4; level++)
             for (int view = 0; view < 3; view++)
                 cameras[view][level] = DAT_00767aac[level] ? new_camera(DAT_00767aac[level]) : 0;
         if (DAT_00767a68 && DAT_00767a68->FUN_0047e0a0()
@@ -1586,7 +1588,8 @@ extern "C" void __stdcall FUN_00658e90(int state, int make)
                 first = level_index(DAT_00767abc);
             else {
                 int count = 0;
-                for (int i = 0; i < 4; i++)
+                int i;
+                for (i = 0; i < 4; i++)
                     if (DAT_00767aac[i])
                         count++;
                 if (!count)
@@ -2132,18 +2135,18 @@ extern "C" int __stdcall FUN_006570d0(unsigned message, const LSType_00667b70 *e
                 DAT_00a3d1d8 = mouse_tile();
                 return DAT_00767a68->FUN_00487e70(&DAT_00a3d1d8, keys);
             case 0x202:
-                DAT_00767a68->FUN_00487f10((int)&mouse_tile(), keys);
+                DAT_00767a68->FUN_00487f10(&mouse_tile(), keys);
                 DAT_00a3d1d8.field_4 = 0xfffe;
                 return 1;
             case 0x203:
-                DAT_00767a68->FUN_004882c0((int)&mouse_tile(), keys);
+                DAT_00767a68->FUN_004882c0(&mouse_tile(), keys);
                 return 1;
             case 0x204:
                 DAT_00a3d1c8 = mouse_tile();
-                DAT_00767a68->FUN_00488410((int)&DAT_00a3d1c8, keys);
+                DAT_00767a68->FUN_00488410(&DAT_00a3d1c8, keys);
                 return 1;
             case 0x205:
-                DAT_00767a68->FUN_00488420((int)&DAT_00a3d1c8, keys);
+                DAT_00767a68->FUN_00488420(&DAT_00a3d1c8, keys);
                 DAT_00a3d1c8.field_4 = 0xfffe;
                 return 1;
             case 0x207:
@@ -2157,7 +2160,7 @@ extern "C" int __stdcall FUN_006570d0(unsigned message, const LSType_00667b70 *e
                 return 1;
             case 0x211:
                 if (DAT_00a3d22c[view]->field_4 == DAT_009dc90c)
-                    return DAT_00767a68->FUN_00488430((int)&mouse_tile(), keys);
+                    return DAT_00767a68->FUN_00488430(&mouse_tile(), keys);
                 // Another view the current one, exchanged with the first if AutoFlip is on
                 if (DAT_00752078.bits & 0x40000 && view) {
                     FUN_00654070(0, view);

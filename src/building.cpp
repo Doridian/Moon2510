@@ -348,7 +348,7 @@ void Class_0072c744::FUN_00425590()
     field_11c = 80;
 }
 
-int Class_0072c744::FUN_004225f0(int a, int b)
+Class_00730aec *Class_0072c744::FUN_004225f0(int a, int b)
 {
     if (field_fc == 0x24)
         return 0;
@@ -702,7 +702,7 @@ Class_0072c744 *Class_0072c744::FUN_00430d00()
     return field_294;
 }
 
-void Class_0072c744::FUN_004303b0(int a)
+void Class_0072c744::FUN_004303b0(Class_0072b6fc *vehicle)
 {
     if (field_14->frames(1) > 1) {
         field_150 = 8;
@@ -779,7 +779,7 @@ int Class_0072c744::FUN_00434b00()
     return field_2ef;
 }
 
-int Class_0072c744::FUN_00434b10(int a)
+int Class_0072c744::FUN_00434b10(Class_0073d150 *weapon)
 {
     FUN_00477690()->FUN_004ce360(this, 0);
     return 1;
@@ -1474,7 +1474,7 @@ void Class_0072c744::FUN_0042fab0()
     }
 }
 
-void Class_0072c744::FUN_00430400(int a)
+void Class_0072c744::FUN_00430400(Class_0072b6fc *vehicle)
 {
     clear(field_1d0, DAT_0072c740);
     FUN_00430770();

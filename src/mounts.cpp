@@ -100,7 +100,7 @@ int Class_0072f50c::FUN_0045e070(Class_0073d078 *stream)
     return 1;
 }
 
-int Class_0072f50c::FUN_0045e4c0(int a, int b)
+Class_00730aec *Class_0072f50c::FUN_0045e4c0(int a, int b)
 {
     if (field_10[0x34 / 4] != -1) {
         Type_004127b0 position(0, 0, 0);

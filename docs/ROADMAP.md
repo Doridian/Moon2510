@@ -238,6 +238,7 @@ Rules for the C++ from the start, so it ports (CLAUDE.md, "Rules"):
 
 The port's own code, in `port/`, written against what the decompiled
 engine asks of its renderers and devices. Nothing of DirectX goes in it.
+docs/PORT.md has the state, the plan and the decisions.
 
 - [ ] **Build**: CMake, clang or GCC on Linux, MSVC or clang-cl (and
       MinGW cross builds) for Windows, x86-64. `-m32` builds kept working
@@ -285,7 +286,8 @@ of its time did), when, and how it checks that the players agree.
 
 - [ ] Phase 3: find the seam. The game's network messages, the
       command stream, and the sync check, decompiled and documented
-      (docs/NETPLAY.md). DirectPlay's side stubbed.
+      (docs/NETPLAY.md: done from Lost Souls, whose original turns out to
+      have no sync check). DirectPlay's side stubbed.
 - [ ] Phase 6: **a modern connector** behind that seam. Deterministic
       lockstep over a pluggable transport: first a direct UDP or WebRTC
       session (libdatachannel is a candidate), with a lobby or invite codes; desyncs detected
