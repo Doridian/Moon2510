@@ -156,6 +156,7 @@
 0070c410	[ecx+14]	1000	its buffer's size, more than any count
 0070c410	[ecx+18]	0,10	what it holds
 0070c410	arg1	0,1,2,4,8	a count of bytes
+0056a240	run	00736570	memmove: the queue's shifted by it
 0056a240	arg0	1,2,3,4	a tile to come to, in a small level
 0056a240	arg1	1,2,3,4
 0056a240	arg2	1,2,3
@@ -164,13 +165,13 @@
 0056a240	[[00788c30]+c]	0,1
 0056a240	[[00788c30]+10]	3,4,5
 0056a240	[[00788c30]+14]	3,4,5
-00560f40	0070f610>arg0	0	the name it makes: always written, let go of after
-005625a0	0070f610>arg0	0	the name it makes: always written, let go of after
-00586510	00585370>arg3	0,1,40,ff	the point it finds
-00586510	00585370>arg4	0,1,40,ff
-00581020	0057a7d0>arg0+4	0,1	its middle's layer
-0057f0c0	00585370>arg3	0,1,40,ff	the point it finds
-0057f0c0	00585370>arg4	0,1,40,ff
+00560f40	0070f610>out arg0	0	the name it makes: always written, let go of after
+005625a0	0070f610>out arg0	0	the name it makes: always written, let go of after
+00586510	00585370>out arg3	0,1,40,ff	the point it finds
+00586510	00585370>out arg4	0,1,40,ff
+00581020	0057a7d0>out arg0+4	0,1	its middle's layer
+0057f0c0	00585370>out arg3	0,1,40,ff	the point it finds
+0057f0c0	00585370>out arg4	0,1,40,ff
 00586510	[[arg0+0]+0]()	4c00101,1c00101,10c00101,10c00101,20c00101,101	what kind of vehicle it is
 00586510	[ecx+1c8]	0
 00586510	[[[ecx+44]+8]+4c]	2,2,2,2,0	the computer plays it
