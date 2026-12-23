@@ -462,14 +462,14 @@ int Type_00644e90::FUN_0064b080(int message, Class_0073b1bc *page, const void *d
 
 // What the connection says of a transfer (called back by it): the host's
 // page or a guest's is told
-extern "C" int __stdcall FUN_00640f10(int event, int transfer, int player)
+extern "C" int __stdcall FUN_00640f10(int transfer, int player, int over)
 {
     switch (DAT_00a3ea10 & 0xf) {
     case 4:
-        DAT_00a3ce10.FUN_006486f0(event, transfer, player);
+        DAT_00a3ce10.FUN_006486f0(transfer, player, over);
         break;
     case 5:
-        DAT_00a3ce10.FUN_00648950(event, transfer, player);
+        DAT_00a3ce10.FUN_00648950(transfer, player, over);
         break;
     }
     return 0;

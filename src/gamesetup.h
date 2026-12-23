@@ -308,8 +308,8 @@ public:
     void FUN_0064a2b0(int player);              // one is sent no more
     // A message to the others (SETUP_*); 0 if the session's lost
     int FUN_0064b080(int message, Class_0073b1bc *page, const void *data);
-    void FUN_006486f0(int event, int transfer, int player); // a transfer's news: the host's,
-    void FUN_00648950(int event, int transfer, int player); // and a guest's
+    void FUN_006486f0(int transfer, int player, int over); // a transfer's news: the host's,
+    void FUN_00648950(int transfer, int player, int over); // and a guest's
     int FUN_006431d0(Class_0073b1bc *page);     // the messages come read, a guest's,
     int FUN_00643920(Class_0073b1bc *page);     // and the host's
     void FUN_006423d0(Class_0073b1bc *page, DWORD what, int a);     // the state sent by the host
