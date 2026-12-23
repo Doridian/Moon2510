@@ -54,6 +54,10 @@ Class_0073cd94 *Class_0073cd94::FUN_00697220(unsigned flags)
     return this;
 }
 
+__forceinline void destruct_elements(HeldObject<Class_0073cd94> *elements, int count)
+{
+    destroy_held(elements, count);
+}
 void TransferArray::FUN_0063b4f0(int size, int grow, int release)
 {
     array_set_size((HeldObjects<Class_0073cd94, Class_0073cd94> *)this, size, grow, release);
@@ -105,10 +109,9 @@ extern "C" int __stdcall FUN_00697020(const GUID *id, int player)
     if (file) {
         Type_006fe590 name;
         Type_006fe590 path;
-        file = file->FUN_006f4bf0(
-            FUN_006f5fb0(&path, DAT_00759f58.FUN_006f7a70(&name, id)->field_0->field_c)
-                ->field_0->field_c,
-            MODE_READ, 0, -1);
+        DAT_00759f58.FUN_006f7a70(&name, id);
+        file = file->FUN_006f4bf0(FUN_006f5fb0(&path, name.field_0->field_c)->field_0->field_c,
+                                  MODE_READ, 0, -1);
         path.destroy();
         name.destroy();
     }
