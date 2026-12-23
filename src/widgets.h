@@ -846,9 +846,8 @@ public:
     virtual int FUN_0062e230(int message, int param);   // the window told
 
     Class_0073b264 *FUN_0062c570();     // the constructor
-    // Made; extended: its extended style, of which bit 4 is field_64's bit 20. The second one
-    // has none and calls the first
-    int LS_00639840(const WCHAR *text, unsigned flags, unsigned extended, const RECT *rect,
+    // Made, with the window's extended style, and by one without it, which calls it
+    int LS_00639840(const WCHAR *text, unsigned style, unsigned extended, const RECT *rect,
                      Class_0073c8d0 *window, int id, Class_0073c898 *look);
     int LS_00639810(const WCHAR *text, unsigned flags, const RECT *rect, Class_0073c8d0 *window,
                     int id, Class_0073c898 *look);

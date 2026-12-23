@@ -1310,6 +1310,13 @@
 006259e0	[ecx+8]	0,1,2	how many there are
 006259e0	[ecx+c]	2,2,4,1	their room
 006259e0	[ecx+10]	0,1,2	how it grows
+0062f890	00716da0()	ffffffff,ffffffff,3,3,0	where the line ends
+0062f890	[[00716c10().out0+0]+8]	0,0,5	the rest of the text gets shorter
+0062f890	[[00716ca0().out0+0]+8]	0,3,5	the line's length
+0062f890	[arg1+8]	0,5,8	the text's length
+0062f890	006300f0>arg2	0,0,1	and where the next part starts
+0062f890	[[[00497830().out1+0]+c]+0]	0,1,2,ffffffff	the look's font
+0062f890	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
 00631010	[00a5e414]	280,400	the screen's size
 00631010	[00a5e418]	1e0,300	
 00631010	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
@@ -1385,7 +1392,22 @@
 00644ce0	arg2	2,10,1,0	the keys
 00644ce0	[ecx+94]	00500050	where it was taken
 00644ce0	arg1	10,90,50	and where it is
+00644ce0	[[ecx+6c]+7c]	0,3,5,a	the bar's place, between its ends
+00644ce0	[[ecx+6c]+80]	0,0,2	
+00644ce0	[[ecx+6c]+84]	a,14,5	
+00644ce0	[[ecx+1c]+18]	1	the look's states: one bucket, of one
+00644ce0	[[[[ecx+1c]+14]+0]+8]	0	
+00644ce0	[[[[[ecx+1c]+14]+0]+c]+c]	0	
 00645100	[ecx+64]	08000000,08000002,08000003	its style
+00645100	[[ecx+1c]+18]	1	the look's states: one bucket, of one
+00645100	[[[[ecx+1c]+14]+0]+8]	0	
+00645100	[[[[[ecx+1c]+14]+0]+c]+c]	0	
+00647850	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+00647850	[[[00497830().out1+0]+c]+0]	0,1,2	the look's font
+00647850	[0066db50()+*]	1,2,3	the looks its parts have
+00647850	[00634e40()+*]	1,2,3	
+00647850	004969b0()	0,1,2,ffffffff	the font's number
+00647850	arg0	80000001,80000002,80000003,1,2,3,80000423,80000032,88000001,90000003	its kind
 0064b740	arg0	1,1,0	the host's
 0064b740	00706b20()	1,1,1,0	the stream closed
 0064b740	006ad890()	1,1,0	and sent
