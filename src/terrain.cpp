@@ -1114,10 +1114,10 @@ extern "C" int FUN_0060a630()
 
     Type_00617880 deep_ambient = DAT_009dd008, deep_sun = DAT_009dd018;
     deep_ambient.field_0[0] -= DAT_009dcff8.field_0[0];
-    deep_ambient.field_0[1] -= DAT_009dcff8.field_0[1];
+    double green = (double)deep_ambient.field_0[1] - DAT_009dcff8.field_0[1];
     deep_ambient.field_0[2] -= DAT_009dcff8.field_0[2];
     deep_ambient.field_0[0] -= DAT_009dd028.field_0[0];
-    deep_ambient.field_0[1] -= DAT_009dd028.field_0[1];
+    deep_ambient.field_0[1] = (float)(green - DAT_009dd028.field_0[1]);
     deep_ambient.field_0[2] -= DAT_009dd028.field_0[2];
     int layer = view_layer() != 0;
     for (y = top; y <= bottom; y++) {
@@ -1502,8 +1502,8 @@ __forceinline float most(float a, float b)
 
 // As 0x612be0, but the terms are added from z to x: a statement each, or VC6
 // adds them in its own order, and the last bit differs. The height on the
-// screen and the scale are rounded too.
-__forceinline void project(Type_005f12e0 &point, float x, float y, float z)
+// screen, the depth and the scale are rounded too, or only the first (exact).
+__forceinline void project(Type_005f12e0 &point, float x, float y, float z, int exact = 0)
 {
     double sum = (double)DAT_009dc800.field_0[2][1] * z;
     sum += (double)DAT_009dc800.field_0[1][1] * y;
@@ -1514,14 +1514,14 @@ __forceinline void project(Type_005f12e0 &point, float x, float y, float z)
     sum += (double)DAT_009dc800.field_0[1][2] * y;
     sum += (double)DAT_009dc800.field_0[0][2] * x;
     sum += DAT_009dc800.field_0[3][2];
-    float depth = rounded(sum);
-    float scale = rounded((double)DAT_009dcd88 / depth);
+    double depth = exact ? sum : rounded(sum);
+    double scale = exact ? DAT_009dcd88 / depth : rounded(DAT_009dcd88 / depth);
     sum = (double)DAT_009dc800.field_0[1][0] * y;
     sum += (double)DAT_009dc800.field_0[0][0] * x;
     sum += DAT_009dc800.field_0[3][0];
     point.field_0[0] = (float)(sum * scale + DAT_009dcd1c);
-    point.field_0[1] = (float)((double)scale * up + DAT_009dcd20);
-    point.field_0[2] = depth;
+    point.field_0[1] = (float)(scale * up + DAT_009dcd20);
+    point.field_0[2] = (float)depth;
 }
 
 // Where the water is above the ground, its point there goes where this one is
@@ -1593,7 +1593,7 @@ extern "C" void FUN_00615020()
             Type_005f12e0 a, b, c, d;
             project(a, (float)x, (float)y, z);
             put_water(at, x, y, a);
-            project(b, (float)x, (float)(y + 1), z);
+            project(b, (float)x, (float)(y + 1), z, 1);
             put_water(below, x, y + 1, b);
             project(c, (float)(x + 1), (float)y, z);
             put_water(at + 1, x + 1, y, c);
@@ -1772,27 +1772,29 @@ __forceinline void draw_marks(int arrows, int x, int y, const Type_005f12e0 *lef
 #undef RIGHT_BOTTOM
 }
 
-// The light on level ground, from 0 to 1
-__forceinline void light_level_ground(Type_00617880 &color)
+// The light on level ground, from 0 to 1; its blue as it is before it's rounded
+__forceinline double light_level_ground(Type_00617880 &color)
 {
     double sun = (DAT_009dd048.field_0[1] + DAT_009dd048.field_0[0]) * 0.0f + DAT_009dd048.field_0[2];
     if (sun < 0.0f)
         sun = 0.0f;
     color.field_0[0] = (float)(sun * DAT_009dd028.field_0[0] + DAT_009dcff8.field_0[0]);
     color.field_0[1] = (float)(sun * DAT_009dd028.field_0[1] + DAT_009dcff8.field_0[1]);
-    color.field_0[2] = rounded(sun * DAT_009dd028.field_0[2] + DAT_009dcff8.field_0[2]);
+    double blue = sun * DAT_009dd028.field_0[2] + DAT_009dcff8.field_0[2];
     if (color.field_0[0] > 1.0f)
         color.field_0[0] = 1.0f;
     if (color.field_0[1] > 1.0f)
         color.field_0[1] = 1.0f;
-    if (color.field_0[2] > 1.0f)
-        color.field_0[2] = 1.0f;
+    if (blue > 1.0f)
+        blue = 1.0f;
     if (color.field_0[0] < 0.0f)
         color.field_0[0] = 0.0f;
     if (color.field_0[1] < 0.0f)
         color.field_0[1] = 0.0f;
-    if (color.field_0[2] < 0.0f)
-        color.field_0[2] = 0.0f;
+    if (blue < 0.0f)
+        blue = 0.0f;
+    color.field_0[2] = (float)blue;
+    return blue;
 }
 
 extern "C" void FUN_00615a90()
@@ -2466,10 +2468,10 @@ extern "C" void FUN_00612f30()
     int tick = DAT_00759f2c;
     Type_0073b070 color;
     color.field_c = DAT_00a203ec;
-    light_level_ground(color.field_0);
+    double blue = light_level_ground(color.field_0);
     color.field_0.field_0[0] *= DAT_00a203e0.field_0[0];
     color.field_0.field_0[1] *= DAT_00a203e0.field_0[1];
-    color.field_0.field_0[2] *= DAT_00a203e0.field_0[2];
+    color.field_0.field_0[2] = (float)(blue * DAT_00a203e0.field_0[2]);
     DAT_00a203f8.field_0.field_0[0] = color.field_0.field_0[0] * DAT_009dd0bc;
     DAT_00a203f8.field_0.field_0[1] = color.field_0.field_0[1] * DAT_009dd0bc;
     DAT_00a203f8.field_0.field_0[2] = color.field_0.field_0[2] * DAT_009dd0bc;

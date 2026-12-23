@@ -447,12 +447,13 @@ extern "C" void __stdcall FUN_005d8ba0(float x, float y, float width, float heig
         step &= 3;
 
     float half = DAT_009dd0c0 * 0.5f;
-    float u = (step & 1) * half;
-    float v = (step >> 1 & 1) * half;
+    double u = (step & 1) * half;
+    float v = rounded((step >> 1 & 1) * half);
+    double far_side = (double)DAT_009dd0f4[1] - 1 / 64.0f;
     float u_left = DAT_009dd0ec[1] + u + 1 / 64.0f;
-    float u_right = ((step & 1) + 1.0f) * half + (DAT_009dd0f4[1] - 1 / 64.0f);
+    float u_right = ((step & 1) + 1.0f) * half + far_side;
     float v_top = DAT_009dd0ec[1] + v + 1 / 64.0f;
-    float v_bottom = ((step >> 1 & 1) + 1.0f) * half + (DAT_009dd0f4[1] - 1 / 64.0f);
+    float v_bottom = ((step >> 1 & 1) + 1.0f) * half + far_side;
     DAT_009dd160(&a, &white, u_left, v_bottom, 255.0f, &b, &white, u_right, v_bottom, 255.0f,
                  &c, &white, u_left, v_top, 255.0f);
     DAT_009dd160(&b, &white, u_right, v_bottom, 255.0f, &d, &white, u_right, v_top, 255.0f,
