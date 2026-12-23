@@ -1,6 +1,7 @@
 # Blocks of the table's equivalents that no run of equivcheck reached, read against the original by somebody
 # (tools/blocks.py read; docs/HOOK.md, "Reading what no run reached"). Good for the code with this hash only.
-# blocks: offsets in the original's function|in ours; 1a-3c is every block that starts there.
+# blocks: offsets in the original's function|in ours; 1a-3c is every block that starts there, 50>75 the way from
+# one that was reached to another.
 # Columns: address	name	code	blocks	who	found
 00405650	FUN_00405520	45b6d79aa89880bb	c7e,1348,1361-1373,1390,18c7,19e6-1a24,1cc0,206b,2325,24ab-24fc,2531-25cf,260e-2a7b|134c-1353,137b-137f,18b0,1a00-1a2d,1cc9,2078,23c3,24e9-2611,2650-2a50,2aa2-2af2	calls	the lines the listing marks as different, only: a name compared with its operands loaded earlier, a divided loop, releases; the same work
 00408410	FUN_00408150	7592daf45e372b64	88,280,3b2|89,28a,3b4,4d5-4e0	low	the same: strings kept in room made elsewhere, one given by value held once more now
@@ -44,6 +45,7 @@
 00630980	LS_00630980	d46aa3dc35e34147	133,17a,1e3,293-357,384,414-543|132,1e0,290-350,37d,40d-551	agent high	the whole function read side by side: the same
 00635200	Class_0073b1bc::FUN_00629520	0ee725d16dc85a89	103-135,201|109-149,21a	agent high	the same: a window let go of, its count written out in place
 0063b100	Class_0073b264::FUN_0062df50	15f55d3c3985a2a0	b0,dc-114|b0,dc-114	agent high	the same, side by side; registers
+006589a0	Type_00644e90::FUN_00648050	481e129bfc242f42	15d-16d,1a6,358-37c,3d0-432,5d4-5f7,20d>e7|191-1c1,33b-34b,369,15f>487,487>539	agent high	read whole: the five messages and the two waits the same; three releases there under flags that are never set
 006622e0	FUN_00652310	612cca5c6a2bcee6	e6-e8,156-158,2f4,320-322,38f,3be-3d6,411,4cc|b3,df-e1,15c,18b-19d,1b3-1c8,25a-25c,2db-2dd,3b3	agent high	the same: the windows' tops and widths, written out for two of them there
 00664740	FUN_00654860	feb4944573286c1c	97,1f5,20b,2f7,32c-3a1,3ba-3cd|19b,2f8-2ff,34e,3f1-402,42c-4a2,4bb-4d9,551	agent high	the same: the panels' next move, its conditions written in another order
 006665d0	FUN_006561a0	a544ee9f12a8165a	2b1-430|296-3e8	agent high	the way of 0x106 once another is chosen: the same as the window's first showing, statement by statement

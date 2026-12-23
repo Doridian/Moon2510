@@ -3137,6 +3137,34 @@
 0067d3a0	[ecx+8]	200,300,40	
 0067d3a0	[ecx+4]	0,10	
 0067d3a0	[ecx+c]	0,20	
+00681910	run	00409920,00718670,00715ff0,007160c0	the lists of texts grow, the texts take their room
+00681910	returns	00717dd0,00717940,007178c0,00717cd0,00464420,0070f610,00408250	the texts' functions give back the text they were told to make
+00681910	[0077add0]	900000	the empty text
+00681910	[0077ade0]	910000	the empty text, wide
+00681910	[00900000]	2000	held by many
+00681910	[00900004]	0	no room
+00681910	[00900008]	0	no length
+00681910	[0090000c]	0	its end
+00681910	[00910000]	2000	held by many
+00681910	[00910004]	0	no room
+00681910	[00910008]	0	no length
+00681910	[0091000c]	0	its end
+00681910	[00715f20().out0+0]	920000	a text looked up
+00681910	[00717dd0().out0+0]	920000	a text made wide
+00681910	[00920000]	2000	held by many
+00681910	[00920004]	10	its room
+00681910	[00920008]	3	its length
+00681910	[0092000c]	410041	its characters
+00681910	[00920010]	41	and its end
+00681910	[00930000]	2000	held by many
+00681910	[00930004]	10	its room
+00681910	[00930008]	3	its length
+00681910	[0093000c]	63625c	its characters
+00681910	[00717940().out0+0]	930000	a text of bytes
+00681910	[007178c0().out0+0]	930000	a text of bytes
+00681910	[00717cd0().out0+0]	930000	a text of bytes
+00681910	[00464420().out0+0]	930000	a text of bytes
+00681910	[0070f610().out0+0]	930000	a text of bytes
 006b14e0	SystemTimeToFileTime>out arg1+0	10,5000	a time: the import fills it in
 006b14e0	SystemTimeToFileTime>out arg1+4	1d0,1d1	
 006c2ee0	arg1	2,3,4,5	a few cells, at the edges or not
