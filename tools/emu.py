@@ -330,6 +330,14 @@ class Image:
                 self.stub_names[COMPUTED[name][0]] = name
         self.bytes = {r[0]: read(r[0], r[1] - r[0]).ljust(r[1] - r[0], b"\0") for r in (text, fixed, data)}
 
+    def through(self, target: int) -> int:
+        """The import a call to target reaches: a thunk of the linker's (jmp
+        [slot]) is the import, as a call through the slot is."""
+        lo, hi = self.text
+        if not lo <= target < hi - 6 or self.bytes[lo][target - lo:target - lo + 2] != b"\xff\x25":
+            return target
+        return self.slots.get(struct.unpack_from("<I", self.bytes[lo], target - lo + 2)[0], target)
+
     def real(self, addr: int) -> int | None:
         """The dword at addr, if it's the executable's own rather than the
         input's: code, constants, and what .data starts with, but for the
@@ -826,7 +834,7 @@ class Side:
                 if nowhere or not (target in self.image.starts or ITSELF <= target < STACK[0]):
                     self.bad = (target, target, True)
                     raise Wild(target)
-                eip = self._call(target)
+                eip = self._call(self.image.through(target))
                 if eip == RETURN:
                     break
         except Limit as e:
