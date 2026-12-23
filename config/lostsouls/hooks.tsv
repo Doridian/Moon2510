@@ -5250,7 +5250,7 @@
 00588130	Class_0073ab3c::FUN_00585ed0	equiv	registers or order only; agrees: 480 runs, 100%
 005882f0	Class_0073ab3c::FUN_00586120	equiv	registers or order only; agrees: 519 runs, 100%
 005883f0	Class_0073ab3c::FUN_00586250	match
-00588420	Class_0073ab3c::FUN_00586280	equiv	the compiler has the same otherwise; agrees, part: 1246 of 1337 runs, 84%
+00588420	Class_0073ab3c::FUN_00586280	equiv	the compiler has the same otherwise (LS cmp 0x1; ld ...; agrees, part: 1087 runs, 82%
 005889f0	AddMoney	match
 00588a20	SetMoney	match
 00588a50	GetMoney	match
