@@ -235,6 +235,11 @@ def cleared(result: int) -> list[bytes | int]:
 SPINS: list[bytes | int] = [b"\xB9" + d(0x9000) + b"\x49\x75\xFD", ZERO, RET]
 
 
+def through_calls(callee: int) -> MadeUp:
+    """int f(int *p) { callee(p); return *p; }"""
+    return MadeUp(build([b"\x8B\x44\x24\x04\x50", callee, b"\x59\x8B\x4C\x24\x04\x8B\x01", RET], FUNCTION))
+
+
 def callers(after: bytes) -> int | None:
     """What's said of FUNCTION's result with a caller that does this after the call."""
     made = MadeUp(RET)
@@ -273,6 +278,8 @@ def main() -> int:
             ("a caller that uses the result is found, one that doesn't isn't taken for it",
              bool(callers(b"\x50\xE8" + d(READS - CALLER - 11))) and callers(ZERO) == 0),
             ("a callee's hint is used when it's run by itself", 30 < hinted(0x1234567) < 50),
+            ("what another callee has written there for it isn't what was there",
+             [through_calls(c).through(FUNCTION, 0).reads for c in (SETS, SELDOM)] == [set(), {0}]),
             ("what a hint says a callee only writes isn't compared before the call", output(HALF, True) == "agrees"),
             ("a hint that it's written doesn't say that it isn't read", output(HALF, False) != "agrees"),
             ("nor is a hint believed that says so of what the callee does read", output(CHECKS, True) == "disagrees"),

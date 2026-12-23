@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress equivcheck equivcheck-test tellcheck register-check index-check pairs pairs-check pairs-symbols shifts
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress equivcheck equivcheck-test tellcheck register-check index-check goal-check pairs pairs-check pairs-symbols shifts
 
 all: check
 
@@ -178,6 +178,10 @@ register-check:
 index-check:
 	$(PY) tools/indexcheck.py
 	$(PY) tools/indexcheck.py --install
+
+# the RegisterGoal_* natives by ours and the original's, compared
+goal-check:
+	$(PY) tools/goalcheck.py
 
 # equivcheck itself on made-up functions (the venv, but neither the game nor VC6)
 equivcheck-test:
