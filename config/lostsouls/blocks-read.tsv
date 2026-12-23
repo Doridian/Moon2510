@@ -2,3 +2,20 @@
 # (tools/blocks.py read; docs/HOOK.md, "Reading what no run reached"). Good for the code with this hash only.
 # blocks: offsets in the original's function|in ours; 1a-3c is every block that starts there.
 # Columns: address	name	code	blocks	who	found
+00408410	FUN_00408150	7592daf45e372b64	88,280,3b2|89,28a,3b4,4d5-4e0	low	the same: strings kept in room made elsewhere, one given by value held once more now
+00410ce0	Class_0072b6fc::FUN_00410d60	b5e2863a064cab64	468-475|475-482	low	the same: the last reference let go of
+004131f0	Class_0072b6fc::FUN_00413240	efc479b9427ab86c	2c4-2d1,327|2da-2e7,33d	low	the same: references let go of
+0041b210	Class_0072c744::FUN_0041aef0	a17c0e62163bfc9c	12c,13f,43f-444,549,60d-61a|11a,135,414-41f,510,5cd-5da	low	the same: a tile of the building's shape looked up, its way round worked out in other places
+0041e880	Class_0072c744::FUN_0041e4c0	ee1b21cc5609e31c	175-20f|17d-212	low	the same; what 006c5320 is to write is another spent argument's place
+004251e0	Class_0072c744::FUN_00424f10	c72783476b4e6426	14f,4e7,527|16f,1ab,30e	low	the same
+004285d0	Class_0072c744::FUN_00428190	e6627c4cdeae1266	93,b8-c5,fc,1b1-1c7|3b,64-71,ad,158-19b,23f	low	the same: the last reference let go of, a worth's division and the door's frames
+0042dc10	Class_0072c744::FUN_0042d460	53731d7c2c95cf31	130-13a,146,15e-16c|13f-149,155,169-173	low	the same: the point looked for among the line's tiles
+004328d0	Class_0072c744::FUN_004324b0	f0b8058575f42272	11f-129,48d,552-565,5f9-600|d3,111-11f,4a8	low	the same; SetSize's arms are inline in the original only
+0043d880	Class_0072d2e4::FUN_0043afb0	5bee88e8ead37551	10f-135,1e7-21d,245,27c-29c,41a,483,6a2-6ac|102-128,1de-21c,244,27b-2a3,452,4b5,662-66c	low	the same
+0044cd90	Class_0072d2e4::FUN_0044af60	3a3c7167c652d253	101-13c,2c7-30d,39e-3b1,42e-46e,486-4a4,697-6e0|11a-160,2f0-32b,3e6-3ff,489-4c5,4dd-4ff,6f4-73d	low	the same; SetSize's arms and the shift down inline in both
+00451060	Class_0072d8d4::FUN_0044f560	7c12fc7d48e7085c	a8-f0,137,38e,424-523,5a7-6c7,737,786,9cb-9f4,a27-a34,af2,b47-b4d,b64-bcb,f89-f96,12bb,139e,14ba|a8-f4,139,37d,436-57f,598-6b5,7ad,9c6-9ef,a22-a2f,aed,b42-b48,b5f-bc6,f49-f56,1277,134f,1465	low	the same: distances compared with > 9 for >= 10, the ends that aim again joined; the last reference's release has a null test more
+004529e0	Class_0072d8d4::FUN_00450e20	9c64543f87e97454	d7,213-22f,278-27d,2d1-2db|c4,1f3,23c-249,26e-28a,2cc-2d1,322-32c	low	the same; ours has the two releases inline that the original calls (004048d0)
+00461700	Class_0072fed8::FUN_0045fa60	105adcaa9ac42ce4	-|-	low	every block was reached
+00465ce0	FUN_00464530	e353bc51995446bd	170,439,4b0|437,4ac	low	the same: a null where nothing could be made, and the calls that end a level
+00467270	FUN_00465980	e46db7ee97237164	a8,17b,1e5,281,301,31f,33d|a9,17c,1e6,27e,2fe,31c,33a	low	the same
+004a5830	Class_00732114::FUN_004a47d0	d1ddac7130cff983	379|21e,3b6	low	the same
