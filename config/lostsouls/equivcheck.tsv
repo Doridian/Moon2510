@@ -1808,3 +1808,4 @@
 005e46b0	00735dfc>arg3+0	3f800000,3f000000	the number read
 005e46b0	00735dfc>arg4+0	3f800000,3f000000	the number read
 005e46b0	00735dfc>arg5+0	3f800000,3f000000	the number read
+005df420	[009fdf48]	0,1,2	matrices kept: few, as they go into an array
