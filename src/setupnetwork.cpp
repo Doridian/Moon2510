@@ -993,8 +993,9 @@ int Type_00644e90::FUN_00641d90(Class_0073b1bc *page, int now)
             }
             LSType_00715ff0 shown;
             shown.copy(&who->field_6c->field_78.field_4[2]);
-            shown.field_0->field_0--;
-            int plain = _wcsnicmp(shown.field_0->field_c, LSDAT_00770ee4, 3) == 0;
+            const WCHAR *said = shown.field_0->field_c;     // the window has it still
+            shown.release();
+            int plain = _wcsnicmp(said, LSDAT_00770ee4, 3) == 0;
             who->field_6c->FUN_006331e0(2);
             LSType_00715ff0 its;
             DAT_00a3e9e8.field_4[player].field_4.LS_00717dd0(&its);

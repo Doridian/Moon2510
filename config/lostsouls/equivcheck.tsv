@@ -1395,9 +1395,21 @@
 00644ce0	[[ecx+6c]+7c]	0,3,5,a	the bar's place, between its ends
 00644ce0	[[ecx+6c]+80]	0,0,2	
 00644ce0	[[ecx+6c]+84]	a,14,5	
-00644ce0	[[ecx+1c]+18]	1	the look's states: one bucket, of one
-00644ce0	[[[[ecx+1c]+14]+0]+8]	0	
-00644ce0	[[[[[ecx+1c]+14]+0]+c]+c]	0	
+00644ce0	[ecx+1c]	900000	its look, whose states are one bucket's
+00644ce0	[00900018]	1	
+00644ce0	[00900014]	900100	
+00644ce0	[00900100]	900200,900200,0	the state's entry
+00644ce0	[00900200]	0	
+00644ce0	[00900208]	0	
+00644ce0	[0090020c]	900300	
+00644ce0	[00900304]	2	
+00644ce0	[0090030c]	900400	
+00644ce0	[00900400]	0,1	the font's number
+00644ce0	[00a60144]	900500	
+00644ce0	[00900500]	900600	
+00644ce0	[00900504]	900604	
+00644ce0	[00952660]	c,1	a line's height
+00644ce0	[00952664]	10	
 00645100	[ecx+64]	08000000,08000002,08000003	its style
 00645100	[[ecx+1c]+18]	1	the look's states: one bucket, of one
 00645100	[[[[ecx+1c]+14]+0]+8]	0	
