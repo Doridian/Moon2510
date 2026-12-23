@@ -689,7 +689,7 @@ extern "C" void __stdcall FUN_004d0920(Class_0073a940 *level, WORD players, int 
                                        int layer, int radius);
 extern "C" void __stdcall FUN_004d0ef0(Class_0073a940 *level, WORD players, int x, int y,
                                        int layer, int radius, int a);
-extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, int players, int x, int y,
+extern "C" void __stdcall FUN_004d1560(Class_0073a940 *level, WORD players, int x, int y,
                                        int layer, int radius, int kinds);
 extern "C" void __stdcall FUN_004d1800(Class_0073a940 *level, WORD players, int x, int y,
                                        int layer, int radius);

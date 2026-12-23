@@ -699,7 +699,7 @@ public:
     Class_0073badc *field_98;           // the text it's in
     int field_9c;
     int field_a0;
-    int unknown_a4;
+    int field_a4;                       // whether the researches are stopped, as shown
 };
 
 // A research item's place in the tree (0x44 bytes)
@@ -1026,7 +1026,7 @@ public:
     int field_18c;                      // and once it has moved far enough
     int field_190;                      // where the mouse was
     int field_194;
-    int field_198;                      // 0 at first
+    int field_198;                      // whether the researches are stopped, as shown
 };
 
 // --- the players' dialogs (src/allies.cpp) -----------------------------------

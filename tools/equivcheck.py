@@ -556,7 +556,44 @@ def mangled_type(s: str, at: int, seen: list[str]) -> tuple[str, int, int]:
     raise ValueError(s[at:])
 
 
-def mangled(symbol: str) -> tuple[str, list[int | None], str] | None:
+@functools.cache
+def plain_structs() -> dict[str, tuple[int, ...]]:
+    """The structs of src/ made of numbers only, by name: which bits of each
+    dword are theirs. One passed by value leaves the rest as it was."""
+    widths = {"BYTE": 1, "char": 1, "WORD": 2, "short": 2, "int": 4, "unsigned": 4, "DWORD": 4, "float": 4}
+    out: dict[str, tuple[int, ...]] = {}
+    for p in sorted(SRC.glob("*.h")):
+        for m in re.finditer(r"^struct (\w+) \{\n(.*?)^\};", p.read_text(), re.M | re.S):
+            bits = at = 0
+            for line in m.group(2).splitlines():
+                f = re.match(r"    (\w+) (\w+(?:\[\d+\])?(?:, \w+)*);", line)
+                if f and f.group(1) in widths:
+                    w = widths[f.group(1)]
+                    n = re.search(r"\[(\d+)\]", f.group(2))
+                    for _ in range(int(n.group(1)) if n else f.group(2).count(",") + 1):
+                        at = -(-at // w) * w
+                        bits |= (1 << 8 * w) - 1 << 8 * at
+                        at += w
+                elif re.match(r"    [^/ #].*[^)];", line) and not re.search(r"\(", line):
+                    break               # a field of some other type
+                elif "virtual" in line:
+                    break
+            else:
+                if at:
+                    out[m.group(1)] = tuple(bits >> 32 * k & M32 for k in range(-(-at // 4)))
+    return out
+
+
+def copies_plain(symbol: str) -> bool:
+    """Whether a symbol is the copy constructor of such a struct."""
+    m = re.fullmatch(r"\?\?0(\w+)@@QAE@ABU0@@Z", symbol)
+    return bool(m) and m.group(1) in plain_structs()
+
+
+Width = int | tuple[int, ...] | None       # an argument's bytes, a struct's bits by dwords, or not known
+
+
+def mangled(symbol: str) -> tuple[str, list[Width], str] | None:
     """(result, each argument's width, convention) from a C++ symbol."""
     m = re.match(r"^\?(\?[01])?[\w@]*?@@(Q|U|A|I|M|E|Y|S)", symbol)
     if not m:
@@ -576,8 +613,8 @@ def mangled(symbol: str) -> tuple[str, list[int | None], str] | None:
             result, _, at = mangled_type(s, at, [])
             if s[0] == "?" and result in ("U", "V", "T"):
                 result = "hidden"
-        args: list[int | None] = []
-        types: list[int] = []
+        args: list[Width] = []
+        types: list[Width] = []
         while at < len(s) and s[at] not in "@Z":
             if s[at].isdigit():
                 args.append(types[int(s[at])])
@@ -586,16 +623,29 @@ def mangled(symbol: str) -> tuple[str, list[int | None], str] | None:
             t, w, end = mangled_type(s, at, [])
             if t == "X":
                 break
+            width: Width = w or None
+            if t == "U" and (tag := re.match(r"U(\w+)@@", s[at:])):
+                width = plain_structs().get(tag.group(1))
             if end - at > 1:
-                types.append(w)
-            args.append(w or None)
+                types.append(width)
+            args.append(width)
             at = end
         return result, args, convention
     except (ValueError, IndexError):
         return None
 
 
-def masks_of(args: list[int | None], hidden: bool) -> dict[int, int]:
+def rounded(a: int, b: int) -> bool:
+    """Whether two dwords may be one number, the last bits of its rounding
+    apart (the x87 adds up in the order the compiler chose), or both not a
+    number, whose sign and bits are nothing's."""
+    x, y = a & 0x7FFFFFFF, b & 0x7FFFFFFF
+    if x > 0x7F800000 and y > 0x7F800000:
+        return True
+    return a >> 31 == b >> 31 and 0x30000000 <= min(x, y) and max(x, y) < 0x60000000 and abs(x - y) <= 16
+
+
+def masks_of(args: list[Width], hidden: bool) -> dict[int, int]:
     """{dword: the bits that count} up to the first argument of unknown size."""
     out: dict[int, int] = {}
     k = 0
@@ -605,6 +655,10 @@ def masks_of(args: list[int | None], hidden: bool) -> dict[int, int]:
     for w in args:
         if w is None:
             break
+        if isinstance(w, tuple):
+            out.update(enumerate(w, k))
+            k += len(w)
+            continue
         out[k] = M32 if w >= 4 else (1 << 8 * w) - 1
         if w == 8:
             out[k + 1] = M32
@@ -629,6 +683,27 @@ def source_results() -> dict[str, str]:
                 t = m.group(1).strip()
                 t = t.removeprefix("unsigned ").removeprefix("signed ")
                 out[m.group(2)] = C_TYPES.get(t, "H")
+    return out
+
+
+@functools.cache
+def source_args() -> dict[str, list[Width]]:
+    """The arguments src/ gives its extern "C" functions, by name."""
+    widths: dict[str, Width] = {"BYTE": 1, "char": 1, "bool": 1, "WORD": 2, "short": 2, "int": 4, "unsigned": 4,
+                                "DWORD": 4, "float": 4, "double": 8, **plain_structs()}
+    out: dict[str, list[Width]] = {}
+    for p in sorted(SRC.glob("*.*")):
+        if p.suffix not in (".cpp", ".h"):
+            continue
+        for m in re.finditer(r"^extern \"C\" [^;{}()]*?\b(\w+)\(([^(){};]*)\)", p.read_text(), re.M):
+            args: list[Width] = []
+            for a in m.group(2).split(","):
+                a = re.sub(r"\bconst\b|/\*.*?\*/|//.*", "", a).strip()
+                if a in ("", "void", "..."):
+                    continue
+                w = 4 if re.search(r"[*&]|\[", a) else widths.get(a.split()[0])
+                args.append(w)
+            out.setdefault(m.group(1), args)
     return out
 
 
@@ -1084,6 +1159,9 @@ class Case(Runner):
     def build(self) -> None:
         o = self.orig
         self.layout = Layout()
+        # what copies a struct where it's pushed writes an argument: it runs itself
+        self.run_real = self.run_real | {a for a, s in self.ours.symbols.items()
+                                         if copies_plain(s) and o.text[0] <= a < o.text[1]}
         run = o.run | self.run_real
         real = sorted(a for a in run if a != self.addr)
         real_flows = [o.flow(a) for a in real]
@@ -1148,6 +1226,9 @@ class Case(Runner):
             sym = self.ours.symbol if target == ITSELF else self.ours.symbols.get(target)
             if sym:
                 m = mangled(sym)
+                name = fcompare.plain(sym)
+                if m is None and name in source_args():
+                    m = ({"X": "X"}.get(source_results().get(name, ""), ""), source_args()[name], "")
                 if m:
                     masks = masks_of(m[1], m[0] == "hidden")
                     if c.masks is not None:
@@ -1230,8 +1311,11 @@ class Case(Runner):
                         path = self.layout.path(self.layout.kind_of(a))
                         when = f"at call {k + 1} ({self.target(o.calls[k].target)})" if k < len(o.calls) \
                             else "at the end"
-                        return Difference("memory", f"{path}", f"{path} is {self.shown(x)} in the original, {self.shown(y, True)} in"
-                                          f" ours, {when}", k)
+                        found = Difference("memory", f"{path}", f"{path} is {self.shown(x)} in the original,"
+                                           f" {self.shown(y, True)} in ours, {when}", k, soft=rounded(x, y))
+                        if not found.soft:
+                            return found
+                        maybe = maybe or found
             if k >= len(o.calls) and k >= len(u.calls):
                 break
             if k >= len(o.calls) or k >= len(u.calls):
@@ -1276,7 +1360,7 @@ class Case(Runner):
                             or x is not None and k < len(x.calls) and j < len(x.calls[k].args) \
                             and (x.calls[k].args[j] ^ b) >> 16 != 0
                     found = Difference("argument", f"{c.target:x}:{j}", f"{n}: argument {j} is {self.shown(a)} in the"
-                                       f" original, {self.shown(b, True)} in ours", k, soft=narrow)
+                                       f" original, {self.shown(b, True)} in ours", k, soft=narrow or rounded(a, b))
                     if not found.soft:
                         return found
                     maybe = maybe or found
@@ -1310,7 +1394,7 @@ class Case(Runner):
                         found = Difference("pointed", f"{c.target:x}:{j}:{m}", f"{n}: what argument {j} points at"
                                            f"{f'+{4 * m:x}' if m else ''} is {self.shown(a)} in the original,"
                                            f" {self.shown(b, True)} in ours", k,
-                                           soft=unread and (m > 0 or through.known and
+                                           soft=rounded(a, b) or unread and (m > 0 or through.known and
                                                            (through.full or 4 * m in through.always)))
                         if not found.soft:
                             return found
@@ -1340,10 +1424,14 @@ class Case(Runner):
         return maybe
 
     def _plain_pointer(self, target: int) -> bool:
-        """Whether target is a function pointer out of a global: no method,
-        so ecx is nothing to it."""
+        """Whether target is a function pointer out of a global, or out of
+        an object's field and not its virtual table (what's at the start of
+        an object): no method, so ecx is nothing to it."""
         k = (target - CODES) // 16
-        return 0 <= k < len(self.layout.code_kinds) and self.layout.code_kinds[k][0] == GLOBAL
+        if not 0 <= k < len(self.layout.code_kinds):
+            return False
+        shape = self.layout.code_kinds[k][0]
+        return shape == GLOBAL or not self.layout.names[shape].endswith("+0]")
 
     def _object_of(self, target: int, this: int) -> bool:
         """Whether target came from the virtual table of the object at this
