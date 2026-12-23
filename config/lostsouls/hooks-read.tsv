@@ -2,7 +2,14 @@
 # the original, or shown by other runs, as each says. Good for the code with this hash only
 # (tools/hooktable.py read).
 # Columns: name	code	why
+Class_0072c744::FUN_004324b0	f0b8058575f42272	ecx at the array's own comparison, a function that takes its two on the stack; every block run or read
 Class_0072cd00::FUN_00438ab0	6bd88b63ba06ab1d	read by mvunit: every block the same but that the original calls the constructor and destructor of the element's array for some elements, where ours has them in line; read again by calls, the same
+Class_0072d2e4::FUN_0043afb0	5bee88e8ead37551	the byte angle handed to 004a9070 (LS 004a9c70) has other upper bytes, which only that byte is used of; every block run or read
+Class_0072d2e4::FUN_0044af60	3a3c7167c652d253	the padding after a six-byte point given by value, of which 00445d60 and 00446090 use the six; every block run or read
+Class_0072d8d4::FUN_0044f560	7c12fc7d48e7085c	the padding after a six-byte point and after three angles, which 0049e6c0's reading leaves alone; every block run or read
+Class_0072d8d4::FUN_00450e20	9c64543f87e97454	the owner at +0x50, which ours keeps over its own getter's call; the third word past a six-byte point; every block run or read
+Class_0072fed8::FUN_0045fa60	105adcaa9ac42ce4	the fourth byte after its three angles, which nothing sets and both of slot 0xb0's methods (005470b0, 00479070) leave alone; every block run
+Class_00732114::FUN_004a47d0	d1ddac7130cff983	the fourth byte after a shot's three angles, which nothing sets and both of slot 0xb0's methods (005470b0, 00479070) leave alone; every block run or read
 Class_00733ce4::FUN_004d7370	e27f773ac7755971	read, every block the same; one run in 394 returns into a made-up address
 Class_00733ce4::FUN_004da780	1b1ed1ccc2803808	shown by other runs, one kind of building at a time (mvunit): 826 of 866 blocks. The differences: the empty text counted once more by the original where it takes its own place, which nothing but its count shows; writes past made-up lengths; a made-up pointer both read
 Class_00734658::FUN_004ff840	9231f65745223d5a	every block the same; ours calls the growing of an array that the original has inline, and the stand-in gives no memory
