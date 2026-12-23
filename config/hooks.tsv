@@ -4352,7 +4352,11 @@
 0053f420	FUN_0053f420	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, 100% of the blocks reached; match 75%
 0053f480	Type_005381f0::FUN_0053f480	equiv	0x475550's arguments and the four bytes copied go through other registers, and the player's bits are loaded in another order. run beside the original in an emulator, the same results
 0053f690	Type_005381f0::FUN_0053f690	equiv	the same work, its instructions, registers or order otherwise; equivcheck agrees, part, 79% of the blocks reached; match 7%
+0053f9f0	Type_005381f0::FUN_0053f9f0	equiv	other registers, the marks destroyed inline; what no run reached lets go of a target the mark never has
 0053ff70	Class_0072cd10::FUN_0053ff70	match
+0053ff90	Type_005381f0::FUN_0053ff90	equiv	other registers
+005401a0	Type_005381f0::FUN_005401a0	equiv	other registers; the tiles are made before they're copied where the original makes them as it hands them over
+00540820	Type_005381f0::FUN_00540820	equiv	other registers; the tiles are made before they're copied where the original makes them as it hands them over
 00540ac0	Type_005381f0::FUN_00540ac0	equiv	the local mark's fields are cleared in another order and its parts let go of through other registers; the calls are the same in the same order. run beside the original in an emulator, the same results, but a third of the blocks (its parts' last references) not reached
 00540cf0	Type_005381f0::FUN_00540cf0	equiv	registers, and MFC's SetSize called where the original has it inline
 00540f60	Type_005381f0::FUN_00540f60	equiv	registers, and the constructors of a mark's parts called or not

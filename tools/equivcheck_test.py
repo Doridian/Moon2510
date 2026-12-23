@@ -287,6 +287,18 @@ def rect(callee: int) -> str:
                               loaded=loaded).verdict
 
 
+def result_of(symbol: str) -> str:
+    """What a callee returns that src/ declares void by this name."""
+    ours = MadeUpOurs(ZERO + RET, b"\0")
+    ours.symbols = {IDLE: symbol}
+    with told("source_results", {"FUN_first": "X"}):
+        case = equivcheck.Case(MadeUp(ZERO + RET), FUNCTION, "made_up", Path("none"), loaded=ours)
+        try:
+            return case.callee(IDLE).result
+        finally:
+            case.close()
+
+
 def by_value() -> str:
     """The verdict on struct s = method(...), a virtual one that gives back
     the pointer it's given: read through it, or where it points."""
@@ -317,6 +329,7 @@ def declared() -> bool:
             pair = (0xFFFFFFFF, 0xFFFF)
             return equivcheck.plain_structs() == {"Pair": pair} \
                 and equivcheck.source_args() == {"made_up": [1, pair, 4, None]} \
+                and equivcheck.mangled("?f@@YAXUPair@@H@Z") == ("X", [pair, 4], "A") \
                 and equivcheck.copies_plain("??0Pair@@QAE@ABU0@@Z") and not equivcheck.copies_plain("??0Other@@QAE@ABU0@@Z")
         finally:
             equivcheck.SRC = real
@@ -408,7 +421,7 @@ def main() -> int:
              verdict([b"\x8B\x41\x14\xFF\xD0", RET], [b"\x8B\x41\x14\x33\xC9\xFF\xD0", RET])[0]
              == "agrees, but"),
             ("or one that a function gave back",
-             verdict([b"\x6A\x01", READS, POP, b"\xFF\xD0", RET], [b"\x6A\x01", READS, POP, b"\x33\xC9\xFF\xD0", RET])[0]
+             verdict([b"\x6A\x01", READS, POP, b"\xB9" + d(5) + b"\xFF\xD0", RET], [b"\x6A\x01", READS, POP, b"\x33\xC9\xFF\xD0", RET])[0]
              in ("agrees", "agrees, but")),
             ("but not where it's a virtual one's",
              verdict([b"\x8B\x01\xFF\x50\x14", RET], [b"\x8B\x01\x33\xC9\xFF\x50\x14", RET])[0]
@@ -438,7 +451,7 @@ def main() -> int:
             ("one that isn't", beyond(SELDOM, 1, "sized", set()) == "disagrees"),
             ("nor one that takes a number of dwords", beyond(EACH, 1, "counted", {EACH: (0, 1)}) == "agrees"),
             ("the dwords it does get count", beyond(EACH, 2, "counted", {EACH: (0, 1)}) == "disagrees"),
-            ("what lies behind a struct isn't the callee's", rect(SELDOM) == "agrees"),
+            ("what lies behind a struct isn't the callee's", rect(HALF) == "agrees"),
             ("unless it reads on", rect(EACH) == "disagrees"),
             ("a struct returned by a virtual call is where its pointer says", by_value().startswith("agrees")),
             ("a copy that runs far with a made-up length isn't known to write anything",
@@ -450,6 +463,7 @@ def main() -> int:
             ("a struct's unused half doesn't count",
              equivcheck.masks_of([(0xFFFFFFFF, 0xFFFF), 4], False) == {0: 0xFFFFFFFF, 1: 0xFFFF, 2: 0xFFFFFFFF}),
             ("a callee's hint is used when it's run by itself", 30 < hinted(0x1234567) < 50),
+            ("a callee's result is src/'s by our symbol, not by the address in this game", result_of("_FUN_first") == "X"),
             ("a hint of a function is always followed", hinted(IDLE) == 50),
             ("a string loaded is no longer than its room",      # push 4; push ecx; push 1; push 0; call; return n >= 4
              verdict([b"\x6A\x04\x51\x6A\x01\x6A\0\xFF\x15" + d(LOADS) + b"\x83\xF8\x04\x1B\xC0\x40", RET],

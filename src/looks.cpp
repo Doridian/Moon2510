@@ -336,7 +336,7 @@ static Class_0073ae70 *const LSDAT_0075a25c = 0;    // no texture
 __forceinline void Class_0073c8ac::let_go()
 {
     if (field_50)
-        field_50->slot_4();
+        field_50->FUN_00676180();
     field_50 = 0;
 }
 
@@ -446,7 +446,7 @@ Class_0073c8ac *Class_0073c8ac::FUN_0065dc90(unsigned flags)
 {
     set_vftable(this, &vftable);
     if (field_50)
-        field_50->slot_4();
+        field_50->FUN_00676180();
     if (field_4)
         field_4->FUN_005ed2c0();
     if (flags & 1)
