@@ -508,11 +508,15 @@ static __forceinline float tangent(int angle) { return DAT_00a69500[angle]; }
 // To the nearest whole number, as the FPU rounds
 static __forceinline void round_to(float value, int *whole)
 {
+#ifdef PORT
+    *whole = (int)lrintf(value);
+#else
     __asm {
         fld value
         mov eax, whole
         fistp dword ptr [eax]
     }
+#endif
 }
 
 #define ABS(a) ((a) >= 0 ? (a) : -(a))

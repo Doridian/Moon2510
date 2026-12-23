@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress equivcheck equivcheck-test tellcheck register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port-check port-missing platform-check equivcheck equivcheck-test tellcheck register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts
 
 all: check
 
@@ -147,6 +147,16 @@ hook-objects:
 hooks-check:
 	python3 -I tools/hook.py check
 
+# the native build (docs/PORT.md): src/ compiled by clang (CXX=g++: gcc) in both widths
+port-check: PORT_CXX := $(if $(filter command environment,$(firstword $(origin CXX))),$(CXX),clang++)
+port-check:
+	$(PY) tools/port.py compile --cxx $(PORT_CXX) --bits 32
+	$(PY) tools/port.py compile --cxx $(PORT_CXX) --bits 64
+
+# what it's missing to link: functions, vtables, data, Windows' functions
+port-missing:
+	$(PY) tools/port.py missing
+
 # how much of the game's own code is in config/hooks.tsv, by functions and bytes
 progress:
 	$(PY) tools/progress.py
@@ -228,3 +238,8 @@ guard:
 selftest: guard symbols-check objects-check hooks-check pairs-check class-pairs-check
 	for f in tools/*.sh; do sh -n $$f; done
 	python3 -I -m py_compile tools/*.py
+
+# the platform layer's tests, headless at 64 and 32 bits, and its SDL3 side where SDL3 is (docs/PORT.md)
+platform-check: PORT_CXX := $(if $(filter command environment,$(firstword $(origin CXX))),$(CXX),clang++)
+platform-check:
+	$(PY) tools/platform_check.py --cxx $(PORT_CXX) --bits 64 --bits 32

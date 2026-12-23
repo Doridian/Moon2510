@@ -34,6 +34,7 @@ public:
     typedef Class_0073ae70 *Element;
 
     void FUN_0063b300(int size, int grow, int release);     // MFC's SetSize
+    Class_0073ae40 *FUN_005edd30(unsigned flags);   // the deleting destructor
     void LS_0067dcf0();                 // the destructor
 
     static const Vftable vftable;
@@ -927,7 +928,7 @@ public:
         LSType_0063c3c0 field_c;
     };
 
-    int LS_0064a7b0() const;            // MFC's GetStartPosition: -1, or 0 without any
+    Entry *LS_0064a7b0() const;         // MFC's GetStartPosition: -1, or 0 without any
     void LS_0064a7c0(Entry *&position, unsigned &number, LSType_0063c3c0 &mesh) const;  // and
                                         // GetNextAssoc
 

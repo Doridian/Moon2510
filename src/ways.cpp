@@ -401,7 +401,7 @@ int __stdcall FUN_00441f90(int x, int y, int dx, int dy, int on_bridge, int heig
 
 // --- a bridge's way ---------------------------------------------------------
 
-extern "C" void *__cdecl FUN_0071eb10(void *to, const void *from, size_t size); // memmove
+extern "C" void *__cdecl FUN_0071eb10(void *to, const void *from, unsigned size); // memmove
 
 // The points' tiles taken by one another's
 static __forceinline void swap_tiles(Class_0072cd10 *list, int a, int b)

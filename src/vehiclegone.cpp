@@ -43,7 +43,7 @@ void Class_00732688::FUN_004a6000(int a)
             }
             FUN_00549010(to_x, to_y, layer, &object);
             if (object && (object->FUN_00404110() & 0x10101) == 0x10101)
-                ((Class_0072b6fc *)object)->FUN_00547ac0_s334((int)this);
+                ((Class_0072b6fc *)object)->FUN_00547ac0_s334(this);
         }
         x = tile_x();
         y = tile_y();
