@@ -279,7 +279,7 @@ public:
 
     // The key set to the value, which is the callee's (MFC's SetAt, the
     // value by value)
-    __forceinline void set(const char *key, Type_006f67d0 *value)
+    __forceinline void set(const char *key, Type_006f67d0 *value, bool called = false)
     {
         unsigned hash = FUN_006ffde0(key) % field_8;
         Type_0073d10c *entry = 0;
@@ -297,7 +297,10 @@ public:
             entry->field_0 = field_4[hash];
             field_4[hash] = entry;
         }
-        entry->field_c.assign(value);
+        if (called)                     // (the assignment not inline)
+            entry->field_c.FUN_006f6890(value);
+        else
+            entry->field_c.assign(value);
         value->FUN_00408670();
     }
 

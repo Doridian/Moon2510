@@ -712,9 +712,12 @@ void Type_006f6940::FUN_006f8570(const char *directory, const char *name)
 add_file:
             file.field_8 = (unsigned __int64)found.ftLastWriteTime.dwHighDateTime << 32
                            | found.ftLastWriteTime.dwLowDateTime;
-            Type_0073d0ec copy;
-            copy.FUN_006f7790(&file);
-            field_38.add(&copy);
+            Type_0073d0ec copy = file;
+            copy.field_0.field_0->field_0++;
+            Type_0073d0ec added_file;
+            added_file.FUN_006f7790(&copy);
+            field_38.add(&added_file);
+            copy.field_0.release();
             added = 1;
         }
     }
@@ -757,7 +760,7 @@ add_file:
             alias(&other, old.field_14);
             Type_006f67d0 copy;
             copy.FUN_006f67f0(&old);
-            field_0.set(other.field_0->field_c, &copy);
+            field_0.set(other.field_0->field_c, &copy, true);
             field_1c.at(old.field_14->field_8)->assign(other.field_0->field_c);
             other.release();
         } else {
@@ -769,7 +772,7 @@ add_file:
     {
         Type_006f67d0 copy;
         copy.FUN_006f67f0(&header);
-        field_0.set(path, &copy);
+        field_0.set(path, &copy, true);
         if (header.field_14)
             field_1c.at(header.field_14->field_8)->assign(path);
     }
@@ -831,9 +834,12 @@ add_file:
                 if (i == field_38.field_8) {
                     // a new archive, with the stamp in file as it was left
                     file.field_0.assign(text);
-                    Type_0073d0ec copy;
-                    copy.FUN_006f7790(&file);
-                    field_38.add(&copy);
+                    Type_0073d0ec copy = file;
+                    copy.field_0.field_0->field_0++;
+                    Type_0073d0ec added_file;
+                    added_file.FUN_006f7790(&copy);
+                    field_38.add(&added_file);
+                    copy.field_0.release();
                     added = 1;
                 }
                 header.field_18 = i;
