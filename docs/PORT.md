@@ -7,9 +7,9 @@ end give them again.
 
 ## In short
 
-- **`src/` compiles.** Of its 273 files, 270 compile for i386 and 244 for
+- **`src/` compiles.** Of its 282 files, 279 compile for i386 and 266 for
   x86-64, with clang 23 and gcc 16 alike. Three are DirectX's own side and
-  stay out for good; 26 cut an address to 32 bits somewhere and are left out
+  stay out for good; 13 cut an address to 32 bits somewhere and are left out
   of the 64-bit build until they don't.
 - **It links and starts for i386**, with gcc and with clang. What isn't
   written is a stub that says its name and stops. All that comes before
@@ -83,7 +83,7 @@ replaced, not ported: docs/PLATFORM.md says at which functions. `opengl.cpp`
 and `winmain.cpp` compile, though their halves that talk to `wgl` and make the
 window go the same way.
 
-The other 26 are left out of the 64-bit build only:
+The other 13 (26 at first, which the counts below are of) are left out of the 64-bit build only:
 
 - **Objects in slots that say `int`** (12 files). A slot's argument is `int`
   until it's known, and the caller casts. Each needs its type found, in
@@ -152,17 +152,15 @@ From `tools/port.py missing`, over the 32-bit objects:
 
 | | Names | |
 | --- | --- | --- |
-| functions nobody has written | 241 | 182 addresses, three of them zlib's |
-| written under another name | 525 | 148 addresses: a stub that fills many slots has a name in each |
-| in the three files left out | 14 | |
-| names with no Lost Souls address | 68 | 67 globals and `FUN_006589c0`: the first game's, still named in shared code |
-| vtables | 436 | |
-| the original's data | 2672 | |
-| Windows' functions | 117 | |
+| functions nobody has written | 156 | 124 addresses |
+| written under another name | 555 | 151 addresses: a stub that fills many slots has a name in each |
+| names with no Lost Souls address | 63 | the first game's, still named in shared code |
+| vtables | 442 | generated |
+| the original's data | 2730 | generated |
 
 The lists go to `build/lostsouls/port/`. The unwritten ones include the
-drawing's (0x5b5b60 to 0x5f0340), the films' and the sound's, some of which
-the platform layer replaces, so not all 182 need writing.
+drawing's (0x5b5b60 to 0x5f0340 in the first game), DirectPlay's side and the
+films', so not all of them need writing.
 
 ## Decisions
 
@@ -423,7 +421,7 @@ keeps widths in files (`FontsCache`); the port turns that off
    drawing, its hashes against the original's replays.
 6. The window, the input and the original's OpenGL backend. First pictures,
    against `make frames-check`'s.
-7. 64 bits: the slots' types, the 26 files, the save's exceptions, the
+7. 64 bits: the slots' types, the 13 files, the save's exceptions, the
    numbers. The same replays.
 8. Sound, films, the OpenGL 3.3 renderer, settings, packages.
 
