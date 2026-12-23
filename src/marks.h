@@ -41,6 +41,8 @@ public:
 
     void FUN_00544a00(int size, int grow, int release);     // MFC's SetSize
 
+    typedef Type_00544a00 Element;
+
     Type_00544a00 *field_4;             // the elements
     int field_8;                        // how many
     int field_c;                        // room for how many
@@ -215,6 +217,10 @@ public:
     void FUN_0053c430(RECT edges, int border,
                       const Type_004127b0 *from, const Type_004127b0 *to, int layer, int a,
                       int kinds, int other, int mark, int on);
+    // The two rectangles left of one between two corners as the corner at tile moves by a side
+    void FUN_0053c770(RECT edges, int border, const Type_004127b0 *from, const Type_004127b0 *to,
+                      int layer, const Type_004127b0 *tile, int side, int a, int kinds, int other,
+                      int mark, int on);
     void FUN_0053ca20(const RECT *edges, Class_00730aec *building, const Type_004127b0 *tile,
                       int direction, int how, int on);
     void FUN_0053d0b0(const Type_004127b0 *tile, int how, int on);
@@ -245,6 +251,7 @@ public:
     void FUN_0053e7d0();                // and every unit's
     void FUN_0053ea40();                // brought up to date, what's selected having changed
     void FUN_0053f0b0(Class_00736764 *orders);
+    void FUN_0053f9f0(Class_0072b6fc *unit, Class_00736764 *orders);    // an area's commands
     void FUN_0053f480(Class_00736760 *mark, const Type_0046b560 *ordered, int a);
     void FUN_0053f690(Class_0072b6fc *unit, Class_00736764 *orders);
     int FUN_0053ff90(Class_00730aec *unit, Class_0072dd94 *command, int a, Class_00736760 *mark);
