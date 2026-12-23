@@ -2049,10 +2049,10 @@ int Class_0072d8d4::FUN_0044df20(const Type_004127b0 *to)
     angles.field_1 = 0;
     angles.field_2 = 0;
     Type_004127b0 at(0, 0, 0);
-    signed char most = field_60;
-    signed char least = field_61;
     if (field_72 & 0x40) {
         FUN_0044e700(0, &at, &angles, 0);
+        signed char most = field_60;
+        signed char least = field_61;
         int x = magnitude(at.field_0 - to->field_0);
         int y = magnitude(at.field_2 - to->field_2);
         signed char angle = slope((to->field_4 & 0x1fff) - (at.field_4 & 0x1fff),
