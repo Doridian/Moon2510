@@ -362,6 +362,7 @@ public:
 
     static const Vftable vftable;
 
+    Class_007309d0 *FUN_006431b0();     // the constructor, out of line
     void FUN_004741c0(int size, int grow, int release);     // MFC's SetSize, Class_00730a58's
     void FUN_00496260();                // the destructor
 

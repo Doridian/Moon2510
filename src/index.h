@@ -579,6 +579,8 @@ public:
     // The name held under an id, into out; and what 0x6f77c0 finds for a
     // name: 64 bits, 0 when there's none
     Type_006fe590 *FUN_006f7a70(Type_006fe590 *out, const GUID *id);
+    Type_006fe590 *FUN_006f7ba0(Type_006fe590 *out, const char *name);  // the archive
+                                        // that holds a name, by its own, or empty
     __int64 FUN_006f77c0(const char *name);
     // A search for the names matching a pattern: its number, or less than 0
     // if none does, with the first in out; the next, 0 if there was one; and

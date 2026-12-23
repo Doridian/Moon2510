@@ -469,6 +469,7 @@ public:
     {
         FUN_006326d0(index != -1 ? index : field_78.field_8, text, colour);
     }
+    void FUN_004090b0(int index, const WCHAR *text, int colour);   // insert, out of line
     int FUN_006331e0(int line);         // a line taken out
     int FUN_00633b60(int line);         // scrolled until a line shows
     void FUN_00633cb0(const RECT *rect, Class_0073c898 *look);  // the lines made again

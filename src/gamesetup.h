@@ -18,6 +18,7 @@
 #include "gamestart.h"
 
 struct Type_006ffe20;
+struct Type_0063b7f0;
 
 // An array of ids let go of
 static __forceinline void destruct_ids(Class_007309d0 *ids)
@@ -33,6 +34,7 @@ static __forceinline void destruct_ids(Class_007309d0 *ids)
 // A map's header by its id, in the setup's map
 struct Type_0064db00 {
     void *FUN_0064db00(unsigned flags);     // the deleting destructor
+    void FUN_00645650();                // the destructor
     Type_00568f70 &FUN_0064c730(const Type_00568f70 &other);    // assigned
 
     Type_00568f70 field_0;
@@ -111,6 +113,20 @@ public:
         if (move)
             memcpy(&field_4[index], &field_4[index + 1], move * sizeof *field_4);
         field_8--;
+    }
+    __forceinline void add(const Type_0064d4c0 &transfer)
+    {
+        int index = field_8;
+        FUN_0064d4c0(index + 1, -1, 1);
+        field_4[index] = transfer;
+    }
+    // Whether there's one of a kind (TRANSFER_*)
+    __forceinline int any(DWORD kinds)
+    {
+        int i = 0;
+        while (i < field_8 && !(field_4[i].field_18 & kinds))
+            i++;
+        return i < field_8;
     }
 
     static const Vftable vftable;
@@ -191,8 +207,8 @@ struct Type_0064cee0 {
         GUID application;
         DWORD most_players;
         DWORD players;
-        char *name;
-        char *password;
+        WCHAR *name;                    // what it says of itself (FUN_00696ea0)
+        WCHAR *password;
         DWORD reserved[2];
         DWORD user[4];
     };
@@ -207,6 +223,13 @@ struct Type_0064cee0 {
         field_50.release();
         field_50.field_0 = 0;
     }
+    __forceinline Type_0064cee0(const Session &session, const Type_006fe590 *name)
+    {
+        field_0 = session;
+        field_50.copy(name);
+    }
+    __forceinline Type_0064cee0(const Type_0064cee0 &other) { LS_00652030(other); }
+    Type_0064cee0 *LS_00652030(const Type_0064cee0 &other);     // the copy constructor
     Type_0064cee0 &LS_0065d920(const Type_0064cee0 &other);     // assigned
 
     Session field_0;
@@ -308,12 +331,54 @@ public:
     void FUN_0064a2b0(int player);              // one is sent no more
     // A message to the others (SETUP_*); 0 if the session's lost
     int FUN_0064b080(int message, Class_0073b1bc *page, const void *data);
-    void FUN_006486f0(int transfer, int player, int over); // a transfer's news: the host's,
-    void FUN_00648950(int transfer, int player, int over); // and a guest's
-    int FUN_006431d0(Class_0073b1bc *page);     // the messages come read, a guest's,
-    int FUN_00643920(Class_0073b1bc *page);     // and the host's
-    void FUN_006423d0(Class_0073b1bc *page, DWORD what, int a);     // the state sent by the host
-    int FUN_00641d90(Class_0073b1bc *page, int now);    // the places shown
+    BYTE FUN_00645940(Class_0073b1bc *page);     // a session joined: its page's first look
+    BYTE FUN_00645dc0(Class_0073b1bc *page);     // that it's open, or joined, told
+    BYTE FUN_006469f0(Class_0073b1bc *page, int place, int choice);  // a place's box: the choice
+    BYTE FUN_00646fb0(Class_0073b1bc *page);     // the seconds before the start begin
+    BYTE FUN_006473b0(Class_0073b1bc *page);     // the session left: 0 if not
+    BYTE FUN_00647a20(Class_0073b1bc *page);   // the page left: all of it emptied
+    // The messages come read. A guest's: the state the host sends
+    BYTE FUN_006431d0(Class_0073b1bc *page);
+    BYTE FUN_00649080(const Type_0063b7f0 *game);   // the first: 0 if the programs differ
+    BYTE FUN_00647d70(Class_0073b1bc *page, const Type_0063b7f0 *game, int a, int b, int rate);
+                                                // the game starts
+    void FUN_00647c00(Class_0073b1bc *page, const Type_0063b7f0 *game);     // it's about to
+    int FUN_00648050(Class_0073b1bc *page, Class_0073d078 *stream);     // what's said to each
+    BYTE FUN_00649500(Class_0073b1bc *page, const Type_0063b7f0 *game, int *missing,
+                      unsigned *changed);       // what has changed
+    BYTE FUN_00649800(Class_0073b1bc *page);    // a file that's missing asked for
+    void FUN_00649b40(Class_0073b1bc *page);    // that it comes, shown
+    void FUN_00648d80(Class_0073b1bc *page, int missing);   // the places shown
+    int FUN_0063ff70(const Type_0063b7f0 *game, unsigned *found, GUID *missing);
+    void FUN_0063e7f0(Class_0073b1bc *page, const Type_0063b7f0 *game, unsigned changed);
+    int FUN_0064b780(Class_0073b1bc *page, int transfer, DWORD bits, const Type_006fe590 *name);
+                                                // a file comes: 0 if the session's lost
+    // The host's: what the players sent
+    int FUN_00643920(Class_0073b1bc *page);
+    void FUN_00649d30(Class_0073b1bc *page, int player, char place, char race);     // a choice
+    void FUN_00649e60(Class_0073b1bc *page, int player, int index, GUID *id, DWORD bits);
+                                                // a file sent to it
+    BYTE FUN_0064a320(Class_0073b1bc *page);    // the game started
+    // The state sent by the host; what: SEND_*, more: more of its bits
+    BYTE FUN_006423d0(Class_0073b1bc *page, DWORD what, int more);
+    void FUN_0064a8e0(Type_0063b7f0 *game, Class_0073b1bc *page);   // it, made of the page
+    void FUN_0064ae60();                // the files the host lacks asked for
+    BYTE FUN_00641d90(Class_0073b1bc *page, int now);   // the places shown
+    BYTE FUN_006486f0(int transfer, int player, int over);  // a transfer's news: the host's,
+    BYTE FUN_00648950(int transfer, int player, int over);  // and a guest's
+
+    __forceinline int races_open()      // whether the kind of game lets the races be chosen
+    {
+        return field_e4 && FUN_006ce3a0(field_e4, 9);
+    }
+    __forceinline void close_transfer()     // its window
+    {
+        if (field_334) {
+            field_334->FUN_006278e0(-1);
+            field_334 = 0;
+        }
+    }
+    __forceinline int receive();        // a message come put in field_310: its size, or 0
 
     // The session's over, and why: 6 it was lost
     __forceinline void lose(int why)
@@ -342,7 +407,9 @@ public:
     Class_007309d0 field_138;           // the computer players' scripts
     Type_0046a2b0 field_14c;            // what the game's started with
     LSClass_00751158 field_224;
-    BYTE unknown_238[0x30];
+    GUID field_238;                     // at a guest's, what the host's game is made of: its
+    GUID field_248;                     // kind, its map
+    GUID field_258;                     // and the map's .lnd
     Class_0073c714 field_268;           // the files under way
     Class_0073c704 field_27c;           // the files each player lacks
     int field_290[PLACES];              // who's in a place: -1 closed, 0 nobody, 1 to field_308 a
@@ -350,18 +417,17 @@ public:
     int field_2cc[PLACES];              // that player's number
     int field_308;                      // how many scripts there are
     int field_30c;
-    int field_310;
-    int field_314;
-    int field_318;
-    Class_0073d168 *field_31c;          // an object held
+    BYTE *field_310;                    // where a message that came is put,
+    int field_314;                      // and its size
+    int field_318;                      // the answer to the message shown, -1 before
+    Class_0073b1bc *field_31c;          // a window held
     __int64 field_320;                  // when it was last sent to the others
-    int field_328;
-    int field_32c;
+    __int64 field_328;                  // when the game's start was asked for
     int field_330;                      // what's shown once the session is over
     Class_0073b1bc *field_334;          // the window that shows a transfer, or 0
     int field_338;
     int field_33c;
-    int field_340;                      // what message 0x20 tells the others
+    int field_340;                      // what a guest lacks, which it tells the host: 0 nothing
     int field_344;
 };
 
@@ -374,5 +440,16 @@ __forceinline int Type_00644e90::ready(Class_0073b1bc *page)
 }
 
 extern "C" Type_00644e90 DAT_00a3ce10;
+
+__forceinline void Class_0073c724::remove_all()
+{
+    if (field_4)
+        FUN_0071e2bc(field_4);
+    field_4 = 0;
+    field_c = 0;
+    field_10 = 0;
+    field_14->FUN_006ffe50();
+    field_14 = 0;
+}
 
 #endif
