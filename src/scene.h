@@ -200,7 +200,7 @@ static __forceinline void face_camera()
 // The animations' frames an object is at
 static __forceinline DWORD frames_of(const Class_00730aec *object)
 {
-    return ((((object->field_34[0] << 8) + object->field_34[1] << 8) + object->field_34[2]) << 8)
+    return ((((((DWORD)object->field_34[0] << 8) + object->field_34[1]) << 8) + object->field_34[2]) << 8)
         + object->field_34[3];
 }
 
