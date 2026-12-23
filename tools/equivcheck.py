@@ -1902,6 +1902,9 @@ class Result:
 LONGEST = 240 * float(os.environ.get("E2150_EQUIV_TIME", "1"))
 
 
+SETTLING = 600      # runs before what stands between the tool and a verdict is looked at
+
+
 def reading() -> float:
     """Seconds for the runs that tell what one callee does with its arguments."""
     return LONGEST / 8
@@ -1934,6 +1937,7 @@ class Search:
         self.reach: dict[tuple[int, int], list[Input]] = {}     # (side, block): inputs that get there
         self.found: dict[tuple[str, str, str], tuple[Difference, int, Input]] = {}
         self.corpus: list[Input] = []
+        self.dead: dict[tuple[int, int, int], int] = {}         # a way: the rounds of steering that failed
         self.deepest: dict[int, tuple[int, Input]] = {}         # by the original's block: most blocks
         self.sizes: dict[tuple[str, str, str], int] = {}
 
@@ -2044,21 +2048,24 @@ class Search:
         comparisons' edges, and the last seeds."""
         return time.process_time() > self.until + LONGEST / 8
 
-    def search(self) -> None:
+    def search(self, rounds: int = 4) -> None:
+        """Up to so many rounds of steering for each way not taken; called
+        again, it goes on from where it was."""
         k = 0
+        first = self.n
         while k < 12 and not self.done():
-            self.tryout(Input(mix(self.seed, k), small=(1, 2, 0)[k % 3], clobber=self.always or k % 4 == 3))
+            self.tryout(Input(mix(self.seed, first + k), small=(1, 2, 0)[k % 3], clobber=self.always or k % 4 == 3))
             k += 1
-            if k == 6 and self.skipped == k:
+            if k == 6 and self.skipped == self.n:
                 self.case.layout.limits = LONG
-            if k == 9 and self.skipped == k and not self.always:
+            if k == 9 and self.skipped == self.n and not self.always:
                 # it needs what a call writes over a local set before
                 self.always = True
                 k = 0
-        dead: dict[tuple[int, int, int], int] = {}
+        dead = self.dead
         while not self.done():
             # where only runs that stop get to, once more is enough; the blocks first, then the ways between
-            open_ = [f for f in self.frontiers() if dead.get(f, 0) < (1 if f[1:] in self.stopped_ways[f[0]] else 4)]
+            open_ = [f for f in self.frontiers() if dead.get(f, 0) < (1 if f[1:] in self.stopped_ways[f[0]] else rounds)]
             open_ = [f for f in open_ if f[2] not in self.reached[f[0]]] or open_
             if not open_:
                 break
@@ -2184,7 +2191,7 @@ class Search:
         if t.status != "ok":
             return False
         tries = 0
-        cap = (24, 60, 90, 120)[round_]
+        cap = (24, 60, 90, 120)[min(round_, 3)]
         done: set[tuple[Key, int]] = set()
         changes = self.guesses(s, ins, t, w, end, round_)
         if round_ >= 2:
@@ -2363,8 +2370,12 @@ def examine(orig: Original, addr: int, name: str, status: str, obj: Path, runs: 
     try:
         case = Case(orig, addr, name, obj, loaded=loaded)
         for round_ in range(14):
-            s = Search(case, runs, until=began + LONGEST)
+            # fewer runs show what has to be settled first; more, once nothing has
+            s = Search(case, min(runs, SETTLING), until=began + LONGEST)
             s.search()
+            if runs > SETTLING and time.process_time() < s.until and all(d.soft for d, _, _ in s.found.values()):
+                s.limit = runs
+                s.search(10)
             if time.process_time() > s.until:
                 res.notes.append(f"stopped after {LONGEST / 60:g} minutes")
                 break
