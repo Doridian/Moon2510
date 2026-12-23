@@ -22,6 +22,19 @@ public:
 
     Type_00568a30 *FUN_00568a30();      // the constructor
     __forceinline void construct();     // the same, inline in what holds one
+    // The assignment
+    __forceinline void copy(const Type_00568a30 *other)
+    {
+        field_0.ref(&other->field_0);
+        field_4 = other->field_4;
+        field_14 = other->field_14;
+        field_18 = other->field_18;
+        field_1c = other->field_1c;
+        field_1e = other->field_1e;
+        field_20 = other->field_20;
+        for (int i = 0; i < 16; i++)
+            field_24[i] = other->field_24[i];
+    }
     void FUN_00568b00(int number, int x, int y);    // a starting point set, or none for -1
     int FUN_00568b50();                 // how many are set
     int ReadMisHeader(Class_0073d078 *stream, unsigned version);
@@ -40,6 +53,20 @@ public:
     DWORD field_20;                     // bit 0: those and the id are known (0x55bf50 sets it)
     Start field_24[16];                 // the players' starting points, by number
 };
+
+extern "C" const char DAT_00759e7c[];   // no text
+extern "C" const GUID DAT_0073ded8;     // no id
+
+__forceinline void Type_00568a30::construct()
+{
+    field_0.field_0 = 0;
+    field_0.init();
+    field_20 = 0;
+    field_4 = DAT_0073ded8;
+    field_0.assign(DAT_00759e7c);
+    for (int i = 0; i < 16; i++)
+        field_24[i].field_4 = 0;
+}
 
 // With what its .lnd and its tile set say (0xc0 bytes; constructor 0x568f70)
 class Type_00568f70 {

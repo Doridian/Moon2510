@@ -544,7 +544,7 @@ public:
     BYTE LS_0054b830(Class_0073d150 *object);   // 17: Lost Souls' own
     void LS_005477a0(const Type_004127b0 *position);    // its position set, nothing else
     int FUN_00547c50(int x, int y, int layer);  // the height of the ground at a tile
-    int LS_0054c0a0();                 // its +0x6c
+    int LS_0054c0a0();                 // its +0x64
 
     WORD field_3c;                      // the hit points: slot 48 (0x54b690), GetHP's
     WORD field_3e;                      // the most it can have, without its rank's (0x410220)

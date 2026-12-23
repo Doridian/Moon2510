@@ -39,8 +39,8 @@ import hook  # noqa: E402
 import symbols  # noqa: E402
 import x86flow  # noqa: E402
 from emu import (  # noqa: E402
-    ARGS, CELL, CODE, CODES, GLOBAL, HEAP, IMAGE, IMPORTS, ITSELF, LONG, M32, OURS, POINTER, REGS, RET, SLOT, SLOT_BASE, STUBS, TOP,
-    Callee, Hint, Image, Input, Kind, Key, Layout, Limit, Side, Trace, World, in_frame, mix)
+    ARGS, CELL, CODE, CODES, GLOBAL, HEAP, IMAGE, IMPORTS, ITSELF, LONG, M32, OURS, POINTER, REGS, RET, RETS, SLOT, SLOT_BASE, STUBS, TOP,
+    Callee, Hint, Hints, Image, Input, Kind, Key, Layout, Limit, Side, Trace, World, in_frame, mix)
 from emu import REG as REG_KEY  # noqa: E402
 from emu import REGISTERS  # noqa: E402
 from unicorn import x86_const as ux  # noqa: E402
@@ -985,7 +985,7 @@ class CalleeRun(Runner):
         self.ecx = f.reads_first(x86.X86_REG_ECX)
         self.edx = f.reads_first(x86.X86_REG_EDX)
         self.layout.kinds[(REGS, 0)] = POINTER
-        self.layout.hints = load_hints()[0].get(target, [])     # what its own check starts from, too
+        self.layout.hints = load_hints().get(target, Hints()).cells     # what its own check starts from, too
 
     def _go(self, side: Side, w: World) -> Trace:
         self.runs += 1
@@ -1050,6 +1050,7 @@ class Case(Runner):
 
     def __post_init__(self) -> None:
         self.orig.flow(self.addr)       # finds where it ends
+        self.run_real = self.run_real | load_hints().get(self.addr, Hints()).run
         self.ours = self.loaded or Loaded(self.orig, self.obj, self.name)
         self.pair_statics()
         self.build()
@@ -1152,8 +1153,8 @@ class Case(Runner):
         self.ecx = conv in ("E", "I", "F") if m else (conv == "I" or f1.reads_first(x86.X86_REG_ECX))
         self.edx = conv in ("I",) or f1.reads_first(x86.X86_REG_EDX)
         self.layout.kinds[(REGS, 0)] = POINTER
-        self.layout.hints = load_hints()[0].get(self.addr, [])
-        self.layout.outputs = load_hints()[1].get(self.addr, {})
+        hints = load_hints().get(self.addr, Hints())
+        self.layout.hints, self.layout.outputs, self.layout.unread = hints.cells, hints.outputs, hints.unread
         self.layout.stub_names = self.orig.image.stub_names
         self.orig.image.hinted = {int(m.group(1), 16) & ~3 for h in self.layout.hints
                                   if (m := re.fullmatch(r"\\\[([0-9a-f]{8})\\\]", h.path.pattern))}
@@ -1329,13 +1330,13 @@ class Case(Runner):
                         am &= (1 << 8 * (c.args[j + 1] - 4 * m)) - 1
                     others = [x.calls[k].points.get(j, c.points[j])[m][0] for x in junk]
                     if am & bm and differs(a, b, others, am & bm):
-                        # what a hint has the callee write is its output: what was there before isn't its business
-                        if any((w, at) == (j, 4 * m) for w, at, _ in self.layout.outputs.get(c.target, ())):
-                            continue
                         # does the callee read it? Past the first dword it may be another variable
                         through = self.orig.through(c.target, j)
                         # what's straight at the pointer counts, unless all of the callee was seen not to read it
                         unread = 4 * m not in through.reads
+                        # an output, by a hint, and nothing seen to the contrary
+                        if unread and (j, 4 * m) in self.layout.unread.get(c.target, ()):
+                            continue
                         if through.known and through.full and unread:
                             continue
                         found = Difference("pointed", f"{c.target:x}:{j}:{m}", f"{n}: what argument {j} points at"
@@ -1371,10 +1372,10 @@ class Case(Runner):
         return maybe
 
     def _plain_pointer(self, target: int) -> bool:
-        """Whether target is a function pointer out of a global: no method,
-        so ecx is nothing to it."""
+        """Whether target is a function pointer out of a global, or one a
+        function gave back: no method, so ecx is nothing to it."""
         k = (target - CODES) // 16
-        return 0 <= k < len(self.layout.code_kinds) and self.layout.code_kinds[k][0] == GLOBAL
+        return 0 <= k < len(self.layout.code_kinds) and self.layout.code_kinds[k][0] in (GLOBAL, RETS)
 
     def _object_of(self, target: int, this: int) -> bool:
         """Whether target came from the virtual table of the object at this
@@ -1445,40 +1446,47 @@ HINTS = game.CONFIG / "equivcheck.tsv"
 
 
 @functools.cache
-def load_hints() -> tuple[dict[int, list[Hint]], dict[int, dict[int, list[tuple[int | None, int, list[int]]]]]]:
+def load_hints() -> dict[int, Hints]:
     """config/equivcheck.tsv: the values some cells are to have, where the
     search doesn't find its way by itself. One a line: the function's
     address, the cell's path as the reports print it (* for any hex digits),
     its values, comma-separated, and a note. Or, for the path, what a call
-    leaves somewhere: CALLEE>arg0+4, CALLEE>ecx+4, CALLEE>[address]. What a
-    virtual call returns is its pointer's path, [[ecx+0]+98](); an import's,
+    leaves somewhere: CALLEE>arg0+4, CALLEE>ecx+4, CALLEE>[address];
+    CALLEE>out arg0+4 where the callee doesn't read it first, so that what
+    was there isn't compared. Or run, with callees' addresses for values: they
+    run themselves, as with --real. What a virtual call returns is its pointer's path, [[ecx+0]+98](); an import's,
     its name: lstrlenW(). A dword
     that .data starts with a value for, and that no store shows to change,
     changes for the functions that have it here."""
-    out: dict[int, list[Hint]] = {}
-    outputs: dict[int, dict[int, list[tuple[int | None, int, list[int]]]]] = {}
+    out: dict[int, Hints] = {}
     if not HINTS.exists():
-        return out, outputs
+        return out
     for n, line in enumerate(HINTS.read_text().splitlines(), 1):
         if not line.strip() or line.startswith("#"):
             continue
         c = line.split("\t")
         try:
             addr, path, values = int(c[0], 16), c[1], [v.strip() for v in c[2].split(",")]
-            m = re.fullmatch(r"([0-9a-f]{8})>(?:arg(\d+)|(ecx)|\[([0-9a-f]{8})\])(?:\+([0-9a-f]+))?", path)
+            of = out.setdefault(addr, Hints())
+            if path == "run":
+                of.run |= {int(v, 16) for v in values}
+                continue
+            m = re.fullmatch(r"([0-9a-f]{8})>(out )?(?:arg(\d+)|(ecx)|\[([0-9a-f]{8})\])(?:\+([0-9a-f]+))?", path)
             if m:
-                at = int(m.group(4) or "0", 16) + int(m.group(5) or "0", 16)
-                arg = None if m.group(4) else -1 if m.group(3) else int(m.group(2))
-                outputs.setdefault(addr, {}).setdefault(int(m.group(1), 16), []).append(
-                    (arg, at, [int(v, 16) for v in values]))
+                callee = int(m.group(1), 16)
+                at = int(m.group(5) or "0", 16) + int(m.group(6) or "0", 16)
+                arg = None if m.group(5) else -1 if m.group(4) else int(m.group(3))
+                of.outputs.setdefault(callee, []).append((arg, at, [int(v, 16) for v in values]))
+                if m.group(2):
+                    of.unread.setdefault(callee, set()).add((arg, at))
                 continue
             for v in values:
                 if not v.startswith("@"):
                     int(v.removeprefix("|"), 16)
         except (IndexError, ValueError):
             raise SystemExit(f"{HINTS.name}:{n}: want address, path, values[, note]")
-        out.setdefault(addr, []).append(Hint(re.compile(re.escape(path).replace(r"\*", "[0-9a-f]+")), values))
-    return out, outputs
+        of.cells.append(Hint(re.compile(re.escape(path).replace(r"\*", "[0-9a-f]+")), values))
+    return out
 
 
 SETTERS = ("cmp", "test", "dec", "inc", "sub", "add", "and", "or", "xor", "neg", "sar", "shr", "shl", "fcomp",

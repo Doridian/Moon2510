@@ -1319,6 +1319,12 @@ BYTE Class_007372b8::LS_0054b830(Class_0073d150 *object)
     return 0;
 }
 
+// Lost Souls' code for it is a player's too (Class_00730a1c::LS_0054c0a0)
+int Class_007372b8::LS_0054c0a0()
+{
+    return field_64;
+}
+
 void Class_007372b8::FUN_0054b6b0(WORD hp)
 {
     field_3c = hp;
