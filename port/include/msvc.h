@@ -40,6 +40,10 @@
 #define MOON_DECLSPEC_dllimport
 
 #define __int64 long long
+
+// VC6's goes up a word at a time, and MFC's arrays move their elements down
+// with it over themselves
+#define memcpy memmove
 #define __assume(what) ((what) ? (void)0 : __builtin_unreachable())
 
 // Structured exceptions: nothing in the port catches a fault. The handler's
