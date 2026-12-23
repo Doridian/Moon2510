@@ -16,7 +16,7 @@
 //
 // What the interface shows is hashed as each frame begins, and goes into
 // every later tick's hash (orders_answer). E2150_INPUT_LOG=FILE: a line for
-// each frame where it changed.
+// each frame where it changed; E2150_INPUT_EVERY, set: one for each frame.
 //
 // E2150_INPUT_WINDOWS=FRAME: every window of that frame, a line for each.
 //
@@ -64,6 +64,7 @@ static bool g_ended;                    // no more in the file
 static bool g_have;                     // g_next is yet to be done
 static InputRecord g_next;
 static DWORD g_frame;
+static bool g_every;                    // a line for every frame
 static DWORD g_windows = 0xffffffff;    // the frame whose windows are told
 static volatile bool g_active;          // from the first world tick on
 static volatile bool g_ticked;          // a tick since the last frame,
@@ -204,7 +205,7 @@ static void see()
     if (g_log == INVALID_HANDLE_VALUE)
         return;
     const DWORD *a = (const DWORD *)&s, *b = (const DWORD *)&last;
-    bool same = true;
+    bool same = !g_every;
     for (int i = 0; i < sizeof s / sizeof *a; i++)
         same = same && a[i] == b[i];
     if (same)
@@ -361,6 +362,7 @@ const char *input_install()
         return "input: not an input file\r\n";
     g_in = f;
     g_live = GetEnvironmentVariableA("E2150_INPUT_LIVE", path, sizeof path) != 0;
+    g_every = GetEnvironmentVariableA("E2150_INPUT_EVERY", path, sizeof path) != 0;
     if (GetEnvironmentVariableA("E2150_INPUT_WINDOWS", path, sizeof path))
         for (g_windows = 0, n = 0; path[n] >= '0' && path[n] <= '9'; n++)
             g_windows = g_windows * 10 + (path[n] - '0');
