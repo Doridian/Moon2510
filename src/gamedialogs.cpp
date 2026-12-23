@@ -214,7 +214,7 @@ void Class_00734818::FUN_0050c860()
     for (int i = 0; (page = (Class_007348b4 *)field_90->page(i)) != 0; i++)
         page->FUN_0050dd40(0);
     SHOW_STOPPED(field_a4, 0x601d, DAT_00780bec, LSDAT_007a1d7c, LS_0050d8f0, LSDAT_007a1d78,
-                 LS_0050d8c0, )
+                 LS_0050d8c0, (void)0)
 }
 
 int Class_007348b4::FUN_0050d2f0()

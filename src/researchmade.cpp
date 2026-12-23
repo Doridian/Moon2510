@@ -435,9 +435,8 @@ extern "C" int __stdcall FUN_00510a50(Class_0073b1bc *window)
     button->LS_00639810(LSDAT_0077ae2c, 0x80000007, &area, window, 0x6500, DAT_00a3d2ec[7]);
     button->FUN_00667850(&inside);
     button->FUN_0062b190();
-    return ((DAT_00a3d2ec[2]->found_font_freed(0)->line() * 2 + DAT_00780bd0 * 3
-             + DAT_00a3d2ec[17]->field_c) * 2) - inside.bottom - area.top + inside.top
-        + area.bottom;
+    return (DAT_00a3d2ec[2]->found_font_freed(0)->line() * 2 + DAT_00780bd0 * 3) * 2
+        + DAT_00a3d2ec[17]->field_c - inside.bottom - area.top + inside.top + area.bottom;
 }
 
 // --- the tree ---------------------------------------------------------------------------
