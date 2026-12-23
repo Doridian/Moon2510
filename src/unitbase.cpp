@@ -177,7 +177,7 @@ void Class_0072b6fc::FUN_0040c260(int a)
     Class_00730aec::FUN_00547ac0(a);
     field_9e = field_a0 = (WORD)((FUN_00477690()->FUN_004c82b0()->field_ec + 45) * field_9c / 345);
     if (field_10[0x5c / 4] != -1 && FUN_00477690()->field_8->field_54) {
-        Type_00675a30 *held = FUN_00675a30(field_10[0x5c / 4]);
+        Class_0073cc3c *held = FUN_00675a30(field_10[0x5c / 4]);
         if (held) {
             if (field_94)
                 field_94->FUN_00675910();
@@ -235,7 +235,7 @@ int Class_0072b6fc::FUN_0040c7b0(Class_0073d078 *stream)
         read_object(stream, field_80[i]);
     read_value(stream, field_90);
     if (field_10[0x5c / 4] != -1 && FUN_00477690()->field_8->field_54) {
-        Type_00675a30 *voice = FUN_00675a30(field_10[0x5c / 4]);
+        Class_0073cc3c *voice = FUN_00675a30(field_10[0x5c / 4]);
         if (!voice)
             return 0;
         if (field_94)
@@ -1015,7 +1015,7 @@ void Class_0072b6fc::FUN_00410030(Class_00733b90 *part, int b)
         count_out(field_24.field_0 >> 10, field_24.field_2 >> 10, FUN_00477690()->field_1c);
     FUN_004776b0(part);
     if (!field_94 && field_10[0x5c / 4] != -1 && FUN_00477690()->field_8->field_54) {
-        Type_00675a30 *held = FUN_00675a30(field_10[0x5c / 4]);
+        Class_0073cc3c *held = FUN_00675a30(field_10[0x5c / 4]);
         if (held) {
             if (field_94)
                 field_94->FUN_00675910();
