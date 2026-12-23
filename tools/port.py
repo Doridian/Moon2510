@@ -44,6 +44,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game  # noqa: E402
+import port_layout  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PORT = ROOT / "port"
@@ -189,6 +190,20 @@ def sizes_of(cxx: str, bits: int, source: Path, names: list[str]) -> dict[str, i
     return {n: int(size, 16) for size, n in re.findall(r"^\w+ (\w+) \w size_of_(\w+)$", listed, re.M)}
 
 
+def types_probe(cxx: str, bits: int, source: Path, names: list[str]) -> Path | None:
+    """An object whose debugging information has the types of a file's globals."""
+    out = objects(cxx, bits)
+    probe, obj = out / f"{source.stem}.types.cpp", out / f"{source.stem}.types.o"
+    probe.write_text(f'#include "{source}"\n' + "".join(f"__typeof__({n}) *type_of_{n};\n" for n in names))
+    whole = "-fstandalone-debug" if "clang" in cxx else "-femit-class-debug-always"
+    r = subprocess.run([cxx, *flags(cxx, bits), "-w", "-g", whole, "-c", str(probe), "-o", str(obj)],
+                       capture_output=True, text=True)
+    if r.returncode:
+        print(r.stderr[:1000])
+        return None
+    return obj
+
+
 def demangled(symbols: list[str]) -> dict[str, str]:
     lines = subprocess.run(["c++filt"], input="\n".join(symbols), capture_output=True, text=True, check=True).stdout
     return dict(zip(symbols, lines.splitlines()))
@@ -215,7 +230,7 @@ def cmd_missing(args: argparse.Namespace) -> int:
     defined: set[str] = set()
     users: dict[str, list[str]] = {}
     for obj in sorted(out.glob("*.o")):
-        if obj.name.endswith(".sizes.o"):
+        if obj.name.endswith((".sizes.o", ".types.o")):
             continue
         for kind, name in nm(obj):
             if kind == "U":
@@ -298,6 +313,23 @@ def cmd_missing(args: argparse.Namespace) -> int:
     return 0
 
 
+def layouts_of(cxx: str, wanted: dict[str, list[str]], sizes: dict[str, int]) -> dict[str, port_layout.Layout]:
+    """Where the parts of the globals go in 64 bits; one whose size isn't
+    known reaches to the next."""
+    import port_link
+    original = port_link.Original()
+    places = {n: a for names in wanted.values() for n in names if (a := original.place(n)) is not None}
+    in_order = sorted(set(places.values()))
+    after = dict(zip(in_order, in_order[1:], strict=False))
+
+    def room(name: str) -> int:
+        a = places.get(name)
+        return sizes.get(name) or (min(after[a] - a, 0x40000) if a in after else 4)
+
+    return port_layout.layouts({ROOT / "src" / f"{file}.cpp": names for file, names in wanted.items()},
+                               lambda source, names, bits: types_probe(cxx, bits, source, names), room)
+
+
 def cmd_link(args: argparse.Namespace) -> int:
     import port_link
     done = compile_all(args.cxx, args.bits, args.again, args.window)
@@ -330,9 +362,10 @@ def cmd_link(args: argparse.Namespace) -> int:
     for name in sorted(set(users) - defined):
         for user in users[name]:
             wanted.setdefault(user, []).append(name)
-    sizes: dict[str, int] = {}
+    sizes: dict[str, int] = {}          # as the original has them
+    objects(args.cxx, 32).mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(16) as pool:
-        for found in pool.map(lambda w: sizes_of(args.cxx, args.bits, ROOT / "src" / f"{w[0]}.cpp", w[1]),
+        for found in pool.map(lambda w: sizes_of(args.cxx, 32, ROOT / "src" / f"{w[0]}.cpp", w[1]),
                               wanted.items()):
             for name, size in found.items():
                 sizes[name] = max(size, sizes.get(name, 0))
@@ -342,7 +375,8 @@ def cmd_link(args: argparse.Namespace) -> int:
     # where its bytes could be a short text
     pointers = {name for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")
                 for name in re.findall(r"^extern .*\*(?:const )?((?:LS)?DAT_[0-9a-f]{8})[;\[]", f.read_text(), re.M)}
-    linker = port_link.Linker(args.cxx, args.bits, out, sizes, sorted(defined), fastcall, pointers)
+    linker = port_link.Linker(args.cxx, args.bits, out, sizes, sorted(defined), fastcall, pointers,
+                              layouts_of(args.cxx, wanted, sizes) if args.bits == 64 else {})
     program = out / ("moon2510" + ("" if args.window == "headless" else f"-{args.window}"))
     try:
         linker.link(objs, ["-rdynamic", "-lz", "-lGL", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1]], program)

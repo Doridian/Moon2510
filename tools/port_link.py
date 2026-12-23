@@ -32,6 +32,7 @@ import capstone
 import fcompare
 import game
 import hook
+import port_layout
 
 FUNCTION_NAME = re.compile(r"(?:^|::)(?:thunk_)?(?:LS|FUN|LSFUN)_[0-9a-f]{8}(?:_s\d+)?$")
 NOT_NAMES = re.compile(r"_ZTV|_ZTI|_ZTS|_ZGV")
@@ -275,7 +276,7 @@ def what_it_stores(original: Original, address: int, at_exit: int | None, ours: 
 
 class Linker:
     def __init__(self, cxx: str, bits: int, objects: Path, sizes: dict[str, int], defined: list[str],
-                 fastcall: set[str], pointers: set[str]) -> None:
+                 fastcall: set[str], pointers: set[str], layouts: dict[str, port_layout.Layout]) -> None:
         self.cxx, self.bits, self.objects = cxx, bits, objects
         self.out = objects / "tables"
         self.out.mkdir(exist_ok=True)
@@ -284,7 +285,8 @@ class Linker:
         self.size = bits // 8
         self.fastcall = fastcall        # C names whose first argument is an object, as a member's is
         self.pointers = pointers        # globals src/ declares as pointers
-        self.sizes = sizes
+        self.sizes = sizes              # as the original has them, with addresses of 4 bytes
+        self.layouts = layouts          # and where their parts go, for 64 bits
         self.notes: dict[str, list[str]] = {}
         self.ours: dict[int, list[str]] = {}
         self.plain = demangled(defined)
@@ -434,6 +436,26 @@ class Linker:
             found.append(Entry(address, size, symbol))
         return sorted(found, key=lambda e: (e.address, -e.size))
 
+    def at(self, e: Entry, offset: int) -> int:
+        """Where a byte of a global is in ours."""
+        if self.bits == 32:
+            return offset
+        layout = self.layouts.get(e.symbol)
+        found = port_layout.place(layout, offset) if layout else offset
+        if found is None:
+            self.note("places in a global with nothing there in 64 bits", f"{e.symbol}+{offset:#x}")
+            return offset
+        return found
+
+    def room(self, e: Entry) -> int:
+        """How large it is in ours."""
+        layout = self.layouts.get(e.symbol)
+        return max(e.size, layout.size64) if layout else e.size
+
+    def named(self, e: Entry, offset: int) -> str:
+        place = self.at(e, offset)
+        return f"{e.symbol} + {place}" if place else e.symbol
+
     def write_data(self) -> None:
         """data.s and load.s. A word that's an address makes the thing it's
         the address of a name too, so the loading is worked out first."""
@@ -445,21 +467,20 @@ class Linker:
                 break
         data = [self.section("moon_unplaced", "bss"), ".balign 16"]
         for symbol in sorted(self.unplaced):
-            data += [".balign 16", f".globl {symbol}", f"{symbol}:", f".skip {self.sizes.get(symbol, 64)}"]
+            data += [".balign 16", f".globl {symbol}", f"{symbol}:", f".skip {self.sizes.get(symbol, 64) * self.size // 4}"]
         owner: Entry | None = None
         for e in entries:
             if owner is not None and e.address < owner.address + owner.size:
                 over = e.address + e.size - owner.address - owner.size
                 if over > 0:
                     self.note("globals that lie across another's end", f"{e.symbol} {over} bytes after {owner.symbol}")
-                if self.bits == 64:
-                    self.note("aliases whose place in 64 bits must be checked", f"{e.symbol} in {owner.symbol}")
-                data += [f".globl {e.symbol}", f".set {e.symbol}, {owner.symbol} + {e.address - owner.address}"]
+                data += [f".globl {e.symbol}", f".set {e.symbol}, {owner.symbol} + {self.at(owner, e.address - owner.address)}"]
+                self.check_alias(owner, e)
                 self.note("aliases", f"{e.symbol} = {owner.symbol} + {e.address - owner.address:#x}")
                 continue
             owner = e
             data += [self.section(e.symbol, "bss"), f".balign {min(16, max(4, e.address & -e.address))}",
-                     f".globl {e.symbol}", f"{e.symbol}:", f".skip {max(e.size, 1) + self.reach(e, entries)}"]
+                     f".globl {e.symbol}", f"{e.symbol}:", f".skip {max(self.reach(e, entries), 1)}"]
         for address, size in sorted(self.texts.items()):
             name = f"moon_text_{address:08x}"
             data += [self.section(name, "bss"), ".balign 4", f".globl {name}", f"{name}:", f".skip {size}"]
@@ -468,7 +489,7 @@ class Linker:
             data += [self.section(name, "bss"), ".balign 8", f".globl {name}", f"{name}:", f".skip {self.size}"]
         for address in sorted(self.objects_of_starts):
             name = f"moon_object_{address:08x}"
-            data += [self.section(name, "bss"), ".balign 8", f".globl {name}", f"{name}:", ".skip 256"]
+            data += [self.section(name, "bss"), ".balign 8", f".globl {name}", f"{name}:", f".skip {64 * self.size}"]
         (self.out / "data.s").write_text("\n".join(data) + "\n")
         load = [".data", ".balign 8", ".globl moon_loads", "moon_loads:"]
         load += [f"{self.word} {name}, {address:#x}, {size}" for name, address, size in loads]
@@ -477,11 +498,25 @@ class Linker:
         load += [f"{self.word} 0, 0"]
         (self.out / "load.s").write_text("\n".join(load) + "\n")
 
-    @staticmethod
-    def reach(owner: Entry, entries: list[Entry]) -> int:
-        """How far aliases reach past their owner's end."""
+    def reach(self, owner: Entry, entries: list[Entry]) -> int:
+        """Its size, with the aliases that reach past its end."""
         end = owner.address + owner.size
-        return max([0, *(e.address + e.size - end for e in entries if owner.address < e.address < end)])
+        return max([self.room(owner), *(self.at(owner, e.address - owner.address) + self.room(e)
+                                        for e in entries if owner.address < e.address < end)])
+
+    def check_alias(self, owner: Entry, e: Entry) -> None:
+        """Whether a global that lies in another has its addresses where the
+        other has them."""
+        layout = self.layouts.get(e.symbol)
+        if self.bits == 32 or layout is None:
+            return
+        start = e.address - owner.address
+        for p in layout.parts:
+            if start + p.at32 >= owner.size:
+                break
+            if self.at(owner, start + p.at32) != self.at(owner, start) + p.at64:
+                self.note("aliases that lie otherwise in 64 bits", f"{e.symbol}+{p.at32:#x} in {owner.symbol}+{start:#x}")
+                break
 
     def target(self, word: int, entries: list[Entry]) -> str | None:
         """What a word that may be an address is the address of."""
@@ -498,7 +533,7 @@ class Linker:
                 return e.symbol
         for e in entries:
             if e.address < word < e.address + e.size and e.size > 4:
-                return f"{e.symbol} + {word - e.address}"
+                return self.named(e, word - e.address)
         size = self.original.string_at(word)
         if size is not None:
             self.texts[word] = size
@@ -512,7 +547,7 @@ class Linker:
         """A global by its address; one nobody names gets room of its own."""
         for e in entries:
             if e.address <= address < e.address + max(e.size, 1):
-                return f"{e.symbol}+{address - e.address}" if address > e.address else e.symbol
+                return self.named(e, address - e.address)
         self.objects_of_starts.add(address)
         return f"moon_object_{address:08x}"
 
@@ -522,6 +557,9 @@ class Linker:
         for e in entries:
             data = self.original.read(e.address, e.size)
             if not any(data):
+                continue
+            if self.bits == 64 and e.symbol in self.layouts:
+                self.load_parts(e, data, entries, loads, addresses)
                 continue
             loads.append((e.symbol, e.address, e.size))
             import port
@@ -545,7 +583,7 @@ class Linker:
                 if target is None:
                     self.note("words a start-up function stores, not known", f"{address:08x} {word:08x}")
                 else:
-                    addresses.append((inside.symbol, address - inside.address, target))
+                    addresses.append((inside.symbol, self.at(inside, address - inside.address), target))
             for call in start.stores.calls if start.stores else []:
                 if call.on is not None:
                     self.object_at(call.on, entries)
@@ -554,6 +592,27 @@ class Linker:
                         self.target(a, entries)     # it may be a text to load
         loads += [(f"moon_text_{a:08x}", a, size) for a, size in sorted(self.texts.items())]
         return loads, addresses
+
+    def load_parts(self, e: Entry, data: bytes, entries: list[Entry], loads: list[tuple[str, int, int]],
+                   addresses: list[tuple[str, int, str]]) -> None:
+        """What a global starts with, part by part: numbers copied, addresses made ours."""
+        for p in self.layouts[e.symbol].parts:
+            piece = data[p.at32:p.at32 + p.size]
+            if not any(piece):
+                continue
+            if not p.address:
+                loads.append((f"{e.symbol} + {p.at64}", e.address + p.at32, len(piece)))
+                for offset in range(-(e.address + p.at32) % 4, len(piece) - 3, 4):
+                    word = struct.unpack_from("<I", piece, offset)[0]
+                    if self.original.base + 0x1000 <= word < self.original.end and word % 4 == 0:
+                        self.note("words that could be addresses, taken as numbers",
+                                  f"{e.symbol}+{p.at32 + offset:#x} {word:08x}")
+                continue
+            word = struct.unpack("<I", piece.ljust(4, b"\0"))[0]
+            target = self.target(word, entries) if self.original.base + 0x1000 <= word < self.original.end else None
+            if target is None:
+                self.note("addresses that start as a number", f"{e.symbol}+{p.at32:#x} {word:08x}")
+            addresses.append((e.symbol, p.at64, target or f"{word:#x}"))
 
     def find_starts(self) -> None:
         at_exit = self.original.place("FUN_0071e4c5")
