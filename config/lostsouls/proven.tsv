@@ -107,6 +107,7 @@
 0060aea0	FUN_005fff70	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 0060b490	FUN_00600560	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 0060cf70	Class_0073af5c::FUN_00602090	read by mvui	whole, beside the original
+0060e1f0	Class_0073af5c::FUN_00603300	read by wr7	whole, beside the original
 0060f100	Class_0073af5c::FUN_00604410	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 00610470	Class_0073af5c::FUN_00605700	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 00610ff0	Class_0073af5c::FUN_00606290	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
@@ -131,12 +132,19 @@
 006259e0	Class_0073ae50::FUN_0061b020	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 0062f0f0	FUN_00624590	frames-check	125 frames of seven scenes, every call and pixel the same; called in campaign, tutorial
 00630980	LS_00630980	read by mvunit	whole, beside the original
+00632a80	Class_0073b1bc::FUN_00627070	read by wr7	whole, beside the original
+00637af0	FUN_0062b2c0	read by wr7	whole, beside the original
 0063b790	Class_0073bd58::FUN_0062e5b0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 0063e270	Class_0073c0b0::LS_0063e270	read by mvunit	whole, beside the original
+0063e850	Class_0073c134::FUN_00631020	read by wr7	whole, beside the original
+0063f040	Class_0073c134::FUN_00631710	read by wr7	whole, beside the original
 00640380	Class_0073b8b0::FUN_006326d0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 00641030	Class_0073b8b0::FUN_006331e0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
 00641ec0	Class_0073b8b0::FUN_00633cb0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, effects
+00642730	Class_0073b8b0::FUN_00634390	read by wr7	whole, beside the original
 00644bf0	Class_0073b97c::LS_00644bf0	read by wr8	whole, beside the original
+006462a0	Class_0073b97c::FUN_00636b70	read by wr7	whole, beside the original
+00646940	Class_0073b97c::FUN_00637120	read by wr7	whole, beside the original
 006497e0	Class_0073b520::FUN_00639fe0	frames-check	125 frames of seven scenes, every call and pixel the same; called in campaign
 0065e670	FUN_0064e960	read by mvunit	whole, beside the original
 006665d0	FUN_006561a0	read by mvunit	whole, beside the original
