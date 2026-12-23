@@ -631,7 +631,7 @@ void Type_00644e90::FUN_0064bb60(unsigned resource)
             file.FUN_006f4370(line, sizeof line, 4, 0);
             trim(line);
         } while (!line[0] && file.field_4 & (MODE_READ | MODE_WRITE) && !file.field_8);
-        unsigned long data1;
+        DWORD data1;
         int data2, data3;
         int bytes[8];
         if (sscanf(line, DAT_00752024, &data1, &data2, &data3, &bytes[0], &bytes[1], &bytes[2],

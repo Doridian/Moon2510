@@ -39,6 +39,7 @@
 #define MOON_DECLSPEC_dllimport
 
 #define __int64 long long
+#define __assume(what) ((what) ? (void)0 : __builtin_unreachable())
 
 // Structured exceptions: nothing in the port catches a fault. The handler's
 // block is compiled and never run (docs/PORT.md, "Faults caught")
