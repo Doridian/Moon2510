@@ -86,9 +86,16 @@ static __forceinline Class_007346f0 *new_page()
     page->field_260.field_10 = 0;
     page->field_260.field_c = 0;
     page->field_260.field_8 = 0;
-    set_vftable(&page->field_260, &Class_0072b6a0::vftable);
+    set_vftable(&page->field_260, &Class_0072b6b0::vftable);
     set_vftable(page, &Class_007346f0::vftable);
     return page;
+}
+
+// A page's reference given up
+static __forceinline void let_go(Class_007346f0 *page)
+{
+    if (page && --page->field_4 == 0)
+        page->FUN_006ffca0(1);
 }
 
 // Nine meshes let go of, from the last
@@ -650,14 +657,14 @@ void Class_00734658::FUN_004fb020()
                 if (DAT_00767aac[i] && DAT_00767aac[i]->field_48.field_14 == 1) {
                     Class_007346f0 *ships = new_page();
                     ships->FUN_0050a7b0(field_2b0, 2, 2);
-                    release((Class_0073d150 *)ships);
+                    let_go(ships);
                     break;
                 }
             }
         }
         show_page(0);
-        release((Class_0073d150 *)civil);
-        release((Class_0073d150 *)military);
+        let_go(civil);
+        let_go(military);
     } else
         FUN_00505000(0);
 

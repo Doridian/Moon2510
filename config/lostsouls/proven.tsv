@@ -51,6 +51,7 @@
 004ca770	Class_00733b90::FUN_004c9d00	read by mvunit	whole, beside the original
 004caa10	Class_00733b90::FUN_004c9fb0	read by mvunit	whole, beside the original
 004d28d0	Class_00733bb4::FUN_004d1d20	read by mvunit	whole, beside the original
+004fb450	Class_00734658::FUN_004fb020	equivcheck	573 of 617 blocks, 4046 runs ended, in 25 minutes instead of 4
 005059a0	Class_00734658::FUN_00505000	read by mvbld	whole, beside the original
 0050a530	Class_00734658::FUN_00509c50	read by mvunit	whole, beside the original
 0050e9b0	Class_007348b4::FUN_0050d9d0	equivcheck, 916 runs	100% of the blocks
@@ -76,6 +77,7 @@
 00583100	Class_0073ab3c::FUN_00581020	read by wr4	whole, beside the original
 00585370	Class_0073ab3c::FUN_00582f30	read by mvbld	whole, beside the original
 00589660	GetNumberOfUnits_460	read by mvunit	whole, beside the original
+0058bbc0	AddUnitToSpecialTab	read by wr6	whole, beside the original
 00590710	FUN_0058d690	read by mvunit	whole, beside the original
 00591670	Class_0073ab90::FUN_0058e530	equivcheck, 759 runs	90% of the blocks
 005c9be0	FUN_005be4d0	frames-check	125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
