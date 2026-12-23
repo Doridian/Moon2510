@@ -1238,6 +1238,62 @@
 005b4ac0	[00716520().out0+0]	@[0077ade0]	the text made
 005b4cb0	[00716520().out0+0]	@[0077ade0]	the text made
 00540c00	run	0053a1f0,00446090	they fill two locals of this, and take a tile by value of which they read the words alone
+00424350	[ecx+4]	6,6,6,7	there and live
+00424350	[arg0+c]	8,9,1e,38,39,120,121,122,123,124,125,126,127,128,129,12a,12b,12c,12d,12e,12f,130,131,132,133,134,135,136,137,138,139,13a,13b,13c,13d,13e,13f,140,141,142,143,144,145,146,147,148,149	every command it knows
+00424350	[arg0+10]	0,1,2,3,4,ff,10	its numbers
+00424350	[arg0+14]	0,1,2,3,10	likewise
+00424350	[ecx+fc]	0,1,2,3,4,5,6,7,8,9,a,b,c,d,e,f,10,11,12,13,14,15,16,17,18	the kind of building
+00429e80	[arg0+0]	100010,120011,80020	a place inside the edges
+00429e80	[arg0+4]	0,0,0,2000	the ground
+00429e80	arg1	0,1,2,3	the way it faces
+00429e80	[[ecx+14]+1ac]	6660,2,8000,e000,46600000,50000660	the cells it covers
+00429e80	[[ecx+14]+1b0]	6660,2,8000,e000,46600000,50000660	the cells it covers
+00429e80	[[ecx+14]+1b4]	6660,2,8000,e000,46600000,50000660	the cells it covers
+00429e80	[[ecx+14]+1b8]	6660,2,8000,e000,46600000,50000660	the cells it covers
+00429e80	[00757e88]	ffff,ffff,1,8000	the kinds of water
+00429e80	[004c8bc0()+8]	0,1	the edges
+00429e80	[004c8bc0()+c]	0,1	the edges
+00429e80	[004c8bc0()+10]	80,7f	the edges
+00429e80	[004c8bc0()+14]	80,7f	the edges
+00429e80	[004c8bc0()+34]	0,1	the border
+0041c1f0	[arg0+4]	1	the stream is open to read
+0041c1f0	[arg0+8]	0	and good
+0041c1f0	[arg0+14]	2000	much in its buffer
+0041c1f0	[arg0+18]	0	from the start
+0041c1f0	0040ca20()	1	the base class could be read
+0041c1f0	00715920()	1	read without a fault
+0041c1f0	00715a50()	1	read without a fault
+00429280	[004c8bc0()+8]	0,1	the edges
+00429280	[004c8bc0()+c]	0,1	the edges
+00429280	[004c8bc0()+10]	80,7f	the edges
+00429280	[004c8bc0()+14]	80,7f	the edges
+00429280	run	0054a400,0054a450	which cells lie around and in it
+00429280	[arg0+0]	100010,120011,80020	a place inside the edges
+00429280	[arg0+4]	0,0,1	the layer
+00429280	arg1	0,1,2,3	the way it faces
+00429280	[[ecx+14]+1ac]	6660,2,8000,e000,46600000,50000660	the cells it covers
+00429280	[[ecx+14]+1b0]	6660,2,8000,e000,46600000,50000660	the cells it covers
+00429280	[[ecx+14]+1b4]	6660,2,8000,e000,46600000,50000660	the cells it covers
+00429280	[[ecx+14]+1b8]	6660,2,8000,e000,46600000,50000660	the cells it covers
+00429280	[[ecx+10]+7c]	0,1,6,9,19,19,1f,20	the kind of building
+00429280	004d1090()	1	the place is the player's to see
+00429280	[008fd*]	0,2,4,7,80000,80002,80004,1	the ground
+00429280	[008fe*]	0,2,4,7,80000,80002,80004,1	the ground
+00429280	[008ff*]	0,2,4,7,80000,80002,80004,1	the ground
+004136f0	[004c8bc0()+8]	0,1	the edges
+004136f0	[004c8bc0()+c]	0,1	the edges
+004136f0	[004c8bc0()+10]	80,7f	the edges
+004136f0	[004c8bc0()+14]	80,7f	the edges
+004136f0	[arg3+0]	14001400,20002400	a place inside the edges
+004136f0	arg4	1,2,3	how far
+004136f0	arg0	1,2,3,7,8,f,30,40,48,4f,ff	the kinds looked for
+004136f0	arg1	1,2,4,8,f	whose
+004136f0	arg2	1,2,4,8,f	where they may be
+004136f0	[008a9*]	ffffffff,ffffffff,0	whose are in the cell
+004136f0	[008aa*]	ffffffff,ffffffff,0	whose are in the cell
+004136f0	[008ab*]	ffffffff,ffffffff,0	whose are in the cell
+004136f0	[[009ed*]+8]	1,2	how many are in the cell
+004136f0	[[009ee*]+8]	1,2	how many are in the cell
 00717170	[arg0+0]	332e3525,20642a25,20636c25,2e383025	formats with every kind of item
 00717170	[arg0+4]	2d252073,25206325,20636825,25206533	formats with every kind of item
 00717170	[arg0+8]	20646c38,70252066,20736c25,20734c2b	formats with every kind of item
