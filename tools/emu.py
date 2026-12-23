@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import gc
 import re
+import os
 import struct
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -268,6 +269,7 @@ class World:
         self.inp = inp
         self.values: dict[Key, int] = {}
         self.by_path: dict[str, int] = {}
+        self.numbers = bool(os.environ.get("E2150_EQUIV_NUMBERS"))
 
     def kind(self, key: Key, path: Kind) -> int:
         return self.layout.kinds.get(path, UNKNOWN)
@@ -286,6 +288,8 @@ class World:
                     v = self.advised(key, path, v)
             elif not any(v + k in self.layout.constants for k in (-1, 0, 1)):
                 v = self.not_code(v)
+            if self.numbers and v & 0x7FFFFFFF > 0x7F800000:
+                v = FLOATS[mix(self.inp.seed, 13, *key) % len(FLOATS)]      # -1 too: it can't be told from a NaN
             self.values[key] = v
             if self.layout.hints:
                 self.by_path[self.layout.path(path)] = v
