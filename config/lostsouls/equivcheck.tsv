@@ -2408,12 +2408,32 @@
 0065acb0	[ecx+2c8]	0,1,2,5,ffffffff,ffffffff	who has the place
 0065acb0	[ecx+304]	0	and its player
 0065acb0	00650270()	1,1,0	the game's made
+0065b290	[[arg1+0]+bc]()	950000	a control: there always is one
+0065b290	[0095006c]	951000	its list
+0065b290	[00951064]	0,0,100000	with a choice
+0065b290	[009510c8]	0,1,ffffffff	the line chosen
+0065b290	[ecx+100]	958000	the kinds' files
+0065b290	[ecx+ec]	959000	the maps' files
+0065b290	[[ecx+280]+c]	960000,960000,960010	a player's files, the first two the same
+0065b290	[[ecx+280]+28]	960010,960000	the next player's
+0065b290	[00960000]	11111111	the first file
+0065b290	[00960004]	22222222	
+0065b290	[00960008]	33333333	
+0065b290	[0096000c]	44444444	
+0065b290	[00960010]	11111111	the second, the same
+0065b290	[00960014]	22222222	
+0065b290	[00960018]	33333333	
+0065b290	[0096001c]	44444444	
+0065b290	[00960020]	11111111,55555555	and another
+0065b290	[00960024]	66666666	
+0065b290	[00960028]	77777777	
+0065b290	[0096002c]	88888888	
 0065b290	0063a630()	0,8	whether a box is ticked
 0065b290	[[[ecx+e4]+8]+c0]	0,4,9	the variables' bytes
 0065b290	[ecx+140]	0,1,2	how many scripts
 0065b290	[ecx+284]	0,1,2	how many players' files are known
 0065b290	[[ecx+280]+4]	1,1,0	whether they are
-0065b290	[[ecx+280]+10]	0,1,2	and how many
+0065b290	[[ecx+280]+10]	2,1,3,0	and how many
 0065b290	[[ecx+280]+20]	1,1,0	
 0065b290	[[ecx+280]+2c]	0,1	
 0065b9e0	arg0	1,2,4,8,10,20,40,80	the message
