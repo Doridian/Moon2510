@@ -1250,6 +1250,7 @@
 004b6820	[[ecx+10]+98]	0,18,20,28	how it moves
 004ca030	[arg0+c]	152,153,154,155,156,157,158,159,15a,15b,15c,15d,15e,15f,160,161,162	the command
 004ca420	[ecx+114]	0,1,2	
+00552340	run	007160c0	a text made its own, which leaves it alone where nobody shares it
 005555b0	[[00717cd0().out0+0]+c]	41414141,41414141,41414141,41414141,417c415c	the bytes
 005555b0	[[00717cd0().out-1+0]+c]	41414141,41414141,41414141,41414141,417c415c	the bytes
 005555b0	run	007160c0,0070f390	a text made its own, which leaves it alone where nobody shares it; a file's size, in edx too
