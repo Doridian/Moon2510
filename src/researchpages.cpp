@@ -581,20 +581,6 @@ extern "C" BYTE DAT_00a3d44a;           // bit 7: the left shift key is down,
 extern "C" BYTE DAT_00a3d456;           // and the right one
 extern "C" int DAT_007465b4;            // 1: the right button goes on to the next tab
 
-// 0x50d990, inline: a page's tips shown when the mouse is over them, or not
-static __forceinline void show_tips(Class_007348b4 *page, int on)
-{
-    page->field_94 = on;
-    if (page->field_c8) {
-        int count = page->field_cc.field_8;
-        for (int i = 0; i < count; i++) {
-            Class_0073c668 *tip = page->field_cc.field_4[i];
-            if (tip)
-                tip->FUN_0063ac10(on);
-        }
-    }
-}
-
 int Class_007348b4::FUN_0050d300(unsigned message, int id, int where)
 {
     switch (message) {
@@ -627,9 +613,9 @@ int Class_007348b4::FUN_0050d300(unsigned message, int id, int where)
                     next = 0;
                 if (next != -1) {
                     if (tabs()->field_90 != -1 && tabs()->field_90 != next) {
-                        show_tips((Class_007348b4 *)tabs()->current(), 0);
+                        ((Class_007348b4 *)tabs()->current())->show_tips(0);
                         if (tabs()->page(next))
-                            show_tips((Class_007348b4 *)tabs()->page(next), 1);
+                            ((Class_007348b4 *)tabs()->page(next))->show_tips(1);
                     }
                     ((Class_0073b520 *)FUN_0049bd90())->FUN_00639e80(next);
                     return 0;

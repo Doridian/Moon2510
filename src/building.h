@@ -464,7 +464,7 @@ public:
     void FUN_0054cb60(Class_0073a940 *level);
     void FUN_0054cce0();                // 8
     void FUN_0054ccf0(int *cursors);    // 381: what a click on each kind of thing does
-    int FUN_0054cd20(int a);            // 16
+    void FUN_0054cd20(int a);            // 16
     void FUN_0054cd90(Class_00733b90 *part, int b);     // 394, ChangePlayer
     int FUN_0054ce00();                 // 399: a tick of its action
     void FUN_0054d350();                // 400: the action asked for taken up
@@ -871,7 +871,7 @@ public:
     void LS_00435370();                 // let fall to the ground
     void LS_004353b0();
     void LS_004353d0(BYTE how);         // its weapons of the kind 10 told to look for targets
-    BYTE LS_00435480();                 // themselves; whether they do
+    int LS_00435480();                  // themselves; whether they do
     void FUN_00434b30(Class_00731024 *commands);    // 395: those it can be given now added
     int LS_00439b50(int command);       // whether it can be given a command
 
