@@ -770,11 +770,13 @@ extern "C" Class_0073b1bc *__stdcall FUN_006279d0(
         ids.add(IDIGNORE);
         break;
     }
-    // As wide as the widest button's text
+    // As wide as the widest button's text, with its sides
     SIZE size;
     int widest = 0;
     for (int i = 0; i < labels.field_8; i++) {
         size = FUN_00665980(labels.field_4[i].chars(), 0, button_look->found_font_first(0), -1, 0);
+        size.cx += width(button_look->freed_piece(0, 3)) + width(button_look->freed_piece(0, 4));
+        size.cy += height(button_look->freed_piece(0, 1)) + height(button_look->freed_piece(0, 2));
         if (size.cx > widest)
             widest = size.cx;
     }
