@@ -547,7 +547,7 @@ public:
     void FUN_0041b370(int now);         // 303
     void FUN_0041b440(int a);           // 309
     void FUN_0041b4b0(int a);           // 310
-    int FUN_004225f0(int a, int b);     // 64
+    Class_00730aec *FUN_004225f0(int a, int b);     // 64
     int FUN_0042aff0();                 // 323: whether it's of kind 0x1a
     void FUN_0042ffd0(Type_004127b0 *point, int *direction);   // 330
     void FUN_00430090(Type_004127b0 *point, int *direction);   // 331
@@ -880,7 +880,7 @@ public:
     void FUN_00410560(int a);
     void FUN_004157b0();                // +4's bit 8 set: to be shown again
     int FUN_0040c020(int id);           // slot 6
-    int FUN_0040d780(int a, int b);     // slot 64
+    Class_00730aec *FUN_0040d780(int a, int b);     // slot 64
     int FUN_00410b80(int a);
     int FUN_00410c90();
     int FUN_00411280();

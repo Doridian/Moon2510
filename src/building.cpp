@@ -348,7 +348,7 @@ void Class_0072c744::FUN_00425590()
     field_11c = 80;
 }
 
-int Class_0072c744::FUN_004225f0(int a, int b)
+Class_00730aec *Class_0072c744::FUN_004225f0(int a, int b)
 {
     if (field_fc == 0x24)
         return 0;

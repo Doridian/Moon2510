@@ -262,7 +262,7 @@ static __forceinline Class_00730aec *make_for(unsigned id, Class_00733b90 *part)
 
 // The entry its value 13 names (a wreck, what's left of a building) made in
 // its place, with the damage it went by; not if bit 27 of +4 is set
-int Class_00730aec::FUN_00477b80(int amount, int kinds)
+Class_00730aec *Class_00730aec::FUN_00477b80(int amount, int kinds)
 {
     if (field_10[0x34 / 4] == 0xffffffff || field_4 & 0x8000000)
         return 0;
@@ -294,7 +294,7 @@ int Class_00730aec::FUN_00477b80(int amount, int kinds)
         made->FUN_00477700(&position, angles, 1);
     }
     release(made);
-    return (int)made;
+    return made;
 }
 
 // --- a record's kind -------------------------------------------------------

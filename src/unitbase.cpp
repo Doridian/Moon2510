@@ -528,9 +528,9 @@ void Class_0072b6fc::FUN_0040d750()
             field_70[i]->FUN_00477960();
 }
 
-int Class_0072b6fc::FUN_0040d780(int a, int b)
+Class_00730aec *Class_0072b6fc::FUN_0040d780(int a, int b)
 {
-    int result = Class_00730aec::FUN_00477b80(a, b);
+    Class_00730aec *result = Class_00730aec::FUN_00477b80(a, b);
     for (int i = 0; i < 4; i++)
         if (field_70[i])
             field_70[i]->FUN_00477b80(0, 0);

@@ -110,7 +110,7 @@ public:
     virtual int FUN_004a7da0_s61();
     virtual void FUN_00477900(int a, int b);
     virtual void FUN_00477960();
-    virtual int FUN_00477b80(int a, int b);
+    virtual Class_00730aec *FUN_00477b80(int amount, int kinds);    // gone: what it leaves
     virtual int FUN_004786b0();        // its position's x and y
     virtual int FUN_004786c0();
     virtual Class_0072b6fc *FUN_0049bd80_s67(int a, int b, int c, int d, int e);
@@ -656,7 +656,7 @@ public:
     WORD FUN_00410350();                // 59: the most
     void FUN_0040d6e0();                // 61
     void FUN_0040d750();                // 63
-    int FUN_0040d780(int a, int b);     // 64
+    Class_00730aec *FUN_0040d780(int a, int b);     // 64
     int FUN_0040d2f0();                 // 81: +0x98, or its player's colour
     void FUN_004157b0();                // 96: bit 8 of +4 set
     Class_0073d150 *FUN_0040de10();     // 135: +0xd0
