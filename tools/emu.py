@@ -865,9 +865,10 @@ class Side:
             if j in points:
                 self.given[v] = (n, j, target)
                 if v & 3 == 0:
-                    # an argument's own slot that nothing stored to, nor read, is mostly passed on as an output
+                    # an argument's own slot that nothing stored to is mostly passed on as an output; one that
+                    # was read before, only if the callee was seen to write there
                     unused = v > TOP and not self.fmask.get(v) and v not in self.rewritten \
-                        and (CELL, v, 0) not in self.trace.paths
+                        and ((CELL, v, 0) not in self.trace.paths or 0 in self.writes(target, j))
                     if (self.inp.clobber or unused) and not self.spares(target, j):
                         self.fmask[v] = 0
                         self.rewritten.add(v)

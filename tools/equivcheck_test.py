@@ -51,6 +51,7 @@ WORDS = TEXT + 0x2D0        # reads the two bytes its argument points at
 EACH = TEXT + 0x2E0         # reads as many dwords there as its second says
 AGAIN = TEXT + 0x300        # reads what's there, has SETS write it, and reads it again
 GIVES = TEXT + 0x340        # a method that returns its argument, and takes it off
+KEPT = TEXT + 0x350         # stores its argument away, so what's done with it isn't known
 END = TEXT + 0x360
 
 LITERAL = OURS[0] + 0x2000  # ours: its own copy of a literal
@@ -73,6 +74,7 @@ class MadeUpExe:
             then = b"\x8B\x44\x24\x04" + look + b"\xC7\x00" + d(7)
             code[at] = b"\x83\x3D" + d(COUNT) + b"\x05\x75" + bytes([len(then)]) + then + b"\x33\xC0\x85\xC0\x74\x01\xF4\xC3"
         code[GIVES] = b"\x8B\x44\x24\x04\xC2\x04\0"
+        code[KEPT] = b"\x8B\x44\x24\x04\xA3" + d(COUNT) + RET
         code |= {SOMETIMES: b"\x83\x3D" + d(COUNT) + b"\x05\x75\x0A\x8B\x44\x24\x04\xC7\x00" + d(7) + b"\xC3",
                  IDLE: b"\x8B\x44\x24\x04\x33\xC0\xC3", WORDS: b"\x8B\x44\x24\x04\x0F\xB7\x00\xC3",
                  # mov ecx, [esp+8]; mov edx, [esp+4]; next: dec ecx; js out; mov eax, [edx+ecx*4]; jmp next; out: ret
@@ -360,9 +362,18 @@ def at_least(jump: bytes) -> str:
     storing where they're equal too, or not."""
     # mov eax, [ebp+8]; cmp eax, 5; jcc +7; mov [ebp+8], 5; lea eax, [ebp+8]; push eax; g; pop ecx; and again
     front = FRAME + b"\x8B\x45\x08\x83\xF8\x05"
-    rest: list[bytes | int] = [b"\x8D\x45\x08\x50", SOMETIMES, b"\x59\x8D\x45\x08\x50", AGAIN, b"\x59" + ZERO + UNFRAME]
+    rest: list[bytes | int] = [b"\x8D\x45\x08\x50", KEPT, b"\x59\x8D\x45\x08\x50", AGAIN, b"\x59" + ZERO + UNFRAME]
     store = b"\x07\xC7\x45\x08" + d(5)
     return verdict([front + b"\x7F" + store, *rest], [front + jump + store, *rest])[0]
+
+
+def reused(callee: int) -> str:
+    """The verdict on int f(int x) { int y = x; g(&z); return y + z; }, z
+    being x's own slot in the original and a local in ours."""
+    # sub esp, 4; mov eax, [ebp+8]; push eax; lea ecx, [z]; push ecx; g; pop ecx; pop eax; add eax, [z]
+    def code(z: bytes) -> list[bytes | int]:
+        return [FRAME + b"\x83\xEC\x04\x8B\x45\x08\x50\x8D\x4D" + z + b"\x51", callee, b"\x59\x58\x03\x45" + z + UNFRAME]
+    return verdict(code(b"\x08"), code(b"\xFC"))[0]
 
 
 def exits(shared: bool) -> dict[tuple[int, int], int]:
@@ -549,6 +560,7 @@ def main() -> int:
             ("what an import leaves, by its name", (import_leaves(7), import_leaves(8)) == ("disagrees", "agrees")),
             ("what atexit gets is paired by the statics it clears",
              (exits(False), exits(True)) == ({(4, 0): TEXT + 0x810, (5, 0): TEXT + 0x800}, {})),
+            ("unless the callee writes there: its slot may be used again", reused(SOMETIMES).startswith("agrees")),
             ("a parameter that's read and passed on isn't an output, stored to or not", at_least(b"\x7D") == "agrees"),
             ("a call that only ours has, where no run comes", never() == "agrees, but"),       # xor eax, eax; jnz
             ("one that both have there", never(both=True) == "agrees, part"),
