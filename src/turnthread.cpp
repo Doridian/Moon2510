@@ -206,6 +206,7 @@ extern "C" LSType_00715ff0 *__stdcall FUN_006985e0(LSType_00715ff0 *out, const W
 {
     LSType_00715ff0 made, name, line, wide;
     Type_006fe590 bytes, coded;
+    made.init();
     name.init();
     line.init();
     if (DAT_00a3ea10 & TURNS_LOBBY) {

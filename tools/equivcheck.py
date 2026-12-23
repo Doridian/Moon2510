@@ -225,6 +225,7 @@ class Original:
                     self.takes_of_import[m.group(1)] = int(m.group(2))
         self.regions = symbols.load_regions()
         self.run = {self.named[n] for n in RUN if n in self.named}
+        x86flow.NO_RETURN.update(self.exe.addresses("_exit"))
         # --real's, by the environment: the workers read it too
         self.run |= {int(a, 16) for a in os.environ.get("E2150_EQUIV_REAL", "").split(",") if a}
         self._flows: dict[int, x86flow.Flow] = {}

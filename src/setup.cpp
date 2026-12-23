@@ -217,16 +217,16 @@ extern "C" void FUN_0040b560()
 extern "C" const GUID DAT_00730960;          // no id
 extern "C" const GUID LSDAT_00776344;       // the last of the files' id
 struct Type_00700870 {
-    Type_00700870 *FUN_00700870(int registry);
+    Type_00700870 *FUN_00700870(int files);
 };
 
 // Whether the files that must be there are, the last with its id; or, asked
-// for the registry, whether the machine's key has its value. The program
+// for 0, whether the machine's key of the registry has its value. The program
 // ends otherwise, with a message
-Type_00700870 *Type_00700870::FUN_00700870(int registry)
+Type_00700870 *Type_00700870::FUN_00700870(int files)
 {
     bool good = false;
-    if (registry == 0) {
+    if (files == 1) {
         char directory[260], path[260], name[260];
         LoadStringA(0, 0x2000, directory, sizeof directory);
         strcat(directory, "\\");
@@ -258,7 +258,7 @@ Type_00700870 *Type_00700870::FUN_00700870(int registry)
                     good = false;
             }
         }
-    } else if (registry == 1) {
+    } else if (files == 0) {
         char key[512], name[512], value[260];
         DWORD size = 260, type;
         HKEY handle;
@@ -276,9 +276,9 @@ Type_00700870 *Type_00700870::FUN_00700870(int registry)
     }
     if (good)
         return this;
-    char title[260], text[260];
-    LoadStringA(0, 0x1f40, title, sizeof title);
-    LoadStringA(0, 0x1f41, text, sizeof text);
+    char text[260], title[260];
+    LoadStringA(0, 0x1f40, text, sizeof text);
+    LoadStringA(0, 0x1f41, title, sizeof title);
     MessageBoxA(0, text, title, MB_ICONHAND);
     exit(0);
     return this;

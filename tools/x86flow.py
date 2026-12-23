@@ -71,6 +71,8 @@ class Ins:
         return None
 
 
+NO_RETURN: set[int] = set()         # functions whose call ends the code, as exit's
+
 _WIDE: dict[int, int] = {}
 for _full, _parts in ((x86.X86_REG_EAX, (x86.X86_REG_AX, x86.X86_REG_AL, x86.X86_REG_AH)),
                       (x86.X86_REG_EBX, (x86.X86_REG_BX, x86.X86_REG_BL, x86.X86_REG_BH)),
@@ -204,7 +206,8 @@ class Flow:
                     leaders.update(out)
                     work += out
                     break
-                if i.name.startswith("ret") or i.name in ("hlt", "int3", "ud2"):
+                if i.name.startswith("ret") or i.name in ("hlt", "int3", "ud2") \
+                        or i.name == "call" and i.target() in NO_RETURN:
                     self.succ[a] = []
                     break
                 a = i.end
