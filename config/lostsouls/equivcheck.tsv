@@ -79,3 +79,27 @@
 00552340	[[[[ecx+f4]+8]+88]+*]	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1	few slots have a function
 00552340	[0077ae2c]	0	no text
 00552340	[[ecx+10]+98]	0,18,20,28	how it moves
+00500340	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+00500340	00497830>arg1+0	980000	a look has that state
+00500340	[98000c]	990000	its pieces
+00500340	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+00502020	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+00502020	00497830>arg1+0	980000	a look has that state
+00502020	[98000c]	990000	its pieces
+00502020	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+00520c50	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+00520c50	00497830>arg1+0	980000	a look has that state
+00520c50	[98000c]	990000	its pieces
+00520c50	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+0050ad10	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+0050ad10	00497830>arg1+0	980000	a look has that state
+0050ad10	[98000c]	990000	its pieces
+0050ad10	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+0051c0a0	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+0051c0a0	00497830>arg1+0	980000	a look has that state
+0051c0a0	[98000c]	990000	its pieces
+0051c0a0	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+0051c980	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+0051c980	00497830>arg1+0	980000	a look has that state
+0051c980	[98000c]	990000	its pieces
+0051c980	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
