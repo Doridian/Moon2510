@@ -280,8 +280,12 @@ extern "C" LSType_00715ff0 *__stdcall LS_00630980(LSType_00715ff0 *out, LSType_0
         more = (missing + spaces - 1) / spaces;
     }
     int at = text->LS_00716da0(' ', start);
-    LSType_00715ff0 first;
-    move(line, started(&first, text, start, at - start + 1), first);
+    LSType_00715ff0 made, first, part;
+    first.make(LSDAT_00770cf4);
+    line.ref(LS_00716de0(&made, &first, text->LS_00716c10(&part, start, at - start + 1)));
+    made.destroy();
+    first.destroy();
+    part.destroy();
     at++;
     int added = 0;
     while (added < missing) {

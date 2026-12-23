@@ -56,16 +56,19 @@ __forceinline void let_go(Type_0061a5b0 *texture)
     }
 }
 
+void Type_0061b340::FUN_0061b340()
+{
+    let_go();
+}
+
 __forceinline void destroy(Type_0061a5b0 *texture)
 {
     if (texture->field_58 >= 1) {
         unload(texture);
         forget_sized(texture);
     }
-    if (texture->field_60)
-        texture->field_60->Release();
-    if (texture->field_5c)
-        texture->field_5c->Release();
+    texture->field_60.let_go();
+    texture->field_5c.let_go();
     if (texture->field_2c)
         FUN_0071e2bc(texture->field_2c);
 }
@@ -93,8 +96,8 @@ inline void set_size(Class_0073ae50 *images, int count)
 Type_0061a5b0 *Type_0061a5b0::FUN_00619e20()
 {
     field_2c = 0;
-    field_5c = 0;
-    field_60 = 0;
+    field_5c.field_0 = 0;
+    field_60.field_0 = 0;
     field_58 = 0;
     field_84 = 0;
     field_0 = 0;

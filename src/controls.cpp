@@ -88,11 +88,6 @@ __forceinline int key_of(const WCHAR *text)
     return -1;
 }
 
-extern "C" int __stdcall FUN_0062b2c0(const WCHAR *text)
-{
-    return key_of(text);
-}
-
 int Class_0073badc::FUN_0062b320()
 {
     return field_60;
@@ -595,7 +590,7 @@ __forceinline void place_part(Class_0073b264 *button, int index, const RECT &pla
     part->Class_0073c8d0::FUN_0065f100(&place, look);
 }
 
-int Class_0073b264::FUN_0062c660(const WCHAR *text, unsigned style, const RECT *rect,
+int Class_0073b264::LS_00639840(const WCHAR *text, unsigned style, const RECT *rect,
                                  Class_0073c8d0 *window, int id, Class_0073c898 *look)
 {
     unsigned own = bits(style);

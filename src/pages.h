@@ -556,7 +556,6 @@ public:
     void FUN_004ed0d0();                // none being made: the bar gone
     void FUN_004ed3c0();                // its tips closed
     void FUN_004eb8f0(int index, LSType_00715ff0 *text);    // an item's name
-    void LS_004ecb90();                 // and given up, out of line
     void LS_004ed8e0();                 // forget_meshes(), out of line
     void FUN_004ed490();                // and made again
     void FUN_004edcb0(int index, int value);    // an item's first bar, or hidden below 0
@@ -1015,7 +1014,6 @@ public:
     void FUN_004f4040(Class_0073d150 *object);      // made to show what an object can build
     void FUN_004f4270();
     void FUN_004f4af0();                // the pages' tips closed
-    void LS_004f4990();                 // the panel's, and given up
     Class_0073c5d0 *FUN_004f4bb0(int *id, int *index);  // the item the mouse is over, and its
                                         // page
     int FUN_004f2b90(int x, int y, unsigned keys);  // slot 16, as Class_007342f8's

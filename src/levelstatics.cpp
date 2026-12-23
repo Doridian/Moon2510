@@ -35,8 +35,6 @@ extern "C" Class_0073ae70 *DAT_0078a06c;    // the map view's surfaces
 extern "C" Class_0073a920 DAT_0078a058;     // and their points, by surface
 extern "C" Class_0072b6a0 DAT_0078a040;     // and which of them are held
 extern "C" Class_0073a930 DAT_0078a028;
-extern "C" RECT DAT_0078a018;               // what the map view shows
-extern "C" RECT DAT_0078a000;
 
 template <class A>
 static __forceinline void make_empty(A *array, const Vftable *table)
@@ -57,7 +55,7 @@ static __forceinline void give_up(Class_0073d168 *element)
 }
 
 static __forceinline void destruct_elements(DWORD *, int) {}
-static __forceinline void destruct_elements(void **, int) {}
+static __forceinline void destruct_elements(DWORD **, int) {}
 
 static __forceinline void destruct_elements(Class_0073d168 **elements, int count)
 {

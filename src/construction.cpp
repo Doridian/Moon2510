@@ -299,59 +299,6 @@ void Class_00734658::FUN_004ff070(int button, int same, int keep)
     FUN_00502ef0((Class_00730aec *)DAT_00780e18.field_4[field_190]);
 }
 
-void Class_00734658::FUN_005076a0()
-{
-    int i, count;
-    count = field_370.field_8;
-    for (i = 0; i < count; i++)
-        field_370.field_4[i]->FUN_0062b190();
-    if (field_370.field_8 > 0)
-        field_370.field_8 = 0;
-    count = field_384.field_8;
-    for (i = 0; i < count; i++)
-        field_384.field_4[i]->FUN_0062b190();
-    if (field_384.field_8 > 0)
-        field_384.field_8 = 0;
-    count = field_398.field_8;
-    for (i = 0; i < count; i++)
-        field_398.field_4[i]->FUN_0062b190();
-    if (field_398.field_8 > 0)
-        field_398.field_8 = 0;
-    count = field_3ac.field_8;
-    for (i = 0; i < count; i++)
-        field_3ac.field_4[i]->FUN_0062b190();
-    if (field_3ac.field_8 > 0)
-        field_3ac.field_8 = 0;
-    count = field_3c0.field_8;
-    for (i = 0; i < count; i++)
-        field_3c0.field_4[i]->FUN_0062b190();
-    if (field_3c0.field_8 > 0)
-        field_3c0.field_8 = 0;
-    count = field_3e8.field_8;
-    for (i = 0; i < count; i++)
-        field_3e8.field_4[i]->FUN_0062b190();
-    if (field_3e8.field_8 > 0)
-        field_3e8.field_8 = 0;
-    count = field_35c.field_8;
-    for (i = 0; i < count; i++) {
-        if (field_35c.field_4[i] && field_35c.field_4[i]->FUN_00546c50_s3())
-            field_35c.field_4[i]->FUN_0063aa60();
-        Class_0073c668 *none = 0;
-        set_window(field_35c.field_4[i], none);
-    }
-    if (field_35c.field_8 > 0) {
-        Class_0073c668 **tip = field_35c.field_4;
-        for (int n = field_35c.field_8; n; n--, tip++) {
-            if (*tip)
-                (*tip)->give_up();
-        }
-        field_35c.field_8 = 0;
-    }
-    field_348.close_all();
-    set_button(0x6039, 0);
-    set_button(0x603a, 0);
-}
-
 // --- the parts -------------------------------------------------------------------
 
 void Class_00734658::FUN_004feb90(int page)
@@ -539,7 +486,7 @@ void Class_00734658::FUN_00508bb0(int shown, int cost)
     if (cost != -1) {
         START_STATIC(DAT_00780c74, DAT_00780c7c, 2, FUN_00508d10)
         look_up(DAT_00780c74, "translateConstructorCost");
-        FUN_00408c50(&DAT_00780c78, DAT_00780c74.field_0->field_c, cost);
+        LS_00408f00(&DAT_00780c78, DAT_00780c74.field_0->field_c, cost);
     }
     field_2c8->FUN_0062b8c0(&DAT_00780c78);
 }

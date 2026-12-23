@@ -2,6 +2,7 @@
 #ifndef E2150_SETTINGS_H
 #define E2150_SETTINGS_H
 
+#include <string.h>
 #include "globals.h"
 
 // A key of the settings, the player's and the machine's
@@ -22,6 +23,16 @@ struct Type_005f4bf0 {
         field_4 = 0;
         RegCreateKeyExA(DAT_00a6a254, name, 0, 0, 0, KEY_READ, 0, &field_4, &disposition);
         RegCreateKeyExA(DAT_00a6a250, name, 0, 0, 0, KEY_ALL_ACCESS, 0, &field_0, &disposition);
+    }
+
+    // A key in another
+    __forceinline Type_005f4bf0(const Type_005f4bf0 &in, const char *name)
+    {
+        DWORD disposition;
+        field_0 = 0;
+        field_4 = 0;
+        RegCreateKeyExA(in.field_4, name, 0, 0, 0, KEY_READ, 0, &field_4, &disposition);
+        RegCreateKeyExA(in.field_0, name, 0, 0, 0, KEY_ALL_ACCESS, 0, &field_0, &disposition);
     }
 
     // (a root that is one of them is forgotten)
@@ -61,6 +72,29 @@ struct Type_005f4bf0 {
         DWORD given = otherwise;
         RegSetValueExA(field_0, name, 0, REG_DWORD, (const BYTE *)&given, sizeof(given));
         return otherwise;
+    }
+
+    // Whether there's such a value, whatever case it's in
+    __forceinline BOOL has(const char *name) const
+    {
+        for (int i = 0;; i++) {
+            char value[0x104];
+            DWORD size = sizeof(value);
+            if (RegEnumValueA(field_0, i, value, &size, 0, 0, 0, 0)
+                && RegEnumValueA(field_4, i, value, &size, 0, 0, 0, 0))
+                return FALSE;
+            if (!_stricmp(value, name))
+                return TRUE;
+        }
+    }
+
+    // A text
+    __forceinline void read(const char *name, char *value, DWORD size) const
+    {
+        DWORD type;
+        if (RegQueryValueExA(field_0, name, 0, &type, (BYTE *)value, &size))
+            RegQueryValueExA(field_4, name, 0, &type, (BYTE *)value, &size);
+        value[size] = 0;
     }
 
     HKEY field_0;                       // the player's

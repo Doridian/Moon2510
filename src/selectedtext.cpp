@@ -273,10 +273,10 @@ void Class_00733ce4::FUN_004d7990(Class_0073d150 *object)
             && field_1dc && DAT_00746590) {
             if (DAT_00767a68->FUN_0047e0a0()->field_24 == 1) {
                 FORMAT(DAT_007813cc, DAT_007813d4, 2, FUN_004d7e90, "translateInterfaceOurBasePrefix")
-                FUN_00408c50(&DAT_007813d0, L"%s%d", DAT_007813cc.field_0->field_c,
+                LS_00408f00(&DAT_007813d0, L"%s%d", DAT_007813cc.field_0->field_c,
                              ((Class_0072c744 *)object)->field_f8);
             } else
-                FUN_00408c50(&DAT_007813d0, L"%d", ((Class_0072c744 *)object)->field_f8);
+                LS_00408f00(&DAT_007813d0, L"%d", ((Class_0072c744 *)object)->field_f8);
             field_a4->FUN_0062b8c0(&DAT_007813d0);
         } else {
             LSType_00715ff0 empty;
@@ -784,18 +784,6 @@ STATIC_TEXT(DAT_00781198, FUN_004e14c0)
 extern "C" BYTE DAT_007811c4;
 extern "C" BYTE DAT_007811a0;
 
-// One of two texts, both looked up once: the long one if it's across
-#define LONG_OR_SHORT(name, text, bit, destroyed, key, text_2, guard_2, bit_2, destroyed_2, key_2, guard) \
-    {                                                                          \
-        START_STATIC(text, guard, bit, destroyed)                              \
-        START_STATIC(text_2, guard_2, bit_2, destroyed_2)                      \
-        if (!text.field_0->field_8) {                                          \
-            look_up_text(&text, key);                                          \
-            look_up_text(&text_2, key_2);                                      \
-        }                                                                      \
-        name.ref(field_19c ? &text : &text_2);                                 \
-    }
-
 // The text shown at the end of its page, in place of the one there was
 #define SHOW_TEXT(text)                                                        \
     {                                                                          \
@@ -876,7 +864,7 @@ void Class_00733ce4::FUN_004e09a0()
     LONG_OR_SHORT(DAT_007811c0, LSDAT_007a2384, 0x80, FUN_004e1520,
                   "translateTransporterCountUnitsLong", LSDAT_007a237c, DAT_007811a0, 1,
                   LS_004e0e40, "translateTransporterCountUnitsShort", DAT_007811c4)
-    FUN_00408c50(&LSDAT_007a239c, DAT_007811c0.field_0->field_c, field_24c[3], field_24c[4]);
+    LS_00408f00(&LSDAT_007a239c, DAT_007811c0.field_0->field_c, field_24c[3], field_24c[4]);
     LSDAT_007a2398.append(LSDAT_007a239c.field_0->field_c);
     LSDAT_007a2398.append(L"\n");
     if (transporter->field_150 != field_24c[5]) {
@@ -886,7 +874,7 @@ void Class_00733ce4::FUN_004e09a0()
     LONG_OR_SHORT(DAT_007811c0, DAT_0078119c, 2, FUN_004e14f0,
                   "translateTransporterMoneyInsideLong", DAT_00781198, DAT_007811a0, 4,
                   FUN_004e14c0, "translateTransporterMoneyInsideShort", DAT_007811a0)
-    FUN_00408c50(&LSDAT_007a239c, DAT_007811c0.field_0->field_c, field_24c[5]);
+    LS_00408f00(&LSDAT_007a239c, DAT_007811c0.field_0->field_c, field_24c[5]);
     LSDAT_007a2398.append(LSDAT_007a239c.field_0->field_c);
     LSDAT_007a2398.append(L"\n");
     if (changed)

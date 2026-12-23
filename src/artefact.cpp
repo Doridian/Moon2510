@@ -88,13 +88,6 @@ static __forceinline int make_artefact(int id, int x, int y, int layer, int numb
     return 1;
 }
 
-// With an id: the level's, for those to come back (0x568470)
-extern "C" int __stdcall FUN_00416680(int id, int x, int y, int layer, int number, int message,
-                                      int player)
-{
-    return make_artefact(id, x, y, layer, number, message, player);
-}
-
 // Taken, or not after all: its entry's value +0x68 is the ticks until another
 // is there; 0 if it stays, -1 if it doesn't come back
 __forceinline void Class_0072bcf8::leave(int &taken)

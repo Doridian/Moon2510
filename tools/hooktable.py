@@ -11,8 +11,9 @@
               equivcheck agrees on (equiv, with the verdict; a reason first
               where a --notes line has one: address or name, ..., equiv,
               reason), and the fixes already in it. Left out: what
-              config/lostsouls/hooks-out.tsv names, with why, and what uses a
-              name without a pair. Prints how many of each
+              config/lostsouls/hooks-out.tsv names, with why, what uses a name
+              without a pair, and what equivcheck reached little of, if no
+              --notes line gives a reason. Prints how many of each
 
 After make hook-objects. The first game's table is written by hand.
 """
@@ -37,6 +38,7 @@ import hook  # noqa: E402
 ROOT = game.ROOT
 OUT = game.CONFIG / "hooks-out.tsv"
 VERDICTS = game.THIS.build / "equivcheck" / "verdicts.tsv"
+LEAST = 60          # per cent of the blocks equivcheck has to reach, if nobody noted a reading
 AGREES = ("agrees", "agrees, part", "agrees, but")
 SHOWN = re.compile(r"([0-9a-f]{8})  ([a-z, ]+), (\d+)% of the blocks reached .*, (\d+) of \d+ runs ended: (.*)")
 
@@ -177,6 +179,8 @@ def cmd_write(args: argparse.Namespace) -> int:
             count["left out (hooks-out.tsv)"] += 1
         elif not o.match and verdict not in AGREES:
             count[f"left out: {verdict}"] += 1
+        elif not o.match and o.name not in why and int(ran.split(", ")[1].split("%")[0]) < LEAST:
+            count[f"left out: under {LEAST}% of the blocks run, and no reason noted"] += 1
         elif o.name in listed:
             count["left out: the same name twice"] += 1
         elif size < 5 and any(b not in (0x90, 0xCC) for b in exe.read(o.addr + size, 5 - size)):
@@ -188,7 +192,7 @@ def cmd_write(args: argparse.Namespace) -> int:
             status = "match" if o.match else "equiv"
             count[status] += 1
             note = "" if o.match else "\t" + "; ".join(
-                filter(None, (why.get(o.name, ""), f"equivcheck {verdict}: {ran}")))
+                filter(None, (why.get(o.name, ""), f"{verdict}: {ran.removesuffix(' of the blocks')}")))
             rows.append(f"{o.addr:08x}\t{o.name}\t{status}{note}")
             listed.add(o.name)
     head = [line for line in hook.TABLE.read_text().splitlines() if line.startswith("#")]

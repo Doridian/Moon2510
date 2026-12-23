@@ -2,7 +2,8 @@
 
 The main target since 22 December 2026. `MOON_GAME=lostsouls` before `make`
 or a tool chooses it (tools/game.py); without it they work on the first
-game, Escape from the Blue Planet, the baseline.
+game, Escape from the Blue Planet, the baseline. `src/` is Lost Souls' now;
+the first game's last version is the tag `e2150-baseline`.
 
 ```
 MOON_GAME=lostsouls make import     # orig-lostsouls/ from Steam app 259300, checked against lostsouls.sha1
@@ -141,6 +142,113 @@ registration pushes 8; no script calls it.
   21 new; the old 18 to 42 are 22 to 46; 47 to 54 are new, the transporter's
   commands among them; the old 43 and up are 12 higher.
 - Missions and game types, and the AI players, have the same ones.
+
+## The classes
+
+`MOON_GAME=lostsouls make classes` writes `config/lostsouls/classes.tsv` as
+docs/CLASSES.md describes; nothing in the tool is by address. `make
+class-pairs` sets the two lists side by side in
+`config/lostsouls/class-pairs.tsv`: each pair's sizes, slots added, removed,
+moved and overridden, its base and its evidence, and a note where something
+is known of a class only one game has.
+
+| | Escape from the Blue Planet | Lost Souls |
+| --- | --- | --- |
+| vtables, of candidates | 401 of 412 | 413 of 424 |
+| roots, with a base | 108, 293 | 104, 309 |
+| deepest | 6 | 6 |
+| bases flagged `?` | 14 | 11 |
+| operator new, delete | 0x6f32e0, 0x71e2bc | 0x70aca0, 0x735d24 |
+| `_purecall` | 0x71f1df | 0x736bdf |
+| paired (every one of the 48 kinds of map object among them) | 394 | 394 |
+| only here | 7 | 19 |
+
+**No class changed its base.** 279 pairs have paired bases and 98 none in
+either game. In the other 17 one game's code doesn't show the base, or shows
+one further off, and the slots agree with the other game's. So Lost Souls
+settles 15 of the first game's, among them: Class_0073c5d0 is on 0073b1bc,
+Class_0073bd58 on 0073b264, Class_0073c3d4 on 0073b8b0, and 00733ce4,
+00733da8, 007348b4 and 00734e68 on 0073c5d0.
+
+### The sizes
+
+105 pairs have a size in both games, and 39 didn't change. The file's sizes are of the last vtable
+stored in what `new` returned; `classes.tsv` takes the first constructor
+called, which can be a base's (Class_0073b7fc is 0x64 bytes, not 0x78), or
+of an object that only holds the class.
+
+| what changed | bytes | the classes on it |
+| --- | --- | --- |
+| Class_00730aec, a map object: 0x44 to 0x3c | -8 | 13 more by the same: the map object's fields move, their own don't |
+| Class_0072b6fc, CActive, and the vehicles and buildings on it | 0 | they took the 8 bytes back: 0xf4 in both |
+| Class_0073c8d0, the root of the windows and controls: 0x38 to 0x5c in Class_0073bb84, the smallest on it | +36 | 17 by that alone |
+| Class_0073b1bc, a window with children: 0x68 to 0x90 | +40 | 18 by that alone |
+| Class_00730f90: 0x81c to 0x870 | +84 | Class_0073cd9c by the same |
+| Class_00730a1c, a player: 0x22c to 0x2f0 | +196 | |
+| Class_00733b90, a player's part in one level: 0x288 to 0x2cc | +68 | |
+
+The others are Class_0072c744, 0073a940 (+4), 0073aa64, 0073d0b4 (+8),
+0072d8d4 (-4), 0073b3c8 (+32), 0073b100, 0073b97c, 0073c490 (+44), 00733ce4 (+48),
+0073b8b0, 0073c3d4 (+56) and 007341ec (+120, three times 40).
+
+### The slots
+
+292 pairs have vtables of the same length. The other 102 all come from six
+changes; every other slot is the first game's, moved up by those before it:
+
+| class | slots | new ones, by Lost Souls' numbers |
+| --- | --- | --- |
+| Class_00730aec, 0074c3a0: the map objects | 290 to 321 | 37, 41, 70, 80, 101, 102, 124, 126, 138, 155-157, 244, 245, 304-320 |
+| Class_007372b8, 00753810 | 327 to 358 | 338; its 293 is slot 41 now, the map object's |
+| CActive, 0072b6fc, 00746770 | 363 to 398 | 382, 383, 387, 396 |
+| Class_00732688, 0074e1e0 | 371 to 406 | 404; its 368, which did nothing, is gone |
+| Class_0073c8d0, 0075a2f8: the windows and controls | 33 to 44 | 16-19, 21, 26, 27, 30-33 |
+| Class_0073b1bc, 007587d8: the windows with children | 38 to 50 | those and 49 |
+
+A class's own slots keep their order after its base's. Where the functions
+beside a new slot have no pairs, its number may be one or two off: 368 and
+404 rest on the sizes of the functions there.
+
+### The new classes
+
+- **Two kinds of map object.** Class_00754f10 (kind 0x40c00101, 0x1c0 bytes,
+  on 0074e1e0) fills the 17 new slots 304 to 320, which the natives #325 to
+  #309 call, one each: it's the new kind of object the natives above belong
+  to. Class_007549f8 (kind 0x2002, 0x6c bytes, on 0074abc8) has one more
+  word than its base, which it saves.
+- **UTF-16 strings.** The first game's array of strings (Class_0073d17c, on
+  0072b690) has a counterpart for the narrow ones (0075ac34, on 00746700)
+  and another for UTF-16 ones (0075ac44, on 0074fc38), with 0074facc and
+  0074faa4 for a second such array and 00751158 for the lists cut from a
+  text. 0075aa38 is one more of the narrow ones.
+- **The text's drawing** was rewritten: 5 of the new classes are its
+  containers, and the looks lost their two maps of strings (0073c860,
+  0073c870).
+- The rest are containers too: an array of records in Class_0074c8c0
+  (0074c954, on 0074c9b4), two arrays in Class_00759be8, a map of strings
+  (0075a7a8) and the language table's map (0075aa28).
+
+Of the first game's, 0073b310 and 0073bcb0 are one class here, 00758a60,
+which what made the control 0073bc08 makes too, and three arrays have no
+certain counterpart (00732674, 00739eac, 0073c6f4).
+
+`make par-reads` finds 90 reads of a value in 936 functions of the map
+objects (75 in 870 in the first game).
+
+## The subsystems
+
+`MOON_GAME=lostsouls make subsystems` (docs/SUBSYSTEMS.md) finds the same
+482 run-time entry points. What differs:
+
+- **IMM32** is new (`ime`): 8 functions, 0x66c040 to 0x66d670.
+- **The CD check is gone**: no `GetDriveTypeA` or `GetVolumeInformationA`.
+- Text is drawn with `TextOutW` and measured with `GetCharWidthW`;
+  `DrawTextA`, `Rectangle` and `GetCharWidthA` are gone.
+- DirectPlay is at 0x650be0, 0x654530 to 0x655040, 0x690ef0 to 0x694940 and
+  0x6ad2c0 to 0x6ad350, winsock at 0x68fa50 and 0x691130 to 0x695410, the
+  renderers' loaders at 0x5cdce0 (OpenGL), 0x5cdd60 (Glide) and 0x5cddf0
+  (ijl10).
+
 ## The compiler
 
 The Rich header has 183 C++ objects of product 49 and 10 C objects of
@@ -224,6 +332,95 @@ zlib's 21 into 39: it would let the bytes decide for the larger functions,
 where now they rarely can. `tools/get_vc6.sh` takes a copy of `VC98` as it
 does the disc's.
 
+## The pairs
+
+Which function, vtable and global of Lost Souls is which of the first
+game's. `make pairs` (tools/pair.py, 4 minutes) reads both executables and
+both maps and writes, into `config/lostsouls/`:
+
+| file | what | lines |
+|---|---|---|
+| `pairs.tsv` | functions and vtables | 8,688 functions of the first game's 8,867, 405 vtables |
+| `pairs-data.tsv` | globals, constants, strings | 7,421 |
+| `pairs-elsewhere.tsv` | places where a function names something else than its names' pairs | 1,719 |
+| `pairs-read.tsv` | what was read by hand, "no" too; goes before anything else | written by hand |
+
+`make pairs-symbols` carries the first game's names over into
+`config/lostsouls/symbols.tsv`, `make pairs-check` (part of `selftest`) checks
+the files' form, and `make pairs TEST=1` measures the methods.
+
+**How.** First the bodies that are the same and found once in each game, and
+the functions that alone use a string. From those, again and again: what
+aligned calls and addresses of paired functions name, the aligned slots of
+paired vtables, and what lies between the same neighbours. Each candidate is
+scored, and is taken only if it's well above every other: a tie stays without
+a pair. Then every pair is weighed against its evidence again. Last come
+functions so rewritten that their looks speak against them: if most of the
+calls and slots of one have the other in Lost Souls and the other way round,
+they're a pair by `place`. The column `how` says all that speaks for a pair,
+`alike` how much of the instructions is the same.
+
+**For a rename**, three things matter:
+
+- *One function became two.* Lost Souls' texts are UTF-16, but files, keys
+  and script strings are still bytes, so much of the string code is there
+  twice. The pair is the version for bytes, where there is one, and what a
+  caller uses now is in `pairs-elsewhere.tsv`: `caller, its pair, name,
+  what it names now`. That goes before the other two files. The largest are
+  the empty string 0x75a028 (0x77add0 of bytes, 0x77ade0 of UTF-16), the
+  number to text 0x729dab (0x73b951, 0x736e3c) and the formatting 0x408c50
+  (0x4675e0, 0x408f00). A line there with one place in a function that
+  changed much can be two lines set side by side by mistake.
+- *Two became one*: `folded`, where two of the first game's names share an
+  address. 0x789d54 is another case, one that has two meanings: the member of a queue, and
+  the races' records counted from 1, which is what `src/` means by it.
+- *`place`* (57) says who it is, not that the code is alike. Read these
+  before their C++ is trusted. Where Lost Souls split a function, the pair
+  is the one that the callers call, though the body may be in another that it
+  calls (0x476690, 0x46e880, 0x62c660).
+
+**How sure.** The best test is 201 pairs that fifteen agents read while they
+moved code to Lost Souls, run against `make pairs` with nothing read by hand:
+
+| | right | wrong | without a pair |
+|---|---|---|---|
+| functions | 103 | 4 | 42 |
+| data | 32 | 3 | 17 |
+
+These are the hard cases, noted because an earlier version lacked them or had
+them wrong, so the whole file is better than that. But the rule for `place`
+was written after many of them were known, so for it this is no blind test. All
+are in `pairs-read.tsv` now, "yes" or "no". Not every line there is a close
+reading: some of the evidence is a likeness and paired neighbours, as it says.
+
+Before those were in, 40 pairs were drawn by hand at random from the 2,248 that neither bytes,
+strings, calls nor a reader vouch for (12 of the 91 by order alone, 8 of the
+594 with the same globals, 8 of the 1,396 by a vtable, 12 of the 167 by
+place): none wrong. That allows for some 7% wrong among them, at 95%. Four long
+ones were read only in part, and the 12 by place by their callers and what
+they name, not line by line.
+
+Pairs that bytes or strings give, held out and found again by one method alone,
+are the easy ones: the calls gave 1,118 the same and 1 other, the order 1,315
+and 1, the vtables 69 and 0.
+
+Errors sit in rows of small functions that differ in one number, where Lost
+Souls has more of them or another order: the window messages, the script
+natives' registering, the makers of the kinds. Look there first.
+
+**Without a pair**: 179 of the first game's functions, 102 of which `src/`
+names. They're mostly static initializers of constants that are gone, methods
+that are inlined now and rewritten parts of the renderer. Of the `DAT_` names
+in `src/`, 117 have none.
+
+### The fields
+
+`make shifts` (tools/shifts.py) follows the object through the paired
+methods of each class and compares the displacements:
+`config/lostsouls/shifts.tsv` has where each run of fields went, with how many
+places say so and how many speak against it. 288 classes, 377 runs. `make shifts
+AT=ADDRESS` shows one function's, side by side.
+
 ## The comparing tools
 
 `MOON_GAME=lostsouls` works for `tools/fcompare.py`, `tools/progress.py`,
@@ -265,18 +462,30 @@ MOON_GAME=lostsouls tools/replay.py check --window  # the same, drawn by the gra
 
 ### The hook DLL
 
-The loader and the DLL work as in the first game. The DLL has our two fixes of
-the clock and nothing else of ours (`config/lostsouls/hooks.tsv`), so `check`
-plays the original twice: a test of the harness, ready for our functions.
+The loader and the DLL work as in the first game, with a table of its own,
+`config/lostsouls/hooks.tsv`, which `tools/hooktable.py` writes:
 
-- **Which game** is a define: `tools/hook.py` compiles `src/` and `hook/` with
-  `/DLOSTSOULS`, and what differs stands under `#ifdef LOSTSOULS`. The names
-  keep the first game's addresses and offsets. While Lost Souls has a
-  `hooks.tsv` of its own, only the files of `src/` that define what it lists
-  are linked.
+- `hooktable.py check` runs equivcheck on every function that doesn't match
+  and has no verdict yet for its code as it is.
+- `hooktable.py write` puts in what matches, what equivcheck agrees on, and
+  the two fixes of the clock. It leaves out what equivcheck disagrees on or
+  can't run, what it reached under 60% of the blocks of (unless a note gives
+  a reason), what uses a name without a pair, and what
+  `config/lostsouls/hooks-out.tsv` lists with its reason.
+
+`config/hooks.tsv` still lists every function `src/` defines that the first
+game has, by the first game's addresses.
+
+- **Names.** `FUN_`, `DAT_`, `Class_` and `Type_` carry the first game's
+  addresses, which the pairs translate; `LS_`, `LSDAT_`, `LSClass_` and
+  `LSType_` carry Lost Souls' own, for what only it has. `field_` names are
+  Lost Souls' offsets. Texts are UTF-16 there: `LSType_00715ff0` is their
+  string, and `Type_006fe590` the one of bytes, which files, keys and scripts
+  still use. A function bound to the other kind's twin is the likeliest way
+  to break a game: two such pairs stopped three of the five below.
 - **Addresses.** `config/lostsouls/pairs-hand.tsv` has the 141 names the DLL
-  uses, with the evidence for each. The generated pairs, made another way,
-  have 136 of them, all the same.
+  uses, with the evidence for each. `pairs.tsv` and `pairs-data.tsv` have them
+  all, the same.
 - **The probes**, `config/lostsouls/probes.tsv`: the same 12 calls, found in
   the paired functions.
 - **The structures** the trace reads moved. `hook/world.cpp` checks each
@@ -305,3 +514,8 @@ and drives off, and the computer builds its base. Each was played twice, for
 every tick, also after a save is loaded, and a skirmish on Xvfb agrees with one
 in gamescope. Two saves of one game differ only in addresses and one or two
 other bytes, as in the first game.
+
+With 6,848 functions ours and with the original's (all but the clock's
+fixes), the five agree in every tick, also after the loads, and the saves
+differ as two runs of the original's do. The games call 2,602 of the 6,848;
+the others have only been run by equivcheck, or match.

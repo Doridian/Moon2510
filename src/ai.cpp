@@ -523,7 +523,7 @@ static __forceinline void research(Class_0073aa64 *ai, unsigned id)
     int item = ai->FUN_005749d0(id);
     if (item < 0)
         return;
-    ai->field_8->LS_00470090(item);
+    ai->field_8->FUN_0046e880(item);
 }
 
 void Class_0073aa64::FUN_00573ed0()
@@ -949,7 +949,7 @@ void Class_0073aa64::FUN_005751d0(Class_00730f78 *group, unsigned id)
 }
 
 // 0x408c50 for a string of bytes
-extern "C" void __cdecl LS_004675e0(Type_006fe590 *out, const char *format, ...);
+extern "C" void __cdecl FUN_00408c50(Type_006fe590 *out, const char *format, ...);
 
 void Class_0073aa64::FUN_00575520(Class_00730f78 *group, unsigned id)
 {
@@ -958,7 +958,7 @@ void Class_0073aa64::FUN_00575520(Class_00730f78 *group, unsigned id)
     Type_00550230 *values = group->entry((WORD)id)->field_18;
     Type_006fe590 text;
     text.init();
-    LS_004675e0(&text, DAT_00749830, value(values, 21), value(values, 26),
+    FUN_00408c50(&text, DAT_00749830, value(values, 21), value(values, 26),
                  value(values, 33), value(values, 32), value(values, 29),
                  value(values, 30), value(values, 22));
     entry.field_0 = id;
@@ -2594,4 +2594,104 @@ int Class_0073ab3c::FUN_00586250(Class_00733c60 *groups)
     for (int i = 0; i < groups->field_8; i++)
         units += groups->field_4[i]->field_114.field_8;
     return units;
+}
+
+// --- a vehicle to fight with ---------------------------------------------------------------------
+
+extern "C" const GUID DAT_00748e68, DAT_00748de8, DAT_00748dc8, DAT_00748d48;
+
+// The best chassis for the role with the best the player has for its mounts:
+// role 0xb of its third list, 0xd of its second, 8 only of some
+int Class_0073aa64::FUN_00576920(int id, int role)
+{
+    int shields = 0;
+    for (int level = 0; level < 4; level++) {
+        Class_00733b90 *part = field_8->FUN_0046ded0(level);
+        if (part)
+            shields = part->FUN_004c8ff0()->field_1c8 & 0x80;
+    }
+    Class_00732cc0 record;
+    record.FUN_004b9140();
+    Class_0072cd70 *made = &field_8->FUN_0046dee0()->field_1b4[0];
+    Class_0072cd70 *parts = &field_8->FUN_0046dee0()->field_1b4[3];
+    if (role == 0xb)
+        made = &field_8->FUN_0046dee0()->field_1b4[2];
+    else if (role == 0xd)
+        made = &field_8->FUN_0046dee0()->field_1b4[1];
+    unsigned best = 0;
+    int armed = 0;                      // (the original's: kept from one to the next without mounts)
+    int found = 0;
+    int chance = 0;
+    if (field_8->field_4c == 2)
+        chance = 30;
+    int i = made->field_8 - 1;
+    int b = next_random() % 3 ? 1 : 2;
+    for (; i >= 0; i--) {
+        Class_00732cc0 tried;
+        tried.FUN_004b9140();
+        unsigned worth = 0;
+        int chassis = made->field_4[i];
+        tried.field_8 = chassis;
+        Type_00550230 *values = values_of(chassis);
+        if (role == 0xd ? !value(values, 0x23) : role == 0xb && !value(values, 0x25)) {
+            tried.FUN_004b9460();
+            continue;
+        }
+        unsigned kind = value(values, 0);
+        if ((kind & 0x8c00101) == 0x8c00101 || (kind & 0x2c00101) == 0x2c00101
+            || (kind & 0x4c00101) == 0x4c00101 || (kind & 0x1c00101) == 0x1c00101
+            || role == 8 && !value(values, 0x1f)) {
+            tried.FUN_004b9460();
+            continue;
+        }
+        for (int slot = 0; slot < 4; slot++) {
+            unsigned mask = value(values, 0x1b + slot);
+            if (!mask)
+                continue;
+            unsigned its_worth;
+            armed = 1;
+            int index = FUN_00576620(mask, &its_worth, chance, b);
+            if (index == -1) {
+                armed = 0;
+                break;
+            }
+            tried.field_2c[slot].field_0 = parts->field_4[index];
+            worth += its_worth;
+            mask = value(values_of(parts->field_4[index]), 16);
+            if (mask) {
+                index = FUN_00576620(mask, &its_worth, chance, b);
+                if (index == -1) {
+                    armed = 0;
+                    break;
+                }
+                tried.field_2c[slot].field_4 = parts->field_4[index];
+                worth += its_worth;
+            }
+        }
+        worth = value(values, 14) * 100 / (100 - value(values, 16)) * (worth / 1000);
+        if (shields)
+            tried.field_18 = field_8->FUN_0046dee0()->FUN_0052d690(chassis);
+        if (field_8->field_4c == 2)
+            worth = next_random() % 200 * worth / 100;
+        if (armed && worth > best) {
+            best = worth;
+            record = tried;
+            found = 1;
+        }
+        tried.FUN_004b9460();
+    }
+    if (!found) {
+        record.FUN_004b9460();
+        return -1;
+    }
+    if (field_8->field_4c == 2) {
+        if (role == 0xb)
+            record.field_1c = DAT_00748e68;
+        else
+            record.field_1c = DAT_00748de8;
+    } else if (role == 0xb)
+        record.field_1c = DAT_00748dc8;
+    else
+        record.field_1c = DAT_00748d48;
+    RETURN_RECORDED
 }

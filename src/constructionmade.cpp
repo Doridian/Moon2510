@@ -671,7 +671,7 @@ extern "C" int LSDAT_007a2640;          // with a look, not a text
 extern "C" BYTE LSDAT_007a1fa0;
 extern "C" const char DAT_00759e7c[];   // an empty text
 
-STATIC_TEXT(LSDAT_007a1f9c, LS_004f97b0)
+STATIC_TEXT(DAT_00780de4, FUN_004f9390)
 STATIC_TEXT(LSDAT_007a1f98, LS_004f9780)
 STATIC_TEXT(LSDAT_007a1f94, LS_004f9750)
 STATIC_TEXT(LSDAT_007a1f90, LS_004f9720)
@@ -695,10 +695,10 @@ void Class_00734658::FUN_004f9040()
         Class_00733b90 *part = DAT_00767a68->FUN_0047e0a0();
         if (part->field_48 != field_164) {
             field_164 = part->field_48;
-            START_STATIC(LSDAT_007a1f9c, LSDAT_007a1fa0, 1, LS_004f97b0)
-            FUN_00408c50(&LSDAT_007a1f9c, L"%d", field_164);
+            START_STATIC(DAT_00780de4, LSDAT_007a1fa0, 1, FUN_004f9390)
+            LS_00408f00(&DAT_00780de4, L"%d", field_164);
             if (field_2ac)
-                field_2ac->FUN_0062b8c0(&LSDAT_007a1f9c);
+                field_2ac->FUN_0062b8c0(&DAT_00780de4);
         }
         if (field_258 || field_25c) {
             int count = DAT_00780e18.field_8;
@@ -761,7 +761,7 @@ void Class_00734658::FUN_004f9040()
                 place.right -= DAT_00a3d2ec[45]->field_8;
                 place.left = place.right - width;
                 place.bottom = DAT_00a3d2ec[37]->field_c + place.top;
-                new_button()->LS_00639730(DAT_00759e7c, 0x90000000, &place, this, 0x603f,
+                new_button()->FUN_0062c660(DAT_00759e7c, 0x90000000, &place, this, 0x603f,
                                           DAT_00a3d2ec[field_434 ? 39 : 37]);
             } else {
                 FORMAT(LSDAT_007a1f98, LSDAT_007a1fa0, 2, LS_004f9780,
@@ -799,7 +799,7 @@ void Class_00734658::FUN_004f9040()
     if (LSDAT_007a263c) {
         RECT place = button->field_20;
         button->FUN_0062b190();
-        new_button()->LS_00639730(DAT_00759e7c, 0x90000000, &place, this, 0x603e,
+        new_button()->FUN_0062c660(DAT_00759e7c, 0x90000000, &place, this, 0x603e,
                                   DAT_00a3d2ec[field_434 ? 39 : 37]);
         return;
     }

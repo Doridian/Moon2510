@@ -97,7 +97,7 @@ void Class_0072c744::FUN_00434b30(Class_00731024 *commands)
             look_up_text(&DAT_0075e250, "translateBuildingAutodestructionProgress");
             look_up_text(&LSDAT_0077f048, "translateCommandAutodestructionCancelDescription");
         }
-        FUN_00408c50(&shown, DAT_0075e250.chars(), done);
+        LS_00408f00(&shown, DAT_0075e250.chars(), done);
         add_shown(commands, 0x12b, shown.chars(), LSDAT_0077f048.chars());
     } else {
         ADD(0x12b, "translateCommandAutodestruction",
@@ -115,7 +115,7 @@ void Class_0072c744::FUN_00434b30(Class_00731024 *commands)
                 look_up_text(&LSDAT_0077f044, "translateCommandSoldBuildingProgress");
                 look_up_text(&LSDAT_0077f040, "translateCommandCancelSellBuildingDescription");
             }
-            FUN_00408c50(&shown, LSDAT_0077f044.chars(), done);
+            LS_00408f00(&shown, LSDAT_0077f044.chars(), done);
             add_shown(commands, 0x12c, shown.chars(), LSDAT_0077f040.chars());
         } else {
             ADD(0x12c, "translateCommandSoldBuilding", "translateCommandSoldBuildingDescription",
@@ -360,9 +360,9 @@ void Class_0072c744::FUN_00434b30(Class_00731024 *commands)
                 player.assign(DAT_00767a6c[i]->FUN_0046de30());
                 FUN_00518410(&player, FUN_00477690()->field_8->field_2c);
                 look_up_text(&format, "translateCommandSpyPlayer_s");
-                FUN_00408c50(&shown, format.chars(), player.chars());
+                LS_00408f00(&shown, format.chars(), player.chars());
                 look_up_text(&format, "translateCommandSpyPlayer_sDescription");
-                FUN_00408c50(&about, format.chars(), player.chars());
+                LS_00408f00(&about, format.chars(), player.chars());
                 add_shown(commands, 0x13a + i, shown.chars(), about.chars());
             }
         } else {

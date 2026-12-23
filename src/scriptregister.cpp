@@ -34,10 +34,10 @@ static __forceinline T *allocate(T *)
 // A native: its function, how it's called, no name, what it gives, its
 // arguments up to the 0; the same with its field_30 set; an event, and a
 // state function: no name, what it gives and its arguments
-#define NATIVE(arguments) ->FUN_006ee790(NEW(native, FUN_006d13b0 arguments))
-#define MARKED(arguments) ->FUN_006ee790(NEW(native, FUN_006d13b0 arguments)->LS_007051d0())
-#define EVENT(arguments) ->FUN_006ee6e0(NEW(function, FUN_006cdba0 arguments))
-#define STATE(arguments) ->FUN_006ee630(NEW(function, FUN_006d1010 arguments))
+#define NATIVE(arguments) ->FUN_006ee630(NEW(native, FUN_006d13b0 arguments))
+#define MARKED(arguments) ->FUN_006ee630(NEW(native, FUN_006d13b0 arguments)->LS_007051d0())
+#define EVENT(arguments) ->FUN_006ee790(NEW(function, FUN_006cdba0 arguments))
+#define STATE(arguments) ->FUN_006ee6e0(NEW(function, FUN_006d1010 arguments))
 
 // A type made kept for good, the one there let go of; a local
 // made, and let go of

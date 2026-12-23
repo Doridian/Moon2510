@@ -2,6 +2,7 @@
 // units' base (src/unitbase.cpp), the artefacts and others derive from it.
 #include <windows.h>
 #include "unitbase.h"
+#include "angles.h"
 #include "player.h"
 #include "mesh.h"
 #include "stream.h"
@@ -845,10 +846,41 @@ int Class_007372b8::FUN_0054a610(const Type_004127b0 *from, int kind, int c, int
                         field_2a, from, kind, c, d, e, f, found);
 }
 
-int Class_007372b8::FUN_0054b2a0(int a, int b, int c)
+BYTE Class_007372b8::FUN_0054b2a0(int a, int b, int c)
 {
     return FUN_0054b2e0(high_byte(field_24.field_0), high_byte(field_24.field_2), field_24.field_4 >> 13,
                         field_2a, a, b, c);
+}
+
+// The way to a point beside its footprint, on one of the four sides, from
+// the tile of it that's beside; and from its own tile to any other
+BYTE Class_007372b8::FUN_0054b2e0(int x, int y, int layer, BYTE facing, int a, int b, int c)
+{
+    if (field_54) {
+        if (size_of(x - a) == 0)
+            return (y < b) - 1 & 0x80;
+        if (size_of(y - b) == 0)
+            return ((x >= a) - 1 & 0x80) + 0x40;
+        return angle_of(x - a, y - b);
+    }
+    DWORD footprint = field_14->field_1ac[facing >> 6];
+    int left = footprint >> 30;
+    int top = (footprint >> 28) & 3;
+    footprint &= 0xffff;
+    int bit = 0x8000;
+    for (int row = 0; row < 4; row++)
+        for (int column = 0; column < 4; column++) {
+            if (footprint & bit) {
+                int across = x - left + column;
+                int down = y - top + row;
+                if (size_of(across - a) == 0 && size_of(down - b) == 1)
+                    return (down < b) - 1 & 0x80;
+                if (size_of(down - b) == 0 && size_of(across - a) == 1)
+                    return ((across >= a) - 1 & 0x80) + 0x40;
+            }
+            bit >>= 1;
+        }
+    return angle_of(x - a, y - b);
 }
 
 WORD Class_007372b8::FUN_0054b690()

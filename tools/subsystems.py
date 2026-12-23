@@ -16,8 +16,8 @@ reaches directly:
 - zlib: calls into the zlib region (config/regions.tsv), which is how the
   .wd archives are read.
 
-Writes build/map/subsystems.tsv (address, size, name, tags, what each tag
-rests on) and build/map/subsystems.txt (per family: functions, first and
+Writes build/map/subsystems.tsv (build/lostsouls/map/ for that game; address, size, name, tags, what each tag
+rests on) and subsystems.txt beside it (per family: functions, first and
 last address, and the runs they form in link order).
 
   --family NAME   list that family's functions and evidence
@@ -50,6 +50,7 @@ IMPORT_FAMILIES: list[tuple[str, str | None, str]] = [
     ("DSOUND.DLL", None, "dsound"),
     ("MSACM32.DLL", None, "acm"),
     ("VERSION.DLL", None, "version"),
+    ("IMM32.DLL", None, "ime"),
     ("ADVAPI32.DLL", r"^Reg", "registry"),
     ("GDI32.DLL", r"^(SetPixelFormat)$", "opengl"),
     ("GDI32.DLL", r"^(SetDeviceGammaRamp)$", "gamma"),
@@ -220,7 +221,8 @@ def analyse(prog: Program) -> tuple[list[Row], int, int]:
     # 2. run-time entry points: globals that receive GetProcAddress's result
     slots: dict[int, str] = {}  # global address -> name
     # 2a. tables of (char *name, void **slot) pairs in initialized data
-    data_lo, data_hi = 0x0072B000, 0x00A6D000
+    # .rdata and .data hold the names and the slots; .data1, after them, slots only
+    data_lo, data_hi, data_end = (mem.getBlock(n).getStart().getOffset() for n in (".rdata", ".data1", ".rsrc"))
     for blk in mem.getBlocks():
         if blk.isExecute() or not blk.isInitialized():
             continue
@@ -230,7 +232,7 @@ def analyse(prog: Program) -> tuple[list[Row], int, int]:
         while a <= end:
             p, q = mem.getInt(sp.getAddress(a)) & 0xFFFFFFFF, mem.getInt(sp.getAddress(a + 4)) & 0xFFFFFFFF
             s = cstr(p) if data_lo <= p < data_hi else None
-            if s and family_of_dynamic(s) and data_lo <= q < 0x00A6E000:
+            if s and family_of_dynamic(s) and data_lo <= q < data_end:
                 run.append((s, q))
                 a += 8
                 continue

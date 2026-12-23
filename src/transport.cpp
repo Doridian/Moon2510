@@ -1548,7 +1548,7 @@ Type_0047ae00 Class_007398f0::LS_0055cd60(int level)
         LocalText description;
         LocalText name;
         look_up_text(&name, DAT_00767aac[level]->field_18.field_0->field_c);
-        FUN_00408c50(&description, LSDAT_007aaf98.field_0->field_c, name.field_0->field_c);
+        LS_00408f00(&description, LSDAT_007aaf98.field_0->field_c, name.field_0->field_c);
         look_up_text(&LSDAT_007aaf94, key);
         return Type_0047ae00(command, level, DAT_0075e91c[command], LSDAT_007aaf94.field_0->field_c,
                              0, description.field_0->field_c, 0, 1);

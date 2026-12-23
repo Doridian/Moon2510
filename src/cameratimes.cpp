@@ -7,6 +7,7 @@
 #include "levels.h"
 #include "lists.h"
 #include "stream.h"
+#include "renderer.h"
 #include "view.h"
 
 extern "C" int DAT_009dcd60;            // the cameras move
@@ -141,16 +142,6 @@ extern "C" void FUN_005f9de0()
 
 // --- the frames counted ------------------------------------------------------------------
 
-// The last twenty frames: when each was, and what it drew
-struct Type_009dcde8 {
-    __int64 field_0;
-    int field_8;
-    int field_c;
-};
-enum { FRAMES = 20 };
-extern "C" Type_009dcde8 DAT_009dcde8[FRAMES];
-extern "C" int DAT_009dcddc;            // where the next goes,
-extern "C" int DAT_009dcde0;            // and the first
 extern "C" int DAT_009dd0ac;            // the triangles asked for,
 extern "C" int DAT_009dd0b0;            // and drawn
 extern "C" int DAT_009dcfc0;            // the pixels of the images drawn this frame
