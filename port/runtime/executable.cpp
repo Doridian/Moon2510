@@ -1,6 +1,6 @@
 // What Windows gives of the running program and of others: its resources,
 // read from the player's executable as it's loaded (data.cpp), its version,
-// libraries (there are none) and programs to start (none either).
+// and programs to start (there are none).
 #include <windows.h>
 #include "runtime.h"
 
@@ -262,12 +262,7 @@ LONG RegOpenKeyExA(HKEY key, LPCSTR name, DWORD, DWORD access, HKEY *open)
     return RegCreateKeyExA(key, name, 0, 0, 0, access, 0, open, &made);
 }
 
-// --- libraries and programs -----------------------------------------------------------
-
-HMODULE LoadLibraryExA(LPCSTR, HANDLE, DWORD) { return 0; }
-HMODULE LoadLibraryA(LPCSTR) { return 0; }
-BOOL FreeLibrary(HMODULE) { return TRUE; }
-FARPROC GetProcAddress(HMODULE, LPCSTR) { return 0; }
+// --- programs -----------------------------------------------------------
 
 BOOL CreateProcessA(LPCSTR, LPSTR command, void *, void *, BOOL, DWORD, void *, LPCSTR,
                     STARTUPINFOA *, PROCESS_INFORMATION *made)
