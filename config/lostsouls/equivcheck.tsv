@@ -430,6 +430,11 @@
 00650270	00562ff0>arg1+44	1,5,9,d,0	a starting point: whether it's set, and its race
 00650270	00562ff0>arg1+4c	1,5,9,d,0	a starting point: whether it's set, and its race
 00650270	00562ff0>arg1+9c	1,5,9,d,0	a starting point: whether it's set, and its race
+00650270	0070f610>arg0+0	900500	a script's path
+00650270	[00900500]	5	
+00650270	arg2	0,1	
+00650270	arg3	1,1,0	
+00650270	[ecx+140]	0,1,2	how many scripts there are
 0066f400	[arg0+4]	1	a stream open for reading
 0066f400	[arg0+8]	0	and good
 0066f400	run	0070c020	a stream's read itself: some of two bytes and of one, wherever each side has them
@@ -586,6 +591,7 @@
 00652060	[[[[arg0+0]+bc]()+6c]+64]	4000	shown
 00652060	[00a5e34c]	0,1	whether the names that blink show
 00652060	0073722e()	0,0,1	whether the name is coloured
+00652060	run	00717dd0,00715ff0,00641030,00716de0,00717cd0	strings made: one side has more of them inline
 006579d0	[00a61a18]	2,3,3	how many players there are
 006579d0	[[00a61a14]+0]	1	their numbers
 006579d0	[[00a61a14]+18]	7,7,7,3	and whether they're ready
@@ -827,7 +833,6 @@
 0065c060	[[ecx+26c]+4c]	0,3	
 0065c060	arg1	5	the transfer
 0065c060	arg2	1,2,4,8,80	its kind
-006589a0	0070c020>arg0+0	0,1,2,3,4,5	what's read
 006589a0	[ecx+270]	0,1,2	how many files come and go
 006589a0	[[ecx+26c]+0]	0	their files
 006589a0	[[ecx+26c]+4]	0	their files
@@ -850,6 +855,24 @@
 006589a0	[[ecx+26c]+48]	0,3	
 006589a0	[[ecx+26c]+4c]	0,3	
 006589a0	[00a61a3c]	1,2,3	this machine's player
+006589a0	run	0070c020	a stream's read itself: what it leaves unset stays so
+006589a0	[arg1+4]	1	
+006589a0	[arg1+8]	0	
+006589a0	[arg1+c]	900000	
+006589a0	[arg1+14]	100	
+006589a0	[arg1+18]	0	
+006589a0	[00900000]	1,2,3	the first player
+006589a0	[00900004]	1,2,3,4,5	what it says
+006589a0	[00900008]	2,3,0	a number, or a file's id
+006589a0	[0090000c]	0,1,2,3	
+006589a0	[00900010]	0,0,1,2,3	
+006589a0	[00900014]	0,1,2,3	
+006589a0	[00900018]	0,1,2,3	
+006589a0	[0090001c]	0,0,1,2,3	
+006589a0	[00900020]	0,1,2,3	
+006589a0	[00900024]	0,1,2,3,4,5	
+006589a0	[00900028]	0,1,2,3	
+006589a0	[0090002c]	0	
 006599f0	[00a5e33c]	0	the host's program's id
 006599f0	[00a5e340]	0	the host's program's id
 006599f0	[00a5e344]	0	the host's program's id
@@ -1550,6 +1573,13 @@
 00561980	0047ac70>out arg3	0,1,ffffffff	the same
 00561980	0047ac70>out arg4	0,1,ffffffff	the same
 0065b290	0063a630()	0,8	whether a box is ticked
+0065b290	[[[ecx+e4]+8]+c0]	0,4,9	the variables' bytes
+0065b290	[ecx+140]	0,1,2	how many scripts
+0065b290	[ecx+284]	0,1,2	how many players' files are known
+0065b290	[[ecx+280]+4]	1,1,0	whether they are
+0065b290	[[ecx+280]+10]	0,1,2	and how many
+0065b290	[[ecx+280]+20]	1,1,0	
+0065b290	[[ecx+280]+2c]	0,1	
 0065c440	00735dfc()	b,b,b,b,a	how much of it is there
 0065c440	00735dfc>arg2+0	12345678	an id read, each number four bytes of it in its place: the original has them side by side
 0065c440	00735dfc>arg3+0	30010	
