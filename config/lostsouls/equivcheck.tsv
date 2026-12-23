@@ -1,7 +1,23 @@
 # Values some cells are to have when tools/equivcheck.py runs a function (docs/HOOK.md).
 # Columns: address	cell	values (hex, by commas)	note
+00402cc0	00735dfc()	5,5,6,4,0	how many the line has
+00402cc0	00735dfc>out arg6	61	the first text read
+00402cc0	00735dfc>out arg7	61,0	the second
+00405650	run	00526200	a reference given up, inlined in ours: else the calls after it are counted one off
+004096a0	0070c020>arg0+0	1,2,3,0	what's read: how many, and each
+004096a0	run	00409790	the array grows
+0040ab60	PeekMessageA>out arg0+4	12,12,f	WM_QUIT, or the loop never ends
+0040ab60	[0077ace8]	0,0,1	whether it is timed
+0040ab60	[0077acec]	0,0,1	the same, the upper half
+0040ab60	[00a89d94]	3e8,64	the clock's rate
 004126e0	[[00*]+8]	1,2,0	how many the tile has
 004126e0	[008*]	ffffffff,0	what's on the tiles
+004126e0	004c8bc0()	900000	the level: its edges are given
+004126e0	[0077a*]	20,20,1f,21	the rows' first and last tiles
+004126e0	[00900008]	0	left
+004126e0	[0090000c]	0	top
+004126e0	[00900010]	100	right
+004126e0	[00900014]	100	bottom
 004136f0	[004c8bc0()+8]	0,1	the edges
 004136f0	[004c8bc0()+c]	0,1	the edges
 004136f0	[004c8bc0()+10]	80,7f	the edges
@@ -23,11 +39,86 @@
 0041c1f0	0040ca20()	1	the base class could be read
 0041c1f0	00715920()	1	read without a fault
 0041c1f0	00715a50()	1	read without a fault
+0041ec30	arg0	1,2	the tile
+0041ec30	arg1	1,2	
+0041ec30	arg2	0,1	the layer
+0041ec30	arg3	0,10,100	its height
+0041ec30	[004c8bc0()+8]	0,1,2	the edges
+0041ec30	[004c8bc0()+c]	0,1,2	
+0041ec30	[004c8bc0()+10]	4,2	
+0041ec30	[004c8bc0()+14]	4,2	
+0041ec30	[008fd*]	24000,24000,0	a building on the tile
+0041ec30	[008fe*]	24000,24000,0	
+0041ec30	005492c0>out arg3	990000,990000,0	the building
+0041ec30	[00990000]	990400	its vtable
+0041ec30	[[00990000]+0]()	10101,10101,101	
+0041ec30	[00990008]	1,5	
+0041ec30	[009900fc]	24,1	
+0041ec30	[00990260]	0,50	
+0041ec30	[00990028]	0,50,130	
+00422860	run	415f20	the lists on its stack grow
+00422860	[ecx+178]	980000,980000,0	those it draws from
+00422860	[00980004]	980100	
+00422860	[00980008]	1,2	
+00422860	[00980100]	990000	
+00422860	[00980104]	991000	
+00422860	[ecx+17c]	981000,981000,0	those that draw from it
+00422860	[00981004]	981100	
+00422860	[00981008]	1,2	
+00422860	[00981100]	992000	
+00422860	[00981104]	993000	
+00422860	[00990004]	1,9,0	
+00422860	[00991004]	1	
+00422860	[00992004]	1,9	
+00422860	[00993004]	1,9	
+00422860	[009900fc]	1,2,5	what kind
+00422860	[009910fc]	1,2,5	
+00422860	[00990008]	5	its references
+00422860	[00991008]	5	
+00422860	[00992008]	5	
+00422860	[00993008]	5	
+00422860	0041fd20()	0,1	
 00424350	[ecx+4]	6,6,6,7	there and live
 00424350	[arg0+c]	8,9,1e,38,39,120,121,122,123,124,125,126,127,128,129,12a,12b,12c,12d,12e,12f,130,131,132,133,134,135,136,137,138,139,13a,13b,13c,13d,13e,13f,140,141,142,143,144,145,146,147,148,149	every command it knows
 00424350	[arg0+10]	0,1,2,3,4,ff,10	its numbers
 00424350	[arg0+14]	0,1,2,3,10	likewise
 00424350	[ecx+fc]	0,1,2,3,4,5,6,7,8,9,a,b,c,d,e,f,10,11,12,13,14,15,16,17,18	the kind of building
+00427770	[ecx+150]	5,6,8,1b,1d,1d,1d,1b	what it's doing
+00427770	[ecx+fc]	19,19,1	the end of a way under ground
+00427770	[ecx+28]	0,2000	
+00427770	[ecx+294]	991000,991000,0	the other end
+00427770	[00991004]	2,2,0	
+00427770	[00991014]	991800	
+00427770	[00991815]	0,1,4	
+00427770	[00991114]	1,1,0	
+00427770	[00991036]	0,1,3	
+00427770	[009911d0]	992000,0	
+00427770	[ecx+1d0]	990000,990000,990000,0	the vehicle in it
+00427770	[00990000]	990400	its vtable
+00427770	[00990008]	1,5	
+00427770	[[ecx+14]+14]	0,10000,30000,20000	the frames
+00427770	[[ecx+10]+124]	10000,20000,ffffffff	
+00427770	[ecx+0]	747940	its class's own vtable
+00427770	00430660>out arg1	0,40,e0	which way it stands: always written there
+00428830	[ecx+150]	0,1,5,8,1d,1d,5	what it's doing
+00428830	00549ba0>out arg3	990000,990000,0	the vehicle there
+00428830	[00990000]	990400	its vtable
+00428830	[[00990000]+0]()	c00101,c00101,101	a vehicle
+00428830	[[00990000]+bc]()	1,1,0	
+00428830	[[00990000]+1d0]()	0,0,1	
+00428830	[00990138]	0	
+00428830	[0099013c]	0	
+00428830	[00990178]	0,0,6	
+00428830	[00990004]	2000001,2000000,1	
+00428830	[00990010]	990800	its values
+00428830	[00990898]	18,20,28,1a,0	
+00428830	[ecx+4]	2000001,2000000,0	
+00428830	[[ecx+14]+14]	0,10000,30000	the frames
+00428830	[ecx+34]	0,100,200	the frame
+00428830	[ecx+1d0]	990000,990000,0	the vehicle in it
+00428830	[[ecx+0]+84]()	0,1,0	
+00428830	[[ecx+10]+124]	10000,ffffffff	
+00428830	[[ecx+10]+f8]	10,20,100	
 00429280	[004c8bc0()+8]	0,1	the edges
 00429280	[004c8bc0()+c]	0,1	the edges
 00429280	[004c8bc0()+10]	80,7f	the edges
@@ -58,6 +149,44 @@
 00429e80	[004c8bc0()+10]	80,7f	the edges
 00429e80	[004c8bc0()+14]	80,7f	the edges
 00429e80	[004c8bc0()+34]	0,1	the border
+0042b650	[[arg0+0]+0]()	10101,10101,1	a building
+0042b650	[arg0+fc]	19,19,1	the end of a way under ground
+0042b650	arg4	0,0,1	the first of the two
+0042e450	00412330>[0077f05c]	3,4	the tiles between the two
+0042e450	00412330>[0077f058]	980000	made up
+0042e450	[00980006]	10	a tile
+0042e450	[00980008]	10
+0042e450	[00901ac0]	4000,4000,0	a building's or a unit's on it
+0042e450	005492c0>out arg3	990000,990000,0	what's there
+0042e450	[00990000]	990400	its vtable
+0042e450	[[00990000]+0]()	10101,10101,201,201,20201	what kind it is
+0042e450	[009900fc]	1b,24,1
+0042e450	[00990010]	990800
+0042e450	[00990854]	0,2,4,80
+00432280	[ecx+2b4]	1,2	how many wait
+00432280	[ecx+2b0]	980000	made up: 0x28 bytes each
+00432280	[00980000]	990000	the building
+00432280	[00980028]	990000	
+00432280	[00980014]	981000	its numbers
+00432280	[00980018]	0,1,2	
+00432280	[0098003c]	981000	
+00432280	[00980040]	0,1,2	
+00432280	[00990000]	990400	its vtable
+00432280	[00990004]	6,6,2,4	
+00432280	[00990028]	0,0,2000	
+00432280	[[00990000]+98]()	992000,992000,0	
+00432280	[[ecx+0]+98]()	992000	
+00432280	[00992048]	100,100,0	its money
+00432280	004328d0()	0,1,1,2,2,3	
+00432280	004328d0>out arg5	0,10	what it costs
+00432280	0054de10()	1,1,0	
+00432280	run	0043b6d0	the array grows
+00434e80	run	415f20	the list on its stack grows
+00434e80	[ecx+160]	1,2,0	how many hang on it
+00434e80	[ecx+15c]	980000	made up
+00434e80	[00980000]	990000,0	
+00434e80	[00980004]	991000	
+00434e80	[ecx+294]	0,0,992000	the other end
 00435500	[ecx+fc]	1,2,5,6,7,8,a,b,c,d,d,d,e,f,10,14,18,18,19,1a,1c,1d,1f,20,21,22	its kind
 00435500	[ecx+120]	0,0,1,8,9,640001,c80008	whether it's sold or blown up, and how far that is
 00435500	[ecx+110]	0,1	
@@ -88,10 +217,141 @@
 00435500	[[00715f20().out0+0]+8]	3,4,0	
 00435500	[[00715f20().out0+0]+c]	20002a,2a0020,410020	
 00435500	[[00715f20().out0+0]+10]	420041	
+0043a8a0	0043b310>ecx+4	900000	the array made larger: its items, over statics
+0043aba0	00416590>ecx+4	900000	the array made larger: its items, over statics
+0043d880	004a8be0()	0,0,0,1	whether that is all for the tick
+0043d880	[ecx+198]	1,2,3,4,5,6,7,8,9	the work
+0043d880	[ecx+1c4]	1,2,3,0	how many points
+0043d880	[ecx+224]	0,0,1	the point it is at
+0043d880	[ecx+f8]	3f,40,41,42,43,44,45,46,47	what it is doing
+00440540	[00788c30]	5,5,6	the level
+00440540	[009f1aa4]	5	the level shown
+00440540	[[ecx+1e0]+4]	10,20	what a step moves
+00440540	[[ecx+1e0]+8]	8,20	and has moved
+00440540	[ecx+1b4]	0,0,1,2,ffffffff	the ticks left
+00440540	[ecx+1b8]	1	the ways
+00440540	[ecx+1c4]	2,3,1	how many tiles
+00440540	[ecx+1e4]	1,2,3	how many steps
+00440540	[ecx+28]	0,0,2000	the height it is at
+004442a0	00442a30()	5,4,3,2	how many tiles the way has
+004442a0	00442a30>out arg4+4	a70000	its tiles, over statics
+004442a0	00442a30>out arg4+8	5,4,3	how many
+004442a0	[00901ac0]	0,5,0	the ground: water or not
+004442a0	[00901ac4]	0,5,0	the ground: water or not
+004442a0	[00901ac8]	0,5,0	the ground: water or not
+004442a0	[00901ec0]	0,5,0	the ground: water or not
+004442a0	[00901ec4]	0,5,0	the ground: water or not
+004442a0	[009bf*]	1000100,1400100,800080,1800040	the heights
+004442a0	[00a70000]	100010,100010,130010	the way, six bytes a tile: x, y, what it is
+004442a0	[00a70004]	110002,100002,f0002,110001	what the first is, and x of the second
+004442a0	[00a70008]	20010,20011,2000f,10010	y of the second, and what it is
+004442a0	[00a7000c]	100012,120010,10000e,e0010,110011	the third
+004442a0	[00a70010]	130002,100002,d0002,110001	what it is, and x of the fourth
+004442a0	[00a70014]	20010,20013,2000d,10012	y of the fourth, and what it is
+004442a0	[00a70018]	100014,140010,10000c,c0010	the fifth
+004442a0	[00a7001c]	150002,100002,b0002,110001,0	what it is, and x of the sixth
+004442a0	arg0	10,11,12	from where
+004442a0	arg1	10,11,12	from where
+004442a0	arg2	10,11,e,14	to where
+004442a0	arg3	10,11,e,14	to where
+00445e20	00445d60()	1,1,1,0	whether there is a way
+00445e20	00445d60>out arg4+4	a70000	its tiles, over statics
+00445e20	00445d60>out arg4+8	1,3,4,5	how many
+00445e20	[00a70000]	100010,100010,130010	the way, six bytes a tile: x, y, what it is
+00445e20	[00a70004]	110001,100001	what the first is, and x of the second
+00445e20	[00a70008]	10010,10011,20011	y of the second, and what it is
+00445e20	[00a7000c]	100012,120010,10000e,e0010,110011	the third
+00445e20	[00a70010]	130001,100001	what it is, and x of the fourth
+00445e20	[00a70014]	10010,10013	y of the fourth, and what it is
+00445e20	[00a70018]	100014,140010,10000c,c0010	the fifth
+00445e20	[00a7001c]	150001	what it is, and x of the sixth
+00446150	00446090()	1,1,1,0	whether there is a way
+00446150	00446090>out arg4+4	a70000	its tiles, over statics
+00446150	00446090>out arg4+8	1,3,4,5	how many
+00446150	[00a70000]	100010,100010,130010	the way, six bytes a tile: x, y, what it is
+00446150	[00a70004]	110001,100001	what the first is, and x of the second
+00446150	[00a70008]	10010,10011,20011	y of the second, and what it is
+00446150	[00a7000c]	100012,120010,10000e,e0010,110011	the third
+00446150	[00a70010]	130001,100001	what it is, and x of the fourth
+00446150	[00a70014]	10010,10013	y of the fourth, and what it is
+00446150	[00a70018]	100014,140010,10000c,c0010	the fifth
+00446150	[00a7001c]	150001	what it is, and x of the sixth
+00449170	00442a30()	1,1,1,0	whether there is a way
+00449170	[00901ac0]	0,5,0	the ground: water or not
+00449170	[00901ac4]	0,5,0	the ground: water or not
+00449170	[00901ac8]	0,5,0	the ground: water or not
+00449170	[00901ec0]	0,5,0	the ground: water or not
+00449170	[00901ec4]	0,5,0	the ground: water or not
+00449170	[009bf*]	1000100,1400100,800080,1800040	the heights
+00449170	[00a70000]	100010,100010,130010	the way, six bytes a tile: x, y, what it is
+00449170	[00a70004]	110002,100002,f0002,110001	what the first is, and x of the second
+00449170	[00a70008]	20010,20011,2000f,10010	y of the second, and what it is
+00449170	[00a7000c]	100012,120010,10000e,e0010,110011	the third
+00449170	[00a70010]	130002,100002,d0002,110001	what it is, and x of the fourth
+00449170	[00a70014]	20010,20013,2000d,10012	y of the fourth, and what it is
+00449170	[00a70018]	100014,140010,10000c,c0010	the fifth
+00449170	[00a7001c]	150002,100002,b0002,110001,0	what it is, and x of the sixth
+00449170	[ecx+1c0]	a70000	its tiles, over statics
+00449170	[ecx+1c4]	5,4,3	how many tiles it has
+00449170	[ecx+228]	100,180,40	the height
+00449170	arg0	10,11,12	from where
+00449170	arg1	10,11,12	from where
+00449170	arg2	10,11,e,14	to where
+00449170	arg3	10,11,e,14	to where
+0044c040	006e5f60()	763d84,763d84,763d98,77ae2c,0	a kind's name
+0044c040	006e6080()	763d84,77ae2c,0	its second text
+0044c040	006e60c0()	763d98,77ae2c,0	its description
+0044c040	00715ff0>ecx	900000	a text's buffer, over statics
+0044c040	007160c0>ecx	900000	a text's buffer made larger, over statics
+0044c040	[[[[ecx+f4]+8]+88]+*]	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1	most kinds of command absent: with all 134 there a run is over its calls
 0044cd90	run	0044d560	the point's constructor, inlined in ours: by its own code, or what it is given is not in the arguments
+0044e060	0070c020>arg0+0	1,2,3,0	what's read: how many, and each
+0044e060	run	0044e290	the array grows
+00451060	00460630()	1,1,1,0	whether it is there
+00451060	[[ecx+10]+88]	5	how many shots it holds
+00451060	[ecx+68]	2,3,4,5,6,7	what it is doing
+00451060	[ecx+6c]	0,1,2	the ticks left
+00451060	[ecx+80]	0,0,8	its shots
+00451060	[ecx+84]	0,0,1	the ticks to the next
+00451060	[ecx+88]	0,0,1	the ticks to the next shot
 004529e0	004504d0>out arg1	0,1,2,3	which way it looks: a virtual call it hands it on to writes it
+004652f0	00717810>out arg0	900000	a part of a text
+004652f0	007178c0>out arg0	900000	a part of a text
+004652f0	run	00717dd0	the text made wide: the original reads it back from where it was told to, ours from what it returns, the same place
+004652f0	00715f20>out arg0	900000	a wide text made, over statics: it goes in where it's told to, ecx isn't read
 00467b20	0070f610>arg0	0	the name it makes: always written, let go of after
+00467b20	0070c020>arg0+0	500000,500000,1,2,0	what's read: the version, or how many
+00467b20	[00788b0c]	0,1	
+00467b20	[00788b08]	980000	the names so far, made up
+00467b20	[00980000]	980100,0	
+00467b20	[00980004]	980200	
+00467b20	[00980008]	980200	
+00467b20	[00980100]	5	
+00467b20	[00980200]	5	
+00467b20	[00788af4]	981000	and their ids
+00467b20	00468130()	1,1,0	whether the file's there
+00467b20	00467750()	981000,981000,982000	its id
+00467b20	[00982000]	77	another file's
+00467b20	[00982004]	77	
+00467b20	run	00468130,0070f390	a file's size, in edx too
 00468650	0070f610>arg0	900000	the name it makes, over statics: always written, read after
+004691f0	run	00717a40,0070f390	two texts joined: what it returns is where it was told to; and a file's time, 0 if there is none (both halves)
+004691f0	00715ff0>ecx	900000	a text's buffer, over statics
+004691f0	007160c0>ecx	900000	a text's buffer made larger, over statics
+004691f0	007170d0>ecx	900000	the same, what was in it kept
+004691f0	004675e0>out arg0	900000	the slot's name
+004691f0	00468f70>out arg0	900000	the slot's path
+004691f0	[00788ac8]	900000	the saved games' extension
+004691f0	[0077add0]	900000	the empty text
+004691f0	[0077ade0]	900000	the empty text, wide
+004691f0	00468ce0>out arg0	900000	the time as text
+004691f0	00716020>ecx	900000	a wide text's buffer made larger
+0046bec0	0070c020>arg0+0	1,2,3,0	what's read: how many, and each
+0046bec0	run	006234c0	the array grows
+0046c1a0	0070c020>arg0+0	1,2,3,0	what's read: how many, and each
+0046c1a0	run	0067ece0	the array grows
+0046c2d0	0070c020>arg0+0	1,2,3,0	what's read: how many, and each
+0046c2d0	run	0046c6c0	the array grows
 004700b0	004709b0()	ffffffff	not found yet
 00473050	[arg0+c]	160,161,161	the two kinds
 00473050	00441da0()	1,0,1	a way found
@@ -150,7 +410,6 @@
 00484bf0	[ecx+33c]	0,|0	the window open
 00484bf0	[00a5f*]	0,1,2,4	
 00489f80	[[ecx+0]+7c]()	2,3,5,8,10	the cursor over the tile
-00489f80	[[ecx+0]+7c]()	0,0,1	
 00489f80	[00a60368]	0	no dialog over it
 00489f80	[009fdee0]	0,|0	what the mouse is on
 00489f80	[ecx+204]	0,1,2,3,4,4,4	what the mouse does
@@ -201,7 +460,6 @@
 0049c4a0	006e5f60()	@[ecx+f4]	
 0049c4a0	[[ecx+f4]+0]	41,0,420041	
 0049c4a0	[[ecx+f4]+4]	0	
-0049d260	[ecx+74]	11,8,7,1,2,3,f,6,9,a,4	the kind
 0049d260	[ecx+74]	11,8,7,1,2,3,f,6,9,a,4	the kind
 004a3370	run	4a3580	it keeps ecx, which its caller goes on with
 004a4c80	004a5610()	0,1	
@@ -307,11 +565,20 @@
 004b6820	[[arg0+10]+7c]	10,19,1e,1	the kind of building
 004b6820	[[arg0+0]+0]()	10101,10101,4040101,1	its kind
 004b6820	[[ecx+10]+98]	0,18,20,28	how it moves
+004c3820	006e5f60()	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9a000c,9a000c	a command's name
+004c3820	006e6080()	9a000c,9a000c,0	its second
+004c3820	006e60c0()	9a000c,9a000c,0	and what it says
+004c3820	[009a000c]	410041	a text
+004c3820	[009a0010]	0	
+004c3820	[009a0100]	0	no text
+004c3820	lstrlenW()	2	
+004c3820	run	007160c0	
+004c3820	[0077ae2c]	0	no text
+004c3820	[[[[ecx+f4]+8]+88]+*]	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1	a slot of the script it has or not
 004c40d0	[00*]	24924924,49249249,92492492,0	the tiles' kinds
 004ca030	[arg0+c]	152,153,154,155,156,157,158,159,15a,15b,15c,15d,15e,15f,160,161,162	the command
 004ca420	0070c020>arg0+0	0,1,2,ffffffff	how many are read
 004ca420	[ecx+114]	0	
-004ca420	[ecx+114]	0,1,2	
 004ca420	run	415f20	the list on its stack grows
 004ca420	[[ecx+110]+4]	0	a new element, cleared as the array grows
 004ca420	[[ecx+110]+c]	0	a new element, cleared as the array grows
@@ -329,8 +596,6 @@
 004d28d0	run	004d3030,00415f20,004b9f30	the array's
 004d28d0	0070c020>out arg0	1,2	its count
 004d46b0	[ecx+154]	0,1,2	how many tips it closes
-004d46b0	[ecx+168]	0,1
-004d46b0	[ecx+17c]	0,1
 004d46b0	[ecx+108]	20,28,40	a button's size
 004d46b0	[00a60128]	3f800000,3f000000,3fc00000	the interface's scale
 004d46b0	[[[00a60130]+d0]+18]	1,7	a hash table's size, divided by
@@ -342,6 +607,15 @@
 004d46b0	[[00497830().out1+0]+14]	0	a piece's size, divided by
 004d46b0	[[00497830().out1+0]+18]	8,10	a piece's size, divided by
 004d46b0	[[00497830().out1+0]+1c]	8,10	a piece's size, divided by
+004d46b0	[ecx+168]	0,1	
+004d46b0	[ecx+17c]	0,1	
+004d8ce0	[0045ad90()+4]	30000,40000,50000,60000,30000,70000	what the command wants
+004d8ce0	004796d0()	0,1,ffffffff	its place
+004d8ce0	[[[arg1+24]+0]+0]()	101,101,400101,1	what it is
+004d8ce0	[arg1+1c]	10001,1,ffffffff,90001	
+004d8ce0	[[arg1+24]+c]	10001,1,90001	
+004d8ce0	[00788c44]	3	the kinds of name
+004d8ce0	[007a25a4]	0,ff	the static texts made, or not
 004db5d0	[[007a25fc]+fc]	1,2,16,17,4,6,8,9,20,a,b,d,e,f,10,11,14,15,18,18,1a,1c,1d,1d,24	each kind of building
 004db5d0	[[[007a25fc]+10]+d4]	0,1,1	whether it takes power
 004db5d0	[[[007a25fc]+10]+e0]	0,5	how many it carries
@@ -364,6 +638,89 @@
 004db5d0	0042f590()	0,1	ready
 004db5d0	0054c0a0()	0,1,1	whether there is a limit
 004db5d0	run	526200	a handle let go of, inline on one side
+004db5d0	[007a252c]	0,7	the static texts made, or not
+004db5d0	[[007a25fc]+120]	0	not destroyed: where the text to empty is the empty one already, the original counts that once more than ours
+004e0ff0	[007a2370]	0,1	the static list made, or not
+004e0ff0	[007a2364]	0,0,2	
+004e0ff0	00409920>[007a2364]	1,2	the words
+004e0ff0	00409920>[007a2360]	990000	where they are
+004e0ff0	[00990000]	9a0000,9a0000,9a0040	a word
+004e0ff0	[00990004]	9a0000,9a0000,9a0040	a word
+004e0ff0	[009a0000]	1,2,5	a text
+004e0ff0	[009a0004]	20,2	
+004e0ff0	[009a0008]	4	
+004e0ff0	[009a000c]	410041	
+004e0ff0	[009a0010]	410041	
+004e0ff0	[009a0014]	0	
+004e0ff0	[009a0040]	1,2,5	a text
+004e0ff0	[009a0044]	20,2	
+004e0ff0	[009a0048]	4,0	
+004e0ff0	[009a004c]	410041	
+004e0ff0	[009a0050]	410041	
+004e0ff0	[009a0054]	0	
+004e0ff0	[009a0080]	1,2,5	a text
+004e0ff0	[009a0084]	20,2	
+004e0ff0	[009a0088]	0	
+004e0ff0	[009a008c]	410041	
+004e0ff0	[009a0090]	410041	
+004e0ff0	[009a0094]	0	
+004e0ff0	[arg0+0]	9a0000	the text
+004e0ff0	[00716bf0()+0]	9a0080,9a0080,9a0040	the rest of it
+004e0ff0	00716da0()	ffffffff,2,1,ffffffff	where the space or the line's end is
+004e0ff0	006785d0()	10,40,8	how wide
+004e0ff0	arg1	20,60,8	
+004e0ff0	arg3	ffffffff,1,5	
+004e0ff0	lstrlenW()	4,1	
+004e0ff0	[0077ade0]	9a0080	
+004e0ff0	004969b0()	0,1	
+004e0ff0	run	526200	
+004e1dd0	[ecx+1ec]	1	the settings, as the page has them already
+004e1dd0	[ecx+148]	1	the settings, as the page has them already
+004e1dd0	[ecx+9c]	1	the settings, as the page has them already
+004e1dd0	[ecx+d0]	1	the settings, as the page has them already
+004e1dd0	[ecx+d4]	1	the settings, as the page has them already
+004e1dd0	[00764f48]	1,1,1,1,1,1,1,2	
+004e1dd0	[00764f4c]	1	
+004e1dd0	[00764f50]	1	
+004e1dd0	[00764f60]	1	
+004e1dd0	[00764f64]	1	
+004e1dd0	[ecx+1d8]	1,1,101,101,2,3,0,102	what is shown, a unit or more
+004e1dd0	[ecx+1dc]	1,1,1,0	
+004e1dd0	[00764f44]	0,1	short
+004e1dd0	[[[007a25fc]+0]+c8]()	5,5,5,6	its hit points
+004e1dd0	[[[007a25fc]+0]+cc]()	5,5,5,6	its hit points
+004e1dd0	[[[007a25fc]+0]+d0]()	5,5,5,6	its hit points
+004e1dd0	[[[007a25fc]+0]+d4]()	5,5,5,6	its hit points
+004e1dd0	[ecx+21c]	5,5,5,5,5,5,6	
+004e1dd0	[ecx+228]	5,5,5,5,5,5,6	
+004e1dd0	[ecx+22c]	5,5,5,5,5,5,6	
+004e1dd0	[ecx+230]	5,5,5,5,5,5,6	
+004e1dd0	[ecx+234]	5,5,5,5,5,5,6	
+004e1dd0	[ecx+238]	5,5,5,5,5,5,6	
+004e1dd0	[ecx+23c]	5,5,5,5,5,5,6	
+004e1dd0	[ecx+240]	5,5,5,5,5,5,6	
+004e1dd0	[ecx+244]	5,5,5,5,5,5,6	
+004e1dd0	[ecx+248]	5,5,5,5,5,5,6	
+004e1dd0	004d9920>out arg1	5,5,5,5,5,5,6	what is shown of it
+004e1dd0	004d9920>out arg2	5,5,5,5,5,5,6	what is shown of it
+004e1dd0	004d9920>out arg3	5,5,5,5,5,5,6	what is shown of it
+004e1dd0	004d9920>out arg4	5,5,5,5,5,5,6	what is shown of it
+004e1dd0	004d9920>out arg5	5,5,5,5,5,5,6	what is shown of it
+004e1dd0	004d9920>out arg6	5,5,5,5,5,5,6	what is shown of it
+004e1dd0	004d9920>out arg7	5,5,5,5,5,5,6	what is shown of it
+004e1dd0	004d9920>out arg8	5,5,5,5,5,5,6	what is shown of it
+004e1dd0	004d9920>out arg9	5,5,5,5,5,5,6	what is shown of it
+004e1dd0	004d9920>out arg10	5,5,5,5,5,5,6	what is shown of it
+004e1dd0	004c3740>out arg0	5,5,5,6	and of a group
+004e1dd0	004c3740>out arg1	5,5,5,6	and of a group
+004e1dd0	004c3740>out arg2	5,5,5,6	and of a group
+004e1dd0	004c3740>out arg3	5,5,5,6	and of a group
+004e1dd0	[[007a25fc]+e4]	5	
+004e1dd0	[ecx+1e0]	5,5,5,6	
+004e1dd0	[[007a25fc]+d8]	8,0	
+004e1dd0	[ecx+1e8]	8,8,0	
+004e1dd0	[[007a25fc]+f0]	5,7,ffffffff	
+004e1dd0	[ecx+1e4]	5,6	
 004e6fc0	[[007a22f8]+8]	0,1,4	a short text
 004e6fc0	[[0077ade0]+8]	0	the empty one
 004e81f0	[ecx+19c]	0,1,2	how many controls it closes, one by one
@@ -376,6 +733,102 @@
 004e81f0	[ecx+228]	1,2,3	how many items it shows
 004e81f0	[ecx+234]	1,2,3,5	how many items there are
 004e81f0	[ecx+238]	0,1,2	the first item shown
+004e9930	[ecx+114]	990000	its lists' items
+004e9930	[ecx+118]	0,1	
+004e9930	[ecx+c4]	990400	
+004e9930	[ecx+c8]	0,1	
+004e9930	[00990400]	9a0000	a text
+004e9930	[00990404]	9a0000	
+004e9930	[ecx+d8]	990800	
+004e9930	[ecx+dc]	0,1	
+004e9930	[00990800]	9a0000	a text
+004e9930	[00990804]	9a0000	
+004e9930	[ecx+ec]	990c00	
+004e9930	[ecx+f0]	0,1	
+004e9930	[00990c00]	9a0000	a text
+004e9930	[00990c04]	9a0000	
+004e9930	[ecx+100]	991000	
+004e9930	[ecx+104]	0,1	
+004e9930	[00991000]	9a0000	a text
+004e9930	[00991004]	9a0000	
+004e9930	[ecx+128]	991400	
+004e9930	[ecx+12c]	0,1	
+004e9930	[ecx+13c]	991800	
+004e9930	[ecx+140]	0,1	
+004e9930	[ecx+15c]	991c00	
+004e9930	[ecx+160]	0,1	
+004e9930	[00991c0*]	0	no tile there yet
+004e9930	[ecx+170]	992000	
+004e9930	[ecx+174]	0,1	
+004e9930	[ecx+184]	992400	
+004e9930	[ecx+188]	0,1	
+004e9930	[ecx+198]	992800	
+004e9930	[ecx+19c]	0,1	
+004e9930	[ecx+1ac]	992c00	
+004e9930	[ecx+1b0]	0,1	
+004e9930	[ecx+1c0]	993000	
+004e9930	[ecx+1c4]	0,1	
+004e9930	[ecx+1d4]	993400	
+004e9930	[ecx+1d8]	0,1	
+004e9930	[ecx+1fc]	993800	
+004e9930	[ecx+200]	0,1	
+004e9930	[ecx+210]	993c00	
+004e9930	[ecx+214]	0,1	
+004e9930	[009a0000]	1,1,2	
+004e9930	[009a0004]	20,3	
+004e9930	[009a0008]	4	
+004e9930	[009a000c]	410041	
+004e9930	[009a0010]	410041	
+004e9930	[009a0014]	0	
+004e9930	[arg0+0]	9a0100	its texts
+004e9930	[arg1+0]	9a0100	its texts
+004e9930	[arg2+0]	9a0100	its texts
+004e9930	[arg3+0]	9a0100	its texts
+004e9930	[009a0100]	5	
+004e9930	[009a0104]	20	
+004e9930	[009a0108]	4,0	
+004e9930	[009a010c]	410041	
+004e9930	[009a0110]	410041	
+004e9930	[009a0114]	0	
+004e9930	lstrlenW()	4	
+004e9930	[ecx+234]	0,1,2	the items shown
+004e9930	[ecx+228]	5,5,5,1	room for them
+004e9930	[ecx+94]	0,1	
+004e9930	[00764f50]	0,1	tips
+004e9930	[00a60128]	3f800000,3f000000	the scale
+004e9930	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals' room
+004e9930	[00952060]	e,14	
+004e9930	[00962060]	e,14	
+004e9930	00497830>arg1+0	980000	a look has that state
+004e9930	[00980004]	5	
+004e9930	004969b0()	0,1,2	
+004e9930	0070aca0()	9b0000,0,9b0000,9b0000	what was made
+004e9930	00638730()	9b0000	
+004e9930	0063b430()	9b0000	
+004e9930	0063dd10()	9b0000	
+004e9930	run	526200	
+004ee800	[007a2230]	0,ff	the static texts made, or not
+004ee800	[007a2248]	0,1	
+004ee800	004ef150>[007a2248]	1,2,3,0	the buildings
+004ee800	[ecx+264]	0,1,2	
+004ee800	[ecx+278]	0,1,2	
+004ee800	[ecx+268]	0,1,2,8	
+004ee800	[ecx+27c]	0,1,2,8	
+004ee800	[ecx+26c]	0,4	
+004ee800	[ecx+280]	0,4	
+004ee800	[ecx+260]	991000,0	the values' room
+004ee800	[ecx+274]	992000,0	the values' room
+004ee800	0070aca0()	993000,994000	and new room
+004ee800	[[[007a2244]+*]+f8]	1,2,ffffffff	
+004ee800	[00764f68]	1,1,0	
+004ee800	[0047ef60()+24]	1,2	
+004ee800	[[[[007a2244]+*]+0]+c8]()	64,32	
+004ee800	[[[[007a2244]+*]+0]+cc]()	64,1	
+004ee800	[[[[007a2244]+*]+0]+d0]()	64,0	
+004ee800	[[[[007a2244]+*]+0]+d4]()	64,0,1	
+004ee800	[[[[007a2244]+*]+0]+514]()	0,1	
+004ee800	004e9930()	0,1,ffffffff	
+004ee800	[ecx+228]	2	
 004fb450	[ecx+90]	0,1	the units made, or the buildings that make them
 004fb450	[ecx+268]	50,78	how high a row is
 004fb450	[ecx+254]	0,1	tips, not texts
@@ -402,6 +855,16 @@
 004fb450	[[[ecx+2b0]+90]	ffffffff,0,1	the tab shown
 004fb450	0070aca0()	0,@[00a60144],@[00a60144],@[00a60144]	what was made, or 0
 004fb450	[0066db50()]	2,7	
+004ffd90	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals' room
+004ffd90	[00952060]	e,14	its lines' height
+004ffd90	[00962060]	e,14	
+004ffd90	[00952065]	1,fe	and the shadow's place
+004ffd90	[00962065]	1,fe	
+004ffd90	004969b0()	0,1,2,3	the font's number
+004ffd90	[0066db50()+0]	1,2,3	a look's number
+004ffd90	[00a60128]	3f800000,3f000000	the scale
+004ffd90	00497830>arg1+0	980000	a look has that state
+004ffd90	[00980004]	5	its references
 00500340	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
 00500340	00497830>arg1+0	980000	a look has that state
 00500340	[98000c]	990000	its pieces
@@ -569,6 +1032,10 @@
 0053a530	[ecx+9]	3,3,3,1,2	the layers
 00540220	[[arg0+0]+0]()	10c00101,4c00101,40c00101,c00101,1c00101,20c00101,1	what it is
 00540220	[004b6430()+4]	6,6,7,2,0	whether the target is on the map
+00540220	005384b0>arg0+68	0,900100	the copied mark's target, let go after
+00540220	[00900100]	900200	its vtable
+00540220	[00900104]	0,1	told of its end, or not
+00540220	[00900108]	1,1,2	the last reference, or not
 005409d0	[0045ad90()+4]	50003,40000,30000,40000	its kind
 005409d0	[arg1+c]	20,24,28,29,2c,7,8,9,1d,2f,31,33,2	the command
 005409d0	[ecx+90]	1,1,0	every unit's shown
@@ -585,6 +1052,10 @@
 00541dc0	[[arg0+20]+4]	0,3,6,7,9,a,b	its kind
 00542b10	[[[arg0+c]+0]+0]()	10c00101,4c00101,40c00101,c00101,1c00101,20c00101	the unit's kind
 00542b10	[arg0+8]	0,1,2,4,6	what's marked already
+00542b10	005384b0>arg0+68	0,900100	the copied mark's target, let go after
+00542b10	[00900100]	900200	its vtable
+00542b10	[00900104]	0,1	told of its end, or not
+00542b10	[00900108]	1,1,2	the last reference, or not
 00544910	0070c020>arg0+0	0,1,2,3	how many are read, and the step
 00548200	00547f50()	564ad0,5649f0,5487e0	the functions there are
 00548200	[[ecx+10]+50]	0,1,2,3	how it moves
@@ -652,6 +1123,14 @@
 00552340	[[[[ecx+f4]+8]+88]+*]	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1	few slots have a function
 00552340	[0077ae2c]	0	no text
 00552340	[[ecx+10]+98]	0,18,20,28	how it moves
+00552340	run	007160c0	a text made its own, which leaves it alone where nobody shares it
+00552340	006e5f60()	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9a000c,9a000c	a command's name
+00552340	006e6080()	9a000c,9a000c,0	its second
+00552340	006e60c0()	9a000c,9a000c,0	and what it says
+00552340	[009a000c]	410041	a text
+00552340	[009a0010]	0	
+00552340	[009a0100]	0	no text
+00552340	lstrlenW()	2	
 00552d20	arg0	3,4	a place inside the edges
 00552d20	arg1	3,4	a place inside the edges
 00552d20	arg2	0,1	the layer
@@ -727,6 +1206,14 @@
 005555b0	[[00717cd0().out-1+0]+10]	0	and their end
 005555b0	[[007170d0().out-1+0]+10]	0	and their end
 005555b0	[[007160c0().out-1+0]+10]	0	and their end
+005555b0	[[00717cd0().out0+0]+c]	41414141,41414141,41414141,41414141,417c415c	the bytes
+005555b0	[[00717cd0().out-1+0]+c]	41414141,41414141,41414141,41414141,417c415c	the bytes
+005555b0	run	007160c0,0070f390	a text made its own, which leaves it alone where nobody shares it; a file's size, in edx too
+005555b0	[0077ad60]	10	the index's size
+005555b0	arg1	9a000c	the name
+005555b0	[009a000c]	410041	
+005555b0	[009a0010]	0,5c0041	
+005555b0	[009a0014]	0	
 00555a10	LoadStringA()	5,c,0	the length of a string resource, what LoadStringA gives
 00555a10	[007069a0().out-1+4]	1,1,1,0	the stream is open
 00555a10	[007069a0().out-1+8]	0,0,0,2	and good
@@ -800,25 +1287,54 @@
 0055f5a0	arg3	0,0,10,40	
 0055f5a0	[00788bc4]	0,1400,2000,3000,3800	the time of day
 0055f5a0	00564b90()	1,1,0	the tile set is read
+0055f890	[0070c410()+4]	1,3,1,1,1,1,1,2,1,1,1,1,1,1,1,0	the stream is good
+0055f890	[0070c410()+8]	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1	and had no error
 00560f40	0070f610>out arg0	0	the name it makes: always written, let go of after
 00560f40	0070f610>arg0	0	the name it makes: always written, let go of after
+00561980	0047ac70>out arg2	0,1,ffffffff	written before it's read
+00561980	0047ac70>out arg3	0,1,ffffffff	the same
+00561980	0047ac70>out arg4	0,1,ffffffff	the same
+00561980	0070c020>out arg0	0,1,2,3,4,5,8,10,20,40,ff,7000	what is read of the file: always written
+00561980	[ecx+8]	0,1	a small map
+00561980	[ecx+c]	0,1	
+00561980	[ecx+10]	4,5,8	
+00561980	[ecx+14]	4,5,8	
+00561980	0046a6e0()	0,1	
+00561980	00415f20>[007aafd4]	1,1,2	the links read
+00561980	[007aafd4]	0,0,1	
+00561980	005492c0>out arg3	0,900300,900300	what stands there: a building
+00561980	[00900300]	900400	its vtable
+00561980	[[00900300]+0]()	10101,10101,101	
 005625a0	0070f610>out arg0	0	the name it makes: always written, let go of after
 005625a0	0070f610>arg0	0	the name it makes: always written, let go of after
+00569920	arg0	8,9,1f	where from
+00569920	arg1	8,9,1f	
+00569920	arg2	0,1	the layer
+00569920	arg3	0,1	
+00569920	arg4	ffffffff,ffffffff,1,5	the number, or any
+00569920	[007a*]	50005,40003,30002,20001,10000,60006,0	how far
+00569920	[008f*]	ffffffff,ffffffff,7f7f7f7f	all ways open
+00569920	[0090*]	ffffffff,ffffffff,7f7f7f7f	all ways open
+00569920	[0091*]	ffffffff,ffffffff,7f7f7f7f	all ways open
+00569920	[0092*]	ffffffff,ffffffff,7f7f7f7f	all ways open
+00569920	[0093*]	ffffffff,ffffffff,7f7f7f7f	all ways open
+00569920	[008b*]	0,0,0,1010101	no regions
+00569920	[008c*]	0,0,0,1010101	
 0056a240	run	00736570	memmove: the queue's shifted by it
 0056a240	arg0	1,2,3,4	a tile to come to, in a small level
-0056a240	arg1	1,2,3,4
-0056a240	arg2	1,2,3
-0056a240	arg3	1,2,3
 0056a240	[[00788c30]+8]	0,1	the level's edges
-0056a240	[[00788c30]+c]	0,1
-0056a240	[[00788c30]+10]	3,4,5
-0056a240	[[00788c30]+14]	3,4,5
+0056a240	[[00788c30]+10]	3,4,5	
+0056a240	[[00788c30]+14]	3,4,5	
+0056a240	[[00788c30]+c]	0,1	
+0056a240	arg1	1,2,3,4	
+0056a240	arg2	1,2,3	
+0056a240	arg3	1,2,3	
 0057d920	00548c10>arg3+0	0,21000400	what's found: the object itself, for one with a vtable
 0057d920	[[ecx+0]+0]()	101,0	its kind
 0057f0c0	00585370>out arg3	0,1,40,ff	the point it finds
-0057f0c0	00585370>out arg4	0,1,40,ff
 0057f0c0	00585370>arg3	0,1,40,ff	the point it finds
-0057f0c0	00585370>arg4	0,1,40,ff
+0057f0c0	00585370>arg4	0,1,40,ff	
+0057f0c0	00585370>out arg4	0,1,40,ff	
 00581020	0057a7d0>out arg0+4	0,1	its middle's layer
 00581020	0057a7d0>arg0+4	0,1	its middle's layer
 00582330	[ecx+1c8]	|8	
@@ -827,15 +1343,20 @@
 00582330	[[[ecx+74]+*]+fc]	0,0,1	
 00582cd0	[00788be*]	0,@[ecx+44]	the level
 00582cd0	00462dc0()	0,1	
+00585370	run	526200	a reference let go: the original's where ours has it inline
 00586510	00585370>out arg3	0,1,40,ff	the point it finds
-00586510	00585370>out arg4	0,1,40,ff
-00586510	[ecx+1c8]	0
 00586510	[[[ecx+44]+8]+4c]	2,2,2,2,0	the computer plays it
 00586510	[ecx+38]	1,1,2	the orders
 00586510	[[[[004cbfe0()+0]+4]+*]+2f0]	@[[ecx+34]+14]	the building it names
-00586510	[[[[004cbfe0()+0]+4]+*]+fc]	9,1f,20,1
 00586510	00585370>arg3	0,1,40,ff	the point it finds
-00586510	00585370>arg4	0,1,40,ff
+00586510	[[arg0+0]+0]()	2c00101,8c00101,4c00101,1c00101,10c00101,10c00101,20c00101,20c00101,101	what kind of vehicle it is
+00586510	[[ecx+34]+0]	@arg1,@arg1,1	the first is this one, or the next
+00586510	[[ecx+34]+18]	@arg1	
+00586510	run	00592e80,004048d0	a taken-away order let go of: inline in ours
+00586510	00585370>arg4	0,1,40,ff	
+00586510	00585370>out arg4	0,1,40,ff	
+00586510	[[[[004cbfe0()+0]+4]+*]+fc]	9,1f,20,1	
+00586510	[ecx+1c8]	0	
 00591670	0070c020>arg0+0	0,1,2,ffffffff	how many are read
 005a54d0	[00716520().out0+0]	@[0077ade0]	the text made
 005a56a0	[00716520().out0+0]	@[0077ade0]	the text made
@@ -1021,6 +1542,11 @@
 005df420	[009fdf94]	0,1000000	
 005df420	[0076f0f0]	ffffffff,20	
 005df420	[arg0+0]	0,1000000	what's under the mouse
+005df420	[009fdf48]	0,1,2	matrices kept: few, as they go into an array
+005e46b0	00735dfc>arg2+0	3f800000,3f000000	the number read
+005e46b0	00735dfc>arg3+0	3f800000,3f000000	the number read
+005e46b0	00735dfc>arg4+0	3f800000,3f000000	the number read
+005e46b0	00735dfc>arg5+0	3f800000,3f000000	the number read
 005f88e0	[009fd598]	1,2,3,4	how many textures are kept
 005f88e0	[[[009fd594]+*]+4]	1,1,1,2	nothing else holds one
 005f88e0	[009fd59c]	1,2,4,8	room for how many
@@ -1042,12 +1568,7 @@
 006259e0	[ecx+8]	0,1,2	how many there are
 006259e0	[ecx+c]	2,2,4,1	their room
 006259e0	[ecx+10]	0,1,2	how it grows
-006259e0	arg0	0,1,2,3	how many
-006259e0	arg1	ffffffff,0,1	how it's to grow
-006259e0	arg2	0,1,1	let go of all
-006259e0	[ecx+8]	0,1,2	how many there are
-006259e0	[ecx+c]	2,2,4,1	their room
-006259e0	[ecx+10]	0,1,2	how it grows
+006259e0	run	00625cd0,005f8c50	the elements let go of, inline on one side
 00631010	[00a5e414]	280,400	the screen's size
 00631010	[00a5e418]	1e0,300	
 00631010	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
@@ -1101,39 +1622,9 @@
 00632a80	[007461a4()+64]	0	
 00632a80	00736a70()	0,1,1	a class by its name
 00632a80	[00a5db3c]	0,1	what's left there
-00632a80	[ecx+5c]	0	not made yet
-00632a80	[ecx+80]	0	
-00632a80	00671020()	1,1,1,0	put on the screen
-00632a80	[007461a4()+0]	ffff0001	an extended template
-00632a80	[007461a4()+8]	0,2010,10010,12000	its extended style
-00632a80	[007461a4()+c]	10000000,10000100,100,0,50000040	its style
-00632a80	[007461a4()+10]	1,2,2,0,50001	how many controls
-00632a80	[007461a4()+14]	640010	its place
-00632a80	[007461a4()+18]	64	no menu
-00632a80	[007461a4()+1c]	410000,410000,0	its title
-00632a80	[007461a4()+20]	0	
-00632a80	[007461a4()+28]	0,20	
-00632a80	[007461a4()+2c]	50000000,10000	
-00632a80	[007461a4()+30]	30002	
-00632a80	[007461a4()+34]	80009	
-00632a80	[007461a4()+38]	3e8	
-00632a80	[007461a4()+3c]	82ffff,80ffff,41	the control's class: a number or a name
-00632a80	[007461a4()+40]	5ffff,42,0	its title, a number or a text
-00632a80	[007461a4()+44]	0	
-00632a80	[007461a4()+4c]	0,20	
-00632a80	[007461a4()+50]	50000000,10000	
-00632a80	[007461a4()+5c]	81ffff,41	
-00632a80	[007461a4()+60]	5ffff,42	
-00632a80	[007461a4()+64]	0	
-00632a80	00736a70()	0,1,1	a class by its name
-00632a80	[00a5db3c]	0,1	what's left there
 006345e0	[00634e40()+0]	1,2	the thumb's look
 006345e0	arg0	0,1,2,3,4,5,80,81,82,83,84,85,6	the kinds of control
 006345e0	arg2	0,1,2,c,80000000,10000000,8800000,20001	the styles
-0063f040	arg0	0,5	the first
-0063f040	arg1	6,9	the last
-0063f040	[ecx+6c]	0	no buttons yet
-0063f040	[ecx+64]	10000,10001,0	its style
 0063f040	[[[ecx+0]+a4]()+0]	0	
 0063f040	[[[ecx+0]+a4]()+4]	0	its place
 0063f040	[[[ecx+0]+a4]()+8]	50	
@@ -1142,18 +1633,35 @@
 0063f040	[0066db50()+0]	0,1	a look
 0063f040	[0066db50()+4]	0,1	a look
 0063f040	[0066db50()+8]	0,1	a look
-0063f040	arg0	0,5	the first
-0063f040	arg1	6,9	the last
-0063f040	[ecx+6c]	0	no buttons yet
-0063f040	[ecx+64]	10000,10001,0	its style
-0063f040	[[[ecx+0]+a4]()+0]	0	
-0063f040	[[[ecx+0]+a4]()+4]	0	its place
-0063f040	[[[ecx+0]+a4]()+8]	50	
-0063f040	[[[ecx+0]+a4]()+c]	80,80,8	
-0063f040	0063d560()	1,1,1,0	made
-0063f040	[0066db50()+0]	0,1	a look
-0063f040	[0066db50()+4]	0,1	a look
-0063f040	[0066db50()+8]	0,1	a look
+0063f040	00497830>arg1+0	980200	a state, made up
+0063f040	[00980000]	980100	
+0063f040	[00980100]	0	
+0063f040	[00980108]	0	
+0063f040	[0098010c]	980200	
+0063f040	[00980204]	5	
+0063f040	[0098020c]	980700	its numbers
+0063f040	[00980700]	0,1,0,1,ffffffff	
+0063f040	[00980704]	0,1	
+0063f040	[00980708]	0,1	
+0063f040	[0098070c]	0,1	
+0063f040	[00980710]	0,1	
+0063f040	[00980714]	0,1	
+0063f040	[00990000]	990100	its vtable
+0063f040	[00990004]	2	
+0063f040	[0099005c]	0,1	
+0063f040	[00990064]	0,1,4001,4000	
+0063f040	[[[00a60130]+*]+c]	10,20	
+0063f040	[[ecx+1c]+14]	980000,980000,0	its states: a table of one
+0063f040	[[ecx+1c]+18]	1	
+0063f040	[[ecx+68]+4]	1,2	
+0063f040	[[ecx+68]+64]	0,1,4001	
+0063f040	[[ecx+68]+7c]	0,3,5	
+0063f040	[[ecx+68]+80]	0	from
+0063f040	[[ecx+68]+84]	5,9	to
+0063f040	[ecx+64]	10000,10001,0,0,1,40000	its style
+0063f040	[ecx+6c]	0,0,990000	a button, made up
+0063f040	arg0	0,5,9,9	the first
+0063f040	arg1	6,9,5,9	the last
 00644bf0	[ecx+48]	0,fffffff0,10	how far it's scrolled
 00644ce0	[00a60128]	3f800000,40000000	the interface's scale
 00644ce0	[ecx+90]	00040000,000c0000,0	whether it is dragged
@@ -1162,6 +1670,48 @@
 00644ce0	[ecx+94]	00500050	where it was taken
 00644ce0	arg1	10,90,50	and where it is
 00645100	[ecx+64]	08000000,08000002,08000003	its style
+00647850	004969b0()	0,1,0,ffffffff	its font
+00647850	00497830>arg1+0	980200	a state, made up
+00647850	00639810()	1,1,0	
+00647850	0063ff70()	1,1,0	
+00647850	006440a0()	1,1,0	
+00647850	0066db50()	980600	
+00647850	[00980204]	5	
+00647850	[0098020c]	980700	its numbers
+00647850	[00980224]	0	
+00647850	[0098022c]	4	
+00647850	[0098050c]	2	
+00647850	[0098060c]	1	
+00647850	[00980610]	0,1	looks
+00647850	[00980614]	0,1	
+00647850	[00980700]	0,1,0,1,ffffffff	
+00647850	[00980704]	0,1	
+00647850	[0098070c]	0,1	
+00647850	[00980710]	0,1	
+00647850	[00980714]	0,1	
+00647850	[arg1+0]	10	
+00647850	[arg1+4]	10	its place
+00647850	[arg1+8]	60	
+00647850	[arg1+c]	90,90,18	
+00647850	[arg2+24]	0,60	the window's place
+00647850	[arg2+2c]	80,200	
+00647850	arg0	1,2,3,0,401,402,403,80000001,80000002,80000003,18000002,10020003,31,32,33	the kinds and the style
+00647850	[00a60144]	980800	the fonts
+00647850	[00980800]	900000	one made up, over statics
+00647850	[00980804]	900000	
+00647850	[00952060]	10,c	its height
+00647850	run	00643e10,00634e40	the list made and a look's numbers, inline in the original in some places
+00647850	arg4	980500	a look, made up
+00647850	[00980514]	980000	its states: a table of one
+00647850	[00980518]	1	
+00647850	[00980000]	980100	
+00647850	[00980100]	0	
+00647850	[00980108]	0	
+00647850	[0098010c]	980200	
+00647850	[00980708]	20006	six looks
+00647850	[0098071c]	0,1	
+00647850	[00980720]	0,1	
+00647850	[[00a60130]+*]	980500	every look the same
 0064b740	arg0	1,1,0	the host's
 0064b740	00706b20()	1,1,1,0	the stream closed
 0064b740	006ad890()	1,1,0	and sent
@@ -1664,11 +2214,7 @@
 00664ca0	[009fdadc]	0,1,2,ffffffff	the view
 00664ca0	[00a5e3c4]	ffffffff,ffffffff,1,6	the question's answer
 00664ca0	[00a5e400]	0,1	
-00664ca0	00664740()	0,0,0,0,1	not taken care of before
-00664ca0	004920a0()	0	not paused
-00664ca0	[009fdadc]	0,1,2,ffffffff	the view
-00664ca0	[00a5e3c4]	ffffffff,ffffffff,1,6	the question's answer
-00664ca0	[00a5e400]	0,1	
+00664ca0	run	0065cab0,0065c970,00409750	the arrays of texts let go of, inline on one side
 006665d0	arg1	1,106,501,106,501	the message
 006665d0	arg2	2120,2120,7	the control
 006665d0	arg3	1,26,28,1b,1	the key, or what the control says
@@ -1683,11 +2229,30 @@
 00669400	arg0	@[00788c20],@[00788c20],@[00788c24]	one of the levels
 00669400	[00a5e408]	0,0	no view yet
 00669fa0	[00a5e3d0]	0,1,2,3	how many lines
-00669fa0	[00771054]	1,2,3	how many at most
 00669fa0	004969b0()	0,1,ffffffff	the font
-00669fa0	[00a5e3d0]	0,1,2,3	how many lines
-00669fa0	[00771054]	1,2,3	how many at most
-00669fa0	004969b0()	0,1,ffffffff	the font
+00669fa0	[00771054]	3,2,1	how many at most
+00669fa0	[00980000]	980100	
+00669fa0	[00980100]	0	
+00669fa0	[00980108]	0	
+00669fa0	[0098010c]	980200	
+00669fa0	[00980204]	5	
+00669fa0	[0098020c]	980700	its numbers
+00669fa0	[00980300]	980400	its vtable
+00669fa0	[00980700]	0,1,0,1,ffffffff	
+00669fa0	[00980704]	0,1	
+00669fa0	[00980708]	0,1	
+00669fa0	[0098070c]	0,1	
+00669fa0	[00980710]	0,1	
+00669fa0	[00980714]	0,1	
+00669fa0	[00a5e400]	980300	the window, made up
+00669fa0	[[[00a60130]+c8]+14]	980000,980000,0	its states: a table of one
+00669fa0	[[[00a60130]+c8]+18]	1	
+00669fa0	run	00663b10	it takes a line away, till there's room
+00669fa0	[00a60144]	980800	the fonts
+00669fa0	[00980800]	900000	one made up, over statics
+00669fa0	[00980804]	900000	
+00669fa0	[00952060]	10,c	its height
+00669fa0	[00952064]	100,ff00,0	and what's over it, signed
 0066a240	arg0	900000	a text, over statics
 0066a240	arg1	8,14,28,64	the width
 0066a240	arg2	0,1	
@@ -1695,15 +2260,6 @@
 0066a240	[0090*]	0,620061,610020,6e005c,5c005c,20003a,61003c,3c003c,3e0061,3e003c,61003e,200061,3a0061	letters, spaces, new lines, colons and marks, two a cell
 0066a240	[0098*]	5050505,3030303,8080808	the characters' widths
 0066a240	006785d0()	8,18,40,80	how wide it is
-0066e190	0070c020>arg0+0	1,2,4,0,0,ff,ff	what's read: a name's length, or an end
-0066e190	[00a6015c]	0,1,2	how many
-0066e190	[00a60160]	0,1,4	their room
-0066e190	[00a60170]	0,1,2	how many
-0066e190	[009fd598]	0,1,2	how many
-0066e190	[00a60134]	0,1,3	how many
-0066e190	[00a60138]	0,1,4	their room
-0066e190	[00a60148]	0,1	how many fonts
-0066e190	0066f400()	0,1,1,1	a font read
 0066e190	0070c020>arg0+0	1,2,4,0,0,ff,ff	what's read: a name's length, or an end
 0066e190	[00a6015c]	0,1,2	how many
 0066e190	[00a60160]	0,1,4	their room
@@ -1797,7 +2353,6 @@
 0067d3a0	[ecx+60]	2,1	its lines
 0067d3a0	[[ecx+5c]+8]	2,1	the first one's words
 0067d3a0	[[ecx+5c]+1c]	1,0	the second's
-0067d3a0	[ecx+24]	61,72,63,6c,61	the side its lines go to
 0067d3a0	[ecx+38]	0,0,00980000	the lines ended by a mark
 0067d3a0	[ecx+3c]	1,2,3	
 0067d3a0	[00980000]	0,00980100	
@@ -1806,9 +2361,6 @@
 0067d3a0	[00980100]	0	
 0067d3a0	[00980108]	0,1	
 0067d3a0	[0098010c]	1,0	
-0067d3a0	[ecx+60]	1,2,3	its lines
-0067d3a0	[[ecx+5c]+8]	1,2,3,0	the first's words
-0067d3a0	[[ecx+5c]+1c]	2,1,0	the second's
 0067d3a0	[[ecx+5c]+30]	1,2	the third's
 0067d3a0	[[[ecx+5c]+4]+8]	1,2,3	a word's characters
 0067d3a0	[[[ecx+5c]+4]+1c]	1,2	
@@ -1829,220 +2381,6 @@
 0067d3a0	[ecx+c]	0,20	
 006b14e0	SystemTimeToFileTime>out arg1+0	10,5000	a time: the import fills it in
 006b14e0	SystemTimeToFileTime>out arg1+4	1d0,1d1	
-00664ca0	00664740()	0,0,0,0,1	not taken care of before
-00664ca0	004920a0()	0	not paused
-00664ca0	[009fdadc]	0,1,2,ffffffff	the view
-00664ca0	[00a5e3c4]	ffffffff,ffffffff,1,6	the question's answer
-00664ca0	[00a5e400]	0,1	
-0066e190	0070c020>arg0+0	1,2,4,0,0,ff,ff	what's read: a name's length, or an end
-0066e190	[00a6015c]	0,1,2	how many
-0066e190	[00a60160]	0,1,4	their room
-0066e190	[00a60170]	0,1,2	how many
-0066e190	[009fd598]	0,1,2	how many
-0066e190	[00a60134]	0,1,3	how many
-0066e190	[00a60138]	0,1,4	their room
-0066e190	[00a60148]	0,1	how many fonts
-0066e190	0066f400()	0,1,1,1	a font read
-00632a80	[ecx+5c]	0	not made yet
-00632a80	[ecx+80]	0	
-00632a80	00671020()	1,1,1,0	put on the screen
-00632a80	[007461a4()+0]	ffff0001	an extended template
-00632a80	[007461a4()+8]	0,2010,10010,12000	its extended style
-00632a80	[007461a4()+c]	10000000,10000100,100,0,50000040	its style
-00632a80	[007461a4()+10]	1,2,2,0,50001	how many controls
-00632a80	[007461a4()+14]	640010	its place
-00632a80	[007461a4()+18]	64	no menu
-00632a80	[007461a4()+1c]	410000,410000,0	its title
-00632a80	[007461a4()+20]	0	
-00632a80	[007461a4()+28]	0,20	
-00632a80	[007461a4()+2c]	50000000,10000	
-00632a80	[007461a4()+30]	30002	
-00632a80	[007461a4()+34]	80009	
-00632a80	[007461a4()+38]	3e8	
-00632a80	[007461a4()+3c]	82ffff,80ffff,41	the control's class: a number or a name
-00632a80	[007461a4()+40]	5ffff,42,0	its title, a number or a text
-00632a80	[007461a4()+44]	0	
-00632a80	[007461a4()+4c]	0,20	
-00632a80	[007461a4()+50]	50000000,10000	
-00632a80	[007461a4()+5c]	81ffff,41	
-00632a80	[007461a4()+60]	5ffff,42	
-00632a80	[007461a4()+64]	0	
-00632a80	00736a70()	0,1,1	a class by its name
-00632a80	[00a5db3c]	0,1	what's left there
-006259e0	arg0	0,1,2,3	how many
-006259e0	arg1	ffffffff,0,1	how it's to grow
-006259e0	arg2	0,1,1	let go of all
-006259e0	[ecx+8]	0,1,2	how many there are
-006259e0	[ecx+c]	2,2,4,1	their room
-006259e0	[ecx+10]	0,1,2	how it grows
-00669fa0	[00a5e3d0]	0,1,2,3	how many lines
-00669fa0	[00771054]	1,2,3	how many at most
-00669fa0	004969b0()	0,1,ffffffff	the font
-0063f040	arg0	0,5	the first
-0063f040	arg1	6,9	the last
-0063f040	[ecx+6c]	0	no buttons yet
-0063f040	[ecx+64]	10000,10001,0	its style
-0063f040	[[[ecx+0]+a4]()+0]	0	
-0063f040	[[[ecx+0]+a4]()+4]	0	its place
-0063f040	[[[ecx+0]+a4]()+8]	50	
-0063f040	[[[ecx+0]+a4]()+c]	80,80,8	
-0063f040	0063d560()	1,1,1,0	made
-0063f040	[0066db50()+0]	0,1	a look
-0063f040	[0066db50()+4]	0,1	a look
-0063f040	[0066db50()+8]	0,1	a look
-0049d260	[ecx+74]	11,8,7,1,2,3,f,6,9,a,4	the kind
-00489f80	[00a60368]	0	no dialog over it
-00489f80	[009fdee0]	0,|0	what the mouse is on
-00489f80	[ecx+204]	0,1,2,3,4,4,4	what the mouse does
-00489f80	[004c8bc0()+8]	0	the view's edges
-00489f80	[004c8bc0()+c]	0	
-00489f80	[004c8bc0()+10]	100	
-00489f80	[004c8bc0()+14]	100	
-00489f80	[004c8bc0()+34]	4	
-00489f80	[009fdf58]	50,50,50,2	the mouse
-00489f80	[009fdf5c]	40	
-00489f80	[ecx+210]	7,7,0	
-00489f80	[ecx+88]	5,ffffffff	
-00489f80	[ecx+28c]	1,1,0	
-00489f80	[[[ecx+8]+8]+2c]	3,0	
-00489f80	[0077f480]	0,0,ffffffff	a key held
-00489f80	[0077faec]	41	
-00489f80	[00a602a9]	80,0	
-00483990	[ecx+1c]	0,1	
-00483990	[00764044]	1,1,1,0	the names shown
-00483990	[[arg0+0]+0]()	30101,10101,10101,0	a unit
-00483990	[[arg0+0]+98]()	@[ecx+8]	of the player's
-00483990	[ecx+320]	0,0,@arg0,|0	the unit named last
-00483990	[ecx+394]	0,5,14,20	how long
-00483990	[ecx+38c]	64,65,80	where the mouse was
-00483990	[ecx+390]	64,65,80	
-00483990	[00a6036c]	320	the mouse
-00483990	[00a60370]	320	
-00483990	[0078dd64]	5	
-00483990	[arg0+fc]	1a,1a,1,0	its kind
-00473050	[arg0+c]	160,161,161	the two kinds
-00473050	00441da0()	1,0,1	a way found
-00473050	[00788cf4]	|0	its tiles
-00473050	[00788cf8]	1,2,3	how many
-00473050	[00788ce4]	1,0,2	the orders made
-00473050	[ecx+dc]	0,|0,|0	the orders kept
-00473050	[ecx+e0]	0,1,2,ffffffff	how many
-00473050	[ecx+e4]	0,2,4	room for
-00473050	[ecx+e8]	0,4	
-00481690	[0078d328]	3	the first row's columns
-00481690	[0078d32c]	3	
-00481690	[0078d3*]	ffffffff	the other rows, empty
-00481690	[0078d4*]	ffffffff	
-00481690	[0078d528]	0	the first row of tiles
-00481690	[0078d52c]	10	
-00481690	[0078d5*]	ffffffff	
-00481690	arg4	0	
-00481690	arg6	0,1,2	
-00481690	[009edaa4]	|0	who stands there
-00481690	[[009edaa4]+8]	1,1,2	
-00481690	[[[[009edaa4]+4]+*]+4]	1,1,1,0	
-00481690	[[[[[[009edaa4]+4]+*]+0]+64]()+24]	300	his place
-00481690	[[[[[[009edaa4]+4]+*]+0]+64]()+26]	0	
-00481690	[[[[[[009edaa4]+4]+*]+0]+64]()+28]	0	
-00481690	[[[[[[[009edaa4]+4]+*]+0]+64]()+10]+4c]	0,0,0,10	
-00481690	[[[[[[[009edaa4]+4]+*]+0]+64]()+0]+0]()	101,501,501,0	
-00481690	[[[[[[[009edaa4]+4]+*]+0]+64]()+0]+538]()	1,1,0	
-00491610	arg0	0,1	two players
-00491610	arg1	1,0,2	
-00491610	arg2	0,1,2,3,4	what is asked
-00491610	[00788be*]	|0	the players
-00491610	[[00788be*]+4c]	1,1,2	
-00491610	[00788c20]	1,0	the teams
-00491610	[00788c24]	0	
-00491610	[00788c28]	0	
-00491610	[00788c2c]	0	
-00491610	[009f1b24]	0	
-00491610	0046f700()	0,0,1	
-00491610	[[ecx+8]+1c]	0,1,2	us
-0049c4a0	[[[[ecx+f4]+8]+88]+*]	1,1,1,0	a player there
-0049c4a0	006e6080()	@[ecx+f4]	his name, some text
-0049c4a0	006e60c0()	@[ecx+f4],0	
-0049c4a0	006e5f60()	@[ecx+f4]	
-0049c4a0	[[ecx+f4]+0]	41,0,420041	
-0049c4a0	[[ecx+f4]+4]	0	
-004b4d90	[ecx+25]	50	its tile
-004b4d90	[ecx+27]	40	
-004b4d90	[ecx+28]	0	on the ground
-004b4d90	[ecx+15a]	0,1,2,3,4,5,6,7	the way it's turned
-004b4d90	[[ecx+10]+98]	0,8,18,20,28	its chassis
-004b4d90	[0090d*]	0,0,1000,2000	the tiles, free or taken
-004b4d90	[008c*]	0,1	what's shown there
-004b4d90	[008d*]	0,1	
-004b4d90	[ecx+11c]	50,50,51	where it goes
-004b4d90	[ecx+11d]	40	
-004b4d90	[ecx+11e]	0,8,0	
-004b4d90	[[ecx+0]+1d0]()	0,1	
-004b4d90	004ab1b0()	0,1	
-0065bd30	0070f390()	0,0,0,1	whether there's a file of the name
-00653db0	0070c020>arg0+0	1,2,4,8,10,20,40,0,3	what's read
-005de290	arg0	0,0,1	all, or what's seen
-005de290	arg1	0	the surface
-005de290	[00770880]	0,0,ffffffff	what's in sight
-005de290	[00770884]	0	
-005de290	[00770888]	0	
-005de290	[0077088c]	0	
-005de290	[[00788c30]+8]	0	the edges
-005de290	[[00788c30]+c]	0	
-005de290	[[00788c30]+10]	3	
-005de290	[[00788c30]+14]	3	
-005de290	[009fc5fc]	0,1000000,1000000,1000000	the lists, made or not
-005de290	00455890()	1,1,0	
-005de290	00455890>out arg0	0	
-005de290	[[[[[[009eda98]+4]+0]+0]+68]()+28]	0,0,0,2000	its layer
-005de290	[[[[[[009eda98]+4]+0]+0]+68]()+24]	3000200,3000300	its place
-005de290	[[[[[[009eda98]+4]+0]+0]+68]()+54]	0,1,1	whether it's one tile
-005de290	[[[[[[[009eda98]+4]+0]+0]+68]()+0]+538]()	1,0	
-005de290	[[[[[[[009eda98]+4]+0]+0]+68]()+0]+0]()	101,80401,1100401,1	
-005de290	[[[[[[[009eda98]+4]+0]+0]+68]()+14]+c]	0,1	its mesh is a tree
-005de290	[[[[[[[009eda98]+4]+0]+0]+68]()+14]+370]	2,3,4,e	
-005de290	00481960()	0,0,1	
-005de290	00548850()	0,1	
-005df420	[009fc600]	1,1,0,2	how many meshes
-005df420	[[[009fc5fc]+0]+24]	3000200,ff80fe40	its place
-005df420	[[[009fc5fc]+0]+28]	0,1234,2345	
-005df420	[[[009fc5fc]+0]+2a]	0,40,17	how it's turned
-005df420	[[[009fc5fc]+0]+2b]	0,8	
-005df420	[[[009fc5fc]+0]+2c]	0,8,f0	
-005df420	[[[[009fc5fc]+0]+14]+604]	1,1,1,0	its mesh's texture
-005df420	[[[[[009fc5fc]+0]+14]+0]+18]()	0,1	whether the mouse is on it
-005df420	[009fc738]	1,1,0	
-005df420	[009fcaa8]	1,1,0	the mouse is in the view
-005df420	[[[[009fc5fc]+0]+0]+51c]()	1,1,0	
-005df420	[[[[009fc5fc]+0]+0]+6c]()	0	no parts
-005df420	[[[[009fc5fc]+0]+0]+cc]()	0,64	
-005df420	[[[[009fc5fc]+0]+0]+c8]()	32,10	
-005df420	[[[[009fc5fc]+0]+0]+e4]()	0,64,64	
-005df420	[[[[009fc5fc]+0]+0]+e0]()	60,20	
-005df420	[[[[009fc5fc]+0]+0]+544]()	1,0	
-005df420	[[[[009fc5fc]+0]+0]+548]()	1,0	
-005df420	[[[[009fc5fc]+0]+0]+0]()	10101,10101,101,1	a building, a unit
-005df420	[[[009fc5fc]+0]+c3]	0,1,10	
-005df420	[[[009fc5fc]+0]+4]	0,0,8	
-005df420	[[[009fc5fc]+0]+110]	1,1,0	
-005df420	[[[009fc5fc]+0]+114]	0,0,1	
-005df420	[[[009fc5fc]+0]+fc]	3,5,1,2,17,16,23,24	its kind
-005df420	[[[[009fc5fc]+0]+10]+d4]	1,1,0	
-005df420	[[[009fc5fc]+0]+120]	0,0,4	
-005df420	[[004c82b0()]+40]	51,60,50	
-005df420	[004c82b0()+40]	51,60,50	the time
-005df420	005f0030>out arg2	0,8000,100	
-005df420	005f0030>out arg2+2	0,40	
-005df420	005f0030>out arg2+4	0,ff80	
-005df420	[009fdf88]	0	faces kept
-005df420	[009fdf98]	0,2710,4e20,7530	
-005df420	[009fdf94]	0,1000000	
-005df420	[0076f0f0]	ffffffff,20	
-005df420	[arg0+0]	0,1000000	what's under the mouse
-005e46b0	00735dfc>arg2+0	3f800000,3f000000	the number read
-005e46b0	00735dfc>arg3+0	3f800000,3f000000	the number read
-005e46b0	00735dfc>arg4+0	3f800000,3f000000	the number read
-005e46b0	00735dfc>arg5+0	3f800000,3f000000	the number read
-005df420	[009fdf48]	0,1,2	matrices kept: few, as they go into an array
 006c2ee0	arg1	2,3,4,5	a few cells, at the edges or not
 006c2ee0	arg2	2,3,4,5	
 006c2ee0	arg3	4,5,6,7,8	up to past the last
@@ -2083,270 +2421,6 @@
 00717170	[arg0+c]	20736825,256e2520,25207825,25207525	formats with every kind of item
 00717170	[arg0+10]	5325,25,2e252047,732a2e	formats with every kind of item
 00717170	[arg0+14]	0,0,6434,0	formats with every kind of item
-00552340	run	007160c0	a text made its own, which leaves it alone where nobody shares it
-005555b0	[[00717cd0().out0+0]+c]	41414141,41414141,41414141,41414141,417c415c	the bytes
-005555b0	[[00717cd0().out-1+0]+c]	41414141,41414141,41414141,41414141,417c415c	the bytes
-005555b0	run	007160c0,0070f390	a text made its own, which leaves it alone where nobody shares it; a file's size, in edx too
-0055f890	[0070c410()+4]	1,3,1,1,1,1,1,2,1,1,1,1,1,1,1,0	the stream is good
-0055f890	[0070c410()+8]	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1	and had no error
-00540220	005384b0>arg0+68	0,900100	the copied mark's target, let go after
-00540220	[00900100]	900200	its vtable
-00540220	[00900104]	0,1	told of its end, or not
-00540220	[00900108]	1,1,2	the last reference, or not
-00542b10	005384b0>arg0+68	0,900100	the copied mark's target, let go after
-00542b10	[00900100]	900200	its vtable
-00542b10	[00900104]	0,1	told of its end, or not
-00542b10	[00900108]	1,1,2	the last reference, or not
-00561980	0047ac70>out arg2	0,1,ffffffff	written before it's read
-00561980	0047ac70>out arg3	0,1,ffffffff	the same
-00561980	0047ac70>out arg4	0,1,ffffffff	the same
-00585370	run	526200	a reference let go: the original's where ours has it inline
-004ffd90	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals' room
-004ffd90	[00952060]	e,14	its lines' height
-004ffd90	[00962060]	e,14	
-004ffd90	[00952065]	1,fe	and the shadow's place
-004ffd90	[00962065]	1,fe	
-004ffd90	004969b0()	0,1,2,3	the font's number
-004ffd90	[0066db50()+0]	1,2,3	a look's number
-004ffd90	[00a60128]	3f800000,3f000000	the scale
-004ffd90	00497830>arg1+0	980000	a look has that state
-004ffd90	[00980004]	5	its references
-004e9930	[ecx+114]	990000	its lists' items
-004e9930	[ecx+118]	0,1	
-004e9930	[ecx+c4]	990400	
-004e9930	[ecx+c8]	0,1	
-004e9930	[00990400]	9a0000	a text
-004e9930	[00990404]	9a0000	
-004e9930	[ecx+d8]	990800	
-004e9930	[ecx+dc]	0,1	
-004e9930	[00990800]	9a0000	a text
-004e9930	[00990804]	9a0000	
-004e9930	[ecx+ec]	990c00	
-004e9930	[ecx+f0]	0,1	
-004e9930	[00990c00]	9a0000	a text
-004e9930	[00990c04]	9a0000	
-004e9930	[ecx+100]	991000	
-004e9930	[ecx+104]	0,1	
-004e9930	[00991000]	9a0000	a text
-004e9930	[00991004]	9a0000	
-004e9930	[ecx+128]	991400	
-004e9930	[ecx+12c]	0,1	
-004e9930	[ecx+13c]	991800	
-004e9930	[ecx+140]	0,1	
-004e9930	[ecx+15c]	991c00	
-004e9930	[ecx+160]	0,1	
-004e9930	[00991c0*]	0	no tile there yet
-004e9930	[ecx+170]	992000	
-004e9930	[ecx+174]	0,1	
-004e9930	[ecx+184]	992400	
-004e9930	[ecx+188]	0,1	
-004e9930	[ecx+198]	992800	
-004e9930	[ecx+19c]	0,1	
-004e9930	[ecx+1ac]	992c00	
-004e9930	[ecx+1b0]	0,1	
-004e9930	[ecx+1c0]	993000	
-004e9930	[ecx+1c4]	0,1	
-004e9930	[ecx+1d4]	993400	
-004e9930	[ecx+1d8]	0,1	
-004e9930	[ecx+1fc]	993800	
-004e9930	[ecx+200]	0,1	
-004e9930	[ecx+210]	993c00	
-004e9930	[ecx+214]	0,1	
-004e9930	[009a0000]	1,1,2	
-004e9930	[009a0004]	20,3	
-004e9930	[009a0008]	4	
-004e9930	[009a000c]	410041	
-004e9930	[009a0010]	410041	
-004e9930	[009a0014]	0	
-004e9930	[arg0+0]	9a0100	its texts
-004e9930	[arg1+0]	9a0100	its texts
-004e9930	[arg2+0]	9a0100	its texts
-004e9930	[arg3+0]	9a0100	its texts
-004e9930	[009a0100]	5	
-004e9930	[009a0104]	20	
-004e9930	[009a0108]	4,0	
-004e9930	[009a010c]	410041	
-004e9930	[009a0110]	410041	
-004e9930	[009a0114]	0	
-004e9930	lstrlenW()	4	
-004e9930	[ecx+234]	0,1,2	the items shown
-004e9930	[ecx+228]	5,5,5,1	room for them
-004e9930	[ecx+94]	0,1	
-004e9930	[00764f50]	0,1	tips
-004e9930	[00a60128]	3f800000,3f000000	the scale
-004e9930	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals' room
-004e9930	[00952060]	e,14	
-004e9930	[00962060]	e,14	
-004e9930	00497830>arg1+0	980000	a look has that state
-004e9930	[00980004]	5	
-004e9930	004969b0()	0,1,2	
-004e9930	0070aca0()	9b0000,0,9b0000,9b0000	what was made
-004e9930	00638730()	9b0000	
-004e9930	0063b430()	9b0000	
-004e9930	0063dd10()	9b0000	
-004e9930	run	526200	
-004e1dd0	[ecx+1ec]	1	the settings, as the page has them already
-004e1dd0	[ecx+148]	1	the settings, as the page has them already
-004e1dd0	[ecx+9c]	1	the settings, as the page has them already
-004e1dd0	[ecx+d0]	1	the settings, as the page has them already
-004e1dd0	[ecx+d4]	1	the settings, as the page has them already
-004e1dd0	[00764f48]	1,1,1,1,1,1,1,2	
-004e1dd0	[00764f4c]	1	
-004e1dd0	[00764f50]	1	
-004e1dd0	[00764f60]	1	
-004e1dd0	[00764f64]	1	
-004e1dd0	[ecx+1d8]	1,1,101,101,2,3,0,102	what is shown, a unit or more
-004e1dd0	[ecx+1dc]	1,1,1,0	
-004e1dd0	[00764f44]	0,1	short
-004e1dd0	[[[007a25fc]+0]+c8]()	5,5,5,6	its hit points
-004e1dd0	[[[007a25fc]+0]+cc]()	5,5,5,6	its hit points
-004e1dd0	[[[007a25fc]+0]+d0]()	5,5,5,6	its hit points
-004e1dd0	[[[007a25fc]+0]+d4]()	5,5,5,6	its hit points
-004e1dd0	[ecx+21c]	5,5,5,5,5,5,6	
-004e1dd0	[ecx+228]	5,5,5,5,5,5,6	
-004e1dd0	[ecx+22c]	5,5,5,5,5,5,6	
-004e1dd0	[ecx+230]	5,5,5,5,5,5,6	
-004e1dd0	[ecx+234]	5,5,5,5,5,5,6	
-004e1dd0	[ecx+238]	5,5,5,5,5,5,6	
-004e1dd0	[ecx+23c]	5,5,5,5,5,5,6	
-004e1dd0	[ecx+240]	5,5,5,5,5,5,6	
-004e1dd0	[ecx+244]	5,5,5,5,5,5,6	
-004e1dd0	[ecx+248]	5,5,5,5,5,5,6	
-004e1dd0	004d9920>out arg1	5,5,5,5,5,5,6	what is shown of it
-004e1dd0	004d9920>out arg2	5,5,5,5,5,5,6	what is shown of it
-004e1dd0	004d9920>out arg3	5,5,5,5,5,5,6	what is shown of it
-004e1dd0	004d9920>out arg4	5,5,5,5,5,5,6	what is shown of it
-004e1dd0	004d9920>out arg5	5,5,5,5,5,5,6	what is shown of it
-004e1dd0	004d9920>out arg6	5,5,5,5,5,5,6	what is shown of it
-004e1dd0	004d9920>out arg7	5,5,5,5,5,5,6	what is shown of it
-004e1dd0	004d9920>out arg8	5,5,5,5,5,5,6	what is shown of it
-004e1dd0	004d9920>out arg9	5,5,5,5,5,5,6	what is shown of it
-004e1dd0	004d9920>out arg10	5,5,5,5,5,5,6	what is shown of it
-004e1dd0	004c3740>out arg0	5,5,5,6	and of a group
-004e1dd0	004c3740>out arg1	5,5,5,6	and of a group
-004e1dd0	004c3740>out arg2	5,5,5,6	and of a group
-004e1dd0	004c3740>out arg3	5,5,5,6	and of a group
-004e1dd0	[[007a25fc]+e4]	5	
-004e1dd0	[ecx+1e0]	5,5,5,6	
-004e1dd0	[[007a25fc]+d8]	8,0	
-004e1dd0	[ecx+1e8]	8,8,0	
-004e1dd0	[[007a25fc]+f0]	5,7,ffffffff	
-004e1dd0	[ecx+1e4]	5,6	
-004d8ce0	[0045ad90()+4]	30000,40000,50000,60000,30000,70000	what the command wants
-004d8ce0	004796d0()	0,1,ffffffff	its place
-004d8ce0	[[[arg1+24]+0]+0]()	101,101,400101,1	what it is
-004d8ce0	[arg1+1c]	10001,1,ffffffff,90001	
-004d8ce0	[[arg1+24]+c]	10001,1,90001	
-004d8ce0	[00788c44]	3	the kinds of name
-004d8ce0	[007a25a4]	0,ff	the static texts made, or not
-004e0ff0	[007a2370]	0,1	the static list made, or not
-004e0ff0	[007a2364]	0,0,2	
-004e0ff0	00409920>[007a2364]	1,2	the words
-004e0ff0	00409920>[007a2360]	990000	where they are
-004e0ff0	[00990000]	9a0000,9a0000,9a0040	a word
-004e0ff0	[00990004]	9a0000,9a0000,9a0040	a word
-004e0ff0	[009a0000]	1,2,5	a text
-004e0ff0	[009a0004]	20,2	
-004e0ff0	[009a0008]	4	
-004e0ff0	[009a000c]	410041	
-004e0ff0	[009a0010]	410041	
-004e0ff0	[009a0014]	0	
-004e0ff0	[009a0040]	1,2,5	a text
-004e0ff0	[009a0044]	20,2	
-004e0ff0	[009a0048]	4,0	
-004e0ff0	[009a004c]	410041	
-004e0ff0	[009a0050]	410041	
-004e0ff0	[009a0054]	0	
-004e0ff0	[009a0080]	1,2,5	a text
-004e0ff0	[009a0084]	20,2	
-004e0ff0	[009a0088]	0	
-004e0ff0	[009a008c]	410041	
-004e0ff0	[009a0090]	410041	
-004e0ff0	[009a0094]	0	
-004e0ff0	[arg0+0]	9a0000	the text
-004e0ff0	[00716bf0()+0]	9a0080,9a0080,9a0040	the rest of it
-004e0ff0	00716da0()	ffffffff,2,1,ffffffff	where the space or the line's end is
-004e0ff0	006785d0()	10,40,8	how wide
-004e0ff0	arg1	20,60,8	
-004e0ff0	arg3	ffffffff,1,5	
-004e0ff0	lstrlenW()	4,1	
-004e0ff0	[0077ade0]	9a0080	
-004e0ff0	004969b0()	0,1	
-004e0ff0	run	526200	
-004ee800	[007a2230]	0,ff	the static texts made, or not
-004ee800	[007a2248]	0,1	
-004ee800	004ef150>[007a2248]	1,2,3,0	the buildings
-004ee800	[ecx+264]	0,1,2	
-004ee800	[ecx+278]	0,1,2	
-004ee800	[ecx+268]	0,1,2,8	
-004ee800	[ecx+27c]	0,1,2,8	
-004ee800	[ecx+26c]	0,4	
-004ee800	[ecx+280]	0,4	
-004ee800	[ecx+260]	991000,0	the values' room
-004ee800	[ecx+274]	992000,0	the values' room
-004ee800	0070aca0()	993000,994000	and new room
-004ee800	[[[007a2244]+*]+f8]	1,2,ffffffff	
-004ee800	[00764f68]	1,1,0	
-004ee800	[0047ef60()+24]	1,2	
-004ee800	[[[[007a2244]+*]+0]+c8]()	64,32	
-004ee800	[[[[007a2244]+*]+0]+cc]()	64,1	
-004ee800	[[[[007a2244]+*]+0]+d0]()	64,0	
-004ee800	[[[[007a2244]+*]+0]+d4]()	64,0,1	
-004ee800	[[[[007a2244]+*]+0]+514]()	0,1	
-004ee800	004e9930()	0,1,ffffffff	
-004ee800	[ecx+228]	2	
-00586510	[[arg0+0]+0]()	2c00101,8c00101,4c00101,1c00101,10c00101,10c00101,20c00101,20c00101,101	what kind of vehicle it is
-00586510	[[ecx+34]+0]	@arg1,@arg1,1	the first is this one, or the next
-00586510	[[ecx+34]+18]	@arg1	
-004db5d0	[007a252c]	0,7	the static texts made, or not
-00561980	0070c020>out arg0	0,1,2,3,4,5,8,10,20,40,ff,7000	what is read of the file: always written
-004db5d0	[[007a25fc]+120]	0	not destroyed: where the text to empty is the empty one already, the original counts that once more than ours
-00586510	run	00592e80,004048d0	a taken-away order let go of: inline in ours
-00561980	[ecx+8]	0,1	a small map
-00561980	[ecx+c]	0,1	
-00561980	[ecx+10]	4,5,8	
-00561980	[ecx+14]	4,5,8	
-00561980	0046a6e0()	0,1	
-00561980	00415f20>[007aafd4]	1,1,2	the links read
-00561980	[007aafd4]	0,0,1	
-00561980	005492c0>out arg3	0,900300,900300	what stands there: a building
-00561980	[00900300]	900400	its vtable
-00561980	[[00900300]+0]()	10101,10101,101	
-004c3820	006e5f60()	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9a000c,9a000c	a command's name
-004c3820	006e6080()	9a000c,9a000c,0	its second
-004c3820	006e60c0()	9a000c,9a000c,0	and what it says
-004c3820	[009a000c]	410041	a text
-004c3820	[009a0010]	0	
-004c3820	[009a0100]	0	no text
-004c3820	lstrlenW()	2	
-00552340	006e5f60()	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9a000c,9a000c	a command's name
-00552340	006e6080()	9a000c,9a000c,0	its second
-00552340	006e60c0()	9a000c,9a000c,0	and what it says
-00552340	[009a000c]	410041	a text
-00552340	[009a0010]	0	
-00552340	[009a0100]	0	no text
-00552340	lstrlenW()	2	
-004c3820	run	007160c0	
-004c3820	[0077ae2c]	0	no text
-00569920	arg0	8,9,1f	where from
-00569920	arg1	8,9,1f	
-00569920	arg2	0,1	the layer
-00569920	arg3	0,1	
-00569920	arg4	ffffffff,ffffffff,1,5	the number, or any
-00569920	[007a*]	50005,40003,30002,20001,10000,60006,0	how far
-00569920	[008f*]	ffffffff,ffffffff,7f7f7f7f	all ways open
-00569920	[0090*]	ffffffff,ffffffff,7f7f7f7f	all ways open
-00569920	[0091*]	ffffffff,ffffffff,7f7f7f7f	all ways open
-00569920	[0092*]	ffffffff,ffffffff,7f7f7f7f	all ways open
-00569920	[0093*]	ffffffff,ffffffff,7f7f7f7f	all ways open
-00569920	[008b*]	0,0,0,1010101	no regions
-00569920	[008c*]	0,0,0,1010101	
-005555b0	[0077ad60]	10	the index's size
-005555b0	arg1	9a000c	the name
-005555b0	[009a000c]	410041	
-005555b0	[009a0010]	0,5c0041	
-005555b0	[009a0014]	0	
-004c3820	[[[[ecx+f4]+8]+88]+*]	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1	a slot of the script it has or not
 006b2d30	SystemTimeToFileTime>arg1+0	1,80000000,ffffffff	the time, both its halves: the import fills in all eight bytes
 006b2d30	SystemTimeToFileTime>arg1+4	1c0,0,1c1	the time, both its halves: the import fills in all eight bytes
 004f8d90	run	00526200,00464400	a font found let go: one side has it inline where the other calls it

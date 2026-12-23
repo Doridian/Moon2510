@@ -42,7 +42,8 @@ import x86dead  # noqa: E402
 import x86flow  # noqa: E402
 from emu import (  # noqa: E402
     ARGS, CELL, CODE, CODES, GLOBAL, HEAP, IMAGE, IMPORTS, ITSELF, LONG, M32, OURS, POINTER, REGS, RET, RETS, SLOT, SLOT_BASE, STUBS,
-    TOP, Call, Callee, Hint, Hints, Image, Input, Kind, Key, Layout, Limit, Side, Trace, World, in_frame, mix)
+    COMPUTED,
+    TOP, Call, Callee, Hint, Hints, Image, Input, Kind, Key, Layout, Limit, Side, Trace, Wild, World, in_frame, mix)
 from emu import REG as REG_KEY  # noqa: E402
 from emu import REGISTERS  # noqa: E402
 from unicorn import x86_const as ux  # noqa: E402
@@ -65,6 +66,16 @@ ANSWERS = (("FUN_006f7a70", 0),     # both its ways to the end make the string t
 SIZED = (("FUN_006f4990", 0), ("FUN_006f4590", 0))
 # and those that get as many dwords at one as another argument says: (name, the pointer, how many)
 COUNTED = (("FUN_004aa490", 1, 0),)
+
+
+# what Windows fills in, all of it: an import's argument and the bytes there. Of the second kind it reads what's
+# there first
+FILLS = {"FileTimeToLocalFileTime": {1: 8}, "FileTimeToSystemTime": {1: 16}, "FindFirstFileA": {1: 320},
+         "FindNextFileA": {1: 320}, "GetFileTime": {1: 8, 2: 8, 3: 8}, "GetLocalTime": {0: 16}, "GetStartupInfoA": {0: 68},
+         "GetSystemTime": {0: 16}, "GetTextMetricsA": {1: 56}, "GetTimeZoneInformation": {0: 172}, "PeekMessageA": {0: 28},
+         "QueryPerformanceCounter": {0: 8}, "QueryPerformanceFrequency": {0: 8}, "ReadFile": {3: 4}, "WriteFile": {3: 4},
+         "SystemTimeToFileTime": {1: 8}, "SystemTimeToTzSpecificLocalTime": {2: 16}}
+CHANGES = {"AdjustWindowRect": {0: 16}, "ClientToScreen": {1: 8}, "OffsetRect": {0: 16}}
 
 
 class CantRun(Exception):
@@ -337,6 +348,31 @@ class Original:
                         return self.known(i)
         return n
 
+    @functools.cache
+    def leaves(self, target: int, reg: int, deep: int = 0) -> bool:
+        """Whether target never touches reg, nor what it calls."""
+        if not self.text[0] <= target < self.text[1] or deep > 2:
+            return False
+        f = self.flow(target)
+        for i in f.ins.values():
+            t = i.target()
+            if i.name == "call" or i.name == "jmp" and i.addr not in f.tables and t not in f.ins:
+                if t is None or not self.leaves(t, reg, deep + 1):
+                    return False
+            elif reg in i.writes:
+                return False
+        return True
+
+    def sites(self, side: Side) -> None:
+        """Mark the calls after which the function goes on with an ecx or edx
+        from before, where the callee leaves it."""
+        for i in side.flow.ins.values():
+            t = i.target()
+            if i.name == "call" and t is not None and t != ITSELF:
+                for reg, name in ((x86.X86_REG_ECX, "ecx_kept"), (x86.X86_REG_EDX, "edx_kept")):
+                    if side.flow.read_after(i.end, reg) and self.leaves(t, reg):
+                        setattr(side.sites[i.end], name, True)
+
     def reads_this(self, target: int, deep: int = 0) -> bool:
         """Whether target reads ecx as it's called, itself or in a function it
         calls with it still there (0x428600 hands its this to 0x428630)."""
@@ -460,6 +496,8 @@ class Original:
 
     def writes(self, target: int, arg: int) -> dict[int, bool]:
         """{offset it writes: whether it always does}"""
+        if name := self.image.stub_names.get(target):
+            return dict.fromkeys(range(0, {**FILLS, **CHANGES}.get(name, {}).get(arg, 0), 4), True)
         if not self.text[0] <= target < self.text[1]:
             return {}
         t = self.through(target, arg)
@@ -488,7 +526,7 @@ class Original:
             for k2, path in t.paths.items():
                 if path[0] in (ARGS, REGS) and k2 in w.values and HEAP[0] <= w.values[k2] < HEAP[1]:
                     v = w.values[k2]
-                    base = v - (v - HEAP[0]) % SLOT + SLOT_BASE
+                    base = layout.object_at(v)[0] + SLOT_BASE
                     shared |= base in at or v != base
                     at[base] = path[1] if path[0] == ARGS else -1, v
             if shared:
@@ -498,7 +536,7 @@ class Original:
                 """The argument whose object v points into, where, and which argument."""
                 if not HEAP[0] <= v < HEAP[1]:
                     return None
-                base = v - (v - HEAP[0]) % SLOT + SLOT_BASE
+                base = layout.object_at(v)[0] + SLOT_BASE
                 if base not in at:
                     return None
                 arg, start = at[base]
@@ -955,14 +993,13 @@ class Difference:
     uneven: list[int] = field(default_factory=list)     # targets one side calls more often
 
 
-def used(t: Trace, value: int) -> bool:
+def used(layout: Layout, t: Trace, value: int) -> bool:
     """Whether a run read or wrote through a pointer it was given, or called
     a code address."""
     if value >= CODES:
         return any(c.target == value for c in t.calls)
-    lo = value - (value - HEAP[0]) % SLOT
-    return any(k[0] == CELL and lo <= k[1] < lo + SLOT for k in t.paths) \
-        or any(lo <= a < lo + SLOT for st in t.stores for a in st)
+    lo, hi = layout.object_at(value)
+    return any(k[0] == CELL and lo <= k[1] < hi for k in t.paths) or any(lo <= a < hi for st in t.stores for a in st)
 
 
 class Runner:
@@ -1008,11 +1045,18 @@ class Runner:
         self.unmended = t
         kinds = self.layout.kinds
         for _ in range(120):
+            if self.layout.grown is not None:
+                self.layout.grow()
+                if guess and guess[4] in self.layout.moved:
+                    guess = *guess[:4], self.layout.moved[guess[4]]
+                w = self.world(inp)
+                t = self._go(self.one, w)
+                continue
             if guess:
                 # a pointer or a code address is one if it was used as one
                 key, path, before, had, value = guess
                 guess = None
-                if not used(t, value):
+                if not used(self.layout, t, value):
                     if before is None:
                         kinds.pop(path, None)
                     else:
@@ -1030,7 +1074,7 @@ class Runner:
                     return t, w, inp
                 for k in list(dict.fromkeys(t.reads))[:200]:
                     v, kind = w.values.get(k, 0), kinds.get(t.paths[k], 0)
-                    if kind == POINTER and k[0] != REG_KEY and HEAP[0] <= v < HEAP[1] and not used(t, v):
+                    if kind == POINTER and k[0] != REG_KEY and HEAP[0] <= v < HEAP[1] and not used(self.layout, t, v):
                         kinds.pop(t.paths[k], None)     # taken for a pointer, but a count
                     elif v > 40 and kind in (0, 3):
                         inp.set[k] = v % 4
@@ -1043,6 +1087,9 @@ class Runner:
                 path = t.paths[key]
                 if how == "small":
                     inp.set[key] = mix(at, eip) % 3
+                elif how == "more":
+                    inp.set[key] = 1 + mix(at, eip) % 3
+                    tried.add((eip, path, 0))
                 else:
                     before, had, old = kinds.get(path), dict(inp.set), w.values.get(key, 0)
                     tried.add((eip, path, 0))
@@ -1074,6 +1121,16 @@ class Runner:
             return None
         ins = next((f.ins[eip] for f in side.flows if eip in f.ins), None)
         if ins is None:
+            if any(lo <= eip < lo + len(code) for lo, code in COMPUTED.values()):     # a string that isn't one
+                text = side.uc.reg_read(ux.UC_X86_REG_ECX)
+                return next(((k, "pointer") for k in reads if w.values.get(k) == text
+                             and (eip, t.paths[k], 0) not in tried), None)
+            return None
+        if ins.name in ("div", "idiv") and "exception" in t.why.lower():
+            by = side._operand(ins.ops[0])
+            for k in reads:
+                if (eip, t.paths[k], 0) not in tried and w.values.get(k) == by and self.layout.kinds.get(t.paths[k], 0) == 0:
+                    return k, "more" if by == 0 else "small"
             return None
         regs: list[tuple[int, bool]] = []       # value, is an index
         for op in ins.ops:
@@ -1097,6 +1154,10 @@ class Runner:
                         return k, "pointer"
                     if v > 4:
                         return k, "small"
+        if ins.name.startswith("rep"):      # more than there's room for: its count was worked out from one
+            for k in reads[:12]:
+                if self.layout.kinds.get(t.paths[k], 0) == 0 and 0x400 < w.values.get(k, 0) < HEAP[0] and k not in w.inp.set:
+                    return k, "small"
         # not a value as it was read: near one, or worked out from one
         for k in reads[:12]:
             got = w.values.get(k, 0)
@@ -1192,6 +1253,7 @@ class CalleeRun(Runner):
                     if HEAP[0] <= w.values.get(key, 0) < HEAP[1]:
                         was.add(path[1])
         left = cells.keys() - was
+        self.runs = 0           # what the search took doesn't count for these
         for arg in sorted(left):
             key, path = cells[arg]
             had = self.layout.kinds.get(path)
@@ -1200,7 +1262,10 @@ class CalleeRun(Runner):
                 self.layout.kinds[path] = POINTER
                 value = inp.set[key] = self.layout.object(key, path)
                 before = len(self.ended)
-                self.check(inp)
+                try:
+                    self.check(inp)
+                except Limit:
+                    return set(left)
                 if len(self.ended) > before:
                     if self.ended[-1][1].values.get(key) == value:
                         left = left - {arg}
@@ -1353,6 +1418,8 @@ class Case(Runner):
                 helpers.append(g)
         self.two = Side("ours", self.layout, o.image, [*real_code, *self.ours.code], [f2, *real_flows, *helpers],
                         self.callee, self.ours.dword, o.writes, o.bounded, o.spares)
+        for s in (self.one, self.two):
+            o.sites(s)
         m = mangled(self.ours.symbol)
         self.result = m[0] if m else source_results().get(self.name, "H")
         conv = m[2] if m else ("I" if self.ours.symbol.startswith("@") else "")
@@ -1364,6 +1431,10 @@ class Case(Runner):
         self.layout.outputs = {self._named(c): v for c, v in hints.outputs.items()}
         self.layout.unread = {self._named(c): v for c, v in hints.unread.items()}
         self.layout.stub_names = self.orig.image.stub_names
+        for stub, name in self.layout.stub_names.items():
+            if name in FILLS:
+                self.layout.unread.setdefault(stub, set()).update((arg, off) for arg, size in FILLS[name].items()
+                                                                  for off in range(0, size, 4))
         self.orig.image.hinted = {int(m.group(1), 16) & ~3 for h in self.layout.hints
                                   if (m := re.fullmatch(r"\\\[([0-9a-f]{8})\\\]", h.path.pattern))}
         x, y = x86dead.Dead(f1), x86dead.Dead(f2)
@@ -1912,7 +1983,7 @@ class Search:
                     k.append(inp)
             if t.ways - self.ways[side]:
                 self.ways[side].update(t.ways)
-                new = True
+                new |= isinstance(self.case, Case)      # of a callee, only what each of its blocks does is asked
         if new:
             self.corpus.append(inp)
         if d:
@@ -1931,7 +2002,11 @@ class Search:
 
     def stop_alike(self, case: Case, inp: Input) -> None:
         """What an input reaches that has the original stop, if ours does so too."""
-        if (got := case.check_stopped(inp)) is None:
+        try:
+            got = case.check_stopped(inp)
+        except Wild:            # its stack is gone: nothing to compare
+            return
+        if got is None:
             return
         blocks, ways, d = got
         if d is None or d.soft:
@@ -2083,7 +2158,8 @@ class Search:
             gone = self.ways[side] | (self.case.dead_ways[side] if isinstance(self.case, Case) else set())
             for b in sorted(self.reached[side]):
                 if b in s.flow.ins:
-                    out += [(side, b, t) for t in s.flow.succ.get(s.flow.last(b), []) if (b, t) not in gone]
+                    out += [(side, b, t) for t in s.flow.succ.get(s.flow.last(b), []) if (b, t) not in gone
+                            and (t not in self.reached[side] or isinstance(self.case, Case))]
         return sorted(out, key=lambda f: f[2] in self.reached[f[0]])
 
     def steer(self, side: int, block: int, want: int, round_: int) -> bool:
