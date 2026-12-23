@@ -12,6 +12,10 @@ Class_00734e68::FUN_0051b3c0	370f5533afc934cb	2 runs of 2,130 end with the frame
 Class_007355e0::FUN_00530950	a6086242ef0fca0b	read, every block the same; its loop over 134 commands is more than a run may take
 Class_00737dc0::FUN_0054f500	447b2d322d7b335c	read by mvunit: every block the same but that the original calls the destructor of the element's array when the array is emptied, where ours has it in line; read again by calls, the same
 Class_0073a9c8::FUN_00562d50	374eceec603458d8	read, every block the same but one: past the end the original gives back the index as it was, ours 0; no caller asks for one that isn't there
+Class_0073ae50::FUN_0061b020	bfb4f66ac00b152b	ecx at the renderer's two functions, which take their argument on the stack; read by low, 23 Dec: the elements' ends in the shrinking branch, inline in the original, are 00625cd0 twice and 005f8c50
+Class_0073b1bc::FUN_00627070	0a94717670579d53	read by low, 23 Dec, whole beside the original: both kinds of template field by field; equivcheck agrees on 67% of the blocks
+Class_0073b744::FUN_00638060	c65d348f59ecd979	read by low, 23 Dec, whole beside the original: the three kinds, the styles bit by bit; ours calls 00643e10 (a match) where the original has it inline for kinds 2 and 3, so what differs is what that writes
+Class_0073c134::FUN_00631710	07596e76082ebf84	read by low, 23 Dec, whole beside the original: both bars, the corner, the slip kept; the original has the pieces' and values' look-ups and the bar's move inline
 FUN_0051ea30	80ac36a6a7416fa1	read whole from 0x520020, the same; the tool ends the original too early
 FUN_0051ea60	5908377d58b3abbb	read whole from 0x520050, the same; the tool ends the original too early
 FUN_00521e70	e38e42de5f9a3663	read whole from 0x523500, the same; the tool ends the original too early
@@ -26,6 +30,9 @@ FUN_005f1cc0	30d26c25330ff4d6	equivcheck run without values that aren't numbers:
 FUN_005f1f00	a2fb88a34327e972	equivcheck run without values that aren't numbers: 100% of the blocks, all agree; with them the compilers' tests go other ways
 FUN_005f30e0	c465eb4f7702b510	equivcheck run with small exact floats: 100% of the blocks, all agree; with others the last bits of sums that nearly cancel
 FUN_005f3510	171f448450205d27	the last bit of a vertex's place on the screen, by the order of the same terms on the x87
+FUN_00654da0	ac6a361aedd55ca1	read by low, 23 Dec, whole beside the original: every message, page and mission's branch. What's reached differs softly only: past the array handed to 004652f0, where the next local's vtable lies
+FUN_0065c660	082ebb7e8a265e01	read by low, 23 Dec, whole beside the original; what isn't reached is the arrays' growing and a font's end, inline in the original
 FUN_006abd00	1d71ddc6bad87a78	read by wr6 whole, every block the same (the clamps of its rect written another way since, the same values); what differs is past the four corners' kinds that calls are given, stack that neither has set; the original divides by 0 where there's no tile for a cell and takes one past the last by chance, ours doesn't
 FUN_006acc90	aeeb73aa28da24bd	read by wr6 whole, every block the same; what differs is past the four corners' kinds that calls are given, stack that neither has set, and tiles past the 16 there's room for, when the call says 0x30
 LSClass_00754f10::LS_00552340	80f85181a56662ea	every block the same; no run ends: a script's 133 commands, each with its texts
+Type_00437b30::FUN_00437b60	0c7c309d6b664a56	read by low, 23 Dec: the blocks not reached let go of what the lines above have just set to 0, so nothing gets to them

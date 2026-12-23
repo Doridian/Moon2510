@@ -582,15 +582,10 @@ extern "C" void FUN_004054b0()
     window->give_up();
 }
 
-static __forceinline Class_0073b264 *button(Class_0073b1bc *page, int id)
-{
-    return (Class_0073b264 *)page->FUN_0062a140(id);
-}
-
-static __forceinline Class_0073b690 *slider(Class_0073b1bc *page, int id)
-{
-    return (Class_0073b690 *)page->FUN_0062a140(id);
-}
+// The controls of a page by their ids. Macros: what a control's given is
+// worked out before the page is asked for it, as the original has it
+#define button(page, id) ((Class_0073b264 *)(page)->FUN_0062a140(id))
+#define slider(page, id) ((Class_0073b690 *)(page)->FUN_0062a140(id))
 
 static __forceinline Class_0073b8b0 *list(Class_0073b1bc *page, int id)
 {
