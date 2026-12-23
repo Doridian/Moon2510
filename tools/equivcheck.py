@@ -72,7 +72,7 @@ COUNTED = (("FUN_004aa490", 1, 0),)
 # there first
 FILLS = {"FileTimeToLocalFileTime": {1: 8}, "FileTimeToSystemTime": {1: 16}, "FindFirstFileA": {1: 320},
          "FindNextFileA": {1: 320}, "GetFileTime": {1: 8, 2: 8, 3: 8}, "GetLocalTime": {0: 16}, "GetStartupInfoA": {0: 68},
-         "GetSystemTime": {0: 16}, "GetTextMetricsA": {1: 56}, "GetTimeZoneInformation": {0: 172}, "PeekMessageA": {0: 28},
+         "GetModuleFileNameA": {1: 260}, "GetSystemTime": {0: 16}, "GetTextMetricsA": {1: 56}, "GetTimeZoneInformation": {0: 172}, "PeekMessageA": {0: 28},
          "QueryPerformanceCounter": {0: 8}, "QueryPerformanceFrequency": {0: 8}, "ReadFile": {3: 4}, "WriteFile": {3: 4},
          "RegCreateKeyExA": {7: 4, 8: 4}, "RegOpenKeyExA": {4: 4}, "RegQueryValueExA": {3: 4},
          "SystemTimeToFileTime": {1: 8}, "SystemTimeToTzSpecificLocalTime": {2: 16}}
@@ -151,6 +151,8 @@ def variables(code: bytes, data: bytes, base: int, text: int, starts: list[int])
         zero = not any(data[lo - base:hi - base])
         if lo in written or zero and not (hi - lo <= 4 and lo in scanned):
             ends_text = lo not in written and lo > base and 32 <= data[lo - base - 1] < 127
+            # nor the zeros after a short text, read by themselves (a line's end copied by its word and its byte)
+            ends_text |= lo not in written and any(data[(lo & ~3) - base:lo - base])
             out.update(range((lo & ~3) + (4 if ends_text else 0), hi, 4))
     return out
 
@@ -495,14 +497,20 @@ class Original:
         t = self.through(target, arg)
         return t.known and t.full and not t.writes
 
+    def out_only(self, target: int) -> range:
+        """The arguments through which one of the library's functions, too long
+        to be run by itself, only gives something back: a dword."""
+        return range(2, 12) if target == self.named.get("sscanf") else \
+            range(1, 2) if target in (self.named.get("strtol"), self.named.get("strtoul")) else range(0)
+
     def writes(self, target: int, arg: int) -> dict[int, bool]:
         """{offset it writes: whether it always does}"""
         if name := self.image.stub_names.get(target):
             return dict.fromkeys(range(0, {**FILLS, **CHANGES}.get(name, {}).get(arg, 0), 4), True)
         if not self.text[0] <= target < self.text[1]:
             return {}
-        if target == self.named.get("sscanf") and arg >= 2:
-            return {0: True}        # what each conversion gives, a dword of it: too long to be run by itself
+        if arg in self.out_only(target):
+            return {0: True}
         t = self.through(target, arg)
         return {o: o in t.always for o in sorted(t.writes)}
 
@@ -1444,6 +1452,9 @@ class Case(Runner):
             if name in FILLS:
                 self.layout.unread.setdefault(stub, set()).update((arg, off) for arg, size in FILLS[name].items()
                                                                   for off in range(0, size, 4))
+        for name in ("sscanf", "strtol", "strtoul"):
+            if a := o.named.get(name):
+                self.layout.unread.setdefault(a, set()).update((arg, 0) for arg in o.out_only(a))
         self.orig.image.hinted = {int(m.group(1), 16) & ~3 for h in self.layout.hints
                                   if (m := re.fullmatch(r"\\\[([0-9a-f]{8})\\\]", h.path.pattern))}
         x, y = x86dead.Dead(f1), x86dead.Dead(f2)
@@ -2610,7 +2621,9 @@ def settle(case: Case, s: Search, runs: int, notes: list[str]) -> Case | None:
                     if all(case.takes[side].get(k) == v for k, v in alt.items()):
                         continue
                     if not confirmed(side, alt):
-                        notes.append("other numbers of bytes that virtual calls may take weren't tried: no method there takes them")
+                        if (note := "other numbers of bytes that virtual calls may take weren't tried: no method there"
+                                    " takes them") not in notes:
+                            notes.append(note)
                         continue
                     t = (dict(alt), case.takes[1]) if side == 0 else (case.takes[0], dict(alt))
                     other = again(case.run_real, case.results, t)

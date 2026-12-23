@@ -921,6 +921,10 @@ class Side:
     def _call(self, target: int) -> int:
         """Stand in for a call: note it, and return as it would."""
         uc = self.uc
+        if self.image.text[0] <= target < self.image.text[1]:
+            code = self.image.bytes[self.image.text[0]][target - self.image.text[0]:][:6]
+            if code[:2] == b"\xFF\x25":         # jmp [an import]: the library's thunk, which ours may not go through
+                target = self.image.slots.get(int.from_bytes(code[2:], "little"), target)
         esp = uc.reg_read(ux.UC_X86_REG_ESP)
         back = self._dword(esp & ~3, False)
         info = self.callee(target)
