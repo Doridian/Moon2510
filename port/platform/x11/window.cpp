@@ -65,26 +65,36 @@ static void push_key(XKeyEvent *from, bool down)
         push_event(event);
 }
 
+// The mouse put in the middle. What it did before the server came to that is
+// still on its way, and counts from where it was
+static unsigned long centred;           // the request that did it
+static int before_x, before_y;          // where the last movement before it ended
+
 static void centre_mouse()
 {
+    before_x = mouse_x;
+    before_y = mouse_y;
     mouse_x = inside.width / 2;
     mouse_y = inside.height / 2;
+    centred = NextRequest(display);
     XWarpPointer(display, None, window, 0, 0, 0, 0, mouse_x, mouse_y);
 }
 
-static void push_motion(int x, int y)
+static void push_motion(int x, int y, unsigned long serial)
 {
+    bool before = (long)(serial - centred) < 0;
+    int &from_x = before ? before_x : mouse_x, &from_y = before ? before_y : mouse_y;
     Event event = {};
     event.kind = Event::Motion;
     event.time = clock_milliseconds();
-    event.x = x - mouse_x;
-    event.y = y - mouse_y;
-    mouse_x = x;
-    mouse_y = y;
+    event.x = x - from_x;
+    event.y = y - from_y;
+    from_x = x;
+    from_y = y;
     if (event.x || event.y)
         push_event(event);
     // Held, it never comes to an edge that would stop it
-    if (held && (x <= 0 || y <= 0 || x >= inside.width - 1 || y >= inside.height - 1))
+    if (held && !before && (x <= 0 || y <= 0 || x >= inside.width - 1 || y >= inside.height - 1))
         centre_mouse();
 }
 
@@ -150,7 +160,7 @@ void pump_events()
             push_key(&event.xkey, false);
             break;
         case MotionNotify:
-            push_motion(event.xmotion.x, event.xmotion.y);
+            push_motion(event.xmotion.x, event.xmotion.y, event.xmotion.serial);
             break;
         case ButtonPress:
         case ButtonRelease:
