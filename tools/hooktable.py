@@ -90,17 +90,54 @@ def compared(obj: Path) -> list[tuple[int, str, bool]]:
     return out
 
 
+NUMBERED = re.compile(r"(?<=\$)[LTSE]\d+")      # the names the compiler numbers through a file: labels, constants, statics
+
+
+def tables(sec: fcompare.Section, coff: fcompare.Coff, f: fcompare.Function, end: int) -> str:
+    """What lies between a function's code and the next one's: its switches'
+    tables, each address by its place in the function."""
+    data = sec.data[f.end:end].rstrip(b"\x90\xcc")
+    to = [f"{off - f.start}>{coff.symbols[si].value - f.start}" for off, (si, _) in sorted(sec.relocs.items())
+          if f.end <= off < end and si in coff.symbols]
+    raw = bytearray(data)
+    for off in sec.relocs:
+        if f.end <= off < f.end + len(raw):
+            raw[off - f.end:off - f.end + 4] = b"\0\0\0\0"
+    return f"{raw.hex()} {' '.join(to)}"
+
+
 def hashes(obj: Path, imports: dict[str, int], named: dict[str, int]) -> dict[str, str]:
-    """{function: a hash of its bytes and of where each name in it is}"""
+    """{function: a hash of its bytes and of where each name in it is}. A name
+    the compiler has numbered goes by what it stands for, as its number changes
+    with every function added above: a label by its place in the function, a
+    constant by its bytes, a static of the function's by its order in it."""
     coff = fcompare.Coff(obj)
     out: dict[str, str] = {}
-    for f in coff.functions():
+    functions = coff.functions()
+    for f in functions:
         sec = coff.sections[f.sec - 1]
         h = hashlib.sha1(sec.data[f.start:f.end])
+        seen: dict[str, int] = {}
+        switches = False
         for off, (si, _) in sorted(sec.relocs.items()):
             if f.start <= off < f.end and si in coff.symbols:
                 s = coff.symbols[si]
-                h.update(f"{off - f.start} {s.name} {hook.resolve(s.name, imports, named)}\n".encode())
+                name = s.name
+                if m := NUMBERED.search(name):
+                    if m[0][0] == "L" and s.sec == f.sec:
+                        name = f"$L+{s.value - f.start}"
+                        switches |= s.value >= f.end
+                    elif m[0][0] == "T" and s.sec > 0:
+                        held = coff.sections[s.sec - 1]
+                        end = min([y.value for y in coff.symbols.values() if y.sec == s.sec and y.value > s.value]
+                                  + [len(held.data)])
+                        name = f"$T={held.data[s.value:end].hex()}"
+                    else:
+                        name = NUMBERED.sub(f"{m[0][0]}{seen.setdefault(name, len(seen))}", name)
+                h.update(f"{off - f.start} {name} {hook.resolve(s.name, imports, named)}\n".encode())
+        if switches:
+            end = min([g.start for g in functions if g.sec == f.sec and g.start > f.start] + [len(sec.data)])
+            h.update(tables(sec, coff, f, end).encode())
         out[fcompare.plain(f.name)] = h.hexdigest()[:16]
     return out
 
