@@ -905,7 +905,7 @@ static __forceinline void make_effect(Class_0072d2e4 *builder, Class_007367d0 *&
         position.field_2 = builder->field_24.field_2 + point.field_2;
         position.field_4 = builder->field_24.field_4 + point.field_4;
         angles[0] = builder->field_2a + 0x80;
-        Class_007367d0 *room = (Class_007367d0 *)FUN_00460670(0xb4);
+        Class_007367d0 *room = (Class_007367d0 *)FUN_00460670(sizeof(Class_007367d0));
         Class_007367d0 *effect = room ? room->FUN_00544f50() : 0;
         let_go(slot);
         slot = effect;
