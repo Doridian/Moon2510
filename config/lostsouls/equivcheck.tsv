@@ -797,3 +797,5 @@
 00581020	0057a7d0>arg0+4	0,1	its middle's layer
 0057f0c0	00585370>arg3	0,1,40,ff	the point it finds
 0057f0c0	00585370>arg4	0,1,40,ff
+00467b20	0070f610>arg0	0	the name it makes: always written, let go of after
+00468650	0070f610>arg0	900000	the name it makes, over statics: always written, read after
