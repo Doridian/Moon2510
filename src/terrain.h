@@ -73,6 +73,16 @@ __forceinline float rounded(double value)
     return copy.value;
 }
 
+// Three added in this order, which the last bit shows: a statement each, or VC6
+// adds them in its own
+__forceinline double added(double a, double b, double c)
+{
+    double sum = a;
+    sum += b;
+    sum += c;
+    return sum;
+}
+
 // The layer the current view looks at: 0 the surface, else the tunnels
 __forceinline int view_layer()
 {

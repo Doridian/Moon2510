@@ -2564,6 +2564,7 @@
 00759ff8	0077adfc	data	operands	100
 00759ffc	0077ae00	data	operands	100
 0075a018	0077ae1c	data	operands	100
+0075a024	0077ae24	data	operands	100
 0075a028	0077add0	data	read	100
 0075a030	0077ae28	data	operands	100
 0075a040	0077ae30	data	operands	100

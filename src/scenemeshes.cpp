@@ -195,15 +195,18 @@ static __forceinline void found(Class_00730aec **under, Class_00730aec *object)
         old->give_up();
 }
 
-// The node's place's depth, as the renderer has it
+// The depth of the node's origin, as the renderer has it. (The original adds
+// the matrix's rows times 0, the origin's coordinates, which VC6 leaves out
+// here: that's something only where the matrix isn't of numbers.)
 static __forceinline double node_depth()
 {
-    double x = DAT_009dccd0.field_0[3][0] + DAT_009dc840.field_0[0];
-    double y = DAT_009dccd0.field_0[3][1] + DAT_009dc840.field_0[1];
+    double x = (double)DAT_009dccd0.field_0[3][0] + DAT_009dc840.field_0[0];
+    double y = (double)DAT_009dccd0.field_0[3][1] + DAT_009dc840.field_0[1];
+    double z = DAT_009dccd0.field_0[3][2];
     return (DAT_009dc840.field_0[2]
             - ((x * DAT_009dc840.field_64[0] + y * DAT_009dc840.field_64[1])
                    * DAT_009dc840.field_6c[1]
-               + (double)DAT_009dccd0.field_0[3][2] * DAT_009dc840.field_6c[0]))
+               + z * DAT_009dc840.field_6c[0]))
         * DAT_009dc8bc;
 }
 
@@ -223,7 +226,7 @@ static __forceinline double object_depth(const Class_00730aec *object)
         object->field_8++;                                                       \
     } else {                                                                     \
         double how_far = depth;                                                  \
-        if (how_far < nearest && DAT_009db8d0) {                                 \
+        if (nearest > how_far && DAT_009db8d0) {                                 \
             nearest = (float)how_far;                                            \
             found(under, object);                                                \
         }                                                                        \

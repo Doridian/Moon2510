@@ -15,7 +15,8 @@ chosen frames of the replay's skirmish, and a picture of each.
                     --camera: the point it looks from, in tiles and height, and
                     two angles in 128ths of pi (default CAMERA; "" the game's).
                     --sse: Lost Souls' SSE functions light the meshes, not
-                    the plain ones, which ours are (docs/RENDERER.md).
+                    the plain ones, whatever processor it is: the game takes
+                    them on Intel's only (docs/RENDERER.md).
                     --scene: another game, or more orders, than the base's:
                     config/replay/scenes/NAME.tsv (config/lostsouls/...), orders as the replay's
                     (docs/HOOK.md, "Orders"), given with the game's own, after
@@ -62,7 +63,7 @@ HEADER = struct.Struct("<4sIIIIIIIQ5fiII")      # hook/frames.h: FrameHeader
 BATCH = struct.Struct("<IIIIII3f3f")            # BatchRecord
 RECORD = struct.Struct("<HH")
 STATE_RECORD, BATCH_RECORD = 0xFFFE, 0xFFFF
-PINS = {1: "clock", 2: "pace"}
+PINS = {1: "clock", 2: "pace", 4: "sse"}
 FIRST_TICK = 6145                               # the skirmish's first world tick
 TICKS = "6200,6600,7000,7400,7900"
 # over our base (hook/frames.cpp, E2150_CAMERA)
@@ -373,8 +374,9 @@ def cmd_capture(args: argparse.Namespace) -> int:
                             "--frames-dir", str(out)]
     if replay.LOSTSOULS and not args.sse:
         replay.START_ARGS.append("--no-sse")
-    if args.pin != "none":
-        replay.START_ARGS.extend(["--pin", args.pin])
+    pins = [p for p in (args.pin, "sse" if args.sse else "none") if p != "none"]
+    if pins:
+        replay.START_ARGS.extend(["--pin", ",".join(pins)])
     if camera:
         replay.START_ARGS.append(f"--camera={camera}")
     path = out / f"{scene.game}.trace"

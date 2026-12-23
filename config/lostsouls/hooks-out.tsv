@@ -1,6 +1,3 @@
 # Functions of ours kept out of config/lostsouls/hooks.tsv for now (tools/hooktable.py).
 # Columns: name	why
 Class_00733da8::FUN_004ec680	with more values tried (wr3's equivcheck.py) 3 of 2,708 runs go another way at its fifth call
-FUN_005d7ed0	the test pictures: nothing has checked it
-FUN_00621cd0	the same as the original (SSE, another compiler) only to 1 in 1000: for the port
-FUN_0061d2e0	the same as the original (SSE, another compiler) only to 1 in 1000: for the port

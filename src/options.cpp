@@ -51,12 +51,15 @@ public:
         set_vftable(this, &Class_0072b394::vftable);
     }
     Class_0072b680 *FUN_006fd800(unsigned flags);   // slot 3: the deleting destructor
-    __forceinline void add(Type_006fe590 text)      // MFC's Add
+    __forceinline void add(const Type_006fe590 &text)   // MFC's Add, of one given by value
     {
+        Type_006fe590 given;
+        given.copy(&text);
         int index = field_8;
         if (index >= field_8)
             FUN_004095a0(index + 1, -1, 1);
-        field_4[index].ref(&text);
+        field_4[index].ref(&given);
+        given.release();
     }
 };
 
