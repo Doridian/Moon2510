@@ -1197,26 +1197,26 @@ extern "C" int DAT_009dcf88;
 // A vertex on the screen, and whether it's off it: by 200 pixels, or its
 // depth outside near to 1. The camera never leans to a side, so x across
 // doesn't need z.
-#define PROJECT(v, x, y, z) PROJECT_UP(v, x, y, z, float)
-#define PROJECT_UP(v, x, y, z, kept) \
-    kept up = DAT_009dc800.field_0[0][1] * x + DAT_009dc800.field_0[1][1] * y \
+#define PROJECT_UP(v, x, y, z, kept_up, KEEP) \
+    kept_up up = DAT_009dc800.field_0[0][1] * x + DAT_009dc800.field_0[1][1] * y \
         + DAT_009dc800.field_0[2][1] * z + DAT_009dc800.field_0[3][1]; \
     float depth = DAT_009dc800.field_0[0][2] * x + DAT_009dc800.field_0[1][2] * y \
         + DAT_009dc800.field_0[2][2] * z + DAT_009dc800.field_0[3][2]; \
-    float scale = DAT_009dcd88 / depth; \
+    double scale = KEEP(DAT_009dcd88 / depth); \
     v->field_0.field_0[0] = (DAT_009dc800.field_0[0][0] * x + DAT_009dc800.field_0[1][0] * y \
         + DAT_009dc800.field_0[3][0]) * scale + DAT_009dcd1c; \
     v->field_0.field_0[1] = scale * up + DAT_009dcd20; \
     v->field_0.field_0[2] = depth * DAT_00750f78 + DAT_009dc570
 
 // The vertex i of a node on the map: x, y, z. z is what the node has first,
-// then the map's, which decides what's kept on the FPU's stack.
-#define TO_MAP(v, x, y, z) \
+// then the map's. kept: double where the original keeps x and y in the FPU,
+// float where it stores them; the screen's height and scale likewise.
+#define TO_MAP(v, x, y, z, kept) \
     v->field_0.field_0[0] = node->field_4[i >> 2].x(i & 3); \
     v->field_0.field_0[1] = node->field_4[i >> 2].y(i & 3); \
-    float z = node->field_4[i >> 2].field_0[2][i & 3]; \
-    float x = ON_MAP(v, 0, z); \
-    float y = ON_MAP(v, 1, z); \
+    double z = node->field_4[i >> 2].field_0[2][i & 3]; \
+    kept x = (kept)ON_MAP(v, 0, z); \
+    kept y = (kept)ON_MAP(v, 1, z); \
     z = ON_MAP(v, 2, z)
 
 #define ON_MAP(v, axis, height) \
@@ -1284,8 +1284,8 @@ extern "C" int __stdcall FUN_005f3510(const Class_0073af84 *node)
     int i;
     for (i = 0; i < count; i++) {
         Type_005f3510 *v = &DAT_009dcf68.field_4[i];
-        TO_MAP(v, x, y, z);
-        PROJECT(v, x, y, z);
+        TO_MAP(v, x, y, z, double);
+        PROJECT_UP(v, x, y, z, float, rounded);
         CLIP(v, 0.001f);
         v->field_38 = DAT_009dd0bc;
     }
@@ -1334,8 +1334,8 @@ extern "C" int __stdcall FUN_005f30e0(const Class_0073af84 *node, const Type_005
     int i;
     for (i = 0; i < count; i++) {
         Type_005f3510 *v = &DAT_009dcf68.field_4[i];
-        TO_MAP(v, x, y, z);
-        PROJECT(v, x, y, z);
+        TO_MAP(v, x, y, z, float);
+        PROJECT_UP(v, x, y, z, double, double);
         column = nearest(x - 0.5f);
         row = nearest(y - 0.5f);
         int at = (row - DAT_009dcf88) * DAT_009dcf7c - DAT_009dcf90 + column;
@@ -1361,12 +1361,13 @@ extern "C" int __stdcall FUN_005f30e0(const Class_0073af84 *node, const Type_005
             break;
         }
         default: {
-            float across = x - column;
-            float along = y - row;
-            float bright = cells[at + DAT_009dcf7c].field_c * (along * (1.0f - across));
-            bright += cells[at + 1].field_c * (across * (1.0f - along));
-            bright += cells[at].field_c * ((1.0f - across) * (1.0f - along));
-            bright += cells[at + DAT_009dcf7c + 1].field_c * (along * across);
+            double across = x - column;
+            double along = y - row;
+            float rest = rounded(1.0f - across);
+            double bright = along * rest * cells[at + DAT_009dcf7c].field_c;
+            bright += across * (1.0f - along) * cells[at + 1].field_c;
+            bright += (1.0f - along) * rest * cells[at].field_c;
+            bright += along * across * cells[at + DAT_009dcf7c + 1].field_c;
             v->field_38 = bright;
             break;
         }
@@ -1443,7 +1444,7 @@ extern "C" int __stdcall FUN_005f24d0(const Class_0073af84 *node)
         double d = DAT_009dccd0.field_0[0][2] * v->field_0.field_0[0] + DAT_009dccd0.field_0[2][2] * z;
         d += DAT_009dccd0.field_0[1][2] * v->field_0.field_0[1];
         z = d + DAT_009dccd0.field_0[3][2];
-        PROJECT_UP(v, x, y, z, double);
+        PROJECT_UP(v, x, y, z, double, double);
         int column = nearest(x - 0.5f);
         int row = nearest(y - 0.5f);
         int at = DAT_009dcf7c * row - first + column;

@@ -163,10 +163,10 @@ static __forceinline void add_flake(Type_0073b090 *flakes, unsigned x, unsigned 
 }
 
 // Whether it's still in the air, over the cells in sight
-static __forceinline int in_air(float x, float y, float z)
+static __forceinline int in_air(float x, float y, double z)
 {
     int column = (int)x, row = (int)y;
-    float height = z * 256.0f;
+    float height = rounded(z * 256.0f);
     return x >= (unsigned)DAT_007518f8 && x <= (unsigned)DAT_007518fc
         && y >= (unsigned)DAT_00751900 && y <= (unsigned)DAT_00751904
         && DAT_0099c8b8[row][column] <= height && DAT_0099c8b8[row][column + 1] <= height
@@ -250,11 +250,12 @@ extern "C" void FUN_0060c280()
                 Type_0073b090_flake *drop = &flakes->field_0[i];
                 float fallen_by = rounded(((double)(i & 7) * 0.08f + 1.0f) * fall);
                 if (DAT_007518f0) {
-                    float at_x = wind_x + drop->field_0[0];
+                    float at_x = rounded(wind_x + drop->field_0[0]);
                     drop->field_0[0] = at_x;
-                    float at_y = wind_y + drop->field_0[1];
+                    float at_y = rounded(wind_y + drop->field_0[1]);
                     drop->field_0[1] = at_y;
-                    float at_z = drop->field_0[2] += fallen_by;
+                    double at_z = (double)drop->field_0[2] + fallen_by;     // the height tested isn't rounded
+                    drop->field_0[2] = (float)at_z;
                     if (!in_air(at_x, at_y, at_z))
                         fallen(flakes, drop, most);
                 }
@@ -319,12 +320,12 @@ extern "C" void FUN_0060cab0()
             for (unsigned i = 0; i < flakes->field_1e4; i++) {
                 Type_0073b090_flake *flake = &flakes->field_0[i];
                 if (DAT_007518f0) {
-                    float at_x = wind_x + flake->field_0[0];
+                    float at_x = rounded(wind_x + flake->field_0[0]);
                     flake->field_0[0] = at_x;
-                    float at_y = wind_y + flake->field_0[1];
+                    float at_y = rounded(wind_y + flake->field_0[1]);
                     flake->field_0[1] = at_y;
-                    float at_z = rounded(((double)(i & 7) * 0.08f + 1.0f) * fall + flake->field_0[2]);
-                    flake->field_0[2] = at_z;
+                    double at_z = ((double)(i & 7) * 0.08f + 1.0f) * fall + flake->field_0[2];
+                    flake->field_0[2] = (float)at_z;
                     if (!in_air(at_x, at_y, at_z))
                         fallen(flakes, flake, most);
                 }
