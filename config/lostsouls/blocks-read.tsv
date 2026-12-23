@@ -3,6 +3,49 @@
 # blocks: offsets in the original's function|in ours; 1a-3c is every block that starts there.
 # Columns: address	name	code	blocks	who	found
 00405650	FUN_00405520	45b6d79aa89880bb	c7e,1348,1361-1373,1390,18c7,19e6-1a24,1cc0,206b,2325,24ab-24fc,2531-25cf,260e-2a7b|134c-1353,137b-137f,18b0,1a00-1a2d,1cc9,2078,23c3,24e9-2611,2650-2a50,2aa2-2af2	calls	the lines the listing marks as different, only: a name compared with its operands loaded earlier, a divided loop, releases; the same work
+00408410	FUN_00408150	88830aef7fe48130	88,280,3b2|89,28a,3b4	low	the same: strings kept in room made elsewhere
+00410ce0	Class_0072b6fc::FUN_00410d60	b5e2863a064cab64	468-475|475-482	low	the same: the last reference let go of
+004131f0	Class_0072b6fc::FUN_00413240	efc479b9427ab86c	2c4-2d1,327|2da-2e7,33d	low	the same: references let go of
+0041b210	Class_0072c744::FUN_0041aef0	a17c0e62163bfc9c	12c,13f,43f-444,549,60d-61a|11a,135,414-41f,510,5cd-5da	low	the same: a tile of the building's shape looked up, its way round worked out in other places
+0041c1f0	Class_0072c744::FUN_0041bba0	e722fe5c826e9b57	1ab,648,6a2-6b0,77d,884|1ab,631-64a,6a2-6b0,77d,7b6,884	low	the same: last references let go of, and the arrays read
+0041dae0	Class_0072c744::FUN_0041d6a0	a4fc09c56b50721b	58c|578	low	the same; a word's upper byte read alone in ours
+0041e880	Class_0072c744::FUN_0041e4c0	ee1b21cc5609e31c	175-20f|17d-212	low	the same; what 006c5320 is to write is another spent argument's place
+004251e0	Class_0072c744::FUN_00424f10	c72783476b4e6426	14f,4e7,527|16f,1ab,30e	low	the same
+004285d0	Class_0072c744::FUN_00428190	e6627c4cdeae1266	93,b8-c5,fc,1b1-1c7|3b,64-71,ad,158-19b,23f	low	the same: the last reference let go of, a worth's division and the door's frames
+0042c9c0	Class_0072c744::FUN_0042c0d0	b5c0ea5f3b3a439d	9b,a5-c1,1fa-4a7,6ac-6b9,93d|1d1-473,663-670,8cc-8ea	low	the same: buildings between looked at in another order of blocks, and last references let go of
+0042dc10	Class_0072c744::FUN_0042d460	53731d7c2c95cf31	130-13a,146,15e-16c|13f-149,155,169-173	low	the same: the point looked for among the line's tiles
+004328d0	Class_0072c744::FUN_004324b0	f0b8058575f42272	11f-129,48d,552-565,5f9-600|d3,111-11f,4a8	low	the same; SetSize's arms are inline in the original only
+0043d880	Class_0072d2e4::FUN_0043afb0	5bee88e8ead37551	10f-135,1e7-21d,245,27c-29c,41a,483,6a2-6ac|102-128,1de-21c,244,27b-2a3,452,4b5,662-66c	low	the same
+0043f230	Class_0072d2e4::FUN_0043cbb0	d233744064c8fa3a	c20-cb4|af6-b8a,101f	low	the same: a part on the way and one at the end are put by two copies there; SetSize's arms and last references let go of
+00440540	Class_0072d2e4::FUN_0043e0b0	523cefcd0b671fa5	ab-b8,7c0,b7f,fbf,103d,1046,1077,12c1|64-6d,b7d,c58-c68,ce3,cec,d2e,1075,11c1	low	the same: a height's step up and step down are two copies there, one in ours; a call of slot 0x588 twice in ours
+00442a30	FUN_00440820	722fdb4566ae8040	27a-2b3,2ec-2fd,3dd,43d,445,45b,524,60e,628,668,69d,6b7,763-771,77a,79e-7be,7dc,80f,935,976,98b,a0a|214-245,260-27a,340,3d6,3e1,3e7,3fd,51d,587,5b9,5d3,616,64b,665,6df,710-71e,727,746-759,777,7ee,8dc,91d	low	the same: the two axes' distances compared at the second and the last corner
+004434b0	FUN_00441370	6d1db64b37878cb3	a1,fe-15a,1c3-1cd,290-3c5,3f2-405|9b,c3-cc,109-14f,20a-33a,36b-37e	low	the same: the walk between two corners, the comparisons in another order
+004442a0	FUN_004421a0	3961692776dbb224	da-e8,672,6f6,839-86e|dd-eb,5b3,619	low	the same: an upper corner's edges, worked out twice there
+00445340	FUN_004432b0	b7ae98f4d9e3b3b6	bb,409,447-46e,49f,4e7,518,582,5d9,605,669,6a5,741-8e7,941-95b|bd,439,46e-488,4bb-4ce,50a,53a,5a1,5fc,625,685,6d2,762-7ea,81c-92b,957-96d	low	the same: least and most by one comparison there and by two in ours; the corners' cases written twice in ours
+00445e20	FUN_00443e00	1abbdf34c4a3f42b	126|128	low	the same: a quarter turn's remainder below 0
+00446150	FUN_00444140	f6f3574eb5b0bf0e	123|127	low	the same: a quarter turn's remainder below 0
+00449170	Class_0072d2e4::FUN_00447450	d4039e14d6bbe787	7cc,8d9,9d6,cc3,ce5-cf5,d03-d41,dbf-dc6,ef3-f03,f11-f5c,fd7-fde,10fb,111b-112b,113a-1178,1206-120d,1348-135c,136a-13b9,1446-144d,1563,1585-1599,15a7-15f6,167f-1686,17f4,180e,182b,184c-1878,18bb-18f2,1a96,1af6|661,786,8ab,b0e,c1e,d2e,e15,e2f,e4d,e76-ea2,ee5-f1c,102b,1094	low	the same: SetSize's arms are inline in the original, and 0044e290 in ours
+0044cd90	Class_0072d2e4::FUN_0044af60	3a3c7167c652d253	101-13c,2c7-30d,39e-3b1,42e-46e,486-4a4,697-6e0|11a-160,2f0-32b,3e6-3ff,489-4c5,4dd-4ff,6f4-73d	low	the same; SetSize's arms and the shift down inline in both
+00451060	Class_0072d8d4::FUN_0044f560	7c12fc7d48e7085c	a8-f0,137,38e,424-523,5a7-6c7,737,786,9cb-9f4,a27-a34,af2,b47-b4d,b64-bcb,f89-f96,12bb,139e,14ba|a8-f4,139,37d,436-57f,598-6b5,7ad,9c6-9ef,a22-a2f,aed,b42-b48,b5f-bc6,f49-f56,1277,134f,1465	low	the same: distances compared with > 9 for >= 10, the ends that aim again joined; the last reference's release has a null test more
+004529e0	Class_0072d8d4::FUN_00450e20	9c64543f87e97454	d7,213-22f,278-27d,2d1-2db|c4,1f3,23c-249,26e-28a,2cc-2d1,322-32c	low	the same; ours has the two releases inline that the original calls (004048d0)
+00454730	Class_0072d8d4::FUN_00452c80	ad6a88845717ec30	297-405,41a-52d|28a-430,44b-560,577	low	the same: the distance's estimate and the switch in other registers and order
+00461700	Class_0072fed8::FUN_0045fa60	105adcaa9ac42ce4	-|-	low	every block was reached
+00465ce0	FUN_00464530	e353bc51995446bd	170,439,4b0|437,4ac	low	the same: a null where nothing could be made, and the calls that end a level
+00467270	FUN_00465980	e46db7ee97237164	a8,17b,1e5,281,301,31f,33d|a9,17c,1e6,27e,2fe,31c,33a	low	the same
+004a5830	Class_00732114::FUN_004a47d0	d1ddac7130cff983	379|21e,3b6	low	the same
+004a6fc0	Class_00732688::FUN_004a6000	7f0e16e06f1628e4	b7,11f-12f,235-26c,368,44d-469,49c-4d6,4ff-559,60a,61a,630,653-65e,740,748,75f,78d,7eb,817-82b,838,893-8b0,8ee-90d,94f,976-9eb,a60-af3,b12-b2f,b72-c8b,d58,d6f-d8a|ac,106-116,216-24d,34f,428-444,471-49e,4c0-50b,5b0,5c0,5d6,5ef-5fa,692,69a,6b1,6d7,729,755-769,77a,792-7af,7d7-7f6,82c,853-8da,92e-9a2,9b7-9d4,a0d-adc,ba5,bbc-bd7	low	the same: the places looked at and the one that waits told to go on, in fewer copies in ours
+005cfe70	Class_0073acf0::FUN_005c48d0	341212110d31322c	-|-	scene	the same: its picture by the ticks a puff has left, one done at least
+005d0890	Class_0073acf0::FUN_005c52e0	b27f5d4b108733cc	2b1|31b	scene	the same: a colour over 1 is 1
+005d2330	Class_0073acf0::FUN_005c6e10	d49fa6e17a9fa16d	1be,1c6|-	scene	the same: the way's length each way, made positive
+005d3730	Class_0073acf0::FUN_005c8370	84b43f2dafe00879	2f|2f	scene	the same: the mesh it had let go of
+005d95f0	FUN_005ce270	cbb59bee27262a20	787,868,906,9a5,ad8-ae8|787,868,906,9a5,adc-aec	scene	the same: the text's memory, the angle read
+005db2b0	FUN_005cff70	4c7997c93a939d7b	8b|91	scene	the same: past every part of the day, which their sum rules out: the first and the second
+005db930	FUN_005d0600	da79f8f0bf294a2d	-|-	scene	the same: a mesh with no shadow made yet has one made
+005dcac0	FUN_005d17b0	7a9d9374a2444df1	2b4-2d6|2e3-2f7	scene	the same: facing 0x80 and 0xc0, the shadow's edges in the order of each
+005e2760	FUN_005d7010	8c9baeb534a7710c	1c3,2fd,333,444-4e1,511-565,929-a2c,b9e,c22,ca9,d54-d61,ddd-e4b|fc-180,2b0,3ef,425,526-5ac,5f2-632,9b4-a7c,be2,c66,c99,d81-d8e,dff-e72	scene	the same: the camera shaken, a view in the tunnels, the later views' ground, the views' colours, the banners, the longest of three frames
+005e3c60	FUN_005d85a0	904019ba420e70fa	3f,6d,9b|3e,67,90	scene	the same: a logo's part it had let go of before the new one
+005e48f0	FUN_005d9090	3e5112c981014c53	-|-	scene	the same: a text's last reference let go of
+005e51a0	FUN_005d9990	e94d7f8273cc23b5	77,87,d8,139,19a,1fb|84	scene	the same: texts with no room yet, or shared, made to hold the line
 005f7d20	FUN_005ecb00	a1a1ea8a7adcfe5a	e6,145,1f1-209,2a5-2ac|d7,12e,1ed-204,2cd-2d4	agent high	the same: the table's array emptied and grown (its new size is never 0)
 005f8090	FUN_005ece90	c31426cb7817f886	183,21c-234,2d0-2d7|17f,22c-243,30c-313	agent high	the same: the table's array emptied and grown (its new size is never 0)
 005fa880	FUN_005ef7a0	520693a562451627	aa,137|aa,137,18e	agent high	the same, side by side; registers
@@ -25,36 +68,3 @@
 00688fa0	FUN_00674190	c2df5d296fcbf579	261,37f,3e2-4e2|2b1-3a6,46e	agent high	the same; the original's call of slot 14 is behind the very flag that was found clear to get there: never made
 0068a380	FUN_00675a30	bff26f64e25275be	94-ae|1a1-1bb	agent high	the same, side by side; registers
 0068b6b0	FUN_00676d50	d52b203c3c000700	b7-d1|ab-c7,24a	agent high	the same; one jump's block of ours only loads a register again
-005cfe70	Class_0073acf0::FUN_005c48d0	341212110d31322c	-|-	scene	the same: its picture by the ticks a puff has left, one done at least
-005d0890	Class_0073acf0::FUN_005c52e0	b27f5d4b108733cc	2b1|31b	scene	the same: a colour over 1 is 1
-005d2330	Class_0073acf0::FUN_005c6e10	d49fa6e17a9fa16d	1be,1c6|-	scene	the same: the way's length each way, made positive
-005d3730	Class_0073acf0::FUN_005c8370	84b43f2dafe00879	2f|2f	scene	the same: the mesh it had let go of
-005d95f0	FUN_005ce270	cbb59bee27262a20	787,868,906,9a5,ad8-ae8|787,868,906,9a5,adc-aec	scene	the same: the text's memory, the angle read
-005db2b0	FUN_005cff70	4c7997c93a939d7b	8b|91	scene	the same: past every part of the day, which their sum rules out: the first and the second
-005db930	FUN_005d0600	da79f8f0bf294a2d	-|-	scene	the same: a mesh with no shadow made yet has one made
-005dcac0	FUN_005d17b0	7a9d9374a2444df1	2b4-2d6|2e3-2f7	scene	the same: facing 0x80 and 0xc0, the shadow's edges in the order of each
-005e2760	FUN_005d7010	8c9baeb534a7710c	1c3,2fd,333,444-4e1,511-565,929-a2c,b9e,c22,ca9,d54-d61,ddd-e4b|fc-180,2b0,3ef,425,526-5ac,5f2-632,9b4-a7c,be2,c66,c99,d81-d8e,dff-e72	scene	the same: the camera shaken, a view in the tunnels, the later views' ground, the views' colours, the banners, the longest of three frames
-005e3c60	FUN_005d85a0	904019ba420e70fa	3f,6d,9b|3e,67,90	scene	the same: a logo's part it had let go of before the new one
-005e48f0	FUN_005d9090	3e5112c981014c53	-|-	scene	the same: a text's last reference let go of
-005e51a0	FUN_005d9990	e94d7f8273cc23b5	77,87,d8,139,19a,1fb|84	scene	the same: texts with no room yet, or shared, made to hold the line
-00408410	FUN_00408150	7592daf45e372b64	88,280,3b2|89,28a,3b4,4d5-4e0	low	the same: strings kept in room made elsewhere, one given by value held once more now
-00410ce0	Class_0072b6fc::FUN_00410d60	b5e2863a064cab64	468-475|475-482	low	the same: the last reference let go of
-004131f0	Class_0072b6fc::FUN_00413240	efc479b9427ab86c	2c4-2d1,327|2da-2e7,33d	low	the same: references let go of
-0041b210	Class_0072c744::FUN_0041aef0	a17c0e62163bfc9c	12c,13f,43f-444,549,60d-61a|11a,135,414-41f,510,5cd-5da	low	the same: a tile of the building's shape looked up, its way round worked out in other places
-0041e880	Class_0072c744::FUN_0041e4c0	ee1b21cc5609e31c	175-20f|17d-212	low	the same; what 006c5320 is to write is another spent argument's place
-004251e0	Class_0072c744::FUN_00424f10	c72783476b4e6426	14f,4e7,527|16f,1ab,30e	low	the same
-004285d0	Class_0072c744::FUN_00428190	e6627c4cdeae1266	93,b8-c5,fc,1b1-1c7|3b,64-71,ad,158-19b,23f	low	the same: the last reference let go of, a worth's division and the door's frames
-0042dc10	Class_0072c744::FUN_0042d460	53731d7c2c95cf31	130-13a,146,15e-16c|13f-149,155,169-173	low	the same: the point looked for among the line's tiles
-004328d0	Class_0072c744::FUN_004324b0	f0b8058575f42272	11f-129,48d,552-565,5f9-600|d3,111-11f,4a8	low	the same; SetSize's arms are inline in the original only
-0043d880	Class_0072d2e4::FUN_0043afb0	5bee88e8ead37551	10f-135,1e7-21d,245,27c-29c,41a,483,6a2-6ac|102-128,1de-21c,244,27b-2a3,452,4b5,662-66c	low	the same
-0044cd90	Class_0072d2e4::FUN_0044af60	3a3c7167c652d253	101-13c,2c7-30d,39e-3b1,42e-46e,486-4a4,697-6e0|11a-160,2f0-32b,3e6-3ff,489-4c5,4dd-4ff,6f4-73d	low	the same; SetSize's arms and the shift down inline in both
-00451060	Class_0072d8d4::FUN_0044f560	7c12fc7d48e7085c	a8-f0,137,38e,424-523,5a7-6c7,737,786,9cb-9f4,a27-a34,af2,b47-b4d,b64-bcb,f89-f96,12bb,139e,14ba|a8-f4,139,37d,436-57f,598-6b5,7ad,9c6-9ef,a22-a2f,aed,b42-b48,b5f-bc6,f49-f56,1277,134f,1465	low	the same: distances compared with > 9 for >= 10, the ends that aim again joined; the last reference's release has a null test more
-004529e0	Class_0072d8d4::FUN_00450e20	9c64543f87e97454	d7,213-22f,278-27d,2d1-2db|c4,1f3,23c-249,26e-28a,2cc-2d1,322-32c	low	the same; ours has the two releases inline that the original calls (004048d0)
-00461700	Class_0072fed8::FUN_0045fa60	105adcaa9ac42ce4	-|-	low	every block was reached
-00465ce0	FUN_00464530	e353bc51995446bd	170,439,4b0|437,4ac	low	the same: a null where nothing could be made, and the calls that end a level
-00467270	FUN_00465980	e46db7ee97237164	a8,17b,1e5,281,301,31f,33d|a9,17c,1e6,27e,2fe,31c,33a	low	the same
-004a5830	Class_00732114::FUN_004a47d0	d1ddac7130cff983	379|21e,3b6	low	the same
-0041c1f0	Class_0072c744::FUN_0041bba0	e722fe5c826e9b57	1ab,648,6a2-6b0,77d,884|1ab,631-64a,6a2-6b0,77d,7b6,884	low	the same: last references let go of, and the arrays read
-0041dae0	Class_0072c744::FUN_0041d6a0	a4fc09c56b50721b	58c|578	low	the same; a word's upper byte read alone in ours
-00442a30	FUN_00440820	722fdb4566ae8040	27a-2b3,2ec-2fd,3dd,43d,445,45b,524,60e,628,668,69d,6b7,763-771,77a,79e-7be,7dc,80f,935,976,98b,a0a|214-245,260-27a,340,3d6,3e1,3e7,3fd,51d,587,5b9,5d3,616,64b,665,6df,710-71e,727,746-759,777,7ee,8dc,91d	low	the same: the two axes' distances compared at the second and the last corner
-004434b0	FUN_00441370	6d1db64b37878cb3	a1,fe-15a,1c3-1cd,290-3c5,3f2-405|9b,c3-cc,109-14f,20a-33a,36b-37e	low	the same: the walk between two corners, the comparisons in another order
