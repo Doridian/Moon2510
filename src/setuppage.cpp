@@ -223,17 +223,7 @@ __forceinline void Type_00644e90::leave_script()
 // Everything that was listed for the page let go of
 __forceinline void Type_00644e90::empty()
 {
-    if (field_4.field_4)
-        for (unsigned i = 0; i < field_4.field_8; i++)
-            for (Class_0073c724::Entry *entry = field_4.field_4[i]; entry; entry = entry->field_0)
-                entry->field_18.FUN_0064db00(0);
-    if (field_4.field_4)
-        FUN_0071e2bc(field_4.field_4);
-    field_4.field_4 = 0;
-    field_4.field_c = 0;
-    field_4.field_10 = 0;
-    field_4.field_14->FUN_006ffe50();
-    field_4.field_14 = 0;
+    field_4.empty();
     field_fc.FUN_004741c0(0, -1, 1);
     field_110.FUN_004741c0(0, -1, 1);
     field_e8.FUN_004741c0(0, -1, 1);

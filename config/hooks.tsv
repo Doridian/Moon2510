@@ -6254,7 +6254,12 @@
 0063b700	FUN_0063b700	equiv	the entry's holder is let go of by a call, not inline; equivcheck agrees (100% of the blocks)
 0063b7f0	Type_0063b7f0::FUN_0063b7f0	equiv	the answer's byte is cut out of a register in other places; equivcheck agrees (100% of the blocks)
 0063b960	Type_0063b7f0::FUN_0063b960	equiv	other registers, and the answer's byte is cut out in other places; equivcheck agrees (97% of the blocks)
+0063bc30	FUN_0063bc30	equiv	other registers, and the messages' cases in another order; equivcheck agrees (100% of the blocks)
+0063f480	Type_00644e90::FUN_0063f480	equiv	other registers and stack slots; equivcheck agrees, part (80% of the blocks; the rest, a new entry in the maps' table, read)
 0063f860	Type_00568a30::FUN_0063f860	equiv	saves a register before the name's zero, not after; equivcheck agrees (100% of the blocks)
+0063f8d0	Type_00644e90::FUN_0063f8d0	equiv	other registers and stack slots; equivcheck agrees (96% of the blocks)
+0063fd60	Type_00644e90::FUN_0063fd60	equiv	other registers and stack slots, a pointer walks beside the index; equivcheck agrees (100% of the blocks)
+0063ff70	Type_00644e90::FUN_0063ff70	equiv	other registers and stack slots; equivcheck agrees (100% of the blocks)
 0064dbe0	FUN_0064dbe0	match
 0064dc00	FUN_0064dc00	match
 0064e820	LSClass_0075a15c::FUN_0064e820	match

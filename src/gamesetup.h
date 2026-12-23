@@ -71,6 +71,30 @@ public:
     }
     __forceinline void destruct_entries();      // MFC's DestructElements, of all of them
     __forceinline void remove_all();            // MFC's RemoveAll
+    __forceinline void empty()          // MFC's RemoveAll, its elements destructed out of line
+    {
+        if (field_4)
+            for (unsigned i = 0; i < field_8; i++)
+                for (Entry *entry = field_4[i]; entry; entry = entry->field_0)
+                    entry->field_18.FUN_0064db00(0);
+        if (field_4)
+            FUN_0071e2bc(field_4);
+        field_4 = 0;
+        field_c = 0;
+        field_10 = 0;
+        field_14->FUN_006ffe50();
+        field_14 = 0;
+    }
+    __forceinline void make_buckets(unsigned count)     // MFC's InitHashTable
+    {
+        if (field_4) {
+            FUN_0071e2bc(field_4);
+            field_4 = 0;
+        }
+        field_4 = (Entry **)FUN_006f32e0(count * sizeof *field_4);
+        memset(field_4, 0, count * sizeof *field_4);
+        field_8 = count;
+    }
     __forceinline Type_0064db00 *at(const GUID *id);    // the same, made if there's none
     void FUN_0064c320();                // the destructor
     Class_0073c724 *FUN_0064c610(unsigned flags);   // slot 3: the deleting destructor
