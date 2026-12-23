@@ -11,17 +11,6 @@ void Type_006cde90::FUN_006cde90()
         field_0->less();
 }
 
-__forceinline void Type_00568a30::construct()
-{
-    field_0.field_0 = 0;
-    field_0.init();
-    field_20 = 0;
-    field_4 = DAT_0073ded8;
-    field_0.assign(DAT_00759e7c);
-    for (int i = 0; i < 16; i++)
-        field_24[i].field_4 = 0;
-}
-
 Type_00568a30 *Type_00568a30::FUN_00568a30()
 {
     construct();

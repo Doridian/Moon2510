@@ -43,7 +43,7 @@ static __forceinline void destruct_images(Class_0073ae50 *images)
     set_vftable(images, &Class_0072b394::vftable);
 }
 
-void Type_0073ae60::Block::FUN_0061b330()
+void Type_0061b330::FUN_0061b330()
 {
     if (field_0)
         FUN_0071e2bc(field_0);

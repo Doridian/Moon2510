@@ -132,7 +132,7 @@ int Class_00730aec::FUN_00476a50(Class_0073d078 *stream)
         field_14->FUN_005efa20();
     field_14 = mesh;
     if (field_10[7] != 0xffffffff) {
-        Type_00675a30 *voice = FUN_00675a30(field_10[7]);
+        Class_0073cc3c *voice = FUN_00675a30(field_10[7]);
         if (!voice)
             return 0;
         if (field_18)
@@ -272,7 +272,7 @@ int Class_00730aec::FUN_00477b80(int amount, int kinds)
     if (!field_30) {
         position.copy(field_24);
     } else {
-        Type_004127b0 on(0, 0, 0);
+        Type_004127b0 on;
         field_30->FUN_004775d0(&position);
         field_30->FUN_005e4480_s31(this, &on);
         position.FUN_00418d30(&on);

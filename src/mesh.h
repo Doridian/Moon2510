@@ -34,13 +34,14 @@ public:
 
 // What a texture has besides, never filled in: elements with a block and
 // images of their own
+struct Type_0061b330 {
+    void FUN_0061b330();                // the destructor
+
+    BYTE *field_0;
+};
 struct Type_0073ae60 {
     BYTE unknown_00[0xc];
-    struct Block {
-        void FUN_0061b330();            // the destructor
-
-        BYTE *field_0;
-    } field_c;
+    Type_0061b330 field_c;
     Class_0073ae50 field_10;
 };
 class __declspec(novtable) Class_0073ae60 {

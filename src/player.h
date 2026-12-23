@@ -557,8 +557,8 @@ public:
     void FUN_004ca660(int player, Class_0072b384 *objects);     // 0x121: given to an ally
     void FUN_004ca760(int player, int amount);  // 0x122: money given to an ally
     void FUN_004ca820(GUID script, Class_0072b384 *objects);    // 0x123: their script
-    void FUN_004cb390(Type_00675a30 *voice, int message, int a);    // a unit's message
-    void FUN_004cb3d0(Type_00675a30 *voice, int message, const Type_004127b0 *position,
+    void FUN_004cb390(Class_0073cc3c *voice, int message, int a);    // a unit's message
+    void FUN_004cb3d0(Class_0073cc3c *voice, int message, const Type_004127b0 *position,
                       int a);           // the same, its position kept
     void FUN_004cb510(int message, const Type_004127b0 *position, int a);   // 0x4cb420 with
                                         // a position kept
@@ -700,7 +700,7 @@ public:
     int field_48;                       // money
     unsigned field_4c;                  // the world's ticks over 64, a byte (0x4c8100)
     Class_00737de4 field_50;            // when each message was last said
-    Type_00675a30 *field_d8;            // what its messages are said with, by the race; 0
+    Class_0073cc3c *field_d8;            // what its messages are said with, by the race; 0
                                         // unless its player has a part shown
     unsigned field_dc;                  // the tick a message was last said at
     Class_00733bc4 field_e0;            // the messages waiting to be said

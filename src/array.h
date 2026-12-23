@@ -477,6 +477,7 @@ class Class_00730a00 {
 public:
     static const Vftable vftable;
 
+    void FUN_0064c030();                // the destructor
     __forceinline void construct();     // with 0x7309e0, the derived class's
     __forceinline void destruct()
     {
@@ -503,6 +504,7 @@ class LSClass_0074faa4 {
 public:
     static const Vftable vftable;
 
+    void LS_0065cab0();                 // the destructor
     __forceinline void construct()
     {
         field_4 = 0;
