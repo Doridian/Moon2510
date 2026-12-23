@@ -135,6 +135,19 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
   matches the original's code when compiled by VC6, or is marked as an
   equivalent non-match with its reason. Either way it gets played through
   the hook DLL and the replay harness before it counts (phase 2 on).
+- **An `equiv` row has run beside the original.** Before it's committed,
+  `make equivcheck FN=...` says `agrees`, `make tellcheck` lists nothing
+  unexplained, and the blocks no run reached have been read against the
+  original: `agrees, part` says nothing about them. A verdict that isn't
+  clean goes in the row's note.
+- **Fewer differences isn't more correct.** Trying variants, by hand or by
+  a search, scores instructions, not meaning: it has put a loop's counter
+  where a value belonged. Unless it matches, a variant is kept only if it
+  does what the original does, even where another one is closer.
+- **A form only the compiler needs is marked** `/* fake: why */`: code that
+  nobody would have written, there only to match. Look for the natural form
+  first (each value its own variable, a declaration's place, an `x = a + x`),
+  and try again later: many turn out not to be needed.
 - **Don't guess names.** Real names only from evidence: the game's debug
   and script strings, the libraries' known code, the Win32/DirectX APIs.
   The evidence goes beside the name in `config/`. Everything else keeps
@@ -146,9 +159,20 @@ reboots. `/tmp` is a tmpfs here, and worktrees are deleted once merged.
   in-save layouts are read through explicit fixed-width readers, never by
   copying bytes into structs that hold pointers (64-bit). Port-only code
   is `#ifdef PORT`.
+- **The port is deterministic.** Same input, same simulation: no host
+  time, no address, no uninitialised memory in the game's logic. Where the
+  original reads something nobody set, find out what is there and give the
+  port the same. Replays and multiplayer both rest on it.
+- **Causes, not symptoms.** A bug in our C++ is fixed there, not worked
+  around in `port/`. A check's tolerance isn't loosened, nor a difference
+  put down to the tool, before the cause is known.
 - **Multiplayer: the game's side only.** DirectPlay and Winsock aren't
   decompiled or ported. They're cut at an interface of ours, for a modern
   connector (docs/ROADMAP.md, "Multiplayer").
+- **Reports say what wasn't checked.** Checks that weren't run, blocks that
+  weren't reached and tests that were skipped are named, in pull requests
+  too. After a merge that changes shared types, build and check the
+  functions that don't match as well.
 - **Generated configs keep their generated columns.** `config/classes.tsv`
   is written by `tools/classes.py`; only its `name` and `evidence` columns
   are edited by hand. A `?` after a base means the evidence conflicts.
