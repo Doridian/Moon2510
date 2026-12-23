@@ -344,6 +344,7 @@ class Trace:
     st0: int = 0
     reads: list[Key] = field(default_factory=list)
     paths: dict[Key, Kind] = field(default_factory=dict)
+    when: dict[Key, int] = field(default_factory=dict)      # how many calls it had made when it first read it
     blocks: set[int] = field(default_factory=set)
     probed: list[tuple[int, int, int]] = field(default_factory=list)     # (a, b, reads by then)
     sites: set[tuple[int, int, bool]] | None = None     # if asked for: (instruction, dword it stored to, all of it)
@@ -524,6 +525,7 @@ class Side:
             self.layout.seen.add(kind)
             self.trace.reads.append(key)
             self.trace.paths[key] = kind
+            self.trace.when[key] = len(self.trace.calls)
             if len(self.trace.paths) > self.max_cells:
                 raise Limit("cells")
         return self.world.value(key, kind)
