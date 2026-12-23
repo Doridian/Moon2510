@@ -51,6 +51,7 @@ from typing import NamedTuple
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fcompare  # noqa: E402
 import game  # noqa: E402
+import names  # noqa: E402
 import hook  # noqa: E402
 
 ROOT = game.ROOT
@@ -307,13 +308,13 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("check")
-    s.add_argument("function", nargs="*")
+    s.add_argument("function", nargs="*", type=names.old)
     s.add_argument("-j", "--jobs", type=int, default=8)
     s.add_argument("--runs", type=int, default=600)
     s = sub.add_parser("write")
     s.add_argument("--notes", nargs="*", default=[])
     s = sub.add_parser("read")
-    s.add_argument("name")
+    s.add_argument("name", type=names.old)
     s.add_argument("why")
     args = ap.parse_args()
     if game.THIS is game.FIRST:

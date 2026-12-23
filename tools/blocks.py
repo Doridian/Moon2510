@@ -40,6 +40,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import equivcheck  # noqa: E402
 import fcompare  # noqa: E402
 import game  # noqa: E402
+import names  # noqa: E402
 import hook  # noqa: E402
 import x86flow  # noqa: E402
 from emu import IMAGE, ITSELF, OURS, Input, mix  # noqa: E402
@@ -526,12 +527,12 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("show")
-    p.add_argument("name")
+    p.add_argument("name", type=names.old)
     p.add_argument("--minutes", type=float, default=1, help="how long to run it first (1)")
     p.add_argument("--runs", type=int, default=600)
     p.add_argument("--all", action="store_true", help="long stretches of equal lines too")
     p = sub.add_parser("read")
-    p.add_argument("name")
+    p.add_argument("name", type=names.old)
     p.add_argument("who")
     p.add_argument("found")
     p.add_argument("--only", help="these blocks, not all that no run reached")

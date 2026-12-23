@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types port-replay platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing address-check port-slots port-types port-replay platform-check equivcheck equivcheck-test tellcheck blocks blocks-check calls-check calls-test register-check index-check queue-check goal-check pairs names-check pairs-check pairs-symbols shifts hand-check imports consts-check consts-test
 
 all: check
 
@@ -288,12 +288,16 @@ shifts:
 typecheck:
 	.env/bin/ty check
 
+# our own names, config/lostsouls/names.tsv: well-formed, free, in the style of docs/NAMING.md
+names-check:
+	python3 -I tools/names.py check
+
 # every tracked file passes tools/guard.py
 guard:
 	python3 -I tools/guard.py --tracked
 
 # the checks CI runs (no game files needed)
-selftest: guard symbols-check objects-check hooks-check pairs-check class-pairs-check
+selftest: guard names-check symbols-check objects-check hooks-check pairs-check class-pairs-check
 	for f in tools/*.sh; do sh -n $$f; done
 	python3 -I -m py_compile tools/*.py
 

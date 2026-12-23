@@ -1,0 +1,1560 @@
+# Our own names for what the original's strings don't name (docs/NAMING.md): the
+# developers' are in symbols.tsv and classes.tsv, with their evidence.
+# Columns: address name	name	kind	where	what in the code it rests on
+# address name: what the tables and tools go by, with the first game's address (FUN_,
+# DAT_, Class_, Type_) or Lost Souls' (LS_, LSDAT_, LSClass_, LSType_); "Class::" before
+# it says the name is for that class's member only. where: Lost Souls' address, or a
+# field's offset. Sorted; written by tools/names.py take, read by all through names.py.
+Class_0072b394	ArrayRoot	class	007463d4	the vtable every array's destructor ends with
+Class_0072b6a0	NumberArray	class	00746710	MFC's CArray of ints
+Class_0072b6fc	CActive	class	00746770	the developers': the debug strings of Hit and HitByLaserWall (config/classes.tsv)
+Class_0072bca8	CommandArray	class	00746da8	an array of commands, held
+Class_0072bcd4	ObjectArray	class	00746dd4	MFC's CArray of counted references
+Class_0072c744	Building	class	00747940	a player's part lists them (+0x2c); its kinds are what GetNumberOfBuildings counts by
+Class_0072cd10	PositionArray	class	00747f98	MFC's CArray of positions
+Class_0072cd70	SortedNumberArray	class	00747ff8	a NumberArray with a function to compare two, kept sorted
+Class_0072d2e4	BuilderVehicle	class	00748610	a vehicle that puts up buildings and changes the ground, point by point
+Class_0072d8d4	Weapon	class	00748c90	on a unit or building: ammunition, target, state, shots
+Class_0072dd94	UnitCommand	class	007491cc	a type, its parameters and a target, given to units
+Class_0072f9b0	GroundMark	class	0074b0e8	a mark left on the ground, for a time
+Class_007309d0	IdArray	class	0074c284	MFC's CArray of GUIDs: files' ids
+Class_00730a1c	Player	class	0074c2d0	a player for the whole game: number, colour, race, name, and its part in each level
+Class_00730a48	ResearchQueue	class	0074c2fc	the items a player researches next
+Class_00730aec	MapObject	class	0074c3a0	the base of all that stands on the map: position, parameter entry, mesh, what it's on
+Class_00730f78	ParameterGroup	class	0074c8a8	entries of one kind
+Class_00730f90	GameInterface	class	0074c8c0	what's selected, the groups, the dialog shown, the panels, the console's text: DAT_00767a68's
+Class_00731624	Mine	class	0074d000	what a mine layer lays on the ground
+Class_00732114	Shot	class	0074dc00	in flight: where it's shot at, the object there, its kind
+Class_00732688	Vehicle	class	0074e1e0	a scripted unit with a route, a destination and weapons
+Class_00732c54	RegionArray	class	0074e838	an array of map regions: a vehicle's route
+Class_00732cc0	ProductionRecord	class	0074e8a0	what a building can make: a parameter entry's id, its equipment, shield, script and name
+Class_00733060	Scenery	class	0074ec48	what stands on the map without being a unit
+Class_00733594	UnitList	class	0074f1e8	a unit with a list of others that it leads: the natives GetListSize, GetListUnit, IsInList
+Class_00733b90	PlayerPart	class	0074f870	what a player has in one level: its money, buildings, vehicles, orders waiting
+Class_00733c50	VehicleArray	class	0074f930	an ObjectArray of vehicles
+Class_00733c60	UnitListArray	class	0074f940	an array of the units with lists
+Class_00733c70	CellArray	class	0074f950	an ObjectArray: the grid has one for each cell
+Class_00733ce4	SelectionPage	class	0074f9c8	the panel's page of what's selected
+Class_00733da8	ItemPage	class	0074fae0	a panel's page of items with meshes, names and tips; the pages of buildings, vehicles and records build on it
+Class_00734658	ConstructionDialog	class	00750558	the dialog that designs vehicles and orders them made
+Class_00734a04	ResearchTree	class	007509f8	the window of the research tree
+Class_00734e68	StatisticsPage	class	00750fb0	a page of the statistics
+Class_00735110	ProductionRecordArray	class	0075132c	an array of those
+Class_00735134	PlayerResearch	class	00751350	a player's research and its production records
+Class_00735bb0	ResearchItem	class	00751edc	what AddResearch looks up by name
+Class_00735bc4	MineLayer	class	00751ef0	a vehicle that lays its ammunition on the ground
+Class_0073619c	ScriptedUnit	class	00752558	a unit that runs a script (+0xf4) with states and an action asked for: the vehicles' base
+Class_007377f4	SupplyVehicle	class	00753dc8	brings ammunition from the building it loads at to units
+Class_00738318	ParameterEntry	class	00755568	a name, words and values, as a .par has them
+Class_0073a940	Level	class	00757f38	made for each .lnd and .mis loaded: edges, header, mission, weather
+Class_0073a9c8	MapRegion	class	00757fc0	tiles of one kind of ground that a vehicle can go between, in one sector
+Class_0073a9f0	WeatherEffect	class	00757fe8	one of them, with who made it
+Class_0073a9fc	Weather	class	00757ff4	a level's effects of rain, snow and wind
+Class_0073ab3c	PartAi	class	00758134	what plays a player's part in a level when the computer does: AIEnableFeatures' bits
+Class_0073ac24	Mission	class	0075821c	holds its level, briefings and goals; the level's +0x20
+Class_0073acf0	EffectTree	class	007582f0	a mesh that's an effect, or several, its children
+Class_0073ae70	Texture	class	00758464	a .tex's images and flags, counted, kept by name
+Class_0073ae94	Mesh	class	00758488	the meshes' base: header, slots, footprint; counted
+Class_0073af5c	GeometryMesh	class	0075854c	a mesh of nodes with vertices
+Class_0073af84	MeshNode	class	00758574	a node of a geometry mesh
+Class_0073b1bc	Dialog	class	007587d8	a window with children by id, made from a dialog's resource, with a procedure
+Class_0073b264	Button	class	007588b0	a control that's pressed, stays on, or is one of a group
+Class_0073b310	TextControl	class	00758a60	a control that shows a text
+Class_0073b474	ImageControl	class	00758cf8	a control that shows an image
+Class_0073b520	TabControl	class	00758dd0	pages of which one is shown, with a label each
+Class_0073b5e8	ProgressBar	class	00758ec8	a control with a range and a value, drawn as far as it is
+Class_0073b744	ComboBox	class	00759080	a control with a list that drops down
+Class_0073b8b0	ListControl	class	00759be8	a control of lines of which some are selected, with bars to scroll
+Class_0073b97c	EditControl	class	00759248	a control with a text to edit: caret, password, read only
+Class_0073badc	Control	class	00759330	a window of a dialog's with a text and an id: the buttons', lists' and texts' base
+Class_0073bd58	MeshButton	class	00758b48	a button with a mesh drawn in it
+Class_0073c668	ControlTip	class	0075a050	the text shown by the mouse once it stays on a control
+Class_0073c824	Camera	class	0075a25c	by the index of its record in the cameras' table
+Class_0073c828	View	class	0075a260	what's drawn of a level in one place of the screen: cameras, the current one's index
+Class_0073c898	Look	class	0075a2b8	what a window is drawn as in each of its states, with the borders' sizes
+Class_0073c8d0	Window	class	0075a2f8	the root of what's drawn on the screen and told of mouse and keys: place, look, images
+Class_0073c9f8	MenuItem	class	0075a420	one item of a menu
+Class_0073ca8c	MenuWindow	class	0075a4e0	a menu: its items
+Class_0073ceec	LoadedScript	class	0075a984	a script's image, linked, and as it was read
+Class_0073cf38	ScriptType	class	0075a9d0	what a script's values can be and what it can call on one
+Class_0073cfb0	ObjectStream	class	0075aa68	a stream over another that knows the objects it has read or written, by number
+Class_0073d078	Stream	class	0075ab30	read and write through a buffer of 0x200 bytes, zlib's with a level
+Class_0073d08c	FileStream	class	0075ab44	a stream over a file's handle
+Class_0073d0b4	IndexedFile	class	0075ab6c	a file read from wherever the index has its name
+Class_0073d150	CountedObject	class	0075ac08	the base with the references at +8; the last give_up calls the deleting destructor
+Class_0073d168	Counted	class	0075ac20	a root with the references at +4 and one slot, the deleting destructor
+Class_0073d17c	ByteTextArray	class	0075ac34	MFC's CArray of ByteTexts
+LSClass_00751158	WideTextArray	class	00751158	MFC's CArray of WideTexts
+Type_004127b0	Position	class	004126d0	x, y and z, a word each: a map object's at +0x24
+Type_004589d0	CommandType	class	0045ad00	what the game knows of a command's type, by number
+Type_0046b560	OrderedVehicle	class	0046cc60	a vehicle a player has ordered from the orbit, with the command that did
+Type_0046e880	ResearchQueueEntry	class	00470090	one of them
+Type_0047ae00	MenuCommand	class	0043be20	a command as the menus show it
+Type_004a5120	ObjectDistance	class	004a6180	an object held, and how far it is
+Type_004b9770	VehicleDesign	class	004ba510	a model, what's in its places, a shield, a name
+Type_004c93a0	PartStatistics	class	004c9a90	what a player's part has made and lost: money by reason, counts
+Type_004c99a0	PendingOrder	class	004ca420	an order given to a player's part, waiting for its tick
+Type_00550230	ParameterValue	class	00553620	a word or a string of a parameter entry
+Type_005f0a20	Colour	class	005fbb10	red, green, blue and alpha, four floats
+Type_005f12e0	ScreenPoint	class	005fc3b0	x and y in pixels and the depth
+Type_00608380	Matrix	class	00613120	a rotation of 4 by 4 floats, its rows the axes' images
+Type_00617880	LightColour	class	006221b0	red, green and blue, three floats
+Type_0061a5b0	TextureImage	class	00624fb0	one image of a texture as the renderer gets it
+Type_00644e90	GameSetup	class	006556c0	the setup of a game of several machines: who's in which place, the files under way
+Type_0065de70	GameFont	class	0066f400	characters' places in the fonts' textures
+Type_006ce670	RunningScript	class	006e4c20	a running copy of a loaded script: its variables
+Type_006f0090	ConsoleEntry	class	00707ab0	a command or a variable of the console's, by name
+Type_006f67d0	IndexRecord	class	0070e270	what the index holds for a name: where its data is, its id, the directory entry's fields
+Type_006fe590	ByteText	class	00715ff0	the same of bytes: files, keys, scripts
+Channel::FUN_00673950	destruct	function	00688910	the destructor
+Class_0068fbf0::FUN_0069fec0	deleting_destructor	function	006b72d0	the deleting destructor: its flag 1 gives the memory back
+Class_006a0cc0::FUN_006a04e0	deleting_destructor	function	006b7930	the deleting destructor: its flag 1 gives the memory back
+Class_0072b384::FUN_00404790	deleting_destructor	function	00404900	the deleting destructor: its flag 1 gives the memory back
+Class_0072b384::FUN_004d21f0	destruct	function	004768d0	the destructor
+Class_0072b690::FUN_00520900	deleting_destructor	function	007181f0	the deleting destructor: its flag 1 gives the memory back
+Class_0072b6a0::FUN_00431550	construct	function	00431b80	the constructor: stores the vtable or clears the fields
+Class_0072b6a0::FUN_00438a10	deleting_destructor	function	00408960	the deleting destructor: its flag 1 gives the memory back
+Class_0072b6a0::FUN_00438a50	destruct	function	0043b2b0	the destructor
+Class_0072b6ec::FUN_004162b0	deleting_destructor	function	00416770	the deleting destructor: its flag 1 gives the memory back
+Class_0072b6fc::FUN_0040bb80	construct	function	0040be50	the constructor: stores the vtable or clears the fields
+Class_0072b6fc::FUN_0040beb0	destruct	function	0040c1f0	the destructor
+Class_0072b6fc::FUN_0040df00	set_leader	function	0040e0c0	put in a unit's list, or with 0 taken out
+Class_0072b6fc::FUN_00414dc0	is_in_level	function	00415270	whether a point is in its level
+Class_0072b6fc::FUN_004157b0	set_changed	function	00415d00	flags' bit 8: it's to be shown again
+Class_0072b6fc::FUN_005463a0_s346	give_command	function	00478fe0	slot 346: what the Command* natives call
+Class_0072bca8::FUN_00416220	deleting_destructor	function	0040c160	the deleting destructor: its flag 1 gives the memory back
+Class_0072bcd4::FUN_00416340	deleting_destructor	function	004135b0	the deleting destructor: its flag 1 gives the memory back
+Class_0072bcd4::FUN_00438f80	destruct	function	0043ba00	the destructor
+Class_0072bcd4::FUN_0046c640	construct	function	00423020	the constructor: stores the vtable or clears the fields
+Class_0072bcf8::FUN_004163d0	construct	function	00416800	the constructor: stores the vtable or clears the fields
+Class_0072c21c::FUN_00416b80	construct	function	00417000	the constructor: stores the vtable or clears the fields
+Class_0072c744::FUN_004157b0	set_changed	function	00415d00	flags' bit 8: it's to be shown again
+Class_0072c744::FUN_004172e0	construct	function	004176d0	the constructor: stores the vtable or clears the fields
+Class_0072c744::FUN_004177f0	destruct	function	00417ab0	the destructor
+Class_0072ccf0::FUN_00417730	deleting_destructor	function	0043bc00	the deleting destructor: its flag 1 gives the memory back
+Class_0072ccf0::FUN_00438ec0	destruct	function	0043b960	the destructor
+Class_0072cd00::FUN_00417680	deleting_destructor	function	00417a20	the deleting destructor: its flag 1 gives the memory back
+Class_0072cd00::FUN_00438df0	destruct	function	0043b620	the destructor
+Class_0072cd10::FUN_00417640	deleting_destructor	function	0043bcb0	the deleting destructor: its flag 1 gives the memory back
+Class_0072cd10::FUN_0053ff70	construct	function	005409b0	the constructor: stores the vtable or clears the fields
+Class_0072cd10::FUN_00544610	destruct	function	00544d90	the destructor
+Class_0072cd50::FUN_004388f0	construct	function	0043acf0	the constructor: stores the vtable or clears the fields
+Class_0072cd50::FUN_00438930	deleting_destructor	function	0043bcf0	the deleting destructor: its flag 1 gives the memory back
+Class_0072cd60::FUN_00438910	construct	function	0043ad10	the constructor: stores the vtable or clears the fields
+Class_0072cd60::FUN_00439280	deleting_destructor	function	0043ad30	the deleting destructor: its flag 1 gives the memory back
+Class_0072cd70::FUN_004389e0	construct	function	0043ae30	the constructor: stores the vtable or clears the fields
+Class_0072cd70::FUN_00438a50	destruct	function	0043b2b0	the destructor
+Class_0072cdc4::FUN_00439470	construct	function	0043bf10	the constructor: stores the vtable or clears the fields
+Class_0072d2e4::FUN_0043a0d0	construct	function	0043ca80	the constructor: stores the vtable or clears the fields
+Class_0072d8b0::FUN_0044c720	deleting_destructor	function	0043cce0	the deleting destructor: its flag 1 gives the memory back
+Class_0072d8d4::FUN_0044c760	construct	function	0044e480	the constructor: stores the vtable or clears the fields
+Class_0072dd6c::FUN_00455980	construct	function	00457360	the constructor: stores the vtable or clears the fields
+Class_0072dd6c::FUN_004559d0	deleting_destructor	function	00457380	the deleting destructor: its flag 1 gives the memory back
+Class_0072dd94::FUN_00455b50	construct	function	00457550	the constructor: stores the vtable or clears the fields
+Class_0072dd94::FUN_0054f920	destruct	function	0054f7b0	the destructor
+Class_0072ddb0::FUN_00455fc0	destruct	function	00457950	the destructor
+Class_0072ddb0::FUN_00456000	deleting_destructor	function	00457990	the deleting destructor: its flag 1 gives the memory back
+Class_0072de08::FUN_00459380	construct	function	0045b620	the constructor: stores the vtable or clears the fields
+Class_0072e3d8::FUN_0045bef0	construct	function	0045de70	the constructor: stores the vtable or clears the fields
+Class_0072eaac::FUN_0045c1e0	construct	function	0045e040	the constructor: stores the vtable or clears the fields
+Class_0072eaac::FUN_0054f920	destruct	function	0054f7b0	the destructor
+Class_0072eabc::FUN_0045c2d0	construct	function	0045e160	the constructor: stores the vtable or clears the fields
+Class_0072eabc::FUN_0045c320	destruct	function	0045e1b0	the destructor
+Class_0072efe0::FUN_0045c450	construct	function	0045e2c0	the constructor: stores the vtable or clears the fields
+Class_0072efe0::FUN_0045c4b0	destruct	function	0045e320	the destructor
+Class_0072f50c::FUN_0045dac0	construct	function	0045fa00	the constructor: stores the vtable or clears the fields
+Class_0072f50c::FUN_0045dba0	destruct	function	0045fae0	the destructor
+Class_0072f9b0::FUN_0045eaf0	construct	function	00460940	the constructor: stores the vtable or clears the fields
+Class_0072f9b0::FUN_0045eb40	destruct	function	00460990	the destructor
+Class_0072fed8::FUN_0045f5a0	construct	function	00461290	the constructor: stores the vtable or clears the fields
+Class_00730970::FUN_00524aa0	deleting_destructor	function	00464a70	the deleting destructor: its flag 1 gives the memory back
+Class_00730980::FUN_00524aa0	deleting_destructor	function	00464a70	the deleting destructor: its flag 1 gives the memory back
+Class_007309c0::FUN_0046b230	deleting_destructor	function	-	the deleting destructor: its flag 1 gives the memory back
+Class_007309d0::FUN_00466aa0	deleting_destructor	function	0046c890	the deleting destructor: its flag 1 gives the memory back
+Class_007309d0::FUN_00496260	destruct	function	004978a0	the destructor
+Class_007309d0::FUN_006431b0	construct	function	00653680	the constructor: stores the vtable or clears the fields
+Class_00730a00::FUN_00466b70	deleting_destructor	function	-	the deleting destructor: its flag 1 gives the memory back
+Class_00730a1c::FUN_0046b990	construct	function	0046d190	the constructor: stores the vtable or clears the fields
+Class_00730a1c::FUN_0046bc90	deleting_destructor	function	0046d500	the deleting destructor: its flag 1 gives the memory back
+Class_00730a1c::FUN_0046bdb0	destruct	function	0046d570	the destructor
+Class_00730a1c::FUN_0046ded0	part_in	function	0046f700	its part in a level, by the level's index
+Class_00730a1c::FUN_0046dee0	get_research	function	00637b40	its research and production
+Class_00730a48::FUN_0046bd70	deleting_destructor	function	004769d0	the deleting destructor: its flag 1 gives the memory back
+Class_00730a48::FUN_00474a60	destruct	function	004768a0	the destructor
+Class_00730a58::FUN_0046bcc0	deleting_destructor	function	0046d530	the deleting destructor: its flag 1 gives the memory back
+Class_00730a58::FUN_00474320	destruct	function	00476380	the destructor
+Class_00730a68::FUN_0046bd00	deleting_destructor	function	00476970	the deleting destructor: its flag 1 gives the memory back
+Class_00730a68::FUN_004747b0	destruct	function	00476600	the destructor
+Class_00730aa8::FUN_00474bd0	deleting_destructor	function	00476290	the deleting destructor: its flag 1 gives the memory back
+Class_00730aa8::LS_004761e0	construct	function	004761e0	the constructor: stores the vtable or clears the fields
+Class_00730ab8::FUN_004740c0	deleting_destructor	function	00476200	the deleting destructor: its flag 1 gives the memory back
+Class_00730aec::FUN_004767c0	construct	function	00478200	the constructor: stores the vtable or clears the fields
+Class_00730aec::FUN_004768b0	destruct	function	004782e0	the destructor
+Class_00730aec::FUN_004775a0	vehicle	function	00478ef0	the vehicle it is or is part of
+Class_00730aec::FUN_00477690	player_part	function	00478ff0	its player's part in the level, by its parent's if it has one
+Class_00730aec::FUN_004776b0	set_player_part	function	00479010	slot: its player's part set
+Class_00730aec::FUN_00477830	set_flags	function	004790e0	bits of the timed flags set, without a time
+Class_00730aec::FUN_00477880	clear_flags	function	00479130	bits of the timed flags cleared
+Class_00730aec::FUN_004778a0	set_timed_flags	function	00479150	bits set, and the tick kept
+Class_00730aec::FUN_00537540	get_heading	function	00538080	what the native GetHeading asks: where the heading is
+Class_00730aec::FUN_005463a0	child	function	00478fe0	one of what it holds, by its place, or 0
+Class_00730f78::FUN_0047ae80	construct	function	0047c200	the constructor: stores the vtable or clears the fields
+Class_00730f78::FUN_0047aee0	destruct	function	0047c260	the destructor
+Class_00730f90::FUN_0047b4b0	construct	function	0047c810	the constructor: stores the vtable or clears the fields
+Class_00730f90::FUN_0047bbd0	destruct	function	0047ce70	the destructor
+Class_00730f90::FUN_0047e0a0	get_part	function	0047ef60	the player's part it shows
+Class_00730f90::FUN_0047edc0	selected_here	function	0047fbc0	what's selected in the level shown
+Class_00730f90::FUN_00491770	give_command	function	00493430	one given to what's selected, or sent to the other machines
+Class_00731014::FUN_00496ea0	deleting_destructor	function	004985b0	the deleting destructor: its flag 1 gives the memory back
+Class_00731024::FUN_00495e50	construct	function	00497670	the constructor: stores the vtable or clears the fields
+Class_00731024::FUN_00495fe0	destruct	function	00497790	the destructor
+Class_00731024::FUN_00496c60	deleting_destructor	function	0043ba80	the deleting destructor: its flag 1 gives the memory back
+Class_00731034::FUN_0047bb00	deleting_destructor	function	004984f0	the deleting destructor: its flag 1 gives the memory back
+Class_00731034::FUN_00496b70	destruct	function	00498110	the destructor
+Class_00731044::FUN_0047ba50	deleting_destructor	function	0047cd80	the deleting destructor: its flag 1 gives the memory back
+Class_00731044::FUN_004967b0	destruct	function	00497d90	the destructor
+Class_00731054::FUN_00496d20	deleting_destructor	function	00498440	the deleting destructor: its flag 1 gives the memory back
+Class_00731074::FUN_00496dd0	deleting_destructor	function	-	the deleting destructor: its flag 1 gives the memory back
+Class_00731084::FUN_00495fa0	deleting_destructor	function	00497630	the deleting destructor: its flag 1 gives the memory back
+Class_00731084::FUN_00524c00	destruct	function	00526630	the destructor
+Class_00731138::FUN_00490700	construct	function	00492470	the constructor: stores the vtable or clears the fields
+Class_00731138::FUN_00490720	deleting_destructor	function	00498400	the deleting destructor: its flag 1 gives the memory back
+Class_00731138::FUN_00496470	destruct	function	00497a70	the destructor
+Class_00731148::FUN_00496f10	deleting_destructor	function	00498620	the deleting destructor: its flag 1 gives the memory back
+Class_00731178::FUN_00495f70	construct	function	00497760	the constructor: stores the vtable or clears the fields
+Class_00731178::FUN_00495fa0	deleting_destructor	function	00497630	the deleting destructor: its flag 1 gives the memory back
+Class_0073118c::FUN_00497880	construct	function	00498ed0	the constructor: stores the vtable or clears the fields
+Class_00731624::FUN_00497ec0	construct	function	004994b0	the constructor: stores the vtable or clears the fields
+Class_00731b44::FUN_00498c60	construct	function	0049a130	the constructor: stores the vtable or clears the fields
+Class_00732114::FUN_0049ba30	construct	function	0049ce10	the constructor: stores the vtable or clears the fields
+Class_00732640::FUN_004a5290	deleting_destructor	function	004a6360	the deleting destructor: its flag 1 gives the memory back
+Class_00732674::FUN_004a5340	construct	function	-	the constructor: stores the vtable or clears the fields
+Class_00732674::FUN_004a5360	deleting_destructor	function	-	the deleting destructor: its flag 1 gives the memory back
+Class_00732688::FUN_004a59b0	construct	function	004a6980	the constructor: stores the vtable or clears the fields
+Class_00732688::FUN_004a5b60	destruct	function	004a6b20	the destructor
+Class_00732688::FUN_004b2800	set_destination	function	004b2f30	where it's to go, and as what
+Class_00732688::FUN_004b5770	weapon	function	004b62a0	one of its weapons, by number
+Class_00732c54::FUN_004b7c50	deleting_destructor	function	004b8c40	the deleting destructor: its flag 1 gives the memory back
+Class_00732ca4::FUN_004b85d0	construct	function	004b9570	the constructor: stores the vtable or clears the fields
+Class_00732ca4::FUN_004b8620	destruct	function	004b95c0	the destructor
+Class_00732cc0::FUN_004b9140	construct	function	004b9f30	the constructor: stores the vtable or clears the fields
+Class_00732cc0::FUN_004b91c0	deleting_destructor	function	004b9fb0	the deleting destructor: its flag 1 gives the memory back
+Class_00732cd4::FUN_004b9930	construct	function	004ba6e0	the constructor: stores the vtable or clears the fields
+Class_00732cd4::FUN_004b99d0	deleting_destructor	function	004ba780	the deleting destructor: its flag 1 gives the memory back
+Class_00732cd4::FUN_004ba660	find_entry	function	004bb340	an entry's id by its name, or -1
+Class_00732ce4::FUN_004bb000	deleting_destructor	function	004bbcd0	the deleting destructor: its flag 1 gives the memory back
+Class_00732cf4::FUN_004b9b90	deleting_destructor	function	004bbc70	the deleting destructor: its flag 1 gives the memory back
+Class_00732d04::FUN_004b9b20	deleting_destructor	function	004ba8c0	the deleting destructor: its flag 1 gives the memory back
+Class_00732d38::FUN_004bcd20	deleting_destructor	function	004bd9f0	the deleting destructor: its flag 1 gives the memory back
+Class_00732d48::FUN_004bcd60	deleting_destructor	function	004bda30	the deleting destructor: its flag 1 gives the memory back
+Class_00732d58::FUN_004bcf60	deleting_destructor	function	004bdc30	the deleting destructor: its flag 1 gives the memory back
+Class_00732d58::FUN_004bd4d0	destruct	function	004be180	the destructor
+Class_00733060::FUN_004bdae0	construct	function	004be600	the constructor: stores the vtable or clears the fields
+Class_00733060::FUN_004bdb30	destruct	function	004be650	the destructor
+Class_00733594::FUN_004c12d0	construct	function	004c1c10	the constructor: stores the vtable or clears the fields
+Class_00733594::FUN_004c1390	destruct	function	004c1cd0	the destructor
+Class_00733b48::FUN_004c7160	deleting_destructor	function	004c79e0	the deleting destructor: its flag 1 gives the memory back
+Class_00733b90::FUN_004c73b0	construct	function	004c7c30	the constructor: stores the vtable or clears the fields
+Class_00733b90::FUN_004c7500	deleting_destructor	function	004c7dd0	the deleting destructor: its flag 1 gives the memory back
+Class_00733b90::FUN_004c7660	destruct	function	004c7f20	the destructor
+Class_00733b90::FUN_004c82b0	get_level	function	004c8bc0	its level
+Class_00733b90::FUN_004c82c0	get_level_index	function	004c8bd0	its level's index
+Class_00733b90::FUN_004c8ff0	get_ai	function	004c96f0	the computer player's side of it
+Class_00733b90::FUN_004c9110	pay	function	004c9810	money out, summed by reason
+Class_00733b90::FUN_004cb420	say	function	004cbcc0	a message by its number, said and shown
+Class_00733b90::FUN_004cb510	say_at	function	004cbdf0	the same, with a position kept
+Class_00733b90::FUN_004cb610	buildings_slot	function	004cbfe0	where the pointer to its buildings is
+Class_00733bb4::FUN_004c7570	deleting_destructor	function	004c7e40	the deleting destructor: its flag 1 gives the memory back
+Class_00733bb4::FUN_004d2630	destruct	function	004d3380	the destructor
+Class_00733bc4::FUN_004c7530	deleting_destructor	function	004c7e00	the deleting destructor: its flag 1 gives the memory back
+Class_00733bc4::FUN_004d2280	destruct	function	004d3000	the destructor
+Class_00733be4::FUN_004d2870	deleting_destructor	function	-	the deleting destructor: its flag 1 gives the memory back
+Class_00733c50::FUN_004d2710	deleting_destructor	function	004d2cf0	the deleting destructor: its flag 1 gives the memory back
+Class_00733c50::FUN_0058f350	destruct	function	00592600	the destructor
+Class_00733c60::FUN_004d2140	construct	function	004d2cd0	the constructor: stores the vtable or clears the fields
+Class_00733c60::FUN_004d2160	deleting_destructor	function	004d3450	the deleting destructor: its flag 1 gives the memory back
+Class_00733c60::FUN_0058f3e0	destruct	function	00592680	the destructor
+Class_00733c70::FUN_004d0e60	deleting_destructor	function	004d1660	the deleting destructor: its flag 1 gives the memory back
+Class_00733ce4::FUN_004d3360	construct	function	004d3ea0	the constructor: stores the vtable or clears the fields
+Class_00733ce4::FUN_004d3580	destruct	function	004d40c0	the destructor
+Class_00733d80::FUN_00525510	deleting_destructor	function	00526f50	the deleting destructor: its flag 1 gives the memory back
+Class_00733d90::FUN_00524c80	destruct	function	005266b0	the destructor
+Class_00733d90::FUN_00525550	deleting_destructor	function	00526f90	the deleting destructor: its flag 1 gives the memory back
+Class_00733da8::FUN_004e4fe0	construct	function	004e47e0	the constructor: stores the vtable or clears the fields
+Class_00733da8::FUN_004e52a0	destruct	function	004e4aa0	the destructor
+Class_00733eb0::FUN_00524cf0	destruct	function	00526710	the destructor
+Class_00733eb0::FUN_005255d0	deleting_destructor	function	00527050	the deleting destructor: its flag 1 gives the memory back
+Class_00733ec0::FUN_00524c30	destruct	function	00526660	the destructor
+Class_00733ec0::FUN_005254a0	deleting_destructor	function	00526ee0	the deleting destructor: its flag 1 gives the memory back
+Class_00733ed4::FUN_004eddf0	construct	function	004ed5d0	the constructor: stores the vtable or clears the fields
+Class_00733fdc::FUN_004ee950	construct	function	004ee190	the constructor: stores the vtable or clears the fields
+Class_007340e4::FUN_004efc00	construct	function	004ef3a0	the constructor: stores the vtable or clears the fields
+Class_007341ec::FUN_004f0680	construct	function	004efd20	the constructor: stores the vtable or clears the fields
+Class_007342f8::FUN_004f2400	construct	function	004f2380	the constructor: stores the vtable or clears the fields
+Class_00734390::FUN_00525610	deleting_destructor	function	00527090	the deleting destructor: its flag 1 gives the memory back
+Class_007343b0::FUN_004f26f0	construct	function	004f2650	the constructor: stores the vtable or clears the fields
+Class_00734658::FUN_004f79b0	construct	function	004f76a0	the constructor: stores the vtable or clears the fields
+Class_00734658::FUN_004f7e60	destruct	function	004f7b50	the destructor
+Class_00734818::FUN_0050b520	construct	function	0050bcf0	the constructor: stores the vtable or clears the fields
+Class_007348b4::FUN_0050c970	construct	function	0050d950	the constructor: stores the vtable or clears the fields
+Class_0073494c::FUN_005256e0	deleting_destructor	function	00527150	the deleting destructor: its flag 1 gives the memory back
+Class_00734964::FUN_0050ec40	deleting_destructor	function	0050fa30	the deleting destructor: its flag 1 gives the memory back
+Class_00734968::FUN_00525750	deleting_destructor	function	005271b0	the deleting destructor: its flag 1 gives the memory back
+Class_00734a04::FUN_00511500	construct	function	005122d0	the constructor: stores the vtable or clears the fields
+Class_00734a04::FUN_00511690	destruct	function	00512470	the destructor
+Class_00734a9c::FUN_00525790	deleting_destructor	function	005271f0	the deleting destructor: its flag 1 gives the memory back
+Class_00734aac::FUN_00525920	deleting_destructor	function	00527370	the deleting destructor: its flag 1 gives the memory back
+Class_00734abc::FUN_00516d10	construct	function	005182a0	the constructor: stores the vtable or clears the fields
+Class_00734b54::FUN_00517220	construct	function	005187c0	the constructor: stores the vtable or clears the fields
+Class_00734bec::FUN_00518da0	construct	function	0051a140	the constructor: stores the vtable or clears the fields
+Class_00734c84::FUN_00519270	construct	function	0051a570	the constructor: stores the vtable or clears the fields
+Class_00734e4c::FUN_00524b50	construct	function	005265c0	the constructor: stores the vtable or clears the fields
+Class_00734e68::FUN_0051b1e0	construct	function	0051c780	the constructor: stores the vtable or clears the fields
+Class_00734f00::FUN_00525810	deleting_destructor	function	00527270	the deleting destructor: its flag 1 gives the memory back
+Class_00734f14::FUN_00520750	construct	function	00521e20	the constructor: stores the vtable or clears the fields
+Class_00734fac::FUN_00520900	deleting_destructor	function	007181f0	the deleting destructor: its flag 1 gives the memory back
+Class_00734fbc::FUN_005234d0	construct	function	00524c60	the constructor: stores the vtable or clears the fields
+Class_00735054::FUN_00524050	construct	function	00525790	the constructor: stores the vtable or clears the fields
+Class_00735100::FUN_005269f0	construct	function	00528370	the constructor: stores the vtable or clears the fields
+Class_00735100::FUN_00526a20	deleting_destructor	function	005283a0	the deleting destructor: its flag 1 gives the memory back
+Class_00735100::FUN_00526aa0	destruct	function	00528470	the destructor
+Class_00735110::FUN_00528150	deleting_destructor	function	00528410	the deleting destructor: its flag 1 gives the memory back
+Class_00735134::FUN_005281c0	construct	function	00529a20	the constructor: stores the vtable or clears the fields
+Class_00735134::FUN_005283f0	deleting_destructor	function	00529c50	the deleting destructor: its flag 1 gives the memory back
+Class_00735134::FUN_00528420	destruct	function	00529c80	the destructor
+Class_00735148::FUN_0052e2e0	construct	function	0052ee10	the constructor: stores the vtable or clears the fields
+Class_007355e0::FUN_0052e880	construct	function	0052f3d0	the constructor: stores the vtable or clears the fields
+Class_00735bb0::FUN_00531820	construct	function	005325f0	the constructor: stores the vtable or clears the fields
+Class_00735bb0::FUN_00531840	deleting_destructor	function	00532610	the deleting destructor: its flag 1 gives the memory back
+Class_00735bb0::FUN_005318b0	destruct	function	00532680	the destructor
+Class_00735bc4::FUN_00531f70	construct	function	00532c80	the constructor: stores the vtable or clears the fields
+Class_0073619c::FUN_00535190	construct	function	00535d00	the constructor: stores the vtable or clears the fields
+Class_0073619c::FUN_00535220	destruct	function	00535db0	the destructor
+Class_0073619c::FUN_00535bb0	set_action_state	function	00536660	the state set, and the action asked for taken up
+Class_00736760::FUN_00537720	deleting_destructor	function	00538340	the deleting destructor: its flag 1 gives the memory back
+Class_00736760::LS_00538400	destruct	function	00538400	the destructor
+Class_00736764::FUN_00537d20	construct	function	00538980	the constructor: stores the vtable or clears the fields
+Class_00736764::FUN_00537d50	deleting_destructor	function	005389b0	the deleting destructor: its flag 1 gives the memory back
+Class_00736768::FUN_00537df0	deleting_destructor	function	00538a40	the deleting destructor: its flag 1 gives the memory back
+Class_00736768::FUN_005449b0	destruct	function	00545110	the destructor
+Class_0073678c::FUN_005383f0	deleting_destructor	function	00539050	the deleting destructor: its flag 1 gives the memory back
+Class_0073679c::FUN_00544ee0	deleting_destructor	function	00539010	the deleting destructor: its flag 1 gives the memory back
+Class_007367d0::FUN_00544f50	construct	function	005455e0	the constructor: stores the vtable or clears the fields
+Class_00736cf8::FUN_00546280	construct	function	005467d0	the constructor: stores the vtable or clears the fields
+Class_007372b8::FUN_00546520	construct	function	00546a20	the constructor: stores the vtable or clears the fields
+Class_007372b8::FUN_005465c0	destruct	function	00546ac0	the destructor
+Class_007377e4::FUN_00438a80	destruct	function	0043b2e0	the destructor
+Class_007377e4::FUN_0054c490	deleting_destructor	function	0054c530	the deleting destructor: its flag 1 gives the memory back
+Class_007377f4::FUN_0054c4f0	construct	function	0054c590	the constructor: stores the vtable or clears the fields
+Class_00737dc0::FUN_0054c690	deleting_destructor	function	0054f5e0	the deleting destructor: its flag 1 gives the memory back
+Class_00737de4::FUN_0054f880	construct	function	0054f710	the constructor: stores the vtable or clears the fields
+Class_00737de4::FUN_0054f920	destruct	function	0054f7b0	the destructor
+Class_00737de4::FUN_006ef080	deleting_destructor	function	0045e060	the deleting destructor: its flag 1 gives the memory back
+Class_00737df8::FUN_0054faf0	construct	function	0054f970	the constructor: stores the vtable or clears the fields
+Class_00737df8::FUN_0054fb40	destruct	function	0054f9c0	the destructor
+Class_00738318::FUN_0047afe0	deleting_destructor	function	0047c350	the deleting destructor: its flag 1 gives the memory back
+Class_00738318::FUN_00550180	construct	function	00553570	the constructor: stores the vtable or clears the fields
+Class_00738318::FUN_005501a0	destruct	function	00553590	the destructor
+Class_0073832c::FUN_005507a0	construct	function	00553b00	the constructor: stores the vtable or clears the fields
+Class_007387c8::FUN_00553f00	construct	function	005570a0	the constructor: stores the vtable or clears the fields
+Class_007387c8::FUN_00553f80	destruct	function	00557120	the destructor
+Class_00738d7c::FUN_005546e0	construct	function	00557860	the constructor: stores the vtable or clears the fields
+Class_0073933c::FUN_00556310	construct	function	00559df0	the constructor: stores the vtable or clears the fields
+Class_007398f0::FUN_00556e70	construct	function	0055a900	the constructor: stores the vtable or clears the fields
+Class_00739eac::FUN_0055ae10	deleting_destructor	function	-	the deleting destructor: its flag 1 gives the memory back
+Class_00739ec0::FUN_0055ae50	construct	function	0055de20	the constructor: stores the vtable or clears the fields
+Class_0073a350::FUN_0055b000	construct	function	0055dfd0	the constructor: stores the vtable or clears the fields
+Class_0073a910::FUN_0056d150	deleting_destructor	function	0056f3c0	the deleting destructor: its flag 1 gives the memory back
+Class_0073a920::FUN_0056d330	deleting_destructor	function	0056f4e0	the deleting destructor: its flag 1 gives the memory back
+Class_0073a940::FUN_00561180	ground_changed	function	00563dd0	what's worked out from the ground of some tiles made again
+Class_0073a940::LS_0055ee30	deleting_destructor	function	0055ee30	the deleting destructor: its flag 1 gives the memory back
+Class_0073a958::FUN_0056d2a0	deleting_destructor	function	0056f450	the deleting destructor: its flag 1 gives the memory back
+Class_0073a968::FUN_0056d260	deleting_destructor	function	0055edf0	the deleting destructor: its flag 1 gives the memory back
+Class_0073a978::FUN_0056d1e0	deleting_destructor	function	0055ed70	the deleting destructor: its flag 1 gives the memory back
+Class_0073a9b8::FUN_00525510	deleting_destructor	function	00526f50	the deleting destructor: its flag 1 gives the memory back
+Class_0073a9f0::FUN_006ef080	deleting_destructor	function	0045e060	the deleting destructor: its flag 1 gives the memory back
+Class_0073a9fc::FUN_0056d820	construct	function	0056f8e0	the constructor: stores the vtable or clears the fields
+Class_0073a9fc::FUN_0056d950	destruct	function	0056fa10	the destructor
+Class_0073aa14::FUN_00570720	deleting_destructor	function	005726c0	the deleting destructor: its flag 1 gives the memory back
+Class_0073aa4c::FUN_00573360	deleting_destructor	function	-	the deleting destructor: its flag 1 gives the memory back
+Class_0073aa64::FUN_00573920	construct	function	005758e0	the constructor: stores the vtable or clears the fields
+Class_0073aa78::FUN_00578210	deleting_destructor	function	00575860	the deleting destructor: its flag 1 gives the memory back
+Class_0073aa88::FUN_005738e0	deleting_destructor	function	005758a0	the deleting destructor: its flag 1 gives the memory back
+Class_0073aa98::FUN_005738a0	deleting_destructor	function	00575820	the deleting destructor: its flag 1 gives the memory back
+Class_0073aaa8::FUN_00573860	deleting_destructor	function	005757e0	the deleting destructor: its flag 1 gives the memory back
+Class_0073aab8::FUN_00573820	deleting_destructor	function	0057a230	the deleting destructor: its flag 1 gives the memory back
+Class_0073aac8::FUN_005781d0	deleting_destructor	function	0057a1f0	the deleting destructor: its flag 1 gives the memory back
+Class_0073ab3c::FUN_00579570	construct	function	0057b280	the constructor: stores the vtable or clears the fields
+Class_0073ab3c::FUN_00579900	destruct	function	0057b610	the destructor
+Class_0073ab3c::FUN_0057d390	want_building	function	0057edc0	a building to be built added to its list, if the player may; whether it may
+Class_0073ab50::FUN_005791a0	deleting_destructor	function	00592ab0	the deleting destructor: its flag 1 gives the memory back
+Class_0073ab50::FUN_0058ed40	destruct	function	00592040	the destructor
+Class_0073ab60::FUN_005790e0	deleting_destructor	function	0057aeb0	the deleting destructor: its flag 1 gives the memory back
+Class_0073ab60::FUN_0058fa70	destruct	function	00592a10	the destructor
+Class_0073ab70::FUN_005790a0	deleting_destructor	function	00592cd0	the deleting destructor: its flag 1 gives the memory back
+Class_0073ab70::FUN_0058f770	destruct	function	005929e0	the destructor
+Class_0073ab80::FUN_00579010	deleting_destructor	function	00592bd0	the deleting destructor: its flag 1 gives the memory back
+Class_0073ab80::FUN_0058f6f0	destruct	function	00592960	the destructor
+Class_0073ab90::FUN_00578f50	deleting_destructor	function	0057ae00	the deleting destructor: its flag 1 gives the memory back
+Class_0073aba0::FUN_00578ec0	deleting_destructor	function	00592b40	the deleting destructor: its flag 1 gives the memory back
+Class_0073ac10::FUN_0058ff10	deleting_destructor	function	00592d10	the deleting destructor: its flag 1 gives the memory back
+Class_0073ac24::FUN_005901d0	deleting_destructor	function	00593030	the deleting destructor: its flag 1 gives the memory back
+Class_0073ac24::FUN_00590300	construct	function	005931d0	the constructor: stores the vtable or clears the fields
+Class_0073ac34::FUN_005b5ae0	deleting_destructor	function	00593150	the deleting destructor: its flag 1 gives the memory back
+Class_0073acdc::FUN_005c20c0	construct	function	005cd6b0	the constructor: stores the vtable or clears the fields
+Class_0073acf0::FUN_005c28c0	construct	function	005cde50	the constructor: stores the vtable or clears the fields
+Class_0073ad18::FUN_005ca0e0	deleting_destructor	function	005d5450	the deleting destructor: its flag 1 gives the memory back
+Class_0073adf8::FUN_005eb410	deleting_destructor	function	005f6890	the deleting destructor: its flag 1 gives the memory back
+Class_0073ae20::FUN_005ec6e0	deleting_destructor	function	005f7900	the deleting destructor: its flag 1 gives the memory back
+Class_0073ae40::FUN_005edd30	deleting_destructor	function	005f8e90	the deleting destructor: its flag 1 gives the memory back
+Class_0073ae50::FUN_005edb60	destruct	function	005f8d20	the destructor
+Class_0073ae50::FUN_005edbb0	deleting_destructor	function	005f8d70	the deleting destructor: its flag 1 gives the memory back
+Class_0073ae60::FUN_005edc20	deleting_destructor	function	005f8dd0	the deleting destructor: its flag 1 gives the memory back
+Class_0073ae70::FUN_005eca20	deleting_destructor	function	005f7c40	the deleting destructor: its flag 1 gives the memory back
+Class_0073ae70::FUN_005ed240	use	function	005f8430	one of its images taken for what's drawn next
+Class_0073ae70::FUN_005ed2c0	release_reference	function	005f84b0	a reference given up; how many are left
+Class_0073ae94::FUN_005ee8b0	construct	function	005f9a10	the constructor: stores the vtable or clears the fields
+Class_0073ae94::FUN_005ee9a0	deleting_destructor	function	005f9b00	the deleting destructor: its flag 1 gives the memory back
+Class_0073ae94::FUN_005ee9f0	destruct	function	005f9b50	the destructor
+Class_0073ae94::FUN_005efa20	release_reference	function	005fab10	a reference given up; how many are left
+Class_0073aec8::FUN_005fd000	deleting_destructor	function	00608030	the deleting destructor: its flag 1 gives the memory back
+Class_0073aed8::FUN_005fd0a0	deleting_destructor	function	006080c0	the deleting destructor: its flag 1 gives the memory back
+Class_0073af0c::FUN_005ffdf0	deleting_destructor	function	0060ad10	the deleting destructor: its flag 1 gives the memory back
+Class_0073af1c::FUN_005ffe30	deleting_destructor	function	0060ad50	the deleting destructor: its flag 1 gives the memory back
+Class_0073af2c::FUN_005ffe70	deleting_destructor	function	0060ad90	the deleting destructor: its flag 1 gives the memory back
+Class_0073af44::FUN_005ffef0	deleting_destructor	function	0060ae00	the deleting destructor: its flag 1 gives the memory back
+Class_0073af5c::FUN_00600980	construct	function	0060b8b0	the constructor: stores the vtable or clears the fields
+Class_0073af94::FUN_00608630	deleting_destructor	function	00613390	the deleting destructor: its flag 1 gives the memory back
+Class_0073afa4::FUN_00608320	destruct	function	006130c0	the destructor
+Class_0073afa4::FUN_006085b0	deleting_destructor	function	00613310	the deleting destructor: its flag 1 gives the memory back
+Class_0073afb4::FUN_00608350	destruct	function	006130f0	the destructor
+Class_0073afb4::FUN_006085f0	deleting_destructor	function	00613350	the deleting destructor: its flag 1 gives the memory back
+Class_0073afc4::FUN_006082f0	destruct	function	00613090	the destructor
+Class_0073afc4::FUN_00608570	deleting_destructor	function	0060ecf0	the deleting destructor: its flag 1 gives the memory back
+Class_0073afe8::FUN_006084e0	destruct	function	00613280	the destructor
+Class_0073afe8::FUN_00608670	deleting_destructor	function	006133d0	the deleting destructor: its flag 1 gives the memory back
+Class_0073b000::FUN_00608540	destruct	function	006132e0	the destructor
+Class_0073b000::FUN_006086f0	deleting_destructor	function	00613450	the deleting destructor: its flag 1 gives the memory back
+Class_0073b010::FUN_00608510	destruct	function	006132b0	the destructor
+Class_0073b010::FUN_006086b0	deleting_destructor	function	00613410	the deleting destructor: its flag 1 gives the memory back
+Class_0073b020::FUN_00603f70	construct	function	0060ec50	the constructor: stores the vtable or clears the fields
+Class_0073b030::FUN_00608730	deleting_destructor	function	00613490	the deleting destructor: its flag 1 gives the memory back
+Class_0073b060::FUN_00618d20	deleting_destructor	function	006237c0	the deleting destructor: its flag 1 gives the memory back
+Class_0073b070::FUN_00618d60	deleting_destructor	function	00623800	the deleting destructor: its flag 1 gives the memory back
+Class_0073b080::FUN_00618da0	deleting_destructor	function	00623840	the deleting destructor: its flag 1 gives the memory back
+Class_0073b090::FUN_00618e20	deleting_destructor	function	006238c0	the deleting destructor: its flag 1 gives the memory back
+Class_0073b0a0::FUN_00618de0	deleting_destructor	function	00623880	the deleting destructor: its flag 1 gives the memory back
+Class_0073b1bc::FUN_00626e70	destruct	function	00632830	the destructor
+Class_0073b1bc::FUN_006278e0	close	function	00633440	closed, with a result
+Class_0073b1bc::FUN_00629520	set_shown	function	00635200	shown or hidden
+Class_0073b1bc::FUN_0062a140	item	function	00635f10	a child by its id, or 0 (Windows' GetDlgItem)
+Class_0073b1bc::FUN_0062aff0	message	function	00637770	a message, the control's id, and what goes with it
+Class_0073b254::FUN_0063b000	deleting_destructor	function	0064a850	the deleting destructor: its flag 1 gives the memory back
+Class_0073b264::FUN_0062c570	construct	function	00639630	the constructor: stores the vtable or clears the fields
+Class_0073b264::FUN_0062d460	is_checked	function	0063a630	whether it's shown pressed
+Class_0073b264::FUN_0062d470	set_checked	function	0063a640	shown pressed, or not (flag 3)
+Class_0073b310::FUN_0062bab0	construct	function	00638730	the constructor: stores the vtable or clears the fields
+Class_0073b3c8::FUN_0062c280	construct	function	00639230	the constructor: stores the vtable or clears the fields
+Class_0073b474::FUN_0062be40	construct	function	00638bd0	the constructor: stores the vtable or clears the fields
+Class_0073b520::FUN_00639410	construct	function	00648c70	the constructor: stores the vtable or clears the fields
+Class_0073b5c8::FUN_0063b240	deleting_destructor	function	0064aac0	the deleting destructor: its flag 1 gives the memory back
+Class_0073b5d8::FUN_0063b1c0	deleting_destructor	function	0064aa50	the deleting destructor: its flag 1 gives the memory back
+Class_0073b5e8::FUN_00630960	construct	function	0063dd10	the constructor: stores the vtable or clears the fields
+Class_0073b5e8::FUN_00630c60	set_range	function	0063e020	its lowest and highest value
+Class_0073b5e8::FUN_00630d40	set_value	function	0063e050	how far it is
+Class_0073b690::FUN_006305e0	construct	function	0063d960	the constructor: stores the vtable or clears the fields
+Class_0073b690::FUN_00630700	set_range	function	0063da80	its lowest and highest value
+Class_0073b690::FUN_006307c0	set_value	function	0063db50	its value
+Class_0073b744::FUN_00637f70	construct	function	00647740	the constructor: stores the vtable or clears the fields
+Class_0073b744::FUN_006391b0	select_line	function	00648a30	a line of its list chosen: it, or -1
+Class_0073b7fc::FUN_006301c0	construct	function	0063d520	the constructor: stores the vtable or clears the fields
+Class_0073b8b0::FUN_006321b0	construct	function	0063fd30	the constructor: stores the vtable or clears the fields
+Class_0073b8b0::FUN_00634dc0	select_line	function	00643400	a line selected, or none by -1
+Class_0073b8b0::FUN_006350c0	clear	function	006438f0	all its arrays emptied
+Class_0073b8b0::FUN_00635320	scroll_to	function	00643b70	a line brought into sight
+Class_0073b96c::FUN_0063b140	deleting_destructor	function	0064a9e0	the deleting destructor: its flag 1 gives the memory back
+Class_0073b97c::FUN_006356c0	construct	function	00643f60	the constructor: stores the vtable or clears the fields
+Class_0073b97c::FUN_00635700	destruct	function	00643fb0	the destructor
+Class_0073ba34::LS_006384e0	construct	function	006384e0	the constructor: stores the vtable or clears the fields
+Class_0073badc::FUN_0062b010	construct	function	00637790	the constructor: stores the vtable or clears the fields
+Class_0073badc::FUN_0062b190	close	function	006379b0	closed
+Class_0073badc::FUN_0062b220	enable	function	00637a50	enabled or disabled: whether it was disabled
+Class_0073badc::FUN_0062b3e0	set_shown	function	00637c10	shown or hidden: whether it was shown
+Class_0073badc::FUN_0062b830	get_text	function	006382d0	its text, copied into out
+Class_0073badc::FUN_0062b8c0	set_text	function	00638490	its text set
+Class_0073badc::LS_00637830	destruct	function	00637830	the destructor
+Class_0073bc08::FUN_0062bcc0	construct	function	-	the constructor: stores the vtable or clears the fields
+Class_0073bcb0::FUN_0062bdb0	construct	function	00638730	the constructor: stores the vtable or clears the fields
+Class_0073bd58::FUN_0062e270	construct	function	0063b430	the constructor: stores the vtable or clears the fields
+Class_0073be04::LS_0064a780	construct	function	0064a780	the constructor: stores the vtable or clears the fields
+Class_0073bf7c::FUN_0062f6d0	destruct	function	0063ca70	the destructor
+Class_0073c134::FUN_00630e60	construct	function	0063e650	the constructor: stores the vtable or clears the fields
+Class_0073c134::FUN_00630f50	destruct	function	0063e760	the destructor
+Class_0073c3d4::LS_00643df0	construct	function	00643df0	the constructor: stores the vtable or clears the fields
+Class_0073c668::FUN_0063a730	construct	function	0064a070	the constructor: stores the vtable or clears the fields
+Class_0073c724::FUN_0064c320	destruct	function	0065c9d0	the destructor
+Class_0073c738::FUN_0065b870	deleting_destructor	function	0066bd80	the deleting destructor: its flag 1 gives the memory back
+Class_0073c748::FUN_0065b8f0	deleting_destructor	function	0066bdf0	the deleting destructor: its flag 1 gives the memory back
+Class_0073c828::FUN_0065b080	construct	function	0066b8b0	the constructor: stores the vtable or clears the fields
+Class_0073c828::FUN_0065b1a0	deleting_destructor	function	0066b9a0	the deleting destructor: its flag 1 gives the memory back
+Class_0073c840::FUN_00669330	deleting_destructor	function	0067e4e0	the deleting destructor: its flag 1 gives the memory back
+Class_0073c850::FUN_006693b0	deleting_destructor	function	0067e5c0	the deleting destructor: its flag 1 gives the memory back
+Class_0073c880::FUN_00669630	deleting_destructor	function	0067e840	the deleting destructor: its flag 1 gives the memory back
+Class_0073c898::FUN_0065c070	deleting_destructor	function	0066dbf0	the deleting destructor: its flag 1 gives the memory back
+Class_0073c89c::LS_0067dd40	construct	function	0067dd40	the constructor: stores the vtable or clears the fields
+Class_0073c8ac::FUN_0065dc90	deleting_destructor	function	0066ebe0	the deleting destructor: its flag 1 gives the memory back
+Class_0073c8ac::LS_0066eb40	construct	function	0066eb40	the constructor: stores the vtable or clears the fields
+Class_0073c8bc::FUN_0065ee00	construct	function	00670c40	the constructor: stores the vtable or clears the fields
+Class_0073c8bc::LS_00670d20	destruct	function	00670d20	the destructor
+Class_0073c8c0::FUN_00669540	deleting_destructor	function	0067e630	the deleting destructor: its flag 1 gives the memory back
+Class_0073c8d0::FUN_0049bd90	parent	function	00557310	the window it's in, or 0
+Class_0073c8d0::FUN_0049bd90_s10	state	function	00557310	a number of its look's states, or -1 when it's hidden
+Class_0073c8d0::FUN_005463a0_s26	set_focus	function	00478fe0	the focus given to it or taken
+Class_0073c8d0::FUN_0065efc0	construct	function	00670ee0	the constructor: stores the vtable or clears the fields
+Class_0073c8d0::FUN_0065f090	destruct	function	00670fb0	the destructor
+Class_0073c8d0::FUN_0065f2c0	update	function	00671240	its images made again, after a change
+Class_0073c8d0::FUN_006676d0	inner_place	function	0067aa00	its place without its borders
+Class_0073c8d0::FUN_00667a00	contains	function	0067ad10	whether a point is on it
+Class_0073c8d0::FUN_00667b20	move_by	function	0067ae30	it and its children moved by this much
+Class_0073c954::FUN_006695b0	deleting_destructor	function	0067e7d0	the deleting destructor: its flag 1 gives the memory back
+Class_0073ca8c::FUN_0066a300	construct	function	0067f800	the constructor: stores the vtable or clears the fields
+Class_0073cb70::FUN_0066f950	deleting_destructor	function	-	the deleting destructor: its flag 1 gives the memory back
+Class_0073cbd4::FUN_00670f00	deleting_destructor	function	00686090	the deleting destructor: its flag 1 gives the memory back
+Class_0073cbd4::FUN_00676180	release_reference	function	0068aad0	a reference given up; how many are left
+Class_0073cc2c::FUN_00675e80	deleting_destructor	function	0068a7d0	the deleting destructor: its flag 1 gives the memory back
+Class_0073cc3c::FUN_00675910	release_reference	function	0068a270	a reference given up; how many are left
+Class_0073cc3c::FUN_00675f00	deleting_destructor	function	0068a850	the deleting destructor: its flag 1 gives the memory back
+Class_0073cc4c::FUN_00676940	deleting_destructor	function	0068b2a0	the deleting destructor: its flag 1 gives the memory back
+Class_0073cc5c::FUN_006769d0	deleting_destructor	function	0068b330	the deleting destructor: its flag 1 gives the memory back
+Class_0073cc6c::FUN_006774f0	deleting_destructor	function	0068be00	the deleting destructor: its flag 1 gives the memory back
+Class_0073cc7c::FUN_00677580	deleting_destructor	function	0068be90	the deleting destructor: its flag 1 gives the memory back
+Class_0073cc94::FUN_0067be20	deleting_destructor	function	0068f8b0	the deleting destructor: its flag 1 gives the memory back
+Class_0073cd9c::FUN_006a18d0	construct	function	006b8d80	the constructor: stores the vtable or clears the fields
+Class_0073cedc::FUN_006d0160	deleting_destructor	function	006e6660	the deleting destructor: its flag 1 gives the memory back
+Class_0073ceec::FUN_006ce8a0	construct	function	006e4e30	the constructor: stores the vtable or clears the fields
+Class_0073ceec::FUN_006cef40	release_reference	function	006e54c0	a reference given up; the last unloads it
+Class_0073cf38::FUN_006ee4a0	destruct	function	00706490	the destructor
+Class_0073cf5c::FUN_006d1710	destruct	function	006e79f0	the destructor
+Class_0073cf64::FUN_006d1800	construct	function	006e7ae0	the constructor: stores the vtable or clears the fields
+Class_0073d004::FUN_006ef080	deleting_destructor	function	0045e060	the deleting destructor: its flag 1 gives the memory back
+Class_0073d024::FUN_006f1d70	construct	function	007097a0	the constructor: stores the vtable or clears the fields
+Class_0073d024::FUN_006f2ef0	deleting_destructor	function	0070a860	the deleting destructor: its flag 1 gives the memory back
+Class_0073d034::FUN_006f2e60	deleting_destructor	function	0070a8a0	the deleting destructor: its flag 1 gives the memory back
+Class_0073d070::FUN_006f71f0	deleting_destructor	function	0070ee20	the deleting destructor: its flag 1 gives the memory back
+Class_0073d078::FUN_006ef0b0	write_object	function	00706c10	a counted object: its number, or its kind and itself the first time
+Class_0073d078::FUN_006ef240	read_object	function	00706d90	one met before is the same object again
+Class_0073d078::FUN_006f4590	read	function	0070c020	size bytes into data
+Class_0073d078::FUN_006f4990	write	function	0070c410	size bytes from data
+Class_0073d0cc::FUN_006fdf20	deleting_destructor	function	00715360	the deleting destructor: its flag 1 gives the memory back
+Class_0073d0dc::FUN_006fdea0	deleting_destructor	function	007152e0	the deleting destructor: its flag 1 gives the memory back
+Class_0073d0ec::FUN_006fde20	deleting_destructor	function	00715260	the deleting destructor: its flag 1 gives the memory back
+Class_0073d0fc::FUN_006fdd90	deleting_destructor	function	007151d0	the deleting destructor: its flag 1 gives the memory back
+Class_0073d10c::FUN_006fdcb0	deleting_destructor	function	00715100	the deleting destructor: its flag 1 gives the memory back
+Class_0073d138::FUN_006ef080	deleting_destructor	function	0045e060	the deleting destructor: its flag 1 gives the memory back
+Class_0073d138::FUN_006ffb60	construct	function	00715b10	the constructor: stores the vtable or clears the fields
+Class_0073d150::FUN_0040bb50	release_reference	function	0040be20	give_up() out of line: how many are left
+Class_0073d150::FUN_00535da0	add_reference	function	00536850	++references: how many there are
+Class_0073d150::FUN_0054f920	destruct	function	0054f7b0	the destructor
+Class_0073d150::FUN_006ef080	deleting_destructor	function	0045e060	the deleting destructor: its flag 1 gives the memory back
+Class_0073d150::FUN_006ffbe0	construct	function	00715b90	the constructor: stores the vtable or clears the fields
+Class_0073d150::FUN_006ffc00	read	function	00715bb0	slot 1: flags and references from a stream
+Class_0073d150::FUN_006ffc40	write	function	00715be0	slot 2: and written to one
+Class_0073d168::FUN_00462c20	release_reference	function	00464400	a reference given up; the last deletes it; how many are left
+Class_0073d168::FUN_006ffc90	construct	function	00715c20	the constructor: stores the vtable or clears the fields
+Class_0073d168::FUN_006ffca0	deleting_destructor	function	00715c30	the deleting destructor: its flag 1 gives the memory back
+Class_0073d168::FUN_006ffcd0	destruct	function	00715c60	the destructor
+Class_0073d16c::FUN_0046c620	release_reference	function	0046dde0	a reference given up; how many are left
+Class_0073d16c::FUN_0054f920	destruct	function	0054f7b0	the destructor
+Class_0073d16c::FUN_006ef080	deleting_destructor	function	0045e060	the deleting destructor: its flag 1 gives the memory back
+Class_0073d16c::FUN_006ffce0	construct	function	00715c70	the constructor: stores the vtable or clears the fields
+Class_0073d17c::FUN_006fff80	deleting_destructor	function	-	the deleting destructor: its flag 1 gives the memory back
+Class_00751cb0::FUN_0061b500	deleting_destructor	function	00625e80	the deleting destructor: its flag 1 gives the memory back
+Class_00751cc0::FUN_0061b4c0	deleting_destructor	function	00625e40	the deleting destructor: its flag 1 gives the memory back
+Class_00751cc0::FUN_0061b7e0	destruct	function	006261a0	the destructor
+Class_00751cd0::FUN_0061b600	deleting_destructor	function	00625f80	the deleting destructor: its flag 1 gives the memory back
+Class_00751cd0::FUN_0061b960	destruct	function	00626320	the destructor
+Class_00751ce0::FUN_0061b5c0	deleting_destructor	function	00625f40	the deleting destructor: its flag 1 gives the memory back
+Class_00751ce0::FUN_0061b920	destruct	function	006262e0	the destructor
+Class_00751cf0::FUN_0061b580	deleting_destructor	function	00625f00	the deleting destructor: its flag 1 gives the memory back
+Class_00751cf0::FUN_0061b8e0	destruct	function	006262a0	the destructor
+Class_00751d00::FUN_0061b540	deleting_destructor	function	00625ec0	the deleting destructor: its flag 1 gives the memory back
+Class_00751d00::FUN_0061b8a0	destruct	function	00626260	the destructor
+FUN_00403080	get_view	function	004034a0	a view, -1 for the current one; 0 if there's none
+FUN_00404110	kind	function	00404440	slot 0 of counted objects and dialogs: what class it is, as bits; 0 in the arrays
+FUN_00408c50	format_bytes	function	004675e0	a ByteText formatted, as printf does
+FUN_0040b030	is_paused	function	0040b320	whether the game is paused
+FUN_00464ae0	save_is_at_least	function	00466470	whether the save being read is of this version or later
+FUN_00475550	make_map_object	function	00477130	an object of the class and with the values of a parameter entry, for a player's part
+FUN_004e16a0	wrap_text	function	004e0ff0	a text broken between its words so that no line is wider than this
+FUN_005ef7a0	load_mesh	function	005fa880	a mesh by its name, held; from the table by name or its file
+FUN_00629760	default_dialog_procedure	function	00635430	what a dialog's procedure leaves to the library
+FUN_00652db0	pause_game	function	00662d80	the game paused or not, and the interface told
+FUN_00654380	bring_view_to	function	006642f0	a view brought to a level; 0 if it isn't one there is
+FUN_00665980	measure_text	function	006785d0	a text's size in a font, or where a character of it is
+FUN_006f32e0	allocate_cleared	function	0070aca0	malloc and memset 0; nothing checks what malloc returns
+FUN_006fead0	translate	function	00716520	a text looked up in the language table, what follows it added as it is
+FUN_006ff0e0	read_string	function	00717570	a ByteText, its length first
+FUN_006ffe70	write_by_kind	function	00715e00	an object's kind, then its slot 2
+FUN_006ffee0	read_by_kind	function	00715e60	a kind, an object made of it, its slot 1
+FUN_006fff30	make_by_kind	function	00715eb0	an empty object of the class that has this kind
+FUN_0071e2bc	deallocate	function	00735d24	gives back what allocate_cleared gave
+HeldObject::FUN_006cde90	destruct	function	00526200	the destructor
+HeldScript::LS_0065da50	deleting_destructor	function	0065da50	the deleting destructor: its flag 1 gives the memory back
+LSClass_0074c954::LS_0047ce30	deleting_destructor	function	0047ce30	the deleting destructor: its flag 1 gives the memory back
+LSClass_0074c954::LS_004983b0	destruct	function	004983b0	the destructor
+LSClass_0074facc::LS_00527000	deleting_destructor	function	00527000	the deleting destructor: its flag 1 gives the memory back
+LSClass_0074fc38::LS_005265f0	destruct	function	005265f0	the destructor
+LSClass_00751158::LS_00526e90	deleting_destructor	function	00526e90	the deleting destructor: its flag 1 gives the memory back
+LSClass_00751168::LS_00706250	construct	function	00706250	the constructor: stores the vtable or clears the fields
+LSClass_007549f8::LS_00550020	construct	function	00550020	the constructor: stores the vtable or clears the fields
+LSClass_00754f10::LS_00550240	construct	function	00550240	the constructor: stores the vtable or clears the fields
+LSClass_00759cf0::LS_0064a950	deleting_destructor	function	0064a950	the deleting destructor: its flag 1 gives the memory back
+LSClass_0075a15c::FUN_0064e820	deleting_destructor	function	0065e4e0	the deleting destructor: its flag 1 gives the memory back
+LSClass_0075a15c::LS_0065e4c0	construct	function	0065e4c0	the constructor: stores the vtable or clears the fields
+LSClass_0075a15c::LS_0065e510	destruct	function	0065e510	the destructor
+LSClass_0075a268::LS_0066c040	deleting_destructor	function	0066c040	the deleting destructor: its flag 1 gives the memory back
+LSClass_0075a2d4::LS_0067e690	deleting_destructor	function	0067e690	the deleting destructor: its flag 1 gives the memory back
+LSClass_0075a3b8::LS_0067e180	construct	function	0067e180	the constructor: stores the vtable or clears the fields
+LSClass_0075a3b8::LS_0067e6f0	deleting_destructor	function	0067e6f0	the deleting destructor: its flag 1 gives the memory back
+LSClass_0075a3c8::LS_0067c700	deleting_destructor	function	0067c700	the deleting destructor: its flag 1 gives the memory back
+LSClass_0075a3cc::LS_0067e770	deleting_destructor	function	0067e770	the deleting destructor: its flag 1 gives the memory back
+LSClass_0075a3dc::LS_0067e8f0	deleting_destructor	function	0067e8f0	the deleting destructor: its flag 1 gives the memory back
+LSClass_0075a408::LS_0067e930	deleting_destructor	function	0067e930	the deleting destructor: its flag 1 gives the memory back
+LSClass_0075aa00::FUN_006d18c0	deleting_destructor	function	006e7b90	the deleting destructor: its flag 1 gives the memory back
+LSClass_0075aa28::LS_00706400	deleting_destructor	function	00706400	the deleting destructor: its flag 1 gives the memory back
+LSClass_0075aa38::LS_00706190	deleting_destructor	function	00706190	the deleting destructor: its flag 1 gives the memory back
+LSClass_0075aa7c::FUN_006efdb0	deleting_destructor	function	00707830	the deleting destructor: its flag 1 gives the memory back
+LSClass_0075aa8c::FUN_006efd70	deleting_destructor	function	007077f0	the deleting destructor: its flag 1 gives the memory back
+LSClass_00770c30::FUN_0061b480	deleting_destructor	function	00625e00	the deleting destructor: its flag 1 gives the memory back
+LSType_00715ff0::FUN_005356c0	get_length	function	005361a0	its buffer's length
+LSType_00715ff0::LS_00535d50	construct	function	00535d50	the constructor: stores the vtable or clears the fields
+LSType_00715ff0::LS_00716020	reserve	function	00716020	a buffer with this room, the characters kept
+LSType_00715ff0::LS_00716140	format_list	function	00716140	formatted as vswprintf does (MFC's FormatV)
+LSType_00715ff0::LS_00716bf0	from	function	00716bf0	the part from start on, into out
+LSType_00715ff0::LS_00716c10	middle	function	00716c10	count characters from start on, into out (MFC's Mid)
+LSType_00715ff0::LS_00716ca0	left	function	00716ca0	the first count characters, into out
+LSType_00715ff0::LS_00716d20	right	function	00716d20	the last count characters, into out
+LSType_00715ff0::LS_00716da0	find	function	00716da0	the first of a character from start on, or -1
+LSType_00715ff0::LS_00717cd0	to_bytes	function	00717cd0	the text in the code page, into out
+LSType_00719060::LS_00719060	construct	function	00719060	the constructor: stores the vtable or clears the fields
+LS_00408f00	format_wide	function	00408f00	a WideText formatted, as printf does
+LS_00716a40	read_wide_string	function	00716a40	a WideText, its length first
+LS_00736e3c	int_to_text	function	00736e3c	a number's digits in a base, UTF-16: the C library's _itow
+LineCharacters::FUN_00438a10	deleting_destructor	function	00408960	the deleting destructor: its flag 1 gives the memory back
+NativeTable::FUN_006d17c0	deleting_destructor	function	006e7aa0	the deleting destructor: its flag 1 gives the memory back
+PageArray::FUN_00495fa0	deleting_destructor	function	00497630	the deleting destructor: its flag 1 gives the memory back
+SessionsArray::FUN_0069ff40	deleting_destructor	function	006b7350	the deleting destructor: its flag 1 gives the memory back
+TableEntry::FUN_005734b0	deleting_destructor	function	00575470	the deleting destructor: its flag 1 gives the memory back
+TransferArray::FUN_006a0570	deleting_destructor	function	006b79b0	the deleting destructor: its flag 1 gives the memory back
+Type_004127b0::FUN_00413220	assign	function	004131d0	copied from another
+Type_004127b0::FUN_006ff8e0	read	function	00715920	the three words from a stream
+Type_004127b0::FUN_006ff930	write	function	00715960	the three words to a stream
+Type_00437b30::FUN_00431570	destruct	function	00431ba0	the destructor
+Type_00437b30::FUN_00439380	deleting_destructor	function	0043bea0	the deleting destructor: its flag 1 gives the memory back
+Type_00438150::FUN_004393f0	deleting_destructor	function	00592f40	the deleting destructor: its flag 1 gives the memory back
+Type_00438a80::FUN_00438a80	destruct	function	0043b2e0	the destructor
+Type_00455890::FUN_00455890	next	function	00496e10	the next live element from an index on
+Type_004589d0::FUN_004589d0	construct	function	0045ad00	the constructor: stores the vtable or clears the fields
+Type_00463280::FUN_00463280	construct	function	00464b60	the constructor: stores the vtable or clears the fields
+Type_00463280::FUN_00463300	destruct	function	00464be0	the destructor
+Type_0046b560::FUN_0046b4e0	deleting_destructor	function	0046cbf0	the deleting destructor: its flag 1 gives the memory back
+Type_0046b560::FUN_0046b560	construct	function	0046cc60	the constructor: stores the vtable or clears the fields
+Type_0046e880::FUN_0046b960	construct	function	0046d160	the constructor: stores the vtable or clears the fields
+Type_0047ae00::FUN_0047ad00	destruct	function	0047c100	the destructor
+Type_0047ae00::FUN_0047ae00	deleting_destructor	function	0043be20	the deleting destructor: its flag 1 gives the memory back
+Type_00490760::FUN_00490760	destruct	function	00492490	the destructor
+Type_00490760::FUN_004973f0	deleting_destructor	function	00498a90	the deleting destructor: its flag 1 gives the memory back
+Type_00491420::FUN_00491410	destruct	function	004930d0	the destructor
+Type_004957c0::FUN_00497350	deleting_destructor	function	00498a00	the deleting destructor: its flag 1 gives the memory back
+Type_00497460::FUN_00497460	deleting_destructor	function	00498b00	the deleting destructor: its flag 1 gives the memory back
+Type_00497490::FUN_00497490	deleting_destructor	function	00498b30	the deleting destructor: its flag 1 gives the memory back
+Type_004b9770::FUN_004b9770	construct	function	004ba510	the constructor: stores the vtable or clears the fields
+Type_004c93a0::FUN_0046b3e0	deleting_destructor	function	0046cb10	the deleting destructor: its flag 1 gives the memory back
+Type_004c93a0::FUN_005263c0	construct	function	00527e00	the constructor: stores the vtable or clears the fields
+Type_004c99a0::FUN_004c9c50	destruct	function	004ca6c0	the destructor
+Type_004c99a0::FUN_004d2ad0	deleting_destructor	function	004d35a0	the deleting destructor: its flag 1 gives the memory back
+Type_00511020::FUN_00511020	destruct	function	00511e10	the destructor
+Type_00535210::FUN_00535210	construct	function	00535da0	the constructor: stores the vtable or clears the fields
+Type_00535210::FUN_00535270	destruct	function	00535e00	the destructor
+Type_00537590::FUN_00497010	destruct	function	004048d0	the destructor
+Type_00537590::FUN_004a5110	get	function	0068a020	the object
+Type_00537590::FUN_00537590	take_over	function	005381c0	the old one released, the new one stored with its reference
+Type_00537590::FUN_005375c0	hold	function	00538190	the new one stored and held, the old one released
+Type_00537590::FUN_005fff60	construct	function	0068bf00	the constructor: stores the vtable or clears the fields
+Type_005381f0::FUN_005381f0	construct	function	00538e10	the constructor: stores the vtable or clears the fields
+Type_005381f0::FUN_005382e0	deleting_destructor	function	00538f00	the deleting destructor: its flag 1 gives the memory back
+Type_005381f0::FUN_00538460	destruct	function	005390b0	the destructor
+Type_0054c470::FUN_0054c470	construct	function	0054c510	the constructor: stores the vtable or clears the fields
+Type_0054c470::FUN_0054e430	destruct	function	0054e2d0	the destructor
+Type_0054c470::FUN_0054f810	deleting_destructor	function	0054f6a0	the deleting destructor: its flag 1 gives the memory back
+Type_00568f70::FUN_00568f70	construct	function	0056b720	the constructor: stores the vtable or clears the fields
+Type_0058f070::FUN_00590080	deleting_destructor	function	00592e80	the deleting destructor: its flag 1 gives the memory back
+Type_0058f470::FUN_00590100	deleting_destructor	function	00592ef0	the deleting destructor: its flag 1 gives the memory back
+Type_0058f7a0::FUN_004393f0	deleting_destructor	function	00592f40	the deleting destructor: its flag 1 gives the memory back
+Type_0058f7a0::FUN_0058ff90	destruct	function	00592d90	the destructor
+Type_005fff60::FUN_005ca120	deleting_destructor	function	0060ae70	the deleting destructor: its flag 1 gives the memory back
+Type_005fff60::FUN_005fff60	construct	function	0068bf00	the constructor: stores the vtable or clears the fields
+Type_0061a5b0::FUN_00619a60	destruct	function	006244a0	the destructor
+Type_0061a5b0::FUN_00619e20	construct	function	00624840	the constructor: stores the vtable or clears the fields
+Type_0061a5b0::FUN_0061b350	deleting_destructor	function	00625ce0	the deleting destructor: its flag 1 gives the memory back
+Type_0061b330::FUN_0061b330	destruct	function	005f8c50	the destructor
+Type_0061b340::FUN_0061b340	destruct	function	00625cd0	the destructor
+Type_00644e90::FUN_00644e90	construct	function	006556c0	the constructor: stores the vtable or clears the fields
+Type_00644e90::FUN_00644ff0	destruct	function	00655820	the destructor
+Type_0064db00::FUN_00645650	destruct	function	00655fd0	the destructor
+Type_0064db00::FUN_0064db00	deleting_destructor	function	0065d970	the deleting destructor: its flag 1 gives the memory back
+Type_0064db90::FUN_0064db90	deleting_destructor	function	0065da00	the deleting destructor: its flag 1 gives the memory back
+Type_0065b360::FUN_0065b360	construct	function	0066bb50	the constructor: stores the vtable or clears the fields
+Type_00675f70::FUN_00675f70	deleting_destructor	function	0068a8c0	the deleting destructor: its flag 1 gives the memory back
+Type_006775f0::FUN_005fff60	construct	function	0068bf00	the constructor: stores the vtable or clears the fields
+Type_006775f0::FUN_006775f0	deleting_destructor	function	0067ec00	the deleting destructor: its flag 1 gives the memory back
+Type_00677620::FUN_00677620	construct	function	0068bf10	the constructor: stores the vtable or clears the fields
+Type_00677620::FUN_00677640	destruct	function	0068bf30	the destructor
+Type_0067d410::FUN_0067d410	construct	function	00690ef0	the constructor: stores the vtable or clears the fields
+Type_0067d410::FUN_0067d630	destruct	function	00691110	the destructor
+Type_0068fbf0::FUN_0064cec0	construct	function	006b82c0	the constructor: stores the vtable or clears the fields
+Type_0068fbf0::FUN_0064da80	deleting_destructor	function	006b8280	the deleting destructor: its flag 1 gives the memory back
+Type_006cde90::FUN_006cdeb0	deleting_destructor	function	0067ec30	the deleting destructor: its flag 1 gives the memory back
+Type_006ce730::FUN_00537550	destruct	function	00538150	the destructor
+Type_006ce730::FUN_005fff60	construct	function	0068bf00	the constructor: stores the vtable or clears the fields
+Type_006f0090::FUN_006f1410	limits	function	00708e30	the lowest and highest value set, giving itself
+Type_006f0090::FUN_006f1480	add	function	00708ea0	a copy added to the console's; 0 if the name is taken
+Type_006f2f30::FUN_006f2f30	construct	function	0070a930	the constructor: stores the vtable or clears the fields
+Type_006f3310::FUN_006f3310	construct	function	0070acd0	the constructor: stores the vtable or clears the fields
+Type_006f3310::LS_0070acf0	destruct	function	0070acf0	the destructor
+Type_006f67d0::FUN_00408670	destruct	function	004088f0	the destructor
+Type_006f67d0::FUN_006f67d0	construct	function	0070e270	the constructor: stores the vtable or clears the fields
+Type_006f6940::FUN_006f7300	destruct	function	0070eee0	the destructor
+Type_006f6940::FUN_006f7530	find_file	function	0070f120	the file holding a name, and where in it, or 0
+Type_006f6940::FUN_006f77c0	stamp_of	function	0070f390	the time stamp of the file a name is in
+Type_006f6940::FUN_006f7a70	name_of_id	function	0070f610	the name held under an id, into out
+Type_006fe330::FUN_006fe330	construct	function	007157f0	the constructor: stores the vtable or clears the fields
+Type_006fe590::FUN_006fe1f0	deleting_destructor	function	005c1400	the deleting destructor: its flag 1 gives the memory back
+Type_006fe590::FUN_006fe230	construct	function	00715400	the constructor: stores the vtable or clears the fields
+Type_006fe590::FUN_006fe460	get_buffer	function	00717070	the characters to write to, with room for length (MFC's GetBuffer)
+Type_006fe590::FUN_006fe4a0	release_buffer	function	007170b0	the length set after writing there (MFC's ReleaseBuffer)
+Type_006fe590::FUN_006fe590	make_buffer	function	00715ff0	a new buffer of a length, for a string without one
+Type_006fe590::FUN_006fe5c0	reserve	function	007170d0	a buffer with this room, the characters kept
+Type_006fe590::FUN_006fe660	reserve_empty	function	007160c0	an empty buffer with this room, the old one let go of
+Type_006fe590::FUN_006fe6e0	format_list	function	00717170	formatted as vsprintf does (MFC's FormatV)
+Type_006fe590::FUN_006ff1a0	trim_right	function	00717630	the spaces at its end taken off
+Type_006fe590::FUN_006ff200	trim_left	function	00717690	the spaces at its start taken off
+Type_006fe590::FUN_006ff270	take_until	function	00717700	the characters up to the first of ends, taken off it into out
+Type_006fe590::FUN_006ff390	from	function	00717810	the part from start on, into out
+Type_006fe590::FUN_006ff3b0	middle	function	00717830	count characters from start on, into out (MFC's Mid)
+Type_006fe590::FUN_006ff440	left	function	007178c0	the first count characters, into out
+Type_006fe590::FUN_006ff4c0	right	function	00717940	the last count characters, into out
+Type_006fe590::FUN_006ff540	find	function	007179c0	the first of a character from start on, or -1
+Type_006fe590::FUN_006ff580	find_last	function	00717a00	the last of a character, or -1
+Type_006fe590::LS_00717dd0	to_wide	function	00717dd0	the text in UTF-16, into out
+Type_00700870::FUN_00700870	construct	function	00718a60	the constructor: stores the vtable or clears the fields
+Type_0073b090_flake::FUN_0060c270	construct	function	00616ed0	the constructor: stores the vtable or clears the fields
+Type_00751cb0::FUN_006d01e0	deleting_destructor	function	006e66e0	the deleting destructor: its flag 1 gives the memory back
+Type_00780ee4::FUN_004972e0	deleting_destructor	function	00498990	the deleting destructor: its flag 1 gives the memory back
+DAT_0073d12c	g_pi	global	0075abe4	pi
+DAT_0073ded8	g_no_guid	global	0075b9b0	a GUID of zeros
+DAT_00740f20	g_ticks_a_second	global	0075ed34	what the game's speed sets
+DAT_00745420	g_game_state	global	00763cf8	0 a campaign, 1 a skirmish; 4 and up, no level is shown
+DAT_00752078	g_panels_shown	global	00771050	bits, one for each panel
+DAT_00759e7c	g_empty_text	global	0077ac84	an empty text, which strings are made from
+DAT_00759ea8	g_options	global	0077acb0	the options the options' window has
+DAT_00759f2c	g_frame_count	global	0077ad2c	the frames drawn since the program started
+DAT_00759f58	g_index	global	0077ad58	the index of names: files of the directories and archives
+DAT_00767a50	g_world_tick	global	00788bc4	the ticks of the world so far
+DAT_00767a68	g_interface	global	00788bd8	the game's interface: selection, dialogs, panels
+DAT_00767a6c	g_players	global	00788be0	the players, by number
+DAT_00767aac	g_levels	global	00788c20	the surface and the tunnels, by index
+DAT_00767abc	g_current_level	global	00788c30	the level being ticked or shown
+DAT_00767ac0	g_parameters	global	00788c38	the .par's groups and items
+DAT_0099c8b8	g_ground_height	global	009bda98	by a tile's corner, y first
+DAT_009bc8b8	g_resources	global	009dda98	what can be mined in each tile, y first
+DAT_009cc8b8	g_cells	global	009eda98	what stands in each cell of the grid
+DAT_009dc800	g_map_to_camera	global	009fd9d0	the matrix from the map to the camera
+DAT_009dc840	g_camera_record	global	009fda10	the current camera's record
+DAT_009dc90c	g_view_index	global	009fdadc	the current view, below 0 for the interface's
+DAT_009dccd0	g_node_to_map	global	009fdea0	the matrix of the node being drawn
+DAT_009dd0bc	g_colour_scale	global	009fe268	a colour's largest value: 1, or 255 under Glide
+DAT_009dd0c0	g_texture_scale	global	009fe26c	the renderer's scale for texture coordinates: 256 under Glide, else 1
+DAT_00a3d22c	g_views	global	00a5e408	the views on the screen
+DAT_00a3d2b0	g_windows	global	00a6010c	the windows on the screen, in order
+DAT_00a3d2e0	g_screen_scale	global	00a60128	the screen's width in 640ths
+DAT_00a3d2ec	g_looks	global	00a60130	the windows' looks, by number
+DAT_00a3d420	g_keyboard	global	00a60268	each key's state, 0x80 down
+DAT_00a3e898	g_sent_orders	global	00a618bc	the orders of those turns
+DAT_00a3e8ac	g_turns	global	00a618d0	the turns of a game of several machines
+DAT_00a3e9e8	g_session_players	global	00a61a10	the players of a game of several machines
+DAT_00a3ea14	g_own_player	global	00a61a3c	this machine's player
+DAT_00a69900	g_sines	global	00a8c938	by 256ths of a turn
+DAT_00a69d00	g_direction_cosines	global	00a8cd38	by a direction, 0 to 255
+DAT_00a6a104	g_instance	global	00a8d140	the program's HINSTANCE
+LSDAT_0077ae2c	g_empty_wide_text	global	0077ae2c	the same in UTF-16
+Class_0072b384::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0072b384::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0072b384::field_8	count	field	+8	how many elements
+Class_0072b384::field_c	room	field	+c	for how many elements there is memory
+Class_0072b690::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0072b690::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0072b690::field_8	count	field	+8	how many elements
+Class_0072b690::field_c	room	field	+c	for how many elements there is memory
+Class_0072b6a0::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0072b6a0::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0072b6a0::field_8	count	field	+8	how many elements
+Class_0072b6a0::field_c	room	field	+c	for how many elements there is memory
+Class_0072b6ec::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0072b6ec::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0072b6ec::field_8	count	field	+8	how many elements
+Class_0072b6ec::field_c	room	field	+c	for how many elements there is memory
+Class_0072b6fc::field_6c	leader	field	+6c	the unit with a list whose list it's in, or 0
+Class_0072b6fc::field_70	ammunition_objects	field	+70	the ammunition objects of its weapons' places, counted
+Class_0072b6fc::field_94	voice	field	+94	what its messages are said with, if its player has any
+Class_0072b6fc::field_9a	electronics	field	+9a	GetElectronics'
+Class_0072b6fc::field_9e	temperature	field	+9e	GetTemperature's
+Class_0072b6fc::field_a8	shield_entry	field	+a8	its shield's entry in the group its values name, or -1
+Class_0072b6fc::field_ac	shield	field	+ac	GetShield's
+Class_0072b6fc::field_d4	command	field	+d4	the one it's carrying out, held
+Class_0072b6fc::field_d8	command_flags	field	+d8	bit 2: carrying out the commands; 3: they repeat
+Class_0072b6fc::field_dc	commands	field	+dc	the commands given it, carried out in turn
+Class_0072b6fc::field_f0	command_index	field	+f0	which of the commands is being carried out: -1 none, -2 the first next
+Class_0072bca8::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0072bca8::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0072bca8::field_8	count	field	+8	how many elements
+Class_0072bca8::field_c	room	field	+c	for how many elements there is memory
+Class_0072bcd4::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0072bcd4::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0072bcd4::field_8	count	field	+8	how many elements
+Class_0072bcd4::field_c	room	field	+c	for how many elements there is memory
+Class_0072c744::field_10c	supplier	field	+10c	the building it's supplied by, held
+Class_0072c744::field_110	is_to_be_on	field	+110	whether it's to be switched on
+Class_0072c744::field_114	is_on	field	+114	whether it is
+Class_0072c744::field_150	state	field	+150	0 idle, ...
+Class_0072c744::field_154	carrier	field	+154	the building that carries it, held
+Class_0072c744::field_158	carried	field	+158	the buildings it carries
+Class_0072c744::field_16c	supply_given	field	+16c	what it gives as a source
+Class_0072c744::field_174	is_source	field	+174	whether it's a source of supply itself
+Class_0072c744::field_178	supplied	field	+178	while it's a source: the buildings of kinds 1 to 4 it supplies
+Class_0072c744::field_1a0	state_ticks	field	+1a0	the ticks its state has left
+Class_0072c744::field_1a8	production_queue	field	+1a8	the records it's to make, in turn
+Class_0072c744::field_1d0	leaving_vehicle	field	+1d0	the vehicle it's letting out, held
+Class_0072c744::field_200	mined_tile	field	+200	the tile it mines
+Class_0072c744::field_218	money_to_go	field	+218	how much is still to be sent
+Class_0072c744::field_21c	money	field	+21c	what GetMoney adds to the player's, in the kinds that hold some
+Class_0072c744::field_288	money_transport	field	+288	the transport for its money, held
+Class_0072c744::field_2f0	ai_number	field	+2f0	the computer player's number for it: a kind of its own in the high word
+Class_0072c744::field_f4	tick_function	field	+f4	what it does in a tick, by its kind
+Class_0072c744::field_f8	number	field	+f8	its number in its player's part, or -1
+Class_0072c744::field_fc	building_kind	field	+fc	GetNumberOfBuildings counts by it
+Class_0072ccf0::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0072ccf0::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0072ccf0::field_8	count	field	+8	how many elements
+Class_0072ccf0::field_c	room	field	+c	for how many elements there is memory
+Class_0072cd00::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0072cd00::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0072cd00::field_8	count	field	+8	how many elements
+Class_0072cd00::field_c	room	field	+c	for how many elements there is memory
+Class_0072cd10::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0072cd10::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0072cd10::field_8	count	field	+8	how many elements
+Class_0072cd10::field_c	room	field	+c	for how many elements there is memory
+Class_0072cd50::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0072cd50::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0072cd50::field_8	count	field	+8	how many elements
+Class_0072cd50::field_c	room	field	+c	for how many elements there is memory
+Class_0072cd60::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0072cd60::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0072cd60::field_8	count	field	+8	how many elements
+Class_0072cd60::field_c	room	field	+c	for how many elements there is memory
+Class_0072d2e4::field_198	work	field	+198	0 none, 1 a building, 2 to 9 the ground
+Class_0072d2e4::field_1bc	points	field	+1bc	the tiles to work at; the third word whether one is any good
+Class_0072d2e4::field_224	point_index	field	+224	the point it's at; -1 none
+Class_0072d8b0::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0072d8b0::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0072d8b0::field_8	count	field	+8	how many elements
+Class_0072d8b0::field_c	room	field	+c	for how many elements there is memory
+Class_0072d8d4::field_68	state	field	+68	0 at rest, 1 out of ammunition, 2 looking for a target, ...
+Class_0072d8d4::field_72	weapon_flags	field	+72	bits: 0 it waits for ammunition, 1 value 0x6c's bit 1, 2 its unit flies, ...
+Class_0072d8d4::field_80	ammunition	field	+80	how much of it there is
+Class_0072d8d4::field_a8	target	field	+a8	held
+Class_0072dd6c::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0072dd6c::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0072dd6c::field_8	count	field	+8	how many elements
+Class_0072dd6c::field_c	room	field	+c	for how many elements there is memory
+Class_0072dd94::field_10	parameters	field	+10	six bytes, as the type has them: a move's x, y and z
+Class_0072dd94::field_24	target_object	field	+24	the object it's about, held
+Class_0072dd94::field_c	type	field	+c	7 a move, 0x11d SetEnemy's, ...
+Class_0072ddb0::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0072ddb0::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0072ddb0::field_8	count	field	+8	how many elements
+Class_0072ddb0::field_c	room	field	+c	for how many elements there is memory
+Class_0072eabc::field_68	ticks_left	field	+68	until it's gone
+Class_0072f50c::field_50	mounted_on	field	+50	the unit or building it's on, through what's between
+Class_00730970::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00730970::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00730970::field_8	count	field	+8	how many elements
+Class_00730970::field_c	room	field	+c	for how many elements there is memory
+Class_00730980::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00730980::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00730980::field_8	count	field	+8	how many elements
+Class_00730980::field_c	room	field	+c	for how many elements there is memory
+Class_00730990::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00730990::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00730990::field_8	count	field	+8	how many elements
+Class_00730990::field_c	room	field	+c	for how many elements there is memory
+Class_007309b0::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_007309b0::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_007309b0::field_8	count	field	+8	how many elements
+Class_007309b0::field_c	room	field	+c	for how many elements there is memory
+Class_007309d0::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_007309d0::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_007309d0::field_8	count	field	+8	how many elements
+Class_007309d0::field_c	room	field	+c	for how many elements there is memory
+Class_007309e0::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_007309e0::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_007309e0::field_8	count	field	+8	how many elements
+Class_007309e0::field_c	room	field	+c	for how many elements there is memory
+Class_00730a1c::field_12c	research_queue	field	+12c	the items to research, in turn
+Class_00730a1c::field_140	research_index	field	+140	the queue's entry being researched, or -1
+Class_00730a1c::field_144	labs	field	+144	its buildings that research
+Class_00730a1c::field_148	lab_count	field	+148	how many of them count
+Class_00730a1c::field_170	transport	field	+170	its transport between the base and the mission, held
+Class_00730a1c::field_1ec	script_units	field	+1ec	the units the scripts keep: GetScriptUnit's, held
+Class_00730a1c::field_2c	race	field	+2c	GetRace's
+Class_00730a1c::field_30	player_bit	field	+30	its bit in the masks of players: GetIFF's
+Class_00730a1c::field_38	colour	field	+38	its colour's number
+Class_00730a1c::field_58	research	field	+58	its research and production
+Class_00730a1c::field_8	parts	field	+8	its part in each level
+Class_00730a1c::field_c4	money_on_its_way	field	+c4	the sums under way to it
+Class_00730a1c::field_d8	ordered_vehicles	field	+d8	the vehicles ordered from the orbit
+Class_00730a48::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00730a48::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00730a48::field_8	count	field	+8	how many elements
+Class_00730a48::field_c	room	field	+c	for how many elements there is memory
+Class_00730a58::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00730a58::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00730a58::field_8	count	field	+8	how many elements
+Class_00730a58::field_c	room	field	+c	for how many elements there is memory
+Class_00730a68::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00730a68::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00730a68::field_8	count	field	+8	how many elements
+Class_00730a68::field_c	room	field	+c	for how many elements there is memory
+Class_00730a78::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00730a78::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00730a78::field_8	count	field	+8	how many elements
+Class_00730a78::field_c	room	field	+c	for how many elements there is memory
+Class_00730a88::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00730a88::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00730a88::field_8	count	field	+8	how many elements
+Class_00730a88::field_c	room	field	+c	for how many elements there is memory
+Class_00730aa8::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00730aa8::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00730aa8::field_8	count	field	+8	how many elements
+Class_00730aa8::field_c	room	field	+c	for how many elements there is memory
+Class_00730ab8::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00730ab8::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00730ab8::field_8	count	field	+8	how many elements
+Class_00730ab8::field_c	room	field	+c	for how many elements there is memory
+Class_00730ac8::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00730ac8::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00730ac8::field_8	count	field	+8	how many elements
+Class_00730ac8::field_c	room	field	+c	for how many elements there is memory
+Class_00730ad8::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00730ad8::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00730ad8::field_8	count	field	+8	how many elements
+Class_00730ad8::field_c	room	field	+c	for how many elements there is memory
+Class_00730aec::field_10	entry_values	field	+10	its parameter entry's values, a word each
+Class_00730aec::field_14	mesh	field	+14	counted; the entry's value 1 names it
+Class_00730aec::field_1c	timed_flags	field	+1c	bits, the low four of which last 20 ticks from +0x20 (0x477850)
+Class_00730aec::field_20	timed_flags_tick	field	+20	the tick 0x4778a0 set bits at
+Class_00730aec::field_24	position	field	+24	where it is on the map
+Class_00730aec::field_2a	heading	field	+2a	what GetHeading returns, in 256ths of a turn
+Class_00730aec::field_30	parent	field	+30	the object it's on or a part of, or 0
+Class_00730aec::field_34	animation_frames	field	+0	the current frames of the mesh's four animations
+Class_00730aec::field_38	lights_on	field	+38	the mesh's lights that shine, a bit each
+Class_00730aec::field_c	entry_id	field	+c	its parameter entry: the group's index in the high word, the entry's in the low
+Class_00730f78::field_10	entries	field	+10	the entries
+Class_00730f78::field_c	entry_count	field	+c	how many entries
+Class_00730f90::field_1c	level_index	field	+1c	the level shown
+Class_00730f90::field_204	mouse_state	field	+204	what the mouse is doing: 0 nothing, 1 to 4
+Class_00730f90::field_214	click_command	field	+214	the command a click gives
+Class_00730f90::field_24	groups	field	+24	the groups by number
+Class_00730f90::field_33c	dialog	field	+33c	the dialog shown, held
+Class_00730f90::field_344	selection_page	field	+344	the panel's page of what's selected, held
+Class_00730f90::field_8	part	field	+8	the player's part it shows
+Class_00730f90::field_c	selected	field	+c	what's selected, by level
+Class_00731014::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00731014::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00731014::field_8	count	field	+8	how many elements
+Class_00731014::field_c	room	field	+c	for how many elements there is memory
+Class_00731024::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00731024::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00731024::field_8	count	field	+8	how many elements
+Class_00731024::field_c	room	field	+c	for how many elements there is memory
+Class_00731034::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00731034::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00731034::field_8	count	field	+8	how many elements
+Class_00731034::field_c	room	field	+c	for how many elements there is memory
+Class_00731044::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00731044::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00731044::field_8	count	field	+8	how many elements
+Class_00731044::field_c	room	field	+c	for how many elements there is memory
+Class_00731054::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00731054::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00731054::field_8	count	field	+8	how many elements
+Class_00731054::field_c	room	field	+c	for how many elements there is memory
+Class_00731074::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00731074::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00731074::field_8	count	field	+8	how many elements
+Class_00731074::field_c	room	field	+c	for how many elements there is memory
+Class_00731084::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00731084::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00731084::field_8	count	field	+8	how many elements
+Class_00731084::field_c	room	field	+c	for how many elements there is memory
+Class_00731138::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00731138::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00731138::field_8	count	field	+8	how many elements
+Class_00731138::field_c	room	field	+c	for how many elements there is memory
+Class_00731148::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00731148::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00731148::field_8	count	field	+8	how many elements
+Class_00731148::field_c	room	field	+c	for how many elements there is memory
+Class_00731178::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00731178::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00731178::field_8	count	field	+8	how many elements
+Class_00731178::field_c	room	field	+c	for how many elements there is memory
+Class_00732114::field_74	shot_kind	field	+74	which of the ways of shooting
+Class_00732114::field_a8	target_position	field	+a8	where it's shot at
+Class_00732114::field_b0	target	field	+b0	the object there, held
+Class_00732640::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00732640::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00732640::field_8	count	field	+8	how many elements
+Class_00732640::field_c	room	field	+c	for how many elements there is memory
+Class_00732674::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00732674::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00732674::field_8	count	field	+8	how many elements
+Class_00732674::field_c	room	field	+c	for how many elements there is memory
+Class_00732688::field_128	way	field	+128	its low 3 bits the way it goes, one of eight
+Class_00732688::field_138	route	field	+138	the ways it still has to go, three bits each
+Class_00732688::field_140	route_regions	field	+140	the regions its route goes through
+Class_00732c54::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00732c54::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00732c54::field_8	count	field	+8	how many elements
+Class_00732c54::field_c	room	field	+c	for how many elements there is memory
+Class_00732cc0::field_4	record_id	field	+4	its id, or -1
+Class_00732cc0::field_4c	record_name	field	+4c	its name
+Class_00732cc0::field_8	product	field	+8	what it makes: a parameter entry's id
+Class_00732cd4::field_18	items	field	+18	the research items
+Class_00732cd4::field_4	groups	field	+4	the parameters' groups
+Class_00732cf4::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00732cf4::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00732cf4::field_8	count	field	+8	how many elements
+Class_00732cf4::field_c	room	field	+c	for how many elements there is memory
+Class_00732d04::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00732d04::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00732d04::field_8	count	field	+8	how many elements
+Class_00732d04::field_c	room	field	+c	for how many elements there is memory
+Class_00732d38::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00732d38::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00732d38::field_8	count	field	+8	how many elements
+Class_00732d38::field_c	room	field	+c	for how many elements there is memory
+Class_00732d48::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00732d48::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00732d48::field_8	count	field	+8	how many elements
+Class_00732d48::field_c	room	field	+c	for how many elements there is memory
+Class_00733594::field_114	units	field	+114	the units of its list
+Class_00733594::field_f4	script	field	+f4	its script, running
+Class_00733594::field_f8	speeds	field	+f8	its slowest units' speeds, by the kinds of ground
+Class_00733b48::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00733b48::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00733b48::field_8	count	field	+8	how many elements
+Class_00733b48::field_c	room	field	+c	for how many elements there is memory
+Class_00733b90::field_10	level_index	field	+10	its level's index in the levels, or -1
+Class_00733b90::field_10c	pending_orders	field	+10c	the orders waiting for their ticks
+Class_00733b90::field_12c	ai	field	+12c	the computer player's side of it
+Class_00733b90::field_134	statistics	field	+134	money by reason, counts
+Class_00733b90::field_14	game_interface	field	+14	the interface while it shows this part, else 0
+Class_00733b90::field_1c	player_number	field	+1c	GetNumber's
+Class_00733b90::field_288	disabled_commands	field	+288	the types of the commands disabled
+Class_00733b90::field_2c	buildings	field	+2c	its buildings, 0 until the first
+Class_00733b90::field_38	unit_lists	field	+38	its units with lists, sorted
+Class_00733b90::field_40	vehicles	field	+40	its vehicles, 0 until the first
+Class_00733b90::field_48	money	field	+48	what it has
+Class_00733b90::field_8	player	field	+8	whose part it is
+Class_00733b90::field_c	level	field	+c	the level it's in
+Class_00733b90::field_d8	voice	field	+d8	what its messages are said with, by the race
+Class_00733bb4::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00733bb4::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00733bb4::field_8	count	field	+8	how many elements
+Class_00733bb4::field_c	room	field	+c	for how many elements there is memory
+Class_00733bc4::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00733bc4::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00733bc4::field_8	count	field	+8	how many elements
+Class_00733bc4::field_c	room	field	+c	for how many elements there is memory
+Class_00733bd4::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00733bd4::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00733bd4::field_8	count	field	+8	how many elements
+Class_00733bd4::field_c	room	field	+c	for how many elements there is memory
+Class_00733be4::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00733be4::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00733be4::field_8	count	field	+8	how many elements
+Class_00733be4::field_c	room	field	+c	for how many elements there is memory
+Class_00733c50::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00733c50::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00733c50::field_8	count	field	+8	how many elements
+Class_00733c50::field_c	room	field	+c	for how many elements there is memory
+Class_00733c60::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00733c60::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00733c60::field_8	count	field	+8	how many elements
+Class_00733c60::field_c	room	field	+c	for how many elements there is memory
+Class_00733c70::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00733c70::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00733c70::field_8	count	field	+8	how many elements
+Class_00733c70::field_c	room	field	+c	for how many elements there is memory
+Class_00733c80::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00733c80::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00733c80::field_8	count	field	+8	how many elements
+Class_00733c80::field_c	room	field	+c	for how many elements there is memory
+Class_00733c90::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00733c90::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00733c90::field_8	count	field	+8	how many elements
+Class_00733c90::field_c	room	field	+c	for how many elements there is memory
+Class_00733d80::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00733d80::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00733d80::field_8	count	field	+8	how many elements
+Class_00733d80::field_c	room	field	+c	for how many elements there is memory
+Class_00733d90::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00733d90::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00733d90::field_8	count	field	+8	how many elements
+Class_00733d90::field_c	room	field	+c	for how many elements there is memory
+Class_00733da8::field_228	items_shown	field	+228	how many items it shows
+Class_00733da8::field_234	item_count	field	+234	how many items there are
+Class_00733da8::field_238	first_item	field	+238	the first one shown
+Class_00733eb0::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00733eb0::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00733eb0::field_8	count	field	+8	how many elements
+Class_00733eb0::field_c	room	field	+c	for how many elements there is memory
+Class_00733ec0::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00733ec0::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00733ec0::field_8	count	field	+8	how many elements
+Class_00733ec0::field_c	room	field	+c	for how many elements there is memory
+Class_00734390::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00734390::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00734390::field_8	count	field	+8	how many elements
+Class_00734390::field_c	room	field	+c	for how many elements there is memory
+Class_0073494c::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073494c::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073494c::field_8	count	field	+8	how many elements
+Class_0073494c::field_c	room	field	+c	for how many elements there is memory
+Class_00734968::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00734968::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00734968::field_8	count	field	+8	how many elements
+Class_00734968::field_c	room	field	+c	for how many elements there is memory
+Class_00734f00::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00734f00::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00734f00::field_8	count	field	+8	how many elements
+Class_00734f00::field_c	room	field	+c	for how many elements there is memory
+Class_00734fac::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00734fac::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00734fac::field_8	count	field	+8	how many elements
+Class_00734fac::field_c	room	field	+c	for how many elements there is memory
+Class_00735110::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00735110::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00735110::field_8	count	field	+8	how many elements
+Class_00735110::field_c	room	field	+c	for how many elements there is memory
+Class_00735134::field_260	records	field	+260	the production records, four arrays
+Class_0073619c::field_100	asked_action	field	+100	the action asked for, until it's taken up
+Class_0073619c::field_f4	script	field	+f4	its script, running
+Class_0073619c::field_f8	action_state	field	+f8	how far its action has come: 0 none, 1 waiting
+Class_00736768::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00736768::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00736768::field_8	count	field	+8	how many elements
+Class_00736768::field_c	room	field	+c	for how many elements there is memory
+Class_0073678c::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073678c::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073678c::field_8	count	field	+8	how many elements
+Class_0073678c::field_c	room	field	+c	for how many elements there is memory
+Class_0073679c::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073679c::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073679c::field_8	count	field	+8	how many elements
+Class_0073679c::field_c	room	field	+c	for how many elements there is memory
+Class_007372b8::field_3c	hit_points	field	+3c	GetHP's
+Class_007372b8::field_58	seen_by	field	+58	the players who see it, by bit
+Class_007377e4::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_007377e4::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_007377e4::field_8	count	field	+8	how many elements
+Class_007377e4::field_c	room	field	+c	for how many elements there is memory
+Class_00737dc0::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00737dc0::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00737dc0::field_8	count	field	+8	how many elements
+Class_00737dc0::field_c	room	field	+c	for how many elements there is memory
+Class_00738318::field_18	values	field	+18	value 0 is the kind of object
+Class_00739eac::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00739eac::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00739eac::field_8	count	field	+8	how many elements
+Class_00739eac::field_c	room	field	+c	for how many elements there is memory
+Class_0073a920::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073a920::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073a920::field_8	count	field	+8	how many elements
+Class_0073a920::field_c	room	field	+c	for how many elements there is memory
+Class_0073a940::field_108	weather	field	+108	its rain, snow and wind
+Class_0073a940::field_178	points	field	+178	its points by number
+Class_0073a940::field_20	mission	field	+20	counted
+Class_0073a940::field_34	border	field	+34	the .lnd's border, in tiles
+Class_0073a940::field_48	header	field	+48	its .mis's header
+Class_0073a940::field_8	edges	field	+8	a RECT in tiles, as IsPointLocated_450 hands it to PtInRect
+Class_0073a958::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073a958::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073a958::field_8	count	field	+8	how many elements
+Class_0073a958::field_c	room	field	+c	for how many elements there is memory
+Class_0073a968::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073a968::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073a968::field_8	count	field	+8	how many elements
+Class_0073a968::field_c	room	field	+c	for how many elements there is memory
+Class_0073a9b8::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073a9b8::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073a9b8::field_8	count	field	+8	how many elements
+Class_0073a9b8::field_c	room	field	+c	for how many elements there is memory
+Class_0073aa14::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073aa14::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073aa14::field_8	count	field	+8	how many elements
+Class_0073aa14::field_c	room	field	+c	for how many elements there is memory
+Class_0073aa4c::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073aa4c::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073aa4c::field_8	count	field	+8	how many elements
+Class_0073aa4c::field_c	room	field	+c	for how many elements there is memory
+Class_0073aa64::field_8	player	field	+8	whose it is
+Class_0073aa78::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073aa78::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073aa78::field_8	count	field	+8	how many elements
+Class_0073aa78::field_c	room	field	+c	for how many elements there is memory
+Class_0073aa88::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073aa88::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073aa88::field_8	count	field	+8	how many elements
+Class_0073aa88::field_c	room	field	+c	for how many elements there is memory
+Class_0073aa98::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073aa98::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073aa98::field_8	count	field	+8	how many elements
+Class_0073aa98::field_c	room	field	+c	for how many elements there is memory
+Class_0073aaa8::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073aaa8::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073aaa8::field_8	count	field	+8	how many elements
+Class_0073aaa8::field_c	room	field	+c	for how many elements there is memory
+Class_0073aab8::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073aab8::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073aab8::field_8	count	field	+8	how many elements
+Class_0073aab8::field_c	room	field	+c	for how many elements there is memory
+Class_0073aac8::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073aac8::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073aac8::field_8	count	field	+8	how many elements
+Class_0073aac8::field_c	room	field	+c	for how many elements there is memory
+Class_0073ab3c::field_1c4	features	field	+1c4	AIEnableFeatures sets and clears its bits
+Class_0073ab3c::field_44	part	field	+44	the player's part it plays
+Class_0073ab50::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073ab50::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073ab50::field_8	count	field	+8	how many elements
+Class_0073ab50::field_c	room	field	+c	for how many elements there is memory
+Class_0073ab60::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073ab60::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073ab60::field_8	count	field	+8	how many elements
+Class_0073ab60::field_c	room	field	+c	for how many elements there is memory
+Class_0073ab70::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073ab70::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073ab70::field_8	count	field	+8	how many elements
+Class_0073ab70::field_c	room	field	+c	for how many elements there is memory
+Class_0073ab80::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073ab80::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073ab80::field_8	count	field	+8	how many elements
+Class_0073ab80::field_c	room	field	+c	for how many elements there is memory
+Class_0073ab90::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073ab90::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073ab90::field_8	count	field	+8	how many elements
+Class_0073ab90::field_c	room	field	+c	for how many elements there is memory
+Class_0073aba0::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073aba0::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073aba0::field_8	count	field	+8	how many elements
+Class_0073aba0::field_c	room	field	+c	for how many elements there is memory
+Class_0073ac24::field_4c	level	field	+4c	the level it's in
+Class_0073ac24::field_64	briefings	field	+64	AddBriefing's
+Class_0073ac34::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073ac34::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073ac34::field_8	count	field	+8	how many elements
+Class_0073ac34::field_c	room	field	+c	for how many elements there is memory
+Class_0073ad18::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073ad18::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073ad18::field_8	count	field	+8	how many elements
+Class_0073ad18::field_c	room	field	+c	for how many elements there is memory
+Class_0073ad48::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073ad48::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073ad48::field_8	count	field	+8	how many elements
+Class_0073ad48::field_c	room	field	+c	for how many elements there is memory
+Class_0073adf8::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073adf8::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073adf8::field_8	count	field	+8	how many elements
+Class_0073adf8::field_c	room	field	+c	for how many elements there is memory
+Class_0073ae20::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073ae20::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073ae20::field_8	count	field	+8	how many elements
+Class_0073ae20::field_c	room	field	+c	for how many elements there is memory
+Class_0073ae50::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073ae50::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073ae50::field_8	count	field	+8	how many elements
+Class_0073ae50::field_c	room	field	+c	for how many elements there is memory
+Class_0073ae60::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073ae60::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073ae60::field_8	count	field	+8	how many elements
+Class_0073ae60::field_c	room	field	+c	for how many elements there is memory
+Class_0073ae70::field_1c	texture_images	field	+1c	its images
+Class_0073ae70::field_4	references	field	+4	0x5ed2c0 gives one up
+Class_0073ae70::field_44	texture_flags	field	+44	the .tex's flags
+Class_0073aec8::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073aec8::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073aec8::field_8	count	field	+8	how many elements
+Class_0073aec8::field_c	room	field	+c	for how many elements there is memory
+Class_0073aed8::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073aed8::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073aed8::field_8	count	field	+8	how many elements
+Class_0073aed8::field_c	room	field	+c	for how many elements there is memory
+Class_0073af0c::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073af0c::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073af0c::field_8	count	field	+8	how many elements
+Class_0073af0c::field_c	room	field	+c	for how many elements there is memory
+Class_0073af1c::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073af1c::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073af1c::field_8	count	field	+8	how many elements
+Class_0073af1c::field_c	room	field	+c	for how many elements there is memory
+Class_0073af2c::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073af2c::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073af2c::field_8	count	field	+8	how many elements
+Class_0073af2c::field_c	room	field	+c	for how many elements there is memory
+Class_0073af44::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073af44::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073af44::field_8	count	field	+8	how many elements
+Class_0073af44::field_c	room	field	+c	for how many elements there is memory
+Class_0073af94::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073af94::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073af94::field_8	count	field	+8	how many elements
+Class_0073af94::field_c	room	field	+c	for how many elements there is memory
+Class_0073afa4::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073afa4::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073afa4::field_8	count	field	+8	how many elements
+Class_0073afa4::field_c	room	field	+c	for how many elements there is memory
+Class_0073afb4::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073afb4::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073afb4::field_8	count	field	+8	how many elements
+Class_0073afb4::field_c	room	field	+c	for how many elements there is memory
+Class_0073afc4::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073afc4::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073afc4::field_8	count	field	+8	how many elements
+Class_0073afc4::field_c	room	field	+c	for how many elements there is memory
+Class_0073afe8::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073afe8::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073afe8::field_8	count	field	+8	how many elements
+Class_0073afe8::field_c	room	field	+c	for how many elements there is memory
+Class_0073b000::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073b000::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073b000::field_8	count	field	+8	how many elements
+Class_0073b000::field_c	room	field	+c	for how many elements there is memory
+Class_0073b010::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073b010::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073b010::field_8	count	field	+8	how many elements
+Class_0073b010::field_c	room	field	+c	for how many elements there is memory
+Class_0073b030::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073b030::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073b030::field_8	count	field	+8	how many elements
+Class_0073b030::field_c	room	field	+c	for how many elements there is memory
+Class_0073b060::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073b060::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073b060::field_8	count	field	+8	how many elements
+Class_0073b060::field_c	room	field	+c	for how many elements there is memory
+Class_0073b070::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073b070::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073b070::field_8	count	field	+8	how many elements
+Class_0073b070::field_c	room	field	+c	for how many elements there is memory
+Class_0073b080::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073b080::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073b080::field_8	count	field	+8	how many elements
+Class_0073b080::field_c	room	field	+c	for how many elements there is memory
+Class_0073b090::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073b090::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073b090::field_8	count	field	+8	how many elements
+Class_0073b090::field_c	room	field	+c	for how many elements there is memory
+Class_0073b0a0::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073b0a0::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073b0a0::field_8	count	field	+8	how many elements
+Class_0073b0a0::field_c	room	field	+c	for how many elements there is memory
+Class_0073b1bc::field_5c	style	field	+5c	as a dialog's resource has it; 0 until it's made
+Class_0073b1bc::field_6c	dialog_flags	field	+6c	bits; 14: hidden, 15: open, 18: it slides in, 19: upright
+Class_0073b1bc::field_74	focus	field	+74	the child with the focus, or 0
+Class_0073b1bc::field_78	children	field	+78	the windows in it
+Class_0073b520::field_68	pages	field	+68	the windows of which one is shown
+Class_0073b520::field_7c	labels	field	+7c	their labels
+Class_0073b520::field_90	page_index	field	+90	the page shown, or -1
+Class_0073b744::field_6c	list	field	+6c	the list that drops down
+Class_0073b8b0::field_78	texts	field	+78	the lines' texts
+Class_0073b8b0::field_c8	selected_line	field	+c8	the line that's selected last, or -1
+Class_0073b8b0::field_cc	shown_lines	field	+cc	the lines on the screen
+Class_0073b8b0::field_e0	first_line	field	+e0	the first of the lines on the screen
+Class_0073b97c::field_78	caret	field	+78	the character it's before, or -1 for none
+Class_0073b97c::field_8c	text	field	+8c	what's edited
+Class_0073badc::field_64	control_flags	field	+64	bits; 0: disabled, 1: focused, 14: hidden, 15: open; the others by the class
+Class_0073c748::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073c748::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073c748::field_8	count	field	+8	how many elements
+Class_0073c748::field_c	room	field	+c	for how many elements there is memory
+Class_0073c824::field_8	record_index	field	+8	its record's index in the cameras' table
+Class_0073c828::field_1c	camera_index	field	+1c	the current camera's
+Class_0073c828::field_20	cameras	field	+20	counted
+Class_0073c898::field_10	states	field	+10	what it's drawn as in each state
+Class_0073c898::field_8	width	field	+8	or 0 for any
+Class_0073c898::field_c	height	field	+c	or 0 for any
+Class_0073c8d0::field_1c	look	field	+1c	what it's drawn as, or 0
+Class_0073c8d0::field_20	screen_place	field	+20	where it is on the screen
+Class_0073c8d0::field_30	window_flags	field	+30	bits; 0: placed, 6: with a look, 7: hidden; -1: not made
+Class_0073c8d0::field_48	text_scroll	field	+48	how far its text has scrolled
+Class_0073c8d0::field_8	images	field	+8	its images, at most 4 kept
+Class_0073ca8c::field_68	items	field	+68	the menu's
+Class_0073cc7c::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073cc7c::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073cc7c::field_8	count	field	+8	how many elements
+Class_0073cc7c::field_c	room	field	+c	for how many elements there is memory
+Class_0073d034::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073d034::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073d034::field_8	count	field	+8	how many elements
+Class_0073d034::field_c	room	field	+c	for how many elements there is memory
+Class_0073d070::field_4	mode	field	+4	MODE_* bits
+Class_0073d070::field_8	status	field	+8	STATUS_GOOD, ...
+Class_0073d078::field_10	buffer_size	field	+10	0x200
+Class_0073d078::field_14	buffer_end	field	+14	the bytes in it (reading), its end (writing)
+Class_0073d078::field_18	buffer_position	field	+18	where in the buffer the next byte is
+Class_0073d078::field_1c	buffer_start	field	+1c	the stream's position at the buffer's start
+Class_0073d078::field_20	length	field	+20	reading stops there
+Class_0073d078::field_28	zlib	field	+28	zlib's z_stream, with a level
+Class_0073d078::field_2c	zlib_buffer	field	+2c	zlib's side of the buffer
+Class_0073d078::field_c	buffer	field	+c	0x200 bytes
+Class_0073d0cc::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073d0cc::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073d0cc::field_8	count	field	+8	how many elements
+Class_0073d0cc::field_c	room	field	+c	for how many elements there is memory
+Class_0073d0dc::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073d0dc::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073d0dc::field_8	count	field	+8	how many elements
+Class_0073d0dc::field_c	room	field	+c	for how many elements there is memory
+Class_0073d0ec::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073d0ec::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073d0ec::field_8	count	field	+8	how many elements
+Class_0073d0ec::field_c	room	field	+c	for how many elements there is memory
+Class_0073d150::field_4	flags	field	+4	bit 0: it's live; the map objects add bits: 8, to be shown again
+Class_0073d150::field_8	references	field	+8	1 at first; the last given up deletes it
+Class_0073d168::field_4	references	field	+4	1 at first; the last given up deletes it
+Class_0073d16c::field_4	references	field	+4	1 at first; the last given up deletes it
+Class_0073d17c::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_0073d17c::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_0073d17c::field_8	count	field	+8	how many elements
+Class_0073d17c::field_c	room	field	+c	for how many elements there is memory
+Class_00751cb0::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00751cb0::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00751cb0::field_8	count	field	+8	how many elements
+Class_00751cb0::field_c	room	field	+c	for how many elements there is memory
+Class_00751cc0::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00751cc0::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00751cc0::field_8	count	field	+8	how many elements
+Class_00751cc0::field_c	room	field	+c	for how many elements there is memory
+Class_00751cd0::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00751cd0::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00751cd0::field_8	count	field	+8	how many elements
+Class_00751cd0::field_c	room	field	+c	for how many elements there is memory
+Class_00751ce0::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00751ce0::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00751ce0::field_8	count	field	+8	how many elements
+Class_00751ce0::field_c	room	field	+c	for how many elements there is memory
+Class_00751cf0::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00751cf0::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00751cf0::field_8	count	field	+8	how many elements
+Class_00751cf0::field_c	room	field	+c	for how many elements there is memory
+Class_00751d00::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+Class_00751d00::field_4	elements	field	+4	the elements, as MFC's CArray has them
+Class_00751d00::field_8	count	field	+8	how many elements
+Class_00751d00::field_c	room	field	+c	for how many elements there is memory
+Held::field_0	object	field	+0	the object held
+HeldObject::field_0	object	field	+0	the object held
+HeldObjects::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+HeldObjects::field_4	elements	field	+4	the elements, as MFC's CArray has them
+HeldObjects::field_8	count	field	+8	how many elements
+HeldObjects::field_c	room	field	+c	for how many elements there is memory
+LSClass_0074c954::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+LSClass_0074c954::field_4	elements	field	+4	the elements, as MFC's CArray has them
+LSClass_0074c954::field_8	count	field	+8	how many elements
+LSClass_0074c954::field_c	room	field	+c	for how many elements there is memory
+LSClass_00751158::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+LSClass_00751158::field_4	elements	field	+4	the elements, as MFC's CArray has them
+LSClass_00751158::field_8	count	field	+8	how many elements
+LSClass_00751158::field_c	room	field	+c	for how many elements there is memory
+LSClass_00759ce0::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+LSClass_00759ce0::field_4	elements	field	+4	the elements, as MFC's CArray has them
+LSClass_00759ce0::field_8	count	field	+8	how many elements
+LSClass_00759ce0::field_c	room	field	+c	for how many elements there is memory
+LSClass_00759cf0::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+LSClass_00759cf0::field_4	elements	field	+4	the elements, as MFC's CArray has them
+LSClass_00759cf0::field_c	room	field	+c	for how many elements there is memory
+LSClass_0075a2d4::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+LSClass_0075a2d4::field_4	elements	field	+4	the elements, as MFC's CArray has them
+LSClass_0075a2d4::field_8	count	field	+8	how many elements
+LSClass_0075a2d4::field_c	room	field	+c	for how many elements there is memory
+LSClass_0075a3cc::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+LSClass_0075a3cc::field_4	elements	field	+4	the elements, as MFC's CArray has them
+LSClass_0075a3cc::field_8	count	field	+8	how many elements
+LSClass_0075a3cc::field_c	room	field	+c	for how many elements there is memory
+LSClass_0075a3dc::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+LSClass_0075a3dc::field_4	elements	field	+4	the elements, as MFC's CArray has them
+LSClass_0075a3dc::field_8	count	field	+8	how many elements
+LSClass_0075a3dc::field_c	room	field	+c	for how many elements there is memory
+LSClass_0075a408::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+LSClass_0075a408::field_4	elements	field	+4	the elements, as MFC's CArray has them
+LSClass_0075a408::field_8	count	field	+8	how many elements
+LSClass_0075a408::field_c	room	field	+c	for how many elements there is memory
+LSClass_0075aa7c::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+LSClass_0075aa7c::field_4	elements	field	+4	the elements, as MFC's CArray has them
+LSClass_0075aa7c::field_8	count	field	+8	how many elements
+LSClass_0075aa7c::field_c	room	field	+c	for how many elements there is memory
+LSClass_0075aa8c::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+LSClass_0075aa8c::field_4	elements	field	+4	the elements, as MFC's CArray has them
+LSClass_0075aa8c::field_8	count	field	+8	how many elements
+LSClass_0075aa8c::field_c	room	field	+c	for how many elements there is memory
+LSType_00715ff0::Buffer::field_0	references	field	+0	copies that share it
+LSType_00715ff0::Buffer::field_4	room	field	+4	in characters
+LSType_00715ff0::Buffer::field_8	length	field	+8	in characters
+LSType_00715ff0::Buffer::field_c	text	field	+c	the characters and a 0
+LSType_00715ff0::field_0	buffer	field	+0	the counted buffer
+LineCharacters::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+LineCharacters::field_4	elements	field	+4	the elements, as MFC's CArray has them
+LineCharacters::field_8	count	field	+8	how many elements
+LineCharacters::field_c	room	field	+c	for how many elements there is memory
+NamedArray::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+NamedArray::field_4	elements	field	+4	the elements, as MFC's CArray has them
+NamedArray::field_8	count	field	+8	how many elements
+NamedArray::field_c	room	field	+c	for how many elements there is memory
+OwnedArray::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+OwnedArray::field_4	elements	field	+4	the elements, as MFC's CArray has them
+OwnedArray::field_8	count	field	+8	how many elements
+OwnedArray::field_c	room	field	+c	for how many elements there is memory
+PageArray::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+PageArray::field_4	elements	field	+4	the elements, as MFC's CArray has them
+PageArray::field_8	count	field	+8	how many elements
+PageArray::field_c	room	field	+c	for how many elements there is memory
+Type_004127b0::field_0	x	field	+0	in 256ths of a tile; the high byte is the tile
+Type_004127b0::field_2	y	field	+2	in 256ths of a tile; the high byte is the tile
+Type_004127b0::field_4	z	field	+4	the layer in its high byte, or the height
+Type_00455890::field_0	array	field	+0	the array the slot points at, or 0
+Type_00537590::field_0	object	field	+0	the counted object held
+Type_005f0a20::field_0	parts	field	+0	red, green, blue, alpha, each up to g_colour_scale
+Type_005f12e0::field_0	parts	field	+0	x, y and the depth
+Type_00608380::field_0	rows	field	+0	four rows of four
+Type_00617880::field_0	parts	field	+0	red, green, blue
+Type_006ce670::field_8	script	field	+8	what it's a copy of
+Type_006ce730::field_0	loaded	field	+0	the script it's a copy of, held
+Type_006fe590::Buffer::field_0	references	field	+0	copies that share it
+Type_006fe590::Buffer::field_4	room	field	+4	in characters
+Type_006fe590::Buffer::field_8	length	field	+8	in characters
+Type_006fe590::Buffer::field_c	text	field	+c	the characters and a 0
+Type_006fe590::field_0	buffer	field	+0	the counted buffer
+WindowArray::field_10	grow_by	field	+10	the step it grows by; 0: an eighth of the size
+WindowArray::field_4	elements	field	+4	the elements, as MFC's CArray has them
+WindowArray::field_c	room	field	+c	for how many elements there is memory

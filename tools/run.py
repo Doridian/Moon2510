@@ -93,6 +93,7 @@ from typing import NamedTuple, TypedDict
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game  # noqa: E402
+import names  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 INSTANCE = os.environ.get("E2150_RUN", "")
@@ -548,7 +549,7 @@ def main() -> None:
     s.add_argument("--debug", metavar="CHANNELS", help="WINEDEBUG, e.g. +relay,-heap")
     s.add_argument("--timeout", type=int, default=120)
     s.add_argument("--hook", action="store_true")
-    s.add_argument("--hooks-off", metavar="NAMES")
+    s.add_argument("--hooks-off", metavar="NAMES", type=names.old_list)
     s.add_argument("--wide", action="store_true")
     s.add_argument("--trace", metavar="FILE")
     s.add_argument("--orders", metavar="FILE")

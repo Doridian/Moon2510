@@ -32,6 +32,7 @@ import capstone
 import fcompare
 import game
 import hook
+import names
 
 FUNCTION_NAME = re.compile(r"(?:^|::)(?:thunk_)?(?:LS|FUN|LSFUN)_[0-9a-f]{8}(?:_s\d+)?$")
 NOT_NAMES = re.compile(r"_ZTV|_ZTI|_ZTS|_ZGV")
@@ -70,8 +71,9 @@ class Start(NamedTuple):
 
 
 def demangled(symbols: list[str]) -> dict[str, str]:
+    """{a symbol: what it names, by address names}"""
     lines = subprocess.run(["c++filt"], input="\n".join(symbols), capture_output=True, text=True, check=True).stdout
-    return dict(zip(symbols, lines.splitlines()))
+    return dict(zip(symbols, map(names.names().old_text, lines.splitlines())))
 
 
 def bare(name: str) -> str:

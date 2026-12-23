@@ -35,6 +35,7 @@ from capstone import x86
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fcompare  # noqa: E402
 import game  # noqa: E402
+import names  # noqa: E402
 import hook  # noqa: E402
 import hooktable  # noqa: E402
 import symbols  # noqa: E402
@@ -151,7 +152,7 @@ def pointer_sizes() -> dict[str, int]:
              "HWND", "UINT", "GLenum", "GLint", "GLuint", "GLsizei", "GLfloat", "GLclampf", "GLbitfield", "GLboolean"}
     sizes: dict[str, int] = {}
     for h in sorted((ROOT / "src").glob("*.h")):
-        text = re.sub(r"//[^\n]*", "", h.read_text())
+        text = re.sub(r"//[^\n]*", "", names.names().old_text(h.read_text()))
         for name, args in re.findall(r"\(\s*(?:__stdcall|APIENTRY|WINAPI)\s*\*\s*(\w+)\)\s*\(([^()]*)\)", text):
             n = 0
             for p in args.split(",") if args.strip() not in ("", "void") else []:
@@ -626,7 +627,7 @@ def plain_structs() -> dict[str, tuple[int, ...]]:
     widths = {"BYTE": 1, "char": 1, "WORD": 2, "short": 2, "int": 4, "unsigned": 4, "DWORD": 4, "float": 4}
     out: dict[str, tuple[int, ...]] = {}
     for p in sorted(SRC.glob("*.h")):
-        for m in re.finditer(r"^(?:struct|class) (\w+) \{\n(.*?)^\};", p.read_text(), re.M | re.S):
+        for m in re.finditer(r"^(?:struct|class) (\w+) \{\n(.*?)^\};", names.source(p), re.M | re.S):
             bits = at = 0
             for line in m.group(2).splitlines():
                 f = re.match(r"    (\w+) (\w+(?:\[\d+\])?(?:, \w+)*);", line)
@@ -807,7 +808,7 @@ def source_results() -> dict[str, str]:
                      r"(?:(?:__\w+|WINAPI|CALLBACK)\s+)*(\w+)\(", re.M)
     for p in sorted(SRC.glob("*.*")):
         if p.suffix in (".cpp", ".h"):
-            for m in pat.finditer(p.read_text()):
+            for m in pat.finditer(names.source(p)):
                 t = m.group(1).strip()
                 t = t.removeprefix("unsigned ").removeprefix("signed ")
                 out[m.group(2)] = C_TYPES.get(t, "H")
@@ -823,7 +824,7 @@ def source_args() -> dict[str, list[Width]]:
     for p in sorted(SRC.glob("*.*")):
         if p.suffix not in (".cpp", ".h"):
             continue
-        for m in re.finditer(r"^extern \"C\" [^;{}()]*?\b(\w+)\(([^(){};]*)\)", p.read_text(), re.M):
+        for m in re.finditer(r"^extern \"C\" [^;{}()]*?\b(\w+)\(([^(){};]*)\)", names.source(p), re.M):
             args: list[Width] = []
             for a in m.group(2).split(","):
                 a = re.sub(r"\bconst\b|/\*.*?\*/|//.*", "", a).strip()
@@ -2780,7 +2781,7 @@ def block_line(r: Result) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("function", nargs="*")
+    ap.add_argument("function", nargs="*", type=names.old)
     ap.add_argument("--obj", help="every function of one object, by its name")
     ap.add_argument("--status", help="rows of config/hooks.tsv with this status (comma-separated)")
     ap.add_argument("--sample", type=int, help="only this many of them, always the same")
