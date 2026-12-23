@@ -1641,7 +1641,7 @@ extern "C" Type_005f7130_corner *DAT_00a202c4;
 // other corner
 extern "C" DWORD DAT_0091c8b8[256][256];
 // The image of what lies on the terrain (Textures\Symbolic.tex's)
-extern "C" int DAT_00a30470[];
+extern "C" int DAT_00a30470[4];
 
 // The first 0x28 bytes of a vertex
 struct Type_005f8c60 {

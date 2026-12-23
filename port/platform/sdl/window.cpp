@@ -333,7 +333,8 @@ void swap_interval(int frames)
 
 void *gl_function(const char *name)
 {
-    return context ? (void *)SDL_GL_GetProcAddress(name) : nullptr;
+    // (before there's a context too: the game asks for all as it starts)
+    return window && SDL_GL_LoadLibrary(nullptr) ? (void *)SDL_GL_GetProcAddress(name) : nullptr;
 }
 
 std::string clipboard_text()

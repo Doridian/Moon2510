@@ -10,9 +10,11 @@ end give them again.
 - **`src/` compiles.** Of its 279 files, 276 compile for i386 and for x86-64,
   with clang 23 and gcc 16 alike. Three are DirectX's own side and stay out
   for good.
-- **It doesn't link**, and nothing of it has run. Missing: 182 of the game's
-  functions, the contents of 436 vtables, 2672 of the original's globals and
-  what 117 functions of Windows did.
+- **It links and starts for i386**, with gcc and with clang. What isn't
+  written is a stub that says its name and stops. All that comes before
+  `WinMain` runs, then `WinMain` up to the renderer's start, over the
+  platform layer without a window. `FUN_005cf050` (0x5da360) stops it.
+- The x86-64 program links as well and crashes in the start-up functions.
 - The 32-bit build is the first to bring up: what's wrong there is the port's,
   what's wrong only in the other is 64 bits'.
 
@@ -86,23 +88,66 @@ as an `int` now takes the object, menus' items are a `size_t`, and where the
 original really keeps an address in a word there's a handle ("Addresses in
 32-bit words").
 
+## Linking
+
+`make port` (`tools/port.py link`) makes
+`build/lostsouls/port/g++-32/moon2510`:
+
+```
+MOON_USER=DIRECTORY build/lostsouls/port/g++-32/moon2510 --install orig-lostsouls
+```
+
+It compiles `src/`, `port/runtime/` and `port/platform/`, links, reads what's
+undefined, writes that as assembly (`tools/port_link.py`) and links again
+until nothing is. The tables are derived from the player's executable, so they
+stay in `build/`:
+
+| File in `tables/` | What |
+| --- | --- |
+| `vtables.s` | the original's tables with our functions, under both our name for them (`X::vftable`) and the compiler's |
+| `data.s` | the globals, all zero: 2793 names, 69 of them inside another |
+| `load.s` | what to copy from the player's executable (names, addresses, sizes, no contents), and which words are addresses of what |
+| `startup.s` | the functions the C runtime calls before `WinMain`, in its order |
+| `stubs.s` | the rest: each says its name and who called it, and stops |
+| `notes.txt`, `stubs.txt` | what had to be assumed, and the stubs |
+
+`port/runtime/` is the other half: it checks the executable's sha1, copies
+the data, runs the start-up functions and calls `WinMain`. It also has VC6's
+`rand`, `qsort` and 16-bit texts, the resources, and `replaced.cpp`: what the
+port does without so far (JPEG pictures, films, Direct3D, Glide, DirectPlay).
+`unwritten.cpp` stands in for functions `src/` hasn't got yet.
+
+Of the start-up functions, those nobody wrote mostly store constants, share an
+empty text or call a constructor of ours. The generator reads that out of the
+machine code and does the same. 7 are left out, and the program says so.
+
+Written wrong, these fail without a word:
+
+- a C function that fills a member's slot gets a small step before it that
+  drops the object; one declared `__fastcall` takes it as a member does.
+- 79 functions of classes stand in tables of data or among the start-up
+  functions, or are called by a C name. A symbol doesn't tell a static member
+  from one with an object, so these go in as they are, and `notes.txt` lists
+  them ("called without its object"). They've been looked through by name
+  only, not each at its callers.
+- the executable's sections are larger in memory than in the file. What's
+  past the file's end is zero, not an error.
+
 ## What's missing to link
 
 From `tools/port.py missing`, over the 32-bit objects:
 
 | | Names | |
 | --- | --- | --- |
-| functions nobody has written | 241 | 182 addresses, three of them zlib's |
-| written under another name | 525 | 148 addresses: a stub that fills many slots has a name in each |
-| in the three files left out | 14 | |
-| names with no Lost Souls address | 68 | 67 globals and `FUN_006589c0`: the first game's, still named in shared code |
-| vtables | 436 | |
-| the original's data | 2672 | |
-| Windows' functions | 117 | |
+| functions nobody has written | 156 | 124 addresses |
+| written under another name | 555 | 151 addresses: a stub that fills many slots has a name in each |
+| names with no Lost Souls address | 63 | the first game's, still named in shared code |
+| vtables | 442 | generated |
+| the original's data | 2730 | generated |
 
 The lists go to `build/lostsouls/port/`. The unwritten ones include the
-drawing's (0x5b5b60 to 0x5f0340), the films' and the sound's, some of which
-the platform layer replaces, so not all 182 need writing.
+drawing's (0x5b5b60 to 0x5f0340 in the first game), DirectPlay's side and the
+films', so not all of them need writing.
 
 ## Decisions
 
@@ -317,6 +362,7 @@ neither SDL nor Windows in them:
 | `window.h` | the one window, what's pressed in it, OpenGL's context, the clipboard |
 | `sound.h`, `track.h` | the device, the mixer of the game's 32 channels, our own reader of the music (MPEG-1 layer II) |
 | `error.h` | message boxes, the log |
+| `font.h` | characters as pictures of one bit a pixel, and their widths |
 
 The program is built from `port/platform/*.cpp` and one of two directories:
 
@@ -347,24 +393,62 @@ How the original behaves is kept, but for these:
 
 `main` calls `files_start` and `settings_start`, and writes the machine's
 settings (`DataPath`, `OutputDir`), before anything of the game's runs.
-Resources, GDI's text and bitmaps, libraries and processes aren't in this
-layer.
+Resources, menus, libraries and processes are in `port/runtime/executable.cpp`,
+whose reads end where the file does: the tests give it an executable made up
+there, cut short everywhere and with each byte changed.
 
 `make platform-check` builds the layer with its tests (`port/platform/tests/`)
 at 64 and 32 bits and runs them, without the game. `game_sound.cpp` needs
 the game to link, so it's only compiled so far.
 
+### The text
+
+The game has Windows draw each character once, one bit a pixel, and makes its
+textures from that (`src/fontfile.cpp`, `src/text.cpp`). Nothing of that
+changes: `windows_gdi.cpp` is the few GDI functions it calls, over `font.h`.
+
+What it asks for: Arial, regular and bold, at 10, 12, 14 and 16 pixels to the
+em square, times the screen's height over 480; and FIXEDSYS, 8 by 16, for the
+console (`src/screen.cpp`). What the layout follows: `GetCharWidthW` of each
+character, plus one, and the metrics' height, ascent and descent.
+
+**Which library.** FreeType, linked as the system has it (FreeType License, a
+BSD-like one with a credit in the documentation, or GPL 2). stb_truetype is
+smaller, but has no hinting, and characters of 10 to 16 pixels in one bit are
+ragged without it.
+
+**Which font.** The player's own Arial (`arial.ttf`, `arialbd.ttf`) if it's
+there. Else Liberation Sans (SIL Open Font License 1.1), made with Arial's
+widths, which is also what Wine takes. FIXEDSYS gets Liberation Mono, at the
+size that is 8 wide. They're looked for by file name: in `fonts` in the
+user's directory, then in the user's and the system's font directories.
+Without any the player is told, and the characters are boxes. Nothing is
+shipped yet; packages can depend on the fonts or carry them with their
+licence, and then they get an entry in NOTICES.md.
+
+**How close.** Compared with what Wine's GDI gives for Liberation Sans, at 12
+sizes from 10 to 32, regular and bold: the height, ascent and descent are
+the same, so are the widths of characters 0 to 0x4ff but one (0x7f), and so
+is every dot of 319 characters. Seven texts of the original's menus, in
+pictures taken under Wine at 1024x768, are the same dots at the same
+distances. The real Arial, and Windows itself, haven't been compared.
+
+A width is the outline's, rounded, not what the hinting makes of it. The game
+keeps widths in files (`FontsCache`); the port turns that off
+(`UseFontsCache`), since they'd be wrong once another font is found.
+
 ## The order
 
 1. `make` the CMake build where there's a CMake, and put both widths in CI.
 2. The generators: data definitions with their aliases and the loader's list,
-   then vtables with the type check. After it the 32-bit build links but for
-   functions.
+   then vtables with the type check. *Done.*
 3. The unwritten functions that no seam replaces, and the names without a
    Lost Souls address.
 4. `port/runtime`: the C runtime's part, files, clock, threads. First run: the
    32-bit build without window or sound, loading the archives and the
-   parameters.
+   parameters. *Begun*: it runs up to `FUN_005cf050`, the renderer's start.
+   Some 30 functions of the drawing (0x5c0f60 to 0x5efe90) come after it and
+   aren't written either.
 5. The scripts' runtime. First test: a level loaded and ticked without
    drawing, its hashes against the original's replays.
 6. The window, the input and the original's OpenGL backend. First pictures,
