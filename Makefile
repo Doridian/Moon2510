@@ -2,7 +2,7 @@
 
 PY := .env/bin/python -I
 
-.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing port-slots port-types platform-check equivcheck equivcheck-test tellcheck register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check
+.PHONY: all setup import check guard selftest analyze map regions-check symbols-check export-names compare zlib-check script-bindings classes classes-check class-pairs class-pairs-check subsystems objects objects-check wd-check wd-extract eco-check eco-c eco-c-test script-usage tex-check par-check lan-check wpk-check msh-check lnd-check mis-check par-reads hook hook-objects hooks-check replay-check frames-check typecheck progress port port-check port-missing port-slots port-types platform-check equivcheck equivcheck-test tellcheck register-check index-check queue-check goal-check pairs pairs-check pairs-symbols shifts hand-check imports consts-check consts-test
 
 all: check
 
@@ -55,6 +55,10 @@ symbols-check:
 # functions tagged by the APIs they reach (imports, run-time GetProcAddress, COM GUIDs), into build/map/
 subsystems:
 	$(PY) tools/subsystems.py
+
+# every import and the functions that use it, into build/map/imports.tsv (docs/PLATFORM.md)
+imports:
+	$(PY) tools/imports.py
 
 # candidate object boundaries from data order, into build/map/ (not proof: docs/SUBSYSTEMS.md)
 objects:
@@ -189,6 +193,14 @@ equivcheck: $(HOOK)
 # (docs/HOOK.md, "What the instructions tell"); FN=NAME|ADDRESS, ALL=1: the weak kinds too
 tellcheck: hook-objects
 	$(PY) tools/tellcheck.py $(FN) $(if $(ALL),--all)
+
+# and which fields, bits, bounds and variables only one side has (tools/constcheck.py); FN, ALL=1 as above
+consts-check: hook-objects
+	$(PY) tools/constcheck.py $(FN) $(if $(ALL),--all)
+
+# and constcheck itself, on made-up functions with errors planted (the venv, but neither the game nor VC6)
+consts-test:
+	$(PY) tools/constcheck_test.py
 
 # the scripts' natives registered by ours (after hook-objects) as by Lost Souls': the same calls, in order
 register-check:

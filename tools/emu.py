@@ -89,9 +89,9 @@ class Hint:
 class Hints:
     """What config/equivcheck.tsv says of one function."""
     cells: list[Hint] = field(default_factory=list)
-    # by call target: (argument, -1 ecx, None an address; + this; values)
-    outputs: dict[int, list[tuple[int | None, int, list[int]]]] = field(default_factory=dict)
-    unread: dict[int, set[tuple[int | None, int]]] = field(default_factory=dict)
+    # by call target, an import by its name: (argument, -1 ecx, None an address; + this; values)
+    outputs: dict[int | str, list[tuple[int | None, int, list[int]]]] = field(default_factory=dict)
+    unread: dict[int | str, set[tuple[int | None, int]]] = field(default_factory=dict)
     run: set[int] = field(default_factory=set)      # callees to run themselves
 
 
@@ -804,7 +804,7 @@ class Side:
                     break
                 # code no pointer was made for: a steered number was called
                 k, part = divmod(target - CODES, 16)
-                nowhere = STUBS[0] <= target < STUBS[1] and target not in self.image.stub_names \
+                nowhere = target != ITSELF and STUBS[0] <= target < STUBS[1] and target not in self.image.stub_names \
                     and (part or not 0 <= k < len(self.layout.code_kinds))
                 if nowhere or not (target in self.image.starts or ITSELF <= target < STACK[0]):
                     self.bad = (target, target, True)
@@ -865,8 +865,10 @@ class Side:
             if j in points:
                 self.given[v] = (n, j, target)
                 if v & 3 == 0:
-                    # an argument's own slot that nothing stored to is mostly passed on as an output
-                    if self.inp.clobber and not self.spares(target, j) or v > TOP and not self.fmask.get(v) and v not in self.rewritten and not self.spares(target, j):
+                    # an argument's own slot that nothing stored to, nor read, is mostly passed on as an output
+                    unused = v > TOP and not self.fmask.get(v) and v not in self.rewritten \
+                        and (CELL, v, 0) not in self.trace.paths
+                    if (self.inp.clobber or unused) and not self.spares(target, j):
                         self.fmask[v] = 0
                         self.rewritten.add(v)
                     # what the callee is known to write, it writes: always, or some of the time

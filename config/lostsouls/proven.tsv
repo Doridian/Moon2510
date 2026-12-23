@@ -179,6 +179,12 @@
 006b6510	FUN_0069ec00	queue-check	8 of 11 blocks, 300 games of 2 to 4 machines the same; no real network game played
 006b6610	FUN_0069ed10	queue-check	6 of 7 blocks, 300 games of 2 to 4 machines the same; no real network game played
 006b66d0	FUN_0069edd0	queue-check	4 of 5 blocks, 300 games of 2 to 4 machines the same; no real network game played
+006c2ee0	FUN_006abd00	hand-check	tiles: 278 of 279 blocks, 300 runs of the group the same (173 of them until the original divides by 0)
+006c3e30	FUN_006acc90	hand-check	tiles: 116 of 116 blocks, 300 runs of the group the same (173 of them until the original divides by 0)
+006c5d30	FUN_006aec60	hand-check	tiles: 85 of 89 blocks, 300 runs of the group the same (173 of them until the original divides by 0)
+006c8db0	FUN_006b1f60	hand-check	tiles: 43 of 45 blocks, 300 runs of the group the same (173 of them until the original divides by 0)
+006d20e0	FUN_006bb010	hand-check	tiles: 82 of 86 blocks, 300 runs of the group the same (173 of them until the original divides by 0)
+006d2e00	FUN_006bbd40	hand-check	tiles: 111 of 119 blocks, 300 runs of the group the same (173 of them until the original divides by 0)
 006e54c0	Class_0073ceec::FUN_006cef40	read by mvui	whole, beside the original
 006e55f0	FUN_006cf060	hand-check	39 of 52 blocks, 300 runs of the group the same
 006e5b20	FUN_006cf5b0	hand-check	29 of 38 blocks, 300 runs of the group the same

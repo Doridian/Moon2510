@@ -2228,11 +2228,17 @@ int it's unsigned), so look at the field's or parameter's type first.
 What was read and is right goes into `config/tellcheck.tsv` (Lost Souls':
 `config/lostsouls/tellcheck.tsv`) with why, and isn't listed again.
 
+`make consts-check` (`tools/constcheck.py`) does the same for the constants:
+the fields, the bits of a field, what a field is compared with and the
+variables that only one side has, or the original more often. What was read
+goes into `config/constcheck.tsv` or `config/lostsouls/constcheck.tsv`.
+
 Its silence proves little. Of 95 errors planted in our own `equiv` functions, a
 random few of each of fourteen kinds, it lists 17 by itself and 32 with
 `ALL=1`: every wrong string (8 of 8), 7 of the 24 wrong signs and widths, but
 only 3 of 18 dropped conditions, 4 of 17 dropped calls or stores and 10 of 27
 wrong bounds, comparisons and numbers, all but two of these only with `ALL=1`.
+Of 68 numbers put off by one in comparisons, `--kind bound` lists 54 (79%).
 A sign shows
 only where the value is widened, shifted or compared, and what's kept in a
 local isn't followed far. So it goes beside `equivcheck` and reading, not
@@ -2348,7 +2354,8 @@ still needed.
 the reports print it (`*` for any hex digits), its values in hex separated
 by commas (`|80` sets bits, `@PATH` copies another cell), and a note. Four
 runs in five then use them. For the path, `CALLEE>arg0+4`, `CALLEE>ecx+4` or
-`CALLEE>[address]` says what a call leaves there (an array's length, say).
+`CALLEE>[address]` says what a call leaves there (an array's length, say); an
+import goes by its name, `SystemTimeToFileTime>arg1+0`.
 What a call returns is `CALLEE()`; a virtual one, `[[ecx+0]+98]()`. A
 callee's own lines hold too when it's run by itself to see what it reads and
 writes. `CALLEE>out arg0` says besides that the callee doesn't read the place
@@ -2371,6 +2378,12 @@ bytes of ours were broken, up to seven ways each, one at a time:
 | an offset changed | 484 | 95.7% | 2 | 19 |
 | all, in code it reached | 1593 | 96.2% | 9 | 52 |
 | all, in code it didn't | 41 | 17.1% | 1 | 33 |
+
+Again in December 2026, on 129 of Lost Souls' functions (up to five breaks
+each, the ones both versions had), before the checker learned to try values
+together, to leave unread outputs out and to guess less, and after it: of the
+breaks in code it reached, 96.9% of 524 were noticed before and 97.3% of 526
+after; 13 were missed.
 
 The misses that were read mostly change nothing a caller can see (a store
 that's written over, a limit that gives the same either way), but not all of
@@ -2475,7 +2488,8 @@ carry out the same orders in the same sequence.
 equivcheck's made-up callees can't take far, with the game's own functions
 under them and Windows answered: the texts' coding, a line of chat, the
 start's check of the files, the crash's report, numbers and ids read from a
-line, texts put together and cut, a script's image read, linked and kept.
+line, texts put together and cut, a script's image read, linked and kept, a level's
+ground worked out.
 
 `make goal-check` does it for the `RegisterGoal_*` natives, 126 of one
 shape, whose strings equivcheck doesn't make up.

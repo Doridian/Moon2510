@@ -237,8 +237,9 @@ Rules for the C++ from the start, so it ports (CLAUDE.md, "Rules"):
 ## Phase 4: the platform layer
 
 The port's own code, in `port/`, written against what the decompiled
-engine asks of its renderers and devices. Nothing of DirectX goes in it.
-docs/PORT.md has the state, the plan and the decisions.
+engine asks of its renderers and devices (docs/RENDERER.md,
+docs/PLATFORM.md). Nothing of DirectX goes in it. docs/PORT.md has the state,
+the plan and the decisions.
 
 - [ ] **Build**: CMake, clang or GCC on Linux, MSVC or clang-cl (and
       MinGW cross builds) for Windows, x86-64. `-m32` builds kept working
