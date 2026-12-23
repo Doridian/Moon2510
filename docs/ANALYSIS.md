@@ -57,8 +57,11 @@ classes and their vtables, object boundaries.
 
 ## Naming things
 
-The rule (CLAUDE.md, "Don't guess names"): a name goes in only with the
-evidence for it, in its line's last column. Good evidence:
+The rule (CLAUDE.md, "Names say what the code does, and whose they are"):
+there are two kinds of names, kept apart.
+
+**The developers' own names** go into `symbols.tsv` and `classes.tsv`, only
+with the evidence for them, in the line's last column. Good evidence:
 
 - a string the function uses that names it: a debug message, an assert,
   an error report (`Error in script -> ...` gives the script functions'
@@ -70,9 +73,17 @@ evidence for it, in its line's last column. Good evidence:
 - for classes, a constructor that stores the vtable, and a name from the
   above.
 
-Ghidra's default names (`FUN_`, `DAT_`, `LAB_`) aren't listed: anything
-unnamed keeps its address name. Class members are written
-`Class::member`. A name that needs a guess doesn't go in.
+Ghidra's default names (`FUN_`, `DAT_`, `LAB_`) aren't listed. Class
+members are written `Class::member`. A name that needs a guess doesn't go
+in there.
+
+**Our own, descriptive names** are for everything else, so that the C++ can
+be read and worked on. They're listed as ours, apart from the developers',
+each with what in the code it rests on: what the function does, what a field
+holds and who sets and reads it. They say what has been read, not what's
+supposed. What isn't understood yet keeps its address name: a wrong name is
+worse than none. The address stays findable from the name. Renaming changes
+no compiled byte, so every object is compared before and after.
 
 Two ways to add names:
 
