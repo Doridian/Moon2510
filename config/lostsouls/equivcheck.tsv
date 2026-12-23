@@ -1401,3 +1401,39 @@
 004b6820	[[ecx+10]+98]	0,18,20,28	how it moves
 004ca030	[arg0+c]	152,153,154,155,156,157,158,159,15a,15b,15c,15d,15e,15f,160,161,162	the command
 004ca420	[ecx+114]	0,1,2	
+006313f0	arg1	1,2,14,100,202,113	the messages it answers
+006313f0	arg3	1b,0	Escape
+006313f0	[00a5db10]	1,0,3	whether it's shown
+006313f0	[00a5db14]	0,1000	how far a line has moved
+00631a60	00639310()	1	the film opened
+00631a60	00631f70()	1,1,0	and the text read
+00631a60	006440a0()	1	and shown
+00631a60	00635d90>arg0+c	400,300	the window's place
+00631f70	0070d460()	1	the file opened
+0064b740	arg0	1,1,0	the host's
+0064b740	00706b20()	1,1,1,0	the stream closed
+0064b740	006ad890()	1,1,0	and sent
+00631010	[00a5e414]	280,400	the screen's size
+00631010	[00a5e418]	1e0,300	
+00631f70	00632580()	00770d30,00770d30,00770d30,0	a line of the file
+00631f70	0073722e()	0,0,1	whether it starts a group
+00631f70	0073714f()	0,1	whether it's a bracket
+0064e4c0	[[arg0+0]+bc]()	@arg0	a control of the page: there always is
+0064e4c0	[arg0+6c]	@arg0	what's in it
+0064e4c0	005602e0()	1,1,1,0	the map's own words read
+0064e4c0	run	717940,7178c0,7179c0,717a00	the text the parts are of
+00645100	[ecx+64]	08000000,08000002,08000003	its style
+00644bf0	[ecx+48]	0,fffffff0,10	how far it's scrolled
+00631a60	00497830>arg1+0	980000	a look has that state
+006313f0	00497830>arg1+0	980000	a look has that state
+00631a60	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+00631a60	[00952060]	e,14	its lines' height
+00631a60	[00962060]	e,14	
+006313f0	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+006313f0	[00952060]	e,14	its lines' height
+006313f0	[00962060]	e,14	
+00631010	[[00a60144]+*]	900000,910000	a font is larger than what the tool makes: in the globals
+00631010	[00952060]	e,14	its lines' height
+00631010	[00962060]	e,14	
+00631a60	[[[00497830>arg1+0]+c]+0]	0,1,2	a font's number
+006313f0	[[[00497830>arg1+0]+c]+0]	0,1,2	a font's number
