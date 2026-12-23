@@ -1017,7 +1017,8 @@ public:
                                         // since a frame before; hidden once it leaves
     int FUN_0063ac00();                 // slot 3: whether it's open
     int FUN_0063ac10(int on);           // turned on, or off and hidden
-    unsigned FUN_0063ac70();            // slot 12: how its text is drawn: 0, 4 or 8
+    unsigned FUN_0063ac70();            // slot 12: how its text is drawn: 0, 4 or 8, and 0x40 by
+                                        // field_58's bit 24
 
     __forceinline void turn(int on)
     {

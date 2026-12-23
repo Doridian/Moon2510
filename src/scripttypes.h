@@ -118,7 +118,12 @@ public:
     int field_10;
 };
 
-class LSClass_0075aa00 { public: static const Vftable vftable; };
+class LSClass_0075aa00 {
+public:
+    static const Vftable vftable;
+
+    LSClass_0075aa00 *FUN_006d18c0(unsigned flags);     // the deleting destructor of such an array
+};
 class LSClass_00770c30 { public: static const Vftable vftable; };
 
 // A value with a name, and a name with a value; an array of either
@@ -266,9 +271,13 @@ public:
     Class_0073cf5c *LS_007051d0();                      // field_30 set
 };
 
+class LSClass_0075a9e4 { public: static const Vftable vftable; };
+
 // The natives' functions, by their index: what a script's calls are linked to
 struct NativeTable {
     typedef const void *Element;
+
+    NativeTable *FUN_006d17c0(unsigned flags);          // the deleting destructor
 
     Vftable *field_0;
     const void **field_4;
