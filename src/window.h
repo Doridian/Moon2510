@@ -9,6 +9,7 @@
 #define E2150_WINDOW_H
 
 #include <windows.h>
+#include "sound.h"
 #include "counted.h"
 #include "string.h"
 
@@ -220,7 +221,7 @@ public:
     __forceinline void play_let_go(WORD state);
     const int *FUN_00629170(WORD state, int kind);      // values(), out of line
     const struct LSType_0063bbe0 *FUN_006634e0(WORD state, int index);   // piece(), out of line
-    struct Type_006756a0 *FUN_0062dc70(WORD state);     // the sound of a state, or 0
+    Sound *FUN_0062dc70(WORD state);     // the sound of a state, or 0
 
     virtual Class_0073c898 *FUN_0065c070(unsigned flags);   // the deleting destructor
 
@@ -245,9 +246,8 @@ public:
 extern "C" Class_0073c898 **DAT_00a3d2ec;
 
 // The sounds, by their number
-struct Type_006756a0;
-extern "C" Type_006756a0 **DAT_00a3d31c;
-extern "C" int __stdcall FUN_006756a0(Type_006756a0 *sound);    // played
+extern "C" Sound **DAT_00a3d31c;
+extern "C" int __stdcall FUN_006756a0(Sound *sound);    // played
 
 // The images a window is drawn as (0x70 bytes; constructor 0x65ee00)
 class Class_0073c8bc;
@@ -632,6 +632,8 @@ public:
             LS_0066c040(1);
     }
 
+    Class_0073c8d0 *LS_0066c140(Class_0073c8d0 *control);   // the control to write in: the
+                                        // one before, or 0
     int LS_0066c210();                  // given up: the control it was for
     int LS_0066c280(class Class_0073b8b0 *list, int entry);     // a candidate chosen, if this is
                                         // their list
@@ -1085,7 +1087,8 @@ public:
     int FUN_00639e80(int index);        // a page shown: the one before it
     int FUN_00639560(unsigned flags, const RECT *rect, Class_0073c8d0 *window, int id,
                      Class_0073c898 *look);     // made
-    int FUN_00639730(int index, class Class_0073c5d0 *page, const WCHAR *name, int a);  // a page added
+    int FUN_00639730(int index, class Class_0073c5d0 *page, const WCHAR *name,
+                     Class_0073c898 *look);     // a page added
     int FUN_00639cd0(int index);        // a page removed
     Class_0073b1bc *FUN_004f8f20(int index);    // page(), out of line
     Class_0073c8d0 *FUN_00639ee0(int index);    // slot 7: the labels and the pages by turns

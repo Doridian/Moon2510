@@ -71,6 +71,31 @@ public:
     }
     __forceinline void destruct_entries();      // MFC's DestructElements, of all of them
     __forceinline void remove_all();            // MFC's RemoveAll
+    __forceinline void empty()          // MFC's RemoveAll, its elements destructed out of line
+    {
+        if (field_4)
+            for (unsigned i = 0; i < field_8; i++)
+                for (Entry *entry = field_4[i]; entry; entry = entry->field_0)
+                    entry->field_18.FUN_0064db00(0);
+        if (field_4)
+            FUN_0071e2bc(field_4);
+        field_4 = 0;
+        field_c = 0;
+        field_10 = 0;
+        field_14->FUN_006ffe50();
+        field_14 = 0;
+    }
+    __forceinline void make_buckets(unsigned count)     // MFC's InitHashTable
+    {
+        if (field_4) {
+            FUN_0071e2bc(field_4);
+            field_4 = 0;
+        }
+        field_4 = (Entry **)FUN_006f32e0(count * sizeof *field_4);
+        memset(field_4, 0, count * sizeof *field_4);
+        field_8 = count;
+    }
+    __forceinline Type_0064db00 *at(const GUID *id);    // the same, made if there's none
     void FUN_0064c320();                // the destructor
     Class_0073c724 *FUN_0064c610(unsigned flags);   // slot 3: the deleting destructor
     Entry *LS_0065da80();               // an entry, from the free ones (MFC's NewAssoc)
@@ -286,12 +311,6 @@ public:
     // Who plays in a place, chosen: a player of the machine's is in one place
     void FUN_00645440(Class_0073b1bc *page, int place, int who);
     BYTE LS_00655e30(Class_0073b1bc *page);  // the game started without a network
-    // The menu's pages' own functions of the setup (src/menu.cpp's part)
-    int FUN_0063d070(Class_0073b1bc *page, int a);
-    void FUN_0063f480(Class_0073b1bc *page, int a);     // a map chosen
-    void FUN_0063f8d0(Class_0073b1bc *page, int a);     // a script chosen
-    void FUN_0063fd60(Class_0073b1bc *page, int a, int b);  // a race chosen
-
     // Between machines (src/setupnetwork.cpp). The host's page and a guest's:
     BYTE FUN_006456c0(Class_0073b1bc *page);    // a session's page made
     BYTE FUN_006461c0(Class_0073b1bc *page);    // the lines that came shown; 0 once it's over
@@ -306,6 +325,12 @@ public:
     void FUN_00649c70(int player);              // what's sent to a player given up
     void FUN_0064a1c0(int player, int transfer);    // a file that was asked for comes
     void FUN_0064a2b0(int player);              // one is sent no more
+    void FUN_00645940(Class_0073b1bc *page);    // a guest's page made
+    void FUN_00645dc0(Class_0073b1bc *page);    // the page drawn over
+    void FUN_006469f0(Class_0073b1bc *page, int place, int line);   // who plays, by the host
+    void FUN_00646fb0(Class_0073b1bc *page);    // the page left
+    BYTE FUN_006473b0(Class_0073b1bc *page);    // the game started, or a guest ready
+    void FUN_00647a20(Class_0073b1bc *page);    // the page closed
     // A message to the others (SETUP_*); 0 if the session's lost
     int FUN_0064b080(int message, Class_0073b1bc *page, const void *data);
     void FUN_006486f0(int transfer, int player, int over); // a transfer's news: the host's,
@@ -327,7 +352,22 @@ public:
                      LSClass_0074faa4 *names);
     void FUN_0064bb60(unsigned resource);   // the ids a text file lists put in field_110
 
+    // The game's kinds, the maps and the players' lists read and shown, for a
+    // session or without a network: 0 if there's nothing to choose
+    int FUN_0063d070(Class_0073b1bc *page, int session);
+    void FUN_0063f480(Class_0073b1bc *page, int index);     // a map chosen,
+    void FUN_0063f8d0(Class_0073b1bc *page, int kind);      // a kind,
+    void FUN_0063fd60(Class_0073b1bc *page, int which, int state);  // one of its choices
+
+    int FUN_0063ff70(const struct Type_0063b7f0 *game, unsigned *found, GUID *missing);
+                                        // whether a file the session's game needs isn't here
+
     __forceinline int ready(Class_0073b1bc *page);
+    __forceinline void show_races(Class_0073b1bc *page);
+    __forceinline void show_resources(Class_0073b1bc *page, LSType_00715ff0 *text);
+    __forceinline void drop_script();
+    __forceinline void leave_script();
+    __forceinline void empty();
 
     DWORD field_0;                      // bits: 0 at first; 2 and 3 files are awaited, 4 none
                                         // is, 6 it's closed, 9 the session is lost
@@ -349,9 +389,9 @@ public:
                                         // script, then the machine's own; 0x100 and more a player
     int field_2cc[PLACES];              // that player's number
     int field_308;                      // how many scripts there are
-    int field_30c;
-    int field_310;
-    int field_314;
+    int field_30c;                      // the race a guest has chosen
+    BYTE *field_310;                    // room for a message,
+    int field_314;                      // and its size
     int field_318;
     Class_0073d168 *field_31c;          // an object held
     __int64 field_320;                  // when it was last sent to the others
@@ -362,7 +402,7 @@ public:
     int field_338;
     int field_33c;
     int field_340;                      // what message 0x20 tells the others
-    int field_344;
+    Class_0073b1bc *field_344;          // the session's page
 };
 
 // Whether the players' races are given by the map: the box is on and the

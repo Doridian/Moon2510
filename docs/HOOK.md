@@ -2178,6 +2178,26 @@ return a value: written in place, the registers differ.
 Left: 0x66c470 (the lists and buttons), 0x66cc90 (the globe's meshes and
 marks) and 0x66d2a0 (the mission's text cut into lines).
 
+## What the instructions tell
+
+`make tellcheck` (`tools/tellcheck.py`, after the objects are built) compares
+each function that isn't a `match` with the original's by its instructions
+alone. It follows a value from where it was loaded (a field, a global, a
+call's answer) and lists the places that one side treats as signed and the
+other as unsigned (`jl` for `jb`, `movsx` for `movzx`, `sar` for `shr`,
+`idiv` for `div`), the virtual slots and the strings that only one side uses,
+and the bytes of arguments taken off. `ALL=1` adds what the compilers often do
+differently themselves: calls (inline on one side), constants and fields' bytes.
+
+It finds what `equivcheck` misses: a comparison that needs a negative value, a
+command that needs a rare kind, a branch that Lost Souls added and no run got
+to. A function that `equivcheck` agrees on can still be listed here, and be
+wrong. The usual cause is one type (`field_10[]` is DWORD: compared with an
+int it's unsigned), so look at the field's or parameter's type first.
+
+What was read and is right goes into `config/tellcheck.tsv` (Lost Souls':
+`config/lostsouls/tellcheck.tsv`) with why, and isn't listed again.
+
 ## Running both
 
 `make equivcheck` (`tools/equivcheck.py`) runs the original function and our
@@ -2207,6 +2227,11 @@ an instruction stores to and what starts as zero, unless the code shows that
 to be text (a literal's end, an empty string some code scans). The inputs
 are steered: what was read before a branch nobody took is changed until the
 branch goes the other way.
+
+How many bytes a virtual call takes off the stack comes from the depths where
+paths meet and from the methods at that offset of the game's virtual tables
+(`config/classes.tsv`): none that takes another number is assumed as long as
+the function's own depths can be explained without.
 
 **What's compared.** The calls in order, each one's target, `this` and
 arguments; all memory outside the frame as it stands at each call and at the
@@ -2280,12 +2305,14 @@ the reports print it (`*` for any hex digits), its values in hex separated
 by commas (`|80` sets bits, `@PATH` copies another cell), and a note. Four
 runs in five then use them. For the path, `CALLEE>arg0+4`, `CALLEE>ecx+4` or
 `CALLEE>[address]` says what a call leaves there (an array's length, say).
-What a call returns is `CALLEE()`; a virtual one, `[[ecx+0]+98]()`. What a
-call is said to leave somewhere isn't compared before it, so give it only for
-what the callee doesn't read. A callee's own lines hold too when it's run by
-itself to see what it reads and writes. With `run` for the path, the values are
-callees run themselves, on both sides: one that leaves a register its caller
-still uses, as a function compiled beside its caller may.
+What a call returns is `CALLEE()`; a virtual one, `[[ecx+0]+98]()`. A
+callee's own lines hold too when it's run by itself to see what it reads and
+writes. `CALLEE>out arg0` says besides that the callee doesn't read the place
+before it writes it, so that what was there isn't compared: read all of the
+callee before giving one. Where a run shows that it does read it, it's compared
+all the same. And `run` for the path, with callees' addresses for values, runs
+those themselves instead of standing in for them (`--real` for one function:
+a `memmove` that shifts a queue).
 
 **How well it does** (December 2026). Of 800 `match` functions, picked by a
 hash, none disagrees; 98% of their blocks are reached. Then 300 functions'

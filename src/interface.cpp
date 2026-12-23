@@ -1440,11 +1440,11 @@ void Class_00730f90::FUN_00490f90()
         int index = DAT_0076c030.field_8;
         DAT_0076c030.FUN_00496090(index + 1, -1, 1);
         DAT_0076c030.field_4[index] = voice;
-        Type_00675a30 *made = FUN_00675a30(values[0x5c / 4].word);
+        Class_0073cc3c *made = FUN_00675a30(values[0x5c / 4].word);
         if (made) {
             int last = voices->field_8;
             voices->FUN_004970f0(last + 1, -1, 1);
-            Type_00675a30 *old = voices->field_4[last].field_0;
+            Class_0073cc3c *old = voices->field_4[last].field_0;
             voices->field_4[last].field_0 = made;
             made->field_14++;
             if (old)
