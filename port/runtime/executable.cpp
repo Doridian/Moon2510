@@ -1,4 +1,5 @@
-// What Windows gives of the running program: its resources, read from the player's executable as it's loaded (data.cpp), its version.
+// What Windows gives of the running program: its resources, read from the
+// player's executable as it's loaded (data.cpp), and its version.
 #include <windows.h>
 #include "runtime.h"
 

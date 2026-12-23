@@ -13,8 +13,7 @@ using namespace platform;
 namespace {
 
 char opengl_library, user_library;      // their handles are these ones' addresses
-char window_context;                    // so is the window's,
-char gl_context;                        // and OpenGL's
+char gl_context;                        // so is OpenGL's context
 bool context_current;
 
 // --- opengl32's own functions, which SDL has otherwise ------------------------------
@@ -44,12 +43,20 @@ int describe_format(HDC, int index, UINT size, PIXELFORMATDESCRIPTOR *format)
 int choose_format(HDC, const PIXELFORMATDESCRIPTOR *) { return 1; }
 BOOL set_format(HDC, int, const PIXELFORMATDESCRIPTOR *) { return TRUE; }
 
+const char *gl_text(unsigned what)
+{
+    const char *(*get)(unsigned) = (const char *(*)(unsigned))gl_function("glGetString");
+    const char *text = get ? get(what) : 0;
+    return text ? text : "?";
+}
+
 HGLRC create_context(HDC)
 {
     if (!make_context(24, 8)) {
         log_line("no OpenGL context: %s", last_error());
         return 0;
     }
+    log_line("OpenGL %s, %s", gl_text(0x1f02), gl_text(0x1f01));     // GL_VERSION, GL_RENDERER
     return (HGLRC)&gl_context;
 }
 
@@ -66,7 +73,7 @@ BOOL delete_context(HGLRC)
     return TRUE;
 }
 
-HDC current_dc() { return context_current ? (HDC)&window_context : 0; }
+HDC current_dc() { return context_current ? GetDC(0) : 0; }
 HGLRC current_context() { return context_current ? (HGLRC)&gl_context : 0; }
 
 BOOL swap_buffers(HDC)
@@ -146,8 +153,12 @@ extern "C" {
 HMODULE LoadLibraryExA(LPCSTR file, HANDLE, DWORD)
 {
     std::string name = library_name(file);
-    if (!strcasecmp(name.c_str(), "opengl32") && gl_function("glClear"))
-        return (HMODULE)&opengl_library;
+    if (!strcasecmp(name.c_str(), "opengl32")) {
+        if (gl_function("glClear"))
+            return (HMODULE)&opengl_library;
+        log_line("no OpenGL: this program is made without a window, or has none yet");
+        return 0;
+    }
     if (!strcasecmp(name.c_str(), "user32"))
         return (HMODULE)&user_library;
     log_line("no library %s", name.c_str());

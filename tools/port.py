@@ -6,12 +6,14 @@
         port/CMakeLists.txt does, into build/<game>/port/<cxx>-<bits>/.
         Fails when a file doesn't compile that port/blocked.tsv doesn't
         list, or one it lists does.
-  port.py link [--cxx g++] [--bits 32] [--again]
+  port.py link [--cxx g++] [--bits 32] [--again] [--window sdl|x11|headless]
         the program, build/<game>/port/<cxx>-<bits>/moon2510, from src/,
         port/runtime/, port/platform/ and the tables tools/port_link.py
         makes. What isn't written says its name and stops when it's called
         (tables/stubs.txt there; tables/notes.txt has what the tables had
-        to assume). --again: only what changed is compiled.
+        to assume). --again: only what changed is compiled. --window: what
+        makes the window, moon2510-sdl or moon2510-x11 then; without it
+        there's none, and no picture.
   port.py slots
         the vtables' slots as src/ declares them against the functions there
         (tools/port_slots.py): slots.tsv.
@@ -90,16 +92,28 @@ def objects(cxx: str, bits: int) -> Path:
     return OUT / f"{Path(cxx).name}-{bits}"
 
 
-def sources() -> list[Path]:
+# The three ways to have a window: none, SDL3's, and Xlib's, which is for the
+# 32-bit build where there's no SDL3 of that width. {way: (its files beside
+# port/platform/'s own, what it links with)}
+SIDES = {
+    "headless": (["headless/*.cpp"], []),
+    "sdl": (["sdl/*.cpp"], ["-lSDL3"]),
+    "x11": (["x11/*.cpp", "headless/ask.cpp", "headless/sound.cpp"], ["-lX11"]),
+}
+
+
+def sources(side: str = "headless") -> list[Path]:
     """src/'s files, and the port's own."""
-    return [s for d in ("src", "port/runtime", "port/platform", "port/platform/headless") for s in sorted((ROOT / d).glob("*.cpp"))]
+    of_side = [f"port/platform/{pattern}" for pattern in SIDES[side][0]]
+    return [s for pattern in ("src/*.cpp", "port/runtime/*.cpp", "port/platform/*.cpp", *of_side)
+            for s in sorted(ROOT.glob(pattern))]
 
 
 def object_of(out: Path, source: Path) -> Path:
     return out / f"{'' if source.parent.name == 'src' else source.parent.name + '.'}{source.stem}.o"
 
 
-def compile_all(cxx: str, bits: int, again: bool = False) -> list[Done]:
+def compile_all(cxx: str, bits: int, again: bool = False, side: str = "headless") -> list[Done]:
     """Every file compiled; again: but those whose object is newer than
     everything they could include."""
     out = objects(cxx, bits)
@@ -118,7 +132,7 @@ def compile_all(cxx: str, bits: int, again: bool = False) -> list[Done]:
         return Done(source, r.returncode == 0, r.stderr)
 
     with ThreadPoolExecutor(16) as pool:
-        return list(pool.map(one, sources()))
+        return list(pool.map(one, sources(side)))
 
 
 def cmd_compile(args: argparse.Namespace) -> int:
@@ -286,7 +300,7 @@ def cmd_missing(args: argparse.Namespace) -> int:
 
 def cmd_link(args: argparse.Namespace) -> int:
     import port_link
-    done = compile_all(args.cxx, args.bits, args.again)
+    done = compile_all(args.cxx, args.bits, args.again, args.window)
     known = blocked(args.bits)
     bad = [d for d in done if not d.good and d.source.name not in known]
     for d in bad:
@@ -323,10 +337,14 @@ def cmd_link(args: argparse.Namespace) -> int:
                 sizes[name] = max(size, sizes.get(name, 0))
     fastcall = {name for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")
                 for name in re.findall(r"__fastcall (\w+)\(", f.read_text())}
-    linker = port_link.Linker(args.cxx, args.bits, out, sizes, sorted(defined), fastcall)
-    program = out / "moon2510"
+    # The globals declared as pointers: what's in one is an address, even
+    # where its bytes could be a short text
+    pointers = {name for f in (ROOT / "src").iterdir() if f.suffix in (".h", ".cpp")
+                for name in re.findall(r"^extern .*\*(?:const )?((?:LS)?DAT_[0-9a-f]{8})[;\[]", f.read_text(), re.M)}
+    linker = port_link.Linker(args.cxx, args.bits, out, sizes, sorted(defined), fastcall, pointers)
+    program = out / ("moon2510" + ("" if args.window == "headless" else f"-{args.window}"))
     try:
-        linker.link(objs, ["-rdynamic", "-lz", "-lGL", "-lfreetype", "-lpthread", "-lm"], program)
+        linker.link(objs, ["-rdynamic", "-lz", "-lGL", "-lfreetype", "-lpthread", "-lm", *SIDES[args.window][1]], program)
     except port_link.LinkError as e:
         print(f"port: {e}")
         return 1
@@ -389,6 +407,7 @@ def main() -> int:
         sub.add_argument("--cxx", default="g++" if name in ("link", "types") else "clang++")
         if name == "link":
             sub.add_argument("--again", action="store_true")
+            sub.add_argument("--window", choices=SIDES, default="headless")
         sub.add_argument("--bits", type=int, choices=(32, 64), default=bits)
     args = parser.parse_args()
     return {"compile": cmd_compile, "missing": cmd_missing, "link": cmd_link, "slots": cmd_slots, "types": cmd_types}[args.command](args)
