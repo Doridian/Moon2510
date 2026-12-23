@@ -3223,3 +3223,4 @@
 005dcac0	00610340>arg5+0	3f800000,40a00000,3dcccccd	an edge of the shadow: written before it is read
 005e2760	[009fc5c4]	0,1,2,3	the last frame's of four times kept: only this counts it, round and round, from 0
 005e2760	[009fc5c0]	0,1,2,3	and the first's
+00512710	run	0067ec30,00464400	a window let go of: by its deleting destructor there, by the counted release in ours
