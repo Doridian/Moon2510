@@ -96,6 +96,23 @@ int moon_wtoi(const wchar_t *text)
     return negative ? -(int)value : (int)value;
 }
 
+// _itow: a base of ten is the only one with a sign
+wchar_t *LS_00736e3c(int value, wchar_t *text, int base)
+{
+    char made[36];
+    char *at = made + sizeof made;
+    *--at = 0;
+    unsigned rest = base == 10 && value < 0 ? 0u - (unsigned)value : (unsigned)value;
+    do
+        *--at = "0123456789abcdefghijklmnopqrstuvwxyz"[rest % base];
+    while (rest /= base);
+    if (base == 10 && value < 0)
+        *--at = '-';
+    wchar_t *to = text;
+    while ((*to++ = *at++) != 0) {}
+    return text;
+}
+
 // The game reads only numbers with it: a copy in ASCII does
 int moon_swscanf(const wchar_t *text, const wchar_t *format, ...)
 {
