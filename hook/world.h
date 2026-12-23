@@ -35,9 +35,16 @@ bool grid_find(const GridObject *object, WORD &cell, WORD &rank);
 GridObject *grid_at(WORD cell, WORD rank);
 
 // An object's class: its vtable's address.
+#ifdef PORT
+DWORD original_vtable(const void *table);   // port/harness/harness.cpp
+#endif
 inline DWORD class_of(const GridObject *object)
 {
+#ifdef PORT
+    return original_vtable(*(const void *const *)object);
+#else
     return *(const DWORD *)object;
+#endif
 }
 
 // A command's parameters as an orders file carries them (OrderRecord):

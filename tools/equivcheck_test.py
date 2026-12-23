@@ -13,9 +13,12 @@ import types
 import tempfile
 from collections.abc import Generator
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import blocks  # noqa: E402
 import equivcheck  # noqa: E402
+import x86dead  # noqa: E402
 import x86flow  # noqa: E402
 from emu import ITSELF, OURS, Hint, Hints, Image, Input  # noqa: E402
 
@@ -51,6 +54,7 @@ WORDS = TEXT + 0x2D0        # reads the two bytes its argument points at
 EACH = TEXT + 0x2E0         # reads as many dwords there as its second says
 AGAIN = TEXT + 0x300        # reads what's there, has SETS write it, and reads it again
 GIVES = TEXT + 0x340        # a method that returns its argument, and takes it off
+KEPT = TEXT + 0x350         # stores its argument away, so what's done with it isn't known
 END = TEXT + 0x360
 
 LITERAL = OURS[0] + 0x2000  # ours: its own copy of a literal
@@ -73,6 +77,7 @@ class MadeUpExe:
             then = b"\x8B\x44\x24\x04" + look + b"\xC7\x00" + d(7)
             code[at] = b"\x83\x3D" + d(COUNT) + b"\x05\x75" + bytes([len(then)]) + then + b"\x33\xC0\x85\xC0\x74\x01\xF4\xC3"
         code[GIVES] = b"\x8B\x44\x24\x04\xC2\x04\0"
+        code[KEPT] = b"\x8B\x44\x24\x04\xA3" + d(COUNT) + RET
         code |= {SOMETIMES: b"\x83\x3D" + d(COUNT) + b"\x05\x75\x0A\x8B\x44\x24\x04\xC7\x00" + d(7) + b"\xC3",
                  IDLE: b"\x8B\x44\x24\x04\x33\xC0\xC3", WORDS: b"\x8B\x44\x24\x04\x0F\xB7\x00\xC3",
                  # mov ecx, [esp+8]; mov edx, [esp+4]; next: dec ecx; js out; mov eax, [edx+ecx*4]; jmp next; out: ret
@@ -155,6 +160,7 @@ def verdict(original: list[bytes | int], ours: list[bytes | int], literal: bytes
 
 
 RET = b"\xC3"
+SQUARE_IS_3 = b"\x8B\x44\x24\x04\x0F\xAF\xC0\x83\xF8\x03\x74\x01"     # x = arg0; if (x * x != 3) one byte's instruction
 ZERO = b"\x33\xC0"                                          # xor eax, eax
 ARG = b"\x8B\x4C\x24\x04"                                   # mov ecx, [esp+4]
 STORE_4 = b"\xC7\x41\x04\x01\0\0\0"                         # mov dword [ecx+4], 1
@@ -263,8 +269,53 @@ def called_below() -> str:
 
 def never(both: bool = False) -> str:
     """The verdict on a call behind a condition that can't be."""
-    calls: list[bytes | int] = [ZERO + b"\x75\x01" + RET, SETS, RET]
-    return verdict(calls if both else [ZERO + b"\x75\x01" + RET, b"\x90" * 5, RET], calls)[0]
+    calls: list[bytes | int] = [SQUARE_IS_3 + RET, SETS, RET]
+    return verdict(calls if both else [SQUARE_IS_3 + RET, b"\x90" * 5, RET], calls)[0]
+
+
+def null_way(ours: bytes) -> tuple[str, str]:
+    """void f(X *p) { p->a = 1; if (!p) { g(5); p->b = 2; } }, but that the
+    pointer is looked at first; ours: what it does where p is null."""
+    # mov ecx, [esp+4]; test ecx, ecx; jne +15; push N; g; pop eax; xor ecx, ecx; mov [ecx+8], 2; mov [ecx+4], 1; ret
+    def code(n: bytes) -> list[bytes | int]:
+        return [ARG + b"\x85\xC9\x75\x11" + n, SETS, b"\x58\x33\xC9" + STORE_8 + STORE_4 + RET]
+    return verdict(code(b"\x6A\x05"), code(ours))
+
+
+def dead(code: bytes) -> list[int]:
+    """The offsets of the blocks no state leads to."""
+    lo = 0x1000
+    f = x86flow.Flow(lambda a, n: code[a - lo:a - lo + n].ljust(n, b"\xF4"), lo, lambda a: lo <= a < lo + len(code))
+    return sorted(b - lo for b in x86dead.dead(f))
+
+
+def side_by_side(ours: int) -> str:
+    """What tools/blocks.py says of a block no run comes to, whose stored
+    number is 7 in the original."""
+    def code(n: int) -> bytes:
+        return SQUARE_IS_3 + RET + ARG + b"\xC7\x41\x04" + d(n) + RET
+    settled: list[tuple[equivcheck.Case, equivcheck.Search]] = []
+    equivcheck.examine(MadeUp(code(7)), FUNCTION, "made_up", "equiv", Path("none"), 100, settled,
+                       MadeUpOurs(code(ours), b"<l4>\0"))
+    case, s = settled[0]
+    out = "\n".join(blocks.sides(case, s, s.seen(), True))
+    case.close()
+    return out
+
+
+def rows_read() -> bool:
+    """What was read covers what no run reached while it's the same code."""
+    with tempfile.TemporaryDirectory() as at, mock.patch.object(blocks, "READ", Path(at) / "read.tsv"), \
+            mock.patch.object(equivcheck, "OUT", Path(at)):
+        equivcheck.add_reached(["f\tc1\tagrees, part\t10\t10-30,50|14-20"])
+        first = blocks.covered({"f": "c1"})
+        blocks.write_rows([blocks.Row("00401000", "f", "c1", "10-40|14-20", "me", "the same")])
+        part = blocks.covered({"f": "c1"})
+        equivcheck.add_reached(["f\tc1\tagrees\t5\t20-60|14"])       # a run that reached 10 and 50, not 60
+        more = blocks.covered({"f": "c1"})
+        equivcheck.add_reached(["f\tc2\tagrees\t5\t20-30|14"])
+        return [x["f"] for x in (first, part, more, blocks.covered({"f": "c2"}))] == [
+            (False, "10,50|14"), (False, "50|-"), (False, "50|-"), (False, "20|14")] and not blocks.covered({"f": "c1"})
 
 
 def in_time(seconds: float) -> bool:
@@ -360,9 +411,18 @@ def at_least(jump: bytes) -> str:
     storing where they're equal too, or not."""
     # mov eax, [ebp+8]; cmp eax, 5; jcc +7; mov [ebp+8], 5; lea eax, [ebp+8]; push eax; g; pop ecx; and again
     front = FRAME + b"\x8B\x45\x08\x83\xF8\x05"
-    rest: list[bytes | int] = [b"\x8D\x45\x08\x50", SOMETIMES, b"\x59\x8D\x45\x08\x50", AGAIN, b"\x59" + ZERO + UNFRAME]
+    rest: list[bytes | int] = [b"\x8D\x45\x08\x50", KEPT, b"\x59\x8D\x45\x08\x50", AGAIN, b"\x59" + ZERO + UNFRAME]
     store = b"\x07\xC7\x45\x08" + d(5)
     return verdict([front + b"\x7F" + store, *rest], [front + jump + store, *rest])[0]
+
+
+def reused(callee: int) -> str:
+    """The verdict on int f(int x) { int y = x; g(&z); return y + z; }, z
+    being x's own slot in the original and a local in ours."""
+    # sub esp, 4; mov eax, [ebp+8]; push eax; lea ecx, [z]; push ecx; g; pop ecx; pop eax; add eax, [z]
+    def code(z: bytes) -> list[bytes | int]:
+        return [FRAME + b"\x83\xEC\x04\x8B\x45\x08\x50\x8D\x4D" + z + b"\x51", callee, b"\x59\x58\x03\x45" + z + UNFRAME]
+    return verdict(code(b"\x08"), code(b"\xFC"))[0]
 
 
 def exits(shared: bool) -> dict[tuple[int, int], int]:
@@ -534,10 +594,12 @@ def main() -> int:
             ("a local that a call before may have written is a hint", after(SOMETIMES) == "agrees, but"),
             ("a class of three words leaves half a dword as it was",
              equivcheck.mangled("?f@@YGXVType_004127b0@@@Z") == ("X", [(0xFFFFFFFF, 0xFFFF)], "G")),
-            ("a number compared with a function's address isn't called as one", called_below() == "agrees, part"),
+            ("a number compared with a function's address isn't called as one but where both stop", called_below() == "agrees"),
             ("COM's object is pushed: what's pushed is taken, not what the game's methods there take",
              # mov eax, [ebp+8]; push 0; push 10h; mov ecx, [eax]; push eax; call [ecx+24h]
              takes(FRAME + b"\x8B\x45\x08\x6A\0\x6A\x10\x8B\x08\x50\xFF\x51\x24" + UNFRAME, frozenset({0, 4, 8})) == [12]),
+            ("and so where ecx is what holds it",        # mov ecx, [ebp+8]; push 0; push 10h; mov edx, [ecx]; push ecx; call [edx+24h]
+             takes(FRAME + b"\x8B\x4D\x08\x6A\0\x6A\x10\x8B\x11\x51\xFF\x52\x24" + UNFRAME, frozenset({0, 4, 8})) == [12]),
             ("unless ecx is given it too",      # mov edx, [eax]; mov ecx, eax; push eax; call [edx+24h]
              takes(FRAME + b"\x8B\x45\x08\x6A\0\x6A\x10\x8B\x10\x8B\xC8\x50\xFF\x52\x24" + UNFRAME,
                    frozenset({0, 4, 8})) == [8]),
@@ -547,8 +609,27 @@ def main() -> int:
             ("what an import leaves, by its name", (import_leaves(7), import_leaves(8)) == ("disagrees", "agrees")),
             ("what atexit gets is paired by the statics it clears",
              (exits(False), exits(True)) == ({(4, 0): TEXT + 0x810, (5, 0): TEXT + 0x800}, {})),
+            ("unless the callee writes there: its slot may be used again", reused(SOMETIMES).startswith("agrees")),
             ("a parameter that's read and passed on isn't an output, stored to or not", at_least(b"\x7D") == "agrees"),
             ("a call that only ours has, where no run comes", never() == "agrees, but"),       # xor eax, eax; jnz
+            ("a block no state leads to isn't counted",
+             verdict([ZERO + b"\x75\x01" + RET, SETS, RET], [ZERO + b"\x75\x01" + RET, b"\x90" * 5, RET])[0] == "agrees"),
+            # mov eax, [ecx+8]; test eax, eax; je +7; mov [ecx+8], 0; cmp [ecx+8], 0; je +1; nop; ret
+            ("a field that was null or has just been set to it",
+             dead(b"\x8B\x41\x08\x85\xC0\x74\x07\xC7\x41\x08" + d(0) + b"\x83\x79\x08\0\x74\x01\x90\xC3") == [0x14]),
+            ("but not with a call between, or a store through another pointer",
+             [dead(b"\xC7\x41\x08" + d(0) + x + b"\x83\x79\x08\0\x74\x01\x90\xC3")
+              for x in (b"\xE8" + d(0x400), b"\x89\x02", b"\x89\x41\x04")] == [[], [], [0x10]]),
+            # xor eax, eax; next: inc eax; cmp eax, 5; jl next; cmp eax, 5; jge +1; nop; ret
+            ("a loop's counter after it", dead(b"\x33\xC0\x40\x83\xF8\x05\x7C\xFA\x83\xF8\x05\x7D\x01\x90\xC3") == [0xD]),
+            ("a counter that's still changing is no number", dead(b"\x33\xC0\x40\x3B\xC2\x7C\xFB\x83\xF8\x05\x74\x01\x90\xC3") == []),
+            ("where both use a null pointer, what they did before is compared",
+             (null_way(b"\x6A\x05")[0], null_way(b"\x6A\x06")[0]) == ("agrees", "agrees, but")),
+            ("a block no run comes to, beside the original's",
+             "only" not in (same := side_by_side(7)) and "the same in" in same),
+            ("and with another number in ours", "only the original has: 7" in (other := side_by_side(8))
+             and "runs differ" in other),
+            ("blocks once read are read, while it's the same code", rows_read()),
             ("one that both have there", never(both=True) == "agrees, part"),
             ("a callee that there's no time to read isn't known whole", in_time(30.0) and not in_time(-1000.0)),
             ("but not what's worked out from it", after(SOMETIMES, b"\xFF\x04\x24") == "disagrees"),     # inc [esp]

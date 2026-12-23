@@ -1,6 +1,7 @@
 // The scripts run (src/script.h): their code by eco_machine.h, their natives
 // by the table that their registration fills (src/scriptregister.cpp).
 #include <stdio.h>
+#include <stdlib.h>
 #include <vector>
 #include "../../src/script.h"
 #include "eco_machine.h"
@@ -65,6 +66,14 @@ void moon_native(int index, AnyFunction native, NativeCall call, int arguments)
     if ((size_t)index >= all.size())
         all.resize((size_t)index + 1);
     all[(size_t)index] = {native, call, arguments};
+}
+
+void moon_natives_exchanged(int one, int other)
+{
+    std::vector<Native> &all = natives();
+    Native held = all[(size_t)one];
+    all[(size_t)one] = all[(size_t)other];
+    all[(size_t)other] = held;
 }
 
 void script_text_linked(Class_00751cc0 *code, unsigned place)
