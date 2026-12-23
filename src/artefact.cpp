@@ -113,7 +113,12 @@ __forceinline void Class_0072bcf8::leave(int &taken)
 __forceinline int Class_0072bcf8::take(Class_0072b6fc *unit)
 {
     int taken = 0;
+    field_8++;
     if (field_10[0x60 / 4] & 0x8000) {
+        // Only by what stands where it is; then it stays held
+        if (unit->field_24.tile_x() != field_24.tile_x() || unit->field_24.tile_y() != field_24.tile_y()
+            || unit->field_24.layer() != field_24.layer())
+            return 1;
         if (DAT_00767abc->field_20) {
             int player = unit->FUN_00477690()->field_1c;
             Class_0073ac24 *mission = DAT_00767abc->field_20;
@@ -155,6 +160,7 @@ __forceinline int Class_0072bcf8::take(Class_0072b6fc *unit)
     }
     if (taken)
         leave(taken);
+    release(this);
     return !taken;
 }
 
@@ -179,10 +185,10 @@ void Class_0072bcf8::FUN_00416930(int a)
         {
             FUN_00547ac0_s318(0);
             field_7c = field_58;
-            field_58 = DAT_00767a6c[field_78]->field_42;
+            field_58 = DAT_00767a6c[field_78]->field_42 | DAT_00767a6c[field_78]->field_3e;
         } else {
             field_7c = field_58;
-            field_58 = DAT_00767a6c[field_78]->field_42;
+            field_58 = DAT_00767a6c[field_78]->field_42 | DAT_00767a6c[field_78]->field_3e;
         }
     }
 }

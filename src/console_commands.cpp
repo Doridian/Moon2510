@@ -321,6 +321,8 @@ extern "C" int DAT_009db8c4;
 extern "C" int DAT_009d08b8;
 extern "C" int DAT_00a30898;
 
+extern "C" void __stdcall LS_00607c80(int up);     // src/camera.cpp
+
 extern "C" void FUN_004027d0()
 {
     DAT_00759e68 = 0;

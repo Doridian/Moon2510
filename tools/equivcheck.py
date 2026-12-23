@@ -613,26 +613,75 @@ def mangled(symbol: str) -> tuple[str, list[Width], str] | None:
             result, _, at = mangled_type(s, at, [])
             if s[0] == "?" and result in ("U", "V", "T"):
                 result = "hidden"
-        args: list[Width] = []
-        types: list[Width] = []
-        while at < len(s) and s[at] not in "@Z":
-            if s[at].isdigit():
-                args.append(types[int(s[at])])
-                at += 1
-                continue
-            t, w, end = mangled_type(s, at, [])
-            if t == "X":
-                break
-            width: Width = w or None
-            if t == "U" and (tag := re.match(r"U(\w+)@@", s[at:])):
-                width = plain_structs().get(tag.group(1))
-            if end - at > 1:
-                types.append(width)
-            args.append(width)
-            at = end
-        return result, args, convention
+        return result, [w for w, _ in mangled_args(s, at)], convention
     except (ValueError, IndexError):
         return None
+
+
+# Windows' own, whose sizes never change
+SIZES = {"tagRECT": 16, "tagPOINT": 8, "tagSIZE": 8, "_GUID": 16, "_FILETIME": 8, "_SYSTEMTIME": 16}
+# functions that get as many ints as another argument says: (the pointer, how many)
+COUNTED = {"FUN_004aa490": (1, 0)}
+# and that only write where one points, read and seen, where their runs alone don't show it (the
+# constructor they call first is stood in for, or they don't end)
+FILLED = {("FUN_006f7a70", 0), ("FUN_00576620", 1)}
+
+
+@functools.cache
+def counted() -> dict[int, tuple[int, int]]:
+    return {at: how for name, how in COUNTED.items() if (at := game.named(name))}
+
+
+@functools.cache
+def filled() -> set[tuple[int | None, int]]:
+    return {(game.named(name), arg) for name, arg in FILLED}
+
+
+def mangled_args(s: str, at: int) -> list[tuple[Width, int]]:
+    """Each argument's width, and how large the one struct is that it points
+    at (0: not known, or not a struct)."""
+    args: list[tuple[Width, int]] = []
+    types: list[tuple[Width, int]] = []
+    while at < len(s) and s[at] not in "@Z":
+        if s[at].isdigit():
+            args.append(types[int(s[at])])
+            at += 1
+            continue
+        t, w, end = mangled_type(s, at, [])
+        if t == "X":
+            break
+        width: Width = w or None
+        size = 0
+        if t == "U" and (tag := re.match(r"U(\w+)@@", s[at:])):
+            width = plain_structs().get(tag.group(1))
+        elif tag := re.match(r"[PQA][AB]U(\w+)@@", s[at:]):
+            size = SIZES.get(tag.group(1), 0)
+        if end - at > 1:
+            types.append((width, size))
+        args.append((width, size))
+        at = end
+    return args
+
+
+def pointed_sizes(symbol: str) -> dict[int, int]:
+    """{dword of the arguments: how large the one struct is that it points at}"""
+    m = re.match(r"^\?(\?[01])?[\w@]*?@@(Q|U|A|I|M|E|Y|S)", symbol)
+    if m is None or m.group(1):
+        return {}
+    s = symbol[m.end():]
+    s = s[1:] if m.group(2) in ("Y", "S") else s[2:]
+    try:
+        by_value = s[0] == "?"
+        out, k = {}, int(by_value)
+        for w, size in mangled_args(s, mangled_type(s, 2 if by_value else 0, [])[2]):
+            if w is None:
+                break
+            if size:
+                out[k] = size
+            k += len(w) if isinstance(w, tuple) else 2 if w == 8 else 1
+        return out
+    except (ValueError, IndexError):
+        return {}
 
 
 def rounded(a: int, b: int) -> bool:
@@ -1235,7 +1284,7 @@ class Case(Runner):
                         masks = {k: c.masks[k] & masks.get(k, M32) for k in c.masks}
                     else:
                         masks = {k: masks.get(k, M32) for k in range(max((c.takes or 0) // 4, len(masks)))}
-                    c = dataclasses.replace(c, reads=c.masks, masks=masks, result=m[0])
+                    c = dataclasses.replace(c, reads=c.masks, masks=masks, result=m[0], sizes=pointed_sizes(sym))
                 else:
                     c = dataclasses.replace(c, result={"X": "X"}.get(source_results().get(c.name, ""), ""))
             if target in self.results:
@@ -1370,10 +1419,14 @@ class Case(Runner):
                                        f" original, {b:08x} in ours: we declare it narrower than what the callee"
                                        f" reads", k, soft=True)
             for j in sorted(c.points.keys() & d.points.keys()):
-                if j < 0 and self._plain_pointer(c.target):
+                if j < 0 and self._plain_pointer(c.target) or (c.target, j) in filled():
                     continue
                 for m, ((a, am), (b, bm)) in enumerate(zip(c.points[j], d.points[j])):
                     if m and not (am and bm):
+                        break
+                    if 0 < info.sizes.get(j, 0) <= 4 * m:
+                        break
+                    if (many := counted().get(c.target)) and many[0] == j and m >= c.args[many[1]] == d.args[many[1]]:
                         break
                     # past the size the callee takes, or at the saved ebp, it's something else
                     if self.orig.bounded(c.target, j) and j + 1 < len(c.args) and 4 * m >= c.args[j + 1] == d.args[j + 1]:
@@ -1394,7 +1447,10 @@ class Case(Runner):
                         found = Difference("pointed", f"{c.target:x}:{j}:{m}", f"{n}: what argument {j} points at"
                                            f"{f'+{4 * m:x}' if m else ''} is {self.shown(a)} in the original,"
                                            f" {self.shown(b, True)} in ours", k,
-                                           soft=rounded(a, b) or unread and (m > 0 or through.known and
+                                           # a turn's three bytes, and the frame's own after them
+                                           soft=rounded(a, b) or (m == 0 and (a ^ b) & 0xFFFFFF == 0
+                                                                  and in_frame(c.args[j] if j >= 0 else c.ecx))
+                                           or unread and (m > 0 or through.known and
                                                            (through.full or 4 * m in through.always)))
                         if not found.soft:
                             return found
@@ -1882,6 +1938,10 @@ def examine(orig: Original, addr: int, name: str, status: str, obj: Path, runs: 
             res.notes[:] = dict.fromkeys(res.notes)
             case.close()
             case = better
+        for (how, what, _), (d, _, inp) in list(s.found.items()):
+            if not how and not d.soft and what in ("argument", "pointed") and only_unwritten(case, d, inp):
+                d.soft = True
+                d.text += ": not if a call before it writes where it's told to"
         if settled is not None:
             settled.append(case)
         if case.void_unknown:
@@ -1913,6 +1973,18 @@ def examine(orig: Original, addr: int, name: str, status: str, obj: Path, runs: 
         res.notes.append(str(e))
     res.seconds = time.time() - began
     return res
+
+
+def only_unwritten(case: Case, d: Difference, inp: Input) -> bool:
+    """Whether a difference in what a call gets goes away once the calls before
+    it write where their arguments point: a variable of the frame that only
+    they fill, and that holds in each version what was there before."""
+    if inp.clobber:
+        return False
+    how, o, u, other, _ = case.check(inp.but(clobber=True))
+    return u is not None and how in ("ok", "differs") and d.call <= min(len(o.calls), len(u.calls)) \
+        and (other is None or other.soft) and o.calls[:d.call] != [] \
+        and [c.target for c in o.calls[:d.call]] == [c.target for c in case.first(inp)[0].calls[:d.call]]
 
 
 def settle(case: Case, s: Search, runs: int, notes: list[str]) -> Case | None:
@@ -1953,8 +2025,11 @@ def settle(case: Case, s: Search, runs: int, notes: list[str]) -> Case | None:
                 return again(case.run_real | {t}, case.results, case.takes)
         # a callee one side calls more often than the other: inline there
         n1, n2 = (Counter(c.target for c in t.calls) for t in (o, u))
-        for c in o.calls + u.calls:
-            if n1[c.target] != n2[c.target] and u.status == "ok" and can_run(c.target):
+        apart = next((k for k, (c, d) in enumerate(zip(o.calls, u.calls)) if c.target != d.target),
+                     min(len(o.calls), len(u.calls)))
+        # where ours went wrong, only the first ones that differ tell
+        for c in o.calls + u.calls if u.status == "ok" else o.calls[apart:apart + 1] + u.calls[apart:apart + 1]:
+            if n1[c.target] != n2[c.target] and can_run(c.target):
                 notes.append(f"runs {c.target:08x} itself: one side calls it more often")
                 return again(case.run_real | {c.target}, case.results, case.takes)
         # a call that gives back the pointer it was given
