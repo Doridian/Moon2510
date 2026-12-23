@@ -3,6 +3,7 @@
 // ones made once and let go of when the game ends, and how some are saved.
 #include <windows.h>
 #include <string.h>
+#include "building.h"
 #include "arrays.h"
 #include "unit.h"
 #include "collection.h"
@@ -38,6 +39,11 @@ static __forceinline void destruct_elements(Type_00474ad0 *elements, int count)
 static __forceinline void destruct_elements(Type_006fe590 *elements, int count)
 {
     FUN_006ffd10(elements, count);
+}
+
+static __forceinline void construct_elements(Type_006fe590 *elements, int count)
+{
+    FUN_006ffcf0(elements, count);
 }
 
 Class_00730a00 *Class_00730a00::FUN_0046b1a0(unsigned flags)
@@ -346,4 +352,50 @@ int Class_007309e0::FUN_0046a820(Class_0073d078 *stream)
 void Class_00730a48::FUN_00474800(int size, int grow, int release)
 {
     array_set_size(this, size, grow, release);
+}
+
+// The string arrays' destructor and SetSize, which they all share
+void Class_0073d17c::FUN_00409700()
+{
+    Class_0072b690 *strings = (Class_0072b690 *)this;
+    set_vftable(strings, &Class_0072b690::vftable);
+    if (strings->field_4) {
+        FUN_006ffd10(strings->field_4, strings->field_8);
+        FUN_0071e2bc(strings->field_4);
+        strings->field_4 = 0;
+    }
+    set_vftable(strings, &Class_0072b394::vftable);
+}
+
+void Class_0073d17c::FUN_004095a0(int size, int grow, int release)
+{
+    array_set_size_step(this, size, grow, release);
+}
+
+// An array of words: let go of, and read
+Class_0072b6a0 *Class_0072b6a0::FUN_00438a10(unsigned flags)
+{
+    return delete_array(this, &Class_0072b6b0::vftable, field_4, flags);
+}
+
+int Class_0072b6a0::FUN_00409470(Class_0073d078 *stream)
+{
+    int count = 0;
+    int grow = 0;
+    stream->FUN_006f4590(&count, sizeof count);
+    stream->FUN_006f4590(&grow, sizeof grow);
+    if (grow != -1)
+        field_10 = grow;
+    if (field_4) {
+        FUN_0071e2bc(field_4);
+        field_4 = 0;
+    }
+    field_c = 0;
+    field_8 = 0;
+    for (int i = 0; i < count; i++) {
+        int number;
+        stream->FUN_006f4590(&number, sizeof number);
+        add_sized(number);
+    }
+    return 1;
 }
