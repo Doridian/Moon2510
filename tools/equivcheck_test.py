@@ -209,9 +209,16 @@ def callers(after: bytes) -> int | None:
 
 
 def hinted(value: int) -> int:
-    """In how many of 50 runs the argument is value, once a hint asks for it."""
-    run = equivcheck.CalleeRun(MadeUp(build([ARG, b"\x8B\xC1", RET], FUNCTION)), FUNCTION)
-    run.layout.hints = [Hint(re.compile("arg0"), [f"{value:x}"])]
+    """In how many of 50 runs of a callee by itself the argument is value,
+    once a hint asks for it: without its hints the write of a stream isn't
+    seen to stop at the size it's given, and what lies beside a byte written
+    was compared with it."""
+    real = equivcheck.load_hints
+    equivcheck.load_hints = lambda: ({FUNCTION: [Hint(re.compile("arg0"), [f"{value:x}"])]}, {})  # type: ignore
+    try:
+        run = equivcheck.CalleeRun(MadeUp(build([ARG, b"\x8B\xC1", RET], FUNCTION)), FUNCTION)
+    finally:
+        equivcheck.load_hints = real
     return sum(run.first(Input(k))[1].by_path["arg0"] == value for k in range(50))
 
 
@@ -228,7 +235,7 @@ def main() -> int:
              == {0: False}),
             ("a caller that uses the result is found, one that doesn't isn't taken for it",
              bool(callers(b"\x50\xE8" + d(READS - CALLER - 11))) and callers(ZERO) == 0),
-            ("a hint's value is used", 30 < hinted(0x1234567) < 50)]
+            ("a callee's hint is used when it's run by itself", 30 < hinted(0x1234567) < 50)]
     for what, right in more:
         if not right:
             print(f"equivcheck-test: {what}: no")
