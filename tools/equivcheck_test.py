@@ -163,6 +163,13 @@ def verdict(original: list[bytes | int], ours: list[bytes | int], literal: bytes
 
 
 RET = b"\xC3"
+
+
+def gives(v: int) -> list[bytes | int]:
+    """mov eax, [esp+4]; mov dword ptr [eax], v; ret"""
+    return [b"\x8B\x44\x24\x04\xC7\x00" + d(v), RET]
+
+
 # mov eax, [esp+4]; test eax, eax; jz ret; mov eax, [the image's last byte and three past it]; ret
 PAST: list[bytes | int] = [b"\x8B\x44\x24\x04\x85\xC0\x74\x05\xA1" + d(emu.IMAGE[1] - 1), RET]
 SQUARE_IS_3 = b"\x8B\x44\x24\x04\x0F\xAF\xC0\x83\xF8\x03\x74\x01"     # x = arg0; if (x * x != 3) one byte's instruction
@@ -748,7 +755,10 @@ def main() -> int:
             ("and what comes after it is compared", verdict(cleared(0), cleared(1))[0] == "disagrees"),
             ("a short loop's steps count whole", verdict(SPINS, SPINS)[0] == "not run"),
             ("a read across the end of what's mapped stops the run, not the tool",
-             verdict(PAST, PAST)[0].startswith("agrees"))]
+             verdict(PAST, PAST)[0].startswith("agrees")),
+            ("a number that differs in its last bits is said to, not passed",
+             (v := verdict(gives(0x3F8CCCCD), gives(0x3F8CCCCE)))[0] == "agrees, but" and "last bits" in v[1]),
+            ("one that differs by more disagrees", verdict(gives(0x3F8CCCCD), gives(0x3F8CCD00))[0] == "disagrees")]
     for what, right in more:
         if not right:
             print(f"equivcheck-test: {what}: no")

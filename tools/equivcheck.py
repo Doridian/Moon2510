@@ -811,6 +811,11 @@ def rounded(a: int, b: int) -> bool:
     return a >> 31 == b >> 31 and 0x30000000 <= min(x, y) and max(x, y) < 0x60000000 and abs(x - y) <= 16
 
 
+def near(a: int, b: int) -> bool:
+    """Whether two dwords are numbers with other last bits (rounded(), without what's no number)."""
+    return a != b and rounded(a, b) and a & 0x7FFFFFFF < 0x7F800000
+
+
 def masks_of(args: list[Width], hidden: bool) -> dict[int, int]:
     """{dword: the bits that count} up to the first argument of unknown size."""
     out: dict[int, int] = {}
@@ -990,6 +995,7 @@ class Difference:
     call: int = -1      # by then
     only: tuple[int, ...] = ()      # targets only one side calls, to run rather than stand in for
     soft: bool = False
+    rounding: bool = False          # two numbers but for their last bits: always soft
     uneven: list[int] = field(default_factory=list)     # targets one side calls more often
 
 
@@ -1539,7 +1545,8 @@ class Case(Runner):
 
     def compare(self, o: Trace, u: Trace, junk: list[Trace]) -> Difference | None:
         """The first thing the traces differ in, in the order they happened;
-        one that may be nothing (soft) only if there's no other.
+        one that may be nothing (soft) only if there's no other, numbers that
+        differ in their last bits before the rest of those.
         junk: the original again, with other values where it reads what
         nothing wrote; what varies among those doesn't count."""
         maybe: Difference | None = None
@@ -1564,10 +1571,11 @@ class Case(Runner):
                             else "at the end"
                         found = Difference("memory", f"{path}", f"{path} is {self.shown(x)} in the original,"
                                            f" {self.shown(y, True)} in ours, {when}", k,
-                                           soft=rounded(x, y) and a not in o.parts | u.parts)
+                                           soft=(maybe_so := rounded(x, y) and a not in o.parts | u.parts),
+                                           rounding=maybe_so and near(x, y))
                         if not found.soft:
                             return found
-                        maybe = maybe or found
+                        maybe = found if maybe is None or found.rounding > maybe.rounding else maybe
             if k >= len(o.calls) and k >= len(u.calls):
                 break
             if k >= len(o.calls) or k >= len(u.calls):
@@ -1613,10 +1621,11 @@ class Case(Runner):
                             or x is not None and k < len(x.calls) and j < len(x.calls[k].args) \
                             and (x.calls[k].args[j] ^ b) >> 16 != 0
                     found = Difference("argument", f"{c.target:x}:{j}", f"{n}: argument {j} is {self.shown(a)} in the"
-                                       f" original, {self.shown(b, True)} in ours", k, soft=narrow or rounded(a, b))
+                                       f" original, {self.shown(b, True)} in ours", k, soft=narrow or rounded(a, b),
+                                       rounding=not narrow and near(a, b))
                     if not found.soft:
                         return found
-                    maybe = maybe or found
+                    maybe = found if maybe is None or found.rounding > maybe.rounding else maybe
                 reads = info.reads.get(j, 0) & ~mask if info.reads is not None else 0
                 if reads and maybe is None and differs(a, b, [x.calls[k].args[j] for x in junk], reads):
                     maybe = Difference("argument", f"{c.target:x}:{j}:wide", f"{n}: argument {j} is {a:08x} in the"
@@ -1658,10 +1667,11 @@ class Case(Runner):
                                            soft=rounded(a, b) or through.known and not unread
                                            and not differs(a, b, others, am & bm & bits_of(through.bytes.get(4 * m, 15)))
                                            or unread and (m > 0 or through.known and
-                                                           (through.full or 4 * m in through.always)))
+                                                           (through.full or 4 * m in through.always)),
+                                           rounding=near(a, b) and not (unread and m > 0))
                         if not found.soft:
                             return found
-                        maybe = maybe or found
+                        maybe = found if maybe is None or found.rounding > maybe.rounding else maybe
         for r in ("ebx", "esi", "edi", "ebp", "fs:[0]"):
             if o.regs[r] != u.regs[r]:
                 return Difference("registers", r, f"{r} at the end is {o.regs[r]:08x} in the original,"
@@ -2448,7 +2458,9 @@ def examine(orig: Original, addr: int, name: str, status: str, obj: Path, runs: 
             res.verdict = "agrees, but"
         elif 100 * sum(res.reached) < 90 * sum(res.total):
             res.verdict = "agrees, part"        # of its code: the rest wasn't reached
-        res.found = [(k[0] or ("soft" if v[0].soft else ""), v[0], v[1],
+        if rough := sum(v[1] for v in s.found.values() if v[0].rounding):
+            res.notes.append(f"a number differs in its last bits, in {rough} of the runs")
+        res.found = [(k[0] or ("rounding" if v[0].rounding else "soft" if v[0].soft else ""), v[0], v[1],
                       story(case, v[2], v[0]))
                      # only the first few are shown: what makes the verdict before the hints
                      for k, v in sorted(s.found.items(), key=lambda kv: (bool(kv[0][0]) or kv[1][0].soft, kv[0]))]
