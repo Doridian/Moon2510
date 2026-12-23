@@ -510,12 +510,17 @@
 00624860	FUN_00619e40	6ff2a0de03974721	87,166-1ab|87,19a-1df	agent high	the same, side by side; registers
 00625070	Type_0061a5b0::FUN_0061a670	eb4078aca85a7d4d	170-183,198,1e3,202-220|155-168,17d,1c8,1e7-205	agent high	the same: an array's memory made and grown, side by side
 006254b0	Type_0061a5b0::FUN_0061aaf0	d64115180b24e3fe	99,e8,127|a0,eb,12a	agent high	the same, side by side; registers
+0062f890	FUN_00624ad0	045e41d02482918e	198,1b6,1f3,24b,38e|1b5,1d3,210,27b,3bc	agent high	side by side: the same; three releases and the wide text's first room
+00630980	LS_00630980	d46aa3dc35e34147	133,17a,1e3,293-357,384,414-543|132,1e0,290-350,37d,40d-551	agent high	the whole function read side by side: the same
 00635200	Class_0073b1bc::FUN_00629520	0ee725d16dc85a89	103-135,201|109-149,21a	agent high	the same: a window let go of, its count written out in place
 0063b100	Class_0073b264::FUN_0062df50	15f55d3c3985a2a0	b0,dc-114|b0,dc-114	agent high	the same, side by side; registers
+006589a0	Type_00644e90::FUN_00648050	481e129bfc242f42	15d-16d,1a6,358-37c,3d0-432,5d4-5f7,20d>e7|191-1c1,33b-34b,369,15f>487,487>539	agent high	read whole: the five messages and the two waits the same; three releases there under flags that are never set
 006622e0	FUN_00652310	612cca5c6a2bcee6	e6-e8,156-158,2f4,320-322,38f,3be-3d6,411,4cc|b3,df-e1,15c,18b-19d,1b3-1c8,25a-25c,2db-2dd,3b3	agent high	the same: the windows' tops and widths, written out for two of them there
 00664740	FUN_00654860	feb4944573286c1c	97,1f5,20b,2f7,32c-3a1,3ba-3cd|19b,2f8-2ff,34e,3f1-402,42c-4a2,4bb-4d9,551	agent high	the same: the panels' next move, its conditions written in another order
+006665d0	FUN_006561a0	a544ee9f12a8165a	2b1-430|296-3e8	agent high	the way of 0x106 once another is chosen: the same as the window's first showing, statement by statement
 00670290	Type_0065de70::LS_00670290	1ad18d37aea6aedc	264,3a9,4b7,5e6,69c|290,37c,4e1,5fb,68b	agent high	the same, side by side; registers
 00670980	Type_0065de70::FUN_0065e970	387491e539bb3260	2f|2f	agent high	the same, side by side; registers
+00671830	Class_0073c8d0::LS_00671830	9eac3c53001c5f8f	13a,19a,1f9,259,2bc,37e,3d9,429,4ee,54a,6f3,9fe,b60,ddf,f47|142,1a6,209,26d,2d4,39d,3fc,450,483,53f,59f,75f,a6a,bcc,e4b,fb3,2628,26e2	agent high	side by side: the same; the releases in line in ours
 006788a0	FUN_00665b70	943199c1b180dd3a	bf-292,2c6|cf-2b0,2e9	agent high	the same: a paragraph's part of the text; pointers for indexes
 00678e70	FUN_00665ed0	f440b821a0005ea1	127,201-2a3,3dd,469,4ac-4c7,4da,515-518,566,581-5b1,5e6,5fb-617,63f,654-6c9|130,190-22b,368,3f4,477,48c,4a7-4d7,511,523-53f,56a,581-5f9	agent high	the same: a font's number, a picture's size, whose side is read once for both forms, a paragraph's mark
 00679880	Class_0073c8d0::FUN_00666320	6fd47560e013b9f2	40f-411,431|37f-381,3a1	agent high	the same: a number added at the end of an array

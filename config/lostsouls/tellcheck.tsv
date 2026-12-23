@@ -50,14 +50,21 @@
 00583a90	slot	[0xc]	the references are let go of inline, by a function in ours
 00585370	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
 006259e0	slot	[0x8]	two textures let go of inline where the array shrinks, by the function for it in ours
+00625e00	slot	[0x0]	the reference's release inline in ours, a call there; every block run
 00635460	slot	[0xc4]	0x635430 inline, ours calls it
 006357d0	lost	00497830	an array's SetSize, inline in ours
 00638770	lost	006385c0	ours calls 0x638900, which the original has inline
 0063ddf0	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
+0063f040	slot	[0x0]	one slot's release inline there, a function's in ours; read whole by wr7 and low
+00648fd0	slot	[0x4]	the original calls 00671020 straight: slot 1 of the label's own class (00759ed0), just made
 0064aed0	slot	[0x0]	a counted object's release: inline on one side, 0x526200 called on the other
+0064bbe0	shift	00a61a38>>20	one bit of it is kept, where signed or not is the same
 00654400	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
 006571a0	shift	+0x48>>2	two bits of it are kept (& 3): the same number whichever way it is shifted
+00669fa0	slot	[0x0]	the array's insertion, with its elements' releases, inline there, a call in ours (0065b5a0's)
+00669fa0	lost	00736570	the array's insertion, with its move, inline there, a call in ours
 0066d7e0	lost	005f84b0	the textures let go of by 0x67dcf0, the array's destructor, called in ours, in place there
+00671830	slot	[0x0]	a look's release inline in ours, a call of 00526200 there
 0067e4e0	lost	005f84b0	the textures let go of by 0x67dcf0, the array's destructor, called in ours, in place there
 0067e990	lost	005f84b0	the textures let go of by 0x67dcf0, the array's destructor, called in ours, in place there
 0067f800	lost	0067ee70	the base's constructor, inline in ours
@@ -65,6 +72,7 @@
 00688600	slot	[0x4]	a sound buffer held by a channel's copy (AddRef): in place there, BufferHolder's copy constructor called in ours
 00688fa0	slot	[0x14]	a dead unit let go of (slot 0x14 if it has the flag, then slot 0xc): 0x4048d0 does just that, called in ours, in place there
 00688fa0	slot	[0xc]	a dead unit let go of (slot 0x14 if it has the flag, then slot 0xc): 0x4048d0 does just that, called in ours, in place there
+0068cf90	slot	[0x0]	a reference's release inline in ours, a call there
 006e6470	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
 006e66e0	slot	[0x0]	a counted object's release: inline on one side, 0x464400 or 0x526200 called on the other
 0070aa70	lost	00735fc0	the clock's rate: a fix of ours (docs/HOOK.md)
