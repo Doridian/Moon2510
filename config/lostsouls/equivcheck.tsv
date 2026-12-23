@@ -81,6 +81,11 @@
 00520c50	00497830>arg1+0	980000	a look has that state
 00520c50	[98000c]	990000	its pieces
 00520c50	[[00a60130]+*]	9a0000,9a1000,9a2000	and there is a look
+005409d0	[0045ad90()+4]	50003,40000,30000,40000	its kind
+005409d0	[arg1+c]	20,24,28,29,2c,7,8,9,1d,2f,31,33,2	the command
+005409d0	[ecx+90]	1,1,0	every unit's shown
+00540c00	[arg1+c]	20,21,22,23,24,25,26,27,28	the command
+005411f0	[arg1+c]	29,2a,2b,2c	the command
 00548200	00547f50()	564ad0,5649f0,5487e0	the functions there are
 00548200	[[ecx+10]+50]	0,1,2,3	how it moves
 00548200	arg2	0,1	
