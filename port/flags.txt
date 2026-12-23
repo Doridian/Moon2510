@@ -29,3 +29,9 @@ gnu: -Werror=int-to-pointer-cast
 -Wno-parentheses
 clang: -Wno-bitwise-op-parentheses
 clang: -Wno-logical-op-parentheses
+# On i386 too: files over 2 GB, inodes and times of 64 bits (glibc)
+-D_FILE_OFFSET_BITS=64
+-D_TIME_BITS=64
+# clang makes a loop that counts 16-bit characters a call of the C library's
+# wcslen, which counts 32-bit ones, -fshort-wchar or not
+-fno-builtin-wcslen
