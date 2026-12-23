@@ -23,6 +23,31 @@ extern "C" void *FUN_0071eb10(void *to, const void *from, unsigned size)
 // they only give back memory.
 extern "C" int FUN_0071e4c5(void (*)()) { return 0; }
 
+// --- threads ----------------------------------------------------------------------
+
+extern "C" HANDLE moon_make_thread(void *(*start)(void *), void *argument, unsigned *id);
+
+struct ThreadStart {
+    unsigned (*start)(void *);
+    void *argument;
+};
+
+static void *run_thread(void *given)
+{
+    ThreadStart begin = *(ThreadStart *)given;
+    delete (ThreadStart *)given;
+    moon_start_fpu();
+    begin.start(begin.argument);
+    return 0;
+}
+
+// _beginthreadex
+extern "C" uintptr_t FUN_0071e60a(void *, unsigned, unsigned (*start)(void *), void *argument,
+                                  unsigned, unsigned *id)
+{
+    return (uintptr_t)moon_make_thread(run_thread, new ThreadStart{start, argument}, id);
+}
+
 // --- numbers ----------------------------------------------------------------------
 
 // Each thread has a state of its own, 1 at its start

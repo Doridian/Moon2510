@@ -321,7 +321,8 @@ def cmd_link(args: argparse.Namespace) -> int:
     if bad:
         return 1
     out = objects(args.cxx, args.bits)
-    objs = [object_of(out, d.source) for d in done if d.good and d.source.name not in known]
+    objs = [object_of(out, d.source) for d in done
+            if d.good and not (d.source.name in known and d.source.parent.name == "src")]
     if "clang" in args.cxx:
         # Its tables give way to the original's, as gcc's do that are weak already
         for obj in objs:
