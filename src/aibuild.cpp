@@ -25,7 +25,7 @@ static __forceinline int next_random()
 
 // --- its groups --------------------------------------------------------------------
 
-extern "C" Class_00733594 *DAT_0073ab38;        // 0: what a slot let go of is set to
+static Class_00733594 *const DAT_0073ab38 = 0;        // 0: what a slot let go of is set to
 
 // A slot let go of by its deleting destructor (0x404820)
 struct DeletingSlot {

@@ -1228,7 +1228,7 @@ class Case(Runner):
         if ours and OURS[0] <= v < OURS[1]:
             data = self.ours.item(v)
         elif self.orig.image.fixed[0] <= v < IMAGE[1]:
-            data = self.orig.read(v, 60)
+            data = self.orig.exe.data(v, 60)
         text = data.split(b"\0")[0]
         if text and all(32 <= c < 127 or c in (9, 10, 13) for c in text):
             return f"{v:08x} ({text[:50].decode()!r})"
