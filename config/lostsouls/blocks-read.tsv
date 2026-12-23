@@ -1,0 +1,4 @@
+# Blocks of the table's equivalents that no run of equivcheck reached, read against the original by somebody
+# (tools/blocks.py read; docs/HOOK.md, "Reading what no run reached"). Good for the code with this hash only.
+# blocks: offsets in the original's function|in ours; 1a-3c is every block that starts there.
+# Columns: address	name	code	blocks	who	found
