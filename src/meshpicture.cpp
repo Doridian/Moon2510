@@ -151,8 +151,9 @@ extern "C" int __stdcall FUN_005d6d60(Class_0073ae94 *mesh, float turn, float le
                                       float x, float y, float z)
 {
     push_matrix();
-    for (int axis = 0; axis < 3; axis++)
-        DAT_009dccd0.field_0[3][axis] = on_map(axis, x, y, z);
+    DAT_009dccd0.field_0[3][0] = on_map(0, x, y, z);
+    DAT_009dccd0.field_0[3][1] = on_map(1, x, y, z);
+    DAT_009dccd0.field_0[3][2] = on_map(2, x, y, z);
     double direction = DAT_0073d12c * 0.5f + turn;
     double cosine = cos(direction), sine = sin(direction);
     double tilt_sine = sin(-lean);

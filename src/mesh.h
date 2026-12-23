@@ -322,7 +322,9 @@ public:
     Class_0073acf0 *FUN_005c2920(unsigned flags);  // the deleting destructor
     int FUN_005c9470(Class_0073d078 *stream);   // its slot 4: reads it
     Class_0073acf0 *FUN_005c28c0();     // the constructor
+    int FUN_005c9bf0(Class_0073d078 *stream);   // and slot 5: writes it
     int FUN_005c8610(Class_0073d078 *stream);   // its text source read: 0 if it isn't one
+    int FUN_005c8710(Class_0073d078 *stream);   // a tree of it, from its line on, and its children
     int FUN_005d36b0();                 // whether it's one of three effects (src/scenemeshes.cpp)
     int FUN_005c4070(const struct Type_00545c30 *puff);     // drawn for a puff (src/effects.h),
     int FUN_005c48d0(const Type_00545c30 *puff);    // and the fourteenth effect
