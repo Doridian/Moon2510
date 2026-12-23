@@ -55,12 +55,6 @@ RUN = ("_ftol", "_alldiv", "_allmul", "_allshl", "_allshr", "_aullshr", "_aulldi
        "strncmp", "memcpy", "memmove", "memcmp", "strcpy", "strcat", "_chkstk", "_alloca_probe",
        "toupper", "tolower", "wcschr", "wcscmp", "wcslen", "wcsncpy")
 
-# callees whose argument is only an answer's place, whatever is there before:
-# read in the code, since no run reaches all of it
-ANSWERS = {"FUN_006f7a70": 0}   # both its ways to the end make the string there first
-# and those that take their second for the size of what the first points at: a stream's write and read
-SIZED = ("FUN_006f4990", "FUN_006f4590")
-
 
 class CantRun(Exception):
     pass
@@ -360,9 +354,6 @@ class Original:
             except (CantRun, Limit):
                 got.clear()
                 got[None] = Through(known=False)
-            for name, answer in ANSWERS.items():
-                if target == game.named(name) and answer in got:
-                    got[answer].full = True
         return got.get(arg) or got.get(None) or Through()
 
     @functools.cache
@@ -419,8 +410,6 @@ class Original:
         """Whether target takes its next argument for the size of what this one points at."""
         if arg < 0 or not self.text[0] <= target < self.text[1]:
             return False
-        if arg == 0 and any(target == game.named(name) for name in SIZED):
-            return True
         t = self.through(target, arg)
         return t.within >= 1 and t.empty >= 3
 
