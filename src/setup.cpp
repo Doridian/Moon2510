@@ -213,11 +213,76 @@ extern "C" void FUN_0040b560()
     LSDAT_0077ae26.LS_00719060();
 }
 
-// The game's own checks of the disc and the settings, twice: 1 says to
-// complain
+// The game's own checks of the disc and the settings, twice
+extern "C" const GUID DAT_00730960;          // no id
+extern "C" const GUID LSDAT_00776344;       // the last of the files' id
 struct Type_00700870 {
-    int FUN_00700870(int complain);
+    Type_00700870 *FUN_00700870(int registry);
 };
+
+// Whether the files that must be there are, the last with its id; or, asked
+// for the registry, whether the machine's key has its value. The program
+// ends otherwise, with a message
+Type_00700870 *Type_00700870::FUN_00700870(int registry)
+{
+    bool good = false;
+    if (registry == 0) {
+        char directory[260], path[260], name[260];
+        LoadStringA(0, 0x2000, directory, sizeof directory);
+        strcat(directory, "\\");
+        good = true;
+        for (int i = 0; i < 14; i++) {
+            name[0] = 0;
+            if (LoadStringA(0, 0x2001 + i, name, sizeof name) <= 0)
+                continue;
+            strcpy(path, directory);
+            strcat(path, name);
+            if (!DAT_00759f58.FUN_006f77c0(path) && !DAT_00759f58.FUN_006f77c0(name)) {
+                good = false;
+                break;
+            }
+            if (i != 13)
+                continue;
+            Type_006f67d0 entry;
+            GUID id;
+            entry.FUN_006f67d0();
+            id = DAT_00759f58.FUN_006f7530(path, &entry) && entry.field_14 ? entry.field_14->field_8
+                                                                       : DAT_00730960;
+            entry.FUN_00408670();
+            if (memcmp(&LSDAT_00776344, &id, sizeof id)) {
+                entry.FUN_006f67d0();
+                id = DAT_00759f58.FUN_006f7530(name, &entry) && entry.field_14 ? entry.field_14->field_8
+                                                                           : DAT_00730960;
+                entry.FUN_00408670();
+                if (memcmp(&LSDAT_00776344, &id, sizeof id))
+                    good = false;
+            }
+        }
+    } else if (registry == 1) {
+        char key[512], name[512], value[260];
+        DWORD size = 260, type;
+        HKEY handle;
+        value[0] = 0;
+        LoadStringA(0, 0x1f00, key, 512);
+        LoadStringA(0, 0x1f03, name, 512);
+        strcat(key, "\\");
+        strcat(key, name);
+        LoadStringA(0, 0x1f10, name, 512);
+        if (RegOpenKeyExA(HKEY_LOCAL_MACHINE, key, 0, KEY_READ, &handle) == 0) {
+            good = RegQueryValueExA(handle, name, 0, &type, (BYTE *)value, &size) == 0
+                && type == REG_SZ && value[0];
+            RegCloseKey(handle);
+        }
+    }
+    if (good)
+        return this;
+    char title[260], text[260];
+    LoadStringA(0, 0x1f40, title, sizeof title);
+    LoadStringA(0, 0x1f41, text, sizeof text);
+    MessageBoxA(0, text, title, MB_ICONHAND);
+    exit(0);
+    return this;
+}
 extern "C" Type_00700870 LSDAT_0077ae25;
 extern "C" Type_00700870 DAT_0075a024;
 extern "C" void LS_0040b860()

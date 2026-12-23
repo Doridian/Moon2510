@@ -757,7 +757,7 @@ static __forceinline void part_sent(const SentMessage *message)
     }
     if (i < DAT_00a3e788.field_8)
         remove_file(i);
-    while (Class_0075a82c *file = FUN_006973a0()) {
+    while (Class_0073cd94 *file = FUN_006973a0()) {
         if (FUN_006976e0(file) < 0) {
             FUN_00640f10(file->field_18, DAT_00a3ea14, 0);
             for (i = 0; i < DAT_00a3e788.field_8; i++) {

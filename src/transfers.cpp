@@ -28,7 +28,7 @@ struct FilePart {
     int field_10;                   // and with it, -1 with the last
 };
 
-__forceinline Class_0075a82c *Class_0075a82c::construct()
+__forceinline Class_0073cd94 *Class_0073cd94::construct()
 {
     FUN_006ffc90();
     field_8.field_0 = 0;
@@ -40,7 +40,7 @@ __forceinline Class_0075a82c *Class_0075a82c::construct()
     return this;
 }
 
-Class_0075a82c *Class_0075a82c::FUN_00697220(unsigned flags)
+Class_0073cd94 *Class_0073cd94::FUN_00697220(unsigned flags)
 {
     set_vftable(this, &vftable);
     if (field_20)
@@ -56,23 +56,23 @@ Class_0075a82c *Class_0075a82c::FUN_00697220(unsigned flags)
 
 void TransferArray::FUN_0063b4f0(int size, int grow, int release)
 {
-    array_set_size((HeldObjects<Class_0075a82c, Class_0075a82c> *)this, size, grow, release);
+    array_set_size((HeldObjects<Class_0073cd94, Class_0073cd94> *)this, size, grow, release);
 }
 
-static __forceinline Class_0075a82c *new_transfer()
+static __forceinline Class_0073cd94 *new_transfer()
 {
-    Class_0075a82c *file = (Class_0075a82c *)FUN_006f32e0(sizeof(Class_0075a82c));
+    Class_0073cd94 *file = (Class_0073cd94 *)FUN_006f32e0(sizeof(Class_0073cd94));
     return file ? file->construct() : 0;
 }
 
 // MFC's Add
-static __forceinline void add_transfer(Class_0075a82c *file)
+static __forceinline void add_transfer(Class_0073cd94 *file)
 {
     int index = DAT_00a3e788.field_8;
     if (index >= DAT_00a3e788.field_8)
         DAT_00a3e788.FUN_0063b4f0(index + 1, -1, 1);
-    Class_0075a82c **slot = &DAT_00a3e788.field_4[index];
-    Class_0075a82c *old = *slot;
+    Class_0073cd94 **slot = &DAT_00a3e788.field_4[index];
+    Class_0073cd94 *old = *slot;
     *slot = file;
     file->more();
     if (old)
@@ -103,7 +103,7 @@ extern "C" int __stdcall FUN_00697020(const GUID *id, int player)
 // The same with the file open; player 0 is the host, less all
 extern "C" int __stdcall FUN_006970f0(Class_0073d08c *file, int player)
 {
-    Class_0075a82c *transfer = new_transfer();
+    Class_0073cd94 *transfer = new_transfer();
     transfer->field_20 = file;
     transfer->field_28 = player < 0 ? 0 : player == 0 ? 1 : DAT_00a3e9e8.field_4[player].field_0;
     transfer->field_1c = 0;
@@ -129,7 +129,7 @@ extern "C" int __stdcall FUN_006972a0(int number)
         if (DAT_00a3e788.field_4[i]->field_18 == number && DAT_00a3e788.field_4[i]->field_1c == 0)
             break;
     DAT_00a3e788.field_4[i]->field_24 = 0;
-    while (Class_0075a82c *file = FUN_006973a0()) {
+    while (Class_0073cd94 *file = FUN_006973a0()) {
         if (FUN_006976e0(file) <= 0) {
             FUN_00640f10(file->field_18, DAT_00a3ea14, 0);
             for (i = 0; i < DAT_00a3e788.field_8; i++) {
@@ -159,12 +159,12 @@ static __forceinline WORD machine_bit(DWORD id)
     return (WORD)(1 << (index & 0x1f));
 }
 
-extern "C" Class_0075a82c *__stdcall FUN_006973a0()
+extern "C" Class_0073cd94 *__stdcall FUN_006973a0()
 {
     WORD busy = 0;
     int i;
     for (i = 0; i < DAT_00a3e788.field_8; i++) {
-        Class_0075a82c *file = DAT_00a3e788.field_4[i];
+        Class_0073cd94 *file = DAT_00a3e788.field_4[i];
         if (file->field_1c != 0 && file->field_1c != -1)
             busy |= machine_bit(file->field_28);
     }
@@ -173,7 +173,7 @@ extern "C" Class_0075a82c *__stdcall FUN_006973a0()
     if (busy == 0xffff)
         return 0;
     for (i = 0; i < DAT_00a3e788.field_8; i++) {
-        Class_0075a82c *file = DAT_00a3e788.field_4[i];
+        Class_0073cd94 *file = DAT_00a3e788.field_4[i];
         if (file->field_1c == 0 && file->field_24 == 0 && !(machine_bit(file->field_28) & busy))
             return file;
     }
@@ -187,7 +187,7 @@ extern "C" int __stdcall FUN_006974e0(int number, int machine, const char *name)
     char path[MAX_PATH];
     GetTempPathA(MAX_PATH, directory);
     GetTempFileNameA(directory, DAT_00753ae4, 0, path);
-    Class_0075a82c *transfer = new_transfer();
+    Class_0073cd94 *transfer = new_transfer();
     if (!name)
         name = DAT_00759e7c;
     transfer->field_8.assign(name);
@@ -203,7 +203,7 @@ extern "C" int __stdcall FUN_006974e0(int number, int machine, const char *name)
     return 1;
 }
 
-extern "C" int __stdcall FUN_006976e0(Class_0075a82c *file)
+extern "C" int __stdcall FUN_006976e0(Class_0073cd94 *file)
 {
     if (file->field_24 == -1)
         return 0;
@@ -229,7 +229,7 @@ extern "C" int __stdcall FUN_006976e0(Class_0075a82c *file)
                                  size + sizeof(FilePart), 0, DAT_00a3e7a8, 0, &file->field_1c)
             == (LONG)0x8000000a) {              // on its way
             if (part->field_10 == -1)
-                file->field_20->FUN_006f4d80();
+                file->field_20->FUN_006f3da0();
             FUN_0071e2bc(part);
             file->field_10 = time_now();
             memory.FUN_006f52f0();
@@ -243,7 +243,7 @@ extern "C" int __stdcall FUN_006976e0(Class_0075a82c *file)
 
 // A part put in the file; with the last, that is put where it belongs and
 // given to the index. 0 if it isn't good
-extern "C" int __stdcall FUN_006978a0(Class_0075a82c *file, const BYTE *part, int size)
+extern "C" int __stdcall FUN_006978a0(Class_0073cd94 *file, const BYTE *part, int size)
 {
     size -= 8;
     BYTE *bytes = (BYTE *)part + 8;
@@ -258,7 +258,7 @@ extern "C" int __stdcall FUN_006978a0(Class_0075a82c *file, const BYTE *part, in
     }
     file->field_24 = ((const int *)part)[1];
     if (file->field_24 == -1) {
-        file->field_20->FUN_006f4d80();
+        file->field_20->FUN_006f3da0();
         if (file->field_8.field_0->field_8 == 0) {
             // A new name of its own
             char text[255];

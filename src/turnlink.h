@@ -80,12 +80,12 @@ extern "C" TurnTransport *DAT_00a3ea00;
 
 // A file sent among the machines (0x30 bytes, counted): there's one of these
 // at each end
-class Class_0075a82c : public Class_0073d168 {
+class Class_0073cd94 : public Class_0073d168 {
 public:
     static const Vftable vftable;
 
-    Class_0075a82c *FUN_00697220(unsigned flags);   // slot 0, the deleting destructor
-    __forceinline Class_0075a82c *construct();
+    Class_0073cd94 *FUN_00697220(unsigned flags);   // slot 0, the deleting destructor
+    __forceinline Class_0073cd94 *construct();
 
     Type_006fe590 field_8;          // where it's to go, when it's received,
     Type_006fe590 field_c;          // and where it's written until it's all there
@@ -103,7 +103,7 @@ struct TransferArray {
     void FUN_0063b4f0(int size, int grow, int release);     // SetSize
 
     const Vftable *field_0;
-    Class_0075a82c **field_4;           // the elements
+    Class_0073cd94 **field_4;           // the elements
     int field_8;                        // how many
     int field_c;                        // room for how many
     int field_10;                       // the step it grows by
@@ -111,10 +111,10 @@ struct TransferArray {
 extern "C" TransferArray DAT_00a3e788;
 
 // The next file to go on with, or 0; its next part sent: 0 nothing more, 1 sent, less when it failed
-extern "C" Class_0075a82c *__stdcall FUN_006973a0();
-extern "C" int __stdcall FUN_006976e0(Class_0075a82c *file);
+extern "C" Class_0073cd94 *__stdcall FUN_006973a0();
+extern "C" int __stdcall FUN_006976e0(Class_0073cd94 *file);
 // A part of one received; and one told of as over, whether it's all there
-extern "C" int __stdcall FUN_006978a0(Class_0075a82c *file, const BYTE *part, int size);
+extern "C" int __stdcall FUN_006978a0(Class_0073cd94 *file, const BYTE *part, int size);
 extern "C" int __stdcall FUN_00640f10(int number, DWORD machine, int done);
 
 static __forceinline unsigned __int64 time_now()
@@ -133,7 +133,7 @@ static __forceinline void remove_file(int index)
         DAT_00a3e788.field_4[index]->less();
     if (moved)
         memcpy(&DAT_00a3e788.field_4[index], &DAT_00a3e788.field_4[index + 1],
-               moved * sizeof(Class_0075a82c *));
+               moved * sizeof(Class_0073cd94 *));
     DAT_00a3e788.field_8--;
 }
 
