@@ -131,10 +131,12 @@ extern "C" void __stdcall FUN_005d9990()
     Class_0073ae94 **marks[5] = {
         &DAT_009db86c, &DAT_009db868, &DAT_009db864, &LSDAT_009fca30, &LSDAT_009fca2c,
     };
-    Type_006fe590 names[5];
+    Type_006fe590 names[5], unused;
     int i;
-    for (i = 0; i < 5; i++) {
+    for (i = 0; i < 5; i++)
         names[i].init();
+    unused.init();
+    for (i = 0; i < 5; i++) {
         names[i].assign((*marks[i])->field_8.chars());
     }
     for (i = 0; i < 5; i++) {
@@ -149,8 +151,12 @@ extern "C" void __stdcall FUN_005d9990()
             (*marks[i])->FUN_005efa20();
         *marks[i] = mesh;
     }
-    for (i = 4; i >= 0; i--)
-        names[i].release();
+    names[4].release();
+    names[3].release();
+    names[2].release();
+    unused.release();
+    names[1].release();
+    names[0].release();
 }
 
 // A texture to show
@@ -164,7 +170,8 @@ extern "C" void __stdcall FUN_005d9cb0(const char *name)
 extern "C" int DAT_009db78c;
 extern "C" void FUN_005ca6c0()
 {
-    DAT_009db78c = Command().FUN_006f0d00("Graph.Logo", FUN_005d8e20)->FUN_006f1480()
+    DAT_009db78c = TRUE
+            && Command().FUN_006f0d00("Graph.Logo", FUN_005d8e20)->FUN_006f1480()
             && Command().FUN_006f0090("Graph.SpeedyClock", DAT_009db8c0)
             ->FUN_006f1410(0, 1)->FUN_006f1480()
             && Command().FUN_006f0090("Graph.ObjectShadows", DAT_009db788)

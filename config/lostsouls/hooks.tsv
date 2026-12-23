@@ -148,6 +148,8 @@
 0040b7a0	FUN_0040b4e0	match
 0040b7e0	FUN_0040b520	match
 0040b7f0	FUN_0040b530	match
+0040b800	LS_0040b800	match
+0040b840	LS_0040b840	match
 0040b850	FUN_0040b560	match
 0040b860	LS_0040b860	match
 0040b870	FUN_0040b630	match
@@ -5248,7 +5250,7 @@
 00588130	Class_0073ab3c::FUN_00585ed0	equiv	registers or order only; agrees: 480 runs, 100%
 005882f0	Class_0073ab3c::FUN_00586120	equiv	registers or order only; agrees: 519 runs, 100%
 005883f0	Class_0073ab3c::FUN_00586250	match
-00588420	Class_0073ab3c::FUN_00586280	equiv	the compiler has the same otherwise; agrees, part: 1246 of 1337 runs, 84%
+00588420	Class_0073ab3c::FUN_00586280	equiv	the compiler has the same otherwise (LS cmp 0x1; ld ...; agrees, part: 1087 runs, 82%
 005889f0	AddMoney	match
 00588a20	SetMoney	match
 00588a50	GetMoney	match
@@ -6083,14 +6085,55 @@
 005c0f30	GetTerrainType	equiv	the same work, its instructions, registers or order ...; agrees: 220 runs, 100%
 005c1400	Type_006fe590::FUN_006fe1f0	match
 005c9be0	FUN_005be4d0	equiv	registers and order; frames-check: 125 frames of seven scenes, every call and pixel the same; called in base, marks, night, campaign, weather, tutorial, effects
+005cd6b0	Class_0073acdc::FUN_005c20c0	match
 005cdcc0	UnloadOpenGL	match
 005cdce0	LoadOpenGL	match
+005cf600	Class_0073acf0::FUN_005c4070	equiv	registers and order
+005cfe70	Class_0073acf0::FUN_005c48d0	equiv	registers and order
+005d5a90	FUN_005ca6b0	match
+005d5aa0	FUN_005ca6c0	equiv	registers and order
+005d8f70	FUN_005cda70	equiv	registers and order
+005d9190	FUN_005cdd10	equiv	registers and order
+005d93c0	FUN_005cdfc0	equiv	registers and order
+005d95f0	FUN_005ce270	equiv	registers and order
+005da360	FUN_005cf050	equiv	registers and order
+005db150	FUN_005cfdf0	match
+005db2b0	FUN_005cff70	equiv	registers and order
+005db930	FUN_005d0600	equiv	registers and order
+005dcac0	FUN_005d17b0	equiv	registers and order
+005dcef0	FUN_005d1c90	equiv	registers and order
 005dd1d0	FUN_005d1f70	equiv	registers and order; agrees, but
 005de060	FUN_005d2df0	equiv	registers and order; agrees, but
+005de290	FUN_005d3020	equiv	registers and order
+005de910	Class_0073acf0::FUN_005d36b0	match
+005de930	FUN_005d36d0	equiv	registers and order
+005deb20	FUN_005d38d0	equiv	registers and order
+005df420	FUN_005d41e0	equiv	registers and order
+005e0bf0	FUN_005d5690	equiv	registers and order
+005e1750	FUN_005d6050	equiv	registers and order
 005e1920	FUN_005d6220	equiv	registers and order; agrees, but
+005e22b0	Type_005d6b60::FUN_005d6b60	equiv	registers and order
+005e26d0	FUN_005d6f80	equiv	registers and order
+005e2760	FUN_005d7010	equiv	registers and order
+005e35f0	FUN_005d7ed0	equiv	registers and order
 005e3c60	FUN_005d85a0	equiv	registers and order; agrees, but
 005e3f60	FUN_005d88a0	equiv	registers and order; agrees, but
 005e43f0	FUN_005d8ba0	equiv	registers and order; agrees, but
+005e4680	FUN_005d8e20	match
+005e4690	FUN_005d8e30	match
+005e46b0	FUN_005d8e50	equiv	registers and order
+005e4720	FUN_005d8ec0	equiv	registers and order
+005e4770	FUN_005d8f10	equiv	registers and order
+005e47c0	FUN_005d8f60	match
+005e47f0	FUN_005d8f90	match
+005e4810	FUN_005d8fb0	match
+005e4830	FUN_005d8fd0	equiv	registers and order
+005e48f0	FUN_005d9090	equiv	registers and order
+005e4cd0	FUN_005d94d0	equiv	registers and order
+005e51a0	FUN_005d9990	equiv	registers and order
+005e55b0	FUN_005d9c30	match
+005e5620	FUN_005d9ca0	match
+005e5630	FUN_005d9cb0	match
 005f7870	FUN_005ec650	match
 005f78b0	FUN_005ec690	match
 005f7900	Class_0073ae20::FUN_005ec6e0	match
@@ -7282,6 +7325,7 @@
 0068be90	Class_0073cc7c::FUN_00677580	match
 0068bf00	Type_006775f0::FUN_005fff60	equiv	other registers and order; agrees, 100%; agrees: 212 runs, 100%
 0068bf10	Type_00677620::FUN_00677620	match
+0068ca80	Type_006790b0::FUN_006790b0	match
 0068cd20	FUN_006793b0	match
 0068cdb0	FUN_00679440	match
 0068cde0	LS_0068cde0	match
@@ -7326,6 +7370,7 @@
 006b86d0	LSClass_0075aa28::FUN_006a1260	equiv	agrees: 232 runs, 100%
 006b8740	FUN_006a12d0	match
 006b87b0	FUN_006a1340	match
+006b8840	LS_006b8840	match
 006b88b0	FUN_006a13d0	match
 006b8920	FUN_006a1440	match
 006b8930	FUN_006a1450	match
@@ -7334,6 +7379,7 @@
 006b8a80	FUN_006a15a0	match
 006b8ab0	FUN_006a15d0	match
 006b8bc0	FUN_006a16e0	match
+006b8be0	FUN_006a1700	match
 006b9090	Class_0073cd9c::FUN_006a1bf0	match
 006baf30	Class_0073cd9c::FUN_006a3b80	equiv	registers and order; agrees: 855 runs, 93%
 006bd1e0	Class_0073cd9c::FUN_006a5eb0	equiv	the same work in other instructions (only there: none; ...; agrees: 339 runs, 100%
@@ -7360,6 +7406,7 @@
 006d57d0	FUN_006be830	equiv	the same work in other instructions (only there: cmp 0x0;cmp; agrees: 905 of 1048 runs, 100%
 006d64e0	FUN_006bf560	equiv	the same work in other instructions (only there: none; ...; agrees: 792 runs, 92%
 006d7140	FUN_006c0250	equiv	agrees: 826 runs, 96%
+006d7470	LS_006d7470	equiv	registers and order
 006db740	FUN_006c4a80	match
 006dc4e0	Class_00730f90::FUN_006c58d0	equiv	registers and order; agrees: 300 runs, 100%
 006dc570	Class_0073cd9c::FUN_006c5970	equiv	registers and order; agrees: 285 runs, 100%
@@ -7698,5 +7745,6 @@
 00718720	FUN_00700530	match
 00718780	FUN_00700590	match
 007187b0	Type_005f4bf0::FUN_007005c0	equiv	an order of two pushes; agrees: 909 runs, 93%
+00718a60	Type_00700870::FUN_00700870	equiv	registers and order
 00718e40	LS_00718e40	equiv	other registers; agrees: 851 runs, 95%
 00719060	LSType_00719060::LS_00719060	equiv	agrees: 212 of 212 runs, 100%

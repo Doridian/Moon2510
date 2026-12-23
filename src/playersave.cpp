@@ -471,7 +471,7 @@ int Class_00730a1c::FUN_0046bfa0(Class_0073d078 *stream)
 
 // --- the bar while a level or a saved game loads -----------------------------
 
-extern "C" int __stdcall FUN_005d7010(int a);   // the screen drawn
+extern "C" void __stdcall FUN_005d7010(int a);   // the screen drawn
 
 extern "C" void __stdcall FUN_0046a0d0(int step)
 {
