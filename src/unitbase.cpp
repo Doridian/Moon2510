@@ -1887,12 +1887,12 @@ void Class_0072b6fc::FUN_00414210()
     }
 }
 
-int Class_0072b6fc::FUN_00414270(int a)
+Class_0072b6fc *Class_0072b6fc::FUN_00414270(int a)
 {
     return FUN_0049bd80_s67(15, 1, 1, 15, a);
 }
 
-int Class_0072b6fc::FUN_00414290(int a, int b)
+Class_0072b6fc *Class_0072b6fc::FUN_00414290(int a, int b)
 {
     return FUN_0049bd80_s67(a, 1, 1, 15, b);
 }

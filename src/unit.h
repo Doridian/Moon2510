@@ -113,7 +113,7 @@ public:
     virtual int FUN_00477b80(int a, int b);
     virtual int FUN_004786b0();        // its position's x and y
     virtual int FUN_004786c0();
-    virtual int FUN_0049bd80_s67(int a, int b, int c, int d, int e);
+    virtual Class_0072b6fc *FUN_0049bd80_s67(int a, int b, int c, int d, int e);
     virtual int LS_00479f80(int a, int b, int c, const Type_004127b0 *position, int d);    // a unit's
                                         // next slot calls it with its own position
     virtual int FUN_004786d0_s68(int a, int b, int c, int d);
@@ -122,8 +122,8 @@ public:
     virtual int FUN_0049bd90_s71();
     virtual Class_0073d150 *FUN_0049bd90_s72();
     virtual int FUN_004a7da0_s73();
-    virtual int FUN_005463a0_s74(int a);
-    virtual int FUN_00630160_s75(int a, int b);
+    virtual Class_0072b6fc *FUN_005463a0_s74(int a);
+    virtual Class_0072b6fc *FUN_00630160_s75(int a, int b);
     virtual Class_0073d150 *FUN_00630160_s76(int a, int b);  // 0x4b74b0's
     virtual Class_00730aec *LS_00479f90_s80(int a, int b);  // an object, or 0
     virtual int Wait(int a);            // so many ticks: Class_0073619c's action 1 (0x536690)
@@ -742,8 +742,8 @@ public:
     Class_0073d150 *FUN_004141e0();
     void FUN_00414210();
     Class_0072b6dc *FUN_00413fa0();     // the array 74 to 78 find others in
-    int FUN_00414270(int a);            // 74 and 75: slot 67, with 1, 1, 15
-    int FUN_00414290(int a, int b);
+    Class_0072b6fc *FUN_00414270(int a);            // 74 and 75: slot 67, with 1, 1, 15
+    Class_0072b6fc *FUN_00414290(int a, int b);
     int FUN_00415240();
     int FUN_004154f0();                 // RegenerateAmmo's, for weapons with bit 8 of +0x78
     int FUN_00415640();                 // and for those without it
