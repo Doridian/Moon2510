@@ -2263,7 +2263,7 @@ int Type_005381f0::FUN_0053ae20(int x, int y, int layer)
         case 0:
             if (field_c) {
                 set_mark(field_3c.field_0, field_3c.field_2, field_3c.field_4, 0);
-                show();
+                mark_all(1);
             }
             break;
         case 8:
@@ -2274,7 +2274,7 @@ int Type_005381f0::FUN_0053ae20(int x, int y, int layer)
                 return 0;
             if (field_8 == 8) {
                 mark_building(0);
-                show();
+                mark_all(1);
             } else {
                 FUN_0053d0b0(&field_3c, field_48, 0);
                 show();
@@ -2296,7 +2296,7 @@ int Type_005381f0::FUN_0053ae20(int x, int y, int layer)
         case 1:
         case 2:
             FUN_0053bd80(&field_28, field_3c.field_4, field_18, field_1c, 0);
-            show();
+            mark_all(1);
             break;
         case 7:
             mark_between(0);
@@ -2348,7 +2348,6 @@ int Type_005381f0::FUN_0053ae20(int x, int y, int layer)
 }
 
 extern "C" int FUN_0040b030();          // whether the game is paused
-extern "C" int __stdcall FUN_004d1090(int x, int y, int layer);
 
 // Whether the part shown hasn't seen a tile (it's its player's bit, set)
 #define UNSEEN(x, y, layer)                                                                 \
@@ -2421,7 +2420,7 @@ int Type_005381f0::FUN_00539a20(int x, int y, int layer, int keys, int a, int b)
             put_tile(field_3c, x, y, layer);
             if (!UNSEEN_TILE(field_3c) && fits(field_9, layer)
                 && (!(field_14 & 0x20)
-                    || FUN_004d1090(field_3c.field_0, field_3c.field_2, field_3c.field_4)))
+                    || field_20->LS_004d1090(field_3c.field_0, field_3c.field_2, field_3c.field_4)))
                 field_48 = 1;
             else
                 field_48 = 0;
@@ -2457,7 +2456,7 @@ int Type_005381f0::FUN_00539a20(int x, int y, int layer, int keys, int a, int b)
             return field_48;
         } else {
             FUN_0053c190(&field_28, field_3c.field_4, 0);
-            show();
+            mark_all(1);
             put_tile(field_42, x, y, layer);
             int height;
             field_48 = FUN_00440820(by_value(field_3c), by_value(field_42), &field_28, &height);
@@ -2479,7 +2478,7 @@ int Type_005381f0::FUN_00539a20(int x, int y, int layer, int keys, int a, int b)
             return field_48;
         } else {
             FUN_0053c190(&field_28, field_3c.field_4, 0);
-            show();
+            mark_all(1);
             put_tile(field_42, x, y, layer);
             int height;
             field_48 = FUN_00441370(by_value(field_3c), by_value(field_42), &field_28, &height);
@@ -2502,7 +2501,7 @@ int Type_005381f0::FUN_00539a20(int x, int y, int layer, int keys, int a, int b)
             return field_48;
         }
         FUN_0053c300(&field_28, field_3c.field_4, 0);
-        show();
+        mark_all(1);
         put_tile(field_42, x, y, layer);
         field_48 = FUN_00443d40(by_value(field_3c), by_value(field_42), &field_28);
         if (!fits(field_9, layer))
@@ -2521,7 +2520,7 @@ int Type_005381f0::FUN_00539a20(int x, int y, int layer, int keys, int a, int b)
             return field_48;
         }
         FUN_0053c300(&field_28, field_3c.field_4, 0);
-        show();
+        mark_all(1);
         put_tile(field_42, x, y, layer);
         field_48 = FUN_00444080(by_value(field_3c), by_value(field_42), &field_28);
         if (!fits(field_9, layer))
@@ -2613,7 +2612,7 @@ int Type_005381f0::FUN_00539a20(int x, int y, int layer, int keys, int a, int b)
         if (!field_5c || !field_54)
             return 0;
         FUN_0053d0b0(&field_3c, field_48, 0);
-        show();
+        mark_all(1);
         put_tile(field_3c, x, y, layer);
         if (UNSEEN_TILE(field_3c))
             field_48 = 0;
