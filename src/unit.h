@@ -603,7 +603,7 @@ public:
     virtual int ChangePlayer(Class_00733b90 *player, int b);   // ChangePlayer's and GiveTo's (b 1)
     virtual int FUN_00547ac0_s361(Class_00731024 *commands);   // the commands it can be given added
     virtual int LS_00478fe0_s396(int a);
-    virtual int FUN_00630160_s362(int a, int b);
+    virtual int FUN_00630160_s362(int slot, LSType_00715ff0 *out);
 
     static const Vftable vftable;
 
