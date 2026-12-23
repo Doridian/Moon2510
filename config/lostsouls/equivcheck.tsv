@@ -1425,6 +1425,11 @@
 00650270	00562ff0>arg1+44	1,5,9,d,0	a starting point: whether it's set, and its race
 00650270	00562ff0>arg1+4c	1,5,9,d,0	a starting point: whether it's set, and its race
 00650270	00562ff0>arg1+9c	1,5,9,d,0	a starting point: whether it's set, and its race
+00650270	0070f610>arg0+0	900500	a script's path
+00650270	[00900500]	5	
+00650270	arg2	0,1	
+00650270	arg3	1,1,0	
+00650270	[ecx+140]	0,1,2	how many scripts there are
 00651760	[00a619ac]	0,1,2,3	how many sessions there are
 00651760	[arg0+8]	0	the session's id
 00651760	[arg0+c]	0	the session's id
@@ -1516,6 +1521,7 @@
 00652060	[[[[arg0+0]+bc]()+6c]+64]	4000	shown
 00652060	[00a5e34c]	0,1	whether the names that blink show
 00652060	0073722e()	0,0,1	whether the name is coloured
+00652060	run	00717dd0,00715ff0,00641030,00716de0,00717cd0	strings made: one side has more of them inline
 006529e0	[00a61a18]	2,3,3	how many players there are
 006529e0	[[00a61a14]+0]	1	their numbers
 006529e0	[[00a61a14]+18]	1,0,7	and whether they're ready
@@ -1728,7 +1734,6 @@
 00658680	[arg1+58]	0,1,5,ffffffff,ffffffff	who has the place
 00658680	[arg1+5c]	0,1,5,ffffffff,ffffffff	who has the place
 00658680	00650270()	1,1,0	the game's made
-006589a0	0070c020>arg0+0	0,1,2,3,4,5	what's read
 006589a0	[ecx+270]	0,1,2	how many files come and go
 006589a0	[[ecx+26c]+0]	0	their files
 006589a0	[[ecx+26c]+4]	0	their files
@@ -1751,6 +1756,24 @@
 006589a0	[[ecx+26c]+48]	0,3	
 006589a0	[[ecx+26c]+4c]	0,3	
 006589a0	[00a61a3c]	1,2,3	this machine's player
+006589a0	run	0070c020	a stream's read itself: what it leaves unset stays so
+006589a0	[arg1+4]	1	
+006589a0	[arg1+8]	0	
+006589a0	[arg1+c]	900000	
+006589a0	[arg1+14]	100	
+006589a0	[arg1+18]	0	
+006589a0	[00900000]	1,2,3	the first player
+006589a0	[00900004]	1,2,3,4,5	what it says
+006589a0	[00900008]	2,3,0	a number, or a file's id
+006589a0	[0090000c]	0,1,2,3	
+006589a0	[00900010]	0,0,1,2,3	
+006589a0	[00900014]	0,1,2,3	
+006589a0	[00900018]	0,1,2,3	
+006589a0	[0090001c]	0,0,1,2,3	
+006589a0	[00900020]	0,1,2,3	
+006589a0	[00900024]	0,1,2,3,4,5	
+006589a0	[00900028]	0,1,2,3	
+006589a0	[0090002c]	0	
 00659260	arg0	5	the transfer
 00659260	arg1	1,2	whose
 00659260	arg2	0,1,1	whether it's over
@@ -1831,24 +1854,15 @@
 0065acb0	[ecx+304]	0	and its player
 0065acb0	00650270()	1,1,0	the game's made
 0065b290	0063a630()	0,8	whether a box is ticked
+0065b290	[[[ecx+e4]+8]+c0]	0,4,9	the variables' bytes
+0065b290	[ecx+140]	0,1,2	how many scripts
+0065b290	[ecx+284]	0,1,2	how many players' files are known
+0065b290	[[ecx+280]+4]	1,1,0	whether they are
+0065b290	[[ecx+280]+10]	0,1,2	and how many
+0065b290	[[ecx+280]+20]	1,1,0	
+0065b290	[[ecx+280]+2c]	0,1	
 0065b9e0	arg0	1,2,4,8,10,20,40,80	the message
 0065b9e0	00496160>arg0+8	0,1,2,3	how many files there are
-0065bd30	arg2	0,1	a map, or its .lnd
-0065bd30	run	0070f390	whether a file is there: its result is of 64 bits, so it's run itself
-0065bd30	[0077ad5c]	900000	the files, by their names
-0065bd30	[0077ad60]	1	
-0065bd30	[00900000]	900100	one there
-0065bd30	[00900100]	0	and none after it
-0065bd30	00715d10()	0	
-0065bd30	00715ce0()	0,0,1	whether that's the name
-0065bd30	0070e330>ecx+0	0	an entry's bits,
-0065bd30	0070e330>ecx+14	0	
-0065bd30	0070e330>ecx+18	0	and its place in the archives' list
-0065bd30	[0077ad94]	900200	
-0065bd30	[00900200]	900300	an archive's name
-0065bd30	[00900208]	1	and when it was made
-0065bd30	[0090020c]	0	
-0065bd30	[00900300]	5	
 0065bd30	0070f390()	0,0,0,1	whether there's a file of the name
 0065c060	[ecx+270]	1,2	how many files come and go
 0065c060	[[ecx+26c]+0]	0	their files
@@ -1874,17 +1888,55 @@
 0065c060	arg1	5	the transfer
 0065c060	arg2	1,2,4,8,80	its kind
 0065c440	00735dfc()	b,b,b,b,a	how much of it is there
-0065c440	00735dfc>arg2+0	12345678,5	an id read, as the original has it, in its place
-0065c440	00735dfc>arg3+0	10,a1b2	
-0065c440	00735dfc>arg4+0	3,4,ffee	
-0065c440	00735dfc>arg5+0	7	
-0065c440	00735dfc>arg6+0	80	
-0065c440	00735dfc>arg7+0	ff	
-0065c440	00735dfc>arg8+0	1	
-0065c440	00735dfc>arg9+0	2,3	
-0065c440	00735dfc>arg10+0	4	
-0065c440	00735dfc>arg11+0	5	
 0065c440	00735dfc>arg12+0	c1	
+0065c440	00735dfc>arg2+0	12345678	an id read, each number four bytes of it in its place: the original has them side by side
+0065c440	00735dfc>arg3+0	30010	
+0065c440	00735dfc>arg4+0	80070003	
+0065c440	00735dfc>arg5+0	1ff8007	
+0065c440	00735dfc>arg6+0	201ff80	
+0065c440	00735dfc>arg7+0	40201ff	
+0065c440	00735dfc>arg8+0	5040201	
+0065c440	00735dfc>arg9+0	c1050402	
+0065c440	00735dfc>arg10+0	c10504	
+0065c440	00735dfc>arg11+0	c105	
+0065db60	007370ff>arg0+0	64636261	a text formatted
+0065db60	007370ff>arg0+4	0	
+0065db60	007370ff()	4	and its length
+0065db60	00708aa0>arg0+8	0	a setting's description: what its kind doesn't use is left unset, and copied
+0065db60	00708aa0>arg0+c	0	
+0065db60	00708aa0>arg0+10	0	
+0065db60	00708aa0>arg0+14	0	
+0065db60	00708aa0>arg0+18	0	
+0065db60	00708aa0>arg0+1c	0	
+0065db60	00708aa0>arg0+20	0	
+0065db60	007088e0>arg0+8	0	
+0065db60	007088e0>arg0+c	0	
+0065db60	007088e0>arg0+10	0	
+0065db60	007088e0>arg0+14	0	
+0065db60	007088e0>arg0+18	0	
+0065db60	007088e0>arg0+1c	0	
+0065db60	007088e0>arg0+20	0	
+0065db60	007081e0>arg0+8	0	
+0065db60	007081e0>arg0+c	0	
+0065db60	007081e0>arg0+10	0	
+0065db60	007081e0>arg0+14	0	
+0065db60	007081e0>arg0+18	0	
+0065db60	007081e0>arg0+1c	0	
+0065db60	007081e0>arg0+20	0	
+0065db60	00707c80>arg0+8	0	
+0065db60	00707c80>arg0+c	0	
+0065db60	00707c80>arg0+10	0	
+0065db60	00707c80>arg0+14	0	
+0065db60	00707c80>arg0+18	0	
+0065db60	00707c80>arg0+1c	0	
+0065db60	00707c80>arg0+20	0	
+0065db60	00707ab0>arg0+8	0	
+0065db60	00707ab0>arg0+c	0	
+0065db60	00707ab0>arg0+10	0	
+0065db60	00707ab0>arg0+14	0	
+0065db60	00707ab0>arg0+18	0	
+0065db60	00707ab0>arg0+1c	0	
+0065db60	00707ab0>arg0+20	0	
 00661cd0	[[[00497830>arg1+0]+c]+0]	0,1,2,ffffffff	a font's number, or none
 00661cd0	[00771050]	0,1,2,41,42,45,46,ffffffff	the panels' bits
 00661cd0	[[00a60144]+*]	900000,980000	a font: 0x52068 bytes, more than the tool's objects have, so over statics
@@ -1944,6 +1996,19 @@
 0066e190	0066f400()	0,1,1,1	a font read
 0066f400	[arg0+4]	1	a stream open for reading
 0066f400	[arg0+8]	0	and good
+0066f400	run	0070c020	a stream's read itself: some of two bytes and of one, wherever each side has them
+0066f400	[arg0+c]	900000	what it holds
+0066f400	[arg0+14]	100	how much
+0066f400	[arg0+18]	0	and from where
+0066f400	arg1	4,8	the name's length
+0066f400	[00900000]	6c616941	
+0066f400	[00900004]	0,2020202	
+0066f400	[00900008]	2bc000a,1900010	
+0066f400	[0090000c]	1020301,0	
+0066f400	[00900010]	10203,ffffff	
+0066f400	RegQueryValueExA>arg4+0	0,1,2,4	the setting, a dword
+0066f400	RegQueryValueExA()	0,0,1	
+0066f400	RegCreateKeyExA()	0	
 00671830	arg1	0,0,0,0,0,0,0,@arg0	an image to take it from
 00671830	[ecx+20]	0,0,10	its place
 00671830	[ecx+24]	0,0,20	

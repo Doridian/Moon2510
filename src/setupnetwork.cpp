@@ -2555,41 +2555,56 @@ extern "C" int __stdcall FUN_00641970(const Type_0064cee0::Session *its, DWORD *
 
 // --- a file that comes ---------------------------------------------------------
 
-// A path no file has yet: a map's or its .lnd's name, with a number if there's
-// one already
-static __forceinline void new_path(Type_006fe590 *path, unsigned kind, const Type_006fe590 *name)
+// A new string is never 0, so letting go of it asks nothing
+static __forceinline void let_go(Type_006fe590 &text)
 {
-    Type_006fe590 numbered;
-    numbered.copy(&DAT_0075a028);
-    Type_006fe590 number;
-    number.copy(&DAT_0075a028);
-    Type_006fe590 made;
-    path->ref(FUN_00462c40(&made, kind, DAT_00759e7c, name->field_0->field_c));
-    made.release();
-    for (int i = 1; DAT_00759f58.FUN_006f77c0(path->field_0->field_c); i++) {
-        FUN_00408c50(&number, DAT_0075201c, i);
-        Type_006fe590 both;
-        numbered.ref(FUN_006ff5c0(&both, name, &number));
-        both.release();
-        Type_006fe590 next;
-        path->ref(FUN_00462c40(&next, kind, DAT_00759e7c, numbered.field_0->field_c));
-        next.release();
-    }
-    number.release();
-    numbered.release();
+    Type_006fe590::Buffer *buffer = text.field_0;
+    if (--buffer->field_0 == 0)
+        FUN_0071e2bc(buffer);
 }
 
+static __forceinline void set_made(Type_006fe590 &to, const Type_006fe590 *made)
+{
+    let_go(to);
+    to.copy(made);
+}
+
+// A string a function has made, let go of once it's been handed on
+struct Made : public Type_006fe590 {
+    __forceinline ~Made() { destroy(); }
+};
+
+// A path no file has yet: a map's or its .lnd's name, with a number if there's
+// one already
 extern "C" Type_006fe590 *__stdcall FUN_0064b430(Type_006fe590 *out, const Type_006fe590 *name,
                                                  int land)
 {
+    int i = 1;
     Type_006fe590 path;
-    path.copy(&DAT_0075a028);
-    if (!land)
-        new_path(&path, 0x1302, name);
-    else
-        new_path(&path, 0x1301, name);
+    path.init();
+    Type_006fe590 numbered;
+    numbered.init();
+    Type_006fe590 number;
+    number.init();
+    if (land) {
+        set_made(path, FUN_00462c40(&Made(), 0x1301, DAT_00759e7c, name->field_0->field_c));
+        while (DAT_00759f58.FUN_006f77c0(path.field_0->field_c)) {
+            FUN_00408c50(&number, DAT_0075201c, i++);
+            set_made(numbered, FUN_006ff5c0(&Made(), name, &number));
+            set_made(path, FUN_00462c40(&Made(), 0x1301, DAT_00759e7c, numbered.field_0->field_c));
+        }
+    } else {
+        set_made(path, FUN_00462c40(&Made(), 0x1302, DAT_00759e7c, name->field_0->field_c));
+        while (DAT_00759f58.FUN_006f77c0(path.field_0->field_c)) {
+            FUN_00408c50(&number, DAT_0075201c, i++);
+            set_made(numbered, FUN_006ff5c0(&Made(), name, &number));
+            set_made(path, FUN_00462c40(&Made(), 0x1302, DAT_00759e7c, numbered.field_0->field_c));
+        }
+    }
     out->copy(&path);
-    path.release();
+    number.destroy();
+    let_go(numbered);
+    let_go(path);
     return out;
 }
 
