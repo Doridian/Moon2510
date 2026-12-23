@@ -1344,10 +1344,15 @@ class Case(Runner):
         return maybe
 
     def _plain_pointer(self, target: int) -> bool:
-        """Whether target is a function pointer out of a global: no method,
-        so ecx is nothing to it."""
+        """Whether target is a function pointer out of a global, or a field of
+        an object (a sort's comparison, not a slot of a virtual table):
+        probably no method, so ecx is nothing to it."""
         k = (target - CODES) // 16
-        return 0 <= k < len(self.layout.code_kinds) and self.layout.code_kinds[k][0] == GLOBAL
+        if not 0 <= k < len(self.layout.code_kinds):
+            return False
+        holder = self.layout.code_kinds[k][0]
+        return holder == GLOBAL or not any(at == 0 and what == holder
+                                           for (_, at), what in self.layout.shapes.items())
 
     def _object_of(self, target: int, this: int) -> bool:
         """Whether target came from the virtual table of the object at this
