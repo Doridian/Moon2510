@@ -42,6 +42,17 @@ const WCHAR *Class_0073619c::LS_00538140()
     return field_118.FUN_005354d0();
 }
 
+void Class_0073619c::LS_005380e0(const char *key)
+{
+    if (key)
+        field_118.LS_00538100(key);
+}
+
+int LSType_00715ff0::LS_00538100(const char *key)
+{
+    return look_up_text(this, key);
+}
+
 // Held objects written (0x6ef0b0)
 extern "C" void __stdcall FUN_006ce790(Class_0073d078 *stream, Type_00537590 *object)
 {
